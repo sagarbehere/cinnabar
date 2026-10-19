@@ -1,10 +1,10 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { E2E_ONLY_RULE, FULL_RUN_ONLY, JSCPD_IGNORE, leftOutDirective, rulesLeftOut } from './collect';
 import { increases, keepRules, overBy, ratchet, summary, total, type Counts } from './baseline';
 import { exceptionsByRule, scanFile, signaturesFor, suppressions } from './scan';
-import { COMMAND_AREAS, SIGNATURES, type Signature } from './signatures';
+import { COMMAND_AREAS, REKA_STYLE_PARTS, SIGNATURES, type Signature } from './signatures';
 
 const sig: Signature = { id: 'plural', pattern: /=== 1 \? '' : 's'/, scope: ['packages/*/src/**/*.ts'], allowed: ['packages/core/src/plural.ts'], owner: 'plural()' };
 
@@ -654,10 +654,22 @@ describe('ownership signatures (ADR 046)', () => {
   it('[SYNC-18] [SYNC-22] reka-style-element: no reka part that adds a style element the policy refuses (review F3 of f309408)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'reka-style-element');
     const text = [
-      "import { ComboboxContent, ComboboxViewport } from 'reka-ui';", '  CalendarRoot, SelectViewport,', '      <ComboboxViewport class="pk-viewport">', '<scroll-area-viewport>', "import { Viewport, DialogRoot } from 'reka-ui';", '<SplitterGroup direction="x">', // caught
-      "<!-- Not reka's own viewport part: it adds a style element -->", '<div class="pk-viewport" role="presentation">', "import { ComboboxContent, ComboboxItem } from 'reka-ui';", '// the viewport scrolls', 'const viewport = ref(null);', // let through
+      "import { ComboboxContent, ComboboxViewport } from 'reka-ui';", '  CalendarRoot, SelectViewport,', '      <ComboboxViewport class="pk-viewport">', '<scroll-area-viewport>',
+      "import { Viewport, DialogRoot } from 'reka-ui';", '<SplitterGroup direction="x">', '  Viewport,', '<viewport>', '  ScrollAreaViewport', // caught
+      "<!-- Not reka's own viewport part: it adds a style element -->", '<div class="pk-viewport" role="presentation">', "import { ComboboxContent, ComboboxItem } from 'reka-ui';",
+      '// the ComboboxViewport scrolls', 'const viewport = ref(null);', ' * reka\'s SelectViewport adds a style element, so it is refused', // let through
     ].join('\n');
-    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  });
+
+  it('[SYNC-22] reka-style-element knows every reka part that adds a style element, read from reka itself (rule 4)', () => {
+    const dist = 'node_modules/reka-ui/dist';
+    const parts = readdirSync(dist, { recursive: true, encoding: 'utf8' })
+      .filter((f) => f.endsWith('.js') && !f.endsWith('index.js') && !f.includes('/utils/'))
+      .filter((f) => /as: "style"|utils\/style\.js/.test(readFileSync(join(dist, f), 'utf8')))
+      .map((f) => basename(f, '.js'));
+    expect(parts.length).toBeGreaterThan(0);
+    expect([...new Set(parts)].sort()).toEqual([...REKA_STYLE_PARTS].sort());
   });
 
   it('switch-by-hand: an on/off switch is Switch.vue (R-26, review F1 of b0da65a)', () => {

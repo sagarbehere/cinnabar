@@ -31,6 +31,7 @@ export function startServiceWorker(isTauri: boolean, page: PageHost): AppUpdates
       waiting = true;
       for (const listener of listeners) listener();
     },
+    onNeedReload: () => undefined, // the hand-over reloads (`handOver`); vite-plugin-pwa's own would reload a second time
     onRegisteredSW: (_url, registered) => {
       registration = registered;
       if (registered) page.onShown(lookAgainWhenShown({ now: timerNow, shown: page.shown, look: () => lookAgain(registered) }));
@@ -57,7 +58,6 @@ function handOver(registration: ServiceWorkerRegistration | undefined, page: Pag
   if (!next) return page.reload(); // a page no worker controlled (a first visit): the new one is active already
   next.addEventListener('statechange', () => {
     if (next.state === 'activated') page.reload();
-    else if (next.state === 'redundant') handOver(registration, page); // a newer version replaced it: that one takes over
   });
   next.postMessage({ type: 'SKIP_WAITING' }); // the worker vite-plugin-pwa generates takes over on this message
 }

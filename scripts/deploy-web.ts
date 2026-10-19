@@ -1,6 +1,7 @@
 /**
  * npm run deploy:web -- --project <name>   builds the web app and uploads it to Cloudflare Pages as a production
- *   deployment (ADR 147 decision 1). Needs `npx wrangler login` once. Refuses uncommitted changes or an unpushed HEAD.
+ *   deployment (ADR 147 decision 1). Needs `npx wrangler login` once. Refuses another branch than main, uncommitted
+ *   changes, or an unpushed HEAD.
  *   The hostname is attached once in Pages' dashboard; infra/web/README.md has the rest.
  */
 import { execFileSync } from 'node:child_process';
@@ -11,6 +12,7 @@ const project = projectArg(process.argv.slice(2));
 if (!project) throw new Error('Name the Pages project: npm run deploy:web -- --project <name>');
 const upstream = git(['rev-parse', '--abbrev-ref', '@{u}'], { allowFail: true });
 const problem = deployProblem({
+  branch: git(['rev-parse', '--abbrev-ref', 'HEAD']),
   status: git(['status', '--porcelain']),
   headPushed: upstream === null ? null : git(['merge-base', '--is-ancestor', 'HEAD', '@{u}'], { allowFail: true }) !== null,
 });

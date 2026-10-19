@@ -154,6 +154,19 @@ function dangerByHand(lines: readonly string[], i: number): boolean {
   return /<(?:CommandButton|ConfirmButton)\b[^<>]*$/.test(before.slice(before.lastIndexOf('<')));
 }
 
+/**
+ * [SYNC-22] reka-ui's parts that add a style element at run time (a `style` Primitive, or its Splitter's cursor style).
+ * `arch.test.ts` derives the same list from `node_modules/reka-ui/dist`, so an upgrade that adds one fails there.
+ */
+export const REKA_STYLE_PARTS = ['ComboboxViewport', 'ScrollAreaViewport', 'SelectViewport', 'SplitterGroup', 'Viewport'];
+const kebab = (name: string) => name.replace(/[A-Z]/g, (c, i: number) => `${i ? '-' : ''}${c.toLowerCase()}`);
+function rekaStyleParts(parts: readonly string[]): RegExp {
+  const names = parts.join('|');
+  const tag = `<(?:${names}|${parts.map(kebab).join('|')})\\b`;
+  const braced = `\\{[^}]*\\b(?:${names})\\b[^}]*\\}`;
+  const importLine = `^\\s*(?:[A-Z]\\w*\\s*,\\s*)*(?:${names})\\s*,?\\s*(?:[A-Z]\\w*\\s*,?\\s*)*$`;
+  return new RegExp(`${tag}|${braced}|${importLine}`);
+}
 /** The first part of a command id, as a regex group (`(?:task|view|…)\.`). */
 const COMMAND_ID = `(?:${COMMAND_AREAS.join('|')})\\.`;
 
@@ -406,9 +419,8 @@ export const SIGNATURES: Signature[] = [
   {
     // [SYNC-18] [SYNC-22] A reka-ui part that adds a style element at run time, which the built app's policy
     // (`style-src 'self'`) refuses; the development server's allows it, so only the built app would show the fault
-    // (review F3 of f309408). Its name in an import or a tag (either case), not prose about it.
-    id: 'reka-style-element',
-    pattern: /\b(?:ComboboxViewport|SelectViewport|ScrollAreaViewport|SplitterGroup)\b(?=\s*[,}\s/>]|$)|<(?:combobox-viewport|select-viewport|scroll-area-viewport|splitter-group|Viewport)\b|\bViewport\s*[,}]/,
+    // (review F3 of f309408). Its name in an import (one line or a line of a longer one) or a tag (either case), not prose.
+    id: 'reka-style-element', pattern: rekaStyleParts(REKA_STYLE_PARTS),
     scope: COMPONENTS, allowed: [],
     owner: 'the component’s own markup, styled in its stylesheet (Combobox.vue’s .pk-viewport)',
   },

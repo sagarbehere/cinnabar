@@ -22,7 +22,7 @@ Once:
 npx wrangler@4.147.0 login                                                      # opens a browser to sign in
 npx wrangler@4.147.0 pages project create <project> --production-branch main
 ```
-Each deploy, from a checkout whose HEAD is committed and pushed (the script refuses anything else):
+Each deploy, from `main`, with HEAD committed and pushed (the script refuses anything else; the upload becomes the production deployment):
 ```sh
 npm run deploy:web -- --project <project>
 ```
