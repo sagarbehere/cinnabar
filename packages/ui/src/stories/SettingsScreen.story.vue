@@ -46,7 +46,7 @@ const tags: SettingsTag[] = [
   <Story title="SettingsScreen" group="settings">
     <Variant title="general">
       <ThemePair width="900px" height="500px">
-        <SettingsScreen section="general" :week-start="1" theme="system" device-name="Mac" />
+        <SettingsScreen section="general" :week-start="1" theme="system" device-name="Mac" version="2026-10-19 · 4a56da2" />
       </ThemePair>
     </Variant>
     <Variant title="general, a name refused">

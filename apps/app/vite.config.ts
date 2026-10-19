@@ -4,6 +4,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { headersFile, SERVICE_WORKER_PATH, webHeaders } from '../../scripts/lib/csp';
+import { buildFacts } from '../../scripts/lib/build-info';
 import { headTags, webManifest } from '../../scripts/lib/web-manifest';
 
 const tokens = readFileSync(new URL('../../packages/ui/tokens.css', import.meta.url), 'utf8');
@@ -46,7 +47,9 @@ const hostHeaders = (): Plugin => ({
   },
 });
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  // [UI-82] Which build this is (ADR 150): the commit's date and hash, read when building; none on the development server.
+  define: { __APP_BUILD__: JSON.stringify(command === 'build' ? buildFacts() : null) },
   plugins: [vue(), appName(), hostHeaders(), webApp()],
   clearScreen: false,
   // Tauri expects a fixed port in development. allowedHosts: the VPS serves the dev build to the
@@ -69,4 +72,4 @@ export default defineConfig({
   // and keep @evolu/web unbundled so its worker URLs resolve in dev.
   optimizeDeps: { exclude: ['@evolu/sqlite-wasm', '@evolu/web'] },
   worker: { format: 'es' },
-});
+}));

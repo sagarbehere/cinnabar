@@ -22,6 +22,7 @@ Format: `- **B-nn** what — why it matters (source: finding or commit).`
 
 ## Carried notes
 
+- **B-24** A budget for the app running in a browser: its JS heap after loading (the owner's data, and `?seed=large`), its CPU while idle (sync on and off), and the heap's growth over a few hundred view switches and pane openings (a leak). First a one-off measurement (2026-10-19); then, if the numbers are sound, a budget beside [SYNC-12]'s 10-minute idle test at Phase 4's exit, with the owner's yes (rule 11) (the owner, 2026-10-19).
 - **B-23** The page's theme colour (the browser's bar, the iPhone's status bar) follows the system's colour scheme, not the theme chosen in the app (Settings → General, `packages/ui/src/logic/theme.ts`): with the system light and the app dark, the bar is light. Set the `theme-color` from the chosen theme where the theme is applied, when it first matters on the phone (review F2 of f2b6012).
 - **B-22** An account opened on an empty database (a device that joined, before its first sync; the webview's data cleared while the Keychain kept the phrase, ADR 140 decision 4) has no built-in views until they sync, if ever. Show the views as they arrive, and say meanwhile that this account's data comes from its relay (or that there is none).
 - **B-21** Joining another account ([UI-23], ADR 140 decision 3) leaves the replaced account's database on disk, unreachable, since Evolu's `deleteDatabase` is a stub (8.23). Once Evolu implements it, the join deletes the replaced database after the joined account's phrase is kept.

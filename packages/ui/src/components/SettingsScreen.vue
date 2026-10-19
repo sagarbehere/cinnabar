@@ -49,6 +49,8 @@ const props = defineProps<{
   accountId?: string | undefined;
   /** [UI-78] Sync is paused on this device. */
   paused?: boolean | undefined;
+  /** [UI-82] Which build this window runs, as core words it (ADR 150). */
+  version?: string | undefined;
   /** [UI-40] In a browser: whether it keeps the data, as core words it (ADR 148); absent in the desktop app. */
   keep?: KeepWords | null | undefined;
 }>();
@@ -177,6 +179,10 @@ function onTheme(e: Event) {
         </label>
         <p v-if="deviceError" class="note error" role="alert">{{ deviceError }}</p>
         <p class="note">Shown with the changes made here, as “updated by …”. Only on this device.</p>
+        <div v-if="version" class="row">
+          <span>Version</span>
+          <span class="value version">{{ version }}</span>
+        </div>
       </div>
 
       <ViewSettings
@@ -361,6 +367,12 @@ function onTheme(e: Event) {
 
 .keep-mute {
   color: var(--mute);
+}
+
+.version {
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-size: var(--text-note);
 }
 
 .relay {

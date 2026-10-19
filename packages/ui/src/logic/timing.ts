@@ -59,8 +59,8 @@ export const DOWNLOAD_URL_MS = 1_000;
 /** [UI-76] How often the sync status's times ("Synced 5m ago") are read again. */
 export const SYNC_TICK_MS = 60_000;
 
-/** [UI-81] The least time between two looks for a new version when the window is shown again (ADR 147 decision 5). */
-export const UPDATE_CHECK_MS = 60 * 60_000;
+/** [UI-81] How often a visible window looks for a new version, and the least time between two looks (ADR 147 decision 5). */
+export const UPDATE_CHECK_MS = 15 * 60_000;
 
 /** [DATA-03] How often the app asks the clock whether today has changed (ADR 073). */
 export const TODAY_CHECK_MS = 60_000;

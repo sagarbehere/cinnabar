@@ -8,7 +8,7 @@ import { UPDATE_READY } from '../../packages/core/src/updates';
 import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { EMPTY_APP, expect, test } from './support/fixtures';
-import { sidebar } from './support/landmarks';
+import { settings, sidebar } from './support/landmarks';
 
 // [UI-39] The web build launches offline after the first visit (ADR 147 decision 4); [UI-81] a new version waits for the person. Its own production build and
 // preview server, since the development server has no service worker; Chromium only, once (the build takes a while).
@@ -48,6 +48,11 @@ test('[UI-39] the web build installs as an app and launches offline after the fi
   expect(manifest.icons.map((i) => i.sizes)).toEqual(['192x192', '512x512']);
   await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
   await expect(page.locator('meta[name="theme-color"]')).toHaveCount(2);
+
+  // [UI-82] The build names itself: its commit's date and short hash (ADR 150).
+  await page.keyboard.press(`${mod}+,`);
+  await expect(settings(page).getByText(/^\d{4}-\d{2}-\d{2} · [0-9a-f]{7,}( · modified)?$/)).toBeVisible();
+  await page.keyboard.press('Escape');
 
   // Once the worker has cached the build, a launch with no network still opens the app.
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));

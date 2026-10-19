@@ -12,6 +12,8 @@ import { afterFault, logRaw, NO_PROBLEMS, type Problems } from './errors';
 import { devicePhrases } from './account-key';
 import { isTauri } from './platform';
 import { browserKeeping } from './keep-data';
+import { BUILD } from './build-info';
+import { versionText } from '@cinnabar/core/app-info';
 import type { AppUpdates } from './service-worker';
 import { openStorage, syncAccount } from './storage';
 import { createAppStore, type AppStore } from './store';
@@ -262,6 +264,7 @@ async function rename(id: string, edit: Changed<RowEdit>) {
       @export="store.settings.actions.exportData()"
       @import="(f, m) => store!.settings.actions.importData(f, m)"
       :keep="store.settings.keep.value"
+      :version="versionText(BUILD)"
       :views="store.settings.views.value"
       @view-edit="(id) => store!.settings.viewActions.edit(id)"
       @view-pin="(id, on) => store!.settings.viewActions.pin(id, on)"

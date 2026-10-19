@@ -63,7 +63,7 @@ test.describe('Settings → Properties, changed on another device', () => {
 });
 
 test.describe('settings', () => {
-  test('[UI-22] week start and theme', async ({ app: page }) => {
+  test('[UI-22] [UI-82] week start, theme and the version', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+,`);
     const screen = settings(page);
     await expect(page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'General' })).toHaveAttribute('aria-current', 'page');
@@ -73,6 +73,9 @@ test.describe('settings', () => {
     await expect(week).toHaveValue('7');
     await screen.getByRole('combobox', { name: 'Theme' }).selectOption('dark');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    // [UI-82] Version, last: the development server's build says so; a built app (the slow machine's) its commit (ADR 150).
+    const version = screen.getByText('Version').locator('..');
+    await expect(version).toHaveText(process.env.E2E_SLOW_MACHINE ? /^Version\d{4}-\d{2}-\d{2} · [0-9a-f]{7,}( · modified)?$/ : 'Versiondevelopment');
     await page.keyboard.press('Escape');
     await expect(screen).toBeHidden();
     await expect(page.getByRole('tree')).toBeVisible();

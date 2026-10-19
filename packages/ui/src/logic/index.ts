@@ -20,4 +20,4 @@ export { browserThemeHost, startTheme, THEME_CHOICES, type ThemePreference } fro
 export { CLICK_GUARD_MS, createTodayTick, DOWNLOAD_URL_MS, LINGER_MS, PREVIEW_DEBOUNCE_MS, QUEUE_WATCHDOG_MS, SAME_SPOT_PX, SYNC_TICK_MS, timerNow, windowTimers } from './timing';
 export { createToasts, type ToastState } from './toast';
 export { canSave, changedFields, createViewEditor, draftAsView, draftOf, previewItems, toViewInput, type EditorTab, type PreviewRow, type RuleCheck, type ViewDraft, type ViewEditorSession } from './view-editor';
-export { lookAgainWhenShown } from './update-check';
+export { watchForNewVersions } from './update-check';

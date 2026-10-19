@@ -151,6 +151,7 @@
 | [147](147-the-web-app-on-cloudflare-pages.md) | The web app: a direct upload to Cloudflare Pages, its headers, a precaching service worker, an update banner | accepted |
 | [148](148-keeping-data-in-the-browser.md) | Keeping data in the browser: asked for when sync starts, and from Settings → Data | accepted |
 | [149](149-copying-the-join-text.md) | Add a device copies the code's text; a selection of the words copies only the words | accepted |
+| [150](150-the-version-line.md) | Settings → General shows the build's version: its commit date and short hash | accepted |
 
 ## Rules
 

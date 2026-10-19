@@ -1,26 +1,46 @@
 import { describe, expect, it } from 'vitest';
+import { fakeTimers } from '../testing';
 import { UPDATE_CHECK_MS } from './timing';
-import { lookAgainWhenShown } from './update-check';
+import { watchForNewVersions } from './update-check';
 
-describe('looking for a new version again (ADR 147 decision 5)', () => {
-  it('[UI-81] when the window is shown again, at most once an hour from the last look; never while hidden', () => {
+describe('looking for a new version (ADR 147 decision 5)', () => {
+  function watching() {
+    const timers = fakeTimers();
     let now = 0;
-    let shown = true;
-    const looks: number[] = [];
-    const onVisibility = lookAgainWhenShown({ now: () => now, shown: () => shown, look: () => void looks.push(now) });
-    now = UPDATE_CHECK_MS - 1;
-    onVisibility();
-    expect(looks).toEqual([]); // registering looked under an hour ago
-    now = UPDATE_CHECK_MS;
-    shown = false;
-    onVisibility();
-    expect(looks).toEqual([]); // hidden: no look
-    shown = true;
-    onVisibility();
-    onVisibility();
-    expect(looks).toEqual([UPDATE_CHECK_MS]); // shown, an hour on: one look, and the hour starts again
-    now = 2 * UPDATE_CHECK_MS;
-    onVisibility();
-    expect(looks).toEqual([UPDATE_CHECK_MS, 2 * UPDATE_CHECK_MS]);
+    const state = { shown: true, looks: [] as number[] };
+    const watch = watchForNewVersions({
+      timers: { set: timers.set, clear: timers.clear }, now: () => now, shown: () => state.shown, look: () => void state.looks.push(now),
+    });
+    const advance = (ms: number) => {
+      now += ms;
+      timers.advance(ms);
+    };
+    return { state, watch, advance, at: (ms: number) => void (now = ms) };
+  }
+
+  it('[UI-81] a window that stays visible looks every 15 minutes; a hidden one doesn’t', () => {
+    const w = watching();
+    w.advance(UPDATE_CHECK_MS - 1);
+    expect(w.state.looks).toEqual([]); // registering looked
+    w.advance(1);
+    w.advance(UPDATE_CHECK_MS);
+    expect(w.state.looks).toEqual([UPDATE_CHECK_MS, 2 * UPDATE_CHECK_MS]);
+    w.state.shown = false;
+    w.advance(UPDATE_CHECK_MS);
+    expect(w.state.looks).toHaveLength(2);
+  });
+
+  it('[UI-81] shown again: it looks if 15 minutes have passed since the last look, else waits', () => {
+    const w = watching();
+    w.state.shown = false;
+    w.advance(UPDATE_CHECK_MS + 5);
+    w.state.shown = true;
+    w.watch.whenShown();
+    expect(w.state.looks).toEqual([UPDATE_CHECK_MS + 5]);
+    w.watch.whenShown();
+    expect(w.state.looks).toHaveLength(1); // just looked
+    w.watch.stop();
+    w.advance(10 * UPDATE_CHECK_MS);
+    expect(w.state.looks).toHaveLength(1); // stopped
   });
 });
