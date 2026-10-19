@@ -2,28 +2,28 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-10-18, end of the thirty-ninth session._
+_Last updated: 2026-10-19, end of the fortieth session._
 
 ## Where we are
 
 | Phase (ADR 136) | State |
 |---|---|
 | 0–3 | Done. Phase 3 in the owner's daily use; `docs/status.json` = `{"phase": 3}`. |
-| **4 — sync on: the Mac app and the browser** | **In progress:** the data guards, the relay setting, the sync dialog and B-15 (deployed) are done. Designed (ADR 137, 139–142); the relay is live. |
+| **4 — sync on: the Mac app and the browser** | **In progress:** the data guards, the relay setting, the sync dialog, B-15 and Settings → Sync are done. Designed (ADR 137, 139–146); the relay is live. |
 | 5 — the iPhone · 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
-**Done in the thirty-ninth session** (all pushed; details in `git log`):
-- **ADR 140, [SYNC-21]:** the Mac app keeps the recovery phrase in the macOS Keychain, one item per origin (`apps/app/src/account-key.ts`, `src-tauri/src/lib.rs`, `keyring`); it moves out of `localStorage` on first launch; a differing copy stops the launch. A browser keeps `localStorage`. Signature `phrase-store`.
-- **The sync dialog** ([UI-23] rewritten, ADR 139, layout A): ⌘K *Set up sync…* or Settings → Sync; *Sync this account* (relay, then the phrase, Copy, the warning) or *Join* (phrase and relay; *Export first* ⌘E; it carries this device's name and theme, `DEVICE_STATE_KEYS`, and reloads onto the joined account). `packages/core/src/account.ts`, `apps/app/src/state/sync.ts`, `SyncDialog.vue`, `JoinHint.vue`; a dialog's Enter asks `enterRunsDefault`; `.dialog-button`, `button.button-danger` shared. End to end by keyboard (`tests/e2e/sync-setup.spec.ts`).
-- **B-15:** the relay answers refusals whole (`infra/relay/refusals.ts`), proved through a quick tunnel (15 of 40 garbled before, 65 of 65 whole after); deployed 2026-10-18: through `sync.cinnabar.app`, 20 of 20 refusals 400 and 40 of 40 401.
-- **ADR 141** (`uqr` for the QR code), **ADR 142** (refused and unreachable are one status: a browser can't tell them apart).
+**Done in the fortieth session** (all pushed; details in `git log`): Settings → Sync, in three units, each chosen from options rendered in the app's tokens.
+- **The status** ([UI-76], [UI-77], ADR 143): a quiet dot in the sidebar's footer, short words only when something needs attention ("Can’t reach relay", "Relay full", "Sync paused"…), its full words its tooltip and name; offline, unreachable and refused are one status, shown after 5 s; it opens Settings → Sync (Status, Relay, Owner id with Copy). Storage reads Evolu's `syncState` into its own `SyncStatus` (`packages/storage/src/evolu/sync-status.ts`); core words it (`packages/core/src/sync-status.ts`). Copying is a declared key and a button, not a palette command (ADR 144, [CMD-01]).
+- **Pause and Remove sync** ([UI-78], [UI-79], ADR 145): the switch *Sync on this device* (off is paused, kept until resumed); *Remove sync from this device* (the owner's name for ADR 137's "Stop syncing") asks once, forgets the relay, keeps the data.
+- **Add a device** ([UI-80], ADR 146): a warning, then a QR code (`uqr`) holding `cinnabar-join:1?relay=…&phrase=…` until Done or Esc, or the 24 words (W); *Join* takes that text pasted. jsQR decodes it back in a test.
+- Queued answers after Esc no longer act on a dialog that went back or closed (start, join, show the code, remove sync).
 
 ## Next: Phase 4, in this order
 
-1. **Settings → Sync** (ADR 137 decisions 4–7, ADR 142): the status from Evolu's `syncState` (`syncStateToOwnerSyncStatus`, `completeAt` for "Synced 2 min ago") behind a storage type, its words in core; the sidebar's dot ([UI-03]); the owner id to add for an allowlist relay; *Pause sync* and *Stop syncing on this device* (then *Set up sync…* comes back); *Add a device* with `uqr` (ADR 141). Sync errors aren't storage faults. Ask Evolu to keep close codes (ADR 142 decision 2; the owner's yes before filing).
-2. **The web app on Cloudflare Pages** at `app.cinnabar.app` ([SYNC-14]) with the PWA basics ([UI-39], [UI-40]); B-16 first.
-3. **Turn sync on for the owner:** export a backup first; rebuild the Mac app (its first launch moves the phrase to the Keychain: "Always Allow"; don't open an older build afterwards); the Mac's owner id into `CINNABAR_RELAY_OWNERS`.
-4. **Deleting from the relay** (decisions 8, 10). 5. **Phase 4's exit:** conflict, reparent-race and chaos tests, 10+ minutes idle ([SYNC-12]); CI back on.
+1. **The web app on Cloudflare Pages** at `app.cinnabar.app` ([SYNC-14]) with the PWA basics ([UI-39], [UI-40]); B-16 first.
+2. **Turn sync on for the owner:** export a backup first; rebuild the Mac app (its first launch moves the phrase to the Keychain: "Always Allow"; don't open an older build afterwards); Settings → Sync shows the owner id to add to `CINNABAR_RELAY_OWNERS`.
+3. **Deleting from the relay** (ADR 137 decisions 8, 10). 4. **Phase 4's exit:** conflict, reparent-race and chaos tests, 10+ minutes idle ([SYNC-12]); CI back on.
+- Ask Evolu to keep close codes (ADR 142 decision 2): only with the owner's yes before filing.
 
 ## Waiting on the owner
 
