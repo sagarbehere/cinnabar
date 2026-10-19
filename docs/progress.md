@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-10-19, during the forty-first session (rewritten as it goes, so a stalled session resumes from here)._
+_Last updated: 2026-10-19, end of the forty-first session._
 
 ## Where we are
 
@@ -12,29 +12,27 @@ _Last updated: 2026-10-19, during the forty-first session (rewritten as it goes,
 | **4 — sync on: the Mac app and the browser** | **In progress.** The web app is live at `https://app.cinnabar.app`; the owner's Mac app and a browser sync through `wss://sync.cinnabar.app` (checked by hand, 2026-10-19). |
 | 5 — the iPhone · 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
-**Done in the forty-first session** (details in `git log`):
-- **ADR 147** (the web app): `scripts/lib/csp.ts`, one policy for every build, `_headers` for Pages ([SYNC-22]); e2e tests fail on a refusal (they found fonts and reka's viewport style refused, the Mac app too: fixed); a precaching service worker (vite-plugin-pwa), offline launch ([UI-39]); the app's icon (a tick in a circle) from the tokens, `npm run gen` then `npm run icons`; the update banner across the window, *Reload* / × ([UI-81]); `npm run deploy:web -- --project cinnabar` (main, committed, pushed only).
-- **ADR 148** (B-16): the browser is asked to keep the data at *Start syncing*, after a *Join*, and from Settings → Data ([UI-40]); none of it in the desktop app.
-- **ADR 149**: Add a device's *Copy* (⌘C) copies the code's text for *Join*; a selection of the words leaves out their numbers.
-- **ADR 150** + ADR 147 decision 5 amended: Settings → General's *Version* (date · hash; `CINNABAR_VERSION` names a packaged build) ([UI-82]); a visible window looks for a new version every 15 minutes. The full run's e2e now uses the built app (the owner, after the experiment).
+**Done in the forty-first session** (all pushed; details in `git log`):
+- **ADR 147** (the web app): one policy for every build (`scripts/lib/csp.ts`, `_headers`, [SYNC-22]); a precaching service worker, offline launch ([UI-39]); the icon (a tick in a circle, `npm run gen` then `npm run icons`); the update banner ([UI-81]), a visible window looking every 15 minutes; `npm run deploy:web -- --project cinnabar` (main, pushed only).
+- **ADR 148** (B-16): the browser asked to keep the data at sync start, after Join, from Settings → Data ([UI-40]). **ADR 149**: Add a device's *Copy*. **ADR 150**: Settings → General's *Version* (date · hash; `CINNABAR_VERSION` names a packaged build).
+- **ADR 151**: Inbox and Someday menus for several tasks ([UI-51]); "As parent (…)" names the parent's value ([UI-44], `tasks_v`'s `__parent`/`__pfrom`); ⌘K "Inbox: …"/"Someday: …" ([CMD-52]); *Mark processed* in the right-click menu.
+- **The full run's e2e uses the built app** (`E2E_BUILT`): 8.3 → 5.7 min, the run 12.4 → 10.1 min, and the Mac's run tests the exact web policy. Full runs every 2–4 units; a deploy waits for one only for worker or policy changes (`docs/process.md`).
+- **B-24 measured**: heap 5.5–11 MB, idle CPU ~0.03%, no leak over 1,200 view switches; the budget comes with Phase 4's exit.
 - Budgets raised (ADR 134): `architecture.md` 28 KB, `process.md` 14 KB. The zone's RUM is off (`docs/process.md`).
 
-## Next, in this order
+## Next: Phase 4's rest, in a fresh session
 
-1. **The flags unit** (the owner chose A of images 15–17): Inbox and Someday rows in the bulk pane as menus (Yes / No / As parent, "Mixed" while tasks differ), as the single pane; *Mark processed* in the right-click menu and as a bulk button; palette commands for both flags; and the bug labelling "As parent" from the task's own value ("Not set (no)" after No) instead of the parent's. Spec [UI-51], [UI-44].
-2. **Then the first full run on the new setup** (e2e on the built app, `E2E_BUILT`; ~30% faster in the experiment, 8 workers starved WebKit). Full runs every 2–4 units; a deploy waits for one only for service-worker or policy changes (`docs/process.md`).
-3. **B-24, measured once:** the app's heap after loading (own data, `?seed=large`), idle CPU (sync on/off), heap growth over view switches; the owner saw 95 MB and ≤0.24% CPU in Firefox's `about:processes`.
-4. Phase 4's rest: **deleting from the relay** (ADR 137 decisions 8, 10); **the exit:** conflict, reparent-race and chaos tests, 10+ minutes idle ([SYNC-12]), with B-24's budget beside it; CI back on.
+1. **Deleting from the relay** (ADR 137 decisions 8, 10).
+2. **Phase 4's exit:** conflict, reparent-race and chaos tests, 10+ minutes idle ([SYNC-12]) with B-24's budget beside it; CI back on; the periodic architecture review (due at the exit).
 - Ask Evolu to keep close codes (ADR 142 decision 2): only with the owner's yes before filing.
 
 ## Waiting on the owner
 
-- Trying the update banner and the version line on the live site (deployed 2026-10-19 at 2f6aff1).
-- The next Mac build the owner opens asks for the Keychain once ("Always Allow"): each debug build is a new ad-hoc signature; the first build to keep the phrase made the item itself, so it didn't ask.
+- Trying the update banner and the version line on the live site.
+- The next Mac build the owner opens asks for the Keychain once ("Always Allow"): each debug build is a new ad-hoc signature.
 
 ## Also due
 
-- **The periodic architecture review:** 7 days of active work after 2026-10-16, or Phase 4's exit, whichever is first (`docs/reviews/prompt.md`; it reads `docs/backlog.md` first).
 - **Small backlog items** (B-10, B-14, B-17, B-21, B-22, B-23) when their code is touched.
 
 ## Resuming on a machine
