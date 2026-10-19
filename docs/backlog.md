@@ -9,6 +9,7 @@ Format: `- **B-nn** what — why it matters (source: finding or commit).`
 
 ## Deferred features (the owner's)
 
+- **B-27** Deleting an account's data from the relay (ADR 137 decisions 8 and 10; ADR 152, proposed, five open points): before a release to everyone, perhaps only once someone asks; first check whether Evolu has shipped [evoluhq/evolu#656](https://github.com/evoluhq/evolu/issues/656). Until then a tester's data is deleted by hand on request (ADR 152 decision 1) (the owner, 2026-10-19).
 - **B-05** Export encryption, documented format, save dialog (ADR 043, proposed; three open points to settle first).
 - **B-06** Floating "New task" button: revisit with the phone work (Phase 5); the rejected placements are in `docs/archive/progress-2026-10.md`.
 - **B-07** A small local AI model for typed input (OQ-18): after Phase 4.
