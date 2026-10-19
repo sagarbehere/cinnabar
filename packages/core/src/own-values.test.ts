@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { followParentText, holdsOwn, inheritedFrom, ownValues, parentFlags } from './own-values';
 import { updateProperty } from './operations/properties';
+import { setInherited } from './operations/settings';
 import { addMockProperties, liveTasks, optionId, readTask, runOp, testCore, writtenElsewhere, type TestCore } from './testing';
 
 describe('ownValues', () => {
@@ -61,6 +62,14 @@ describe('what following the parent gives (ADR 151)', () => {
     expect(parentFlags(await readTask(t, pack)).someday).toEqual({ value: true, from: trip }); // its own No aside
     expect(parentFlags(await readTask(t, socks)).someday).toEqual({ value: false, from: pack });
     expect(parentFlags(await readTask(t, tickets))).toEqual({ inbox: { value: false }, someday: { value: true, from: trip } });
+  });
+
+  it('[UI-44] a flag not inherited (its setting off) has nothing to follow: no, from nowhere, though an ancestor holds yes', async () => {
+    const t = await testCore();
+    const trip = await t.task({ title: 'Trip', someday: true });
+    const pack = await t.task({ title: 'Pack', parentId: trip });
+    await runOp(t, (tx, ctx) => setInherited(tx, ctx, { field: 'someday', inherited: false }), undefined);
+    expect(parentFlags(await readTask(t, pack)).someday).toEqual({ value: false });
   });
 
   it('[UI-44] [UI-51] the choice’s words: the parent’s value, "Not set (no)" with none, and just "As parent" for several tasks', () => {

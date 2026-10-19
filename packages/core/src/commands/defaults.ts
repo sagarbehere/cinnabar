@@ -25,8 +25,6 @@ import { addTrashAndHelp } from './trash';
 import { addViewCommands } from './views';
 import { undoable } from './undoable';
 
-const update = updateSelection;
-
 /** [CMD-09] Sibling reordering only in manually sorted views. */
 const manualSort = (ctx: CommandContext) => hasSelection(ctx) && ctx.view !== undefined && isManualSort(ctx.view);
 /** [CMD-07] `P` is offered only while a property is there for it, sets that one, and is named after it (ADR 108). */
@@ -39,7 +37,7 @@ const titleForP = (loaded: LoadedProperties) => propertyForP(loaded)?.name ?? 'S
  * the title only when the person changed it (ADR 126). The undo step is named for the task's title.
  */
 async function saveRowEdit(ctx: RunContext, id: string, edit: RowSave): Promise<void> {
-  if (!edit.values && !edit.clear) return edit.title === undefined ? undefined : update(ctx, 'Rename', { title: edit.title });
+  if (!edit.values && !edit.clear) return edit.title === undefined ? undefined : updateSelection(ctx, 'Rename', { title: edit.title });
   const schema = await ctx.schema();
   const title = edit.title ?? String((await getTask(ctx.core, schema, id))?.title ?? '');
   await undoable(ctx, named('Edited', title), (tx) => editTaskInRow(tx, ctx.core, schema, { id, edit }));
@@ -239,7 +237,7 @@ export function createDefaultRegistry(): CommandRegistry {
       lingers: true,
       run: async (ctx, args) => {
         if (args === undefined) return ui(ctx).openPicker(field);
-        await update(ctx, title, { [field]: args.date });
+        await updateSelection(ctx, title, { [field]: args.date });
       },
     });
   }
@@ -272,7 +270,7 @@ export function createDefaultRegistry(): CommandRegistry {
       const schema = await ctx.schema();
       // [CMD-25] A multi-select option: added to all, or removed from all when every one has it.
       if ('toggle' in args) return undoable(ctx, `Set ${args.key}`, (tx) => changeOption(tx, ctx.core, schema, { ids: ctx.selection, key: args.key, toggle: args.toggle }));
-      await update(ctx, `Set ${args.key}`, { props: { [args.key]: args.value } });
+      await updateSelection(ctx, `Set ${args.key}`, { props: { [args.key]: args.value } });
     },
   });
 
@@ -282,7 +280,7 @@ export function createDefaultRegistry(): CommandRegistry {
     title: 'Edit notes',
     palette: false,
     when: (ctx) => ctx.selection.length === 1,
-    run: (ctx, { notes }) => update(ctx, 'Edit notes', { notes }),
+    run: (ctx, { notes }) => updateSelection(ctx, 'Edit notes', { notes }),
   });
 
   add({

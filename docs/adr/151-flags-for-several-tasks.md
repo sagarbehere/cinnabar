@@ -16,7 +16,7 @@ The bulk pane ([UI-51]) lists the dates, tags and properties, not the two flags,
 
 ## Where this lives
 
-- What following the parent gives: core's projection (`packages/core/src/tasks-view.ts`), the column names `parentColumn`/`parentFromColumn` (`packages/filter/src/fields.ts`), read by `inheritedFlags` (`packages/core/src/own-values.ts`).
+- What following the parent gives: core's projection (`packages/core/src/tasks-view.ts`), the column names `parentColumn`/`parentFromColumn` (`packages/filter/src/fields.ts`), read by `parentFlags` and worded by `followParentText` (`packages/core/src/own-values.ts`).
 - The commands: `packages/core/src/commands/flags.ts`; the menu: `apps/app/src/state/menus.ts`; the rows: `packages/ui/src/components/BulkPane.vue`, the single pane's in `DetailPane.vue`, the shared menu `packages/ui/src/components/FlagSelect.vue`.
 
 ## Sync impact
@@ -25,7 +25,7 @@ None: the rows and commands write each task's own flag, as the single pane does 
 
 ## Consequences
 
-`tasks_v` has two more columns per flag; nothing else reads them.
+`tasks_v` has two more columns per flag. Like every `tasks_v` column, a raw SQL filter may name them, so they are part of the language a stored view can use ([DATA-31] documents them); renaming them later would break such a view.
 
 ## Revisit if
 
