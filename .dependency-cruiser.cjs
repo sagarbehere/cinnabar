@@ -54,6 +54,9 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
+    // Build output (gitignored): a build left in the checkout (an experiment, a preview) is bundled code, not ours to
+    // check, and its chunks import each other in circles.
+    exclude: { path: '(^|/)(dist|dist-e2e)/' },
     tsConfig: { fileName: 'tsconfig.base.json' },
     tsPreCompilationDeps: true,
     enhancedResolveOptions: { exportsFields: ['exports'], conditionNames: ['import', 'default'] },

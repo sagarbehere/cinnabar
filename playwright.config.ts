@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { WEBKIT_TRACE_ENV } from './scripts/test-impact/trace-env';
+import { servesBuiltApp } from './tests/e2e/support/server';
 
 // End-to-end tests run against the web build's dev server, in Chromium and in WebKit (the engine
 // of Tauri's macOS webview and of iOS Safari).
@@ -9,7 +10,10 @@ import { WEBKIT_TRACE_ENV } from './scripts/test-impact/trace-env';
 // 5 s the tests wait for the first rows. So instead the tests run against a development-mode build
 // (the dev URL hooks still work) served by `vite preview`, built fresh for every run and never
 // reused, since a stale build would test old code. Elements get 15 s and each test 90 s.
+// E2E_BUILT=1 (set by the full run) uses the same built app at a fast machine's waits: about 30% faster than the
+// dev server, and under the web build's exact policy (`tests/e2e/support/server.ts`).
 const slow = !!process.env.E2E_SLOW_MACHINE;
+const built = servesBuiltApp();
 // E2E_PORT: the background full run (`verify:commit`, ADR 042) uses its own port, so `verify:fast`
 // can run in the working checkout at the same time. E2E_JSON: also write a JSON report there (for
 // the run log, ADR 042).
@@ -40,7 +44,7 @@ export default defineConfig({
     // ADR 078: the full run sets E2E_WEBKIT_TRACE and keeps the traces of WebKit tests that come out SLOWER.
     { name: 'webkit', use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 }, ...(process.env[WEBKIT_TRACE_ENV] ? { trace: 'on' as const } : {}) } },
   ],
-  webServer: slow
+  webServer: built
     ? {
         command: `npm run build:e2e -w @cinnabar/app && npm run preview:e2e -w @cinnabar/app -- --port ${port}`,
         url,

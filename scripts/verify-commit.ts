@@ -81,8 +81,9 @@ const needs = (step: string) => run.steps.includes(step) && BROWSER_STEPS.includ
 const browserProblem = browserNote(checkBrowsers(here, dir, browsersFor('full', { e2e: needs('e2e'), visual: needs('visual') })), dir);
 if (browserProblem) console.log(`verify:commit: ${browserProblem}`);
 const steps = browserProblem ? withoutBrowserSteps(run.steps) : run.steps;
-// ADR 078: a trace of every WebKit test, so a SLOWER one can be read afterwards.
-const env = { ...process.env, ...(run.recordCoverage ? { TEST_IMPACT_RECORD: '1' } : {}), ...(steps.includes('e2e') ? { [WEBKIT_TRACE_ENV]: '1' } : {}), E2E_PORT: '1520', VISUAL_PORT: '4667', E2E_JSON: json, VISUAL_JSON: visualJson };
+// ADR 078: a trace of every WebKit test, so a SLOWER one can be read afterwards. E2E_BUILT: the end-to-end tests run
+// against the built app (`tests/e2e/support/server.ts`).
+const env = { ...process.env, E2E_BUILT: '1', ...(run.recordCoverage ? { TEST_IMPACT_RECORD: '1' } : {}), ...(steps.includes('e2e') ? { [WEBKIT_TRACE_ENV]: '1' } : {}), E2E_PORT: '1520', VISUAL_PORT: '4667', E2E_JSON: json, VISUAL_JSON: visualJson };
 // Each step runs even when an earlier one failed, so every result is known.
 const failedSteps = steps.filter((step) => spawnSync('npm', ['run', step], { cwd: dir, stdio: ['ignore', out, out], env }).status !== 0);
 const results = existsSync(json) ? resultsFromReport(readFileSync(json, 'utf8')) : [];
