@@ -22,7 +22,7 @@ _Last updated: 2026-10-19, end of the forty-first session._
 
 ## Next: Phase 4's rest, in a fresh session
 
-1. **Deleting from the relay** (ADR 137 decisions 8, 10).
+1. **Deleting from the relay** (ADR 137 decisions 8, 10), with B-26 (one Evolu protocol across the running relay and apps: an upgrade procedure, and `deploy:web` warning on a mismatch) and B-25 (a stable signature for Mac debug builds, so the Keychain stops asking after each rebuild).
 2. **Phase 4's exit:** conflict, reparent-race and chaos tests, 10+ minutes idle ([SYNC-12]) with B-24's budget beside it; CI back on; the periodic architecture review (due at the exit).
 - Ask Evolu to keep close codes (ADR 142 decision 2): only with the owner's yes before filing.
 
