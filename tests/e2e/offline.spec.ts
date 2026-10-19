@@ -11,7 +11,8 @@ import { sidebar } from './support/landmarks';
 test.describe.configure({ mode: 'serial' });
 test.use({ serviceWorkers: 'allow' });
 
-const PORT = 4183; // not 4190: the Fetch standard blocks that port (ManageSieve)
+// Beside the run's own server (E2E_PORT: verify:fast's 1420, the full run's 1520), so two runs at once don't share it.
+const PORT = Number(process.env.E2E_PORT ?? 1420) + 20;
 const ORIGIN = `http://localhost:${PORT}`;
 let outDir = '';
 let server: ChildProcess | undefined;
