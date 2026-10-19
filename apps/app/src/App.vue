@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import {
-  AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, keyOfFor, DANGER_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, SyncDialog, TaskList, Toast, ViewEditor, ViewHeader, ViewNotice,
+  AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, keyOfFor, DANGER_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, SyncDialog, TaskList, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
   bindKeys, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, DOWNLOAD_URL_MS, holdScope, holdWhileShown, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, RUN_COMMAND, startTheme,
 } from '@cinnabar/ui';
-import { BANNER_TEXT, deviceLabel, DRAG_KEYS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, platformName, REMOVE_SYNC_QUESTION, type Changed, type RowEdit } from '@cinnabar/core';
+import { BANNER_TEXT, deviceLabel, DRAG_KEYS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, platformName, REMOVE_SYNC_QUESTION, UPDATE_READY, type Changed, type RowEdit } from '@cinnabar/core';
 import { FAULT_LOG } from './fault-log';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
@@ -12,10 +12,13 @@ import { afterFault, logRaw, NO_PROBLEMS, type Problems } from './errors';
 import { devicePhrases } from './account-key';
 import { isTauri } from './platform';
 import { browserKeeping } from './keep-data';
+import type { AppUpdates } from './service-worker';
 import { openStorage, syncAccount } from './storage';
 import { createAppStore, type AppStore } from './store';
 import { watchToday } from './today';
 
+/** [UI-81] The service worker's new versions (`main.ts`); null in the desktop app. */
+const props = defineProps<{ updates: AppUpdates | null }>();
 const store = shallowRef<AppStore | null>(null);
 /** [UI-73] No database to use, or a storage error while running (ADR 052). */
 const problems = ref<Problems>(NO_PROBLEMS);
@@ -86,6 +89,7 @@ onMounted(async () => {
     const clock = devClock();
     store.value = await createAppStore({
       account: syncAccount(opened, phrases, { copy: (text) => navigator.clipboard.writeText(text), reload: () => location.reload() }), // [UI-23]
+      updates: props.updates, // [UI-81]
       keeping: isTauri || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions), // [UI-40] ADR 148
       storage: opened.adapter, localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, download, onFault,
       textFocused: () => isTextField(document.activeElement), timings: devTimings(), watchDay: (newDay) => watchToday(clock, newDay), exposeQueue: exposeQueueHold,
@@ -203,7 +207,10 @@ async function rename(id: string, edit: Changed<RowEdit>) {
     <p>{{ FATAL_TEXT[problems.fatal.kind] }}</p>
     <p v-if="problems.fatal.reason" class="reason">{{ problems.fatal.reason }}</p>
   </div>
-  <AppShell v-else-if="store">
+  <!-- [UI-81] The update banner above everything, pushing it down; the shell takes the rest (it hides its overflow, so it shrinks). -->
+  <div v-else-if="store" class="frame">
+  <UpdateBanner v-if="store.state.update === 'waiting'" :text="UPDATE_READY" />
+  <AppShell>
     <template #sidebar>
       <Sidebar
         :builtin="store.sidebar.value.builtin"
@@ -414,6 +421,7 @@ async function rename(id: string, edit: Changed<RowEdit>) {
       </HelpPane>
     </template>
   </AppShell>
+  </div>
 
   <template v-if="store && store.state.picker && store.pickerProps()">
     <PickerDialog
@@ -465,6 +473,12 @@ async function rename(id: string, edit: Changed<RowEdit>) {
 </template>
 
 <style scoped>
+.frame {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
 .banners {
   position: fixed;
   top: 0;

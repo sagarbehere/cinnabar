@@ -1,12 +1,16 @@
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { Page } from '@playwright/test';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
+import { UPDATE_READY } from '../../packages/core/src/updates';
+import { pickerOpen } from './support/entry';
+import { mod } from './support/keys';
 import { EMPTY_APP, expect, test } from './support/fixtures';
 import { sidebar } from './support/landmarks';
 
-// [UI-39] The web build launches offline after the first visit (ADR 147 decision 4). Its own production build and
+// [UI-39] The web build launches offline after the first visit (ADR 147 decision 4); [UI-81] a new version waits for the person. Its own production build and
 // preview server, since the development server has no service worker; Chromium only, once (the build takes a while).
 test.describe.configure({ mode: 'serial' });
 test.use({ serviceWorkers: 'allow' });
@@ -52,4 +56,39 @@ test('[UI-39] the web build installs as an app and launches offline after the fi
   await expect(sidebar(page)).toBeVisible();
   await expect(page.getByRole('tree')).toBeAttached();
   await context.setOffline(false);
+});
+
+async function palette(page: Page, command: string) {
+  await page.keyboard.press(`${mod}+k`);
+  await pickerOpen(page, 'Command palette');
+  await page.keyboard.type(command);
+  await page.keyboard.press('Enter');
+}
+
+test('[UI-81] a new version waits: the banner pushes the window down; × hides it; Reload to update runs the new one', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'one build, served once: Chromium');
+  await page.goto(`${ORIGIN}${EMPTY_APP}`);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.reload(); // a launch after the first visit: the worker controls the page, so a new one waits
+  expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  const banner = page.getByText(UPDATE_READY);
+  await expect(banner).toHaveCount(0);
+
+  // The next deploy, as the browser sees one: a worker script that differs.
+  appendFileSync(join(outDir, 'sw.js'), '\n// the next version\n');
+  await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r?.update()));
+  await expect(banner).toBeVisible();
+  expect(await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r?.waiting?.state))).toBe('installed'); // it waits
+  const [bannerBox, sidebarBox] = [await banner.boundingBox(), await sidebar(page).boundingBox()];
+  expect(sidebarBox!.y).toBeGreaterThanOrEqual(bannerBox!.y + bannerBox!.height); // pushed down, nothing covered
+
+  await palette(page, 'Hide the update notice');
+  await expect(banner).toHaveCount(0);
+
+  const reloaded = page.waitForEvent('load'); // before the command: the reload may finish first
+  await palette(page, 'Reload to update');
+  await reloaded;
+  await expect(sidebar(page)).toBeVisible();
+  await expect(banner).toHaveCount(0);
+  expect(await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r?.waiting ?? null))).toBeNull(); // the new one runs
 });

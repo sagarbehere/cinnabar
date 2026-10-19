@@ -39,6 +39,8 @@ import { createCommands } from './state/commands';
 import { createChrome, sidebarJumps } from './state/chrome';
 import { createRowEditor } from './state/row-editor';
 import type { DataKeeping } from './keep-data';
+import type { AppUpdates } from './service-worker';
+import { createUpdates } from './state/updates';
 import { createKeeping } from './state/keeping';
 import { createSync, type SyncAccount, type SyncDeps } from './state/sync';
 
@@ -58,6 +60,8 @@ export interface AppOptions {
   account: SyncAccount & { relay: string | null; paused: boolean };
   /** [UI-40] The browser's half of keeping the data (`keep-data.ts`); null in the desktop app, or where nothing lasts. */
   keeping: DataKeeping | null;
+  /** [UI-81] The service worker's new versions (`service-worker.ts`); null in the desktop app. */
+  updates: AppUpdates | null;
   /** [UI-73] A storage fault the store found itself: a queued job that never settled (ADR 053). Required, so none is dropped. */
   onFault: (fault: StorageFault) => void;
   /** [CMD-28] Whether a text field has the focus (`isTextField`, ADR 102): `editing`, and the countdown's pause ([UI-17]). */
@@ -271,8 +275,8 @@ export async function createAppStore(o: AppOptions) {
     runControl: (command, how) => runControl(command, how), tags: { load: loadTags, move: moveTag }, readKeeping: () => keeping.read(),
   });
 
-  /** [UI-23] [UI-40] The sync dialog and the empty list's hint; whether the browser keeps the data (`syncAndKeeping`). */
-  const { sync, keeping, ui: syncUi } = await syncAndKeeping({ state, core, post, run, runThen, localState: o.localState, account: o.account, keeping: o.keeping, toast: (text) => toasts.show(text), openSettings: settings.open });
+  /** [UI-23] [UI-40] [UI-81] This device's own: the sync dialog and the empty list's hint, keeping the data in a browser, a new version (`thisDevice`). */
+  const { sync, keeping, ui: syncUi } = await thisDevice({ state, core, post, run, runThen, localState: o.localState, account: o.account, keeping: o.keeping, updates: o.updates, toast: (text) => toasts.show(text), openSettings: settings.open });
 
   /** [UI-60] Help → Keyboard shortcuts. */
   const shortcutGroups = computed(() => shortcutSheet(registry, o.platform, schema.value ?? NOTHING_LOADED));
@@ -302,14 +306,16 @@ export async function createAppStore(o: AppOptions) {
 export type AppStore = Awaited<ReturnType<typeof createAppStore>>;
 
 /**
- * [UI-23] The sync dialog (`state/sync.ts`, ADR 139) and [UI-40] keeping the data in a browser (`state/keeping.ts`,
- * ADR 148), which *Start syncing* asks for: a joined account's note is taken and the browser read before the first refresh.
+ * What is this device's own: [UI-23] the sync dialog (`state/sync.ts`, ADR 139); [UI-40] keeping the data in a browser
+ * (`state/keeping.ts`, ADR 148), which *Start syncing* asks for: a joined account's note is taken and the browser read
+ * before the first refresh; [UI-81] a new version of the web app (`state/updates.ts`, ADR 147).
  */
-async function syncAndKeeping(d: Omit<SyncDeps, 'askToKeep'> & { keeping: DataKeeping | null }) {
+async function thisDevice(d: Omit<SyncDeps, 'askToKeep'> & { keeping: DataKeeping | null; updates: AppUpdates | null }) {
   const keeping = createKeeping({ state: d.state, post: d.post, keeping: d.keeping, localState: d.localState });
   await keeping.start();
   const sync = createSync({ ...d, askToKeep: keeping.ask });
-  return { sync, keeping, ui: { ...sync.ui, protectData: keeping.ask } };
+  const updates = createUpdates({ state: d.state, post: d.post, updates: d.updates });
+  return { sync, keeping, ui: { ...sync.ui, protectData: keeping.ask, ...updates.ui } };
 }
 
 /**

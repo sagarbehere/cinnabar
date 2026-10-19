@@ -8,6 +8,7 @@ import type { Schema } from '../query';
 import type { ExportFile, ImportResult } from '../export';
 import type { View, ViewApplyResult } from '../views';
 import type { KeepState } from '../keeping';
+import type { UpdateState } from '../updates';
 import type { SubtasksQuestion } from './task-words';
 import type { UndoStack } from './undo';
 import type { ArgsOf, BareCommandId, CommandId, CompleteAgain } from './args';
@@ -78,6 +79,10 @@ export interface UiActions {
   joinAccount: (phrase: string, relay: string) => void | Promise<void>;
   /** [UI-40] Ask the browser to keep this device's data for good (ADR 148). */
   protectData: () => void | Promise<void>;
+  /** [UI-81] Hand over to the waiting version and reload onto it. */
+  reloadToUpdate: () => void | Promise<void>;
+  /** [UI-81] Hide the update banner until the app next launches. */
+  hideUpdate: () => void | Promise<void>;
   /** [CMD-49] Set this device's theme. */
   setTheme: (theme: ThemePreference) => void | Promise<void>;
   /** [CMD-48] Name this device (`renameDevice`, which refuses a name the rule doesn't allow). */
@@ -133,6 +138,8 @@ export interface CommandContext {
   syncPaused?: boolean;
   /** [UI-40] In a browser that can store data: whether it keeps it for good. Absent in the desktop app. */
   keepData?: KeepState;
+  /** [UI-81] A new version of the web app waits: the banner shows, or × hid it. Absent otherwise, and in the desktop app. */
+  update?: UpdateState;
   ui?: UiActions;
   /** The live properties and `P`'s binding as the screen last loaded them: what `needs` and a title ask ([CMD-07], [PROP-23]). */
   loaded: LoadedProperties;

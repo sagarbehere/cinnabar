@@ -1,0 +1,27 @@
+// [UI-81] A new version of the web app that waits (ADR 147 decision 6): the banner shows until *Reload* or ×, and ×
+// hides it until the app next launches. The worker's side is `service-worker.ts`; none in the desktop app.
+import type { AppUpdates } from '../service-worker';
+import type { SectionDeps } from '../runner';
+import type { AppState } from './app-state';
+
+export interface UpdatesDeps extends Pick<SectionDeps, 'post'> {
+  state: AppState;
+  updates: AppUpdates | null;
+}
+
+export function createUpdates(d: UpdatesDeps) {
+  const { state, updates } = d;
+  // In its own job, as anything that changes what the window shows (ADR 053); a hidden banner stays hidden.
+  updates?.onWaiting(() => d.post(() => void (state.update ??= 'waiting'), 'A new version waits'));
+  return {
+    /** What the update commands call (`UiActions`), inside their jobs. */
+    ui: {
+      reloadToUpdate: async () => {
+        if (updates && state.update) await updates.apply();
+      },
+      hideUpdate: () => {
+        if (state.update === 'waiting') state.update = 'hidden';
+      },
+    },
+  };
+}

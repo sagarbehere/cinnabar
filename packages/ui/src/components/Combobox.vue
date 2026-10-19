@@ -2,7 +2,7 @@
 // The one combobox (R-26, docs/architecture.md §1 "Comboboxes"): a text box over a list, fully operable
 // by keyboard ([CMD-13]). Type to narrow, ↑/↓ to move, Enter to pick the highlighted item (the top one
 // when nothing is), Esc to leave. Its container (a dialog, a popover) decides where it shows.
-import { ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxRoot, ComboboxViewport } from 'reka-ui';
+import { ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxRoot } from 'reka-ui';
 import { PICKER_KEYS } from '@cinnabar/core';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
 import { pickerGroups, pickerList, type PickerItem } from '../logic/picker';
@@ -80,7 +80,8 @@ defineExpose({ pick: onPick });
       />
     </div>
     <ComboboxContent class="pk-content" :dismissable="false">
-      <ComboboxViewport class="pk-viewport">
+      <!-- Not reka's ComboboxViewport: it adds a style element of its own, which the policy refuses ([SYNC-18], [SYNC-22]); its look is .pk-viewport's. -->
+      <div class="pk-viewport" role="presentation">
         <ComboboxEmpty class="pk-empty">No matches</ComboboxEmpty>
         <ComboboxGroup v-for="g in groups" :key="g.name">
           <ComboboxLabel v-if="g.name" class="pk-group section-label">{{ g.name }}</ComboboxLabel>
@@ -90,7 +91,7 @@ defineExpose({ pick: onPick });
             <span v-if="item.hint" class="list-hint">{{ item.hint }}</span>
           </ComboboxItem>
         </ComboboxGroup>
-      </ComboboxViewport>
+      </div>
     </ComboboxContent>
     <!-- Inside the root: the open combobox hides everything outside it from screen readers. -->
     <slot />
@@ -128,9 +129,16 @@ defineExpose({ pick: onPick });
 }
 
 .pk-viewport {
+  position: relative;
   max-height: 52vh;
   overflow-y: auto;
   padding: 6px;
+  scrollbar-width: none; /* as reka's viewport drew it: the list scrolls, with no bar */
+  -webkit-overflow-scrolling: touch;
+}
+
+.pk-viewport::-webkit-scrollbar {
+  display: none;
 }
 
 .pk-group {

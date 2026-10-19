@@ -3,6 +3,7 @@ import { setInherited, setPProperty, setWeekStart } from '../operations/settings
 import { propertyById } from '../query';
 import { goes, ui, uiCommand, type Add } from './kit';
 import { addSyncCommands } from './sync';
+import { addUpdateCommands } from './update';
 import { undoable } from './undoable';
 
 export function addSettingsCommands(add: Add): void {
@@ -47,4 +48,5 @@ export function addSettingsCommands(add: Add): void {
     run: async (ctx, args) => (args === undefined ? ui(ctx).openSettings('general', 'device-name') : ui(ctx).renameDevice(args.label)),
   });
   addSyncCommands(add); // [UI-23] Settings → Sync
+  addUpdateCommands(add); // [UI-81]
 }

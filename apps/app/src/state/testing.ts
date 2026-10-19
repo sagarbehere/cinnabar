@@ -121,7 +121,7 @@ export async function createTestStore(options: Partial<AppOptions> & { answersLa
   const faults: StorageFault[] = [];
   const store = await createAppStore({
     storage: [answersLater ? answeringLater : null, failing ? (s: StorageAdapter) => failingWhen(s, failing) : null, onStorage ? (s: StorageAdapter) => reporting(s, onStorage) : null].reduce((s, wrap) => (wrap ? wrap(s) : s), core.storage), localState: createMemoryLocalState(), clock: core.ctx.clock, device: core.ctx.device, platform: 'mac',
-    theme: memoryTheme(), account: testAccount(), keeping: null, newAccount: true, onFault: (fault) => void faults.push(fault), textFocused: () => false, watchDay: () => undefined,
+    theme: memoryTheme(), account: testAccount(), keeping: null, updates: null, newAccount: true, onFault: (fault) => void faults.push(fault), textFocused: () => false, watchDay: () => undefined,
     ...replaced,
   });
   return { store, core, faults };
