@@ -2,7 +2,7 @@
 
 Binding, like the spec. The spec says *what* the app does; this says *where* each thing lives and *how* it is done. Change it in the same commit as code that adds, moves or replaces what it describes. It holds no history: reasons are in the ADRs, past findings in `docs/reviews/`.
 
-These are defaults with reasons, not a cage: when a rule gives a worse result in one case, write a local exception (§7) or propose a change.
+These are defaults with reasons: when a rule gives a worse result in one case, write a local exception (§7) or propose a change.
 
 ## 1. Who owns what
 
@@ -87,7 +87,7 @@ Every concept has one owner. Before writing code: find the concept here, search 
 | Script helpers | `scripts/lib/` | `isCode`, `isTestFile`, `pathKind`, `changedPaths`, `git()`, `SPEC_ID` | `name-only-outside-lib` |
 | Which tests a change affects | `scripts/test-impact/` | `choose`, `fastSteps`, the tier lock | its tests |
 | Architecture checks; the review gate; the agent's guard | `scripts/arch/`; `scripts/review/` | `arch:check`, `review:record`, `guard.mjs` | their tests |
-| The Mac app's config and CSP | `scripts/lib/tauri-config.ts` | `tauriConfig`, `APP_CSP` | `gen:check` |
+| CSP, headers, Mac config | `scripts/lib/csp.ts`, `scripts/lib/tauri-config.ts` | `cspFor`, `headersFile` | `gen:check`, its tests |
 
 ## 2. What each layer may contain
 

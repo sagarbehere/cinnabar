@@ -1,6 +1,7 @@
 import vue from '@vitejs/plugin-vue';
 import { defineConfig, type Plugin } from 'vite';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
+import { headersFile, webHeaders } from '../../scripts/lib/csp';
 
 /** The window title comes from the one place the display name is written. */
 const appName = (): Plugin => ({
@@ -8,17 +9,34 @@ const appName = (): Plugin => ({
   transformIndexHtml: (html) => html.replace('%APP_DISPLAY_NAME%', APP_DISPLAY_NAME),
 });
 
+/** [SYNC-22] Cloudflare Pages reads the build's `_headers` (ADR 147 decision 3); the Mac app ignores it. */
+const hostHeaders = (): Plugin => ({
+  name: 'host-headers',
+  apply: 'build',
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: '_headers', source: headersFile() });
+  },
+});
+
 export default defineConfig({
-  plugins: [vue(), appName()],
+  plugins: [vue(), appName(), hostHeaders()],
   clearScreen: false,
   // Tauri expects a fixed port in development. allowedHosts: the VPS serves the dev build to the
   // owner's iPad over Tailscale (https://<machine>.<tailnet>.ts.net), and Vite otherwise refuses
   // requests for host names it doesn't know. Development only; the macOS build doesn't use a server.
-  server: { port: 1420, strictPort: true, allowedHosts: ['.ts.net'] },
-  preview: { port: 4173, strictPort: true },
+  // [SYNC-22] Both servers send the web build's policy, so the end-to-end tests run under it (the development
+  // server's allows the inline styles it injects).
+  server: { port: 1420, strictPort: true, allowedHosts: ['.ts.net'], headers: webHeaders('dev') },
+  preview: { port: 4173, strictPort: true, headers: webHeaders() },
   // The end-to-end build (build:e2e, NODE_ENV=development) keeps source maps: the coverage map maps
   // the built code back to source lines with them (ADR 042).
-  build: { target: 'es2023', sourcemap: process.env.NODE_ENV === 'development' },
+  // [SYNC-18] [SYNC-22] Fonts are never inlined as `data:` URLs, which the policy's `font-src 'self'` refuses (in the
+  // Mac app too); other small files keep Vite's default.
+  build: {
+    target: 'es2023',
+    sourcemap: process.env.NODE_ENV === 'development',
+    assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),
+  },
   // Vite bug workaround from Evolu's examples: keep the SQLite WASM module out of pre-bundling.
   // and keep @evolu/web unbundled so its worker URLs resolve in dev.
   optimizeDeps: { exclude: ['@evolu/sqlite-wasm', '@evolu/web'] },

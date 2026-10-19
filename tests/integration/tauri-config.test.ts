@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { APP_CSP, tauriConfig } from '../../scripts/lib/tauri-config';
 
 describe('the Mac app’s configuration (ADR 093)', () => {
-  it('[SYNC-18] [SYNC-19] the built app has a strict Content-Security-Policy; development has none', () => {
+  it('[SYNC-18] [SYNC-19] the built app has a strict Content-Security-Policy; Tauri adds none in development, whose server sends its own', () => {
     const directives = new Map(APP_CSP.split('; ').map((d) => [d.split(' ')[0], d.split(' ').slice(1)]));
     expect(directives.get('default-src')).toEqual(["'self'"]);
     for (const none of ['object-src', 'base-uri', 'form-action', 'frame-ancestors']) expect(directives.get(none)).toEqual(["'none'"]);

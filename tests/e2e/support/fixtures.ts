@@ -20,12 +20,16 @@ const base = playwright.extend<{ page: Page }, { impactLines: WorkerCoverage }>(
     if (record) await page.coverage.startJSCoverage({ resetOnNavigation: false });
     // [UI-73] A storage fault the app reports (a queued job that never finished, Evolu's own error) fails the test,
     // unless the dev hook raised it on purpose: a test that passes while the banner shows hid a hung refresh once.
+    // [SYNC-22] So does anything the Content-Security-Policy refused: the browsers word it differently, but both name it.
     const faults: string[] = [];
+    const refused: string[] = [];
     page.on('console', (m) => {
       if (m.type() === 'error' && m.text().startsWith(FAULT_LOG) && !m.text().includes(DEV_HOOK_FAULT)) faults.push(m.text());
+      if (m.text().includes('Content Security Policy')) refused.push(m.text());
     });
     await use(page);
     expect(faults, 'the app reported a storage fault (the [UI-73] banner)').toEqual([]);
+    expect(refused, 'the Content-Security-Policy refused something ([SYNC-22])').toEqual([]);
     if (record) {
       const entries = await page.coverage.stopJSCoverage();
       await recordTest(entries, { file: testInfo.file, line: testInfo.line, title: testInfo.titlePath.slice(1).join(' › ') }, impactLines);
