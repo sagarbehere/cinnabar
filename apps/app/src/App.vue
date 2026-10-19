@@ -402,7 +402,9 @@ async function rename(id: string, edit: Changed<RowEdit>) {
         :properties="store.pane.value.bulk.properties"
         :all-done="store.pane.value.bulk.allDone"
         :ids="store.pane.value.bulk.ids"
+        :flags="store.pane.value.bulk.flags"
         @set-property="(ids, key, value) => store!.run('task.setProperty', { key, value }, store!.on(ids))"
+        @set-flag="(ids, field, value) => store!.run('task.setFlag', { field, value }, store!.on(ids))"
       />
       <DetailPane
         v-else-if="store.pane.value?.kind === 'detail'"

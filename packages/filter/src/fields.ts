@@ -180,6 +180,12 @@ export const ownColumn = (name: string): string => `${name}__own`;
 /** [DATA-31] The column of `tasks_v` with the id of the task a field's value comes from (R-59). */
 export const fromColumn = (name: string): string => `${name}__from`;
 
+/** [UI-44] The column of `tasks_v` with what a flag would be if the task followed its parent (ADR 151): the parent's value. */
+export const parentColumn = (name: string): string => `${name}__parent`;
+
+/** [UI-44] The column of `tasks_v` with the id of the ancestor `parentColumn`'s value comes from, if any (ADR 151). */
+export const parentFromColumn = (name: string): string => `${name}__pfrom`;
+
 /** [FILT-03] The column of `tasks_v` with a select's option rank (R-59). */
 export const rankColumn = (name: string): string => `${name}__rank`;
 
@@ -187,11 +193,12 @@ export const rankColumn = (name: string): string => `${name}__rank`;
 const OTHER_COLUMNS = ['id', 'order_key', 'recurrence', 'deleted_at', 'purged_at', 'creation_undone', 'root_id', 'ancestor_ids', 'is_leaf'];
 
 /**
- * Every built-in column of `tasks_v` (ADR 069): the fields, the others, and the inheritable fields'
- * own values and sources ([DATA-31]). Core's projection test checks it against the real projection.
+ * Every built-in column of `tasks_v` (ADR 069): the fields, the others, the inheritable fields'
+ * own values and sources ([DATA-31]), and what each flag's parent gives ([UI-44], ADR 151). Core's projection test checks it against the real projection.
  */
 export const TASKS_V_COLUMNS: ReadonlySet<string> = new Set([
   ...OTHER_COLUMNS, ...BUILTIN_FIELDS.map((f) => f.name), ...INHERITABLE_FIELDS.flatMap((f) => [ownColumn(f), fromColumn(f)]),
+  ...FLAG_FIELDS.flatMap((f) => [parentColumn(f), parentFromColumn(f)]), // [UI-44] ADR 151
 ]);
 
 /** Fields core adds to task rows after the query ([UI-10]). */

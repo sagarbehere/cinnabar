@@ -49,7 +49,7 @@ describe('the side pane (ADR 112)', () => {
     expect(d.task).toMatchObject({ id: train, title: 'Book train', notes: null, status: 'open', do_date: null, due_date: null, deadline: '2026-10-03', tags: ['travel'] });
     expect(d.task.footer).toBe(`Created 27 Sep · ${updatedByText(core.ctx.device)} just now`); // the created date in the clock's zone
     expect(d.task.inherited).toEqual({ deadline: 'Trip' });
-    expect(d.task.flags.someday).toEqual({ own: null, effective: true, from: 'Trip' });
+    expect(d.task.flags.someday).toEqual({ own: null, effective: true, from: 'Trip', follow: 'As parent (yes)' });
     expect(d.task.flags.inbox).toMatchObject({ effective: false });
     expect(d.breadcrumb).toEqual(['Trip']);
     const seat = await core.task({ title: 'Pick a seat', parentId: train });
@@ -61,8 +61,23 @@ describe('the side pane (ADR 112)', () => {
 
     await paneFor(store, trip); // its own values: nothing comes from elsewhere
     expect(detailShown(store)!.task.inherited).toEqual({});
-    expect(detailShown(store)!.task.flags.someday).toEqual({ own: true, effective: true, from: undefined });
+    expect(detailShown(store)!.task.flags.someday).toEqual({ own: true, effective: true, from: undefined, follow: 'Not set (no)' }); // a top-level task: no parent to follow
     expect(detailShown(store)!.breadcrumb).toEqual([]);
+  });
+
+  it('[UI-44] the choice to follow the parent names the parent’s value, also while the task holds its own (ADR 151)', async () => {
+    const { store, train } = await tripTasks(); // Trip holds Someday: yes; Book train follows it
+    await paneFor(store, train);
+    expect(detailShown(store)!.task.flags.someday.follow).toBe('As parent (yes)');
+    await store.run('task.setFlag', { field: 'someday', value: false }, store.on([train]));
+    await store.loadRows([train]);
+    await paneFor(store, train);
+    // It holds No now; following its parent would still give yes (it read "Not set (no)").
+    expect(detailShown(store)!.task.flags.someday).toMatchObject({ own: false, effective: false, follow: 'As parent (yes)' });
+    await store.run('task.setFlag', { field: 'someday', value: null }, store.on([train]));
+    await store.loadRows([train]);
+    await paneFor(store, train);
+    expect(detailShown(store)!.task.flags.someday).toMatchObject({ own: null, effective: true, follow: 'As parent (yes)' });
   });
 
   it('[UI-05] the footer: the day it was created in the clock’s zone, and how long ago it changed', async () => {
@@ -89,6 +104,19 @@ describe('the side pane (ADR 112)', () => {
     expect(b.dates.find((x) => x.field === 'due_date')).toEqual({ field: 'due_date', mixed: false, value: null });
     expect(b.tags).toEqual({ mixed: true, text: '#travel' });
     expect(b.properties.find((p) => p.key === 'priority')).toMatchObject({ mixed: true, display: 'P1', setWithP: true });
+    // [UI-51] ADR 151: Inbox and Someday, each task's own setting: shared, or Mixed; following the parent names no value.
+    expect(b.flags).toEqual([
+      { field: 'inbox', own: null, mixed: false, follow: 'As parent' },
+      { field: 'someday', own: null, mixed: false, follow: 'As parent' },
+    ]);
+    await store.run('task.setFlag', { field: 'someday', value: false }, store.on([hotel]));
+    await store.loadRows([hotel]);
+    await paneFor(store, train, hotel);
+    expect(bulkShown(store)!.flags.find((f) => f.field === 'someday')).toMatchObject({ mixed: true });
+    await store.run('task.setFlag', { field: 'someday', value: true }, store.on([train, hotel])); // the menu's choice, for both
+    await store.loadRows([train, hotel]);
+    await paneFor(store, train, hotel);
+    expect(bulkShown(store)!.flags.find((f) => f.field === 'someday')).toEqual({ field: 'someday', own: true, mixed: false, follow: 'As parent' });
 
     await paneFor(store, trip, train);
     expect(bulkShown(store)!.tags).toEqual({ mixed: false, text: '#travel' });

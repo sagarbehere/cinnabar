@@ -3,7 +3,7 @@
 // it decides values (inheritance, depth, cycles); the storage's own columns come from `columns`.
 
 import type { PropId, PropKey } from '@cinnabar/filter';
-import { fromColumn, INHERITABLE_FIELDS, isDateField, isFlagField, ownColumn, quoteIdent, quoteLiteral, rankColumn } from '@cinnabar/filter';
+import { fromColumn, INHERITABLE_FIELDS, isDateField, isFlagField, ownColumn, parentColumn, parentFromColumn, quoteIdent, quoteLiteral, rankColumn } from '@cinnabar/filter';
 import type { StorageColumns } from '@cinnabar/storage/adapter';
 import { notDeleted, taskIs } from './lifecycle';
 import { MAX_DEPTH, topLevel } from './tree';
@@ -21,6 +21,9 @@ export interface PropertyColumn {
 
 const col = (i: number) => `e${i}`;
 const src = (i: number) => `s${i}`;
+/** [UI-44] ADR 151: a flag's value and source on the parent's row, carried beside it (none on a root). */
+const pcol = (i: number) => `pe${i}`;
+const psrc = (i: number) => `ps${i}`;
 const extra = (vals: string[]) => (vals.length ? `, ${vals.join(', ')}` : '');
 
 /**
@@ -81,12 +84,17 @@ function carriedFields(properties: readonly PropertyColumn[], inherited: readonl
 
 /** The recursive walk from each root: depth, root, ancestors (nearest first), and the carried values. */
 function treeCte(carried: readonly Carried[]): string {
-  const treeCols = carried.flatMap((_, i) => [col(i), src(i)]);
-  const rootVals = carried.flatMap((c) => [c.own('r'), `CASE WHEN ${c.own('r')} IS NOT NULL THEN r.id END`]);
-  const childVals = carried.flatMap((c, i) => [
-    `coalesce(${c.own('c')}, p.${col(i)})`,
-    `CASE WHEN ${c.own('c')} IS NOT NULL THEN c.id ELSE p.${src(i)} END`,
-  ]);
+  const flags = carried.flatMap((c, i) => (isFlagField(c.name) ? [i] : []));
+  const treeCols = [...carried.flatMap((_, i) => [col(i), src(i)]), ...flags.flatMap((i) => [pcol(i), psrc(i)])];
+  const rootVals = [...carried.flatMap((c) => [c.own('r'), `CASE WHEN ${c.own('r')} IS NOT NULL THEN r.id END`]), ...flags.flatMap(() => ['NULL', 'NULL'])];
+  const childVals = [
+    ...carried.flatMap((c, i) => [
+      `coalesce(${c.own('c')}, p.${col(i)})`,
+      `CASE WHEN ${c.own('c')} IS NOT NULL THEN c.id ELSE p.${src(i)} END`,
+    ]),
+    // [UI-44] What following the parent gives: the parent's carried value and its source.
+    ...flags.flatMap((i) => [`p.${col(i)}`, `p.${src(i)}`]),
+  ];
   return `
 tree(id, root_id, depth, path, ancestor_ids${extra(treeCols)}) AS (
   SELECT r.id, r.id, 0, '/' || r.id || '/', '[]'${extra(rootVals)}
@@ -101,17 +109,22 @@ tree(id, root_id, depth, path, ancestor_ids${extra(treeCols)}) AS (
 )`;
 }
 
-/** Each inheritable built-in: effective value, own value (`__own`) and source (`__from`). */
+/** Each inheritable built-in: effective value, own value (`__own`) and source (`__from`); a flag also its parent's (`__parent`, `__pfrom`). */
 function builtinColumns(carriedIndex: ReadonlyMap<string, number>): string[] {
   return INHERITABLE_FIELDS.flatMap((f) => {
     const i = carriedIndex.get(f);
     const own = ownBuiltin(f, 't');
     const effective = i === undefined ? own : `coalesce(tr.${col(i)}, ${own})`;
     const from = i === undefined ? `CASE WHEN ${own} IS NOT NULL THEN t.id END` : `CASE WHEN ${own} IS NOT NULL THEN t.id ELSE tr.${src(i)} END`;
+    // [UI-44] ADR 151: a flag's value as its parent gives it (no when not inherited, or a root's), and from where.
+    const parent = !isFlagField(f) ? [] : i === undefined
+      ? [`0 AS ${parentColumn(f)}`, `NULL AS ${parentFromColumn(f)}`]
+      : [`coalesce(tr.${pcol(i)}, 0) AS ${parentColumn(f)}`, `tr.${psrc(i)} AS ${parentFromColumn(f)}`];
     return [
       `${isFlagField(f) ? `coalesce(${effective}, 0)` : effective} AS ${f}`,
       `${own} AS ${ownColumn(f)}`,
       `${from} AS ${fromColumn(f)}`,
+      ...parent,
     ];
   });
 }

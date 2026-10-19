@@ -17,12 +17,17 @@ const properties = [
   { key: 'priority', name: 'Priority', type: 'select', value: 'p1', display: 'P1', mixed: false, setWithP: true },
   { key: 'estimate', name: 'Estimate', type: 'duration', value: null, display: null, mixed: true },
 ] satisfies (PropertyField & { mixed: boolean })[];
+/** [UI-51] ADR 151: Inbox differs among them; none sets Someday of its own. */
+const flags = [
+  { field: 'inbox', own: null, mixed: true, follow: 'As parent' },
+  { field: 'someday', own: null, mixed: false, follow: 'As parent' },
+] as const;
 </script>
 
 <template>
   <Story title="BulkPane" group="detail">
     <Variant title="three tasks selected">
-      <ThemePair height="620px"><BulkPane :count="3" :ids="['a', 'b', 'c']" :dates="dates" :tags="tags" :today="today" :properties="properties" :all-done="false" style="height: 100%" /></ThemePair>
+      <ThemePair height="620px"><BulkPane :count="3" :ids="['a', 'b', 'c']" :dates="dates" :tags="tags" :today="today" :properties="properties" :flags="flags" :all-done="false" style="height: 100%" /></ThemePair>
     </Variant>
   </Story>
 </template>

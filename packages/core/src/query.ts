@@ -1,6 +1,6 @@
 // Reading: property definitions, filter contexts and tasks_v queries.
 import {
-  asPropId, asPropKey, compileFilter, type PropId, findField, FLAG_FIELDS, keyProblem, MATCH_ALL, ownColumn, quoteIdent, rankColumn, tasksViewColumns,
+  asPropId, asPropKey, compileFilter, type PropId, findField, FLAG_FIELDS, keyProblem, MATCH_ALL, ownColumn, parentColumn, quoteIdent, rankColumn, tasksViewColumns,
   type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type Status, type TaskRow,
 } from '@cinnabar/filter';
 import type { Row, SqlValue, TableName } from '@cinnabar/storage/adapter';
@@ -194,6 +194,7 @@ export function decodeTaskRow(row: Row, schema: Schema): TaskRow {
     if (f in row) out[f] = row[f] === 1;
     const own = row[ownColumn(f)];
     if (ownColumn(f) in row) out[ownColumn(f)] = own === null || own === undefined ? null : own === 1;
+    if (parentColumn(f) in row) out[parentColumn(f)] = row[parentColumn(f)] === 1; // [UI-44] ADR 151
   }
   return out as TaskRow;
 }

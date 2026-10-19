@@ -1,6 +1,6 @@
 // The side pane (ADR 112): what it shows for one task ([UI-05], [UI-44]) or several ([UI-51]), whether it
 // shows anything ([CMD-50]), opening and closing it, and Filter syntax in its place ([UI-60]).
-import { formatValue, inheritedFrom, localIsoDate, namesUnknownOption, ownValues, propertyForP, updatedByText, type Clock, type Schema } from '@cinnabar/core';
+import { followParentText, formatValue, inheritedFrom, localIsoDate, namesUnknownOption, ownValues, parentFlags, propertyForP, updatedByText, type Clock, type Schema } from '@cinnabar/core';
 import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField, type TaskRow } from '@cinnabar/filter';
 import { formatAgo, formatShortDate } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
@@ -37,6 +37,11 @@ function bulkPane(d: PaneDeps) {
       ids: [...state.selection],
       allDone: rows.length > 0 && rows.every((r) => r.status === 'done'),
       dates: DATE_FIELDS.map(date),
+      // [UI-51] ADR 151: each flag's own setting, shared or Mixed; following the parent names no value (each has its own).
+      flags: FLAG_FIELDS.map((field) => {
+        const { mixed, value } = same((r) => ownValues(r, s)[field] ?? null);
+        return { field, mixed, own: typeof value === 'boolean' ? value : null, follow: followParentText(null) };
+      }),
       tags: { mixed: tags.mixed, text: (tags.value as string[] | null)?.length ? (tags.value as string[]).map((t) => `#${t}`).join(' ') : null },
       properties: s.properties.map((p) => {
         const { mixed, value } = same((r) => r[p.key]);
@@ -55,6 +60,7 @@ function detailPane(d: PaneDeps) {
     if (!t || !s) return null;
     const own = ownValues(t, s);
     const { fields: sources } = inheritedFrom(t, s);
+    const parents = parentFlags(t);
     const sourceTitle = (f: DateField | FlagField) => {
       const from = sources[f];
       return from && (s.filter.tasks?.titleOf(from) ?? 'a parent task');
@@ -70,7 +76,8 @@ function detailPane(d: PaneDeps) {
           const from = sourceTitle(f);
           return from ? [[f, from]] : [];
         })),
-        flags: Object.fromEntries(FLAG_FIELDS.map((f) => [f, { own: own[f] ?? null, effective: t[f] === true, from: sourceTitle(f) }])) as Record<FlagField, { own: boolean | null; effective: boolean; from?: string }>,
+        // [UI-44] ADR 151: `follow` names what following the parent gives, also while the task holds its own value.
+        flags: Object.fromEntries(FLAG_FIELDS.map((f) => [f, { own: own[f] ?? null, effective: t[f] === true, from: sourceTitle(f), follow: followParentText(parents[f]) }])) as Record<FlagField, { own: boolean | null; effective: boolean; from?: string; follow: string }>,
       },
       breadcrumb: [...(t.ancestor_ids ?? [])].reverse().map((id) => s.filter.tasks?.titleOf(id) ?? ''),
       properties: s.properties.map((p) => ({ key: p.key, name: p.name, type: p.type, value: t[p.key], display: formatValue(p, t[p.key], 'chip'), unknown: namesUnknownOption(p, t[p.key]), setWithP: p === propertyForP(s) })),

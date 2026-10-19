@@ -53,6 +53,12 @@ export interface CommandArgs {
   'view.editFilter': undefined;
   'view.quickFilter': undefined;
   'task.markProcessed': undefined;
+  'task.inboxYes': undefined;
+  'task.inboxNo': undefined;
+  'task.inboxFollow': undefined;
+  'task.somedayYes': undefined;
+  'task.somedayNo': undefined;
+  'task.somedayFollow': undefined;
   'task.setFlag': { field: FlagField; value: boolean | null };
   'view.jump.1': undefined;
   'view.jump.2': undefined;

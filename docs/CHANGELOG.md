@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- With several tasks selected, the pane has Inbox and Someday menus (Yes, No, As parent; "Mixed" while they differ), so a whole selection leaves the Inbox or goes to Someday in one step (ADR 151). ⌘K has "Inbox: yes / no / as parent" and "Someday: yes / no / as parent" for the selection, and the right-click menu has "Mark processed" (E).
 - Settings → General shows the version: the date and short hash of the code the app was built from, "· modified" after a build with uncommitted changes (ADR 150).
 - Add a device has *Copy* (⌘C) on its code and words pages (ADR 149): it copies the code's text, which *Join* on the other device takes pasted, relay included, so a browser on the same computer joins with one paste. Selecting the shown words (here and in set-up) now copies only the words, not their numbers.
 - When a new version of the web app is ready, a banner across the top says so (ADR 147): *Reload* starts it, × hides the banner until you next open the app (⌘K "Reload to update", "Hide the update notice"). The app looks for one each time it opens, and every 15 minutes while it is open and visible. The desktop app doesn't have this.
@@ -113,6 +114,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- A task's Inbox or Someday menu, after choosing Yes or No, labelled the choice to follow its parent from the task's own value ("Not set (no)"), though choosing it gave the parent's ("As parent (yes)"). It now always names what the parent gives.
 - In the Mac app, the lists of ⌘K and the pickers showed a scrollbar: the part that hides it was refused by the app's security policy. It is now part of the app's own styles.
 - The Mac app loads all of its bundled fonts: three small font files were built into the stylesheet in a form the app's security policy refuses, so a few characters fell back to another font.
 - A view or property stored in a form this version can't use (by another device, another client or a newer version) no longer stops the app from opening: a view whose filter, chips, drop rules or layout options aren't of their form now needs repair, as one that isn't readable at all did; a property whose options aren't a list of options has none until they are edited; a property without a key is marked as needing a valid one. An import refuses the same.

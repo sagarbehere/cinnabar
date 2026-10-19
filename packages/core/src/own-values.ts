@@ -1,7 +1,8 @@
 // [UI-44] [UI-70] A task's own values: what it holds itself, not what it inherits (ADR 075, move 2).
 // The one reader of tasks_v's own-value and source columns outside core's projection and decoding.
 import {
-  DATE_FIELDS, FLAG_FIELDS, fromColumn, INHERITABLE_FIELDS, isDateField, isFlagField, ownColumn, type InheritableField, type TaskRow,
+  DATE_FIELDS, FLAG_FIELDS, fromColumn, INHERITABLE_FIELDS, isDateField, isFlagField, ownColumn, parentColumn, parentFromColumn, type FlagField,
+  type InheritableField, type TaskRow,
 } from '@cinnabar/filter';
 import type { Schema } from './query';
 import type { QuickValues } from './quick-entry';
@@ -76,4 +77,24 @@ export function inheritedLists(task: TaskRow, schema: Pick<Schema, 'properties'>
     if (p.type === 'multi_select' && !isSet(task[ownColumn(p.key)]) && Array.isArray(shown) && shown.length) out[p.key] = shown;
   }
   return out;
+}
+
+/**
+ * [UI-44] ADR 151: what each flag would be if the task followed its parent: the value of its nearest ancestor that
+ * holds one, and that ancestor's id, also while the task holds its own value; no, from nowhere, when none holds one.
+ */
+export function parentFlags(task: TaskRow): Record<FlagField, { value: boolean; from?: string }> {
+  return Object.fromEntries(FLAG_FIELDS.map((f) => {
+    const from = task[parentFromColumn(f)];
+    return [f, { value: task[parentColumn(f)] === true, ...(typeof from === 'string' ? { from } : {}) }];
+  })) as Record<FlagField, { value: boolean; from?: string }>;
+}
+
+/**
+ * [UI-44] [UI-51] ADR 151: the words of a flag's choice to follow the parent: "As parent (yes|no)" when an ancestor holds a
+ * value, "Not set (no)" when none does; for several tasks (`null`), just "As parent", since each follows its own.
+ */
+export function followParentText(parent: { value: boolean; from?: string } | null): string {
+  if (parent === null) return 'As parent';
+  return parent.from === undefined ? 'Not set (no)' : `As parent (${parent.value ? 'yes' : 'no'})`;
 }

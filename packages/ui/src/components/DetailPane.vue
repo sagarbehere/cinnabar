@@ -10,6 +10,7 @@ import Checkbox from './Checkbox.vue';
 import CommandButton from './CommandButton.vue';
 import DateFieldRow from './DateFieldRow.vue';
 import FieldRow from './FieldRow.vue';
+import FlagSelect from './FlagSelect.vue';
 import Icon from './Icon.vue';
 import InheritedFrom from './InheritedFrom.vue';
 import Pane from './Pane.vue';
@@ -29,7 +30,7 @@ interface DetailTask {
   /** [UI-44] Values the task inherits, with the title of the task they come from. */
   inherited?: Partial<Record<DateField, string>> | undefined;
   /** [DATA-28], [DATA-30] Own and effective yes/no values, and where an inherited one comes from. */
-  flags?: Record<FlagField, { own: boolean | null; effective: boolean; from?: string | undefined }> | undefined;
+  flags?: Record<FlagField, { own: boolean | null; effective: boolean; from?: string | undefined; follow: string }> | undefined;
 }
 
 const props = defineProps<{ task: DetailTask; breadcrumb: string[]; properties: PropertyField[]; today: string }>();
@@ -93,17 +94,7 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
     <div class="fields">
       <DateFieldRow v-for="f in DATE_FIELDS" :key="f" :field="f" :value="task[f]" :today="today" :from="task.inherited?.[f]" />
       <FieldRow v-for="f in (task.flags ? FLAG_FIELDS : [])" :key="f" :label="paneText(f).row">
-        <select
-          v-if="task.flags"
-          class="flag"
-          :aria-label="paneText(f).title"
-          :value="task.flags[f].own === null ? 'inherit' : task.flags[f].own ? 'yes' : 'no'"
-          @change="emit('set-flag', task.id, f, ({ inherit: null, yes: true, no: false } as const)[($event.target as HTMLSelectElement).value as 'inherit' | 'yes' | 'no'])"
-        >
-          <option value="yes">Yes</option>
-          <option value="no">No</option>
-          <option value="inherit">{{ task.flags[f].from ? `As parent (${task.flags[f].effective ? 'yes' : 'no'})` : 'Not set (no)' }}</option>
-        </select>
+        <FlagSelect v-if="task.flags" :label="paneText(f).title" :own="task.flags[f].own" :follow="task.flags[f].follow" @set="(v) => emit('set-flag', task.id, f, v)" />
         <InheritedFrom v-if="task.flags?.[f].own === null && task.flags[f].from" :name="task.flags[f].from" />
       </FieldRow>
       <FieldRow :label="paneText('tags').row">
@@ -135,16 +126,6 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
 </template>
 
 <style scoped>
-.flag {
-  height: 28px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--pane);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--text-ui);
-}
-
 .pane {
   display: flex;
   flex-direction: column;

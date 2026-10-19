@@ -86,6 +86,8 @@ export {
   STATUS_VALUES,
   TASKS_V_COLUMNS,
   tasksViewColumns,
+  parentColumn,
+  parentFromColumn,
   typeLabel,
 } from './fields';
 export { findOption, formatYesNo, literalProblem, normalizeTag, parseYesNo, tagProblem } from './literals';

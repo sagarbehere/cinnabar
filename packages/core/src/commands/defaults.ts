@@ -5,13 +5,15 @@ import { isManualSort } from '../sorting';
 import { getView, isDropTarget, loadViews, type View } from '../views';
 import { createSidebarGroup, pinTaskAsView } from '../operations/views';
 import {
-  changeOption, changeTags, completeTasks, createTask, deleteTasks, dropTasks, editTaskInRow, indentTasks, moveAmongSiblings, moveTasks, moveToView, outdentTasks, reopenTasks, updateTask, type Completed, type CreateTask, type CreatedTask, type TaskUpdate,
+  changeOption, changeTags, completeTasks, createTask, deleteTasks, dropTasks, editTaskInRow, indentTasks, moveAmongSiblings, moveTasks, moveToView, outdentTasks, reopenTasks, type Completed, type CreateTask, type CreatedTask,
 } from '../operations/tasks';
 import { getTask, queryTasks } from '../query';
 import { propertyForP, type LoadedProperties } from '../property-for-p';
 import { quickTaskFields, type QuickValues } from '../quick-entry';
 import type { RowSave } from './args';
 import { addDataCommands } from './data';
+import { addFlagCommands } from './flags';
+import { updateSelection } from './selection-update';
 import { CommandRegistry, type Command, type CommandContext, type RunContext } from './registry';
 import { addHistoryCommands } from './history';
 import { goes, hasList, hasSelection, named, notEditing, onlyWhen, stays, ui, uiCommand, type Add } from './kit';
@@ -23,11 +25,7 @@ import { addTrashAndHelp } from './trash';
 import { addViewCommands } from './views';
 import { undoable } from './undoable';
 
-/** The same change to every selected task, as one undo step (`updateTask`, ADR 077). */
-const update = (ctx: RunContext, label: string, patch: TaskUpdate) => undoable(ctx, label, async (tx) => {
-  const schema = await ctx.schema();
-  for (const id of ctx.selection) await updateTask(tx, ctx.core, schema, { id, patch });
-});
+const update = updateSelection;
 
 /** [CMD-09] Sibling reordering only in manually sorted views. */
 const manualSort = (ctx: CommandContext) => hasSelection(ctx) && ctx.view !== undefined && isManualSort(ctx.view);
@@ -310,24 +308,7 @@ export function createDefaultRegistry(): CommandRegistry {
 
   add(onlyWhen((ctx) => ctx.view !== undefined, uiCommand('view.editFilter', 'Edit view filter', [{ keys: '/', when: notEditing }], (ctx) => ui(ctx).editFilter())));
   add(onlyWhen((ctx) => ctx.view !== undefined, uiCommand('view.quickFilter', 'Quick filter', [{ keys: 'F', when: notEditing }], (ctx) => ui(ctx).openQuickFilter()))); // [UI-59]
-  add({
-    id: 'task.markProcessed',
-    lingers: true,
-    title: 'Mark processed',
-    keys: [{ keys: 'E', when: notEditing }],
-    when: hasSelection,
-    // [CMD-18] Its own inbox → no; subtasks that don't set their own follow ([DATA-31]).
-    run: (ctx) => update(ctx, 'Mark processed', { inbox: false }),
-  });
-  add({
-    id: 'task.setFlag',
-    lingers: true,
-    title: 'Set Inbox or Someday',
-    palette: false,
-    when: hasSelection,
-    // [DATA-31] The task's own value; null inherits from the parent again ([UI-44]).
-    run: (ctx, { field, value }) => update(ctx, builtinName(field), { [field]: value }),
-  });
+  addFlagCommands(add); // [CMD-18] [CMD-52] Inbox and Someday (ADR 151)
   for (const n of JUMP_NUMBERS) {
     add(goes(keyOnly(uiCommand(`view.jump.${n}` as const, `Jump to pinned view ${n}`, [{ keys: `Mod+${n}` }], (ctx) => ui(ctx).jumpToPinnedView(n)))));
   }

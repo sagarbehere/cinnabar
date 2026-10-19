@@ -25,8 +25,9 @@ export function createMenus(d: MenuDeps) {
   /** [UI-50] The task list's menu, for the selection. */
   const contextMenu = computed(() => {
     const n = d.state.selection.length;
-    if (n > 1) return [menuItem('task.moveTo'), menuItem('task.delete', deleteTasksTitle(n), true)];
-    if (n === 1) return [menuItem('task.newSubtask'), menuItem('task.moveTo'), menuItem('task.pinAsView'), menuItem('task.delete', undefined, true)];
+    // [UI-50] [CMD-18] ADR 151: Mark processed, beside Move to…
+    if (n > 1) return [menuItem('task.moveTo'), menuItem('task.markProcessed'), menuItem('task.delete', deleteTasksTitle(n), true)];
+    if (n === 1) return [menuItem('task.newSubtask'), menuItem('task.moveTo'), menuItem('task.markProcessed'), menuItem('task.pinAsView'), menuItem('task.delete', undefined, true)];
     return [];
   });
 

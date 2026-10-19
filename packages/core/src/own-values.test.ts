@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { holdsOwn, inheritedFrom, ownValues } from './own-values';
+import { followParentText, holdsOwn, inheritedFrom, ownValues, parentFlags } from './own-values';
 import { updateProperty } from './operations/properties';
 import { addMockProperties, liveTasks, optionId, readTask, runOp, testCore, writtenElsewhere, type TestCore } from './testing';
 
@@ -47,5 +47,26 @@ describe('ownValues', () => {
     const tasks = Object.fromEntries((await liveTasks(t)).map((r) => [r.title, r]));
     expect(inheritedFrom(tasks.y!, schema)).toEqual({ fields: {}, props: {} });
     expect(inheritedFrom(tasks.x!, schema)).toEqual({ fields: {}, props: {} });
+  });
+});
+
+describe('what following the parent gives (ADR 151)', () => {
+  it('[UI-44] the nearest ancestor’s value and its id, also while the task holds its own; none for a top-level task', async () => {
+    const t = await testCore();
+    const trip = await t.task({ title: 'Trip', someday: true });
+    const pack = await t.task({ title: 'Pack', parentId: trip, someday: false }); // holds its own No
+    const socks = await t.task({ title: 'Socks', parentId: pack }); // follows Pack, which holds No
+    const tickets = await t.task({ title: 'Tickets', parentId: trip, inbox: true });
+    expect(parentFlags(await readTask(t, trip))).toEqual({ inbox: { value: false }, someday: { value: false } });
+    expect(parentFlags(await readTask(t, pack)).someday).toEqual({ value: true, from: trip }); // its own No aside
+    expect(parentFlags(await readTask(t, socks)).someday).toEqual({ value: false, from: pack });
+    expect(parentFlags(await readTask(t, tickets))).toEqual({ inbox: { value: false }, someday: { value: true, from: trip } });
+  });
+
+  it('[UI-44] [UI-51] the choice’s words: the parent’s value, "Not set (no)" with none, and just "As parent" for several tasks', () => {
+    expect(followParentText({ value: true, from: 'a' })).toBe('As parent (yes)');
+    expect(followParentText({ value: false, from: 'a' })).toBe('As parent (no)');
+    expect(followParentText({ value: false })).toBe('Not set (no)');
+    expect(followParentText(null)).toBe('As parent');
   });
 });

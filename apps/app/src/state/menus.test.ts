@@ -7,13 +7,13 @@ const shown = (items: readonly { label: string; keys?: string | undefined; separ
 
 
 describe('the right-click menus (R-26, ADR 112)', () => {
-  it('[UI-50] [UI-61] a task row: New subtask, Move to…, Pin as view, then Delete task, each with its key', async () => {
+  it('[UI-50] [UI-61] [CMD-18] a task row: New subtask, Move to…, Mark processed, Pin as view, then Delete task, each with its key', async () => {
     const { store, ids, faults } = await inboxWith(['Plan trip']);
     store.onRowContext(ids[0]!);
     await store.idle();
     expect(store.state.selection).toEqual(ids);
     expect(shown(store.contextMenu.value)).toEqual([
-      ['New subtask', '⇧N', false], ['Move to…', 'M', false], ['Pin as view', null, false], ['Delete task', '⌫', true],
+      ['New subtask', '⇧N', false], ['Move to…', 'M', false], ['Mark processed', 'E', false], ['Pin as view', null, false], ['Delete task', '⌫', true],
     ]);
     expect(faults).toEqual([]);
   });
@@ -24,14 +24,14 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     expect(store.contextMenu.value).toEqual([]);
   });
 
-  it('[UI-50] inside a selection of several: the selection stays, and the menu offers Move to… and Delete N tasks', async () => {
+  it('[UI-50] [CMD-18] inside a selection of several: the selection stays, and the menu offers Move to…, Mark processed and Delete N tasks', async () => {
     const { store, ids } = await inboxWith(['Plan trip', 'Book hotel']);
     store.select(ids[0]!, 'replace');
     store.select(ids[1]!, 'toggle');
     store.onRowContext(ids[0]!);
     await store.idle();
     expect([...store.state.selection].sort()).toEqual([...ids].sort());
-    expect(shown(store.contextMenu.value)).toEqual([['Move to…', 'M', false], ['Delete 2 tasks', '⌫', true]]);
+    expect(shown(store.contextMenu.value)).toEqual([['Move to…', 'M', false], ['Mark processed', 'E', false], ['Delete 2 tasks', '⌫', true]]);
   });
 
   it('[UI-57] a built-in view: Edit view…, Reset view to default, Unpin from sidebar, then Delete view', async () => {

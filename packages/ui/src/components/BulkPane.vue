@@ -2,11 +2,12 @@
 // [UI-51] The detail pane for several selected tasks: the fields they can share, "Mixed" where
 // they differ, and actions for all of them. Choosing a value applies it to every one ([CMD-25]).
 import { completeTasksTitle, deleteTasksTitle, selectedTasksText } from '@cinnabar/core';
-import type { DateField } from '@cinnabar/filter';
+import type { DateField, FlagField } from '@cinnabar/filter';
 import { paneText } from '../logic/fields';
 import CommandButton from './CommandButton.vue';
 import DateFieldRow from './DateFieldRow.vue';
 import FieldRow from './FieldRow.vue';
+import FlagSelect from './FlagSelect.vue';
 import Pane from './Pane.vue';
 import PaneHeader from './PaneHeader.vue';
 import PropertyEditor, { type PropertyField } from './PropertyEditor.vue';
@@ -31,10 +32,13 @@ defineProps<{
   tags: BulkTags;
   today: string;
   properties: readonly (PropertyField & { mixed: boolean })[];
+  /** [UI-51] ADR 151: Inbox and Someday: their shared own setting, or Mixed; `follow` names the choice to inherit. */
+  flags: readonly { field: FlagField; own: boolean | null; mixed: boolean; follow: string }[];
   allDone: boolean;
 }>();
 const emit = defineEmits<{
   'set-property': [ids: readonly string[], key: string, value: unknown];
+  'set-flag': [ids: readonly string[], field: FlagField, value: boolean | null];
 }>();
 // [UI-61] Each control runs the command its tooltip names (ADR 101); the tags' opens the tag picker (ADR 064); the dates' are `DateFieldRow`'s.
 </script>
@@ -51,6 +55,9 @@ const emit = defineEmits<{
         <CommandButton command="task.setTags" :label="paneText('tags').title" class="value" :class="{ empty: !tags.text && !tags.mixed }">
           {{ tags.mixed ? 'Mixed' : (tags.text ?? paneText('tags').empty) }}
         </CommandButton>
+      </FieldRow>
+      <FieldRow v-for="f in flags" :key="f.field" :label="paneText(f.field).row">
+        <FlagSelect :label="paneText(f.field).title" :own="f.own" :mixed="f.mixed" :follow="f.follow" @set="(v) => emit('set-flag', ids, f.field, v)" />
       </FieldRow>
     </div>
 

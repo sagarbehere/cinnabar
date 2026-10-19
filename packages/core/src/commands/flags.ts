@@ -1,0 +1,37 @@
+// Inbox and Someday on the selected tasks: [CMD-18] Mark processed, the panes' menus ([UI-44], [UI-51]) and, ADR 151,
+// a palette command per value ([CMD-52]). Each writes the tasks' own value; `null` inherits from the parent again.
+import { builtinName, type FlagField } from '@cinnabar/filter';
+import { hasSelection, notEditing, type Add } from './kit';
+import { updateSelection } from './selection-update';
+
+/** [CMD-52] The palette's commands: a field, a value, and the words its title gives the value. */
+const PALETTE_FLAGS = [
+  ['task.inboxYes', 'inbox', true], ['task.inboxNo', 'inbox', false], ['task.inboxFollow', 'inbox', null],
+  ['task.somedayYes', 'someday', true], ['task.somedayNo', 'someday', false], ['task.somedayFollow', 'someday', null],
+] as const satisfies readonly (readonly [string, FlagField, boolean | null])[];
+const VALUE_WORDS = { true: 'yes', false: 'no', null: 'as parent' } as const;
+
+export function addFlagCommands(add: Add): void {
+  add({
+    id: 'task.markProcessed',
+    lingers: true,
+    title: 'Mark processed',
+    keys: [{ keys: 'E', when: notEditing }],
+    when: hasSelection,
+    // [CMD-18] Its own inbox → no; subtasks that don't set their own follow ([DATA-31]).
+    run: (ctx) => updateSelection(ctx, 'Mark processed', { inbox: false }),
+  });
+  add({
+    id: 'task.setFlag',
+    lingers: true,
+    title: 'Set Inbox or Someday',
+    palette: false,
+    when: hasSelection,
+    // [DATA-31] The task's own value; null inherits from the parent again ([UI-44]).
+    run: (ctx, { field, value }) => updateSelection(ctx, builtinName(field), { [field]: value }),
+  });
+  for (const [id, field, value] of PALETTE_FLAGS) {
+    const title = `${builtinName(field)}: ${VALUE_WORDS[`${value}`]}`;
+    add({ id, lingers: true, title, when: hasSelection, run: (ctx) => updateSelection(ctx, title, { [field]: value }) });
+  }
+}
