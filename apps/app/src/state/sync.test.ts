@@ -40,6 +40,9 @@ describe('the sync dialog (ADR 139)', () => {
     store.sync.actions.checkRelay('sync.example.com');
     await store.idle();
     expect([page(), error()]).toEqual(['relay', 'A relay is an address such as wss://sync.example.com.']);
+    store.sync.actions.checkRelay(' wss://sync.example.com ');
+    await store.idle();
+    expect(page()).toBe('phrase');
 
     await store.sync.actions.start(' wss://sync.example.com ');
     expect([page(), store.state.sync.relay, await readRelay(localState), account.calls]).toEqual(['closed', 'wss://sync.example.com', 'wss://sync.example.com', ['sync wss://sync.example.com']]);
@@ -182,5 +185,26 @@ describe('adding a device (ADR 146)', () => {
     void a.removeSync();
     await store.idle();
     expect([store.state.sync.relay, account.calls]).toEqual(['wss://sync.example.com', []]);
+  });
+
+  it('[UI-23] Start syncing or Join queued after Esc does nothing once the dialog has gone back or closed', async () => {
+    const { store, account, localState } = await dialogStore();
+    const a = store.sync.actions;
+    await store.run('sync.setUp');
+    a.choose('sync');
+    a.checkRelay('wss://sync.example.com');
+    await store.idle();
+    a.back(); // Esc on the phrase page, then Enter, both still waiting
+    void a.start('wss://sync.example.com');
+    await store.idle();
+    expect([store.state.sync.dialog?.page, store.state.sync.relay, await readRelay(localState)]).toEqual(['relay', null, undefined]);
+
+    a.back();
+    a.choose('join');
+    await store.idle();
+    a.back(); // Esc on the join page, then Enter
+    void a.join('some words', 'wss://sync.example.com');
+    await store.idle();
+    expect([store.state.sync.dialog?.page, account.calls]).toEqual(['choose', []]);
   });
 });

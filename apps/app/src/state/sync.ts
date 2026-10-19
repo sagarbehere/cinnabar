@@ -74,13 +74,17 @@ export function createSync(d: SyncDeps) {
       await d.openSettings('sync');
       state.sync.dialog = { page: 'choose', tasks: await heldTaskCount(d.core), error: null };
     },
+    // Each only on the page it is that page's answer: an Esc queued before it may have gone back or closed the dialog (review F1 of 7a9efd6).
     startSync: async (relay: string) => {
+      if (state.sync.dialog?.page !== 'phrase') return;
       const kept = await setRelay(d.localState, relay);
       d.account.syncThrough(kept);
       state.sync.relay = kept;
       state.sync.dialog = null;
     },
-    joinAccount: (phrase: string, relay: string) => d.account.join(phrase, relay),
+    joinAccount: async (phrase: string, relay: string) => {
+      if (state.sync.dialog?.page === 'join') await d.account.join(phrase, relay);
+    },
     ...connectionUi(d),
   };
 
