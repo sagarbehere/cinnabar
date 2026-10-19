@@ -54,6 +54,7 @@ export { maintenance, type MaintenanceReport, repairToast, startAccount } from '
 export { updatedByText } from './updated-by';
 export { DEVICE_STATE_KEYS, deviceLabel, platformName, type PlatformName, renameDevice } from './device';
 export { readRelay, readSyncPaused, relayProblem, setRelay, setSyncPaused } from './relay';
+export { askToKeepOnOpen, KEEP_TITLE, keepWords, takeAskToKeep, type KeepState, type KeepWords } from './keeping';
 export { ADD_DEVICE_WARNING, addDeviceTypeText, heldTaskCount, joinPlan, joinReplacesText, joinText, JOIN_HINT, PHRASE_COPIED, PHRASE_WARNING } from './account';
 export { OWNER_ID_COPIED, OWNER_ID_NOTE, REMOVE_SYNC_QUESTION, SYNC_REMOVED, syncShown, syncTitle, type SyncShown, type SyncTone } from './sync-status';
 export { parseDateInput } from './dates';

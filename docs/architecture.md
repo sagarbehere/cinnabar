@@ -2,7 +2,7 @@
 
 Binding, like the spec. The spec says *what* the app does; this says *where* each thing lives and *how* it is done. Change it in the same commit as code that adds, moves or replaces what it describes. It holds no history: reasons are in the ADRs, past findings in `docs/reviews/`.
 
-These are defaults with reasons: when a rule gives a worse result in one case, write a local exception (§7) or propose a change.
+These are defaults with reasons, not a cage: when a rule gives a worse result in one case, write a local exception (§7) or propose a change.
 
 ## 1. Who owns what
 
@@ -52,6 +52,7 @@ Every concept has one owner. Before writing code: find the concept here, search 
 | Synced tables; deterministic ids | `packages/core/src/tables.ts`; `packages/core/src/ids.ts` | `SYNCED_TABLES`, `hasTrash`, `isSigned`; `taskPropId`, `settingId`, `builtinViewId`, …; the derivation is the adapter's `idFromString` (`packages/storage/src/sqlite-adapter.ts`, `packages/storage/src/evolu/adapter.ts`) | `Record<TableName,…>`, `id-formula` |
 | This device's recovery phrase ([SYNC-21], ADR 140) | `apps/app/src/account-key.ts`; the Mac app's Keychain commands in `apps/app/src-tauri/src/lib.rs` | `devicePhrases` (`keychainPhrases`, `browserPhrases`), read and kept only by `openStorage` (`apps/app/src/storage.ts`) | `phrase-store` |
 | Sync on this device ([SYNC-19], [UI-23], [UI-76]–[UI-80]; ADR 137–146) | `packages/core/src/relay.ts`, `account.ts`, `sync-status.ts`; `apps/app/src/state/sync.ts`; `apps/app/src/storage.ts`; the code `packages/ui/src/logic/qr.ts` | `relayProblem`, `readRelay`, `setRelay`, `readSyncPaused`, `setSyncPaused`; `joinPlan`, `joinText`, `heldTaskCount`; `syncShown`; `syncConnection`; storage's `syncThrough`, `watchSyncStatus`, `accountId`, `isRecoveryPhrase`; `qrModules`; the `sync.*` commands | the `SyncStatus` type |
+| Keeping the data in a browser ([UI-40], ADR 148) | `packages/core/src/keeping.ts`; the browser's half `apps/app/src/keep-data.ts`; `apps/app/src/state/keeping.ts` | `KeepState`, `keepWords`, `askToKeepOnOpen`/`takeAskToKeep` (a join's note); `browserKeeping` (`read`, `ask`), null in the desktop app; `createKeeping` (`ask` outside the queue); the `data.protect` command | `apps/app/src/state/keeping.test.ts` |
 | This device's label; the display name | `packages/core/src/device.ts`; `packages/core/src/app-info.ts` | `deviceLabel`, `renameDevice`; `APP_DISPLAY_NAME`, `AGENT_DEVICE`, `REPAIR_DEVICE` | `literal-device-label` |
 
 ### App and UI
@@ -87,7 +88,7 @@ Every concept has one owner. Before writing code: find the concept here, search 
 | Script helpers | `scripts/lib/` | `isCode`, `isTestFile`, `pathKind`, `changedPaths`, `git()`, `SPEC_ID` | `name-only-outside-lib` |
 | Which tests a change affects | `scripts/test-impact/` | `choose`, `fastSteps`, the tier lock | its tests |
 | Architecture checks; the review gate; the agent's guard | `scripts/arch/`; `scripts/review/` | `arch:check`, `review:record`, `guard.mjs` | their tests |
-| CSP, headers, Mac config | `scripts/lib/csp.ts`, `scripts/lib/tauri-config.ts` | `cspFor`, `headersFile` | `gen:check`, its tests |
+| Every build's Content-Security-Policy; the web host's headers; the Mac app's config | `scripts/lib/csp.ts`; `scripts/lib/tauri-config.ts` | `cspFor` (the Mac app, the web build, the development server), `webHeaders`, `headersFile` (the build's `_headers`, written by `apps/app/vite.config.ts`); `tauriConfig`, `APP_CSP` | `gen:check`, `tests/integration/web-headers.test.ts`; the end-to-end fixture fails a test on a refusal |
 
 ## 2. What each layer may contain
 

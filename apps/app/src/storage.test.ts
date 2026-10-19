@@ -56,13 +56,13 @@ describe('syncing (ADR 137 decision 2)', () => {
 });
 
 describe('joining (ADR 140)', () => {
-  it('[UI-23] [SYNC-19] [SYNC-21] [DATA-09] opens the joined account, carries this device’s name and theme and sets the relay in it, closes it, then keeps its phrase', async () => {
+  it('[UI-23] [SYNC-19] [SYNC-21] [DATA-09] [UI-40] opens the joined account, carries this device’s name and theme, sets the relay and the note to ask the browser in it, closes it, then keeps its phrase', async () => {
     const { joinAccount } = await import('./storage');
     stored.set('cinnabar:owner', 'this device');
     const here = new Map<string, unknown>([['device_label', 'Studio'], ['theme', 'dark'], ['collapsed', ['a']]]);
     await joinAccount({ phrase: ' Joined Words ', relay: 'wss://sync.example.com' }, { current: 'this device', phrases, local: { get: async <T>(k: string) => here.get(k) as T } });
     expect(opens).toEqual([ // this device's name and theme come along; what is collapsed is the account's
-      'open joined words', 'joined words: device_label = Studio', 'joined words: theme = dark', 'joined words: relay = wss://sync.example.com', 'close joined words',
+      'open joined words', 'joined words: device_label = Studio', 'joined words: theme = dark', 'joined words: relay = wss://sync.example.com', 'joined words: askToKeepData = true', 'close joined words',
     ]);
     expect(stored.get('cinnabar:owner')).toBe('joined words');
   });

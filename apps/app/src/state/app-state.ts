@@ -1,7 +1,7 @@
 // The app's shared state (ADR 112): one reactive object, made once by the store and passed to each state
 // module. Outside the store it is read-only (R-19): components change it through store actions and commands.
 import type { PropId } from '@cinnabar/filter';
-import type { CompleteAgain, EntryPlace, OutlineItem, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
+import type { CompleteAgain, EntryPlace, KeepState, OutlineItem, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
 import type { DateField, Filter, Status, TaskRow } from '@cinnabar/filter';
 import type {
   HelpPageKey, PreviewRow, PropertyUsageInfo, RowOwn, RuleCheck, SettingsSection, SyncPage, AddDevicePage, ToastState, TypePreview, ViewEditorSession,
@@ -115,6 +115,8 @@ export function createAppState(o: AppStateStart) {
     },
     /** [TREE-11] The question "Complete … and its N open subtasks?", while it's open; `again`: the command that asked, when not task.toggleComplete (a drop, ADR 131). */
     ask: null as null | (SubtasksQuestion & { again?: CompleteAgain; target: Target }),
+    /** [UI-40] In a browser that can store data: whether it keeps it for good (ADR 148); null in the desktop app. */
+    keep: null as KeepState | null,
     /**
      * [UI-23] Sync on this device: its relay ([SYNC-19]; null, local-only), whether the account holds any task (the
      * empty list's hint), and the sync dialog while it's open (ADR 139): its page, the tasks joining would replace, an error.

@@ -4,7 +4,7 @@
 /** The budget of each file in the reading set, in KB (1024 bytes). */
 export const DOC_BUDGETS_KB: Readonly<Record<string, number>> = {
   'CLAUDE.md': 8,
-  'docs/architecture.md': 24,
+  'docs/architecture.md': 28, // the owner, 2026-10-19 (ADR 134): every row earns its keep; the size is a backstop
   'docs/lessons.md': 8,
   'docs/progress.md': 6,
   'docs/process.md': 12,

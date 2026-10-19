@@ -7,6 +7,7 @@ import type { LoadedProperties } from '../property-for-p';
 import type { Schema } from '../query';
 import type { ExportFile, ImportResult } from '../export';
 import type { View, ViewApplyResult } from '../views';
+import type { KeepState } from '../keeping';
 import type { SubtasksQuestion } from './task-words';
 import type { UndoStack } from './undo';
 import type { ArgsOf, BareCommandId, CommandId, CompleteAgain } from './args';
@@ -75,6 +76,8 @@ export interface UiActions {
   removeSync: () => void | Promise<void>;
   /** [UI-23] ADR 140: join the account this phrase opens, through this relay, replacing this device's. */
   joinAccount: (phrase: string, relay: string) => void | Promise<void>;
+  /** [UI-40] Ask the browser to keep this device's data for good (ADR 148). */
+  protectData: () => void | Promise<void>;
   /** [CMD-49] Set this device's theme. */
   setTheme: (theme: ThemePreference) => void | Promise<void>;
   /** [CMD-48] Name this device (`renameDevice`, which refuses a name the rule doesn't allow). */
@@ -128,6 +131,8 @@ export interface CommandContext {
   syncing?: boolean;
   /** [UI-78] Sync is paused on this device. */
   syncPaused?: boolean;
+  /** [UI-40] In a browser that can store data: whether it keeps it for good. Absent in the desktop app. */
+  keepData?: KeepState;
   ui?: UiActions;
   /** The live properties and `P`'s binding as the screen last loaded them: what `needs` and a title ask ([CMD-07], [PROP-23]). */
   loaded: LoadedProperties;

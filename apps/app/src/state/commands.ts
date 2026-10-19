@@ -91,6 +91,7 @@ function targets(d: CommandDeps) {
       pane: d.paneShown(), // [CMD-50]
       syncing: state.sync.relay !== null, // [UI-23]
       syncPaused: state.sync.paused, // [UI-78]
+      ...(state.keep ? { keepData: state.keep } : {}), // [UI-40]
       list: state.screen === 'list' || state.screen === 'trash' || (state.screen === 'settings' && d.settingsList()), // [UI-74] [CMD-51]
       ...(t.trash ? { trash: t.trash } : {}), // [CMD-32]
       ui: d.ui(t),

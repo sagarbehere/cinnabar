@@ -38,7 +38,9 @@ import { createPanes } from './state/panes';
 import { createCommands } from './state/commands';
 import { createChrome, sidebarJumps } from './state/chrome';
 import { createRowEditor } from './state/row-editor';
-import { createSync, type SyncAccount } from './state/sync';
+import type { DataKeeping } from './keep-data';
+import { createKeeping } from './state/keeping';
+import { createSync, type SyncAccount, type SyncDeps } from './state/sync';
 
 export interface AppOptions {
   storage: StorageAdapter;
@@ -54,6 +56,8 @@ export interface AppOptions {
   newAccount: boolean;
   /** [UI-23] This device's account: its phrase, its relay as opened, and how it syncs and joins (`storage.ts`). */
   account: SyncAccount & { relay: string | null; paused: boolean };
+  /** [UI-40] The browser's half of keeping the data (`keep-data.ts`); null in the desktop app, or where nothing lasts. */
+  keeping: DataKeeping | null;
   /** [UI-73] A storage fault the store found itself: a queued job that never settled (ADR 053). Required, so none is dropped. */
   onFault: (fault: StorageFault) => void;
   /** [CMD-28] Whether a text field has the focus (`isTextField`, ADR 102): `editing`, and the countdown's pause ([UI-17]). */
@@ -174,7 +178,7 @@ export async function createAppStore(o: AppOptions) {
     showTag,
     askCompleteSubtasks: (question) => void (state.ask = { ...question, target: t }),
     confirmKeyTakeover: (question) => void (state.settings.keyConfirm = question),
-    ...sync.ui, // [UI-23]
+    ...syncUi, // [UI-23] [UI-40]
   });
 
   const { now, on, context, run, runKey, runNow, runThen, idle, saveRowEdit, answerAsk } = createCommands({
@@ -264,11 +268,11 @@ export async function createAppStore(o: AppOptions) {
   /** [UI-22] [UI-58] [PROP-03] [UI-65] Settings (`state/settings.ts`). */
   const settings = createSettings({
     state, core, schema: () => schema.value, showScreen, post, run, runThen, enqueue, listCursor, openView, openViewEditor, jumpKey,
-    runControl: (command, how) => runControl(command, how), tags: { load: loadTags, move: moveTag },
+    runControl: (command, how) => runControl(command, how), tags: { load: loadTags, move: moveTag }, readKeeping: () => keeping.read(),
   });
 
-  /** [UI-23] The sync dialog and the empty list's hint (`state/sync.ts`, ADR 139). */
-  const sync = createSync({ state, core, post, run, runThen, localState: o.localState, account: o.account, toast: (text) => toasts.show(text), openSettings: settings.open });
+  /** [UI-23] [UI-40] The sync dialog and the empty list's hint; whether the browser keeps the data (`syncAndKeeping`). */
+  const { sync, keeping, ui: syncUi } = await syncAndKeeping({ state, core, post, run, runThen, localState: o.localState, account: o.account, keeping: o.keeping, toast: (text) => toasts.show(text), openSettings: settings.open });
 
   /** [UI-60] Help → Keyboard shortcuts. */
   const shortcutGroups = computed(() => shortcutSheet(registry, o.platform, schema.value ?? NOTHING_LOADED));
@@ -283,7 +287,7 @@ export async function createAppStore(o: AppOptions) {
     ...queuedScreens({ enqueue, openViewEditor, closeScreen, openSettings: settings.open, openHelp }), themePreference: computed(() => o.theme.preference), // [UI-22] read from its host, never copied (R-11)
     // Settings: its actions, Settings → Views' rows and highlight, Tags' actions, Properties' list and selection (R-86).
     settings: {
-      actions: settings.actions, views: settings.settingsViews, viewActions: settings.viewActions, selectView: settings.selectView, tagActions,
+      actions: settings.actions, views: settings.settingsViews, viewActions: settings.viewActions, selectView: settings.selectView, tagActions, keep: keeping.shown,
       editableProperties: settings.editableProperties, selectedPropertyKey: settings.selectedPropertyKey, builtinInherited: settings.builtinInherited,
     },
     sync: { actions: sync.actions, phrase: sync.phrase, accountId: sync.accountId, shown: sync.shown, deviceCode: sync.deviceCode }, // [UI-23] [UI-76] [UI-77] [UI-80]
@@ -296,6 +300,17 @@ export async function createAppStore(o: AppOptions) {
 }
 
 export type AppStore = Awaited<ReturnType<typeof createAppStore>>;
+
+/**
+ * [UI-23] The sync dialog (`state/sync.ts`, ADR 139) and [UI-40] keeping the data in a browser (`state/keeping.ts`,
+ * ADR 148), which *Start syncing* asks for: a joined account's note is taken and the browser read before the first refresh.
+ */
+async function syncAndKeeping(d: Omit<SyncDeps, 'askToKeep'> & { keeping: DataKeeping | null }) {
+  const keeping = createKeeping({ state: d.state, post: d.post, keeping: d.keeping, localState: d.localState });
+  await keeping.start();
+  const sync = createSync({ ...d, askToKeep: keeping.ask });
+  return { sync, keeping, ui: { ...sync.ui, protectData: keeping.ask } };
+}
 
 /**
  * ADR 127 decision 3 (ADR 053 decision 5): the surface's screen switches and the reads behind them are jobs, so a

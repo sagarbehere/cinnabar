@@ -4,7 +4,6 @@ import { plural } from '../plural';
 import { isManualSort } from '../sorting';
 import { getView, isDropTarget, loadViews, type View } from '../views';
 import { createSidebarGroup, pinTaskAsView } from '../operations/views';
-import { exportData } from '../export';
 import {
   changeOption, changeTags, completeTasks, createTask, deleteTasks, dropTasks, editTaskInRow, indentTasks, moveAmongSiblings, moveTasks, moveToView, outdentTasks, reopenTasks, updateTask, type Completed, type CreateTask, type CreatedTask, type TaskUpdate,
 } from '../operations/tasks';
@@ -12,7 +11,7 @@ import { getTask, queryTasks } from '../query';
 import { propertyForP, type LoadedProperties } from '../property-for-p';
 import { quickTaskFields, type QuickValues } from '../quick-entry';
 import type { RowSave } from './args';
-import { runImport } from './import';
+import { addDataCommands } from './data';
 import { CommandRegistry, type Command, type CommandContext, type RunContext } from './registry';
 import { addHistoryCommands } from './history';
 import { goes, hasList, hasSelection, named, notEditing, onlyWhen, stays, ui, uiCommand, type Add } from './kit';
@@ -374,17 +373,7 @@ export function createDefaultRegistry(): CommandRegistry {
   addSettingsCommands(add);
   // ---------------------------------------------------------------- data
 
-  add({
-    id: 'data.export',
-    title: 'Export all data (JSON)',
-    run: async (ctx) => ctx.notify({ type: 'export', file: await exportData(ctx.core) }),
-  });
-  add({
-    id: 'data.import',
-    title: 'Import data (JSON)',
-    palette: false,
-    run: runImport, // [EXP-07] one undo step (ADR 063)
-  });
+  addDataCommands(add);
 
   addHistoryCommands(add);
   addTrashAndHelp(add);

@@ -11,6 +11,7 @@ import { devClock, devSeed, devTimings, exposeFaultHook, exposeQueueHold, expose
 import { afterFault, logRaw, NO_PROBLEMS, type Problems } from './errors';
 import { devicePhrases } from './account-key';
 import { isTauri } from './platform';
+import { browserKeeping } from './keep-data';
 import { openStorage, syncAccount } from './storage';
 import { createAppStore, type AppStore } from './store';
 import { watchToday } from './today';
@@ -85,6 +86,7 @@ onMounted(async () => {
     const clock = devClock();
     store.value = await createAppStore({
       account: syncAccount(opened, phrases, { copy: (text) => navigator.clipboard.writeText(text), reload: () => location.reload() }), // [UI-23]
+      keeping: isTauri || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions), // [UI-40] ADR 148
       storage: opened.adapter, localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, download, onFault,
       textFocused: () => isTextField(document.activeElement), timings: devTimings(), watchDay: (newDay) => watchToday(clock, newDay), exposeQueue: exposeQueueHold,
     });
@@ -252,6 +254,7 @@ async function rename(id: string, edit: Changed<RowEdit>) {
       @theme="(theme) => store!.run('settings.setTheme', { theme })"
       @export="store.settings.actions.exportData()"
       @import="(f, m) => store!.settings.actions.importData(f, m)"
+      :keep="store.settings.keep.value"
       :views="store.settings.views.value"
       @view-edit="(id) => store!.settings.viewActions.edit(id)"
       @view-pin="(id, on) => store!.settings.viewActions.pin(id, on)"

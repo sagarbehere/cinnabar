@@ -1,6 +1,6 @@
 // Opens the local database, local-only; then syncs through this device's relay when one is set ([SYNC-15], [SYNC-19]).
 // Joining another account replaces it ([UI-23], ADR 140).
-import { DEVICE_STATE_KEYS, joinPlan, readRelay, readSyncPaused, setRelay } from '@cinnabar/core';
+import { askToKeepOnOpen, DEVICE_STATE_KEYS, joinPlan, readRelay, readSyncPaused, setRelay } from '@cinnabar/core';
 import { STORAGE_NAME } from '@cinnabar/core/app-info';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import { isRecoveryPhrase, openEvoluWeb } from '@cinnabar/storage/evolu/web';
@@ -57,6 +57,7 @@ export async function joinAccount(typed: { phrase: string; relay: string }, o: {
       if (value !== undefined) await joined.localState.set(key, value); // none set: the joined account's default, as here
     }
     await setRelay(joined.localState, plan.relay);
+    await askToKeepOnOpen(joined.localState); // [UI-40] the reload would end the browser's question: the joined account asks
   } finally {
     await joined.dispose();
   }

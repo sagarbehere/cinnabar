@@ -5,6 +5,7 @@ import { fixedClock, openTestCore, type TestCore } from '@cinnabar/core/testing'
 import type { StorageAdapter, StorageFault, SyncStatus } from '@cinnabar/storage/adapter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import type { ThemePreference } from '@cinnabar/ui/logic';
+import { browserKeeping } from '../keep-data';
 import { createAppStore, type AppOptions, type AppStore } from '../store';
 
 export interface TestStore {
@@ -87,6 +88,29 @@ export function testAccount(o: { relay?: string | null; paused?: boolean; join?:
 }
 
 /**
+ * [UI-40] A browser for `keeping`: it keeps the data once `grant` is on (or `persisted`), and `asks` counts the asks.
+ * `answer` holds an ask until the test settles it, as Firefox waits for the person.
+ */
+export function testKeeping(o: { persisted?: boolean; grant?: boolean; denied?: boolean; held?: boolean } = {}) {
+  let persisted = o.persisted ?? false;
+  const pending: ((granted: boolean) => void)[] = [];
+  const browser = {
+    asks: 0,
+    persisted: async () => persisted,
+    persist: () => {
+      browser.asks += 1;
+      if (o.held) return new Promise<boolean>((resolve) => pending.push((granted) => resolve((persisted = granted))));
+      persisted = o.grant ?? false;
+      return Promise.resolve(persisted);
+    },
+    /** Answers the asks held so far. */
+    answer: (granted: boolean) => pending.splice(0).forEach((resolve) => resolve(granted)),
+  };
+  const permissions = { query: async () => ({ state: o.denied ? 'denied' : 'prompt' }) };
+  return { browser, keeping: browserKeeping(browser, permissions) };
+}
+
+/**
  * Opens the store as the app does, on a new account (its built-in views written, ADR 083); `options`
  * replace the defaults. `answersLater`: the store's queries are answered a turn later (`answeringLater`);
  * `failing`: they fail while its switch is on (`failingWhen`); `onStorage`: told of each query and write (`reporting`).
@@ -97,7 +121,7 @@ export async function createTestStore(options: Partial<AppOptions> & { answersLa
   const faults: StorageFault[] = [];
   const store = await createAppStore({
     storage: [answersLater ? answeringLater : null, failing ? (s: StorageAdapter) => failingWhen(s, failing) : null, onStorage ? (s: StorageAdapter) => reporting(s, onStorage) : null].reduce((s, wrap) => (wrap ? wrap(s) : s), core.storage), localState: createMemoryLocalState(), clock: core.ctx.clock, device: core.ctx.device, platform: 'mac',
-    theme: memoryTheme(), account: testAccount(), newAccount: true, onFault: (fault) => void faults.push(fault), textFocused: () => false, watchDay: () => undefined,
+    theme: memoryTheme(), account: testAccount(), keeping: null, newAccount: true, onFault: (fault) => void faults.push(fault), textFocused: () => false, watchDay: () => undefined,
     ...replaced,
   });
   return { store, core, faults };

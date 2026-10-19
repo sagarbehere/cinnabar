@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { chipDefaultNote } from '@cinnabar/core';
+import { chipDefaultNote, keepWords } from '@cinnabar/core';
 import { asPropId, asPropKey } from '@cinnabar/filter';
 import PropertySettings from '../components/PropertySettings.vue';
 import type { EditableProperty, SettingsViewGroup } from '../logic/screens';
@@ -126,6 +126,12 @@ const tags: SettingsTag[] = [
     <Variant title="tags: none yet">
       <ThemePair width="900px" height="420px">
         <SettingsScreen section="tags" :week-start="1" theme="system" device-name="Mac" :tags="[]" :selected-tag="null" :tag-views="[]" :tag-error="null" />
+      </ThemePair>
+    </Variant>
+    <!-- [UI-40] In a browser: each state of keeping the data (ADR 148). -->
+    <Variant v-for="state in (['unprotected', 'protected', 'refused'] as const)" :key="state" :title="`data, in a browser: ${state}`">
+      <ThemePair width="900px" height="720px">
+        <SettingsScreen section="data" :week-start="1" theme="system" device-name="Mac" :keep="keepWords(state, true)" />
       </ThemePair>
     </Variant>
   </Story>

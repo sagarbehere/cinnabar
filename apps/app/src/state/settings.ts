@@ -24,6 +24,8 @@ export interface SettingsDeps extends SectionDeps {
   runControl: RunCommand;
   /** A view's ⌘ number as shown ([CMD-45]). */
   jumpKey: (id: string) => string | undefined;
+  /** [UI-40] Reads whether the browser keeps the data, for Settings → Data. */
+  readKeeping: () => Promise<void>;
   /** The one tag list (R-11): Settings → Tags loads it and moves through it. */
   tags: { load: () => Promise<void>; move: (delta: number) => Promise<void> };
 }
@@ -98,6 +100,7 @@ export function createSettings(d: SettingsDeps) {
       state.settings.tagError = null;
       await d.tags.load();
     }
+    if (section === 'data') await d.readKeeping(); // [UI-40] what the browser says now
   }
 
   /** ADR 057: what the open section shows, again, as a step of the refresh (the tag list reloads as the store's). */

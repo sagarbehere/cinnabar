@@ -1,0 +1,55 @@
+// [UI-40] Whether the browser keeps this device's data for good (ADR 148): the states, their words in
+// Settings → Data, and the note a join leaves for the joined account to ask once it has opened. Reading
+// the state and asking are the web platform's (`apps/app/src/keep-data.ts`); the desktop app has neither.
+import type { LocalState } from '@cinnabar/storage/adapter';
+import { APP_DISPLAY_NAME } from './app-info';
+
+/** [UI-40] What the browser says: it keeps the data; it refused; or it hasn't been asked, or hasn't said. */
+export type KeepState = 'protected' | 'refused' | 'unprotected';
+
+export const KEEP_TITLE = 'Keep your data in this browser';
+
+/** [UI-40] The state's words, the button (none once protected) and the notes under it. */
+export interface KeepWords {
+  state: string;
+  button: string | null;
+  notes: string[];
+}
+
+export function keepWords(state: KeepState, syncing: boolean): KeepWords {
+  if (state === 'protected') {
+    return { state: 'Protected', button: null, notes: ['Your tasks are saved in this browser, on this computer, and the browser won’t delete them to make room. They stay until you clear them yourself.'] };
+  }
+  if (state === 'refused') {
+    return {
+      state: 'The browser said no',
+      button: 'Ask again',
+      notes: [
+        'Your tasks are saved in this browser, on this computer, but the browser may still delete them if the computer runs very low on disk space.',
+        'Some browsers agree only for sites you use often or have installed as an app.',
+        ...(syncing ? ['Your synced tasks are also on your relay, so they come back when this device syncs again.'] : []),
+      ],
+    };
+  }
+  return {
+    state: 'Not yet protected',
+    button: 'Protect it',
+    notes: [
+      `Your tasks are saved in this browser, on this computer. Browsers can delete what websites save when the computer runs very low on disk space. Protecting it asks the browser never to delete ${APP_DISPLAY_NAME}’s data for that reason; it then stays until you clear it yourself.`,
+      'Your browser may ask you to allow it.',
+    ],
+  };
+}
+
+/** The LocalState key of the note a join leaves in the joined account ([UI-40]). */
+const ASK_KEY = 'askToKeepData';
+
+/** [UI-40] *Join* reloads the window, which would end the browser's question: the joined account asks once it has opened. */
+export const askToKeepOnOpen = (local: Pick<LocalState, 'set'>): Promise<void> => local.set(ASK_KEY, true);
+
+/** [UI-40] Whether a join left the note (only a kept `true` is one, lesson 6); taking it clears it, so it asks once. */
+export async function takeAskToKeep(local: Pick<LocalState, 'get' | 'set'>): Promise<boolean> {
+  if ((await local.get<unknown>(ASK_KEY)) !== true) return false;
+  await local.set(ASK_KEY, null);
+  return true;
+}

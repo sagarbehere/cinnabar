@@ -1,0 +1,42 @@
+// [UI-40] Keeping the data in a browser (ADR 148): the state Settings → Data shows, read when it opens, and the
+// asks: *Protect it*, *Start syncing*, and a joined account once it has opened. The desktop app has none (`keeping` null).
+import { keepWords, takeAskToKeep } from '@cinnabar/core';
+import type { LocalState } from '@cinnabar/storage/adapter';
+import { computed } from 'vue';
+import type { DataKeeping } from '../keep-data';
+import type { SectionDeps } from '../runner';
+import type { AppState } from './app-state';
+
+export interface KeepingDeps extends Pick<SectionDeps, 'post'> {
+  state: AppState;
+  keeping: DataKeeping | null;
+  localState: LocalState;
+}
+
+export function createKeeping(d: KeepingDeps) {
+  const { state, keeping } = d;
+  /** Inside a job: what the browser says now. */
+  const read = async () => {
+    if (keeping) state.keep = await keeping.read();
+  };
+  /**
+   * Asks, outside the queue: Firefox waits for the person, and a job that waited would hold every key behind it
+   * (and, after 10 s, show the storage banner). The answer is shown in its own job.
+   */
+  const ask = () => {
+    if (!keeping) return;
+    keeping.ask().then(
+      (answer) => d.post(() => void (state.keep = answer), 'Show whether the data is kept'),
+      (error: unknown) => d.post(() => { throw error; }, 'Ask the browser to keep the data'), // reported by the queue, as any job's error
+    );
+  };
+  /** At start: a join left a note to ask once the joined account has opened ([UI-40]). */
+  const start = async () => {
+    const asked = await takeAskToKeep(d.localState); // taken everywhere: the desktop app has nothing to ask, and keeps no note
+    await read();
+    if (asked) ask();
+  };
+  /** Settings → Data's words for it (core's), or null where it doesn't apply. */
+  const shown = computed(() => (state.keep ? keepWords(state.keep, state.sync.relay !== null) : null));
+  return { read, ask, start, shown };
+}

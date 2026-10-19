@@ -1,0 +1,62 @@
+// [UI-40] Keeping the data in a browser (ADR 148): the words of each state, the command, and the note a join leaves.
+import { describe, expect, it } from 'vitest';
+import { APP_DISPLAY_NAME } from './app-info';
+import { createDefaultRegistry } from './commands/defaults';
+import type { CommandContext, UiActions } from './commands/registry';
+import { UndoStack } from './commands/undo';
+import { askToKeepOnOpen, keepWords, takeAskToKeep } from './keeping';
+import { NOTHING_LOADED } from './property-for-p';
+import { loadSchema } from './query';
+import { testCore } from './testing';
+
+describe('the words of each state', () => {
+  it('[UI-40] not yet protected: what protecting does, with Protect it', () => {
+    const w = keepWords('unprotected', false);
+    expect([w.state, w.button]).toEqual(['Not yet protected', 'Protect it']);
+    expect(w.notes[0]).toContain(`never to delete ${APP_DISPLAY_NAME}’s data`);
+    expect(w.notes[1]).toBe('Your browser may ask you to allow it.');
+    expect(keepWords('unprotected', true)).toEqual(w); // syncing changes nothing here
+  });
+
+  it('[UI-40] protected: no button', () => {
+    expect(keepWords('protected', true)).toEqual({
+      state: 'Protected', button: null,
+      notes: ['Your tasks are saved in this browser, on this computer, and the browser won’t delete them to make room. They stay until you clear them yourself.'],
+    });
+  });
+
+  it('[UI-40] the browser said no: Ask again, and the relay holds a copy only when this device syncs', () => {
+    const local = keepWords('refused', false);
+    expect([local.state, local.button, local.notes.length]).toEqual(['The browser said no', 'Ask again', 2]);
+    const syncing = keepWords('refused', true);
+    expect(syncing.notes).toEqual([...local.notes, 'Your synced tasks are also on your relay, so they come back when this device syncs again.']);
+  });
+});
+
+describe('the command', () => {
+  it('[UI-40] Protect data in this browser: only in a browser whose data isn’t protected yet; it asks through the UI', async () => {
+    const t = await testCore();
+    const calls: string[] = [];
+    const ui = { protectData: () => void calls.push('protect') } as Partial<UiActions> as UiActions;
+    const ctx: CommandContext = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, loaded: NOTHING_LOADED, schema: () => loadSchema(t.ctx) };
+    const registry = createDefaultRegistry();
+    const offered = (c: Partial<CommandContext>) => registry.forPalette({ ...ctx, ...c }).some((x) => x.id === 'data.protect');
+    expect([offered({}), offered({ keepData: 'protected' }), offered({ keepData: 'unprotected' }), offered({ keepData: 'refused' })]).toEqual([false, false, true, true]);
+    await registry.run('data.protect', { ...ctx, keepData: 'unprotected' }, undefined);
+    expect(calls).toEqual(['protect']);
+    expect(ctx.undo.canUndo).toBe(false);
+  });
+});
+
+describe('the note a join leaves', () => {
+  it('[UI-40] the joined account asks once: taking the note clears it; anything but `true` is no note', async () => {
+    const kept = new Map<string, unknown>();
+    const local = { get: async <T>(k: string) => kept.get(k) as T | undefined, set: async (k: string, v: unknown) => void kept.set(k, v) };
+    expect(await takeAskToKeep(local)).toBe(false);
+    await askToKeepOnOpen(local);
+    expect(await takeAskToKeep(local)).toBe(true);
+    expect(await takeAskToKeep(local)).toBe(false);
+    kept.set('askToKeepData', 'yes');
+    expect(await takeAskToKeep(local)).toBe(false);
+  });
+});

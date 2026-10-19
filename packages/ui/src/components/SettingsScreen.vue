@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Settings: General ([UI-22]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]), Tags ([UI-65]), Data (export/import) and Sync ([UI-23], [UI-77]). Only
 // preferences: Help and the Trash have their own screens (ADR 033).
-import { DEVICE_NAME_KEYS, OWNER_ID_NOTE, SYNC_SETTINGS_KEYS, type SyncShown } from '@cinnabar/core';
+import { DEVICE_NAME_KEYS, KEEP_TITLE, OWNER_ID_NOTE, SYNC_SETTINGS_KEYS, type KeepWords, type SyncShown } from '@cinnabar/core';
 import { WEEKDAY_NAMES } from '@cinnabar/filter';
 import { nextTick, ref, watch } from 'vue';
 import { useDraft } from '../logic/draft';
@@ -49,6 +49,8 @@ const props = defineProps<{
   accountId?: string | undefined;
   /** [UI-78] Sync is paused on this device. */
   paused?: boolean | undefined;
+  /** [UI-40] In a browser: whether it keeps the data, as core words it (ADR 148); absent in the desktop app. */
+  keep?: KeepWords | null | undefined;
 }>();
 const emit = defineEmits<{
   section: [section: SettingsSection];
@@ -209,6 +211,16 @@ function onTheme(e: Event) {
           </div>
           <p v-if="note" class="note">{{ note }}</p>
         </div>
+        <template v-if="keep">
+          <div class="row">
+            <span>{{ KEEP_TITLE }}</span>
+            <span class="value">
+              <span :class="keep.button ? 'muted' : 'kept'">{{ keep.state }}</span>
+              <CommandButton v-if="keep.button" command="data.protect" :label="keep.button" class="button">{{ keep.button }}</CommandButton>
+            </span>
+          </div>
+          <p v-for="n in keep.notes" :key="n" class="note">{{ n }}</p>
+        </template>
       </div>
 
       <div v-else-if="section === 'sync'" class="panel">
@@ -341,6 +353,14 @@ function onTheme(e: Event) {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.kept {
+  color: var(--ok);
+}
+
+.muted {
+  color: var(--mute);
 }
 
 .relay {

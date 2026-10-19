@@ -34,6 +34,8 @@ export interface SyncDeps extends Pick<SectionDeps, 'core' | 'post' | 'run' | 'r
   /** Settings → Sync, behind the dialog (inside a job). */
   openSettings: (section: 'sync') => Promise<void>;
   toast: (text: string) => void;
+  /** [UI-40] Asks the browser to keep the data (ADR 148), outside the queue; nothing in the desktop app. */
+  askToKeep: () => void;
 }
 
 export function createSync(d: SyncDeps) {
@@ -81,6 +83,7 @@ export function createSync(d: SyncDeps) {
       d.account.syncThrough(kept);
       state.sync.relay = kept;
       state.sync.dialog = null;
+      d.askToKeep(); // [UI-40] the device is now one the person relies on
     },
     joinAccount: async (phrase: string, relay: string) => {
       if (state.sync.dialog?.page === 'join') await d.account.join(phrase, relay);
