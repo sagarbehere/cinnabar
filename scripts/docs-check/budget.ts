@@ -7,7 +7,7 @@ export const DOC_BUDGETS_KB: Readonly<Record<string, number>> = {
   'docs/architecture.md': 28, // the owner, 2026-10-19 (ADR 134): every row earns its keep; the size is a backstop
   'docs/lessons.md': 8,
   'docs/progress.md': 6,
-  'docs/process.md': 12,
+  'docs/process.md': 14, // the owner, 2026-10-19 (ADR 134), as for architecture.md
 };
 
 /** What is wrong with the reading set's sizes, given each file's size in bytes (`null`: the file is missing). */

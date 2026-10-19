@@ -72,6 +72,13 @@ How to run, update and debug the sync relay that serves the owner's devices (ADR
 - **Known faults:** a client refused with 401: its owner id isn't in `CINNABAR_RELAY_OWNERS` (then `sudo systemctl restart cinnabar-relay`). The relay stopped after five failed starts: a setting doesn't read, the log names it. 1033 or 530 from Cloudflare: the tunnel isn't connected (`cinnabar-tunnel`'s log; `cloudflared tunnel list` needs a fresh `cloudflared tunnel login` as `sagar`, whose certificate is removed afterwards). `install.sh` refusing the staging: something there is group-writable or not `sagar`'s (rerun `stage.sh`). A client that connects but never syncs: the app's and the relay's `@evolu/common` differ (the test in `tests/integration/relay-settings.test.ts`).
 - **Update:** the README's three commands (rsync, `stage.sh`, then `install.sh` by the owner); the tunnel's script is `tunnel.sh`.
 
+## The web app on Cloudflare Pages (this deployment)
+
+How the owner's web app is served (ADR 147); the generic how-to is `infra/web/README.md`.
+- **Where:** the Pages project `cinnabar`, in the Cloudflare account that holds the `cinnabar.app` zone (and the relay's tunnel); custom domain `app.cinnabar.app`. Its origin never changes ([SYNC-14]).
+- **Deploys:** only by the owner, from the Mac, after the unit's push: `npm run deploy:web -- --project cinnabar` (Wrangler signed in with `npx wrangler@4.147.0 login`). A session prepares the step and gives it to the owner.
+- **First looks:** the checks in `infra/web/README.md`; Pages' dashboard lists each deployment with its commit.
+
 ## Test health
 
 `npm run test:report`: verify:fast's median time per kind of choice (flagged when the last week is over 1.25× it), the full run's time and trend, tests that got slower, escapes, flaky tests, the slowest tests, review cost. The performance budget runs alone in the full run (ADR 051). WebKit traces are kept for tests that got slower.

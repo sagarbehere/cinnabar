@@ -29,7 +29,7 @@ This deployment: the zone `cinnabar.app` is on the owner's Cloudflare account (f
 
 - The policy and the headers: `scripts/lib/tauri-config.ts`'s owner grows into the web build's headers (`APP_CSP`, the web's policy and `_headers` from one list of directives); a Vite plugin writes `_headers` and the manifest (`apps/app/vite.config.ts`).
 - The worker's registration and the update state: `apps/app/src/` (a platform module, ADR 016's "small interfaces"), the state in `apps/app/src/state/`; the words and the commands in core (`packages/core/src/commands/`); the banner a component in `packages/ui`.
-- The deploy: scripts/deploy-web.ts (to be written), its rules (clean tree, pushed `HEAD`) in a tested module beside it; the generic how-to in infra/web/README.md (to be written); this deployment's steps in `docs/process.md`.
+- The deploy: `scripts/deploy-web.ts`, its rules (clean tree, pushed `HEAD`) in a tested module beside it; the generic how-to in `infra/web/README.md`; this deployment's steps in `docs/process.md`.
 - Spec: [SYNC-14] (the deploy and the headers), [UI-39] (the manifest, the worker, offline launch), [UI-81] (the update banner).
 
 ## Sync impact
