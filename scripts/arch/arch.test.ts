@@ -651,6 +651,15 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/ui/src/logic/timing.ts', text, sig).hits).toEqual([]);
   });
 
+  it('[SYNC-18] [SYNC-22] reka-style-element: no reka part that adds a style element the policy refuses (review F3 of f309408)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'reka-style-element');
+    const text = [
+      "import { ComboboxContent, ComboboxViewport } from 'reka-ui';", '  CalendarRoot, SelectViewport,', '      <ComboboxViewport class="pk-viewport">', '<scroll-area-viewport>', "import { Viewport, DialogRoot } from 'reka-ui';", '<SplitterGroup direction="x">', // caught
+      "<!-- Not reka's own viewport part: it adds a style element -->", '<div class="pk-viewport" role="presentation">', "import { ComboboxContent, ComboboxItem } from 'reka-ui';", '// the viewport scrolls', 'const viewport = ref(null);', // let through
+    ].join('\n');
+    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
   it('switch-by-hand: an on/off switch is Switch.vue (R-26, review F1 of b0da65a)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'switch-by-hand');
     const text = [

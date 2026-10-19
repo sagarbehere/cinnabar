@@ -404,6 +404,15 @@ export const SIGNATURES: Signature[] = [
     owner: 'ContextMenu.vue, with items from the store (R-26)',
   },
   {
+    // [SYNC-18] [SYNC-22] A reka-ui part that adds a style element at run time, which the built app's policy
+    // (`style-src 'self'`) refuses; the development server's allows it, so only the built app would show the fault
+    // (review F3 of f309408). Its name in an import or a tag (either case), not prose about it.
+    id: 'reka-style-element',
+    pattern: /\b(?:ComboboxViewport|SelectViewport|ScrollAreaViewport|SplitterGroup)\b(?=\s*[,}\s/>]|$)|<(?:combobox-viewport|select-viewport|scroll-area-viewport|splitter-group|Viewport)\b|\bViewport\s*[,}]/,
+    scope: COMPONENTS, allowed: [],
+    owner: 'the component’s own markup, styled in its stylesheet (Combobox.vue’s .pk-viewport)',
+  },
+  {
     // R-26: an on/off switch drawn by hand (its role, its CSS class, or the library's parts) instead of Switch.vue.
     id: 'switch-by-hand', pattern: /role=["']switch["']|^\s*\.switch\b|\bSwitch(?:Root|Thumb)\b/,
     scope: COMPONENTS, allowed: ['packages/ui/src/components/Switch.vue'],

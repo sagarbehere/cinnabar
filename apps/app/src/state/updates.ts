@@ -16,12 +16,12 @@ export function createUpdates(d: UpdatesDeps) {
   return {
     /** What the update commands call (`UiActions`), inside their jobs. */
     ui: {
+      // Their commands run only while a version waits (and × only while the banner shows), which only `updates` reports.
       reloadToUpdate: async () => {
-        if (updates && state.update) await updates.apply();
+        if (!updates) throw new Error('Nothing reports new versions here.');
+        await updates.apply();
       },
-      hideUpdate: () => {
-        if (state.update === 'waiting') state.update = 'hidden';
-      },
+      hideUpdate: () => void (state.update = 'hidden'),
     },
   };
 }

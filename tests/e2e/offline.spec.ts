@@ -85,10 +85,31 @@ test('[UI-81] a new version waits: the banner pushes the window down; × hides i
   await palette(page, 'Hide the update notice');
   await expect(banner).toHaveCount(0);
 
+  // A newer version while that one waits replaces it: Reload hands over to the newest.
+  await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => void ((window as unknown as { first: unknown }).first = r?.waiting)));
+  appendFileSync(join(outDir, 'sw.js'), '\n// the version after\n');
+  await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r?.update()));
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r?.waiting?.state === 'installed' && r.waiting !== (window as unknown as { first: unknown }).first))).toBe(true);
+
   const reloaded = page.waitForEvent('load'); // before the command: the reload may finish first
   await palette(page, 'Reload to update');
   await reloaded;
   await expect(sidebar(page)).toBeVisible();
   await expect(banner).toHaveCount(0);
   expect(await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r?.waiting ?? null))).toBeNull(); // the new one runs
+});
+
+test('[UI-81] on a first visit, which no worker controls, a new version doesn’t wait: Reload to update just reloads onto it', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'one build, served once: Chromium');
+  await page.goto(`${ORIGIN}${EMPTY_APP}`);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  expect(await page.evaluate(() => navigator.serviceWorker.controller)).toBeNull();
+  appendFileSync(join(outDir, 'sw.js'), '\n// a version during the first visit\n');
+  await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r?.update()));
+  await expect(page.getByText(UPDATE_READY)).toBeVisible();
+  const reloaded = page.waitForEvent('load');
+  await palette(page, 'Reload to update');
+  await reloaded;
+  await expect(page.getByText(UPDATE_READY)).toHaveCount(0);
+  expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true); // the new version runs the page
 });

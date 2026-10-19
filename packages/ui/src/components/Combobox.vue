@@ -80,7 +80,7 @@ defineExpose({ pick: onPick });
       />
     </div>
     <ComboboxContent class="pk-content" :dismissable="false">
-      <!-- Not reka's ComboboxViewport: it adds a style element of its own, which the policy refuses ([SYNC-18], [SYNC-22]); its look is .pk-viewport's. -->
+      <!-- Not reka's own viewport part: it adds a style element, which the policy refuses ([SYNC-18], [SYNC-22]; signature reka-style-element); its look is .pk-viewport's. -->
       <div class="pk-viewport" role="presentation">
         <ComboboxEmpty class="pk-empty">No matches</ComboboxEmpty>
         <ComboboxGroup v-for="g in groups" :key="g.name">
