@@ -22,15 +22,13 @@ _Last updated: 2026-10-19, end of the forty-first session._
 
 ## Next: Phase 4's rest, in a fresh session
 
-0. **First, the web app's favicon** (the owner, 2026-10-19): the tab shows none (the page names no `rel="icon"`; the icon is only the manifest's and the Apple touch icon). `npm run gen` writes `favicon.svg` from `scripts/lib/app-icon.ts` and the tokens, `npm run icons` a 32 px PNG fallback, `headTags` links both; a test that the page names them and they exist ([UI-39]).
 1. **Deleting from the relay** (ADR 137 decisions 8, 10), with B-26 (one Evolu protocol across the running relay and apps: an upgrade procedure, and `deploy:web` warning on a mismatch) and B-25 (a stable signature for Mac debug builds, so the Keychain stops asking after each rebuild).
 2. **Phase 4's exit:** conflict, reparent-race and chaos tests, 10+ minutes idle ([SYNC-12]) with B-24's budget beside it; CI back on; the periodic architecture review (due at the exit).
 - Ask Evolu to keep close codes (ADR 142 decision 2): only with the owner's yes before filing.
 
 ## Waiting on the owner
 
-- Trying the update banner and the version line on the live site.
-- The next Mac build the owner opens asks for the Keychain once ("Always Allow"): each debug build is a new ad-hoc signature.
+- Nothing.
 
 ## Also due
 
