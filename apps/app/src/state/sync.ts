@@ -130,8 +130,8 @@ function connectionUi(d: SyncDeps) {
     /** The connection closed, then the relay and the pause forgotten; Set up sync… comes back. */
     removeSync: async () => {
       d.account.disconnect();
+      await setSyncPaused(d.localState, false); // first: a relay kept without a pause is a device that syncs, as it was
       await setRelay(d.localState, null);
-      await setSyncPaused(d.localState, false);
       Object.assign(state.sync, { relay: null, paused: false, removeAsk: false });
       d.toast(SYNC_REMOVED);
     },

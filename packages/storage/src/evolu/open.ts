@@ -27,7 +27,7 @@ export interface OpenedEvolu extends EvoluStorage {
    * syncs once the device's relay is read ([SYNC-04]). Returns how to stop.
    */
   syncThrough: (relay: string) => () => void;
-  /** [UI-77] This account's id, which the relay sees as its owner id ([SYNC-15]). */
+  /** [UI-77] This account's id, which the relay sees as its owner id ([SYNC-15]); not `ownerId`, which names Evolu's column (ADR 057). */
   accountId: string;
   /** [UI-76] Calls `listener` with this account's sync status now and whenever it changes. Returns how to stop. */
   watchSyncStatus: (listener: (status: SyncStatus) => void) => () => void;

@@ -92,3 +92,9 @@ Read by the owner: D10–D12 on 2026-10-18 ("D10–D12 are fine").
 - **Question:** Evolu reports a change it skipped (one not made with this account's key, or too large to send) with the same `Error` status as a failure, though everything else keeps syncing.
 - **Options:** (a) its own status, "Change skipped" ("One change couldn’t sync (<type>); everything else does."), amber, shown only while nothing has failed; (b) show nothing for it; (c) read it as a failure, as before.
 - **Picked (a):** it is true and it recurs (the relay offers it every round), so the person should be able to see it; it must not claim that sync stopped.
+
+## D15. Review F2 of cb9d9bf: "Last synced" while paused
+
+- **Question:** [UI-76] showed "Last synced …" whenever the device had synced and wasn't synced now; a paused device's connection is closed, and storage then reports nothing syncing, with no time.
+- **Options:** (a) the spec exempts *Paused* (and says a closed connection keeps no time); (b) the app remembers the last time it saw and shows it while paused.
+- **Picked (a):** the paused words already say what matters ("changes made here are sent when you resume"); (b) adds a second keeper of a time storage owns, for a line few will read.

@@ -2,6 +2,8 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { afterEach, describe, expect, it } from 'vitest';
+import { heldTaskCount } from '../../packages/core/src/account';
+import { coreOn } from '../../packages/core/src/testing';
 import type { SyncStatus } from '../../packages/storage/src/adapter';
 import { openEvoluNode } from '../../packages/storage/src/evolu/node';
 import type { OpenedEvolu } from '../../packages/storage/src/evolu/open';
@@ -11,14 +13,18 @@ import { startTestRelay, type TestRelay } from './relay';
 
 const POLL_MS = 20;
 const WAIT_MS = 10_000;
+/** Longer than a connected replica takes to receive a change through the test relay (the harness's own quiet window is 100 ms). */
+const QUIET_MS = 500;
 let relay: TestRelay | undefined;
 let refusing: Server | undefined;
 let replica: OpenedEvolu | undefined;
+let other: OpenedEvolu | undefined;
 afterEach(async () => {
   await replica?.dispose();
+  await other?.dispose();
   await relay?.close();
   await new Promise<void>((done) => (refusing ? refusing.close(() => done()) : done()));
-  [replica, relay, refusing] = [undefined, undefined, undefined];
+  [replica, other, relay, refusing] = [undefined, undefined, undefined, undefined];
 });
 
 /** A replica, and the statuses it reports from the moment it opens. */
@@ -61,6 +67,28 @@ describe('the sync status of a real replica', () => {
     expect(await reaches('none')).toEqual({ state: 'none' });
     opened.syncThrough(relay.url);
     await reaches('synced');
+  });
+
+  it('[UI-78] a change made while the connection is closed stays here, and reaches another device once it reopens (ADR 145)', async () => {
+    relay = await startTestRelay();
+    const { opened: paused, reaches } = await watched('paused');
+    other = await openEvoluNode({ appName: 'status-other', dir: tmpdir(), memoryOnly: true, isolated: true, mnemonic: paused.mnemonic });
+    other.syncThrough(relay.url);
+    const stop = paused.syncThrough(relay.url);
+    await reaches('synced');
+    stop();
+    await reaches('none');
+    await coreOn(paused.adapter, { device: 'paused' }).task({ title: 'Written while paused' });
+    const elsewhere = coreOn(other.adapter, { device: 'other' });
+    const arrived = async () => (await heldTaskCount(elsewhere.ctx)) > 0; // the other device starts with none
+    await new Promise((resolve) => setTimeout(resolve, QUIET_MS)); // time enough for it to sync, were it connected
+    expect(await arrived()).toBe(false);
+    paused.syncThrough(relay.url);
+    const deadline = Date.now() + WAIT_MS;
+    while (!(await arrived())) {
+      if (Date.now() > deadline) throw new Error(`the change didn't arrive within ${WAIT_MS} ms of resuming`);
+      await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+    }
   });
 
   it('[UI-76] a relay that refuses the account reads as lost, like one that isn’t there (ADR 142)', async () => {
