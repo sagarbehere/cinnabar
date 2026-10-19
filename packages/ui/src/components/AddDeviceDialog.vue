@@ -24,7 +24,6 @@ const emit = defineEmits<{ 'show-code': []; 'toggle-words': []; close: [] }>();
 
 const TITLES: Record<AddDevicePage, string> = { warning: 'Add a device', code: 'Scan with your other device', words: 'Your recovery phrase' };
 const qr = computed(() => qrModules(props.text));
-const words = computed(() => props.phrase.split(' '));
 
 const content = ref<{ $el: HTMLElement }>();
 const mainButton = ref<HTMLButtonElement>();
@@ -65,7 +64,7 @@ const toggleLabel = computed(() => (props.page === 'words' ? 'Show the code' : '
             <rect class="ad-light" :width="qr.size" :height="qr.size" />
             <path class="ad-dark" :d="qr.path" />
           </svg>
-          <PhraseWords v-else :words="words" />
+          <PhraseWords v-else :phrase="phrase" />
           <p class="ad-note">{{ addDeviceTypeText(relay) }}</p>
         </template>
 

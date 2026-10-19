@@ -1,6 +1,9 @@
 <script setup lang="ts">
 // [UI-23] [UI-80] A recovery phrase as its numbered words, four to a row: where sync is set up, and in Add a device.
-defineProps<{ words: readonly string[] }>();
+import { computed } from 'vue';
+
+const props = defineProps<{ phrase: string }>();
+const words = computed(() => props.phrase.split(' '));
 </script>
 
 <template>

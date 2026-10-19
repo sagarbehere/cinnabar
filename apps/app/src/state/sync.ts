@@ -114,7 +114,10 @@ function settingsActions(d: SyncDeps) {
     removeSync: () => d.run('sync.remove', { confirmed: true }),
     keepSyncing: () => d.post(() => void (d.state.sync.removeAsk = false), 'Keep syncing'),
     /** [UI-80] Add a device's steps: its UI state, queued after what was pressed before them (ADR 053). */
-    showCode: () => d.post(() => void (d.state.sync.addDevice = 'code'), 'Show the code'),
+    // Each acts only on the page it was pressed on: an Esc queued before it may have closed the dialog (review F1 of 2ea35dd).
+    showCode: () => d.post(() => {
+      if (d.state.sync.addDevice === 'warning') d.state.sync.addDevice = 'code';
+    }, 'Show the code'),
     toggleWords: () => d.post(() => {
       const page = d.state.sync.addDevice;
       if (page === 'code' || page === 'words') d.state.sync.addDevice = page === 'code' ? 'words' : 'code';
@@ -139,8 +142,9 @@ function connectionUi(d: SyncDeps) {
     askRemoveSync: () => void (state.sync.removeAsk = true),
     /** [UI-80] Opens on the warning: nothing secret shows before *Show the code* (ADR 146). */
     openAddDevice: () => void (state.sync.addDevice = 'warning'),
-    /** The connection closed, then the relay and the pause forgotten; Set up sync… comes back. */
+    /** The connection closed, then the relay and the pause forgotten; Set up sync… comes back. Only while its question is still open: a *Keep syncing* queued before the answer closed it. */
     removeSync: async () => {
+      if (!state.sync.removeAsk) return;
       d.account.disconnect();
       await setSyncPaused(d.localState, false); // first: a relay kept without a pause is a device that syncs, as it was
       await setRelay(d.localState, null);

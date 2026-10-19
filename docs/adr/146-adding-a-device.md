@@ -20,7 +20,7 @@ ADR 137 decision 5: Settings → Sync → *Add a device* shows a QR code holding
 
 - The text in the code, and reading it back: core, `packages/core/src/account.ts` (`joinText`, `readJoinText`), with the Join page's check (`joinPlan`).
 - The dialog: `packages/ui/src/components/AddDeviceDialog.vue` (`uqr`'s SVG, ADR 141); its state and command in `apps/app/src/state/sync.ts` and `packages/core/src/commands/sync.ts`.
-- Spec: [UI-80]; [UI-23]'s *Join* takes the code's text; [UI-77] names the box.
+- Spec: [UI-80] (the box and the dialog); [UI-23]'s *Join* takes the code's text.
 
 ## Sync impact
 

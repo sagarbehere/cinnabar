@@ -167,4 +167,20 @@ describe('adding a device (ADR 146)', () => {
     const { store } = await dialogStore();
     expect(store.sync.deviceCode.value).toBeNull();
   });
+
+  it('[UI-80] [UI-79] an answer queued after Esc does nothing: no code shown, no sync removed, once its dialog has closed', async () => {
+    const { store, account } = await dialogStore({ relay: 'wss://sync.example.com' });
+    const a = store.sync.actions;
+    await store.run('sync.addDevice');
+    a.closeAddDevice(); // Esc, then Enter, both still waiting in the queue
+    a.showCode();
+    await store.idle();
+    expect(store.state.sync.addDevice).toBeNull();
+
+    await store.run('sync.remove');
+    a.keepSyncing(); // Esc, then R
+    void a.removeSync();
+    await store.idle();
+    expect([store.state.sync.relay, account.calls]).toEqual(['wss://sync.example.com', []]);
+  });
 });

@@ -38,7 +38,6 @@ const WAYS = [
 const highlighted = ref<'sync' | 'join'>('sync');
 const relay = ref('');
 const typedPhrase = ref('');
-const words = computed(() => props.phrase.split(' '));
 const replaces = computed(() => props.tasks > 0);
 
 const TITLES: Record<SyncPage, string> = { choose: 'Set up sync', relay: 'Sync this account', phrase: 'Your recovery phrase', join: 'Join an account' };
@@ -118,7 +117,7 @@ watch(() => props.page, async (page) => {
         </template>
 
         <template v-else-if="page === 'phrase'">
-          <PhraseWords :words="words" />
+          <PhraseWords :phrase="phrase" />
           <DialogNote tone="warn">{{ PHRASE_WARNING }}</DialogNote>
         </template>
 
