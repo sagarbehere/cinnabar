@@ -17,7 +17,7 @@
 | [013](013-command-registry.md) | Keyboard: a single command registry | accepted; amended by 061, 064; amended by 080; amended by 102 |
 | [014](014-evolu-spike-results.md) | Evolu spike results (gates G1–G6) | accepted; amended by 049; amended by 084; amended by 135 |
 | [015](015-npm-workspaces-instead-of-pnpm.md) | npm workspaces instead of pnpm | accepted |
-| [016](016-iphone-as-pwa.md) | iPhone ships as a PWA, not a Tauri iOS app (amends 001) | accepted; amended by 136 |
+| [016](016-iphone-as-pwa.md) | iPhone ships as a PWA, not a Tauri iOS app (amends 001) | accepted; amended by 136, 147 and 148 |
 | [017](017-phase-1-storage-and-dependencies.md) | Phase 1 storage: plain-SQL tasks_v, runtime dependencies | accepted; amended by 059 |
 | [018](018-phase-2-ui-dependencies.md) | Phase 2 UI stack and dependencies (Vite 7 for Histoire) | accepted; amended by 109 |
 | [019](019-inbox-flag-and-view-membership.md) | The Inbox is an explicit flag; Today includes due and deadline; leaving tasks linger with a countdown | accepted; partly superseded by 020, amended by 021, 025, 036 and 037 |
@@ -138,7 +138,7 @@
 | [134](134-lean-steering.md) | Lean steering: a small reading set, checks over habits, and the class fixed in one unit | accepted |
 | [135](135-the-relay-on-the-vps.md) | The relay on the VPS: its own user, a systemd service, a tunnel, and only our owner | accepted |
 | [136](136-phones-before-the-agent.md) | The phone before the agent; the web app on Cloudflare Pages | accepted |
-| [137](137-sync-on-a-device.md) | Sync on a device: the account, the relay setting, adding a device, status, pausing and deleting | accepted; decision 3 amended by 139, decision 6 by 142 and 143, decision 5 by 146 |
+| [137](137-sync-on-a-device.md) | Sync on a device: the account, the relay setting, adding a device, status, pausing and deleting | accepted; decision 3 amended by 139, decision 6 by 142 and 143, decision 5 by 146, decision 9 by 147 |
 | [138](138-typed-command-arguments-and-changed-patches.md) | Typed command arguments, then patches only a diff can make (`Changed<T>`) | accepted |
 | [139](139-sync-is-set-up-in-a-dialog.md) | Sync is set up in a dialog, not a first-launch flow | accepted; decision 3 amended by 140 |
 | [140](140-where-the-recovery-phrase-is-kept.md) | Where the recovery phrase is kept, and what joining leaves behind | accepted |
@@ -148,6 +148,8 @@
 | [144](144-copying-is-a-key-not-a-command.md) | Copying to the clipboard is a declared key and a button, not a palette command | accepted |
 | [145](145-pausing-and-stopping-sync.md) | Pausing and stopping sync on a device: a switch, a box, one question | accepted |
 | [146](146-adding-a-device.md) | Adding a device: a warning, then the code until Done, and the words on request | accepted |
+| [147](147-the-web-app-on-cloudflare-pages.md) | The web app: a direct upload to Cloudflare Pages, its headers, a precaching service worker, an update banner | proposed |
+| [148](148-keeping-data-in-the-browser.md) | Keeping data in the browser: asked for when sync starts, and from Settings → Data | proposed |
 
 ## Rules
 
