@@ -10,7 +10,7 @@ const key = (keys: string) => shownKeys(keys).replace(/\+/g, '\\+');
 const menu = (page: Page) => page.getByRole('menu', { name: 'Task actions' });
 
 test.describe('right-click menu', () => {
-  test('[UI-50] right-clicking a row selects it and offers New subtask, Move to…, Pin as view and Delete task, with their keys', async ({ app: page }) => {
+  test('[UI-50] right-clicking a row selects it and offers New subtask, Move to…, Mark processed, Pin as view and Delete task, with their keys', async ({ app: page }) => {
     const task = row(page, 'Send invoice');
     await task.click({ button: 'right' });
     // (While the menu is open, the list is hidden from assistive tech, so check the row's class.)
@@ -18,6 +18,7 @@ test.describe('right-click menu', () => {
     await expect(menu(page).getByRole('menuitem')).toHaveText([
       new RegExp(`New subtask\\s*${key('Shift+N')}`),
       /Move to…\s*M/,
+      /Mark processed\s*E/, // [CMD-18] ADR 151
       /^Pin as view$/,
       new RegExp(`Delete task\\s*${key('Backspace')}`),
     ]);
@@ -36,11 +37,11 @@ test.describe('right-click menu', () => {
     await expect(sidebar(page).getByText('Pinned')).toBeVisible();
   });
 
-  test('[UI-50] inside a selection of several tasks the menu offers Move to… and Delete for all of them', async ({ app: page }) => {
+  test('[UI-50] inside a selection of several tasks the menu offers Move to…, Mark processed and Delete for all of them', async ({ app: page }) => {
     await row(page, 'Pay property tax').click();
     await row(page, 'Send invoice').click({ modifiers: ['Shift'] });
     await row(page, 'Send invoice').click({ button: 'right' });
-    await expect(menu(page).getByRole('menuitem')).toHaveText([/Move to…\s*M/, new RegExp(`Delete 2 tasks\\s*${key('Backspace')}`)]);
+    await expect(menu(page).getByRole('menuitem')).toHaveText([/Move to…\s*M/, /Mark processed\s*E/, new RegExp(`Delete 2 tasks\\s*${key('Backspace')}`)]);
     await menu(page).getByRole('menuitem', { name: /Move to/ }).click();
     await pickerOpen(page, 'Move to…');
     await page.keyboard.type('Someday');
