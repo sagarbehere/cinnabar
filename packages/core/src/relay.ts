@@ -8,9 +8,11 @@ import { CoreError } from './context';
 const RELAY_KEY = 'relay';
 /**
  * The hosts a `ws://` relay may name: this machine only; anywhere else the connection is encrypted (`wss://`). Not
- * `[::1]`: a CSP source can't name an IPv6 address, and `localhost` reaches it too.
+ * `[::1]`: a CSP source can't name an IPv6 address, and `localhost` reaches it too. Every build's policy allows these
+ * (`scripts/lib/csp.ts`).
  */
-const THIS_MACHINE = new Set(['localhost', '127.0.0.1']);
+export const THIS_MACHINE_HOSTS = ['localhost', '127.0.0.1'] as const;
+const THIS_MACHINE = new Set<string>(THIS_MACHINE_HOSTS);
 
 /**
  * [SYNC-19] Why `text` can't be this device's relay, or null: a `wss://` address (or `ws://` to this
