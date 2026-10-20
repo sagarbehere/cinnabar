@@ -52,7 +52,7 @@ const focusList = async () => {
 const scopes = createKeyScopes((error) => store.value?.showProblem(error, 'A key')); // [UI-73] R-121
 provide(KEY_SCOPES, scopes);
 holdScope(scopes, { layer: 'drag', modal: true, inFields: true, run: bindKeys(DRAG_KEYS, { cancel: () => () => stopDrag(false) }) }, () => !!store.value?.state.drag);
-// [CMD-28] Every question and dialog, from the one list of overlays (R-146); its component answers on the same layer.
+// [CMD-28] Every question and dialog, from the one list of overlays (R-146), on a layer below its component's own.
 for (const o of OVERLAYS) if (o.holds) holdScope(scopes, keepsKeys(o.holds), () => !!store.value && o.isOpen(store.value.state));
 // A picker holds the keys only while it is drawn; one with nothing to show (its property gone, or
 // none for `P`) closes, so it never holds them unseen (ADR 108; Q18's bug: every key lost until a click).

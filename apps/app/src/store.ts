@@ -19,7 +19,7 @@ import { tagList } from './state/tag-list';
 import { dragOver, dragView as drawDrag, endDrag, startDrag, type DragDeps, type DragPoint } from './drag';
 import { logRaw, problemReporter } from './errors';
 import { createLingering } from './state/linger';
-import { closeInnermost } from './escape';
+import { closeInnermost, closeScreenAtItsTurn } from './escape';
 import { takesKeyOn } from './screen-keys';
 import { controlRunner } from './controls';
 import { createRunner, StuckJobError, type Runner } from './runner';
@@ -255,7 +255,7 @@ export async function createAppStore(o: AppOptions) {
     saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, weekStart: weekStartNow, quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
     showProblem, cursorShown: (on: boolean) => void (state.showCursor = on), endRename: rowEditor.endRename, closePicker: () => void (state.picker = null), editorSession, editOwn: rowEditor.editOwn, justShifted, answerAsk, viewNotice, openFromSidebar, editorLeave, saveView, trashRows, trashCommands, trashActions,
-    ...queuedScreens({ enqueue, openViewEditor, closeScreen, openSettings: settings.open, openHelp }), themePreference: computed(() => o.theme.preference), // [UI-22] read from its host, never copied (R-11)
+    ...queuedScreens({ enqueue, openViewEditor, closeScreen: () => closeScreenAtItsTurn(state, closeScreen), openSettings: settings.open, openHelp }), themePreference: computed(() => o.theme.preference), // [UI-22] read from its host, never copied (R-11)
     // Settings: its actions, Settings → Views' rows and highlight, Tags' actions, Properties' list and selection (R-86).
     settings: {
       actions: settings.actions, views: settings.settingsViews, viewActions: settings.viewActions, selectView: settings.selectView, tagActions, keep: keeping.shown,

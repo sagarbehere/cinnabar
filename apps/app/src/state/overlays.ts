@@ -6,7 +6,7 @@ import type { KeyLayer } from '@cinnabar/ui/logic';
 export interface OverlayState {
   screen: string;
   editor: { leaving?: unknown } | null;
-  sync: { dialog: unknown; addDevice: unknown; removeAsk: boolean };
+  sync: { dialog: unknown; addDevice: unknown; removeAsk: boolean; relay: string | null };
   ask: unknown;
   picker: unknown;
   editingId: string | null;
@@ -23,8 +23,9 @@ export interface Overlay {
   /** [CMD-28] A key queued before it opened was typed for it: dropped at its turn. */
   takesTyped: boolean;
   /**
-   * The layer App.vue holds the keys on while the state says it is open, before its component has drawn; the
-   * component's own keymap, on the same layer, answers them. A picker and the row editor hold theirs while drawn (App.vue).
+   * The layer App.vue holds the keys on while the state says it is open, before its component has drawn: below
+   * the component's own (`dialog`), so its keymap answers first, whatever order the two were pushed in. A picker and
+   * the row editor hold theirs while drawn (App.vue).
    */
   holds?: KeyLayer;
 }
@@ -32,10 +33,10 @@ export interface Overlay {
 /** Innermost first: a question over everything, a picker over a screen, a screen over the list's own. */
 export const OVERLAYS: readonly Overlay[] = [
   // [UI-67] over the view editor; Esc keeps editing
-  { name: 'discard question', isOpen: (s) => s.editor?.leaving != null, close: (s) => void (s.editor && (s.editor.leaving = null)), takesTyped: true, holds: 'dialog' },
-  { name: 'remove-sync question', isOpen: (s) => s.sync.removeAsk, close: (s) => void (s.sync.removeAsk = false), takesTyped: true, holds: 'dialog' }, // [UI-79]
-  { name: 'add a device', isOpen: (s) => s.sync.addDevice !== null, close: (s) => void (s.sync.addDevice = null), takesTyped: true, holds: 'dialog' }, // [UI-80]
-  { name: 'sync dialog', isOpen: (s) => s.sync.dialog !== null, close: (s) => void (s.sync.dialog = null), takesTyped: true, holds: 'dialog' }, // [UI-23]
+  { name: 'discard question', isOpen: (s) => s.editor?.leaving != null, close: (s) => void (s.editor && (s.editor.leaving = null)), takesTyped: true, holds: 'question' },
+  { name: 'remove-sync question', isOpen: (s) => s.sync.removeAsk, close: (s) => void (s.sync.removeAsk = false), takesTyped: true, holds: 'question' }, // [UI-79]
+  { name: 'add a device', isOpen: (s) => s.sync.addDevice !== null && s.sync.relay !== null, close: (s) => void (s.sync.addDevice = null), takesTyped: true, holds: 'question' }, // [UI-80]
+  { name: 'sync dialog', isOpen: (s) => s.sync.dialog !== null, close: (s) => void (s.sync.dialog = null), takesTyped: true, holds: 'question' }, // [UI-23]
   { name: 'question', isOpen: (s) => !!s.ask, close: (s) => void (s.ask = null), takesTyped: true, holds: 'question' }, // [TREE-11] its Cancel
   { name: 'picker', isOpen: (s) => !!s.picker, close: (s) => void (s.picker = null), takesTyped: true },
   // [CMD-32] the Trash; Help, Settings or the editor a queued key opened

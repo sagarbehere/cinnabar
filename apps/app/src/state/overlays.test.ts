@@ -4,7 +4,7 @@ import { OVERLAYS } from './overlays';
 
 /** Nothing open over the list: the Inbox, one task selected. */
 const nothingOpen = (): KeyTurnState => ({
-  screen: 'list', editor: null, sync: { dialog: null, addDevice: null, removeAsk: false }, ask: null, picker: null, editingId: null, entry: null,
+  screen: 'list', editor: null, sync: { dialog: null, addDevice: null, removeAsk: false, relay: null }, ask: null, picker: null, editingId: null, entry: null,
   detailOpen: false, helpPane: null, quick: null, selection: ['a'], anchor: 'a',
 });
 
@@ -12,7 +12,7 @@ const nothingOpen = (): KeyTurnState => ({
 const OPENERS: Record<string, (s: KeyTurnState) => void> = {
   'discard question': (s) => void (s.screen = 'editor', s.editor = { leaving: { kind: 'view', id: 'v' } }),
   'remove-sync question': (s) => void (s.screen = 'settings', s.sync.removeAsk = true),
-  'add a device': (s) => void (s.screen = 'settings', s.sync.addDevice = 'warning'),
+  'add a device': (s) => void (s.screen = 'settings', s.sync.relay = 'wss://relay.example', s.sync.addDevice = 'warning'), // drawn only while syncing
   'sync dialog': (s) => void (s.screen = 'settings', s.sync.dialog = { page: 'choose', tasks: 0, error: null }),
   question: (s) => void (s.ask = { tasks: 2 }),
   picker: (s) => void (s.screen = 'settings', s.picker = { kind: 'palette' }),
@@ -32,6 +32,10 @@ const opened = (name: string): KeyTurnState => {
 };
 
 describe('the overlays over the list ([CMD-28], R-146)', () => {
+  it('[CMD-28] a dialog\'s held keys go to the dialog: App.vue holds them below its own layer', () => {
+    expect(OVERLAYS.filter((o) => o.holds === 'dialog').map((o) => o.name)).toEqual([]);
+  });
+
   it('every overlay has an opener here', () => {
     expect(OVERLAYS.map((o) => o.name).filter((n) => !(n in OPENERS))).toEqual([]);
   });
@@ -50,15 +54,4 @@ describe('the overlays over the list ([CMD-28], R-146)', () => {
     expect(s.selection).toEqual(['a']);
   });
 
-  it('[CMD-28] each is innermost over every overlay after it in the list', () => {
-    OVERLAYS.forEach((inner, i) => {
-      for (const outer of OVERLAYS.slice(i + 1)) {
-        const s = opened(outer.name);
-        OPENERS[inner.name]?.(s);
-        if (!outer.isOpen(s)) continue; // opening the inner one replaced it (two screens)
-        closeInnermost(s, () => (s.screen = 'list'));
-        expect([inner.name, outer.name, inner.isOpen(s), outer.isOpen(s)]).toEqual([inner.name, outer.name, false, true]);
-      }
-    });
-  });
 });

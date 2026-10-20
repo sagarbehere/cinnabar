@@ -38,3 +38,12 @@ export function runsAtItsTurn(s: KeyTurnState, closeScreen: () => void, key: { k
   }
   return !(s.quick && key.quickNow !== key.quickAtPress && key.keys !== ESCAPE);
 }
+
+/**
+ * [CMD-28] A screen's own Esc or Close (the editor's Cancel, Settings', Help's), at its turn: it closes the screen,
+ * unless a question or a picker opened over it since it was pressed, which it closes instead (R-146 review F1).
+ */
+export function closeScreenAtItsTurn(s: EscState, closeScreen: () => void): void {
+  if (OVERLAYS.some((o) => o.takesTyped && o.isOpen(s))) closeInnermost(s, closeScreen);
+  else closeScreen();
+}

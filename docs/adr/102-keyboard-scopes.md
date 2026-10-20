@@ -81,7 +81,7 @@ None: keys and screen state, nothing written.
 
 ## Amended (2026-10-20, Q73; R-146)
 
-What holds the keys while a question or dialog is open, what a queued Esc closes and which queued keys are dropped ([CMD-28]) come from one ordered list of overlays (`apps/app/src/state/overlays.ts`): App.vue holds a layer for each overlay that names one, and each dialog's component answers on that layer.
+What holds the keys while a question or dialog is open, what a queued Esc closes and which queued keys are dropped ([CMD-28]) come from one ordered list of overlays (`apps/app/src/state/overlays.ts`): App.vue holds the keys for each overlay that names a layer, below its dialog's own (`dialog`), so the dialog's keymap answers first. A screen's own Esc or Close, queued, closes a question or picker opened over the screen since it was pressed, not the screen (`closeScreenAtItsTurn`).
 
 ## Revisit if
 

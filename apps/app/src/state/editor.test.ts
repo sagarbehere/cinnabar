@@ -59,6 +59,17 @@ describe('the view editor (ADR 112)', () => {
     expect([store.state.screen, store.state.editor, store.view.value?.name]).toEqual(['list', null, 'Today']);
   });
 
+  it('[CMD-28] [UI-67] the editor\'s Esc queued behind ⌘1 closes the question ⌘1 opened, not the editor: the changes stay (R-146 review F1)', async () => {
+    const { store } = await inboxWith([]);
+    await store.run('view.edit');
+    store.editorSession.value!.setName('Capture');
+    const jump = store.runKey('Mod+1'); // asks "Discard your changes…?" at its turn
+    const esc = store.closeScreen(); // the editor's Esc, pressed before the question had opened
+    await Promise.all([jump, esc]);
+    await store.idle();
+    expect([store.state.screen, store.state.editor?.leaving ?? null, store.editorSession.value?.validDraft.value?.name]).toEqual(['editor', null, 'Capture']);
+  });
+
   it('[UI-67] with nothing changed the sidebar opens its view at once', async () => {
     const { store } = await inboxWith([]);
     await store.run('view.edit');
