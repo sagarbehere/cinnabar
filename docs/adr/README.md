@@ -50,7 +50,7 @@
 | [046](046-architecture-rules-guard-rails-and-review.md) | Architecture rules, mechanical guard rails with a ratchet, and a review of every commit | accepted; decision 4 amended by 047, decision 5 by 065, 122, 123; amended by 133; superseded by 134 |
 | [047](047-review-each-unit-of-work-before-push.md) | Review each unit of work before it is pushed, not each commit | accepted; amended by 070, 121, 123; superseded by 134 |
 | [048](048-what-the-test-tiers-run.md) | What the test tiers run: the chooser's holes, docs-only runs, and retries | accepted; amended by 058, 067; amended by 103; superseded by 134 |
-| [049](049-sync-test-harness-and-adapter-contract.md) | Testing on Evolu: an adapter contract, two-replica sync tests, and tests that read through core | accepted; amended by 096, 120, 123 |
+| [049](049-sync-test-harness-and-adapter-contract.md) | Testing on Evolu: an adapter contract, two-replica sync tests, and tests that read through core | accepted; amended by 096, 120, 123, 162 |
 | [050](050-seed-datasets-live-in-core.md) | Seed datasets live in core and are built through its Tx functions | accepted; amended by 056 |
 | [051](051-performance-budget-runs-alone.md) | The performance budget runs alone in the full run, and opening a view gets 150 ms | accepted |
 | [052](052-where-errors-are-shown.md) | Where errors are shown: a screen only without a database, a banner for storage faults, `report()` for the rest | accepted |
@@ -136,7 +136,7 @@
 | [132](132-shared-looks-layers-and-the-command-control.md) | Shared looks are one class, the stacking order is named layers, one way to hide text, and every command control a `CommandButton` (R-64, R-65, R-81, R-83) | accepted (Q53–Q56 by owner; the rest by owner's delegation, D5; decision 3's reversal of Q54 confirmed by owner, D6) |
 | [133](133-docs-check-holds-links-and-paths.md) | docs:check holds ADR back-links and the paths the docs name (Q64, R-89) | accepted (Q64 by owner; details by owner's delegation, D12); superseded by 134 |
 | [134](134-lean-steering.md) | Lean steering: a small reading set, checks over habits, and the class fixed in one unit | accepted; amended by 161 |
-| [135](135-the-relay-on-the-vps.md) | The relay on the VPS: its own user, a systemd service, a tunnel, and only our owner | accepted |
+| [135](135-the-relay-on-the-vps.md) | The relay on the VPS: its own user, a systemd service, a tunnel, and only our owner | accepted; amended by 162 |
 | [136](136-phones-before-the-agent.md) | The phone before the agent; the web app on Cloudflare Pages | accepted |
 | [137](137-sync-on-a-device.md) | Sync on a device: the account, the relay setting, adding a device, status, pausing and deleting | accepted; decision 3 amended by 139, decision 6 by 142 and 143, decision 5 by 146, decision 9 by 147, decisions 8 and 10 by 152 |
 | [138](138-typed-command-arguments-and-changed-patches.md) | Typed command arguments, then patches only a diff can make (`Changed<T>`) | accepted; amended 2026-10-20 (Q69) |
@@ -163,6 +163,7 @@
 | [159](159-the-store-is-built-in-layers-and-starts-as-a-job.md) | The store is built in layers, and starts as the queue's first job (R-145, R-144) | accepted |
 | [160](160-device-local-state-has-one-catalogue-of-readers.md) | Device-local state has one catalogue of readers; the relay and the pause are one value (R-142, R-181) | accepted |
 | [161](161-the-full-run-records-the-coverage-map-when-it-ages.md) | The full run records the coverage map when it is ten commits old (R-194) | accepted |
+| [162](162-the-tests-run-on-the-relay-that-ships.md) | The sync and chaos tests run on the relay that ships (R-196) | accepted |
 
 ## Rules
 

@@ -1,123 +1,60 @@
-// An Evolu relay inside the test process (ADR 049, decision 4): the same protocol and storage
-// functions the real relay runs, from @evolu/common, behind a `ws` WebSocket server on a random
-// localhost port. Adapted from @evolu/nodejs's createRelay (MIT, github.com/evoluhq/evolu), without
-// an allowlist, quotas and pings, though a connection must name an owner as the real relay asks
-// ([SYNC-15]); and with `hold()`: replies and broadcasts wait until `release()`, so writes made
-// meanwhile on several replicas are concurrent.
-import { createRandom, createRelation, createRun, createSqlite, Name, Uint8Array as EvoluBytes } from '@evolu/common';
-import {
-  applyProtocolMessageAsRelay, createBaseSqliteStorageTables, createRelaySqliteStorage, createRelayStorageTables, parseOwnerIdFromOwnerWebSocketTransportUrl,
-  type ProtocolMessage,
-} from '@evolu/common/local-first';
-import { timingSafeEqual } from 'node:crypto';
+// The relay the sync and chaos tests run on (ADR 049 decision 4, amended by ADR 162; Q87): Evolu's own `createRelay`,
+// the code `infra/relay` ships, loaded from `infra/relay`'s install (the root can't take `@evolu/nodejs`: its optional
+// peer `typescript >= 7` against the root's TypeScript 6 alias), in this process on a free port, with its own
+// better-sqlite3 database in a temporary folder. In front of it, `relayProxy` holds its replies and broadcasts on
+// `hold()`. It admits every owner: the owner gate is `infra/relay`'s, tested on its own (`relay-refusals.test.ts`).
 import { mkdtempSync, rmSync } from 'node:fs';
-import { createServer, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { WebSocket, WebSocketServer } from 'ws';
-import { createNodeSqliteDriver } from '../../packages/storage/src/evolu/node';
 import { installPolyfills } from '@evolu/common/polyfills';
+import { createConsole, createRun, Name, type CreateSqliteDriver, type Port } from '../../infra/relay/node_modules/@evolu/common/dist/src/index.js';
+import { createRelay, createRelayDeps } from '../../infra/relay/node_modules/@evolu/nodejs/dist/src/index.js';
+import { relayProxy } from './relay-proxy';
 
 // [SYNC-16] Before any Evolu code, as the real relay does (`infra/relay/relay.ts`): a test that runs only the relay
 // (the browser chaos test) has no replica in Node to install them.
 installPolyfills();
 
 export interface TestRelay {
-  /** `ws://localhost:<port>`: each replica syncs through it (`syncThrough`). */
+  /** `ws://127.0.0.1:<port>`: each replica syncs through it (`syncThrough`). */
   url: string;
   /** Holds every reply and broadcast until `release()`. */
   hold: () => void;
   /** Sends what was held, in order. */
   release: () => void;
-  /** Nothing held, nothing being processed, and no message received or sent for `ms`. */
+  /** Nothing held, and no message received or sent for `ms`. */
   quiet: (ms: number) => boolean;
-  /** What went wrong handling frames since the last call, for the harness to fail the test with (ADR 097: never a floating rejection). */
+  /** What went wrong since the last call, for the harness to fail the test with (ADR 097: never a floating rejection). */
   takeErrors: () => string[];
   close: () => Promise<void>;
 }
 
 export async function startTestRelay(): Promise<TestRelay> {
   const dir = mkdtempSync(join(tmpdir(), 'relay-'));
-  const run = createRun({
-    createSqliteDriver: createNodeSqliteDriver(dir),
-    random: createRandom(),
-    timingSafeEqual: (a: Uint8Array, b: Uint8Array) => a.length === b.length && timingSafeEqual(a, b),
-  });
-  const sqlite = await run.ok(createSqlite(Name.orThrow('relay'), { mode: 'memory' }));
-  const deps = { ...run.deps, sqlite };
-  createBaseSqliteStorageTables(deps);
-  createRelayStorageTables(deps);
-  const storage = createRelaySqliteStorage(deps)({ isOwnerWithinQuota: () => true });
-  const relayRun = run.create({ storage });
-
-  let held: (() => void)[] | null = null;
-  let inFlight = 0;
-  let lastActivity = Date.now();
   const errors: string[] = [];
-  const send = (ws: WebSocket, message: ProtocolMessage | Uint8Array) => {
-    const go = () => {
-      lastActivity = Date.now();
-      if (ws.readyState === WebSocket.OPEN) ws.send(message, { binary: true });
-    };
-    if (held) held.push(go);
-    else go();
-  };
-
-  const server: Server = createServer();
-  const wss = new WebSocketServer({
-    server,
-    verifyClient: ({ req }, done) => {
-      const named = parseOwnerIdFromOwnerWebSocketTransportUrl(req.url ?? '') !== null;
-      if (!named) errors.push(`relay: a connection that names no owner (${req.url ?? ''}), which the real relay answers 400`);
-      done(named, 400);
-    },
-  });
-  const owners = createRelation<string, WebSocket>();
-  wss.on('connection', (ws) => {
-    const options = {
-      subscribe: (ownerId: string) => owners.add(ownerId, ws),
-      unsubscribe: (ownerId: string) => owners.remove(ownerId, ws),
-      broadcast: (ownerId: string, message: ProtocolMessage) => {
-        for (const other of owners.iterateB(ownerId)) if (other !== ws) send(other, message);
-      },
-    };
-    ws.on('message', (message) => {
-      lastActivity = Date.now();
-      if (!EvoluBytes.is(message)) {
-        errors.push('relay: a frame that isn’t binary'); // Evolu sends only binary
-        return;
-      }
-      inFlight++;
-      relayRun(applyProtocolMessageAsRelay(message, options))
-        .then((response) => {
-          if (response.ok) send(ws, response.value.message);
-          else errors.push(`relay: ${JSON.stringify(response.error)}`);
-        })
-        .catch((error: unknown) => errors.push(`relay: ${String(error)}`))
-        .finally(() => inFlight--);
-    });
-    ws.on('close', () => owners.removeByB(ws));
-  });
-  server.listen(0);
-  await new Promise((resolve) => server.once('listening', resolve));
-  const { port } = server.address() as AddressInfo;
-
+  // The relay reports what it can't handle on its console; only its errors fail a test.
+  const output = { write: ({ method, args }: { method: string; args: readonly unknown[] }) => void (method === 'error' && errors.push(`relay: ${args.map((a) => (typeof a === 'string' ? a : JSON.stringify(a))).join(' ')}`)) };
+  const deps = createRelayDeps();
+  // The shipping driver, its file in the temporary folder: the relay names its database (`<name>.db`) in its working directory.
+  const createSqliteDriver: CreateSqliteDriver = (name, options) => deps.createSqliteDriver(join(dir, name) as Name, options);
+  const run = createRun({ ...deps, createSqliteDriver, console: createConsole({ level: 'warn', output }) });
+  // Every owner admitted and within its quota, as `infra/relay`'s gate always answers both (`relayGate`). Without the
+  // first, `createRelay` checks no owner at all (a connection naming none is accepted, against [SYNC-15]); without the
+  // second, it serves a connection's first request and then none, and says nothing.
+  const started = await run(createRelay({ port: 0 as Port /* a free one */, name: Name.orThrow('relay'), isOwnerAllowed: () => true, isOwnerWithinQuota: () => true }));
+  if (!started.ok) throw new Error(`the test relay didn't start: ${JSON.stringify(started.error)}`);
+  const relay = started.value;
+  const proxy = await relayProxy(`ws://127.0.0.1:${relay.port}`, (status, url) => errors.push(`relay: a connection refused with ${status} (${url})`));
   return {
-    url: `ws://localhost:${port}`,
-    hold: () => {
-      held ??= [];
-    },
-    release: () => {
-      const queued = held ?? [];
-      held = null;
-      for (const go of queued) go();
-    },
-    quiet: (ms) => held === null && inFlight === 0 && Date.now() - lastActivity >= ms,
+    url: proxy.url,
+    hold: proxy.hold,
+    release: proxy.release,
+    quiet: proxy.quiet,
     takeErrors: () => errors.splice(0),
     close: async () => {
-      for (const client of wss.clients) client.terminate();
-      await new Promise<void>((resolve) => wss.close(() => server.close(() => resolve())));
+      await proxy.close();
+      await relay[Symbol.asyncDispose]();
+      await run[Symbol.asyncDispose]();
       rmSync(dir, { recursive: true, force: true });
     },
   };

@@ -53,4 +53,11 @@ describe('the sync relay (ADR 135)', () => {
     expect(am, `${range} takes ${app}`).toBe(major);
     expect(an! > minor! || (an === minor && ap! >= patch!), `${range} takes ${app}`).toBe(true);
   });
+
+  it('[SYNC-10] the sync tests run on the relay that ships: infra/relay’s install is its pinned @evolu/nodejs and @evolu/common (ADR 162)', () => {
+    const pinned = json('infra/relay/package.json').dependencies;
+    for (const name of ['@evolu/nodejs', '@evolu/common']) {
+      expect(json(`infra/relay/node_modules/${name}/package.json`).version, `${name}: run npm ci in infra/relay`).toBe(pinned[name]);
+    }
+  });
 });

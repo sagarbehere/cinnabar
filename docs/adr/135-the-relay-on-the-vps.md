@@ -1,6 +1,6 @@
 # 135. The relay on the VPS: its own user, a systemd service, a tunnel, and only our owner
 
-- Status: **accepted (by owner, 2026-10-17, in conversation)**: the tunnel, the allowlist, the quota, a locked-down service, its own user and systemd settled first; then the ADR as written. Installed on the VPS 2026-10-17; the tunnel waits for the hostname.
+- Status: **accepted (by owner, 2026-10-17, in conversation)**: the tunnel, the allowlist, the quota, a locked-down service, its own user and systemd settled first; then the ADR as written. Installed on the VPS 2026-10-17; the tunnel waits for the hostname. Amended by ADR 162 (the two-replica tests run on this relay's own `createRelay`).
 - Date: 2026-10-17
 - Amends: ADR 014 (decision 7: the relay runs under systemd, not Docker Engine)
 
@@ -20,7 +20,7 @@ Found while planning (2026-10-17):
 3. **Reachable only from the machine itself:** `IPAddressAllow=localhost` with `IPAddressDeny=any`, so although the library listens on every interface, only local connections reach it. Port 4000. Every local account can reach it, so on a shared server the allowlist (decision 4) is the gate.
 4. **Only our owner:** `isOwnerAllowed` admits the owner ids listed in `/etc/cinnabar-relay/env` (`CINNABAR_RELAY_OWNERS`, comma-separated). Empty, the relay refuses every owner: it is deployed refusing all, and the owner's id is added when Phase 4's sync is first turned on. A storage quota per owner, `CINNABAR_RELAY_MAX_OWNER_BYTES` (default 100 MB).
 5. **Its own tunnel, `cinnabar`**, locally managed (`cloudflared tunnel create`, so no Zero Trust account, which asks for a card), run by `cinnabar-tunnel.service` as its own sandboxed user `cinnabar-tunnel` (not by `hermes`), routing `sync.<domain>` to `http://127.0.0.1:4000` and nothing else. Its credentials stay root-only in `/etc/cinnabar-tunnel` (0600) and reach the service through systemd's `LoadCredential`: not `cloudflared service install <token>`, which leaves the token in a unit file every account can read, and with it anyone could run a connector of the tunnel. The login certificate is removed after the tunnel is made. A WAF rate-limit rule for the hostname; an Access **Bypass** policy only if Access covers it ([SYNC-11]). (Changed 2026-10-18 in conversation from a dashboard tunnel run from a token.)
-6. **Upgrades move with the app:** `infra/relay/package.json` pins the `@evolu/nodejs` whose `@evolu/common` range takes the app's version; an Evolu upgrade changes both in one unit, and the two-replica tests run through a relay built from the same `@evolu/common` (`tests/sync/relay.ts`).
+6. **Upgrades move with the app:** `infra/relay/package.json` pins the `@evolu/nodejs` whose `@evolu/common` range takes the app's version; an Evolu upgrade changes both in one unit, and the two-replica tests run through a relay built from the same `@evolu/common` (`tests/sync/relay.ts`; since ADR 162, this relay's own `createRelay`, from its install).
 
 ## Where this lives
 

@@ -61,7 +61,8 @@ if (!existsSync(join(dir, '.git'))) git(['clone', '-q', here, dir]);
 git(['fetch', '-q', here, '+refs/heads/*:refs/remotes/source/*', 'HEAD'], { cwd: dir });
 git(['checkout', '-q', '--detach', sha], { cwd: dir });
 
-const lockHash = createHash('sha256').update(readFileSync(join(dir, 'package-lock.json'))).digest('hex');
+// ADR 162: the root's install installs infra/relay's too (postinstall), so either lockfile changing reinstalls.
+const lockHash = createHash('sha256').update(readFileSync(join(dir, 'package-lock.json'))).update(readFileSync(join(dir, 'infra/relay/package-lock.json'))).digest('hex');
 const stamp = join(dir, 'node_modules', '.verify-commit-lock-hash');
 if (installNeeded(existsSync(stamp) ? readFileSync(stamp, 'utf8') : null, lockHash)) {
   execFileSync('npm', ['ci', '--no-audit', '--no-fund'], { cwd: dir, stdio: 'inherit' });

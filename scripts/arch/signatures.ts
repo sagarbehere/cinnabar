@@ -7,7 +7,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BUILTIN_FIELDS } from '../../packages/filter/src/fields';
-import { E2E_CODE, E2E_HELPER_GLOB, E2E_SPEC_GLOB, isTestCode, PACKAGE_TESTS, REPO_ROOT, TEST_CODE, TEST_FILES } from '../lib/paths';
+import { CHAOS_DIR, E2E_CODE, E2E_HELPER_GLOB, E2E_SPEC_GLOB, isTestCode, PACKAGE_TESTS, REPO_ROOT, TEST_CODE, TEST_FILES } from '../lib/paths';
 
 export interface Signature {
   id: string;
@@ -444,7 +444,7 @@ export const SIGNATURES: Signature[] = [
   },
   { id: 'store-state-assignment', pattern: /\bstore!?\.state\.[\w.?]+\s*=(?!=)/, scope: ['apps/*/src/**/*.vue'], allowed: [], owner: 'a store action or a command' },
   { id: 'e2e-wait-literal', pattern: /\bwaitForTimeout\(\s*(?:\d|$)|\bsetTimeout\(.*,\s*[1-9][\d_]*\s*\)/, context: waitLiteral, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'an intent-named wait in tests/e2e/support/timing.ts, or waiting for a condition' },
-  { id: 'e2e-platform', pattern: /process\.platform/, scope: [E2E_CODE], allowed: ['tests/e2e/support/platform.ts'], owner: 'HOST_KEYS and hostUserAgent in tests/e2e/support/platform.ts (the browsers\' platform, R-138); mod, shownKeys' },
+  { id: 'e2e-platform', pattern: /process\.platform/, scope: [E2E_CODE, `${CHAOS_DIR}/**/*.ts`], allowed: ['tests/e2e/support/platform.ts'], owner: 'HOST_KEYS and hostUserAgent in tests/e2e/support/platform.ts (the browsers\' platform, R-138); mod, shownKeys' },
   // R-193: the app's URL with its dev hooks is built once, by openApp; forms in the corpus: `${APP}&…`, a hook with its value.
   { id: 'e2e-app-url', pattern: /\$\{(?:EMPTY_)?APP\}[&?]|\b(?:EMPTY_)?APP\s*\+|[?&](?:linger|dblclick|lostGrace|seed|today)=(?:\w|\$\{)/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'openApp(page, { linger, dblclick, lostGrace, empty }) in tests/e2e/support/fixtures.ts' },
   // R-197: a test's command context comes from commandContext(); a hand-built one drifts (three `ui` stand-ins once).

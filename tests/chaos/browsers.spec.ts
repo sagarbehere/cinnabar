@@ -4,7 +4,7 @@ import { withHooks } from '../e2e/support/hooks';
 import { mod } from '../e2e/support/keys';
 import { joinAccount, syncThisAccount } from '../e2e/support/sync';
 import { startTestRelay, type TestRelay } from '../sync/relay';
-import { cuttableProxy, type CuttableProxy } from './proxy';
+import { relayProxy, type RelayProxy } from '../sync/relay-proxy';
 
 // The chaos test in the browsers (ADR 156), by hand (`npm run test:chaos`): the built web app in WebKit, standing
 // in for the Mac app (its webview's engine), and in Chromium, one account syncing through the test relay. Each page
@@ -55,7 +55,7 @@ async function agree(pages: Page[]): Promise<number> {
 }
 
 let relay: TestRelay | undefined;
-let proxies: CuttableProxy[] = [];
+let proxies: RelayProxy[] = [];
 let other: Browser | undefined;
 test.afterEach(async () => {
   await other?.close();
@@ -66,7 +66,7 @@ test.afterEach(async () => {
 test('[SYNC-06] the web app in WebKit and in Chromium, cut off at random while both edit: both end with the same data', async ({ page: mac }) => { // the WebKit page (the config's one project) stands in for the Mac app; the Chromium page is opened here
   test.setTimeout((MINUTES + 5) * 60_000);
   relay = await startTestRelay();
-  proxies = [await cuttableProxy(relay.url), await cuttableProxy(relay.url)];
+  proxies = [await relayProxy(relay.url), await relayProxy(relay.url)];
   other = await chromium.launch();
   const web = await (await other.newContext({ serviceWorkers: 'block' })).newPage();
   const checkWeb = watchForFaults(web);

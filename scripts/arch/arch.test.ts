@@ -914,6 +914,13 @@ describe('ownership signatures (ADR 046)', () => {
     expect(signaturesFor('packages/filter/src/format.ts', sig)).toEqual([]);
   });
 
+  it('the platform is read in the e2e tests only by support/platform.ts: a spec, a helper and the chaos test are caught (R-138)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'e2e-platform');
+    const line = "const mod = process.platform === 'darwin' ? 'Meta' : 'Control';";
+    for (const f of ['tests/e2e/keys.spec.ts', 'tests/e2e/support/keys.ts', 'tests/chaos/browsers.spec.ts']) expect(scanFile(f, line, sig).hits, f).toHaveLength(1);
+    expect(signaturesFor('tests/e2e/support/platform.ts', sig)).toEqual([]);
+  });
+
   it('a yes/no git question and a test key have one owner each (R-166)', () => {
     const asks = SIGNATURES.filter((s) => s.id === 'git-question-outside-lib');
     const text = "git(['merge-base', '--is-ancestor', a, b], { allowFail: true });\ngit(['cat-file', '-e', tree], { allowFail: true });\ngit(['rev-parse', '--verify', `${base}^{commit}`], { allowFail: true });\ngit(['rev-parse', '-q', '--verify', sha]);\ngit(['merge-base', a, b]);\nisAncestor(a, b);\ngit(['rev-parse', 'HEAD']);";

@@ -23,7 +23,7 @@ import { prepareEvoluPlatform } from './platform';
  * better-sqlite3 as an Evolu SQLite driver. Files go in `dir`; memory mode keeps nothing on disk. `failWrites`
  * (tests): while it says so, every statement that writes fails, as on a full disk (R-141).
  */
-export const createNodeSqliteDriver =
+const createNodeSqliteDriver =
   (dir: string, failWrites: () => boolean = () => false): CreateSqliteDriver =>
   (name, options) =>
   () => {
