@@ -18,32 +18,36 @@ export interface SelectionDeps {
   stopCountdowns: () => void;
 }
 
+/**
+ * The row key for a task id or key among the list's `keys` ([FILT-14]: a parent can have a row in several date
+ * groups): the key itself, the active row if it's a copy of that task, else the task's first row.
+ */
+function keyIn(state: Pick<AppState, 'activeId'>, keys: readonly string[], idOrKey: string): string {
+  if (keys.includes(idOrKey)) return idOrKey;
+  if (state.activeId && taskOfKey(state.activeId) === idOrKey) return state.activeId;
+  return keys.find((k) => taskOfKey(k) === idOrKey) ?? idOrKey;
+}
+
+/**
+ * Selects a row by key (or a task by id) among the list's `keys`, inside a job; the selection itself holds task ids.
+ * A function of the state, so loading hands the selection on without the module above it (ADR 159).
+ */
+export function selectIn(state: AppState, keys: readonly string[], idOrKey: string, mode: 'replace' | 'extend' | 'toggle') {
+  const key = keyIn(state, keys, idOrKey);
+  state.activeId = key;
+  const id = taskOfKey(key);
+  if (mode === 'toggle') state.selection = state.selection.includes(id) ? state.selection.filter((x) => x !== id) : [...state.selection, id];
+  else if (mode === 'extend' && state.anchor) state.selection = [...new Set(extendRange(keys, state.anchor, key).map(taskOfKey))];
+  else {
+    state.selection = [id];
+    state.anchor = key;
+  }
+}
+
 export function createSelection(d: SelectionDeps) {
   const { state, navigable } = d;
-
-  /**
-   * The row key for a task id or key ([FILT-14]: a parent can have a row in several date groups):
-   * the key itself, the active row if it's a copy of that task, else the task's first row.
-   */
-  function keyFor(idOrKey: string): string {
-    const keys = navigable.value;
-    if (keys.includes(idOrKey)) return idOrKey;
-    if (state.activeId && taskOfKey(state.activeId) === idOrKey) return state.activeId;
-    return keys.find((k) => taskOfKey(k) === idOrKey) ?? idOrKey;
-  }
-
-  /** Selects a row by key (or a task by id), inside a job; the selection itself holds task ids. */
-  function selectNow(idOrKey: string, mode: 'replace' | 'extend' | 'toggle') {
-    const key = keyFor(idOrKey);
-    state.activeId = key;
-    const id = taskOfKey(key);
-    if (mode === 'toggle') state.selection = state.selection.includes(id) ? state.selection.filter((x) => x !== id) : [...state.selection, id];
-    else if (mode === 'extend' && state.anchor) state.selection = [...new Set(extendRange(navigable.value, state.anchor, key).map(taskOfKey))];
-    else {
-      state.selection = [id];
-      state.anchor = key;
-    }
-  }
+  const keyFor = (idOrKey: string): string => keyIn(state, navigable.value, idOrKey);
+  const selectNow = (idOrKey: string, mode: 'replace' | 'extend' | 'toggle') => selectIn(state, navigable.value, idOrKey, mode);
 
   /**
    * ADR 055: a click that selects joins the queue, so keys and clicks apply in the order they were

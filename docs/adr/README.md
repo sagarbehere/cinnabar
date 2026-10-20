@@ -54,11 +54,11 @@
 | [050](050-seed-datasets-live-in-core.md) | Seed datasets live in core and are built through its Tx functions | accepted; amended by 056 |
 | [051](051-performance-budget-runs-alone.md) | The performance budget runs alone in the full run, and opening a view gets 150 ms | accepted |
 | [052](052-where-errors-are-shown.md) | Where errors are shown: a screen only without a database, a banner for storage faults, `report()` for the rest | accepted |
-| [053](053-one-serial-queue.md) | Input and commands run through one serial queue | accepted; amended by 055, 057, 127 |
+| [053](053-one-serial-queue.md) | Input and commands run through one serial queue | accepted; amended by 055, 057, 127, 159 |
 | [054](054-the-commit-hook-checks-verify-fast.md) | The commit hook checks that `verify:fast` passed on what is committed | accepted; amended by 122; superseded by 134 |
 | [055](055-pinned-targets.md) | A command acts on the target pinned when it was queued | accepted |
 | [056](056-large-dataset-through-import.md) | The browser gets the large dataset through import | accepted; amended by 060 |
-| [057](057-one-change-signal-one-refresh.md) | One change signal from the adapter, one refresh, repairs in their own job | accepted |
+| [057](057-one-change-signal-one-refresh.md) | One change signal from the adapter, one refresh, repairs in their own job | accepted; amended by 159 |
 | [058](058-e2e-helpers-by-job-chooser-follows-imports.md) | End-to-end helpers by job; the chooser follows what a spec loads in Node | accepted; superseded by 134 |
 | [059](059-tasks-view-in-core-adapter-interface-trimmed.md) | The `tasks_v` projection lives in core; the adapter interface holds only adapter concerns | accepted |
 | [060](060-undo-bookkeeping-and-toasts.md) | Undo bookkeeping (R-28): the plan, and the toast's Undo follows the undo history | accepted; amended by 101 |
@@ -113,7 +113,7 @@
 | [109](109-tailwind-out-its-reset-kept.md) | Tailwind out, its reset kept as our own (R-32, Q19, Q20) | accepted |
 | [110](110-visual-update-compares-changed-stories-strictly.md) | `npm run visual -- --update` compares a changed component's stories strictly | accepted; superseded by 134 |
 | [111](111-type-scale-radii-shadows.md) | One type scale, a few radii, named shadows (R-32's rest) | accepted; amended by 132 |
-| [112](112-app-state-in-modules.md) | The app's state in modules, each tested in Vitest (R-30) | accepted; amended by ADR 113 (unit 4's status typing) |
+| [112](112-app-state-in-modules.md) | The app's state in modules, each tested in Vitest (R-30) | accepted; amended by ADR 113 (unit 4's status typing), 159 |
 | [113](113-one-reading-of-status.md) | One reading of a task's status, typed, with a repair (R-07's last part) | accepted |
 | [114](114-no-test-tools-beside-a-full-run.md) | The agent's hook refuses test tools while a full run goes | accepted; superseded by 134 |
 | [115](115-ratchet-names-spec-ids.md) | The ratchet names the spec IDs it takes off the e2e-only list | accepted; superseded by 134 |
@@ -160,6 +160,7 @@
 | [156](156-the-chaos-tests-and-the-idle-check.md) | The chaos tests on core and in the browsers; the idle check by hand | accepted |
 | [157](157-one-write-per-value-in-a-step.md) | One write per value in a step, enforced by `Tx` | accepted |
 | [158](158-a-move-in-a-plan-takes-the-new-branchs-values.md) | A move in a view's plan takes the new branch's values; a typed option adds to what a new task shows (R-171, R-172) | accepted |
+| [159](159-the-store-is-built-in-layers-and-starts-as-a-job.md) | The store is built in layers, and starts as the queue's first job (R-145, R-144) | accepted |
 
 ## Rules
 

@@ -1,6 +1,6 @@
 # 112. The app's state in modules, each tested in Vitest (R-30)
 
-- Status: **accepted (by owner, 2026-10-15, in conversation)**: decisions 1–4 as written and decision 5's order, both asked as written here; decision 1's rule widened to every `.ts` file in `apps/app/src` but `main.ts` (the owner's choice (a), 2026-10-15, in conversation; see "Amended"). Units 1–15 built (see "Built"): R-30 done; decision 5's end amended (the owner's choice, 2026-10-15, in conversation; see "Amended"); amended by ADR 113 (unit 4's typing of `status` is ADR 113's own unit, built before it). Settled before: Q20 in `docs/reviews/2026-10-01-decisions.md` (no component tests; the store reads the DOM only through injected functions, so its modules are unit-testable as R-30 splits it; "the first store-module split arrives with unit tests that run without a DOM"), and R-30's canonical shape in the review (an `apps/app/src/state/` folder of small modules, one section at a time, each with tests).
+- Status: **accepted (by owner, 2026-10-15, in conversation)**: decisions 1–4 as written and decision 5's order, both asked as written here; decision 1's rule widened to every `.ts` file in `apps/app/src` but `main.ts` (the owner's choice (a), 2026-10-15, in conversation; see "Amended"). Units 1–15 built (see "Built"): R-30 done; decision 5's end amended (the owner's choice, 2026-10-15, in conversation; see "Amended"); amended by ADR 113 (unit 4's typing of `status` is ADR 113's own unit, built before it). Settled before: Q20 in `docs/reviews/2026-10-01-decisions.md` (no component tests; the store reads the DOM only through injected functions, so its modules are unit-testable as R-30 splits it; "the first store-module split arrives with unit tests that run without a DOM"), and R-30's canonical shape in the review (an `apps/app/src/state/` folder of small modules, one section at a time, each with tests).; decision 3 amended by [159](159-the-store-is-built-in-layers-and-starts-as-a-job.md) (the modules' layers)
 - Date: 2026-10-15
 - Amends: none
 
@@ -37,6 +37,10 @@ Decision 5 ended with "the command runner's wiring last (what is left in `store.
 - **Unit 14, the sidebar, the header and the notice** (`state/chrome.ts`): `sidebar`, `header`, `viewNotice`, `countText`.
 - **Unit 15, the drop targets** into `drag.ts`: `dropTargets`.
 - `uiFor` stays in `store.ts`: it is composition. `store.ts` ends near 150 lines.
+
+### Amended (2026-10-20, ADR 159)
+
+Decision 3's order is the modules' layers: each is created after everything it calls, `no-use-before-define` on `store.ts` keeps it so, and commands reach the modules above them only through `connect` (ADR 159 decision 2).
 
 ### Built
 

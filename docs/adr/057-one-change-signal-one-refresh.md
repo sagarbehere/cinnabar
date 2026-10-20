@@ -1,6 +1,6 @@
 # 057. One change signal from the adapter, one refresh, repairs in their own job
 
-- Status: accepted (by owner, 2026-10-02, in conversation)
+- Status: accepted (by owner, 2026-10-02, in conversation); amended by [159](159-the-store-is-built-in-layers-and-starts-as-a-job.md) (each module's refresh step; no coalescing)
 - Date: 2026-10-02
 - Amends: ADR 053 (what follows a command inside its job: the refresh is started by the change signal, not by the command)
 
@@ -50,6 +50,10 @@ What changes is when this device notices a synced change: now always, whatever i
 - A change synced from a device whose clock is behind, or made offline earlier, now shows up.
 - Each command refreshes once instead of twice; reading never writes.
 - The counter depends on Evolu keeping `evolu_history` as an append-only rowid table. Evolu's own comment plans a more compact history, and an upgrade that changes it fails the contract test.
+
+## Amended (2026-10-20, ADR 159)
+
+The refresh's steps beyond the list are each module's own (`onRefresh`), not a list in the store; every refresh runs inside a job, the first one included, so `refresh` no longer coalesces calls that overlap.
 
 ## Revisit if
 

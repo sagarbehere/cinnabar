@@ -62,7 +62,7 @@ Every concept has one owner. Before writing code: find the concept here, search 
 |---|---|---|---|
 | The app's state and actions | `apps/app/src/state/` (one module per section), composed by `apps/app/src/store.ts` | `createAppState`, `createX(deps)`; state is `readonly` outside the store; tests `createTestStore` | the type, `no-restricted-globals` |
 | Running work in order; what a job acts on | `apps/app/src/runner.ts`, `apps/app/src/target.ts`, `apps/app/src/state/commands.ts` | `enqueue`, `post`, `run(id, args, target)`, `on(ids)`; only a key resolves its target at its turn | `hand-made-queue` |
-| Knowing that data changed; refreshing | `StorageAdapter.onChange`; `apps/app/src/changes.ts`, `apps/app/src/state/loading.ts` | `trackChanges`, `refresh`, `reloadScreen` | — |
+| Knowing that data changed; refreshing | `StorageAdapter.onChange`; `apps/app/src/changes.ts`, `apps/app/src/state/loading.ts` | `trackChanges`, `refresh`, a module's `onRefresh` step | — |
 | Reporting errors | `apps/app/src/errors.ts`; words in `packages/core/src/problems.ts` | `afterFault`, `problemText`, `CoreError`; the console only through `logRaw` (the app) and core's default `Logger` (`packages/core/src/context.ts`, `ctx.logger`) | `catch-to-fallback`, `no-console` |
 | Esc and queued keys | `apps/app/src/escape.ts` | `closeInnermost`, `runsAtItsTurn` | — |
 | Keyboard | `packages/ui/src/logic/keymap.ts`; scopes declared in `packages/core/src/commands/keymaps.ts` | `dispatch` (the window's one listener in `apps/app/src/App.vue`), `useKeymap`, `bindKeys`, `useFieldKeys`, `enterRunsDefault` (a dialog's Enter), `formatKeys`; a written-out key decoded by `packages/ui/src/logic/key-hints.ts` | `key-handler`, `literal-key-glyph` |

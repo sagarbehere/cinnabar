@@ -8,6 +8,7 @@ import type { QueueRun, JobRun, Runner } from '../runner';
 import { listFirst, type LeaveTo } from '../screen-keys';
 import type { Target } from '../target';
 import type { AppState, PickerKind } from './app-state';
+import type { OnRefresh } from './loading';
 
 /** The pickers that close on a pick and run their one command (`runClosing`). */
 type ClosingPicker = DateField | 'pin-group' | 'move';
@@ -15,6 +16,8 @@ type ClosingPicker = DateField | 'pin-group' | 'move';
 type Pick = { kind: string | undefined; arg: string; value: string };
 
 export interface PickerDeps {
+  /** ADR 159: adds this module's step to the one refresh. */
+  onRefresh: OnRefresh;
   state: AppState;
   core: CoreContext;
   schema: ShallowRef<Schema | null>;
@@ -269,5 +272,8 @@ export function createPickers(d: PickerDeps) {
     return kind === 'property' && property ? openPicker('property-value', target, { property }) : openPicker(kind, target);
   }
 
-  return { loadPickerLists, openPicker, openFor, pickerProps: () => pickerProps(d), onPick };
+  d.onRefresh(async () => {
+    if (state.picker) await loadPickerLists(state.picker.kind, state.picker.target);
+  });
+  return { openPicker, openFor, pickerProps: () => pickerProps(d), onPick };
 }

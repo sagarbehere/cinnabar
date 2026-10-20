@@ -33,6 +33,23 @@ describe('the serial queue (ADR 053)', () => {
     expect(report).toHaveBeenCalledWith(boom, 'Set do date');
   });
 
+  it('[UI-73] ADR 159: a job queued with enqueueOrThrow waits its turn, and its error is the caller\'s, not reported; the queue goes on', async () => {
+    const report = vi.fn();
+    const log: string[] = [];
+    const { enqueue, enqueueOrThrow } = createRunner({ report, timeoutMs: 10_000 });
+    const first = enqueue(() => later(10, 'first', log));
+    const boom = new Error('boom');
+    const start = enqueueOrThrow(() => { log.push('start'); throw boom; }, 'Open the account');
+    const caught = start.catch((e: unknown) => e);
+    const next = enqueue(() => 'ran');
+    await vi.advanceTimersByTimeAsync(20);
+    expect(await first).toBe('first');
+    expect(await caught).toBe(boom);
+    expect(await next).toBe('ran');
+    expect(log).toEqual(['first', 'start']);
+    expect(report).not.toHaveBeenCalled();
+  });
+
   it('[CMD-47] a job that never settles is released after the timeout and reported as stuck; later jobs run', async () => {
     const report = vi.fn();
     const { enqueue } = createRunner({ report, timeoutMs: 10_000 });

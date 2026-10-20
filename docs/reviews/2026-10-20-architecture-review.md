@@ -375,7 +375,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 ### Category 3: one canonical way per job
 
 #### R-144 ★ The first refresh runs outside the queue, a change during start fails with a ReferenceError, and `refresh` carries a guard only for this
-- **Status:** open
+- **Status:** done, 2026-10-20 (ADR 159, with R-145): start-up is the queue's first job (`enqueueOrThrow`, whose error App.vue shows), queued once every module is built; it subscribes the change signal after `startAccount`'s writes; the new day, the dev hold and the new version's notice are subscribed after it is queued; `refresh` lost its coalescing. Test: `store.test.ts`'s R-144 probe (a change from elsewhere during start: no toast, both tasks shown; it failed with the `ReferenceError` before). `runner.test.ts` for `enqueueOrThrow`.
 - **Reviewers:** A-9.
 - **Severity:** debt (confirmed at the store level; how often in the real app is a **suspicion**).
 - **Evidence:**
@@ -394,7 +394,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lesson 10 (async work read late).
 
 #### R-145 ★ The state modules form cycles that `store.ts` closes with about 20 forward-referencing lambdas, and the refresh's screen steps are a hand list
-- **Status:** open
+- **Status:** done, 2026-10-20 (ADR 159; D5): the store builds each module after what it calls (46 forward references → 0, `@typescript-eslint/no-use-before-define` on `store.ts`); `selectIn`/`keyIn` (`state/selection.ts`) and `viewTarget` (`target.ts`) moved down to cut three cycles; commands reach the modules above them through `connect` alone (the UI actions and four hooks); `thisDevice` is gone (keeping and updates before Settings, sync after). Each module adds its own refresh step (`onRefresh`: the Trash, lingering, tags, the editor, the picker, Settings, sync); `reloadScreen` is gone.
 - **Reviewers:** A-10.
 - **Severity:** debt.
 - **Evidence:**

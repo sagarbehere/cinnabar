@@ -24,33 +24,43 @@ export interface Runner {
   enqueue: <T>(job: () => T | Promise<T>, name?: string) => Promise<T | undefined>;
   /** Queues `job` for a caller that doesn't wait for it (a click, a timer); a failure is reported as above. */
   post: (job: () => unknown, name?: string) => void;
+  /** ADR 159: runs `job` in its turn like any job, but its error is the caller's, not reported (the store's start-up). */
+  enqueueOrThrow: <T>(job: () => T | Promise<T>, name: string) => Promise<T>;
 }
 
 export function createRunner(o: { report: (error: unknown, job: string) => void; timeoutMs: number }): Runner {
   let tail: Promise<unknown> = Promise.resolve();
+  /** `job` in the queue's order, under the watchdog; a failure is `failed`'s, inside the job's turn. */
+  function inTurn<T, F>(job: () => T | Promise<T>, name: string, failed: (error: unknown) => F): Promise<T | F> {
+    const run = async (): Promise<T | F> => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const watchdog = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new StuckJobError(name, o.timeoutMs)), o.timeoutMs);
+      });
+      try {
+        return await Promise.race([Promise.resolve().then(job), watchdog]);
+      } catch (error) {
+        return failed(error);
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+    const result = tail.then(run);
+    // arch-exception(catch-to-fallback): the order of jobs only; the error is `failed`'s (reported, or the caller's through the result)
+    tail = result.catch(() => undefined); // a failed job never stops the queue
+    return result;
+  }
   const runner: Runner = {
     post(job, name) {
       tail = runner.enqueue(job, name); // the chain holds it: nothing floats, and it never rejects
     },
-    enqueue<T>(job: () => T | Promise<T>, name = 'a change') {
-      const run = async (): Promise<T | undefined> => {
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        const watchdog = new Promise<never>((_, reject) => {
-          timer = setTimeout(() => reject(new StuckJobError(name, o.timeoutMs)), o.timeoutMs);
-        });
-        try {
-          return await Promise.race([Promise.resolve().then(job), watchdog]);
-        } catch (error) {
-          o.report(error, name);
-          return undefined;
-        } finally {
-          clearTimeout(timer);
-        }
-      };
-      const result = tail.then(run); // run never rejects, so a failed job never stops the queue
-      tail = result;
-      return result;
-    },
+    enqueue: (job, name = 'a change') => inTurn(job, name, (error) => {
+      o.report(error, name);
+      return undefined;
+    }),
+    enqueueOrThrow: (job, name) => inTurn(job, name, (error): never => {
+      throw error;
+    }),
   };
   return runner;
 }

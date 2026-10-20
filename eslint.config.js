@@ -60,4 +60,9 @@ export default tseslint.config(
     files: ['packages/core/**', 'packages/filter/**'],
     rules: { 'no-restricted-imports': ['error', PLATFORM_IMPORTS] },
   },
+  {
+    // ADR 159: the store builds each module after everything it calls; a lambda reaching one built later is refused.
+    files: ['apps/app/src/store.ts'],
+    rules: { '@typescript-eslint/no-use-before-define': ['error', { variables: true, functions: false, classes: true, typedefs: false }] },
+  },
 );

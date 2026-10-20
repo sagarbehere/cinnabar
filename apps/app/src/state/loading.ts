@@ -6,6 +6,7 @@ import type { LocalState } from '@cinnabar/storage/adapter';
 import { buildRows, CLICK_GUARD_MS, followRows, rowChips, timerNow, type ListRow, type RowData } from '@cinnabar/ui/logic';
 import { computed, type ComputedRef, type ShallowRef } from 'vue';
 import type { AppState } from './app-state';
+import { selectIn } from './selection';
 
 export interface LoadingDeps {
   state: AppState;
@@ -15,13 +16,10 @@ export interface LoadingDeps {
   view: ComputedRef<View | undefined>;
   clock: Clock;
   localState: LocalState;
-  /** Selecting inside a job ([UI-48]: a row that left hands the selection on). */
-  selectNow: (key: string, mode: 'replace') => void;
-  /** [UI-17] Steps of the refresh owned elsewhere: the countdowns, the Trash, and what the open screen shows beyond the list (ADR 057). */
-  pruneLingering: () => Promise<void>;
-  loadTrash: () => Promise<void>;
-  reloadScreen: () => Promise<void>;
 }
+
+/** ADR 057, ADR 159: a step of the one refresh, added by the module whose data it loads. */
+export type OnRefresh = (step: () => Promise<void> | void) => void;
 
 /** [UI-59] [UI-48] [CMD-33] The open view's outline, the rows the list lays out from it, and what follows a change of it. */
 function outlineLoader(d: LoadingDeps) {
@@ -56,7 +54,7 @@ function outlineLoader(d: LoadingDeps) {
     if (to === null) {
       state.activeId = null;
       state.anchor = null;
-    } else if (select) d.selectNow(to, 'replace');
+    } else if (select) selectIn(state, navigable.value, to, 'replace');
     else state.activeId = to;
   }
 
@@ -151,36 +149,22 @@ export function createLoading(d: LoadingDeps) {
     state.selection = state.selection.filter((id) => state.rows.has(id));
   }
 
-  let refreshing: Promise<void> | null = null;
-  let again = false;
-  /** ADR 057: the one refresh; one asked for while it runs runs it again after, not beside it. */
+  /** ADR 159: what the modules above show of loaded data, each their own step, in the order they were built. */
+  const steps: (() => Promise<void> | void)[] = [];
+  const onRefresh: OnRefresh = (step) => void steps.push(step);
+
+  /** ADR 057: the one refresh. Always inside a job (ADR 159), so none runs beside another. */
   async function refresh(): Promise<void> {
-    if (refreshing) {
-      again = true;
-      return refreshing;
-    }
-    refreshing = (async () => {
-      do {
-        again = false;
-        state.today = d.clock.today();
-        d.schema.value = await loadSchema(d.core);
-        state.views = await loadViews(d.core);
-        state.groups = await loadSidebarGroups(d.core);
-        await settleView();
-        state.counts = await viewCounts(d.core, d.schema.value, state.views); // every view's count: the sidebar shows some ([VIEW-15]), the header any ([UI-04], R-12)
-        await outline.loadOutline();
-        await reloadRows();
-        await d.pruneLingering();
-        await d.loadTrash();
-        await d.reloadScreen();
-      } while (again);
-    })();
-    try {
-      await refreshing;
-    } finally {
-      refreshing = null;
-    }
+    state.today = d.clock.today();
+    d.schema.value = await loadSchema(d.core);
+    state.views = await loadViews(d.core);
+    state.groups = await loadSidebarGroups(d.core);
+    await settleView();
+    state.counts = await viewCounts(d.core, d.schema.value, state.views); // every view's count: the sidebar shows some ([VIEW-15]), the header any ([UI-04], R-12)
+    await outline.loadOutline();
+    await reloadRows();
+    for (const step of steps) await step();
   }
 
-  return { ...outline, ...rows, refresh };
+  return { ...outline, ...rows, refresh, onRefresh };
 }

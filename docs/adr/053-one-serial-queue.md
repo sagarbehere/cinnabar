@@ -1,6 +1,6 @@
 # 053. Input and commands run through one serial queue
 
-- Status: accepted (by owner, 2026-10-02, in conversation); decisions 2 and 3 corrected while building and accepted by the owner the same day (the original wording is in the notes under them); decision 5 amended by [055](055-pinned-targets.md); what follows a command inside its job amended by [057](057-one-change-signal-one-refresh.md); decision 5 amended by ADR 127 (screen switches and the reads behind them are list state, queued)
+- Status: accepted (by owner, 2026-10-02, in conversation); decisions 2 and 3 corrected while building and accepted by the owner the same day (the original wording is in the notes under them); decision 5 amended by [055](055-pinned-targets.md); what follows a command inside its job amended by [057](057-one-change-signal-one-refresh.md); decision 5 amended by ADR 127 (screen switches and the reads behind them are list state, queued); decision 5 amended by [159](159-the-store-is-built-in-layers-and-starts-as-a-job.md) (start-up is the queue's first job)
 - Date: 2026-10-02
 
 ## Context
@@ -39,6 +39,10 @@ None directly. It orders this device's own writes; it doesn't change what is wri
 - A key pressed during a view switch acts on the new view.
 - R-22 (pinned targets), R-23 (one refresh path) and R-28 (undo bookkeeping) build on it.
 - A write that takes longer than 10 s on a healthy database would be reported wrongly. Opening a view on 10,000 tasks takes ~82 ms, but an import hasn't been timed on Evolu (seeding through core costs ~21 ms a task, ADR 050). Before building: time an import of a real export on Evolu; if it comes near the limit, the import job gets its own. Measured 2026-10-02 (Node, Evolu): importing 2,000 tasks takes 0.6 s (import writes in batches of 500), so the import needs no limit of its own.
+
+## Amended (2026-10-20, ADR 159)
+
+Decision 5 covers start-up too: the store's start (the account's seeding and repairs, the browser's answer, the first refresh) is the queue's first job, queued once every module is built; its error goes to App.vue (`enqueueOrThrow`).
 
 ## Revisit if
 

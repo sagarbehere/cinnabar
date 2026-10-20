@@ -5,8 +5,11 @@ import { formatDeletedAt, moveCursor, reconcile, type HelpPageKey } from '@cinna
 import { computed } from 'vue';
 import type { Runner } from '../runner';
 import type { AppState } from './app-state';
+import type { OnRefresh } from './loading';
 
 export interface ScreenDeps {
+  /** ADR 159: adds this module's step to the one refresh. */
+  onRefresh: OnRefresh;
   state: AppState;
   core: CoreContext;
   /** The clock's time zone: when a row was deleted, as the Trash shows it. */
@@ -86,5 +89,6 @@ export function createScreens(d: ScreenDeps) {
     select: (id: string) => d.post(() => (state.trash.selected = id), 'Select'),
   };
 
-  return { showScreen, toList, closeScreen, loadTrash, openTrash, openHelp, moveInTrash, trashRows, trashActions };
+  d.onRefresh(loadTrash); // [UI-63]
+  return { showScreen, toList, closeScreen, openTrash, openHelp, moveInTrash, trashRows, trashActions };
 }

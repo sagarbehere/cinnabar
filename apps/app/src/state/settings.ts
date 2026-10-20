@@ -8,10 +8,12 @@ import { viewSummary, type EditableProperty, type RunCommand, type SettingsSecti
 import { computed } from 'vue';
 import { propertySettings, selectedKey } from './property-settings';
 import type { SectionDeps } from '../runner';
-import { onView, type Target } from '../target';
 import type { AppState } from './app-state';
+import type { OnRefresh } from './loading';
 
 export interface SettingsDeps extends SectionDeps {
+  /** ADR 159: adds this module's step to the one refresh. */
+  onRefresh: OnRefresh;
   state: AppState;
   schema: () => Schema | null;
   /** [CMD-51] A screen in the list's place (`screens.ts`, ADR 127). */
@@ -49,11 +51,6 @@ function viewsPanel(d: SettingsDeps) {
   });
   /** [UI-74] The selected view. */
   const cursor = d.listCursor({ items: () => settingsViews.value.flatMap((g) => g.views.map((v) => v.id)), selected: () => state.settings.selectedViewId, choose: (id) => (state.settings.selectedViewId = id) });
-  /** A view in Settings as a command's target, as if it were open; none once it is gone. */
-  const viewTarget = (viewId: string): Target | undefined => {
-    const v = state.views.find((x) => x.id === viewId);
-    return v && onView(v);
-  };
   const actions = {
     edit: (id: string) => d.enqueue(async () => {
       await d.openView(id);
@@ -62,7 +59,7 @@ function viewsPanel(d: SettingsDeps) {
     create: () => d.enqueue(() => d.openViewEditor(null, { returnTo: 'settings' }), 'view.new'), // "New view" (ADR 127)
     pin: (id: string, pinned: boolean) => d.runControl(pinned ? 'view.pin' : 'view.unpin', { view: id }), // as if that view were open
   };
-  return { settingsViews, cursor, viewTarget, actions };
+  return { settingsViews, cursor, actions };
 }
 
 /** [PROP-03] [PROP-04] [PROP-17] Settings → Properties: the list's rows and the panel. */
@@ -102,12 +99,14 @@ export function createSettings(d: SettingsDeps) {
     if (section === 'data') await d.readKeeping(); // [UI-40] what the browser says now
   }
 
-  /** ADR 057: what the open section shows, again, as a step of the refresh (the tag list reloads as the store's). */
+  /** ADR 057: what the open section shows, again, as a step of the refresh (the tag list adds its own). */
   async function reload() {
     if (state.screen !== 'settings') return;
     if (state.settings.section === 'properties') await properties.panel.reload(); // R-11
     if (state.settings.section === 'views') await views.cursor.settle(); // [UI-74]
   }
+
+  d.onRefresh(reload); // R-11 [UI-74]
 
   /** [UI-74] ↑ ↓ in each Settings list: resolves once the newly selected item's panel has loaded. */
   const cursors: Partial<Record<SettingsSection, (delta: number) => Promise<void>>> = {
@@ -127,7 +126,7 @@ export function createSettings(d: SettingsDeps) {
   };
 
   return {
-    open, reload, cursors, actions, settingsViews: views.settingsViews, viewActions: views.actions, viewTarget: views.viewTarget,
+    open, cursors, actions, settingsViews: views.settingsViews, viewActions: views.actions,
     editableProperties: properties.editableProperties, builtinInherited: properties.builtinInherited, selectedPropertyKey: properties.selectedPropertyKey,
     /** Inside a job: [PROP-03] a property just made is selected while Settings → Properties shows (`property-created`, ADR 127). */
     propertyCreated: async (id: PropId) => {

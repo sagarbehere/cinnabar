@@ -1,4 +1,4 @@
-import { fixedClock, readTask } from '@cinnabar/core/testing';
+import { fixedClock, openTestCore, readTask } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
 import { createTestStore } from './testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -18,6 +18,24 @@ describe('the whole store in Vitest (ADR 112)', () => {
     expect(store.state.outline).toEqual([]);
     expect(store.state.toast?.message).toBe('Completed “Buy milk”');
     expect((await readTask(core, id)).status).toBe('done');
+    expect(faults).toEqual([]);
+  });
+
+  it('[SYNC-03] ADR 159: a change from elsewhere while the store starts waits behind start-up, and the list shows it (R-144)', async () => {
+    const core = await openTestCore({ clock: fixedClock() });
+    const before = await core.task({ title: 'Made before', inbox: true });
+    let during = '';
+    // Start-up asks the browser whether it keeps the data; another device's change lands meanwhile.
+    const keeping = { ask: async () => 'unprotected' as const, read: async () => {
+      during = await core.task({ title: 'Synced during start', inbox: true });
+      await new Promise((next) => setTimeout(next, 0));
+      return 'unprotected' as const;
+    } };
+    const { store, faults } = await createTestStore({ storage: core.storage, clock: core.ctx.clock, device: core.ctx.device, keeping });
+    await store.idle();
+    expect(store.state.toast).toBeNull();
+    await store.run('view.jump.1'); // the Inbox
+    expect(store.state.outline.map((i) => i.id).sort()).toEqual([before, during].sort());
     expect(faults).toEqual([]);
   });
 

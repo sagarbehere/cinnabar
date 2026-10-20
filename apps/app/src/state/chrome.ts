@@ -19,7 +19,6 @@ export interface ChromeDeps {
   sidebarViews: ComputedRef<ViewLayout<View>>;
   /** [UI-61] [CMD-45] A view's ⌘1–9 key. */
   jumpKey: (id: string) => string | undefined;
-  /** A command's title as shown. */
 }
 
 /** The screens the sidebar's footer opens, its icon lit while one is open ([UI-60], [UI-62], [UI-64]). */

@@ -34,8 +34,6 @@ export interface CommandDeps {
   view: ComputedRef<View | undefined>;
   enqueue: Runner['enqueue'];
   changes: Pick<ChangeTracker, 'catchUp' | 'upToDate'>;
-  /** [PROP-03] A property was made (`property.create`): Settings → Properties selects it (ADR 127). */
-  propertyCreated: (id: PropId) => Promise<void>;
   toasts: Pick<ReturnType<typeof createToasts>, 'show' | 'historyMoved'>;
   /** [UI-73] What a failed command says. */
   problemOf: (error: unknown, command: string) => string;
@@ -43,14 +41,8 @@ export interface CommandDeps {
   download: ((name: string, text: string) => void) | undefined;
   /** [CMD-28] Whether a text field has the focus. */
   textFocused: () => boolean;
-  /** The UI actions a command calls, for its pinned target (ADR 055). */
-  ui: (t: Target) => UiActions;
   /** [CMD-50] Whether the side pane shows something. */
   paneShown: () => boolean;
-  /** [UI-74] Whether the open Settings section is a list with a cursor. */
-  settingsList: () => boolean;
-  /** [CMD-28] How many times `F` opened or refocused the quick filter. */
-  quickFocus: () => number;
   /** [CMD-51] Closes the screen in the list's place. */
   closeScreen: () => void;
   /** [UI-46] [UI-42] Lingering: which tasks a command may edit out of the view, and what follows. */
@@ -60,17 +52,34 @@ export interface CommandDeps {
     lingerIfLeft: (matchedBefore: string[]) => Promise<void>;
     lingerIfElsewhere: (id: string, note?: string) => Promise<void>;
   };
-  /** [CMD-29] The entry row's step after its task is created. */
-  followCreated: (id: string, entry: EntryRow) => void;
   openView: (id: string) => Promise<void>;
   selectNow: (idOrKey: string, mode: 'replace' | 'extend' | 'toggle') => void;
   loadRows: (ids: readonly string[]) => Promise<void>;
   setExpanded: (id: string, expanded: boolean) => Promise<void> | undefined;
 }
 
+/**
+ * ADR 159 decision 2: what commands reach in the modules built after them, which run commands themselves: the UI
+ * a command calls, and what follows a command elsewhere. Given once, by `connect`, when the store is built.
+ */
+export interface CommandsAbove {
+  /** The UI actions a command calls, for its pinned target (ADR 055). */
+  ui: (t: Target) => UiActions;
+  /** [PROP-03] A property was made (`property.create`): Settings → Properties selects it (ADR 127). */
+  propertyCreated: (id: PropId) => Promise<void>;
+  /** [UI-74] Whether the open Settings section is a list with a cursor. */
+  settingsList: () => boolean;
+  /** [CMD-28] How many times `F` opened or refocused the quick filter. */
+  quickFocus: () => number;
+  /** [CMD-29] The entry row's step after its task is created. */
+  followCreated: (id: string, entry: EntryRow) => void;
+}
+
+type Above = () => CommandsAbove;
+
 
 /** What a command acts on (ADR 055), and the context it gets from that target only. */
-function targets(d: CommandDeps) {
+function targets(d: CommandDeps, above: Above) {
   const { state } = d;
   /** What a command would act on now: called when a job is queued, or by a key at its turn. */
   const now = (): Target => pinTarget(state, d.view.value);
@@ -93,9 +102,9 @@ function targets(d: CommandDeps) {
       syncPaused: state.sync.paused, // [UI-78]
       ...(state.keep ? { keepData: state.keep } : {}), // [UI-40]
       ...(state.update ? { update: state.update } : {}), // [UI-81]
-      list: state.screen === 'list' || state.screen === 'trash' || (state.screen === 'settings' && d.settingsList()), // [UI-74] [CMD-51]
+      list: state.screen === 'list' || state.screen === 'trash' || (state.screen === 'settings' && above().settingsList()), // [UI-74] [CMD-51]
       ...(t.trash ? { trash: t.trash } : {}), // [CMD-32]
-      ui: d.ui(t),
+      ui: above().ui(t),
       loaded: d.schema.value ?? NOTHING_LOADED, // [CMD-07] `P` is offered only for a loaded property
       schema: () => currentSchema(d.changes, d.schema.value, () => loadSchema(d.core)),
     };
@@ -104,7 +113,7 @@ function targets(d: CommandDeps) {
 }
 
 /** Running one command inside a job: its toast or file, its lingering tasks, the task or view it created. */
-function running(d: CommandDeps, context: (t: Target) => CommandContext) {
+function running(d: CommandDeps, context: (t: Target) => CommandContext, above: Above) {
   const { state } = d;
 
   /** What a command's events show: its toast, and the file for an export ([EXP-01]). */
@@ -132,7 +141,7 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext) {
     const created = events.find((e) => e.type === 'created');
     if (created?.type === 'created') await showCreated(created, fromEntry);
     const property = events.find((e) => e.type === 'property-created');
-    if (property?.type === 'property-created') await d.propertyCreated(property.id);
+    if (property?.type === 'property-created') await above().propertyCreated(property.id);
   }
 
   /**
@@ -151,7 +160,7 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext) {
       d.toasts.historyMoved(); // [UI-72] a toast whose Undo no longer applies goes
       if (matchedBefore.length && state.viewId === viewBefore && d.undo.version !== before) await d.lingering.lingerIfLeft(matchedBefore); // [UI-46]
       const created = events.find((e) => e.type === 'created');
-      if (created?.type === 'created' && how.entry) d.followCreated(created.id, how.entry); // [CMD-29] before the refresh draws the new row
+      if (created?.type === 'created' && how.entry) above().followCreated(created.id, how.entry); // [CMD-29] before the refresh draws the new row
       await d.changes.catchUp(); // ADR 057: the command's own write was signalled before it resolved
       await showMade(events, !!how.entry);
     } catch (e) {
@@ -164,8 +173,13 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext) {
 
 export function createCommands(d: CommandDeps) {
   const { state } = d;
-  const { now, on, context } = targets(d);
-  const { runNow } = running(d, context);
+  let connected: CommandsAbove | undefined;
+  const above: Above = () => {
+    if (!connected) throw new Error('A command ran before the store was built.');
+    return connected;
+  };
+  const { now, on, context } = targets(d, above);
+  const { runNow } = running(d, context, above);
 
   // ADR 055: the target is pinned here, when the job is queued, unless the caller gives its own.
   const run = <K extends CommandId>(id: K, ...[args, target = now()]: RunRest<K>): Promise<void> =>
@@ -176,9 +190,9 @@ export function createCommands(d: CommandDeps) {
    * earlier keys left behind (a queued ↓ changes what Enter means).
    */
   function runKey(keys: string): Promise<void> {
-    const quickAtPress = d.quickFocus(); // the quick filter's field as this key was pressed
+    const quickAtPress = above().quickFocus(); // the quick filter's field as this key was pressed
     return d.enqueue(() => {
-      if (!runsAtItsTurn(state, d.closeScreen, { keys, quickAtPress, quickNow: d.quickFocus() })) return; // [CMD-28] typed for a field that opened first
+      if (!runsAtItsTurn(state, d.closeScreen, { keys, quickAtPress, quickNow: above().quickFocus() })) return; // [CMD-28] typed for a field that opened first
       const target = now(); // ADR 055: a key acts on what the keys and clicks before it left
       const command = d.registry.commandForKeys(keys, context(target), screenTakes(state.screen, keys)); // [CMD-51]
       return command ? runNow(command.id, { target, by: 'key' }) : undefined;
@@ -208,5 +222,7 @@ export function createCommands(d: CommandDeps) {
     return run('task.toggleComplete', { subtasks }, asked.target);
   }
 
-  return { now, on, context, run, runKey, runNow, runThen, idle, saveRowEdit, answerAsk };
+  /** ADR 159: the modules above, once they are built; a command can't run before. */
+  const connect = (a: CommandsAbove) => void (connected = a);
+  return { now, on, context, run, runKey, runNow, runThen, idle, saveRowEdit, answerAsk, connect };
 }

@@ -5,6 +5,7 @@
 import { tagUsage, viewsMentioningTag, type TagUsage } from '@cinnabar/core';
 import { normalizeTag } from '@cinnabar/filter';
 import type { SectionDeps } from '../runner';
+import type { OnRefresh } from './loading';
 
 /** What tells whether tags are shown: the entry row, the row editor, a picker, the open screen. */
 export interface TagsShownState {
@@ -23,6 +24,8 @@ interface TagListState extends TagsShownState {
 /** What the tag list reads from the store, and the entry points Settings → Tags runs through (ADR 053). */
 interface TagListDeps extends SectionDeps {
   state: TagListState;
+  /** ADR 159: adds this module's step to the one refresh. */
+  onRefresh: OnRefresh;
 }
 
 const tagsScreen = (s: TagsShownState) => s.screen === 'settings' && s.settings.section === 'tags';
@@ -66,5 +69,8 @@ export function tagList(d: TagListDeps) {
     },
     show: (tag: string) => d.run('tag.show', { tag }),
   };
+  d.onRefresh(async () => {
+    if (showsTags(d.state)) await load(); // R-11
+  });
   return { load, move, actions };
 }

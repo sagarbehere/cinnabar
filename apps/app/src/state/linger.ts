@@ -7,6 +7,7 @@ import { formatDayDate, timerNow } from '@cinnabar/ui/logic';
 import { watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { Runner } from '../runner';
 import type { AppState, Linger } from './app-state';
+import type { OnRefresh } from './loading';
 
 /**
  * [CMD-33] The lingering tasks completed or reopened since they started to leave: their countdown
@@ -48,6 +49,8 @@ export function lingerTimers(lingering: Map<string, Linger>, o: { ms: number; no
 }
 
 export interface LingeringDeps {
+  /** ADR 159: adds this module's step to the one refresh. */
+  onRefresh: OnRefresh;
   state: AppState;
   core: CoreContext;
   schema: ShallowRef<Schema | null>;
@@ -162,5 +165,7 @@ export function createLingering(d: LingeringDeps) {
   }
   watch(() => [[...state.lingering.keys()].join(), state.selection.join(), state.editingId, state.picker], syncLingerTimers, { flush: 'post' });
 
-  return { ...leavingTasks(d, countdowns.stop), stopAll: countdowns.stopAll, lingers, matchedInView, syncLingerTimers };
+  const leaving = leavingTasks(d, countdowns.stop);
+  d.onRefresh(leaving.pruneLingering); // [UI-17]
+  return { lingerIfElsewhere: leaving.lingerIfElsewhere, lingerIfLeft: leaving.lingerIfLeft, stopAll: countdowns.stopAll, lingers, matchedInView, syncLingerTimers };
 }

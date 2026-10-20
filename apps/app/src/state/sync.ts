@@ -7,6 +7,7 @@ import { computed } from 'vue';
 import type { SectionDeps } from '../runner';
 import type { AppState } from './app-state';
 import { createSyncStatus } from './sync-status';
+import type { OnRefresh } from './loading';
 
 
 /** This device's account as the app opened it (`storage.ts`): what the dialog shows and does with it. */
@@ -28,6 +29,8 @@ export interface SyncAccount {
 }
 
 export interface SyncDeps extends Pick<SectionDeps, 'core' | 'post' | 'run' | 'runThen'> {
+  /** ADR 159: adds this module's step to the one refresh. */
+  onRefresh: OnRefresh;
   state: AppState;
   localState: LocalState;
   account: SyncAccount;
@@ -53,6 +56,8 @@ export function createSync(d: SyncDeps) {
     else show(page === 'phrase' ? 'relay' : 'choose');
   };
 
+  /** [UI-80] The text Add a device's code holds: this account's phrase and this device's relay. */
+  const deviceCode = computed(() => (state.sync.relay === null ? null : joinText(d.account.phrase, state.sync.relay)));
   // The dialog's own steps are UI state, queued after what was pressed before them (ADR 053); its writes are commands.
   const actions = {
     choose: (way: 'sync' | 'join') => d.post(() => show(way === 'sync' ? 'relay' : 'join'), 'Choose how to sync'),
@@ -103,9 +108,8 @@ export function createSync(d: SyncDeps) {
   }
 
   const { shown } = createSyncStatus({ state, watch: d.account.watchSyncStatus });
-  /** [UI-80] The text Add a device's code holds: this account's phrase and this device's relay. */
-  const deviceCode = computed(() => (state.sync.relay === null ? null : joinText(d.account.phrase, state.sync.relay)));
-  return { actions, ui, reload, phrase: d.account.phrase, accountId: d.account.accountId, shown, deviceCode };
+  d.onRefresh(reload); // [UI-23] the empty list's hint
+  return { actions, ui, phrase: d.account.phrase, accountId: d.account.accountId, shown, deviceCode };
 }
 
 /** Starts the copy while the key or click is being handled (a browser allows it only then, ADR 144), then says so in turn. */

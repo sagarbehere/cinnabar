@@ -10,8 +10,11 @@ import { computed, markRaw, watch, type ShallowRef } from 'vue';
 import type { QueueRunThen, Runner } from '../runner';
 import { listFirst, type LeaveTo } from '../screen-keys';
 import type { AppState } from './app-state';
+import type { OnRefresh } from './loading';
 
 export interface EditorDeps {
+  /** ADR 159: adds this module's step to the one refresh. */
+  onRefresh: OnRefresh;
   state: AppState;
   core: CoreContext;
   schema: ShallowRef<Schema | null>;
@@ -48,6 +51,8 @@ function editorPreview(d: EditorDeps) {
     return { ...check, inferred: check.inferred?.map((c) => friendly(changeRow(s.filter, c))) ?? null };
   }
 
+  let previewTimer: ReturnType<typeof setTimeout> | undefined;
+  let previewRun = 0;
   /** [UI-21] The preview's rows: the first matches, each with its chips as one line. */
   async function showPreview(ed: OpenEditor, s: Schema, draft: ViewDraft, run: number) {
     const outline = await displayOutline(core, s, draft.filter, draft.hierarchy_mode, { sort: draft.sort });
@@ -65,8 +70,6 @@ function editorPreview(d: EditorDeps) {
     };
   }
 
-  let previewTimer: ReturnType<typeof setTimeout> | undefined;
-  let previewRun = 0;
   /** The preview and the rule check for the draft as Save would store it (none while it doesn't read). */
   function editorChange(draft: ViewDraft | null | undefined) {
     const ed = state.editor;
@@ -163,11 +166,16 @@ export function createEditor(d: EditorDeps) {
     });
   }
 
+  // ADR 099: a change from elsewhere reaches the preview and the rule check.
+  d.onRefresh(() => {
+    if (state.screen === 'editor') preview.editorChange(state.editor?.session.validDraft.value);
+  });
+
   /** [UI-21] The properties the view editor offers as chips, the default ones marked (ADR 100). */
   const chipOptions = computed(() => chipChoices(d.schema.value?.properties ?? []));
 
   return {
-    ...editorLeaving(d), openViewEditor, saveView, editorChange: preview.editorChange, chipOptions,
+    ...editorLeaving(d), openViewEditor, saveView, chipOptions,
     editorSession: computed(() => state.editor?.session),
   };
 }

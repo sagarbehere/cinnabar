@@ -11,9 +11,9 @@ export interface UpdatesDeps extends Pick<SectionDeps, 'post'> {
 
 export function createUpdates(d: UpdatesDeps) {
   const { state, updates } = d;
-  // In its own job, as anything that changes what the window shows (ADR 053); a hidden banner stays hidden.
-  updates?.onWaiting(() => d.post(() => void (state.update ??= 'waiting'), 'A new version waits'));
   return {
+    /** ADR 159: once start-up is queued. In its own job, as anything that changes what the window shows (ADR 053); a hidden banner stays hidden. */
+    listen: () => updates?.onWaiting(() => d.post(() => void (state.update ??= 'waiting'), 'A new version waits')),
     /** What the update commands call (`UiActions`), inside their jobs. */
     ui: {
       // Their commands run only while a version waits (and × only while the banner shows), which only `updates` reports.

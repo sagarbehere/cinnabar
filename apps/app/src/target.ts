@@ -53,3 +53,9 @@ export function onTrashRow(base: Target, id: string): Target {
 export function onView(view: View): Target {
   return { selection: [], active: null, view, trash: undefined };
 }
+
+/** [UI-58] ADR 104: a view in Settings as a command's target, as if it were open; none once it is gone. */
+export function viewTarget(views: readonly View[], viewId: string): Target | undefined {
+  const v = views.find((x) => x.id === viewId);
+  return v && onView(v);
+}
