@@ -477,6 +477,14 @@ export const SIGNATURES: Signature[] = [
     owner: 'the property\'s id in the command\'s arguments (ADR 125); keys only where a person types one (`propertyByKey(schema, key, { flagged })` in query.ts)',
   },
   {
+    // R-136 (lesson 3): a property is looked up in core's owner, which tolerates one gone (`findProperty`,
+    // `findPropertyByKey`) or throws (`propertyById`, `propertyByKey`); never a `.find` written over the properties.
+    // The forms: `x.properties.find((p) => p.key === k)`, `allProperties(schema).find((p) => p.id === id)`.
+    id: 'property-lookup', pattern: /(?:\bproperties|allProperties\([^)]*\))\s*\.find\(\s*\(?(\w+)\)?\s*=>\s*\1\.(?:id|key)\s*===/,
+    scope: ['packages/core/src/**/*.ts', 'apps/*/src/**/*.{ts,vue}'], allowed: ['packages/core/src/query.ts'],
+    owner: 'findProperty, findPropertyByKey (and propertyById, propertyByKey) in packages/core/src/query.ts',
+  },
+  {
     // R-128 (ADR 126 decision 4): two values are the same by value, whatever their key order: `sameJson` (`sameValue`
     // for a stored cell), never their JSON text compared. Every form found: both sides, one side, a literal text.
     id: 'json-equality', pattern: /JSON\.stringify\([^;]*?\)\s*[!=]==?|[!=]==?\s*JSON\.stringify\(/, scope: PRODUCT, allowed: ['packages/core/src/json.ts'],

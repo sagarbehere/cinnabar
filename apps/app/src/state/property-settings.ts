@@ -2,7 +2,7 @@
 // type-change question ([PROP-09]) and a key takeover's question ([PROP-24]), and what its fields and
 // buttons run. The refresh reloads what it shows while it's open (ADR 057, R-11). The selection is the
 // property's id (§4 rule 5), so a rename, here or on another device, keeps it.
-import { allProperties, previewTypeChange, propertyUsage, type PropertyDef, type Schema } from '@cinnabar/core';
+import { allProperties, findProperty, previewTypeChange, propertyUsage, type PropertyDef, type Schema } from '@cinnabar/core';
 import type { PropertyType, PropId } from '@cinnabar/filter';
 import type { PropertyUsageInfo, TypePreview } from '@cinnabar/ui/logic';
 import type { SectionDeps } from '../runner';
@@ -26,7 +26,7 @@ interface PropertySettingsDeps extends SectionDeps {
 type PropertyEdit = { name?: string; options?: { id?: string; label: string; color?: string }[]; showAsChip?: boolean };
 
 /** The selected property's key, if it is still there. */
-export const selectedKey = (schema: Schema | null, id: PropId | null) => (schema && id ? allProperties(schema).find((p) => p.id === id)?.key ?? null : null);
+export const selectedKey = (schema: Schema | null, id: PropId | null) => (schema && id ? findProperty(schema, id)?.key ?? null : null);
 
 export function propertySettings(d: PropertySettingsDeps) {
   const s = d.settings;
@@ -38,7 +38,7 @@ export function propertySettings(d: PropertySettingsDeps) {
   /** Selects a property by id (ADR 125: the panel names properties by id). */
   async function select(id: PropId) {
     const schema = d.schema();
-    const p = schema && allProperties(schema).find((x) => x.id === id);
+    const p = schema && findProperty(schema, id);
     if (!schema || !p) return;
     Object.assign(s, { selectedProperty: p.id, preview: null, keyError: null, keyConfirm: null });
     s.usage = await usageOf(schema, id);
@@ -54,7 +54,7 @@ export function propertySettings(d: PropertySettingsDeps) {
     choose: async (id) => {
       // The cursor's ids are plain text: resolved back to the property, not cast.
       const schema = d.schema();
-      const p = schema && id !== null ? allProperties(schema).find((x) => x.id === id) : undefined;
+      const p = schema && id !== null ? findProperty(schema, id) : undefined;
       if (p) await select(p.id);
       else Object.assign(s, { selectedProperty: null, usage: null, preview: null });
     },

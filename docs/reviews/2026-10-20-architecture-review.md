@@ -249,7 +249,7 @@ Six of the eight structural findings are Phase 5 scope. The two that are Phase 4
 - **Lesson:** lesson 1: R-62's sweep covered ui's components, not the app's pickers.
 
 #### R-136 A property is looked up by id or key six times in the app, because core's lookups throw and aren't exported
-- **Status:** open
+- **Status:** done, 2026-10-20: `findProperty` (by id, from plain text) and `findPropertyByKey` (`query.ts`, exported) tolerate a property gone; `propertyById`/`propertyByKey` throw, built on them. Moved: the app's pickers ×3, toast words, Settings → Properties ×3; core's rule-changes, row edit, `propertyForP`, row edit's write, the seed and the test helpers. ui's `PropertySettings.vue` searches its own display rows (not the schema's): left. Guard: signature `property-lookup`. Test: `property-ids.test.ts`.
 - **Reviewers:** A-4.
 - **Severity:** minor.
 - **Evidence:** by key: `apps/app/src/state/pickers.ts:155`, `:255`, `apps/app/src/toast-words.ts:9`; by id: `apps/app/src/state/property-settings.ts:29`, `:41`, `:57`. Core's owners `propertyById`/`propertyByKey` (`packages/core/src/query.ts:167-178`, named in architecture §1 "Decoding rows") throw a `CoreError` and aren't in `packages/core/src/index.ts`; the app needs a "may be gone" lookup.

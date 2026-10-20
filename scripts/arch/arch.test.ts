@@ -819,6 +819,21 @@ describe('ownership signatures (ADR 046)', () => {
     expect(String(sig[0]?.pattern)).toContain('repairStatuses');
   });
 
+  it('a property is looked up through core’s owner (R-136)', () => {
+    const sig = SIGNATURES.filter((x) => x.id === 'property-lookup');
+    const text = [
+      'const prop = s.properties.find((x) => x.id === p.property);',
+      'labelOf: (field) => schema?.properties.find((p) => p.key === field)?.label,',
+      'const p = schema && allProperties(schema).find((x) => x.id === id);',
+      'if (pBinding === undefined) return properties.find((p) => p.key === DEFAULT_P_KEY);',
+      'const option = p.options.find((o) => o.id === value);', // let through: an option, not a property
+      'const view = views.find((v) => v.id === id);', // let through
+    ].join('\n');
+    expect(scanFile('apps/app/src/state/pickers.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+    expect(signaturesFor('packages/core/src/query.ts', sig)).toEqual([]);
+    expect(signaturesFor('packages/ui/src/components/PropertySettings.vue', sig)).toEqual([]); // its own display rows
+  });
+
   it('two values are compared by value, never by their JSON text (R-128, ADR 126 decision 4)', () => {
     const sig = SIGNATURES.filter((x) => x.id === 'json-equality');
     const text = [

@@ -3,7 +3,7 @@
 // so the two can't differ.
 import { DATE_FIELDS, FLAG_FIELDS } from '@cinnabar/filter';
 import type { OwnValues } from './own-values';
-import type { PropertyDef } from './query';
+import { findPropertyByKey, type PropertyDef } from './query';
 import type { QuickValues } from './quick-entry';
 import { knownOptions } from './values';
 
@@ -66,7 +66,7 @@ function previewProps(row: RowValues & { properties: readonly PropertyDef[] }, t
     } else if (Array.isArray(next)) {
       const shown = had ?? inherited[key];
       const added = Array.isArray(shown) ? [...new Set([...shown, ...next])] : next;
-      const p = row.properties.find((x) => x.key === key);
+      const p = findPropertyByKey(row, key);
       out.values.props[key] = p ? knownOptions(p, added as string[]) : added;
     } else {
       out.values.props[key] = next;

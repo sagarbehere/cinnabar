@@ -8,7 +8,7 @@ import { createSqliteAdapter, type SqliteAdapter } from '@cinnabar/storage/sqlit
 import { tmpdir } from 'node:os';
 import { dayStartIn, type Clock } from './clock';
 import { createContext, type CoreContext } from './context';
-import { getTask, loadSchema, propertyByKey, queryTasks, type PropertyDef, type Schema } from './query';
+import { findPropertyByKey, getTask, loadSchema, propertyByKey, queryTasks, type PropertyDef, type Schema } from './query';
 import { compareOrder, seedKeys } from './ordering';
 import { createFixtureProperties, FIXTURE_DEVICE } from './seed/build';
 import { createTaskTx, inTx, type NewTask } from './tasks';
@@ -118,7 +118,7 @@ export function fixtureDefs(...extras: PropertyDef[]): PropertyDef[] {
 }
 
 export const optionId = (schema: Schema, key: string, label: string): string => {
-  const o = schema.properties.find((p) => p.key === key)?.options.find((x) => x.label === label);
+  const o = findPropertyByKey(schema, key)?.options.find((x) => x.label === label);
   if (!o) throw new Error(`no option ${key}=${label}`);
   return o.id;
 };

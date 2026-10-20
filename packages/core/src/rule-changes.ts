@@ -4,7 +4,7 @@
 // first, as in the write, and changes what the task holds and shows ([TREE-15], ADR 158).
 import { fromColumn, isDateField, isFlagField, normalizeTag, type Change, type TaskRow } from '@cinnabar/filter';
 import type { OwnValues } from './own-values';
-import type { PropertyDef, Schema } from './query';
+import { findPropertyByKey, type PropertyDef, type Schema } from './query';
 import { knownOptions } from './values';
 
 /** A task after its view's rules: its own values, and what `OwnValues` doesn't hold. */
@@ -42,7 +42,7 @@ export function afterRules(task: TaskAt, changes: readonly Change[], schema: Rul
   const parent = parentAfter(changes, task.parentId);
   const moved = parent !== task.parentId ? rebased(task, parent, schema) : copyOwn(task.own);
   const next: AfterRules = { own: moved, fields: {}, ...(named ? { parent } : {}) };
-  for (const c of changes) if (c.field !== 'parent_id') applyChange(next, c, schema.properties.find((p) => p.key === c.field), passed);
+  for (const c of changes) if (c.field !== 'parent_id') applyChange(next, c, findPropertyByKey(schema, c.field), passed);
   return next;
 }
 

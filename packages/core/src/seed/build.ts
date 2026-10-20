@@ -6,7 +6,7 @@ import type { StorageAdapter } from '@cinnabar/storage/adapter';
 import { zonedClock } from '../clock';
 import { createContext, type CoreContext } from '../context';
 import { seedRowId } from '../ids';
-import { loadSchema, type Schema } from '../query';
+import { findPropertyByKey, loadSchema, type Schema } from '../query';
 import { createProperty } from '../operations/properties';
 import { completeTaskTx, createTaskTx, deleteTaskTx, inTx, type NewTask } from '../tasks';
 
@@ -87,7 +87,7 @@ export function createSeeder(storage: StorageAdapter, dataset: string): Seeder {
     return id;
   };
   const value = (s: Schema, key: string, v: unknown): unknown => {
-    const p = s.properties.find((x) => x.key === key);
+    const p = findPropertyByKey(s, key);
     if (!p) throw new Error(`seed ${dataset}: no property “${key}”`);
     const option = (label: unknown) => {
       const found = p.options.find((o) => o.label === label);

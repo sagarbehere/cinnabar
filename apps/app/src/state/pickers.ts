@@ -1,6 +1,6 @@
 // The pickers (ADR 112): what each one lists, loaded when it opens and by the refresh while it is
 // open (R-11), and what a pick runs: the command its kind names, on the target it was opened for (ADR 055, ADR 064).
-import { DATE_FIELD_COMMANDS, DURATION_EXAMPLE, moveToTargets, paletteTasks, parseDateInput, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema } from '@cinnabar/core';
+import { DATE_FIELD_COMMANDS, DURATION_EXAMPLE, findProperty, moveToTargets, paletteTasks, parseDateInput, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema } from '@cinnabar/core';
 import { builtinName, isDateField, startOfNextWeek, type DateField, type PropId, type TaskRow } from '@cinnabar/filter';
 import { formatDayDate, tagPickerItems, THEME_CHOICES, typedValueItems, type PickerItem, type ThemePreference } from '@cinnabar/ui/logic';
 import type { ComputedRef, ShallowRef } from 'vue';
@@ -152,7 +152,7 @@ function pickerProps(d: PickerDeps) {
     case 'property':
       return { title: 'Set a property', placeholder: 'Property', items: s.properties.map((x) => ({ value: x.id, label: x.name, hint: x.type })) };
     case 'property-value': {
-      const prop = s.properties.find((x) => x.id === p.property);
+      const prop = p.property && findProperty(s, p.property, { flagged: false, hidden: false });
       return prop ? propertyValuePicker(d, prop, ids) : null;
     }
   }
@@ -249,12 +249,12 @@ export function createPickers(d: PickerDeps) {
         else if (kind === 'add') await d.run('task.setTags', { add: JSON.parse(arg) as string[] }, p.target); // [CMD-34]
         return;
       case 'property': {
-        const property = s.properties.find((x) => x.id === value)?.id; // the pick's text, as an id the schema shows
+        const property = findProperty(s, value, { flagged: false, hidden: false })?.id; // the pick's text, as an id the schema shows
         state.picker = { kind: 'property-value', target: p.target, ...(property ? { property } : {}) };
         return;
       }
       case 'property-value': {
-        const prop = s.properties.find((x) => x.id === p.property);
+        const prop = p.property && findProperty(s, p.property, { flagged: false, hidden: false });
         if (prop) await pick.pickPropertyValue(p, prop, value);
         return;
       }

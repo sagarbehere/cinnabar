@@ -1,7 +1,7 @@
 // Which property the `P` key sets ([CMD-07], [PROP-23], ADR 108): the one a synced setting names by
 // id (`P_PROPERTY_SETTING`, `settings.ts`); never set, the live property keyed `priority`, worked out
 // when read, so nothing is written at start-up (R-45); with none, `P` isn't offered.
-import type { PropertyDef } from './query';
+import { findProperty, findPropertyByKey, type PropertyDef } from './query';
 import { UNBOUND, type PBinding } from './settings';
 
 /** The default's key: the one place the app names a property by its key (signature `literal-property-key`). */
@@ -21,6 +21,6 @@ export const NOTHING_LOADED: LoadedProperties = { properties: [], pBinding: unde
  * id (gone when it is deleted), none when unbound, and never set, the one keyed `priority`.
  */
 export function propertyForP({ properties, pBinding }: LoadedProperties): PropertyDef | undefined {
-  if (pBinding === undefined) return properties.find((p) => p.key === DEFAULT_P_KEY);
-  return pBinding === UNBOUND ? undefined : properties.find((p) => p.id === pBinding);
+  if (pBinding === undefined) return findPropertyByKey({ properties }, DEFAULT_P_KEY);
+  return pBinding === UNBOUND ? undefined : findProperty({ properties }, pBinding);
 }

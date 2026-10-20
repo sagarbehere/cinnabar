@@ -4,7 +4,7 @@
 import { FLAG_FIELDS, isDateField, isFlagField, PATCHED_FIELDS, type Change, type FlagField, type PropId } from '@cinnabar/filter';
 import type { Changed } from '../changed';
 import { CoreError, type CoreContext } from '../context';
-import { descendantIds, getTask, propertyById, propertyByKey, queryTasks, type PropertyDef, type Schema } from '../query';
+import { descendantIds, findPropertyByKey, getTask, propertyById, propertyByKey, queryTasks, type PropertyDef, type Schema } from '../query';
 import { optionLists } from '../task-options';
 import { changedOwnValues, inheritedLists, ownValues } from '../own-values';
 import { previewRowEdit, type RowEdit } from '../row-edit';
@@ -310,7 +310,7 @@ export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, in
   if (changes.tags.add.length || changes.tags.remove.length) await setTagsTx(tx, ctx, id, next.tags);
   for (const [key, value] of changes.props) {
     // A typed key that names no property (renamed by sync while the row was open) is left out, as before (ADR 125 decision 2).
-    const property = schema.properties.find((p) => p.key === key);
+    const property = findPropertyByKey(schema, key);
     if (property) await setPropertyValueTx(tx, ctx, { property, taskId: id, value });
   }
 }

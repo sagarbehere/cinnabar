@@ -168,13 +168,30 @@ type TaskScan = { id: string; title: string; parent_id: string | null; status: s
 export const allProperties = (schema: Schema): (PropertyDef & { problem?: string })[] =>
   [...schema.properties, ...schema.flagged].sort(compareOrder);
 
+/** Properties to look one up in: a schema, or a list of its properties (a row edit's, `P`'s). */
+type PropertyList = { properties: readonly PropertyDef[]; flagged?: readonly PropertyDef[]; hidden?: readonly PropertyDef[] };
+
+/**
+ * The property with this key, or undefined: for a reader that tolerates one gone or renamed (R-136). `flagged`:
+ * whether one whose key the app reserves counts ([PROP-22]).
+ */
+export const findPropertyByKey = (list: PropertyList, key: string, o: { flagged: boolean } = { flagged: false }): PropertyDef | undefined =>
+  [...list.properties, ...(o.flagged ? list.flagged ?? [] : [])].find((x) => x.key === key);
+
+/**
+ * The property with this id, or undefined (R-136): plain text is enough, so a cursor's or a pick's text resolves
+ * to a property without a cast. `flagged` ([PROP-22]) and `hidden` ([DATA-39]'s twins, Q69) as `propertyById`.
+ */
+export const findProperty = (list: PropertyList, id: string, o: { flagged: boolean; hidden: boolean } = { flagged: true, hidden: false }): PropertyDef | undefined =>
+  [...list.properties, ...(o.flagged ? list.flagged ?? [] : []), ...(o.hidden ? list.hidden ?? [] : [])].find((x) => x.id === id);
+
 /**
  * The property with this key, for what a person types (a filter, quick entry, the agent's `props`; ADR
  * 125: a command on one definition takes its id). `flagged`: whether a property whose key the app now
  * reserves counts ([PROP-22]); each caller says. Throws when there is none.
  */
 export const propertyByKey = (schema: Schema, key: string, o: { flagged: boolean }) => {
-  const p = (o.flagged ? allProperties(schema) : schema.properties).find((x) => x.key === key);
+  const p = findPropertyByKey(schema, key, o);
   if (!p) throw new CoreError(`There’s no property "${key}".`);
   return p;
 };
@@ -185,7 +202,7 @@ export const propertyByKey = (schema: Schema, key: string, o: { flagged: boolean
  * when it differs from a definition's command, which takes either flagged but no hidden twin. Throws when there is none.
  */
 export const propertyById = (schema: Schema, id: PropId, o: { flagged: boolean; hidden: boolean } = { flagged: true, hidden: false }) => {
-  const p = [...(o.flagged ? allProperties(schema) : schema.properties), ...(o.hidden ? schema.hidden : [])].find((x) => x.id === id);
+  const p = findProperty(schema, id, o);
   if (!p) throw new CoreError('That property doesn’t exist.');
   return p;
 };
