@@ -53,9 +53,14 @@ export const toViewInput = (draft: ViewDraft, base: View | undefined): ViewInput
  * `Changed` patch (ADR 138 decisions 2 and 5).
  */
 export function changedFields(opened: ViewDraft, draft: ViewDraft, stored: View | undefined): Changed<ViewPatch> {
+  return asChanged({ ...(stored ? viewRepairPatch(stored) : {}), ...(draftChanges(opened, draft) as ViewPatch) });
+}
+
+/** [UI-67] The fields the person changed since the editor opened, compared by value: Save's patch and the "Discard?" question alike (R-129). */
+function draftChanges(opened: ViewDraft, draft: ViewDraft): Partial<ViewDraft> {
   const out: Record<string, unknown> = {};
   for (const key of Object.keys(draft) as (keyof ViewDraft)[]) if (!sameJson(draft[key], opened[key])) out[key] = draft[key];
-  return asChanged({ ...(stored ? viewRepairPatch(stored) : {}), ...(out as ViewPatch) });
+  return out as Partial<ViewDraft>;
 }
 
 /** [DROP-08] [UI-21] The draft as the view Save would store, for the rule checks and the preview (R-68). */
@@ -230,7 +235,7 @@ export function createViewEditor(initial: ViewDraft, ctx: Ctx, tab: EditorTab = 
     ...s.draft,
     drop_rules: parsedRules.value.every((p) => p.ok) ? parsedRules.value.map((p) => (p as { ok: true; rule: DropRule }).rule) : openedRules,
   }));
-  const openedJson = JSON.stringify(current.value); // as it opened, in `current`'s key order
+  const openedDraft = copy(current.value); // as it opened, the rules as typed
   const openedText = s.text;
   return {
     state: s,
@@ -239,7 +244,7 @@ export function createViewEditor(initial: ViewDraft, ctx: Ctx, tab: EditorTab = 
     /** The draft as it opened: Save of an existing view sends only what differs from it (`changedFields`, ADR 126). */
     opened: copy(stored),
     /** [UI-67] Changed since it opened, including text, a Builder row or a rule that doesn't read yet. */
-    hasChanges: computed(() => JSON.stringify(current.value) !== openedJson || s.text !== openedText || s.builderError !== null || ruleError.value !== undefined),
+    hasChanges: computed(() => Object.keys(draftChanges(openedDraft, current.value)).length > 0 || s.text !== openedText || s.builderError !== null || ruleError.value !== undefined),
     filterError,
     ruleError,
     /** The draft as Save would store it; null while the filter or a rule doesn't read. */

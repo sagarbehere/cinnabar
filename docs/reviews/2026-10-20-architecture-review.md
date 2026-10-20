@@ -140,7 +140,7 @@ Six of the eight structural findings are Phase 5 scope. The two that are Phase 4
 - **Lesson:** lesson 1 (the class fixed where R-113 named it); lesson 5 (identity by key; its guard didn't hold because the signature's scope lists two files and `PropertyArgs` lives in a third, and ui's `PropertyField` predates the brand and uses `string`); lesson 8 (a hand-listed scope).
 
 #### R-128 Whether two values are the same is decided five ways in core (ADR 126 decision 4)
-- **Status:** open
+- **Status:** done, 2026-10-20: `changedOwnValues` (`own-values.ts`) is the one answer for both writers of own values (`applyChangesTx`'s `writeOwn`, `editTaskInRow`), by `sameJson`; `renameKeyInViews` compares by `sameJson` (still the value as read); the empty filter is `isAll` with no children; the app's quick filter uses `sameJson`. Guard: signature `json-equality` (its test lists the forms found). Test: `own-values.test.ts`.
 - **Reviewers:** C-5.
 - **Severity:** minor. No wrong result found in core; `Tx.changed` catches most spurious writes after the fact. (Its ui instance, `hasChanges`, is a confirmed bug: R-129.)
 - **Evidence:**
@@ -157,7 +157,7 @@ Six of the eight structural findings are Phase 5 scope. The two that are Phase 4
 - **Lesson:** none names it; ADR 126 decision 4 had only the reviewer as a guard.
 
 #### R-129 The view editor decides "changed" twice; `hasChanges` depends on key order (confirmed)
-- **Status:** open
+- **Status:** done, 2026-10-20: `hasChanges` is `draftChanges` (Save's diff, which `changedFields` lays the repair patch over) having a key, or text, a Builder row or a rule that doesn't read; `openedJson` gone. Test: `view-editor.test.ts` [UI-67] (failed before: a filter and a sort in another key order, edited and put back).
 - **Reviewers:** U-4.
 - **Severity:** debt.
 - **Evidence:** `packages/ui/src/logic/view-editor.ts`: `:233` `openedJson = JSON.stringify(current.value)`; `:242` `hasChanges` compares `JSON.stringify(current.value) !== openedJson`; `:55-58` `changedFields` compares each field with `sameJson` (ADR 126). Probe `haschanges.ts` (run): a stored filter `{value:'work', op:'contains', field:'tags'}`; change the Builder value to `workx` and back: `hasChanges` is true, the draft's filter is `{"field":"tags","op":"contains","value":"work"}`, `changedFields` gives `{}`. So [UI-67] asks "Discard your changes?" and Save sends only the repair patch. Another key order comes from an import, an older version, later the agent; the built-in views are parsed from text, so they don't trigger it today.

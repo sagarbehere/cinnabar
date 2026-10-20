@@ -2,8 +2,9 @@
 // The one reader of tasks_v's own-value and source columns outside core's projection and decoding.
 import {
   DATE_FIELDS, FLAG_FIELDS, fromColumn, INHERITABLE_FIELDS, isDateField, isFlagField, ownColumn, parentColumn, parentFromColumn, type FlagField,
-  type InheritableField, type TaskRow,
+  type DateField, type InheritableField, type TaskRow,
 } from '@cinnabar/filter';
+import { sameJson } from './json';
 import type { Schema } from './query';
 import type { QuickValues } from './quick-entry';
 
@@ -97,4 +98,29 @@ export function parentFlags(task: TaskRow): Record<FlagField, { value: boolean; 
 export function followParentText(parent: { value: boolean; from?: string } | null): string {
   if (parent === null) return 'As parent';
   return parent.from === undefined ? 'Not set (no)' : `As parent (${parent.value ? 'yes' : 'no'})`;
+}
+
+/** What a writer of a task's own values writes: each field where `now` differs from `was` (R-128). */
+export interface OwnChanges {
+  flags: [FlagField, boolean | null][];
+  dates: Partial<Record<DateField, string | null>>;
+  tags: { add: string[]; remove: string[] };
+  /** By key; null clears the task's own value. */
+  props: [string, unknown][];
+}
+
+/**
+ * The own values that differ between `was` and `now`, compared by value (`sameJson`, ADR 126 decision 4): the one
+ * answer for the writers of own values (a drop's rules, `applyChangesTx`; a row edit, `editTaskInRow`). A value
+ * gone from `now` is cleared; tags are a set, in no order.
+ */
+export function changedOwnValues(was: OwnValues, now: OwnValues): OwnChanges {
+  const at = (o: OwnValues, f: string) => (o as unknown as Record<string, unknown>)[f] ?? null;
+  const keys = [...new Set([...Object.keys(was.props), ...Object.keys(now.props)])];
+  return {
+    flags: FLAG_FIELDS.filter((f) => at(was, f) !== at(now, f)).map((f) => [f, at(now, f) as boolean | null]),
+    dates: Object.fromEntries(DATE_FIELDS.filter((f) => at(was, f) !== at(now, f)).map((f) => [f, at(now, f) as string | null])),
+    tags: { add: now.tags.filter((t) => !was.tags.includes(t)), remove: was.tags.filter((t) => !now.tags.includes(t)) },
+    props: keys.filter((k) => !sameJson(was.props[k] ?? null, now.props[k] ?? null)).map((k) => [k, now.props[k] ?? null]),
+  };
 }

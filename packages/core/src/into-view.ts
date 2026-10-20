@@ -4,8 +4,7 @@
 import { DATE_FIELDS, FLAG_FIELDS, compileFilter, type Change, type Filter, type PropId, type TaskRow } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from './context';
 import { blankTaskRow, newTaskPlan, planViewRules } from './drop-rules';
-import { sameJson } from './json';
-import { ownValues, type OwnValues } from './own-values';
+import { changedOwnValues, ownValues, type OwnValues } from './own-values';
 import { decodeTaskRow, getTask, withTasksView, type Schema } from './query';
 import { afterRules, parentAfter } from './rule-changes';
 import {
@@ -65,17 +64,13 @@ export async function applyChangesTx(tx: Tx, ctx: CoreContext, schema: Schema, i
  */
 async function writeOwn(tx: Tx, ctx: CoreContext, schema: Schema, w: { taskId: string; was: OwnValues; now: OwnValues; fields: Record<string, string | null> }): Promise<void> {
   const { taskId } = w;
-  const was = w.was as OwnValues & Record<string, unknown>;
-  const now = w.now as OwnValues & Record<string, unknown>;
-  for (const f of FLAG_FIELDS) if (was[f] !== now[f]) await setFlagTx(tx, ctx, taskId, f, (now[f] as boolean | undefined) ?? null);
-  const dates = Object.fromEntries(DATE_FIELDS.filter((f) => was[f] !== now[f]).map((f) => [f, (now[f] as string | undefined) ?? null]));
-  const fields = { ...dates, ...w.fields } as TaskPatch;
+  const changes = changedOwnValues(w.was, w.now);
+  for (const [f, v] of changes.flags) await setFlagTx(tx, ctx, taskId, f, v);
+  const fields = { ...changes.dates, ...w.fields } as TaskPatch;
   if (Object.keys(fields).length) await updateTaskTx(tx, ctx, taskId, fields);
-  for (const t of now.tags) if (!was.tags.includes(t)) await addTagTx(tx, ctx, taskId, t);
-  for (const t of was.tags) if (!now.tags.includes(t)) await removeTagTx(tx, ctx, taskId, t);
-  for (const [key, value] of Object.entries(now.props)) {
-    if (!sameJson(value ?? null, was.props[key] ?? null)) await setPropertyTx(tx, ctx, schema, taskId, key, value);
-  }
+  for (const t of changes.tags.add) await addTagTx(tx, ctx, taskId, t);
+  for (const t of changes.tags.remove) await removeTagTx(tx, ctx, taskId, t);
+  for (const [key, value] of changes.props) await setPropertyTx(tx, ctx, schema, taskId, key, value); // a view's rules name it by key
 }
 
 /**

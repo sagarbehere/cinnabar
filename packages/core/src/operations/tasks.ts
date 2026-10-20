@@ -1,12 +1,12 @@
 // Domain operations on tasks, addressed by id (ADR 077). Every rule about what a write does lives
 // here, so the app's commands and the agent's tools (Phase 4) get the same answer. Each runs
 // inside the caller's transaction, so a command stays one undo step.
-import { DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField, PATCHED_FIELDS, type Change, type FlagField, type PropId } from '@cinnabar/filter';
+import { FLAG_FIELDS, isDateField, isFlagField, PATCHED_FIELDS, type Change, type FlagField, type PropId } from '@cinnabar/filter';
 import type { Changed } from '../changed';
 import { CoreError, type CoreContext } from '../context';
 import { descendantIds, getTask, propertyById, propertyByKey, queryTasks, type PropertyDef, type Schema } from '../query';
 import { optionLists } from '../task-options';
-import { inheritedLists, ownValues } from '../own-values';
+import { changedOwnValues, inheritedLists, ownValues } from '../own-values';
 import { previewRowEdit, type RowEdit } from '../row-edit';
 import { knownOptions } from '../values';
 import {
@@ -196,15 +196,15 @@ export async function changeTags(tx: Tx, ctx: CoreContext, input: { ids: readonl
  * The property a value is set on, by its id: a valid key ([PROP-22]), or a [DATA-39] twin hidden since the pick,
  * whose value waits under its id for the repair (Q69): never another property that holds the key now.
  */
-const valueProperty = (schema: Schema, id: PropId) => propertyById(schema, id, { flagged: false, hidden: true });
+export const valueProperty = (schema: Schema, id: PropId) => propertyById(schema, id, { flagged: false, hidden: true });
 
 /** A multi-select's lists as the tasks show them: from `tasks_v`, or a hidden twin's own rows, which `tasks_v` doesn't show. */
 async function shownLists(ctx: CoreContext, schema: Schema, p: PropertyDef, ids: readonly string[]): Promise<(readonly [string, string[]])[]> {
+  const rows = await queryTasks(ctx, schema, { ids }); // the live tasks among them, either way
   if (schema.hidden.includes(p)) {
     const own = await optionLists(ctx, p); // a twin's rows: few, and gone at the repair
-    return ids.map((id) => [id, knownOptions(p, own.get(id) ?? [])] as const);
+    return rows.map((r) => [r.id, knownOptions(p, own.get(r.id) ?? [])] as const);
   }
-  const rows = await queryTasks(ctx, schema, { ids });
   return rows.map((r) => [r.id, knownOptions(p, Array.isArray(r[p.key]) ? (r[p.key] as string[]) : [])] as const);
 }
 
@@ -294,8 +294,6 @@ function readUpdate(schema: Schema, update: TaskUpdate) {
   };
 }
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-
 /**
  * [CMD-44] Saves an edit made in the row: what `previewRowEdit` gives, writing only the fields that
  * change. A removed tint clears its field (Inbox and Someday inherit again, from an own on or off).
@@ -306,15 +304,11 @@ export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, in
   if (!task) throw new CoreError('That task doesn’t exist.');
   const own = ownValues(task, schema);
   const next = previewRowEdit({ own, inherited: inheritedLists(task, schema) }, edit, schema.properties).values;
-  const patch: TaskPatch = edit.title !== undefined ? { title: edit.title } : {}; // ADR 126: only a title the person changed
-  for (const f of DATE_FIELDS) if (!same(own[f], next[f])) patch[f] = next[f] ?? null;
-  await updateTaskTx(tx, ctx, id, patch);
-  for (const f of FLAG_FIELDS) if (own[f] !== next[f]) await setFlagTx(tx, ctx, id, f, next[f] ?? null);
-  if (!same([...own.tags].sort(), [...next.tags].sort())) await setTagsTx(tx, ctx, id, next.tags);
-  for (const p of schema.properties) {
-    const value = next.props[p.key];
-    if (!same(own.props[p.key], value)) await setPropertyValueTx(tx, ctx, { property: p, taskId: id, value: value ?? null });
-  }
+  const changes = changedOwnValues(own, next);
+  await updateTaskTx(tx, ctx, id, { ...(edit.title !== undefined ? { title: edit.title } : {}), ...changes.dates }); // ADR 126: only a title the person changed
+  for (const [f, v] of changes.flags) await setFlagTx(tx, ctx, id, f, v);
+  if (changes.tags.add.length || changes.tags.remove.length) await setTagsTx(tx, ctx, id, next.tags);
+  for (const [key, value] of changes.props) await setPropertyValueTx(tx, ctx, { property: propertyByKey(schema, key, { flagged: false }), taskId: id, value });
 }
 
 /**

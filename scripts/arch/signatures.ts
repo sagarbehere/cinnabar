@@ -477,6 +477,12 @@ export const SIGNATURES: Signature[] = [
     owner: 'the property\'s id in the command\'s arguments (ADR 125); keys only where a person types one (`propertyByKey(schema, key, { flagged })` in query.ts)',
   },
   {
+    // R-128 (ADR 126 decision 4): two values are the same by value, whatever their key order: `sameJson` (`sameValue`
+    // for a stored cell), never their JSON text compared. Every form found: both sides, one side, a literal text.
+    id: 'json-equality', pattern: /JSON\.stringify\([^;]*?\)\s*[!=]==?|[!=]==?\s*JSON\.stringify\(/, scope: PRODUCT, allowed: ['packages/core/src/json.ts'],
+    owner: 'sameJson in packages/core/src/json.ts (exported from @cinnabar/core); sameValue in packages/core/src/tx.ts for a stored cell',
+  },
+  {
     // B-01 (lesson 5): a string becomes a property's id or key only where one is decoded or created; elsewhere it
     // comes from a property (`p.id`, `p.key`), and text a person types reaches one through `propertyByKey`.
     // Every form that makes one: a call (`asPropId(x)`, `.map(asPropId)`), a cast (`as PropId`; only `null as PropId | null`,

@@ -2,6 +2,7 @@
 // transaction, so a command stays one undo step. The seed and the test core create properties
 // through `createProperty` too.
 import { asPropId, type PropId } from '@cinnabar/filter';
+import { sameJson } from '../json';
 import { sortingOf } from '../sorting';
 import { builtinField, keyProblem, OPTION_COLORS, propertyTypeProblem, renameSqlKey } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from '../context';
@@ -115,18 +116,15 @@ async function renameKeyInViews(tx: Tx, ctx: CoreContext, oldKey: string, newKey
   const rename = (field: string) => (field === oldKey ? newKey : field);
   for (const v of await loadViews(ctx)) {
     const sort = sortingOf(v); // R-72: one this version can't read reads as manual, so it is kept as stored
-    const next: Record<string, string> = {
-      filter: JSON.stringify(mapFilterFields(v.filter, rename, (s) => renameSqlKey(s, oldKey, newKey))),
-      sort: JSON.stringify(sort.kind === 'fields' ? { ...sort, fields: sort.fields.map((s) => ({ ...s, field: rename(s.field) })) } : v.sort),
-      group_by: JSON.stringify(v.group_by?.by === 'field' ? { by: 'field', field: rename(v.group_by.field) } : v.group_by),
-      chip_props: JSON.stringify(v.chip_props.map(rename)),
-      drop_rules: JSON.stringify(v.drop_rules.map((r) => ({ ...r, field: rename(r.field) }))),
+    const next: Record<string, unknown> = {
+      filter: mapFilterFields(v.filter, rename, (s) => renameSqlKey(s, oldKey, newKey)),
+      sort: sort.kind === 'fields' ? { ...sort, fields: sort.fields.map((s) => ({ ...s, field: rename(s.field) })) } : v.sort,
+      group_by: v.group_by?.by === 'field' ? { by: 'field', field: rename(v.group_by.field) } : v.group_by,
+      chip_props: v.chip_props.map(rename),
+      drop_rules: v.drop_rules.map((r) => ({ ...r, field: rename(r.field) })),
     };
-    const before: Record<string, string> = {
-      filter: JSON.stringify(v.filter), sort: JSON.stringify(v.sort), group_by: JSON.stringify(v.group_by),
-      chip_props: JSON.stringify(v.chip_props), drop_rules: JSON.stringify(v.drop_rules),
-    };
-    const changed = Object.fromEntries(Object.entries(next).filter(([k, val]) => val !== before[k]));
+    const before: Record<string, unknown> = { filter: v.filter, sort: v.sort, group_by: v.group_by, chip_props: v.chip_props, drop_rules: v.drop_rules };
+    const changed = Object.fromEntries(Object.entries(next).filter(([k, val]) => !sameJson(val, before[k])).map(([k, val]) => [k, JSON.stringify(val)]));
     if (Object.keys(changed).length) await tx.update('view', v.id, changed);
   }
 }

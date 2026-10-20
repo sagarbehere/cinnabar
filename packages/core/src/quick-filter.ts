@@ -1,5 +1,5 @@
 // [UI-59] Reading what is typed into the quick filter (ADR 030).
-import { parseFilter, type Filter, type SchemaContext } from '@cinnabar/filter';
+import { isAll, parseFilter, type Filter, type SchemaContext } from '@cinnabar/filter';
 
 export type QuickFilterReading =
   | { kind: 'empty' }
@@ -17,7 +17,7 @@ export function readQuickFilter(text: string, ctx: SchemaContext): QuickFilterRe
   if (!trimmed) return { kind: 'empty' };
   const parsed = parseFilter(trimmed, ctx);
   // A lone `#` is a comment, which matches everything: a tag still being typed, not a filter.
-  const nothing = parsed.ok && JSON.stringify(parsed.filter) === '{"all":[]}';
+  const nothing = parsed.ok && isAll(parsed.filter) && parsed.filter.all.length === 0;
   if (parsed.ok && !nothing) return { kind: 'filter', filter: parsed.filter };
   if (!parsed.ok && !FILTER_SYMBOLS.test(trimmed)) return { kind: 'title', filter: { field: 'title', op: 'contains', value: trimmed }, words: trimmed };
   return { kind: 'incomplete', error: parsed.ok ? 'Type a tag name after #.' : parsed.error.message };

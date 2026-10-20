@@ -46,6 +46,18 @@ describe('the view editor’s session (ADR 099)', () => {
     expect(e.hasChanges.value).toBe(false);
   });
 
+  it('[UI-67] an edit put back is no change, for a filter and a sort stored in another key order (R-129)', () => {
+    // As an import, an older version or the agent can store them: the same values, keys in another order.
+    const stored: ViewDraft = { ...draft, filter: { value: 'work', op: 'contains', field: 'tags' } as never, sort: { fields: [{ dir: 'asc', field: 'due_date' }], kind: 'fields' } as never };
+    const e = open(stored);
+    expect(e.hasChanges.value).toBe(false);
+    e.setValue(firstCondition(e), 'workx');
+    expect(e.hasChanges.value).toBe(true);
+    e.setValue(firstCondition(e), 'work');
+    expect(e.hasChanges.value).toBe(false);
+    expect(changedFields(stored, e.validDraft.value!, undefined)).toEqual({});
+  });
+
   it('[UI-67] [UI-20] text that doesn’t read is a change, and nothing can be saved', () => {
     const e = open(draft, 'text');
     e.setText('#work & (');

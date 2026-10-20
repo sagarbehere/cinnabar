@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { followParentText, holdsOwn, inheritedFrom, ownValues, parentFlags } from './own-values';
+import { changedOwnValues, followParentText, holdsOwn, inheritedFrom, ownValues, parentFlags } from './own-values';
 import { updateProperty } from './operations/properties';
 import { setInherited } from './operations/settings';
 import { addMockProperties, liveTasks, optionId, readTask, runOp, testCore, writtenElsewhere, type TestCore } from './testing';
@@ -77,5 +77,18 @@ describe('what following the parent gives (ADR 151)', () => {
     expect(followParentText({ value: false, from: 'a' })).toBe('As parent (no)');
     expect(followParentText({ value: false })).toBe('Not set (no)');
     expect(followParentText(null)).toBe('As parent');
+  });
+});
+
+describe('what a writer of own values writes (R-128, ADR 126 decision 4)', () => {
+  it('[DATA-31] each own value that differs by value: not by key order, a value gone is cleared, tags as a set', () => {
+    const was = { tags: ['home', 'work'], inbox: true, do_date: '2026-10-01', props: { place: { city: 'Pune', zip: '411001' }, energy: 'high' } };
+    const now = { tags: ['work', 'calls'], inbox: true, due_date: '2026-10-09', props: { place: { zip: '411001', city: 'Pune' } } };
+    expect(changedOwnValues(was, now)).toEqual({
+      flags: [],
+      dates: { do_date: null, due_date: '2026-10-09' },
+      tags: { add: ['calls'], remove: ['home'] },
+      props: [['energy', null]],
+    });
   });
 });

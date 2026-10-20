@@ -1,6 +1,6 @@
 // The quick filter (ADR 112; [UI-59], ADR 030): opening it with `F`, narrowing the list while typing,
 // closing it, "Save as view", and a tag's tasks ([UI-66]).
-import { builtinViewId, quickFilterNote, readQuickFilter, type CoreContext, type Schema, type View } from '@cinnabar/core';
+import { builtinViewId, quickFilterNote, readQuickFilter, sameJson, type CoreContext, type Schema, type View } from '@cinnabar/core';
 import { formatFilter, type Filter } from '@cinnabar/filter';
 import { draftOf, type EditorTab, type ViewDraft } from '@cinnabar/ui/logic';
 import type { ComputedRef, ShallowRef } from 'vue';
@@ -45,7 +45,7 @@ export function createQuickFilter(d: QuickFilterDeps) {
         if (!q || !s) return;
         const r = readQuickFilter(text, s.filter);
         const applied = r.kind === 'empty' ? null : r.kind === 'incomplete' ? q.applied : r.filter;
-        const changed = JSON.stringify(applied) !== JSON.stringify(q.applied);
+        const changed = !sameJson(applied, q.applied);
         state.quick = { ...q, applied, note: quickFilterNote(r), why: r.kind === 'incomplete' ? r.error : null };
         if (changed) await d.loadOutline();
       }, 'Show the list');

@@ -1,8 +1,7 @@
 // Setting a property's value on the selected tasks ([CMD-07], [CMD-25], [UI-61]): `P` and `.`, and a pane's field,
 // all by the property's id (ADR 108, ADR 125 decision 5, ADR 138).
-import { setPropertyValue, changeOption } from '../operations/tasks';
+import { changeOption, setPropertyValue, valueProperty } from '../operations/tasks';
 import { propertyForP, type LoadedProperties } from '../property-for-p';
-import { propertyById } from '../query';
 import { hasSelection, notEditing, ui, type Add } from './kit';
 import { undoable } from './undoable';
 
@@ -23,7 +22,7 @@ export function addPropertyValueCommands(add: Add): void {
       // Without a value, the picker: of the property's values when it is named (a pane's field), else of properties.
       if (args === undefined || !('value' in args || 'toggle' in args)) return ui(ctx).openPicker('property', args?.id);
       const schema = await ctx.schema();
-      const label = `Set ${propertyById(schema, args.id, { flagged: false, hidden: true }).name}`; // its name now (Q69)
+      const label = `Set ${valueProperty(schema, args.id).name}`; // its name now (Q69)
       // [CMD-25] A multi-select option: added to all, or removed from all when every one has it.
       if ('toggle' in args) return undoable(ctx, label, (tx) => changeOption(tx, ctx.core, schema, { ids: ctx.selection, id: args.id, toggle: args.toggle }));
       await undoable(ctx, label, (tx) => setPropertyValue(tx, ctx.core, schema, { ids: ctx.selection, id: args.id, value: args.value }));

@@ -819,6 +819,20 @@ describe('ownership signatures (ADR 046)', () => {
     expect(String(sig[0]?.pattern)).toContain('repairStatuses');
   });
 
+  it('two values are compared by value, never by their JSON text (R-128, ADR 126 decision 4)', () => {
+    const sig = SIGNATURES.filter((x) => x.id === 'json-equality');
+    const text = [
+      'const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);', // both sides
+      'const changed = JSON.stringify(applied) !== JSON.stringify(q.applied);',
+      "const nothing = parsed.ok && JSON.stringify(parsed.filter) === '{\"all\":[]}';", // a literal text
+      'hasChanges: computed(() => openedJson !== JSON.stringify(current.value)),', // one side, on the right
+      'filter: JSON.stringify(mapFilterFields(v.filter, rename)),', // let through: writing JSON
+      'if (!sameJson(applied, q.applied)) reload();', // let through: the owner
+    ].join('\n');
+    expect(scanFile('apps/app/src/state/quick-filter.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+    expect(signaturesFor('packages/core/src/json.ts', sig)).toEqual([]);
+  });
+
   it('a property command takes an id, never a key (ADR 125, R-113)', () => {
     const sig = SIGNATURES.filter((x) => x.id === 'property-command-by-key');
     const text = ["add<{ key: string; edit: PropertyEdit }>({", "add<{ key?: string; on: boolean }>({", "add<{ id: string; newKey: string; confirmed?: boolean }>({"].join('\n');
