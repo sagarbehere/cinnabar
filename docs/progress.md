@@ -24,7 +24,7 @@ _Last updated: 2026-10-20, end of the forty-fourth session._
 4. **Steps 4–7** as section 4 lists them; then R-212, R-154, R-157, R-159, R-205's `pointercancel` fix, Q97's Settings → Data line.
 5. When every Phase 4 finding is done: the Mac app check by hand (ADR 156 decision 3), the web → Mac idle check, `npm run test:chaos`, `phase:exit`, `docs/status.json` → 5.
 
-**How each unit goes** (the owner, 2026-10-20): its ADR or spec edit first; build; `verify:fast`; commit (a `Sweep:` block for a class); a fresh reviewer (Opus with a `Sweep:`); fix, re-review; push. The full run (`verify:commit`) only after a unit's review and fixes, every 2–4 units, never beside a review: the guard blocks every test run while it goes.
+**How each unit goes** (the owner, 2026-10-20): its ADR or spec edit first; build; `verify:fast`; commit (a `Sweep:` block for a class); a fresh reviewer (Opus with a `Sweep:`); fix, re-review; push. The full run (`verify:commit`) only after a unit's review and fixes, about every 6 units (ADR 121, amended 2026-10-20), never beside a review: the guard blocks every test run while it goes.
 
 ## Waiting on the owner
 

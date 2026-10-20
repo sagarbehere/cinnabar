@@ -44,7 +44,7 @@ None. Development process only.
 
 - Commits stay small and frequent. The review cost is paid once per unit of work, on a diff that tells a whole story.
 - Work sits unpushed for the length of a unit of work, typically 20–60 minutes. The VPS sees it a little later, and a problem in an early commit is found at the end of the unit, not at once. Fixes are new commits; history isn't rewritten.
-- `verify:commit` (the full background run) runs after each push rather than after each commit (since ADR 121: after every 2–4 units of product code; and a second review pass only after a code fix). CLAUDE.md's session-end rule (a passed full run on the last commit that changed more than docs) is unchanged.
+- `verify:commit` (the full background run) runs after each push rather than after each commit (since ADR 121: after about every 6 units of product code, 2–4 until 2026-10-20; and a second review pass only after a code fix). CLAUDE.md's session-end rule (a passed full run on the last commit that changed more than docs) is unchanged.
 
 ## Revisit if
 
