@@ -39,7 +39,6 @@ const ui: UiActions = {
   setExpanded: (x) => void uiCalls.push(`expand ${x}`),
   startRename: () => void uiCalls.push('rename'),
   openPicker: (k, key) => void uiCalls.push(key ? `picker ${k} ${key}` : `picker ${k}`),
-  editFilter: () => void uiCalls.push('filter'),
   jumpToPinnedView: (n) => void uiCalls.push(`jump ${n}`),
   showShortcuts: () => void uiCalls.push('shortcuts'),
   showFilterSyntax: () => void uiCalls.push('filter syntax'),
@@ -243,6 +242,11 @@ describe('registry', () => {
     await run('settings.setTheme', { theme: 'dark' });
     expect(uiCalls).toEqual(['picker theme', 'theme dark']);
     expect(ctx.undo.canUndo).toBe(false);
+  });
+
+  it('[CMD-07] ADR 055: `/` opens the editor on the text of the view its target pinned, as Edit view… does (R-152)', async () => {
+    await run('view.editFilter', undefined, { view: { id: 'pinned' } as View });
+    expect(uiCalls).toEqual(['editor pinned text']);
   });
 
   it('[CMD-50] Close side pane is offered only while a pane is open, has no key, and closes only the pane', async () => {

@@ -20,7 +20,7 @@ export interface DragState {
 
 /** What the drag code reads from the store, and the entry points it runs through. */
 export interface DragDeps {
-  state: { drag: DragState | null; entry: unknown; selection: readonly string[]; views: readonly View[]; rows: ReadonlyMap<string, TaskRow>; today: string };
+  state: { drag: DragState | null; selection: readonly string[]; views: readonly View[]; rows: ReadonlyMap<string, TaskRow>; today: string };
   core: CoreContext;
   registry: CommandRegistry;
   platform: 'mac' | 'other';
@@ -36,6 +36,8 @@ export interface DragDeps {
   on: (ids: readonly string[]) => Target;
   /** Queues setting the selection to the dropped tasks. */
   selectTasks: (ids: string[]) => void;
+  /** [CMD-27] Queues the entry row's end, after a submit queued before it (R-153). */
+  endEntry: () => void;
 }
 
 /** What dropping the first dragged task on each sidebar view would do (the same rules as a drop). */
@@ -59,7 +61,7 @@ function dropTargets(d: DragDeps, ids: string[]): Record<string, { ok: boolean; 
 
 /** The drag starts: the selection if the row is part of it, else just that row (selected, in order with other clicks). */
 export function startDrag(d: DragDeps, id: string, x: number, y: number): void {
-  d.state.entry = null; // [CMD-27] a drag ends the entry
+  d.endEntry(); // [CMD-27] a drag ends the entry, in its turn
   const chosen = d.state.selection.includes(id) ? d.state.selection : [id];
   if (!d.state.selection.includes(id)) d.select(id, 'replace');
   const ids = [...new Set(d.navigable().map(taskOfKey))].filter((x) => chosen.includes(x));

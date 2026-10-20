@@ -48,7 +48,6 @@ export interface UiActions {
   openPicker: (kind: DateField | 'tags' | 'property' | 'move' | 'show-tag' | 'theme', propertyId?: PropId) => void | Promise<void>;
   /** [UI-66] A tag's tasks: All tasks (or the open view) quick-filtered to it. */
   showTag: (tag: string) => void | Promise<void>;
-  editFilter: () => void | Promise<void>;
   jumpToPinnedView: (index: number) => void | Promise<void>;
   showShortcuts: () => void | Promise<void>;
   /** [UI-60] The filter syntax sheet. */

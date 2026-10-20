@@ -284,7 +284,7 @@ export function createDefaultRegistry(): CommandRegistry {
   });
   add(uiCommand('selection.all', 'Select all', [{ keys: 'Mod+A', when: notEditing }], (ctx) => ui(ctx).selectAll()));
 
-  add(onlyWhen((ctx) => ctx.view !== undefined, uiCommand('view.editFilter', 'Edit view filter', [{ keys: '/', when: notEditing }], (ctx) => ui(ctx).editFilter())));
+  add(onlyWhen((ctx) => ctx.view !== undefined, uiCommand('view.editFilter', 'Edit view filter', [{ keys: '/', when: notEditing }], (ctx) => ui(ctx).openViewEditor(ctx.view?.id ?? null, 'text')))); // its pinned view (ADR 055), as `view.edit`
   add(onlyWhen((ctx) => ctx.view !== undefined, uiCommand('view.quickFilter', 'Quick filter', [{ keys: 'F', when: notEditing }], (ctx) => ui(ctx).openQuickFilter()))); // [UI-59]
   addFlagCommands(add); // [CMD-18] [CMD-52] Inbox and Someday (ADR 151)
   for (const n of JUMP_NUMBERS) {

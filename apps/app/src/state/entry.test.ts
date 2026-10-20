@@ -50,6 +50,23 @@ describe('the entry row (ADR 112)', () => {
     expect(faults).toEqual([]);
   });
 
+  it('[CMD-27] a drag started right after Enter, while the queue is busy, keeps the typed title: the drag ends the entry in its turn (R-153)', async () => {
+    let post: (job: () => Promise<void>, name: string) => void = () => undefined;
+    const { store, core, ids } = await inboxWith(['Pack'], { exposeQueue: (p) => (post = p) });
+    await store.run('task.new');
+    let release = (): void => undefined;
+    const held = new Promise<void>((r) => (release = r));
+    post(() => held, 'Hold the queue'); // a synced refresh, say
+    const submitted = store.entry.submit('Book train'); // Enter
+    store.startDrag(ids[0]!, 0, 0); // then a drag, before Enter's turn
+    store.cancelDrag();
+    release();
+    await submitted;
+    await store.idle();
+    expect(store.state.entry).toBeNull();
+    expect((await childTitles(core, null)).sort()).toEqual(['Book train', 'Pack']);
+  });
+
   it('[CMD-27] ⇧Enter keeps the row open for the next task; Tab nests it under the task just entered, ⇧Tab moves it back out; Enter adds and ends', async () => {
     const { store, core } = await inboxStore();
     await store.run('task.new');

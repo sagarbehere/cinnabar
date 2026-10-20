@@ -22,6 +22,7 @@ export interface EntryDeps {
   /** [CMD-19] Opens a collapsed parent at once; the promise is its write on this device. */
   setExpanded: (id: string, expanded: boolean) => Promise<void>;
   enqueue: Runner['enqueue'];
+  post: Runner['post'];
   /** Runs a command inside a job, with the entry row as it was when the title was submitted. */
   runNow: JobRun;
   on: (ids: string[]) => Target;
@@ -89,6 +90,8 @@ function entryPlace(d: EntryDeps) {
 function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>) {
   const { state, listRows } = d;
   const { placeFor, parentOf, entryRow } = place;
+  /** Inside a job: the entry row is over. */
+  const endNow = () => void (state.entry = null);
   const entry = {
     /**
      * Enter with a title: create it where the row is; the next row opens where the next one will go.
@@ -150,10 +153,10 @@ function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>) {
      * Queued, so keys pressed right after apply once the entry is over; a typed title is submitted first.
      */
     async end(title = '', values?: QuickValues) {
-      await Promise.all([entry.submit(title, values), d.enqueue(() => {
-        state.entry = null;
-      }, 'End the new task')]);
+      await Promise.all([entry.submit(title, values), d.enqueue(endNow, 'End the new task')]);
     },
+    /** [CMD-27] A drag ends the entry: queued, so a submit pressed before it still finds the row and keeps its title (R-153). */
+    endLater: () => d.post(endNow, 'End the new task'),
   };
   return entry;
 }

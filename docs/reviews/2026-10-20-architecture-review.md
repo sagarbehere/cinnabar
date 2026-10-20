@@ -502,7 +502,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lesson 3.
 
 #### R-152 `view.editFilter` opens the editor on the live `state.viewId`; `view.edit` passes its pinned view
-- **Status:** open
+- **Status:** done, 2026-10-20: `view.editFilter` runs `ui(ctx).openViewEditor(ctx.view.id, 'text')`; `editFilter` left `UiActions` (the type is the guard). Test: `commands.test.ts`, `/` on its pinned view.
 - **Reviewers:** A-13.
 - **Severity:** minor.
 - **Evidence:** `apps/app/src/store.ts:168`: `editFilter: () => openViewEditor(state.viewId, { tab: 'text' })`. The command (`packages/core/src/commands/defaults.ts:307`) calls `ui(ctx).editFilter()`, while `view.edit` passes `ctx.view?.id` (`commands/views.ts:8`). A palette pick runs on the target pinned when the palette opened (ADR 055); §3 forbids reading the open view inside a job.
@@ -513,7 +513,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lesson 10.
 
 #### R-153 A drag's start ends the entry row outside the queue, so a queued submit drops the typed title
-- **Status:** open
+- **Status:** done, 2026-10-20: `startDrag` calls the entry module's `endLater` (a queued job, after a submit queued before it); `DragDeps.state` no longer holds `entry`, so a drag can't end it by hand. Test: `entry.test.ts`, the queue held, Enter, a drag, release: the task exists (fails with the old line).
 - **Reviewers:** A-14.
 - **Severity:** minor (**suspicion**, by reading).
 - **Evidence:** `apps/app/src/drag.ts:62` sets `state.entry = null` synchronously at the drag's start. `entry.submit`'s job returns when it finds no entry (`apps/app/src/state/entry.ts:102-104`), as does `entry.end`'s submit (`:152-156`), which a click elsewhere queues to keep a typed title ([CMD-27]). With the queue busy (a synced refresh), a drag started right after Enter or a blur loses the title. Every other way the entry row ends runs inside a job (`screens.ts:26`, `escape.ts:26`, `entry.ts:153-155`).

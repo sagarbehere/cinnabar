@@ -150,7 +150,7 @@ export async function createAppStore(o: AppOptions) {
   const rowEditor = createRowEditor({ state, schema, loadTags });
   // [CMD-27] [UI-52] (`state/entry.ts`)
   const { entryRow, quickEntry, entry, startEntry, followCreated } = createEntry({
-    state, listRows, view, schema, tagNames, weekStart: weekStartNow, keyFor, setExpanded, enqueue, runNow, on, loadTags,
+    state, listRows, view, schema, tagNames, weekStart: weekStartNow, keyFor, setExpanded, enqueue, post, runNow, on, loadTags,
   });
   /** [UI-50] [UI-57] [UI-63] The right-click menus (`state/menus.ts`); the sidebar's acts on the open view, nothing selected. */
   const { contextMenu, viewMenu, trashCommands } = createMenus({
@@ -178,7 +178,7 @@ export async function createAppStore(o: AppOptions) {
     state, core, registry, platform: o.platform, schema: () => schema.value, view: () => view.value, listRows: () => listRows.value,
     navigable: () => navigable.value, rowData: () => rowData.value, select,
     run, on,
-    selectTasks,
+    selectTasks, endEntry: entry.endLater,
   };
   const dragView = computed(() => drawDrag(drag));
   /** [UI-61] A control's click (ADR 101): its command, on its row when it has one (a list row, or the Trash's). */
@@ -216,7 +216,6 @@ export async function createAppStore(o: AppOptions) {
     startRename: () => rowEditor.startRename(t.selection[0] ?? null), // [UI-69]
     // P (priority) arrives with a fixed property: go straight to its values.
     openPicker: (kind, property) => openFor(kind, t, property),
-    editFilter: () => openViewEditor(state.viewId, { tab: 'text' }), // `/`: the filter as text
     jumpToPinnedView: (n) => leaveEditor(async () => {
       const v = sidebarViews.value.inOrder[n - 1]; // [CMD-45]
       if (v) await openView(v.id);
