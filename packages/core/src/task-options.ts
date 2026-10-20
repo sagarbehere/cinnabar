@@ -17,7 +17,8 @@ interface Slot {
 
 /**
  * The options the task holds itself for the property: its live rows as stored, with this step's
- * earlier writes over them (a step may write one value twice, as a new task's rules do).
+ * earlier writes over them, so a second plan for them in one step that differs from the first is a
+ * write `Tx` refuses (ADR 157), not one that silently keeps the first.
  */
 async function liveOptions(tx: Tx, ctx: CoreContext, s: Slot): Promise<Set<string>> {
   const stored = await ctx.storage.query<{ id: string; option_id: string; isDeleted: number | null }>({
@@ -41,12 +42,25 @@ async function liveOptions(tx: Tx, ctx: CoreContext, s: Slot): Promise<Set<strin
  * Writes only what changes.
  */
 export async function writeOptionRows(tx: Tx, ctx: CoreContext, s: Slot & { options: readonly string[] }): Promise<void> {
+  await writeRows(tx, ctx, s);
+  await clearPropValue(tx, ctx, s);
+}
+
+/**
+ * Deletes the task's own option rows for the property, leaving its `task_prop` row to the caller: a
+ * value written in another type's form, which writes that row itself, once (ADR 157).
+ */
+export async function clearOptionRows(tx: Tx, ctx: CoreContext, s: Slot): Promise<void> {
+  await writeRows(tx, ctx, { ...s, options: [] });
+}
+
+/** Makes the task's live option rows for the property exactly `options`, writing only what changes. */
+async function writeRows(tx: Tx, ctx: CoreContext, s: Slot & { options: readonly string[] }): Promise<void> {
   const next = new Set(s.options);
   const current = await liveOptions(tx, ctx, s);
   const row = (option: string, lifecycle: Row) => ({ task_id: s.taskId, property_id: s.propertyId, option_id: option, ...lifecycle });
   for (const o of next) if (!current.has(o)) await tx.upsert('task_option', taskOptionId(ctx, s.taskId, s.propertyId, o), row(o, revived('task_option')));
   for (const o of current) if (!next.has(o)) await tx.upsert('task_option', taskOptionId(ctx, s.taskId, s.propertyId, o), row(o, deleted('task_option')));
-  await clearPropValue(tx, ctx, s);
 }
 
 /** Clears the value in the task's `task_prop` row for the property, if it holds one (a select's option, or a value in the wrong form). */

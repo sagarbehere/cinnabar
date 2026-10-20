@@ -1,6 +1,6 @@
 # 157. One write per value in a step, enforced by `Tx`
 
-- Status: **accepted (by owner, 2026-10-20, in conversation)**: Q68 of `docs/reviews/2026-10-20-decisions.md`, option (a)
+- Status: **accepted (by owner, 2026-10-20, in conversation)**: Q68 of `docs/reviews/2026-10-20-decisions.md`, option (a); decision 2's provisional re-key by the owner, 2026-10-20, in conversation, when building it found the second composition
 - Date: 2026-10-20
 - Amends: ADR 081 decision 3 (`Tx.written`)
 
@@ -11,7 +11,7 @@ R-126 lost a multi-select option on [AGENT-16]'s path: one step wrote the same v
 ## Decision
 
 1. **`Tx` refuses a second write to one column of one row, in one step, with a different value**, in every build (the app, the agent's replica, tests). It throws a programming error, not a `CoreError`: nothing the person can do differently; the command fails as any fault does ("Couldn't finish …"), and nothing is written. The same value written again is no write (as before). `updated_by` is exempt: it is bookkeeping, written along with each change.
-2. **A planned re-write is declared**: `tx.update(table, id, values, { replan: true })`. Its one user is `rekeyTwins`, which re-keys siblings a block move may already have placed (ADR 081 decision 3).
+2. **A planned re-write is declared**: `tx.update(table, id, values, { replan: true })`. Its one user is `rekeyTwins`, which re-keys twin siblings in a block move (ADR 081 decision 3). A re-plan is provisional both ways: it may replace a write made earlier in the step (a twin the block already placed), and a later write may replace it (a twin the block places after the re-key: `[x, w]` dropped between twins `v` and `w`, where placing `x` re-keys `w` and `w`'s own move then places it, planned from `siblingsOf`' overlay). The write that replaces a re-plan is firm again: a third, different write is refused.
 3. **`writeInForm` writes `task_prop` once**: clearing a value's option rows no longer clears the value it is about to write.
 
 ## Where this lives
@@ -24,7 +24,7 @@ None on what is stored: it refuses only steps that would have lost one of their 
 
 ## Consequences
 
-A command whose step tripped the check fails visibly where before it could silently lose a write. The full suite runs with the check on before it lands; each trip is named in the unit's commit (not built yet, 2026-10-20: the next session's first unit). R-171's shape (a write that never happens because its read missed an earlier write) isn't a double write: it has its own guard.
+A command whose step tripped the check fails visibly where before it could silently lose a write. The full suite runs with the check on before it lands; each trip is named in the unit's commit: the type change and its repair (`writeInForm`, fixed), three `Tx` tests that wrote a column twice on purpose (rewritten), and the block move through twins found while building it (decision 2). R-171's shape (a write that never happens because its read missed an earlier write) isn't a double write: it has its own guard.
 
 ## Revisit if
 

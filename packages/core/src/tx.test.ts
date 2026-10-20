@@ -42,9 +42,9 @@ describe('an update needs its row (R-120, Q66, ADR 084)', () => {
     let id = '';
     await inTx(t.ctx, async (tx) => {
       id = tx.insert('task', { title: 'New', status: 'open', order_key: 'a0' });
-      await tx.update('task', id, { title: 'Renamed' });
+      await tx.update('task', id, { notes: 'Later' });
     });
-    expect((await storedRows(t, 'task', { id }))[0]).toMatchObject({ title: 'Renamed' });
+    expect((await storedRows(t, 'task', { id }))[0]).toMatchObject({ title: 'New', notes: 'Later' });
     const gone = t.storage.idFromString('tx gone');
     await writtenElsewhere(t, 'task', gone, { title: 'Gone', status: 'open', order_key: 'a1', isDeleted: 1 });
     await inTx(t.ctx, (tx) => tx.update('task', gone, { title: 'Still there' }));
@@ -53,12 +53,12 @@ describe('an update needs its row (R-120, Q66, ADR 084)', () => {
 
   it('a row upserted earlier in the step can be updated; touching a row that isn’t there is refused (review F1 of 4cdd9ad)', async () => {
     const t = createTestCore();
-    const setting = t.storage.idFromString('tx upserted');
+    const upserted = t.storage.idFromString('tx upserted');
     await inTx(t.ctx, async (tx) => {
-      await tx.upsert('setting', setting, { key: 'week_start', value: '1' });
-      await tx.update('setting', setting, { value: '7' });
+      await tx.upsert('task', upserted, { title: 'New', status: 'open', order_key: 'a0' });
+      await tx.update('task', upserted, { notes: 'Later' });
     });
-    expect((await storedRows(t, 'setting', { id: setting }))[0]).toMatchObject({ value: '7' });
+    expect((await storedRows(t, 'task', { id: upserted }))[0]).toMatchObject({ title: 'New', notes: 'Later' });
     const nowhere = t.storage.idFromString('tx touched nowhere');
     await expect(inTx(t.ctx, (tx) => tx.touch('task', nowhere))).rejects.toThrow('That doesn’t exist.');
     expect(await storedRows(t, 'task', { id: nowhere })).toEqual([]);
@@ -109,14 +109,6 @@ describe('a write writes only what it changes (ADR 084)', () => {
     expect((await undo.commit()).forward.map((op) => op.values)).toEqual([{ notes: null, updated_by: 'Mac' }]);
   });
 
-  it('[DATA-09] a value changed and changed back within one step is written back', async () => {
-    const { t, id } = await setup();
-    const tx = new Tx(t.ctx);
-    await tx.update('task', id, { title: 'B' });
-    await tx.update('task', id, { title: 'A' });
-    await tx.commit();
-    expect((await storedRows(t, 'task', { id }))[0]?.title).toBe('A');
-  });
 
   it('[DATA-09] a write that only signs the task (its tags changed) is written when the signer differs', async () => {
     const { t, id } = await setup();
@@ -192,5 +184,48 @@ describe('JSON columns compared by value (ADR 126)', () => {
     await tx.update('view', id, { filter: JSON.stringify({ field: 'title', op: 'contains', value: 'x' }), name: '{"a":2,"b":1}' });
     const forward = (await tx.commit()).forward.map((op) => op.values);
     expect(forward).toEqual([{ name: '{"a":2,"b":1}' }]); // the filter is the same value; a name is text, so it changed
+  });
+});
+
+describe('one write per value in a step (ADR 157)', () => {
+  const setup = async () => {
+    const t = createTestCore();
+    const id = t.storage.idFromString('tx once');
+    await writtenElsewhere(t, 'task', id, { title: 'A', status: 'open', parent_id: null, order_key: 'a0', isDeleted: 0 });
+    return { t, id };
+  };
+
+  it('a second, different write to one column in a step is refused, and nothing is written', async () => {
+    const { t, id } = await setup();
+    const twice = inTx(t.ctx, async (tx) => {
+      await tx.update('task', id, { title: 'B', notes: 'n' });
+      await tx.update('task', id, { title: 'A' }); // changed back: still a second decision
+    });
+    await expect(twice).rejects.toThrow('One step wrote task.title');
+    expect((await storedRows(t, 'task', { id }))[0]).toMatchObject({ title: 'A', notes: null });
+    const created = inTx(t.ctx, async (tx) => {
+      const n = tx.insert('task', { title: 'New', status: 'open', order_key: 'a1' });
+      await tx.upsert('task', n, { title: 'Other' });
+    });
+    await expect(created).rejects.toThrow('One step wrote task.title');
+  });
+
+  it('the same value again, another column, a signature and a declared re-plan are let through', async () => {
+    const { t, id } = await setup();
+    await inTx(t.ctx, async (tx) => {
+      await tx.update('task', id, { title: 'B' });
+      await tx.update('task', id, { title: 'B', notes: 'n' });
+      await tx.update('task', id, { updated_by: 'other-device' });
+      await tx.update('task', id, { order_key: 'a1' });
+      await tx.update('task', id, { order_key: 'a2' }, { replan: true }); // re-plans the write before it
+      await tx.update('task', id, { order_key: 'a3' }); // replaces the re-plan, and is firm again
+    });
+    expect((await storedRows(t, 'task', { id }))[0]).toMatchObject({ title: 'B', notes: 'n', order_key: 'a3' });
+    const firm = inTx(t.ctx, async (tx) => {
+      await tx.update('task', id, { order_key: 'b1' }, { replan: true });
+      await tx.update('task', id, { order_key: 'b2' });
+      await tx.update('task', id, { order_key: 'b3' });
+    });
+    await expect(firm).rejects.toThrow('One step wrote task.order_key');
   });
 });

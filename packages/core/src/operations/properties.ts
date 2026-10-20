@@ -10,7 +10,7 @@ import { plural } from '../plural';
 import { taskPropId } from '../ids';
 import { convertValue, isSafeTypeChange, optionUsers, storedValues, viewsTakingKey } from '../properties';
 import { allProperties, propertyById, type PropertyDef, type Schema, type SelectOptionDef } from '../query';
-import { deleteOptionRows, writeOptionRows } from '../task-options';
+import { clearOptionRows, deleteOptionRows, writeOptionRows } from '../task-options';
 import { nextPropertyOrder } from '../tasks';
 import type { Tx } from '../tx';
 import { mapFilterFields } from '../view-fields';
@@ -201,7 +201,7 @@ export async function writeInForm(
 ): Promise<void> {
   const slot = { taskId: c.taskId, propertyId: c.propertyId };
   if (c.type === 'multi_select' && c.next !== undefined) return writeOptionRows(tx, ctx, { ...slot, options: (c.next ?? []) as string[] });
-  await writeOptionRows(tx, ctx, { ...slot, options: [] });
+  await clearOptionRows(tx, ctx, slot);
   const value = c.next === undefined || c.next === null ? null : JSON.stringify(c.next);
   await tx.upsert('task_prop', taskPropId(ctx, c.taskId, c.propertyId), {
     task_id: c.taskId, property_id: c.propertyId, value, ...(c.next === undefined ? { orphaned: JSON.stringify(c.original) } : {}), ...revived('task_prop'),

@@ -309,6 +309,15 @@ describe('type changes', () => {
     expect(parseValue({ type: 'number', options: [] }, 'twelve')).toBeUndefined();
   });
 
+  it('[PROP-15] a select converted to text writes each value once: its option rows cleared, its value written (ADR 157)', async () => {
+    const { t, a } = await setup();
+    const s = await t.schema();
+    const priority = propertyByKey(s, 'priority', { flagged: true }).id;
+    const set = await inTx(t.ctx, async (tx) => void (await changePropertyType(tx, t.ctx, s, { id: priority, type: 'text', convert: true })));
+    const row = (await storedRows(t, 'task_prop', { task_id: a, property_id: priority }))[0]!;
+    expect(set.forward.filter((op) => op.table === 'task_prop' && 'id' in op && op.id === row.id).map((op) => op.values.value)).toEqual([JSON.stringify('P1')]);
+  });
+
   it('[PROP-10] values that fail to convert are kept in `orphaned`, never dropped', async () => {
     const { t, a, p1 } = await setup();
     const s = await t.schema();

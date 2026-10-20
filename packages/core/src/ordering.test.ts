@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { appendKey, compareOrder, keyBetween, lastReadableKey, movingBlock, orderKeyProblem, readableKey, seedKeys, siblingsOf, taskPositionKey } from './ordering';
 import { inTx, moveTaskTx } from './tasks';
 import { createProperty } from './operations/properties';
+import { moveTasks } from './operations/tasks';
 import { createSidebarGroup, createView } from './operations/views';
 import { childTitles, runOp, storedRows, testCore, type TestCore, writtenElsewhere } from './testing';
 import { Tx } from './tx';
@@ -95,6 +96,15 @@ describe('twins (Q26)', () => {
     expect(await childTitles(t, null)).toEqual([drawn[0], 'new', ...drawn.slice(1)]);
     const keys = (await storedRows(t, 'task')).map((r) => String(r.order_key));
     expect(new Set(keys).size).toBe(keys.length); // the twins after the insert got keys of their own
+  });
+  it('[TREE-05] a block moved between twins, the later twin in the block: the re-key and the twin\'s own move are one plan (ADR 157)', async () => {
+    const t = await testCore();
+    await withKeys(t, [['p', 'a1'], ['q', 'a1'], ['s', 'a2']]);
+    const [first, later] = (await siblingsOf(new Tx(t.ctx), t.ctx, null)).map((s) => s.id) as [string, string];
+    const drawn = await childTitles(t, null);
+    const x = await t.task({ title: 'x', parentId: first });
+    await inTx(t.ctx, (tx) => moveTasks(tx, t.ctx, { ids: [x, later], parent: null, position: { after: first } }));
+    expect(await childTitles(t, null)).toEqual([drawn[0], 'x', drawn[1], 's']);
   });
 });
 

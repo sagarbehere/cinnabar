@@ -136,7 +136,7 @@ async function rekeyTwins(tx: Tx, ctx: CoreContext, sibs: readonly Ordered[], at
   const keys: string[] = [];
   for (const t of sibs.slice(at, end)) {
     keys.push(keyBetween(keys.at(-1) ?? twin, upper, t.id));
-    await tx.update('task', t.id, { order_key: keys.at(-1) as string });
+    await tx.update('task', t.id, { order_key: keys.at(-1) as string }, { replan: true }); // a block move may place it before or after, in this step (ADR 157)
   }
   return keys[0] as string;
 }
