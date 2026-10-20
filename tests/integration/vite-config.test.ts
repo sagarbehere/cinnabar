@@ -1,0 +1,14 @@
+import { fileURLToPath } from 'node:url';
+import { loadConfigFromFile } from 'vite';
+import { describe, expect, it } from 'vitest';
+
+// Vite loads its config with Node, bundling the files it imports by path and leaving a package imported by its name
+// to Node, which can't take a workspace package's TypeScript. Vitest resolves those, so a test that imports the config
+// passes where the build fails (the end-to-end build broke so, on 2026-10-20: `relay.ts` had imported `@cinnabar/filter`).
+describe('the app’s Vite config', () => {
+  it('[SYNC-22] loads as Vite loads it, for a build', async () => {
+    const file = fileURLToPath(new URL('../../apps/app/vite.config.ts', import.meta.url));
+    const loaded = await loadConfigFromFile({ command: 'build', mode: 'development' }, file, undefined, 'silent');
+    expect(loaded?.path).toBe(file);
+  }, 30_000);
+});

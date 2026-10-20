@@ -1,7 +1,7 @@
 // The Content-Security-Policy of every build, from one list of directives (ADR 093, ADR 137 decision 9,
 // ADR 147 decision 3), and the web build's other headers. The Mac app's config takes its policy from here
 // (`tauri-config.ts`); the web build's `_headers` and Vite's servers too (`apps/app/vite.config.ts`).
-import { THIS_MACHINE_HOSTS } from '../../packages/core/src/relay';
+import { THIS_MACHINE_HOSTS } from '../../packages/core/src/relay-hosts';
 
 /** Where the app runs: the Mac app, the web build, or Vite's development server (the end-to-end tests). */
 export type CspTarget = 'mac' | 'web' | 'dev';

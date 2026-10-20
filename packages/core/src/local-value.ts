@@ -1,5 +1,6 @@
 // [DATA-13] A value kept on this device only (R-142, ADR 160): its key, whose it is, and its reader. Each is defined
-// beside its concept's owner and listed in `LOCAL_STATE` (`local-state.ts`); it is read only through `readLocal`.
+// beside its concept's owner, exported (the catalogue's test finds the exported ones) and listed in `LOCAL_STATE`
+// (`local-state.ts`); it is read only through `readLocal`.
 import type { LocalState } from '@cinnabar/storage/adapter';
 
 /** Whose a local value is: this device's own, which a join carries into the joined account (ADR 140), or the account's. */
