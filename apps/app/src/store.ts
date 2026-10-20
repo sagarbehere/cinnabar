@@ -16,7 +16,7 @@ import {
 import { computed, readonly, shallowRef } from 'vue';
 import { trackChanges } from './changes';
 import { tagList } from './state/tag-list';
-import { dragOver, dragView as drawDrag, endDrag, startDrag, type DragDeps, type DragPoint } from './drag';
+import { cancelDrag, dragOver, dragView as drawDrag, endDrag, startDrag, type DragDeps, type DragPoint } from './drag';
 import { logRaw, problemReporter } from './errors';
 import { createLingering } from './state/linger';
 import { closeInnermost, closeScreenAtItsTurn } from './escape';
@@ -129,7 +129,7 @@ export async function createAppStore(o: AppOptions) {
   const { lingerIfElsewhere, lingerIfLeft, stopAll: stopCountdowns, lingers, matchedInView, syncLingerTimers } = createLingering({
     state, core, schema, view, registry, shownFilter, loadOutline, sidebarViews, showToast: (m) => toasts.show(m), post, textFocused: o.textFocused, lingerMs, onRefresh,
   });
-  const { keyFor, selectNow, openTaskNow, select, openRow, onRowContext, selectTasks, moveSelection, selectAll, openView, oneTask, rowsOf, detailTask, selectedRows } = createSelection({
+  const { keyFor, selectNow, openTaskNow, select, openRow, onRowContext, moveSelection, selectAll, openView, oneTask, rowsOf, detailTask, selectedRows } = createSelection({
     state, navigable, post, localState: o.localState, loadOutline, stopCountdowns,
   });
   // [UI-51] [CMD-50] (`state/panes.ts`)
@@ -150,7 +150,7 @@ export async function createAppStore(o: AppOptions) {
   const rowEditor = createRowEditor({ state, schema, loadTags });
   // [CMD-27] [UI-52] (`state/entry.ts`)
   const { entryRow, quickEntry, entry, startEntry, followCreated } = createEntry({
-    state, listRows, view, schema, tagNames, weekStart: weekStartNow, keyFor, setExpanded, enqueue, post, runNow, on, loadTags,
+    state, listRows, view, schema, tagNames, weekStart: weekStartNow, keyFor, setExpanded, enqueue, runNow, on, loadTags,
   });
   /** [UI-50] [UI-57] [UI-63] The right-click menus (`state/menus.ts`); the sidebar's acts on the open view, nothing selected. */
   const { contextMenu, viewMenu, trashCommands } = createMenus({
@@ -176,9 +176,7 @@ export async function createAppStore(o: AppOptions) {
 
   const drag: DragDeps = {
     state, core, registry, platform: o.platform, schema: () => schema.value, view: () => view.value, listRows: () => listRows.value,
-    navigable: () => navigable.value, rowData: () => rowData.value, select,
-    run, on,
-    selectTasks, endEntry: entry.endLater,
+    navigable: () => navigable.value, rowData: () => rowData.value, post, enqueue, selectNow, runNow, on,
   };
   const dragView = computed(() => drawDrag(drag));
   /** [UI-61] A control's click (ADR 101): its command, on its row when it has one (a list row, or the Trash's). */
@@ -202,7 +200,7 @@ export async function createAppStore(o: AppOptions) {
   /** [UI-60] Help → Keyboard shortcuts. */
   const shortcutGroups = computed(() => shortcutSheet(registry, o.platform, schema.value ?? NOTHING_LOADED));
 
-  /** The UI actions a command calls, for its pinned target (ADR 055): none of them reads the live selection. */
+  /** The UI actions a command calls, for its pinned target (ADR 055): what the command acts on comes from `t`; only the list's own moves (`moveSelection`, `selectAll`, Esc) read the live list, at their turn. */
   const uiFor = (t: Target): UiActions => ({
     ...paneActions,
     openPalette: () => openPicker('palette', t),
@@ -265,7 +263,7 @@ export async function createAppStore(o: AppOptions) {
     startDrag: (id: string, x: number, y: number) => startDrag(drag, id, x, y),
     dragOver: (x: number, y: number, target: DragPoint) => dragOver(drag, x, y, target),
     endDrag: () => endDrag(drag),
-    cancelDrag: () => void (state.drag = null),
+    cancelDrag: () => cancelDrag(drag),
   };
 }
 

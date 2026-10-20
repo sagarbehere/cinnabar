@@ -4,13 +4,23 @@ import type { PropId } from '@cinnabar/filter';
 import type { CompleteAgain, EntryPlace, KeepState, UpdateState, OutlineItem, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
 import type { DateField, Filter, Status, TaskRow } from '@cinnabar/filter';
 import type {
-  HelpPageKey, PreviewRow, PropertyUsageInfo, RowOwn, RuleCheck, SettingsSection, SyncPage, AddDevicePage, ToastState, TypePreview, ViewEditorSession,
+  HelpPageKey, ListDrop, PreviewRow, PropertyUsageInfo, RowOwn, RuleCheck, SettingsSection, SyncPage, AddDevicePage, ToastState, TypePreview, ViewEditorSession,
 } from '@cinnabar/ui/logic';
 import type { SyncStatus } from '@cinnabar/storage/adapter';
 import { reactive, type Raw } from 'vue';
-import type { DragState } from '../drag';
 import type { LeaveTo, Screen } from '../screen-keys';
 import type { Target } from '../target';
+
+export interface DragState {
+  ids: string[];
+  rows: Set<string>;
+  originDepth: number;
+  startX: number;
+  x: number;
+  y: number;
+  over: null | { kind: 'list'; drop: ListDrop } | { kind: 'view'; viewId: string; x: number; y: number };
+  targets: Record<string, { ok: boolean; text: string }>;
+}
 
 export type PickerKind =
   | 'palette' | DateField | 'tags' | 'move' | 'property' | 'property-value'

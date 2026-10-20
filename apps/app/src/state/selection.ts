@@ -66,8 +66,6 @@ export function createSelection(d: SelectionDeps) {
     if (!state.selection.includes(taskOfKey(key))) selectNow(key, 'replace');
     else state.activeId = key;
   }, 'Select');
-  /** A drag's tasks, selected when it ends (ADR 055). */
-  const selectTasks = (ids: string[]) => d.post(() => (state.selection = ids), 'Select');
 
   /** [UI-74] ↑ ↓ (⇧ to extend) in the task list. */
   function moveSelection(delta: number, extend: boolean) {
@@ -98,5 +96,5 @@ export function createSelection(d: SelectionDeps) {
   const detailTask = computed(() => oneTask(state.selection));
   const selectedRows = computed(() => rowsOf(state.selection));
 
-  return { keyFor, selectNow, openTaskNow, select, openRow, onRowContext, selectTasks, moveSelection, selectAll, openView, oneTask, rowsOf, detailTask, selectedRows };
+  return { keyFor, selectNow, openTaskNow, select, openRow, onRowContext, moveSelection, selectAll, openView, oneTask, rowsOf, detailTask, selectedRows };
 }

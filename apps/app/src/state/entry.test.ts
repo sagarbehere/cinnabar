@@ -50,21 +50,41 @@ describe('the entry row (ADR 112)', () => {
     expect(faults).toEqual([]);
   });
 
-  it('[CMD-27] a drag started right after Enter, while the queue is busy, keeps the typed title: the drag ends the entry in its turn (R-153)', async () => {
+  it('[CMD-27] [UI-18] a drag started on the list while the entry row holds a title, with the queue busy, keeps the title (R-153)', async () => {
     let post: (job: () => Promise<void>, name: string) => void = () => undefined;
     const { store, core, ids } = await inboxWith(['Pack'], { exposeQueue: (p) => (post = p) });
     await store.run('task.new');
     let release = (): void => undefined;
     const held = new Promise<void>((r) => (release = r));
     post(() => held, 'Hold the queue'); // a synced refresh, say
-    const submitted = store.entry.submit('Book train'); // Enter
-    store.startDrag(ids[0]!, 0, 0); // then a drag, before Enter's turn
+    const ended = store.entry.end('Book train'); // the press on a row ends the entry, keeping the title (the list's capture handler)
+    store.startDrag(ids[0]!, 0, 0); // and that press starts a drag
     store.cancelDrag();
     release();
-    await submitted;
+    await ended;
     await store.idle();
-    expect(store.state.entry).toBeNull();
+    expect([store.state.entry, store.state.drag]).toEqual([null, null]);
     expect((await childTitles(core, null)).sort()).toEqual(['Book train', 'Pack']);
+  });
+
+  it('[UI-18] ADR 055: a drag started right after a ⌘-click, with the queue busy, drags what the ⌘-click selected (R-153 review F1)', async () => {
+    let post: (job: () => Promise<void>, name: string) => void = () => undefined;
+    const { store, ids } = await inboxWith(['Pack', 'Book train'], { exposeQueue: (p) => (post = p) });
+    const [pack, train] = ids as [string, string];
+    await store.select(pack, 'replace');
+    await store.idle();
+    let release = (): void => undefined;
+    const held = new Promise<void>((r) => (release = r));
+    post(() => held, 'Hold the queue');
+    store.select(train, 'toggle'); // ⌘-click
+    store.startDrag(train, 0, 0); // then a drag from it
+    release();
+    await store.idle();
+    expect(store.state.drag?.ids.slice().sort()).toEqual([pack, train].sort());
+    expect(store.state.selection.slice().sort()).toEqual([pack, train].sort());
+    store.cancelDrag();
+    await store.idle();
+    expect(store.state.drag).toBeNull();
   });
 
   it('[CMD-27] ⇧Enter keeps the row open for the next task; Tab nests it under the task just entered, ⇧Tab moves it back out; Enter adds and ends', async () => {
