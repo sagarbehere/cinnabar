@@ -4,7 +4,7 @@ import { taskOptionId, taskPropId } from './ids';
 import { changeOption, editTaskInRow, moveToView } from './operations/tasks';
 import { createView } from './operations/views';
 import { changePropertyType } from './operations/properties';
-import { queryTasks, type Schema } from './query';
+import { queryTasks, type Schema, propertyByKey } from './query';
 import { ownValues } from './own-values';
 import { previewRowEdit } from './row-edit';
 import { inTx } from './tasks';
@@ -60,7 +60,7 @@ describe('a value naming an option that no longer exists (Q27)', () => {
     await addMockProperties(t);
     const s = await t.schema();
     const id = await holding(t, 'context', [GONE]);
-    await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [id], key: 'context', toggle: optionId(s, 'context', 'Phone') }));
+    await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [id], id: propertyByKey(s, 'context', { flagged: false }).id, toggle: optionId(s, 'context', 'Phone') }));
     expect((await readTask(t, id)).context).toEqual([optionId(s, 'context', 'Phone')]);
   });
 

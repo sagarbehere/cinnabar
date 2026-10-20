@@ -403,7 +403,7 @@ async function rename(id: string, edit: Changed<RowEdit>) {
         :all-done="store.pane.value.bulk.allDone"
         :ids="store.pane.value.bulk.ids"
         :flags="store.pane.value.bulk.flags"
-        @set-property="(ids, key, value) => store!.run('task.setProperty', { key, value }, store!.on(ids))"
+        @set-property="(ids, id, value) => store!.run('task.setProperty', { id, value }, store!.on(ids))"
         @set-flag="(ids, field, value) => store!.run('task.setFlag', { field, value }, store!.on(ids))"
       />
       <DetailPane
@@ -413,7 +413,7 @@ async function rename(id: string, edit: Changed<RowEdit>) {
         :properties="store.pane.value.detail.properties"
         :today="store.state.today"
         @update="(id, field, value) => (field === 'title' ? store!.run('task.rename', { title: value }, store!.on([id])) : store!.run('task.setNotes', { notes: value }, store!.on([id])))"
-        @set-property="(id, key, value) => store!.run('task.setProperty', { key, value }, store!.on([id]))"
+        @set-property="(task, id, value) => store!.run('task.setProperty', { id, value }, store!.on([task]))"
         @set-flag="(id, f, v) => store!.run('task.setFlag', { field: f, value: v }, store!.on([id]))"
         @edit-fields="store.openSettings('properties')"
         @tag="(t) => store!.run('tag.show', { tag: t })"
@@ -430,7 +430,7 @@ async function rename(id: string, edit: Changed<RowEdit>) {
 
   <template v-if="store && store.state.picker && store.pickerProps()">
     <PickerDialog
-      :key="`${store.state.picker.kind}:${store.state.picker.key ?? ''}`"
+      :key="`${store.state.picker.kind}:${store.state.picker.property ?? ''}`"
       v-bind="store.pickerProps()!"
       @pick="(v) => store!.onPick(v)"
       @close="store.closePicker()"

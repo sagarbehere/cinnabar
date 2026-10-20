@@ -1,16 +1,16 @@
 // Domain operations on tasks, addressed by id (ADR 077). Every rule about what a write does lives
 // here, so the app's commands and the agent's tools (Phase 4) get the same answer. Each runs
 // inside the caller's transaction, so a command stays one undo step.
-import { DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField, PATCHED_FIELDS, type Change, type FlagField } from '@cinnabar/filter';
+import { DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField, PATCHED_FIELDS, type Change, type FlagField, type PropId } from '@cinnabar/filter';
 import type { Changed } from '../changed';
 import { CoreError, type CoreContext } from '../context';
-import { descendantIds, getTask, propertyByKey, queryTasks, type Schema } from '../query';
+import { descendantIds, getTask, propertyByKey, queryTasks, type PropertyDef, type Schema } from '../query';
 import { inheritedLists, ownValues } from '../own-values';
 import { previewRowEdit, type RowEdit } from '../row-edit';
 import { knownOptions } from '../values';
 import {
   completeTaskTx, createTaskTx, deleteTaskTx, liveTask, moveTaskTx, normalizeTagOrThrow, openSubtasksBelow, planListDrop, reopenTaskTx, setFlagTx,
-  setPropertyTx, setTagsTx, tagsOf, updateTaskTx, type CompletionChoice, type DropPlacement, type NewTask, type SubtaskChoice, type TaskPatch,
+  setPropertyValueTx, setTagsTx, tagsOf, updateTaskTx, type CompletionChoice, type DropPlacement, type NewTask, type SubtaskChoice, type TaskPatch,
 } from '../tasks';
 export type { CompletionChoice, SubtaskChoice } from '../tasks';
 import { movingBlock, siblingsOf, type Position } from '../ordering';
@@ -191,15 +191,35 @@ export async function changeTags(tx: Tx, ctx: CoreContext, input: { ids: readonl
   await changeLists(lists, normalizedTags(raw as ListChange), (id, tags) => setTagsTx(tx, ctx, id, tags));
 }
 
-/** Changes a multi-select property's options on the tasks ([CMD-25], R6 of ADR 077). */
-export async function changeOption(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[]; key: string } & ListChange): Promise<void> {
-  const { ids, key, ...change } = input;
-  const p = propertyByKey(schema, key, { flagged: false }); // a key typed or chosen: valid keys only
+/**
+ * The property a write names by id, as the schema shows it (a valid key, the lowest id of a key two share,
+ * [DATA-39], [PROP-22]): one the person picked may since have been hidden, and is refused, not written elsewhere.
+ */
+function shownProperty(schema: Schema, id: PropId): PropertyDef {
+  const p = schema.properties.find((x) => x.id === id);
+  if (!p) throw new CoreError('That property doesn’t exist.');
+  return p;
+}
+
+/** Changes a multi-select property's options on the tasks, by the property's id ([CMD-25], R6 of ADR 077, ADR 125 decision 5). */
+export async function changeOption(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[]; id: PropId } & ListChange): Promise<void> {
+  const { ids, id, ...change } = input;
+  const p = shownProperty(schema, id);
   if (p.type !== 'multi_select') throw new CoreError(`${p.name} isn’t a multi-select property.`);
   const rows = await queryTasks(ctx, schema, { ids });
   // [DATA-12] A pick keeps only the options the property still has: an unknown one is replaced (ADR 087).
-  const lists = rows.map((r) => [r.id, knownOptions(p, Array.isArray(r[key]) ? (r[key] as string[]) : [])] as const);
-  await changeLists(lists, change as ListChange, (id, values) => setPropertyTx(tx, ctx, schema, id, key, values));
+  const lists = rows.map((r) => [r.id, knownOptions(p, Array.isArray(r[p.key]) ? (r[p.key] as string[]) : [])] as const);
+  await changeLists(lists, change as ListChange, (taskId, value) => setPropertyValueTx(tx, ctx, { property: p, taskId, value }));
+}
+
+/**
+ * [PROP-20] Sets one property's value on the tasks, by the property's id (ADR 125 decision 5): a value of its type,
+ * or null to clear it (a multi-select's own options too, [AGENT-16]); a multi-select's change otherwise is a delta.
+ */
+export async function setPropertyValue(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[]; id: PropId; value: unknown }): Promise<void> {
+  const p = shownProperty(schema, input.id);
+  if (p.type === 'multi_select' && input.value !== null) return changeOption(tx, ctx, schema, { ids: input.ids, id: p.id, ...listDelta(input.value, p.name) });
+  for (const taskId of input.ids) await setPropertyValueTx(tx, ctx, { property: p, taskId, value: input.value });
 }
 
 /**
@@ -234,11 +254,11 @@ export async function updateTask(tx: Tx, ctx: CoreContext, schema: Schema, input
   const u = readUpdate(schema, input.patch); // everything checked before anything is written
   if (Object.keys(u.patch).length) await updateTaskTx(tx, ctx, input.id, u.patch);
   for (const [f, v] of u.flags) await setFlagTx(tx, ctx, input.id, f, v);
-  for (const [key, value] of u.values) await setPropertyTx(tx, ctx, schema, input.id, key, value);
+  for (const [property, value] of u.values) await setPropertyValueTx(tx, ctx, { property, taskId: input.id, value });
   // [AGENT-16] Lists by delta, through the operations the app's commands call (ADR 129).
   const ids = [input.id];
   // Each list's whole delta at once: a remove applied after its add, as a second write, read the list without the add and undid it (R-126).
-  for (const [key, d] of u.options) await changeOption(tx, ctx, schema, { ids, key, add: d.add, remove: d.remove });
+  for (const [p, d] of u.options) await changeOption(tx, ctx, schema, { ids, id: p.id, add: d.add, remove: d.remove });
   if (u.tags === null) await setTagsTx(tx, ctx, input.id, []); // the rows the task has here, as stored (ADR 129; review F2 of effcfc5)
   else if (u.tags) await changeTags(tx, ctx, { ids, add: u.tags.add, remove: u.tags.remove });
 }
@@ -262,8 +282,8 @@ function readUpdate(schema: Schema, update: TaskUpdate) {
   return {
     patch,
     flags,
-    values: entries.filter((e) => !isDelta(e)).map(([key, value]) => [key, value] as const),
-    options: entries.filter(isDelta).map(([key, value, p]) => [key, listDelta(value, p.name)] as const),
+    values: entries.filter((e) => !isDelta(e)).map(([, value, p]) => [p, value] as const),
+    options: entries.filter(isDelta).map(([, value, p]) => [p, listDelta(value, p.name)] as const),
     tags: tags === undefined ? undefined : tags === null ? null : listDelta(tags, 'tags'),
   };
 }
@@ -287,7 +307,7 @@ export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, in
   if (!same([...own.tags].sort(), [...next.tags].sort())) await setTagsTx(tx, ctx, id, next.tags);
   for (const p of schema.properties) {
     const value = next.props[p.key];
-    if (!same(own.props[p.key], value)) await setPropertyTx(tx, ctx, schema, id, p.key, value ?? null);
+    if (!same(own.props[p.key], value)) await setPropertyValueTx(tx, ctx, { property: p, taskId: id, value: value ?? null });
   }
 }
 

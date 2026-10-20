@@ -126,7 +126,7 @@
 | [122](122-the-check-before-a-commit-measured.md) | The check before a commit, measured: no fixed 90 s budget, one structural check per commit, the type-aware lint in the full run, no repeats between full runs | accepted; superseded by 134 |
 | [123](123-test-helpers-duplicates-and-evolu-failures.md) | Test helpers, duplicates and failures only Evolu finds | accepted (1–3); 4 proposed |
 | [124](124-readers-tolerate-what-they-cant-use.md) | Readers tolerate what they can't use: settings, sorts, order keys, option colours | accepted; decision 1 built |
-| [125](125-property-commands-by-id.md) | Property commands are addressed by id | accepted; built |
+| [125](125-property-commands-by-id.md) | Property commands are addressed by id | accepted; built; amended 2026-10-20 (values by id, Q69) |
 | [126](126-edits-send-what-changed.md) | Edits send what changed | accepted; built |
 | [127](127-screens-in-the-lists-place.md) | Screens in the list's place, the sidebar's right-click, and screen switches in the queue | accepted; built |
 | [128](128-the-home-time-zone.md) | The home time zone: one synced setting, the agent's "today", and every context given its clock | accepted |
@@ -139,7 +139,7 @@
 | [135](135-the-relay-on-the-vps.md) | The relay on the VPS: its own user, a systemd service, a tunnel, and only our owner | accepted |
 | [136](136-phones-before-the-agent.md) | The phone before the agent; the web app on Cloudflare Pages | accepted |
 | [137](137-sync-on-a-device.md) | Sync on a device: the account, the relay setting, adding a device, status, pausing and deleting | accepted; decision 3 amended by 139, decision 6 by 142 and 143, decision 5 by 146, decision 9 by 147, decisions 8 and 10 by 152 |
-| [138](138-typed-command-arguments-and-changed-patches.md) | Typed command arguments, then patches only a diff can make (`Changed<T>`) | accepted |
+| [138](138-typed-command-arguments-and-changed-patches.md) | Typed command arguments, then patches only a diff can make (`Changed<T>`) | accepted; amended 2026-10-20 (Q69) |
 | [139](139-sync-is-set-up-in-a-dialog.md) | Sync is set up in a dialog, not a first-launch flow | accepted; decision 3 amended by 140 |
 | [140](140-where-the-recovery-phrase-is-kept.md) | Where the recovery phrase is kept, and what joining leaves behind | accepted |
 | [141](141-the-qr-code-library.md) | The QR code for adding a device: uqr | accepted; amended by 146 |

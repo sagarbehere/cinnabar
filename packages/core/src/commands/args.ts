@@ -17,8 +17,11 @@ import type { ThemePreference } from './theme';
 export type RowSave = Changed<RowEdit> | { title: string; values?: never; clear?: never };
 /** Setting a date field: the date (null clears it), or none to open its picker. */
 type DateArgs = { date: string | null } | undefined;
-/** Setting a property by its key: a value or a toggled option; the key alone opens its values' picker, none the properties'. */
-type PropertyArgs = { key: string; value: unknown } | { key: string; toggle: string } | { key: string } | undefined;
+/**
+ * Setting a property picked in a pane or a picker, by its id (ADR 125 decision 5, ADR 138): a value or a toggled option;
+ * the id alone opens its values' picker, none the properties'.
+ */
+type PropertyArgs = { id: PropId; value: unknown } | { id: PropId; toggle: string } | { id: PropId } | undefined;
 
 export interface CommandArgs {
   'palette.open': undefined;
@@ -45,7 +48,7 @@ export interface CommandArgs {
   'task.setDueDate': DateArgs;
   'task.setDeadline': DateArgs;
   'task.setTags': { toggle: string } | { add: readonly string[] } | undefined; // never a whole list (R-174)
-  'task.setPriority': undefined; // [CMD-07] opens its property's values; the pick sets them by key (`task.setProperty`)
+  'task.setPriority': undefined; // [CMD-07] opens its property's values; the pick sets them by id (`task.setProperty`)
   'task.setProperty': PropertyArgs;
   'task.setNotes': { notes: string };
   'task.delete': undefined;

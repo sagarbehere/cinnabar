@@ -2,7 +2,7 @@
 // [UI-51] The detail pane for several selected tasks: the fields they can share, "Mixed" where
 // they differ, and actions for all of them. Choosing a value applies it to every one ([CMD-25]).
 import { completeTasksTitle, deleteTasksTitle, selectedTasksText } from '@cinnabar/core';
-import type { DateField, FlagField } from '@cinnabar/filter';
+import type { DateField, FlagField, PropId } from '@cinnabar/filter';
 import { paneText } from '../logic/fields';
 import CommandButton from './CommandButton.vue';
 import DateFieldRow from './DateFieldRow.vue';
@@ -37,7 +37,7 @@ defineProps<{
   allDone: boolean;
 }>();
 const emit = defineEmits<{
-  'set-property': [ids: readonly string[], key: string, value: unknown];
+  'set-property': [ids: readonly string[], property: PropId, value: unknown];
   'set-flag': [ids: readonly string[], field: FlagField, value: boolean | null];
 }>();
 // [UI-61] Each control runs the command its tooltip names (ADR 101); the tags' opens the tag picker (ADR 064); the dates' are `DateFieldRow`'s.
@@ -63,12 +63,12 @@ const emit = defineEmits<{
 
     <div v-if="properties.length" class="section section-label">Properties</div>
     <div class="fields">
-      <FieldRow v-for="p in properties" :key="p.key" :label="p.name">
+      <FieldRow v-for="p in properties" :key="p.id" :label="p.name">
         <PropertyEditor
           :field="p.mixed ? { ...p, value: null, display: null } : p"
           :mixed="p.mixed"
           :subject="ids"
-          @set="(v, typedFor) => emit('set-property', typedFor, p.key, v)"
+          @set="(v, typedFor) => emit('set-property', typedFor, p.id, v)"
         />
       </FieldRow>
     </div>

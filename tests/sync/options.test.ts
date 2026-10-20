@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { taskPropId } from '../../packages/core/src/ids';
 import { changeOption, updateTask } from '../../packages/core/src/operations/tasks';
-import { optionId, readTask, storedRows, type TestCore, writtenElsewhere, runOp } from '../../packages/core/src/testing';
+import { optionId, propertyIdOf, readTask, storedRows, type TestCore, writtenElsewhere, runOp } from '../../packages/core/src/testing';
 import { twoWithTrip, type TwoReplicas } from './harness';
 
 // [DATA-40] A multi-select value as one row per chosen option (ADR 084 decision 6, ADR 087 decision 6),
@@ -25,8 +25,8 @@ describe('multi-select values under sync', () => {
   it('[DATA-40] one device adds an option while the other removes another: both edits survive on both', async () => {
     const { mac, phone, task, laptop, phoneOpt } = await twoWithTask();
     await sync.concurrently(async () => {
-      await runOp(mac, changeOption, { ids: [task], key: 'context', add: [phoneOpt] });
-      await runOp(phone, changeOption, { ids: [task], key: 'context', remove: [laptop] });
+      await runOp(mac, changeOption, { ids: [task], id: await propertyIdOf(mac, 'context'), add: [phoneOpt] });
+      await runOp(phone, changeOption, { ids: [task], id: await propertyIdOf(phone, 'context'), remove: [laptop] });
     });
     for (const t of [mac, phone]) expect(await context(t, task)).toEqual([phoneOpt]);
   });
@@ -35,7 +35,7 @@ describe('multi-select values under sync', () => {
     const { mac, phone: agent, task, laptop, phoneOpt } = await twoWithTask(); // the second replica stands for the agent's
     await sync.concurrently(async () => {
       await runOp(agent, updateTask, { id: task, patch: { props: { context: { add: [phoneOpt] } }, tags: { add: ['calls'] } } });
-      await runOp(mac, changeOption, { ids: [task], key: 'context', remove: [laptop] });
+      await runOp(mac, changeOption, { ids: [task], id: await propertyIdOf(mac, 'context'), remove: [laptop] });
     });
     for (const t of [mac, agent]) expect(await readTask(t, task)).toMatchObject({ context: [phoneOpt], tags: expect.arrayContaining(['calls']) });
   });
@@ -43,8 +43,8 @@ describe('multi-select values under sync', () => {
   it('[DATA-40] two devices add different options at once: both are kept on both', async () => {
     const { mac, phone, task, laptop, phoneOpt, errand } = await twoWithTask();
     await sync.concurrently(async () => {
-      await runOp(mac, changeOption, { ids: [task], key: 'context', add: [phoneOpt] });
-      await runOp(phone, changeOption, { ids: [task], key: 'context', add: [errand] });
+      await runOp(mac, changeOption, { ids: [task], id: await propertyIdOf(mac, 'context'), add: [phoneOpt] });
+      await runOp(phone, changeOption, { ids: [task], id: await propertyIdOf(phone, 'context'), add: [errand] });
     });
     for (const t of [mac, phone]) expect(await context(t, task)).toEqual([laptop, phoneOpt, errand]);
   });

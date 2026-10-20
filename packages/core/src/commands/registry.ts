@@ -1,7 +1,6 @@
 // The command registry: every user action is a command; shortcuts, the palette, menus and
 // context menus are all built from it ([CMD-01], [CMD-03], [CMD-04], ADR 013).
-import type { PropId } from '@cinnabar/filter';
-import type { DateField } from '@cinnabar/filter';
+import type { DateField, PropId } from '@cinnabar/filter';
 import type { CoreContext } from '../context';
 import type { LoadedProperties } from '../property-for-p';
 import type { Schema } from '../query';
@@ -46,7 +45,7 @@ export interface UiActions {
   closePane: () => void | Promise<void>;
   setExpanded: (expanded: boolean) => void | Promise<void>;
   startRename: () => void | Promise<void>;
-  openPicker: (kind: DateField | 'tags' | 'property' | 'move' | 'show-tag' | 'theme', propertyKey?: string) => void | Promise<void>;
+  openPicker: (kind: DateField | 'tags' | 'property' | 'move' | 'show-tag' | 'theme', propertyId?: PropId) => void | Promise<void>;
   /** [UI-66] A tag's tasks: All tasks (or the open view) quick-filtered to it. */
   showTag: (tag: string) => void | Promise<void>;
   editFilter: () => void | Promise<void>;

@@ -1,3 +1,4 @@
+import { propertyByKey } from './query';
 import { describe, expect, it, vi } from 'vitest';
 import { changeOption } from './operations/tasks';
 import { setSettingTx } from './settings';
@@ -159,7 +160,7 @@ describe('a row brought back loses its undone mark (ADR 089)', () => {
     const task = await t.task({ title: 'Plan trip' });
     await writeUndoWriteAgain(t, (tx) => addTagTx(tx, t.ctx, task, 'work'));
     await writeUndoWriteAgain(t, (tx) => setPropertyTx(tx, t.ctx, s, task, 'estimate', 30));
-    await writeUndoWriteAgain(t, (tx) => changeOption(tx, t.ctx, s, { ids: [task], key: 'context', add: [optionId(s, 'context', 'Phone')] }));
+    await writeUndoWriteAgain(t, (tx) => changeOption(tx, t.ctx, s, { ids: [task], id: propertyByKey(s, 'context', { flagged: false }).id, add: [optionId(s, 'context', 'Phone')] }));
     await writeUndoWriteAgain(t, (tx) => setSettingTx(tx, t.ctx, 'week_start', 7));
     for (const table of ['task_tag', 'task_prop', 'task_option'] as const) expect(await marks(t, table, { task_id: task })).toEqual([[0, null]]);
     expect(await marks(t, 'setting')).toEqual([[0, null]]);

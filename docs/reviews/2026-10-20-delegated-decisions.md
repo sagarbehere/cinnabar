@@ -19,3 +19,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** the planner needs what a child of a task inherits synchronously (the drag preview), so `loadSchema` builds a lookup. Should the writers (`applyChangesTx`, `createTaskInViewTx`, `newTaskValues`) use it too?
 - **Options:** (a) the writers read the parent's row from `tasks_v` when they write (`passedDown`), the lookup serving only the prediction; (b) the writers use the schema's lookup.
 - **Picked (a):** a schema can be older than the step (loaded before the parent was created or changed; a test did exactly that), and a stale preview costs a wrong preview while a stale write costs data. Both read `tasks_v`'s rule; the property test holds the prediction (lookup) to the write (`tasks_v`).
+
+## D3. R-127: how far `property-command-by-key` reaches
+
+- **Question:** the finding's step 5 widens the signature (a `key: string` in a property command's arguments) to every file under `commands/` and to ui's `components/**`. In ui, the pattern meets a dozen `key: string` that aren't a property's identity: list rows' keys (`TaskList.vue`) and chip keys, which a view stores by key on purpose (ADR 100).
+- **Options:** (a) widen to every file under `commands/` only, and let the type guard ui (`PropertyField.id: PropId`, `set-property`'s `PropId`, `PropertyArgs`'s `PropId`: a key no longer compiles there); (b) widen to ui as well and write a reasoned exception for each row key and chip key; (c) a narrower pattern for ui.
+- **Picked (a):** the type is the stronger guard (rule 4's order) and is where the finding says it should be; (b) would add a dozen exceptions to a rule that is wrong for them (three exceptions mean the rule should change, §7); (c) would be a pattern built for one form (lesson 8).

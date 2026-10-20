@@ -1,6 +1,6 @@
 # 125. Property commands are addressed by id
 
-- Status: **accepted (by owner, 2026-10-16, in conversation)**: the owner's answer to Q37 in `docs/reviews/2026-10-16-decisions.md` (option 1, the recommendation). Built 2026-10-16 (R-113).
+- Status: **accepted (by owner, 2026-10-16, in conversation)**: the owner's answer to Q37 in `docs/reviews/2026-10-16-decisions.md` (option 1, the recommendation). Built 2026-10-16 (R-113); decision 2 amended 2026-10-20 (Q69, R-127: `task.setProperty` by id, below).
 - Date: 2026-10-16
 - Amends: ADR 077 unit e3 (the property operations took ids; the commands in front of them still took keys)
 
@@ -27,3 +27,12 @@ Removes a race: a command now acts on the definition the person selected, whatev
 
 - All five commands are `palette: false`, so no palette path needs a key-to-id step.
 - Tests name the property by id where a command or read takes one (`propertyIdOf(t, key)` in `packages/core/src/testing.ts`, or `propertyByKey(schema, key, { flagged: true }).id`).
+
+## Amendment (2026-10-20, Q69; R-127)
+
+**Accepted (by owner, 2026-10-20, in conversation)**: Q69 of `docs/reviews/2026-10-20-decisions.md`, option 1.
+
+Decision 2 named `task.setProperty` among the places "where a key is what the person types". In the panes and the pickers nobody types a key: the value is set on a property the person picked, and holding its key across the queue let a rename or a key two properties share ([DATA-39]) move the write or lose it (R-127). So:
+
+5. **A value is set on a task's property by the property's id** wherever the property was picked: `task.setProperty { id, value | toggle }` (`id` alone opens its values), the picker (`P` opens with `propertyForP(schema).id`), the panes (`PropertyField.id`), and the operations under them (`changeOption`, a value written through `setPropertyValueTx`). Keys stay only where a person or the agent types one: filters, quick entry, a row edit's typed fields, the agent's `props`, each resolved once at that edge through `propertyByKey`.
+6. The guard `property-command-by-key` covers every file under `commands/` and ui's components.

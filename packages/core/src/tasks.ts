@@ -188,12 +188,18 @@ function encodePropertyValue(p: PropertyDef, value: unknown): SqlValue {
 export async function setPropertyTx(
   tx: Tx, ctx: CoreContext, schema: Schema, taskId: string, key: string, value: unknown, o = { touch: true },
 ): Promise<void> {
-  const p = propertyByKey(schema, key, { flagged: false }); // a key typed or chosen: valid keys only
+  const property = propertyByKey(schema, key, { flagged: false }); // a key typed: valid keys only (ADR 125)
+  await setPropertyValueTx(tx, ctx, { property, taskId, value, touch: o.touch });
+}
+
+/** [DATA-20]–[DATA-22] [DATA-40] A task's own value of the property, checked against its type; by the property itself (ADR 125 decision 5). */
+export async function setPropertyValueTx(tx: Tx, ctx: CoreContext, w: { property: PropertyDef; taskId: string; value: unknown; touch?: boolean }): Promise<void> {
+  const { property: p, taskId, value } = w;
   const encoded = encodePropertyValue(p, value);
   // [DATA-40] a multi-select is stored as one row per chosen option (ADR 087)
   if (p.type === 'multi_select') await writeOptionRows(tx, ctx, { taskId, propertyId: p.id, options: (value ?? []) as string[] });
   else await tx.upsert('task_prop', taskPropId(ctx, taskId, p.id), { task_id: taskId, property_id: p.id, value: encoded, ...revived('task_prop') });
-  if (o.touch) await tx.touch('task', taskId);
+  if (w.touch !== false) await tx.touch('task', taskId);
 }
 
 /**

@@ -1,14 +1,15 @@
 <script setup lang="ts">
 // Edits one custom property value, by type. Selects open the picker; others edit in place.
 import { formatValue, notAValueNote, parseValue } from '@cinnabar/core';
-import type { PropertyType } from '@cinnabar/filter';
+import type { PropId, PropertyType } from '@cinnabar/filter';
 import { computed, ref, useId, watch } from 'vue';
 import { useDraft } from '../logic/draft';
 import { useEnterKey } from '../logic/keymap';
 import CommandButton from './CommandButton.vue';
 
 export interface PropertyField {
-  key: string;
+  /** The property, by id: what its value is set on (ADR 125 decision 5). */
+  id: PropId;
   name: string;
   type: PropertyType;
   value: unknown;
@@ -62,7 +63,7 @@ const isPriority = computed(() => props.field.setWithP === true);
   <CommandButton
     v-if="field.type === 'select' || field.type === 'multi_select' || field.type === 'date'"
     class="picker" :label="field.name" :hide-key="!isPriority"
-    :command="isPriority ? 'task.setPriority' : 'task.setProperty'" :args="isPriority ? undefined : { key: field.key }"
+    :command="isPriority ? 'task.setPriority' : 'task.setProperty'" :args="isPriority ? undefined : { id: field.id }"
   >
     <span v-if="mixed">Mixed</span>
     <span v-else-if="field.display" :class="{ placeholder: field.unknown }">{{ field.display }}</span>

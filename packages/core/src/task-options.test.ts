@@ -6,11 +6,10 @@ import { changePropertyType, deleteProperty, updateProperty } from './operations
 import { changeOption } from './operations/tasks';
 import { ownValues } from './own-values';
 import { optionUsers, propertyUsage } from './properties';
-import type { Schema } from './query';
+import { propertyByKey, type Schema } from './query';
 import { deleteTaskTx, inTx } from './tasks';
 import { addMockProperties, optionId, readTask, storedRows, testCore, type TestCore, writtenElsewhere, runOp } from './testing';
 import { revert } from './undo-rows';
-import { propertyByKey } from './query';
 
 // [DATA-40] A multi-select value as one row per chosen option (ADR 084 decision 6, ADR 087 decision 6).
 
@@ -35,8 +34,8 @@ const wrongForm = (t: TestCore, task: string, property: PropId, list: readonly s
 
 const propValue = async (t: TestCore, task: string, property: PropId) => (await storedRows(t, 'task_prop', { task_id: task, property_id: property }))[0]?.value ?? null;
 
-const set = (t: TestCore, s: Schema, task: string, add: readonly string[]) => inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [task], key: 'context', add }));
-const unset = (t: TestCore, s: Schema, task: string, remove: readonly string[]) => inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [task], key: 'context', remove }));
+const set = (t: TestCore, s: Schema, task: string, add: readonly string[]) => inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [task], id: propertyByKey(s, 'context', { flagged: false }).id, add }));
+const unset = (t: TestCore, s: Schema, task: string, remove: readonly string[]) => inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [task], id: propertyByKey(s, 'context', { flagged: false }).id, remove }));
 
 describe('multi-select values as rows ([DATA-40])', () => {
   it('[DATA-40] each chosen option is its own row; a removed one is deleted, and choosing it again revives the same row', async () => {
@@ -69,7 +68,7 @@ describe('multi-select values as rows ([DATA-40])', () => {
   it('[DATA-40] an undo puts the rows back as they were', async () => {
     const { t, s, p, laptop, phone } = await setUp();
     const task = await t.task({ title: 'Plan trip', props: { context: [laptop] } });
-    const step = await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [task], key: 'context', toggle: phone }));
+    const step = await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [task], id: propertyByKey(s, 'context', { flagged: false }).id, toggle: phone }));
     await revert(t.ctx, step);
     expect((await readTask(t, task)).context).toEqual([laptop]);
     expect(await rows(t, task, p.id)).toEqual([[laptop, false], [phone, true]].sort());

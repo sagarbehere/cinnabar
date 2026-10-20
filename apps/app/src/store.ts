@@ -164,7 +164,7 @@ export async function createAppStore(o: AppOptions) {
     setExpanded: (expanded) => (t.active ? setExpanded(taskOfKey(t.active), expanded) : undefined),
     startRename: () => rowEditor.startRename(t.selection[0] ?? null), // [UI-69]
     // P (priority) arrives with a fixed property: go straight to its values.
-    openPicker: (kind, key) => openFor(kind, t, key),
+    openPicker: (kind, property) => openFor(kind, t, property),
     editFilter: () => openViewEditor(state.viewId, { tab: 'text' }), // `/`: the filter as text
     jumpToPinnedView: (n) => leaveEditor(async () => {
       const v = sidebarViews.value.inOrder[n - 1]; // [CMD-45]

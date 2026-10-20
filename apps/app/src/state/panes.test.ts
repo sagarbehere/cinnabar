@@ -19,7 +19,7 @@ async function tripTasks() {
   const t = await createTestStore();
   await t.store.run('property.create', { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }, { label: 'P2' }] });
   await jumpTo(t.store, 'All tasks');
-  const [p1, p2] = (await t.core.schema()).properties.find((p) => p.key === 'priority')!.options!.map((o) => o.id);
+  const [p1, p2] = (await t.core.schema()).properties.find((p) => p.name === 'Priority')!.options!.map((o) => o.id);
   const trip = await t.core.task({ title: 'Trip', deadline: '2026-10-03', someday: true, tags: ['travel'] });
   const train = await t.core.task({ title: 'Book train', parentId: trip, tags: ['travel'], props: { priority: p1 } });
   const hotel = await t.core.task({ title: 'Book hotel', parentId: trip, do_date: '2026-09-30', tags: ['travel', 'call'], props: { priority: p2 } });
@@ -57,7 +57,7 @@ describe('the side pane (ADR 112)', () => {
     await store.loadRows([seat]);
     await paneFor(store, seat);
     expect(detailShown(store)!.breadcrumb).toEqual(['Trip', 'Book train']); // from the top
-    expect(d.properties.find((p) => p.key === 'priority')).toMatchObject({ display: 'P1', unknown: false, setWithP: true });
+    expect(d.properties.find((p) => p.name === 'Priority')).toMatchObject({ display: 'P1', unknown: false, setWithP: true });
 
     await paneFor(store, trip); // its own values: nothing comes from elsewhere
     expect(detailShown(store)!.task.inherited).toEqual({});
@@ -103,7 +103,7 @@ describe('the side pane (ADR 112)', () => {
     expect(b.dates.find((x) => x.field === 'deadline')).toEqual({ field: 'deadline', mixed: false, value: '2026-10-03' });
     expect(b.dates.find((x) => x.field === 'due_date')).toEqual({ field: 'due_date', mixed: false, value: null });
     expect(b.tags).toEqual({ mixed: true, text: '#travel' });
-    expect(b.properties.find((p) => p.key === 'priority')).toMatchObject({ mixed: true, display: 'P1', setWithP: true });
+    expect(b.properties.find((p) => p.name === 'Priority')).toMatchObject({ mixed: true, display: 'P1', setWithP: true });
     // [UI-51] ADR 151: Inbox and Someday, each task's own setting: shared, or Mixed; following the parent names no value.
     expect(b.flags).toEqual([
       { field: 'inbox', own: null, mixed: false, follow: 'As parent' },

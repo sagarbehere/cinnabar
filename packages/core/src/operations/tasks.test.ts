@@ -1,6 +1,7 @@
 // Domain operations on tasks, with no command and no UI (ADR 077): what the agent's tools (Phase 4)
 // and the app's commands both call.
 import { parseFilter } from '@cinnabar/filter';
+import { propertyByKey } from '../query';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx } from '../tasks';
 import { addMockProperties, childTitles, createTestCore, liveTasks, optionId, readTask, type TestCore, runOp, writtenElsewhere } from '../testing';
@@ -9,9 +10,10 @@ import type { ChangeSet } from '../tx';
 import { seedNewAccount } from '../views';
 import { builtinViewId } from '../ids';
 import {
-  changeOption, changeTags, completeTasks, createTask, deleteTasks, moveTasks, moveToView, reopenTasks, updateTask,
+  changeOption, changeTags, completeTasks, createTask, deleteTasks, moveTasks, moveToView, reopenTasks, setPropertyValue, updateTask,
   type Completed, type CreateTask, type CreatedTask, type ListChange, type SubtaskChoice, type TaskUpdate,
 } from './tasks';
+import { createProperty, renamePropertyKey } from './properties';
 import { createView } from './views';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
@@ -242,14 +244,14 @@ describe('changeTags, changeOption and updateTask (ADR 077 unit d)', () => {
     const a = await t.task({ title: 'a', props: { context: [phone] } });
     const b = await t.task({ title: 'b' });
     const ctxOf = async (id: string) => [...(((await readTask(t, id)).context as string[] | null) ?? [])].sort();
-    await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [a, b], key: 'context', toggle: laptop }));
+    await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [a, b], id: propertyByKey(s, 'context', { flagged: false }).id, toggle: laptop }));
     expect([await ctxOf(a), await ctxOf(b)]).toEqual([[laptop, phone].sort(), [laptop]]);
-    await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [a, b], key: 'context', toggle: laptop }));
+    await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [a, b], id: propertyByKey(s, 'context', { flagged: false }).id, toggle: laptop }));
     expect([await ctxOf(a), await ctxOf(b)]).toEqual([[phone], []]);
-    await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [b], key: 'context', add: [phone, laptop] }));
-    await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [a, b], key: 'context', remove: [phone] }));
+    await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [b], id: propertyByKey(s, 'context', { flagged: false }).id, add: [phone, laptop] }));
+    await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [a, b], id: propertyByKey(s, 'context', { flagged: false }).id, remove: [phone] }));
     expect([await ctxOf(a), await ctxOf(b)]).toEqual([[], [laptop]]);
-    await expect(inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [a], key: 'energy', add: ['x'] }))).rejects.toThrow('Energy isn’t a multi-select property.');
+    await expect(inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [a], id: propertyByKey(s, 'energy', { flagged: false }).id, add: ['x'] }))).rejects.toThrow('Energy isn’t a multi-select property.');
   });
 
   it('[AGENT-12] updateTask changes the title, notes, dates, own flags and properties; empty notes are stored as none', async () => {
@@ -310,5 +312,39 @@ describe('changeTags, changeOption and updateTask (ADR 077 unit d)', () => {
     // An item both added and removed in one call is removed, as the two in turn always did.
     await inTx(t.ctx, (tx) => updateTask(tx, t.ctx, s, { id, patch: { props: { context: { add: [home], remove: [home] } } } }));
     expect(await readTask(t, id)).toMatchObject({ context: [work] });
+  });
+});
+
+describe('a value is set on the property picked, by its id (R-127, ADR 125 decision 5)', () => {
+  it('[PROP-06] a key renamed after the pick: the value lands on that property, under its new key', async () => {
+    const zone = await runOp(t, createProperty, { key: 'zone', name: 'Zone', type: 'text' });
+    const a = await t.task({ title: 'Survey' });
+    await runOp(t, renamePropertyKey, { id: zone, key: 'region' }); // between the pick and the write
+    await runOp(t, setPropertyValue, { ids: [a], id: zone, value: 'north' });
+    expect(await readTask(t, a)).toMatchObject({ region: 'north' });
+  });
+
+  it('[DATA-39] a property hidden by a twin key with a lower id since the pick: refused, and the twin is untouched', async () => {
+    const picked = await runOp(t, createProperty, { key: 'zone', name: 'Zone', type: 'text' });
+    const a = await t.task({ title: 'Survey' });
+    let n = 0;
+    let twin = t.storage.idFromString('twin 0');
+    while (twin >= picked) twin = t.storage.idFromString(`twin ${++n}`); // a lower id: it keeps the key until the repair ([DATA-39])
+    await writtenElsewhere(t, 'property_def', twin, { key: 'zone', name: 'Zone', type: 'text', order_key: 'a0', isDeleted: 0 });
+    await expect(runOp(t, setPropertyValue, { ids: [a], id: picked, value: 'north' })).rejects.toThrow('That property doesn’t exist.');
+    expect((await readTask(t, a)).zone ?? null).toBeNull(); // the twin, which now shows as `zone`, got nothing
+  });
+
+  it('[CMD-25] [AGENT-16] a multi-select by id: a whole list is refused, null clears it, a delta changes it', async () => {
+    await addMockProperties(t);
+    const s = await t.schema();
+    const context = propertyByKey(s, 'context', { flagged: false }).id;
+    const [laptop, phone] = [optionId(s, 'context', 'Laptop'), optionId(s, 'context', 'Phone')];
+    const a = await t.task({ title: 'a', props: { context: [laptop] } });
+    await expect(runOp(t, setPropertyValue, { ids: [a], id: context, value: [phone] })).rejects.toThrow('a whole list would undo a change another device made meanwhile');
+    await runOp(t, setPropertyValue, { ids: [a], id: context, value: { add: [phone] } });
+    expect((await readTask(t, a)).context).toEqual([laptop, phone]);
+    await runOp(t, setPropertyValue, { ids: [a], id: context, value: null });
+    expect((await readTask(t, a)).context).toBeNull();
   });
 });

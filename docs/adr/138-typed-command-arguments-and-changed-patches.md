@@ -1,6 +1,6 @@
 # 138. Typed command arguments, then patches only a diff can make (`Changed<T>`)
 
-- Status: **accepted (by owner, 2026-10-18, in conversation)**: option A, typed command arguments first, then `Changed<T>`; then the three open points, each as recommended (decisions 4–6)
+- Status: **accepted (by owner, 2026-10-18, in conversation)**: option A, typed command arguments first, then `Changed<T>`; then the three open points, each as recommended (decisions 4–6); amended 2026-10-20 (Q69: `task.setProperty` by id)
 - Date: 2026-10-18
 - Builds: B-02 (`docs/backlog.md`), ADR 134 decision 8's guard for lesson 4
 
@@ -44,6 +44,10 @@ The owner chose between: A, typed command arguments, then `Changed<T>`; B, `Chan
 
 - Decision 1: the type checker, on every call in product code and tests; a test with `@ts-expect-error` for an unknown id and for wrong arguments.
 - Decision 2: the type checker; the signature (tested for what it catches and lets through); a `@ts-expect-error` test that a draft passed as a patch doesn't compile. `tests/sync/edits.test.ts` keeps its two-replica tests of the real flow (open, edit elsewhere, save).
+
+## Amendment (2026-10-20, Q69; R-127)
+
+**Accepted (by owner, 2026-10-20, in conversation)**: Q69 of `docs/reviews/2026-10-20-decisions.md`, option 1. The picker held a key so that "a `P` moved while the picker is open doesn't send them to another property"; an id does that and also survives a rename or a key two properties share ([DATA-39]). `task.setProperty`'s arguments are `{ id: PropId; value } | { id: PropId; toggle } | { id: PropId }`; the picker of a property's values holds its id (ADR 125 decision 5).
 
 ## Sync impact
 

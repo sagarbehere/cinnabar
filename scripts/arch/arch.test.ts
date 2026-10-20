@@ -823,7 +823,10 @@ describe('ownership signatures (ADR 046)', () => {
     const sig = SIGNATURES.filter((x) => x.id === 'property-command-by-key');
     const text = ["add<{ key: string; edit: PropertyEdit }>({", "add<{ key?: string; on: boolean }>({", "add<{ id: string; newKey: string; confirmed?: boolean }>({"].join('\n');
     expect(scanFile('packages/core/src/commands/properties.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
-    expect(signaturesFor('packages/core/src/commands/defaults.ts', sig)).toEqual([]); // task.setProperty: a key the person picks
+    // R-127: every command file, the arguments' types too: a value is set on a picked property by its id (ADR 125 decision 5).
+    const args = ["type PropertyArgs = { key: string; value: unknown } | { key: string; toggle: string };", "type PropertyArgs = { id: PropId; value: unknown };"].join('\n');
+    expect(scanFile('packages/core/src/commands/args.ts', args, sig).hits.map((h) => h.line)).toEqual([1]);
+    expect(signaturesFor('packages/core/src/commands/defaults.ts', sig)).toEqual(sig);
   });
 
   it('only screens.ts switches the screen (ADR 127, R-77)', () => {

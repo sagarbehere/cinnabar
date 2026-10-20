@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // [UI-05] 408px, collapsible: breadcrumb, serif title (26px), notes, Do date/Due/Deadline/Tags,
 // Properties with "Edit fields", and a footer naming the last editor.
-import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField, type Status } from '@cinnabar/filter';
+import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField, type PropId, type Status } from '@cinnabar/filter';
 import { ref } from 'vue';
 import { useDraft } from '../logic/draft';
 import { paneText } from '../logic/fields';
@@ -37,7 +37,7 @@ const props = defineProps<{ task: DetailTask; breadcrumb: string[]; properties: 
 const emit = defineEmits<{
   /** ADR 055: with the id of the task it was typed for, so it is saved there whatever is selected by then. */
   update: [id: string, field: 'title' | 'notes', value: string];
-  'set-property': [id: string, key: string, value: unknown];
+  'set-property': [id: string, property: PropId, value: unknown];
   /** Sets the task's own yes/no value; null inherits again. */
   'set-flag': [id: string, field: FlagField, value: boolean | null];
   'edit-fields': [];
@@ -116,8 +116,8 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
       <button type="button" class="link" @click="emit('edit-fields')">Edit fields</button>
     </div>
     <div class="fields">
-      <FieldRow v-for="p in properties" :key="p.key" :label="p.name">
-        <PropertyEditor :field="p" :subject="[task.id]" @set="(v, [id]) => emit('set-property', id!, p.key, v)" />
+      <FieldRow v-for="p in properties" :key="p.id" :label="p.name">
+        <PropertyEditor :field="p" :subject="[task.id]" @set="(v, [id]) => emit('set-property', id!, p.id, v)" />
       </FieldRow>
     </div>
 

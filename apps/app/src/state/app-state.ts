@@ -74,7 +74,7 @@ export function createAppState(o: AppStateStart) {
      * An open picker and the target it was opened for (what is picked acts on that, ADR 055); its kind names the
      * command a pick runs (ADR 064, ADR 138); the palette runs the command picked.
      */
-    picker: null as { kind: PickerKind; key?: string; target: Target } | null,
+    picker: null as { kind: PickerKind; property?: PropId; target: Target } | null, // a property's values: by its id (ADR 125 decision 5)
     pickerTasks: [] as { id: string; title: string }[],
     pickerViews: [] as View[],
     /** R-11 The one tag list (`tag-list.ts`). */

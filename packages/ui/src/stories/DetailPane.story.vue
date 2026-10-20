@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { asPropId } from '@cinnabar/filter';
 import type { PropertyField } from '../components/PropertyEditor.vue';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import DetailPane from '../components/DetailPane.vue';
@@ -12,10 +13,10 @@ const task = {
   flags: { inbox: { own: null, effective: false, follow: 'Not set (no)' }, someday: { own: null, effective: false, follow: 'Not set (no)' } },
 };
 const properties = [
-  { key: 'priority', name: 'Priority', type: 'select', value: 'p1', display: 'P1', setWithP: true },
-  { key: 'energy', name: 'Energy', type: 'select', value: 'high', display: 'High' },
-  { key: 'estimate', name: 'Estimate', type: 'duration', value: 60, display: '1h' },
-  { key: 'context', name: 'Context', type: 'multi_select', value: ['laptop'], display: 'Laptop' },
+  { id: asPropId('p-priority'), name: 'Priority', type: 'select', value: 'p1', display: 'P1', setWithP: true },
+  { id: asPropId('p-energy'), name: 'Energy', type: 'select', value: 'high', display: 'High' },
+  { id: asPropId('p-estimate'), name: 'Estimate', type: 'duration', value: 60, display: '1h' },
+  { id: asPropId('p-context'), name: 'Context', type: 'multi_select', value: ['laptop'], display: 'Laptop' },
 ] satisfies PropertyField[];
 </script>
 

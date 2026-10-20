@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createProperty, renamePropertyKey } from '../../packages/core/src/operations/properties';
+import { setPropertyValue } from '../../packages/core/src/operations/tasks';
 import { loadSchema, queryTasks } from '../../packages/core/src/query';
 import { inTx, setPropertyTx } from '../../packages/core/src/tasks';
 import { storedRows, type TestCore, runOp } from '../../packages/core/src/testing';
@@ -43,5 +44,22 @@ describe('two properties with one key, on two replicas', () => {
     await sync.maintainAll();
     expect(await properties(phone)).toEqual(await properties(mac));
     expect((await properties(mac)).map(([, key]) => key).sort()).toEqual(['priority', 'priority_2']);
+  });
+});
+
+describe('a value set by the property\'s id while another device renames its key (R-127, ADR 125 decision 5)', () => {
+  it('[PROP-06] [SYNC-02] the value lands on the property, which has the new key on both devices', async () => {
+    const { mac, phone } = (sync = await twoReplicas());
+    const zone = await runOp(mac, createProperty, { key: 'zone', name: 'Zone', type: 'text' });
+    const task = await mac.task({ title: 'Survey the north' });
+    await sync.settled();
+    await sync.concurrently(async () => {
+      await runOp(phone, renamePropertyKey, { id: zone, key: 'region' });
+      await runOp(mac, setPropertyValue, { ids: [task], id: zone, value: 'north' });
+    });
+    for (const device of [mac, phone]) {
+      const [row] = await queryTasks(device.ctx, await loadSchema(device.ctx), { ids: [task] });
+      expect(row).toMatchObject({ region: 'north' });
+    }
   });
 });

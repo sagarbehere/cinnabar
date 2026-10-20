@@ -210,8 +210,8 @@ describe('the schema a command reads (R-112)', () => {
     await store.idle();
     rename = () => writtenElsewhere(core, 'property_def', zone, { key: 'region' });
     const first = store.run('property.create', { key: 'area', name: 'Area', type: 'text' }); // writes, then catches up
-    // Queued before the rename arrives, naming the property by its new key, as a person picks it (ADR 125: keys stay there).
-    const named = store.run('task.setProperty', { key: 'region', value: 'north' }, store.on([task]));
+    // Queued before the rename arrives, naming the property by its id, as a person picks it (ADR 125 decision 5).
+    const named = store.run('task.setProperty', { id: zone, value: 'north' }, store.on([task]));
     await first;
     await named;
     await store.idle();

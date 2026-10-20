@@ -6,10 +6,9 @@ import { isDropTarget } from '../into-view';
 import { getView, loadViews, type View } from '../views';
 import { createSidebarGroup, pinTaskAsView } from '../operations/views';
 import {
-  changeOption, changeTags, completeTasks, createTask, deleteTasks, dropTasks, editTaskInRow, indentTasks, moveAmongSiblings, moveTasks, moveToView, outdentTasks, reopenTasks, type Completed, type CreateTask, type CreatedTask,
+  changeTags, completeTasks, createTask, deleteTasks, dropTasks, editTaskInRow, indentTasks, moveAmongSiblings, moveTasks, moveToView, outdentTasks, reopenTasks, type Completed, type CreateTask, type CreatedTask,
 } from '../operations/tasks';
 import { getTask, queryTasks } from '../query';
-import { propertyForP, type LoadedProperties } from '../property-for-p';
 import { quickTaskFields, type QuickValues } from '../quick-entry';
 import type { RowSave } from './args';
 import { addDataCommands } from './data';
@@ -22,16 +21,13 @@ import { addPropertyCommands } from './properties';
 import { addSettingsCommands } from './settings';
 import { addTagCommands } from './tags';
 import { completeSubtasksQuestion } from './task-words';
+import { addPropertyValueCommands } from './property-values';
 import { addTrashAndHelp } from './trash';
 import { addViewCommands } from './views';
 import { undoable } from './undoable';
 
 /** [CMD-09] Sibling reordering only in manually sorted views. */
 const manualSort = (ctx: CommandContext) => hasSelection(ctx) && ctx.view !== undefined && isManualSort(ctx.view);
-/** [CMD-07] `P` is offered only while a property is there for it, sets that one, and is named after it (ADR 108). */
-const hasPProperty = (loaded: LoadedProperties) => propertyForP(loaded) !== undefined;
-const keyForP = (ctx: CommandContext) => propertyForP(ctx.loaded)?.key;
-const titleForP = (loaded: LoadedProperties) => propertyForP(loaded)?.name ?? 'Set the property P sets';
 
 /**
  * [CMD-44] Saves the row editor's edit of one task: the title alone as a rename; otherwise the fields, and
@@ -256,23 +252,7 @@ export function createDefaultRegistry(): CommandRegistry {
     },
   });
 
-  // [CMD-07] `P` opens the values of the property it sets (ADR 108); the pick sets them on that property by its key
-  // (`task.setProperty`), so a `P` moved while the picker is open doesn't change where they go (ADR 138).
-  add({
-    id: 'task.setPriority', title: titleForP, keys: [{ keys: 'P', when: notEditing }], when: hasSelection, needs: hasPProperty, lingers: true,
-    run: async (ctx) => ui(ctx).openPicker('property', keyForP(ctx)),
-  });
-  add({
-    id: 'task.setProperty', title: 'Set property…', keys: [{ keys: '.', when: notEditing }], when: hasSelection, lingers: true,
-    run: async (ctx, args) => {
-      // Without a value, the picker: of the property's values when the key is known (a pane's field), else of properties.
-      if (args === undefined || !('value' in args || 'toggle' in args)) return ui(ctx).openPicker('property', args?.key);
-      const schema = await ctx.schema();
-      // [CMD-25] A multi-select option: added to all, or removed from all when every one has it.
-      if ('toggle' in args) return undoable(ctx, `Set ${args.key}`, (tx) => changeOption(tx, ctx.core, schema, { ids: ctx.selection, key: args.key, toggle: args.toggle }));
-      await updateSelection(ctx, `Set ${args.key}`, { props: { [args.key]: args.value } });
-    },
-  });
+  addPropertyValueCommands(add); // in this place, so the palette's order stays
 
   add({
     id: 'task.setNotes',

@@ -1,4 +1,4 @@
-import { childTitles, propertyIdOf, readTask } from '@cinnabar/core/testing';
+import { childTitles, propertyIdOf, readTask, writtenElsewhere } from '@cinnabar/core/testing';
 import type { PickerItem } from '@cinnabar/ui/logic';
 import { describe, expect, it } from 'vitest';
 import { inboxWith, type TestStore } from './testing';
@@ -108,22 +108,38 @@ describe('the pickers (ADR 112)', () => {
     expect(t.store.pickerProps()?.items.filter((i) => 'checked' in i && i.checked).map((i) => i.value)).toEqual(['dark']);
   });
 
+  it('[PROP-06] a property’s values open while another device renames its key: the pick lands on that property (R-127, ADR 125 decision 5)', async () => {
+    const { store, core, ids } = await travelInbox(['Plan trip']);
+    await store.run('property.create', { key: 'zone', name: 'Zone', type: 'text' });
+    await selectTasks(store, ids);
+    const zone = await propertyIdOf(core, 'zone');
+    await store.run('task.setProperty', { id: zone }); // a pane's field opens its values
+    await writtenElsewhere(core, 'property_def', zone, { key: 'region' }); // synced in while it is open
+    await store.idle();
+    expect(store.pickerProps()).not.toBeNull(); // still the same property's values
+    await store.onPick('set:north');
+    await store.idle();
+    expect(await readTask(core, ids[0]!)).toMatchObject({ region: 'north' });
+  });
+
   it('[PROP-21] [PROP-20] a property’s value: Yes, No and Clear for a yes/no; a typed duration that doesn’t read leaves the picker open', async () => {
     const { store, core, ids } = await travelInbox(['Plan trip']);
     await store.run('property.create', { key: 'booked', name: 'Booked', type: 'boolean' });
     await store.run('property.create', { key: 'effort', name: 'Effort', type: 'duration' });
     await store.run('property.create', { key: 'leave', name: 'Leave', type: 'date' });
     await selectTasks(store, ids);
+    // the property picker's values are ids (ADR 125)
+    const [booked, effort, leave] = [await propertyIdOf(core, 'booked'), await propertyIdOf(core, 'effort'), await propertyIdOf(core, 'leave')];
     await store.run('task.setProperty');
     expect(labels(store)).toContain('Booked');
-    await store.onPick('booked');
+    await store.onPick(booked);
     expect(labels(store)).toEqual(['Yes', 'No', 'Clear']);
     await store.onPick('set:Yes');
     expect(store.state.picker).toBeNull();
     expect((await readTask(core, ids[0]!)).booked).toBe(true);
 
     await store.run('task.setProperty');
-    await store.onPick('effort');
+    await store.onPick(effort);
     await store.onPick('set:soon');
     expect(store.state.picker).not.toBeNull();
     await store.onPick('set:1h 30m');
@@ -131,11 +147,11 @@ describe('the pickers (ADR 112)', () => {
     expect((await readTask(core, ids[0]!)).effort).toBe(90);
 
     await store.run('task.setProperty');
-    await store.onPick('leave'); // [UI-47] a date property: the date picker
+    await store.onPick(leave); // [UI-47] a date property: the date picker
     expect(labels(store)).toEqual(['Today', 'Tomorrow', 'Next week', 'Clear']);
     await store.onPick('2026-10-02');
     await store.run('task.setProperty');
-    await store.onPick('leave');
+    await store.onPick(leave);
     expect(calendarDate(store)).toBe('2026-10-02');
   });
 

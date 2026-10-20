@@ -1,3 +1,4 @@
+import { propertyByKey } from './query';
 import { fixtureOptionId } from '@cinnabar/filter/testing';
 import fc from 'fast-check';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -138,7 +139,7 @@ describe('adding an option to an inherited multi-select ([CMD-44], [DATA-31], AD
     expect(await shown(made)).toEqual([laptop, errand]);
 
     const picked = await t.task({ title: 'Book', parentId: parent });
-    await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [picked], key: 'context', add: [phone] }));
+    await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [picked], id: propertyByKey(s, 'context', { flagged: false }).id, add: [phone] }));
     expect(await shown(picked)).toEqual([laptop, phone]);
   });
 });

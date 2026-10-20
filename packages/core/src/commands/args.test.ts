@@ -43,8 +43,10 @@ describe('command arguments', () => {
     then(date, { date: null });
     // @ts-expect-error task.setPriority takes no key: it acts on P's property (review F5)
     call('task.setPriority', { key: 'energy', value: 'High' });
-    // @ts-expect-error task.setProperty needs the key
+    // @ts-expect-error task.setProperty needs the property's id
     call('task.setProperty', { value: 3 });
+    // @ts-expect-error task.setProperty names the property by id, never by key (ADR 125 decision 5, R-127)
+    call('task.setProperty', { key: 'estimate', value: 3 });
     expect(typeof call('task.setNotes', { notes: 'x' })).toBe('function');
     expect(typeof call('task.delete')).toBe('function'); // a key or the palette runs it without
   });

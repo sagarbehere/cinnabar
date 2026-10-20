@@ -2,7 +2,7 @@ import type { ArgsOf, ArgsThen, CommandId } from './args';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CoreError } from '../context';
-import { getTask, loadSchema } from '../query';
+import { getTask, loadSchema, propertyByKey } from '../query';
 import { SCHEMA } from '@cinnabar/storage';
 import { addMockProperties, childTitles, liveTasks, optionId, propertyDef, taskByTitle, testCore, type TestCore, writtenElsewhere, runOp, propertyIdOf, storedRows, readTask } from '../testing';
 import { parseFilter, type Filter } from '@cinnabar/filter';
@@ -605,14 +605,17 @@ describe('task commands', () => {
     expect(propertyForP(await t.schema())?.key).toBe('priority');
   });
 
-  it('[UI-61] a property field runs its command with the key alone, which opens that property\'s values (ADR 064)', async () => {
+  it('[UI-61] a property field runs its command with the id alone, which opens that property\'s values (ADR 064, ADR 125)', async () => {
     const a = await t.task({ title: 'a' });
+    await addMockProperties(t);
+    const estimate = await propertyIdOf(t, 'estimate');
+    const priority = forP.properties[0]?.id; // the property `P` sets, as loaded
     const events = [
-      ...(await run('task.setProperty', { key: 'estimate' }, { selection: [a] })),
+      ...(await run('task.setProperty', { id: estimate }, { selection: [a] })),
       ...(await run('task.setProperty', undefined, { selection: [a] })),
       ...(await run('task.setPriority', undefined, { selection: [a], loaded: forP })),
     ];
-    expect(uiCalls.slice(-3)).toEqual(['picker property estimate', 'picker property', 'picker property priority']);
+    expect(uiCalls.slice(-3)).toEqual([`picker property ${estimate}`, 'picker property', `picker property ${priority}`]);
     expect(events).toEqual([]); // nothing was written
   });
 
@@ -620,7 +623,7 @@ describe('task commands', () => {
     await addMockProperties(t);
     const s = await t.schema();
     const a = await t.task({ title: 'a', props: { context: [optionId(s, 'context', 'Laptop')] } });
-    await run('task.setProperty', { key: 'context', value: null }, { selection: [a] });
+    await run('task.setProperty', { id: propertyByKey(s, 'context', { flagged: false }).id, value: null }, { selection: [a] });
     expect((await readTask(t, a)).context).toBeNull();
   });
 

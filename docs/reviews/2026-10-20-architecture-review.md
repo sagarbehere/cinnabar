@@ -114,7 +114,7 @@ Six of the eight structural findings are Phase 5 scope. The two that are Phase 4
 - **Lesson:** lesson 1 (ADR 081 fixed the readers its bug named: siblings and a new task's options) and lesson 11 (the [AGENT-16] sync test drives two devices' deltas, not one device's add and remove in one call).
 
 #### R-127 ★ Task property values are written by key from the picker and the panes: R-113 closed only for definitions
-- **Status:** open
+- **Status:** done, 2026-10-20 (Q69; ADR 125 decision 5, ADR 138 amended): `task.setProperty { id }` (`PropertyArgs` by `PropId`), `P` opens with `propertyForP(...).id`, the picker holds the id, `PropertyField.id` and the panes key and emit by id; under them `changeOption` and the new `setPropertyValue` take the id, `setPropertyValueTx` writes by the property (keys resolved once where typed: quick entry, a view's rules, the agent's `props`; the row edit writes by the property it holds). A property the schema no longer shows is refused, not written elsewhere. The signature covers every command file (D3). Tests: core (a rename between pick and write; a twin key; a multi-select by id), the app's picker across a synced rename, `tests/sync/keys.test.ts` (a rename racing a value set by id).
 - **Reviewers:** A-1, U-8.
 - **Severity:** structural (A-1 structural, U-8 debt; the higher is taken: identity by value on the commonest property write, §4 rule 5, as R-113 was rated).
 - **Evidence:**
