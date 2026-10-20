@@ -481,11 +481,11 @@ describe('ownership signatures (ADR 046)', () => {
   it('command-context-by-hand: a test builds its command context with commandContext() (R-197)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'command-context-by-hand');
     const text = [
-      'const ctx = { core: t.ctx, undo, selection: [], editing: false, loaded: NOTHING_LOADED, schema };', 'const c = { core, undo, selection, editing: false, ui, loaded: NOTHING_LOADED };', // caught
+      'const ctx = { core: t.ctx, undo, selection: [], editing: false, loaded: NOTHING_LOADED, schema };', 'const c = { core, undo, selection, editing: false, ui, loaded: NOTHING_LOADED };', 'const c = { core, editing: false, view: await getView(t.ctx, id), loaded: NOTHING_LOADED };', 'const c = { loaded: NOTHING_LOADED, ui: recorder, editing: false, core };', // caught
       'const { ctx, calls } = commandContext(t, { undo });', 'const none = { ...on, loaded: NOTHING_LOADED };', 'expect(state.editing).toBe(false);', // let through
     ].join('\n');
-    expect(scanFile('packages/core/src/x.test.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
-    expect(scanFile('tests/sync/x.test.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('packages/core/src/x.test.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+    expect(scanFile('tests/sync/x.test.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
     expect(scanFile('packages/core/src/testing.ts', text, sig).hits).toEqual([]);
   });
 

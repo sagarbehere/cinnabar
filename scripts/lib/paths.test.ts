@@ -6,7 +6,7 @@ import { signaturesFor } from '../arch/scan';
 import { SIGNATURES } from '../arch/signatures';
 import { git } from './git';
 import { fullRunOutputs } from '../test-impact/paths';
-import { countsForSpecIds, docsOnly, isCode, isTestCode, isTestFile, pathKind, TEST_CODE, TEST_CODE_PATTERN, STORY_PACKAGES, storiesCanSee, TEST_GLOBS, UNIT_TEST_GLOBS, type PathKind } from './paths';
+import { docsOnly, isSpecTest, specTestPaths, isCode, isTestCode, isTestFile, pathKind, TEST_CODE, TEST_CODE_PATTERN, STORY_PACKAGES, storiesCanSee, TEST_GLOBS, UNIT_TEST_GLOBS, type PathKind } from './paths';
 
 describe('path kinds (ADR 046)', () => {
   it('product code: packages, apps, tokens, the app page and the Tauri shell', () => {
@@ -125,11 +125,14 @@ describe('what end-to-end tests a path can affect (ADR 048, decisions 4 and 5)',
   });
 });
 
+const REPO = new URL('../..', import.meta.url).pathname;
+
 describe('test globs (R-41)', () => {
   it('a test run only by hand counts for no spec ID; one a run checks does (R-201)', () => {
-    expect(countsForSpecIds('tests/chaos/browsers.spec.ts')).toBe(false);
-    expect(countsForSpecIds('tests/chaos/replicas.test.ts')).toBe(true);
-    expect(countsForSpecIds('tests/e2e/sync-status.spec.ts')).toBe(true);
+    expect([isSpecTest('tests/chaos/browsers.spec.ts'), isSpecTest('tests/chaos/replicas.test.ts'), isSpecTest('tests/e2e/sync-status.spec.ts'), isSpecTest('scripts/lib/paths.test.ts')]).toEqual([false, true, true, false]);
+    const listed = specTestPaths(REPO);
+    expect([listed.includes('tests/chaos/browsers.spec.ts'), listed.includes('tests/e2e/sync-status.spec.ts')]).toEqual([false, true]);
+    expect(listed.every(isSpecTest)).toBe(true);
   });
 
   it('Vitest runs every unit test that spec IDs count, so none is linked but never run', () => {

@@ -126,18 +126,22 @@ const WEIGHTS: [keyof typeof EDITS, number][] = [
 const WEIGHED = WEIGHTS.flatMap(([edit, n]) => Array<keyof typeof EDITS>(n).fill(edit));
 
 /** Runs one random edit; a refusal (`CoreError`: a move into its own branch, a row gone meanwhile) is an answer, counted. */
-async function randomEdit(d: Device, r: Random, tally: { ran: number; refused: number }): Promise<void> {
+async function randomEdit(d: Device, r: Random, tally: Tally): Promise<void> {
   const name = r.pick(WEIGHED)!;
-  tally.ran++;
+  const kind = (tally[name] ??= { ran: 0, refused: 0 });
+  kind.ran++;
   try {
     await EDITS[name]!(d, r);
   } catch (e) {
     if (!(e instanceof CoreError)) throw e;
-    tally.refused++;
+    kind.refused++;
   }
 }
-/** More refusals than this share of the edits means an operation refuses what it should take: the run tested little. */
-const MAX_REFUSED = 0.5;
+/** How often each kind of edit ran, and how often it was refused. */
+type Tally = Record<string, { ran: number; refused: number }>;
+/** R-198: a kind run this often that never once succeeded refuses what it should take (undo aside: it may have nothing to undo). */
+const MIN_RUNS = 3;
+const neverSucceeded = (tally: Tally) => Object.entries(tally).filter(([name, k]) => name !== 'undo' && k.ran >= MIN_RUNS && k.refused === k.ran).map(([name, k]) => `${name} (${k.ran}×)`);
 
 /** Every stored row of every synced table (the catalogue's, R-198), as one text: what a write would change. */
 async function rowsText(t: TestCore): Promise<string> {
@@ -171,7 +175,7 @@ describe('chaos: three devices, random offline periods and concurrent edits', ()
       const devices: Device[] = DEVICES.map((name) => ({ name, core: s.devices[name]!, undo: new UndoStack(), online: true }));
       await addMockProperties(devices[0]!.core);
       await s.settled();
-      const tally = { ran: 0, refused: 0 };
+      const tally: Tally = {};
       for (let round = 0; round < ROUNDS; round++) {
         for (const d of devices) {
           if (r.next() < TOGGLE) {
@@ -184,7 +188,7 @@ describe('chaos: three devices, random offline periods and concurrent edits', ()
       }
       for (const d of devices.filter((x) => !x.online)) s.online(d.name);
       await checkConverged(s, devices);
-      expect(tally.refused, `${tally.refused} of ${tally.ran} edits refused`).toBeLessThanOrEqual(tally.ran * MAX_REFUSED);
+      expect(neverSucceeded(tally), 'kinds of edit refused every time they ran').toEqual([]);
       expect((await liveTasks(devices[0]!.core)).length, 'the run made too few tasks to test anything').toBeGreaterThan(5);
     });
   }

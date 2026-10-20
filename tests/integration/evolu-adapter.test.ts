@@ -1,3 +1,4 @@
+import { createTask } from '../../packages/core/src/operations/tasks';
 import { createAppOwner, createOwnerSecret, createRandomBytes } from '@evolu/common';
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6,7 +7,7 @@ import type { CoreContext } from '../../packages/core/src/context';
 import { coreOn } from '../../packages/core/src/testing';
 import { displayFilter } from '../../packages/core/src/display';
 import { getTask, loadSchema } from '../../packages/core/src/query';
-import { completeTaskTx, createTaskTx, inTx } from '../../packages/core/src/tasks';
+import { completeTaskTx, inTx } from '../../packages/core/src/tasks';
 import { seedNewAccount, getView } from '../../packages/core/src/views';
 import { builtinViewId } from '../../packages/core/src/ids';
 import type { StorageAdapter } from '../../packages/storage/src/adapter';
@@ -102,12 +103,12 @@ describe('Evolu adapter', () => {
     let schema = await loadSchema(ctx);
     let parent = '';
     await inTx(ctx, async (tx) => {
-      parent = await createTaskTx(tx, ctx, schema, { title: 'Evolu project' });
+      parent = (await createTask(tx, ctx, schema, { title: 'Evolu project' })).id; // as a command makes it (R-200)
     });
     schema = await loadSchema(ctx);
     let child = '';
     await inTx(ctx, async (tx) => {
-      child = await createTaskTx(tx, ctx, schema, { title: 'Evolu child', parentId: parent, do_date: FIXTURE_TODAY, tags: ['#Work'] });
+      child = (await createTask(tx, ctx, schema, { title: 'Evolu child', parentId: parent, do_date: FIXTURE_TODAY, tags: ['#Work'] })).id;
     });
     expect(await getTask(ctx, schema, child)).toMatchObject({ depth: 1, root_id: parent, tags: ['work'] });
     expect(errors).toEqual([]);

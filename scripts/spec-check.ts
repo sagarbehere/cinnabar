@@ -14,7 +14,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import fg from 'fast-glob';
 import { lastReviewDate, phaseExitProblem } from './arch/periodic';
 import { changedPaths, changesAgainstHead, commitPaths, git, gitLines } from './lib/git';
-import { countsForSpecIds, TEST_GLOBS } from './lib/paths';
+import { specTestPaths } from './lib/paths';
 import { checkCommits, checkDiff, checkSpec, type Report, type SourceFile } from './spec-check/lib';
 
 
@@ -67,7 +67,8 @@ function phaseExitReview(): string[] {
 
 const status = JSON.parse(readFileSync('docs/status.json', 'utf8')) as { phase: number };
 const strictCurrent = process.argv.includes('--phase-exit');
-const spec = checkSpec(load(['docs/spec/*.md']), load(TEST_GLOBS).filter((f) => countsForSpecIds(f.path)), status.phase, { strictCurrent });
+const tests = specTestPaths('.').map((path) => ({ path, content: readFileSync(path, 'utf8') }));
+const spec = checkSpec(load(['docs/spec/*.md']), tests, status.phase, { strictCurrent });
 const diff = diffReport();
 
 const errors = [...spec.errors, ...diff.errors, ...phaseExitReview()];

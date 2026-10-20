@@ -1,3 +1,4 @@
+import { createTask } from '../../packages/core/src/operations/tasks';
 import type { ArgsOf, CommandId } from '../../packages/core/src/commands/args';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createDefaultRegistry } from '../../packages/core/src/commands/defaults';
@@ -5,7 +6,7 @@ import { UndoStack } from '../../packages/core/src/commands/undo';
 import { exportData } from '../../packages/core/src/export';
 import { lifecycleOf } from '../../packages/core/src/lifecycle';
 import { purgeTask } from '../../packages/core/src/operations/trash';
-import { createTaskTx, deleteTaskTx, inTx, listTrash, updateTaskTx } from '../../packages/core/src/tasks';
+import { deleteTaskTx, inTx, listTrash, updateTaskTx } from '../../packages/core/src/tasks';
 import { commandContext, liveTasks, readTask, storedRows, type TestCore } from '../../packages/core/src/testing';
 import { twoReplicas, type TwoReplicas } from './harness';
 
@@ -22,7 +23,7 @@ describe('undo under sync', () => {
     const schema = await mac.schema();
     let id = '';
     const set = await inTx(mac.ctx, async (tx) => {
-      id = await createTaskTx(tx, mac.ctx, schema, { title: 'Buy milk' });
+      id = (await createTask(tx, mac.ctx, schema, { title: 'Buy milk' })).id; // as a command makes it (R-200)
     });
     undo.push({ label: 'New task “Buy milk”', set });
     await sync.settled();

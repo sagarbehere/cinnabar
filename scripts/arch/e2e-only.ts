@@ -1,7 +1,6 @@
 // ADR 046 decision 6: spec IDs whose only tests are end-to-end. ADR 115: the ones a change takes off
 // that list, compared against HEAD, with the tests that now cite each, so the author reads each test
 // against its rule before the ratchet lowers the count. Pure: file and git access live in collect.ts.
-import { matchesGlob } from 'node:path';
 import type { Change } from '../lib/git';
 import { specIdsIn } from '../lib/spec-ids';
 import { collectTestRefs, parseSpecIds, testTitles, type SourceFile } from '../spec-check/lib';
@@ -64,13 +63,13 @@ export function describeLeft(left: readonly LeftE2eOnly[]): string[] {
 }
 
 /**
- * ADR 115 decision 3: HEAD's files matching `globs`, from the working tree's (`now`) with each changed
+ * ADR 115 decision 3: HEAD's files that `matches` takes, from the working tree's (`now`) with each changed
  * file read as HEAD has it (`atHead`): changed ones replaced, added ones left out, deleted ones put back.
  */
-export function filesAtHead(now: readonly SourceFile[], changes: readonly Change[], atHead: (path: string) => string, globs: readonly string[]): SourceFile[] {
+export function filesAtHead(now: readonly SourceFile[], changes: readonly Change[], atHead: (path: string) => string, matches: (path: string) => boolean): SourceFile[] {
   const files = new Map(now.map((f) => [f.path, f.content]));
   for (const c of changes) {
-    if (!globs.some((g) => matchesGlob(c.path, g))) continue;
+    if (!matches(c.path)) continue;
     if (c.status === 'A') files.delete(c.path);
     else if (c.status === 'M' || c.status === 'T' || c.status === 'D' || c.status === 'U') files.set(c.path, atHead(c.path));
     else throw new Error(`arch:check: \`git diff --name-status\` gave ${c.status} for ${c.path}, which ADR 115's comparison doesn't read`);

@@ -1,3 +1,4 @@
+import picomatch from 'picomatch';
 import { describe, expect, it } from 'vitest';
 import { describeLeft, e2eOnlyIds, filesAtHead, leftE2eOnly, type SpecTree } from './e2e-only';
 
@@ -47,7 +48,7 @@ describe('ADR 115: the spec IDs a change takes off the e2e-only list', () => {
       { status: 'M', path: 'docs/spec/ui.md' }, { status: 'A', path: 'tests/e2e/new.spec.ts' }, { status: 'D', path: 'packages/core/src/gone.test.ts' },
       { status: 'M', path: 'scripts/x.ts' }, { status: 'D', path: 'README.md' }, { status: 'T', path: 'tests/e2e/link.spec.ts' }, { status: 'U', path: 'tests/e2e/merge.spec.ts' },
     ];
-    expect(filesAtHead(now, changes, atHead, ['docs/spec/*.md', 'packages/*/src/**/*.test.ts', 'tests/**/*.{test,spec}.ts'])).toEqual([
+    expect(filesAtHead(now, changes, atHead, picomatch(['docs/spec/*.md', 'packages/*/src/**/*.test.ts', 'tests/**/*.{test,spec}.ts']))).toEqual([
       { path: 'docs/spec/ui.md', content: 'head:docs/spec/ui.md' },
       { path: 'packages/core/src/gone.test.ts', content: 'head:packages/core/src/gone.test.ts' },
       { path: 'tests/e2e/link.spec.ts', content: 'head:tests/e2e/link.spec.ts' },
@@ -57,6 +58,6 @@ describe('ADR 115: the spec IDs a change takes off the e2e-only list', () => {
   });
 
   it('a status it doesn’t read throws rather than be dropped', () => {
-    expect(() => filesAtHead([], [{ status: 'X', path: 'docs/spec/ui.md' }], () => '', ['docs/spec/*.md'])).toThrow(/gave X for docs\/spec\/ui.md/);
+    expect(() => filesAtHead([], [{ status: 'X', path: 'docs/spec/ui.md' }], () => '', picomatch(['docs/spec/*.md']))).toThrow(/gave X for docs\/spec\/ui.md/);
   });
 });

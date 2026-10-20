@@ -2,6 +2,7 @@
  * What kind of file a repo path is, for every script that decides by path (docs/architecture.md §1:
  * script helpers live in scripts/lib). Paths are relative to the repo root, with forward slashes.
  */
+import fg from 'fast-glob';
 import picomatch from 'picomatch';
 
 /** Any test file: unit tests, end-to-end specs, and everything under tests/. */
@@ -48,13 +49,16 @@ export function isCode(path: string): boolean {
   return /^apps\/[^/]+\/src-tauri\/(src\/.+|tauri\.conf\.json|capabilities\/.+)$/.test(path);
 }
 
-/** Where tests live: what counts as a test for spec IDs (spec-check, arch:check). */
+/** Where tests live. Which of them count for spec IDs is `isSpecTest`/`specTestPaths`, the one way spec-check and arch:check read them. */
 export const TEST_GLOBS = ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', 'tests/**/*.{test,spec}.ts'];
 /** R-201: tests run only by hand (`npm run test:chaos`'s browser spec): their spec IDs count for nothing, since no run checks them. */
 const BY_HAND_TESTS = ['tests/chaos/**/*.spec.ts'];
-/** Whether a test file's spec IDs count (TEST_GLOBS, less BY_HAND_TESTS). */
+const inTestGlobs = picomatch(TEST_GLOBS);
 const byHand = picomatch(BY_HAND_TESTS);
-export const countsForSpecIds = (path: string): boolean => !byHand(path);
+/** Whether a file's spec IDs count: a test (TEST_GLOBS) that a run checks (not BY_HAND_TESTS). */
+export const isSpecTest = (path: string): boolean => inTestGlobs(path) && !byHand(path);
+/** The test files whose spec IDs count, under `cwd`, sorted. */
+export const specTestPaths = (cwd: string): string[] => fg.sync(TEST_GLOBS, { cwd, ignore: ['**/node_modules/**', ...BY_HAND_TESTS] }).sort();
 
 /** The unit tests Vitest runs (`vitest.config.ts`): every `.test.ts` of TEST_GLOBS, and the scripts' own. */
 export const UNIT_TEST_GLOBS = ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', 'scripts/**/*.test.ts', 'tests/**/*.test.ts'];
