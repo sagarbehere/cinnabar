@@ -117,7 +117,7 @@ export async function createAppStore(o: AppOptions) {
     state, core, schema, view, clock: o.clock, localState: o.localState,
   });
   const tagNames = computed(() => state.tags.map((u) => u.tag));
-  const { showScreen, toList, closeScreen, openTrash, openHelp, moveInTrash, trashRows, trashActions } = createScreens({ state, core, timeZone: o.clock.timeZone, post, onRefresh });
+  const { showScreen, toList, closeScreen, openTrash, openHelp, moveInTrash, trashRows, trashActions } = createScreens({ state, core, post, onRefresh });
   // [SYNC-03] ADR 057: the storage's change signal is the one trigger for a refresh (`changes.ts`), subscribed at start.
   const changes = trackChanges({ post, refresh, maintenance: async () => showRepairs(await maintenance(core)) });
   /** [CMD-45] The views as the sidebar shows them, and a view's ⌘1–9 key; [UI-04] [VIEW-17] the sidebar, the list's header and the notice above it. */

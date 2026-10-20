@@ -66,18 +66,18 @@ export const UPDATE_CHECK_MS = 15 * 60_000;
 export const TODAY_CHECK_MS = 60_000;
 
 /**
- * [DATA-03] ADR 073: today advances on its own. `check()` asks the clock for today, every
- * `TODAY_CHECK_MS` and whenever the app calls it (the window shown again); `changed` runs only when
- * the date differs from the last one seen, so a refresh happens once a day, not once a minute.
+ * [DATA-03] ADR 073: today advances on its own. `check()` asks for the day (core's `dayOf`: the date and the
+ * zone, decision 10), every `TODAY_CHECK_MS` and whenever the app calls it (the window shown again); `changed`
+ * runs only when it differs from the last one seen, so a refresh happens once a day, not once a minute.
  */
-export function createTodayTick(o: { timers: Timers; today: () => string; changed: (today: string) => void }) {
-  let last = o.today();
+export function createTodayTick(o: { timers: Timers; day: () => string; changed: (day: string) => void }) {
+  let last = o.day();
   let handle: unknown;
   const check = () => {
-    const today = o.today();
-    if (today === last) return;
-    last = today;
-    o.changed(today);
+    const day = o.day();
+    if (day === last) return;
+    last = day;
+    o.changed(day);
   };
   const schedule = () => {
     handle = o.timers.set(() => {

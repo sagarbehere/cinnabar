@@ -8,8 +8,8 @@ export interface Clock {
   now: () => string;
   /** Today in the clock's time zone ([DATA-03]). */
   today: () => IsoDate;
-  /** IANA time zone, e.g. `Asia/Kolkata`: the device's own. */
-  timeZone: string;
+  /** IANA time zone, e.g. `Asia/Kolkata`: the device's own as it is now (ADR 073 decision 10), or the clock's fixed one. */
+  readonly timeZone: string;
   /** The instant (ISO 8601 UTC) at which a date starts in the clock's zone. */
   dayStart: (date: IsoDate) => string;
 }
@@ -56,8 +56,29 @@ export function zonedClock(timeZone: string, now: () => string = () => new Date(
   return { now, timeZone, today: () => localIsoDate(now(), timeZone), dayStart: (d) => dayStartIn(d, timeZone) };
 }
 
+/** The host's time zone as it is now: a device that travels changes it while the app runs (Q90). */
+const hostZone = () => new Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/**
+ * [DATA-03] ADR 073 decision 10: a clock in the device's zone, read each time it is asked, so today, the day start
+ * and the zone move together when the device's zone changes. `zone` stands in for the host's in tests.
+ */
+export function deviceClock(zone: () => string = hostZone, now: () => string = () => new Date().toISOString()): Clock {
+  return {
+    now,
+    get timeZone() {
+      return zone();
+    },
+    today: () => localIsoDate(now(), zone()),
+    dayStart: (d) => dayStartIn(d, zone()),
+  };
+}
+
 /** The device's clock, in the device's zone. */
-export const systemClock: Clock = zonedClock(new Intl.DateTimeFormat().resolvedOptions().timeZone);
+export const systemClock: Clock = deviceClock();
+
+/** [DATA-03] What changes when a new day begins for a clock: its date, or its zone (ADR 073 decision 10). */
+export const dayOf = (clock: Clock): string => `${clock.today()} ${clock.timeZone}`;
 
 /**
  * A clock moved to another day (dev and E2E, `?today=`; ADR 073): today is that day, and now is
@@ -65,5 +86,12 @@ export const systemClock: Clock = zonedClock(new Intl.DateTimeFormat().resolvedO
  */
 export function clockOnDay(today: IsoDate, base: Clock = systemClock): Clock {
   const shift = Date.parse(base.dayStart(today)) - Date.parse(base.dayStart(base.today()));
-  return { ...base, now: () => new Date(Date.parse(base.now()) + shift).toISOString(), today: () => today };
+  return {
+    now: () => new Date(Date.parse(base.now()) + shift).toISOString(),
+    today: () => today,
+    get timeZone() {
+      return base.timeZone; // read through, never copied: the device's may change
+    },
+    dayStart: (d) => base.dayStart(d),
+  };
 }

@@ -12,8 +12,6 @@ export interface ScreenDeps {
   onRefresh: OnRefresh;
   state: AppState;
   core: CoreContext;
-  /** The clock's time zone: when a row was deleted, as the Trash shows it. */
-  timeZone: string;
   post: Runner['post'];
 }
 
@@ -81,7 +79,10 @@ export function createScreens(d: ScreenDeps) {
     state.trash.selected = moveCursor(state.trash.items.map((i) => i.id), state.trash.selected, delta);
   }
 
-  const trashRows = computed(() => state.trash.items.map((i) => ({ id: i.id, title: i.title, subtasks: i.subtasks, when: formatDeletedAt(i.deletedAt, state.today, d.timeZone) })));
+  const trashRows = computed(() => {
+    const zone = d.core.clock.timeZone; // the device's as it is now (ADR 073 decision 10), read once for the list
+    return state.trash.items.map((i) => ({ id: i.id, title: i.title, subtasks: i.subtasks, when: formatDeletedAt(i.deletedAt, state.today, zone) }));
+  });
 
   /** A click on a Trash row selects it; its buttons and menu, and Empty trash, are CommandButtons (ADR 132). */
   const trashActions = {

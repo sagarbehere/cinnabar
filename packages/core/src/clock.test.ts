@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { clockOnDay, dayStartIn, localIsoDate, localTimeOfDay, zonedClock, type Clock } from './clock';
+import { clockOnDay, dayOf, dayStartIn, deviceClock, localIsoDate, localTimeOfDay, zonedClock, type Clock } from './clock';
 import type { CoreOptions } from './context';
 
 describe('the clock (ADR 073)', () => {
@@ -63,6 +63,34 @@ describe('the clock (ADR 073)', () => {
     expect(localIsoDate(day.now(), day.timeZone)).toBe('2026-09-27');
     now = '2026-10-11T07:16:00.000Z';
     expect(day.now()).toBe('2026-09-27T07:16:00.000Z');
+  });
+});
+
+describe('the device’s clock follows its zone (ADR 073 decision 10, Q90)', () => {
+  it('[DATA-03] a device whose zone changes while the app runs gets the new zone’s today, day start and zone, at once', () => {
+    let zone = 'Asia/Kolkata';
+    const now = '2026-09-26T20:00:00.000Z'; // 01:30 on the 27th in Kolkata, 13:00 on the 26th in Los Angeles
+    const clock = deviceClock(() => zone, () => now);
+    expect([clock.today(), clock.timeZone, clock.dayStart('2026-09-27')]).toEqual(['2026-09-27', 'Asia/Kolkata', '2026-09-26T18:30:00.000Z']);
+    zone = 'America/Los_Angeles';
+    expect([clock.today(), clock.timeZone, clock.dayStart('2026-09-27')]).toEqual(['2026-09-26', 'America/Los_Angeles', '2026-09-27T07:00:00.000Z']);
+  });
+
+  it('[DATA-03] a clock moved to another day reads the zone through, never a copy', () => {
+    let zone = 'Asia/Kolkata';
+    const day = clockOnDay('2026-09-27', deviceClock(() => zone, () => '2026-09-26T20:00:00.000Z'));
+    zone = 'UTC';
+    expect([day.timeZone, day.dayStart('2026-09-27'), day.today()]).toEqual(['UTC', '2026-09-27T00:00:00.000Z', '2026-09-27']);
+  });
+
+  it('[DATA-03] a new day for the tick is a new date, or a new zone on the same date', () => {
+    let zone = 'Europe/Berlin';
+    const clock = deviceClock(() => zone, () => '2026-09-27T10:00:00.000Z');
+    const before = dayOf(clock);
+    zone = 'Europe/Paris'; // the same date there
+    expect(clock.today()).toBe('2026-09-27');
+    expect(dayOf(clock)).not.toBe(before);
+    expect(dayOf(zonedClock('Asia/Kolkata', () => '2026-09-27T10:00:00.000Z'))).toBe(dayOf(zonedClock('Asia/Kolkata', () => '2026-09-27T11:00:00.000Z')));
   });
 });
 
