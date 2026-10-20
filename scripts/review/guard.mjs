@@ -1,6 +1,7 @@
 // What ADR 046 forbids an agent to do: skip or turn off the git hooks, or edit the architecture
 // baseline by hand. Used by the Claude Code PreToolUse hook (guard-hook.mjs), for Bash and for the
-// file-editing tools. Every rule reads a command line through one parser, `commands()` (R-163).
+// file-editing tools. Every rule reads a command line through one parser, `commands()`, walked with nested scripts and
+// the directory each command runs in (`walk`, R-163).
 import { homedir } from 'node:os';
 import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +12,8 @@ const REPO = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, '')
 
 /**
  * The simple commands in a shell line, each as its words with quotes removed (a quoted `|` or `;`
- * stays inside its word; an unquoted backslash is kept). Heredoc bodies are dropped; `(` (so `$(` too) and backticks start a new command.
+ * stays inside its word; an unquoted backslash is kept). Heredoc bodies are dropped; `(` (so `$(` too) and backticks
+ * start a new command. Each carries `depth`, how many subshells it is inside, and `piped`, whether a `|` feeds it.
  */
 function commands(line) {
   const text = line.replace(/<<-?\s*'?(\w+)'?[\s\S]*?\n\1\b/g, '');
@@ -19,13 +21,16 @@ function commands(line) {
   let words = [];
   let word = null;
   let quote = null;
+  let depth = 0;
+  let piped = false;
+  let backtick = false;
   const endWord = () => {
     if (word !== null) words.push(word);
     word = null;
   };
   const endCommand = () => {
     endWord();
-    if (words.length) out.push(words);
+    if (words.length) out.push(Object.assign(words, { depth, piped }));
     words = [];
   };
   for (let i = 0; i < text.length; i++) {
@@ -40,7 +45,13 @@ function commands(line) {
     } else if (ch === '\\') {
       word = (word ?? '') + ch + (text[i + 1] ?? ''); // kept: an unquoted `\b` is refused too (ADR 118)
       i++;
-    } else if (/[;&|()`\n]/.test(ch)) endCommand();
+    } else if (/[;&|()`\n]/.test(ch)) {
+      endCommand();
+      piped = ch === '|' && text[i + 1] !== '|' && text[i - 1] !== '|';
+      if (ch === '`') backtick = !backtick;
+      if (ch === '(' || (ch === '`' && backtick)) depth++;
+      else if (ch === ')' || ch === '`') depth = Math.max(0, depth - 1);
+    }
     else if (/\s/.test(ch)) endWord();
     else word = (word ?? '') + ch;
   }
@@ -49,35 +60,67 @@ function commands(line) {
 }
 
 const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh']);
-/** Words that run the command after them: `env`, `time`, a loop's `do`, `timeout <n>`, … */
-const RUNNERS = new Set(['then', 'do', 'else', 'time', 'env', 'xargs', 'nice', 'exec', 'nohup', 'command', 'sudo']);
+/** Words that run the command after them (`env`, `time`, a loop's `do`, `timeout <n>`, …), and their options that take a value. */
+const RUNNERS = {
+  then: [], do: [], else: [], nohup: [], command: [], exec: ['-a'], time: ['-o', '-f'], nice: ['-n', '--adjustment'],
+  env: ['-u', '--unset', '-C', '--chdir', '-S', '--split-string'], sudo: ['-u', '-g', '-C', '-h', '-p', '-U'],
+  xargs: ['-I', '-n', '-P', '-L', '-s', '-d', '-E', '-a'], timeout: ['-s', '--signal', '-k', '--kill-after'],
+};
 const isAssignment = (w) => /^\w+=/.test(w);
+/** A program's name as the shell finds it: `\git` and `/usr/bin/git` are git. */
+const programName = (word) => (word === undefined ? '' : basename(word.replace(/^\\/, '')));
 
-/** A command's environment assignments, and its words from the program on. */
+/** A command's environment assignments, and its words from the program on (past runners and their options). */
 function program(words) {
   const env = [];
   let at = 0;
   while (at < words.length) {
+    const runner = Object.hasOwn(RUNNERS, words[at]) ? words[at] : null;
     if (isAssignment(words[at])) env.push(words[at++]);
-    else if (RUNNERS.has(words[at])) at++;
-    else if (words[at] === 'timeout') at += 2;
-    else break;
+    else if (runner) {
+      at++;
+      while (words[at]?.startsWith('-')) at += RUNNERS[runner].includes(words[at]) ? 2 : 1;
+      if (runner === 'timeout') at++; // the duration
+    } else break;
   }
   return { env, words: words.slice(at) };
 }
 
-/** Every simple command in a line, a shell's `-c` body and `eval`'s words expanded in their place (R-163). */
-function allCommands(line) {
-  return commands(line).flatMap((raw) => {
+/** What a shell runs as a script: its `-c` body, a here-string, or what `echo`/`printf` pipes into it; `eval`'s words. */
+function scriptOf(words, raw, before) {
+  const name = programName(words[0]);
+  if (name === 'eval') return words.slice(1).join(' ');
+  if (!SHELLS.has(name)) return null;
+  const flag = words.findIndex((w, i) => i > 0 && /^-[a-zA-Z]*c[a-zA-Z]*$/.test(w));
+  if (flag > 0) return words[flag + 1] ?? null;
+  const here = words.indexOf('<<<');
+  if (here > 0) return words[here + 1] ?? null;
+  const feeder = before && program(before).words;
+  if (raw.piped && feeder && ['echo', 'printf'].includes(programName(feeder[0]))) return feeder.slice(1).filter((w) => !/^-[a-zA-Z]+$/.test(w)).join(' ');
+  return null;
+}
+
+/**
+ * Calls `visit(raw, dir)` for every simple command in a line, a nested script's commands in its place (R-163),
+ * with the directory each runs in: a `cd` holds until its subshell or nested script ends. Returns the first non-null answer.
+ */
+function walk(line, cwd, visit) {
+  const dirs = [cwd];
+  let before = null;
+  for (const raw of commands(line)) {
+    while (dirs.length > raw.depth + 1) dirs.pop();
+    while (dirs.length < raw.depth + 1) dirs.push(dirs.at(-1));
+    const dir = dirs.at(-1);
+    const found = visit(raw, dir);
+    if (found !== null) return found;
     const { words } = program(raw);
-    const name = words[0] === undefined ? '' : basename(words[0]);
-    let body = null;
-    if (SHELLS.has(name)) {
-      const flag = words.findIndex((w, i) => i > 0 && /^-[a-zA-Z]*c[a-zA-Z]*$/.test(w));
-      if (flag > 0) body = words[flag + 1] ?? null;
-    } else if (name === 'eval') body = words.slice(1).join(' ');
-    return body === null ? [raw] : [raw, ...allCommands(body)];
-  });
+    const script = scriptOf(words, raw, before);
+    const nested = script === null ? null : walk(script, dir, visit);
+    if (nested !== null) return nested;
+    if (words[0] === 'cd') dirs[dirs.length - 1] = words[1] === undefined ? homedir() : pathFrom(dir, words[1]);
+    before = raw;
+  }
+  return null;
 }
 
 /** git's options before the subcommand that take their value as the next word. */
@@ -85,19 +128,21 @@ const GIT_VALUE_OPTIONS = new Set(['-C', '-c', '--git-dir', '--work-tree', '--na
 
 /** A git command's parts: the directories `-C` moves to, the `-c` settings, the subcommand and its arguments. */
 function gitParts(words) {
-  if (words[0] === undefined || basename(words[0]) !== 'git') return null;
+  if (programName(words[0]) !== 'git') return null;
   const dirs = [];
   const configs = [];
+  let gitDir = null;
   let at = 1;
   while (words[at]?.startsWith('-')) {
-    const option = words[at];
-    if (GIT_VALUE_OPTIONS.has(option)) {
-      if (option === '-C') dirs.push(words[at + 1] ?? '');
-      if (option === '-c') configs.push(words[at + 1] ?? '');
-      at += 2;
-    } else at += 1;
+    const [option, joined] = words[at].split(/=(.*)/s);
+    const value = joined ?? (GIT_VALUE_OPTIONS.has(option) ? (words[at + 1] ?? '') : null);
+    if (option === '-C') dirs.push(value);
+    // `--config-env=<key>=<variable>`: the value is the variable's, unknown here.
+    if (option === '-c' || option === '--config-env') configs.push(option === '-c' ? value : `${value.split('=')[0]}=?`);
+    if (option === '--git-dir' || option === '--work-tree') gitDir = value;
+    at += joined === undefined && GIT_VALUE_OPTIONS.has(option) ? 2 : 1;
   }
-  return { dirs, configs, sub: words[at] ?? '', args: words.slice(at + 1) };
+  return { dirs, configs, gitDir, sub: words[at] ?? '', args: words.slice(at + 1) };
 }
 
 /** The git subcommands that run hooks `--no-verify` skips. */
@@ -116,10 +161,10 @@ function skipsHooks(git) {
     if (arg === '--') break;
     if (isNoVerify(arg)) return true;
     if (git.sub !== 'commit' || !/^-[a-zA-Z]+$/.test(arg)) continue;
-    for (const letter of arg.slice(1)) {
-      if (letter === 'n') return true;
-      if (COMMIT_VALUE_LETTERS.has(letter)) {
-        if (arg.endsWith(letter)) i++; // the value is the next word
+    for (let k = 1; k < arg.length; k++) {
+      if (arg[k] === 'n') return true;
+      if (COMMIT_VALUE_LETTERS.has(arg[k])) {
+        if (k === arg.length - 1) i++; // the value is the next word; else the rest of the cluster is
         break;
       }
     }
@@ -131,15 +176,19 @@ function skipsHooks(git) {
 const pathFrom = (dir, path) => resolve(dir, path.replace(/^~(?=\/|$)/, homedir()));
 const inside = (path, root) => path === root || path.startsWith(`${root}/`);
 
-/** Whether a git command acts on this repository: from `dir`, moved by its `-C`s. */
-const inThisRepo = (git, dir) => inside(git.dirs.reduce(pathFrom, dir), REPO);
+/** Whether a git command acts on this repository: from `dir`, moved by its `-C`s, or named by `--git-dir`/`GIT_DIR`. */
+function inThisRepo(git, dir, env) {
+  const from = git.dirs.reduce(pathFrom, dir);
+  const gitDir = git.gitDir ?? env.find((w) => w.startsWith('GIT_DIR='))?.slice('GIT_DIR='.length);
+  return inside(gitDir === undefined ? from : pathFrom(from, gitDir), REPO);
+}
 
 /** `core.hooksPath` set to anything but this repository's own hooks directory, where lefthook installs. */
-function setsHooksPath(git, dir) {
+function setsHooksPath(git, dir, env) {
   const ownHooks = (value) => pathFrom(git.dirs.reduce(pathFrom, dir), value) === `${REPO}/.git/hooks`;
   for (const config of git.configs) {
     const [key, value] = config.split(/=(.*)/s);
-    if (/^core\.hookspath$/i.test(key) && !ownHooks(value ?? '')) return inThisRepo(git, dir);
+    if (/^core\.hookspath$/i.test(key) && !ownHooks(value ?? '')) return inThisRepo(git, dir, env);
   }
   if (git.sub !== 'config') return false;
   const args = git.args[0] === 'set' ? git.args.slice(1) : git.args;
@@ -148,11 +197,12 @@ function setsHooksPath(git, dir) {
   if (key < 0 || args.includes('--unset') || args.includes('--unset-all') || args.includes('--get')) return false;
   const value = args.slice(key + 1).find((a) => !a.startsWith('-'));
   if (value === undefined || ownHooks(value)) return false;
-  return global || inThisRepo(git, dir);
+  return global || inThisRepo(git, dir, env);
 }
 
-/** What turns lefthook off for a command: `LEFTHOOK=0` and its spellings, `LEFTHOOK_EXCLUDE`. */
-const lefthookOff = (w) => /^LEFTHOOK=(0|false|no|off)$/i.test(w) || /^LEFTHOOK_EXCLUDE=/.test(w);
+/** An assignment that turns the hooks off: `LEFTHOOK=0` and its spellings, `LEFTHOOK_EXCLUDE`, a hooks path by git's environment. */
+const hooksOffByEnv = (w) =>
+  /^LEFTHOOK=(0|false|no|off)$/i.test(w) || /^LEFTHOOK_EXCLUDE=/.test(w) || /^GIT_CONFIG_KEY_\d+=core\.hookspath$/i.test(w) || /^GIT_CONFIG_PARAMETERS=.*core\.hookspath/i.test(w);
 
 /** The files a command writes or removes: redirections, and the targets of the tools that change files. */
 function writtenPaths(words) {
@@ -161,10 +211,15 @@ function writtenPaths(words) {
     const redirect = /^\d*>>?(.*)$/.exec(w) ?? /[^>]>>?([^>]+)$/.exec(w);
     if (redirect) paths.push(redirect[1] || (words[i + 1] ?? ''));
   });
-  const name = words[0] === undefined ? '' : basename(words[0]);
+  const name = programName(words[0]);
   const args = words.slice(1).filter((a) => !a.startsWith('-') && !a.includes('>'));
   if (['rm', 'mv', 'tee', 'truncate', 'unlink', 'rmdir', 'chmod', 'shred'].includes(name)) paths.push(...args);
-  if (['cp', 'ln', 'install', 'rsync'].includes(name)) paths.push(...args.slice(-1));
+  if (['cp', 'ln', 'install', 'rsync'].includes(name)) {
+    const target = words.findIndex((w) => w === '-t' || w === '--target-directory');
+    paths.push(...(target > 0 ? [words[target + 1] ?? ''] : args.slice(-1)));
+  }
+  // `find` that deletes or runs a command on what it finds: what it starts from.
+  if (name === 'find' && words.some((w) => w === '-delete' || w === '-exec' || w === '-execdir')) paths.push(...words.slice(1, words.findIndex((w, i) => i > 0 && w.startsWith('-'))));
   if ((name === 'sed' || name === 'perl') && words.some((w) => /^-[a-zA-Z]*i/.test(w))) paths.push(...args);
   return paths;
 }
@@ -174,29 +229,28 @@ const INLINE_CODE = { node: ['-e', '-p', '--eval', '--print'], python: ['-c'], p
 const WRITES_IN_CODE = /writeFile|appendFile|createWriteStream|copyFile|rename|unlink|rmSync|\bopen\(|write_text|\.write\(/;
 /** Inline code that names a file and writes something. */
 function codeWrites(words, file) {
-  const flags = INLINE_CODE[words[0] === undefined ? '' : basename(words[0])];
+  const flags = INLINE_CODE[programName(words[0])];
   if (!flags) return false;
   return words.some((w, i) => i > 0 && flags.includes(words[i - 1]) && file.test(w) && WRITES_IN_CODE.test(w));
 }
 
-/** Why a shell command is refused, or null when it may run. `cwd`: where the shell starts (this repository when unknown). */
-export function refusal(command, cwd = REPO) {
-  let dir = cwd;
-  for (const raw of allCommands(command)) {
-    const { env, words } = program(raw);
-    const git = gitParts(words);
-    if (git && skipsHooks(git)) return 'it skips the git hooks';
-    if (env.some(lefthookOff) || (words[0] === 'export' && words.some(lefthookOff))) return 'it turns the git hooks off';
-    if (git && setsHooksPath(git, dir)) return 'it turns the git hooks off';
-    if (words.some((w) => basename(w) === 'lefthook') && words.includes('uninstall')) return 'it turns the git hooks off';
-    const written = writtenPaths(words).map((p) => pathFrom(dir, p));
-    if (written.some((p) => inside(p, `${REPO}/.git/hooks`)) || codeWrites(words, /\.git\/hooks/)) return 'it turns the git hooks off';
-    // Checking out a side in a merge is allowed: arch:check compares the content with the committed one anyway.
-    if (written.some((p) => BASELINE.test(p)) || codeWrites(words, BASELINE)) return 'it edits the architecture baseline by hand';
-    if (words[0] === 'cd' && words[1] !== undefined) dir = pathFrom(dir, words[1]);
-  }
+/** Why one simple command, run in `dir`, is refused, or null. */
+function commandRefusal(raw, dir) {
+  const { env, words } = program(raw);
+  const git = gitParts(words);
+  if (git && skipsHooks(git)) return 'it skips the git hooks';
+  if (env.some(hooksOffByEnv) || (words[0] === 'export' && words.some(hooksOffByEnv))) return 'it turns the git hooks off';
+  if (git && setsHooksPath(git, dir, env)) return 'it turns the git hooks off';
+  if (words.some((w) => programName(w) === 'lefthook') && words.includes('uninstall')) return 'it turns the git hooks off';
+  const written = writtenPaths(words).map((p) => pathFrom(dir, p));
+  if (written.some((p) => inside(p, `${REPO}/.git/hooks`)) || codeWrites(words, /\.git\/hooks/)) return 'it turns the git hooks off';
+  // Checking out a side in a merge is allowed: arch:check compares the content with the committed one anyway.
+  if (written.some((p) => BASELINE.test(p)) || codeWrites(words, BASELINE)) return 'it edits the architecture baseline by hand';
   return null;
 }
+
+/** Why a shell command is refused, or null when it may run. `cwd`: where the shell starts (this repository when unknown). */
+export const refusal = (command, cwd = REPO) => walk(command, cwd, commandRefusal);
 
 /** ADR 114: the tools a test or check runs with. */
 const TEST_TOOLS = new Set(['npx', 'tsc', 'tsc6', 'vitest', 'playwright']);
@@ -208,7 +262,7 @@ const TEST_TOOLS = new Set(['npx', 'tsc', 'tsc6', 'vitest', 'playwright']);
  * `env`, `xargs`, `nice`, `exec`, `timeout <n>`), also inside `sh -c`; quoted text and heredocs don't count.
  */
 export function startsTestTool(command) {
-  return allCommands(command).some((raw) => TEST_TOOLS.has(program(raw).words[0] ?? ''));
+  return walk(command, REPO, (raw) => (TEST_TOOLS.has(program(raw).words[0] ?? '') ? true : null)) === true;
 }
 
 /** ADR 114: why a command is refused while `run` (the full run holding the lock, or null) goes. */
@@ -232,22 +286,22 @@ const GREP_VALUE_OPTIONS = new Set(['-e', '-f', '--regexp', '--file']);
  * Extended regexes have no `\b`, so the search matches nothing and reads as "nothing there".
  */
 export function searchRefusal(line) {
-  for (const raw of commands(line)) {
-    const words = raw.slice(raw.findIndex((w) => !isAssignment(w)));
+  return walk(line, REPO, (raw) => {
+    const { words } = program(raw);
     let args;
-    if (words[0] === 'grep' || words[0] === 'egrep') args = words.slice(1);
+    if (programName(words[0]) === 'grep' || programName(words[0]) === 'egrep') args = words.slice(1);
     else {
       const git = gitParts(words);
-      if (git?.sub !== 'grep') continue;
+      if (git?.sub !== 'grep') return null;
       args = git.args;
     }
     // A word after an option that takes one (`-e -E`: the pattern is "-E") is a value, not a flag.
     const flags = args.filter((a, i) => /^-[a-zA-Z]+$/.test(a) && !GREP_VALUE_OPTIONS.has(args[i - 1] ?? ''));
-    const extended = words[0] === 'egrep' || args.includes('--extended-regexp') || flags.some((f) => f.includes('E'));
+    const extended = programName(words[0]) === 'egrep' || args.includes('--extended-regexp') || flags.some((f) => f.includes('E'));
     const perl = args.includes('--perl-regexp') || flags.some((f) => f.includes('P'));
     if (extended && !perl && args.some((a) => a.includes('\\b'))) {
       return 'an extended regex (`grep -E`, `git grep -E`) has no `\\b`, so this search matches nothing; use `-w` for a whole word, or `-P` (ADR 118)';
     }
-  }
-  return null;
+    return null;
+  });
 }

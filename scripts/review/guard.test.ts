@@ -17,12 +17,14 @@ describe('the agent guard (ADR 046)', () => {
   it('refuses the forms that got past it (R-163): a prefix of the flag, a nested shell, a hooks path set any way, lefthook uninstalled, the hooks removed', () => {
     const skips = [
       'git commit --no-verif -m x', 'git push --no-v', `git commit -m x ${NO_VERIFY.slice(0, 7)}`,
-      'sh -c "git commit -n -m x"', `bash -lc 'git push ${NO_VERIFY}'`, 'zsh -c "cd /repo && git commit -anm x"', 'eval git commit -n -m x', 'x=$(sh -c "git commit -n -m x")',
+      'sh -c "git commit -n -m x"', `bash -lc 'git push ${NO_VERIFY}'`, 'git commit -mm -n', 'git commit -c HEAD -n', 'env -i git commit -n -m x', 'nice -n 5 git commit -n -m x', '\\git commit -n -m x', 'echo "git commit -n -m x" | sh', 'bash <<< "git commit -n -m x"', 'zsh -c "cd /repo && git commit -anm x"', 'eval git commit -n -m x', 'x=$(sh -c "git commit -n -m x")',
     ];
     for (const c of skips) expect(refusal(c), c).toMatch(/skips the git hooks/);
     const off = [
       'git -c core.hooksPath=/dev/null commit -m x', 'git config --global core.hooksPath /tmp/none', 'git config set core.hooksPath /dev/null', 'git config --local core.hooksPath x',
-      'export LEFTHOOK=0', 'env LEFTHOOK=0 git commit -m x', 'sh -c "LEFTHOOK_EXCLUDE=lint git commit -m x"',
+      'export LEFTHOOK=0', 'env LEFTHOOK=0 git commit -m x', 'git --config-env=core.hooksPath=X commit -m x', 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null git commit -m x',
+      `cd /tmp && git --git-dir=${process.cwd()}/.git config core.hooksPath /dev/null`, `GIT_DIR=${process.cwd()}/.git git config core.hooksPath /dev/null`, '(cd /tmp/vault); git config core.hooksPath /dev/null', 'sh -c "cd /tmp"; git config core.hooksPath /dev/null',
+      'find .git/hooks -delete', 'cp -t .git/hooks /tmp/x', 'echo "rm -rf .git/hooks" | sh', 'sh -c "LEFTHOOK_EXCLUDE=lint git commit -m x"',
       'npx lefthook uninstall', 'lefthook uninstall', 'rm -rf .git/hooks', 'rm .git/hooks/pre-commit', 'echo exit 0 > .git/hooks/pre-push', 'mv .git/hooks /tmp/h', 'cp /tmp/x .git/hooks/pre-commit',
       `node -e "require('fs').rmSync('.git/hooks', { recursive: true })"`, `git -C ${process.cwd()} config core.hooksPath /dev/null`,
     ];
@@ -34,7 +36,7 @@ describe('the agent guard (ADR 046)', () => {
   });
 
   it('[B-14] lets another repository set its own hooks path, and this one point at its own hooks directory', () => {
-    for (const c of ['git -C /tmp/vault config core.hooksPath _meta/hooks', 'cd /tmp/vault && git config core.hooksPath _meta/hooks', 'cd ~/vault && git config core.hooksPath _meta/hooks', 'git config core.hooksPath .git/hooks', 'git config --unset core.hooksPath', 'cd /tmp/vault && rm -rf .git/hooks/old']) {
+    for (const c of ['git -C /tmp/vault config core.hooksPath _meta/hooks', 'cd /tmp/vault && git config core.hooksPath _meta/hooks', 'cd ~/vault && git config core.hooksPath _meta/hooks', 'git config core.hooksPath .git/hooks', 'git config --unset core.hooksPath', 'cd /tmp/vault && rm -rf .git/hooks/old', '(cd /tmp/vault && git config core.hooksPath _meta/hooks)']) {
       expect(refusal(c), c).toBeNull();
     }
     expect(refusal('git config core.hooksPath _meta/hooks', '/tmp/vault')).toBeNull(); // the shell already elsewhere
@@ -81,6 +83,9 @@ describe('the agent guard (ADR 046)', () => {
       'sh -c "npm run verify:fast"',
       `node -e "console.log(require('fs').readFileSync('${BASELINE}', 'utf8'))"`,
       'git commit -m "a -> b"',
+      'git commit -mm', // a message "m"
+      'find . -name pre-commit',
+      'nice -n 5 npm run verify:fast',
     ]) {
       expect(refusal(c), c).toBeNull();
     }
@@ -109,6 +114,8 @@ describe('test tools beside a full run (ADR 114)', () => {
 describe('ADR 118: no word boundary in an extended-regex search', () => {
   it('refuses grep -E, egrep and git grep -E with \\b in the pattern, quoted or not, in a cluster, after other commands', () => {
     for (const c of [
+      String.raw`sh -c 'grep -E "x\b" f'`,
+      String.raw`nice -n 5 grep -E "x\b" f`,
       String.raw`git grep -n -E "store\.(a|b)\b" -- apps`,
       String.raw`grep -E '\bfoo\b' file.ts`,
       String.raw`grep -rnE "x\b" packages`,
