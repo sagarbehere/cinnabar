@@ -43,7 +43,7 @@ const changeCounter = toEvoluQuery({ sql: 'SELECT max(rowid) AS n FROM evolu_his
 export interface WriteHealth {
   errors: ErrorStore;
   /** The refusal's error while Evolu refuses this database (it then answers nothing), else null; and its changes. */
-  refusal: { get: () => unknown; subscribe: (listener: () => void) => unknown };
+  refusal: ErrorStore;
 }
 
 /**
@@ -143,9 +143,9 @@ export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>, health: Wr
   };
 
   const localState: LocalState = {
-    get: async <T>(key: string) => {
+    get: async (key) => {
       const [row] = await query<{ value: string | null }>({ sql: 'SELECT value FROM _ui WHERE id = ? AND isDeleted IS NOT 1', params: [Evolu.createIdFromString(`ui:${key}`)] });
-      return row?.value == null ? undefined : (JSON.parse(row.value) as T);
+      return row?.value == null ? undefined : (JSON.parse(row.value) as unknown);
     },
     set: (key, value) =>
       written<void>((done) => e.upsert('_ui', { id: Evolu.createIdFromString(`ui:${key}`), value: JSON.stringify(value) }, { onComplete: () => done() })),

@@ -1,6 +1,6 @@
 // Importing an export ([EXP-02], [EXP-03], [EXP-05], [EXP-07], ADR 063, ADR 077): an operation that
 // runs inside the caller's transaction, so an import is one undo step.
-import { ordinal } from '@cinnabar/filter';
+import { isRecord, ordinal } from '@cinnabar/filter';
 import { type Row, type TableName } from '@cinnabar/storage/adapter';
 import { EXPORT_FORMAT } from '../app-info';
 import { CoreError, type CoreContext } from '../context';
@@ -48,8 +48,7 @@ function exportFile(text: string): ExportFile {
   }
   const unknown = Object.keys(data.tables).filter((t) => !(SYNCED_TABLES as readonly string[]).includes(t)).sort(ordinal);
   if (unknown.length) throw unknownTables(unknown); // [EXP-08] nothing is dropped silently (R-173)
-  const isRow = (r: unknown) => typeof r === 'object' && r !== null && !Array.isArray(r);
-  if (!Object.values(data.tables).every((rows) => Array.isArray(rows) && rows.every(isRow))) throw notAnExport();
+  if (!Object.values(data.tables).every((rows) => Array.isArray(rows) && rows.every(isRecord))) throw notAnExport();
   return data as ExportFile;
 }
 

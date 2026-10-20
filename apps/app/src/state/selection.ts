@@ -1,5 +1,6 @@
 // The task list's selection and the open view (ADR 112): which rows are selected, the cursor and
 // the anchor a ⇧ extends from ([UI-74]), and opening a view, which starts it with nothing selected.
+import { LAST_VIEW, writeLocal } from '@cinnabar/core';
 import type { TaskRow } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { extendRange, moveCursor, taskOfKey } from '@cinnabar/ui/logic';
@@ -86,7 +87,7 @@ export function createSelection(d: SelectionDeps) {
     state.activeId = null;
     state.anchor = null;
     d.stopCountdowns(); // [UI-17] leaving the view ends every countdown
-    await Promise.all([d.localState.set('lastView', id), d.loadOutline()]); // the last view (the account's local state, not carried by a join), written beside the load as before; a failed write reaches the queue
+    await Promise.all([writeLocal(d.localState, LAST_VIEW, id), d.loadOutline()]); // the last view (the account's local state, not carried by a join), written beside the load as before; a failed write reaches the queue
   }
 
   /** The one task these ids are (the detail pane's), if they are one loaded task. */

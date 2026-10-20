@@ -1,6 +1,6 @@
 # 140. Where the recovery phrase is kept, and what joining leaves behind
 
-- Status: **accepted (by owner, 2026-10-18, in conversation)**: decisions 1–4 as written; after review F1 of d7a23543, one Keychain item per origin and decision 4 (also the owner's, in conversation)
+- Status: **accepted (by owner, 2026-10-18, in conversation)**: decisions 1–4 as written; after review F1 of d7a23543, one Keychain item per origin and decision 4 (also the owner's, in conversation); what a join carries amended by [160](160-device-local-state-has-one-catalogue-of-readers.md) (each value through its reader; the joined account unpaused)
 - Date: 2026-10-18
 - Amends: ADR 139 decision 3 (joining replaces this device's account, whose database stays on disk until Evolu can delete it)
 

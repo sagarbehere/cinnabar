@@ -4,7 +4,7 @@ import {
   createContext, createDefaultRegistry, startAccount, repairToast, type MaintenanceReport,
   maintenance, shortcutSheet,
   UndoStack,
-  renameDevice, NOTHING_LOADED,
+  renameDevice, NOTHING_LOADED, COLLAPSED, readLocal,
   type Clock, type Schema, type UiActions,
 } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
@@ -92,7 +92,7 @@ export async function createAppStore(o: AppOptions) {
   const keyOf = (id: string): string | undefined => registry.keyOf(id, o.platform);
   /** ADR 104: whether a command deletes something, for the look of a control that runs it. */
   const dangerOf = (id: string): boolean => registry.dangerOf(id);
-  const state = createAppState({ collapsed: (await o.localState.get<string[]>('collapsed')) ?? [], today: o.clock.today(), device: o.device, relay: o.account.relay, paused: o.account.paused });
+  const state = createAppState({ collapsed: (await readLocal(o.localState, COLLAPSED)) ?? [], today: o.clock.today(), device: o.device, relay: o.account.relay, paused: o.account.paused });
   const view = computed(() => state.views.find((v) => v.id === state.viewId));
 
   // ---------------------------------------------------------------- toasts and the queue

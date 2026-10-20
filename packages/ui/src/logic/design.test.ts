@@ -7,7 +7,7 @@ import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { contrastRatio } from '../testing';
 import { readThemes } from './tokens';
 import { VIEW_TONES } from './icons';
-import { THEME_KEY } from '@cinnabar/core';
+import { THEME } from '@cinnabar/core';
 import { resolveTheme, startTheme, type ThemeHost } from './theme';
 
 const tokens = readThemes(readFileSync(new URL('../../tokens.css', import.meta.url), 'utf8'));
@@ -169,7 +169,7 @@ describe('theme', () => {
     listeners.forEach((l) => l());
     await theme.set('light');
     expect(applied).toEqual(['light', 'dark', 'light']);
-    expect(await local.get(THEME_KEY)).toBe('light');
+    expect(await local.get(THEME.key)).toBe('light');
     dark = false;
     listeners.forEach((l) => l());
     expect(applied.at(-1)).toBe('light'); // the override wins over the system

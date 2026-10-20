@@ -1,0 +1,24 @@
+// [DATA-13] A value kept on this device only (R-142, ADR 160): its key, whose it is, and its reader. Each is defined
+// beside its concept's owner and listed in `LOCAL_STATE` (`local-state.ts`); it is read only through `readLocal`.
+import type { LocalState } from '@cinnabar/storage/adapter';
+
+/** Whose a local value is: this device's own, which a join carries into the joined account (ADR 140), or the account's. */
+type LocalScope = 'device' | 'account';
+
+export interface LocalValue<T> {
+  readonly key: string;
+  readonly scope: LocalScope;
+  /** What is stored, as this version can use it, else undefined (lesson 6): never throws. */
+  readonly read: (stored: unknown) => T | undefined;
+}
+
+export const localValue = <T>(key: string, scope: LocalScope, read: (stored: unknown) => T | undefined): LocalValue<T> => ({ key, scope, read });
+
+/** The value kept on this device, or undefined when none is, or what is kept doesn't read. */
+export async function readLocal<T>(local: Pick<LocalState, 'get'>, value: LocalValue<T>): Promise<T | undefined> {
+  const stored = await local.get(value.key);
+  return stored === undefined ? undefined : value.read(stored);
+}
+
+/** Keeps `next` on this device; `null` forgets it. */
+export const writeLocal = <T>(local: Pick<LocalState, 'set'>, value: LocalValue<T>, next: T | null): Promise<void> => local.set(value.key, next);

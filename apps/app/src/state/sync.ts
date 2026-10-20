@@ -151,19 +151,18 @@ function connectionUi(d: SyncDeps) {
   return {
     /** Kept on this device first, so a launch after it opens as it left. */
     pauseSync: async (paused: boolean) => {
-      await setSyncPaused(d.localState, paused);
+      const kept = await setSyncPaused(d.localState, paused);
       if (paused) d.account.disconnect();
-      else if (state.sync.relay !== null) d.account.syncThrough(state.sync.relay);
+      else if (kept) d.account.syncThrough(kept.relay);
       state.sync.paused = paused;
     },
     askRemoveSync: () => void (state.sync.removeAsk = true),
     /** [UI-80] Opens on the warning: nothing secret shows before *Show the code* (ADR 146). */
     openAddDevice: () => void (state.sync.addDevice = 'warning'),
-    /** The connection closed, then the relay and the pause forgotten; Set up sync… comes back. Only while its question is still open: a *Keep syncing* queued before the answer closed it. */
+    /** The connection closed, then the relay and its pause forgotten, one write (ADR 160); Set up sync… comes back. Only while its question is still open: a *Keep syncing* queued before the answer closed it. */
     removeSync: async () => {
       if (!state.sync.removeAsk) return;
       d.account.disconnect();
-      await setSyncPaused(d.localState, false); // first: a relay kept without a pause is a device that syncs, as it was
       await setRelay(d.localState, null);
       Object.assign(state.sync, { relay: null, paused: false, removeAsk: false });
       d.toast(SYNC_REMOVED);

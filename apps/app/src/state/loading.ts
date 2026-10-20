@@ -1,6 +1,6 @@
 // Loading what the list shows (ADR 112): the one refresh (ADR 057), the open view's outline and the
 // rows drawn from it, the selection following rows that left ([UI-48]), and the rows the list draws.
-import { builtinViewId, displayOutline, groupFieldOf, groupingOf, loadSchema, loadSidebarGroups, loadViews, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View, sortingOf } from '@cinnabar/core';
+import { builtinViewId, COLLAPSED, displayOutline, LAST_VIEW, readLocal, writeLocal, groupFieldOf, groupingOf, loadSchema, loadSidebarGroups, loadViews, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View, sortingOf } from '@cinnabar/core';
 import type { Filter } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { buildRows, CLICK_GUARD_MS, followRows, rowChips, timerNow, type ListRow, type RowData } from '@cinnabar/ui/logic';
@@ -89,7 +89,7 @@ function outlineLoader(d: LoadingDeps) {
     if (state.collapsed.has(id) !== expanded) return Promise.resolve();
     if (expanded) state.collapsed.delete(id);
     else state.collapsed.add(id);
-    return d.localState.set('collapsed', [...state.collapsed]);
+    return writeLocal(d.localState, COLLAPSED, [...state.collapsed]);
   }
 
   return { justShifted, shownFilter, listRows, navigable, loadOutline, setExpanded };
@@ -136,7 +136,7 @@ export function createLoading(d: LoadingDeps) {
   /** [VIEW-02] The view to open when the open one is gone: the last one, else Today (it may have been deleted), else the first left. */
   async function settleView() {
     if (state.views.some((v) => v.id === state.viewId)) return;
-    const last = await d.localState.get<string>('lastView');
+    const last = await readLocal(d.localState, LAST_VIEW);
     state.viewId = state.views.find((v) => v.id === last)?.id ?? state.views.find((v) => v.id === builtinViewId(d.core, 'today'))?.id ?? state.views[0]?.id ?? '';
   }
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CoreError, readRelay, readSyncPaused } from '@cinnabar/core';
+import { CoreError, readSync } from '@cinnabar/core';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { createTestStore, testAccount } from './testing';
 
@@ -7,7 +7,7 @@ import { createTestStore, testAccount } from './testing';
 
 async function dialogStore(o: Parameters<typeof testAccount>[0] = {}) {
   const account = testAccount(o);
-  const localState = createMemoryLocalState();
+  const localState = createMemoryLocalState(o.relay ? { sync: { relay: o.relay, paused: o.paused ?? false } } : {}); // as the account was opened from
   const t = await createTestStore({ account, localState });
   return { ...t, account, localState, page: () => t.store.state.sync.dialog?.page ?? 'closed', error: () => t.store.state.sync.dialog?.error };
 }
@@ -45,7 +45,7 @@ describe('the sync dialog (ADR 139)', () => {
     expect(page()).toBe('phrase');
 
     await store.sync.actions.start(' wss://sync.example.com ');
-    expect([page(), store.state.sync.relay, await readRelay(localState), account.calls]).toEqual(['closed', 'wss://sync.example.com', 'wss://sync.example.com', ['sync wss://sync.example.com']]);
+    expect([page(), store.state.sync.relay, await readSync(localState), account.calls]).toEqual(['closed', 'wss://sync.example.com', { relay: 'wss://sync.example.com', paused: false }, ['sync wss://sync.example.com']]);
     await store.run('sync.setUp'); // a device that syncs doesn't set it up again
     expect([page(), store.state.toast?.message]).toEqual(['closed', 'Couldn’t finish “Set up sync…”.']);
   });
@@ -122,9 +122,9 @@ describe('pausing and removing sync (ADR 145)', () => {
   it('[UI-78] the switch pauses: the pause is kept, the connection closed, the status paused; on resumes through the relay', async () => {
     const { store, account, localState } = await dialogStore({ relay: 'wss://sync.example.com' });
     await store.sync.actions.setSyncOn(false);
-    expect([store.state.sync.paused, await readSyncPaused(localState), account.calls, store.sync.shown.value.tone]).toEqual([true, true, ['disconnect'], 'paused']);
+    expect([store.state.sync.paused, await readSync(localState), account.calls, store.sync.shown.value.tone]).toEqual([true, { relay: 'wss://sync.example.com', paused: true }, ['disconnect'], 'paused']);
     await store.sync.actions.setSyncOn(true);
-    expect([store.state.sync.paused, await readSyncPaused(localState), account.calls]).toEqual([false, false, ['disconnect', 'sync wss://sync.example.com']]);
+    expect([store.state.sync.paused, await readSync(localState), account.calls]).toEqual([false, { relay: 'wss://sync.example.com', paused: false }, ['disconnect', 'sync wss://sync.example.com']]);
   });
 
   it('[UI-78] a device that opens paused stays paused, and resumes from the palette', async () => {
@@ -144,7 +144,7 @@ describe('pausing and removing sync (ADR 145)', () => {
 
     await store.run('sync.remove');
     await store.sync.actions.removeSync();
-    expect([store.state.sync.removeAsk, store.state.sync.relay, store.state.sync.paused, await readRelay(localState), await readSyncPaused(localState)]).toEqual([false, null, false, undefined, false]);
+    expect([store.state.sync.removeAsk, store.state.sync.relay, store.state.sync.paused, await localState.get('sync')]).toEqual([false, null, false, null]);
     expect([account.calls, store.state.toast?.message, store.sync.shown.value.tone]).toEqual([['disconnect'], 'Removed sync from this device. Its data stays here.', 'off']);
     await store.run('sync.setUp');
     expect(store.state.sync.dialog?.page).toBe('choose');
@@ -205,7 +205,7 @@ describe('adding a device (ADR 146)', () => {
     await store.idle();
     a.back(); // Esc on the phrase page, then Enter, both still waiting
     await a.start('wss://sync.example.com'); // queued after Back, so it runs on the page Back left
-    expect([store.state.sync.dialog?.page, store.state.sync.relay, await readRelay(localState)]).toEqual(['relay', null, undefined]);
+    expect([store.state.sync.dialog?.page, store.state.sync.relay, await readSync(localState)]).toEqual(['relay', null, null]);
 
     a.back();
     a.choose('join');

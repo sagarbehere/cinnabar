@@ -123,9 +123,12 @@ export interface StorageAdapter {
   mutate: (ops: readonly MutationOp[]) => Promise<MutationResult>;
 }
 
-/** Local-only UI state (expanded rows, pane width, last view, theme override). Never synced ([DATA-13]). */
+/**
+ * State kept on this device only, never synced ([DATA-13]). What is stored is read only through core's readers
+ * (`readLocal`, ADR 160), so `get` returns it unread.
+ */
 export interface LocalState {
-  get: <T>(key: string) => Promise<T | undefined>;
+  get: (key: string) => Promise<unknown>;
   /** Rejects with `StorageWriteError` when storage reports the write failed. */
   set: (key: string, value: unknown) => Promise<void>;
 }

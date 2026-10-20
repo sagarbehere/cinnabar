@@ -5,7 +5,7 @@ import { readTask, testCore } from './testing';
 /** A LocalState held in memory, as the app's is on one device. */
 const memory = () => {
   const m = new Map<string, unknown>();
-  return { get: async <T>(k: string) => m.get(k) as T | undefined, set: async (k: string, v: unknown) => void m.set(k, v) };
+  return { get: async (k: string) => m.get(k), set: async (k: string, v: unknown) => void m.set(k, v) };
 };
 
 const UA = {
@@ -56,6 +56,14 @@ describe('the device label ([DATA-09], ADR 091)', () => {
     expect((await readTask(t, before)).created_by).toBe('Mac');
     expect((await readTask(t, before)).updated_by).toBe('Mac');
     expect((await readTask(t, after)).created_by).toBe('Studio');
+  });
+
+  it('[DATA-09] a label kept that this version refuses, a reserved one an older version kept among them, reads as none (lesson 6)', async () => {
+    for (const kept of ['repair', ' Hermes ', '', 'x'.repeat(41), 42, null]) {
+      const local = memory();
+      await local.set('device_label', kept);
+      expect(await deviceLabel(local, 'Mac'), String(kept)).toBe('Mac');
+    }
   });
 
   it('[CMD-48] a refused name changes nothing', async () => {

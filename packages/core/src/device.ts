@@ -2,18 +2,9 @@
 // ([DATA-13]); it signs the writes made from then on and is never an identity (docs/architecture.md §4 rule 5).
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { AGENT_DEVICE, REPAIR_DEVICE } from './app-info';
-import { THEME_KEY } from './commands/theme';
 import { CoreError, type CoreContext } from './context';
+import { localValue, readLocal, writeLocal } from './local-value';
 
-/** The LocalState key the label is kept under. */
-const LABEL_KEY = 'device_label';
-
-/**
- * [UI-23] The local state that is this device's rather than its account's ([DATA-13]): its name and its theme, which
- * joining another account carries into it (ADR 140). The relay is set there apart (`setRelay`); the rest (what is
- * collapsed, the last view) belongs to the account.
- */
-export const DEVICE_STATE_KEYS = [LABEL_KEY, THEME_KEY] as const;
 const MAX_LABEL = 40;
 /** Labels no device may take: the agent's and the repairs' ([DATA-09]). */
 const RESERVED = [AGENT_DEVICE, REPAIR_DEVICE];
@@ -45,9 +36,12 @@ export function labelProblem(label: string): string | null {
   return null;
 }
 
+/** [DATA-09] The label as kept, a device's own (a join carries it, ADR 140): one this version refuses, a reserved one an older version kept among them, reads as none (lesson 6). */
+export const DEVICE_LABEL = localValue<string>('device_label', 'device', (v) => (typeof v === 'string' && labelProblem(v) === null ? v.trim() : undefined));
+
 /** The label this device signs with: the one it was given, else the platform's name. Writes nothing. */
 export async function deviceLabel(local: Pick<LocalState, 'get'>, platform: PlatformName): Promise<string> {
-  return (await local.get<string>(LABEL_KEY)) ?? platform;
+  return (await readLocal(local, DEVICE_LABEL)) ?? platform;
 }
 
 /** [CMD-48] Names this device: kept on it, and signing the writes made from now on. Returns the name kept. */
@@ -55,7 +49,7 @@ export async function renameDevice(local: Pick<LocalState, 'set'>, ctx: CoreCont
   const problem = labelProblem(label);
   if (problem) throw new CoreError(problem);
   const name = label.trim();
-  await local.set(LABEL_KEY, name);
+  await writeLocal(local, DEVICE_LABEL, name);
   ctx.device = name;
   return name;
 }

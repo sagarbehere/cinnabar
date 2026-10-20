@@ -12,6 +12,7 @@ export {
   isFilter,
   isRelDate,
   isRelValue,
+  isRecord,
   isSql,
   isUnder,
   LIST_OPS,

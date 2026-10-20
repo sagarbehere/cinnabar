@@ -39,7 +39,7 @@ export {
   type UiActions,
 } from './commands/registry';
 export { type ShortcutGroup, shortcutSheet } from './commands/shortcut-sheet';
-export { THEME_KEY } from './commands/theme';
+export { THEME } from './commands/theme';
 export { completeSubtasksQuestion, completeTasksTitle, deleteTasksTitle, selectedTasksText, type SubtasksQuestion } from './commands/task-words';
 export { deleteTagTitle, tagUsageText } from './commands/tags';
 export { trashCountText, trashSubtasksText } from './commands/trash';
@@ -51,8 +51,10 @@ export { type CoreContext, CoreError, createContext } from './context';
 export { builtinViewId } from './ids';
 export { maintenance, type MaintenanceReport, repairToast, startAccount } from './maintenance';
 export { taskFooterText, updatedByText } from './updated-by';
-export { DEVICE_STATE_KEYS, deviceLabel, platformName, type PlatformName, renameDevice } from './device';
-export { readRelay, readSyncPaused, relayProblem, setRelay, setSyncPaused } from './relay';
+export { deviceLabel, platformName, type PlatformName, renameDevice } from './device';
+export { readSync, relayProblem, setRelay, setSyncPaused } from './relay';
+export { carryDeviceState, COLLAPSED, LAST_VIEW } from './local-state';
+export { readLocal, writeLocal } from './local-value';
 export { UPDATE_READY, type UpdateState } from './updates';
 export { askToKeepOnOpen, KEEP_TITLE, keepWords, takeAskToKeep, type KeepState, type KeepWords } from './keeping';
 export { ADD_DEVICE_WARNING, addDeviceTypeText, heldTaskCount, joinPlan, joinReplacesText, joinText, JOIN_HINT, JOIN_TEXT_COPIED, PHRASE_COPIED, PHRASE_WARNING } from './account';

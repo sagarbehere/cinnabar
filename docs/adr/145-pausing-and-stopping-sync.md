@@ -1,6 +1,6 @@
 # 145. Pausing and stopping sync on a device: a switch, a box, one question
 
-- Status: **accepted (by owner, 2026-10-19, in conversation)**: of the three layouts rendered, 3 (a switch, and Stop in a box); a pause lasts until resumed; Stop asks one question; then, since a switch next to "Stop syncing" reads as two ways to stop, Stop is named *Remove sync from this device* (of three names shown: Disconnect this device, Forget the relay, Remove sync), the switch keeping its name
+- Status: **accepted (by owner, 2026-10-19, in conversation)**: of the three layouts rendered, 3 (a switch, and Stop in a box); a pause lasts until resumed; Stop asks one question; then, since a switch next to "Stop syncing" reads as two ways to stop, Stop is named *Remove sync from this device* (of three names shown: Disconnect this device, Forget the relay, Remove sync), the switch keeping its name; decisions 2 and 3 amended by [160](160-device-local-state-has-one-catalogue-of-readers.md) (the relay and the pause one value)
 - Date: 2026-10-19
 - Amends: ADR 143 decision 5 (Settings → Sync's rows)
 

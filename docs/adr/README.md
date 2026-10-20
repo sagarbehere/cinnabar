@@ -141,12 +141,12 @@
 | [137](137-sync-on-a-device.md) | Sync on a device: the account, the relay setting, adding a device, status, pausing and deleting | accepted; decision 3 amended by 139, decision 6 by 142 and 143, decision 5 by 146, decision 9 by 147, decisions 8 and 10 by 152 |
 | [138](138-typed-command-arguments-and-changed-patches.md) | Typed command arguments, then patches only a diff can make (`Changed<T>`) | accepted; amended 2026-10-20 (Q69) |
 | [139](139-sync-is-set-up-in-a-dialog.md) | Sync is set up in a dialog, not a first-launch flow | accepted; decision 3 amended by 140 |
-| [140](140-where-the-recovery-phrase-is-kept.md) | Where the recovery phrase is kept, and what joining leaves behind | accepted |
+| [140](140-where-the-recovery-phrase-is-kept.md) | Where the recovery phrase is kept, and what joining leaves behind | accepted; amended by 160 |
 | [141](141-the-qr-code-library.md) | The QR code for adding a device: uqr | accepted; amended by 146 |
 | [142](142-a-refused-relay-reads-as-unreachable.md) | A refused account and an unreachable relay are one status, for now | accepted; amended by 143 |
 | [143](143-how-the-sync-status-shows.md) | How the sync status shows: quiet when well, one status for every lost connection | accepted; amended by 145 |
 | [144](144-copying-is-a-key-not-a-command.md) | Copying to the clipboard is a declared key and a button, not a palette command | accepted |
-| [145](145-pausing-and-stopping-sync.md) | Pausing and stopping sync on a device: a switch, a box, one question | accepted |
+| [145](145-pausing-and-stopping-sync.md) | Pausing and stopping sync on a device: a switch, a box, one question | accepted; amended by 160 |
 | [146](146-adding-a-device.md) | Adding a device: a warning, then the code until Done, and the words on request | accepted; amended by 149 |
 | [147](147-the-web-app-on-cloudflare-pages.md) | The web app: a direct upload to Cloudflare Pages, its headers, a precaching service worker, an update banner | accepted |
 | [148](148-keeping-data-in-the-browser.md) | Keeping data in the browser: asked for when sync starts, and from Settings → Data | accepted |
@@ -161,6 +161,7 @@
 | [157](157-one-write-per-value-in-a-step.md) | One write per value in a step, enforced by `Tx` | accepted |
 | [158](158-a-move-in-a-plan-takes-the-new-branchs-values.md) | A move in a view's plan takes the new branch's values; a typed option adds to what a new task shows (R-171, R-172) | accepted |
 | [159](159-the-store-is-built-in-layers-and-starts-as-a-job.md) | The store is built in layers, and starts as the queue's first job (R-145, R-144) | accepted |
+| [160](160-device-local-state-has-one-catalogue-of-readers.md) | Device-local state has one catalogue of readers; the relay and the pause are one value (R-142, R-181) | accepted |
 
 ## Rules
 

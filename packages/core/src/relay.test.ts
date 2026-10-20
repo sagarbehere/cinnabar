@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { describe, expect, it } from 'vitest';
-import { readRelay, relayProblem, setRelay } from './relay';
+import { readSync, relayProblem, setRelay, setSyncPaused } from './relay';
 
 describe('this device’s relay ([SYNC-19], ADR 137 decision 2)', () => {
   it('[SYNC-19] takes a wss:// address with a host, or ws:// to this machine', () => {
@@ -20,21 +20,45 @@ describe('this device’s relay ([SYNC-19], ADR 137 decision 2)', () => {
     }
   });
 
-  it('[SYNC-19] none set: local-only; setting one keeps it trimmed, clearing it goes back to none', async () => {
+  it('[SYNC-19] [UI-23] none set: local-only; setting one keeps it trimmed and unpaused, clearing it goes back to none', async () => {
     const local = createMemoryLocalState();
-    expect(await readRelay(local)).toBeUndefined();
+    expect(await readSync(local)).toBeNull();
     expect(await setRelay(local, ' wss://sync.example.com ')).toBe('wss://sync.example.com');
-    expect(await readRelay(local)).toBe('wss://sync.example.com');
+    expect(await readSync(local)).toEqual({ relay: 'wss://sync.example.com', paused: false });
     await expect(setRelay(local, 'ws://sync.example.com')).rejects.toThrow(/needs wss/);
-    expect(await readRelay(local)).toBe('wss://sync.example.com'); // a refused one changes nothing
+    expect(await readSync(local)).toEqual({ relay: 'wss://sync.example.com', paused: false }); // a refused one changes nothing
     expect(await setRelay(local, null)).toBeNull();
-    expect(await readRelay(local)).toBeUndefined();
+    expect(await readSync(local)).toBeNull();
+  });
+
+  it('[UI-78] [UI-79] [UI-23] the pause is kept with the relay, one value: removing forgets both at once, and starting again begins unpaused (ADR 160)', async () => {
+    const local = createMemoryLocalState();
+    expect(await setSyncPaused(local, true)).toBeNull(); // nothing to pause: nothing written
+    expect(await local.get('sync')).toBeUndefined();
+    await setRelay(local, 'wss://sync.example.com');
+    expect(await setSyncPaused(local, true)).toEqual({ relay: 'wss://sync.example.com', paused: true });
+    expect(await local.get('sync')).toEqual({ relay: 'wss://sync.example.com', paused: true });
+    await setRelay(local, null);
+    expect(await local.get('sync')).toBeNull();
+    await setRelay(local, 'wss://other.example.com');
+    expect(await readSync(local)).toEqual({ relay: 'wss://other.example.com', paused: false });
+  });
+
+  it('[SYNC-19] [UI-78] a device set up before reads its relay and pause from the old keys until the one value is written, then never again (ADR 160 decision 4)', async () => {
+    const local = createMemoryLocalState({ relay: ' wss://sync.example.com ', syncPaused: true });
+    expect(await readSync(local)).toEqual({ relay: 'wss://sync.example.com', paused: true });
+    expect(await readSync(createMemoryLocalState({ relay: 'wss://sync.example.com', syncPaused: 'yes' }))).toEqual({ relay: 'wss://sync.example.com', paused: false });
+    expect(await readSync(createMemoryLocalState({ relay: 'ws://sync.example.com', syncPaused: true }))).toBeNull();
+    expect(await setSyncPaused(local, false)).toEqual({ relay: 'wss://sync.example.com', paused: false });
+    await setRelay(local, null);
+    expect(await readSync(local)).toBeNull(); // the old keys, still on disk, are not read again
   });
 
   it('[SYNC-19] whatever is stored, the reader never throws and reads only what the check takes (lesson 6)', async () => {
-    await fc.assert(fc.asyncProperty(fc.oneof(fc.string(), fc.webUrl(), fc.anything()), async (stored) => {
-      const read = await readRelay(createMemoryLocalState({ relay: stored }));
-      expect(read === undefined || (typeof stored === 'string' && read === stored.trim() && relayProblem(stored) === null)).toBe(true);
+    const stored = fc.oneof(fc.string(), fc.webUrl(), fc.anything());
+    await fc.assert(fc.asyncProperty(stored, fc.anything(), async (relay, paused) => {
+      const read = await readSync(createMemoryLocalState({ sync: { relay, paused } }));
+      expect(read === null || (typeof relay === 'string' && read.relay === relay.trim() && relayProblem(relay) === null && read.paused === (paused === true))).toBe(true);
     }), { numRuns: 300 });
   });
 });

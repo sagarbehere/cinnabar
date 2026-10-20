@@ -1,12 +1,15 @@
 import { globSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { isIsoDate, literalProblem, type TaskRow } from '@cinnabar/filter';
+import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { taskOptionId, taskPropId, taskTagId } from './ids';
 import { createSidebarGroup, createView } from './operations/views';
 import { loadProperties, loadSchema, queryTasks, readOptions } from './query';
 import { tagUsage } from './tags';
+import { LOCAL_STATE } from './local-state';
+import { readLocal, writeLocal } from './local-value';
 import { inTx } from './tasks';
 import { addMockProperties, createTestCore, runOp, storedAs, writtenElsewhere, type TestCore } from './testing';
 import { loadSidebarGroups, loadViews, readViewJson, viewNeedsRepair, type ViewJsonColumn } from './views';
@@ -150,8 +153,8 @@ const STORED: Record<string, Entry> = {
 /** Checks no entry stands for, each with its reason. A check leaves when an entry names it. */
 const EXEMPT: Readonly<Record<string, string>> = {
   settingProblem: 'its reader is the check itself (`SETTINGS`), with its own property test in settings.test.ts',
-  relayProblem: 'the relay is kept on one device (LocalState); `readRelay` has its own property test in relay.test.ts',
-  labelProblem: 'the device label is kept on one device (LocalState); a synced `updated_by` is only shown, as text',
+  relayProblem: 'the relay is kept on one device (LocalState): its readers are in `LOCAL_STATE`, asked below, and `readSync` has its own property test in relay.test.ts',
+  labelProblem: 'the device label is kept on one device (LocalState): its reader is in `LOCAL_STATE`, asked below; a synced `updated_by` is only shown, as text',
   importProblem: 'a check of a file being imported, not of a stored value',
   importProblems: 'a check of a file being imported: it asks the checks above of each row',
   dropRuleProblems: 'the view editor’s check of rules against sample tasks; nothing it checks is stored',
@@ -188,4 +191,23 @@ describe('stored values a write check refuses (B-04, lesson 6)', () => {
     expect(checks.filter((c) => !named.has(c) && !(c in EXEMPT)), 'a write check with no reader test: add an entry, or exempt it with a reason').toEqual([]);
     expect(Object.keys(EXEMPT).filter((c) => named.has(c) || !checks.includes(c)), 'exempt, but named by an entry (or gone)').toEqual([]);
   });
+});
+
+describe('values kept on this device only (R-142, ADR 160, lesson 6)', () => {
+  it('[DATA-13] each has a key of its own', () => {
+    const keys = LOCAL_STATE.map((v) => v.key);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  for (const value of LOCAL_STATE) {
+    it(`[DATA-13] ${value.key}: whatever is kept, its reader never throws, and what it reads is kept and read back the same`, async () => {
+      await fc.assert(fc.asyncProperty(fc.oneof(fc.jsonValue(), fc.anything()), async (kept) => {
+        const local = createMemoryLocalState({ [value.key]: kept });
+        const read = await readLocal(local, value);
+        if (read === undefined) return;
+        await writeLocal(local, value, read);
+        expect(await readLocal(local, value)).toEqual(read);
+      }), { numRuns: 200 });
+    });
+  }
 });

@@ -55,7 +55,8 @@ const OP_SET = {
   has_any: true, has_all: true, has_none: true, is_empty: true, not_empty: true, within: true,
 } as const satisfies Record<Op, true>;
 const OPS: readonly string[] = Object.keys(OP_SET);
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+/** A JSON object (not an array): what a stored shape's reader asks first. */
+export const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isLiteral = (v: unknown): v is Literal => typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v));
 const isValue = (v: unknown): v is Value =>
   isLiteral(v) || (Array.isArray(v) && v.every(isLiteral)) || (isRecord(v) && (typeof v.rel === 'string' || isRecord(v.rel)));
@@ -107,7 +108,7 @@ export function mapFilterLeaves(f: Filter, map: (leaf: FilterLeaf) => Filter): F
 export const hasRawSql = (f: Filter): boolean => filterLeaves(f).some(isSql);
 
 export const isRelValue = (v: Value | undefined): v is { rel: RelDate | RelRange } =>
-  typeof v === 'object' && v !== null && !Array.isArray(v) && 'rel' in v;
+  isRecord(v) && 'rel' in v;
 
 export const isRelRange = (rel: RelDate | RelRange): rel is RelRange =>
   typeof rel === 'string'

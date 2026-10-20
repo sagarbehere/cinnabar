@@ -4,7 +4,9 @@ import { browserPhrases } from './account-key';
 // [VIEW-02] ADR 083: a new account's recovery phrase is kept only once the account is set up.
 
 const synced: string[] = [];
-let relay: unknown;
+/** Each account's local state, by its phrase. */
+const kept = new Map<string, Map<string, unknown>>();
+const keptBy = (name: string) => kept.get(name) ?? kept.set(name, new Map()).get(name)!;
 const opens: string[] = [];
 vi.mock('@cinnabar/storage/evolu/web', () => ({
   isRecoveryPhrase: (p: string) => p.startsWith('joined'),
@@ -12,7 +14,7 @@ vi.mock('@cinnabar/storage/evolu/web', () => ({
     const name = o.mnemonic ?? 'new phrase';
     opens.push(`open ${name}`);
     return {
-      adapter: {}, localState: { get: async () => relay, set: async (k: string, v: unknown) => void opens.push(`${name}: ${k} = ${String(v)}`) },
+      adapter: {}, localState: { get: async (k: string) => keptBy(name).get(k), set: async (k: string, v: unknown) => void (opens.push(`${name}: ${k} = ${JSON.stringify(v)}`), keptBy(name).set(k, v)) },
       mnemonic: name, syncThrough: (url: string) => void synced.push(url), dispose: async () => void opens.push(`close ${name}`),
     };
   }),
@@ -23,7 +25,7 @@ const phrases = browserPhrases({ getItem: (k: string) => stored.get(k) ?? null, 
 beforeEach(() => {
   stored.clear();
   synced.length = 0;
-  relay = undefined;
+  kept.clear();
   opens.length = 0;
 });
 
@@ -46,12 +48,21 @@ describe('syncing (ADR 137 decision 2)', () => {
   it('[SYNC-15] [SYNC-19] [SYNC-04] the account syncs through this device’s relay; with none set, or one that isn’t a relay, it stays local-only', async () => {
     const { openStorage } = await import('./storage');
     await openStorage(() => {}, phrases);
-    relay = 'ws://sync.example.com'; // stored by another version: not one
+    keptBy('new phrase').set('sync', { relay: 'ws://sync.example.com', paused: false }); // stored by another version: not one
     await openStorage(() => {}, phrases);
     expect(synced).toEqual([]);
-    relay = 'wss://sync.example.com';
+    keptBy('new phrase').set('sync', { relay: 'wss://sync.example.com', paused: false });
     await openStorage(() => {}, phrases);
     expect(synced).toEqual(['wss://sync.example.com']);
+  });
+
+  it('[UI-78] a device paused stays so when it opens; one set up before the relay and the pause were one value reads its old keys (ADR 160)', async () => {
+    const { openStorage } = await import('./storage');
+    keptBy('new phrase').set('sync', { relay: 'wss://sync.example.com', paused: true });
+    expect(await openStorage(() => {}, phrases)).toMatchObject({ relay: 'wss://sync.example.com', paused: true });
+    kept.set('new phrase', new Map<string, unknown>([['relay', 'wss://old.example.com'], ['syncPaused', false]]));
+    await openStorage(() => {}, phrases);
+    expect(synced).toEqual(['wss://old.example.com']);
   });
 });
 
@@ -60,11 +71,23 @@ describe('joining (ADR 140)', () => {
     const { joinAccount } = await import('./storage');
     stored.set('cinnabar:owner', 'this device');
     const here = new Map<string, unknown>([['device_label', 'Studio'], ['theme', 'dark'], ['collapsed', ['a']]]);
-    await joinAccount({ phrase: ' Joined Words ', relay: 'wss://sync.example.com' }, { current: 'this device', phrases, local: { get: async <T>(k: string) => here.get(k) as T } });
+    await joinAccount({ phrase: ' Joined Words ', relay: 'wss://sync.example.com' }, { current: 'this device', phrases, local: { get: async (k: string) => here.get(k) } });
     expect(opens).toEqual([ // this device's name and theme come along; what is collapsed is the account's
-      'open joined words', 'joined words: device_label = Studio', 'joined words: theme = dark', 'joined words: relay = wss://sync.example.com', 'joined words: askToKeepData = true', 'close joined words',
+      'open joined words', 'joined words: device_label = "Studio"', 'joined words: theme = "dark"', 'joined words: sync = {"relay":"wss://sync.example.com","paused":false}', 'joined words: askToKeepData = true', 'close joined words',
     ]);
     expect(stored.get('cinnabar:owner')).toBe('joined words');
+  });
+
+  it('[UI-23] a joined account this device used before and paused opens unpaused, through the relay just given; a name or theme that doesn’t read isn’t carried (ADR 160)', async () => {
+    const { joinAccount, openStorage } = await import('./storage');
+    stored.set('cinnabar:owner', 'this device');
+    kept.set('joined words', new Map<string, unknown>([['sync', { relay: 'wss://old.example.com', paused: true }], ['theme', 'light']]));
+    const here = new Map<string, unknown>([['device_label', 'repair'], ['theme', 'sepia']]);
+    await joinAccount({ phrase: 'joined words', relay: 'wss://sync.example.com' }, { current: 'this device', phrases, local: { get: async (k: string) => here.get(k) } });
+    expect(keptBy('joined words').get('theme')).toBe('light');
+    expect(keptBy('joined words').has('device_label')).toBe(false);
+    expect(await openStorage(() => {}, phrases)).toMatchObject({ mnemonic: 'joined words', relay: 'wss://sync.example.com', paused: false });
+    expect(synced).toEqual(['wss://sync.example.com']);
   });
 
   it('[UI-23] refuses words that aren’t a phrase, or a relay that isn’t one, before opening or keeping anything', async () => {

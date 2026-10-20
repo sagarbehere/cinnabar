@@ -330,7 +330,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** none.
 
 #### R-142 ★ Device-local state has no catalogue and no readers: `LocalState.get` is an unchecked cast, its keys live in three packages
-- **Status:** open
+- **Status:** done, 2026-10-20 (ADR 160; D6): `LocalState.get` returns `unknown`; each local value is a `LocalValue` (key, scope, reader) beside its owner (`SYNC`, `OLD_RELAY`, `OLD_PAUSED` in `relay.ts`, `DEVICE_LABEL`, `THEME`, `ASK_TO_KEEP`; `COLLAPSED`, `LAST_VIEW` in `local-state.ts`), listed in `LOCAL_STATE`, read only by `readLocal` and written by `writeLocal`; a join carries the `'device'` values through their readers (`carryDeviceState`, replacing `DEVICE_STATE_KEYS`); ui's theme reads through core's. A reserved label an older version kept now reads as the platform's. Keys keep their stored names. Swept: every `localState.get/set` in `packages/`, `apps/` (the type checker listed them); the three hand-written JSON-object checks (`relay.ts`, `views.ts`'s `isMap`, `import.ts`'s `isRow`) are filter's `isRecord`. Guard: the `unknown` type; `stored-readers.test.ts` asks every value of `LOCAL_STATE` to take any JSON without throwing and to read back what it read. §1's row names the catalogue.
 - **Reviewers:** C-3, S-17 (its "State on one device only" row).
 - **Severity:** debt. Phase 5 readiness: on the web, a waiting service-worker version and an open tab read and write one `_ui` table.
 - **Evidence:**
@@ -905,7 +905,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lesson 3: R-95 is closed, but its fix left two copies of the question.
 
 #### R-181 The sync pause outlives the relay: Remove sync's write order, and joining an account used before
-- **Status:** open
+- **Status:** done, 2026-10-20 (Q82 a; ADR 160 decisions 3–4; [UI-23]): the relay and the pause are one local value, `sync`: `{ relay, paused } | null`, read by `readSync` (`relay.ts`); *Start* and *Join* write it unpaused (`setRelay`), the pause writes it with its relay (`setSyncPaused`), *Remove* writes `null` in one write. The old `relay` and `syncPaused` keys are read only while `sync` was never written. Tests: `relay.test.ts` (one value; removing forgets both; the old keys, then never again; the reader's property test), `storage.test.ts` (a joined account paused here before opens unpaused through the relay given), `sync.test.ts`.
 - **Reviewers:** S-10.
 - **Severity:** minor (**suspicion**; no test covers either case).
 - **Evidence:**

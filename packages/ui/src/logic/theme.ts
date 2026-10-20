@@ -1,12 +1,12 @@
 // [UI-02] The theme follows the system setting, with a manual override kept in local-only state.
 // The preference is held here only, reactively, so Settings reads it from its host (R-11).
-import { THEME_KEY } from '@cinnabar/core';
+import { readLocal, THEME, writeLocal } from '@cinnabar/core';
 import type { ThemePreference } from '@cinnabar/core';
 import { shallowRef } from 'vue';
 
 /** What the theme needs of the local-only state (storage's `LocalState` has it; ui doesn't import storage, ADR 059). */
 export interface ThemeStore {
-  get: <T>(key: string) => Promise<T | undefined>;
+  get: (key: string) => Promise<unknown>;
   set: (key: string, value: unknown) => Promise<void>;
 }
 
@@ -32,7 +32,7 @@ export interface ThemeHost {
 
 /** Applies the stored preference now and whenever the system setting changes. Returns a setter. */
 export async function startTheme(host: ThemeHost, local: ThemeStore) {
-  const preference = shallowRef<ThemePreference>((await local.get<ThemePreference>(THEME_KEY)) ?? 'system');
+  const preference = shallowRef<ThemePreference>((await readLocal(local, THEME)) ?? 'system');
   const apply = () => host.setTheme(resolveTheme(preference.value, host.systemDark()));
   apply();
   const stop = host.onSystemChange(apply);
@@ -43,7 +43,7 @@ export async function startTheme(host: ThemeHost, local: ThemeStore) {
     },
     async set(next: ThemePreference) {
       preference.value = next;
-      await local.set(THEME_KEY, next);
+      await writeLocal(local, THEME, next);
       apply();
     },
     stop,

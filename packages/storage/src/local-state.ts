@@ -7,7 +7,7 @@ export type { LocalState };
 export function createMemoryLocalState(initial: Record<string, unknown> = {}): LocalState {
   const values = new Map(Object.entries(initial));
   return {
-    get: async <T>(key: string) => values.get(key) as T | undefined,
+    get: async (key) => values.get(key),
     set: async (key, value) => {
       values.set(key, value);
     },

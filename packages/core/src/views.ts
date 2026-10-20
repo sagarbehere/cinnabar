@@ -1,5 +1,5 @@
 // Views and built-in seeds (docs/spec/views.md); a task into a view is `into-view.ts`.
-import { builtinField, findField, isFilter, MATCH_ALL, parseFilter, validateFilter, type Filter } from '@cinnabar/filter';
+import { builtinField, findField, isFilter, isRecord, MATCH_ALL, parseFilter, validateFilter, type Filter } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { builtinViewId } from './ids';
@@ -45,7 +45,6 @@ const VIEW_JSON_WORDS = { filter: 'filter', layout_opts: 'layout options', sort:
 export type ViewJsonColumn = keyof typeof VIEW_JSON_WORDS;
 export const VIEW_JSON_COLUMNS = Object.keys(VIEW_JSON_WORDS) as ViewJsonColumn[];
 
-const isMap = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 /**
  * [PROP-12] B-04: the form each JSON column must have for a view's readers to take it. A sort and a grouping are
  * read by their own readers, which take anything (`sortingOf`, `groupingOf`); a rule's field, action and value
@@ -53,11 +52,11 @@ const isMap = (v: unknown): v is Record<string, unknown> => typeof v === 'object
  */
 const VIEW_JSON_FORMS: Record<ViewJsonColumn, (v: unknown) => boolean> = {
   filter: isFilter,
-  layout_opts: isMap,
+  layout_opts: isRecord,
   sort: () => true,
   group_by: () => true,
   chip_props: (v) => Array.isArray(v) && v.every((k) => typeof k === 'string'),
-  drop_rules: (v) => Array.isArray(v) && v.every((r) => isMap(r) && typeof r.field === 'string' && typeof r.action === 'string'),
+  drop_rules: (v) => Array.isArray(v) && v.every((r) => isRecord(r) && typeof r.field === 'string' && typeof r.action === 'string'),
 };
 
 /**

@@ -1,11 +1,10 @@
 // [SYNC-19] This device's relay (ADR 137 decision 2): kept on each device in its LocalState ([DATA-13]), never
 // synced, since a new device needs it before anything syncs. None set: the device is local-only. [UI-78] Whether
-// sync is paused here, kept beside it.
+// sync is paused here, kept with it as one value (ADR 160).
+import { isRecord } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { CoreError } from './context';
-
-/** The LocalState key the relay is kept under. */
-const RELAY_KEY = 'relay';
+import { localValue, readLocal, writeLocal } from './local-value';
 /**
  * The hosts a `ws://` relay may name: this machine only; anywhere else the connection is encrypted (`wss://`). Not
  * `[::1]`: a CSP source can't name an IPv6 address, and `localhost` reaches it too. Every build's policy allows these
@@ -35,33 +34,54 @@ export function relayProblem(text: string): string | null {
 /** The relay as kept and used: what the person typed, trimmed. */
 const asStored = (text: string) => text.trim();
 
-/** [SYNC-19] This device's relay, or undefined when none is set, or the stored one isn't one (lesson 6): then local-only. */
-export async function readRelay(local: Pick<LocalState, 'get'>): Promise<string | undefined> {
-  const stored = await local.get<unknown>(RELAY_KEY);
-  return typeof stored === 'string' && relayProblem(stored) === null ? asStored(stored) : undefined;
+const readRelayText = (v: unknown) => (typeof v === 'string' && relayProblem(v) === null ? asStored(v) : undefined);
+
+/** [SYNC-19] [UI-78] How this device syncs: through its relay, paused or not. */
+export interface SyncSetup {
+  relay: string;
+  paused: boolean;
 }
 
-/** [SYNC-19] Sets this device's relay, or clears it (`null`: local-only). Returns what is kept. */
+/**
+ * ADR 160: the relay and the pause, one value, so no order of two writes can leave a pause without its relay;
+ * `null`: none, local-only. One kept that isn't a relay reads as none (lesson 6); only a kept `true` pauses.
+ */
+export const SYNC = localValue<SyncSetup | null>('sync', 'account', (v) => {
+  if (!isRecord(v)) return null;
+  const relay = readRelayText(v.relay);
+  return relay === undefined ? null : { relay, paused: v.paused === true };
+});
+/** ADR 160 decision 4: the relay and the pause as kept before they were one value, read only while `SYNC` never was written. */
+export const OLD_RELAY = localValue<string>('relay', 'account', readRelayText);
+export const OLD_PAUSED = localValue<true>('syncPaused', 'account', (v) => (v === true ? true : undefined));
+
+/** [SYNC-19] [UI-78] How this device syncs, or null when it is local-only. */
+export async function readSync(local: Pick<LocalState, 'get'>): Promise<SyncSetup | null> {
+  const kept = await readLocal(local, SYNC);
+  if (kept !== undefined) return kept;
+  const relay = await readLocal(local, OLD_RELAY);
+  return relay === undefined ? null : { relay, paused: (await readLocal(local, OLD_PAUSED)) === true };
+}
+
+/** [SYNC-19] [UI-23] Sets this device's relay, unpaused (ADR 160), or forgets it and its pause (`null`: local-only). Returns the relay kept. */
 export async function setRelay(local: Pick<LocalState, 'set'>, text: string): Promise<string>;
 export async function setRelay(local: Pick<LocalState, 'set'>, text: null): Promise<null>;
 export async function setRelay(local: Pick<LocalState, 'set'>, text: string | null): Promise<string | null> {
   if (text === null) {
-    await local.set(RELAY_KEY, null);
+    await writeLocal(local, SYNC, null);
     return null;
   }
   const problem = relayProblem(text);
   if (problem) throw new CoreError(problem);
-  await local.set(RELAY_KEY, asStored(text));
+  await writeLocal(local, SYNC, { relay: asStored(text), paused: false });
   return asStored(text);
 }
 
-/** The LocalState key the pause is kept under ([UI-78]). */
-const PAUSED_KEY = 'syncPaused';
-
-/** [UI-78] Whether sync is paused on this device (ADR 145): only a kept `true` is; anything else reads as not (lesson 6). */
-export async function readSyncPaused(local: Pick<LocalState, 'get'>): Promise<boolean> {
-  return (await local.get<unknown>(PAUSED_KEY)) === true;
+/** [UI-78] Pauses or resumes sync on this device, the relay kept as it is. Returns how it syncs now: null, and nothing written, when it doesn't. */
+export async function setSyncPaused(local: Pick<LocalState, 'get' | 'set'>, paused: boolean): Promise<SyncSetup | null> {
+  const kept = await readSync(local);
+  if (kept === null) return null;
+  const next = { ...kept, paused };
+  await writeLocal(local, SYNC, next);
+  return next;
 }
-
-/** [UI-78] Pauses or resumes sync on this device. */
-export const setSyncPaused = (local: Pick<LocalState, 'set'>, paused: boolean): Promise<void> => local.set(PAUSED_KEY, paused);
