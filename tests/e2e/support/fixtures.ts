@@ -5,6 +5,26 @@ import { FIXTURE_TODAY } from '../../../packages/filter/src/testing';
 import { newWorkerCoverage, recordTest, recording, recordWorker, type WorkerCoverage } from '../../../scripts/test-impact/record';
 
 /**
+ * [UI-73] A storage fault the app reports (a queued job that never finished, Evolu's own error) fails the test,
+ * unless the dev hook raised it on purpose: a test that passes while the banner shows hid a hung refresh once.
+ * [SYNC-22] So does anything the Content-Security-Policy refused: the browsers word it differently, but both name it.
+ * Watches from now; the function returned fails the test on what it saw. Every page's fixture runs it; a page a
+ * test opens itself (the chaos test's second browser) runs it too.
+ */
+export function watchForFaults(page: Page): () => void {
+  const faults: string[] = [];
+  const refused: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error' && m.text().startsWith(FAULT_LOG) && !m.text().includes(DEV_HOOK_FAULT)) faults.push(m.text());
+    if (m.text().includes('Content Security Policy')) refused.push(m.text());
+  });
+  return () => {
+    expect(faults, 'the app reported a storage fault (the [UI-73] banner)').toEqual([]);
+    expect(refused, 'the Content-Security-Policy refused something ([SYNC-22])').toEqual([]);
+  };
+}
+
+/**
  * ADR 042: in a recording run (TEST_IMPACT_RECORD=1, the background full run), each Chromium test's
  * page records which source lines ran, for choosing tests later. Otherwise the page is untouched.
  */
@@ -18,18 +38,9 @@ const base = playwright.extend<{ page: Page }, { impactLines: WorkerCoverage }>(
   page: async ({ page, browserName, impactLines }, use, testInfo) => {
     const record = recording() && browserName === 'chromium';
     if (record) await page.coverage.startJSCoverage({ resetOnNavigation: false });
-    // [UI-73] A storage fault the app reports (a queued job that never finished, Evolu's own error) fails the test,
-    // unless the dev hook raised it on purpose: a test that passes while the banner shows hid a hung refresh once.
-    // [SYNC-22] So does anything the Content-Security-Policy refused: the browsers word it differently, but both name it.
-    const faults: string[] = [];
-    const refused: string[] = [];
-    page.on('console', (m) => {
-      if (m.type() === 'error' && m.text().startsWith(FAULT_LOG) && !m.text().includes(DEV_HOOK_FAULT)) faults.push(m.text());
-      if (m.text().includes('Content Security Policy')) refused.push(m.text());
-    });
+    const checkPage = watchForFaults(page);
     await use(page);
-    expect(faults, 'the app reported a storage fault (the [UI-73] banner)').toEqual([]);
-    expect(refused, 'the Content-Security-Policy refused something ([SYNC-22])').toEqual([]);
+    checkPage();
     if (record) {
       const entries = await page.coverage.stopJSCoverage();
       await recordTest(entries, { file: testInfo.file, line: testInfo.line, title: testInfo.titlePath.slice(1).join(' › ') }, impactLines);

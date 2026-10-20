@@ -11,7 +11,7 @@ import { openEvoluNode } from '../../packages/storage/src/evolu/node';
 import { SCHEMA } from '../../packages/storage/src/schema';
 import { startTestRelay, type TestRelay } from './relay';
 
-interface Replicas {
+export interface Replicas {
   /** One core per device, by the name given (also its device label). */
   devices: Record<string, TestCore>;
   relay: TestRelay;
@@ -24,6 +24,10 @@ interface Replicas {
   concurrently: (edits: () => Promise<void>) => Promise<void>;
   /** Every device's maintenance (its repairs, as after a sync) at once, then settles (R-100). */
   maintainAll: () => Promise<void>;
+  /** Closes the device's connection: its changes stay on it, and nothing reaches it, until `online`. */
+  offline: (name: string) => void;
+  /** Opens the device's connection again, as the app does when sync resumes. */
+  online: (name: string) => void;
   close: () => Promise<void>;
 }
 
@@ -47,13 +51,17 @@ async function createReplicas(names: readonly string[]): Promise<Replicas> {
   const errors: string[] = [];
   let mnemonic: string | undefined;
   const opened: { dispose: () => Promise<void> }[] = [];
+  const connections: Record<string, { connect: () => void; stop?: () => void }> = {};
   for (const name of names) {
     const replica = await openEvoluNode({
       appName: `sync-${name}`, dir: tmpdir(), memoryOnly: true, isolated: true,
       ...(mnemonic ? { mnemonic } : {}),
       onFault: (f) => void (f && errors.push(`${name}: ${JSON.stringify(f.detail)}`)),
     });
-    replica.syncThrough(relay.url); // as the app does once it has read the device's relay ([SYNC-15]), which relayProblem took
+    // As the app does once it has read the device's relay ([SYNC-15]), which relayProblem took.
+    const connection: { connect: () => void; stop?: () => void } = { connect: () => void (connection.stop = replica.syncThrough(relay.url)) };
+    connection.connect();
+    connections[name] = connection;
     opened.push(replica);
     mnemonic ??= replica.mnemonic;
     devices[name] = coreOn(replica.adapter, { device: name }, clock);
@@ -102,6 +110,17 @@ async function createReplicas(names: readonly string[]): Promise<Replicas> {
       }
       await settled();
     },
+    offline: (name) => {
+      const connection = connections[name];
+      if (!connection?.stop) throw new Error(`${name} isn't online`);
+      connection.stop();
+      delete connection.stop;
+    },
+    online: (name) => {
+      const connection = connections[name];
+      if (!connection || connection.stop) throw new Error(`${name} isn't offline`);
+      connection.connect();
+    },
     close: async () => {
       for (const replica of opened) await replica.dispose(); // R-118: each device's database and run
       await relay.close();
@@ -109,6 +128,9 @@ async function createReplicas(names: readonly string[]): Promise<Replicas> {
     },
   };
 }
+
+/** One account on as many devices as names given, each named by its label. */
+export const replicas = (names: readonly string[]): Promise<Replicas> => createReplicas(names);
 
 /** The usual pair (R-109): one account on two devices, `mac` (`mac-studio`) and `phone` (`iphone`). */
 export type TwoReplicas = Replicas & { mac: TestCore; phone: TestCore };

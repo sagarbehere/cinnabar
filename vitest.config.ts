@@ -1,6 +1,6 @@
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import { configDefaults, defineConfig } from 'vitest/config';
-import { PERF_TEST_GLOBS, UNIT_TEST_GLOBS } from './scripts/lib/paths';
+import { CHAOS_TEST_GLOBS, PERF_TEST_GLOBS, UNIT_TEST_GLOBS } from './scripts/lib/paths';
 
 // ADR 049, decision 3 (Q60): every test file that opens a core with `await testCore(` runs a second time with the
 // core on Evolu (TEST_ADAPTER=evolu), the performance budget's files aside (ADR 051), as `npm run test:evolu` in the full run only. Derived, so no list to forget.
@@ -22,12 +22,14 @@ export default defineConfig({
   test: {
     setupFiles: ['tests/setup/close-evolu.ts'],
     projects: [
-      { extends: true, test: { name: 'unit', include: UNIT_TEST_GLOBS, exclude: [...configDefaults.exclude, ...PERF_TEST_GLOBS] } },
+      { extends: true, test: { name: 'unit', include: UNIT_TEST_GLOBS, exclude: [...configDefaults.exclude, ...PERF_TEST_GLOBS, ...CHAOS_TEST_GLOBS] } },
       // ADR 051: a time budget measured beside other tests measures the load, so it runs alone (`npm run test:perf`).
       { extends: true, test: { name: 'perf', include: PERF_TEST_GLOBS } },
       // Opening an Evolu replica costs ~0.1 s, and [CMD-31] opens one per palette command (~100):
       // over 5 s, though nothing hangs.
       { extends: true, test: { name: 'evolu', include: ON_BOTH_ADAPTERS, env: { TEST_ADAPTER: 'evolu' }, testTimeout: 30_000 } },
+      // ADR 156: Evolu replicas through a relay for a while, so with the Evolu tests in the full run; long alone (`npm run test:chaos`).
+      { extends: true, test: { name: 'chaos', include: CHAOS_TEST_GLOBS } },
       ...Object.entries(ZONES).map(([name, TZ]) => ({ extends: true, test: { name: `tz-${name}`, include: ON_THREE_ZONES, env: { TZ } } })),
     ],
     // On a slow machine (E2E_SLOW_MACHINE, set on the VPS; see playwright.config.ts) all test files

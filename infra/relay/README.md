@@ -29,6 +29,7 @@ The relay, the web app and the desktop app are deployed separately, so for a whi
 3. **No protocol change:** update the relay and the apps in any order.
 4. **A protocol change:** update the relay first, then the web app and every desktop app at once; devices sync again as each one updates.
 5. `curl -s https://sync.<your domain>/version` answers the protocol and the `@evolu/common` the relay runs (its log's first line says it too); `npm run deploy:web -- --project <name> --relay wss://sync.<your domain>` compares them with the build's before deploying and warns when the protocols differ.
+6. Once every copy runs the new version: leave two devices open and idle for 10 minutes or more, then edit on each; the change appears on the other within seconds ([SYNC-12]: the connection survives the relay's tunnel dropping idle connections).
 
 ## Admit an owner
 

@@ -58,6 +58,9 @@ export const UNIT_TEST_GLOBS = ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.
 /** The performance budget ([UI-36], [UI-37]): left out of the unit tests, run alone by `npm run test:perf` in the full run (ADR 051). */
 export const PERF_TEST_GLOBS = ['tests/perf/**/*.test.ts'];
 
+/** The chaos test (ADR 156): left out of the unit tests; short in the full run (`npm run test:evolu`), long by `npm run test:chaos`. */
+export const CHAOS_TEST_GLOBS = ['tests/chaos/**/*.test.ts'];
+
 /**
  * What a path is, for deciding which end-to-end tests it can affect (ADR 048, decision 4):
  * - `docs`, `spec`: documentation (`docs/spec/` holds the rules);
@@ -66,7 +69,7 @@ export const PERF_TEST_GLOBS = ['tests/perf/**/*.test.ts'];
  * - `shared`: ground every end-to-end test stands on (dependencies, configs, other files under
  *   `tests/e2e/`, fixtures, the storage schema, any CSS): everything runs;
  * - `app`: code the web app runs; `story`: a story, seen only by the snapshots;
- * - `unit-test`: unit, integration and perf tests; `tooling`: scripts, hooks, CI, repo docs;
+ * - `unit-test`: unit, integration, perf and chaos tests; `tooling`: scripts, hooks, CI, repo docs, the chaos test's config;
  * - `not-in-e2e`: product code the web app's end-to-end tests never load (the Tauri shell, other apps);
  * - `unknown`: nothing above, so everything runs.
  */
@@ -83,7 +86,8 @@ const KINDS: readonly [RegExp, PathKind][] = [
   [/^packages\/core\/src\/seed\/|^packages\/filter\/src\/testing\.ts$/, 'shared'],
   // The snapshot tests, their images and their config: a change runs the snapshots (ADR 078: its output folder).
   [/^tests\/visual\/|^playwright\.visual\.config\.ts$/, 'visual-test'],
-  [/^tests\/(integration|perf|sync|setup)\/|\.test\.ts$/, 'unit-test'],
+  // The chaos tests (ADR 156) too: no end-to-end test loads them, and the browser one runs by hand.
+  [/^tests\/(integration|perf|sync|setup|chaos)\/|\.test\.ts$/, 'unit-test'],
   [/\.story\.vue$|^packages\/ui\/src\/stories\/|^packages\/ui\/histoire\.config\.ts$/, 'story'],
   // Sources of generated files, and snapshots a unit test compares: judged by what they generate or by their test.
   [/^packages\/filter\/src\/grammar\.peggy$|^packages\/storage\/src\/schema\.snapshot\.json$/, 'tooling'],
@@ -91,7 +95,7 @@ const KINDS: readonly [RegExp, PathKind][] = [
   [/^apps\/app\/(vite\.config\.ts|index\.html|public\/.+)$|^packages\/storage\/src\/(schema|evolu\/schema)\.ts$|\.css$/, 'shared'],
   [/^(apps\/app|packages\/[^/]+)\/src\/.+\.(ts|vue|js)$/, 'app'],
   [/^apps\/app\/src-tauri\/|^apps\/app\/icon\/|^apps\/(?!app\/)|^infra\//, 'not-in-e2e'], // icon/: the icon's sources; the app loads the PNGs in public/
-  [/^(scripts|\.github|\.claude)\/|^[^/]+\.(js|cjs|mjs|jsonc|yml|md)$|^[^/]+\.config\.d\.ts$|^vitest\.config\.ts$|^\.git(ignore|message)$|(^|\/)LICENSE$/, 'tooling'],
+  [/^(scripts|\.github|\.claude)\/|^[^/]+\.(js|cjs|mjs|jsonc|yml|md)$|^[^/]+\.config\.d\.ts$|^vitest\.config\.ts$|^playwright\.chaos\.config\.ts$|^\.git(ignore|message)$|(^|\/)LICENSE$/, 'tooling'],
 ];
 
 export function pathKind(path: string): PathKind {

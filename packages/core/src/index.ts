@@ -59,6 +59,7 @@ export { askToKeepOnOpen, KEEP_TITLE, keepWords, takeAskToKeep, type KeepState, 
 export { ADD_DEVICE_WARNING, addDeviceTypeText, heldTaskCount, joinPlan, joinReplacesText, joinText, JOIN_HINT, JOIN_TEXT_COPIED, PHRASE_COPIED, PHRASE_WARNING } from './account';
 export { OWNER_ID_COPIED, OWNER_ID_NOTE, REMOVE_SYNC_QUESTION, SYNC_REMOVED, syncShown, syncTitle, type SyncShown, type SyncTone } from './sync-status';
 export { parseDateInput } from './dates';
+export { exportData, type ExportFile } from './export';
 export { displayOutline, type Outline, type OutlineItem } from './display';
 export { FILTER_HELP, FILTER_HELP_NOTES, type HelpSection } from './filter-help';
 export { plural } from './plural';

@@ -17,6 +17,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { WebSocket, WebSocketServer } from 'ws';
 import { createNodeSqliteDriver } from '../../packages/storage/src/evolu/node';
+import { installPolyfills } from '@evolu/common/polyfills';
+
+// [SYNC-16] Before any Evolu code, as the real relay does (`infra/relay/relay.ts`): a test that runs only the relay
+// (the browser chaos test) has no replica in Node to install them.
+installPolyfills();
 
 export interface TestRelay {
   /** `ws://localhost:<port>`: each replica syncs through it (`syncThrough`). */

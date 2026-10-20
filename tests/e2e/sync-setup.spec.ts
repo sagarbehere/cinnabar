@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
+import { openSyncSetup } from './support/sync';
 import { settings, toast } from './support/landmarks';
 
 // [UI-23] Setting sync up (ADR 139), by keyboard alone, on a new install. The relay is a port on this machine
@@ -15,20 +16,12 @@ const OTHER_ACCOUNT = `${'abandon '.repeat(23)}art`;
 const dialog = (page: Page) => page.getByRole('dialog');
 const hint = (page: Page) => page.getByText('on another device? Join that account from');
 
-async function setUpSync(page: Page) {
-  await page.keyboard.press(`${mod}+k`);
-  await pickerOpen(page, 'Command palette');
-  await page.keyboard.type('Set up sync');
-  await page.keyboard.press('Enter');
-  await expect(dialog(page).getByRole('heading', { name: 'Set up sync' })).toBeVisible();
-}
-
 test.describe('setting sync up', () => {
   test('[UI-23] [SYNC-19] Sync this account: the relay, checked; the phrase with its warning and Copy; Esc goes back; then it syncs', async ({ keyboardOnlyEmpty: page, browserName }) => {
     // Playwright's WebKit can't be granted the clipboard; Chromium can, so it checks what was copied.
     if (browserName === 'chromium') await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await expect(hint(page)).toBeVisible(); // nothing here yet, and no sync
-    await setUpSync(page);
+    await openSyncSetup(page);
     await expect(dialog(page).getByRole('radio', { name: /Sync this account/ })).toHaveAttribute('aria-checked', 'true');
 
     await page.keyboard.press('Enter');
@@ -77,7 +70,7 @@ test.describe('setting sync up', () => {
     await expect(page.getByRole('treeitem', { name: /Only on this device/ })).toBeVisible();
     await expect(hint(page)).toBeHidden();
 
-    await setUpSync(page);
+    await openSyncSetup(page);
     await page.keyboard.press('ArrowDown'); // the highlighted way is the one Enter takes
     await expect(dialog(page).getByRole('radio', { name: /Join an account/ })).toHaveAttribute('aria-checked', 'true');
     await page.keyboard.press('Enter');

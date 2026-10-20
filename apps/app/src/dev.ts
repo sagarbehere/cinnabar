@@ -1,7 +1,7 @@
 // Development and end-to-end test hooks (dev builds only): ?today=YYYY-MM-DD fixes the date,
 // ?seed=fixture|large fills an empty database through core (ADR 050), ?linger and ?dblclick shorten waits, and
 // `window.__reads` lets end-to-end tests read what was stored through core (ADR 049).
-import { clockOnDay, loadSchema, ownValues, queryTasks, systemClock, type Clock, type CoreContext } from '@cinnabar/core';
+import { clockOnDay, exportData, loadSchema, ownValues, queryTasks, systemClock, type Clock, type CoreContext, type ExportFile } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { DEV_HOOK_FAULT } from './fault-log';
@@ -21,7 +21,11 @@ export interface DevHooks {
   __holdQueue: () => Promise<void>;
   __releaseQueue: () => void;
   /** Reads through core (ADR 049). */
-  __reads: { storedTask: (title: string) => Promise<StoredTask | null> };
+  __reads: {
+    storedTask: (title: string) => Promise<StoredTask | null>;
+    /** Every synced table as an export holds it ([EXP-01]): what two devices that have synced must agree on (ADR 156). */
+    synced: () => Promise<ExportFile['tables']>;
+  };
 }
 
 /** `window`, as the dev hooks are set on it. */
@@ -97,7 +101,7 @@ export interface StoredTask {
 
 /**
  * [ADR 049] End-to-end tests read what was stored through core's reads, as the app reads it, not
- * through SQL (dev builds only): `window.__reads.storedTask(title)`.
+ * through SQL (dev builds only): `window.__reads.storedTask(title)`, `window.__reads.synced()`.
  */
 export function exposeTestReads(core: CoreContext): void {
   if (!import.meta.env.DEV) return;
@@ -110,5 +114,5 @@ export function exposeTestReads(core: CoreContext): void {
     const own = ownValues(r, schema);
     return { do: own.do_date ?? null, due: own.due_date ?? null, deadline: own.deadline ?? null, someday: own.someday ?? null, tags: own.tags, props: own.props };
   };
-  devWindow().__reads = { storedTask };
+  devWindow().__reads = { storedTask, synced: async () => (await exportData(core)).tables };
 }

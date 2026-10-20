@@ -83,7 +83,7 @@ Every concept has one owner. Before writing code: find the concept here, search 
 |---|---|---|---|
 | A core for tests; rows written elsewhere | `packages/core/src/testing.ts` | `testCore`, `createTestCore`, `fixedClock`, `runOp`, `readTask`, `writtenElsewhere`, `storedAs`, `storedRows` | `test-storage`, `test-helpers-only-in-tests` |
 | Fixture and seed data | `packages/core/src/seed/`; `packages/filter/src/testing.ts` | `seedFixture`, `seedLarge`, `FIXTURE_TODAY` (a table of instants in `packages/core/src/clock.test.ts` is allowed its dates) | `fixture-date-literal` |
-| Sync tests | `tests/sync/harness.ts`; `packages/storage/src/contract.test.ts` | `twoReplicas`, `settled`, `concurrently` | the operations' coverage test |
+| Sync tests; the chaos tests (ADR 156) | `tests/sync/harness.ts`; `packages/storage/src/contract.test.ts`; `tests/chaos/` | `twoReplicas`, `replicas`, `settled`, `concurrently`, `offline`/`online` | the operations' coverage test |
 | End-to-end helpers | `tests/e2e/support/` (one module per job) | `goToApp`, `openApp`, the landmarks, `entryRow`, `storedTask`, `syncedChange`, `withHooks` | `e2e-storage`, `e2e-landmark`, `e2e-wait-literal` |
 | Script helpers | `scripts/lib/` | `isCode`, `isTestFile`, `pathKind`, `changedPaths`, `git()`, `SPEC_ID` | `name-only-outside-lib` |
 | Which tests a change affects | `scripts/test-impact/` | `choose`, `fastSteps`, the tier lock | its tests |

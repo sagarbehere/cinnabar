@@ -1,0 +1,185 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { UndoStack } from '../../packages/core/src/commands/undo';
+import { CoreError } from '../../packages/core/src/context';
+import { findCycles } from '../../packages/core/src/cycles';
+import { completeTasks, createTask, deleteTasks, changeTags, moveTasks, reopenTasks, updateTask } from '../../packages/core/src/operations/tasks';
+import { purgeTask, restoreTask } from '../../packages/core/src/operations/trash';
+import { inTx, listTrash } from '../../packages/core/src/tasks';
+import type { Tx } from '../../packages/core/src/tx';
+import { addMockProperties, liveTasks, storedRows, type TestCore } from '../../packages/core/src/testing';
+import { replicas, type Replicas } from '../sync/harness';
+
+// The chaos test (ADR 156): three devices of one account go offline and online at random and make
+// random edits through core's operations, as the app's commands do; then, all online and repaired,
+// they must hold the same rows, one acyclic tree, no live task under a deleted parent, and a second
+// repair must write nothing (§4 rule 4). The seed makes the edits repeatable (the timing of
+// messages isn't). Short in the full run (`npm run test:evolu`); `npm run test:chaos` runs it long.
+
+const LONG = !!process.env.CHAOS_LONG;
+/** Fixed seeds, so a failure repeats; the long run adds one new seed per run, printed in its name. */
+const SEEDS = LONG ? [...Array.from({ length: 12 }, (_, i) => i + 1), Date.now() % 1_000_000] : [1, 2];
+const ROUNDS = LONG ? 120 : 30;
+const DEVICES = ['mac-studio', 'firefox', 'webkit'] as const;
+/** The chance in a round that a device goes offline, or comes back online. */
+const TOGGLE = 0.15;
+/** At most this long between rounds, so some messages arrive mid-way and some wait (ms). */
+const MAX_PAUSE_MS = 15;
+/** How long the replicas may take to converge once every device is online. */
+const SETTLE_MS = 30_000;
+
+/** mulberry32: a small seeded generator, so a seed repeats the same choices. */
+function generator(seed: number) {
+  let a = seed >>> 0;
+  const next = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const below = (n: number) => Math.floor(next() * n);
+  return { next, below, pick: <T>(items: readonly T[]): T | undefined => items[below(items.length)] };
+}
+type Random = ReturnType<typeof generator>;
+
+interface Device {
+  name: string;
+  core: TestCore;
+  undo: UndoStack;
+  online: boolean;
+}
+
+/** One random edit, as a command makes it: through an operation inside a transaction, kept for undo. */
+type Edit = (d: Device, r: Random) => Promise<void>;
+
+async function step(d: Device, label: string, write: (tx: Tx) => Promise<unknown>): Promise<void> {
+  d.undo.push({ label, set: await inTx(d.core.ctx, async (tx) => void (await write(tx))) });
+}
+
+const ids = async (d: Device) => (await liveTasks(d.core)).map((t) => t.id);
+const one = async (d: Device, r: Random) => r.pick(await ids(d));
+
+const EDITS: Record<string, Edit> = {
+  create: async (d, r) => {
+    const schema = await d.core.schema();
+    const parentId = r.next() < 0.5 ? await one(d, r) : undefined;
+    await step(d, 'create', (tx) => createTask(tx, d.core.ctx, schema, { title: `Task ${r.below(1000)}`, ...(parentId ? { parentId } : {}) }));
+  },
+  rename: async (d, r) => {
+    const id = await one(d, r);
+    const schema = await d.core.schema();
+    if (id) await step(d, 'rename', (tx) => updateTask(tx, d.core.ctx, schema, { id, patch: { title: `Renamed ${r.below(1000)}` } }));
+  },
+  move: async (d, r) => {
+    const id = await one(d, r);
+    const parent = r.next() < 0.3 ? null : ((await one(d, r)) ?? null);
+    if (id) await step(d, 'move', (tx) => moveTasks(tx, d.core.ctx, { ids: [id], parent }));
+  },
+  complete: async (d, r) => {
+    const id = await one(d, r);
+    const schema = await d.core.schema();
+    if (id) await step(d, 'complete', (tx) => completeTasks(tx, d.core.ctx, schema, { ids: [id], subtasks: r.pick(['all', 'only-this'] as const) }));
+  },
+  reopen: async (d, r) => {
+    const id = await one(d, r);
+    if (id) await step(d, 'reopen', (tx) => reopenTasks(tx, d.core.ctx, { ids: [id] }));
+  },
+  date: async (d, r) => {
+    const id = await one(d, r);
+    const schema = await d.core.schema();
+    const doDate = r.next() < 0.3 ? null : `2026-11-${String(1 + r.below(28)).padStart(2, '0')}`;
+    if (id) await step(d, 'date', (tx) => updateTask(tx, d.core.ctx, schema, { id, patch: { do_date: doDate } }));
+  },
+  tag: async (d, r) => {
+    const id = await one(d, r);
+    const tag = r.pick(['home', 'work', 'errand'])!;
+    if (id) await step(d, 'tag', (tx) => changeTags(tx, d.core.ctx, { ids: [id], ...(r.next() < 0.6 ? { add: [tag] } : { remove: [tag] }) }));
+  },
+  value: async (d, r) => {
+    const id = await one(d, r);
+    const schema = await d.core.schema();
+    const estimate = r.next() < 0.2 ? null : 5 * (1 + r.below(24));
+    if (id) await step(d, 'value', (tx) => updateTask(tx, d.core.ctx, schema, { id, patch: { props: { estimate } } }));
+  },
+  delete: async (d, r) => {
+    const id = await one(d, r);
+    const schema = await d.core.schema();
+    if (id) await step(d, 'delete', (tx) => deleteTasks(tx, d.core.ctx, schema, { ids: [id] }));
+  },
+  restore: async (d, r) => {
+    const item = r.pick(await listTrash(d.core.ctx));
+    if (item) await step(d, 'restore', (tx) => restoreTask(tx, d.core.ctx, { id: item.id }));
+  },
+  purge: async (d, r) => {
+    const item = r.pick(await listTrash(d.core.ctx));
+    if (item) await step(d, 'purge', (tx) => purgeTask(tx, d.core.ctx, { id: item.id }));
+  },
+  undo: async (d) => void (d.undo.canUndo ? await d.undo.undo(d.core.ctx) : undefined),
+};
+/** How often each edit is chosen: creating and editing more than deleting, so the tree grows. */
+const WEIGHTS: [keyof typeof EDITS, number][] = [
+  ['create', 6], ['rename', 3], ['move', 5], ['complete', 2], ['reopen', 1], ['date', 2], ['tag', 2],
+  ['value', 2], ['delete', 2], ['restore', 1], ['purge', 1], ['undo', 2],
+];
+const WEIGHED = WEIGHTS.flatMap(([edit, n]) => Array<keyof typeof EDITS>(n).fill(edit));
+
+/** Runs one random edit; a refusal (`CoreError`: a move into its own branch, a row gone meanwhile) is an answer, counted. */
+async function randomEdit(d: Device, r: Random, refused: Record<string, number>): Promise<void> {
+  const name = r.pick(WEIGHED)!;
+  try {
+    await EDITS[name]!(d, r);
+  } catch (e) {
+    if (!(e instanceof CoreError)) throw e;
+    refused[name] = (refused[name] ?? 0) + 1;
+  }
+}
+
+/** Every stored row of every task-shaped table, as one text: what a write would change. */
+async function rowsText(t: TestCore): Promise<string> {
+  const tables = await Promise.all((['task', 'task_tag', 'task_prop'] as const).map((table) => storedRows(t, table)));
+  return JSON.stringify(tables);
+}
+
+async function checkConverged(sync: Replicas, devices: Device[]): Promise<void> {
+  await sync.settled(SETTLE_MS);
+  await sync.maintainAll(); // each repairs on its own (cycles, orphans, lifecycle mixes), then they sync
+  const repaired = await rowsText(devices[0]!.core);
+  await sync.maintainAll();
+  expect(await rowsText(devices[0]!.core), 'a second repair wrote something (§4 rule 4)').toBe(repaired);
+  const tasks = await storedRows(devices[0]!.core, 'task');
+  expect(findCycles(new Map(tasks.map((t) => [t.id as string, t.parent_id as string | null])))).toEqual([]);
+  const live = await liveTasks(devices[0]!.core);
+  const liveIds = new Set(live.map((t) => t.id));
+  const underDeleted = live.filter((t) => typeof t.parent_id === 'string' && !liveIds.has(t.parent_id));
+  expect(underDeleted, 'a live task under a deleted parent ([TREE-18])').toEqual([]);
+  for (const d of devices.slice(1)) expect(await liveTasks(d.core), `${d.name} reads differently`).toEqual(live);
+}
+
+let sync: Replicas | undefined;
+afterEach(() => sync?.close());
+
+describe('chaos: three devices, random offline periods and concurrent edits', () => {
+  for (const seed of SEEDS) {
+    it(`[SYNC-06] [TREE-10] [TREE-18] seed ${seed}: all converge to one sound tree`, { timeout: LONG ? 300_000 : 60_000 }, async () => {
+      const s = (sync = await replicas(DEVICES));
+      const r = generator(seed);
+      const devices: Device[] = DEVICES.map((name) => ({ name, core: s.devices[name]!, undo: new UndoStack(), online: true }));
+      await addMockProperties(devices[0]!.core);
+      await s.settled();
+      const refused: Record<string, number> = {};
+      for (let round = 0; round < ROUNDS; round++) {
+        for (const d of devices) {
+          if (r.next() < TOGGLE) {
+            (d.online ? s.offline : s.online)(d.name);
+            d.online = !d.online;
+          }
+          await randomEdit(d, r, refused);
+        }
+        await new Promise((resolve) => setTimeout(resolve, r.below(MAX_PAUSE_MS)));
+      }
+      for (const d of devices.filter((x) => !x.online)) s.online(d.name);
+      await checkConverged(s, devices);
+      expect((await liveTasks(devices[0]!.core)).length, 'the run made too few tasks to test anything').toBeGreaterThan(5);
+    });
+  }
+});
