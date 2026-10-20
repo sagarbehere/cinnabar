@@ -809,7 +809,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lesson 1: R-56 unified rules but left typed values outside.
 
 #### R-173 ★ Import drops a table it doesn't know, silently
-- **Status:** open
+- **Status:** done, 2026-10-20: `exportFile` refuses a `tables` key not in `SYNCED_TABLES` with [EXP-08]'s newer-version words naming them (`unknownTables`, beside the column message in `export.ts`), and a table that isn't a list of rows as no export. Tests: `export.test.ts` (failed before: the import resolved). Swept: every reader of a file's tables goes through `exportFile`; a row listed twice is [EXP-09]'s (ADR 157's review).
 - **Reviewers:** S-3.
 - **Severity:** debt (the export is the backup).
 - **Evidence:** [EXP-08] (`docs/spec/data-model.md:162`): "Nothing is dropped silently." `exportFile` checks only the format, the version and that `tables` is an object (`packages/core/src/operations/import.ts:41-50`); `importProblems` and the writes walk only `SYNCED_TABLES` (`import.ts:89`, `:96`); `checkMutation` sees columns, not tables (`packages/storage/src/schema.ts:110`). The sub-reviewer's probe (not re-run; confirmed by reading): an extra `tables.task_link` imported with "Imported 1 task and 7 views".

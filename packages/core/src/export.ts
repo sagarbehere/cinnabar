@@ -61,5 +61,11 @@ export function importToastText(r: ImportResult): string {
  */
 export function importProblem(e: unknown): unknown {
   if (!(e instanceof UnknownColumnError)) return e;
-  return new CoreError(`This file was exported by a newer version of ${APP_DISPLAY_NAME} (it has fields this version doesn’t know: ${e.columns.join(', ')}). Update the app, then import again.`);
+  return newerVersion('fields', e.columns);
 }
+
+/** [EXP-08] A file with tables this version doesn't know (R-173): refused before anything is checked or written. */
+export const unknownTables = (tables: readonly string[]): CoreError => newerVersion('tables', tables);
+
+const newerVersion = (what: 'fields' | 'tables', names: readonly string[]) =>
+  new CoreError(`This file was exported by a newer version of ${APP_DISPLAY_NAME} (it has ${what} this version doesn’t know: ${names.join(', ')}). Update the app, then import again.`);

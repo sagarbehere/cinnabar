@@ -1,7 +1,7 @@
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { applyChangesTx, applyViewToTasksTx, matchingIds } from './into-view';
-import { updateProperty } from './operations/properties';
+import { createProperty, updateProperty } from './operations/properties';
 import { createTask } from './operations/tasks';
 import { setInherited } from './operations/settings';
 import { createView } from './operations/views';
@@ -53,6 +53,22 @@ describe('a drop planned on a schema older than the step (D2, review F1 of f37ab
       await inTx(t.ctx, (tx) => setInherited(tx, t.ctx, { field: 'inbox', inherited: now }));
       await inTx(t.ctx, (tx) => applyChangesTx(tx, t.ctx, old, { taskId: a, changes: [{ field: 'parent_id', action: 'set', value: y }, { field: 'inbox', action: 'set', value: true }] }));
       expect(await readTask(t, a)).toMatchObject({ parent_id: y, inbox: true, inbox__own: true });
+    });
+  }
+});
+
+describe('a drop planned on a schema older than the step: a yes/no property (D2)', () => {
+  for (const [was, now] of [[true, false], [false, true]] as const) {
+    it(`[TREE-15] [DROP-01] a rule's own Blocked yes is written once, whatever the move finds (inherited ${was} → ${now})`, async () => {
+      const t = createTestCore();
+      const blocked = await runOp(t, createProperty, { key: 'blocked', name: 'Blocked', type: 'boolean' });
+      await runOp(t, updateProperty, { id: blocked, edit: { inherited: was } });
+      const y = await t.task({ title: 'Home', props: { blocked: false } });
+      const a = await t.task({ title: 'Book the train', props: { blocked: false } });
+      const old = await t.schema();
+      await runOp(t, updateProperty, { id: blocked, edit: { inherited: now } });
+      await inTx(t.ctx, (tx) => applyChangesTx(tx, t.ctx, old, { taskId: a, changes: [{ field: 'parent_id', action: 'set', value: y }, { field: 'blocked', action: 'set', value: true }] }));
+      expect(await readTask(t, a)).toMatchObject({ parent_id: y, blocked: true, blocked__own: true });
     });
   }
 });

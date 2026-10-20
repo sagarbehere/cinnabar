@@ -134,6 +134,24 @@ describe('export and import', () => {
     expect(await liveTasks(target)).toEqual([]);
   });
 
+  it('[EXP-08] a file with a table this version doesn’t know is refused, naming it, and nothing is imported (R-173)', async () => {
+    const source = await populated();
+    const file = await exportData(source.ctx);
+    const newer = { ...file, tables: { ...file.tables, task_link: [{ id: 'l1', from_id: 'a', to_id: 'b' }] } };
+    const target = createTestCore();
+    await expect(importData(target.ctx, newer, 'empty')).rejects.toThrow('This file was exported by a newer version of Cinnabar (it has tables this version doesn’t know: task_link). Update the app, then import again.');
+    expect(await liveTasks(target)).toEqual([]);
+  });
+
+  it('[EXP-08] a table that isn’t a list of rows is no export: refused in core’s words, and nothing is imported (R-173)', async () => {
+    const file = await exportData((await populated()).ctx);
+    for (const task of [{ id: 't' }, ['not a row'], null]) {
+      const target = createTestCore();
+      await expect(importData(target.ctx, { ...file, tables: { ...file.tables, task: task as never } }, 'empty')).rejects.toThrow('This isn’t an export from this app (or it’s from a newer version).');
+      expect(await liveTasks(target)).toEqual([]);
+    }
+  });
+
   it('[EXP-08] a file with a field this version doesn’t know is refused, and nothing is imported', async () => {
     const source = await populated();
     const file = await exportData(source.ctx);

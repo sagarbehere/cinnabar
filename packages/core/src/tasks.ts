@@ -5,6 +5,7 @@ import { isFlagField, isIsoDate, literalProblem, normalizeTag, PATCHED_FIELDS, S
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { taskPropId, taskTagId } from './ids';
+import { parsedJson } from './json';
 import { deleted, notDeleted, revived, taskIs, trashed } from './lifecycle';
 import { appendKey, lastReadableKey, taskPositionKey, type Position } from './ordering';
 import { allProperties, descendantIds, openBelowCte, propertyByKey, schemaProperties, type PropertyDef, type Schema } from './query';
@@ -227,10 +228,17 @@ export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, to: { par
   return flags && writtenFlags(flags);
 }
 
-/** The yes/no values a move wrote, read back from their stored forms: what a step that writes more after it diffs against. */
+/**
+ * The yes/no values a move wrote, read back from their stored forms as their readers read them (a column's 1 or 0;
+ * a property's JSON `true` or `false`; anything else is no value, ADR 124): what a step that writes more after it diffs against.
+ */
 function writtenFlags(flags: { task: Row; props: [PropId, SqlValue][] }): SettledFlags {
-  const yes = (v: SqlValue) => (v === null ? null : v === 1 || v === 'true');
-  return { task: Object.fromEntries(Object.entries(flags.task).map(([f, v]) => [f, yes(v as SqlValue)])), props: new Map(flags.props.map(([p, v]) => [p, yes(v)])) };
+  const column = (v: SqlValue) => (v === 1 ? true : v === 0 ? false : null);
+  const json = (v: SqlValue) => {
+    const read = typeof v === 'string' ? parsedJson(v) : null;
+    return typeof read?.value === 'boolean' ? read.value : null;
+  };
+  return { task: Object.fromEntries(Object.entries(flags.task).map(([f, v]) => [f, column(v as SqlValue)])), props: new Map(flags.props.map(([p, v]) => [p, json(v)])) };
 }
 
 /**
