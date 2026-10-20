@@ -2,9 +2,8 @@
 // change the default comparison lets through (pattern K: a pale tint, a small control) fails
 // `verify:fast`. Which stories render a component is read from their imports; the same walk checks
 // that every component is drawn by some story ([UI-28], ADR 116).
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
 import { changesAgainstHead } from '../lib/git';
+import { readSources, STORIES } from '../lib/paths';
 
 /** The environment variable naming the strict stories (Histoire ids, comma-separated). */
 export const STRICT_STORIES_ENV = 'VISUAL_STRICT_STORIES';
@@ -70,7 +69,6 @@ export function storyId(path: string): string {
 }
 
 const COMPONENTS = 'packages/ui/src/components';
-const STORIES = 'packages/ui/src/stories';
 
 const isComponent = (path: string): boolean => path.startsWith(`${COMPONENTS}/`) && path.endsWith('.vue');
 
@@ -79,15 +77,9 @@ export const changedComponents = (paths: readonly string[]): string[] => paths.f
 
 /** Every story and component `.vue` file in `repo`, by path from the repo root, with its text. */
 export function storyAndComponentFiles(repo: string): Map<string, string> {
-  const files = new Map<string, string>();
-  for (const dir of [COMPONENTS, STORIES]) {
-    for (const e of readdirSync(join(repo, dir), { withFileTypes: true, recursive: true })) {
-      if (!e.isFile() || !e.name.endsWith('.vue')) continue;
-      const path = relative(repo, join(e.parentPath, e.name));
-      files.set(path, readFileSync(join(repo, path), 'utf8'));
-    }
-  }
-  return files;
+  // The stories as paths.ts names them (STORIES), within ui: the one package with stories (R-167).
+  const globs = [`${COMPONENTS}/**/*.vue`, ...STORIES.map((g) => `packages/ui/${g}`)];
+  return new Map(readSources(repo, globs).filter((f) => f.path.endsWith('.vue')).map((f) => [f.path, f.content]));
 }
 
 /** ADR 103: the Histoire ids of the stories to compare strictly for the working tree in `repo`. */

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { matchesGlob, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import fg from 'fast-glob';
 import picomatch from 'picomatch';
 import { signaturesFor } from '../arch/scan';
 import { SIGNATURES } from '../arch/signatures';
@@ -46,6 +47,18 @@ describe('path kinds (ADR 046)', () => {
     for (const config of ['eslint.config.js', 'eslint.arch.config.js', '.dependency-cruiser.cjs', '.dependency-cruiser.arch.mjs']) {
       const code = readFileSync(join(REPO_ROOT, config), 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\*|comment:)/.test(l)).join('\n');
       expect(code, config).not.toMatch(/testing\\{0,2}\.ts|arbitraries|\.story\\{0,2}\.vue|'\*\*\/stories/);
+    }
+  });
+
+  it('no signature’s scope and no integration test writes a path class out again: each builds from paths.ts (R-167, R-199)', () => {
+    const uncommented = (text: string) => text.split('\n').filter((l) => !/^\s*(\/\/|\*)/.test(l));
+    // A scope names test code, stories or end-to-end specs only through TEST_CODE, TEST_FILES, STORIES, E2E_SPEC_GLOB, E2E_HELPER_GLOB.
+    const scopes = uncommented(readFileSync(join(REPO_ROOT, 'scripts/arch/signatures.ts'), 'utf8')).filter((l) => /\bscope:/.test(l));
+    expect(scopes.length).toBeGreaterThan(30);
+    for (const l of scopes) expect(l.replace(/^.*?\bscope:/, '').replace(/\ballowed:.*$/, '')).not.toMatch(/\.test\.ts|testing\.ts|arbitraries|stories|tests\/e2e/);
+    // An integration test tells test code from product code through paths.ts, not by suffix (fixture.test.ts's walk did).
+    for (const f of fg.sync('tests/integration/*.test.ts', { cwd: REPO_ROOT })) {
+      expect(uncommented(readFileSync(join(REPO_ROOT, f), 'utf8')).join('\n'), f).not.toMatch(/endsWith\('(\.test\.ts|\/testing\.ts)'\)|includes\('\/seed\/'\)/);
     }
   });
 

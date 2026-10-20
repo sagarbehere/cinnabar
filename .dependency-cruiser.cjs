@@ -27,6 +27,13 @@ module.exports = {
       to: { path: '^packages/(?!core/|filter/|storage/src/adapter\\.ts$)' },
     },
     {
+      name: 'core-npm-allowlist',
+      comment: "[SYNC-01] core's own npm dependencies: chrono-node (dates for quick entry, ADR 039) and fractional-indexing (order keys, behind ordering.ts); no Node built-in, no Evolu (tests, testing.ts and the seed aside).",
+      severity: 'error',
+      from: { path: pkg('core'), pathNot: `${TEST_CODE_PATTERN}|/seed/[^/]+\\.ts$` },
+      to: { dependencyTypes: ['core', 'npm', 'npm-dev', 'npm-optional', 'npm-peer', 'npm-no-pkg', 'npm-unknown'], pathNot: '^node_modules/(chrono-node|fractional-indexing)/' },
+    },
+    {
       name: 'storage-no-upward-deps',
       severity: 'error',
       from: { path: pkg('storage') },
@@ -55,8 +62,9 @@ module.exports = {
   options: {
     doNotFollow: { path: 'node_modules' },
     // Build output (gitignored): a build left in the checkout (an experiment, a preview) is bundled code, not ours to
-    // check, and its chunks import each other in circles.
-    exclude: { path: '(^|/)(dist|dist-e2e)/' },
+    // check, and its chunks import each other in circles. Anchored to where our builds go: unanchored, it hid every npm
+    // module that ships a dist/ folder (@evolu/common among them), so no rule saw an import of one (R-199).
+    exclude: { path: '^apps/[^/]+/dist(-e2e)?/|^packages/[^/]+/dist/|^\\.histoire/dist/|^dist/' },
     tsConfig: { fileName: 'tsconfig.base.json' },
     tsPreCompilationDeps: true,
     enhancedResolveOptions: { exportsFields: ['exports'], conditionNames: ['import', 'default'] },

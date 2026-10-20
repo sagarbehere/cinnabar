@@ -23,12 +23,22 @@ export const readPaths = (repo: string, paths: readonly string[]): SourceFile[] 
 export const readSources = (repo: string, globs: string[]): SourceFile[] => readPaths(repo, fg.sync(globs, { cwd: repo, ignore: ['**/node_modules/**'] }).sort());
 
 /** Any test file: unit tests, end-to-end specs, and everything under tests/. */
+export const TEST_FILES = ['**/*.{test,spec}.ts', 'tests/**'];
 export function isTestFile(path: string): boolean {
   return /\.(test|spec)\.ts$/.test(path) || path.startsWith('tests/');
 }
 
+/** End-to-end specs, and their helpers: one module per job, in subfolders too (ADR 058). */
+export const E2E_SPEC_GLOB = 'tests/e2e/**/*.spec.ts';
+export const E2E_HELPER_GLOB = 'tests/e2e/support/**/*.ts';
+/** Every module of the end-to-end tests: the specs, the helpers, and the rest under tests/e2e/. */
+export const E2E_CODE = 'tests/e2e/**/*.ts';
+
+/** The unit tests beside a package's or an app's code. */
+export const PACKAGE_TESTS = ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts'];
+
 /** Stories: Histoire's, never in the app. */
-const STORIES = ['**/*.story.vue', '**/stories/**'];
+export const STORIES = ['**/*.story.vue', '**/stories/**'];
 
 /**
  * Test helpers: modules only tests load (ADR 123, Q58 (c)). The seed (`packages/core/src/seed/`) isn't
@@ -67,7 +77,7 @@ export function isCode(path: string): boolean {
 }
 
 /** Where tests live. Which of them count for spec IDs is `isSpecTest`/`specTestPaths`, the one way spec-check and arch:check read them. */
-export const TEST_GLOBS = ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', 'tests/**/*.{test,spec}.ts'];
+export const TEST_GLOBS = [...PACKAGE_TESTS, 'tests/**/*.{test,spec}.ts'];
 /** R-201: tests run only by hand (`npm run test:chaos`'s browser spec): their spec IDs count for nothing, since no run checks them. */
 const BY_HAND_TESTS = ['tests/chaos/**/*.spec.ts'];
 const inTestGlobs = picomatch(TEST_GLOBS);
@@ -78,7 +88,7 @@ export const isSpecTest = (path: string): boolean => inTestGlobs(path) && !byHan
 export const specTestPaths = (cwd: string): string[] => fg.sync(TEST_GLOBS, { cwd, ignore: ['**/node_modules/**', ...BY_HAND_TESTS] }).sort();
 
 /** The unit tests Vitest runs (`vitest.config.ts`): every `.test.ts` of TEST_GLOBS, and the scripts' own. */
-export const UNIT_TEST_GLOBS = ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', 'scripts/**/*.test.ts', 'tests/**/*.test.ts'];
+export const UNIT_TEST_GLOBS = [...PACKAGE_TESTS, 'scripts/**/*.test.ts', 'tests/**/*.test.ts'];
 
 /** The performance budget ([UI-36], [UI-37]): left out of the unit tests, run alone by `npm run test:perf` in the full run (ADR 051). */
 export const PERF_TEST_GLOBS = ['tests/perf/**/*.test.ts'];
@@ -104,8 +114,8 @@ export type PathKind = 'docs' | 'spec' | 'e2e-test' | 'e2e-helper' | 'visual-tes
 const KINDS: readonly [RegExp, PathKind][] = [
   [/^docs\/spec\//, 'spec'],
   [/^docs\//, 'docs'],
-  [/^tests\/e2e\/.+\.spec\.ts$/, 'e2e-test'],
-  [/^tests\/e2e\/support\/.+\.ts$/, 'e2e-helper'],
+  [picomatch.makeRe(E2E_SPEC_GLOB), 'e2e-test'],
+  [picomatch.makeRe(E2E_HELPER_GLOB), 'e2e-helper'],
   [/^tests\/e2e\//, 'shared'],
   // The seed datasets and the shared fixture data: every end-to-end test runs on them (ADR 050).
   [/^packages\/core\/src\/seed\/|^packages\/filter\/src\/testing\.ts$/, 'shared'],

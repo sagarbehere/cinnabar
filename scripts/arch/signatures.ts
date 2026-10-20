@@ -7,7 +7,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BUILTIN_FIELDS } from '../../packages/filter/src/fields';
-import { REPO_ROOT } from '../lib/paths';
+import { E2E_CODE, E2E_HELPER_GLOB, E2E_SPEC_GLOB, PACKAGE_TESTS, REPO_ROOT, TEST_CODE, TEST_FILES } from '../lib/paths';
 
 export interface Signature {
   id: string;
@@ -27,11 +27,11 @@ export interface Signature {
 
 const PRODUCT = ['packages/*/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'];
 const COMPONENTS = ['packages/ui/src/components/**/*.vue', 'apps/*/src/**/*.vue'];
-const E2E_SPECS = ['tests/e2e/**/*.spec.ts'];
+const E2E_SPECS = [E2E_SPEC_GLOB];
 /** The first part of every command id (a test checks it against the registry, so a new area is covered). */
 export const COMMAND_AREAS = ['task', 'view', 'trash', 'help', 'edit', 'selection', 'settings', 'palette', 'detail', 'pane', 'tag', 'tree', 'data', 'property', 'group', 'sync', 'app'];
 /** The end-to-end helpers, one module per job (ADR 058). */
-const E2E_HELPERS = 'tests/e2e/support/**';
+const E2E_HELPERS = E2E_HELPER_GLOB;
 const EVERYTHING = [...PRODUCT, 'packages/*/src/**/*.css', 'scripts/**/*.{ts,mjs}', 'tests/**/*.ts'];
 
 /**
@@ -445,13 +445,13 @@ export const SIGNATURES: Signature[] = [
   // R-193: the app's URL with its dev hooks is built once, by openApp; forms in the corpus: `${APP}&…`, a hook with its value.
   { id: 'e2e-app-url', pattern: /\$\{(?:EMPTY_)?APP\}[&?]|\b(?:EMPTY_)?APP\s*\+|[?&](?:linger|dblclick|lostGrace|seed|today)=(?:\w|\$\{)/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'openApp(page, { linger, dblclick, lostGrace, empty }) in tests/e2e/support/fixtures.ts' },
   // R-197: a test's command context comes from commandContext(); a hand-built one drifts (three `ui` stand-ins once).
-  { id: 'command-context-by-hand', pattern: /\bediting:\s*false\b[^\n]*\bloaded:|\bloaded:[^\n]*\bediting:\s*false\b/, scope: ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', 'tests/**/*.ts'], allowed: ['packages/core/src/testing.ts'], owner: 'commandContext(t, over) in packages/core/src/testing.ts', includeTests: true },
+  { id: 'command-context-by-hand', pattern: /\bediting:\s*false\b[^\n]*\bloaded:|\bloaded:[^\n]*\bediting:\s*false\b/, scope: [...PACKAGE_TESTS, 'tests/**/*.ts'], allowed: ['packages/core/src/testing.ts'], owner: 'commandContext(t, over) in packages/core/src/testing.ts', includeTests: true },
   { id: 'e2e-app-handle', pattern: /__cinnabar/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'a typed helper in tests/e2e/support/ (ADR 058)' },
   {
     // R-107: a dev hook declared by a cast of its own, on either side; `DevHooks` (apps/app/src/dev.ts) is its one shape. The names
     // are listed, not `__\w+`, since a spec's own globals (`__mouse`, `__frames`) are no dev hooks; arch.test.ts holds them to `DevHooks`.
     id: 'dev-hook-by-cast', pattern: /as unknown as \{\s*__(?:cinnabar|fault|holdQueue|releaseQueue|reads)\b/,
-    scope: ['apps/*/src/**/*.ts', 'apps/*/src/**/*.vue', 'tests/e2e/**/*.ts'], allowed: [], owner: 'DevHooks in apps/app/src/dev.ts, read through withHooks in tests/e2e/support/hooks.ts',
+    scope: ['apps/*/src/**/*.ts', 'apps/*/src/**/*.vue', E2E_CODE], allowed: [], owner: 'DevHooks in apps/app/src/dev.ts, read through withHooks in tests/e2e/support/hooks.ts',
   },
   {
     // R-106: a landmark or the entry row found again by its role and name, or by a class. Blind spot: a role written
@@ -469,7 +469,7 @@ export const SIGNATURES: Signature[] = [
     // tests and tests/integration/, which test the adapter and SQLite themselves, write that way or stay outside the scope.
     // R-195: a row written through `Tx` is signed by this device; one from elsewhere comes through writtenElsewhere(). `Tx`'s own tests write through it.
     // Not seen: an adapter or a `Tx` under another name than `storage`/`tx` (the named blind spot; the allowed files write so).
-    id: 'test-storage', pattern: /\bstorage\??\.(query|mutate)\b|\btx\.(update|insert|upsert|upsertKnown|touch)\(/, scope: ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', 'tests/sync/**/*.ts'],
+    id: 'test-storage', pattern: /\bstorage\??\.(query|mutate)\b|\btx\.(update|insert|upsert|upsertKnown|touch)\(/, scope: [...PACKAGE_TESTS, 'tests/sync/**/*.ts'],
     allowed: ['packages/core/src/testing.ts', 'packages/core/src/tx.test.ts', 'packages/core/src/undo-rows.test.ts'],
     owner: 'core reads, storedRows() for rules about rows, writtenElsewhere()/storedAs() for rows from elsewhere, in packages/core/src/testing.ts (ADR 049, ADR 120)', includeTests: true,
   },
@@ -477,7 +477,7 @@ export const SIGNATURES: Signature[] = [
     // R-103: the reference day has one owner. Instants on that day (`'2026-09-27T08:00:00.000Z'`) stay literal: a stored time, not the
     // day. Allowed: the seed's dataset, whose dates are written out as the mocks and the spec's examples show them, and the clock's own
     // tests, a table of instants and zones in which a date is an example, not the fixture's day.
-    id: 'fixture-date-literal', pattern: /2026-09-27(?!T)|Date\.UTC\(2026,\s*8,\s*27\b/, scope: ['**/*.test.ts', 'tests/**/*.ts', 'packages/*/src/testing.ts', 'apps/*/src/**/testing.ts', 'packages/ui/src/stories/**/*.vue'],
+    id: 'fixture-date-literal', pattern: /2026-09-27(?!T)|Date\.UTC\(2026,\s*8,\s*27\b/, scope: [...TEST_CODE, 'tests/**/*.ts'],
     allowed: ['packages/filter/src/testing.ts', 'packages/core/src/clock.test.ts', ...CHECKER], owner: 'FIXTURE_TODAY in packages/filter/src/testing.ts (or a date derived from it with addDays)', includeTests: true,
   },
   {
@@ -535,7 +535,7 @@ export const SIGNATURES: Signature[] = [
   { id: 'name-only-outside-lib', pattern: /['"`]--name-only['"`]/, scope: ['scripts/**/*.{ts,mjs}'], allowed: ['scripts/lib/git.ts', ...CHECKER], owner: 'changedPaths / commitPaths / changesAgainstHead in scripts/lib/git.ts (R-98)' },
   {
     // ADR 085: `it('doesn't …')` doesn't parse, so the type checker reports it some lines away and ESLint can't read the file.
-    id: 'test-name-apostrophe', pattern: /\b(?:describe|it|test)(?:\.\w+)*\(\s*'(?:[^'\\\n]|\\.)*'\s*[A-Za-z]/, scope: ['**/*.test.ts', 'tests/**/*.ts'], allowed: CHECKER, includeTests: true,
+    id: 'test-name-apostrophe', pattern: /\b(?:describe|it|test)(?:\.\w+)*\(\s*'(?:[^'\\\n]|\\.)*'\s*[A-Za-z]/, scope: TEST_FILES, allowed: CHECKER, includeTests: true,
     owner: 'the typographic ’ (or double quotes) in a test name: a straight apostrophe ends the single-quoted name early',
   },
   {

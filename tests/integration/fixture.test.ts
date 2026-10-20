@@ -1,6 +1,4 @@
 import fc from 'fast-check';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { makeFilterArb } from '../../packages/filter/src/arbitraries';
 import { compileFilter, evaluateFilter, parseFilter } from '../../packages/filter/src/index';
@@ -100,35 +98,13 @@ describe('a parent cycle synced in, before maintenance() repairs it', () => {
   });
 });
 
-describe('architecture', () => {
-  it('[SYNC-01] core imports only the storage interface, never Evolu or a concrete adapter', () => {
-    const files: string[] = [];
-    const walk = (dir: string) => {
-      for (const name of readdirSync(dir)) {
-        const p = join(dir, name);
-        if (statSync(p).isDirectory()) walk(p);
-        else if (p.endsWith('.ts') && !p.endsWith('.test.ts') && !p.endsWith('/testing.ts') && !p.includes('/seed/')) files.push(p); // test support (ADR 050)
-      }
-    };
-    walk('packages/core/src');
-    const allowed = /^(\.{1,2}\/|@cinnabar\/filter$|@cinnabar\/storage\/adapter$|fractional-indexing$|chrono-node$)/; // chrono-node: dates for quick entry (ADR 039)
-    for (const file of files) {
-      for (const [, spec] of readFileSync(file, 'utf8').matchAll(/(?:from|import)\s+'([^']+)'/g)) {
-        expect(spec, `${file} imports ${spec}`).toMatch(allowed);
-      }
-    }
-    const pkg = JSON.parse(readFileSync('packages/core/package.json', 'utf8')) as { dependencies: Record<string, string> };
-    expect(Object.keys(pkg.dependencies).some((d) => d.startsWith('@evolu/'))).toBe(false);
-  });
-});
-
 describe('test data', () => {
   // Pattern G and ADR 050: the seed datasets are built through core's own Tx functions, so they must
   // pass every check the app's own data passes.
   const datasets = [['fixture', (st: CoreContext['storage']) => seedFixture(st)], ['large', (st: CoreContext['storage']) => seedLarge(st, { tasks: 500 })]] as const;
 
   it('every seeded row is what core writes: valid order keys and statuses, created_at, a deleted task has deleted_at', async () => {
-    const { generateKeyBetween } = await import('fractional-indexing');
+    const { keyBetween, orderKeyProblem } = await import('../../packages/core/src/ordering');
     const { STATUS_VALUES } = await import('../../packages/filter/src/fields');
     for (const [name, seed] of datasets) {
       const c = makeCtx(FIXTURE_TODAY);
@@ -150,8 +126,9 @@ describe('test data', () => {
         byParent.set(parent, [...(byParent.get(parent) ?? []), key]);
       }
       for (const keys of byParent.values()) {
+        for (const key of keys) expect(orderKeyProblem(key), `${name}: key ${key}`).toBeNull();
         // Inserting before the first, between each pair and after the last must all work.
-        for (let i = 0; i <= keys.length; i++) expect(() => generateKeyBetween(keys[i - 1] ?? null, keys[i] ?? null), `${name}: key at ${i}`).not.toThrow();
+        for (let i = 0; i <= keys.length; i++) expect(() => keyBetween(keys[i - 1] ?? null, keys[i] ?? null, 'new-task'), `${name}: key at ${i}`).not.toThrow();
       }
     }
   });

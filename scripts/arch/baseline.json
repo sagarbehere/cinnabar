@@ -66,8 +66,5 @@
     "docs/spec/commands.md": 1,
     "docs/spec/properties.md": 1,
     "docs/spec/ui.md": 10
-  },
-  "unused/unlisted": {
-    "tests/integration/fixture.test.ts": 1
   }
 }

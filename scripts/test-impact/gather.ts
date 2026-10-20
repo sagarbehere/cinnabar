@@ -10,6 +10,7 @@ import { readRuns } from './runlog';
 import { notYetPassed, type ChooseInput, type FileChange, type Hunk, type ImpactMap } from './choose';
 import { nodeClosure, type PackageExports } from './imports';
 import { mapFile } from './paths';
+import { E2E_HELPER_GLOB, E2E_SPEC_GLOB, readSources } from '../lib/paths';
 
 export function readMap(): ImpactMap | null {
   if (!existsSync(mapFile())) return null;
@@ -125,14 +126,9 @@ export function workspaceExports(repo: string): PackageExports {
 
 /** The specs' and helpers' text, and each spec's Node closure (ADR 058). */
 export function testFiles(repo: string): Pick<ChooseInput, 'testSources' | 'nodeLoads'> {
-  const testSources: Record<string, string> = {};
-  // Every spec, in subfolders too: the chooser treats a spec missing here as deleted (review F1 of 1c15825).
-  for (const f of readdirSync(join(repo, 'tests/e2e'), { recursive: true, encoding: 'utf8' })) {
-    if (f.endsWith('.spec.ts')) testSources[`tests/e2e/${f.replaceAll('\\', '/')}`] = readFileSync(join(repo, 'tests/e2e', f), 'utf8');
-  }
-  for (const f of readdirSync(join(repo, 'tests/e2e/support'))) {
-    if (f.endsWith('.ts')) testSources[`tests/e2e/support/${f}`] = readFileSync(join(repo, 'tests/e2e/support', f), 'utf8');
-  }
+  // Every spec and helper, in subfolders too: the chooser treats a spec missing here as deleted (review F1 of 1c15825),
+  // and a helper missing here as one no spec loads (R-167).
+  const testSources: Record<string, string> = Object.fromEntries(readSources(repo, [E2E_SPEC_GLOB, E2E_HELPER_GLOB]).map((f) => [f.path, f.content]));
   const io = {
     exports: workspaceExports(repo),
     exists: (path: string) => existsSync(join(repo, path)) && statSync(join(repo, path)).isFile(),

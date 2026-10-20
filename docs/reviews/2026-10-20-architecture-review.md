@@ -672,7 +672,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lesson 8 (a guard built for one form); lesson 15.
 
 #### R-164 About eleven signatures have no catch or let-through test
-- **Status:** open
+- **Status:** done, 2026-10-20 (D10): `scripts/arch/signatures.test.ts`, one row per signature (76: a file in its scope, a form it catches, the nearest form it lets through), held to the catalogue both ways; the 12 without a test have rows from the corpus' real forms. The detailed tests in `arch.test.ts` stay, for the further forms.
 - **Reviewers:** T-15.
 - **Severity:** debt.
 - **Evidence** (re-run: `grep -c <id> scripts/arch/arch.test.ts` = 0): `locale-date-format`, `clock-new-date`, `raw-sql-string-search`, `order-key-generation`, `iso-date-regex`, `month-names`, `literal-property-key`, `literal-key-glyph`, `store-state-assignment`, `e2e-platform`, `e2e-app-handle`. Lesson 8's guard is "each signature's tests name what it must catch and let through".
@@ -716,7 +716,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lesson 15, and lesson 1 (R-98's sweep covered `--name-only`, not the class "a git question asked inline").
 
 #### R-167 Path classes are still hand-written outside `scripts/lib/paths.ts` (R-99 closed only partly)
-- **Status:** open
+- **Status:** done, 2026-10-20: `paths.ts` exports `TEST_FILES`, `STORIES`, `E2E_SPEC_GLOB`, `E2E_HELPER_GLOB`, `E2E_CODE`, `PACKAGE_TESTS` (and `pathKind`'s e2e rows are built from them); `fixture-date-literal` reads `TEST_CODE` (so `arbitraries.ts` too), `test-name-apostrophe` `TEST_FILES`, `E2E_SPECS`/`E2E_HELPERS`, `command-context-by-hand`, `dev-hook-by-cast` and `test-storage` the exports; `gather.ts` reads specs and helpers by the globs (a support subfolder now counts); `strict-snapshots.ts` reads `STORIES`; spec-check's "a test changed" is `isSpecTest`; `eslint.arch.config.js`'s two hand lists. Guard: `paths.test.ts` checks every signature scope and every `tests/integration` test.
 - **Reviewers:** T-18.
 - **Severity:** debt.
 - **Evidence:**
@@ -1179,7 +1179,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** none.
 
 #### R-199 `fixture.test.ts` keeps a third, hand-written guard of core's imports, and reaches the order-key library past its owner
-- **Status:** open
+- **Status:** done, 2026-10-20: core's npm allowlist is the cruiser rule `core-npm-allowlist` (`.dependency-cruiser.cjs`: chrono-node and fractional-indexing; no Node built-in, no Evolu); `[SYNC-01]` is `tests/integration/core-imports.test.ts`, which reads both core rules and checks them on sample imports; `fixture.test.ts`'s walk and allowlist regex are gone, and its seeded keys are checked through `orderKeyProblem` and `keyBetween`. Guard: `paths.test.ts` (no integration test tells test code by suffix).
 - **Reviewers:** T-9.
 - **Severity:** minor.
 - **Evidence:** `tests/integration/fixture.test.ts:103-121` (`[SYNC-01]`) walks `packages/core/src` with a hand allowlist regex (`:114`) and its own test-code exclusion (`:110`: `.test.ts`, `/testing.ts`, `/seed/`), a copy of `TEST_CODE` that R-99 said every tool imports (`scripts/lib/paths.ts:20-36`). Core's imports are also guarded by `.dependency-cruiser.cjs:22-27` (`core-allowed-deps`, built from `TEST_CODE_PATTERN`) and `eslint.config.js:10-12` (no Vue, Tauri or Evolu). `:131`, `:154` import `fractional-indexing` directly to test seeded keys; the owner is `packages/core/src/ordering.ts` (`orderKeyProblem`, `keyBetween`). This is why knip's baseline holds `unused/unlisted tests/integration/fixture.test.ts 1`.

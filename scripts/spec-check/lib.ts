@@ -2,7 +2,7 @@
  * spec-check: keeps docs/spec IDs and tests linked. Conventions are documented in docs/README.md.
  * Pure functions only; file and git access live in scripts/spec-check.ts (from the working directory, its one root).
  */
-import { isCode, isTestFile, pathKind, type SourceFile } from '../lib/paths';
+import { isCode, isSpecTest, pathKind, type SourceFile } from '../lib/paths';
 import { arg } from '../lib/argv';
 import { FRONTMATTER, SPEC_ID, specFrontmatter } from '../lib/spec-ids';
 
@@ -180,7 +180,7 @@ export function checkDiff(changed: string[], message: string, strict: boolean): 
   const report: Report = { errors: [], warnings: [], info: [] };
   const specChanged = changed.some((p) => pathKind(p) === 'spec');
   const adrChanged = changed.some((p) => p.startsWith('docs/adr/'));
-  const testChanged = changed.some(isTestFile);
+  const testChanged = changed.some(isSpecTest); // a test whose spec IDs count (§2): not a script's, not a helper (R-167)
   const codeChanged = changed.some(isCode); // packages, apps and the Tauri shell (ADR 046, Q21)
 
   const problems: string[] = [];

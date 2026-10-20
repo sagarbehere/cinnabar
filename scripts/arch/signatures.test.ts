@@ -1,0 +1,114 @@
+/**
+ * R-164, lesson 8's guard: each signature's tests name what it must catch and let through. One row per
+ * signature, the list held to the catalogue (rule 4), so a new signature fails here until it has its row.
+ * The detailed per-signature tests in arch.test.ts stay, testing more forms.
+ */
+import { describe, expect, it } from 'vitest';
+import { scanFile, signaturesFor } from './scan';
+import { SIGNATURES } from './signatures';
+
+interface Case {
+  /** A file the signature reads: in its scope, not its owner. */
+  file: string;
+  /** Text it must report. */
+  caught: string;
+  /** The nearest legitimate form, which it must let through. */
+  passed: string;
+}
+
+const CASES = {
+  'locale-date-format': { file: 'apps/app/src/state/panes.ts', caught: "created: new Date(t.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),", passed: 'created: formatShortDate(localIsoDate(String(t.created_at), d.clock.timeZone), state.today),' },
+  'hand-made-queue': { file: 'apps/app/src/store.ts', caught: 'queue = queue.then(() => runNow(id));', passed: 'await runner.enqueue(() => runNow(id), id);' },
+  'clock-zone': { file: 'packages/core/src/tasks.ts', caught: 'const ms = Date.parse(task.completed_at);', passed: 'const day = localIsoDate(now, ctx.clock.timeZone);' },
+  'locale-compare': { file: 'packages/core/src/tags.ts', caught: 'names.sort((a, b) => a.localeCompare(b));', passed: 'names.sort(ordinal);' },
+  'clock-now': { file: 'apps/app/src/state/loading.ts', caught: 'rowLeftAt = Date.now(); // [CMD-33] a row left this view’s list', passed: 'rowLeftAt = timerNow(); // [CMD-33] a row left this view’s list' },
+  'clock-new-date': { file: 'packages/core/src/operations/trash.ts', caught: 'const purgedAt = new Date().toISOString();', passed: 'const purgedAt = ctx.clock.now();' },
+  'builtin-field-list': { file: 'packages/core/src/placement.ts', caught: "for (const f of ['do_date', 'due_date', 'deadline'] as const) {", passed: 'for (const f of DATE_FIELDS) out.push(builtinName(f));' },
+  'sql-tokeniser': { file: 'packages/ui/src/logic/editor.ts', caught: "if (ch === \"'\" || ch === '\"') {", passed: "const quote = \"'\";" },
+  'raw-sql-string-search': { file: 'packages/core/src/drop-rules.ts', caught: "const raw = JSON.stringify(view.filter).includes('\"sql\"');", passed: 'const raw = hasRawSql(view.filter);' },
+  'order-key-generation': { file: 'packages/core/src/operations/tasks.ts', caught: 'const key = generateKeyBetween(prev?.order_key ?? null, null);', passed: 'const key = keyBetween(prev?.order_key ?? null, null, id);' },
+  'lifecycle-write': { file: 'packages/core/src/operations/trash.ts', caught: "await tx.update('task', t, { purged_at: at });", passed: 'const rows = query<{ id: string; deleted_at: string | null }>(q);' },
+  'status-read': { file: 'packages/core/src/query.ts', caught: "sql: `SELECT id FROM task WHERE status = 'open'`", passed: "sql: `SELECT id FROM task WHERE ${statusIs('open', 'task')}`" },
+  'lifecycle-read': { file: 'packages/core/src/query.ts', caught: "sql: 'SELECT id FROM task WHERE purged_at IS NULL'", passed: "sql: 'SELECT id, deleted_at FROM task'" },
+  'hand-written-plural': { file: 'packages/ui/src/components/SelectionBar.vue', caught: "const s = n === 1 ? '' : 's';", passed: "const label = `${plural(n, 'task', 'tasks')} selected`;" },
+  'tree-walk': { file: 'packages/core/src/query.ts', caught: 'UNION SELECT t.id FROM task t JOIN sub ON t.parent_id = sub.id', passed: "sql: `WITH RECURSIVE ${walkDown('sub', 'SELECT id AS root, id FROM task WHERE id = ?', live)}" },
+  'iso-date-regex': { file: 'packages/core/src/tasks.ts', caught: String.raw`return v !== null && !/^\d{4}-\d{2}-\d{2}$/.test(v) ? 'not a date' : null;`, passed: "return v !== null && !isIsoDate(v) ? 'not a date' : null;" },
+  'hand-written-ordinal': { file: 'packages/core/src/tags.ts', caught: 'rows.sort((a, b) => (a.id < b.id ? -1 : 1));', passed: 'rows.sort((a, b) => ordinal(a.id, b.id));' },
+  'visually-hidden-by-hand': { file: 'packages/ui/src/components/Dialog.vue', caught: "import { DialogTitle, VisuallyHidden } from 'reka-ui';", passed: '<span class="visually-hidden">{{ label }}</span>' },
+  'type-word-list': { file: 'packages/ui/src/logic/quick-entry.ts', caught: "const TYPES = { boolean: 'Checkbox', long_text: 'Long text' };", passed: "const label = typeLabel(p.type, 'hint');" },
+  'value-words': { file: 'apps/app/src/state/editor.ts', caught: "placeholder: prop.type === 'duration' ? '15m, 1h 30m…' : prop.name,", passed: 'placeholder: DURATION_EXAMPLE, note: notAValueNote(field.type),' },
+  'key-or-danger-by-hand': { file: 'apps/app/src/App.vue', caught: 'app.provide(DANGER_OF, (id: string) => registry.get(id)?.danger === true);', passed: 'provide(KEY_OF, keyOfFor((id) => store.value?.keyOf(id), platform));' },
+  'weekday-names': { file: 'packages/ui/src/logic/calendar.ts', caught: "const DAYS = ['Mon', 'Tue', 'Wed'];", passed: 'const head = `${WEEKDAY_NAMES[i]}, ${d}`;' },
+  'default-chips': { file: 'apps/app/src/state/chips.ts', caught: 'const keys = s.properties.filter((p) => p.show_as_chip).map((p) => p.key);', passed: 'const keys = defaultChips(s.properties).map((p) => p.key);' },
+  'month-names': { file: 'packages/ui/src/logic/calendar.ts', caught: "const MONTHS = ['Jan', 'Feb', 'Mar'];", passed: 'const head = formatHeaderDate(state.today);' },
+  'evolu-system-column': { file: 'packages/core/src/export.ts', caught: 'const stamp = (r: Row) => String(r.updatedAt ?? r.createdAt);', passed: 'const when = ctx.storage.columns.changed;' },
+  'repair-outside-maintenance': { file: 'apps/app/src/state/loading.ts', caught: 'const fixed = await repairOrphans(d.core);', passed: 'const fixed = await maintenance(d.core);' },
+  'hand-signed-write': { file: 'packages/core/src/tasks.ts', caught: "await tx.update('task', id, { title, updated_by: ctx.device });", passed: "await tx.touch('task', id);" },
+  'task-option-table': { file: 'packages/core/src/properties.ts', caught: 'sql: `SELECT option_id FROM task_option WHERE task_id = ?`,', passed: 'await writeOptionRows(tx, ctx, slot);' },
+  'storage-outside-core': { file: 'apps/app/src/state/loading.ts', caught: "await o.storage.query({ sql: 'SELECT 1', params: [] });", passed: 'o.storage.onChange(changed);' },
+  'own-column-in-ui': { file: 'packages/ui/src/logic/pane.ts', caught: 'if (task.someday__own === true) on();', passed: 'if (holdsOwn(ownValues(task, schema), field)) on();' },
+  'core-write-in-ui': { file: 'packages/ui/src/components/TaskRow.vue', caught: "import { setFlagTx } from '@cinnabar/core';", passed: "import type { Tx } from '@cinnabar/core';" },
+  'id-formula': { file: 'packages/core/src/tags.ts', caught: 'const id = ctx.storage.idFromString(`task_tag:${task}:${tag}`);', passed: 'const id = taskTagId(ctx, task, tag);' },
+  'tx-call-in-command': { file: 'packages/core/src/commands/defaults.ts', caught: 'await deleteTaskTx(tx, ctx.core, id);', passed: 'await inTx(ctx.core, (tx) => work(tx));' },
+  'filter-leaf-walk': { file: 'packages/core/src/views.ts', caught: 'if (isAll(f)) return f.all.flatMap(fieldsOf);', passed: 'return { all: f.all.map((x) => rewrite(x)) };' },
+  'sql-ident-quote': { file: 'packages/core/src/query.ts', caught: 'const sql = `SELECT "${property.key}" FROM task_prop`;', passed: 'const sql = `SELECT ${quoteIdent(property.key)} FROM task_prop`;' },
+  'sql-literal-quote': { file: 'packages/core/src/query.ts', caught: "const sql = `WHERE property_id = '${id}'`;", passed: 'const sql = `WHERE property_id = ${quoteLiteral(id)}`;' },
+  'literal-property-key': { file: 'apps/app/src/state/pickers.ts', caught: "const p = findPropertyByKey(schema, 'priority');", passed: 'const p = propertyForP(loaded);' },
+  'literal-device-label': { file: 'apps/app/src/state/device.ts', caught: "if (label === 'hermes') say();", passed: 'const device = await deviceLabel(local, platformName(ua, 0));' },
+  'phrase-store': { file: 'apps/app/src/storage.ts', caught: "const mnemonic = localStorage.getItem('cinnabar:owner');", passed: "const theme = localStorage.getItem('cinnabar:theme');" },
+  'literal-key-glyph': { file: 'packages/ui/src/components/ChipChooser.vue', caught: '<kbd class="hint">⌘K</kbd>', passed: '<kbd v-if="hint" class="hint">{{ hint }}</kbd>' },
+  'timer-literal': { file: 'apps/app/src/state/export.ts', caught: 'setTimeout(() => URL.revokeObjectURL(url), 1000);', passed: 'setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_URL_MS);' },
+  'catch-to-fallback': { file: 'apps/app/src/store.ts', caught: 'load().catch(() => null);', passed: 'load().catch((e: unknown) => Promise.reject(problem(e)));' },
+  'command-id-list': { file: 'apps/app/src/store.ts', caught: "if (id === 'task.delete') return;", passed: "run('task.rename', edit);" },
+  'hint-with-command': { file: 'apps/app/src/App.vue', caught: ":title=\"`New task (${store.keyOf('task.new')})`\"", passed: '<span>{{ keyOf(c.command) }}</span>' },
+  'key-handler': { file: 'packages/ui/src/components/TitleInput.vue', caught: '<input @keydown="onKey" />', passed: '<input @keyup="syncCaret" />' },
+  'menu-parts': { file: 'packages/ui/src/components/TaskRow.vue', caught: '<ContextMenuRoot @update:open="open">', passed: '<ContextMenu label="Task actions" :items="menu">' },
+  'reka-style-element': { file: 'packages/ui/src/components/Combobox.vue', caught: "import { ComboboxContent, ComboboxViewport } from 'reka-ui';", passed: '<div class="pk-viewport" role="presentation">' },
+  'switch-by-hand': { file: 'packages/ui/src/components/ViewEditor.vue', caught: '<input type="checkbox" role="switch" class="switch" />', passed: '<Switch :checked="on" label="Pin to sidebar" @change="pin" />' },
+  'danger-by-hand': { file: 'packages/ui/src/components/TrashScreen.vue', caught: '<CommandButton command="task.delete" label="Delete tasks" class="action danger">', passed: '<CommandButton command="task.delete" label="Delete tasks" class="action">' },
+  'store-state-assignment': { file: 'apps/app/src/App.vue', caught: '@close="store.state.editor = null"', passed: 'v-if="store.state.screen === \'editor\' && store.state.editor"' },
+  'e2e-wait-literal': { file: 'tests/e2e/linger.spec.ts', caught: 'await page.waitForTimeout(700);', passed: 'await page.waitForTimeout(pastDoubleClick());' },
+  'e2e-platform': { file: 'tests/e2e/keys.spec.ts', caught: "const mod = process.platform === 'darwin' ? 'Meta' : 'Control';", passed: 'await page.keyboard.press(`${mod}+Enter`);' },
+  'e2e-app-url': { file: 'tests/e2e/linger.spec.ts', caught: 'await page.goto(`${APP}&linger=${lingerMs(3000)}`);', passed: 'await openApp(page, { linger: lingerMs(3000) });' },
+  'command-context-by-hand': { file: 'packages/core/src/commands/commands.test.ts', caught: 'const ctx = { core: t.ctx, undo, selection: [], editing: false, loaded: NOTHING_LOADED, schema };', passed: 'const { ctx, calls } = commandContext(t, { undo });' },
+  'e2e-app-handle': { file: 'tests/e2e/queue.spec.ts', caught: 'await withHooks(page, (h) => h.__cinnabar.idle());', passed: 'await queueIdle(page);' },
+  'dev-hook-by-cast': { file: 'tests/e2e/support/queue.ts', caught: 'await page.evaluate(() => (window as unknown as { __holdQueue: () => Promise<void> }).__holdQueue());', passed: 'await withHooks(page, (h) => h.__holdQueue());' },
+  'e2e-landmark': { file: 'tests/e2e/sidebar.spec.ts', caught: "const bar = page.getByRole('complementary', { name: 'Views' });", passed: "const pane = page.getByRole('complementary', { name: 'Help: Filter syntax' });" },
+  'e2e-storage': { file: 'tests/e2e/sync.spec.ts', caught: "await storage.query({ sql: 'SELECT 1', params: [] });", passed: "await storedTask(page, 'x');" },
+  'test-storage': { file: 'packages/core/src/tasks.test.ts', caught: "await t.storage.mutate([{ type: 'update', table: 'task', id, values: { parent_id } }]);", passed: "await writtenElsewhere(t, 'task', id, { parent_id });" },
+  'fixture-date-literal': { file: 'packages/core/src/dates.test.ts', caught: "const today = '2026-09-27';", passed: "await storedAs(t, { completed_at: '2026-09-27T08:00:00.000Z' });" },
+  'property-command-by-key': { file: 'packages/core/src/commands/properties.ts', caught: 'add<{ key: string; edit: PropertyEdit }>({', passed: 'add<{ id: string; newKey: string; confirmed?: boolean }>({' },
+  'property-lookup': { file: 'apps/app/src/state/pickers.ts', caught: 'const prop = s.properties.find((x) => x.id === p.property);', passed: 'const option = p.options.find((o) => o.id === value);' },
+  'json-equality': { file: 'apps/app/src/state/quick-filter.ts', caught: 'const changed = JSON.stringify(applied) !== JSON.stringify(q.applied);', passed: 'if (!sameJson(applied, q.applied)) reload();' },
+  'prop-brand': { file: 'apps/app/src/state/pickers.ts', caught: 'const id = text as PropId;', passed: 'const state = { selectedProperty: null as PropId | null };' },
+  'changed-brand': { file: 'apps/app/src/state/editor.ts', caught: "await run('view.save', { id, view: asChanged(draft) });", passed: 'const saveRowEdit = (id: string, edit: Changed<RowEdit>): Promise<void> => run(id, edit);' },
+  'screen-assignment': { file: 'apps/app/src/state/settings.ts', caught: "state.screen = 'settings';", passed: "d.showScreen('settings');" },
+  'git-outside-lib': { file: 'scripts/verify-commit.ts', caught: "execFileSync('git', ['rev-parse', 'HEAD']);", passed: "git(['rev-parse', 'HEAD']);" },
+  'filter-text-surgery': { file: 'packages/ui/src/logic/builder.ts', caught: 'const m = formatFilter(f, schema, { symbols: true }).match(/x/);', passed: "const pretty = formatFilter(filter, schema, { symbols: true }) || 'all tasks';" },
+  'git-question-outside-lib': { file: 'scripts/verify-commit.ts', caught: "git(['merge-base', '--is-ancestor', a, b], { allowFail: true });", passed: 'isAncestor(a, b);' },
+  'test-key-by-hand': { file: 'scripts/test-impact/analysis.ts', caught: 'const k = `${r.project}|${r.id}`;', passed: 'const k = testKey(r);' },
+  'name-only-outside-lib': { file: 'scripts/review/store.ts', caught: "git(['diff', '--name-only', a, b]);", passed: "git(['diff', '--name-status', a]);" },
+  'test-name-apostrophe': { file: 'packages/core/src/tasks.test.ts', caught: "it('doesn't wait for itself', () => {", passed: "it('doesn’t wait for itself', () => {" },
+  'stacked-doc-comment': { file: 'packages/core/src/tasks.ts', caught: '/** A. */\n/** B. */\nconst b = 1;', passed: '/** One-liner. */\nconst a = 1;\n/** Next. */\nconst b = 2;' },
+  'detached-doc-comment': { file: 'packages/core/src/tasks.ts', caught: 'const a = 1;\n/** Orphan. */\n\nconst b = 2;', passed: 'const a = 1;\n/** Doc. */\nconst b = 2;' },
+  'suppression-without-reason': { file: 'scripts/verify-fast.ts', caught: '// eslint-disable-next-line max-params', passed: '// eslint-disable-next-line max-params -- an adapter for a callback signature' },
+  'exception-without-reason': { file: 'scripts/verify-fast.ts', caught: '// arch-exception(plural):', passed: '// arch-exception(plural): a unit, not English' },
+} satisfies Record<string, Case>;
+
+const rows = Object.entries(CASES).map(([id, row]) => ({ id, ...row }));
+const signature = (id: string) => SIGNATURES.filter((s) => s.id === id);
+
+describe('every ownership signature catches one form and lets its nearest legitimate form through (R-164, lesson 8)', () => {
+  it('has a row for every signature, and every row names one', () => {
+    expect(Object.keys(CASES).sort()).toEqual(SIGNATURES.map((s) => s.id).sort());
+  });
+
+  it.each(rows)('$id: the row’s file is one the signature reads', ({ id, file }) => {
+    expect(signaturesFor(file, signature(id)), file).toHaveLength(1);
+  });
+
+  it.each(rows)('$id: catches its form and lets the legitimate one through', ({ id, file, caught, passed }) => {
+    expect(scanFile(file, caught, signature(id)).hits, caught).not.toEqual([]);
+    expect(scanFile(file, passed, signature(id)).hits, passed).toEqual([]);
+  });
+});
