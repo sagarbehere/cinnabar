@@ -1,7 +1,8 @@
 /**
  * The one way scripts run git (docs/architecture.md §1: script helpers live in scripts/lib).
  * A failure throws, so a broken git call can never look like an empty answer; a caller that expects
- * failure (no HEAD yet, not an ancestor) says so with `allowFail` and gets null.
+ * failure (no upstream, a value that may be unset) says so with `allowFail` and gets null. A yes/no question
+ * (an ancestor, an object that exists) is `isAncestor`, `commitExists` or `treeExists`, which read the exit status.
  */
 import { execFileSync } from 'node:child_process';
 
@@ -42,11 +43,17 @@ function gitAsks(args: string[], cwd: string): boolean {
   }
 }
 
-/** Whether commit `a` is `b` or an ancestor of it. */
-export const isAncestor = (a: string, b: string, cwd = process.cwd()): boolean => gitAsks(['merge-base', '--is-ancestor', a, b], cwd);
+/** Whether `rev` names a commit this repository holds (peeled: an unpeeled full sha "verifies" though absent). */
+export const commitExists = (rev: string, cwd = process.cwd()): boolean => gitAsks(['rev-parse', '--verify', '-q', `${rev}^{commit}`], cwd);
 
-/** Whether `rev` names an object this repository holds (peel it to ask for a kind: `<sha>^{commit}`, `<sha>^{tree}`). */
-export const revExists = (rev: string, cwd = process.cwd()): boolean => gitAsks(['rev-parse', '--verify', '-q', rev], cwd);
+/** Whether `rev` names a tree this repository holds. */
+export const treeExists = (rev: string, cwd = process.cwd()): boolean => gitAsks(['rev-parse', '--verify', '-q', `${rev}^{tree}`], cwd);
+
+/**
+ * Whether commit `a` is `b` or an ancestor of it. An `a` git no longer holds (a recorded commit since amended and
+ * pruned) is not; a bad `b` or a broken repository throws.
+ */
+export const isAncestor = (a: string, b: string, cwd = process.cwd()): boolean => commitExists(a, cwd) && gitAsks(['merge-base', '--is-ancestor', a, b], cwd);
 
 /** Non-empty lines of a git answer. */
 export const gitLines = (args: string[], options?: GitOptions): string[] => git(args, options).split('\n').filter(Boolean);

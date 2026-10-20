@@ -57,7 +57,7 @@ if (failedSteps.length === 0 && steps.e2e) {
   const json = join(dir, 'e2e.json');
   const targets = [...choice.files, ...choice.tests]; // choose() leaves out tests in a chosen file and deleted files (R-90)
   const ok = run(`end-to-end (Chromium): ${targets.length} targets`, 'npx', ['playwright', 'test', '--project=chromium', ...targets], { E2E_JSON: json });
-  results = resultsFromFile(json);
+  results = resultsFromFile(json, { passed: ok });
   rmSync(dir, { recursive: true, force: true });
   // ADR 048, Q35: a test that needed its retry fails the run, and is named as flaky.
   for (const r of results.filter((x) => x.status === 'flaky')) console.log(`verify:fast: FLAKY: ${r.id} “${r.title}” failed, then passed on its retry`);
@@ -71,7 +71,7 @@ if (ranVisual) {
   const strict = strictStories(repo);
   if (strict.length) console.log(`verify:fast: compared strictly (a component they render changed): ${strict.join(', ')}`);
   const ok = run('visual snapshots (a change the stories can see)', 'npm', ['run', '-s', 'visual'], { VISUAL_JSON: json, [STRICT_STORIES_ENV]: strict.join(',') });
-  const visual = resultsFromFile(json, VISUAL_TEST_DIR);
+  const visual = resultsFromFile(json, { passed: ok }, VISUAL_TEST_DIR);
   rmSync(dir, { recursive: true, force: true });
   if (!ok) failedSteps.push(stepName('visual', visual));
 }

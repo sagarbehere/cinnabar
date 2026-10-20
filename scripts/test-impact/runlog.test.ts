@@ -1,6 +1,8 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { describe, expect, it } from 'vitest';
 import { join } from 'node:path';
-import { resultsFromReport, testId } from './runlog';
+import { resultsFromFile, resultsFromReport, testId } from './runlog';
 
 // ADR 048, Q35: a test that failed and then passed on its retry is recorded as flaky, not passed.
 describe('the run log reads Playwright\'s report', () => {
@@ -47,5 +49,20 @@ describe('the run log reads Playwright\'s report', () => {
     expect(testId(join(repo, 'tests/e2e/a.spec.ts'), 5)).toBe('tests/e2e/a.spec.ts:5');
     expect(testId('a.spec.ts', 5)).toBe('tests/e2e/a.spec.ts:5');
     expect(testId('stories.spec.ts', 7, 'tests/visual')).toBe('tests/visual/stories.spec.ts:7');
+  });
+});
+
+describe('a report read from its file (R-166)', () => {
+  it('no report: none when its step failed or didn’t run; a step that passed without one throws', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'report-'));
+    try {
+      const path = join(dir, 'e2e.json');
+      expect(resultsFromFile(path, { passed: false })).toEqual([]);
+      expect(() => resultsFromFile(path, { passed: true })).toThrow(/wrote no report/);
+      writeFileSync(path, JSON.stringify({ suites: [] }));
+      expect(resultsFromFile(path, { passed: true })).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

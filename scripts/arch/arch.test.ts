@@ -915,12 +915,13 @@ describe('ownership signatures (ADR 046)', () => {
 
   it('a yes/no git question and a test key have one owner each (R-166)', () => {
     const asks = SIGNATURES.filter((s) => s.id === 'git-question-outside-lib');
-    const text = "git(['merge-base', '--is-ancestor', a, b], { allowFail: true });\ngit(['cat-file', '-e', tree], { allowFail: true });\ngit(['merge-base', a, b]);\nisAncestor(a, b);";
-    expect(scanFile('scripts/verify-commit.ts', text, asks).hits.map((h) => h.line)).toEqual([1, 2]);
+    const text = "git(['merge-base', '--is-ancestor', a, b], { allowFail: true });\ngit(['cat-file', '-e', tree], { allowFail: true });\ngit(['rev-parse', '--verify', `${base}^{commit}`], { allowFail: true });\ngit(['merge-base', a, b]);\nisAncestor(a, b);\ngit(['rev-parse', 'HEAD']);";
+    expect(scanFile('scripts/verify-commit.ts', text, asks).hits.map((h) => h.line)).toEqual([1, 2, 3]);
     expect(signaturesFor('scripts/lib/git.ts', asks)).toEqual([]);
+    expect(signaturesFor('scripts/review/store.ts', asks)).toEqual([]); // reads the remote's sha
     const keys = SIGNATURES.filter((s) => s.id === 'test-key-by-hand');
-    const keyText = 'const k = `${r.project}|${r.id}`;\nconst k = testKey(r);\nconst t = `${run.tree}|${testKey(r)}`;';
-    expect(scanFile('scripts/test-impact/analysis.ts', keyText, keys).hits.map((h) => h.line)).toEqual([1]);
+    const keyText = 'const k = `${r.project}|${r.id}`;\nconst k = `${t.projectName}|${id}`;\nconst k = `${project}|${id}`;\nconst k = testKey(r);\nconst t = `${run.tree}|${testKey(r)}`;';
+    expect(scanFile('scripts/test-impact/analysis.ts', keyText, keys).hits.map((h) => h.line)).toEqual([1, 2, 3]);
     expect(signaturesFor('scripts/test-impact/runlog.ts', keys)).toEqual([]);
   });
 

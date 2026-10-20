@@ -63,11 +63,14 @@ export function walkReport(json: string, visit: (spec: PwSpec, test: PwTest, des
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
+/** The end-to-end tests' folder, as their reports name files from it. */
+export const E2E_TEST_DIR = 'tests/e2e';
+
 /**
  * A test's id, `tests/e2e/x.spec.ts:12`: what Playwright accepts to run just that test. The same
  * from the recorder (an absolute path) and from a report (a path relative to its test folder).
  */
-export function testId(file: string, line: number, testDir = 'tests/e2e'): string {
+export function testId(file: string, line: number, testDir = E2E_TEST_DIR): string {
   const path = isAbsolute(file) ? relative(repoRoot, file) : file.startsWith('tests/') ? file : `${testDir}/${file}`;
   return `${path}:${line}`;
 }
@@ -78,15 +81,23 @@ export const testKey = (r: { project: string; id: string }): string => `${r.proj
 /** The visual snapshots' test folder, as their reports name files from it. */
 export const VISUAL_TEST_DIR = 'tests/visual';
 
-/** R-166: the results in the report at `path`; none when no report was written (its step failed before any test ran). */
-export const resultsFromFile = (path: string, testDir = 'tests/e2e'): TestResult[] => (existsSync(path) ? resultsFromReport(readFileSync(path, 'utf8'), testDir) : []);
+/**
+ * R-166: the results in the report at `path`. None when no report was written: its step didn't run, or failed before
+ * any test did. A step that passed without writing its report throws: its reporter isn't set up, and an empty list
+ * would read as a run with no failures.
+ */
+export function resultsFromFile(path: string, step: { passed: boolean }, testDir = E2E_TEST_DIR): TestResult[] {
+  if (existsSync(path)) return resultsFromReport(readFileSync(path, 'utf8'), testDir);
+  if (step.passed) throw new Error(`the step passed but wrote no report at ${path}`);
+  return [];
+}
 
 /**
  * The tests in a Playwright JSON report. Its outcome decides the status (`expected`, `unexpected`,
  * `flaky`, `skipped`), so a test meant to fail (`test.fail()`) passes when it fails and fails when it
  * passes; a report without one falls back to the last attempt. A retried pass is `flaky`.
  */
-export function resultsFromReport(json: string, testDir = 'tests/e2e'): TestResult[] {
+export function resultsFromReport(json: string, testDir = E2E_TEST_DIR): TestResult[] {
   const out: TestResult[] = [];
   walkReport(json, (spec, t, path) => {
     const last = t.results[t.results.length - 1];

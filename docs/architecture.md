@@ -86,12 +86,12 @@ Every concept has one owner. Before writing code: find the concept here, search 
 | Fixture and seed data | `packages/core/src/seed/`; `packages/filter/src/testing.ts` | `seedFixture`, `seedLarge`, `FIXTURE_TODAY` (a table of instants in `packages/core/src/clock.test.ts` is allowed its dates) | `fixture-date-literal` |
 | Sync tests; the chaos tests (ADR 156) | `tests/sync/harness.ts`; `packages/storage/src/contract.test.ts`; `tests/chaos/` | `twoReplicas`, `replicas`, `settled`, `concurrently`, `offline`/`online` | the operations' coverage test |
 | End-to-end helpers | `tests/e2e/support/` (one module per job) | `goToApp`, `openApp`, the landmarks, `entryRow`, `storedTask`, `syncedChange`, `withHooks` | `e2e-storage`, `e2e-landmark`, `e2e-wait-literal` |
-| Script helpers | `scripts/lib/` | `isCode`, `isTestFile`, `pathKind`, `changedPaths`, `git()`, `SPEC_ID` | `name-only-outside-lib` |
-| Which tests a change affects | `scripts/test-impact/` | `choose`, `fastSteps`, the tier lock | its tests |
+| Script helpers | `scripts/lib/` | `isCode`, `isTestFile`, `pathKind`, `changedPaths`, `git()`, `isAncestor`, `commitExists`, `SPEC_ID` | `name-only-outside-lib`, `git-question-outside-lib` |
+| Which tests a change affects | `scripts/test-impact/` | `choose`, `fastSteps`, `DOCS_CHECKS`, the tier lock, `testKey`, `resultsFromFile` | its tests, `test-key-by-hand` |
 | Architecture checks; the review gate; the agent's guard | `scripts/arch/`; `scripts/review/` | `arch:check`, `review:record`, `guard.mjs` | their tests |
 | The web app's manifest, theme colours and icon; its service worker ([UI-39], ADR 147) | `scripts/lib/web-manifest.ts`, `scripts/lib/app-icon.ts`, the tokens read by `packages/ui/src/logic/tokens.ts`; `apps/app/vite.config.ts` (vite-plugin-pwa); `apps/app/src/service-worker.ts` | `webManifest`, `headTags`, `WEB_ICONS`, `FAVICON`; `squareIcon`, `macIcon`, `favicon` (`npm run gen`, then `npm run icons`); `readThemes`; `startServiceWorker` (a browser only) | `tests/integration/web-manifest.test.ts`, `gen:check`, `tests/e2e/offline.spec.ts` |
 | A new version of the web app that waits ([UI-81], ADR 147) | `packages/core/src/updates.ts`, `packages/core/src/commands/update.ts`; `apps/app/src/service-worker.ts`; `apps/app/src/state/updates.ts`; `packages/ui/src/components/UpdateBanner.vue` | `UpdateState`, `UPDATE_READY`; `app.update`, `app.hideUpdate`; `startServiceWorker` (`onWaiting`, `apply`); `watchForNewVersions` (`packages/ui/src/logic/update-check.ts`); `createUpdates` | `apps/app/src/state/updates.test.ts`, `tests/e2e/offline.spec.ts` |
-| The web app's deploy ([SYNC-14], ADR 147 decision 1) | `scripts/lib/deploy-web.ts`, `scripts/deploy-web.ts`; `infra/web/README.md` | `deployProblem` (a committed, pushed HEAD), `wranglerArgs`, `WRANGLER` (pinned); `relayVersionUrl`, `relayCheck` (the relay's protocol, [SYNC-23]); `npm run deploy:web -- --project <name> --relay <address>` | `tests/integration/deploy-web.test.ts` |
+| The web app's deploy ([SYNC-14], ADR 147 decision 1) | `scripts/lib/deploy-web.ts`, `scripts/deploy-web.ts`; `infra/web/README.md` | `deployProblem` (a committed, pushed HEAD), `wranglerArgs`, `WRANGLER` (pinned); `relayVersionUrl`, `relayCheck` (the relay's protocol, [SYNC-23]) | `tests/integration/deploy-web.test.ts` |
 | Every build's Content-Security-Policy; the web host's headers; the Mac app's config | `scripts/lib/csp.ts`; `scripts/lib/tauri-config.ts` | `cspFor` (the Mac app, the web build, the development server), `webHeaders`, `headersFile` (the build's `_headers`, written by `apps/app/vite.config.ts`); `tauriConfig`, `APP_CSP` | `gen:check`, `tests/integration/web-headers.test.ts`; the end-to-end fixture fails a test on a refusal |
 
 ## 2. What each layer may contain
@@ -150,7 +150,7 @@ Every device writes independently; Evolu merges column by column, the later writ
 
 ## 6. Guard rails
 
-What runs and when is in `docs/process.md`. `arch:check` counts every rule per file against `scripts/arch/baseline.json`; a count may only fall. Size limits: 400 lines per `.ts`, 500 per `.vue`, 60 per function, 4 parameters, complexity 15, nesting 4.
+What runs and when, and the size limits, are in `docs/process.md` (its checks table). `arch:check` counts every rule per file against `scripts/arch/baseline.json`; a count may only fall.
 
 ## 7. Exceptions
 

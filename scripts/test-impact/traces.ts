@@ -1,14 +1,14 @@
 // ADR 078: the full run records a trace of every WebKit test and keeps only those of the tests that
 // came out SLOWER (ADR 045), so a slowdown that doesn't reproduce alone can still be read.
-import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { testId, testKey, walkReport } from './runlog';
+import { E2E_TEST_DIR, testId, testKey, walkReport } from './runlog';
 
 /** How many commits' kept traces stay; older folders go. */
 const KEPT_TRACE_RUNS = 10;
 
 /** Each test's trace file in a Playwright JSON report, by `project|id`: the last attempt's. */
-export function tracesFromReport(json: string, testDir = 'tests/e2e'): Map<string, string> {
+export function tracesFromReport(json: string, testDir = E2E_TEST_DIR): Map<string, string> {
   const out = new Map<string, string>();
   walkReport(json, (spec, t) => {
     const trace = t.results.at(-1)?.attachments?.find((a) => a.name === 'trace' && a.path)?.path;
@@ -16,6 +16,9 @@ export function tracesFromReport(json: string, testDir = 'tests/e2e'): Map<strin
   });
   return out;
 }
+
+/** The traces in the report at `path`; none without one (whether it should exist is `resultsFromFile`'s to say). */
+export const tracesFromFile = (path: string): Map<string, string> => (existsSync(path) ? tracesFromReport(readFileSync(path, 'utf8')) : new Map());
 
 /** Where a kept trace goes: `<dir>/<sha7>/<project>-<file>-<line>.zip`. */
 export const keptTracePath = (dir: string, sha: string, project: string, id: string): string =>

@@ -20,7 +20,7 @@ import { existsSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:
 import { homedir, hostname } from 'node:os';
 import { join } from 'node:path';
 import { periodicReview } from './arch/periodic';
-import { changedPaths, git, isAncestor, revExists } from './lib/git';
+import { changedPaths, git, isAncestor } from './lib/git';
 import { REPORT_DAYS } from './lib/stats';
 import { checkEscapes, flakyTests, fullRunPlanFor, fullRunSteps, notStartedNote, passedFullRuns, fullRunFailures, slowerTests, withoutBrowserSteps } from './test-impact/analysis';
 import { BROWSER_STEPS, browserNote, browsersFor, checkBrowsers } from './test-impact/browsers';
@@ -31,7 +31,7 @@ import { faultNote, reportNames as faultReports, webkitFaultsBetween } from './t
 import { strayNote, strayTestProcesses } from './test-impact/strays';
 import { acquireFullRunLock } from './test-impact/tier-lock';
 import { WEBKIT_TRACE_ENV } from './test-impact/trace-env';
-import { keepTraces, pruneTraces, traceCost, tracesFromReport } from './test-impact/traces';
+import { keepTraces, pruneTraces, traceCost, tracesFromFile } from './test-impact/traces';
 
 const here = git(['rev-parse', '--show-toplevel']);
 const sha = git(['rev-parse', `${process.argv[2] ?? 'HEAD'}^{commit}`]);
@@ -40,8 +40,7 @@ const dir = process.env.VERIFY_DIR ?? join(homedir(), 'cinnabar-verify');
 // ADR 042, ADR 048 (Q23): after a commit whose full run passed, a range of only docs runs nothing,
 // and one with docs/spec in it runs the unit tests and the spec and docs checks.
 const { plan, since } = fullRunPlanFor(sha, passedFullRuns(readRuns()), {
-  // A passed run's commit may be gone (amended, then pruned): not an ancestor, as before R-166.
-  isAncestor: (a) => revExists(`${a}^{commit}`, here) && isAncestor(a, sha, here),
+  isAncestor: (a) => isAncestor(a, sha, here),
   pathsSince: (a) => changedPaths(a, sha, here).map((c) => c.path),
 });
 if (plan === 'skip') {
@@ -93,8 +92,9 @@ const timed = steps.map((step) => {
   return { name: step, seconds: Math.round((Date.now() - at) / 1000), ok };
 });
 const failedSteps = timed.filter((s) => !s.ok).map((s) => s.name);
-const results = resultsFromFile(json);
-const visualResults = resultsFromFile(visualJson, VISUAL_TEST_DIR);
+const outcome = (name: string) => ({ passed: timed.some((s) => s.name === name && s.ok) });
+const results = resultsFromFile(json, outcome('e2e'));
+const visualResults = resultsFromFile(visualJson, outcome('visual'), VISUAL_TEST_DIR);
 // ADR 048, Q35: a step that failed only because tests needed their retry is named so.
 const stepNames = fullRunFailures({ browsersFailed: browserProblem !== null, failedSteps, results, visualResults });
 const seconds = Math.round((Date.now() - started) / 1000);
@@ -136,7 +136,7 @@ if (!browserProblem) {
   const faults = faultNote(webkitFaultsBetween(faultReports(), started, Date.now()), slower.some((s) => s.project === 'webkit'));
   if (faults) console.log(`verify:commit: ${faults}`);
   // ADR 078: keep the SLOWER WebKit tests' traces (the rest go with the next run's results), and say what recording them cost.
-  const traces = existsSync(json) ? tracesFromReport(readFileSync(json, 'utf8')) : new Map<string, string>();
+  const traces = tracesFromFile(json);
   const keptDir = join(dir, outputs.traces);
   for (const k of keepTraces(traces, slower.filter((s) => s.project === 'webkit'), keptDir, sha)) {
     console.log(`verify:commit: trace of ${k.id} (${k.project}): ${k.path ?? 'none was recorded'}`);

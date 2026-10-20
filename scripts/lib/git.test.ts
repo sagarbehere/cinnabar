@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync, renameSync }
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { changedPaths, changesAgainstHead, commitPaths, git, isAncestor, revExists } from './git';
+import { changedPaths, changesAgainstHead, commitPaths, git, commitExists, isAncestor, treeExists } from './git';
 
 describe('the working tree against HEAD', () => {
   it('names changed, deleted and untracked files, a rename as a delete and an add, and a path with a space whole', () => {
@@ -73,15 +73,17 @@ describe('yes-or-no questions (R-166)', () => {
     const repo = mkdtempSync(join(tmpdir(), 'git-asks-'));
     try {
       git(['init', '-q'], { cwd: repo });
-      expect(revExists('HEAD', repo)).toBe(false); // no commit yet
+      expect(commitExists('HEAD', repo)).toBe(false); // no commit yet
       const commit = (m: string) => git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', m], { cwd: repo });
       commit('a');
       const a = git(['rev-parse', 'HEAD'], { cwd: repo });
       commit('b');
       expect([isAncestor(a, 'HEAD', repo), isAncestor('HEAD', a, repo)]).toEqual([true, false]);
-      expect([revExists(`${a}^{commit}`, repo), revExists('0000000000000000000000000000000000000001^{commit}', repo)]).toEqual([true, false]);
-      expect(() => isAncestor('no-such-name', 'HEAD', repo)).toThrow(/merge-base/);
-      expect(() => revExists('HEAD', tmpdir())).toThrow(/rev-parse/);
+      const gone = '0000000000000000000000000000000000000001'; // a full sha: unpeeled, rev-parse --verify says yes
+      expect([commitExists(a, repo), commitExists(gone, repo), treeExists(`${a}^{tree}`, repo), treeExists(gone, repo)]).toEqual([true, false, true, false]);
+      expect(isAncestor(gone, 'HEAD', repo)).toBe(false); // a recorded commit since pruned
+      expect(() => isAncestor(a, 'no-such-name', repo)).toThrow(/merge-base/);
+      expect(() => commitExists('HEAD', tmpdir())).toThrow(/rev-parse/);
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
