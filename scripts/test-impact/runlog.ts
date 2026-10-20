@@ -1,5 +1,6 @@
 // ADR 042, mechanism B: one JSON line per run of either tier, read by `npm run test:report` and by
 // the background run's checks for escapes (A) and flaky tests (C).
+import { existsSync, readFileSync } from 'node:fs';
 import { isAbsolute, relative, resolve } from 'node:path';
 import { runsLog } from './paths';
 import { appendJsonLine, readJsonLines } from '../lib/jsonl';
@@ -70,6 +71,15 @@ export function testId(file: string, line: number, testDir = 'tests/e2e'): strin
   const path = isAbsolute(file) ? relative(repoRoot, file) : file.startsWith('tests/') ? file : `${testDir}/${file}`;
   return `${path}:${line}`;
 }
+
+/** R-166: one test in one browser, the key every map and set of results is read by. */
+export const testKey = (r: { project: string; id: string }): string => `${r.project}|${r.id}`;
+
+/** The visual snapshots' test folder, as their reports name files from it. */
+export const VISUAL_TEST_DIR = 'tests/visual';
+
+/** R-166: the results in the report at `path`; none when no report was written (its step failed before any test ran). */
+export const resultsFromFile = (path: string, testDir = 'tests/e2e'): TestResult[] => (existsSync(path) ? resultsFromReport(readFileSync(path, 'utf8'), testDir) : []);
 
 /**
  * The tests in a Playwright JSON report. Its outcome decides the status (`expected`, `unexpected`,

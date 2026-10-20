@@ -28,6 +28,26 @@ export function git(args: string[], options: GitOptions = {}): string | null {
   }
 }
 
+/**
+ * R-166: a git question answered by its exit status: 0 yes, 1 no. Anything else (128: a bad object name, no
+ * repository) throws, so a broken repository never reads as "no".
+ */
+function gitAsks(args: string[], cwd: string): boolean {
+  try {
+    execFileSync('git', args, { cwd, stdio: 'ignore' });
+    return true;
+  } catch (e) {
+    if ((e as { status?: number }).status === 1) return false;
+    throw new Error(`git ${args.join(' ')} failed: ${(e as Error).message}`, { cause: e });
+  }
+}
+
+/** Whether commit `a` is `b` or an ancestor of it. */
+export const isAncestor = (a: string, b: string, cwd = process.cwd()): boolean => gitAsks(['merge-base', '--is-ancestor', a, b], cwd);
+
+/** Whether `rev` names an object this repository holds (peel it to ask for a kind: `<sha>^{commit}`, `<sha>^{tree}`). */
+export const revExists = (rev: string, cwd = process.cwd()): boolean => gitAsks(['rev-parse', '--verify', '-q', rev], cwd);
+
 /** Non-empty lines of a git answer. */
 export const gitLines = (args: string[], options?: GitOptions): string[] => git(args, options).split('\n').filter(Boolean);
 

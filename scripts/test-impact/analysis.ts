@@ -4,7 +4,7 @@
 import { docsOnly } from '../lib/paths';
 import { daysBefore, median, REPORT_DAYS } from '../lib/stats';
 import { BROWSER_STEPS } from './browsers';
-import type { RunRecord, TestResult } from './runlog';
+import { testKey, type RunRecord, type TestResult } from './runlog';
 
 export interface EscapeCheck {
   /** No fast run tested this commit's code (committed without `verify:fast`, or edited after it). */
@@ -64,7 +64,7 @@ export function flakyTests(runs: readonly RunRecord[], now: Date, days = REPORT_
     if (run.at < since) continue;
     for (const r of run.results) {
       if (r.status === 'skipped' || neverStarted(r)) continue;
-      const key = `${run.tree}|${r.project}|${r.id}`;
+      const key = `${run.tree}|${testKey(r)}`;
       const s = seen.get(key) ?? { passed: false, failures: 0, lastFail: '', r };
       if (r.status === 'passed') s.passed = true;
       else {
@@ -79,7 +79,7 @@ export function flakyTests(runs: readonly RunRecord[], now: Date, days = REPORT_
   const byTest = new Map<string, Flaky>();
   for (const s of seen.values()) {
     if (!s.passed || s.failures === 0) continue;
-    const k = `${s.r.project}|${s.r.id}`;
+    const k = testKey(s.r);
     const f = byTest.get(k) ?? { id: s.r.id, title: s.r.title, project: s.r.project, failures: 0, lastSeen: '' };
     f.failures += s.failures;
     if (s.lastFail > f.lastSeen) f.lastSeen = s.lastFail;
@@ -111,14 +111,14 @@ export function slowerTests(full: RunRecord, earlier: readonly RunRecord[], fact
     if (run.tier !== 'full' || run.machine !== full.machine || run === full) continue;
     for (const r of run.results) {
       if (!timed(r)) continue;
-      const k = `${r.project}|${r.id}`;
+      const k = testKey(r);
       history.set(k, [...(history.get(k) ?? []), r.duration].slice(-10));
     }
   }
   const out: Slower[] = [];
   for (const r of full.results) {
     if (!timed(r)) continue;
-    const past = history.get(`${r.project}|${r.id}`) ?? [];
+    const past = history.get(testKey(r)) ?? [];
     if (past.length < 3) continue;
     const usual = median(past);
     if (r.duration > factor * usual && r.duration - usual > minMs) out.push({ id: r.id, title: r.title, project: r.project, duration: r.duration, usual });
@@ -146,10 +146,18 @@ export function fullRunPlan(paths: readonly string[]): 'skip' | 'unit' | 'full' 
   return docs === 'spec' ? 'unit' : docs === 'docs' ? 'skip' : 'full';
 }
 
+/**
+ * [ADR 048, R-101, R-168] What a change of only docs runs, in verify:fast and the full run alike: the docs and spec
+ * checks; with docs/spec among them, the unit tests (a test reads the spec's examples, Q23) and the one structural
+ * count a spec file can move (`arch:spec`).
+ */
+export const DOCS_CHECKS = ['docs:check', 'spec:check'];
+export const SPEC_STEPS = ['test', 'arch:spec'];
+
 /** [ADR 048, ADR 051] The full run's steps for a plan (the performance budget in a step of its own, so nothing runs beside it), whether it records coverage, and how its record is marked. */
 export function fullRunSteps(plan: 'unit' | 'full'): { steps: string[]; recordCoverage: boolean; mode?: 'docs' } {
   return plan === 'unit'
-    ? { steps: ['test', 'spec:check', 'docs:check', 'arch:spec'], recordCoverage: false, mode: 'docs' } // R-101: the count a spec file moves
+    ? { steps: [...DOCS_CHECKS, ...SPEC_STEPS], recordCoverage: false, mode: 'docs' }
     : { steps: ['verify:quick', 'test:perf', 'test:evolu', 'e2e', 'visual'], recordCoverage: true };
 }
 

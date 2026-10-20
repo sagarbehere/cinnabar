@@ -700,7 +700,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lesson 15.
 
 #### R-166 Small git and test-key helpers are written several times, and one swallows git's errors (suspicion)
-- **Status:** open
+- **Status:** done, 2026-10-20: `isAncestor` and `revExists` in `scripts/lib/git.ts` read git's exit status (0 yes, 1 no, anything else throws), replacing the three `--is-ancestor` and three `rev-parse --verify` questions; `testKey` (nine hand-built keys), `resultsFromFile` and `VISUAL_TEST_DIR` in `runlog.ts`; signatures `git-question-outside-lib` and `test-key-by-hand` (`arch.test.ts`), `git.test.ts` for the helpers. `scripts/review/store.ts`'s two `rev-parse --verify` read a sha, not a yes/no, and stay.
 - **Reviewers:** T-17.
 - **Severity:** debt.
 - **Evidence:**
@@ -734,7 +734,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lessons 1 and 3: R-99's sweep searched the configs, not signature scopes or `spec-check`.
 
 #### R-168 "What a docs/spec-only change runs" is two lists
-- **Status:** open
+- **Status:** done, 2026-10-20: `DOCS_CHECKS` and `SPEC_STEPS` in `scripts/test-impact/analysis.ts`, read by `choose.ts`'s docs steps and `fullRunSteps('unit')`.
 - **Reviewers:** T-19.
 - **Severity:** minor.
 - **Evidence:** `scripts/test-impact/choose.ts:359-360` (`docsSteps`: `docs:check`, `spec:check`, `test`, `arch:spec`) and `scripts/test-impact/analysis.ts:152` (`fullRunSteps('unit')`: the same four, in another order). R-101 had to add `arch:spec` to both.
@@ -745,7 +745,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** none.
 
 #### R-169 `catch-to-fallback` sees one form, and not `scripts/`
-- **Status:** open
+- **Status:** done, 2026-10-20 (D8): no `catch {` signature (all 11 are reasoned tolerant parses); `catch-to-fallback` widened to `scripts/**/*.{ts,mjs}` (`arch.test.ts`); `record.ts`'s bare `new URL` catch given its reason.
 - **Reviewers:** T-20.
 - **Severity:** minor.
 - **Evidence:** `scripts/arch/signatures.ts:389` matches `.catch(arrow)` only, scoped to `PRODUCT`. `try { … } catch { return … }` fallbacks in scripts, each with a comment and probably reasoned, unchecked: `scripts/test-impact/record.ts:25`, `:54`; `browsers.ts:37`; `coverage.ts:90`; `tier-lock.ts:36`.

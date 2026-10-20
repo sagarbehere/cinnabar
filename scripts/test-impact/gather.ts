@@ -4,7 +4,7 @@
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { hostname, tmpdir } from 'node:os';
 import { join, posix } from 'node:path';
-import { changedPaths, git } from '../lib/git';
+import { changedPaths, git, isAncestor, revExists } from '../lib/git';
 import { lastPassedTree } from './analysis';
 import { readRuns } from './runlog';
 import { notYetPassed, type ChooseInput, type FileChange, type Hunk, type ImpactMap } from './choose';
@@ -77,15 +77,18 @@ export function workingTree(repo: string): string {
  */
 function sinceLastPass(repo: string, from: string, tree: string, sinceMap: FileChange[]) {
   const passedTree = lastPassedTree(readRuns(), hostname(), from);
-  const known = passedTree !== null && git(['cat-file', '-e', passedTree], { cwd: repo, allowFail: true }) !== null;
+  const known = passedTree !== null && revExists(`${passedTree}^{tree}`, repo);
   if (!known) return { changes: sinceMap, passed: null, passedMissing: passedTree };
   const changes = notYetPassed(sinceMap, new Set(changedPaths(passedTree, tree, repo).map((c) => c.path)));
   return { changes, passed: { tree: passedTree, leftOut: sinceMap.length - changes.length }, passedMissing: null };
 }
 
-/** How many commits the map's commit is behind `head`; null when it isn't an ancestor (R-90: one answer for the chooser and the report). */
+/**
+ * How many commits the map's commit is behind `head`; null when it isn't an ancestor, or git no longer holds it (an
+ * amended commit, pruned) (R-90: one answer for the chooser and the report).
+ */
 export function mapAge(repo: string, commit: string, head = 'HEAD'): number | null {
-  if (git(['merge-base', '--is-ancestor', commit, head], { cwd: repo, allowFail: true }) === null) return null;
+  if (!revExists(`${commit}^{commit}`, repo) || !isAncestor(commit, head, repo)) return null;
   return Number(git(['rev-list', '--count', `${commit}..${head}`], { cwd: repo }));
 }
 

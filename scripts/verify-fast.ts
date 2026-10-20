@@ -8,7 +8,7 @@
  * chose and why, and logs the run (`npm run test:report`).
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { stepName } from './test-impact/analysis';
@@ -16,7 +16,7 @@ import { browserNote, browsersFor, checkBrowsers } from './test-impact/browsers'
 import { choose, docsSteps, fastSteps } from './test-impact/choose';
 import { gather } from './test-impact/gather';
 import { STRICT_STORIES_ENV, strictStories } from './test-impact/strict-snapshots';
-import { appendRun, resultsFromReport, type TestResult } from './test-impact/runlog';
+import { appendRun, resultsFromFile, VISUAL_TEST_DIR, type TestResult } from './test-impact/runlog';
 import { waitForFullRun } from './test-impact/tier-lock';
 
 const repo = join(import.meta.dirname, '..');
@@ -57,7 +57,7 @@ if (failedSteps.length === 0 && steps.e2e) {
   const json = join(dir, 'e2e.json');
   const targets = [...choice.files, ...choice.tests]; // choose() leaves out tests in a chosen file and deleted files (R-90)
   const ok = run(`end-to-end (Chromium): ${targets.length} targets`, 'npx', ['playwright', 'test', '--project=chromium', ...targets], { E2E_JSON: json });
-  if (existsSync(json)) results = resultsFromReport(readFileSync(json, 'utf8'));
+  results = resultsFromFile(json);
   rmSync(dir, { recursive: true, force: true });
   // ADR 048, Q35: a test that needed its retry fails the run, and is named as flaky.
   for (const r of results.filter((x) => x.status === 'flaky')) console.log(`verify:fast: FLAKY: ${r.id} “${r.title}” failed, then passed on its retry`);
@@ -71,7 +71,7 @@ if (ranVisual) {
   const strict = strictStories(repo);
   if (strict.length) console.log(`verify:fast: compared strictly (a component they render changed): ${strict.join(', ')}`);
   const ok = run('visual snapshots (a change the stories can see)', 'npm', ['run', '-s', 'visual'], { VISUAL_JSON: json, [STRICT_STORIES_ENV]: strict.join(',') });
-  const visual = existsSync(json) ? resultsFromReport(readFileSync(json, 'utf8'), 'tests/visual') : [];
+  const visual = resultsFromFile(json, VISUAL_TEST_DIR);
   rmSync(dir, { recursive: true, force: true });
   if (!ok) failedSteps.push(stepName('visual', visual));
 }

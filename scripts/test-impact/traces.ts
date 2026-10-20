@@ -2,7 +2,7 @@
 // came out SLOWER (ADR 045), so a slowdown that doesn't reproduce alone can still be read.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { testId, walkReport } from './runlog';
+import { testId, testKey, walkReport } from './runlog';
 
 /** How many commits' kept traces stay; older folders go. */
 const KEPT_TRACE_RUNS = 10;
@@ -12,7 +12,7 @@ export function tracesFromReport(json: string, testDir = 'tests/e2e'): Map<strin
   const out = new Map<string, string>();
   walkReport(json, (spec, t) => {
     const trace = t.results.at(-1)?.attachments?.find((a) => a.name === 'trace' && a.path)?.path;
-    if (trace) out.set(`${t.projectName}|${testId(spec.file, spec.line, testDir)}`, trace);
+    if (trace) out.set(testKey({ project: t.projectName, id: testId(spec.file, spec.line, testDir) }), trace);
   });
   return out;
 }
@@ -28,7 +28,7 @@ export const keptTracePath = (dir: string, sha: string, project: string, id: str
  */
 export function keepTraces(traces: Map<string, string>, tests: readonly { id: string; project: string }[], dir: string, sha: string): { id: string; project: string; path: string | null }[] {
   return tests.map((t) => {
-    const from = traces.get(`${t.project}|${t.id}`);
+    const from = traces.get(testKey(t));
     if (!from || !existsSync(from)) return { ...t, path: null };
     const to = keptTracePath(dir, sha, t.project, t.id);
     mkdirSync(join(dir, sha.slice(0, 7)), { recursive: true });

@@ -13,7 +13,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import fg from 'fast-glob';
 import { lastReviewDate, phaseExitProblem } from './arch/periodic';
-import { changedPaths, changesAgainstHead, commitPaths, git, gitLines } from './lib/git';
+import { changedPaths, changesAgainstHead, commitPaths, git, gitLines, revExists } from './lib/git';
 import { specTestPaths } from './lib/paths';
 import { checkCommits, checkDiff, checkSpec, type Report, type SourceFile } from './spec-check/lib';
 
@@ -32,7 +32,7 @@ function arg(name: string): string | undefined {
 
 function diffReport(): Report {
   const empty: Report = { errors: [], warnings: [], info: [] };
-  if (process.argv.includes('--no-diff') || !git(['rev-parse', '--verify', 'HEAD'], { allowFail: true })) return empty;
+  if (process.argv.includes('--no-diff') || !revExists('HEAD')) return empty;
 
   // The commit-msg hook (ADR 046, Q21): the staged change, judged strictly against its own message.
   const messageFile = arg('--message-file');
@@ -41,7 +41,7 @@ function diffReport(): Report {
 
   if (process.env.CI) {
     const base = process.env.SPEC_CHECK_BASE || 'HEAD~1';
-    if (/^0+$/.test(base) || !git(['rev-parse', '--verify', `${base}^{commit}`], { allowFail: true })) return empty;
+    if (/^0+$/.test(base) || !revExists(`${base}^{commit}`)) return empty;
     // Each commit against its own message (Q21); merges carry commits that were checked themselves.
     const commits = gitLines(['rev-list', '--reverse', '--no-merges', `${base}..HEAD`]).map((sha) => ({
       sha,

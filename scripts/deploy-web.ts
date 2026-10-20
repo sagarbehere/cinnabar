@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { evoluVersion } from '../infra/relay/version';
 import { deployProblem, projectArg, relayAnswer, relayCheck, relayVersionUrl, wranglerArgs, type RelayAnswer } from './lib/deploy-web';
-import { git } from './lib/git';
+import { git, isAncestor } from './lib/git';
 
 const project = projectArg(process.argv.slice(2));
 if (!project) throw new Error('Name the Pages project: npm run deploy:web -- --project <name>');
@@ -17,7 +17,7 @@ const upstream = git(['rev-parse', '--abbrev-ref', '@{u}'], { allowFail: true })
 const problem = deployProblem({
   branch: git(['rev-parse', '--abbrev-ref', 'HEAD']),
   status: git(['status', '--porcelain']),
-  headPushed: upstream === null ? null : git(['merge-base', '--is-ancestor', 'HEAD', '@{u}'], { allowFail: true }) !== null,
+  headPushed: upstream === null ? null : isAncestor('HEAD', '@{u}'),
 });
 if (problem) throw new Error(problem);
 

@@ -386,7 +386,7 @@ export const SIGNATURES: Signature[] = [
   { id: 'literal-key-glyph', pattern: /[⌘⇧⌥⏎⌫⎋]/, scope: COMPONENTS, allowed: [], owner: 'formatKeys / the key-hint helper, from the command registry' },
   { id: 'timer-literal', pattern: /\bset(?:Timeout|Interval)\(.*,\s*[1-9][\d_]*\s*\)|^\s*\}\)?\s*,\s*[1-9][\d_]*\s*\);?\s*$/, context: timerDelay, scope: PRODUCT, allowed: ['packages/ui/src/logic/timing.ts'], owner: 'a named constant in packages/ui/src/logic/timing.ts' },
   // ADR 052, ADR 134: a `.catch` whose handler drops the error (no parameter, or one the handler never reads) hides it.
-  { id: 'catch-to-fallback', pattern: CATCH_ARROW, context: catchDropsError, scope: PRODUCT, allowed: [], owner: 'report() for errors; an explicit check (e.g. viewNeedsRepair) for expected cases' },
+  { id: 'catch-to-fallback', pattern: CATCH_ARROW, context: catchDropsError, scope: [...PRODUCT, 'scripts/**/*.{ts,mjs}'], allowed: [], owner: 'report() for errors; an explicit check (e.g. viewNeedsRepair) for expected cases' },
   {
     // A list of ids, or (ADR 134) one id compared (`id === 'task.delete'`, either side): behaviour keyed by a command's id.
     id: 'command-id-list', pattern: new RegExp([
@@ -525,6 +525,9 @@ export const SIGNATURES: Signature[] = [
   // ADR 119: filter text is edited by filter only (`formatConditionValue`, `readConditionValue`, `formatFilter`'s `symbols`).
   // One line only: text assigned to a name first and edited later isn't seen (named in ADR 119's Built section).
   { id: 'filter-text-surgery', pattern: /formatFilter\([^\n]*\)\s*\.(replace|match)\(/, scope: PRODUCT, allowed: ['packages/filter/src/format.ts', 'packages/filter/src/parse.ts'], owner: 'formatConditionValue, formatFilter(…, { symbols }) in packages/filter/src/format.ts; readConditionValue in packages/filter/src/parse.ts (ADR 119)' },
+  // R-166: a yes/no git question reads the exit status in scripts/lib/git.ts, which throws on a broken repository; a key of one test in one browser is `testKey`.
+  { id: 'git-question-outside-lib', pattern: /['"`]--is-ancestor['"`]|['"`]cat-file['"`],\s*['"`]-e['"`]/, scope: ['scripts/**/*.{ts,mjs}'], allowed: ['scripts/lib/git.ts', ...CHECKER], owner: 'isAncestor / revExists in scripts/lib/git.ts (R-166)' },
+  { id: 'test-key-by-hand', pattern: /\.project\}\|\$\{/, scope: ['scripts/**/*.ts'], allowed: ['scripts/test-impact/runlog.ts', ...CHECKER], owner: 'testKey in scripts/test-impact/runlog.ts (R-166)' },
   // R-98: `--name-only` names only a rename's new path and quotes some paths; the helpers read `--name-status --no-renames -z`.
   { id: 'name-only-outside-lib', pattern: /['"`]--name-only['"`]/, scope: ['scripts/**/*.{ts,mjs}'], allowed: ['scripts/lib/git.ts', ...CHECKER], owner: 'changedPaths / commitPaths / changesAgainstHead in scripts/lib/git.ts (R-98)' },
   {

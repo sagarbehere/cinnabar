@@ -2,6 +2,7 @@
 // gathers the diff, the map and the test sources (see gather.ts). Every choice carries its reasons,
 // so `verify:fast` can show why it ran what it ran.
 import { docsOnly, pathKind, storiesCanSee } from '../lib/paths';
+import { DOCS_CHECKS, SPEC_STEPS } from './analysis';
 import { specIdsIn } from '../lib/spec-ids';
 import { inRanges, type LineRanges } from './coverage';
 import { MAX_MAP_AGE, MAX_SHARE } from './paths';
@@ -351,13 +352,8 @@ export interface FastSteps {
   deferred?: string;
 }
 
-/**
- * [ADR 048, R-101] What verify:fast runs for a change of only docs: the docs and spec checks; with
- * docs/spec among them, the unit tests (a test reads the spec's examples, Q23) and the one structural
- * count a spec file can move (`arch:spec`).
- */
-export const docsSteps = (choice: Pick<Choice, 'unitTests'>): string[] =>
-  ['docs:check', 'spec:check', ...(choice.unitTests ? ['test', 'arch:spec'] : [])];
+/** [ADR 048, R-101] What verify:fast runs for a change of only docs (`DOCS_CHECKS`; with docs/spec, `SPEC_STEPS` too). */
+export const docsSteps = (choice: Pick<Choice, 'unitTests'>): string[] => [...DOCS_CHECKS, ...(choice.unitTests ? SPEC_STEPS : [])];
 
 /**
  * [ADR 121] verify:fast runs a precise choice; a choice of the whole suite it leaves to the full run,

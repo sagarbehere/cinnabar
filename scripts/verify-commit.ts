@@ -20,13 +20,13 @@ import { existsSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:
 import { homedir, hostname } from 'node:os';
 import { join } from 'node:path';
 import { periodicReview } from './arch/periodic';
-import { changedPaths, git } from './lib/git';
+import { changedPaths, git, isAncestor, revExists } from './lib/git';
 import { REPORT_DAYS } from './lib/stats';
 import { checkEscapes, flakyTests, fullRunPlanFor, fullRunSteps, notStartedNote, passedFullRuns, fullRunFailures, slowerTests, withoutBrowserSteps } from './test-impact/analysis';
 import { BROWSER_STEPS, browserNote, browsersFor, checkBrowsers } from './test-impact/browsers';
 import { fullRunOutputs, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { discardMap, promoteMap } from './test-impact/record';
-import { appendRun, readRuns, resultsFromReport, type RunRecord } from './test-impact/runlog';
+import { appendRun, readRuns, resultsFromFile, testKey, VISUAL_TEST_DIR, type RunRecord } from './test-impact/runlog';
 import { faultNote, reportNames as faultReports, webkitFaultsBetween } from './test-impact/environment';
 import { strayNote, strayTestProcesses } from './test-impact/strays';
 import { acquireFullRunLock } from './test-impact/tier-lock';
@@ -40,7 +40,8 @@ const dir = process.env.VERIFY_DIR ?? join(homedir(), 'cinnabar-verify');
 // ADR 042, ADR 048 (Q23): after a commit whose full run passed, a range of only docs runs nothing,
 // and one with docs/spec in it runs the unit tests and the spec and docs checks.
 const { plan, since } = fullRunPlanFor(sha, passedFullRuns(readRuns()), {
-  isAncestor: (a) => git(['merge-base', '--is-ancestor', a, sha], { cwd: here, allowFail: true }) !== null,
+  // A passed run's commit may be gone (amended, then pruned): not an ancestor, as before R-166.
+  isAncestor: (a) => revExists(`${a}^{commit}`, here) && isAncestor(a, sha, here),
   pathsSince: (a) => changedPaths(a, sha, here).map((c) => c.path),
 });
 if (plan === 'skip') {
@@ -92,8 +93,8 @@ const timed = steps.map((step) => {
   return { name: step, seconds: Math.round((Date.now() - at) / 1000), ok };
 });
 const failedSteps = timed.filter((s) => !s.ok).map((s) => s.name);
-const results = existsSync(json) ? resultsFromReport(readFileSync(json, 'utf8')) : [];
-const visualResults = existsSync(visualJson) ? resultsFromReport(readFileSync(visualJson, 'utf8'), 'tests/visual') : [];
+const results = resultsFromFile(json);
+const visualResults = resultsFromFile(visualJson, VISUAL_TEST_DIR);
 // ADR 048, Q35: a step that failed only because tests needed their retry is named so.
 const stepNames = fullRunFailures({ browsersFailed: browserProblem !== null, failedSteps, results, visualResults });
 const seconds = Math.round((Date.now() - started) / 1000);
@@ -123,9 +124,9 @@ if (!browserProblem) {
   if (esc.visual) console.log('verify:commit: ESCAPE: the snapshots failed, but verify:fast didn’t run them. Fix storiesCanSee (scripts/lib/paths.ts) or the chooser, and add a test for it.');
   for (const e of esc.webkitOnly) console.log(`verify:commit: WebKit only: ${e.id} “${e.title}” failed in WebKit, which verify:fast doesn’t run.`);
   for (const r of [...results, ...visualResults].filter((x) => x.status === 'flaky')) console.log(`verify:commit: FLAKY: ${r.id} (${r.project}) “${r.title}” failed, then passed on its retry.`);
-  const failedIds = new Set(results.filter((r) => r.status === 'failed').map((r) => `${r.project}|${r.id}`));
+  const failedIds = new Set(results.filter((r) => r.status === 'failed').map(testKey));
   for (const f of flakyTests([...runs, record], new Date())) {
-    if (failedIds.has(`${f.project}|${f.id}`)) console.log(`verify:commit: FLAKY: ${f.id} (${f.project}) “${f.title}” has failed and passed on the same code (${f.failures}× in ${REPORT_DAYS} days).`);
+    if (failedIds.has(testKey(f))) console.log(`verify:commit: FLAKY: ${f.id} (${f.project}) “${f.title}” has failed and passed on the same code (${f.failures}× in ${REPORT_DAYS} days).`);
   }
   const slower = slowerTests(record, runs, SLOWER_FACTOR, SLOWER_MIN_MS);
   for (const s of slower) {

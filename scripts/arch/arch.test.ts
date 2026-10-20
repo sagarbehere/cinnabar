@@ -571,6 +571,7 @@ describe('ownership signatures (ADR 046)', () => {
       'load().catch((err) => log(errors));', // caught: `errors` isn't `err`
     ].join('\n');
     expect(scanFile('apps/app/src/store.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 12]);
+    expect(scanFile('scripts/verify-fast.ts', 'run().catch(() => null);', sig).hits).toHaveLength(1); // scripts too (R-169)
   });
 
   it('instants are read and zones asked only in the Clock and the date formatters (R-04, ADR 134)', () => {
@@ -910,6 +911,17 @@ describe('ownership signatures (ADR 046)', () => {
     ].join('\n');
     expect(scanFile('packages/ui/src/logic/builder.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
     expect(signaturesFor('packages/filter/src/format.ts', sig)).toEqual([]);
+  });
+
+  it('a yes/no git question and a test key have one owner each (R-166)', () => {
+    const asks = SIGNATURES.filter((s) => s.id === 'git-question-outside-lib');
+    const text = "git(['merge-base', '--is-ancestor', a, b], { allowFail: true });\ngit(['cat-file', '-e', tree], { allowFail: true });\ngit(['merge-base', a, b]);\nisAncestor(a, b);";
+    expect(scanFile('scripts/verify-commit.ts', text, asks).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(signaturesFor('scripts/lib/git.ts', asks)).toEqual([]);
+    const keys = SIGNATURES.filter((s) => s.id === 'test-key-by-hand');
+    const keyText = 'const k = `${r.project}|${r.id}`;\nconst k = testKey(r);\nconst t = `${run.tree}|${testKey(r)}`;';
+    expect(scanFile('scripts/test-impact/analysis.ts', keyText, keys).hits.map((h) => h.line)).toEqual([1]);
+    expect(signaturesFor('scripts/test-impact/runlog.ts', keys)).toEqual([]);
   });
 
   it('changed paths are read only through scripts/lib/git.ts, which names a rename’s old path (R-98)', () => {

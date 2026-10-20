@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync, renameSync }
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { changedPaths, changesAgainstHead, commitPaths, git } from './git';
+import { changedPaths, changesAgainstHead, commitPaths, git, isAncestor, revExists } from './git';
 
 describe('the working tree against HEAD', () => {
   it('names changed, deleted and untracked files, a rename as a delete and an add, and a path with a space whole', () => {
@@ -64,6 +64,26 @@ describe('a git call that fails (R-24, R-121)', () => {
       expect(git(['rev-parse', 'HEAD'], { cwd: notRepo, allowFail: true })).toBeNull();
     } finally {
       rmSync(notRepo, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('yes-or-no questions (R-166)', () => {
+  it('an ancestor, a commit that exists: yes or no by the exit status; a bad name or no repository throws, never "no"', () => {
+    const repo = mkdtempSync(join(tmpdir(), 'git-asks-'));
+    try {
+      git(['init', '-q'], { cwd: repo });
+      expect(revExists('HEAD', repo)).toBe(false); // no commit yet
+      const commit = (m: string) => git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', m], { cwd: repo });
+      commit('a');
+      const a = git(['rev-parse', 'HEAD'], { cwd: repo });
+      commit('b');
+      expect([isAncestor(a, 'HEAD', repo), isAncestor('HEAD', a, repo)]).toEqual([true, false]);
+      expect([revExists(`${a}^{commit}`, repo), revExists('0000000000000000000000000000000000000001^{commit}', repo)]).toEqual([true, false]);
+      expect(() => isAncestor('no-such-name', 'HEAD', repo)).toThrow(/merge-base/);
+      expect(() => revExists('HEAD', tmpdir())).toThrow(/rev-parse/);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
     }
   });
 });

@@ -23,7 +23,7 @@ function fileOfUrl(url: string): string | null {
   try {
     u = new URL(url);
   } catch {
-    return null;
+    return null; // not a URL (a `data:` or an inline script's): no file of ours ran from it
   }
   const path = decodeURIComponent(u.pathname);
   if (path.startsWith('/@fs/')) return path.slice('/@fs'.length);

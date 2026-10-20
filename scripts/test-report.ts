@@ -12,7 +12,7 @@ import { daysBefore, median, REPORT_DAYS } from './lib/stats';
 import { checkEscapes, e2eCost, endToEndRuns, fastTrends, SLOWER_TREND, flakyTests, notStartedNote, slowerTests, slowest, stepTrends } from './test-impact/analysis';
 import { mapAge, readMap } from './test-impact/gather';
 import { MAX_MAP_AGE, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
-import { readRuns, type RunRecord } from './test-impact/runlog';
+import { readRuns, testKey, type RunRecord } from './test-impact/runlog';
 
 const repo = join(import.meta.dirname, '..');
 const runs = readRuns();
@@ -46,8 +46,8 @@ for (const tier of ['fast', 'full'] as const) {
     lines.push(`  choices: ${[...modes].map(([m, n]) => `${m} ${n}`).join(', ')}; when choosing, ${share}% of the suite on average`);
   } else {
     const last = rs[rs.length - 1] as RunRecord;
-    const count = new Set(last.results.map((r) => `${r.project}|${r.id}`)).size;
-    const firstCount = new Set((rs[0] as RunRecord).results.map((r) => `${r.project}|${r.id}`)).size;
+    const count = new Set(last.results.map(testKey)).size;
+    const firstCount = new Set((rs[0] as RunRecord).results.map(testKey)).size;
     // R-191: each test's own time, not the run's wall time over the test count (which mixed in every other step).
     const cost = (r: RunRecord) => {
       const c = e2eCost(r);
