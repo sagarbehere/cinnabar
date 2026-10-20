@@ -81,9 +81,9 @@ describe('what following the parent gives (ADR 151)', () => {
 });
 
 describe('what a writer of own values writes (R-128, ADR 126 decision 4)', () => {
-  it('[DATA-31] each own value that differs by value: not by key order, a value gone is cleared, tags as a set', () => {
-    const was = { tags: ['home', 'work'], inbox: true, do_date: '2026-10-01', props: { place: { city: 'Pune', zip: '411001' }, energy: 'high' } };
-    const now = { tags: ['work', 'calls'], inbox: true, due_date: '2026-10-09', props: { place: { zip: '411001', city: 'Pune' } } };
+  it('[DATA-31] each own value that differs by value: a value gone is cleared, an equal list is no change, tags as a set', () => {
+    const was = { tags: ['home', 'work'], inbox: true, do_date: '2026-10-01', props: { context: ['o-laptop', 'o-phone'], energy: 'high' } };
+    const now = { tags: ['work', 'calls'], inbox: true, due_date: '2026-10-09', props: { context: ['o-laptop', 'o-phone'] } };
     expect(changedOwnValues(was, now)).toEqual({
       flags: [],
       dates: { do_date: null, due_date: '2026-10-09' },

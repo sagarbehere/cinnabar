@@ -308,7 +308,11 @@ export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, in
   await updateTaskTx(tx, ctx, id, { ...(edit.title !== undefined ? { title: edit.title } : {}), ...changes.dates }); // ADR 126: only a title the person changed
   for (const [f, v] of changes.flags) await setFlagTx(tx, ctx, id, f, v);
   if (changes.tags.add.length || changes.tags.remove.length) await setTagsTx(tx, ctx, id, next.tags);
-  for (const [key, value] of changes.props) await setPropertyValueTx(tx, ctx, { property: propertyByKey(schema, key, { flagged: false }), taskId: id, value });
+  for (const [key, value] of changes.props) {
+    // A typed key that names no property (renamed by sync while the row was open) is left out, as before (ADR 125 decision 2).
+    const property = schema.properties.find((p) => p.key === key);
+    if (property) await setPropertyValueTx(tx, ctx, { property, taskId: id, value });
+  }
 }
 
 /**

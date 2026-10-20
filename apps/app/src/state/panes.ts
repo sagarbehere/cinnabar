@@ -1,6 +1,6 @@
 // The side pane (ADR 112): what it shows for one task ([UI-05], [UI-44]) or several ([UI-51]), whether it
 // shows anything ([CMD-50]), opening and closing it, and Filter syntax in its place ([UI-60]).
-import { followParentText, formatValue, inheritedFrom, localIsoDate, namesUnknownOption, ownValues, parentFlags, propertyForP, updatedByText, type Clock, type Schema } from '@cinnabar/core';
+import { canonicalJson, followParentText, formatValue, inheritedFrom, localIsoDate, namesUnknownOption, ownValues, parentFlags, propertyForP, updatedByText, type Clock, type Schema } from '@cinnabar/core';
 import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField, type TaskRow } from '@cinnabar/filter';
 import { formatAgo, formatShortDate } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
@@ -24,7 +24,7 @@ function bulkPane(d: PaneDeps) {
     const s = d.schema.value;
     if (state.selection.length < 2 || !s) return null;
     const same = (valueOf: (r: TaskRow) => unknown) => {
-      const values = rows.map((r) => JSON.stringify(valueOf(r) ?? null));
+      const values = rows.map((r) => canonicalJson(valueOf(r) ?? null)); // the same by value, whatever the key order (R-128)
       return { mixed: new Set(values).size > 1, value: rows[0] ? valueOf(rows[0]) : null };
     };
     const date = (field: DateField) => {

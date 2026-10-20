@@ -4,13 +4,14 @@ import { parseFilter } from '@cinnabar/filter';
 import { propertyByKey } from '../query';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx } from '../tasks';
-import { addMockProperties, childTitles, createTestCore, liveTasks, optionId, readTask, type TestCore, runOp, writtenElsewhere } from '../testing';
+import { addMockProperties, childTitles, createTestCore, liveTasks, optionId, readTask, storedRows, type TestCore, runOp, writtenElsewhere } from '../testing';
+import { asChanged } from '../changed';
 import { taskTagId } from '../ids';
 import type { ChangeSet } from '../tx';
 import { seedNewAccount } from '../views';
 import { builtinViewId } from '../ids';
 import {
-  changeOption, changeTags, completeTasks, createTask, deleteTasks, moveTasks, moveToView, reopenTasks, setPropertyValue, updateTask,
+  changeOption, changeTags, completeTasks, createTask, deleteTasks, editTaskInRow, moveTasks, moveToView, reopenTasks, setPropertyValue, updateTask,
   type Completed, type CreateTask, type CreatedTask, type ListChange, type SubtaskChoice, type TaskUpdate,
 } from './tasks';
 import { createProperty, renamePropertyKey } from './properties';
@@ -356,5 +357,27 @@ describe('a value is set on the property picked, by its id (R-127, ADR 125 decis
     expect((await readTask(t, a)).context).toEqual([laptop, phone]);
     await runOp(t, setPropertyValue, { ids: [a], id: context, value: null });
     expect((await readTask(t, a)).context).toBeNull();
+  });
+
+  it('[DATA-39] a hidden twin\'s option on a task that is gone writes nothing for it (review F2 of d8f2de5)', async () => {
+    const tags = await runOp(t, createProperty, { key: 'tagset', name: 'Tagset', type: 'multi_select', options: [{ label: 'North' }] });
+    let n = 0;
+    let lower = t.storage.idFromString('tagset 0');
+    while (lower >= tags) lower = t.storage.idFromString(`tagset ${++n}`);
+    await writtenElsewhere(t, 'property_def', lower, { key: 'tagset', name: 'Tagset', type: 'multi_select', options: '[]', order_key: 'a1', isDeleted: 0 });
+    const north = (await t.schema()).hidden.find((p) => p.id === tags)!.options[0]!.id;
+    const [live, gone] = [await t.task({ title: 'Live' }), await t.task({ title: 'Gone' })];
+    await runOp(t, deleteTasks, { ids: [gone] });
+    await runOp(t, changeOption, { ids: [live, gone], id: tags, toggle: north });
+    expect((await storedRows(t, 'task_option', { property_id: tags })).map((r) => r.task_id)).toEqual([live]);
+  });
+});
+
+
+describe('a row edit (R-128)', () => {
+  it('[CMD-44] a typed value for a key no property has (renamed while the row was open) is left out; the rest is saved', async () => {
+    const a = await t.task({ title: 'Survey' });
+    await runOp(t, editTaskInRow, { id: a, edit: asChanged({ title: 'Survey the north', values: { tags: [], props: { zone: 'north' } } }) });
+    expect(await readTask(t, a)).toMatchObject({ title: 'Survey the north' });
   });
 });

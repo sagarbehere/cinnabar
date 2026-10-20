@@ -1,7 +1,7 @@
 // The view editor's screen (ADR 112): opening it on a session (ADR 099), the preview and the rule
 // check that follow its draft ([UI-21], [DROP-08]), saving, and leaving it ([UI-67]).
 import {
-  chipChoices, displayOutline, dropRuleSamples, queryTasks, viewChips, viewNeedsRepair, viewRuleCheck,
+  canonicalJson, chipChoices, displayOutline, dropRuleSamples, queryTasks, viewChips, viewNeedsRepair, viewRuleCheck,
   type CoreContext, type Schema, type View,
 } from '@cinnabar/core';
 import { isIsoDate, type TaskRow } from '@cinnabar/filter';
@@ -145,7 +145,7 @@ export function createEditor(d: EditorDeps) {
   // [DROP-08] [UI-21] The preview and the rule check follow the draft as Save would store it. Watched by its
   // content (and each new session): a refreshed schema recomputes `validDraft` without changing it, and the
   // refresh reruns them itself.
-  watch([() => state.editor?.session, () => JSON.stringify(state.editor?.session.validDraft.value ?? null)], () => preview.editorChange(state.editor?.session.validDraft.value));
+  watch([() => state.editor?.session, () => canonicalJson(state.editor?.session.validDraft.value ?? null)], () => preview.editorChange(state.editor?.session.validDraft.value));
 
   async function saveView() {
     const ed = state.editor;
