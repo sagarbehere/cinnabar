@@ -787,12 +787,13 @@ describe('ownership signatures (ADR 046)', () => {
       'await a.mutate([insert(id)]);', // an adapter under another name: not seen (the named blind spot)
       "await inTx(t.ctx, (tx) => tx.update('task', id, { order_key: 'a5' }));", // caught (R-195): signed by this device
       "tx.insert('task', { title }, id);", // caught
-      "await tx.upsert('task_tag', id, values); await tx.upsertKnown('task', id, values, row); tx.touch('task', id);", // caught
+      "await tx.upsert('task_tag', id, values); await tx.upsertKnown('task', id, values, row);", // caught
       "await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { title }));", // let through: an operation
       'const updated = ctx.update(x);', // let through
+      "tx.touch('task', id);", // caught: it signs the row by this device too
     ].join('\n');
     for (const file of ['packages/core/src/x.test.ts', 'apps/app/src/state/x.test.ts', 'tests/sync/x.test.ts', 'tests/sync/harness.ts']) {
-      expect(scanFile(file, text, sig).hits.map((h) => h.line), file).toEqual([1, 2, 3, 7, 8, 9]);
+      expect(scanFile(file, text, sig).hits.map((h) => h.line), file).toEqual([1, 2, 3, 7, 8, 9, 12]);
     }
     for (const file of ['packages/core/src/testing.ts', 'packages/core/src/tx.test.ts', 'packages/core/src/undo-rows.test.ts', 'tests/integration/x.test.ts', 'tests/e2e/x.spec.ts']) expect(scanFile(file, text, sig).hits, file).toEqual([]);
   });
