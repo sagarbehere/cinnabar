@@ -195,8 +195,22 @@ export async function setPropertyTx(
   if (o.touch) await tx.touch('task', taskId);
 }
 
-/** [TREE-02], [TREE-03], [TREE-04], [TREE-07] */
-export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, parentId: string | null, position: Position = 'last'): Promise<void> {
+/**
+ * The own yes/no values a move writes, decided by the step that moves the task (a view's rules, ADR 158), in
+ * place of what the move alone leaves: by built-in field, and by property id (stored as a value's JSON).
+ */
+export interface SettledFlags {
+  task: Partial<Record<FlagField, boolean | null>>;
+  props: ReadonlyMap<PropId, boolean | null>;
+}
+
+/**
+ * [TREE-02], [TREE-03], [TREE-04], [TREE-07] Moves the task under `to.parent`, at `to.position` (last by default).
+ * Under a new parent its inherited yes/no values are `to.flags` when given, else what [TREE-15] leaves; either
+ * way written once with the move (ADR 157).
+ */
+export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, to: { parent: string | null; position?: Position; flags?: SettledFlags }): Promise<void> {
+  const { parent: parentId, position = 'last' } = to;
   const current = await liveTask(ctx, id);
   if (parentId !== null) {
     await liveTask(ctx, parentId);
@@ -205,7 +219,7 @@ export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, parentId:
     }
   }
   const moved = ((current.parent_id as string | null) ?? null) !== parentId;
-  const flags = moved ? await rebasedFlags(ctx, id, parentId) : null;
+  const flags = moved ? (to.flags ? settledFlags(to.flags) : await rebasedFlags(ctx, id, parentId)) : null;
   await tx.update('task', id, { parent_id: parentId, order_key: await taskPositionKey(tx, ctx, { parent: parentId, position, id }), ...flags?.task });
   for (const [propertyId, value] of flags?.props ?? []) {
     await tx.upsert('task_prop', taskPropId(ctx, id, propertyId), { task_id: id, property_id: propertyId, value, ...revived('task_prop') });
@@ -235,6 +249,12 @@ async function inheritedValue(ctx: CoreContext, id: string, own: string): Promis
     params: [id],
   });
   return row?.v ?? null;
+}
+
+/** Settled yes/no values in the form `rebasedFlags` gives: a column's 1, 0 or null; a property's value as JSON text. */
+function settledFlags(flags: SettledFlags): { task: Row; props: [PropId, SqlValue][] } {
+  const task: Row = Object.fromEntries(Object.entries(flags.task).map(([f, v]) => [f, v === null || v === undefined ? null : v ? 1 : 0]));
+  return { task, props: [...flags.props].map(([p, v]) => [p, v === null ? null : JSON.stringify(v)]) };
 }
 
 /**

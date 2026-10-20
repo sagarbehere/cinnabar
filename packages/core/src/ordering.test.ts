@@ -117,8 +117,8 @@ describe('siblingsOf: positions see the step’s own writes (ADR 081)', () => {
     const tx = new Tx(t.ctx);
     const id = t.ctx.ids();
     tx.insert('task', { title: 'new', status: 'open', parent_id: a, order_key: await taskPositionKey(tx, t.ctx, { parent: a, position: 'last', id }) }, id);
-    await moveTaskTx(tx, t.ctx, b, a, 'last'); // after "new", which isn't stored yet
-    await moveTaskTx(tx, t.ctx, x, a, 'first');
+    await moveTaskTx(tx, t.ctx, b, { parent: a }); // after "new", which isn't stored yet
+    await moveTaskTx(tx, t.ctx, x, { parent: a, position: 'first' });
     expect((await siblingsOf(tx, t.ctx, a)).map((s) => s.id)).toEqual([x, id, b]);
     expect((await siblingsOf(tx, t.ctx, null)).map((s) => s.id)).toEqual([a]);
     await tx.commit();

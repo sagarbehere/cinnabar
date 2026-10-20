@@ -1,10 +1,12 @@
 // Reading: property definitions, filter contexts and tasks_v queries.
 import {
-  asPropId, asPropKey, compileFilter, type PropId, findField, FLAG_FIELDS, keyProblem, MATCH_ALL, ownColumn, parentColumn, quoteIdent, rankColumn, tasksViewColumns,
+  asPropId, asPropKey, compileFilter, type PropId, findField, FLAG_FIELDS, INHERITABLE_FIELDS, type InheritableField, keyProblem, MATCH_ALL, ownColumn, parentColumn, quoteIdent, rankColumn, tasksViewColumns,
   type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type Status, type TaskRow,
 } from '@cinnabar/filter';
 import type { Row, SqlValue, TableName } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
+import { inheritedUnderOf } from './inherited-under';
+import { parsedJson } from './json';
 import { lifecycleOf, notDeleted, taskIs } from './lifecycle';
 import { compareOrder } from './ordering';
 import { inheritedFields, readPBinding, weekStart, type PBinding } from './settings';
@@ -33,15 +35,6 @@ export interface PropertyDef extends FilterProperty {
 
 /** A JSON column of `tasks_v`, which the projection builds itself (R-10). A stored column goes through `parsedJson`, which tolerates text that isn't JSON (ADR 124). */
 const decodeJson = <T>(v: unknown, fallback: T): T => (typeof v === 'string' && v !== '' ? (JSON.parse(v) as T) : fallback);
-
-/** A stored JSON text as its value, or null when it doesn't parse (ADR 124: a reader that can't use it treats it as absent). */
-export function parsedJson(raw: string): { value: unknown } | null {
-  try {
-    return { value: JSON.parse(raw) as unknown };
-  } catch {
-    return null;
-  }
-}
 
 export async function loadProperties(ctx: CoreContext): Promise<PropertyDef[]> {
   const rows = await ctx.storage.query({
@@ -125,8 +118,8 @@ export async function schemaProperties(ctx: CoreContext): Promise<Pick<Schema, '
 
 export async function loadSchema(ctx: CoreContext): Promise<Schema> {
   const { properties, flagged } = await schemaProperties(ctx);
-  // One scan of every task row (R-09c): the states read every row, titles and ancestors the live ones.
-  const rows = await ctx.storage.query<TaskScan>({ sql: 'SELECT id, title, parent_id, status, isDeleted, purged_at FROM task', params: [] });
+  // One scan of every task row (R-09c): the states read every row; titles, ancestors and what each passes down the live ones.
+  const rows = await ctx.storage.query<TaskScan>({ sql: `SELECT id, title, parent_id, status, isDeleted, purged_at, ${INHERITABLE_FIELDS.join(', ')} FROM task`, params: [] });
   const live = rows.filter((t) => lifecycleOf(t) === 'live');
   const byTitle = new Map<string, string[]>();
   const titleOf = new Map<string, string>();
@@ -146,14 +139,16 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
       return [t.id, { title: t.title, state: (lifecycle !== 'live' ? lifecycle : statusOf(t.status)) as TaskState }];
     }),
   );
+  const inherited = await inheritedFields(ctx);
+  const passed = await inheritedUnderOf(ctx, { live, ancestors, builtin: inherited, properties }); // ADR 158
   return {
-    properties, flagged, inherited: await inheritedFields(ctx), pBinding: await readPBinding(ctx), filter, compile, invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id) },
+    properties, flagged, inherited, pBinding: await readPBinding(ctx), filter, compile, invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id), ...passed },
     taskState: (id) => states.get(id) ?? { state: 'gone', title: '' },
   };
 }
 
 /** What `loadSchema` reads of each task row. */
-type TaskScan = { id: string; title: string; parent_id: string | null; status: string | null; isDeleted: number | null; purged_at: string | null };
+type TaskScan = { id: string; title: string; parent_id: string | null; status: string | null; isDeleted: number | null; purged_at: string | null } & Record<InheritableField, SqlValue>;
 
 /** Every live property in Settings order, flagged ones included ([PROP-22]): for what must be unique ([DATA-11]), a rename, and Settings. */
 export const allProperties = (schema: Schema): (PropertyDef & { problem?: string })[] =>

@@ -115,6 +115,8 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- A view that files tasks under a task now keeps them in the view: a task created there, dropped on it or sent with "Move to…" takes that branch's Inbox and Someday (and its other inherited values) when it moves, so a view such as "under Trip and not in the Inbox" now gives the task its own "not in the Inbox" where Trip is in it, and a task's own "in the Inbox" is set again where the view needs it. A rule that clears an inherited value, or removes the last option a branch passes down, is now judged by what the task then shows (ADR 158).
+- An option typed for a new subtask (in quick entry, with or without a view) is added to the options it inherits, as adding one does everywhere else; it used to replace them.
 - A task's Inbox or Someday menu, after choosing Yes or No, labelled the choice to follow its parent from the task's own value ("Not set (no)"), though choosing it gave the parent's ("As parent (yes)"). It now always names what the parent gives.
 - In the Mac app, the lists of ⌘K and the pickers showed a scrollbar: the part that hides it was refused by the app's security policy. It is now part of the app's own styles.
 - The Mac app loads all of its bundled fonts: three small font files were built into the stylesheet in a form the app's security policy refuses, so a few characters fell back to another font.

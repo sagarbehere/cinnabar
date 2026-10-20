@@ -6,7 +6,8 @@ import { ownValues } from './own-values';
 import { updateProperty } from './operations/properties';
 import { changeOption, editTaskInRow } from './operations/tasks';
 import { createView } from './operations/views';
-import { createTaskInViewTx, getView } from './views';
+import { createTaskInViewTx } from './into-view';
+import { getView } from './views';
 import { previewRowEdit, type RowEdit } from './row-edit';
 import { inTx } from './tasks';
 import { addMockProperties, optionId, readTask, testCore, type TestCore } from './testing';
@@ -133,7 +134,7 @@ describe('adding an option to an inherited multi-select ([CMD-44], [DATA-31], AD
     let view = '';
     await inTx(t.ctx, async (tx) => void (view = await createView(tx, t.ctx, s, { pinned: true, name: 'Calls', filter: { all: [] }, drop_rules: [{ field: 'context', action: 'add', value: errand }] })));
     let made = '';
-    await inTx(t.ctx, async (tx) => void (made = (await createTaskInViewTx(tx, t.ctx, s, await getView(t.ctx, view), { title: 'Call the hotel', parentId: parent })).id));
+    await inTx(t.ctx, async (tx) => void (made = (await createTaskInViewTx(tx, t.ctx, s, { view: await getView(t.ctx, view), task: { title: 'Call the hotel', parentId: parent } })).id));
     expect(await shown(made)).toEqual([laptop, errand]);
 
     const picked = await t.task({ title: 'Book', parentId: parent });

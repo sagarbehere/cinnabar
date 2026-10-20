@@ -86,10 +86,8 @@ export { tagChoices, tagUsage, type TagUsage, viewsMentioningTag } from './tags'
 export { type DropPlacement, listTrash, type TrashItem } from './tasks';
 export {
   BUILTIN_VIEWS,
-  isDropTarget,
   loadSidebarGroups,
   loadViews,
-  matchingIds,
   NEW_VIEW,
   type View,
   type ViewInput,
@@ -98,6 +96,7 @@ export {
   viewProblems,
   viewRepairPatch,
 } from './views';
+export { isDropTarget, matchingIds } from './into-view';
 export { dropRuleSamples, viewRuleCheck, type ViewRuleCheck } from './rule-check';
 export { viewShapeProblem } from './operations/views';
 export { isManualSort, sortingOf, type SortField, sortsSubtasks, type ViewSort } from './sorting';

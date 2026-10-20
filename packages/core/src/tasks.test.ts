@@ -225,7 +225,7 @@ describe('hierarchy', () => {
     const b = await t.task({ title: 'B' });
     const child = await t.task({ title: 'child', parentId: a });
     const grandchild = await t.task({ title: 'grandchild', parentId: child });
-    await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, child, b));
+    await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, child, { parent: b }));
     expect(await row(t, grandchild)).toMatchObject({ depth: 2, root_id: b, ancestor_ids: [child, b] });
   });
 
@@ -235,7 +235,7 @@ describe('hierarchy', () => {
     const child = await t.task({ title: 'child', parentId: a });
     const grandchild = await t.task({ title: 'grandchild', parentId: child });
     for (const target of [a, child, grandchild]) {
-      await expect(inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, a, target))).rejects.toThrow('A task can’t be moved into its own subtree.');
+      await expect(inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, a, { parent: target }))).rejects.toThrow('A task can’t be moved into its own subtree.');
     }
   });
 
@@ -243,8 +243,8 @@ describe('hierarchy', () => {
     const t = await testCore();
     const a = await t.task({ title: 'A' });
     const b = await t.task({ title: 'B', parentId: a });
-    await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, b, null));
-    await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, a, b));
+    await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, b, { parent: null }));
+    await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, a, { parent: b }));
     expect((await row(t, a)).parent_id).toBe(b);
   });
 
@@ -274,7 +274,7 @@ describe('hierarchy', () => {
     ]);
     const parent = await t.task({ title: 'Parent' });
     const child = await t.task({ title: 'Child', parentId: parent });
-    await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, child, null));
+    await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, child, { parent: null }));
     const props = (await storedRows(t, 'task_prop', { task_id: child })).map((r) => r.property_id);
     expect(props).toEqual([shownId]); // the one the schema shows, and only it
   });
@@ -285,7 +285,7 @@ describe('hierarchy', () => {
     await t.task({ title: 'c1', parentId: p });
     await t.task({ title: 'c2', parentId: p });
     const loose = await t.task({ title: 'loose' });
-    await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, loose, p));
+    await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, loose, { parent: p }));
     expect(await children(t, p)).toEqual(['c1', 'c2', 'loose']);
   });
 
@@ -480,7 +480,7 @@ describe('dragging in the list', () => {
     expect(await planListDrop(t.ctx, a, 'before', false)).toEqual({ parentId: a, position: 'last' });
     expect(await planListDrop(t.ctx, b, 'inside', true)).toEqual({ parentId: b, position: 'last' });
     const plan = await planListDrop(t.ctx, a, 'before', true);
-    await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, c, plan.parentId, plan.position));
+    await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, c, { parent: plan.parentId, position: plan.position }));
     expect((await liveTasks(t)).map((r) => r.title)).toEqual(['c', 'a', 'b']);
   });
 });

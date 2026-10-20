@@ -180,3 +180,35 @@ describe('invert', () => {
     expect(row).toMatchObject({ parent_id: 't5', ancestor_ids: ['t5', 't1'], depth: 2, priority: 'o-p2', priority__rank: 1 });
   });
 });
+
+describe('a move changes what the task inherits ([INV-26], [TREE-15], ADR 158)', () => {
+  // t1 "Todo app" passes down inbox yes and due 1 October; t2 "Home" passes down someday yes and no due date.
+  it('[INV-26] a yes/no value is set only where the new branch gives the wrong one', () => {
+    expect(inv(text('under:"Todo app" & !inbox'))).toEqual({ ok: true, changes: [{ field: 'parent_id', action: 'set', value: 't1' }, { field: 'inbox', action: 'set', value: false }] });
+    expect(inv(text('under:"Todo app" & inbox'))).toEqual({ ok: true, changes: [{ field: 'parent_id', action: 'set', value: 't1' }] });
+  });
+
+  it('[TREE-15] a task\'s own yes is cleared by the move, so a rule that needs it sets it again', () => {
+    const own = task({ inbox: true, inbox__own: true });
+    expect(inv(text('under:"Home" & inbox'), own)).toEqual({ ok: true, changes: [{ field: 'parent_id', action: 'set', value: 't2' }, { field: 'inbox', action: 'set', value: true }] });
+  });
+
+  it('[INV-26] an inherited date the task doesn\'t hold itself becomes the new branch\'s', () => {
+    const inherited = task({ due_date: '2026-10-01', due_date__own: null });
+    expect(inv(text('under:"Home" & due <= 2026-10-05'), inherited)).toEqual({ ok: true, changes: [{ field: 'parent_id', action: 'set', value: 't2' }, { field: 'due_date', action: 'set', value: '2026-10-05' }] });
+    const own = task({ due_date: '2026-10-02', due_date__own: '2026-10-02' });
+    expect(inv(text('under:"Home" & due <= 2026-10-05'), own)).toEqual({ ok: true, changes: [{ field: 'parent_id', action: 'set', value: 't2' }] });
+  });
+
+  it('[TREE-15] the parent change applies first, whatever its place in the list; at the top level a yes/no keeps its value, as its own', () => {
+    const moved = applyChanges(task({ inbox: true, inbox__own: true }), [{ field: 'inbox', action: 'set', value: true }, { field: 'parent_id', action: 'set', value: 't2' }], invertCtx);
+    expect(moved).toMatchObject({ parent_id: 't2', inbox: true, someday: true });
+    const top = applyChanges(task({ parent_id: 't1', ancestor_ids: ['t1'], inbox: true, inbox__own: null, due_date: '2026-10-01', due_date__own: null }), [{ field: 'parent_id', action: 'clear' }], invertCtx);
+    expect(top).toMatchObject({ parent_id: null, inbox: true, inbox__own: true, due_date: null });
+  });
+
+  it('[TREE-15] a parent change to the task\'s own parent is no move', () => {
+    const row = task({ parent_id: 't1', ancestor_ids: ['t1'], inbox: false, inbox__own: false });
+    expect(applyChanges(row, [{ field: 'parent_id', action: 'set', value: 't1' }], invertCtx)).toMatchObject({ inbox: false, inbox__own: false });
+  });
+});

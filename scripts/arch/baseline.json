@@ -10,7 +10,7 @@
     "packages/core/src/tasks.ts": 1,
     "packages/filter/src/compile.ts": 17,
     "packages/filter/src/evaluate.ts": 32,
-    "packages/filter/src/invert.ts": 20,
+    "packages/filter/src/invert.ts": 19,
     "packages/filter/src/parse.ts": 17,
     "packages/filter/src/validate.ts": 7,
     "packages/storage/src/evolu/sql-parts.ts": 4,
@@ -34,8 +34,7 @@
   "eslint/max-params": {
     "packages/core/src/display.ts": 2,
     "packages/core/src/query.ts": 1,
-    "packages/core/src/tasks.ts": 6,
-    "packages/core/src/views.ts": 3,
+    "packages/core/src/tasks.ts": 5,
     "packages/ui/src/logic/quick-entry.ts": 2
   },
   "owner/clock-new-date": {

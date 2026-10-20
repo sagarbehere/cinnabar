@@ -6,7 +6,7 @@ import {
 import type { CompileContext } from './compile';
 import { resolveRelDate, resolveRelRange } from './dates';
 import { evaluateFilter, type TaskRow } from './evaluate';
-import { findField, isMultiValue, rankColumn, type FieldInfo } from './fields';
+import { findField, isMultiValue, ownColumn, rankColumn, type FieldInfo } from './fields';
 import { optionRank } from './resolve';
 
 /** One change to a task. Values are resolved (relative dates are already concrete dates). */
@@ -20,6 +20,13 @@ export type InvertResult = { ok: true; changes: Change[] } | { ok: false; reason
 export interface InvertContext extends CompileContext {
   /** Ancestors of a task, nearest first; used for reparenting and cycle checks. */
   ancestorIdsOf: (id: string) => readonly string[] | undefined;
+  /** [DATA-31] The inherited fields: the built-ins switched on, by name, and the inherited properties, by key. */
+  inheritedFields: readonly string[];
+  /**
+   * What a child of `parentId` inherits, by field: a yes/no field true or false, any other the value passed
+   * down or null (ADR 158). Only the fields of `inheritedFields`.
+   */
+  inheritedUnder: (parentId: string) => Readonly<Record<string, unknown>>;
 }
 
 class Uninvertible extends Error {}
@@ -31,7 +38,7 @@ export function invertFilter(filter: Filter, row: TaskRow, ctx: InvertContext): 
   if (hasRawSql(filter)) return { ok: false, reason: 'Filters with raw SQL can’t infer changes.' }; // [INV-17]
   if (evaluateFilter(filter, row, ctx)) return { ok: true, changes: [] }; // [INV-01]
   try {
-    const changes = merge(inv(filter, row, ctx));
+    const changes = plan(filter, row, ctx);
     // [INV-24] The merged change must actually make the task match.
     if (!evaluateFilter(filter, applyChanges(row, changes, ctx), ctx)) {
       return { ok: false, reason: 'No single change makes the task match this filter.' };
@@ -42,6 +49,20 @@ export function invertFilter(filter: Filter, row: TaskRow, ctx: InvertContext): 
     throw e;
   }
 }
+
+/**
+ * [INV-26] The merged changes; when they move the task, the rest planned again on the task as moved, since a
+ * move changes what it inherits (ADR 158): a yes/no value is set only where the new branch gives the wrong one.
+ */
+function plan(filter: Filter, row: TaskRow, ctx: InvertContext): Change[] {
+  const changes = merge(inv(filter, row, ctx));
+  const move = changes.find((c) => c.field === 'parent_id');
+  if (!move || !movesTask(row, move)) return changes;
+  return merge([move, ...inv(filter, applyChanges(row, [move], ctx), ctx)]);
+}
+
+/** Whether a parent change puts the task under another parent: one to its own parent is no move ([TREE-15]). */
+const movesTask = (row: TaskRow, c: Change) => (c.action === 'set' ? c.value : null) !== (row.parent_id ?? null);
 
 function inv(f: Filter, row: TaskRow, ctx: InvertContext): Change[] {
   if (evaluateFilter(f, row, ctx)) return []; // [INV-18]
@@ -173,28 +194,70 @@ function conflicts(a: Change, b: Change): boolean {
   return a.value === b.value; // add v vs remove v
 }
 
-/** Applies changes to a row (as the inverter and drop-rule validation see it). */
+/**
+ * Applies changes to a row (as the inverter and drop-rule validation see it). A parent change comes first, as
+ * in the write (the move, then the values; [INV-26], ADR 158).
+ */
 export function applyChanges(row: TaskRow, changes: readonly Change[], ctx: InvertContext): TaskRow {
   const next: TaskRow = { ...row };
+  const move = changes.filter((c) => c.field === 'parent_id').at(-1); // the last one wins, as in the write
+  if (move && movesTask(next, move)) moveTo(next, move.action === 'set' ? (move.value as string) : null, ctx);
+  const unset = new Set<string>(); // inherited fields the changes leave the task without a value of its own
   for (const c of changes) {
-    const field = findField(ctx, c.field);
-    const multi = field ? isMultiValue(field.type) : false;
-    if (c.field === 'parent_id') {
-      const parent = c.action === 'set' ? (c.value as string) : null;
-      next.parent_id = parent;
-      next.ancestor_ids = parent ? [parent, ...(ctx.ancestorIdsOf(parent) ?? [])] : [];
-      next.depth = next.ancestor_ids.length;
-      continue;
-    }
-    if (c.action === 'clear') next[c.field] = multi ? [] : null;
-    else if (c.action === 'set') next[c.field] = c.value;
-    else {
-      const items = Array.isArray(next[c.field]) ? [...(next[c.field] as string[])] : [];
-      next[c.field] = c.action === 'add' ? (items.includes(c.value) ? items : [...items, c.value].sort()) : items.filter((v) => v !== c.value);
-    }
-    if (field?.type === 'select') {
-      next[rankColumn(field.name)] = c.action === 'set' ? optionRank(field, c.value) : null;
-    }
+    if (c.field === 'parent_id') continue;
+    const emptied = applyOne(next, c, ctx);
+    if (!ctx.inheritedFields.includes(c.field)) continue;
+    if (emptied) unset.add(c.field);
+    else unset.delete(c.field);
   }
+  inheritAgain(next, unset, ctx);
   return next;
+}
+
+/** One change to a field of `next`; whether it leaves the field with no value of the task's own (a clear, or [DATA-40] a list emptied). */
+function applyOne(next: TaskRow, c: Change, ctx: InvertContext): boolean {
+  const field = findField(ctx, c.field);
+  const multi = field ? isMultiValue(field.type) : false;
+  if (c.action === 'clear') next[c.field] = multi ? [] : null;
+  else if (c.action === 'set') next[c.field] = c.value;
+  else {
+    const items = Array.isArray(next[c.field]) ? [...(next[c.field] as string[])] : [];
+    next[c.field] = c.action === 'add' ? (items.includes(c.value) ? items : [...items, c.value].sort()) : items.filter((v) => v !== c.value);
+  }
+  if (field?.type === 'select') next[rankColumn(field.name)] = c.action === 'set' ? optionRank(field, c.value) : null;
+  return c.action === 'clear' || (multi && (next[c.field] as unknown[]).length === 0);
+}
+
+/**
+ * [INV-26] A field the task no longer holds itself shows what its parent passes down, as `tasks_v` would
+ * show it; at the top level, nothing (a yes/no: no) (ADR 158).
+ */
+function inheritAgain(next: TaskRow, fields: ReadonlySet<string>, ctx: InvertContext): void {
+  const passed = typeof next.parent_id === 'string' ? ctx.inheritedUnder(next.parent_id) : {};
+  for (const name of fields) {
+    const field = findField(ctx, name);
+    const nothing = field?.type === 'boolean' ? false : field && isMultiValue(field.type) ? [] : null;
+    [next[name], next[ownColumn(name)]] = [passed[name] ?? nothing, null];
+    if (field?.type === 'select') next[rankColumn(name)] = next[name] == null ? null : optionRank(field, next[name] as Literal);
+  }
+}
+
+/**
+ * [TREE-15] The task under `parent` (null: the top level): a yes/no field's own value is cleared, so it shows
+ * the new branch's; at the top level its effective value becomes its own. Any other inherited field shows its
+ * own value, else what the new parent passes down (ADR 158).
+ */
+function moveTo(next: TaskRow, parent: string | null, ctx: InvertContext): void {
+  next.parent_id = parent;
+  next.ancestor_ids = parent ? [parent, ...(ctx.ancestorIdsOf(parent) ?? [])] : [];
+  next.depth = next.ancestor_ids.length;
+  const passed = parent === null ? {} : ctx.inheritedUnder(parent);
+  for (const name of ctx.inheritedFields) {
+    const field = findField(ctx, name);
+    if (field?.type === 'boolean') {
+      if (parent === null) next[ownColumn(name)] = next[name] ?? null;
+      else [next[name], next[ownColumn(name)]] = [passed[name] ?? false, null];
+    } else next[name] = next[ownColumn(name)] ?? passed[name] ?? null;
+    if (field?.type === 'select') next[rankColumn(name)] = next[name] == null ? null : optionRank(field, next[name] as Literal);
+  }
 }

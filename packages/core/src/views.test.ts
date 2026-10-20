@@ -9,7 +9,8 @@ import { inTx, updateTaskTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, readTask, type TestCore, writtenElsewhere, runOp } from './testing';
 import { dropRuleProblems } from './rule-check';
 import { revert } from './undo-rows';
-import { applyViewToTasksTx, BUILTIN_VIEWS, createTaskInViewTx, seedNewAccount, getView, isDropTarget, loadViews, viewNeedsRepair, viewProblems, viewRepairPatch, type View, type ViewApplyResult, type ViewInput, type ViewPatch, NEW_VIEW, viewInputOf } from './views';
+import { applyViewToTasksTx, createTaskInViewTx, isDropTarget, type ViewApplyResult } from './into-view';
+import { BUILTIN_VIEWS, seedNewAccount, getView, loadViews, viewNeedsRepair, viewProblems, viewRepairPatch, type View, type ViewInput, type ViewPatch, NEW_VIEW, viewInputOf } from './views';
 import { builtinViewId } from './ids';
 import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, updateView, viewShapeProblem } from './operations/views';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -137,7 +138,7 @@ describe('drop and add rules', () => {
     const { results } = await drop(thisWeek, [dropped]);
     let added: { id: string; changes: unknown[] } = { id: '', changes: [] };
     await inTx(t.ctx, async (tx) => {
-      added = await createTaskInViewTx(tx, t.ctx, schema, thisWeek, { title: 'added' });
+      added = await createTaskInViewTx(tx, t.ctx, schema, { view: thisWeek, task: { title: 'added' } });
     });
     expect(results[0]!.changes).toEqual([{ field: 'do_date', action: 'set', value: FIXTURE_TODAY }]);
     expect(added.changes).toEqual(results[0]!.changes);
@@ -230,7 +231,7 @@ describe('drop and add rules', () => {
     expect((await task(id)).tags).toEqual(['sql']);
     let added = { id: '', changes: [] as unknown[] };
     await inTx(t.ctx, async (tx) => {
-      added = await createTaskInViewTx(tx, t.ctx, schema, customView('#sql'), { title: 'new' });
+      added = await createTaskInViewTx(tx, t.ctx, schema, { view: customView('#sql'), task: { title: 'new' } });
     });
     expect((await task(added.id)).tags).toEqual(['sql']);
     // A title rule can't be inferred, so explicit rules are checked against it, not skipped as raw SQL.

@@ -79,4 +79,14 @@ export const ctx: CompileContext = { ...schema, today: FIXTURE_TODAY, weekStart:
 
 /** t5 "Evolu spike" is a child of t1 "Todo app"; t6 is a child of t5. */
 const ANCESTORS: Record<string, string[]> = { t1: [], t2: [], t5: ['t1'], t6: ['t5', 't1'] };
-export const invertCtx: InvertContext = { ...ctx, ancestorIdsOf: (id) => ANCESTORS[id] };
+/** [DATA-31] The default inherited fields; what each test task passes down (t1 is in the Inbox, due 1 October; t2 is Someday). */
+const INHERITED = ['inbox', 'someday', 'due_date', 'deadline'];
+const PASSED: Record<string, Record<string, unknown>> = {
+  t1: { inbox: true, someday: false, due_date: '2026-10-01', deadline: null },
+  t2: { inbox: false, someday: true, due_date: null, deadline: null },
+  t5: { inbox: true, someday: false, due_date: '2026-10-01', deadline: null },
+};
+export const invertCtx: InvertContext = {
+  ...ctx, ancestorIdsOf: (id) => ANCESTORS[id], inheritedFields: INHERITED,
+  inheritedUnder: (id) => PASSED[id] ?? { inbox: false, someday: false, due_date: null, deadline: null },
+};

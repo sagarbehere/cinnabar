@@ -15,7 +15,8 @@ import {
 export type { CompletionChoice, SubtaskChoice } from '../tasks';
 import { movingBlock, siblingsOf, type Position } from '../ordering';
 import type { Tx } from '../tx';
-import { applyViewToTasksTx, createTaskInViewTx, getView, isDropTarget, type ViewApplyResult } from '../views';
+import { applyViewToTasksTx, createTaskInViewTx, isDropTarget, newTaskValues, type ViewApplyResult } from '../into-view';
+import { getView } from '../views';
 
 export interface CreateTask extends NewTask {
   /** The view the task is created in: its add rules fill the task in when it can take tasks ([CMD-10], [DROP-07]). */
@@ -52,10 +53,10 @@ export async function createTask(tx: Tx, ctx: CoreContext, schema: Schema, input
   const { viewId, keepParent, ...task } = input;
   const view = viewId === undefined ? undefined : await getView(ctx, viewId);
   if (view && isDropTarget(ctx, schema, view)) {
-    return { ...(await createTaskInViewTx(tx, ctx, schema, view, task, { keepParent: keepParent === true })), inboxInstead: false };
+    return { ...(await createTaskInViewTx(tx, ctx, schema, { view, task, keepParent: keepParent === true })), inboxInstead: false };
   }
   const topLevel = (task.parentId ?? null) === null;
-  const id = await createTaskTx(tx, ctx, schema, topLevel ? { ...task, inbox: task.inbox ?? true } : task);
+  const id = await createTaskTx(tx, ctx, schema, await newTaskValues(ctx, schema, topLevel ? { ...task, inbox: task.inbox ?? true } : task, [])); // [DATA-31] typed options add to what it inherits
   return { id, changes: [], inboxInstead: view !== undefined && topLevel };
 }
 
@@ -94,7 +95,7 @@ export async function reopenTasks(tx: Tx, ctx: CoreContext, input: { ids: readon
 export async function moveTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[]; parent: string | null; position?: Position | undefined }): Promise<void> {
   let at: Position = input.position ?? 'last';
   for (const id of await movingBlock(ctx, input.ids)) {
-    await moveTaskTx(tx, ctx, id, input.parent, at);
+    await moveTaskTx(tx, ctx, id, { parent: input.parent, position: at });
     at = { after: id }; // the block keeps its order (ADR 081)
   }
 }
@@ -115,7 +116,7 @@ export async function moveAmongSiblings(tx: Tx, ctx: CoreContext, input: { id: s
   const sibs = await siblingsOf(tx, ctx, parent);
   const neighbour = sibs[sibs.findIndex((s) => s.id === input.id) + input.direction];
   if (!neighbour) return;
-  await moveTaskTx(tx, ctx, input.id, parent, input.direction === -1 ? { before: neighbour.id } : { after: neighbour.id });
+  await moveTaskTx(tx, ctx, input.id, { parent, position: input.direction === -1 ? { before: neighbour.id } : { after: neighbour.id } });
 }
 
 /**
@@ -301,7 +302,7 @@ export async function indentTasks(tx: Tx, ctx: CoreContext, input: { ids: readon
     const sibs = await siblingsOf(tx, ctx, parent);
     const previous = sibs[sibs.findIndex((s) => s.id === id) - 1];
     if (!previous) throw new CoreError('There’s no task above to indent under.');
-    await moveTaskTx(tx, ctx, id, previous.id, 'last');
+    await moveTaskTx(tx, ctx, id, { parent: previous.id });
   }
 }
 
@@ -315,6 +316,6 @@ export async function outdentTasks(tx: Tx, ctx: CoreContext, input: { ids: reado
     const parentId = (await liveTask(ctx, id)).parent_id as string | null;
     if (parentId === null) throw new CoreError('The task is already at the top level.');
     const parent = await liveTask(ctx, parentId);
-    await moveTaskTx(tx, ctx, id, (parent.parent_id as string | null) ?? null, { after: parentId });
+    await moveTaskTx(tx, ctx, id, { parent: (parent.parent_id as string | null) ?? null, position: { after: parentId } });
   }
 }

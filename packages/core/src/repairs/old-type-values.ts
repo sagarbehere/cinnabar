@@ -3,7 +3,8 @@
 import { formatYesNo, literalProblem, ordinal } from '@cinnabar/filter';
 import type { CoreContext } from '../context';
 import { notDeleted } from '../lifecycle';
-import { loadProperties, parsedJson, type PropertyDef } from '../query';
+import { parsedJson } from '../json';
+import { loadProperties, type PropertyDef } from '../query';
 import { writeInForm } from '../operations/properties';
 import { optionLists } from '../task-options';
 import { inTx } from '../tasks';

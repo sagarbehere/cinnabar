@@ -778,7 +778,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 ### Category 5: spec, ADR and code agreement
 
 #### R-171 ★ A drop, *Move to…* or a task created in a view can leave the task outside that view
-- **Status:** open
+- **Status:** done, 2026-10-20 (ADR 158): the planner knows what a child of each task inherits (`InvertContext.inheritedUnder`, `inherited-under.ts`); `applyChanges` makes a parent change first and shows a field left without an own value as the parent passes it down; the inverter plans again on the moved task; `afterRules` works from the values the move leaves (`moved`), and the move writes the yes/no values the rules settle, once (`moveTaskTx`'s `flags`, ADR 157). The writers moved to `into-view.ts`. Tests: `into-view.test.ts` (the two probes, failing before), the move property test in `rule-changes.test.ts`, filter's `invert.test.ts`. Also D1 (a clear predicted exactly) and D2 (writers read `tasks_v`).
 - **Reviewers:** S-1.
 - **Severity:** debt (a user-visible bug in a core promise; fix before Phase 5's daily use, whose exit is "without data loss").
 - **Evidence:**
@@ -798,7 +798,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lesson 7: the move and the flag writer each enforce their own rule; nothing checks what they do together.
 
 #### R-172 ★ A typed multi-select option on a new subtask hides the options it inherited
-- **Status:** open
+- **Status:** done, 2026-10-20 (ADR 158): every new task's values go through `newTaskValues`, typed options as `add` changes over what it inherits where it ends up. Tests: `into-view.test.ts` (outside a view, in a view, quick entry; failing before).
 - **Reviewers:** S-2.
 - **Severity:** debt (a silent data rule).
 - **Evidence:** [DATA-31] (`docs/spec/data-model.md:59`): adding an option "by any path" writes the shown options plus the new one. The add-rule path does this (`packages/core/src/rule-changes.ts:46-49`). Quick entry passes typed values through as they are (`packages/core/src/quick-entry.ts:324-334` → `operations/tasks.ts:57-58` → `tasks.ts:118`); in a view, `typedOwn` starts from `input.props` with no inherited list (`views.ts:377`). The sub-reviewer's probe (not re-run; confirmed by reading): parent [Laptop], subtask typed with [Phone], result [Phone] only.

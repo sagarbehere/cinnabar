@@ -1,25 +1,15 @@
-// Views, built-in seeds, and drop/add rules (docs/spec/views.md).
-import {
-  builtinField, compileFilter, DATE_FIELDS, findField, FLAG_FIELDS, isFilter, MATCH_ALL,
-  parseFilter, validateFilter, type Change, type Filter, type TaskRow,
-} from '@cinnabar/filter';
+// Views and built-in seeds (docs/spec/views.md); a task into a view is `into-view.ts`.
+import { builtinField, findField, isFilter, MATCH_ALL, parseFilter, validateFilter, type Filter } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { builtinViewId } from './ids';
 import { notDeleted, revived } from './lifecycle';
-import { blankTaskRow, newTaskPlan, planViewRules, ruleProblems, type DropRule } from './drop-rules';
-import { decodeTaskRow, getTask, parsedJson, withTasksView, type Schema } from './query';
-import { inheritedLists, ownValues, type OwnValues } from './own-values';
-import { afterRules } from './rule-changes';
-import { sameJson } from './json';
-import {
-  addTagTx, completeTaskTx, createTaskTx, moveTaskTx, openSubtasksBelow, removeTagTx, reopenTaskTx, setFlagTx, setPropertyTx, updateTaskTx,
-  type CompletionChoice, type NewTask, type SubtaskChoice, type TaskPatch,
-} from './tasks';
+import { ruleProblems, type DropRule } from './drop-rules';
+import type { Schema } from './query';
+import { parsedJson } from './json';
 import { groupingOf, groupingProblems, type GroupBy, type StoredGroupBy } from './grouping';
 import { appendKey, lastReadableKey, seedKeys } from './ordering';
 import { sortingOf, sortProblems, type StoredSort, type ViewSort } from './sorting';
-import type { Tx } from './tx';
 import { chipsModeOf, type ChipsMode } from './view-chips';
 import { settingsFields, viewFields } from './view-fields';
 import { branchStatusText, viewBranch } from './view-branch';
@@ -227,165 +217,6 @@ export async function getView(ctx: CoreContext, id: string): Promise<View> {
   const [row] = await ctx.storage.query({ sql: `SELECT * FROM view WHERE id = ? AND ${notDeleted()}`, params: [id] });
   if (!row) throw new CoreError('That view doesn’t exist.');
   return decodeView(row);
-}
-
-// ---------------------------------------------------------------------------
-// Drop and add rules ([DROP-01]–[DROP-07], [DROP-10], [DROP-11])
-
-/** A new subtask's inherited values: its parent's effective values of inherited fields ([DATA-31]). */
-async function inheritedFrom(ctx: CoreContext, schema: Schema, parentId: string): Promise<Record<string, unknown>> {
-  const [row] = await ctx.storage.query({ sql: `${withTasksView(ctx, schema)} SELECT * FROM tasks_v WHERE id = ?`, params: [parentId] });
-  if (!row) return {};
-  const parent = decodeTaskRow(row, schema);
-  const fields = [...schema.inherited, ...schema.properties.filter((p) => p.inherited).map((p) => p.key)];
-  return Object.fromEntries(fields.map((f) => [f, parent[f] ?? null]));
-}
-
-/** [DROP-07] Views whose rules can't place a task are not drop targets and are hidden from "Move to…". */
-export function isDropTarget(ctx: CoreContext, schema: Schema, view: View): boolean {
-  // [PROP-18] [VIEW-17] A view that needs repair (a deleted property, its task gone) is not a drop target:
-  // checked, not caught (ADR 052), so a real error isn't mistaken for one.
-  if (viewBranch(schema, view)?.state === 'gone' || viewNeedsRepair(schema, view)) return false;
-  return newTaskPlan(schema, view, blankTaskRow(ctx)).ok;
-}
-
-/** Which of these tasks match a filter, in SQL: what is stored, not a row as loaded. */
-export async function matchingIds(ctx: CoreContext, schema: Schema, filter: Filter, ids: readonly string[]): Promise<Set<string>> {
-  if (ids.length === 0) return new Set();
-  const compiled = compileFilter(filter, schema.compile);
-  const rows = (await ctx.storage.query({
-    sql: `${withTasksView(ctx, schema)} SELECT id FROM tasks_v WHERE ${compiled.sql} AND id IN (${ids.map(() => '?').join(', ')})`,
-    params: [...compiled.params, ...ids],
-  })) as { id: string }[];
-  return new Set(rows.map((r) => r.id));
-}
-
-/**
- * [DROP-01] Writes a view's rule changes to a task: what `afterRules` makes of its own values, written as the
- * difference from them through the task's own writers (R-56), as `editTaskInRow` writes a row edit.
- */
-export async function applyChangesTx(tx: Tx, ctx: CoreContext, schema: Schema, input: { taskId: string; changes: readonly Change[]; subtasks?: SubtaskChoice | undefined }): Promise<void> {
-  const { taskId, changes } = input;
-  const row = await getTask(ctx, schema, taskId);
-  if (!row) throw new CoreError('That task doesn’t exist.');
-  const own = ownValues(row, schema);
-  const next = afterRules(own, inheritedLists(row, schema), changes, schema);
-  if (next.parent !== undefined) await moveTaskTx(tx, ctx, taskId, next.parent); // appended last ([INV-11])
-  const was = own as OwnValues & Record<string, unknown>;
-  const now = next.own as OwnValues & Record<string, unknown>;
-  // [INV-25], [INV-26] the task's own value; cleared, it inherits again. One writer of a flag (R-50).
-  for (const f of FLAG_FIELDS) if (was[f] !== now[f]) await setFlagTx(tx, ctx, taskId, f, (now[f] as boolean | undefined) ?? null);
-  const dates = Object.fromEntries(DATE_FIELDS.filter((f) => was[f] !== now[f]).map((f) => [f, (now[f] as string | undefined) ?? null]));
-  const { status, ...rest } = next.fields;
-  const fields = { ...dates, ...rest } as TaskPatch;
-  if (Object.keys(fields).length) await updateTaskTx(tx, ctx, taskId, fields);
-  await writeStatus(tx, ctx, row, status, input.subtasks);
-  for (const t of next.own.tags) if (!own.tags.includes(t)) await addTagTx(tx, ctx, taskId, t);
-  for (const t of own.tags) if (!next.own.tags.includes(t)) await removeTagTx(tx, ctx, taskId, t);
-  for (const [key, value] of Object.entries(next.own.props)) {
-    if (!sameJson(value ?? null, own.props[key] ?? null)) await setPropertyTx(tx, ctx, schema, taskId, key, value);
-  }
-}
-
-/** [TREE-11] [CMD-26] A rule that completes or reopens goes through the completion writers (ADR 131). */
-async function writeStatus(tx: Tx, ctx: CoreContext, row: TaskRow, status: string | null | undefined, subtasks: SubtaskChoice | undefined): Promise<void> {
-  if (status === 'done' && row.status !== 'done') await completeTaskTx(tx, ctx, row.id, { subtasks: subtasks ?? 'only-this' });
-  else if (status === 'open' && row.status === 'done') await reopenTaskTx(tx, ctx, row.id);
-}
-
-export interface ViewApplyResult {
-  taskId: string;
-  outcome: 'changed' | 'already' | 'failed';
-  changes: Change[];
-  /** For the toast: "Already in Today", or why it failed. */
-  message?: string;
-}
-
-/**
- * The one code path for dropping tasks on a view and choosing a view in "Move to…" ([DROP-01]).
- * Each task gets its own rules ([DROP-11]); all writes land in the caller's transaction, so the
- * whole drop is one undo step ([DROP-10]).
- */
-export async function applyViewToTasksTx(
-  tx: Tx, ctx: CoreContext, schema: Schema, input: { view: View; ids: readonly string[]; subtasks?: SubtaskChoice | undefined },
-): Promise<ViewApplyResult[] | { needsChoice: CompletionChoice }> {
-  const { view, ids: taskIds } = input;
-  const matching = await matchingIds(ctx, schema, view.filter, taskIds);
-  const rows = await ctx.storage.query({
-    sql: `${withTasksView(ctx, schema)} SELECT * FROM tasks_v WHERE id IN (${taskIds.map(() => '?').join(', ') || 'NULL'})`,
-    params: [...taskIds],
-  });
-  const byId = new Map(rows.map((r) => [r.id as string, decodeTaskRow(r, schema)]));
-  const plans = taskIds.map((taskId) => {
-    const row = byId.get(taskId);
-    return { taskId, row, plan: row ? planViewRules(schema, view, row, matching.has(taskId)) : undefined };
-  });
-  const choice = input.subtasks === undefined ? await completionChoice(ctx, plans, taskIds) : undefined;
-  if (choice) return { needsChoice: choice };
-  const results: ViewApplyResult[] = [];
-  for (const { taskId, row, plan } of plans) {
-    if (!row || !plan) results.push({ taskId, outcome: 'failed', changes: [], message: 'That task doesn’t exist.' });
-    else if (!plan.ok) results.push({ taskId, outcome: 'failed', changes: [], message: plan.reason });
-    else if (plan.alreadyMatches) results.push({ taskId, outcome: 'already', changes: [], message: `Already in ${view.name}` });
-    else {
-      await applyChangesTx(tx, ctx, schema, { taskId, changes: plan.changes, subtasks: input.subtasks });
-      results.push({ taskId, outcome: 'changed', changes: plan.changes });
-    }
-  }
-  return results;
-}
-
-/**
- * [TREE-11] The choice a drop must ask for: the open tasks its rules complete that have open subtasks below them,
- * not themselves among the dropped tasks (ADR 131); none when nothing needs asking.
- */
-async function completionChoice(
-  ctx: CoreContext, plans: readonly { taskId: string; row: TaskRow | undefined; plan: ReturnType<typeof planViewRules> | undefined }[], taskIds: readonly string[],
-): Promise<CompletionChoice | undefined> {
-  const completes = (p: (typeof plans)[number]) => p.row?.status === 'open' && p.plan?.ok === true && !p.plan.alreadyMatches
-    && p.plan.changes.some((c) => c.field === 'status' && c.action === 'set' && c.value === 'done');
-  const completing = plans.filter(completes);
-  if (!completing.length) return undefined;
-  const below = await openSubtasksBelow(ctx, completing.map((c) => c.taskId), taskIds);
-  return below.length ? { tasks: completing.map((c) => ({ id: c.taskId, title: String(c.row?.title) })), openSubtasks: below } : undefined;
-}
-
-/**
- * Creates a task in a view: the view's add rules fill in its fields ([DROP-01], [CMD-10]). A new
- * subtask keeps the parent it was created under ([CMD-19]).
- */
-export async function createTaskInViewTx(
-  tx: Tx, ctx: CoreContext, schema: Schema, view: View, input: NewTask, opts: { keepParent?: boolean } = {},
-): Promise<{ id: string; changes: Change[] }> {
-  const parentId = input.parentId ?? null;
-  const blank: TaskRow = {
-    ...blankTaskRow(ctx, parentId), title: input.title,
-    ancestor_ids: parentId ? [parentId, ...(schema.invert.ancestorIdsOf(parentId) ?? [])] : [],
-    ...(parentId ? await inheritedFrom(ctx, schema, parentId) : {}),
-  };
-  const plan = newTaskPlan(schema, view, blank); // [DROP-12] explicit rules even when it already matches
-  // A subtask, or a task created below another ([CMD-22]), keeps the parent it was created under.
-  // [CMD-42] Fields the input sets (typed in quick entry) win over the view's rules; its tags stay.
-  const typed = new Set<string>([...Object.keys(input).filter((k) => (input as unknown as Record<string, unknown>)[k] !== undefined), ...Object.keys(input.props ?? {})]);
-  const typedTags = new Set(input.tags ?? []);
-  const changes = (plan.ok ? plan.changes : [])
-    .filter((c) => (parentId === null && !opts.keepParent) || c.field !== 'parent_id')
-    .filter((c) => c.field === 'tags' || c.field === 'parent_id' || !typed.has(c.field))
-    .filter((c) => c.field !== 'tags' || c.action !== 'remove' || !typedTags.has(c.value as string));
-  // [CMD-42] What the input typed is the task's own values to start from; an added option adds to what the new
-  // task would show, its typed value else what it inherits (ADR 084); a cleared list keeps the tags typed.
-  const typedOwn: OwnValues = { tags: [...(input.tags ?? [])], props: { ...(input.props ?? {}) } };
-  const next = afterRules(typedOwn, inheritedLists(blank, schema), changes, schema);
-  const flags = Object.fromEntries(FLAG_FIELDS.flatMap((f) => (next.own[f] === undefined ? [] : [[f, next.own[f]]])));
-  const dates = Object.fromEntries(DATE_FIELDS.flatMap((f) => (next.own[f] === undefined ? [] : [[f, next.own[f]]])));
-  const task: NewTask = {
-    ...input, ...dates, ...flags, ...next.fields,
-    ...(next.parent !== undefined ? { parentId: next.parent } : {}),
-    tags: [...new Set([...typedTags, ...next.own.tags])],
-    props: next.own.props,
-  };
-  const id = await createTaskTx(tx, ctx, schema, task);
-  return { id, changes };
 }
 
 // ---------------------------------------------------------------------------

@@ -2,7 +2,8 @@
 import { builtinName, DATE_FIELDS, type DateField } from '@cinnabar/filter';
 import { plural } from '../plural';
 import { isManualSort } from '../sorting';
-import { getView, isDropTarget, loadViews, type View } from '../views';
+import { isDropTarget } from '../into-view';
+import { getView, loadViews, type View } from '../views';
 import { createSidebarGroup, pinTaskAsView } from '../operations/views';
 import {
   changeOption, changeTags, completeTasks, createTask, deleteTasks, dropTasks, editTaskInRow, indentTasks, moveAmongSiblings, moveTasks, moveToView, outdentTasks, reopenTasks, type Completed, type CreateTask, type CreatedTask,

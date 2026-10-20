@@ -2,12 +2,11 @@
 // Their writes are operations (`operations/properties.ts`, ADR 077).
 import type { PropId } from '@cinnabar/filter';
 import type { CoreContext } from './context';
-import { notDeleted, taskIs } from './lifecycle';
 import { plural, pluralForm } from './plural';
-import { optionLists } from './task-options';
+import { storedValues } from './stored-values';
 import { formatValue, namesUnknownOption, parseValue } from './values';
 import { sqlUsesKey, viewUsesKey } from './view-fields';
-import { allProperties, parsedJson, propertyById, type PropertyDef, type Schema } from './query';
+import { allProperties, propertyById, type PropertyDef, type Schema } from './query';
 import { loadViews, type View } from './views';
 
 
@@ -49,31 +48,7 @@ export const keyTakeoverText = (newKey: string, views: readonly string[]): strin
   `${plural(views.length, 'view uses', 'views use')} \`${newKey}\` and will start using this property: ${views.join(', ')}.`;
 
 // ---------------------------------------------------------------------------
-// Stored values
-
-/** One task's own stored value of a property (decoded). */
-export interface StoredValue {
-  task: string;
-  value: unknown;
-}
-
-/**
- * The one reader of the values tasks hold themselves for `p`, in task id order: each task with a value
- * (in the Trash too, unless `liveTasks`). [DATA-40] A multi-select's from its live rows, as `tasks_v`
- * reads it.
- */
-export async function storedValues(ctx: CoreContext, p: PropertyDef, o: { liveTasks?: boolean } = {}): Promise<StoredValue[]> {
-  const live = o.liveTasks ? `AND task_id IN (SELECT id FROM task WHERE ${taskIs('live')})` : '';
-  const props = (await ctx.storage.query<{ task_id: string; value: string }>({
-    sql: `SELECT task_id, value FROM task_prop WHERE property_id = ? AND ${notDeleted()} AND value IS NOT NULL ${live} ORDER BY task_id`,
-    params: [p.id],
-  })).flatMap((r) => { // [DATA-15] a value that isn't JSON reads as not set (ADR 124 decision 5)
-    const read = parsedJson(r.value);
-    return read ? [{ task: r.task_id, value: read.value }] : [];
-  });
-  if (p.type !== 'multi_select') return props;
-  return [...(await optionLists(ctx, p, { where: live }))].map(([task, value]) => ({ task, value }));
-}
+// Stored values (read by `stored-values.ts`)
 
 export async function optionUsers(ctx: CoreContext, p: PropertyDef, optionId: string): Promise<number> {
   return (await storedValues(ctx, p)).filter(({ value }) => (Array.isArray(value) ? value.includes(optionId) : value === optionId)).length;

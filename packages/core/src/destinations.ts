@@ -1,7 +1,8 @@
 // [UI-42] Where tasks that left a view went: the first other view, in sidebar order, each matches.
 import type { CoreContext } from './context';
 import { queryTasks, type Schema } from './query';
-import { matchingIds, viewNeedsRepair, type View } from './views';
+import { matchingIds } from './into-view';
+import { viewNeedsRepair, type View } from './views';
 
 export type Destination =
   | { kind: 'view'; view: View; doDate: string | null }

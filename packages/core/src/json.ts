@@ -1,5 +1,6 @@
 // One way to compare JSON values (ADR 126): the stored text of a JSON column, and an editor's draft against
-// what it opened with, are the same when their values are, whatever the order of object keys.
+// what it opened with, are the same when their values are, whatever the order of object keys. And one way
+// to read a stored JSON text that may not be JSON (`parsedJson`, ADR 124).
 import { ordinal } from '@cinnabar/filter';
 
 /** A value's JSON in one form: object keys in plain character order (never by locale); array order kept. */
@@ -11,3 +12,12 @@ export function canonicalJson(value: unknown): string {
 
 /** Whether two values are the same by value (`canonicalJson`). */
 export const sameJson = (a: unknown, b: unknown): boolean => canonicalJson(a) === canonicalJson(b);
+
+/** A stored JSON text as its value, or null when it doesn't parse (ADR 124: a reader that can't use it treats it as absent). */
+export function parsedJson(raw: string): { value: unknown } | null {
+  try {
+    return { value: JSON.parse(raw) as unknown };
+  } catch {
+    return null;
+  }
+}

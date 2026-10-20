@@ -1,0 +1,34 @@
+// [DATA-31] The values tasks hold themselves for a property, as stored: the one reader of them, for a type
+// change, an option's users and what a branch passes down (ADR 158). Below `query.ts`, which builds the
+// schema from it, so it takes a property by the parts it reads.
+import type { PropId } from '@cinnabar/filter';
+import type { CoreContext } from './context';
+import { parsedJson } from './json';
+import { notDeleted, taskIs } from './lifecycle';
+import { optionLists } from './task-options';
+
+/** One task's own stored value of a property (decoded). */
+export interface StoredValue {
+  task: string;
+  value: unknown;
+}
+
+/**
+ * The one reader of the values tasks hold themselves for `p`, in task id order: each task with a value
+ * (in the Trash too, unless `liveTasks`). [DATA-40] A multi-select's from its live rows, as `tasks_v`
+ * reads it.
+ */
+export async function storedValues(
+  ctx: CoreContext, p: { id: PropId; type: string; options: readonly { id: string }[] }, o: { liveTasks?: boolean } = {},
+): Promise<StoredValue[]> {
+  const live = o.liveTasks ? `AND task_id IN (SELECT id FROM task WHERE ${taskIs('live')})` : '';
+  const props = (await ctx.storage.query<{ task_id: string; value: string }>({
+    sql: `SELECT task_id, value FROM task_prop WHERE property_id = ? AND ${notDeleted()} AND value IS NOT NULL ${live} ORDER BY task_id`,
+    params: [p.id],
+  })).flatMap((r) => { // [DATA-15] a value that isn't JSON reads as not set (ADR 124 decision 5)
+    const read = parsedJson(r.value);
+    return read ? [{ task: r.task_id, value: read.value }] : [];
+  });
+  if (p.type !== 'multi_select') return props;
+  return [...(await optionLists(ctx, p, { where: live }))].map(([task, value]) => ({ task, value }));
+}
