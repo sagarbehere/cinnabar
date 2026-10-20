@@ -1,9 +1,9 @@
 // Dragging tasks ([UI-18], [UI-19]): onto other rows to move them, onto a sidebar view to make them
-// match it ([DROP-01]). The dragged tasks are pinned when the drag starts (ADR 055).
+// match it ([DROP-01]). The dragged tasks are decided in the drag's first job, from the selection then (ADR 055).
 import { dropPreview, dropPreviewText, ESCAPE, formatKeys, isDropTarget, type CommandRegistry, type CoreContext, type Schema, type View, isManualSort } from '@cinnabar/core';
 import type { TaskRow } from '@cinnabar/filter';
 import { draggedSubtree, GHOST_OFFSET, listDropAt, taskOfKey, type ListRow, type RowData } from '@cinnabar/ui/logic';
-import type { DragState } from './state/app-state';
+import type { DragPoint, DragState } from './state/app-state';
 import type { JobRun, Runner } from './runner';
 import type { Target } from './target';
 import { toastWordsFor } from './toast-words';
@@ -20,7 +20,7 @@ export interface DragDeps {
   listRows: () => ListRow[];
   navigable: () => string[];
   rowData: () => Map<string, RowData>;
-  /** The drag's start, drop and cancel are jobs (ADR 055, R-153): each reads the selection the clicks before it left. */
+  /** The decision of what a drag moves, and its drop, are jobs (ADR 055, R-153): they read the selection the clicks before them left. */
   post: Runner['post'];
   enqueue: Runner['enqueue'];
   /** Inside a job: selecting a row; running a command, `on(ids)` the dragged tasks as its target (ADR 055). */
@@ -69,11 +69,11 @@ export function startDrag(d: DragDeps, id: string, x: number, y: number): void {
     }
     if (!d.state.selection.includes(id)) d.selectNow(id, 'replace');
     Object.assign(drag, { ids, rows: draggedSubtree(d.listRows(), ids), targets: dropTargets(d, ids), decided: true });
-    if (drag.over?.kind === 'view' && !drag.targets[drag.over.viewId]?.ok) drag.over = null; // over a view that turns out not to take them
+    drag.over = overAt(d, drag, drag.x, drag.point ?? null); // what the pointer was over, for the tasks decided: a view that takes them, a row outside them
   }, 'Decide what the drag moves');
 }
 
-export type DragPoint = { viewId: string; x: number; y: number } | { gap: number; hovered: number; indent: number } | null;
+export type { DragPoint } from './state/app-state';
 
 /** [TREE-06] Whether the open view orders its rows itself (by fields), so a drop changes only the parent (R-72: `isManualSort`). */
 function viewSorted(d: Pick<DragDeps, 'view'>): boolean {
@@ -81,21 +81,22 @@ function viewSorted(d: Pick<DragDeps, 'view'>): boolean {
   return view !== undefined && !isManualSort(view);
 }
 
+/** Where a drag at `x` over `target` would drop, for the tasks it drags as far as they are decided. */
+function overAt(d: DragDeps, drag: DragState, x: number, target: DragPoint): DragState['over'] {
+  if (!target) return null;
+  if ('viewId' in target) return !drag.decided || drag.targets[target.viewId]?.ok ? { kind: 'view', ...target } : null; // undecided: the drop checks
+  const drop = listDropAt(d.listRows(), {
+    gap: target.gap, hovered: target.hovered, depth: drag.originDepth + Math.round((x - drag.startX) / target.indent),
+    manual: !viewSorted(d), dragged: drag.rows, // [TREE-06]
+  });
+  return drop ? { kind: 'list', drop } : null;
+}
+
 /** The pointer moved: over a sidebar view (its link's box), over the list (gap and row), or elsewhere. */
 export function dragOver(d: DragDeps, x: number, y: number, target: DragPoint): void {
   const drag = d.state.drag;
   if (!drag) return;
-  drag.x = x;
-  drag.y = y;
-  if (!target) drag.over = null;
-  else if ('viewId' in target) drag.over = !drag.decided || drag.targets[target.viewId]?.ok ? { kind: 'view', ...target } : null; // undecided: the drop checks
-  else {
-    const drop = listDropAt(d.listRows(), {
-      gap: target.gap, hovered: target.hovered, depth: drag.originDepth + Math.round((x - drag.startX) / target.indent),
-      manual: !viewSorted(d), dragged: drag.rows, // [TREE-06]
-    });
-    drag.over = drop ? { kind: 'list', drop } : null;
-  }
+  Object.assign(drag, { x, y, point: target, over: overAt(d, drag, x, target) });
 }
 
 /**
@@ -105,10 +106,10 @@ export function dragOver(d: DragDeps, x: number, y: number, target: DragPoint): 
 export function endDrag(d: DragDeps): Promise<void> {
   const drag = d.state.drag;
   d.state.drag = null;
-  const over = drag?.over;
-  if (!drag || !over) return Promise.resolve();
+  if (!drag) return Promise.resolve();
   return d.enqueue(async () => {
-    if (drag.cancelled) return;
+    const over = drag.over; // as the decision before this job left it
+    if (drag.cancelled || !over) return;
     if (over.kind === 'list') {
       const { targetId, placement } = over.drop;
       return d.runNow('task.dropOnTask', { args: { taskIds: drag.ids, targetId, placement }, target: d.on(drag.ids) });
@@ -119,7 +120,7 @@ export function endDrag(d: DragDeps): Promise<void> {
   }, 'Drop').then(() => undefined);
 }
 
-/** Esc, or a release over nothing: at once; a decision still queued for it then does nothing. */
+/** Esc, or the pointer lost: at once; a decision still queued for it then does nothing. */
 export function cancelDrag(d: DragDeps): void {
   if (d.state.drag) d.state.drag.cancelled = true;
   d.state.drag = null;
@@ -146,6 +147,18 @@ function ghost(d: DragDeps, drag: DragState) {
   return { title: data?.title ?? '…', chips: data?.chips ?? [], count: drag.ids.length, x: drag.x + GHOST_OFFSET.x, y: drag.y + GHOST_OFFSET.y };
 }
 
+/**
+ * The sidebar's marks and the callout over a view. Until the decision no view can say whether it takes the tasks:
+ * no marks and no callout, rather than every view faded.
+ */
+function viewMarks(drag: DragState, onView: { viewId: string; x: number; y: number } | null) {
+  if (!drag.decided) return { callout: null, sidebar: undefined };
+  return {
+    callout: onView ? { text: drag.targets[onView.viewId]?.text ?? '', x: onView.x, y: onView.y } : null,
+    sidebar: { targets: Object.fromEntries(Object.entries(drag.targets).map(([k, v]) => [k, v.ok])), overId: onView?.viewId ?? null },
+  };
+}
+
 /** What the drag draws: the ghost, the callout over a view, the hint, and the list's and sidebar's marks. */
 export function dragView(d: DragDeps) {
   const drag = d.state.drag;
@@ -155,9 +168,8 @@ export function dragView(d: DragDeps) {
   const onView = over?.kind === 'view' ? over : null;
   return {
     ghost: ghost(d, drag),
-    callout: onView ? { text: drag.targets[onView.viewId]?.text ?? '', x: onView.x, y: onView.y } : null,
     hint: dragHint(d, over),
     list: { rows: drag.rows, line: onList?.line ?? null, newParentId: onList?.parentId ?? null },
-    sidebar: { targets: Object.fromEntries(Object.entries(drag.targets).map(([k, v]) => [k, v.ok])), overId: onView?.viewId ?? null },
+    ...viewMarks(drag, onView),
   };
 }

@@ -78,6 +78,42 @@ describe('the drag as a gesture, its tasks decided in their turn (ADR 055, R-153
     expect((await readTask(core, ids[0]!)).do_date).toBe(store.state.today);
   });
 
+  it('[UI-18] [TREE-06] a point on the list chosen before the decision is judged for the tasks decided: two selected tasks are never dropped into one of them (R-153 review)', async () => {
+    let post: (job: () => Promise<void>, name: string) => void = () => undefined;
+    const { store, core, ids } = await inboxWith(['A', 'B', 'C'], { exposeQueue: (p) => (post = p) });
+    const [a, b] = ids as [string, string, string];
+    await store.loadRows(ids);
+    await store.select(a, 'replace');
+    await store.select(b, 'toggle');
+    await store.idle();
+    let release = (): void => undefined;
+    const held = new Promise<void>((r) => (release = r));
+    post(() => held, 'Hold the queue');
+    store.startDrag(a, 0, 0); // drawn at once, dragging A alone until its turn
+    store.dragOver(20, 0, { gap: 2, hovered: 1, indent: 20 }); // one level in, below B: inside B, for A alone
+    const dropped = store.endDrag();
+    release();
+    await dropped;
+    await store.idle();
+    expect(store.state.toast?.message ?? '').not.toMatch(/onto itself/);
+    expect([(await readTask(core, a)).parent_id, (await readTask(core, b)).parent_id]).not.toContain(b);
+  });
+
+  it('[UI-18] Esc before the decision leaves the selection as it was', async () => {
+    let post: (job: () => Promise<void>, name: string) => void = () => undefined;
+    const { store, ids } = await inboxWith(['A', 'B'], { exposeQueue: (p) => (post = p) });
+    await store.select(ids[0]!, 'replace');
+    await store.idle();
+    let release = (): void => undefined;
+    const held = new Promise<void>((r) => (release = r));
+    post(() => held, 'Hold the queue');
+    store.startDrag(ids[1]!, 0, 0); // a row outside the selection: the decision would select it
+    store.cancelDrag(); // Esc
+    release();
+    await store.idle();
+    expect([store.state.drag, store.state.selection]).toEqual([null, [ids[0]]]);
+  });
+
   it('[UI-18] a drag from a row that is gone by its turn drags nothing', async () => {
     const { store } = await inboxWith(['Call mum']);
     store.startDrag('gone', 0, 0);

@@ -11,6 +11,9 @@ import { reactive, type Raw } from 'vue';
 import type { LeaveTo, Screen } from '../screen-keys';
 import type { Target } from '../target';
 
+/** Where the pointer is during a drag: over a sidebar view (its link's box), over the list (gap and row), or elsewhere. */
+export type DragPoint = { viewId: string; x: number; y: number } | { gap: number; hovered: number; indent: number } | null;
+
 export interface DragState {
   ids: string[];
   rows: Set<string>;
@@ -20,9 +23,11 @@ export interface DragState {
   y: number;
   over: null | { kind: 'list'; drop: ListDrop } | { kind: 'view'; viewId: string; x: number; y: number };
   targets: Record<string, { ok: boolean; text: string }>;
+  /** The last place the pointer was over: the decision recomputes `over` from it (R-153 review). */
+  point?: DragPoint;
   /** Which tasks it drags is decided, in its turn (ADR 055): until then a view can't say yet whether it takes them. */
   decided?: boolean;
-  /** Cancelled before its tasks were decided (Esc, a release over nothing): the decision then does nothing. */
+  /** Cancelled (Esc, the pointer lost) before its tasks were decided: the decision then does nothing. */
   cancelled?: boolean;
 }
 
