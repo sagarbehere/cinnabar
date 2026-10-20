@@ -25,7 +25,7 @@ export const fullRunOutputs = (sha: string) => {
 
 /** [ADR 042] A map older than this many commits isn't trusted: everything runs. */
 export const MAX_MAP_AGE = 20;
-/** [ADR 161] The full run records a new map once the map is this many commits old: half the limit, so it never reaches it. */
+/** [ADR 161] The full run records a new map once the map is this many commits old: half the limit, so a full run every few units keeps it well inside it. */
 export const RECORD_MAP_AT = MAX_MAP_AGE / 2;
 /** [ADR 042] Choosing more than this share of the suite saves little: everything runs. */
 export const MAX_SHARE = 0.5;

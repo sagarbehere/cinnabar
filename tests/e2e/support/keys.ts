@@ -1,2 +1,4 @@
-/** The platform's command modifier for key presses: `${mod}+k` (R-41: the one place that asks the platform). */
-export const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+import { HOST_KEYS } from './platform';
+
+/** The platform's command modifier for key presses: `${mod}+k` (R-41; the platform is the browsers', R-138). */
+export const mod = HOST_KEYS === 'mac' ? 'Meta' : 'Control';

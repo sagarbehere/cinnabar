@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 import { E2E_DIR } from './scripts/lib/paths';
 import { WEBKIT_TRACE_ENV } from './scripts/test-impact/trace-env';
 import { DEFAULT_PORTS, servesBuiltApp, slowMachine } from './tests/e2e/support/server';
+import { hostUserAgent } from './tests/e2e/support/platform';
 
 // End-to-end tests run in Chromium and in WebKit (the engine of Tauri's macOS webview and of iOS Safari), against
 // the web build's dev server (verify:fast) or the built app (the full run, a slow machine; `tests/e2e/support/server.ts`).
@@ -41,9 +42,10 @@ export default defineConfig({
   // other test loads the app from the server, as before.
   use: { baseURL: url, viewport: { width: 1440, height: 900 }, trace: 'retain-on-failure', serviceWorkers: 'block' },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
+    // R-138: each browser's user agent names the host's system, which the app reads its keys from (support/platform.ts).
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], userAgent: hostUserAgent(devices['Desktop Chrome'].userAgent), viewport: { width: 1440, height: 900 } } },
     // ADR 078: the full run sets E2E_WEBKIT_TRACE and keeps the traces of WebKit tests that come out SLOWER.
-    { name: 'webkit', use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 }, ...(process.env[WEBKIT_TRACE_ENV] ? { trace: 'on' as const } : {}) } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'], userAgent: hostUserAgent(devices['Desktop Safari'].userAgent), viewport: { width: 1440, height: 900 }, ...(process.env[WEBKIT_TRACE_ENV] ? { trace: 'on' as const } : {}) } },
   ],
   webServer: built
     ? {

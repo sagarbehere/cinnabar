@@ -1,6 +1,6 @@
 # 161. The full run records the coverage map when it is ten commits old (R-194)
 
-- Status: **accepted (by owner, 2026-10-20)**: Q86 of `docs/reviews/2026-10-20-decisions.md`, "measure first; if the cost is real, record when the map is ≥ 10 commits old", answered before the measurement it asked for, which is below
+- Status: **accepted (by owner, 2026-10-20, in conversation)**: Q86 of `docs/reviews/2026-10-20-decisions.md`, "measure first; if the cost is real, record when the map is ≥ 10 commits old", answered before the measurement it asked for, which is below
 - Date: 2026-10-20
 - Amends: ADR 134 (`docs/process.md` step 8, which holds the mechanism ADR 042 decision 2 began: when the full run records the coverage map)
 
@@ -21,4 +21,4 @@ Measured on 2026-10-20 (the Mac, the built app, Chromium only, 261 tests, record
 
 ## Consequences
 
-Most full runs (one every few units) skip recording's cost; the map is at most 10 commits old when `verify:fast` reads it, which chooses a little more than a fresher one. The fixture seed's own cost (about 0.6 s per open in Chromium, 0.15 s in WebKit, measured the same day) is B-09's.
+Most full runs (one every few units) skip recording's cost. The map `verify:fast` reads is usually 10 to 16 commits old (a full run at 9 doesn't record, and the next comes a few units later), older after docs-only runs or a failed end-to-end step, which record nothing; past `MAX_MAP_AGE` the chooser runs everything, as before. An older map chooses a little more than a fresher one. The fixture seed's own cost (about 0.6 s per open in Chromium, 0.15 s in WebKit, measured the same day) is B-09's.
