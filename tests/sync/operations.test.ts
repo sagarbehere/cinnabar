@@ -1,10 +1,11 @@
 // docs/architecture.md §4 rule 10 (ADR 134): every core operation is driven by a two-replica test, inside a
 // `concurrently(` block of tests/sync/, or is exempt below with its reason. A new operation fails here until it is either.
+import { join } from 'node:path';
 import { globSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { REPO_ROOT } from '../../scripts/lib/paths';
 
-const REPO = fileURLToPath(new URL('../..', import.meta.url));
+const REPO = REPO_ROOT;
 /** This file, whose own text names every operation. */
 const SELF = 'tests/sync/operations.test.ts';
 
@@ -37,14 +38,14 @@ async function operations(): Promise<string[]> {
   const files = globSync('packages/core/src/operations/*.ts', { cwd: REPO }).filter((f) => !f.endsWith('.test.ts')).sort();
   const names: string[] = [];
   for (const f of files) {
-    const mod = (await import(`${REPO}${f}`)) as Record<string, unknown>;
+    const mod = (await import(join(REPO, f))) as Record<string, unknown>;
     for (const [name, value] of Object.entries(mod)) if (typeof value === 'function' && value.constructor.name === 'AsyncFunction') names.push(name);
   }
   return names.sort();
 }
 
 const driven = (names: readonly string[]): Set<string> => {
-  const text = globSync('tests/sync/*.test.ts', { cwd: REPO }).filter((f) => f !== SELF).flatMap((f) => concurrentBlocks(readFileSync(`${REPO}${f}`, 'utf8'))).join('\n');
+  const text = globSync('tests/sync/*.test.ts', { cwd: REPO }).filter((f) => f !== SELF).flatMap((f) => concurrentBlocks(readFileSync(join(REPO, f), 'utf8'))).join('\n');
   return new Set(names.filter((n) => new RegExp(`(?<![\\w$.])${n}(?![\\w$])`).test(text)));
 };
 

@@ -1,6 +1,6 @@
 /**
  * spec-check: keeps docs/spec IDs and tests linked. Conventions are documented in docs/README.md.
- * Pure functions only; file and git access live in scripts/spec-check.ts.
+ * Pure functions only; file and git access live in scripts/spec-check.ts (from the working directory, its one root).
  */
 import { isCode, isTestFile, pathKind, type SourceFile } from '../lib/paths';
 import { FRONTMATTER, SPEC_ID, specFrontmatter } from '../lib/spec-ids';

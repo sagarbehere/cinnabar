@@ -2,7 +2,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { specAreas, specIdsIn } from './spec-ids';
+import { REPO_ROOT } from './paths';
+import { AREAS, specAreas, specIdsIn } from './spec-ids';
 
 describe('spec areas and IDs (R-170)', () => {
   it('the areas are what the spec files declare, a file without front matter adding none', () => {
@@ -16,6 +17,10 @@ describe('spec areas and IDs (R-170)', () => {
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
+  });
+
+  it('the written list is exactly the areas this repo’s spec files declare (D9)', () => {
+    expect([...AREAS]).toEqual(specAreas(REPO_ROOT));
   });
 
   it('an ID is one of this repo’s areas and two digits; a review finding or a backlog id is not', () => {

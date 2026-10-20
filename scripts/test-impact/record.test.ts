@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ImpactMap } from './choose';
 import { mapFile, pendingMapFile } from './paths';
 import { discardMap, finishRecording, newWorkerCoverage, promoteMap, recordTest, recordWorker, startRecording } from './record';
+import { REPO_ROOT } from '../lib/paths';
 
 // ADR 048, decision 6: the map is replaced only by a run whose end-to-end step passed; tests that
 // share a line keep separate coverage; unreadable source maps are listed.
@@ -29,8 +30,8 @@ async function recordRun(): Promise<void> {
   const worker = newWorkerCoverage();
   worker.unreadable.add('packages/filter/src/generated/parser.js');
   // Two tests on one line (made in a loop): both keep their coverage.
-  await recordTest([], { file: join(import.meta.dirname, '../../tests/e2e/a.spec.ts'), line: 5, title: 'a › one' }, worker);
-  await recordTest([], { file: join(import.meta.dirname, '../../tests/e2e/a.spec.ts'), line: 5, title: 'a › two' }, worker);
+  await recordTest([], { file: join(REPO_ROOT, 'tests/e2e/a.spec.ts'), line: 5, title: 'a › one' }, worker);
+  await recordTest([], { file: join(REPO_ROOT, 'tests/e2e/a.spec.ts'), line: 5, title: 'a › two' }, worker);
   recordWorker(worker, 0);
   finishRecording();
 }
@@ -73,7 +74,7 @@ describe('recording the coverage map (ADR 048)', () => {
     a.unreadable.add('packages/filter/src/generated/parser.js');
     const b = newWorkerCoverage();
     b.mappable.set('packages/ui/src/components/Chip.vue', new Set([3]));
-    await recordTest([], { file: join(import.meta.dirname, '../../tests/e2e/a.spec.ts'), line: 5, title: 'a' }, a);
+    await recordTest([], { file: join(REPO_ROOT, 'tests/e2e/a.spec.ts'), line: 5, title: 'a' }, a);
     recordWorker(a, 0);
     recordWorker(b, 1);
     finishRecording();

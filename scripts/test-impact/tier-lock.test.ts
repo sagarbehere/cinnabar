@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { acquireFullRunLock, FULL_RUN_PID_ENV, holder, lockState, releaseIfMine, runningFullRun, waitForFullRun } from './tier-lock';
+import { REPO_ROOT } from '../lib/paths';
 
 // ADR 065: the two test tiers don't run at the same time on one machine.
 
@@ -67,11 +68,11 @@ describe('checks started by hand wait for the full run too (ADR 085)', () => {
   });
 
   it('npm test, typecheck and arch:check start by waiting', () => {
-    const scripts = (JSON.parse(readFileSync(join(import.meta.dirname, '../../package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts;
+    const scripts = (JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts;
     expect(scripts.test).toMatch(/^tsx scripts\/wait-for-full-run\.ts test && /);
     expect(scripts.typecheck).toMatch(/^tsx scripts\/wait-for-full-run\.ts typecheck && tsx scripts\/arch\/test-names\.ts && /); // the scan before tsc (ADR 085, review F2)
     expect(scripts['arch:check']).toBe('tsx scripts/arch/check.ts');
-    expect(readFileSync(join(import.meta.dirname, '../arch/check.ts'), 'utf8')).toMatch(/\nawait waitForFullRun\('arch:check'\);[^\n]*\nprocess\.exit\(main\(\)\);/);
+    expect(readFileSync(join(REPO_ROOT, 'scripts/arch/check.ts'), 'utf8')).toMatch(/\nawait waitForFullRun\('arch:check'\);[^\n]*\nprocess\.exit\(main\(\)\);/);
   });
 });
 

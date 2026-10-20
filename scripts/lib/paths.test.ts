@@ -6,7 +6,7 @@ import { signaturesFor } from '../arch/scan';
 import { SIGNATURES } from '../arch/signatures';
 import { git } from './git';
 import { fullRunOutputs } from '../test-impact/paths';
-import { docsOnly, isSpecTest, specTestPaths, isCode, isTestCode, isTestFile, pathKind, TEST_CODE, TEST_CODE_PATTERN, STORY_PACKAGES, storiesCanSee, TEST_GLOBS, UNIT_TEST_GLOBS, type PathKind } from './paths';
+import { docsOnly, REPO_ROOT, isSpecTest, specTestPaths, isCode, isTestCode, isTestFile, pathKind, TEST_CODE, TEST_CODE_PATTERN, STORY_PACKAGES, storiesCanSee, TEST_GLOBS, UNIT_TEST_GLOBS, type PathKind } from './paths';
 
 describe('path kinds (ADR 046)', () => {
   it('product code: packages, apps, tokens, the app page and the Tauri shell', () => {
@@ -125,7 +125,7 @@ describe('what end-to-end tests a path can affect (ADR 048, decisions 4 and 5)',
   });
 });
 
-const REPO = new URL('../..', import.meta.url).pathname;
+const REPO = REPO_ROOT;
 
 describe('test globs (R-41)', () => {
   it('a test run only by hand counts for no spec ID; one a run checks does (R-201)', () => {

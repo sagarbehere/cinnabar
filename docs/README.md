@@ -37,7 +37,7 @@ Read `CLAUDE.md` first; the rules are there, and how work is done step by step i
 
 ## Spec IDs
 
-- Areas: `DATA, FILT, INV, VIEW, DROP, TREE, PROP, CMD, UI, SYNC, AGENT, EXP`.
+- Areas: each spec file names its own in its frontmatter (`AREAS` in `scripts/lib/spec-ids.ts` is held to them by a test).
 - Each spec file starts with YAML frontmatter:
   ```yaml
   ---

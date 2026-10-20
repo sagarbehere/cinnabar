@@ -35,7 +35,7 @@ import { keepTraces, pruneTraces, traceCost, tracesFromFile } from './test-impac
 import { REPO_ROOT } from './lib/paths';
 
 const here = REPO_ROOT;
-const sha = git(['rev-parse', `${process.argv[2] ?? 'HEAD'}^{commit}`]);
+const sha = git(['rev-parse', `${process.argv[2] ?? 'HEAD'}^{commit}`], { cwd: here });
 const dir = process.env.VERIFY_DIR ?? join(homedir(), 'cinnabar-verify');
 
 // ADR 042, ADR 048 (Q23): after a commit whose full run passed, a range of only docs runs nothing,

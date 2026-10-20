@@ -14,7 +14,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { lastReviewDate, phaseExitProblem } from './arch/periodic';
 import { changedPaths, changesAgainstHead, commitPaths, git, gitLines, commitExists } from './lib/git';
 import { arg } from './lib/argv';
-import { readPaths, readSources, REPO_ROOT, specTestPaths } from './lib/paths';
+import { readPaths, readSources, specTestPaths } from './lib/paths';
 import { checkCommits, checkDiff, checkSpec, type Report } from './spec-check/lib';
 
 
@@ -56,8 +56,8 @@ function phaseExitReview(): string[] {
 
 const status = JSON.parse(readFileSync('docs/status.json', 'utf8')) as { phase: number };
 const strictCurrent = process.argv.includes('--phase-exit');
-const tests = readPaths(REPO_ROOT, specTestPaths(REPO_ROOT));
-const spec = checkSpec(readSources(REPO_ROOT, ['docs/spec/*.md']), tests, status.phase, { strictCurrent });
+const tests = readPaths('.', specTestPaths('.'));
+const spec = checkSpec(readSources('.', ['docs/spec/*.md']), tests, status.phase, { strictCurrent });
 const diff = diffReport();
 
 const errors = [...spec.errors, ...diff.errors, ...phaseExitReview()];

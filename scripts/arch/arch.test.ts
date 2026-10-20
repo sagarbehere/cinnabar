@@ -5,6 +5,7 @@ import { E2E_ONLY_RULE, FULL_RUN_ONLY, JSCPD_IGNORE, leftOutDirective, rulesLeft
 import { increases, keepRules, overBy, ratchet, summary, total, type Counts } from './baseline';
 import { exceptionsByRule, scanFile, signaturesFor, suppressions } from './scan';
 import { COMMAND_AREAS, REKA_STYLE_PARTS, SIGNATURES, type Signature } from './signatures';
+import { REPO_ROOT } from '../lib/paths';
 
 const sig: Signature = { id: 'plural', pattern: /=== 1 \? '' : 's'/, scope: ['packages/*/src/**/*.ts'], allowed: ['packages/core/src/plural.ts'], owner: 'plural()' };
 
@@ -1034,12 +1035,11 @@ describe('ownership signatures (ADR 046)', () => {
 describe('docs/architecture.md, the ownership map (ADR 046)', () => {
   it('names owner files that exist, except in rows still to build', async () => {
     const { existsSync, readFileSync } = await import('node:fs');
-    const root = new URL('../../', import.meta.url);
-    const guide = readFileSync(new URL('docs/architecture.md', root), 'utf8');
+    const guide = readFileSync(join(REPO_ROOT, 'docs/architecture.md'), 'utf8');
     const rows = guide.split('\n').filter((l) => l.startsWith('| ') && !l.includes('(to build'));
     const paths = rows.flatMap((l) => [...l.matchAll(/`((?:packages|apps|scripts|tests)\/[\w./-]+\.(?:ts|vue|css|mjs|json))`/g)].map((m) => m[1] as string));
     expect(paths.length).toBeGreaterThan(5);
-    for (const p of paths) expect(existsSync(new URL(p, root)), `${p} is named in the map but doesn't exist`).toBe(true);
+    for (const p of paths) expect(existsSync(join(REPO_ROOT, p)), `${p} is named in the map but doesn't exist`).toBe(true);
   });
 });
 

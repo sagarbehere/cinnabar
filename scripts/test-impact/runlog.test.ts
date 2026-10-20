@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { describe, expect, it } from 'vitest';
 import { join } from 'node:path';
 import { EMPTY_REPORT, resultsFromFile, resultsFromReport, testId } from './runlog';
+import { REPO_ROOT } from '../lib/paths';
 
 // ADR 048, Q35: a test that failed and then passed on its retry is recorded as flaky, not passed.
 describe('the run log reads Playwright\'s report', () => {
@@ -45,7 +46,7 @@ describe('the run log reads Playwright\'s report', () => {
   });
 
   it('one id for a test, from the recorder (an absolute path) and from the report (relative to its test folder)', () => {
-    const repo = join(import.meta.dirname, '../..');
+    const repo = REPO_ROOT;
     expect(testId(join(repo, 'tests/e2e/a.spec.ts'), 5)).toBe('tests/e2e/a.spec.ts:5');
     expect(testId('a.spec.ts', 5)).toBe('tests/e2e/a.spec.ts:5');
     expect(testId('stories.spec.ts', 7, 'tests/visual')).toBe('tests/visual/stories.spec.ts:7');
