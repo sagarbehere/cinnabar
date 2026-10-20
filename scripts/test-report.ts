@@ -9,7 +9,7 @@
 import { join } from 'node:path';
 import { architectureReport } from './arch/report';
 import { daysBefore, median, REPORT_DAYS } from './lib/stats';
-import { checkEscapes, endToEndRuns, fastTrends, SLOWER_TREND, flakyTests, notStartedNote, slowerTests, slowest } from './test-impact/analysis';
+import { checkEscapes, e2eCost, endToEndRuns, fastTrends, SLOWER_TREND, flakyTests, notStartedNote, slowerTests, slowest, stepTrends } from './test-impact/analysis';
 import { mapAge, readMap } from './test-impact/gather';
 import { MAX_MAP_AGE, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { readRuns, type RunRecord } from './test-impact/runlog';
@@ -48,9 +48,16 @@ for (const tier of ['fast', 'full'] as const) {
     const last = rs[rs.length - 1] as RunRecord;
     const count = new Set(last.results.map((r) => `${r.project}|${r.id}`)).size;
     const firstCount = new Set((rs[0] as RunRecord).results.map((r) => `${r.project}|${r.id}`)).size;
-    const perTest = (r: RunRecord) => (r.results.length ? r.seconds / r.results.length : 0);
+    // R-191: each test's own time, not the run's wall time over the test count (which mixed in every other step).
+    const cost = (r: RunRecord) => {
+      const c = e2eCost(r);
+      return c ? `${c.tests} ran, ${fmt(Math.round(c.summed))} summed, median ${c.median.toFixed(1)} s each` : 'none ran';
+    };
     lines.push(`  docs-only full runs (unit tests only): ${recent.filter((r) => r.tier === 'full').length - rs.length}`);
-    lines.push(`  end-to-end runs: ${count} now, ${firstCount} at the start of the period; ${perTest(last).toFixed(2)} s per run now, ${perTest(rs[0] as RunRecord).toFixed(2)} s at the start (no total budget, ADR 045)`);
+    lines.push(`  end-to-end tests: ${count} now, ${firstCount} at the start of the period (no total budget)`);
+    lines.push(`  their cost: now ${cost(last)}; at the start ${cost(rs[0] as RunRecord)}`);
+    const steps = stepTrends(rs);
+    lines.push(steps.length ? `  steps (median of the first and last five timed runs): ${steps.map((s) => `${s.name} ${fmt(s.first)} → ${fmt(s.last)}`).join(', ')}` : '  steps: not timed yet (full runs time each step since R-191)');
   }
 }
 

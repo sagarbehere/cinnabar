@@ -1049,7 +1049,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 ### Category 6: tests as a mirror of the architecture
 
 #### R-191 ★ The full run's growth can't be explained from its own record, and `test:report`'s "per run" figure is not per test
-- **Status:** open
+- **Status:** done, 2026-10-20: `verify-commit.ts` times each step and records `steps: { name, seconds }[]` on the run (`RunRecord.steps`, optional: older runs have none); `analysis.ts` has `e2eCost` (each test's own time: count, sum, median; never-started and skipped left out) and `stepTrends` (each step's median, first five timed runs against the last five); `test:report` prints both in place of the wall-time-over-results figure. First reading: 537 tests, 22.4 min summed, median 2.3 s, against 332, 9.9 min, 1.7 s at the period's start. Tests: `analysis.test.ts`. ADR 045 is superseded by ADR 134, which has no budget either: no ADR line.
 - **Reviewers:** T-1.
 - **Severity:** debt (the owner's question this review was asked couldn't be answered from the tooling).
 - **Evidence (measured):**

@@ -236,3 +236,19 @@ export function fastTrends(fast: readonly RunRecord[], now: Date): FastTrend[] {
     return { mode, runs: rs.length, median: all, recent, slower: recent !== null && recent > all * SLOWER_TREND };
   });
 }
+
+/** [R-191] What a full run's end-to-end tests cost, from each test's own time: how many ran, their sum and median (s). */
+export function e2eCost(run: RunRecord): { tests: number; summed: number; median: number } | null {
+  // A test that never started reads 0 ms (ADR 070): it cost nothing and says nothing.
+  const seconds = run.results.filter((r) => r.status !== 'skipped' && r.duration > 0).map((r) => r.duration / 1000);
+  return seconds.length ? { tests: seconds.length, summed: seconds.reduce((a, b) => a + b, 0), median: median(seconds) } : null;
+}
+
+/** [R-191] The runs compared at each end of a period. */
+const ENDS = 5;
+/** [R-191] Each step's median seconds over the first and the last `ENDS` runs that timed it, in the order the steps last ran. */
+export function stepTrends(runs: readonly RunRecord[]): { name: string; runs: number; first: number; last: number }[] {
+  const byStep = new Map<string, number[]>();
+  for (const r of runs) for (const s of r.steps ?? []) byStep.set(s.name, [...(byStep.get(s.name) ?? []), s.seconds]);
+  return [...byStep].map(([name, seconds]) => ({ name, runs: seconds.length, first: median(seconds.slice(0, ENDS)), last: median(seconds.slice(-ENDS)) }));
+}

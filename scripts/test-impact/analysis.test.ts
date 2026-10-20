@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkEscapes, fastTrends, fullRunPlanFor, lastPassedTree, endToEndRuns, flakyTests, fullRunPlan, fullRunSteps, notStartedNote, passedFullRuns, passedOn, fullRunFailures, slowerTests, stepName, withoutBrowserSteps } from './analysis';
+import { checkEscapes, e2eCost, fastTrends, stepTrends, fullRunPlanFor, lastPassedTree, endToEndRuns, flakyTests, fullRunPlan, fullRunSteps, notStartedNote, passedFullRuns, passedOn, fullRunFailures, slowerTests, stepName, withoutBrowserSteps } from './analysis';
 import type { RunRecord, TestResult } from './runlog';
 
 const res = (id: string, status: TestResult['status'], project = 'chromium'): TestResult => ({ id, title: id, project, status, duration: 1000 });
@@ -139,6 +139,20 @@ describe('the last full run (the test report)', () => {
     const docs = run({ commit: 'c2', mode: 'docs', at: '2026-10-01T11:00:00Z' });
     const fast = run({ commit: 'c3', tier: 'fast', at: '2026-10-01T12:00:00Z' });
     expect(endToEndRuns([e2e, docs, fast]).map((r) => r.commit)).toEqual(['c1']);
+  });
+});
+
+describe('what a full run cost, by test and by step (R-191)', () => {
+  it('the end-to-end figure is each test’s own time: summed and median, a test never started or skipped left out', () => {
+    const timed = (duration: number, status: TestResult['status'] = 'passed'): TestResult => ({ id: `tests/e2e/a.spec.ts:${duration}`, title: 't', project: 'chromium', status, duration });
+    expect(e2eCost(run({ seconds: 600, results: [timed(1000), timed(3000), timed(2000), timed(0, 'failed'), timed(9000, 'skipped')] }))).toEqual({ tests: 3, summed: 6, median: 2 });
+    expect(e2eCost(run({ results: [] }))).toBeNull();
+  });
+
+  it('each step against itself: the median of the first five runs that timed it and of the last five; a run before steps were timed counts for none', () => {
+    const steps = (e2e: number, visual?: number) => run({ steps: [{ name: 'e2e', seconds: e2e }, ...(visual === undefined ? [] : [{ name: 'visual', seconds: visual }])] });
+    const runs = [run({}), ...[100, 110, 120, 130, 140].map((s) => steps(s)), ...[300, 310, 320, 330, 340].map((s) => steps(s, 20))];
+    expect(stepTrends(runs)).toEqual([{ name: 'e2e', runs: 10, first: 120, last: 320 }, { name: 'visual', runs: 5, first: 20, last: 20 }]);
   });
 });
 

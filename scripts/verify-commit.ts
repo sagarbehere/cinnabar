@@ -85,7 +85,13 @@ const steps = browserProblem ? withoutBrowserSteps(run.steps) : run.steps;
 // against the built app (`tests/e2e/support/server.ts`).
 const env = { ...process.env, E2E_BUILT: '1', ...(run.recordCoverage ? { TEST_IMPACT_RECORD: '1' } : {}), ...(steps.includes('e2e') ? { [WEBKIT_TRACE_ENV]: '1' } : {}), E2E_PORT: '1520', VISUAL_PORT: '4667', E2E_JSON: json, VISUAL_JSON: visualJson };
 // Each step runs even when an earlier one failed, so every result is known.
-const failedSteps = steps.filter((step) => spawnSync('npm', ['run', step], { cwd: dir, stdio: ['ignore', out, out], env }).status !== 0);
+// R-191: each step timed, so the run's growth can be told apart by step.
+const timed = steps.map((step) => {
+  const at = Date.now();
+  const ok = spawnSync('npm', ['run', step], { cwd: dir, stdio: ['ignore', out, out], env }).status === 0;
+  return { name: step, seconds: Math.round((Date.now() - at) / 1000), ok };
+});
+const failedSteps = timed.filter((s) => !s.ok).map((s) => s.name);
 const results = existsSync(json) ? resultsFromReport(readFileSync(json, 'utf8')) : [];
 const visualResults = existsSync(visualJson) ? resultsFromReport(readFileSync(visualJson, 'utf8'), 'tests/visual') : [];
 // ADR 048, Q35: a step that failed only because tests needed their retry is named so.
@@ -103,7 +109,7 @@ else if (run.recordCoverage) console.log(promoteMap() ? 'verify:commit: coverage
 // ADR 042: log the run, then look for escapes (A), flaky tests (C) and, ADR 045, tests that got slower (E).
 const record: RunRecord = {
   at: new Date().toISOString(), machine: hostname(), tier: 'full', tree: git(['rev-parse', `${sha}^{tree}`], { cwd: dir }), commit: sha,
-  ...(run.mode ? { mode: run.mode } : {}), seconds, results, failedSteps: stepNames,
+  ...(run.mode ? { mode: run.mode } : {}), seconds, steps: timed.map(({ name, seconds: s }) => ({ name, seconds: s })), results, failedSteps: stepNames,
 };
 const runs = readRuns();
 appendRun(record);

@@ -29,6 +29,8 @@ export interface RunRecord {
   chosenCount?: number;
   total?: number;
   seconds: number;
+  /** Full runs since R-191: each step's wall time, in the order run, so the run's growth can be told apart by step. */
+  steps?: { name: string; seconds: number }[];
   /** Older runs only: the budget they were held to (ADR 122 removed it). */
   budget?: number;
   /** End-to-end results (failed ones always; all of them for full runs, for flaky checks). */
