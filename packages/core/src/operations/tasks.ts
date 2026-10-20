@@ -145,11 +145,17 @@ export async function deleteTasks(tx: Tx, ctx: CoreContext, schema: Schema, inpu
   return { deleted: tops, subtasks: gone.size - tops.length };
 }
 
+/** [AGENT-16] A change to a list as a delta: what to add and what to remove, applied together (§4 rule 2). */
+interface ListDelta {
+  add?: readonly string[] | undefined;
+  remove?: readonly string[] | undefined;
+}
+
 /**
- * A change to a list of tags or of a multi-select's options ([CMD-25], [CMD-34], [AGENT-16]): what to
- * add and what to remove, applied together, or one item to toggle.
+ * A change to a list of tags or of a multi-select's options ([CMD-25], [CMD-34], [AGENT-16]): a delta, or one
+ * item to toggle; never both, and never a whole list, which would undo another device's change (R-174).
  */
-export type ListChange = { add?: readonly string[] | undefined; remove?: readonly string[] | undefined } | { toggle: string };
+export type ListChange = (ListDelta & { toggle?: never }) | { toggle: string; add?: never; remove?: never };
 
 /**
  * [CMD-25] [CMD-34] One task's list after a change: `add` merges and `remove` takes out, in one step, so
@@ -157,7 +163,7 @@ export type ListChange = { add?: readonly string[] | undefined; remove?: readonl
  * when every task being changed has it (`allHave`).
  */
 function listAfter(list: readonly string[], change: ListChange, allHave: boolean): string[] {
-  if ('toggle' in change) return allHave ? list.filter((x) => x !== change.toggle) : [...new Set([...list, change.toggle])];
+  if (change.toggle !== undefined) return allHave ? list.filter((x) => x !== change.toggle) : [...new Set([...list, change.toggle])];
   const removed = new Set(change.remove ?? []);
   return [...new Set([...list, ...(change.add ?? [])])].filter((x) => !removed.has(x));
 }
@@ -166,30 +172,22 @@ const sameItems = (a: readonly string[], b: readonly string[]) => a.length === b
 
 /** Writes each task's new list, skipping the tasks it leaves as they were (`docs/architecture.md` §4 rule 1). */
 async function changeLists(lists: readonly (readonly [string, string[]])[], change: ListChange, write: (id: string, list: string[]) => Promise<void>): Promise<void> {
-  const allHave = 'toggle' in change && lists.length > 0 && lists.every(([, list]) => list.includes(change.toggle));
+  const { toggle } = change;
+  const allHave = toggle !== undefined && lists.length > 0 && lists.every(([, list]) => list.includes(toggle));
   for (const [id, list] of lists) {
     const next = listAfter(list, change, allHave);
     if (!sameItems(list, next)) await write(id, next);
   }
 }
 
-/** A change to tags: a list change, or `set` to replace each task's tags with these. */
-export type TagChange = ListChange | { set: readonly string[] };
-
-const normalizedTags = (change: TagChange): TagChange => {
-  if ('toggle' in change) return { toggle: normalizeTagOrThrow(change.toggle) };
-  if ('set' in change) return { set: change.set.map(normalizeTagOrThrow) };
-  return { add: change.add?.map(normalizeTagOrThrow), remove: change.remove?.map(normalizeTagOrThrow) };
-};
+const normalizedTags = (change: ListChange): ListChange =>
+  change.toggle !== undefined ? { toggle: normalizeTagOrThrow(change.toggle) } : { add: change.add?.map(normalizeTagOrThrow), remove: change.remove?.map(normalizeTagOrThrow) };
 
 /** Changes the tags of the tasks ([CMD-25], [CMD-34], R6 of ADR 077). Tags are rows, one per tag ([DATA-24]). */
-export async function changeTags(tx: Tx, ctx: CoreContext, input: { ids: readonly string[] } & TagChange): Promise<void> {
+export async function changeTags(tx: Tx, ctx: CoreContext, input: { ids: readonly string[] } & ListChange): Promise<void> {
   const { ids, ...raw } = input;
-  const change = normalizedTags(raw as TagChange);
   const lists = await Promise.all(ids.map(async (id) => [id, await tagsOf(ctx, id)] as const));
-  const write = (id: string, tags: string[]) => setTagsTx(tx, ctx, id, tags);
-  if (!('set' in change)) return changeLists(lists, change, write);
-  for (const [id, tags] of lists) if (!sameItems(tags, change.set)) await write(id, [...change.set]);
+  await changeLists(lists, normalizedTags(raw as ListChange), (id, tags) => setTagsTx(tx, ctx, id, tags));
 }
 
 /** Changes a multi-select property's options on the tasks ([CMD-25], R6 of ADR 077). */
@@ -213,12 +211,6 @@ export type TaskUpdate = Omit<TaskPatch, 'status'> & Partial<Record<FlagField, b
   /** [AGENT-16] Tags added and removed, never a whole list; `null` clears them (ADR 129). */
   tags?: ListDelta | null;
 };
-
-/** [AGENT-16] A change to a list, as the app's commands make it: what to add and what to remove (§4 rule 2). */
-interface ListDelta {
-  add?: readonly string[];
-  remove?: readonly string[];
-}
 
 /** A delta as written, or the refusal of a whole list ([AGENT-16]). */
 function listDelta(value: unknown, what: string): ListDelta {
@@ -246,7 +238,7 @@ export async function updateTask(tx: Tx, ctx: CoreContext, schema: Schema, input
   const ids = [input.id];
   // Each list's whole delta at once: a remove applied after its add, as a second write, read the list without the add and undid it (R-126).
   for (const [key, d] of u.options) await changeOption(tx, ctx, schema, { ids, key, add: d.add, remove: d.remove });
-  if (u.tags === null) await changeTags(tx, ctx, { ids, set: [] });
+  if (u.tags === null) await changeTags(tx, ctx, { ids, remove: await tagsOf(ctx, input.id) }); // the tags this device has (ADR 129)
   else if (u.tags) await changeTags(tx, ctx, { ids, add: u.tags.add, remove: u.tags.remove });
 }
 

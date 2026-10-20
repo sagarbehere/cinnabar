@@ -44,7 +44,7 @@ export interface CommandArgs {
   'task.setDoDate': DateArgs;
   'task.setDueDate': DateArgs;
   'task.setDeadline': DateArgs;
-  'task.setTags': { tags: readonly string[] } | { toggle: string } | { add: readonly string[] } | undefined;
+  'task.setTags': { toggle: string } | { add: readonly string[] } | undefined; // never a whole list (R-174)
   'task.setPriority': undefined; // [CMD-07] opens its property's values; the pick sets them by key (`task.setProperty`)
   'task.setProperty': PropertyArgs;
   'task.setNotes': { notes: string };

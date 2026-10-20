@@ -763,7 +763,7 @@ describe('undo and redo', () => {
 
   it('[CMD-16] one command is one undo step, however many rows it changes', async () => {
     const ids = [await t.task({ title: 'a' }), await t.task({ title: 'b' }), await t.task({ title: 'c' })];
-    await run('task.setTags', { tags: ['work', 'calls'] }, { selection: ids });
+    await run('task.setTags', { add: ['work', 'calls'] }, { selection: ids });
     await run('task.toggleComplete', undefined, { selection: ids });
     await run('edit.undo'); // un-complete all three
     expect((await liveTasks(t)).map((r) => r.status)).toEqual(['open', 'open', 'open']);

@@ -35,7 +35,7 @@ function applyChange(next: AfterRules, c: Change, property: PropertyDef | undefi
     // [INV-25] a flag set on or off; a date as text; cleared, either inherits again.
     if (c.action === 'set') o[field] = isFlagField(field) ? c.value === true : String(c.value);
     else if (c.action === 'clear') delete o[field];
-  } else if (c.field === 'tags') next.own.tags = listAfter(next.own.tags, c.action === 'add' || c.action === 'remove' ? { ...c, value: normalizeTag(c.value) } : c); // [DATA-08] as stored
+  } else if (c.field === 'tags') next.own.tags = listAfterRule(next.own.tags, c.action === 'add' || c.action === 'remove' ? { ...c, value: normalizeTag(c.value) } : c); // [DATA-08] as stored
   else if (property) next.own.props[c.field] = propertyAfter(next.own.props[c.field], c, property, inherited[c.field]);
   else next.fields[c.field] = c.action === 'set' ? String(c.value) : null;
 }
@@ -44,11 +44,11 @@ function applyChange(next: AfterRules, c: Change, property: PropertyDef | undefi
 function propertyAfter(own: unknown, c: Change, property: PropertyDef, inherited: readonly unknown[] | undefined): unknown {
   if (property.type !== 'multi_select' || (c.action !== 'add' && c.action !== 'remove')) return c.action === 'set' ? c.value : null;
   const shown = own ?? inherited ?? [];
-  return listAfter(knownOptions(property, Array.isArray(shown) ? (shown as string[]) : []), c);
+  return listAfterRule(knownOptions(property, Array.isArray(shown) ? (shown as string[]) : []), c);
 }
 
 /** A list after one change: an item added once, at the end; removed; or all cleared. */
-function listAfter(list: readonly string[], c: Change): string[] {
+function listAfterRule(list: readonly string[], c: Change): string[] {
   if (c.action === 'add') return list.includes(c.value) ? [...list] : [...list, c.value];
   if (c.action === 'remove') return list.filter((v) => v !== c.value);
   return c.action === 'clear' ? [] : [...list];

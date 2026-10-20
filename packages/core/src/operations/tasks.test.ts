@@ -9,7 +9,7 @@ import { seedNewAccount } from '../views';
 import { builtinViewId } from '../ids';
 import {
   changeOption, changeTags, completeTasks, createTask, deleteTasks, moveTasks, moveToView, reopenTasks, updateTask,
-  type Completed, type CreateTask, type CreatedTask, type SubtaskChoice, type TaskUpdate,
+  type Completed, type CreateTask, type CreatedTask, type ListChange, type SubtaskChoice, type TaskUpdate,
 } from './tasks';
 import { createView } from './views';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -215,15 +215,23 @@ describe('changeTags, changeOption and updateTask (ADR 077 unit d)', () => {
     expect([await tagsOf(a), await tagsOf(b)]).toEqual([[], ['work']]);
   });
 
-  it('[CMD-34] add merges and never removes; remove takes out; set replaces', async () => {
+  it('[CMD-25] [CMD-34] a list change is a delta or a toggle, never both and never a whole list (R-174)', () => {
+    // @ts-expect-error a toggle with an add would drop the add
+    const both: ListChange = { toggle: 'work', add: ['home'] };
+    // @ts-expect-error a whole list undoes another device's change (§4 rule 2)
+    const whole: ListChange = { set: ['work'] };
+    expect([both, whole]).toHaveLength(2);
+  });
+
+  it('[CMD-34] add merges and never removes; remove takes out; both at once are one write', async () => {
     const a = await t.task({ title: 'a', tags: ['work'] });
     const b = await t.task({ title: 'b' });
     await inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids: [a, b], add: ['work', 'home'] }));
     expect([await tagsOf(a), await tagsOf(b)]).toEqual([['home', 'work'], ['home', 'work']]);
     await inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids: [a], remove: ['work', 'calls'] }));
     expect(await tagsOf(a)).toEqual(['home']);
-    await inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids: [a, b], set: ['calls'] }));
-    expect([await tagsOf(a), await tagsOf(b)]).toEqual([['calls'], ['calls']]);
+    await inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids: [a, b], add: ['calls'], remove: ['home'] }));
+    expect([await tagsOf(a), await tagsOf(b)]).toEqual([['calls'], ['calls', 'work']]);
   });
 
   it('[CMD-25] a multi-select option: toggle, add and remove across several; any other property is refused', async () => {

@@ -118,12 +118,12 @@ describe('leaving the Inbox through fields', () => {
     const c = await newIn('inbox', 'c');
     const d = await newIn('inbox', 'd');
     await run('task.setDoDate', { date: '2026-09-30' }, { selection: [a] });
-    await run('task.setTags', { tags: ['work'] }, { selection: [b] });
+    await run('task.setTags', { add: ['work'] }, { selection: [b] });
     await run('task.moveTo', { view: (await view('someday')).id }, { selection: [c] });
     await run('task.markProcessed', undefined, { selection: [d] });
     for (const id of [a, b, c, d]) expect(await inInbox(id)).toBe(false);
     expect((await members('anytime')).has(b)).toBe(true); // tagged, still undated
-    await run('task.setTags', { tags: [] }, { selection: [b] });
+    await run('task.setTags', { toggle: 'work' }, { selection: [b] });
     expect(await inInbox(b)).toBe(true); // nothing decided about it after all
     // A due date or a deadline doesn't take it out.
     const e = await newIn('inbox', 'e');

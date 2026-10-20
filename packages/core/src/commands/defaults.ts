@@ -251,8 +251,7 @@ export function createDefaultRegistry(): CommandRegistry {
     run: async (ctx, args) => {
       if (args === undefined) return ui(ctx).openPicker('tags');
       // [CMD-34] several typed at once are added, never removed; [CMD-25] a toggle across several (`changeTags`).
-      const change = 'tags' in args ? { set: args.tags } : args;
-      await undoable(ctx, 'Set tags', (tx) => changeTags(tx, ctx.core, { ids: ctx.selection, ...change }));
+      await undoable(ctx, 'Set tags', (tx) => changeTags(tx, ctx.core, { ids: ctx.selection, ...args }));
     },
   });
 

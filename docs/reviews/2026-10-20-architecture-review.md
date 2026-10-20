@@ -820,7 +820,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lesson 6 (a check written for one form: columns, not tables).
 
 #### R-174 ★ `task.setTags { tags }` writes a whole list, the read-modify-write §4 rule 2 forbids
-- **Status:** open
+- **Status:** done, 2026-10-20: `task.setTags` takes `{ toggle }` or `{ add }` only, `changeTags` a `ListChange`; `ListChange` is a delta or a toggle, never both (`never` members), with a type test of both refusals; `updateTask`'s `tags: null` removes the tags the task has here (ADR 129). Tests that set whole lists now add or toggle. With review notes F1–F3 of `91f175e`: the exclusive union, `rule-changes.ts`'s `listAfter` renamed `listAfterRule`, one `ListDelta`. Swept: no other whole-list write of tags or options (a multi-select's `value` through `updateTask` is refused, `listDelta`).
 - **Reviewers:** S-21.
 - **Severity:** debt (Phase 6's agent is the caller it invites).
 - **Evidence:** `CommandArgs['task.setTags']` includes `{ tags: readonly string[] }` (`packages/core/src/commands/args.ts:47`), mapped to `changeTags`' `set` (`packages/core/src/commands/defaults.ts:252-253`; `operations/tasks.ts:172-190`). No product caller uses it: the pickers send `toggle` and `add` (`apps/app/src/state/pickers.ts:248-249`); only tests do (`commands.test.ts:766`, `inbox.test.ts:121`, `:126`). The agent's path already refuses whole lists (`listDelta`, `operations/tasks.ts:224-231`).
