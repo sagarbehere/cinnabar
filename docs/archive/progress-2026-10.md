@@ -458,3 +458,10 @@ They now live in [guidance-log.md](guidance-log.md) (ADR 046): read it at the st
 - **The full run's e2e uses the built app** (`E2E_BUILT`): 8.3 → 5.7 min, the run 12.4 → 10.1 min, and the Mac's run tests the exact web policy. Full runs every 2–4 units; a deploy waits for one only for worker or policy changes (`docs/process.md`).
 - **B-24 measured**: heap 5.5–11 MB, idle CPU ~0.03%, no leak over 1,200 view switches; the budget comes with Phase 4's exit.
 - Budgets raised (ADR 134): `architecture.md` 28 KB, `process.md` 14 KB. The zone's RUM is off (`docs/process.md`).
+
+## Things to watch in daily use (from progress.md, 2026-10-20)
+
+- A key rename on one device while another edits a view under the old key leaves the view "needs repair" on both (nothing lost; `tests/sync/races.test.ts`).
+- An edit that takes a task out of the view keeps it there for 5 s ([UI-46]); completing is instant, Undo in the toast (ADR 036).
+- Subtasks inherit a parent's due date and deadline, so on that day the open branch shows in Today.
+- A click in a multi-selection waits 0.3 s for a double-click ([UI-55]); a second click at a row that just left is ignored for 0.5 s ([CMD-33]).
