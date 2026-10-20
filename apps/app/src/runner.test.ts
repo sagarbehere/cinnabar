@@ -50,6 +50,19 @@ describe('the serial queue (ADR 053)', () => {
     expect(report).not.toHaveBeenCalled();
   });
 
+  it('ADR 159: a job queued with enqueueOrThrow has no watchdog: slower than the timeout, it finishes, and the job behind it waits', async () => {
+    const report = vi.fn();
+    const log: string[] = [];
+    const { enqueue, enqueueOrThrow } = createRunner({ report, timeoutMs: 1_000 });
+    const start = enqueueOrThrow(() => later(5_000, 'start', log), 'Open the account');
+    const next = enqueue(() => void log.push('next'));
+    await vi.advanceTimersByTimeAsync(6_000);
+    expect(await start).toBe('start');
+    await next;
+    expect(log).toEqual(['start', 'next']);
+    expect(report).not.toHaveBeenCalled();
+  });
+
   it('[CMD-47] a job that never settles is released after the timeout and reported as stuck; later jobs run', async () => {
     const report = vi.fn();
     const { enqueue } = createRunner({ report, timeoutMs: 10_000 });

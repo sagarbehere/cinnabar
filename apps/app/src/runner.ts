@@ -24,18 +24,21 @@ export interface Runner {
   enqueue: <T>(job: () => T | Promise<T>, name?: string) => Promise<T | undefined>;
   /** Queues `job` for a caller that doesn't wait for it (a click, a timer); a failure is reported as above. */
   post: (job: () => unknown, name?: string) => void;
-  /** ADR 159: runs `job` in its turn like any job, but its error is the caller's, not reported (the store's start-up). */
+  /**
+   * ADR 159: runs `job` in its turn like any job, but its error is the caller's, not reported, and no watchdog
+   * releases it: the jobs behind it wait however long it takes (the store's start-up, on any size of account).
+   */
   enqueueOrThrow: <T>(job: () => T | Promise<T>, name: string) => Promise<T>;
 }
 
 export function createRunner(o: { report: (error: unknown, job: string) => void; timeoutMs: number }): Runner {
   let tail: Promise<unknown> = Promise.resolve();
-  /** `job` in the queue's order, under the watchdog; a failure is `failed`'s, inside the job's turn. */
-  function inTurn<T, F>(job: () => T | Promise<T>, name: string, failed: (error: unknown) => F): Promise<T | F> {
+  /** `job` in the queue's order, under the watchdog when `watched`; a failure is `failed`'s, inside the job's turn. */
+  function inTurn<T, F>(job: () => T | Promise<T>, name: string, failed: (error: unknown) => F, watched = true): Promise<T | F> {
     const run = async (): Promise<T | F> => {
       let timer: ReturnType<typeof setTimeout> | undefined;
       const watchdog = new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new StuckJobError(name, o.timeoutMs)), o.timeoutMs);
+        if (watched) timer = setTimeout(() => reject(new StuckJobError(name, o.timeoutMs)), o.timeoutMs);
       });
       try {
         return await Promise.race([Promise.resolve().then(job), watchdog]);
@@ -60,7 +63,7 @@ export function createRunner(o: { report: (error: unknown, job: string) => void;
     }),
     enqueueOrThrow: (job, name) => inTurn(job, name, (error): never => {
       throw error;
-    }),
+    }, false),
   };
   return runner;
 }

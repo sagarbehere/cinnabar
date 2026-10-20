@@ -48,7 +48,7 @@ Every concept has one owner. Before writing code: find the concept here, search 
 | Opening Evolu | `packages/storage/src/evolu/open.ts` | `openEvolu` | — |
 | The relay on the VPS | `infra/relay/` (ADR 135) | `relaySettings` (the admitted owners, the quota), `upgradeCheck`, `gateEveryServer` (B-15, and `/version`); `evoluVersion` ([SYNC-23], ADR 153); its `@evolu/nodejs` moves with the app's `@evolu/common` | `relay-settings.test.ts`, `relay-refusals.test.ts` |
 | State on one device only | `LocalState` (`packages/storage/src/adapter.ts`) | `localState.get/set`; the theme in `packages/ui/src/logic/theme.ts` | — |
-| Wording the spec defines; plurals | core, by its command or state (`packages/core/src/commands/toasts.ts`, `task-words.ts`, …); `packages/core/src/plural.ts` | `toastFor`, `plural` | `hand-written-plural`, `spec-words.test.ts` |
+| Wording the spec defines; plurals | core, by its command, state (`packages/core/src/commands/toasts.ts`, `task-words.ts`, …); `packages/core/src/plural.ts` | `toastFor`, `plural` | `hand-written-plural`, `spec-words.test.ts` |
 | Repairs; opening an account | `packages/core/src/maintenance.ts`, `packages/core/src/repairs/` | `startAccount`, `maintenance`, `REPAIRS`, `repairToast`; cycles in `packages/core/src/cycles.ts`, the rest one module each in `packages/core/src/repairs/**` | `repair-outside-maintenance` |
 | Synced tables; deterministic ids | `packages/core/src/tables.ts`; `packages/core/src/ids.ts` | `SYNCED_TABLES`, `hasTrash`, `isSigned`; `taskPropId`, `settingId`, `builtinViewId`, …; the derivation is the adapter's `idFromString` (`packages/storage/src/sqlite-adapter.ts`, `packages/storage/src/evolu/adapter.ts`) | `Record<TableName,…>`, `id-formula` |
 | This device's recovery phrase ([SYNC-21], ADR 140) | `apps/app/src/account-key.ts`; the Mac app's Keychain commands in `apps/app/src-tauri/src/lib.rs` | `devicePhrases` (`keychainPhrases`, `browserPhrases`), read and kept only by `openStorage` (`apps/app/src/storage.ts`) | `phrase-store` |
@@ -61,8 +61,8 @@ Every concept has one owner. Before writing code: find the concept here, search 
 | Concept | Owner | Entry points | Guard |
 |---|---|---|---|
 | The app's state and actions | `apps/app/src/state/` (one module per section), composed by `apps/app/src/store.ts` | `createAppState`, `createX(deps)`; state is `readonly` outside the store; tests `createTestStore` | the type, `no-restricted-globals` |
-| Running work in order; what a job acts on | `apps/app/src/runner.ts`, `apps/app/src/target.ts`, `apps/app/src/state/commands.ts` | `enqueue`, `post`, `run(id, args, target)`, `on(ids)`; only a key resolves its target at its turn | `hand-made-queue` |
-| Knowing that data changed; refreshing | `StorageAdapter.onChange`; `apps/app/src/changes.ts`, `apps/app/src/state/loading.ts` | `trackChanges`, `refresh`, a module's `onRefresh` step | — |
+| Running work in order; what a job acts on | `apps/app/src/runner.ts`, `apps/app/src/target.ts`, `apps/app/src/state/commands.ts` | `enqueue`, `post` (`enqueueOrThrow`: start), `run(id, args, target)`, `on(ids)`; only a key resolves its target at its turn | `hand-made-queue` |
+| Knowing that data changed; refreshing | `StorageAdapter.onChange`; `apps/app/src/changes.ts`, `apps/app/src/state/loading.ts` | `trackChanges`, `refresh`, `onRefresh` | — |
 | Reporting errors | `apps/app/src/errors.ts`; words in `packages/core/src/problems.ts` | `afterFault`, `problemText`, `CoreError`; the console only through `logRaw` (the app) and core's default `Logger` (`packages/core/src/context.ts`, `ctx.logger`) | `catch-to-fallback`, `no-console` |
 | Esc and queued keys | `apps/app/src/escape.ts` | `closeInnermost`, `runsAtItsTurn` | — |
 | Keyboard | `packages/ui/src/logic/keymap.ts`; scopes declared in `packages/core/src/commands/keymaps.ts` | `dispatch` (the window's one listener in `apps/app/src/App.vue`), `useKeymap`, `bindKeys`, `useFieldKeys`, `enterRunsDefault` (a dialog's Enter), `formatKeys`; a written-out key decoded by `packages/ui/src/logic/key-hints.ts` | `key-handler`, `literal-key-glyph` |
@@ -117,7 +117,7 @@ Imports are checked by dependency-cruiser; these contracts say what a layer's co
 | Report a problem | `problemText`, `afterFault`, `CoreError`; "needs repair" is `viewNeedsRepair`, checked before a query | `catch {}`, a fallback that hides an error, `console.*`, raw error text on screen |
 | Handle or show a key | a registry command with `keys`; declared scopes with `bindKeys`; `formatKeys` | `@keydown`; a literal glyph |
 | Menus, confirmations, pick lists | `ContextMenu`, `ConfirmDialog`/`ConfirmButton`, the combobox | a new hand-rolled one |
-| Spec-worded text | a state's sentence: core; a command's label: its title; shared: ui `logic/`; other labels: their component | built in a store or component; a copied title |
+| Spec-worded text | a state's sentence: core; a command's label: its title; shared: ui `logic/`; other labels: their component | in a store or component; a copied title |
 | Wait or time | a named constant in `timing.ts` | a number in `setTimeout` or a test wait |
 | Style | tokens and shared classes | a literal colour, size, radius, shadow or `z-index` |
 | Decide which tasks a view shows | `compileFilter`/`evaluateFilter` and core's view functions | a query or check written in the app |
