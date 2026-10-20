@@ -24,7 +24,7 @@ process.stdin.on('end', async () => {
     const { fileRefusal, fullRunRefusal, refusal, searchRefusal, startsTestTool } = await import('./guard.mjs');
     const call = JSON.parse(input);
     const command = call.tool_name === 'Bash' ? (call.tool_input?.command ?? '') : null;
-    const why = command !== null ? refusal(command) : fileRefusal(call.tool_input?.file_path ?? call.tool_input?.notebook_path);
+    const why = command !== null ? refusal(command, call.cwd) : fileRefusal(call.tool_input?.file_path ?? call.tool_input?.notebook_path);
     if (why) blockRule(why);
     const search = command !== null ? searchRefusal(command) : null;
     if (search) block(`Blocked: ${search}.`);

@@ -655,7 +655,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 **In the tooling** (reviewer 4's categories 3 and 4):
 
 #### R-163 ★ The agent's guard is beaten by a prefix of `--no-verify` or by a nested shell, has two shell parsers, and still refuses another repo's hooks path (B-14)
-- **Status:** open
+- **Status:** done, 2026-10-20 (B-14 closed): every rule reads a line through one parser, `commands()`, with `sh|bash|zsh -c` bodies and `eval` expanded (`allCommands`); `--no-verify` is refused as any prefix git takes (`--no-v` on); `git commit`'s clusters skip a value letter's value (`-mnice` is a message); `core.hooksPath` is refused set by `git config` (`set`, `--local`, `--global`) or `git -c`, in this repository (the hook's `cwd`, a `cd` before it, `-C`) and to anything but its own `.git/hooks`; `lefthook uninstall`, a write or removal under `.git/hooks` (shell or the editing tools) and inline code (`node -e`, `python3 -c`) writing the baseline or the hooks are refused. Tests: `guard.test.ts`, each form refused and let through (another repository's hooks path, B-14).
 - **Reviewers:** T-14.
 - **Severity:** debt. It guards against an agent's slip, not an attacker, but rule 7 rests on it.
 - **Evidence** (re-run with `node` against `guard.mjs`):

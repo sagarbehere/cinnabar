@@ -40,3 +40,12 @@ describe('the agent’s hook beside a full run (ADR 114)', () => {
     expect(hook(String.raw`git grep -n -P "x\b" -- scripts`).status).toBe(0);
   });
 });
+
+describe('the agent’s hook and where the shell is (B-14)', () => {
+  const at = (command: string, cwd: string) => spawnSync('node', ['scripts/review/guard-hook.mjs'], { input: JSON.stringify({ tool_name: 'Bash', cwd, tool_input: { command } }), env: { ...process.env, TEST_IMPACT_DIR: dir }, encoding: 'utf8' });
+
+  it('refuses turning this repository’s hooks off, and lets another repository set its own', () => {
+    expect(at('git config core.hooksPath _meta/hooks', process.cwd()).status).toBe(2);
+    expect(at('git config core.hooksPath _meta/hooks', dir).status).toBe(0);
+  });
+});

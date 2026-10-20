@@ -14,6 +14,33 @@ describe('the agent guard (ADR 046)', () => {
     expect(refusal('LEFTHOOK=false git commit -m x')).toMatch(/turns the git hooks off/);
   });
 
+  it('refuses the forms that got past it (R-163): a prefix of the flag, a nested shell, a hooks path set any way, lefthook uninstalled, the hooks removed', () => {
+    const skips = [
+      'git commit --no-verif -m x', 'git push --no-v', `git commit -m x ${NO_VERIFY.slice(0, 7)}`,
+      'sh -c "git commit -n -m x"', `bash -lc 'git push ${NO_VERIFY}'`, 'zsh -c "cd /repo && git commit -anm x"', 'eval git commit -n -m x', 'x=$(sh -c "git commit -n -m x")',
+    ];
+    for (const c of skips) expect(refusal(c), c).toMatch(/skips the git hooks/);
+    const off = [
+      'git -c core.hooksPath=/dev/null commit -m x', 'git config --global core.hooksPath /tmp/none', 'git config set core.hooksPath /dev/null', 'git config --local core.hooksPath x',
+      'export LEFTHOOK=0', 'env LEFTHOOK=0 git commit -m x', 'sh -c "LEFTHOOK_EXCLUDE=lint git commit -m x"',
+      'npx lefthook uninstall', 'lefthook uninstall', 'rm -rf .git/hooks', 'rm .git/hooks/pre-commit', 'echo exit 0 > .git/hooks/pre-push', 'mv .git/hooks /tmp/h', 'cp /tmp/x .git/hooks/pre-commit',
+      `node -e "require('fs').rmSync('.git/hooks', { recursive: true })"`, `git -C ${process.cwd()} config core.hooksPath /dev/null`,
+    ];
+    for (const c of off) expect(refusal(c), c).toMatch(/turns the git hooks off/);
+    for (const c of [`node -e "require('fs').writeFileSync('${BASELINE}', '{}')"`, `python3 -c "open('${BASELINE}', 'w').write('{}')"`, `sh -c "echo {} > ${BASELINE}"`, `tee ${BASELINE} < /tmp/x`]) {
+      expect(refusal(c), c).toMatch(/baseline by hand/);
+    }
+    expect(fileRefusal(`${process.cwd()}/.git/hooks/pre-commit`)).toMatch(/turns the git hooks off/);
+  });
+
+  it('[B-14] lets another repository set its own hooks path, and this one point at its own hooks directory', () => {
+    for (const c of ['git -C /tmp/vault config core.hooksPath _meta/hooks', 'cd /tmp/vault && git config core.hooksPath _meta/hooks', 'cd ~/vault && git config core.hooksPath _meta/hooks', 'git config core.hooksPath .git/hooks', 'git config --unset core.hooksPath', 'cd /tmp/vault && rm -rf .git/hooks/old']) {
+      expect(refusal(c), c).toBeNull();
+    }
+    expect(refusal('git config core.hooksPath _meta/hooks', '/tmp/vault')).toBeNull(); // the shell already elsewhere
+    expect(refusal('git config core.hooksPath _meta/hooks', process.cwd())).toMatch(/turns the git hooks off/);
+  });
+
   it('refuses editing the baseline by hand, by any shell route', () => {
     for (const c of [`echo {} > ${BASELINE}`, `sed -i '' s/1/0/ ${BASELINE}`, `rm ${BASELINE}`, `cp /tmp/x ${BASELINE}`, `mv /tmp/x ${BASELINE}`]) {
       expect(refusal(c), c).toMatch(/baseline by hand/);
@@ -44,6 +71,16 @@ describe('the agent guard (ADR 046)', () => {
       'git commit --amend -m x',
       'npm run verify:fast',
       'ls -n',
+      'git commit -mnice', // the message is "nice"
+      'git commit -m -n', // the message is "-n"
+      'git commit -m x -- --no-v',
+      'git push --no-verbose origin main',
+      'ls .git/hooks',
+      'cat .git/hooks/pre-commit',
+      'cp .git/hooks/pre-commit /tmp/x',
+      'sh -c "npm run verify:fast"',
+      `node -e "console.log(require('fs').readFileSync('${BASELINE}', 'utf8'))"`,
+      'git commit -m "a -> b"',
     ]) {
       expect(refusal(c), c).toBeNull();
     }
@@ -54,7 +91,7 @@ describe('test tools beside a full run (ADR 114)', () => {
   const run = { commit: '8d2313bc98f5a639', startedAt: '2026-10-15T10:07:00.000Z' };
 
   it('refuses npx, tsc, vitest and playwright started directly while a full run goes', () => {
-    for (const c of ['npx tsc -p apps/app --noEmit', 'cd /repo && npx vitest run x', 'tsc --noEmit', 'TZ=UTC vitest run', 'npx playwright test', 'echo a; tsc6 -p x', 'cat a | npx vitest', 'x=$(npx tsc)', 'echo a\nnpx tsc', 'if true; then npx tsc; fi', 'for f in a; do vitest run $f; done', 'time npx vitest', 'env TZ=UTC npx vitest', 'echo x | xargs npx tsc', 'timeout 60 npx playwright test']) {
+    for (const c of ['npx tsc -p apps/app --noEmit', 'cd /repo && npx vitest run x', 'tsc --noEmit', 'TZ=UTC vitest run', 'npx playwright test', 'echo a; tsc6 -p x', 'cat a | npx vitest', 'x=$(npx tsc)', 'echo a\nnpx tsc', 'if true; then npx tsc; fi', 'for f in a; do vitest run $f; done', 'time npx vitest', 'env TZ=UTC npx vitest', 'echo x | xargs npx tsc', 'timeout 60 npx playwright test', 'sh -c "npx vitest run"', 'bash -c "cd x && tsc --noEmit"']) {
       expect(startsTestTool(c), c).toBe(true);
       expect(fullRunRefusal(c, run), c).toMatch(/full run of 8d2313b \(started 10:07\)/);
     }

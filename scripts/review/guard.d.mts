@@ -1,5 +1,5 @@
-/** Why a shell command is refused under ADR 046, or null when it may run. */
-export function refusal(command: string): string | null;
+/** Why a shell command is refused under ADR 046, or null when it may run; `cwd` is where the shell starts (this repository when unknown). */
+export function refusal(command: string, cwd?: string): string | null;
 /** ADR 114: whether a shell command starts npx, tsc, vitest or playwright directly. */
 export function startsTestTool(command: string): boolean;
 /** ADR 114: why a command is refused while `run` (the full run holding the lock, or null) goes. */

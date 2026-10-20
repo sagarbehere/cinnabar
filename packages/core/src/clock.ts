@@ -85,9 +85,10 @@ export const dayOf = (clock: Clock): string => `${clock.today()} ${clock.timeZon
  * that day at the current time of day, still advancing, so new tasks are created on it and in order.
  */
 export function clockOnDay(today: IsoDate, base: Clock = systemClock): Clock {
-  const shift = Date.parse(base.dayStart(today)) - Date.parse(base.dayStart(base.today()));
+  // Worked out per call: the base's zone may change (decision 10), and that day stays that day.
+  const shift = () => Date.parse(base.dayStart(today)) - Date.parse(base.dayStart(base.today()));
   return {
-    now: () => new Date(Date.parse(base.now()) + shift).toISOString(),
+    now: () => new Date(Date.parse(base.now()) + shift()).toISOString(),
     today: () => today,
     get timeZone() {
       return base.timeZone; // read through, never copied: the device's may change

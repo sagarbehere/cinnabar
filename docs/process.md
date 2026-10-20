@@ -55,7 +55,7 @@ Every unit that changes product code (`isCode`, `scripts/lib/paths.ts`) is revie
 ## Hooks and guards
 
 - `pre-commit`: types, lint and stylelint on staged files, `spec:check`, `docs:check`, and the `verify:fast` pass (`scripts/commit-gate.ts`). `commit-msg`: spec and code together. `pre-push`: the review (`scripts/review/check.ts`). Never `--no-verify`.
-- The agent's `PreToolUse` hook (`scripts/review/guard.mjs`): no skipped git hooks, no hand edit of the baseline, no test tool started beside a full run, no `\b` in a `grep -E`. Its `Stop` hook runs `spec:check` and `docs:check`.
+- The agent's `PreToolUse` hook (`scripts/review/guard.mjs`): no skipped or removed git hooks here, no hand edit of the baseline, no test tool started beside a full run, no `\b` in a `grep -E`. Its `Stop` hook runs `spec:check` and `docs:check`.
 - Every test file is type-checked (a `.ts` file under `tests/` that no project includes fails `scripts/lib/paths.test.ts`), and a test name's straight apostrophe is named before the type checker runs.
 - The full run holds a lock; `verify:fast`, another full run and every npm script that starts a test tool wait for it (`scripts/test-impact/tier-lock.ts`). Don't load the machine during one.
 

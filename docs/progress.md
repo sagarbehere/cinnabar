@@ -31,7 +31,7 @@ _Last updated: 2026-10-20, end of the forty-fifth session._
 
 ## Also due
 
-- **Small backlog items** (B-10, B-14, B-17's words, B-21, B-22, B-23, B-28, B-29, B-31) when their code is touched; B-14 is R-163 now; B-31 (the banner for any Evolu error) before the exit.
+- **Small backlog items** (B-10, B-17's words, B-21, B-22, B-23, B-28, B-29, B-31) when their code is touched; B-31 (the banner for any Evolu error) before the exit.
 
 ## Resuming on a machine
 
