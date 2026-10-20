@@ -81,6 +81,9 @@ export const testKey = (r: { project: string; id: string }): string => `${r.proj
 /** The visual snapshots' test folder, as their reports name files from it. */
 export const VISUAL_TEST_DIR = 'tests/visual';
 
+/** A report of a run in which no test ran: what a skipped step writes, so its pass reads as one (review F1 of 17f4bcd). */
+export const EMPTY_REPORT = JSON.stringify({ suites: [] });
+
 /**
  * R-166: the results in the report at `path`. None when no report was written: its step didn't run, or failed before
  * any test did. A step that passed without writing its report throws: its reporter isn't set up, and an empty list

@@ -50,8 +50,8 @@ export const commitExists = (rev: string, cwd = process.cwd()): boolean => gitAs
 export const treeExists = (rev: string, cwd = process.cwd()): boolean => gitAsks(['rev-parse', '--verify', '-q', `${rev}^{tree}`], cwd);
 
 /**
- * Whether commit `a` is `b` or an ancestor of it. An `a` git no longer holds (a recorded commit since amended and
- * pruned) is not; a bad `b` or a broken repository throws.
+ * Whether commit `a` is `b` or an ancestor of it. An `a` git doesn't hold (a recorded commit since amended and
+ * pruned, or a misspelt name) is not; a bad `b` or a broken repository throws.
  */
 export const isAncestor = (a: string, b: string, cwd = process.cwd()): boolean => commitExists(a, cwd) && gitAsks(['merge-base', '--is-ancestor', a, b], cwd);
 

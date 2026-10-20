@@ -7,10 +7,14 @@
  * Baselines are per platform and recorded on macOS; on CI (Linux) this is skipped.
  */
 import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+import { EMPTY_REPORT } from './test-impact/runlog';
 import { strictStories, visualRun } from './test-impact/strict-snapshots';
 
 if (process.env.CI || process.platform !== 'darwin') {
   console.log('visual: skipped (baselines are recorded on macOS)');
+  // A report with no test in it, as the runs that read one expect from a step that passed (resultsFromFile).
+  if (process.env.VISUAL_JSON) writeFileSync(process.env.VISUAL_JSON, EMPTY_REPORT);
   process.exit(0);
 }
 // Always rebuild: a stale build would compare old stories and pass.
