@@ -1,6 +1,6 @@
 import { globSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { isIsoDate, literalProblem, type TaskRow } from '@cinnabar/filter';
+import { isIsoDate, isRecord, literalProblem, type TaskRow } from '@cinnabar/filter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -194,6 +194,23 @@ describe('stored values a write check refuses (B-04, lesson 6)', () => {
 });
 
 describe('values kept on this device only (R-142, ADR 160, lesson 6)', () => {
+  it('[DATA-13] every local value core defines is in the catalogue, so it has a reader test and a join carries it if it is the device’s', async () => {
+    const files = globSync('packages/core/src/**/*.ts', { cwd: REPO }).filter((f) => !f.endsWith('.test.ts') && !f.includes('/testing'));
+    const listed = new Set<unknown>(LOCAL_STATE);
+    const missing: string[] = [];
+    let found = 0;
+    for (const f of files) {
+      const mod = (await import(`${REPO}${f}`)) as Record<string, unknown>;
+      for (const [name, v] of Object.entries(mod)) {
+        if (!isRecord(v) || typeof v.key !== 'string' || typeof v.scope !== 'string' || typeof v.read !== 'function') continue;
+        found++;
+        if (!listed.has(v)) missing.push(`${f}: ${name}`);
+      }
+    }
+    expect(found).toBeGreaterThanOrEqual(LOCAL_STATE.length);
+    expect(missing, 'a LocalValue missing from LOCAL_STATE').toEqual([]);
+  });
+
   it('[DATA-13] each has a key of its own', () => {
     const keys = LOCAL_STATE.map((v) => v.key);
     expect(new Set(keys).size).toBe(keys.length);

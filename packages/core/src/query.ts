@@ -1,6 +1,6 @@
 // Reading: property definitions, filter contexts and tasks_v queries.
 import {
-  asPropId, asPropKey, compileFilter, type PropId, findField, FLAG_FIELDS, INHERITABLE_FIELDS, type InheritableField, keyProblem, MATCH_ALL, ownColumn, parentColumn, quoteIdent, rankColumn, tasksViewColumns,
+  asPropId, asPropKey, compileFilter, isRecord, type PropId, findField, FLAG_FIELDS, INHERITABLE_FIELDS, type InheritableField, keyProblem, MATCH_ALL, ownColumn, parentColumn, quoteIdent, rankColumn, tasksViewColumns,
   type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type Status, type TaskRow,
 } from '@cinnabar/filter';
 import type { Row, SqlValue, TableName } from '@cinnabar/storage/adapter';
@@ -63,7 +63,7 @@ async function liveProperties(ctx: CoreContext): Promise<{ shown: PropertyDef[];
 
 const OPTIONS_UNREADABLE = 'Its options aren’t readable.';
 const isOption = (o: unknown): o is SelectOptionDef =>
-  typeof o === 'object' && o !== null && typeof (o as SelectOptionDef).id === 'string' && typeof (o as SelectOptionDef).label === 'string';
+  isRecord(o) && typeof o.id === 'string' && typeof o.label === 'string';
 /**
  * [DATA-12] ADR 124 decision 7: a property's stored options as its readers can take them, or why not: text that
  * isn't JSON, or JSON that isn't a list of options. The property's reader and an import's check both ask it (B-04).

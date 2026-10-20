@@ -1,5 +1,6 @@
 // How a view is sorted ([VIEW-11], ADR 124 decision 3, R-72): by hand, or by fields. The one reader of a
 // stored sort, as `grouping.ts` is of a grouping: a sort this version can't read reads as manual and needs repair.
+import { isRecord } from '@cinnabar/filter';
 
 /** One field of a sort. */
 export interface SortField {
@@ -20,7 +21,7 @@ const MANUAL: ViewSort = { kind: 'manual' };
 const SORT_PROBLEM = 'Views are sorted by hand or by fields.';
 
 const isSortField = (f: unknown): f is SortField =>
-  typeof f === 'object' && f !== null && typeof (f as SortField).field === 'string' && ((f as SortField).dir === 'asc' || (f as SortField).dir === 'desc');
+  isRecord(f) && typeof f.field === 'string' && (f.dir === 'asc' || f.dir === 'desc');
 
 /** The stored sort as one a view may have, or null when this version can't read it. */
 function readSort(stored: StoredSort): ViewSort | null {
