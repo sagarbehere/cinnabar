@@ -14,6 +14,7 @@ import {
   type Completed, type CreateTask, type CreatedTask, type ListChange, type SubtaskChoice, type TaskUpdate,
 } from './tasks';
 import { createProperty, renamePropertyKey } from './properties';
+import { maintenance } from '../maintenance';
 import { createView } from './views';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
@@ -324,15 +325,24 @@ describe('a value is set on the property picked, by its id (R-127, ADR 125 decis
     expect(await readTask(t, a)).toMatchObject({ region: 'north' });
   });
 
-  it('[DATA-39] a property hidden by a twin key with a lower id since the pick: refused, and the twin is untouched', async () => {
+  it('[DATA-39] a property hidden by a twin key with a lower id since the pick: the value is set on it, not the twin, and shows after the repair (Q69)', async () => {
     const picked = await runOp(t, createProperty, { key: 'zone', name: 'Zone', type: 'text' });
+    const tags = await runOp(t, createProperty, { key: 'tagset', name: 'Tagset', type: 'multi_select', options: [{ label: 'North' }] });
     const a = await t.task({ title: 'Survey' });
-    let n = 0;
-    let twin = t.storage.idFromString('twin 0');
-    while (twin >= picked) twin = t.storage.idFromString(`twin ${++n}`); // a lower id: it keeps the key until the repair ([DATA-39])
-    await writtenElsewhere(t, 'property_def', twin, { key: 'zone', name: 'Zone', type: 'text', order_key: 'a0', isDeleted: 0 });
-    await expect(runOp(t, setPropertyValue, { ids: [a], id: picked, value: 'north' })).rejects.toThrow('That property doesn’t exist.');
-    expect((await readTask(t, a)).zone ?? null).toBeNull(); // the twin, which now shows as `zone`, got nothing
+    const lower = (from: string) => {
+      let n = 0;
+      let id = t.storage.idFromString(`${from} 0`);
+      while (id >= (from === 'zone' ? picked : tags)) id = t.storage.idFromString(`${from} ${++n}`);
+      return id; // a lower id: it keeps the key until the repair ([DATA-39])
+    };
+    await writtenElsewhere(t, 'property_def', lower('zone'), { key: 'zone', name: 'Zone', type: 'text', order_key: 'a0', isDeleted: 0 });
+    await writtenElsewhere(t, 'property_def', lower('tagset'), { key: 'tagset', name: 'Tagset', type: 'multi_select', options: '[]', order_key: 'a1', isDeleted: 0 });
+    const north = (await t.schema()).hidden.find((p) => p.id === tags)!.options[0]!.id;
+    await runOp(t, setPropertyValue, { ids: [a], id: picked, value: 'north' });
+    await runOp(t, changeOption, { ids: [a], id: tags, toggle: north });
+    expect(await readTask(t, a)).toMatchObject({ zone: null, tagset: null }); // the twins, which show as `zone` and `tagset`, got nothing
+    await maintenance(t.ctx);
+    expect(await readTask(t, a)).toMatchObject({ zone_2: 'north', tagset_2: [north] });
   });
 
   it('[CMD-25] [AGENT-16] a multi-select by id: a whole list is refused, null clears it, a delta changes it', async () => {

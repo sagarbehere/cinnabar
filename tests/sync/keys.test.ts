@@ -62,4 +62,20 @@ describe('a value set by the property\'s id while another device renames its key
       expect(row).toMatchObject({ region: 'north' });
     }
   });
+
+  it('[PROP-06] picked before a rename that reached this device: the value lands on the property, under its new key (Q69)', async () => {
+    const { mac, phone } = (sync = await twoReplicas());
+    const zone = await runOp(mac, createProperty, { key: 'zone', name: 'Zone', type: 'text' });
+    const task = await mac.task({ title: 'Survey the north' });
+    await sync.settled();
+    const picked = zone; // the picker holds the id
+    await runOp(phone, renamePropertyKey, { id: zone, key: 'region' });
+    await sync.settled(); // the rename arrives while the picker is open
+    await runOp(mac, setPropertyValue, { ids: [task], id: picked, value: 'north' });
+    await sync.settled();
+    for (const device of [mac, phone]) {
+      const [row] = await queryTasks(device.ctx, await loadSchema(device.ctx), { ids: [task] });
+      expect(row).toMatchObject({ region: 'north' });
+    }
+  });
 });

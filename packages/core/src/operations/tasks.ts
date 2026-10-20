@@ -4,7 +4,8 @@
 import { DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField, PATCHED_FIELDS, type Change, type FlagField, type PropId } from '@cinnabar/filter';
 import type { Changed } from '../changed';
 import { CoreError, type CoreContext } from '../context';
-import { descendantIds, getTask, propertyByKey, queryTasks, type PropertyDef, type Schema } from '../query';
+import { descendantIds, getTask, propertyById, propertyByKey, queryTasks, type PropertyDef, type Schema } from '../query';
+import { optionLists } from '../task-options';
 import { inheritedLists, ownValues } from '../own-values';
 import { previewRowEdit, type RowEdit } from '../row-edit';
 import { knownOptions } from '../values';
@@ -192,23 +193,28 @@ export async function changeTags(tx: Tx, ctx: CoreContext, input: { ids: readonl
 }
 
 /**
- * The property a write names by id, as the schema shows it (a valid key, the lowest id of a key two share,
- * [DATA-39], [PROP-22]): one the person picked may since have been hidden, and is refused, not written elsewhere.
+ * The property a value is set on, by its id: a valid key ([PROP-22]), or a [DATA-39] twin hidden since the pick,
+ * whose value waits under its id for the repair (Q69): never another property that holds the key now.
  */
-function shownProperty(schema: Schema, id: PropId): PropertyDef {
-  const p = schema.properties.find((x) => x.id === id);
-  if (!p) throw new CoreError('That property doesn’t exist.');
-  return p;
+const valueProperty = (schema: Schema, id: PropId) => propertyById(schema, id, { flagged: false, hidden: true });
+
+/** A multi-select's lists as the tasks show them: from `tasks_v`, or a hidden twin's own rows, which `tasks_v` doesn't show. */
+async function shownLists(ctx: CoreContext, schema: Schema, p: PropertyDef, ids: readonly string[]): Promise<(readonly [string, string[]])[]> {
+  if (schema.hidden.includes(p)) {
+    const own = await optionLists(ctx, p); // a twin's rows: few, and gone at the repair
+    return ids.map((id) => [id, knownOptions(p, own.get(id) ?? [])] as const);
+  }
+  const rows = await queryTasks(ctx, schema, { ids });
+  return rows.map((r) => [r.id, knownOptions(p, Array.isArray(r[p.key]) ? (r[p.key] as string[]) : [])] as const);
 }
 
 /** Changes a multi-select property's options on the tasks, by the property's id ([CMD-25], R6 of ADR 077, ADR 125 decision 5). */
 export async function changeOption(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[]; id: PropId } & ListChange): Promise<void> {
   const { ids, id, ...change } = input;
-  const p = shownProperty(schema, id);
+  const p = valueProperty(schema, id);
   if (p.type !== 'multi_select') throw new CoreError(`${p.name} isn’t a multi-select property.`);
-  const rows = await queryTasks(ctx, schema, { ids });
   // [DATA-12] A pick keeps only the options the property still has: an unknown one is replaced (ADR 087).
-  const lists = rows.map((r) => [r.id, knownOptions(p, Array.isArray(r[p.key]) ? (r[p.key] as string[]) : [])] as const);
+  const lists = await shownLists(ctx, schema, p, ids);
   await changeLists(lists, change as ListChange, (taskId, value) => setPropertyValueTx(tx, ctx, { property: p, taskId, value }));
 }
 
@@ -217,7 +223,7 @@ export async function changeOption(tx: Tx, ctx: CoreContext, schema: Schema, inp
  * or null to clear it (a multi-select's own options too, [AGENT-16]); a multi-select's change otherwise is a delta.
  */
 export async function setPropertyValue(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[]; id: PropId; value: unknown }): Promise<void> {
-  const p = shownProperty(schema, input.id);
+  const p = valueProperty(schema, input.id);
   if (p.type === 'multi_select' && input.value !== null) return changeOption(tx, ctx, schema, { ids: input.ids, id: p.id, ...listDelta(input.value, p.name) });
   for (const taskId of input.ids) await setPropertyValueTx(tx, ctx, { property: p, taskId, value: input.value });
 }

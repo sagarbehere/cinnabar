@@ -36,7 +36,16 @@ export interface PropertyDef extends FilterProperty {
 /** A JSON column of `tasks_v`, which the projection builds itself (R-10). A stored column goes through `parsedJson`, which tolerates text that isn't JSON (ADR 124). */
 const decodeJson = <T>(v: unknown, fallback: T): T => (typeof v === 'string' && v !== '' ? (JSON.parse(v) as T) : fallback);
 
+/** The live properties readers see: for a key several share, the lowest id's ([DATA-39]). */
 export async function loadProperties(ctx: CoreContext): Promise<PropertyDef[]> {
+  return (await liveProperties(ctx)).shown;
+}
+
+/**
+ * Every live property: the ones readers see, and [DATA-39]'s hidden twins (a key a lower id holds, until the
+ * repair renames them): a value written to one by its id waits under that id for the repair (Q69).
+ */
+async function liveProperties(ctx: CoreContext): Promise<{ shown: PropertyDef[]; hidden: PropertyDef[] }> {
   const rows = await ctx.storage.query({
     sql: `SELECT * FROM property_def WHERE ${notDeleted()} ORDER BY order_key, id`,
     params: [],
@@ -48,7 +57,8 @@ export async function loadProperties(ctx: CoreContext): Promise<PropertyDef[]> {
     const [key, id] = [r.key as string, r.id as string];
     if (!owner.has(key) || id < (owner.get(key) as string)) owner.set(key, id);
   }
-  return rows.filter((r) => owner.get(r.key as string) === r.id).map(decodeProperty);
+  const shown = (r: Row) => owner.get(r.key as string) === r.id;
+  return { shown: rows.filter(shown).map(decodeProperty), hidden: rows.filter((r) => !shown(r)).map(decodeProperty) };
 }
 
 const OPTIONS_UNREADABLE = 'Its options aren’t readable.';
@@ -89,6 +99,8 @@ export interface Schema {
   properties: PropertyDef[];
   /** [PROP-22] Properties whose key breaks [DATA-26] (from before the rule, sync or import): kept out of `tasks_v`, shown in Settings to be renamed. */
   flagged: (PropertyDef & { problem: string })[];
+  /** [DATA-39] Twins of a key a lower id holds, hidden from readers until the repair; a value set on one by id waits for it (Q69). */
+  hidden: PropertyDef[];
   /** [DATA-31] Built-in fields inherited down a branch (properties carry their own flag). */
   inherited: readonly string[];
   /** [PROP-23] Which property `P` sets, as stored; `propertyForP` reads it with `properties`. */
@@ -107,17 +119,19 @@ export type TaskState = 'open' | 'done' | 'trash' | 'gone';
  * [DATA-39] [PROP-22] The properties the schema shows (the lowest id for a key, a valid key), and the flagged ones
  * apart: what every reader of "which properties exist" asks, `loadSchema` and a move's inherited values alike (R-73).
  */
-export async function schemaProperties(ctx: CoreContext): Promise<Pick<Schema, 'properties' | 'flagged'>> {
+export async function schemaProperties(ctx: CoreContext): Promise<Pick<Schema, 'properties' | 'flagged' | 'hidden'>> {
   // [PROP-22] Checked, not trusted: sync and import can store any key (ADR 069).
-  const checked = (await loadProperties(ctx)).map((p) => ({ p, problem: keyProblem(p.key) }));
+  const { shown, hidden } = await liveProperties(ctx);
+  const checked = shown.map((p) => ({ p, problem: keyProblem(p.key) }));
   return {
     properties: checked.flatMap(({ p, problem }) => (problem ? [] : [p])),
     flagged: checked.flatMap(({ p, problem }) => (problem ? [{ ...p, problem }] : [])),
+    hidden,
   };
 }
 
 export async function loadSchema(ctx: CoreContext): Promise<Schema> {
-  const { properties, flagged } = await schemaProperties(ctx);
+  const { properties, flagged, hidden } = await schemaProperties(ctx);
   // One scan of every task row (R-09c): the states read every row; titles, ancestors and what each passes down the live ones.
   const rows = await ctx.storage.query<TaskScan>({ sql: `SELECT id, title, parent_id, status, isDeleted, purged_at, ${INHERITABLE_FIELDS.join(', ')} FROM task`, params: [] });
   const live = rows.filter((t) => lifecycleOf(t) === 'live');
@@ -142,7 +156,7 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
   const inherited = await inheritedFields(ctx);
   const passed = await inheritedUnderOf(ctx, { live, ancestors, builtin: inherited, properties }); // ADR 158
   return {
-    properties, flagged, inherited, pBinding: await readPBinding(ctx), filter, compile, invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id), ...passed },
+    properties, flagged, hidden, inherited, pBinding: await readPBinding(ctx), filter, compile, invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id), ...passed },
     taskState: (id) => states.get(id) ?? { state: 'gone', title: '' },
   };
 }
@@ -165,9 +179,13 @@ export const propertyByKey = (schema: Schema, key: string, o: { flagged: boolean
   return p;
 };
 
-/** The property with this id, flagged ones included ([PROP-22]); throws when there is none. */
-export const propertyById = (schema: Schema, id: PropId) => {
-  const p = allProperties(schema).find((x) => x.id === id);
+/**
+ * The property with this id (ADR 125). `flagged`: whether one whose key the app reserves counts ([PROP-22]); `hidden`:
+ * whether a [DATA-39] twin, hidden until the repair, counts (a value set on the property picked, Q69). Each caller says
+ * when it differs from a definition's command, which takes either flagged but no hidden twin. Throws when there is none.
+ */
+export const propertyById = (schema: Schema, id: PropId, o: { flagged: boolean; hidden: boolean } = { flagged: true, hidden: false }) => {
+  const p = [...(o.flagged ? allProperties(schema) : schema.properties), ...(o.hidden ? schema.hidden : [])].find((x) => x.id === id);
   if (!p) throw new CoreError('That property doesn’t exist.');
   return p;
 };
