@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { VISUAL_DIR } from './scripts/lib/paths';
 import { DEFAULT_PORTS } from './tests/e2e/support/server';
 
 // Visual regression: screenshots of every Histoire story variant (each shows light and dark)
@@ -7,7 +8,7 @@ import { DEFAULT_PORTS } from './tests/e2e/support/server';
 const port = Number(process.env.VISUAL_PORT ?? DEFAULT_PORTS.visual);
 
 export default defineConfig({
-  testDir: 'tests/visual',
+  testDir: VISUAL_DIR,
   // ADR 079: the stories share nothing, so they run in parallel (75 s on one worker, 15 s on seven, measured).
   fullyParallel: true,
   // Its own output folder: Playwright clears it on start, and the full run reads the end-to-end step's

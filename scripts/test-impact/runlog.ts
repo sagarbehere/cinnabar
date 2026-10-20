@@ -75,9 +75,6 @@ export function testId(file: string, line: number, testDir = E2E_DIR): string {
 /** R-166: one test in one browser, the key every map and set of results is read by. */
 export const testKey = (r: { project: string; id: string }): string => `${r.project}|${r.id}`;
 
-/** The visual snapshots' test folder, as their reports name files from it. */
-export const VISUAL_TEST_DIR = 'tests/visual';
-
 /** A report of a run in which no test ran: what a skipped step writes, so its pass reads as one (review F1 of 17f4bcd). */
 export const EMPTY_REPORT = JSON.stringify({ suites: [] });
 

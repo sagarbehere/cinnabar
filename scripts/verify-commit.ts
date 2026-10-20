@@ -27,12 +27,12 @@ import { browserNote, browsersFor, checkBrowsers } from './test-impact/browsers'
 import { browserNeeds, fullRunEnv, fullRunReport, installNeeded, mapDecision } from './test-impact/full-run';
 import { fullRunOutputs, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { discardMap, promoteMap } from './test-impact/record';
-import { appendRun, readRuns, resultsFromFile, VISUAL_TEST_DIR, type RunRecord } from './test-impact/runlog';
+import { appendRun, readRuns, resultsFromFile, type RunRecord } from './test-impact/runlog';
 import { faultNote, reportNames as faultReports, webkitFaultsBetween } from './test-impact/environment';
 import { strayNote, strayTestProcesses } from './test-impact/strays';
 import { acquireFullRunLock } from './test-impact/tier-lock';
 import { keepTraces, pruneTraces, traceCost, tracesFromFile } from './test-impact/traces';
-import { REPO_ROOT } from './lib/paths';
+import { REPO_ROOT, VISUAL_DIR } from './lib/paths';
 
 const here = REPO_ROOT;
 const sha = git(['rev-parse', `${process.argv[2] ?? 'HEAD'}^{commit}`], { cwd: here });
@@ -92,7 +92,7 @@ const timed = steps.map((step) => {
 const failedSteps = timed.filter((s) => !s.ok).map((s) => s.name);
 const outcome = (name: string) => ({ passed: timed.some((s) => s.name === name && s.ok) });
 const results = resultsFromFile(json, outcome('e2e'));
-const visualResults = resultsFromFile(visualJson, outcome('visual'), VISUAL_TEST_DIR);
+const visualResults = resultsFromFile(visualJson, outcome('visual'), VISUAL_DIR);
 // ADR 048, Q35: a step that failed only because tests needed their retry is named so.
 const stepNames = fullRunFailures({ browsersFailed: browserProblem !== null, failedSteps, results, visualResults });
 const seconds = Math.round((Date.now() - started) / 1000);

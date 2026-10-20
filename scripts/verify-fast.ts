@@ -16,9 +16,9 @@ import { browserNote, browsersFor, checkBrowsers } from './test-impact/browsers'
 import { choose, docsSteps, fastSteps } from './test-impact/choose';
 import { gather } from './test-impact/gather';
 import { STRICT_STORIES_ENV, strictStories } from './test-impact/strict-snapshots';
-import { appendRun, resultsFromFile, VISUAL_TEST_DIR, type TestResult } from './test-impact/runlog';
+import { appendRun, resultsFromFile, type TestResult } from './test-impact/runlog';
 import { waitForFullRun } from './test-impact/tier-lock';
-import { REPO_ROOT as repo } from './lib/paths';
+import { REPO_ROOT as repo, VISUAL_DIR } from './lib/paths';
 
 await waitForFullRun('verify:fast'); // ADR 065: never beside a full run on this machine
 const started = Date.now();
@@ -71,7 +71,7 @@ if (ranVisual) {
   const strict = strictStories(repo);
   if (strict.length) console.log(`verify:fast: compared strictly (a component they render changed): ${strict.join(', ')}`);
   const ok = run('visual snapshots (a change the stories can see)', 'npm', ['run', '-s', 'visual'], { VISUAL_JSON: json, [STRICT_STORIES_ENV]: strict.join(',') });
-  const visual = resultsFromFile(json, { passed: ok }, VISUAL_TEST_DIR);
+  const visual = resultsFromFile(json, { passed: ok }, VISUAL_DIR);
   rmSync(dir, { recursive: true, force: true });
   if (!ok) failedSteps.push(stepName('visual', visual));
 }

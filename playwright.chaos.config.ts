@@ -1,11 +1,12 @@
 import { defineConfig } from '@playwright/test';
 import base from './playwright.config';
+import { CHAOS_DIR } from './scripts/lib/paths';
 
 // The chaos test in the browsers (ADR 156), by hand (`npm run test:chaos`): the end-to-end setup and its built
 // app, one test in WebKit that opens the Chromium page itself, no retry (a failure is a bug), its trace kept.
 export default defineConfig({
   ...base,
-  testDir: 'tests/chaos',
+  testDir: CHAOS_DIR,
   testMatch: '*.spec.ts',
   workers: 1,
   retries: 0,

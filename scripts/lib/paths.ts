@@ -29,6 +29,9 @@ export const isTestFile = (path: string): boolean => inTestFiles(path);
 
 /** The end-to-end tests' folder; its specs, and their helpers: one module per job, in subfolders too (ADR 058). */
 export const E2E_DIR = 'tests/e2e';
+/** The visual snapshots' folder, and the chaos tests' (ADR 156). */
+export const VISUAL_DIR = 'tests/visual';
+export const CHAOS_DIR = 'tests/chaos';
 export const E2E_SPEC_GLOB = `${E2E_DIR}/**/*.spec.ts`;
 export const E2E_HELPER_GLOB = `${E2E_DIR}/support/**/*.ts`;
 /** Every module of the end-to-end tests: the specs, the helpers, and the rest under tests/e2e/. */
@@ -81,7 +84,7 @@ export function isCode(path: string): boolean {
 /** Where tests live. Which of them count for spec IDs is `isSpecTest`/`specTestPaths`, the one way spec-check and arch:check read them. */
 export const TEST_GLOBS = [...PACKAGE_TESTS, 'tests/**/*.{test,spec}.ts'];
 /** R-201: tests run only by hand (`npm run test:chaos`'s browser spec): their spec IDs count for nothing, since no run checks them. */
-const BY_HAND_TESTS = ['tests/chaos/**/*.spec.ts'];
+const BY_HAND_TESTS = [`${CHAOS_DIR}/**/*.spec.ts`];
 const inTestGlobs = picomatch(TEST_GLOBS);
 const byHand = picomatch(BY_HAND_TESTS);
 /** Whether a file's spec IDs count: a test (TEST_GLOBS) that a run checks (not BY_HAND_TESTS). */
@@ -96,7 +99,7 @@ export const UNIT_TEST_GLOBS = [...PACKAGE_TESTS, 'scripts/**/*.test.ts', 'tests
 export const PERF_TEST_GLOBS = ['tests/perf/**/*.test.ts'];
 
 /** The chaos test (ADR 156): left out of the unit tests; short in the full run (`npm run test:evolu`), long by `npm run test:chaos`. */
-export const CHAOS_TEST_GLOBS = ['tests/chaos/**/*.test.ts'];
+export const CHAOS_TEST_GLOBS = [`${CHAOS_DIR}/**/*.test.ts`];
 
 /**
  * What a path is, for deciding which end-to-end tests it can affect (ADR 048, decision 4):

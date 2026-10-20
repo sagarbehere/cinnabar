@@ -9,10 +9,13 @@ import { readThemes } from './tokens';
 import { VIEW_TONES } from './icons';
 import { THEME } from '@cinnabar/core';
 import { resolveTheme, startTheme, type ThemeHost } from './theme';
-import { isTestCode, readSources, REPO_ROOT } from '../../../../scripts/lib/paths';
+import { isTestFile, readSources, REPO_ROOT } from '../../../../scripts/lib/paths';
 
-/** ui's and the app's own modules and components, test code aside (D11: the path classes' one owner). */
-const productSources = () => readSources(REPO_ROOT, ['packages/ui/src/**/*.{ts,vue}', 'apps/app/src/**/*.{ts,vue}']).filter((f) => !isTestCode(f.path));
+/**
+ * ui's and the app's modules and components, stories and test helpers included (no colour or timing outside the tokens
+ * and timing.ts anywhere), test files aside (D11: the path classes' one owner).
+ */
+const productSources = () => readSources(REPO_ROOT, ['packages/ui/src/**/*.{ts,vue}', 'apps/app/src/**/*.{ts,vue}']).filter((f) => !isTestFile(f.path));
 
 const tokens = readThemes(readFileSync(new URL('../../tokens.css', import.meta.url), 'utf8'));
 
