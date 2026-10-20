@@ -87,7 +87,7 @@ export function createSeeder(storage: StorageAdapter, dataset: string): Seeder {
     return id;
   };
   const value = (s: Schema, key: string, v: unknown): unknown => {
-    const p = findPropertyByKey(s, key);
+    const p = findPropertyByKey(s, key, { flagged: false });
     if (!p) throw new Error(`seed ${dataset}: no property “${key}”`);
     const option = (label: unknown) => {
       const found = p.options.find((o) => o.label === label);

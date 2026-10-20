@@ -479,8 +479,8 @@ export const SIGNATURES: Signature[] = [
   {
     // R-136 (lesson 3): a property is looked up in core's owner, which tolerates one gone (`findProperty`,
     // `findPropertyByKey`) or throws (`propertyById`, `propertyByKey`); never a `.find` written over the properties.
-    // The forms: `x.properties.find((p) => p.key === k)`, `allProperties(schema).find((p) => p.id === id)`.
-    id: 'property-lookup', pattern: /(?:\bproperties|allProperties\([^)]*\))\s*\.find\(\s*\(?(\w+)\)?\s*=>\s*\1\.(?:id|key)\s*===/,
+    // The forms: `x.properties.find((p) => p.key === k)`, `allProperties(schema).find((p) => p.id === id)`, and `.some` alike.
+    id: 'property-lookup', pattern: /(?:\bproperties|allProperties\([^)]*\))\s*\.(?:find|some)\(\s*\(?(\w+)\)?\s*=>\s*\1\.(?:id|key)\s*===/,
     scope: ['packages/core/src/**/*.ts', 'apps/*/src/**/*.{ts,vue}'], allowed: ['packages/core/src/query.ts'],
     owner: 'findProperty, findPropertyByKey (and propertyById, propertyByKey) in packages/core/src/query.ts',
   },

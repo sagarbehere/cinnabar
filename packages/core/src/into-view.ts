@@ -5,7 +5,7 @@ import { DATE_FIELDS, FLAG_FIELDS, compileFilter, type Change, type Filter, type
 import { CoreError, type CoreContext } from './context';
 import { blankTaskRow, newTaskPlan, planViewRules } from './drop-rules';
 import { changedOwnValues, ownValues, type OwnValues } from './own-values';
-import { decodeTaskRow, getTask, withTasksView, type Schema } from './query';
+import { decodeTaskRow, findPropertyByKey, getTask, withTasksView, type Schema } from './query';
 import { afterRules, parentAfter } from './rule-changes';
 import {
   addTagTx, completeTaskTx, createTaskTx, moveTaskTx, openSubtasksBelow, removeTagTx, reopenTaskTx, setFlagTx, setPropertyTx, updateTaskTx,
@@ -221,7 +221,7 @@ async function passedDown(ctx: CoreContext, schema: Schema, parentId: string | n
  */
 export async function newTaskValues(ctx: CoreContext, schema: Schema, input: NewTask, changes: readonly Change[]): Promise<NewTask> {
   const parentId = parentAfter(changes, input.parentId ?? null);
-  const isList = (key: string) => schema.properties.some((p) => p.key === key && p.type === 'multi_select');
+  const isList = (key: string) => findPropertyByKey(schema, key, { flagged: false })?.type === 'multi_select';
   const typed = Object.entries(input.props ?? {});
   const adds = typed.filter(([k]) => isList(k)).flatMap(([field, v]) => (v as string[] | null ?? []).map((value): Change => ({ field, action: 'add', value })));
   const own: OwnValues = { tags: [...(input.tags ?? [])], props: Object.fromEntries(typed.filter(([k]) => !isList(k))) };

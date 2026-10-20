@@ -26,7 +26,7 @@ interface PropertySettingsDeps extends SectionDeps {
 type PropertyEdit = { name?: string; options?: { id?: string; label: string; color?: string }[]; showAsChip?: boolean };
 
 /** The selected property's key, if it is still there. */
-export const selectedKey = (schema: Schema | null, id: PropId | null) => (schema && id ? findProperty(schema, id)?.key ?? null : null);
+export const selectedKey = (schema: Schema | null, id: PropId | null) => (schema && id ? findProperty(schema, id, { flagged: true, hidden: false })?.key ?? null : null);
 
 export function propertySettings(d: PropertySettingsDeps) {
   const s = d.settings;
@@ -38,7 +38,7 @@ export function propertySettings(d: PropertySettingsDeps) {
   /** Selects a property by id (ADR 125: the panel names properties by id). */
   async function select(id: PropId) {
     const schema = d.schema();
-    const p = schema && findProperty(schema, id);
+    const p = schema && findProperty(schema, id, { flagged: true, hidden: false }); // Settings lists flagged ones too ([PROP-22])
     if (!schema || !p) return;
     Object.assign(s, { selectedProperty: p.id, preview: null, keyError: null, keyConfirm: null });
     s.usage = await usageOf(schema, id);
@@ -54,7 +54,7 @@ export function propertySettings(d: PropertySettingsDeps) {
     choose: async (id) => {
       // The cursor's ids are plain text: resolved back to the property, not cast.
       const schema = d.schema();
-      const p = schema && id !== null ? findProperty(schema, id) : undefined;
+      const p = schema && id !== null ? findProperty(schema, id, { flagged: true, hidden: false }) : undefined;
       if (p) await select(p.id);
       else Object.assign(s, { selectedProperty: null, usage: null, preview: null });
     },

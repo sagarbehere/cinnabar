@@ -118,7 +118,7 @@ export function fixtureDefs(...extras: PropertyDef[]): PropertyDef[] {
 }
 
 export const optionId = (schema: Schema, key: string, label: string): string => {
-  const o = findPropertyByKey(schema, key)?.options.find((x) => x.label === label);
+  const o = findPropertyByKey(schema, key, { flagged: false })?.options.find((x) => x.label === label);
   if (!o) throw new Error(`no option ${key}=${label}`);
   return o.id;
 };

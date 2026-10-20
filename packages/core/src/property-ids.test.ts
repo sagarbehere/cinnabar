@@ -23,10 +23,10 @@ describe('the tolerant lookups (R-136)', () => {
     await addMockProperties(t);
     const schema = await t.schema();
     const p = schema.properties[0]!;
-    expect(findProperty(schema, String(p.id))).toBe(p); // a cursor's or a pick's text, no cast
-    expect(findPropertyByKey(schema, p.key)).toBe(p);
-    expect(findProperty(schema, 'gone')).toBeUndefined();
-    expect(findPropertyByKey(schema, 'gone')).toBeUndefined();
-    expect(findPropertyByKey({ properties: [p] }, p.key)).toBe(p); // a list of them, as a row edit holds
+    expect(findProperty(schema, String(p.id), { flagged: false, hidden: false })).toBe(p); // a cursor's or a pick's text, no cast
+    expect(findPropertyByKey(schema, p.key, { flagged: false })).toBe(p);
+    expect(findProperty(schema, 'gone', { flagged: true, hidden: true })).toBeUndefined();
+    expect(findPropertyByKey(schema, 'gone', { flagged: true })).toBeUndefined();
+    expect(findPropertyByKey({ properties: [p] }, p.key, { flagged: false })).toBe(p); // a list of them, as a row edit holds
   });
 });

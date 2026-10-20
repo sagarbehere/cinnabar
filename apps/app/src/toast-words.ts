@@ -6,5 +6,5 @@ import { formatDayDate } from '@cinnabar/ui/logic';
 export const toastWordsFor = (today: string, schema: Schema | null): ToastWords => ({
   formatDate: (d) => formatDayDate(d, today),
   titleOf: (id) => schema?.filter.tasks?.titleOf(id),
-  labelOf: (field, value) => (schema ? findPropertyByKey(schema, field) : undefined)?.options.find((x) => x.id === value)?.label,
+  labelOf: (field, value) => (schema ? findPropertyByKey(schema, field, { flagged: false }) : undefined)?.options.find((x) => x.id === value)?.label,
 });

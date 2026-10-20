@@ -42,7 +42,7 @@ export function afterRules(task: TaskAt, changes: readonly Change[], schema: Rul
   const parent = parentAfter(changes, task.parentId);
   const moved = parent !== task.parentId ? rebased(task, parent, schema) : copyOwn(task.own);
   const next: AfterRules = { own: moved, fields: {}, ...(named ? { parent } : {}) };
-  for (const c of changes) if (c.field !== 'parent_id') applyChange(next, c, findPropertyByKey(schema, c.field), passed);
+  for (const c of changes) if (c.field !== 'parent_id') applyChange(next, c, findPropertyByKey(schema, c.field, { flagged: false }), passed);
   return next;
 }
 

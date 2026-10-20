@@ -173,16 +173,16 @@ type PropertyList = { properties: readonly PropertyDef[]; flagged?: readonly Pro
 
 /**
  * The property with this key, or undefined: for a reader that tolerates one gone or renamed (R-136). `flagged`:
- * whether one whose key the app reserves counts ([PROP-22]).
+ * whether one whose key the app reserves counts ([PROP-22]); each caller says, as for `propertyByKey`.
  */
-export const findPropertyByKey = (list: PropertyList, key: string, o: { flagged: boolean } = { flagged: false }): PropertyDef | undefined =>
+export const findPropertyByKey = (list: PropertyList, key: string, o: { flagged: boolean }): PropertyDef | undefined =>
   [...list.properties, ...(o.flagged ? list.flagged ?? [] : [])].find((x) => x.key === key);
 
 /**
  * The property with this id, or undefined (R-136): plain text is enough, so a cursor's or a pick's text resolves
  * to a property without a cast. `flagged` ([PROP-22]) and `hidden` ([DATA-39]'s twins, Q69) as `propertyById`.
  */
-export const findProperty = (list: PropertyList, id: string, o: { flagged: boolean; hidden: boolean } = { flagged: true, hidden: false }): PropertyDef | undefined =>
+export const findProperty = (list: PropertyList, id: string, o: { flagged: boolean; hidden: boolean }): PropertyDef | undefined =>
   [...list.properties, ...(o.flagged ? list.flagged ?? [] : []), ...(o.hidden ? list.hidden ?? [] : [])].find((x) => x.id === id);
 
 /**

@@ -826,10 +826,11 @@ describe('ownership signatures (ADR 046)', () => {
       'labelOf: (field) => schema?.properties.find((p) => p.key === field)?.label,',
       'const p = schema && allProperties(schema).find((x) => x.id === id);',
       'if (pBinding === undefined) return properties.find((p) => p.key === DEFAULT_P_KEY);',
+      'if (allProperties(schema).some((x) => x.key === key)) throw new CoreError(taken);', // `.some` alike (review F1 of e055534)
       'const option = p.options.find((o) => o.id === value);', // let through: an option, not a property
       'const view = views.find((v) => v.id === id);', // let through
     ].join('\n');
-    expect(scanFile('apps/app/src/state/pickers.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+    expect(scanFile('apps/app/src/state/pickers.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
     expect(signaturesFor('packages/core/src/query.ts', sig)).toEqual([]);
     expect(signaturesFor('packages/ui/src/components/PropertySettings.vue', sig)).toEqual([]); // its own display rows
   });

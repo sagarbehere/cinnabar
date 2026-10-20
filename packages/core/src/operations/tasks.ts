@@ -310,7 +310,7 @@ export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, in
   if (changes.tags.add.length || changes.tags.remove.length) await setTagsTx(tx, ctx, id, next.tags);
   for (const [key, value] of changes.props) {
     // A typed key that names no property (renamed by sync while the row was open) is left out, as before (ADR 125 decision 2).
-    const property = findPropertyByKey(schema, key);
+    const property = findPropertyByKey(schema, key, { flagged: false });
     if (property) await setPropertyValueTx(tx, ctx, { property, taskId: id, value });
   }
 }

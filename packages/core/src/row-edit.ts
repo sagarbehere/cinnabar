@@ -66,7 +66,7 @@ function previewProps(row: RowValues & { properties: readonly PropertyDef[] }, t
     } else if (Array.isArray(next)) {
       const shown = had ?? inherited[key];
       const added = Array.isArray(shown) ? [...new Set([...shown, ...next])] : next;
-      const p = findPropertyByKey(row, key);
+      const p = findPropertyByKey(row, key, { flagged: false });
       out.values.props[key] = p ? knownOptions(p, added as string[]) : added;
     } else {
       out.values.props[key] = next;

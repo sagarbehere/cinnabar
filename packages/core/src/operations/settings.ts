@@ -3,7 +3,7 @@
 import type { PropId } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from '../context';
 import { propertyForP } from '../property-for-p';
-import type { Schema } from '../query';
+import { findProperty, type Schema } from '../query';
 import { DEFAULT_INHERITED, inheritedKey, P_PROPERTY_SETTING, setSettingTx, settingProblem, UNBOUND, WEEK_START_SETTING } from '../settings';
 import type { Tx } from '../tx';
 
@@ -29,7 +29,7 @@ export async function setInherited(tx: Tx, ctx: CoreContext, input: { field: str
  */
 export async function setPProperty(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: PropId; on: boolean }): Promise<void> {
   const { id, on } = input;
-  if (on && !schema.properties.some((x) => x.id === id)) throw new CoreError('Only a property with a valid key can be set with P.'); // a flagged one ([PROP-22]) is in no task's columns
+  if (on && !findProperty(schema, id, { flagged: false, hidden: false })) throw new CoreError('Only a property with a valid key can be set with P.'); // a flagged one ([PROP-22]) is in no task's columns
   if (!on && propertyForP(schema)?.id !== id) return;
   await setSettingTx(tx, ctx, P_PROPERTY_SETTING, on ? id : UNBOUND);
 }

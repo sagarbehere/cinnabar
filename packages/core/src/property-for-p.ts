@@ -21,6 +21,6 @@ export const NOTHING_LOADED: LoadedProperties = { properties: [], pBinding: unde
  * id (gone when it is deleted), none when unbound, and never set, the one keyed `priority`.
  */
 export function propertyForP({ properties, pBinding }: LoadedProperties): PropertyDef | undefined {
-  if (pBinding === undefined) return findPropertyByKey({ properties }, DEFAULT_P_KEY);
-  return pBinding === UNBOUND ? undefined : findProperty({ properties }, pBinding);
+  if (pBinding === undefined) return findPropertyByKey({ properties }, DEFAULT_P_KEY, { flagged: false });
+  return pBinding === UNBOUND ? undefined : findProperty({ properties }, pBinding, { flagged: false, hidden: false });
 }

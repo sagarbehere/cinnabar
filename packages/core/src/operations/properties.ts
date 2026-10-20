@@ -11,7 +11,7 @@ import { plural } from '../plural';
 import { taskPropId } from '../ids';
 import { convertValue, isSafeTypeChange, optionUsers, viewsTakingKey } from '../properties';
 import { storedValues } from '../stored-values';
-import { allProperties, propertyById, type PropertyDef, type Schema, type SelectOptionDef } from '../query';
+import { findPropertyByKey, propertyById, type PropertyDef, type Schema, type SelectOptionDef } from '../query';
 import { clearOptionRows, deleteOptionRows, writeOptionRows } from '../task-options';
 import { nextPropertyOrder } from '../tasks';
 import type { Tx } from '../tx';
@@ -65,7 +65,7 @@ export function propertyDefProblem(def: { key: string; name: string; type: unkno
 function checkNewKey(schema: Schema, key: string): void {
   const problem = propertyKeyProblem(key); // [DATA-26]
   if (problem) throw new CoreError(problem);
-  if (allProperties(schema).some((x) => x.key === key)) throw new CoreError(`A property with key "${key}" already exists.`);
+  if (findPropertyByKey(schema, key, { flagged: true })) throw new CoreError(`A property with key "${key}" already exists.`);
 }
 
 /** [DATA-11] [DATA-12] Creates a property after every other; returns its id. */
