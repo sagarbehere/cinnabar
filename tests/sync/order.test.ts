@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { inTx } from '../../packages/core/src/tasks';
-import { childTitles, storedRows } from '../../packages/core/src/testing';
+import { childTitles, storedRows, writtenElsewhere } from '../../packages/core/src/testing';
 import { twoReplicas, type TwoReplicas } from './harness';
 
 // [TREE-05] ADR 081 (Q26): order keys under sync, on real Evolu replicas through a relay (ADR 049).
@@ -40,10 +39,8 @@ describe('order keys under sync', () => {
     const { mac, phone } = sync;
     const a = await mac.task({ title: 'A' });
     const b = await mac.task({ title: 'B' });
-    await inTx(mac.ctx, async (tx) => { // twins, as two devices without ADR 081's suffix made them
-      await tx.update('task', a, { order_key: 'a5' });
-      await tx.update('task', b, { order_key: 'a5' });
-    });
+    // twins, as two devices without ADR 081's suffix made them
+    await writtenElsewhere(mac, [{ table: 'task', id: a, values: { order_key: 'a5' } }, { table: 'task', id: b, values: { order_key: 'a5' } }]);
     await sync.settled();
     const [first, later] = await childTitles(phone, null);
     const laterId = later === 'A' ? a : b;

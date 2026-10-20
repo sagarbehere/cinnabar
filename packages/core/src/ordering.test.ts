@@ -71,9 +71,7 @@ describe('keyBetween (ADR 081)', () => {
 async function withKeys(t: TestCore, keys: readonly [title: string, key: string][]): Promise<string[]> {
   const ids: string[] = [];
   for (const [title] of keys) ids.push(await t.task({ title }));
-  await inTx(t.ctx, async (tx) => {
-    for (const [i, [, key]] of keys.entries()) await tx.update('task', ids[i] as string, { order_key: key });
-  });
+  await writtenElsewhere(t, keys.map(([, key], i) => ({ table: 'task' as const, id: ids[i] as string, values: { order_key: key } })));
   return ids;
 }
 
@@ -116,6 +114,7 @@ describe('siblingsOf: positions see the step’s own writes (ADR 081)', () => {
     const x = await t.task({ title: 'X' });
     const tx = new Tx(t.ctx);
     const id = t.ctx.ids();
+    // arch-exception(test-storage): the step's own write, as an operation makes it, is what siblingsOf must see; nothing from elsewhere.
     tx.insert('task', { title: 'new', status: 'open', parent_id: a, order_key: await taskPositionKey(tx, t.ctx, { parent: a, position: 'last', id }) }, id);
     await moveTaskTx(tx, t.ctx, b, { parent: a }); // after "new", which isn't stored yet
     await moveTaskTx(tx, t.ctx, x, { parent: a, position: 'first' });

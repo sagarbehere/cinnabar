@@ -1128,7 +1128,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** none.
 
 #### R-195 ★ Rows "as another device left them" are still written through `Tx`, signed by this device (R-102 closed only partly)
-- **Status:** open
+- **Status:** done, 2026-10-20: the four sites write as sync would, through `writtenElsewhere` (signed by another device, straight to storage): `ordering.test.ts`'s `withKeys`, `tasks.test.ts`'s twins, `trash.test.ts`'s mixed row, `tests/sync/order.test.ts`'s twins. Guard: `test-storage` also catches `tx.update|insert|upsert|upsertKnown(` in tests, `tx.test.ts` and `undo-rows.test.ts` allowed (they test `Tx`); one reasoned exception, `ordering.test.ts`'s step-own insert that `siblingsOf` must see. Cases caught and let through in `arch.test.ts`.
 - **Reviewers:** T-5.
 - **Severity:** debt.
 - **Evidence:** `packages/core/src/ordering.test.ts:69-76` (`withKeys`, documented as "written the way another device's sync would leave them") writes through `inTx(t.ctx, tx.update(...))`. Also by `tx.update`: `packages/core/src/tasks.test.ts:463-466` (twins); `packages/core/src/trash.test.ts:136` ("as two devices left it before ADR 082"); `tests/sync/order.test.ts:43-46` ("twins, as two devices without ADR 081's suffix made them"). `Tx` signs every write with `ctx.device` (`docs/architecture.md` §1), so these rows say *this* device wrote them, against ADR 120's `writtenElsewhere` (`packages/core/src/testing.ts:175-184`, signed `OTHER_DEVICE`) and §2 ("write a row only as it arrives from elsewhere"). The signature `test-storage` (`scripts/arch/signatures.ts:464`) matches only `storage.query|mutate`. `undo-rows.test.ts`'s `tx.insert` and `tx.test.ts` test `Tx` itself and are legitimate.

@@ -785,11 +785,16 @@ describe('ownership signatures (ADR 046)', () => {
       'const row = await readTask(t, id);', // let through
       "await writtenElsewhere(t, 'task', id, { parent_id });", // let through
       'await a.mutate([insert(id)]);', // an adapter under another name: not seen (the named blind spot)
+      "await inTx(t.ctx, (tx) => tx.update('task', id, { order_key: 'a5' }));", // caught (R-195): signed by this device
+      "tx.insert('task', { title }, id);", // caught
+      "await tx.upsert('task_tag', id, values); await tx.upsertKnown('task', id, values, row);", // caught
+      "await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { title }));", // let through: an operation
+      'const updated = ctx.update(x);', // let through
     ].join('\n');
     for (const file of ['packages/core/src/x.test.ts', 'apps/app/src/state/x.test.ts', 'tests/sync/x.test.ts', 'tests/sync/harness.ts']) {
-      expect(scanFile(file, text, sig).hits.map((h) => h.line), file).toEqual([1, 2, 3]);
+      expect(scanFile(file, text, sig).hits.map((h) => h.line), file).toEqual([1, 2, 3, 7, 8, 9]);
     }
-    for (const file of ['packages/core/src/testing.ts', 'tests/integration/x.test.ts', 'tests/e2e/x.spec.ts']) expect(signaturesFor(file, sig), file).toEqual([]);
+    for (const file of ['packages/core/src/testing.ts', 'packages/core/src/tx.test.ts', 'packages/core/src/undo-rows.test.ts', 'tests/integration/x.test.ts', 'tests/e2e/x.spec.ts']) expect(scanFile(file, text, sig).hits, file).toEqual([]);
   });
 
   it('tests and stories take the fixture’s day from FIXTURE_TODAY, not a copy of it (R-103)', () => {

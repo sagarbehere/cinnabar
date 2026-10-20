@@ -460,10 +460,7 @@ describe('moving among siblings ([CMD-09], ADR 081)', () => {
   it('[CMD-09] [TREE-05] moving down past one of two twins lands between them', async () => {
     const t = await testCore();
     const id = await tops(t, ['A', 'B', 'C']);
-    await inTx(t.ctx, async (tx) => {
-      await tx.update('task', id.B as string, { order_key: 'a5' });
-      await tx.update('task', id.C as string, { order_key: 'a5' });
-    });
+    await writtenElsewhere(t, [{ table: 'task', id: id.B as string, values: { order_key: 'a5' } }, { table: 'task', id: id.C as string, values: { order_key: 'a5' } }]); // twins, as sync left them
     const drawn = await childTitles(t, null); // A, then the twins by id
     await move(t, id.A as string, 1);
     expect(await childTitles(t, null)).toEqual([drawn[1], 'A', drawn[2]]);

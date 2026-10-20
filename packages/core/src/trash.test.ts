@@ -5,7 +5,7 @@ import { loadSchema, queryTasks } from './query';
 import { siblingsOf } from './ordering';
 import { addTagTx, deleteTaskTx, inTx, listTrash } from './tasks';
 import { emptyTrash, purgeTask, restoreTask } from './operations/trash';
-import { addMockProperties, createTestCore, storedRows, type TestCore } from './testing';
+import { addMockProperties, createTestCore, storedRows, type TestCore, writtenElsewhere } from './testing';
 import { propertyUsage } from './properties';
 import { tagUsage } from './tags';
 import { Tx } from './tx';
@@ -133,7 +133,7 @@ describe('the lifecycle set (ADR 082)', () => {
     await addMockProperties(t);
     const { plan, other } = await tree(t);
     const mixed = await t.task({ title: 'Mixed', tags: ['errand'], props: { estimate: 30 } });
-    await inTx(t.ctx, (tx) => tx.update('task', mixed, { isDeleted: 0, deleted_at: null, purged_at: '2026-09-27T09:00:00.000Z' })); // as two devices left it before ADR 082
+    await writtenElsewhere(t, 'task', mixed, { isDeleted: 0, deleted_at: null, purged_at: '2026-09-27T09:00:00.000Z' }); // as two devices left it before ADR 082
     expect(await live(t)).not.toContain('Mixed');
     expect(await trashRows(t)).toEqual([]);
     expect(((await exportData(t.ctx)).tables.task ?? []).map((r) => r.id)).not.toContain(mixed);

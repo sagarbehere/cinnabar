@@ -64,7 +64,7 @@ const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh']);
 /** Words that run the command after them (`env`, `time`, a loop's `do`, `timeout <n>`, …), and their options that take a value. */
 const RUNNERS = {
   then: [], do: [], else: [], if: [], elif: [], while: [], until: [], '!': [], '{': [], nohup: [], command: [], caffeinate: ['-t', '-w'],
-  stdbuf: ['-i', '-o', '-e'], ionice: ['-c', '-n', '-p'], chrt: [], taskset: [], unbuffer: [], exec: ['-a'], time: ['-o', '-f'], nice: ['-n', '--adjustment'],
+  stdbuf: ['-i', '-o', '-e'], ionice: ['-c', '-n', '-p'], unbuffer: [], exec: ['-a'], time: ['-o', '-f'], nice: ['-n', '--adjustment'],
   env: ['-u', '--unset', '-C', '--chdir', '-S', '--split-string'], sudo: ['-u', '-g', '-C', '-h', '-p', '-U'],
   xargs: ['-I', '-n', '-P', '-L', '-s', '-d', '-E', '-a'], timeout: ['-s', '--signal', '-k', '--kill-after'],
 };
