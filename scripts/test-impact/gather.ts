@@ -10,7 +10,7 @@ import { readRuns } from './runlog';
 import { notYetPassed, type ChooseInput, type FileChange, type Hunk, type ImpactMap } from './choose';
 import { nodeClosure, type PackageExports } from './imports';
 import { mapFile } from './paths';
-import { E2E_HELPER_GLOB, E2E_SPEC_GLOB, readSources } from '../lib/paths';
+import { E2E_HELPER_GLOB, E2E_SPEC_GLOB, isE2eSpec, readSources } from '../lib/paths';
 
 export function readMap(): ImpactMap | null {
   if (!existsSync(mapFile())) return null;
@@ -135,6 +135,6 @@ export function testFiles(repo: string): Pick<ChooseInput, 'testSources' | 'node
     read: (path: string) => testSources[path] ?? readFileSync(join(repo, path), 'utf8'),
   };
   const nodeLoads: Record<string, string[]> = {};
-  for (const spec of Object.keys(testSources).filter((f) => f.endsWith('.spec.ts'))) nodeLoads[spec] = nodeClosure(spec, io);
+  for (const spec of Object.keys(testSources).filter(isE2eSpec)) nodeLoads[spec] = nodeClosure(spec, io);
   return { testSources, nodeLoads };
 }

@@ -1,0 +1,61 @@
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { cruise, type ICruiseResult } from 'dependency-cruiser';
+import { describe, expect, it } from 'vitest';
+import { REPO_ROOT } from '../../scripts/lib/paths';
+
+// The import rules are dependency-cruiser's (`npm run lint:deps`, the stricter set in arch:check). These tests run the
+// cruiser itself, with the repo's own configs, on a probe module, so a loosened rule, a widened allowlist or an exclude
+// that hides a module fails here (R-199; review F1, F2 of ec218be: no hand model of how a rule matches).
+type Config = { forbidden: unknown[]; options: Record<string, unknown> };
+const loadConfig = async (file: string) => (await import(join(REPO_ROOT, file))).default as Config;
+const lintDeps = await loadConfig('.dependency-cruiser.cjs');
+const archDeps = await loadConfig('.dependency-cruiser.arch.mjs');
+
+/** The probe's own imports that `config` refuses: `source` placed at `path` (dotted, which no glob reads; removed after). */
+async function refusedImports(config: Config, path: string, source: string): Promise<string[]> {
+  const dir = dirname(path).split('/').find((part) => part.startsWith('.')); // a dotted folder made for the probe
+  mkdirSync(join(REPO_ROOT, dirname(path)), { recursive: true });
+  writeFileSync(join(REPO_ROOT, path), source);
+  try {
+    const result = await cruise([path], { ...config.options, ruleSet: { forbidden: config.forbidden }, validate: true } as never);
+    return (result.output as ICruiseResult).summary.violations.filter((v) => v.from === path).map((v) => `${v.rule.name}: ${v.to}`).sort();
+  } finally {
+    rmSync(join(REPO_ROOT, dir ? path.slice(0, path.indexOf(dir) + dir.length) : path), { recursive: true, force: true });
+  }
+}
+
+describe('what core may import', () => {
+  it('[SYNC-01] core imports only the storage interface, never Evolu, a concrete adapter or a Node built-in', async () => {
+    const source = [
+      "import { readFileSync } from 'node:fs';",
+      "import { createEvolu } from '@evolu/common';",
+      "import { createSqliteAdapter } from '../../storage/src/sqlite-adapter';",
+      "import type { StorageAdapter } from '../../storage/src/adapter';",
+      "import { generateKeyBetween } from 'fractional-indexing';",
+      "import * as chrono from 'chrono-node';",
+      "import { parseFilter } from '@cinnabar/filter';",
+      'export const x = [readFileSync, createEvolu, createSqliteAdapter, generateKeyBetween, chrono, parseFilter] as unknown as StorageAdapter;',
+    ].join('\n');
+    expect(await refusedImports(lintDeps, 'packages/core/src/.cruise-probe.ts', source)).toEqual([
+      'core-allowed-deps: packages/storage/src/sqlite-adapter.ts',
+      'core-npm-allowlist: fs',
+      'core-npm-allowlist: node_modules/@evolu/common/dist/src/index.js',
+    ]);
+    // Tests, test helpers and the seed may use a concrete adapter (ADR 050).
+    expect(await refusedImports(lintDeps, 'packages/core/src/seed/.cruise-probe.ts', "import { createSqliteAdapter } from '../../../storage/src/sqlite-adapter';\nexport const x = createSqliteAdapter;")).toEqual([]);
+    const pkg = JSON.parse(readFileSync(join(REPO_ROOT, 'packages/core/package.json'), 'utf8')) as { dependencies: Record<string, string> };
+    expect(Object.keys(pkg.dependencies).some((d) => d.startsWith('@evolu/'))).toBe(false);
+  });
+});
+
+describe('who may import test helpers (R-99)', () => {
+  it('a module may not import a test helper; a test file or another helper may', async () => {
+    const probe = async (path: string, from: string) => refusedImports(archDeps, path, `import * as t from '${from}';\nexport const x = t;`);
+    expect(await probe('packages/core/src/.cruise-probe.ts', './testing')).toEqual(['test-helpers-only-in-tests: packages/core/src/testing.ts']);
+    expect(await probe('apps/app/src/.cruise-probe.ts', './state/testing')).toEqual(['test-helpers-only-in-tests: apps/app/src/state/testing.ts']);
+    expect(await probe('packages/core/src/.cruise-probe.test.ts', './testing')).toEqual([]);
+    expect(await probe('apps/app/src/.cruise-probe/testing.ts', '../../../../packages/core/src/testing')).toEqual([]); // a helper's
+    expect(await probe('apps/app/src/.cruise-probe/state.ts', '../../../../packages/core/src/testing')).toEqual(['test-helpers-only-in-tests: packages/core/src/testing.ts']);
+  });
+});

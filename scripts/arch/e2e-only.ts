@@ -2,10 +2,11 @@
 // that list, compared against HEAD, with the tests that now cite each, so the author reads each test
 // against its rule before the ratchet lowers the count. Pure: file and git access live in collect.ts.
 import type { Change } from '../lib/git';
+import { E2E_DIR } from '../lib/paths';
 import { specIdsIn } from '../lib/spec-ids';
 import { collectTestRefs, parseSpecIds, testTitles, type SourceFile } from '../spec-check/lib';
 
-const E2E = 'tests/e2e/';
+const E2E = `${E2E_DIR}/`;
 
 /** The spec files and the test files of one tree (the working tree, or HEAD). */
 export interface SpecTree {

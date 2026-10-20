@@ -97,6 +97,14 @@ describe('checkDiff', () => {
     expect(r.warnings).toEqual(['docs/spec changed but no test changed']);
   });
 
+  it('counts as a changed test only one whose spec IDs count: not a script’s test, not an end-to-end helper (R-167)', () => {
+    const warns = (other: string) => checkDiff(['docs/spec/views.md', other], '', false).warnings.includes('docs/spec changed but no test changed');
+    expect(warns('scripts/arch/arch.test.ts')).toBe(true);
+    expect(warns('tests/e2e/support/keys.ts')).toBe(true);
+    expect(warns('packages/core/src/views.test.ts')).toBe(false);
+    expect(warns('tests/e2e/views.spec.ts')).toBe(false);
+  });
+
   it('errors on CI when code changes without spec or ADR', () => {
     const r = checkDiff(['packages/core/src/drop.ts'], 'feat: x', true);
     expect(r.errors[0]).toMatch(/without a docs\/spec or docs\/adr change/);

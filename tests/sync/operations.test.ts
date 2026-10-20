@@ -3,7 +3,7 @@
 import { join } from 'node:path';
 import { globSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { REPO_ROOT } from '../../scripts/lib/paths';
+import { isTestCode, REPO_ROOT } from '../../scripts/lib/paths';
 
 const REPO = REPO_ROOT;
 /** This file, whose own text names every operation. */
@@ -35,7 +35,7 @@ function concurrentBlocks(source: string): string[] {
 
 /** An operation writes through a `Tx`, so it is async; the modules' plain exports are checks (`propertyDefProblem`, …). */
 async function operations(): Promise<string[]> {
-  const files = globSync('packages/core/src/operations/*.ts', { cwd: REPO }).filter((f) => !f.endsWith('.test.ts')).sort();
+  const files = globSync('packages/core/src/operations/*.ts', { cwd: REPO }).filter((f) => !isTestCode(f)).sort();
   const names: string[] = [];
   for (const f of files) {
     const mod = (await import(join(REPO, f))) as Record<string, unknown>;

@@ -168,6 +168,8 @@ let sync: Replicas | undefined;
 afterEach(() => sync?.close());
 /** Every seed's tally summed: a rare kind (weight 1) can run under `MIN_RUNS` times in one seed (review F1 of 8ff3b40). */
 const total: Tally = {};
+/** How many seeds' runs reached their end: the sum means something only when all did (not under `-t`, nor after a failure). */
+let seedsDone = 0;
 const addTally = (into: Tally, from: Tally) => {
   for (const [name, k] of Object.entries(from)) {
     const sum = (into[name] ??= { ran: 0, refused: 0 });
@@ -198,12 +200,14 @@ describe('chaos: three devices, random offline periods and concurrent edits', ()
       for (const d of devices.filter((x) => !x.online)) s.online(d.name);
       await checkConverged(s, devices);
       addTally(total, tally);
+      seedsDone++;
       expect(neverSucceeded(tally), 'kinds of edit refused every time they ran').toEqual([]);
       expect((await liveTasks(devices[0]!.core)).length, 'the run made too few tasks to test anything').toBeGreaterThan(5);
     });
   }
 
-  it('over every seed, each kind of edit ran, and none was refused every time it ran', () => {
+  it('over every seed, each kind of edit ran, and none was refused every time it ran', (ctx) => {
+    if (seedsDone !== SEEDS.length) ctx.skip(`only ${seedsDone} of ${SEEDS.length} seeds ran to their end`);
     expect(WEIGHTS.map(([edit]) => edit).filter((edit) => !total[edit]), 'kinds of edit that never ran').toEqual([]);
     expect(neverSucceeded(total), 'kinds of edit refused every time they ran, over every seed').toEqual([]);
   });

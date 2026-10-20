@@ -7,7 +7,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BUILTIN_FIELDS } from '../../packages/filter/src/fields';
-import { E2E_CODE, E2E_HELPER_GLOB, E2E_SPEC_GLOB, PACKAGE_TESTS, REPO_ROOT, TEST_CODE, TEST_FILES } from '../lib/paths';
+import { E2E_CODE, E2E_HELPER_GLOB, E2E_SPEC_GLOB, isTestCode, PACKAGE_TESTS, REPO_ROOT, TEST_CODE, TEST_FILES } from '../lib/paths';
 
 export interface Signature {
   id: string;
@@ -50,7 +50,7 @@ const FIELD = `(${BUILTIN_FIELDS.map((f) => f.name).filter((n) => !COMMON_WORD_F
  * R-124: every repair, read from what its modules export (`packages/core/src/repairs/`, `cycles.ts`), so a
  * repair added later is guarded from its first line, and a `repair…` helper elsewhere (`repairNote`) isn't one.
  */
-const REPAIRS = ['packages/core/src/cycles.ts', ...readdirSync(join(REPO_ROOT, 'packages/core/src/repairs')).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts')).map((f) => `packages/core/src/repairs/${f}`)]
+const REPAIRS = ['packages/core/src/cycles.ts', ...readdirSync(join(REPO_ROOT, 'packages/core/src/repairs')).map((f) => `packages/core/src/repairs/${f}`).filter((f) => f.endsWith('.ts') && !isTestCode(f))]
   .flatMap((f) => [...readFileSync(join(REPO_ROOT, f), 'utf8').matchAll(/^export (?:async )?function (repair\w+)/gm)].map((m) => m[1] as string));
 
 /** The checks themselves: their code and tests spell out the patterns they look for. */

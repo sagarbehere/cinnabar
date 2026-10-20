@@ -50,28 +50,20 @@ describe('path kinds (ADR 046)', () => {
     }
   });
 
-  it('no signature’s scope and no integration test writes a path class out again: each builds from paths.ts (R-167, R-199)', () => {
-    const uncommented = (text: string) => text.split('\n').filter((l) => !/^\s*(\/\/|\*)/.test(l));
+  it('no signature’s scope, script or integration or sync test writes a path class out again: each builds from paths.ts (R-167, R-199)', () => {
+    const uncommented = (text: string) => text.split('\n').filter((l) => !/^\s*(\/\/|\/?\*)/.test(l));
     // A scope names test code, stories or end-to-end specs only through TEST_CODE, TEST_FILES, STORIES, E2E_SPEC_GLOB, E2E_HELPER_GLOB.
     const scopes = uncommented(readFileSync(join(REPO_ROOT, 'scripts/arch/signatures.ts'), 'utf8')).filter((l) => /\bscope:/.test(l));
     expect(scopes.length).toBeGreaterThan(30);
     for (const l of scopes) expect(l.replace(/^.*?\bscope:/, '').replace(/\ballowed:.*$/, '')).not.toMatch(/\.test\.ts|testing\.ts|arbitraries|stories|tests\/e2e/);
-    // An integration test tells test code from product code through paths.ts, not by suffix (fixture.test.ts's walk did).
-    for (const f of fg.sync('tests/integration/*.test.ts', { cwd: REPO_ROOT })) {
-      expect(uncommented(readFileSync(join(REPO_ROOT, f), 'utf8')).join('\n'), f).not.toMatch(/endsWith\('(\.test\.ts|\/testing\.ts)'\)|includes\('\/seed\/'\)/);
-    }
+    // A script or a test of the integration or sync tiers tells test code, specs and the e2e folder through paths.ts, not
+    // by suffix or a written folder (fixture.test.ts's walk, operations.test.ts's filter, e2e-only.ts's folder did).
+    const byHand = /endsWith\('(\.test\.ts|\.spec\.ts|\/testing\.ts)'\)|includes\('\/seed\/'\)|['`]tests\/e2e\/?['`]/;
+    const files = fg.sync(['scripts/**/*.{ts,mjs}', 'tests/integration/*.test.ts', 'tests/sync/*.test.ts'], { cwd: REPO_ROOT, ignore: ['scripts/**/*.test.ts', 'scripts/lib/paths.ts'] });
+    expect(files.length).toBeGreaterThan(50);
+    for (const f of files) expect(uncommented(readFileSync(join(REPO_ROOT, f), 'utf8')).join('\n'), f).not.toMatch(byHand);
   });
 
-  it('a core module may not import core’s test helpers; a test file or another helper may (R-99)', async () => {
-    type Rule = { name: string; from: { path: string; pathNot: string }; to: { path: string } };
-    const cruiser = (await import(join(REPO_ROOT, '.dependency-cruiser.arch.mjs'))) as { default: { forbidden: Rule[] } };
-    const rule = cruiser.default.forbidden.find((r) => r.name === 'test-helpers-only-in-tests')!;
-    const refused = (from: string, to: string) => new RegExp(rule.from.path).test(from) && !new RegExp(rule.from.pathNot).test(from) && new RegExp(rule.to.path).test(to);
-    expect(refused('packages/core/src/views.ts', 'packages/core/src/testing.ts')).toBe(true);
-    expect(refused('apps/app/src/store.ts', 'apps/app/src/state/testing.ts')).toBe(true);
-    expect(refused('packages/core/src/views.test.ts', 'packages/core/src/testing.ts')).toBe(false);
-    expect(refused('apps/app/src/state/testing.ts', 'packages/core/src/testing.ts')).toBe(false);
-  });
 });
 
 describe('what end-to-end tests a path can affect (ADR 048, decisions 4 and 5)', () => {

@@ -24,15 +24,17 @@ export const readSources = (repo: string, globs: string[]): SourceFile[] => read
 
 /** Any test file: unit tests, end-to-end specs, and everything under tests/. */
 export const TEST_FILES = ['**/*.{test,spec}.ts', 'tests/**'];
-export function isTestFile(path: string): boolean {
-  return /\.(test|spec)\.ts$/.test(path) || path.startsWith('tests/');
-}
+const inTestFiles = picomatch(TEST_FILES, { dot: true });
+export const isTestFile = (path: string): boolean => inTestFiles(path);
 
-/** End-to-end specs, and their helpers: one module per job, in subfolders too (ADR 058). */
-export const E2E_SPEC_GLOB = 'tests/e2e/**/*.spec.ts';
-export const E2E_HELPER_GLOB = 'tests/e2e/support/**/*.ts';
+/** The end-to-end tests' folder; its specs, and their helpers: one module per job, in subfolders too (ADR 058). */
+export const E2E_DIR = 'tests/e2e';
+export const E2E_SPEC_GLOB = `${E2E_DIR}/**/*.spec.ts`;
+export const E2E_HELPER_GLOB = `${E2E_DIR}/support/**/*.ts`;
 /** Every module of the end-to-end tests: the specs, the helpers, and the rest under tests/e2e/. */
-export const E2E_CODE = 'tests/e2e/**/*.ts';
+export const E2E_CODE = `${E2E_DIR}/**/*.ts`;
+const inE2eSpecs = picomatch(E2E_SPEC_GLOB);
+export const isE2eSpec = (path: string): boolean => inE2eSpecs(path);
 
 /** The unit tests beside a package's or an app's code. */
 export const PACKAGE_TESTS = ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts'];

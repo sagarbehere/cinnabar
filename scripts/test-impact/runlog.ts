@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { isAbsolute, relative } from 'node:path';
 import { runsLog } from './paths';
 import { appendJsonLine, readJsonLines } from '../lib/jsonl';
-import { REPO_ROOT as repoRoot } from '../lib/paths';
+import { E2E_DIR, REPO_ROOT as repoRoot } from '../lib/paths';
 
 export interface TestResult {
   /** `tests/e2e/x.spec.ts:12`. */
@@ -64,7 +64,7 @@ export function walkReport(json: string, visit: (spec: PwSpec, test: PwTest, des
 
 
 /** The end-to-end tests' folder, as their reports name files from it. */
-export const E2E_TEST_DIR = 'tests/e2e';
+export const E2E_TEST_DIR = E2E_DIR;
 
 /**
  * A test's id, `tests/e2e/x.spec.ts:12`: what Playwright accepts to run just that test. The same
