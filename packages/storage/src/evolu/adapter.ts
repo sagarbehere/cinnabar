@@ -39,34 +39,63 @@ export interface EvoluStorage {
 /** The count of changes applied, for `onChange` (ADR 057). */
 const changeCounter = toEvoluQuery({ sql: 'SELECT max(rowid) AS n FROM evolu_history', params: [] });
 
+/** What the adapter reads of Evolu's health (`openEvolu`): its error store, and whether this database is refused. */
+export interface WriteHealth {
+  errors: ErrorStore;
+  /** The refusal's error while Evolu refuses this database (it then answers nothing), else null; and its changes. */
+  refusal: { get: () => unknown; subscribe: (listener: () => void) => unknown };
+}
+
 /**
  * ADR 052 (Q72, R-141): the writes waiting for Evolu's completion. Evolu drops a write's callback when it can't
- * store it, so each would wait for ever; an error Evolu reports while they wait rejects them all with
- * `StorageWriteError` (it may or may not have been stored).
+ * store it, and tells only the tab, by its error store, which takes errors of every kind (a sync's, another tab's).
+ * So an error doesn't reject a write by itself: a barrier read follows it through Evolu's queue, and the writes
+ * issued before the error that are still waiting when the barrier is answered failed. A database Evolu refuses
+ * answers nothing more: its writes are rejected at once, waiting or new. Each with `StorageWriteError`: it may or
+ * may not have been stored.
  */
-function pendingWrites(errors: ErrorStore) {
+function pendingWrites(health: WriteHealth, barrier: () => Promise<unknown>) {
   const waiting = new Set<(error: StorageWriteError) => void>();
-  errors.subscribe(() => {
-    const error = errors.get();
-    if (!error) return;
-    for (const reject of waiting) reject(new StorageWriteError(error));
-    waiting.clear();
+  const rejectAll = (of: Iterable<(error: StorageWriteError) => void>, cause: unknown) => {
+    for (const reject of of) if (waiting.delete(reject)) reject(new StorageWriteError(cause));
+  };
+  health.errors.subscribe(() => {
+    const error = health.errors.get();
+    if (!error || waiting.size === 0) return;
+    const before = [...waiting];
+    const settled = () => rejectAll(before, error);
+    barrier().then(settled, settled);
   });
-  /** A write's promise: `issue` gets the callback that resolves it, and the write is rejected on an error meanwhile. */
+  health.refusal.subscribe(() => {
+    const refused = health.refusal.get();
+    if (refused) rejectAll([...waiting], refused);
+  });
+  /** A write's promise: `issue` gets the callback that resolves it; it is rejected as above. */
   return <T>(issue: (done: (value: T) => void) => void): Promise<T> =>
     new Promise<T>((resolve, reject) => {
+      const refused = health.refusal.get();
+      if (refused) return reject(new StorageWriteError(refused));
       waiting.add(reject);
-      issue((value) => {
+      try {
+        issue((value) => {
+          waiting.delete(reject);
+          resolve(value);
+        });
+      } catch (err) {
         waiting.delete(reject);
-        resolve(value);
-      });
+        throw err;
+      }
     });
 }
 
-export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>, errors: ErrorStore): EvoluStorage {
+export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>, health: WriteHealth): EvoluStorage {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- values are validated by core before they get here
   const e = evolu as any;
-  const written = pendingWrites(errors);
+  // A read through the same queue as the writes, answered after every write issued before it; a query of its own
+  // each time, so Evolu answers it afresh rather than from a load it already has.
+  let barriers = 0;
+  const barrier = () => evolu.loadQuery(toEvoluQuery({ sql: 'SELECT ? AS n', params: [++barriers] }));
+  const written = pendingWrites(health, barrier);
   const query = async <R extends Row>(q: SqlQuery): Promise<R[]> => [...(await evolu.loadQuery(toEvoluQuery(q)))] as unknown as R[];
 
   const adapter: StorageAdapter = {

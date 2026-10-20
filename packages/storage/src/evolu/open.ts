@@ -38,6 +38,12 @@ export interface OpenedEvolu extends EvoluStorage {
 /** [UI-23] Whether words (in core's kept form, `normalizePhrase`) are a recovery phrase Evolu can open: BIP-39's English words, with their checksum. */
 export const isRecoveryPhrase = (phrase: string): boolean => Evolu.Mnemonic.is(phrase);
 
+/** [UI-73] The error a refused database ([UI-73]'s "no database to use", or a refusal while running) was refused with, else null. */
+const refusalOf = (state: Evolu.SyncState | null, name: string): unknown => {
+  const tenant = state?.tenants.find((t) => t.name === name);
+  return tenant?.type === 'Refused' ? tenant.error : null;
+};
+
 export async function openEvolu(run: Evolu.DisposableRun<EvoluDeps>, o: OpenEvoluOptions & { memoryOnly?: boolean }): Promise<OpenedEvolu> {
   const secret = o.mnemonic
     ? Evolu.mnemonicToOwnerSecret(Evolu.Mnemonic.orThrow(o.mnemonic))
@@ -53,7 +59,10 @@ export async function openEvolu(run: Evolu.DisposableRun<EvoluDeps>, o: OpenEvol
     }),
   );
   return {
-    ...createEvoluStorage(evolu, run.deps.evoluError),
+    ...createEvoluStorage(evolu, {
+      errors: run.deps.evoluError,
+      refusal: { get: () => refusalOf(run.deps.syncState.get(), evolu.name), subscribe: (listener) => run.deps.syncState.subscribe(listener) },
+    }),
     mnemonic: appOwner.mnemonic,
     accountId: appOwner.id,
     syncThrough: (relay) => evolu.useOwner(appOwner, [evoluTransport(relay, appOwner.id)]),

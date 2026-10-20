@@ -1,50 +1,84 @@
 import { describe, expect, it } from 'vitest';
 import { StorageWriteError } from '../adapter';
-import { createEvoluStorage } from './adapter';
-import type { ErrorStore } from './faults';
+import { createEvoluStorage, type WriteHealth } from './adapter';
 
-// ADR 052 (Q72, R-141): Evolu drops a write's completion callback when it can't store the write; the adapter
-// rejects the writes waiting then, rather than leave them waiting for ever.
+// ADR 052 (Q72, R-141): Evolu drops a write's completion callback when it can't store the write, and reports it only
+// through its error store, which takes errors of every kind. The adapter rejects a write still waiting once a read
+// queued after the error is answered, and every write while Evolu refuses the database. The real flow, with SQLite
+// failing, is `tests/integration/evolu-write-failure.test.ts`.
 
-/** An Evolu that completes a write only when told, and an error store the test sets. */
+/** An Evolu whose writes and barrier reads complete only when the test says, with its error store and refusal. */
 function fakeEvolu() {
   const completions: (() => void)[] = [];
   const write = (_table: string, _row: unknown, options?: { onComplete?: () => void }) => {
     if (options?.onComplete) completions.push(options.onComplete);
   };
-  let error: unknown = null;
-  const listeners: (() => void)[] = [];
-  const errors: ErrorStore = { get: () => error, subscribe: (l) => listeners.push(l) };
+  const reads: (() => void)[] = [];
+  const loadQuery = () => new Promise<unknown[]>((resolve) => reads.push(() => resolve([])));
+  const store = (initial: unknown) => {
+    let value = initial;
+    const listeners: (() => void)[] = [];
+    return { get: () => value, subscribe: (l: () => void) => listeners.push(l), set: (v: unknown) => ((value = v), listeners.forEach((l) => l())) };
+  };
+  const errors = store(null);
+  const refusal = store(null);
+  const health: WriteHealth = { errors, refusal };
   return {
-    evolu: { upsert: write, update: write } as never,
-    errors,
-    completeAll: () => completions.splice(0).forEach((c) => c()),
-    fail: (e: unknown) => ((error = e), listeners.forEach((l) => l())),
+    storage: createEvoluStorage({ upsert: write, update: write, loadQuery } as never, health),
+    completeWrites: () => completions.splice(0).forEach((c) => c()),
+    answerReads: async () => {
+      reads.splice(0).forEach((r) => r());
+      await new Promise((next) => setTimeout(next, 0));
+    },
+    fail: (e: unknown) => errors.set(e),
+    refuse: (e: unknown) => refusal.set(e),
   };
 }
 
+const task = (c: string) => ({ type: 'upsert' as const, table: 'task' as const, id: c.repeat(22), values: { title: c } });
+
 describe('a write Evolu fails to store (R-141)', () => {
-  it('[UI-73] mutate and localState.set reject with StorageWriteError when Evolu reports an error while they wait', async () => {
+  it('[UI-73] a write still waiting when the read after an error is answered is rejected with StorageWriteError, mutate and localState.set alike', async () => {
     const f = fakeEvolu();
-    const { adapter, localState } = createEvoluStorage(f.evolu, f.errors);
-    const write = adapter.mutate([{ type: 'upsert', table: 'task', id: 'a'.repeat(22), values: { title: 'x' } }]);
-    const set = localState.set('lastView', 'v');
+    const write = f.storage.adapter.mutate([task('a')]);
+    const set = f.storage.localState.set('lastView', 'v');
     const cause = { type: 'UnknownError', error: 'disk full' };
+    const checked = Promise.all([expect(write).rejects.toMatchObject({ constructor: StorageWriteError, cause }), expect(set).rejects.toBeInstanceOf(StorageWriteError)]);
     f.fail(cause);
-    await expect(write).rejects.toBeInstanceOf(StorageWriteError);
-    await expect(write).rejects.toMatchObject({ cause });
-    await expect(set).rejects.toBeInstanceOf(StorageWriteError);
+    await f.answerReads();
+    await checked;
   });
 
-  it('[SYNC-02] a write that completed stays done; an error after it rejects only the writes still waiting', async () => {
+  it('[SYNC-02] an error that isn\'t the write\'s (a sync\'s, another tab\'s) rejects nothing: the write completes before the read after it', async () => {
     const f = fakeEvolu();
-    const { adapter } = createEvoluStorage(f.evolu, f.errors);
-    const done = adapter.mutate([{ type: 'upsert', table: 'task', id: 'a'.repeat(22), values: { title: 'x' } }]);
-    f.completeAll();
+    const write = f.storage.adapter.mutate([task('a')]);
+    f.fail({ type: 'UnknownError', error: 'a sync message' });
+    f.completeWrites(); // Evolu answers in its queue's order: the write, then the read
+    await f.answerReads();
+    await expect(write).resolves.toEqual({ ids: ['a'.repeat(22)] });
+  });
+
+  it('[SYNC-02] a write issued after the error isn\'t judged by it; nor is one completed before', async () => {
+    const f = fakeEvolu();
+    const done = f.storage.adapter.mutate([task('a')]);
+    f.completeWrites();
     await expect(done).resolves.toEqual({ ids: ['a'.repeat(22)] });
-    const waiting = adapter.mutate([{ type: 'upsert', table: 'task', id: 'b'.repeat(22), values: { title: 'y' } }]);
+    const failed = expect(f.storage.adapter.mutate([task('b')])).rejects.toBeInstanceOf(StorageWriteError);
     f.fail({ type: 'UnknownError' });
-    await expect(waiting).rejects.toBeInstanceOf(StorageWriteError);
-    f.fail(null); // Evolu clears its error: nothing else happens
+    const later = f.storage.adapter.mutate([task('c')]);
+    await f.answerReads();
+    await failed;
+    f.completeWrites();
+    await expect(later).resolves.toEqual({ ids: ['c'.repeat(22)] });
+  });
+
+  it('[UI-73] a database Evolu refuses answers nothing more: the writes waiting are rejected, and every new one at once', async () => {
+    const f = fakeEvolu();
+    const waiting = f.storage.adapter.mutate([task('a')]);
+    const refusal = { type: 'UnknownError', error: 'refused' };
+    f.refuse(refusal);
+    await expect(waiting).rejects.toMatchObject({ cause: refusal });
+    await expect(f.storage.adapter.mutate([task('b')])).rejects.toBeInstanceOf(StorageWriteError);
+    await expect(f.storage.localState.set('lastView', 'v')).rejects.toBeInstanceOf(StorageWriteError);
   });
 });

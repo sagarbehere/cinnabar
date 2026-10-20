@@ -19,9 +19,12 @@ import { join } from 'node:path';
 import { openEvolu, type OpenEvoluOptions, type OpenedEvolu } from './open';
 import { prepareEvoluPlatform } from './platform';
 
-/** better-sqlite3 as an Evolu SQLite driver. Files go in `dir`; memory mode keeps nothing on disk. */
+/**
+ * better-sqlite3 as an Evolu SQLite driver. Files go in `dir`; memory mode keeps nothing on disk. `failWrites`
+ * (tests): while it says so, every statement that writes fails, as on a full disk (R-141).
+ */
 export const createNodeSqliteDriver =
-  (dir: string): CreateSqliteDriver =>
+  (dir: string, failWrites: () => boolean = () => false): CreateSqliteDriver =>
   (name, options) =>
   () => {
     const filename = options?.mode === 'memory' ? ':memory:' : join(dir, `${name}.db`);
@@ -38,6 +41,7 @@ export const createNodeSqliteDriver =
           const rows = prepared.all(query.parameters) as SqliteRow[];
           return { rows, changes: prepared.readonly ? 0 : (selectChanges.get() as number) };
         }
+        if (failWrites()) throw new Error('SQLITE_FULL: database or disk is full (a test made this write fail)');
         return { rows: [], changes: prepared.run(query.parameters).changes };
       },
       iterate: (query, onRow) => {
@@ -64,7 +68,7 @@ let sharedWorkerSelf: SharedWorkerSelf<SharedWorkerInput, SharedWorkerOutput> | 
  * Every instance in the process shares one shared worker, as browser tabs do, unless `isolated`: then
  * it gets its own, so it behaves as another device (the sync tests' replicas, ADR 049).
  */
-function createNodeEvoluDeps(dir: string, o: { isolated?: boolean } = {}): EvoluDeps {
+function createNodeEvoluDeps(dir: string, o: { isolated?: boolean; failWrites?: () => boolean } = {}): EvoluDeps {
   // An isolated instance names its locks and broadcast channels apart, or the instances in this
   // process would find each other (Evolu: OtherBuildRunningError).
   const space = o.isolated ? `isolated-${Evolu.createId({ randomBytes: Evolu.createRandomBytes() })}:` : '';
@@ -81,7 +85,7 @@ function createNodeEvoluDeps(dir: string, o: { isolated?: boolean } = {}): Evolu
       createMessageChannel,
       createMessagePort,
       createWebSocket,
-      createSqliteDriver: createNodeSqliteDriver(dir),
+      createSqliteDriver: createNodeSqliteDriver(dir, o.failWrites),
       getDevicePersistence: () => Promise.resolve('Persisted' as const), // a file on disk; Evolu says NotPersisted for memory only
       lockManager,
       randomBytes: Evolu.createRandomBytes(),
@@ -118,9 +122,11 @@ export interface OpenEvoluNodeOptions extends OpenEvoluOptions {
   memoryOnly?: boolean;
   /** Its own shared worker: another device, not another tab of this process (sync tests). */
   isolated?: boolean;
+  /** Tests: while it says so, SQLite's writes fail, as on a full disk (R-141). */
+  failWrites?: () => boolean;
 }
 
 export function openEvoluNode(o: OpenEvoluNodeOptions): Promise<OpenedEvolu> {
   prepareEvoluPlatform(globalThis as { SharedWorker?: unknown }, { isTauri: false });
-  return openEvolu(createRun(createNodeEvoluDeps(o.dir, { isolated: o.isolated ?? false })), o);
+  return openEvolu(createRun(createNodeEvoluDeps(o.dir, { isolated: o.isolated ?? false, ...(o.failWrites ? { failWrites: o.failWrites } : {}) })), o);
 }

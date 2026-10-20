@@ -118,7 +118,7 @@ export function checkMutation(ops: readonly MutationOp[]): void {
   }
   for (const op of ops) {
     const bytes = changeBytes(op.table, op.values);
-    if (bytes > MAX_CHANGE_BYTES) throw new ChangeTooBigError(op.table, op.type === 'insert' ? String(op.values.id ?? '') : op.id, bytes, MAX_CHANGE_BYTES);
+    if (bytes > MAX_CHANGE_BYTES) throw new ChangeTooBigError(op.table, op.type !== 'insert' ? op.id : typeof op.values.id === 'string' ? op.values.id : null, bytes, MAX_CHANGE_BYTES);
   }
 }
 

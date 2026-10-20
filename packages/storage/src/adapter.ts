@@ -33,10 +33,10 @@ export class UnknownColumnError extends Error {
 
 /**
  * [SYNC-02] A change too big to sync, refused before anything of the mutation was written (B-17): the
- * table, the row and how big it is, so a caller can name it.
+ * table, the row (null for a new row whose id storage would make) and how big it is, so a caller can name it.
  */
 export class ChangeTooBigError extends Error {
-  constructor(readonly table: string, readonly id: string, readonly bytes: number, readonly limit: number) {
+  constructor(readonly table: string, readonly id: string | null, readonly bytes: number, readonly limit: number) {
     super(`${table}: storage can’t store a change of ${bytes} bytes (at most ${limit}, so it can sync)`);
     this.name = 'ChangeTooBigError';
   }
