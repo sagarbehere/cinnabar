@@ -56,6 +56,8 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     ['[TREE-05] a view’s order key the library can’t read', (f) => void ((f.tables.view as Row[]).find((r) => r.name === 'Work')!.order_key = '!x'), 'View “Work”: Its order key “!x” can’t be read.'],
     ['[TREE-05] a sidebar group’s order key the library can’t read', (f) => void (first(f, 'sidebar_group').order_key = ''), 'Sidebar group “Projects”: Its order key “” can’t be read.'],
     ['[TREE-05] a property’s order key the library can’t read', (f) => void (first(f, 'property_def').order_key = 'a00'), 'Property “Est”: Its order key “a00” can’t be read.'],
+    ['a task listed twice (ADR 157)', (f) => void (f.tables.task as Row[]).push({ ...first(f, 'task'), title: 'Plan the trip' }), 'Task “Plan the trip”: It is listed twice in the file.'],
+    ['a tag row listed twice, one deleted (ADR 157)', (f) => void (f.tables.task_tag as Row[]).push({ ...first(f, 'task_tag'), isDeleted: 1 }), 'A row of task_tag ('],
     ['[VIEW-07] a view that isn’t a list', (f) => void ((f.tables.view as Row[]).find((r) => r.name === 'Work')!.layout = 'board'), 'View “Work”: Only the list layout is available for now; board and calendar come later.'],
   ];
   for (const [name, edit, problem] of CASES) {

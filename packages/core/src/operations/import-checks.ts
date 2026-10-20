@@ -93,7 +93,15 @@ export function importProblems(file: ExportFile, properties: readonly PropertyDe
     defs.set(String(r.id), { id: String(r.id), key: String(r.key), name: String(r.name), type: r.type as PropertyDef['type'], options: 'value' in options ? options.value : [] } as PropertyDef);
   }
   const view: FileView = { rows, title: (id) => titles.get(String(id)) ?? 'a task', property: (id) => defs.get(String(id)) };
-  return tables.flatMap((table) => rows(table).flatMap((r) => CHECKS[table]?.(r, view) ?? []));
+  return tables.flatMap((table) => [...listedTwice(file, table, titles), ...rows(table).flatMap((r) => CHECKS[table]?.(r, view) ?? [])]);
+}
+
+/** [EXP-09] Each row of `table` whose id the file lists more than once, live or deleted: an import writes a row once (ADR 157). */
+function listedTwice(file: ExportFile, table: TableName, titles: ReadonlyMap<string, string>): string[] {
+  const seen = new Set<string>();
+  const twice = new Set<string>();
+  for (const r of (file.tables[table] ?? []) as Row[]) (seen.has(String(r.id)) ? twice : seen).add(String(r.id));
+  return [...twice].map((id) => `${table === 'task' ? `Task “${titles.get(id) ?? ''}”` : `A row of ${table} (${id})`}: It is listed twice in the file.`);
 }
 
 /** [EXP-09] What a refused import says: how many problems, the first few, and that nothing was imported. */

@@ -5,7 +5,7 @@
 // Reads inside a step see the stored rows as the step began, not its own writes: an operation decides
 // each value once, from what it read, and writes it once (R-126: a list's add and remove are one change).
 // `write` enforces it: a second, different write to one column of one row in a step throws (ADR 157),
-// unless one of the two is declared a re-plan (`replan`, used only by `rekeyTwins` in `ordering.ts`). Reads that lay
+// unless the first was declared a re-plan (`replan`, used only by `rekeyTwins` in `ordering.ts`). Reads that lay
 // `written()` over the stored rows plan from what the step wrote: siblings while a block moves
 // (`siblingsOf`, ADR 081), and a task's options (`liveOptions`, `clearPropValue` in `task-options.ts`),
 // so a second plan for them that differs from the first is a write the check sees.
@@ -66,9 +66,8 @@ export interface ChangeSet {
 /** How a write may treat what this step already wrote (ADR 157). */
 export interface WriteOptions {
   /**
-   * A provisional write, planned from this step's earlier writes: it may replace one, and a later write
-   * may replace it. Only `rekeyTwins` (ADR 081 decision 3): a twin it re-keys may be placed already, or
-   * be placed later, by the same block move.
+   * A provisional write: a later write in the step may replace it. Only `rekeyTwins` (ADR 081 decision 3):
+   * a twin it re-keys may be placed later by the same block move. It replaces no earlier, firm write.
    */
   replan?: boolean;
 }
@@ -99,9 +98,8 @@ export class Tx {
 
   /**
    * Records a write; one that changes nothing is no write at all. A column this step already wrote may
-   * be written again only with the same value, or when one of the two writes is a declared re-plan
-   * (ADR 157): otherwise a different value means two writers each decided it from their own read, and
-   * one of them would be lost.
+   * be written again only with the same value, or over a declared re-plan (ADR 157): otherwise a
+   * different value means two writers each decided it from their own read, and one of them would be lost.
    */
   private write(op: MutationOp & { id: string }, o: WriteOptions = {}) {
     if (Object.keys(op.values).length === 0) return;
@@ -112,7 +110,7 @@ export class Tx {
     const provisional = this.provisional.get(key) ?? new Set<string>();
     for (const [c, v] of Object.entries(op.values)) {
       if (c === BOOKKEEPING) continue;
-      if (before && c in before && !o.replan && !provisional.has(c) && !sameValue({ storage: this.ctx.storage, table: op.table, column: c }, before[c], v)) {
+      if (before && c in before && !provisional.has(c) && !sameValue({ storage: this.ctx.storage, table: op.table, column: c }, before[c], v)) {
         throw new Error(`One step wrote ${op.table}.${c} of ${op.id} twice, with different values (ADR 157).`);
       }
       if (o.replan) provisional.add(c);

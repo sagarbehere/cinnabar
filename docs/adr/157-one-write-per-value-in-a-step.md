@@ -1,8 +1,8 @@
 # 157. One write per value in a step, enforced by `Tx`
 
-- Status: **accepted (by owner, 2026-10-20, in conversation)**: Q68 of `docs/reviews/2026-10-20-decisions.md`, option (a); decision 2's provisional re-key by the owner, 2026-10-20, in conversation, when building it found the second composition
+- Status: **accepted (by owner, 2026-10-20, in conversation)**: Q68 of `docs/reviews/2026-10-20-decisions.md`, option (a); decision 2's provisional re-plan by the owner, 2026-10-20, in conversation, when building it found the second composition, then narrowed to forward only after its review
 - Date: 2026-10-20
-- Amends: ADR 081 decision 3 (`Tx.written`)
+- Amends: ADR 081 decision 3 (`Tx.written`); ADR 084 decision 1 (a value changed and changed back in one step)
 
 ## Context
 
@@ -11,7 +11,8 @@ R-126 lost a multi-select option on [AGENT-16]'s path: one step wrote the same v
 ## Decision
 
 1. **`Tx` refuses a second write to one column of one row, in one step, with a different value**, in every build (the app, the agent's replica, tests). It throws a programming error, not a `CoreError`: nothing the person can do differently; the command fails as any fault does ("Couldn't finish …"), and nothing is written. The same value written again is no write (as before). `updated_by` is exempt: it is bookkeeping, written along with each change.
-2. **A planned re-write is declared**: `tx.update(table, id, values, { replan: true })`. Its one user is `rekeyTwins`, which re-keys twin siblings in a block move (ADR 081 decision 3). A re-plan is provisional both ways: it may replace a write made earlier in the step (a twin the block already placed), and a later write may replace it (a twin the block places after the re-key: `[x, w]` dropped between twins `v` and `w`, where placing `x` re-keys `w` and `w`'s own move then places it, planned from `siblingsOf`' overlay). The write that replaces a re-plan is firm again: a third, different write is refused.
+2. **A planned re-write is declared**: `tx.update(table, id, values, { replan: true })`. Its one user is `rekeyTwins`, which re-keys twin siblings in a block move (ADR 081 decision 3). A re-plan is provisional forward only: a later write may replace it (a twin the block places after the re-key: `[x, w]` dropped between twins `v` and `w`, where placing `x` re-keys `w` and `w`'s own move then places it, planned from `siblingsOf`' overlay), and the write that replaces it is firm again. A re-plan replaces no earlier, firm write: a task the block placed carries a key with its own id's suffix, so it isn't a twin when `rekeyTwins` runs (the review of the first build, F3; narrowed by the owner, 2026-10-20, in conversation).
+
 3. **`writeInForm` writes `task_prop` once**: clearing a value's option rows no longer clears the value it is about to write.
 
 ## Where this lives

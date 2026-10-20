@@ -210,17 +210,21 @@ describe('one write per value in a step (ADR 157)', () => {
     await expect(created).rejects.toThrow('One step wrote task.title');
   });
 
-  it('the same value again, another column, a signature and a declared re-plan are let through', async () => {
+  it('the same value again, another column, a signature, and a write over a declared re-plan are let through', async () => {
     const { t, id } = await setup();
     await inTx(t.ctx, async (tx) => {
       await tx.update('task', id, { title: 'B' });
       await tx.update('task', id, { title: 'B', notes: 'n' });
       await tx.update('task', id, { updated_by: 'other-device' });
-      await tx.update('task', id, { order_key: 'a1' });
-      await tx.update('task', id, { order_key: 'a2' }, { replan: true }); // re-plans the write before it
+      await tx.update('task', id, { order_key: 'a2' }, { replan: true });
       await tx.update('task', id, { order_key: 'a3' }); // replaces the re-plan, and is firm again
     });
     expect((await storedRows(t, 'task', { id }))[0]).toMatchObject({ title: 'B', notes: 'n', order_key: 'a3' });
+    const overFirm = inTx(t.ctx, async (tx) => {
+      await tx.update('task', id, { order_key: 'c1' });
+      await tx.update('task', id, { order_key: 'c2' }, { replan: true }); // a re-plan replaces no firm write
+    });
+    await expect(overFirm).rejects.toThrow('One step wrote task.order_key');
     const firm = inTx(t.ctx, async (tx) => {
       await tx.update('task', id, { order_key: 'b1' }, { replan: true });
       await tx.update('task', id, { order_key: 'b2' });
