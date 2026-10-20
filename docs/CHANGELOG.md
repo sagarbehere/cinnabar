@@ -115,6 +115,10 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- A key pressed just before a dialog opened (Set up sync, Add a device, Remove sync, or the view editor's "Discard your changes?") is no longer run on the list or Settings behind it, and an Esc pressed that early closes the dialog, not the screen behind it. With unsaved changes in the view editor, ⌘1 followed quickly by Esc or ⌘Enter keeps your changes and asks first.
+- Dragging a task right after pressing Enter in the new-task row keeps the title you typed, and a drag started right after a ⌘-click drags everything you selected.
+- When the app can't save a change, it says so at once with the "Something went wrong saving your data" banner, instead of after ten seconds with a second message.
+- Saving a view no longer undoes a repair another device made to it meanwhile.
 - Closing the view editor after changing something and changing it back no longer asks “Discard your changes?” for a view whose settings were stored with their parts in another order (by an import or an older version).
 - A value set from a task's pane or a property's picker now always lands on the property you picked: a rename of that property's key arriving from another device while the picker or the field is open no longer loses the value ("There's no property …"), and it can't go to another property that briefly shares the key.
 - Importing a file from a newer version that holds a kind of data this version doesn't know is refused, naming it, and nothing is imported; it used to import the rest and leave that part out without a word. A file listing one item twice, or whose data isn't in the form an export writes, is refused the same way.
