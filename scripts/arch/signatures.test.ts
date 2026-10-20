@@ -56,6 +56,7 @@ const CASES = {
   'literal-property-key': { file: 'apps/app/src/state/pickers.ts', caught: "const p = findPropertyByKey(schema, 'priority');", passed: 'const p = propertyForP(loaded);' },
   'literal-device-label': { file: 'apps/app/src/state/device.ts', caught: "if (label === 'hermes') say();", passed: 'const device = await deviceLabel(local, platformName(ua, 0));' },
   'phrase-store': { file: 'apps/app/src/storage.ts', caught: "const mnemonic = localStorage.getItem('cinnabar:owner');", passed: "const theme = localStorage.getItem('cinnabar:theme');" },
+  'navigator-platform': { file: 'apps/app/src/App.vue', caught: "const platform = /Mac|iPhone|iPad/.test(navigator.platform) ? 'mac' : 'other';", passed: 'const platform = keyPlatform(platformName(navigator.userAgent, navigator.maxTouchPoints));' },
   'literal-key-glyph': { file: 'packages/ui/src/components/ChipChooser.vue', caught: '<kbd class="hint">⌘K</kbd>', passed: '<kbd v-if="hint" class="hint">{{ hint }}</kbd>' },
   'timer-literal': { file: 'apps/app/src/state/export.ts', caught: 'setTimeout(() => URL.revokeObjectURL(url), 1000);', passed: 'setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_URL_MS);' },
   'catch-to-fallback': { file: 'apps/app/src/store.ts', caught: 'load().catch(() => null);', passed: 'load().catch((e: unknown) => Promise.reject(problem(e)));' },

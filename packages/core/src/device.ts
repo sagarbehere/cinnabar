@@ -27,6 +27,12 @@ export function platformName(userAgent: string, maxTouchPoints: number): Platfor
   return 'Browser';
 }
 
+/** Which keys a platform shows and takes ([CMD-07]): Apple's (`⌘`), or the rest's (`Ctrl`). */
+export type KeyPlatform = 'mac' | 'other';
+
+/** [CMD-07] (R-138) The key platform of a device, from the one reading of the browser (`platformName`): an iPhone's and an iPad's are Apple's. */
+export const keyPlatform = (name: PlatformName): KeyPlatform => (name === 'Mac' || name === 'iPhone' || name === 'iPad' ? 'mac' : 'other');
+
 /** Why a label can't be this device's name, or null: trimmed, 1–40 characters, not reserved in any case ([DATA-09]). */
 export function labelProblem(label: string): string | null {
   const name = label.trim();

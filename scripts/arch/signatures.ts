@@ -385,6 +385,9 @@ export const SIGNATURES: Signature[] = [
     id: 'phrase-store', pattern: /cinnabar:owner|['"`](?:read|keep)_phrase['"`]/, scope: PRODUCT, allowed: ['apps/app/src/account-key.ts'],
     owner: 'devicePhrases in apps/app/src/account-key.ts, used by openStorage',
   },
+  // R-138: the browser's platform is read once, by platformName (userAgent, touch points); navigator.platform is deprecated, and
+  // a second reading once classed the keys and the device differently.
+  { id: 'navigator-platform', pattern: /\bnavigator\.platform\b/, scope: PRODUCT, allowed: [], owner: 'platformName and keyPlatform in packages/core/src/device.ts' },
   { id: 'literal-key-glyph', pattern: /[⌘⇧⌥⏎⌫⎋]/, scope: COMPONENTS, allowed: [], owner: 'formatKeys / the key-hint helper, from the command registry' },
   { id: 'timer-literal', pattern: /\bset(?:Timeout|Interval)\(.*,\s*[1-9][\d_]*\s*\)|^\s*\}\)?\s*,\s*[1-9][\d_]*\s*\);?\s*$/, context: timerDelay, scope: PRODUCT, allowed: ['packages/ui/src/logic/timing.ts'], owner: 'a named constant in packages/ui/src/logic/timing.ts' },
   // ADR 052, ADR 134: a `.catch` whose handler drops the error (no parameter, or one the handler never reads) hides it.

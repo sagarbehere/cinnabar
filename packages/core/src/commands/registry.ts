@@ -13,6 +13,7 @@ import type { SubtasksQuestion } from './task-words';
 import type { UndoStack } from './undo';
 import type { ArgsOf, BareCommandId, CommandId, CompleteAgain } from './args';
 import type { ThemePreference } from './theme';
+import type { KeyPlatform } from '../device';
 
 export type { ThemePreference } from './theme';
 
@@ -227,7 +228,7 @@ export class CommandRegistry {
   }
 
   /** [UI-61] A command's key as shown on this platform (its first binding), for tooltips, menus, the palette and hints. */
-  keyOf(id: string, platform: 'mac' | 'other'): string | undefined {
+  keyOf(id: string, platform: KeyPlatform): string | undefined {
     const k = this.commands.get(id)?.keys?.[0];
     return k ? formatKeys(k.keys, platform) : undefined;
   }
@@ -280,7 +281,7 @@ const OTHER_NAMES: Record<string, string> = { ...MAC_SYMBOLS, Mod: 'Ctrl', Shift
  * [CMD-07] Shows a binding for a platform: "Shift+Mod+Z" → "⇧⌘Z" on macOS, "Shift+Ctrl+Z" elsewhere;
  * "Enter" → "⏎" on macOS (ADR 102, P3). Every key the app shows is written here (ADR 102 decision 5).
  */
-export function formatKeys(keys: string, platform: 'mac' | 'other'): string {
+export function formatKeys(keys: string, platform: KeyPlatform): string {
   const parts = keys.split(/\+(?!$)/).map((p) => (platform === 'mac' ? MAC_SYMBOLS : OTHER_NAMES)[p] ?? p);
   return platform === 'mac' ? parts.join('') : parts.join('+');
 }

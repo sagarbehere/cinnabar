@@ -25,7 +25,7 @@ import { changedPaths, git, isAncestor } from './lib/git';
 import { fullRunPlanFor, fullRunSteps, passedFullRuns, fullRunFailures, slowerTests, withoutBrowserSteps } from './test-impact/analysis';
 import { browserNote, browsersFor, checkBrowsers } from './test-impact/browsers';
 import { browserNeeds, fullRunEnv, fullRunReport, installNeeded, mapDecision } from './test-impact/full-run';
-import { fullRunOutputs, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
+import { fullRunOutputs, RECORD_MAP_AT, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { discardMap, promoteMap } from './test-impact/record';
 import { appendRun, readRuns, resultsFromFile, type RunRecord } from './test-impact/runlog';
 import { faultNote, reportNames as faultReports, webkitFaultsBetween } from './test-impact/environment';
@@ -33,6 +33,7 @@ import { strayNote, strayTestProcesses } from './test-impact/strays';
 import { acquireFullRunLock } from './test-impact/tier-lock';
 import { keepTraces, pruneTraces, traceCost, tracesFromFile } from './test-impact/traces';
 import { REPO_ROOT, VISUAL_DIR } from './lib/paths';
+import { mapAge, readMap } from './test-impact/gather';
 
 const here = REPO_ROOT;
 const sha = git(['rev-parse', `${process.argv[2] ?? 'HEAD'}^{commit}`], { cwd: here });
@@ -76,7 +77,11 @@ const json = join(dir, outputs.e2eJson);
 rmSync(json, { force: true });
 const visualJson = join(dir, outputs.visualJson);
 rmSync(visualJson, { force: true });
-const run = fullRunSteps(plan === 'unit' ? 'unit' : 'full');
+// ADR 161: the map is recorded again once it is RECORD_MAP_AT commits old (recording costs Chromium about 40% of its time).
+const recorded = readMap();
+const age = recorded ? mapAge(here, recorded.commit, sha) : null;
+const run = fullRunSteps(plan === 'unit' ? 'unit' : 'full', age);
+if (plan !== 'unit' && !run.recordCoverage) console.log(`verify:commit: the coverage map is ${age} commits old: kept, not recorded (again from ${RECORD_MAP_AT}, ADR 161)`);
 // ADR 067: the checkout's own Playwright launches the browsers first; without them, only the steps that need none run.
 const browserProblem = browserNote(checkBrowsers(here, dir, browsersFor('full', browserNeeds(run.steps))), dir);
 if (browserProblem) console.log(`verify:commit: ${browserProblem}`);

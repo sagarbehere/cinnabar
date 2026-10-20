@@ -4,6 +4,7 @@
 import { docsOnly } from '../lib/paths';
 import { daysBefore, median, REPORT_DAYS } from '../lib/stats';
 import { BROWSER_STEPS } from './browsers';
+import { RECORD_MAP_AT } from './paths';
 import { testKey, type RunRecord, type TestResult } from './runlog';
 
 export interface EscapeCheck {
@@ -154,11 +155,15 @@ export function fullRunPlan(paths: readonly string[]): 'skip' | 'unit' | 'full' 
 export const DOCS_CHECKS = ['docs:check', 'spec:check'];
 export const SPEC_STEPS = ['test', 'arch:spec'];
 
-/** [ADR 048, ADR 051] The full run's steps for a plan (the performance budget in a step of its own, so nothing runs beside it), whether it records coverage, and how its record is marked. */
-export function fullRunSteps(plan: 'unit' | 'full'): { steps: string[]; recordCoverage: boolean; mode?: 'docs' } {
+/**
+ * [ADR 048, ADR 051] The full run's steps for a plan (the performance budget in a step of its own, so nothing runs beside it),
+ * whether it records coverage, and how its record is marked. [ADR 161] A full plan records the map when it is at least
+ * `RECORD_MAP_AT` commits old, or there is none to age (`mapAge` null: no map, or one off this branch).
+ */
+export function fullRunSteps(plan: 'unit' | 'full', mapAge: number | null): { steps: string[]; recordCoverage: boolean; mode?: 'docs' } {
   return plan === 'unit'
     ? { steps: [...DOCS_CHECKS, ...SPEC_STEPS], recordCoverage: false, mode: 'docs' }
-    : { steps: ['verify:quick', 'test:perf', 'test:evolu', 'e2e', 'visual'], recordCoverage: true };
+    : { steps: ['verify:quick', 'test:perf', 'test:evolu', 'e2e', 'visual'], recordCoverage: mapAge === null || mapAge >= RECORD_MAP_AT };
 }
 
 /**

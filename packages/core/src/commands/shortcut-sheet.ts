@@ -6,6 +6,7 @@ import {
 } from './keymaps';
 import type { LoadedProperties } from '../property-for-p';
 import { commandTitle, formatKeys, hasWhatItNeeds, type AnyCommand, type CommandRegistry } from './registry';
+import type { KeyPlatform } from '../device';
 
 interface ShortcutRow {
   label: string;
@@ -44,7 +45,7 @@ export const SHEET_GROUPS: readonly (readonly [heading: string, places: readonly
   ['In the Trash', ['trash.restore', 'trash.purge']], // [CMD-32]
 ];
 
-export function shortcutSheet(registry: CommandRegistry, platform: 'mac' | 'other', loaded: LoadedProperties): ShortcutGroup[] {
+export function shortcutSheet(registry: CommandRegistry, platform: KeyPlatform, loaded: LoadedProperties): ShortcutGroup[] {
   const withKeys = registry.all().filter((c) => c.keys?.length && hasWhatItNeeds(c, loaded)); // ADR 108: `P` only with its property
   const title = (c: AnyCommand) => commandTitle(c, loaded);
   const show = (keys: readonly string[]) => keys.map((k) => formatKeys(k, platform));

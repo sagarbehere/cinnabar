@@ -14,7 +14,7 @@ Format: `- **B-nn** what — why it matters (source: finding or commit).`
 - **B-06** Floating "New task" button: revisit with the phone work (Phase 5); the rejected placements are in `docs/archive/progress-2026-10.md`.
 - **B-07** A small local AI model for typed input (OQ-18): after Phase 4.
 - **B-08** Mutation sampling (ADR 042 mechanism F): break core logic on purpose to check the tests catch it. After Phase 4.
-- **B-09** Faster large seed: `seedLarge` writes one transaction per task (ADR 081 decision 7).
+- **B-09** Faster seeds: `seedLarge` and `seedFixture` write one transaction per task (ADR 081 decision 7). The fixture's costs about 0.6 s per open in Chromium and 0.15 s in WebKit (917 against 316 ms, 576 against 425 ms, measured 2026-10-20, R-194), on most end-to-end tests. One step can't hold it as core is written: `createTaskTx` checks a parent with `liveTask` (the stored rows) and plans a key from stored siblings, so a child of a task made in the same step fails, and siblings made together would reorder. Needs a design: steps by depth with keys planned over `written()`, or a storage-level batch.
 
 ## For the open-source release
 

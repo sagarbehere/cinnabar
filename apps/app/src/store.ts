@@ -1,12 +1,6 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
-import {
-  createContext, createDefaultRegistry, startAccount, repairToast, type MaintenanceReport,
-  maintenance, shortcutSheet,
-  UndoStack,
-  renameDevice, NOTHING_LOADED, COLLAPSED, readLocal,
-  type Clock, type Schema, type UiActions,
-} from '@cinnabar/core';
+import { createContext, createDefaultRegistry, startAccount, repairToast, type MaintenanceReport, maintenance, shortcutSheet, UndoStack, renameDevice, NOTHING_LOADED, COLLAPSED, readLocal, type Clock, type Schema, type UiActions, type KeyPlatform } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
 import { StorageWriteError, type LocalState, type StorageFault } from '@cinnabar/storage/adapter';
 import {
@@ -49,7 +43,7 @@ export interface AppOptions {
   localState: LocalState;
   clock: Clock;
   device: string;
-  platform: 'mac' | 'other';
+  platform: KeyPlatform;
   /** The device's theme preference ([UI-02], [UI-22]). */
   theme: { readonly preference: ThemePreference; set: (next: ThemePreference) => Promise<void> };
   /** Saves a file for the user (the JSON export). */

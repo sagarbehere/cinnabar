@@ -3,7 +3,7 @@ import {
   AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, keyOfFor, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, SyncDialog, TaskList, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
   bindKeys, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, DOWNLOAD_URL_MS, holdScope, holdWhileShown, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, RUN_COMMAND, startTheme,
 } from '@cinnabar/ui';
-import { BANNER_TEXT, deviceLabel, DRAG_KEYS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, platformName, REMOVE_SYNC_QUESTION, UPDATE_READY, type Changed, type RowEdit } from '@cinnabar/core';
+import { BANNER_TEXT, deviceLabel, DRAG_KEYS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, keyPlatform, platformName, REMOVE_SYNC_QUESTION, UPDATE_READY, type Changed, type RowEdit } from '@cinnabar/core';
 import { FAULT_LOG } from './fault-log';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
@@ -33,7 +33,9 @@ function onFault(fault: StorageFault | null) {
 const volatile = ref(false);
 const list = ref<InstanceType<typeof TaskList>>();
 const trash = ref<InstanceType<typeof TrashScreen>>();
-const platform = /Mac|iPhone|iPad/.test(navigator.platform) ? 'mac' : 'other';
+// R-138: the browser read once; the device's name and its keys both come from it.
+const thisPlatform = platformName(navigator.userAgent, navigator.maxTouchPoints);
+const platform = keyPlatform(thisPlatform);
 // [UI-61] Tooltips show each control's key, from the command registry; a control runs its command here (ADR 101).
 provide(KEY_OF, keyOfFor((id) => store.value?.keyOf(id), platform));
 provide(RUN_COMMAND, (command, how) => store.value?.runControl(command, how));
@@ -83,7 +85,6 @@ function onKey(e: KeyboardEvent) {
 onMounted(async () => {
   try {
     exposeFaultHook(onFault);
-    const thisPlatform = platformName(navigator.userAgent, navigator.maxTouchPoints);
     const phrases = devicePhrases({ tauri: isTauri, platform: thisPlatform, origin: location.origin }); // [SYNC-21]
     const opened = await openStorage(onFault, phrases);
     volatile.value = !opened.lastingStorage;

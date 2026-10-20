@@ -66,13 +66,19 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
   });
 
   it('the full run: everything with coverage recorded, the performance budget in a step of its own (ADR 051), or for docs/spec only the unit tests and checks, recorded as docs (ADR 048, Q23)', () => {
-    expect(fullRunSteps('full')).toEqual({ steps: ['verify:quick', 'test:perf', 'test:evolu', 'e2e', 'visual'], recordCoverage: true });
-    expect(fullRunSteps('unit')).toEqual({ steps: ['docs:check', 'spec:check', 'test', 'arch:spec'], recordCoverage: false, mode: 'docs' }); // R-101
+    expect(fullRunSteps('full', null)).toEqual({ steps: ['verify:quick', 'test:perf', 'test:evolu', 'e2e', 'visual'], recordCoverage: true });
+    expect(fullRunSteps('unit', null)).toEqual({ steps: ['docs:check', 'spec:check', 'test', 'arch:spec'], recordCoverage: false, mode: 'docs' }); // R-101
+  });
+
+  it('[ADR 161] the full run records the coverage map once it is 10 commits old (half MAX_MAP_AGE), or when there is none to age', () => {
+    expect([0, 9, 10, 25].map((age) => fullRunSteps('full', age).recordCoverage)).toEqual([false, false, true, true]);
+    expect(fullRunSteps('full', null).recordCoverage).toBe(true); // no map, or one off this branch
+    expect(fullRunSteps('unit', 15).recordCoverage).toBe(false);
   });
 
   it('without browsers, the full run keeps every step that needs none (ADR 067)', () => {
-    expect(withoutBrowserSteps(fullRunSteps('full').steps)).toEqual(['verify:quick', 'test:perf', 'test:evolu']);
-    expect(withoutBrowserSteps(fullRunSteps('unit').steps)).toEqual(fullRunSteps('unit').steps);
+    expect(withoutBrowserSteps(fullRunSteps('full', null).steps)).toEqual(['verify:quick', 'test:perf', 'test:evolu']);
+    expect(withoutBrowserSteps(fullRunSteps('unit', null).steps)).toEqual(fullRunSteps('unit', null).steps);
   });
 
   it('the full run’s failures: `browsers` first when they didn’t launch, then each step, flaky ones named so (ADR 067, ADR 048)', () => {
@@ -95,7 +101,7 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
 
   it('`npm run verify` runs the same steps as the full run, in the same order (ADR 051)', () => {
     const verify: string = JSON.parse(readFileSync('package.json', 'utf8')).scripts.verify;
-    expect(verify.split(' && ').map((s) => s.replace(/^npm run /, ''))).toEqual(fullRunSteps('full').steps);
+    expect(verify.split(' && ').map((s) => s.replace(/^npm run /, ''))).toEqual(fullRunSteps('full', null).steps);
   });
 
   it('flaky: failed and passed on the same code (same tree), within the period', () => {

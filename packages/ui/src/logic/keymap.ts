@@ -3,10 +3,9 @@
 // window's one listener turns a press into the registry's notation (`keyString`) and offers it to the
 // scopes, innermost first. The first scope with the key runs it and nothing below sees it; a modal
 // scope keeps every key it doesn't run, for the control that has the focus.
-import { ESCAPE, matchKey, TEXT_BOX_KEYS, type BoundId, type ScopedKeymap } from '@cinnabar/core';
+import { ESCAPE, matchKey, TEXT_BOX_KEYS, type BoundId, type ScopedKeymap, type KeyPlatform } from '@cinnabar/core';
 import { inject, onScopeDispose, ref, watch, type InjectionKey } from 'vue';
 
-export type Platform = 'mac' | 'other';
 
 /** The parts of a key press the notation is read from. */
 export type KeyPress = Pick<KeyboardEvent, 'key' | 'code' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'>;
@@ -15,7 +14,7 @@ export type KeyPress = Pick<KeyboardEvent, 'key' | 'code' | 'metaKey' | 'ctrlKey
 const MODIFIER_KEYS = ['Meta', 'Control', 'Shift', 'Alt', 'AltGraph', 'CapsLock', 'NumLock', 'ScrollLock', 'Fn', 'FnLock', 'Super', 'Hyper', 'Symbol', 'SymbolLock'];
 
 /** The modifiers' names, in the notation's order; a printable symbol already includes its Shift ("#", "?"). */
-function modifiers(e: KeyPress, platform: Platform, symbol: boolean): string[] {
+function modifiers(e: KeyPress, platform: KeyPlatform, symbol: boolean): string[] {
   const [mod, other] = platform === 'mac' ? [e.metaKey, e.ctrlKey && 'Ctrl'] : [e.ctrlKey, e.metaKey && 'Meta'];
   return [e.shiftKey && !symbol && 'Shift', mod && 'Mod', other, e.altKey && 'Alt'].filter((p): p is string => typeof p === 'string');
 }
@@ -25,7 +24,7 @@ function modifiers(e: KeyPress, platform: Platform, symbol: boolean): string[] {
  * one (Ctrl on macOS, the Windows or Super key elsewhere) is named too ("Ctrl+K", "Meta+K"), so a press
  * with it is never taken for the plain key.
  */
-export function keyString(e: KeyPress, platform: Platform): string | null {
+export function keyString(e: KeyPress, platform: KeyPlatform): string | null {
   if (MODIFIER_KEYS.includes(e.key)) return null;
   let key = e.key === ' ' ? 'Space' : e.key;
   const letter = /^[a-z]$/i.test(key);

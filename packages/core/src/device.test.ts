@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deviceLabel, labelProblem, platformName, renameDevice } from './device';
+import { deviceLabel, keyPlatform, labelProblem, platformName, renameDevice, type PlatformName } from './device';
 import { readTask, testCore } from './testing';
 
 /** A LocalState held in memory, as the app's is on one device. */
@@ -27,6 +27,12 @@ describe('the device label ([DATA-09], ADR 091)', () => {
     expect(platformName(UA.linux, 0)).toBe('Linux');
     expect(platformName(UA.android, 5)).toBe('Android'); // ADR 095: its user agent says Linux too
     expect(platformName('', 0)).toBe('Browser');
+  });
+
+  it('[CMD-07] Apple’s keys on a Mac, an iPhone and an iPad (one in desktop mode too); Ctrl’s everywhere else (R-138)', () => {
+    const names: PlatformName[] = ['Mac', 'iPhone', 'iPad', 'Windows', 'Android', 'Linux', 'Browser'];
+    expect(names.map((n) => [n, keyPlatform(n)])).toEqual([['Mac', 'mac'], ['iPhone', 'mac'], ['iPad', 'mac'], ['Windows', 'other'], ['Android', 'other'], ['Linux', 'other'], ['Browser', 'other']]);
+    expect(keyPlatform(platformName(UA.mac, 5))).toBe('mac'); // an iPad that asks for the desktop site
   });
 
   it('[DATA-09] a label is trimmed, 1–40 characters, and never repair or hermes in any case', () => {

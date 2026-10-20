@@ -274,7 +274,7 @@ Six of the eight structural findings are Phase 5 scope. The two that are Phase 4
 - **Lesson:** none names it; §2's "would the phone risk a different answer?".
 
 #### R-138 ★ The platform is detected twice in App.vue, once from a deprecated API
-- **Status:** open
+- **Status:** done, 2026-10-20: `App.vue` reads the browser once (`platformName`); the keys' platform is core's `keyPlatform(name)` (`device.ts`, [CMD-07] test over every `PlatformName`), and `KeyPlatform` types every caller that wrote `'mac' | 'other'` (registry, shortcut sheet, store, drag, ui's keymap and key hints; ui's `Platform` alias gone). Guard: signature `navigator-platform`.
 - **Reviewers:** A-6 (and S-30's "the iPhone is classed `'mac'`", R-209).
 - **Severity:** minor (★ for Phase 5: the phone is where the two diverge).
 - **Evidence:** `apps/app/src/App.vue:35`: `/Mac|iPhone|iPad/.test(navigator.platform) ? 'mac' : 'other'`, which picks the key glyphs and keymaps (S-30 cites the same as `App.vue:39`). `App.vue:84`: core's `platformName(navigator.userAgent, navigator.maxTouchPoints)` (`packages/core/src/device.ts:29-35`), which tells an iPad from a Mac and labels the device.
@@ -1117,7 +1117,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lesson 10 (waits); R-106's guard covered landmarks, not the URL.
 
 #### R-194 (suspicion) Every e2e test pays for the fixture's 25 transactions and, in Chromium, for coverage recording
-- **Status:** open
+- **Status:** done, 2026-10-20 (ADR 161; B-09): measured both. Coverage recording costs about 48 s wall and 190 s summed per Chromium run (40%; off 126/127 s, on 179/170 s, 261 tests, the built app), so the full run records the map only once it is `RECORD_MAP_AT` (10) commits old (`fullRunSteps(plan, mapAge)`, `analysis.test.ts`). The fixture seed costs about 0.6 s per open in Chromium and 0.15 s in WebKit; batching it can't be one step as core is written (a child of a task made in the step fails `liveTask`; siblings would reorder), so B-09 is widened to `seedFixture` with the numbers and the design question.
 - **Reviewers:** T-4.
 - **Severity:** debt (**suspicion**; measure before acting).
 - **Evidence:** matched tests' WebKit medians rose 0.97 → 1.46 s on 10-02; `palette.spec`'s "nothing typed" 0.81 → 1.40 s. `seedFixture` (`packages/core/src/seed/fixture.ts:38-43`) writes each of 25 tasks in its own `inTx` (`seed/build.ts:117`) on every `?seed=fixture` load: B-09's pattern, which the backlog names only for `seedLarge`. Chromium runs cost about 0.6 s more than WebKit per test in the full run (637 s against 482 s summed); only Chromium records JS coverage there (`tests/e2e/support/fixtures.ts:39-46`, `TEST_IMPACT_RECORD` on every full run, `verify-commit.ts:86`), growing with every test (≈155 s summed, ≈40 s wall).

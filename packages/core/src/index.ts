@@ -51,7 +51,7 @@ export { type CoreContext, CoreError, createContext } from './context';
 export { builtinViewId } from './ids';
 export { maintenance, type MaintenanceReport, repairToast, startAccount } from './maintenance';
 export { taskFooterText, updatedByText } from './updated-by';
-export { deviceLabel, platformName, type PlatformName, renameDevice } from './device';
+export { deviceLabel, keyPlatform, platformName, type KeyPlatform, type PlatformName, renameDevice } from './device';
 export { readSync, relayProblem, setRelay, setSyncPaused } from './relay';
 export { carryDeviceState, COLLAPSED, LAST_VIEW } from './local-state';
 export { readLocal, writeLocal } from './local-value';
