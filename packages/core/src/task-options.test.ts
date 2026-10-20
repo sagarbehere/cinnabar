@@ -57,7 +57,7 @@ describe('multi-select values as rows ([DATA-40])', () => {
     await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, before, { id: p.id, edit: { inherited: true } }));
     const s = await t.schema();
     const parent = await t.task({ title: 'Trip', props: { context: [laptop] } });
-    const child = await t.task({ title: 'Pack', parentId: parent, props: { context: [phone] } });
+    const child = await t.task({ title: 'Pack', parentId: parent, props: { context: [phone] } }, { asLeft: true }); // its own rows only, as an older version left them
     expect((await readTask(t, child)).context).toEqual([phone]);
     await unset(t, s, child, [phone]);
     const row = await readTask(t, child);

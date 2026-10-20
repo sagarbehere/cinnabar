@@ -50,7 +50,7 @@ describe('the side pane (ADR 112)', () => {
     expect(d.task.footer).toBe(`Created 27 Sep · ${updatedByText(core.ctx.device)} just now`); // the created date in the clock's zone
     expect(d.task.inherited).toEqual({ deadline: 'Trip' });
     expect(d.task.flags.someday).toEqual({ own: null, effective: true, from: 'Trip', follow: 'As parent (yes)' });
-    expect(d.task.flags.inbox).toMatchObject({ effective: false });
+    expect(d.task.flags.inbox).toMatchObject({ own: null, effective: true, from: 'Trip' }); // Trip was made in the Inbox
     expect(d.breadcrumb).toEqual(['Trip']);
     const seat = await core.task({ title: 'Pick a seat', parentId: train });
     await store.idle();

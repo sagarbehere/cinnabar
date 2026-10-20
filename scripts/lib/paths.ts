@@ -2,7 +2,6 @@
  * What kind of file a repo path is, for every script that decides by path (docs/architecture.md §1:
  * script helpers live in scripts/lib). Paths are relative to the repo root, with forward slashes.
  */
-
 import picomatch from 'picomatch';
 
 /** Any test file: unit tests, end-to-end specs, and everything under tests/. */
@@ -51,6 +50,11 @@ export function isCode(path: string): boolean {
 
 /** Where tests live: what counts as a test for spec IDs (spec-check, arch:check). */
 export const TEST_GLOBS = ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', 'tests/**/*.{test,spec}.ts'];
+/** R-201: tests run only by hand (`npm run test:chaos`'s browser spec): their spec IDs count for nothing, since no run checks them. */
+const BY_HAND_TESTS = ['tests/chaos/**/*.spec.ts'];
+/** Whether a test file's spec IDs count (TEST_GLOBS, less BY_HAND_TESTS). */
+const byHand = picomatch(BY_HAND_TESTS);
+export const countsForSpecIds = (path: string): boolean => !byHand(path);
 
 /** The unit tests Vitest runs (`vitest.config.ts`): every `.test.ts` of TEST_GLOBS, and the scripts' own. */
 export const UNIT_TEST_GLOBS = ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', 'scripts/**/*.test.ts', 'tests/**/*.test.ts'];

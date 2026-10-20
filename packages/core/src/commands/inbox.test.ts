@@ -5,29 +5,26 @@ import { parseFilter } from '@cinnabar/filter';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { loadSchema, queryTasks } from '../query';
 import { inTx, setPropertyTx } from '../tasks';
-import { addMockProperties, createTestCore, readTask, type TestCore, runOp, propertyIdOf } from '../testing';
+import { addMockProperties, commandContext, createTestCore, readTask, type TestCore, runOp, propertyIdOf } from '../testing';
 import { blankTaskRow, planViewRules } from '../drop-rules';
 import { applyChangesTx } from '../into-view';
 import { seedNewAccount, getView } from '../views';
 import { builtinViewId } from '../ids';
 import { createDefaultRegistry } from './defaults';
-import type { CommandContext, CommandEvent, UiActions } from './registry';
-import { UndoStack } from './undo';
+import type { CommandContext, CommandEvent } from './registry';
 import { createView } from '../operations/views';
-import { NOTHING_LOADED } from '../property-for-p';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 let t: TestCore;
 let ctx: CommandContext;
 let events: CommandEvent[];
 const registry = createDefaultRegistry();
-const ui = new Proxy({}, { get: () => () => undefined }) as UiActions;
 
 beforeEach(async () => {
   t = createTestCore();
   await seedNewAccount(t.ctx);
   events = [];
-  ctx = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, loaded: NOTHING_LOADED, schema: () => loadSchema(t.ctx) };
+  ({ ctx } = commandContext(t));
 });
 
 function parseText(text: string) {

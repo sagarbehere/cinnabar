@@ -4,22 +4,18 @@ import { describe, expect, it } from 'vitest';
 import { createDefaultRegistry } from './commands/defaults';
 import type { CommandContext, CommandEvent } from './commands/registry';
 import { UndoStack } from './commands/undo';
-import { loadSchema } from './query';
 import { rankTags, splitTags, tagChoices, tagsToAdd, tagUsage, viewsMentioningTag } from './tags';
 import { addTagTx, deleteTaskTx, inTx, tagsOf } from './tasks';
-import { createTestCore, type TestCore } from './testing';
+import { commandContext, createTestCore, type TestCore } from './testing';
 import { seedNewAccount } from './views';
 import { createView } from './operations/views';
 import { deleteTag, renameTag } from './operations/tags';
-import { NOTHING_LOADED } from './property-for-p';
 
 function commands(t: TestCore) {
   const registry = createDefaultRegistry();
   const events: CommandEvent[] = [];
   const undo = new UndoStack();
-  const ctx = (selection: string[] = []): CommandContext => ({
-    core: t.ctx, undo, selection, editing: false, loaded: NOTHING_LOADED, schema: () => loadSchema(t.ctx),
-  });
+  const ctx = (selection: string[] = []): CommandContext => commandContext(t, { undo, selection }).ctx;
   const labels = () => events.flatMap((e) => (e.type === 'undoable' ? [e.label] : []));
   const run = async <K extends CommandId>(id: K, args: CommandArgs[K], selection?: string[]) => events.push(...(await registry.run(id, ctx(selection), ...([args] as ArgsOf<K>))));
   return { run, undo, labels };

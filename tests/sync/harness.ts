@@ -6,9 +6,8 @@ import { maintenance } from '../../packages/core/src/maintenance';
 import { relayProblem } from '../../packages/core/src/relay';
 import type { Schema } from '../../packages/core/src/query';
 import { addMockProperties, coreOn, storedRows, testClock, type TestCore } from '../../packages/core/src/testing';
-import type { TableName } from '../../packages/storage/src/adapter';
 import { openEvoluNode } from '../../packages/storage/src/evolu/node';
-import { SCHEMA } from '../../packages/storage/src/schema';
+import { SYNCED_TABLES } from '../../packages/core/src/tables';
 import { startTestRelay, type TestRelay } from './relay';
 
 export interface Replicas {
@@ -31,14 +30,13 @@ export interface Replicas {
   close: () => Promise<void>;
 }
 
-const TABLES = Object.keys(SCHEMA) as TableName[];
 const POLL_MS = 20;
 /** How long the relay must have been silent before replicas count as settled (review F2). */
 const QUIET_MS = 100;
 
 /** Every stored row of every table, as two devices that have synced must hold them. */
 async function snapshot(t: TestCore): Promise<string> {
-  const tables = await Promise.all(TABLES.map(async (table) => [table, await storedRows(t, table)] as const));
+  const tables = await Promise.all(SYNCED_TABLES.map(async (table) => [table, await storedRows(t, table)] as const));
   return JSON.stringify(tables.map(([table, rows]) => [table, rows.map(({ ownerId: _owner, ...row }) => row)]));
 }
 

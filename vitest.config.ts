@@ -1,6 +1,7 @@
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import { configDefaults, defineConfig } from 'vitest/config';
 import { CHAOS_TEST_GLOBS, PERF_TEST_GLOBS, UNIT_TEST_GLOBS } from './scripts/lib/paths';
+import { slowMachine } from './tests/e2e/support/server';
 
 // ADR 049, decision 3 (Q60): every test file that opens a core with `await testCore(` runs a second time with the
 // core on Evolu (TEST_ADAPTER=evolu), the performance budget's files aside (ADR 051), as `npm run test:evolu` in the full run only. Derived, so no list to forget.
@@ -35,6 +36,6 @@ export default defineConfig({
     // On a slow machine (E2E_SLOW_MACHINE, set on the VPS; see playwright.config.ts) all test files
     // running in parallel on 4 shared CPUs pushed a test that takes under 1 s alone past the 5 s
     // default (the large-dataset check in tests/integration/fixture.test.ts).
-    ...(process.env.E2E_SLOW_MACHINE ? { testTimeout: 30_000 } : {}),
+    ...(slowMachine() ? { testTimeout: 30_000 } : {}),
   },
 });

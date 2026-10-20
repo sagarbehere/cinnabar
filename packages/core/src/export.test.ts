@@ -9,12 +9,11 @@ import { getTask, loadSchema, queryTasks } from './query';
 import { setWeekStart } from './operations/settings';
 import { addTagTx, inTx } from './tasks';
 import { revert } from './undo-rows';
-import { addMockProperties, createTestCore, liveTasks, optionId, storedRows, testClock, writtenElsewhere } from './testing';
+import { commandContext, addMockProperties, createTestCore, liveTasks, optionId, storedRows, testClock, writtenElsewhere } from './testing';
 import { seedNewAccount, getView, viewInputOf } from './views';
 import { builtinViewId, taskPropId } from './ids';
 import { maintenance } from './maintenance';
 import { updateView } from './operations/views';
-import { NOTHING_LOADED } from './property-for-p';
 import { asChanged } from './changed';
 
 /** Noon on the fixture's day: an import at this time is later than the export, made from 9:00. */
@@ -23,7 +22,7 @@ const NOON = Date.parse(`${FIXTURE_TODAY}T12:00:00.000Z`);
 const registry = createDefaultRegistry();
 /** Imports through the `data.import` command, the one write path (ADR 063); resolves to what it reports. */
 async function importText(ctx: CoreContext, text: string, mode: 'empty' | 'merge', undo = new UndoStack()): Promise<ImportResult> {
-  const events = await registry.run('data.import', { core: ctx, undo, selection: [], editing: false, loaded: NOTHING_LOADED, schema: () => loadSchema(ctx) }, { text, mode });
+  const events = await registry.run('data.import', commandContext({ ctx }, { undo }).ctx, { text, mode });
   const imported = events.find((e) => e.type === 'imported');
   if (imported?.type !== 'imported') throw new Error('the import reported nothing');
   return imported;
@@ -31,7 +30,7 @@ async function importText(ctx: CoreContext, text: string, mode: 'empty' | 'merge
 /** Imports `file` as the app hands it over: the file's text ([EXP-08], R-74). */
 const importData = (ctx: CoreContext, file: unknown, mode: 'empty' | 'merge', undo = new UndoStack()) => importText(ctx, JSON.stringify(file), mode, undo);
 const undoOn = (ctx: CoreContext, undo: UndoStack, id: 'edit.undo' | 'edit.redo') =>
-  registry.run(id, { core: ctx, undo, selection: [], editing: false, loaded: NOTHING_LOADED, schema: () => loadSchema(ctx) }, undefined);
+  registry.run(id, commandContext({ ctx }, { undo }).ctx, undefined);
 const tasksIn = async (ctx: CoreContext) => (await queryTasks(ctx, await loadSchema(ctx))).map((r) => r.title).sort();
 
 describe('export and import', () => {
@@ -248,7 +247,7 @@ describe('export and import', () => {
     const undo = new UndoStack();
     await importData(target.ctx, file, 'empty', undo);
     const project = String(file.tables.task!.find((r) => r.title === 'Project')!.id);
-    await registry.run('task.rename', { core: target.ctx, undo, selection: [project], editing: false, loaded: NOTHING_LOADED, schema: () => loadSchema(target.ctx) }, { title: 'Renamed here' });
+    await registry.run('task.rename', commandContext(target, { undo, selection: [project] }).ctx, { title: 'Renamed here' });
     const newer = { ...file, tables: { ...file.tables, task: file.tables.task!.map((r) => (r.id === project ? { ...r, title: 'From the file', updatedAt: '2099-01-01T00:00:00.000Z' } : r)) } };
     await importData(target.ctx, newer, 'merge', undo);
     const title = async () => (await getTask(target.ctx, await target.schema(), project))!.title;
@@ -307,7 +306,7 @@ describe('export and import', () => {
   it('[CMD-17] redo clears the mark an undone creation leaves, and undo sets it (ADR 080 decision 7)', async () => {
     const t = createTestCore();
     const undo = new UndoStack();
-    await registry.run('task.new', { core: t.ctx, undo, selection: [], editing: false, loaded: NOTHING_LOADED, schema: () => loadSchema(t.ctx) }, { title: 'Call mum' });
+    await registry.run('task.new', commandContext(t, { undo }).ctx, { title: 'Call mum' });
     const [created] = await liveTasks(t);
     const mark = async () => (await storedRows(t, 'task', { id: created!.id }))[0]!.creation_undone;
     await undoOn(t.ctx, undo, 'edit.undo');

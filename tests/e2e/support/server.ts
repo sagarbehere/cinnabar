@@ -4,6 +4,11 @@
 // longer waits. No imports: playwright.config.ts loads it.
 
 export const BUILT_ENV = 'E2E_BUILT';
+/** R-202: the one name of "a slow machine" (the VPS): longer waits everywhere, and the built app. */
+export const SLOW_ENV = 'E2E_SLOW_MACHINE';
 
+type Env = Record<string, string | undefined>;
+/** A machine far slower than an M-series Mac: every wait is stretched. */
+export const slowMachine = (env: Env = process.env): boolean => !!env[SLOW_ENV];
 /** The tests run against the built app (its policy, its version), not the dev server. */
-export const servesBuiltApp = (env: Record<string, string | undefined> = process.env): boolean => !!env.E2E_SLOW_MACHINE || !!env[BUILT_ENV];
+export const servesBuiltApp = (env: Env = process.env): boolean => slowMachine(env) || !!env[BUILT_ENV];

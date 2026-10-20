@@ -1,7 +1,8 @@
 import { CLICK_GUARD_MS, DOUBLE_CLICK_MS } from '../../../packages/ui/src/logic/timing';
+import { slowMachine } from './server';
 
 /** How much a slow machine (E2E_SLOW_MACHINE, see playwright.config.ts) stretches a wait. */
-export const scaledMs = (ms: number) => (process.env.E2E_SLOW_MACHINE ? ms * 5 : ms);
+export const scaledMs = (ms: number) => (slowMachine() ? ms * 5 : ms);
 
 /**
  * Test-only countdown lengths (`?linger=`), scaled on a slow machine: at 0.7 s a countdown could

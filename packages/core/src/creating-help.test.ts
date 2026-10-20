@@ -9,13 +9,10 @@ import { parseQuickEntry } from './quick-entry';
 import { tagProblem } from '@cinnabar/filter';
 import { parseFilter } from '@cinnabar/filter';
 import { createDefaultRegistry } from './commands/defaults';
-import { UndoStack } from './commands/undo';
-import { loadSchema } from './query';
 import { inTx } from './tasks';
-import { addMockProperties, createTestCore, fixtureDefs, optionId, propertyDef, taskByTitle } from './testing';
+import { addMockProperties, commandContext, createTestCore, fixtureDefs, optionId, propertyDef, taskByTitle } from './testing';
 import { getView } from './views';
 import { createView } from './operations/views';
-import { NOTHING_LOADED } from './property-for-p';
 
 // The fixture's properties, as the page's examples assume them, plus a yes/no and a number field.
 const properties = fixtureDefs(propertyDef('urgent', 'Urgent', 'boolean', [], 'b1'), propertyDef('points', 'Points', 'number', [], 'b2'));
@@ -90,7 +87,7 @@ describe('Help → Creating tasks', () => {
     await inTx(t.ctx, async (tx) => {
       viewId = await createView(tx, t.ctx, schema, { pinned: true, name: 'Work P1', filter: parsed.filter });
     });
-    const ctx = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, view: await getView(t.ctx, viewId), loaded: NOTHING_LOADED, schema: () => loadSchema(t.ctx) };
+    const { ctx } = commandContext(t, { view: await getView(t.ctx, viewId) });
     await createDefaultRegistry().run('task.new', ctx, { title: 'Draft the plan' });
     expect(await taskByTitle(t, 'Draft the plan')).toMatchObject({ tags: ['work'], priority: optionId(schema, 'priority', 'P1') });
   });

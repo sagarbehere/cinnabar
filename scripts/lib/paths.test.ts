@@ -6,7 +6,7 @@ import { signaturesFor } from '../arch/scan';
 import { SIGNATURES } from '../arch/signatures';
 import { git } from './git';
 import { fullRunOutputs } from '../test-impact/paths';
-import { docsOnly, isCode, isTestCode, isTestFile, pathKind, TEST_CODE, TEST_CODE_PATTERN, STORY_PACKAGES, storiesCanSee, TEST_GLOBS, UNIT_TEST_GLOBS, type PathKind } from './paths';
+import { countsForSpecIds, docsOnly, isCode, isTestCode, isTestFile, pathKind, TEST_CODE, TEST_CODE_PATTERN, STORY_PACKAGES, storiesCanSee, TEST_GLOBS, UNIT_TEST_GLOBS, type PathKind } from './paths';
 
 describe('path kinds (ADR 046)', () => {
   it('product code: packages, apps, tokens, the app page and the Tauri shell', () => {
@@ -126,6 +126,12 @@ describe('what end-to-end tests a path can affect (ADR 048, decisions 4 and 5)',
 });
 
 describe('test globs (R-41)', () => {
+  it('a test run only by hand counts for no spec ID; one a run checks does (R-201)', () => {
+    expect(countsForSpecIds('tests/chaos/browsers.spec.ts')).toBe(false);
+    expect(countsForSpecIds('tests/chaos/replicas.test.ts')).toBe(true);
+    expect(countsForSpecIds('tests/e2e/sync-status.spec.ts')).toBe(true);
+  });
+
   it('Vitest runs every unit test that spec IDs count, so none is linked but never run', () => {
     const unitPatterns = TEST_GLOBS.flatMap((g) => (g.endsWith('.{test,spec}.ts') ? [g.replace('.{test,spec}.ts', '.test.ts')] : g.endsWith('.test.ts') ? [g] : []));
     for (const g of unitPatterns) expect(UNIT_TEST_GLOBS, g).toContain(g);

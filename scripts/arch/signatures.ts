@@ -442,6 +442,8 @@ export const SIGNATURES: Signature[] = [
   { id: 'e2e-platform', pattern: /process\.platform/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'mod in tests/e2e/support/keys.ts, shownKeys in tests/e2e/support/shown-keys.ts' },
   // R-193: the app's URL with its dev hooks is built once, by openApp; forms in the corpus: `${APP}&…`, a hook with its value.
   { id: 'e2e-app-url', pattern: /\$\{(?:EMPTY_)?APP\}[&?]|\b(?:EMPTY_)?APP\s*\+|[?&](?:linger|dblclick|lostGrace|seed|today)=(?:\w|\$\{)/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'openApp(page, { linger, dblclick, lostGrace, empty }) in tests/e2e/support/fixtures.ts' },
+  // R-197: a test's command context comes from commandContext(); a hand-built one drifts (three `ui` stand-ins once).
+  { id: 'command-context-by-hand', pattern: /\bediting:\s*false,\s*(?:ui,\s*)?loaded:/, scope: ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', 'tests/**/*.ts'], allowed: ['packages/core/src/testing.ts'], owner: 'commandContext(t, over) in packages/core/src/testing.ts', includeTests: true },
   { id: 'e2e-app-handle', pattern: /__cinnabar/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'a typed helper in tests/e2e/support/ (ADR 058)' },
   {
     // R-107: a dev hook declared by a cast of its own, on either side; `DevHooks` (apps/app/src/dev.ts) is its one shape. The names

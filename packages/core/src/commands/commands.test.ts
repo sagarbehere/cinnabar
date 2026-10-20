@@ -2,9 +2,9 @@ import type { ArgsOf, ArgsThen, CommandId } from './args';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CoreError } from '../context';
-import { getTask, loadSchema, propertyByKey } from '../query';
+import { getTask, propertyByKey } from '../query';
 import { SCHEMA } from '@cinnabar/storage';
-import { addMockProperties, childTitles, liveTasks, optionId, propertyDef, taskByTitle, testCore, type TestCore, writtenElsewhere, runOp, propertyIdOf, storedRows, readTask } from '../testing';
+import { addMockProperties, childTitles, commandContext, liveTasks, optionId, propertyDef, taskByTitle, testCore, type TestCore, writtenElsewhere, runOp, propertyIdOf, storedRows, readTask } from '../testing';
 import { parseFilter, type Filter } from '@cinnabar/filter';
 import { parseQuickEntry } from '../quick-entry';
 import { seedNewAccount, getView, loadViews, viewNeedsRepair, type View } from '../views';
@@ -14,8 +14,8 @@ import { exportData } from '../export';
 import { startAccount } from '../maintenance';
 import { inTx, listTrash } from '../tasks';
 import { createDefaultRegistry, DATE_FIELD_COMMANDS, moveToTargets } from './defaults';
-import { CommandRegistry, commandTitle, formatKeys, type CommandContext, type UiActions } from './registry';
-import { UNDO_DEPTH, UndoStack } from './undo';
+import { CommandRegistry, commandTitle, formatKeys, type CommandContext } from './registry';
+import { UNDO_DEPTH } from './undo';
 import { createView, pinTaskAsView } from '../operations/views';
 import { NOTHING_LOADED, propertyForP } from '../property-for-p';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -29,49 +29,12 @@ let ctx: CommandContext;
 /** A property for `P` (ADR 108): the test core starts with none, as a new install does. */
 const forP = { properties: [propertyDef('priority', 'Priority', 'select', ['P1', 'P2'])], pBinding: undefined };
 const registry = createDefaultRegistry();
-const uiCalls: string[] = [];
-const ui: UiActions = {
-  openPalette: () => void uiCalls.push('palette'),
-  moveSelection: (d, e) => void uiCalls.push(`select ${d} ${e}`),
-  openDetail: () => void uiCalls.push('detail'),
-  closeDetail: () => void uiCalls.push('close'),
-  closePane: () => void uiCalls.push('pane'),
-  setExpanded: (x) => void uiCalls.push(`expand ${x}`),
-  startRename: () => void uiCalls.push('rename'),
-  openPicker: (k, key) => void uiCalls.push(key ? `picker ${k} ${key}` : `picker ${k}`),
-  jumpToPinnedView: (n) => void uiCalls.push(`jump ${n}`),
-  showShortcuts: () => void uiCalls.push('shortcuts'),
-  showFilterSyntax: () => void uiCalls.push('filter syntax'),
-  promptNewTask: (k) => void uiCalls.push(`new ${k}`),
-  openViewEditor: (id, tab) => void uiCalls.push(`editor ${id} ${tab ?? ''}`),
-  openSettings: (s, focus) => void uiCalls.push(`settings ${s ?? ''}${focus ? ` ${focus}` : ''}`),
-  renameDevice: (label) => void uiCalls.push(`device ${label}`),
-  setTheme: (theme) => void uiCalls.push(`theme ${theme}`),
-  pickSidebarGroup: () => void uiCalls.push('group'),
-  selectAll: () => void uiCalls.push('select all'),
-  openQuickFilter: () => void uiCalls.push('quick filter'),
-  openTrash: () => void uiCalls.push('trash'),
-  openHelp: (p) => void uiCalls.push(`help ${p ?? ''}`),
-  showTag: (tag) => void uiCalls.push(`tag ${tag}`),
-  askCompleteSubtasks: (q) => void uiCalls.push(`ask ${q.message} / ${q.only}${q.again ? ` / again ${q.again.command} ${JSON.stringify(q.again.args)}` : ''}`),
-  confirmKeyTakeover: (q) => void uiCalls.push(`takeover ${q.newKey}: ${q.text}`),
-  openSyncSetup: () => void uiCalls.push('sync setup'),
-  startSync: (relay) => void uiCalls.push(`sync ${relay}`),
-  joinAccount: (phrase, relay) => void uiCalls.push(`join ${phrase} ${relay}`),
-  pauseSync: (paused) => void uiCalls.push(`pause ${paused}`),
-  openAddDevice: () => void uiCalls.push('add device'),
-  askRemoveSync: () => void uiCalls.push('ask remove'),
-  removeSync: () => void uiCalls.push('remove'),
-  protectData: () => void uiCalls.push('protect'),
-  reloadToUpdate: () => void uiCalls.push('reload to update'),
-  hideUpdate: () => void uiCalls.push('hide update'),
-};
+let uiCalls: string[];
 
 beforeEach(async () => {
   t = await testCore();
   await seedNewAccount(t.ctx);
-  uiCalls.length = 0;
-  ctx = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, loaded: NOTHING_LOADED, schema: () => loadSchema(t.ctx) };
+  ({ ctx, calls: uiCalls } = commandContext(t));
 });
 
 const run = <K extends CommandId>(id: K, ...[args, over = {}]: ArgsThen<K, Partial<CommandContext>>) => registry.run(id, { ...ctx, ...over }, ...([args] as ArgsOf<K>)); // `args` is typed by `ArgsThen`
@@ -210,7 +173,7 @@ describe('registry', () => {
       for (const id of listed(over)) {
         t = await testCore();
         await seedNewAccount(t.ctx);
-        const fresh = { ...ctx, core: t.ctx, undo: new UndoStack(), schema: () => loadSchema(t.ctx) };
+        const fresh = commandContext(t).ctx;
         const task = await t.task({ title: 'a' });
         const v = await getView(t.ctx, builtinViewId(t.ctx, 'today'));
         // A refusal the app shows as a toast (CoreError, e.g. "no task above to indent under") is fine; a crash isn't.

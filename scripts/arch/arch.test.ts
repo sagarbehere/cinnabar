@@ -94,9 +94,9 @@ describe('ownership signatures (ADR 046)', () => {
     expect(r.exceptions.map((h) => h.line)).toEqual([3]);
   });
 
-  it('look in core test files only for the suppression rules, storage, the fixture date, stacked and detached doc comments and test names', () => {
+  it('look in core test files only for the suppression rules, storage, the command context, the fixture date, stacked and detached doc comments and test names', () => {
     const ids = signaturesFor('packages/core/src/x.test.ts', SIGNATURES).map((s) => s.id);
-    expect(ids.sort()).toEqual(['detached-doc-comment', 'exception-without-reason', 'fixture-date-literal', 'stacked-doc-comment', 'suppression-without-reason', 'test-name-apostrophe', 'test-storage']);
+    expect(ids.sort()).toEqual(['command-context-by-hand', 'detached-doc-comment', 'exception-without-reason', 'fixture-date-literal', 'stacked-doc-comment', 'suppression-without-reason', 'test-name-apostrophe', 'test-storage']);
   });
 
   it('the app and ui never call storage.query or storage.mutate, with or without type arguments (R-15)', () => {
@@ -476,6 +476,17 @@ describe('ownership signatures (ADR 046)', () => {
     ].join('\n');
     expect(scanFile('tests/e2e/x.spec.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 5]);
     expect(signaturesFor('tests/e2e/support/timing.ts', sig)).toEqual([]);
+  });
+
+  it('command-context-by-hand: a test builds its command context with commandContext() (R-197)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'command-context-by-hand');
+    const text = [
+      'const ctx = { core: t.ctx, undo, selection: [], editing: false, loaded: NOTHING_LOADED, schema };', 'const c = { core, undo, selection, editing: false, ui, loaded: NOTHING_LOADED };', // caught
+      'const { ctx, calls } = commandContext(t, { undo });', 'const none = { ...on, loaded: NOTHING_LOADED };', 'expect(state.editing).toBe(false);', // let through
+    ].join('\n');
+    expect(scanFile('packages/core/src/x.test.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('tests/sync/x.test.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('packages/core/src/testing.ts', text, sig).hits).toEqual([]);
   });
 
   it('e2e-app-url: a spec puts the dev hooks in the URL only through openApp (R-193)', () => {

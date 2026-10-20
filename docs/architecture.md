@@ -82,7 +82,7 @@ Every concept has one owner. Before writing code: find the concept here, search 
 
 | Concept | Owner | Entry points | Guard |
 |---|---|---|---|
-| A core for tests; rows written elsewhere | `packages/core/src/testing.ts` | `testCore`, `createTestCore`, `fixedClock`, `runOp`, `readTask`, `writtenElsewhere`, `storedAs`, `storedRows` | `test-storage` (but `Tx`'s own tests, `packages/core/src/tx.test.ts`, `packages/core/src/undo-rows.test.ts`), `test-helpers-only-in-tests` |
+| A core for tests; rows written elsewhere | `packages/core/src/testing.ts` | `testCore`, `createTestCore`, `fixedClock`, `runOp`, `commandContext`, `readTask`, `writtenElsewhere`, `storedAs`, `storedRows` | `test-storage` (but `Tx`'s own tests, `packages/core/src/tx.test.ts`, `packages/core/src/undo-rows.test.ts`), `test-helpers-only-in-tests` |
 | Fixture and seed data | `packages/core/src/seed/`; `packages/filter/src/testing.ts` | `seedFixture`, `seedLarge`, `FIXTURE_TODAY` (a table of instants in `packages/core/src/clock.test.ts` is allowed its dates) | `fixture-date-literal` |
 | Sync tests; the chaos tests (ADR 156) | `tests/sync/harness.ts`; `packages/storage/src/contract.test.ts`; `tests/chaos/` | `twoReplicas`, `replicas`, `settled`, `concurrently`, `offline`/`online` | the operations' coverage test |
 | End-to-end helpers | `tests/e2e/support/` (one module per job) | `goToApp`, `openApp`, the landmarks, `entryRow`, `storedTask`, `syncedChange`, `withHooks` | `e2e-storage`, `e2e-landmark`, `e2e-wait-literal` |

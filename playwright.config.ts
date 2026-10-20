@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { WEBKIT_TRACE_ENV } from './scripts/test-impact/trace-env';
-import { servesBuiltApp } from './tests/e2e/support/server';
+import { servesBuiltApp, slowMachine } from './tests/e2e/support/server';
 
 // End-to-end tests run in Chromium and in WebKit (the engine of Tauri's macOS webview and of iOS Safari), against
 // the web build's dev server (verify:fast) or the built app (the full run, a slow machine; `tests/e2e/support/server.ts`).
@@ -12,7 +12,7 @@ import { servesBuiltApp } from './tests/e2e/support/server';
 // reused, since a stale build would test old code. Elements get 15 s and each test 90 s.
 // E2E_BUILT=1 (set by the full run) uses the same built app at a fast machine's waits: about 30% faster than the
 // dev server, and under the web build's exact policy (`tests/e2e/support/server.ts`).
-const slow = !!process.env.E2E_SLOW_MACHINE;
+const slow = slowMachine();
 const built = servesBuiltApp();
 // E2E_PORT: the background full run (`verify:commit`, ADR 042) uses its own port, so `verify:fast`
 // can run in the working checkout at the same time. E2E_JSON: also write a JSON report there (for

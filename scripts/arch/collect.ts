@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import fg from 'fast-glob';
 import { add, overBy, type Counts } from './baseline';
-import { TEST_GLOBS } from '../lib/paths';
+import { countsForSpecIds, TEST_GLOBS } from '../lib/paths';
 import { changesAgainstHead, git } from '../lib/git';
 import type { SourceFile } from '../spec-check/lib';
 import { e2eOnlyIds, filesAtHead, leftE2eOnly, type LeftE2eOnly, type SpecTree } from './e2e-only';
@@ -130,7 +130,7 @@ const read = (repo: string, globs: string[]): SourceFile[] =>
   fg.sync(globs, { cwd: repo, ignore: ['**/node_modules/**'] }).sort().map((path) => ({ path, content: readFileSync(join(repo, path), 'utf8') }));
 
 const SPEC_GLOBS = ['docs/spec/*.md'];
-const specTree = (repo: string): SpecTree => ({ spec: read(repo, SPEC_GLOBS), tests: read(repo, TEST_GLOBS) });
+const specTree = (repo: string): SpecTree => ({ spec: read(repo, SPEC_GLOBS), tests: read(repo, TEST_GLOBS).filter((f) => countsForSpecIds(f.path)) });
 
 /** ADR 046, decision 6: spec IDs whose only tests are end-to-end, counted per spec file; the count a change to docs/spec alone can move (R-101). */
 export const E2E_ONLY_RULE = 'tests/e2e-only-spec-id';
@@ -160,7 +160,7 @@ export function leftSinceHead(repo: string): LeftE2eOnly[] {
   const now = specTree(repo);
   const changes = changesAgainstHead(repo);
   const atHead = (path: string) => git(['show', `HEAD:${path}`], { cwd: repo, raw: true });
-  const head = { spec: filesAtHead(now.spec, changes, atHead, SPEC_GLOBS), tests: filesAtHead(now.tests, changes, atHead, TEST_GLOBS) };
+  const head = { spec: filesAtHead(now.spec, changes, atHead, SPEC_GLOBS), tests: filesAtHead(now.tests, changes, atHead, TEST_GLOBS).filter((f) => countsForSpecIds(f.path)) };
   return leftE2eOnly(head, now);
 }
 

@@ -63,8 +63,7 @@ test.afterEach(async () => {
   await relay?.close();
 });
 
-test('[SYNC-06] the web app in WebKit and in Chromium, cut off at random while both edit: both end with the same data', async ({ page: mac, browserName }) => {
-  test.skip(browserName !== 'webkit', 'the WebKit page stands in for the Mac app; the Chromium page is opened here');
+test('[SYNC-06] the web app in WebKit and in Chromium, cut off at random while both edit: both end with the same data', async ({ page: mac }) => { // the WebKit page (the config's one project) stands in for the Mac app; the Chromium page is opened here
   test.setTimeout((MINUTES + 5) * 60_000);
   relay = await startTestRelay();
   proxies = [await cuttableProxy(relay.url), await cuttableProxy(relay.url)];

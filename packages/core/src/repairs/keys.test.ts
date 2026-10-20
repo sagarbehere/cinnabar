@@ -1,15 +1,13 @@
 import type { PropId } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { createDefaultRegistry } from '../commands/defaults';
-import { UndoStack } from '../commands/undo';
 import { exportData } from '../export';
 import { taskPropId } from '../ids';
 import { maintenance, repairToast } from '../maintenance';
 import { createProperty } from '../operations/properties';
 import { loadSchema, queryTasks } from '../query';
-import { createTestCore, storedRows, type TestCore, writtenElsewhere, runOp } from '../testing';
+import { commandContext, createTestCore, storedRows, type TestCore, writtenElsewhere, runOp } from '../testing';
 import { keyRepairText, suffixedKey } from './keys';
-import { NOTHING_LOADED } from '../property-for-p';
 
 // [DATA-39] Two properties with one key, as sync or a merge import leaves them (Q29, ADR 087 decision 2).
 
@@ -79,7 +77,7 @@ describe('two properties with one key (Q29)', () => {
     const target = createTestCore();
     await make(target, 'number');
     const file = await exportData(source.ctx);
-    await createDefaultRegistry().run('data.import', { core: target.ctx, undo: new UndoStack(), selection: [], editing: false, loaded: NOTHING_LOADED, schema: () => loadSchema(target.ctx) }, { text: JSON.stringify(file), mode: 'merge' });
+    await createDefaultRegistry().run('data.import', commandContext(target).ctx, { text: JSON.stringify(file), mode: 'merge' });
     expect((await maintenance(target.ctx)).keys.map((r) => r.key)).toEqual(['priority']);
     expect((await live(target)).map((p) => p.key).sort()).toEqual(['priority', 'priority_2']);
   });

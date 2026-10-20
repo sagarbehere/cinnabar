@@ -12,7 +12,11 @@ import { findPropertyByKey, getTask, loadSchema, propertyByKey, queryTasks, type
 import { compareOrder, seedKeys } from './ordering';
 import { createFixtureProperties, FIXTURE_DEVICE } from './seed/build';
 import { createTaskTx, inTx, type NewTask } from './tasks';
+import { createTask } from './operations/tasks';
 import { BOOKKEEPING, type Tx } from './tx';
+import type { CommandContext, UiActions } from './commands/registry';
+import { UndoStack } from './commands/undo';
+import { NOTHING_LOADED } from './property-for-p';
 
 /** A clock frozen at 9:00 UTC on `today`, in `timeZone` (UTC unless given): the one frozen clock for tests (R-39, R-04). */
 export const fixedClock = (today: string = FIXTURE_TODAY, timeZone = 'UTC'): Clock =>
@@ -29,8 +33,11 @@ export interface TestCore<S extends StorageAdapter = StorageAdapter> {
   storage: S;
   warnings: string[];
   schema: () => Promise<Schema>;
-  /** Creates a task and returns its id. */
-  task: (input: NewTask) => Promise<string>;
+  /**
+   * Creates a task as every write path does (`createTask`: a top-level one in the Inbox, typed options added to what it
+   * inherits) and returns its id. `asLeft`: the row as an older version or another path left it, written as given (R-200).
+   */
+  task: (input: NewTask, o?: { asLeft?: boolean }) => Promise<string>;
 }
 
 interface CoreOptions {
@@ -48,11 +55,11 @@ export function coreOn<S extends StorageAdapter>(storage: S, o: CoreOptions, clo
     storage,
     warnings,
     schema,
-    task: async (input) => {
+    task: async (input, o = {}) => {
       const s = await schema();
       let id = '';
       await inTx(ctx, async (tx) => {
-        id = await createTaskTx(tx, ctx, s, input);
+        id = o.asLeft ? await createTaskTx(tx, ctx, s, input) : (await createTask(tx, ctx, s, input)).id;
       });
       return id;
     },
@@ -201,4 +208,52 @@ export async function storedRows(t: Pick<TestCore, 'storage'>, table: TableName,
   const keys = Object.keys(where) as (keyof typeof where)[];
   const clause = keys.length ? ` WHERE ${keys.map((k) => `${k} = ?`).join(' AND ')}` : '';
   return t.storage.query({ sql: `SELECT * FROM ${table}${clause} ORDER BY id`, params: keys.map((k) => where[k] as string) });
+}
+
+/** [R-197] A stand-in for the UI's actions that records each call as a line in `calls`; typed, so a new action must be added here. */
+function recordingUi(): { ui: UiActions; calls: string[] } {
+  const calls: string[] = [];
+  const ui: UiActions = {
+    openPalette: () => void calls.push('palette'),
+    moveSelection: (d, e) => void calls.push(`select ${d} ${e}`),
+    openDetail: () => void calls.push('detail'),
+    closeDetail: () => void calls.push('close'),
+    closePane: () => void calls.push('pane'),
+    setExpanded: (x) => void calls.push(`expand ${x}`),
+    startRename: () => void calls.push('rename'),
+    openPicker: (k, key) => void calls.push(key ? `picker ${k} ${key}` : `picker ${k}`),
+    jumpToPinnedView: (n) => void calls.push(`jump ${n}`),
+    showShortcuts: () => void calls.push('shortcuts'),
+    showFilterSyntax: () => void calls.push('filter syntax'),
+    promptNewTask: (k) => void calls.push(`new ${k}`),
+    openViewEditor: (id, tab) => void calls.push(`editor ${id} ${tab ?? ''}`),
+    openSettings: (s, focus) => void calls.push(`settings ${s ?? ''}${focus ? ` ${focus}` : ''}`),
+    renameDevice: (label) => void calls.push(`device ${label}`),
+    setTheme: (theme) => void calls.push(`theme ${theme}`),
+    pickSidebarGroup: () => void calls.push('group'),
+    selectAll: () => void calls.push('select all'),
+    openQuickFilter: () => void calls.push('quick filter'),
+    openTrash: () => void calls.push('trash'),
+    openHelp: (p) => void calls.push(`help ${p ?? ''}`),
+    showTag: (tag) => void calls.push(`tag ${tag}`),
+    askCompleteSubtasks: (q) => void calls.push(`ask ${q.message} / ${q.only}${q.again ? ` / again ${q.again.command} ${JSON.stringify(q.again.args)}` : ''}`),
+    confirmKeyTakeover: (q) => void calls.push(`takeover ${q.newKey}: ${q.text}`),
+    openSyncSetup: () => void calls.push('sync setup'),
+    startSync: (relay) => void calls.push(`sync ${relay}`),
+    joinAccount: (phrase, relay) => void calls.push(`join ${phrase} ${relay}`),
+    pauseSync: (paused) => void calls.push(`pause ${paused}`),
+    openAddDevice: () => void calls.push('add device'),
+    askRemoveSync: () => void calls.push('ask remove'),
+    removeSync: () => void calls.push('remove'),
+    protectData: () => void calls.push('protect'),
+    reloadToUpdate: () => void calls.push('reload to update'),
+    hideUpdate: () => void calls.push('hide update'),
+  };
+  return { ui, calls };
+}
+
+/** [R-197] A command context over a test core, as the app gives one: nothing selected, not editing, a recording UI (`calls`). */
+export function commandContext(t: Pick<TestCore, 'ctx'>, over: Partial<CommandContext> = {}): { ctx: CommandContext; calls: string[] } {
+  const { ui, calls } = recordingUi();
+  return { ctx: { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, loaded: NOTHING_LOADED, schema: () => loadSchema(t.ctx), ...over }, calls };
 }

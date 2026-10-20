@@ -1,29 +1,15 @@
 // [UI-23] The sync commands (ADR 139): the dialog from the palette while this device doesn't sync; starting and joining go to the UI.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { NOTHING_LOADED } from '../property-for-p';
-import { loadSchema } from '../query';
-import { testCore } from '../testing';
+import { commandContext, testCore } from '../testing';
 import { createDefaultRegistry } from './defaults';
-import type { CommandContext, UiActions } from './registry';
-import { UndoStack } from './undo';
+import type { CommandContext } from './registry';
 
 const registry = createDefaultRegistry();
-const calls: string[] = [];
+let calls: string[];
 let ctx: CommandContext;
 beforeEach(async () => {
   const t = await testCore();
-  calls.length = 0;
-  const ui = {
-    openSyncSetup: () => void calls.push('dialog'),
-    startSync: (relay: string) => void calls.push(`start ${relay}`),
-    joinAccount: (phrase: string, relay: string) => void calls.push(`join ${phrase} ${relay}`),
-    openSettings: (section?: string) => void calls.push(`settings ${section}`),
-    pauseSync: (paused: boolean) => void calls.push(`pause ${paused}`),
-    openAddDevice: () => void calls.push('add device'),
-    askRemoveSync: () => void calls.push('ask remove'),
-    removeSync: () => void calls.push('remove'),
-  } as Partial<UiActions> as UiActions; // only what these commands call
-  ctx = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, loaded: NOTHING_LOADED, schema: () => loadSchema(t.ctx) };
+  ({ ctx, calls } = commandContext(t));
 });
 
 describe('setting sync up', () => {
@@ -31,13 +17,13 @@ describe('setting sync up', () => {
     expect(registry.forPalette(ctx).map((c) => c.id)).toContain('sync.setUp');
     expect(registry.forPalette({ ...ctx, syncing: true }).map((c) => c.id)).not.toContain('sync.setUp');
     await registry.run('sync.setUp', ctx, undefined);
-    expect(calls).toEqual(['dialog']);
+    expect(calls).toEqual(['sync setup']);
   });
 
   it('[UI-23] starting and joining are the dialog’s, with what it read: not in the palette, no undo step', async () => {
     await registry.run('sync.start', ctx, { relay: 'wss://sync.example.com' });
     await registry.run('sync.join', ctx, { phrase: 'some words', relay: 'wss://sync.example.com' });
-    expect(calls).toEqual(['start wss://sync.example.com', 'join some words wss://sync.example.com']);
+    expect(calls).toEqual(['sync wss://sync.example.com', 'join some words wss://sync.example.com']);
     expect(registry.forPalette(ctx).map((c) => c.id).filter((id) => id.startsWith('sync.'))).toEqual(['sync.setUp', 'sync.status']);
     expect(ctx.undo.canUndo).toBe(false);
   });

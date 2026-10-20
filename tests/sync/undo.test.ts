@@ -2,13 +2,11 @@ import type { ArgsOf, CommandId } from '../../packages/core/src/commands/args';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createDefaultRegistry } from '../../packages/core/src/commands/defaults';
 import { UndoStack } from '../../packages/core/src/commands/undo';
-import { loadSchema } from '../../packages/core/src/query';
-import { NOTHING_LOADED } from '../../packages/core/src/property-for-p';
 import { exportData } from '../../packages/core/src/export';
 import { lifecycleOf } from '../../packages/core/src/lifecycle';
 import { purgeTask } from '../../packages/core/src/operations/trash';
 import { createTaskTx, deleteTaskTx, inTx, listTrash, updateTaskTx } from '../../packages/core/src/tasks';
-import { liveTasks, readTask, storedRows, type TestCore } from '../../packages/core/src/testing';
+import { commandContext, liveTasks, readTask, storedRows, type TestCore } from '../../packages/core/src/testing';
 import { twoReplicas, type TwoReplicas } from './harness';
 
 // [CMD-15] [CMD-17] ADR 080: undo under sync, on real Evolu replicas through a relay (ADR 049).
@@ -81,7 +79,7 @@ describe('undo under sync', () => {
     const { mac, phone } = sync;
     const registry = createDefaultRegistry();
     const run = <K extends CommandId>(t: TestCore, undo: UndoStack, id: K, ...args: ArgsOf<K>) =>
-      registry.run(id, { core: t.ctx, undo, selection: [], editing: false, loaded: NOTHING_LOADED, schema: () => loadSchema(t.ctx) }, ...args);
+      registry.run(id, commandContext(t, { undo }).ctx, ...args);
     await mac.task({ title: 'Plan trip' });
     const source = await exportData(mac.ctx);
     // The file's tasks are new to the account: their ids are fresh.

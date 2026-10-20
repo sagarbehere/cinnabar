@@ -2,12 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { APP_DISPLAY_NAME } from './app-info';
 import { createDefaultRegistry } from './commands/defaults';
-import type { CommandContext, UiActions } from './commands/registry';
-import { UndoStack } from './commands/undo';
+import type { CommandContext } from './commands/registry';
 import { askToKeepOnOpen, keepWords, takeAskToKeep } from './keeping';
-import { NOTHING_LOADED } from './property-for-p';
-import { loadSchema } from './query';
-import { testCore } from './testing';
+import { commandContext, testCore } from './testing';
 
 describe('the words of each state', () => {
   it('[UI-40] not yet protected: what protecting does, with Protect it', () => {
@@ -36,9 +33,7 @@ describe('the words of each state', () => {
 describe('the command', () => {
   it('[UI-40] Protect data in this browser: only in a browser whose data isn’t protected yet; it asks through the UI', async () => {
     const t = await testCore();
-    const calls: string[] = [];
-    const ui = { protectData: () => void calls.push('protect') } as Partial<UiActions> as UiActions;
-    const ctx: CommandContext = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, loaded: NOTHING_LOADED, schema: () => loadSchema(t.ctx) };
+    const { ctx, calls } = commandContext(t);
     const registry = createDefaultRegistry();
     const offered = (c: Partial<CommandContext>) => registry.forPalette({ ...ctx, ...c }).some((x) => x.id === 'data.protect');
     expect([offered({}), offered({ keepData: 'protected' }), offered({ keepData: 'unprotected' }), offered({ keepData: 'refused' })]).toEqual([false, false, true, true]);

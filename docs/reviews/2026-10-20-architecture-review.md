@@ -1154,7 +1154,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lesson 11 (a safety claim tested on a stand-in for the real flow).
 
 #### R-197 The command context for tests is built by hand in six places, with three different `ui` stand-ins; the chaos test copies `undoable`
-- **Status:** open
+- **Status:** done, 2026-10-20: `commandContext(t, over?)` and `recordingUi()` in `packages/core/src/testing.ts` (the typed recorder `commands.test.ts` had, every action a line in `calls`); the six copies the finding named and eight more the sweep found (`export.test.ts` ×4, `keeping`, `keys`, `tags`, `updates`, `tests/sync/undo.test.ts`) use it; the chaos test's `step` is `undoable`. Guard: signature `command-context-by-hand`.
 - **Reviewers:** T-6.
 - **Severity:** minor.
 - **Evidence:** the hand-built `{ core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, loaded: NOTHING_LOADED, schema: () => loadSchema(t.ctx) }` at `packages/core/src/commands/commands.test.ts:75`, `:214`, `commands/flags.test.ts:16`, `commands/inbox.test.ts:29`, `commands/sync.test.ts:26`, `packages/core/src/creating-help.test.ts:93`. The `ui` stand-ins are a recording object (`commands.test.ts:60-70`), a `Partial<UiActions>` cast (`sync.test.ts:20-25`), a no-op `Proxy` (`inbox.test.ts:22`). `tests/chaos/replicas.test.ts:55-57` (`step`) re-implements `undoable` (`packages/core/src/commands/undoable.ts:10-15`: `inTx`, then `undo.push`) and drops `notify`.
@@ -1165,7 +1165,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** none.
 
 #### R-198 The chaos tests carry a value nobody reads, check "a second repair writes nothing" on three tables of one device, and skip an impossible case
-- **Status:** open
+- **Status:** done, 2026-10-20: the chaos test counts the edits it ran and refused and fails over half refused; "a second repair writes nothing" is checked on every synced table (`SYNCED_TABLES`, which `tests/sync/harness.ts` now reads too) on every device; `browsers.spec.ts`'s impossible skip went.
 - **Reviewers:** T-7, S-19. (Work committed today, `a8838d18` and `0c71825e`; real all the same.)
 - **Severity:** minor (both).
 - **Evidence:**
@@ -1190,7 +1190,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lesson 3, and R-99's sweep, which searched configs but not tests.
 
 #### R-200 (suspicion) The test core's `task()` makes top-level tasks no write path makes
-- **Status:** open
+- **Status:** done, 2026-10-20: `TestCore.task` runs `createTask` (a top-level task in the Inbox, typed options added to what it inherits); `{ asLeft: true }` writes a row as an older version left it. Four tests depended on `inbox: null` or on a child's options alone: `own-values.test.ts` ×2 and `panes.test.ts` now expect the Inbox the app gives, `task-options.test.ts` uses `asLeft` for the rows it means.
 - **Reviewers:** T-10.
 - **Severity:** minor (**suspicion**: no bug found that it hides).
 - **Evidence:** `TestCore.task` (`packages/core/src/testing.ts:51-58`) calls `createTaskTx`, which stores `inbox: null` unless given (`packages/core/src/tasks.ts:111`). Every top-level task the app or the agent creates goes through `createTask`, which sets `inbox: true` (`packages/core/src/operations/tasks.ts:58`). About 200 `.task({` calls in core, app and sync tests; only 4 pass `inbox: true` in core and sync tests (`inboxWith` does in the app). The chaos test uses `createTask` (`tests/chaos/replicas.test.ts:66`).
@@ -1201,7 +1201,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lesson 9.
 
 #### R-201 Spec IDs given to tests that don't test them, or that never run
-- **Status:** open
+- **Status:** done, 2026-10-20: `e2e-server.test.ts` names no spec ID (tooling); `countsForSpecIds` (over `BY_HAND_TESTS`) in `scripts/lib/paths.ts` leave `tests/chaos/**/*.spec.ts` out of what `spec:check` and `arch:check`'s e2e-only count read (`paths.test.ts`).
 - **Reviewers:** T-11.
 - **Severity:** minor.
 - **Evidence:** `tests/integration/e2e-server.test.ts:5` titles a test of `servesBuiltApp` (which server the e2e tests use) `[SYNC-22]`, the Content-Security-Policy; it counts for [SYNC-22] in `spec:check`. `tests/chaos/browsers.spec.ts` runs only by hand (`package.json` `test:chaos`) but matches `TEST_GLOBS` (`scripts/lib/paths.ts:53`), so `spec:check` counts its IDs as tested, and the e2e-only count (`scripts/arch/e2e-only.ts:9`, `E2E = 'tests/e2e/'`) counts it as a non-e2e test; today it cites only [SYNC-06], which other tests cite too.
@@ -1212,7 +1212,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** none.
 
 #### R-202 "A slow machine" is read raw in four places
-- **Status:** open
+- **Status:** done, 2026-10-20: `SLOW_ENV` and `slowMachine(env)` in `tests/e2e/support/server.ts`, read by `servesBuiltApp`, `playwright.config.ts`, `vitest.config.ts` and `timing.ts`; `e2e-server.test.ts` holds it.
 - **Reviewers:** T-13.
 - **Severity:** minor.
 - **Evidence:** `process.env.E2E_SLOW_MACHINE` is read in `playwright.config.ts:15`, `tests/e2e/support/server.ts:9`, `tests/e2e/support/timing.ts:5` (×5), `vitest.config.ts:38`. `server.ts:6` names `BUILT_ENV` but not the slow one, though its header says it decides "once for the config and the tests".

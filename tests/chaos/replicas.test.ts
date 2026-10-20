@@ -4,9 +4,11 @@ import { CoreError } from '../../packages/core/src/context';
 import { findCycles } from '../../packages/core/src/cycles';
 import { completeTasks, createTask, deleteTasks, changeTags, moveTasks, reopenTasks, updateTask } from '../../packages/core/src/operations/tasks';
 import { purgeTask, restoreTask } from '../../packages/core/src/operations/trash';
-import { inTx, listTrash } from '../../packages/core/src/tasks';
+import { SYNCED_TABLES } from '../../packages/core/src/tables';
+import { listTrash } from '../../packages/core/src/tasks';
+import { undoable } from '../../packages/core/src/commands/undoable';
 import type { Tx } from '../../packages/core/src/tx';
-import { addMockProperties, liveTasks, storedRows, type TestCore } from '../../packages/core/src/testing';
+import { addMockProperties, commandContext, liveTasks, storedRows, type TestCore } from '../../packages/core/src/testing';
 import { replicas, type Replicas } from '../sync/harness';
 
 // The chaos test (ADR 156): three devices of one account go offline and online at random and make
@@ -52,9 +54,9 @@ interface Device {
 /** One random edit, as a command makes it: through an operation inside a transaction, kept for undo. */
 type Edit = (d: Device, r: Random) => Promise<void>;
 
-async function step(d: Device, label: string, write: (tx: Tx) => Promise<unknown>): Promise<void> {
-  d.undo.push({ label, set: await inTx(d.core.ctx, async (tx) => void (await write(tx))) });
-}
+/** As `undoable` runs a command's transaction (R-197): the same function, its notification unheard. */
+const step = (d: Device, label: string, write: (tx: Tx) => Promise<unknown>): Promise<void> =>
+  undoable({ ...commandContext(d.core, { undo: d.undo }).ctx, notify: () => undefined }, label, async (tx) => void (await write(tx)));
 
 const ids = async (d: Device) => (await liveTasks(d.core)).map((t) => t.id);
 const one = async (d: Device, r: Random) => r.pick(await ids(d));
@@ -124,29 +126,31 @@ const WEIGHTS: [keyof typeof EDITS, number][] = [
 const WEIGHED = WEIGHTS.flatMap(([edit, n]) => Array<keyof typeof EDITS>(n).fill(edit));
 
 /** Runs one random edit; a refusal (`CoreError`: a move into its own branch, a row gone meanwhile) is an answer, counted. */
-async function randomEdit(d: Device, r: Random, refused: Record<string, number>): Promise<void> {
+async function randomEdit(d: Device, r: Random, tally: { ran: number; refused: number }): Promise<void> {
   const name = r.pick(WEIGHED)!;
+  tally.ran++;
   try {
     await EDITS[name]!(d, r);
   } catch (e) {
     if (!(e instanceof CoreError)) throw e;
-    refused[name] = (refused[name] ?? 0) + 1;
+    tally.refused++;
   }
 }
+/** More refusals than this share of the edits means an operation refuses what it should take: the run tested little. */
+const MAX_REFUSED = 0.5;
 
-/** Every stored row of every task-shaped table, as one text: what a write would change. */
+/** Every stored row of every synced table (the catalogue's, R-198), as one text: what a write would change. */
 async function rowsText(t: TestCore): Promise<string> {
-  const tables = await Promise.all((['task', 'task_tag', 'task_prop'] as const).map((table) => storedRows(t, table)));
-  return JSON.stringify(tables);
+  return JSON.stringify(await Promise.all(SYNCED_TABLES.map((table) => storedRows(t, table))));
 }
 
 /** `settled()` already holds every device to the same rows in every table; this adds what one device's rows must be. */
 async function checkConverged(sync: Replicas, devices: Device[]): Promise<void> {
   await sync.settled(SETTLE_MS);
   await sync.maintainAll(); // each repairs on its own (cycles, orphans, lifecycle mixes), then they sync
-  const repaired = await rowsText(devices[0]!.core);
+  const repaired = await Promise.all(devices.map((d) => rowsText(d.core)));
   await sync.maintainAll();
-  expect(await rowsText(devices[0]!.core), 'a second repair wrote something (§4 rule 4)').toBe(repaired);
+  for (const [i, d] of devices.entries()) expect(await rowsText(d.core), `a second repair wrote something on ${d.name} (§4 rule 4)`).toBe(repaired[i]);
   const tasks = await storedRows(devices[0]!.core, 'task');
   expect(findCycles(new Map(tasks.map((t) => [t.id as string, t.parent_id as string | null])))).toEqual([]);
   const live = await liveTasks(devices[0]!.core);
@@ -167,19 +171,20 @@ describe('chaos: three devices, random offline periods and concurrent edits', ()
       const devices: Device[] = DEVICES.map((name) => ({ name, core: s.devices[name]!, undo: new UndoStack(), online: true }));
       await addMockProperties(devices[0]!.core);
       await s.settled();
-      const refused: Record<string, number> = {};
+      const tally = { ran: 0, refused: 0 };
       for (let round = 0; round < ROUNDS; round++) {
         for (const d of devices) {
           if (r.next() < TOGGLE) {
             (d.online ? s.offline : s.online)(d.name);
             d.online = !d.online;
           }
-          await randomEdit(d, r, refused);
+          await randomEdit(d, r, tally);
         }
         await new Promise((resolve) => setTimeout(resolve, r.below(MAX_PAUSE_MS)));
       }
       for (const d of devices.filter((x) => !x.online)) s.online(d.name);
       await checkConverged(s, devices);
+      expect(tally.refused, `${tally.refused} of ${tally.ran} edits refused`).toBeLessThanOrEqual(tally.ran * MAX_REFUSED);
       expect((await liveTasks(devices[0]!.core)).length, 'the run made too few tasks to test anything').toBeGreaterThan(5);
     });
   }
