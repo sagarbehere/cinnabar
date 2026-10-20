@@ -2,9 +2,9 @@ import { applyChanges, type Change } from '@cinnabar/filter';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { inTx } from './tasks';
-import { updateProperty } from './operations/properties';
+import { createProperty, updateProperty } from './operations/properties';
 import { propertyByKey } from './query';
-import { addMockProperties, createTestCore, optionId, readTask, runOp } from './testing';
+import { addMockProperties, createTestCore, optionId, readTask, runOp, writtenElsewhere } from './testing';
 import { applyChangesTx } from './into-view';
 
 // [DROP-01] The rules' one interpreter in core (R-56): what a drop writes is what filter's prediction says.
@@ -62,32 +62,50 @@ describe('a drop writes what the rules predict (R-56)', () => {
 
 describe('a drop that moves the task writes what the rules predict (R-171, ADR 158)', () => {
   /** What the task shows, inherited values included, and where it is. */
-  const MOVED = ['parent_id', 'inbox', 'someday', 'due_date', 'deadline', 'context', 'tags'] as const;
+  const MOVED = ['parent_id', 'inbox', 'someday', 'due_date', 'deadline', 'context', 'blocked', 'tags'] as const;
+  const FLAGS: readonly string[] = ['inbox', 'someday', 'blocked'];
   const shown = (row: Record<string, unknown>) => Object.fromEntries(MOVED.map((f) => {
     const v = row[f];
     if (Array.isArray(v)) return [f, v.length ? [...(v as string[])].sort() : null];
-    return [f, f === 'inbox' || f === 'someday' ? v === true : (v ?? null)]; // [FILT-16] a yes/no not set reads as no
+    return [f, FLAGS.includes(f) ? v === true : (v ?? null)]; // [FILT-16] a yes/no not set reads as no
   }));
 
-  it('[DROP-01] [TREE-15] random changes with a move, on a task under a random branch: what is written is what applyChanges gives', async () => {
+  it('[DROP-01] [TREE-15] [DATA-40] random changes with a move, on a task under a random branch or a synced loop: what is written is what applyChanges gives', async () => {
     const t = createTestCore();
     await addMockProperties(t);
+    const blocked = await runOp(t, createProperty, { key: 'blocked', name: 'Blocked', type: 'boolean' });
+    await runOp(t, updateProperty, { id: blocked, edit: { inherited: true } });
     await runOp(t, updateProperty, { id: propertyByKey(await t.schema(), 'context', { flagged: false }).id, edit: { inherited: true } });
     const s0 = await t.schema();
     const [laptop, phone] = ['Laptop', 'Phone'].map((l) => optionId(s0, 'context', l)) as [string, string];
-    const x = await t.task({ title: 'X', inbox: true, due_date: '2026-10-01', props: { context: [laptop] } });
-    const y = await t.task({ title: 'Y', inbox: false, someday: true, deadline: '2026-10-09' });
+    const x = await t.task({ title: 'X', inbox: true, due_date: '2026-10-01', props: { context: [laptop], blocked: true } });
+    const y = await t.task({ title: 'Y', inbox: false, someday: true, deadline: '2026-10-09', props: { blocked: false } });
+    const l1 = await t.task({ title: 'L1', inbox: true, props: { context: [phone] } });
+    const l2 = await t.task({ title: 'L2', parentId: l1 });
+    await writtenElsewhere(t, 'task', l1, { parent_id: l2 }); // L1 ⇄ L2, as sync can leave them ([TREE-08])
     const flag = fc.option(fc.boolean(), { nil: undefined });
     const date = fc.constantFrom('2026-10-02', '2026-10-20');
+    const yesNo = (field: string) => fc.oneof(fc.boolean().map((value) => ({ field, action: 'set' as const, value })), fc.constant({ field, action: 'clear' as const }));
     const change: fc.Arbitrary<Change> = fc.oneof(
-      fc.constantFrom(x, y).map((value) => ({ field: 'parent_id', action: 'set' as const, value })),
+      fc.constantFrom(x, y, l1).map((value) => ({ field: 'parent_id', action: 'set' as const, value })),
       fc.constant({ field: 'parent_id', action: 'clear' as const }),
-      fc.constantFrom('inbox', 'someday').chain((field) => fc.oneof(fc.boolean().map((value) => ({ field, action: 'set' as const, value })), fc.constant({ field, action: 'clear' as const }))),
+      fc.constantFrom('inbox', 'someday', 'blocked').chain(yesNo),
       fc.constantFrom('due_date', 'deadline').chain((field) => fc.oneof(date.map((value) => ({ field, action: 'set' as const, value })), fc.constant({ field, action: 'clear' as const }))),
       fc.constantFrom(laptop, phone).map((value) => ({ field: 'context', action: 'add' as const, value })),
       fc.constantFrom(laptop, phone).map((value) => ({ field: 'context', action: 'remove' as const, value })),
+      fc.constant({ field: 'context', action: 'clear' as const }),
     );
-    const start = fc.record({ parent: fc.constantFrom(null, x, y), inbox: flag, someday: flag, due: fc.option(date, { nil: undefined }) });
+    type Start = { parent: string | null; inbox?: boolean | undefined; someday?: boolean | undefined; due?: string | undefined };
+    const start: fc.Arbitrary<Start> = fc.record({ parent: fc.constantFrom(null, x, y, l1), inbox: flag, someday: flag, due: fc.option(date, { nil: undefined }) });
+    const remove = (value: string): Change => ({ field: 'context', action: 'remove', value });
+    const add = (value: string): Change => ({ field: 'context', action: 'add', value });
+    const examples: [Start, Change[]][] = [ // the review's counterexamples (F1 of d829d9b): an emptied list, then an add
+      [{ parent: x }, [remove(laptop), add(phone)]],
+      [{ parent: null }, [remove(laptop), { field: 'parent_id', action: 'set', value: x }, add(phone)]],
+      [{ parent: x }, [{ field: 'context', action: 'clear' }, add(phone)]],
+      [{ parent: null }, [{ field: 'parent_id', action: 'set', value: l1 }, add(laptop)]],
+      [{ parent: x }, [{ field: 'parent_id', action: 'set', value: y }, { field: 'blocked', action: 'set', value: true }]],
+    ];
     await fc.assert(fc.asyncProperty(start, fc.array(change, { minLength: 1, maxLength: 5 }), async (init, changes) => {
       const id = await t.task({
         title: 'Task', parentId: init.parent, ...(init.inbox === undefined ? {} : { inbox: init.inbox }),
@@ -97,6 +115,6 @@ describe('a drop that moves the task writes what the rules predict (R-171, ADR 1
       const predicted = applyChanges(await readTask(t, id), changes, s.invert);
       await inTx(t.ctx, (tx) => applyChangesTx(tx, t.ctx, s, { taskId: id, changes }));
       expect(shown(await readTask(t, id))).toEqual(shown(predicted));
-    }), { numRuns: 80 });
+    }), { numRuns: 150, examples });
   });
 });

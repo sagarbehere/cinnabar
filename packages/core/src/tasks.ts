@@ -196,8 +196,8 @@ export async function setPropertyTx(
 }
 
 /**
- * The own yes/no values a move writes, decided by the step that moves the task (a view's rules, ADR 158), in
- * place of what the move alone leaves: by built-in field, and by property id (stored as a value's JSON).
+ * The own yes/no values the step that moves the task decided (a view's rules, ADR 158), laid over what the
+ * move alone leaves for the inherited yes/no fields it finds when it writes: by built-in field, and by property id.
  */
 export interface SettledFlags {
   task: Partial<Record<FlagField, boolean | null>>;
@@ -219,7 +219,7 @@ export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, to: { par
     }
   }
   const moved = ((current.parent_id as string | null) ?? null) !== parentId;
-  const flags = moved ? (to.flags ? settledFlags(to.flags) : await rebasedFlags(ctx, id, parentId)) : null;
+  const flags = moved ? settledOver(await rebasedFlags(ctx, id, parentId), to.flags) : null;
   await tx.update('task', id, { parent_id: parentId, order_key: await taskPositionKey(tx, ctx, { parent: parentId, position, id }), ...flags?.task });
   for (const [propertyId, value] of flags?.props ?? []) {
     await tx.upsert('task_prop', taskPropId(ctx, id, propertyId), { task_id: id, property_id: propertyId, value, ...revived('task_prop') });
@@ -251,10 +251,15 @@ async function inheritedValue(ctx: CoreContext, id: string, own: string): Promis
   return row?.v ?? null;
 }
 
-/** Settled yes/no values in the form `rebasedFlags` gives: a column's 1, 0 or null; a property's value as JSON text. */
-function settledFlags(flags: SettledFlags): { task: Row; props: [PropId, SqlValue][] } {
-  const task: Row = Object.fromEntries(Object.entries(flags.task).map(([f, v]) => [f, v === null || v === undefined ? null : v ? 1 : 0]));
-  return { task, props: [...flags.props].map(([p, v]) => [p, v === null ? null : JSON.stringify(v)]) };
+/**
+ * The yes/no values a move writes: what [TREE-15] leaves (`rebasedFlags`, read now), with the values the step
+ * settled laid over it, each in its stored form (a column's 1, 0 or null; a property's value as JSON text).
+ */
+function settledOver(rebased: { task: Row; props: [PropId, SqlValue][] }, flags: SettledFlags | undefined): { task: Row; props: [PropId, SqlValue][] } {
+  if (!flags) return rebased;
+  const task: Row = { ...rebased.task };
+  for (const [f, v] of Object.entries(flags.task)) if (f in task) task[f] = v === null || v === undefined ? null : v ? 1 : 0;
+  return { task, props: rebased.props.map(([p, v]) => [p, flags.props.has(p) ? (flags.props.get(p) == null ? null : JSON.stringify(flags.props.get(p))) : v]) };
 }
 
 /**

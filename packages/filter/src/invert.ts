@@ -6,7 +6,7 @@ import {
 import type { CompileContext } from './compile';
 import { resolveRelDate, resolveRelRange } from './dates';
 import { evaluateFilter, type TaskRow } from './evaluate';
-import { findField, isMultiValue, ownColumn, rankColumn, type FieldInfo } from './fields';
+import { findField, fromColumn, isMultiValue, ownColumn, rankColumn, type FieldInfo } from './fields';
 import { optionRank } from './resolve';
 
 /** One change to a task. Values are resolved (relative dates are already concrete dates). */
@@ -202,15 +202,12 @@ export function applyChanges(row: TaskRow, changes: readonly Change[], ctx: Inve
   const next: TaskRow = { ...row };
   const move = changes.filter((c) => c.field === 'parent_id').at(-1); // the last one wins, as in the write
   if (move && movesTask(next, move)) moveTo(next, move.action === 'set' ? (move.value as string) : null, ctx);
-  const unset = new Set<string>(); // inherited fields the changes leave the task without a value of its own
   for (const c of changes) {
     if (c.field === 'parent_id') continue;
-    const emptied = applyOne(next, c, ctx);
-    if (!ctx.inheritedFields.includes(c.field)) continue;
-    if (emptied) unset.add(c.field);
-    else unset.delete(c.field);
+    // A field left without a value of the task's own shows what its parent passes down from then on, so a
+    // later change in the step starts from that, as `afterRules` writes it ([DATA-31], [DATA-40], ADR 158).
+    if (applyOne(next, c, ctx) && ctx.inheritedFields.includes(c.field)) inheritAgain(next, c.field, ctx);
   }
-  inheritAgain(next, unset, ctx);
   return next;
 }
 
@@ -232,14 +229,12 @@ function applyOne(next: TaskRow, c: Change, ctx: InvertContext): boolean {
  * [INV-26] A field the task no longer holds itself shows what its parent passes down, as `tasks_v` would
  * show it; at the top level, nothing (a yes/no: no) (ADR 158).
  */
-function inheritAgain(next: TaskRow, fields: ReadonlySet<string>, ctx: InvertContext): void {
+function inheritAgain(next: TaskRow, name: string, ctx: InvertContext): void {
   const passed = typeof next.parent_id === 'string' ? ctx.inheritedUnder(next.parent_id) : {};
-  for (const name of fields) {
-    const field = findField(ctx, name);
-    const nothing = field?.type === 'boolean' ? false : field && isMultiValue(field.type) ? [] : null;
-    [next[name], next[ownColumn(name)]] = [passed[name] ?? nothing, null];
-    if (field?.type === 'select') next[rankColumn(name)] = next[name] == null ? null : optionRank(field, next[name] as Literal);
-  }
+  const field = findField(ctx, name);
+  const nothing = field?.type === 'boolean' ? false : field && isMultiValue(field.type) ? [] : null;
+  [next[name], next[ownColumn(name)]] = [passed[name] ?? nothing, null];
+  if (field?.type === 'select') next[rankColumn(name)] = next[name] == null ? null : optionRank(field, next[name] as Literal);
 }
 
 /**
@@ -251,13 +246,20 @@ function moveTo(next: TaskRow, parent: string | null, ctx: InvertContext): void 
   next.parent_id = parent;
   next.ancestor_ids = parent ? [parent, ...(ctx.ancestorIdsOf(parent) ?? [])] : [];
   next.depth = next.ancestor_ids.length;
-  const passed = parent === null ? {} : ctx.inheritedUnder(parent);
+  const passed = parent === null ? null : ctx.inheritedUnder(parent);
   for (const name of ctx.inheritedFields) {
     const field = findField(ctx, name);
-    if (field?.type === 'boolean') {
-      if (parent === null) next[ownColumn(name)] = next[name] ?? null;
-      else [next[name], next[ownColumn(name)]] = [passed[name] ?? false, null];
-    } else next[name] = next[ownColumn(name)] ?? passed[name] ?? null;
+    if (field?.type === 'boolean') rebaseFlag(next, name, passed);
+    else next[name] = next[ownColumn(name)] ?? passed?.[name] ?? null;
     if (field?.type === 'select') next[rankColumn(name)] = next[name] == null ? null : optionRank(field, next[name] as Literal);
   }
+}
+
+/**
+ * [TREE-15] A yes/no field after a move: under a parent (`passed`, what it passes down), its own value cleared;
+ * at the top level (null), what it showed becomes its own, where a task up its chain held one, as the write does.
+ */
+function rebaseFlag(next: TaskRow, name: string, passed: Readonly<Record<string, unknown>> | null): void {
+  if (passed) [next[name], next[ownColumn(name)]] = [passed[name] ?? false, null];
+  else next[ownColumn(name)] = next[fromColumn(name)] == null ? null : (next[name] ?? null);
 }

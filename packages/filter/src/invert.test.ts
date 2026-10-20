@@ -203,8 +203,10 @@ describe('a move changes what the task inherits ([INV-26], [TREE-15], ADR 158)',
   it('[TREE-15] the parent change applies first, whatever its place in the list; at the top level a yes/no keeps its value, as its own', () => {
     const moved = applyChanges(task({ inbox: true, inbox__own: true }), [{ field: 'inbox', action: 'set', value: true }, { field: 'parent_id', action: 'set', value: 't2' }], invertCtx);
     expect(moved).toMatchObject({ parent_id: 't2', inbox: true, someday: true });
-    const top = applyChanges(task({ parent_id: 't1', ancestor_ids: ['t1'], inbox: true, inbox__own: null, due_date: '2026-10-01', due_date__own: null }), [{ field: 'parent_id', action: 'clear' }], invertCtx);
+    const top = applyChanges(task({ parent_id: 't1', ancestor_ids: ['t1'], inbox: true, inbox__own: null, inbox__from: 't1', due_date: '2026-10-01', due_date__own: null }), [{ field: 'parent_id', action: 'clear' }], invertCtx);
     expect(top).toMatchObject({ parent_id: null, inbox: true, inbox__own: true, due_date: null });
+    const nothingHeld = applyChanges(task({ parent_id: 't1', ancestor_ids: ['t1'], someday: false, someday__own: null, someday__from: null }), [{ field: 'parent_id', action: 'clear' }], invertCtx);
+    expect(nothingHeld).toMatchObject({ someday: false, someday__own: null }); // no task up the chain held one: still none of its own
   });
 
   it('[TREE-15] a parent change to the task\'s own parent is no move', () => {

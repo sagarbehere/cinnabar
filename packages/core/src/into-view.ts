@@ -12,6 +12,7 @@ import {
   addTagTx, completeTaskTx, createTaskTx, moveTaskTx, openSubtasksBelow, removeTagTx, reopenTaskTx, setFlagTx, setPropertyTx, updateTaskTx,
   type CompletionChoice, type NewTask, type SettledFlags, type SubtaskChoice, type TaskPatch,
 } from './tasks';
+import { MAX_DEPTH } from './tree';
 import type { Tx } from './tx';
 import { viewBranch } from './view-branch';
 import { viewNeedsRepair, type View } from './views';
@@ -199,6 +200,8 @@ async function passedDown(ctx: CoreContext, schema: Schema, parentId: string | n
   const [row] = await ctx.storage.query({ sql: `${withTasksView(ctx, schema)} SELECT * FROM tasks_v WHERE id = ?`, params: [parentId] });
   if (!row) return {};
   const parent = decodeTaskRow(row, schema);
+  // A child of a task in or below a loop, or past MAX_DEPTH, inherits nothing ([TREE-08]), as `inheritedUnder` says.
+  if (parent.ancestor_ids === undefined || parent.ancestor_ids.length >= MAX_DEPTH) return {};
   const fields = [...schema.inherited, ...schema.properties.filter((p) => p.inherited).map((p) => p.key)];
   return Object.fromEntries(fields.map((f) => [f, parent[f] ?? null]));
 }

@@ -48,7 +48,7 @@ export const keyTakeoverText = (newKey: string, views: readonly string[]): strin
   `${plural(views.length, 'view uses', 'views use')} \`${newKey}\` and will start using this property: ${views.join(', ')}.`;
 
 // ---------------------------------------------------------------------------
-// Stored values (read by `stored-values.ts`)
+// Who uses an option (values read by `storedValues`, `stored-values.ts`)
 
 export async function optionUsers(ctx: CoreContext, p: PropertyDef, optionId: string): Promise<number> {
   return (await storedValues(ctx, p)).filter(({ value }) => (Array.isArray(value) ? value.includes(optionId) : value === optionId)).length;
