@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseQuickEntry, quickFields, type QuickEntryContext } from './quick-entry';
+import { NO_TITLE_TEXT, parseQuickEntry, quickFields, type QuickEntryContext } from './quick-entry';
 import { fixtureDefs, propertyDef } from './testing';
 
 // The fixture's properties, with a two-word option for Context, and one field of each other type.
@@ -23,9 +23,10 @@ describe('quick entry: title and fields', () => {
   it('[CMD-36] plain text is just a title', () => {
     expect(parse('Buy milk')).toEqual({ title: 'Buy milk', values: { tags: [], props: {} }, spans: [] });
   });
-  it('[CMD-36] nothing left for the title gives an empty title', () => {
+  it('[CMD-36] nothing left for the title gives an empty title, which the summary line words', () => {
     expect(parse('#calls tomorrow').title).toBe('');
     expect(parse('Someday').title).toBe('');
+    expect(NO_TITLE_TEXT).toBe('Needs a title');
   });
 });
 

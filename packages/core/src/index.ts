@@ -63,7 +63,7 @@ export { displayOutline, type Outline, type OutlineItem } from './display';
 export { FILTER_HELP, FILTER_HELP_NOTES, type HelpSection } from './filter-help';
 export { plural } from './plural';
 export { allProperties, FLAGGED_KEY_TEXT, findProperty, findPropertyByKey, loadSchema, paletteTasks, type PropertyDef, queryTasks, type Schema } from './query';
-export { parseQuickEntry, type QuickEntry, type QuickField, quickFields, type QuickSpan, type QuickValues } from './quick-entry';
+export { NO_TITLE_TEXT, parseQuickEntry, type QuickEntry, type QuickField, quickFields, type QuickSpan, type QuickValues } from './quick-entry';
 export { type CompletionItem, completionItems } from './completion';
 export { previewRowEdit, type RowEdit } from './row-edit';
 export { followParentText, holdsOwn, inheritedFrom, inheritedLists, ownValues, parentFlags, type OwnValues } from './own-values';

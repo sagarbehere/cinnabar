@@ -102,7 +102,7 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
         <!-- [UI-66] Each tag is a link to its tasks; "+" (or "Add tags") opens the tag picker. -->
         <span v-if="task.tags.length" class="tags">
           <button v-for="t in task.tags" :key="t" type="button" class="tag" :title="tagLinkTitle(t)" @click="emit('tag', t)">#{{ t }}</button>
-          <CommandButton command="task.setTags" label="Add or remove tags" class="add-tag bare-button" aria-label="Add or remove tags">
+          <CommandButton command="task.setTags" label="Add or remove tags" icon class="add-tag bare-button">
             <Icon name="plus" :size="14" />
           </CommandButton>
         </span>

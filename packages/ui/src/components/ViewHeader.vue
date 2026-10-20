@@ -27,7 +27,7 @@ defineProps<{
       <CommandButton command="view.quickFilter" icon class="options bare-button" :class="{ on: quickOn }" :aria-pressed="quickOn ? 'true' : 'false'">
         <Icon name="list-filter" :size="17" />
       </CommandButton>
-      <CommandButton command="view.edit" label="View options" class="options bare-button" aria-label="View options"><Icon name="options" :size="17" /></CommandButton>
+      <CommandButton command="view.edit" label="View options" icon class="options bare-button"><Icon name="options" :size="17" /></CommandButton>
     </template>
   </ScreenHeader>
 </template>

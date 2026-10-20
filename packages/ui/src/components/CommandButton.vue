@@ -10,7 +10,7 @@ const props = defineProps<{
   command: K;
   /** The tooltip's name, before the key, when it isn't the command's title (Q77: a label that is the title isn't written again). */
   label?: string | undefined;
-  /** The button shows only an icon: the name is its accessible name too. */
+  /** The button shows only an icon (or a short form of its name): the name is its accessible name too. */
   icon?: boolean | undefined;
   /** ADR 138: typed by `command`; optional even when it needs them, and with a union of commands checked against them all (a prop can't be either by command; `controlRunner`). */
   args?: CommandArgs[K];

@@ -144,7 +144,7 @@ export async function createAppStore(o: AppOptions) {
   const { sidebarViews, jumpKey } = sidebarJumps(state, keyOf);
 
   /** [UI-04] [CMD-45] [VIEW-17] The sidebar, the list's header and the notice above it (`state/chrome.ts`). */
-  const { sidebar, viewNotice, countText, header } = createChrome({ state, core, schema, view, sidebarViews, jumpKey, titleOf });
+  const { sidebar, viewNotice, countText, header } = createChrome({ state, core, schema, view, sidebarViews, jumpKey });
 
   /** [UI-69] The row editor (`state/row-editor.ts`). */
   const rowEditor = createRowEditor({ state, schema, loadTags: () => loadTags() });

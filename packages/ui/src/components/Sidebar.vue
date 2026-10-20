@@ -112,7 +112,7 @@ function onContextMenu(e: MouseEvent) {
       <CommandButton command="view.new" label="New view" class="new-view bare-button"><Icon name="plus" :size="15" />New view</CommandButton>
       <div class="sync">
         <!-- [UI-76] Its full words are its name and tooltip; the short ones also go to a live region that stays in place, so they're announced. -->
-        <CommandButton command="sync.status" :label="syncTitle(sync)" class="sync-status bare-button" :aria-label="syncTitle(sync)">
+        <CommandButton command="sync.status" :label="syncTitle(sync)" icon class="sync-status bare-button">
           <SyncDot :tone="sync.tone" /><span v-if="sync.short" class="sync-short">{{ sync.short }}</span>
         </CommandButton>
         <span class="visually-hidden" aria-live="polite">{{ sync.short ?? '' }}</span>
@@ -126,7 +126,7 @@ function onContextMenu(e: MouseEvent) {
             <Icon name="trash" :size="15" />
             <span v-if="trashCount" class="badge" aria-hidden="true">{{ badge(trashCount) }}</span>
           </CommandButton>
-          <CommandButton command="settings.open" label="Settings" class="footer-icon bare-button" :class="{ on: screen === 'settings' }" aria-label="Settings">
+          <CommandButton command="settings.open" label="Settings" icon class="footer-icon bare-button" :class="{ on: screen === 'settings' }">
             <Icon name="settings" :size="15" />
           </CommandButton>
         </span>

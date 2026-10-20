@@ -54,8 +54,11 @@ export interface QuickSpan {
   counts: boolean;
 }
 
+/** [CMD-36] [UI-68] What the summary line says when no title is left: Enter creates nothing. */
+export const NO_TITLE_TEXT = 'Needs a title';
+
 export interface QuickEntry {
-  /** The text without the recognised parts; '' means "Needs a title" ([CMD-36]). */
+  /** The text without the recognised parts; '' means `NO_TITLE_TEXT` ([CMD-36]). */
   title: string;
   values: QuickValues;
   /** Left to right. */

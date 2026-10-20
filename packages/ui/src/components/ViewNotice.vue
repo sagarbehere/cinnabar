@@ -7,7 +7,7 @@ import type { IconName } from '../logic/icons';
 import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
 
-defineProps<{ message: string; icon: IconName; actions: readonly { id: BareCommandId; label: string }[] }>();
+defineProps<{ message: string; icon: IconName; actions: readonly BareCommandId[] }>();
 </script>
 
 <template>
@@ -15,7 +15,7 @@ defineProps<{ message: string; icon: IconName; actions: readonly { id: BareComma
     <Icon :name="icon" :size="15" class="icon" />
     <span class="message">{{ message }}</span>
     <span class="actions">
-      <CommandButton v-for="a in actions" :key="a.id" :command="a.id" :label="a.label" class="action">{{ a.label }}</CommandButton>
+      <CommandButton v-for="id in actions" :key="id" v-slot="{ label }" :command="id" class="action">{{ label }}</CommandButton>
     </span>
   </div>
 </template>

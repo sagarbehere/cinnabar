@@ -1,5 +1,5 @@
 // [UI-68] [CMD-43] Quick entry in the entry row: the summary line and the completion lists.
-import { asChanged, completionItems, formatValue, inheritedLists, ownValues, quickFields, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit } from '@cinnabar/core';
+import { asChanged, completionItems, NO_TITLE_TEXT, formatValue, inheritedLists, ownValues, quickFields, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit } from '@cinnabar/core';
 import { builtinName, DATE_FIELDS, FLAG_FIELDS, typeLabel, type TaskRow } from '@cinnabar/filter';
 import { formatDayDate } from './format';
 
@@ -22,8 +22,8 @@ function builtinParts(v: QuickValues, today: string): SummaryPart[] {
   return [...dates, ...v.tags.map((t): SummaryPart => ({ value: `#${t}`, kind: 'tag' })), ...flags];
 }
 
-/** [UI-68] [CMD-44] How the summary line starts: the verb before the title, or what it says with no title left ([CMD-36]). */
-export const summaryLead = (editing: boolean): { verb: string; noTitle: string } => ({ verb: editing ? 'Saves' : 'Creates', noTitle: 'Needs a title' });
+/** [UI-68] [CMD-44] How the summary line starts: the verb before the title, or core's words with no title left ([CMD-36]). */
+export const summaryLead = (editing: boolean): { verb: string; noTitle: string } => ({ verb: editing ? 'Saves' : 'Creates', noTitle: NO_TITLE_TEXT });
 
 /** [UI-68] What Enter will create or save: the title and the fields' parts. */
 export interface QuickSummary {

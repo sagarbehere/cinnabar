@@ -20,7 +20,6 @@ export interface ChromeDeps {
   /** [UI-61] [CMD-45] A view's ⌘1–9 key. */
   jumpKey: (id: string) => string | undefined;
   /** A command's title as shown. */
-  titleOf: (id: string) => string;
 }
 
 /** The screens the sidebar's footer opens, its icon lit while one is open ([UI-60], [UI-62], [UI-64]). */
@@ -79,7 +78,7 @@ export function createChrome(d: ChromeDeps) {
     const message = branchNoticeText({ state: b.state, title: b.title });
     const ids: BareCommandId[] = b.state === 'gone' ? ['view.delete'] : [...(b.state === 'trash' ? ['view.restoreTask' as const] : []), ...(v!.pinned ? ['view.unpin' as const] : []), 'view.delete'];
     const icon: IconName = b.state === 'done' ? 'check' : b.state === 'trash' ? 'trash' : 'blocked';
-    return { message, icon, actions: ids.map((id) => ({ id, label: d.titleOf(id) })) };
+    return { message, icon, actions: ids }; // each a CommandButton, labelled by its command's title
   });
 
   /** [UI-04] "12 tasks", the sidebar's count, or "3 of 12 tasks" while the quick filter narrows the view ([UI-59]). */

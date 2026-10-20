@@ -69,14 +69,14 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
     await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
     expect(store.viewNotice.value).toEqual({
       message: expect.stringMatching(/Plan trip.*\.$/), icon: 'check',
-      actions: [{ id: 'view.unpin', label: 'Unpin from sidebar' }, { id: 'view.delete', label: 'Delete view' }],
+      actions: ['view.unpin', 'view.delete'],
     });
     await store.run('view.unpin');
-    expect(store.viewNotice.value?.actions.map((a) => a.id)).toEqual(['view.delete']);
+    expect(store.viewNotice.value?.actions).toEqual(['view.delete']);
     await store.run('view.pin');
 
     await store.run('task.delete', undefined, store.on([ids[0]!]));
-    expect(store.viewNotice.value).toMatchObject({ icon: 'trash', actions: [{ id: 'view.restoreTask', label: 'Restore task' }, { id: 'view.unpin' }, { id: 'view.delete' }] });
+    expect(store.viewNotice.value).toMatchObject({ icon: 'trash', actions: ['view.restoreTask', 'view.unpin', 'view.delete'] });
     expect(saved(store)[0]).toMatchObject({ finished: { state: 'trash' } });
 
     await store.run('help.shortcuts');
@@ -86,7 +86,7 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
     await store.run('trash.open');
     await store.run('trash.empty');
     await store.run('detail.close');
-    expect(store.viewNotice.value).toMatchObject({ icon: 'blocked', actions: [{ id: 'view.delete' }] }); // pinned, but gone: only Delete
+    expect(store.viewNotice.value).toMatchObject({ icon: 'blocked', actions: ['view.delete'] }); // pinned, but gone: only Delete
     expect(store.viewNotice.value?.actions).toHaveLength(1);
   });
 
