@@ -2,7 +2,7 @@
 // not only the first (two "Set do date" in a row once looked like "nothing changed"), and a task
 // leaving a date group stays under its heading while it counts down.
 import type { Page } from '@playwright/test';
-import { APP, expect, test } from './support/fixtures';
+import { expect, openApp, test } from './support/fixtures';
 import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane as pane } from './support/rows';
@@ -26,8 +26,7 @@ async function setWhenAndLinger(page: Page, title: string, option: RegExp) {
 }
 
 test('[UI-46] [UI-17] edits linger every time: Anytime → Upcoming → clear → Anytime again', async ({ page }) => {
-  await page.goto(`${APP}&linger=${LINGER}`);
-  await expect(page.getByRole('treeitem').first()).toBeVisible();
+  await openApp(page, { linger: LINGER });
   await page.keyboard.press(`${mod}+4`);
   await expect(screenTitle(page)).toHaveText('Anytime');
   await setWhenAndLinger(page, 'Clean up photo library', /Tomorrow/);
@@ -43,8 +42,7 @@ test('[UI-46] [UI-17] edits linger every time: Anytime → Upcoming → clear �
 });
 
 test('[UI-17] a task whose date is cleared in Upcoming stays under its day heading while it counts down', async ({ page }) => {
-  await page.goto(`${APP}&linger=${lingerMs(5000)}`);
-  await expect(page.getByRole('treeitem').first()).toBeVisible();
+  await openApp(page, { linger: lingerMs(5000) });
   await page.keyboard.press(`${mod}+3`);
   await expect(screenTitle(page)).toHaveText('Upcoming');
   const headingAbove = (title: string) =>

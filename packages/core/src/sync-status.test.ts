@@ -19,6 +19,12 @@ describe('what the sync status says (ADR 143)', () => {
     expect(shown({ state: 'synced', syncedAt: NOW - 120_000 })).toMatchObject({ tone: 'synced', short: null, words: 'Synced 2m ago', lastSynced: null });
   });
 
+  it('[UI-76] a test may shorten the wait (`?lostGrace=`); without one it is 5 seconds', () => {
+    const lost: SyncStatus = { state: 'lost', since: NOW - 500, syncedAt: null };
+    expect(syncShown({ relay: RELAY, paused: false, status: lost, now: NOW, ago, lostGraceMs: 500 }).tone).toBe('attention');
+    expect(shown(lost)).toMatchObject({ tone: 'syncing', changesAt: NOW - 500 + LOST_GRACE_MS });
+  });
+
   it('[UI-76] a lost connection reads as syncing for 5 seconds, then as the relay out of reach, with what to check ([UI-77])', () => {
     const lost: SyncStatus = { state: 'lost', since: NOW - LOST_GRACE_MS + 1, syncedAt: NOW - 7_200_000 };
     expect(shown(lost)).toMatchObject({ tone: 'syncing', short: null, words: 'Syncing…', changesAt: NOW + 1 });

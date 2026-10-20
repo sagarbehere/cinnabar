@@ -29,5 +29,8 @@ export const pastDoubleClick = (ms = scaledMs(DOUBLE_CLICK_MS)) => ms + scaledMs
 /** [CMD-33] Past the click guard after a row leaves: a click counts again by then. */
 export const pastClickGuard = () => scaledMs(CLICK_GUARD_MS + AFTER);
 
-/** [UI-76] Past a lost connection's wait, with room for a connection to a closed port on this machine to fail first. */
-export const pastLostGrace = () => scaledMs(LOST_GRACE_MS + 1_000);
+/** [UI-76] A test-only wait for a lost connection (`?lostGrace=`), scaled on a slow machine like the countdowns. */
+export const lostGraceMs = (ms: number) => scaledMs(ms);
+
+/** [UI-76] Past a lost connection's wait (`ms`: the app's, or a test's shorter one), with room for a connection to a closed port on this machine to fail first. */
+export const pastLostGrace = (ms = scaledMs(LOST_GRACE_MS)) => ms + scaledMs(1_000);

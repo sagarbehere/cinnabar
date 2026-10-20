@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { APP, expect, test } from './support/fixtures';
+import { expect, openApp, test } from './support/fixtures';
 import { filterBy, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
@@ -82,8 +82,7 @@ test.describe('quick filter', () => {
   });
 
   test('[UI-59] a task that stops matching the typed filter lingers, marked as hidden by it', async ({ page }) => {
-    await page.goto(`${APP}&linger=${lingerMs(1500)}`);
-    await expect(page.getByRole('treeitem').first()).toBeVisible();
+    await openApp(page, { linger: lingerMs(1500) });
     await filterBy(page, '#calls');
     await row(page, electrician).click();
     await page.keyboard.press('#');

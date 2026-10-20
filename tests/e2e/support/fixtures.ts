@@ -61,11 +61,15 @@ export async function goToApp(page: Page, url: string = APP): Promise<void> {
 }
 
 /**
- * The app with the fixture and, for tests that wait for them, shorter waits: `linger`, the countdowns
- * (`?linger=`); `dblclick`, the wait for a second click (`?dblclick=`).
+ * The app with the fixture (`empty`: a new install's, `EMPTY_APP`) and, for tests that wait for them, shorter waits:
+ * `linger`, the countdowns (`?linger=`); `dblclick`, the wait for a second click (`?dblclick=`); `lostGrace`, how long a
+ * lost connection reads as syncing (`?lostGrace=`). The one way to put the dev hooks in the URL (R-193).
  */
-export async function openApp(page: Page, o: { linger?: number; dblclick?: number } = {}): Promise<void> {
-  await goToApp(page, `${APP}${o.linger ? `&linger=${o.linger}` : ''}${o.dblclick ? `&dblclick=${o.dblclick}` : ''}`);
+export async function openApp(page: Page, o: { linger?: number; dblclick?: number; lostGrace?: number; empty?: boolean } = {}): Promise<void> {
+  const hooks = ([['linger', o.linger], ['dblclick', o.dblclick], ['lostGrace', o.lostGrace]] as const).filter(([, ms]) => ms).map(([name, ms]) => `&${name}=${ms}`).join('');
+  if (!o.empty) return goToApp(page, `${APP}${hooks}`);
+  await page.goto(`${EMPTY_APP}${hooks}`);
+  await expect(page.getByRole('tree')).toBeFocused(); // started: the list has the keys
 }
 
 /** [CMD-06] Watches for trusted mouse and pointer events, from the page's first script; `mouseUsed` reads them. */
@@ -97,8 +101,7 @@ export const test = base.extend<{ app: Page; keyboardOnly: Page; keyboardOnlyEmp
   },
   keyboardOnlyEmpty: async ({ page }, use) => {
     await watchMouse(page);
-    await page.goto(EMPTY_APP);
-    await expect(page.getByRole('tree')).toBeFocused(); // started: the list has the keys
+    await openApp(page, { empty: true });
     await use(page);
     expect(await mouseUsed(page), 'the mouse was used').toEqual([]);
   },

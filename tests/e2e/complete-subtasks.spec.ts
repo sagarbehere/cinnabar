@@ -40,17 +40,6 @@ test.describe('completing a task with open subtasks (ADR 044)', () => {
     await expect(toast(page)).toContainText(`Completed “Evolu spike” and ${n} subtasks`);
     await expect(row(page, 'iOS persistence test')).toHaveCount(0);
   });
-
-  test('[TREE-11] several selected tasks: one question for all of them, with "Only these"', async ({ app: page }) => {
-    await row(page, 'Evolu spike').click();
-    await row(page, 'Call electrician about the inverter').click({ modifiers: [mod] });
-    await page.keyboard.press('x');
-    await expect(dialog(page)).toContainText(/Complete 2 tasks and their \d+ open subtasks\?/);
-    await expect(dialog(page).getByRole('button', { name: /Only these/ })).toBeVisible();
-    await dialog(page).getByRole('button', { name: /Only these/ }).click();
-    await expect(toast(page)).toContainText('Completed 2 tasks');
-    await expect(row(page, 'iOS persistence test').getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
-  });
 });
 
 test.describe('a view of a finished branch (ADR 044)', () => {

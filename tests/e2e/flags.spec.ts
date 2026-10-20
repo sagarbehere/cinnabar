@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { enterTasks, pickerOpen } from './support/entry';
+import { pickerOpen } from './support/entry';
 import { expect, openApp, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { screenTitle } from './support/landmarks';
@@ -60,16 +60,5 @@ test.describe('Inbox and Someday for several tasks', () => {
     await expect(item).toContainText('E');
     await item.click();
     await expect(row(page, 'Buy printer paper')).toHaveCount(0, { timeout: LINGER * 4 });
-  });
-
-  test('[UI-44] a subtask set to No still offers its parent’s value: “As parent (yes)”, not “Not set (no)”', async ({ page }) => {
-    await inbox(page);
-    await enterTasks(page, ['Plan the trip', 'Tab Book flights'], 'n'); // the parent holds Inbox: yes; the subtask follows
-    await row(page, 'Book flights').dblclick();
-    const menu = taskPane(page).getByRole('combobox', { name: /Inbox/ });
-    await expect(menu.locator('option').last()).toHaveText('As parent (yes)');
-    await menu.selectOption('no');
-    await expect(menu).toHaveValue('no');
-    await expect(menu.locator('option').last()).toHaveText('As parent (yes)');
   });
 });

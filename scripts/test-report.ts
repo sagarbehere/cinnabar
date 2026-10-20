@@ -57,7 +57,7 @@ for (const tier of ['fast', 'full'] as const) {
     lines.push(`  end-to-end tests: ${count} now, ${firstCount} at the start of the period (no total budget)`);
     lines.push(`  their cost: now ${cost(last)}; at the start ${cost(rs[0] as RunRecord)}`);
     const steps = stepTrends(rs);
-    lines.push(steps.length ? `  steps (median of the first and last five timed runs): ${steps.map((s) => `${s.name} ${fmt(s.first)} → ${fmt(s.last)}`).join(', ')}` : '  steps: not timed yet (full runs time each step since R-191)');
+    lines.push(steps.length ? `  steps (median of the first and last five timed runs): ${steps.map((s) => `${s.name} ${fmt(s.first)} → ${fmt(s.last)}${s.runs < 10 ? ` (few timed runs yet: ${s.runs}; the ends overlap)` : ''}`).join(', ')}` : '  steps: not timed yet (full runs time each step since R-191)');
   }
 }
 

@@ -39,7 +39,7 @@ Before each commit: `npm run verify:fast` (the `pre-commit` hook refuses a tree 
 `npm run verify` (everything) | `verify:fast` (before a commit) | `verify:quick` (all but Evolu, E2E, visual) | `verify:commit` (full run of a commit in `~/cinnabar-verify`) | `test` | `test:evolu` | `test:perf` | `test:report` | `e2e` | `visual` (`-- --update`) | `story` | `dev`
 `arch:check` | `arch:ratchet` | `review:record -- <result.json>` | `spec:check` | `phase:exit` | `docs:gen` | `docs:check` | `gen` | `bench` | `schema:snapshot`
 macOS app: `cd apps/app && npx tauri build --debug --bundles app` (or `npx tauri dev`); with `APPLE_SIGNING_IDENTITY` set, a stable signature (ADR 154).
-Dev URL hooks: `?seed=fixture&today=2026-09-27`, `?seed=large`, `?linger=1500`, `?dblclick=100`.
+Dev URL hooks: `?seed=fixture&today=2026-09-27`, `?seed=large`, `?linger=1500`, `?dblclick=100`, `?lostGrace=500`.
 
 ## Done checklist (in every summary)
 `arch:check`'s baseline total and its change · the sweep (if any) · review findings deferred (backlog ids) · spec IDs touched · tests added or changed · CHANGELOG entry · ADRs · lessons changed · open questions · `npm run test:report`: time and trend, escapes, flaky tests.

@@ -36,19 +36,24 @@ async function showsTag(page: Page, tag: string) {
 }
 
 test.describe('the tag picker', () => {
-  test('[CMD-34] Enter completes a prefix to the existing tag; "Create" comes last', async ({ app: page }) => {
+  test('[CMD-34] [DATA-38] a word that can’t be a tag says why and Enter does nothing; Enter completes a prefix to the existing tag, "Create" last', async ({ app: page }) => {
     await allTasks(page);
     await row(page, PHOTOS).click();
     await page.keyboard.press('#');
     await pickerOpen(page, 'Tags');
-    await page.keyboard.type('adm');
+    const field = page.getByRole('combobox', { name: 'Tags' });
+    await page.keyboard.type('r&d');
+    await expect(page.getByRole('option')).toHaveText(['A tag can’t contain “&”']);
+    await page.keyboard.press('Enter');
+    await expect(field).toHaveValue('r&d');
+    await field.fill('adm');
     const options = page.getByRole('option');
     await expect(options.first()).toHaveText(/#admin/);
     await expect(options.last()).toHaveText('Create #adm');
     await page.keyboard.press('Enter');
     await page.keyboard.press('Escape');
     await expect(row(page, PHOTOS)).toContainText('#admin');
-    await expect(row(page, PHOTOS).getByRole('button', { name: '#adm', exact: true })).toHaveCount(0);
+    await expect(row(page, PHOTOS).getByRole('button', { name: /^#/ })).toHaveCount(2); // #home and #admin: not #adm, nor r&d
   });
 
   test('[CMD-34] a space or a comma separates tags: Enter adds them all, completed', async ({ app: page }) => {
@@ -63,19 +68,6 @@ test.describe('the tag picker', () => {
     await expect(page.getByRole('combobox', { name: 'Tags' })).toHaveValue('');
     await page.keyboard.press('Escape');
     for (const tag of ['home', 'vps', 'sync', 'errands']) await expect(row(page, PHOTOS).getByRole('button', { name: `#${tag}`, exact: true })).toBeVisible();
-  });
-
-  test('[CMD-34] [DATA-38] a word that can’t be a tag says why, and Enter does nothing', async ({ app: page }) => {
-    await allTasks(page);
-    await row(page, PHOTOS).click();
-    await page.keyboard.press('#');
-    await pickerOpen(page, 'Tags');
-    await page.keyboard.type('r&d');
-    await expect(page.getByRole('option')).toHaveText(['A tag can’t contain “&”']);
-    await page.keyboard.press('Enter');
-    await expect(page.getByRole('combobox', { name: 'Tags' })).toHaveValue('r&d');
-    await page.keyboard.press('Escape');
-    await expect(row(page, PHOTOS).getByRole('button', { name: /^#/ })).toHaveText(['#home']);
   });
 });
 

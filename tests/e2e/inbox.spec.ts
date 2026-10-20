@@ -19,10 +19,10 @@ test.describe('Inbox and leaving a view', () => {
     await expect(row(page, 'Buy printer paper')).toBeVisible(); // flagged in the fixture ([DATA-28])
     // [CMD-27] One entry: a task, then Tab for a subtask of it, then Tab again for one under that.
     await enterTasks(page, ['Plan the trip', 'Tab Book flights', 'Tab Pack'], 'n');
-    await page.waitForTimeout(LINGER * 2); // nothing is leaving
     await expect(row(page, 'Plan the trip')).toHaveAttribute('aria-level', '1');
     await expect(row(page, 'Book flights')).toHaveAttribute('aria-level', '2');
     await expect(row(page, 'Pack')).toBeVisible();
+    await expect(page.locator('[role=treeitem].leaving')).toHaveCount(0); // drawn, and nothing is leaving: a task that leaves is marked when drawn
 
     // Undated, so in Anytime too ([VIEW-12], ADR 020); "Mark processed" (E) takes the branch out of the Inbox.
     await page.keyboard.press(`${mod}+4`);
@@ -101,19 +101,6 @@ test.describe('Inbox and leaving a view', () => {
     await expect(row(page, 'Buy printer paper')).toBeVisible();
   });
 
-  test('[UI-46] undo during the countdown keeps the edited task in the view', async ({ page }) => {
-    await open(page);
-    await page.keyboard.press(`${mod}+1`);
-    const task = row(page, 'Buy printer paper');
-    await task.click();
-    await page.keyboard.press('e');
-    await expect(task).toContainText('→ Anytime');
-    await page.keyboard.press(`${mod}+z`);
-    await expect(task).not.toContainText('→');
-    await page.waitForTimeout(LINGER * 2);
-    await expect(task).toBeVisible();
-  });
-
   test('[UI-46] moving a task to another view removes it at once', async ({ page }) => {
     await open(page);
     await page.keyboard.press(`${mod}+1`);
@@ -143,15 +130,6 @@ test.describe('Inbox and leaving a view', () => {
     await notes.blur();
     await expect(task.locator('.remaining')).toHaveClass(/running/);
     await expect(task).toHaveCount(0, { timeout: LINGER * 4 });
-  });
-
-  test('[UI-17] leaving the view ends every countdown', async ({ page }) => {
-    await open(page);
-    await row(page, 'Call electrician about the inverter').click();
-    await page.keyboard.press('x');
-    await page.keyboard.press(`${mod}+4`);
-    await page.keyboard.press(`${mod}+2`);
-    await expect(row(page, 'Call electrician about the inverter')).toHaveCount(0);
   });
 
   test('[UI-42] [CMD-20] a new task that belongs elsewhere is shown with its destination, then leaves', async ({ page }) => {

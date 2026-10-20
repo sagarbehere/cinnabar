@@ -39,6 +39,8 @@ export interface SyncDeps extends Pick<SectionDeps, 'core' | 'post' | 'run' | 'r
   toast: (text: string) => void;
   /** [UI-40] Asks the browser to keep the data (ADR 148), outside the queue; nothing in the desktop app. */
   askToKeep: () => void;
+  /** [UI-76] How long a lost connection reads as syncing, when a test shortens it (`devTimings`). */
+  lostGraceMs?: number;
 }
 
 export function createSync(d: SyncDeps) {
@@ -107,7 +109,7 @@ export function createSync(d: SyncDeps) {
     if (state.sync.relay === null) state.sync.holdsTasks = (await heldTaskCount(d.core)) > 0;
   }
 
-  const { shown } = createSyncStatus({ state, watch: d.account.watchSyncStatus });
+  const { shown } = createSyncStatus({ state, watch: d.account.watchSyncStatus, ...(d.lostGraceMs ? { lostGraceMs: d.lostGraceMs } : {}) });
   d.onRefresh(reload); // [UI-23] the empty list's hint
   return { actions, ui, phrase: d.account.phrase, accountId: d.account.accountId, shown, deviceCode };
 }

@@ -1,5 +1,5 @@
 // Development and end-to-end test hooks (dev builds only): ?today=YYYY-MM-DD fixes the date,
-// ?seed=fixture|large fills an empty database through core (ADR 050), ?linger and ?dblclick shorten waits, and
+// ?seed=fixture|large fills an empty database through core (ADR 050), ?linger, ?dblclick and ?lostGrace shorten waits, and
 // `window.__reads` lets end-to-end tests read what was stored through core (ADR 049).
 import { clockOnDay, exportData, loadSchema, ownValues, queryTasks, systemClock, type Clock, type CoreContext, type ExportFile } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
@@ -44,13 +44,15 @@ export function devClock(): Clock {
 
 /**
  * Shorter waits for tests: `?linger=1500`, the countdowns of tasks that leave a view ([UI-17]);
- * `?dblclick=100`, the wait for a second click ([UI-55], [UI-69]).
+ * `?dblclick=100`, the wait for a second click ([UI-55], [UI-69]); `?lostGrace=500`, how long a lost connection reads
+ * as syncing ([UI-76]).
  */
-export function devTimings(): { lingerMs?: number; doubleClickMs?: number } {
+export function devTimings(): { lingerMs?: number; doubleClickMs?: number; lostGraceMs?: number } {
   const of = (name: string) => (import.meta.env.DEV ? Number(new URLSearchParams(location.search).get(name)) : 0);
   const linger = of('linger');
   const dblclick = of('dblclick');
-  return { ...(linger > 0 ? { lingerMs: linger } : {}), ...(dblclick > 0 ? { doubleClickMs: dblclick } : {}) };
+  const lostGrace = of('lostGrace');
+  return { ...(linger > 0 ? { lingerMs: linger } : {}), ...(dblclick > 0 ? { doubleClickMs: dblclick } : {}), ...(lostGrace > 0 ? { lostGraceMs: lostGrace } : {}) };
 }
 
 /** `?seed=fixture` or `?seed=large` fills an empty database, through core (ADR 050). Development builds only. */

@@ -39,7 +39,7 @@ const problemWords = (problem: SyncProblem, detail: string) =>
  * (`none` with a relay), and while a lost connection is younger than `LOST_GRACE_MS`; synced; can't reach the relay
  * (lost, refused or offline alike, ADR 142, ADR 143); the problem that stopped it; or a change skipped.
  */
-export function syncShown(o: { relay: string | null; paused: boolean; status: SyncStatus; now: number; ago: (at: number) => string }): SyncShown {
+export function syncShown(o: { relay: string | null; paused: boolean; status: SyncStatus; now: number; ago: (at: number) => string; lostGraceMs?: number }): SyncShown {
   const shown = (tone: SyncTone, words: string, more: Partial<SyncShown> = {}): SyncShown =>
     ({ tone, words, short: null, lastSynced: null, hint: null, changesAt: null, ...more });
   const { status } = o;
@@ -53,7 +53,7 @@ export function syncShown(o: { relay: string | null; paused: boolean; status: Sy
     case 'syncing':
       return shown('syncing', 'Syncing…', { lastSynced });
     case 'lost': {
-      const showsAt = status.since + LOST_GRACE_MS;
+      const showsAt = status.since + (o.lostGraceMs ?? LOST_GRACE_MS); // a test shortens it (`?lostGrace=`)
       if (o.now < showsAt) return shown('syncing', 'Syncing…', { lastSynced, changesAt: showsAt });
       return shown('attention', LOST.words, { short: LOST.short, lastSynced, hint: LOST_HINT });
     }

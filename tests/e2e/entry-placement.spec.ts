@@ -8,8 +8,10 @@ import { row } from './support/rows';
 import { screenTitle, viewEditor } from './support/landmarks';
 
 const ENTRY = '[entry]';
-/** How long the order is recorded from Enter on: a flicker comes in the first frames, the settled list after them. */
+/** The longest the order is recorded from Enter on: a flicker comes in the first frames, the settled list after them. */
 const WATCH_MS = 1500;
+/** It stops sooner once the task is drawn and the order has held for this many frames. */
+const STEADY_FRAMES = 20;
 
 /** The list as drawn, top to bottom: task titles, and ENTRY for the entry row. */
 const drawn = (page: Page) =>
@@ -26,21 +28,26 @@ async function enterInPlace(page: Page, title: string, { rowStays = false } = {}
   const before = await drawn(page);
   await page.keyboard.type(title);
   // Record the order on every frame from Enter on, to catch a flicker, not only the end state.
-  await page.evaluate(({ entry, input, t, ms }) => {
+  await page.evaluate(({ entry, input, t, ms, frames }) => {
     const w = window as unknown as { __frames: number[]; __watching: boolean };
     w.__frames = [];
     w.__watching = true;
     const t0 = performance.now();
+    let last = '';
+    let steady = 0;
     const tick = () => {
       const order = [...document.querySelectorAll('[role=tree] .slot')]
         .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
         .map((el) => ([...el.querySelectorAll('[role=combobox]')].some((c) => new RegExp(input).test(c.getAttribute('aria-label') ?? '')) ? entry : el.querySelector('.title')?.textContent?.trim() ?? ''));
       if (order.includes(t) && order.includes(entry)) w.__frames.push(order.indexOf(t) - order.indexOf(entry));
-      if (performance.now() - t0 < ms) requestAnimationFrame(tick);
+      const key = order.join('|');
+      steady = order.includes(t) && key === last ? steady + 1 : 0;
+      last = key;
+      if (steady < frames && performance.now() - t0 < ms) requestAnimationFrame(tick);
       else w.__watching = false;
     };
     requestAnimationFrame(tick);
-  }, { entry: ENTRY, input: ENTRY_ROW_NAME, t: title, ms: WATCH_MS });
+  }, { entry: ENTRY, input: ENTRY_ROW_NAME, t: title, ms: WATCH_MS, frames: STEADY_FRAMES });
   await page.keyboard.press('Shift+Enter'); // add it and keep adding (ADR 026)
   await expect(row(page, title)).toBeVisible();
   await entryOpen(page);

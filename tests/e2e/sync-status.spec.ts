@@ -1,13 +1,15 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './support/fixtures';
+import { expect, openApp, test } from './support/fixtures';
 import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { settings, sidebar, toast } from './support/landmarks';
-import { pastLostGrace } from './support/timing';
+import { lostGraceMs, pastLostGrace } from './support/timing';
 
 // [UI-76] [UI-77] The sync status (ADR 143), by keyboard alone, on a new install: local only, then syncing through a
 // port on this machine that nothing listens on, which reads as a relay out of reach once its wait has passed.
 const RELAY = 'ws://127.0.0.1:9';
+/** [UI-76] The lost connection's wait, shortened (`?lostGrace=`): the test checks the words after it, not its length (core's tests do). */
+const LOST_GRACE = lostGraceMs(500);
 
 const status = (page: Page, name: RegExp) => sidebar(page).getByRole('button', { name });
 
@@ -32,6 +34,7 @@ test.describe('the sync status', () => {
   test('[UI-76] [UI-77] local only; Sync status opens Settings → Sync; a relay out of reach says so, with the owner id to copy', async ({ keyboardOnlyEmpty: page, browserName }) => {
     // Playwright's WebKit can't be granted the clipboard; Chromium can, so it checks what was copied.
     if (browserName === 'chromium') await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await openApp(page, { empty: true, lostGrace: LOST_GRACE });
     await expect(status(page, /^Sync is off: this device keeps its data to itself\.$/)).toBeVisible();
     await expect(sidebar(page).getByText('Can’t reach relay')).toHaveCount(0);
 
@@ -42,7 +45,7 @@ test.describe('the sync status', () => {
     await syncThroughRelay(page);
 
     const lost = status(page, /^Can’t reach the relay, or it refused this account\./);
-    await expect(lost).toBeVisible({ timeout: pastLostGrace() });
+    await expect(lost).toBeVisible({ timeout: pastLostGrace(LOST_GRACE) });
     await expect(lost).toHaveText('Can’t reach relay');
     await expect(settings(page).getByText('Can’t reach the relay, or it refused this account.')).toBeVisible();
     await expect(settings(page).getByText('Check the relay’s address, and that its list of owners includes this account’s owner id.')).toBeVisible();

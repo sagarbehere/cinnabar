@@ -49,3 +49,11 @@ Asked and answered in conversation before the delegation (not repeated below): A
   2. **Key names.** (a) Keep the stored names; (b) rename to one case. **Picked (a):** a rename loses what is kept (or needs a migration) for a cosmetic gain; the names are written once each now.
   3. **The old keys.** (a) `relay` and `syncPaused` are read, through readers in the catalogue, only while `sync` was never written; nothing rewritten at start ([§4 rule 4]'s spirit, though local); (b) rewrite them into `sync` at open. **Picked (a):** no write at start, and the next start, pause, resume or removal writes `sync`.
   4. **A join's carry.** (a) Each `'device'` value read through its reader and written into the joined account; one that doesn't read isn't carried (the joined account's default applies); (b) carry the stored text as it is. **Picked (a):** the joined account then holds only what its readers take. ADR 160.
+
+## D7. R-193: which real-time waits go, and whether `e2e-wait-literal` widens
+
+- **Question:** R-193 asks that no e2e test sleep a product constant, with `e2e-wait-literal` widened to catch one passed through a wait helper (marked a suspicion, to check against the corpus first), and names `linger-repeat`'s four rounds as cuttable to two.
+- **Options and picks:**
+  1. **The lost connection's wait.** (a) A dev hook, `?lostGrace=`, like `?linger=`; (b) `page.clock`. **Picked (a):** the status's `since` comes from Evolu's worker, which `page.clock` doesn't drive; the hook threads one optional number through `syncShown`.
+  2. **`linger-repeat`.** (a) Keep its four rounds; (b) two. **Picked (a):** its title is the owner's sequence (Anytime → Upcoming → clear → Anytime again), and the rounds are 1.2 s countdowns, not sleeps.
+  3. **The guard.** (a) Don't widen `e2e-wait-literal`; (b) widen it to a product constant in a wait helper. **Picked (a):** the corpus (`git grep -o "waitForTimeout(…)"`) has five such sleeps, all through `timing.ts` helpers (`pastDoubleClick()`, `pastClickGuard()`, `scaledMs(SYNC_ATTEMPT_MS)`), each a wait no hook shortens; a rule with no instance to catch is a habit, not a guard (rule 11). `e2e-app-url` is added: the URL form recurred (R-106 closed partly).

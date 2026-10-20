@@ -68,9 +68,10 @@ export interface AppOptions {
   textFocused: () => boolean;
   /**
    * Waits a test shortens (`devTimings`): how long a task that stops matching stays in place ([UI-17];
-   * else LINGER_MS) and how long a click waits for a second ([UI-55], [UI-69]; else DOUBLE_CLICK_MS).
+   * else LINGER_MS), how long a click waits for a second ([UI-55], [UI-69]; else DOUBLE_CLICK_MS) and how long a lost
+   * connection reads as syncing ([UI-76]; else LOST_GRACE_MS).
    */
-  timings?: { lingerMs?: number; doubleClickMs?: number };
+  timings?: { lingerMs?: number; doubleClickMs?: number; lostGraceMs?: number };
   /** [DATA-03] Calls `newDay` whenever the clock's date changes (`watchToday`, ADR 073); injected, as the store reads no `document` (ADR 112). */
   watchDay: (newDay: () => void) => void;
   /** Dev only: lets an end-to-end test hold the queue (`exposeQueueHold`, ADR 055); injected, as the store reads no `window` (ADR 112). */
@@ -196,7 +197,7 @@ export async function createAppStore(o: AppOptions) {
     state, core, schema: () => schema.value, showScreen, post, run, runThen, enqueue, listCursor, openView, openViewEditor, jumpKey,
     runControl, tags: { load: loadTags, move: moveTag }, readKeeping: keeping.read, onRefresh,
   });
-  const sync = createSync({ state, core, post, run, runThen, localState: o.localState, account: o.account, toast: (text) => toasts.show(text), openSettings: settings.open, askToKeep: keeping.ask, onRefresh });
+  const sync = createSync({ state, core, post, run, runThen, localState: o.localState, account: o.account, toast: (text) => toasts.show(text), openSettings: settings.open, askToKeep: keeping.ask, onRefresh, ...(o.timings?.lostGraceMs ? { lostGraceMs: o.timings.lostGraceMs } : {}) });
 
   /** [UI-60] Help → Keyboard shortcuts. */
   const shortcutGroups = computed(() => shortcutSheet(registry, o.platform, schema.value ?? NOTHING_LOADED));

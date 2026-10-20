@@ -1,6 +1,6 @@
 // [PROP-18] A saved view that refers to a deleted property ("needs repair", [PROP-12]) must not
 // affect anything else: before this, the list stopped updating altogether.
-import { APP, expect, test } from './support/fixtures';
+import { expect, openApp, test } from './support/fixtures';
 import { entryOpen, filterBy, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
@@ -9,8 +9,7 @@ import { screenTitle, settings, sidebar, viewEditor, viewSubtitle } from './supp
 
 
 test('[PROP-18] with a view that needs repair, the list, counts and leaving a view keep working', async ({ page }) => {
-  await page.goto(`${APP}&linger=${lingerMs(3000)}`);
-  await expect(page.getByRole('treeitem').first()).toBeVisible();
+  await openApp(page, { linger: lingerMs(3000) });
   await page.getByRole('button', { name: 'New view' }).click();
   const editor = viewEditor(page, 'new');
   await expect(editor.getByRole('textbox', { name: 'View name' })).toBeFocused();

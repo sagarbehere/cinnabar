@@ -60,6 +60,12 @@ test.describe('Settings → Properties, changed on another device', () => {
     await expect(list.getByRole('button', { name: /Energy/ })).toHaveCount(0);
     await expect(list.getByRole('button', { name: /Estimate/ })).toHaveAttribute('aria-current', 'true'); // the one after it
     await expect(heading).toHaveText('Estimate');
+    // [UI-74] ↓ moves the cursor and the focus with it, so the next key works too (the cases: list-cursor.test.ts).
+    const current = list.locator('[aria-current="true"]');
+    await current.focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(heading).not.toHaveText('Estimate');
+    await expect(current).toBeFocused();
   });
 });
 
