@@ -21,4 +21,4 @@ Measured on 2026-10-20 (the Mac, the built app, Chromium only, 261 tests, record
 
 ## Consequences
 
-Most full runs (one every few units) skip recording's cost. The map `verify:fast` reads is usually 10 to 16 commits old (a full run at 9 doesn't record, and the next comes a few units later), older after docs-only runs or a failed end-to-end step, which record nothing; past `MAX_MAP_AGE` the chooser runs everything, as before. An older map chooses a little more than a fresher one. The fixture seed's own cost (about 0.6 s per open in Chromium, 0.15 s in WebKit, measured the same day) is B-09's.
+Most full runs (one every few units) skip recording's cost. The map `verify:fast` reads is anywhere from 0 commits old (just recorded) to about 16 (a full run at 9 doesn't record, and the next comes a few units later), older after docs-only runs or a failed end-to-end step, which record nothing; past `MAX_MAP_AGE` the chooser runs everything, as before. An older map chooses a little more than a fresher one. The fixture seed's own cost (about 0.6 s per open in Chromium, 0.15 s in WebKit, measured the same day) is B-09's.
