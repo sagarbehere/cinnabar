@@ -6,8 +6,8 @@ import { CoreError, type CoreContext } from './context';
 import { blankTaskRow, newTaskPlan, planViewRules } from './drop-rules';
 import { sameJson } from './json';
 import { ownValues, type OwnValues } from './own-values';
-import { decodeTaskRow, getTask, propertyByKey, withTasksView, type Schema } from './query';
-import { afterRules, movedFlags, parentAfter } from './rule-changes';
+import { decodeTaskRow, getTask, withTasksView, type Schema } from './query';
+import { afterRules, parentAfter } from './rule-changes';
 import {
   addTagTx, completeTaskTx, createTaskTx, moveTaskTx, openSubtasksBelow, removeTagTx, reopenTaskTx, setFlagTx, setPropertyTx, updateTaskTx,
   type CompletionChoice, type NewTask, type SettledFlags, type SubtaskChoice, type TaskPatch,
@@ -49,11 +49,13 @@ export async function applyChangesTx(tx: Tx, ctx: CoreContext, schema: Schema, i
   const parentId = (row.parent_id as string | null | undefined) ?? null;
   const passed = await passedDown(ctx, schema, parentAfter(changes, parentId));
   const next = afterRules({ own: ownValues(row, schema), parentId, shown: row }, changes, schema, passed);
-  const moving = next.parent !== undefined && next.parent !== parentId;
-  const flags = settled(next.own, schema);
-  if (next.parent !== undefined) await moveTaskTx(tx, ctx, taskId, { parent: next.parent, ...(moving ? { flags: flags.write } : {}) }); // appended last ([INV-11])
+  // The rules decide the yes/no values they name; the move decides the rest when it writes, and says what it wrote,
+  // so the values written after it are the difference from what is there by then ([TREE-15], ADR 157, ADR 158).
+  const flags = ruledFlags(schema, changes);
+  const written = next.parent === undefined ? null : await moveTaskTx(tx, ctx, taskId, { parent: next.parent, flags: flags.decided(next.own) }); // appended last ([INV-11])
+  const was = flags.after(ownValues(row, schema), written);
   const { status, ...rest } = next.fields;
-  await writeOwn(tx, ctx, schema, { taskId, was: moving ? flags.over(next.moved) : next.moved, now: next.own, fields: rest });
+  await writeOwn(tx, ctx, schema, { taskId, was, now: flags.keep(next.own, was), fields: rest });
   await writeStatus(tx, ctx, row, { status, subtasks: input.subtasks });
 }
 
@@ -77,24 +79,35 @@ async function writeOwn(tx: Tx, ctx: CoreContext, schema: Schema, w: { taskId: s
 }
 
 /**
- * The inherited yes/no values the rules leave a moved task: as the move writes them (`write`), and laid over
- * the values the move alone would leave (`over`), so nothing writes them a second time.
+ * The yes/no fields of a drop: the ones its rules name (`decided`: their values, for the move to write), what the
+ * task holds once the move has written its own (`after`), and the rules' values with every field they don't
+ * name left as the move left it (`keep`): each written once, by the move or after it.
  */
-function settled(own: OwnValues, schema: Schema): { write: SettledFlags; over: (moved: OwnValues) => OwnValues } {
-  const fields = movedFlags(schema);
-  const o = own as unknown as Record<string, unknown>;
-  const builtin = fields.filter((f) => FLAG_FIELDS.includes(f as never));
-  const props = fields.filter((f) => !builtin.includes(f));
-  const value = (v: unknown) => (typeof v === 'boolean' ? v : null);
+function ruledFlags(schema: Schema, changes: readonly Change[]) {
+  const named = new Set(changes.map((c) => c.field));
+  const builtin = FLAG_FIELDS.filter((f) => named.has(f));
+  const props = schema.properties.filter((p) => p.type === 'boolean');
+  const yes = (v: unknown) => (typeof v === 'boolean' ? v : null);
   return {
-    write: {
-      task: Object.fromEntries(builtin.map((f) => [f, value(o[f])])),
-      props: new Map(props.map((k): [PropId, boolean | null] => [propertyByKey(schema, k, { flagged: false }).id, value(own.props[k])])),
+    decided: (own: OwnValues): SettledFlags => ({
+      task: Object.fromEntries(builtin.map((f) => [f, yes(own[f])])),
+      props: new Map(props.filter((p) => named.has(p.key)).map((p): [PropId, boolean | null] => [p.id, yes(own.props[p.key])])),
+    }),
+    after: (own: OwnValues, written: SettledFlags | null): OwnValues => {
+      const out = { ...own, tags: [...own.tags], props: { ...own.props } } as OwnValues & Record<string, unknown>;
+      for (const [f, v] of Object.entries(written?.task ?? {})) if (v === null || v === undefined) delete out[f]; else out[f] = v;
+      for (const p of props) {
+        if (!written?.props.has(p.id)) continue;
+        const v = written.props.get(p.id);
+        if (v === null || v === undefined) delete out.props[p.key]; else out.props[p.key] = v;
+      }
+      return out;
     },
-    over: (moved) => {
-      const out = { ...moved, tags: [...moved.tags], props: { ...moved.props } } as OwnValues & Record<string, unknown>;
-      for (const f of builtin) if (o[f] === undefined) delete out[f]; else out[f] = o[f];
-      for (const k of props) if (own.props[k] === undefined) delete out.props[k]; else out.props[k] = own.props[k];
+    keep: (now: OwnValues, was: OwnValues): OwnValues => {
+      const out = { ...now, tags: [...now.tags], props: { ...now.props } } as OwnValues & Record<string, unknown>;
+      const w = was as OwnValues & Record<string, unknown>;
+      for (const f of FLAG_FIELDS) if (!named.has(f)) { if (w[f] === undefined) delete out[f]; else out[f] = w[f]; }
+      for (const p of props) if (!named.has(p.key)) { if (was.props[p.key] === undefined) delete out.props[p.key]; else out.props[p.key] = was.props[p.key]; }
       return out;
     },
   };

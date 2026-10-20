@@ -95,8 +95,11 @@ describe('a drop that moves the task writes what the rules predict (R-171, ADR 1
       fc.constantFrom(laptop, phone).map((value) => ({ field: 'context', action: 'remove' as const, value })),
       fc.constant({ field: 'context', action: 'clear' as const }),
     );
-    type Start = { parent: string | null; inbox?: boolean | undefined; someday?: boolean | undefined; due?: string | undefined };
-    const start: fc.Arbitrary<Start> = fc.record({ parent: fc.constantFrom(null, x, y, l1), inbox: flag, someday: flag, due: fc.option(date, { nil: undefined }) });
+    type Start = { parent: string | null; inbox?: boolean | undefined; someday?: boolean | undefined; due?: string | undefined; context?: string | undefined; blocked?: boolean | undefined };
+    const start: fc.Arbitrary<Start> = fc.record({
+      parent: fc.constantFrom(null, x, y, l1), inbox: flag, someday: flag, due: fc.option(date, { nil: undefined }),
+      context: fc.option(fc.constantFrom(laptop, phone), { nil: undefined }), blocked: flag,
+    });
     const remove = (value: string): Change => ({ field: 'context', action: 'remove', value });
     const add = (value: string): Change => ({ field: 'context', action: 'add', value });
     const examples: [Start, Change[]][] = [ // the review's counterexamples (F1 of d829d9b): an emptied list, then an add
@@ -110,6 +113,7 @@ describe('a drop that moves the task writes what the rules predict (R-171, ADR 1
       const id = await t.task({
         title: 'Task', parentId: init.parent, ...(init.inbox === undefined ? {} : { inbox: init.inbox }),
         ...(init.someday === undefined ? {} : { someday: init.someday }), ...(init.due ? { due_date: init.due } : {}),
+        props: { ...(init.context ? { context: [init.context] } : {}), ...(init.blocked === undefined ? {} : { blocked: init.blocked }) },
       });
       const s = await t.schema();
       const predicted = applyChanges(await readTask(t, id), changes, s.invert);

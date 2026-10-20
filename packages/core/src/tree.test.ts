@@ -85,7 +85,7 @@ describe('walking the task tree', () => {
     /** Moves `id` to the top level and returns its Someday before and after. */
     const moveToTop = async (t: TestCore, id: string) => {
       const before = (await readTask(t, id))?.someday;
-      await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, id, { parent: null }));
+      await inTx(t.ctx, async (tx) => void (await moveTaskTx(tx, t.ctx, id, { parent: null })));
       return { before, after: (await readTask(t, id))?.someday };
     };
 
@@ -124,7 +124,7 @@ describe('walking the task tree', () => {
       const c = await t.task({ title: 'C', parentId: b });
       await writtenElsewhere(t, 'task_prop', taskPropId(t.ctx, b, urgent), { task_id: b, property_id: urgent, value: 'yes', isDeleted: 0 }); // not JSON
       expect((await readTask(t, c))?.urgent).toBe(true);
-      await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, c, { parent: null }));
+      await inTx(t.ctx, async (tx) => void (await moveTaskTx(tx, t.ctx, c, { parent: null })));
       expect((await readTask(t, c))?.urgent).toBe(true);
     });
 

@@ -206,10 +206,10 @@ export interface SettledFlags {
 
 /**
  * [TREE-02], [TREE-03], [TREE-04], [TREE-07] Moves the task under `to.parent`, at `to.position` (last by default).
- * Under a new parent its inherited yes/no values are `to.flags` when given, else what [TREE-15] leaves; either
- * way written once with the move (ADR 157).
+ * Under a new parent its inherited yes/no values are what [TREE-15] leaves, with `to.flags` laid over them, written
+ * once with the move (ADR 157); it returns them (null: no new parent, nothing rebased).
  */
-export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, to: { parent: string | null; position?: Position; flags?: SettledFlags }): Promise<void> {
+export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, to: { parent: string | null; position?: Position; flags?: SettledFlags }): Promise<SettledFlags | null> {
   const { parent: parentId, position = 'last' } = to;
   const current = await liveTask(ctx, id);
   if (parentId !== null) {
@@ -224,6 +224,13 @@ export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, to: { par
   for (const [propertyId, value] of flags?.props ?? []) {
     await tx.upsert('task_prop', taskPropId(ctx, id, propertyId), { task_id: id, property_id: propertyId, value, ...revived('task_prop') });
   }
+  return flags && writtenFlags(flags);
+}
+
+/** The yes/no values a move wrote, read back from their stored forms: what a step that writes more after it diffs against. */
+function writtenFlags(flags: { task: Row; props: [PropId, SqlValue][] }): SettledFlags {
+  const yes = (v: SqlValue) => (v === null ? null : v === 1 || v === 'true');
+  return { task: Object.fromEntries(Object.entries(flags.task).map(([f, v]) => [f, yes(v as SqlValue)])), props: new Map(flags.props.map(([p, v]) => [p, yes(v)])) };
 }
 
 /**

@@ -14,8 +14,6 @@ export interface AfterRules {
   parent?: string | null;
   /** The other task fields a rule sets or clears (`status`, `do_time`, …), as stored. */
   fields: Record<string, string | null>;
-  /** The task's own values as the move leaves them, before the other changes: what a writer diffs against. */
-  moved: OwnValues;
 }
 
 /** A task where the rules find it: its own values, its parent, and what it shows (a `tasks_v` row, or a new task's blank row). */
@@ -43,7 +41,7 @@ export function afterRules(task: TaskAt, changes: readonly Change[], schema: Rul
   const named = changes.some((c) => c.field === 'parent_id');
   const parent = parentAfter(changes, task.parentId);
   const moved = parent !== task.parentId ? rebased(task, parent, schema) : copyOwn(task.own);
-  const next: AfterRules = { own: copyOwn(moved), fields: {}, moved, ...(named ? { parent } : {}) };
+  const next: AfterRules = { own: moved, fields: {}, ...(named ? { parent } : {}) };
   for (const c of changes) if (c.field !== 'parent_id') applyChange(next, c, schema.properties.find((p) => p.key === c.field), passed);
   return next;
 }
@@ -51,7 +49,7 @@ export function afterRules(task: TaskAt, changes: readonly Change[], schema: Rul
 const copyOwn = (own: OwnValues): OwnValues => ({ ...own, tags: [...own.tags], props: { ...own.props } });
 
 /** The inherited yes/no fields: the built-ins switched on, by name, and inherited yes/no properties, by key. */
-export const movedFlags = (schema: RuleSchema): string[] =>
+const movedFlags = (schema: RuleSchema): string[] =>
   [...schema.inherited.filter(isFlagField), ...schema.properties.filter((p) => p.inherited && p.type === 'boolean').map((p) => p.key)];
 
 /**

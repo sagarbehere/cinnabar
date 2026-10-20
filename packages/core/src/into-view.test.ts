@@ -1,11 +1,13 @@
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
-import { applyViewToTasksTx, matchingIds } from './into-view';
+import { applyChangesTx, applyViewToTasksTx, matchingIds } from './into-view';
 import { updateProperty } from './operations/properties';
 import { createTask } from './operations/tasks';
+import { setInherited } from './operations/settings';
 import { createView } from './operations/views';
 import { propertyByKey } from './query';
 import { parseQuickEntry, quickTaskFields } from './quick-entry';
+import { inTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, readTask, runOp, type TestCore } from './testing';
 import { getView } from './views';
 
@@ -37,6 +39,22 @@ describe('a view whose rules move the task (R-171, ADR 158)', () => {
     expect(result).toMatchObject([{ outcome: 'changed' }]);
     expect(await matches(t, view, a)).toBe(true);
   });
+});
+
+describe('a drop planned on a schema older than the step (D2, review F1 of f37ab59)', () => {
+  // The schema is read, then Inbox is switched to inherited or not elsewhere, then the drop runs on the old schema.
+  for (const [was, now] of [[true, false], [false, true]] as const) {
+    it(`[TREE-15] [DROP-01] a rule's own Inbox yes is written once, whatever the move finds (inherited ${was} → ${now})`, async () => {
+      const t = createTestCore();
+      await inTx(t.ctx, (tx) => setInherited(tx, t.ctx, { field: 'inbox', inherited: was }));
+      const y = await t.task({ title: 'Home', inbox: false });
+      const a = await t.task({ title: 'Book the train', inbox: false });
+      const old = await t.schema();
+      await inTx(t.ctx, (tx) => setInherited(tx, t.ctx, { field: 'inbox', inherited: now }));
+      await inTx(t.ctx, (tx) => applyChangesTx(tx, t.ctx, old, { taskId: a, changes: [{ field: 'parent_id', action: 'set', value: y }, { field: 'inbox', action: 'set', value: true }] }));
+      expect(await readTask(t, a)).toMatchObject({ parent_id: y, inbox: true, inbox__own: true });
+    });
+  }
 });
 
 describe('a typed option on a new task adds to what it inherits ([DATA-31], R-172, ADR 158)', () => {
