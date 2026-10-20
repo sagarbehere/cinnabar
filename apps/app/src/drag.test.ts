@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readTask } from '@cinnabar/core/testing';
 import { inboxWith, type TestStore } from './state/testing';
 
 type Store = TestStore['store'];
@@ -20,7 +21,7 @@ describe('dragging onto the sidebar (ADR 112)', () => {
   it('[UI-19] [DROP-05] each view says what a drop there would change; one that can’t take tasks, or this task, fades', async () => {
     const { store, ids } = await inboxWithPinned();
     store.startDrag(ids[1]!, 0, 0);
-    await store.idle(); // the drag starts in its turn
+    await store.idle(); // what it drags is decided in its turn
     expect(targetsByName(store)).toMatchObject({
       Inbox: { ok: true, text: 'Already in Inbox: nothing changes.' },
       Today: { ok: true, text: 'do → Sun 27 Sep' },
@@ -30,10 +31,9 @@ describe('dragging onto the sidebar (ADR 112)', () => {
       Calls: { ok: false, text: '' }, // [DROP-07] not a drop target, though this task already matches it
     });
     store.cancelDrag();
-    await store.idle();
 
     store.startDrag(ids[0]!, 0, 0); // its own view: under itself is no change that makes it match
-    await store.idle(); // the drag starts in its turn
+    await store.idle(); // what it drags is decided in its turn
     expect(targetsByName(store)['Plan trip']).toEqual({ ok: false, text: '' });
   });
 
@@ -43,7 +43,7 @@ describe('dragging onto the sidebar (ADR 112)', () => {
     store.select(ids[1]!, 'toggle');
     await store.idle();
     store.startDrag(ids[1]!, 0, 0);
-    await store.idle(); // the drag starts in its turn
+    await store.idle(); // what it drags is decided in its turn
     expect(targetsByName(store).Today).toEqual({ ok: true, text: 'do → Sun 27 Sep (for each of 2 tasks)' });
     expect(targetsByName(store)['Plan trip']).toEqual({ ok: false, text: '' }); // judged on the first dragged in list order: Plan trip, onto its own view
   });
@@ -53,7 +53,35 @@ describe('dragging onto the sidebar (ADR 112)', () => {
     const unloaded = await core.task({ title: 'Pack', inbox: true });
     await store.idle();
     store.startDrag(unloaded, 0, 0);
-    await store.idle(); // the drag starts in its turn
+    await store.idle(); // what it drags is decided in its turn
     expect(store.state.drag!.targets).toEqual({});
+  });
+});
+
+describe('the drag as a gesture, its tasks decided in their turn (ADR 055, R-153)', () => {
+  it('[UI-18] [DROP-01] with the queue busy, the drag starts and ends at once, and a drop on a view still lands once its turn comes', async () => {
+    let post: (job: () => Promise<void>, name: string) => void = () => undefined;
+    const { store, core, ids } = await inboxWith(['Call mum'], { exposeQueue: (p) => (post = p) });
+    await store.loadRows(ids); // as the list does
+    const today = store.state.views.find((v) => v.name === 'Today')!.id;
+    let release = (): void => undefined;
+    const held = new Promise<void>((r) => (release = r));
+    post(() => held, 'Hold the queue'); // a synced refresh, say
+    store.startDrag(ids[0]!, 0, 0);
+    expect(store.state.drag?.ids).toEqual([ids[0]]); // drawn and holding the keys at once
+    store.dragOver(10, 10, { viewId: today, x: 10, y: 10 });
+    const dropped = store.endDrag();
+    expect(store.state.drag).toBeNull(); // the keys are the list's again at once
+    release();
+    await dropped;
+    await store.idle();
+    expect((await readTask(core, ids[0]!)).do_date).toBe(store.state.today);
+  });
+
+  it('[UI-18] a drag from a row that is gone by its turn drags nothing', async () => {
+    const { store } = await inboxWith(['Call mum']);
+    store.startDrag('gone', 0, 0);
+    await store.idle();
+    expect(store.state.drag).toBeNull();
   });
 });

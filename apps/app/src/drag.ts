@@ -49,20 +49,28 @@ function dropTargets(d: DragDeps, ids: string[]): Record<string, { ok: boolean; 
 }
 
 /**
- * The drag starts, in its turn: the selection if the row is part of it, else just that row, as the clicks queued
- * before it left them (a ⌘-click just before counts). The press that starts it has ended the entry row ([CMD-27]).
+ * The drag starts at once, as a gesture: the pressed row follows the pointer, and the keys go to the drag. Which
+ * tasks it drags is decided in its turn (ADR 055): the selection if the row is part of it, else just that row, as
+ * the clicks queued before it left them (a ⌘-click just before counts); the sidebar's targets with it. The press that
+ * starts it has ended the entry row ([CMD-27]).
  */
 export function startDrag(d: DragDeps, id: string, x: number, y: number): void {
+  const origin = d.listRows().find((r) => r.kind === 'task' && r.id === id);
+  d.state.drag = { ids: [id], rows: draggedSubtree(d.listRows(), [id]), originDepth: origin?.kind === 'task' ? origin.depth : 0, startX: x, x, y, over: null, targets: {} };
+  const drag = d.state.drag; // the reactive one, which the drop holds too
   d.post(() => {
+    if (drag.cancelled) return;
     const chosen = d.state.selection.includes(id) ? d.state.selection : [id];
-    if (!d.state.selection.includes(id)) d.selectNow(id, 'replace');
     const ids = [...new Set(d.navigable().map(taskOfKey))].filter((x) => chosen.includes(x));
-    const origin = d.listRows().find((r) => r.kind === 'task' && r.id === id);
-    d.state.drag = {
-      ids, rows: draggedSubtree(d.listRows(), ids), originDepth: origin?.kind === 'task' ? origin.depth : 0, startX: x, x, y,
-      over: null, targets: dropTargets(d, ids),
-    };
-  }, 'Start the drag');
+    if (!ids.length) { // a refresh took the row away meanwhile: no drag, nor its drop
+      drag.cancelled = true;
+      if (d.state.drag === drag) d.state.drag = null;
+      return;
+    }
+    if (!d.state.selection.includes(id)) d.selectNow(id, 'replace');
+    Object.assign(drag, { ids, rows: draggedSubtree(d.listRows(), ids), targets: dropTargets(d, ids), decided: true });
+    if (drag.over?.kind === 'view' && !drag.targets[drag.over.viewId]?.ok) drag.over = null; // over a view that turns out not to take them
+  }, 'Decide what the drag moves');
 }
 
 export type DragPoint = { viewId: string; x: number; y: number } | { gap: number; hovered: number; indent: number } | null;
@@ -80,7 +88,7 @@ export function dragOver(d: DragDeps, x: number, y: number, target: DragPoint): 
   drag.x = x;
   drag.y = y;
   if (!target) drag.over = null;
-  else if ('viewId' in target) drag.over = drag.targets[target.viewId]?.ok ? { kind: 'view', ...target } : null;
+  else if ('viewId' in target) drag.over = !drag.decided || drag.targets[target.viewId]?.ok ? { kind: 'view', ...target } : null; // undecided: the drop checks
   else {
     const drop = listDropAt(d.listRows(), {
       gap: target.gap, hovered: target.hovered, depth: drag.originDepth + Math.round((x - drag.startX) / target.indent),
@@ -90,23 +98,32 @@ export function dragOver(d: DragDeps, x: number, y: number, target: DragPoint): 
   }
 }
 
-/** The drop, after the drag's start: on a row, or on a view ([DROP-01], the same path as "Move to…"); either acts on the dragged tasks. */
+/**
+ * The drop: where the pointer was released, as drawn then; a job after the decision of what the drag moves. On a
+ * row, or on a view ([DROP-01], the same path as "Move to…"); either acts on the dragged tasks.
+ */
 export function endDrag(d: DragDeps): Promise<void> {
+  const drag = d.state.drag;
+  d.state.drag = null;
+  const over = drag?.over;
+  if (!drag || !over) return Promise.resolve();
   return d.enqueue(async () => {
-    const drag = d.state.drag;
-    d.state.drag = null;
-    if (!drag?.over) return;
-    if (drag.over.kind === 'list') {
-      const { targetId, placement } = drag.over.drop;
+    if (drag.cancelled) return;
+    if (over.kind === 'list') {
+      const { targetId, placement } = over.drop;
       return d.runNow('task.dropOnTask', { args: { taskIds: drag.ids, targetId, placement }, target: d.on(drag.ids) });
     }
+    if (!drag.targets[over.viewId]?.ok) return; // decided after the release: this view doesn't take them
     d.state.selection = drag.ids;
-    return d.runNow('task.moveTo', { args: { view: drag.over.viewId }, target: d.on(drag.ids) });
+    return d.runNow('task.moveTo', { args: { view: over.viewId }, target: d.on(drag.ids) });
   }, 'Drop').then(() => undefined);
 }
 
-/** Esc, or a release over nothing: after the drag's start, so a drag still starting is cancelled too. */
-export const cancelDrag = (d: DragDeps): void => d.post(() => void (d.state.drag = null), 'Cancel the drag');
+/** Esc, or a release over nothing: at once; a decision still queued for it then does nothing. */
+export function cancelDrag(d: DragDeps): void {
+  if (d.state.drag) d.state.drag.cancelled = true;
+  d.state.drag = null;
+}
 
 function dragHint(d: DragDeps, over: DragState['over']) {
   const key = (id: string) => d.registry.keyOf(id, d.platform) ?? '';

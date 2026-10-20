@@ -20,6 +20,10 @@ export interface DragState {
   y: number;
   over: null | { kind: 'list'; drop: ListDrop } | { kind: 'view'; viewId: string; x: number; y: number };
   targets: Record<string, { ok: boolean; text: string }>;
+  /** Which tasks it drags is decided, in its turn (ADR 055): until then a view can't say yet whether it takes them. */
+  decided?: boolean;
+  /** Cancelled before its tasks were decided (Esc, a release over nothing): the decision then does nothing. */
+  cancelled?: boolean;
 }
 
 export type PickerKind =
