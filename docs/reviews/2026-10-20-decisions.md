@@ -15,7 +15,11 @@ Recommendations are what is architecturally right, not the least work. Where the
 
 ## Status
 
-- Written 2026-10-20. Not yet asked.
+- Written 2026-10-20. **Asked one by one in conversation, 2026-10-20, with the exact questions** (the owner's answers, as chosen):
+  - the recommendation: Q68, Q69, Q70 (the filter's form only), Q71, Q72, Q73, Q74, Q75 (a command, no key), Q76, Q77 (option c), Q79 (the drawn order; "above" is the nearest task drawn above at its level, in the same group), Q80, Q81, Q82 (one value; a joined account opens unpaused), Q84, Q85, Q86 (measure, then record when ≥ 10 commits old), Q87, Q88 (the three asked-for checks move into the screens' specs), Q90, Q97 (a line in Settings → Data in an iOS Safari tab; the sync-before-installing words if the iPhone check shows separate storage);
+  - **not** the recommendation: **Q89, WebKit only, now**: the e2e tests that need no particular browser run in WebKit alone (the Mac app's and the iPhone's engine);
+  - after a render on the owner's screen (36/30 px buttons in context; four dot shapes, in colour and in grey): **Q78** (a), 36 px with the row buttons at 30 px, two tokens; **Q83** a ring with a dot in it for *Syncing* (not animated).
+  - **Open:** none of Q68–Q90, Q97. Each decision that changes behaviour gets its ADR before its code (rule 9), as `accepted (by owner, 2026-10-20, in conversation)` for the points settled here.
 - **Decided:** Q101 (the owner, 2026-10-20, in conversation): the eight [Phase 5 scope] findings (R-204–R-211) are Phase 5's first work, not part of Phase 4's exit; two parts come out of them and are fixed now: R-205's `pointercancel` stale-press bug, and OQ-19's decision (Q97).
 - **Worked out here, to ask:** Q68–Q90 and Q97.
 - **Deferred to Phase 5's start:** Q91–Q96 and Q98–Q100 (listed below, no analysis).
