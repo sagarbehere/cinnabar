@@ -3,7 +3,8 @@
 import { parseFilter } from '@cinnabar/filter';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx } from '../tasks';
-import { addMockProperties, childTitles, createTestCore, liveTasks, optionId, readTask, type TestCore, runOp } from '../testing';
+import { addMockProperties, childTitles, createTestCore, liveTasks, optionId, readTask, type TestCore, runOp, writtenElsewhere } from '../testing';
+import { taskTagId } from '../ids';
 import type { ChangeSet } from '../tx';
 import { seedNewAccount } from '../views';
 import { builtinViewId } from '../ids';
@@ -302,6 +303,10 @@ describe('changeTags, changeOption and updateTask (ADR 077 unit d)', () => {
     const id = await t.task({ title: 'Fix the gate', tags: ['old'], props: { context: [home] } });
     await inTx(t.ctx, (tx) => updateTask(tx, t.ctx, s, { id, patch: { tags: { add: ['diy'], remove: ['old'] }, props: { context: { add: [work], remove: [home] } } } }));
     expect(await readTask(t, id)).toMatchObject({ tags: ['diy'], context: [work] });
+    // A tag stored in a form this version wouldn't write (another version's, by sync) is cleared too, as stored.
+    await writtenElsewhere(t, 'task_tag', taskTagId(t.ctx, id, 'Old Tag'), { task_id: id, tag: 'Old Tag', isDeleted: 0 });
+    await inTx(t.ctx, (tx) => updateTask(tx, t.ctx, s, { id, patch: { tags: null } }));
+    expect(await readTask(t, id)).toMatchObject({ tags: [] });
     // An item both added and removed in one call is removed, as the two in turn always did.
     await inTx(t.ctx, (tx) => updateTask(tx, t.ctx, s, { id, patch: { props: { context: { add: [home], remove: [home] } } } }));
     expect(await readTask(t, id)).toMatchObject({ context: [work] });

@@ -94,6 +94,10 @@ None of these commands adds a rule of its own around the write: each `…Tx` alr
 
 **Alternative (not recommended):** keep the silent merge, and have `agent-api.md` say that `rename_tag` merges. That is less code, but it is the only write left that decides something for the person.
 
+## Built later
+
+- 2026-10-20 (R-126, R-174): `changeTags` and `changeOption` take a delta (`add` and `remove` together, written once) or a `toggle`, never both; `changeTags`' `set` is gone, a whole-list write §4 rule 2 forbids, which no product path used (the tag picker toggles and adds). Unit (d)'s "one kind of change per call" now reads: one delta or one toggle.
+
 ## Sync impact
 
 None on stored data. The operations write what the commands write today. R4 changes only who decides: core requires the choice.

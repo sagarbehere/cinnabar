@@ -238,7 +238,7 @@ export async function updateTask(tx: Tx, ctx: CoreContext, schema: Schema, input
   const ids = [input.id];
   // Each list's whole delta at once: a remove applied after its add, as a second write, read the list without the add and undid it (R-126).
   for (const [key, d] of u.options) await changeOption(tx, ctx, schema, { ids, key, add: d.add, remove: d.remove });
-  if (u.tags === null) await changeTags(tx, ctx, { ids, remove: await tagsOf(ctx, input.id) }); // the tags this device has (ADR 129)
+  if (u.tags === null) await setTagsTx(tx, ctx, input.id, []); // the rows the task has here, as stored (ADR 129; review F2 of effcfc5)
   else if (u.tags) await changeTags(tx, ctx, { ids, add: u.tags.add, remove: u.tags.remove });
 }
 
