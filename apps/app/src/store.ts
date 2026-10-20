@@ -8,7 +8,7 @@ import {
   type Clock, type Schema, type UiActions,
 } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
-import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
+import { StorageWriteError, type LocalState, type StorageFault } from '@cinnabar/storage/adapter';
 import {
   SAME_SPOT_PX, LINGER_MS, taskOfKey, listCursor, QUEUE_WATCHDOG_MS, createToasts, windowTimers,
   type ThemePreference,
@@ -107,7 +107,8 @@ export async function createAppStore(o: AppOptions) {
   // throws is toasted; one that never settles is a storage fault ([UI-73]) and the queue moves on.
   const { enqueue, post, enqueueOrThrow } = createRunner({
     timeoutMs: QUEUE_WATCHDOG_MS,
-    report: (error, job) => (error instanceof StuckJobError ? o.onFault({ kind: 'runtime', detail: error }) : toasts.show(problemOf(error, job))),
+    // [UI-73] a job held too long, or a write storage reports failed (Q72): the banner, not a toast
+    report: (error, job) => (error instanceof StuckJobError || error instanceof StorageWriteError ? o.onFault({ kind: 'runtime', detail: error }) : toasts.show(problemOf(error, job))),
   });
 
   // ---------------------------------------------------------------- the list, the Trash, the sidebar (`state/loading.ts`, `state/screens.ts`, `state/chrome.ts`)

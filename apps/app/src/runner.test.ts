@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { StorageWriteError } from '@cinnabar/storage/adapter';
 import { commandJob, createRunner } from './runner';
 
 const later = (ms: number, value: string, log: string[]) =>
@@ -130,5 +131,14 @@ describe('a command and its follow-up as one job (ADR 053)', () => {
     const always = vi.fn();
     await expect(commandJob({ run: async () => {}, problem: words, after: () => { throw new Error('reload'); }, always })()).rejects.toThrow('reload');
     expect(always).toHaveBeenCalled();
+  });
+});
+
+describe("a form's command when storage fails the write (Q72, R-141)", () => {
+  it('[UI-73] the error is the queue\'s (the banner), not the field\'s', async () => {
+    const field = vi.fn();
+    const failure = new StorageWriteError({ type: 'UnknownError' });
+    await expect(commandJob({ run: () => Promise.reject(failure), problem: () => 'words', field })()).rejects.toBe(failure);
+    expect(field).not.toHaveBeenCalled();
   });
 });

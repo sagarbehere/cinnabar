@@ -1,6 +1,6 @@
 # 052. Where errors are shown: a screen only without a database, a banner for storage faults, `report()` for the rest
 
-- Status: accepted (decisions 1–4 by owner, 2026-10-01, in conversation: Q14 of `docs/reviews/2026-10-01-decisions.md`; decisions 5–7 by owner, 2026-10-02, in conversation)
+- Status: accepted (decisions 1–4 by owner, 2026-10-01, in conversation: Q14 of `docs/reviews/2026-10-01-decisions.md`; decisions 5–7 by owner, 2026-10-02, in conversation); amended 2026-10-20 (Q72, R-141: the adapter rejects a failed write).
 - Date: 2026-10-02
 
 ## Context
@@ -31,6 +31,11 @@ Accepted on 2026-10-02 (details the decisions file didn't settle):
 5. **The plain toast's words:** "Couldn't finish “<command title>”." The command title is the registry's, so it reads like the menus. It doesn't claim that nothing changed: the adapters check every op before writing any (the contract suite, `packages/storage/src/contract.test.ts`), but an error after the write started (a later step of the command, or Evolu failing midway) can't be ruled out, and Undo shows what did change.
 6. **Which storage errors are which:** the storage adapter classifies them (`fatal: 'needs-newer-version' | 'other-version-open' | 'cannot-open'`, or `runtime`), so the app never reads Evolu's error types (R-17). A cleared error is forwarded as `null` for the kind it cleared.
 7. **"Needs repair" is a check, not a catch** ([PROP-18]): a view's filter is checked before it is queried (core's `viewNeedsRepair`, which the sidebar already uses for [PROP-12]), and a query that still throws goes to `report()`. A swallowed query error no longer passes for "needs repair".
+
+
+### Amended (2026-10-20, Q72; R-141, by owner)
+
+Who settles a failed write: the adapter. Evolu drops a write's completion callback when it can't store it, so `mutate` and `localState.set` would never settle; the Evolu adapter keeps its pending writes and rejects them with `StorageWriteError` (`packages/storage/src/adapter.ts`) when Evolu's error store reports an error while they wait. The app shows it as the runtime banner ([UI-73]): the command ends at once, with no toast, no error under a form's field and no undo step, since the write may or may not have been stored. The queue's watchdog stays for a hang the adapter can't see. A change too big to sync is refused before anything is written with its own class, `ChangeTooBigError` (B-17).
 
 ## Where this lives
 

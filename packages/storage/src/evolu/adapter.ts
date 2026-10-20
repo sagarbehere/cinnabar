@@ -3,9 +3,10 @@
 import * as Evolu from '@evolu/common';
 import { kyselySql } from '@evolu/common';
 import type { Evolu as EvoluInstance } from '@evolu/common/local-first';
-import type { MutationOp, MutationResult, Row, SqlQuery, StorageAdapter } from '../adapter';
+import { StorageWriteError, type MutationOp, type MutationResult, type Row, type SqlQuery, type StorageAdapter } from '../adapter';
 import type { LocalState } from '../local-state';
 import { checkMutation, STORAGE_FACTS } from '../schema';
+import type { ErrorStore } from './faults';
 import { EVOLU_SCHEMA, type EvoluSchema } from './schema';
 import { splitAtPlaceholders } from './sql-parts';
 
@@ -38,9 +39,34 @@ export interface EvoluStorage {
 /** The count of changes applied, for `onChange` (ADR 057). */
 const changeCounter = toEvoluQuery({ sql: 'SELECT max(rowid) AS n FROM evolu_history', params: [] });
 
-export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>): EvoluStorage {
+/**
+ * ADR 052 (Q72, R-141): the writes waiting for Evolu's completion. Evolu drops a write's callback when it can't
+ * store it, so each would wait for ever; an error Evolu reports while they wait rejects them all with
+ * `StorageWriteError` (it may or may not have been stored).
+ */
+function pendingWrites(errors: ErrorStore) {
+  const waiting = new Set<(error: StorageWriteError) => void>();
+  errors.subscribe(() => {
+    const error = errors.get();
+    if (!error) return;
+    for (const reject of waiting) reject(new StorageWriteError(error));
+    waiting.clear();
+  });
+  /** A write's promise: `issue` gets the callback that resolves it, and the write is rejected on an error meanwhile. */
+  return <T>(issue: (done: (value: T) => void) => void): Promise<T> =>
+    new Promise<T>((resolve, reject) => {
+      waiting.add(reject);
+      issue((value) => {
+        waiting.delete(reject);
+        resolve(value);
+      });
+    });
+}
+
+export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>, errors: ErrorStore): EvoluStorage {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- values are validated by core before they get here
   const e = evolu as any;
+  const written = pendingWrites(errors);
   const query = async <R extends Row>(q: SqlQuery): Promise<R[]> => [...(await evolu.loadQuery(toEvoluQuery(q)))] as unknown as R[];
 
   const adapter: StorageAdapter = {
@@ -66,28 +92,25 @@ export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>): EvoluStor
       return unsubscribe;
     },
     // All ops are issued in one microtask, which Evolu applies as one batch ([SYNC-02]).
-    mutate: (ops: readonly MutationOp[]) =>
-      new Promise<MutationResult>((resolve, reject) => {
-        if (ops.length === 0) return resolve({ ids: [] });
-        const ids: string[] = [];
-        try {
-          // Every op is checked before any is issued, so a refused op leaves nothing half-written ([SYNC-02]).
-          checkMutation(ops);
-          ops.forEach((op, i) => {
-            const options = i === ops.length - 1 ? { onComplete: () => resolve({ ids }) } : undefined;
-            if (op.type === 'update') {
-              e.update(op.table, { ...op.values, id: op.id }, options);
-              ids.push(op.id);
-            } else {
-              const id = op.type === 'upsert' ? op.id : ((op.values.id as string | undefined) ?? adapter.createId());
-              e.upsert(op.table, { ...op.values, id }, options);
-              ids.push(id);
-            }
-          });
-        } catch (err) {
-          reject(err instanceof Error ? err : new Error(String(err)));
-        }
-      }),
+    mutate: async (ops: readonly MutationOp[]) => {
+      if (ops.length === 0) return { ids: [] };
+      // Every op is checked before any is issued, so a refused op leaves nothing half-written ([SYNC-02]).
+      checkMutation(ops);
+      const ids: string[] = [];
+      return written<MutationResult>((done) => {
+        ops.forEach((op, i) => {
+          const options = i === ops.length - 1 ? { onComplete: () => done({ ids }) } : undefined;
+          if (op.type === 'update') {
+            e.update(op.table, { ...op.values, id: op.id }, options);
+            ids.push(op.id);
+          } else {
+            const id = op.type === 'upsert' ? op.id : ((op.values.id as string | undefined) ?? adapter.createId());
+            e.upsert(op.table, { ...op.values, id }, options);
+            ids.push(id);
+          }
+        });
+      });
+    },
   };
 
   const localState: LocalState = {
@@ -96,9 +119,7 @@ export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>): EvoluStor
       return row?.value == null ? undefined : (JSON.parse(row.value) as T);
     },
     set: (key, value) =>
-      new Promise((resolve) => {
-        e.upsert('_ui', { id: Evolu.createIdFromString(`ui:${key}`), value: JSON.stringify(value) }, { onComplete: () => resolve() });
-      }),
+      written<void>((done) => e.upsert('_ui', { id: Evolu.createIdFromString(`ui:${key}`), value: JSON.stringify(value) }, { onComplete: () => done() })),
   };
 
   return { adapter, localState };

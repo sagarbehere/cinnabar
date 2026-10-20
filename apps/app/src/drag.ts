@@ -84,7 +84,7 @@ function viewSorted(d: Pick<DragDeps, 'view'>): boolean {
 /** Where a drag at `x` over `target` would drop, for the tasks it drags as far as they are decided. */
 function overAt(d: DragDeps, drag: DragState, x: number, target: DragPoint): DragState['over'] {
   if (!target) return null;
-  if ('viewId' in target) return !drag.decided || drag.targets[target.viewId]?.ok ? { kind: 'view', ...target } : null; // undecided: the drop checks
+  if ('viewId' in target) return !drag.decided || drag.targets[target.viewId]?.ok ? { kind: 'view', ...target } : null; // undecided: the decision rechecks it
   const drop = listDropAt(d.listRows(), {
     gap: target.gap, hovered: target.hovered, depth: drag.originDepth + Math.round((x - drag.startX) / target.indent),
     manual: !viewSorted(d), dragged: drag.rows, // [TREE-06]
@@ -114,7 +114,6 @@ export function endDrag(d: DragDeps): Promise<void> {
       const { targetId, placement } = over.drop;
       return d.runNow('task.dropOnTask', { args: { taskIds: drag.ids, targetId, placement }, target: d.on(drag.ids) });
     }
-    if (!drag.targets[over.viewId]?.ok) return; // decided after the release: this view doesn't take them
     d.state.selection = drag.ids;
     return d.runNow('task.moveTo', { args: { view: over.viewId }, target: d.on(drag.ids) });
   }, 'Drop').then(() => undefined);

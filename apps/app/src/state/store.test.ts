@@ -1,4 +1,5 @@
-import { fixedClock, openTestCore, readTask } from '@cinnabar/core/testing';
+import { childTitles, fixedClock, openTestCore, readTask } from '@cinnabar/core/testing';
+import { StorageWriteError } from '@cinnabar/storage/adapter';
 import { describe, expect, it } from 'vitest';
 import { createTestStore } from './testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -37,6 +38,25 @@ describe('the whole store in Vitest (ADR 112)', () => {
     await store.run('view.jump.1'); // the Inbox
     expect(store.state.outline.map((i) => i.id).sort()).toEqual([before, during].sort());
     expect(faults).toEqual([]);
+  });
+
+  it('[UI-73] a write storage reports as failed ends its command with the banner: no toast, no undo step, and the next job runs (Q72, R-141)', async () => {
+    const core = await openTestCore({ clock: fixedClock() });
+    const failing = { on: false };
+    const storage = new Proxy(core.storage, {
+      get: (target, name, receiver) => (name === 'mutate'
+        ? (ops: Parameters<typeof target.mutate>[0]) => (failing.on ? Promise.reject(new StorageWriteError({ type: 'UnknownError' })) : target.mutate(ops))
+        : Reflect.get(target, name, receiver)),
+    });
+    const { store, faults } = await createTestStore({ storage, clock: core.ctx.clock, device: core.ctx.device });
+    await store.run('view.jump.1');
+    failing.on = true;
+    await store.run('task.new', { title: 'Lost?' });
+    expect(faults.map((f) => f.kind)).toEqual(['runtime']);
+    expect(store.state.toast).toBeNull();
+    failing.on = false;
+    await store.run('edit.undo'); // no undo step was made: nothing to undo, and the job after runs at once
+    expect(await childTitles(core, null)).toEqual([]);
   });
 
   it('[DATA-03] a new day, as the injected `watchDay` reports it, refreshes the store to the clock\'s new today', async () => {

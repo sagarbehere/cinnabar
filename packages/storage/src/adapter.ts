@@ -32,6 +32,28 @@ export class UnknownColumnError extends Error {
 }
 
 /**
+ * [SYNC-02] A change too big to sync, refused before anything of the mutation was written (B-17): the
+ * table, the row and how big it is, so a caller can name it.
+ */
+export class ChangeTooBigError extends Error {
+  constructor(readonly table: string, readonly id: string, readonly bytes: number, readonly limit: number) {
+    super(`${table}: storage can’t store a change of ${bytes} bytes (at most ${limit}, so it can sync)`);
+    this.name = 'ChangeTooBigError';
+  }
+}
+
+/**
+ * [UI-73] Storage reported that a write failed (ADR 052, Q72): it may or may not have been stored, so
+ * the caller shows the storage banner, not a failure of its own. `cause` is the storage's own error.
+ */
+export class StorageWriteError extends Error {
+  constructor(cause: unknown) {
+    super('Storage reported that a write failed; it may or may not have been stored.', { cause });
+    this.name = 'StorageWriteError';
+  }
+}
+
+/**
  * [UI-73] A storage fault, classified by the adapter so the app never reads the database's own error
  * types (ADR 052): no database to use (`needs-newer-version`, `other-version-open`, `held-elsewhere`),
  * or an error while running (`runtime`). Sync problems aren't faults: the sync status shows them.
@@ -94,12 +116,16 @@ export interface StorageAdapter {
   readonly columns: StorageColumns;
   /** Whether a column holds JSON text: two values of it are the same when they parse the same (ADR 126). */
   isJson: (table: TableName, column: string) => boolean;
-  /** Applies all ops in one transaction: all persist or none do ([SYNC-02]). */
+  /**
+   * Applies all ops in one transaction: all persist or none do ([SYNC-02]). Rejects with `UnknownColumnError` or
+   * `ChangeTooBigError` before anything is written, or with `StorageWriteError` when storage reports the write failed.
+   */
   mutate: (ops: readonly MutationOp[]) => Promise<MutationResult>;
 }
 
 /** Local-only UI state (expanded rows, pane width, last view, theme override). Never synced ([DATA-13]). */
 export interface LocalState {
   get: <T>(key: string) => Promise<T | undefined>;
+  /** Rejects with `StorageWriteError` when storage reports the write failed. */
   set: (key: string, value: unknown) => Promise<void>;
 }

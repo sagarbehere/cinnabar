@@ -1,6 +1,6 @@
 import { tmpdir } from 'node:os';
 import { describe, expect, it, onTestFinished } from 'vitest';
-import type { MutationOp, Row, StorageAdapter, TableName } from './adapter';
+import { ChangeTooBigError, type MutationOp, type Row, type StorageAdapter, type TableName } from './adapter';
 import { openEvoluNode } from './evolu/node';
 import { SCHEMA } from './schema';
 import { createSqliteAdapter } from './sqlite-adapter';
@@ -107,7 +107,9 @@ describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
     const a = await open();
     const ok = a.createId();
     const big = '!'.repeat(700_000); // 700,050 bytes; not a base64url character, which sync packs smaller ('x' would be 525,050)
-    await expect(a.mutate([insert(ok), { type: 'update', table: 'task', id: ok, values: { notes: big } }])).rejects.toThrow(/can’t store a change of \d+ bytes/);
+    const refused = a.mutate([insert(ok), { type: 'update', table: 'task', id: ok, values: { notes: big } }]);
+    await expect(refused).rejects.toThrow(/can’t store a change of \d+ bytes/);
+    await expect(refused).rejects.toMatchObject({ constructor: ChangeTooBigError, table: 'task', id: ok }); // B-17: its own class, naming the row
     expect(await read(a, ok)).toBeUndefined();
     await a.mutate([insert(ok, { notes: '!'.repeat(100_000) })]); // well under it
     expect(await read(a, ok)).toMatchObject({ title: ok });

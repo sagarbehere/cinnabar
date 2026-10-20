@@ -1,7 +1,7 @@
 // The physical schema shared by every adapter (docs/spec/data-model.md). Column names follow the
 // spec, except the system columns, which use Evolu's names: createdAt, updatedAt, isDeleted.
 // The schema is append-only ([DATA-23]): never rename or remove a table or column, never change a type.
-import { UnknownColumnError, type MutationOp, type StorageColumns, type TableName } from './adapter';
+import { ChangeTooBigError, UnknownColumnError, type MutationOp, type StorageColumns, type TableName } from './adapter';
 import { changeBytes, MAX_CHANGE_BYTES } from './evolu/size';
 
 export type ColumnType = 'text' | 'integer' | 'real' | 'json' | 'boolean';
@@ -118,7 +118,7 @@ export function checkMutation(ops: readonly MutationOp[]): void {
   }
   for (const op of ops) {
     const bytes = changeBytes(op.table, op.values);
-    if (bytes > MAX_CHANGE_BYTES) throw new Error(`${op.table}: storage can’t store a change of ${bytes} bytes (at most ${MAX_CHANGE_BYTES}, so it can sync)`);
+    if (bytes > MAX_CHANGE_BYTES) throw new ChangeTooBigError(op.table, op.type === 'insert' ? String(op.values.id ?? '') : op.id, bytes, MAX_CHANGE_BYTES);
   }
 }
 

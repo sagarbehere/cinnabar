@@ -53,7 +53,7 @@ export async function openEvolu(run: Evolu.DisposableRun<EvoluDeps>, o: OpenEvol
     }),
   );
   return {
-    ...createEvoluStorage(evolu),
+    ...createEvoluStorage(evolu, run.deps.evoluError),
     mnemonic: appOwner.mnemonic,
     accountId: appOwner.id,
     syncThrough: (relay) => evolu.useOwner(appOwner, [evoluTransport(relay, appOwner.id)]),

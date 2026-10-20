@@ -1,6 +1,7 @@
 // Everything that reads or changes list state runs through one serial queue (ADR 053), so a fast
 // typist's keys apply in order (bug pattern D). Only the store's entry points enqueue; code inside a
 // job calls the store's internal functions directly.
+import { StorageWriteError } from '@cinnabar/storage/adapter';
 import type { ArgsFor, ArgsThen, BareCommandId, CommandId, CoreContext } from '@cinnabar/core';
 import type { RunBy } from './screen-keys';
 import type { AppState } from './state/app-state';
@@ -112,7 +113,7 @@ export const commandJob = (o: CommandJob) => async (): Promise<void> => {
     o.field?.(null);
     await o.after?.();
   } catch (e) {
-    if (!o.field) throw e;
+    if (!o.field || e instanceof StorageWriteError) throw e; // [UI-73] storage's failure is the banner's, not the field's (Q72)
     o.field(o.problem(e));
   } finally {
     await o.always?.();

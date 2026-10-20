@@ -7,6 +7,7 @@ import {
   type ArgsFor, type ArgsOf, type Changed, type CommandId, type CommandContext, type CommandEvent, type CommandRegistry, type CoreContext, type RowEdit, type Schema, type UiActions, type UndoStack, type View,
 } from '@cinnabar/core';
 import { taskOfKey, type createToasts } from '@cinnabar/ui/logic';
+import { StorageWriteError } from '@cinnabar/storage/adapter';
 import type { ComputedRef, ShallowRef } from 'vue';
 import type { ChangeTracker } from '../changes';
 import { runsAtItsTurn } from '../escape';
@@ -164,7 +165,7 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext, above: 
       await d.changes.catchUp(); // ADR 057: the command's own write was signalled before it resolved
       await showMade(events, !!how.entry);
     } catch (e) {
-      if (how.rethrow) throw e;
+      if (how.rethrow || e instanceof StorageWriteError) throw e; // [UI-73] storage's failure is the queue's banner, not a toast (Q72)
       d.toasts.show(d.problemOf(e, id)); // [UI-73]
     }
   }
