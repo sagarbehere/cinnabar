@@ -83,6 +83,17 @@ describe('two replicas (the sync harness)', () => {
     expect(await readTask(phone, id)).toMatchObject({ title: 'Plan the trip', notes: 'from the phone' });
   });
 
+  it('[SYNC-06] a device taken offline keeps its change, and the other gets it only once it is online again (ADR 156)', async () => {
+    const { mac, phone } = (sync = await twoReplicas());
+    sync.offline('mac-studio');
+    const id = await mac.task({ title: 'Written offline' });
+    await new Promise((resolve) => setTimeout(resolve, UNHELD_MS)); // time enough to arrive, were it online
+    expect((await storedRows(phone, 'task')).map((r) => r.id)).not.toContain(id);
+    sync.online('mac-studio');
+    await sync.settled();
+    expect((await storedRows(phone, 'task')).map((r) => r.id)).toContain(id);
+  });
+
   it('[SYNC-06] concurrent edits of different fields both survive; of the same field, both devices agree', async () => {
     const { mac, phone } = (sync = await twoReplicas());
     const id = await mac.task({ title: 'Plan trip' });

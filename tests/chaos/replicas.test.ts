@@ -140,6 +140,7 @@ async function rowsText(t: TestCore): Promise<string> {
   return JSON.stringify(tables);
 }
 
+/** `settled()` already holds every device to the same rows in every table; this adds what one device's rows must be. */
 async function checkConverged(sync: Replicas, devices: Device[]): Promise<void> {
   await sync.settled(SETTLE_MS);
   await sync.maintainAll(); // each repairs on its own (cycles, orphans, lifecycle mixes), then they sync
