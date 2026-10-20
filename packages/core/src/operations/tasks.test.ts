@@ -286,4 +286,16 @@ describe('changeTags, changeOption and updateTask (ADR 077 unit d)', () => {
     await update({ tags: null, props: { context: null } }); // a clear: the picker's Clear sends `null` (review F1 of 61f9ba0)
     expect(await readTask(t, id)).toMatchObject({ tags: [], context: null });
   });
+
+  it('[AGENT-16] one update that adds and removes in the same list keeps the add: one write per list, never a remove that undoes it (R-126)', async () => {
+    await addMockProperties(t);
+    const s = await t.schema();
+    const [home, work] = ['Laptop', 'Phone'].map((label) => optionId(s, 'context', label));
+    const id = await t.task({ title: 'Fix the gate', tags: ['old'], props: { context: [home] } });
+    await inTx(t.ctx, (tx) => updateTask(tx, t.ctx, s, { id, patch: { tags: { add: ['diy'], remove: ['old'] }, props: { context: { add: [work], remove: [home] } } } }));
+    expect(await readTask(t, id)).toMatchObject({ tags: ['diy'], context: [work] });
+    // An item both added and removed in one call is removed, as the two in turn always did.
+    await inTx(t.ctx, (tx) => updateTask(tx, t.ctx, s, { id, patch: { props: { context: { add: [home], remove: [home] } } } }));
+    expect(await readTask(t, id)).toMatchObject({ context: [work] });
+  });
 });

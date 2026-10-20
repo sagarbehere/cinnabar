@@ -145,17 +145,21 @@ export async function deleteTasks(tx: Tx, ctx: CoreContext, schema: Schema, inpu
   return { deleted: tops, subtasks: gone.size - tops.length };
 }
 
-/** A change to a list of tags or of a multi-select's options ([CMD-25], [CMD-34]). */
-export type ListChange = { add: readonly string[] } | { remove: readonly string[] } | { toggle: string };
+/**
+ * A change to a list of tags or of a multi-select's options ([CMD-25], [CMD-34], [AGENT-16]): what to
+ * add and what to remove, applied together, or one item to toggle.
+ */
+export type ListChange = { add?: readonly string[] | undefined; remove?: readonly string[] | undefined } | { toggle: string };
 
 /**
- * [CMD-25] [CMD-34] One task's list after a change: `add` merges, `remove` takes out, `toggle` adds
- * the item, or takes it out when every task being changed has it (`allHave`).
+ * [CMD-25] [CMD-34] One task's list after a change: `add` merges and `remove` takes out, in one step, so
+ * the list is written once (an item in both is removed, R-126); `toggle` adds the item, or takes it out
+ * when every task being changed has it (`allHave`).
  */
 function listAfter(list: readonly string[], change: ListChange, allHave: boolean): string[] {
-  if ('add' in change) return [...new Set([...list, ...change.add])];
-  if ('remove' in change) return list.filter((x) => !change.remove.includes(x));
-  return allHave ? list.filter((x) => x !== change.toggle) : [...new Set([...list, change.toggle])];
+  if ('toggle' in change) return allHave ? list.filter((x) => x !== change.toggle) : [...new Set([...list, change.toggle])];
+  const removed = new Set(change.remove ?? []);
+  return [...new Set([...list, ...(change.add ?? [])])].filter((x) => !removed.has(x));
 }
 
 const sameItems = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
@@ -174,9 +178,8 @@ export type TagChange = ListChange | { set: readonly string[] };
 
 const normalizedTags = (change: TagChange): TagChange => {
   if ('toggle' in change) return { toggle: normalizeTagOrThrow(change.toggle) };
-  if ('add' in change) return { add: change.add.map(normalizeTagOrThrow) };
-  if ('remove' in change) return { remove: change.remove.map(normalizeTagOrThrow) };
-  return { set: change.set.map(normalizeTagOrThrow) };
+  if ('set' in change) return { set: change.set.map(normalizeTagOrThrow) };
+  return { add: change.add?.map(normalizeTagOrThrow), remove: change.remove?.map(normalizeTagOrThrow) };
 };
 
 /** Changes the tags of the tasks ([CMD-25], [CMD-34], R6 of ADR 077). Tags are rows, one per tag ([DATA-24]). */
@@ -217,9 +220,6 @@ interface ListDelta {
   remove?: readonly string[];
 }
 
-/** A delta as the operations take it: an `add` and a `remove`, each only when it names something. */
-const deltaChanges = (d: ListDelta): ListChange[] => [...(d.add?.length ? [{ add: d.add }] : []), ...(d.remove?.length ? [{ remove: d.remove }] : [])];
-
 /** A delta as written, or the refusal of a whole list ([AGENT-16]). */
 function listDelta(value: unknown, what: string): ListDelta {
   const d = value as ListDelta | null;
@@ -244,9 +244,10 @@ export async function updateTask(tx: Tx, ctx: CoreContext, schema: Schema, input
   for (const [key, value] of u.values) await setPropertyTx(tx, ctx, schema, input.id, key, value);
   // [AGENT-16] Lists by delta, through the operations the app's commands call (ADR 129).
   const ids = [input.id];
-  for (const [key, d] of u.options) for (const change of deltaChanges(d)) await changeOption(tx, ctx, schema, { ids, key, ...change });
+  // Each list's whole delta at once: a remove applied after its add, as a second write, read the list without the add and undid it (R-126).
+  for (const [key, d] of u.options) await changeOption(tx, ctx, schema, { ids, key, add: d.add, remove: d.remove });
   if (u.tags === null) await changeTags(tx, ctx, { ids, set: [] });
-  for (const change of u.tags ? deltaChanges(u.tags) : []) await changeTags(tx, ctx, { ids, ...change });
+  else if (u.tags) await changeTags(tx, ctx, { ids, add: u.tags.add, remove: u.tags.remove });
 }
 
 /** An update's patch, read and checked: the task's own fields, its flags, plain values, and the list deltas (ADR 129). */

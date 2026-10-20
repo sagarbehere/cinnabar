@@ -1,6 +1,12 @@
 // Records a set of writes and what they changed, then applies them in one storage transaction.
 // Undo and redo work out their writes from that record when they run (`undo-rows.ts`; [CMD-15],
 // [CMD-16], ADR 080).
+//
+// Reads inside a step see the stored rows as the step began, not its own writes: an operation decides
+// each value once, from what it read, and writes it once (R-126: a list's add and remove are one change).
+// Only where a step plans several writes to one place on purpose do its reads lay `written()` over the
+// stored rows: siblings while a block moves (`siblingsOf`, ADR 081) and a task's options as a new task's
+// rules fill them in (`liveOptions`, `clearPropValue` in `task-options.ts`).
 import { isSigned } from './tables';
 import type { MutationOp, Row, SqlValue, TableName } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';

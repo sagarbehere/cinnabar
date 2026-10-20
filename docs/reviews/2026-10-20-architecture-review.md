@@ -89,7 +89,7 @@ Six of the eight structural findings are Phase 5 scope. The two that are Phase 4
 ### Category 1: duplicate sources of truth
 
 #### R-126 ★ Reads inside a transaction ignore its own earlier writes, except in three helpers; `update_task`'s multi-select delta loses its add
-- **Status:** open
+- **Status:** done, 2026-10-20: `ListChange` is `{ add?, remove? } | { toggle }`, applied together by `listAfter` (an item in both is removed, as the two in turn did); `updateTask` hands each list its whole delta; `deltaChanges` gone; `tx.ts`'s header says which reads are tx-aware and why. Test: `[AGENT-16] … R-126` in `operations/tasks.test.ts` (failed before the fix: `context: null`). Swept: `applyChangesTx`, `editTaskInRow`, `completeTasks`, `renameTag`, `deleteTasks` decide each slot once from one read; `completeTasks` may write a descendant's `done` twice, the same value. The one other instance of the class, a move's cleared flags missed by the flag writes after it, is R-171 (its own unit with R-172). Q68 (whether the rule is enforced in `Tx`) stays a question.
 - **Reviewers:** C-1.
 - **Severity:** structural. A contract ambiguity in `Tx` that every operation composing two writes must get right, and it has already lost data on a spec'd path ([AGENT-16], the agent's main write, Phase 6).
 - **Evidence:**
