@@ -18,8 +18,8 @@ import { gather } from './test-impact/gather';
 import { STRICT_STORIES_ENV, strictStories } from './test-impact/strict-snapshots';
 import { appendRun, resultsFromFile, VISUAL_TEST_DIR, type TestResult } from './test-impact/runlog';
 import { waitForFullRun } from './test-impact/tier-lock';
+import { REPO_ROOT as repo } from './lib/paths';
 
-const repo = join(import.meta.dirname, '..');
 await waitForFullRun('verify:fast'); // ADR 065: never beside a full run on this machine
 const started = Date.now();
 const input = gather(repo);

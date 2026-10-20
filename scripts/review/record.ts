@@ -6,12 +6,11 @@
  * push go ahead. Commit everything before reviewing: uncommitted changes aren't part of what is pushed.
  */
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { git, gitLines } from '../lib/git';
 import { recordProblems, type ReviewResult } from './lib';
 import { logReview, pushBase, rangeHash, rangePaths, rangeSize, saveReview } from './store';
+import { REPO_ROOT as repo } from '../lib/paths';
 
-const repo = join(import.meta.dirname, '../..');
 
 function main(): number {
   const file = process.argv[2];

@@ -4,6 +4,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { DAY_MS } from '../lib/stats';
 
 const REVIEW_EVERY_DAYS = 7;
 const REPORT = /^(\d{4}-\d{2}-\d{2})-architecture-review\.md$/;
@@ -16,7 +17,7 @@ export function lastReviewDate(fileNames: string[]): string | null {
 
 /** Whole days from one ISO date to another. */
 export function daysBetween(from: string, to: string): number {
-  return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+  return Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
 }
 
 /**

@@ -5,16 +5,16 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { hostname } from 'node:os';
-import { join, relative, resolve } from 'node:path';
+import { join, relative } from 'node:path';
 import { git } from '../lib/git';
 import { addRanges, linesFromCoverage, toRanges, type CoverageEntry, type LineRanges, type LineSets, type MapContext } from './coverage';
 import type { ImpactMap, MapTest } from './choose';
 import { mapFile, pendingMapFile, rawDir } from './paths';
 import { testId } from './runlog';
+import { REPO_ROOT as repoRoot } from '../lib/paths';
 
 export const recording = (): boolean => process.env.TEST_IMPACT_RECORD === '1';
 
-const repoRoot = resolve(import.meta.dirname, '../..');
 const appRoot = join(repoRoot, 'apps/app');
 
 /** Where a URL of the app under test was served from: a dev-server module, or a built asset. */

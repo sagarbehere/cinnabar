@@ -11,24 +11,13 @@
  *    against its own message (Q21); a warning otherwise, where there is no message yet.
  */
 import { readdirSync, readFileSync } from 'node:fs';
-import fg from 'fast-glob';
 import { lastReviewDate, phaseExitProblem } from './arch/periodic';
 import { changedPaths, changesAgainstHead, commitPaths, git, gitLines, commitExists } from './lib/git';
-import { specTestPaths } from './lib/paths';
-import { checkCommits, checkDiff, checkSpec, type Report, type SourceFile } from './spec-check/lib';
+import { arg } from './lib/argv';
+import { readPaths, readSources, REPO_ROOT, specTestPaths } from './lib/paths';
+import { checkCommits, checkDiff, checkSpec, type Report } from './spec-check/lib';
 
 
-function load(globs: string[]): SourceFile[] {
-  return fg
-    .sync(globs, { ignore: ['**/node_modules/**'] })
-    .sort()
-    .map((path) => ({ path, content: readFileSync(path, 'utf8') }));
-}
-
-function arg(name: string): string | undefined {
-  const i = process.argv.indexOf(name);
-  return i === -1 ? undefined : process.argv[i + 1];
-}
 
 function diffReport(): Report {
   const empty: Report = { errors: [], warnings: [], info: [] };
@@ -67,8 +56,8 @@ function phaseExitReview(): string[] {
 
 const status = JSON.parse(readFileSync('docs/status.json', 'utf8')) as { phase: number };
 const strictCurrent = process.argv.includes('--phase-exit');
-const tests = specTestPaths('.').map((path) => ({ path, content: readFileSync(path, 'utf8') }));
-const spec = checkSpec(load(['docs/spec/*.md']), tests, status.phase, { strictCurrent });
+const tests = readPaths(REPO_ROOT, specTestPaths(REPO_ROOT));
+const spec = checkSpec(readSources(REPO_ROOT, ['docs/spec/*.md']), tests, status.phase, { strictCurrent });
 const diff = diffReport();
 
 const errors = [...spec.errors, ...diff.errors, ...phaseExitReview()];

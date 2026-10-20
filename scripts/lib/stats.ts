@@ -9,8 +9,11 @@ export function median(xs: readonly number[]): number {
 /** How far back the test report, flaky tests and the full run's checks look. */
 export const REPORT_DAYS = 30;
 
+/** A day in milliseconds. */
+export const DAY_MS = 86_400_000;
+
 /** The ISO instant `days` before `now`. */
-export const daysBefore = (now: Date, days: number = REPORT_DAYS): string => new Date(now.getTime() - days * 86_400_000).toISOString();
+export const daysBefore = (now: Date, days: number = REPORT_DAYS): string => new Date(now.getTime() - days * DAY_MS).toISOString();
 
 /** [ADR 051] `npm run bench` names a measure more than this share slower than its baseline. */
 const BENCH_SLOWER = 0.2;

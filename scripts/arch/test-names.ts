@@ -10,8 +10,8 @@ import { join } from 'node:path';
 import { gitLines } from '../lib/git';
 import { scanFile, signaturesFor } from './scan';
 import { SIGNATURES } from './signatures';
+import { REPO_ROOT as repo } from '../lib/paths';
 
-const repo = join(import.meta.dirname, '../..');
 const signature = SIGNATURES.find((s) => s.id === 'test-name-apostrophe');
 if (!signature) throw new Error('test-names: the signature test-name-apostrophe is gone from scripts/arch/signatures.ts');
 // Tracked and new files; a tracked file deleted in the working tree is skipped.

@@ -9,10 +9,12 @@
         "playwright*.config.ts",
         "vitest.config.ts",
         "eslint.config.js", "eslint.arch.config.js",
-        "stylelint.config.js"
+        "stylelint.config.js", "stylelint.arch.config.js",
+        // The Claude Code hook runs it by path (.claude/settings.json).
+        "scripts/review/guard-hook.mjs"
       ],
       "project": [
-        "scripts/**/*.ts",
+        "scripts/**/*.{ts,mjs}",
         "tests/**/*.ts"
       ]
     },
@@ -83,8 +85,10 @@
       ]
     }
   },
-  // jscpd runs through npx from scripts/arch/collect.ts, which knip can't see.
+  // jscpd runs through npx from scripts/arch/collect.ts, which knip can't see; stylelint loads postcss-html by name,
+  // as the `.vue` override's customSyntax in stylelint.arch.config.js, which knip's stylelint plugin doesn't read.
   "ignoreDependencies": [
-    "jscpd"
+    "jscpd",
+    "postcss-html"
   ]
 }

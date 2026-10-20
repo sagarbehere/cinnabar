@@ -6,15 +6,14 @@
  * tests that got slower, the slowest tests of the last full run and the coverage map's age.
  * The end-of-session summary quotes it (mechanism D).
  */
-import { join } from 'node:path';
 import { architectureReport } from './arch/report';
 import { daysBefore, median, REPORT_DAYS } from './lib/stats';
 import { checkEscapes, e2eCost, endToEndRuns, fastTrends, SLOWER_TREND, flakyTests, notStartedNote, slowerTests, slowest, stepTrends } from './test-impact/analysis';
 import { mapAge, readMap } from './test-impact/gather';
 import { MAX_MAP_AGE, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { readRuns, testKey, type RunRecord } from './test-impact/runlog';
+import { REPO_ROOT as repo } from './lib/paths';
 
-const repo = join(import.meta.dirname, '..');
 const runs = readRuns();
 const days = REPORT_DAYS;
 const since = daysBefore(new Date());

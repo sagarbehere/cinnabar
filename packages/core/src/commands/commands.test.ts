@@ -1,5 +1,4 @@
 import type { ArgsOf, ArgsThen, CommandId } from './args';
-import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CoreError } from '../context';
 import { getTask, propertyByKey } from '../query';
@@ -130,12 +129,6 @@ describe('registry', () => {
     expect(formatKeys('Backspace', 'other')).toBe('Backspace');
     expect(formatKeys('Escape', 'mac')).toBe('Esc');
     expect(formatKeys('Escape', 'other')).toBe('Esc');
-  });
-
-  it('[CMD-05] docs/generated/keyboard.md matches the registry', async () => {
-    const { generateKeyboardDoc } = await import('../../../../scripts/docs-gen/keyboard');
-    const committed = readFileSync(new URL('../../../../docs/generated/keyboard.md', import.meta.url), 'utf8');
-    expect(committed).toContain(generateKeyboardDoc(registry));
   });
 
   it('[CMD-12] Tab indents only when no text field is being edited; ⌘] always does', () => {

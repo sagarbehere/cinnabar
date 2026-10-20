@@ -1,9 +1,10 @@
 // ADR 042, mechanism B: one JSON line per run of either tier, read by `npm run test:report` and by
 // the background run's checks for escapes (A) and flaky tests (C).
 import { existsSync, readFileSync } from 'node:fs';
-import { isAbsolute, relative, resolve } from 'node:path';
+import { isAbsolute, relative } from 'node:path';
 import { runsLog } from './paths';
 import { appendJsonLine, readJsonLines } from '../lib/jsonl';
+import { REPO_ROOT as repoRoot } from '../lib/paths';
 
 export interface TestResult {
   /** `tests/e2e/x.spec.ts:12`. */
@@ -61,7 +62,6 @@ export function walkReport(json: string, visit: (spec: PwSpec, test: PwTest, des
   for (const s of (JSON.parse(json) as { suites?: PwSuite[] }).suites ?? []) walk(s, []);
 }
 
-const repoRoot = resolve(import.meta.dirname, '../..');
 
 /** The end-to-end tests' folder, as their reports name files from it. */
 export const E2E_TEST_DIR = 'tests/e2e';

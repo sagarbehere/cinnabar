@@ -6,7 +6,7 @@ const title = (c: AnyCommand) => commandTitle(c, NOTHING_LOADED);
 
 const cell = (s: string) => s.replace(/\|/g, '\\|');
 
-export function generateKeyboardDoc(registry: CommandRegistry): string {
+function generateKeyboardDoc(registry: CommandRegistry): string {
   const rows = registry
     .all()
     .filter((c) => c.keys?.length)

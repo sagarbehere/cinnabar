@@ -2,9 +2,8 @@
  * spec-check: keeps docs/spec IDs and tests linked. Conventions are documented in docs/README.md.
  * Pure functions only; file and git access live in scripts/spec-check.ts.
  */
-import { parse as parseYaml } from 'yaml';
-import { isCode, isTestFile, pathKind } from '../lib/paths';
-import { SPEC_ID } from '../lib/spec-ids';
+import { isCode, isTestFile, pathKind, type SourceFile } from '../lib/paths';
+import { FRONTMATTER, SPEC_ID, specFrontmatter } from '../lib/spec-ids';
 
 
 const BULLET_DEF = new RegExp(`^\\s*[-*]\\s+\\*\\*${SPEC_ID}\\*\\*`);
@@ -16,10 +15,7 @@ const ANY_DEF_SHAPE = /\*\*\[([A-Z]+-\d+)\]\*\*/;
 const PHASE_MARKER = /\(phase (\d+)\)/;
 const MANUAL_MARKER = /\(manual:([^)]*)\)/;
 
-export interface SourceFile {
-  path: string;
-  content: string;
-}
+export type { SourceFile } from '../lib/paths';
 
 export interface SpecId {
   id: string;
@@ -41,12 +37,11 @@ interface Frontmatter {
 }
 
 function readFrontmatter(file: SourceFile, errors: string[]): Frontmatter | null {
-  const match = /^---\n([\s\S]*?)\n---\n/.exec(file.content);
-  if (!match) {
+  if (!FRONTMATTER.test(file.content)) {
     errors.push(`${file.path}: missing YAML frontmatter with \`areas\` and \`phase\``);
     return null;
   }
-  const data = parseYaml(match[1] ?? '') as Partial<Frontmatter> | null;
+  const data = specFrontmatter(file.content) as Partial<Frontmatter> | null;
   const areas = data?.areas;
   const phase = data?.phase;
   if (!Array.isArray(areas) || typeof phase !== 'number') {

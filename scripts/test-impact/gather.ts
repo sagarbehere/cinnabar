@@ -57,7 +57,7 @@ export function parseDiff(diff: string): FileChange[] {
  * The working tree as a git tree: what `verify:fast` tested. A commit with the same tree is the
  * same code, which is how the background run finds the fast run of its commit (escapes, ADR 042).
  */
-export function workingTree(repo: string): string {
+function workingTree(repo: string): string {
   const dir = mkdtempSync(join(tmpdir(), 'impact-index-'));
   const index = join(dir, 'index');
   try {

@@ -6,12 +6,11 @@
  * git gives the hook one line per ref on stdin: <local ref> <local sha> <remote ref> <remote sha>.
  */
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { coveringHeads, gateProblems, pushedRanges } from './lib';
 import { commitPaths, git } from '../lib/git';
 import { loadReview, pushBase, rangeHash, rangeMessages, rangePaths, type Range } from './store';
+import { REPO_ROOT as repo } from '../lib/paths';
 
-const repo = join(import.meta.dirname, '../..');
 /** The review recorded for this range, or for a commit in it after which nothing changes product code (`coveringHeads`). */
 function coveringReview(range: Range) {
   const shas = git(['rev-list', `${range.base}..${range.head}`], { cwd: repo }).split('\n').filter(Boolean);

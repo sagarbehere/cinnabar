@@ -32,8 +32,9 @@ import { strayNote, strayTestProcesses } from './test-impact/strays';
 import { acquireFullRunLock } from './test-impact/tier-lock';
 import { WEBKIT_TRACE_ENV } from './test-impact/trace-env';
 import { keepTraces, pruneTraces, traceCost, tracesFromFile } from './test-impact/traces';
+import { REPO_ROOT } from './lib/paths';
 
-const here = git(['rev-parse', '--show-toplevel']);
+const here = REPO_ROOT;
 const sha = git(['rev-parse', `${process.argv[2] ?? 'HEAD'}^{commit}`]);
 const dir = process.env.VERIFY_DIR ?? join(homedir(), 'cinnabar-verify');
 

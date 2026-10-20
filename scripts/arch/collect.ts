@@ -8,12 +8,10 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
-import fg from 'fast-glob';
 import { add, overBy, type Counts } from './baseline';
-import { isSpecTest, specTestPaths } from '../lib/paths';
+import { isSpecTest, readPaths, readSources, specTestPaths } from '../lib/paths';
 import picomatch from 'picomatch';
 import { changesAgainstHead, git } from '../lib/git';
-import type { SourceFile } from '../spec-check/lib';
 import { e2eOnlyIds, filesAtHead, leftE2eOnly, type LeftE2eOnly, type SpecTree } from './e2e-only';
 import { scanFile, suppressions, type Hit } from './scan';
 import { SIGNATURES } from './signatures';
@@ -115,8 +113,7 @@ const SOURCES = ['packages/*/src/**/*.{ts,vue,css}', 'apps/*/src/**/*.{ts,vue}',
 /** Ownership signatures (counted) and every reasoned exception, by rule. */
 function signatures(repo: string, counts: Counts): Hit[] {
   const exceptions: Hit[] = [];
-  for (const file of fg.sync(SOURCES, { cwd: repo, ignore: ['**/node_modules/**'] }).sort()) {
-    const text = readFileSync(join(repo, file), 'utf8');
+  for (const { path: file, content: text } of readSources(repo, SOURCES)) {
     const r = scanFile(file, text, SIGNATURES);
     for (const h of r.hits) add(counts, h.rule, h.file);
     exceptions.push(...r.exceptions, ...suppressions(file, text));
@@ -127,12 +124,9 @@ function signatures(repo: string, counts: Counts): Hit[] {
 /** Only the exceptions, without running the tools (for npm run test:report). */
 export const exceptionsOnly = (repo: string): Hit[] => signatures(repo, {});
 
-const read = (repo: string, globs: string[]): SourceFile[] =>
-  fg.sync(globs, { cwd: repo, ignore: ['**/node_modules/**'] }).sort().map((path) => ({ path, content: readFileSync(join(repo, path), 'utf8') }));
 
 const SPEC_GLOBS = ['docs/spec/*.md'];
-const readPaths = (repo: string, paths: string[]): SourceFile[] => paths.map((path) => ({ path, content: readFileSync(join(repo, path), 'utf8') }));
-const specTree = (repo: string): SpecTree => ({ spec: read(repo, SPEC_GLOBS), tests: readPaths(repo, specTestPaths(repo)) });
+const specTree = (repo: string): SpecTree => ({ spec: readSources(repo, SPEC_GLOBS), tests: readPaths(repo, specTestPaths(repo)) });
 
 /** ADR 046, decision 6: spec IDs whose only tests are end-to-end, counted per spec file; the count a change to docs/spec alone can move (R-101). */
 export const E2E_ONLY_RULE = 'tests/e2e-only-spec-id';

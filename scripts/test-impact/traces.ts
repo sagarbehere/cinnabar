@@ -22,7 +22,7 @@ export const tracesFromFile = (path: string): Map<string, string> => (existsSync
 
 /** Where a kept trace goes: `<dir>/<sha7>/<project>-<file>-<line>.zip`. */
 export const keptTracePath = (dir: string, sha: string, project: string, id: string): string =>
-  join(dir, sha.slice(0, 7), `${project}-${id.replace(/^tests\/e2e\//, '').replace(/[/:]/g, '-')}.zip`);
+  join(dir, sha.slice(0, 7), `${project}-${(id.startsWith(`${E2E_TEST_DIR}/`) ? id.slice(E2E_TEST_DIR.length + 1) : id).replace(/[/:]/g, '-')}.zip`);
 
 /**
  * Copies the traces of `tests` (the SLOWER ones) out of the run's results into `dir`, and returns

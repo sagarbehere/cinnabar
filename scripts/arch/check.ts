@@ -20,11 +20,11 @@ import { collect, collectSpecOnly, FULL_RUN_ONLY, leftSinceHead, rulesLeftOut, t
 import { describeLeft } from './e2e-only';
 import { exceptionsByRule } from './scan';
 import { SIGNATURES } from './signatures';
+import { REPO_ROOT as repo } from '../lib/paths';
+import { arg } from '../lib/argv';
 
-const repo = join(import.meta.dirname, '../..');
 const BASELINE = 'scripts/arch/baseline.json';
 const RAISES = 'scripts/arch/raises.json';
-const arg = (name: string, offset = 1) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + offset] : undefined);
 
 const save = (counts: Counts) => writeFileSync(join(repo, BASELINE), `${JSON.stringify(sorted(counts), null, 2)}\n`);
 const committed = (ref: string, path: string) => git(['show', `${ref}:${path}`], { cwd: repo, allowFail: true });

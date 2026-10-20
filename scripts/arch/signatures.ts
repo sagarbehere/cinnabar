@@ -5,7 +5,9 @@
  * itself or the line above.
  */
 import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { BUILTIN_FIELDS } from '../../packages/filter/src/fields';
+import { REPO_ROOT } from '../lib/paths';
 
 export interface Signature {
   id: string;
@@ -48,8 +50,8 @@ const FIELD = `(${BUILTIN_FIELDS.map((f) => f.name).filter((n) => !COMMON_WORD_F
  * R-124: every repair, read from what its modules export (`packages/core/src/repairs/`, `cycles.ts`), so a
  * repair added later is guarded from its first line, and a `repair…` helper elsewhere (`repairNote`) isn't one.
  */
-const REPAIRS = ['packages/core/src/cycles.ts', ...readdirSync(new URL('../../packages/core/src/repairs/', import.meta.url)).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts')).map((f) => `packages/core/src/repairs/${f}`)]
-  .flatMap((f) => [...readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8').matchAll(/^export (?:async )?function (repair\w+)/gm)].map((m) => m[1] as string));
+const REPAIRS = ['packages/core/src/cycles.ts', ...readdirSync(join(REPO_ROOT, 'packages/core/src/repairs')).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts')).map((f) => `packages/core/src/repairs/${f}`)]
+  .flatMap((f) => [...readFileSync(join(REPO_ROOT, f), 'utf8').matchAll(/^export (?:async )?function (repair\w+)/gm)].map((m) => m[1] as string));
 
 /** The checks themselves: their code and tests spell out the patterns they look for. */
 export const CHECKER = ['scripts/arch/**', 'scripts/review/guard*'];

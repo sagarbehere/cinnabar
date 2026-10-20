@@ -67,12 +67,6 @@
     "docs/spec/properties.md": 1,
     "docs/spec/ui.md": 10
   },
-  "unused/devDependencies": {
-    "package.json": 1
-  },
-  "unused/exports": {
-    "scripts/test-impact/gather.ts": 1
-  },
   "unused/unlisted": {
     "tests/integration/fixture.test.ts": 1
   }

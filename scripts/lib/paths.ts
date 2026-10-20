@@ -2,8 +2,25 @@
  * What kind of file a repo path is, for every script that decides by path (docs/architecture.md §1:
  * script helpers live in scripts/lib). Paths are relative to the repo root, with forward slashes.
  */
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import fg from 'fast-glob';
 import picomatch from 'picomatch';
+
+/** The repository's root, which every script reads and runs from (R-170). */
+export const REPO_ROOT = resolve(import.meta.dirname, '../..');
+
+/** A file's repo path and its text. */
+export interface SourceFile {
+  path: string;
+  content: string;
+}
+
+/** These repo paths under `repo`, with their text (R-170). */
+export const readPaths = (repo: string, paths: readonly string[]): SourceFile[] => paths.map((path) => ({ path, content: readFileSync(join(repo, path), 'utf8') }));
+
+/** The files matching `globs` under `repo`, sorted by path, with their text (R-170). */
+export const readSources = (repo: string, globs: string[]): SourceFile[] => readPaths(repo, fg.sync(globs, { cwd: repo, ignore: ['**/node_modules/**'] }).sort());
 
 /** Any test file: unit tests, end-to-end specs, and everything under tests/. */
 export function isTestFile(path: string): boolean {
