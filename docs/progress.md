@@ -8,7 +8,7 @@ _Last updated: 2026-10-19, end of the forty-second session._
 
 | Phase (ADR 136) | State |
 |---|---|
-| 0–3 | Done. Phase 3 in the owner's daily use; `docs/status.json` = `{"phase": 3}`. |
+| 0–3 | Done. Phase 3 in the owner's daily use; its exit recorded 2026-10-20 (`docs/status.json` = `{"phase": 4}`). |
 | **4 — sync on: the Mac app and the browser** | **In progress.** The web app is live at `https://app.cinnabar.app`; the owner's Mac app and a browser sync through `wss://sync.cinnabar.app` (checked by hand, 2026-10-19). |
 | 5 — the iPhone · 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
@@ -21,7 +21,7 @@ _Last updated: 2026-10-19, end of the forty-second session._
 
 ## Next: Phase 4's rest, in a fresh session
 
-1. **Phase 4's exit** (`docs/phases.md`): the Mac app and the browser converge under a scripted chaos test (random offline periods, concurrent edits); conflict and reparent-race integration tests (two replicas); 10+ minutes idle ([SYNC-12]) with B-24's budget beside it (the owner's yes first, rule 11); CI not part of it (ADR 155); the periodic architecture review (due at the exit); then `phase:exit` and `docs/status.json` → 4.
+1. **Phase 4's exit** (`docs/phases.md`): the Mac app and the browser converge under a scripted chaos test (random offline periods, concurrent edits); conflict and reparent-race integration tests (two replicas); 10+ minutes idle ([SYNC-12]) with B-24's budget beside it (the owner's yes first, rule 11); CI not part of it (ADR 155); the periodic architecture review (due at the exit); every review finding fixed (the owner, 2026-10-20); then `phase:exit` and `docs/status.json` → 5.
 - Deleting from the relay is deferred (ADR 152, proposed; B-27): before a release to everyone.
 - Ask Evolu to keep close codes (ADR 142 decision 2): only with the owner's yes before filing.
 
