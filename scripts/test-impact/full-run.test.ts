@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { browserNeeds, FULL_RUN_PORTS, fullRunEnv, fullRunReport, installNeeded, mapDecision } from './full-run';
+import { browserNeeds, FULL_RUN_PORTS, fullRunEnv, fullRunReport, INSTALL_LOCKFILES, installNeeded, lockHash, mapDecision } from './full-run';
 import type { RunRecord, TestResult } from './runlog';
 import { WEBKIT_TRACE_ENV } from './trace-env';
 import { DEFAULT_PORTS } from '../../tests/e2e/support/server';
@@ -10,8 +10,12 @@ const run = (r: Partial<RunRecord>): RunRecord =>
 const now = new Date('2026-10-01T11:00:00Z');
 
 describe('the full run’s rules (R-165)', () => {
-  it('reinstalls only when package-lock.json changed since the last install, or none is stamped', () => {
+  it('reinstalls only when a lockfile changed since the last install, or none is stamped: the root’s and infra/relay’s (ADR 162)', () => {
     expect([installNeeded(null, 'h1'), installNeeded('h0', 'h1'), installNeeded('h1', 'h1')]).toEqual([true, true, false]);
+    expect(INSTALL_LOCKFILES).toEqual(['package-lock.json', 'infra/relay/package-lock.json']);
+    const before = lockHash(['root lock', 'relay lock']);
+    expect(lockHash(['root lock', 'relay lock'])).toBe(before);
+    expect(lockHash(['root lock', 'relay lock, upgraded'])).not.toBe(before); // the relay's alone changing reinstalls
   });
 
   it('[ADR 067] launches the browsers of the steps it has: none for a docs run', () => {

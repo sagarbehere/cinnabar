@@ -82,7 +82,7 @@ How the owner's web app is served (ADR 147); the generic how-to is `infra/web/RE
 
 ## The chaos tests (ADR 156)
 
-`npm run test:chaos`, by hand, on the Mac: the core chaos test long (twelve fixed seeds and one new one) and the browser chaos test (the built web app in WebKit and Chromium, cut off and reconnected at random while keys edit both; 3 minutes, `CHAOS_MINUTES` to change it). Run it at a phase exit, before and after an Evolu upgrade, and after a change to the sync code (`packages/storage/src/evolu/`, `apps/app/src/storage.ts`, `apps/app/src/state/sync.ts`, `tests/sync/relay.ts`). A failing seed is a bug. The full run has the core test short (`npm run test:evolu`).
+`npm run test:chaos`, by hand, on the Mac: the core chaos test long (twelve fixed seeds and one new one) and the browser chaos test (the built web app in WebKit and Chromium, cut off and reconnected at random while keys edit both; 3 minutes, `CHAOS_MINUTES` to change it). Run it at a phase exit, before and after an Evolu upgrade, and after a change to the sync code (`packages/storage/src/evolu/`, `apps/app/src/storage.ts`, `apps/app/src/state/sync.ts`, `tests/sync/relay*.ts`). A failing seed is a bug. The full run has the core test short (`npm run test:evolu`).
 
 ## Test health
 

@@ -29,6 +29,9 @@ export interface TestRelay {
   close: () => Promise<void>;
 }
 
+/** Relays started by this process: each its own name, since `createRelay` looks for `<name>.db` in the working directory to decide whether to make its tables. */
+let started = 0;
+
 export async function startTestRelay(): Promise<TestRelay> {
   const dir = mkdtempSync(join(tmpdir(), 'relay-'));
   const errors: string[] = [];
@@ -41,9 +44,9 @@ export async function startTestRelay(): Promise<TestRelay> {
   // Every owner admitted and within its quota, as `infra/relay`'s gate always answers both (`relayGate`). Without the
   // first, `createRelay` checks no owner at all (a connection naming none is accepted, against [SYNC-15]); without the
   // second, it serves a connection's first request and then none, and says nothing.
-  const started = await run(createRelay({ port: 0 as Port /* a free one */, name: Name.orThrow('relay'), isOwnerAllowed: () => true, isOwnerWithinQuota: () => true }));
-  if (!started.ok) throw new Error(`the test relay didn't start: ${JSON.stringify(started.error)}`);
-  const relay = started.value;
+  const result = await run(createRelay({ port: 0 as Port /* a free one */, name: Name.orThrow(`relay-${process.pid}-${++started}`), isOwnerAllowed: () => true, isOwnerWithinQuota: () => true }));
+  if (!result.ok) throw new Error(`the test relay didn't start: ${JSON.stringify(result.error)}`);
+  const relay = result.value;
   const proxy = await relayProxy(`ws://127.0.0.1:${relay.port}`, (status, url) => errors.push(`relay: a connection refused with ${status} (${url})`));
   return {
     url: proxy.url,

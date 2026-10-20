@@ -1,6 +1,7 @@
 // R-165: the full run's rules (`npm run verify:commit`), out of its entry point, which only wires them:
 // when it reinstalls, the environment of its steps, what becomes of the coverage it recorded, and what it
 // reports after (escapes, ADR 042; flaky tests, ADR 048).
+import { createHash } from 'node:crypto';
 import { REPORT_DAYS } from '../lib/stats';
 import { checkEscapes, flakyTests, notStartedNote } from './analysis';
 import { testKey, type RunRecord, type TestResult } from './runlog';
@@ -9,8 +10,14 @@ import { WEBKIT_TRACE_ENV } from './trace-env';
 /** The full run's own servers' ports (the app, the stories), beside `verify:fast`'s, so both can run at once. */
 export const FULL_RUN_PORTS = { e2e: 1520, visual: 4667 } as const;
 
-/** Whether the checkout's dependencies need installing: its `package-lock.json` changed since the last install's stamp. */
-export const installNeeded = (stamp: string | null, lockHash: string): boolean => stamp !== lockHash;
+/** [ADR 162] The lockfiles one root install installs from: the root's, and `infra/relay`'s (the root's `postinstall`). */
+export const INSTALL_LOCKFILES = ['package-lock.json', 'infra/relay/package-lock.json'] as const;
+
+/** What the install stamp holds: one hash over every lockfile's text, in `INSTALL_LOCKFILES`' order. */
+export const lockHash = (texts: readonly (string | Buffer)[]): string => texts.reduce((h, t) => h.update(t), createHash('sha256')).digest('hex');
+
+/** Whether the checkout's dependencies need installing: a lockfile changed since the last install's stamp. */
+export const installNeeded = (stamp: string | null, hash: string): boolean => stamp !== hash;
 
 /** [ADR 067] Which of the steps that need a browser this run has: the browsers it launches first. */
 export const browserNeeds = (steps: readonly string[]): { e2e: boolean; visual: boolean } => ({ e2e: steps.includes('e2e'), visual: steps.includes('visual') });

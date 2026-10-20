@@ -19,7 +19,7 @@ ssh -t <you>@<server> 'sudo bash ~/cinnabar-relay/install.sh'  # the one root st
 ```
 `install.sh` creates the user, copies what `stage.sh` staged into `/opt`, writes the settings file if there is none (admitting no owner), and starts the service. Run both again to update.
 
-The relay must speak the same Evolu protocol as the app: `package.json` here pins the app's `@evolu/common` and the `@evolu/nodejs` whose range takes it, and a test holds the two together. An Evolu upgrade of the app changes them in the same commit (`npm install --package-lock-only` here).
+The relay must speak the same Evolu protocol as the app: `package.json` here pins the app's `@evolu/common` and the `@evolu/nodejs` whose range takes it, and a test holds the two together. An Evolu upgrade of the app changes them in the same commit (`npm install --package-lock-only` here, then `npm ci` here: the sync tests run on this install, ADR 162).
 
 ## Upgrading Evolu
 

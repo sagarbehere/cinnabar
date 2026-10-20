@@ -16,7 +16,6 @@
  * (ADR 045: the full run has no total time budget).
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { existsSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, hostname } from 'node:os';
 import { join } from 'node:path';
@@ -24,7 +23,7 @@ import { periodicReview } from './arch/periodic';
 import { changedPaths, git, isAncestor } from './lib/git';
 import { fullRunPlanFor, fullRunSteps, passedFullRuns, fullRunFailures, slowerTests, withoutBrowserSteps } from './test-impact/analysis';
 import { browserNote, browsersFor, checkBrowsers } from './test-impact/browsers';
-import { browserNeeds, fullRunEnv, fullRunReport, installNeeded, mapDecision } from './test-impact/full-run';
+import { browserNeeds, fullRunEnv, fullRunReport, INSTALL_LOCKFILES, installNeeded, lockHash, mapDecision } from './test-impact/full-run';
 import { fullRunOutputs, RECORD_MAP_AT, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { discardMap, promoteMap } from './test-impact/record';
 import { appendRun, readRuns, resultsFromFile, type RunRecord } from './test-impact/runlog';
@@ -61,12 +60,11 @@ if (!existsSync(join(dir, '.git'))) git(['clone', '-q', here, dir]);
 git(['fetch', '-q', here, '+refs/heads/*:refs/remotes/source/*', 'HEAD'], { cwd: dir });
 git(['checkout', '-q', '--detach', sha], { cwd: dir });
 
-// ADR 162: the root's install installs infra/relay's too (postinstall), so either lockfile changing reinstalls.
-const lockHash = createHash('sha256').update(readFileSync(join(dir, 'package-lock.json'))).update(readFileSync(join(dir, 'infra/relay/package-lock.json'))).digest('hex');
+const locks = lockHash(INSTALL_LOCKFILES.map((f) => readFileSync(join(dir, f))));
 const stamp = join(dir, 'node_modules', '.verify-commit-lock-hash');
-if (installNeeded(existsSync(stamp) ? readFileSync(stamp, 'utf8') : null, lockHash)) {
+if (installNeeded(existsSync(stamp) ? readFileSync(stamp, 'utf8') : null, locks)) {
   execFileSync('npm', ['ci', '--no-audit', '--no-fund'], { cwd: dir, stdio: 'inherit' });
-  writeFileSync(stamp, lockHash);
+  writeFileSync(stamp, locks);
 }
 
 const outputs = fullRunOutputs(sha);

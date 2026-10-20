@@ -40,15 +40,18 @@ export async function relayProxy(relayUrl: string, refused: (status: number, url
     lastActivity = Date.now();
     // The page's or the replica's address names its owner (`?ownerId=`); the relay sees the same request.
     const upstream = new WebSocket(`${relayUrl}${request.url ?? ''}`);
+    open.add(upstream); // a cut or a close while it connects ends it too
     upstream.once('unexpected-response', (req, res) => {
+      open.delete(upstream);
       refused(res.statusCode ?? 0, request.url ?? '');
       socket.end(`HTTP/1.1 ${res.statusCode ?? 502} ${res.statusMessage ?? ''}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
       req.destroy();
     });
-    upstream.once('error', () => socket.destroy());
+    upstream.once('error', () => (open.delete(upstream), socket.destroy()));
     upstream.once('open', () => {
+      if (refusing) return void (upstream.terminate(), socket.destroy()); // cut while it connected: refused, as a new one would be
       wss.handleUpgrade(request, socket, head, (client) => {
-        open.add(client).add(upstream);
+        open.add(client);
         const end = () => {
           for (const s of [client, upstream]) {
             open.delete(s);
