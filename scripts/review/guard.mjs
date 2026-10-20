@@ -13,7 +13,7 @@ const REPO = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, '')
 /**
  * The simple commands in a shell line, each as its words with quotes removed (a quoted `|` or `;`
  * stays inside its word; an unquoted backslash is kept). Heredoc bodies are dropped; `(` (so `$(` too) and backticks
- * start a new command. Each carries `depth`, how many subshells it is inside, and `piped`, whether a `|` feeds it.
+ * start a new command. Each carries `scope`, the subshells it is inside (`'1/3'`), and `piped`, whether a `|` feeds it.
  */
 function commands(line) {
   const text = line.replace(/<<-?\s*'?(\w+)'?[\s\S]*?\n\1\b/g, '');
@@ -21,7 +21,8 @@ function commands(line) {
   let words = [];
   let word = null;
   let quote = null;
-  let depth = 0;
+  const scopes = [];
+  let opened = 0;
   let piped = false;
   let backtick = false;
   const endWord = () => {
@@ -30,7 +31,7 @@ function commands(line) {
   };
   const endCommand = () => {
     endWord();
-    if (words.length) out.push(Object.assign(words, { depth, piped }));
+    if (words.length) out.push(Object.assign(words, { scope: scopes.join('/'), piped }));
     words = [];
   };
   for (let i = 0; i < text.length; i++) {
@@ -49,8 +50,8 @@ function commands(line) {
       endCommand();
       piped = ch === '|' && text[i + 1] !== '|' && text[i - 1] !== '|';
       if (ch === '`') backtick = !backtick;
-      if (ch === '(' || (ch === '`' && backtick)) depth++;
-      else if (ch === ')' || ch === '`') depth = Math.max(0, depth - 1);
+      if (ch === '(' || (ch === '`' && backtick)) scopes.push(++opened);
+      else if (ch === ')' || ch === '`') scopes.pop();
     }
     else if (/\s/.test(ch)) endWord();
     else word = (word ?? '') + ch;
@@ -62,7 +63,8 @@ function commands(line) {
 const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh']);
 /** Words that run the command after them (`env`, `time`, a loop's `do`, `timeout <n>`, …), and their options that take a value. */
 const RUNNERS = {
-  then: [], do: [], else: [], nohup: [], command: [], exec: ['-a'], time: ['-o', '-f'], nice: ['-n', '--adjustment'],
+  then: [], do: [], else: [], if: [], elif: [], while: [], until: [], '!': [], '{': [], nohup: [], command: [], caffeinate: ['-t', '-w'],
+  stdbuf: ['-i', '-o', '-e'], ionice: ['-c', '-n', '-p'], chrt: [], taskset: [], unbuffer: [], exec: ['-a'], time: ['-o', '-f'], nice: ['-n', '--adjustment'],
   env: ['-u', '--unset', '-C', '--chdir', '-S', '--split-string'], sudo: ['-u', '-g', '-C', '-h', '-p', '-U'],
   xargs: ['-I', '-n', '-P', '-L', '-s', '-d', '-E', '-a'], timeout: ['-s', '--signal', '-k', '--kill-after'],
 };
@@ -105,19 +107,22 @@ function scriptOf(words, raw, before) {
  * with the directory each runs in: a `cd` holds until its subshell or nested script ends. Returns the first non-null answer.
  */
 function walk(line, cwd, visit) {
-  const dirs = [cwd];
+  const dirs = new Map([['', cwd]]);
+  /** A subshell starts in the directory of the one around it, as that one was when it opened. */
+  const dirOf = (scope) => {
+    if (!dirs.has(scope)) dirs.set(scope, dirOf(scope.includes('/') ? scope.slice(0, scope.lastIndexOf('/')) : ''));
+    return dirs.get(scope);
+  };
   let before = null;
   for (const raw of commands(line)) {
-    while (dirs.length > raw.depth + 1) dirs.pop();
-    while (dirs.length < raw.depth + 1) dirs.push(dirs.at(-1));
-    const dir = dirs.at(-1);
+    const dir = dirOf(raw.scope);
     const found = visit(raw, dir);
     if (found !== null) return found;
     const { words } = program(raw);
     const script = scriptOf(words, raw, before);
     const nested = script === null ? null : walk(script, dir, visit);
     if (nested !== null) return nested;
-    if (words[0] === 'cd') dirs[dirs.length - 1] = words[1] === undefined ? homedir() : pathFrom(dir, words[1]);
+    if (words[0] === 'cd') dirs.set(raw.scope, words[1] === undefined ? homedir() : pathFrom(dir, words[1]));
     before = raw;
   }
   return null;
@@ -139,7 +144,7 @@ function gitParts(words) {
     if (option === '-C') dirs.push(value);
     // `--config-env=<key>=<variable>`: the value is the variable's, unknown here.
     if (option === '-c' || option === '--config-env') configs.push(option === '-c' ? value : `${value.split('=')[0]}=?`);
-    if (option === '--git-dir' || option === '--work-tree') gitDir = value;
+    if (option === '--git-dir') gitDir = value; // `--work-tree` names the files, not the repository whose config is set
     at += joined === undefined && GIT_VALUE_OPTIONS.has(option) ? 2 : 1;
   }
   return { dirs, configs, gitDir, sub: words[at] ?? '', args: words.slice(at + 1) };
@@ -219,7 +224,10 @@ function writtenPaths(words) {
     paths.push(...(target > 0 ? [words[target + 1] ?? ''] : args.slice(-1)));
   }
   // `find` that deletes or runs a command on what it finds: what it starts from.
-  if (name === 'find' && words.some((w) => w === '-delete' || w === '-exec' || w === '-execdir')) paths.push(...words.slice(1, words.findIndex((w, i) => i > 0 && w.startsWith('-'))));
+  if (name === 'find' && words.some((w) => w === '-delete' || w === '-exec' || w === '-execdir')) {
+    const from = words.slice(1).filter((w) => !['-H', '-L', '-P'].includes(w));
+    paths.push(...from.slice(0, Math.max(0, from.findIndex((w) => w.startsWith('-')))));
+  }
   if ((name === 'sed' || name === 'perl') && words.some((w) => /^-[a-zA-Z]*i/.test(w))) paths.push(...args);
   return paths;
 }
