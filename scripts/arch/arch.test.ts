@@ -787,7 +787,7 @@ describe('ownership signatures (ADR 046)', () => {
       'await a.mutate([insert(id)]);', // an adapter under another name: not seen (the named blind spot)
       "await inTx(t.ctx, (tx) => tx.update('task', id, { order_key: 'a5' }));", // caught (R-195): signed by this device
       "tx.insert('task', { title }, id);", // caught
-      "await tx.upsert('task_tag', id, values); await tx.upsertKnown('task', id, values, row);", // caught
+      "await tx.upsert('task_tag', id, values); await tx.upsertKnown('task', id, values, row); tx.touch('task', id);", // caught
       "await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { title }));", // let through: an operation
       'const updated = ctx.update(x);', // let through
     ].join('\n');

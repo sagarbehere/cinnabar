@@ -462,7 +462,8 @@ export const SIGNATURES: Signature[] = [
     // ADR 120: reads and writes. Blind spot: an adapter under another name (`a.mutate`, a destructured `mutate`); storage's own
     // tests and tests/integration/, which test the adapter and SQLite themselves, write that way or stay outside the scope.
     // R-195: a row written through `Tx` is signed by this device; one from elsewhere comes through writtenElsewhere(). `Tx`'s own tests write through it.
-    id: 'test-storage', pattern: /\bstorage\??\.(query|mutate)\b|\btx\.(update|insert|upsert|upsertKnown)\(/, scope: ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', 'tests/sync/**/*.ts'],
+    // Not seen: an adapter or a `Tx` under another name than `storage`/`tx` (the named blind spot; the allowed files write so).
+    id: 'test-storage', pattern: /\bstorage\??\.(query|mutate)\b|\btx\.(update|insert|upsert|upsertKnown|touch)\(/, scope: ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', 'tests/sync/**/*.ts'],
     allowed: ['packages/core/src/testing.ts', 'packages/core/src/tx.test.ts', 'packages/core/src/undo-rows.test.ts'],
     owner: 'core reads, storedRows() for rules about rows, writtenElsewhere()/storedAs() for rows from elsewhere, in packages/core/src/testing.ts (ADR 049, ADR 120)', includeTests: true,
   },
