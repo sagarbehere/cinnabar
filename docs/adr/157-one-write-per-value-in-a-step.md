@@ -1,0 +1,31 @@
+# 157. One write per value in a step, enforced by `Tx`
+
+- Status: **accepted (by owner, 2026-10-20, in conversation)**: Q68 of `docs/reviews/2026-10-20-decisions.md`, option (a)
+- Date: 2026-10-20
+- Amends: ADR 081 decision 3 (`Tx.written`)
+
+## Context
+
+R-126 lost a multi-select option on [AGENT-16]'s path: one step wrote the same value twice, the second time planned from a read that didn't see the first. The fix (91f175e5) made a list's delta one change, written once, and `tx.ts`'s header states the rule: reads in a step see the stored rows as the step began, and an operation decides each value once and writes it once. Nothing enforced it, and the agent (Phase 6) will compose operations from outside input. `Tx` already holds each step's writes per row (`pending`) and compares every new value with them (`changed`), so it sees a second, different write the moment it is made. Working the question out found one more unplanned double write: `writeInForm` cleared a task's `task_prop.value` (through `writeOptionRows`) and then wrote the converted value to the same row.
+
+## Decision
+
+1. **`Tx` refuses a second write to one column of one row, in one step, with a different value**, in every build (the app, the agent's replica, tests). It throws a programming error, not a `CoreError`: nothing the person can do differently; the command fails as any fault does ("Couldn't finish …"), and nothing is written. The same value written again is no write (as before). `updated_by` is exempt: it is bookkeeping, written along with each change.
+2. **A planned re-write is declared**: `tx.update(table, id, values, { replan: true })`. Its one user is `rekeyTwins`, which re-keys siblings a block move may already have placed (ADR 081 decision 3).
+3. **`writeInForm` writes `task_prop` once**: clearing a value's option rows no longer clears the value it is about to write.
+
+## Where this lives
+
+`packages/core/src/tx.ts` (`write`, the `replan` option, the header); `packages/core/src/ordering.ts` (`rekeyTwins`); `packages/core/src/task-options.ts`, `packages/core/src/operations/properties.ts` (`writeInForm`).
+
+## Sync impact
+
+None on what is stored: it refuses only steps that would have lost one of their own writes.
+
+## Consequences
+
+A command whose step tripped the check fails visibly where before it could silently lose a write. The full suite runs with the check on before it lands; each trip is named in the unit's commit (not built yet, 2026-10-20: the next session's first unit). R-171's shape (a write that never happens because its read missed an earlier write) isn't a double write: it has its own guard.
+
+## Revisit if
+
+A legitimate composition needs a second re-plan: name it here.
