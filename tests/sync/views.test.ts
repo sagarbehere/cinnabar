@@ -4,8 +4,9 @@ import { asChanged } from '../../packages/core/src/changed';
 import { startAccount } from '../../packages/core/src/maintenance';
 import { deleteView, updateView } from '../../packages/core/src/operations/views';
 import { inTx } from '../../packages/core/src/tasks';
-import { storedRows, runOp } from '../../packages/core/src/testing';
+import { storedRows, runOp, writtenElsewhere } from '../../packages/core/src/testing';
 import { getView, viewInputOf } from '../../packages/core/src/views';
+import type { ViewSort } from '../../packages/core/src/sorting';
 import { builtinViewId } from '../../packages/core/src/ids';
 import { twoReplicas, type TwoReplicas } from './harness';
 
@@ -16,6 +17,21 @@ let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
 describe('view saves under sync', () => {
+  it('[VIEW-11] [SYNC-06] a sort the phone repaired by saving isn\'t rewritten by the Mac\'s later save of the name, from its editor opened before (R-147, Q74)', async () => {
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
+    await startAccount(mac.ctx, { created: true });
+    const id = builtinViewId(mac.ctx, 'anytime');
+    await writtenElsewhere(mac, 'view', id, { sort: JSON.stringify({ kind: 'smart' }) }); // a newer version's sort, on both
+    await sync.settled();
+    const fields: ViewSort = { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] };
+    await runOp(phone, updateView, { id, view: asChanged({ sort: fields }) }); // the phone's save repairs it
+    await sync.settled();
+    await runOp(mac, updateView, { id, view: asChanged({ name: 'Whenever' }) }); // the Mac's editor, opened on the old sort, sends its rename
+    await sync.settled();
+    for (const t of [mac, phone]) expect(await getView(t.ctx, id)).toMatchObject({ name: 'Whenever', sort: fields });
+  });
+
   it('[DATA-09] one device renames a view while another changes its filter: both changes survive on both', async () => {
     sync = await twoReplicas();
     const { mac, phone } = sync;

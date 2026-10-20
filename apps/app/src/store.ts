@@ -137,7 +137,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- commands; what they reach above them is connected below (ADR 159 decision 2)
 
-  const { now, on, context, run, runKey, runNow, runThen, idle, saveRowEdit, answerAsk, connect } = createCommands({
+  const { now, on, context, run, runKey, runNow, runThen, runThenNow, idle, saveRowEdit, answerAsk, connect } = createCommands({
     state, core, registry, undo, schema, view, enqueue, changes, toasts, problemOf, download: o.download, textFocused: o.textFocused, paneShown, closeScreen,
     lingering: { lingers, matchedInView, lingerIfLeft, lingerIfElsewhere }, openView, selectNow, loadRows, setExpanded,
   });
@@ -158,7 +158,7 @@ export async function createAppStore(o: AppOptions) {
   });
   // [UI-20] [UI-21] [UI-67] (`state/editor.ts`)
   const { leaveEditor, openFromSidebar, editorLeave, openViewEditor, saveView, chipOptions, editorSession } = createEditor({
-    state, core, schema, enqueue, runThen, closeScreen, showScreen, toList, openView, showProblem, onRefresh,
+    state, core, schema, enqueue, runThenNow, closeScreen, showScreen, toList, openView, showProblem, onRefresh,
   });
   /** [UI-57] A right-click on a sidebar view opens it as a click does ([UI-67] included), and the menu then acts on it (Q50, ADR 127). */
   const onViewContext = (id: string) => (id !== state.viewId || state.screen !== 'list' ? openFromSidebar(id) : undefined);

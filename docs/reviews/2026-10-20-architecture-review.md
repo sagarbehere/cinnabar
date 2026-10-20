@@ -429,7 +429,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lesson 7 (a second path around the rule); lesson 8 (a list by hand).
 
 #### R-147 The view editor's save decides its repair from the last refresh's view, at the click, outside the queue
-- **Status:** open
+- **Status:** done, 2026-10-20 (Q74 a; ADR 126 amended): `updateView` lays `viewRepairPatch` of the view as stored when it writes, under the patch, for every saver; `changedFields(opened, draft)` is only the diff; the editor's Save is a job (`runThenNow` inside it) that decides at its turn and does nothing while a question or picker opened over the editor since the press (B-30). B-19's move of `changedFields` to core stays B-19's. Tests: core (a save of the name repairs unreadable chips; a sort repaired elsewhere isn't rewritten), `tests/sync/views.test.ts` (the phone's repair survives the Mac's later rename), the store (a repair elsewhere just before Save; ⌘1 then ⌘Enter saves nothing).
 - **Reviewers:** A-12.
 - **Severity:** debt (the overwrite is a **suspicion**).
 - **Evidence:**

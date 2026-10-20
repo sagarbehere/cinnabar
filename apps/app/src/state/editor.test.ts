@@ -70,6 +70,31 @@ describe('the view editor (ADR 112)', () => {
     expect([store.state.screen, store.state.editor?.leaving ?? null, store.editorSession.value?.validDraft.value?.name]).toEqual(['editor', null, 'Capture']);
   });
 
+  it('[CMD-28] [UI-67] the editor\'s ⌘Enter queued behind ⌘1 saves nothing: the question ⌘1 opened was what it was typed for (B-30)', async () => {
+    const { store } = await inboxWith([]);
+    await store.run('view.edit');
+    store.editorSession.value!.setName('Capture');
+    await Promise.all([store.runKey('Mod+1'), store.saveView()]);
+    await store.idle();
+    expect([store.state.screen, store.state.editor?.leaving ? 'asking' : null, store.state.views.some((v) => v.name === 'Capture')]).toEqual(['editor', 'asking', false]);
+  });
+
+  it('[VIEW-11] [SYNC-06] a sort repaired elsewhere just before Save isn\'t written back from the copy the editor read: Save decides at its turn, core repairs from the row (R-147)', async () => {
+    const { store, core, faults } = await createTestStore();
+    await store.run('view.jump.1');
+    const id = store.view.value!.id;
+    await writtenElsewhere(core, 'view', id, { sort: JSON.stringify({ kind: 'smart' }) }); // a newer version's sort
+    await store.idle();
+    await store.openViewEditor(id, { tab: 'text' });
+    store.state.editor!.session.setName('Capture');
+    const repaired = { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] };
+    await writtenElsewhere(core, 'view', id, { sort: JSON.stringify(repaired) }); // another device's repair, its refresh queued
+    await store.saveView(); // pressed before that refresh ran
+    await store.idle();
+    expect(store.state.views.find((v) => v.id === id)).toMatchObject({ name: 'Capture', sort: repaired });
+    expect(faults).toEqual([]);
+  });
+
   it('[UI-67] with nothing changed the sidebar opens its view at once', async () => {
     const { store } = await inboxWith([]);
     await store.run('view.edit');

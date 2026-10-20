@@ -23,7 +23,7 @@ describe('editors open while another device edits', () => {
     await runOp(phone, updateView, { id, view: asChanged({ name: 'Focus' }) }); // the phone renames it, and it syncs
     await sync.settled();
     const draft = { ...opened, filter: { field: 'title', op: 'contains', value: 'call' } as const }; // the Mac's edit
-    await runOp(mac, updateView, { id, view: changedFields(opened, draft, await getView(mac.ctx, id)) });
+    await runOp(mac, updateView, { id, view: changedFields(opened, draft) });
     await sync.settled();
     for (const device of [mac, phone]) expect(await getView(device.ctx, id)).toMatchObject({ name: 'Focus', filter: draft.filter });
   });

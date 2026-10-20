@@ -11,6 +11,7 @@ import type { QueueRunThen, Runner } from '../runner';
 import { listFirst, type LeaveTo } from '../screen-keys';
 import type { AppState } from './app-state';
 import type { OnRefresh } from './loading';
+import { OVERLAYS } from './overlays';
 
 export interface EditorDeps {
   /** ADR 159: adds this module's step to the one refresh. */
@@ -19,8 +20,8 @@ export interface EditorDeps {
   core: CoreContext;
   schema: ShallowRef<Schema | null>;
   enqueue: Runner['enqueue'];
-  /** A command and what follows it in one job; a form shows its error under the field (ADR 053). */
-  runThen: QueueRunThen;
+  /** Inside a job: a command and what follows it; a form shows its error under the field (ADR 053, `runThenNow`). */
+  runThenNow: QueueRunThen;
   /** [UI-58] Closes the screen in the list's place (back to Settings → Views when opened from there). */
   closeScreen: () => void;
   /** [CMD-51] A screen in the list's place, and back to the list (`screens.ts`, ADR 127). */
@@ -150,21 +151,25 @@ export function createEditor(d: EditorDeps) {
   // refresh reruns them itself.
   watch([() => state.editor?.session, () => canonicalJson(state.editor?.session.validDraft.value ?? null)], () => preview.editorChange(state.editor?.session.validDraft.value));
 
-  async function saveView() {
+  /**
+   * Save, as a job (R-147, ADR 126): what it sends is decided at its turn. A question or picker that opened over the
+   * editor since the press ("Discard your changes…?" after a ⌘1) was what it was typed for: nothing is saved ([CMD-28]).
+   */
+  const saveView = () => d.enqueue(async () => {
+    if (OVERLAYS.some((o) => o.takesTyped && o.isOpen(state))) return;
     const ed = state.editor;
     const draft = ed?.session.validDraft.value;
     if (!ed || !draft || !canSave(ed.session, ed.check)) return; // [DROP-08] the button's rule, for every way to save
-    // ADR 126: an existing view gets what this editor changed, over what saving repairs (`changedFields`).
-    const stored = ed.viewId ? state.views.find((v) => v.id === ed.viewId) : undefined;
-    const args = ed.viewId ? { id: ed.viewId, view: changedFields(ed.session.opened, draft, stored) } : { view: toViewInput(draft, undefined) };
-    await d.runThen('view.save', args, {
+    // ADR 126: an existing view gets what this editor changed; `updateView` adds what saving repairs, from the view as stored.
+    const args = ed.viewId ? { id: ed.viewId, view: changedFields(ed.session.opened, draft) } : { view: toViewInput(draft, undefined) };
+    await d.runThenNow('view.save', args, {
       field: (problem) => (ed.error = problem),
       after: async () => {
         if (ed.returnTo === 'settings') state.settings.selectedViewId = ed.viewId ?? state.viewId; // a new view is the open one now
         d.closeScreen();
       },
     });
-  }
+  }, 'view.save');
 
   // ADR 099: a change from elsewhere reaches the preview and the rule check.
   d.onRefresh(() => {

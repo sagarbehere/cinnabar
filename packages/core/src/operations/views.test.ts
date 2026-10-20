@@ -2,8 +2,8 @@
 // `views.test.ts`; this file covers what the move added.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx } from '../tasks';
-import { createTestCore, type TestCore } from '../testing';
-import { seedNewAccount, getView } from '../views';
+import { createTestCore, runOp, writtenElsewhere, type TestCore } from '../testing';
+import { seedNewAccount, getView, viewNeedsRepair } from '../views';
 import { builtinViewId } from '../ids';
 import { createSidebarGroup, createView, setViewPinned, updateView } from './views';
 import { asChanged } from '../changed';
@@ -50,5 +50,26 @@ describe('updateView (review F1 of d4df9ac)', () => {
     const v = await getView(t.ctx, id);
     expect(v.filter).toEqual({ field: 'status', op: 'eq', value: 'open' });
     expect([v.chips, v.chip_props, v.sort, v.hierarchy_mode]).toEqual(['chosen', [], { kind: 'fields', fields: [{ field: 'title', dir: 'desc' }] }, 'flat']);
+  });
+});
+
+describe('what saving a view repairs, decided at the write (R-147, ADR 126, Q74)', () => {
+  it('[VIEW-18] [PROP-12] a save that changes only the name repairs what the view as stored can\'t be read by: here its chips', async () => {
+    const today = builtinViewId(t.ctx, 'today');
+    await writtenElsewhere(t, 'view', today, { chip_props: 'not json' }); // a newer version's form
+    expect(viewNeedsRepair(await t.schema(), await getView(t.ctx, today))).toBe(true);
+    await runOp(t, updateView, { id: today, view: asChanged({ name: 'My day' }) });
+    const v = await getView(t.ctx, today);
+    expect([v.name, v.chip_props, v.unreadable ?? []]).toEqual(['My day', [], []]);
+    expect(viewNeedsRepair(await t.schema(), v)).toBe(false);
+  });
+
+  it('[VIEW-11] [SYNC-06] a sort another device repaired after the editor opened isn\'t rewritten by a save of the name: the repair reads the row as stored then', async () => {
+    const today = builtinViewId(t.ctx, 'today');
+    await writtenElsewhere(t, 'view', today, { sort: JSON.stringify({ kind: 'smart' }) }); // the editor opens on this
+    const repaired = { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] };
+    await writtenElsewhere(t, 'view', today, { sort: JSON.stringify(repaired) }); // another device's save, before this one
+    await runOp(t, updateView, { id: today, view: asChanged({ name: 'My day' }) });
+    expect((await getView(t.ctx, today)).sort).toEqual(repaired);
   });
 });

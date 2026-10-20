@@ -199,12 +199,15 @@ export function createCommands(d: CommandDeps) {
     }, `Key ${keys}`);
   }
 
+  /** `runThen`'s command and what follows it, inside the current job: for a form that decides its arguments at its turn (R-147). */
+  const runThenNow = <K extends CommandId>(id: K, args: ArgsFor<K>, o: Omit<CommandJob, 'run' | 'problem'>, target = now()): Promise<void> =>
+    commandJob({ ...o, run: () => runNow(id, { args, target, rethrow: o.field !== undefined }), problem: (e) => d.problemOf(e, id) })();
   /**
    * ADR 053: a command and what follows it (`after`, on success) in one job, so no key runs between
    * them. With `field`, a form shows the command's error under its field (null when it ran), not a toast.
    */
   const runThen = <K extends CommandId>(id: K, args: ArgsFor<K>, o: Omit<CommandJob, 'run' | 'problem'>, target = now()): Promise<void> =>
-    d.enqueue(commandJob({ ...o, run: () => runNow(id, { args, target, rethrow: o.field !== undefined }), problem: (e) => d.problemOf(e, id) }), id);
+    d.enqueue(() => runThenNow(id, args, o, target), id);
 
   /** Resolves once every job queued so far has run (end-to-end tests wait for the refresh a change posted). */
   const idle = (): Promise<void> => d.enqueue(() => undefined, 'Wait').then(() => undefined);
@@ -224,5 +227,5 @@ export function createCommands(d: CommandDeps) {
 
   /** ADR 159: the modules above, once they are built; a command can't run before. */
   const connect = (a: CommandsAbove) => void (connected = a);
-  return { now, on, context, run, runKey, runNow, runThen, idle, saveRowEdit, answerAsk, connect };
+  return { now, on, context, run, runKey, runNow, runThen, runThenNow, idle, saveRowEdit, answerAsk, connect };
 }

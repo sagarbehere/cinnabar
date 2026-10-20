@@ -9,7 +9,7 @@ import { liveTask } from '../tasks';
 import { seedKeys } from '../ordering';
 import type { Schema } from '../query';
 import type { Tx } from '../tx';
-import { BUILTIN_VIEWS, builtinViewRow, fixedFilter, getView, NEW_VIEW, viewInputOf, type ViewPatch, nextSidebarGroupOrder, nextViewOrder, seedSettings, viewProblems, type ViewInput } from '../views';
+import { BUILTIN_VIEWS, builtinViewRow, fixedFilter, getView, NEW_VIEW, viewInputOf, type ViewPatch, nextSidebarGroupOrder, nextViewOrder, seedSettings, viewProblems, viewRepairPatch, type ViewInput } from '../views';
 import { builtinViewId } from '../ids';
 
 /**
@@ -86,10 +86,16 @@ const namedColumns = (merged: ViewInput, patch: ViewPatch) => {
   return Object.fromEntries(Object.entries(viewColumns(merged)).filter(([column]) => named[column] !== undefined));
 };
 
-/** Saves an edited view (built-in views too: they can be edited, not deleted): what the editor changed (ADR 138). */
+/**
+ * Saves an edited view (built-in views too: they can be edited, not deleted): what the editor changed (ADR 138), over
+ * what saving the view as stored now repairs ([VIEW-11], [VIEW-18]; ADR 126, Q74): decided here, at the write, for
+ * every saver, so a repair another device made meanwhile isn't undone from a stale copy.
+ */
 export async function updateView(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string; view: Changed<ViewPatch> }): Promise<void> {
-  const { id, view: patch } = input;
-  const merged: ViewInput = { ...viewInputOf(await getView(ctx, id)), ...patch }; // checked as it will be stored
+  const { id } = input;
+  const stored = await getView(ctx, id);
+  const patch: ViewPatch = { ...viewRepairPatch(stored), ...input.view };
+  const merged: ViewInput = { ...viewInputOf(stored), ...patch }; // checked as it will be stored
   checkView(schema, merged);
   await tx.update('view', id, {
     ...namedColumns(merged, patch),
