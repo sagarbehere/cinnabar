@@ -63,14 +63,11 @@ export function walkReport(json: string, visit: (spec: PwSpec, test: PwTest, des
 }
 
 
-/** The end-to-end tests' folder, as their reports name files from it. */
-export const E2E_TEST_DIR = E2E_DIR;
-
 /**
  * A test's id, `tests/e2e/x.spec.ts:12`: what Playwright accepts to run just that test. The same
  * from the recorder (an absolute path) and from a report (a path relative to its test folder).
  */
-export function testId(file: string, line: number, testDir = E2E_TEST_DIR): string {
+export function testId(file: string, line: number, testDir = E2E_DIR): string {
   const path = isAbsolute(file) ? relative(repoRoot, file) : file.startsWith('tests/') ? file : `${testDir}/${file}`;
   return `${path}:${line}`;
 }
@@ -89,7 +86,7 @@ export const EMPTY_REPORT = JSON.stringify({ suites: [] });
  * any test did. A step that passed without writing its report throws: its reporter isn't set up, and an empty list
  * would read as a run with no failures.
  */
-export function resultsFromFile(path: string, step: { passed: boolean }, testDir = E2E_TEST_DIR): TestResult[] {
+export function resultsFromFile(path: string, step: { passed: boolean }, testDir = E2E_DIR): TestResult[] {
   if (existsSync(path)) return resultsFromReport(readFileSync(path, 'utf8'), testDir);
   if (step.passed) throw new Error(`the step passed but wrote no report at ${path}`);
   return [];
@@ -100,7 +97,7 @@ export function resultsFromFile(path: string, step: { passed: boolean }, testDir
  * `flaky`, `skipped`), so a test meant to fail (`test.fail()`) passes when it fails and fails when it
  * passes; a report without one falls back to the last attempt. A retried pass is `flaky`.
  */
-export function resultsFromReport(json: string, testDir = E2E_TEST_DIR): TestResult[] {
+export function resultsFromReport(json: string, testDir = E2E_DIR): TestResult[] {
   const out: TestResult[] = [];
   walkReport(json, (spec, t, path) => {
     const last = t.results[t.results.length - 1];

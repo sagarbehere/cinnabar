@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { computed } from 'vue';
@@ -9,6 +9,10 @@ import { readThemes } from './tokens';
 import { VIEW_TONES } from './icons';
 import { THEME } from '@cinnabar/core';
 import { resolveTheme, startTheme, type ThemeHost } from './theme';
+import { isTestCode, readSources, REPO_ROOT } from '../../../../scripts/lib/paths';
+
+/** ui's and the app's own modules and components, test code aside (D11: the path classes' one owner). */
+const productSources = () => readSources(REPO_ROOT, ['packages/ui/src/**/*.{ts,vue}', 'apps/app/src/**/*.{ts,vue}']).filter((f) => !isTestCode(f.path));
 
 const tokens = readThemes(readFileSync(new URL('../../tokens.css', import.meta.url), 'utf8'));
 
@@ -94,16 +98,9 @@ describe('design tokens', () => {
     // Anything like `lingerMs ?? 10_000` or `durationMs: 5000` elsewhere would be a second definition.
     const literal = /(linger|duration)Ms\s*(\?\?|:|=)\s*[\d_]+/i;
     const offenders: string[] = [];
-    const walk = (dir: string) => {
-      for (const name of readdirSync(dir)) {
-        const path = join(dir, name);
-        if (statSync(path).isDirectory()) walk(path);
-        else if (/\.(ts|vue)$/.test(name) && !name.endsWith('.test.ts') && !path.endsWith(join('logic', 'timing.ts'))) {
-          readFileSync(path, 'utf8').split('\n').forEach((line, i) => literal.test(line) && offenders.push(`${path}:${i + 1}`));
-        }
-      }
-    };
-    for (const dir of ['../../src', '../../../../apps/app/src']) walk(new URL(dir, import.meta.url).pathname);
+    for (const f of productSources().filter((x) => x.path !== 'packages/ui/src/logic/timing.ts')) {
+      f.content.split('\n').forEach((line, i) => literal.test(line) && offenders.push(`${f.path}:${i + 1}`));
+    }
     expect(offenders).toEqual([]);
   });
 
@@ -120,18 +117,9 @@ describe('design tokens', () => {
   // R-123: stylelint is the one checker of CSS (`.css` files and `.vue` style blocks); this scan reads only what it
   // can't: TypeScript modules and a component's template and script (an inline style, a colour passed as a prop).
   it('[UI-01] no raw color values outside tokens.css, where stylelint doesn’t look', () => {
-    const files: string[] = [];
-    const walk = (dir: string) => {
-      for (const name of readdirSync(dir)) {
-        const p = join(dir, name);
-        if (statSync(p).isDirectory()) walk(p);
-        else if (/\.(vue|ts)$/.test(p) && !p.endsWith('.test.ts')) files.push(p);
-      }
-    };
-    walk('packages/ui/src');
-    walk('apps/app/src');
-    expect(files.some((f) => f.endsWith('.ts')) && files.some((f) => f.endsWith('.vue'))).toBe(true);
-    for (const f of files) expect(rawColours(readFileSync(f, 'utf8'), f), f).toEqual([]);
+    const files = productSources();
+    expect(files.some((f) => f.path.endsWith('.ts')) && files.some((f) => f.path.endsWith('.vue'))).toBe(true);
+    for (const f of files) expect(rawColours(f.content, f.path), f.path).toEqual([]);
   });
 
   it('[UI-01] the scan finds a raw colour in a module or a template, and leaves style blocks to stylelint (R-123)', () => {

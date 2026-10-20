@@ -27,6 +27,13 @@ module.exports = {
       to: { path: '^packages/(?!core/|filter/|storage/src/adapter\\.ts$)' },
     },
     {
+      name: 'product-never-imports-scripts',
+      comment: "Scripts are tooling: product code imports none (a test that reads the repo's files may take its path classes, D11; a build's config may read the build's facts).",
+      severity: 'error',
+      from: { path: '^(packages|apps)/[^/]+/src/', pathNot: TEST_CODE_PATTERN },
+      to: { path: '^scripts/' },
+    },
+    {
       name: 'core-npm-allowlist',
       comment: "[SYNC-01] core's own npm dependencies: chrono-node (dates for quick entry, ADR 039) and fractional-indexing (order keys, behind ordering.ts); no Node built-in, no Evolu (tests, testing.ts and the seed aside).",
       severity: 'error',

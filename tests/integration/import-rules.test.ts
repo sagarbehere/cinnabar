@@ -59,3 +59,11 @@ describe('who may import test helpers (R-99)', () => {
     expect(await probe('apps/app/src/.cruise-probe/state.ts', '../../../../packages/core/src/testing')).toEqual(['test-helpers-only-in-tests: packages/core/src/testing.ts']);
   });
 });
+
+describe('who may import a script (D11)', () => {
+  it('product code imports none; a test that reads the repo may take the path classes', async () => {
+    const probe = async (path: string) => refusedImports(lintDeps, path, "import { isTestCode } from '../../../scripts/lib/paths';\nexport const x = isTestCode;");
+    expect(await probe('packages/core/src/.cruise-probe.ts')).toEqual(['product-never-imports-scripts: scripts/lib/paths.ts']);
+    expect(await probe('packages/core/src/.cruise-probe.test.ts')).toEqual([]);
+  });
+});

@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { E2E_DIR } from './scripts/lib/paths';
 import { WEBKIT_TRACE_ENV } from './scripts/test-impact/trace-env';
 import { DEFAULT_PORTS, servesBuiltApp, slowMachine } from './tests/e2e/support/server';
 
@@ -21,7 +22,7 @@ const port = Number(process.env.E2E_PORT ?? DEFAULT_PORTS.e2e);
 const url = `http://localhost:${port}`;
 
 export default defineConfig({
-  testDir: 'tests/e2e',
+  testDir: E2E_DIR,
   fullyParallel: true,
   ...(slow ? { timeout: 90_000, expect: { timeout: 15_000 } } : {}),
   // At the default (half the cores, 7 here) Chromium and WebKit together can starve WebKit of

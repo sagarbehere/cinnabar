@@ -7,7 +7,7 @@ import { signaturesFor } from '../arch/scan';
 import { SIGNATURES } from '../arch/signatures';
 import { git } from './git';
 import { fullRunOutputs } from '../test-impact/paths';
-import { docsOnly, REPO_ROOT, isSpecTest, specTestPaths, isCode, isTestCode, isTestFile, pathKind, TEST_CODE, TEST_CODE_PATTERN, STORY_PACKAGES, storiesCanSee, TEST_GLOBS, UNIT_TEST_GLOBS, type PathKind } from './paths';
+import { docsOnly, REPO_ROOT, isSpecTest, PACKAGE_TESTS, specTestPaths, isCode, isTestCode, isTestFile, pathKind, TEST_CODE, TEST_CODE_PATTERN, STORY_PACKAGES, storiesCanSee, TEST_GLOBS, UNIT_TEST_GLOBS, type PathKind } from './paths';
 
 describe('path kinds (ADR 046)', () => {
   it('product code: packages, apps, tokens, the app page and the Tauri shell', () => {
@@ -58,8 +58,8 @@ describe('path kinds (ADR 046)', () => {
     for (const l of scopes) expect(l.replace(/^.*?\bscope:/, '').replace(/\ballowed:.*$/, '')).not.toMatch(/\.test\.ts|testing\.ts|arbitraries|stories|tests\/e2e/);
     // A script or a test of the integration or sync tiers tells test code, specs and the e2e folder through paths.ts, not
     // by suffix or a written folder (fixture.test.ts's walk, operations.test.ts's filter, e2e-only.ts's folder did).
-    const byHand = /endsWith\('(\.test\.ts|\.spec\.ts|\/testing\.ts)'\)|includes\('\/seed\/'\)|['`]tests\/e2e\/?['`]/;
-    const files = fg.sync(['scripts/**/*.{ts,mjs}', 'tests/integration/*.test.ts', 'tests/sync/*.test.ts'], { cwd: REPO_ROOT, ignore: ['scripts/**/*.test.ts', 'scripts/lib/paths.ts'] });
+    const byHand = /endsWith\('(\.test\.ts|\.spec\.ts|\/testing\.ts)'\)|includes\('\/(seed|testing)\/?'\)|['`]tests\/e2e\/?['`]/;
+    const files = fg.sync(['scripts/**/*.{ts,mjs}', 'tests/integration/*.test.ts', 'tests/sync/*.test.ts', ...PACKAGE_TESTS], { cwd: REPO_ROOT, ignore: ['scripts/**/*.test.ts', 'scripts/lib/paths.ts'] });
     expect(files.length).toBeGreaterThan(50);
     for (const f of files) expect(uncommented(readFileSync(join(REPO_ROOT, f), 'utf8')).join('\n'), f).not.toMatch(byHand);
   });

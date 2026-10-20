@@ -13,6 +13,7 @@ import { readLocal, writeLocal } from './local-value';
 import { inTx } from './tasks';
 import { addMockProperties, createTestCore, runOp, storedAs, writtenElsewhere, type TestCore } from './testing';
 import { loadSidebarGroups, loadViews, readViewJson, viewNeedsRepair, type ViewJsonColumn } from './views';
+import { isTestCode } from '../../../scripts/lib/paths'; // D11: the path classes' one owner
 
 // B-04 (lesson 6, §4 rule 3): sync, an import or a newer version store what a write check refuses. Every stored
 // value's reader takes it without throwing, and reads it as unset, as needing repair, or (named) as it is. Each
@@ -164,7 +165,7 @@ const EXEMPT: Readonly<Record<string, string>> = {
 const REPO = fileURLToPath(new URL('../../..', import.meta.url));
 /** Every exported write check (`…Problem`, `…Problems`) of core and filter, from the modules themselves. */
 async function writeChecks(): Promise<string[]> {
-  const files = globSync('packages/{core,filter}/src/**/*.ts', { cwd: REPO }).filter((f) => !f.endsWith('.test.ts') && !f.includes('/testing'));
+  const files = globSync('packages/{core,filter}/src/**/*.ts', { cwd: REPO }).filter((f) => !isTestCode(f));
   const names = new Set<string>();
   for (const f of files) {
     const mod = (await import(`${REPO}${f}`)) as Record<string, unknown>;
@@ -195,7 +196,7 @@ describe('stored values a write check refuses (B-04, lesson 6)', () => {
 
 describe('values kept on this device only (R-142, ADR 160, lesson 6)', () => {
   it('[DATA-13] every local value core defines is in the catalogue, so it has a reader test and a join carries it if it is the device’s', async () => {
-    const files = globSync('packages/core/src/**/*.ts', { cwd: REPO }).filter((f) => !f.endsWith('.test.ts') && !f.includes('/testing'));
+    const files = globSync('packages/core/src/**/*.ts', { cwd: REPO }).filter((f) => !isTestCode(f));
     const listed = new Set<unknown>(LOCAL_STATE);
     const missing: string[] = [];
     let found = 0;
