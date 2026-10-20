@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { browserNeeds, FULL_RUN_PORTS, fullRunEnv, fullRunReport, installNeeded, mapDecision } from './full-run';
 import type { RunRecord, TestResult } from './runlog';
 import { WEBKIT_TRACE_ENV } from './trace-env';
+import { DEFAULT_PORTS } from '../../tests/e2e/support/server';
 
 const res = (id: string, status: TestResult['status'], project = 'chromium'): TestResult => ({ id, title: id, project, status, duration: 1000 });
 const run = (r: Partial<RunRecord>): RunRecord =>
@@ -25,8 +26,9 @@ describe('the full run’s rules (R-165)', () => {
     });
     const docs = fullRunEnv({ steps: ['docs:check', 'test'], recordCoverage: false, ...files });
     expect([docs.TEST_IMPACT_RECORD, docs[WEBKIT_TRACE_ENV]]).toEqual([undefined, undefined]);
-    // verify:fast's server is on 1420 (tests/e2e/offline.spec.ts): the two runs never share one.
-    expect(Object.values(FULL_RUN_PORTS)).not.toContain(1420);
+    // verify:fast's servers are on the defaults (and offline.spec.ts's on the e2e port + 20): the two runs never share one.
+    const fast = [DEFAULT_PORTS.e2e, DEFAULT_PORTS.e2e + 20, DEFAULT_PORTS.visual];
+    for (const p of [FULL_RUN_PORTS.e2e, FULL_RUN_PORTS.e2e + 20, FULL_RUN_PORTS.visual]) expect(fast, String(p)).not.toContain(p);
   });
 
   it('[ADR 048] the coverage map: a failed end-to-end step or no browsers keeps the old one; otherwise a recorded one replaces it', () => {

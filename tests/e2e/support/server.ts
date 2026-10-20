@@ -4,6 +4,9 @@
 // longer waits. No imports: playwright.config.ts loads it.
 
 export const BUILT_ENV = 'E2E_BUILT';
+
+/** The servers' ports when E2E_PORT and VISUAL_PORT don't name others: verify:fast's and a by-hand run's (the full run has its own, FULL_RUN_PORTS). */
+export const DEFAULT_PORTS = { e2e: 1420, visual: 4567 } as const;
 /** R-202: the one name of "a slow machine" (the VPS): longer waits everywhere, and the built app. */
 export const SLOW_ENV = 'E2E_SLOW_MACHINE';
 

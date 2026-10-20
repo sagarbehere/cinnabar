@@ -276,7 +276,7 @@ describe('ownership signatures (ADR 046)', () => {
   });
 
   it('dev-hook-by-cast names every hook DevHooks declares, so a new hook is covered (review F1 of cda347a)', () => {
-    const dev = readFileSync(join(process.cwd(), 'apps/app/src/dev.ts'), 'utf8');
+    const dev = readFileSync(join(REPO_ROOT, 'apps/app/src/dev.ts'), 'utf8');
     const block = /export interface DevHooks \{([\s\S]*?)\n\}/.exec(dev)?.[1] ?? '';
     const hooks = [...block.matchAll(/^\s+(__\w+):/gm)].map((m) => m[1]);
     expect(hooks.length).toBeGreaterThan(0);

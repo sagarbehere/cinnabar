@@ -8,7 +8,7 @@
  */
 import { architectureReport } from './arch/report';
 import { daysBefore, REPORT_DAYS } from './lib/stats';
-import { checkEscapes, choiceShare, e2eCost, endToEndRuns, fastTrends, lastFullPerMachine, SLOWER_TREND, flakyTests, notStartedNote, slowerTests, slowest, stepTrends, testCount, tierSummary } from './test-impact/analysis';
+import { checkEscapes, choiceShare, e2eCost, endToEndRuns, fastTrends, lastFullPerMachine, PERIOD_ENDS, SLOWER_TREND, flakyTests, notStartedNote, slowerTests, slowest, stepTrends, testCount, tierSummary } from './test-impact/analysis';
 import { mapAge, readMap } from './test-impact/gather';
 import { MAX_MAP_AGE, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { readRuns, type RunRecord } from './test-impact/runlog';
@@ -51,7 +51,7 @@ for (const tier of ['fast', 'full'] as const) {
     lines.push(`  end-to-end tests: ${count} now, ${firstCount} at the start of the period (no total budget)`);
     lines.push(`  their cost: now ${cost(last)}; at the start ${cost(rs[0] as RunRecord)}`);
     const steps = stepTrends(rs);
-    lines.push(steps.length ? `  steps (median of the first and last five timed runs): ${steps.map((s) => `${s.name} ${fmt(s.first)} → ${fmt(s.last)}${s.runs < 10 ? ` (few timed runs yet: ${s.runs}; the ends overlap)` : ''}`).join(', ')}` : '  steps: not timed yet (full runs time each step since R-191)');
+    lines.push(steps.length ? `  steps (median of the first and last ${PERIOD_ENDS} timed runs): ${steps.map((s) => `${s.name} ${fmt(s.first)} → ${fmt(s.last)}${s.overlap ? ` (few timed runs yet: ${s.runs}; the ends overlap)` : ''}`).join(', ')}` : '  steps: not timed yet (full runs time each step since R-191)');
   }
 }
 

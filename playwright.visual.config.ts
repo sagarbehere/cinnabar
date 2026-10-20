@@ -1,9 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
+import { DEFAULT_PORTS } from './tests/e2e/support/server';
 
 // Visual regression: screenshots of every Histoire story variant (each shows light and dark)
 // ([UI-28]). Baselines are per platform; updating them needs a `visual-change:` commit line.
 // VISUAL_PORT: the background full run (`verify:commit`, ADR 042) uses its own port.
-const port = Number(process.env.VISUAL_PORT ?? 4567);
+const port = Number(process.env.VISUAL_PORT ?? DEFAULT_PORTS.visual);
 
 export default defineConfig({
   testDir: 'tests/visual',

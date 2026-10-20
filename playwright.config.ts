@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { WEBKIT_TRACE_ENV } from './scripts/test-impact/trace-env';
-import { servesBuiltApp, slowMachine } from './tests/e2e/support/server';
+import { DEFAULT_PORTS, servesBuiltApp, slowMachine } from './tests/e2e/support/server';
 
 // End-to-end tests run in Chromium and in WebKit (the engine of Tauri's macOS webview and of iOS Safari), against
 // the web build's dev server (verify:fast) or the built app (the full run, a slow machine; `tests/e2e/support/server.ts`).
@@ -17,7 +17,7 @@ const built = servesBuiltApp();
 // E2E_PORT: the background full run (`verify:commit`, ADR 042) uses its own port, so `verify:fast`
 // can run in the working checkout at the same time. E2E_JSON: also write a JSON report there (for
 // the run log, ADR 042).
-const port = Number(process.env.E2E_PORT ?? 1420);
+const port = Number(process.env.E2E_PORT ?? DEFAULT_PORTS.e2e);
 const url = `http://localhost:${port}`;
 
 export default defineConfig({

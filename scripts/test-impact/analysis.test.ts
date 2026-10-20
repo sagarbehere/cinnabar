@@ -152,7 +152,7 @@ describe('what a full run cost, by test and by step (R-191)', () => {
   it('each step against itself: the median of the first five runs that timed it and of the last five; a run before steps were timed counts for none', () => {
     const steps = (e2e: number, visual?: number) => run({ steps: [{ name: 'e2e', seconds: e2e }, ...(visual === undefined ? [] : [{ name: 'visual', seconds: visual }])] });
     const runs = [run({}), ...[100, 110, 120, 130, 140].map((s) => steps(s)), ...[300, 310, 320, 330, 340].map((s) => steps(s, 20))];
-    expect(stepTrends(runs)).toEqual([{ name: 'e2e', runs: 10, first: 120, last: 320 }, { name: 'visual', runs: 5, first: 20, last: 20 }]);
+    expect(stepTrends(runs)).toEqual([{ name: 'e2e', runs: 10, first: 120, last: 320, overlap: false }, { name: 'visual', runs: 5, first: 20, last: 20, overlap: true }]);
   });
 });
 

@@ -9,14 +9,15 @@ import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { EMPTY_APP, expect, test } from './support/fixtures';
 import { settings, sidebar } from './support/landmarks';
+import { DEFAULT_PORTS } from './support/server';
 
 // [UI-39] The web build launches offline after the first visit (ADR 147 decision 4); [UI-81] a new version waits for the person. Its own production build and
 // preview server, since the development server has no service worker; Chromium only, once (the build takes a while).
 test.describe.configure({ mode: 'serial' });
 test.use({ serviceWorkers: 'allow' });
 
-// Beside the run's own server (E2E_PORT: verify:fast's 1420, the full run's 1520), so two runs at once don't share it.
-const PORT = Number(process.env.E2E_PORT ?? 1420) + 20;
+// Beside the run's own server (E2E_PORT: verify:fast's default, the full run's own), so two runs at once don't share it.
+const PORT = Number(process.env.E2E_PORT ?? DEFAULT_PORTS.e2e) + 20;
 const ORIGIN = `http://localhost:${PORT}`;
 let outDir = '';
 let server: ChildProcess | undefined;

@@ -253,18 +253,21 @@ export function e2eCost(run: RunRecord): { tests: number; summed: number; median
 }
 
 /** [R-191] The runs compared at each end of a period. */
-const ENDS = 5;
-/** [R-191] Each step's median seconds over the first and the last `ENDS` runs that timed it, in the order the steps last ran. */
-export function stepTrends(runs: readonly RunRecord[]): { name: string; runs: number; first: number; last: number }[] {
+export const PERIOD_ENDS = 5;
+/**
+ * [R-191] Each step's median seconds over the first and the last `PERIOD_ENDS` runs that timed it, in the order the steps last
+ * ran; `overlap` when it has fewer than twice `PERIOD_ENDS` timed runs, so the two ends share some.
+ */
+export function stepTrends(runs: readonly RunRecord[]): { name: string; runs: number; first: number; last: number; overlap: boolean }[] {
   const byStep = new Map<string, number[]>();
   for (const r of runs) for (const s of r.steps ?? []) byStep.set(s.name, [...(byStep.get(s.name) ?? []), s.seconds]);
-  return [...byStep].map(([name, seconds]) => ({ name, runs: seconds.length, first: median(seconds.slice(0, ENDS)), last: median(seconds.slice(-ENDS)) }));
+  return [...byStep].map(([name, seconds]) => ({ name, runs: seconds.length, first: median(seconds.slice(0, PERIOD_ENDS)), last: median(seconds.slice(-PERIOD_ENDS)), overlap: seconds.length < 2 * PERIOD_ENDS }));
 }
 
-/** [ADR 042] A tier's runs over the period: how many, their median, the last `ENDS` runs' against the first `ENDS`, how many failed (s). */
+/** [ADR 042] A tier's runs over the period: how many, their median, the last `PERIOD_ENDS` runs' against the first `PERIOD_ENDS`, how many failed (s). */
 export function tierSummary(rs: readonly RunRecord[]): { runs: number; median: number; recent: number; earliest: number; failed: number } {
   const seconds = rs.map((r) => r.seconds);
-  return { runs: rs.length, median: median(seconds), recent: median(seconds.slice(-ENDS)), earliest: median(seconds.slice(0, ENDS)), failed: rs.filter((r) => r.failedSteps.length).length };
+  return { runs: rs.length, median: median(seconds), recent: median(seconds.slice(-PERIOD_ENDS)), earliest: median(seconds.slice(0, PERIOD_ENDS)), failed: rs.filter((r) => r.failedSteps.length).length };
 }
 
 /** [ADR 042] How verify:fast chose: its runs per kind of choice, and the suite's average share (%) when it chose some. */
