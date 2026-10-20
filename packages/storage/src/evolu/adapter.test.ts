@@ -49,7 +49,7 @@ describe('a write Evolu fails to store (R-141)', () => {
     await checked;
   });
 
-  it('[SYNC-02] an error that isn\'t the write\'s (a sync\'s, another tab\'s) rejects nothing: the write completes before the read after it', async () => {
+  it('[UI-73] an error that isn\'t the write\'s (a sync\'s, another tab\'s) rejects nothing: the write completes before the read after it', async () => {
     const f = fakeEvolu();
     const write = f.storage.adapter.mutate([task('a')]);
     f.fail({ type: 'UnknownError', error: 'a sync message' });
@@ -58,7 +58,7 @@ describe('a write Evolu fails to store (R-141)', () => {
     await expect(write).resolves.toEqual({ ids: ['a'.repeat(22)] });
   });
 
-  it('[SYNC-02] a write issued after the error isn\'t judged by it; nor is one completed before', async () => {
+  it('[UI-73] a write issued after the error isn\'t judged by it; nor is one completed before', async () => {
     const f = fakeEvolu();
     const done = f.storage.adapter.mutate([task('a')]);
     f.completeWrites();
