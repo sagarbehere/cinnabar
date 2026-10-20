@@ -6,11 +6,12 @@ import { ENTRY_ROW_NAME, enterTasks, entryOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row } from './support/rows';
 import { screenTitle, viewEditor } from './support/landmarks';
+import { queueIdle } from './support/queue';
 
 const ENTRY = '[entry]';
 /** The longest the order is recorded from Enter on: a flicker comes in the first frames, the settled list after them. */
 const WATCH_MS = 1500;
-/** It stops sooner once the task is drawn and the order has held for this many frames. */
+/** It stops sooner once the app's queue is idle and the order has held, with the task drawn, for this many frames after. */
 const STEADY_FRAMES = 20;
 
 /** The list as drawn, top to bottom: task titles, and ENTRY for the entry row. */
@@ -29,9 +30,10 @@ async function enterInPlace(page: Page, title: string, { rowStays = false } = {}
   await page.keyboard.type(title);
   // Record the order on every frame from Enter on, to catch a flicker, not only the end state.
   await page.evaluate(({ entry, input, t, ms, frames }) => {
-    const w = window as unknown as { __frames: number[]; __watching: boolean };
+    const w = window as unknown as { __frames: number[]; __watching: boolean; __idle: boolean };
     w.__frames = [];
     w.__watching = true;
+    w.__idle = false;
     const t0 = performance.now();
     let last = '';
     let steady = 0;
@@ -41,7 +43,7 @@ async function enterInPlace(page: Page, title: string, { rowStays = false } = {}
         .map((el) => ([...el.querySelectorAll('[role=combobox]')].some((c) => new RegExp(input).test(c.getAttribute('aria-label') ?? '')) ? entry : el.querySelector('.title')?.textContent?.trim() ?? ''));
       if (order.includes(t) && order.includes(entry)) w.__frames.push(order.indexOf(t) - order.indexOf(entry));
       const key = order.join('|');
-      steady = order.includes(t) && key === last ? steady + 1 : 0;
+      steady = w.__idle && order.includes(t) && key === last ? steady + 1 : 0;
       last = key;
       if (steady < frames && performance.now() - t0 < ms) requestAnimationFrame(tick);
       else w.__watching = false;
@@ -51,6 +53,8 @@ async function enterInPlace(page: Page, title: string, { rowStays = false } = {}
   await page.keyboard.press('Shift+Enter'); // add it and keep adding (ADR 026)
   await expect(row(page, title)).toBeVisible();
   await entryOpen(page);
+  await queueIdle(page); // every write and refresh Enter started has run: a later reorder would come before this
+  await page.evaluate(() => void ((window as unknown as { __idle: boolean }).__idle = true));
   await page.waitForFunction(() => !(window as unknown as { __watching: boolean }).__watching);
   const frames = await page.evaluate(() => (window as unknown as { __frames: number[] }).__frames);
   // Manual levels: the task is always drawn above the entry row; sorted-first levels: always below.

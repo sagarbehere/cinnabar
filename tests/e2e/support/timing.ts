@@ -1,4 +1,3 @@
-import { LOST_GRACE_MS } from '../../../packages/core/src/sync-status';
 import { CLICK_GUARD_MS, DOUBLE_CLICK_MS } from '../../../packages/ui/src/logic/timing';
 
 /** How much a slow machine (E2E_SLOW_MACHINE, see playwright.config.ts) stretches a wait. */
@@ -32,5 +31,5 @@ export const pastClickGuard = () => scaledMs(CLICK_GUARD_MS + AFTER);
 /** [UI-76] A test-only wait for a lost connection (`?lostGrace=`), scaled on a slow machine like the countdowns. */
 export const lostGraceMs = (ms: number) => scaledMs(ms);
 
-/** [UI-76] Past a lost connection's wait (`ms`: the app's, or a test's shorter one), with room for a connection to a closed port on this machine to fail first. */
-export const pastLostGrace = (ms = scaledMs(LOST_GRACE_MS)) => ms + scaledMs(1_000);
+/** [UI-76] Past a lost connection's wait (`ms`: a test's, shortened by `?lostGrace=`), with room for a connection to a closed port on this machine to fail first. */
+export const pastLostGrace = (ms: number) => ms + scaledMs(1_000);

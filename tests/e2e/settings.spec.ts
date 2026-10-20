@@ -62,9 +62,12 @@ test.describe('Settings → Properties, changed on another device', () => {
     await expect(heading).toHaveText('Estimate');
     // [UI-74] ↓ moves the cursor and the focus with it, so the next key works too (the cases: list-cursor.test.ts).
     const current = list.locator('[aria-current="true"]');
+    const names = (await list.locator('button.item').allInnerTexts()).map((t) => t.split('\n')[0]?.trim());
+    const next = names[names.indexOf('Estimate') + 1] as string;
     await current.focus();
     await page.keyboard.press('ArrowDown');
-    await expect(heading).not.toHaveText('Estimate');
+    await expect(heading).toHaveText(next); // [PROP-19] the next of your properties (2026-10-01 Q15)
+    await expect(current).toContainText(next);
     await expect(current).toBeFocused();
   });
 });

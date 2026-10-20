@@ -105,6 +105,7 @@ test.describe('Settings → Views', () => {
     await expect(item(page, 'Send invoices')).toHaveCount(0);
     await expect(sidebar(page).getByRole('button', { name: /^Send invoices/ })).toHaveCount(0);
     await expect(panel(page).getByRole('heading', { level: 2 })).toHaveText('Calls'); // the first view left
+    await expect(item(page, 'Calls')).toHaveAttribute('aria-current', 'true'); // [UI-58] the panel and the list agree (2026-10-01 Q16)
     await toast(page).getByRole('button', { name: 'Undo' }).click();
     await expect(item(page, 'Send invoices')).toBeVisible();
   });

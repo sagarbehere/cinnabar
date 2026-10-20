@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, openApp, test } from './support/fixtures';
+import { expect, test } from './support/fixtures';
 import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { settings, sidebar, toast } from './support/landmarks';
@@ -31,30 +31,33 @@ async function syncThroughRelay(page: Page) {
 }
 
 test.describe('the sync status', () => {
-  test('[UI-76] [UI-77] local only; Sync status opens Settings → Sync; a relay out of reach says so, with the owner id to copy', async ({ keyboardOnlyEmpty: page, browserName }) => {
-    // Playwright's WebKit can't be granted the clipboard; Chromium can, so it checks what was copied.
-    if (browserName === 'chromium') await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-    await openApp(page, { empty: true, lostGrace: LOST_GRACE });
-    await expect(status(page, /^Sync is off: this device keeps its data to itself\.$/)).toBeVisible();
-    await expect(sidebar(page).getByText('Can’t reach relay')).toHaveCount(0);
+  test.describe('with the lost connection’s wait shortened', () => {
+    test.use({ hooks: { lostGrace: LOST_GRACE } });
 
-    await palette(page, 'Sync status');
-    await expect(settings(page).getByRole('button', { name: 'Sync', exact: true })).toHaveAttribute('aria-current', 'page');
-    await expect(settings(page).getByText('Sync is off')).toBeVisible();
+    test('[UI-76] [UI-77] local only; Sync status opens Settings → Sync; a relay out of reach says so, with the owner id to copy', async ({ keyboardOnlyEmpty: page, browserName }) => {
+      // Playwright's WebKit can't be granted the clipboard; Chromium can, so it checks what was copied.
+      if (browserName === 'chromium') await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+      await expect(status(page, /^Sync is off: this device keeps its data to itself\.$/)).toBeVisible();
+      await expect(sidebar(page).getByText('Can’t reach relay')).toHaveCount(0);
 
-    await syncThroughRelay(page);
+      await palette(page, 'Sync status');
+      await expect(settings(page).getByRole('button', { name: 'Sync', exact: true })).toHaveAttribute('aria-current', 'page');
+      await expect(settings(page).getByText('Sync is off')).toBeVisible();
 
-    const lost = status(page, /^Can’t reach the relay, or it refused this account\./);
-    await expect(lost).toBeVisible({ timeout: pastLostGrace(LOST_GRACE) });
-    await expect(lost).toHaveText('Can’t reach relay');
-    await expect(settings(page).getByText('Can’t reach the relay, or it refused this account.')).toBeVisible();
-    await expect(settings(page).getByText('Check the relay’s address, and that its list of owners includes this account’s owner id.')).toBeVisible();
+      await syncThroughRelay(page);
 
-    const ownerId = settings(page).getByText(/^[\w-]{22}$/);
-    await expect(ownerId).toBeVisible();
-    await page.keyboard.press(`${mod}+c`); // on Settings → Sync, with nothing selected
-    await expect(toast(page)).toHaveText(/Owner id copied\./);
-    if (browserName === 'chromium') expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await ownerId.textContent());
+      const lost = status(page, /^Can’t reach the relay, or it refused this account\./);
+      await expect(lost).toBeVisible({ timeout: pastLostGrace(LOST_GRACE) });
+      await expect(lost).toHaveText('Can’t reach relay');
+      await expect(settings(page).getByText('Can’t reach the relay, or it refused this account.')).toBeVisible();
+      await expect(settings(page).getByText('Check the relay’s address, and that its list of owners includes this account’s owner id.')).toBeVisible();
+
+      const ownerId = settings(page).getByText(/^[\w-]{22}$/);
+      await expect(ownerId).toBeVisible();
+      await page.keyboard.press(`${mod}+c`); // on Settings → Sync, with nothing selected
+      await expect(toast(page)).toHaveText(/Owner id copied\./);
+      if (browserName === 'chromium') expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await ownerId.textContent());
+    });
   });
 
   test('[UI-77] a click on Copy copies the owner id; with text selected, the key copies that instead (ADR 144)', async ({ app: page, browserName }) => {

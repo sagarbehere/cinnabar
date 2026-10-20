@@ -481,10 +481,10 @@ describe('ownership signatures (ADR 046)', () => {
   it('e2e-app-url: a spec puts the dev hooks in the URL only through openApp (R-193)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'e2e-app-url');
     const text = [
-      'await page.goto(`${APP}&linger=${lingerMs(3000)}`);', 'await page.goto(`${EMPTY_APP}&lostGrace=500`);', "await page.goto(APP + '&dblclick=100');", "await page.goto('/?seed=fixture&today=2026-01-01');", // caught
+      'await page.goto(`${APP}&linger=${lingerMs(3000)}`);', 'await page.goto(`${EMPTY_APP}&lostGrace=500`);', "await page.goto(APP + '&dblclick=100');", "await page.goto('/?seed=fixture&today=2026-01-01');", "await page.goto('/?seed=large');", // caught
       'await openApp(page, { linger: lingerMs(3000) });', 'await page.goto(APP);', 'await page.goto(`${ORIGIN}${EMPTY_APP}`);', "test('[DATA-03] with ?today=, a new task is created on that day', async () => {});", // let through
     ].join('\n');
-    expect(scanFile('tests/e2e/x.spec.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+    expect(scanFile('tests/e2e/x.spec.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
     expect(signaturesFor('tests/e2e/support/fixtures.ts', sig)).toEqual([]);
   });
 

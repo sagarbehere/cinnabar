@@ -213,6 +213,8 @@ test.describe('Settings → Tags', () => {
     await tagPanel(page).getByRole('button', { name: 'Delete #home from 1 task' }).click();
     await expect(toast(page)).toContainText('Deleted #home from 1 task');
     await expect(tagItem(page, 'home')).toHaveCount(0);
+    await expect(tagPanel(page).getByRole('heading')).toHaveText('#spike'); // [UI-74] the next tag, not the first (2026-10-01 Q16)
+    await expect(tagItem(page, 'spike')).toHaveAttribute('aria-current', 'true');
     await toast(page).getByRole('button', { name: 'Undo' }).click();
     await expect(tagItem(page, 'home')).toBeVisible();
   });

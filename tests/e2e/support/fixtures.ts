@@ -60,12 +60,19 @@ export async function goToApp(page: Page, url: string = APP): Promise<void> {
   await expect(page.getByRole('treeitem').first()).toBeVisible();
 }
 
+/** The dev hooks that shorten a wait (`?linger=`, `?dblclick=`, `?lostGrace=`), in milliseconds. */
+export interface AppHooks {
+  linger?: number;
+  dblclick?: number;
+  lostGrace?: number;
+}
+
 /**
  * The app with the fixture (`empty`: a new install's, `EMPTY_APP`) and, for tests that wait for them, shorter waits:
  * `linger`, the countdowns (`?linger=`); `dblclick`, the wait for a second click (`?dblclick=`); `lostGrace`, how long a
  * lost connection reads as syncing (`?lostGrace=`). The one way to put the dev hooks in the URL (R-193).
  */
-export async function openApp(page: Page, o: { linger?: number; dblclick?: number; lostGrace?: number; empty?: boolean } = {}): Promise<void> {
+export async function openApp(page: Page, o: AppHooks & { empty?: boolean } = {}): Promise<void> {
   const hooks = ([['linger', o.linger], ['dblclick', o.dblclick], ['lostGrace', o.lostGrace]] as const).filter(([, ms]) => ms).map(([name, ms]) => `&${name}=${ms}`).join('');
   if (!o.empty) return goToApp(page, `${APP}${hooks}`);
   await page.goto(`${EMPTY_APP}${hooks}`);
@@ -86,9 +93,11 @@ const mouseUsed = (page: Page) => page.evaluate(() => (window as unknown as { __
 
 /**
  * [CMD-06] A page that must be driven by keyboard alone: any trusted mouse or pointer event fails
- * the test. `keyboardOnlyEmpty`: the same on a new install (`EMPTY_APP`), whose list starts empty.
+ * the test. `keyboardOnlyEmpty`: the same on a new install (`EMPTY_APP`), whose list starts empty. `hooks`: the dev
+ * hooks it opens with (`test.use({ hooks: { lostGrace } })`), so a test needn't open the app twice.
  */
-export const test = base.extend<{ app: Page; keyboardOnly: Page; keyboardOnlyEmpty: Page }>({
+export const test = base.extend<{ hooks: AppHooks; app: Page; keyboardOnly: Page; keyboardOnlyEmpty: Page }>({
+  hooks: [{}, { option: true }],
   app: async ({ page }, use) => {
     await goToApp(page);
     await use(page);
@@ -99,9 +108,9 @@ export const test = base.extend<{ app: Page; keyboardOnly: Page; keyboardOnlyEmp
     await use(page);
     expect(await mouseUsed(page), 'the mouse was used').toEqual([]);
   },
-  keyboardOnlyEmpty: async ({ page }, use) => {
+  keyboardOnlyEmpty: async ({ page, hooks }, use) => {
     await watchMouse(page);
-    await openApp(page, { empty: true });
+    await openApp(page, { ...hooks, empty: true });
     await use(page);
     expect(await mouseUsed(page), 'the mouse was used').toEqual([]);
   },
