@@ -16,6 +16,9 @@ test-results/
 /test-results/
 /playwright-report/
 .histoire/
+# The import-rules test's probe modules, written beside the code they probe and removed after
+# (tests/integration/import-rules.test.ts): a test that asks git whether the tree changed must not see them.
+.cruise-probe*
 
 # The relay staged by infra/relay/stage.sh (ADR 135)
 infra/relay/node/
