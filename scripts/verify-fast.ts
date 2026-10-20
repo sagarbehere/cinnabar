@@ -84,5 +84,5 @@ appendRun({
 });
 const passed = failedSteps.length === 0;
 console.log(`\nverify:fast: ${passed ? 'PASSED' : `FAILED (${failedSteps.join(', ')})`} in ${seconds} s`);
-if (passed) console.log('verify:fast: the full run (`npm run verify:commit`, in the background) comes after every 2–4 units of product code and before the session ends (ADR 121).');
+if (passed) console.log('verify:fast: the full run (`npm run verify:commit`, in the background) comes after about every 6 units of product code and before the session ends (ADR 121).');
 process.exit(passed ? 0 : 1);

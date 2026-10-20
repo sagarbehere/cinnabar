@@ -7,11 +7,11 @@ import {
 import { isIsoDate, type TaskRow } from '@cinnabar/filter';
 import { canSave, changedFields, changeRow, createViewEditor, draftAsView, draftOf, toViewInput, formatPaneDate, PREVIEW_DEBOUNCE_MS, previewItems, rowChips, type EditorTab, type RuleCheck, type RuleRow, type ViewDraft } from '@cinnabar/ui/logic';
 import { computed, markRaw, watch, type ShallowRef } from 'vue';
-import type { QueueRunThen, Runner } from '../runner';
+import type { JobRunThen, Runner } from '../runner';
 import { listFirst, type LeaveTo } from '../screen-keys';
 import type { AppState } from './app-state';
 import type { OnRefresh } from './loading';
-import { OVERLAYS } from './overlays';
+import { typingOverlayOpen } from './overlays';
 
 export interface EditorDeps {
   /** ADR 159: adds this module's step to the one refresh. */
@@ -21,7 +21,7 @@ export interface EditorDeps {
   schema: ShallowRef<Schema | null>;
   enqueue: Runner['enqueue'];
   /** Inside a job: a command and what follows it; a form shows its error under the field (ADR 053, `runThenNow`). */
-  runThenNow: QueueRunThen;
+  runThenNow: JobRunThen;
   /** [UI-58] Closes the screen in the list's place (back to Settings → Views when opened from there). */
   closeScreen: () => void;
   /** [CMD-51] A screen in the list's place, and back to the list (`screens.ts`, ADR 127). */
@@ -156,7 +156,7 @@ export function createEditor(d: EditorDeps) {
    * editor since the press ("Discard your changes…?" after a ⌘1) was what it was typed for: nothing is saved ([CMD-28]).
    */
   const saveView = () => d.enqueue(async () => {
-    if (OVERLAYS.some((o) => o.takesTyped && o.isOpen(state))) return;
+    if (typingOverlayOpen(state)) return;
     const ed = state.editor;
     const draft = ed?.session.validDraft.value;
     if (!ed || !draft || !canSave(ed.session, ed.check)) return; // [DROP-08] the button's rule, for every way to save

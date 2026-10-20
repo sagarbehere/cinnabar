@@ -87,7 +87,9 @@ export type RunRest<K extends CommandId> = ArgsThen<K, Target>;
 /** Queues a command on its target (`run` in `state/commands.ts`). */
 export type QueueRun = <K extends CommandId>(id: K, ...rest: RunRest<K>) => Promise<void>;
 /** A command and what follows it in one job (`runThen`). */
-export type QueueRunThen = <K extends CommandId>(id: K, args: ArgsFor<K>, o: Omit<CommandJob, 'run' | 'problem'>, target?: Target) => Promise<void>;
+type QueueRunThen = <K extends CommandId>(id: K, args: ArgsFor<K>, o: Omit<CommandJob, 'run' | 'problem'>, target?: Target) => Promise<void>;
+/** The same, inside the current job (`runThenNow`): for a form that decides its arguments at its turn. */
+export type JobRunThen = QueueRunThen;
 /** How `runNow` runs a command: its arguments and target; a form's (`rethrow`); the entry row's; what ran it. */
 export type RunHow<K extends CommandId> = { target: Target; rethrow?: boolean; entry?: NonNullable<AppState['entry']>; by?: RunBy } & ([K] extends [BareCommandId] ? { args?: ArgsFor<K> } : { args: ArgsFor<K> });
 /** Runs a command inside the current job (`runNow`). */

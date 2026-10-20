@@ -255,7 +255,7 @@ export function viewProblems(schema: Schema, view: Pick<View, 'filter' | 'sort' 
 /**
  * [PROP-12] [VIEW-11] [VIEW-18] What saving a view writes besides the person's changes, so a stored setting this
  * version reads otherwise is written as read: a sort or grouping it can't use, a JSON column it can't parse (ADR 124).
- * The editor's Save lays the changes over it, so a view that needs repair for one of these is repaired by any save.
+ * `updateView` lays the changes over it, from the view as stored when it writes, so any save repairs it (Q74).
  */
 export function viewRepairPatch(v: View): ViewPatch {
   const unreadable = new Set(v.unreadable ?? []);

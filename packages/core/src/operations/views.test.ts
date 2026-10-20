@@ -64,6 +64,7 @@ describe('what saving a view repairs, decided at the write (R-147, ADR 126, Q74)
     expect(viewNeedsRepair(await t.schema(), v)).toBe(false);
   });
 
+  // A regression case: the old editor repaired from its stale copy; `updateView` reads the row as stored, so this holds by construction.
   it('[VIEW-11] [SYNC-06] a sort another device repaired after the editor opened isn\'t rewritten by a save of the name: the repair reads the row as stored then', async () => {
     const today = builtinViewId(t.ctx, 'today');
     await writtenElsewhere(t, 'view', today, { sort: JSON.stringify({ kind: 'smart' }) }); // the editor opens on this

@@ -6,7 +6,6 @@ import { deleteView, updateView } from '../../packages/core/src/operations/views
 import { inTx } from '../../packages/core/src/tasks';
 import { storedRows, runOp, writtenElsewhere } from '../../packages/core/src/testing';
 import { getView, viewInputOf } from '../../packages/core/src/views';
-import type { ViewSort } from '../../packages/core/src/sorting';
 import { builtinViewId } from '../../packages/core/src/ids';
 import { twoReplicas, type TwoReplicas } from './harness';
 
@@ -17,19 +16,24 @@ let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
 describe('view saves under sync', () => {
-  it('[VIEW-11] [SYNC-06] a sort the phone repaired by saving isn\'t rewritten by the Mac\'s later save of the name, from its editor opened before (R-147, Q74)', async () => {
+  it('[VIEW-18] [SYNC-06] a save of the name repairs what the stored view can\'t be read by, on both, beside another device\'s change to its filter (R-147, Q74)', async () => {
     sync = await twoReplicas();
     const { mac, phone } = sync;
     await startAccount(mac.ctx, { created: true });
     const id = builtinViewId(mac.ctx, 'anytime');
-    await writtenElsewhere(mac, 'view', id, { sort: JSON.stringify({ kind: 'smart' }) }); // a newer version's sort, on both
+    await writtenElsewhere(mac, 'view', id, { chip_props: 'not json' }); // a newer version's form, on both
     await sync.settled();
-    const fields: ViewSort = { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] };
-    await runOp(phone, updateView, { id, view: asChanged({ sort: fields }) }); // the phone's save repairs it
-    await sync.settled();
-    await runOp(mac, updateView, { id, view: asChanged({ name: 'Whenever' }) }); // the Mac's editor, opened on the old sort, sends its rename
-    await sync.settled();
-    for (const t of [mac, phone]) expect(await getView(t.ctx, id)).toMatchObject({ name: 'Whenever', sort: fields });
+    await sync.concurrently(async () => {
+      await runOp(phone, updateView, { id, view: asChanged({ name: 'Whenever' }) }); // only a rename: updateView adds the repair
+      const parsed = parseFilter('open & #home', (await mac.schema()).filter);
+      if (!parsed.ok) throw new Error(parsed.error.message);
+      await runOp(mac, updateView, { id, view: asChanged({ filter: parsed.filter }) });
+    });
+    for (const t of [mac, phone]) {
+      const v = await getView(t.ctx, id);
+      expect([v.name, v.chip_props, v.unreadable ?? []]).toEqual(['Whenever', [], []]);
+      expect(JSON.stringify(v.filter)).toContain('home');
+    }
   });
 
   it('[DATA-09] one device renames a view while another changes its filter: both changes survive on both', async () => {

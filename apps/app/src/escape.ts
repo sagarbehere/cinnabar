@@ -2,7 +2,7 @@
 // before it opened after it was pressed (ADR 055: keys resolve at their turn); else the selection ([CMD-24]).
 // And what any key queued that way does: one typed for a field that opened before its turn is no shortcut.
 import { ESCAPE } from '@cinnabar/core';
-import { innermost, OVERLAYS, type OverlayState } from './state/overlays';
+import { innermost, typingOverlayOpen, type OverlayState } from './state/overlays';
 
 /** The part of the store's state Esc reads and clears. */
 export interface EscState extends OverlayState {
@@ -32,7 +32,7 @@ export interface KeyTurnState extends EscState {
  * focus and left it runs as usual.
  */
 export function runsAtItsTurn(s: KeyTurnState, closeScreen: () => void, key: { keys: string; quickAtPress: number; quickNow: number }): boolean {
-  if (OVERLAYS.some((o) => o.takesTyped && o.isOpen(s))) {
+  if (typingOverlayOpen(s)) {
     if (key.keys === ESCAPE) closeInnermost(s, closeScreen);
     return false;
   }
@@ -44,6 +44,6 @@ export function runsAtItsTurn(s: KeyTurnState, closeScreen: () => void, key: { k
  * unless a question or a picker opened over it since it was pressed, which it closes instead (R-146 review F1).
  */
 export function closeScreenAtItsTurn(s: EscState, closeScreen: () => void): void {
-  if (OVERLAYS.some((o) => o.takesTyped && o.isOpen(s))) closeInnermost(s, closeScreen);
+  if (typingOverlayOpen(s)) closeInnermost(s, closeScreen);
   else closeScreen();
 }
