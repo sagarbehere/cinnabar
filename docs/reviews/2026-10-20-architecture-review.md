@@ -413,7 +413,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** none names it; R-144 is its cost.
 
 #### R-146 "What is open over the list" is listed three ways that disagree; keys queued before a sync dialog or question run behind it
-- **Status:** open
+- **Status:** done, 2026-10-20 (Q73 a; [CMD-28] names every modal dialog a question; ADR 102 amended): `OVERLAYS` (`apps/app/src/state/overlays.ts`), innermost first, each with whether it is open, how a queued Esc closes it, whether it takes typed keys and the layer App.vue holds; `closeInnermost`, `runsAtItsTurn` and App.vue's holds read it. The editor's Discard question, the remove-sync question, *Add a device* and the sync dialog joined; a picker and a question now close before the screen they are over. Test: `overlays.test.ts`, built from the list (each overlay: a queued key dropped or run as it says, a queued Esc closes only it; each innermost over the ones after it).
 - **Reviewers:** A-11.
 - **Severity:** debt (by reading; the effect on each dialog is a **suspicion**, not run).
 - **Evidence:**

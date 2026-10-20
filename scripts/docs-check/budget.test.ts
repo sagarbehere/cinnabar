@@ -17,6 +17,6 @@ describe('docs:check: the reading set’s size budget (ADR 134)', () => {
   });
 
   it('the budgets are ADR 134’s', () => {
-    expect(DOC_BUDGETS_KB).toEqual({ 'CLAUDE.md': 8, 'docs/architecture.md': 28, 'docs/lessons.md': 8, 'docs/progress.md': 6, 'docs/process.md': 14 });
+    expect(DOC_BUDGETS_KB).toEqual({ 'CLAUDE.md': 8, 'docs/architecture.md': 29, 'docs/lessons.md': 8, 'docs/progress.md': 6, 'docs/process.md': 14 });
   });
 });

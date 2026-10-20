@@ -1,0 +1,50 @@
+// [CMD-28] What can be open over the list, innermost first: the one list Esc's order, the keys a queued key
+// was typed for, and the keys App.vue holds are read from (R-146, Q73). A new dialog or pane is one entry here.
+import type { KeyLayer } from '@cinnabar/ui/logic';
+
+/** The part of the store's state the overlays are open in. */
+export interface OverlayState {
+  screen: string;
+  editor: { leaving?: unknown } | null;
+  sync: { dialog: unknown; addDevice: unknown; removeAsk: boolean };
+  ask: unknown;
+  picker: unknown;
+  editingId: string | null;
+  entry: unknown;
+  detailOpen: boolean;
+  helpPane: unknown;
+}
+
+export interface Overlay {
+  name: string;
+  isOpen: (s: OverlayState) => boolean;
+  /** What a queued Esc does to it: Cancel for a question, closing for the rest. */
+  close: (s: OverlayState, closeScreen: () => void) => void;
+  /** [CMD-28] A key queued before it opened was typed for it: dropped at its turn. */
+  takesTyped: boolean;
+  /**
+   * The layer App.vue holds the keys on while the state says it is open, before its component has drawn; the
+   * component's own keymap, on the same layer, answers them. A picker and the row editor hold theirs while drawn (App.vue).
+   */
+  holds?: KeyLayer;
+}
+
+/** Innermost first: a question over everything, a picker over a screen, a screen over the list's own. */
+export const OVERLAYS: readonly Overlay[] = [
+  // [UI-67] over the view editor; Esc keeps editing
+  { name: 'discard question', isOpen: (s) => s.editor?.leaving != null, close: (s) => void (s.editor && (s.editor.leaving = null)), takesTyped: true, holds: 'dialog' },
+  { name: 'remove-sync question', isOpen: (s) => s.sync.removeAsk, close: (s) => void (s.sync.removeAsk = false), takesTyped: true, holds: 'dialog' }, // [UI-79]
+  { name: 'add a device', isOpen: (s) => s.sync.addDevice !== null, close: (s) => void (s.sync.addDevice = null), takesTyped: true, holds: 'dialog' }, // [UI-80]
+  { name: 'sync dialog', isOpen: (s) => s.sync.dialog !== null, close: (s) => void (s.sync.dialog = null), takesTyped: true, holds: 'dialog' }, // [UI-23]
+  { name: 'question', isOpen: (s) => !!s.ask, close: (s) => void (s.ask = null), takesTyped: true, holds: 'question' }, // [TREE-11] its Cancel
+  { name: 'picker', isOpen: (s) => !!s.picker, close: (s) => void (s.picker = null), takesTyped: true },
+  // [CMD-32] the Trash; Help, Settings or the editor a queued key opened
+  { name: 'screen', isOpen: (s) => s.screen !== 'list', close: (_, closeScreen) => closeScreen(), takesTyped: false },
+  { name: 'row editor', isOpen: (s) => s.editingId !== null, close: (s) => void (s.editingId = null), takesTyped: true },
+  { name: 'entry row', isOpen: (s) => !!s.entry, close: (s) => void (s.entry = null), takesTyped: true },
+  { name: 'detail pane', isOpen: (s) => s.detailOpen, close: (s) => void (s.detailOpen = false), takesTyped: false },
+  { name: "Help's pane", isOpen: (s) => !!s.helpPane, close: (s) => void (s.helpPane = null), takesTyped: false },
+];
+
+/** The innermost overlay open, if any. */
+export const innermost = (s: OverlayState): Overlay | undefined => OVERLAYS.find((o) => o.isOpen(s));

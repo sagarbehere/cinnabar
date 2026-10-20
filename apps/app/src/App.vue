@@ -16,6 +16,7 @@ import { BUILD } from './build-info';
 import { versionText } from '@cinnabar/core/app-info';
 import type { AppUpdates } from './service-worker';
 import { openStorage, syncAccount } from './storage';
+import { OVERLAYS } from './state/overlays';
 import { createAppStore, type AppStore } from './store';
 import { watchToday } from './today';
 
@@ -51,8 +52,8 @@ const focusList = async () => {
 const scopes = createKeyScopes((error) => store.value?.showProblem(error, 'A key')); // [UI-73] R-121
 provide(KEY_SCOPES, scopes);
 holdScope(scopes, { layer: 'drag', modal: true, inFields: true, run: bindKeys(DRAG_KEYS, { cancel: () => () => stopDrag(false) }) }, () => !!store.value?.state.drag);
-holdScope(scopes, keepsKeys('question'), () => !!store.value?.state.ask); // [TREE-11]
-holdScope(scopes, keepsKeys('dialog'), () => !!store.value?.state.sync.dialog); // [UI-23]
+// [CMD-28] Every question and dialog, from the one list of overlays (R-146); its component answers on the same layer.
+for (const o of OVERLAYS) if (o.holds) holdScope(scopes, keepsKeys(o.holds), () => !!store.value && o.isOpen(store.value.state));
 // A picker holds the keys only while it is drawn; one with nothing to show (its property gone, or
 // none for `P`) closes, so it never holds them unseen (ADR 108; Q18's bug: every key lost until a click).
 holdWhileShown(scopes, keepsKeys('picker'), { open: () => !!store.value?.state.picker, shown: () => !!store.value?.pickerProps(), close: () => store.value?.closePicker() });

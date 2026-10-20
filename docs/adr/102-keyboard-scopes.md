@@ -1,6 +1,6 @@
 # 102. Keyboard scopes: one dispatcher, a stack of scopes, every key in the registry's notation (R-25)
 
-- Status: **accepted (by owner, 2026-10-13, in conversation)**. The owner chose 3A (the keys of `stays` and `goes` commands on Help and Settings, `goes` keys on the view editor), 6A (the sheet lists every scope; its render is shown to the owner before it's built) and 7 (`Mod+Enter` only), then accepted decisions 1, 2, 4 and 5 as written; and, when unit 1 was built, P1 A and P2 A ("Found when building unit 1"); when unit 3 was built, P3 B ("Found when building unit 3"); when unit 4 was designed, P4 A ("Found when designing unit 4"). Units 1–4 built (2026-10-13). Amended by ADR 105 (the [UI-67] question holds the keys while it asks; the view editor's Esc only cancels).
+- Status: **accepted (by owner, 2026-10-13, in conversation)**. The owner chose 3A (the keys of `stays` and `goes` commands on Help and Settings, `goes` keys on the view editor), 6A (the sheet lists every scope; its render is shown to the owner before it's built) and 7 (`Mod+Enter` only), then accepted decisions 1, 2, 4 and 5 as written; and, when unit 1 was built, P1 A and P2 A ("Found when building unit 1"); when unit 3 was built, P3 B ("Found when building unit 3"); when unit 4 was designed, P4 A ("Found when designing unit 4"). Units 1–4 built (2026-10-13). Amended by ADR 105 (the [UI-67] question holds the keys while it asks; the view editor's Esc only cancels). Amended 2026-10-20 (Q73, R-146: the scopes and Esc's order from one list of overlays).
 - Date: 2026-10-13
 - Amends: ADR 013 (the registry handles every global key; scoped keys use its notation), ADR 064 (`screen` decides which keys reach each screen, not only the Trash and Help), ADR 068 ("Clarified when built": `J`/`K` in Settings). Implements [CMD-28]'s precedence through scopes. Adds [CMD-51] (keys on each screen, decision 3, P1, P2); amends [UI-74] (`J K`, anywhere on a Settings tab), [UI-67] (keys and the footer's icons ask too), [UI-60] and [CMD-32] (the keys that work anywhere), and, with decision 6, [UI-60]'s groups; with decision 5 and P3, [CMD-07] (how a key is shown) and [UI-52] (the entry row's hint off macOS).
 
@@ -78,6 +78,10 @@ None: keys and screen state, nothing written.
 
 - One place decides which key goes where; a new screen or field states its keys instead of adding a guard.
 - Under 3A, `⌘K`, `⌘Z`, `⌘,`, `⌘1`–`⌘9` and `?` start working on Help and Settings.
+
+## Amended (2026-10-20, Q73; R-146)
+
+What holds the keys while a question or dialog is open, what a queued Esc closes and which queued keys are dropped ([CMD-28]) come from one ordered list of overlays (`apps/app/src/state/overlays.ts`): App.vue holds a layer for each overlay that names one, and each dialog's component answers on that layer.
 
 ## Revisit if
 
