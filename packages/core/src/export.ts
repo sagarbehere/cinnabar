@@ -64,6 +64,9 @@ export function importProblem(e: unknown): unknown {
   return newerVersion('fields', e.columns);
 }
 
+/** [EXP-08] A file that isn't an export this version reads: not JSON, another app's format, a later format version, or tables of another shape. */
+export const notAnExport = (): CoreError => new CoreError('This isn’t an export from this app (or it’s from a newer version).');
+
 /** [EXP-08] A file with tables this version doesn't know (R-173): refused before anything is checked or written. */
 export const unknownTables = (tables: readonly string[]): CoreError => newerVersion('tables', tables);
 

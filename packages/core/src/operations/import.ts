@@ -4,7 +4,7 @@ import { ordinal } from '@cinnabar/filter';
 import { type Row, type TableName } from '@cinnabar/storage/adapter';
 import { EXPORT_FORMAT } from '../app-info';
 import { CoreError, type CoreContext } from '../context';
-import { type ExportFile, type ImportResult, unknownTables } from '../export';
+import { type ExportFile, type ImportResult, notAnExport, unknownTables } from '../export';
 import { SYNCED_TABLES } from '../tables';
 import { creationUndone, isLiveRow, revivedCreation, taskIs } from '../lifecycle';
 import { loadProperties, rowsWithIds } from '../query';
@@ -15,7 +15,7 @@ import { importProblems, refusalText } from './import-checks';
 const stamp = (ctx: CoreContext, r: Row) => String(r[ctx.storage.columns.changed] ?? r[ctx.storage.columns.created] ?? '');
 
 /** [EXP-06] How many rows of a table in the file are live (ADR 082). */
-const live = (table: TableName, rows: unknown) => (Array.isArray(rows) ? rows.filter((r: Row) => isLiveRow(table, r)).length : 0);
+const live = (table: TableName, rows: readonly Row[] = []) => rows.filter((r) => isLiveRow(table, r)).length;
 
 /** A file's row as the values to write: without the id and the columns the storage writes itself (ADR 057). */
 function importedValues(ctx: CoreContext, r: Row): Row {
@@ -28,14 +28,13 @@ function importedValues(ctx: CoreContext, r: Row): Row {
 type Mode = 'empty' | 'merge';
 type Tally = Pick<ImportResult, 'inserted' | 'updated' | 'skipped'>;
 
-const NOT_AN_EXPORT = 'This isn’t an export from this app (or it’s from a newer version).';
 
 /** The file's text read as JSON; text that isn't JSON is no export ([EXP-08], R-74). */
 function parsedFile(text: string): unknown {
   try {
     return JSON.parse(text);
   } catch {
-    throw new CoreError(NOT_AN_EXPORT);
+    throw notAnExport();
   }
 }
 
@@ -45,12 +44,12 @@ function exportFile(text: string): ExportFile {
   const format = String(data?.format);
   const known = format === EXPORT_FORMAT;
   if (!known || data?.version !== 1 || typeof data.tables !== 'object' || data.tables === null) {
-    throw new CoreError(NOT_AN_EXPORT);
+    throw notAnExport();
   }
   const unknown = Object.keys(data.tables).filter((t) => !(SYNCED_TABLES as readonly string[]).includes(t)).sort(ordinal);
   if (unknown.length) throw unknownTables(unknown); // [EXP-08] nothing is dropped silently (R-173)
   const isRow = (r: unknown) => typeof r === 'object' && r !== null && !Array.isArray(r);
-  if (!Object.values(data.tables).every((rows) => Array.isArray(rows) && rows.every(isRow))) throw new CoreError(NOT_AN_EXPORT);
+  if (!Object.values(data.tables).every((rows) => Array.isArray(rows) && rows.every(isRow))) throw notAnExport();
   return data as ExportFile;
 }
 
@@ -59,11 +58,10 @@ const existingRows = async (ctx: CoreContext, table: TableName, ids: readonly st
   new Map((await rowsWithIds(ctx, table, ids)).map((r) => [String(r.id), r]));
 
 /** Writes one table's rows into `tx` and counts what happened to them. */
-async function importTable(tx: Tx, ctx: CoreContext, part: { table: TableName; rows: unknown; mode: Mode; tally: Tally }): Promise<void> {
-  const { table, rows, mode, tally } = part;
-  if (!Array.isArray(rows)) throw new CoreError(`The export’s ${table} table is malformed.`);
-  const existing = await existingRows(ctx, table, rows.map((r: Row) => String(r.id)));
-  for (const r of rows as Row[]) {
+async function importTable(tx: Tx, ctx: CoreContext, part: { table: TableName; rows: readonly Row[]; mode: Mode; tally: Tally }): Promise<void> {
+  const { table, rows, mode, tally } = part; // a list of rows: `exportFile` refused any other shape
+  const existing = await existingRows(ctx, table, rows.map((r) => String(r.id)));
+  for (const r of rows) {
     const id = String(r.id);
     const stored = existing.get(id);
     // [EXP-05] A row whose creation was undone counts as missing, so merging a file again after
