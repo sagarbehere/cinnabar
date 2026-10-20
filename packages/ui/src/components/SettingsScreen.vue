@@ -65,7 +65,6 @@ const emit = defineEmits<{
   import: [file: File, mode: 'merge' | 'empty'];
   'view-edit': [id: string];
   'view-pin': [id: string, pinned: boolean];
-  'restore-builtins': [];
   'view-select': [id: string];
   /** [UI-74] ↑ ↓ in the Views or Tags list. */
   'view-new': [];
@@ -190,7 +189,6 @@ function onTheme(e: Event) {
         :views="views ?? []" :selected-id="selectedViewId ?? null"
         @select="(id) => emit('view-select', id)" @new="emit('view-new')" @edit="(id) => emit('view-edit', id)"
         @pin="(id, on) => emit('view-pin', id, on)"
-        @restore="emit('restore-builtins')"
       />
 
       <TagSettings
@@ -250,18 +248,18 @@ function onTheme(e: Event) {
           <div class="boxes">
             <SettingsBox title="Add a device">
               <p>Shows a code your other device scans to join this account.</p>
-              <template #action><CommandButton command="sync.addDevice" label="Add a device…" class="button">Add a device…</CommandButton></template>
+              <template #action><CommandButton v-slot="{ label }" command="sync.addDevice" class="button">{{ label }}</CommandButton></template>
             </SettingsBox>
             <SettingsBox title="Remove sync from this device">
               <p>Forgets the relay. This device keeps its data; to sync again, set up sync.</p>
-              <template #action><CommandButton command="sync.remove" label="Remove sync from this device…" class="button">Remove sync…</CommandButton></template>
+              <template #action><CommandButton command="sync.remove" class="button">Remove sync…</CommandButton></template>
             </SettingsBox>
           </div>
         </template>
         <template v-else>
           <div class="row">
             <span>Sync is off</span>
-            <CommandButton command="sync.setUp" label="Set up sync…" class="button">Set up sync…</CommandButton>
+            <CommandButton v-slot="{ label }" command="sync.setUp" class="button">{{ label }}</CommandButton>
           </div>
           <p class="note">This device keeps its data to itself. Sync this account to your other devices, or join an account you use on another device.</p>
         </template>

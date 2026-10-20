@@ -5,10 +5,14 @@ import { builtinPropertyRows, paneText, typedValueItems } from './fields';
 
 describe('pane and Settings names (ADR 068)', () => {
   it('[UI-05] a pane row shows the short label; its tooltip the label; an empty value "Add <label>"', () => {
-    expect(paneText('due_date')).toEqual({ row: 'Due', title: 'Due date', empty: 'Add due date' });
-    expect(paneText('do_date')).toEqual({ row: 'Do date', title: 'Do date', empty: 'Add do date' });
-    expect(paneText('deadline')).toEqual({ row: 'Deadline', title: 'Deadline', empty: 'Add deadline' });
-    expect(paneText('tags')).toEqual({ row: 'Tags', title: 'Tags', empty: 'Add tags' });
+    expect(paneText('due_date')).toEqual({ row: 'Due', title: 'Due date', empty: 'Add due date', mixed: 'Mixed' });
+    expect(paneText('do_date')).toEqual({ row: 'Do date', title: 'Do date', empty: 'Add do date', mixed: 'Mixed' });
+    expect(paneText('deadline')).toEqual({ row: 'Deadline', title: 'Deadline', empty: 'Add deadline', mixed: 'Mixed' });
+    expect(paneText('tags')).toEqual({ row: 'Tags', title: 'Tags', empty: 'Add tags', mixed: 'Mixed' });
+  });
+
+  it('[UI-51] a property\'s row by its name: "Add priority" when empty, "Mixed" when several tasks differ', () => {
+    expect(paneText({ name: 'Priority' })).toEqual({ row: 'Priority', title: 'Priority', empty: 'Add priority', mixed: 'Mixed' });
   });
 
   it('[PROP-17] Settings → Properties lists the built-ins with their type, and the inheritable ones by field', () => {

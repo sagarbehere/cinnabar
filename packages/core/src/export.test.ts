@@ -4,7 +4,7 @@ import { EXPORT_FORMAT } from './app-info';
 import { createDefaultRegistry } from './commands/defaults';
 import { UndoStack } from './commands/undo';
 import type { CoreContext } from './context';
-import { exportData, importToastText, type ImportResult } from './export';
+import { exportData, exportFileName, importToastText, type ImportResult } from './export';
 import { getTask, loadSchema, queryTasks } from './query';
 import { setWeekStart } from './operations/settings';
 import { addTagTx, inTx } from './tasks';
@@ -55,6 +55,10 @@ describe('export and import', () => {
     expect(Object.keys(file.tables).sort()).toEqual(['property_def', 'setting', 'sidebar_group', 'task', 'task_option', 'task_prop', 'task_tag', 'view']);
     expect(file.tables.task?.map((r) => r.title).sort()).toEqual(['Child', 'Deleted one', 'Project']);
     expect(JSON.parse(JSON.stringify(file))).toEqual(file); // plain JSON
+  });
+
+  it('[EXP-01] the file is named by its format and the day', () => {
+    expect(exportFileName(FIXTURE_TODAY)).toBe(`cinnabar-export-${FIXTURE_TODAY}.json`);
   });
 
   it('[EXP-02] importing into an empty account restores everything, keeping ids', async () => {

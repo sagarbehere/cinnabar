@@ -22,6 +22,9 @@ const EXPORTED: Partial<Record<TableName, string>> = {
   task_option: `WHERE task_id NOT IN (SELECT id FROM task WHERE ${taskIs('gone')})`,
 };
 
+/** [EXP-01] The export file's name: its format and the day, `cinnabar-export-2026-09-27.json`. */
+export const exportFileName = (today: string): string => `${EXPORT_FORMAT}-${today}.json`;
+
 /**
  * [EXP-01] Every synced table as JSON, including tasks in the Trash but not those deleted forever
  * ([EXP-05]). Reads only the local database, so it works offline ([EXP-04]).

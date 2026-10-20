@@ -551,7 +551,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** none.
 
 #### R-156 Spec-worded sentences, and the export's file name, are built in the app and in components (§3 "Spec-worded text")
-- **Status:** open
+- **Status:** done, 2026-10-20 (Q77 c; D4): core words [UI-05]'s footer (`taskFooterText`), [VIEW-17]'s notice and problem (`branchNoticeText`), the export's name (`exportFileName`, from `EXPORT_FORMAT`), [DROP-08]'s sentence (`ViewRuleCheck.status`) and [PROP-22]'s (`FLAGGED_KEY_TEXT`); ui's `paneText` words every pane placeholder, properties' too ("Add …", "Mixed"; `FlagSelect` takes its field); `tagLinkTitle` the [UI-66] tooltip (a tag chip's `label`); `summaryLead` "Creates"/"Saves"/"Needs a title". A `CommandButton` takes its command's title unless it says otherwise (`TITLE_OF`; `icon` for an icon-only one): eleven copies of a title gone, and Settings → Views' Restore is a `CommandButton` (its store action and events gone, part of R-148). Guard: `tests/integration/spec-words.test.ts` (a spec sentence written in a component or the app fails unless listed as a label, with why; the list can't go stale). Left, by D4: empty-list lines and a control's description stay in their component; the drag hint ([UI-19]) isn't spec-worded; the rule editor's "Enter a value." is R-133's.
 - **Reviewers:** A-18, U-6.
 - **Severity:** minor (both).
 - **Evidence:**

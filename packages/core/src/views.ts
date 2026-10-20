@@ -12,7 +12,7 @@ import { appendKey, lastReadableKey, seedKeys } from './ordering';
 import { sortingOf, sortProblems, type StoredSort, type ViewSort } from './sorting';
 import { chipsModeOf, type ChipsMode } from './view-chips';
 import { settingsFields, viewFields } from './view-fields';
-import { branchStatusText, viewBranch } from './view-branch';
+import { branchNoticeText, viewBranch } from './view-branch';
 
 type Layout = 'list' | 'board' | 'calendar';
 
@@ -248,7 +248,7 @@ export function viewProblems(schema: Schema, view: Pick<View, 'filter' | 'sort' 
   for (const f of new Set(viewFields(view))) if (!builtinField(f) && schema.flagged.some((p) => p.key === f)) problems.push(`Uses “${f}”, a key the app now reserves: rename it in Settings → Properties.`);
   problems.push(...sortProblems(view), ...groupingProblems(view), ...ruleProblems(schema.filter, view.drop_rules)); // [VIEW-11] [VIEW-18] [DROP-06]
   const branch = viewBranch(schema, view);
-  if (branch?.state === 'gone') problems.push(`${branchStatusText({ state: branch.state, title: branch.title })}.`); // [VIEW-17]
+  if (branch?.state === 'gone') problems.push(branchNoticeText({ state: branch.state, title: branch.title })); // [VIEW-17]
   return [...new Set(problems)];
 }
 

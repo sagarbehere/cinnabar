@@ -8,8 +8,10 @@ import { useCommand, withKey } from '../logic/key-hints';
 
 const props = defineProps<{
   command: K;
-  /** The tooltip's name, before the key. */
-  label: string;
+  /** The tooltip's name, before the key, when it isn't the command's title (Q77: a label that is the title isn't written again). */
+  label?: string | undefined;
+  /** The button shows only an icon: the name is its accessible name too. */
+  icon?: boolean | undefined;
   /** ADR 138: typed by `command`; optional even when it needs them, and with a union of commands checked against them all (a prop can't be either by command; `controlRunner`). */
   args?: CommandArgs[K];
   /** The row it belongs to: the command runs on that row, and the click doesn't reach the row. */
@@ -20,9 +22,10 @@ const props = defineProps<{
   hideKey?: boolean | undefined;
 }>();
 
-const { keyOf, run, dangerOf } = useCommand();
+const { titleOf, keyOf, run, dangerOf } = useCommand();
+const name = computed(() => props.label ?? titleOf(props.command));
 const shownKey = computed(() => (props.hideKey ? undefined : keyOf(props.command)));
-const title = computed(() => withKey(props.label, shownKey.value));
+const title = computed(() => withKey(name.value, shownKey.value));
 
 /** [CMD-33] Where the pointer went down on it: the guard compares that (a click from a script has no position). */
 let downAt = { x: -1, y: -1 };
@@ -38,7 +41,12 @@ function click(e: MouseEvent) {
 </script>
 
 <template>
-  <button type="button" :title="title" :class="{ 'command-danger': dangerOf(command) }" @pointerdown="(e) => (downAt = { x: e.clientX, y: e.clientY })" @click="click"><slot :keys="shownKey" /></button>
+  <button
+    type="button" :title="title" :aria-label="icon ? name : undefined" :class="{ 'command-danger': dangerOf(command) }"
+    @pointerdown="(e) => (downAt = { x: e.clientX, y: e.clientY })" @click="click"
+  >
+    <slot :keys="shownKey" :label="name" />
+  </button>
 </template>
 
 <style scoped>

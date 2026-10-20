@@ -58,6 +58,9 @@ export function formatDue(date: string, today: string): string {
   return `Due ${formatShortDate(date, today)}`;
 }
 
+/** [UI-66] A tag link's tooltip, on a row's chip and in the detail pane: "Show tasks tagged #work". */
+export const tagLinkTitle = (tag: string): string => `Show tasks tagged #${tag}`;
+
 type ChipKind = 'overdue' | 'open' | 'tag' | 'prop' | 'due' | 'deadline';
 export interface Chip {
   kind: ChipKind;
@@ -94,7 +97,7 @@ export function rowChips(task: Record<string, unknown>, o: RowChipOptions): Chip
   const shown = o.shownBelow !== undefined && o.shownBelow < open ? ` · ${o.shownBelow} in this view` : '';
   if (open > 0) chips.push({ kind: 'open', text: String(open), tone: 'plain', label: `${plural(open, 'open subtask', 'open subtasks')}, at all levels${shown}` });
 
-  for (const tag of (task.tags as string[] | undefined) ?? []) chips.push({ kind: 'tag', text: `#${tag}`, tone: 'accent', tag }); // [UI-09]
+  for (const tag of (task.tags as string[] | undefined) ?? []) chips.push({ kind: 'tag', text: `#${tag}`, tone: 'accent', tag, label: tagLinkTitle(tag) }); // [UI-09] [UI-66]
 
   // [UI-44] A value the task inherits (it has none of its own) is shown muted.
   const inherited = (field: string) => (o.own && !holdsOwn(o.own, field) ? { inherited: true } : {});

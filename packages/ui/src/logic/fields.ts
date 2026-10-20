@@ -4,10 +4,22 @@ import { notAValue, parseValue, type PropertyDef } from '@cinnabar/core';
 import { builtinField, builtinName, DATE_FIELDS, FLAG_FIELDS, formatDuration, typeLabel } from '@cinnabar/filter';
 import type { PickerItem } from './picker';
 
-/** A pane row's words: the row shows the short label ("Due"), the tooltip the label ("Due date"), an empty value "Add due date". */
-export function paneText(field: string): { row: string; title: string; empty: string } {
-  const label = builtinName(field);
-  return { row: builtinName(field, 'shortLabel'), title: label, empty: `Add ${label.toLowerCase()}` };
+/** A pane row's words, for every row the panes show. */
+export interface PaneText {
+  /** The row's label: the short one for a built-in ("Due"). */
+  row: string;
+  /** The control's tooltip ("Due date"). */
+  title: string;
+  /** No value: "Add due date". */
+  empty: string;
+  /** [UI-51] Several tasks with different values. */
+  mixed: string;
+}
+
+/** A pane row's words, a built-in field's by its name or a property's by its name as shown (R-156: built here, nowhere else). */
+export function paneText(field: string | { name: string }): PaneText {
+  const [row, label] = typeof field === 'string' ? [builtinName(field, 'shortLabel'), builtinName(field)] : [field.name, field.name];
+  return { row, title: label, empty: `Add ${label.toLowerCase()}`, mixed: 'Mixed' };
 }
 
 const LISTED: readonly string[] = ['title', 'notes', 'status', ...DATE_FIELDS, 'tags', ...FLAG_FIELDS];

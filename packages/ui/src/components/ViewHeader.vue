@@ -24,7 +24,7 @@ defineProps<{
     <!-- When the list is narrow, these wrap onto their own line under the title ([UI-04]). -->
     <template #actions>
       <FilterPill :summary="filterSummary" />
-      <CommandButton command="view.quickFilter" label="Quick filter" class="options bare-button" :class="{ on: quickOn }" aria-label="Quick filter" :aria-pressed="quickOn ? 'true' : 'false'">
+      <CommandButton command="view.quickFilter" icon class="options bare-button" :class="{ on: quickOn }" :aria-pressed="quickOn ? 'true' : 'false'">
         <Icon name="list-filter" :size="17" />
       </CommandButton>
       <CommandButton command="view.edit" label="View options" class="options bare-button" aria-label="View options"><Icon name="options" :size="17" /></CommandButton>

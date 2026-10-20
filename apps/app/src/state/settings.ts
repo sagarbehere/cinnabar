@@ -61,7 +61,6 @@ function viewsPanel(d: SettingsDeps) {
     }, 'view.edit'),
     create: () => d.enqueue(() => d.openViewEditor(null, { returnTo: 'settings' }), 'view.new'), // "New view" (ADR 127)
     pin: (id: string, pinned: boolean) => d.runControl(pinned ? 'view.pin' : 'view.unpin', { view: id }), // as if that view were open
-    restore: () => d.run('view.restoreBuiltins'), // [VIEW-02]
   };
   return { settingsViews, cursor, viewTarget, actions };
 }

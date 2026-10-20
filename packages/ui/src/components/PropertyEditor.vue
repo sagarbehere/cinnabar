@@ -4,6 +4,7 @@ import { formatValue, notAValueNote, parseValue } from '@cinnabar/core';
 import type { PropId, PropertyType } from '@cinnabar/filter';
 import { computed, ref, useId, watch } from 'vue';
 import { useDraft } from '../logic/draft';
+import { paneText } from '../logic/fields';
 import { useEnterKey } from '../logic/keymap';
 import CommandButton from './CommandButton.vue';
 
@@ -57,6 +58,7 @@ watch(draft.text, () => (invalid.value = false));
 const box = ref<HTMLInputElement>();
 useEnterKey(() => box.value, draft.save);
 const isPriority = computed(() => props.field.setWithP === true);
+const text = computed(() => paneText(props.field));
 </script>
 
 <template>
@@ -65,9 +67,9 @@ const isPriority = computed(() => props.field.setWithP === true);
     class="picker" :label="field.name" :hide-key="!isPriority"
     :command="isPriority ? 'task.setPriority' : 'task.setProperty'" :args="isPriority ? undefined : { id: field.id }"
   >
-    <span v-if="mixed">Mixed</span>
+    <span v-if="mixed">{{ text.mixed }}</span>
     <span v-else-if="field.display" :class="{ placeholder: field.unknown }">{{ field.display }}</span>
-    <span v-else class="placeholder">Add {{ field.name.toLowerCase() }}</span>
+    <span v-else class="placeholder">{{ text.empty }}</span>
   </CommandButton>
   <label v-else-if="field.type === 'boolean'" class="bool">
     <input type="checkbox" :aria-label="field.name" :checked="field.value === true" :indeterminate="mixed" @change="emit('set', ($event.target as HTMLInputElement).checked, subject)" />
@@ -80,7 +82,7 @@ const isPriority = computed(() => props.field.setWithP === true);
     :aria-invalid="invalid ? 'true' : undefined"
     :aria-describedby="invalid ? noteId : undefined"
     :aria-label="field.name"
-    :placeholder="mixed ? 'Mixed' : `Add ${field.name.toLowerCase()}`"
+    :placeholder="mixed ? text.mixed : text.empty"
     @focus="draft.start()"
     @blur="draft.end()"
   />

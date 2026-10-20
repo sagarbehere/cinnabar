@@ -22,6 +22,9 @@ function builtinParts(v: QuickValues, today: string): SummaryPart[] {
   return [...dates, ...v.tags.map((t): SummaryPart => ({ value: `#${t}`, kind: 'tag' })), ...flags];
 }
 
+/** [UI-68] [CMD-44] How the summary line starts: the verb before the title, or what it says with no title left ([CMD-36]). */
+export const summaryLead = (editing: boolean): { verb: string; noTitle: string } => ({ verb: editing ? 'Saves' : 'Creates', noTitle: 'Needs a title' });
+
 /** [UI-68] What Enter will create or save: the title and the fields' parts. */
 export interface QuickSummary {
   title: string;

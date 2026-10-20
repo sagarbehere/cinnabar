@@ -1,6 +1,6 @@
 // The side pane (ADR 112): what it shows for one task ([UI-05], [UI-44]) or several ([UI-51]), whether it
 // shows anything ([CMD-50]), opening and closing it, and Filter syntax in its place ([UI-60]).
-import { canonicalJson, followParentText, formatValue, inheritedFrom, localIsoDate, namesUnknownOption, ownValues, parentFlags, propertyForP, updatedByText, type Clock, type Schema } from '@cinnabar/core';
+import { canonicalJson, followParentText, formatValue, inheritedFrom, localIsoDate, namesUnknownOption, ownValues, parentFlags, propertyForP, taskFooterText, type Clock, type Schema } from '@cinnabar/core';
 import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField, type TaskRow } from '@cinnabar/filter';
 import { formatAgo, formatShortDate } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
@@ -70,7 +70,9 @@ function detailPane(d: PaneDeps) {
         id: t.id, title: String(t.title), notes: (t.notes as string | null) ?? null, status: t.status, do_date: (t.do_date as string | null) ?? null,
         due_date: (t.due_date as string | null) ?? null, deadline: (t.deadline as string | null) ?? null, tags: (t.tags as string[]) ?? [],
         // [UI-05] the created date in the clock's zone
-        footer: `Created ${formatShortDate(localIsoDate(String(t.created_at), d.clock.timeZone), state.today)} · ${updatedByText(String(t.updated_by ?? ''))} ${formatAgo(String(t.updated_at), d.clock.now())}`,
+        footer: taskFooterText({
+          created: formatShortDate(localIsoDate(String(t.created_at), d.clock.timeZone), state.today), updatedBy: String(t.updated_by ?? ''), updatedAgo: formatAgo(String(t.updated_at), d.clock.now()),
+        }),
         // [UI-44] where inherited values come from
         inherited: Object.fromEntries(DATE_FIELDS.flatMap((f) => {
           const from = sourceTitle(f);

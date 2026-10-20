@@ -1,7 +1,7 @@
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { newPropertyNames, previewTypeChange, propertyUsage } from './properties';
-import { propertyByKey } from './query';
+import { FLAGGED_KEY_TEXT, propertyByKey } from './query';
 import { changePropertyType, createProperty, deleteProperty, renamePropertyKey, updateProperty } from './operations/properties';
 import { getTask, queryTasks } from './query';
 import { formatValue, parseValue } from './values';
@@ -121,6 +121,7 @@ describe('a key the app now reserves ([PROP-22], ADR 069)', () => {
     let s = await t.schema();
     expect(s.properties.map((x) => x.key)).not.toContain('deleted_at');
     expect(s.flagged).toEqual([expect.objectContaining({ key: 'deleted_at', problem: '“deleted_at” is a name the app uses.' })]);
+    expect(FLAGGED_KEY_TEXT).toBe('The app now uses this key; give it a new one'); // what Settings says beside it
     expect((await getTask(t.ctx, s, a))?.deleted_at).toBeNull(); // the built-in column, not the property's value
     expect(viewProblems(s, await getView(t.ctx, viewId))).toContain('Uses “deleted_at”, a key the app now reserves: rename it in Settings → Properties.');
 

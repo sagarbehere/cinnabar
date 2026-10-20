@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Settings → Properties (mock: paper-properties). Built-in fields are listed but locked ([PROP-04]).
 import { computed, ref } from 'vue';
-import { plural } from '@cinnabar/core';
+import { FLAGGED_KEY_TEXT, plural } from '@cinnabar/core';
 import { optionColor, PROPERTY_TYPES, typeLabel, type PropId, type PropertyType } from '@cinnabar/filter';
 import { builtinPropertyRows } from '../logic/fields';
 import { useDraft } from '../logic/draft';
@@ -20,8 +20,6 @@ import type { EditableProperty, PropertyUsageInfo, TypePreview } from '../logic/
 
 // [PROP-04] Key, type and deletion are locked; [PROP-17] inheritance is the user's choice where it means something.
 const BUILTIN = builtinPropertyRows();
-/** [PROP-22] */
-const RESERVED_KEY = 'The app now uses this key; give it a new one';
 /** [PROP-25] The type menu: every property type by its one name (Q52). */
 const TYPES = PROPERTY_TYPES.map((t) => [t, typeLabel(t)] as const);
 
@@ -109,7 +107,7 @@ function onType(e: Event) {
       <!-- [PROP-19] Yours first, then the built-in fields, as in Settings → Views. -->
       <div class="section section-label">Yours</div>
       <SettingsItem v-for="p in properties" :key="p.id" :active="p.id === selectedId" @click="emit('select', p.id)">
-        <span>{{ p.name }}</span><span v-if="p.problem" class="error" role="img" :aria-label="RESERVED_KEY" :title="RESERVED_KEY">●</span><span class="type">{{ typeLabel(p.type, 'hint') }}</span>
+        <span>{{ p.name }}</span><span v-if="p.problem" class="error" role="img" :aria-label="FLAGGED_KEY_TEXT" :title="FLAGGED_KEY_TEXT">●</span><span class="type">{{ typeLabel(p.type, 'hint') }}</span>
       </SettingsItem>
       <button type="button" class="new" @click="emit('create')"><Icon name="plus" :size="16" />New property</button>
       <div class="section section-label">Built-in</div>
@@ -142,7 +140,7 @@ function onType(e: Event) {
             <button type="button" class="button-primary" @click="emit('rename-confirm', keyConfirm.id, keyConfirm.newKey)">Rename anyway</button>
             <button type="button" @click="key.reset(), emit('rename-cancel')">Cancel</button>
           </span>
-          <small v-else-if="selected.problem" class="error">{{ RESERVED_KEY }}. {{ selected.problem }}</small>
+          <small v-else-if="selected.problem" class="error">{{ FLAGGED_KEY_TEXT }}. {{ selected.problem }}</small>
         </label>
         <label class="field">
           <span>Type</span>

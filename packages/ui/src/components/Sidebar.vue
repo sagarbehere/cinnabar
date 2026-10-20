@@ -117,7 +117,7 @@ function onContextMenu(e: MouseEvent) {
         </CommandButton>
         <span class="visually-hidden" aria-live="polite">{{ sync.short ?? '' }}</span>
         <span class="icons">
-          <CommandButton command="help.open" label="Help" class="footer-icon bare-button" :class="{ on: screen === 'help' }" aria-label="Help">
+          <CommandButton command="help.open" icon class="footer-icon bare-button" :class="{ on: screen === 'help' }">
             <Icon name="help" :size="15" />
           </CommandButton>
           <CommandButton

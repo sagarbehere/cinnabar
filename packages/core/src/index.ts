@@ -1,7 +1,6 @@
 // Domain: schema, mutations, hierarchy, ordering, drop rules, commands (no UI, no platform APIs).
 // See docs/spec/. Storage is reached only through the StorageAdapter interface.
 // Named, not `export *`: only what other workspaces import (ADR 117); knip counts an export nothing uses.
-export { APP_DISPLAY_NAME } from './app-info';
 export type { ArgsFor, ArgsOf, ArgsThen, BareCommandId, CommandArgs, CommandId, CompleteAgain } from './commands/args';
 export { asChanged, type Changed } from './changed'; // arch-exception(changed-brand): the package's export, which makes none
 export { createDefaultRegistry, DATE_FIELD_COMMANDS, JUMP_NUMBERS, moveToTargets } from './commands/defaults';
@@ -51,7 +50,7 @@ export { type Clock, clockOnDay, dayStartIn, localIsoDate, localTimeOfDay, syste
 export { type CoreContext, CoreError, createContext } from './context';
 export { builtinViewId } from './ids';
 export { maintenance, type MaintenanceReport, repairToast, startAccount } from './maintenance';
-export { updatedByText } from './updated-by';
+export { taskFooterText, updatedByText } from './updated-by';
 export { DEVICE_STATE_KEYS, deviceLabel, platformName, type PlatformName, renameDevice } from './device';
 export { readRelay, readSyncPaused, relayProblem, setRelay, setSyncPaused } from './relay';
 export { UPDATE_READY, type UpdateState } from './updates';
@@ -59,11 +58,11 @@ export { askToKeepOnOpen, KEEP_TITLE, keepWords, takeAskToKeep, type KeepState, 
 export { ADD_DEVICE_WARNING, addDeviceTypeText, heldTaskCount, joinPlan, joinReplacesText, joinText, JOIN_HINT, JOIN_TEXT_COPIED, PHRASE_COPIED, PHRASE_WARNING } from './account';
 export { OWNER_ID_COPIED, OWNER_ID_NOTE, REMOVE_SYNC_QUESTION, SYNC_REMOVED, syncShown, syncTitle, type SyncShown, type SyncTone } from './sync-status';
 export { parseDateInput } from './dates';
-export { exportData, type ExportFile } from './export';
+export { exportData, exportFileName, type ExportFile } from './export';
 export { displayOutline, type Outline, type OutlineItem } from './display';
 export { FILTER_HELP, FILTER_HELP_NOTES, type HelpSection } from './filter-help';
 export { plural } from './plural';
-export { allProperties, findProperty, findPropertyByKey, loadSchema, paletteTasks, type PropertyDef, queryTasks, type Schema } from './query';
+export { allProperties, FLAGGED_KEY_TEXT, findProperty, findPropertyByKey, loadSchema, paletteTasks, type PropertyDef, queryTasks, type Schema } from './query';
 export { parseQuickEntry, type QuickEntry, type QuickField, quickFields, type QuickSpan, type QuickValues } from './quick-entry';
 export { type CompletionItem, completionItems } from './completion';
 export { previewRowEdit, type RowEdit } from './row-edit';
@@ -100,7 +99,7 @@ export { isDropTarget, matchingIds } from './into-view';
 export { dropRuleSamples, viewRuleCheck, type ViewRuleCheck } from './rule-check';
 export { viewShapeProblem } from './operations/views';
 export { isManualSort, sortingOf, type SortField, sortsSubtasks, type ViewSort } from './sorting';
-export { branchStatusText, viewBranch } from './view-branch';
+export { branchNoticeText, branchStatusText, viewBranch } from './view-branch';
 export { chipChoices, chipDefaultNote, type ChipsMode, viewChips } from './view-chips';
 export {
   type DropAction,

@@ -1,0 +1,66 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { gitLines } from '../../scripts/lib/git';
+import { isTestCode } from '../../scripts/lib/paths';
+
+// R-156 (Q77 c): a sentence the spec words that reports a state is built in core, beside its state's owner, not
+// in a component or the app. A sentence of the spec found word for word in one is a failure, unless it is a label
+// (a control's name, a placeholder, a box's description), listed below with why.
+
+/** A quoted phrase that counts as a sentence: it ends as one, or has more than four words. */
+const isSentence = (q: string): boolean => /[.!?]$/.test(q) || q.trim().split(/\s+/).length > 4;
+
+/** The spec's quoted sentences, in “curly” or "straight" quotes; apostrophes read as one. */
+export function specSentences(markdown: string): string[] {
+  const quoted = [...markdown.matchAll(/["“]([^"“”\n]{8,160})["”]/g)].map((m) => (m[1] as string).replace(/’/g, "'"));
+  return [...new Set(quoted.filter(isSentence))];
+}
+
+/** Code without its comments: a sentence named in a comment is no copy. */
+export const withoutComments = (code: string): string =>
+  code.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1').replace(/’/g, "'");
+
+/** Each spec sentence found in a file, as `sentence → file`. */
+export function copiesOf(sentences: readonly string[], files: Readonly<Record<string, string>>): string[] {
+  return sentences.flatMap((s) => Object.entries(files).filter(([, code]) => code.includes(s)).map(([f]) => `${s} → ${f}`));
+}
+
+/** Labels the spec quotes, written where they are drawn, and why each isn't a state's sentence. */
+const LABELS: Record<string, string> = {
+  'Show as a chip by default': 'the checkbox’s name in Settings → Properties, and the view editor naming that checkbox',
+  'Deletes the view, not its tasks': 'the description of Settings → Views’ Delete box',
+  'Any filter (#calls, do <= today, priority >= P2, …) or words from a title': 'the quick filter’s placeholder',
+  'Forgets the relay. This device keeps its data; to sync again, set up sync.': 'the description of Settings → Sync’s Remove box',
+  'Shows a code your other device scans to join this account.': 'the description of Settings → Sync’s Add a device box',
+  'This device keeps its data to itself. Sync this account to your other devices, or join an account you use on another device.': 'the note under Settings → Sync’s Set up sync… button',
+};
+
+const spec = gitLines(['ls-files', 'docs/spec/*.md']).map((f) => readFileSync(f, 'utf8')).join('\n');
+const sources = Object.fromEntries(
+  gitLines(['ls-files', 'packages/ui/src/components/*.vue', 'apps/*/src/*.ts', 'apps/*/src/*.vue']) // git's `*` crosses `/`
+    .filter((f) => !isTestCode(f))
+    .map((f) => [f, withoutComments(readFileSync(f, 'utf8'))]),
+);
+
+describe('spec sentences outside core (R-156, Q77)', () => {
+  it('reads both quote forms, sentences only, and ignores comments', () => {
+    expect(specSentences('says “Sync is off: this device keeps its data to itself.” and "Needs a title" or "Delete task"'))
+      .toEqual(['Sync is off: this device keeps its data to itself.']);
+    expect(specSentences('the toast "Renamed #wrk to #work · 7 tasks · Undo"')).toEqual(['Renamed #wrk to #work · 7 tasks · Undo']);
+    expect(specSentences('“The app’s data isn’t kept.”')).toEqual(["The app's data isn't kept."]);
+    expect(copiesOf(['A new task already matches this view.'], { 'a.vue': withoutComments('<!-- A new task already matches this view. -->\n// A new task already matches this view.\n') })).toEqual([]);
+    expect(copiesOf(['A new task already matches this view.'], { 'a.vue': withoutComments("<p>A new task already matches this view.</p> // https://x\n") }))
+      .toEqual(['A new task already matches this view. → a.vue']);
+  });
+
+  it('finds no sentence of the spec written in a component or the app, but the listed labels', () => {
+    const found = copiesOf(specSentences(spec), sources).filter((c) => !Object.keys(LABELS).some((l) => c.startsWith(`${l} → `)));
+    expect(found).toEqual([]);
+  });
+
+  it('lists only labels the spec still quotes and the code still writes', () => {
+    const sentences = specSentences(spec);
+    const copies = copiesOf(sentences, sources);
+    expect(Object.keys(LABELS).filter((l) => !sentences.includes(l) || !copies.some((c) => c.startsWith(`${l} → `)))).toEqual([]);
+  });
+});

@@ -112,6 +112,9 @@ export interface Schema {
   taskState?: (id: string) => { state: TaskState; title: string };
 }
 
+/** [PROP-22] What Settings → Properties says beside a flagged property, before its key's problem. */
+export const FLAGGED_KEY_TEXT = 'The app now uses this key; give it a new one';
+
 /** [VIEW-17] `gone`: deleted forever, or no such task. */
 export type TaskState = 'open' | 'done' | 'trash' | 'gone';
 

@@ -20,7 +20,7 @@ defineEmits<{ hold: [kind: ToastHold, on: boolean] }>();
       @focusout="$emit('hold', 'focus', false)"
     >
       <span>{{ message }}</span>
-      <CommandButton v-if="undoVersion !== undefined" command="edit.undo" label="Undo" :args="{ version: undoVersion }" class="action">Undo</CommandButton>
+      <CommandButton v-if="undoVersion !== undefined" v-slot="{ label }" command="edit.undo" :args="{ version: undoVersion }" class="action">{{ label }}</CommandButton>
     </div>
   </div>
 </template>

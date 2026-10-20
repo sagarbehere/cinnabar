@@ -48,7 +48,7 @@ Every concept has one owner. Before writing code: find the concept here, search 
 | Opening Evolu | `packages/storage/src/evolu/open.ts` | `openEvolu` | — |
 | The relay on the VPS | `infra/relay/` (ADR 135) | `relaySettings` (the admitted owners, the quota), `upgradeCheck`, `gateEveryServer` (B-15, and `/version`); `evoluVersion` ([SYNC-23], ADR 153); its `@evolu/nodejs` moves with the app's `@evolu/common` | `relay-settings.test.ts`, `relay-refusals.test.ts` |
 | State on one device only | `LocalState` (`packages/storage/src/adapter.ts`) | `localState.get/set`; the theme in `packages/ui/src/logic/theme.ts` | — |
-| Wording the spec defines; plurals | core, beside its command (`packages/core/src/commands/toasts.ts`, `packages/core/src/commands/task-words.ts`, …); `packages/core/src/plural.ts` | `toastFor`, `plural` | `hand-written-plural` |
+| Wording the spec defines; plurals | core, by its command or state (`packages/core/src/commands/toasts.ts`, `packages/core/src/commands/task-words.ts`, …); `packages/core/src/plural.ts` | `toastFor`, `plural` | `hand-written-plural`, `spec-words.test.ts` |
 | Repairs; opening an account | `packages/core/src/maintenance.ts`, `packages/core/src/repairs/` | `startAccount`, `maintenance`, `REPAIRS`, `repairToast`; cycles in `packages/core/src/cycles.ts`, the rest one module each in `packages/core/src/repairs/**` | `repair-outside-maintenance` |
 | Synced tables; deterministic ids | `packages/core/src/tables.ts`; `packages/core/src/ids.ts` | `SYNCED_TABLES`, `hasTrash`, `isSigned`; `taskPropId`, `settingId`, `builtinViewId`, …; the derivation is the adapter's `idFromString` (`packages/storage/src/sqlite-adapter.ts`, `packages/storage/src/evolu/adapter.ts`) | `Record<TableName,…>`, `id-formula` |
 | This device's recovery phrase ([SYNC-21], ADR 140) | `apps/app/src/account-key.ts`; the Mac app's Keychain commands in `apps/app/src-tauri/src/lib.rs` | `devicePhrases` (`keychainPhrases`, `browserPhrases`), read and kept only by `openStorage` (`apps/app/src/storage.ts`) | `phrase-store` |
@@ -117,7 +117,7 @@ Imports are checked by dependency-cruiser; these contracts say what a layer's co
 | Report a problem | `problemText`, `afterFault`, `CoreError`; "needs repair" is `viewNeedsRepair`, checked before a query | `catch {}`, a fallback that hides an error, `console.*`, raw error text on screen |
 | Handle or show a key | a registry command with `keys`; declared scopes with `bindKeys`; `formatKeys` | `@keydown`; a literal glyph |
 | Menus, confirmations, pick lists | `ContextMenu`, `ConfirmDialog`/`ConfirmButton`, the combobox | a new hand-rolled one |
-| Spec-worded text | core, beside its command; `plural()` | text built in the store or a component |
+| Spec-worded text | a state's sentence: core; a command's label: its title; other labels: once, in their component | built in a store or component; a copied title |
 | Wait or time | a named constant in `timing.ts` | a number in `setTimeout` or a test wait |
 | Style | tokens and shared classes | a literal colour, size, radius, shadow or `z-index` |
 | Decide which tasks a view shows | `compileFilter`/`evaluateFilter` and core's view functions | a query or check written in the app |

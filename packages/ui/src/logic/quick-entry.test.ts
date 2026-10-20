@@ -2,7 +2,7 @@ import { parseQuickEntry } from '@cinnabar/core';
 import { propertyDef as prop } from '@cinnabar/core/testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
-import { clearOf, completionAt, entryTaskOf, followKept, ownTints, rowEditOf, tintPieces } from './quick-entry';
+import { clearOf, completionAt, entryTaskOf, followKept, ownTints, rowEditOf, summaryLead, tintPieces } from './quick-entry';
 
 const properties = [
   prop('priority', 'Priority', 'select', ['P1', 'P2'], 'a'),
@@ -11,6 +11,13 @@ const properties = [
   prop('urgent', 'Urgent', 'boolean', [], 'd'),
 ];
 const today = '2026-09-30'; // a Wednesday
+
+describe('the summary line\'s start', () => {
+  it('[UI-68] [CMD-36] [CMD-44] "Creates" a task, "Saves" an edit, and "Needs a title" with none left', () => {
+    expect(summaryLead(false)).toEqual({ verb: 'Creates', noTitle: 'Needs a title' });
+    expect(summaryLead(true)).toEqual({ verb: 'Saves', noTitle: 'Needs a title' });
+  });
+});
 
 describe('the row editor’s tints', () => {
   // As core's ownValues reads a task: an own "off" Someday never makes a tint.

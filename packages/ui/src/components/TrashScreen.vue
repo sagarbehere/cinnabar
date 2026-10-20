@@ -54,7 +54,7 @@ watch(() => props.selected, (id) => nextTick(() => {
   <section class="trash" aria-label="Trash">
     <ScreenHeader title="Trash" icon="trash">
       <template #subtitle>{{ trashCountText(rows.length) }}</template>
-      <template #actions><CommandButton v-if="rows.length" command="trash.empty" label="Empty trash" class="empty-button">Empty trash</CommandButton></template>
+      <template #actions><CommandButton v-if="rows.length" v-slot="{ label }" command="trash.empty" class="empty-button">{{ label }}</CommandButton></template>
     </ScreenHeader>
 
     <ContextMenu label="Deleted task actions" :items="selected ? commands : []" @select="(id) => selected && run(id, { row: selected })" @closed="focus()">

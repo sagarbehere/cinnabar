@@ -1,8 +1,13 @@
 <script setup lang="ts">
 // [UI-44] [UI-51] ADR 151: a flag's menu, in the detail pane and the pane for several tasks: Yes, No, or following the
 // parent (`follow`, core's words); "Mixed" while the selected tasks differ, until a choice sets all of them.
-const props = defineProps<{ label: string; own: boolean | null; follow: string; mixed?: boolean | undefined }>();
+import type { FlagField } from '@cinnabar/filter';
+import { computed } from 'vue';
+import { paneText } from '../logic/fields';
+
+const props = defineProps<{ field: FlagField; own: boolean | null; follow: string; mixed?: boolean | undefined }>();
 const emit = defineEmits<{ set: [value: boolean | null] }>();
+const text = computed(() => paneText(props.field));
 
 const CHOICES = { yes: true, no: false, inherit: null } as const;
 type Choice = keyof typeof CHOICES;
@@ -16,8 +21,8 @@ function onChange(e: Event) {
 </script>
 
 <template>
-  <select class="flag" :aria-label="label" :value="current()" @change="onChange">
-    <option v-if="mixed" value="mixed" disabled>Mixed</option>
+  <select class="flag" :aria-label="text.title" :value="current()" @change="onChange">
+    <option v-if="mixed" value="mixed" disabled>{{ text.mixed }}</option>
     <option value="yes">Yes</option>
     <option value="no">No</option>
     <option value="inherit">{{ follow }}</option>

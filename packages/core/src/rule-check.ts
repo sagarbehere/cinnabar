@@ -47,6 +47,17 @@ export interface ViewRuleCheck {
   problems: readonly string[];
   /** Rules you wrote must work, so their problems block Save; a view without rules that can't place tasks just isn't a drop target. */
   blocking: boolean;
+  /** What the editor says under the rules: a problem that blocks Save, a note, or that the rules work. */
+  status: { tone: 'blocking' | 'note' | 'ok'; text: string };
+}
+
+/** [DROP-08] The editor's sentence for a check: its first problem, or "nothing can be inferred", or what a new task will do. */
+function checkStatus(c: Omit<ViewRuleCheck, 'status'>): ViewRuleCheck['status'] {
+  if (c.blocking) return { tone: 'blocking', text: c.problems[0] as string };
+  if (c.problems.length) {
+    return { tone: 'note', text: c.inferred === null ? 'Tasks can’t be added or dropped here (nothing can be inferred). Add a rule to make it a drop target.' : c.problems[0] as string };
+  }
+  return { tone: 'ok', text: c.alreadyMatches ? 'A new task already matches this view.' : 'A task changed by these rules will match this view.' };
 }
 
 /** [DROP-08] The check of `view`'s rules against a blank task and `samples` (`dropRuleSamples`). */
@@ -55,5 +66,6 @@ export function viewRuleCheck(ctx: CoreContext, schema: Schema, view: View, samp
   const ruled = view.drop_rules.length > 0;
   // A view a new task already matches needs no rules: until you write one there is nothing to check.
   const problems = alreadyMatches && !ruled ? [] : dropRuleProblems(ctx, schema, view, samples);
-  return { inferred, alreadyMatches, problems, blocking: ruled && problems.length > 0 };
+  const check = { inferred, alreadyMatches, problems, blocking: ruled && problems.length > 0 };
+  return { ...check, status: checkStatus(check) };
 }

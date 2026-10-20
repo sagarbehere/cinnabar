@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, keyOfFor, DANGER_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, SyncDialog, TaskList, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
+  AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, keyOfFor, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, SyncDialog, TaskList, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
   bindKeys, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, DOWNLOAD_URL_MS, holdScope, holdWhileShown, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, RUN_COMMAND, startTheme,
 } from '@cinnabar/ui';
 import { BANNER_TEXT, deviceLabel, DRAG_KEYS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, platformName, REMOVE_SYNC_QUESTION, UPDATE_READY, type Changed, type RowEdit } from '@cinnabar/core';
@@ -37,6 +37,7 @@ const platform = /Mac|iPhone|iPad/.test(navigator.platform) ? 'mac' : 'other';
 provide(KEY_OF, keyOfFor((id) => store.value?.keyOf(id), platform));
 provide(RUN_COMMAND, (command, how) => store.value?.runControl(command, how));
 provide(DANGER_OF, (id) => store.value?.dangerOf(id) ?? false);
+provide(TITLE_OF, (id) => store.value?.titleOf(id) ?? id);
 
 const focusList = async () => {
   await nextTick();
@@ -268,7 +269,6 @@ async function rename(id: string, edit: Changed<RowEdit>) {
       :views="store.settings.views.value"
       @view-edit="(id) => store!.settings.viewActions.edit(id)"
       @view-pin="(id, on) => store!.settings.viewActions.pin(id, on)"
-      @restore-builtins="store.settings.viewActions.restore()"
       :selected-view-id="store.state.settings.selectedViewId"
       @view-select="(id) => store!.settings.selectView(id)"
       :tags="store.state.tags"
@@ -385,7 +385,7 @@ async function rename(id: string, edit: Changed<RowEdit>) {
       @command="(id) => store!.run(id)"
     >
       <template #after>
-        <CommandButton command="task.new" label="New task" class="new-task"><Icon name="plus" :size="16" />New task</CommandButton>
+        <CommandButton v-slot="{ label }" command="task.new" class="new-task"><Icon name="plus" :size="16" />{{ label }}</CommandButton>
         <!-- [UI-23] ADR 139 decision 5: while the account holds no tasks and this device doesn't sync. -->
         <JoinHint v-if="!store.state.sync.holdsTasks && !store.state.sync.relay" />
       </template>

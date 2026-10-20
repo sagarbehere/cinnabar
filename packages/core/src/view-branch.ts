@@ -20,10 +20,13 @@ export function viewBranch(schema: Schema, view: { filter: Filter }): { id: stri
 /**
  * [VIEW-17] What a view says about the task it follows once that task isn't open: "“Plan trip” is
  * done", "“Plan trip” is in the Trash", "The task this view showed was deleted forever". The
- * sidebar's tooltip shows it as it is; the notice above the list, and the view's problem, end it
- * with a full stop.
+ * sidebar's tooltip shows it as it is; the notice above the list, and the view's problem, are
+ * `branchNoticeText`.
  */
 export function branchStatusText(b: { state: Exclude<TaskState, 'open'>; title: string }): string {
   if (b.state === 'gone') return 'The task this view showed was deleted forever';
   return `“${b.title}” ${b.state === 'done' ? 'is done' : 'is in the Trash'}`;
 }
+
+/** [VIEW-17] [PROP-12] The notice above the list, and the problem of a view whose task was deleted forever: the sentence, ended. */
+export const branchNoticeText = (b: { state: Exclude<TaskState, 'open'>; title: string }): string => `${branchStatusText(b)}.`;

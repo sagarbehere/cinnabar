@@ -215,7 +215,7 @@ describe('what Save of an existing view sends (ADR 126)', () => {
 });
 
 describe('[DROP-08] what Save may store', () => {
-  const check = (blocking: boolean): RuleCheck => ({ inferred: [], alreadyMatches: false, problems: blocking ? ['A new task: …'] : [], blocking });
+  const check = (blocking: boolean): RuleCheck => ({ inferred: [], alreadyMatches: false, problems: blocking ? ['A new task: …'] : [], blocking, status: blocking ? { tone: 'blocking', text: 'A new task: …' } : { tone: 'ok', text: '' } });
 
   it('[DROP-08] a named draft that reads, whose rules work, may be saved', () => {
     expect(canSave(open(), check(false))).toBe(true);

@@ -46,7 +46,7 @@ const hint = useKeyHint(); // [UI-61]
       @input="emit('input', ($event.target as HTMLInputElement).value)"
     />
     <span v-if="note" class="note" :class="{ why }" :title="why ?? undefined">{{ note }}</span>
-    <CommandButton v-if="why" command="help.filterSyntax" label="Filter syntax" class="save">Syntax</CommandButton>
+    <CommandButton v-if="why" command="help.filterSyntax" class="save">Syntax</CommandButton>
     <span class="count">{{ count }}</span>
     <button type="button" class="save" :disabled="!canSave" @click="emit('save')">Save as view</button>
     <button type="button" class="close bare-button" aria-label="Close quick filter" :title="hint('Close', 'keys:Escape')" @click="emit('close')"><Icon name="close" :size="15" /></button>

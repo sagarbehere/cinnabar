@@ -11,7 +11,7 @@ const emit = defineEmits<{ tag: [tag: string] }>();
   <span v-if="chip.kind === 'open'" class="count" :title="chip.label"><span aria-hidden="true">{{ chip.text }}</span><span class="visually-hidden">{{ chip.label }}</span></span>
   <!-- [UI-66] A link to the tag's tasks. The click stops here: it doesn't select the row or open the task. -->
   <button
-    v-else-if="chip.kind === 'tag'" type="button" tabindex="-1" class="tag" :title="`Show tasks tagged ${chip.text}`"
+    v-else-if="chip.kind === 'tag'" type="button" tabindex="-1" class="tag" :title="chip.label"
     @click.stop="chip.tag !== undefined && emit('tag', chip.tag)" @dblclick.stop
   >
     {{ chip.text }}

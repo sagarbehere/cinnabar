@@ -76,10 +76,10 @@ describe('[DROP-08] the editor’s check of a view’s rules', () => {
     const sqlish = { ...blankTaskRow(t.ctx), id: 'q', title: 'sql notes' };
     const v = await inboxLike(t, '!title contains "sql"');
     expect(dropRuleProblems(t.ctx, s, v, [sqlish])).not.toEqual([]); // a title can't be changed by a rule
-    expect(viewRuleCheck(t.ctx, s, v, [sqlish])).toMatchObject({ alreadyMatches: true, problems: [], blocking: false });
+    expect(viewRuleCheck(t.ctx, s, v, [sqlish])).toMatchObject({ alreadyMatches: true, problems: [], blocking: false, status: { tone: 'ok', text: 'A new task already matches this view.' } });
     // A rule you wrote is checked, and its problems block Save.
     const ruled = await inboxLike(t, '!title contains "sql"', [{ field: 'tags', action: 'add', value: 'x' }]);
-    expect(viewRuleCheck(t.ctx, s, ruled, [sqlish])).toMatchObject({ problems: [expect.stringContaining('“sql notes”')], blocking: true });
+    expect(viewRuleCheck(t.ctx, s, ruled, [sqlish])).toMatchObject({ problems: [expect.stringContaining('“sql notes”')], blocking: true, status: { tone: 'blocking', text: expect.stringContaining('“sql notes”') } });
   });
 
   it('[DROP-08] a view without rules that can’t place tasks shows why, without blocking Save', async () => {
@@ -87,8 +87,11 @@ describe('[DROP-08] the editor’s check of a view’s rules', () => {
     await seedNewAccount(t.ctx);
     const s = await loadSchema(t.ctx);
     const broken = await inboxLike(t, 'open & (#a | #b)');
-    expect(viewRuleCheck(t.ctx, s, broken, [])).toMatchObject({ problems: [expect.stringMatching(/Several ways to match/)], blocking: false });
+    expect(viewRuleCheck(t.ctx, s, broken, [])).toMatchObject({
+      inferred: null, problems: [expect.stringMatching(/Several ways to match/)], blocking: false,
+      status: { tone: 'note', text: 'Tasks can’t be added or dropped here (nothing can be inferred). Add a rule to make it a drop target.' },
+    });
     const fixed = await inboxLike(t, 'open & (#a | #b)', [{ field: 'tags', action: 'add', value: 'a' }]);
-    expect(viewRuleCheck(t.ctx, s, fixed, [])).toMatchObject({ problems: [], blocking: false });
+    expect(viewRuleCheck(t.ctx, s, fixed, [])).toMatchObject({ problems: [], blocking: false, status: { tone: 'ok', text: 'A task changed by these rules will match this view.' } });
   });
 });

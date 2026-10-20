@@ -2,6 +2,8 @@
 // [UI-58] Settings → Views: a list of every view and a panel for the selected one, like
 // Settings → Properties ([PROP-19]).
 import { computed } from 'vue';
+import { useCommand } from '../logic/key-hints';
+import CommandButton from './CommandButton.vue';
 import ConfirmButton from './ConfirmButton.vue';
 import Icon from './Icon.vue';
 import SettingsBox from './SettingsBox.vue';
@@ -18,8 +20,8 @@ const emit = defineEmits<{
   new: [];
   edit: [id: string];
   pin: [id: string, pinned: boolean];
-  restore: [];
 }>();
+const { titleOf } = useCommand();
 
 const yours = computed(() => props.views.filter((g) => !g.builtin));
 const builtins = computed(() => props.views.filter((g) => g.builtin).flatMap((g) => g.views));
@@ -45,7 +47,7 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
         <span class="name">{{ v.name }}</span><span v-if="!v.pinned" class="off">not in sidebar</span>
       </SettingsItem>
       <!-- [VIEW-02] Built-in views can be deleted; this brings them back. -->
-      <button type="button" class="link" @click="emit('restore')">↺ Restore built-in views</button>
+      <CommandButton v-slot="{ label }" command="view.restoreBuiltins" class="link">↺ {{ label }}</CommandButton>
     </SettingsList>
 
     <SettingsPanel v-if="selected" label="View" :eyebrow="selected.builtin ? 'Built-in view' : 'Your view'">
@@ -67,7 +69,7 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
           <template #action><ConfirmButton command="view.reset" label="Reset…" :armed-label="`Reset ${selected.name}`" :subject="selected.id" :view="selected.id" /></template>
         </SettingsBox>
         <SettingsBox title="Delete view">
-          <p>Deletes the view, not its tasks. Can be undone<template v-if="selected.builtin">; “Restore built-in views” brings it back</template>.</p>
+          <p>Deletes the view, not its tasks. Can be undone<template v-if="selected.builtin">; “{{ titleOf('view.restoreBuiltins') }}” brings it back</template>.</p>
           <template #action><ConfirmButton command="view.delete" label="Delete…" :armed-label="`Delete ${selected.name}`" :subject="selected.id" :view="selected.id" /></template>
         </SettingsBox>
       </div>

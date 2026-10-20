@@ -243,14 +243,10 @@ const hint = useKeyHint(); // [UI-61]
         <button type="button" class="add" @click="e.addRule()">+ Add rule</button>
         <div v-if="ruleError" class="err" role="alert">{{ ruleError.error }}</div>
         <template v-else-if="check">
-          <div v-if="check.problems.length" :class="check.blocking ? 'err' : 'mute'" role="status">
-            <template v-if="check.blocking">{{ check.problems[0] }}</template>
-            <template v-else-if="check.inferred === null">Tasks can’t be added or dropped here (nothing can be inferred). Add a rule to make it a drop target.</template>
-            <template v-else>{{ check.problems[0] }}</template>
-          </div>
+          <div v-if="check.status.tone !== 'ok'" :class="check.status.tone === 'blocking' ? 'err' : 'mute'" role="status">{{ check.status.text }}</div>
           <div v-else class="ok" role="status">
             <Icon name="check" :size="14" />
-            {{ check.alreadyMatches ? 'A new task already matches this view.' : 'A task changed by these rules will match this view.' }}
+            {{ check.status.text }}
           </div>
         </template>
       </section>

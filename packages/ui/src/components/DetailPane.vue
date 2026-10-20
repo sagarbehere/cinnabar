@@ -5,6 +5,7 @@ import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField, type PropId, 
 import { ref } from 'vue';
 import { useDraft } from '../logic/draft';
 import { paneText } from '../logic/fields';
+import { tagLinkTitle } from '../logic/format';
 import { useEnterKey } from '../logic/keymap';
 import Checkbox from './Checkbox.vue';
 import CommandButton from './CommandButton.vue';
@@ -94,13 +95,13 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
     <div class="fields">
       <DateFieldRow v-for="f in DATE_FIELDS" :key="f" :field="f" :value="task[f]" :today="today" :from="task.inherited?.[f]" />
       <FieldRow v-for="f in (task.flags ? FLAG_FIELDS : [])" :key="f" :label="paneText(f).row">
-        <FlagSelect v-if="task.flags" :label="paneText(f).title" :own="task.flags[f].own" :follow="task.flags[f].follow" @set="(v) => emit('set-flag', task.id, f, v)" />
+        <FlagSelect v-if="task.flags" :field="f" :own="task.flags[f].own" :follow="task.flags[f].follow" @set="(v) => emit('set-flag', task.id, f, v)" />
         <InheritedFrom v-if="task.flags?.[f].own === null && task.flags[f].from" :name="task.flags[f].from" />
       </FieldRow>
       <FieldRow :label="paneText('tags').row">
         <!-- [UI-66] Each tag is a link to its tasks; "+" (or "Add tags") opens the tag picker. -->
         <span v-if="task.tags.length" class="tags">
-          <button v-for="t in task.tags" :key="t" type="button" class="tag" :title="`Show tasks tagged #${t}`" @click="emit('tag', t)">#{{ t }}</button>
+          <button v-for="t in task.tags" :key="t" type="button" class="tag" :title="tagLinkTitle(t)" @click="emit('tag', t)">#{{ t }}</button>
           <CommandButton command="task.setTags" label="Add or remove tags" class="add-tag bare-button" aria-label="Add or remove tags">
             <Icon name="plus" :size="14" />
           </CommandButton>

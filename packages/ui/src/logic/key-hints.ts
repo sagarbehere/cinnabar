@@ -16,6 +16,11 @@ export const KEY_OF: InjectionKey<KeyOf> = Symbol('key of');
 /** [UI-61] The `KEY_OF` the app and the stories provide: a written-out `keys:…` as this platform shows it, else the command's key. */
 export const keyOfFor = (commandKey: KeyOf, platform: 'mac' | 'other'): KeyOf => (id) => (id.startsWith('keys:') ? formatKeys(id.slice(5), platform) : commandKey(id));
 
+/** A command's name as shown (the registry's `titleOf`): a control that runs it is labelled by it unless it says otherwise (Q77). */
+export type TitleOf = (commandId: string) => string;
+
+export const TITLE_OF: InjectionKey<TitleOf> = Symbol('title of');
+
 /** How a control runs its command (ADR 101). */
 export interface ControlRun<K extends CommandId = CommandId> {
   /** ADR 138: the command's arguments, typed by it. A control may leave out ones its command needs (a prop can't be optional by command): the command then fails, and the queue reports it like any failed command. */
@@ -38,9 +43,13 @@ export type DangerOf = (commandId: string) => boolean;
 
 export const DANGER_OF: InjectionKey<DangerOf> = Symbol('danger of');
 
-/** A command's key, its look and a way to run it, by one id: for `CommandButton`, `ConfirmButton` and a menu built from command ids. */
+/** A command's name, key, look and a way to run it, by one id: for `CommandButton`, `ConfirmButton` and a menu built from command ids. */
 export function useCommand() {
-  return { keyOf: inject(KEY_OF, () => undefined), run: inject(RUN_COMMAND, () => undefined), dangerOf: inject(DANGER_OF, () => false) };
+  return {
+    // A page that provides no titles (a test mounting one component) shows the id, never a word of its own.
+    titleOf: inject(TITLE_OF, (): TitleOf => (id) => id, true),
+    keyOf: inject(KEY_OF, () => undefined), run: inject(RUN_COMMAND, () => undefined), dangerOf: inject(DANGER_OF, () => false),
+  };
 }
 
 /** "Label (key)", or just the label when there is no key. */

@@ -53,11 +53,11 @@ const emit = defineEmits<{
       <DateFieldRow v-for="d in dates" :key="d.field" :field="d.field" :value="d.value" :mixed="d.mixed" :today="today" />
       <FieldRow :label="paneText('tags').row">
         <CommandButton command="task.setTags" :label="paneText('tags').title" class="value" :class="{ empty: !tags.text && !tags.mixed }">
-          {{ tags.mixed ? 'Mixed' : (tags.text ?? paneText('tags').empty) }}
+          {{ tags.mixed ? paneText('tags').mixed : (tags.text ?? paneText('tags').empty) }}
         </CommandButton>
       </FieldRow>
       <FieldRow v-for="f in flags" :key="f.field" :label="paneText(f.field).row">
-        <FlagSelect :label="paneText(f.field).title" :own="f.own" :mixed="f.mixed" :follow="f.follow" @set="(v) => emit('set-flag', ids, f.field, v)" />
+        <FlagSelect :field="f.field" :own="f.own" :mixed="f.mixed" :follow="f.follow" @set="(v) => emit('set-flag', ids, f.field, v)" />
       </FieldRow>
     </div>
 
@@ -75,7 +75,7 @@ const emit = defineEmits<{
 
     <div class="actions">
       <CommandButton command="task.toggleComplete" :label="allDone ? 'Reopen' : 'Complete'" class="action">{{ completeTasksTitle(count, allDone) }}</CommandButton>
-      <CommandButton command="task.moveTo" label="Move to…" class="action">Move to…</CommandButton>
+      <CommandButton v-slot="{ label }" command="task.moveTo" class="action">{{ label }}</CommandButton>
       <CommandButton command="task.delete" label="Delete tasks" class="action">{{ deleteTasksTitle(count) }}</CommandButton>
     </div>
   </Pane>

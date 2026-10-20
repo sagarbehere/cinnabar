@@ -3,7 +3,7 @@
 // [CMD-51]), a form's (ADR 053).
 import type { PropId } from '@cinnabar/filter';
 import {
-  APP_DISPLAY_NAME, loadSchema, NOTHING_LOADED, toastFor, viewBranch,
+  exportFileName, loadSchema, NOTHING_LOADED, toastFor, viewBranch,
   type ArgsFor, type ArgsOf, type Changed, type CommandId, type CommandContext, type CommandEvent, type CommandRegistry, type CoreContext, type RowEdit, type Schema, type UiActions, type UndoStack, type View,
 } from '@cinnabar/core';
 import { taskOfKey, type createToasts } from '@cinnabar/ui/logic';
@@ -112,7 +112,7 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext) {
     const t = toastFor(events, toastWordsFor(state.today, d.schema.value));
     if (t) d.toasts.show(t.message, t.undo ? 'Undo' : undefined);
     const exported = events.find((e) => e.type === 'export');
-    if (exported?.type === 'export') d.download?.(`${APP_DISPLAY_NAME.toLowerCase().replace(/\s+/g, '-')}-export-${state.today}.json`, JSON.stringify(exported.file, null, 2));
+    if (exported?.type === 'export') d.download?.(exportFileName(state.today), JSON.stringify(exported.file, null, 2));
   }
 
   /** After a task or view was created: open the view, or show and select the task (not one typed in the entry row, [CMD-27]). */

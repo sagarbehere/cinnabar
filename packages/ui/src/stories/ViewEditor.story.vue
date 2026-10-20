@@ -24,8 +24,8 @@ const rows: PreviewRow[] = [
   { id: 'c', title: 'Relay on sync host', depth: 1, context: false, meta: '1h' },
   { id: 'd', title: 'Service the water purifier', depth: 0, context: false, meta: 'P2' },
 ];
-const ok: RuleCheck = { inferred: [{ field: 'do_date', action: 'set', value: 'Today' }], alreadyMatches: false, problems: [], blocking: false };
-const bad: RuleCheck = { inferred: [], alreadyMatches: false, problems: ['A new task: These rules don’t make the task match “This week”.'], blocking: true };
+const ok: RuleCheck = { inferred: [{ field: 'do_date', action: 'set', value: 'Today' }], alreadyMatches: false, problems: [], blocking: false, status: { tone: 'ok', text: 'A task changed by these rules will match this view.' } };
+const bad: RuleCheck = { inferred: [], alreadyMatches: false, problems: ['A new task: These rules don’t make the task match “This week”.'], blocking: true, status: { tone: 'blocking', text: 'A new task: These rules don’t make the task match “This week”.' } };
 // ADR 099: each variant binds to its own session, as each opening does (made once, not per render).
 const session = (d: ViewDraft, tab?: 'text') => createViewEditor(d, () => compile, tab);
 const editing = session(draft);

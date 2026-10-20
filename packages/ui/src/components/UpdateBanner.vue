@@ -11,7 +11,7 @@ defineProps<{ text: string }>();
   <div class="update" role="status">
     <span>{{ text }}</span>
     <CommandButton command="app.update" label="Reload" class="dialog-button button-primary">Reload</CommandButton>
-    <CommandButton command="app.hideUpdate" label="Hide the update notice" class="close bare-button" aria-label="Hide the update notice">
+    <CommandButton command="app.hideUpdate" icon class="close bare-button">
       <Icon name="close" :size="15" />
     </CommandButton>
   </div>

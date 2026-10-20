@@ -2,7 +2,7 @@
 // their counts and keys ([UI-04], [CMD-45], [VIEW-15], [VIEW-17], [PROP-12]).
 import type { BareCommandId } from '@cinnabar/core';
 import {
-  branchStatusText, builtinViewId, groupingOf, jumpNumber, sidebarOrder, taskCountText, viewBranch, viewProblems,
+  branchNoticeText, branchStatusText, builtinViewId, groupingOf, jumpNumber, sidebarOrder, taskCountText, viewBranch, viewProblems,
   type CoreContext, type Schema, type View, type ViewLayout,
 } from '@cinnabar/core';
 import { formatHeaderDate, viewSummary, type IconName } from '@cinnabar/ui/logic';
@@ -76,7 +76,7 @@ export function createChrome(d: ChromeDeps) {
     const v = d.view.value;
     const b = s && v && state.screen === 'list' ? viewBranch(s, v) : null;
     if (!b || b.state === 'open') return null;
-    const message = `${branchStatusText({ state: b.state, title: b.title })}.`;
+    const message = branchNoticeText({ state: b.state, title: b.title });
     const ids: BareCommandId[] = b.state === 'gone' ? ['view.delete'] : [...(b.state === 'trash' ? ['view.restoreTask' as const] : []), ...(v!.pinned ? ['view.unpin' as const] : []), 'view.delete'];
     const icon: IconName = b.state === 'done' ? 'check' : b.state === 'trash' ? 'trash' : 'blocked';
     return { message, icon, actions: ids.map((id) => ({ id, label: d.titleOf(id) })) };
