@@ -7,11 +7,11 @@
  * The end-of-session summary quotes it (mechanism D).
  */
 import { architectureReport } from './arch/report';
-import { daysBefore, median, REPORT_DAYS } from './lib/stats';
-import { checkEscapes, e2eCost, endToEndRuns, fastTrends, SLOWER_TREND, flakyTests, notStartedNote, slowerTests, slowest, stepTrends } from './test-impact/analysis';
+import { daysBefore, REPORT_DAYS } from './lib/stats';
+import { checkEscapes, choiceShare, e2eCost, endToEndRuns, fastTrends, lastFullPerMachine, SLOWER_TREND, flakyTests, notStartedNote, slowerTests, slowest, stepTrends, testCount, tierSummary } from './test-impact/analysis';
 import { mapAge, readMap } from './test-impact/gather';
 import { MAX_MAP_AGE, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
-import { readRuns, testKey, type RunRecord } from './test-impact/runlog';
+import { readRuns, type RunRecord } from './test-impact/runlog';
 import { REPO_ROOT as repo } from './lib/paths';
 
 const runs = readRuns();
@@ -28,25 +28,20 @@ for (const tier of ['fast', 'full'] as const) {
     lines.push(`${tier}: no runs yet`);
     continue;
   }
-  const last5 = rs.slice(-5).map((r) => r.seconds);
-  const first5 = rs.slice(0, 5).map((r) => r.seconds);
-  const failed = rs.filter((r) => r.failedSteps.length).length;
-  lines.push(`${tier}: ${rs.length} runs, median ${fmt(median(rs.map((r) => r.seconds)))}, recent median ${fmt(median(last5))} vs earliest ${fmt(median(first5))}; ${failed} failed`);
+  const t = tierSummary(rs);
+  lines.push(`${tier}: ${t.runs} runs, median ${fmt(t.median)}, recent median ${fmt(t.recent)} vs earliest ${fmt(t.earliest)}; ${t.failed} failed`);
   if (tier === 'fast') {
     // ADR 122: no fixed budget; each kind of choice against its own median, the last week against the period.
     for (const t of fastTrends(rs, new Date())) {
       const recent = t.recent === null ? 'too few runs in the last week' : `last week ${fmt(t.recent)}`;
       lines.push(`  ${t.mode}: ${t.runs} runs, median ${fmt(t.median)}, ${recent}${t.slower ? ` — SLOWER (over ${SLOWER_TREND}× the median): look at what changed` : ''}`);
     }
-    const modes = new Map<string, number>();
-    for (const r of rs) modes.set(r.mode ?? '?', (modes.get(r.mode ?? '?') ?? 0) + 1);
-    const some = rs.filter((r) => r.mode === 'some' && r.total);
-    const share = some.length ? Math.round((100 * some.reduce((a, r) => a + (r.chosenCount ?? 0) / (r.total ?? 1), 0)) / some.length) : 0;
-    lines.push(`  choices: ${[...modes].map(([m, n]) => `${m} ${n}`).join(', ')}; when choosing, ${share}% of the suite on average`);
+    const { modes, share } = choiceShare(rs);
+    lines.push(`  choices: ${modes.map(([m, n]) => `${m} ${n}`).join(', ')}; when choosing, ${share}% of the suite on average`);
   } else {
     const last = rs[rs.length - 1] as RunRecord;
-    const count = new Set(last.results.map(testKey)).size;
-    const firstCount = new Set((rs[0] as RunRecord).results.map(testKey)).size;
+    const count = testCount(last);
+    const firstCount = testCount(rs[0] as RunRecord);
     // R-191: each test's own time, not the run's wall time over the test count (which mixed in every other step).
     const cost = (r: RunRecord) => {
       const c = e2eCost(r);
@@ -84,9 +79,8 @@ if (notStarted) lines.push(`Note: ${notStarted}`);
 // ADR 045: tests that got slower, in the last full run on each machine.
 lines.push('', `Slower than usual (E): over ${SLOWER_FACTOR}× and ${SLOWER_MIN_MS / 1000} s longer, last full run per machine`);
 let slowerCount = 0;
-for (const machine of new Set(endToEndRuns(recent).map((r) => r.machine))) {
-  const last = endToEndRuns(runs).reverse().find((r) => r.machine === machine) as RunRecord;
-  for (const s of slowerTests(last, runs.slice(0, runs.indexOf(last)), SLOWER_FACTOR, SLOWER_MIN_MS)) {
+for (const { machine, last, earlier } of lastFullPerMachine(recent, runs)) {
+  for (const s of slowerTests(last, earlier, SLOWER_FACTOR, SLOWER_MIN_MS)) {
     slowerCount++;
     lines.push(`  ${machine} ${last.commit.slice(0, 7)} ${s.id} (${s.project}) “${s.title}”: ${(s.duration / 1000).toFixed(1)} s, usually ${(s.usual / 1000).toFixed(1)} s`);
   }

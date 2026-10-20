@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { E2E_ONLY_RULE, FULL_RUN_ONLY, JSCPD_IGNORE, leftOutDirective, rulesLeftOut } from './collect';
-import { increases, keepRules, overBy, ratchet, summary, total, type Counts } from './baseline';
+import { belowBaseline, increases, keepRules, overBy, parseBaseline, ratchet, summary, total, type Counts } from './baseline';
 import { exceptionsByRule, scanFile, signaturesFor, suppressions } from './scan';
 import { COMMAND_AREAS, REKA_STYLE_PARTS, SIGNATURES, type Signature } from './signatures';
 import { REPO_ROOT } from '../lib/paths';
@@ -1021,7 +1021,7 @@ describe('ownership signatures (ADR 046)', () => {
 
   it('name an owner for every signature, and the owner path appears in docs/architecture.md or is a test helper', async () => {
     const { readFileSync } = await import('node:fs');
-    const guide = readFileSync(new URL('../../docs/architecture.md', import.meta.url), 'utf8');
+    const guide = readFileSync(join(REPO_ROOT, 'docs/architecture.md'), 'utf8');
     for (const s of SIGNATURES) {
       expect(s.owner.length).toBeGreaterThan(0);
       for (const path of s.allowed) {
@@ -1102,7 +1102,7 @@ describe('periodic architecture reviews (ADR 046)', async () => {
 });
 
 describe('what the baseline may hold (ADR 046)', async () => {
-  const { maxCounts, raiseProblems, unjustifiedRaises } = await import('./allowance');
+  const { freshRaises, maxCounts, raiseProblems, unjustifiedRaises } = await import('./allowance');
   const committedBaseline: Counts = { 'eslint/complexity': { 'store.ts': 10 } };
 
   it('lets no count rise per rule and file, so an allowance can\'t be shifted to another file', () => {
@@ -1125,6 +1125,22 @@ describe('what the baseline may hold (ADR 046)', async () => {
 
   it("during a merge, takes the larger of the two parents' counts", () => {
     expect(maxCounts({ r: { a: 3 } }, { r: { a: 1, b: 4 } })).toEqual({ r: { a: 3, b: 4 } });
+  });
+
+  it('a baseline with conflict markers says how to resolve it; the raises checked are only the ones this change adds (R-165)', () => {
+    expect(parseBaseline('{"r":{"a":1}}', 'x')).toEqual({ r: { a: 1 } });
+    expect(() => parseBaseline('{\n<<<<<<< HEAD\n', 'the committed baseline')).toThrow(/the committed baseline has merge-conflict markers.*arch:ratchet/);
+    const old = { rule: 'eslint/no-empty', adr: '047', date: '2026-10-01' };
+    const added = { rule: 'eslint/complexity', adr: '160', date: '2026-10-20' };
+    expect(freshRaises([old], [old, added])).toEqual([added]);
+    expect(freshRaises([old], [{ ...old, date: '2026-10-02' }])).toHaveLength(1); // the same rule raised again is a new raise
+  });
+
+  it('a count below the baseline is slack to lower in the same commit; at or above it, none (R-165)', () => {
+    expect(belowBaseline({ r: { a: 2 } }, { r: { a: 1 } })).toBe(true);
+    expect(belowBaseline({ r: { a: 2 } }, { r: { a: 2 } })).toBe(false);
+    expect(belowBaseline({ r: { a: 2 } }, { r: { a: 3 } })).toBe(false);
+    expect(belowBaseline({ r: { a: 2 } }, {})).toBe(true); // a rule gone from a file
   });
 
 });

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { matchesGlob } from 'node:path';
+import { matchesGlob, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import picomatch from 'picomatch';
 import { signaturesFor } from '../arch/scan';
@@ -44,14 +44,14 @@ describe('path kinds (ADR 046)', () => {
 
   it('no tool’s config writes the test-code list out again: each reads TEST_CODE (review F1 of 51ef624)', () => {
     for (const config of ['eslint.config.js', 'eslint.arch.config.js', '.dependency-cruiser.cjs', '.dependency-cruiser.arch.mjs']) {
-      const code = readFileSync(new URL(`../../${config}`, import.meta.url), 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\*|comment:)/.test(l)).join('\n');
+      const code = readFileSync(join(REPO_ROOT, config), 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\*|comment:)/.test(l)).join('\n');
       expect(code, config).not.toMatch(/testing\\{0,2}\.ts|arbitraries|\.story\\{0,2}\.vue|'\*\*\/stories/);
     }
   });
 
   it('a core module may not import core’s test helpers; a test file or another helper may (R-99)', async () => {
     type Rule = { name: string; from: { path: string; pathNot: string }; to: { path: string } };
-    const cruiser = (await import(new URL('../../.dependency-cruiser.arch.mjs', import.meta.url).href)) as { default: { forbidden: Rule[] } };
+    const cruiser = (await import(join(REPO_ROOT, '.dependency-cruiser.arch.mjs'))) as { default: { forbidden: Rule[] } };
     const rule = cruiser.default.forbidden.find((r) => r.name === 'test-helpers-only-in-tests')!;
     const refused = (from: string, to: string) => new RegExp(rule.from.path).test(from) && !new RegExp(rule.from.pathNot).test(from) && new RegExp(rule.to.path).test(to);
     expect(refused('packages/core/src/views.ts', 'packages/core/src/testing.ts')).toBe(true);
@@ -112,7 +112,7 @@ describe('what end-to-end tests a path can affect (ADR 048, decisions 4 and 5)',
     expect(storiesCanSee('apps/app/src/store.ts')).toBe(false);
     expect(storiesCanSee('packages/storage/src/tasks-view.ts')).toBe(false);
     expect(storiesCanSee('packages/core/src/tasks.test.ts')).toBe(false);
-    const cruiser = readFileSync(new URL('../../.dependency-cruiser.cjs', import.meta.url), 'utf8');
+    const cruiser = readFileSync(join(REPO_ROOT, '.dependency-cruiser.cjs'), 'utf8');
     const rule = /name: 'ui-allowed-deps'[\s\S]*?to: \{ path: '\^packages\/\(\?!([^)]*)\)'/.exec(cruiser);
     expect(rule?.[1]?.split('|').map((p) => p.replace(/\/$/, '')).sort()).toEqual([...STORY_PACKAGES].sort());
   });

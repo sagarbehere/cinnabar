@@ -260,3 +260,32 @@ export function stepTrends(runs: readonly RunRecord[]): { name: string; runs: nu
   for (const r of runs) for (const s of r.steps ?? []) byStep.set(s.name, [...(byStep.get(s.name) ?? []), s.seconds]);
   return [...byStep].map(([name, seconds]) => ({ name, runs: seconds.length, first: median(seconds.slice(0, ENDS)), last: median(seconds.slice(-ENDS)) }));
 }
+
+/** [ADR 042] A tier's runs over the period: how many, their median, the last `ENDS` runs' against the first `ENDS`, how many failed (s). */
+export function tierSummary(rs: readonly RunRecord[]): { runs: number; median: number; recent: number; earliest: number; failed: number } {
+  const seconds = rs.map((r) => r.seconds);
+  return { runs: rs.length, median: median(seconds), recent: median(seconds.slice(-ENDS)), earliest: median(seconds.slice(0, ENDS)), failed: rs.filter((r) => r.failedSteps.length).length };
+}
+
+/** [ADR 042] How verify:fast chose: its runs per kind of choice, and the suite's average share (%) when it chose some. */
+export function choiceShare(fast: readonly RunRecord[]): { modes: [string, number][]; share: number } {
+  const modes = new Map<string, number>();
+  for (const r of fast) modes.set(r.mode ?? '?', (modes.get(r.mode ?? '?') ?? 0) + 1);
+  const some = fast.filter((r) => r.mode === 'some' && r.total);
+  const share = some.length ? Math.round((100 * some.reduce((a, r) => a + (r.chosenCount ?? 0) / (r.total ?? 1), 0)) / some.length) : 0;
+  return { modes: [...modes], share };
+}
+
+/** The tests a run holds, each in each browser once. */
+export const testCount = (run: RunRecord): number => new Set(run.results.map(testKey)).size;
+
+/**
+ * [ADR 045] For each machine with an end-to-end full run in `recent`, its last one in `runs` and the runs logged before
+ * it, which its SLOWER tests are measured against.
+ */
+export function lastFullPerMachine(recent: readonly RunRecord[], runs: readonly RunRecord[]): { machine: string; last: RunRecord; earlier: RunRecord[] }[] {
+  return [...new Set(endToEndRuns(recent).map((r) => r.machine))].map((machine) => {
+    const last = endToEndRuns(runs).reverse().find((r) => r.machine === machine) as RunRecord;
+    return { machine, last, earlier: runs.slice(0, runs.indexOf(last)) };
+  });
+}

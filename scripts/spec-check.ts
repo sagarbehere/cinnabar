@@ -13,37 +13,28 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { lastReviewDate, phaseExitProblem } from './arch/periodic';
 import { changedPaths, changesAgainstHead, commitPaths, git, gitLines, commitExists } from './lib/git';
-import { arg } from './lib/argv';
 import { readPaths, readSources, specTestPaths } from './lib/paths';
-import { checkCommits, checkDiff, checkSpec, type Report } from './spec-check/lib';
+import { checkCommits, checkDiff, checkSpec, diffMode, type Report } from './spec-check/lib';
 
 
 
 function diffReport(): Report {
   const empty: Report = { errors: [], warnings: [], info: [] };
-  if (process.argv.includes('--no-diff') || !commitExists('HEAD')) return empty;
-
-  // The commit-msg hook (ADR 046, Q21): the staged change, judged strictly against its own message.
-  const messageFile = arg('--message-file');
+  const mode = diffMode(process.argv, process.env);
+  if (mode.kind === 'none' || !commitExists('HEAD')) return empty;
   const staged = () => changedPaths('HEAD', 'index').map((c) => c.path);
-  if (messageFile) return checkDiff(staged(), readFileSync(messageFile, 'utf8'), true);
-
-  if (process.env.CI) {
-    const base = process.env.SPEC_CHECK_BASE || 'HEAD~1';
-    if (/^0+$/.test(base) || !commitExists(base)) return empty;
+  if (mode.kind === 'message') return checkDiff(staged(), readFileSync(mode.file, 'utf8'), true);
+  if (mode.kind === 'commits') {
+    if (!commitExists(mode.base)) return empty;
     // Each commit against its own message (Q21); merges carry commits that were checked themselves.
-    const commits = gitLines(['rev-list', '--reverse', '--no-merges', `${base}..HEAD`]).map((sha) => ({
+    const commits = gitLines(['rev-list', '--reverse', '--no-merges', `${mode.base}..HEAD`]).map((sha) => ({
       sha,
       changed: commitPaths(sha).map((c) => c.path),
       message: git(['log', '-1', '--format=%B', sha]),
     }));
     return checkCommits(commits);
   }
-
-  const changed = process.argv.includes('--staged')
-    ? staged()
-    : changesAgainstHead().map((c) => c.path);
-  return checkDiff(changed, '', false);
+  return checkDiff(mode.kind === 'staged' ? staged() : changesAgainstHead().map((c) => c.path), '', false);
 }
 
 /** ADR 046: leaving a phase needs an architecture review dated on or after the day the phase began. */

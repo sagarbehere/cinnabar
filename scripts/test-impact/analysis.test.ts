@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkEscapes, e2eCost, fastTrends, stepTrends, fullRunPlanFor, lastPassedTree, endToEndRuns, flakyTests, fullRunPlan, fullRunSteps, notStartedNote, passedFullRuns, passedOn, fullRunFailures, slowerTests, stepName, withoutBrowserSteps } from './analysis';
+import { checkEscapes, choiceShare, e2eCost, lastFullPerMachine, testCount, tierSummary, fastTrends, stepTrends, fullRunPlanFor, lastPassedTree, endToEndRuns, flakyTests, fullRunPlan, fullRunSteps, notStartedNote, passedFullRuns, passedOn, fullRunFailures, slowerTests, stepName, withoutBrowserSteps } from './analysis';
 import type { RunRecord, TestResult } from './runlog';
 
 const res = (id: string, status: TestResult['status'], project = 'chromium'): TestResult => ({ id, title: id, project, status, duration: 1000 });
@@ -201,5 +201,32 @@ describe('what a full run runs (ADR 042, ADR 048, R-90)', () => {
   it('looks back over the newest 20 passed runs only', () => {
     const passed = [...Array.from({ length: 20 }, (_, i) => `n${i}`), 'p1'];
     expect(fullRunPlanFor('s', passed, git(['p1']))).toEqual({ plan: 'full', since: null });
+  });
+});
+
+describe('the report’s arithmetic (R-165: out of test-report.ts)', () => {
+  it('a tier: its median, the last five runs’ against the first five, and how many failed', () => {
+    const rs = [10, 20, 30, 40, 50, 60, 70].map((seconds, i) => run({ seconds, failedSteps: i === 3 ? ['e2e'] : [] }));
+    expect(tierSummary(rs)).toEqual({ runs: 7, median: 40, recent: 50, earliest: 30, failed: 1 });
+  });
+
+  it('verify:fast’s choices by kind, and its average share of the suite when it chose some', () => {
+    const fast = (mode: NonNullable<RunRecord['mode']>, chosenCount?: number) => run({ tier: 'fast', mode, ...(chosenCount === undefined ? {} : { chosenCount, total: 100 }) });
+    expect(choiceShare([fast('all'), fast('some', 10), fast('some', 30), fast('docs')])).toEqual({ modes: [['all', 1], ['some', 2], ['docs', 1]], share: 20 });
+    expect(choiceShare([fast('all')]).share).toBe(0);
+  });
+
+  it('a run’s tests count each test in each browser once', () => {
+    expect(testCount(run({ results: [res('tests/e2e/a.spec.ts:1', 'passed'), res('tests/e2e/a.spec.ts:1', 'passed', 'webkit'), res('tests/e2e/a.spec.ts:1', 'failed')] }))).toBe(2);
+  });
+
+  it('[ADR 045] each machine’s last end-to-end full run, against the runs before it; a docs run is none', () => {
+    const a1 = run({ machine: 'mac', at: '2026-10-01T10:00:00Z' });
+    const v1 = run({ machine: 'vps', at: '2026-10-02T10:00:00Z' });
+    const a2 = run({ machine: 'mac', at: '2026-10-03T10:00:00Z' });
+    const docs = run({ machine: 'mac', at: '2026-10-04T10:00:00Z', mode: 'docs' });
+    const runs = [a1, v1, a2, docs];
+    expect(lastFullPerMachine(runs, runs).map((m) => [m.machine, m.last, m.earlier.length])).toEqual([['mac', a2, 2], ['vps', v1, 1]]);
+    expect(lastFullPerMachine([v1], runs).map((m) => m.machine)).toEqual(['vps']);
   });
 });

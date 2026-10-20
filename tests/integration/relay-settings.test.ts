@@ -1,12 +1,14 @@
+import { join } from 'node:path';
 import { createAppOwner, createOwnerSecret, createRandomBytes, PositiveInt } from '@evolu/common';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_MAX_OWNER_BYTES, DEFAULT_PORT, relayGate, relaySettings } from '../../infra/relay/settings';
+import { REPO_ROOT } from '../../scripts/lib/paths';
 
 // An owner made as the app makes one (`packages/storage/src/evolu/open.ts`).
 const ownerId = () => createAppOwner(createOwnerSecret({ randomBytes: createRandomBytes() })).id;
 const signal = new AbortController().signal;
-const json = (path: string) => JSON.parse(readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8'));
+const json = (path: string) => JSON.parse(readFileSync(join(REPO_ROOT, path), 'utf8'));
 
 describe('the sync relay (ADR 135)', () => {
   it('[SYNC-20] admits only the listed owners, none when none are listed', async () => {

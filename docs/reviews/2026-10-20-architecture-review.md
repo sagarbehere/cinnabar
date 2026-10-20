@@ -683,7 +683,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lesson 8: its guard is a habit that wasn't checked.
 
 #### R-165 Entry points still hold untested rules (R-90 closed only partly)
-- **Status:** open
+- **Status:** done, 2026-10-20: `scripts/test-impact/full-run.ts` holds the full run's rules (`installNeeded`, `browserNeeds`, `fullRunEnv` with `FULL_RUN_PORTS`, `mapDecision`, `fullRunReport`: escapes, WebKit only, both FLAKY rules), which `verify-commit.ts` only wires (`full-run.test.ts`); the report's arithmetic beside `fastTrends` (`tierSummary` with `ENDS`, `choiceShare`, `testCount`, `lastFullPerMachine`; the report's output unchanged, diffed); `arch/check.ts`'s rules in `baseline.ts` (`parseBaseline`, `belowBaseline`, the file names) and `allowance.ts` (`freshRaises`); `spec-check`'s mode in `spec-check/lib.ts` (`diffMode`); `review/check.ts`'s in `review/lib.ts` (`coveringHeads` covers an empty range, `remoteAheadProblem`). Guard: the reviewer (§2's "an entry point only wires").
 - **Reviewers:** T-16.
 - **Severity:** debt.
 - **Evidence** (from the scripts audit):

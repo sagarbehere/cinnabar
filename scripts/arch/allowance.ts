@@ -45,3 +45,9 @@ export function raiseProblems(raise: Raise, adrText: string | null): string[] {
   if (!named.test(adrText)) problems.push(`ADR ${raise.adr} doesn't name ${raise.rule}`);
   return problems;
 }
+
+/** The raises on disk that the committed raises don't hold: the ones this change makes, each to be checked against its ADR. */
+export function freshRaises(committed: readonly Raise[], onDisk: readonly Raise[]): Raise[] {
+  const before = new Set(committed.map((r) => JSON.stringify(r)));
+  return onDisk.filter((r) => !before.has(JSON.stringify(r)));
+}

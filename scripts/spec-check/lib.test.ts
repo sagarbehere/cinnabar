@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkCommits, checkDiff, checkSpec, type SourceFile } from './lib';
+import { checkCommits, checkDiff, checkSpec, diffMode, type SourceFile } from './lib';
 
 // IDs are assembled at runtime so this file never looks like a test covering real spec IDs.
 const id = (area: string, n: number) => `[${area}-${String(n).padStart(2, '0')}]`;
@@ -140,5 +140,18 @@ describe('checkCommits (CI, Q21: each commit by its own message)', () => {
 
   it('a push whose commits each keep the rule passes', () => {
     expect(checkCommits([{ sha: 'c1', changed: ['docs/spec/views.md', 'packages/core/src/x.ts', 'packages/core/src/x.test.ts'], message: 'feat' }]).errors).toEqual([]);
+  });
+});
+
+describe('which change spec:check judges (R-165)', () => {
+  it('the hook’s message file, else CI’s commits since its base, else the staged or the working change', () => {
+    expect(diffMode(['x', '--no-diff'], { CI: '1' })).toEqual({ kind: 'none' });
+    expect(diffMode(['x', '--message-file', '.git/MSG'], { CI: '1' })).toEqual({ kind: 'message', file: '.git/MSG' });
+    expect(diffMode(['x'], { CI: '1' })).toEqual({ kind: 'commits', base: 'HEAD~1' });
+    expect(diffMode(['x'], { CI: '1', SPEC_CHECK_BASE: 'abc123' })).toEqual({ kind: 'commits', base: 'abc123' });
+    expect(diffMode(['x'], { CI: '1', SPEC_CHECK_BASE: '' })).toEqual({ kind: 'commits', base: 'HEAD~1' });
+    expect(diffMode(['x'], { CI: '1', SPEC_CHECK_BASE: '0000000000000000000000000000000000000000' })).toEqual({ kind: 'none' }); // a new branch's push
+    expect(diffMode(['x', '--staged'], {})).toEqual({ kind: 'staged' });
+    expect(diffMode(['x'], {})).toEqual({ kind: 'working' });
   });
 });

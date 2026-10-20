@@ -1,6 +1,8 @@
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { coveringHeads, deferralProblem, deferrals, gateProblems, laterFixes, KINDS, pushedRanges, resultProblems, type Finding, type ReviewResult, headProblem, recordProblems } from './lib';
+import { coveringHeads, deferralProblem, remoteAheadProblem, deferrals, gateProblems, laterFixes, KINDS, pushedRanges, resultProblems, type Finding, type ReviewResult, headProblem, recordProblems } from './lib';
+import { REPO_ROOT } from '../lib/paths';
 
 const finding = (id: string, severity: Finding['severity']): Finding => ({ id, kind: 'owner', severity, file: 'a.ts', line: 1, finding: 'x', fix: 'y' });
 const HEAD = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
@@ -35,10 +37,11 @@ describe('the review gate before a push (ADR 046, ADR 047)', () => {
     const test = { sha: 't', paths: ['packages/core/src/x.test.ts', 'scripts/review/lib.ts'] };
     const code = { sha: 'c', paths: ['packages/core/src/x.ts', 'docs/y.md'] };
     const older = { sha: 'o', paths: ['apps/app/src/store.ts'] };
-    expect(coveringHeads([docs, test, code, older])).toEqual(['d', 't', 'c']); // a review of c, t or d covers the push
-    expect(coveringHeads([code, docs, older])).toEqual(['c']); // only a review of the head itself
-    expect(coveringHeads([docs])).toEqual(['d']);
-    expect(coveringHeads([])).toEqual([]);
+    expect(coveringHeads([docs, test, code, older], 'd')).toEqual(['d', 't', 'c']); // a review of c, t or d covers the push
+    expect(coveringHeads([code, docs, older], 'c')).toEqual(['c']); // only a review of the head itself
+    expect(coveringHeads([docs], 'd')).toEqual(['d']);
+    expect(coveringHeads([], 'h')).toEqual(['h']); // no commits in the range: a review of its head (R-165)
+    expect(remoteAheadProblem('abcdef0123')).toMatch(/^the remote has commits this machine doesn't \(abcdef0\): git pull first/);
   });
 
   it('a should-fix fixed after the review, in a commit that changes no product code, is named so; a blocker still needs a new review', () => {
@@ -83,7 +86,7 @@ describe('the review gate before a push (ADR 046, ADR 047)', () => {
 
 describe('the kinds of finding (found 2026-10-02: a "Guards" finding had no kind)', () => {
   it('one per checklist item, and the documented result format lists the same', () => {
-    const doc = readFileSync(new URL('../../docs/reviews/commit-review.md', import.meta.url), 'utf8');
+    const doc = readFileSync(join(REPO_ROOT, 'docs/reviews/commit-review.md'), 'utf8');
     const items = doc.split('\n').filter((l) => /^\d+\. \*\*/.test(l) && doc.indexOf(l) > doc.indexOf('## The reviewer'));
     expect(items).toHaveLength(KINDS.length);
     expect(/"kind": "([^"]+)"/.exec(doc)?.[1]?.split(' | ')).toEqual([...KINDS]);

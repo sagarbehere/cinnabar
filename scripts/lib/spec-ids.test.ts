@@ -2,8 +2,15 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { REPO_ROOT } from './paths';
-import { AREAS, specAreas, specIdsIn } from './spec-ids';
+import { readSources, REPO_ROOT } from './paths';
+import { AREAS, specFrontmatter, specIdsIn } from './spec-ids';
+
+/** The areas the spec files under `repo` declare (`areas: [..]`); a file without them is spec:check's to report. */
+const specAreas = (repo: string): string[] =>
+  [...new Set(readSources(repo, ['docs/spec/*.md']).flatMap((f) => {
+    const areas = (specFrontmatter(f.content) as { areas?: unknown } | null)?.areas;
+    return Array.isArray(areas) ? areas.filter((a): a is string => typeof a === 'string') : [];
+  }))].sort();
 
 describe('spec areas and IDs (R-170)', () => {
   it('the areas are what the spec files declare, a file without front matter adding none', () => {

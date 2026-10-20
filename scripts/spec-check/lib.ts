@@ -3,6 +3,7 @@
  * Pure functions only; file and git access live in scripts/spec-check.ts (from the working directory, its one root).
  */
 import { isCode, isTestFile, pathKind, type SourceFile } from '../lib/paths';
+import { arg } from '../lib/argv';
 import { FRONTMATTER, SPEC_ID, specFrontmatter } from '../lib/spec-ids';
 
 
@@ -217,4 +218,25 @@ export function checkCommits(commits: readonly { sha: string; changed: string[];
     report.info.push(...r.info.map(tag));
   }
   return report;
+}
+
+/** Which change spec:check judges, from its arguments and environment (R-165: out of its entry point). */
+export type DiffMode =
+  | { kind: 'none' }
+  /** The commit-msg hook (ADR 046, Q21): the staged change, strictly against the message git wrote. */
+  | { kind: 'message'; file: string }
+  /** CI: each commit since `base` against its own message; a base of zeros (a new branch's push) checks none. */
+  | { kind: 'commits'; base: string }
+  | { kind: 'staged' }
+  | { kind: 'working' };
+
+export function diffMode(argv: readonly string[], env: Readonly<Record<string, string | undefined>>): DiffMode {
+  if (argv.includes('--no-diff')) return { kind: 'none' };
+  const file = arg('--message-file', argv);
+  if (file) return { kind: 'message', file };
+  if (env.CI) {
+    const base = env.SPEC_CHECK_BASE || 'HEAD~1';
+    return /^0+$/.test(base) ? { kind: 'none' } : { kind: 'commits', base };
+  }
+  return { kind: argv.includes('--staged') ? 'staged' : 'working' };
 }

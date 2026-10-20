@@ -86,3 +86,18 @@ export function keepRules(current: Counts, baseline: Counts, rules: readonly str
   }
   return out;
 }
+
+/** Where the baseline and its raises are kept. */
+export const BASELINE_FILE = 'scripts/arch/baseline.json';
+export const RAISES_FILE = 'scripts/arch/raises.json';
+
+/** A baseline's text read as counts; one with merge-conflict markers throws, saying how to resolve it (`where` names it). */
+export function parseBaseline(text: string, where: string): Counts {
+  if (text.includes('<<<<<<<')) {
+    throw new Error(`arch:check: ${where} has merge-conflict markers. Take the side that recorded a raise in ${RAISES_FILE} if either did (otherwise either side: \`git checkout --ours ${BASELINE_FILE}\`), then run \`npm run arch:ratchet\`. If both sides raised, re-run the other side's --raise. See docs/architecture.md §6.`);
+  }
+  return JSON.parse(text) as Counts;
+}
+
+/** Whether today's counts leave slack in the baseline: a count fell, so the baseline must be lowered in the same commit. */
+export const belowBaseline = (baseline: Counts, current: Counts): boolean => JSON.stringify(sorted(ratchet(baseline, current))) !== JSON.stringify(sorted(baseline));

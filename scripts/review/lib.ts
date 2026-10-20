@@ -92,9 +92,11 @@ export function deferralProblem(reason: string, backlog: string): string | null 
 /**
  * The heads a recorded review may be for, newest first: the pushed head, then each commit before it while every
  * commit after that one changes no product code (`isCode`; the owner, 2026-10-18). `commits`: the range's, newest
- * first, with the paths each changes. A fix to a review's finding in docs then needs no new pass.
+ * first, with the paths each changes. A fix to a review's finding in docs then needs no new pass. A range of no
+ * commits (the head already pushed elsewhere) is covered by a review of its head.
  */
-export function coveringHeads(commits: readonly { sha: string; paths: readonly string[] }[]): string[] {
+export function coveringHeads(commits: readonly { sha: string; paths: readonly string[] }[], head: string): string[] {
+  if (!commits.length) return [head];
   const heads: string[] = [];
   for (const c of commits) {
     heads.push(c.sha);
@@ -142,3 +144,9 @@ export function pushedRanges(stdin: string, newBranchBase: () => string): { base
     .filter((f) => f.length === 4 && !ZERO.test(f[1] as string))
     .map(([, local, , remote]) => ({ base: ZERO.test(remote as string) ? newBranchBase() : (remote as string), head: local as string }));
 }
+
+/**
+ * [ADR 047] A push's base is where the local work left the remote's commit (`git merge-base`), the same base
+ * review:record uses; when git finds none, the remote has commits this machine lacks, and this says what to do.
+ */
+export const remoteAheadProblem = (remote: string): string => `the remote has commits this machine doesn't (${remote.slice(0, 7)}): git pull first, then review what is left to push.`;

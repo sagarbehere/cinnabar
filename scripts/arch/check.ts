@@ -14,8 +14,8 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { git } from '../lib/git';
 import { waitForFullRun } from '../test-impact/tier-lock';
-import { maxCounts, raiseProblems, unjustifiedRaises, type Raise } from './allowance';
-import { describe, increases, keepRules, ratchet, sorted, type Counts } from './baseline';
+import { freshRaises, maxCounts, raiseProblems, unjustifiedRaises, type Raise } from './allowance';
+import { BASELINE_FILE as BASELINE, belowBaseline, describe, increases, keepRules, parseBaseline, ratchet, RAISES_FILE as RAISES, sorted, type Counts } from './baseline';
 import { collect, collectSpecOnly, FULL_RUN_ONLY, leftSinceHead, rulesLeftOut, type Collected } from './collect';
 import { describeLeft } from './e2e-only';
 import { exceptionsByRule } from './scan';
@@ -23,18 +23,9 @@ import { SIGNATURES } from './signatures';
 import { REPO_ROOT as repo } from '../lib/paths';
 import { arg } from '../lib/argv';
 
-const BASELINE = 'scripts/arch/baseline.json';
-const RAISES = 'scripts/arch/raises.json';
 
 const save = (counts: Counts) => writeFileSync(join(repo, BASELINE), `${JSON.stringify(sorted(counts), null, 2)}\n`);
 const committed = (ref: string, path: string) => git(['show', `${ref}:${path}`], { cwd: repo, allowFail: true });
-
-function parseBaseline(text: string, where: string): Counts {
-  if (text.includes('<<<<<<<')) {
-    throw new Error(`arch:check: ${where} has merge-conflict markers. Take the side that recorded a raise in ${RAISES} if either did (otherwise either side: \`git checkout --ours ${BASELINE}\`), then run \`npm run arch:ratchet\`. If both sides raised, re-run the other side's --raise. See docs/architecture.md §6.`);
-  }
-  return JSON.parse(text) as Counts;
-}
 
 const readRaises = (text: string | null): Raise[] => (text ? (JSON.parse(text) as Raise[]) : []);
 const raisesOnDisk = () => readRaises(existsSync(join(repo, RAISES)) ? readFileSync(join(repo, RAISES), 'utf8') : null);
@@ -50,8 +41,7 @@ function baselineProblems(onDisk: Counts): string[] {
   if (head === null) return [];
   const merge = committed('MERGE_HEAD', BASELINE);
   const reference = maxCounts(parseBaseline(head, 'the committed baseline'), merge === null ? null : parseBaseline(merge, 'the merged baseline'));
-  const before = new Set(readRaises(committed('HEAD', RAISES)).map((r) => JSON.stringify(r)));
-  const fresh = raisesOnDisk().filter((r) => !before.has(JSON.stringify(r)));
+  const fresh = freshRaises(readRaises(committed('HEAD', RAISES)), raisesOnDisk());
   const raiseErrors = fresh.flatMap((r) => raiseProblems(r, adrText(r.adr)).map((p) => `raise of ${r.rule}: ${p}`));
   return [...raiseErrors, ...unjustifiedRaises(onDisk, reference, fresh)];
 }
@@ -94,10 +84,9 @@ function check(baseline: Counts, all: Collected): number {
     console.error(`arch:check failed: ${up.length} rule/file count(s) went up. Fix them, or write a reasoned exception (docs/architecture.md §7). Code moved into a new file meets every rule.`);
     return 1;
   }
-  const lowered = ratchet(baseline, collected.counts);
   const ratcheting = process.argv.includes('--ratchet');
-  const below = JSON.stringify(sorted(lowered)) !== JSON.stringify(sorted(baseline));
-  if (ratcheting) save(lowered);
+  const below = belowBaseline(baseline, collected.counts);
+  if (ratcheting) save(ratchet(baseline, collected.counts));
   reportExceptions(collected.exceptions);
   // ADR 115: name the spec IDs leaving the e2e-only list, so the author reads their tests before the count goes down.
   if (below) for (const line of describeLeft(leftSinceHead(repo))) console.log(line);

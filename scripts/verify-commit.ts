@@ -4,8 +4,9 @@
  * The full run of ADR 042's second tier, on both machines, in the background after each commit: it
  * runs in a separate checkout, so work continues in this one without the run testing half-finished
  * edits. The checkout (VERIFY_DIR, default ~/cinnabar-verify) is cloned once and reused;
- * dependencies are reinstalled only when package-lock.json changed. It uses its own ports (1520 for
- * the app, 4667 for the stories), so `verify:fast` can run here meanwhile. Output goes to
+ * dependencies are reinstalled only when package-lock.json changed. It uses its own ports (`FULL_RUN_PORTS`,
+ * for the app and the stories), so `verify:fast` can run here meanwhile. Its rules are in
+ * `scripts/test-impact/full-run.ts` (R-165); this file only wires them. Output goes to
  * <VERIFY_DIR>/verify-<sha>.log.
  *
  * It runs the steps of `npm run verify` one by one (checks and unit tests, end-to-end, snapshots) and
@@ -21,16 +22,15 @@ import { homedir, hostname } from 'node:os';
 import { join } from 'node:path';
 import { periodicReview } from './arch/periodic';
 import { changedPaths, git, isAncestor } from './lib/git';
-import { REPORT_DAYS } from './lib/stats';
-import { checkEscapes, flakyTests, fullRunPlanFor, fullRunSteps, notStartedNote, passedFullRuns, fullRunFailures, slowerTests, withoutBrowserSteps } from './test-impact/analysis';
-import { BROWSER_STEPS, browserNote, browsersFor, checkBrowsers } from './test-impact/browsers';
+import { fullRunPlanFor, fullRunSteps, passedFullRuns, fullRunFailures, slowerTests, withoutBrowserSteps } from './test-impact/analysis';
+import { browserNote, browsersFor, checkBrowsers } from './test-impact/browsers';
+import { browserNeeds, fullRunEnv, fullRunReport, installNeeded, mapDecision } from './test-impact/full-run';
 import { fullRunOutputs, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { discardMap, promoteMap } from './test-impact/record';
-import { appendRun, readRuns, resultsFromFile, testKey, VISUAL_TEST_DIR, type RunRecord } from './test-impact/runlog';
+import { appendRun, readRuns, resultsFromFile, VISUAL_TEST_DIR, type RunRecord } from './test-impact/runlog';
 import { faultNote, reportNames as faultReports, webkitFaultsBetween } from './test-impact/environment';
 import { strayNote, strayTestProcesses } from './test-impact/strays';
 import { acquireFullRunLock } from './test-impact/tier-lock';
-import { WEBKIT_TRACE_ENV } from './test-impact/trace-env';
 import { keepTraces, pruneTraces, traceCost, tracesFromFile } from './test-impact/traces';
 import { REPO_ROOT } from './lib/paths';
 
@@ -62,7 +62,7 @@ git(['checkout', '-q', '--detach', sha], { cwd: dir });
 
 const lockHash = createHash('sha256').update(readFileSync(join(dir, 'package-lock.json'))).digest('hex');
 const stamp = join(dir, 'node_modules', '.verify-commit-lock-hash');
-if (!existsSync(stamp) || readFileSync(stamp, 'utf8') !== lockHash) {
+if (installNeeded(existsSync(stamp) ? readFileSync(stamp, 'utf8') : null, lockHash)) {
   execFileSync('npm', ['ci', '--no-audit', '--no-fund'], { cwd: dir, stdio: 'inherit' });
   writeFileSync(stamp, lockHash);
 }
@@ -78,13 +78,10 @@ const visualJson = join(dir, outputs.visualJson);
 rmSync(visualJson, { force: true });
 const run = fullRunSteps(plan === 'unit' ? 'unit' : 'full');
 // ADR 067: the checkout's own Playwright launches the browsers first; without them, only the steps that need none run.
-const needs = (step: string) => run.steps.includes(step) && BROWSER_STEPS.includes(step);
-const browserProblem = browserNote(checkBrowsers(here, dir, browsersFor('full', { e2e: needs('e2e'), visual: needs('visual') })), dir);
+const browserProblem = browserNote(checkBrowsers(here, dir, browsersFor('full', browserNeeds(run.steps))), dir);
 if (browserProblem) console.log(`verify:commit: ${browserProblem}`);
 const steps = browserProblem ? withoutBrowserSteps(run.steps) : run.steps;
-// ADR 078: a trace of every WebKit test, so a SLOWER one can be read afterwards. E2E_BUILT: the end-to-end tests run
-// against the built app (`tests/e2e/support/server.ts`).
-const env = { ...process.env, E2E_BUILT: '1', ...(run.recordCoverage ? { TEST_IMPACT_RECORD: '1' } : {}), ...(steps.includes('e2e') ? { [WEBKIT_TRACE_ENV]: '1' } : {}), E2E_PORT: '1520', VISUAL_PORT: '4667', E2E_JSON: json, VISUAL_JSON: visualJson };
+const env = { ...process.env, ...fullRunEnv({ steps, recordCoverage: run.recordCoverage, e2eJson: json, visualJson }) };
 // Each step runs even when an earlier one failed, so every result is known.
 // R-191: each step timed, so the run's growth can be told apart by step.
 const timed = steps.map((step) => {
@@ -104,9 +101,9 @@ const passed = stepNames.length === 0;
 console.log(`verify:commit: ${sha.slice(0, 7)} ${passed ? 'PASSED' : `FAILED (${stepNames.join(', ')})`} in ${minutes} min`);
 const strayLine = strayNote(strays);
 if (strayLine) console.log(`verify:commit: ${strayLine}`);
-// ADR 048: a failed end-to-end step's coverage stops at the failure (or is a flaky run's), so the old map stays.
-if (failedSteps.includes('e2e') || browserProblem) discardMap();
-else if (run.recordCoverage) console.log(promoteMap() ? 'verify:commit: coverage map updated' : 'verify:commit: no new coverage map was recorded, so the old one stays (see the log)');
+const map = mapDecision({ failedSteps, browsersFailed: browserProblem !== null, recordCoverage: run.recordCoverage });
+if (map === 'discard') discardMap();
+else if (map === 'promote') console.log(promoteMap() ? 'verify:commit: coverage map updated' : 'verify:commit: no new coverage map was recorded, so the old one stays (see the log)');
 
 // ADR 042: log the run, then look for escapes (A), flaky tests (C) and, ADR 045, tests that got slower (E).
 const record: RunRecord = {
@@ -117,18 +114,7 @@ const runs = readRuns();
 appendRun(record);
 // ADR 067: without browsers no end-to-end test ran, so there is nothing to analyse (the note above says so).
 if (!browserProblem) {
-  const notStarted = notStartedNote(results);
-  if (notStarted) console.log(`verify:commit: ${notStarted}`);
-  const esc = checkEscapes(record, runs);
-  if (esc.noFastRun) console.log('verify:commit: no `verify:fast` run tested this commit’s code');
-  for (const e of esc.escapes) console.log(`verify:commit: ESCAPE: ${e.id} (${e.project}) “${e.title}” failed but verify:fast didn’t choose it. Fix the chooser (scripts/test-impact/choose.ts) and add a test for it.`);
-  if (esc.visual) console.log('verify:commit: ESCAPE: the snapshots failed, but verify:fast didn’t run them. Fix storiesCanSee (scripts/lib/paths.ts) or the chooser, and add a test for it.');
-  for (const e of esc.webkitOnly) console.log(`verify:commit: WebKit only: ${e.id} “${e.title}” failed in WebKit, which verify:fast doesn’t run.`);
-  for (const r of [...results, ...visualResults].filter((x) => x.status === 'flaky')) console.log(`verify:commit: FLAKY: ${r.id} (${r.project}) “${r.title}” failed, then passed on its retry.`);
-  const failedIds = new Set(results.filter((r) => r.status === 'failed').map(testKey));
-  for (const f of flakyTests([...runs, record], new Date())) {
-    if (failedIds.has(testKey(f))) console.log(`verify:commit: FLAKY: ${f.id} (${f.project}) “${f.title}” has failed and passed on the same code (${f.failures}× in ${REPORT_DAYS} days).`);
-  }
+  for (const line of fullRunReport(record, visualResults, runs, new Date())) console.log(`verify:commit: ${line}`);
   const slower = slowerTests(record, runs, SLOWER_FACTOR, SLOWER_MIN_MS);
   for (const s of slower) {
     console.log(`verify:commit: SLOWER: ${s.id} (${s.project}) “${s.title}” took ${(s.duration / 1000).toFixed(1)} s, usually ${(s.usual / 1000).toFixed(1)} s.`);

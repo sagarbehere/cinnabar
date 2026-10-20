@@ -6,7 +6,7 @@
  * git gives the hook one line per ref on stdin: <local ref> <local sha> <remote ref> <remote sha>.
  */
 import { readFileSync } from 'node:fs';
-import { coveringHeads, gateProblems, pushedRanges } from './lib';
+import { coveringHeads, gateProblems, pushedRanges, remoteAheadProblem } from './lib';
 import { commitPaths, git } from '../lib/git';
 import { loadReview, pushBase, rangeHash, rangeMessages, rangePaths, type Range } from './store';
 import { REPO_ROOT as repo } from '../lib/paths';
@@ -15,7 +15,7 @@ import { REPO_ROOT as repo } from '../lib/paths';
 function coveringReview(range: Range) {
   const shas = git(['rev-list', `${range.base}..${range.head}`], { cwd: repo }).split('\n').filter(Boolean);
   const commits = shas.map((sha) => ({ sha, paths: commitPaths(sha, repo).map((c) => c.path) }));
-  for (const head of coveringHeads(commits.length ? commits : [{ sha: range.head, paths: [] }])) {
+  for (const head of coveringHeads(commits, range.head)) {
     const review = loadReview(repo, rangeHash(repo, { base: range.base, head }));
     if (review) return { review, laterMessages: head === range.head ? '' : rangeMessages(repo, { base: head, head: range.head }) };
   }
@@ -24,9 +24,8 @@ function coveringReview(range: Range) {
 
 function main(): number {
   const problems = pushedRanges(readFileSync(0, 'utf8'), () => pushBase(repo)).flatMap((pushed) => {
-    // The same base review:record uses: where the local work left the remote's commit.
     const base = git(['merge-base', pushed.base, pushed.head], { cwd: repo, allowFail: true });
-    if (base === null) return [`the remote has commits this machine doesn't (${pushed.base.slice(0, 7)}): git pull first, then review what is left to push.`];
+    if (base === null) return [remoteAheadProblem(pushed.base)];
     const range = { base, head: pushed.head };
     const found = coveringReview(range);
     return gateProblems({

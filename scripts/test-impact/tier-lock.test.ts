@@ -151,7 +151,7 @@ describe('the agent’s hook asks for the running full run (ADR 114)', () => {
 });
 
 describe('npm scripts that start a test or check tool wait for a full run (ADR 085, Q61, R-97)', () => {
-  const scripts = (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { scripts: Record<string, string> }).scripts;
+  const scripts = (JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts;
   /** Scripts that wait inside their own code (`waitForFullRun`). */
   const WAITS_INSIDE = new Set(['verify:fast', 'arch:check', 'arch:ratchet', 'arch:spec']);
   /** Scripts that start a tool and still don't wait, each with its reason. */
@@ -180,7 +180,7 @@ describe('npm scripts that start a test or check tool wait for a full run (ADR 0
     // Those trusted to wait inside do: their entry file calls waitForFullRun (review F2 of ffdc801).
     for (const name of WAITS_INSIDE) {
       const entry = /tsx (scripts\/\S+\.ts)/.exec(scripts[name] ?? '')?.[1];
-      expect(entry && readFileSync(new URL(`../../${entry}`, import.meta.url), 'utf8'), name).toMatch(/await waitForFullRun\(/);
+      expect(entry && readFileSync(join(REPO_ROOT, entry), 'utf8'), name).toMatch(/await waitForFullRun\(/);
     }
   });
 });

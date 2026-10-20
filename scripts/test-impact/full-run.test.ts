@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import { browserNeeds, FULL_RUN_PORTS, fullRunEnv, fullRunReport, installNeeded, mapDecision } from './full-run';
+import type { RunRecord, TestResult } from './runlog';
+import { WEBKIT_TRACE_ENV } from './trace-env';
+
+const res = (id: string, status: TestResult['status'], project = 'chromium'): TestResult => ({ id, title: id, project, status, duration: 1000 });
+const run = (r: Partial<RunRecord>): RunRecord =>
+  ({ at: '2026-10-01T10:00:00Z', machine: 'mac', tier: 'full', tree: 't1', commit: 'c1', seconds: 60, results: [], failedSteps: [], ...r });
+const now = new Date('2026-10-01T11:00:00Z');
+
+describe('the full run’s rules (R-165)', () => {
+  it('reinstalls only when package-lock.json changed since the last install, or none is stamped', () => {
+    expect([installNeeded(null, 'h1'), installNeeded('h0', 'h1'), installNeeded('h1', 'h1')]).toEqual([true, true, false]);
+  });
+
+  it('[ADR 067] launches the browsers of the steps it has: none for a docs run', () => {
+    expect(browserNeeds(['verify:quick', 'e2e', 'visual'])).toEqual({ e2e: true, visual: true });
+    expect(browserNeeds(['docs:check', 'spec:check', 'test', 'arch:spec'])).toEqual({ e2e: false, visual: false });
+  });
+
+  it('its steps’ environment: the built app, its own ports, the reports; coverage and WebKit traces only when they apply', () => {
+    const files = { e2eJson: '/v/e2e.json', visualJson: '/v/visual.json' };
+    expect(fullRunEnv({ steps: ['verify:quick', 'e2e', 'visual'], recordCoverage: true, ...files })).toEqual({
+      E2E_BUILT: '1', TEST_IMPACT_RECORD: '1', [WEBKIT_TRACE_ENV]: '1', E2E_PORT: '1520', VISUAL_PORT: '4667', E2E_JSON: '/v/e2e.json', VISUAL_JSON: '/v/visual.json',
+    });
+    const docs = fullRunEnv({ steps: ['docs:check', 'test'], recordCoverage: false, ...files });
+    expect([docs.TEST_IMPACT_RECORD, docs[WEBKIT_TRACE_ENV]]).toEqual([undefined, undefined]);
+    // verify:fast's server is on 1420 (tests/e2e/offline.spec.ts): the two runs never share one.
+    expect(Object.values(FULL_RUN_PORTS)).not.toContain(1420);
+  });
+
+  it('[ADR 048] the coverage map: a failed end-to-end step or no browsers keeps the old one; otherwise a recorded one replaces it', () => {
+    expect(mapDecision({ failedSteps: ['e2e'], browsersFailed: false, recordCoverage: true })).toBe('discard');
+    expect(mapDecision({ failedSteps: [], browsersFailed: true, recordCoverage: true })).toBe('discard');
+    expect(mapDecision({ failedSteps: ['visual'], browsersFailed: false, recordCoverage: true })).toBe('promote');
+    expect(mapDecision({ failedSteps: [], browsersFailed: false, recordCoverage: false })).toBe('none');
+  });
+
+  it('reports escapes, a snapshot escape, WebKit-only failures and both kinds of flaky test, each once', () => {
+    const fast = run({ tier: 'fast', at: '2026-10-01T09:00:00Z', mode: 'some', ranVisual: false, chosen: { tests: ['tests/e2e/a.spec.ts:5'], files: [] } });
+    const earlier = run({ at: '2026-09-30T10:00:00Z', results: [res('tests/e2e/a.spec.ts:5', 'passed', 'webkit')] });
+    const full = run({
+      results: [res('tests/e2e/b.spec.ts:9', 'failed'), res('tests/e2e/a.spec.ts:5', 'failed', 'webkit'), res('tests/e2e/c.spec.ts:3', 'flaky')],
+      failedSteps: ['e2e', 'visual'],
+    });
+    expect(fullRunReport(full, [res('tests/visual/s.spec.ts:1', 'flaky')], [earlier, fast], now)).toEqual([
+      'ESCAPE: tests/e2e/b.spec.ts:9 (chromium) “tests/e2e/b.spec.ts:9” failed but verify:fast didn’t choose it. Fix the chooser (scripts/test-impact/choose.ts) and add a test for it.',
+      'ESCAPE: the snapshots failed, but verify:fast didn’t run them. Fix storiesCanSee (scripts/lib/paths.ts) or the chooser, and add a test for it.',
+      'WebKit only: tests/e2e/a.spec.ts:5 “tests/e2e/a.spec.ts:5” failed in WebKit, which verify:fast doesn’t run.',
+      'FLAKY: tests/e2e/c.spec.ts:3 (chromium) “tests/e2e/c.spec.ts:3” failed, then passed on its retry.',
+      'FLAKY: tests/visual/s.spec.ts:1 (chromium) “tests/visual/s.spec.ts:1” failed, then passed on its retry.',
+      'FLAKY: tests/e2e/a.spec.ts:5 (webkit) “tests/e2e/a.spec.ts:5” has failed and passed on the same code (1× in 30 days).',
+    ]);
+  });
+
+  it('says when no fast run tested the commit, and leaves out results that never started (ADR 070)', () => {
+    const full = run({ results: [{ ...res('tests/e2e/b.spec.ts:9', 'failed'), duration: 0 }] });
+    const lines = fullRunReport(full, [], [], now);
+    expect(lines[0]).toMatch(/^not counted: 1 test result that failed before starting/);
+    expect(lines.slice(1)).toEqual(['no `verify:fast` run tested this commit’s code']);
+  });
+});
