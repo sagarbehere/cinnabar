@@ -156,6 +156,7 @@
 | [152](152-deleting-from-the-relay.md) | Deleting an account's data from the relay: how, and when | proposed (deferred) |
 | [153](153-one-evolu-protocol-across-the-running-copies.md) | One Evolu protocol across the running relay and apps | accepted |
 | [154](154-a-stable-signature-for-mac-debug-builds.md) | A stable signature for the Mac app's debug builds | accepted |
+| [155](155-ci-off-phase-4s-exit-the-mac-app-stays.md) | CI stays manual, out of Phase 4's exit; the Mac app stays | accepted |
 
 ## Rules
 

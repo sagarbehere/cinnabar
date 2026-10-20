@@ -1,6 +1,6 @@
 name: CI
 
-# Manual only until Phase 4 (docs/phases.md → CI). Run it from the repo's Actions tab.
+# Manual only (docs/phases.md → CI, ADR 155). Run it from the repo's Actions tab.
 on:
   workflow_dispatch:
 

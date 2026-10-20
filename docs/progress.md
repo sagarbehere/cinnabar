@@ -21,7 +21,7 @@ _Last updated: 2026-10-19, end of the forty-second session._
 
 ## Next: Phase 4's rest, in a fresh session
 
-1. **Phase 4's exit** (`docs/phases.md`): the Mac app and the browser converge under a scripted chaos test (random offline periods, concurrent edits); conflict and reparent-race integration tests (two replicas); 10+ minutes idle ([SYNC-12]) with B-24's budget beside it (the owner's yes first, rule 11); CI back on (fix the E2E tests that assume macOS first); the periodic architecture review (due at the exit); then `phase:exit` and `docs/status.json` → 4.
+1. **Phase 4's exit** (`docs/phases.md`): the Mac app and the browser converge under a scripted chaos test (random offline periods, concurrent edits); conflict and reparent-race integration tests (two replicas); 10+ minutes idle ([SYNC-12]) with B-24's budget beside it (the owner's yes first, rule 11); CI not part of it (ADR 155); the periodic architecture review (due at the exit); then `phase:exit` and `docs/status.json` → 4.
 - Deleting from the relay is deferred (ADR 152, proposed; B-27): before a release to everyone.
 - Ask Evolu to keep close codes (ADR 142 decision 2): only with the owner's yes before filing.
 
