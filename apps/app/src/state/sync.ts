@@ -129,7 +129,7 @@ function settingsActions(d: SyncDeps) {
 /** What the sync commands call, inside their jobs: the dialogs and the question (`UiActions`), and starting, joining, pausing and removing sync (`DeviceActions`, R-143). */
 function commandActions(d: SyncDeps) {
   const { state } = d;
-  const connection = connectionUi(d);
+  const connection = connectionActions(d);
   const ui = {
     openSyncSetup: async () => {
       await d.openSettings('sync');
@@ -156,7 +156,7 @@ function commandActions(d: SyncDeps) {
 }
 
 /** [UI-78] [UI-79] What pausing, resuming and removing sync call, inside their commands' jobs (ADR 145): the question and Add a device (`UiActions`), the connection (`DeviceActions`). */
-function connectionUi(d: SyncDeps) {
+function connectionActions(d: SyncDeps) {
   const { state } = d;
   const ui = {
     askRemoveSync: () => void (state.sync.removeAsk = true),

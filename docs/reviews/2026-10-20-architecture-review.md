@@ -537,7 +537,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 ### Category 4: accretion
 
 #### R-155 The task commands are inline in `createDefaultRegistry`; quick entry's parser is one 220-line function
-- **Status:** open
+- **Status:** in progress, 2026-10-21: the commands' half done: `commands/tasks.ts` (the task commands, `moveToTargets`, `DATE_FIELD_COMMANDS`) and `commands/navigation.ts` (the UI-only ones, `JUMP_NUMBERS`), each a few `add…` groups; `createDefaultRegistry` only calls them in palette order (the registry's 97 commands compared before and after: the same order, titles, keys and flags); `registry.ts`' disable has its reason. Quick entry's three stages next.
 - **Reviewers:** C-10.
 - **Severity:** debt. Both are baselined size debt that grows with each command or quick-entry rule; the phone's work will add to both.
 - **Evidence:**

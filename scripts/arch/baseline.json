@@ -23,7 +23,6 @@
   },
   "eslint/max-lines-per-function": {
     "apps/app/src/store.ts": 69,
-    "packages/core/src/commands/defaults.ts": 174,
     "packages/core/src/quick-entry.ts": 142,
     "packages/filter/src/compile.ts": 6
   },
@@ -35,9 +34,6 @@
   },
   "owner/clock-new-date": {
     "packages/storage/src/sqlite-adapter.ts": 1
-  },
-  "owner/suppression-without-reason": {
-    "packages/core/src/commands/registry.ts": 1
   },
   "stylelint/declaration-property-value-keyword-no-deprecated": {
     "packages/ui/src/components/ViewEditor.vue": 1

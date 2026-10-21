@@ -193,7 +193,7 @@ export interface Command<Args = undefined> {
 }
 
 // Commands with different argument types live in one registry.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- `registry.run(id, …)` checks the args by `CommandArgs`; a stored command's `run` must take them: `unknown` rejects a typed `run`, `never` can't be called
 export type AnyCommand = Command<any>;
 
 class CommandError extends Error {

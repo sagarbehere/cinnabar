@@ -1,0 +1,43 @@
+// The commands that move around the app without changing data ([CMD-07]): the selection, the panes, the
+// tree's keys, the list's own commands and the pinned views' numbers (R-155).
+import { goes, hasList, hasSelection, keyOnly, notEditing, onlyWhen, stays, ui, uiCommand, type Add } from './kit';
+
+/** [CMD-02] ⌘1–⌘9: the pinned views' numbers, each a command `view.jump.<n>`. */
+export const JUMP_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
+
+/** [UI-74] ↑ ↓ (J K) and ⇧↑ ⇧↓. */
+export function addSelectionKeys(add: Add): void {
+  add(stays(keyOnly(onlyWhen(hasList, uiCommand('selection.down', 'Move selection down', [{ keys: 'ArrowDown' }, { keys: 'J', when: notEditing }], (ctx) => ui(ctx).moveSelection(1, false))))));
+  add(stays(keyOnly(onlyWhen(hasList, uiCommand('selection.up', 'Move selection up', [{ keys: 'ArrowUp' }, { keys: 'K', when: notEditing }], (ctx) => ui(ctx).moveSelection(-1, false))))));
+  add(keyOnly(uiCommand('selection.extendDown', 'Extend selection down', [{ keys: 'Shift+ArrowDown' }], (ctx) => ui(ctx).moveSelection(1, true))));
+  add(keyOnly(uiCommand('selection.extendUp', 'Extend selection up', [{ keys: 'Shift+ArrowUp' }], (ctx) => ui(ctx).moveSelection(-1, true))));
+}
+
+/** [CMD-24] [CMD-50] The detail pane and the side pane. */
+export function addPaneCommands(add: Add): void {
+  add(onlyWhen(hasSelection, uiCommand('detail.open', 'Open detail pane', [{ keys: 'Space', when: notEditing }, { keys: 'Mod+ArrowDown' }], (ctx) => ui(ctx).openDetail())));
+  // [CMD-24] Esc closes the innermost open thing; with nothing open it clears the selection.
+  add(stays(keyOnly(uiCommand('detail.close', 'Close, or clear the selection', [{ keys: 'Escape' }], (ctx) => ui(ctx).closeDetail()))));
+  add(onlyWhen((ctx) => ctx.pane === true, uiCommand('pane.close', 'Close side pane', undefined, (ctx) => ui(ctx).closePane()))); // [CMD-50] the panes' ×: the pane only
+}
+
+/** → ←: expand and collapse. */
+export function addTreeKeys(add: Add): void {
+  add(keyOnly(onlyWhen(hasSelection, uiCommand('tree.expand', 'Expand', [{ keys: 'ArrowRight', when: notEditing }], (ctx) => ui(ctx).setExpanded(true)))));
+  add(keyOnly(onlyWhen(hasSelection, uiCommand('tree.collapse', 'Collapse', [{ keys: 'ArrowLeft', when: notEditing }], (ctx) => ui(ctx).setExpanded(false)))));
+}
+
+/** [CMD-24] [UI-59] Select all, the view's filter, the quick filter. */
+export function addListCommands(add: Add): void {
+  add(uiCommand('selection.all', 'Select all', [{ keys: 'Mod+A', when: notEditing }], (ctx) => ui(ctx).selectAll()));
+
+  add(onlyWhen((ctx) => ctx.view !== undefined, uiCommand('view.editFilter', 'Edit view filter', [{ keys: '/', when: notEditing }], (ctx) => ui(ctx).openViewEditor(ctx.view?.id ?? null, 'text')))); // its pinned view (ADR 055), as `view.edit`
+  add(onlyWhen((ctx) => ctx.view !== undefined, uiCommand('view.quickFilter', 'Quick filter', [{ keys: 'F', when: notEditing }], (ctx) => ui(ctx).openQuickFilter()))); // [UI-59]
+}
+
+/** [CMD-02] ⌘1–⌘9. */
+export function addJumpKeys(add: Add): void {
+  for (const n of JUMP_NUMBERS) {
+    add(goes(keyOnly(uiCommand(`view.jump.${n}` as const, `Jump to pinned view ${n}`, [{ keys: `Mod+${n}` }], (ctx) => ui(ctx).jumpToPinnedView(n)))));
+  }
+}
