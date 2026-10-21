@@ -418,7 +418,8 @@ export const SIGNATURES: Signature[] = [
   { id: 'store-state-assignment', pattern: /\bstore!?\.state\.[\w.?]+\s*=(?!=)/, scope: ['apps/*/src/**/*.vue'], allowed: [], owner: 'a store action or a command' },
   {
     // R-160: the store's members only tests read sit under `testing` (the open view, the click guard, the editor opened as a job);
-    // product code reads the rest of the surface. Form: `store.testing`, `store!.testing`.
+    // product code reads the rest of the surface. Forms: `store.testing`, `store!.testing`. Not seen: a destructured `testing`, or the
+    // store reached under another name (the end-to-end helpers' `__cinnabar`, which read none of these).
     id: 'store-testing-in-product', pattern: /\bstore!?\.testing\b/, scope: ['apps/*/src/**/*.{ts,vue}'], allowed: [],
     owner: 'the store surface product code reads (`state`, the actions, `run`); `testing` is for tests and `apps/app/src/state/testing.ts`',
   },

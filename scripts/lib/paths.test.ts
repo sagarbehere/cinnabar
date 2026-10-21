@@ -53,8 +53,12 @@ describe('path kinds (ADR 046)', () => {
   it('no signature’s scope, script or integration or sync test writes a path class out again: each builds from paths.ts (R-167, R-199)', () => {
     const uncommented = (text: string) => text.split('\n').filter((l) => !/^\s*(\/\/|\/?\*)/.test(l));
     // A scope names test code, stories or end-to-end specs only through TEST_CODE, TEST_FILES, STORIES, E2E_SPEC_GLOB, E2E_HELPER_GLOB.
-    const scopes = uncommented(readFileSync(join(REPO_ROOT, 'scripts/arch/signatures.ts'), 'utf8')).filter((l) => /\bscope:/.test(l));
-    expect(scopes.length).toBeGreaterThan(30);
+    // Every file that holds signatures (review F1 of 0dbbca8: the ones over test code moved to their own file), each read.
+    const scopesOf = (f: string) => uncommented(readFileSync(join(REPO_ROOT, f), 'utf8')).filter((l) => /\bscope:/.test(l));
+    const signatureFiles = fg.sync('scripts/arch/*.ts', { cwd: REPO_ROOT, ignore: ['**/*.test.ts'] }).filter((f) => /: Signature\[\] = \[/.test(readFileSync(join(REPO_ROOT, f), 'utf8')));
+    expect(signatureFiles.sort()).toEqual(['scripts/arch/signatures.ts', 'scripts/arch/test-signatures.ts']);
+    for (const f of signatureFiles) expect(scopesOf(f).length, f).toBeGreaterThan(5);
+    const scopes = signatureFiles.flatMap(scopesOf);
     for (const l of scopes) expect(l.replace(/^.*?\bscope:/, '').replace(/\ballowed:.*$/, '')).not.toMatch(/\.test\.ts|testing\.ts|arbitraries|stories|tests\/e2e/);
     // A script or a test of the integration or sync tiers tells test code, specs and the e2e folder through paths.ts, not
     // by suffix or a written folder (fixture.test.ts's walk, operations.test.ts's filter, e2e-only.ts's folder did).

@@ -45,7 +45,7 @@ Every unit that changes product code (`isCode`, `scripts/lib/paths.ts`) is revie
 | ESLint | size limits (400 lines per `.ts`, 500 per `.vue`, 60 per function, 4 parameters, complexity 15, depth 4), `no-floating-promises` (full run), `method-signature-style: property` (a method's parameters are checked both ways, ADR 138), no empty `catch`, no `console` in product code, no `document`/`window` in app state | `eslint.arch.config.js` |
 | stylelint | colours, fonts, radii, sizes, shadows and layers only from `packages/ui/tokens.css` | `stylelint.arch.config.js` |
 | dependency-cruiser | the layer imports | `.dependency-cruiser.arch.mjs` |
-| Ownership signatures | a concept's pattern only in its owner | `scripts/arch/signatures.ts` |
+| Ownership signatures | a concept's pattern only in its owner | `scripts/arch/*signatures.ts` |
 | jscpd, knip | duplicated lines; unused files and exports | `scripts/arch/collect.ts`, `knip.jsonc` |
 | spec:check | every spec ID of an earlier phase has a test; spec and code change together | `scripts/spec-check.ts` |
 | docs:check | generated docs current; ADR back-links; paths the docs name exist; the reading set within budget | `scripts/docs-links.ts` |

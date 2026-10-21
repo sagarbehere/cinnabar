@@ -4,7 +4,7 @@ Binding, like the spec. The spec says *what* the app does; this says *where* eac
 
 ## 1. Who owns what
 
-Every concept has one owner. Before writing code: find the concept here, search the code for it, extend the owner. If it doesn't fit, change the owner in the same commit; a concept with no row gets one. *Guard* names the check that fails on a second copy (a signature in `scripts/arch/signatures.ts`, a type, a test); "—" means only the reviewer.
+Every concept has one owner. Before writing code: find the concept here, search the code for it, extend the owner. If it doesn't fit, change the owner in the same commit; a concept with no row gets one. *Guard* names the check that fails on a second copy (a signature in `scripts/arch/`'s signature files, a type, a test); "—" means only the reviewer.
 
 ### Domain (filter and core)
 

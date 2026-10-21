@@ -128,7 +128,12 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext, above: 
 
   /** After a task or view was created: open the view, or show and select the task (not one typed in the entry row, [CMD-27]). */
   async function showCreated(created: Extract<CommandEvent, { type: 'created' }>, fromEntry: boolean) {
-    if (created.kind === 'view') return d.openView(created.id); // a new or pinned view (R-140: the event says so, loaded yet or not)
+    switch (created.kind) { // R-140: by what the event says was made, not by whether the loaded views hold it yet
+      case 'view': return d.openView(created.id); // a new or pinned view
+      case 'task': return showTask(created, fromEntry);
+    }
+  }
+  async function showTask(created: Extract<CommandEvent, { type: 'created'; kind: 'task' }>, fromEntry: boolean) {
     await d.lingering.lingerIfElsewhere(created.id, created.note);
     await d.loadRows([created.id]);
     // [CMD-19] A collapsed parent opens to show its new subtask.
