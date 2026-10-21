@@ -42,6 +42,50 @@
   color: var(--mute);
 }
 
+/* A segmented control (R-158): the view editor's Builder · Text tabs and its Layout's "Show as". Its buttons are
+   its children; `.on` is the chosen one. */
+.segmented {
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--chip);
+}
+
+.segmented > button {
+  height: 28px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  font-size: var(--text-note);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.segmented > .on {
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.segmented > button:disabled {
+  cursor: default;
+}
+
+/* A text button in the accent colour (R-158): the view editor's + Condition, + Group, + Sort, + Add rule, Show SQL. */
+.add-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--acc);
+  font: inherit;
+  font-size: var(--text-ui);
+  cursor: pointer;
+}
+
 /* A muted label over a field or a list in a Settings panel (ADR 132): Settings → Views' "Shows",
    Settings → Tags' "Used in views". */
 .field-label {

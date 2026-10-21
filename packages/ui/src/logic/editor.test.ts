@@ -133,7 +133,8 @@ describe('view editor SQL tab and rules', () => {
 
 describe('Help → Creating tasks, "In a view"', () => {
   it('[UI-71] the words it quotes are the view editor’s own', () => {
-    const editor = readFileSync(new URL('../components/ViewEditor.vue', import.meta.url), 'utf8');
+    // The view editor and the parts split from it (R-158): its Layout and its drop rules.
+    const editor = ['ViewEditor', 'ViewLayout', 'DropRulesEditor'].map((c) => readFileSync(new URL(`../components/${c}.vue`, import.meta.url), 'utf8')).join('\n');
     const quoted = CREATING_HELP_VIEW.rows.flatMap((r) => [...r.meaning.matchAll(/“([^”]+)”/g)].map((m) => (m[1] as string).replace(/\u00a0/g, ' ')));
     expect(quoted).toEqual(['When a task is added or dropped here', '+ Add rule', 'set if empty']);
     for (const q of quoted) expect(editor.includes(q) || ruleActionLabel('set_if_empty') === q, q).toBe(true);

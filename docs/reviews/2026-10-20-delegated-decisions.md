@@ -126,3 +126,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options and picks:**
   1. **The screens' close.** (a) A `SCREEN_KEYS.close` entry; (b) the close button runs `detail.close`, the command Esc already runs, as a `CommandButton`. **Picked (b):** Esc on a screen *is* `detail.close` (it closes the innermost thing, the screen); a new entry would declare Esc a second time and show twice on the shortcut sheet. With a modal open the button can't be clicked, so its click closes the screen, as Esc does.
   2. **Keys data declares.** (a) Each kept as a string through `useKeyText`; (b) a `useKeyNotation()` for them, held to `HelpText.vue` and `ConfirmDialog.vue` by a signature. **Picked (b):** the type then closes every other place, and the two that keep a string bind exactly what they show (the help's examples are checked by a test; a choice's key is bound by `ConfirmDialog` from the same field).
+
+## D18. R-158: where the split parts' styles live
+
+- **Question:** R-158 splits the view editor's Layout and drop rules into their own components. Their styles share small rules with the editor (`.label`, `.mute`, `.x`, `.add`, the tabs' segmented look): scoped styles don't reach into a child component.
+- **Options:** (a) global classes under the same names; (b) `:deep()` from the editor; (c) each component owns what it uses, and a look that is the same in several becomes one shared class in `app.css` (architecture §3: one class per shared look).
+- **Picked (c):** (a) would restyle every other component's `.add` or `.mute`; (b) reaches into `ChipChooser`'s own `.add`, which looks different. jscpd named the two looks that are the same (the segmented control, the accent "+" button): `.segmented` and `.add-button`. Small rules a component needs (`.label`'s margin, `.mute`) stay its own. The snapshots, compared strictly, show no change.

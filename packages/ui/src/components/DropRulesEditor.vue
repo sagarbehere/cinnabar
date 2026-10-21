@@ -1,0 +1,137 @@
+<script setup lang="ts">
+// [DROP-08] [UI-21] The view editor's drop and add rules (R-158, split from ViewEditor.vue): the rules the filter
+// implies, the view's own, and the check of them the app computed. It edits the editor's session, as ChipChooser does.
+import { ruleActionLabel, ruleActions, ruleFields, type DropAction } from '@cinnabar/core';
+import type { SchemaContext } from '@cinnabar/filter';
+import { computed } from 'vue';
+import { fieldLabel } from '../logic/editor';
+import type { RuleCheck, ViewEditorSession } from '../logic/view-editor';
+import Icon from './Icon.vue';
+
+const props = defineProps<{ session: ViewEditorSession; ctx: SchemaContext; check: RuleCheck | null }>();
+const e = props.session;
+const s = e.state;
+const { ruleError } = e;
+
+const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
+const typed = (ev: Event) => (ev.target as HTMLInputElement).value;
+const RULE_FIELDS = computed(() => ruleFields(props.ctx));
+const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === field)?.label ?? fieldLabel(props.ctx, field);
+</script>
+
+<template>
+  <section class="rules" aria-label="Drop rules">
+    <div class="label section-label">When a task is added or dropped here</div>
+    <template v-if="check">
+      <div v-for="(r, i) in check.inferred ?? []" :key="`i${i}`" class="rule">
+        <span class="form-control static">{{ ruleLabel(r.field) }}</span>
+        <span class="form-control static">{{ ruleActionLabel(r.action) }}</span>
+        <span v-if="r.value" class="form-control static" :title="r.value">{{ r.value }}</span>
+        <span class="tag">inferred</span>
+      </div>
+    </template>
+    <div v-for="(r, i) in s.rules" :key="`r${i}`" class="rule">
+      <select :value="r.field" class="form-control" aria-label="Rule field" @change="e.setRuleField(r, selected($event))">
+        <option v-for="f in RULE_FIELDS" :key="f.name" :value="f.name">{{ f.label }}</option>
+      </select>
+      <select :value="r.action" class="form-control" aria-label="Rule action" @change="e.setRuleAction(r, selected($event) as DropAction)">
+        <option v-for="a in ruleActions(e.ruleType(r.field))" :key="a" :value="a">{{ ruleActionLabel(a) }}</option>
+      </select>
+      <input v-if="r.action !== 'clear'" :value="r.value" class="form-control value" @input="e.setRuleValue(r, typed($event))" aria-label="Rule value" placeholder="today, end_of_week…" />
+      <span class="tag yours">yours</span>
+      <button type="button" class="bare-button x" aria-label="Remove rule" @click="e.removeRule(i)"><Icon name="close" :size="14" /></button>
+    </div>
+    <button type="button" class="add-button" @click="e.addRule()">+ Add rule</button>
+    <div v-if="ruleError" class="err" role="alert">{{ ruleError.error }}</div>
+    <template v-else-if="check">
+      <div v-if="check.status.tone !== 'ok'" :class="check.status.tone === 'blocking' ? 'err' : 'mute'" role="status">{{ check.status.text }}</div>
+      <div v-else class="ok" role="status">
+        <Icon name="check" :size="14" />
+        {{ check.status.text }}
+      </div>
+    </template>
+  </section>
+</template>
+
+<style scoped>
+.rules {
+  padding: 16px 14px;
+  border-radius: var(--radius-row);
+  background: var(--chip);
+}
+
+.label {
+  margin-bottom: 12px;
+}
+
+.mute {
+  font-size: var(--text-note);
+  color: var(--mute);
+}
+
+.form-control.value {
+  width: 160px;
+}
+
+.form-control.static {
+  display: block;
+  line-height: 30px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tag {
+  margin-left: auto;
+  font-size: var(--text-hint);
+  color: var(--mute);
+}
+
+.tag.yours {
+  color: var(--acc);
+}
+
+.x {
+  margin-left: auto;
+  padding: 4px;
+}
+
+.rule {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: var(--text-ui);
+}
+
+.rule .form-control {
+  padding: 0 6px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.rule .tag {
+  grid-column: 4;
+}
+
+.rule .x {
+  grid-column: 5;
+  margin-left: 0;
+}
+
+.err {
+  margin: -4px 0 10px;
+  font-size: var(--text-note);
+  color: var(--red);
+}
+
+.ok {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-note);
+  color: var(--ok);
+}
+</style>

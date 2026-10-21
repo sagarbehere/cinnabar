@@ -100,6 +100,12 @@ describe('ownership signatures (ADR 046)', () => {
     expect(ids.sort()).toEqual(['command-context-by-hand', 'detached-doc-comment', 'exception-without-reason', 'fixture-date-literal', 'stacked-doc-comment', 'suppression-without-reason', 'temp-dir-by-hand', 'test-name-apostrophe', 'test-storage']);
   });
 
+  it('a key written out to formatKeys, as a literal or a key constant, not the declared key (ADR 165)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'key-written-out');
+    const text = ["formatKeys('Escape', platform)", 'formatKeys(`Mod+${k}`, platform)', 'formatKeys(ESCAPE, d.platform)', 'formatKeys(DRAG_KEYS.cancel.keys[0], d.platform)', 'formatKeys(k.keys, platform)'].join('\n');
+    expect(scanFile('apps/app/src/drag.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+  });
+
   it('the store’s test-only members, read in product code in either form (R-160)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'store-testing-in-product');
     const text = ['const v = store.testing.view.value;', ':id="store!.testing.view.value?.id"', 'const t = store.state.testing;'].join('\n');

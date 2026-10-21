@@ -595,7 +595,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lesson 1.
 
 #### R-158 `ViewEditor.vue` is the one file over the size limit, and holds most of ui's stylelint baseline
-- **Status:** open
+- **Status:** done, 2026-10-21 (D18): `ViewLayout.vue` and `DropRulesEditor.vue`, each binding the session as `ChipChooser` does; `ViewEditor.vue` 658 → 470 lines, under the limit. Each owns its styles; the two looks they share with the editor became shared classes in `app.css`, `.segmented` (the tabs, "Show as") and `.add-button`. The moved rules' stylelint entries were fixed in the move (their order, one `.rule .x`). The Sort field kept its space below, which came from the editor header's `.top` rule leaking into `.field top`; it is written out now. Every ViewEditor story compared strictly: unchanged. Baseline 29 → 26 violations, 619 → 555 lines over.
 - **Reviewers:** U-10.
 - **Severity:** minor.
 - **Evidence:** `scripts/arch/baseline.json`: `eslint/max-lines` `ViewEditor.vue: 68`, the only over-limit file in the repo (§6: 500 per `.vue`; the file is 662 lines); also `stylelint/no-descending-specificity: 2`, `no-duplicate-selectors: 1`, `declaration-property-value-keyword-no-deprecated: 1`. Other ui entries: `TaskList.vue` (3 + 1 + 1 vendor prefix), `TaskRow.vue` (2 + 1), `SidebarLink.vue` (1), `EntryField.vue` and `HelpPage.vue` (vendor prefix). The Builder's rows and the chips were split out (`ConditionRow`, `ChipChooser`); the Layout section (`:162-203`) and the rules section (`:222-256`) weren't.

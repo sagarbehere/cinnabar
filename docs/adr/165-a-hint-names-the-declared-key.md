@@ -16,4 +16,4 @@ ADR 102 decision 6 made the keymaps in `packages/core/src/commands/keymaps.ts` t
 
 ## Where this lives
 
-`packages/ui/src/logic/key-hints.ts`; the components R-132 names; signature `key-notation`; `docs/architecture.md` §1's keyboard row.
+`packages/ui/src/logic/key-hints.ts`; the components R-132 names; signature `key-notation`; signature `key-written-out` (`formatKeys` given a key written out, review F1 of 5ba686f); `docs/architecture.md` §1's keyboard row.

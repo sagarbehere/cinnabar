@@ -5,18 +5,18 @@
 // the app computes the preview and the rule check.
 import { useKeyHint } from '../logic/key-hints';
 import { bindKeys, useKeymap } from '../logic/keymap';
-import { discardChangesQuestion, ruleActionLabel, ruleActions, ruleFields, taskCountText, VIEW_EDITOR_KEYS, type DropAction } from '@cinnabar/core';
+import { discardChangesQuestion, taskCountText, VIEW_EDITOR_KEYS } from '@cinnabar/core';
 import { formatFilter, type CompileContext, type SchemaContext } from '@cinnabar/filter';
 import { computed, nextTick, onMounted, ref } from 'vue';
-import { fieldLabel, filterSql, groupOption, groupOptions, sortableFields } from '../logic/editor';
+import { filterSql } from '../logic/editor';
 import { canSave as mayStore, previewMore, type PreviewRow, type RuleCheck, type ViewEditorSession } from '../logic/view-editor';
 import ChipChooser from './ChipChooser.vue';
 import ConditionRow from './ConditionRow.vue';
 import ConfirmDialog from './ConfirmDialog.vue';
+import DropRulesEditor from './DropRulesEditor.vue';
 import Icon from './Icon.vue';
 import Switch from './Switch.vue';
-
-export type { ViewDraft } from '../logic/view-editor';
+import ViewLayout from './ViewLayout.vue';
 
 const props = defineProps<{
   mode: 'edit' | 'new';
@@ -44,7 +44,6 @@ const emit = defineEmits<{
 
 const e = props.session;
 const s = e.state;
-const { sortFields, sortsSubtasks, ruleError } = e;
 /** [UI-41] Whether the Text tab shows the compiled SQL. */
 const showSql = ref(false);
 
@@ -55,13 +54,6 @@ const filterText = computed(() => formatFilter(s.draft.filter, props.ctx));
 const errorAt = (path: number[]) => (s.builderError && s.builderError.path.join('.') === path.join('.') ? s.builderError.error : null);
 const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
 const typed = (ev: Event) => (ev.target as HTMLInputElement | HTMLTextAreaElement).value;
-
-const GROUPS = groupOptions();
-const groupValue = computed(() => groupOption(s.draft.group_by));
-const SORT_FIELDS = computed(() => sortableFields(props.ctx));
-
-const RULE_FIELDS = computed(() => ruleFields(props.ctx));
-const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === field)?.label ?? fieldLabel(props.ctx, field);
 
 /** [DROP-08] Whether Save may store the draft (the store asks it too). */
 const canSave = computed(() => mayStore(e, props.check));
@@ -98,7 +90,7 @@ const hint = useKeyHint(); // [UI-61]
       </header>
 
       <div class="tabbar">
-        <div class="tabs" role="tablist" aria-label="Filter editor">
+        <div class="tabs segmented" role="tablist" aria-label="Filter editor">
           <button
             v-for="[k, label] in ([['builder', 'Builder'], ['text', 'Text']] as const)"
             :key="k" type="button" role="tab" class="tab" :class="{ on: s.tab === k }" :aria-selected="s.tab === k" @click="e.selectTab(k)"
@@ -128,7 +120,7 @@ const hint = useKeyHint(); // [UI-61]
                 <ConditionRow :item="c" :ctx="ctx" @field="e.setField" @op="e.setOp" @value="e.setValue" @remove="e.removeItem(j, item)" />
                 <div v-if="errorAt([i, j])" class="err" role="alert">{{ errorAt([i, j]) }}</div>
               </template>
-              <button type="button" class="add" @click="e.addCondition(item)">+ Add condition</button>
+              <button type="button" class="add-button" @click="e.addCondition(item)">+ Add condition</button>
             </div>
             <template v-else>
               <ConditionRow :item="item" :ctx="ctx" @field="e.setField" @op="e.setOp" @value="e.setValue" @remove="e.removeItem(i)" />
@@ -136,8 +128,8 @@ const hint = useKeyHint(); // [UI-61]
             </template>
           </template>
           <div class="adds">
-            <button type="button" class="add" @click="e.addCondition()">+ Add condition</button>
-            <button type="button" class="add" @click="e.addGroup()">+ Add group</button>
+            <button type="button" class="add-button" @click="e.addCondition()">+ Add condition</button>
+            <button type="button" class="add-button" @click="e.addGroup()">+ Add group</button>
           </div>
         </template>
 
@@ -145,7 +137,7 @@ const hint = useKeyHint(); // [UI-61]
           <textarea :value="s.text" class="code" rows="3" aria-label="Filter text" spellcheck="false" @input="e.setText(typed($event))" />
           <div v-if="s.textError" class="err" role="alert">{{ s.textError }}</div>
           <!-- [UI-41] The compiled SQL, to read and copy from; raw SQL is written in the text as sql:"…". -->
-          <button type="button" class="add show-sql" :aria-expanded="showSql ? 'true' : 'false'" @click="showSql = !showSql">{{ showSql ? 'Hide SQL' : 'Show SQL' }}</button>
+          <button type="button" class="add-button show-sql" :aria-expanded="showSql ? 'true' : 'false'" @click="showSql = !showSql">{{ showSql ? 'Hide SQL' : 'Show SQL' }}</button>
           <template v-if="showSql">
             <pre class="code" aria-label="Compiled SQL">{{ compiledSql }}</pre>
             <p class="note">The filter as SQL over tasks_v, with dates filled in as of today; “today” is worked out again each time the view is shown.</p>
@@ -159,48 +151,7 @@ const hint = useKeyHint(); // [UI-61]
       </section>
 
       <div class="columns">
-        <section aria-label="Layout">
-          <div class="label section-label">Layout</div>
-          <div class="field">
-            <span>Show as</span>
-            <div class="seg">
-              <button type="button" class="on" aria-pressed="true">List</button>
-              <button type="button" disabled>Board · later</button>
-              <button type="button" disabled>Calendar · later</button>
-            </div>
-          </div>
-          <label class="field">
-            <span>Group by</span>
-            <select :value="groupValue" class="form-control" aria-label="Group by" @change="e.setGroup(selected($event))">
-              <option v-for="g in GROUPS" :key="g.value" :value="g.value">{{ g.label }}</option>
-            </select>
-          </label>
-          <div class="field top">
-            <span>Sort</span>
-            <div class="sorts">
-              <span v-if="!sortFields.length" class="mute">Manual</span>
-              <span v-for="(sort, i) in sortFields" :key="i" class="sort">
-                <select :value="sort.field" class="form-control" :aria-label="`Sort ${i + 1}`" @change="e.setSort(i, { field: selected($event) })">
-                  <option v-for="f in SORT_FIELDS" :key="f.name" :value="f.name">{{ f.label }}</option>
-                </select>
-                <button type="button" class="form-control" :aria-label="`Sort ${i + 1} direction`" @click="e.setSort(i, { dir: sort.dir === 'asc' ? 'desc' : 'asc' })">{{ sort.dir === 'asc' ? '↑' : '↓' }}</button>
-                <button type="button" class="bare-button x" :aria-label="`Remove sort ${i + 1}`" @click="e.removeSort(i)"><Icon name="close" :size="12" /></button>
-              </span>
-              <button type="button" class="add" @click="e.addSort(SORT_FIELDS)">+ Sort</button>
-              <label v-if="sortFields.length" class="subtasks">
-                <input type="checkbox" :checked="sortsSubtasks" @change="e.setSortsSubtasks(($event.target as HTMLInputElement).checked)" />
-                Sort subtasks too
-              </label>
-            </div>
-          </div>
-          <label class="field">
-            <span>Hierarchy</span>
-            <select :value="s.draft.hierarchy_mode" class="form-control" aria-label="Hierarchy" @change="e.setHierarchy(selected($event) as 'context' | 'flat')">
-              <option value="context">Matches in context</option>
-              <option value="flat">Flat list</option>
-            </select>
-          </label>
-        </section>
+        <ViewLayout :session="session" :ctx="ctx" />
 
         <ChipChooser :session="session" :chip-options="chipOptions" />
       </div>
@@ -219,37 +170,7 @@ const hint = useKeyHint(); // [UI-61]
         </template>
       </section>
 
-      <section class="rules" aria-label="Drop rules">
-        <div class="label section-label">When a task is added or dropped here</div>
-        <template v-if="check">
-          <div v-for="(r, i) in check.inferred ?? []" :key="`i${i}`" class="rule">
-            <span class="form-control static">{{ ruleLabel(r.field) }}</span>
-            <span class="form-control static">{{ ruleActionLabel(r.action) }}</span>
-            <span v-if="r.value" class="form-control static" :title="r.value">{{ r.value }}</span>
-            <span class="tag">inferred</span>
-          </div>
-        </template>
-        <div v-for="(r, i) in s.rules" :key="`r${i}`" class="rule">
-          <select :value="r.field" class="form-control" aria-label="Rule field" @change="e.setRuleField(r, selected($event))">
-            <option v-for="f in RULE_FIELDS" :key="f.name" :value="f.name">{{ f.label }}</option>
-          </select>
-          <select :value="r.action" class="form-control" aria-label="Rule action" @change="e.setRuleAction(r, selected($event) as DropAction)">
-            <option v-for="a in ruleActions(e.ruleType(r.field))" :key="a" :value="a">{{ ruleActionLabel(a) }}</option>
-          </select>
-          <input v-if="r.action !== 'clear'" :value="r.value" class="form-control value" @input="e.setRuleValue(r, typed($event))" aria-label="Rule value" placeholder="today, end_of_week…" />
-          <span class="tag yours">yours</span>
-          <button type="button" class="bare-button x" aria-label="Remove rule" @click="e.removeRule(i)"><Icon name="close" :size="14" /></button>
-        </div>
-        <button type="button" class="add" @click="e.addRule()">+ Add rule</button>
-        <div v-if="ruleError" class="err" role="alert">{{ ruleError.error }}</div>
-        <template v-else-if="check">
-          <div v-if="check.status.tone !== 'ok'" :class="check.status.tone === 'blocking' ? 'err' : 'mute'" role="status">{{ check.status.text }}</div>
-          <div v-else class="ok" role="status">
-            <Icon name="check" :size="14" />
-            {{ check.status.text }}
-          </div>
-        </template>
-      </section>
+      <DropRulesEditor :session="session" :ctx="ctx" :check="check" />
 
       <div v-if="error" class="err" role="alert">{{ error }}</div>
       <!-- [UI-67] A way out was asked for: ask before dropping the changes, over the editor (ADR 105). -->
@@ -343,43 +264,6 @@ const hint = useKeyHint(); // [UI-61]
   margin-bottom: 20px;
 }
 
-.tabs,
-.seg {
-  display: flex;
-  padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--chip);
-}
-
-.tab,
-.seg button {
-  height: 28px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: none;
-  color: var(--mute);
-  font: inherit;
-  font-size: var(--text-note);
-  cursor: pointer;
-}
-
-.tab.on,
-.seg .on {
-  background: var(--bg);
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.seg button {
-  white-space: nowrap;
-}
-
-.seg button:disabled {
-  cursor: default;
-}
-
 .mute,
 .note {
   font-size: var(--text-note);
@@ -395,8 +279,7 @@ const hint = useKeyHint(); // [UI-61]
 }
 
 .line,
-.cond,
-.rule {
+.cond {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -411,65 +294,9 @@ const hint = useKeyHint(); // [UI-61]
   background: var(--chip);
 }
 
-.form-control.value {
-  width: 160px;
-}
-
-.rule {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto auto;
-}
-
-.rule .form-control {
-  padding: 0 6px;
-  min-width: 0;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.rule .tag {
-  grid-column: 4;
-}
-
-.rule .x {
-  grid-column: 5;
-}
-
-.form-control.static {
-  display: block;
-  line-height: 30px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.tag {
-  margin-left: auto;
-  font-size: var(--text-hint);
-  color: var(--mute);
-}
-
-.tag.yours {
-  color: var(--acc);
-}
-
 .x {
   margin-left: auto;
   padding: 4px;
-}
-
-.rule .x {
-  margin-left: 0;
-}
-
-.add {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--acc);
-  font: inherit;
-  font-size: var(--text-ui);
-  cursor: pointer;
 }
 
 .adds {
@@ -482,14 +309,6 @@ const hint = useKeyHint(); // [UI-61]
   margin: -4px 0 10px;
   font-size: var(--text-note);
   color: var(--red);
-}
-
-.ok {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--text-note);
-  color: var(--ok);
 }
 
 .code {
@@ -517,51 +336,6 @@ const hint = useKeyHint(); // [UI-61]
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 32px;
-}
-
-.field {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-height: 44px;
-  font-size: var(--text-ui);
-}
-
-.field > span:first-child {
-  width: 130px;
-  flex-shrink: 0;
-  color: var(--mute);
-}
-
-/* A field whose control wraps onto more lines (Sort): the label sits beside the first line. */
-.field.top {
-  align-items: flex-start;
-  padding-top: 6px;
-}
-
-.field.top > span:first-child {
-  line-height: 32px;
-}
-
-.subtasks {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--text-note);
-  color: var(--mute);
-}
-
-.sorts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.sort {
-  display: flex;
-  align-items: center;
-  gap: 6px;
 }
 
 .check {
@@ -620,12 +394,6 @@ const hint = useKeyHint(); // [UI-61]
 
 .more {
   margin-top: 10px;
-}
-
-.rules {
-  padding: 16px 14px;
-  border-radius: var(--radius-row);
-  background: var(--chip);
 }
 
 .actions {
