@@ -2,7 +2,7 @@
 // field catalogue (`BUILTIN_FIELDS` in packages/filter), never from a list kept here.
 import { notAValue, parseValue, type PropertyDef } from '@cinnabar/core';
 import { builtinField, builtinName, DATE_FIELDS, FLAG_FIELDS, formatDuration, typeLabel } from '@cinnabar/filter';
-import type { PickerItem } from './picker';
+import type { PickerItem, PickValue } from './picker';
 
 /** A pane row's words, for every row the panes show. */
 export interface PaneText {
@@ -29,13 +29,13 @@ export const builtinPropertyRows = (): { name: string; type: string; field?: str
   LISTED.flatMap((n) => builtinField(n) ?? []).map((f) => ({ name: f.label, type: typeLabel(f.type, 'hint'), ...(f.inherit ? { field: f.name } : {}) }));
 
 /** What text typed in the property picker offers ([PROP-20], [PROP-21]): "Set to …" when it reads as a value of the type, else a disabled "Not a …" (it must never clear the value). */
-export function typedValueItems(p: Pick<PropertyDef, 'type' | 'options'>, text: string): PickerItem[] {
+export function typedValueItems(p: Pick<PropertyDef, 'type' | 'options'>, text: string): PickerItem<Extract<PickValue, { kind: 'set' }>>[] {
   const t = text.trim();
   if (!t) return [];
   const v = parseValue(p, t);
   if (v === undefined) {
     const { text: label, example } = notAValue(p.type);
-    return [{ value: 'invalid', label, ...(example ? { hint: example } : {}), disabled: true }];
+    return [{ note: true, label, ...(example ? { hint: example } : {}) }];
   }
-  return [{ value: `set:${t}`, label: p.type === 'duration' ? `Set to ${formatDuration(v as number)}` : `Set to “${t}”` }];
+  return [{ pick: { kind: 'set', text: t }, label: p.type === 'duration' ? `Set to ${formatDuration(v as number)}` : `Set to “${t}”` }];
 }

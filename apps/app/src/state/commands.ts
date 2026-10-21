@@ -131,6 +131,7 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext, above: 
     switch (created.kind) { // R-140: by what the event says was made, not by whether the loaded views hold it yet
       case 'view': return d.openView(created.id); // a new or pinned view
       case 'task': return showTask(created, fromEntry);
+      default: return created satisfies never; // a new kind of thing made doesn't compile until it has its case
     }
   }
   async function showTask(created: Extract<CommandEvent, { type: 'created'; kind: 'task' }>, fromEntry: boolean) {

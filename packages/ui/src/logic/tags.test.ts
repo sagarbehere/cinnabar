@@ -17,17 +17,17 @@ describe('the tag picker', () => {
   it('[CMD-34] several words become one item that adds each, completed to existing tags', () => {
     const [add, ...rest] = tagPickerItems('wor, call #new', TAGS, new Set());
     expect(rest).toEqual([]);
-    expect(add).toEqual({ value: 'add:["work","calls","new"]', label: 'Add #work #calls #new' });
+    expect(add).toEqual({ pick: { kind: 'add-tags', tags: ['work', 'calls', 'new'] }, label: 'Add #work #calls #new' });
     expect(labels('work work')).toEqual(['Add #work']);
   });
 
   it('[CMD-34] a word that breaks [DATA-38] says why, and can’t be picked', () => {
-    expect(tagPickerItems('a&b', TAGS, new Set())).toEqual([{ value: 'invalid', label: 'A tag can’t contain “&”', disabled: true }]);
-    expect(tagPickerItems('work a(b', TAGS, new Set())).toEqual([{ value: 'invalid', label: 'A tag can’t contain “(”', disabled: true }]);
+    expect(tagPickerItems('a&b', TAGS, new Set())).toEqual([{ note: true, label: 'A tag can’t contain “&”' }]);
+    expect(tagPickerItems('work a(b', TAGS, new Set())).toEqual([{ note: true, label: 'A tag can’t contain “(”' }]);
   });
 
   it('[CMD-34] picked tags are checked', () => {
     const [deep] = tagPickerItems('deep', TAGS, new Set(['deep-work']));
-    expect(deep).toEqual({ value: 'tag:deep-work', label: '#deep-work', checked: true });
+    expect(deep).toEqual({ pick: { kind: 'tag', tag: 'deep-work' }, label: '#deep-work', checked: true });
   });
 });

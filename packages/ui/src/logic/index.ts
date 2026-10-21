@@ -11,7 +11,7 @@ export { DANGER_OF, KEY_OF, keyOfFor, RUN_COMMAND, TITLE_OF, type ControlRun } f
 export { bindKeys, createKeyScopes, holdScope, holdWhileShown, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, type KeyLayer } from './keymap';
 export { extendRange, followRows, listCursor, moveCursor, reconcile } from './list-cursor';
 export type { MenuItem } from './menu';
-export type { PickerItem } from './picker';
+export type { PickerItem, PickValue } from './picker';
 export { rowOwn, type RowOwn } from './quick-entry';
 export { buildRows, taskOfKey, type ListRow, type RowData } from './rows';
 export type { EditableProperty, HelpPageKey, PropertyUsageInfo, SettingsSection, SettingsView, SettingsViewGroup, SyncPage, AddDevicePage, TypePreview } from './screens';

@@ -1,24 +1,56 @@
 // What a picker lists (PickerDialog): one item shape for every list built in ui logic and the store (R-07).
+import type { BareCommandId } from '@cinnabar/core';
+import type { PropId } from '@cinnabar/filter';
+import type { ThemePreference } from './theme';
 
-export interface PickerItem {
-  value: string;
+/**
+ * R-161: what a picker's item picks, typed, so no pick is a string to split. Each picker lists its own kinds of these
+ * (the app's `PickOf`), and the item hands back exactly the one it was made with.
+ */
+export type PickValue =
+  | { kind: 'command'; id: BareCommandId } // [CMD-31] the palette
+  | { kind: 'view'; id: string }
+  | { kind: 'task'; id: string }
+  | { kind: 'top' } // [CMD-11] Move to…: no parent
+  | { kind: 'group'; id: string | null } // Pin as view: a sidebar group, or none
+  | { kind: 'new-group'; name: string }
+  | { kind: 'option'; id: string } // a select's option
+  | { kind: 'set'; text: string } // [PROP-20] [PROP-21] a value typed for a property, read by its type when picked
+  | { kind: 'clear' }
+  | { kind: 'date'; date: string } // [UI-47]
+  | { kind: 'tag'; tag: string } // [CMD-25] toggles one tag
+  | { kind: 'add-tags'; tags: readonly string[] } // [CMD-34] several typed at once
+  | { kind: 'theme'; theme: ThemePreference } // [CMD-49]
+  | { kind: 'property'; id: PropId };
+
+interface ItemLook {
   label: string;
   /** Right-aligned hint, e.g. a shortcut or a date. */
   hint?: string;
   group?: string;
-  /** Shown checked (for multi-pick lists such as tags). */
-  checked?: boolean;
   /** [CMD-31] Shown only once something is typed that it matches (the palette's views and tasks). */
   searchOnly?: boolean;
-  /** Shown but can't be picked (e.g. why the typed text can't be a tag, [CMD-34]). */
-  disabled?: boolean;
 }
+/** An item that picks `pick`. */
+interface PickerChoice<V> extends ItemLook {
+  pick: V;
+  /** Shown checked (for multi-pick lists such as tags). */
+  checked?: boolean;
+}
+/** Shown but can't be picked (e.g. why the typed text can't be a tag, [CMD-34]). */
+interface PickerNote extends ItemLook {
+  note: true;
+}
+export type PickerItem<V = PickValue> = PickerChoice<V> | PickerNote;
 
-export interface PickerListOptions {
+/** An item's identity in the list (the combobox's value for it): from what it picks, never read back as a value. */
+export const itemKey = (item: PickerItem<unknown>): string => ('pick' in item ? `pick:${JSON.stringify(item.pick)}` : `note:${item.label}`);
+
+export interface PickerListOptions<V> {
   /** Items computed from the query (e.g. a parsed date), shown first. */
-  extra?: ((query: string) => PickerItem[]) | undefined;
+  extra?: ((query: string) => PickerItem<V>[]) | undefined;
   /** The whole list for a query, in order, instead of `items` narrowed by it ([CMD-34]: the tag picker ranks its own). */
-  search?: ((query: string) => PickerItem[]) | undefined;
+  search?: ((query: string) => PickerItem<V>[]) | undefined;
   /** Maximum items shown in each group ([CMD-31]: one group can't crowd out another). */
   limit: number;
 }
@@ -26,7 +58,7 @@ export interface PickerListOptions {
 const normalize = (s: string) => s.toLowerCase();
 
 /** [CMD-13] What a combobox shows for a query, in order: the label or hint contains it; `searchOnly` items only once typed. */
-export function pickerList(items: readonly PickerItem[], query: string, o: PickerListOptions): PickerItem[] {
+export function pickerList<V>(items: readonly PickerItem<V>[], query: string, o: PickerListOptions<V>): PickerItem<V>[] {
   if (o.search) return o.search(query).slice(0, o.limit);
   const q = normalize(query.trim());
   const matches = q ? items.filter((i) => normalize(i.label).includes(q) || normalize(i.hint ?? '').includes(q)) : items.filter((i) => !i.searchOnly);
@@ -39,8 +71,8 @@ export function pickerList(items: readonly PickerItem[], query: string, o: Picke
 }
 
 /** The list in groups, each where its first item is. */
-export function pickerGroups(list: readonly PickerItem[]): { name: string; items: PickerItem[] }[] {
-  const out: { name: string; items: PickerItem[] }[] = [];
+export function pickerGroups<V>(list: readonly PickerItem<V>[]): { name: string; items: PickerItem<V>[] }[] {
+  const out: { name: string; items: PickerItem<V>[] }[] = [];
   for (const item of list) {
     const name = item.group ?? '';
     const g = out.find((x) => x.name === name);

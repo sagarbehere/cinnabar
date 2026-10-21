@@ -631,7 +631,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** none.
 
 #### R-161 A pick is a stringly `kind:arg` protocol written in two packages and parsed twice
-- **Status:** open
+- **Status:** done, 2026-10-21 (D16): `PickValue` (`packages/ui/src/logic/picker.ts`), one kind per thing a picker picks; `PickerItem<V>` is a choice with its `pick` or a note (no pick, shown disabled); the combobox keys items by `itemKey` (never read back) and emits the item's pick; the calendar picks `{ kind: 'date' }` itself. The app's `PickOf` gives each picker its kinds: each builder lists only those (`satisfies`), `onPick` reads the value as the open picker's kinds in one place, and the handlers switch on `kind` (`valueOf` for a property's value). No `split(':')`, no `JSON.parse` of a pick; `registry.paletteIdOf` went (the palette's pick carries its typed id). Swept: `split(':')`, `JSON.parse(arg`, `'kind:'` string prefixes in `apps/` and `packages/ui`: none left (a quick-entry tint's `tag:` id is an identity, not a pick).
 - **Reviewers:** A-16.
 - **Severity:** minor.
 - **Evidence:** produced in ui: `packages/ui/src/logic/tags.ts:11-15` (`tag:`, `add:${JSON.stringify(…)}`, `invalid`), `packages/ui/src/logic/fields.ts:26-28` (`set:`, `invalid`); in the app: `apps/app/src/state/pickers.ts:80-153` (`cmd:`, `view:`, `task:`, `group:`, `new:`, `opt:`, `top`, `clear`, bare dates, keys, tags, themes). Parsed by `value.split(':')` twice (`pickers.ts:235-236`, `:179-180`), with `JSON.parse` of a string (`:249`).

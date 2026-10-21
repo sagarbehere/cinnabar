@@ -25,7 +25,7 @@ const radios = useId(); // one radio group per editor, however many are on the p
 const defaultOptions = computed(() => props.chipOptions.filter((p) => p.byDefault));
 const defaultKeys = computed(() => defaultOptions.value.map((p) => p.key));
 const chosenOptions = computed(() => s.draft.chip_props.map((key) => props.chipOptions.find((p) => p.key === key) ?? { key, name: key, byDefault: false }));
-const addable = computed(() => props.chipOptions.filter((p) => !s.draft.chip_props.includes(p.key)).map((p) => ({ value: p.key, label: p.name })));
+const addable = computed(() => props.chipOptions.filter((p) => !s.draft.chip_props.includes(p.key)).map((p) => ({ pick: p.key, label: p.name })));
 const adding = ref(false);
 const dragged = ref<string | null>(null);
 const chipKeys = computed(() => `${hint('Move earlier', 'keys:Alt+ArrowLeft')}, ${hint('later', 'keys:Alt+ArrowRight')}, ${hint('remove', 'keys:Backspace')}`);

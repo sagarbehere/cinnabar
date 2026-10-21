@@ -217,13 +217,6 @@ export class CommandRegistry {
     return this.commands.get(id);
   }
 
-  /** [CMD-31] The palette's pick: the id of a command the palette offers, which runs without arguments (`Add` keeps it so). */
-  paletteIdOf(text: string): BareCommandId {
-    const command = this.commands.get(text);
-    if (!command || command.palette === false) throw new CommandError(`The palette has no command "${text}".`);
-    return command.id as BareCommandId; // `Add` gives `palette: false` to every command that needs arguments
-  }
-
   all(): AnyCommand[] {
     return [...this.commands.values()];
   }

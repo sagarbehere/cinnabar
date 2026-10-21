@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import Combobox from '../components/Combobox.vue';
+import type { PickerItem } from '../logic/picker';
 
 // R-26: the one combobox, outside any dialog (PickerDialog's story shows it in its dialog).
-const items = [
-  { value: 'priority', label: 'Priority', group: 'Properties' },
-  { value: 'estimate', label: 'Estimate', group: 'Properties' },
-  { value: 'energy', label: 'Energy', group: 'Properties' },
-  { value: 'context', label: 'Context', group: 'Properties', hint: 'multi-select' },
-  { value: 'gone', label: 'Can’t add this one', disabled: true },
+const items: PickerItem<string>[] = [
+  { pick: 'priority', label: 'Priority', group: 'Properties' },
+  { pick: 'estimate', label: 'Estimate', group: 'Properties' },
+  { pick: 'energy', label: 'Energy', group: 'Properties' },
+  { pick: 'context', label: 'Context', group: 'Properties', hint: 'multi-select' },
+  { note: true, label: 'Can’t add this one' },
 ];
 // One combobox per page: two would compete for the focus (and a blurred one empties its text).
 const setTheme = (theme: string) => document.documentElement.setAttribute('data-theme', theme);

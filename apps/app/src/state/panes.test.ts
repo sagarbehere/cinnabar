@@ -9,7 +9,7 @@ type Store = TestStore['store'];
 /** Whether the palette offers "Close side pane" ([CMD-50]: only while the pane shows something). */
 async function offersClosePane(store: Store) {
   await store.run('palette.open');
-  const offered = store.pickerProps()!.items.some((i) => i.value === 'cmd:pane.close');
+  const offered = store.pickerProps()!.items.some((i) => 'pick' in i && i.pick.kind === 'command' && i.pick.id === 'pane.close');
   store.closePicker();
   return offered;
 }

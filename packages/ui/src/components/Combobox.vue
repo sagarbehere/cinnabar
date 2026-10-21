@@ -1,11 +1,11 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="V">
 // The one combobox (R-26, docs/architecture.md §1 "Comboboxes"): a text box over a list, fully operable
 // by keyboard ([CMD-13]). Type to narrow, ↑/↓ to move, Enter to pick the highlighted item (the top one
 // when nothing is), Esc to leave. Its container (a dialog, a popover) decides where it shows.
 import { ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxRoot } from 'reka-ui';
 import { PICKER_KEYS } from '@cinnabar/core';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
-import { pickerGroups, pickerList, type PickerItem } from '../logic/picker';
+import { itemKey, pickerGroups, pickerList, type PickerItem } from '../logic/picker';
 import { computed, nextTick, ref, watch } from 'vue';
 import Icon from './Icon.vue';
 
@@ -13,11 +13,11 @@ const props = withDefaults(
   defineProps<{
     label: string;
     placeholder: string;
-    items: readonly PickerItem[];
+    items: readonly PickerItem<V>[];
     /** Items computed from the query (e.g. a parsed date), shown first. */
-    extra?: (query: string) => PickerItem[];
+    extra?: (query: string) => PickerItem<V>[];
     /** The whole list for a query, in order, instead of `items` narrowed by it ([CMD-34]). */
-    search?: ((query: string) => PickerItem[]) | undefined;
+    search?: ((query: string) => PickerItem<V>[]) | undefined;
     /** Keep the text box after a pick, emptied (multi-select). */
     multi?: boolean;
     /** Maximum items shown in each group ([CMD-31]). */
@@ -25,7 +25,8 @@ const props = withDefaults(
   }>(),
   { extra: () => [], search: undefined, multi: false, limit: 50 },
 );
-const emit = defineEmits<{ pick: [value: string]; escape: [] }>();
+/** R-161: `pick` hands back what the chosen item picks, as it was made. */
+const emit = defineEmits<{ pick: [value: V]; escape: [] }>();
 const query = defineModel<string>('query', { default: '' });
 
 const shown = computed(() => pickerList(props.items, query.value, { extra: props.extra, search: props.search, limit: props.limit }));
@@ -48,13 +49,17 @@ useFieldKeys('picker', () => input.value?.$el, bindKeys(PICKER_KEYS, {
   pick: () => {
     const top = shown.value[0];
     const highlighted = root.value?.highlightedElement; // may be an item the list no longer shows
-    if (!top || top.disabled || (highlighted?.isConnected && highlighted.hasAttribute('data-highlighted'))) return undefined;
-    return () => onPick(top.value);
+    if (!top || !('pick' in top) || (highlighted?.isConnected && highlighted.hasAttribute('data-highlighted'))) return undefined;
+    return () => choose(top.pick);
   },
 }));
 
-async function onPick(value: unknown) {
-  if (typeof value !== 'string' || !value) return;
+/** Reka's selection: an item's key, back to the item it is (a note has none to pick). */
+function onSelect(key: unknown) {
+  const item = shown.value.find((i) => itemKey(i) === key);
+  if (item && 'pick' in item) return choose(item.pick);
+}
+async function choose(value: V) {
   emit('pick', value);
   if (!props.multi) return;
   query.value = '';
@@ -62,11 +67,11 @@ async function onPick(value: unknown) {
   await nextTick();
   input.value?.$el.focus();
 }
-defineExpose({ pick: onPick });
+defineExpose({ pick: choose });
 </script>
 
 <template>
-  <ComboboxRoot ref="root" :open="true" :ignore-filter="true" :reset-search-term-on-select="false" :model-value="null" @update:model-value="onPick">
+  <ComboboxRoot ref="root" :open="true" :ignore-filter="true" :reset-search-term-on-select="false" :model-value="null" @update:model-value="onSelect">
     <div class="pk-input-row">
       <Icon name="search" :size="15" />
       <!-- The combobox swallows Escape (it would close its list), so the container is told here. -->
@@ -85,8 +90,8 @@ defineExpose({ pick: onPick });
         <ComboboxEmpty class="pk-empty">No matches</ComboboxEmpty>
         <ComboboxGroup v-for="g in groups" :key="g.name">
           <ComboboxLabel v-if="g.name" class="pk-group section-label">{{ g.name }}</ComboboxLabel>
-          <ComboboxItem v-for="item in g.items" :key="item.value" :value="item.value" :disabled="item.disabled === true" class="pk-item list-item" :class="{ disabled: item.disabled }">
-            <span class="pk-check" :class="{ on: item.checked }"><Icon v-if="item.checked" name="tick" :size="12" :stroke="3" /></span>
+          <ComboboxItem v-for="item in g.items" :key="itemKey(item)" :value="itemKey(item)" :disabled="!('pick' in item)" class="pk-item list-item" :class="{ disabled: !('pick' in item) }">
+            <span class="pk-check" :class="{ on: 'pick' in item && item.checked }"><Icon v-if="'pick' in item && item.checked" name="tick" :size="12" :stroke="3" /></span>
             <span class="pk-label">{{ item.label }}</span>
             <span v-if="item.hint" class="list-hint">{{ item.hint }}</span>
           </ComboboxItem>

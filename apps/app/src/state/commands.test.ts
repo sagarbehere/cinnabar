@@ -18,7 +18,7 @@ async function inboxSelected(titles: string[], options: Options = {}) {
 /** Whether the palette offers a command now. */
 async function offers(store: Store, id: string) {
   await store.run('palette.open');
-  const offered = store.pickerProps()!.items.some((i) => i.value === `cmd:${id}`);
+  const offered = store.pickerProps()!.items.some((i) => 'pick' in i && i.pick.kind === 'command' && i.pick.id === id);
   store.closePicker();
   return offered;
 }

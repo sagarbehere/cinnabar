@@ -25,10 +25,10 @@ describe('pane and Settings names (ADR 068)', () => {
   });
 
   it('[PROP-20] [PROP-21] the picker offers "Set to …" only for text that reads as a value of the type', () => {
-    expect(typedValueItems({ type: 'duration', options: [] }, '1 hour 30 minutes')).toEqual([{ value: 'set:1 hour 30 minutes', label: 'Set to 1h 30m' }]);
-    expect(typedValueItems({ type: 'duration', options: [] }, 'soon')).toEqual([{ value: 'invalid', label: 'Not a duration', hint: '15m, 1h 30m…', disabled: true }]);
-    expect(typedValueItems({ type: 'number', options: [] }, 'abc')).toEqual([{ value: 'invalid', label: 'Not a number', disabled: true }]);
-    expect(typedValueItems({ type: 'number', options: [] }, '3.5')).toEqual([{ value: 'set:3.5', label: 'Set to “3.5”' }]);
+    expect(typedValueItems({ type: 'duration', options: [] }, '1 hour 30 minutes')).toEqual([{ pick: { kind: 'set', text: '1 hour 30 minutes' }, label: 'Set to 1h 30m' }]);
+    expect(typedValueItems({ type: 'duration', options: [] }, 'soon')).toEqual([{ note: true, label: 'Not a duration', hint: '15m, 1h 30m…' }]);
+    expect(typedValueItems({ type: 'number', options: [] }, 'abc')).toEqual([{ note: true, label: 'Not a number' }]);
+    expect(typedValueItems({ type: 'number', options: [] }, '3.5')).toEqual([{ pick: { kind: 'set', text: '3.5' }, label: 'Set to “3.5”' }]);
     expect(typedValueItems({ type: 'text', options: [] }, '  ')).toEqual([]);
   });
 });

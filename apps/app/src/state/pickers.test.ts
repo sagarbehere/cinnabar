@@ -1,5 +1,5 @@
 import { childTitles, propertyIdOf, readTask, writtenElsewhere } from '@cinnabar/core/testing';
-import type { PickerItem } from '@cinnabar/ui/logic';
+import type { PickerItem, PickValue } from '@cinnabar/ui/logic';
 import { describe, expect, it } from 'vitest';
 import { inboxWith, type TestStore } from './testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -17,6 +17,8 @@ async function selectTasks(store: Store, ids: string[]) {
 }
 
 const labels = (store: Store) => store.pickerProps()?.items.map((i) => i.label);
+/** What an item picks (R-161), or null for a note. */
+const pickOf = (i: PickerItem<PickValue> | undefined) => (i && 'pick' in i ? i.pick : null);
 /** [UI-47] The open date picker's calendar: the date it opens on. */
 const calendarDate = (store: Store) => (store.pickerProps() as { calendar?: { value: string | null } } | null)?.calendar?.value;
 
@@ -25,9 +27,9 @@ describe('the pickers (ADR 112)', () => {
     const { store, ids } = await travelInbox(['Plan trip']);
     await store.run('palette.open');
     const items: readonly PickerItem[] = store.pickerProps()!.items;
-    expect(items.find((i) => i.value === 'cmd:view.quickFilter')).toMatchObject({ label: 'Quick filter', group: 'Commands', hint: 'F' });
+    expect(items.find((i) => pickOf(i)?.kind === 'command' && i.label === 'Quick filter')).toMatchObject({ pick: { kind: 'command', id: 'view.quickFilter' }, group: 'Commands', hint: 'F' });
     expect(items.find((i) => i.group === 'Views')).toMatchObject({ label: 'Inbox', hint: '⌘1', searchOnly: true });
-    expect(items.filter((i) => i.group === 'Tasks')).toEqual([{ value: `task:${ids[0]}`, label: 'Plan trip', group: 'Tasks', searchOnly: true }]);
+    expect(items.filter((i) => i.group === 'Tasks')).toEqual([{ pick: { kind: 'task', id: ids[0] }, label: 'Plan trip', group: 'Tasks', searchOnly: true }]);
   });
 
   it('[CMD-51] a task picked in the palette while Settings is open: the list comes back with the task selected and its pane open', async () => {
@@ -35,7 +37,7 @@ describe('the pickers (ADR 112)', () => {
     await store.run('settings.open');
     expect(store.state.screen).toBe('settings');
     await store.run('palette.open');
-    await store.onPick(`task:${ids[0]}`);
+    await store.onPick({ kind: 'task', id: ids[0]! });
     await store.idle();
     expect([store.state.picker, store.state.screen, store.state.selection, store.state.detailOpen]).toEqual([null, 'list', ids, true]);
   });
@@ -44,9 +46,9 @@ describe('the pickers (ADR 112)', () => {
     const { store, core, ids } = await travelInbox(['Plan trip', 'Book train']);
     await selectTasks(store, [ids[1]!]);
     await store.run('task.moveTo');
-    expect(store.pickerProps()?.items.find((i) => i.value === 'top')).toMatchObject({ label: 'Top level (no parent)', group: 'Tasks' });
-    expect(store.pickerProps()?.items.some((i) => i.value === `task:${ids[0]}`)).toBe(true);
-    await store.onPick(`task:${ids[0]}`);
+    expect(store.pickerProps()?.items.find((i) => pickOf(i)?.kind === 'top')).toMatchObject({ label: 'Top level (no parent)', group: 'Tasks' });
+    expect(store.pickerProps()?.items.some((i) => pickOf(i)?.kind === 'task' && i.label === 'Plan trip')).toBe(true);
+    await store.onPick({ kind: 'task', id: ids[0]! });
     expect(store.state.picker).toBeNull();
     expect(await childTitles(core, ids[0]!)).toEqual(['Book train']);
   });
@@ -57,10 +59,10 @@ describe('the pickers (ADR 112)', () => {
     await store.run('task.setDoDate');
     const props = store.pickerProps()!;
     expect(labels(store)).toEqual(['Today', 'Tomorrow', 'Next week', 'Clear']);
-    expect(props.items[1]?.value).toBe('2026-09-28');
-    expect('extra' in props && props.extra?.('day after tomorrow')[0]?.value).toBe('2026-09-29');
+    expect(pickOf(props.items[1])).toEqual({ kind: 'date', date: '2026-09-28' });
+    expect('extra' in props && pickOf(props.extra?.('day after tomorrow')[0])).toEqual({ kind: 'date', date: '2026-09-29' });
     expect('calendar' in props && props.calendar).toEqual({ value: null, today: FIXTURE_TODAY, weekStart: 1 });
-    await store.onPick('2026-09-28');
+    await store.onPick({ kind: 'date', date: '2026-09-28' });
     expect(store.state.picker).toBeNull();
     expect((await readTask(core, ids[0]!)).do_date).toBe('2026-09-28');
     await store.run('task.setDoDate', undefined, store.on(ids)); // again: the calendar opens on its date
@@ -72,8 +74,8 @@ describe('the pickers (ADR 112)', () => {
     await selectTasks(store, ids);
     await store.run('task.setTags');
     const props = store.pickerProps()!;
-    expect('search' in props && props.search?.('trav').find((i) => i.label === '#travel')?.checked).toBe(true);
-    await store.onPick('tag:travel');
+    expect('search' in props && props.search?.('trav').find((i) => i.label === '#travel')).toMatchObject({ pick: { kind: 'tag', tag: 'travel' }, checked: true });
+    await store.onPick({ kind: 'tag', tag: 'travel' });
     expect(store.state.picker).not.toBeNull();
     expect((await readTask(core, ids[1]!)).tags).toEqual([]);
   });
@@ -85,27 +87,28 @@ describe('the pickers (ADR 112)', () => {
     await selectTasks(t.store, t.ids);
     await t.store.run('task.setPriority');
     expect(labels(t.store)).toEqual(['P1', 'Clear']);
-    const p1 = t.store.pickerProps()!.items.find((i) => i.label === 'P1')!.value;
+    const p1 = pickOf(t.store.pickerProps()!.items.find((i) => i.label === 'P1'));
+    if (p1?.kind !== 'option') throw new Error('P1 is an option');
     await t.store.run('property.setP', { id: await propertyIdOf(t.core, 'energy'), on: true }); // P moves to Energy
     await t.store.onPick(p1);
     const task = await readTask(t.core, t.ids[0]!);
-    expect([task.priority, task.energy ?? null]).toEqual([p1.slice('opt:'.length), null]);
+    expect([task.priority, task.energy ?? null]).toEqual([p1.id, null]);
   });
 
   it('[CMD-35] [CMD-49] a pick that is its command’s one argument: Show tag… filters by it, Theme sets it, each closes', async () => {
     const t = await travelInbox(['Plan trip']);
     await t.store.run('tag.show');
     expect(labels(t.store)).toEqual(['#travel']);
-    await t.store.onPick('travel');
+    await t.store.onPick({ kind: 'tag', tag: 'travel' });
     expect(t.store.state.picker).toBeNull();
     expect(t.store.state.quick?.text).toBe('#travel');
 
     await t.store.run('settings.setTheme');
-    expect(t.store.pickerProps()?.items.filter((i) => 'checked' in i && i.checked).map((i) => i.value)).toEqual(['system']);
-    await t.store.onPick('dark');
+    expect(t.store.pickerProps()?.items.filter((i) => 'checked' in i && i.checked).map(pickOf)).toEqual([{ kind: 'theme', theme: 'system' }]);
+    await t.store.onPick({ kind: 'theme', theme: 'dark' });
     expect(t.store.state.picker).toBeNull();
     await t.store.run('settings.setTheme');
-    expect(t.store.pickerProps()?.items.filter((i) => 'checked' in i && i.checked).map((i) => i.value)).toEqual(['dark']);
+    expect(t.store.pickerProps()?.items.filter((i) => 'checked' in i && i.checked).map(pickOf)).toEqual([{ kind: 'theme', theme: 'dark' }]);
   });
 
   it('[PROP-06] a property’s values open while another device renames its key: the pick lands on that property (R-127, ADR 125 decision 5)', async () => {
@@ -117,7 +120,7 @@ describe('the pickers (ADR 112)', () => {
     await writtenElsewhere(core, 'property_def', zone, { key: 'region' }); // synced in while it is open
     await store.idle();
     expect(store.pickerProps()).not.toBeNull(); // still the same property's values
-    await store.onPick('set:north');
+    await store.onPick({ kind: 'set', text: 'north' });
     await store.idle();
     expect(await readTask(core, ids[0]!)).toMatchObject({ region: 'north' });
   });
@@ -128,30 +131,30 @@ describe('the pickers (ADR 112)', () => {
     await store.run('property.create', { key: 'effort', name: 'Effort', type: 'duration' });
     await store.run('property.create', { key: 'leave', name: 'Leave', type: 'date' });
     await selectTasks(store, ids);
-    // the property picker's values are ids (ADR 125)
+    // the property picker picks a property by its id (ADR 125)
     const [booked, effort, leave] = [await propertyIdOf(core, 'booked'), await propertyIdOf(core, 'effort'), await propertyIdOf(core, 'leave')];
     await store.run('task.setProperty');
     expect(labels(store)).toContain('Booked');
-    await store.onPick(booked);
+    await store.onPick({ kind: 'property', id: booked });
     expect(labels(store)).toEqual(['Yes', 'No', 'Clear']);
-    await store.onPick('set:Yes');
+    await store.onPick({ kind: 'set', text: 'Yes' });
     expect(store.state.picker).toBeNull();
     expect((await readTask(core, ids[0]!)).booked).toBe(true);
 
     await store.run('task.setProperty');
-    await store.onPick(effort);
-    await store.onPick('set:soon');
+    await store.onPick({ kind: 'property', id: effort });
+    await store.onPick({ kind: 'set', text: 'soon' });
     expect(store.state.picker).not.toBeNull();
-    await store.onPick('set:1h 30m');
+    await store.onPick({ kind: 'set', text: '1h 30m' });
     expect(store.state.picker).toBeNull();
     expect((await readTask(core, ids[0]!)).effort).toBe(90);
 
     await store.run('task.setProperty');
-    await store.onPick(leave); // [UI-47] a date property: the date picker
+    await store.onPick({ kind: 'property', id: leave }); // [UI-47] a date property: the date picker
     expect(labels(store)).toEqual(['Today', 'Tomorrow', 'Next week', 'Clear']);
-    await store.onPick('2026-10-02');
+    await store.onPick({ kind: 'date', date: '2026-10-02' });
     await store.run('task.setProperty');
-    await store.onPick(leave);
+    await store.onPick({ kind: 'property', id: leave });
     expect(calendarDate(store)).toBe('2026-10-02');
   });
 
@@ -160,8 +163,8 @@ describe('the pickers (ADR 112)', () => {
     await selectTasks(store, [ids[0]!]);
     await store.run('task.pinAsView');
     const props = store.pickerProps()!;
-    expect('extra' in props && props.extra?.('Home')).toEqual([{ value: 'new:Home', label: 'New group “Home”' }]);
-    await store.onPick('new:Home');
+    expect('extra' in props && props.extra?.('Home')).toEqual([{ pick: { kind: 'new-group', name: 'Home' }, label: 'New group “Home”' }]);
+    await store.onPick({ kind: 'new-group', name: 'Home' });
     expect(store.state.picker).toBeNull();
     expect(store.state.groups.map((g) => g.name)).toEqual(['Home']);
     await selectTasks(store, [ids[1]!]);

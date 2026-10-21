@@ -2,8 +2,7 @@
 // A keyboard-first picker ([CMD-13]): the shared combobox in a modal dialog. Esc closes it. The date,
 // tag, move and property pickers and the command palette use it.
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
-import { isIsoDate } from '@cinnabar/filter';
-import type { PickerItem } from '../logic/picker';
+import type { PickerItem, PickValue } from '../logic/picker';
 import { computed, ref, watch } from 'vue';
 import Combobox from './Combobox.vue';
 import DatePicker from './DatePicker.vue';
@@ -28,7 +27,7 @@ const props = withDefaults(
   }>(),
   { extra: () => [], search: undefined, multi: false, limit: 50, initialQuery: '', calendar: undefined },
 );
-const emit = defineEmits<{ pick: [value: string]; close: [] }>();
+const emit = defineEmits<{ pick: [value: PickValue]; close: [] }>();
 
 const query = ref(props.initialQuery);
 const open = ref(true);
@@ -36,13 +35,14 @@ watch(open, (o) => {
   if (!o) emit('close');
 });
 // The date typed in the box, if it parses: the calendar shows it.
-const suggested = computed(() => (query.value.trim() ? (props.extra(query.value).find((i) => isIsoDate(i.value))?.value ?? null) : null));
+const dateOf = (i: PickerItem) => ('pick' in i && i.pick.kind === 'date' ? i.pick.date : null);
+const suggested = computed(() => (query.value.trim() ? (props.extra(query.value).map(dateOf).find((d) => d !== null) ?? null) : null));
 
-function onPick(value: string) {
+function onPick(value: PickValue) {
   emit('pick', value);
   if (!props.multi) open.value = false;
 }
-const combobox = ref<{ pick: (value: unknown) => void }>();
+const combobox = ref<{ pick: (value: PickValue) => void }>();
 </script>
 
 <template>
@@ -70,7 +70,7 @@ const combobox = ref<{ pick: (value: unknown) => void }>();
             :today="calendar.today"
             :week-start="calendar.weekStart"
             :suggested="suggested"
-            @pick="(v: string) => combobox?.pick(v)"
+            @pick="(v: string) => combobox?.pick({ kind: 'date', date: v })"
           />
         </Combobox>
       </DialogContent>
