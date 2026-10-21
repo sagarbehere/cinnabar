@@ -335,7 +335,7 @@ async function rename(id: string, edit: Changed<RowEdit>) {
       :focus-key="store.state.quick.focus"
       @input="(t) => store!.quick.type(t)"
       @close="store.quick.close().then(() => list?.focus())"
-      @down="list?.focus(), store.run('selection.down')"
+      @down="list?.focus()"
     />
     <TaskList
       ref="list"
@@ -353,15 +353,12 @@ async function rename(id: string, edit: Changed<RowEdit>) {
       @select="(id, mode) => store!.select(id, mode)"
       @rename="rename"
       @cancel-rename="store.endRename(), focusList()"
-      @edit="(key) => store!.run('task.rename', undefined, store!.on([key]))"
       @open="(id) => store!.openRow(id)"
       @range="(ids) => store!.loadRows(ids)"
       @drag-start="startDrag"
-      @tag="(t) => store!.run('tag.show', { tag: t })"
       :menu="store.contextMenu.value"
       :hide-cursor="!store.state.showCursor"
       @pointer="store.cursorShown(false)"
-      @open-selection="store.run('detail.open')"
       :entry="store.entryRow.value"
       :quick="store.quickEntry.value"
       @entry-submit="(title, values) => store!.entry.submit(title, values)"
@@ -390,8 +387,6 @@ async function rename(id: string, edit: Changed<RowEdit>) {
         :all-done="store.pane.value.bulk.allDone"
         :ids="store.pane.value.bulk.ids"
         :flags="store.pane.value.bulk.flags"
-        @set-property="(ids, id, value) => store!.run('task.setProperty', { id, value }, store!.on(ids))"
-        @set-flag="(ids, field, value) => store!.run('task.setFlag', { field, value }, store!.on(ids))"
       />
       <DetailPane
         v-else-if="store.pane.value?.kind === 'detail'"
@@ -399,11 +394,7 @@ async function rename(id: string, edit: Changed<RowEdit>) {
         :breadcrumb="store.pane.value.detail.breadcrumb"
         :properties="store.pane.value.detail.properties"
         :today="store.state.today"
-        @update="(id, field, value) => (field === 'title' ? store!.run('task.rename', { title: value }, store!.on([id])) : store!.run('task.setNotes', { notes: value }, store!.on([id])))"
-        @set-property="(task, id, value) => store!.run('task.setProperty', { id, value }, store!.on([task]))"
-        @set-flag="(id, f, v) => store!.run('task.setFlag', { field: f, value: v }, store!.on([id]))"
         @edit-fields="store.openSettings('properties')"
-        @tag="(t) => store!.run('tag.show', { tag: t })"
       />
       <HelpPane
         v-else-if="store.pane.value?.kind === 'syntax'"

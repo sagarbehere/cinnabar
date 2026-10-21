@@ -480,8 +480,10 @@ export const SIGNATURES: Signature[] = [
     // ADR 164 (R-148): a store action that only runs a command; its control runs the command itself (`CommandButton`, `CommandSwitch`,
     // `useCommand().run`). The forms: `name: (…) => d.run(…)`, `d.runControl(…)`, `void d.run(…)`, and `d.runThen(…, {})` with no handler
     // (a `runThen` whose handler puts an error under a field is that field's action). Not seen: a block body that only awaits a run.
-    id: 'command-wrapper-action', pattern: /^\s*[\w$]+:\s*(?:async\s+)?\([^)]*\)\s*=>\s*(?:void\s+)?d\.(?:run(?:Control)?\(|runThen\([^;]*,\s*\{\s*\}\s*\))/,
-    scope: ['apps/*/src/state/**/*.ts'], allowed: [],
+    // And in a component of the app, a handler that runs a command it names (`@x="… store.run('…'`); a menu or the palette handing
+    // over a chosen id (`(id) => store.run(id)`) isn't one.
+    id: 'command-wrapper-action', pattern: /^\s*[\w$]+:\s*(?:async\s+)?\([^)]*\)\s*=>\s*(?:void\s+)?d\.(?:run(?:Control)?\(|runThen\([^;]*,\s*\{\s*\}\s*\))|@[\w-]+="[^"]*\bstore!?\.run\('/,
+    scope: ['apps/*/src/state/**/*.ts', 'apps/*/src/**/*.vue'], allowed: [],
     owner: 'the control runs its command: CommandButton, CommandSwitch, or useCommand().run with its value (ADR 164)',
   },
   {

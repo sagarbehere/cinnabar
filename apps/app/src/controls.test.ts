@@ -8,7 +8,7 @@ function setup() {
   const runner = controlRunner<string>({
     run: async (command, ...[args, target]) => void ran.push(`${command} ${JSON.stringify(args)}${target ? ` on ${target}` : ''}`),
     inTrash: () => trashOpen,
-    list: { select: (row) => ran.push(`select ${row}`), target: (row) => `row ${row}` },
+    list: { select: (row) => ran.push(`select ${row}`), target: (keys) => `row ${keys.join(',')}` },
     trash: { select: (row) => ran.push(`select trash ${row}`), target: (row) => `trash row ${row}` },
     view: (id) => (id === 'gone' ? undefined : `view ${id}`),
     justShifted: () => shifted,
@@ -37,6 +37,13 @@ describe('a control runs its command (ADR 101)', () => {
     await runner('view.delete', { view: 'v1' });
     await runner('view.reset', { view: 'gone' });
     expect(ran).toEqual(['view.delete undefined on view v1']);
+  });
+
+  it('[UI-53] with tasks, runs on those tasks, selecting nothing: a pane’s field saves to the tasks it was typed for (ADR 164, ADR 055)', async () => {
+    const { ran, runner } = setup();
+    await runner('task.setNotes', { args: { notes: 'n' }, tasks: ['t1'] });
+    await runner('task.setFlag', { args: { field: 'inbox', value: true }, tasks: ['t1', 't2'] });
+    expect(ran).toEqual(['task.setNotes {"notes":"n"} on row t1', 'task.setFlag {"field":"inbox","value":true} on row t1,t2']);
   });
 
   it('[CMD-33] a guarded click at the same spot right after a row left is ignored; elsewhere, or later, it runs', async () => {

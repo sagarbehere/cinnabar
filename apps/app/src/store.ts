@@ -178,7 +178,7 @@ export async function createAppStore(o: AppOptions) {
   /** [UI-61] A control's click (ADR 101): its command, on its row when it has one (a list row, or the Trash's). */
   const runControl = controlRunner<Target>({
     run, inTrash: () => state.screen === 'trash', justShifted, sameSpotPx: SAME_SPOT_PX,
-    list: { select: (row) => select(row, 'replace'), target: (row) => on([row]) },
+    list: { select: (row) => select(row, 'replace'), target: on }, // a row's tasks, or a control's (ADR 164)
     trash: { select: trashActions.select, target: (row) => onTrashRow(now(), row) },
     view: (id) => viewTarget(state.views, id), // [UI-58] ADR 104
   });

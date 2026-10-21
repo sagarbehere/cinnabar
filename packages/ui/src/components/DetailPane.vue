@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // [UI-05] 408px, collapsible: breadcrumb, serif title (26px), notes, Do date/Due/Deadline/Tags,
 // Properties with "Edit fields", and a footer naming the last editor.
-import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField, type PropId, type Status } from '@cinnabar/filter';
+import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField, type Status } from '@cinnabar/filter';
 import { ref } from 'vue';
 import { useDraft } from '../logic/draft';
 import { paneText } from '../logic/fields';
 import { tagLinkTitle } from '../logic/format';
+import { useCommand } from '../logic/key-hints';
 import { useEnterKey } from '../logic/keymap';
 import Checkbox from './Checkbox.vue';
 import CommandButton from './CommandButton.vue';
@@ -35,16 +36,9 @@ interface DetailTask {
 }
 
 const props = defineProps<{ task: DetailTask; breadcrumb: string[]; properties: PropertyField[]; today: string }>();
-const emit = defineEmits<{
-  /** ADR 055: with the id of the task it was typed for, so it is saved there whatever is selected by then. */
-  update: [id: string, field: 'title' | 'notes', value: string];
-  'set-property': [id: string, property: PropId, value: unknown];
-  /** Sets the task's own yes/no value; null inherits again. */
-  'set-flag': [id: string, field: FlagField, value: boolean | null];
-  'edit-fields': [];
-  /** [UI-66] A tag was clicked: show its tasks. */
-  tag: [tag: string];
-}>();
+const emit = defineEmits<{ 'edit-fields': [] }>();
+// ADR 164: each field runs its command on the task it was typed for (ADR 055), whatever is selected by then.
+const { run } = useCommand();
 
 /**
  * [UI-53] A refresh or a synced edit doesn't overwrite a field being typed in; ADR 055: what was typed is saved
@@ -53,7 +47,7 @@ const emit = defineEmits<{
 const fieldDraft = (field: 'title' | 'notes') => useDraft({
   source: () => (field === 'title' ? props.task.title : props.task.notes ?? ''),
   key: () => props.task.id,
-  save: (text, id) => emit('update', id, field, text),
+  save: (text, id) => void (field === 'title' ? run('task.rename', { args: { title: text }, tasks: [id] }) : run('task.setNotes', { args: { notes: text }, tasks: [id] })), // ADR 164
 });
 const title = fieldDraft('title');
 const notes = fieldDraft('notes');
@@ -95,13 +89,13 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
     <div class="fields">
       <DateFieldRow v-for="f in DATE_FIELDS" :key="f" :field="f" :value="task[f]" :today="today" :from="task.inherited?.[f]" />
       <FieldRow v-for="f in (task.flags ? FLAG_FIELDS : [])" :key="f" :label="paneText(f).row">
-        <FlagSelect v-if="task.flags" :field="f" :own="task.flags[f].own" :follow="task.flags[f].follow" @set="(v) => emit('set-flag', task.id, f, v)" />
+        <FlagSelect v-if="task.flags" :field="f" :own="task.flags[f].own" :follow="task.flags[f].follow" @set="(v) => run('task.setFlag', { args: { field: f, value: v }, tasks: [task.id] })" />
         <InheritedFrom v-if="task.flags?.[f].own === null && task.flags[f].from" :name="task.flags[f].from" />
       </FieldRow>
       <FieldRow :label="paneText('tags').row">
         <!-- [UI-66] Each tag is a link to its tasks; "+" (or "Add tags") opens the tag picker. -->
         <span v-if="task.tags.length" class="tags">
-          <button v-for="t in task.tags" :key="t" type="button" class="tag" :title="tagLinkTitle(t)" @click="emit('tag', t)">#{{ t }}</button>
+          <button v-for="t in task.tags" :key="t" type="button" class="tag" :title="tagLinkTitle(t)" @click="run('tag.show', { args: { tag: t } })">#{{ t }}</button>
           <CommandButton command="task.setTags" label="Add or remove tags" icon class="add-tag bare-button">
             <Icon name="plus" :size="14" />
           </CommandButton>
@@ -118,7 +112,7 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
     </div>
     <div class="fields">
       <FieldRow v-for="p in properties" :key="p.id" :label="p.name">
-        <PropertyEditor :field="p" :subject="[task.id]" @set="(v, [id]) => emit('set-property', id!, p.id, v)" />
+        <PropertyEditor :field="p" :subject="[task.id]" @set="(v, typedFor) => run('task.setProperty', { args: { id: p.id, value: v }, tasks: typedFor })" />
       </FieldRow>
     </div>
 

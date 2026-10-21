@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { chipTitle, type Chip } from '../logic/format';
+import { useCommand } from '../logic/key-hints';
 import Icon from './Icon.vue';
 
 defineProps<{ chip: Chip }>();
-const emit = defineEmits<{ tag: [tag: string] }>();
+const { run } = useCommand(); // [UI-66] ADR 164: a tag chip runs tag.show itself
 </script>
 
 <template>
@@ -12,7 +13,7 @@ const emit = defineEmits<{ tag: [tag: string] }>();
   <!-- [UI-66] A link to the tag's tasks. The click stops here: it doesn't select the row or open the task. -->
   <button
     v-else-if="chip.kind === 'tag'" type="button" tabindex="-1" class="tag" :title="chip.label"
-    @click.stop="chip.tag !== undefined && emit('tag', chip.tag)" @dblclick.stop
+    @click.stop="chip.tag !== undefined && run('tag.show', { args: { tag: chip.tag } })" @dblclick.stop
   >
     {{ chip.text }}
   </button>

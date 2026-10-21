@@ -10,8 +10,9 @@ export function controlRunner<T>(o: {
   run: <K extends CommandId>(command: K, ...rest: ArgsThen<K, T>) => Promise<void>;
   /** Whether the Trash is open: a row is then one of its rows. */
   inTrash: () => boolean;
-  /** Selecting a row (queued, so before the command), and the target that is that row. */
-  list: { select: (row: string) => unknown; target: (row: string) => T };
+  /** Selecting a row (queued, so before the command); the target that is these rows' tasks (a row's, or a control's `tasks`, ADR 164). */
+  list: { select: (row: string) => unknown; target: (keys: readonly string[]) => T };
+  /** A Trash row: selecting it, and the target that is that row. */
   trash: { select: (row: string) => unknown; target: (row: string) => T };
   /** The target that is a view, as if it were open; none when that view is gone. */
   view: (id: string) => T | undefined;
@@ -31,15 +32,19 @@ export function controlRunner<T>(o: {
   // say `args` suit `command` here; `CommandButton`'s props check what it is given. The command then fails, and the
   // queue reports it like any failed command.
   const run = <K extends CommandId>(command: K, args: CommandArgs[K] | undefined, target?: T) => o.run(command, ...([args, target] as unknown as ArgsThen<K, T>));
-  return (command, { args, row, view, guardAt }) => {
+  return (command, { args, row, view, tasks, guardAt }) => {
     if (guardAt && guarded(guardAt)) return undefined;
     if (view !== undefined) {
       const target = o.view(view);
       return target === undefined ? undefined : run(command, args, target);
     }
+    if (tasks !== undefined) return run(command, args, o.list.target(tasks)); // ADR 164: those tasks, not the selection
     if (row === undefined) return run(command, args);
-    const rows = o.inTrash() ? o.trash : o.list;
-    rows.select(row);
-    return run(command, args, rows.target(row));
+    if (o.inTrash()) {
+      o.trash.select(row);
+      return run(command, args, o.trash.target(row));
+    }
+    o.list.select(row);
+    return run(command, args, o.list.target([row]));
   };
 }

@@ -29,6 +29,8 @@ export interface ControlRun<K extends CommandId = CommandId> {
   row?: string;
   /** The view it acts on, as if that view were open (Settings → Views, ADR 104). */
   view?: string;
+  /** ADR 164: the tasks it acts on, by id or by their rows' keys, instead of the selection (a pane's field saves to the tasks it was typed for, ADR 055). */
+  tasks?: readonly string[];
   /** [CMD-33] Where the click was, for the list checkbox's guard against a row that slid under the pointer. */
   guardAt?: { x: number; y: number };
 }

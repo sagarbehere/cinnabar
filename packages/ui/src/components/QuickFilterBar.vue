@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // [UI-59] The quick filter (ADR 030): a tinted bar between the header and the list while it's on.
-import { useKeyHint } from '../logic/key-hints';
+import { useCommand, useKeyHint } from '../logic/key-hints';
 import { QUICK_FILTER_KEYS } from '@cinnabar/core';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
 import { nextTick, onMounted, ref, watch } from 'vue';
@@ -20,7 +20,9 @@ const props = defineProps<{
   /** Changes when the field should take the focus again (`F` while it's open); 0: opened without taking it ([UI-66]). */
   focusKey: number;
 }>();
+/** `down`: ↓ moved into the list, whose selection it moves (`selection.down`, run here, ADR 164); the app gives the list the focus. */
 const emit = defineEmits<{ input: [text: string]; close: []; down: [] }>();
+const { run } = useCommand();
 
 const field = ref<HTMLInputElement | null>(null);
 const focus = () => nextTick(() => field.value?.focus());
@@ -28,7 +30,7 @@ onMounted(() => props.focusKey > 0 && focus());
 watch(() => props.focusKey, focus);
 
 // [UI-59] Its field's keys (ADR 102, `QUICK_FILTER_KEYS`): Esc closes it, ↓ goes down to the list.
-useFieldKeys('field', () => field.value, bindKeys(QUICK_FILTER_KEYS, { close: () => () => emit('close'), down: () => () => emit('down') }));
+useFieldKeys('field', () => field.value, bindKeys(QUICK_FILTER_KEYS, { close: () => () => emit('close'), down: () => () => (emit('down'), run('selection.down', {})) }));
 const hint = useKeyHint(); // [UI-61]
 </script>
 

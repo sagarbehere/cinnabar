@@ -2,8 +2,9 @@
 // [UI-51] The detail pane for several selected tasks: the fields they can share, "Mixed" where
 // they differ, and actions for all of them. Choosing a value applies it to every one ([CMD-25]).
 import { completeTasksTitle, deleteTasksTitle, selectedTasksText } from '@cinnabar/core';
-import type { DateField, FlagField, PropId } from '@cinnabar/filter';
+import type { DateField, FlagField } from '@cinnabar/filter';
 import { paneText } from '../logic/fields';
+import { useCommand } from '../logic/key-hints';
 import CommandButton from './CommandButton.vue';
 import DateFieldRow from './DateFieldRow.vue';
 import FieldRow from './FieldRow.vue';
@@ -36,10 +37,8 @@ defineProps<{
   flags: readonly { field: FlagField; own: boolean | null; mixed: boolean; follow: string }[];
   allDone: boolean;
 }>();
-const emit = defineEmits<{
-  'set-property': [ids: readonly string[], property: PropId, value: unknown];
-  'set-flag': [ids: readonly string[], field: FlagField, value: boolean | null];
-}>();
+// ADR 164: a field runs its command on the tasks it was typed for (ADR 055), not on the selection.
+const { run } = useCommand();
 // [UI-61] Each control runs the command its tooltip names (ADR 101); the tags' opens the tag picker (ADR 064); the dates' are `DateFieldRow`'s.
 </script>
 
@@ -57,7 +56,7 @@ const emit = defineEmits<{
         </CommandButton>
       </FieldRow>
       <FieldRow v-for="f in flags" :key="f.field" :label="paneText(f.field).row">
-        <FlagSelect :field="f.field" :own="f.own" :mixed="f.mixed" :follow="f.follow" @set="(v) => emit('set-flag', ids, f.field, v)" />
+        <FlagSelect :field="f.field" :own="f.own" :mixed="f.mixed" :follow="f.follow" @set="(v) => run('task.setFlag', { args: { field: f.field, value: v }, tasks: ids })" />
       </FieldRow>
     </div>
 
@@ -68,7 +67,7 @@ const emit = defineEmits<{
           :field="p.mixed ? { ...p, value: null, display: null } : p"
           :mixed="p.mixed"
           :subject="ids"
-          @set="(v, typedFor) => emit('set-property', typedFor, p.id, v)"
+          @set="(v, typedFor) => run('task.setProperty', { args: { id: p.id, value: v }, tasks: typedFor })"
         />
       </FieldRow>
     </div>

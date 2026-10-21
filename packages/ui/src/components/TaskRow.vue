@@ -48,8 +48,6 @@ const emit = defineEmits<{
   rename: [edit: Changed<RowEdit>];
   'cancel-rename': [];
   open: [];
-  /** [UI-66] A tag chip was clicked. */
-  tag: [tag: string];
 }>();
 
 const field = ref<InstanceType<typeof EntryField>>();
@@ -129,7 +127,7 @@ useFieldKeys('row-editor', () => field.value?.$el as Element | undefined, editKe
       <span v-if="badge" class="badge cell">{{ badge }}</span>
       <span v-if="linger" class="destination cell">→ {{ linger.destination }}</span>
       <span v-if="!editing" class="spacer" />
-      <span v-if="chips.length && !editing" class="chips cell"><Chip v-for="(c, i) in chips" :key="i" :chip="c" @tag="(t) => emit('tag', t)" /></span>
+      <span v-if="chips.length && !editing" class="chips cell"><Chip v-for="(c, i) in chips" :key="i" :chip="c" /></span>
     </span>
     <span v-if="linger" class="cell"><LingerRing :running="linger.startedAt !== null" :started-at="linger.startedAt" :duration-ms="linger.durationMs" /></span>
   </div>

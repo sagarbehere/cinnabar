@@ -100,6 +100,26 @@ describe('ownership signatures (ADR 046)', () => {
     expect(ids.sort()).toEqual(['command-context-by-hand', 'detached-doc-comment', 'exception-without-reason', 'fixture-date-literal', 'stacked-doc-comment', 'suppression-without-reason', 'temp-dir-by-hand', 'test-name-apostrophe', 'test-storage']);
   });
 
+  it('a store action or an App handler that only runs a command: every form, not a menu handing over its chosen id (ADR 164)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'command-wrapper-action');
+    const state = [
+      "    exportData: () => d.run('data.export'),",
+      "    pin: (id: string, pinned: boolean) => d.runControl(pinned ? 'view.pin' : 'view.unpin', { view: id }),",
+      "    weekStart: (day: number) => d.runThen('settings.setWeekStart', { day }, {}),",
+      "    open: async () => void d.run('x.y'),",
+      "    rename: (n: string) => d.runThen('tag.rename', { n }, { field: (p) => (s.error = p) }),",
+      "      await d.run('task.setProperty', { id, value }, p.target);",
+    ].join('\n');
+    expect(scanFile('apps/app/src/state/x.ts', state, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+    const vue = [
+      `      @open-selection="store.run('detail.open')"`,
+      `        @tag="(t) => store!.run('tag.show', { tag: t })"`,
+      `      @command="(id) => store!.run(id)"`,
+      `      @down="list?.focus()"`,
+    ].join('\n');
+    expect(scanFile('apps/app/src/App.vue', vue, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+  });
+
   it('the app and ui never call storage.query or storage.mutate, with or without type arguments (R-15)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'storage-outside-core');
     const text = [

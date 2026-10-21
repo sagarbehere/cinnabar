@@ -6,7 +6,7 @@ import { useVirtualizer } from '@tanstack/vue-virtual';
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import { domIdOfKey, taskOfKey, type ListRow, type RowData } from '../logic/rows';
 import { DOUBLE_CLICK_MS, DRAG_START_PX, LINGER_MS } from '../logic/timing';
-import { useKeyText } from '../logic/key-hints';
+import { useCommand, useKeyText } from '../logic/key-hints';
 import { bindKeys, everyKey, useFieldKeys } from '../logic/keymap';
 import type { MenuItem } from '../logic/menu';
 import { entryTaskOf, type QuickContext, type RowOwn } from '../logic/quick-entry';
@@ -51,8 +51,6 @@ const emit = defineEmits<{
   /** A row was clicked: its key, since a parent can appear in several date groups ([FILT-14]). */
   select: [key: string, mode: 'replace' | 'extend' | 'toggle'];
   rename: [id: string, edit: Changed<RowEdit>];
-  /** [UI-69] A second click on the one selected task's title: open the row editor. */
-  edit: [key: string];
   'cancel-rename': [];
   /** A row was double-clicked: its key. */
   open: [key: string];
@@ -64,17 +62,16 @@ const emit = defineEmits<{
   'entry-end': [title: string, values?: QuickValues];
   /** [UI-31] The list was clicked: hide the keyboard cursor until the next key. */
   pointer: [];
-  /** [UI-55] A double-click inside a selection of several: open the pane for all of them. */
-  'open-selection': [];
   /** [UI-50] A row was right-clicked (its key): select it unless it's already in the selection. */
   context: [key: string];
   /** [UI-50] A menu item was chosen: its command id. */
   command: [id: BareCommandId];
   /** A task row was dragged past the threshold; the app follows the pointer from here. */
   'drag-start': [id: string, event: PointerEvent];
-  /** [UI-66] A tag chip was clicked. */
-  tag: [tag: string];
 }>();
+// ADR 164: a gesture that runs a command runs it here: a double-click inside several selected opens their pane ([UI-55]);
+// a second click on the one selected task's title opens its row editor ([UI-69]).
+const { run } = useCommand();
 
 type EntryRow = { kind: 'entry'; key: string; depth: number };
 /** The rows as drawn: the list's rows plus the entry row while creating tasks ([CMD-27]). */
@@ -183,7 +180,7 @@ function onOpen(key: string) {
   cancelEdit();
   if (reduceTimer) {
     cancelReduce();
-    emit('open-selection');
+    run('detail.open', {});
   } else emit('open', key);
 }
 /** [UI-54] Whether the drawn row above / below is also selected (rows then join into one block). */
@@ -199,7 +196,7 @@ const onSelect = (key: string, e: MouseEvent) => {
   if (wantsEdit(key, e)) {
     editTimer = setTimeout(() => {
       editTimer = null;
-      emit('edit', key);
+      run('task.rename', { tasks: [key] });
     }, props.doubleClickMs ?? DOUBLE_CLICK_MS);
   }
   flushReduce();
@@ -413,7 +410,6 @@ const entryHintId = useId();
           @rename="(e: Changed<RowEdit>) => r.row.kind === 'task' && emit('rename', r.row.id, e)"
           @cancel-rename="emit('cancel-rename')"
           @open="r.row.kind === 'task' && onOpen(r.row.key)"
-          @tag="(t: string) => emit('tag', t)"
         />
       </div>
       <div
