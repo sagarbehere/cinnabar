@@ -4,7 +4,7 @@ import {
   type Condition, type Filter, type Literal, type Op, type RelDate, type RelRange, type Value,
 } from './ast';
 import { formatDuration } from './durations';
-import { formatYesNo, isTagWord } from './literals';
+import { formatNumber, formatYesNo, isTagWord } from './literals';
 import { findField, isTextType, KEYWORDS, type FieldInfo, type SchemaContext } from './fields';
 
 /** `symbols`: the pill's look ([VIEW-04], ADR 119): ` · ` for `&`, `≤ ≥ ≠`, token by token, so a quoted string is never touched. */
@@ -89,7 +89,7 @@ function value(v: Value | undefined, field: FieldInfo): string {
 
 function literal(v: Literal, field: FieldInfo): string {
   if (typeof v === 'boolean') return formatYesNo(v); // [PROP-21]
-  if (typeof v === 'number') return field.type === 'duration' ? formatDuration(v) : String(v);
+  if (typeof v === 'number') return field.type === 'duration' ? formatDuration(v) : formatNumber(v);
   if (field.type === 'select' || field.type === 'multi_select') {
     const label = optionLabel(v, field);
     return label === null ? `id:${quote(v)}` : word(label);

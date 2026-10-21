@@ -1,3 +1,6 @@
+import { parseFilter } from '@cinnabar/filter';
+import { schema } from '@cinnabar/filter/testing';
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { DURATION_EXAMPLE, formatValue, notAValue, notAValueNote, parseValue } from './values';
 
@@ -24,6 +27,16 @@ describe('the value codec', () => {
     expect(parseValue(def('multi_select'), 'High, nope')).toBeUndefined();
     expect(parseValue(def('text'), '  as typed ')).toBe('  as typed '); // review F3: text keeps its spaces
     expect(formatValue(def('multi_select'), 'o1')).toBe('High'); // review F1: one id, as a rule holds it
+  });
+
+  it('[PROP-20] a typed number is the filter grammar’s form only: what reads as a number is what `points = …` filters on (Q70, R-130)', () => {
+    for (const t of ['12', '-3', '2.5', '0', '007']) expect(parseValue(def('number'), t), t).toBe(Number(t));
+    for (const t of ['.5', '1.', '+5', '1e3', '0x10', '0b101', '-', '1.2.3', 'Infinity']) expect(parseValue(def('number'), t), t).toBeUndefined();
+    const text = fc.stringMatching(/^[-+.0-9eExb]{1,6}$/);
+    fc.assert(fc.property(text, (t) => {
+      const filtered = parseFilter(`points = ${t}`, schema);
+      expect(parseValue(def('number'), t), t).toBe(filtered.ok && 'field' in filtered.filter ? filtered.filter.value : undefined);
+    }));
   });
 
   it('[UI-75] [UI-13] the chip style: nothing when empty, a yes/no by its name; the edit style: empty is ""', () => {

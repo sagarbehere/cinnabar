@@ -92,7 +92,7 @@ export {
   parentFromColumn,
   typeLabel,
 } from './fields';
-export { findOption, formatYesNo, literalProblem, normalizeTag, parseYesNo, tagProblem } from './literals';
+export { findOption, formatNumber, formatYesNo, literalProblem, normalizeTag, parseNumber, parseYesNo, tagProblem } from './literals';
 export { formatConditionValue, formatFilter } from './format';
 export { applyChanges, type Change, type InvertContext, invertFilter } from './invert';
 export { parseFilter, readConditionValue } from './parse';

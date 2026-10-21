@@ -168,7 +168,7 @@ Six of the eight structural findings are Phase 5 scope. The two that are Phase 4
 - **Lesson:** near lesson 4 and R-70 ("two 'changed' rules"); the `changed-brand` signature guards the *patch*, not the *question*.
 
 #### R-130 Typed numbers are read by two rules: the value codec takes `0x10`, `1e3` and `.5`, the filter grammar refuses them
-- **Status:** open
+- **Status:** done, 2026-10-21 (Q70 a; ADR 071 decision 6; [PROP-20]): filter's `parseNumber` (the grammar's `Number` form) is the codec's number reader; `.5`, `+5`, `1e3`, `0x10` are not numbers. Swept the writing side too: `formatNumber` writes an exponent out in full (`1e-7` → `0.0000001`), for the codec and the filter formatter, which wrote `String(n)`, a form neither reads. Tests: `values.test.ts` (a property test: the codec reads a number exactly when `points = …` parses one), `literals.test.ts` (every double reads back from `formatNumber`).
 - **Reviewers:** C-6.
 - **Severity:** debt. One property's values read differently depending on where they are typed.
 - **Evidence:** `packages/core/src/values.ts:35`: `number: (t) => (t !== '' && Number.isFinite(Number(t)) ? Number(t) : undefined)`, so `0x10` → 16, `0b101` → 5, `1e3` → 1000, `.5` → 0.5. The grammar: `packages/filter/src/grammar.peggy:123-124`, `"-"? [0-9]+ ("." [0-9]+)?`. Quick entry reads through the codec (`packages/core/src/quick-entry.ts:150`), so `/estimate 0x10` stores 16 while the filter `estimate = 0x10` doesn't parse.

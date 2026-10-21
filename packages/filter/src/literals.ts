@@ -19,6 +19,20 @@ export function tagProblem(tag: string): string | null {
   return /\s/.test(bad) ? 'a space' : `“${bad}”`;
 }
 
+/** [PROP-20] A typed number in the filter grammar's form only (its `Number`; Q70, ADR 071): digits, with a leading minus and a decimal part if any. */
+const NUMBER = /^-?[0-9]+(?:\.[0-9]+)?$/;
+export const parseNumber = (text: string): number | undefined => (NUMBER.test(text) ? Number(text) : undefined);
+/** [PROP-20] A number as `parseNumber` reads it back: JavaScript's own text, with an exponent (`1e-7`, `1e+21`) written out in full. */
+export function formatNumber(n: number): string {
+  const s = String(n);
+  const m = /^(-?)(\d)(?:\.(\d+))?e([+-]\d+)$/.exec(s);
+  if (!m) return s;
+  const [, sign = '', int = '', frac = '', exp = ''] = m;
+  const e = Number(exp);
+  // String() uses an exponent only from 1e21 up (more places than digits) and below 1e-6.
+  return e > 0 ? `${sign}${int}${frac.padEnd(e, '0')}` : `${sign}0.${'0'.repeat(-e - 1)}${int}${frac}`;
+}
+
 /** [PROP-21] Typed yes/no: "yes", "no", "true", "false", in any case; undefined for anything else. */
 export function parseYesNo(text: string): boolean | undefined {
   const t = text.trim().toLowerCase();

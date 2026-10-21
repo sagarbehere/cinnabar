@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { formatFilter } from './format';
-import { findOption, literalProblem, normalizeTag, tagProblem } from './literals';
+import { findOption, formatNumber, literalProblem, normalizeTag, parseNumber, tagProblem } from './literals';
 import { parseFilter } from './parse';
 
 // R-03, ADR 071: literal and tag syntax have one owner, here.
@@ -56,5 +56,14 @@ describe('literals', () => {
     expect(findOption(opts, 'HIGH')).toBeUndefined(); // two loose matches: ambiguous
     expect(findOption(opts, ' very  LOW ')?.id).toBe('c');
     expect(findOption(opts, 'medium')).toBeUndefined();
+  });
+});
+
+describe('numbers (Q70, R-130)', () => {
+  it('[PROP-20] every number is written in the one form that reads back to it, an exponent written out', () => {
+    expect([1e-7, 1e21, -1.5e-10, 123e25, 0.5, -0, 42].map(formatNumber)).toEqual(['0.0000001', '1000000000000000000000', '-0.00000000015', '1230000000000000000000000000', '0.5', '0', '42']);
+    fc.assert(fc.property(fc.double({ noNaN: true, noDefaultInfinity: true }), (n) => {
+      expect(parseNumber(formatNumber(n)), String(n)).toBe(n === 0 ? 0 : n); // -0 reads back as 0
+    }));
   });
 });

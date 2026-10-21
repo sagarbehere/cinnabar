@@ -1,7 +1,7 @@
 // [PROP-15] [PROP-20] [PROP-21] [UI-13] [UI-75] The one value codec (R-02, ADR 071): text read as a value
 // of a property's type, and a value shown as text. Every place a value is typed or shown uses it: the panes,
 // the property picker, quick entry, the rule editor, converting values, the chips.
-import { findOption, formatDuration, formatYesNo, isIsoDate, parseDuration, parseYesNo, type SelectOption } from '@cinnabar/filter';
+import { findOption, formatDuration, formatNumber, formatYesNo, isIsoDate, parseDuration, parseNumber, parseYesNo, type SelectOption } from '@cinnabar/filter';
 import type { PropertyDef } from './query';
 
 /** [PROP-20] The durations shown as examples wherever one is typed (the panes, the picker, a rule). */
@@ -35,7 +35,7 @@ const option = (options: readonly SelectOption[], s: string) => findOption(optio
 /** One reader per type ([PROP-20]): undefined when the text isn't a value of the type. */
 const READ: Record<string, Reader> = {
   text: asText, long_text: asText, url: asText,
-  number: (t) => (t !== '' && Number.isFinite(Number(t)) ? Number(t) : undefined),
+  number: (t) => parseNumber(t),
   duration: (t) => parseDuration(t),
   date: (t) => (isIsoDate(t) ? t : undefined),
   boolean: (t) => parseYesNo(t),
@@ -72,6 +72,7 @@ const WRITE: Record<string, Writer> = {
   // A list of option ids; one id alone (a rule adds or removes one option) reads as a list of one.
   multi_select: (v, p) => (Array.isArray(v) ? v : [v]).map((id) => label(p, id)).join(', '),
   duration: (v) => formatDuration(Number(v)),
+  number: (v) => (typeof v === 'number' ? formatNumber(v) : String(v)), // a stored value of another type is shown as it is
   boolean: (v, p, chip) => (chip ? (v === true ? (p.name ?? null) : null) : formatYesNo(v === true)),
 };
 

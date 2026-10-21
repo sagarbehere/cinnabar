@@ -15,6 +15,7 @@ A property value is turned into text, and text into a value, in six or more plac
 3. **Literal and tag syntax** (R-03): `filter` owns them, since [DATA-38] defines tags by the filter language: `literalProblem(type, value, options)`, `TAG_CHARS`, `tagProblem`, `normalizeTag`; core wraps them to throw `CoreError`.
 4. **One value codec in core** (R-02): `parseValue(def, text, …)` and `formatValue(def, value, { style })`, grown from `valueFromText`/`valueToText`; quick entry, the rule editor, the panes, the picker and the chips call it. Select options are found by one `findOption` in `filter`.
 5. (a) Built in this order, one unit each: durations; literal and tag syntax; yes/no (with bugs 1 and 2, and R-10's yes/no part); the codec at every entry point; R-07's types. (b) The fixture gets a yes/no property, **Urgent** (`urgent`), set on two tasks, so E2E tests and the stories can show it; the Settings → Properties snapshots change by one row.
+6. **Numbers** (Q70, R-130; added 2026-10-21 under the owner's delegation of 2026-10-20): a typed number is the filter grammar's form only, digits with an optional leading minus and decimal part (`12`, `-3`, `2.5`); `.5`, `1.`, `+5`, `1e3` and `0x10` are not numbers. One `parseNumber` in `filter`'s literal syntax, read by the codec; a property test holds it to the grammar ([PROP-20]).
 
 ### What makes each rule true
 
