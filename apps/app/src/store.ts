@@ -133,7 +133,7 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- commands; what they reach above them is connected below (ADR 159 decision 2)
 
   const { now, on, context, run, runKey, runNow, runThen, runThenNow, idle, saveRowEdit, answerAsk, connect, viewCommands } = createCommands({
-    state, core, registry, undo, schema, view, enqueue, changes, toasts, problemOf, download: o.download, textFocused: o.textFocused, paneShown, closeScreen,
+    state, core, registry, undo, schema, view, listRows, enqueue, changes, toasts, problemOf, download: o.download, textFocused: o.textFocused, paneShown, closeScreen,
     lingering: { lingers, matchedInView, lingerIfLeft, lingerIfElsewhere }, openView, selectNow, loadRows, setExpanded,
   });
 

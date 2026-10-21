@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { DrawnRow } from './drawn';
 import { propertyByKey } from './query';
 import { createProperty, renamePropertyKey } from './operations/properties';
 import { dropTasks, indentTasks, moveAmongSiblings, moveTasks, outdentTasks } from './operations/tasks';
@@ -371,6 +372,44 @@ async function tops(t: Awaited<ReturnType<typeof testCore>>, titles: readonly st
   for (const title of titles) ids[title] = await t.task({ title });
   return ids;
 }
+
+/** The list's rows as drawn: top-level tasks by title, in the order given (ADR 166). */
+const drawnAs = (id: Record<string, string | undefined>, titles: readonly string[]): DrawnRow[] => titles.map((title) => ({ kind: 'task', id: id[title] as string, depth: 0 }));
+
+describe('the drawn order, in a view not sorted by hand (ADR 166, Q79, R-175)', () => {
+  it('[CMD-08] in a list drawn newest first, indent puts a task under the one drawn above it, not the stored one', async () => {
+    const t = await testCore();
+    const id = await tops(t, ['A', 'B', 'C']); // stored A, B, C; the Inbox draws C, B, A
+    await inTx(t.ctx, (tx) => indentTasks(tx, t.ctx, { ids: [id.B as string], drawn: drawnAs(id, ['C', 'B', 'A']) }));
+    expect(await childTitles(t, id.C as string)).toEqual(['B']);
+    await expect(inTx(t.ctx, (tx) => indentTasks(tx, t.ctx, { ids: [id.C as string], drawn: drawnAs(id, ['C', 'A']) }))).rejects.toThrow('There’s no task above to indent under.');
+  });
+
+  it('[CMD-09] ⌥↑ moves past the sibling drawn above, passing one the view hides', async () => {
+    const t = await testCore();
+    const id = await tops(t, ['A', 'Hidden', 'B']);
+    await inTx(t.ctx, (tx) => moveAmongSiblings(tx, t.ctx, { id: id.B as string, direction: -1, manualSort: true, drawn: drawnAs(id, ['A', 'B']) }));
+    expect(await childTitles(t, null)).toEqual(['B', 'A', 'Hidden']);
+  });
+
+  it('[CMD-08] a sibling the view hides is never the new parent', async () => {
+    const t = await testCore();
+    const id = await tops(t, ['A', 'Hidden', 'B']);
+    await inTx(t.ctx, (tx) => indentTasks(tx, t.ctx, { ids: [id.B as string], drawn: drawnAs(id, ['A', 'B']) }));
+    expect(await childTitles(t, id.A as string)).toEqual(['B']);
+  });
+
+  it('[CMD-11] [CMD-08] a block moves, and outdents, in the order drawn, whatever order it was selected in', async () => {
+    const t = await testCore();
+    const id = await tops(t, ['P', 'A', 'B', 'C']);
+    const drawn = drawnAs(id, ['P', 'C', 'A', 'B']);
+    await inTx(t.ctx, (tx) => moveTasks(tx, t.ctx, { ids: [id.A as string, id.B as string, id.C as string], parent: id.P as string, drawn }));
+    expect(await childTitles(t, id.P as string)).toEqual(['C', 'A', 'B']);
+    const under: DrawnRow[] = [{ kind: 'task', id: id.P as string, depth: 0 }, ...['A', 'C', 'B'].map((title) => ({ kind: 'task' as const, id: id[title] as string, depth: 1 }))];
+    await inTx(t.ctx, (tx) => outdentTasks(tx, t.ctx, { ids: [id.B as string, id.A as string, id.C as string], drawn: under }));
+    expect(await childTitles(t, null)).toEqual(['P', 'A', 'C', 'B']); // drawn A, C, B: stored C, A, B
+  });
+});
 
 describe('several tasks at once (OQ-20, ADR 081)', () => {
   it('[CMD-08] indenting B and C puts both under A, in order, whatever order they were selected in', async () => {

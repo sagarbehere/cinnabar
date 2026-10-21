@@ -831,7 +831,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lesson 2 (a contract changed in one layer: the agent's went to deltas, the command's kept the whole list).
 
 #### R-175 [CMD-08] and [CMD-11] say "as the list draws them"; the code uses stored order
-- **Status:** open
+- **Status:** done, 2026-10-21: ADR 166 (Q79): a command's target pins the list's rows as drawn; `movingBlock`, `moveTasks`, `dropTasks`, `indentTasks` and `outdentTasks` order the block by them, and indent goes under `drawnNeighbour` (`packages/core/src/drawn.ts`); with no list (the agent), stored order. Tests: `drawn.test.ts`, `tasks.test.ts` (the drawn order), `commands.test.ts` (Tab in the Inbox); D23.
 - **Reviewers:** S-4.
 - **Severity:** minor.
 - **Evidence:** spec `docs/spec/commands.md:66`, `:72`; [TREE-06] at `docs/spec/hierarchy.md:21`. `movingBlock` orders by `order_key` (`packages/core/src/ordering.ts:154-173`), though its doc comment says "as the list draws them"; `indentTasks` takes the previous sibling by `order_key` (`packages/core/src/operations/tasks.ts:305-312`); the commands pass no sort (`packages/core/src/commands/defaults.ts:155`, `:222`, `:345`). In a field-sorted view (Inbox by created date, Upcoming, Logbook), Tab can indent under a task drawn below.

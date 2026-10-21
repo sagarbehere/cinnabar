@@ -82,7 +82,7 @@
 | [078](078-the-full-run-keeps-traces-of-slower-webkit-tests.md) | The full run keeps the traces of WebKit tests that came out SLOWER | accepted; superseded by 134 |
 | [079](079-the-snapshot-run-is-parallel.md) | The snapshot run is parallel | accepted; superseded by 134 |
 | [080](080-undo-under-sync.md) | Undo under sync: undoing a creation removes it for good; undo skips what changed since (R-52) | accepted; amended by 089 |
-| [081](081-order-keys-under-sync.md) | Order keys under sync: no twins, twins re-keyed, several tasks move as one block in order (R-49, OQ-20) | accepted; amended by 157 |
+| [081](081-order-keys-under-sync.md) | Order keys under sync: no twins, twins re-keyed, several tasks move as one block in order (R-49, OQ-20) | accepted; amended by 157, 166 |
 | [082](082-lifecycle-columns-move-together.md) | A task's lifecycle columns move together; one precedence for readers (R-48) | accepted; amended by 087 |
 | [083](083-built-ins-seeded-when-an-account-is-created.md) | Built-in views are seeded when an account is created; only listed ones retire (R-45) | accepted |
 | [084](084-synced-values-two-devices-edit.md) | Synced values two devices edit: changed columns only; adding an option adds to what is shown; rows per value (R-50) | accepted; amended by 087, 090, 126, 157, 158 |
@@ -167,6 +167,7 @@
 | [163](163-a-test-run-owns-its-temporary-folder.md) | A test run owns its temporary folder, and a test's folder has one maker (B-33) | accepted |
 | [164](164-every-control-names-its-command.md) | Every control names its command: switches, selects and Settings' view buttons (R-148) | accepted |
 | [165](165-a-hint-names-the-declared-key.md) | A hint names the declared key, never the key written out (R-132) | accepted |
+| [166](166-moves-follow-the-drawn-order.md) | Several tasks move, and indent finds its parent, in the order the list draws them (R-175, Q79) | accepted |
 
 ## Rules
 

@@ -2,6 +2,7 @@
 // keys are made and compared. A position is (key, id); new keys carry a suffix from their row's id,
 // so two devices adding at the same spot don't make twins, and twins that exist are re-keyed before
 // anything is inserted between them.
+import { drawnOrder, type DrawnRow } from './drawn';
 import { ordinal } from '@cinnabar/filter';
 import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing';
 import { CoreError, type CoreContext } from './context';
@@ -152,11 +153,11 @@ function insertionIndex(sibs: readonly Ordered[], position: Position): number {
 }
 
 /**
- * Tasks moved together (ADR 081): those of `ids` with no ancestor among them, in tree order (as the
- * list draws them), whatever order they were selected in. A selected subtask of a selected task
- * moves with it ([TREE-02]).
+ * Tasks moved together (ADR 081): those of `ids` with no ancestor among them, whatever order they were selected in, in
+ * the order the list draws them (`drawn`, ADR 166), those it doesn't draw after; with no list (the agent), in tree order.
+ * A selected subtask of a selected task moves with it ([TREE-02]).
  */
-export async function movingBlock(ctx: CoreContext, ids: readonly string[]): Promise<string[]> {
+export async function movingBlock(ctx: CoreContext, ids: readonly string[], drawn?: readonly DrawnRow[]): Promise<string[]> {
   if (ids.length === 0) return [];
   const rows = await ctx.storage.query<{ id: string; parent_id: string | null; order_key: string; top: number }>({
     sql: `WITH RECURSIVE ${walkUp('up', `SELECT id AS start, id FROM task WHERE id IN (${ids.map(() => '?').join(', ')})`, taskIs('live', 't'))}
@@ -171,10 +172,11 @@ export async function movingBlock(ctx: CoreContext, ids: readonly string[]): Pro
   };
   const selected = new Set(ids);
   const chains = [...selected].filter((id) => byId.has(id)).map(chainOf);
-  return chains
+  const block = chains
     .filter((c) => !c.slice(0, -1).some((a) => selected.has(a.id)))
     .sort(compareChains)
     .map((c) => (c.at(-1) as Ordered).id);
+  return drawn ? drawnOrder(drawn, block) : block;
 }
 
 /** Tree order of two root-to-task chains: by their first differing step; an ancestor before its subtasks. */

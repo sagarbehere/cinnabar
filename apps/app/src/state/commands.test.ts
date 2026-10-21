@@ -24,6 +24,17 @@ async function offers(store: Store, id: string) {
 }
 
 describe('the command runner (ADR 112)', () => {
+  it('[CMD-08] Tab in the Inbox, drawn newest first, indents under the task drawn above, not the stored one (ADR 166)', async () => {
+    const { store, core, ids } = await inboxWith(['A', 'B', 'C']);
+    for (const [i, id] of ids.entries()) await writtenElsewhere(core, 'task', id, { created_at: `${FIXTURE_TODAY}T0${i + 1}:00:00.000Z` }); // made one after another
+    await store.idle();
+    const drawn = store.listRows.value.flatMap((r) => (r.kind === 'task' ? [r.id] : []));
+    expect(drawn).toEqual([ids[2], ids[1], ids[0]]); // C, B, A: stored A, B, C
+    store.select(ids[1]!, 'replace');
+    await store.runKey('Tab');
+    expect((await readTask(core, ids[1]!)).parent_id).toBe(ids[2]);
+  });
+
   it('[CMD-28] a key isn’t a shortcut while a text field has the focus, or while the row editor is open', async () => {
     let focused = false;
     const { store, core, ids } = await inboxSelected(['Plan trip'], { textFocused: () => focused });

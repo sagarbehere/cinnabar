@@ -1,5 +1,6 @@
 // The command registry: every user action is a command; shortcuts, the palette, menus and
 // context menus are all built from it ([CMD-01], [CMD-03], [CMD-04], ADR 013).
+import type { DrawnRow } from '../drawn';
 import type { DateField, Filter, PropId } from '@cinnabar/filter';
 import type { CoreContext } from '../context';
 import type { LoadedProperties } from '../property-for-p';
@@ -131,6 +132,8 @@ export interface CommandContext {
   selection: readonly string[];
   /** The view being shown, if any. */
   view?: View;
+  /** [CMD-08] [CMD-11] [TREE-06] The list's rows as drawn when the job was queued (ADR 166); none without a list (the agent). */
+  drawn?: readonly DrawnRow[];
   /** Whether a text field is being edited. */
   editing: boolean;
   /** [VIEW-17] The task the open view follows, and where it stands. */

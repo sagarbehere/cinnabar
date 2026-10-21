@@ -4,7 +4,7 @@
 import type { PropId } from '@cinnabar/filter';
 import {
   exportFileName, loadSchema, NOTHING_LOADED, toastFor, viewBranch,
-  type ArgsFor, type ArgsOf, type Changed, type CommandId, type CommandContext, type CommandEvent, type CommandRegistry, type CoreContext, type DeviceActions, type RowEdit, type Schema, type UiActions, type UndoStack, type View,
+  type ArgsFor, type ArgsOf, type Changed, type CommandId, type CommandContext, type CommandEvent, type CommandRegistry, type CoreContext, type DeviceActions, type DrawnRow, type RowEdit, type Schema, type UiActions, type UndoStack, type View,
 } from '@cinnabar/core';
 import { taskOfKey, type createToasts } from '@cinnabar/ui/logic';
 import { StorageWriteError } from '@cinnabar/storage/adapter';
@@ -33,6 +33,8 @@ export interface CommandDeps {
   undo: UndoStack;
   schema: ShallowRef<Schema | null>;
   view: ComputedRef<View | undefined>;
+  /** [CMD-08] The list's rows as drawn (ADR 166). */
+  listRows: ComputedRef<readonly DrawnRow[]>;
   enqueue: Runner['enqueue'];
   changes: Pick<ChangeTracker, 'catchUp' | 'upToDate'>;
   toasts: Pick<ReturnType<typeof createToasts>, 'show' | 'historyMoved'>;
@@ -85,7 +87,7 @@ type Above = () => CommandsAbove;
 function targets(d: CommandDeps, above: Above) {
   const { state } = d;
   /** What a command would act on now: called when a job is queued, or by a key at its turn. */
-  const now = (): Target => pinTarget(state, d.view.value);
+  const now = (): Target => pinTarget(state, d.view.value, d.listRows.value);
   /** The target of something that belongs to these rows (row keys or task ids). */
   const on = (keys: readonly string[]): Target => onRows(now(), keys, taskOfKey);
   const isEditing = () => state.editingId !== null || d.textFocused();
@@ -97,6 +99,7 @@ function targets(d: CommandDeps, above: Above) {
       core: d.core,
       undo: d.undo,
       selection: t.selection, // [CMD-32] none while the Trash is open: the list's selection isn't what it acts on
+      drawn: t.drawn, // [CMD-08] ADR 166
       ...(t.view ? { view: t.view } : {}),
       ...(branch ? { branch } : {}),
       editing: isEditing(),

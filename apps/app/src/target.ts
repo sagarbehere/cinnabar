@@ -1,7 +1,7 @@
 // What a command acts on, pinned when its job is queued (ADR 055): the selection, the active row,
 // the open view and the Trash's row. A job never reads them from the live state when its turn comes,
 // except a key, which acts on what the keys before it left (`runKey`, the entry row).
-import type { View } from '@cinnabar/core';
+import type { DrawnRow, View } from '@cinnabar/core';
 
 export interface Target {
   /** Selected task ids, in list order; none while a screen replaces the list ([CMD-32], [CMD-51]). */
@@ -9,6 +9,8 @@ export interface Target {
   /** The active row's key ([FILT-14]: a task can have a row in several date groups), or a task id. */
   readonly active: string | null;
   readonly view: View | undefined;
+  /** [CMD-08] The list's rows as drawn (ADR 166), pinned by reference: the computed array is replaced, never changed; none without the list. */
+  readonly drawn: readonly DrawnRow[];
   /** [CMD-32] Present while the Trash is open: its selected row. */
   readonly trash: { readonly selected: string | null } | undefined;
 }
@@ -26,10 +28,11 @@ export interface LiveSelection {
  * screen replaces the list (the Trash, Help, Settings, the view editor), the list's selection is hidden,
  * so nothing is selected ([CMD-32], [CMD-51]).
  */
-export function pinTarget(live: LiveSelection, view: View | undefined): Target {
+export function pinTarget(live: LiveSelection, view: View | undefined, drawn: readonly DrawnRow[]): Target {
   const inTrash = live.screen === 'trash';
   return {
     selection: live.screen === 'list' ? [...live.selection] : [],
+    drawn: live.screen === 'list' ? drawn : [],
     active: live.activeId,
     view,
     trash: inTrash ? { selected: live.trash.selected } : undefined,
@@ -51,7 +54,7 @@ export function onTrashRow(base: Target, id: string): Target {
 
 /** The target of a view's own action (pin, reset, delete): that view, and no tasks. */
 export function onView(view: View): Target {
-  return { selection: [], active: null, view, trash: undefined };
+  return { selection: [], active: null, view, drawn: [], trash: undefined };
 }
 
 /** [UI-58] ADR 104: a view in Settings as a command's target, as if it were open; none once it is gone. */

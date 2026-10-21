@@ -1,6 +1,6 @@
 # 081. Order keys under sync (R-49, Q26, OQ-20)
 
-- Status: accepted (by owner: decisions 1, 2, 4 and 6 on 2026-10-01 in conversation, Q26 of `docs/reviews/2026-10-01-decisions.md`; decision 5's rules on 2026-10-11, OQ-20; the mechanism and decision 5's details on 2026-10-12 in conversation, after reading the overnight summary); amended by ADR 157 (a step's re-write of one value is declared, `rekeyTwins` alone)
+- Status: accepted (by owner: decisions 1, 2, 4 and 6 on 2026-10-01 in conversation, Q26 of `docs/reviews/2026-10-01-decisions.md`; decision 5's rules on 2026-10-11, OQ-20; the mechanism and decision 5's details on 2026-10-12 in conversation, after reading the overnight summary); amended by ADR 157 (a step's re-write of one value is declared, `rekeyTwins` alone) and ADR 166 (decision 5's order is the drawn order)
 - Date: 2026-10-11
 - Amends: [TREE-05] (keys are unique with high probability; twins are re-keyed before an insert between them); [CMD-08], [CMD-11] and [TREE-06] (several tasks at once)
 

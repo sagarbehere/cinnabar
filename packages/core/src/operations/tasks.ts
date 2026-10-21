@@ -1,6 +1,7 @@
 // Domain operations on tasks, addressed by id (ADR 077). Every rule about what a write does lives
 // here, so the app's commands and the agent's tools (Phase 6) get the same answer. Each runs
 // inside the caller's transaction, so a command stays one undo step.
+import { drawnNeighbour, type DrawnRow } from '../drawn';
 import { FLAG_FIELDS, isDateField, isFlagField, PATCHED_FIELDS, type Change, type FlagField, type PropId } from '@cinnabar/filter';
 import type { Changed } from '../changed';
 import { CoreError, type CoreContext } from '../context';
@@ -93,9 +94,11 @@ export async function reopenTasks(tx: Tx, ctx: CoreContext, input: { ids: readon
  * move as one block, each placed after the one before (`siblingsOf` lays the step's own writes over the stored
  * rows, ADR 081).
  */
-export async function moveTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[]; parent: string | null; position?: Position | undefined }): Promise<void> {
+export async function moveTasks(
+  tx: Tx, ctx: CoreContext, input: { ids: readonly string[]; parent: string | null; position?: Position | undefined; drawn?: readonly DrawnRow[] | undefined },
+): Promise<void> {
   let at: Position = input.position ?? 'last';
-  for (const id of await movingBlock(ctx, input.ids)) {
+  for (const id of await movingBlock(ctx, input.ids, input.drawn)) {
     await moveTaskTx(tx, ctx, id, { parent: input.parent, position: at });
     at = { after: id }; // the block keeps its order (ADR 081)
   }
@@ -105,23 +108,28 @@ export async function moveTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly
  * [TREE-06] [CMD-08] Drops the tasks before, after or inside the target, as one block in tree order;
  * where the view's sort isn't manual, only inside (ADR 081).
  */
-export async function dropTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[]; target: string; placement: DropPlacement; manualSort: boolean }): Promise<void> {
+export async function dropTasks(
+  tx: Tx, ctx: CoreContext, input: { ids: readonly string[]; target: string; placement: DropPlacement; manualSort: boolean; drawn?: readonly DrawnRow[] | undefined },
+): Promise<void> {
   if (input.ids.includes(input.target)) throw new CoreError('A task can’t be dropped onto itself.');
   const plan = await planListDrop(ctx, input.target, input.placement, input.manualSort);
-  await moveTasks(tx, ctx, { ids: input.ids, parent: plan.parentId, position: plan.position });
+  await moveTasks(tx, ctx, { ids: input.ids, parent: plan.parentId, position: plan.position, drawn: input.drawn });
 }
 
 /**
- * [CMD-09] Moves one task one place up (-1) or down (1) among its siblings; at the end it stays. Only where the view is
- * sorted by hand (`manualSort`): elsewhere sibling order isn't what the list shows ([TREE-06]).
+ * [CMD-09] Moves one task one place up (-1) or down (1) among its siblings, past the sibling drawn next to it (`drawn`,
+ * ADR 166: one the view hides is passed over), or with no list the stored one; at the end it stays. Only where the view
+ * is sorted by hand (`manualSort`): elsewhere sibling order isn't what the list shows ([TREE-06]).
  */
-export async function moveAmongSiblings(tx: Tx, ctx: CoreContext, input: { id: string; direction: -1 | 1; manualSort: boolean }): Promise<void> {
+export async function moveAmongSiblings(
+  tx: Tx, ctx: CoreContext, input: { id: string; direction: -1 | 1; manualSort: boolean; drawn?: readonly DrawnRow[] | undefined },
+): Promise<void> {
   if (!input.manualSort) throw new CoreError('Tasks move among their siblings only in a view sorted by hand.');
   const parent = ((await liveTask(ctx, input.id)).parent_id as string | null) ?? null;
   const sibs = await siblingsOf(tx, ctx, parent);
-  const neighbour = sibs[sibs.findIndex((s) => s.id === input.id) + input.direction];
-  if (!neighbour) return;
-  await moveTaskTx(tx, ctx, input.id, { parent, position: input.direction === -1 ? { before: neighbour.id } : { after: neighbour.id } });
+  const neighbour = input.drawn ? drawnNeighbour(input.drawn, input.id, input.direction, new Set([input.id])) : sibs[sibs.findIndex((s) => s.id === input.id) + input.direction]?.id;
+  if (!neighbour || !sibs.some((s) => s.id === neighbour)) return; // a flat view's neighbour may have another parent: not a sibling
+  await moveTaskTx(tx, ctx, input.id, { parent, position: input.direction === -1 ? { before: neighbour } : { after: neighbour } });
 }
 
 /**
@@ -320,27 +328,33 @@ export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, in
 }
 
 /**
- * [CMD-08] Indents the tasks as one block in tree order (ADR 081): each becomes the last child of the
- * nearest task above it at its level that isn't moving. Each is placed with the moves before it in
- * view, so B and C indented under A stay in order.
+ * [CMD-08] Indents the tasks as one block (ADR 081): each becomes the last child of the nearest task drawn above it at
+ * its level that isn't moving, in its group (`drawn`, ADR 166); with no list (the agent), of the previous stored sibling.
+ * Each is placed with the moves before it in view, so B and C indented under A stay in order.
  */
-export async function indentTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[] }): Promise<void> {
-  for (const id of await movingBlock(ctx, input.ids)) {
-    const parent = ((await liveTask(ctx, id)).parent_id as string | null) ?? null;
-    const sibs = await siblingsOf(tx, ctx, parent);
-    const previous = sibs[sibs.findIndex((s) => s.id === id) - 1];
-    if (!previous) throw new CoreError('There’s no task above to indent under.');
-    await moveTaskTx(tx, ctx, id, { parent: previous.id });
+export async function indentTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[]; drawn?: readonly DrawnRow[] | undefined }): Promise<void> {
+  const block = await movingBlock(ctx, input.ids, input.drawn);
+  const moving = new Set(block);
+  for (const id of block) {
+    const above = input.drawn ? drawnNeighbour(input.drawn, id, -1, moving) : await previousSibling(tx, ctx, id);
+    if (above === null) throw new CoreError('There’s no task above to indent under.');
+    await moveTaskTx(tx, ctx, id, { parent: above });
   }
+}
+
+/** The stored sibling just before the task, or null. */
+async function previousSibling(tx: Tx, ctx: CoreContext, id: string): Promise<string | null> {
+  const sibs = await siblingsOf(tx, ctx, ((await liveTask(ctx, id)).parent_id as string | null) ?? null);
+  return sibs[sibs.findIndex((s) => s.id === id) - 1]?.id ?? null;
 }
 
 /**
  * [CMD-08] Outdents the tasks as one block (ADR 081): each becomes a sibling of its parent, right
- * after it, in tree order. The last is placed first, so each lands right after the parent and the
+ * after it, in the drawn order (ADR 166). The last is placed first, so each lands right after the parent and the
  * ones placed later sit above it.
  */
-export async function outdentTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[] }): Promise<void> {
-  for (const id of (await movingBlock(ctx, input.ids)).reverse()) {
+export async function outdentTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[]; drawn?: readonly DrawnRow[] | undefined }): Promise<void> {
+  for (const id of (await movingBlock(ctx, input.ids, input.drawn)).reverse()) {
     const parentId = (await liveTask(ctx, id)).parent_id as string | null;
     if (parentId === null) throw new CoreError('The task is already at the top level.');
     const parent = await liveTask(ctx, parentId);

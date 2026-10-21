@@ -128,7 +128,7 @@ export function addStructureCommands(add: Add): void {
     // [CMD-12] Tab only when no text field is being edited.
     keys: [{ keys: 'Mod+]' }, { keys: 'Tab', when: notEditing }],
     when: hasSelection,
-    run: (ctx) => undoable(ctx, 'Indent', (tx) => indentTasks(tx, ctx.core, { ids: ctx.selection })),
+    run: (ctx) => undoable(ctx, 'Indent', (tx) => indentTasks(tx, ctx.core, { ids: ctx.selection, drawn: ctx.drawn })),
   });
   add({
     id: 'task.outdent',
@@ -136,7 +136,7 @@ export function addStructureCommands(add: Add): void {
     title: 'Outdent',
     keys: [{ keys: 'Mod+[' }, { keys: 'Shift+Tab', when: notEditing }],
     when: hasSelection,
-    run: (ctx) => undoable(ctx, 'Outdent', (tx) => outdentTasks(tx, ctx.core, { ids: ctx.selection })),
+    run: (ctx) => undoable(ctx, 'Outdent', (tx) => outdentTasks(tx, ctx.core, { ids: ctx.selection, drawn: ctx.drawn })),
   });
 
   for (const [id, title, keys, direction] of [
@@ -147,7 +147,7 @@ export function addStructureCommands(add: Add): void {
       // [CMD-09] Manual sort, one task: offered only then; the operation refuses another sort itself.
       id, title, keys: [{ keys }], when: (ctx) => manualSort(ctx) && ctx.selection.length === 1,
       lingers: true,
-      run: (ctx) => undoable(ctx, title, (tx) => moveAmongSiblings(tx, ctx.core, { id: ctx.selection[0] as string, direction, manualSort: manualSort(ctx) })),
+      run: (ctx) => undoable(ctx, title, (tx) => moveAmongSiblings(tx, ctx.core, { id: ctx.selection[0] as string, direction, manualSort: manualSort(ctx), drawn: ctx.drawn })),
     });
   }
 }
@@ -195,7 +195,7 @@ export function addCompleteAndMoveCommands(add: Add): void {
     // [CMD-11] A task target reparents; a view target applies its drop rules.
     run: async (ctx, target) => {
       if (!target) return ui(ctx).openPicker('move');
-      if ('task' in target) return undoable(ctx, 'Move', (tx) => moveTasks(tx, ctx.core, { ids: ctx.selection, parent: target.task }));
+      if ('task' in target) return undoable(ctx, 'Move', (tx) => moveTasks(tx, ctx.core, { ids: ctx.selection, parent: target.task, drawn: ctx.drawn }));
       const [schema, view] = await Promise.all([ctx.schema(), getView(ctx.core, target.view)]);
       let moved = { viewName: view.name, results: [] } as Awaited<ReturnType<typeof moveToView>>; // set inside the transaction
       await undoable(ctx, `Move to ${view.name}`, async (tx) => void (moved = await moveToView(tx, ctx.core, schema, { ids: ctx.selection, viewId: view.id, subtasks: target.subtasks })));
@@ -297,6 +297,6 @@ export function addPinAndDragCommands(add: Add): void {
     title: 'Move by dragging',
     palette: false,
     run: (ctx, { taskIds, targetId, placement }) =>
-      undoable(ctx, 'Move', (tx) => dropTasks(tx, ctx.core, { ids: taskIds, target: targetId, placement, manualSort: !ctx.view || isManualSort(ctx.view) })), // [TREE-06]
+      undoable(ctx, 'Move', (tx) => dropTasks(tx, ctx.core, { ids: taskIds, target: targetId, placement, manualSort: !ctx.view || isManualSort(ctx.view), drawn: ctx.drawn })), // [TREE-06]
   });
 }
