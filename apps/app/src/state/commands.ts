@@ -235,5 +235,7 @@ export function createCommands(d: CommandDeps) {
 
   /** ADR 159: the modules above, once they are built; a command can't run before. */
   const connect = (a: CommandsAbove) => void (connected = a);
-  return { now, on, context, run, runKey, runNow, runThen, runThenNow, idle, saveRowEdit, answerAsk, connect };
+  /** [UI-57] [VIEW-17] The view commands available for the open view, nothing selected: the sidebar's menu and the view's notice offer these. */
+  const viewCommands = () => d.registry.available(context({ ...now(), selection: [] })).map((c) => c.id);
+  return { now, on, context, run, runKey, runNow, runThen, runThenNow, idle, saveRowEdit, answerAsk, connect, viewCommands };
 }

@@ -19,6 +19,8 @@ export interface ChromeDeps {
   sidebarViews: ComputedRef<ViewLayout<View>>;
   /** [UI-61] [CMD-45] A view's ⌘1–9 key. */
   jumpKey: (id: string) => string | undefined;
+  /** R-134: the view commands available for the open view, as the registry says (the sidebar menu's too). */
+  viewCommands: () => readonly string[];
 }
 
 /** The screens the sidebar's footer opens, its icon lit while one is open ([UI-60], [UI-62], [UI-64]). */
@@ -75,7 +77,12 @@ export function createChrome(d: ChromeDeps) {
     const b = s && v && state.screen === 'list' ? viewBranch(s, v) : null;
     if (!b || b.state === 'open') return null;
     const message = branchNoticeText({ state: b.state, title: b.title });
-    const ids: BareCommandId[] = b.state === 'gone' ? ['view.delete'] : [...(b.state === 'trash' ? ['view.restoreTask' as const] : []), ...(v!.pinned ? ['view.unpin' as const] : []), 'view.delete'];
+    // R-134: which actions the notice offers, in its order ([VIEW-17]: a task gone forever leaves only Delete), as far as the
+    // registry offers them now (Restore while the task is in the Trash, Unpin while the view is pinned): no command's rule again.
+    const available = d.viewCommands();
+    // arch-exception(command-id-list): the notice's actions, in order ([VIEW-17]): which commands to show, not behaviour keyed by id
+    const offered: readonly BareCommandId[] = b.state === 'gone' ? ['view.delete'] : ['view.restoreTask', 'view.unpin', 'view.delete'];
+    const ids = offered.filter((id) => available.includes(id));
     const icon: IconName = b.state === 'done' ? 'check' : b.state === 'trash' ? 'trash' : 'blocked';
     return { message, icon, actions: ids }; // each a CommandButton, labelled by its command's title
   });

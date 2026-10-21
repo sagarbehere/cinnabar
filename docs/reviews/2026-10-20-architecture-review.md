@@ -227,7 +227,7 @@ Six of the eight structural findings are Phase 5 scope. The two that are Phase 4
 - **Lesson:** lesson 1 (the class fixed only where named).
 
 #### R-134 The view notice re-decides which view commands apply; the sidebar menu asks the registry
-- **Status:** open
+- **Status:** done, 2026-10-21: the notice lists its actions in its order ([VIEW-17]: a task gone forever leaves only Delete) as far as the registry offers them for the open view (`viewCommands()`, now the commands module's, which the sidebar menu reads too): Restore while the task is in the Trash and Unpin while the view is pinned come from the commands' own `when`, written nowhere else. `chrome.test.ts`'s [VIEW-17] test covers each state. Signature `command-id-list` catches a one-id list and a list written `as const` (not a type indexed by an id); its four reasoned exceptions are all lists of commands to show, proposed as a change to the rule (B-36).
 - **Reviewers:** A-2.
 - **Severity:** minor.
 - **Evidence:** `apps/app/src/state/chrome.ts:80` builds the notice's actions by hand (`gone` → `view.delete`; `trash` → `view.restoreTask`; `v.pinned` → `view.unpin`; then `view.delete`), re-stating the commands' `when` (`packages/core/src/commands/trash.ts:28`, `ctx.branch?.state === 'trash'`; `commands/views.ts:50`, `ctx.view.pinned`). The sidebar menu asks the registry (`apps/app/src/store.ts:218`, `registry.available(context(…))` → `apps/app/src/state/menus.ts:41-44`). The signature `command-id-list` (`scripts/arch/signatures.ts:392-396`) matches a literal array only from two ids up, so `['view.restoreTask' as const]` and `['view.delete']` pass.

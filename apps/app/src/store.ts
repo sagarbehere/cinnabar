@@ -117,7 +117,6 @@ export async function createAppStore(o: AppOptions) {
   const changes = trackChanges({ post, refresh, maintenance: async () => showRepairs(await maintenance(core)) });
   /** [CMD-45] The views as the sidebar shows them, and a view's ⌘1–9 key; [UI-04] [VIEW-17] the sidebar, the list's header and the notice above it. */
   const { sidebarViews, jumpKey } = sidebarJumps(state, keyOf);
-  const { sidebar, viewNotice, countText, header } = createChrome({ state, core, schema, view, sidebarViews, jumpKey });
 
   // ---------------------------------------------------------------- tasks that stop matching ([UI-17], [UI-42]), the selection, the side pane
 
@@ -133,7 +132,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- commands; what they reach above them is connected below (ADR 159 decision 2)
 
-  const { now, on, context, run, runKey, runNow, runThen, runThenNow, idle, saveRowEdit, answerAsk, connect } = createCommands({
+  const { now, on, context, run, runKey, runNow, runThen, runThenNow, idle, saveRowEdit, answerAsk, connect, viewCommands } = createCommands({
     state, core, registry, undo, schema, view, enqueue, changes, toasts, problemOf, download: o.download, textFocused: o.textFocused, paneShown, closeScreen,
     lingering: { lingers, matchedInView, lingerIfLeft, lingerIfElsewhere }, openView, selectNow, loadRows, setExpanded,
   });
@@ -148,9 +147,10 @@ export async function createAppStore(o: AppOptions) {
   const { entryRow, quickEntry, entry, startEntry, followCreated } = createEntry({
     state, listRows, view, schema, tagNames, weekStart: weekStartNow, keyFor, setExpanded, enqueue, runNow, on, loadTags,
   });
+  const { sidebar, viewNotice, countText, header } = createChrome({ state, core, schema, view, sidebarViews, jumpKey, viewCommands }); // [UI-04] [VIEW-17]
   /** [UI-50] [UI-57] [UI-63] The right-click menus (`state/menus.ts`); the sidebar's acts on the open view, nothing selected. */
   const { contextMenu, viewMenu, trashCommands } = createMenus({
-    state, titleOf, keyOf, viewCommands: () => registry.available(context({ ...now(), selection: [] })).map((c) => c.id),
+    state, titleOf, keyOf, viewCommands,
   });
   // [UI-20] [UI-21] [UI-67] (`state/editor.ts`)
   const { leaveEditor, openFromSidebar, editorLeave, openViewEditor, saveView, chipOptions, editorSession, ui: editorUi } = createEditor({

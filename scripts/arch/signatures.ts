@@ -370,9 +370,11 @@ export const SIGNATURES: Signature[] = [
   {
     // A list of ids, or (ADR 134) one id compared (`id === 'task.delete'`, either side): behaviour keyed by a command's id.
     id: 'command-id-list', pattern: new RegExp([
-      `(?:new Set\\(\\[|\\.includes\\(|\\[)\\s*'${COMMAND_ID}[\\w.]+'\\s*,\\s*'${COMMAND_ID}`,
+      `(?:new Set\\(\\[|\\.includes\\(|\\[)\\s*'${COMMAND_ID}[\\w.]+'(?:\\s+as\\s+const)?\\s*,\\s*'${COMMAND_ID}`,
       `[!=]==?\\s*(['"])${COMMAND_ID}[A-Za-z][\\w.]*\\1`,
       `(['"])${COMMAND_ID}[A-Za-z][\\w.]*\\2\\s*[!=]==?`,
+      // R-134: a list of one id, or one written `as const` (`['view.restoreTask' as const]`); not an index (`CommandArgs['task.x']`).
+      `(?<![\\w)\\]])\\[\\s*(['"])${COMMAND_ID}[A-Za-z][\\w.]*\\3(?:\\s+as\\s+const)?\\s*\\]`,
     ].join('|')),
     // Product code but the registry's own folder (packages/core/src/commands/), where a command's metadata is defined.
     scope: ['apps/*/src/**/*.{ts,vue}', 'packages/!(core)/src/**/*.{ts,vue}', 'packages/core/src/*.ts', 'packages/core/src/!(commands)/**/*.ts'], allowed: [],

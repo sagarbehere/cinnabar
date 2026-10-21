@@ -100,6 +100,13 @@ describe('ownership signatures (ADR 046)', () => {
     expect(ids.sort()).toEqual(['command-context-by-hand', 'detached-doc-comment', 'exception-without-reason', 'fixture-date-literal', 'stacked-doc-comment', 'suppression-without-reason', 'temp-dir-by-hand', 'test-name-apostrophe', 'test-storage']);
   });
 
+  it('a list of command ids: two or more, one, or written `as const`; not a type indexed by an id (R-134)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'command-id-list');
+    const text = ["const ids = ['view.unpin', 'view.delete'];", "const ids = ['view.restoreTask' as const, 'view.delete'];", "const gone = ['view.delete'];", "const one = ['view.restoreTask' as const];",
+      "type Edit = CommandArgs['property.update']['edit'];", "run('view.delete', {});", "const ids = d.viewCommands();"].join('\n');
+    expect(scanFile('apps/app/src/state/chrome.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+  });
+
   it('a type’s stored name shown as it is, not its word: a hint, a label, a title, a template (R-135)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'type-word-list');
     const text = ['{ label: p.name, hint: x.type }', '{ title: prop.type, value: 1 }', '<span>{{ p.type }}</span>', 'throw new CoreError(`from ${p.type} to ${to}`);', "hint: typeLabel(x.type, 'hint') }", "label: p.type === 'duration' ? a : b", '{{ b.typeText }}', '`${typeLabel(p.type)}`'].join('\n');
