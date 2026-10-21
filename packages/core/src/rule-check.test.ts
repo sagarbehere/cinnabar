@@ -5,7 +5,7 @@ import { blankTaskRow } from './drop-rules';
 import { pinTaskAsView } from './operations/views';
 import { loadSchema, queryTasks } from './query';
 import { dropRuleProblems, dropRuleSamples, viewRuleCheck } from './rule-check';
-import { inTx } from './tasks';
+import { inTx } from './tx';
 import { createTestCore, type TestCore } from './testing';
 import { getView, loadViews, seedNewAccount, type View } from './views';
 

@@ -962,7 +962,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lesson 13.
 
 #### R-186 ★ Docs, ADR text and comments that no longer describe the code
-- **Status:** open
+- **Status:** in progress, 2026-10-21: `architecture.md`'s half done (Q84): `docs:check` holds each §1 entry point to a file its row names (`scripts/docs-check/owners.ts`, ADR 133 decision 5), which found 17 more names in rows that didn't name their file (`TOAST_MS`, `inTx`, `formatKeys`, `StorageWriteError`, `testDir`, …): each row now names it; `inTx` moved beside `Tx` (`tx.ts`, 60 importers); §4 rule 7 says the suffix comes from the row's id; the phrase row and `phrase-store` name `joinAccount`; the sync row names `sync-status.ts` and storage's `readSyncStatus`; `StoredGroupBy` is `unknown`, read by `groupingOf` and `storedGroupField` (`grouping.test.ts`). The ADR, spec, comment and planning-doc lines next, with R-185.
 - **Reviewers:** C-13, S-15, S-16, S-17, S-18, U-11 (its `TOAST_MS` row).
 - **Severity:** minor (all).
 - **Evidence:**

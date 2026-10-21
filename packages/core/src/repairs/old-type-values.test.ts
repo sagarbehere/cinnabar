@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { maintenance } from '../maintenance';
 import { changePropertyType, createProperty } from '../operations/properties';
 import type { PropertyDef } from '../query';
-import { inTx, setPropertyTx } from '../tasks';
+import { inTx } from '../tx';
+import { setPropertyTx } from '../tasks';
 import { readTask, storedRows, testCore, type TestCore, runOp } from '../testing';
 
 // [DATA-41] A value of a property's old type, written by a device that hadn't yet seen the type change

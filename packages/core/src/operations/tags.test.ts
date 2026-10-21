@@ -1,7 +1,8 @@
 // Tag operations with no command and no UI (ADR 077 unit e3): what the agent and Settings → Tags both call.
 import { describe, expect, it } from 'vitest';
 import { tagUsage } from '../tags';
-import { deleteTaskTx, inTx, tagsOf } from '../tasks';
+import { inTx } from '../tx';
+import { deleteTaskTx, tagsOf } from '../tasks';
 import { createTestCore, type TestCore } from '../testing';
 import { renameTag, type RenamedTag } from './tags';
 

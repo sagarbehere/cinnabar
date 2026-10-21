@@ -1,6 +1,6 @@
 // Property operations with no command and no UI (ADR 077 unit e): what the agent and Settings → Properties both call.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { inTx } from '../tasks';
+import { inTx } from '../tx';
 import { addMockProperties, createTestCore, type TestCore, runOp, writtenElsewhere } from '../testing';
 import { propertyByKey } from '../query';
 import { getView, viewNeedsRepair } from '../views';

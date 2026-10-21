@@ -4,7 +4,7 @@ import type { CoreContext } from '../context';
 import { taskIs, trashed } from '../lifecycle';
 import { plural } from '../plural';
 import { descendantIds } from '../query';
-import { inTx } from '../tasks';
+import { inTx } from '../tx';
 
 export interface OrphanRepair {
   /** The live task whose parent is deleted: moved to the Trash, with its live subtasks. */

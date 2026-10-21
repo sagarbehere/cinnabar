@@ -2,7 +2,8 @@ import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { displayFilter, displayOutline } from './display';
 import { queryTasks } from './query';
-import { completeTaskTx, inTx } from './tasks';
+import { inTx } from './tx';
+import { completeTaskTx } from './tasks';
 import { childTitles, createTestCore, fixedClock, writtenElsewhere } from './testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 

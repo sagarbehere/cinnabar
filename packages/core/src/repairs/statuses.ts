@@ -3,7 +3,7 @@
 import type { CoreContext } from '../context';
 import { plural } from '../plural';
 import { strayStatus } from '../status';
-import { inTx } from '../tasks';
+import { inTx } from '../tx';
 
 /**
  * Writes `open`, with `completed_at` cleared (they move together, §4 rule 6), into each such row, in id

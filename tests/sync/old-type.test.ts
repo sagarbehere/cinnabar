@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { changePropertyType, createProperty } from '../../packages/core/src/operations/properties';
-import { inTx, setPropertyTx } from '../../packages/core/src/tasks';
+import { inTx } from '../../packages/core/src/tx';
+import { setPropertyTx } from '../../packages/core/src/tasks';
 import { readTask, storedRows, type TestCore, runOp } from '../../packages/core/src/testing';
 import { twoReplicas, type TwoReplicas } from './harness';
 

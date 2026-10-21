@@ -7,7 +7,7 @@ import { setInherited } from './operations/settings';
 import { createView } from './operations/views';
 import { propertyByKey } from './query';
 import { parseQuickEntry, quickTaskFields } from './quick-entry';
-import { inTx } from './tasks';
+import { inTx } from './tx';
 import { addMockProperties, createTestCore, optionId, readTask, runOp, type TestCore } from './testing';
 import { getView } from './views';
 

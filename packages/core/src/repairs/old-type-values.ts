@@ -7,7 +7,7 @@ import { parsedJson } from '../json';
 import { loadProperties, type PropertyDef } from '../query';
 import { writeInForm } from '../operations/properties';
 import { optionLists } from '../task-options';
-import { inTx } from '../tasks';
+import { inTx } from '../tx';
 import type { Tx } from '../tx';
 import { plural } from '../plural';
 import { parseValue } from '../values';

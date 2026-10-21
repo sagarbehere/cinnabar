@@ -13,7 +13,7 @@ import { inheritedFieldsOf } from './inherited-fields';
 import { inheritedFields } from './settings';
 import { topLevel, walkDown, walkUp } from './tree';
 import { writeOptionRows } from './task-options';
-import { Tx, type ChangeSet } from './tx';
+import type { Tx } from './tx';
 import { statusOf } from './status';
 
 /** The task columns `updateTaskTx` writes (filter's `PATCHED_FIELDS`). */
@@ -401,13 +401,6 @@ export async function listTrash(ctx: CoreContext): Promise<TrashItem[]> {
 
 /** The order key of a new property `id`: after every other (ADR 081). */
 export const nextPropertyOrder = (schema: Schema, id: PropId): string => appendKey(lastReadableKey(allProperties(schema).map((p) => p.order_key)), id); // Q44
-
-/** Runs `fn` in a transaction and commits it as one change set. */
-export async function inTx(ctx: CoreContext, fn: (tx: Tx) => Promise<void>): Promise<ChangeSet> {
-  const tx = new Tx(ctx);
-  await fn(tx);
-  return tx.commit();
-}
 
 /** Where a dragged task lands relative to a target row. */
 export type DropPlacement = 'before' | 'after' | 'inside';

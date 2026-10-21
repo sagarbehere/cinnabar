@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { deleteTag, renameTag } from '../../packages/core/src/operations/tags';
 import { changeTags } from '../../packages/core/src/operations/tasks';
-import { inTx } from '../../packages/core/src/tasks';
+import { inTx } from '../../packages/core/src/tx';
 import { readTask, storedRows, type TestCore } from '../../packages/core/src/testing';
 import { twoReplicas, type TwoReplicas } from './harness';
 

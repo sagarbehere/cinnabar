@@ -1,7 +1,7 @@
 // View operations with no command and no UI (ADR 077 unit e2). The moved writes keep their tests in
 // `views.test.ts`; this file covers what the move added.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { inTx } from '../tasks';
+import { inTx } from '../tx';
 import { createTestCore, runOp, writtenElsewhere, type TestCore } from '../testing';
 import { seedNewAccount, getView, viewNeedsRepair } from '../views';
 import { builtinViewId } from '../ids';

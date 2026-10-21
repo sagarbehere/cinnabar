@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { updateTask } from '../../packages/core/src/operations/tasks';
-import { inTx } from '../../packages/core/src/tasks';
+import { inTx } from '../../packages/core/src/tx';
 import { createSidebarGroup } from '../../packages/core/src/operations/views';
 import { liveTasks, readTask, runOp, type TestCore } from '../../packages/core/src/testing';
 import { twoReplicas, type TwoReplicas } from './harness';

@@ -1,7 +1,7 @@
 import { applyChanges, type Change } from '@cinnabar/filter';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { inTx } from './tasks';
+import { inTx } from './tx';
 import { createProperty, updateProperty } from './operations/properties';
 import { propertyByKey } from './query';
 import { addMockProperties, createTestCore, optionId, readTask, runOp, writtenElsewhere } from './testing';

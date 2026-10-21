@@ -7,7 +7,8 @@ import { changeOption } from './operations/tasks';
 import { ownValues } from './own-values';
 import { optionUsers, propertyUsage } from './properties';
 import { propertyByKey, type Schema } from './query';
-import { deleteTaskTx, inTx } from './tasks';
+import { inTx } from './tx';
+import { deleteTaskTx } from './tasks';
 import { addMockProperties, optionId, readTask, storedRows, testCore, type TestCore, writtenElsewhere, runOp } from './testing';
 import { revert } from './undo-rows';
 

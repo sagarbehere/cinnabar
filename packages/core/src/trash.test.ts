@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { exportData } from './export';
 import { loadSchema, queryTasks } from './query';
 import { siblingsOf } from './ordering';
-import { addTagTx, deleteTaskTx, inTx, listTrash } from './tasks';
+import { addTagTx, deleteTaskTx, listTrash } from './tasks';
 import { emptyTrash, purgeTask, restoreTask } from './operations/trash';
 import { addMockProperties, createTestCore, storedRows, type TestCore, writtenElsewhere } from './testing';
 import { propertyUsage } from './properties';
 import { tagUsage } from './tags';
-import { Tx } from './tx';
+import { Tx, inTx } from './tx';
 import { revert } from './undo-rows';
 import { propertyByKey } from './query';
 

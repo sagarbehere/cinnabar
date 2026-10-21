@@ -1,7 +1,7 @@
 // The fields a view refers to, by walking its filter and reading its settings: one walk for every
 // question about a view's fields (which views use a property, what needs repair, a rename).
 import { filterLeaves, isCondition, isSql, mapFilterLeaves, sqlNamesKey, type Filter } from '@cinnabar/filter';
-import type { StoredGroupBy } from './grouping';
+import { storedGroupField, type StoredGroupBy } from './grouping';
 import { sortingOf, type StoredSort } from './sorting';
 
 /** What these walks read of a view (`View` in views.ts has it all; named here so views.ts can use them). */
@@ -29,7 +29,7 @@ export function settingsFields(v: Omit<ViewRefs, 'filter'>): string[] {
   const sort = sortingOf(v); // R-72: a sort that can't be read names no field (it is reported by `sortProblems`)
   return [
     ...(sort.kind === 'fields' ? sort.fields.map((s) => s.field) : []),
-    ...(v.group_by?.by === 'field' ? [v.group_by.field] : []),
+    ...[storedGroupField(v.group_by)].filter((f) => f !== undefined),
     ...(v.chips === 'chosen' ? v.chip_props : []),
     ...v.drop_rules.map((r) => r.field),
   ];

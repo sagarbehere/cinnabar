@@ -6,7 +6,8 @@ import { UndoStack } from '../../packages/core/src/commands/undo';
 import { exportData } from '../../packages/core/src/export';
 import { lifecycleOf } from '../../packages/core/src/lifecycle';
 import { purgeTask } from '../../packages/core/src/operations/trash';
-import { deleteTaskTx, inTx, listTrash, updateTaskTx } from '../../packages/core/src/tasks';
+import { inTx } from '../../packages/core/src/tx';
+import { deleteTaskTx, listTrash, updateTaskTx } from '../../packages/core/src/tasks';
 import { commandContext, liveTasks, readTask, storedRows, type TestCore } from '../../packages/core/src/testing';
 import { twoReplicas, type TwoReplicas } from './harness';
 

@@ -358,7 +358,7 @@ export const SIGNATURES: Signature[] = [
   {
     // [SYNC-21] ADR 140: the recovery phrase is read and kept in one place, which picks the Keychain or localStorage.
     id: 'phrase-store', pattern: /cinnabar:owner|['"`](?:read|keep)_phrase['"`]/, scope: PRODUCT, allowed: ['apps/app/src/account-key.ts'],
-    owner: 'devicePhrases in apps/app/src/account-key.ts, used by openStorage',
+    owner: 'devicePhrases in apps/app/src/account-key.ts, used by openStorage and joinAccount',
   },
   // R-138: the browser's platform is read once, by platformName (userAgent, touch points); navigator.platform is deprecated, and
   // a second reading once classed the keys and the device differently.

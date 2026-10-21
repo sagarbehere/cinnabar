@@ -10,7 +10,7 @@ import { loadProperties, loadSchema, queryTasks, readOptions } from './query';
 import { tagUsage } from './tags';
 import { LOCAL_STATE } from './local-state';
 import { readLocal, writeLocal } from './local-value';
-import { inTx } from './tasks';
+import { inTx } from './tx';
 import { addMockProperties, createTestCore, runOp, storedAs, writtenElsewhere, type TestCore } from './testing';
 import { loadSidebarGroups, loadViews, readViewJson, viewNeedsRepair, type ViewJsonColumn } from './views';
 import { isTestCode } from '../../../scripts/lib/paths'; // D11: the path classes' one owner

@@ -8,7 +8,7 @@ import { renamePropertyKey } from '../../packages/core/src/operations/properties
 import { moveTasks } from '../../packages/core/src/operations/tasks';
 import { updateView } from '../../packages/core/src/operations/views';
 import { propertyByKey, type Schema } from '../../packages/core/src/query';
-import { inTx } from '../../packages/core/src/tasks';
+import { inTx } from '../../packages/core/src/tx';
 import { runOp, storedRows, type TestCore } from '../../packages/core/src/testing';
 import { getView, viewInputOf, viewNeedsRepair } from '../../packages/core/src/views';
 import { replicas, twoReplicas, twoWithTrip, type Replicas, type TwoReplicas } from './harness';

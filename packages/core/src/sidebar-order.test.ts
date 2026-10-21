@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createSidebarGroup, createView, setViewPinned } from './operations/views';
 import { jumpNumber, SAVED_VIEWS, sidebarOrder, viewPlaceText, viewSections } from './sidebar-order';
-import { inTx } from './tasks';
+import { inTx } from './tx';
 import { createTestCore, type TestCore } from './testing';
 import { builtinViewId } from './ids';
 import { loadSidebarGroups, loadViews, seedNewAccount } from './views';

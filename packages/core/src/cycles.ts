@@ -4,7 +4,7 @@ import type { CoreContext } from './context';
 import { taskIs } from './lifecycle';
 import { taskPositionKey } from './ordering';
 import { plural } from './plural';
-import { inTx } from './tasks';
+import { inTx } from './tx';
 
 export interface CycleRepair {
   cycle: string[];

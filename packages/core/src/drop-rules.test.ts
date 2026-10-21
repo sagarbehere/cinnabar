@@ -1,7 +1,7 @@
 import { parseFilter } from '@cinnabar/filter';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { blankTaskRow, dropPreview, newTaskPlan, newTaskRules, ruleActions, ruleProblem, type DropRule } from './drop-rules';
-import { inTx } from './tasks';
+import { inTx } from './tx';
 import { addMockProperties, createTestCore, optionId, type TestCore, writtenElsewhere } from './testing';
 import { createTaskInViewTx, isDropTarget } from './into-view';
 import { seedNewAccount, getView, loadViews, viewNeedsRepair, viewProblems, type View } from './views';

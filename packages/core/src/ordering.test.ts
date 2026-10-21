@@ -2,12 +2,12 @@ import fc from 'fast-check';
 import { generateKeyBetween } from 'fractional-indexing';
 import { describe, expect, it } from 'vitest';
 import { appendKey, compareOrder, keyBetween, lastReadableKey, movingBlock, orderKeyProblem, readableKey, seedKeys, siblingsOf, taskPositionKey } from './ordering';
-import { inTx, moveTaskTx } from './tasks';
+import { moveTaskTx } from './tasks';
 import { createProperty } from './operations/properties';
 import { moveTasks } from './operations/tasks';
 import { createSidebarGroup, createView } from './operations/views';
 import { childTitles, runOp, storedRows, testCore, type TestCore, writtenElsewhere } from './testing';
-import { Tx } from './tx';
+import { Tx, inTx } from './tx';
 
 // Order keys and sibling order ([TREE-05], ADR 081, Q26).
 

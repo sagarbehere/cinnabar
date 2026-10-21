@@ -3,7 +3,7 @@ import fc from 'fast-check';
 import { SCHEMA, type Row } from '@cinnabar/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createProperty } from './operations/properties';
-import { inTx } from './tasks';
+import { inTx } from './tx';
 import { queryTasks } from './query';
 import { maintenance } from './maintenance';
 import { inheritedFieldNames } from './inherited-fields';

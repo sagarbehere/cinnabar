@@ -1,10 +1,10 @@
 // How a view is grouped ([VIEW-18], ADR 074): by nothing, by top-level task, or by a built-in date.
-import { builtinName, DATE_FIELDS, isDateField, type DateField } from '@cinnabar/filter';
+import { builtinName, DATE_FIELDS, isDateField, isRecord, type DateField } from '@cinnabar/filter';
 
 /** A grouping a view may have. */
 export type GroupBy = { by: 'root' } | { by: 'field'; field: DateField } | null;
-/** What a stored view holds: whatever sync or an import wrote. Read it through `groupingOf`. */
-export type StoredGroupBy = { by: 'root' } | { by: 'field'; field: string } | null;
+/** What a stored view holds: whatever sync or an import wrote (R-186). Read it through `groupingOf`, or `storedGroupField`. */
+export type StoredGroupBy = unknown;
 
 interface Grouped {
   group_by: StoredGroupBy;
@@ -16,9 +16,14 @@ const GROUPING_PROBLEM = `Views can be grouped by top-level task, ${dates.slice(
 /** A view's grouping, or none when it isn't one a view may have. */
 export function groupingOf(view: Grouped): GroupBy {
   const g = view.group_by;
-  if (g?.by === 'root') return { by: 'root' };
-  if (g?.by === 'field' && isDateField(g.field)) return { by: 'field', field: g.field };
-  return null;
+  if (isRecord(g) && g.by === 'root') return { by: 'root' };
+  const field = storedGroupField(g);
+  return field !== undefined && isDateField(field) ? { by: 'field', field } : null;
+}
+
+/** The field a stored grouping names, any text, whether or not a view may be grouped by it: what renaming a key and a view's fields read. */
+export function storedGroupField(stored: StoredGroupBy): string | undefined {
+  return isRecord(stored) && stored.by === 'field' && typeof stored.field === 'string' ? stored.field : undefined;
 }
 
 /** The date a view is grouped by, if any. */

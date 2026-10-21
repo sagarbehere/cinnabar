@@ -222,3 +222,10 @@ export class Tx {
     return set;
   }
 }
+
+/** Runs `fn` in a transaction and commits it as one change set. */
+export async function inTx(ctx: CoreContext, fn: (tx: Tx) => Promise<void>): Promise<ChangeSet> {
+  const tx = new Tx(ctx);
+  await fn(tx);
+  return tx.commit();
+}

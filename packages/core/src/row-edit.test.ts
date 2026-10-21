@@ -10,7 +10,7 @@ import { createView } from './operations/views';
 import { createTaskInViewTx } from './into-view';
 import { getView } from './views';
 import { previewRowEdit, type RowEdit } from './row-edit';
-import { inTx } from './tasks';
+import { inTx } from './tx';
 import { addMockProperties, optionId, readTask, testCore, type TestCore } from './testing';
 import { asChanged } from './changed';
 

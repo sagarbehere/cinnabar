@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { heldTaskCount, joinPlan, joinReplacesText, joinText, normalizePhrase, readJoinText } from './account';
 import { purgeTask } from './operations/trash';
-import { deleteTaskTx, inTx } from './tasks';
+import { inTx } from './tx';
+import { deleteTaskTx } from './tasks';
 import { createTestCore } from './testing';
 
 /** Evolu's check, faked: twelve words that start with "a". */

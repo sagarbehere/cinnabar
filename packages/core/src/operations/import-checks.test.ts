@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Row } from '@cinnabar/storage/adapter';
 import { exportData, type ExportFile } from '../export';
 import { settingId } from '../ids';
-import { inTx } from '../tasks';
+import { inTx } from '../tx';
 import { createTestCore, liveTasks, storedRows, writtenElsewhere, runOp } from '../testing';
 import { importData } from './import';
 import { changePropertyType, createProperty } from './properties';

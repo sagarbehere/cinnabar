@@ -9,7 +9,7 @@ import { parseQuickEntry } from './quick-entry';
 import { tagProblem } from '@cinnabar/filter';
 import { parseFilter } from '@cinnabar/filter';
 import { createDefaultRegistry } from './commands/defaults';
-import { inTx } from './tasks';
+import { inTx } from './tx';
 import { addMockProperties, commandContext, createTestCore, fixtureDefs, optionId, propertyDef, taskByTitle } from './testing';
 import { getView } from './views';
 import { createView } from './operations/views';

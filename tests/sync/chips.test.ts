@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { asChanged } from '../../packages/core/src/changed';
 import { createProperty } from '../../packages/core/src/operations/properties';
 import { createView, updateView } from '../../packages/core/src/operations/views';
-import { inTx } from '../../packages/core/src/tasks';
+import { inTx } from '../../packages/core/src/tx';
 import { runOp } from '../../packages/core/src/testing';
 import { getView, type View, type ViewInput } from '../../packages/core/src/views';
 import { twoReplicas, type TwoReplicas } from './harness';

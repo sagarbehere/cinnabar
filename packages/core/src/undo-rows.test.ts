@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { UndoStack } from './commands/undo';
-import { inTx, updateTaskTx } from './tasks';
+import { updateTaskTx } from './tasks';
 import { createTestCore, readTask, storedRows, writtenElsewhere } from './testing';
-import { Tx } from './tx';
+import { Tx, inTx } from './tx';
 import { keptSummary, reapply, revert } from './undo-rows';
 
 // Undo and redo, row by row ([CMD-15], [CMD-17], [CMD-46], ADR 080).

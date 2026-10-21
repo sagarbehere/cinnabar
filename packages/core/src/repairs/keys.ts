@@ -2,7 +2,7 @@
 import { keyProblem } from '@cinnabar/filter';
 import type { CoreContext } from '../context';
 import { notDeleted } from '../lifecycle';
-import { inTx } from '../tasks';
+import { inTx } from '../tx';
 
 export interface KeyRepair {
   /** The key the lowest id kept. */

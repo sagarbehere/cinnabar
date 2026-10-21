@@ -3,7 +3,7 @@
 import type { CoreContext } from '../context';
 import { lifecycleMixed, settledLifecycle } from '../lifecycle';
 import { plural } from '../plural';
-import { inTx } from '../tasks';
+import { inTx } from '../tx';
 
 /**
  * Settles each mixed task row in the state every reader already shows it in, keeping its times, in id

@@ -7,7 +7,7 @@ import { changePropertyType } from './operations/properties';
 import { queryTasks, type Schema, propertyByKey } from './query';
 import { ownValues } from './own-values';
 import { previewRowEdit } from './row-edit';
-import { inTx } from './tasks';
+import { inTx } from './tx';
 import { addMockProperties, createTestCore, optionId, readTask, type TestCore, writtenElsewhere } from './testing';
 import { formatValue, namesUnknownOption } from './values';
 import { asChanged } from './changed';

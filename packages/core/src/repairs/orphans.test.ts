@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { maintenance, repairToast } from '../maintenance';
 import { restoreTask } from '../operations/trash';
-import { inTx, listTrash, trashedBranch } from '../tasks';
+import { inTx } from '../tx';
+import { listTrash, trashedBranch } from '../tasks';
 import { createTestCore, readTask, storedRows, type TestCore, writtenElsewhere } from '../testing';
 import { orphanRepairText } from './orphans';
 

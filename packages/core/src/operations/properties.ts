@@ -3,6 +3,7 @@
 // through `createProperty` too.
 import { asPropId, type PropId } from '@cinnabar/filter';
 import { sameJson } from '../json';
+import { storedGroupField } from '../grouping';
 import { sortingOf } from '../sorting';
 import { builtinField, keyProblem, OPTION_COLORS, propertyTypeProblem, renameSqlKey, typeLabel } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from '../context';
@@ -116,10 +117,11 @@ async function renameKeyInViews(tx: Tx, ctx: CoreContext, oldKey: string, newKey
   const rename = (field: string) => (field === oldKey ? newKey : field);
   for (const v of await loadViews(ctx)) {
     const sort = sortingOf(v); // R-72: one this version can't read reads as manual, so it is kept as stored
+    const grouped = storedGroupField(v.group_by); // any text, a grouping this version can't use too
     const next: Record<string, unknown> = {
       filter: mapFilterFields(v.filter, rename, (s) => renameSqlKey(s, oldKey, newKey)),
       sort: sort.kind === 'fields' ? { ...sort, fields: sort.fields.map((s) => ({ ...s, field: rename(s.field) })) } : v.sort,
-      group_by: v.group_by?.by === 'field' ? { by: 'field', field: rename(v.group_by.field) } : v.group_by,
+      group_by: grouped === undefined ? v.group_by : { by: 'field', field: rename(grouped) },
       chip_props: v.chip_props.map(rename),
       drop_rules: v.drop_rules.map((r) => ({ ...r, field: rename(r.field) })),
     };

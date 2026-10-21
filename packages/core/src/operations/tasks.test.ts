@@ -3,7 +3,7 @@
 import { parseFilter } from '@cinnabar/filter';
 import { propertyByKey } from '../query';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { inTx } from '../tasks';
+import { inTx } from '../tx';
 import { addMockProperties, childTitles, createTestCore, liveTasks, optionId, readTask, storedRows, type TestCore, runOp, writtenElsewhere } from '../testing';
 import { asChanged } from '../changed';
 import { taskTagId } from '../ids';

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { setInherited, setPProperty } from '../../packages/core/src/operations/settings';
 import { propertyForP } from '../../packages/core/src/property-for-p';
 import { inheritedFields } from '../../packages/core/src/settings';
-import { inTx } from '../../packages/core/src/tasks';
+import { inTx } from '../../packages/core/src/tx';
 import { addMockProperties, type TestCore } from '../../packages/core/src/testing';
 import { twoReplicas, type TwoReplicas } from './harness';
 

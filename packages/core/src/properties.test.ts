@@ -5,7 +5,7 @@ import { FLAGGED_KEY_TEXT, propertyByKey } from './query';
 import { changePropertyType, createProperty, deleteProperty, renamePropertyKey, updateProperty } from './operations/properties';
 import { getTask, queryTasks } from './query';
 import { formatValue, parseValue } from './values';
-import { inTx } from './tasks';
+import { inTx } from './tx';
 import { addMockProperties, createTestCore, optionId, storedRows, type TestCore, writtenElsewhere, runOp, propertyIdOf } from './testing';
 import { revert } from './undo-rows';
 import { viewChips } from './view-chips';

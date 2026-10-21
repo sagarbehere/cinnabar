@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { maintenance } from '../../packages/core/src/maintenance';
 import { completeTasks, deleteTasks, moveTasks } from '../../packages/core/src/operations/tasks';
 import { restoreTask } from '../../packages/core/src/operations/trash';
-import { inTx } from '../../packages/core/src/tasks';
+import { inTx } from '../../packages/core/src/tx';
 import { readTask, storedRows, type TestCore, runOp } from '../../packages/core/src/testing';
 import { twoReplicas, type TwoReplicas } from './harness';
 

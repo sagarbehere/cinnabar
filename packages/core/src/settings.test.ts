@@ -7,7 +7,7 @@ import { DEFAULT_INHERITED, inheritedFields, inheritedKey, P_PROPERTY_SETTING, r
 import { setInherited, setPProperty, setWeekStart } from './operations/settings';
 import { renamePropertyKey, deleteProperty } from './operations/properties';
 import { propertyForP } from './property-for-p';
-import { inTx } from './tasks';
+import { inTx } from './tx';
 import { settingId } from './ids';
 import { addMockProperties, createTestCore, storedRows, writtenElsewhere, type TestCore } from './testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';

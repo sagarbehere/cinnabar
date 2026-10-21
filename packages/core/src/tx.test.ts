@@ -2,9 +2,9 @@ import { propertyByKey } from './query';
 import { describe, expect, it, vi } from 'vitest';
 import { changeOption } from './operations/tasks';
 import { setSettingTx } from './settings';
-import { addTagTx, inTx, removeTagTx, setPropertyTx } from './tasks';
+import { addTagTx, removeTagTx, setPropertyTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, storedRows, type TestCore, writtenElsewhere } from './testing';
-import { Tx } from './tx';
+import { Tx, inTx } from './tx';
 import { revert } from './undo-rows';
 
 // The transaction's record of what to undo ([CMD-15], [CMD-16]).

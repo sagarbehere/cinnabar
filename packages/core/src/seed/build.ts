@@ -8,7 +8,8 @@ import { createContext, type CoreContext } from '../context';
 import { seedRowId } from '../ids';
 import { findPropertyByKey, loadSchema, type Schema } from '../query';
 import { createProperty } from '../operations/properties';
-import { completeTaskTx, createTaskTx, deleteTaskTx, inTx, type NewTask } from '../tasks';
+import { inTx } from '../tx';
+import { completeTaskTx, createTaskTx, deleteTaskTx, type NewTask } from '../tasks';
 
 /** A task of a seed dataset: readable names, and property values by option label. */
 export interface SeedTask {

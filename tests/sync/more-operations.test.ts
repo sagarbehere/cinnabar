@@ -9,7 +9,7 @@ import { createTask, dropTasks, editTaskInRow, moveAmongSiblings, reopenTasks, u
 import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, setViewPinned, updateView } from '../../packages/core/src/operations/views';
 import { propertyForP } from '../../packages/core/src/property-for-p';
 import { weekStart } from '../../packages/core/src/settings';
-import { inTx } from '../../packages/core/src/tasks';
+import { inTx } from '../../packages/core/src/tx';
 import { addMockProperties, createTestCore, liveTasks, readTask, runOp, type TestCore } from '../../packages/core/src/testing';
 import { getView, loadSidebarGroups, loadViews, type ViewPatch } from '../../packages/core/src/views';
 import { twoReplicas, type TwoReplicas } from './harness';
