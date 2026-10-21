@@ -12,7 +12,7 @@ _Last updated: 2026-10-21, end of the forty-ninth session._
 | **4 — sync on: the Mac app and the browser** | **Exit in progress:** fixing the 2026-10-20 architecture review's findings, all before the exit (the owner). By the review file's Status lines **63 of 87 done**, 24 open; R-204–R-211 are Phase 5's first work (Q101), so **16 remain for the exit**, with R-205's `pointercancel` fix and R-211's Q97 line. |
 | 5 — the iPhone · 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
-**Working under the owner's delegation** (2026-10-20): proceed on your own until the Phase 4 findings are done; take your recommendations; log each choice the decisions file (`docs/reviews/2026-10-20-decisions.md`) doesn't settle in `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D20 so far; next D21); an ADR written under it says "accepted (by owner's delegation, 2026-10-20)". Still stop for anything destructive or outward-facing (a deploy), and for the owner's own checks.
+**Working under the owner's delegation** (2026-10-20): proceed on your own until the Phase 4 findings are done; take your recommendations; log each choice the decisions file (`docs/reviews/2026-10-20-decisions.md`) doesn't settle in `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D25 so far; next D26); an ADR written under it says "accepted (by owner's delegation, 2026-10-20)". Still stop for anything destructive or outward-facing (a deploy), and for the owner's own checks.
 
 **Done in the forty-ninth session:** R-131, R-149, R-130, R-151, R-150, R-143, R-155, R-186, R-185, R-176, R-178 (the review file's Status lines; `git log`). Full runs passed on c0f76a8 and d898e9f.
 

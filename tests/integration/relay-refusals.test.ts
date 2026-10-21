@@ -148,7 +148,7 @@ describe('the relay’s refusals (B-15)', () => {
     expect(t.reached).toEqual(['POST /version', 'GET /health']);
   });
 
-  it('[SYNC-23] the relay’s version is the protocol of the @evolu/common it runs and the version its package.json pins', () => {
+  it('[SYNC-23] the relay’s version is the protocol it is given (its own @evolu/common’s, relay.ts) and the version its package.json pins', () => {
     const pinned = (JSON.parse(readFileSync('infra/relay/package.json', 'utf8')) as { dependencies: Record<string, string> }).dependencies['@evolu/common'];
     expect(evoluVersion(JSON.parse(readFileSync('infra/relay/package.json', 'utf8')) as { dependencies: Record<string, string> }, protocolVersion)).toEqual({ protocol: protocolVersion, evolu: pinned });
     expect(Number.isInteger(protocolVersion) && protocolVersion >= 1).toBe(true);

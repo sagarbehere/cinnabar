@@ -165,3 +165,8 @@ Asked and answered in conversation before the delegation (not repeated below): A
 
 - **Question:** R-188's canonical has `stage.sh` read its version from `.nvmrc`.
 - **Picked:** `stage.sh` keeps `NODE_VERSION` beside the download's two hashes, and a test holds it, `.node-version` and both `engines` ranges to `.nvmrc`. `stage.sh` runs from `~/cinnabar-relay`, a folder rsynced to the server on its own (`infra/relay/README.md`), where `.nvmrc` doesn't exist; and a version without its hashes can't be staged anyway, so the version and the hashes change together, which the test then demands.
+
+## D25. R-189 (Q85): where the owner's dev host is written
+
+- **Question:** Q85 put the owner's `CINNABAR_DEV_HOSTS` value in `docs/process.md`, which is at its size budget (ADR 134).
+- **Picked:** the owner's value (`.ts.net` on the VPS) in `docs/progress.md`'s VPS line, the other file CLAUDE.md allows for the owner's machines; the variable itself, for anyone running the project, in `docs/README.md`'s Commands (review F1 of 93da105). Not a trim of `process.md` to fit: what it holds is the process.

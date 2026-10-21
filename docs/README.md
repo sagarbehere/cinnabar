@@ -64,3 +64,4 @@ Read `CLAUDE.md` first; the rules are there, and how work is done step by step i
 | `npm run spec:check` | Spec ID ↔ test linkage |
 | `npm run docs:gen` | Regenerate `docs/generated/*` |
 | `npm run docs:check` | Regenerate and fail on any diff |
+| `npm run dev` | The development server on `localhost:1420`; to reach it under another host name, list it in `CINNABAR_DEV_HOSTS` (comma-separated, `.example.net` for a domain's every host) |
