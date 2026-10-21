@@ -1,7 +1,6 @@
-import type { DecodedTask } from '@cinnabar/core';
 // The side pane (ADR 112): what it shows for one task ([UI-05], [UI-44]) or several ([UI-51]), whether it
 // shows anything ([CMD-50]), opening and closing it, and Filter syntax in its place ([UI-60]).
-import { canonicalJson, followParentText, formatValue, inheritedFrom, localIsoDate, namesUnknownOption, ownValues, parentFlags, propertyForP, taskFooterText, type Clock, type Schema } from '@cinnabar/core';
+import { canonicalJson, followParentText, formatValue, inheritedFrom, localIsoDate, namesUnknownOption, ownValues, parentFlags, propertyForP, taskFooterText, type Clock, type Schema, type DecodedTask } from '@cinnabar/core';
 import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField } from '@cinnabar/filter';
 import { formatAgo, formatShortDate } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
@@ -24,15 +23,15 @@ function bulkPane(d: PaneDeps) {
     const rows = d.selectedRows.value;
     const s = d.schema.value;
     if (state.selection.length < 2 || !s) return null;
-    const same = (valueOf: (r: DecodedTask) => unknown) => {
+    const same = <T>(valueOf: (r: DecodedTask) => T) => {
       const values = rows.map((r) => canonicalJson(valueOf(r) ?? null)); // the same by value, whatever the key order (R-128)
       return { mixed: new Set(values).size > 1, value: rows[0] ? valueOf(rows[0]) : null };
     };
     const date = (field: DateField) => {
       const { mixed, value } = same((r) => r[field]);
-      return { field, mixed, value: typeof value === 'string' ? value : null };
+      return { field, mixed, value };
     };
-    const tags = same((r) => r.tags ?? []); // in order already (`tasks_v`, ORDER BY tag)
+    const tags = same((r) => r.tags); // in order already (`tasks_v`, ORDER BY tag)
     return {
       count: state.selection.length,
       ids: [...state.selection],
@@ -72,7 +71,7 @@ function detailPane(d: PaneDeps) {
         due_date: t.due_date, deadline: t.deadline, tags: [...t.tags],
         // [UI-05] the created date in the clock's zone
         footer: taskFooterText({
-          created: formatShortDate(localIsoDate(String(t.created_at), d.clock.timeZone), state.today), updatedBy: String(t.updated_by ?? ''), updatedAgo: formatAgo(String(t.updated_at), d.clock.now()),
+          created: formatShortDate(localIsoDate(t.created_at, d.clock.timeZone), state.today), updatedBy: t.updated_by ?? '', updatedAgo: formatAgo(t.updated_at, d.clock.now()),
         }),
         // [UI-44] where inherited values come from
         inherited: Object.fromEntries(DATE_FIELDS.flatMap((f) => {

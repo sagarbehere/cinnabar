@@ -75,7 +75,7 @@ export type Completed =
  */
 export async function completeTasks(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[]; subtasks?: SubtaskChoice | undefined }): Promise<Completed> {
   const rows = await Promise.all(input.ids.map((id) => getTask(ctx, schema, id)));
-  const open = rows.flatMap((t) => (t?.status === 'open' ? [{ id: t.id, title: String(t.title) }] : []));
+  const open = rows.flatMap((t) => (t?.status === 'open' ? [{ id: t.id, title: t.title }] : []));
   const question = await completionQuestion(ctx, open, input.ids);
   if (question && input.subtasks === undefined) return { needsChoice: question };
   const subtasks = input.subtasks ?? 'only-this';

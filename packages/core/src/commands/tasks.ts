@@ -28,7 +28,7 @@ const manualSort = (ctx: CommandContext) => hasSelection(ctx) && ctx.view !== un
 async function saveRowEdit(ctx: RunContext, id: string, edit: RowSave): Promise<void> {
   if (!edit.values && !edit.clear) return edit.title === undefined ? undefined : updateSelection(ctx, 'Rename', { title: edit.title });
   const schema = await ctx.schema();
-  const title = edit.title ?? String((await getTask(ctx.core, schema, id))?.title ?? '');
+  const title = edit.title ?? (await getTask(ctx.core, schema, id))?.title ?? '';
   await undoable(ctx, named('Edited', title), (tx) => editTaskInRow(tx, ctx.core, schema, { id, edit }));
 }
 
@@ -39,7 +39,7 @@ export async function moveToTargets(ctx: CommandContext): Promise<{ tasks: { id:
   const branches = new Set([...ctx.selection, ...(await Promise.all(ctx.selection.map((id) => descendantIds(ctx.core, id)))).flat()]);
   const tasks = (await queryTasks(ctx.core, schema, { filter: { field: 'status', op: 'eq', value: 'open' } }))
     .filter((t) => !branches.has(t.id))
-    .map((t) => ({ id: t.id, title: String(t.title) }));
+    .map((t) => ({ id: t.id, title: t.title }));
   const views = (await loadViews(ctx.core)).filter((v) => isDropTarget(ctx.core, schema, v));
   return { tasks, views };
 }
@@ -167,7 +167,7 @@ export function addCompleteAndMoveCommands(add: Add): void {
       // [CMD-26] Complete the open ones if there are any (core leaves the done ones alone); reopen only when all are done.
       if (!tasks.some((t) => t.status === 'open')) {
         const [only] = tasks;
-        const label = tasks.length === 1 && only ? named('Reopened', String(only.title)) : `Reopened ${plural(tasks.length, 'task', 'tasks')}`;
+        const label = tasks.length === 1 && only ? named('Reopened', only.title) : `Reopened ${plural(tasks.length, 'task', 'tasks')}`;
         return undoable(ctx, label, (tx) => reopenTasks(tx, ctx.core, { ids: tasks.map((t) => t.id) }));
       }
       let done = { completed: [], subtasks: [] } as Completed; // set inside the transaction

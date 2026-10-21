@@ -1,7 +1,6 @@
-import type { DecodedTask } from '@cinnabar/core';
 // The task list's selection and the open view (ADR 112): which rows are selected, the cursor and
 // the anchor a ⇧ extends from ([UI-74]), and opening a view, which starts it with nothing selected.
-import { LAST_VIEW, writeLocal } from '@cinnabar/core';
+import { LAST_VIEW, writeLocal, type DecodedTask } from '@cinnabar/core';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { extendRange, moveCursor, taskOfKey } from '@cinnabar/ui/logic';
 import { computed, type ComputedRef } from 'vue';

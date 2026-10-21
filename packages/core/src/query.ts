@@ -1,7 +1,7 @@
 // Reading: property definitions, filter contexts and tasks_v queries.
 import {
-  asPropId, asPropKey, compileFilter, isRecord, type PropId, findField, FLAG_FIELDS, INHERITABLE_FIELDS, type InheritableField, keyProblem, MATCH_ALL, ownColumn, parentColumn, quoteIdent, rankColumn, tasksViewColumns, TEXT_FIELDS,
-  type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type Status, type TaskRow, type TextField, type FlagField,
+  asPropId, asPropKey, compileFilter, isRecord, type PropId, findField, FLAG_FIELDS, INHERITABLE_FIELDS, type InheritableField, keyProblem, MATCH_ALL, ownColumn, parentColumn, quoteIdent, rankColumn, STAMPED_FIELDS, tasksViewColumns, TEXT_STORED_FIELDS,
+  type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type Status, type TaskRow, type TextStoredField, type FlagField, type StampedField,
 } from '@cinnabar/filter';
 import type { Row, SqlValue, TableName } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
@@ -216,10 +216,10 @@ export const withTasksView = (ctx: CoreContext, schema: Schema) =>
 
 /**
  * R-162: a `tasks_v` row as core decodes it, its built-in columns typed once here, so no reader casts them: each
- * stored as text (`TEXT_FIELDS`) is text or null, the title text; a property's value stays `unknown`, by its key.
+ * stored as text (`TEXT_STORED_FIELDS`) is text or null, the title and the stamped times (`STAMPED_FIELDS`) text; a property's value stays `unknown`, by its key.
  * What is stored is read tolerantly (lesson 6): text that isn't text reads as none.
  */
-export type DecodedTask = TaskRow & Record<TextField, string | null> & {
+export type DecodedTask = TaskRow & Record<TextStoredField, string | null> & Record<StampedField, string> & {
   title: string;
   tags: readonly string[];
   open_descendant_count?: number;
@@ -230,8 +230,8 @@ export const textOrNull = (v: unknown): string | null => (typeof v === 'string' 
 
 export function decodeTaskRow(row: Row, schema: Schema): DecodedTask {
   const out: Record<string, unknown> = { ...row };
-  for (const c of TEXT_FIELDS) out[c] = textOrNull(row[c]);
-  out.title = textOrNull(row.title) ?? '';
+  for (const c of TEXT_STORED_FIELDS) out[c] = textOrNull(row[c]);
+  for (const c of ['title', ...STAMPED_FIELDS]) out[c] = textOrNull(row[c]) ?? '';
   out.status = statusOf(row.status); // tasks_v has read it already (ADR 113); the type follows
   // The JSON columns are filter's list of them (tags, ancestors, each multi-select's value and own value; R-67).
   for (const c of tasksViewColumns(schema.filter).json) {

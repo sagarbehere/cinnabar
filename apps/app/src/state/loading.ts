@@ -121,7 +121,7 @@ function rowCache(d: LoadingDeps) {
     const out = new Map<string, RowData>();
     const s = d.schema.value; // asked once, not per row (R-86)
     for (const [id, r] of state.rows) {
-      out.set(id, { title: String(r.title), status: r.status, chips: rowChips(r, { today: state.today, chipProps: chipProps.value, own: s ? ownValues(r, s) : undefined, shownBelow: state.shownBelow[id] ?? 0 }) });
+      out.set(id, { title: r.title, status: r.status, chips: rowChips(r, { today: state.today, chipProps: chipProps.value, own: s ? ownValues(r, s) : undefined, shownBelow: state.shownBelow[id] ?? 0 }) });
     }
     return out;
   });

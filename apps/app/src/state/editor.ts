@@ -66,7 +66,7 @@ function editorPreview(d: EditorDeps) {
       rows: shown.map((i) => {
         const r = rows.get(i.id);
         const meta = r ? rowChips(r, { today: state.today, chipProps }).filter((c) => c.kind === 'prop' || c.kind === 'due').map((c) => c.text).join(' · ') : '';
-        return { id: i.id, title: String(r?.title ?? '…'), depth: i.depth, context: i.dimmed, meta: i.dimmed ? '' : meta };
+        return { id: i.id, title: r?.title ?? '…', depth: i.depth, context: i.dimmed, meta: i.dimmed ? '' : meta };
       }),
     };
   }

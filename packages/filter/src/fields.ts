@@ -144,8 +144,8 @@ export const DATE_FIELDS: readonly DateField[] = named((f) => f.type === 'date')
 export const FLAG_FIELDS: readonly FlagField[] = named((f) => f.type === 'boolean');
 /** R-162: the built-in fields stored as text (a date, a time and a parent's id among them): a decoded task's text or null. */
 const TEXT_TYPES = ['text', 'long_text', 'date', 'time', 'timestamp', 'parent'] as const satisfies readonly FieldType[];
-export type TextField = Extract<Builtin, { type: (typeof TEXT_TYPES)[number] }>['name'];
-export const TEXT_FIELDS: readonly TextField[] = named((f) => (TEXT_TYPES as readonly FieldType[]).includes(f.type));
+export type TextStoredField = Extract<Builtin, { type: (typeof TEXT_TYPES)[number] }>['name'];
+export const TEXT_STORED_FIELDS: readonly TextStoredField[] = named((f) => (TEXT_TYPES as readonly FieldType[]).includes(f.type));
 /** [DATA-31] The built-in fields that can be inherited down a branch. */
 export const INHERITABLE_FIELDS: readonly InheritableField[] = named((f) => 'inherit' in f);
 
@@ -162,7 +162,8 @@ export const RULE_FIELDS: readonly FieldInfo[] = CATALOGUE.filter((f) => f.setta
 export type QuickBuiltin = Extract<Builtin, { quick: object }>;
 export const QUICK_FIELDS: readonly QuickBuiltin[] = CATALOGUE.flatMap((f) => ('quick' in f ? [f] : []));
 /** [CMD-29] The built-ins that hold the time of the write that made a task (or a later one). */
-export const STAMPED_FIELDS: readonly string[] = named((f) => 'stampedNow' in f);
+export type StampedField = Extract<Builtin, { stampedNow: true }>['name'];
+export const STAMPED_FIELDS: readonly string[] = named<StampedField>((f) => 'stampedNow' in f);
 
 export const isDateField = (name: string): name is DateField => (DATE_FIELDS as readonly string[]).includes(name);
 export const isFlagField = (name: string): name is FlagField => (FLAG_FIELDS as readonly string[]).includes(name);

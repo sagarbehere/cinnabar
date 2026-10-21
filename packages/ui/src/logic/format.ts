@@ -95,7 +95,7 @@ export function rowChips(task: ChipSource, o: RowChipOptions): Chip[] {
   if (isOverdue(task, o.today)) chips.push({ kind: 'overdue', text: 'Overdue', tone: 'red' });
 
   // [UI-10] Open tasks below this one, at every level; nothing when none are open.
-  const open = Number(task.open_descendant_count ?? 0);
+  const open = task.open_descendant_count ?? 0;
   // When the view shows fewer of them (the rest don't match its filter), the label says how many it shows.
   const shown = o.shownBelow !== undefined && o.shownBelow < open ? ` · ${o.shownBelow} in this view` : '';
   if (open > 0) chips.push({ kind: 'open', text: String(open), tone: 'plain', label: `${plural(open, 'open subtask', 'open subtasks')}, at all levels${shown}` });

@@ -1,7 +1,6 @@
-import type { DecodedTask } from '@cinnabar/core';
 // Dragging tasks ([UI-18], [UI-19]): onto other rows to move them, onto a sidebar view to make them
 // match it ([DROP-01]). The dragged tasks are decided in the drag's first job, from the selection then (ADR 055).
-import { DRAG_KEYS, dropPreview, dropPreviewText, formatKeys, isDropTarget, type CommandRegistry, type CoreContext, type Schema, type View, isManualSort, type KeyPlatform } from '@cinnabar/core';
+import { DRAG_KEYS, dropPreview, dropPreviewText, formatKeys, isDropTarget, type CommandRegistry, type CoreContext, type Schema, type View, isManualSort, type KeyPlatform, type DecodedTask } from '@cinnabar/core';
 import { draggedSubtree, GHOST_OFFSET, listDropAt, taskOfKey, type ListRow, type RowData } from '@cinnabar/ui/logic';
 import type { DragPoint, DragState } from './state/app-state';
 import type { JobRun, Runner } from './runner';

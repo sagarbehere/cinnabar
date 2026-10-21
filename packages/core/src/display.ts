@@ -184,7 +184,7 @@ export async function loadDisplayRows(ctx: CoreContext, schema: Schema, items: r
   return items.flatMap((i) => {
     const task = rows.get(i.id);
     if (!task) return [];
-    return [{ ...i, task, ...(i.breadcrumbIds ? { breadcrumb: i.breadcrumbIds.map((a) => String(rows.get(a)?.title ?? '')) } : {}) }];
+    return [{ ...i, task, ...(i.breadcrumbIds ? { breadcrumb: i.breadcrumbIds.map((a) => rows.get(a)?.title ?? '') } : {}) }];
   });
 }
 
