@@ -54,7 +54,7 @@ watch(() => props.selected, (id) => nextTick(() => {
   <section class="trash" aria-label="Trash">
     <ScreenHeader title="Trash" icon="trash">
       <template #subtitle>{{ trashCountText(rows.length) }}</template>
-      <template #actions><CommandButton v-if="rows.length" v-slot="{ label }" command="trash.empty" class="empty-button">{{ label }}</CommandButton></template>
+      <template #actions><CommandButton v-if="rows.length" v-slot="{ label }" command="trash.empty" class="button button-small">{{ label }}</CommandButton></template>
     </ScreenHeader>
 
     <ContextMenu label="Deleted task actions" :items="selected ? commands : []" @select="(id) => selected && run(id, { row: selected })" @closed="focus()">
@@ -72,7 +72,7 @@ watch(() => props.selected, (id) => nextTick(() => {
           >
             <span class="name"><span class="task-title">{{ r.title }}</span><span class="more">{{ spaced(trashSubtasksText(r.subtasks)) }}</span></span>
             <span class="actions">
-              <CommandButton v-for="c in commands" :key="c.id" :command="c.id" :label="c.label" :row="r.id" class="act">{{ c.label }}</CommandButton>
+              <CommandButton v-for="c in commands" :key="c.id" :command="c.id" :label="c.label" :row="r.id" class="button button-small">{{ c.label }}</CommandButton>
             </span>
             <span class="when">{{ r.when }}</span>
           </div>
@@ -88,19 +88,6 @@ watch(() => props.selected, (id) => nextTick(() => {
   flex-direction: column;
   flex: 1;
   min-height: 0;
-}
-
-.empty-button,
-.act {
-  height: 30px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--bg);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--text-note);
-  cursor: pointer;
 }
 
 .rows {
@@ -153,12 +140,6 @@ watch(() => props.selected, (id) => nextTick(() => {
 .row:hover .actions,
 .row[aria-selected='true'] .actions {
   display: flex;
-}
-
-.act {
-  height: 26px;
-  padding: 0 10px;
-  font-size: var(--text-hint);
 }
 
 .nothing {

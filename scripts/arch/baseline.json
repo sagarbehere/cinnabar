@@ -1,8 +1,6 @@
 {
   "dup/jscpd": {
-    "e2e/inbox.spec.ts": 18,
-    "ui/src/components/TagSettings.vue:css": 13,
-    "ui/src/components/ViewSettings.vue:css": 13
+    "e2e/inbox.spec.ts": 18
   },
   "eslint/complexity": {
     "packages/core/src/properties.ts": 1,

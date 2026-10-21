@@ -320,8 +320,7 @@ function onTheme(e: Event) {
 }
 
 .row select,
-.name,
-.button {
+.name {
   height: 34px;
   padding: 0 12px;
   border: 1px solid var(--line);

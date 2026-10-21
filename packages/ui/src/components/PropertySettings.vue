@@ -135,8 +135,8 @@ function onType(e: Event) {
           <small v-if="keyError" class="error">{{ keyError }}</small>
           <span v-if="keyConfirm" class="confirm" role="alert">
             {{ keyConfirm.text }}
-            <button type="button" class="button-primary" @click="emit('rename-confirm', keyConfirm.id, keyConfirm.newKey)">Rename anyway</button>
-            <button type="button" @click="key.reset(), emit('rename-cancel')">Cancel</button>
+            <button type="button" class="button button-small button-primary" @click="emit('rename-confirm', keyConfirm.id, keyConfirm.newKey)">Rename anyway</button>
+            <button type="button" class="button button-small" @click="key.reset(), emit('rename-cancel')">Cancel</button>
           </span>
           <small v-else-if="selected.problem" class="error">{{ FLAGGED_KEY_TEXT }}. {{ selected.problem }}</small>
         </label>
@@ -156,8 +156,8 @@ function onType(e: Event) {
         </template>
         <p v-if="preview.rawSql">{{ preview.rawSql }}</p>
         <div class="convert-actions">
-          <button type="button" class="button-primary" @click="run('property.changeType', { args: { id: selected.id, type: preview.type, convert: !preview.safe } })">{{ preview.safe ? 'Change type' : 'Convert values' }}</button>
-          <button type="button" @click="emit('preview-type', selected.id, selected.type)">Cancel</button>
+          <button type="button" class="button button-small button-primary" @click="run('property.changeType', { args: { id: selected.id, type: preview.type, convert: !preview.safe } })">{{ preview.safe ? 'Change type' : 'Convert values' }}</button>
+          <button type="button" class="button button-small" @click="emit('preview-type', selected.id, selected.type)">Cancel</button>
         </div>
       </div>
 
@@ -329,15 +329,6 @@ function onType(e: Event) {
   margin-top: 10px;
 }
 
-.convert-actions button {
-  height: 30px;
-  padding: 0 12px;
-  border-width: 1px;
-  border-style: solid; /* no shorthand: its colour would outrank .button-primary's */
-  border-radius: var(--radius-control);
-  cursor: pointer; /* the reset gives a button the page's font: a `font` shorthand here would undo .button-primary's weight */
-}
-
 .hint {
   margin: 0;
   font-size: var(--text-note);
@@ -427,9 +418,4 @@ function onType(e: Event) {
 
 /* The plain ones; the default is the shared .button-primary, which a scoped rule would outrank (last of
    the button rules, for no-descending-specificity). */
-.convert-actions button:not(.button-primary) {
-  border-color: var(--line);
-  background: var(--pane);
-  color: var(--ink);
-}
 </style>

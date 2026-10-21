@@ -56,7 +56,7 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
         <span>In sidebar</span>
         <span v-if="selected.pinned && selected.where" class="where">{{ selected.where }}</span>
       </label>
-      <CommandButton v-slot="{ label }" command="view.edit" class="button" :view="selected.id">{{ label }}</CommandButton>
+      <CommandButton v-slot="{ label }" command="view.edit" class="button edit" :view="selected.id">{{ label }}</CommandButton>
 
       <div class="boxes">
         <SettingsBox v-if="selected.known" title="Reset view">
@@ -134,17 +134,8 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
   color: var(--mute);
 }
 
-.button {
+.edit {
   align-self: flex-start;
-  height: 36px;
-  padding: 0 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--pane);
-  color: var(--ink);
-  font: inherit;
-  white-space: nowrap;
-  cursor: pointer;
 }
 
 .boxes {

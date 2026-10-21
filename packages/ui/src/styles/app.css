@@ -188,6 +188,36 @@
   z-index: var(--layer-dialog);
 }
 
+/* The plain button (ADR 132, R-157, Q78): `--control-h`, or `--control-h-small` with `.button-small` in a dense row.
+   Unscoped and one class, so `.button-primary` and `.button-danger` (`button.`) outrank it. A component's own rule
+   for it sets only a place or a weight. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--control-h);
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--pane);
+  color: var(--ink);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button-small {
+  height: var(--control-h-small);
+  padding: 0 12px;
+  font-size: var(--text-note);
+}
+
+.button:disabled {
+  color: var(--mute);
+  cursor: default;
+}
+
 /* The default answer or action, filled in the accent (ADR 132): the question's default, the view editor's
    Save, Settings → Properties' "Rename anyway" and "Change type". Each button sets its own shape; a
    component's scoped rule for its plain buttons leaves this one out (`:not(.button-primary)`), since a

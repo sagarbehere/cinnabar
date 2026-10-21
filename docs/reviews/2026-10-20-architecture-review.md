@@ -573,7 +573,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** none.
 
 #### R-157 The plain button look is drawn six times at four heights (R-64 closed incompletely)
-- **Status:** open
+- **Status:** done, 2026-10-21 (Q78 a, after the owner's render): `.button` in `app.css` at `--control-h` (36px) and `.button-small` at `--control-h-small` (30px, the Trash's buttons and Settings → Properties' two rows of answers), both tokens in `tokens.css`; ADR 132's list names them. The seven rules are gone (ViewEditor, ViewSettings, TagSettings, ConfirmButton, SettingsScreen, TrashScreen, PropertySettings); what stays in a component is a place (`ViewSettings`' `.edit`) or a weight (`TagSettings`' `.strong`). `ConfirmButton` draws `.button` and keeps only its danger and armed looks. Snapshots: the view editor's Cancel and Save view (40 → 36px), Settings → Data and Sync (34 → 36px), the Trash's row buttons (26 → 30px) and Properties' answers (now on the pane's colour, as every plain button is).
 - **Reviewers:** U-7.
 - **Severity:** minor (debt in the jscpd baseline).
 - **Evidence:** `app.css` has `button.button-primary` (`:151`) and `button.button-danger` (`:185`) but no plain `.button`; components use `class="button"` 14 times and each draws it:

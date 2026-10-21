@@ -401,26 +401,4 @@ const hint = useKeyHint(); // [UI-61]
   justify-content: flex-end;
   gap: 10px;
 }
-
-.button {
-  height: 40px;
-  padding: 0 20px;
-  border-width: 1px;
-  border-style: solid; /* no shorthand: its colour would outrank .button-primary's */
-  border-radius: var(--radius-control);
-  font-size: var(--text-body); /* the reset gives a button the page's font: a `font` shorthand here would undo .button-primary's weight */
-  cursor: pointer;
-}
-
-/* The plain ones; Save is the shared .button-primary, which a scoped rule would outrank. */
-.button:not(.button-primary) {
-  border-color: var(--line);
-  background: var(--bg);
-  color: var(--ink);
-}
-
-.button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
 </style>

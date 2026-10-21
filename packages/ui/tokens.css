@@ -30,6 +30,8 @@
   --row-h: 38px;
   --row-pad: 12px; /* a task row's padding on either side, before its indent */
   --row-check: 38px; /* where a top-level row's checkbox starts: --row-pad, the chevron's 16px gutter and the row's 10px gap (the drop line starts there) */
+  --control-h: 36px; /* a plain button (R-157, Q78) */
+  --control-h-small: 30px; /* a button in a dense row: the Trash's, Settings → Properties' */
   --heading-h: 52px; /* a group's heading in the task list (TaskList's virtualizer reads it too) */
 
   /* The type scale and the radii, as steps (ADR 111). Components never name a step: they name a role below. */

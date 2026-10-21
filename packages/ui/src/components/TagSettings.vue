@@ -146,28 +146,8 @@ function rename() {
   color: var(--mute);
 }
 
-.button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--pane);
-  color: var(--ink);
-  font: inherit;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
 .button.strong {
   font-weight: 600;
-}
-
-.button:disabled {
-  color: var(--mute);
-  cursor: default;
 }
 
 .boxes {
