@@ -61,6 +61,7 @@ export async function joinAccount(typed: { phrase: string; relay: string }, o: {
 
 /** [UI-23] The account as the sync dialog and Settings → Sync use it (`SyncAccount`): its phrase and relay, syncing, pausing, joining then reloading. */
 export function syncAccount(opened: Awaited<ReturnType<typeof openStorage>>, phrases: PhraseStore, host: { copy: (text: string) => Promise<void>; reload: () => void }): SyncAccount & { relay: string | null; paused: boolean } {
+  phrases.onKept?.(host.reload); // ADR 167 decision 5: another window joined an account: this one follows it there
   return {
     phrase: opened.mnemonic, relay: opened.relay, paused: opened.paused, copy: host.copy, accountId: opened.accountId, watchSyncStatus: opened.watchSyncStatus,
     follow: opened.connection.follow,

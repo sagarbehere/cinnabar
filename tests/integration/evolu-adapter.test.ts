@@ -82,6 +82,23 @@ describe('Evolu adapter', () => {
     expect(await localState.get('expanded')).toEqual(['a', 'b']);
   });
 
+  it('[DATA-13] tells a listener when a value kept on the device changes, and not when one is written unchanged (ADR 167)', async () => {
+    let heard = 0;
+    const stop = localState.onChange(() => (heard += 1));
+    await localState.get('theme'); // answered after the baseline's read
+    await localState.set('theme', 'dark');
+    await expect.poll(() => heard).toBe(1);
+    await localState.set('theme', 'dark');
+    await localState.set('lastView', 'v');
+    await expect.poll(() => heard).toBe(2); // the second, unchanged write told no one; the last view did
+    await localState.get('theme');
+    expect(heard).toBe(2);
+    stop();
+    await localState.set('theme', 'light');
+    await localState.get('theme');
+    expect(heard).toBe(2);
+  });
+
   it('binds parameters but leaves "?" inside string literals alone', async () => {
     expect(splitAtPlaceholders("SELECT ? AS a, 'what?' AS b, \"q?\" AS c -- ?\n, ? AS d")).toHaveLength(3);
     const rows = await adapter.query<{ a: number; b: string; d: string }>({ sql: "SELECT ? AS a, 'what?' AS b, ? AS d", params: [7, 'x'] });

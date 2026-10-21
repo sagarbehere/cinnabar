@@ -90,6 +90,25 @@ function pendingWrites(health: WriteHealth, barrier: () => Promise<unknown>) {
     });
 }
 
+/**
+ * Calls `listener` whenever what `seen` makes of `query`'s rows changes (ADR 057, ADR 167). The first rows read
+ * (loaded here, before any later write is answered) are the baseline; rows that can't be read are taken as a
+ * change, so what follows reports the error. Returns how to stop.
+ */
+function watchRows(evolu: EvoluInstance<EvoluSchema>, query: ReturnType<typeof toEvoluQuery>, seen: (rows: readonly Row[]) => unknown, listener: () => void): () => void {
+  const unread = Symbol('unread');
+  let last: unknown = unread;
+  const unsubscribe = evolu.subscribeQuery(query)(() => {
+    const now = seen(evolu.getQueryRows(query) as unknown as readonly Row[]);
+    if (now === last) return;
+    const first = last === unread;
+    last = now;
+    if (!first) listener();
+  });
+  evolu.loadQuery(query).then((rows) => void (last === unread && (last = seen(rows as unknown as readonly Row[]))), () => listener());
+  return unsubscribe;
+}
+
 export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>, health: WriteHealth): EvoluStorage {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- values are validated by core before they get here
   const e = evolu as any;
@@ -105,23 +124,10 @@ export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>, health: Wr
     idFromString: (key) => Evolu.createIdFromString(key),
     query,
     ...STORAGE_FACTS,
-    onChange: (listener) => {
-      // [SYNC-03] ADR 057: every change Evolu applies, made here or received, adds a row to its
-      // history, which it never deletes from, so the largest rowid only grows, whatever the change's
-      // timestamp. Its subscribers run before a local write's onComplete, so before `mutate` resolves.
-      // The first count read (loaded here, before any later write is answered) is the baseline.
-      let last: unknown;
-      const unsubscribe = evolu.subscribeQuery(changeCounter)(() => {
-        const n = evolu.getQueryRows(changeCounter)[0]?.n;
-        if (n === last) return;
-        const first = last === undefined;
-        last = n;
-        if (!first) listener();
-      });
-      // A count that can't be read is taken as a change: the refresh that follows reports the error.
-      evolu.loadQuery(changeCounter).then((rows) => (last ??= rows[0]?.n), () => listener());
-      return unsubscribe;
-    },
+    // [SYNC-03] ADR 057: every change Evolu applies, made here or received, adds a row to its history, which it never
+    // deletes from, so the largest rowid only grows, whatever the change's timestamp. Its subscribers run before a
+    // local write's onComplete, so before `mutate` resolves.
+    onChange: (listener) => watchRows(evolu, changeCounter, (rows) => rows[0]?.n, listener),
     // All ops are issued in one microtask, which Evolu applies as one batch ([SYNC-02]).
     mutate: async (ops: readonly MutationOp[]) => {
       if (ops.length === 0) return;
@@ -144,20 +150,8 @@ export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>, health: Wr
     },
     set: (key, value) =>
       written<void>((done) => e.upsert('_ui', { id: Evolu.createIdFromString(`ui:${key}`), value: JSON.stringify(value) }, { onComplete: () => done() })),
-    onChange: (listener) => {
-      // After any window's write Evolu answers every window's subscribed queries afresh; the rows say whether a kept value changed.
-      let last: string | undefined;
-      const unsubscribe = evolu.subscribeQuery(keptValues)(() => {
-        const now = JSON.stringify(evolu.getQueryRows(keptValues));
-        if (now === last) return;
-        const first = last === undefined;
-        last = now;
-        if (!first) listener();
-      });
-      // As `adapter.onChange`: the first rows read are the baseline; rows that can't be read are taken as a change.
-      evolu.loadQuery(keptValues).then((rows) => (last ??= JSON.stringify(rows)), () => listener());
-      return unsubscribe;
-    },
+    // ADR 167: after any window's write Evolu answers every window's subscribed queries afresh; the rows say whether a kept value changed.
+    onChange: (listener) => watchRows(evolu, keptValues, (rows) => JSON.stringify(rows), listener),
   };
 
   return { adapter, localState };

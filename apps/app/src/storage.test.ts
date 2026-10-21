@@ -91,6 +91,19 @@ describe('joining (ADR 140)', () => {
     expect(synced).toEqual(['wss://sync.example.com']);
   });
 
+  it('[UI-23] another window of the app keeping a phrase (a join) reloads this one onto that account; another key doesn’t (ADR 167)', async () => {
+    const { openStorage, syncAccount } = await import('./storage');
+    const win = new EventTarget();
+    const listening = browserPhrases({ getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => void stored.set(k, v) }, win);
+    let reloads = 0;
+    syncAccount(await openStorage(() => undefined, listening), listening, { copy: async () => undefined, reload: () => void (reloads += 1) });
+    const kept = (key: string) => win.dispatchEvent(Object.assign(new Event('storage'), { key }));
+    kept('theme');
+    expect(reloads).toBe(0);
+    kept('cinnabar:owner'); // where a browser keeps the phrase
+    expect(reloads).toBe(1);
+  });
+
   it('[UI-23] refuses words that aren’t a phrase, or a relay that isn’t one, before opening or keeping anything', async () => {
     const { joinAccount } = await import('./storage');
     await expect(joinAccount({ phrase: 'other words', relay: 'wss://sync.example.com' }, { current: 'x', phrases, local: { get: async () => undefined } })).rejects.toThrow('That isn’t a recovery phrase');

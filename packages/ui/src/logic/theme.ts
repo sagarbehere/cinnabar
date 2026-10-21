@@ -32,7 +32,9 @@ export interface ThemeHost {
 
 /** Applies the stored preference now and whenever the system setting changes. Returns a setter. */
 export async function startTheme(host: ThemeHost, local: ThemeStore) {
-  const preference = shallowRef<ThemePreference>((await readLocal(local, THEME)) ?? 'system');
+  /** As kept; none kept, or one that doesn't read, follows the system. */
+  const kept = async (): Promise<ThemePreference> => (await readLocal(local, THEME)) ?? 'system';
+  const preference = shallowRef<ThemePreference>(await kept());
   const apply = () => host.setTheme(resolveTheme(preference.value, host.systemDark()));
   apply();
   const stop = host.onSystemChange(apply);
@@ -48,7 +50,7 @@ export async function startTheme(host: ThemeHost, local: ThemeStore) {
     },
     /** ADR 167: the preference as kept now, which another window may have changed. */
     async follow() {
-      preference.value = (await readLocal(local, THEME)) ?? 'system';
+      preference.value = await kept();
       apply();
     },
     stop,

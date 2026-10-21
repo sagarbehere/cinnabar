@@ -11,12 +11,16 @@ export interface PhraseStore {
   /** The kept phrase, or undefined when none is kept yet (a first launch). A failure to read is an error, never none. */
   read: () => Promise<string | undefined>;
   keep: (phrase: string) => Promise<void>;
+  /** ADR 167 decision 5: calls `listener` when another window of the app keeps a phrase (a join); none where there's one window. */
+  onKept?: (listener: () => void) => void;
 }
 
-export function browserPhrases(storage: Pick<Storage, 'getItem' | 'setItem'>): PhraseStore {
+export function browserPhrases(storage: Pick<Storage, 'getItem' | 'setItem'>, win?: Pick<Window, 'addEventListener'>): PhraseStore {
   return {
     read: async () => storage.getItem(OWNER_KEY) ?? undefined,
     keep: async (phrase) => storage.setItem(OWNER_KEY, phrase),
+    // `storage` fires in the other windows of the origin only, never the one that wrote
+    ...(win ? { onKept: (listener: () => void) => win.addEventListener('storage', (e) => void (e.key === OWNER_KEY && listener())) } : {}),
   };
 }
 
@@ -60,4 +64,4 @@ export function keychainPhrases(call: ShellCall, earlier: Pick<Storage, 'getItem
  * `platformName` tells a Mac from an iPad, which also says "Macintosh"), else `localStorage`.
  */
 export const devicePhrases = (o: { tauri: boolean; platform: PlatformName; origin: string }): PhraseStore =>
-  o.tauri && o.platform === 'Mac' ? keychainPhrases(invoke, localStorage, o.origin) : browserPhrases(localStorage);
+  o.tauri && o.platform === 'Mac' ? keychainPhrases(invoke, localStorage, o.origin) : browserPhrases(localStorage, window);

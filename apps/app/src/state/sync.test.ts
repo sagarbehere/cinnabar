@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CoreError, readSync } from '@cinnabar/core';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
+import { startTheme } from '@cinnabar/ui/logic';
 import { createTestStore, testAccount } from './testing';
 
 // [UI-23] The sync dialog (ADR 139): its pages, starting, joining, and the empty list's hint.
@@ -157,8 +158,9 @@ describe('two windows on one device (ADR 167)', () => {
   async function twoWindows() {
     const localState = createMemoryLocalState({ sync: { relay: RELAY, paused: false } });
     const [a, b] = [testAccount({ relay: RELAY }), testAccount({ relay: RELAY })];
-    const one = await createTestStore({ account: a, localState });
-    const other = await createTestStore({ account: b, localState });
+    const host = { setTheme: () => undefined, systemDark: () => false, onSystemChange: () => () => undefined };
+    const one = await createTestStore({ account: a, localState, theme: await startTheme(host, localState) });
+    const other = await createTestStore({ account: b, localState, theme: await startTheme(host, localState) });
     return { one: one.store, other: other.store, otherCalls: b.calls };
   }
 
@@ -181,6 +183,13 @@ describe('two windows on one device (ADR 167)', () => {
     await one.run('settings.renameDevice', { label: 'Desk' });
     await other.idle();
     expect([other.state.settings.device, other.core.device]).toEqual(['Desk', 'Desk']);
+  });
+
+  it('[UI-02] [DATA-13] a theme chosen in one window: the other shows it', async () => {
+    const { one, other } = await twoWindows();
+    await one.run('settings.setTheme', { theme: 'dark' });
+    await other.idle();
+    expect(other.themePreference.value).toBe('dark');
   });
 });
 
