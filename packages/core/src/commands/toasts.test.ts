@@ -4,7 +4,7 @@ import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 // The toast a command's events call for (ADR 061).
 
-const words: ToastWords = { formatDate: (d) => `<${d}>`, titleOf: () => 'Todo app', labelOf: (field, v) => (field === 'priority' && v === 'o1' ? 'P1' : undefined) };
+const words: ToastWords = { formatDate: (d) => `<${d}>`, titleOf: () => 'Todo app', valueText: (field, v) => (field === 'priority' && v === 'o1' ? 'P1' : undefined) };
 const drop = (outcomes: ('changed' | 'already' | 'failed')[], message?: string) => ({
   type: 'drop' as const, viewName: 'Today',
   results: outcomes.map((outcome, i) => ({ taskId: `t${i}`, outcome, changes: outcome === 'changed' ? [{ field: 'do_date', action: 'set' as const, value: FIXTURE_TODAY }] : [], ...(message ? { message } : {}) })),

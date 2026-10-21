@@ -3,7 +3,7 @@
 import type { CoreContext } from '../context';
 import { purged, revived, taskIs } from '../lifecycle';
 import { taskPositionKey } from '../ordering';
-import { trashedBranch } from '../tasks';
+import { liveTaskOrNull, trashedBranch } from '../tasks';
 import type { Tx } from '../tx';
 
 /**
@@ -14,7 +14,7 @@ export async function restoreTask(tx: Tx, ctx: CoreContext, input: { id: string 
   const [top, ...rest] = (await trashedBranch(ctx, input.id)).ids as [string, ...string[]];
   const [row] = await ctx.storage.query<{ parent_id: string | null }>({ sql: 'SELECT parent_id FROM task WHERE id = ?', params: [top] });
   const parent = row?.parent_id ?? null;
-  const parentLive = parent !== null && (await ctx.storage.query({ sql: `SELECT 1 FROM task WHERE id = ? AND ${taskIs('live')}`, params: [parent] })).length > 0;
+  const parentLive = parent !== null && (await liveTaskOrNull(ctx, parent)) !== null;
   const back = revived('task');
   await tx.update('task', top, parent === null || parentLive
     ? back

@@ -118,6 +118,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- A drop's toast shows a property's value as everywhere else: a duration as `1h 30m` (it showed minutes), a yes/no as yes or no (it showed true or false).
 - A new view's "Pin to sidebar" switch, turned off in the view editor, is now kept: the view was always pinned.
 - An app left open while the device changes time zone (a phone on a trip) moves Today, "created today" and the Trash's times to the new zone within a minute, instead of keeping the old zone until it is reopened.
 - Removing sync from a paused device can no longer leave it syncing again if the app quits halfway, and joining an account this device once paused starts it syncing, as asked (ADR 160). A device name an older version kept that is now reserved ("repair", "hermes") reads as the platform's name.

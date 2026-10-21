@@ -1,0 +1,17 @@
+import { seedFixture } from '@cinnabar/core/seed';
+import { createTestCore, optionId } from '@cinnabar/core/testing';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
+import { describe, expect, it } from 'vitest';
+import { toastWordsFor } from './toast-words';
+
+describe('a toast’s words', () => {
+  it('[DROP-09] [PROP-20] a property’s value as the codec writes it: a label, a duration, yes/no; none for a built-in', async () => {
+    const t = createTestCore();
+    await seedFixture(t.storage); // Priority, Estimate (a duration), Urgent (a yes/no), …
+    const schema = await t.schema();
+    const words = toastWordsFor(FIXTURE_TODAY, schema);
+    expect([words.valueText('priority', optionId(schema, 'priority', 'P1')), words.valueText('estimate', 90), words.valueText('urgent', true)])
+      .toEqual(['P1', '1h 30m', 'yes']);
+    expect(words.valueText('someday', true)).toBeUndefined();
+  });
+});

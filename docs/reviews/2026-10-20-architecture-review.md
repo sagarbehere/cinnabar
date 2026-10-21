@@ -490,7 +490,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** none.
 
 #### R-151 Small second copies of rules that have an owner
-- **Status:** open
+- **Status:** done, 2026-10-21: `restoreTask` asks `liveTaskOrNull` (`tasks.ts`; `liveTask` throws through it); `unreadableText` (`json.ts`, beside `parsedJson`) words an unreadable JSON value for both of `views.ts`' places and for the import's check (`import-checks.ts`, a third copy). With it, review note F1 of 554772b: a toast's value is the codec's text (`ToastWords.valueText`, was `labelOf`), so a rule's duration toasts `1h 30m`, a yes/no `yes`; test `apps/app/src/toast-words.test.ts`.
 - **Reviewers:** C-12.
 - **Severity:** minor.
 - **Evidence and canonical:**

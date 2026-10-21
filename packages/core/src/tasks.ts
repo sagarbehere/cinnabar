@@ -95,9 +95,15 @@ export function normalizeTagOrThrow(tag: string): string {
  * stored value that is neither reads `open`); throws when there is none.
  */
 export async function liveTask(ctx: CoreContext, id: string): Promise<Row & { status: Status }> {
-  const [row] = await ctx.storage.query({ sql: `SELECT * FROM task WHERE id = ? AND ${taskIs('live')}`, params: [id] });
+  const row = await liveTaskOrNull(ctx, id);
   if (!row) throw new CoreError('That task doesn’t exist.');
-  return { ...row, status: statusOf(row.status) };
+  return row;
+}
+
+/** `liveTask` for a caller to whom a task gone is an answer, not an error (R-151): null when it isn't live. */
+export async function liveTaskOrNull(ctx: CoreContext, id: string): Promise<(Row & { status: Status }) | null> {
+  const [row] = await ctx.storage.query({ sql: `SELECT * FROM task WHERE id = ? AND ${taskIs('live')}`, params: [id] });
+  return row ? { ...row, status: statusOf(row.status) } : null;
 }
 
 export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, input: NewTask): Promise<string> {

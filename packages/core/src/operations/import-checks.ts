@@ -8,7 +8,7 @@ import type { ExportFile } from '../export';
 import { isLiveRow } from '../lifecycle';
 import { orderKeyProblem } from '../ordering';
 import { plural } from '../plural';
-import { parsedJson } from '../json';
+import { parsedJson, unreadableText } from '../json';
 import { readOptions, type PropertyDef } from '../query';
 import { storedTagProblem, taskFieldProblem, valueProblem } from '../tasks';
 import { propertyDefProblem } from './properties';
@@ -23,7 +23,7 @@ const NAMED = 3;
 function readJson(row: Row, column: string): { value: unknown } | { problem: string } {
   const raw = row[column];
   if (raw === null || raw === undefined) return { value: null };
-  return parsedJson(String(raw)) ?? { problem: `Its ${column} isn’t readable.` };
+  return parsedJson(String(raw)) ?? { problem: unreadableText(column) };
 }
 
 /** What the file says, by table, live rows only; and the names its problems are reported by. */

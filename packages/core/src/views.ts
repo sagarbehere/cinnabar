@@ -6,7 +6,7 @@ import { builtinViewId } from './ids';
 import { notDeleted, revived } from './lifecycle';
 import { ruleProblems, type DropRule } from './drop-rules';
 import type { Schema } from './query';
-import { parsedJson } from './json';
+import { parsedJson, unreadableText } from './json';
 import { groupingOf, groupingProblems, type GroupBy, type StoredGroupBy } from './grouping';
 import { appendKey, lastReadableKey, seedKeys } from './ordering';
 import { sortingOf, sortProblems, type StoredSort, type ViewSort } from './sorting';
@@ -65,7 +65,7 @@ const VIEW_JSON_FORMS: Record<ViewJsonColumn, (v: unknown) => boolean> = {
  */
 export function readViewJson(column: ViewJsonColumn, raw: string): { value: unknown } | { problem: string } {
   const read = parsedJson(raw);
-  return read && VIEW_JSON_FORMS[column](read.value) ? read : { problem: `Its ${VIEW_JSON_WORDS[column]} isn’t readable.` };
+  return read && VIEW_JSON_FORMS[column](read.value) ? read : { problem: unreadableText(VIEW_JSON_WORDS[column]) };
 }
 
 // ---------------------------------------------------------------------------
@@ -240,7 +240,7 @@ export interface ViewInput {
 /** A view's fields that point at nothing: a deleted property, say ([PROP-12]). */
 export function viewProblems(schema: Schema, view: Pick<View, 'filter' | 'sort' | 'group_by' | 'chips' | 'chip_props' | 'drop_rules' | 'unreadable'>): string[] {
   const known = (field: string) => findField(schema.filter, field) !== undefined;
-  const problems = (view.unreadable ?? []).map((c) => `Its ${VIEW_JSON_WORDS[c]} isn’t readable.`); // ADR 124 decision 6
+  const problems = (view.unreadable ?? []).map((c) => unreadableText(VIEW_JSON_WORDS[c])); // ADR 124 decision 6
   problems.push(...validateFilter(view.filter, schema.filter).map((i) => i.message));
   for (const r of settingsFields(view)) if (!known(r)) problems.push(`Unknown field "${r}".`);
   // [PROP-22] A key the app now reserves: say which, so the fix (a rename) is clear. A built-in field's name means the built-in (Q65).

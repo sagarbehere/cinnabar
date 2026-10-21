@@ -11,7 +11,8 @@ import type { CommandEvent } from './registry';
 export interface ToastWords {
   formatDate: (date: string) => string;
   titleOf: (id: string) => string | undefined;
-  labelOf: (field: string, value: unknown) => string | undefined;
+  /** A property's value as the value codec writes it (an option's label, `1h 30m`, yes/no; [PROP-20]); none for a built-in. */
+  valueText: (field: string, value: unknown) => string | undefined;
 }
 
 export interface CommandToast {
@@ -23,7 +24,7 @@ export interface CommandToast {
 /** A change that sets a value: "do → Sun 27 Sep", "priority → P1", "moved under Todo app". */
 function describeSet(c: Extract<Change, { action: 'set' }>, field: string, words: ToastWords): string {
   if (c.field === 'parent_id') return `moved under ${words.titleOf(String(c.value)) ?? 'a task'}`;
-  const value = isIsoDate(c.value) ? words.formatDate(c.value) : (words.labelOf(c.field, c.value) ?? String(c.value));
+  const value = isIsoDate(c.value) ? words.formatDate(c.value) : (words.valueText(c.field, c.value) ?? String(c.value));
   return `${field} → ${value}`;
 }
 
@@ -34,7 +35,7 @@ function describeChange(c: Change, words: ToastWords): string {
   const sign = c.action === 'add' ? '+' : '−';
   if (c.field === 'tags') return `${sign}#${c.value}`;
   if (c.action === 'set') return describeSet(c, field, words);
-  return `${field} ${sign}${words.labelOf(c.field, c.value) ?? c.value}`;
+  return `${field} ${sign}${words.valueText(c.field, c.value) ?? c.value}`;
 }
 
 /** [DROP-09] What a drop changed, e.g. "do → Sun 27 Sep · deadline → Sun 4 Oct" (the toast and the drag callout). */
