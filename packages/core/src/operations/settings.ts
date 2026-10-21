@@ -1,10 +1,10 @@
 // Domain operations on synced settings ([DATA-27], ADR 077). Each runs inside the caller's
 // transaction, so a command stays one undo step.
-import type { PropId } from '@cinnabar/filter';
+import { isInheritableField, type PropId } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from '../context';
 import { propertyForP } from '../property-for-p';
 import { findProperty, type Schema } from '../query';
-import { DEFAULT_INHERITED, inheritedKey, P_PROPERTY_SETTING, setSettingTx, settingProblem, UNBOUND, WEEK_START_SETTING } from '../settings';
+import { inheritedKey, P_PROPERTY_SETTING, setSettingTx, settingProblem, UNBOUND, WEEK_START_SETTING } from '../settings';
 import type { Tx } from '../tx';
 
 /** [DATA-27] The first day of the week: 1 = Monday … 7 = Sunday. */
@@ -17,7 +17,7 @@ export async function setWeekStart(tx: Tx, ctx: CoreContext, input: { day: numbe
 /** [PROP-17] [DATA-31] Whether subtasks inherit a built-in field: that field's own row (ADR 084). */
 export async function setInherited(tx: Tx, ctx: CoreContext, input: { field: string; inherited: boolean }): Promise<void> {
   const { field, inherited } = input;
-  if (!(field in DEFAULT_INHERITED)) throw new CoreError(`${field} can’t be inherited.`);
+  if (!isInheritableField(field)) throw new CoreError(`${field} can’t be inherited.`); // the agent and an import send any text
   const problem = settingProblem(inheritedKey(field), inherited);
   if (problem) throw new CoreError(problem);
   await setSettingTx(tx, ctx, inheritedKey(field), inherited);

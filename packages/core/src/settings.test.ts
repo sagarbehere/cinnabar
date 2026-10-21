@@ -150,7 +150,7 @@ describe('a synced setting this version can’t use (ADR 124, Q42, R-111)', () =
   });
 
   it('[DATA-27] [DATA-31] [PROP-23] whatever a setting row holds, its reader never throws, and reads only what the write check lets through (B-04)', async () => {
-    const keys: SettingKey[] = [WEEK_START_SETTING, P_PROPERTY_SETTING, ...Object.keys(DEFAULT_INHERITED).map(inheritedKey)];
+    const keys: SettingKey[] = [WEEK_START_SETTING, P_PROPERTY_SETTING, ...INHERITABLE_FIELDS.map(inheritedKey)];
     const text = fc.oneof(fc.string(), fc.jsonValue().map((v) => JSON.stringify(v)), fc.constantFrom('1', '7', 'true', '"p1"', '""'));
     await fc.assert(fc.asyncProperty(fc.constantFrom(...keys), text, async (key, value) => {
       const t = createTestCore();

@@ -2,10 +2,11 @@
 // It's plain SQL (common table expressions), so every adapter can run it. Core owns it (ADR 059):
 // it decides values (inheritance, depth, cycles); the storage's own columns come from `columns`.
 
-import type { PropId, PropKey } from '@cinnabar/filter';
+import type { InheritableField, PropId, PropKey } from '@cinnabar/filter';
 import { fromColumn, INHERITABLE_FIELDS, isDateField, isFlagField, ownColumn, parentColumn, parentFromColumn, quoteIdent, quoteLiteral, rankColumn } from '@cinnabar/filter';
 import type { StorageColumns } from '@cinnabar/storage/adapter';
 import { notDeleted, taskIs } from './lifecycle';
+import { inheritedFieldsOf } from './inherited-fields';
 import { MAX_DEPTH, topLevel } from './tree';
 import { readStatus, statusIs } from './status';
 
@@ -71,14 +72,11 @@ interface Carried {
  * [DATA-31] Effective values of inherited fields are carried down the tree walk: a task's own value
  * if set, else its parent's effective value. `s…` carries the id of the task it came from.
  */
-function carriedFields(properties: readonly PropertyColumn[], inherited: readonly string[]): Carried[] {
-  const inheritedSet = new Set(inherited);
+function carriedFields(properties: readonly PropertyColumn[], inherited: readonly InheritableField[]): Carried[] {
+  const fields = inheritedFieldsOf({ inherited, properties });
   return [
-    ...INHERITABLE_FIELDS.filter((f) => inheritedSet.has(f)).map((f) => ({ name: f, own: (a: string) => ownBuiltin(f, a) })),
-    ...properties.flatMap((p) => (p.inherited ? [{
-      name: p.key,
-      own: (a: string) => ownValue(p, a),
-    }] : [])),
+    ...fields.builtin.map((f) => ({ name: f, own: (a: string) => ownBuiltin(f, a) })),
+    ...fields.properties.map((p) => ({ name: p.key, own: (a: string) => ownValue(p, a) })),
   ];
 }
 
@@ -160,7 +158,7 @@ function propertyColumns(properties: readonly PropertyColumn[], carriedIndex: Re
  * Tasks whose parent chain loops (a cycle created by concurrent moves on two devices) are still
  * listed, with NULL `depth`, `root_id` and `ancestor_ids`, so the cycle repair can find them.
  */
-export function tasksViewCtes(properties: readonly PropertyColumn[], o: { inherited: readonly string[]; columns: StorageColumns }): string {
+export function tasksViewCtes(properties: readonly PropertyColumn[], o: { inherited: readonly InheritableField[]; columns: StorageColumns }): string {
   const carried = carriedFields(properties, o.inherited);
   const carriedIndex = new Map(carried.map((c, i) => [c.name, i]));
   const propJoins = properties.map(

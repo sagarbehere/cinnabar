@@ -102,7 +102,7 @@ export interface Schema {
   /** [DATA-39] Twins of a key a lower id holds, hidden from readers until the repair; a value set on one by id waits for it (Q69). */
   hidden: PropertyDef[];
   /** [DATA-31] Built-in fields inherited down a branch (properties carry their own flag). */
-  inherited: readonly string[];
+  inherited: readonly InheritableField[];
   /** [PROP-23] Which property `P` sets, as stored; `propertyForP` reads it with `properties`. */
   pBinding: PBinding;
   filter: SchemaContext;
@@ -157,7 +157,7 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
     }),
   );
   const inherited = await inheritedFields(ctx);
-  const passed = await inheritedUnderOf(ctx, { live, ancestors, builtin: inherited, properties }); // ADR 158
+  const passed = await inheritedUnderOf(ctx, { live, ancestors, inherited, properties }); // ADR 158
   return {
     properties, flagged, hidden, inherited, pBinding: await readPBinding(ctx), filter, compile, invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id), ...passed },
     taskState: (id) => states.get(id) ?? { state: 'gone', title: '' },

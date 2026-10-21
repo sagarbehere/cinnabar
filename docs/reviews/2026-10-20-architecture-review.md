@@ -179,7 +179,7 @@ Six of the eight structural findings are Phase 5 scope. The two that are Phase 4
 - **Lesson:** lesson 3 (an owner callers couldn't reach: the grammar's number rule isn't exported).
 
 #### R-131 The inherited fields are listed three times, and `inheritedFrom` means two things (R-73's rest)
-- **Status:** open
+- **Status:** done, 2026-10-21: `inheritedFieldsOf`/`inheritedFieldNames` (`inherited-fields.ts`) is the one list of the fields a subtask inherits, with `flags` for the yes/no ones; the projection's `carriedFields`, a new task's `passedDown` (`into-view.ts`, already renamed from the private `inheritedFrom`), the planner's `inheritedUnderOf`, a move's `inheritedFlags` (`tasks.ts`, which still reads the settings at its write, not a schema) and `rule-changes.ts`' `movedFlags` read it; `Schema.inherited` is `InheritableField[]`. Guard: `tasks-view.test.ts` (R-131): for every choice of inherited built-ins and properties, a child carries exactly those fields (fails with the projection's property half dropped).
 - **Reviewers:** C-7.
 - **Severity:** minor.
 - **Evidence:**
@@ -468,7 +468,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Why ★:** reviewer 3: the phone wants every action as a command a tap or a menu can name.
 
 #### R-149 "Is this a field that can be inherited?" is tested three ways, one of which accepts `toString`
-- **Status:** open
+- **Status:** done, 2026-10-21: filter's `isInheritableField` (by `INHERITABLE_FIELDS`, beside `isDateField`/`isFlagField`); `setInherited` refuses through it (the agent, an import), `codecOf` and `inheritedFields` read `INHERITABLE_FIELDS`, `DEFAULT_INHERITED` is `Record<InheritableField, boolean>`, `inheritedKey` and `settings.setInherited`'s `field` take an `InheritableField`, Settings → Properties' rows by the guard. Tests: `fields.test.ts` (every built-in, and `toString`, `constructor`, `__proto__`, `hasOwnProperty`), `import-checks.test.ts` (`toString` and `constructor` refused).
 - **Reviewers:** C-8.
 - **Severity:** minor (a confirmed bug with no product effect: a junk setting row).
 - **Evidence:** `packages/core/src/operations/settings.ts:20` uses `field in DEFAULT_INHERITED`, true for prototype keys (`DEFAULT_INHERITED` is a plain object from `Object.fromEntries`, `settings.ts:94-96`); `settings.ts:41` uses `Object.keys(DEFAULT_INHERITED).find(…)`; `settings.ts:40` uses `Object.hasOwn(SETTINGS, key)`. Probe `p2.mts` (run): `setInherited({ field: 'toString', inherited: true })` is accepted and stores `inherited:toString`; `settingProblem` finds no codec for it, so nothing refuses it. Reachable by the agent and an import.

@@ -1,7 +1,7 @@
 // Task mutations. Each writes into a Tx so a command can combine several into one undo step.
-import type { PropId } from '@cinnabar/filter';
+import type { InheritableField, PropId } from '@cinnabar/filter';
 import { storedPropValue } from './tasks-view';
-import { isFlagField, isIsoDate, literalProblem, normalizeTag, PATCHED_FIELDS, STATUS_VALUES, tagProblem, type FlagField, type PatchedField, type Status } from '@cinnabar/filter';
+import { isIsoDate, literalProblem, normalizeTag, PATCHED_FIELDS, STATUS_VALUES, tagProblem, type FlagField, type PatchedField, type Status } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { taskPropId, taskTagId } from './ids';
@@ -9,6 +9,7 @@ import { parsedJson } from './json';
 import { deleted, notDeleted, revived, taskIs, trashed } from './lifecycle';
 import { appendKey, lastReadableKey, taskPositionKey, type Position } from './ordering';
 import { allProperties, descendantIds, openBelowCte, propertyByKey, schemaProperties, type PropertyDef, type Schema } from './query';
+import { inheritedFieldsOf } from './inherited-fields';
 import { inheritedFields } from './settings';
 import { topLevel, walkDown, walkUp } from './tree';
 import { writeOptionRows } from './task-options';
@@ -251,10 +252,10 @@ function writtenFlags(flags: { task: Row; props: [PropId, SqlValue][] }): Settle
  * The inherited yes/no fields: built-in ones switched on, and the yes/no properties the schema shows marked
  * inherited, so a flagged one or the losing twin of a key gets no value no reader sees (R-73, [DATA-39], [PROP-22]).
  */
-async function inheritedFlags(ctx: CoreContext): Promise<{ builtin: string[]; props: PropId[] }> {
-  const builtin = (await inheritedFields(ctx)).filter(isFlagField);
+async function inheritedFlags(ctx: CoreContext): Promise<{ builtin: InheritableField[]; props: PropId[] }> {
   const { properties } = await schemaProperties(ctx);
-  return { builtin, props: properties.filter((p) => p.type === 'boolean' && p.inherited).map((p) => p.id) };
+  const flags = inheritedFieldsOf({ inherited: await inheritedFields(ctx), properties }, { flags: true });
+  return { builtin: flags.builtin, props: flags.properties.map((p) => p.id) };
 }
 
 /**

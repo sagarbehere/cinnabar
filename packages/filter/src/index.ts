@@ -55,6 +55,7 @@ export {
   type FlagField,
   fromColumn,
   INHERITABLE_FIELDS,
+  isInheritableField,
   type InheritableField,
   isDateField,
   isFlagField,

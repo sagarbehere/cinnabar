@@ -115,6 +115,9 @@ describe('the writes refuse what the import refuses', () => {
   it('[DATA-31] a field that can’t be inherited, and a week start out of range, are refused', async () => {
     const t = createTestCore();
     await expect(inTx(t.ctx, (tx) => setInherited(tx, t.ctx, { field: 'title', inherited: true }))).rejects.toThrow('title can’t be inherited.');
+    for (const field of ['toString', 'constructor']) { // a prototype key is no field (R-149)
+      await expect(inTx(t.ctx, (tx) => setInherited(tx, t.ctx, { field, inherited: true }))).rejects.toThrow(`${field} can’t be inherited.`);
+    }
     await expect(inTx(t.ctx, (tx) => setWeekStart(tx, t.ctx, { day: 9 }))).rejects.toThrow('Week start is a day from 1 (Monday) to 7 (Sunday).');
   });
 });

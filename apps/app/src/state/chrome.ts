@@ -1,6 +1,6 @@
 // The sidebar, the list's header and the notice above it (ADR 112): what each shows of the views,
 // their counts and keys ([UI-04], [CMD-45], [VIEW-15], [VIEW-17], [PROP-12]).
-import type { BareCommandId } from '@cinnabar/core';
+import type { BareCommandId, CommandId } from '@cinnabar/core';
 import {
   branchNoticeText, branchStatusText, builtinViewId, groupingOf, jumpNumber, sidebarOrder, taskCountText, viewBranch, viewProblems,
   type CoreContext, type Schema, type View, type ViewLayout,
@@ -20,7 +20,7 @@ export interface ChromeDeps {
   /** [UI-61] [CMD-45] A view's ⌘1–9 key. */
   jumpKey: (id: string) => string | undefined;
   /** R-134: the view commands available for the open view, as the registry says (the sidebar menu's too). */
-  viewCommands: () => readonly string[];
+  viewCommands: () => readonly CommandId[];
 }
 
 /** The screens the sidebar's footer opens, its icon lit while one is open ([UI-60], [UI-62], [UI-64]). */

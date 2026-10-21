@@ -162,6 +162,8 @@ export const STAMPED_FIELDS: readonly string[] = named((f) => 'stampedNow' in f)
 
 export const isDateField = (name: string): name is DateField => (DATE_FIELDS as readonly string[]).includes(name);
 export const isFlagField = (name: string): name is FlagField => (FLAG_FIELDS as readonly string[]).includes(name);
+/** [DATA-31] Whether `name` is a built-in field that can be inherited: by the catalogue's own list, never `in` (a prototype key isn't one, R-149). */
+export const isInheritableField = (name: string): name is InheritableField => (INHERITABLE_FIELDS as readonly string[]).includes(name);
 
 export const STATUS_VALUES = ['open', 'done'] as const; // ADR 024: no cancelled
 /** [DATA-06] A task's status as read: a stored value other than `done` reads as `open` (core's `status.ts`, ADR 113). */

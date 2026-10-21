@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   asPropId,
   asPropKey,
-  BUILDER_FIELDS, BUILTIN_FIELDS, DATE_FIELDS, findField, FLAG_FIELDS, INHERITABLE_FIELDS, isDateField, isFlagField, KEYWORDS, keyProblem, PATCHED_FIELDS, QUICK_FIELDS, ROW_FIELDS, RULE_FIELDS,
+  BUILDER_FIELDS, BUILTIN_FIELDS, DATE_FIELDS, findField, FLAG_FIELDS, INHERITABLE_FIELDS, isDateField, isFlagField, isInheritableField, KEYWORDS, keyProblem, PATCHED_FIELDS, QUICK_FIELDS, ROW_FIELDS, RULE_FIELDS,
   OPTION_COLORS, optionColor, PROPERTY_TYPES, SORT_FIELDS, STAMPED_FIELDS, TASKS_V_COLUMNS, typeLabel, type FieldType,
 } from './fields';
 
@@ -36,9 +36,11 @@ describe('the built-in field catalogue', () => {
     for (const f of BUILTIN_FIELDS) {
       expect(isDateField(f.name), f.name).toBe((DATE_FIELDS as readonly string[]).includes(f.name));
       expect(isFlagField(f.name), f.name).toBe((FLAG_FIELDS as readonly string[]).includes(f.name));
+      expect(isInheritableField(f.name), f.name).toBe('inherit' in f);
     }
     expect(isDateField('do')).toBe(false); // an alias is not a field name
     expect(isFlagField('urgent')).toBe(false);
+    for (const name of ['toString', 'constructor', '__proto__', 'hasOwnProperty']) expect(isInheritableField(name), name).toBe(false); // R-149
   });
 
   it('every built-in field has a label, a short label and a word; a property is read by its name (ADR 068, [UI-21])', () => {

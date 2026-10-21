@@ -2,9 +2,10 @@
 // just put under it. It is `tasks_v`'s rule worked out in code over rows the schema reads anyway, as
 // `ancestorsOf` works out its ancestors: the nearest own value up a chain that reaches the top level, and
 // nothing in or below a loop or past MAX_DEPTH ([TREE-08]). A test holds the two equal.
-import { isFlagField, type PropId } from '@cinnabar/filter';
+import { isFlagField, type InheritableField, type PropId } from '@cinnabar/filter';
 import type { SqlValue } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
+import { inheritedFieldNames, inheritedFieldsOf } from './inherited-fields';
 import { storedValues } from './stored-values';
 import { MAX_DEPTH } from './tree';
 
@@ -31,16 +32,16 @@ export interface InheritedUnder {
  */
 export async function inheritedUnderOf(
   ctx: CoreContext,
-  input: { live: readonly Record<string, unknown>[]; ancestors: ReadonlyMap<string, readonly string[]>; builtin: readonly string[]; properties: readonly InheritedProperty[] },
+  input: { live: readonly Record<string, unknown>[]; ancestors: ReadonlyMap<string, readonly string[]>; inherited: readonly InheritableField[]; properties: readonly InheritedProperty[] },
 ): Promise<InheritedUnder> {
-  const props = input.properties.filter((p) => p.inherited);
+  const { builtin, properties: props } = inheritedFieldsOf(input);
   const own = new Map<string, ReadonlyMap<string, unknown>>(); // field → task → own value
-  for (const f of input.builtin) {
+  for (const f of builtin) {
     own.set(f, new Map(input.live.flatMap((t) => (t[f] == null ? [] : [[String(t.id), isFlagField(f) ? t[f] === 1 : (t[f] as SqlValue)]]))));
   }
   for (const p of props) own.set(p.key, new Map((await storedValues(ctx, p, { liveTasks: true })).map((v) => [v.task, v.value])));
-  const flags = new Set([...input.builtin.filter(isFlagField), ...props.filter((p) => p.type === 'boolean').map((p) => p.key)]);
-  const fields = [...input.builtin, ...props.map((p) => p.key)];
+  const flags = new Set(inheritedFieldNames(input, { flags: true }));
+  const fields = inheritedFieldNames(input);
   const memo = new Map<string, Readonly<Record<string, unknown>>>();
   const under = (parentId: string) => {
     const known = memo.get(parentId);

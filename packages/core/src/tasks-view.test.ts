@@ -6,6 +6,7 @@ import { createProperty } from './operations/properties';
 import { inTx } from './tasks';
 import { queryTasks } from './query';
 import { maintenance } from './maintenance';
+import { inheritedFieldNames } from './inherited-fields';
 import { propertyUsage } from './properties';
 import { liveTasks, optionId, storedRows, testCore, writtenElsewhere, type ElsewhereWrite, type TestCore, runOp } from './testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -49,6 +50,24 @@ describe('tasks_v', () => {
     for (const f of INHERITABLE_FIELDS) {
       expect(row).toHaveProperty(`${f}__own`);
       expect(row).toHaveProperty(`${f}__from`);
+    }
+  });
+
+  it('[DATA-31] a child carries exactly `inheritedFieldNames`’ fields from its parent, for every choice of inherited fields (R-131)', async () => {
+    await runOp(t, createProperty, { key: 'waiting_on', name: 'Waiting on', type: 'text' });
+    await runOp(t, createProperty, { key: 'urgent', name: 'Urgent', type: 'boolean' });
+    const s = await t.schema();
+    await writtenElsewhere(t, [task('parent', { do_date: FIXTURE_TODAY, due_date: FIXTURE_TODAY, deadline: FIXTURE_TODAY, inbox: 1, someday: 1 }), task('child', { parent_id: id('parent') })]);
+    await writtenElsewhere(t, s.properties.map((p): ElsewhereWrite => ({ table: 'task_prop', values: { task_id: id('parent'), property_id: p.id, value: JSON.stringify(p.type === 'boolean' ? true : 'Ana') } })));
+    const fields = [...INHERITABLE_FIELDS, ...s.properties.map((p) => p.key)];
+    const subsets = <T>(items: readonly T[]): T[][] => items.reduce<T[][]>((all, x) => [...all, ...all.map((a) => [...a, x])], [[]]);
+    for (const inherited of subsets(INHERITABLE_FIELDS)) {
+      for (const props of subsets(s.properties.map((p) => p.key))) {
+        const schema = { ...s, inherited, properties: s.properties.map((p) => ({ ...p, inherited: props.includes(p.key) })) };
+        const child = (await queryTasks(t.ctx, schema)).find((r) => r.title === 'child');
+        const carried = fields.filter((f) => child?.[`${f}__from`] === id('parent'));
+        expect(carried, JSON.stringify({ inherited, props })).toEqual(inheritedFieldNames(schema));
+      }
     }
   });
 

@@ -1,7 +1,7 @@
 // Synced settings ([DATA-27]): preferences that change what filters mean on every device. Changing
 // one is an operation (`operations/settings.ts`, ADR 077).
 import { asPropId, type PropId } from '@cinnabar/filter';
-import { BUILTIN_FIELDS, DEFAULT_WEEK_START } from '@cinnabar/filter';
+import { BUILTIN_FIELDS, DEFAULT_WEEK_START, INHERITABLE_FIELDS, type InheritableField } from '@cinnabar/filter';
 import type { CoreContext } from './context';
 import { settingId } from './ids';
 import { notDeleted, revived } from './lifecycle';
@@ -38,7 +38,7 @@ export type SettingValueOf<K extends SettingKey> = K extends OwnKey ? NonNullabl
 /** The reader of a stored setting `key`; none for a key this version doesn't know (no reader reads it). */
 function codecOf(key: string): SettingCodec<string | number | boolean> | undefined {
   if (Object.hasOwn(SETTINGS, key)) return SETTINGS[key as OwnKey];
-  const field = Object.keys(DEFAULT_INHERITED).find((f) => inheritedKey(f) === key);
+  const field = INHERITABLE_FIELDS.find((f) => inheritedKey(f) === key);
   return field ? yesNo(`Whether ${field} is inherited is yes or no.`) : undefined;
 }
 
@@ -91,22 +91,21 @@ export async function readPBinding(ctx: CoreContext): Promise<PBinding> {
 }
 
 /** [PROP-17] Built-in fields that can be inherited, and whether they are by default (ADR 020). */
-export const DEFAULT_INHERITED: Readonly<Record<string, boolean>> = Object.fromEntries(
+export const DEFAULT_INHERITED = Object.fromEntries(
   BUILTIN_FIELDS.flatMap((f) => (f.inherit ? [[f.name, f.inherit.byDefault]] : [])),
-);
+) as Readonly<Record<InheritableField, boolean>>; // the catalogue's inheritable fields, `INHERITABLE_FIELDS` (a test holds them equal)
 
 /** [DATA-31] A built-in field's own setting row: one per field, so two devices switching different fields both keep theirs (ADR 084, Q27). */
-export const inheritedKey = (field: string) => `inherited:${field}` as const;
+export const inheritedKey = (field: InheritableField) => `inherited:${field}` as const;
 /** [DATA-31] The built-in fields inherited down a branch: each field's row, else its default. */
-export async function inheritedFields(ctx: CoreContext): Promise<string[]> {
-  const fields = Object.keys(DEFAULT_INHERITED);
-  const keys = fields.map(inheritedKey);
+export async function inheritedFields(ctx: CoreContext): Promise<InheritableField[]> {
+  const keys = INHERITABLE_FIELDS.map(inheritedKey);
   const rows = await ctx.storage.query<{ key: string; value: string | null }>({
     sql: `SELECT key, value FROM setting WHERE id IN (${keys.map(() => '?').join(', ')}) AND ${notDeleted()}`,
     params: keys.map((k) => settingId(ctx, k)),
   });
   const stored = new Map(rows.map((r) => [r.key, usable(ctx, r.key, r.value)]));
-  return fields.filter((f) => stored.get(inheritedKey(f)) ?? DEFAULT_INHERITED[f]);
+  return INHERITABLE_FIELDS.filter((f) => stored.get(inheritedKey(f)) ?? DEFAULT_INHERITED[f]);
 }
 
 /**

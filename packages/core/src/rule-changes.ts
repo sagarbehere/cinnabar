@@ -3,6 +3,7 @@
 // `applyChanges` stays the prediction the plans are judged by; this decides what is stored (§2). A move comes
 // first, as in the write, and changes what the task holds and shows ([TREE-15], ADR 158).
 import { fromColumn, isDateField, isFlagField, normalizeTag, type Change, type TaskRow } from '@cinnabar/filter';
+import { inheritedFieldNames } from './inherited-fields';
 import type { OwnValues } from './own-values';
 import { findPropertyByKey, type PropertyDef, type Schema } from './query';
 import { knownOptions } from './values';
@@ -49,8 +50,7 @@ export function afterRules(task: TaskAt, changes: readonly Change[], schema: Rul
 const copyOwn = (own: OwnValues): OwnValues => ({ ...own, tags: [...own.tags], props: { ...own.props } });
 
 /** The inherited yes/no fields: the built-ins switched on, by name, and inherited yes/no properties, by key. */
-const movedFlags = (schema: RuleSchema): string[] =>
-  [...schema.inherited.filter(isFlagField), ...schema.properties.filter((p) => p.inherited && p.type === 'boolean').map((p) => p.key)];
+const movedFlags = (schema: RuleSchema): string[] => inheritedFieldNames(schema, { flags: true });
 
 /**
  * [TREE-15] The own values a move leaves, as `moveTaskTx` writes them: under a parent, no own yes/no value of an

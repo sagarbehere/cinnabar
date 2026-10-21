@@ -4,6 +4,7 @@
 import { DATE_FIELDS, FLAG_FIELDS, compileFilter, type Change, type Filter, type PropId, type TaskRow } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from './context';
 import { blankTaskRow, newTaskPlan, planViewRules } from './drop-rules';
+import { inheritedFieldNames } from './inherited-fields';
 import { changedOwnValues, ownValues, type OwnValues } from './own-values';
 import { decodeTaskRow, findPropertyByKey, getTask, withTasksView, type Schema } from './query';
 import { afterRules, parentAfter } from './rule-changes';
@@ -210,8 +211,7 @@ async function passedDown(ctx: CoreContext, schema: Schema, parentId: string | n
   const parent = decodeTaskRow(row, schema);
   // A child of a task in or below a loop, or past MAX_DEPTH, inherits nothing ([TREE-08]), as `inheritedUnder` says.
   if (parent.ancestor_ids === undefined || parent.ancestor_ids.length >= MAX_DEPTH) return {};
-  const fields = [...schema.inherited, ...schema.properties.filter((p) => p.inherited).map((p) => p.key)];
-  return Object.fromEntries(fields.map((f) => [f, parent[f] ?? null]));
+  return Object.fromEntries(inheritedFieldNames(schema).map((f) => [f, parent[f] ?? null]));
 }
 
 /**
