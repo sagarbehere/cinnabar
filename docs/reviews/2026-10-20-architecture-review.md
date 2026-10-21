@@ -1001,7 +1001,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** none.
 
 #### R-187 [CMD-02] is manual although it can be checked; two IDs only end to end
-- **Status:** open
+- **Status:** done, 2026-10-21: [CMD-02] is tested, not manual: the dependency rule `ui-and-app-change-data-by-command` (`.dependency-cruiser.cjs`) and `tests/integration/import-rules.test.ts` (it runs the cruiser on probes, and holds core's index to passing on only `…Problem` checks from `operations/`); [CMD-06] has a registry test (`packages/core/src/commands/keyboard-reach.test.ts`); [PROP-04] is named by `builtinPropertyRows`' test (`packages/ui/src/logic/fields.test.ts`).
 - **Reviewers:** S-20.
 - **Severity:** minor.
 - **Evidence:** [CMD-02] (`docs/spec/commands.md:15`) says the UI changes data only through commands, "enforced by lint/dependency rules", and is marked manual; no dependency-cruiser rule forbids `apps/app` or `packages/ui` importing `operations/` or calling `.mutate(` (`.dependency-cruiser.cjs`; `core-write-in-ui` covers only `inTx` and `…Tx` names, §3). [CMD-06] is tested only in `tests/e2e/keyboard.spec.ts`, [PROP-04] only in `tests/e2e/settings.spec.ts`, against §2's "every spec rule has a unit test at the layer that owns it". Of the 219 IDs in the six spec files these are the only two.

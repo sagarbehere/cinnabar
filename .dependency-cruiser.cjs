@@ -54,6 +54,13 @@ module.exports = {
       to: { path: '^packages/(?!ui/|core/|filter/)' },
     },
     {
+      name: 'ui-and-app-change-data-by-command',
+      comment: '[CMD-02] The UI and the app change data only through commands: never a core operation itself (R-187).',
+      severity: 'error',
+      from: { path: '^(apps/[^/]+/src|packages/ui)/', pathNot: TEST_CODE_PATTERN },
+      to: { path: '^packages/core/src/operations/' },
+    },
+    {
       name: 'packages-never-import-apps',
       severity: 'error',
       from: { path: '^packages/' },

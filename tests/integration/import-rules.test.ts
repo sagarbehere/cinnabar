@@ -67,3 +67,21 @@ describe('who may import a script (D11)', () => {
     expect(await probe('packages/core/src/.cruise-probe.test.ts')).toEqual([]);
   });
 });
+
+describe('the UI changes data only through commands (R-187)', () => {
+  it('[CMD-02] the app and the UI may not import a core operation; a test may, and core’s own entry point is theirs', async () => {
+    const probe = async (path: string, from: string) => refusedImports(lintDeps, path, `import * as o from '${from}';\nexport const x = o;`);
+    expect(await probe('apps/app/src/.cruise-probe.ts', '../../../packages/core/src/operations/tasks')).toEqual(['ui-and-app-change-data-by-command: packages/core/src/operations/tasks.ts']);
+    expect(await probe('packages/ui/src/.cruise-probe.ts', '../../core/src/operations/views')).toEqual(['ui-and-app-change-data-by-command: packages/core/src/operations/views.ts']);
+    expect(await probe('apps/app/src/.cruise-probe.test.ts', '../../../packages/core/src/operations/tasks')).toEqual([]);
+    expect(await probe('apps/app/src/.cruise-probe.ts', '@cinnabar/core')).toEqual([]);
+  });
+
+  it('[CMD-02] what core’s entry point passes on from its operations are checks, which write nothing', () => {
+    const index = readFileSync(join(REPO_ROOT, 'packages/core/src/index.ts'), 'utf8');
+    const passed = [...index.matchAll(/^export \{([^}]*)\} from '\.\/operations\//gm)].flatMap((m) => (m[1] ?? '').split(',').map((n) => n.trim().replace(/^type /, '')).filter(Boolean));
+    expect(passed.length).toBeGreaterThan(0); // the form read here is the one index.ts uses
+    expect(passed.filter((n) => !/Problems?$/.test(n))).toEqual([]);
+  });
+});
+

@@ -51,8 +51,6 @@
     "packages/ui/src/components/TaskList.vue": 1
   },
   "tests/e2e-only-spec-id": {
-    "docs/spec/commands.md": 1,
-    "docs/spec/properties.md": 1,
     "docs/spec/ui.md": 10
   }
 }
