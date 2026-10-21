@@ -37,6 +37,16 @@ test.describe('drag and drop', () => {
     await expect(row(page, 'Headless Node client on VPS')).not.toHaveAttribute('aria-level', level!);
   });
 
+  test('[UI-18] a press the browser cancels (a touch scroll) starts no drag when the pointer moves later (R-205)', async ({ app: page }) => {
+    const box = (await row(page, 'Headless Node client on VPS').locator('.title').boundingBox())!;
+    await page.mouse.move(box.x + 20, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointercancel', { isPrimary: true })));
+    await page.mouse.move(box.x + 30, box.y + box.height / 2 + 40, { steps: 3 });
+    await expect(page.locator('.ghost')).toHaveCount(0);
+    await page.mouse.up();
+  });
+
   test('[UI-19] over the sidebar, drop targets show what changes and other views fade; Esc cancels', async ({ app: page }) => {
     await pickUp(page, 'Call electrician about the inverter');
     const views = sidebar(page);

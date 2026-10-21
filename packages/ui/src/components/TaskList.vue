@@ -5,7 +5,8 @@ import type { BareCommandId } from '@cinnabar/core';
 import { useVirtualizer } from '@tanstack/vue-virtual';
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import { domIdOfKey, taskOfKey, type ListRow, type RowData } from '../logic/rows';
-import { DOUBLE_CLICK_MS, DRAG_START_PX, LINGER_MS } from '../logic/timing';
+import { createClickIntent } from '../logic/click-intent';
+import { LINGER_MS, windowTimers } from '../logic/timing';
 import { useCommand, useKeyText } from '../logic/key-hints';
 import { bindKeys, everyKey, useFieldKeys } from '../logic/keymap';
 import type { MenuItem } from '../logic/menu';
@@ -142,47 +143,19 @@ const editingKey = computed(() => {
   return props.rows.find((r) => r.kind === 'task' && r.id === id)?.key ?? null;
 });
 
-// [UI-55] A plain click on one task of a selection of several waits for a possible second click:
-// a double-click opens the pane for all of them; a single click then selects just that task.
-let reduceTimer: ReturnType<typeof setTimeout> | null = null;
-let reduceTo: string | null = null;
-const cancelReduce = () => {
-  if (reduceTimer) clearTimeout(reduceTimer);
-  reduceTimer = null;
-};
-/** A click on another row ends the wait: select just the waiting task now, then apply that click. */
-const flushReduce = () => {
-  const key = reduceTo;
-  if (!reduceTimer || key === null) return;
-  cancelReduce();
-  emit('select', key, 'replace');
-};
+// [UI-55] [UI-69] [UI-18] What a press and a click on a row mean: `click-intent.ts` decides, on the window's timers.
+const intent = createClickIntent<PointerEvent>({
+  timers: windowTimers, waitMs: props.doubleClickMs,
+  selection: () => props.selection, editing: () => props.editingId !== null, taskOf: taskOfKey,
+  select: (key, mode) => emit('select', key, mode),
+  rename: (key) => run('task.rename', { tasks: [key] }),
+  openPane: () => run('detail.open', {}),
+  open: (key) => emit('open', key),
+  dragStart: (id, e) => emit('drag-start', id, e),
+});
+useFieldKeys('field', () => tree.value, everyKey(() => (intent.cancelEdit(), false))); // any key cancels the row editor's wait, and goes on (ADR 102)
+watch(() => props.selection.join('|'), intent.cancelEdit);
 
-// [UI-69] A click on the title of the one selected task opens the row editor, once it's clear no
-// second click follows. A double-click, another click, a key or a drag in the meantime cancels it.
-let editTimer: ReturnType<typeof setTimeout> | null = null;
-const cancelEdit = () => {
-  if (editTimer) clearTimeout(editTimer);
-  editTimer = null;
-};
-useFieldKeys('field', () => tree.value, everyKey(() => (cancelEdit(), false))); // any key cancels it, and goes on (ADR 102)
-watch(() => props.selection.join('|'), cancelEdit);
-/** Where the last press went down: a click that ends a drag doesn't open the editor. */
-let pressedAt: { x: number; y: number } | null = null;
-function wantsEdit(key: string, e: MouseEvent): boolean {
-  const plain = !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey;
-  const onTitle = (e.target as HTMLElement).closest('.title') !== null;
-  const still = !pressedAt || Math.hypot(e.clientX - pressedAt.x, e.clientY - pressedAt.y) < DRAG_START_PX;
-  return plain && onTitle && still && props.editingId === null && props.selection.length === 1 && props.selection[0] === taskOfKey(key);
-}
-
-function onOpen(key: string) {
-  cancelEdit();
-  if (reduceTimer) {
-    cancelReduce();
-    run('detail.open', {});
-  } else emit('open', key);
-}
 /** [UI-54] Whether the drawn row above / below is also selected (rows then join into one block). */
 const selectedAt = (i: number) => {
   const r = shownRows.value[i];
@@ -191,49 +164,29 @@ const selectedAt = (i: number) => {
 
 const onSelect = (key: string, e: MouseEvent) => {
   tree.value?.focus();
-  if (e.detail > 1) return; // the second click of a double-click: the double-click decides
-  cancelEdit();
-  if (wantsEdit(key, e)) {
-    editTimer = setTimeout(() => {
-      editTimer = null;
-      run('task.rename', { tasks: [key] });
-    }, props.doubleClickMs ?? DOUBLE_CLICK_MS);
-  }
-  flushReduce();
-  const plain = !e.shiftKey && !e.metaKey && !e.ctrlKey;
-  if (plain && props.selection.length > 1 && selected.value.has(taskOfKey(key))) {
-    reduceTo = key;
-    reduceTimer = setTimeout(() => {
-      reduceTimer = null;
-      emit('select', key, 'replace');
-    }, props.doubleClickMs ?? DOUBLE_CLICK_MS);
-    return;
-  }
-  emit('select', key, e.shiftKey ? 'extend' : e.metaKey || e.ctrlKey ? 'toggle' : 'replace');
+  intent.click({ key, shift: e.shiftKey, toggle: e.metaKey || e.ctrlKey, onTitle: (e.target as HTMLElement).closest('.title') !== null, at: { x: e.clientX, y: e.clientY }, detail: e.detail });
 };
 
 // ---------------------------------------------------------------- dragging ([UI-18])
 
-let pressed: { id: string; x: number; y: number } | null = null;
+/** A primary press away from the row's controls may become a drag: the window's moves are watched until it ends. */
 function onPointerDown(e: PointerEvent, id: string) {
-  pressedAt = { x: e.clientX, y: e.clientY };
-  if (e.button !== 0 || (e.target as HTMLElement).closest('button, input, [role=checkbox]')) return;
-  pressed = { id, x: e.clientX, y: e.clientY };
+  const draggable = e.button === 0 && !(e.target as HTMLElement).closest('button, input, [role=checkbox]');
+  if (!intent.press(draggable ? id : null, { x: e.clientX, y: e.clientY })) return;
   window.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', release, { once: true });
+  window.addEventListener('pointercancel', release, { once: true }); // R-205: a touch scroll ends the press in pointercancel
 }
 function onPointerMove(e: PointerEvent) {
-  if (!pressed || Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) < DRAG_START_PX) return;
-  const id = pressed.id;
-  release();
-  cancelEdit();
-  emit('drag-start', id, e);
+  if (intent.move({ x: e.clientX, y: e.clientY }, e)) release();
 }
 function release() {
-  pressed = null;
+  intent.release();
   window.removeEventListener('pointermove', onPointerMove);
+  window.removeEventListener('pointerup', release);
+  window.removeEventListener('pointercancel', release);
 }
-onBeforeUnmount(() => (cancelReduce(), cancelEdit(), release())); // the click waits ([UI-55], [UI-69]) and a press that may become a drag
+onBeforeUnmount(() => (intent.dispose(), release())); // the click waits ([UI-55], [UI-69]) and a press that may become a drag
 
 /** The gap (above which row) and the row under a point, in `rows` indexes. Null outside the list. */
 function hitTest(x: number, y: number): { gap: number; hovered: number } | null {
@@ -409,7 +362,7 @@ const entryHintId = useId();
           @select="(e: MouseEvent) => r.row.kind === 'task' && onSelect(r.row.key, e)"
           @rename="(e: Changed<RowEdit>) => r.row.kind === 'task' && emit('rename', r.row.id, e)"
           @cancel-rename="emit('cancel-rename')"
-          @open="r.row.kind === 'task' && onOpen(r.row.key)"
+          @open="r.row.kind === 'task' && intent.doubleClick(r.row.key)"
         />
       </div>
       <div

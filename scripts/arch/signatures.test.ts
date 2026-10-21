@@ -59,6 +59,7 @@ const CASES = {
   'navigator-platform': { file: 'apps/app/src/App.vue', caught: "const platform = /Mac|iPhone|iPad/.test(navigator.platform) ? 'mac' : 'other';", passed: 'const platform = keyPlatform(platformName(navigator.userAgent, navigator.maxTouchPoints));' },
   'literal-key-glyph': { file: 'packages/ui/src/components/ChipChooser.vue', caught: '<kbd class="hint">⌘K</kbd>', passed: '<kbd v-if="hint" class="hint">{{ hint }}</kbd>' },
   'timer-literal': { file: 'apps/app/src/state/export.ts', caught: 'setTimeout(() => URL.revokeObjectURL(url), 1000);', passed: 'setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_URL_MS);' },
+  'timer-in-component': { file: 'packages/ui/src/components/TaskList.vue', caught: 'editTimer = setTimeout(() => run(\'task.rename\', {}), DOUBLE_CLICK_MS);', passed: 'const intent = createClickIntent({ timers: windowTimers });' },
   'catch-to-fallback': { file: 'apps/app/src/store.ts', caught: 'load().catch(() => null);', passed: 'load().catch((e: unknown) => Promise.reject(problem(e)));' },
   'command-id-list': { file: 'apps/app/src/store.ts', caught: "if (id === 'task.delete') return;", passed: "run('task.rename', edit);" },
   'hint-with-command': { file: 'apps/app/src/App.vue', caught: ":title=\"`New task (${store.keyOf('task.new')})`\"", passed: '<span>{{ keyOf(c.command) }}</span>' },

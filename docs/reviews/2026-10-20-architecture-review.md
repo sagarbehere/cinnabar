@@ -524,7 +524,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lesson 10.
 
 #### R-154 The list's click and drag rules live in `TaskList.vue`, on bare `setTimeout`, with two "plain click" rules
-- **Status:** open
+- **Status:** done, 2026-10-21 (Q76 a; [UI-69] says ⌥ makes no difference): `packages/ui/src/logic/click-intent.ts` (`createClickIntent`, on injected `Timers`) owns press → select / wait / edit / drag with one `plainClick` (no ⇧, ⌘ or Ctrl); `TaskList.vue` binds it. Unit tests on fake timers (`click-intent.test.ts`); signature `timer-in-component` (no `setTimeout` in ui's components). With R-205's `pointercancel` fix (same code).
 - **Reviewers:** U-9.
 - **Severity:** minor. Do it before Phase 5's tap and long-press work ([UI-26]), which extends it (R-205, R-209).
 - **Evidence:** `TaskList.vue:150-216` holds the [UI-55] wait for a second click, the [UI-69] click-to-edit wait, and the drag threshold, on bare `setTimeout` (`:200`, `:209`), where every other ui timer is injected through `Timers` (`timing.ts:45-51`; `toast.ts`, `createTodayTick`, `update-check.ts`). "A plain click" is written twice and differently: `:176` excludes Alt, `:206` doesn't, so an Alt-click on a selected task of several waits to narrow the selection, but an Alt-click on a title never opens the editor. These rules are tested only end to end through `?dblclick=`.
@@ -1262,7 +1262,7 @@ Phase 5 readiness items found elsewhere: R-127 (identity by key, the one §4 ite
 - **Lesson:** none.
 
 #### R-205 ★ [Phase 5 scope] The list's pointer handling doesn't survive touch, with a confirmed stale-press bug
-- **Status:** open
+- **Status:** open (Phase 5); its stale-press bug fixed 2026-10-21 with R-154 (Q101): `pointercancel` ends a press like `pointerup` (`TaskList.vue`, `click-intent.ts`'s `release`), tested in `click-intent.test.ts` and `drag.spec.ts` (fails with the listener removed).
 - **Reviewers:** S-26, U-3 (its drag items).
 - **Scope:** **[Phase 5 scope]** ([UI-26], long-press drag). One part is a defect in today's code that could be fixed on its own: the `pointercancel` bug below.
 - **Severity:** structural (S-26; U-3 rated its whole finding structural).
