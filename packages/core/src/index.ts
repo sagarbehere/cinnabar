@@ -65,7 +65,7 @@ export { exportData, exportFileName, type ExportFile } from './export';
 export { displayOutline, type Outline, type OutlineItem } from './display';
 export { FILTER_HELP, FILTER_HELP_NOTES, type HelpSection } from './filter-help';
 export { plural } from './plural';
-export { allProperties, FLAGGED_KEY_TEXT, findProperty, findPropertyByKey, loadSchema, paletteTasks, type PropertyDef, queryTasks, type Schema } from './query';
+export { allProperties, FLAGGED_KEY_TEXT, findProperty, loadSchema, paletteTasks, type PropertyDef, queryTasks, type Schema } from './query';
 export { NO_TITLE_TEXT, parseQuickEntry, type QuickEntry, type QuickField, quickFields, type QuickSpan, type QuickValues } from './quick-entry';
 export { type CompletionItem, completionItems } from './completion';
 export { previewRowEdit, type RowEdit } from './row-edit';
@@ -83,7 +83,7 @@ export { narrowed, quickFilterNote, readQuickFilter, tagFilter } from './quick-f
 export { BANNER_TEXT, couldNotFinish, FATAL_TEXT, type FatalProblem } from './problems';
 export { previewTypeChange, propertyUsage } from './properties';
 export { NOTHING_LOADED, propertyForP } from './property-for-p';
-export { DURATION_EXAMPLE, formatValue, namesUnknownOption, notAnOption, notAValue, notAValueNote, parseValue } from './values';
+export { DURATION_EXAMPLE, fieldValueText, formatValue, namesUnknownOption, notAnOption, notAValue, notAValueNote, parseValue } from './values';
 export { tagChoices, tagUsage, type TagUsage, viewsMentioningTag } from './tags';
 export { type DropPlacement, listTrash, type TrashItem } from './tasks';
 export {

@@ -2,7 +2,7 @@ import { parseFilter } from '@cinnabar/filter';
 import { schema } from '@cinnabar/filter/testing';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { DURATION_EXAMPLE, formatValue, notAValue, notAValueNote, parseValue } from './values';
+import { DURATION_EXAMPLE, fieldValueText, formatValue, notAValue, notAValueNote, parseValue } from './values';
 
 // R-02, ADR 071: one codec; what it writes, it reads back.
 
@@ -37,6 +37,12 @@ describe('the value codec', () => {
       const filtered = parseFilter(`points = ${t}`, schema);
       expect(parseValue(def('number'), t), t).toBe(filtered.ok && 'field' in filtered.filter ? filtered.filter.value : undefined);
     }));
+  });
+
+  it('[UI-13] [PROP-21] a field’s value by its name or key: built-ins and properties alike; a field it doesn’t know, none', () => {
+    expect([fieldValueText(schema, 'someday', true), fieldValueText(schema, 'estimate', 90), fieldValueText(schema, 'priority', 'o-p1'), fieldValueText(schema, 'status', 'done')])
+      .toEqual(['yes', '1h 30m', 'P1', 'done']);
+    expect(fieldValueText(schema, 'gone', 1)).toBeUndefined();
   });
 
   it('[UI-75] [UI-13] the chip style: nothing when empty, a yes/no by its name; the edit style: empty is ""', () => {

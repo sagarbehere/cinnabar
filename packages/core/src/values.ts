@@ -1,7 +1,7 @@
 // [PROP-15] [PROP-20] [PROP-21] [UI-13] [UI-75] The one value codec (R-02, ADR 071): text read as a value
 // of a property's type, and a value shown as text. Every place a value is typed or shown uses it: the panes,
 // the property picker, quick entry, the rule editor, converting values, the chips.
-import { findOption, formatDuration, formatNumber, formatYesNo, isIsoDate, parseDuration, parseNumber, parseYesNo, type SelectOption } from '@cinnabar/filter';
+import { findField, findOption, formatDuration, formatNumber, formatYesNo, isIsoDate, parseDuration, parseNumber, parseYesNo, type SchemaContext, type SelectOption } from '@cinnabar/filter';
 import type { PropertyDef } from './query';
 
 /** [PROP-20] The durations shown as examples wherever one is typed (the panes, the picker, a rule). */
@@ -86,4 +86,14 @@ export function formatValue(p: Typed & { name?: string | undefined }, v: unknown
   if (empty) return style === 'chip' ? null : '';
   const write = WRITE[p.type];
   return write ? write(v, p, style === 'chip') : String(v); // a writer may answer null (a chip for no)
+}
+
+/**
+ * [UI-13] [PROP-21] A field's value as text, by the field's name (a built-in) or key (a property): `formatValue`
+ * for whatever field it is, so a rule and a toast write `yes`, `1h 30m`, an option's label alike. Undefined for a
+ * field the schema doesn't know.
+ */
+export function fieldValueText(ctx: SchemaContext, field: string, v: unknown): string | undefined {
+  const f = findField(ctx, field);
+  return f ? (formatValue({ type: f.type, options: f.property?.options }, v) ?? '') : undefined;
 }

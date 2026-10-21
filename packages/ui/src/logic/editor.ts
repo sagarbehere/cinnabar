@@ -2,7 +2,7 @@
 import {
   BUILDER_FIELDS, builtinField, compileFilter, findOption, parseFilter, normalizeTag, scanSql, DATE_FIELDS, findField, formatNumber, isMultiValue, propertyField, formatConditionValue, quoteLiteral, readConditionValue, SORT_FIELDS, validateFilter, type Change, type CompileContext, type CompiledSql, type FieldInfo, type Filter, type Literal, type RelDate, type SchemaContext,
 } from '@cinnabar/filter';
-import { formatValue, notAnOption, notAValueNote, parseValue, ruleActions, ruleProblem, type DropAction, type DropRule, type GroupBy } from '@cinnabar/core';
+import { fieldValueText, notAnOption, notAValueNote, parseValue, ruleActions, ruleProblem, type DropAction, type DropRule, type GroupBy } from '@cinnabar/core';
 
 /** Compiled SQL with its parameters written in, for reading (and editing into a raw fragment). */
 export function sqlText(c: CompiledSql): string {
@@ -57,8 +57,7 @@ function ruleValueText(ctx: SchemaContext, r: DropRule): string {
   const v = r.value;
   if (v === undefined) return '';
   if (typeof v === 'object') return formatConditionValue({ field: r.field, op: 'eq', value: v }, ctx); // ADR 119: filter writes a relative date
-  const f = findField(ctx, r.field);
-  return f ? (formatValue({ type: f.type, options: f.property?.options }, v) ?? '') : '?'; // [UI-13] [PROP-21] the one writer; a field that's gone, "?" (ADR 098)
+  return fieldValueText(ctx, r.field, v) ?? '?'; // [UI-13] [PROP-21] the one writer; a field that's gone, "?" (ADR 098)
 }
 
 export type RuleParse = { ok: true; rule: DropRule } | { ok: false; error: string };
