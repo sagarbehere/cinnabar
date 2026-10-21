@@ -10,8 +10,11 @@ interface Grouped {
   group_by: StoredGroupBy;
 }
 
-const dates = DATE_FIELDS.map((f) => builtinName(f).toLowerCase());
-const GROUPING_PROBLEM = `Views can be grouped by top-level task, ${dates.slice(0, -1).join(', ')} or ${dates.at(-1)}.`;
+/** [VIEW-18] A grouping's name: the view editor's picker shows it, the filter pill and the refusal say "by" it (R-159: one name). */
+export const groupLabel = (g: NonNullable<GroupBy>): string => (g.by === 'root' ? 'Top-level task' : builtinName(g.field));
+
+const named = [{ by: 'root' } as const, ...DATE_FIELDS.map((field) => ({ by: 'field', field }) as const)].map((g) => groupLabel(g).toLowerCase());
+const GROUPING_PROBLEM = `Views can be grouped by ${named.slice(0, -1).join(', ')} or ${named.at(-1)}.`;
 
 /** A view's grouping, or none when it isn't one a view may have. */
 export function groupingOf(view: Grouped): GroupBy {

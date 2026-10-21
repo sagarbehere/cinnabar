@@ -121,5 +121,5 @@ export { taskCountText, viewCounts } from './view-counts';
 export { jumpNumber, SAVED_VIEWS, sidebarOrder, type ViewLayout, viewPlaceText, viewSections } from './sidebar-order';
 export { type EntryPlace, entryPlacement } from './placement';
 export { addedToText, type Destination, destinationsOf, destinationText } from './destinations';
-export { type GroupBy, groupFieldOf, groupingOf } from './grouping';
+export { type GroupBy, groupFieldOf, groupingOf, groupLabel } from './grouping';
 export { canonicalJson, sameJson } from './json';

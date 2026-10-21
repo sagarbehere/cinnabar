@@ -214,6 +214,7 @@ export const SIGNATURES: Signature[] = [
       // R-159: the common words, which alone may name other things, in a run of three or beside a catalogue list.
       `'${COMMON}'\\s*,\\s*'${COMMON}'\\s*,\\s*'${COMMON}'`,
       `'${COMMON}'\\s*,\\s*\\.\\.\\.[A-Z]+_FIELDS\\b`,
+      `\\.\\.\\.[A-Z]+_FIELDS\\s*,\\s*'${COMMON}'`,
     ].join('|')),
     scope: PRODUCT, allowed: ['packages/filter/src/fields.ts'],
     owner: 'the field catalogue in packages/filter/src/fields.ts (DATE_FIELDS, FLAG_FIELDS, INHERITABLE_FIELDS, builtinField(…).label)',

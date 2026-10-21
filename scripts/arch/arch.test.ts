@@ -626,10 +626,11 @@ describe('ownership signatures (ADR 046)', () => {
     const text = [
       "const LISTED = ['title', 'notes', 'status', ...DATE_FIELDS];", // R-159: Settings' old list
       "const SHOWN = ['tags', ...FLAG_FIELDS];",
+      "const AFTER = [...DATE_FIELDS, 'tags'];", // review F4 of 8e1de32: the mirror form
       "const attrs = ['title', 'status'];", // a DOM title and a state: let through
       "for (const c of ['title', 'id']) out[c] = x;", // one word: let through
     ].join('\n');
-    expect(scanFile('packages/ui/src/logic/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('packages/ui/src/logic/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
   });
 
   it('a .catch handler that drops its error is flagged; one that reads it is not (ADR 052, ADR 134)', () => {

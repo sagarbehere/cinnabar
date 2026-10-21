@@ -29,6 +29,7 @@ export interface CreateTask extends NewTask {
 
 /** The fields a task input may name: a new task's (`CreateTask`), and an update's (`TaskUpdate`). */
 const NEW_TASK_FIELDS: ReadonlySet<string> = new Set([...PATCHED_FIELDS, ...FLAG_FIELDS, 'parentId', 'position', 'tags', 'props', 'viewId', 'keepParent']);
+// arch-exception(builtin-field-list): built from the catalogue's lists; 'tags' and 'props' are the patch's own keys, not a list of fields
 const UPDATE_FIELDS: ReadonlySet<string> = new Set([...PATCHED_FIELDS.filter((f) => f !== 'status'), ...FLAG_FIELDS, 'tags', 'props']);
 
 /** [AGENT-10] [AGENT-12] One check of a task input's fields: one it doesn't know is refused before anything is written (ADR 129). */

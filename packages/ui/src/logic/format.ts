@@ -1,6 +1,6 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
-import { addDays, builtinName, formatFilter, shortWeekday, weekday, WEEKDAY_NAMES, type DateField, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
-import { dueState, formatValue, holdsOwn, needsRepairText, isOverdue, namesUnknownOption, localIsoDate, localTimeOfDay, plural, type DecodedTask, type GroupBy, type OwnValues, type PropertyDef } from '@cinnabar/core';
+import { addDays, formatFilter, shortWeekday, weekday, WEEKDAY_NAMES, type DateField, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
+import { dueState, formatValue, groupLabel, holdsOwn, needsRepairText, isOverdue, namesUnknownOption, localIsoDate, localTimeOfDay, plural, type DecodedTask, type GroupBy, type OwnValues, type PropertyDef } from '@cinnabar/core';
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MONTHS = MONTH_NAMES.map((m) => m.slice(0, 3));
@@ -85,9 +85,6 @@ export interface RowChipOptions {
   own?: OwnValues | undefined;
   shownBelow?: number | undefined;
 }
-
-/** [VIEW-18] A grouping's name: the view editor's picker shows it, the filter pill says "by" it (R-159: one name). */
-export const groupLabel = (g: NonNullable<GroupBy>): string => (g.by === 'root' ? 'Top-level task' : builtinName(g.field));
 
 /** [UI-05] [UI-11] How a date's value looks, in the panes and on the chips alike: the do date today has the star, a deadline is red (R-159). */
 export const dateLook = (field: DateField, value: string, today: string): { star: boolean; red: boolean } => ({ star: field === 'do_date' && value === today, red: field === 'deadline' });

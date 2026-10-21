@@ -1,7 +1,8 @@
 import { asPropKey } from '@cinnabar/filter';
 import { parseFilter } from '@cinnabar/filter';
+import { groupLabel } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
-import { chipTitle, dateLook, filterSummary, groupLabel, viewSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, formatShortDate, rowChips, formatDeletedAt, type ChipProperty } from './format';
+import { chipTitle, dateLook, filterSummary, viewSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, formatShortDate, rowChips, formatDeletedAt, type ChipProperty } from './format';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 const TODAY = FIXTURE_TODAY; // Sunday

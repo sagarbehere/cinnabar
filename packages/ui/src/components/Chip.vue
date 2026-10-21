@@ -17,7 +17,7 @@ const { run } = useCommand(); // [UI-66] ADR 164: a tag chip runs tag.show itsel
   >
     {{ chip.text }}
   </button>
-  <span v-else-if="chip.kind === 'deadline'" class="deadline" :class="{ inherited: chip.inherited }" :title="chipTitle(chip)">
+  <span v-else-if="chip.kind === 'deadline'" class="deadline" :class="{ red: chip.tone === 'red', inherited: chip.inherited }" :title="chipTitle(chip)">
     <Icon name="flag" :size="12" :stroke="2" />{{ chip.text }}
   </span>
   <span v-else class="chip" :class="{ red: chip.tone === 'red', muted: chip.tone === 'muted', inherited: chip.inherited }" :title="chipTitle(chip)">{{ chip.text }}</span>
@@ -72,7 +72,10 @@ const { run } = useCommand(); // [UI-66] ADR 164: a tag chip runs tag.show itsel
   align-items: center;
   gap: 4px;
   font-size: var(--text-chip);
-  color: var(--red);
   white-space: nowrap;
+}
+
+.deadline.red {
+  color: var(--red);
 }
 </style>
