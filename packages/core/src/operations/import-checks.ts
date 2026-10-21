@@ -11,6 +11,7 @@ import { plural } from '../plural';
 import { parsedJson, unreadableText } from '../json';
 import { readOptions, type PropertyDef } from '../query';
 import { storedTagProblem, taskFieldProblem, valueProblem } from '../tasks';
+import { TOO_DEEP, tooDeep } from '../tree';
 import { propertyDefProblem } from './properties';
 import { settingProblem } from '../settings';
 import { groupNameProblem, viewShapeProblem } from './views';
@@ -94,7 +95,14 @@ export function importProblems(file: ExportFile, properties: readonly PropertyDe
     defs.set(String(r.id), { id: String(r.id), key: String(r.key), name: String(r.name), type: r.type as PropertyDef['type'], options: 'value' in options ? options.value : [] } as PropertyDef);
   }
   const view: FileView = { rows, title: (id) => titles.get(String(id)) ?? 'a task', property: (id) => defs.get(String(id)) };
-  return tables.flatMap((table) => [...listedTwice(file, table, titles), ...rows(table).flatMap((r) => CHECKS[table]?.(r, view) ?? [])]);
+  const deep = (table: TableName) => (table === 'task' ? nestedTooDeep(rows('task').filter((r) => isLiveRow('task', r)), titles) : []);
+  return tables.flatMap((table) => [...listedTwice(file, table, titles), ...deep(table), ...rows(table).flatMap((r) => CHECKS[table]?.(r, view) ?? [])]);
+}
+
+/** [TREE-01] Each of the file's live tasks more than MAX_DEPTH tasks down, as no write here would make it (Q80). */
+function nestedTooDeep(tasks: readonly Row[], titles: ReadonlyMap<string, string>): string[] {
+  const deep = tooDeep(tasks.map((r) => ({ id: String(r.id), parent_id: r.parent_id == null ? null : String(r.parent_id) })));
+  return deep.map((id) => `Task “${titles.get(id) ?? ''}”: ${TOO_DEEP}`);
 }
 
 /** [EXP-09] Each row of `table` whose id the file lists more than once, live or deleted: an import writes a row once (ADR 157). */

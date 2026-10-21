@@ -11,8 +11,8 @@ All synced tables live in the storage layer (`packages/storage`). `core` sees th
 
 - **[DATA-01]** Derived data is never synced: `depth`, `ancestors`/`ancestor_ids`, `root_id` and child counts are computed at query time.
 - **[DATA-02]** Date-only fields (`do_date`, `due_date`, `deadline`) are floating local dates stored as `YYYY-MM-DD` and are never converted to UTC.
-- **[DATA-03]** "Today" is computed in the clock's zone (the device's own as it is now, or the home time zone for a replica with no device of its own, the agent's: [DATA-42]) and passed to queries as a bound parameter, never computed inside SQL. One clock gives now, today, the time zone and the instant a day starts; "created today" and similar use that day start, never the host's zone, so a clock for another zone (the agent's) changes them together. Today advances on its own: the app checks the clock once a minute and when its window is shown again, and a new day refreshes the lists, counts and dates (ADR 073); so does a change of the device's zone, the date the same or not.
-- **[DATA-04]** Deletion is soft: rows are marked `is_deleted = true` and excluded from every query and view.
+- **[DATA-03]** "Today" is computed in the clock's zone (the device's own as it is now, or, from phase 6, the home time zone for a replica with no device of its own, the agent's: [DATA-42]) and passed to queries as a bound parameter, never computed inside SQL. One clock gives now, today, the time zone and the instant a day starts; "created today" and similar use that day start, never the host's zone, so a clock for another zone (the agent's) changes them together. Today advances on its own: the app checks the clock once a minute and when its window is shown again, and a new day refreshes the lists, counts and dates (ADR 073); so does a change of the device's zone, the date the same or not.
+- **[DATA-04]** Deletion is soft: rows are marked `isDeleted = 1` and excluded from every query and view.
 
 ## `task`
 
@@ -31,14 +31,14 @@ All synced tables live in the storage layer (`packages/storage`). `core` sees th
 | deadline | date \| null | hard; shown in red |
 | recurrence | JSON \| null | RRULE + mode (see Recurrence). Phase 7 |
 | created_at | timestamp | set at creation; its own column since [DATA-35] (ADR 028) |
-| updated_at | timestamp | Evolu's `updatedAt` |
+| updatedAt | timestamp | Evolu's own column, set by every change |
 | created_by, updated_by | text | device label ([DATA-09]), e.g. `Mac`, `iPhone`, `hermes` |
 | inbox | bool \| null | not dealt with yet (ADR 019). Inherited: null = take the parent's value; a top-level null = no |
 | someday | bool \| null | parked (ADR 020). Inherited like `inbox` |
-| is_deleted | bool | soft delete (Evolu convention): the task is in the Trash |
+| isDeleted | bool | soft delete (Evolu's column): the task is in the Trash |
 | deleted_at | timestamp \| null | when it was deleted; the same for a task and the subtasks deleted with it ([DATA-37]) |
 | purged_at | timestamp \| null | when it was deleted forever ([DATA-37]) |
-| creation_undone | boolean \| null | on every synced table: the row's creation was undone, so a merge import treats it as missing ([DATA-37], [EXP-05], ADR 080) |
+| creation_undone | bool \| null | on every synced table: the row's creation was undone, so a merge import treats it as missing ([DATA-37], [EXP-05], ADR 080) |
 
 Custom property values live in the `task_prop` table and tags in the `task_tag` table below, not on `task` (ADR 014, gate G6; OQ-11).
 
@@ -47,7 +47,7 @@ Custom property values live in the `task_prop` table and tags in the `task_tag` 
 - **[DATA-07]** `completed_at` is set when status changes from `open` to `done`, and cleared to null when the task is reopened.
 - **[DATA-08]** Tags are stored lowercase without a leading `#`. Input such as `#Work` is normalised to `work`. What a tag may contain: [DATA-38].
 - **[DATA-38]** A tag is one word (ADR 038): it may not contain whitespace or any of `, ( ) & | ! # [ ] "`, so every tag can be written as `#tag` in a filter. Adding a tag that breaks this is rejected, from anywhere (the app, the agent), with an error naming the character; there is no exception for tags made before the rule (ADR 090). (phase 3)
-- **[DATA-09]** Every mutation sets `updated_at`, and on a task row `updated_by` (the device label; no other table has the column), and writes only the columns it changes; columns that move together (a task's lifecycle, completion and place) are written together (ADR 084). Creation also sets `created_at` and `created_by`. Undo and redo set `updated_by` to the device that undoes or redoes, on every task row they put back (ADR 080). A repair after sync or import ([TREE-09] and the other repairs of ADR 087) sets `updated_by` to the reserved label `repair`, the same on every device, so two devices repairing at once write the same value. The device label is chosen on each device and kept only there ([DATA-13]); until one is chosen it is the platform's name: "Mac", "iPhone", "iPad", "Windows", "Android" or "Linux", else "Browser" (ADR 095). A label is trimmed and 1–40 characters long, and `repair` and `hermes` (the agent's) are reserved, in any case. Labels needn't be unique and are never an identity; renaming a device ([CMD-48]) changes only what later writes are signed with, never a stored row (ADR 091).
+- **[DATA-09]** Every mutation sets `updatedAt`, and on a task row `updated_by` (the device label; no other table has the column), and writes only the columns it changes; columns that move together (a task's lifecycle, completion and place) are written together (ADR 084). Creation also sets `created_at` and `created_by`. Undo and redo set `updated_by` to the device that undoes or redoes, on every task row they put back (ADR 080). A repair after sync or import ([TREE-09] and the other repairs of ADR 087) sets `updated_by` to the reserved label `repair`, the same on every device, so two devices repairing at once write the same value. The device label is chosen on each device and kept only there ([DATA-13]); until one is chosen it is the platform's name: "Mac", "iPhone", "iPad", "Windows", "Android" or "Linux", else "Browser" (ADR 095). A label is trimmed and 1–40 characters long, and `repair` and `hermes` (the agent's) are reserved, in any case. Labels needn't be unique and are never an identity; renaming a device ([CMD-48]) changes only what later writes are signed with, never a stored row (ADR 091).
 - **[DATA-35]** `created_at` is an appended synced column on `task`, set when the task is created (ADR 028). `tasks_v.created_at` is that column (ADR 090: no tasks are older than it). (phase 3)
 - **[DATA-37]** `deleted_at` and `purged_at` are appended synced columns on `task` (ADR 033). Deleting a task sets `isDeleted` and `deleted_at`, one timestamp for the task and every subtask deleted with it ([TREE-13]); "Delete forever" sets `purged_at` ([TREE-17]). Undoing a task's creation sets all three at once, so the task is gone for good and never in the Trash ([CMD-15], ADR 080), and marks the row `creation_undone` (any table's row, written with its lifecycle columns; redo, and any write that brings the row back, clear it (ADR 089), and a merge import counts a marked row as missing, [EXP-05]). A task is live when not deleted, in the Trash when deleted and not purged, and gone for good when purged. Every change between these states writes all three columns together, so two devices changing it at once end in one state; a task whose columns disagree reads as gone for good when `purged_at` is set, whatever `isDeleted` says (ADR 082), and is then settled in that state, keeping its times and signed `repair`; a row in the Trash with no `deleted_at` is a mix too, given the time of the repair, before [TREE-18]'s repair copies a parent's time (ADR 090). A live task never has a parent in the Trash or gone for good: [TREE-18] repairs it. Nothing is ever erased from the history: Evolu has no per-row erasure. (phase 3)
 - **[DATA-10]** `do_time` is optional and, when set, is `HH:MM`.
@@ -60,7 +60,7 @@ The one-time migrations DATA-29, DATA-32, DATA-33 and DATA-34 (for data from Pha
 
 ## `property_def`
 
-`id, key, name, type, options (JSON), default_value (JSON|null), show_as_chip (bool), inherited (bool|null), order_key, creation_undone (bool, [EXP-05]), is_deleted`
+`id, key, name, type, options (JSON), default_value (JSON|null), show_as_chip (bool), inherited (bool|null), order_key, creation_undone (bool, [EXP-05]), isDeleted`
 
 Types: `text`, `long_text`, `number`, `duration` (minutes), `date`, `boolean`, `select` (ordered options), `multi_select`, `url`. Behaviour (key rename, type change, delete) is specified in [properties.md](properties.md).
 
@@ -71,7 +71,7 @@ Types: `text`, `long_text`, `number`, `duration` (minutes), `date`, `boolean`, `
 
 ## `view`
 
-`id, name, icon, color, filter (JSON AST), layout ("list"), layout_opts (JSON), sort (JSON), group_by (JSON|null), hierarchy_mode ("context" | "flat"), chips ("default" | "chosen", [PROP-14]), chip_props (JSON array of keys, the chosen chips), drop_rules (JSON), pinned (bool), sidebar_group_id (id|null), order_key, is_builtin (bool), is_deleted`
+`id, name, icon, color, filter (JSON AST), layout ("list"), layout_opts (JSON), sort (JSON), group_by (JSON|null), hierarchy_mode ("context" | "flat"), chips ("default" | "chosen", [PROP-14]), chip_props (JSON array of keys, the chosen chips), drop_rules (JSON), pinned (bool), sidebar_group_id (id|null), order_key, is_builtin (bool), creation_undone (bool, [EXP-05]), isDeleted`
 
 `layout_opts` for `list` once held `completed_children`; it is no longer used and stored values are ignored (ADR 023). Behaviour is specified in [views.md](views.md).
 
@@ -86,7 +86,8 @@ One row per (task, property) holding that task's value for a custom property.
 | property_id | id | the `property_def` row (its id, not its key) |
 | value | JSON \| null | the value; select types store option ids |
 | orphaned | JSON \| null | a value that failed a type conversion, kept instead of dropped |
-| is_deleted | bool | soft delete |
+| creation_undone | bool \| null | [EXP-05], as on `task` |
+| isDeleted | bool | soft delete |
 
 - **[DATA-20]** Each custom property value is stored as its own `task_prop` row, so concurrent edits to different properties of one task on two replicas both survive sync.
 - **[DATA-21]** A `task_prop` row's id is derived deterministically from `(task_id, property_id)`. Two replicas setting the same property on the same task write the same row, which resolves last-writer-wins; no duplicate rows arise. The formula is permanent once synced: a changed formula would split one row into two across devices.
@@ -101,10 +102,11 @@ One row per (task, tag).
 | id | id | derived from `(task_id, tag)`, never random |
 | task_id | id | the task |
 | tag | text | lowercase, no `#` |
-| is_deleted | bool | removing a tag soft-deletes its row; re-adding it un-deletes the same row |
+| creation_undone | bool \| null | [EXP-05], as on `task` |
+| isDeleted | bool | removing a tag soft-deletes its row; re-adding it un-deletes the same row |
 
 - **[DATA-24]** Each tag on a task is stored as its own `task_tag` row, so concurrent adds and removes of different tags on the same task on two replicas all survive sync.
-- **[DATA-25]** A `task_tag` row's id is derived deterministically from `(task_id, tag)`. Adding the same tag on two replicas writes one row; removing a tag sets `is_deleted` on that row, and re-adding it clears `is_deleted`. The formula is permanent once synced, as in [DATA-21].
+- **[DATA-25]** A `task_tag` row's id is derived deterministically from `(task_id, tag)`. Adding the same tag on two replicas writes one row; removing a tag sets `isDeleted` on that row, and re-adding it clears `isDeleted`. The formula is permanent once synced, as in [DATA-21].
 
 ## `task_option`
 
@@ -116,14 +118,15 @@ One row per (task, multi-select property, chosen option) (ADR 084 decision 6, AD
 | task_id | id | the task |
 | property_id | id | the multi-select property (`property_def.id`, never its key) |
 | option_id | id | the chosen option's id ([DATA-12]) |
-| is_deleted | bool | removing an option soft-deletes its row; choosing it again un-deletes the same row |
+| creation_undone | bool \| null | [EXP-05], as on `task` |
+| isDeleted | bool | removing an option soft-deletes its row; choosing it again un-deletes the same row |
 
 - **[DATA-40]** A multi-select value is stored as one `task_option` row per chosen option, live or deleted, so concurrent adds and removes of different options on one task on two replicas all survive sync; the id is derived from `(task_id, property_id, option_id)` and is permanent once synced, as in [DATA-21]. A task with no live row for the property holds no value of its own and inherits ([DATA-31]). A value in a multi-select's `task_prop` row is in the wrong form and isn't read: [DATA-41]'s repair turns a list of option ids into exactly the task's rows (unknown options too, an empty list none) and clears it (ADR 090). Until it is moved, readers use the JSON list when the task has no rows. (ADR 087)
 - **[DATA-41]** A value of a property's old type, written by a device that hadn't yet seen a type change ([PROP-08], [PROP-09]), is finished by a repair as the type change would have finished it: its text form ([PROP-15]; an option by its label, a yes/no as yes or no, a list or rows as their labels joined) is read as the property's type and written in the type's form (rows for a multi-select, [DATA-40]); one that doesn't read is set aside in `orphaned` ([PROP-10]), and rows left on a type that has none are deleted. A select's or multi-select's string that names no option stays as it is ([DATA-12]); one that is an option's label becomes that option. Deterministic, with no toast; the rows it writes carry no signature, as values never do ([DATA-09] signs the task). (ADR 088)
 
 ## `setting`
 
-`id, key, value (JSON), is_deleted`. Synced preferences that change what filters mean on every device (including the agent).
+`id, key, value (JSON), creation_undone (bool, [EXP-05]), isDeleted`. Synced preferences that change what filters mean on every device (including the agent).
 
 - **[DATA-27]** Week start is a synced setting (`week_start`, 1 = Monday … 7 = Sunday, default 1), stored in a `setting` row whose id is derived from its key, so every device reads the same value. Everything that depends on the week (filters, "next week", the calendar) reads this setting, or the one default when it was never set; nothing assumes Monday on its own (ADR 073). A stored value this version can't use (not a whole number from 1 to 7, or not readable at all), which sync, an import or a newer version can leave, reads as the default; the row is left as it is, so a newer version's choice survives, and the next time the week start is set it is replaced (ADR 124, Q42). The theme override stays local-only ([UI-02]). (phase 3)
 - **[DATA-42]** The home time zone is a synced setting (`home_time_zone`, an IANA zone such as `Asia/Kolkata`), in a `setting` row whose id is derived from its key, checked like every setting (a zone the platform knows, [DATA-27]'s pattern; one it doesn't reads as never set). It is the zone of anything with no device of its own: the agent's "today" ([AGENT-15]). A device keeps its own zone for its own "today". It is written once, as the device's zone, when a device creates an account, and a restored or new device keeps it; an account made before it existed has none until the person chooses one. Settings → General shows "Home time zone": a picker of the platform's zones with this device's first (with none set it says so and offers this device's), also "Set home time zone…" in the palette ([CMD-01]), one undo step (ADR 128, ADR 035). (phase 6)
@@ -134,7 +137,7 @@ One row per (task, multi-select property, chosen option) (ADR 084 decision 6, AD
 
 ## `sidebar_group`
 
-`id, name, order_key, is_deleted`. Headings such as "Projects" and "Saved views" are cosmetic.
+`id, name, order_key, creation_undone (bool, [EXP-05]), isDeleted`. Headings such as "Projects" and "Saved views" are cosmetic.
 
 ## Local-only state (not synced)
 

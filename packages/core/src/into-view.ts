@@ -10,8 +10,9 @@ import { decodeTaskRow, findPropertyByKey, getTask, withTasksView, type Schema }
 import { afterRules, parentAfter } from './rule-changes';
 import {
   addTagTx, completeTaskTx, createTaskTx, moveTaskTx, openSubtasksBelow, removeTagTx, reopenTaskTx, setFlagTx, setPropertyTx, updateTaskTx,
-  type CompletionChoice, type NewTask, type SettledFlags, type SubtaskChoice, type TaskPatch,
+  type CompletionChoice, type NewTask, type SubtaskChoice, type TaskPatch,
 } from './tasks';
+import type { SettledFlags } from './move-flags';
 import { MAX_DEPTH } from './tree';
 import type { Tx } from './tx';
 import { viewBranch } from './view-branch';

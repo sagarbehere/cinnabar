@@ -1,17 +1,13 @@
 // Task mutations. Each writes into a Tx so a command can combine several into one undo step.
-import type { InheritableField, PropId } from '@cinnabar/filter';
-import { storedPropValue } from './tasks-view';
-import { isIsoDate, literalProblem, normalizeTag, PATCHED_FIELDS, STATUS_VALUES, tagProblem, type FlagField, type PatchedField, type Status } from '@cinnabar/filter';
+import { isIsoDate, literalProblem, normalizeTag, PATCHED_FIELDS, STATUS_VALUES, tagProblem, type FlagField, type PatchedField, type PropId, type Status } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { taskPropId, taskTagId } from './ids';
-import { parsedJson } from './json';
 import { deleted, notDeleted, revived, taskIs, trashed } from './lifecycle';
 import { appendKey, lastReadableKey, taskPositionKey, type Position } from './ordering';
-import { allProperties, descendantIds, openBelowCte, propertyByKey, schemaProperties, type PropertyDef, type Schema } from './query';
-import { inheritedFieldsOf } from './inherited-fields';
-import { inheritedFields } from './settings';
-import { topLevel, walkDown, walkUp } from './tree';
+import { allProperties, descendantIds, openBelowCte, propertyByKey, type PropertyDef, type Schema } from './query';
+import { rebasedFlags, settledOver, writtenFlags, type SettledFlags } from './move-flags';
+import { depthProblem, walkDown } from './tree';
 import { writeOptionRows } from './task-options';
 import type { Tx } from './tx';
 import { statusOf } from './status';
@@ -109,6 +105,8 @@ export async function liveTaskOrNull(ctx: CoreContext, id: string): Promise<(Row
 export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, input: NewTask): Promise<string> {
   const parentId = input.parentId ?? null;
   if (parentId !== null) await liveTask(ctx, parentId);
+  const tooDeep = parentId === null ? null : await depthProblem(ctx, parentId, null);
+  if (tooDeep) throw new CoreError(tooDeep);
   const fields = validatePatch({ status: 'open', ...input });
   if (fields.status !== 'open') fields.completed_at = ctx.clock.now();
   const id = ctx.ids();
@@ -210,16 +208,7 @@ export async function setPropertyValueTx(tx: Tx, ctx: CoreContext, w: { property
 }
 
 /**
- * The own yes/no values the step that moves the task decided (a view's rules, ADR 158), laid over what the
- * move alone leaves for the inherited yes/no fields it finds when it writes: by built-in field, and by property id.
- */
-export interface SettledFlags {
-  task: Partial<Record<FlagField, boolean | null>>;
-  props: ReadonlyMap<PropId, boolean | null>;
-}
-
-/**
- * [TREE-02], [TREE-03], [TREE-04], [TREE-07] Moves the task under `to.parent`, at `to.position` (last by default).
+ * [TREE-01], [TREE-02], [TREE-03], [TREE-04], [TREE-07] Moves the task under `to.parent`, at `to.position` (last by default).
  * Under a new parent its inherited yes/no values are what [TREE-15] leaves, with `to.flags` laid over them, written
  * once with the move (ADR 157); it returns them (null: no new parent, nothing rebased).
  */
@@ -231,6 +220,8 @@ export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, to: { par
     if (parentId === id || (await descendantIds(ctx, id)).includes(parentId)) {
       throw new CoreError('A task can’t be moved into its own subtree.');
     }
+    const tooDeep = await depthProblem(ctx, parentId, id);
+    if (tooDeep) throw new CoreError(tooDeep);
   }
   const moved = ((current.parent_id as string | null) ?? null) !== parentId;
   const flags = moved ? settledOver(await rebasedFlags(ctx, id, parentId), to.flags) : null;
@@ -239,69 +230,6 @@ export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, to: { par
     await tx.upsert('task_prop', taskPropId(ctx, id, propertyId), { task_id: id, property_id: propertyId, value, ...revived('task_prop') });
   }
   return flags && writtenFlags(flags);
-}
-
-/**
- * The yes/no values a move wrote, read back from their stored forms as their readers read them (a column's 1 or 0;
- * a property's JSON `true` or `false`; anything else is no value, ADR 124): what a step that writes more after it diffs against.
- */
-function writtenFlags(flags: { task: Row; props: [PropId, SqlValue][] }): SettledFlags {
-  const column = (v: SqlValue) => (v === 1 ? true : v === 0 ? false : null);
-  const json = (v: SqlValue) => {
-    const read = typeof v === 'string' ? parsedJson(v) : null;
-    return typeof read?.value === 'boolean' ? read.value : null;
-  };
-  return { task: Object.fromEntries(Object.entries(flags.task).map(([f, v]) => [f, column(v as SqlValue)])), props: new Map(flags.props.map(([p, v]) => [p, json(v)])) };
-}
-
-/**
- * The inherited yes/no fields: built-in ones switched on, and the yes/no properties the schema shows marked
- * inherited, so a flagged one or the losing twin of a key gets no value no reader sees (R-73, [DATA-39], [PROP-22]).
- */
-async function inheritedFlags(ctx: CoreContext): Promise<{ builtin: InheritableField[]; props: PropId[] }> {
-  const { properties } = await schemaProperties(ctx);
-  const flags = inheritedFieldsOf({ inherited: await inheritedFields(ctx), properties }, { flags: true });
-  return { builtin: flags.builtin, props: flags.properties.map((p) => p.id) };
-}
-
-/**
- * A task's own value for a field, or its nearest ancestor's ([DATA-31]), as `tasks_v` shows it: an
- * ancestor counts only when the walk up reaches a top-level task, so none in or below a cycle (R-09d).
- */
-async function inheritedValue(ctx: CoreContext, id: string, own: string): Promise<SqlValue> {
-  const [row] = await ctx.storage.query<{ v: SqlValue }>({
-    sql: `WITH RECURSIVE ${walkUp('up', 'SELECT id AS start, id FROM task WHERE id = ?', taskIs('live', 't'))}
-          SELECT ${own} AS v FROM up JOIN task t ON t.id = up.id
-          WHERE v IS NOT NULL AND (up.depth = 0 OR EXISTS (SELECT 1 FROM up u JOIN task r ON r.id = u.id WHERE ${topLevel('r')}))
-          ORDER BY up.depth LIMIT 1`,
-    params: [id],
-  });
-  return row?.v ?? null;
-}
-
-/**
- * The yes/no values a move writes: what [TREE-15] leaves (`rebasedFlags`, read now), with the values the step
- * settled laid over it, each in its stored form (a column's 1, 0 or null; a property's value as JSON text).
- */
-function settledOver(rebased: { task: Row; props: [PropId, SqlValue][] }, flags: SettledFlags | undefined): { task: Row; props: [PropId, SqlValue][] } {
-  if (!flags) return rebased;
-  const task: Row = { ...rebased.task };
-  for (const [f, v] of Object.entries(flags.task)) if (f in task) task[f] = v === null || v === undefined ? null : v ? 1 : 0;
-  return { task, props: rebased.props.map(([p, v]) => [p, flags.props.has(p) ? (flags.props.get(p) == null ? null : JSON.stringify(flags.props.get(p))) : v]) };
-}
-
-/**
- * [TREE-15] A task moved under a new parent takes that branch's yes/no values (its own are
- * cleared); moved to the top level, it keeps what it had (its effective values become its own).
- * Dates and other values are never touched by a move (OQ-17).
- */
-async function rebasedFlags(ctx: CoreContext, id: string, parentId: string | null) {
-  const { builtin, props } = await inheritedFlags(ctx);
-  const task: Row = {};
-  const propValues: [PropId, SqlValue][] = [];
-  for (const f of builtin) task[f] = parentId === null ? await inheritedValue(ctx, id, `t.${f}`) : null;
-  for (const p of props) propValues.push([p, parentId === null ? await inheritedValue(ctx, id, storedPropValue(p, 't')) : null]);
-  return { task, props: propValues };
 }
 
 /** Sets a task's own value for a built-in yes/no field (`inbox`, `someday`); null inherits again. */

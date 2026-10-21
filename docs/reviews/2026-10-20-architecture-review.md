@@ -879,7 +879,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** none.
 
 #### R-179 Spec text that disagrees with the code or with itself
-- **Status:** open
+- **Status:** done, 2026-10-21: Upcoming's row says "do ↑" (Anytime's and Someday's "manual"); the home time zone sentences say phase 6; `data-model.md` names `isDeleted`, `updatedAt` and every table's `creation_undone`, held to `SCHEMA` by `tests/integration/data-model-tables.test.ts`; [TREE-01] (Q80): up to 256 tasks above a task, a deeper move, indent, new subtask or import refused (`depthProblem`, `tooDeep`, `tree.ts`), D21. Tests: `tree.test.ts`, `import-checks.test.ts` ([TREE-01]).
 - **Reviewers:** S-8.
 - **Severity:** minor.
 - **Evidence:**

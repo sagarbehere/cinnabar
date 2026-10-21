@@ -4,11 +4,16 @@
 // parent cycle that `maintenance()` hasn't repaired yet. `ancestorsOf` is `tasks_v`'s ancestors worked out in code
 // from rows already read, for the schema (R-09c); a test holds the two equal on a cycle and past MAX_DEPTH.
 // `chainUp` is that rule for one task, also under `movingBlock`; `topLevel` is where the tree starts (R-09d).
+// No write makes a deeper task ([TREE-01], Q80): `depthProblem` for a move or a new subtask, `tooDeep` for an import.
 
+import type { CoreContext } from './context';
 import { taskIs } from './lifecycle';
 
-/** The longest parent chain a walk follows; a deeper one is cut off, like a cycle ([TREE-08]). */
+/** The longest parent chain a walk follows; a deeper one is cut off, like a cycle ([TREE-08]), and no write makes one ([TREE-01]). */
 export const MAX_DEPTH = 256;
+
+/** [TREE-01] What a write refuses that would put a task more than MAX_DEPTH tasks down. */
+export const TOO_DEEP = `Tasks can be nested at most ${MAX_DEPTH} levels deep.`;
 
 /**
  * Whether the task `alias` is top level, where `tasks_v`'s tree starts: no parent, or a parent that
@@ -75,4 +80,56 @@ export function chainUp(id: string, parentOf: (id: string) => string | null | un
     at = p;
   }
   return chain;
+}
+
+/**
+ * [TREE-01] TOO_DEEP when putting the branch of `moving` (null: a new task) under the live task `parentId` would leave a
+ * task in it more than MAX_DEPTH tasks down; else null. A parent in a loop sync made is the repair's ([TREE-09]): allowed.
+ */
+export async function depthProblem(ctx: CoreContext, parentId: string, moving: string | null): Promise<string | null> {
+  const [up] = await ctx.storage.query<{ d: number; n: number }>({
+    sql: `WITH RECURSIVE ${walkUp('up', 'SELECT ? AS start, ? AS id', taskIs('live', 't'))} SELECT MAX(depth) AS d, COUNT(DISTINCT id) AS n FROM up`,
+    params: [parentId, parentId],
+  });
+  const above = up?.d ?? 0; // the tasks above the parent; a walk cut at MAX_DEPTH is deeper still
+  if ((up?.n ?? 1) <= above) return null; // the walk met a task twice: a loop
+  const room = MAX_DEPTH - above - 1; // how far below the moved task the branch may reach
+  if (room < 0) return TOO_DEEP;
+  if (moving === null) return null;
+  const [down] = await ctx.storage.query<{ h: number }>({
+    sql: `WITH RECURSIVE down(id, depth, path) AS (
+            SELECT ?, 0, '/' || ? || '/'
+            UNION ALL SELECT c.id, d.depth + 1, d.path || c.id || '/' FROM down d JOIN task c ON c.parent_id = d.id
+              WHERE ${taskIs('live', 'c')} AND instr(d.path, '/' || c.id || '/') = 0 AND d.depth <= ?)
+          SELECT MAX(depth) AS h FROM down`,
+    params: [moving, moving, room],
+  });
+  return (down?.h ?? 0) > room ? TOO_DEEP : null;
+}
+
+/**
+ * [TREE-01] The ids among `tasks` (an import's live tasks) with more than MAX_DEPTH tasks above them, counting only parents
+ * among `tasks`, as readers count live ones; a task in or below a loop has no depth (the repair's, [TREE-09]).
+ */
+export function tooDeep(tasks: readonly { id: string; parent_id: string | null }[]): string[] {
+  const parentOf = new Map(tasks.map((t) => [t.id, t.parent_id]));
+  const depth = new Map<string, number>(); // NaN: in or below a loop
+  for (const start of parentOf.keys()) {
+    const chain: string[] = [];
+    let base = -1; // the depth of the task above the chain: -1 above a top-level task
+    for (let at: string | null | undefined = start; at != null && parentOf.has(at); at = parentOf.get(at)) {
+      const known = depth.get(at);
+      if (known !== undefined) {
+        base = known;
+        break;
+      }
+      if (chain.includes(at)) {
+        base = NaN;
+        break;
+      }
+      chain.push(at);
+    }
+    for (const id of chain.reverse()) depth.set(id, (base = base + 1));
+  }
+  return [...depth].filter(([, d]) => d > MAX_DEPTH).map(([id]) => id);
 }

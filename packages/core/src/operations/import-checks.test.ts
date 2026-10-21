@@ -9,6 +9,7 @@ import { changePropertyType, createProperty } from './properties';
 import { setInherited, setWeekStart } from './settings';
 import { createSidebarGroup, createView } from './views';
 import { refusalText } from './import-checks';
+import { MAX_DEPTH, TOO_DEEP } from '../tree';
 
 // [EXP-09] An import goes through core's checks; a file with any problem is refused whole (ADR 088 decision 2).
 
@@ -22,6 +23,10 @@ async function file(): Promise<ExportFile> {
   await writtenElsewhere(t, 'setting', settingId(t.ctx, 'week_start'), { key: 'week_start', value: '1', isDeleted: 0 });
   return exportData(t.ctx);
 }
+
+/** `n` task rows down one chain below `top`, like it: "Level 1" with one task above it, … "Level n". */
+const chainBelow = (top: Row, n: number): Row[] =>
+  Array.from({ length: n }, (_, i) => ({ ...top, id: `level-${i + 1}`, parent_id: i === 0 ? String(top.id) : `level-${i}`, title: `Level ${i + 1}` }));
 
 const first = (f: ExportFile, table: keyof ExportFile['tables']) => (f.tables[table] as Row[])[0]!;
 const importing = async (f: ExportFile) => {
@@ -59,6 +64,7 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     ['a task listed twice (ADR 157)', (f) => void (f.tables.task as Row[]).push({ ...first(f, 'task'), title: 'Plan the trip' }), 'Task “Plan the trip”: It is listed twice in the file.'],
     ['a tag row listed twice, one deleted (ADR 157)', (f) => void (f.tables.task_tag as Row[]).push({ ...first(f, 'task_tag'), isDeleted: 1 }), 'A row of task_tag ('],
     ['[VIEW-07] a view that isn’t a list', (f) => void ((f.tables.view as Row[]).find((r) => r.name === 'Work')!.layout = 'board'), 'View “Work”: Only the list layout is available for now; board and calendar come later.'],
+    ['[TREE-01] a task more than MAX_DEPTH tasks down (Q80)', (f) => void (f.tables.task as Row[]).push(...chainBelow(first(f, 'task'), MAX_DEPTH + 1)), `Task “Level ${MAX_DEPTH + 1}”: ${TOO_DEEP}`],
   ];
   for (const [name, edit, problem] of CASES) {
     it(`[EXP-09] refuses ${name}, naming it, and imports nothing`, async () => {
