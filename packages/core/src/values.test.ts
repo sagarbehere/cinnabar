@@ -40,6 +40,7 @@ describe('text that is not a value (R-63)', () => {
   it('[PROP-20] each type says so in its words: a duration with its example, a number, and the rest', () => {
     expect(notAValue('duration')).toEqual({ text: 'Not a duration', example: DURATION_EXAMPLE });
     expect([notAValueNote('duration'), notAValueNote('number'), notAValueNote('date')]).toEqual(['Not a duration: 15m, 1h 30m…', 'Not a number', 'Not a value it can hold']);
-    for (const t of ['text', 'long_text', 'url', 'boolean', 'select', 'multi_select'] as const) expect(notAValue(t)).toEqual({ text: 'Not a value it can hold' });
+    for (const t of ['text', 'long_text', 'url', 'select', 'multi_select'] as const) expect(notAValue(t)).toEqual({ text: 'Not a value it can hold' });
+    expect(notAValue('boolean')).toEqual({ text: 'Not yes or no' }); // Q71
   });
 });

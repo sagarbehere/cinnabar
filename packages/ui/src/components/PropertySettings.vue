@@ -111,7 +111,7 @@ function onType(e: Event) {
       <div class="section section-label">Built-in</div>
       <SettingsItem v-for="b in BUILTIN" :key="b.name" locked title="Built-in fields can’t be renamed, retyped or deleted">
         <span>{{ b.name }}</span>
-        <span class="type">{{ b.type }}</span>
+        <span class="type">{{ b.typeText }}</span>
         <label v-if="b.field" class="inherit" title="Inherited by subtasks">
           <input
             type="checkbox" :checked="builtinInherited?.[b.field] ?? false" :aria-label="`${b.name} inherited by subtasks`"

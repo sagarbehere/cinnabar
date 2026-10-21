@@ -93,7 +93,7 @@ const hint = useKeyHint(); // [UI-61]
         <div class="tabs segmented" role="tablist" aria-label="Filter editor">
           <button
             v-for="[k, label] in ([['builder', 'Builder'], ['text', 'Text']] as const)"
-            :key="k" type="button" role="tab" class="tab" :class="{ on: s.tab === k }" :aria-selected="s.tab === k" @click="e.selectTab(k)"
+            :key="k" type="button" role="tab" :class="{ on: s.tab === k }" :aria-selected="s.tab === k" @click="e.selectTab(k)"
           >
             {{ label }}
           </button>

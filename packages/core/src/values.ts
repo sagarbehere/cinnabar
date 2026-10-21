@@ -9,12 +9,15 @@ export const DURATION_EXAMPLE = '15m, 1h 30m…';
 
 /**
  * [PROP-20] What typed text that isn't a value of the type is called, which never saves or clears the value:
- * "Not a duration" (with its example), "Not a number", and "Not a value it can hold" for the rest.
+ * "Not a duration" (with its example), "Not a number", "Not yes or no" (Q71), and "Not a value it can hold" for the rest.
  */
 export function notAValue(type: PropertyDef['type']): { text: string; example?: string } {
   if (type === 'duration') return { text: 'Not a duration', example: DURATION_EXAMPLE };
-  return { text: type === 'number' ? 'Not a number' : 'Not a value it can hold' };
+  return { text: type === 'number' ? 'Not a number' : type === 'boolean' ? 'Not yes or no' : 'Not a value it can hold' };
 }
+
+/** [PROP-20] Q71: typed text that is no option of a select, the property by its name: "“High” isn't an option of Energy". */
+export const notAnOption = (text: string, property: string): string => `“${text}” isn’t an option of ${property}`;
 
 /** [PROP-20] The panes' note under a field whose text isn't a value: "Not a duration: 15m, 1h 30m…". */
 export function notAValueNote(type: PropertyDef['type']): string {

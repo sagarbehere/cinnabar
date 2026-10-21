@@ -1,9 +1,9 @@
 import { asPropId, asPropKey } from '@cinnabar/filter';
-import { compileFilter, parseFilter, validateFilter } from '@cinnabar/filter';
-import { CREATING_HELP_VIEW, parseQuickEntry, parseValue, ruleActionLabel, ruleFields } from '@cinnabar/core';
+import { compileFilter, parseFilter, readConditionValue, validateFilter } from '@cinnabar/filter';
+import { CREATING_HELP_VIEW, notAnOption, notAValueNote, parseQuickEntry, parseValue, ruleActionLabel, ruleFields } from '@cinnabar/core';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { fieldLabel, filterFields, filterSql, filterTextProblem, groupOption, groupingOfOption, groupOptions, ruleFromRow, ruleRow, sortableFields, sqlText } from './editor';
+import { ENTER_A_VALUE, fieldLabel, filterFields, filterSql, filterTextProblem, groupOption, groupingOfOption, groupOptions, ruleFromRow, ruleRow, sortableFields, sqlText } from './editor';
 import { typedValueItems } from './fields';
 import { EDITOR_CONTEXT } from '../testing';
 
@@ -104,8 +104,20 @@ describe('view editor SQL tab and rules', () => {
   });
 
   it('[DROP-08] a date rule takes a real date or a relative one, read as filter reads it (ADR 119); nothing else', () => {
-    const refused = { ok: false, error: 'Use a date (2026-10-01), today, tomorrow, end_of_week… or today+3d.' };
-    for (const value of ['2026-02-31', 'soon', 'next 7d']) expect(ruleFromRow(ctx, { field: 'do_date', action: 'set', value }), value).toEqual(refused);
+    for (const value of ['2026-02-31', 'soon', 'next 7d']) {
+      const read = readConditionValue(ctx, 'do_date', 'eq', value);
+      expect(read.ok, value).toBe(false);
+      expect(ruleFromRow(ctx, { field: 'do_date', action: 'set', value }), value).toEqual({ ok: false, error: !read.ok && read.error }); // Q71: the reader's words
+    }
+  });
+
+  it('[PROP-20] a rule’s value that isn’t one says why in the readers’ own words (Q71, R-133)', () => {
+    const typed = { properties: [...ctx.properties, { id: asPropId('n'), key: asPropKey('points'), type: 'number' as const }, { id: asPropId('b'), key: asPropKey('urgent'), type: 'boolean' as const }] };
+    const error = (field: string, value: string) => { const r = ruleFromRow(typed, { field, action: 'set', value }); return r.ok ? null : r.error; };
+    expect([error('points', 'many'), error('estimate', 'soon'), error('urgent', 'maybe')]).toEqual([notAValueNote('number'), notAValueNote('duration'), notAValueNote('boolean')]);
+    expect(error('priority', 'P9')).toBe(notAnOption('P9', fieldLabel(typed, 'priority'))); // the property by its name
+    expect(error('status', 'maybe')).toBe('status needs open or done.');
+    expect(error('points', '  ')).toBe(ENTER_A_VALUE);
   });
 
   it('[DROP-08] rule rows parse to stored rules, and back', () => {

@@ -213,7 +213,7 @@ Six of the eight structural findings are Phase 5 scope. The two that are Phase 4
 - **Lesson:** lesson 8: R-67 swept *decoding* `keys:` and `literal-key-glyph` the glyph form; nothing looked at key names passed as arguments.
 
 #### R-133 The rule editor has its own "not a value" and date words (R-63 closed incompletely)
-- **Status:** open
+- **Status:** done, 2026-10-21 (Q71; D19): the rule editor says why a value isn't one in the readers' own words: `notAValueNote` for a number, a duration and a yes/no (now "Not yes or no", core's `notAValue`), `readConditionValue`'s error for a date or a status, core's new `notAnOption(text, label)` for an option, by the property's name; "Enter a value." is one constant, `ENTER_A_VALUE`, shared with the Builder. [PROP-20] says so. `RULE_ERRORS` and the hand-written date and status sentences went. Signature `value-words` catches the old forms ("Enter a number", "Enter a duration", "is not an option of", "Not yes or no" outside core); the filter's parser keeps its own option error (its reader's words). The rule value's placeholder ("today, end_of_week…") stays: an example, not a reader's error. Tests: `editor.test.ts` ([PROP-20], each type against `notAValueNote`, the option, status, empty), `values.test.ts`.
 - **Reviewers:** U-5.
 - **Severity:** minor.
 - **Evidence:**
@@ -238,7 +238,7 @@ Six of the eight structural findings are Phase 5 scope. The two that are Phase 4
 - **Lesson:** lesson 8 (a signature built for one form).
 
 #### R-135 The "Set property" picker shows the stored type name, not R-62's word list
-- **Status:** open
+- **Status:** done, 2026-10-21: the "Set a property" picker's hint is `typeLabel(type, 'hint')` ("yes / no", not "boolean"); `pickers.test.ts` checks it. Signature `type-word-list` also catches a stored type shown as it is (`hint: x.type`, `{{ p.type }}`); the built-in rows' field that already held a word was renamed `typeText`, so it reads as one.
 - **Reviewers:** A-3.
 - **Severity:** minor (user-visible: "boolean", "multi_select", "long_text").
 - **Evidence:** `apps/app/src/state/pickers.ts:153`: `hint: x.type`. Everywhere else uses `typeLabel(type, 'hint')` (`packages/filter/src/fields.ts:31-49`): `packages/ui/src/components/PropertySettings.vue:112`, `ConditionRow.vue:36`, `packages/ui/src/logic/fields.ts:17`.

@@ -132,3 +132,8 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** R-158 splits the view editor's Layout and drop rules into their own components. Their styles share small rules with the editor (`.label`, `.mute`, `.x`, `.add`, the tabs' segmented look): scoped styles don't reach into a child component.
 - **Options:** (a) global classes under the same names; (b) `:deep()` from the editor; (c) each component owns what it uses, and a look that is the same in several becomes one shared class in `app.css` (architecture §3: one class per shared look).
 - **Picked (c):** (a) would restyle every other component's `.add` or `.mute`; (b) reaches into `ChipChooser`'s own `.add`, which looks different. jscpd named the two looks that are the same (the segmented control, the accent "+" button): `.segmented` and `.add-button`. Small rules a component needs (`.label`'s margin, `.mute`) stay its own. The snapshots, compared strictly, show no change.
+
+## D19. R-133 (Q71): the words for a yes/no that isn't one, and for an option
+
+- **Question:** Q71 (the owner's answer: the readers' own words; yes/no gets its own `notAValue` wording, the exact words the owner's call) leaves the yes/no words, and the option sentence that R-133 moves into core.
+- **Picked:** "Not yes or no", beside "Not a number" and "Not a duration" (the same form, and the two words a yes/no takes); an option: "“High” isn’t an option of Energy", the property by its name, as the panes name it. A date or a status keeps the filter's reader's sentence ("do needs a date (YYYY-MM-DD) or a relative date."), its own words (Q71), though it names the field as the filter text does.

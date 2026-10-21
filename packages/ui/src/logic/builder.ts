@@ -5,6 +5,7 @@ import {
   findField, formatConditionValue, formatFilter, isAll, isAny, isCondition, LIST_OPS, normalize, OPS_BY_TYPE, readConditionValue,
   type Condition, type Filter, type Op, type SchemaContext,
 } from '@cinnabar/filter';
+import { ENTER_A_VALUE } from './editor';
 
 export interface BuilderCondition {
   kind: 'condition';
@@ -90,7 +91,7 @@ export type BuilderResult = { ok: true; filter: Filter } | { ok: false; error: s
 function itemFilter(item: BuilderCondition | BuilderCustom, ctx: SchemaContext, path: number[]): BuilderResult {
   if (item.kind === 'custom') return { ok: true, filter: item.node };
   // A list may be empty (`in []`, written in the Text tab); one value may not.
-  if (!needsNoValue(item.op) && !LIST_OPS.includes(item.op) && !item.value.trim()) return { ok: false, error: 'Enter a value.', path };
+  if (!needsNoValue(item.op) && !LIST_OPS.includes(item.op) && !item.value.trim()) return { ok: false, error: ENTER_A_VALUE, path };
   const r = readConditionValue(ctx, item.field, item.op, item.value);
   return r.ok ? { ok: true, filter: r.condition } : { ok: false, error: r.error, path };
 }

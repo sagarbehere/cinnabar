@@ -17,10 +17,10 @@ describe('pane and Settings names (ADR 068)', () => {
 
   it('[PROP-17] Settings → Properties lists the built-ins with their type, and the inheritable ones by field', () => {
     expect(builtinPropertyRows()).toEqual([
-      { name: 'Title', type: 'text' }, { name: 'Notes', type: 'long text' }, { name: 'Status', type: 'open / done' },
-      { name: 'Do date', type: 'date', field: 'do_date' }, { name: 'Due date', type: 'date', field: 'due_date' },
-      { name: 'Deadline', type: 'date', field: 'deadline' }, { name: 'Tags', type: 'tags' },
-      { name: 'Inbox', type: 'yes / no', field: 'inbox' }, { name: 'Someday', type: 'yes / no', field: 'someday' },
+      { name: 'Title', typeText: 'text' }, { name: 'Notes', typeText: 'long text' }, { name: 'Status', typeText: 'open / done' },
+      { name: 'Do date', typeText: 'date', field: 'do_date' }, { name: 'Due date', typeText: 'date', field: 'due_date' },
+      { name: 'Deadline', typeText: 'date', field: 'deadline' }, { name: 'Tags', typeText: 'tags' },
+      { name: 'Inbox', typeText: 'yes / no', field: 'inbox' }, { name: 'Someday', typeText: 'yes / no', field: 'someday' },
     ]);
   });
 

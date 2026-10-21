@@ -135,6 +135,7 @@ describe('the pickers (ADR 112)', () => {
     const [booked, effort, leave] = [await propertyIdOf(core, 'booked'), await propertyIdOf(core, 'effort'), await propertyIdOf(core, 'leave')];
     await store.run('task.setProperty');
     expect(labels(store)).toContain('Booked');
+    expect(store.pickerProps()?.items.find((i) => i.label === 'Booked')).toMatchObject({ hint: 'yes / no' }); // R-135: the type's word, not "boolean"
     await store.onPick({ kind: 'property', id: booked });
     expect(labels(store)).toEqual(['Yes', 'No', 'Clear']);
     await store.onPick({ kind: 'set', text: 'Yes' });

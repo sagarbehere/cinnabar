@@ -1,8 +1,8 @@
 // View editor helpers: the SQL tab's text ([UI-41]) and drop/add rules as editable rows ([UI-21]).
 import {
-  BUILDER_FIELDS, builtinField, compileFilter, findOption, parseFilter, normalizeTag, scanSql, STATUS_VALUES, DATE_FIELDS, findField, isMultiValue, propertyField, formatConditionValue, quoteLiteral, readConditionValue, SORT_FIELDS, validateFilter, type Change, type CompileContext, type CompiledSql, type FieldInfo, type Filter, type Literal, type RelDate, type SchemaContext,
+  BUILDER_FIELDS, builtinField, compileFilter, findOption, parseFilter, normalizeTag, scanSql, DATE_FIELDS, findField, isMultiValue, propertyField, formatConditionValue, quoteLiteral, readConditionValue, SORT_FIELDS, validateFilter, type Change, type CompileContext, type CompiledSql, type FieldInfo, type Filter, type Literal, type RelDate, type SchemaContext,
 } from '@cinnabar/filter';
-import { DURATION_EXAMPLE, formatValue, parseValue, ruleActions, ruleProblem, type DropAction, type DropRule, type GroupBy } from '@cinnabar/core';
+import { formatValue, notAnOption, notAValueNote, parseValue, ruleActions, ruleProblem, type DropAction, type DropRule, type GroupBy } from '@cinnabar/core';
 
 /** Compiled SQL with its parameters written in, for reading (and editing into a raw fragment). */
 export function sqlText(c: CompiledSql): string {
@@ -63,7 +63,8 @@ function ruleValueText(ctx: SchemaContext, r: DropRule): string {
 
 export type RuleParse = { ok: true; rule: DropRule } | { ok: false; error: string };
 
-const RULE_ERRORS: Record<string, string> = { number: 'Enter a number.', duration: `Enter a duration: ${DURATION_EXAMPLE}`, boolean: 'Enter yes or no.' };
+/** What an empty value box says, in a rule or a builder condition. */
+export const ENTER_A_VALUE = 'Enter a value.';
 
 /** The typed rule, or why core won't store it ([DROP-06], ADR 076: core decides what a rule may be). */
 function checked(ctx: SchemaContext, rule: DropRule): RuleParse {
@@ -77,25 +78,23 @@ export function ruleFromRow(ctx: SchemaContext, row: RuleRow): RuleParse {
   if (!f) return checked(ctx, { field: row.field, action: row.action });
   if (row.action === 'clear' || !ruleActions(f.type).includes(row.action)) return checked(ctx, { field: f.name, action: row.action });
   const text = row.value.trim().replace(isMultiValue(f.type) ? /^#/ : /(?!)/, '');
-  if (!text) return { ok: false, error: 'Enter a value.' };
+  if (!text) return { ok: false, error: ENTER_A_VALUE };
   const rule = (value: Literal | { rel: RelDate }): RuleParse => checked(ctx, { field: f.name, action: row.action, value });
   switch (f.type) {
-    case 'date': {
-      // ADR 119: read as filter reads a date (its validator refuses 2026-02-31, R-02).
+    case 'date':
+    case 'status': {
+      // ADR 119: read as filter reads a date or a status (its validator refuses 2026-02-31, R-02), and in its words (Q71).
       const read = readConditionValue(ctx, f.name, 'eq', text);
-      if (read.ok) return rule(read.condition.value as Literal | { rel: RelDate });
-      return { ok: false, error: 'Use a date (2026-10-01), today, tomorrow, end_of_week… or today+3d.' };
+      return read.ok ? rule(read.condition.value as Literal | { rel: RelDate }) : { ok: false, error: read.error };
     }
-    case 'status':
-      return (STATUS_VALUES as readonly string[]).includes(text) ? rule(text) : { ok: false, error: 'Status is open or done.' };
     case 'select':
     case 'multi_select': {
       const opt = findOption(f.property?.options ?? [], text); // one option per rule, found as everywhere ([PROP-20])
-      return opt ? rule(opt.id) : { ok: false, error: `"${text}" is not an option of ${f.name}.` };
+      return opt ? rule(opt.id) : { ok: false, error: notAnOption(text, f.label) }; // Q71: the property by its name
     }
     case 'number': case 'duration': case 'boolean': {
       const v = parseValue(f, text) as Literal | undefined; // [PROP-20] [PROP-21] the one reader
-      return v === undefined ? { ok: false, error: RULE_ERRORS[f.type] ?? 'Enter a value.' } : rule(v);
+      return v === undefined ? { ok: false, error: notAValueNote(f.type) } : rule(v); // Q71: the reader's own words
     }
     case 'tags':
       return rule(normalizeTag(text)); // [DATA-08]

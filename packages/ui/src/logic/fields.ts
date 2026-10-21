@@ -25,8 +25,8 @@ export function paneText(field: string | { name: string }): PaneText {
 const LISTED: readonly string[] = ['title', 'notes', 'status', ...DATE_FIELDS, 'tags', ...FLAG_FIELDS];
 
 /** [PROP-04], [PROP-17] Settings → Properties' built-in rows: name, type, and the field when it can be inherited. */
-export const builtinPropertyRows = (): { name: string; type: string; field?: string }[] =>
-  LISTED.flatMap((n) => builtinField(n) ?? []).map((f) => ({ name: f.label, type: typeLabel(f.type, 'hint'), ...(f.inherit ? { field: f.name } : {}) }));
+export const builtinPropertyRows = (): { name: string; typeText: string; field?: string }[] =>
+  LISTED.flatMap((n) => builtinField(n) ?? []).map((f) => ({ name: f.label, typeText: typeLabel(f.type, 'hint'), ...(f.inherit ? { field: f.name } : {}) }));
 
 /** What text typed in the property picker offers ([PROP-20], [PROP-21]): "Set to …" when it reads as a value of the type, else a disabled "Not a …" (it must never clear the value). */
 export function typedValueItems(p: Pick<PropertyDef, 'type' | 'options'>, text: string): PickerItem<Extract<PickValue, { kind: 'set' }>>[] {

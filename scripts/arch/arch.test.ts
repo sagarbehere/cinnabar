@@ -100,6 +100,16 @@ describe('ownership signatures (ADR 046)', () => {
     expect(ids.sort()).toEqual(['command-context-by-hand', 'detached-doc-comment', 'exception-without-reason', 'fixture-date-literal', 'stacked-doc-comment', 'suppression-without-reason', 'temp-dir-by-hand', 'test-name-apostrophe', 'test-storage']);
   });
 
+  it('a value’s words written again: the rule editor’s old forms, and the readers’ own outside core (R-133, Q71)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'value-words');
+    const text = [
+      "const RULE_ERRORS = { number: 'Enter a number.' };", 'duration: `Enter a duration: ${DURATION_EXAMPLE}`,', 'error: `"${text}" is not an option of ${f.name}.`',
+      "return { text: 'Not yes or no' };", 'error: `“${t}” isn’t an option of ${f.label}`',
+      'error: notAValueNote(f.type)', 'error: notAnOption(text, f.label)', "error: 'Enter a value.'",
+    ].join('\n');
+    expect(scanFile('packages/ui/src/logic/editor.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
+  });
+
   it('a key written out to formatKeys, as a literal or a key constant, not the declared key (ADR 165)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'key-written-out');
     const text = ["formatKeys('Escape', platform)", 'formatKeys(`Mod+${k}`, platform)', 'formatKeys(ESCAPE, d.platform)', 'formatKeys(DRAG_KEYS.cancel.keys[0], d.platform)', 'formatKeys(k.keys, platform)'].join('\n');

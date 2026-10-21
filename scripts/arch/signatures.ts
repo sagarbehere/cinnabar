@@ -267,14 +267,16 @@ export const SIGNATURES: Signature[] = [
     owner: 'the .visually-hidden class in packages/ui/src/styles/app.css',
   },
   {
-    // R-62: a type's words are one list (Q52); another map writes a type's name as a type's value, on any line of it.
-    id: 'type-word-list', pattern: /\bmulti_select:\s*['"]multi[- ]select|\bboolean:\s*['"](?:yes ?\/ ?no|checkbox)|\blong_text:\s*['"]long text/i, scope: PRODUCT, allowed: ['packages/filter/src/fields.ts'],
+    // R-62: a type's words are one list (Q52); another map writes a type's name as a type's value, on any line of it. R-135: and a
+    // property's stored type shown as it is (`hint: x.type`, `{{ p.type }}`), which reads "multi_select".
+    id: 'type-word-list', pattern: /\bmulti_select:\s*['"]multi[- ]select|\bboolean:\s*['"](?:yes ?\/ ?no|checkbox)|\blong_text:\s*['"]long text|\b(?:hint|label|title):\s*\w+\.type\s*[,}]|\{\{\s*\w+\.type\s*\}\}/i, scope: PRODUCT, allowed: ['packages/filter/src/fields.ts'],
     owner: 'typeLabel(type, form) in packages/filter/src/fields.ts ([PROP-25])',
   },
   {
-    // R-63: the duration example and "Not a …" words are core's (values.ts) and the filter's (durations.ts).
-    id: 'value-words', pattern: /15m, 1h 30m|such as 45m|['"`]Not a (?:duration|number|value it can hold)\b/, scope: PRODUCT, allowed: ['packages/core/src/values.ts', 'packages/filter/src/durations.ts'],
-    owner: 'DURATION_EXAMPLE, notAValue and notAValueNote in packages/core/src/values.ts ([PROP-20])',
+    // R-63: the duration example and "Not a …" words are core's (values.ts) and the filter's (durations.ts). R-133 (Q71): and the
+    // rule editor's old words for them, "Enter a number", "Enter a duration", "is not an option of".
+    id: 'value-words', pattern: /15m, 1h 30m|such as 45m|['"`]Not (?:a (?:duration|number|value it can hold)|yes or no)\b|Enter a (?:number|duration)\b|\bis(?: not|n[’']t) an option of\b/, scope: PRODUCT, allowed: ['packages/core/src/values.ts', 'packages/filter/src/durations.ts', 'packages/filter/src/parse.ts'], // the filter's reader words its own errors
+    owner: 'DURATION_EXAMPLE, notAValue, notAValueNote and notAnOption in packages/core/src/values.ts ([PROP-20])',
   },
   {
     // R-67: a written-out key is decoded by keyOfFor alone; whether a command destroys, by the registry alone.

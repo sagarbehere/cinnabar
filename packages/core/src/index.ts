@@ -83,7 +83,7 @@ export { narrowed, quickFilterNote, readQuickFilter, tagFilter } from './quick-f
 export { BANNER_TEXT, couldNotFinish, FATAL_TEXT, type FatalProblem } from './problems';
 export { previewTypeChange, propertyUsage } from './properties';
 export { NOTHING_LOADED, propertyForP } from './property-for-p';
-export { DURATION_EXAMPLE, formatValue, namesUnknownOption, notAValue, notAValueNote, parseValue } from './values';
+export { DURATION_EXAMPLE, formatValue, namesUnknownOption, notAnOption, notAValue, notAValueNote, parseValue } from './values';
 export { tagChoices, tagUsage, type TagUsage, viewsMentioningTag } from './tags';
 export { type DropPlacement, listTrash, type TrashItem } from './tasks';
 export {
