@@ -17,7 +17,7 @@ import { createDefaultRegistry } from './defaults';
 import { DATE_FIELD_COMMANDS, moveToTargets } from './tasks';
 import { CommandRegistry, commandTitle, formatKeys, type CommandContext } from './registry';
 import { UNDO_DEPTH } from './undo';
-import { createView, pinTaskAsView } from '../operations/views';
+import { createView, pinTaskAsView, resetView } from '../operations/views';
 import { NOTHING_LOADED, propertyForP } from '../property-for-p';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { createProperty } from '../operations/properties';
@@ -650,6 +650,7 @@ describe('task commands', () => {
   it('[CMD-11] Move to… lists tasks and drop-target views; a task reparents, a view applies its rules', async () => {
     const project = await t.task({ title: 'Project' });
     const x = await t.task({ title: 'x' });
+    await t.task({ title: 'x’s subtask', parentId: x }); // [TREE-03] its own subtree: not a place to move it (R-178)
     // Made as the app makes a view (pattern G): an id the stand-in accepted wasn't one Evolu would.
     const deadlines = await runOp(t, createView, { pinned: true, name: 'Deadlines ≤ 7 days', filter: { field: 'deadline', op: 'within', value: { rel: { nextDays: 7 } } } as Filter });
     const targets = await moveToTargets({ ...ctx, selection: [x] });
@@ -677,6 +678,17 @@ describe('view commands', () => {
     expect((await getView(t.ctx, pinned)).pinned).toBe(true);
     const viaCommand = (await run('task.pinAsView', { groupId: null }, { selection: [task] })).find((e) => e.type === 'created');
     expect(viaCommand).toMatchObject({ kind: 'view' }); // R-140
+  });
+
+  it('[VIEW-02] Reset is offered for a built-in view this version knows; one a later version added is refused as a newer version’s (R-176)', async () => {
+    const later = t.storage.idFromString('view a later version added');
+    const [today] = await storedRows(t, 'view', { id: builtinViewId(t.ctx, 'today') });
+    const row = Object.fromEntries(Object.entries(today!).filter(([c]) => c in SCHEMA.view && c !== 'id'));
+    await writtenElsewhere(t, 'view', later, { ...row, name: 'Waiting' }); // a built-in this version has no seed for
+    const ids = async (v: View) => registry.available({ ...ctx, view: v }).map((c) => c.id);
+    expect(await ids(await view('today'))).toContain('view.reset');
+    expect(await ids(await getView(t.ctx, later))).not.toContain('view.reset');
+    await expect(inTx(t.ctx, (tx) => resetView(tx, t.ctx, { id: later }))).rejects.toThrow('This view was made by a newer version, which can reset it.');
   });
 
   it('[VIEW-16] Unpin from sidebar and Pin to sidebar toggle a view, undoably', async () => {

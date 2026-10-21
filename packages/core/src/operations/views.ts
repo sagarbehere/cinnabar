@@ -9,7 +9,7 @@ import { liveTask } from '../tasks';
 import { seedKeys } from '../ordering';
 import type { Schema } from '../query';
 import type { Tx } from '../tx';
-import { BUILTIN_VIEWS, builtinViewRow, fixedFilter, getView, NEW_VIEW, viewInputOf, type ViewPatch, nextSidebarGroupOrder, nextViewOrder, seedSettings, viewProblems, viewRepairPatch, type ViewInput } from '../views';
+import { BUILTIN_VIEWS, builtinSeedOf, builtinViewRow, fixedFilter, getView, NEW_VIEW, viewInputOf, type ViewPatch, nextSidebarGroupOrder, nextViewOrder, seedSettings, viewProblems, viewRepairPatch, type ViewInput } from '../views';
 import { builtinViewId } from '../ids';
 
 /**
@@ -119,8 +119,12 @@ export async function setViewPinned(tx: Tx, ctx: CoreContext, input: { id: strin
 
 /** [VIEW-03] Restores a built-in view's filter, display settings and drop rules. */
 export async function resetView(tx: Tx, ctx: CoreContext, input: { id: string }): Promise<void> {
-  const seed = BUILTIN_VIEWS.find((s) => builtinViewId(ctx, s.key) === input.id);
-  if (!seed) throw new CoreError('Only built-in views can be reset to their defaults.');
+  const seed = builtinSeedOf(ctx, input.id);
+  if (!seed) {
+    // The agent, or a stale target: a built-in a later version added, or anything else.
+    const [row] = await ctx.storage.query<{ is_builtin: number | null }>({ sql: `SELECT is_builtin FROM view WHERE id = ? AND ${notDeleted()}`, params: [input.id] });
+    throw new CoreError(row?.is_builtin === 1 ? 'This view was made by a newer version, which can reset it.' : 'Only built-in views can be reset to their defaults.');
+  }
   await tx.update('view', input.id, seedSettings(seed));
 }
 

@@ -118,6 +118,8 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- *Move to…* no longer lists the moved tasks' own subtasks, where they can't go.
+- *Reset view to default* isn't offered for a built-in view a newer version added; it couldn't reset one.
 - A drop's toast shows a value as everywhere else: a duration as `1h 30m` (it showed minutes), a yes/no as yes or no, Someday included (it showed true or false).
 - A new view's "Pin to sidebar" switch, turned off in the view editor, is now kept: the view was always pinned.
 - An app left open while the device changes time zone (a phone on a trip) moves Today, "created today" and the Trash's times to the new zone within a minute, instead of keeping the old zone until it is reopened.

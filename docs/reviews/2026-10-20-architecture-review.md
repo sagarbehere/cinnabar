@@ -842,7 +842,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** none.
 
 #### R-176 *Reset view to default* is offered for a built-in this version doesn't know
-- **Status:** open
+- **Status:** done, 2026-10-21: `builtinSeedOf` (`views.ts`) is the one question; `view.reset`'s `when` asks it, and `resetView` refuses an unknown built-in as "made by a newer version" ([VIEW-02]). Test: `commands.test.ts` (R-176).
 - **Reviewers:** S-5.
 - **Severity:** minor.
 - **Evidence:** [VIEW-02] (`docs/spec/views.md:13`). The command's `when` is `is_builtin` (`packages/core/src/commands/views.ts:37`); the operation throws "Only built-in views can be reset" for an unknown seed (`packages/core/src/operations/views.ts:116-117`), the wrong words for a view from a newer version.
@@ -868,7 +868,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lesson 7 (the [CMD-09] item).
 
 #### R-178 *Move to…* lists only open tasks, including the selection's own subtasks
-- **Status:** open
+- **Status:** done, 2026-10-21: `moveToTargets` leaves out the selection's branches (`descendantIds`), [CMD-11] says "the open tasks outside the selection's branches". Test: the [CMD-11] test with a selected task's subtask.
 - **Reviewers:** S-7.
 - **Severity:** minor.
 - **Evidence:** [CMD-11] (`docs/spec/commands.md:72`) says it "lists tasks". `defaults.ts:50-52` filters `status = open` and excludes only the selected ids; their descendants are listed, and picking one fails [TREE-03] (`packages/core/src/tasks.ts:203-204`).

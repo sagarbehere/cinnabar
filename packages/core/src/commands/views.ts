@@ -1,5 +1,5 @@
 // The views' commands ([VIEW-05], [VIEW-16], [VIEW-02], [UI-57], [UI-58]): editing, saving, deleting, resetting and pinning a view.
-import { NEW_VIEW, type View } from '../views';
+import { builtinSeedOf, NEW_VIEW, type View } from '../views';
 import { createView, deleteView, resetView, restoreBuiltinViews, setViewPinned, updateView } from '../operations/views';
 import { onlyWhen, ui, uiCommand, type Add } from './kit';
 import { undoable } from './undoable';
@@ -40,7 +40,7 @@ export function addViewCommands(add: Add): void {
   add({
     id: 'view.reset',
     title: 'Reset view to default',
-    when: (ctx) => ctx.view?.is_builtin === true,
+    when: (ctx) => ctx.view !== undefined && builtinSeedOf(ctx.core, ctx.view.id) !== undefined, // [VIEW-02] one this version knows
     run: (ctx) => undoable(ctx, 'Reset view', (tx) => resetView(tx, ctx.core, { id: (ctx.view as View).id })),
   });
   add({

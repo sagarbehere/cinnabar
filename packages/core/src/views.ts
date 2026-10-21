@@ -113,6 +113,9 @@ export const BUILTIN_VIEWS: readonly Seed[] = [
 
 ];
 
+/** [VIEW-02] The built-in view this version knows by `id`, or none (a view of a later version's, or not a built-in one): what Reset asks. */
+export const builtinSeedOf = (ctx: CoreContext, id: string): Seed | undefined => BUILTIN_VIEWS.find((s) => builtinViewId(ctx, s.key) === id);
+
 /** A filter written in core's code (a built-in view's, "Pin as view"'s `open`), which names no property and must read. */
 export function fixedFilter(text: string): Filter {
   const r = parseFilter(text, { properties: [] });
