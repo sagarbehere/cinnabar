@@ -54,7 +54,7 @@ describe('Evolu adapter', () => {
     for (const platform of ['web', 'node']) expect(readFileSync(`packages/storage/src/evolu/${platform}.ts`, 'utf8')).toMatch(/return openEvolu\(|=>\s*openEvolu\(/);
   });
 
-  it('[SYNC-04] with sync disabled, data is stored locally and no network connection is made', async () => {
+  it('[SYNC-04] with no relay set, data is stored locally and no network connection is made', async () => {
     const id = adapter.createId();
     await adapter.mutate([{ type: 'upsert', table: 'task', id, values: { title: 'offline', status: 'open', order_key: 'a0' } }]);
     expect(await adapter.query({ sql: 'SELECT title FROM task WHERE id = ?', params: [id] })).toEqual([{ title: 'offline' }]);

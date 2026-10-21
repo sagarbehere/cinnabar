@@ -146,7 +146,7 @@ test.describe('accessibility', () => {
 });
 
 test.describe('state', () => {
-  test('[SYNC-04] with sync disabled the app makes no network connections', async ({ page }) => {
+  test('[SYNC-04] with no relay set the app makes no network connections', async ({ page }) => {
     await page.addInitScript(() => {
       const w = window as unknown as { __sockets: number; WebSocket: typeof WebSocket };
       w.__sockets = 0;

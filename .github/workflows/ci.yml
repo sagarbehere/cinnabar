@@ -41,5 +41,5 @@ jobs:
           name: macos-app
           path: apps/app/src-tauri/target/release/bundle/dmg/*.dmg
 
-  # Added later, per the brief (§17.7): Linux agent build (Phase 4), web/PWA build (Phase 5).
+  # Added later, per the brief (§17.7): Linux agent build (Phase 6, ADR 136), web/PWA build (Phase 5).
   # No Windows or Android jobs.

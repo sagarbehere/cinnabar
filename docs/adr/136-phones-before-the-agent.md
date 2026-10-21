@@ -15,7 +15,7 @@ Nothing needs the agent first: the operations it will call exist by id (ADR 077)
 1. **The phases, in this order:**
    - **Phase 4 — sync on, Mac and browser:** the relay setting (OQ-24), onboarding, Settings → Sync, the web app at `app.cinnabar.app`, the PWA basics ([UI-39], [UI-40]), the data guards in `docs/backlog.md` before the first synced write. Exit: the Mac app and the browser converge under a scripted chaos test; sync survives 10+ minutes idle ([SYNC-12]).
    - **Phase 5 — the phone, fully:** phone layouts, quick-add, gestures, the storage-pressure check. Exit: a week of daily use on the Mac, the browser and the iPhone without data loss.
-   - **Phase 6 — the Hermes agent:** `apps/agent`, its tools and audit log, its own user, the home time zone. Exit: the Mac, the phone and the agent converge under the chaos test; Hermes runs `run_view("Today")`, `create_task` and `move_task` end to end.
+   - **Phase 6 — the Hermes agent:** `apps/agent`, its tools and audit log, its own user, the home time zone. Exit: the Mac, the phone and the agent converge under the chaos test; Hermes runs `run_view` on Today's id (ADR 129), `create_task` and `move_task` end to end.
    - **Phase 7 — recurrence and notifications.**
 2. **The web app is served by Cloudflare Pages** at `app.cinnabar.app` ([SYNC-14]), not from the VPS: no server to run, and Cloudflare is already in the path (it ends TLS for the relay's tunnel). Anyone running Cinnabar can use any static host.
 3. Spec IDs move with their phase: the agent's ([AGENT-*], [SYNC-09], [SYNC-13], [DATA-42]) to 6, the PWA's basics ([UI-39], [UI-40]) to 4, recurrence and notifications to 7.

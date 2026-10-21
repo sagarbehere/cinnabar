@@ -73,7 +73,7 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
   - [DROP-06] meaning of `set`, `set_if_empty`, `add`, `remove`, `clear`.
   - [FILT-01] an unknown field is a validation error (a view referencing a *deleted* property is flagged "needs repair" instead, per the properties spec).
   - [FILT-07] parse errors carry a position and a message.
-  - [AGENT-05] the agent's `read_only_sql` uses the same read-only validation as raw `sql` filter nodes.
+  - [AGENT-05] the agent's `sql_where` (ADR 129 decision 6; was `read_only_sql`) uses the same read-only validation as raw `sql` filter nodes.
   - [PROP-13] `show_as_chip` decides whether a property joins `chip_props` in newly created views (from the Properties mock).
   - [UI-18] the "new parent" label on the target while re-nesting (from the Drag to re-nest mock).
   - **Resolved:** [DATA-07] said `completed_at` is set when status leaves `open`. On reopen it is now cleared to null, so a reopened task leaves the Logbook and drops its old completion time.
@@ -155,13 +155,13 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 ## OQ-19 Browser data cleared on the web app or PWA
 
-- Status: open (decide in Phase 4, before onboarding; matters most for Phase 5 and a public web app)
+- Status: partly settled (R-186, 2026-10-21). Settled: no onboarding flow, the phrase shown with its warning when sync is set up (ADR 139); persistent storage requested, its result shown in Settings → Data (ADR 148). Decided, to build: Safari's 7-day rule as a line in Settings → Data in an iOS Safari tab only, no prompt (Q97; R-211's install hint in Phase 5, after the iPhone check). Still open: whether to remind users without sync to export.
 - Raised: 2026-10-01, by the owner: what happens if someone uses the app at a public URL and clears their cookies?
 - Notes: the local database lives in the site's origin storage (OPFS, through Evolu), so "Clear cookies and site data" (or Safari's "Remove all website data") deletes it; clearing cookies alone doesn't. Safari also deletes script-writable storage of a site used in a tab after 7 days without a visit; a Home Screen PWA is exempt. Facts found in the code on 2026-10-01:
   - The app doesn't call `navigator.storage.persist()`, so the browser may also evict the data under storage pressure. The "can't store data permanently" banner (`volatile` in `App.vue`) only means OPFS was unavailable and the database runs in memory.
   - A browser keeps the owner's mnemonic in `localStorage` (`cinnabar:owner`; the Mac app in the Keychain since ADR 140). Clearing site data removes it together with the database, so even with sync on, recovery needs the mnemonic saved somewhere else.
   - With sync (Phase 4), the relay keeps every change encrypted; restoring the account from its mnemonic downloads everything again (checked in the Phase 0 spike, G3). Without sync, only an export file helps.
-- To decide: whether onboarding ([UI-23]) makes saving the recovery phrase hard to skip; whether to request persistent storage, and show its result; whether to warn web (non-installed) users about Safari's 7-day rule and suggest installing; whether to remind users without sync to export.
+- To decide (as raised): whether onboarding ([UI-23]) makes saving the recovery phrase hard to skip; whether to request persistent storage, and show its result; whether to warn web (non-installed) users about Safari's 7-day rule and suggest installing; whether to remind users without sync to export.
 
 ## OQ-20 Indenting, outdenting or dragging several tasks at once
 

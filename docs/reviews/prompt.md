@@ -19,7 +19,7 @@ Read docs/backlog.md first (known work not yet done: check each entry is still o
 The intended architecture is:
 - Layers: `filter` depends on nothing. `core` depends only on `filter` and the
   StorageAdapter interface. `ui` depends on `core` and `filter`. `apps/*` wire them
-  together. These rules are enforced in .dependency-cruiser.js.
+  together. These rules are enforced in .dependency-cruiser.cjs and .dependency-cruiser.arch.mjs.
 - The UI changes data only through commands in packages/core/commands.
 - Design tokens live only in packages/ui/tokens.css. The app's display name lives only in
   packages/core/src/app-info.ts.

@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { budgetProblems, WHOLE_DOCS } from './docs-check/budget';
 import { backLinkProblems, checkedText, indexProblems, indexStatuses, pathProblems, readAdr } from './docs-check/links';
 import { filesAt, ownerProblems, ownerRows } from './docs-check/owners';
+import fg from 'fast-glob';
 import { readSources } from './lib/paths';
 
 const ADR_DIR = 'docs/adr';
@@ -24,7 +25,8 @@ const problems = [
     (p) => existsSync(p),
   ),
 ];
-const owners = ownerProblems(ownerRows(architecture, (s) => commandIds.has(s)), (p) => filesAt(code, p));
+const tracked = fg.sync('**', { dot: true, ignore: ['**/node_modules/**', '.git/**', '**/dist/**', '**/target/**'] }).map((path) => ({ path }));
+const owners = ownerProblems(ownerRows(architecture, (s) => commandIds.has(s)), { files: (p) => filesAt(code, p).map((f) => f.content), exists: (p) => filesAt(tracked, p).length > 0 });
 const budget = budgetProblems((p) => (existsSync(p) ? statSync(p).size : null));
 for (const p of problems) console.error(`docs:check: ${p}`);
 for (const p of owners) console.error(`docs:check: ${p}`);

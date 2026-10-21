@@ -1,4 +1,4 @@
-// docs:check's owner-map rule (Q84, R-186; ADR 133 decision 6): each entry point a row of docs/architecture.md §1
+// docs:check's owner-map rule (Q84, R-186; ADR 133 decision 5): each entry point a row of docs/architecture.md §1
 // names is declared in a file that row names, so a row can't go on naming a function that moved or was renamed.
 // Pure: the entry point reads the files and prints.
 
@@ -25,12 +25,17 @@ function cells(line: string): string[] {
 }
 
 const backticked = (text: string) => [...text.matchAll(/`([^`]+)`/g)].map((m) => m[1] as string);
-/** A file or folder: a name with a slash, or a file name with an extension the repo's code uses. */
-const isPath = (s: string) => /^[\w.@/*-]+$/.test(s) && (/^[\w.@-]+\//.test(s) || /\.(ts|vue|mjs|js|css|json|jsonc|rs)$/.test(s));
+/** A file or folder: a name with a slash, or a file name with an extension the repo's code uses; not a package (`@evolu/common`). */
+const isPath = (s: string) => /^[\w./*-]+$/.test(s) && (/^[\w.-]+\//.test(s) || /\.(ts|vue|mjs|cjs|js|css|json|jsonc|rs|yml|md)$/.test(s));
 /** TypeScript's own words, which a row may quote (`unknown`, `readonly`) but no file declares. */
 const TYPE_WORDS = new Set(['unknown', 'readonly', 'string', 'number', 'boolean', 'never', 'any', 'null', 'undefined']);
-/** An entry point by name: an identifier, or a member (`registry.titleOf`), whose last part is checked; none for a word of TypeScript's. */
+/**
+ * An entry point by name: an identifier, or a member (`registry.titleOf`), whose last part is checked; written as a call or
+ * a generic (`useCommand().run`, `weekStart(ctx)`, `Changed<T>`), the name it starts with. None for a word of TypeScript's.
+ */
 function entryName(s: string): string | undefined {
+  const called = /^([A-Za-z_$][\w$]*)\s*[(<]/.exec(s);
+  if (called) return called[1];
   const m = /^(?:[A-Za-z_$][\w$]*\.)*([A-Za-z_$][\w$]*)$/.exec(s);
   return m && !TYPE_WORDS.has(s) ? m[1] : undefined;
 }
@@ -45,39 +50,42 @@ export function ownerRows(architecture: string, isCommandId: (s: string) => bool
     if (concept === 'Concept' || /^-+$/.test(concept)) return [];
     const paths = [owner, entries, guard].flatMap(backticked).filter(isPath);
     // A slash-joined pair (`inheritedFieldsOf`/`…Names`) is two names; an elided one (`…Names`) isn't checked.
-    // A command's id (`task.rename`) is the registry's, not a declaration; a path is a file, not a name.
-    const names = backticked(entries).filter((s) => !isPath(s) && !isCommandId(s)).flatMap((s) => s.split('/')).flatMap((s) => entryName(s) ?? []);
+    // A command's id (`task.rename`) is the registry's, not a declaration; a path is a file, a package (`@evolu/common`) a package, not names.
+    const names = backticked(entries).filter((s) => !isPath(s) && !isCommandId(s) && !s.startsWith('@')).flatMap((s) => s.split('/')).flatMap((s) => entryName(s) ?? []);
     return [{ concept, paths, entries: [...new Set(names)] }];
   });
 }
 
-/** Whether `text` declares `name`: a function, variable, class, interface, type or enum; a member or property at a line's start; an export list. */
+/**
+ * Whether `text` declares `name`: a function, variable, class, interface, type or enum at a statement's start; a member
+ * or property (`readonly clock: Clock;`, its line ending in `;`); a method whose body opens on its line; an export list.
+ * An import (`import { type X }`), an object's key (`clock: x,`) and a call (`f();`, `f(function () {`) aren't.
+ */
 export function declares(text: string, name: string): boolean {
   const n = name.replace(/\$/g, '\\$');
   return [
-    new RegExp(`\\b(function\\*?|const|let|var|class|interface|type|enum)\\s+${n}\\b`),
-    // A property (`clock: Clock`) or a method whose body opens on its line (`titleOf(id) {`); a call (`f();`) is neither.
-    new RegExp(`^\\s*(readonly\\s+|static\\s+|async\\s+|get\\s+|private\\s+|protected\\s+|public\\s+)*${n}\\s*\\??\\s*:`, 'm'),
-    new RegExp(`^\\s*(static\\s+|async\\s+|get\\s+|private\\s+|protected\\s+|public\\s+)*${n}\\s*(<[^>]*>)?\\((?!.*=>).*\\)[^;]*\\{\\s*$`, 'm'), // a callback's `=> {` is a call's
+    new RegExp(`^\\s*(export\\s+)?(default\\s+)?(declare\\s+)?(abstract\\s+)?(async\\s+)?(function\\*?|const|let|var|class|interface|type|enum)\\s+${n}\\b`, 'm'),
+    new RegExp(`^\\s*(readonly\\s+|static\\s+|private\\s+|protected\\s+|public\\s+|override\\s+)*${n}\\s*\\??\\s*:.*;\\s*(//.*)?$`, 'm'),
+    new RegExp(`^\\s*(static\\s+|async\\s+|get\\s+|private\\s+|protected\\s+|public\\s+)*${n}\\s*(<[^>]*>)?\\((?!.*(=>|\\bfunction\\b)).*\\)[^;]*\\{\\s*$`, 'm'), // a callback's `=> {` or `function () {` is a call's
     new RegExp(`\\bexport\\s*\\{[^}]*\\b${n}\\b[^}]*\\}`),
   ].some((re) => re.test(text));
 }
 
 /** The files at a path a row names: a folder's (`repairs/` anywhere in a path), a file's, a package's short form (`core/plural.ts`), or a bare file name's (`tx.ts`: every file of that name). */
-export function filesAt(sources: readonly { path: string; content: string }[], path: string): string[] {
-  const hits = path.endsWith('/') || path.endsWith('/**')
-    ? sources.filter((f) => f.path.startsWith(path.replace(/\*+$/, '')) || f.path.includes(`/${path.replace(/\*+$/, '')}`))
+export function filesAt<F extends { path: string }>(sources: readonly F[], path: string): F[] {
+  const folder = path.replace(/\*+$/, '');
+  return path.endsWith('/') || path.endsWith('/**')
+    ? sources.filter((f) => f.path.startsWith(folder) || f.path.includes(`/${folder}`))
     : sources.filter((f) => f.path === path || f.path.endsWith(`/${path}`) || f.path === path.replace(/^(\w+)\//, 'packages/$1/src/'));
-  return hits.map((f) => f.content);
 }
 
 /**
- * Every entry point declared in none of its row's files. `files(path)` gives the text of each file at a path the row
- * names (a folder: every file in it; a bare file name: the repo's file of that name), none when it names nothing.
+ * Every path a row names that matches no file (`exists`: a full path, a folder, `core/…` or a bare file name, the
+ * forms `filesAt` reads), and every entry point declared in none of the row's files (`files(path)`: their texts).
  */
-export function ownerProblems(rows: readonly OwnerRow[], files: (path: string) => readonly string[]): string[] {
-  return rows.flatMap((row) => {
-    const texts = row.paths.flatMap(files);
-    return row.entries.filter((e) => !texts.some((t) => declares(t, e))).map((e) => `docs/architecture.md §1 "${row.concept}": \`${e}\` is declared in none of the files the row names`);
-  });
+export function ownerProblems(rows: readonly OwnerRow[], at: { files: (path: string) => readonly string[]; exists: (path: string) => boolean }): string[] {
+  return rows.flatMap((row) => [
+    ...row.paths.filter((p) => !at.exists(p)).map((p) => `docs/architecture.md §1 "${row.concept}": \`${p}\` matches no file`),
+    ...row.entries.filter((e) => !row.paths.flatMap(at.files).some((t) => declares(t, e))).map((e) => `docs/architecture.md §1 "${row.concept}": \`${e}\` is declared in none of the files the row names`),
+  ]);
 }

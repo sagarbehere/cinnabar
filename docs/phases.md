@@ -17,8 +17,10 @@ The current phase is in [status.json](status.json). **Phase gates are real:** a 
 │  ├─ app/                   # Tauri 2 app (desktop + mobile) + web build
 │  └─ agent/                 # Node service: headless replica + MCP server for Hermes
 ├─ infra/relay/              # relay deployment, Cloudflare tunnel notes
-├─ tests/e2e/                # Playwright (web build), keyboard-only flows
-├─ tests/fixtures/           # canonical sample dataset used by tests and docs examples
+├─ infra/web/                # the web app's deploy (Cloudflare Pages)
+├─ tests/e2e/                # Playwright (web build), keyboard-only flows; tests/visual/, the snapshots
+├─ tests/sync/, tests/chaos/ # two replicas through a relay; the chaos tests (ADR 156)
+├─ tests/integration/        # rules across packages, and the scripts' spec IDs
 └─ scripts/                  # spec-check, docs generators
 ```
 
@@ -66,7 +68,7 @@ Phone layouts, quick-add parser, swipe actions, long-press drag ([UI-24]–[UI-2
 ## Phase 6 — The Hermes agent
 
 Build `apps/agent` with its MCP tools, audit log and systemd unit, running as a dedicated user ([spec/agent-api.md](spec/agent-api.md), [SYNC-09], [SYNC-13]). The synced home time zone (ADR 035 decision 3, ADR 128, [DATA-42]): the agent works out "today" in it; times of day, fixed due and deadline times and `now` (ADR 035's other decisions) come later.
-**Exit:** the Mac, the phone and the agent converge under the chaos test. Hermes can run `run_view("Today")`, `create_task` and `move_task` end to end.
+**Exit:** the Mac, the phone and the agent converge under the chaos test. Hermes can run `run_view` on Today's id (ADR 129), `create_task` and `move_task` end to end.
 
 ## Phase 7 — Recurrence and notifications
 
@@ -87,4 +89,4 @@ Recurrence ([spec/data-model.md](spec/data-model.md)) and local notifications ([
 - **Visual snapshots:** `npm run visual` compares every Histoire story variant (each in light and dark) with `tests/visual/__snapshots__` (recorded on macOS; skipped on Linux CI). Updating them needs a `visual-change: <what and why>` commit line, checked by the `commit-msg` hook and on CI.
 - **Git (lefthook):** pre-commit runs typecheck, lint, stylelint, `arch:check`, the spec ID checks (`spec:check --no-diff`) and `docs:check`. `commit-msg` runs the diff rule as an error against the commit's own message: spec and code (`packages/*`, `apps/*`, the Tauri shell) change together, or a `no-spec-change:` line says why (ADR 046, Q21). `pre-push` refuses a push of product code without a recorded review of exactly that diff (ADR 047). Tests run in two tiers, `verify:fast` before a commit and `verify:commit` after it (ADR 042, ADR 048).
 - **Claude Code:** a `Stop` hook in `.claude/settings.json` runs `spec:check` and `docs:check` when the agent finishes a turn; failures are fed back to the agent.
-- **CI (GitHub Actions):** `npm run verify` on every push, with the diff rule enforced per commit, each against its own message (Q21), so a waiver covers only its own commit. **Deviation (2026-09-29, the owner's call):** manual only (`workflow_dispatch`), past Phase 4 (ADR 155), while the repo is a private backup that nobody else pulls: `npm run verify` runs locally before any change is called done, and each run costs about 15 minutes of GitHub's free allowance. Before switching it on, fix the E2E tests that assume macOS. macOS Tauri build on tags from Phase 2, Linux agent build from Phase 4, web/PWA build from Phase 5. No Windows or Android jobs.
+- **CI (GitHub Actions):** `npm run verify` on every push, with the diff rule enforced per commit, each against its own message (Q21), so a waiver covers only its own commit. **Deviation (2026-09-29, the owner's call):** manual only (`workflow_dispatch`), past Phase 4 (ADR 155), while the repo is a private backup that nobody else pulls: `npm run verify` runs locally before any change is called done, and each run costs about 15 minutes of GitHub's free allowance. Before switching it on, fix the E2E tests that assume macOS. macOS Tauri build on tags from Phase 2, Linux agent build from Phase 6 (ADR 136), web/PWA build from Phase 5. No Windows or Android jobs.

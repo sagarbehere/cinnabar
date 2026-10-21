@@ -33,6 +33,7 @@ const LABELS: Record<string, string> = {
   'Forgets the relay. This device keeps its data; to sync again, set up sync.': 'the description of Settings → Sync’s Remove box',
   'Shows a code your other device scans to join this account.': 'the description of Settings → Sync’s Add a device box',
   'This device keeps its data to itself. Sync this account to your other devices, or join an account you use on another device.': 'the note under Settings → Sync’s Set up sync… button',
+  'This device syncs through it. Each device keeps its own relay.': 'the note under Settings → Sync’s Relay row ([UI-77], R-186)',
 };
 
 const spec = gitLines(['ls-files', 'docs/spec/*.md']).map((f) => readFileSync(f, 'utf8')).join('\n');

@@ -5,7 +5,7 @@ phase: 4
 
 # Sync, security and deployment
 
-Sync uses Evolu (ADR 004). All Phase 0 spike gates passed (ADR 014), so the fallback below is not used. Until Phase 4 the macOS app runs local-only: sync is disabled by config, but data is still stored through the Evolu adapter, so enabling sync needs no migration.
+Sync uses Evolu (ADR 004). All Phase 0 spike gates passed (ADR 014), so the fallback below is not used. Data is always stored through the Evolu adapter, so a device that starts syncing needs no migration.
 
 ## Storage adapter
 
@@ -14,7 +14,7 @@ Sync uses Evolu (ADR 004). All Phase 0 spike gates passed (ADR 014), so the fall
 - **[SYNC-01]** `core` depends only on the `StorageAdapter` interface, never on Evolu directly. Enforced by dependency rules. (phase 1)
 - **[SYNC-02]** `mutate(ops[])` applies all ops in one transaction: either all persist or none do. An op storage can't hold (a column the schema doesn't have, a value it can't store, or a change too big to sync: over 640,000 bytes as sync encodes it) refuses the whole mutation before anything is written. (phase 1)
 - **[SYNC-03]** The storage layer tells the app whenever data changes, whether the change is local or arrives by sync, and whatever time it was made (a change made earlier on another device, offline or with a clock behind, counts too). The app then refreshes what it shows once, never once per change in a batch (ADR 057). (phase 1)
-- **[SYNC-04]** With sync disabled by config, the app stores all data locally through the same adapter and makes no network connections. (phase 2)
+- **[SYNC-04]** With no relay set ([SYNC-19]), or sync paused ([UI-78]), the app stores all data locally through the same adapter and makes no network connections. (phase 2)
 
 - **[SYNC-15]** The Evolu adapter always passes `transports` explicitly: it opens with `[]`, and syncs through this device's relay ([SYNC-19]) once it is read, or not at all when none is set. It never falls back to Evolu's default public relay. Each relay's address carries this account's owner id (`?ownerId=`), which the relay admits or refuses by ([SYNC-20], ADR 137). (phase 2)
 - **[SYNC-16]** The main thread calls Evolu's `installPolyfills()` before any other Evolu code runs, in the app and in the agent. (phase 2)

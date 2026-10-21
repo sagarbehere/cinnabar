@@ -58,19 +58,19 @@ Every concept has one owner. Before writing code: find the concept here, search 
 
 | Concept | Owner | Entry points | Guard |
 |---|---|---|---|
-| The app's state and actions | `apps/app/src/state/` (one module per section), composed by `store.ts` | `createAppState`, `createX(deps)`; state is `readonly` outside the store; tests `createTestStore` | the type, `no-restricted-globals` |
+| The app's state and actions | `apps/app/src/state/` (one module per section), composed by `store.ts` | `createAppState`, a `create…(deps)` per module; state is `readonly` outside the store; tests `createTestStore` | the type, `no-restricted-globals` |
 | Running work in order; what a job acts on | `apps/app/src/runner.ts`, `target.ts`, `state/commands.ts` | `enqueue`, `post`, `enqueueOrThrow` (start-up's alone), `run(id, args, target)`, `on(ids)`; only a key resolves its target at its turn | `hand-made-queue` |
 | Knowing that data changed; refreshing | `StorageAdapter.onChange`; `apps/app/src/changes.ts`, `state/loading.ts` | `trackChanges`, `refresh`, each module's `onRefresh` step | — |
 | Reporting errors | `apps/app/src/errors.ts`; words in `packages/core/src/problems.ts` | `afterFault`, `problemText`, `CoreError`; storage's `StorageWriteError` (`adapter.ts`) is the banner's (Q72); the console only through `logRaw` (the app) and core's default `Logger` (`packages/core/src/context.ts`, `ctx.logger`) | `catch-to-fallback`, `no-console` |
 | Esc and queued keys | `apps/app/src/escape.ts`; `state/overlays.ts` | `closeInnermost`, `runsAtItsTurn`, `closeScreenAtItsTurn`; `OVERLAYS` | `overlays.test.ts` |
 | Keyboard | `packages/ui/src/logic/keymap.ts`; scopes declared in `packages/core/src/commands/keymaps.ts` | `dispatch` (the window's one listener in `apps/app/src/App.vue`), `useKeymap`, `bindKeys`, `useFieldKeys`, `enterRunsDefault` (a dialog's Enter), `formatKeys` (`registry.ts`); declared hints (`packages/ui/src/logic/key-hints.ts`; data's: `ui/components/HelpText.vue`, `ui/components/ConfirmDialog.vue`) | `key-handler`, `literal-key-glyph`, `key-notation`, `key-written-out` |
-| A control that runs a command | `packages/ui/src/components/CommandButton.vue`, `ui/components/ConfirmButton.vue`, `CommandSwitch.vue` | `useCommand().run` | `hint-with-command`, `danger-by-hand`, `command-wrapper-action` |
+| A control that runs a command | `packages/ui/src/components/CommandButton.vue`, `ui/components/ConfirmButton.vue`, `CommandSwitch.vue`; `logic/key-hints.ts` | `useCommand().run` | `hint-with-command`, `danger-by-hand`, `command-wrapper-action` |
 | Menus, questions, comboboxes, switches | `packages/ui/src/components/ContextMenu.vue`, `ConfirmDialog.vue`, `Combobox.vue`, `ui/components/Switch.vue`; items from `apps/app/src/state/menus.ts` | — | `menu-parts`, `switch-by-hand` |
 | List selection | `packages/ui/src/logic/list-cursor.ts`; Settings lists `components/SettingsList.vue` | `moveCursor`, `reconcile`, `extendRange`, `listCursor` | — |
 | Dragging | `apps/app/src/drag.ts` | `startDrag`, `dragOver`, `endDrag` | — |
 | Lingering | `apps/app/src/state/linger.ts` | `lingerTimers`, `lingerIfLeft` | — |
 | Screens in the list's place | `apps/app/src/state/screens.ts` | `showScreen`, `toList` | `screen-assignment` |
-| The view editor's draft; a field's draft | `packages/ui/src/logic/view-editor.ts`; `logic/draft.ts` | `createViewEditor`, `changedFields`, `validDraft`; `useDraft` | `changed-brand` |
+| The view editor's draft; a field's draft | `packages/ui/src/logic/view-editor.ts`; `logic/draft.ts` | `createViewEditor`, `changedFields`, `canSave`; `useDraft` | `changed-brand` |
 | Toasts | `packages/ui/src/logic/toast.ts` | `createToasts`, `TOAST_MS` (`timing.ts`) | — |
 | Timings and layout numbers | `packages/ui/src/logic/timing.ts`; lengths from tokens | named constants, `timerNow` | `timer-literal` |
 | Colours, type, radii, shadows, layers; shared looks | `packages/ui/tokens.css`; `packages/ui/src/styles/app.css` | CSS variables by role; one class per shared look | stylelint, `design.test.ts`, `visually-hidden-by-hand` |

@@ -56,10 +56,11 @@ describe('syncing (ADR 137 decision 2)', () => {
     expect(synced).toEqual(['wss://sync.example.com']);
   });
 
-  it('[UI-78] a device paused stays so when it opens; one set up before the relay and the pause were one value reads its old keys (ADR 160)', async () => {
+  it('[UI-78] [SYNC-04] a device paused stays so when it opens, with no connection; one set up before the relay and the pause were one value reads its old keys (ADR 160)', async () => {
     const { openStorage } = await import('./storage');
     keptBy('new phrase').set('sync', { relay: 'wss://sync.example.com', paused: true });
     expect(await openStorage(() => {}, phrases)).toMatchObject({ relay: 'wss://sync.example.com', paused: true });
+    expect(synced).toEqual([]); // paused: local-only
     kept.set('new phrase', new Map<string, unknown>([['relay', 'wss://old.example.com'], ['syncPaused', false]]));
     await openStorage(() => {}, phrases);
     expect(synced).toEqual(['wss://old.example.com']);

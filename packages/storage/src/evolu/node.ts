@@ -1,4 +1,4 @@
-// Evolu in Node: a headless replica for the agent (Phase 4) and for testing the Evolu adapter.
+// Evolu in Node: a headless replica for the agent (Phase 6) and for testing the Evolu adapter.
 // The SQLite driver is adapted from @evolu/nodejs (MIT, github.com/evoluhq/evolu); we don't depend on
 // that package because its optional peer dependencies can't be resolved by npm. The platform deps
 // follow @evolu/react-native's in-process createEvoluDeps (ADR 014).

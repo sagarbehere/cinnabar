@@ -18,7 +18,7 @@ The ADR index's rule "Links both ways" (`docs/adr/README.md`) was kept by hand: 
 
 ## Where this lives
 
-`scripts/docs-check/links.ts` and its tests; `scripts/docs-links.ts`; `package.json`'s `docs:check`; `docs/adr/README.md` (the rule it holds).
+`scripts/docs-check/links.ts`, `scripts/docs-check/owners.ts` (decision 5) and their tests; `scripts/docs-links.ts`; `package.json`'s `docs:check`; `docs/adr/README.md` (the rule it holds).
 
 ## Sync impact
 
@@ -27,4 +27,4 @@ None.
 ## Consequences
 
 - Every existing gap was fixed in the commit that turned the check on (R-89).
-- An ADR that names a code symbol rather than a path (a function's name) isn't checked; the owner map's symbols are left to the reviewer, as before. A check of symbols would need to know each package's exports; not worth its cost now.
+- An ADR that names a code symbol rather than a path (a function's name) isn't checked. The owner map's symbols were left to the reviewer until R-186 found four rows naming functions that had moved; decision 5 (2026-10-21) checks them, by declaration in the row's own files rather than by each package's exports, and every path a row names, short forms included. Names in the Owner and Guard columns, and a removed command id (read as a name), stay the reviewer's.

@@ -17,7 +17,7 @@ A personal todo app with the calm feel of Things 3 and the power of a database.
 2. The **Linux VPS**: relay and the Hermes agent service.
 3. **iPhone**, as a PWA installed from Safari (ADR 016).
 
-Windows, Android and web come later or never. Don't build for later targets early, but don't make choices that block them. That's why the Phase 0 spike still checks the iPhone PWA and headless Node.
+Windows and Android come later or never; the web app is live (ADR 147). Don't build for later targets early, but don't make choices that block them. That's why the Phase 0 spike still checks the iPhone PWA and headless Node.
 
 ## Naming
 

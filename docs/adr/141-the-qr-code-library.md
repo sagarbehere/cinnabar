@@ -11,7 +11,7 @@ The code holds the account's key, so the library must not send it anywhere or ne
 
 ## Decision
 
-**`uqr`** (unjs, MIT, no dependencies, about 10 KB), pinned exactly. It encodes in the page and renders an SVG string, which the component shows as markup: no canvas, no image URL, no network, nothing the CSP has to allow. Its output is tested by decoding it back in a unit test.
+**`uqr`** (unjs, MIT, no dependencies, about 10 KB), pinned exactly. It encodes in the page (`encode`); `packages/ui/src/logic/qr.ts` draws its modules as one SVG path (R-186: not uqr's SVG string, shown as markup): no canvas, no image URL, no network, nothing the CSP has to allow. Its output is tested by decoding it back in a unit test.
 
 ## Where this lives
 

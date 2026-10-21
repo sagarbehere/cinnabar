@@ -1,6 +1,6 @@
 # 128. The home time zone: one synced setting, the agent's "today", and every context given its clock
 
-- Status: decisions 1–4 **accepted (by owner, 2026-10-16, in conversation)**: Q39 (b) of `docs/reviews/2026-10-16-decisions.md` (only the synced home time zone and the agent's "today" are Phase 4's), with ADR 035 decision 3 and its settled point 4 as already accepted (2026-09-30). Decisions 5–6 **accepted (by owner, 2026-10-17, in conversation)**: the recommendations, asked as details neither answer settled.
+- Status: decisions 1–4 **accepted (by owner, 2026-10-16, in conversation)**: Q39 (b) of `docs/reviews/2026-10-16-decisions.md` (only the synced home time zone and the agent's "today" are Phase 4's; the agent is Phase 6's since ADR 136), with ADR 035 decision 3 and its settled point 4 as already accepted (2026-09-30). Decisions 5–6 **accepted (by owner, 2026-10-17, in conversation)**: the recommendations, asked as details neither answer settled.
 - Date: 2026-10-17
 - Amends: ADR 035 ("Scheduled": decision 3 is Phase 4's; decisions 1–2 and 4–9, times of day, fixed due and deadline times, `now`, come later); [DATA-03], [FILT-09], [DROP-02] (which zone "today" is in); ADR 073 (`createContext` takes its clock)
 

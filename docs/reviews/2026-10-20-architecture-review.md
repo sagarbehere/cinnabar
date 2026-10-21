@@ -951,7 +951,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** none.
 
 #### R-185 Deferred decisions outside the backlog
-- **Status:** open
+- **Status:** done, 2026-10-21: B-37 (ADR 142 decision 2, asking Evolu for close codes) and B-38 (a build's default relay, R-183's spec edit to come).
 - **Reviewers:** S-14.
 - **Severity:** minor (process; lesson 13).
 - **Evidence:** ADR 142 decision 2 (ask Evolu to keep close codes, `docs/adr/142-a-refused-relay-reads-as-unreachable.md:16`) is only in `docs/progress.md:26`. The default relay (R-183) is in no entry.
@@ -962,7 +962,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lesson 13.
 
 #### R-186 ★ Docs, ADR text and comments that no longer describe the code
-- **Status:** in progress, 2026-10-21: `architecture.md`'s half done (Q84): `docs:check` holds each §1 entry point to a file its row names (`scripts/docs-check/owners.ts`, ADR 133 decision 5), which found 17 more names in rows that didn't name their file (`TOAST_MS`, `inTx`, `formatKeys`, `StorageWriteError`, `testDir`, …): each row now names it; `inTx` moved beside `Tx` (`tx.ts`, 60 importers); §4 rule 7 says the suffix comes from the row's id; the phrase row and `phrase-store` name `joinAccount`; the sync row names `sync-status.ts` and storage's `readSyncStatus`; `StoredGroupBy` is `unknown`, read by `groupingOf` and `storedGroupField` (`grouping.test.ts`). The ADR, spec, comment and planning-doc lines next, with R-185.
+- **Status:** done, 2026-10-21. `architecture.md` (Q84): `docs:check` holds each §1 entry point to a file its row names (`scripts/docs-check/owners.ts`, ADR 133 decision 5), which found 17 more names in rows that didn't name their file (`TOAST_MS`, `inTx`, `formatKeys`, `StorageWriteError`, `testDir`, …): each row now names it; `inTx` moved beside `Tx` (`tx.ts`, 60 importers); §4 rule 7 says the suffix comes from the row's id; the phrase row and `phrase-store` name `joinAccount`; the sync row names `sync-status.ts` and storage's `readSyncStatus`; `StoredGroupBy` is `unknown`, read by `groupingOf` and `storedGroupField` (`grouping.test.ts`). The rest: the agent is Phase 6's in ADR 128, ADR 035, `agent-api.md` ([AGENT-09]), `phases.md`, `ci.yml` and five code comments; `run_view` on Today's id; `sql_where`; ADRs 137 and 147 name `csp.ts`, 147 [SYNC-22] for the headers and says how Workbox is held (the lockfile, not a pin), 141 and 146 how the QR code is drawn; [SYNC-04] reads "no relay set, or sync paused" (its tests' names follow; the pause test asserts no connection); `phases.md`'s layout, `prompt.md`'s cruiser config, `product.md`'s web line, `ui.md`'s screens and [UI-77]'s Relay note; OQ-19 split into what ADRs 139, 148 and Q97 settled and what stays open. `progress.md` is rewritten at the session's end.
 - **Reviewers:** C-13, S-15, S-16, S-17, S-18, U-11 (its `TOAST_MS` row).
 - **Severity:** minor (all).
 - **Evidence:**
