@@ -23,8 +23,6 @@ interface PropertySettingsDeps extends SectionDeps {
   schema: () => Schema | null;
 }
 
-type PropertyEdit = { name?: string; options?: { id?: string; label: string; color?: string }[]; showAsChip?: boolean };
-
 /** The selected property's key, if it is still there. */
 export const selectedKey = (schema: Schema | null, id: PropId | null) => (schema && id ? findProperty(schema, id, { flagged: true, hidden: false })?.key ?? null : null);
 
@@ -78,10 +76,6 @@ export function propertySettings(d: PropertySettingsDeps) {
   const actions = {
     // A click: queued (ADR 055), so a pending command's follow-up can't override it ([CMD-47]).
     select: (id: PropId) => d.post(() => select(id), 'Select a property'),
-    // ADR 127: core picks the key in the command's own job ([PROP-24]); `propertyCreated` selects the new one.
-    create: () => d.run('property.create', { type: 'text' }),
-    // ADR 125: each acts on the property by its id, whatever key it holds by the time the command runs.
-    update: (id: PropId, edit: PropertyEdit) => d.run('property.update', { id, edit }),
     rename: (id: PropId, newKey: string, confirmed = false) => {
       s.keyConfirm = null;
       return d.runThen('property.rename', { id, newKey, confirmed }, { field: (problem) => (s.keyError = problem) });
@@ -92,8 +86,6 @@ export function propertySettings(d: PropertySettingsDeps) {
       const schema = d.schema();
       s.preview = schema ? await previewTypeChange(d.core, schema, id, type) : null;
     }, 'Preview a type change'),
-    changeType: (id: PropId, type: PropertyType, convert: boolean) => d.run('property.changeType', { id, type, convert }),
-    setP: (id: PropId, on: boolean) => d.run('property.setP', { id, on }), // [PROP-23]
   };
   return { select, reload, move: (delta: number) => cursor.move(delta), actions };
 }

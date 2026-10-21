@@ -51,8 +51,11 @@ describe('what the quick filter makes (R-137)', () => {
     expect(savedQuickView(today, { text: '  #calls ', applied: typed })).toEqual({ from: today, name: 'Today · #calls', filter: { all: [today.filter, typed] }, drop_rules: [], pinned: true });
   });
 
-  it('[UI-66] a tag’s tasks are the tag as the quick filter holds it', () => {
+  it('[UI-66] a tag’s tasks are the tag as the quick filter holds it, normalised as the parser does', async () => {
     expect(tagFilter('work')).toEqual({ field: 'tags', op: 'contains', value: 'work' });
+    const s = await loadSchema((await testCore()).ctx);
+    const typed = readQuickFilter('#Work', s.filter); // as typed into the bar
+    expect(typed.kind === 'filter' && typed.filter).toEqual(tagFilter('Work'));
   });
 
   it('[UI-59] the palette’s Save as view is offered only while the bar holds a filter, and opens the editor on what core composed (R-148, Q75)', async () => {

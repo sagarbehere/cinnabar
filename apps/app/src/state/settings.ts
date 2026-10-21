@@ -4,7 +4,7 @@
 import type { PropId } from '@cinnabar/filter';
 import { allProperties, chipDefaultNote, groupingOf, propertyForP, viewPlaceText, viewProblems, viewSections, type Schema, type View } from '@cinnabar/core';
 import { INHERITABLE_FIELDS } from '@cinnabar/filter';
-import { viewSummary, type EditableProperty, type RunCommand, type SettingsSection, type SettingsView, type SettingsViewGroup } from '@cinnabar/ui/logic';
+import { viewSummary, type EditableProperty, type SettingsSection, type SettingsView, type SettingsViewGroup } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
 import { propertySettings, selectedKey } from './property-settings';
 import type { SectionDeps } from '../runner';
@@ -19,11 +19,6 @@ export interface SettingsDeps extends SectionDeps {
   /** [CMD-51] A screen in the list's place (`screens.ts`, ADR 127). */
   showScreen: (screen: 'settings') => void;
   enqueue: (job: () => Promise<void>, name: string) => Promise<void>;
-  /** Opens a view in the list, and the view editor on one (`returnTo: 'settings'` comes back here, [UI-58]). */
-  openView: (id: string) => Promise<void>;
-  openViewEditor: (viewId: string | null, o: { returnTo: 'settings' }) => Promise<void>;
-  /** A control's click (ADR 101): Settings → Views runs a view's command as if that view were open (ADR 104). */
-  runControl: RunCommand;
   /** A view's ⌘ number as shown ([CMD-45]). */
   jumpKey: (id: string) => string | undefined;
   /** [UI-40] Reads whether the browser keeps the data, for Settings → Data. */
@@ -51,15 +46,8 @@ function viewsPanel(d: SettingsDeps) {
   });
   /** [UI-74] The selected view. */
   const cursor = d.listCursor({ items: () => settingsViews.value.flatMap((g) => g.views.map((v) => v.id)), selected: () => state.settings.selectedViewId, choose: (id) => (state.settings.selectedViewId = id) });
-  const actions = {
-    edit: (id: string) => d.enqueue(async () => {
-      await d.openView(id);
-      await d.openViewEditor(id, { returnTo: 'settings' });
-    }, 'view.edit'),
-    create: () => d.enqueue(() => d.openViewEditor(null, { returnTo: 'settings' }), 'view.new'), // "New view" (ADR 127)
-    pin: (id: string, pinned: boolean) => d.runControl(pinned ? 'view.pin' : 'view.unpin', { view: id }), // as if that view were open
-  };
-  return { settingsViews, cursor, actions };
+  // ADR 164: its New view, Edit view… and the pin switch run their commands (`view.new`, `view.edit`, `view.pin`/`view.unpin`).
+  return { settingsViews, cursor };
 }
 
 /** [PROP-03] [PROP-04] [PROP-17] Settings → Properties: the list's rows and the panel. */
@@ -115,18 +103,12 @@ export function createSettings(d: SettingsDeps) {
 
   const actions = {
     ...properties.panel.actions,
-    setInherited: async (field: string, inherited: boolean) => {
-      await d.run('settings.setInherited', { field, inherited }); // [PROP-17]
-    },
-    weekStart: (day: number) => d.runThen('settings.setWeekStart', { day }, {}),
     deviceName: (label: string) => d.runThen('settings.renameDevice', { label }, { field: (problem) => (state.settings.deviceError = problem), after: () => (state.settings.deviceError = null) }),
     deviceNameReset: () => void (state.settings.deviceError = null),
-    exportData: () => d.run('data.export'),
-    importData: async (file: File, mode: 'merge' | 'empty') => d.run('data.import', { text: await file.text(), mode }), // [EXP-08] core reads it
   };
 
   return {
-    open, cursors, actions, settingsViews: views.settingsViews, viewActions: views.actions,
+    open, cursors, actions, settingsViews: views.settingsViews,
     editableProperties: properties.editableProperties, builtinInherited: properties.builtinInherited, selectedPropertyKey: properties.selectedPropertyKey,
     /** Inside a job: [PROP-03] a property just made is selected while Settings → Properties shows (`property-created`, ADR 127). */
     propertyCreated: async (id: PropId) => {

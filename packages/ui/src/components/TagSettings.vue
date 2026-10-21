@@ -5,6 +5,7 @@ import { deleteTagTitle, tagUsageText } from '@cinnabar/core';
 import { normalizeTag } from '@cinnabar/filter';
 import { computed } from 'vue';
 import { useDraft } from '../logic/draft';
+import CommandButton from './CommandButton.vue';
 import ConfirmButton from './ConfirmButton.vue';
 import Icon from './Icon.vue';
 import SettingsBox from './SettingsBox.vue';
@@ -31,7 +32,6 @@ const emit = defineEmits<{
   select: [tag: string];
   /** `merge`: the button said "Merge into", so merging is what was chosen (ADR 077, R10). */
   rename: [from: string, to: string, merge: boolean];
-  show: [tag: string];
 }>();
 
 const current = computed(() => props.tags.find((t) => t.tag === props.selected) ?? null); // [UI-74] the app keeps it on the list
@@ -62,7 +62,7 @@ function rename() {
       <h2 class="title panel-title">#{{ current.tag }}</h2>
       <div class="usage">
         {{ tagUsageText(current) }}
-        <button type="button" class="button" @click="emit('show', current.tag)"><Icon name="search" :size="14" />Show tasks</button>
+        <CommandButton command="tag.show" label="Show tasks" class="button" :args="{ tag: current.tag }"><Icon name="search" :size="14" />Show tasks</CommandButton>
       </div>
       <div>
         <div class="field-label">Used in views</div>

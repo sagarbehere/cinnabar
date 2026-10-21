@@ -1,12 +1,14 @@
 <script setup lang="ts">
 // Settings → Properties (mock: paper-properties). Built-in fields are listed but locked ([PROP-04]).
 import { computed, ref } from 'vue';
-import { FLAGGED_KEY_TEXT, plural } from '@cinnabar/core';
+import { FLAGGED_KEY_TEXT, plural, type CommandArgs } from '@cinnabar/core';
 import { optionColor, PROPERTY_TYPES, typeLabel, type PropId, type PropertyType } from '@cinnabar/filter';
 import { builtinPropertyRows } from '../logic/fields';
 import { useDraft } from '../logic/draft';
+import { useCommand } from '../logic/key-hints';
 import { useEnterKey } from '../logic/keymap';
 import { movedOption, recoloredOption, relabelledOption, withNewOption, withoutOption, type OptionDraft } from '../logic/property-options';
+import CommandButton from './CommandButton.vue';
 import ConfirmButton from './ConfirmButton.vue';
 import Icon from './Icon.vue';
 import OptionLabelField from './OptionLabelField.vue';
@@ -38,19 +40,15 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   select: [id: PropId];
-  create: [];
-  /** Options without an id are new; core assigns one. */
-  update: [id: PropId, edit: { name?: string; options?: { id?: string; label: string; color?: string }[]; showAsChip?: boolean; inherited?: boolean }];
-  /** [PROP-17] A built-in field's "Inherited by subtasks" setting. */
-  'set-inherited': [field: string, inherited: boolean];
   rename: [id: PropId, newKey: string];
   'preview-type': [id: PropId, type: PropertyType];
   'rename-confirm': [id: PropId, newKey: string];
   'rename-cancel': [];
-  'change-type': [id: PropId, type: PropertyType, convert: boolean];
-  /** [PROP-23] "Set with P" switched on or off. */
-  'set-p': [id: PropId, on: boolean];
 }>();
+// ADR 164: the panel's changes run their commands, by the property's id (ADR 125); a rename keeps its store action, which puts its error under the key.
+const { run } = useCommand();
+/** Options without an id are new; core assigns one. */
+const update = (id: PropId, edit: CommandArgs['property.update']['edit']) => run('property.update', { args: { id, edit } });
 
 const selected = computed(() => props.properties.find((p) => p.id === props.selectedId) ?? null);
 const byId = (id: PropId | undefined) => props.properties.find((p) => p.id === id);
@@ -63,7 +61,7 @@ const name = useDraft({
   key: () => selected.value?.id,
   save: (text, id) => {
     const p = byId(id);
-    if (p && text.trim() && text !== p.name) emit('update', p.id, { name: text });
+    if (p && text.trim() && text !== p.name) update(p.id, { name: text });
   },
 });
 const key = useDraft({
@@ -85,13 +83,13 @@ useEnterKey(() => keyBox.value, key.save);
 /** [PROP-02] Sends an edited option list, unless the edit changed nothing (`property-options.ts`). */
 function setOptions(edit: (opts: readonly OptionDraft[]) => OptionDraft[] | null) {
   const next = selected.value && edit(selected.value.options);
-  if (selected.value && next) emit('update', selected.value.id, { options: next });
+  if (selected.value && next) update(selected.value.id, { options: next });
 }
 /** [PROP-02] A label typed for an option: on the property and option it was typed for, by their ids. */
 function relabel(propertyId: PropId, optionId: string, label: string) {
   const p = byId(propertyId);
   const next = p && relabelledOption(p.options, optionId, label);
-  if (p && next) emit('update', p.id, { options: next });
+  if (p && next) update(p.id, { options: next });
 }
 function onType(e: Event) {
   const p = selected.value;
@@ -109,7 +107,7 @@ function onType(e: Event) {
       <SettingsItem v-for="p in properties" :key="p.id" :active="p.id === selectedId" @click="emit('select', p.id)">
         <span>{{ p.name }}</span><span v-if="p.problem" class="error" role="img" :aria-label="FLAGGED_KEY_TEXT" :title="FLAGGED_KEY_TEXT">●</span><span class="type">{{ typeLabel(p.type, 'hint') }}</span>
       </SettingsItem>
-      <button type="button" class="new" @click="emit('create')"><Icon name="plus" :size="16" />New property</button>
+      <CommandButton command="property.create" label="New property" class="new" :args="{ type: 'text' }"><Icon name="plus" :size="16" />New property</CommandButton>
       <div class="section section-label">Built-in</div>
       <SettingsItem v-for="b in BUILTIN" :key="b.name" locked title="Built-in fields can’t be renamed, retyped or deleted">
         <span>{{ b.name }}</span>
@@ -117,7 +115,7 @@ function onType(e: Event) {
         <label v-if="b.field" class="inherit" title="Inherited by subtasks">
           <input
             type="checkbox" :checked="builtinInherited?.[b.field] ?? false" :aria-label="`${b.name} inherited by subtasks`"
-            @change="emit('set-inherited', b.field, ($event.target as HTMLInputElement).checked)"
+            @change="run('settings.setInherited', { args: { field: b.field, inherited: ($event.target as HTMLInputElement).checked } })"
           />↳
         </label>
       </SettingsItem>
@@ -158,7 +156,7 @@ function onType(e: Event) {
         </template>
         <p v-if="preview.rawSql">{{ preview.rawSql }}</p>
         <div class="convert-actions">
-          <button type="button" class="button-primary" @click="emit('change-type', selected.id, preview.type, !preview.safe)">{{ preview.safe ? 'Change type' : 'Convert values' }}</button>
+          <button type="button" class="button-primary" @click="run('property.changeType', { args: { id: selected.id, type: preview.type, convert: !preview.safe } })">{{ preview.safe ? 'Change type' : 'Convert values' }}</button>
           <button type="button" @click="emit('preview-type', selected.id, selected.type)">Cancel</button>
         </div>
       </div>
@@ -182,16 +180,16 @@ function onType(e: Event) {
       </template>
 
       <label class="toggle">
-        <input type="checkbox" :checked="selected.show_as_chip" @change="emit('update', selected.id, { showAsChip: ($event.target as HTMLInputElement).checked })" />
+        <input type="checkbox" :checked="selected.show_as_chip" @change="update(selected.id, { showAsChip: ($event.target as HTMLInputElement).checked })" />
         Show as a chip by default
       </label>
       <p class="note">{{ selected.chipNote }}</p>
       <label class="toggle">
-        <input type="checkbox" :checked="selected.inherited" @change="emit('update', selected.id, { inherited: ($event.target as HTMLInputElement).checked })" />
+        <input type="checkbox" :checked="selected.inherited" @change="update(selected.id, { inherited: ($event.target as HTMLInputElement).checked })" />
         Inherited by subtasks (a subtask without its own value takes its parent’s)
       </label>
       <label v-if="!selected.problem" class="toggle">
-        <Switch :checked="selected.setWithP" :label="`Set ${selected.name} with P`" @change="emit('set-p', selected.id, $event)" />
+        <Switch :checked="selected.setWithP" :label="`Set ${selected.name} with P`" @change="run('property.setP', { args: { id: selected.id, on: $event } })" />
         <span>Set with P</span>
       </label>
 

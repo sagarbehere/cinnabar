@@ -5,9 +5,10 @@
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { ESCAPE, joinReplacesText, PHRASE_WARNING, SYNC_DIALOG_KEYS } from '@cinnabar/core';
 import { computed, nextTick, ref, watch } from 'vue';
-import { useKeyText, withKey } from '../logic/key-hints';
+import { useCommand, useKeyText, withKey } from '../logic/key-hints';
 import { bindKeys, enterRunsDefault, useKeymap } from '../logic/keymap';
 import type { SyncPage } from '../logic/screens';
+import CommandButton from './CommandButton.vue';
 import DialogNote from './DialogNote.vue';
 import Icon from './Icon.vue';
 import PhraseWords from './PhraseWords.vue';
@@ -27,9 +28,9 @@ const emit = defineEmits<{
   continue: [relay: string];
   start: [relay: string];
   join: [phrase: string, relay: string];
-  'export-first': [];
   copy: [];
 }>();
+const { run } = useCommand();
 
 const WAYS = [
   { way: 'sync', title: 'Sync this account', note: 'Keep what’s on this device and sync it to your other devices through a relay.', icon: 'sync', key: '1' },
@@ -64,7 +65,7 @@ useKeymap({
     first: on('choose', () => emit('choose', 'sync')),
     second: on('choose', () => emit('choose', 'join')),
     copy: on('phrase', () => emit('copy')),
-    exportFirst: () => (props.page === 'join' && replaces.value ? () => emit('export-first') : undefined),
+    exportFirst: () => (props.page === 'join' && replaces.value ? () => run('data.export', {}) : undefined), // [EXP-01] ADR 164
   }),
 });
 
@@ -133,7 +134,7 @@ watch(() => props.page, async (page) => {
 
         <div class="sd-actions">
           <button v-if="page === 'phrase'" type="button" class="dialog-button sd-left" :title="withKey('Copy', keyText('Mod+C'))" @click="emit('copy')">Copy <kbd>{{ keyText('Mod+C') }}</kbd></button>
-          <button v-if="page === 'join' && replaces" type="button" class="dialog-button sd-left" :title="withKey('Export first', keyText('Mod+E'))" @click="emit('export-first')">Export first <kbd>{{ keyText('Mod+E') }}</kbd></button>
+          <CommandButton v-if="page === 'join' && replaces" v-slot="{ keys }" command="data.export" label="Export first" class="dialog-button sd-left">Export first <kbd>{{ keys }}</kbd></CommandButton>
           <button type="button" class="dialog-button" :title="withKey(backLabel, escape)" @click="emit('back')">{{ backLabel }} <kbd>{{ escape }}</kbd></button>
           <button ref="mainButton" type="button" class="dialog-button" :class="page === 'join' && replaces ? 'button-danger' : 'button-primary'" :title="withKey(mainLabel, enter)" @click="next">{{ mainLabel }} <kbd>{{ enter }}</kbd></button>
         </div>

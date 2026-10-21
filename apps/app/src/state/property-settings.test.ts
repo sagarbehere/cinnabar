@@ -40,7 +40,7 @@ describe('Settings → Properties (R-122, ADR 112)', () => {
     await store.idle();
     await store.settings.actions.previewType(zone, 'number');
     expect(store.state.settings.preview).not.toBeNull();
-    await store.settings.actions.changeType(zone, 'number', true);
+    await store.run('property.changeType', { id: zone, type: 'number', convert: true });
     await store.idle();
     expect(store.state.settings.preview).toBeNull(); // the refresh asks again; the type is number now, so nothing is left to ask
     expect(faults).toEqual([]);
@@ -49,10 +49,10 @@ describe('Settings → Properties (R-122, ADR 112)', () => {
   it('[PROP-24] New property twice makes two properties with two keys, each selected in turn', async () => {
     const { store, faults } = await createTestStore();
     await store.openSettings('properties');
-    await store.settings.actions.create();
+    await store.run('property.create', { type: 'text' });
     await store.idle();
     const first = store.settings.selectedPropertyKey.value;
-    await store.settings.actions.create();
+    await store.run('property.create', { type: 'text' });
     await store.idle();
     const second = store.settings.selectedPropertyKey.value;
     expect(first).not.toBeNull();

@@ -61,7 +61,7 @@ const viewColumns = (v: ViewInput) => {
 
 /**
  * Creates a view, on the default chips unless it says otherwise ([PROP-14], ADR 100). `pinned` is
- * required: the app pins what it creates, the agent only when asked (N3, [AGENT-13]).
+ * required: the app's new view as its editor's switch says, on to start with ([VIEW-16]); the agent's only when asked (N3, [AGENT-13]).
  */
 export async function createView(tx: Tx, ctx: CoreContext, schema: Schema, input: ViewInput & { pinned: boolean }): Promise<string> {
   checkView(schema, input);

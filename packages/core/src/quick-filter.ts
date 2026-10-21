@@ -1,5 +1,5 @@
 // [UI-59] Reading what is typed into the quick filter (ADR 030).
-import { isAll, parseFilter, type Filter, type SchemaContext } from '@cinnabar/filter';
+import { isAll, normalizeTag, parseFilter, type Filter, type SchemaContext } from '@cinnabar/filter';
 import { NEW_VIEW, type View } from './views';
 
 export type QuickFilterReading =
@@ -44,5 +44,5 @@ export interface QuickViewStart {
 export const savedQuickView = (from: View, quick: { text: string; applied: Filter }): QuickViewStart =>
   ({ from, name: `${from.name} · ${quick.text.trim()}`, filter: narrowed(from.filter, quick.applied), drop_rules: [], pinned: NEW_VIEW.pinned });
 
-/** [UI-66] A tag's tasks, as the quick filter holds them (`#work`). */
-export const tagFilter = (tag: string): Filter => ({ field: 'tags', op: 'contains', value: tag });
+/** [UI-66] A tag's tasks, as the quick filter holds them: the node the parser makes of `#work`, the tag normalised as it does. */
+export const tagFilter = (tag: string): Filter => ({ field: 'tags', op: 'contains', value: normalizeTag(tag) });

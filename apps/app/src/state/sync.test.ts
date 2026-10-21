@@ -121,9 +121,9 @@ describe('the sync status (ADR 143)', () => {
 describe('pausing and removing sync (ADR 145)', () => {
   it('[UI-78] the switch pauses: the pause is kept, the connection closed, the status paused; on resumes through the relay', async () => {
     const { store, account, localState } = await dialogStore({ relay: 'wss://sync.example.com' });
-    await store.sync.actions.setSyncOn(false);
+    await store.runControl('sync.pause', {});
     expect([store.state.sync.paused, await readSync(localState), account.calls, store.sync.shown.value.tone]).toEqual([true, { relay: 'wss://sync.example.com', paused: true }, ['disconnect'], 'paused']);
-    await store.sync.actions.setSyncOn(true);
+    await store.runControl('sync.resume', {});
     expect([store.state.sync.paused, await readSync(localState), account.calls]).toEqual([false, { relay: 'wss://sync.example.com', paused: false }, ['disconnect', 'sync wss://sync.example.com']]);
   });
 

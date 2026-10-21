@@ -67,7 +67,6 @@ export function tagList(d: TagListDeps) {
         field: (problem) => (s.tagError = problem), after: () => (s.selectedTag = normalizeTag(to)), always: () => settle(),
       });
     },
-    show: (tag: string) => d.run('tag.show', { tag }),
   };
   d.onRefresh(async () => {
     if (showsTags(d.state)) await load(); // R-11

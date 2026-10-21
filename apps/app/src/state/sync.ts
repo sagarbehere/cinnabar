@@ -72,7 +72,6 @@ export function createSync(d: SyncDeps) {
     }, 'Check the relay'),
     start: (relay: string) => d.runThen('sync.start', { relay }, { field: setError }),
     join: (phrase: string, relay: string) => d.runThen('sync.join', { phrase, relay }, { field: setError }),
-    exportFirst: () => d.run('data.export'), // [EXP-01]
     copyPhrase: () => copyNow(d, d.account.phrase, PHRASE_COPIED, 'Copy the recovery phrase'),
     /** [UI-80] ADR 149: Add a device's *Copy*: the code's own text, which Join takes pasted. */
     copyJoinText: () => {
@@ -127,9 +126,8 @@ function copyNow(d: SyncDeps, text: string, done: string, name: string) {
 /** Settings → Sync's own controls, at their key or click. */
 function settingsActions(d: SyncDeps) {
   return {
-    /** [UI-78] The switch: on resumes, off pauses. */
-    setSyncOn: (on: boolean) => d.run(on ? 'sync.resume' : 'sync.pause'),
     /** [UI-79] The question's answers. */
+    // arch-exception(command-wrapper-action): a question's answer; ConfirmDialog's choices are values, not commands (ADR 164)
     removeSync: () => d.run('sync.remove', { confirmed: true }),
     keepSyncing: () => d.post(() => void (d.state.sync.removeAsk = false), 'Keep syncing'),
     /** [UI-80] Add a device's steps: its UI state, queued after what was pressed before them (ADR 053). */

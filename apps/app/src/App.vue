@@ -262,15 +262,9 @@ async function rename(id: string, edit: Changed<RowEdit>) {
       @device-name-reset="store.settings.actions.deviceNameReset()"
       @section="(k) => store!.openSettings(k)"
       @close="closeScreen"
-      @week-start="(d) => store!.settings.actions.weekStart(d)"
-      @theme="(theme) => store!.run('settings.setTheme', { theme })"
-      @export="store.settings.actions.exportData()"
-      @import="(f, m) => store!.settings.actions.importData(f, m)"
       :keep="store.settings.keep.value"
       :version="versionText(BUILD)"
       :views="store.settings.views.value"
-      @view-edit="(id) => store!.settings.viewActions.edit(id)"
-      @view-pin="(id, on) => store!.settings.viewActions.pin(id, on)"
       :selected-view-id="store.state.settings.selectedViewId"
       @view-select="(id) => store!.settings.selectView(id)"
       :tags="store.state.tags"
@@ -282,11 +276,8 @@ async function rename(id: string, edit: Changed<RowEdit>) {
       :account-id="store.sync.accountId"
       @copy-owner-id="store.sync.actions.copyOwnerId()"
       :paused="store.state.sync.paused"
-      @sync-on="(on) => store!.sync.actions.setSyncOn(on)"
       @tag-select="(t) => store!.settings.tagActions.select(t)"
       @tag-rename="(f, t, m) => store!.settings.tagActions.rename(f, t, m)"
-      @tag-show="(t) => store!.settings.tagActions.show(t)"
-      @view-new="store.settings.viewActions.create()"
     >
       <template #properties>
         <PropertySettings
@@ -298,15 +289,10 @@ async function rename(id: string, edit: Changed<RowEdit>) {
           :key-confirm="store.state.settings.keyConfirm"
           :builtin-inherited="store.settings.builtinInherited.value"
           @select="(id) => store!.settings.actions.select(id)"
-          @create="store.settings.actions.create()"
-          @update="(id, e) => store!.settings.actions.update(id, e)"
           @rename="(id, n) => store!.settings.actions.rename(id, n)"
           @rename-confirm="(id, n) => store!.settings.actions.rename(id, n, true)"
           @rename-cancel="store!.settings.actions.cancelKeyTakeover()"
           @preview-type="(id, t) => store!.settings.actions.previewType(id, t)"
-          @change-type="(id, t, c) => store!.settings.actions.changeType(id, t, c)"
-          @set-inherited="(f, on) => store!.settings.actions.setInherited(f, on)"
-          @set-p="(id, on) => store!.settings.actions.setP(id, on)"
         />
       </template>
     </SettingsScreen>
@@ -468,7 +454,7 @@ async function rename(id: string, edit: Changed<RowEdit>) {
     :page="store.state.sync.dialog.page" :phrase="store.sync.phrase" :tasks="store.state.sync.dialog.tasks" :error="store.state.sync.dialog.error"
     @choose="(way) => store!.sync.actions.choose(way)" @back="store!.sync.actions.back()" @continue="(relay) => store!.sync.actions.checkRelay(relay)"
     @start="(relay) => store!.sync.actions.start(relay)" @join="(phrase, relay) => store!.sync.actions.join(phrase, relay)"
-    @export-first="store!.sync.actions.exportFirst()" @copy="store!.sync.actions.copyPhrase()"
+    @copy="store!.sync.actions.copyPhrase()"
   />
   <DragOverlay v-if="store?.dragView.value" :ghost="store.dragView.value.ghost" :callout="store.dragView.value.callout" :hint="store.dragView.value.hint" />
   <Toast

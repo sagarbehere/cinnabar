@@ -179,10 +179,19 @@ export function createEditor(d: EditorDeps) {
   /** [UI-21] The properties the view editor offers as chips, the default ones marked (ADR 100). */
   const chipOptions = computed(() => chipChoices(d.schema.value?.properties ?? []));
 
-  /** The commands' ways into the editor (`UiActions`): a view, or a new one; [UI-59] a new one from core's `savedQuickView`, with the view's settings. */
+  /**
+   * The commands' ways into the editor (`UiActions`): a view, or a new one; [UI-59] a new one from core's `savedQuickView`, with
+   * the view's settings. ADR 164: run from Settings → Views, Save and Cancel go back there ([UI-58]), and a view that isn't open
+   * opens first, as the sidebar's menu opens it ([UI-57]).
+   */
+  const fromHere = (): { returnTo?: 'settings' } => (state.screen === 'settings' ? { returnTo: 'settings' } : {});
   const ui: Pick<UiActions, 'openViewEditor' | 'openNewView'> = {
-    openViewEditor: (viewId, tab) => openViewEditor(viewId, tab ? { tab } : {}),
-    openNewView: ({ from, ...start }) => openViewEditor(null, { draft: { ...draftOf(from), ...start } }),
+    openViewEditor: async (viewId, tab) => {
+      const back = fromHere();
+      if (viewId && viewId !== state.viewId) await d.openView(viewId);
+      await openViewEditor(viewId, { ...(tab ? { tab } : {}), ...back });
+    },
+    openNewView: ({ from, ...start }) => openViewEditor(null, { draft: { ...draftOf(from), ...start }, ...fromHere() }),
   };
 
   return {

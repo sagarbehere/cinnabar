@@ -102,7 +102,7 @@
 | [098](098-a-view-that-needs-repair-shows-its-problem.md) | A view that needs repair shows its problem, and opens in the editor to be fixed | accepted |
 | [099](099-the-view-editor-owns-its-draft.md) | The view editor's draft lives in one state module (R-11 d) | accepted; amended by 126 |
 | [100](100-a-view-shows-default-or-chosen-chips.md) | A view shows the default chips or its own (R-11 e) | accepted |
-| [101](101-one-command-per-control.md) | One command per control; commands for the theme and for closing the pane (R-19) | accepted; amended by 104; amended by 132 |
+| [101](101-one-command-per-control.md) | One command per control; commands for the theme and for closing the pane (R-19) | accepted; amended by 104; amended by 132; amended by 164 |
 | [102](102-keyboard-scopes.md) | Keyboard scopes: one dispatcher, a stack of scopes, every key in the registry's notation (R-25) | accepted; amended by 105 |
 | [103](103-changed-components-snapshots-rerecorded.md) | A changed component's snapshots are compared strictly before a commit | accepted; amended by 110; superseded by 134 |
 | [104](104-confirm-button-and-danger-commands.md) | One two-step button, and a destructive command's look declared on the command (R-26) | accepted; amended by 132 |
@@ -128,7 +128,7 @@
 | [124](124-readers-tolerate-what-they-cant-use.md) | Readers tolerate what they can't use: settings, sorts, order keys, option colours | accepted; decision 1 built |
 | [125](125-property-commands-by-id.md) | Property commands are addressed by id | accepted; built; amended 2026-10-20 (values by id, Q69) |
 | [126](126-edits-send-what-changed.md) | Edits send what changed | accepted; built |
-| [127](127-screens-in-the-lists-place.md) | Screens in the list's place, the sidebar's right-click, and screen switches in the queue | accepted; built |
+| [127](127-screens-in-the-lists-place.md) | Screens in the list's place, the sidebar's right-click, and screen switches in the queue | accepted; built; amended by 164 |
 | [128](128-the-home-time-zone.md) | The home time zone: one synced setting, the agent's "today", and every context given its clock | accepted |
 | [129](129-the-agents-tool-contract.md) | The agent's tools: list changes as deltas, unknown fields refused, ids everywhere, a SQL expression | accepted |
 | [130](130-the-relay-belongs-to-the-build.md) | The relay belongs to the build: onboarding doesn't ask for one, and the CSP names its host | accepted; superseded by 137 |
@@ -165,6 +165,7 @@
 | [161](161-the-full-run-records-the-coverage-map-when-it-ages.md) | The full run records the coverage map when it is ten commits old (R-194) | accepted |
 | [162](162-the-tests-run-on-the-relay-that-ships.md) | The sync and chaos tests run on the relay that ships (R-196) | accepted |
 | [163](163-a-test-run-owns-its-temporary-folder.md) | A test run owns its temporary folder, and a test's folder has one maker (B-33) | accepted |
+| [164](164-every-control-names-its-command.md) | Every control names its command: switches, selects and Settings' view buttons (R-148) | accepted |
 
 ## Rules
 

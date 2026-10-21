@@ -10,17 +10,12 @@ import SettingsBox from './SettingsBox.vue';
 import SettingsList from './SettingsList.vue';
 import SettingsItem from './SettingsItem.vue';
 import SettingsPanel from './SettingsPanel.vue';
-import Switch from './Switch.vue';
+import CommandSwitch from './CommandSwitch.vue';
 import type { SettingsViewGroup } from '../logic/screens';
 
 
 const props = defineProps<{ views: SettingsViewGroup[]; selectedId: string | null }>();
-const emit = defineEmits<{
-  select: [id: string];
-  new: [];
-  edit: [id: string];
-  pin: [id: string, pinned: boolean];
-}>();
+const emit = defineEmits<{ select: [id: string] }>();
 const { titleOf } = useCommand();
 
 const yours = computed(() => props.views.filter((g) => !g.builtin));
@@ -41,7 +36,7 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
           <span class="name">{{ v.name }}</span><span v-if="!v.pinned" class="off">not in sidebar</span>
         </SettingsItem>
       </template>
-      <button type="button" class="link" @click="emit('new')"><Icon name="plus" :size="16" />New view</button>
+      <CommandButton command="view.new" label="New view" class="link"><Icon name="plus" :size="16" />New view</CommandButton>
       <div class="section section-label">Built-in</div>
       <SettingsItem v-for="v in builtins" :key="v.id" :active="v.id === selected?.id" :data-id="v.id" @click="emit('select', v.id)">
         <span class="name">{{ v.name }}</span><span v-if="!v.pinned" class="off">not in sidebar</span>
@@ -57,11 +52,11 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
         <div class="filter">{{ selected.summary }}</div>
       </div>
       <label class="pin">
-        <Switch :checked="selected.pinned" :label="`${selected.name} in sidebar`" @change="emit('pin', selected.id, $event)" />
+        <CommandSwitch :checked="selected.pinned" :label="`${selected.name} in sidebar`" on="view.pin" off="view.unpin" :view="selected.id" />
         <span>In sidebar</span>
         <span v-if="selected.pinned && selected.where" class="where">{{ selected.where }}</span>
       </label>
-      <button type="button" class="button" @click="emit('edit', selected.id)">Edit view…</button>
+      <CommandButton v-slot="{ label }" command="view.edit" class="button" :view="selected.id">{{ label }}</CommandButton>
 
       <div class="boxes">
         <SettingsBox v-if="selected.builtin" title="Reset view">

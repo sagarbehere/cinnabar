@@ -117,7 +117,7 @@ describe('the quick filter (ADR 112)', () => {
   it('[UI-66] [UI-65] a tag’s tasks from Settings → Tags: its Show runs in place, then the list takes Settings’ place', async () => {
     const { store, titles } = await allTasks();
     await store.openSettings('tags');
-    await store.settings.tagActions.show('travel');
+    await store.run('tag.show', { tag: 'travel' });
     expect([store.state.screen, store.view.value?.name]).toEqual(['list', 'All tasks']);
     expect(titles()).toEqual(['Plan trip']);
   });

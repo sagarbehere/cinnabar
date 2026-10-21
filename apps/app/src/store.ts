@@ -188,8 +188,8 @@ export async function createAppStore(o: AppOptions) {
   const keeping = createKeeping({ state, post, keeping: o.keeping, localState: o.localState });
   const updates = createUpdates({ state, post, updates: o.updates });
   const settings = createSettings({
-    state, core, schema: () => schema.value, showScreen, post, run, runThen, enqueue, listCursor, openView, openViewEditor, jumpKey,
-    runControl, tags: { load: loadTags, move: moveTag }, readKeeping: keeping.read, onRefresh,
+    state, core, schema: () => schema.value, showScreen, post, run, runThen, enqueue, listCursor, jumpKey,
+    tags: { load: loadTags, move: moveTag }, readKeeping: keeping.read, onRefresh,
   });
   const sync = createSync({ state, core, post, run, runThen, localState: o.localState, account: o.account, toast: (text) => toasts.show(text), openSettings: settings.open, askToKeep: keeping.ask, onRefresh, ...(o.timings?.lostGraceMs ? { lostGraceMs: o.timings.lostGraceMs } : {}) });
 
@@ -251,7 +251,7 @@ export async function createAppStore(o: AppOptions) {
     ...queuedScreens({ enqueue, openViewEditor, closeScreen: () => closeScreenAtItsTurn(state, closeScreen), openSettings: settings.open, openHelp }), themePreference: computed(() => o.theme.preference), // [UI-22] read from its host, never copied (R-11)
     // Settings: its actions, Settings → Views' rows and highlight, Tags' actions, Properties' list and selection (R-86).
     settings: {
-      actions: settings.actions, views: settings.settingsViews, viewActions: settings.viewActions, selectView: settings.selectView, tagActions, keep: keeping.shown,
+      actions: settings.actions, views: settings.settingsViews, selectView: settings.selectView, tagActions, keep: keeping.shown,
       editableProperties: settings.editableProperties, selectedPropertyKey: settings.selectedPropertyKey, builtinInherited: settings.builtinInherited,
     },
     sync: { actions: sync.actions, phrase: sync.phrase, accountId: sync.accountId, shown: sync.shown, deviceCode: sync.deviceCode }, // [UI-23] [UI-76] [UI-77] [UI-80]

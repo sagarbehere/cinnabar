@@ -94,9 +94,9 @@ describe('back from a screen (ADR 127, R-77)', () => {
   it('[CMD-51] [UI-58] the view editor opened from Settings → Views comes back there; closing the Trash clears its selection', async () => {
     const { store, core, faults } = await createTestStore();
     await store.openSettings('views');
-    await store.settings.viewActions.edit(store.state.views[0]!.id);
+    await store.runControl('view.edit', { view: store.state.views[1]!.id }); // Edit view… on a view that isn't open: it opens first ([UI-58])
     await store.idle();
-    expect(store.state.screen).toBe('editor');
+    expect([store.state.screen, store.state.viewId, store.state.editor?.viewId]).toEqual(['editor', store.state.views[1]!.id, store.state.views[1]!.id]);
     await store.closeScreen();
     expect([store.state.screen, store.state.settings.section]).toEqual(['settings', 'views']);
     const ids = [await core.task({ title: 'Old plan', inbox: true })];

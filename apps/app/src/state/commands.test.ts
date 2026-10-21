@@ -108,14 +108,14 @@ describe('the command runner (ADR 112)', () => {
     expect(JSON.parse(files[0]!.text)).toMatchObject({ tables: expect.any(Object) });
   });
 
-  it('[EXP-08] a chosen file is handed to the import as its text: one that isn’t JSON is refused in core’s words (R-74)', async () => {
+  it('[EXP-08] the import takes a file’s text: one that isn’t JSON is refused in core’s words (R-74)', async () => {
     const { store } = await inboxSelected(['Plan trip']);
-    await store.settings.actions.importData(new File(['not an export'], 'notes.txt'), 'merge');
+    await store.run('data.import', { text: 'not an export', mode: 'merge' });
     expect(store.state.toast?.message).toBe('This isn’t an export from this app (or it’s from a newer version).');
     const files: string[] = [];
     const { store: source } = await inboxSelected(['Book train'], { download: (_, text) => void files.push(text) });
     await source.run('data.export');
-    await store.settings.actions.importData(new File([files[0]!], 'export.json'), 'merge');
+    await store.run('data.import', { text: files[0]!, mode: 'merge' });
     expect(store.state.toast?.message).toMatch(/^Merged: 1 added/);
   });
 

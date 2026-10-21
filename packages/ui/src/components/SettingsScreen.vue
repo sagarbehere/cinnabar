@@ -5,13 +5,13 @@ import { DEVICE_NAME_KEYS, KEEP_TITLE, OWNER_ID_NOTE, SYNC_SETTINGS_KEYS, type K
 import { WEEKDAY_NAMES } from '@cinnabar/filter';
 import { nextTick, ref, watch } from 'vue';
 import { useDraft } from '../logic/draft';
-import { useKeyHint, useKeyText, withKey } from '../logic/key-hints';
+import { useCommand, useKeyHint, useKeyText, withKey } from '../logic/key-hints';
 import { bindKeys, useFieldKeys, useKeymap } from '../logic/keymap';
 import { THEME_CHOICES, type ThemePreference } from '../logic/theme';
 import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
 import SettingsBox from './SettingsBox.vue';
-import Switch from './Switch.vue';
+import CommandSwitch from './CommandSwitch.vue';
 import SyncDot from './SyncDot.vue';
 import TagSettings, { type SettingsTag } from './TagSettings.vue';
 import ViewSettings from './ViewSettings.vue';
@@ -57,31 +57,22 @@ const props = defineProps<{
 const emit = defineEmits<{
   section: [section: SettingsSection];
   close: [];
-  'week-start': [day: number];
-  theme: [theme: ThemePreference];
   'device-name': [name: string];
   'device-name-reset': [];
-  export: [];
-  import: [file: File, mode: 'merge' | 'empty'];
-  'view-edit': [id: string];
-  'view-pin': [id: string, pinned: boolean];
   'view-select': [id: string];
-  /** [UI-74] ↑ ↓ in the Views or Tags list. */
-  'view-new': [];
   'tag-select': [tag: string];
   'tag-rename': [from: string, to: string, merge: boolean];
-  'tag-show': [tag: string];
   /** [UI-77] *Copy* beside the owner id, or its key (`SYNC_SETTINGS_KEYS`). */
   'copy-owner-id': [];
-  /** [UI-78] The switch *Sync on this device*: on resumes, off pauses. */
-  'sync-on': [on: boolean];
 }>();
 
-function onImport(e: Event, mode: 'merge' | 'empty') {
+// ADR 164: the selects and the file choosers run their commands with what was chosen.
+const { run } = useCommand();
+async function onImport(e: Event, mode: 'merge' | 'empty') {
   const input = e.target as HTMLInputElement;
   const file = input.files?.[0];
-  if (file) emit('import', file, mode);
   input.value = '';
+  if (file) run('data.import', { args: { text: await file.text(), mode } }); // [EXP-08] core reads it
 }
 const hint = useKeyHint(); // [UI-61]
 const keyText = useKeyText();
@@ -123,7 +114,7 @@ function resetName() {
 function onTheme(e: Event) {
   const value = (e.target as HTMLSelectElement).value;
   const choice = THEME_CHOICES.find((c) => c.value === value); // the menu offers only these
-  if (choice) emit('theme', choice.value);
+  if (choice) run('settings.setTheme', { args: { theme: choice.value } });
 }
 </script>
 
@@ -156,7 +147,7 @@ function onTheme(e: Event) {
       <div v-else-if="section === 'general'" class="panel">
         <label class="row">
           <span>Week starts on</span>
-          <select :value="weekStart" aria-label="Week starts on" @change="emit('week-start', Number(($event.target as HTMLSelectElement).value))">
+          <select :value="weekStart" aria-label="Week starts on" @change="run('settings.setWeekStart', { args: { day: Number(($event.target as HTMLSelectElement).value) } })">
             <option v-for="(d, i) in WEEKDAY_NAMES" :key="d" :value="i + 1">{{ d }}</option>
           </select>
         </label>
@@ -187,20 +178,19 @@ function onTheme(e: Event) {
       <ViewSettings
         v-else-if="section === 'views'"
         :views="views ?? []" :selected-id="selectedViewId ?? null"
-        @select="(id) => emit('view-select', id)" @new="emit('view-new')" @edit="(id) => emit('view-edit', id)"
-        @pin="(id, on) => emit('view-pin', id, on)"
+        @select="(id) => emit('view-select', id)"
       />
 
       <TagSettings
         v-else-if="section === 'tags'"
         :tags="tags ?? []" :selected="selectedTag ?? null" :views="tagViews ?? []" :error="tagError ?? null"
-        @select="(t) => emit('tag-select', t)" @rename="(f, t, m) => emit('tag-rename', f, t, m)" @show="(t) => emit('tag-show', t)"
+        @select="(t) => emit('tag-select', t)" @rename="(f, t, m) => emit('tag-rename', f, t, m)"
       />
 
       <div v-else-if="section === 'data'" class="panel">
         <div class="row">
           <span>Export</span>
-          <button type="button" class="button" @click="emit('export')">Export all data as JSON</button>
+          <CommandButton command="data.export" label="Export all data as JSON" class="button">Export all data as JSON</CommandButton>
         </div>
         <p class="note">Everything, including what’s in the Trash. Works offline. Keep it as a backup.</p>
         <!-- The browser's own file inputs don't look or act like buttons: a real button opens the hidden input. -->
@@ -231,7 +221,7 @@ function onTheme(e: Event) {
         <template v-if="relay">
           <div class="row">
             <span>Sync on this device</span>
-            <Switch :checked="!paused" label="Sync on this device" @change="(on) => emit('sync-on', on)" />
+            <CommandSwitch :checked="!paused" label="Sync on this device" on="sync.resume" off="sync.pause" />
           </div>
           <div class="row">
             <span>Status</span>

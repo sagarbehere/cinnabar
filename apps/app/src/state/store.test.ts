@@ -102,7 +102,7 @@ describe('the surface waits its turn (ADR 127 decision 3, R-78)', () => {
     };
     const screen = () => store.state.screen;
     await atItsTurn(() => store.openSettings('views'), screen, 'settings');
-    await atItsTurn(() => store.settings.viewActions.create(), screen, 'editor'); // "New view"
+    await atItsTurn(async () => void (await store.runControl('view.new', {})), screen, 'editor'); // "New view"
     await atItsTurn(() => store.closeScreen(), screen, 'settings');
     await atItsTurn(() => store.openHelp('keys'), screen, 'help');
     await atItsTurn(() => store.closeScreen(), screen, 'list');
@@ -124,7 +124,7 @@ describe('the surface waits its turn (ADR 127 decision 3, R-78)', () => {
     const before = store.settings.editableProperties.value.map((p) => p.id);
 
     const release = hold();
-    const made = [store.settings.actions.create(), store.settings.actions.create()];
+    const made = [store.run('property.create', { type: 'text' }), store.run('property.create', { type: 'text' })];
     release();
     await Promise.all(made);
     await store.idle();
