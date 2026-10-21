@@ -81,6 +81,16 @@ test.describe('quick filter', () => {
     await expect(row(page, 'Send invoice')).toHaveCount(0);
   });
 
+  test('[UI-59] Save as view by keyboard: the palette offers it while the bar holds a filter (R-148, Q75)', async ({ app: page }) => {
+    await filterBy(page, '#calls');
+    await page.keyboard.press('ArrowDown'); // into the list, the bar still open
+    await page.keyboard.press(`${mod}+k`);
+    await pickerOpen(page, 'Command palette');
+    await page.keyboard.type('Save as view');
+    await page.keyboard.press('Enter');
+    await expect(viewEditor(page, 'new').getByRole('textbox', { name: 'View name' })).toHaveValue('Today · #calls');
+  });
+
   test('[UI-59] a task that stops matching the typed filter lingers, marked as hidden by it', async ({ page }) => {
     await openApp(page, { linger: lingerMs(1500) });
     await filterBy(page, '#calls');

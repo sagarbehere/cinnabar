@@ -114,7 +114,7 @@ describe('the surface waits its turn (ADR 127 decision 3, R-78)', () => {
     expect(store.state.quick?.text).toBe('#calls'); // the field's own text, at once: a re-render keeps what was typed
     await typed;
     await atItsTurn(() => store.quick.type('#errands'), () => JSON.stringify(store.state.quick?.applied), JSON.stringify({ field: 'tags', op: 'contains', value: 'errands' }));
-    await atItsTurn(() => store.quick.save(), screen, 'editor'); // "Save as view"
+    await atItsTurn(() => store.run('view.saveQuickFilter'), screen, 'editor'); // "Save as view"
     expect(faults).toEqual([]);
   });
 

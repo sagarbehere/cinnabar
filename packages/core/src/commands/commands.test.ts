@@ -656,10 +656,12 @@ describe('task commands', () => {
 });
 
 describe('view commands', () => {
-  it('[VIEW-16] a view made in the app starts in the sidebar: New view and Pin as view', async () => {
+  it('[VIEW-16] a view made in the app starts in the sidebar, unless the new view’s editor switched it off: New view and Pin as view', async () => {
     const events = await run('view.save', { view: { name: 'Errands', filter: { all: [] } } });
     const created = events.find((e) => e.type === 'created') as { id: string };
     expect((await getView(t.ctx, created.id)).pinned).toBe(true);
+    const unpinned = (await run('view.save', { view: { name: 'Later', filter: { all: [] }, pinned: false } })).find((e) => e.type === 'created') as { id: string };
+    expect((await getView(t.ctx, unpinned.id)).pinned).toBe(false); // the new view's editor switched it off
     const task = await t.task({ title: 'Garden' });
     const pinned = await runOp(t, pinTaskAsView, { taskId: task, groupId: null });
     expect((await getView(t.ctx, pinned)).pinned).toBe(true);

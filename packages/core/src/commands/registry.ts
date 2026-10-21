@@ -1,12 +1,13 @@
 // The command registry: every user action is a command; shortcuts, the palette, menus and
 // context menus are all built from it ([CMD-01], [CMD-03], [CMD-04], ADR 013).
-import type { DateField, PropId } from '@cinnabar/filter';
+import type { DateField, Filter, PropId } from '@cinnabar/filter';
 import type { CoreContext } from '../context';
 import type { LoadedProperties } from '../property-for-p';
 import type { Schema } from '../query';
 import type { ExportFile, ImportResult } from '../export';
 import type { ViewApplyResult } from '../into-view';
 import type { View } from '../views';
+import type { QuickViewStart } from '../quick-filter';
 import type { KeepState } from '../keeping';
 import type { UpdateState } from '../updates';
 import type { SubtasksQuestion } from './task-words';
@@ -61,6 +62,8 @@ export interface UiActions {
   openQuickFilter: () => void | Promise<void>;
   /** Open the view editor on a view (or a new one), optionally on one tab. */
   openViewEditor: (viewId: string | null, tab?: 'builder' | 'text') => void | Promise<void>;
+  /** [UI-59] Open the view editor on a new view that starts from these (`savedQuickView`). */
+  openNewView: (start: QuickViewStart) => void | Promise<void>;
   /** Open Settings, optionally on one section, and with a field focused ([CMD-48]: this device's name). */
   openSettings: (section?: 'general' | 'views' | 'properties' | 'tags' | 'data' | 'sync', focus?: 'device-name') => void | Promise<void>;
   /** [UI-23] Open the sync dialog, over Settings → Sync (ADR 139). */
@@ -128,6 +131,8 @@ export interface CommandContext {
   branch?: { id: string; state: 'open' | 'done' | 'trash' | 'gone'; title: string };
   /** [CMD-50] Whether the side pane shows something. */
   pane?: boolean;
+  /** [UI-59] The quick filter while its bar is open: what is typed, and the filter it reads as (none until one does). */
+  quick?: { text: string; applied: Filter | null };
   /** [CMD-32] Present while the Trash is open: the task of its selected row, if any. */
   trash?: { selected: string | null };
   /** [UI-74] [CMD-51] `false` when the screen shows no list for ↑ ↓ to move in (Help, the view editor, Settings → General, Data and Sync). */

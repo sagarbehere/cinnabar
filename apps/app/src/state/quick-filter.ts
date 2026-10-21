@@ -1,9 +1,8 @@
 // The quick filter (ADR 112; [UI-59], ADR 030): opening it with `F`, narrowing the list while typing,
-// closing it, "Save as view", and a tag's tasks ([UI-66]).
-import { builtinViewId, quickFilterNote, readQuickFilter, sameJson, type CoreContext, type Schema, type View } from '@cinnabar/core';
-import { formatFilter, type Filter } from '@cinnabar/filter';
-import { draftOf, type EditorTab, type ViewDraft } from '@cinnabar/ui/logic';
-import type { ComputedRef, ShallowRef } from 'vue';
+// closing it, and a tag's tasks ([UI-66]); "Save as view" is core's command (`view.saveQuickFilter`).
+import { builtinViewId, quickFilterNote, readQuickFilter, sameJson, tagFilter, type CoreContext, type Schema } from '@cinnabar/core';
+import { formatFilter } from '@cinnabar/filter';
+import type { ShallowRef } from 'vue';
 import type { Runner } from '../runner';
 import type { AppState } from './app-state';
 
@@ -11,13 +10,11 @@ export interface QuickFilterDeps {
   state: AppState;
   core: CoreContext;
   schema: ShallowRef<Schema | null>;
-  view: ComputedRef<View | undefined>;
   enqueue: Runner['enqueue'];
   loadOutline: () => Promise<void>;
   /** Back to the list, what belonged to it gone (`screens.ts`, ADR 127). */
   toList: () => void;
   openView: (id: string) => Promise<void>;
-  openViewEditor: (viewId: string | null, o?: { tab?: EditorTab; draft?: ViewDraft }) => Promise<void>;
 }
 
 export function createQuickFilter(d: QuickFilterDeps) {
@@ -56,13 +53,6 @@ export function createQuickFilter(d: QuickFilterDeps) {
       state.quick = null;
       if (had) await d.loadOutline();
     }, 'Show the list'),
-    /** A new view: this view's filter and the typed one, with this view's display settings. */
-    save: () => d.enqueue(async () => { // ADR 127: the editor opens at its turn, on the view and text as they are then
-      const v = d.view.value;
-      const q = state.quick;
-      if (!v || !q?.applied) return;
-      await d.openViewEditor(null, { draft: { ...draftOf(v), name: `${v.name} · ${q.text.trim()}`, filter: { all: [v.filter, q.applied] }, drop_rules: [], pinned: true } });
-    }, 'Save as view'),
   };
 
   /** [UI-66] A tag's tasks: All tasks quick-filtered to the tag, or the open view when All tasks is gone. */
@@ -73,7 +63,7 @@ export function createQuickFilter(d: QuickFilterDeps) {
     const all = builtinViewId(d.core, 'all');
     if (state.views.some((v) => v.id === all) && state.viewId !== all) await d.openView(all);
     // Set directly, not through quick.type: this runs inside a command's job, and code inside a job never enqueues (ADR 053).
-    const applied: Filter = { field: 'tags', op: 'contains', value: tag };
+    const applied = tagFilter(tag);
     // The keys stay with the list: the field doesn't take the focus (0).
     state.quick = { text: formatFilter(applied, s.filter), applied, note: null, why: null, focus: state.quick?.focus ?? 0 }; // `#work`
     await d.loadOutline();

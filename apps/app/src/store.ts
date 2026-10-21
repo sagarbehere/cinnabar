@@ -153,14 +153,14 @@ export async function createAppStore(o: AppOptions) {
     state, titleOf, keyOf, viewCommands: () => registry.available(context({ ...now(), selection: [] })).map((c) => c.id),
   });
   // [UI-20] [UI-21] [UI-67] (`state/editor.ts`)
-  const { leaveEditor, openFromSidebar, editorLeave, openViewEditor, saveView, chipOptions, editorSession } = createEditor({
+  const { leaveEditor, openFromSidebar, editorLeave, openViewEditor, saveView, chipOptions, editorSession, ui: editorUi } = createEditor({
     state, core, schema, enqueue, runThenNow, closeScreen, showScreen, toList, openView, showProblem, onRefresh,
   });
   /** [UI-57] A right-click on a sidebar view opens it as a click does ([UI-67] included), and the menu then acts on it (Q50, ADR 127). */
   const onViewContext = (id: string) => (id !== state.viewId || state.screen !== 'list' ? openFromSidebar(id) : undefined);
   // [UI-59] [UI-66] ADR 030 (`state/quick-filter.ts`)
   const { quick, open: openQuickFilter, focusRequests: quickFocus, showTag } = createQuickFilter({
-    state, core, schema, view, enqueue, loadOutline, toList, openView, openViewEditor,
+    state, core, schema, enqueue, loadOutline, toList, openView,
   });
   // (`state/pickers.ts`)
   const { openPicker, openFor, pickerProps, onPick } = createPickers({
@@ -218,7 +218,7 @@ export async function createAppStore(o: AppOptions) {
     openHelp: (page) => leaveEditor(() => openHelp(page)),
     openTrash: () => leaveEditor(openTrash),
     promptNewTask: (kind) => startEntry(kind, t.selection),
-    openViewEditor: (viewId, tab) => openViewEditor(viewId, tab ? { tab } : {}),
+    ...editorUi,
     openSettings: (section, focus) => leaveEditor(() => settings.open(section, focus)),
     renameDevice: async (label) => void (state.settings.device = await renameDevice(o.localState, core, label)),
     setTheme: (theme) => o.theme.set(theme), // [CMD-49]

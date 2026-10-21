@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { loadSchema, queryTasks } from './query';
-import { quickFilterNote, readQuickFilter } from './quick-filter';
-import { createTestCore } from './testing';
+import { narrowed, quickFilterNote, readQuickFilter, savedQuickView, tagFilter } from './quick-filter';
+import { builtinViewId } from './ids';
+import { getView, seedNewAccount } from './views';
+import { createDefaultRegistry } from './commands/defaults';
+import { commandContext, testCore } from './testing';
 
 describe('quick filter', () => {
   it('[UI-59] text that parses is a filter; plain words search titles; half-typed filters keep the last one', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     const s = await loadSchema(t.ctx);
     expect(readQuickFilter('', s.filter)).toEqual({ kind: 'empty' });
     expect(readQuickFilter('  ', s.filter)).toEqual({ kind: 'empty' });
@@ -17,7 +20,7 @@ describe('quick filter', () => {
   });
 
   it('[UI-59] a title search ignores case', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     await t.task({ title: 'Call Mum about Sunday' });
     await t.task({ title: 'Send invoice' });
     const s = await loadSchema(t.ctx);
@@ -29,10 +32,39 @@ describe('quick filter', () => {
 
 describe('the quick filter’s note', () => {
   it('[UI-59] says when words search titles, and when text isn’t a filter yet; nothing for a filter', async () => {
-    const s = await loadSchema(createTestCore().ctx);
+    const s = await loadSchema((await testCore()).ctx);
     expect(quickFilterNote(readQuickFilter('call mum', s.filter))).toBe('Titles containing “call mum”');
     expect(quickFilterNote(readQuickFilter('priority >=', s.filter))).toBe('Not a filter yet');
     expect(quickFilterNote(readQuickFilter('#work', s.filter))).toBeNull();
     expect(quickFilterNote(readQuickFilter('', s.filter))).toBeNull();
+  });
+});
+
+describe('what the quick filter makes (R-137)', () => {
+  it('[UI-59] the list is the view’s filter and the typed one; "Save as view" names the new view "<view> · <typed text>" and gives it no drop rules', async () => {
+    const t = await testCore();
+    await seedNewAccount(t.ctx);
+    const today = await getView(t.ctx, builtinViewId(t.ctx, 'today'));
+    const typed = { field: 'tags', op: 'contains', value: 'calls' } as const;
+    expect(narrowed(today.filter, null)).toEqual(today.filter);
+    expect(narrowed(today.filter, typed)).toEqual({ all: [today.filter, typed] });
+    expect(savedQuickView(today, { text: '  #calls ', applied: typed })).toEqual({ from: today, name: 'Today · #calls', filter: { all: [today.filter, typed] }, drop_rules: [], pinned: true });
+  });
+
+  it('[UI-66] a tag’s tasks are the tag as the quick filter holds it', () => {
+    expect(tagFilter('work')).toEqual({ field: 'tags', op: 'contains', value: 'work' });
+  });
+
+  it('[UI-59] the palette’s Save as view is offered only while the bar holds a filter, and opens the editor on what core composed (R-148, Q75)', async () => {
+    const t = await testCore();
+    await seedNewAccount(t.ctx);
+    const today = await getView(t.ctx, builtinViewId(t.ctx, 'today'));
+    const registry = createDefaultRegistry();
+    const { ctx, calls } = commandContext(t);
+    const offered = (over: object) => registry.forPalette({ ...ctx, view: today, ...over }).some((c) => c.id === 'view.saveQuickFilter');
+    const typed = { field: 'tags', op: 'contains', value: 'calls' } as const;
+    expect([offered({}), offered({ quick: { text: 'cal', applied: null } }), offered({ quick: { text: '#calls', applied: typed } })]).toEqual([false, false, true]);
+    await registry.run('view.saveQuickFilter', { ...ctx, view: today, quick: { text: '#calls', applied: typed } }, undefined);
+    expect(calls).toEqual([`new view Today · #calls ${JSON.stringify({ all: [today.filter, typed] })} from ${today.id}`]);
   });
 });

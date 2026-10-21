@@ -74,6 +74,7 @@ export interface CommandArgs {
   'view.jump.9': undefined;
   'view.edit': undefined;
   'view.new': undefined;
+  'view.saveQuickFilter': undefined;
   'view.save': { id: string; view: Changed<ViewPatch> } | { id?: undefined; view: ViewInput };
   'view.delete': undefined;
   'view.reset': undefined;

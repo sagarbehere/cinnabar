@@ -2,7 +2,7 @@
 // check that follow its draft ([UI-21], [DROP-08]), saving, and leaving it ([UI-67]).
 import {
   canonicalJson, chipChoices, displayOutline, dropRuleSamples, queryTasks, viewChips, viewNeedsRepair, viewRuleCheck,
-  type CoreContext, type Schema, type View,
+  type CoreContext, type Schema, type UiActions, type View,
 } from '@cinnabar/core';
 import { isIsoDate, type TaskRow } from '@cinnabar/filter';
 import { canSave, changedFields, changeRow, createViewEditor, draftAsView, draftOf, toViewInput, formatPaneDate, PREVIEW_DEBOUNCE_MS, previewItems, rowChips, type EditorTab, type RuleCheck, type RuleRow, type ViewDraft } from '@cinnabar/ui/logic';
@@ -179,8 +179,14 @@ export function createEditor(d: EditorDeps) {
   /** [UI-21] The properties the view editor offers as chips, the default ones marked (ADR 100). */
   const chipOptions = computed(() => chipChoices(d.schema.value?.properties ?? []));
 
+  /** The commands' ways into the editor (`UiActions`): a view, or a new one; [UI-59] a new one from core's `savedQuickView`, with the view's settings. */
+  const ui: Pick<UiActions, 'openViewEditor' | 'openNewView'> = {
+    openViewEditor: (viewId, tab) => openViewEditor(viewId, tab ? { tab } : {}),
+    openNewView: ({ from, ...start }) => openViewEditor(null, { draft: { ...draftOf(from), ...start } }),
+  };
+
   return {
-    ...editorLeaving(d), openViewEditor, saveView, chipOptions,
+    ...editorLeaving(d), openViewEditor, saveView, chipOptions, ui,
     editorSession: computed(() => state.editor?.session),
   };
 }

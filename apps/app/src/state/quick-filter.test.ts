@@ -80,20 +80,17 @@ describe('the quick filter (ADR 112)', () => {
     expect((await readTask(core, id)).status).toBe('done');
   });
 
-  it('[UI-59] Save as view opens the editor on a new view: both filters, the view’s settings, named for both; with no filter typed it does nothing', async () => {
+  it('[UI-59] Save as view opens the editor on a new view: both filters, the view’s settings, named for both, in the sidebar', async () => {
     const { store } = await allTasks();
     await store.run('view.unpin'); // so the new view's pin is its own
     await store.run('view.quickFilter');
-    await store.quick.save();
-    expect(store.state.screen).toBe('list');
-
     await store.quick.type(' #travel ');
-    await store.quick.save();
+    await store.run('view.saveQuickFilter');
     expect(store.state.screen).toBe('editor');
     expect(store.view.value?.drop_rules).not.toEqual([]); // All tasks's own go to the Inbox ([VIEW-15]); the new view starts with none
     expect(store.editorSession.value?.state.rules).toEqual([]);
     const draft = store.editorSession.value?.state.draft;
-    expect(draft).toMatchObject({ name: 'All tasks · #travel', pinned: true, sort: store.view.value?.sort, hierarchy_mode: store.view.value?.hierarchy_mode });
+    expect(draft).toMatchObject({ name: 'All tasks · #travel', pinned: true, /* [VIEW-16] though All tasks is unpinned */ sort: store.view.value?.sort, hierarchy_mode: store.view.value?.hierarchy_mode });
     expect(draft?.filter).toEqual({ all: [store.view.value?.filter, { field: 'tags', op: 'contains', value: 'travel' }] });
   });
 

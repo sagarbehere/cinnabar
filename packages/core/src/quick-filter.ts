@@ -1,5 +1,6 @@
 // [UI-59] Reading what is typed into the quick filter (ADR 030).
 import { isAll, parseFilter, type Filter, type SchemaContext } from '@cinnabar/filter';
+import { NEW_VIEW, type View } from './views';
 
 export type QuickFilterReading =
   | { kind: 'empty' }
@@ -28,3 +29,20 @@ export function quickFilterNote(r: QuickFilterReading): string | null {
   if (r.kind === 'title') return `Titles containing “${r.words}”`;
   return r.kind === 'incomplete' ? 'Not a filter yet' : null;
 }
+
+/** [UI-59] The open view's filter narrowed by the quick filter's, or the view's alone: what the list shows. */
+export const narrowed = (viewFilter: Filter, applied: Filter | null): Filter => (applied ? { all: [viewFilter, applied] } : viewFilter);
+
+/** [UI-59] "Save as view": the new view's name ("<view> · <typed text>"), its filter (the view's and the typed one), no drop rules, and in the sidebar ([VIEW-16]); the open view's display settings come with it. */
+export interface QuickViewStart {
+  from: View;
+  name: string;
+  filter: Filter;
+  drop_rules: [];
+  pinned: boolean;
+}
+export const savedQuickView = (from: View, quick: { text: string; applied: Filter }): QuickViewStart =>
+  ({ from, name: `${from.name} · ${quick.text.trim()}`, filter: narrowed(from.filter, quick.applied), drop_rules: [], pinned: NEW_VIEW.pinned });
+
+/** [UI-66] A tag's tasks, as the quick filter holds them (`#work`). */
+export const tagFilter = (tag: string): Filter => ({ field: 'tags', op: 'contains', value: tag });

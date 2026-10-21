@@ -99,6 +99,7 @@ function targets(d: CommandDeps, above: Above) {
       ...(branch ? { branch } : {}),
       editing: isEditing(),
       pane: d.paneShown(), // [CMD-50]
+      ...(state.quick ? { quick: { text: state.quick.text, applied: state.quick.applied } } : {}), // [UI-59]
       syncing: state.sync.relay !== null, // [UI-23]
       syncPaused: state.sync.paused, // [UI-78]
       ...(state.keep ? { keepData: state.keep } : {}), // [UI-40]

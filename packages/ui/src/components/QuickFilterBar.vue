@@ -20,7 +20,7 @@ const props = defineProps<{
   /** Changes when the field should take the focus again (`F` while it's open); 0: opened without taking it ([UI-66]). */
   focusKey: number;
 }>();
-const emit = defineEmits<{ input: [text: string]; save: []; close: []; down: [] }>();
+const emit = defineEmits<{ input: [text: string]; close: []; down: [] }>();
 
 const field = ref<HTMLInputElement | null>(null);
 const focus = () => nextTick(() => field.value?.focus());
@@ -48,7 +48,7 @@ const hint = useKeyHint(); // [UI-61]
     <span v-if="note" class="note" :class="{ why }" :title="why ?? undefined">{{ note }}</span>
     <CommandButton v-if="why" command="help.filterSyntax" class="save">Syntax</CommandButton>
     <span class="count">{{ count }}</span>
-    <button type="button" class="save" :disabled="!canSave" @click="emit('save')">Save as view</button>
+    <CommandButton v-slot="{ label }" command="view.saveQuickFilter" class="save" :disabled="!canSave">{{ label }}</CommandButton>
     <button type="button" class="close bare-button" aria-label="Close quick filter" :title="hint('Close', 'keys:Escape')" @click="emit('close')"><Icon name="close" :size="15" /></button>
   </div>
 </template>

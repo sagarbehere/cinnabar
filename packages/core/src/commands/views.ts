@@ -1,12 +1,18 @@
 // The views' commands ([VIEW-05], [VIEW-16], [VIEW-02], [UI-57], [UI-58]): editing, saving, deleting, resetting and pinning a view.
-import type { View } from '../views';
+import { NEW_VIEW, type View } from '../views';
 import { createView, deleteView, resetView, restoreBuiltinViews, setViewPinned, updateView } from '../operations/views';
 import { onlyWhen, ui, uiCommand, type Add } from './kit';
 import { undoable } from './undoable';
+import { savedQuickView } from '../quick-filter';
 
 export function addViewCommands(add: Add): void {
   add(onlyWhen((ctx) => ctx.view !== undefined, uiCommand('view.edit', 'Edit view…', undefined, (ctx) => ui(ctx).openViewEditor(ctx.view?.id ?? null))));
   add(uiCommand('view.new', 'New view…', undefined, (ctx) => ui(ctx).openViewEditor(null)));
+  // [UI-59] Q75: a command, no key; offered while the bar holds a filter.
+  add(onlyWhen((ctx) => ctx.view !== undefined && !!ctx.quick?.applied, uiCommand('view.saveQuickFilter', 'Save as view', undefined, (ctx) => {
+    const { view, quick } = ctx;
+    if (view && quick?.applied) return ui(ctx).openNewView(savedQuickView(view, { text: quick.text, applied: quick.applied }));
+  })));
   // ADR 126: with an id, `view` is what the editor changed (a patch); without, the whole new view.
   add({
     id: 'view.save',
@@ -20,7 +26,7 @@ export function addViewCommands(add: Add): void {
       }
       const { view } = args;
       let created = '';
-      await undoable(ctx, 'New view', async (tx) => void (created = await createView(tx, ctx.core, schema, { ...view, pinned: true }))); // the app pins what it creates (N3)
+      await undoable(ctx, 'New view', async (tx) => void (created = await createView(tx, ctx.core, schema, { ...view, pinned: view.pinned ?? NEW_VIEW.pinned }))); // [VIEW-16] as the editor's switch says, on unless it says otherwise (N3)
       if (created) ctx.notify({ type: 'created', id: created });
     },
   });

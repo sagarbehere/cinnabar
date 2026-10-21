@@ -260,7 +260,7 @@ Six of the eight structural findings are Phase 5 scope. The two that are Phase 4
 - **Lesson:** lesson 3 (an owner callers can't reach).
 
 #### R-137 The quick filter's filters and "Save as view"'s new view are composed in the app
-- **Status:** open
+- **Status:** done, 2026-10-21: core's `narrowed`, `savedQuickView` (a `QuickViewStart`: name, filter, no drop rules, `NEW_VIEW.pinned`) and `tagFilter` in `packages/core/src/quick-filter.ts`, with [UI-59]/[UI-66] tests; `loading.ts` (and so `linger.ts`, through `shownFilter`) and `quick-filter.ts` call them; the app's draft no longer sets `pinned`. "Save as view" is the command `view.saveQuickFilter` (R-148's step 4): the bar's `CommandButton` and ⌘K, offered while the bar holds a filter (`CommandContext.quick`), opening the editor through `UiActions.openNewView`. Found on the way: `view.save` forced every new view pinned, ignoring the editor's switch ([VIEW-16] now says the switch decides; the default is core's `NEW_VIEW.pinned`). Swept: `{ all: [`, `{ field: '`, `{ any: [` in `apps/*/src` and `packages/ui/src` outside tests: only the builder's empty group remains (the builder's own model).
 - **Reviewers:** A-5.
 - **Severity:** debt (the phone would reimplement them: §2's test). Also a layering finding (category 2).
 - **Evidence:**
@@ -443,7 +443,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lesson 4 (an editor saves what it opened with, here for the repair).
 
 #### R-148 ★ A control that runs a command still takes three paths, and "Save as view" has no command (R-81 closed incompletely)
-- **Status:** open
+- **Status:** in progress, 2026-10-21: step 4 done with R-137 (`view.saveQuickFilter`); steps 1–3 and 5 open.
 - **Reviewers:** U-2.
 - **Severity:** debt; structural for the fixed point "every user action has a command" in one case.
 - **Evidence:** the canonical path is `CommandButton` or `ConfirmButton` (ADR 101, ADR 132 decision 4). These controls emit an event that `App.vue` sends to a store action that only runs a command:

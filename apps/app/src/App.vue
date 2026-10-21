@@ -348,7 +348,6 @@ async function rename(id: string, edit: Changed<RowEdit>) {
       :can-save="store.state.quick.applied !== null"
       :focus-key="store.state.quick.focus"
       @input="(t) => store!.quick.type(t)"
-      @save="store.quick.save()"
       @close="store.quick.close().then(() => list?.focus())"
       @down="list?.focus(), store.run('selection.down')"
     />

@@ -78,7 +78,7 @@ export {
   CREATING_HELP_VALUES,
   CREATING_HELP_VIEW,
 } from './creating-help';
-export { quickFilterNote, readQuickFilter } from './quick-filter';
+export { narrowed, quickFilterNote, readQuickFilter, tagFilter } from './quick-filter';
 export { BANNER_TEXT, couldNotFinish, FATAL_TEXT, type FatalProblem } from './problems';
 export { previewTypeChange, propertyUsage } from './properties';
 export { NOTHING_LOADED, propertyForP } from './property-for-p';

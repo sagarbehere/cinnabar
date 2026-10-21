@@ -227,6 +227,7 @@ function recordingUi(): { ui: UiActions; calls: string[] } {
     showFilterSyntax: () => void calls.push('filter syntax'),
     promptNewTask: (k) => void calls.push(`new ${k}`),
     openViewEditor: (id, tab) => void calls.push(`editor ${id} ${tab ?? ''}`),
+    openNewView: (start) => void calls.push(`new view ${start.name} ${JSON.stringify(start.filter)} from ${start.from.id}`),
     openSettings: (s, focus) => void calls.push(`settings ${s ?? ''}${focus ? ` ${focus}` : ''}`),
     renameDevice: (label) => void calls.push(`device ${label}`),
     setTheme: (theme) => void calls.push(`theme ${theme}`),
