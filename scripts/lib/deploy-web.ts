@@ -3,8 +3,21 @@
  * What is live is always a reviewed, pushed commit of `main`: nothing uncommitted, and a HEAD its upstream has.
  * [SYNC-23] And whether the build speaks the relay's Evolu protocol (ADR 153).
  */
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { VERSION_PATH } from '../../infra/relay/refusals';
 import type { EvoluVersion } from '../../infra/relay/version';
+import { REPO_ROOT } from './paths';
+
+/**
+ * [SYNC-23] Where the app's @evolu/common is: as `packages/storage` resolves it, never `infra/relay`'s own install, which
+ * the root's `postinstall` makes too (R-190).
+ */
+export const appEvoluPath = (): string => createRequire(join(REPO_ROOT, 'packages/storage/package.json')).resolve('@evolu/common/local-first');
+
+/** [SYNC-23] The Evolu protocol the app's build speaks. */
+export const appProtocol = async (): Promise<number> => ((await import(pathToFileURL(appEvoluPath()).href)) as { protocolVersion: number }).protocolVersion;
 
 /** Wrangler, pinned exactly and run by `npx`: not a dependency of the repo (it brings a large runtime of its own). */
 export const WRANGLER = 'wrangler@4.147.0';

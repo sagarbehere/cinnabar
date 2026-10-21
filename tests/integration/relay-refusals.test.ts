@@ -150,9 +150,9 @@ describe('the relay’s refusals (B-15)', () => {
 
   it('[SYNC-23] the relay’s version is the protocol of the @evolu/common it runs and the version its package.json pins', () => {
     const pinned = (JSON.parse(readFileSync('infra/relay/package.json', 'utf8')) as { dependencies: Record<string, string> }).dependencies['@evolu/common'];
-    expect(evoluVersion(JSON.parse(readFileSync('infra/relay/package.json', 'utf8')) as { dependencies: Record<string, string> })).toEqual({ protocol: protocolVersion, evolu: pinned });
+    expect(evoluVersion(JSON.parse(readFileSync('infra/relay/package.json', 'utf8')) as { dependencies: Record<string, string> }, protocolVersion)).toEqual({ protocol: protocolVersion, evolu: pinned });
     expect(Number.isInteger(protocolVersion) && protocolVersion >= 1).toBe(true);
-    expect(() => evoluVersion({ dependencies: {} })).toThrow(/no @evolu\/common/);
+    expect(() => evoluVersion({ dependencies: {} }, protocolVersion)).toThrow(/no @evolu\/common/);
   });
 
   it('[SYNC-23] a server that starts listening with no request listener gated says so: /version would get Evolu’s 426', async () => {

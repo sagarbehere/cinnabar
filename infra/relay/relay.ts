@@ -12,6 +12,7 @@ import { installPolyfills } from '@evolu/common/polyfills';
 import { createRelay, createRelayDeps, runMain } from '@evolu/nodejs';
 import { gateEveryServer } from './refusals.ts';
 import { relayGate, relaySettings, upgradeCheck } from './settings.ts';
+import { protocolVersion } from '@evolu/common/local-first';
 import { evoluVersion } from './version.ts';
 
 installPolyfills();
@@ -19,7 +20,7 @@ installPolyfills();
 const settings = relaySettings(process.env);
 const deps = { ...createRelayDeps(), console: createConsole({ formatter: createConsoleFormatter()({ timestampFormat: 'relative' }) }) };
 // B-15: refusals answered whole, before Evolu's handler (refusals.ts); a relay whose server it can't reach doesn't start.
-const version = evoluVersion(JSON.parse(readFileSync(new URL('package.json', import.meta.url), 'utf8')) as { dependencies: Record<string, string> });
+const version = evoluVersion(JSON.parse(readFileSync(new URL('package.json', import.meta.url), 'utf8')) as { dependencies: Record<string, string> }, protocolVersion);
 gateEveryServer({
   check: upgradeCheck(settings),
   version,

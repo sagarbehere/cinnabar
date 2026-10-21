@@ -8,7 +8,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { evoluVersion } from '../infra/relay/version';
-import { deployProblem, projectArg, relayAnswer, relayCheck, relayVersionUrl, wranglerArgs, type RelayAnswer } from './lib/deploy-web';
+import { appProtocol, deployProblem, projectArg, relayAnswer, relayCheck, relayVersionUrl, wranglerArgs, type RelayAnswer } from './lib/deploy-web';
 import { git, isAncestor } from './lib/git';
 
 const project = projectArg(process.argv.slice(2));
@@ -33,7 +33,7 @@ async function askRelay(url: URL): Promise<RelayAnswer> {
 
 const versionUrl = relayVersionUrl(process.argv.slice(2));
 const relay = versionUrl && (await askRelay(versionUrl));
-const check = relayCheck(evoluVersion(JSON.parse(readFileSync('packages/storage/package.json', 'utf8')) as { dependencies: Record<string, string> }), relay);
+const check = relayCheck(evoluVersion(JSON.parse(readFileSync('packages/storage/package.json', 'utf8')) as { dependencies: Record<string, string> }, await appProtocol()), relay);
 console[check.level === 'warning' ? 'warn' : 'log'](`deploy:web: ${check.level === 'warning' ? 'WARNING: ' : ''}${check.text}`);
 
 execFileSync('npm', ['run', 'build', '-w', '@cinnabar/app'], { stdio: 'inherit', env: { ...process.env, NODE_ENV: 'production' } });

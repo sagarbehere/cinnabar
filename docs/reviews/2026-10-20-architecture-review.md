@@ -1014,7 +1014,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 **Infra against its ADRs.** `infra/relay` matches ADR 135 decisions 1–6 and ADR 153 (the unit's sandbox, `IPAddressAllow=localhost`, the 0700 state directory, root-only settings and tunnel credentials through `LoadCredential`; `upgradeCheck` and `relayGate` sharing `admits`, `infra/relay/settings.ts:42-62`; complete refusals and `/version`, `refusals.ts:36-58`; the relay's `@evolu/common` held to the app's by `tests/integration/relay-settings.test.ts:41-53`). `deploy:web` refuses another branch, a dirty tree or an unpushed HEAD (`scripts/lib/deploy-web.ts:22-28`), as [SYNC-14] says.
 
 #### R-188 Node is pinned in five places, and two already differ
-- **Status:** open
+- **Status:** done, 2026-10-21: `tests/integration/node-version.test.ts` holds `.node-version`, both `engines` ranges and `stage.sh`'s `NODE_VERSION` to `.nvmrc`; the relay's range is now `>=24.21.0`. `stage.sh` keeps its own pin beside its hashes: it runs from a folder copied to the server without the repo (D24).
 - **Reviewers:** S-22.
 - **Severity:** minor.
 - **Evidence:** `.nvmrc` 24.21.0, `.node-version` 24.21.0, `package.json:8` `>=24.21.0 <25`, `infra/relay/stage.sh:9` 24.21.0; `infra/relay/package.json` engines `>=24.20.0`. No test holds them together.
@@ -1025,7 +1025,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** none.
 
 #### R-189 The owner's setup is in code and in a plan doc, against the open-source fixed point
-- **Status:** open
+- **Status:** done, 2026-10-21: Q85: the dev server's allowed hosts are `CINNABAR_DEV_HOSTS` (`scripts/lib/dev-hosts.ts`), none by default; the owner's `.ts.net` is in `docs/progress.md`; `phases.md` says `app.<domain>`.
 - **Reviewers:** A-19, S-23.
 - **Severity:** minor (both).
 - **Evidence:** `apps/app/vite.config.ts:55-60`: `allowedHosts: ['.ts.net']`, with a comment about "the VPS" serving "the owner's iPad over Tailscale". `docs/phases.md:58` names `app.cinnabar.app`. CLAUDE.md allows the owner's names only in `progress.md`, `process.md` and the ADRs' context. Otherwise clean: no owner id, address or machine in `infra/`, code or specs (`git grep` for the domain, owner id, VPS address and tailnet).
@@ -1036,7 +1036,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** none.
 
 #### R-190 (suspicion) `deploy:web`'s "build" protocol is whatever `@evolu/common` resolves from `infra/relay/`
-- **Status:** open
+- **Status:** done, 2026-10-21: real since the root's `postinstall` installs `infra/relay`. `evoluVersion` takes the protocol; the relay passes its own, the deploy the app's (`appProtocol`, resolved from `packages/storage`, `scripts/lib/deploy-web.ts`). Test: `deploy-web.test.ts`.
 - **Reviewers:** S-24.
 - **Severity:** minor (**suspicion**).
 - **Evidence:** `scripts/deploy-web.ts:36` calls `evoluVersion` (`infra/relay/version.ts:3`), whose `protocolVersion` import resolves from `infra/relay/`; it reports the app's protocol only while `infra/relay/node_modules` doesn't exist, true today. The relay's README says to run `npm install --package-lock-only` there, not `npm ci`; `stage.sh` installs into `app/`. A checkout that once ran `npm ci` in `infra/relay` would compare the relay with itself.

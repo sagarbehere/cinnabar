@@ -160,3 +160,8 @@ Asked and answered in conversation before the delegation (not repeated below): A
 
 - **Question:** Q79 (the owner: the drawn order; "above" is the nearest task drawn above at its level, in the same group) leaves where core gets the drawn order, which only the app's `buildRows` computes, and what the agent gets.
 - **Picked:** the app's rows as they are (`ListRow` satisfies core's `DrawnRow`: a heading, or a task with its depth), pinned by reference with the command's target and carried as `CommandContext.drawn`; core decides from them (`drawnOrder`, `drawnNeighbour`). Not core recomputing the drawn order from the view: the root grouping's dimmed branches, date headings and collapsed rows are `buildRows`' presentation, and a second copy in core would drift. `drawn` is optional on the operations: a caller with no list (the agent, the sync tests) means the stored order, a meaning the spec now states, so the 40 callers without a list need no change. A task drawn in several date groups counts at its first row (ADR 166).
+
+## D24. R-188: where Node's version lives
+
+- **Question:** R-188's canonical has `stage.sh` read its version from `.nvmrc`.
+- **Picked:** `stage.sh` keeps `NODE_VERSION` beside the download's two hashes, and a test holds it, `.node-version` and both `engines` ranges to `.nvmrc`. `stage.sh` runs from `~/cinnabar-relay`, a folder rsynced to the server on its own (`infra/relay/README.md`), where `.nvmrc` doesn't exist; and a version without its hashes can't be staged anyway, so the version and the hashes change together, which the test then demands.

@@ -14,7 +14,7 @@ _Last updated: 2026-10-21, end of the forty-ninth session._
 
 **Working under the owner's delegation** (2026-10-20): proceed on your own until the Phase 4 findings are done; take your recommendations; log each choice the decisions file (`docs/reviews/2026-10-20-decisions.md`) doesn't settle in `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D20 so far; next D21); an ADR written under it says "accepted (by owner's delegation, 2026-10-20)". Still stop for anything destructive or outward-facing (a deploy), and for the owner's own checks.
 
-**Done in the forty-ninth session** (Status lines, D20): R-131, R-149 (one `inheritedFieldsOf`/`inheritedFieldNames`, `inherited-fields.ts`; `isInheritableField`); R-130 (`parseNumber`, `formatNumber`, Q70); R-151 (`liveTaskOrNull`, `unreadableText`; toasts write values by `fieldValueText`); R-150 (no `insert` op; `mutate` resolves to nothing); R-143 (`DeviceActions`, D20); R-155 (`commands/tasks.ts`, `navigation.ts`; quick entry in three stages); R-186 with R-185 (`docs:check` holds §1's entry points and paths, Q84, ADR 133 decision 5; `inTx` in `tx.ts`; `StoredGroupBy` unknown; stale docs; B-37, B-38); R-176, R-178 (`builtinSeedOf`; Move to… outside the selection's branches). Baseline 26 → 25, 553 → 199 lines over. Full runs passed on c0f76a8 and d898e9f (the last product commit).
+**Done in the forty-ninth session:** R-131, R-149, R-130, R-151, R-150, R-143, R-155, R-186, R-185, R-176, R-178 (the review file's Status lines; `git log`). Full runs passed on c0f76a8 and d898e9f.
 
 ## Next: the review's order of work (section 4)
 
@@ -38,7 +38,7 @@ _Last updated: 2026-10-21, end of the forty-ninth session._
 
 - **Start:** `git pull`; read `CLAUDE.md`, this file, `docs/architecture.md`, `docs/lessons.md`; `npm run test:report`.
 - **The Mac** (`~/experiments/cinnabar`): builds the app (`cd apps/app && APPLE_SIGNING_IDENTITY='Cinnabar Local Signing' PATH="$HOME/.cargo/bin:$PATH" npx tauri build --debug --bundles app`, ADR 154), runs the visual snapshots and `npm run test:chaos`.
-- **The VPS** (`~/cinnabar`, user `dev`; admin as `sagar` over the tailnet, `ssh sagar@100.80.38.113`, whose `sudo` needs the owner's password): Node from nvm; `E2E_WORKERS=2`, `E2E_SLOW_MACHINE=1`. Setup records in the owner's Mycelium wiki (`vps-development-environment`, `cinnabar-sync-relay`).
+- **The VPS** (`~/cinnabar`, user `dev`; admin as `sagar` over the tailnet, `ssh sagar@100.80.38.113`, whose `sudo` needs the owner's password): Node from nvm; `E2E_WORKERS=2`, `E2E_SLOW_MACHINE=1`; `CINNABAR_DEV_HOSTS=.ts.net` in `dev`'s profile, so `npm run dev` answers the iPad over the tailnet (R-189). Setup records in the owner's Mycelium wiki (`vps-development-environment`, `cinnabar-sync-relay`).
 - **Remote:** `origin` = `git@github.com:sagarbehere/cinnabar.git`, both machines on `main`.
 - **The owner's relay** admits the owner's account (owner id `m8uGUnw70HublRzygQ7dhw`). Others: add their owner ids to `CINNABAR_RELAY_OWNERS` (`docs/process.md`).
 - **The web app:** deployed by the owner from the Mac (`docs/process.md`; `infra/web/README.md`).

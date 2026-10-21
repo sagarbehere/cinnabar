@@ -57,7 +57,7 @@ View editor (Builder / Text / SQL), Pin as view, sidebar groups, drag to re-nest
 
 ## Phase 4 — Sync on: the Mac and the browser
 
-The order of Phases 4–7 is ADR 136's. Enable sync: the relay as a per-device setting (OQ-24, its ADR first), onboarding ([UI-23]), the sync part of Settings (this device's name, the recovery phrase, the relay, and sync status; no device list, ADR 091). The relay runs on the VPS behind its Cloudflare tunnel (ADR 135, done). The web build is served by Cloudflare Pages at `app.cinnabar.app` ([SYNC-14]), with the PWA basics ([UI-39], [UI-40]). The data guards in `docs/backlog.md` come before the first synced write; conflict and reparent-race integration tests. CI stays manual, no part of the exit (ADR 155).
+The order of Phases 4–7 is ADR 136's. Enable sync: the relay as a per-device setting (OQ-24, its ADR first), onboarding ([UI-23]), the sync part of Settings (this device's name, the recovery phrase, the relay, and sync status; no device list, ADR 091). The relay runs on the VPS behind its Cloudflare tunnel (ADR 135, done). The web build is served by Cloudflare Pages at `app.<domain>` ([SYNC-14]), with the PWA basics ([UI-39], [UI-40]). The data guards in `docs/backlog.md` come before the first synced write; conflict and reparent-race integration tests. CI stays manual, no part of the exit (ADR 155).
 **Exit:** the Mac app and the browser converge under a scripted chaos test (random offline periods, concurrent edits; ADR 156: the web app in WebKit stands in for the Mac app, which gets a check by hand); sync survives 10+ minutes idle ([SYNC-12], checked by hand).
 
 ## Phase 5 — iPhone

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { deployProblem, projectArg, readEvoluVersion, relayAnswer, relayCheck, relayVersionUrl, WRANGLER, wranglerArgs } from '../../scripts/lib/deploy-web';
+import { appEvoluPath, appProtocol, deployProblem, projectArg, readEvoluVersion, relayAnswer, relayCheck, relayVersionUrl, WRANGLER, wranglerArgs } from '../../scripts/lib/deploy-web';
 
 describe('the web app’s deploy (ADR 147 decision 1)', () => {
   it('[SYNC-14] deploys only a committed, pushed HEAD', () => {
@@ -61,5 +62,12 @@ describe('the web app’s deploy (ADR 147 decision 1)', () => {
     expect(relayAnswer(url, 426, '')).toEqual({ problem: 'https://sync.example.org/version answered 426 (a relay from before ADR 153?)' });
     expect(relayAnswer(url, 200, '<!doctype html><title>Sign in</title>')).toMatchObject({ problem: expect.stringMatching(/other than JSON/) });
     expect(relayAnswer(url, 200, '{"status":"ok"}')).toEqual({ problem: 'https://sync.example.org/version answered something other than a version' });
+  });
+
+  it('[SYNC-23] the build’s protocol is the app’s @evolu/common, never infra/relay’s own install (R-190)', async () => {
+    expect(appEvoluPath()).not.toContain('infra/relay');
+    expect(appEvoluPath()).toMatch(/node_modules\/@evolu\/common\//);
+    const { protocolVersion } = (await import(pathToFileURL(appEvoluPath()).href)) as { protocolVersion: number };
+    expect(await appProtocol()).toBe(protocolVersion);
   });
 });

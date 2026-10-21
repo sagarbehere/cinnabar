@@ -5,6 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { headersFile, MANIFEST_PATH, SERVICE_WORKER_PATH, webHeaders } from '../../scripts/lib/csp';
 import { buildFacts } from '../../scripts/lib/build-info';
+import { devHosts } from '../../scripts/lib/dev-hosts';
 import { redirectTemp, tempDir, type TempDir } from '../../scripts/lib/temp-dir';
 import { headTags, webManifest } from '../../scripts/lib/web-manifest';
 
@@ -82,12 +83,11 @@ export default defineConfig(({ command }) => ({
   define: { __APP_BUILD__: JSON.stringify(command === 'build' ? buildFacts() : null) },
   plugins: [vue(), appName(), hostHeaders(), webApp(), workboxTemp()],
   clearScreen: false,
-  // Tauri expects a fixed port in development. allowedHosts: the VPS serves the dev build to the
-  // owner's iPad over Tailscale (https://<machine>.<tailnet>.ts.net), and Vite otherwise refuses
-  // requests for host names it doesn't know. Development only; the macOS build doesn't use a server.
+  // Tauri expects a fixed port in development. allowedHosts: the host names a machine serves the dev build under
+  // besides localhost (`CINNABAR_DEV_HOSTS`, R-189); Vite otherwise refuses them. Development only.
   // [SYNC-22] Both servers send the web build's policy, so the end-to-end tests run under it (the development
   // server's allows the inline styles it injects).
-  server: { port: 1420, strictPort: true, allowedHosts: ['.ts.net'], headers: webHeaders('dev') },
+  server: { port: 1420, strictPort: true, allowedHosts: devHosts(process.env), headers: webHeaders('dev') },
   preview: { port: 4173, strictPort: true, headers: webHeaders() },
   // The end-to-end build (build:e2e, NODE_ENV=development) keeps source maps: the coverage map maps
   // the built code back to source lines with them (ADR 042).

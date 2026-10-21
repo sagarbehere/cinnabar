@@ -20,7 +20,7 @@ function generateKeyboardDoc(registry: CommandRegistry): string {
   const paletteOnly = keyless.filter((c) => c.palette !== false).map(named);
   const byScreen = keyless.filter((c) => c.palette === false).map(named); // [CMD-31]: the screen that asks for the input runs it
   return [
-    'Every command is in the ⌘K palette, but those that need input it can\'t give ([CMD-31]). Some keys apply only when no text field is being edited',
+    'Every command is in the ⌘K palette except those that need input it can\'t give ([CMD-31]), listed last. Some keys apply only when no text field is being edited',
     '(for example `Tab` indents, `N` creates a task).',
     '',
     '| Command | macOS | Linux / Windows | Id |',
