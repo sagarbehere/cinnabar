@@ -15,19 +15,21 @@ function generateKeyboardDoc(registry: CommandRegistry): string {
       const other = c.keys!.map((k) => `\`${cell(formatKeys(k.keys, 'other'))}\``).join(' · ');
       return `| ${cell(title(c))} | ${mac} | ${other} | \`${c.id}\` |`;
     });
-  const unbound = registry
-    .all()
-    .filter((c) => !c.keys?.length)
-    .map((c) => `\`${c.id}\` (${title(c)})`);
+  const named = (c: AnyCommand) => `\`${c.id}\` (${title(c)})`;
+  const keyless = registry.all().filter((c) => !c.keys?.length);
+  const paletteOnly = keyless.filter((c) => c.palette !== false).map(named);
+  const byScreen = keyless.filter((c) => c.palette === false).map(named); // [CMD-31]: the screen that asks for the input runs it
   return [
-    'Every command is also in the ⌘K palette. Some keys apply only when no text field is being edited',
+    'Every command is in the ⌘K palette, but those that need input it can\'t give ([CMD-31]). Some keys apply only when no text field is being edited',
     '(for example `Tab` indents, `N` creates a task).',
     '',
     '| Command | macOS | Linux / Windows | Id |',
     '|---|---|---|---|',
     ...rows,
     '',
-    `Palette only: ${unbound.join(', ') || 'none'}.`,
+    `Palette only: ${paletteOnly.join(', ') || 'none'}.`,
+    '',
+    `Run by the screen that asks for their input: ${byScreen.join(', ') || 'none'}.`,
     '',
   ].join('\n');
 }

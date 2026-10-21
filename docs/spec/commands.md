@@ -12,7 +12,7 @@ A single command registry drives shortcuts, the ⌘K palette, menus and context 
 Every user action is a `Command { id, title, keys?, when(ctx), run(ctx, args) }` in `packages/core/src/commands`.
 
 - **[CMD-01]** Every user action is registered as a command. The palette, menus, context menus and keyboard shortcuts are all built from the registry. A copy to the clipboard is the one exception (ADR 144): a key its screen or dialog declares, listed in Help, and its button, each starting the copy while the key or click is handled, since a browser refuses a later one.
-- **[CMD-02]** No UI element calls a mutation directly; it dispatches a command. The app and the UI import no core operation (a dependency rule), core passes on only its checks from them, and they name no `inTx`, `…Tx` or `storage.mutate` (signatures `core-write-in-ui`, `storage-outside-core`).
+- **[CMD-02]** No UI element calls a mutation directly; it dispatches a command. The app and the UI import no core operation (a dependency rule), core's main entry point passes on only its checks from them (the development seed, `@cinnabar/core/seed`, aside: ADR 050), and they name no `inTx`, `…Tx` or `storage.mutate` (signatures `core-write-in-ui`, `storage-outside-core`).
 - **[CMD-03]** A command is only offered and runnable when its `when(ctx)` returns true.
 - **[CMD-04]** Command ids are unique; registering a duplicate id fails.
 - **[CMD-05]** `docs/generated/keyboard.md` is generated from the registry, and `npm run docs:check` fails if it is stale.

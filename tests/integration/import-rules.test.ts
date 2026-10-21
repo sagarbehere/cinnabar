@@ -1,8 +1,8 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { cruise, type ICruiseResult } from 'dependency-cruiser';
 import { describe, expect, it } from 'vitest';
-import { REPO_ROOT } from '../../scripts/lib/paths';
+import { isTestCode, REPO_ROOT } from '../../scripts/lib/paths';
 
 // The import rules are dependency-cruiser's (`npm run lint:deps`, the stricter set in arch:check). These tests run the
 // cruiser itself, with the repo's own configs, on a probe module, so a loosened rule, a widened allowlist or an exclude
@@ -77,11 +77,16 @@ describe('the UI changes data only through commands (R-187)', () => {
     expect(await probe('apps/app/src/.cruise-probe.ts', '@cinnabar/core')).toEqual([]);
   });
 
-  it('[CMD-02] what core’s entry point passes on from its operations are checks, which write nothing', () => {
-    const index = readFileSync(join(REPO_ROOT, 'packages/core/src/index.ts'), 'utf8');
-    const passed = [...index.matchAll(/^export \{([^}]*)\} from '\.\/operations\//gm)].flatMap((m) => (m[1] ?? '').split(',').map((n) => n.trim().replace(/^type /, '')).filter(Boolean));
-    expect(passed.length).toBeGreaterThan(0); // the form read here is the one index.ts uses
+  it('[CMD-02] what core’s entry point passes on from its operations are checks, which write nothing', async () => {
+    // By identity, not by how index.ts writes it: a named re-export, `export *`, or one through another module (review F1 of 3d9e753).
+    const index = (await import(join(REPO_ROOT, 'packages/core/src/index.ts'))) as Record<string, unknown>;
+    const operations = new Map<unknown, string>();
+    for (const f of globSync('packages/core/src/operations/*.ts', { cwd: REPO_ROOT }).filter((p) => !isTestCode(p))) {
+      for (const [name, value] of Object.entries((await import(join(REPO_ROOT, f))) as Record<string, unknown>)) if (typeof value === 'function') operations.set(value, name);
+    }
+    const passed = Object.entries(index).flatMap(([name, value]) => (operations.has(value) ? [name] : []));
+    expect(passed).toContain('viewShapeProblem'); // the identity check sees a re-export
     expect(passed.filter((n) => !/Problems?$/.test(n))).toEqual([]);
-  });
+  }, 30_000);
 });
 
