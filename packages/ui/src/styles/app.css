@@ -213,15 +213,15 @@
   font-size: var(--text-note);
 }
 
+/* Faded, whatever its fill: a disabled default (Save view) keeps the accent, as a plain one keeps its line. */
 .button:disabled {
-  color: var(--mute);
+  opacity: 0.5;
   cursor: default;
 }
 
 /* The default answer or action, filled in the accent (ADR 132): the question's default, the view editor's
-   Save, Settings → Properties' "Rename anyway" and "Change type". Each button sets its own shape; a
-   component's scoped rule for its plain buttons leaves this one out (`:not(.button-primary)`), since a
-   scoped rule outranks any shared class. `button.` so it outranks an unscoped `.dialog-button` too. */
+   Save, Settings → Properties' "Rename anyway" and "Change type". Its shape is `.button`'s or `.dialog-button`'s;
+   `button.` so it outranks both. */
 button.button-primary {
   border-color: var(--acc);
   background: var(--acc);

@@ -415,7 +415,4 @@ function onType(e: Event) {
 .foot {
   margin-top: auto; /* at the panel's foot, as Views' and Tags' boxes */
 }
-
-/* The plain ones; the default is the shared .button-primary, which a scoped rule would outrank (last of
-   the button rules, for no-descending-specificity). */
 </style>

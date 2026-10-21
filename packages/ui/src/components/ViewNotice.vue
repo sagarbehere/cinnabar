@@ -15,7 +15,7 @@ defineProps<{ message: string; icon: IconName; actions: readonly BareCommandId[]
     <Icon :name="icon" :size="15" class="icon" />
     <span class="message">{{ message }}</span>
     <span class="actions">
-      <CommandButton v-for="id in actions" :key="id" v-slot="{ label }" :command="id" class="action">{{ label }}</CommandButton>
+      <CommandButton v-for="id in actions" :key="id" v-slot="{ label }" :command="id" class="action button button-small">{{ label }}</CommandButton>
     </span>
   </div>
 </template>
@@ -53,14 +53,5 @@ defineProps<{ message: string; icon: IconName; actions: readonly BareCommandId[]
 
 .action {
   flex: none;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--pane);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--text-note);
-  cursor: pointer;
 }
 </style>

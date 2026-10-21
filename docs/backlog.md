@@ -6,6 +6,7 @@ Format: `- **B-nn** what — why it matters (source: finding or commit).`
 
 ## Guards to build (ADR 134 decision 8, in order)
 
+- **B-41** The strict snapshot comparison (`STRICT_COMPARISON`, `maxDiffPixels: 100`, ADR 103) passed a disabled *Save view* whose label turned grey on the accent fill, and its fix: a short label's text is under 100 pixels. Measure what a label-colour change moves (one button, one word) and what noise a re-run on an unchanged tree makes, then lower the bound or compare a changed component's stories at 0 (review F1 of `62e6871`).
 - **B-40** `@typescript-eslint/no-unnecessary-type-assertion` in the type-aware block of `eslint.arch.config.js`, R-162's suggested guard against a cast left on a decoded task's built-in column: today it reports about 20 assertions across core and the app, some deliberate widenings for reactive state (`app-state.ts`), so it needs its own sweep before it can start at zero rather than raise the baseline (R-162, 2026-10-21).
 
 ## Deferred features (the owner's)
