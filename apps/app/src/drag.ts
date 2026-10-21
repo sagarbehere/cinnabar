@@ -1,6 +1,6 @@
 // Dragging tasks ([UI-18], [UI-19]): onto other rows to move them, onto a sidebar view to make them
 // match it ([DROP-01]). The dragged tasks are decided in the drag's first job, from the selection then (ADR 055).
-import { dropPreview, dropPreviewText, ESCAPE, formatKeys, isDropTarget, type CommandRegistry, type CoreContext, type Schema, type View, isManualSort, type KeyPlatform } from '@cinnabar/core';
+import { DRAG_KEYS, dropPreview, dropPreviewText, formatKeys, isDropTarget, type CommandRegistry, type CoreContext, type Schema, type View, isManualSort, type KeyPlatform } from '@cinnabar/core';
 import type { TaskRow } from '@cinnabar/filter';
 import { draggedSubtree, GHOST_OFFSET, listDropAt, taskOfKey, type ListRow, type RowData } from '@cinnabar/ui/logic';
 import type { DragPoint, DragState } from './state/app-state';
@@ -127,7 +127,7 @@ function cancelDrag(d: DragDeps): void {
 
 function dragHint(d: DragDeps, over: DragState['over']) {
   const key = (id: string) => d.registry.keyOf(id, d.platform) ?? '';
-  const cancels = { text: `${formatKeys(ESCAPE, d.platform)} cancels` }; // [CMD-07] as this platform shows it (ADR 102 decision 5)
+  const cancels = { text: `${formatKeys(DRAG_KEYS.cancel.keys[0], d.platform)} cancels` }; // [CMD-07] the declared key, as this platform shows it (ADR 165)
   if (over?.kind !== 'list') return [{ text: 'Drop on a view to make the task match it' }, { text: 'faded views can’t infer a value' }, cancels];
   const parentTitle = over.drop.parentId ? (d.schema()?.filter.tasks?.titleOf(over.drop.parentId) ?? '') : null;
   return [

@@ -417,6 +417,12 @@ export const SIGNATURES: Signature[] = [
   },
   { id: 'store-state-assignment', pattern: /\bstore!?\.state\.[\w.?]+\s*=(?!=)/, scope: ['apps/*/src/**/*.vue'], allowed: [], owner: 'a store action or a command' },
   {
+    // ADR 165 (review F1 of 5ba686f): a key shown by formatting one written out (a literal, or the `ESCAPE`/`ENTER` constants)
+    // instead of the key a keymap or a command declares. Forms: `formatKeys('Escape', …)`, `formatKeys(ESCAPE, …)`.
+    id: 'key-written-out', pattern: /\bformatKeys\(\s*(?:['"`]|ESCAPE\b|ENTER\b)/, scope: ['packages/*/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'], allowed: [],
+    owner: 'the declared key: `formatKeys(DRAG_KEYS.cancel.keys[0], platform)`, or useKeyText(KEYMAP.entry) in ui (packages/core/src/commands/keymaps.ts)',
+  },
+  {
     // ADR 165 (R-132): a key shown in the registry's notation, for keys data declares and binds itself (help content's `{keys:…}`,
     // a question's choice letter); every other hint names its declared key (`useKeyHint`, `useKeyText` take a `ScopedKey`).
     id: 'key-notation', pattern: /\buseKeyNotation\b/, scope: ['packages/ui/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'],
