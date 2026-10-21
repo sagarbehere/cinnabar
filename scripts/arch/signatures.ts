@@ -7,32 +7,15 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BUILTIN_FIELDS } from '../../packages/filter/src/fields';
-import { CHAOS_DIR, E2E_CODE, E2E_HELPER_GLOB, E2E_SPEC_GLOB, isTestCode, PACKAGE_TESTS, REPO_ROOT, TEST_CODE, TEST_FILES } from '../lib/paths';
+import { isTestCode, REPO_ROOT, TEST_FILES } from '../lib/paths';
+import { CHECKER, COMPONENTS, EVERYTHING, PRODUCT, type Signature } from './scopes';
+import { TEST_SIGNATURES } from './test-signatures';
 
-export interface Signature {
-  id: string;
-  /** Matched line by line. */
-  pattern: RegExp;
-  /** A further condition on the lines around a match (for a pattern that spans lines). */
-  context?: (lines: readonly string[], i: number) => boolean;
-  /** Where the check applies (globs, from the repo root). */
-  scope: string[];
-  /** Files allowed to contain the pattern: the owner. */
-  allowed: string[];
-  /** What to use instead, for the message. */
-  owner: string;
-  /** Also look in test files, stories and test helpers (they're excluded otherwise). */
-  includeTests?: boolean;
-}
+export { CHECKER, EXCLUDED, type Signature } from './scopes';
 
-const PRODUCT = ['packages/*/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'];
-const COMPONENTS = ['packages/ui/src/components/**/*.vue', 'apps/*/src/**/*.vue'];
-const E2E_SPECS = [E2E_SPEC_GLOB];
+
 /** The first part of every command id (a test checks it against the registry, so a new area is covered). */
 export const COMMAND_AREAS = ['task', 'view', 'trash', 'help', 'edit', 'selection', 'settings', 'palette', 'detail', 'pane', 'tag', 'tree', 'data', 'property', 'group', 'sync', 'app'];
-/** The end-to-end helpers, one module per job (ADR 058). */
-const E2E_HELPERS = E2E_HELPER_GLOB;
-const EVERYTHING = [...PRODUCT, 'packages/*/src/**/*.css', 'scripts/**/*.{ts,mjs}', 'tests/**/*.ts'];
 
 /**
  * Built-in field names that are also ordinary words in code (`title`, `notes`, `status`, `tags`, `depth`: a
@@ -53,11 +36,7 @@ const FIELD = `(${BUILTIN_FIELDS.map((f) => f.name).filter((n) => !COMMON_WORD_F
 const REPAIRS = ['packages/core/src/cycles.ts', ...readdirSync(join(REPO_ROOT, 'packages/core/src/repairs')).map((f) => `packages/core/src/repairs/${f}`).filter((f) => f.endsWith('.ts') && !isTestCode(f))]
   .flatMap((f) => [...readFileSync(join(REPO_ROOT, f), 'utf8').matchAll(/^export (?:async )?function (repair\w+)/gm)].map((m) => m[1] as string));
 
-/** The checks themselves: their code and tests spell out the patterns they look for. */
-export const CHECKER = ['scripts/arch/**', 'scripts/review/guard*'];
 
-/** Files no signature looks at. */
-export const EXCLUDED = ['**/node_modules/**', '**/dist/**', '**/generated/**'];
 
 /** A doc-comment opener: two stars, then neither a third star (a banner) nor a slash (an empty comment). */
 const DOC_OPENER = /^\/\*\*(?![*/])/;
@@ -141,12 +120,6 @@ function timerDelay(lines: readonly string[], i: number): boolean {
   return TIMER_START.test(line) || TIMER_START.test(lines.slice(Math.max(0, i - 40), i).join('\n'));
 }
 const TIMER_START = /\bset(?:Timeout|Interval)\(/;
-
-/** `e2e-wait-literal`: a number given to `waitForTimeout` (on its line or the next) or to a `setTimeout` sleep in a spec (R-14, review F1 of `b7dec10`). */
-function waitLiteral(lines: readonly string[], i: number): boolean {
-  const line = lines[i] as string;
-  return !/\bwaitForTimeout\(\s*$/.test(line) || /^\s*\d/.test(lines[i + 1] ?? '');
-}
 
 /** `danger-by-hand`: an id compared anywhere, or a `danger` class inside a CommandButton or ConfirmButton tag that opened on this line or up to ten lines above. */
 function dangerByHand(lines: readonly string[], i: number): boolean {
@@ -443,62 +416,22 @@ export const SIGNATURES: Signature[] = [
     owner: 'the command\'s `danger` (ADR 104), read by CommandButton and ConfirmButton',
   },
   { id: 'store-state-assignment', pattern: /\bstore!?\.state\.[\w.?]+\s*=(?!=)/, scope: ['apps/*/src/**/*.vue'], allowed: [], owner: 'a store action or a command' },
-  { id: 'e2e-wait-literal', pattern: /\bwaitForTimeout\(\s*(?:\d|$)|\bsetTimeout\(.*,\s*[1-9][\d_]*\s*\)/, context: waitLiteral, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'an intent-named wait in tests/e2e/support/timing.ts, or waiting for a condition' },
-  { id: 'e2e-platform', pattern: /process\.platform/, scope: [E2E_CODE, `${CHAOS_DIR}/**/*.ts`], allowed: ['tests/e2e/support/platform.ts'], owner: 'HOST_KEYS and hostUserAgent in tests/e2e/support/platform.ts (the browsers\' platform, R-138); mod, shownKeys' },
-  // R-193: the app's URL with its dev hooks is built once, by openApp; forms in the corpus: `${APP}&…`, a hook with its value.
-  { id: 'e2e-app-url', pattern: /\$\{(?:EMPTY_)?APP\}[&?]|\b(?:EMPTY_)?APP\s*\+|[?&](?:linger|dblclick|lostGrace|seed|today)=(?:\w|\$\{)/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'openApp(page, { linger, dblclick, lostGrace, empty }) in tests/e2e/support/fixtures.ts' },
-  // R-197: a test's command context comes from commandContext(); a hand-built one drifts (three `ui` stand-ins once).
-  { id: 'command-context-by-hand', pattern: /\bediting:\s*false\b[^\n]*\bloaded:|\bloaded:[^\n]*\bediting:\s*false\b/, scope: [...PACKAGE_TESTS, 'tests/**/*.ts'], allowed: ['packages/core/src/testing.ts'], owner: 'commandContext(t, over) in packages/core/src/testing.ts', includeTests: true },
-  { id: 'e2e-app-handle', pattern: /__cinnabar/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'a typed helper in tests/e2e/support/ (ADR 058)' },
   {
-    // R-107: a dev hook declared by a cast of its own, on either side; `DevHooks` (apps/app/src/dev.ts) is its one shape. The names
-    // are listed, not `__\w+`, since a spec's own globals (`__mouse`, `__frames`) are no dev hooks; arch.test.ts holds them to `DevHooks`.
-    id: 'dev-hook-by-cast', pattern: /as unknown as \{\s*__(?:cinnabar|fault|holdQueue|releaseQueue|reads)\b/,
-    scope: ['apps/*/src/**/*.ts', 'apps/*/src/**/*.vue', E2E_CODE], allowed: [], owner: 'DevHooks in apps/app/src/dev.ts, read through withHooks in tests/e2e/support/hooks.ts',
-  },
-  {
-    // R-106: a landmark or the entry row found again by its role and name, or by a class. Blind spot: a role written
-    // with other options or another quote; the landmarks a spec reaches only once (a pane, a form of its own) stay local.
-    id: 'e2e-landmark',
-    pattern: /getByRole\('(?:complementary', \{ name: 'Views'|status'\)|heading', \{ level: 1\b|region', \{ name: '(?:Settings|Help|Trash)'|form', \{ name: '(?:Edit|New) view')|\.entry-input\b|locator\('(?:h1|header[^']*\.subtitle)'\)/,
-    scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'tests/e2e/support/landmarks.ts (sidebar, toast, screenTitle, viewSubtitle, settings, help, trash, viewEditor) and entryRow/ENTRY_ROW in tests/e2e/support/entry.ts',
-  },
-  {
-    id: 'e2e-storage', pattern: /\bstorage\??\.(query|mutate)\b/, scope: E2E_SPECS, allowed: [E2E_HELPERS],
-    owner: 'storedTask() (reads through core) or syncedChange() (another device writes) in tests/e2e/support/device.ts (ADR 049)',
-  },
-  {
-    // ADR 120: reads and writes. Blind spot: an adapter under another name (`a.mutate`, a destructured `mutate`); storage's own
-    // tests and tests/integration/, which test the adapter and SQLite themselves, write that way or stay outside the scope.
-    // R-195: a row written through `Tx` is signed by this device; one from elsewhere comes through writtenElsewhere(). `Tx`'s own tests write through it.
-    // Not seen: an adapter or a `Tx` under another name than `storage`/`tx` (the named blind spot; the allowed files write so).
-    id: 'test-storage', pattern: /\bstorage\??\.(query|mutate)\b|\btx\.(update|insert|upsert|upsertKnown|touch)\(/, scope: [...PACKAGE_TESTS, 'tests/sync/**/*.ts'],
-    allowed: ['packages/core/src/testing.ts', 'packages/core/src/tx.test.ts', 'packages/core/src/undo-rows.test.ts'],
-    owner: 'core reads, storedRows() for rules about rows, writtenElsewhere()/storedAs() for rows from elsewhere, in packages/core/src/testing.ts (ADR 049, ADR 120)', includeTests: true,
+    // R-160: the store's members only tests read sit under `testing` (the open view, the click guard, the editor opened as a job);
+    // product code reads the rest of the surface. Form: `store.testing`, `store!.testing`.
+    id: 'store-testing-in-product', pattern: /\bstore!?\.testing\b/, scope: ['apps/*/src/**/*.{ts,vue}'], allowed: [],
+    owner: 'the store surface product code reads (`state`, the actions, `run`); `testing` is for tests and `apps/app/src/state/testing.ts`',
   },
   {
     // ADR 164 (R-148): a store action that only runs a command; its control runs the command itself (`CommandButton`, `CommandSwitch`,
     // `useCommand().run`). The forms: `name: (…) => d.run(…)`, `d.runControl(…)`, `void d.run(…)`, and `d.runThen(…, {})` with no handler
     // (a `runThen` whose handler puts an error under a field is that field's action). Not seen: a block body that only awaits a run.
     // And in a component of the app, a handler that runs a command it names (`@x="… store.run('…'`); a menu or the palette handing
-    // over a chosen id (`(id) => store.run(id)`) isn't one.
+    // over a chosen id (`(id) => store.run(id)`) isn't one. Not seen: a command chosen by a conditional (`store.run(x ? 'a' : 'b')`)
+    // or a handler written over several lines.
     id: 'command-wrapper-action', pattern: /^\s*[\w$]+:\s*(?:async\s+)?\([^)]*\)\s*=>\s*(?:void\s+)?d\.(?:run(?:Control)?\(|runThen\([^;]*,\s*\{\s*\}\s*\))|@[\w-]+="[^"]*\bstore!?\.run\('/,
     scope: ['apps/*/src/state/**/*.ts', 'apps/*/src/**/*.vue'], allowed: [],
     owner: 'the control runs its command: CommandButton, CommandSwitch, or useCommand().run with its value (ADR 164)',
-  },
-  {
-    // ADR 163 (B-33): a temporary folder has one maker, which removes it when disposed; a test's goes with the test or its file.
-    // The forms: Node's `mkdtemp`, `mkdtempSync` and `mkdtempDisposable(Sync)`, called from `node:fs` or `node:fs/promises`.
-    id: 'temp-dir-by-hand', pattern: /\bmkdtemp(?:Sync|Disposable|DisposableSync)?\s*\(/, scope: EVERYTHING,
-    allowed: ['scripts/lib/temp-dir.ts', 'scripts/arch/signatures.ts', 'scripts/arch/signatures.test.ts'], includeTests: true, // the two that name the pattern
-    owner: 'tempDir (`using`) in scripts/lib/temp-dir.ts; in a test testDir or fileDir from tests/setup/test-dir.ts (ADR 163)',
-  },
-  {
-    // R-103: the reference day has one owner. Instants on that day (`'2026-09-27T08:00:00.000Z'`) stay literal: a stored time, not the
-    // day. Allowed: the seed's dataset, whose dates are written out as the mocks and the spec's examples show them, and the clock's own
-    // tests, a table of instants and zones in which a date is an example, not the fixture's day.
-    id: 'fixture-date-literal', pattern: /2026-09-27(?!T)|Date\.UTC\(2026,\s*8,\s*27\b/, scope: [...TEST_CODE, 'tests/**/*.ts'],
-    allowed: ['packages/filter/src/testing.ts', 'packages/core/src/clock.test.ts', ...CHECKER], owner: 'FIXTURE_TODAY in packages/filter/src/testing.ts (or a date derived from it with addDays)', includeTests: true,
   },
   {
     // ADR 125 (R-113): a command on one property definition takes its id; a key is a value sync can change or share.
@@ -568,4 +501,5 @@ export const SIGNATURES: Signature[] = [
   },
   { id: 'suppression-without-reason', pattern: /(eslint|stylelint)-disable(-next-line|-line)?(?![^\n]*\s--\s+\S)|jscpd:ignore-start(?![^\n]*\s--\s+\S)/, scope: EVERYTHING, allowed: CHECKER, owner: 'a reason after " -- " (docs/architecture.md §7)', includeTests: true },
   { id: 'exception-without-reason', pattern: /arch-exception\([^)]*\)\s*:?\s*(\*\/)?\s*$/, scope: EVERYTHING, allowed: CHECKER, owner: 'a reason after the colon (docs/architecture.md §7)', includeTests: true },
+  ...TEST_SIGNATURES,
 ];

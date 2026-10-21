@@ -78,7 +78,7 @@ export function createDefaultRegistry(): CommandRegistry {
       made = await createTask(tx, ctx.core, schema, { ...input, viewId: ctx.view?.id });
     });
     const { id, inboxInstead } = made as CreatedTask;
-    ctx.notify(inboxInstead ? { type: 'created', id, note: `Added to Inbox: ${ctx.view?.name} can’t hold new tasks` } : { type: 'created', id }); // [CMD-20]
+    ctx.notify(inboxInstead ? { type: 'created', kind: 'task', id, note: `Added to Inbox: ${ctx.view?.name} can’t hold new tasks` } : { type: 'created', kind: 'task', id }); // [CMD-20]
   }
   /** `position`: first or last among the top-level tasks ([CMD-29]); last when not given. */
   const newTopLevel = (ctx: RunContext, title: string, position?: 'first' | 'last', values?: QuickValues) =>
@@ -307,7 +307,7 @@ export function createDefaultRegistry(): CommandRegistry {
         const groupId = 'newGroup' in args ? await createSidebarGroup(tx, ctx.core, { name: args.newGroup }) : args.groupId;
         id = await pinTaskAsView(tx, ctx.core, schema, { taskId: ctx.selection[0] as string, groupId });
       });
-      ctx.notify({ type: 'created', id });
+      ctx.notify({ type: 'created', kind: 'view', id });
     },
   });
   add({

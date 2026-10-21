@@ -8,7 +8,7 @@ describe('the whole store in Vitest (ADR 112)', () => {
   it('[CMD-45] [CMD-33] opens over the test core and runs commands: ⌘1 opens the Inbox; completing a task takes it out at once', async () => {
     const { store, core, faults } = await createTestStore();
     await store.run('view.jump.1');
-    expect(store.view.value?.name).toBe('Inbox');
+    expect(store.testing.view.value?.name).toBe('Inbox');
 
     const id = await core.task({ title: 'Buy milk', inbox: true });
     await store.idle(); // the refresh the change posted
@@ -106,7 +106,7 @@ describe('the surface waits its turn (ADR 127 decision 3, R-78)', () => {
     await atItsTurn(() => store.closeScreen(), screen, 'settings');
     await atItsTurn(() => store.openHelp('keys'), screen, 'help');
     await atItsTurn(() => store.closeScreen(), screen, 'list');
-    await atItsTurn(() => store.openViewEditor(store.view.value!.id), screen, 'editor');
+    await atItsTurn(() => store.testing.openViewEditor(store.testing.view.value!.id), screen, 'editor');
     await store.closeScreen();
 
     await store.run('view.quickFilter');

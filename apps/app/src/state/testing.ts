@@ -7,6 +7,7 @@ import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import type { ThemePreference } from '@cinnabar/ui/logic';
 import { browserKeeping } from '../keep-data';
 import { createAppStore, type AppOptions, type AppStore } from '../store';
+import { selectedKey } from './property-settings';
 
 export interface TestStore {
   store: AppStore;
@@ -15,6 +16,9 @@ export interface TestStore {
   /** [UI-73] Storage faults the store reported: a test expects none unless it makes one. */
   faults: StorageFault[];
 }
+
+/** R-160: the key of the property Settings → Properties has selected (the store holds its id). */
+export const selectedKeyOf = (store: AppStore) => selectedKey(store.schema.value, store.state.settings.selectedProperty);
 
 /** One task's pane as the side pane shows it, or null when it shows something else (R-86: tests read `pane`, as App.vue draws it). */
 export function detailShown({ pane }: AppStore) {

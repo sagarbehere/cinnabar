@@ -39,7 +39,7 @@ const run = async <K extends CommandId>(id: K, ...[args, over = {}]: ArgsThen<K,
 };
 const view = (key: string) => getView(t.ctx, builtinViewId(t.ctx, key));
 const get = (id: string) => readTask(t, id);
-const lastCreated = () => events.filter((e) => e.type === 'created').at(-1) as Extract<CommandEvent, { type: 'created' }>;
+const lastCreated = () => events.filter((e) => e.type === 'created').at(-1) as Extract<CommandEvent, { type: 'created'; kind: 'task' }>;
 const newIn = async (key: string | null, title: string) => {
   await run('task.new', { title }, key ? { view: await view(key) } : {});
   return lastCreated().id;
@@ -174,6 +174,7 @@ describe('leaving the Inbox through fields', () => {
     await run('task.new', { title: 'Call the plumber' }, { view: byTitle });
     expect(await inInbox(lastCreated().id)).toBe(true);
     expect(lastCreated().note).toBe('Added to Inbox: Mentions the bank can’t hold new tasks');
+    expect(lastCreated().kind).toBe('task'); // R-140
     expect(await get(await newIn('logbook', 'Done already'))).toMatchObject({ status: 'done' }); // the Logbook holds tasks
   });
 

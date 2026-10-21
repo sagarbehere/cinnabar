@@ -14,7 +14,7 @@ async function pinnedTrip() {
   t.store.select(ids[0]!, 'replace');
   await t.store.idle();
   await t.store.run('task.pinAsView', { groupId: null });
-  return { ...t, ids, pinned: t.store.view.value!.id };
+  return { ...t, ids, pinned: t.store.testing.view.value!.id };
 }
 
 describe('the sidebar, the header and the notice (ADR 112)', () => {

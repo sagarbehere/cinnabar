@@ -87,11 +87,11 @@ describe('the quick filter (ADR 112)', () => {
     await store.quick.type(' #travel ');
     await store.run('view.saveQuickFilter');
     expect(store.state.screen).toBe('editor');
-    expect(store.view.value?.drop_rules).not.toEqual([]); // All tasks's own go to the Inbox ([VIEW-15]); the new view starts with none
+    expect(store.testing.view.value?.drop_rules).not.toEqual([]); // All tasks's own go to the Inbox ([VIEW-15]); the new view starts with none
     expect(store.editorSession.value?.state.rules).toEqual([]);
     const draft = store.editorSession.value?.state.draft;
-    expect(draft).toMatchObject({ name: 'All tasks · #travel', pinned: true, /* [VIEW-16] though All tasks is unpinned */ sort: store.view.value?.sort, hierarchy_mode: store.view.value?.hierarchy_mode });
-    expect(draft?.filter).toEqual({ all: [store.view.value?.filter, { field: 'tags', op: 'contains', value: 'travel' }] });
+    expect(draft).toMatchObject({ name: 'All tasks · #travel', pinned: true, /* [VIEW-16] though All tasks is unpinned */ sort: store.testing.view.value?.sort, hierarchy_mode: store.testing.view.value?.hierarchy_mode });
+    expect(draft?.filter).toEqual({ all: [store.testing.view.value?.filter, { field: 'tags', op: 'contains', value: 'travel' }] });
   });
 
   it('[UI-66] a tag’s tasks from the list: All tasks, quick-filtered to the tag, done tasks included; the pane closes and the keys stay with the list', async () => {
@@ -104,7 +104,7 @@ describe('the quick filter (ADR 112)', () => {
     await jumpTo(store, 'Today'); // the pane stays open
     expect(store.state.detailOpen).toBe(true);
     await store.run('tag.show', { tag: 'travel' });
-    expect([store.state.screen, store.view.value?.name, store.state.detailOpen]).toEqual(['list', 'All tasks', false]);
+    expect([store.state.screen, store.testing.view.value?.name, store.state.detailOpen]).toEqual(['list', 'All tasks', false]);
     expect(store.state.quick).toMatchObject({ text: '#travel', applied: { value: 'travel' }, focus: 0 });
     expect(titles()).toEqual(['Plan trip', undefined]); // and the done one, Pack bags
     expect(store.state.outline.map((i) => i.id)).toContain(done);
@@ -118,7 +118,7 @@ describe('the quick filter (ADR 112)', () => {
     const { store, titles } = await allTasks();
     await store.openSettings('tags');
     await store.run('tag.show', { tag: 'travel' });
-    expect([store.state.screen, store.view.value?.name]).toEqual(['list', 'All tasks']);
+    expect([store.state.screen, store.testing.view.value?.name]).toEqual(['list', 'All tasks']);
     expect(titles()).toEqual(['Plan trip']);
   });
 
@@ -139,12 +139,12 @@ describe('the quick filter (ADR 112)', () => {
     const { store, core } = await allTasks();
     await store.run('view.delete'); // All tasks
     await jumpTo(store, 'Anytime');
-    const anytime = store.view.value?.id;
+    const anytime = store.testing.view.value?.id;
     await core.task({ title: 'Read book', tags: ['travel'] });
     await store.idle();
     await store.run('view.quickFilter');
     await store.run('tag.show', { tag: 'travel' });
-    expect(store.view.value?.id).toBe(anytime);
+    expect(store.testing.view.value?.id).toBe(anytime);
     expect(store.state.quick).toMatchObject({ text: '#travel', focus: 1 });
   });
 });

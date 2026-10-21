@@ -112,7 +112,9 @@ export type CommandEvent =
   /** [CMD-46] An undo or redo that kept rows changed since. */
   | { type: 'kept'; step: 'undo' | 'redo'; label: string; applied: boolean; tasks: number; other: boolean }
   | { type: 'drop'; viewName: string; results: ViewApplyResult[] }
-  | { type: 'created'; id: string; note?: string }
+  /** R-140: what was made says what it is: a task (shown and selected; its note says where it went) or a view (opened). */
+  | { type: 'created'; kind: 'task'; id: string; note?: string }
+  | { type: 'created'; kind: 'view'; id: string }
   /** A property definition made (ADR 127): Settings → Properties selects it. */
   | { type: 'property-created'; id: PropId }
   | { type: 'export'; file: ExportFile }

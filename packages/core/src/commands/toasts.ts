@@ -82,8 +82,8 @@ export function toastFor(events: readonly CommandEvent[], words: ToastWords): Co
   if (kept) return { message: keptText(kept), undo: false };
   const drop = of('drop');
   if (drop) return dropToast(drop, words);
-  const note = events.find((e) => e.type === 'created' && e.note);
-  if (note?.type === 'created' && note.note) return { message: note.note, undo: true };
+  const note = events.find((e) => e.type === 'created' && e.kind === 'task' && e.note);
+  if (note?.type === 'created' && note.kind === 'task' && note.note) return { message: note.note, undo: true };
   const undoable = of('undoable');
   if (undoable) return { message: undoable.label, undo: true };
   if (of('export')) return { message: 'Exported all data', undo: false };

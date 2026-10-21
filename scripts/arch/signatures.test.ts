@@ -76,6 +76,7 @@ const CASES = {
   'dev-hook-by-cast': { file: 'tests/e2e/support/queue.ts', caught: 'await page.evaluate(() => (window as unknown as { __holdQueue: () => Promise<void> }).__holdQueue());', passed: 'await withHooks(page, (h) => h.__holdQueue());' },
   'e2e-landmark': { file: 'tests/e2e/sidebar.spec.ts', caught: "const bar = page.getByRole('complementary', { name: 'Views' });", passed: "const pane = page.getByRole('complementary', { name: 'Help: Filter syntax' });" },
   'e2e-storage': { file: 'tests/e2e/sync.spec.ts', caught: "await storage.query({ sql: 'SELECT 1', params: [] });", passed: "await storedTask(page, 'x');" },
+  'store-testing-in-product': { file: 'apps/app/src/App.vue', caught: ':view="store.testing.view.value"', passed: ':views="store.settings.views.value"' },
   'command-wrapper-action': { file: 'apps/app/src/state/settings.ts', caught: "    exportData: () => d.run('data.export'),", passed: "    deviceName: (label: string) => d.runThen('settings.renameDevice', { label }, { field: (problem) => (state.settings.deviceError = problem) })," },
   'temp-dir-by-hand': { file: 'scripts/lib/jsonl.test.ts', caught: "const dir = mkdtempSync(join(tmpdir(), 'jsonl-'));", passed: "const dir = testDir('jsonl');" },
   'test-storage': { file: 'packages/core/src/tasks.test.ts', caught: "await t.storage.mutate([{ type: 'update', table: 'task', id, values: { parent_id } }]);", passed: "await writtenElsewhere(t, 'task', id, { parent_id });" },

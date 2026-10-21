@@ -285,7 +285,7 @@ Six of the eight structural findings are Phase 5 scope. The two that are Phase 4
 - **Lesson:** none.
 
 #### R-139 `PropertyEdit` is declared again, narrower, in the app
-- **Status:** open
+- **Status:** done, 2026-10-21: the app's copy went with R-148 (`property-settings.ts`'s wrapper actions); the property panel types its edit by the command's own argument (`CommandArgs['property.update']['edit']`, `PropertySettings.vue`). Swept: `PropertyEdit` and `showAsChip?:` in `apps/` and `packages/ui`: none left.
 - **Reviewers:** A-7.
 - **Severity:** minor.
 - **Evidence:** `apps/app/src/state/property-settings.ts:26` declares `{ name?, options?, showAsChip? }`. Core's `PropertyEdit` (`packages/core/src/operations/properties.ts:133-140`) also has `inherited`, and is what `'property.update'` takes (`commands/args.ts:116`); it isn't exported from core's index.
@@ -296,7 +296,7 @@ Six of the eight structural findings are Phase 5 scope. The two that are Phase 4
 - **Lesson:** lesson 3.
 
 #### R-140 "Something was created" has two event shapes, and the app infers which kind by membership
-- **Status:** open
+- **Status:** done, 2026-10-21: `{ type: 'created', kind: 'task' | 'view', id }` (`CommandEvent`; a task's carries its `note`); `task.new` sends `task`, `view.save` and `task.pinAsView` send `view`; `showCreated` opens a view by its kind, loaded yet or not, and the entry row follows only a task (`followCreated`); the toast reads a task's note. Tests: `commands.test.ts` (New view, Pin as view), `inbox.test.ts` (a task), the events' order.
 - **Reviewers:** A-8.
 - **Severity:** minor.
 - **Evidence:** `{ type: 'created', id }` is sent for tasks (`packages/core/src/commands/defaults.ts:84`, `:330`) and views (`commands/views.ts:24`); properties have `property-created` (`commands/registry.ts:112-114`). `apps/app/src/state/commands.ts:120` decides it was a view with `state.views.some((v) => v.id === created.id)`, which depends on the refresh having loaded it; otherwise the view's id goes down the task path (`lingerIfElsewhere`, `loadRows`).
@@ -620,7 +620,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lesson 8 (the `LISTED` gap).
 
 #### R-160 The store's surface: members only tests read, and a writable `schema`
-- **Status:** open
+- **Status:** done, 2026-10-21: the members only tests read sit under `store.testing` (`view`, `justShifted`, the editor opened as a job), guarded by signature `store-testing-in-product`; `on` stays on the surface, the way tests name a target. `settings.selectedPropertyKey` is gone (tests read the id, `selectedKeyOf` in `state/testing.ts`); `schema` is returned `computed`; `toList` clears the editor once. The store's drag wrappers moved to `drag.ts` (`dragControls`) on the way, and the signatures over test code to `scripts/arch/test-signatures.ts` (with `scopes.ts`), at `signatures.ts`'s size limit.
 - **Reviewers:** A-15.
 - **Severity:** minor (R-86's class, carried).
 - **Evidence:** product code never reads these members: `view` (`apps/app/src/state/chrome.test.ts:17`, `commands.test.ts:53`); `justShifted` (tests only); the queued `openViewEditor` (`editor.test.ts:72-182`); `settings.selectedPropertyKey` (`property-settings.test.ts:20-57`, `settings.test.ts:13-17`; these tests pin the selection by key, not by the id the panel holds). `schema` is returned as a writable `ShallowRef` (`apps/app/src/store.ts:287`), though R-19 makes `state` read-only outside the store. `toList` clears `state.editor` a second time after `leaveList` (`apps/app/src/state/screens.ts:25`, `:43`).

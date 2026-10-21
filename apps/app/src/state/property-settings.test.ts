@@ -1,6 +1,6 @@
 import { propertyIdOf, writtenElsewhere } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
-import { createTestStore } from './testing';
+import { createTestStore, selectedKeyOf } from './testing';
 
 /** Settings → Properties open on a store with Area and Zone, Zone selected. */
 async function onZone() {
@@ -17,10 +17,10 @@ async function onZone() {
 describe('Settings → Properties (R-122, ADR 112)', () => {
   it('[PROP-03] the selection is the property’s id: a rename keeps it', async () => {
     const { store, faults, zone } = await onZone();
-    expect(store.settings.selectedPropertyKey.value).toBe('zone');
+    expect(selectedKeyOf(store)).toBe('zone');
     await store.settings.actions.rename(zone, 'region');
     await store.idle();
-    expect(store.settings.selectedPropertyKey.value).toBe('region');
+    expect(selectedKeyOf(store)).toBe('region');
     expect(faults).toEqual([]);
   });
 
@@ -29,7 +29,7 @@ describe('Settings → Properties (R-122, ADR 112)', () => {
     const zone = store.state.settings.selectedProperty!;
     await writtenElsewhere(core, 'property_def', zone, { isDeleted: 1 });
     await store.idle();
-    expect(store.settings.selectedPropertyKey.value).toBe('area');
+    expect(selectedKeyOf(store)).toBe('area');
     expect(store.state.settings.usage).toMatchObject({ tasks: 0 });
     expect(faults).toEqual([]);
   });
@@ -51,10 +51,10 @@ describe('Settings → Properties (R-122, ADR 112)', () => {
     await store.openSettings('properties');
     await store.run('property.create', { type: 'text' });
     await store.idle();
-    const first = store.settings.selectedPropertyKey.value;
+    const first = selectedKeyOf(store);
     await store.run('property.create', { type: 'text' });
     await store.idle();
-    const second = store.settings.selectedPropertyKey.value;
+    const second = selectedKeyOf(store);
     expect(first).not.toBeNull();
     expect(second).not.toBe(first);
     expect(store.settings.editableProperties.value.map((p) => p.key)).toEqual(expect.arrayContaining([first, second]));

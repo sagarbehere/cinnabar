@@ -54,7 +54,7 @@ function dropTargets(d: DragDeps, ids: string[]): Record<string, { ok: boolean; 
  * the clicks queued before it left them (a ⌘-click just before counts); the sidebar's targets with it. The press that
  * starts it has ended the entry row ([CMD-27]).
  */
-export function startDrag(d: DragDeps, id: string, x: number, y: number): void {
+function startDrag(d: DragDeps, id: string, x: number, y: number): void {
   const origin = d.listRows().find((r) => r.kind === 'task' && r.id === id);
   d.state.drag = { ids: [id], rows: draggedSubtree(d.listRows(), [id]), originDepth: origin?.kind === 'task' ? origin.depth : 0, startX: x, x, y, over: null, targets: {} };
   const drag = d.state.drag; // the reactive one, which the drop holds too
@@ -93,7 +93,7 @@ function overAt(d: DragDeps, drag: DragState, x: number, target: DragPoint): Dra
 }
 
 /** The pointer moved: over a sidebar view (its link's box), over the list (gap and row), or elsewhere. */
-export function dragOver(d: DragDeps, x: number, y: number, target: DragPoint): void {
+function dragOver(d: DragDeps, x: number, y: number, target: DragPoint): void {
   const drag = d.state.drag;
   if (!drag) return;
   Object.assign(drag, { x, y, point: target, over: overAt(d, drag, x, target) });
@@ -103,7 +103,7 @@ export function dragOver(d: DragDeps, x: number, y: number, target: DragPoint): 
  * The drop: where the pointer was released, as drawn then; a job after the decision of what the drag moves. On a
  * row, or on a view ([DROP-01], the same path as "Move to…"); either acts on the dragged tasks.
  */
-export function endDrag(d: DragDeps): Promise<void> {
+function endDrag(d: DragDeps): Promise<void> {
   const drag = d.state.drag;
   d.state.drag = null;
   if (!drag) return Promise.resolve();
@@ -120,7 +120,7 @@ export function endDrag(d: DragDeps): Promise<void> {
 }
 
 /** Esc, or the pointer lost: at once; a decision still queued for it then does nothing. */
-export function cancelDrag(d: DragDeps): void {
+function cancelDrag(d: DragDeps): void {
   if (d.state.drag) d.state.drag.cancelled = true;
   d.state.drag = null;
 }
@@ -170,5 +170,15 @@ export function dragView(d: DragDeps) {
     hint: dragHint(d, over),
     list: { rows: drag.rows, line: onList?.line ?? null, newParentId: onList?.parentId ?? null },
     ...viewMarks(drag, onView),
+  };
+}
+
+/** The surface's drag controls (`App.vue`'s pointer handlers), over one drag's state. */
+export function dragControls(d: DragDeps) {
+  return {
+    startDrag: (id: string, x: number, y: number) => startDrag(d, id, x, y),
+    dragOver: (x: number, y: number, target: DragPoint) => dragOver(d, x, y, target),
+    endDrag: () => endDrag(d),
+    cancelDrag: () => cancelDrag(d),
   };
 }

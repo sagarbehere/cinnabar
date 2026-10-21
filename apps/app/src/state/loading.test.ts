@@ -24,21 +24,21 @@ describe('loading what the list shows (ADR 112)', () => {
   it('[CMD-33] a row leaving the open view starts the click guard; switching views does not', async () => {
     const { store, ids } = await inboxWith(['Plan trip']);
     await store.run('view.jump.2');
-    expect(store.justShifted()).toBe(false); // the Inbox's rows weren't this view's
+    expect(store.testing.justShifted()).toBe(false); // the Inbox's rows weren't this view's
     await store.run('view.jump.1');
     await store.run('task.toggleComplete', undefined, store.on(ids));
-    expect(store.justShifted()).toBe(true);
+    expect(store.testing.justShifted()).toBe(true);
   });
 
   it('[VIEW-02] the open view deleted: the list opens Today, and with Today gone too, the first view left', async () => {
     const { store } = await createTestStore();
     await store.run('view.jump.3'); // below Today, so Today and the first view (the Inbox) differ
-    expect(store.view.value?.name).toBe('Upcoming');
+    expect(store.testing.view.value?.name).toBe('Upcoming');
     await store.run('view.delete');
-    expect(store.view.value?.name).toBe('Today');
+    expect(store.testing.view.value?.name).toBe('Today');
     await store.run('view.delete');
-    expect(store.view.value?.name).toBe('Inbox');
-    expect(store.view.value?.id).toBe(store.state.views[0]?.id);
+    expect(store.testing.view.value?.name).toBe('Inbox');
+    expect(store.testing.view.value?.id).toBe(store.state.views[0]?.id);
   });
 
   it('[PROP-18] the open view needing repair (its property deleted) shows nothing, and the refresh goes on', async () => {
@@ -47,7 +47,7 @@ describe('loading what the list shows (ADR 112)', () => {
     expect(store.state.outline).toHaveLength(1);
 
     await store.run('property.delete', { id: await propertyIdOf(core, 'zone') });
-    expect(store.view.value?.id).toBe(north.id);
+    expect(store.testing.view.value?.id).toBe(north.id);
     expect(store.state.outline).toEqual([]);
     expect(store.state.counts[north.id]).toBeUndefined(); // a view that needs repair has no count
     expect(faults).toEqual([]);

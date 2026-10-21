@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTestStore } from './testing';
+import { createTestStore, selectedKeyOf } from './testing';
 
 describe('Settings (ADR 112)', () => {
   it('[UI-74] [PROP-19] [PROP-11] ↓ in Settings → Properties resolves only once the next property’s panel has loaded', async () => {
@@ -10,11 +10,11 @@ describe('Settings (ADR 112)', () => {
     await store.idle();
 
     await store.openSettings('properties');
-    expect(store.settings.selectedPropertyKey.value).toBe('area'); // a tab opens on its first item
+    expect(selectedKeyOf(store)).toBe('area'); // a tab opens on its first item
     expect(store.state.settings.usage?.tasks).toBe(0);
 
     await store.run('selection.down');
-    expect(store.settings.selectedPropertyKey.value).toBe('zone');
+    expect(selectedKeyOf(store)).toBe('zone');
     expect(store.state.settings.usage?.tasks).toBe(1); // its usage, loaded before the key's job ended
     expect(faults).toEqual([]);
   });

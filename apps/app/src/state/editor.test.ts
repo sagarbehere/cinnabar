@@ -56,7 +56,7 @@ describe('the view editor (ADR 112)', () => {
 
     await store.openFromSidebar(today.id);
     await store.editorLeave.discard();
-    expect([store.state.screen, store.state.editor, store.view.value?.name]).toEqual(['list', null, 'Today']);
+    expect([store.state.screen, store.state.editor, store.testing.view.value?.name]).toEqual(['list', null, 'Today']);
   });
 
   it('[CMD-28] [UI-67] the editor\'s Esc queued behind ⌘1 closes the question ⌘1 opened, not the editor: the changes stay (R-146 review F1)', async () => {
@@ -82,10 +82,10 @@ describe('the view editor (ADR 112)', () => {
   it('[VIEW-11] [SYNC-06] a sort repaired elsewhere just before Save isn\'t written back from the copy the editor read: Save decides at its turn, core repairs from the row (R-147)', async () => {
     const { store, core, faults } = await createTestStore();
     await store.run('view.jump.1');
-    const id = store.view.value!.id;
+    const id = store.testing.view.value!.id;
     await writtenElsewhere(core, 'view', id, { sort: JSON.stringify({ kind: 'smart' }) }); // a newer version's sort
     await store.idle();
-    await store.openViewEditor(id, { tab: 'text' });
+    await store.testing.openViewEditor(id, { tab: 'text' });
     store.state.editor!.session.setName('Capture');
     const repaired = { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] };
     await writtenElsewhere(core, 'view', id, { sort: JSON.stringify(repaired) }); // another device's repair, its refresh queued
@@ -99,13 +99,13 @@ describe('the view editor (ADR 112)', () => {
     const { store } = await inboxWith([]);
     await store.run('view.edit');
     await store.openFromSidebar(store.state.views.find((v) => v.name === 'Today')!.id);
-    expect([store.state.screen, store.view.value?.name]).toEqual(['list', 'Today']);
+    expect([store.state.screen, store.testing.view.value?.name]).toEqual(['list', 'Today']);
   });
 
   it('[UI-58] a view edited from Settings → Views is saved and Settings comes back with it selected', async () => {
     const { store } = await inboxWith([]);
-    const inbox = store.view.value!;
-    await store.openViewEditor(inbox.id, { returnTo: 'settings' });
+    const inbox = store.testing.view.value!;
+    await store.testing.openViewEditor(inbox.id, { returnTo: 'settings' });
     store.editorSession.value!.setName('Capture');
     await store.saveView();
     expect([store.state.screen, store.state.settings.section, store.state.settings.selectedViewId]).toEqual(['settings', 'views', inbox.id]);
@@ -115,7 +115,7 @@ describe('the view editor (ADR 112)', () => {
   it('[UI-73] a new view whose save fails keeps the editor open with the reason under its field', async () => {
     const failing = { on: false };
     const { store } = await createTestStore({ failing });
-    await store.openViewEditor(null, { draft: { ...draftOf(undefined), name: 'Trips', filter: { field: 'title', op: 'contains', value: 'trip' } } });
+    await store.testing.openViewEditor(null, { draft: { ...draftOf(undefined), name: 'Trips', filter: { field: 'title', op: 'contains', value: 'trip' } } });
     failing.on = true;
     await store.saveView();
     failing.on = false;
@@ -127,7 +127,7 @@ describe('the view editor (ADR 112)', () => {
     const { store } = await inboxWith([]);
     const views = store.state.views.length;
     const either = { any: ['a', 'b'].map((tag) => ({ field: 'tags', op: 'has_any' as const, value: [tag] })) };
-    await store.openViewEditor(null, { draft: { ...draftOf(undefined), name: 'A or B', filter: either, drop_rules: [{ field: 'tags', action: 'add', value: 'c' }] } });
+    await store.testing.openViewEditor(null, { draft: { ...draftOf(undefined), name: 'A or B', filter: either, drop_rules: [{ field: 'tags', action: 'add', value: 'c' }] } });
     expect(store.state.editor?.check?.blocking).toBe(true);
     await store.saveView();
     expect([store.state.screen, store.state.views.length]).toEqual(['editor', views]);
@@ -144,17 +144,17 @@ describe('the view editor (ADR 112)', () => {
     const { store, core, north: northId } = await northView();
     await store.run('property.delete', { id: await propertyIdOf(core, 'zone') });
     const north = store.state.views.find((v) => v.id === northId)!;
-    await store.openViewEditor(north.id, { tab: 'builder' });
+    await store.testing.openViewEditor(north.id, { tab: 'builder' });
     expect(store.editorSession.value?.state.tab).toBe('text');
   });
 
   it('[VIEW-18] [PROP-12] saving a view whose grouping this version can’t read repairs it: the grouping it opened with, none, is stored', async () => {
     const { store, core, faults } = await createTestStore();
     await store.run('view.jump.1');
-    const id = store.view.value!.id;
+    const id = store.testing.view.value!.id;
     await writtenElsewhere(core, 'view', id, { group_by: JSON.stringify({ by: 'field', field: 'energy' }) }); // a newer version's grouping
     await store.idle();
-    await store.openViewEditor(id, { tab: 'text' });
+    await store.testing.openViewEditor(id, { tab: 'text' });
     store.state.editor!.session.setHierarchy('flat'); // any edit, so Save saves
     await store.saveView();
     await store.idle();
@@ -165,10 +165,10 @@ describe('the view editor (ADR 112)', () => {
   it('[VIEW-11] saving a view whose sort this version can’t read repairs it: the sort it opened with, manual, is stored (R-72)', async () => {
     const { store, core, faults } = await createTestStore();
     await store.run('view.jump.1');
-    const id = store.view.value!.id;
+    const id = store.testing.view.value!.id;
     await writtenElsewhere(core, 'view', id, { sort: JSON.stringify({ kind: 'smart' }) }); // a newer version's sort
     await store.idle();
-    await store.openViewEditor(id, { tab: 'text' });
+    await store.testing.openViewEditor(id, { tab: 'text' });
     expect(store.state.editor!.session.state.draft.sort).toEqual({ kind: 'manual' });
     store.state.editor!.session.setHierarchy('flat');
     await store.saveView();
@@ -180,10 +180,10 @@ describe('the view editor (ADR 112)', () => {
   it('[UI-21] [SYNC-06] a sort that reads, stored in another spelling, isn’t sent by a Save that didn’t touch it: a sort changed elsewhere meanwhile stays (R-72 review F2)', async () => {
     const { store, core, faults } = await createTestStore();
     await store.run('view.jump.1');
-    const id = store.view.value!.id;
+    const id = store.testing.view.value!.id;
     await writtenElsewhere(core, 'view', id, { sort: JSON.stringify({ kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }], subtasks: true }) });
     await store.idle();
-    await store.openViewEditor(id, { tab: 'text' });
+    await store.testing.openViewEditor(id, { tab: 'text' });
     const elsewhere = { kind: 'fields', fields: [{ field: 'due_date', dir: 'desc' }] };
     await writtenElsewhere(core, 'view', id, { sort: JSON.stringify(elsewhere) }); // arrives while the editor is open
     await store.idle();
@@ -197,10 +197,10 @@ describe('the view editor (ADR 112)', () => {
   it('[PROP-12] saving a view whose filter isn’t JSON repairs it: the filter as typed is written, and the view no longer needs repair (ADR 124 decision 6)', async () => {
     const { store, core, faults } = await createTestStore();
     await store.run('view.jump.1');
-    const id = store.view.value!.id;
+    const id = store.testing.view.value!.id;
     await writtenElsewhere(core, 'view', id, { filter: '{', sort: 'by hand' });
     await store.idle();
-    await store.openViewEditor(id, { tab: 'text' });
+    await store.testing.openViewEditor(id, { tab: 'text' });
     store.state.editor!.session.setText('open');
     await store.saveView();
     await store.idle();
@@ -214,8 +214,8 @@ describe('the view editor (ADR 112)', () => {
   it('[UI-21] [SYNC-06] Save of an existing view sends what this editor changed: a name changed on another device meanwhile stays (ADR 126)', async () => {
     const { store, core, faults } = await createTestStore();
     await store.run('view.jump.1');
-    const id = store.view.value!.id;
-    await store.openViewEditor(id);
+    const id = store.testing.view.value!.id;
+    await store.testing.openViewEditor(id);
     await writtenElsewhere(core, 'view', id, { name: 'Renamed elsewhere' }); // arrives while the editor is open
     await store.idle();
     store.state.editor!.session.setHierarchy('flat');
@@ -229,7 +229,7 @@ describe('the view editor (ADR 112)', () => {
     const { store, faults } = await createTestStore();
     await store.run('view.jump.1');
     const [first, second] = store.state.views;
-    await store.openViewEditor(first!.id);
+    await store.testing.openViewEditor(first!.id);
     store.state.editor!.session.setHierarchy('flat'); // a change not saved
     await store.onViewContext(second!.id);
     expect(store.state.screen).toBe('editor');

@@ -41,7 +41,6 @@ export function createScreens(d: ScreenDeps) {
   function toList() {
     leaveList();
     state.screen = 'list';
-    state.editor = null;
     state.trash.selected = null; // a Trash row clicked while an Esc was queued is selected after the Trash closed
   }
 

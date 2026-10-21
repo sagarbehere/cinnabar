@@ -73,7 +73,7 @@ describe('every screen ends what belongs to the list (Q49, ADR 127, R-77)', () =
       ['settings', () => store.openSettings('general')],
       ['help', async () => store.openHelp()],
       ['trash', () => store.run('trash.open')],
-      ['editor', () => store.openViewEditor(store.view.value!.id)],
+      ['editor', () => store.testing.openViewEditor(store.testing.view.value!.id)],
     ];
     for (const [screen, open] of opens) {
       await busy();

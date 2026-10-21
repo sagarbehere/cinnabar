@@ -32,10 +32,10 @@ describe('the toast for a command (ADR 061)', () => {
 
   it('[CMD-20] [CMD-30] a new task: its note if it has one, else the undo label naming it; whichever event came first', () => {
     const label = { type: 'undoable' as const, label: 'New task “Buy milk”' };
-    const note = { type: 'created' as const, id: 'a', note: 'Added to Inbox: Done can’t hold new tasks' };
+    const note = { type: 'created' as const, kind: 'task' as const, id: 'a', note: 'Added to Inbox: Done can’t hold new tasks' };
     expect(toastFor([label, note], words)).toEqual({ message: note.note, undo: true });
     expect(toastFor([note, label], words)).toEqual({ message: note.note, undo: true });
-    expect(toastFor([label, { type: 'created', id: 'a' }], words)).toEqual({ message: 'New task “Buy milk”', undo: true });
+    expect(toastFor([label, { type: 'created', kind: 'task', id: 'a' }], words)).toEqual({ message: 'New task “Buy milk”', undo: true });
   });
 
   it('[EXP-01] [EXP-06] export and import say what happened, without Undo; a command with no events has no toast', () => {

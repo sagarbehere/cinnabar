@@ -50,7 +50,7 @@ describe('the command runner (ADR 112)', () => {
 
     await store.openSettings('general');
     await store.runKey('Mod+2'); // a key that works anywhere, for the list
-    expect([store.state.screen, store.view.value?.name]).toEqual(['list', 'Today']);
+    expect([store.state.screen, store.testing.view.value?.name]).toEqual(['list', 'Today']);
   });
 
   it('[CMD-51] a command for the list run from the Trash shows the list first; one run by a Settings control stays in Settings', async () => {
@@ -75,13 +75,13 @@ describe('the command runner (ADR 112)', () => {
   it('[VIEW-17] a pinned task’s view knows its task: in the Trash, the view offers to restore it', async () => {
     const { store, ids } = await inboxSelected(['Plan trip']);
     await store.run('task.pinAsView', { groupId: null });
-    const pinned = store.view.value!.id;
-    expect(store.view.value?.name).toBe('Plan trip'); // a view it created is opened
+    const pinned = store.testing.view.value!.id;
+    expect(store.testing.view.value?.name).toBe('Plan trip'); // a view it created is opened
     expect(await offers(store, 'view.restoreTask')).toBe(false);
     await store.run('view.jump.1');
     await store.run('task.delete', undefined, store.on([ids[0]!]));
     await store.run(jumpCommand(store.sidebar.value.builtin.length + 1));
-    expect(store.view.value?.id).toBe(pinned);
+    expect(store.testing.view.value?.id).toBe(pinned);
     expect(await offers(store, 'view.restoreTask')).toBe(true);
   });
 

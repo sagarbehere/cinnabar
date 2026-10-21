@@ -27,7 +27,7 @@ export function addViewCommands(add: Add): void {
       const { view } = args;
       let created = '';
       await undoable(ctx, 'New view', async (tx) => void (created = await createView(tx, ctx.core, schema, { ...view, pinned: view.pinned ?? NEW_VIEW.pinned }))); // [VIEW-16] as the editor's switch says, on unless it says otherwise (N3)
-      if (created) ctx.notify({ type: 'created', id: created });
+      if (created) ctx.notify({ type: 'created', kind: 'view', id: created });
     },
   });
   add({

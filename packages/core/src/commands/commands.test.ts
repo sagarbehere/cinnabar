@@ -590,7 +590,7 @@ describe('task commands', () => {
   it('a command resolves to the events it emitted, in order (ADR 061)', async () => {
     const events = await run('task.new', { title: 'Buy milk' });
     const milk = await taskByTitle(t, 'Buy milk');
-    expect(events).toEqual([{ type: 'undoable', label: 'New task “Buy milk”' }, { type: 'created', id: milk.id }]);
+    expect(events).toEqual([{ type: 'undoable', label: 'New task “Buy milk”' }, { type: 'created', kind: 'task', id: milk.id }]);
     expect(await run('selection.down')).toEqual([]);
   });
 
@@ -658,13 +658,16 @@ describe('task commands', () => {
 describe('view commands', () => {
   it('[VIEW-16] a view made in the app starts in the sidebar, unless the new view’s editor switched it off: New view and Pin as view', async () => {
     const events = await run('view.save', { view: { name: 'Errands', filter: { all: [] } } });
-    const created = events.find((e) => e.type === 'created') as { id: string };
+    const created = events.find((e) => e.type === 'created') as { kind: string; id: string };
+    expect(created.kind).toBe('view'); // R-140: the event says what was made
     expect((await getView(t.ctx, created.id)).pinned).toBe(true);
     const unpinned = (await run('view.save', { view: { name: 'Later', filter: { all: [] }, pinned: false } })).find((e) => e.type === 'created') as { id: string };
     expect((await getView(t.ctx, unpinned.id)).pinned).toBe(false); // the new view's editor switched it off
     const task = await t.task({ title: 'Garden' });
     const pinned = await runOp(t, pinTaskAsView, { taskId: task, groupId: null });
     expect((await getView(t.ctx, pinned)).pinned).toBe(true);
+    const viaCommand = (await run('task.pinAsView', { groupId: null }, { selection: [task] })).find((e) => e.type === 'created');
+    expect(viaCommand).toMatchObject({ kind: 'view' }); // R-140
   });
 
   it('[VIEW-16] Unpin from sidebar and Pin to sidebar toggle a view, undoably', async () => {

@@ -6,7 +6,7 @@ import { allProperties, chipDefaultNote, groupingOf, propertyForP, viewPlaceText
 import { INHERITABLE_FIELDS } from '@cinnabar/filter';
 import { viewSummary, type EditableProperty, type SettingsSection, type SettingsView, type SettingsViewGroup } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
-import { propertySettings, selectedKey } from './property-settings';
+import { propertySettings } from './property-settings';
 import type { SectionDeps } from '../runner';
 import type { AppState } from './app-state';
 import type { OnRefresh } from './loading';
@@ -63,9 +63,8 @@ function propertiesPanel(d: SettingsDeps) {
   });
   /** Which built-in fields are inherited. */
   const builtinInherited = computed(() => Object.fromEntries(INHERITABLE_FIELDS.map((f) => [f, d.schema()?.inherited.includes(f) ?? false])));
-  const selectedPropertyKey = computed(() => selectedKey(d.schema(), d.state.settings.selectedProperty));
   const panel = propertySettings({ ...d, settings: d.state.settings });
-  return { editableProperties, builtinInherited, selectedPropertyKey, panel };
+  return { editableProperties, builtinInherited, panel };
 }
 
 export function createSettings(d: SettingsDeps) {
@@ -109,7 +108,7 @@ export function createSettings(d: SettingsDeps) {
 
   return {
     open, cursors, actions, settingsViews: views.settingsViews,
-    editableProperties: properties.editableProperties, builtinInherited: properties.builtinInherited, selectedPropertyKey: properties.selectedPropertyKey,
+    editableProperties: properties.editableProperties, builtinInherited: properties.builtinInherited,
     /** Inside a job: [PROP-03] a property just made is selected while Settings → Properties shows (`property-created`, ADR 127). */
     propertyCreated: async (id: PropId) => {
       if (state.screen === 'settings' && state.settings.section === 'properties') await properties.panel.select(id);

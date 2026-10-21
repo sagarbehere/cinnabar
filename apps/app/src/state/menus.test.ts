@@ -37,7 +37,7 @@ describe('the right-click menus (R-26, ADR 112)', () => {
   it('[UI-57] a built-in view: Edit view…, Reset view to default, Unpin from sidebar, then Delete view', async () => {
     const { store } = await createTestStore();
     await store.run('view.jump.1');
-    expect(store.view.value?.name).toBe('Inbox');
+    expect(store.testing.view.value?.name).toBe('Inbox');
     expect(shown(store.viewMenu.value)).toEqual([
       ['Edit view…', null, false], ['Reset view to default', null, false], ['Unpin from sidebar', null, false], ['Delete view', null, true],
     ]);
@@ -50,7 +50,7 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     expect(own).toBeDefined();
     await store.onViewContext(own!.id);
     await store.idle();
-    expect(store.view.value?.id).toBe(own!.id);
+    expect(store.testing.view.value?.id).toBe(own!.id);
     expect(shown(store.viewMenu.value)).toEqual([['Edit view…', null, false], ['Unpin from sidebar', null, false], ['Delete view', null, true]]);
   });
 

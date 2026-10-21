@@ -10,7 +10,7 @@ import {
 import { computed, readonly, shallowRef } from 'vue';
 import { trackChanges } from './changes';
 import { tagList } from './state/tag-list';
-import { cancelDrag, dragOver, dragView as drawDrag, endDrag, startDrag, type DragDeps, type DragPoint } from './drag';
+import { dragControls, dragView as drawDrag, type DragDeps } from './drag';
 import { logRaw, problemReporter } from './errors';
 import { createLingering } from './state/linger';
 import { closeInnermost, closeScreenAtItsTurn } from './escape';
@@ -175,7 +175,7 @@ export async function createAppStore(o: AppOptions) {
     navigable: () => navigable.value, rowData: () => rowData.value, post, enqueue, selectNow, runNow, on,
   };
   const dragView = computed(() => drawDrag(drag));
-  /** [UI-61] A control's click (ADR 101): its command, on its row when it has one (a list row, or the Trash's). */
+  /** [UI-61] A control's click (ADR 101): its command, on its row (a list row, or the Trash's), its view (ADR 104) or its tasks (ADR 164) when it names one. */
   const runControl = controlRunner<Target>({
     run, inTrash: () => state.screen === 'trash', justShifted, sameSpotPx: SAME_SPOT_PX,
     list: { select: (row) => select(row, 'replace'), target: on }, // a row's tasks, or a control's (ADR 164)
@@ -244,22 +244,21 @@ export async function createAppStore(o: AppOptions) {
   await started; // its error is App.vue's to show ([UI-73])
 
   return {
-    state: readonly(state), core, schema, view, listRows, rowData, sidebar, header, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, state.screen, keys, () => context(now())), idle, loadRows, select, openRow,
+    state: readonly(state), core, schema: computed(() => schema.value), listRows, rowData, sidebar, header, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, state.screen, keys, () => context(now())), idle, loadRows, select, openRow,
     saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, weekStart: weekStartNow, quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
-    showProblem, cursorShown: (on: boolean) => void (state.showCursor = on), endRename: rowEditor.endRename, closePicker: () => void (state.picker = null), editorSession, editOwn: rowEditor.editOwn, justShifted, answerAsk, viewNotice, openFromSidebar, editorLeave, saveView, trashRows, trashCommands, trashActions,
-    ...queuedScreens({ enqueue, openViewEditor, closeScreen: () => closeScreenAtItsTurn(state, closeScreen), openSettings: settings.open, openHelp }), themePreference: computed(() => o.theme.preference), // [UI-22] read from its host, never copied (R-11)
+    showProblem, cursorShown: (on: boolean) => void (state.showCursor = on), endRename: rowEditor.endRename, closePicker: () => void (state.picker = null), editorSession, editOwn: rowEditor.editOwn, answerAsk, viewNotice, openFromSidebar, editorLeave, saveView, trashRows, trashCommands, trashActions,
+    // R-160: what only tests read, apart (signature store-testing-in-product): the open view, the click guard, the editor opened as a job.
+    testing: { view, justShifted, openViewEditor: (...a: Parameters<typeof openViewEditor>) => enqueue(() => openViewEditor(...a), 'Open the view editor') },
+    ...queuedScreens({ enqueue, closeScreen: () => closeScreenAtItsTurn(state, closeScreen), openSettings: settings.open, openHelp }), themePreference: computed(() => o.theme.preference), // [UI-22] read from its host, never copied (R-11)
     // Settings: its actions, Settings → Views' rows and highlight, Tags' actions, Properties' list and selection (R-86).
     settings: {
       actions: settings.actions, views: settings.settingsViews, selectView: settings.selectView, tagActions, keep: keeping.shown,
-      editableProperties: settings.editableProperties, selectedPropertyKey: settings.selectedPropertyKey, builtinInherited: settings.builtinInherited,
+      editableProperties: settings.editableProperties, builtinInherited: settings.builtinInherited,
     },
     sync: { actions: sync.actions, phrase: sync.phrase, accountId: sync.accountId, shown: sync.shown, deviceCode: sync.deviceCode }, // [UI-23] [UI-76] [UI-77] [UI-80]
     chipOptions, shortcutGroups, titleOf, keyOf, dangerOf, lingerMs, doubleClickMs: o.timings?.doubleClickMs, dragView,
-    startDrag: (id: string, x: number, y: number) => startDrag(drag, id, x, y),
-    dragOver: (x: number, y: number, target: DragPoint) => dragOver(drag, x, y, target),
-    endDrag: () => endDrag(drag),
-    cancelDrag: () => cancelDrag(drag),
+    ...dragControls(drag),
   };
 }
 
@@ -269,15 +268,13 @@ export type AppStore = Awaited<ReturnType<typeof createAppStore>>;
  * ADR 127 decision 3 (ADR 053 decision 5): the surface's screen switches and the reads behind them are jobs, so a
  * key queued before a click acts on the screen it was pressed on; inside a job, the modules' own stay direct.
  */
-function queuedScreens<E extends unknown[], S extends unknown[], H extends unknown[]>(d: {
+function queuedScreens<S extends unknown[], H extends unknown[]>(d: {
   enqueue: Runner['enqueue'];
-  openViewEditor: (...a: E) => Promise<void>;
   closeScreen: () => void;
   openSettings: (...a: S) => Promise<void>;
   openHelp: (...a: H) => void;
 }) {
   return {
-    openViewEditor: (...a: E) => d.enqueue(() => d.openViewEditor(...a), 'Open the view editor'),
     closeScreen: () => d.enqueue(d.closeScreen, 'Close the screen'),
     openSettings: (...a: S) => d.enqueue(() => d.openSettings(...a), 'Open Settings'),
     openHelp: (...a: H) => d.enqueue(() => d.openHelp(...a), 'Open Help'),

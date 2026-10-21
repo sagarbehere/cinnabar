@@ -127,8 +127,8 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext, above: 
   }
 
   /** After a task or view was created: open the view, or show and select the task (not one typed in the entry row, [CMD-27]). */
-  async function showCreated(created: { id: string; note?: string }, fromEntry: boolean) {
-    if (state.views.some((v) => v.id === created.id)) return d.openView(created.id); // a new or pinned view
+  async function showCreated(created: Extract<CommandEvent, { type: 'created' }>, fromEntry: boolean) {
+    if (created.kind === 'view') return d.openView(created.id); // a new or pinned view (R-140: the event says so, loaded yet or not)
     await d.lingering.lingerIfElsewhere(created.id, created.note);
     await d.loadRows([created.id]);
     // [CMD-19] A collapsed parent opens to show its new subtask.
@@ -162,7 +162,7 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext, above: 
       d.toasts.historyMoved(); // [UI-72] a toast whose Undo no longer applies goes
       if (matchedBefore.length && state.viewId === viewBefore && d.undo.version !== before) await d.lingering.lingerIfLeft(matchedBefore); // [UI-46]
       const created = events.find((e) => e.type === 'created');
-      if (created?.type === 'created' && how.entry) above().followCreated(created.id, how.entry); // [CMD-29] before the refresh draws the new row
+      if (created?.type === 'created' && created.kind === 'task' && how.entry) above().followCreated(created.id, how.entry); // [CMD-29] before the refresh draws the new row
       await d.changes.catchUp(); // ADR 057: the command's own write was signalled before it resolved
       await showMade(events, !!how.entry);
     } catch (e) {
