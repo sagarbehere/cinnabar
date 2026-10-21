@@ -1,6 +1,6 @@
 // [DATA-41] A value of a property's old type, written by a device that hadn't yet seen the type change
 // (ADR 088 decision 1): finished as the type change would have finished it.
-import { formatYesNo, literalProblem, ordinal } from '@cinnabar/filter';
+import { formatNumber, formatYesNo, literalProblem, ordinal } from '@cinnabar/filter';
 import type { CoreContext } from '../context';
 import { notDeleted } from '../lifecycle';
 import { parsedJson } from '../json';
@@ -45,7 +45,7 @@ function fits(p: PropertyDef, v: unknown): boolean {
 /** [PROP-15] A late value's text form, read from its shape (its old type is unknown): options by label, yes/no as words. */
 function textForm(p: PropertyDef, v: unknown): string | undefined {
   if (typeof v === 'string') return label(p, v) ?? v;
-  if (typeof v === 'number') return String(v);
+  if (typeof v === 'number') return formatNumber(v);
   if (typeof v === 'boolean') return formatYesNo(v);
   if (Array.isArray(v)) {
     const parts = v.map((x) => textForm(p, x));

@@ -45,6 +45,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
+- A number is typed the way filters write it, in the panes, the property picker and quick entry: `12`, `-3`, `2.5`. `.5`, `+5`, `1e3` and `0x10` are no longer numbers ("Not a number"; type `0.5`), and converting text to a number sets them aside like other text. A very small or very large number is shown written out (`0.0000001`), so it can be typed back.
 - Settings → Views' "Edit view…" and "New view" do what ⌘K's do: the same commands, back to Settings after Save or Cancel.
 - Importing a file that isn't JSON now says "This isn’t an export from this app (or it’s from a newer version).", as any other file that isn't an export does (it said "That file isn’t JSON.").
 - The view editor's preview indents a subtask as far as the list does (28 instead of 32 points).

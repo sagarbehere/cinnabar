@@ -59,6 +59,7 @@ describe('view editor SQL tab and rules', () => {
   it('[UI-41] "Show SQL" fills in only real parameters: a ? inside a string or a quoted name stays (R-08)', () => {
     const sql = sqlText({ sql: "[a?] = ? AND `b?` = ? AND \"c?\" = 'd?'", params: [1, "it's"] });
     expect(sql).toBe("[a?] = 1 AND `b?` = 'it''s' AND \"c?\" = 'd?'");
+    expect(sqlText({ sql: '? < ?', params: [1e-7, 1e21] })).toBe('0.0000001 < 1000000000000000000000'); // [FILT-18] refuses `1e-7` (R-130)
   });
 
   it('[PROP-21] a yes/no rule reads yes/no/true/false and shows yes/no (ADR 071)', () => {

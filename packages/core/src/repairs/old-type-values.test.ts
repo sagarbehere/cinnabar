@@ -70,10 +70,11 @@ describe('a value of an old type is finished as the type change would have finis
     const rows = await race('multi_select', 'text', (o) => [o('A'), o('B')]);
     const option = await race('select', 'text', (o) => o('B'));
     const number = await race('number', 'text', () => 5);
+    const tiny = await race('number', 'text', () => 1e-7); // written out, as a type change writes it (R-130)
     const flag = await race('boolean', 'text', () => true);
-    for (const r of [rows, option, number, flag]) await maintenance(r.t.ctx);
-    expect([await shown(rows.t, rows.task), await shown(option.t, option.task), await shown(number.t, number.task), await shown(flag.t, flag.task)])
-      .toEqual(['A, B', 'B', '5', 'yes']);
+    for (const r of [rows, option, number, tiny, flag]) await maintenance(r.t.ctx);
+    expect([await shown(rows.t, rows.task), await shown(option.t, option.task), await shown(number.t, number.task), await shown(tiny.t, tiny.task), await shown(flag.t, flag.task)])
+      .toEqual(['A, B', 'B', '5', '0.0000001', 'yes']);
     expect(await liveRows(rows.t, rows.task)).toEqual([]);
   });
 
