@@ -10,7 +10,7 @@ Format: `- **B-nn** what — why it matters (source: finding or commit).`
 ## Deferred features (the owner's)
 
 - **B-37** Ask Evolu to keep a connection's close code and a failed handshake's reason in its sync state; when it does, [UI-76] names the cause again ("refused this account" apart from "can't reach") — the status can't tell them apart now (ADR 142 decision 2; R-185, it was only in `docs/progress.md`).
-- **B-38** A build's default relay, offered when sync is set up ([SYNC-19], [UI-23], ADR 137 decision 2): specified, not built; until it is, the spec says none is (R-183) — a later session mustn't invent its config (lesson 14) (R-185).
+- **B-38** A build's default relay, offered when sync is set up ([SYNC-19], [UI-23], ADR 137 decision 2): specified, not built; until it is, the spec should say none is (R-183's spec edit, not made yet) — a later session mustn't invent its config (lesson 14) (R-185).
 - **B-27** Deleting an account's data from the relay (ADR 137 decisions 8 and 10; ADR 152, proposed, five open points): before a release to everyone, perhaps only once someone asks; first check whether Evolu has shipped [evoluhq/evolu#656](https://github.com/evoluhq/evolu/issues/656). Until then a tester's data is deleted by hand on request (ADR 152 decision 1) (the owner, 2026-10-19).
 - **B-05** Export encryption, documented format, save dialog (ADR 043, proposed; three open points to settle first).
 - **B-06** Floating "New task" button: revisit with the phone work (Phase 5); the rejected placements are in `docs/archive/progress-2026-10.md`.

@@ -18,7 +18,7 @@ Every concept has one owner. Before writing code: find the concept here, search 
 | A value as text and text as a value | `packages/core/src/values.ts` | `parseValue`, `formatValue`, `notAValue`, `knownOptions` | `value-words` |
 | Durations; literals, numbers, tags, yes/no | `packages/filter/src/durations.ts`, `literals.ts` | `parseDuration`, `formatDuration`, `literalProblem`, `tagProblem`, `normalizeTag`, `parseYesNo`, `parseNumber`, `formatNumber` | property tests |
 | Now, today, time zone | `packages/core/src/clock.ts` | `ctx.clock` (`context.ts`), `deviceClock` (per call, ADR 073), `zonedClock`, `dayOf`, `localIsoDate`, `dayStartIn`; tests `fixedClock` (`testing.ts`) | `clock-zone` and the clock signatures |
-| Date arithmetic, week start, relative ranges | `packages/filter/src/dates.ts` | `addDays`, `startOfWeek`, `startOfNextWeek`, `resolveRelRange`, `isIsoDate`; the setting via core's `weekStart(ctx)` | `iso-date-regex`, `weekday-names` |
+| Date arithmetic, week start, relative ranges | `packages/filter/src/dates.ts` | `addDays`, `startOfWeek`, `startOfNextWeek`, `resolveRelRange`, `isIsoDate`; the setting via core's `weekStart(ctx)` (`core/settings.ts`) | `iso-date-regex`, `weekday-names` |
 | Typed dates; shown dates | `packages/core/src/dates.ts`; `packages/ui/src/logic/format.ts` | `parseDateInput`, `parseDatePhrase`; `formatDayDate` and siblings | `locale-date-format` |
 | Text order (as SQLite compares) | `packages/filter/src/text-order.ts` | `ordinal` | `hand-written-ordinal`, `locale-compare` |
 | Order keys, siblings, moving blocks | `packages/core/src/ordering.ts` | `keyBetween`, `appendKey`, `compareOrder`, `siblingsOf`, `movingBlock`, `readableKey` | `order-key-generation` |
@@ -70,7 +70,7 @@ Every concept has one owner. Before writing code: find the concept here, search 
 | Dragging | `apps/app/src/drag.ts` | `startDrag`, `dragOver`, `endDrag` | — |
 | Lingering | `apps/app/src/state/linger.ts` | `lingerTimers`, `lingerIfLeft` | — |
 | Screens in the list's place | `apps/app/src/state/screens.ts` | `showScreen`, `toList` | `screen-assignment` |
-| The view editor's draft; a field's draft | `packages/ui/src/logic/view-editor.ts`; `logic/draft.ts` | `createViewEditor`, `changedFields`, `canSave`; `useDraft` | `changed-brand` |
+| The view editor's draft; a field's draft | `packages/ui/src/logic/view-editor.ts`; `logic/draft.ts` | `createViewEditor`, its `createViewEditor(…).validDraft`, `changedFields`; `useDraft` | `changed-brand` |
 | Toasts | `packages/ui/src/logic/toast.ts` | `createToasts`, `TOAST_MS` (`timing.ts`) | — |
 | Timings and layout numbers | `packages/ui/src/logic/timing.ts`; lengths from tokens | named constants, `timerNow` | `timer-literal` |
 | Colours, type, radii, shadows, layers; shared looks | `packages/ui/tokens.css`; `packages/ui/src/styles/app.css` | CSS variables by role; one class per shared look | stylelint, `design.test.ts`, `visually-hidden-by-hand` |

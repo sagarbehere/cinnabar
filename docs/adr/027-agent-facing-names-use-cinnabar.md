@@ -21,4 +21,4 @@
 
 ## Revisit if
 
-The app is renamed again before Phase 4 ships.
+The app is renamed again before the agent ships (Phase 6, ADR 136).

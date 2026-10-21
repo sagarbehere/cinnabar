@@ -43,5 +43,7 @@ describe('docs:check: the owner map’s entry points (Q84)', () => {
     expect(at('packages/core/src/repairs/**')).toEqual(['orphans']);
     expect(at('core/ctx.ts')).toEqual(['ctx']); // packages/core/src/ctx.ts, as the arch test reads it
     expect(at('gone.ts')).toEqual([]);
+    expect(at('core/gone.ts')).toEqual([]);
+    expect(at('gone/')).toEqual([]);
   });
 });

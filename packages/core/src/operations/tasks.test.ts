@@ -1,4 +1,4 @@
-// Domain operations on tasks, with no command and no UI (ADR 077): what the agent's tools (Phase 4)
+// Domain operations on tasks, with no command and no UI (ADR 077): what the agent's tools (Phase 6)
 // and the app's commands both call.
 import { parseFilter } from '@cinnabar/filter';
 import { propertyByKey } from '../query';
