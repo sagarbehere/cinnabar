@@ -1,10 +1,10 @@
 // How a view's matches are laid out ([FILT-14], [FILT-15]).
 import { sortsSubtasks, type ViewSort } from './sorting';
-import { ordinal, type DateField, type Filter, type TaskRow } from '@cinnabar/filter';
+import { ordinal, type DateField, type Filter } from '@cinnabar/filter';
 import type { SqlValue } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { compareOrder } from './ordering';
-import { queryOutlineMarked, queryTasks, type OutlineRow, type Schema } from './query';
+import { queryOutlineMarked, queryTasks, type DecodedTask, type OutlineRow, type Schema } from './query';
 
 /** A task in a view: a view shows only its matches and their context (ADR 023). */
 export interface OutlineItem {
@@ -167,7 +167,7 @@ function groupedContext(matches: readonly (OutlineRow & { group_value?: string |
 }
 
 export interface DisplayItem extends OutlineItem {
-  task: TaskRow;
+  task: DecodedTask;
   /** Flat mode: ancestor titles, root first. */
   breadcrumb?: string[];
 }

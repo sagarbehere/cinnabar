@@ -1,6 +1,6 @@
 // Test support for core (not exported from index.ts): an in-memory SQLite adapter with a fixed clock.
 import { isSigned } from './tables';
-import { asPropId, asPropKey, type PropId, type TaskRow } from '@cinnabar/filter';
+import { asPropId, asPropKey, type PropId } from '@cinnabar/filter';
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
 import type { Row, StorageAdapter, TableName } from '@cinnabar/storage/adapter';
 import { openEvoluNode } from '@cinnabar/storage/evolu/node';
@@ -8,7 +8,7 @@ import { createSqliteAdapter, type SqliteAdapter } from '@cinnabar/storage/sqlit
 import { tmpdir } from 'node:os';
 import { dayStartIn, type Clock } from './clock';
 import { createContext, type CoreContext } from './context';
-import { findPropertyByKey, getTask, loadSchema, propertyByKey, queryTasks, type PropertyDef, type Schema } from './query';
+import { findPropertyByKey, getTask, loadSchema, propertyByKey, queryTasks, type DecodedTask, type PropertyDef, type Schema } from './query';
 import { compareOrder, seedKeys } from './ordering';
 import { createFixtureProperties, FIXTURE_DEVICE } from './seed/build';
 import { createTaskTx, type NewTask } from './tasks';
@@ -134,12 +134,12 @@ export const optionId = (schema: Schema, key: string, label: string): string => 
 // reads. `storedRows` is the one exception, for the rules that are about rows themselves.
 
 /** Every live task, decoded as the app reads it, in stored order ((order_key, id)). */
-export async function liveTasks(t: TestCore): Promise<TaskRow[]> {
+export async function liveTasks(t: TestCore): Promise<DecodedTask[]> {
   return queryTasks(t.ctx, await t.schema());
 }
 
 /** A live task by id, as the app reads it. */
-export async function readTask(t: TestCore, id: string): Promise<TaskRow> {
+export async function readTask(t: TestCore, id: string): Promise<DecodedTask> {
   const row = await getTask(t.ctx, await t.schema(), id);
   if (!row) throw new Error(`no live task ${id}`);
   return row;
@@ -147,14 +147,14 @@ export async function readTask(t: TestCore, id: string): Promise<TaskRow> {
 
 /** The titles of a task's live subtasks (or the top-level tasks), in stored order. */
 export async function childTitles(t: TestCore, parentId: string | null): Promise<string[]> {
-  return (await liveTasks(t)).filter((r) => (r.parent_id ?? null) === parentId).map((r) => String(r.title));
+  return (await liveTasks(t)).filter((r) => r.parent_id === parentId).map((r) => r.title);
 }
 
 /** The one live task with this title. */
-export async function taskByTitle(t: TestCore, title: string): Promise<TaskRow> {
+export async function taskByTitle(t: TestCore, title: string): Promise<DecodedTask> {
   const found = (await liveTasks(t)).filter((r) => r.title === title);
   if (found.length !== 1) throw new Error(`${found.length} live tasks titled “${title}”`);
-  return found[0] as TaskRow;
+  return found[0]!;
 }
 
 // Writing rows as they arrive from elsewhere (ADR 120): the one way tests write rows; `storedRows` reads them.

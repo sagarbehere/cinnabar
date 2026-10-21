@@ -37,7 +37,7 @@ function outlineLoader(d: LoadingDeps) {
     buildRows(state.outline, {
       groupBy: d.view.value ? groupingOf(d.view.value) : null,
       collapsed: state.collapsed,
-      titleOf: (id) => String(state.rows.get(id)?.title ?? d.schema.value?.filter.tasks?.titleOf(id) ?? '…'),
+      titleOf: (id) => state.rows.get(id)?.title ?? d.schema.value?.filter.tasks?.titleOf(id) ?? '…',
       today: state.today,
     }),
   );

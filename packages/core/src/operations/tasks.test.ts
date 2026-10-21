@@ -206,7 +206,7 @@ describe('moveTasks, moveToView and deleteTasks (ADR 077 unit c)', () => {
 });
 
 describe('changeTags, changeOption and updateTask (ADR 077 unit d)', () => {
-  const tagsOf = async (id: string) => [...((await readTask(t, id)).tags as string[])].sort();
+  const tagsOf = async (id: string) => [...(await readTask(t, id)).tags].sort();
   /** The tasks a change set writes to: task rows, and the tag and property rows of a task. */
   const written = (set: ChangeSet) => new Set(set.forward.map((op) => (op.table === 'task' && 'id' in op ? op.id : String(op.values.task_id))));
 

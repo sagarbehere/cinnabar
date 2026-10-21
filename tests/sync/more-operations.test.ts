@@ -20,7 +20,7 @@ import { twoReplicas, type TwoReplicas } from './harness';
 let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
-const titlesOf = async (t: TestCore) => (await liveTasks(t)).map((r) => String(r.title));
+const titlesOf = async (t: TestCore) => (await liveTasks(t)).map((r) => r.title);
 const same = async <T>(read: (t: TestCore) => Promise<T>): Promise<T> => {
   const [onMac, onPhone] = [await read(sync.mac), await read(sync.phone)];
   expect(onPhone).toEqual(onMac);

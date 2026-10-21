@@ -6,7 +6,7 @@ import { CoreError, type CoreContext } from './context';
 import { blankTaskRow, newTaskPlan, planViewRules } from './drop-rules';
 import { inheritedFieldNames } from './inherited-fields';
 import { changedOwnValues, ownValues, type OwnValues } from './own-values';
-import { decodeTaskRow, findPropertyByKey, getTask, withTasksView, type Schema } from './query';
+import { decodeTaskRow, findPropertyByKey, getTask, withTasksView, type DecodedTask, type Schema } from './query';
 import { afterRules, parentAfter } from './rule-changes';
 import {
   addTagTx, completeTaskTx, createTaskTx, moveTaskTx, completionQuestion, removeTagTx, reopenTaskTx, setFlagTx, setPropertyTx, updateTaskTx,
@@ -163,11 +163,11 @@ export async function applyViewToTasksTx(
  * its rules complete, the dropped tasks chosen; none when nothing needs asking.
  */
 async function completionChoice(
-  ctx: CoreContext, plans: readonly { taskId: string; row: TaskRow | undefined; plan: ReturnType<typeof planViewRules> | undefined }[], taskIds: readonly string[],
+  ctx: CoreContext, plans: readonly { taskId: string; row: DecodedTask | undefined; plan: ReturnType<typeof planViewRules> | undefined }[], taskIds: readonly string[],
 ): Promise<CompletionChoice | undefined> {
   const completes = (p: (typeof plans)[number]) => p.row?.status === 'open' && p.plan?.ok === true && !p.plan.alreadyMatches
     && p.plan.changes.some((c) => c.field === 'status' && c.action === 'set' && c.value === 'done');
-  return completionQuestion(ctx, plans.filter(completes).map((c) => ({ id: c.taskId, title: String(c.row?.title) })), taskIds);
+  return completionQuestion(ctx, plans.filter(completes).map((c) => ({ id: c.taskId, title: c.row?.title ?? '' })), taskIds);
 }
 
 /**

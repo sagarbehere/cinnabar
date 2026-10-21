@@ -435,7 +435,7 @@ describe('task commands', () => {
     const task = async (title: string) => getTask(t.ctx, await t.schema(), (rows.find((r) => r.title === title) as { id: string }).id);
     expect((await task('Call mum'))?.tags).toEqual(['calls']);
     expect((await task('Fix gutter'))?.priority).toBe(optionId(schema, 'priority', 'P1'));
-    expect([...((await task('Fix gutter'))?.tags as string[])].sort()).toEqual(['home', 'work']);
+    expect([...((await task('Fix gutter'))?.tags ?? [])].sort()).toEqual(['home', 'work']);
     expect((await task('Think'))?.tags).toEqual(['idea']);
   });
 
@@ -758,7 +758,7 @@ describe('undo and redo', () => {
     await run('task.toggleComplete', undefined, { selection: ids });
     await run('edit.undo'); // un-complete all three
     expect((await liveTasks(t)).map((r) => r.status)).toEqual(['open', 'open', 'open']);
-    const tagCount = async () => (await liveTasks(t)).flatMap((r) => r.tags as string[]).length;
+    const tagCount = async () => (await liveTasks(t)).flatMap((r) => r.tags).length;
     expect(await tagCount()).toBe(6);
     await run('edit.undo'); // remove all six tags
     expect(await tagCount()).toBe(0);
