@@ -1,12 +1,33 @@
 // [UI-40] The browser's half of keeping the data (ADR 148): what it says now, and asking it. Only where the data
 // lasts at all: the desktop app keeps it like any app, and a window that can't store has [UI-73]'s banner instead.
-import type { KeepState } from '@cinnabar/core';
+import { platformName, type KeepState } from '@cinnabar/core';
 
 export interface DataKeeping {
   /** The browser's answer now: `refused` once it said no, by its permission or this launch's last ask. */
   read: () => Promise<KeepState>;
   /** Asks the browser; Firefox may wait for the person's answer. */
   ask: () => Promise<KeepState>;
+  /** [UI-40] ADR 168: a Safari tab on an iPhone or iPad, whose data Safari deletes after 7 days without a visit. */
+  safariTab: boolean;
+}
+
+/** What tells a Safari tab: the browser's user agent and touch points, and whether it runs installed. */
+export interface BrowserHost {
+  userAgent: string;
+  maxTouchPoints: number;
+  /** `navigator.standalone` (iOS) or the `display-mode: standalone` media query: running from the Home Screen. */
+  installed: boolean;
+}
+
+/** The browser's own answers, read at launch. */
+export const browserHost = (nav: Navigator & { standalone?: boolean }, win: Pick<Window, 'matchMedia'>): BrowserHost => ({
+  userAgent: nav.userAgent, maxTouchPoints: nav.maxTouchPoints, installed: nav.standalone === true || win.matchMedia('(display-mode: standalone)').matches,
+});
+
+/** [UI-40] ADR 168: an iPhone or iPad, in Safari itself (not Chrome's, Firefox's or Edge's app), not installed. */
+export function inSafariTab(host: BrowserHost): boolean {
+  const ios = ['iPhone', 'iPad'].includes(platformName(host.userAgent, host.maxTouchPoints));
+  return ios && !/CriOS|FxiOS|EdgiOS/.test(host.userAgent) && !host.installed;
 }
 
 /** What the app uses of `navigator.storage` and `navigator.permissions`. */
@@ -18,7 +39,7 @@ export interface BrowserPermissions {
   query: (descriptor: { name: 'persistent-storage' }) => Promise<{ state: string }>;
 }
 
-export function browserKeeping(storage: BrowserStorage, permissions: BrowserPermissions | undefined): DataKeeping {
+export function browserKeeping(storage: BrowserStorage, permissions: BrowserPermissions | undefined, host?: BrowserHost): DataKeeping {
   let refusedThisLaunch = false;
   /** Firefox and Chrome know the permission; Safari refuses the query (a `TypeError`), and then only the asks tell. */
   const denied = async () => {
@@ -38,6 +59,7 @@ export function browserKeeping(storage: BrowserStorage, permissions: BrowserPerm
   };
   return {
     read,
+    safariTab: host ? inSafariTab(host) : false,
     ask: async () => {
       if (await storage.persist()) return 'protected';
       refusedThisLaunch = true;

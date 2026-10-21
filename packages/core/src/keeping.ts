@@ -19,7 +19,15 @@ export interface KeepWords {
   notes: string[];
 }
 
-export function keepWords(state: KeepState, syncing: boolean): KeepWords {
+/** [UI-40] ADR 168: Safari's 7-day rule, ending the section in a Safari tab on an iPhone or iPad, whatever the state. */
+const SAFARI_TAB_NOTE = `Safari deletes a site’s data after 7 days of using Safari without opening it. Added to your Home Screen, ${APP_DISPLAY_NAME} keeps its data.`;
+
+export function keepWords(state: KeepState, syncing: boolean, safariTab = false): KeepWords {
+  const words = stateWords(state, syncing);
+  return safariTab ? { ...words, notes: [...words.notes, SAFARI_TAB_NOTE] } : words;
+}
+
+function stateWords(state: KeepState, syncing: boolean): KeepWords {
   if (state === 'protected') {
     return { state: 'Protected', tone: 'ok', button: null, notes: ['Your tasks are saved in this browser, on this computer, and the browser won’t delete them to make room. They stay until you clear them yourself.'] };
   }

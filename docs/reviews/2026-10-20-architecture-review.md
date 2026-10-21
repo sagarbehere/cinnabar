@@ -606,7 +606,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** none.
 
 #### R-159 Small accretion in ui
-- **Status:** done, 2026-10-21: the stale `c:<parent>` comment gone; `rowEditTitle` (`quick-entry.ts`) is the one title rule, for `rowEditOf` and EntryField's summary; Settings → Properties' built-ins are the catalogue's `inSettings` fields (`SETTINGS_FIELDS`), `LISTED` gone; `menuItemFor` (`logic/menu.ts`) builds a menu item for the store and the stories (`stories/menu-items.ts`: `storyItem`, `storyKey`), so no story writes a key or a label; `dateLook` (`format.ts`) decides the do date's star and the deadline's red for the panes and the chips; `groupLabel` (`format.ts`) names a grouping for the picker and the pill. Guards: `builtin-field-list` catches the common words in a run of three or beside a catalogue list; `literal-key-glyph` reads the stories too. Tests in `format.test.ts`, `menu.test.ts`, `quick-entry.test.ts`, `arch.test.ts`.
+- **Status:** done, 2026-10-21: the stale `c:<parent>` comment gone; `rowEditTitle` (`quick-entry.ts`) is the one title rule, for `rowEditOf` and EntryField's summary; Settings → Properties' built-ins are the catalogue's `inSettings` fields (`SETTINGS_FIELDS`), `LISTED` gone; `menuItemFor` (`logic/menu.ts`) builds a menu item for the store and the stories (`stories/menu-items.ts`: `storyItem`, `storyKey`), so no story writes a key or a label; `dateLook` (`format.ts`) decides the do date's star and the deadline's red for the panes and the chips; `groupLabel` (core's `grouping.ts`, which builds its refusal from it too) names a grouping for the picker, the pill and the refusal. Guards: `builtin-field-list` catches the common words in a run of three or beside a catalogue list; `literal-key-glyph` reads the stories too. Tests in `format.test.ts`, `menu.test.ts`, `quick-entry.test.ts`, `arch.test.ts`.
 - **Reviewers:** U-11 (its `TOAST_MS` row is in R-186).
 - **Severity:** minor.
 - **Evidence and fix, each:**
@@ -1357,7 +1357,7 @@ Phase 5 readiness items found elsewhere: R-127 (identity by key, the one §4 ite
 - **Lesson:** none named (rule 9: never invent behaviour).
 
 #### R-211 ★ [Phase 5 scope] The page's lifecycle, storage and export on the phone have no owner
-- **Status:** open
+- **Status:** open (Phase 5); Q97's line done 2026-10-21 (Q101, ADR 168): Settings → Data in a Safari tab on an iPhone or iPad names Safari's 7-day rule and that the Home Screen app keeps its data (`keepWords`, `inSafariTab` in `keep-data.ts`); the install hint's words wait for the iPhone check
 - **Reviewers:** A-20, S-32, A-21.
 - **Scope:** **[Phase 5 scope]** (the storage-pressure check and the phone's lifetime). OQ-19's "decide in Phase 4" has passed, so that part is late, not new.
 - **Severity:** debt (A-20 and S-32 debt; A-21 minor, folded in). Several parts are **suspicions**, marked.

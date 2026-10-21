@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- In Safari on an iPhone or iPad, Settings → Data says that Safari deletes a site’s data after 7 days of using Safari without opening it, and that Cinnabar added to the Home Screen keeps its data (ADR 168). No prompt; the installed app and other browsers don’t show it.
 - ⌘K has "Save as view" while the quick filter holds a filter (↓ from its field, then ⌘K): it does what the bar's button does.
 - The web app's browser tab shows Cinnabar's icon, the tick in a circle in cinnabar red (a lighter red when the browser is dark).
 - With several tasks selected, the pane has Inbox and Someday menus (Yes, No, As parent; "Mixed" while they differ), so a whole selection leaves the Inbox or goes to Someday in one step (ADR 151). ⌘K has "Inbox: yes / no / as parent" and "Someday: yes / no / as parent" for the selection, and the right-click menu has "Mark processed" (E).

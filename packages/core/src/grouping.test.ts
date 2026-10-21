@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupingOf, groupingProblems, storedGroupField } from './grouping';
+import { groupingOf, groupingProblems, groupLabel, storedGroupField } from './grouping';
 
 // [VIEW-18] A stored grouping is whatever sync or an import wrote (R-186): read, never trusted.
 
@@ -17,5 +17,11 @@ describe('a stored grouping', () => {
   it('[VIEW-18] names the field it groups by, any text, for a rename and the view’s fields; nothing else names one', () => {
     expect(storedGroupField({ by: 'field', field: 'energy' })).toBe('energy');
     for (const other of [null, { by: 'root' }, { by: 'field', field: 5 }, 'field']) expect(storedGroupField(other)).toBeUndefined();
+  });
+});
+
+describe('a grouping’s name (R-159)', () => {
+  it('[VIEW-18] is one name: the editor’s picker shows it, the pill and the refusal say "by" it', () => {
+    expect([groupLabel({ by: 'root' }), groupLabel({ by: 'field', field: 'due_date' })]).toEqual(['Top-level task', 'Due date']);
   });
 });
