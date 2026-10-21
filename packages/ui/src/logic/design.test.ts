@@ -174,4 +174,16 @@ describe('theme', () => {
     await theme.set('dark');
     expect(shown.value).toBe('dark');
   });
+
+  it('[UI-02] [DATA-13] follows a preference another window of the device kept, without writing it again (ADR 167)', async () => {
+    const applied: string[] = [];
+    const host: ThemeHost = { setTheme: (t) => applied.push(t), systemDark: () => false, onSystemChange: () => () => undefined };
+    const local = createMemoryLocalState();
+    const [one, other] = [await startTheme(host, local), await startTheme(host, local)];
+    let writes = 0;
+    local.onChange(() => (writes += 1));
+    await one.set('dark');
+    await other.follow();
+    expect([other.preference, applied.at(-1), writes]).toEqual(['dark', 'dark', 1]);
+  });
 });

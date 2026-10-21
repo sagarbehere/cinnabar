@@ -38,6 +38,8 @@ export interface EvoluStorage {
 
 /** The count of changes applied, for `onChange` (ADR 057). */
 const changeCounter = toEvoluQuery({ sql: 'SELECT max(rowid) AS n FROM evolu_history', params: [] });
+/** What this device keeps, for `LocalState.onChange` (ADR 167): local-only rows keep no history, so the counter never sees them. */
+const keptValues = toEvoluQuery({ sql: 'SELECT id, value, isDeleted FROM _ui ORDER BY id', params: [] });
 
 /** What the adapter reads of Evolu's health (`openEvolu`): its error store, and whether this database is refused. */
 export interface WriteHealth {
@@ -142,6 +144,20 @@ export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>, health: Wr
     },
     set: (key, value) =>
       written<void>((done) => e.upsert('_ui', { id: Evolu.createIdFromString(`ui:${key}`), value: JSON.stringify(value) }, { onComplete: () => done() })),
+    onChange: (listener) => {
+      // After any window's write Evolu answers every window's subscribed queries afresh; the rows say whether a kept value changed.
+      let last: string | undefined;
+      const unsubscribe = evolu.subscribeQuery(keptValues)(() => {
+        const now = JSON.stringify(evolu.getQueryRows(keptValues));
+        if (now === last) return;
+        const first = last === undefined;
+        last = now;
+        if (!first) listener();
+      });
+      // As `adapter.onChange`: the first rows read are the baseline; rows that can't be read are taken as a change.
+      evolu.loadQuery(keptValues).then((rows) => (last ??= JSON.stringify(rows)), () => listener());
+      return unsubscribe;
+    },
   };
 
   return { adapter, localState };

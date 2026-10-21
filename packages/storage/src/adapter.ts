@@ -125,4 +125,6 @@ export interface LocalState {
   get: (key: string) => Promise<unknown>;
   /** Rejects with `StorageWriteError` when storage reports the write failed. */
   set: (key: string, value: unknown) => Promise<void>;
+  /** ADR 167: calls `listener` after a kept value changes, set by this window or another on the device. Returns how to stop. */
+  onChange: (listener: () => void) => () => void;
 }

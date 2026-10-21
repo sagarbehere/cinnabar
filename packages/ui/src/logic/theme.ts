@@ -46,6 +46,11 @@ export async function startTheme(host: ThemeHost, local: ThemeStore) {
       await writeLocal(local, THEME, next);
       apply();
     },
+    /** ADR 167: the preference as kept now, which another window may have changed. */
+    async follow() {
+      preference.value = (await readLocal(local, THEME)) ?? 'system';
+      apply();
+    },
     stop,
   };
 }

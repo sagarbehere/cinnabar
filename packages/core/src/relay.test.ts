@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { describe, expect, it } from 'vitest';
-import { readSync, relayProblem, setRelay, setSyncPaused } from './relay';
+import { connectionFor, readSync, relayProblem, setRelay, setSyncPaused } from './relay';
 
 describe('this device’s relay ([SYNC-19], ADR 137 decision 2)', () => {
   it('[SYNC-19] takes a wss:// address with a host, or ws:// to this machine', () => {
@@ -42,6 +42,12 @@ describe('this device’s relay ([SYNC-19], ADR 137 decision 2)', () => {
     expect(await local.get('sync')).toBeNull();
     await setRelay(local, 'wss://other.example.com');
     expect(await readSync(local)).toEqual({ relay: 'wss://other.example.com', paused: false });
+  });
+
+  it('[UI-78] connects through the relay only while one is set and sync isn’t paused (ADR 167 decision 2)', () => {
+    expect(connectionFor(null)).toBeNull();
+    expect(connectionFor({ relay: 'wss://sync.example.com', paused: true })).toBeNull();
+    expect(connectionFor({ relay: 'wss://sync.example.com', paused: false })).toBe('wss://sync.example.com');
   });
 
   it('[SYNC-19] [UI-78] a device set up before reads its relay and pause from the old keys until the one value is written, then never again (ADR 160 decision 4)', async () => {

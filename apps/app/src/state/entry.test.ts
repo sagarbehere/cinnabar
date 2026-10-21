@@ -14,6 +14,7 @@ function countingLocalState() {
       if (key === 'collapsed') writes.collapsed++;
       await inner.set(key, value);
     },
+    onChange: (listener) => inner.onChange(listener),
   };
   return { localState, writes };
 }

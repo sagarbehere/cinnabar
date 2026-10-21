@@ -170,3 +170,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 
 - **Question:** Q85 put the owner's `CINNABAR_DEV_HOSTS` value in `docs/process.md`, which is at its size budget (ADR 134).
 - **Picked:** the owner's value (`.ts.net` on the VPS) in `docs/progress.md`'s VPS line, the other file CLAUDE.md allows for the owner's machines; the variable itself, for anyone running the project, in `docs/README.md`'s Commands (review F1 of 93da105). Not a trim of `process.md` to fit: what it holds is the process.
+
+## D26. R-212 (Q99): two windows on one account
+
+- **Question:** Q99 (are two windows of the web app on one account meant to work at once?) was left for Phase 5's start, but R-212, which waits on it, is part of Phase 4's exit.
+- **Picked:** yes (ADR 167). The spec already describes another window ([UI-73], [UI-81]) and a browser makes one with a click, so "not supported" would be a rule nothing enforces. What follows: one rule for the connection (`connectionFor`); every window hears a change to what the device keeps (`LocalState.onChange`) and follows the sync value, the label and the theme in a queued job that writes nothing; a collapse writes one task's change to the list as kept now. Not one row per collapsed task, the review's other form: `LocalState` reads by key and has no listing, and the delta, read and written in one job, loses a collapse only if one person presses in two windows within milliseconds. Collapses aren't redrawn live in the other window: which rows are open is that window's view.
+- **Why:** the pause was the defect that mattered (a device syncing while it said *Paused*); following needs a signal, since Evolu's local-only table keeps no history for the change counter to see.

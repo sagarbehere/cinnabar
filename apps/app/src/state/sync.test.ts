@@ -145,9 +145,42 @@ describe('pausing and removing sync (ADR 145)', () => {
     await store.run('sync.remove');
     await store.sync.actions.removeSync();
     expect([store.state.sync.removeAsk, store.state.sync.relay, store.state.sync.paused, await localState.get('sync')]).toEqual([false, null, false, null]);
-    expect([account.calls, store.state.toast?.message, store.sync.shown.value.tone]).toEqual([['disconnect'], 'Removed sync from this device. Its data stays here.', 'off']);
+    expect([account.calls, store.state.toast?.message, store.sync.shown.value.tone]).toEqual([[], 'Removed sync from this device. Its data stays here.', 'off']); // paused: no connection to close
     await store.run('sync.setUp');
     expect(store.state.sync.dialog?.page).toBe('choose');
+  });
+});
+
+describe('two windows on one device (ADR 167)', () => {
+  const RELAY = 'wss://sync.example.com';
+  /** Two stores on one device's local state, each with its own connection, as two browser windows are. */
+  async function twoWindows() {
+    const localState = createMemoryLocalState({ sync: { relay: RELAY, paused: false } });
+    const [a, b] = [testAccount({ relay: RELAY }), testAccount({ relay: RELAY })];
+    const one = await createTestStore({ account: a, localState });
+    const other = await createTestStore({ account: b, localState });
+    return { one: one.store, other: other.store, otherCalls: b.calls };
+  }
+
+  it('[UI-78] [DATA-13] a pause, a resume or a removal in one window: the other’s connection and Settings → Sync follow', async () => {
+    const { one, other, otherCalls } = await twoWindows();
+    await one.runControl('sync.pause', {});
+    await other.idle();
+    expect([other.state.sync.paused, otherCalls, other.sync.shown.value.tone]).toEqual([true, ['disconnect'], 'paused']);
+    await one.runControl('sync.resume', {});
+    await other.idle();
+    expect([other.state.sync.paused, otherCalls]).toEqual([false, ['disconnect', `sync ${RELAY}`]]);
+    await one.run('sync.remove');
+    await one.sync.actions.removeSync();
+    await other.idle();
+    expect([other.state.sync.relay, otherCalls, other.sync.shown.value.tone]).toEqual([null, ['disconnect', `sync ${RELAY}`, 'disconnect'], 'off']);
+  });
+
+  it('[DATA-13] [CMD-48] the device’s name given in one window signs the other’s writes from then on', async () => {
+    const { one, other } = await twoWindows();
+    await one.run('settings.renameDevice', { label: 'Desk' });
+    await other.idle();
+    expect([other.state.settings.device, other.core.device]).toEqual(['Desk', 'Desk']);
   });
 });
 

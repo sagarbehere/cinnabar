@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './support/fixtures';
+import { expect, goToApp, test } from './support/fixtures';
 import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { settings, sidebar, toast } from './support/landmarks';
@@ -106,6 +106,21 @@ test.describe('the sync status', () => {
     await expect(settings(page).getByText('Sync is off')).toBeVisible();
     await expect(settings(page).getByRole('button', { name: 'Set up sync…' })).toBeVisible();
     await expect(status(page, /^Sync is off/)).toBeVisible();
+  });
+
+  test('[UI-78] [DATA-13] a pause and a resume in one window: another window of the app follows them (ADR 167)', async ({ app: page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Playwright’s WebKit gives the page no lasting storage, so two tabs don’t share a database');
+    await syncThroughRelay(page);
+    const other = await page.context().newPage();
+    await goToApp(other); // the same account: the phrase the first tab kept
+    const paused = status(other, /^Sync is paused: changes made here are sent when you resume\.$/);
+    await expect(status(other, /^Sync is off/)).toHaveCount(0);
+    await expect(paused).toHaveCount(0);
+    await palette(page, 'Pause sync');
+    await expect(paused).toHaveText('Sync paused');
+    await palette(page, 'Resume sync');
+    await expect(paused).toHaveCount(0);
+    await other.close();
   });
 
   test('[UI-80] Add a device: the warning first; the code, then the words and back with W; Esc and Done close it', async ({ keyboardOnlyEmpty: page, browserName }) => {

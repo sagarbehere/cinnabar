@@ -1,6 +1,6 @@
 // The whole store for unit tests (ADR 112): over the SQLite stand-in, with a fixed clock and this
 // device's state in memory. Only test files import it (a dependency rule).
-import { JUMP_NUMBERS } from '@cinnabar/core';
+import { connectionFor, JUMP_NUMBERS } from '@cinnabar/core';
 import { fixedClock, openTestCore, type TestCore } from '@cinnabar/core/testing';
 import type { StorageAdapter, StorageFault, SyncStatus } from '@cinnabar/storage/adapter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
@@ -33,7 +33,7 @@ export function bulkShown({ pane }: AppStore) {
 /** A theme host in memory ([UI-22]). */
 function memoryTheme(start: ThemePreference = 'system'): AppOptions['theme'] {
   let preference = start;
-  return { get preference() { return preference; }, set: async (next) => void (preference = next) };
+  return { get preference() { return preference; }, set: async (next) => void (preference = next), follow: async () => undefined };
 }
 
 /**
@@ -74,10 +74,15 @@ const reporting = (storage: StorageAdapter, on: StorageEvents): StorageAdapter =
 export function testAccount(o: { relay?: string | null; paused?: boolean; join?: (phrase: string, relay: string) => Promise<void> } = {}) {
   const calls: string[] = [];
   const listeners: ((status: SyncStatus) => void)[] = [];
+  let connected = connectionFor(o.relay ? { relay: o.relay, paused: o.paused ?? false } : null); // as `openStorage` left it
   return {
     phrase: 'test words', relay: o.relay ?? null, paused: o.paused ?? false, calls,
-    syncThrough: (relay: string) => void calls.push(`sync ${relay}`),
-    disconnect: () => void calls.push('disconnect'),
+    /** As the app's connection: only a change of relay connects or closes (ADR 167). */
+    follow: (relay: string | null) => {
+      if (relay === connected) return;
+      connected = relay;
+      calls.push(relay === null ? 'disconnect' : `sync ${relay}`);
+    },
     join: o.join ?? (async (phrase: string, relay: string) => void calls.push(`join ${phrase} ${relay}`)),
     copy: async (text: string) => void calls.push(`copy ${text}`),
     accountId: 'test-owner-id',

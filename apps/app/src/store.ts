@@ -1,6 +1,6 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
-import { createContext, createDefaultRegistry, startAccount, repairToast, type MaintenanceReport, maintenance, shortcutSheet, UndoStack, renameDevice, NOTHING_LOADED, COLLAPSED, readLocal, type Clock, type Schema, type DeviceActions, type UiActions, type KeyPlatform } from '@cinnabar/core';
+import { createContext, createDefaultRegistry, startAccount, repairToast, type MaintenanceReport, maintenance, shortcutSheet, UndoStack, renameDevice, NOTHING_LOADED, COLLAPSED, DEVICE_LABEL, readLocal, type Clock, type Schema, type DeviceActions, type UiActions, type KeyPlatform } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
 import { StorageWriteError, type LocalState, type StorageFault } from '@cinnabar/storage/adapter';
 import {
@@ -16,9 +16,9 @@ import { createLingering } from './state/linger';
 import { closeInnermost, closeScreenAtItsTurn } from './escape';
 import { takesKeyOn } from './screen-keys';
 import { controlRunner } from './controls';
-import { createRunner, StuckJobError, type Runner } from './runner';
+import { createRunner, StuckJobError, type Runner, type SectionDeps } from './runner';
 import { onTrashRow, viewTarget, type Target } from './target';
-import { createAppState } from './state/app-state';
+import { createAppState, type AppState } from './state/app-state';
 import { createMenus } from './state/menus';
 import { createSettings } from './state/settings';
 import { createLoading } from './state/loading';
@@ -45,7 +45,7 @@ export interface AppOptions {
   device: string;
   platform: KeyPlatform;
   /** The device's theme preference ([UI-02], [UI-22]). */
-  theme: { readonly preference: ThemePreference; set: (next: ThemePreference) => Promise<void> };
+  theme: { readonly preference: ThemePreference; set: (next: ThemePreference) => Promise<void>; /** ADR 167: reads the kept one again. */ follow: () => Promise<void> };
   /** Saves a file for the user (the JSON export). */
   download?: (name: string, text: string) => void;
   /** [VIEW-02] This device has just created the account: its built-in views are written now, once (ADR 083). */
@@ -153,11 +153,9 @@ export async function createAppStore(o: AppOptions) {
     state, titleOf, keyOf, viewCommands,
   });
   // [UI-20] [UI-21] [UI-67] (`state/editor.ts`)
-  const { leaveEditor, openFromSidebar, editorLeave, openViewEditor, saveView, chipOptions, editorSession, ui: editorUi } = createEditor({
+  const { leaveEditor, openFromSidebar, onViewContext, editorLeave, openViewEditor, saveView, chipOptions, editorSession, ui: editorUi } = createEditor({
     state, core, schema, enqueue, runThenNow, closeScreen, showScreen, toList, openView, showProblem, onRefresh,
   });
-  /** [UI-57] A right-click on a sidebar view opens it as a click does ([UI-67] included), and the menu then acts on it (Q50, ADR 127). */
-  const onViewContext = (id: string) => (id !== state.viewId || state.screen !== 'list' ? openFromSidebar(id) : undefined);
   // [UI-59] [UI-66] ADR 030 (`state/quick-filter.ts`)
   const { quick, open: openQuickFilter, focusRequests: quickFocus, showTag } = createQuickFilter({
     state, core, schema, enqueue, loadOutline, toList, openView,
@@ -237,6 +235,7 @@ export async function createAppStore(o: AppOptions) {
     await keeping.start(); // [UI-40] a joined account's note, and what the browser says
     await refresh();
   }, 'Open the account');
+  followDevice(o, { core, state, post }); // ADR 167: its name and theme as another window gives them; sync's own module follows its value
   o.watchDay(() => post(refresh, 'Show the new day')); // [DATA-03] ADR 073: a new day refreshes everything that depends on it
   o.exposeQueue?.(post);
   updates.listen();
@@ -262,6 +261,15 @@ export async function createAppStore(o: AppOptions) {
 }
 
 export type AppStore = Awaited<ReturnType<typeof createAppStore>>;
+
+/** ADR 167: this device's name and theme, as another window (or this one) kept them, followed in a job; writes nothing. */
+function followDevice(o: Pick<AppOptions, 'localState' | 'theme'>, d: Pick<SectionDeps, 'core' | 'post'> & { state: AppState }) {
+  o.localState.onChange(() => d.post(async () => {
+    const label = await readLocal(o.localState, DEVICE_LABEL);
+    if (label !== undefined) d.core.device = d.state.settings.device = label;
+    await o.theme.follow();
+  }, 'Follow this device’s name and theme'));
+}
 
 /** R-143: what only this device's app does for a command: its label, its theme ([CMD-49]), sync ([UI-23]), keeping the data ([UI-40]) and updates ([UI-81]). */
 function deviceActions(o: Pick<AppOptions, 'theme'>, d: { label: DeviceActions['renameDevice']; sync: Pick<DeviceActions, 'startSync' | 'joinAccount' | 'pauseSync' | 'removeSync'>; keep: DeviceActions['protectData']; updates: Pick<DeviceActions, 'reloadToUpdate' | 'hideUpdate'> }): DeviceActions {

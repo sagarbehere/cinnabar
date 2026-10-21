@@ -1386,7 +1386,7 @@ Phase 5 readiness items found elsewhere: R-127 (identity by key, the one §4 ite
 - **Lesson:** none.
 
 #### R-212 This device's state is read once at start and written whole, so two windows overwrite each other (suspicion)
-- **Status:** open
+- **Status:** done, 2026-10-21 (Q99 under delegation: two windows are meant to work, D26; ADR 167): `connectionFor(sync)` in `relay.ts` is the one rule, and the app's connection only follows it (`follow`, idempotent); `LocalState.onChange` (Evolu: a subscribed query on `_ui`, which keeps no history for the change counter) tells every window, which re-reads the sync value, the label and the theme in a queued job that writes nothing; a collapse writes one task's change (`setCollapsed`, core). Tests: `relay.test.ts`, `local-state.test.ts`, two stores on one local state in `sync.test.ts` (pause, resume, removal, a rename), and two tabs in `sync-status.spec.ts` (Chromium: fails with the adapter's signal removed).
 - **Reviewers:** A-22.
 - **Severity:** minor (**suspicion**; depends on Q99). A Phase 4 defect if two windows are meant to work.
 - **Evidence:** `collapsed` is read once (`apps/app/src/store.ts:92`) and written as the whole array (`apps/app/src/state/loading.ts:90-95`). The relay and pause are read at open (`apps/app/src/storage.ts:19-20`) and mirrored in `state.sync` (`apps/app/src/state/sync.ts:149-165`). LocalState is the shared `_ui` table (`packages/storage/src/evolu/adapter.ts:93-102`): in a second window of the web app, a collapse drops the first window's collapses, and a pause in one window isn't seen by the other, which keeps syncing. "Whether to connect" is decided twice: `storage.ts:22` (`relay && !paused`) and `state/sync.ts:89`, `:150-152`.

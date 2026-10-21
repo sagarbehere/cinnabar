@@ -50,6 +50,9 @@ export const SYNC = localValue<SyncSetup | null>('sync', 'account', (v) => {
 export const OLD_RELAY = localValue<string>('relay', 'account', readRelayText);
 export const OLD_PAUSED = localValue<true>('syncPaused', 'account', (v) => (v === true ? true : undefined));
 
+/** [UI-78] The relay this device connects through: none while it is local-only or paused (ADR 167 decision 2). */
+export const connectionFor = (sync: SyncSetup | null): string | null => (sync && !sync.paused ? sync.relay : null);
+
 /** [SYNC-19] [UI-78] How this device syncs, or null when it is local-only. */
 export async function readSync(local: Pick<LocalState, 'get'>): Promise<SyncSetup | null> {
   const kept = await readLocal(local, SYNC);

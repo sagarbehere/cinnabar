@@ -1,6 +1,6 @@
 // Loading what the list shows (ADR 112): the one refresh (ADR 057), the open view's outline and the
 // rows drawn from it, the selection following rows that left ([UI-48]), and the rows the list draws.
-import { builtinViewId, COLLAPSED, displayOutline, LAST_VIEW, readLocal, writeLocal, groupFieldOf, groupingOf, loadSchema, loadSidebarGroups, loadViews, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View, sortingOf, narrowed } from '@cinnabar/core';
+import { builtinViewId, displayOutline, LAST_VIEW, readLocal, setCollapsed, groupFieldOf, groupingOf, loadSchema, loadSidebarGroups, loadViews, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View, sortingOf, narrowed } from '@cinnabar/core';
 import type { Filter } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { buildRows, CLICK_GUARD_MS, followRows, rowChips, timerNow, type ListRow, type RowData } from '@cinnabar/ui/logic';
@@ -89,7 +89,7 @@ function outlineLoader(d: LoadingDeps) {
     if (state.collapsed.has(id) !== expanded) return Promise.resolve();
     if (expanded) state.collapsed.delete(id);
     else state.collapsed.add(id);
-    return writeLocal(d.localState, COLLAPSED, [...state.collapsed]);
+    return setCollapsed(d.localState, id, !expanded); // ADR 167: this task's change, so another window's collapses stay
   }
 
   return { justShifted, shownFilter, listRows, navigable, loadOutline, setExpanded };

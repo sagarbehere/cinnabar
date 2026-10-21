@@ -1,6 +1,6 @@
 # 160. Device-local state has one catalogue of readers; the relay and the pause are one value (R-142, R-181)
 
-- Status: **accepted (by owner, 2026-10-20, in conversation)** for decision 3 (Q82 of `docs/reviews/2026-10-20-decisions.md`: one value; *Start syncing* and *Join* begin unpaused, a joined account paused here before included); **accepted (by owner's delegation, 2026-10-20)** for decisions 1, 2 and 4, D6 of `docs/reviews/2026-10-20-delegated-decisions.md`
+- Status: **accepted (by owner, 2026-10-20, in conversation)** for decision 3 (Q82 of `docs/reviews/2026-10-20-decisions.md`: one value; *Start syncing* and *Join* begin unpaused, a joined account paused here before included); **accepted (by owner's delegation, 2026-10-20)** for decisions 1, 2 and 4, D6 of `docs/reviews/2026-10-20-delegated-decisions.md`; amended by ADR 167 (a collapse writes one task's change; every window hears a change)
 - Date: 2026-10-20
 - Amends: ADR 145 decisions 2 and 3 (the pause kept with the relay, as one value); ADR 140 (a join carries this device's values through their readers)
 

@@ -145,7 +145,7 @@ One row per (task, multi-select property, chosen option) (ADR 084 decision 6, AD
 
 UI state: expanded nodes, pane width, last view, theme override.
 
-- **[DATA-13]** Local-only UI state is stored outside the synced tables and never reaches the relay. With Evolu this means tables whose names start with `_`, which never sync. (phase 2)
+- **[DATA-13]** Local-only UI state is stored outside the synced tables and never reaches the relay. With Evolu this means tables whose names start with `_`, which never sync. Every window of the app on a device follows a change another makes to how the device syncs, its name or its theme; a task collapsed or expanded in one window changes that task alone, so another window's collapses stay (ADR 167). (phase 2)
 
 ## `tasks_v` (query-time projection)
 

@@ -121,6 +121,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- Two windows of the web app on one computer keep in step (ADR 167): pausing, resuming or removing sync in one does the same in the other (before, the other went on syncing while the first said *Paused*), and a new device name or theme reaches the other too. Collapsing a task in one window no longer reopens the tasks collapsed in the other the next time the app opens.
 - The web app's page and its manifest, like its service worker, are checked again on every load, so a host's cache can't hold back a new version.
 - *Move to…* no longer lists the moved tasks' own subtasks, where they can't go.
 - *Reset view to default* isn't offered for a built-in view a newer version added; it couldn't reset one.

@@ -1,6 +1,6 @@
 // [UI-23] The sync dialog (ADR 139): its pages, what each page's actions run, and the empty list's hint. Starting
 // and joining are commands (`sync.start`, `sync.join`), which call `ui` here; the checks and words are core's.
-import { heldTaskCount, joinText, JOIN_TEXT_COPIED, OWNER_ID_COPIED, PHRASE_COPIED, relayProblem, setRelay, setSyncPaused, SYNC_REMOVED } from '@cinnabar/core';
+import { connectionFor, heldTaskCount, joinText, JOIN_TEXT_COPIED, OWNER_ID_COPIED, PHRASE_COPIED, readSync, relayProblem, setRelay, setSyncPaused, SYNC_REMOVED } from '@cinnabar/core';
 import type { LocalState, SyncStatus } from '@cinnabar/storage/adapter';
 import type { SyncPage } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
@@ -14,10 +14,8 @@ import type { OnRefresh } from './loading';
 export interface SyncAccount {
   /** [UI-23] Its recovery phrase, shown when sync is set up. */
   phrase: string;
-  /** [SYNC-15] Starts syncing through the relay. */
-  syncThrough: (relay: string) => void;
-  /** [UI-78] [UI-79] Closes the connection to the relay, if one is open. */
-  disconnect: () => void;
+  /** [SYNC-15] [UI-78] [UI-79] Connects through the relay, or closes the connection (null): `connectionFor`'s answer (ADR 167). */
+  follow: (relay: string | null) => void;
   /** [UI-77] Its id, which the relay sees as its owner id. */
   accountId: string;
   /** [UI-76] Calls `listener` with its sync status now and on every change. Returns how to stop. */
@@ -84,6 +82,13 @@ export function createSync(d: SyncDeps) {
 
   const { ui, device } = commandActions(d);
 
+  /** ADR 167: how this device syncs, as another window (or this one) kept it: the connection and Settings → Sync follow, inside a job. */
+  async function follow() {
+    const sync = await readSync(d.localState);
+    d.account.follow(connectionFor(sync));
+    Object.assign(state.sync, { relay: sync?.relay ?? null, paused: sync?.paused ?? false });
+  }
+
   /** ADR 057: a step of the one refresh: whether the account holds a task, for the empty list's hint (none while it syncs). */
   async function reload() {
     if (state.sync.relay === null) state.sync.holdsTasks = (await heldTaskCount(d.core)) > 0;
@@ -91,6 +96,7 @@ export function createSync(d: SyncDeps) {
 
   const { shown } = createSyncStatus({ state, watch: d.account.watchSyncStatus, ...(d.lostGraceMs ? { lostGraceMs: d.lostGraceMs } : {}) });
   d.onRefresh(reload); // [UI-23] the empty list's hint
+  d.localState.onChange(() => d.post(follow, 'Follow this device’s sync')); // ADR 167
   return { actions, ui, device, phrase: d.account.phrase, accountId: d.account.accountId, shown, deviceCode };
 }
 
@@ -142,7 +148,7 @@ function commandActions(d: SyncDeps) {
     startSync: async (relay: string) => {
       if (state.sync.dialog?.page !== 'phrase') return;
       const kept = await setRelay(d.localState, relay);
-      d.account.syncThrough(kept);
+      d.account.follow(kept);
       state.sync.relay = kept;
       state.sync.dialog = null;
       d.askToKeep(); // [UI-40] the device is now one the person relies on
@@ -167,14 +173,13 @@ function connectionActions(d: SyncDeps) {
     /** Kept on this device first, so a launch after it opens as it left. */
     pauseSync: async (paused: boolean) => {
       const kept = await setSyncPaused(d.localState, paused);
-      if (paused) d.account.disconnect();
-      else if (kept) d.account.syncThrough(kept.relay);
+      d.account.follow(connectionFor(kept));
       state.sync.paused = paused;
     },
     /** The connection closed, then the relay and its pause forgotten, one write (ADR 160); Set up sync… comes back. Only while its question is still open: a *Keep syncing* queued before the answer closed it. */
     removeSync: async () => {
       if (!state.sync.removeAsk) return;
-      d.account.disconnect();
+      d.account.follow(null);
       await setRelay(d.localState, null);
       Object.assign(state.sync, { relay: null, paused: false, removeAsk: false });
       d.toast(SYNC_REMOVED);

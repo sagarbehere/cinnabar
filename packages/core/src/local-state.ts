@@ -9,6 +9,17 @@ import { OLD_PAUSED, OLD_RELAY, SYNC } from './relay';
 
 /** [DATA-13] The tasks whose rows are collapsed in this account, on this device. */
 export const COLLAPSED = localValue<readonly string[]>('collapsed', 'account', (v) => (Array.isArray(v) && v.every((id) => typeof id === 'string') ? v : undefined));
+/**
+ * [DATA-13] Keeps task `id` collapsed, or not, on this device: that task's change to the list as kept now, never a
+ * window's whole list, so another window's collapses stay (ADR 167). Writes only when it changes the list.
+ */
+export async function setCollapsed(local: Pick<LocalState, 'get' | 'set'>, id: string, collapsed: boolean): Promise<void> {
+  const kept = new Set(await readLocal(local, COLLAPSED));
+  if (kept.has(id) === collapsed) return;
+  if (collapsed) kept.add(id);
+  else kept.delete(id);
+  await writeLocal(local, COLLAPSED, [...kept]);
+}
 /** [VIEW-02] The view last open in this account, on this device. */
 export const LAST_VIEW = localValue<string>('lastView', 'account', (v) => (typeof v === 'string' ? v : undefined));
 
