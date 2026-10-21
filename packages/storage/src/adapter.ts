@@ -93,11 +93,6 @@ export interface StorageColumns {
   readonly changed: string;
 }
 
-export interface MutationResult {
-  /** The id of each op's row, in op order. */
-  ids: string[];
-}
-
 export interface StorageAdapter {
   /** A random id in the storage layer's format. */
   createId: () => string;
@@ -119,7 +114,7 @@ export interface StorageAdapter {
    * Applies all ops in one transaction: all persist or none do ([SYNC-02]). Rejects with `UnknownColumnError` or
    * `ChangeTooBigError` before anything is written, or with `StorageWriteError` when storage reports the write failed.
    */
-  mutate: (ops: readonly MutationOp[]) => Promise<MutationResult>;
+  mutate: (ops: readonly MutationOp[]) => Promise<void>;
 }
 
 /**

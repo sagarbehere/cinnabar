@@ -55,21 +55,21 @@ describe('a write Evolu fails to store (R-141)', () => {
     f.fail({ type: 'UnknownError', error: 'a sync message' });
     f.completeWrites(); // Evolu answers in its queue's order: the write, then the read
     await f.answerReads();
-    await expect(write).resolves.toEqual({ ids: ['a'.repeat(22)] });
+    await expect(write).resolves.toBeUndefined();
   });
 
   it('[UI-73] a write issued after the error isn\'t judged by it; nor is one completed before', async () => {
     const f = fakeEvolu();
     const done = f.storage.adapter.mutate([task('a')]);
     f.completeWrites();
-    await expect(done).resolves.toEqual({ ids: ['a'.repeat(22)] });
+    await expect(done).resolves.toBeUndefined();
     const failed = expect(f.storage.adapter.mutate([task('b')])).rejects.toBeInstanceOf(StorageWriteError);
     f.fail({ type: 'UnknownError' });
     const later = f.storage.adapter.mutate([task('c')]);
     await f.answerReads();
     await failed;
     f.completeWrites();
-    await expect(later).resolves.toEqual({ ids: ['c'.repeat(22)] });
+    await expect(later).resolves.toBeUndefined();
   });
 
   it('[UI-73] a database Evolu refuses answers nothing more: the writes waiting are rejected, and every new one at once', async () => {

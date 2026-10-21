@@ -37,7 +37,7 @@ export const keyName = (keys: string): string => keys.slice(keys.lastIndexOf('+'
 export const keyModifiers = (keys: string): string[] => keys.split(/\+(?!$)/).slice(0, -1);
 
 
-/** Actions only the UI can perform (moving the selection, opening pickers…). Commands await them. */
+/** What the UI does for a command: navigation, pickers, panes and questions. Commands await them. The agent has none. */
 export interface UiActions {
   openPalette: () => void | Promise<void>;
   moveSelection: (delta: number, extend: boolean) => void | Promise<void>;
@@ -68,28 +68,10 @@ export interface UiActions {
   openSettings: (section?: 'general' | 'views' | 'properties' | 'tags' | 'data' | 'sync', focus?: 'device-name') => void | Promise<void>;
   /** [UI-23] Open the sync dialog, over Settings → Sync (ADR 139). */
   openSyncSetup: () => void | Promise<void>;
-  /** [UI-23] [SYNC-19] Keep this relay on this device and sync through it. */
-  startSync: (relay: string) => void | Promise<void>;
   /** [UI-80] Open Add a device, on its warning. */
   openAddDevice: () => void | Promise<void>;
-  /** [UI-78] Pause sync on this device (`true`), or resume it. */
-  pauseSync: (paused: boolean) => void | Promise<void>;
   /** [UI-79] Ask whether to remove sync from this device. */
   askRemoveSync: () => void | Promise<void>;
-  /** [UI-79] Remove sync from this device: the connection closed, the relay and the pause forgotten. */
-  removeSync: () => void | Promise<void>;
-  /** [UI-23] ADR 140: join the account this phrase opens, through this relay, replacing this device's. */
-  joinAccount: (phrase: string, relay: string) => void | Promise<void>;
-  /** [UI-40] Ask the browser to keep this device's data for good (ADR 148). */
-  protectData: () => void | Promise<void>;
-  /** [UI-81] Hand over to the waiting version and reload onto it. */
-  reloadToUpdate: () => void | Promise<void>;
-  /** [UI-81] Hide the update banner until the app next launches. */
-  hideUpdate: () => void | Promise<void>;
-  /** [CMD-49] Set this device's theme. */
-  setTheme: (theme: ThemePreference) => void | Promise<void>;
-  /** [CMD-48] Name this device (`renameDevice`, which refuses a name the rule doesn't allow). */
-  renameDevice: (label: string) => void | Promise<void>;
   /** Choose the sidebar group for "Pin as view". */
   pickSidebarGroup: () => void | Promise<void>;
   /** [UI-63] Open the Trash. */
@@ -104,6 +86,28 @@ export interface UiActions {
   confirmKeyTakeover: (question: { id: PropId; newKey: string; text: string }) => void | Promise<void>;
   /** [UI-60] Open the Help screen, optionally on one page. */
   openHelp: (page?: 'creating' | 'syntax' | 'keys') => void | Promise<void>;
+}
+
+/** What only this device's app does for a command (R-143): sync, keeping the data, updates, the theme, its label. The agent has none; the phone's app has both. */
+export interface DeviceActions {
+  /** [UI-23] [SYNC-19] Keep this relay on this device and sync through it. */
+  startSync: (relay: string) => void | Promise<void>;
+  /** [UI-78] Pause sync on this device (`true`), or resume it. */
+  pauseSync: (paused: boolean) => void | Promise<void>;
+  /** [UI-79] Remove sync from this device: the connection closed, the relay and the pause forgotten. */
+  removeSync: () => void | Promise<void>;
+  /** [UI-23] ADR 140: join the account this phrase opens, through this relay, replacing this device's. */
+  joinAccount: (phrase: string, relay: string) => void | Promise<void>;
+  /** [UI-40] Ask the browser to keep this device's data for good (ADR 148). */
+  protectData: () => void | Promise<void>;
+  /** [UI-81] Hand over to the waiting version and reload onto it. */
+  reloadToUpdate: () => void | Promise<void>;
+  /** [UI-81] Hide the update banner until the app next launches. */
+  hideUpdate: () => void | Promise<void>;
+  /** [CMD-49] Set this device's theme. */
+  setTheme: (theme: ThemePreference) => void | Promise<void>;
+  /** [CMD-48] Name this device (`renameDevice`, which refuses a name the rule doesn't allow). */
+  renameDevice: (label: string) => void | Promise<void>;
 }
 
 /** What a command tells the app after it ran (for toasts and selection). */
@@ -148,6 +152,7 @@ export interface CommandContext {
   /** [UI-81] A new version of the web app waits: the banner shows, or × hid it. Absent otherwise, and in the desktop app. */
   update?: UpdateState;
   ui?: UiActions;
+  device?: DeviceActions;
   /** The live properties and `P`'s binding as the screen last loaded them: what `needs` and a title ask ([CMD-07], [PROP-23]). */
   loaded: LoadedProperties;
   /** Loads the current schema (properties, titles); commands call it when they need it. */

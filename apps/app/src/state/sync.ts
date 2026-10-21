@@ -82,26 +82,7 @@ export function createSync(d: SyncDeps) {
     ...settingsActions(d),
   };
 
-  /** What the sync commands call (`UiActions`), inside their jobs. */
-  const ui = {
-    openSyncSetup: async () => {
-      await d.openSettings('sync');
-      state.sync.dialog = { page: 'choose', tasks: await heldTaskCount(d.core), error: null };
-    },
-    // Each only on the page it is that page's answer: an Esc queued before it may have gone back or closed the dialog (review F1 of 7a9efd6).
-    startSync: async (relay: string) => {
-      if (state.sync.dialog?.page !== 'phrase') return;
-      const kept = await setRelay(d.localState, relay);
-      d.account.syncThrough(kept);
-      state.sync.relay = kept;
-      state.sync.dialog = null;
-      d.askToKeep(); // [UI-40] the device is now one the person relies on
-    },
-    joinAccount: async (phrase: string, relay: string) => {
-      if (state.sync.dialog?.page === 'join') await d.account.join(phrase, relay);
-    },
-    ...connectionUi(d),
-  };
+  const { ui, device } = commandActions(d);
 
   /** ADR 057: a step of the one refresh: whether the account holds a task, for the empty list's hint (none while it syncs). */
   async function reload() {
@@ -110,7 +91,7 @@ export function createSync(d: SyncDeps) {
 
   const { shown } = createSyncStatus({ state, watch: d.account.watchSyncStatus, ...(d.lostGraceMs ? { lostGraceMs: d.lostGraceMs } : {}) });
   d.onRefresh(reload); // [UI-23] the empty list's hint
-  return { actions, ui, phrase: d.account.phrase, accountId: d.account.accountId, shown, deviceCode };
+  return { actions, ui, device, phrase: d.account.phrase, accountId: d.account.accountId, shown, deviceCode };
 }
 
 /** Starts the copy while the key or click is being handled (a browser allows it only then, ADR 144), then says so in turn. */
@@ -145,10 +126,44 @@ function settingsActions(d: SyncDeps) {
   };
 }
 
-/** [UI-78] [UI-79] What pausing, resuming and removing sync call (`UiActions`), inside their commands' jobs (ADR 145). */
+/** What the sync commands call, inside their jobs: the dialogs and the question (`UiActions`), and starting, joining, pausing and removing sync (`DeviceActions`, R-143). */
+function commandActions(d: SyncDeps) {
+  const { state } = d;
+  const connection = connectionUi(d);
+  const ui = {
+    openSyncSetup: async () => {
+      await d.openSettings('sync');
+      state.sync.dialog = { page: 'choose', tasks: await heldTaskCount(d.core), error: null };
+    },
+    ...connection.ui,
+  };
+  const device = {
+    // Each only on the page it is that page's answer: an Esc queued before it may have gone back or closed the dialog (review F1 of 7a9efd6).
+    startSync: async (relay: string) => {
+      if (state.sync.dialog?.page !== 'phrase') return;
+      const kept = await setRelay(d.localState, relay);
+      d.account.syncThrough(kept);
+      state.sync.relay = kept;
+      state.sync.dialog = null;
+      d.askToKeep(); // [UI-40] the device is now one the person relies on
+    },
+    joinAccount: async (phrase: string, relay: string) => {
+      if (state.sync.dialog?.page === 'join') await d.account.join(phrase, relay);
+    },
+    ...connection.device,
+  };
+  return { ui, device };
+}
+
+/** [UI-78] [UI-79] What pausing, resuming and removing sync call, inside their commands' jobs (ADR 145): the question and Add a device (`UiActions`), the connection (`DeviceActions`). */
 function connectionUi(d: SyncDeps) {
   const { state } = d;
-  return {
+  const ui = {
+    askRemoveSync: () => void (state.sync.removeAsk = true),
+    /** [UI-80] Opens on the warning: nothing secret shows before *Show the code* (ADR 146). */
+    openAddDevice: () => void (state.sync.addDevice = 'warning'),
+  };
+  const device = {
     /** Kept on this device first, so a launch after it opens as it left. */
     pauseSync: async (paused: boolean) => {
       const kept = await setSyncPaused(d.localState, paused);
@@ -156,9 +171,6 @@ function connectionUi(d: SyncDeps) {
       else if (kept) d.account.syncThrough(kept.relay);
       state.sync.paused = paused;
     },
-    askRemoveSync: () => void (state.sync.removeAsk = true),
-    /** [UI-80] Opens on the warning: nothing secret shows before *Show the code* (ADR 146). */
-    openAddDevice: () => void (state.sync.addDevice = 'warning'),
     /** The connection closed, then the relay and its pause forgotten, one write (ADR 160); Set up sync… comes back. Only while its question is still open: a *Keep syncing* queued before the answer closed it. */
     removeSync: async () => {
       if (!state.sync.removeAsk) return;
@@ -168,4 +180,5 @@ function connectionUi(d: SyncDeps) {
       d.toast(SYNC_REMOVED);
     },
   };
+  return { ui, device };
 }

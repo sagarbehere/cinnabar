@@ -25,6 +25,12 @@ export const ui = (ctx: CommandContext) => {
   return ctx.ui;
 };
 
+/** R-143: the device's own effects (sync, keeping, updates, theme, label), which only an app on a device has. */
+export const device = (ctx: CommandContext) => {
+  if (!ctx.device) throw new CoreError('This command needs the app on a device.');
+  return ctx.device;
+};
+
 /** ADR 064: acts on the screen it is run from (the Trash, Help), not the list behind it. */
 export const stays = <C extends Command<never>>(c: C): C => ({ ...c, screen: 'stays' });
 /** ADR 064: goes somewhere else; its key works on every screen ([CMD-32]). */

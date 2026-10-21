@@ -37,6 +37,7 @@ export {
   formatKeys,
   keyName,
   type ThemePreference,
+  type DeviceActions,
   type UiActions,
 } from './commands/registry';
 export { type ShortcutGroup, shortcutSheet } from './commands/shortcut-sheet';

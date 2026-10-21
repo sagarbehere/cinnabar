@@ -137,3 +137,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 
 - **Question:** Q71 (the owner's answer: the readers' own words; yes/no gets its own `notAValue` wording, the exact words the owner's call) leaves the yes/no words, and the option sentence that R-133 moves into core.
 - **Picked:** "Not yes or no", beside "Not a number" and "Not a duration" (the same form, and the two words a yes/no takes); an option: "“High” isn’t an option of Energy", the property by its name, as the panes name it. A date or a status first kept the filter's reader's sentence ("do needs a date (YYYY-MM-DD) or a relative date."); review F1 of ef46c2d showed the reader's range advice ('Use "within" for ranges.') reached a rule, which has no ranges, so a refused date or status now gets core's check of a rule's value, the field by its label: "Do date needs a date (YYYY-MM-DD) or a relative date." (3bde32a).
+
+## D20. R-143: which actions are the device's
+
+- **Question:** R-143 names twelve members as device effects, among them `openSyncSetup`, `openAddDevice` and `askRemoveSync`, and splits by "navigation, pickers, questions" against "sync, keeping, updates, theme, label"; those three are both.
+- **Picked:** by what the action does, not by its area: opening a dialog or asking a question is the UI's (`UiActions`), so the three stay there; what changes the device itself is `DeviceActions` (`startSync`, `joinAccount`, `pauseSync`, `removeSync`, `protectData`, `reloadToUpdate`, `hideUpdate`, `setTheme`, `renameDevice`). `hideUpdate` hides a banner, but only for this launch of this device's app, so it goes with the update.
+- **Why:** the phone's app and the agent differ in exactly this line: an agent can't open a dialog or change a device; a headless client could ask questions some other way but still has no relay to keep. Splitting by area would put dialog-openers in a port an app without dialogs must still fill.

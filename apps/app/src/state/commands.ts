@@ -4,7 +4,7 @@
 import type { PropId } from '@cinnabar/filter';
 import {
   exportFileName, loadSchema, NOTHING_LOADED, toastFor, viewBranch,
-  type ArgsFor, type ArgsOf, type Changed, type CommandId, type CommandContext, type CommandEvent, type CommandRegistry, type CoreContext, type RowEdit, type Schema, type UiActions, type UndoStack, type View,
+  type ArgsFor, type ArgsOf, type Changed, type CommandId, type CommandContext, type CommandEvent, type CommandRegistry, type CoreContext, type DeviceActions, type RowEdit, type Schema, type UiActions, type UndoStack, type View,
 } from '@cinnabar/core';
 import { taskOfKey, type createToasts } from '@cinnabar/ui/logic';
 import { StorageWriteError } from '@cinnabar/storage/adapter';
@@ -66,6 +66,8 @@ export interface CommandDeps {
 export interface CommandsAbove {
   /** The UI actions a command calls, for its pinned target (ADR 055). */
   ui: (t: Target) => UiActions;
+  /** R-143: what only this device's app does for a command (sync, keeping, updates, theme, label). */
+  device: DeviceActions;
   /** [PROP-03] A property was made (`property.create`): Settings → Properties selects it (ADR 127). */
   propertyCreated: (id: PropId) => Promise<void>;
   /** [UI-74] Whether the open Settings section is a list with a cursor. */
@@ -107,6 +109,7 @@ function targets(d: CommandDeps, above: Above) {
       list: state.screen === 'list' || state.screen === 'trash' || (state.screen === 'settings' && above().settingsList()), // [UI-74] [CMD-51]
       ...(t.trash ? { trash: t.trash } : {}), // [CMD-32]
       ui: above().ui(t),
+      device: above().device,
       loaded: d.schema.value ?? NOTHING_LOADED, // [CMD-07] `P` is offered only for a loaded property
       schema: () => currentSchema(d.changes, d.schema.value, () => loadSchema(d.core)),
     };

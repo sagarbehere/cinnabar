@@ -14,7 +14,7 @@ import { createFixtureProperties, FIXTURE_DEVICE } from './seed/build';
 import { createTaskTx, inTx, type NewTask } from './tasks';
 import { createTask } from './operations/tasks';
 import { BOOKKEEPING, type Tx } from './tx';
-import type { CommandContext, UiActions } from './commands/registry';
+import type { CommandContext, DeviceActions, UiActions } from './commands/registry';
 import { UndoStack } from './commands/undo';
 import { NOTHING_LOADED } from './property-for-p';
 
@@ -210,8 +210,8 @@ export async function storedRows(t: Pick<TestCore, 'storage'>, table: TableName,
   return t.storage.query({ sql: `SELECT * FROM ${table}${clause} ORDER BY id`, params: keys.map((k) => where[k] as string) });
 }
 
-/** [R-197] A stand-in for the UI's actions that records each call as a line in `calls`; typed, so a new action must be added here. */
-function recordingUi(): { ui: UiActions; calls: string[] } {
+/** [R-197] A stand-in for the UI's and the device's actions that records each call as a line in `calls`; typed, so a new action must be added here. */
+function recordingUi(): { ui: UiActions; device: DeviceActions; calls: string[] } {
   const calls: string[] = [];
   const ui: UiActions = {
     openPalette: () => void calls.push('palette'),
@@ -229,8 +229,6 @@ function recordingUi(): { ui: UiActions; calls: string[] } {
     openViewEditor: (id, tab) => void calls.push(`editor ${id} ${tab ?? ''}`),
     openNewView: (start) => void calls.push(`new view ${start.name} ${JSON.stringify(start.filter)} from ${start.from.id}`),
     openSettings: (s, focus) => void calls.push(`settings ${s ?? ''}${focus ? ` ${focus}` : ''}`),
-    renameDevice: (label) => void calls.push(`device ${label}`),
-    setTheme: (theme) => void calls.push(`theme ${theme}`),
     pickSidebarGroup: () => void calls.push('group'),
     selectAll: () => void calls.push('select all'),
     openQuickFilter: () => void calls.push('quick filter'),
@@ -240,21 +238,25 @@ function recordingUi(): { ui: UiActions; calls: string[] } {
     askCompleteSubtasks: (q) => void calls.push(`ask ${q.message} / ${q.only}${q.again ? ` / again ${q.again.command} ${JSON.stringify(q.again.args)}` : ''}`),
     confirmKeyTakeover: (q) => void calls.push(`takeover ${q.newKey}: ${q.text}`),
     openSyncSetup: () => void calls.push('sync setup'),
+    openAddDevice: () => void calls.push('add device'),
+    askRemoveSync: () => void calls.push('ask remove'),
+  };
+  const device: DeviceActions = {
+    renameDevice: (label) => void calls.push(`device ${label}`),
+    setTheme: (theme) => void calls.push(`theme ${theme}`),
     startSync: (relay) => void calls.push(`sync ${relay}`),
     joinAccount: (phrase, relay) => void calls.push(`join ${phrase} ${relay}`),
     pauseSync: (paused) => void calls.push(`pause ${paused}`),
-    openAddDevice: () => void calls.push('add device'),
-    askRemoveSync: () => void calls.push('ask remove'),
     removeSync: () => void calls.push('remove'),
     protectData: () => void calls.push('protect'),
     reloadToUpdate: () => void calls.push('reload to update'),
     hideUpdate: () => void calls.push('hide update'),
   };
-  return { ui, calls };
+  return { ui, device, calls };
 }
 
 /** [R-197] A command context over a test core, as the app gives one: nothing selected, not editing, a recording UI (`calls`). */
 export function commandContext(t: Pick<TestCore, 'ctx'>, over: Partial<CommandContext> = {}): { ctx: CommandContext; calls: string[] } {
-  const { ui, calls } = recordingUi();
-  return { ctx: { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, loaded: NOTHING_LOADED, schema: () => loadSchema(t.ctx), ...over }, calls };
+  const { ui, device, calls } = recordingUi();
+  return { ctx: { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, device, loaded: NOTHING_LOADED, schema: () => loadSchema(t.ctx), ...over }, calls };
 }

@@ -47,7 +47,7 @@ describe('a write SQLite fails to store, on Evolu (R-141)', () => {
     await Promise.resolve();
     const b = adapter.mutate([task(kept, 'kept')]); // issued while A's error is on its way
     await expect(a).rejects.toBeInstanceOf(StorageWriteError);
-    await expect(b).resolves.toEqual({ ids: [kept] });
+    await expect(b).resolves.toBeUndefined();
     expect(await adapter.query({ sql: 'SELECT id FROM task WHERE id IN (?, ?)', params: [lost, kept] })).toEqual([{ id: kept }]);
   });
 });

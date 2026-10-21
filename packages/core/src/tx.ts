@@ -101,7 +101,7 @@ export class Tx {
    * be written again only with the same value, or over a declared re-plan (ADR 157): otherwise a
    * different value means two writers each decided it from their own read, and one of them would be lost.
    */
-  private write(op: MutationOp & { id: string }, o: WriteOptions = {}) {
+  private write(op: MutationOp, o: WriteOptions = {}) {
     if (Object.keys(op.values).length === 0) return;
     let rows = this.pending.get(op.table);
     if (!rows) this.pending.set(op.table, (rows = new Map()));

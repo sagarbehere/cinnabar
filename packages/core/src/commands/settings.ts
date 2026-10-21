@@ -1,7 +1,7 @@
 // Settings' commands ([UI-22], [PROP-17], [PROP-23], [CMD-48], [CMD-49], [UI-23]): opening it, the synced settings, this device's name and theme, and Settings → Sync's.
 import { setInherited, setPProperty, setWeekStart } from '../operations/settings';
 import { propertyById } from '../query';
-import { goes, ui, uiCommand, type Add } from './kit';
+import { device, goes, ui, uiCommand, type Add } from './kit';
 import { addSyncCommands } from './sync';
 import { addUpdateCommands } from './update';
 import { undoable } from './undoable';
@@ -37,7 +37,7 @@ export function addSettingsCommands(add: Add): void {
     title: 'Change theme…',
     screen: 'stays', // as `stays()` sets, written here so the arguments' type reaches `run` (ADR 138)
     // [CMD-49] From the palette: the Theme picker. With a choice: this device's theme (local, so no undo step).
-    run: async (ctx, args) => (args === undefined ? ui(ctx).openPicker('theme') : ui(ctx).setTheme(args.theme)),
+    run: async (ctx, args) => (args === undefined ? ui(ctx).openPicker('theme') : device(ctx).setTheme(args.theme)),
   });
   add({
     id: 'settings.renameDevice',
@@ -45,7 +45,7 @@ export function addSettingsCommands(add: Add): void {
     screen: 'goes', // as `goes()` sets, written here so the arguments' type reaches `run` (ADR 138)
     // [CMD-48] From the palette: the name's field in Settings → General. With a name: kept on this device
     // (renameDevice in device.ts); local, so no undo step.
-    run: async (ctx, args) => (args === undefined ? ui(ctx).openSettings('general', 'device-name') : ui(ctx).renameDevice(args.label)),
+    run: async (ctx, args) => (args === undefined ? ui(ctx).openSettings('general', 'device-name') : device(ctx).renameDevice(args.label)),
   });
   addSyncCommands(add); // [UI-23] Settings → Sync
   addUpdateCommands(add); // [UI-81]

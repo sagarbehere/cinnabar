@@ -4,7 +4,7 @@
 // (tests/sync).
 import Database from 'better-sqlite3';
 import { createHash, randomBytes } from 'node:crypto';
-import type { MutationOp, MutationResult, Row, SqlQuery, StorageAdapter, TableName } from './adapter';
+import type { MutationOp, Row, SqlQuery, StorageAdapter, TableName } from './adapter';
 import { checkMutation, createTablesSql, STORAGE_FACTS } from './schema';
 
 const base64Url = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64url');
@@ -67,9 +67,9 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
     );
   }
 
-  const apply = db.transaction((ops: readonly MutationOp[]): string[] => {
+  const apply = db.transaction((ops: readonly MutationOp[]): void => {
     checkMutation(ops);
-    return ops.map((op) => {
+    for (const op of ops) {
       const stamp = now();
       const { id } = op;
       const values: Row = { ...op.values };
@@ -77,8 +77,7 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
       // Like Evolu (ADR 049): every op is an upsert.
       if (rowExists(op.table, id)) updateRow(op.table, id, values, stamp);
       else insertRow(op.table, id, values, stamp);
-      return id;
-    });
+    }
   });
 
   return {
@@ -91,10 +90,9 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
-    mutate: async (ops): Promise<MutationResult> => {
-      const ids = apply(ops);
+    mutate: async (ops) => {
+      apply(ops);
       if (ops.length) for (const listener of [...listeners]) listener();
-      return { ids };
     },
     close: () => db.close(),
   };

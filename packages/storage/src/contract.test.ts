@@ -41,7 +41,7 @@ describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
   it('an upsert of a new id stores the given columns; createdAt is set, updatedAt and isDeleted are not', async () => {
     const a = await open();
     const id = a.createId();
-    expect((await a.mutate([create(id)])).ids).toEqual([id]);
+    await a.mutate([create(id)]);
     expect(await read(a, id)).toMatchObject({ title: id, status: 'open', notes: null, isDeleted: null, updatedAt: null, createdAt: expect.any(String) });
   });
 
@@ -120,7 +120,7 @@ describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
     const a = await open();
     for (const [table, columns] of Object.entries(SCHEMA) as [TableName, Record<string, unknown>][]) {
       const values = Object.fromEntries(Object.keys(columns).map((c) => [c, null]));
-      await expect(a.mutate([{ type: 'upsert', table, id: a.createId(), values: { ...values, isDeleted: 0 } }]), table).resolves.toBeDefined();
+      await expect(a.mutate([{ type: 'upsert', table, id: a.createId(), values: { ...values, isDeleted: 0 } }]), table).resolves.toBeUndefined();
     }
   });
 

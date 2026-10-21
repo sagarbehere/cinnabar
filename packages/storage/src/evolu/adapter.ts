@@ -3,7 +3,7 @@
 import * as Evolu from '@evolu/common';
 import { kyselySql } from '@evolu/common';
 import type { Evolu as EvoluInstance } from '@evolu/common/local-first';
-import { StorageWriteError, type MutationOp, type MutationResult, type Row, type SqlQuery, type StorageAdapter } from '../adapter';
+import { StorageWriteError, type MutationOp, type Row, type SqlQuery, type StorageAdapter } from '../adapter';
 import type { LocalState } from '../local-state';
 import { checkMutation, STORAGE_FACTS } from '../schema';
 import type { ErrorStore } from './faults';
@@ -122,20 +122,14 @@ export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>, health: Wr
     },
     // All ops are issued in one microtask, which Evolu applies as one batch ([SYNC-02]).
     mutate: async (ops: readonly MutationOp[]) => {
-      if (ops.length === 0) return { ids: [] };
+      if (ops.length === 0) return;
       // Every op is checked before any is issued, so a refused op leaves nothing half-written ([SYNC-02]).
       checkMutation(ops);
-      const ids: string[] = [];
-      return written<MutationResult>((done) => {
+      return written<void>((done) => {
         ops.forEach((op, i) => {
-          const options = i === ops.length - 1 ? { onComplete: () => done({ ids }) } : undefined;
-          if (op.type === 'update') {
-            e.update(op.table, { ...op.values, id: op.id }, options);
-            ids.push(op.id);
-          } else {
-            e.upsert(op.table, { ...op.values, id: op.id }, options);
-            ids.push(op.id);
-          }
+          const options = i === ops.length - 1 ? { onComplete: () => done() } : undefined;
+          if (op.type === 'update') e.update(op.table, { ...op.values, id: op.id }, options);
+          else e.upsert(op.table, { ...op.values, id: op.id }, options);
         });
       });
     },

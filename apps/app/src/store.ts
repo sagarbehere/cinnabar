@@ -1,6 +1,6 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
-import { createContext, createDefaultRegistry, startAccount, repairToast, type MaintenanceReport, maintenance, shortcutSheet, UndoStack, renameDevice, NOTHING_LOADED, COLLAPSED, readLocal, type Clock, type Schema, type UiActions, type KeyPlatform } from '@cinnabar/core';
+import { createContext, createDefaultRegistry, startAccount, repairToast, type MaintenanceReport, maintenance, shortcutSheet, UndoStack, renameDevice, NOTHING_LOADED, COLLAPSED, readLocal, type Clock, type Schema, type DeviceActions, type UiActions, type KeyPlatform } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
 import { StorageWriteError, type LocalState, type StorageFault } from '@cinnabar/storage/adapter';
 import {
@@ -220,15 +220,14 @@ export async function createAppStore(o: AppOptions) {
     promptNewTask: (kind) => startEntry(kind, t.selection),
     ...editorUi,
     openSettings: (section, focus) => leaveEditor(() => settings.open(section, focus)),
-    renameDevice: async (label) => void (state.settings.device = await renameDevice(o.localState, core, label)),
-    setTheme: (theme) => o.theme.set(theme), // [CMD-49]
     pickSidebarGroup: () => openPicker('pin-group', t),
     showTag,
     askCompleteSubtasks: (question) => void (state.ask = { ...question, target: t }),
     confirmKeyTakeover: (question) => void (state.settings.keyConfirm = question),
-    ...sync.ui, protectData: keeping.ask, ...updates.ui, // [UI-23] [UI-40] [UI-81]
+    ...sync.ui, // [UI-23]
   });
-  connect({ ui: uiFor, propertyCreated: settings.propertyCreated, settingsList: () => settings.cursors[state.settings.section] !== undefined, quickFocus, followCreated });
+  const device = deviceActions(o, { label: async (label) => void (state.settings.device = await renameDevice(o.localState, core, label)), sync: sync.device, keep: keeping.ask, updates: updates.device });
+  connect({ ui: uiFor, device, propertyCreated: settings.propertyCreated, settingsList: () => settings.cursors[state.settings.section] !== undefined, quickFocus, followCreated });
 
   // ---------------------------------------------------------------- start-up: the queue's first job (ADR 159 decision 4)
 
@@ -263,6 +262,11 @@ export async function createAppStore(o: AppOptions) {
 }
 
 export type AppStore = Awaited<ReturnType<typeof createAppStore>>;
+
+/** R-143: what only this device's app does for a command: its label, its theme ([CMD-49]), sync ([UI-23]), keeping the data ([UI-40]) and updates ([UI-81]). */
+function deviceActions(o: Pick<AppOptions, 'theme'>, d: { label: DeviceActions['renameDevice']; sync: Pick<DeviceActions, 'startSync' | 'joinAccount' | 'pauseSync' | 'removeSync'>; keep: DeviceActions['protectData']; updates: Pick<DeviceActions, 'reloadToUpdate' | 'hideUpdate'> }): DeviceActions {
+  return { renameDevice: d.label, setTheme: (theme) => o.theme.set(theme), ...d.sync, protectData: d.keep, ...d.updates };
+}
 
 /**
  * ADR 127 decision 3 (ADR 053 decision 5): the surface's screen switches and the reads behind them are jobs, so a

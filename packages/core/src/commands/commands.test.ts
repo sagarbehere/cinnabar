@@ -200,6 +200,13 @@ describe('registry', () => {
     expect(ctx.undo.canUndo).toBe(false);
   });
 
+  it('[CMD-49] R-143: a device’s own effect needs the device’s actions, the UI alone isn’t enough (the agent has neither)', async () => {
+    const { device: _, ...uiOnly } = ctx;
+    await expect(registry.run('settings.setTheme', uiOnly, { theme: 'dark' })).rejects.toThrow('needs the app on a device');
+    await registry.run('settings.setTheme', uiOnly, undefined); // the picker is the UI's
+    expect(uiCalls).toEqual(['picker theme']);
+  });
+
   it('[CMD-07] ADR 055: `/` opens the editor on the text of the view its target pinned, as Edit view… does (R-152)', async () => {
     await run('view.editFilter', undefined, { view: { id: 'pinned' } as View });
     expect(uiCalls).toEqual(['editor pinned text']);
