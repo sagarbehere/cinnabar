@@ -32,6 +32,7 @@ describe('temporary folders (ADR 163)', () => {
     expect(deadRunFolders(folders, (pid) => pid === 2)).toEqual(['cinnabar-run-1-a']);
     expect(isRunning(process.pid)).toBe(true);
     expect(isRunning(exitedPid())).toBe(false);
+    expect(() => isRunning(Number.NaN)).toThrow(); // not a process at all: never read as "gone"
   });
 
   it('a run points the temporary folder at its own until it finishes, then puts it back and removes it', () => {

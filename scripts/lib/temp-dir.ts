@@ -2,7 +2,7 @@
  * Temporary folders (ADR 163): the one maker of a folder, and a test run's own temporary folder, which must be
  * empty when the run ends. Tests take theirs through `tests/setup/test-dir.ts`.
  */
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -20,6 +20,18 @@ export function tempDir(name: string): TempDir {
 /** The variables Node and the tools read for the temporary folder (`os.tmpdir()` reads them on every call). */
 const TEMP_VARS = ['TMPDIR', 'TMP', 'TEMP'] as const;
 
+/** Points the temporary folder of this process, and of what it starts from now, at `dir`; the result puts it back. */
+export function redirectTemp(dir: string): () => void {
+  const before = TEMP_VARS.map((v) => [v, process.env[v]] as const);
+  for (const v of TEMP_VARS) process.env[v] = dir;
+  return () => {
+    for (const [v, value] of before) {
+      if (value === undefined) delete process.env[v];
+      else process.env[v] = value;
+    }
+  };
+}
+
 /**
  * What tools keep in the temporary folder on purpose, reused between their runs: tsx's cache (`tsx-<uid>`) and Node's
  * compile cache, which tsx turns on. In a run's folder they are made again once per run, and removed with it unreported.
@@ -32,13 +44,16 @@ export function runFolderPid(folder: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
-/** Whether a process is running: signal 0 checks without signalling; EPERM is another user's process, running. */
+/** Whether a process is running: signal 0 checks without signalling; only ESRCH says there is none (EPERM is another user's). */
 export function isRunning(pid: number): boolean {
   try {
     process.kill(pid, 0);
     return true;
   } catch (e) {
-    return (e as NodeJS.ErrnoException).code === 'EPERM';
+    const code = (e as NodeJS.ErrnoException).code;
+    if (code === 'EPERM') return true;
+    if (code === 'ESRCH') return false;
+    throw e;
   }
 }
 
@@ -58,15 +73,13 @@ export function deadRunFolders(folders: readonly string[], running: (pid: number
  */
 export function startTestRun(): () => void {
   const outer = tmpdir();
-  for (const f of deadRunFolders(readdirSync(outer))) rmSync(join(outer, f), { recursive: true, force: true });
+  // Another user's (a shared /tmp) isn't ours to remove; a platform without user ids has only ours.
+  const mine = (f: string) => process.getuid === undefined || statSync(join(outer, f)).uid === process.getuid();
+  for (const f of deadRunFolders(readdirSync(outer)).filter(mine)) rmSync(join(outer, f), { recursive: true, force: true });
   const dir = mkdtempSync(join(outer, `cinnabar-run-${process.pid}-`));
-  const before = TEMP_VARS.map((v) => [v, process.env[v]] as const);
-  for (const v of TEMP_VARS) process.env[v] = dir;
+  const restore = redirectTemp(dir);
   return () => {
-    for (const [v, value] of before) {
-      if (value === undefined) delete process.env[v];
-      else process.env[v] = value;
-    }
+    restore();
     const left = readdirSync(dir).filter((f) => !TOOL_CACHES.some((c) => c.test(f))).sort();
     rmSync(dir, { recursive: true, force: true });
     if (left.length) throw new Error(`The run left ${left.length} in its temporary folder (ADR 163), removed now: ${left.join(', ')}`);

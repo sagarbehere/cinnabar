@@ -14,6 +14,12 @@ describe('opening Evolu', () => {
     expect(inFile.lastingStorage).toBe(true);
   });
 
+  it('refuses a shared instance on a file in another folder than the shared worker’s, where its database would not go (ADR 163)', async () => {
+    const first = await openEvoluNode({ appName: 'shared-first', dir: tmpdir(), memoryOnly: true });
+    onTestFinished(first.dispose);
+    expect(() => openEvoluNode({ appName: 'shared-file', dir: testDir('shared') })).toThrow(/would go in .*; open it isolated/);
+  });
+
   it('[UI-23] a new account’s phrase is a recovery phrase; one word short, a wrong checksum, or not in the kept form, isn’t', async () => {
     const opened = await openEvoluNode({ appName: 'phrase', dir: tmpdir(), memoryOnly: true });
     onTestFinished(opened.dispose);

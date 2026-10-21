@@ -480,7 +480,7 @@ export const SIGNATURES: Signature[] = [
     // ADR 163 (B-33): a temporary folder has one maker, which removes it when disposed; a test's goes with the test or its file.
     // The forms: Node's `mkdtemp`, `mkdtempSync` and `mkdtempDisposable(Sync)`, called from `node:fs` or `node:fs/promises`.
     id: 'temp-dir-by-hand', pattern: /\bmkdtemp(?:Sync|Disposable|DisposableSync)?\s*\(/, scope: EVERYTHING,
-    allowed: ['scripts/lib/temp-dir.ts', ...CHECKER], includeTests: true,
+    allowed: ['scripts/lib/temp-dir.ts', 'scripts/arch/signatures.ts', 'scripts/arch/signatures.test.ts'], includeTests: true, // the two that name the pattern
     owner: 'tempDir (`using`) in scripts/lib/temp-dir.ts; in a test testDir or fileDir from tests/setup/test-dir.ts (ADR 163)',
   },
   {

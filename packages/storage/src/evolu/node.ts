@@ -62,6 +62,8 @@ const createNodeSqliteDriver =
   };
 
 let sharedWorkerSelf: SharedWorkerSelf<SharedWorkerInput, SharedWorkerOutput> | null = null;
+/** The folder of the shared worker's databases: the first instance's that isn't isolated. */
+let sharedDir: string | null = null;
 
 /**
  * In-process Evolu platform for Node 24 (navigator.locks, WebSocket, BroadcastChannel built in).
@@ -116,7 +118,7 @@ function createNodeEvoluDeps(dir: string, o: { isolated?: boolean; failWrites?: 
 }
 
 export interface OpenEvoluNodeOptions extends OpenEvoluOptions {
-  /** Directory for the database file. Instances that aren't `isolated` share the process's shared worker, and the first one's directory. */
+  /** Directory for the database file. Instances that aren't `isolated` share the process's shared worker, and so the first one's directory: another is refused. */
   dir: string;
   /** Keep the database in memory (tests). */
   memoryOnly?: boolean;
@@ -128,5 +130,12 @@ export interface OpenEvoluNodeOptions extends OpenEvoluOptions {
 
 export function openEvoluNode(o: OpenEvoluNodeOptions): Promise<OpenedEvolu> {
   prepareEvoluPlatform(globalThis as { SharedWorker?: unknown }, { isTauri: false });
+  // A shared instance's database file goes in the shared worker's folder, whatever it names (ADR 163): refuse another.
+  if (!o.isolated) {
+    if (sharedDir === null) sharedDir = o.dir;
+    else if (!o.memoryOnly && o.dir !== sharedDir) {
+      throw new Error(`openEvoluNode: a shared instance's database would go in ${sharedDir}, not ${o.dir}; open it isolated`);
+    }
+  }
   return openEvolu(createRun(createNodeEvoluDeps(o.dir, { isolated: o.isolated ?? false, ...(o.failWrites ? { failWrites: o.failWrites } : {}) })), o);
 }

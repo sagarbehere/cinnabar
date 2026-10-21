@@ -5,7 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { headersFile, SERVICE_WORKER_PATH, webHeaders } from '../../scripts/lib/csp';
 import { buildFacts } from '../../scripts/lib/build-info';
-import { tempDir, type TempDir } from '../../scripts/lib/temp-dir';
+import { redirectTemp, tempDir, type TempDir } from '../../scripts/lib/temp-dir';
 import { headTags, webManifest } from '../../scripts/lib/web-manifest';
 
 const tokens = readFileSync(new URL('../../packages/ui/tokens.css', import.meta.url), 'utf8');
@@ -46,11 +46,10 @@ const webApp = () =>
  */
 const workboxTemp = (): Plugin => {
   let dir: TempDir | undefined;
-  let before: string | undefined;
+  let restore = () => {};
   const done = () => {
     if (!dir) return;
-    if (before === undefined) delete process.env.TMPDIR;
-    else process.env.TMPDIR = before;
+    restore();
     dir[Symbol.dispose]();
     dir = undefined;
   };
@@ -58,9 +57,8 @@ const workboxTemp = (): Plugin => {
     name: 'workbox-temp',
     apply: 'build',
     buildStart() {
-      before = process.env.TMPDIR;
       dir = tempDir('web-build');
-      process.env.TMPDIR = dir.path;
+      restore = redirectTemp(dir.path);
     },
     buildEnd(error) {
       if (error) done(); // a failed build has no closeBundle
