@@ -1,6 +1,6 @@
 # 148. Keeping data in the browser: asked for when sync starts, and from Settings → Data
 
-- Status: **accepted (by owner, 2026-10-19, in conversation)**: as written; first settled: ask when sync is set up on this device, and from a button in Settings → Data, of three rendered (Evolu's ask after the first change; only from a button in Settings → Sync); the wording of the three states as rendered (the first wording was too terse and alarming); nothing of it in the Mac app.; amended by ADR 168 (Safari's 7-day line)
+- Status: **accepted (by owner, 2026-10-19, in conversation)**: as written; first settled: ask when sync is set up on this device, and from a button in Settings → Data, of three rendered (Evolu's ask after the first change; only from a button in Settings → Sync); the wording of the three states as rendered (the first wording was too terse and alarming); nothing of it in the Mac app; amended by ADR 168 (Safari's 7-day line)
 - Date: 2026-10-19
 - Amends: ADR 016 (when the web build asks for persistent storage)
 

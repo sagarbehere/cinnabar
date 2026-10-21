@@ -39,7 +39,7 @@ export interface BrowserPermissions {
   query: (descriptor: { name: 'persistent-storage' }) => Promise<{ state: string }>;
 }
 
-export function browserKeeping(storage: BrowserStorage, permissions: BrowserPermissions | undefined, host?: BrowserHost): DataKeeping {
+export function browserKeeping(storage: BrowserStorage, permissions: BrowserPermissions | undefined, host: BrowserHost): DataKeeping {
   let refusedThisLaunch = false;
   /** Firefox and Chrome know the permission; Safari refuses the query (a `TypeError`), and then only the asks tell. */
   const denied = async () => {
@@ -59,7 +59,7 @@ export function browserKeeping(storage: BrowserStorage, permissions: BrowserPerm
   };
   return {
     read,
-    safariTab: host ? inSafariTab(host) : false,
+    safariTab: inSafariTab(host),
     ask: async () => {
       if (await storage.persist()) return 'protected';
       refusedThisLaunch = true;

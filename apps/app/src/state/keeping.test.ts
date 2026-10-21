@@ -2,7 +2,7 @@ import { askToKeepOnOpen } from '@cinnabar/core';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { describe, expect, it } from 'vitest';
 import { browserKeeping } from '../keep-data';
-import { createTestStore, testAccount, testKeeping } from './testing';
+import { createTestStore, DESKTOP_BROWSER, testAccount, testKeeping } from './testing';
 
 // [UI-40] Keeping the data in a browser (ADR 148): the state Settings → Data shows, and when the app asks.
 
@@ -23,6 +23,14 @@ describe('keeping the data in a browser (ADR 148)', () => {
     await store.sync.actions.start('wss://sync.example.com');
     await store.idle();
     expect([store.state.sync.relay, store.state.keep, store.settings.keep.value]).toEqual(['wss://sync.example.com', null, null]); // synced, and nothing to ask
+  });
+
+  it('[UI-40] in a Safari tab on an iPhone, Settings → Data ends with Safari’s line, from the browser’s answer to the words (ADR 168)', async () => {
+    const iPhone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+    const tab = await createTestStore({ keeping: testKeeping({ host: { userAgent: iPhone, maxTouchPoints: 5, installed: false } }).keeping });
+    const installed = await createTestStore({ keeping: testKeeping({ host: { userAgent: iPhone, maxTouchPoints: 5, installed: true } }).keeping });
+    expect(tab.store.settings.keep.value?.notes.at(-1)).toMatch(/^Safari deletes a site’s data after 7 days/);
+    expect(installed.store.settings.keep.value?.notes.join(' ')).not.toMatch(/Safari deletes/);
   });
 
   it('[UI-40] Settings → Data reads the state when it opens; Protect data in this browser asks, and the answer shows', async () => {
@@ -82,14 +90,14 @@ describe('keeping the data in a browser (ADR 148)', () => {
 describe('the browser’s answers', () => {
   it('[UI-40] a browser that doesn’t know the permission (Safari refuses the query) is not taken to have said no', async () => {
     const storage = { persisted: async () => false, persist: async () => false };
-    const unknown = browserKeeping(storage, { query: () => Promise.reject(new TypeError('persistent-storage is not a permission name')) });
+    const unknown = browserKeeping(storage, { query: () => Promise.reject(new TypeError('persistent-storage is not a permission name')) }, DESKTOP_BROWSER);
     expect(await unknown.read()).toBe('unprotected');
     expect(await unknown.ask()).toBe('refused');
     expect(await unknown.read()).toBe('refused'); // this launch's ask said no
-    expect(await browserKeeping(storage, undefined).read()).toBe('unprotected');
-    expect(await browserKeeping({ ...storage, persisted: async () => true }, undefined).read()).toBe('protected');
+    expect(await browserKeeping(storage, undefined, DESKTOP_BROWSER).read()).toBe('unprotected');
+    expect(await browserKeeping({ ...storage, persisted: async () => true }, undefined, DESKTOP_BROWSER).read()).toBe('protected');
     // Only that refusal means "doesn't know it": any other failure is reported, never read as an answer.
-    const failing = browserKeeping(storage, { query: () => Promise.reject(new Error('the browser broke')) });
+    const failing = browserKeeping(storage, { query: () => Promise.reject(new Error('the browser broke')) }, DESKTOP_BROWSER);
     await expect(failing.read()).rejects.toThrow('the browser broke');
   });
 });
