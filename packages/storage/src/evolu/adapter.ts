@@ -133,9 +133,8 @@ export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>, health: Wr
             e.update(op.table, { ...op.values, id: op.id }, options);
             ids.push(op.id);
           } else {
-            const id = op.type === 'upsert' ? op.id : ((op.values.id as string | undefined) ?? adapter.createId());
-            e.upsert(op.table, { ...op.values, id }, options);
-            ids.push(id);
+            e.upsert(op.table, { ...op.values, id: op.id }, options);
+            ids.push(op.id);
           }
         });
       });

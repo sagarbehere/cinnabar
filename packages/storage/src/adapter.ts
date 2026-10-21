@@ -12,9 +12,8 @@ export interface SqlQuery {
 
 export type TableName = 'task' | 'task_prop' | 'task_tag' | 'task_option' | 'property_def' | 'view' | 'sidebar_group' | 'setting';
 
+/** A write: two kinds, as Evolu has (R-150). Core makes every id, so neither generates one. */
 export type MutationOp =
-  /** Inserts a row; `id` is generated unless given. */
-  | { type: 'insert'; table: TableName; values: Row }
   /** Updates the given columns of an existing row. */
   | { type: 'update'; table: TableName; id: string; values: Row }
   /** Inserts the row if it doesn't exist, otherwise updates the given columns. */
@@ -33,10 +32,10 @@ export class UnknownColumnError extends Error {
 
 /**
  * [SYNC-02] A change too big to sync, refused before anything of the mutation was written (B-17): the
- * table, the row (null for a new row whose id storage would make) and how big it is, so a caller can name it.
+ * table, the row and how big it is, so a caller can name it.
  */
 export class ChangeTooBigError extends Error {
-  constructor(readonly table: string, readonly id: string | null, readonly bytes: number, readonly limit: number) {
+  constructor(readonly table: string, readonly id: string, readonly bytes: number, readonly limit: number) {
     super(`${table}: storage can’t store a change of ${bytes} bytes (at most ${limit}, so it can sync)`);
     this.name = 'ChangeTooBigError';
   }

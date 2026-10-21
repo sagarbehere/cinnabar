@@ -34,20 +34,21 @@ const ADAPTERS: [string, () => Promise<StorageAdapter>][] = [
 const tick = () => new Promise((r) => setTimeout(r, 5)); // so updatedAt can differ from createdAt
 const read = async (a: StorageAdapter, id: string): Promise<Row | undefined> =>
   (await a.query({ sql: 'SELECT title, status, notes, isDeleted, createdAt, updatedAt FROM task WHERE id = ?', params: [id] }))[0];
-const insert = (id: string, values: Row = {}): MutationOp => ({ type: 'insert', table: 'task', values: { id, title: id, status: 'open', ...values } });
+/** A new task row, as core creates one: an upsert of an id it made. */
+const create = (id: string, values: Row = {}): MutationOp => ({ type: 'upsert', table: 'task', id, values: { title: id, status: 'open', ...values } });
 
 describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
-  it('an insert stores the given columns; createdAt is set, updatedAt and isDeleted are not', async () => {
+  it('an upsert of a new id stores the given columns; createdAt is set, updatedAt and isDeleted are not', async () => {
     const a = await open();
     const id = a.createId();
-    expect((await a.mutate([insert(id)])).ids).toEqual([id]);
+    expect((await a.mutate([create(id)])).ids).toEqual([id]);
     expect(await read(a, id)).toMatchObject({ title: id, status: 'open', notes: null, isDeleted: null, updatedAt: null, createdAt: expect.any(String) });
   });
 
   it('an update writes only the given columns, keeps createdAt and sets updatedAt', async () => {
     const a = await open();
     const id = a.createId();
-    await a.mutate([insert(id, { notes: 'n' })]);
+    await a.mutate([create(id, { notes: 'n' })]);
     const before = await read(a, id);
     await tick();
     await a.mutate([{ type: 'update', table: 'task', id, values: { title: 'renamed' } }]);
@@ -64,13 +65,13 @@ describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
     expect(await read(a, id)).toMatchObject({ title: 'ghost', status: null, createdAt: expect.any(String), updatedAt: null });
   });
 
-  it('an insert or upsert of an id that exists updates the given columns only', async () => {
+  it('an upsert of an id that exists updates the given columns only', async () => {
     const a = await open();
     const id = a.createId();
-    await a.mutate([insert(id, { notes: 'n' })]);
+    await a.mutate([create(id, { notes: 'n' })]);
     const created = (await read(a, id))?.createdAt;
     await tick();
-    await a.mutate([{ type: 'insert', table: 'task', values: { id, status: 'done' } }]);
+    await a.mutate([{ type: 'upsert', table: 'task', id, values: { status: 'done' } }]);
     await a.mutate([{ type: 'upsert', table: 'task', id, values: { isDeleted: 1 } }]);
     const after = await read(a, id);
     expect(after).toMatchObject({ title: id, status: 'done', notes: 'n', isDeleted: 1, createdAt: created }); // Evolu 8.23.1: an upsert no longer moves createdAt
@@ -81,7 +82,7 @@ describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
   it('writing null clears a column', async () => {
     const a = await open();
     const id = a.createId();
-    await a.mutate([insert(id, { notes: 'n' })]);
+    await a.mutate([create(id, { notes: 'n' })]);
     await a.mutate([{ type: 'update', table: 'task', id, values: { notes: null } }]);
     expect((await read(a, id))?.notes).toBeNull();
   });
@@ -90,7 +91,7 @@ describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
     const a = await open();
     const ok = a.createId();
     const bad = a.createId();
-    await expect(a.mutate([insert(ok), { type: 'update', table: 'task', id: bad, values: { titel: 'typo' } }])).rejects.toThrow(/Unknown column task\.titel/);
+    await expect(a.mutate([create(ok), { type: 'update', table: 'task', id: bad, values: { titel: 'typo' } }])).rejects.toThrow(/Unknown column task\.titel/);
     expect(await read(a, ok)).toBeUndefined();
   });
 
@@ -98,7 +99,7 @@ describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
     const a = await open();
     const ok = a.createId();
     for (const value of [true, Number.NaN, { x: 1 }, undefined]) {
-      await expect(a.mutate([insert(ok), { type: 'update', table: 'task', id: ok, values: { notes: value as never } }])).rejects.toThrow(/can’t store/);
+      await expect(a.mutate([create(ok), { type: 'update', table: 'task', id: ok, values: { notes: value as never } }])).rejects.toThrow(/can’t store/);
     }
     expect(await read(a, ok)).toBeUndefined();
   });
@@ -107,11 +108,11 @@ describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
     const a = await open();
     const ok = a.createId();
     const big = '!'.repeat(700_000); // 700,050 bytes; not a base64url character, which sync packs smaller ('x' would be 525,050)
-    const refused = a.mutate([insert(ok), { type: 'update', table: 'task', id: ok, values: { notes: big } }]);
+    const refused = a.mutate([create(ok), { type: 'update', table: 'task', id: ok, values: { notes: big } }]);
     await expect(refused).rejects.toThrow(/can’t store a change of \d+ bytes/);
     await expect(refused).rejects.toMatchObject({ constructor: ChangeTooBigError, table: 'task', id: ok }); // B-17: its own class, naming the row
     expect(await read(a, ok)).toBeUndefined();
-    await a.mutate([insert(ok, { notes: '!'.repeat(100_000) })]); // well under it
+    await a.mutate([create(ok, { notes: '!'.repeat(100_000) })]); // well under it
     expect(await read(a, ok)).toMatchObject({ title: ok });
   });
 
@@ -119,13 +120,13 @@ describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
     const a = await open();
     for (const [table, columns] of Object.entries(SCHEMA) as [TableName, Record<string, unknown>][]) {
       const values = Object.fromEntries(Object.keys(columns).map((c) => [c, null]));
-      await expect(a.mutate([{ type: 'insert', table, values: { ...values, id: a.createId(), isDeleted: 0 } }]), table).resolves.toBeDefined();
+      await expect(a.mutate([{ type: 'upsert', table, id: a.createId(), values: { ...values, isDeleted: 0 } }]), table).resolves.toBeDefined();
     }
   });
 
   it('unknown columns are reported before bad values, all of them ([EXP-08] can name them)', async () => {
     const a = await open();
-    const op: MutationOp = { type: 'insert', table: 'task', values: { id: a.createId(), colour: true as never, size: 1 } };
+    const op: MutationOp = { type: 'upsert', table: 'task', id: a.createId(), values: { colour: true as never, size: 1 } };
     await expect(a.mutate([op])).rejects.toMatchObject({ name: 'UnknownColumnError', columns: ['task.colour', 'task.size'] });
   });
 
@@ -141,7 +142,7 @@ describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
     const stop = a.onChange(() => fired.push('change'));
     await a.query({ sql: 'SELECT 1', params: [] }); // answered after the adapter read its baseline
     const id = a.createId();
-    await a.mutate([insert(id)]).then(() => fired.push('resolved'));
+    await a.mutate([create(id)]).then(() => fired.push('resolved'));
     await a.mutate([{ type: 'update', table: 'task', id, values: { title: 'renamed' } }]).then(() => fired.push('resolved'));
     await a.mutate([]);
     expect(fired).toEqual(['change', 'resolved', 'change', 'resolved']);
@@ -153,7 +154,7 @@ describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
   it('declares its own columns: the creation and change columns exist, and are among those it manages (ADR 057)', async () => {
     const a = await open();
     const id = a.createId();
-    await a.mutate([insert(id)]);
+    await a.mutate([create(id)]);
     const row = (await a.query({ sql: 'SELECT * FROM task WHERE id = ?', params: [id] }))[0] ?? {};
     for (const c of [a.columns.created, a.columns.changed]) expect(Object.keys(row)).toContain(c);
     expect(a.columns.managed).toEqual(expect.arrayContaining([a.columns.created, a.columns.changed]));
@@ -163,7 +164,7 @@ describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
     const a = await open();
     await expect(a.query({ sql: 'SELECT id FROM task WHERE title = 1 +', params: [] })).rejects.toThrow();
     const id = a.createId();
-    await a.mutate([insert(id)]);
+    await a.mutate([create(id)]);
     expect(await read(a, id)).toMatchObject({ title: id });
   });
 });

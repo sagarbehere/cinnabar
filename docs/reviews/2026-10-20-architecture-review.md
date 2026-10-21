@@ -479,7 +479,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lesson 8 (a check built for one form).
 
 #### R-150 Three kinds of write op that both adapters treat as one; `insert` has no product caller
-- **Status:** open
+- **Status:** done, 2026-10-21: `MutationOp` is `update` and `upsert`; both adapters write `op.id`, which core always makes; `undo-rows.ts`' dead branch and `ChangeTooBigError`'s null id gone; the contract tests create a row by an upsert of a new id (`create`).
 - **Reviewers:** C-9.
 - **Severity:** minor (a dead variant and an unreachable branch).
 - **Evidence:** `MutationOp` has `insert`, `update`, `upsert` (`packages/storage/src/adapter.ts:15-21`). The stand-in makes every op an upsert (`packages/storage/src/sqlite-adapter.ts:74-79`); the Evolu adapter sends `insert` as `e.upsert` (`packages/storage/src/evolu/adapter.ts:81-84`). Core never emits `insert`: `Tx.insert` writes `type: 'upsert'` (`packages/core/src/tx.ts:97`); undo writes `update` or `upsert` (`undo-rows.ts:115`, `:139`). The `op.type === 'insert'` branch in `undo-rows.ts:93` is unreachable. `insert` appears only in `packages/storage/src/contract.test.ts:37`, `:73`, `:120`, `:126`.

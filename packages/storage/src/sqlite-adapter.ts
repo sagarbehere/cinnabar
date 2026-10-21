@@ -71,7 +71,7 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
     checkMutation(ops);
     return ops.map((op) => {
       const stamp = now();
-      const id = op.type === 'insert' ? ((op.values.id as string | undefined) ?? createRandomId()) : op.id;
+      const { id } = op;
       const values: Row = { ...op.values };
       delete values.id;
       // Like Evolu (ADR 049): every op is an upsert.

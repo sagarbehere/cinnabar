@@ -90,7 +90,7 @@ function undoValues(ctx: CoreContext, r: RowChange, at: string): Row {
 /** The change set holding only `rows` of `set`. */
 function only(set: ChangeSet, rows: readonly RowChange[]): ChangeSet {
   const keys = new Set(rows.map(keyOf));
-  return { forward: set.forward.filter((op) => keys.has(`${op.table}:${String(op.type === 'insert' ? op.values.id : op.id)}`)), rows: [...rows] };
+  return { forward: set.forward.filter((op) => keys.has(`${op.table}:${op.id}`)), rows: [...rows] };
 }
 
 /**
