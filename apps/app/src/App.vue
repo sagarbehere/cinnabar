@@ -38,7 +38,12 @@ const thisPlatform = platformName(navigator.userAgent, navigator.maxTouchPoints)
 const platform = keyPlatform(thisPlatform);
 // [UI-61] Tooltips show each control's key, from the command registry; a control runs its command here (ADR 101).
 provide(KEY_OF, keyOfFor((id) => store.value?.keyOf(id), platform));
-provide(RUN_COMMAND, (command, how) => store.value?.runControl(command, how));
+// A control's command that brings the list back gives it the focus, as a key's does (`screenKey`; ADR 165: a screen's ×).
+provide(RUN_COMMAND, (command, how) => {
+  const s = store.value;
+  const from = s?.state.screen;
+  return s?.runControl(command, how)?.then(() => (from !== 'list' && s.state.screen === 'list' ? focusList() : undefined));
+});
 provide(DANGER_OF, (id) => store.value?.dangerOf(id) ?? false);
 provide(TITLE_OF, (id) => store.value?.titleOf(id) ?? id);
 
@@ -261,7 +266,6 @@ async function rename(id: string, edit: Changed<RowEdit>) {
       @device-name="(n) => store!.settings.actions.deviceName(n)"
       @device-name-reset="store.settings.actions.deviceNameReset()"
       @section="(k) => store!.openSettings(k)"
-      @close="closeScreen"
       :keep="store.settings.keep.value"
       :version="versionText(BUILD)"
       :views="store.settings.views.value"
@@ -296,7 +300,7 @@ async function rename(id: string, edit: Changed<RowEdit>) {
         />
       </template>
     </SettingsScreen>
-    <HelpScreen v-else-if="store.state.screen === 'help'" :page="store.state.helpPage" @page="(k) => store!.openHelp(k)" @close="closeScreen">
+    <HelpScreen v-else-if="store.state.screen === 'help'" :page="store.state.helpPage" @page="(k) => store!.openHelp(k)">
       <CreatingTasksHelp v-if="store.state.helpPage === 'creating'" :today="store.state.today" :week-start="store.weekStart.value" />
       <FilterSyntaxHelp v-else-if="store.state.helpPage === 'syntax'" :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES" />
       <ShortcutsHelp v-else :groups="store.shortcutGroups.value" />

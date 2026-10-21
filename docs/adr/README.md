@@ -103,7 +103,7 @@
 | [099](099-the-view-editor-owns-its-draft.md) | The view editor's draft lives in one state module (R-11 d) | accepted; amended by 126 |
 | [100](100-a-view-shows-default-or-chosen-chips.md) | A view shows the default chips or its own (R-11 e) | accepted |
 | [101](101-one-command-per-control.md) | One command per control; commands for the theme and for closing the pane (R-19) | accepted; amended by 104; amended by 132; amended by 164 |
-| [102](102-keyboard-scopes.md) | Keyboard scopes: one dispatcher, a stack of scopes, every key in the registry's notation (R-25) | accepted; amended by 105 |
+| [102](102-keyboard-scopes.md) | Keyboard scopes: one dispatcher, a stack of scopes, every key in the registry's notation (R-25) | accepted; amended by 105, 165 |
 | [103](103-changed-components-snapshots-rerecorded.md) | A changed component's snapshots are compared strictly before a commit | accepted; amended by 110; superseded by 134 |
 | [104](104-confirm-button-and-danger-commands.md) | One two-step button, and a destructive command's look declared on the command (R-26) | accepted; amended by 132 |
 | [105](105-the-view-editors-question-in-confirm-dialog.md) | The view editor's question is drawn by ConfirmDialog, over the editor (R-26) | accepted |
@@ -166,6 +166,7 @@
 | [162](162-the-tests-run-on-the-relay-that-ships.md) | The sync and chaos tests run on the relay that ships (R-196) | accepted |
 | [163](163-a-test-run-owns-its-temporary-folder.md) | A test run owns its temporary folder, and a test's folder has one maker (B-33) | accepted |
 | [164](164-every-control-names-its-command.md) | Every control names its command: switches, selects and Settings' view buttons (R-148) | accepted |
+| [165](165-a-hint-names-the-declared-key.md) | A hint names the declared key, never the key written out (R-132) | accepted |
 
 ## Rules
 

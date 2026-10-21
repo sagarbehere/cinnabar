@@ -1,7 +1,7 @@
 // [UI-61] Key hints in tooltips: "Delete task (⌫)". The app provides the keys from the command
 // registry, so a hint can't disagree with the key that works. A control that runs a command is a
 // `CommandButton`, which reads its tooltip's key and runs its click from the one id (ADR 101).
-import type { CommandArgs, CommandId, KeyPlatform } from '@cinnabar/core';
+import type { CommandArgs, CommandId, KeyPlatform, ScopedKey } from '@cinnabar/core';
 import { formatKeys } from '@cinnabar/core';
 import { inject, type InjectionKey } from 'vue';
 
@@ -62,17 +62,26 @@ export const withKey = (label: string, key: string | undefined): string => (key 
  * macOS, "Enter" elsewhere; ADR 102 decision 5): for a key shown in text, never a glyph written out.
  */
 export function useKeyText() {
+  const notation = useKeyNotation();
+  // ADR 165: a key a keymap declares (`keymaps.ts`), shown by its first key; never a key written out again.
+  return (key: ScopedKey): string => notation(key.keys[0] as string);
+}
+
+/**
+ * ADR 165: a key in the registry's notation, for the keys data declares and binds itself: help content's `{keys:…}`
+ * (`HelpText.vue`) and a question's choice keys (`ConfirmDialog.vue`). Signature `key-notation` holds it to those.
+ */
+export function useKeyNotation() {
   const keyOf = inject(KEY_OF, () => undefined);
   // Both providers (the app, the stories' setup) format every `keys:` id; a page without one shows the notation.
   return (keys: string): string => keyOf(`keys:${keys}`) ?? keys;
 }
 
 /**
- * `hint('Cancel', 'keys:Escape')` → "Cancel (Esc)": a key written out, for a control that isn't a
- * command (the editor's own keys, Esc to close a screen). A command's key comes with the command,
- * from `CommandButton`, so a command id isn't accepted here.
+ * `hint('Cancel', VIEW_EDITOR_KEYS.cancel)` → "Cancel (Esc)": a declared key, for a control that isn't a command (the
+ * editor's own keys). A command's key comes with the command, from `CommandButton`, so a command id isn't accepted here.
  */
 export function useKeyHint() {
-  const keyOf = inject(KEY_OF, () => undefined);
-  return (label: string, keys: `keys:${string}`): string => withKey(label, keyOf(keys));
+  const keyText = useKeyText();
+  return (label: string, key: ScopedKey): string => withKey(label, keyText(key));
 }

@@ -258,8 +258,8 @@ const hint = useKeyHint(); // [UI-61]
         :choices="[{ value: 'discard', label: discarding.discard, danger: true }]" @choose="emit('discard')" @cancel="emit('stay')"
       />
       <div class="actions">
-        <button type="button" class="button" :title="hint('Cancel', 'keys:Escape')" @click="emit('cancel')">Cancel</button>
-        <button type="button" class="button button-primary" :disabled="!canSave" :title="hint('Save view', 'keys:Mod+Enter')" @click="save">Save view</button>
+        <button type="button" class="button" :title="hint('Cancel', VIEW_EDITOR_KEYS.cancel)" @click="emit('cancel')">Cancel</button>
+        <button type="button" class="button button-primary" :disabled="!canSave" :title="hint('Save view', VIEW_EDITOR_KEYS.save)" @click="save">Save view</button>
       </div>
     </aside>
   </div>

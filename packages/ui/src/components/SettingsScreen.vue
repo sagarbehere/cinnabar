@@ -5,7 +5,7 @@ import { DEVICE_NAME_KEYS, KEEP_TITLE, OWNER_ID_NOTE, SYNC_SETTINGS_KEYS, type K
 import { WEEKDAY_NAMES } from '@cinnabar/filter';
 import { nextTick, ref, watch } from 'vue';
 import { useDraft } from '../logic/draft';
-import { useCommand, useKeyHint, useKeyText, withKey } from '../logic/key-hints';
+import { useCommand, useKeyText, withKey } from '../logic/key-hints';
 import { bindKeys, useFieldKeys, useKeymap } from '../logic/keymap';
 import { THEME_CHOICES, type ThemePreference } from '../logic/theme';
 import CommandButton from './CommandButton.vue';
@@ -56,7 +56,6 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   section: [section: SettingsSection];
-  close: [];
   'device-name': [name: string];
   'device-name-reset': [];
   'view-select': [id: string];
@@ -74,10 +73,9 @@ async function onImport(e: Event, mode: 'merge' | 'empty') {
   input.value = '';
   if (file) run('data.import', { args: { text: await file.text(), mode } }); // [EXP-08] core reads it
 }
-const hint = useKeyHint(); // [UI-61]
 const keyText = useKeyText();
 /** [UI-61] [UI-77] *Copy*'s tooltip, with its key. */
-const copyTitle = withKey('Copy owner id', keyText(SYNC_SETTINGS_KEYS.copyOwnerId.keys[0]));
+const copyTitle = withKey('Copy owner id', keyText(SYNC_SETTINGS_KEYS.copyOwnerId));
 
 // [UI-77] Its key (Mod+C) copies the owner id on Settings → Sync, while no text is selected (then it copies that, as anywhere).
 // The copy starts in the key's own handler: a browser allows it only while the key or click is being handled.
@@ -124,7 +122,8 @@ function onTheme(e: Event) {
       <!-- [UI-64] Always "Settings", with the tabs on their own line: they never move. -->
       <div class="title-row">
         <h1 class="title screen-title">Settings</h1>
-        <button type="button" class="close bare-button" aria-label="Close settings" :title="hint('Close settings', 'keys:Escape')" @click="emit('close')"><Icon name="close" :size="18" /></button>
+        <!-- ADR 165: the command Esc runs, closing the innermost thing open: here, Settings. -->
+        <CommandButton command="detail.close" label="Close settings" icon class="close bare-button"><Icon name="close" :size="18" /></CommandButton>
       </div>
       <nav class="tabs" aria-label="Settings sections">
         <button

@@ -2,7 +2,7 @@
 // [UI-80] Add a device (ADR 146): the warning first; then the code, until Done or Esc, or the numbered words in its
 // place (W); *Copy* copies the code's text (ADR 149). Its keys are a modal scope; the store holds the page, and the text the code holds is core's.
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
-import { ADD_DEVICE_KEYS, ADD_DEVICE_WARNING, addDeviceTypeText, ESCAPE } from '@cinnabar/core';
+import { ADD_DEVICE_KEYS, ADD_DEVICE_WARNING, addDeviceTypeText } from '@cinnabar/core';
 import { computed, nextTick, ref, watch } from 'vue';
 import { useKeyText, withKey } from '../logic/key-hints';
 import { bindKeys, enterRunsDefault, useKeymap } from '../logic/keymap';
@@ -46,10 +46,10 @@ useKeymap({
 });
 
 const keyText = useKeyText();
-const enter = keyText('Enter');
-const escape = keyText(ESCAPE);
-const wordsKey = keyText(ADD_DEVICE_KEYS.words.keys[0]);
-const copyKey = keyText(ADD_DEVICE_KEYS.copy.keys[0]);
+const enter = keyText(ADD_DEVICE_KEYS.next);
+const escape = keyText(ADD_DEVICE_KEYS.close);
+const wordsKey = keyText(ADD_DEVICE_KEYS.words);
+const copyKey = keyText(ADD_DEVICE_KEYS.copy);
 const toggleLabel = computed(() => (props.page === 'words' ? 'Show the code' : 'Show the words'));
 </script>
 

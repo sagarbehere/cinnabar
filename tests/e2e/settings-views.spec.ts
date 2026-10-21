@@ -28,6 +28,7 @@ test.describe('Settings → Views', () => {
     const first = list(page).locator('[aria-current="true"]');
     const opened = await first.innerText(); // the first view: a built-in one, with none of your own yet
     await page.getByRole('button', { name: 'Close settings' }).click();
+    await expect(page.getByRole('tree')).toBeFocused(); // [CMD-51] ADR 165: the × runs Esc's command, and the list takes the keys again
     await pin(page, 'Send invoice');
     await pin(page, 'Pay property tax');
     await openViews(page);

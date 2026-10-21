@@ -193,7 +193,7 @@ Six of the eight structural findings are Phase 5 scope. The two that are Phase 4
 - **Lesson:** lesson 1; R-73's status note declined the canonical.
 
 #### R-132 Key hints write their keys by hand, in three forms, where a declared keymap owns the key
-- **Status:** open
+- **Status:** done, 2026-10-21 (ADR 165, D17): `useKeyHint` and `useKeyText` take a `ScopedKey` and show its first key; every hint R-132 lists names its declared key (`VIEW_EDITOR_KEYS`, `CHIP_KEYS`, `QUICK_FILTER_KEYS`, `ENTRY_ROW_KEYS`, `SYNC_DIALOG_KEYS` with its ways' keys, `QUESTION_KEYS`, `ADD_DEVICE_KEYS`, `SYNC_SETTINGS_KEYS`); `EntryField`'s spoken text names `FIELD_TINT_KEYS.remove`'s keys. Settings' and Help's × run `detail.close`, the command Esc runs (a `CommandButton`; no second declaration of Esc), and a control's command that brings the list back gives it the focus, as a key's does. `useKeyNotation` keeps the notation path for keys data declares and binds (`HelpText`, `ConfirmDialog`'s choice letters), signature `key-notation`.
 - **Reviewers:** U-1.
 - **Severity:** debt.
 - **Evidence:** ADR 102 decision 6 makes the keymaps in `packages/core/src/commands/keymaps.ts` the source of every key that isn't a command, bound with `bindKeys`. The hints mostly write the key again:

@@ -51,7 +51,7 @@ const hint = useKeyHint(); // [UI-61]
     <CommandButton v-if="why" command="help.filterSyntax" class="save">Syntax</CommandButton>
     <span class="count">{{ count }}</span>
     <CommandButton v-slot="{ label }" command="view.saveQuickFilter" class="save" :disabled="!canSave">{{ label }}</CommandButton>
-    <button type="button" class="close bare-button" aria-label="Close quick filter" :title="hint('Close', 'keys:Escape')" @click="emit('close')"><Icon name="close" :size="15" /></button>
+    <button type="button" class="close bare-button" aria-label="Close quick filter" :title="hint('Close', QUICK_FILTER_KEYS.close)" @click="emit('close')"><Icon name="close" :size="15" /></button>
   </div>
 </template>
 

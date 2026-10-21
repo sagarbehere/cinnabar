@@ -28,7 +28,7 @@ const chosenOptions = computed(() => s.draft.chip_props.map((key) => props.chipO
 const addable = computed(() => props.chipOptions.filter((p) => !s.draft.chip_props.includes(p.key)).map((p) => ({ pick: p.key, label: p.name })));
 const adding = ref(false);
 const dragged = ref<string | null>(null);
-const chipKeys = computed(() => `${hint('Move earlier', 'keys:Alt+ArrowLeft')}, ${hint('later', 'keys:Alt+ArrowRight')}, ${hint('remove', 'keys:Backspace')}`);
+const chipKeys = computed(() => `${hint('Move earlier', CHIP_KEYS.earlier)}, ${hint('later', CHIP_KEYS.later)}, ${hint('remove', CHIP_KEYS.remove)}`);
 const focusChip = (key: string | undefined) => nextTick(() => key && root.value?.querySelector<HTMLElement>(`[data-chip="${key}"]`)?.focus());
 function addChip(key: string) {
   e.addChip(key);

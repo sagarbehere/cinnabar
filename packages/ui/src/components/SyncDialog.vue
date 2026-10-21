@@ -3,7 +3,7 @@
 // page's main action and Esc goes back a page (closing from the first), through its declared keys; the store decides
 // the pages and runs the commands, and holds the error a page shows. The drafts are this dialog's own.
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
-import { ESCAPE, joinReplacesText, PHRASE_WARNING, SYNC_DIALOG_KEYS } from '@cinnabar/core';
+import { joinReplacesText, PHRASE_WARNING, SYNC_DIALOG_KEYS } from '@cinnabar/core';
 import { computed, nextTick, ref, watch } from 'vue';
 import { useCommand, useKeyText, withKey } from '../logic/key-hints';
 import { bindKeys, enterRunsDefault, useKeymap } from '../logic/keymap';
@@ -32,8 +32,8 @@ const emit = defineEmits<{
 const { run } = useCommand();
 
 const WAYS = [
-  { way: 'sync', title: 'Sync this account', note: 'Keep what’s on this device and sync it to your other devices through a relay.', icon: 'sync', key: '1' },
-  { way: 'join', title: 'Join an account I use on another device', note: 'Open that account here with its recovery phrase. This device’s own account is replaced.', icon: 'devices', key: '2' },
+  { way: 'sync', title: 'Sync this account', note: 'Keep what’s on this device and sync it to your other devices through a relay.', icon: 'sync', key: SYNC_DIALOG_KEYS.first },
+  { way: 'join', title: 'Join an account I use on another device', note: 'Open that account here with its recovery phrase. This device’s own account is replaced.', icon: 'devices', key: SYNC_DIALOG_KEYS.second },
 ] as const;
 const highlighted = ref<'sync' | 'join'>('sync');
 const relay = ref('');
@@ -69,9 +69,9 @@ useKeymap({
 });
 
 const keyText = useKeyText();
-const enter = keyText('Enter');
-const escape = keyText(ESCAPE);
-const exportKey = keyText(SYNC_DIALOG_KEYS.exportFirst.keys[0]);
+const enter = keyText(SYNC_DIALOG_KEYS.next);
+const escape = keyText(SYNC_DIALOG_KEYS.back);
+const exportKey = keyText(SYNC_DIALOG_KEYS.exportFirst);
 const backLabel = computed(() => (props.page === 'choose' ? 'Cancel' : 'Back'));
 const mainLabel = computed(() => ({ choose: 'Continue', relay: 'Continue', phrase: 'Start syncing', join: replaces.value ? 'Join and replace' : 'Join' })[props.page]);
 
@@ -102,12 +102,12 @@ watch(() => props.page, async (page) => {
         <div v-if="page === 'choose'" role="radiogroup" aria-label="How to sync">
           <button
             v-for="w in WAYS" :key="w.way" type="button" role="radio" class="sd-way" :class="{ on: highlighted === w.way }" :aria-checked="highlighted === w.way"
-            :title="withKey(w.title, w.key)"
+            :title="withKey(w.title, keyText(w.key))"
             @click="emit('choose', w.way)"
           >
             <Icon :name="w.icon" :size="18" class="sd-glyph" />
             <span class="sd-way-text"><b>{{ w.title }}</b><span>{{ w.note }}</span></span>
-            <kbd>{{ w.key }}</kbd>
+            <kbd>{{ keyText(w.key) }}</kbd>
           </button>
         </div>
 
@@ -133,7 +133,7 @@ watch(() => props.page, async (page) => {
         <p v-if="error" class="sd-error" role="alert">{{ error }}</p>
 
         <div class="sd-actions">
-          <button v-if="page === 'phrase'" type="button" class="dialog-button sd-left" :title="withKey('Copy', keyText('Mod+C'))" @click="emit('copy')">Copy <kbd>{{ keyText('Mod+C') }}</kbd></button>
+          <button v-if="page === 'phrase'" type="button" class="dialog-button sd-left" :title="withKey('Copy', keyText(SYNC_DIALOG_KEYS.copy))" @click="emit('copy')">Copy <kbd>{{ keyText(SYNC_DIALOG_KEYS.copy) }}</kbd></button>
           <!-- [EXP-01] data.export, with the dialog's own key for it (SYNC_DIALOG_KEYS: the command has none of its own). -->
           <button v-if="page === 'join' && replaces" type="button" class="dialog-button sd-left" :title="withKey('Export first', exportKey)" @click="run('data.export', {})">Export first <kbd>{{ exportKey }}</kbd></button>
           <button type="button" class="dialog-button" :title="withKey(backLabel, escape)" @click="emit('back')">{{ backLabel }} <kbd>{{ escape }}</kbd></button>

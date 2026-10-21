@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // [UI-60] Help (ADR 033): read-only pages behind vertical tabs, laid out like Settings.
-import { useKeyHint } from '../logic/key-hints';
+import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
 import type { HelpPageKey } from '../logic/screens';
 
@@ -8,8 +8,7 @@ import type { HelpPageKey } from '../logic/screens';
 const PAGES: [HelpPageKey, string][] = [['creating', 'Creating tasks'], ['syntax', 'Filter syntax'], ['keys', 'Keyboard shortcuts']];
 
 defineProps<{ page: HelpPageKey }>();
-const emit = defineEmits<{ page: [page: HelpPageKey]; close: [] }>();
-const hint = useKeyHint(); // [UI-61]
+const emit = defineEmits<{ page: [page: HelpPageKey] }>();
 </script>
 
 <template>
@@ -19,7 +18,8 @@ const hint = useKeyHint(); // [UI-61]
         <div class="eyebrow section-label">Help</div>
         <h1 class="title screen-title">{{ PAGES.find(([k]) => k === page)?.[1] }}</h1>
       </div>
-      <button type="button" class="close bare-button" aria-label="Close help" :title="hint('Close help', 'keys:Escape')" @click="emit('close')"><Icon name="close" :size="18" /></button>
+      <!-- ADR 165: the command Esc runs, closing the innermost thing open: here, Help. -->
+      <CommandButton command="detail.close" label="Close help" icon class="close bare-button"><Icon name="close" :size="18" /></CommandButton>
     </header>
     <div class="body">
       <nav class="subnav" aria-label="Help pages">

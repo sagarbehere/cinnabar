@@ -3,8 +3,8 @@
 // picks the default one, or with none the focused answer; a letter picks its answer, Esc cancels.
 import { AlertDialogContent, AlertDialogDescription, AlertDialogOverlay, AlertDialogPortal, AlertDialogRoot, AlertDialogTitle } from 'reka-ui';
 import { onMounted, ref } from 'vue';
-import { ESCAPE, keyName, QUESTION_KEYS, type AnswerLetter } from '@cinnabar/core';
-import { useKeyText, withKey } from '../logic/key-hints';
+import { keyName, QUESTION_KEYS, type AnswerLetter } from '@cinnabar/core';
+import { useKeyNotation, useKeyText, withKey } from '../logic/key-hints';
 import { bindKeys, enterRunsDefault, useKeymap } from '../logic/keymap';
 
 export interface ConfirmChoice {
@@ -36,8 +36,9 @@ onMounted(focusDefault);
 
 // [CMD-07] Each key as this platform shows it (ADR 102 decision 5).
 const keyText = useKeyText();
-const keyLabel = (c: ConfirmChoice) => (c.default ? keyText('Enter') : c.key && keyText(c.key));
-const escape = keyText(ESCAPE);
+const notation = useKeyNotation(); // a choice's own letter, which this dialog binds from the same field (ADR 165)
+const keyLabel = (c: ConfirmChoice) => (c.default ? keyText(QUESTION_KEYS.choose) : c.key && notation(c.key));
+const escape = keyText(QUESTION_KEYS.cancel);
 
 // Its keys (ADR 102): a modal scope from the start, so a key pressed before the focus reaches it is
 // still its own, and none reaches the list behind it. A button moved to with Tab presses on Enter.

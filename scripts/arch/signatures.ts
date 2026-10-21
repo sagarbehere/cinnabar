@@ -417,6 +417,13 @@ export const SIGNATURES: Signature[] = [
   },
   { id: 'store-state-assignment', pattern: /\bstore!?\.state\.[\w.?]+\s*=(?!=)/, scope: ['apps/*/src/**/*.vue'], allowed: [], owner: 'a store action or a command' },
   {
+    // ADR 165 (R-132): a key shown in the registry's notation, for keys data declares and binds itself (help content's `{keys:…}`,
+    // a question's choice letter); every other hint names its declared key (`useKeyHint`, `useKeyText` take a `ScopedKey`).
+    id: 'key-notation', pattern: /\buseKeyNotation\b/, scope: ['packages/ui/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'],
+    allowed: ['packages/ui/src/logic/key-hints.ts', 'packages/ui/src/components/HelpText.vue', 'packages/ui/src/components/ConfirmDialog.vue'],
+    owner: 'useKeyHint / useKeyText with the declared key (`VIEW_EDITOR_KEYS.save`) from packages/core/src/commands/keymaps.ts',
+  },
+  {
     // R-160: the store's members only tests read sit under `testing` (the open view, the click guard, the editor opened as a job);
     // product code reads the rest of the surface. Forms: `store.testing`, `store!.testing`. Not seen: a destructured `testing`, or the
     // store reached under another name (the end-to-end helpers' `__cinnabar`, which read none of these).

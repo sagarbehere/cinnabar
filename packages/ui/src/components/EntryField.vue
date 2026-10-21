@@ -122,7 +122,7 @@ const summary = computed(() => {
 });
 const ownAnnouncement = computed(() => {
   const t = ownLeft.value[ownAt.value];
-  return t ? `${t.label}: Backspace removes it` : '';
+  return t ? `${t.label}: ${FIELD_TINT_KEYS.remove.keys.join(' or ')} removes it` : ''; // spoken: the declared keys' names (ADR 165)
 });
 
 /** [CMD-41] A part recognised by the last edit, while the caret is still at its end. */
