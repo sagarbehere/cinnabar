@@ -1,7 +1,8 @@
+import type { DecodedTask } from '@cinnabar/core';
 // The pickers (ADR 112): what each one lists, loaded when it opens and by the refresh while it is
 // open (R-11), and what a pick runs: the command its kind names, on the target it was opened for (ADR 055, ADR 064).
 import { DATE_FIELD_COMMANDS, DURATION_EXAMPLE, findProperty, moveToTargets, paletteTasks, parseDateInput, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema } from '@cinnabar/core';
-import { builtinName, isDateField, startOfNextWeek, typeLabel, type DateField, type PropId, type TaskRow } from '@cinnabar/filter';
+import { builtinName, isDateField, startOfNextWeek, typeLabel, type DateField, type PropId } from '@cinnabar/filter';
 import { formatDayDate, tagPickerItems, THEME_CHOICES, typedValueItems, type PickerItem, type PickValue, type ThemePreference } from '@cinnabar/ui/logic';
 import type { ComputedRef, ShallowRef } from 'vue';
 import type { QueueRun, JobRun, Runner } from '../runner';
@@ -43,8 +44,8 @@ export interface PickerDeps {
   themePreference: () => ThemePreference;
   /** [CMD-34] [CMD-35] The tag list. */
   loadTags: () => Promise<void>;
-  oneTask: (ids: readonly string[]) => TaskRow | undefined;
-  rowsOf: (ids: readonly string[]) => TaskRow[];
+  oneTask: (ids: readonly string[]) => DecodedTask | undefined;
+  rowsOf: (ids: readonly string[]) => DecodedTask[];
   enqueue: Runner['enqueue'];
   run: QueueRun;
   runNow: JobRun;
@@ -59,12 +60,12 @@ export interface PickerDeps {
 type OpenPicker = NonNullable<AppState['picker']>;
 
 /** [CMD-25] Items every one of these tasks has (tags, multi-select options): shown checked. */
-const sharedValues = (rows: TaskRow[], valuesOf: (r: TaskRow) => readonly string[]) => {
+const sharedValues = (rows: DecodedTask[], valuesOf: (r: DecodedTask) => readonly string[]) => {
   const [first, ...rest] = rows;
   return new Set(first ? valuesOf(first).filter((v) => rest.every((r) => valuesOf(r).includes(v))) : []);
 };
 /** A select's or multi-select's chosen options on one task. */
-const optionsOf = (r: TaskRow, key: string) => { const v = r[key]; return Array.isArray(v) ? (v as string[]) : v ? [String(v)] : []; };
+const optionsOf = (r: DecodedTask, key: string) => { const v = r[key]; return Array.isArray(v) ? (v as string[]) : v ? [String(v)] : []; };
 
 /** [UI-47] A date picker's items, typed dates and calendar. */
 function datePicker(d: PickerDeps, title: string, value: unknown) {
@@ -156,7 +157,7 @@ function pickerProps(d: PickerDeps) {
     case 'pin-group': return pinGroupPicker(d);
     case 'palette': return palettePicker(d, p);
     case 'tags': { // [CMD-34] Existing tags first, best match first; several words at once.
-      const current = sharedValues(d.rowsOf(ids), (r) => (r.tags as string[] | undefined) ?? []);
+      const current = sharedValues(d.rowsOf(ids), (r) => r.tags);
       return { title: 'Tags', placeholder: 'Add or remove tags: work, home…', multi: true, items: [], search: (q: string) => tagPickerItems(q, d.tagNames.value, current) };
     }
     case 'show-tag': // [CMD-35]

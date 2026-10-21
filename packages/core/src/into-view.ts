@@ -47,7 +47,7 @@ export async function applyChangesTx(tx: Tx, ctx: CoreContext, schema: Schema, i
   const { taskId, changes } = input;
   const row = await getTask(ctx, schema, taskId);
   if (!row) throw new CoreError('That task doesn’t exist.');
-  const parentId = (row.parent_id as string | null | undefined) ?? null;
+  const parentId = row.parent_id;
   const passed = await passedDown(ctx, schema, parentAfter(changes, parentId));
   const next = afterRules({ own: ownValues(row, schema), parentId, shown: row }, changes, schema, passed);
   // The rules decide the yes/no values they name; the move decides the rest when it writes, and says what it wrote,

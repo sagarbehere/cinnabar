@@ -142,6 +142,10 @@ export type InheritableField = Extract<Builtin, { inherit: object }>['name'];
 const named = <T extends string>(match: (f: Builtin) => boolean) => CATALOGUE.filter(match).map((f) => f.name as T);
 export const DATE_FIELDS: readonly DateField[] = named((f) => f.type === 'date');
 export const FLAG_FIELDS: readonly FlagField[] = named((f) => f.type === 'boolean');
+/** R-162: the built-in fields stored as text (a date, a time and a parent's id among them): a decoded task's text or null. */
+const TEXT_TYPES = ['text', 'long_text', 'date', 'time', 'timestamp', 'parent'] as const satisfies readonly FieldType[];
+export type TextField = Extract<Builtin, { type: (typeof TEXT_TYPES)[number] }>['name'];
+export const TEXT_FIELDS: readonly TextField[] = named((f) => (TEXT_TYPES as readonly FieldType[]).includes(f.type));
 /** [DATA-31] The built-in fields that can be inherited down a branch. */
 export const INHERITABLE_FIELDS: readonly InheritableField[] = named((f) => 'inherit' in f);
 

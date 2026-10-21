@@ -1,7 +1,7 @@
+import type { DecodedTask } from '@cinnabar/core';
 // The task list's selection and the open view (ADR 112): which rows are selected, the cursor and
 // the anchor a ⇧ extends from ([UI-74]), and opening a view, which starts it with nothing selected.
 import { LAST_VIEW, writeLocal } from '@cinnabar/core';
-import type { TaskRow } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { extendRange, moveCursor, taskOfKey } from '@cinnabar/ui/logic';
 import { computed, type ComputedRef } from 'vue';
@@ -93,7 +93,7 @@ export function createSelection(d: SelectionDeps) {
   /** The one task these ids are (the detail pane's), if they are one loaded task. */
   const oneTask = (ids: readonly string[]) => (ids.length === 1 ? state.rows.get(ids[0] as string) : undefined);
   /** The loaded rows of these tasks (one or several). */
-  const rowsOf = (ids: readonly string[]): TaskRow[] => ids.flatMap((id) => { const r = state.rows.get(id); return r ? [r] : []; });
+  const rowsOf = (ids: readonly string[]): DecodedTask[] => ids.flatMap((id) => { const r = state.rows.get(id); return r ? [r] : []; });
   const detailTask = computed(() => oneTask(state.selection));
   const selectedRows = computed(() => rowsOf(state.selection));
 

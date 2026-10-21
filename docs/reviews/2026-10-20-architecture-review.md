@@ -642,7 +642,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** none.
 
 #### R-162 A task's built-in columns are cast at each read in the app
-- **Status:** open
+- **Status:** done, 2026-10-21: `DecodedTask` (`packages/core/src/query.ts`), what `decodeTaskRow`, `queryTasks` and `getTask` return, types the built-in columns once (each the catalogue stores as text, filter's `TEXT_FIELDS`, is text or null, the title text; tags a list of text; read tolerantly); the app's rows are `DecodedTask`; `liveTask` reads `parent_id` once; `rowChips` and `ownValues` take a part of one. Every `.parent_id as`, `.tags as`, `.do_date as`, `.due_date as`, `.deadline as`, `.notes as` cast in apps and packages is gone (`query.ts`' own outline decoder aside). The lint guard is B-40: it reports about 20 older assertions first.
 - **Reviewers:** A-17.
 - **Severity:** minor.
 - **Evidence:** `apps/app/src/state/panes.ts:70-71` (`notes`, `do_date`, `due_date`, `deadline`, `tags`); `pickers.ts:53`, `:144`; `state/commands.ts:124` and `state/entry.ts:50` (`parent_id as string | null | undefined`). `TaskRow` is `Record<string, unknown> & { id; ancestor_ids?; status }` (`packages/filter/src/evaluate.ts:13`).

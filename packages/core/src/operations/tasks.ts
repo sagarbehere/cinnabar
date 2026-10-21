@@ -125,7 +125,7 @@ export async function moveAmongSiblings(
   tx: Tx, ctx: CoreContext, input: { id: string; direction: -1 | 1; manualSort: boolean; drawn?: readonly DrawnRow[] | undefined },
 ): Promise<void> {
   if (!input.manualSort) throw new CoreError('Tasks move among their siblings only in a view sorted by hand.');
-  const parent = ((await liveTask(ctx, input.id)).parent_id as string | null) ?? null;
+  const parent = (await liveTask(ctx, input.id)).parent_id;
   const sibs = await siblingsOf(tx, ctx, parent);
   const neighbour = input.drawn ? drawnNeighbour(input.drawn, input.id, input.direction, new Set([input.id])) : sibs[sibs.findIndex((s) => s.id === input.id) + input.direction]?.id;
   if (!neighbour || !sibs.some((s) => s.id === neighbour)) return; // a flat view's neighbour may have another parent: not a sibling
@@ -345,7 +345,7 @@ export async function indentTasks(tx: Tx, ctx: CoreContext, input: { ids: readon
 
 /** The stored sibling just before the task, or null. */
 async function previousSibling(tx: Tx, ctx: CoreContext, id: string): Promise<string | null> {
-  const sibs = await siblingsOf(tx, ctx, ((await liveTask(ctx, id)).parent_id as string | null) ?? null);
+  const sibs = await siblingsOf(tx, ctx, (await liveTask(ctx, id)).parent_id);
   return sibs[sibs.findIndex((s) => s.id === id) - 1]?.id ?? null;
 }
 
@@ -356,9 +356,9 @@ async function previousSibling(tx: Tx, ctx: CoreContext, id: string): Promise<st
  */
 export async function outdentTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[]; drawn?: readonly DrawnRow[] | undefined }): Promise<void> {
   for (const id of (await movingBlock(ctx, input.ids, input.drawn)).reverse()) {
-    const parentId = (await liveTask(ctx, id)).parent_id as string | null;
+    const parentId = (await liveTask(ctx, id)).parent_id;
     if (parentId === null) throw new CoreError('The task is already at the top level.');
     const parent = await liveTask(ctx, parentId);
-    await moveTaskTx(tx, ctx, id, { parent: (parent.parent_id as string | null) ?? null, position: { after: parentId } });
+    await moveTaskTx(tx, ctx, id, { parent: parent.parent_id, position: { after: parentId } });
   }
 }

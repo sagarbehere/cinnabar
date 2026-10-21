@@ -1,6 +1,6 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
-import { addDays, builtinName, formatFilter, shortWeekday, weekday, WEEKDAY_NAMES, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
-import { dueState, formatValue, holdsOwn, needsRepairText, isOverdue, namesUnknownOption, localIsoDate, localTimeOfDay, plural, type GroupBy, type OwnValues, type PropertyDef } from '@cinnabar/core';
+import { addDays, builtinName, formatFilter, shortWeekday, weekday, WEEKDAY_NAMES, type DateField, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
+import { dueState, formatValue, holdsOwn, needsRepairText, isOverdue, namesUnknownOption, localIsoDate, localTimeOfDay, plural, type DecodedTask, type GroupBy, type OwnValues, type PropertyDef } from '@cinnabar/core';
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MONTHS = MONTH_NAMES.map((m) => m.slice(0, 3));
@@ -86,8 +86,11 @@ export interface RowChipOptions {
   shownBelow?: number | undefined;
 }
 
+/** What a row's chips read: a decoded task (R-162), or any part of one. */
+type ChipSource = Record<string, unknown> & Partial<Pick<DecodedTask, DateField | 'tags' | 'open_descendant_count'>>;
+
 /** The chips of one row, in spec order ([UI-08]–[UI-12], [VIEW-10]). */
-export function rowChips(task: Record<string, unknown>, o: RowChipOptions): Chip[] {
+export function rowChips(task: ChipSource, o: RowChipOptions): Chip[] {
   const chips: Chip[] = [];
   if (isOverdue(task, o.today)) chips.push({ kind: 'overdue', text: 'Overdue', tone: 'red' });
 
@@ -97,7 +100,7 @@ export function rowChips(task: Record<string, unknown>, o: RowChipOptions): Chip
   const shown = o.shownBelow !== undefined && o.shownBelow < open ? ` · ${o.shownBelow} in this view` : '';
   if (open > 0) chips.push({ kind: 'open', text: String(open), tone: 'plain', label: `${plural(open, 'open subtask', 'open subtasks')}, at all levels${shown}` });
 
-  for (const tag of (task.tags as string[] | undefined) ?? []) chips.push({ kind: 'tag', text: `#${tag}`, tone: 'accent', tag, label: tagLinkTitle(tag) }); // [UI-09] [UI-66]
+  for (const tag of task.tags ?? []) chips.push({ kind: 'tag', text: `#${tag}`, tone: 'accent', tag, label: tagLinkTitle(tag) }); // [UI-09] [UI-66]
 
   // [UI-44] A value the task inherits (it has none of its own) is shown muted.
   const inherited = (field: string) => (o.own && !holdsOwn(o.own, field) ? { inherited: true } : {});
@@ -105,11 +108,11 @@ export function rowChips(task: Record<string, unknown>, o: RowChipOptions): Chip
     const text = formatValue(p, task[p.key], 'chip'); // [UI-75]
     if (text) chips.push({ kind: 'prop', text, tone: namesUnknownOption(p, task[p.key]) ? 'muted' : 'plain', ...inherited(p.key) });
   }
-  const due = task.due_date as string | null | undefined;
+  const due = task.due_date;
   if (due) {
     chips.push({ kind: 'due', text: formatDue(due, o.today), tone: dueState(due, o.today) === 'overdue' ? 'red' : 'plain', ...inherited('due_date') });
   }
-  const deadline = task.deadline as string | null | undefined;
+  const deadline = task.deadline;
   if (deadline) chips.push({ kind: 'deadline', text: formatDeadline(deadline, o.today), tone: 'red', ...inherited('deadline') });
   return chips;
 }

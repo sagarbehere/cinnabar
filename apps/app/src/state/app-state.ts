@@ -1,8 +1,9 @@
+import type { DecodedTask } from '@cinnabar/core';
 // The app's shared state (ADR 112): one reactive object, made once by the store and passed to each state
 // module. Outside the store it is read-only (R-19): components change it through store actions and commands.
 import type { PropId } from '@cinnabar/filter';
 import type { CompleteAgain, EntryPlace, KeepState, UpdateState, OutlineItem, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
-import type { DateField, Filter, Status, TaskRow } from '@cinnabar/filter';
+import type { DateField, Filter, Status } from '@cinnabar/filter';
 import type {
   HelpPageKey, ListDrop, PreviewRow, PropertyUsageInfo, RowOwn, RuleCheck, SettingsSection, SyncPage, AddDevicePage, ToastState, TypePreview, ViewEditorSession,
 } from '@cinnabar/ui/logic';
@@ -79,7 +80,7 @@ export function createAppState(o: AppStateStart) {
      * that parsed), and a note on how the text was read. Never stored or synced.
      */
     quick: null as null | { text: string; applied: Filter | null; note: string | null; why: string | null; focus: number },
-    rows: new Map<string, TaskRow>(),
+    rows: new Map<string, DecodedTask>(),
     selection: [] as string[],
     anchor: null as string | null,
     activeId: null as string | null,

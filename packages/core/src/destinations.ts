@@ -27,7 +27,7 @@ export async function destinationsOf(ctx: CoreContext, schema: Schema, ids: read
     for (const id of await matchingIds(ctx, schema, q.from.filter, left)) out.set(id, { kind: 'quick' });
     left = left.filter((id) => !out.has(id));
   }
-  const doDates = new Map((await queryTasks(ctx, schema, { ids: left })).map((r) => [r.id, (r.do_date as string | null | undefined) ?? null]));
+  const doDates = new Map((await queryTasks(ctx, schema, { ids: left })).map((r) => [r.id, r.do_date]));
   for (const view of q.views) {
     if (!left.length) break;
     if (view.id === q.from?.id || viewNeedsRepair(schema, view)) continue;

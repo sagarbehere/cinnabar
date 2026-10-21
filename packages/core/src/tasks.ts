@@ -5,7 +5,7 @@ import { CoreError, type CoreContext } from './context';
 import { taskPropId, taskTagId } from './ids';
 import { deleted, notDeleted, revived, taskIs, trashed } from './lifecycle';
 import { appendKey, lastReadableKey, taskPositionKey, type Position } from './ordering';
-import { allProperties, descendantIds, openBelowCte, propertyByKey, type PropertyDef, type Schema } from './query';
+import { allProperties, descendantIds, openBelowCte, propertyByKey, textOrNull, type PropertyDef, type Schema } from './query';
 import { rebasedFlags, settledOver, writtenFlags, type SettledFlags } from './move-flags';
 import { depthProblem, walkDown } from './tree';
 import { writeOptionRows } from './task-options';
@@ -90,16 +90,19 @@ export function normalizeTagOrThrow(tag: string): string {
  * A task that isn't deleted, as stored but for its status, read as every reader reads it (ADR 113: a
  * stored value that is neither reads `open`); throws when there is none.
  */
-export async function liveTask(ctx: CoreContext, id: string): Promise<Row & { status: Status }> {
+export async function liveTask(ctx: CoreContext, id: string): Promise<LiveTask> {
   const row = await liveTaskOrNull(ctx, id);
   if (!row) throw new CoreError('That task doesn’t exist.');
   return row;
 }
 
+/** A live task's stored row, its status and parent read (R-162). */
+type LiveTask = Row & { status: Status; parent_id: string | null };
+
 /** `liveTask` for a caller to whom a task gone is an answer, not an error (R-151): null when it isn't live. */
-export async function liveTaskOrNull(ctx: CoreContext, id: string): Promise<(Row & { status: Status }) | null> {
+export async function liveTaskOrNull(ctx: CoreContext, id: string): Promise<LiveTask | null> {
   const [row] = await ctx.storage.query({ sql: `SELECT * FROM task WHERE id = ? AND ${taskIs('live')}`, params: [id] });
-  return row ? { ...row, status: statusOf(row.status) } : null;
+  return row ? { ...row, status: statusOf(row.status), parent_id: textOrNull(row.parent_id) } : null;
 }
 
 export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, input: NewTask): Promise<string> {
@@ -220,10 +223,10 @@ export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, to: { par
     if (parentId === id || (await descendantIds(ctx, id)).includes(parentId)) {
       throw new CoreError('A task can’t be moved into its own subtree.');
     }
-    const tooDeep = await depthProblem(ctx, parentId, { id, from: (current.parent_id as string | null) ?? null });
+    const tooDeep = await depthProblem(ctx, parentId, { id, from: current.parent_id });
     if (tooDeep) throw new CoreError(tooDeep);
   }
-  const moved = ((current.parent_id as string | null) ?? null) !== parentId;
+  const moved = current.parent_id !== parentId;
   const flags = moved ? settledOver(await rebasedFlags(ctx, id, parentId), to.flags) : null;
   await tx.update('task', id, { parent_id: parentId, order_key: await taskPositionKey(tx, ctx, { parent: parentId, position, id }), ...flags?.task });
   for (const [propertyId, value] of flags?.props ?? []) {
@@ -345,6 +348,6 @@ export async function planListDrop(
 ): Promise<{ parentId: string | null; position: Position }> {
   if (!manualSort || placement === 'inside') return { parentId: targetId, position: 'last' };
   const target = await liveTask(ctx, targetId);
-  const parentId = (target.parent_id as string | null) ?? null;
+  const parentId = target.parent_id;
   return { parentId, position: placement === 'before' ? { before: targetId } : { after: targetId } };
 }

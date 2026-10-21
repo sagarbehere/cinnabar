@@ -47,7 +47,7 @@ function entryPlace(d: EntryDeps) {
 
   /** [CMD-29] Where the entry row goes on a level, as the open view sorts it. */
   const placeFor = (parent: string | null, manual: EntryPlace): EntryPlace => (d.view.value ? entryPlacement(d.view.value, parent, manual) : manual);
-  const parentOf = (id: string) => (state.rows.get(id)?.parent_id as string | null | undefined) ?? null;
+  const parentOf = (id: string) => state.rows.get(id)?.parent_id ?? null;
 
   const at = (anchorKey: string | null, depth: number) => ({ anchorKey, depth, placeholder: depth > 0 ? 'New subtask' : 'New task' });
   /** Until the row it follows is in the list (or if it left): where it was drawn, else the list's end. */

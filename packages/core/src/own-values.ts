@@ -17,8 +17,8 @@ export type OwnValues = QuickValues;
 const isSet = (v: unknown) => v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && v.length === 0);
 
 /** The task's own values (a `tasks_v` row, decoded by core). */
-export function ownValues(task: TaskRow, schema: Pick<Schema, 'properties'>): OwnValues {
-  const own: OwnValues = { tags: [...((task.tags as string[] | undefined) ?? [])], props: {} };
+export function ownValues(task: TaskRow & { tags?: readonly string[] }, schema: Pick<Schema, 'properties'>): OwnValues {
+  const own: OwnValues = { tags: [...(task.tags ?? [])], props: {} };
   for (const f of DATE_FIELDS) {
     const d = task[ownColumn(f)];
     if (typeof d === 'string' && d) own[f] = d;

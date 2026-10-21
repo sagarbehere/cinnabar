@@ -1,7 +1,8 @@
+import type { DecodedTask } from '@cinnabar/core';
 // The side pane (ADR 112): what it shows for one task ([UI-05], [UI-44]) or several ([UI-51]), whether it
 // shows anything ([CMD-50]), opening and closing it, and Filter syntax in its place ([UI-60]).
 import { canonicalJson, followParentText, formatValue, inheritedFrom, localIsoDate, namesUnknownOption, ownValues, parentFlags, propertyForP, taskFooterText, type Clock, type Schema } from '@cinnabar/core';
-import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField, type TaskRow } from '@cinnabar/filter';
+import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField } from '@cinnabar/filter';
 import { formatAgo, formatShortDate } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { AppState } from './app-state';
@@ -11,9 +12,9 @@ export interface PaneDeps {
   schema: ShallowRef<Schema | null>;
   clock: Clock;
   /** The one selected task, loaded (the selection's). */
-  detailTask: ComputedRef<TaskRow | undefined>;
+  detailTask: ComputedRef<DecodedTask | undefined>;
   /** The loaded rows of the selected tasks. */
-  selectedRows: ComputedRef<TaskRow[]>;
+  selectedRows: ComputedRef<DecodedTask[]>;
 }
 
 /** [UI-51] The pane for several selected tasks: shared values, "Mixed" where they differ. */
@@ -23,7 +24,7 @@ function bulkPane(d: PaneDeps) {
     const rows = d.selectedRows.value;
     const s = d.schema.value;
     if (state.selection.length < 2 || !s) return null;
-    const same = (valueOf: (r: TaskRow) => unknown) => {
+    const same = (valueOf: (r: DecodedTask) => unknown) => {
       const values = rows.map((r) => canonicalJson(valueOf(r) ?? null)); // the same by value, whatever the key order (R-128)
       return { mixed: new Set(values).size > 1, value: rows[0] ? valueOf(rows[0]) : null };
     };
@@ -67,8 +68,8 @@ function detailPane(d: PaneDeps) {
     };
     return {
       task: {
-        id: t.id, title: String(t.title), notes: (t.notes as string | null) ?? null, status: t.status, do_date: (t.do_date as string | null) ?? null,
-        due_date: (t.due_date as string | null) ?? null, deadline: (t.deadline as string | null) ?? null, tags: (t.tags as string[]) ?? [],
+        id: t.id, title: t.title, notes: t.notes, status: t.status, do_date: t.do_date,
+        due_date: t.due_date, deadline: t.deadline, tags: [...t.tags],
         // [UI-05] the created date in the clock's zone
         footer: taskFooterText({
           created: formatShortDate(localIsoDate(String(t.created_at), d.clock.timeZone), state.today), updatedBy: String(t.updated_by ?? ''), updatedAgo: formatAgo(String(t.updated_at), d.clock.now()),

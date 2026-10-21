@@ -84,7 +84,7 @@ export function addNewTaskCommands(add: Add): void {
       if (!args?.title) return ui(ctx).promptNewTask(one ? 'below' : 'task');
       if (!one) return newTopLevel(ctx, args.title, undefined, args.values);
       const sibling = await getTask(ctx.core, await ctx.schema(), one);
-      const parentId = (sibling?.parent_id as string | null | undefined) ?? null;
+      const parentId = sibling?.parent_id ?? null;
       return newTask(ctx, 'New task', { title: args.title, ...quickTaskFields(args.values), parentId, position: { after: one }, keepParent: true });
     },
   });

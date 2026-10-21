@@ -6,6 +6,7 @@ Format: `- **B-nn** what — why it matters (source: finding or commit).`
 
 ## Guards to build (ADR 134 decision 8, in order)
 
+- **B-40** `@typescript-eslint/no-unnecessary-type-assertion` in the type-aware block of `eslint.arch.config.js`, R-162's suggested guard against a cast left on a decoded task's built-in column: today it reports about 20 assertions across core and the app, some deliberate widenings for reactive state (`app-state.ts`), so it needs its own sweep before it can start at zero rather than raise the baseline (R-162, 2026-10-21).
 
 ## Deferred features (the owner's)
 

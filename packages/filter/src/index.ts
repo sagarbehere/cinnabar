@@ -88,6 +88,8 @@ export {
   STATUS_VALUES,
   TASKS_V_COLUMNS,
   tasksViewColumns,
+  TEXT_FIELDS,
+  type TextField,
   parentColumn,
   parentFromColumn,
   typeLabel,

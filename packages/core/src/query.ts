@@ -1,7 +1,7 @@
 // Reading: property definitions, filter contexts and tasks_v queries.
 import {
-  asPropId, asPropKey, compileFilter, isRecord, type PropId, findField, FLAG_FIELDS, INHERITABLE_FIELDS, type InheritableField, keyProblem, MATCH_ALL, ownColumn, parentColumn, quoteIdent, rankColumn, tasksViewColumns,
-  type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type Status, type TaskRow,
+  asPropId, asPropKey, compileFilter, isRecord, type PropId, findField, FLAG_FIELDS, INHERITABLE_FIELDS, type InheritableField, keyProblem, MATCH_ALL, ownColumn, parentColumn, quoteIdent, rankColumn, tasksViewColumns, TEXT_FIELDS,
+  type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type Status, type TaskRow, type TextField, type FlagField,
 } from '@cinnabar/filter';
 import type { Row, SqlValue, TableName } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
@@ -214,14 +214,32 @@ export const propertyById = (schema: Schema, id: PropId, o: { flagged: boolean; 
 export const withTasksView = (ctx: CoreContext, schema: Schema) =>
   `WITH RECURSIVE ${tasksViewCtes(schema.properties, { inherited: schema.inherited, columns: ctx.storage.columns })}`;
 
-export function decodeTaskRow(row: Row, schema: Schema): TaskRow {
+/**
+ * R-162: a `tasks_v` row as core decodes it, its built-in columns typed once here, so no reader casts them: each
+ * stored as text (`TEXT_FIELDS`) is text or null, the title text; a property's value stays `unknown`, by its key.
+ * What is stored is read tolerantly (lesson 6): text that isn't text reads as none.
+ */
+export type DecodedTask = TaskRow & Record<TextField, string | null> & {
+  title: string;
+  tags: readonly string[];
+  open_descendant_count?: number;
+} & Record<FlagField, boolean>;
+
+/** A stored text, or null when what is stored isn't text. */
+export const textOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+
+export function decodeTaskRow(row: Row, schema: Schema): DecodedTask {
   const out: Record<string, unknown> = { ...row };
+  for (const c of TEXT_FIELDS) out[c] = textOrNull(row[c]);
+  out.title = textOrNull(row.title) ?? '';
   out.status = statusOf(row.status); // tasks_v has read it already (ADR 113); the type follows
   // The JSON columns are filter's list of them (tags, ancestors, each multi-select's value and own value; R-67).
   for (const c of tasksViewColumns(schema.filter).json) {
     if (c === 'ancestor_ids') out[c] = row[c] === null ? undefined : decodeJson<string[]>(row[c], []);
     else out[c] = decodeJson<string[] | null>(row[c], c === 'tags' ? [] : null);
   }
+  const tags: unknown = out.tags;
+  out.tags = Array.isArray(tags) ? tags.filter((t): t is string => typeof t === 'string') : [];
   // [PROP-21] [DATA-31] Every yes/no is true or false (never empty); its own value true, false or not set (ADR 071, R-10).
   for (const f of [...FLAG_FIELDS, ...schema.properties.filter((p) => p.type === 'boolean').map((p) => p.key)]) {
     if (f in row) out[f] = row[f] === 1;
@@ -229,7 +247,7 @@ export function decodeTaskRow(row: Row, schema: Schema): TaskRow {
     if (ownColumn(f) in row) out[ownColumn(f)] = own === null || own === undefined ? null : own === 1;
     if (parentColumn(f) in row) out[parentColumn(f)] = row[parentColumn(f)] === 1; // [UI-44] ADR 151
   }
-  return out as TaskRow;
+  return out as DecodedTask;
 }
 
 export interface TaskQuery {
@@ -274,7 +292,7 @@ export const openBelowCte = (roots: string): string =>
  * Tasks matching a filter, as decoded tasks_v rows, in sibling order. Each also carries
  * `open_descendant_count`: open tasks below it at every level ([UI-10]).
  */
-export async function queryTasks(ctx: CoreContext, schema: Schema, q: TaskQuery = {}): Promise<TaskRow[]> {
+export async function queryTasks(ctx: CoreContext, schema: Schema, q: TaskQuery = {}): Promise<DecodedTask[]> {
   const compiled = compileFilter(q.filter ?? MATCH_ALL, schema.compile);
   const rows = await ctx.storage.query({
     sql: `${withTasksView(ctx, schema)} SELECT * FROM tasks_v WHERE ${compiled.sql}${idsIn(q.ids)} ORDER BY order_key, id`,
@@ -322,7 +340,7 @@ export async function queryOutline(ctx: CoreContext, schema: Schema, q: TaskQuer
 /** A `tasks_v` row's structure, as an outline holds it. */
 const decodeOutlineRow = (r: Row): OutlineRow => ({
   id: r.id as string,
-  parent_id: (r.parent_id as string | null) ?? null,
+  parent_id: textOrNull(r.parent_id),
   order_key: r.order_key as string,
   status: statusOf(r.status),
   depth: (r.depth as number | null) ?? null,
@@ -357,7 +375,7 @@ export async function queryOutlineMarked(
   }));
 }
 
-export async function getTask(ctx: CoreContext, schema: Schema, id: string): Promise<TaskRow | undefined> {
+export async function getTask(ctx: CoreContext, schema: Schema, id: string): Promise<DecodedTask | undefined> {
   const [row] = await queryTasks(ctx, schema, { ids: [id] });
   return row;
 }

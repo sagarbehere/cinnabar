@@ -144,7 +144,7 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext, above: 
     await d.lingering.lingerIfElsewhere(created.id, created.note);
     await d.loadRows([created.id]);
     // [CMD-19] A collapsed parent opens to show its new subtask.
-    const parent = state.rows.get(created.id)?.parent_id as string | null | undefined;
+    const parent = state.rows.get(created.id)?.parent_id;
     const opened = parent ? d.setExpanded(parent, true) : undefined;
     if (!fromEntry) d.selectNow(created.id, 'replace');
     await opened;
