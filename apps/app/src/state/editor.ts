@@ -3,8 +3,9 @@
 import {
   canonicalJson, chipChoices, displayOutline, dropRuleSamples, queryTasks, viewChips, viewNeedsRepair, viewRuleCheck,
   type CoreContext, type Schema, type UiActions, type View,
+  type DecodedTask,
 } from '@cinnabar/core';
-import { isIsoDate, type TaskRow } from '@cinnabar/filter';
+import { isIsoDate } from '@cinnabar/filter';
 import { canSave, changedFields, changeRow, createViewEditor, draftAsView, draftOf, toViewInput, formatPaneDate, PREVIEW_DEBOUNCE_MS, previewItems, rowChips, type EditorTab, type RuleCheck, type RuleRow, type ViewDraft } from '@cinnabar/ui/logic';
 import { computed, markRaw, watch, type ShallowRef } from 'vue';
 import type { JobRunThen, Runner } from '../runner';
@@ -38,7 +39,7 @@ type OpenEditor = NonNullable<AppState['editor']>;
 /** [DROP-08] [UI-21] The preview and the rule check for the draft as Save would store it. */
 function editorPreview(d: EditorDeps) {
   const { state, core } = d;
-  let samples: TaskRow[] = [];
+  let samples: DecodedTask[] = [];
 
   /** Inferred rules read as the list does: dates as Today or Sun 27 Sep, a parent by its title ([DROP-08]). */
   const friendly = (r: RuleRow): RuleRow => {

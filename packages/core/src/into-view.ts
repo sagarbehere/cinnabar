@@ -165,9 +165,9 @@ export async function applyViewToTasksTx(
 async function completionChoice(
   ctx: CoreContext, plans: readonly { taskId: string; row: DecodedTask | undefined; plan: ReturnType<typeof planViewRules> | undefined }[], taskIds: readonly string[],
 ): Promise<CompletionChoice | undefined> {
-  const completes = (p: (typeof plans)[number]) => p.row?.status === 'open' && p.plan?.ok === true && !p.plan.alreadyMatches
+  const completes = (p: (typeof plans)[number]): p is (typeof plans)[number] & { row: DecodedTask } => p.row?.status === 'open' && p.plan?.ok === true && !p.plan.alreadyMatches
     && p.plan.changes.some((c) => c.field === 'status' && c.action === 'set' && c.value === 'done');
-  return completionQuestion(ctx, plans.filter(completes).map((c) => ({ id: c.taskId, title: c.row?.title ?? '' })), taskIds);
+  return completionQuestion(ctx, plans.filter(completes).map((c) => ({ id: c.taskId, title: c.row.title })), taskIds);
 }
 
 /**

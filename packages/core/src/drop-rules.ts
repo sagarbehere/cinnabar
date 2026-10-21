@@ -145,8 +145,11 @@ export function newTaskRules(schema: Schema, view: RuledView, row: TaskRow): { i
   return { inferred: plan.alreadyMatches ? [] : plan.changes.filter((c) => !explicit.has(c.field)), alreadyMatches: plan.alreadyMatches };
 }
 
+/** A row the rule check names by its title: a decoded task, or a new task's blank (R-162). */
+export type TitledRow = TaskRow & { title: string };
+
 /** A task with nothing set, as a view's add rules see it. */
-export function blankTaskRow(ctx: CoreContext, parentId: string | null = null): TaskRow {
+export function blankTaskRow(ctx: CoreContext, parentId: string | null = null): TitledRow {
   return {
     id: '(new task)', title: '', notes: null, status: 'open', parent_id: parentId, ancestor_ids: [], depth: 0, tags: [],
     // arch-exception(hand-signed-write): a row for a preview, never written: it reads as the task this device would make

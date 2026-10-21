@@ -83,11 +83,11 @@ describe('task fields', () => {
     const id = await mac.task({ title: 'x' });
     expect(await row(mac, id)).toMatchObject({ created_by: 'mac-studio', updated_by: 'mac-studio' });
     const hermes = { ...mac.ctx, device: 'hermes' };
-    const before = (await row(mac, id)).updated_at as string;
+    const before = (await row(mac, id)).updated_at;
     await inTx(hermes, (tx) => updateTaskTx(tx, hermes, id, { do_date: '2026-09-28' }));
     const after = await row(mac, id);
     expect(after).toMatchObject({ created_by: 'mac-studio', updated_by: 'hermes' });
-    expect((after.updated_at as string) > before).toBe(true);
+    expect(after.updated_at > before).toBe(true);
     await inTx(mac.ctx, (tx) => addTagTx(tx, mac.ctx, id, 'work'));
     expect((await row(mac, id)).updated_by).toBe('mac-studio');
   });
