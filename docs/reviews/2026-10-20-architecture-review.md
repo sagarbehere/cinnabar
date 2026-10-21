@@ -894,7 +894,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** none.
 
 #### R-180 A rule's completion has two owners of the "open subtasks?" question
-- **Status:** open
+- **Status:** done, 2026-10-21: Q81 (a): `completionQuestion` (`tasks.ts`) is the one question, asked by `completeTasks` and by the drop's `completionChoice`; ADR 131 decision 1's text says so. Test: `tasks.test.ts` (`completionQuestion`), and the [TREE-11] drop and complete tests.
 - **Reviewers:** S-9.
 - **Severity:** minor.
 - **Evidence:** ADR 131 decision 1 (`docs/adr/131-a-drop-that-completes-asks.md:13`) says a rule's done and open go through `completeTasks` and `reopenTasks`; the drop calls `completeTaskTx` and `reopenTaskTx` (`packages/core/src/views.ts:291-293`). The question is computed twice: in `completeTasks` (`packages/core/src/operations/tasks.ts:74-77`) and in `completionChoice` (`views.ts:340-350`); both call `openSubtasksBelow`, so they agree today.

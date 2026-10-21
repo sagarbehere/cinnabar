@@ -248,12 +248,14 @@ export interface CompletionChoice {
 }
 
 /**
- * [TREE-11] The open subtasks below the tasks being completed that aren't among them: what completing must ask
- * about, for `completeTasks` and a drop that completes (ADR 131), each once.
+ * [TREE-11] The question completing asks, the one owner for `completeTasks` and a drop that completes (ADR 131, Q81):
+ * the open tasks being completed and the open subtasks below them that aren't among `chosen`; undefined when there are
+ * none, so nothing needs asking.
  */
-export async function openSubtasksBelow(ctx: CoreContext, completing: readonly string[], chosen: readonly string[]): Promise<string[]> {
+export async function completionQuestion(ctx: CoreContext, completing: readonly { id: string; title: string }[], chosen: readonly string[]): Promise<CompletionChoice | undefined> {
   const among = new Set(chosen);
-  return [...new Set((await Promise.all(completing.map((id) => openDescendantIds(ctx, id)))).flat())].filter((id) => !among.has(id));
+  const below = [...new Set((await Promise.all(completing.map((t) => openDescendantIds(ctx, t.id)))).flat())].filter((id) => !among.has(id));
+  return below.length ? { tasks: [...completing], openSubtasks: below } : undefined;
 }
 
 /** Open tasks below this one, at every level: what completing it asks about ([TREE-11]); `open_below`'s walk (R-61). */

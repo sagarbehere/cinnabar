@@ -9,7 +9,7 @@ import { changedOwnValues, ownValues, type OwnValues } from './own-values';
 import { decodeTaskRow, findPropertyByKey, getTask, withTasksView, type Schema } from './query';
 import { afterRules, parentAfter } from './rule-changes';
 import {
-  addTagTx, completeTaskTx, createTaskTx, moveTaskTx, openSubtasksBelow, removeTagTx, reopenTaskTx, setFlagTx, setPropertyTx, updateTaskTx,
+  addTagTx, completeTaskTx, createTaskTx, moveTaskTx, completionQuestion, removeTagTx, reopenTaskTx, setFlagTx, setPropertyTx, updateTaskTx,
   type CompletionChoice, type NewTask, type SubtaskChoice, type TaskPatch,
 } from './tasks';
 import type { SettledFlags } from './move-flags';
@@ -159,18 +159,15 @@ export async function applyViewToTasksTx(
 }
 
 /**
- * [TREE-11] The choice a drop must ask for: the open tasks its rules complete that have open subtasks below them,
- * not themselves among the dropped tasks (ADR 131); none when nothing needs asking.
+ * [TREE-11] The choice a drop must ask for: completing's own question (`completionQuestion`, ADR 131) of the open tasks
+ * its rules complete, the dropped tasks chosen; none when nothing needs asking.
  */
 async function completionChoice(
   ctx: CoreContext, plans: readonly { taskId: string; row: TaskRow | undefined; plan: ReturnType<typeof planViewRules> | undefined }[], taskIds: readonly string[],
 ): Promise<CompletionChoice | undefined> {
   const completes = (p: (typeof plans)[number]) => p.row?.status === 'open' && p.plan?.ok === true && !p.plan.alreadyMatches
     && p.plan.changes.some((c) => c.field === 'status' && c.action === 'set' && c.value === 'done');
-  const completing = plans.filter(completes);
-  if (!completing.length) return undefined;
-  const below = await openSubtasksBelow(ctx, completing.map((c) => c.taskId), taskIds);
-  return below.length ? { tasks: completing.map((c) => ({ id: c.taskId, title: String(c.row?.title) })), openSubtasks: below } : undefined;
+  return completionQuestion(ctx, plans.filter(completes).map((c) => ({ id: c.taskId, title: String(c.row?.title) })), taskIds);
 }
 
 /**

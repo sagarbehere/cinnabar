@@ -11,7 +11,7 @@ import { changedOwnValues, inheritedLists, ownValues } from '../own-values';
 import { previewRowEdit, type RowEdit } from '../row-edit';
 import { knownOptions } from '../values';
 import {
-  completeTaskTx, createTaskTx, deleteTaskTx, liveTask, moveTaskTx, normalizeTagOrThrow, openSubtasksBelow, planListDrop, reopenTaskTx, setFlagTx,
+  completeTaskTx, createTaskTx, deleteTaskTx, liveTask, moveTaskTx, normalizeTagOrThrow, completionQuestion, planListDrop, reopenTaskTx, setFlagTx,
   setPropertyValueTx, setTagsTx, tagsOf, updateTaskTx, type CompletionChoice, type DropPlacement, type NewTask, type SubtaskChoice, type TaskPatch,
 } from '../tasks';
 export type { CompletionChoice, SubtaskChoice } from '../tasks';
@@ -76,11 +76,11 @@ export type Completed =
 export async function completeTasks(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[]; subtasks?: SubtaskChoice | undefined }): Promise<Completed> {
   const rows = await Promise.all(input.ids.map((id) => getTask(ctx, schema, id)));
   const open = rows.flatMap((t) => (t?.status === 'open' ? [{ id: t.id, title: String(t.title) }] : []));
-  const below = await openSubtasksBelow(ctx, open.map((t) => t.id), input.ids);
-  if (below.length && input.subtasks === undefined) return { needsChoice: { tasks: open, openSubtasks: below } };
+  const question = await completionQuestion(ctx, open, input.ids);
+  if (question && input.subtasks === undefined) return { needsChoice: question };
   const subtasks = input.subtasks ?? 'only-this';
   for (const t of open) await completeTaskTx(tx, ctx, t.id, { subtasks });
-  return { completed: open.map((t) => t.id), subtasks: subtasks === 'all' ? below : [] };
+  return { completed: open.map((t) => t.id), subtasks: subtasks === 'all' ? (question?.openSubtasks ?? []) : [] };
 }
 
 /** Reopens the tasks; reopening never asks about subtasks ([TREE-11]). */

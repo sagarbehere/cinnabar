@@ -5,7 +5,7 @@ import { createProperty, renamePropertyKey } from './operations/properties';
 import { dropTasks, indentTasks, moveAmongSiblings, moveTasks, outdentTasks } from './operations/tasks';
 import { queryTasks } from './query';
 import { inTx } from './tx';
-import { addTagTx, completeTaskTx, deleteTaskTx, moveTaskTx, openDescendantIds, planListDrop, removeTagTx, setPropertyTx, setTagsTx, tagsOf, trashedBranch, updateTaskTx } from './tasks';
+import { addTagTx, completeTaskTx, completionQuestion, deleteTaskTx, moveTaskTx, openDescendantIds, planListDrop, removeTagTx, setPropertyTx, setTagsTx, tagsOf, trashedBranch, updateTaskTx } from './tasks';
 import { taskPropId, taskTagId } from './ids';
 import { addMockProperties, childTitles, liveTasks, optionId, readTask, runOp, storedRows, testCore, writtenElsewhere } from './testing';
 import { revert } from './undo-rows';
@@ -316,6 +316,19 @@ describe('hierarchy', () => {
     const b = await t.task({ title: 'B', parentId: a });
     await writtenElsewhere(t, 'task', a, { parent_id: b }); // a loop: A under B, B under A
     expect(await openDescendantIds(t.ctx, a)).toEqual([b]);
+  });
+
+  it('[TREE-11] completionQuestion: the open subtasks below, those chosen too left out; none to ask, no question (Q81)', async () => {
+    const t = await testCore();
+    const p = await t.task({ title: 'Plan trip' });
+    const a = await t.task({ title: 'Book', parentId: p });
+    const b = await t.task({ title: 'Pack', parentId: p });
+    const done = await t.task({ title: 'Done one', parentId: p, status: 'done' });
+    const plan = { id: p, title: 'Plan trip' };
+    expect(await completionQuestion(t.ctx, [plan], [p])).toEqual({ tasks: [plan], openSubtasks: expect.arrayContaining([a, b]) });
+    expect((await completionQuestion(t.ctx, [plan], [p, a]))?.openSubtasks).toEqual([b]);
+    expect(await completionQuestion(t.ctx, [plan], [p, a, b])).toBeUndefined();
+    expect(await completionQuestion(t.ctx, [{ id: done, title: 'Done one' }], [done])).toBeUndefined();
   });
 
   it('[TREE-11] completing a task with open subtasks completes them by default, or only it', async () => {

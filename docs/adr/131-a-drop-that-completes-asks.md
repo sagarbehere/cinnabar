@@ -10,7 +10,7 @@
 
 ## Decision
 
-1. **A view's rule that changes `status` goes through the completion operations:** `done` through `completeTasks`, `open` through `reopenTasks` (which never asks, [TREE-11]). One owner for [TREE-11] and [CMD-26] on every path.
+1. **A view's rule that changes `status` asks the completion's own question and writes with its writers:** whether to ask is `completionQuestion` (`packages/core/src/tasks.ts`), which `completeTasks` asks too, and the writes are `completeTaskTx` and `reopenTaskTx` (reopening never asks, [TREE-11]). One owner for [TREE-11] and [CMD-26] on every path. (Corrected 2026-10-21, Q81 of `docs/reviews/2026-10-20-decisions.md`: this said "through `completeTasks`", but a drop must decide for every dropped task before it writes anything, decision 2, which a call of the operation can't.)
 2. **A drop or "Move to…" onto such a view, with open subtasks and no choice, writes nothing** and returns the choice, as `completeTasks` does; the app asks ADR 044's question ("Complete all N subtasks?"), and the answer runs the same drop again on the same tasks, with the choice.
 3. **The question carries the command it answers:** the app's question holds the command and arguments to run again with `subtasks`, in place of always `task.toggleComplete`, so one question serves completing and dropping.
 
