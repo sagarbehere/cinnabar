@@ -5,31 +5,45 @@ import { describe, expect, it } from 'vitest';
 import { isTestCode } from '../../../../scripts/lib/paths';
 
 // R-177: every refusal of an operation is a rule the spec states. The catalogue is derived from the operations
-// themselves: each text a `new CoreError(…)` gives (a string, a template's longest fixed part, either arm of a
-// ternary; an identifier is a `…Problem`'s result, which the second catalogue holds), and each exported write check.
-// RULES names the spec ID of each, or why it is no rule; a refusal's text must appear in a test file that names its ID.
+// themselves, comments left out: each text a `new CoreError(…)` gives (a string, a template's longest fixed part, either
+// arm of a ternary), and each text a write check of theirs returns (`…Problem`, `…Problems`, exported or not). A check
+// the operations ask of another module (`keyProblem`, `propertyTypeProblem`, `settingProblem`, `viewProblems`) is that
+// module's rule, held by stored-readers.test.ts and its own spec ID (D22). RULES names the spec ID of each text, or why
+// it is no rule; a refusal's text must appear in a test file that names its ID.
 
 const REPO = fileURLToPath(new URL('../../../..', import.meta.url));
 const OPERATIONS = globSync('packages/core/src/operations/*.ts', { cwd: REPO }).filter((f) => !isTestCode(f));
 const read = (f: string) => readFileSync(join(REPO, f), 'utf8');
+/** A source without its comments (a `//` inside a string is no comment in these files). */
+const code = (f: string) => read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
 
 /** The longest fixed part of a string or template literal's body: what a test's expected text quotes. */
 const fixedPart = (body: string) => body.split(/\$\{[^}]*\}/).reduce((a, b) => (b.trim().length > a.length ? b.trim() : a), '');
+const literals = (text: string) => [...text.matchAll(/(['`])((?:\\.|(?!\1)[^\n])*)\1/g)].map((m) => fixedPart(m[2] ?? ''));
+/** A sentence, not a word an argument passes (plural()'s 'task', a fallback title such as 'a task'). */
+const isText = (t: string) => t.includes(' ') && t.length > 8;
+
+/** The bodies of the write checks a file declares: a function's to its closing brace, a one-line arrow's line. */
+function checkBodies(source: string): string[] {
+  const lines = source.split('\n');
+  return lines.flatMap((line, i) => {
+    if (!/^(export )?(async )?(function|const) \w+Problems?\b/.test(line)) return [];
+    let end = i;
+    if (line.trimEnd().endsWith('{')) while (end < lines.length && !/^};?$/.test(lines[end] ?? '')) end++;
+    return [lines.slice(i, end + 1).join('\n')];
+  });
+}
 
 /** Every refusal text of the operations, by its fixed part. */
 function refusalTexts(): string[] {
   const texts = new Set<string>();
   for (const f of OPERATIONS) {
-    for (const [, argument] of read(f).matchAll(/new CoreError\((.*)\);/g)) {
-      for (const [, , body] of (argument ?? '').matchAll(/(['`])((?:\\.|(?!\1).)*)\1/g)) texts.add(fixedPart(body ?? ''));
-    }
+    const source = code(f);
+    for (const [, argument] of source.matchAll(/new CoreError\((.*)\);/g)) for (const t of literals(argument ?? '')) texts.add(t);
+    for (const body of checkBodies(source)) for (const t of literals(body)) texts.add(t);
   }
-  return [...texts].filter((t) => t.length > 3).sort(); // an argument's own literals, such as plural()'s 'task', are no text
+  return [...texts].filter(isText).sort();
 }
-
-/** Every write check the operations export (`…Problem`, `…Problems`). */
-const writeChecks = (): string[] =>
-  OPERATIONS.flatMap((f) => [...read(f).matchAll(/^export (?:async )?(?:function|const) (\w+Problems?)\b/gm)].map((m) => m[1] as string)).sort();
 
 /** Each refusal's rule: a spec ID, or `no rule: <why>`. */
 const RULES: Record<string, string> = {
@@ -52,19 +66,22 @@ const RULES: Record<string, string> = {
   'Tasks move among their siblings only in a view sorted by hand.': 'CMD-09',
   'This view was made by a newer version, which can reset it.': 'VIEW-02',
   'Only built-in views can be reset to their defaults.': 'VIEW-02',
-  // write checks
-  groupNameProblem: 'DATA-44',
-  importProblems: 'EXP-09',
-  propertyDefProblem: 'DATA-11',
-  viewShapeProblem: 'VIEW-19',
+  // what the write checks return
+  '” can’t be a property key.': 'DATA-26',
+  'A property needs a name.': 'DATA-11',
+  'Every option needs a label.': 'DATA-11',
+  "An option's colour must be one of": 'DATA-12',
+  'A view needs a name.': 'VIEW-19',
+  'Only the list layout is available for now; board and calendar come later.': 'VIEW-07',
+  'A group needs a name.': 'DATA-44',
 };
 
 const SPEC = globSync('docs/spec/*.md', { cwd: REPO }).map(read).join('\n');
-const TESTS = globSync('{packages,apps,tests}/**/*.test.ts', { cwd: REPO, exclude: (f) => f === 'node_modules' }).map(read);
+const TESTS = globSync('{packages,apps,tests}/**/*.test.ts', { cwd: REPO, exclude: (f) => f === 'node_modules' }).map((f) => read(f).replace(/\\'/g, "'")); // an escaped quote in a test reads as the text's own
 
 describe('every refusal of an operation is a spec rule (R-177)', () => {
-  it('each refusal text and write check has a rule, and no rule is left over', () => {
-    const catalogue = [...refusalTexts(), ...writeChecks()];
+  it('each refusal text has a rule, and no rule is left over', () => {
+    const catalogue = refusalTexts();
     expect(catalogue.filter((c) => !(c in RULES)), 'a refusal with no rule: name its spec ID in RULES (write the spec line first), or say why it is none').toEqual([]);
     expect(Object.keys(RULES).filter((r) => !catalogue.includes(r)), 'a rule for a refusal no operation gives').toEqual([]);
   });
@@ -72,16 +89,18 @@ describe('every refusal of an operation is a spec rule (R-177)', () => {
   it('each rule’s spec ID is in the spec, and a test naming it expects the refusal’s text', () => {
     const rules = Object.entries(RULES).filter(([, rule]) => !rule.startsWith('no rule: '));
     expect(rules.filter(([, id]) => !SPEC.includes(`**[${id}]**`)).map(([c, id]) => `${c}: ${id}`), 'not a spec ID').toEqual([]);
-    const texts = rules.filter(([c]) => !/^\w+Problems?$/.test(c));
-    expect(texts.filter(([text, id]) => !TESTS.some((t) => t.includes(text) && t.includes(`[${id}]`))).map(([c, id]) => `${c}: ${id}`), 'no test names the ID and expects the text').toEqual([]);
+    expect(rules.filter(([text, id]) => !TESTS.some((t) => t.includes(text) && t.includes(`[${id}]`))).map(([c, id]) => `${c}: ${id}`), 'no test names the ID and expects the text').toEqual([]);
   });
 
-  it('reads every form a refusal is written in: a string, a template, a ternary’s arms', () => {
+  it('reads every form a refusal is written in: a string, a template, a ternary’s arms, a check’s returned text', () => {
     const texts = refusalTexts();
     expect(texts).toContain('That task doesn’t exist.'); // a string
     expect(texts).toContain('; change those first.'); // a template's longest fixed part
     expect(texts).toContain('This view was made by a newer version, which can reset it.'); // a ternary's arms
     expect(texts).toContain('Only built-in views can be reset to their defaults.');
+    expect(texts).toContain('Every option needs a label.'); // returned by a check the module keeps to itself
+    expect(texts).toContain('A group needs a name.'); // returned by a one-line arrow
     expect(texts).not.toContain('task'); // plural()'s word inside a template is no text
+    expect(texts.filter((t) => t.includes('deleted rows'))).toEqual([]); // a comment's words are no text
   });
 });

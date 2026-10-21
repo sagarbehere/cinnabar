@@ -138,7 +138,7 @@ describe('reading tasks (R-10)', () => {
 });
 
 describe('custom properties', () => {
-  it('[DATA-11] keys match [a-z][a-z0-9_]* and are unique', async () => {
+  it('[DATA-11] [DATA-26] keys match [a-z][a-z0-9_]* and are unique', async () => {
     const t = await testCore();
     const add = async (key: string) => {
       const s = await t.schema();
@@ -147,7 +147,7 @@ describe('custom properties', () => {
       });
     };
     await add('waiting_on');
-    for (const bad of ['Waiting', '9lives', 'with-dash', '']) await expect(add(bad)).rejects.toThrow(/can’t be a property key/);
+    for (const bad of ['Waiting', '9lives', 'with-dash', '']) await expect(add(bad)).rejects.toThrow(`“${bad}” can’t be a property key.`);
     await expect(add('waiting_on')).rejects.toThrow('A property with key "waiting_on" already exists.');
   });
 
