@@ -88,6 +88,7 @@ test.describe('setting sync up', () => {
     const again = page.waitForEvent('download');
     await page.keyboard.press('Tab'); // to Export first: Enter presses the button with the focus, never Join and replace
     await expect(dialog(page).getByRole('button', { name: /Export first/ })).toBeFocused();
+    await expect(dialog(page).getByRole('button', { name: /Export first/ })).toHaveAttribute('title', `Export first (${mod === 'Meta' ? '⌘E' : 'Ctrl+E'})`); // the dialog's key, shown
     await page.keyboard.press('Enter');
     await again;
     await expect(dialog(page).getByRole('heading', { name: 'Join an account' })).toBeVisible();

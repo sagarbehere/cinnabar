@@ -11,10 +11,10 @@ ADR 101 made `CommandButton` the way a control runs a command, and ADR 104 gave 
 ## Decision
 
 1. **`CommandButton` takes `view`**, the view it acts on as if it were open, as `ConfirmButton` does (`ControlRun.view`).
-2. **`CommandSwitch`** (`packages/ui/src/components/CommandSwitch.vue`) is a switch that runs `on` when turned on and `off` when turned off, with an optional `view`: the pin switch (`view.pin`/`view.unpin`) and the sync switch (`sync.resume`/`sync.pause`). `Switch` stays for a value a form holds until it is saved (the view editor's draft).
+2. **`CommandSwitch`** (`packages/ui/src/components/CommandSwitch.vue`) is a switch that runs `on` when turned on and `off` when turned off, with an optional `view`: the pin switch (`view.pin`/`view.unpin`) and the sync switch (`sync.resume`/`sync.pause`). `Switch` stays for a value a form holds until it is saved (the view editor's draft), and for one command that takes the value ("Set with P", `property.setP` with `on`, decision 3).
 3. **A select or a field runs its command with its value** through `useCommand().run` (`packages/ui/src/logic/key-hints.ts`), the same runner `CommandButton` uses: the week start, the theme, the property panel's changes. A field whose command puts an error under it keeps its store action, since that action is where the error goes (`runThen`'s `field`): renaming a device, a tag or a property key, starting or joining sync.
 4. **Settings' "New view" and "Edit view…" run `view.new` and `view.edit`** (on the selected view, as if open). Opened from Settings, the editor goes back there (`returnTo`), decided at the command's turn from the screen it runs on; `view.edit` on a view that isn't open opens it first, as the sidebar's menu does ([UI-57], [UI-58]).
-5. **A store action that only runs a command goes**, its control running the command. Signature `command-wrapper-action` over `apps/*/src/state/**`: a member whose arrow body is a call of `d.run` or `d.runControl`. `App.vue`'s handlers that only run a command are the next unit's (the tag links; the panes' edits, which name a set of tasks).
+5. **A store action that only runs a command goes**, its control running the command. Signature `command-wrapper-action` over `apps/*/src/state/**`: a member whose arrow body is a call of `d.run` or `d.runControl`, or of `d.runThen` with no handler (`{}`). `App.vue`'s handlers that only run a command are the next unit's (the tag links; the panes' edits, which name a set of tasks).
 
 ## Where this lives
 

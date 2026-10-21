@@ -45,7 +45,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
-- Settings' buttons and switches show their key in their tooltip where their command has one (Export all data: ⌘E), as the rest of the app does. Settings → Views' "Edit view…" and "New view" do what ⌘K's do.
+- Settings → Views' "Edit view…" and "New view" do what ⌘K's do: the same commands, back to Settings after Save or Cancel.
 - Importing a file that isn't JSON now says "This isn’t an export from this app (or it’s from a newer version).", as any other file that isn't an export does (it said "That file isn’t JSON.").
 - The view editor's preview indents a subtask as far as the list does (28 instead of 32 points).
 - Text sizes and corners follow one scale (ADR 111). You may notice chips, their counts and dates, breadcrumbs and keys in Help a hair smaller (12 instead of 12.5 points), menu items 13 instead of 13.5, the detail pane's notes 14 instead of 14.5, Help's side pane title the size of the detail pane's, slightly rounder buttons and fields (8 instead of 7), and Settings' boxes rounder (12 instead of 10).

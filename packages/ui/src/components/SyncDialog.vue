@@ -8,7 +8,6 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { useCommand, useKeyText, withKey } from '../logic/key-hints';
 import { bindKeys, enterRunsDefault, useKeymap } from '../logic/keymap';
 import type { SyncPage } from '../logic/screens';
-import CommandButton from './CommandButton.vue';
 import DialogNote from './DialogNote.vue';
 import Icon from './Icon.vue';
 import PhraseWords from './PhraseWords.vue';
@@ -72,6 +71,7 @@ useKeymap({
 const keyText = useKeyText();
 const enter = keyText('Enter');
 const escape = keyText(ESCAPE);
+const exportKey = keyText(SYNC_DIALOG_KEYS.exportFirst.keys[0]);
 const backLabel = computed(() => (props.page === 'choose' ? 'Cancel' : 'Back'));
 const mainLabel = computed(() => ({ choose: 'Continue', relay: 'Continue', phrase: 'Start syncing', join: replaces.value ? 'Join and replace' : 'Join' })[props.page]);
 
@@ -134,7 +134,8 @@ watch(() => props.page, async (page) => {
 
         <div class="sd-actions">
           <button v-if="page === 'phrase'" type="button" class="dialog-button sd-left" :title="withKey('Copy', keyText('Mod+C'))" @click="emit('copy')">Copy <kbd>{{ keyText('Mod+C') }}</kbd></button>
-          <CommandButton v-if="page === 'join' && replaces" v-slot="{ keys }" command="data.export" label="Export first" class="dialog-button sd-left">Export first <kbd>{{ keys }}</kbd></CommandButton>
+          <!-- [EXP-01] data.export, with the dialog's own key for it (SYNC_DIALOG_KEYS: the command has none of its own). -->
+          <button v-if="page === 'join' && replaces" type="button" class="dialog-button sd-left" :title="withKey('Export first', exportKey)" @click="run('data.export', {})">Export first <kbd>{{ exportKey }}</kbd></button>
           <button type="button" class="dialog-button" :title="withKey(backLabel, escape)" @click="emit('back')">{{ backLabel }} <kbd>{{ escape }}</kbd></button>
           <button ref="mainButton" type="button" class="dialog-button" :class="page === 'join' && replaces ? 'button-danger' : 'button-primary'" :title="withKey(mainLabel, enter)" @click="next">{{ mainLabel }} <kbd>{{ enter }}</kbd></button>
         </div>
