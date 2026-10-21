@@ -183,3 +183,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Picked:** an iPhone or iPad by `platformName` (which already tells an iPad asking for the desktop site), Safari by a user agent without `CriOS`, `FxiOS` or `EdgiOS`, and not installed by `navigator.standalone` or `display-mode: standalone`; read once at launch in `keep-data.ts` (ADR 168). Another iOS browser gets no line: its words would name Safari, and whether WebKit's 7-day rule reaches those apps' own storage isn't documented. The line shows in every state, protected too: whether a granted persist exempts a tab is one of Q97's unknowns, so the cautious reading holds until the iPhone check.
 - **Why:** the facts the line rests on are WebKit's for Safari; naming them for other browsers would be a guess.
 
+## D28. The chaos test's loop in the Trash
+
+- **Question:** the exit's `test:chaos` found a parent loop that survives every repair: two devices' moves made it while one deleted the branch, so it is in the Trash, which `repairCycles` didn't read, and the Trash then lists neither task ([UI-63]). Repair it, or narrow the test to live tasks?
+- **Picked:** repair it (ADR 169): the same rule, lowest id to the top level, over every task not deleted for good; the toast names only live tasks. Not narrowing the test: the hidden branch is a defect a person meets (tasks in the Trash that can't be restored), and [TREE-09] says "a detected cycle", not a live one.
+- **Why:** the repair is [TREE-09]'s, deterministic and signed `repair`, so it needs no new rule; §4 rule 3 asks an invariant's repair wherever the invariant can break, and sync breaks it in the Trash too.
+

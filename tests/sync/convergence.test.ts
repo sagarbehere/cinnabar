@@ -4,7 +4,8 @@ import { WebSocket } from 'ws';
 import { findCycles, repairCycles } from '../../packages/core/src/cycles';
 import { maintenance } from '../../packages/core/src/maintenance';
 import { queryTasks } from '../../packages/core/src/query';
-import { moveTasks, updateTask } from '../../packages/core/src/operations/tasks';
+import { deleteTasks, moveTasks, updateTask } from '../../packages/core/src/operations/tasks';
+import { listTrash } from '../../packages/core/src/tasks';
 import { inTx } from '../../packages/core/src/tx';
 import { readTask, runOp, storedRows, type TestCore } from '../../packages/core/src/testing';
 import { twoReplicas, type TwoReplicas } from './harness';
@@ -141,6 +142,30 @@ describe('two replicas (the sync harness)', () => {
     expect(findCycles(new Map(Object.entries(tree) as [string, string | null][]))).toEqual([]);
     expect(tree[z]).toBe(x); // untouched subtree stays put
     expect((await queryTasks(mac.ctx, await mac.schema())).every((r) => r.depth !== null)).toBe(true);
+  });
+
+  it('[TREE-09] [TREE-10] a loop two devices make while one deletes the branch is repaired in the Trash, which then lists it (ADR 169)', async () => {
+    const { mac, phone } = (sync = await twoReplicas());
+    const x = await mac.task({ title: 'X' });
+    const y = await mac.task({ title: 'Y' });
+    await sync.settled();
+    // The chaos test's seed 8, found at Phase 4's exit: X under Y here; Y under X there, and X's branch (Y in it) deleted.
+    await sync.concurrently(async () => {
+      await inTx(mac.ctx, (tx) => moveTasks(tx, mac.ctx, { ids: [x], parent: y }));
+      await inTx(phone.ctx, (tx) => moveTasks(tx, phone.ctx, { ids: [y], parent: x }));
+      await inTx(phone.ctx, async (tx) => void (await deleteTasks(tx, phone.ctx, await phone.schema(), { ids: [x] })));
+    });
+    expect(await listTrash(mac.ctx)).toEqual([]); // the loop: no task is a branch's top
+    let repairs: Awaited<ReturnType<typeof repairCycles>> = [];
+    await sync.concurrently(async () => {
+      repairs = (await maintenance(mac.ctx)).cycles;
+      await maintenance(phone.ctx);
+    });
+    expect(repairs.map((r) => r.inTrash)).toEqual([true]);
+    const tree = await parentsOf(mac);
+    expect(await parentsOf(phone)).toEqual(tree);
+    expect(findCycles(new Map(Object.entries(tree) as [string, string | null][]))).toEqual([]);
+    expect((await listTrash(mac.ctx)).map((i) => [i.id, i.subtasks])).toEqual([[[x, y].sort()[0], 1]]);
   });
 
   it('[TREE-10] two loops, repaired on each replica on its own, converge to the same parents and keys (ADR 086)', async () => {

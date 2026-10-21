@@ -64,7 +64,7 @@ describe('cycle repair (ADR 086)', () => {
   });
 
   it('[TREE-09] the toast names the task, or every task one pass moved', () => {
-    const repair = (title: string): CycleRepair => ({ cycle: [], task: title, title, from: null });
+    const repair = (title: string): CycleRepair => ({ cycle: [], task: title, title, from: null, inTrash: false });
     expect(cycleRepairText([repair('Plan trip')])).toBe('Moved “Plan trip” to the top level to fix a conflict between devices.');
     expect(cycleRepairText([repair('Plan trip'), repair('Pack')])).toBe('Moved 2 tasks to the top level to fix conflicts between devices: “Plan trip”, “Pack”.');
   });

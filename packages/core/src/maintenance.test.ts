@@ -51,6 +51,21 @@ describe('maintenance (ADR 057)', () => {
     expect(repairToast(clean)).toBeNull();
   });
 
+  it('[TREE-09] repairs a loop in the Trash too, and names it in no toast (ADR 169)', async () => {
+    const t = createTestCore();
+    const a = await t.task({ title: 'a' });
+    const b = await t.task({ title: 'b', parentId: a });
+    const deletedAt = t.ctx.clock.now();
+    await writtenElsewhere(t, [ // as two devices' moves and a deletion merge
+      { table: 'task', id: a, values: { parent_id: b, isDeleted: 1, deleted_at: deletedAt } },
+      { table: 'task', id: b, values: { isDeleted: 1, deleted_at: deletedAt } },
+    ]);
+    const repaired = await maintenance(t.ctx);
+    expect(repaired.cycles.map((r) => [r.task, r.inTrash])).toEqual([[[a, b].sort()[0], true]]);
+    expect(repairToast(repaired)).toBeNull();
+    expect((await maintenance(t.ctx)).cycles).toEqual([]);
+  });
+
   it('[DATA-09] a repair signs with the reserved label, not this device (ADR 087)', async () => {
     const t = createTestCore();
     const a = await t.task({ title: 'a' });

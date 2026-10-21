@@ -84,10 +84,13 @@ export async function maintenance(ctx: CoreContext): Promise<MaintenanceReport> 
   return repeatPasses(repairContext(ctx), everyRepair);
 }
 
+/** [TREE-09] ADR 169: the cycle repairs a toast names: a move in the Trash isn't one the person sees. */
+const shownCycles = (report: MaintenanceReport) => report.cycles.filter((r) => !r.inTrash);
+
 /** What the device that made the repairs tells the person: one sentence per kind, or null (ADR 086, ADR 087). */
 export function repairToast(report: MaintenanceReport): string | null {
   const sentences = [
-    report.cycles.length ? cycleRepairText(report.cycles) : null,
+    shownCycles(report).length ? cycleRepairText(shownCycles(report)) : null,
     report.keys.length ? keyRepairText(report.keys) : null,
     report.orphans.length ? orphanRepairText(report.orphans) : null,
   ].filter((t) => t !== null);

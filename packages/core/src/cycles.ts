@@ -12,25 +12,29 @@ export interface CycleRepair {
   task: string;
   title: string;
   from: string | null;
+  /** ADR 169: in the Trash, so no toast names it. */
+  inTrash: boolean;
 }
 
 /**
- * [TREE-09] Finds parent cycles and breaks each deterministically: the task with the lowest id in the
+ * [TREE-09] Finds parent cycles among live tasks and those in the Trash (ADR 169) and breaks each deterministically: the task with the lowest id in the
  * cycle moves to the top level, last (its position, `parent_id` with `order_key`; nothing else). The
  * cycles are repaired in the order of those ids, in one transaction, so every replica with the same
  * rows writes the same values ([TREE-10]). Not undoable. Returns the repairs made, in that order.
  */
 export async function repairCycles(ctx: CoreContext): Promise<CycleRepair[]> {
-  const rows = await ctx.storage.query<{ id: string; parent_id: string | null; title: string }>({
-    sql: `SELECT id, parent_id, title FROM task WHERE ${taskIs('live')} ORDER BY id`,
+  // ADR 169: live tasks and those in the Trash, where two devices' moves and a deletion can make a loop too.
+  const rows = await ctx.storage.query<{ id: string; parent_id: string | null; title: string; trashed: number }>({
+    sql: `SELECT id, parent_id, title, (${taskIs('trash')}) AS trashed FROM task WHERE (${taskIs('live')}) OR (${taskIs('trash')}) ORDER BY id`,
     params: [],
   });
+  const trashed = new Set(rows.filter((r) => r.trashed === 1).map((r) => r.id));
   const parentOf = new Map(rows.map((r) => [r.id, r.parent_id]));
   const titleOf = new Map(rows.map((r) => [r.id, r.title]));
   const repairs = findCycles(parentOf)
     .map((cycle) => {
       const task = [...cycle].sort()[0] as string;
-      return { cycle, task, title: titleOf.get(task) as string, from: parentOf.get(task) ?? null };
+      return { cycle, task, title: titleOf.get(task) as string, from: parentOf.get(task) ?? null, inTrash: trashed.has(task) };
     })
     .sort((a, b) => ordinal(a.task, b.task));
   if (!repairs.length) return repairs;
