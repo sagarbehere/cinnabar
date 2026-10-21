@@ -28,7 +28,7 @@ describe('pinned targets (ADR 055)', () => {
   });
 
   it('[CMD-51] on Help, Settings and the view editor, nothing is selected: the list’s selection is hidden', () => {
-    for (const screen of ['help', 'settings', 'editor']) expect(pinTarget({ ...live(), screen }, view, drawn)).toMatchObject({ selection: [], drawn: [], trash: undefined });
+    for (const screen of ['help', 'settings', 'editor']) expect(pinTarget({ ...live(), screen }, view, drawn)).toMatchObject({ selection: [], drawn: undefined, trash: undefined });
   });
 
   it('[CMD-44] a surface that belongs to rows acts on them: row keys become task ids, the first row is active', () => {
@@ -43,6 +43,6 @@ describe('pinned targets (ADR 055)', () => {
   });
 
   it('a view’s own action names that view and no tasks', () => {
-    expect(onView(view)).toEqual({ selection: [], active: null, view, drawn: [], trash: undefined });
+    expect(onView(view)).toEqual({ selection: [], active: null, view, drawn: undefined, trash: undefined });
   });
 });

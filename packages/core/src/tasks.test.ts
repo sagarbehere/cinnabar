@@ -392,6 +392,14 @@ describe('the drawn order, in a view not sorted by hand (ADR 166, Q79, R-175)', 
     expect(await childTitles(t, null)).toEqual(['B', 'A', 'Hidden']);
   });
 
+  it('[CMD-08] in a flat view that draws a subtask above its parent, indent passes over it (review F1 of a15cb5f)', async () => {
+    const t = await testCore();
+    const id = await tops(t, ['X', 'A']);
+    id.A1 = await t.task({ title: 'A1', parentId: id.A as string });
+    await inTx(t.ctx, (tx) => indentTasks(tx, t.ctx, { ids: [id.A as string], drawn: drawnAs(id, ['X', 'A1', 'A']) }));
+    expect(await childTitles(t, id.X as string)).toEqual(['A']);
+  });
+
   it('[CMD-08] a sibling the view hides is never the new parent', async () => {
     const t = await testCore();
     const id = await tops(t, ['A', 'Hidden', 'B']);

@@ -334,7 +334,8 @@ export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, in
  */
 export async function indentTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[]; drawn?: readonly DrawnRow[] | undefined }): Promise<void> {
   const block = await movingBlock(ctx, input.ids, input.drawn);
-  const moving = new Set(block);
+  // Not a moving task, nor one under it: a flat view can draw a subtask above its parent (review F1 of a15cb5f).
+  const moving = new Set([...block, ...(input.drawn ? (await Promise.all(block.map((id) => descendantIds(ctx, id)))).flat() : [])]);
   for (const id of block) {
     const above = input.drawn ? drawnNeighbour(input.drawn, id, -1, moving) : await previousSibling(tx, ctx, id);
     if (above === null) throw new CoreError('There’s no task above to indent under.');

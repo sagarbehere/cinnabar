@@ -99,7 +99,7 @@ function targets(d: CommandDeps, above: Above) {
       core: d.core,
       undo: d.undo,
       selection: t.selection, // [CMD-32] none while the Trash is open: the list's selection isn't what it acts on
-      drawn: t.drawn, // [CMD-08] ADR 166
+      ...(t.drawn ? { drawn: t.drawn } : {}), // [CMD-08] ADR 166: none without the list, so core takes the stored order
       ...(t.view ? { view: t.view } : {}),
       ...(branch ? { branch } : {}),
       editing: isEditing(),
