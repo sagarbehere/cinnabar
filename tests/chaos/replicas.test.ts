@@ -155,7 +155,8 @@ async function checkConverged(sync: Replicas, devices: Device[]): Promise<void> 
   const repaired = await Promise.all(devices.map((d) => rowsText(d.core)));
   await sync.maintainAll();
   for (const [i, d] of devices.entries()) expect(await rowsText(d.core), `a second repair wrote something on ${d.name} (§4 rule 4)`).toBe(repaired[i]);
-  const tasks = await storedRows(devices[0]!.core, 'task');
+  // ADR 169: every task not deleted for good, live or in the Trash; one deleted for good is read by nothing
+  const tasks = (await storedRows(devices[0]!.core, 'task')).filter((t) => t.purged_at == null);
   expect(findCycles(new Map(tasks.map((t) => [t.id as string, t.parent_id as string | null])))).toEqual([]);
   const live = await liveTasks(devices[0]!.core);
   const liveIds = new Set(live.map((t) => t.id));
