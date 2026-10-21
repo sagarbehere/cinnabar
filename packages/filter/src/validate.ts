@@ -3,7 +3,7 @@ import {
   isAll, isAny, isCondition, isNot, isRelDate, isRelRange, isRelValue, isSql, isUnder, LIST_OPS, NAMED_REL_DATES,
   type Condition, type Filter, type Literal, type Value,
 } from './ast';
-import { findField, isMultiValue, OPS_BY_TYPE, tasksViewColumns, type FieldInfo, type SchemaContext } from './fields';
+import { findField, isMultiValue, OPS_BY_TYPE, tasksViewColumns, typeLabel, type FieldInfo, type SchemaContext } from './fields';
 import { literalProblem } from './literals';
 import { scanSql, type SqlToken } from './sql';
 import { sqlGrammarProblem, type SqlColumns } from './sql-grammar';
@@ -41,7 +41,7 @@ function validateCondition(c: Condition, ctx: SchemaContext): FilterIssue[] {
   if (!OPS_BY_TYPE[field.type].includes(c.op)) {
     // [FILT-17] [FILT-16] A yes/no is never empty: not set reads as no (ADR 071).
     if (field.type === 'boolean') return [{ message: `A yes/no is never empty: use \`!${field.alias}\`.` }];
-    return [{ message: `"${c.op}" can't be used with ${field.alias} (${field.type}).` }];
+    return [{ message: `"${c.op}" can't be used with ${field.alias} (${typeLabel(field.type, 'hint')}).` }]; // R-135: the type's word
   }
   const problem = valueProblem(field, c.op, c.value);
   return problem ? [{ message: problem }] : [];

@@ -28,6 +28,9 @@ export function ruleActions(type: FieldType): DropAction[] {
 /** [DROP-06] The fields a rule may change: the settable built-ins but the parent and the time (filter's `RULE_FIELDS`), and every property (ADR 076). */
 export const ruleFields = (ctx: SchemaContext): FieldInfo[] => [...RULE_FIELDS, ...ctx.properties.map(propertyField)];
 
+/** [DROP-06] What a date rule's value can be (Q71: the rule editor says it for any text that isn't one). */
+const DATE_NEEDS = 'a date (YYYY-MM-DD) or a relative date';
+
 /** [DROP-06] Why a rule can't be stored, or null: its field, its action for that field's type, its value (ADR 076). */
 export function ruleProblem(ctx: SchemaContext, rule: DropRule): string | null {
   const f = ruleFields(ctx).find((x) => x.name === rule.field);
@@ -36,9 +39,9 @@ export function ruleProblem(ctx: SchemaContext, rule: DropRule): string | null {
   if (rule.action === 'clear') return null;
   const v = rule.value;
   if (v === undefined) return `${f.label} needs a value.`;
-  if (isRelValue(v)) return f.type === 'date' && isRelDate(v.rel) ? null : `${f.label} needs ${f.type === 'date' ? 'a date (YYYY-MM-DD) or a relative date' : literalProblem(f.type, v)}.`;
+  if (isRelValue(v)) return f.type === 'date' && isRelDate(v.rel) ? null : `${f.label} needs ${f.type === 'date' ? DATE_NEEDS : literalProblem(f.type, v)}.`;
   const needs = literalProblem(f.type, v, f.property?.options ?? []);
-  return needs ? `${f.label} needs ${needs}.` : null;
+  return needs ? `${f.label} needs ${f.type === 'date' ? DATE_NEEDS : needs}.` : null; // a date rule sets one date: a range or text is no date
 }
 
 /** [DROP-06] The problems of a view's rules, for `viewProblems`. */

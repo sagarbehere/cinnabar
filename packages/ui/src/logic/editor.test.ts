@@ -104,10 +104,10 @@ describe('view editor SQL tab and rules', () => {
   });
 
   it('[DROP-08] a date rule takes a real date or a relative one, read as filter reads it (ADR 119); nothing else', () => {
-    for (const value of ['2026-02-31', 'soon', 'next 7d']) {
-      const read = readConditionValue(ctx, 'do_date', 'eq', value);
-      expect(read.ok, value).toBe(false);
-      expect(ruleFromRow(ctx, { field: 'do_date', action: 'set', value }), value).toEqual({ ok: false, error: !read.ok && read.error }); // Q71: the reader's words
+    // Q71: core's check of a rule's value says why, the field by its label; a range is no date for a rule (review F1 of ef46c2d).
+    for (const value of ['2026-02-31', 'soon', 'next 7d', 'this_week']) {
+      expect(readConditionValue(ctx, 'do_date', 'eq', value).ok, value).toBe(false);
+      expect(ruleFromRow(ctx, { field: 'do_date', action: 'set', value }), value).toEqual({ ok: false, error: 'Do date needs a date (YYYY-MM-DD) or a relative date.' });
     }
   });
 
@@ -116,7 +116,7 @@ describe('view editor SQL tab and rules', () => {
     const error = (field: string, value: string) => { const r = ruleFromRow(typed, { field, action: 'set', value }); return r.ok ? null : r.error; };
     expect([error('points', 'many'), error('estimate', 'soon'), error('urgent', 'maybe')]).toEqual([notAValueNote('number'), notAValueNote('duration'), notAValueNote('boolean')]);
     expect(error('priority', 'P9')).toBe(notAnOption('P9', fieldLabel(typed, 'priority'))); // the property by its name
-    expect(error('status', 'maybe')).toBe('status needs open or done.');
+    expect(error('status', 'maybe')).toBe('Status needs open or done.');
     expect(error('points', '  ')).toBe(ENTER_A_VALUE);
   });
 

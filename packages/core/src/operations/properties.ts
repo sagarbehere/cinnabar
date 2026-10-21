@@ -4,7 +4,7 @@
 import { asPropId, type PropId } from '@cinnabar/filter';
 import { sameJson } from '../json';
 import { sortingOf } from '../sorting';
-import { builtinField, keyProblem, OPTION_COLORS, propertyTypeProblem, renameSqlKey } from '@cinnabar/filter';
+import { builtinField, keyProblem, OPTION_COLORS, propertyTypeProblem, renameSqlKey, typeLabel } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from '../context';
 import { deleted, notDeleted, revived } from '../lifecycle';
 import { plural } from '../plural';
@@ -176,7 +176,7 @@ export async function changePropertyType(
   if (p.type === to) return { converted: 0, orphaned: 0 };
   const typeProblem = propertyTypeProblem(to);
   if (typeProblem) throw new CoreError(typeProblem);
-  if (!isSafeTypeChange(p.type, to) && input.convert !== true) throw new CoreError(`Changing ${p.name} from ${p.type} to ${to} needs “convert values”.`);
+  if (!isSafeTypeChange(p.type, to) && input.convert !== true) throw new CoreError(`Changing ${p.name} from ${typeLabel(p.type, 'hint')} to ${typeLabel(to, 'hint')} needs “convert values”.`); // R-135: the types' words
   let converted = 0;
   let orphaned = 0;
   for (const r of await storedValues(ctx, p)) {

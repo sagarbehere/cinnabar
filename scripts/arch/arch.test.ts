@@ -100,6 +100,12 @@ describe('ownership signatures (ADR 046)', () => {
     expect(ids.sort()).toEqual(['command-context-by-hand', 'detached-doc-comment', 'exception-without-reason', 'fixture-date-literal', 'stacked-doc-comment', 'suppression-without-reason', 'temp-dir-by-hand', 'test-name-apostrophe', 'test-storage']);
   });
 
+  it('a type’s stored name shown as it is, not its word: a hint, a label, a title, a template (R-135)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'type-word-list');
+    const text = ['{ label: p.name, hint: x.type }', '{ title: prop.type, value: 1 }', '<span>{{ p.type }}</span>', 'throw new CoreError(`from ${p.type} to ${to}`);', "hint: typeLabel(x.type, 'hint') }", "label: p.type === 'duration' ? a : b", '{{ b.typeText }}', '`${typeLabel(p.type)}`'].join('\n');
+    expect(scanFile('apps/app/src/state/pickers.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+  });
+
   it('a value’s words written again: the rule editor’s old forms, and the readers’ own outside core (R-133, Q71)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'value-words');
     const text = [

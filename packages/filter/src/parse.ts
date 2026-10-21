@@ -197,6 +197,7 @@ function resolveLiteral(raw: RawValue, field: FieldInfo, loc: PeggyLocation): Li
       const option = findOption(options, raw.v);
       if (!option) {
         const known = options.map((o) => o.label).join(', ');
+        // arch-exception(value-words): the filter's reader words its own error for an option in filter text, listing the options
         throw new ResolveError(`"${raw.v}" is not an option of ${field.alias}${known ? ` (${known})` : ''}.`, loc);
       }
       return option.id;

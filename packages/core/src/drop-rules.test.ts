@@ -67,7 +67,7 @@ describe('[DROP-06] what a view’s rule may be (ADR 076)', () => {
   beforeEach(() => addMockProperties(t)); // priority (select), estimate (duration), …
   const BAD: [DropRule, string][] = [
     [{ field: 'tags', action: 'set', value: 'x' }, '“set to” doesn’t apply to Tags.'],
-    [{ field: 'do_date', action: 'set', value: '2026-02-31' }, 'Do date needs a date (YYYY-MM-DD).'],
+    [{ field: 'do_date', action: 'set', value: '2026-02-31' }, 'Do date needs a date (YYYY-MM-DD) or a relative date.'],
     [{ field: 'do_date', action: 'set', value: { rel: { offsetDays: 1.5 } } }, 'Do date needs a date (YYYY-MM-DD) or a relative date.'],
     [{ field: 'priority', action: 'set', value: 'o-nope' }, 'Priority needs one of its options.'],
     [{ field: 'status', action: 'set_if_empty', value: 'open' }, '“set if empty” doesn’t apply to Status.'],
@@ -110,7 +110,7 @@ describe('[DROP-06] what a view’s rule may be (ADR 076)', () => {
     await writtenElsewhere(t, 'view', today.id, { drop_rules: JSON.stringify([BAD[1]?.[0]]) });
     const s = await t.schema();
     const stored = await getView(t.ctx, today.id);
-    expect(viewProblems(s, stored)).toEqual(['Do date needs a date (YYYY-MM-DD).']);
+    expect(viewProblems(s, stored)).toEqual(['Do date needs a date (YYYY-MM-DD) or a relative date.']);
     expect(viewNeedsRepair(s, stored)).toBe(true);
   });
 });

@@ -83,9 +83,10 @@ export function ruleFromRow(ctx: SchemaContext, row: RuleRow): RuleParse {
   switch (f.type) {
     case 'date':
     case 'status': {
-      // ADR 119: read as filter reads a date or a status (its validator refuses 2026-02-31, R-02), and in its words (Q71).
+      // ADR 119: read as filter reads a date or a status (its validator refuses 2026-02-31, R-02). Text it refuses goes to core's
+      // own check of a rule's value, whose words name the field by its label (Q71; a rule sets one date, so a range is no date).
       const read = readConditionValue(ctx, f.name, 'eq', text);
-      return read.ok ? rule(read.condition.value as Literal | { rel: RelDate }) : { ok: false, error: read.error };
+      return read.ok ? rule(read.condition.value as Literal | { rel: RelDate }) : checked(ctx, { field: f.name, action: row.action, value: text });
     }
     case 'select':
     case 'multi_select': {
