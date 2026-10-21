@@ -9,7 +9,7 @@ import { trashed } from './lifecycle';
 import { createTestCore, readTask, type TestCore, writtenElsewhere, runOp } from './testing';
 import { MAX_DEPTH, TOO_DEEP, tooDeep } from './tree';
 import { createTaskTx } from './tasks';
-import { indentTasks } from './operations/tasks';
+import { indentTasks, outdentTasks } from './operations/tasks';
 
 // Walks of the stored tree (R-09): each ends on a parent cycle that sync made, before maintenance() repairs it.
 
@@ -157,7 +157,7 @@ describe('walking the task tree', () => {
   });
 });
 
-describe('[TREE-01] tasks nest up to MAX_DEPTH levels; no write makes a deeper one (Q80)', () => {
+describe('[TREE-01] tasks nest up to MAX_DEPTH levels; a move, a new subtask or an import makes none deeper (Q80)', () => {
   const create = (t: TestCore, parentId: string) => inTx(t.ctx, async (tx) => void (await createTaskTx(tx, t.ctx, await t.schema(), { title: 'New', parentId })));
   const move = (t: TestCore, id: string, parent: string) => inTx(t.ctx, async (tx) => void (await moveTaskTx(tx, t.ctx, id, { parent })));
 
@@ -183,6 +183,18 @@ describe('[TREE-01] tasks nest up to MAX_DEPTH levels; no write makes a deeper o
     await expect(inTx(t.ctx, async (tx) => void (await indentTasks(tx, t.ctx, { ids: [a] })))).rejects.toThrow(TOO_DEEP);
     expect((await readTask(t, a))?.parent_id).toBe(levels[MAX_DEPTH - 2]);
     expect((await readTask(t, sibling))?.depth).toBe(MAX_DEPTH - 1);
+  });
+
+  it('[TREE-01] in a tree sync made too deep, a reorder and an outdent are allowed: they make nothing deeper (review F1)', async () => {
+    const t = createTestCore();
+    const levels = await chain(t, MAX_DEPTH + 2);
+    const deep = levels[MAX_DEPTH + 1] as string; // MAX_DEPTH + 1 tasks above it, its own subtask further down
+    const sibling = await t.task({ title: 'Sibling' });
+    await writtenElsewhere(t, 'task', sibling, { parent_id: levels[MAX_DEPTH] as string });
+    await move(t, sibling, levels[MAX_DEPTH] as string); // the same parent: a reorder, to the end
+    await inTx(t.ctx, async (tx) => void (await moveTaskTx(tx, t.ctx, sibling, { parent: levels[MAX_DEPTH] as string, position: { before: deep } })));
+    await inTx(t.ctx, async (tx) => void (await outdentTasks(tx, t.ctx, { ids: [deep] })));
+    expect((await readTask(t, deep))?.parent_id).toBe(levels[MAX_DEPTH - 1]);
   });
 
   it('[TREE-01] [TREE-09] a parent in a loop sync made is the repair’s: a move under it is allowed, as before', async () => {

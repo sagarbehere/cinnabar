@@ -99,7 +99,7 @@ export function importProblems(file: ExportFile, properties: readonly PropertyDe
   return tables.flatMap((table) => [...listedTwice(file, table, titles), ...deep(table), ...rows(table).flatMap((r) => CHECKS[table]?.(r, view) ?? [])]);
 }
 
-/** [TREE-01] Each of the file's live tasks more than MAX_DEPTH tasks down, as no write here would make it (Q80). */
+/** [TREE-01] Each of the file's live tasks more than MAX_DEPTH tasks down, as no move or new subtask here would make it (Q80). */
 function nestedTooDeep(tasks: readonly Row[], titles: ReadonlyMap<string, string>): string[] {
   const deep = tooDeep(tasks.map((r) => ({ id: String(r.id), parent_id: r.parent_id == null ? null : String(r.parent_id) })));
   return deep.map((id) => `Task “${titles.get(id) ?? ''}”: ${TOO_DEEP}`);

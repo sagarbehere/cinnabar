@@ -4,12 +4,13 @@
 // parent cycle that `maintenance()` hasn't repaired yet. `ancestorsOf` is `tasks_v`'s ancestors worked out in code
 // from rows already read, for the schema (R-09c); a test holds the two equal on a cycle and past MAX_DEPTH.
 // `chainUp` is that rule for one task, also under `movingBlock`; `topLevel` is where the tree starts (R-09d).
-// No write makes a deeper task ([TREE-01], Q80): `depthProblem` for a move or a new subtask, `tooDeep` for an import.
+// A move, a new subtask or an import makes no task deeper than MAX_DEPTH ([TREE-01], Q80): `depthProblem` for the first
+// two, `tooDeep` for an import; restore, undo and redo put back what was, unchecked (D21).
 
 import type { CoreContext } from './context';
 import { taskIs } from './lifecycle';
 
-/** The longest parent chain a walk follows; a deeper one is cut off, like a cycle ([TREE-08]), and no write makes one ([TREE-01]). */
+/** The longest parent chain a walk follows; a deeper one is cut off, like a cycle ([TREE-08]), and a move, a new subtask or an import refuses to make one ([TREE-01]). */
 export const MAX_DEPTH = 256;
 
 /** [TREE-01] What a write refuses that would put a task more than MAX_DEPTH tasks down. */
@@ -82,17 +83,29 @@ export function chainUp(id: string, parentOf: (id: string) => string | null | un
   return chain;
 }
 
-/**
- * [TREE-01] TOO_DEEP when putting the branch of `moving` (null: a new task) under the live task `parentId` would leave a
- * task in it more than MAX_DEPTH tasks down; else null. A parent in a loop sync made is the repair's ([TREE-09]): allowed.
- */
-export async function depthProblem(ctx: CoreContext, parentId: string, moving: string | null): Promise<string | null> {
+/** How many tasks are above the live task `id` (MAX_DEPTH when the walk is cut there); null in or below a loop sync made. */
+async function tasksAbove(ctx: CoreContext, id: string): Promise<number | null> {
   const [up] = await ctx.storage.query<{ d: number; n: number }>({
     sql: `WITH RECURSIVE ${walkUp('up', 'SELECT ? AS start, ? AS id', taskIs('live', 't'))} SELECT MAX(depth) AS d, COUNT(DISTINCT id) AS n FROM up`,
-    params: [parentId, parentId],
+    params: [id, id],
   });
-  const above = up?.d ?? 0; // the tasks above the parent; a walk cut at MAX_DEPTH is deeper still
-  if ((up?.n ?? 1) <= above) return null; // the walk met a task twice: a loop
+  const above = up?.d ?? 0;
+  return (up?.n ?? 1) <= above ? null : above; // the walk met a task twice: a loop
+}
+
+/**
+ * [TREE-01] TOO_DEEP when putting a new task, or the branch of `moving.id` (now under `moving.from`), under the live task
+ * `parentId` would leave a task in it more than MAX_DEPTH tasks down and deeper than it is now; else null. A reorder, or a
+ * move up, is never refused, and a parent in a loop sync made is the repair's ([TREE-09]).
+ */
+export async function depthProblem(ctx: CoreContext, parentId: string, moving: { id: string; from: string | null } | null): Promise<string | null> {
+  if (moving && moving.from === parentId) return null;
+  const above = await tasksAbove(ctx, parentId);
+  if (above === null) return null;
+  if (moving) {
+    const now = moving.from === null ? -1 : await tasksAbove(ctx, moving.from);
+    if (now === null || above <= now) return null; // no deeper than it is
+  }
   const room = MAX_DEPTH - above - 1; // how far below the moved task the branch may reach
   if (room < 0) return TOO_DEEP;
   if (moving === null) return null;
@@ -102,7 +115,7 @@ export async function depthProblem(ctx: CoreContext, parentId: string, moving: s
             UNION ALL SELECT c.id, d.depth + 1, d.path || c.id || '/' FROM down d JOIN task c ON c.parent_id = d.id
               WHERE ${taskIs('live', 'c')} AND instr(d.path, '/' || c.id || '/') = 0 AND d.depth <= ?)
           SELECT MAX(depth) AS h FROM down`,
-    params: [moving, moving, room],
+    params: [moving.id, moving.id, room],
   });
   return (down?.h ?? 0) > room ? TOO_DEEP : null;
 }

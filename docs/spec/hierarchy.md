@@ -9,7 +9,7 @@ Tasks nest through `parent_id`, up to 256 levels deep ([TREE-01]). A task and ev
 
 ## Moving
 
-- **[TREE-01]** A task may have up to 256 tasks above it (`MAX_DEPTH`): far beyond any real list, and the depth every read of the tree follows ([TREE-08]). A write that would put a task deeper (a move, an indent, a drop, "Move to…", a new subtask, an import) is refused with "Tasks can be nested at most 256 levels deep." and changes nothing. A deeper tree that arrives by sync is read as [TREE-08] says. Restoring from the Trash and undo put tasks back where they were, unchecked (Q80).
+- **[TREE-01]** A task may have up to 256 tasks above it (`MAX_DEPTH`): far beyond any real list, and the depth every read of the tree follows ([TREE-08]). A write that would put a task deeper (a move, an indent, a drop, "Move to…", a new subtask, an import) is refused with "Tasks can be nested at most 256 levels deep." and changes nothing; a move that leaves a branch no deeper than it was (a reorder, an outdent) is never refused. A deeper tree that arrives by sync is read as [TREE-08] says. Restoring from the Trash, undo and redo are unchecked: they put back rows as a command left them, and a redo after the tree above has grown deeper can leave a task past the limit, read as [TREE-08] says (Q80).
 - **[TREE-02]** Moving a task moves its whole subtree with it.
 - **[TREE-03]** Moving a task into its own subtree (itself or any descendant as the new parent) is rejected.
 - **[TREE-04]** Changing a task's parent is always allowed (subject to [TREE-03]), whatever the view's sort.

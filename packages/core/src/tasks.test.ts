@@ -213,13 +213,6 @@ describe('custom properties', () => {
 });
 
 describe('hierarchy', () => {
-  it('[TREE-01] nesting depth is unlimited', async () => {
-    const t = await testCore();
-    let parent: string | null = null;
-    for (let i = 0; i < 40; i++) parent = await t.task({ title: `level ${i}`, parentId: parent });
-    expect((await row(t, parent!)).depth).toBe(39);
-  });
-
   it('[TREE-02] moving a task moves its whole subtree', async () => {
     const t = await testCore();
     const a = await t.task({ title: 'A' });

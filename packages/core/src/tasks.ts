@@ -220,7 +220,7 @@ export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, to: { par
     if (parentId === id || (await descendantIds(ctx, id)).includes(parentId)) {
       throw new CoreError('A task can’t be moved into its own subtree.');
     }
-    const tooDeep = await depthProblem(ctx, parentId, id);
+    const tooDeep = await depthProblem(ctx, parentId, { id, from: (current.parent_id as string | null) ?? null });
     if (tooDeep) throw new CoreError(tooDeep);
   }
   const moved = ((current.parent_id as string | null) ?? null) !== parentId;
