@@ -66,7 +66,8 @@ describe('tasks_v', () => {
         const schema = { ...s, inherited, properties: s.properties.map((p) => ({ ...p, inherited: props.includes(p.key) })) };
         const child = (await queryTasks(t.ctx, schema)).find((r) => r.title === 'child');
         const carried = fields.filter((f) => child?.[`${f}__from`] === id('parent'));
-        expect(carried, JSON.stringify({ inherited, props })).toEqual(inheritedFieldNames(schema));
+        expect(carried, JSON.stringify({ inherited, props })).toEqual([...inherited, ...props]); // the choice itself, not the owner's answer
+        expect(inheritedFieldNames(schema)).toEqual(carried);
       }
     }
   });
