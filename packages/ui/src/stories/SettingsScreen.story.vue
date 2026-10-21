@@ -20,17 +20,17 @@ const properties: EditableProperty[] = [
 const usage = { tasks: 7, views: ['This week'], optionCounts: { p1: 4, p2: 2, p3: 0 } };
 const views: SettingsViewGroup[] = [
   { name: 'Projects', views: [
-    { id: 'a', name: 'Todo app', summary: 'open · under:"Todo app"', builtin: false, pinned: true, where: 'in the “Projects” group' },
-    { id: 'b', name: 'Garden', summary: 'open · under:"Garden"', builtin: false, pinned: false, where: 'in the “Projects” group' },
+    { id: 'a', name: 'Todo app', summary: 'open · under:"Todo app"', builtin: false, known: false, pinned: true, where: 'in the “Projects” group' },
+    { id: 'b', name: 'Garden', summary: 'open · under:"Garden"', builtin: false, known: false, pinned: false, where: 'in the “Projects” group' },
   ] },
   { name: 'Saved views', views: [
-    { id: 'c', name: 'Deadlines ≤ 7 days', summary: 'open · deadline within next 7d', builtin: false, pinned: true, where: 'in the “Saved views” group' },
+    { id: 'c', name: 'Deadlines ≤ 7 days', summary: 'open · deadline within next 7d', builtin: false, known: false, pinned: true, where: 'in the “Saved views” group' },
   ] },
   { name: 'Built-in', builtin: true, views: [
-    { id: 'i', name: 'Inbox', summary: 'open · inbox · no do · no tags · !someday', builtin: true, pinned: true, where: '⌘1' },
-    { id: 't', name: 'Today', summary: 'open · (do ≤ today | due ≤ today | deadline ≤ today) · by top-level task', builtin: true, pinned: true, where: '⌘2' },
-    { id: 'u', name: 'Upcoming', summary: 'open · do > today · by do date', builtin: true, pinned: true, where: '⌘3' },
-    { id: 'l', name: 'Logbook', summary: 'done', builtin: true, pinned: false },
+    { id: 'i', name: 'Inbox', summary: 'open · inbox · no do · no tags · !someday', builtin: true, known: true, pinned: true, where: '⌘1' },
+    { id: 't', name: 'Today', summary: 'open · (do ≤ today | due ≤ today | deadline ≤ today) · by top-level task', builtin: true, known: true, pinned: true, where: '⌘2' },
+    { id: 'u', name: 'Upcoming', summary: 'open · do > today · by do date', builtin: true, known: true, pinned: true, where: '⌘3' },
+    { id: 'l', name: 'Logbook', summary: 'done', builtin: true, known: true, pinned: false },
   ] },
 ];
 const tags: SettingsTag[] = [

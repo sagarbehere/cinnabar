@@ -1,3 +1,6 @@
+import { builtinViewId } from '@cinnabar/core';
+import { storedRows, writtenElsewhere } from '@cinnabar/core/testing';
+import { SCHEMA } from '@cinnabar/storage';
 import { describe, expect, it } from 'vitest';
 import { createTestStore, selectedKeyOf } from './testing';
 
@@ -60,5 +63,17 @@ describe('Settings (ADR 112)', () => {
     await store.idle();
     expect(order()).not.toContain(errands);
     expect(store.state.settings.selectedViewId).toBe(next);
+  });
+
+  it('[VIEW-02] Settings → Views offers Reset, and Restore in Delete’s words, only for a built-in this version knows (R-176)', async () => {
+    const { store, core } = await createTestStore();
+    const [today] = await storedRows(core, 'view', { id: builtinViewId(core.ctx, 'today') });
+    const later = core.storage.idFromString('a later version’s built-in view');
+    await writtenElsewhere(core, 'view', later, { ...Object.fromEntries(Object.entries(today!).filter(([c]) => c in SCHEMA.view && c !== 'id')), name: 'Waiting' });
+    await store.idle();
+    await store.openSettings('views');
+    const rows = store.settings.views.value.flatMap((g) => g.views);
+    expect(rows.find((v) => v.name === 'Today')).toMatchObject({ builtin: true, known: true });
+    expect(rows.find((v) => v.name === 'Waiting')).toMatchObject({ builtin: true, known: false });
   });
 });

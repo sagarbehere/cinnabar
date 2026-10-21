@@ -59,12 +59,12 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
       <CommandButton v-slot="{ label }" command="view.edit" class="button" :view="selected.id">{{ label }}</CommandButton>
 
       <div class="boxes">
-        <SettingsBox v-if="selected.builtin" title="Reset view">
+        <SettingsBox v-if="selected.known" title="Reset view">
           <p>Puts back the filter, sort and display the app first gave it.</p>
           <template #action><ConfirmButton command="view.reset" label="Reset…" :armed-label="`Reset ${selected.name}`" :subject="selected.id" :view="selected.id" /></template>
         </SettingsBox>
         <SettingsBox title="Delete view">
-          <p>Deletes the view, not its tasks. Can be undone<template v-if="selected.builtin">; “{{ titleOf('view.restoreBuiltins') }}” brings it back</template>.</p>
+          <p>Deletes the view, not its tasks. Can be undone<template v-if="selected.known">; “{{ titleOf('view.restoreBuiltins') }}” brings it back</template>.</p>
           <template #action><ConfirmButton command="view.delete" label="Delete…" :armed-label="`Delete ${selected.name}`" :subject="selected.id" :view="selected.id" /></template>
         </SettingsBox>
       </div>

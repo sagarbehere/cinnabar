@@ -2,7 +2,7 @@
 // and keys ([UI-74]), and what its panels' fields and buttons run. Settings → Properties is
 // `property-settings.ts`; the tag list, which more than Settings shows, is `tag-list.ts`, passed in.
 import type { PropId } from '@cinnabar/filter';
-import { allProperties, chipDefaultNote, groupingOf, propertyForP, viewPlaceText, viewProblems, viewSections, type Schema, type View } from '@cinnabar/core';
+import { allProperties, builtinSeedOf, chipDefaultNote, groupingOf, propertyForP, viewPlaceText, viewProblems, viewSections, type Schema, type View } from '@cinnabar/core';
 import { INHERITABLE_FIELDS } from '@cinnabar/filter';
 import { viewSummary, type EditableProperty, type SettingsSection, type SettingsView, type SettingsViewGroup } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
@@ -37,7 +37,7 @@ function viewsPanel(d: SettingsDeps) {
     const { builtin, sections } = viewSections(state.views, state.groups);
     // Where a view sits: its sidebar group and ⌘ number, or a built-in one's ⌘ number (ADR 068).
     const row = (v: View, place: Parameters<typeof viewPlaceText>[0]): SettingsView => ({
-      id: v.id, name: v.name, summary: viewSummary(viewProblems(s, v)[0], v.filter, s.filter, groupingOf(v)), builtin: v.is_builtin, pinned: v.pinned, where: viewPlaceText(place, d.jumpKey(v.id)),
+      id: v.id, name: v.name, summary: viewSummary(viewProblems(s, v)[0], v.filter, s.filter, groupingOf(v)), builtin: v.is_builtin, known: builtinSeedOf(d.core, v.id) !== undefined, pinned: v.pinned, where: viewPlaceText(place, d.jumpKey(v.id)),
     });
     return [
       ...sections.map((x) => ({ name: x.name, views: x.views.map((v) => row(v, x)) })),

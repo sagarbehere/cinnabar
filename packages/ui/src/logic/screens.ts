@@ -20,6 +20,8 @@ export interface SettingsView {
   /** The filter as the header's pill shows it. */
   summary: string;
   builtin: boolean;
+  /** [VIEW-02] A built-in this version knows: it can be reset, and Restore brings it back (`builtinSeedOf`, R-176). */
+  known: boolean;
   pinned: boolean;
   /** Where it sits in the sidebar: "in the “Projects” group", or its jump key as shown (Mod+2). */
   where?: string | undefined;

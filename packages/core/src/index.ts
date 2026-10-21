@@ -99,6 +99,7 @@ export {
   type ViewPatch,
   viewNeedsRepair,
   viewProblems,
+  builtinSeedOf,
 } from './views';
 export { isDropTarget, matchingIds } from './into-view';
 export { dropRuleSamples, viewRuleCheck, type ViewRuleCheck } from './rule-check';
