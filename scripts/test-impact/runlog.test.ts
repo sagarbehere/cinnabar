@@ -1,9 +1,9 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { join } from 'node:path';
 import { EMPTY_REPORT, resultsFromFile, resultsFromReport, testId } from './runlog';
 import { REPO_ROOT } from '../lib/paths';
+import { testDir } from '../../tests/setup/test-dir';
 
 // ADR 048, Q35: a test that failed and then passed on its retry is recorded as flaky, not passed.
 describe('the run log reads Playwright\'s report', () => {
@@ -55,15 +55,11 @@ describe('the run log reads Playwright\'s report', () => {
 
 describe('a report read from its file (R-166)', () => {
   it('no report: none when its step failed or didn’t run; a step that passed without one throws', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'report-'));
-    try {
-      const path = join(dir, 'e2e.json');
-      expect(resultsFromFile(path, { passed: false })).toEqual([]);
-      expect(() => resultsFromFile(path, { passed: true })).toThrow(/wrote no report/);
-      writeFileSync(path, EMPTY_REPORT); // a skipped step's (the snapshots off macOS): a pass with no tests
-      expect(resultsFromFile(path, { passed: true })).toEqual([]);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+    const dir = testDir('report');
+    const path = join(dir, 'e2e.json');
+    expect(resultsFromFile(path, { passed: false })).toEqual([]);
+    expect(() => resultsFromFile(path, { passed: true })).toThrow(/wrote no report/);
+    writeFileSync(path, EMPTY_REPORT); // a skipped step's (the snapshots off macOS): a pass with no tests
+    expect(resultsFromFile(path, { passed: true })).toEqual([]);
   });
 });

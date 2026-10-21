@@ -3,13 +3,12 @@
 // peer `typescript >= 7` against the root's TypeScript 6 alias), in this process on a free port, with its own
 // better-sqlite3 database in a temporary folder. In front of it, `relayProxy` holds its replies and broadcasts on
 // `hold()`. It admits every owner: the owner gate is `infra/relay`'s, tested on its own (`relay-refusals.test.ts`).
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { installPolyfills } from '@evolu/common/polyfills';
 import { createConsole, createRun, Name, type CreateSqliteDriver, type Port } from '../../infra/relay/node_modules/@evolu/common/dist/src/index.js';
 import { createRelay, createRelayDeps } from '../../infra/relay/node_modules/@evolu/nodejs/dist/src/index.js';
 import { relayProxy } from './relay-proxy';
+import { tempDir } from '../../scripts/lib/temp-dir';
 
 // [SYNC-16] Before any Evolu code, as the real relay does (`infra/relay/relay.ts`): a test that runs only the relay
 // (the browser chaos test) has no replica in Node to install them.
@@ -33,13 +32,13 @@ export interface TestRelay {
 let started = 0;
 
 export async function startTestRelay(): Promise<TestRelay> {
-  const dir = mkdtempSync(join(tmpdir(), 'relay-'));
+  const dir = tempDir('relay');
   const errors: string[] = [];
   // The relay reports what it can't handle on its console; only its errors fail a test.
   const output = { write: ({ method, args }: { method: string; args: readonly unknown[] }) => void (method === 'error' && errors.push(`relay: ${args.map((a) => (typeof a === 'string' ? a : JSON.stringify(a))).join(' ')}`)) };
   const deps = createRelayDeps();
   // The shipping driver, its file in the temporary folder: the relay names its database (`<name>.db`) in its working directory.
-  const createSqliteDriver: CreateSqliteDriver = (name, options) => deps.createSqliteDriver(join(dir, name) as Name, options);
+  const createSqliteDriver: CreateSqliteDriver = (name, options) => deps.createSqliteDriver(join(dir.path, name) as Name, options);
   const run = createRun({ ...deps, createSqliteDriver, console: createConsole({ level: 'warn', output }) });
   // Every owner admitted and within its quota, as `infra/relay`'s gate always answers both (`relayGate`). Without the
   // first, `createRelay` checks no owner at all (a connection naming none is accepted, against [SYNC-15]); without the
@@ -58,7 +57,7 @@ export async function startTestRelay(): Promise<TestRelay> {
       await proxy.close();
       await relay[Symbol.asyncDispose]();
       await run[Symbol.asyncDispose]();
-      rmSync(dir, { recursive: true, force: true });
+      dir[Symbol.dispose]();
     },
   };
 }

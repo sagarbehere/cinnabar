@@ -5,6 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { headersFile, SERVICE_WORKER_PATH, webHeaders } from '../../scripts/lib/csp';
 import { buildFacts } from '../../scripts/lib/build-info';
+import { tempDir, type TempDir } from '../../scripts/lib/temp-dir';
 import { headTags, webManifest } from '../../scripts/lib/web-manifest';
 
 const tokens = readFileSync(new URL('../../packages/ui/tokens.css', import.meta.url), 'utf8');
@@ -38,6 +39,36 @@ const webApp = () =>
     devOptions: { enabled: false },
   });
 
+/**
+ * ADR 163 decision 3: workbox-build writes the unbundled service worker to a folder in the temporary folder and never
+ * removes it. It resolves that folder once, when vite-plugin-pwa first loads it in `closeBundle`; so the build points
+ * the temporary folder at one of its own from its start and removes it after every other step of the build.
+ */
+const workboxTemp = (): Plugin => {
+  let dir: TempDir | undefined;
+  let before: string | undefined;
+  const done = () => {
+    if (!dir) return;
+    if (before === undefined) delete process.env.TMPDIR;
+    else process.env.TMPDIR = before;
+    dir[Symbol.dispose]();
+    dir = undefined;
+  };
+  return {
+    name: 'workbox-temp',
+    apply: 'build',
+    buildStart() {
+      before = process.env.TMPDIR;
+      dir = tempDir('web-build');
+      process.env.TMPDIR = dir.path;
+    },
+    buildEnd(error) {
+      if (error) done(); // a failed build has no closeBundle
+    },
+    closeBundle: { order: 'post', sequential: true, handler: done },
+  };
+};
+
 /** [SYNC-22] Cloudflare Pages reads the build's `_headers` (ADR 147 decision 3); the Mac app ignores it. */
 const hostHeaders = (): Plugin => ({
   name: 'host-headers',
@@ -50,7 +81,7 @@ const hostHeaders = (): Plugin => ({
 export default defineConfig(({ command }) => ({
   // [UI-82] Which build this is (ADR 150): the commit's date and hash, read when building; none on the development server.
   define: { __APP_BUILD__: JSON.stringify(command === 'build' ? buildFacts() : null) },
-  plugins: [vue(), appName(), hostHeaders(), webApp()],
+  plugins: [vue(), appName(), hostHeaders(), webApp(), workboxTemp()],
   clearScreen: false,
   // Tauri expects a fixed port in development. allowedHosts: the VPS serves the dev build to the
   // owner's iPad over Tailscale (https://<machine>.<tailnet>.ts.net), and Vite otherwise refuses

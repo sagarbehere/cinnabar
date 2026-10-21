@@ -2,8 +2,6 @@
 
 Binding, like the spec. The spec says *what* the app does; this says *where* each thing lives and *how* it is done. Change it in the same commit as code that adds, moves or replaces what it describes. It holds no history: reasons are in the ADRs, past findings in `docs/reviews/`.
 
-These are defaults with reasons, not a cage: when a rule gives a worse result in one case, write a local exception (§7) or propose a change.
-
 ## 1. Who owns what
 
 Every concept has one owner. Before writing code: find the concept here, search the code for it, extend the owner. If it doesn't fit, change the owner in the same commit; a concept with no row gets one. *Guard* names the check that fails on a second copy (a signature in `scripts/arch/signatures.ts`, a type, a test); "—" means only the reviewer.
@@ -86,6 +84,7 @@ Every concept has one owner. Before writing code: find the concept here, search 
 | Fixture and seed data | `packages/core/src/seed/`; `packages/filter/src/testing.ts` | `seedFixture`, `seedLarge`, `FIXTURE_TODAY` (a table of instants in `packages/core/src/clock.test.ts` is allowed its dates) | `fixture-date-literal` |
 | Sync tests; the chaos tests (ADR 156) | `tests/sync/harness.ts`; `packages/storage/src/contract.test.ts`; `tests/chaos/` | `twoReplicas`, `replicas`, `settled`, `concurrently`, `offline`/`online` | the operations' coverage test |
 | End-to-end helpers | `tests/e2e/support/` (one module per job) | `goToApp`, `openApp`, the landmarks, `entryRow`, `storedTask`, `syncedChange`, `withHooks` | `e2e-storage`, `e2e-landmark`, `e2e-wait-literal` |
+| Temporary folders (ADR 163) | `scripts/lib/temp-dir.ts` | `tempDir`, `startTestRun`; tests `testDir`, `fileDir` | `temp-dir-by-hand` |
 | Script helpers | `scripts/lib/` | `isCode`, `isTestFile`, `pathKind`, `REPO_ROOT`, `readSources`, `arg`, `changedPaths`, `git()`, `isAncestor`, `commitExists`, `SPEC_ID` | `name-only-outside-lib`, `git-question-outside-lib` |
 | Which tests a change affects | `scripts/test-impact/` | `choose`, `fastSteps`, `DOCS_CHECKS`, the tier lock, `testKey`, `resultsFromFile` | its tests, `test-key-by-hand` |
 | Architecture checks; the review gate; the agent's guard | `scripts/arch/`; `scripts/review/` | `arch:check`, `review:record`, `guard.mjs` | their tests |

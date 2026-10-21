@@ -116,7 +116,7 @@ function createNodeEvoluDeps(dir: string, o: { isolated?: boolean; failWrites?: 
 }
 
 export interface OpenEvoluNodeOptions extends OpenEvoluOptions {
-  /** Directory for the database file. */
+  /** Directory for the database file. Instances that aren't `isolated` share the process's shared worker, and the first one's directory. */
   dir: string;
   /** Keep the database in memory (tests). */
   memoryOnly?: boolean;

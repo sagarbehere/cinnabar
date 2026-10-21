@@ -1,9 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { browserNote, browsersFor, parseLaunches } from './browsers';
+import { testDir } from '../../tests/setup/test-dir';
 
 // ADR 067: the tiers launch their browsers before their end-to-end steps.
 
@@ -42,16 +40,12 @@ describe('the browser check before end-to-end steps (ADR 067)', () => {
   });
 
   it('the check itself fails a browser that isn’t installed, naming the missing executable', () => {
-    const empty = mkdtempSync(join(tmpdir(), 'no-browsers-'));
-    try {
-      const r = spawnSync('npx', ['tsx', 'scripts/check-browsers.ts', process.cwd(), 'chromium'], {
-        encoding: 'utf8', env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: empty },
-      });
-      expect(r.status).toBe(1);
-      const [launch] = parseLaunches(['chromium'], r);
-      expect(launch?.error).toMatch(/Executable doesn't exist at .*no-browsers-/);
-    } finally {
-      rmSync(empty, { recursive: true, force: true });
-    }
+    const empty = testDir('no-browsers');
+    const r = spawnSync('npx', ['tsx', 'scripts/check-browsers.ts', process.cwd(), 'chromium'], {
+      encoding: 'utf8', env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: empty },
+    });
+    expect(r.status).toBe(1);
+    const [launch] = parseLaunches(['chromium'], r);
+    expect(launch?.error).toMatch(/Executable doesn't exist at .*no-browsers-/);
   });
 });

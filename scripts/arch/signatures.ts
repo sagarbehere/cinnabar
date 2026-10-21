@@ -477,6 +477,13 @@ export const SIGNATURES: Signature[] = [
     owner: 'core reads, storedRows() for rules about rows, writtenElsewhere()/storedAs() for rows from elsewhere, in packages/core/src/testing.ts (ADR 049, ADR 120)', includeTests: true,
   },
   {
+    // ADR 163 (B-33): a temporary folder has one maker, which removes it when disposed; a test's goes with the test or its file.
+    // The forms: Node's `mkdtemp`, `mkdtempSync` and `mkdtempDisposable(Sync)`, called from `node:fs` or `node:fs/promises`.
+    id: 'temp-dir-by-hand', pattern: /\bmkdtemp(?:Sync|Disposable|DisposableSync)?\s*\(/, scope: EVERYTHING,
+    allowed: ['scripts/lib/temp-dir.ts', ...CHECKER], includeTests: true,
+    owner: 'tempDir (`using`) in scripts/lib/temp-dir.ts; in a test testDir or fileDir from tests/setup/test-dir.ts (ADR 163)',
+  },
+  {
     // R-103: the reference day has one owner. Instants on that day (`'2026-09-27T08:00:00.000Z'`) stay literal: a stored time, not the
     // day. Allowed: the seed's dataset, whose dates are written out as the mocks and the spec's examples show them, and the clock's own
     // tests, a table of instants and zones in which a date is an example, not the fixture's day.

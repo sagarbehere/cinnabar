@@ -1,7 +1,15 @@
-// ADR 042: Playwright's global setup and teardown for recording the coverage map.
+// Playwright's global setup and teardown: the run's own temporary folder (ADR 163) and recording the coverage map (ADR 042).
+import { startTestRun } from '../lib/temp-dir';
 import { finishRecording, startRecording } from './record';
 
 export default function globalSetup(): () => void {
+  const finishRun = startTestRun();
   startRecording();
-  return finishRecording; // run as the global teardown
+  return () => {
+    try {
+      finishRecording();
+    } finally {
+      finishRun();
+    }
+  };
 }

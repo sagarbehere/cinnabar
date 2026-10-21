@@ -164,6 +164,7 @@
 | [160](160-device-local-state-has-one-catalogue-of-readers.md) | Device-local state has one catalogue of readers; the relay and the pause are one value (R-142, R-181) | accepted |
 | [161](161-the-full-run-records-the-coverage-map-when-it-ages.md) | The full run records the coverage map when it is ten commits old (R-194) | accepted |
 | [162](162-the-tests-run-on-the-relay-that-ships.md) | The sync and chaos tests run on the relay that ships (R-196) | accepted |
+| [163](163-a-test-run-owns-its-temporary-folder.md) | A test run owns its temporary folder, and a test's folder has one maker (B-33) | accepted |
 
 ## Rules
 

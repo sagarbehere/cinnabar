@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { gitLines } from '../lib/git';
 import { parseDiff, testFiles, workspaceExports } from './gather';
 import { REPO_ROOT } from '../lib/paths';
+import { testDir } from '../../tests/setup/test-dir';
 
 describe('reading git diff -U0 (ADR 042)', () => {
   it('files, statuses and hunks with their old and new lines', () => {
@@ -47,27 +48,20 @@ describe('the specs the chooser knows (review F1 of 1c15825)', () => {
 
 describe('the map’s age (R-90, R-166)', () => {
   it('counts commits behind HEAD; a commit off the branch, or one git no longer holds, is null, not a crash', async () => {
-    const { mkdtempSync, rmSync } = await import('node:fs');
-    const { tmpdir } = await import('node:os');
-    const { join } = await import('node:path');
     const { git } = await import('../lib/git');
     const { mapAge } = await import('./gather');
-    const repo = mkdtempSync(join(tmpdir(), 'map-age-'));
-    try {
-      git(['init', '-q'], { cwd: repo });
-      const commit = (m: string) => {
-        git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', m], { cwd: repo });
-        return git(['rev-parse', 'HEAD'], { cwd: repo });
-      };
-      const a = commit('a');
-      commit('b');
-      const branch = git(['branch', '--show-current'], { cwd: repo });
-      git(['checkout', '-q', '--orphan', 'other'], { cwd: repo });
-      const off = commit('off');
-      git(['checkout', '-q', branch], { cwd: repo });
-      expect([mapAge(repo, a), mapAge(repo, off), mapAge(repo, '0000000000000000000000000000000000000001')]).toEqual([1, null, null]);
-    } finally {
-      rmSync(repo, { recursive: true, force: true });
-    }
+    const repo = testDir('map-age');
+    git(['init', '-q'], { cwd: repo });
+    const commit = (m: string) => {
+      git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', m], { cwd: repo });
+      return git(['rev-parse', 'HEAD'], { cwd: repo });
+    };
+    const a = commit('a');
+    commit('b');
+    const branch = git(['branch', '--show-current'], { cwd: repo });
+    git(['checkout', '-q', '--orphan', 'other'], { cwd: repo });
+    const off = commit('off');
+    git(['checkout', '-q', branch], { cwd: repo });
+    expect([mapAge(repo, a), mapAge(repo, off), mapAge(repo, '0000000000000000000000000000000000000001')]).toEqual([1, null, null]);
   });
 });

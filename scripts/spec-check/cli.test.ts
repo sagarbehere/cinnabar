@@ -1,16 +1,15 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { git } from '../lib/git';
+import { fileDir } from '../../tests/setup/test-dir';
 
 // The commit-msg hook end to end (ADR 046, Q21): `spec:check --message-file` reads the message git
 // wrote and judges the staged change strictly. In a throwaway repository with one staged app file.
-const repo = mkdtempSync(join(tmpdir(), 'spec-check-cli-'));
+const repo = fileDir('spec-check-cli');
 const script = join(import.meta.dirname, '../spec-check.ts');
 const tsx = join(import.meta.dirname, '../../node_modules/.bin/tsx');
-afterAll(() => rmSync(repo, { recursive: true, force: true }));
 
 function hook(message: string): number | null {
   writeFileSync(join(repo, 'MSG'), message);

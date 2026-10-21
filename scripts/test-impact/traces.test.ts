@@ -1,10 +1,10 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, utimesSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, readdirSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { keepTraces, keptTracePath, pruneTraces, traceCost, tracesFromReport } from './traces';
+import { testDir } from '../../tests/setup/test-dir';
 
-const tmp = () => mkdtempSync(join(tmpdir(), 'traces-'));
+const tmp = () => testDir('traces');
 const report = (trace: string) => JSON.stringify({
   suites: [{
     title: 'today.spec.ts',

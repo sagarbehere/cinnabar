@@ -8,11 +8,16 @@
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import type * as Playwright from '@playwright/test';
+import { tempDir } from './lib/temp-dir';
 import type { Browser, Launch } from './test-impact/browsers';
 
 const [checkout, ...browsers] = process.argv.slice(2) as [string, ...Browser[]];
 const playwright = createRequire(join(checkout, 'package.json'))('@playwright/test') as typeof Playwright;
 const launches: Launch[] = [];
+// A launch that fails before finding its browser leaves the profile and artifacts folders Playwright made first (ADR 163):
+// they go in a folder of the check's own, removed before it exits.
+const dir = tempDir('browser-check');
+process.env.TMPDIR = dir.path;
 for (const browser of browsers) {
   try {
     await (await playwright[browser].launch()).close();
@@ -22,4 +27,5 @@ for (const browser of browsers) {
   }
 }
 console.log(JSON.stringify(launches));
+dir[Symbol.dispose]();
 process.exit(launches.every((l) => l.error === undefined) ? 0 : 1);

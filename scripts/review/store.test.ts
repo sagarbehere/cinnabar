@@ -1,13 +1,13 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { git } from '../lib/git';
 import { loadReview, logReview, pushBase, rangeHash, rangeMessages, rangePaths, readReviewLog, saveReview } from './store';
+import { fileDir } from '../../tests/setup/test-dir';
 
 // Throwaway repositories: a bare "origin" and a working clone with no hooks installed.
-const root = mkdtempSync(join(tmpdir(), 'review-store-'));
+const root = fileDir('review-store');
 const origin = join(root, 'origin.git');
 const work = join(root, 'work');
 const run = (cwd: string, ...args: string[]) => git(['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.hooksPath=/dev/null', ...args], { cwd, raw: true });
@@ -28,7 +28,6 @@ beforeAll(() => {
   commit('packages/core/src/a.ts', 'export const a = 2;\n', 'fix: a\n\nreview-deferred: F1 — covered by R-15');
   process.env.TEST_IMPACT_DIR = join(root, 'impact');
 });
-afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 describe('what review:record and the pre-push hook look at (ADR 047)', () => {
   it('both hash the same diff: record from the upstream, the hook from the remote commit git hands it', () => {

@@ -1,0 +1,74 @@
+/**
+ * Temporary folders (ADR 163): the one maker of a folder, and a test run's own temporary folder, which must be
+ * empty when the run ends. Tests take theirs through `tests/setup/test-dir.ts`.
+ */
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+/** A folder removed, with everything in it, when disposed (`using`). */
+export interface TempDir extends Disposable {
+  readonly path: string;
+}
+
+/** A new folder `cinnabar-<name>-*` in the temporary folder. */
+export function tempDir(name: string): TempDir {
+  const path = mkdtempSync(join(tmpdir(), `cinnabar-${name}-`));
+  return { path, [Symbol.dispose]: () => rmSync(path, { recursive: true, force: true }) };
+}
+
+/** The variables Node and the tools read for the temporary folder (`os.tmpdir()` reads them on every call). */
+const TEMP_VARS = ['TMPDIR', 'TMP', 'TEMP'] as const;
+
+/**
+ * What tools keep in the temporary folder on purpose, reused between their runs: tsx's cache (`tsx-<uid>`) and Node's
+ * compile cache, which tsx turns on. In a run's folder they are made again once per run, and removed with it unreported.
+ */
+const TOOL_CACHES: readonly RegExp[] = [/^tsx-\d+$/, /^node-compile-cache$/];
+
+/** The process of a run folder, from its name (`cinnabar-run-<pid>-*`); null for any other folder. */
+export function runFolderPid(folder: string): number | null {
+  const m = /^cinnabar-run-(\d+)-/.exec(folder);
+  return m ? Number(m[1]) : null;
+}
+
+/** Whether a process is running: signal 0 checks without signalling; EPERM is another user's process, running. */
+export function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
+/** The run folders among `folders` whose process is gone: a killed run's, which the next run removes. */
+export function deadRunFolders(folders: readonly string[], running: (pid: number) => boolean = isRunning): string[] {
+  return folders.filter((f) => {
+    const pid = runFolderPid(f);
+    return pid !== null && pid !== process.pid && !running(pid);
+  });
+}
+
+/**
+ * ADR 163 decision 1: removes the folders of runs whose process is gone, makes this run's own temporary folder and
+ * points the temporary-folder variables at it, so the workers, browsers and processes the run starts inherit it.
+ * The returned `finish` puts the variables back and removes the folder; it throws, naming them, if anything but a
+ * tool's cache was left in it.
+ */
+export function startTestRun(): () => void {
+  const outer = tmpdir();
+  for (const f of deadRunFolders(readdirSync(outer))) rmSync(join(outer, f), { recursive: true, force: true });
+  const dir = mkdtempSync(join(outer, `cinnabar-run-${process.pid}-`));
+  const before = TEMP_VARS.map((v) => [v, process.env[v]] as const);
+  for (const v of TEMP_VARS) process.env[v] = dir;
+  return () => {
+    for (const [v, value] of before) {
+      if (value === undefined) delete process.env[v];
+      else process.env[v] = value;
+    }
+    const left = readdirSync(dir).filter((f) => !TOOL_CACHES.some((c) => c.test(f))).sort();
+    rmSync(dir, { recursive: true, force: true });
+    if (left.length) throw new Error(`The run left ${left.length} in its temporary folder (ADR 163), removed now: ${left.join(', ')}`);
+  };
+}

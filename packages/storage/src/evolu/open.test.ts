@@ -1,7 +1,6 @@
-import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
+import { testDir } from '../../../../tests/setup/test-dir';
 import { openEvoluNode } from './node';
 import { isRecoveryPhrase } from './open';
 
@@ -10,7 +9,7 @@ describe('opening Evolu', () => {
     const inMemory = await openEvoluNode({ appName: 'lasting-memory', dir: tmpdir(), memoryOnly: true });
     onTestFinished(inMemory.dispose);
     expect(inMemory.lastingStorage).toBe(false);
-    const inFile = await openEvoluNode({ appName: 'lasting-file', dir: mkdtempSync(join(tmpdir(), 'lasting-')) });
+    const inFile = await openEvoluNode({ appName: 'lasting-file', dir: testDir('lasting'), isolated: true }); // its own shared worker, so its own folder
     onTestFinished(inFile.dispose);
     expect(inFile.lastingStorage).toBe(true);
   });

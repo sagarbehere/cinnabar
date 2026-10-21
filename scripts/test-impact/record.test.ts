@@ -1,25 +1,24 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ImpactMap } from './choose';
 import { mapFile, pendingMapFile } from './paths';
 import { discardMap, finishRecording, newWorkerCoverage, promoteMap, recordTest, recordWorker, startRecording } from './record';
 import { REPO_ROOT } from '../lib/paths';
+import { testDir } from '../../tests/setup/test-dir';
 
 // ADR 048, decision 6: the map is replaced only by a run whose end-to-end step passed; tests that
 // share a line keep separate coverage; unreadable source maps are listed.
 
 let dir: string;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'impact-'));
+  dir = testDir('impact');
   process.env.TEST_IMPACT_DIR = dir;
   process.env.TEST_IMPACT_RECORD = '1';
 });
 afterEach(() => {
   delete process.env.TEST_IMPACT_DIR;
   delete process.env.TEST_IMPACT_RECORD;
-  rmSync(dir, { recursive: true, force: true });
 });
 
 const OLD: ImpactMap = { commit: 'old', recordedAt: '2026-10-01T00:00:00Z', machine: 'mac', tests: [], mappable: {} };

@@ -1,8 +1,8 @@
 // ADR 042: what the chooser needs, from git and the cache: the changes since the map's commit (the
 // working tree, staged or not, new files included), the map and its age, the test sources, and what
 // each spec loads in Node (ADR 058).
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
-import { hostname, tmpdir } from 'node:os';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { hostname } from 'node:os';
 import { join, posix } from 'node:path';
 import { changedPaths, git, isAncestor, treeExists } from '../lib/git';
 import { lastPassedTree } from './analysis';
@@ -11,6 +11,7 @@ import { notYetPassed, type ChooseInput, type FileChange, type Hunk, type Impact
 import { nodeClosure, type PackageExports } from './imports';
 import { mapFile } from './paths';
 import { E2E_HELPER_GLOB, E2E_SPEC_GLOB, isE2eSpec, readSources } from '../lib/paths';
+import { tempDir } from '../lib/temp-dir';
 
 export function readMap(): ImpactMap | null {
   if (!existsSync(mapFile())) return null;
@@ -59,16 +60,11 @@ export function parseDiff(diff: string): FileChange[] {
  * same code, which is how the background run finds the fast run of its commit (escapes, ADR 042).
  */
 function workingTree(repo: string): string {
-  const dir = mkdtempSync(join(tmpdir(), 'impact-index-'));
-  const index = join(dir, 'index');
-  try {
-    const env = { GIT_INDEX_FILE: index };
-    git(['read-tree', 'HEAD'], { cwd: repo, env });
-    git(['add', '-A'], { cwd: repo, env });
-    return git(['write-tree'], { cwd: repo, env });
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+  using dir = tempDir('impact-index');
+  const env = { GIT_INDEX_FILE: join(dir.path, 'index') };
+  git(['read-tree', 'HEAD'], { cwd: repo, env });
+  git(['add', '-A'], { cwd: repo, env });
+  return git(['write-tree'], { cwd: repo, env });
 }
 
 /**

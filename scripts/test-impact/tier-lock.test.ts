@@ -1,9 +1,9 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { acquireFullRunLock, FULL_RUN_PID_ENV, holder, lockState, releaseIfMine, runningFullRun, waitForFullRun } from './tier-lock';
 import { REPO_ROOT } from '../lib/paths';
+import { testDir } from '../../tests/setup/test-dir';
 
 // ADR 065: the two test tiers don't run at the same time on one machine.
 
@@ -81,7 +81,7 @@ describe('taking the lock (ADR 065)', () => {
   const before = process.env.TEST_IMPACT_DIR;
   const pidBefore = process.env[FULL_RUN_PID_ENV];
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), 'tier-lock-'));
+    dir = testDir('tier-lock');
     process.env.TEST_IMPACT_DIR = dir;
   });
   afterEach(() => {

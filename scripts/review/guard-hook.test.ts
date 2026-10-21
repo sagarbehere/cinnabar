@@ -1,14 +1,13 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { testDir } from '../../tests/setup/test-dir';
 
 // The hook as Claude Code runs it: the tool call as JSON on stdin, exit 2 to refuse. The full run's lock
 // is read from a folder of the test's own (TEST_IMPACT_DIR), never the machine's.
 let dir = '';
-beforeEach(() => void (dir = mkdtempSync(join(tmpdir(), 'guard-hook-'))));
-afterEach(() => rmSync(dir, { recursive: true, force: true }));
+beforeEach(() => void (dir = testDir('guard-hook')));
 
 const hook = (command: string) =>
   spawnSync('node', ['scripts/review/guard-hook.mjs'], { input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }), env: { ...process.env, TEST_IMPACT_DIR: dir }, encoding: 'utf8' });

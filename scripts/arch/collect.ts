@@ -5,8 +5,7 @@
  * signatures. A tool that fails to run is an error, never an empty result.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { add, overBy, type Counts } from './baseline';
 import { isSpecTest, readPaths, readSources, specTestPaths } from '../lib/paths';
@@ -16,6 +15,7 @@ import { e2eOnlyIds, filesAtHead, leftE2eOnly, type LeftE2eOnly, type SpecTree }
 import { scanFile, suppressions, type Hit } from './scan';
 import { SIGNATURES } from './signatures';
 import { TYPE_AWARE_ONLY } from '../../eslint.arch.config.js';
+import { tempDir } from '../lib/temp-dir';
 
 /**
  * Rules only the full run checks (ADR 122): verify:fast sets `ARCH_FAST=1`, and eslint.arch.config.js
@@ -79,21 +79,17 @@ function depcruise(repo: string, counts: Counts): void {
 export const JSCPD_IGNORE = ['**/node_modules/**', '**/dist/**', '**/generated/**', '**/__snapshots__/**', '**/*.json', '**/*.md', '**/src-tauri/target/**'];
 
 function jscpd(repo: string, counts: Counts): void {
-  const dir = mkdtempSync(join(tmpdir(), 'arch-jscpd-'));
-  try {
-    tool(repo, [
-      'jscpd', 'packages', 'apps', 'scripts', 'tests', '--min-lines', '8', '--min-tokens', '60', '--silent',
-      '--ignore', JSCPD_IGNORE.join(','),
-      '--reporters', 'json', '--output', dir,
-    ], 'stdout');
-    const report = JSON.parse(readFileSync(join(dir, 'jscpd-report.json'), 'utf8')) as {
-      duplicates: { firstFile: { name: string; start: number; end: number }; secondFile: { name: string; start: number; end: number } }[];
-    };
-    for (const d of report.duplicates) {
-      for (const side of [d.firstFile, d.secondFile]) add(counts, 'dup/jscpd', side.name, side.end - side.start + 1);
-    }
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
+  using dir = tempDir('arch-jscpd');
+  tool(repo, [
+    'jscpd', 'packages', 'apps', 'scripts', 'tests', '--min-lines', '8', '--min-tokens', '60', '--silent',
+    '--ignore', JSCPD_IGNORE.join(','),
+    '--reporters', 'json', '--output', dir.path,
+  ], 'stdout');
+  const report = JSON.parse(readFileSync(join(dir.path, 'jscpd-report.json'), 'utf8')) as {
+    duplicates: { firstFile: { name: string; start: number; end: number }; secondFile: { name: string; start: number; end: number } }[];
+  };
+  for (const d of report.duplicates) {
+    for (const side of [d.firstFile, d.secondFile]) add(counts, 'dup/jscpd', side.name, side.end - side.start + 1);
   }
 }
 

@@ -95,9 +95,9 @@ describe('ownership signatures (ADR 046)', () => {
     expect(r.exceptions.map((h) => h.line)).toEqual([3]);
   });
 
-  it('look in core test files only for the suppression rules, storage, the command context, the fixture date, stacked and detached doc comments and test names', () => {
+  it('look in core test files only for the suppression rules, storage, the command context, the fixture date, stacked and detached doc comments, test names and temporary folders', () => {
     const ids = signaturesFor('packages/core/src/x.test.ts', SIGNATURES).map((s) => s.id);
-    expect(ids.sort()).toEqual(['command-context-by-hand', 'detached-doc-comment', 'exception-without-reason', 'fixture-date-literal', 'stacked-doc-comment', 'suppression-without-reason', 'test-name-apostrophe', 'test-storage']);
+    expect(ids.sort()).toEqual(['command-context-by-hand', 'detached-doc-comment', 'exception-without-reason', 'fixture-date-literal', 'stacked-doc-comment', 'suppression-without-reason', 'temp-dir-by-hand', 'test-name-apostrophe', 'test-storage']);
   });
 
   it('the app and ui never call storage.query or storage.mutate, with or without type arguments (R-15)', () => {
@@ -1081,10 +1081,10 @@ describe('periodic architecture reviews (ADR 046)', async () => {
   });
 
   it('reads the newest review report, or none (ADR 065)', async () => {
-    const { mkdirSync, mkdtempSync, writeFileSync } = await import('node:fs');
+    const { mkdirSync, writeFileSync } = await import('node:fs');
     const { join } = await import('node:path');
-    const { tmpdir } = await import('node:os');
-    const repo = mkdtempSync(join(tmpdir(), 'reviews-'));
+    const { testDir } = await import('../../tests/setup/test-dir');
+    const repo = testDir('reviews');
     mkdirSync(join(repo, 'docs/reviews'), { recursive: true });
     expect(lastReport(repo)).toBeNull();
     writeFileSync(join(repo, 'docs/reviews/2026-09-01-architecture-review.md'), 'old');
@@ -1094,10 +1094,10 @@ describe('periodic architecture reviews (ADR 046)', async () => {
   });
 
   it('both reports read the open findings from the newest report: paused, then due once they are done (ADR 065)', async () => {
-    const { mkdirSync, mkdtempSync, writeFileSync } = await import('node:fs');
+    const { mkdirSync, writeFileSync } = await import('node:fs');
     const { join } = await import('node:path');
-    const { tmpdir } = await import('node:os');
-    const repo = mkdtempSync(join(tmpdir(), 'reviews-'));
+    const { testDir } = await import('../../tests/setup/test-dir');
+    const repo = testDir('reviews');
     mkdirSync(join(repo, 'docs/reviews'), { recursive: true });
     const file = join(repo, 'docs/reviews/2026-10-01-architecture-review.md');
     writeFileSync(file, ['#### R-01 One', '- **Status:** done.', '#### R-02 Two', '- **Status:** in progress.'].join('\n'));

@@ -1,13 +1,12 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { regenerate } from './generated';
+import { testDir } from '../../tests/setup/test-dir';
 
 describe('generated files (R-91)', () => {
   let dir = '';
-  beforeEach(() => void (dir = mkdtempSync(join(tmpdir(), 'generated-'))));
-  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+  beforeEach(() => void (dir = testDir('generated')));
 
   it('with check, a changed or missing file is stale and nothing is written; without, both are written', async () => {
     const same = join(dir, 'same.md'), changed = join(dir, 'changed.md'), missing = join(dir, 'missing.md');

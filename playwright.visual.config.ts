@@ -9,6 +9,7 @@ const port = Number(process.env.VISUAL_PORT ?? DEFAULT_PORTS.visual);
 
 export default defineConfig({
   testDir: VISUAL_DIR,
+  globalSetup: './tests/setup/run-folder.ts', // ADR 163: the run's own temporary folder, empty at its end
   // ADR 079: the stories share nothing, so they run in parallel (75 s on one worker, 15 s on seven, measured).
   fullyParallel: true,
   // Its own output folder: Playwright clears it on start, and the full run reads the end-to-end step's

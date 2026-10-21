@@ -1,6 +1,5 @@
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
-import { appendFileSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
@@ -10,6 +9,7 @@ import { mod } from './support/keys';
 import { EMPTY_APP, expect, test } from './support/fixtures';
 import { settings, sidebar } from './support/landmarks';
 import { DEFAULT_PORTS } from './support/server';
+import { tempDir, type TempDir } from '../../scripts/lib/temp-dir';
 
 // [UI-39] The web build launches offline after the first visit (ADR 147 decision 4); [UI-81] a new version waits for the person. Its own production build and
 // preview server, since the development server has no service worker; Chromium only, once (the build takes a while).
@@ -19,13 +19,15 @@ test.use({ serviceWorkers: 'allow' });
 // Beside the run's own server (E2E_PORT: verify:fast's default, the full run's own), so two runs at once don't share it.
 const PORT = Number(process.env.E2E_PORT ?? DEFAULT_PORTS.e2e) + 20;
 const ORIGIN = `http://localhost:${PORT}`;
+let out: TempDir | undefined;
 let outDir = '';
 let server: ChildProcess | undefined;
 
 test.beforeAll(async ({ browserName }) => {
   if (browserName !== 'chromium') return;
   test.setTimeout(240_000);
-  outDir = mkdtempSync(join(tmpdir(), 'cinnabar-web-'));
+  out = tempDir('web');
+  outDir = out.path;
   execFileSync('npx', ['vite', 'build', '--outDir', outDir, '--emptyOutDir'], { cwd: 'apps/app', stdio: 'ignore', env: { ...process.env, NODE_ENV: 'production' } });
   server = spawn('npx', ['vite', 'preview', '--outDir', outDir, '--port', String(PORT), '--strictPort'], { cwd: 'apps/app', stdio: 'ignore' });
   await expect.poll(() => fetch(ORIGIN).then((r) => r.ok, () => false), { timeout: 30_000 }).toBe(true);
@@ -33,7 +35,7 @@ test.beforeAll(async ({ browserName }) => {
 
 test.afterAll(() => {
   server?.kill();
-  if (outDir) rmSync(outDir, { recursive: true, force: true });
+  out?.[Symbol.dispose]();
 });
 
 test('[UI-39] the web build installs as an app and launches offline after the first visit', async ({ page, context, browserName }) => {
