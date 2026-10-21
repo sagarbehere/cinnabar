@@ -1,6 +1,6 @@
 # 143. How the sync status shows: quiet when well, one status for every lost connection
 
-- Status: **accepted (by owner, 2026-10-18, in conversation)**: of the options rendered, footer B (quiet when well), Settings layout 1 (the status as the first row); one status for offline, unreachable and refused; a 5-second wait; the status opens Settings → Sync; then, of three ways to fit the words beside the footer's icons, shorter words (A); decision 5 amended by ADR 145 (the switch first, Stop in a box)
+- Status: **accepted (by owner, 2026-10-18, in conversation)**: of the options rendered, footer B (quiet when well), Settings layout 1 (the status as the first row); one status for offline, unreachable and refused; a 5-second wait; the status opens Settings → Sync; then, of three ways to fit the words beside the footer's icons, shorter words (A); decision 5 amended by ADR 145 (the switch first, Stop in a box); decision 1 amended 2026-10-21 by the owner's Q83 (`docs/reviews/2026-10-20-decisions.md`, chosen from renders): every state shown without words has its own shape
 - Date: 2026-10-18
 - Amends: ADR 137 decision 6 (offline is no longer its own status); ADR 142 decision 1 (its status covers being offline too)
 
@@ -13,6 +13,7 @@ Evolu's advice for its status: show nothing while syncing or synced (an indicato
 ## Decision
 
 1. **The footer is quiet while all is well:** a dot alone while syncing, synced or local only; the dot and short words when the person needs to know something (the connection is lost, a problem, paused). The full words are the dot's tooltip and its accessible name. The short words fit beside the footer's three icons, about 95 pixels at the sidebar's width: "Can’t reach relay", "Relay full", "Update needed", "Changes refused", "Can’t store data", "Sync problem", "Change skipped" (rather than giving them a line of their own, or moving the icons up beside *New view*). Dots differ in shape as well as colour (filled while connected, a ring while not syncing on purpose), so colour is never the only cue.
+   - **The dot's shapes** (Q83, R-182): a ring for local only and paused, a ring with a dot in it for syncing (not animated), a filled dot for synced and for a problem; colour adds the rest (accent, green, amber). The states shown without words differ by shape, so colour is never the only cue (`SYNC_DOT_SHAPE`, `packages/ui/src/logic/sync-dot.ts`).
 2. **One status for every lost connection:** offline, the relay down, or refusing this account all read "Can’t reach the relay, or it refused this account" (short: "Can’t reach relay"). There is no separate *Offline*.
 3. **It waits 5 seconds:** a connection lost for less reads as syncing.
 4. **The status is a button:** a click, a tap, Enter, or *Sync status* in the palette opens Settings → Sync, where the full words are.

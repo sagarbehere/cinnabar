@@ -25,6 +25,9 @@ export const SYNC_LOCAL = syncShown({ relay: null, paused: false, status: { stat
 /** [UI-76] [UI-77] A device whose relay is out of reach, last synced two hours ago. */
 export const SYNC_LOST = syncShown({ relay: 'wss://sync.example.com', paused: false, status: { state: 'lost', since: 0, syncedAt: 0 }, now: 60_000, ago: () => '2h ago' });
 
+/** [UI-76] A device exchanging changes. */
+export const SYNC_SYNCING = syncShown({ relay: 'wss://sync.example.com', paused: false, status: { state: 'syncing', syncedAt: null }, now: 0, ago: () => '5m ago' });
+
 /** [UI-76] A device in sync. */
 export const SYNC_SYNCED = syncShown({ relay: 'wss://sync.example.com', paused: false, status: { state: 'synced', syncedAt: 0 }, now: 0, ago: () => '5m ago' });
 

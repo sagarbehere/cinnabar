@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import Sidebar from '../components/Sidebar.vue';
 import ThemePair from './ThemePair.vue';
-import { SYNC_LOCAL as LOCAL, SYNC_LOST, SYNC_SYNCED } from './sample';
+import { SYNC_LOCAL as LOCAL, SYNC_LOST, SYNC_PAUSED, SYNC_SYNCED, SYNC_SYNCING } from './sample';
 
 const builtin = [
   { id: 'inbox', name: 'Inbox', icon: 'inbox', tone: 'acc', count: 3 },
@@ -25,6 +25,12 @@ const groups = [{ id: 'saved', name: 'Saved views', views: [{ id: 's1', name: 'D
     </Variant>
     <Variant title="trash open, with a count">
       <ThemePair height="620px"><Sidebar :builtin="[...builtin]" :groups="groups" :active-id="null" :sync="LOCAL" :trash-count="12" screen="trash" style="height: 100%" /></ThemePair>
+    </Variant>
+    <Variant title="sync: each state's dot (local only, syncing, synced, paused)">
+      <ThemePair height="160px"><Sidebar :builtin="[]" :groups="[]" active-id="today" :sync="LOCAL" style="height: 100%" /></ThemePair>
+      <ThemePair height="160px"><Sidebar :builtin="[]" :groups="[]" active-id="today" :sync="SYNC_SYNCING" style="height: 100%" /></ThemePair>
+      <ThemePair height="160px"><Sidebar :builtin="[]" :groups="[]" active-id="today" :sync="SYNC_SYNCED" style="height: 100%" /></ThemePair>
+      <ThemePair height="160px"><Sidebar :builtin="[]" :groups="[]" active-id="today" :sync="SYNC_PAUSED" style="height: 100%" /></ThemePair>
     </Variant>
   </Story>
 </template>

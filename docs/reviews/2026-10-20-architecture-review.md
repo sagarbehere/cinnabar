@@ -918,7 +918,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** none.
 
 #### R-182 *Syncing* and *Synced* differ by colour alone
-- **Status:** open
+- **Status:** done, 2026-10-21: Q83: *Syncing* is a ring with a dot in it (`SYNC_DOT_SHAPE`, `packages/ui/src/logic/sync-dot.ts`; `SyncDot.vue`); [UI-76] and ADR 143 decision 1 say so. Tests: `sync-dot.test.ts` (the states shown without words have distinct shapes); the sidebar story's snapshots of each state.
 - **Reviewers:** S-11.
 - **Severity:** minor.
 - **Evidence:** ADR 143 (`docs/adr/143-how-the-sync-status-shows.md:15`) and [UI-76] (`docs/spec/ui.md:104`): colour is never the only cue. `packages/ui/src/components/SyncDot.vue:27-33` draws both as filled dots; neither has short words (`packages/core/src/sync-status.ts:52-54`); the words exist only as the tooltip and the accessible name.
