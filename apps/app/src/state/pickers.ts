@@ -1,7 +1,7 @@
 // The pickers (ADR 112): what each one lists, loaded when it opens and by the refresh while it is
 // open (R-11), and what a pick runs: the command its kind names, on the target it was opened for (ADR 055, ADR 064).
 import { DATE_FIELD_COMMANDS, DURATION_EXAMPLE, findProperty, moveToTargets, paletteTasks, parseDateInput, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema } from '@cinnabar/core';
-import { builtinName, isDateField, startOfNextWeek, type PropId, type TaskRow } from '@cinnabar/filter';
+import { builtinName, isDateField, startOfNextWeek, type DateField, type PropId, type TaskRow } from '@cinnabar/filter';
 import { formatDayDate, tagPickerItems, THEME_CHOICES, typedValueItems, type PickerItem, type PickValue, type ThemePreference } from '@cinnabar/ui/logic';
 import type { ComputedRef, ShallowRef } from 'vue';
 import type { QueueRun, JobRun, Runner } from '../runner';
@@ -13,6 +13,8 @@ import type { OnRefresh } from './loading';
 /** R-161: what each picker's items pick (`PickValue`'s kinds); its builder lists only these, and its pick reads only these. */
 type Kinds<K extends PickValue['kind']> = Extract<PickValue, { kind: K }>;
 type DatePick = Kinds<'date' | 'clear'>;
+/** The pickers that list items (a date picker's are dates). */
+type ListPicker = Exclude<PickerKind, DateField>;
 interface PickOf {
   palette: Kinds<'command' | 'view' | 'task'>;
   move: Kinds<'view' | 'task' | 'top'>;
@@ -196,28 +198,39 @@ function pickHandlers(d: PickerDeps) {
     await d.run('task.setProperty', { id: prop.id, value: next }, p.target);
   }
 
-  /** The pickers that close on a pick and run their one command (ADR 064): a date, a sidebar group, Move to…, a tag's tasks, the theme. */
-  function runClosing(p: OpenPicker, pick: PickValue) {
-    const picker = p.kind;
-    if (isDateField(picker)) {
-      const date = pick as DatePick;
-      return d.run(DATE_FIELD_COMMANDS[picker].command, { date: date.kind === 'clear' ? null : date.date }, p.target);
-    }
-    switch (picker) {
-      case 'pin-group': {
-        const g = pick as PickOf['pin-group'];
-        return d.run('task.pinAsView', g.kind === 'new-group' ? { newGroup: g.name } : { groupId: g.id }, p.target);
-      }
-      case 'move': {
-        const to = pick as PickOf['move'];
-        return d.run('task.moveTo', to.kind === 'view' ? { view: to.id } : to.kind === 'top' ? { task: null } : { task: to.id }, p.target);
-      }
-      case 'show-tag': return d.run('tag.show', { tag: (pick as PickOf['show-tag']).tag }, p.target); // [CMD-35]
-      case 'theme': return d.run('settings.setTheme', { theme: (pick as PickOf['theme']).theme }, p.target); // [CMD-49]
-    }
-  }
+  /**
+   * R-161: what a pick in each picker runs, typed by that picker's kinds (`PickOf`): a picker without its entry, or without
+   * kinds of its own, doesn't compile. Every one but the palette runs the command its kind names (ADR 064, ADR 138); a
+   * sidebar group, Move to…, a tag's tasks and the theme close as they run it.
+   */
+  const byPicker: { [K in ListPicker]: (p: OpenPicker, pick: PickOf[K], schema: Schema) => unknown } = {
+    palette: (p, pick) => {
+      state.picker = null;
+      return d.enqueue(() => (pick.kind === 'command' && d.registry.get(pick.id)?.screen === 'stays' ? palettePick(pick, p.target) : d.leaveEditor(() => palettePick(pick, p.target))), `Palette ${pick.kind}`);
+    },
+    // arch-exception(command-wrapper-action): a picker's handler (what its pick runs), not a store action a control could run itself
+    tags: (p, pick) => d.run('task.setTags', pick.kind === 'tag' ? { toggle: pick.tag } : { add: [...pick.tags] }, p.target), // [CMD-25] [CMD-34] for one task or several
+    property: (p, pick, s) => {
+      const property = findProperty(s, pick.id, { flagged: false, hidden: false })?.id; // as the schema shows it now
+      state.picker = { kind: 'property-value', target: p.target, ...(property ? { property } : {}) };
+    },
+    'property-value': (p, pick, s) => {
+      const prop = p.property && findProperty(s, p.property, { flagged: false, hidden: false });
+      return prop ? pickPropertyValue(p, prop, pick) : undefined;
+    },
+    'pin-group': (p, pick) => closing(() => d.run('task.pinAsView', pick.kind === 'new-group' ? { newGroup: pick.name } : { groupId: pick.id }, p.target)),
+    move: (p, to) => closing(() => d.run('task.moveTo', to.kind === 'view' ? { view: to.id } : to.kind === 'top' ? { task: null } : { task: to.id }, p.target)),
+    'show-tag': (p, pick) => closing(() => d.run('tag.show', { tag: pick.tag }, p.target)), // [CMD-35]
+    theme: (p, pick) => closing(() => d.run('settings.setTheme', { theme: pick.theme }, p.target)), // [CMD-49]
+  };
+  /** [UI-47] A date picked or cleared, on the field the picker sets. */
+  const datePick = (field: DateField, p: OpenPicker, pick: DatePick) => closing(() => d.run(DATE_FIELD_COMMANDS[field].command, { date: pick.kind === 'clear' ? null : pick.date }, p.target));
+  const closing = (run: () => unknown) => {
+    state.picker = null;
+    return run();
+  };
 
-  return { palettePick, pickPropertyValue, runClosing };
+  return { byPicker, datePick };
 }
 
 /** [PROP-20] [PROP-21] The value a pick sets on a property, by its type's one reader; undefined when typed text isn't one. */
@@ -249,37 +262,15 @@ export function createPickers(d: PickerDeps) {
 
   /**
    * R-161: a pick from the open picker's list. The dialog hands back the `PickValue` an item of that picker was made with, so
-   * each case reads it as that picker's kinds (`PickOf`): the one place the open picker and its pick are joined.
+   * each case reads it as that picker's kinds (`PickOf`): the one place the open picker and its pick are joined, one case per picker.
    */
   async function onPick(value: PickValue) {
     const p = state.picker;
     const s = d.schema.value;
     if (!p || !s) return;
-    // Every picker but the palette runs the command its kind names (ADR 064, ADR 138).
-    switch (p.kind) {
-      case 'palette': {
-        const pick = value as PickOf['palette'];
-        state.picker = null;
-        return d.enqueue(() => (pick.kind === 'command' && d.registry.get(pick.id)?.screen === 'stays' ? pick_.palettePick(pick, p.target) : d.leaveEditor(() => pick_.palettePick(pick, p.target))), `Palette ${pick.kind}`);
-      }
-      case 'tags': {
-        const pick = value as PickOf['tags'];
-        return d.run('task.setTags', pick.kind === 'tag' ? { toggle: pick.tag } : { add: [...pick.tags] }, p.target); // [CMD-25] [CMD-34] for one task or several
-      }
-      case 'property': {
-        const property = findProperty(s, (value as PickOf['property']).id, { flagged: false, hidden: false })?.id; // as the schema shows it now
-        state.picker = { kind: 'property-value', target: p.target, ...(property ? { property } : {}) };
-        return;
-      }
-      case 'property-value': {
-        const prop = p.property && findProperty(s, p.property, { flagged: false, hidden: false });
-        if (prop) await pick_.pickPropertyValue(p, prop, value as PickOf['property-value']);
-        return;
-      }
-      default: // a date, a sidebar group, Move to…, a tag's tasks, the theme: a new kind doesn't type-check in runClosing until it has its case
-        state.picker = null;
-        await pick_.runClosing(p, value);
-    }
+    if (isDateField(p.kind)) return pick_.datePick(p.kind, p, value as DatePick);
+    // The one join: an item of the open picker's list was made with that picker's kinds (`byPicker` is typed by them).
+    return (pick_.byPicker[p.kind] as (p: OpenPicker, pick: PickValue, schema: Schema) => unknown)(p, value, s);
   }
 
   /** A command's picker, whose kind names what its pick runs (ADR 064); a property's id goes straight to its values. */
