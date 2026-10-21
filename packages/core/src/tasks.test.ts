@@ -323,12 +323,11 @@ describe('hierarchy', () => {
     const p = await t.task({ title: 'Plan trip' });
     const a = await t.task({ title: 'Book', parentId: p });
     const b = await t.task({ title: 'Pack', parentId: p });
-    const done = await t.task({ title: 'Done one', parentId: p, status: 'done' });
+    await t.task({ title: 'Done one', parentId: p, status: 'done' });
     const plan = { id: p, title: 'Plan trip' };
     expect(await completionQuestion(t.ctx, [plan], [p])).toEqual({ tasks: [plan], openSubtasks: expect.arrayContaining([a, b]) });
     expect((await completionQuestion(t.ctx, [plan], [p, a]))?.openSubtasks).toEqual([b]);
-    expect(await completionQuestion(t.ctx, [plan], [p, a, b])).toBeUndefined();
-    expect(await completionQuestion(t.ctx, [{ id: done, title: 'Done one' }], [done])).toBeUndefined();
+    expect(await completionQuestion(t.ctx, [plan], [p, a, b])).toBeUndefined(); // 'Done one' is no open subtask
   });
 
   it('[TREE-11] completing a task with open subtasks completes them by default, or only it', async () => {

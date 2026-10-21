@@ -120,6 +120,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- The web app's page and its manifest, like its service worker, are checked again on every load, so a host's cache can't hold back a new version.
 - *Move to…* no longer lists the moved tasks' own subtasks, where they can't go.
 - *Reset view to default* isn't offered for a built-in view a newer version added; it couldn't reset one.
 - A drop's toast shows a value as everywhere else: a duration as `1h 30m` (it showed minutes), a yes/no as yes or no, Someday included (it showed true or false).

@@ -9,11 +9,11 @@ The web app is the same build as the desktop app's, served as static files over 
 | File | What it is |
 |---|---|
 | `index.html`, `assets/` | the app; files under `assets/` are named by their content and may be cached for good |
-| `_headers` | the headers for every response ([SYNC-22]): the Content-Security-Policy (`scripts/lib/csp.ts`), `nosniff`, no referrer, HSTS, and long caching for `assets/` |
+| `_headers` | the headers for every response ([SYNC-22]): the Content-Security-Policy (`scripts/lib/csp.ts`), `nosniff`, no referrer, HSTS, long caching for `assets/`, and `no-cache` for the page, the manifest and `sw.js` |
 | `manifest.webmanifest`, `icons/` | what installs it as an app ([UI-39]) |
-| `sw.js`, `workbox-*.js` | the service worker that keeps the app for offline launches; it must be revalidated on every load, never cached for long |
+| `sw.js`, `workbox-*.js` | the service worker that keeps the app for offline launches; `sw.js` is revalidated on every load, `workbox-*.js` is named by its content |
 
-Another host must send the headers `_headers` lists, and serve `sw.js` and `index.html` without long caching.
+Another host must send the headers `_headers` lists, and serve `index.html`, `manifest.webmanifest` and `sw.js` without long caching.
 
 ## Deploy to Cloudflare Pages
 

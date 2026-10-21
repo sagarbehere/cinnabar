@@ -48,11 +48,19 @@ export const IMMUTABLE_PATHS = '/assets/*';
 /** [SYNC-22] [UI-39] The service worker's script: checked again on every load, whatever a host caches scripts for. */
 export const SERVICE_WORKER_PATH = '/sw.js';
 
+/** [SYNC-22] [UI-39] The web app's manifest, by the name the build gives it. */
+export const MANIFEST_PATH = '/manifest.webmanifest';
+
+/** [SYNC-22] The files checked again on every load: the page (by both its paths), the manifest and the service worker. */
+export const REVALIDATED_PATHS = ['/', '/index.html', MANIFEST_PATH, SERVICE_WORKER_PATH] as const;
+
 /**
  * [SYNC-22] Cloudflare Pages' `_headers` file: every path gets the headers; the hashed files are cached for good; the
- * service worker is never kept (a zone's browser-cache setting gave it 4 hours, 2026-10-19).
+ * page, the manifest and the service worker are never kept (a zone's browser-cache setting gave the worker 4 hours,
+ * 2026-10-19, and can apply to any of them).
  */
 export function headersFile(): string {
   const all = Object.entries(webHeaders()).map(([name, value]) => `  ${name}: ${value}`);
-  return ['/*', ...all, IMMUTABLE_PATHS, '  Cache-Control: public, max-age=31536000, immutable', SERVICE_WORKER_PATH, '  Cache-Control: no-cache', ''].join('\n');
+  const revalidated = REVALIDATED_PATHS.flatMap((path) => [path, '  Cache-Control: no-cache']);
+  return ['/*', ...all, IMMUTABLE_PATHS, '  Cache-Control: public, max-age=31536000, immutable', ...revalidated, ''].join('\n');
 }

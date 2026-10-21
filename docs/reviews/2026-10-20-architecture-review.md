@@ -929,7 +929,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** none.
 
 #### R-183 A build's default relay is specified and not built
-- **Status:** open
+- **Status:** done, 2026-10-21: [SYNC-19] and [UI-23] say no build names a default yet (typed or pasted); ADR 137 decision 2 and ADR 139 point to decision 12 and B-38, which keeps the capability.
 - **Reviewers:** S-12.
 - **Severity:** minor.
 - **Evidence:** [SYNC-19] (`docs/spec/sync-security.md:23`), [UI-23] (`docs/spec/ui.md:93`), ADR 137 decision 2 (`:24`) and ADR 139 (`:17`) say "A build may name a default, offered when sync is turned on". No code does it: the dialog's field starts empty (`packages/ui/src/components/SyncDialog.vue:39`). ADR 137 decision 12 says the release build has none until a hosted relay exists; B-13 covers only the subscription.
@@ -940,7 +940,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** lesson 14.
 
 #### R-184 [SYNC-22] promises revalidation of the page and the manifest; only `sw.js` gets it
-- **Status:** open
+- **Status:** done, 2026-10-21: `REVALIDATED_PATHS` (`scripts/lib/csp.ts`: `/`, `/index.html`, `MANIFEST_PATH`, `SERVICE_WORKER_PATH`) each get `no-cache` in `_headers`; the build names the manifest by `MANIFEST_PATH`; ADR 147 and `infra/web/README.md` corrected. Test: `web-headers.test.ts`, built from the list.
 - **Reviewers:** S-13.
 - **Severity:** minor (a rule enforced for one path).
 - **Evidence:** [SYNC-22] (`docs/spec/sync-security.md:50`): "the page, the manifest and the service worker are checked again on every load". `headersFile` sets `no-cache` only for `/sw.js` (`scripts/lib/csp.ts:55-57`); its comment records a zone's browser-cache setting once gave `sw.js` 4 hours, and the same setting can apply to `index.html` and `manifest.webmanifest`. The test pins only `sw.js` (`tests/integration/web-headers.test.ts:33`). ADR 147 (`docs/adr/147-the-web-app-on-cloudflare-pages.md:20`) still says the worker gets Pages' default; `infra/web/README.md:14` says `workbox-*.js` is revalidated too.

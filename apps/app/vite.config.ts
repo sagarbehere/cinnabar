@@ -3,7 +3,7 @@ import vue from '@vitejs/plugin-vue';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
-import { headersFile, SERVICE_WORKER_PATH, webHeaders } from '../../scripts/lib/csp';
+import { headersFile, MANIFEST_PATH, SERVICE_WORKER_PATH, webHeaders } from '../../scripts/lib/csp';
 import { buildFacts } from '../../scripts/lib/build-info';
 import { redirectTemp, tempDir, type TempDir } from '../../scripts/lib/temp-dir';
 import { headTags, webManifest } from '../../scripts/lib/web-manifest';
@@ -28,6 +28,7 @@ const webApp = () =>
     registerType: 'prompt',
     filename: SERVICE_WORKER_PATH.slice(1), // the name `_headers` keeps from being cached
     injectRegister: false,
+    manifestFilename: MANIFEST_PATH.slice(1), // the name `_headers` keeps from being cached
     manifest: webManifest(tokens),
     workbox: {
       globPatterns: ['**/*.{html,js,css,wasm,woff,woff2,png,svg,ico,webmanifest}'],

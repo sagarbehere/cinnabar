@@ -249,7 +249,7 @@ export interface CompletionChoice {
 
 /**
  * [TREE-11] The question completing asks, the one owner for `completeTasks` and a drop that completes (ADR 131, Q81):
- * the open tasks being completed and the open subtasks below them that aren't among `chosen`; undefined when there are
+ * `completing` (the callers pass only the open ones) and the open subtasks below them that aren't among `chosen`; undefined when there are
  * none, so nothing needs asking.
  */
 export async function completionQuestion(ctx: CoreContext, completing: readonly { id: string; title: string }[], chosen: readonly string[]): Promise<CompletionChoice | undefined> {
