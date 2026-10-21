@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NO_TITLE_TEXT, parseQuickEntry, quickFields, type QuickEntryContext } from './quick-entry';
+import { assemble, endPieces, markers, NO_TITLE_TEXT, parseQuickEntry, quickFields, scan, type QuickEntryContext } from './quick-entry';
 import { fixtureDefs, propertyDef } from './testing';
 
 // The fixture's properties, with a two-word option for Context, and one field of each other type.
@@ -152,5 +152,18 @@ describe('quick entry: fields', () => {
     const names = quickFields([...properties].reverse()).map((f) => f.name);
     expect(names.slice(0, 6)).toEqual(['Do date', 'Due date', 'Deadline', 'Tags', 'Inbox', 'Someday']);
     expect(names.slice(6)).toEqual(['Priority', 'Energy', 'Estimate', 'Context', 'Waiting on', 'Urgent', 'Points', 'Review']);
+  });
+});
+
+describe('the three stages (R-155)', () => {
+  it('[CMD-37] [CMD-38] [CMD-40] markers anywhere; the words at the end, back to the first that isn’t one; then the result', () => {
+    const s = scan('call mum #family /urgent tomorrow', ctx);
+    const marked = markers(s);
+    expect(marked.map((m) => [m.i, m.j, m.field, m.value])).toEqual([[2, 3, 'tags', 'family'], [3, 4, 'urgent', true]]); // `/urgent tomorrow`: a yes/no takes yes or no
+    const { end, counted } = endPieces(s, marked);
+    expect(end.map((p) => [p.i, p.j, p.field, p.value])).toEqual([[4, 5, 'do_date', '2026-10-01']]);
+    expect(counted.size).toBe(3);
+    expect(assemble(s, { marked, end, counted })).toEqual(parse('call mum #family /urgent tomorrow'));
+    expect(assemble(s, { marked, end, counted }).title).toBe('call mum');
   });
 });

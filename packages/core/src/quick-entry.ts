@@ -105,222 +105,274 @@ const DURATION_WORDS = 4;
 /** A value read from tokens [i, j): the value and where it ends. */
 type Read = { value: unknown; next: number };
 
-export function parseQuickEntry(text: string, ctx: QuickEntryContext): QuickEntry {
-  const fields = quickFields(ctx.properties);
-  const tokens = tokenize(text);
-  const literal = ctx.literal ?? [];
-  const isLiteral = (i: number, j: number) => {
-    const a = tokens[i]?.start ?? 0;
-    const b = tokens[j - 1]?.wordEnd ?? 0;
-    return literal.some((l) => l.start < b && a < l.end);
-  };
-  const words = (i: number, j: number) => tokens.slice(i, j).map((t) => t.word).join(' ');
-  const unquote = (w: string) => (w.length >= 2 && w.startsWith('"') && w.endsWith('"') ? w.slice(1, -1) : undefined);
+/** The text, read once: its tokens, the fields it can set, and the parts kept as text. Every stage reads it. */
+export interface Scan {
+  text: string;
+  ctx: QuickEntryContext;
+  fields: QuickField[];
+  tokens: Token[];
+}
 
-  /** [CMD-39] The value of a field in tokens from `i`, ending at `stop` (exclusive); `exact`: must end there. */
-  function readValue(f: QuickField, i: number, stop: number, exact: boolean): Read | undefined {
-    const ends = (n: number) => i + n <= stop && (!exact || i + n === stop);
-    const tryLengths = (max: number, read: (n: number) => unknown): Read | undefined => {
-      for (let n = Math.min(max, stop - i); n >= 1; n--) {
-        if (!ends(n)) continue;
-        const v = read(n);
-        if (v !== undefined) return { value: v, next: i + n };
-      }
-      return undefined;
-    };
-    switch (f.kind) {
-      case 'date':
-        return tryLengths(MAX_DATE_WORDS, (n) => {
-          const phrase = words(i, i + n);
-          // A time right after the date stays text ([CMD-38]); "due" as filler would read `due due fri`.
-          return /^(due|deadline)\b/.test(phrase) ? undefined : parseDatePhrase(phrase, ctx.today, ctx.weekStart);
-        });
-      case 'tags':
-        return tryLengths(1, () => {
-          const w = normalizeTag((tokens[i] as Token).word);
-          return w && !tagProblem(w) ? w : undefined;
-        });
-      case 'yes':
-        return undefined;
-      case 'boolean':
-        return tryLengths(1, () => parseYesNo((tokens[i] as Token).word));
-      case 'select':
-      case 'multi_select': {
-        const options = f.property?.options ?? [];
-        const longest = Math.max(0, ...options.map((o) => o.label.trim().split(/\s+/).length));
-        return tryLengths(longest, (n) => findOption(options, words(i, i + n))?.id); // [PROP-20]
-      }
-      case 'number':
-        return tryLengths(1, () => parseValue({ type: 'number' }, (tokens[i] as Token).word)); // [PROP-20] the one reader
-      case 'duration':
-        return tryLengths(DURATION_WORDS, (n) => parseValue({ type: 'duration' }, words(i, i + n)));
-      case 'text':
-      case 'long_text':
-      case 'url':
-        return tryLengths(1, () => {
-          const raw = text.slice((tokens[i] as Token).start, (tokens[i] as Token).wordEnd);
-          return unquote(raw) ?? (raw.startsWith('"') ? undefined : raw);
-        });
-      default:
-        return undefined;
+/** A recognised piece: tokens [i, j), the field and value it sets; `counts` false for an unfinished `/field`. */
+export type Piece = { i: number; j: number; field: string; value: unknown; counts: boolean };
+
+const tokenAt = (s: Scan, i: number) => s.tokens[i] as Token;
+const words = (s: Scan, i: number, j: number) => s.tokens.slice(i, j).map((t) => t.word).join(' ');
+const unquote = (w: string) => (w.length >= 2 && w.startsWith('"') && w.endsWith('"') ? w.slice(1, -1) : undefined);
+
+/** [CMD-41] Whether tokens [i, j) overlap a part kept as text. */
+function isLiteral(s: Scan, i: number, j: number): boolean {
+  const a = s.tokens[i]?.start ?? 0;
+  const b = s.tokens[j - 1]?.wordEnd ?? 0;
+  return (s.ctx.literal ?? []).some((l) => l.start < b && a < l.end);
+}
+
+/** The longest of `max` words or fewer from `at.i` (ending before `at.stop`, or exactly there when `exact`) that `read` takes. */
+function tryLengths(at: { i: number; stop: number; exact: boolean }, max: number, read: (n: number) => unknown): Read | undefined {
+  const { i, stop, exact } = at;
+  for (let n = Math.min(max, stop - i); n >= 1; n--) {
+    if (i + n > stop || (exact && i + n !== stop)) continue;
+    const v = read(n);
+    if (v !== undefined) return { value: v, next: i + n };
+  }
+  return undefined;
+}
+
+/** [CMD-39] A text field's value: one word, or a quoted phrase without its quotes. */
+function textValue(s: Scan, i: number): string | undefined {
+  const raw = s.text.slice(tokenAt(s, i).start, tokenAt(s, i).wordEnd);
+  return unquote(raw) ?? (raw.startsWith('"') ? undefined : raw);
+}
+
+/** [CMD-39] The value of a field in tokens from `at.i`, ending before `at.stop`; `at.exact`: must end there. */
+function readValue(s: Scan, f: QuickField, at: { i: number; stop: number; exact: boolean }): Read | undefined {
+  const { i } = at;
+  switch (f.kind) {
+    case 'date':
+      return tryLengths(at, MAX_DATE_WORDS, (n) => {
+        const phrase = words(s, i, i + n);
+        // A time right after the date stays text ([CMD-38]); "due" as filler would read `due due fri`.
+        return /^(due|deadline)\b/.test(phrase) ? undefined : parseDatePhrase(phrase, s.ctx.today, s.ctx.weekStart);
+      });
+    case 'tags':
+      return tryLengths(at, 1, () => {
+        const w = normalizeTag(tokenAt(s, i).word);
+        return w && !tagProblem(w) ? w : undefined;
+      });
+    case 'boolean':
+      return tryLengths(at, 1, () => parseYesNo(tokenAt(s, i).word));
+    case 'select':
+    case 'multi_select': {
+      const options = f.property?.options ?? [];
+      const longest = Math.max(0, ...options.map((o) => o.label.trim().split(/\s+/).length));
+      return tryLengths(at, longest, (n) => findOption(options, words(s, i, i + n))?.id); // [PROP-20]
+    }
+    case 'number':
+      return tryLengths(at, 1, () => parseValue({ type: 'number' }, tokenAt(s, i).word)); // [PROP-20] the one reader
+    case 'duration':
+      return tryLengths(at, DURATION_WORDS, (n) => parseValue({ type: 'duration' }, words(s, i, i + n)));
+    case 'text':
+    case 'long_text':
+    case 'url':
+      return tryLengths(at, 1, () => textValue(s, i));
+    default:
+      return undefined; // 'yes' (a built-in yes/no takes no value) and a type this version doesn't know
+  }
+}
+
+/** The field a `/…` names at token i, and the token after its name (longest name first). */
+function slashField(s: Scan, i: number): { f: QuickField; next: number } | undefined {
+  const first = tokenAt(s, i);
+  if (!first.word.startsWith('/') || first.word.length < 2) return undefined;
+  let best: { f: QuickField; next: number } | undefined;
+  for (const f of s.fields) {
+    for (const name of [f.name, ...f.aliases]) {
+      const parts = name.toLowerCase().trim().split(/\s+/);
+      if (i + parts.length > s.tokens.length) continue;
+      const said = [first.word.slice(1), ...s.tokens.slice(i + 1, i + parts.length).map((t) => t.word)];
+      if (said.join(' ') === parts.join(' ') && (!best || i + parts.length > best.next)) best = { f, next: i + parts.length };
     }
   }
+  return best;
+}
 
-  /** The field a `/…` names at token i, and the token after its name (longest name first). */
-  function slashField(i: number): { f: QuickField; next: number } | undefined {
-    const first = tokens[i] as Token;
-    if (!first.word.startsWith('/') || first.word.length < 2) return undefined;
-    let best: { f: QuickField; next: number } | undefined;
-    for (const f of fields) {
-      for (const name of [f.name, ...f.aliases]) {
-        const parts = name.toLowerCase().trim().split(/\s+/);
-        if (i + parts.length > tokens.length) continue;
-        const said = [first.word.slice(1), ...tokens.slice(i + 1, i + parts.length).map((t) => t.word)];
-        if (said.join(' ') === parts.join(' ') && (!best || i + parts.length > best.next)) best = { f, next: i + parts.length };
-      }
-    }
-    return best;
+/** [CMD-37] A `#tag` at token i, or a `/field` and its value (a yes/no with none is yes); an unfinished `/field` doesn't count. */
+function markerAt(s: Scan, i: number): Piece | undefined {
+  const t = tokenAt(s, i);
+  if (t.word.startsWith('#') && !isLiteral(s, i, i + 1)) {
+    const tag = normalizeTag(t.word);
+    if (tag && !tagProblem(tag)) return { i, j: i + 1, field: 'tags', value: tag, counts: true };
   }
+  const named = t.word.startsWith('/') ? slashField(s, i) : undefined;
+  if (!named || isLiteral(s, i, named.next)) return undefined;
+  const { f } = named;
+  const rest = { i: named.next, stop: s.tokens.length, exact: false };
+  let read = f.kind === 'yes' ? { value: true, next: named.next } : readValue(s, f, rest) ?? (f.kind === 'boolean' ? { value: true, next: named.next } : undefined);
+  if (read && isLiteral(s, i, read.next)) read = undefined;
+  return read ? { i, j: read.next, field: f.key, value: read.value, counts: true } : { i, j: named.next, field: f.key, value: undefined, counts: false };
+}
 
-  // ---- Markers anywhere ([CMD-37])
-  type Piece = { i: number; j: number; field: string; value: unknown; counts: boolean };
-  const markers: Piece[] = [];
-  for (let i = 0; i < tokens.length; ) {
-    const t = tokens[i] as Token;
-    if (t.word.startsWith('#') && !isLiteral(i, i + 1)) {
-      const tag = normalizeTag(t.word);
-      if (tag && !tagProblem(tag)) {
-        markers.push({ i, j: i + 1, field: 'tags', value: tag, counts: true });
-        i++;
-        continue;
-      }
-    }
-    const named = t.word.startsWith('/') ? slashField(i) : undefined;
-    if (named && !isLiteral(i, named.next)) {
-      const { f } = named;
-      let read: Read | undefined;
-      if (f.kind === 'yes') read = { value: true, next: named.next };
-      else if (f.kind === 'boolean') read = readValue(f, named.next, tokens.length, false) ?? { value: true, next: named.next };
-      else read = readValue(f, named.next, tokens.length, false);
-      if (read && isLiteral(i, read.next)) read = undefined;
-      markers.push(read ? { i, j: read.next, field: f.key, value: read.value, counts: true } : { i, j: named.next, field: f.key, value: undefined, counts: false });
-      i = read ? read.next : named.next;
-      continue;
-    }
-    i++;
+/** [CMD-37] Stage one: the markers anywhere in the text, left to right. */
+export function markers(s: Scan): Piece[] {
+  const out: Piece[] = [];
+  for (let i = 0; i < s.tokens.length; ) {
+    const m = markerAt(s, i);
+    if (m) out.push(m);
+    i = m ? m.j : i + 1;
   }
-  const markerAt = new Map<number, Piece>(); // by last token
-  for (const m of markers) markerAt.set(m.j - 1, m);
+  return out;
+}
 
-  // ---- Words at the end, working back ([CMD-38])
-  const endPieces: Piece[] = [];
-  const plain = (i: number, j: number) => {
-    for (let k = i; k < j; k++) if (markers.some((m) => m.i <= k && k < m.j)) return false;
-    return !isLiteral(i, j);
-  };
-  const props = fields.filter((f) => f.property);
-  /** The longest piece ending exactly at `stop`; `datesOnly` after skipping a time. */
-  function pieceEndingAt(stop: number, datesOnly: boolean): Piece | undefined {
-    let best: Piece | undefined;
-    const offer = (p: Piece) => {
-      if (plain(p.i, p.j) && (!best || p.i < best.i)) best = p;
-    };
-    for (let i = stop - 1; i >= 0 && stop - i <= MAX_DATE_WORDS + 4; i--) {
-      const w = (tokens[i] as Token).word;
-      if (!datesOnly) {
-        if (i === stop - 1 && isFlagField(w)) offer({ i, j: stop, field: w, value: true, counts: true });
-        if (w === 'tag' && i === stop - 2) {
-          const r = readValue(builtin('tags'), i + 1, stop, true);
-          if (r) offer({ i, j: stop, field: 'tags', value: r.value, counts: true });
-        }
-      }
-      if ((w === 'due' || w === 'deadline') && i + 1 < stop) {
-        const r = readValue(builtin(w === 'due' ? 'due_date' : 'deadline'), i + 1, stop, true);
-        if (r) offer({ i, j: stop, field: w === 'due' ? 'due_date' : 'deadline', value: r.value, counts: true });
-      }
-      for (const f of props) {
-        if (datesOnly && f.kind !== 'date') continue;
-        const parts = f.name.toLowerCase().trim().split(/\s+/);
-        if (i + parts.length >= stop || words(i, i + parts.length) !== parts.join(' ')) continue;
-        const r = readValue(f, i + parts.length, stop, true);
-        if (r) offer({ i, j: stop, field: f.key, value: r.value, counts: true });
-      }
-      if (stop - i <= MAX_DATE_WORDS && !['due', 'deadline'].includes(w)) {
-        const d = parseDatePhrase(words(i, stop), ctx.today, ctx.weekStart);
-        if (d) offer({ i, j: stop, field: 'do_date', value: d, counts: true });
-      }
-    }
-    return best;
-  }
-  /** Tokens [i, stop) that are a time ("5pm", "5 pm", "at 9:30"), or undefined. */
-  function timeBefore(stop: number): number | undefined {
-    let i = stop - 1;
-    const last = tokens[i]?.word;
-    if (last === undefined) return undefined;
-    if (MERIDIEM.test(last) && /^\d{1,2}(:\d{2})?$/.test(tokens[i - 1]?.word ?? '')) i--;
-    else if (!TIME.test(last)) return undefined;
-    if (tokens[i - 1]?.word === 'at') i--;
-    return plain(i, stop) ? i : undefined;
-  }
+/** Tokens [i, j) hold no marker and no part kept as text. */
+const plain = (s: Scan, marked: readonly Piece[], i: number, j: number) => {
+  for (let k = i; k < j; k++) if (marked.some((m) => m.i <= k && k < m.j)) return false;
+  return !isLiteral(s, i, j);
+};
 
-  const single = new Set<string>(); // [CMD-40] single-valued fields already set, from the right
-  const multi = (field: string) => field === 'tags' || fields.find((f) => f.key === field)?.kind === 'multi_select';
-  const accept = (p: Piece) => {
+/** A piece from token i to `stop` that sets `field` to `value`. */
+const pieceTo = (i: number, stop: number, field: string, value: unknown): Piece => ({ i, j: stop, field, value, counts: true });
+
+/** [CMD-38] The built-ins' words at token i that end exactly at `stop`: `inbox`, `someday`, `tag x`, `due …`, `deadline …`. */
+function wordPieces(s: Scan, i: number, at: { stop: number; datesOnly: boolean }): Piece[] {
+  const { stop, datesOnly } = at;
+  const w = tokenAt(s, i).word;
+  const read = (field: string) => readValue(s, builtin(field), { i: i + 1, stop, exact: true });
+  const out: Piece[] = [];
+  if (!datesOnly && i === stop - 1 && isFlagField(w)) out.push(pieceTo(i, stop, w, true));
+  const tag = !datesOnly && w === 'tag' && i === stop - 2 ? read('tags') : undefined;
+  if (tag) out.push(pieceTo(i, stop, 'tags', tag.value));
+  const field = w === 'due' ? 'due_date' : w === 'deadline' ? 'deadline' : undefined;
+  const date = field && i + 1 < stop ? read(field) : undefined;
+  if (field && date) out.push(pieceTo(i, stop, field, date.value));
+  return out;
+}
+
+/** [CMD-38] A property named at token i with its value, and a date phrase (the do date), each ending exactly at `stop`. */
+function propertyAndDatePieces(s: Scan, i: number, at: { stop: number; datesOnly: boolean }): Piece[] {
+  const { stop, datesOnly } = at;
+  const out: Piece[] = [];
+  for (const f of s.fields) {
+    if (!f.property || (datesOnly && f.kind !== 'date')) continue;
+    const parts = f.name.toLowerCase().trim().split(/\s+/);
+    if (i + parts.length >= stop || words(s, i, i + parts.length) !== parts.join(' ')) continue;
+    const r = readValue(s, f, { i: i + parts.length, stop, exact: true });
+    if (r) out.push(pieceTo(i, stop, f.key, r.value));
+  }
+  const w = tokenAt(s, i).word;
+  const d = stop - i <= MAX_DATE_WORDS && w !== 'due' && w !== 'deadline' ? parseDatePhrase(words(s, i, stop), s.ctx.today, s.ctx.weekStart) : undefined;
+  if (d) out.push(pieceTo(i, stop, 'do_date', d));
+  return out;
+}
+
+/** [CMD-38] The pieces a word at token i starts that end exactly at `stop`, in the order they are preferred. */
+const piecesFrom = (s: Scan, i: number, at: { stop: number; datesOnly: boolean }): Piece[] => [...wordPieces(s, i, at), ...propertyAndDatePieces(s, i, at)];
+
+/** [CMD-38] The longest piece ending exactly at `stop` that touches no marker; `datesOnly` after skipping a time. */
+function pieceEndingAt(s: Scan, marked: readonly Piece[], at: { stop: number; datesOnly: boolean }): Piece | undefined {
+  let best: Piece | undefined;
+  for (let i = at.stop - 1; i >= 0 && at.stop - i <= MAX_DATE_WORDS + 4; i--) {
+    for (const p of piecesFrom(s, i, at)) if (plain(s, marked, p.i, p.j) && (!best || p.i < best.i)) best = p;
+  }
+  return best;
+}
+
+/** [CMD-38] Tokens [i, stop) that are a time ("5pm", "5 pm", "at 9:30"): i, or undefined. */
+function timeBefore(s: Scan, marked: readonly Piece[], stop: number): number | undefined {
+  let i = stop - 1;
+  const last = s.tokens[i]?.word;
+  if (last === undefined) return undefined;
+  if (MERIDIEM.test(last) && /^\d{1,2}(:\d{2})?$/.test(s.tokens[i - 1]?.word ?? '')) i--;
+  else if (!TIME.test(last)) return undefined;
+  if (s.tokens[i - 1]?.word === 'at') i--;
+  return plain(s, marked, i, stop) ? i : undefined;
+}
+
+/** [CMD-38] A date ending where a time ending at `stop` starts: the time stays in the title. */
+function dateBeforeTime(s: Scan, marked: readonly Piece[], stop: number): Piece | undefined {
+  const time = timeBefore(s, marked, stop);
+  return time === undefined ? undefined : pieceEndingAt(s, marked, { stop: time, datesOnly: true });
+}
+
+/** [CMD-40] Whether a piece counts: a list field always; a single-valued one only the first time, from the right. */
+function acceptor(s: Scan): (p: Piece) => boolean {
+  const single = new Set<string>();
+  const multi = (field: string) => field === 'tags' || s.fields.find((f) => f.key === field)?.kind === 'multi_select';
+  return (p) => {
     if (!p.counts) return false;
     if (multi(p.field)) return true;
     if (single.has(p.field)) return false;
     single.add(p.field);
     return true;
   };
+}
+
+/**
+ * [CMD-38] [CMD-40] Stage two: the words at the end, working back, through the markers there; then the markers
+ * further left, right to left. The pieces found at the end, and every piece that counts.
+ */
+export function endPieces(s: Scan, marked: readonly Piece[]): { end: Piece[]; counted: Set<Piece> } {
+  const accept = acceptor(s);
+  const byLast = new Map(marked.map((m) => [m.j - 1, m]));
+  const end: Piece[] = [];
   const counted = new Set<Piece>();
-  let stop = tokens.length;
+  let stop = s.tokens.length;
   while (stop > 0) {
-    const m = markerAt.get(stop - 1);
+    const m = byLast.get(stop - 1);
     if (m) {
-      if (accept(m)) counted.add(m);
-      else break; // a superseded or unfinished marker is title text
+      if (!accept(m)) break; // a superseded or unfinished marker is title text
+      counted.add(m);
       stop = m.i;
       continue;
     }
-    let p = pieceEndingAt(stop, false);
-    if (!p) {
-      const t = timeBefore(stop);
-      if (t !== undefined) p = pieceEndingAt(t, true); // the time stays in the title
-    }
+    const p = pieceEndingAt(s, marked, { stop, datesOnly: false }) ?? dateBeforeTime(s, marked, stop);
     if (!p || !accept(p)) break;
     counted.add(p);
-    endPieces.push(p);
+    end.push(p);
     stop = p.i;
   }
-  // Markers further left, right to left.
-  for (const m of [...markers].reverse()) {
-    if (m.j <= stop && accept(m)) counted.add(m);
-  }
+  for (const m of [...marked].reverse()) if (m.j <= stop && accept(m)) counted.add(m);
+  return { end, counted };
+}
 
-  // ---- The result
+/** A counted piece's value, laid into `values`: tags and multi-selects gather, the rest are set. */
+function setValue(s: Scan, values: QuickValues, p: Piece): void {
+  if (p.field === 'tags') {
+    if (!values.tags.includes(p.value as string)) values.tags.push(p.value as string);
+  } else if (isDateField(p.field)) values[p.field] = p.value as string;
+  else if (isFlagField(p.field)) values[p.field] = true;
+  else if (s.fields.find((x) => x.key === p.field)?.kind === 'multi_select') {
+    const had = (values.props[p.field] as string[] | undefined) ?? [];
+    if (!had.includes(p.value as string)) values.props[p.field] = [...had, p.value as string];
+  } else values.props[p.field] = p.value;
+}
+
+/** [CMD-36] [UI-68] Stage three: the values, the spans (tinted; an unfinished `/field` too) and the title left. */
+export function assemble(s: Scan, pieces: { marked: readonly Piece[]; end: readonly Piece[]; counted: ReadonlySet<Piece> }): QuickEntry {
   const values: QuickValues = { tags: [], props: {} };
   const spans: QuickSpan[] = [];
   const used = new Set<number>();
-  for (const p of [...markers, ...endPieces].sort((a, b) => a.i - b.i)) {
-    const isCounted = counted.has(p);
+  for (const p of [...pieces.marked, ...pieces.end].sort((a, b) => a.i - b.i)) {
+    const isCounted = pieces.counted.has(p);
     if (!isCounted && p.counts) continue; // stays title text
-    const last = tokens[p.j - 1] as Token;
-    spans.push({ start: (tokens[p.i] as Token).start, end: last.wordEnd, field: p.field, counts: isCounted });
+    spans.push({ start: tokenAt(s, p.i).start, end: tokenAt(s, p.j - 1).wordEnd, field: p.field, counts: isCounted });
     if (!isCounted) continue;
     for (let k = p.i; k < p.j; k++) used.add(k);
-    const f = fields.find((x) => x.key === p.field);
-    if (p.field === 'tags') {
-      if (!values.tags.includes(p.value as string)) values.tags.push(p.value as string);
-    } else if (isDateField(p.field)) values[p.field] = p.value as string;
-    else if (isFlagField(p.field)) values[p.field] = true;
-    else if (f?.kind === 'multi_select') {
-      const had = (values.props[p.field] as string[] | undefined) ?? [];
-      if (!had.includes(p.value as string)) values.props[p.field] = [...had, p.value as string];
-    } else values.props[p.field] = p.value;
+    setValue(s, values, p);
   }
-  let title = tokens.filter((_, k) => !used.has(k)).map((t) => text.slice(t.start, t.end)).join(' ');
-  if (endPieces.length > 0) title = title.replace(/,$/, '');
+  let title = s.tokens.filter((_, k) => !used.has(k)).map((t) => s.text.slice(t.start, t.end)).join(' ');
+  if (pieces.end.length > 0) title = title.replace(/,$/, '');
   return { title: title.trim(), values, spans };
+}
+
+/** The text read into tokens, with the fields it can set: what each stage takes. */
+export const scan = (text: string, ctx: QuickEntryContext): Scan => ({ text, ctx, fields: quickFields(ctx.properties), tokens: tokenize(text) });
+
+/** [CMD-36]–[CMD-40] Quick entry: the markers, the words at the end, then the result. */
+export function parseQuickEntry(text: string, ctx: QuickEntryContext): QuickEntry {
+  const s = scan(text, ctx);
+  const marked = markers(s);
+  const { end, counted } = endPieces(s, marked);
+  return assemble(s, { marked, end, counted });
 }
 
 /** [CMD-36] What quick entry sets, as fields of a new task. */
