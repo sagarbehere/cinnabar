@@ -853,7 +853,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** none.
 
 #### R-177 Write checks in core with no spec rule; one checked only in the command
-- **Status:** open
+- **Status:** done, 2026-10-21: spec lines [PROP-26] (an option tasks hold), [DATA-11] (a property's name and option labels, a second key), [VIEW-19] (a view's name), [DATA-44] (sidebar groups), [CMD-08] (outdent's refusal); [CMD-09]'s manual sort is `moveAmongSiblings`' own refusal (`manualSort`, as `dropTasks` takes it). Guard: `packages/core/src/operations/refusals.test.ts` derives every refusal text and write check of `operations/` and needs a spec ID for each (or a reason it is none), and a test file naming the ID that expects the text; it found seven refusals no test expected in full, now tested (D22).
 - **Reviewers:** S-6.
 - **Severity:** minor (the last item matters for Phase 6).
 - **Evidence:**

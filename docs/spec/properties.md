@@ -16,6 +16,7 @@ User-defined properties are stored as `property_def` rows ([data-model.md](data-
 - **[PROP-21]** A yes/no value is shown as "yes" or "no" wherever it appears as text (the entry summary, row-editor tints, the rule editor, "convert values", filter text), and "yes", "no", "true" and "false", in any case, are accepted wherever one is typed (quick entry, the rule editor, "convert values", filters). The panes show a checkbox, ticked for yes. The property picker (`.`) offers Yes, No and Clear (ADR 071). (phase 3)
 - **[PROP-01]** Select option order defines comparison: options are listed highest first, and `priority >= P2` matches P1 and P2.
 - **[PROP-02]** Renaming a select option's label doesn't change any task's value, because values store option ids.
+- **[PROP-26]** Removing a select or multi-select option that tasks on this device hold is refused, naming the first such option and how many tasks hold it: "“P1” is set on 3 tasks; change those first." Nothing is written. An option removed on another device while set here is [DATA-12]'s. (phase 3)
 
 ## Settings screen
 

@@ -24,7 +24,11 @@ describe('setViewPinned and createSidebarGroup (ADR 077 unit e2)', () => {
     await expect(inTx(t.ctx, (tx) => setViewPinned(tx, t.ctx, { id: 'nope', pinned: true }))).rejects.toThrow('That view doesn’t exist.');
   });
 
-  it('[VIEW-05] a sidebar group needs a name', async () => {
+  it('[VIEW-19] a view needs a name: saving one without is refused', async () => {
+    await expect(runOp(t, createView, { name: ' ', filter: { all: [] }, pinned: true })).rejects.toThrow('A view needs a name.');
+  });
+
+  it('[DATA-44] [VIEW-05] a sidebar group needs a name', async () => {
     await expect(inTx(t.ctx, async (tx) => void (await createSidebarGroup(tx, t.ctx, { name: '  ' })))).rejects.toThrow('A group needs a name.');
   });
 });

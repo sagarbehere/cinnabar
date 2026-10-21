@@ -148,7 +148,7 @@ describe('custom properties', () => {
     };
     await add('waiting_on');
     for (const bad of ['Waiting', '9lives', 'with-dash', '']) await expect(add(bad)).rejects.toThrow(/can’t be a property key/);
-    await expect(add('waiting_on')).rejects.toThrow(/already exists/);
+    await expect(add('waiting_on')).rejects.toThrow('A property with key "waiting_on" already exists.');
   });
 
   it('[DATA-26] keys can’t shadow built-in names or keywords', async () => {
@@ -286,17 +286,20 @@ describe('hierarchy', () => {
   it('[CMD-08] indent makes the task the last child of its previous sibling; outdent the next sibling of its parent', async () => {
     const t = await testCore();
     const a = await t.task({ title: 'A' });
-    await t.task({ title: 'A1', parentId: a });
+    const a1 = await t.task({ title: 'A1', parentId: a });
     const b = await t.task({ title: 'B' });
     await t.task({ title: 'B1', parentId: b });
-    await t.task({ title: 'C' });
+    const c = await t.task({ title: 'C' });
     await inTx(t.ctx, (tx) => indentTasks(tx, t.ctx, { ids: [b] }));
     expect(await children(t, a)).toEqual(['A1', 'B']);
     expect((await queryTasks(t.ctx, await t.schema(), { filter: { under: a } })).map((r) => r.title).sort()).toEqual(['A1', 'B', 'B1']);
     await inTx(t.ctx, (tx) => outdentTasks(tx, t.ctx, { ids: [b] }));
     expect(await children(t, null)).toEqual(['A', 'B', 'C']);
-    await expect(inTx(t.ctx, (tx) => indentTasks(tx, t.ctx, { ids: [a] }))).rejects.toThrow(/no task above/);
-    await expect(inTx(t.ctx, (tx) => outdentTasks(tx, t.ctx, { ids: [a] }))).rejects.toThrow(/already at the top level/);
+    await expect(inTx(t.ctx, (tx) => indentTasks(tx, t.ctx, { ids: [a] }))).rejects.toThrow('There’s no task above to indent under.');
+    await expect(inTx(t.ctx, (tx) => outdentTasks(tx, t.ctx, { ids: [a] }))).rejects.toThrow('The task is already at the top level.');
+    // A selection with a top-level task among them: nothing moves (R-177).
+    await expect(inTx(t.ctx, (tx) => outdentTasks(tx, t.ctx, { ids: [a1, c] }))).rejects.toThrow('The task is already at the top level.');
+    expect(await children(t, a)).toEqual(['A1']);
   });
 
   it('[TREE-11] [UI-10] the open tasks below stop at one in the Trash, and a parent cycle not yet repaired ends the walk (review F1 of 25276cc)', async () => {
@@ -411,7 +414,7 @@ describe('several tasks at once (OQ-20, ADR 081)', () => {
     expect(await childTitles(t, null)).toEqual(['S', 'T', 'A', 'B', 'C']);
     await inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: abc, target: id.S as string, placement: 'before', manualSort: true }));
     expect(await childTitles(t, null)).toEqual(['A', 'B', 'C', 'S', 'T']);
-    await expect(inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: abc, target: id.A as string, placement: 'before', manualSort: true }))).rejects.toThrow(/onto itself/);
+    await expect(inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: abc, target: id.A as string, placement: 'before', manualSort: true }))).rejects.toThrow('A task can’t be dropped onto itself.');
   });
 
   it('[CMD-11] several tasks moved to a task become its last subtasks in order, each with a key of its own', async () => {
@@ -426,7 +429,7 @@ describe('several tasks at once (OQ-20, ADR 081)', () => {
 });
 
 describe('moving among siblings ([CMD-09], ADR 081)', () => {
-  const move = (t: Awaited<ReturnType<typeof testCore>>, id: string, direction: -1 | 1) => inTx(t.ctx, (tx) => moveAmongSiblings(tx, t.ctx, { id, direction }));
+  const move = (t: Awaited<ReturnType<typeof testCore>>, id: string, direction: -1 | 1) => inTx(t.ctx, (tx) => moveAmongSiblings(tx, t.ctx, { id, direction, manualSort: true }));
 
   it('[CMD-09] moves a task one place up or down; at either end it stays and nothing is written', async () => {
     const t = await testCore();
@@ -438,6 +441,13 @@ describe('moving among siblings ([CMD-09], ADR 081)', () => {
     expect(await childTitles(t, null)).toEqual(['A', 'C', 'B']);
     expect((await move(t, id.B as string, 1)).forward).toEqual([]);
     expect((await move(t, id.A as string, -1)).forward).toEqual([]);
+  });
+
+  it('[CMD-09] outside a view sorted by hand the operation refuses, and nothing is written (R-177)', async () => {
+    const t = await testCore();
+    const id = await tops(t, ['A', 'B']);
+    await expect(inTx(t.ctx, (tx) => moveAmongSiblings(tx, t.ctx, { id: id.B as string, direction: -1, manualSort: false }))).rejects.toThrow('Tasks move among their siblings only in a view sorted by hand.');
+    expect(await childTitles(t, null)).toEqual(['A', 'B']);
   });
 
   it('[CMD-09] a subtask moves among its own siblings only', async () => {

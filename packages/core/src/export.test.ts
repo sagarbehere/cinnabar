@@ -74,7 +74,7 @@ describe('export and import', () => {
     const s = await target.schema();
     const child = (await queryTasks(target.ctx, s)).find((r) => r.title === 'Child')!;
     expect(child).toMatchObject({ estimate: 45, priority: optionId(s, 'priority', 'P1') });
-    await expect(importData(target.ctx, file, 'empty')).rejects.toThrow(/already has tasks/);
+    await expect(importData(target.ctx, file, 'empty')).rejects.toThrow('This account already has tasks; use merge instead.');
     await expect(importData(target.ctx, { format: 'something-else' }, 'merge')).rejects.toThrow(/isn’t an export/);
     await expect(importData(createTestCore().ctx, { ...file, format: 'codemastery-todos-export' }, 'empty')).rejects.toThrow(/isn’t an export/); // the name before ADR 029 (ADR 090)
   });

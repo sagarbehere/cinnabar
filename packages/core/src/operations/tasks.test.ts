@@ -271,7 +271,7 @@ describe('changeTags, changeOption and updateTask (ADR 077 unit d)', () => {
     const id = await t.task({ title: 'a' });
     const s = await t.schema();
     const bad = (patch: Record<string, unknown>) => inTx(t.ctx, (tx) => updateTask(tx, t.ctx, s, { id, patch: patch as TaskUpdate }));
-    await expect(bad({ title: 'b', status: 'done' })).rejects.toThrow('completing or reopening');
+    await expect(bad({ title: 'b', status: 'done' })).rejects.toThrow('A task’s status changes by completing or reopening it.');
     await expect(bad({ title: 'b', priority: 'P1' })).rejects.toThrow('“priority” isn’t a field');
     expect(await readTask(t, id)).toMatchObject({ title: 'a', status: 'open' });
   });
@@ -293,7 +293,7 @@ describe('changeTags, changeOption and updateTask (ADR 077 unit d)', () => {
     const update = (patch: Record<string, unknown>) => inTx(t.ctx, (tx) => updateTask(tx, t.ctx, s, { id, patch: patch as TaskUpdate }));
     await update({ tags: { add: ['diy'], remove: ['old'] }, props: { context: { add: [work] } } });
     expect(await readTask(t, id)).toMatchObject({ tags: ['diy', 'errand'], context: [home, work] });
-    await expect(update({ tags: ['diy'] })).rejects.toThrow('Change tags with { add, remove }');
+    await expect(update({ tags: ['diy'] })).rejects.toThrow('Change tags with { add, remove }: a whole list would undo a change another device made meanwhile.');
     await expect(update({ title: 'Mend the gate', props: { context: [work] } })).rejects.toThrow('with { add, remove }');
     expect(await readTask(t, id)).toMatchObject({ title: 'Fix the gate', context: [home, work] }); // refused before anything is written
     await update({ tags: null, props: { context: null } }); // a clear: the picker's Clear sends `null` (review F1 of 61f9ba0)

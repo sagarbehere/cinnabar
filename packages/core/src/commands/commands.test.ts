@@ -689,6 +689,8 @@ describe('view commands', () => {
     expect(await ids(await view('today'))).toContain('view.reset');
     expect(await ids(await getView(t.ctx, later))).not.toContain('view.reset');
     await expect(inTx(t.ctx, (tx) => resetView(tx, t.ctx, { id: later }))).rejects.toThrow('This view was made by a newer version, which can reset it.');
+    const yours = await runOp(t, createView, { name: 'Yours', filter: { all: [] }, pinned: true });
+    await expect(inTx(t.ctx, (tx) => resetView(tx, t.ctx, { id: yours }))).rejects.toThrow('Only built-in views can be reset to their defaults.');
   });
 
   it('[VIEW-16] Unpin from sidebar and Pin to sidebar toggle a view, undoably', async () => {

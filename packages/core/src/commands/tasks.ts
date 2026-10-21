@@ -144,10 +144,10 @@ export function addStructureCommands(add: Add): void {
     ['task.moveDown', 'Move down among siblings', 'Alt+ArrowDown', 1],
   ] as const) {
     add({
-      // [CMD-09] Manual sort, one task (with none it used to fail; with several it moved only the first).
+      // [CMD-09] Manual sort, one task: offered only then; the operation refuses another sort itself.
       id, title, keys: [{ keys }], when: (ctx) => manualSort(ctx) && ctx.selection.length === 1,
       lingers: true,
-      run: (ctx) => undoable(ctx, title, (tx) => moveAmongSiblings(tx, ctx.core, { id: ctx.selection[0] as string, direction })),
+      run: (ctx) => undoable(ctx, title, (tx) => moveAmongSiblings(tx, ctx.core, { id: ctx.selection[0] as string, direction, manualSort: manualSort(ctx) })),
     });
   }
 }

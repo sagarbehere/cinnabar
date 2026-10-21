@@ -111,8 +111,12 @@ export async function dropTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly
   await moveTasks(tx, ctx, { ids: input.ids, parent: plan.parentId, position: plan.position });
 }
 
-/** [CMD-09] Moves a task one place up (-1) or down (1) among its siblings; at the end it stays. */
-export async function moveAmongSiblings(tx: Tx, ctx: CoreContext, input: { id: string; direction: -1 | 1 }): Promise<void> {
+/**
+ * [CMD-09] Moves one task one place up (-1) or down (1) among its siblings; at the end it stays. Only where the view is
+ * sorted by hand (`manualSort`): elsewhere sibling order isn't what the list shows ([TREE-06]).
+ */
+export async function moveAmongSiblings(tx: Tx, ctx: CoreContext, input: { id: string; direction: -1 | 1; manualSort: boolean }): Promise<void> {
+  if (!input.manualSort) throw new CoreError('Tasks move among their siblings only in a view sorted by hand.');
   const parent = ((await liveTask(ctx, input.id)).parent_id as string | null) ?? null;
   const sibs = await siblingsOf(tx, ctx, parent);
   const neighbour = sibs[sibs.findIndex((s) => s.id === input.id) + input.direction];

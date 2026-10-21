@@ -82,8 +82,8 @@ describe('tasks', () => {
     const c = await mac.task({ title: 'C' });
     await sync.settled();
     await sync.concurrently(async () => {
-      await inTx(mac.ctx, (tx) => moveAmongSiblings(tx, mac.ctx, { id: c, direction: -1 }));
-      await inTx(phone.ctx, (tx) => moveAmongSiblings(tx, phone.ctx, { id: a, direction: 1 }));
+      await inTx(mac.ctx, (tx) => moveAmongSiblings(tx, mac.ctx, { id: c, direction: -1, manualSort: true }));
+      await inTx(phone.ctx, (tx) => moveAmongSiblings(tx, phone.ctx, { id: a, direction: 1, manualSort: true }));
     });
     const order = await same(titlesOf);
     expect(order.indexOf('C')).toBeLessThan(order.indexOf('B')); // C went above B

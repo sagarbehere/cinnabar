@@ -1,11 +1,12 @@
 // Property operations with no command and no UI (ADR 077 unit e): what the agent and Settings → Properties both call.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx } from '../tx';
-import { addMockProperties, createTestCore, type TestCore, runOp, writtenElsewhere } from '../testing';
+import { addMockProperties, createTestCore, optionId, type TestCore, runOp, writtenElsewhere } from '../testing';
 import { propertyByKey } from '../query';
 import { getView, viewNeedsRepair } from '../views';
 import { deleteProperty, propertyDefProblem, renamePropertyKey, updateProperty, type RenamedKey } from './properties';
 import { createView } from './views';
+import { setPProperty } from './settings';
 
 let t: TestCore;
 beforeEach(async () => {
@@ -73,6 +74,22 @@ describe('updateProperty checks what it stores (R-94)', () => {
     await runOp(t, updateProperty, { id, edit: { options: [{ id: option!.id, label: 'Calm', color: 'teal' }, { label: 'Busy', color: '' }] } });
     expect((await t.schema()).properties.find((p) => p.id === id)?.options).toEqual([{ id: option!.id, label: 'Calm', color: 'teal' }, { id: expect.any(String), label: 'Busy' }]);
     await expect(runOp(t, updateProperty, { id, edit: { options: [{ id: option!.id, label: 'Calm', color: 'plum' }] } })).rejects.toThrow(/colour must be one of/);
+  });
+
+  it('[PROP-26] removing an option tasks hold is refused, naming it and how many; nothing is written', async () => {
+    const s = await t.schema();
+    const p1 = optionId(s, 'priority', 'P1');
+    for (const title of ['a', 'b']) await t.task({ title, props: { priority: p1 } });
+    const id = await idOf('priority');
+    const kept = propertyByKey(s, 'priority', { flagged: true }).options.filter((o) => o.id !== p1);
+    await expect(runOp(t, updateProperty, { id, edit: { options: kept } })).rejects.toThrow('“P1” is set on 2 tasks; change those first.');
+    expect(propertyByKey(await t.schema(), 'priority', { flagged: true }).options.map((o) => o.label)).toContain('P1');
+  });
+
+  it('[PROP-23] [PROP-22] only a property with a valid key can be set with P', async () => {
+    const id = await idOf('energy');
+    await writtenElsewhere(t, [{ table: 'property_def', id, values: { key: 'deleted_at' } }]); // flagged: in no task's columns
+    await expect(inTx(t.ctx, async (tx) => setPProperty(tx, t.ctx, await t.schema(), { id, on: true }))).rejects.toThrow('Only a property with a valid key can be set with P.');
   });
 
   it('[PROP-22] [DATA-11] an edit checks only what it writes: a flagged key, or a stored blank name, doesn’t refuse a change to the rest', async () => {
