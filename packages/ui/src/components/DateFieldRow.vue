@@ -7,7 +7,7 @@ import { DATE_FIELD_COMMANDS } from '@cinnabar/core';
 import type { DateField } from '@cinnabar/filter';
 import { computed } from 'vue';
 import { paneText } from '../logic/fields';
-import { formatPaneDate } from '../logic/format';
+import { dateLook, formatPaneDate } from '../logic/format';
 import CommandButton from './CommandButton.vue';
 import FieldRow from './FieldRow.vue';
 import Icon from './Icon.vue';
@@ -31,8 +31,8 @@ const text = computed(() => paneText(props.field));
     <CommandButton :command="DATE_FIELD_COMMANDS[field].command" :label="text.title" class="date">
       <template v-if="mixed">{{ text.mixed }}</template>
       <template v-else-if="value">
-        <Icon v-if="field === 'do_date' && value === today" name="star" :size="14" filled class="star" />
-        <span :class="{ red: field === 'deadline' }">{{ formatPaneDate(value, today) }}</span>
+        <Icon v-if="dateLook(field, value, today).star" name="star" :size="14" filled class="star" />
+        <span :class="{ red: dateLook(field, value, today).red }">{{ formatPaneDate(value, today) }}</span>
       </template>
       <span v-else class="placeholder">{{ text.empty }}</span>
       <InheritedFrom v-if="from" :name="from" />

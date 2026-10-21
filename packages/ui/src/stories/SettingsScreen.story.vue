@@ -6,6 +6,7 @@ import type { EditableProperty, SettingsViewGroup } from '../logic/screens';
 import SettingsScreen from '../components/SettingsScreen.vue';
 import type { SettingsTag } from '../components/TagSettings.vue';
 import ThemePair from './ThemePair.vue';
+import { storyKey } from './menu-items';
 import { OWNER_ID, SYNC_LOST, SYNC_PAUSED, SYNC_SYNCED } from './sample';
 
 // [PROP-13] Two views choose their own chips.
@@ -27,9 +28,9 @@ const views: SettingsViewGroup[] = [
     { id: 'c', name: 'Deadlines ≤ 7 days', summary: 'open · deadline within next 7d', builtin: false, known: false, pinned: true, where: 'in the “Saved views” group' },
   ] },
   { name: 'Built-in', builtin: true, views: [
-    { id: 'i', name: 'Inbox', summary: 'open · inbox · no do · no tags · !someday', builtin: true, known: true, pinned: true, where: '⌘1' },
-    { id: 't', name: 'Today', summary: 'open · (do ≤ today | due ≤ today | deadline ≤ today) · by top-level task', builtin: true, known: true, pinned: true, where: '⌘2' },
-    { id: 'u', name: 'Upcoming', summary: 'open · do > today · by do date', builtin: true, known: true, pinned: true, where: '⌘3' },
+    { id: 'i', name: 'Inbox', summary: 'open · inbox · no do · no tags · !someday', builtin: true, known: true, pinned: true, where: storyKey('view.jump.1') },
+    { id: 't', name: 'Today', summary: 'open · (do ≤ today | due ≤ today | deadline ≤ today) · by top-level task', builtin: true, known: true, pinned: true, where: storyKey('view.jump.2') },
+    { id: 'u', name: 'Upcoming', summary: 'open · do > today · by do date', builtin: true, known: true, pinned: true, where: storyKey('view.jump.3') },
     { id: 'l', name: 'Logbook', summary: 'done', builtin: true, known: true, pinned: false },
   ] },
 ];

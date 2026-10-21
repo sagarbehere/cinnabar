@@ -2,7 +2,7 @@
 // from the registry ([UI-61]); `ContextMenu.vue` draws them and runs the picked command.
 import type { BareCommandId, CommandId } from '@cinnabar/core';
 import { deleteTasksTitle } from '@cinnabar/core';
-import type { MenuItem } from '@cinnabar/ui/logic';
+import { menuItemFor, type MenuItem } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
 import type { AppState } from './app-state';
 
@@ -17,10 +17,7 @@ export interface MenuDeps {
 
 export function createMenus(d: MenuDeps) {
   /** [UI-50] [UI-57] [UI-63] A menu's item: the command's title, or `label`, and its key. */
-  const menuItem = (id: BareCommandId, label?: string, separator = false): MenuItem => {
-    const keys = d.keyOf(id);
-    return { id, label: label ?? d.titleOf(id), ...(keys ? { keys } : {}), ...(separator ? { separator } : {}) };
-  };
+  const menuItem = (id: BareCommandId, label?: string, separator = false): MenuItem => menuItemFor(id, d, label, separator);
 
   /** [UI-50] The task list's menu, for the selection. */
   const contextMenu = computed(() => {

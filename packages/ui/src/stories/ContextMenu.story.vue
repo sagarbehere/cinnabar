@@ -2,14 +2,10 @@
 import { onMounted, ref } from 'vue';
 import ContextMenu from '../components/ContextMenu.vue';
 import type { MenuItem } from '../logic/menu';
+import { storyItem } from './menu-items';
 
 // [UI-50] R-26: the menu open, as a right-click opens it. It takes the focus, so each theme is its own variant.
-const items: MenuItem[] = [
-  { id: 'task.newSubtask', label: 'New subtask', keys: '⇧N' },
-  { id: 'task.moveTo', label: 'Move to…', keys: 'M' },
-  { id: 'task.pinAsView', label: 'Pin as view' },
-  { id: 'task.delete', label: 'Delete task', keys: '⌫', separator: true },
-];
+const items: MenuItem[] = [storyItem('task.newSubtask'), storyItem('task.moveTo'), storyItem('task.pinAsView'), storyItem('task.delete', { separator: true })];
 const target = ref<HTMLElement>();
 onMounted(() => {
   const box = target.value?.getBoundingClientRect();

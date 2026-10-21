@@ -228,10 +228,18 @@ export type DecodedTask = TaskRow & Record<TextStoredField, string | null> & Rec
 /** A stored text, or null when what is stored isn't text. */
 export const textOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 
+/** R-162: the built-ins stored as text, read as text or none; the title and the stamped times, which every task has, as text. */
+function decodedText(row: Row): Record<string, string | null> {
+  const out: Record<string, string | null> = {};
+  for (const c of TEXT_STORED_FIELDS) out[c] = textOrNull(row[c]);
+  out.title = textOrNull(row.title) ?? '';
+  for (const c of STAMPED_FIELDS) out[c] = textOrNull(row[c]) ?? '';
+  return out;
+}
+
 export function decodeTaskRow(row: Row, schema: Schema): DecodedTask {
   const out: Record<string, unknown> = { ...row };
-  for (const c of TEXT_STORED_FIELDS) out[c] = textOrNull(row[c]);
-  for (const c of ['title', ...STAMPED_FIELDS]) out[c] = textOrNull(row[c]) ?? '';
+  Object.assign(out, decodedText(row));
   out.status = statusOf(row.status); // tasks_v has read it already (ADR 113); the type follows
   // The JSON columns are filter's list of them (tags, ancestors, each multi-select's value and own value; R-67).
   for (const c of tasksViewColumns(schema.filter).json) {

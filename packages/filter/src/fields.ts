@@ -95,6 +95,8 @@ export interface FieldInfo {
   inherit?: { byDefault: boolean };
   /** [UI-21] Left out of the view editor's Builder (a filter's text can still name it). Absent: offered. */
   inBuilder?: false;
+  /** [PROP-04] Shown among Settings → Properties' built-in rows, in the catalogue's order. Absent: not shown. */
+  inSettings?: true;
   /** [UI-21] [VIEW-11] Offered as a view's sort field, in this place among the built-ins (custom properties follow). */
   sortRank?: number;
   /** [DROP-06] Settable by inversion but not by a view's rule (ADR 076). Absent: a rule may set it when `settable`. */
@@ -110,17 +112,17 @@ export interface FieldInfo {
 
 /** The built-in fields, the one list every other is derived from (R-01). */
 const CATALOGUE = [
-  { name: 'title', alias: 'title', label: 'Title', shortLabel: 'Title', word: 'title', type: 'text', settable: false, sortRank: 4, patched: true },
-  { name: 'notes', alias: 'notes', label: 'Notes', shortLabel: 'Notes', word: 'notes', type: 'long_text', settable: false, patched: true },
-  { name: 'status', alias: 'status', label: 'Status', shortLabel: 'Status', word: 'status', type: 'status', settable: true, sortRank: 5, patched: true },
+  { name: 'title', inSettings: true, alias: 'title', label: 'Title', shortLabel: 'Title', word: 'title', type: 'text', settable: false, sortRank: 4, patched: true },
+  { name: 'notes', inSettings: true, alias: 'notes', label: 'Notes', shortLabel: 'Notes', word: 'notes', type: 'long_text', settable: false, patched: true },
+  { name: 'status', inSettings: true, alias: 'status', label: 'Status', shortLabel: 'Status', word: 'status', type: 'status', settable: true, sortRank: 5, patched: true },
   { name: 'completed_at', alias: 'completed', label: 'Completed', shortLabel: 'Completed', word: 'completed', type: 'timestamp', settable: false, sortRank: 8 },
-  { name: 'do_date', alias: 'do', label: 'Do date', shortLabel: 'Do date', word: 'do', type: 'date', settable: true, inherit: { byDefault: false }, sortRank: 1, quick: { aliases: ['do'] }, patched: true },
+  { name: 'do_date', inSettings: true, alias: 'do', label: 'Do date', shortLabel: 'Do date', word: 'do', type: 'date', settable: true, inherit: { byDefault: false }, sortRank: 1, quick: { aliases: ['do'] }, patched: true },
   { name: 'do_time', alias: 'do_time', label: 'Do time', shortLabel: 'Time', word: 'time', type: 'time', settable: true, inBuilder: false, inRules: false, patched: true },
-  { name: 'due_date', alias: 'due', label: 'Due date', shortLabel: 'Due', word: 'due', type: 'date', settable: true, inherit: { byDefault: true }, sortRank: 2, quick: { aliases: ['due'] }, patched: true },
-  { name: 'deadline', alias: 'deadline', label: 'Deadline', shortLabel: 'Deadline', word: 'deadline', type: 'date', settable: true, inherit: { byDefault: true }, sortRank: 3, quick: { aliases: [] }, patched: true },
-  { name: 'tags', alias: 'tags', label: 'Tags', shortLabel: 'Tags', word: 'tags', type: 'tags', settable: true, quick: { aliases: ['tag'] } },
-  { name: 'inbox', alias: 'inbox', label: 'Inbox', shortLabel: 'Inbox', word: 'inbox', type: 'boolean', settable: true, inherit: { byDefault: true }, quick: { aliases: [] } }, // [DATA-28]
-  { name: 'someday', alias: 'someday', label: 'Someday', shortLabel: 'Someday', word: 'someday', type: 'boolean', settable: true, inherit: { byDefault: true }, quick: { aliases: [] } }, // [DATA-30]
+  { name: 'due_date', inSettings: true, alias: 'due', label: 'Due date', shortLabel: 'Due', word: 'due', type: 'date', settable: true, inherit: { byDefault: true }, sortRank: 2, quick: { aliases: ['due'] }, patched: true },
+  { name: 'deadline', inSettings: true, alias: 'deadline', label: 'Deadline', shortLabel: 'Deadline', word: 'deadline', type: 'date', settable: true, inherit: { byDefault: true }, sortRank: 3, quick: { aliases: [] }, patched: true },
+  { name: 'tags', inSettings: true, alias: 'tags', label: 'Tags', shortLabel: 'Tags', word: 'tags', type: 'tags', settable: true, quick: { aliases: ['tag'] } },
+  { name: 'inbox', inSettings: true, alias: 'inbox', label: 'Inbox', shortLabel: 'Inbox', word: 'inbox', type: 'boolean', settable: true, inherit: { byDefault: true }, quick: { aliases: [] } }, // [DATA-28]
+  { name: 'someday', inSettings: true, alias: 'someday', label: 'Someday', shortLabel: 'Someday', word: 'someday', type: 'boolean', settable: true, inherit: { byDefault: true }, quick: { aliases: [] } }, // [DATA-30]
   { name: 'parent_id', alias: 'parent', label: 'Parent', shortLabel: 'Parent', word: 'parent', type: 'parent', settable: true, inBuilder: false, inRules: false },
   { name: 'created_at', alias: 'created', label: 'Created', shortLabel: 'Created', word: 'created', type: 'timestamp', settable: false, sortRank: 6, stampedNow: true },
   { name: 'updated_at', alias: 'updated', label: 'Updated', shortLabel: 'Updated', word: 'updated', type: 'timestamp', settable: false, sortRank: 7, stampedNow: true },
@@ -146,6 +148,8 @@ export const FLAG_FIELDS: readonly FlagField[] = named((f) => f.type === 'boolea
 const TEXT_TYPES = ['text', 'long_text', 'date', 'time', 'timestamp', 'parent'] as const satisfies readonly FieldType[];
 export type TextStoredField = Extract<Builtin, { type: (typeof TEXT_TYPES)[number] }>['name'];
 export const TEXT_STORED_FIELDS: readonly TextStoredField[] = named((f) => (TEXT_TYPES as readonly FieldType[]).includes(f.type));
+/** [PROP-04] The built-ins Settings → Properties lists, in the catalogue's order. */
+export const SETTINGS_FIELDS: readonly string[] = named((f) => 'inSettings' in f);
 /** [DATA-31] The built-in fields that can be inherited down a branch. */
 export const INHERITABLE_FIELDS: readonly InheritableField[] = named((f) => 'inherit' in f);
 

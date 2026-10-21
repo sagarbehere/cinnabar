@@ -83,6 +83,7 @@ export {
   type SchemaContext,
   type SelectOption,
   SORT_FIELDS,
+  SETTINGS_FIELDS,
   STAMPED_FIELDS,
   type StampedField,
   type Status,

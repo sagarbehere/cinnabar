@@ -6,7 +6,7 @@
 // fields are tints after the text, reached with ArrowRight and removed with Backspace or Delete.
 import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, parseQuickEntry, TO_FIELDS_KEYS, previewRowEdit, type PropertyDef, type QuickEntry } from '@cinnabar/core';
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue';
-import { clearOf, completionAt, followKept, quickSummary, rowEditOf, type CompletionList, type CompletionRow, type KeptPart, type OwnTint, type RowOwn } from '../logic/quick-entry';
+import { clearOf, completionAt, followKept, quickSummary, rowEditOf, rowEditTitle, type CompletionList, type CompletionRow, type KeptPart, type OwnTint, type RowOwn } from '../logic/quick-entry';
 import { bindKeys, chooseKeys, everyKey, firstOf, useFieldKeys } from '../logic/keymap';
 import { LIST_MAX_HEIGHT, listPlacement } from '../logic/list-placement';
 import QuickEntrySummary from './QuickEntrySummary.vue';
@@ -115,9 +115,9 @@ onMounted(measure);
 watch(() => props.modelValue, measure, { flush: 'post' }); // after the text is drawn
 
 const summary = computed(() => {
-  if (!editing) return quickSummary(parsed.value, props.properties, props.today, kept.value);
+  if (props.saved === undefined) return quickSummary(parsed.value, props.properties, props.today, kept.value);
   const q = parsed.value;
-  const title = props.modelValue === props.saved ? props.saved : q.title;
+  const title = rowEditTitle({ saved: props.saved, draft: props.modelValue, parsed: q });
   return quickSummary({ ...q, title, values: preview.value.values }, props.properties, props.today, kept.value, rowEdit.value !== null);
 });
 const ownAnnouncement = computed(() => {

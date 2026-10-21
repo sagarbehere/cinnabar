@@ -7,7 +7,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BUILTIN_FIELDS } from '../../packages/filter/src/fields';
-import { isTestCode, REPO_ROOT, TEST_FILES } from '../lib/paths';
+import { isTestCode, REPO_ROOT, STORIES, TEST_FILES } from '../lib/paths';
 import { CHECKER, COMPONENTS, EVERYTHING, PRODUCT, type Signature } from './scopes';
 import { TEST_SIGNATURES } from './test-signatures';
 
@@ -28,6 +28,8 @@ const COMMON_WORD_FIELDS = new Set(['title', 'notes', 'status', 'tags', 'depth']
  * added later is guarded from its first line; less the ones above.
  */
 const FIELD = `(${BUILTIN_FIELDS.map((f) => f.name).filter((n) => !COMMON_WORD_FIELDS.has(n)).join('|')})`;
+/** The common words among the fields, for the forms that still mark a list of fields (R-159). */
+const COMMON = `(${[...COMMON_WORD_FIELDS].join('|')})`;
 
 /**
  * R-124: every repair, read from what its modules export (`packages/core/src/repairs/`, `cycles.ts`), so a
@@ -209,6 +211,9 @@ export const SIGNATURES: Signature[] = [
       `\\[\\s*'${FIELD}'\\s*,\\s*(\\[|'[A-Z])`,
       `\\[\\s*'${FIELD}'\\s*,[^\\]]*\\]\\s*,\\s*\\[\\s*'${FIELD}'`,
       `\\b${FIELD}:\\s*'[A-Z]`,
+      // R-159: the common words, which alone may name other things, in a run of three or beside a catalogue list.
+      `'${COMMON}'\\s*,\\s*'${COMMON}'\\s*,\\s*'${COMMON}'`,
+      `'${COMMON}'\\s*,\\s*\\.\\.\\.[A-Z]+_FIELDS\\b`,
     ].join('|')),
     scope: PRODUCT, allowed: ['packages/filter/src/fields.ts'],
     owner: 'the field catalogue in packages/filter/src/fields.ts (DATE_FIELDS, FLAG_FIELDS, INHERITABLE_FIELDS, builtinField(…).label)',
@@ -363,7 +368,7 @@ export const SIGNATURES: Signature[] = [
   // R-138: the browser's platform is read once, by platformName (userAgent, touch points); navigator.platform is deprecated, and
   // a second reading once classed the keys and the device differently.
   { id: 'navigator-platform', pattern: /\bnavigator\.platform\b/, scope: PRODUCT, allowed: [], owner: 'platformName and keyPlatform in packages/core/src/device.ts' },
-  { id: 'literal-key-glyph', pattern: /[⌘⇧⌥⏎⌫⎋]/, scope: COMPONENTS, allowed: [], owner: 'formatKeys / the key-hint helper, from the command registry' },
+  { id: 'literal-key-glyph', pattern: /[⌘⇧⌥⏎⌫⎋]/, scope: [...COMPONENTS, ...STORIES], includeTests: true, allowed: [], owner: 'formatKeys / the key-hint helper, from the command registry' },
   { id: 'timer-literal', pattern: /\bset(?:Timeout|Interval)\(.*,\s*[1-9][\d_]*\s*\)|^\s*\}\)?\s*,\s*[1-9][\d_]*\s*\);?\s*$/, context: timerDelay, scope: PRODUCT, allowed: ['packages/ui/src/logic/timing.ts'], owner: 'a named constant in packages/ui/src/logic/timing.ts' },
   // R-154: a component's wait is a rule to test with fake timers: it lives in ui's logic, on injected `Timers`.
   { id: 'timer-in-component', pattern: /\bset(?:Timeout|Interval)\(/, scope: ['packages/ui/src/components/**/*.vue'], allowed: [], owner: 'packages/ui/src/logic/click-intent.ts and its like, on Timers from packages/ui/src/logic/timing.ts' },

@@ -86,6 +86,12 @@ export interface RowChipOptions {
   shownBelow?: number | undefined;
 }
 
+/** [VIEW-18] A grouping's name: the view editor's picker shows it, the filter pill says "by" it (R-159: one name). */
+export const groupLabel = (g: NonNullable<GroupBy>): string => (g.by === 'root' ? 'Top-level task' : builtinName(g.field));
+
+/** [UI-05] [UI-11] How a date's value looks, in the panes and on the chips alike: the do date today has the star, a deadline is red (R-159). */
+export const dateLook = (field: DateField, value: string, today: string): { star: boolean; red: boolean } => ({ star: field === 'do_date' && value === today, red: field === 'deadline' });
+
 /** What a row's chips read: a decoded task (R-162), or any part of one. */
 type ChipSource = Record<string, unknown> & Partial<Pick<DecodedTask, DateField | 'tags' | 'open_descendant_count'>>;
 
@@ -113,7 +119,7 @@ export function rowChips(task: ChipSource, o: RowChipOptions): Chip[] {
     chips.push({ kind: 'due', text: formatDue(due, o.today), tone: dueState(due, o.today) === 'overdue' ? 'red' : 'plain', ...inherited('due_date') });
   }
   const deadline = task.deadline;
-  if (deadline) chips.push({ kind: 'deadline', text: formatDeadline(deadline, o.today), tone: 'red', ...inherited('deadline') });
+  if (deadline) chips.push({ kind: 'deadline', text: formatDeadline(deadline, o.today), tone: dateLook('deadline', deadline, o.today).red ? 'red' : 'plain', ...inherited('deadline') });
   return chips;
 }
 
@@ -131,7 +137,7 @@ export function viewSummary(problem: string | undefined, filter: Filter, schema:
 /** [VIEW-04] The filter summary pill: the filter's text with " · " separators and the grouping. */
 export function filterSummary(filter: Filter, schema: SchemaContext, groupBy: GroupBy): string {
   const pretty = formatFilter(filter, schema, { symbols: true }) || 'all tasks'; // ADR 119: token by token
-  const group = groupBy === null ? '' : groupBy.by === 'root' ? ' · by top-level task' : ` · by ${builtinName(groupBy.field).toLowerCase()}`;
+  const group = groupBy === null ? '' : ` · by ${groupLabel(groupBy).toLowerCase()}`;
   return pretty + group;
 }
 

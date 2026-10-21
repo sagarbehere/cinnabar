@@ -606,7 +606,7 @@ R-137, R-147 and R-156 are also layering findings: decisions or spec words sitti
 - **Lesson:** none.
 
 #### R-159 Small accretion in ui
-- **Status:** open
+- **Status:** done, 2026-10-21: the stale `c:<parent>` comment gone; `rowEditTitle` (`quick-entry.ts`) is the one title rule, for `rowEditOf` and EntryField's summary; Settings → Properties' built-ins are the catalogue's `inSettings` fields (`SETTINGS_FIELDS`), `LISTED` gone; `menuItemFor` (`logic/menu.ts`) builds a menu item for the store and the stories (`stories/menu-items.ts`: `storyItem`, `storyKey`), so no story writes a key or a label; `dateLook` (`format.ts`) decides the do date's star and the deadline's red for the panes and the chips; `groupLabel` (`format.ts`) names a grouping for the picker and the pill. Guards: `builtin-field-list` catches the common words in a run of three or beside a catalogue list; `literal-key-glyph` reads the stories too. Tests in `format.test.ts`, `menu.test.ts`, `quick-entry.test.ts`, `arch.test.ts`.
 - **Reviewers:** U-11 (its `TOAST_MS` row is in R-186).
 - **Severity:** minor.
 - **Evidence and fix, each:**

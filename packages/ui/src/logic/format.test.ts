@@ -1,7 +1,7 @@
 import { asPropKey } from '@cinnabar/filter';
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
-import { chipTitle, filterSummary, viewSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, formatShortDate, rowChips, formatDeletedAt, type ChipProperty } from './format';
+import { chipTitle, dateLook, filterSummary, groupLabel, viewSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, formatShortDate, rowChips, formatDeletedAt, type ChipProperty } from './format';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 const TODAY = FIXTURE_TODAY; // Sunday
@@ -147,5 +147,21 @@ describe('a chip naming an option removed on another device', () => {
     expect(rowChips({ priority: 'o-p1' }, { today: TODAY, chipProps: [priority] })[0]).toEqual({ kind: 'prop', text: 'P1', tone: 'plain' });
     expect(chipTitle({ tone: 'plain', inherited: true })).toBe('Inherited from a parent task');
     expect(chipTitle({ tone: 'plain' })).toBeUndefined();
+  });
+});
+
+describe('one look and one name (R-159)', () => {
+  it('[UI-05] [UI-11] the do date today has the star, a deadline is red, in the panes and on the chips alike', () => {
+    expect(dateLook('do_date', FIXTURE_TODAY, FIXTURE_TODAY)).toEqual({ star: true, red: false });
+    expect(dateLook('do_date', '2020-01-01', FIXTURE_TODAY)).toEqual({ star: false, red: false });
+    expect(dateLook('deadline', FIXTURE_TODAY, FIXTURE_TODAY)).toEqual({ star: false, red: true });
+    expect(rowChips({ deadline: '2020-01-01' }, { today: FIXTURE_TODAY, chipProps: [] }).find((c) => c.kind === 'deadline')?.tone).toBe('red');
+  });
+
+  it('[VIEW-18] a grouping has one name: the picker shows it, the filter pill says "by" it', () => {
+    expect([groupLabel({ by: 'root' }), groupLabel({ by: 'field', field: 'due_date' })]).toEqual(['Top-level task', 'Due date']);
+    const r = parseFilter('open', { properties: [] });
+    if (!r.ok) throw new Error('the filter reads');
+    expect(filterSummary(r.filter, { properties: [] }, { by: 'field', field: 'due_date' })).toBe('open · by due date');
   });
 });

@@ -1,7 +1,7 @@
 // How the panes and Settings name the built-in fields (ADR 068, Q12): every name comes from the
 // field catalogue (`BUILTIN_FIELDS` in packages/filter), never from a list kept here.
 import { notAValue, parseValue, type PropertyDef } from '@cinnabar/core';
-import { builtinField, builtinName, DATE_FIELDS, FLAG_FIELDS, formatDuration, isInheritableField, typeLabel, type InheritableField } from '@cinnabar/filter';
+import { builtinField, builtinName, formatDuration, SETTINGS_FIELDS, isInheritableField, typeLabel, type InheritableField } from '@cinnabar/filter';
 import type { PickerItem, PickValue } from './picker';
 
 /** A pane row's words, for every row the panes show. */
@@ -22,11 +22,9 @@ export function paneText(field: string | { name: string }): PaneText {
   return { row, title: label, empty: `Add ${label.toLowerCase()}`, mixed: 'Mixed' };
 }
 
-const LISTED: readonly string[] = ['title', 'notes', 'status', ...DATE_FIELDS, 'tags', ...FLAG_FIELDS];
-
 /** [PROP-04], [PROP-17] Settings → Properties' built-in rows: name, type, and the field when it can be inherited. */
 export const builtinPropertyRows = (): { name: string; typeText: string; field?: InheritableField }[] =>
-  LISTED.flatMap((n) => builtinField(n) ?? []).map((f) => ({ name: f.label, typeText: typeLabel(f.type, 'hint'), ...(isInheritableField(f.name) ? { field: f.name } : {}) }));
+  SETTINGS_FIELDS.flatMap((n) => builtinField(n) ?? []).map((f) => ({ name: f.label, typeText: typeLabel(f.type, 'hint'), ...(isInheritableField(f.name) ? { field: f.name } : {}) }));
 
 /** What text typed in the property picker offers ([PROP-20], [PROP-21]): "Set to …" when it reads as a value of the type, else a disabled "Not a …" (it must never clear the value). */
 export function typedValueItems(p: Pick<PropertyDef, 'type' | 'options'>, text: string): PickerItem<Extract<PickValue, { kind: 'set' }>>[] {

@@ -10,7 +10,7 @@ export type { IconName, ViewTone } from './icons';
 export { DANGER_OF, KEY_OF, keyOfFor, RUN_COMMAND, TITLE_OF, type ControlRun } from './key-hints';
 export { bindKeys, createKeyScopes, holdScope, holdWhileShown, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, type KeyLayer } from './keymap';
 export { extendRange, followRows, listCursor, moveCursor, reconcile } from './list-cursor';
-export type { MenuItem } from './menu';
+export { menuItemFor, type MenuItem } from './menu';
 export type { PickerItem, PickValue } from './picker';
 export { rowOwn, type RowOwn } from './quick-entry';
 export { buildRows, taskOfKey, type ListRow, type RowData } from './rows';

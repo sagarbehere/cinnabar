@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import TrashScreen, { type TrashRow } from '../components/TrashScreen.vue';
 import type { MenuItem } from '../logic/menu';
+import { storyItem } from './menu-items';
 import ThemePair from './ThemePair.vue';
 
 // [UI-63] A row's commands, as the store builds them from the registry.
-const commands: MenuItem[] = [{ id: 'trash.restore', label: 'Restore', keys: 'R' }, { id: 'trash.purge', label: 'Delete forever', keys: '⌫' }];
+const commands: MenuItem[] = [storyItem('trash.restore'), storyItem('trash.purge')];
 
 const rows: TrashRow[] = [
   { id: 'a', title: 'Plan trip to Lisbon', subtasks: 4, when: 'Today 14:05' },

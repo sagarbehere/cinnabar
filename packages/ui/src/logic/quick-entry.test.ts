@@ -2,7 +2,7 @@ import { parseQuickEntry } from '@cinnabar/core';
 import { propertyDef as prop } from '@cinnabar/core/testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
-import { clearOf, completionAt, entryTaskOf, followKept, ownTints, rowEditOf, summaryLead, tintPieces } from './quick-entry';
+import { clearOf, completionAt, entryTaskOf, followKept, ownTints, rowEditOf, summaryLead, tintPieces, rowEditTitle } from './quick-entry';
 
 const properties = [
   prop('priority', 'Priority', 'select', ['P1', 'P2'], 'a'),
@@ -98,5 +98,12 @@ describe('parts kept as text, and the entry row\'s task (R-70)', () => {
     expect(task('#calls')).toBeNull(); // nothing left for a title ([CMD-36])
     expect(task('   ')).toBeNull();
     expect(entryTaskOf(undefined, 'Call mum')).toBeNull();
+  });
+});
+
+describe('the title a row edit keeps (R-159)', () => {
+  it('[CMD-44] is the saved title while its words are unchanged, else the typed one, for the save and the summary alike', () => {
+    expect(rowEditTitle({ saved: 'Buy milk #home', draft: 'Buy milk #home', parsed: { title: 'Buy milk' } })).toBe('Buy milk #home');
+    expect(rowEditTitle({ saved: 'Buy milk', draft: 'Buy oat milk #home', parsed: { title: 'Buy oat milk' } })).toBe('Buy oat milk');
   });
 });

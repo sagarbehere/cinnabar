@@ -1,7 +1,8 @@
 // View editor helpers: the SQL tab's text ([UI-41]) and drop/add rules as editable rows ([UI-21]).
 import {
-  BUILDER_FIELDS, builtinField, compileFilter, findOption, parseFilter, normalizeTag, scanSql, DATE_FIELDS, findField, formatNumber, isMultiValue, propertyField, formatConditionValue, quoteLiteral, readConditionValue, SORT_FIELDS, validateFilter, type Change, type CompileContext, type CompiledSql, type FieldInfo, type Filter, type Literal, type RelDate, type SchemaContext,
+  BUILDER_FIELDS, compileFilter, findOption, parseFilter, normalizeTag, scanSql, DATE_FIELDS, findField, formatNumber, isMultiValue, propertyField, formatConditionValue, quoteLiteral, readConditionValue, SORT_FIELDS, validateFilter, type Change, type CompileContext, type CompiledSql, type FieldInfo, type Filter, type Literal, type RelDate, type SchemaContext,
 } from '@cinnabar/filter';
+import { groupLabel } from './format';
 import { fieldValueText, notAnOption, notAValueNote, parseValue, ruleActions, ruleProblem, type DropAction, type DropRule, type GroupBy } from '@cinnabar/core';
 
 /** Compiled SQL with its parameters written in, for reading (and editing into a raw fragment). */
@@ -42,7 +43,7 @@ export const sortableFields = (ctx: SchemaContext) =>
 
 /** [UI-21] What a view groups by: nothing, top-level tasks, or a built-in date (Q11). */
 export const groupOptions = (): { value: string; label: string }[] => [
-  { value: '', label: 'None' }, { value: 'root', label: 'Top-level task' }, ...named(DATE_FIELDS.flatMap((n) => builtinField(n) ?? [])).map((f) => ({ value: f.name, label: f.label })),
+  { value: '', label: 'None' }, { value: 'root', label: groupLabel({ by: 'root' }) }, ...DATE_FIELDS.map((field) => ({ value: field, label: groupLabel({ by: 'field', field }) })),
 ];
 /** The grouping picker's value for a grouping, and back ([VIEW-18]). */
 export const groupOption = (g: GroupBy): string => (g === null ? '' : g.by === 'root' ? 'root' : g.field);

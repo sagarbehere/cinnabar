@@ -614,6 +614,24 @@ describe('ownership signatures (ADR 046)', () => {
     expect(caught).toEqual(names.filter((n) => !commonWords.includes(n)));
   });
 
+  it('a key glyph written by hand in a story is flagged, as in a component (R-159)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'literal-key-glyph');
+    expect(scanFile('packages/ui/src/stories/ContextMenu.story.vue', "{ id: 'task.delete', label: 'Delete task', keys: '⌫' },", sig).hits).toHaveLength(1);
+    expect(scanFile('packages/ui/src/stories/menu-items.ts', "where: '⌘1' }", sig).hits).toHaveLength(1);
+    expect(scanFile('packages/ui/src/stories/ContextMenu.story.vue', "storyItem('task.delete', { separator: true })", sig).hits).toEqual([]);
+  });
+
+  it('the common words count as a list of fields in a run of three, or beside a catalogue list; two alone don’t (R-159)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'builtin-field-list');
+    const text = [
+      "const LISTED = ['title', 'notes', 'status', ...DATE_FIELDS];", // R-159: Settings' old list
+      "const SHOWN = ['tags', ...FLAG_FIELDS];",
+      "const attrs = ['title', 'status'];", // a DOM title and a state: let through
+      "for (const c of ['title', 'id']) out[c] = x;", // one word: let through
+    ].join('\n');
+    expect(scanFile('packages/ui/src/logic/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+  });
+
   it('a .catch handler that drops its error is flagged; one that reads it is not (ADR 052, ADR 134)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'catch-to-fallback');
     const text = [

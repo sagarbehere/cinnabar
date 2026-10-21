@@ -23,7 +23,7 @@ const props = defineProps<{
   /** Loaded row data by task id; rows without data show a placeholder until loaded. */
   data: ReadonlyMap<string, RowData>;
   selection: readonly string[];
-  /** The active row's key (a task id, `<id>@<group>` in date groups, or `c:<parent>`). */
+  /** The active row's key (a task id, or `<id>@<group>` in date groups). */
   activeId: string | null;
   editingId: string | null;
   /** [UI-70] The task being edited: its own values and their tints. */
