@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import { createDefaultRegistry } from './defaults';
+
+// [UI-89] ADR 173 decision 8: every command has a touch path on the phone. A command in the palette has one (Quick
+// find is on the views screen, [UI-83]); every other command is in one of the two lists below, with where a finger
+// reaches it, or why it isn't on the phone. The registry can't see a component: the first list's controls are
+// pressed by the phone project's tests as each screen is built (ADR 174).
+
+/** Run by a control or a menu on the phone: the screen and control. */
+const ON_A_PHONE_CONTROL: Record<string, string> = {
+  'detail.close': "the task's screen: ‹ ([UI-84], [UI-87])",
+  'tree.expand': "a row's chevron ([UI-24])",
+  'tree.collapse': "a row's chevron ([UI-24])",
+  'task.setNotes': "the task's screen: its notes ([UI-84])",
+  'task.setFlag': "the task's screen: the Inbox and Someday menus ([UI-84])",
+  'view.save': "the view editor's Save ([UI-87])",
+  'tag.rename': 'Settings → Tags, its panel ([UI-87], [UI-65])',
+  'tag.delete': 'Settings → Tags, its panel ([UI-87], [UI-65])',
+  'settings.setInherited': 'Settings, its section ([UI-87])',
+  'settings.setWeekStart': 'Settings → General ([UI-87])',
+  'property.setP': 'Settings → Properties, its panel ([UI-87], [PROP-19])',
+  'property.create': 'Settings → Properties: New property ([UI-87], [PROP-19])',
+  'property.update': 'Settings → Properties, its panel ([UI-87], [PROP-19])',
+  'property.rename': 'Settings → Properties, its panel ([UI-87], [PROP-19])',
+  'property.changeType': 'Settings → Properties, its panel ([UI-87], [PROP-19])',
+  'property.delete': 'Settings → Properties, its panel ([UI-87], [PROP-19])',
+  'sync.start': "Settings → Sync: Set up sync's sheet ([UI-77], [UI-88])",
+  'sync.join': "Settings → Sync: Join's sheet ([UI-23], [UI-88])",
+  'data.import': 'Settings → Data: Import ([UI-87])',
+};
+
+/** Not on the phone, and why. */
+const NOT_ON_THE_PHONE: Record<string, string> = {
+  'selection.down': "a key: the keyboard cursor's move ([UI-31])",
+  'selection.up': "a key: the keyboard cursor's move ([UI-31])",
+  'selection.extendDown': 'a key: the selection mode is the phone’s way to several ([UI-85])',
+  'selection.extendUp': 'a key: the selection mode is the phone’s way to several ([UI-85])',
+  'view.jump.1': 'a key (Mod+1); a tap on the views screen opens a view ([UI-83])',
+  'view.jump.2': 'a key (Mod+2); a tap on the views screen opens a view ([UI-83])',
+  'view.jump.3': 'a key (Mod+3); a tap on the views screen opens a view ([UI-83])',
+  'view.jump.4': 'a key (Mod+4); a tap on the views screen opens a view ([UI-83])',
+  'view.jump.5': 'a key (Mod+5); a tap on the views screen opens a view ([UI-83])',
+  'view.jump.6': 'a key (Mod+6); a tap on the views screen opens a view ([UI-83])',
+  'view.jump.7': 'a key (Mod+7); a tap on the views screen opens a view ([UI-83])',
+  'view.jump.8': 'a key (Mod+8); a tap on the views screen opens a view ([UI-83])',
+  'view.jump.9': 'a key (Mod+9); a tap on the views screen opens a view ([UI-83])',
+  'task.dropOnTask': "the drag's own: no drag on the phone, its results are the row menu's commands ([UI-26])",
+  'group.create': 'no caller anywhere yet (B-39, the owner’s question)',
+};
+
+const outOfPalette = () => createDefaultRegistry().all().filter((c) => c.palette === false).map((c) => c.id);
+
+describe('a touch path for every command on the phone', () => {
+  it('[UI-89] every command out of the palette is run by a phone control, or is listed as not on the phone with a reason', () => {
+    const unlisted = outOfPalette().filter((id) => !(id in ON_A_PHONE_CONTROL) && !(id in NOT_ON_THE_PHONE));
+    expect(unlisted).toEqual([]);
+  });
+
+  it('[UI-89] the lists name only commands out of the palette, each once, each with its reason', () => {
+    const out = new Set<string>(outOfPalette());
+    const listed = [...Object.keys(ON_A_PHONE_CONTROL), ...Object.keys(NOT_ON_THE_PHONE)];
+    expect(listed.filter((id) => !out.has(id))).toEqual([]); // gone, or in the palette now
+    expect(Object.keys(ON_A_PHONE_CONTROL).filter((id) => id in NOT_ON_THE_PHONE)).toEqual([]);
+    expect([...Object.values(ON_A_PHONE_CONTROL), ...Object.values(NOT_ON_THE_PHONE)].filter((why) => !why.trim())).toEqual([]);
+  });
+});

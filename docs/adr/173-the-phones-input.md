@@ -21,7 +21,7 @@ The desktop's input is a mouse and keys: a click selects, a second click on the 
 ## Where this lives
 
 - `packages/ui/src/logic/click-intent.ts` (the tap, in the phone arrangement), `long-press.ts` (the menu, R-206), a new `swipe.ts` beside them (the distance, on injected timers and points, unit-tested), `key-hints.ts` (the input mode).
-- `packages/core/src/commands/`: *Select* and the selection mode's commands; `registry.ts`' touch-path test beside the command-id list.
+- `packages/core/src/commands/`: *Select* and the selection mode's commands; the touch-path test, `packages/core/src/commands/touch-paths.test.ts`.
 - Spec: [UI-25], [UI-26] rewritten; [UI-85], [UI-86], [UI-88] and [UI-89] new. [UI-18] and [UI-50] unchanged on the desktop.
 - The tests that name [UI-26] today: none (it was untested); the long-press tests name [UI-50].
 

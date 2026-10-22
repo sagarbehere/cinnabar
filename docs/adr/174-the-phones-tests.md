@@ -17,7 +17,7 @@ The end-to-end tests run in Chromium and WebKit at a desktop size with a mouse. 
 
 ## Where this lives
 
-- `playwright.config.ts` (the project), `tests/e2e/support/touch.ts`, `tests/visual/` (the width), `scripts/test-impact/choose.ts` (the project's tests and its tier), `docs/phases.md` (the checks).
+- `playwright.config.ts` (the project), `tests/e2e/support/touch.ts`, `tests/visual/` (the width), `scripts/verify-fast.ts` and `scripts/test-impact/phone.ts` (the project in the fast tier, `ranPhone`, the WebKit projects), `docs/phases.md` (the checks).
 - Spec: none of its own; the IDs it tests are [UI-24]–[UI-27], [UI-32], [UI-83]–[UI-91].
 
 ## Sync impact
