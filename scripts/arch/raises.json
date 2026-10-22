@@ -3,5 +3,10 @@
     "rule": "owner/tx-call-in-command",
     "adr": "077",
     "date": "2026-10-11"
+  },
+  {
+    "rule": "stylelint/declaration-property-unit-allowed-list",
+    "adr": "172",
+    "date": "2026-10-22"
   }
 ]

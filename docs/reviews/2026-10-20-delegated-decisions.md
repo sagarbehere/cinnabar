@@ -266,3 +266,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** [UI-40] said "on this computer", which a phone's browser isn't; and the owner's check found the Home Screen app's data separate from a Safari tab's, so "Added to your Home Screen, Cinnabar keeps its data" read as if the tab's tasks would follow (Q97 (i), review F1 and F2 of 1170045).
 - **Picked:** "on this device" throughout; the Safari tab's note goes on: "…keeps its data, but starts without the tasks here: to take them with you, set up sync first and join this account from the Home Screen, or export them and import them there." ADR 148 and 168 carry the amendment in their Status lines.
 - **Why:** the words name what the person can do, both ways the app has (sync, or a file), without a prompt (ADR 168's rule: a line, never a question).
+
+## D41. R-204's size rule: which rule, and today's violations
+
+- **Question:** R-204 asks for a stylelint rule for sizes, "the baseline frozen at today's count and ratcheted down"; 101 declarations in 43 files break it today. Freeze them, or move all 101 to tokens first? And under which rule name, since `declaration-property-value-allowed-list` already counts radii, font sizes, shadows and layers per file?
+- **Picked:** `declaration-property-unit-allowed-list` for `width`, `height` and their `min-`/`max-` (only relative units), its own name in the baseline; today's counts taken in by `arch:check --raise` citing ADR 172 (the mechanism ADR 046 gives a new rule); the four layout widths moved to tokens in the same unit, so the count starts falling at once.
+- **Why:** under the shared rule, a file's slack for a size would hide a new raw radius; moving all 101 at once is a sweep of 43 components no screen needs yet, where each screen's own pass at 390px moves its sizes with a reason (R-204's migration order).

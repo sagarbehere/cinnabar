@@ -22,7 +22,7 @@ watch(() => props.selected, async () => {
 
 <style scoped>
 .settings-list {
-  width: 262px;
+  width: var(--settings-list-w);
   flex-shrink: 0;
   box-sizing: border-box;
   padding: 8px 16px 24px;

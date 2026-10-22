@@ -11,7 +11,7 @@ defineProps<{ label: string }>();
 
 <style scoped>
 .side-pane {
-  width: 408px;
+  width: var(--pane-w);
   flex-shrink: 0;
   box-sizing: border-box;
   padding: 28px 32px;

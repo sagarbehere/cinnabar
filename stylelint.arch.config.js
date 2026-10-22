@@ -1,11 +1,13 @@
 /**
  * The structural style rules (ADR 046), checked by `npm run arch:check` against its baseline:
  * the colour rules of stylelint.config.js, applied to Vue files too, plus radii, font sizes, font
- * families, shadows and stacking layers only from packages/ui/tokens.css.
+ * families, shadows and stacking layers only from packages/ui/tokens.css; and sizes' lengths from tokens too (ADR 172).
  */
 import base from './stylelint.config.js';
 
 const TOKEN = '/^var\\(--[a-z0-9-]+\\)$/';
+export const SIZE_PROPERTY = '/^(min-|max-)?(width|height)$/';
+export const SIZE_UNITS = ['%', 'fr', 'vw', 'vh', 'dvw', 'dvh', 'svw', 'svh', 'lvw', 'lvh', 'lh'];
 // ADR 111: components name a role, never a step (`--type-…`, `--round-…`) or another token.
 const role = (...prefixes) => `/^var\\(--(${prefixes.join('|')})-[a-z0-9-]+\\)$/`;
 
@@ -21,18 +23,20 @@ export default {
       'box-shadow': [role('shadow', 'ring'), 'none'],
       'z-index': [role('layer'), 'auto'], // ADR 132: the stacking order is named layers
     },
+    // ADR 172: a size's length comes from a token; a component writes only relative units (`var(--sidebar-w)`, `100%`, `1fr`, `50vh`).
+    'declaration-property-unit-allowed-list': { [SIZE_PROPERTY]: SIZE_UNITS },
   },
   overrides: [
     ...base.overrides,
     { files: ['**/*.vue'], customSyntax: 'postcss-html' },
     {
       files: ['packages/ui/tokens.css'],
-      rules: { 'declaration-property-value-allowed-list': null },
+      rules: { 'declaration-property-value-allowed-list': null, 'declaration-property-unit-allowed-list': null },
     },
     {
       // Tailwind's reset, kept as shipped (R-32, ADR 109, the owner's choice): its fallbacks name system fonts and sizes.
       files: ['packages/ui/src/styles/reset.css'],
-      rules: { 'declaration-property-value-allowed-list': null },
+      rules: { 'declaration-property-value-allowed-list': null, 'declaration-property-unit-allowed-list': null },
     },
   ],
 };

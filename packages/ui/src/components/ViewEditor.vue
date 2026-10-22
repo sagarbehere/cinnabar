@@ -203,7 +203,7 @@ const hint = useKeyHint(); // [UI-61]
   display: flex;
   flex-direction: column;
   gap: 16px;
-  width: 440px;
+  width: var(--editor-side-w);
   flex-shrink: 0;
   overflow: auto;
   padding: 40px 28px 24px;

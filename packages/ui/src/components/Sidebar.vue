@@ -137,7 +137,7 @@ function onContextMenu(e: MouseEvent) {
 
 <style scoped>
 .sidebar {
-  width: 248px;
+  width: var(--sidebar-w);
   flex-shrink: 0;
   box-sizing: border-box;
   display: flex;
