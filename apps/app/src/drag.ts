@@ -74,10 +74,6 @@ function startDrag(d: DragDeps, id: string, x: number, y: number): void {
 
 export type { DragPoint } from './state/app-state';
 
-/** [TREE-06] Whether the open view orders its rows itself (by fields), so a drop changes only the parent (R-72, R-218: `ordersByHand`). */
-function viewSorted(d: Pick<DragDeps, 'view'>): boolean {
-  return !ordersByHand(d.view());
-}
 
 /** Where a drag at `x` over `target` would drop, for the tasks it drags as far as they are decided. */
 function overAt(d: DragDeps, drag: DragState, x: number, target: DragPoint): DragState['over'] {
@@ -85,7 +81,7 @@ function overAt(d: DragDeps, drag: DragState, x: number, target: DragPoint): Dra
   if ('viewId' in target) return !drag.decided || drag.targets[target.viewId]?.ok ? { kind: 'view', ...target } : null; // undecided: the decision rechecks it
   const drop = listDropAt(d.listRows(), {
     gap: target.gap, hovered: target.hovered, depth: drag.originDepth + Math.round((x - drag.startX) / target.indent),
-    manual: !viewSorted(d), dragged: drag.rows, // [TREE-06]
+    byHand: ordersByHand(d.view()), dragged: drag.rows, // [TREE-06] R-234: the one answer
   });
   return drop ? { kind: 'list', drop } : null;
 }
@@ -131,7 +127,7 @@ function dragHint(d: DragDeps, over: DragState['over']) {
   return [
     { text: over.drop.parentId ? 'Nest under' : 'Move to the top level' },
     ...(parentTitle ? [{ text: parentTitle, strong: true, joined: true }] : []),
-    { text: viewSorted(d) ? 'this view is sorted, so only the parent changes' : 'move left or right to change depth' },
+    { text: !ordersByHand(d.view()) ? 'this view is sorted, so only the parent changes' : 'move left or right to change depth' },
     // arch-exception(command-id-list): the commands whose keys the hint shows ([UI-19]), not behaviour keyed by id
     { text: `keyboard: ${['task.indent', 'task.outdent', 'task.moveUp', 'task.moveDown'].map(key).join(' ')}` },
     cancels,

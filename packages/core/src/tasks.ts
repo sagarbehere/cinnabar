@@ -1,4 +1,5 @@
 // Task mutations. Each writes into a Tx so a command can combine several into one undo step.
+import { ordersByHand, type Sorted } from './sorting';
 import { isIsoDate, literalProblem, normalizeTag, PATCHED_FIELDS, STATUS_VALUES, tagProblem, type FlagField, type PatchedField, type PropId, type Status } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
@@ -344,9 +345,9 @@ export type DropPlacement = 'before' | 'after' | 'inside';
  * [TREE-03] Dropping into its own subtree is rejected by the move itself.
  */
 export async function planListDrop(
-  ctx: CoreContext, targetId: string, placement: DropPlacement, manualSort: boolean,
+  ctx: CoreContext, targetId: string, placement: DropPlacement, view: Sorted | undefined,
 ): Promise<{ parentId: string | null; position: Position }> {
-  if (!manualSort || placement === 'inside') return { parentId: targetId, position: 'last' };
+  if (!ordersByHand(view) || placement === 'inside') return { parentId: targetId, position: 'last' };
   const target = await liveTask(ctx, targetId);
   const parentId = target.parent_id;
   return { parentId, position: placement === 'before' ? { before: targetId } : { after: targetId } };

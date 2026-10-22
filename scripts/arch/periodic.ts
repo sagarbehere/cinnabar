@@ -9,8 +9,8 @@ import { commitExists, commitPaths, commitsSince } from '../lib/git';
 import { isCode } from '../lib/paths';
 
 const REPORT = /^(\d{4}-\d{2}-\d{2})-architecture-review\.md$/;
-/** Every review of the code as a whole: a phase exit's (`architecture`) or a scoped one (ADR 170). */
-const ANY_REVIEW = /^\d{4}-\d{2}-\d{2}-(architecture|scoped)-review\.md$/;
+/** Every review of the code as a whole: a phase exit's (`architecture`) or a scoped one (ADR 170), a later one the same day `-2`, `-3` (R-239). */
+const ANY_REVIEW = /^(\d{4}-\d{2}-\d{2})-(architecture|scoped)-review(?:-(\d+))?\.md$/;
 /** ADR 170 decision 1: a scoped review after about 6 units of product code, counted as commits. */
 export const PRODUCT_COMMITS_PER_REVIEW = 6;
 /** A commit that fixes a review's findings ("fix: review F1-F4 of …"): part of the unit it fixes, not a unit of its own. */
@@ -30,7 +30,11 @@ export function phaseExitProblem(phaseBegan: string, lastReview: string | null):
 
 /** The newest review report of either kind, by its file name (a scoped one after an exit's of the same day), or null. */
 export function newestReview(fileNames: string[]): string | null {
-  const rank = (f: string) => `${f.slice(0, 10)}${f.includes('-scoped-') ? 1 : 0}`;
+  // By date, then an exit's before a scoped one, then a same-day sequence: `-2` after the first (R-239)
+  const rank = (f: string) => {
+    const m = ANY_REVIEW.exec(f) as RegExpExecArray;
+    return `${m[1]}${m[2] === 'scoped' ? 1 : 0}${(m[3] ?? '1').padStart(3, '0')}`;
+  };
   return fileNames.filter((f) => ANY_REVIEW.test(f)).sort((a, b) => (rank(a) < rank(b) ? -1 : rank(a) > rank(b) ? 1 : 0)).at(-1) ?? null;
 }
 

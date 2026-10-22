@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isManualSort, sortingOf, sortProblems, sortsSubtasks } from './sorting';
+import { ordersByHand, sortingOf, sortProblems, sortsSubtasks } from './sorting';
 
 describe('a view’s sort (R-72, ADR 124 decision 3)', () => {
   const byDo = { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }] };
@@ -24,7 +24,7 @@ describe('a view’s sort (R-72, ADR 124 decision 3)', () => {
       'manual',
     ]) {
       expect(sortingOf({ sort }), JSON.stringify(sort)).toEqual({ kind: 'manual' });
-      expect(isManualSort({ sort }), JSON.stringify(sort)).toBe(true);
+      expect(ordersByHand({ sort }), JSON.stringify(sort)).toBe(true);
       expect(sortProblems({ sort }), JSON.stringify(sort)).toEqual(['Views are sorted by hand or by fields.']);
     }
   });

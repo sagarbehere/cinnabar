@@ -178,8 +178,8 @@ type PropertyList = { properties: readonly PropertyDef[]; flagged?: readonly Pro
  * The property with this key, or undefined: for a reader that tolerates one gone or renamed (R-136). `flagged`:
  * whether one whose key the app reserves counts ([PROP-22]); each caller says, as for `propertyByKey`.
  */
-export const findPropertyByKey = (list: PropertyList, key: string, o: { flagged: boolean }): PropertyDef | undefined =>
-  [...list.properties, ...(o.flagged ? list.flagged ?? [] : [])].find((x) => x.key === key);
+export const findPropertyByKey = <P extends { key: string } = PropertyDef>(list: { properties: readonly P[]; flagged?: readonly P[] }, key: string, o: { flagged: boolean }): P | undefined =>
+  [...list.properties, ...(o.flagged ? list.flagged ?? [] : [])].find((x) => x.key === key); // any shape with a key (R-236: a view's chips' narrow one)
 
 /**
  * The property with this id, or undefined (R-136): plain text is enough, so a cursor's or a pick's text resolves

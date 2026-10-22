@@ -123,6 +123,17 @@ function timerDelay(lines: readonly string[], i: number): boolean {
 }
 const TIMER_START = /\bset(?:Timeout|Interval)\(/;
 
+/**
+ * `relative-path` (R-238): a file call handed a constant (`readFileSync(BASELINE)`) is a hit only when the file declares that
+ * constant as a relative path literal (`const BASELINE = 'tests/…'`), not as `join(REPO_ROOT, …)`.
+ */
+function relativeConstant(lines: readonly string[], i: number): boolean {
+  const line = lines[i] as string;
+  const name = /\b(?:readFileSync|writeFileSync|appendFileSync|existsSync|readdirSync|statSync|rmSync|mkdirSync|unlinkSync|renameSync)\(\s*([A-Z][A-Z0-9_]*)\s*[,)]/.exec(line)?.[1];
+  if (!name) return true; // the literal forms need no context
+  return new RegExp(`\\bconst ${name}\\s*=\\s*['"\`](?!/)`).test(lines.join('\n'));
+}
+
 /** `danger-by-hand`: an id compared anywhere, or a `danger` class inside a CommandButton or ConfirmButton tag that opened on this line or up to ten lines above. */
 function dangerByHand(lines: readonly string[], i: number): boolean {
   const line = lines[i] as string;
@@ -485,7 +496,7 @@ export const SIGNATURES: Signature[] = [
     // R-136 (lesson 3): a property is looked up in core's owner, which tolerates one gone (`findProperty`,
     // `findPropertyByKey`) or throws (`propertyById`, `propertyByKey`); never a `.find` written over the properties.
     // The forms: `x.properties.find((p) => p.key === k)`, `allProperties(schema).find((p) => p.id === id)`, and `.some` alike.
-    id: 'property-lookup', pattern: /(?:\bproperties|allProperties\([^)]*\))\s*\.(?:find|some)\(\s*\(?(\w+)\)?\s*=>\s*\1\.(?:id|key)\s*===/,
+    id: 'property-lookup', pattern: /(?:\b(?:properties|flagged|hidden)|allProperties\([^)]*\))\s*\.(?:find|some|filter|findIndex|every)\(\s*\(?(\w+)\)?\s*=>\s*\1\.(?:id|key)\s*===/, // R-236: .filter, and the flagged and hidden lists too
     scope: ['packages/core/src/**/*.ts', 'apps/*/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}'], allowed: ['packages/core/src/query.ts'], // ui too (R-215): filter's findField there
     owner: 'findProperty, findPropertyByKey (and propertyById, propertyByKey) in packages/core/src/query.ts',
   },
@@ -530,7 +541,7 @@ export const SIGNATURES: Signature[] = [
   // directory npm happens to start in (a read, a write or a delete by a relative literal, a relative `cwd:`; review F2 of ec01753).
   // spec-check reads the checkout it runs in, on purpose: its CLI test runs it in a throwaway repository (D9); guard.test.ts
   // holds shell command lines the guard reads, not reads of its own.
-  { id: 'relative-path', pattern: /\b(?:readFileSync|existsSync|readdirSync|statSync|writeFileSync|appendFileSync|mkdirSync|rmSync|unlinkSync|renameSync)\(\s*['"`](?!\/)|\bcwd:\s*['"`](?!\/)/, scope: ['scripts/**/*.{ts,mjs}', TESTS_TS], includeTests: true, allowed: ['scripts/spec-check.ts', 'scripts/review/guard.test.ts', ...CHECKER], owner: 'join(REPO_ROOT, …) with REPO_ROOT from scripts/lib/paths.ts (R-225)' },
+  { id: 'relative-path', pattern: /\b(?:readFileSync|existsSync|readdirSync|statSync|writeFileSync|appendFileSync|mkdirSync|rmSync|unlinkSync|renameSync)\(\s*(?:['"`](?!\/)|[A-Z][A-Z0-9_]*\s*[,)])|\bcwd:\s*['"`](?!\/)/, context: relativeConstant, scope: ['scripts/**/*.{ts,mjs}', TESTS_TS], includeTests: true, allowed: ['scripts/spec-check.ts', 'scripts/review/guard.test.ts', ...CHECKER], owner: 'join(REPO_ROOT, …) with REPO_ROOT from scripts/lib/paths.ts (R-225)' },
   { id: 'test-key-by-hand', pattern: /\$\{[\w.]*project\w*\}\|\$\{/i, scope: ['scripts/**/*.ts'], allowed: ['scripts/test-impact/runlog.ts', ...CHECKER], owner: 'testKey in scripts/test-impact/runlog.ts (R-166)' },
   // R-98: `--name-only` names only a rename's new path and quotes some paths; the helpers read `--name-status --no-renames -z`.
   { id: 'name-only-outside-lib', pattern: /['"`]--name-only['"`]/, scope: ['scripts/**/*.{ts,mjs}'], allowed: ['scripts/lib/git.ts', ...CHECKER], owner: 'changedPaths / commitPaths / changesAgainstHead in scripts/lib/git.ts (R-98)' },

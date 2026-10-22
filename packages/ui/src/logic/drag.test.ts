@@ -13,7 +13,7 @@ const rows: ListRow[] = [
   task('call', 0),
 ];
 const dragged = draggedSubtree(rows, ['headless']);
-const at = (gap: number, depth: number, manual = true, hovered = gap) => listDropAt(rows, { gap, hovered, depth, manual, dragged });
+const at = (gap: number, depth: number, byHand = true, hovered = gap) => listDropAt(rows, { gap, hovered, depth, byHand, dragged });
 
 describe('drag to re-nest', () => {
   it('[UI-18] the drop line after "Simulate storage pressure" nests under "iOS persistence test" as its new parent', () => {
@@ -28,7 +28,7 @@ describe('drag to re-nest', () => {
   it('[UI-18] the dragged task and its subtree are not drop targets', () => {
     expect(draggedSubtree(rows, ['ios'])).toEqual(new Set(['ios', 'quit', 'pressure']));
     const d = draggedSubtree(rows, ['ios']);
-    expect(listDropAt(rows, { gap: 5, hovered: 5, depth: 3, manual: true, dragged: d })).toMatchObject({ targetId: 'sql', placement: 'inside' });
+    expect(listDropAt(rows, { gap: 5, hovered: 5, depth: 3, byHand: true, dragged: d })).toMatchObject({ targetId: 'sql', placement: 'inside' });
     // After the last row of a group: back out to the root heading's level.
     expect(at(8, -1)).toMatchObject({ targetId: 'home', placement: 'before', parentId: null });
     expect(at(8, 0)).toMatchObject({ targetId: 'evolu', placement: 'after', parentId: 'app' });

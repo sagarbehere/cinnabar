@@ -1,7 +1,7 @@
 // Which chips a view's rows show ([PROP-13], [PROP-14], ADR 100): the default chips, which follow the
 // properties' "Show as a chip by default" live, or the chips chosen for the view. The one place that decides.
 import { pluralForm } from './plural';
-import type { PropertyDef } from './query';
+import { findPropertyByKey, type PropertyDef } from './query';
 
 export type ChipsMode = 'default' | 'chosen';
 
@@ -17,7 +17,7 @@ export function viewChips<P extends Pick<PropertyDef, 'key' | 'show_as_chip'>>(
   properties: readonly P[],
 ): P[] {
   if (view.chips === 'default') return defaultChips(properties);
-  return view.chip_props.flatMap((k) => properties.filter((p) => p.key === k));
+  return view.chip_props.flatMap((k) => findPropertyByKey({ properties }, k, { flagged: false }) ?? []); // the owner (R-236)
 }
 
 /** [UI-21] The properties the view editor offers as chips, each saying whether it is a default chip. */

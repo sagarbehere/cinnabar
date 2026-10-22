@@ -7,9 +7,9 @@ import { CoreError, type CoreContext } from '../context';
 import { type ExportFile, type ImportResult, notAnExport, unknownTables } from '../export';
 import { SYNCED_TABLES } from '../tables';
 import { creationUndone, isLiveRow, revivedCreation, taskIs } from '../lifecycle';
-import { loadProperties, rowsWithIds, storedTitle } from '../query';
+import { loadProperties, rowsWithIds } from '../query';
 import type { Tx } from '../tx';
-import { importProblems, refusalText, type TreeTask } from './import-checks';
+import { importProblems, refusalText, treeTask, type TreeTask } from './import-checks';
 
 /** When a row last changed, by the storage's own columns (ADR 057). */
 const stamp = (ctx: CoreContext, r: Row) => String(r[ctx.storage.columns.changed] ?? r[ctx.storage.columns.created] ?? '');
@@ -72,14 +72,13 @@ const written = (ctx: CoreContext, r: Row, current: Row | undefined, mode: Mode)
  */
 async function treeAfter(ctx: CoreContext, rows: readonly Row[], mode: Mode): Promise<{ before: TreeTask[]; after: TreeTask[] } | undefined> {
   if (mode !== 'merge') return undefined;
-  const asTree = (r: Row): TreeTask => ({ id: String(r.id), parent_id: r.parent_id == null ? null : String(r.parent_id), title: storedTitle(r.title) });
-  const before = (await ctx.storage.query<Row>({ sql: `SELECT id, parent_id, title FROM task WHERE ${taskIs('live')}`, params: [] })).map(asTree);
+  const before = (await ctx.storage.query<Row>({ sql: `SELECT id, parent_id, title FROM task WHERE ${taskIs('live')}`, params: [] })).map(treeTask);
   const tree = new Map(before.map((t) => [t.id, t]));
   const existing = await existingRows(ctx, 'task', rows.map((r) => String(r.id)));
   for (const r of rows) {
     const id = String(r.id);
     if (!written(ctx, r, currentOf(existing.get(id)), mode)) continue;
-    if (isLiveRow('task', r)) tree.set(id, asTree(r));
+    if (isLiveRow('task', r)) tree.set(id, treeTask(r));
     else tree.delete(id);
   }
   return { before, after: [...tree.values()] };

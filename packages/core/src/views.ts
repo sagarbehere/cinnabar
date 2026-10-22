@@ -5,7 +5,7 @@ import { CoreError, type CoreContext } from './context';
 import { builtinViewId } from './ids';
 import { notDeleted, revived } from './lifecycle';
 import { ruleProblems, type DropRule } from './drop-rules';
-import type { Schema } from './query';
+import { findPropertyByKey, type Schema } from './query';
 import { parsedJson, unreadableText } from './json';
 import { groupingOf, groupingProblems, type GroupBy, type StoredGroupBy } from './grouping';
 import { appendKey, lastReadableKey, seedKeys } from './ordering';
@@ -247,7 +247,7 @@ export function viewProblems(schema: Schema, view: Pick<View, 'filter' | 'sort' 
   problems.push(...validateFilter(view.filter, schema.filter).map((i) => i.message));
   for (const r of settingsFields(view)) if (!known(r)) problems.push(`Unknown field "${r}".`);
   // [PROP-22] A key the app now reserves: say which, so the fix (a rename) is clear. A built-in field's name means the built-in (Q65).
-  for (const f of new Set(viewFields(view))) if (!builtinField(f) && schema.flagged.some((p) => p.key === f)) problems.push(`Uses “${f}”, a key the app now reserves: rename it in Settings → Properties.`);
+  for (const f of new Set(viewFields(view))) if (!builtinField(f) && findPropertyByKey({ properties: schema.flagged }, f, { flagged: false })) problems.push(`Uses “${f}”, a key the app now reserves: rename it in Settings → Properties.`);
   problems.push(...sortProblems(view), ...groupingProblems(view), ...ruleProblems(schema.filter, view.drop_rules)); // [VIEW-11] [VIEW-18] [DROP-06]
   const branch = viewBranch(schema, view);
   if (branch?.state === 'gone') problems.push(branchNoticeText({ state: branch.state, title: branch.title })); // [VIEW-17]

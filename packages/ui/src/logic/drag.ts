@@ -76,10 +76,10 @@ function parentOf(list: Slot[], at: number): string | null {
  * pointer" (`hovered`) is possible.
  */
 export function listDropAt(
-  rows: readonly ListRow[], o: { gap: number; hovered: number; depth: number; manual: boolean; dragged: ReadonlySet<string> },
+  rows: readonly ListRow[], o: { gap: number; hovered: number; depth: number; byHand: boolean; dragged: ReadonlySet<string> },
 ): ListDrop | null {
   const list = slots(rows, o.dragged);
-  if (!o.manual) {
+  if (!o.byHand) {
     const at = list.findIndex((s) => s.index === o.hovered);
     const target = list[at];
     if (!target?.id) return null;

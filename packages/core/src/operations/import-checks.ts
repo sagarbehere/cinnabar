@@ -9,7 +9,7 @@ import { isLiveRow } from '../lifecycle';
 import { orderKeyProblem } from '../ordering';
 import { plural } from '../plural';
 import { parsedJson, unreadableText } from '../json';
-import { readOptions, storedTitle, type PropertyDef } from '../query';
+import { readOptions, storedTitle, textOrNull, type PropertyDef } from '../query';
 import { storedTagProblem, taskFieldProblem, valueProblem } from '../tasks';
 import { TOO_DEEP, tooDeep } from '../tree';
 import { propertyDefProblem } from './properties';
@@ -87,6 +87,9 @@ export interface TreeTask {
   title: string;
 }
 
+/** A task row, stored or in a file, as the depth check counts it: its parent read as core's decode reads it (`textOrNull`, R-235). */
+export const treeTask = (r: Row): TreeTask => ({ id: String(r.id), parent_id: textOrNull(r.parent_id), title: storedTitle(r.title) });
+
 /**
  * [EXP-09] Every problem in the file's rows (live, and tasks in the Trash), in table order, each said of its row; `properties`
  * are this account's, for values whose property the file doesn't carry. [TREE-01] `tree` is the live tasks before the import
@@ -104,7 +107,7 @@ export function importProblems(file: ExportFile, properties: readonly PropertyDe
     defs.set(String(r.id), { id: String(r.id), key: String(r.key), name: String(r.name), type: r.type as PropertyDef['type'], options: 'value' in options ? options.value : [] } as PropertyDef);
   }
   const view: FileView = { rows, title: (id) => titles.get(String(id)) ?? 'a task', property: (id) => defs.get(String(id)) };
-  const fileTree = () => rows('task').filter((r) => isLiveRow('task', r)).map((r) => ({ id: String(r.id), parent_id: r.parent_id == null ? null : String(r.parent_id), title: storedTitle(r.title) }));
+  const fileTree = () => rows('task').filter((r) => isLiveRow('task', r)).map(treeTask);
   const deep = (table: TableName) => (table === 'task' ? nestedTooDeep(tree ?? { before: [], after: fileTree() }) : []);
   return tables.flatMap((table) => [...listedTwice(file, table, titles), ...deep(table), ...rows(table).flatMap((r) => CHECKS[table]?.(r, view) ?? [])]);
 }

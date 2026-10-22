@@ -69,7 +69,7 @@ This review follows [prompt.md](prompt.md), section "Scoped review". It covers 8
 - **Guard:** jscpd let these through, since each copy is under its threshold. A reviewer item: "a test fixture another test already builds".
 
 #### R-234 "Sorted by hand?" still has two functions, a flag one level down, and `architecture.md` names the old owner (R-218 half-fixed)
-- **Status:** open
+- **Status:** done, 2026-10-22: `ordersByHand` is the only answer (`isManualSort` folded into it); `planListDrop` takes the view; `listDropAt`'s option is `byHand`, which drag.ts gives as `ordersByHand(d.view())`; `architecture.md` names `ordersByHand`. The guard is the type: `isManualSort` is gone.
 - **Severity:** minor.
 - **Evidence:**
   - `docs/architecture.md:33` names `isManualSort` as the owner of a view's sort. R-218 made `ordersByHand` the one answer (`packages/core/src/sorting.ts:41-46`, whose comment says so).
@@ -84,7 +84,7 @@ This review follows [prompt.md](prompt.md), section "Scoped review". It covers 8
 - **Lesson:** lesson 1. The fix reached the operations R-218 listed, not the helper below them or the ownership table.
 
 #### R-235 The import builds a task's tree entry from a row twice, and reads `parent_id` in a third way (R-217's fix)
-- **Status:** open
+- **Status:** done, 2026-10-22: `treeTask(row)` beside `TreeTask` (import-checks.ts), used by both, reads `parent_id` with `textOrNull` as core's decode does.
 - **Severity:** minor.
 - **Evidence:**
   - `packages/core/src/operations/import.ts:75` (`asTree`) and `packages/core/src/operations/import-checks.ts:107` (`fileTree`) each write `{ id: String(r.id), parent_id: r.parent_id == null ? null : String(r.parent_id), title: storedTitle(r.title) }`.
@@ -95,7 +95,7 @@ This review follows [prompt.md](prompt.md), section "Scoped review". It covers 8
 - **Guard:** the function's single definition, plus a signature for `parent_id == null ? null : String(` in core.
 
 #### R-236 Property lookups by key in forms `property-lookup` doesn't match (R-215's class)
-- **Status:** open
+- **Status:** done, 2026-10-22: `findPropertyByKey` is generic over a property's shape; `viewChips` and `viewProblems` use it; signature `property-lookup` catches `.filter`, `.findIndex`, `.every` and the `flagged` and `hidden` lists too.
 - **Severity:** minor.
 - **Evidence:**
   - `packages/core/src/view-chips.ts:20`: `properties.filter((p) => p.key === k)`, a lookup by key written as `.filter`.
@@ -120,7 +120,7 @@ This review follows [prompt.md](prompt.md), section "Scoped review". It covers 8
 - **Guard:** signature: `navigator.userAgent` / `.userAgent` only in App.vue (product scope).
 
 #### R-238 The relative-path guard still misses a path held in a constant; bench's was found by hand (R-225 half-fixed)
-- **Status:** open
+- **Status:** done, 2026-10-22: `relative-path` catches a file call handed a constant that its file declares as a relative path literal (`relativeConstant`), and lets one declared through `join(REPO_ROOT, …)` through; tested both ways.
 - **Severity:** minor.
 - **Evidence:**
   - c4910aa's message says it: `scripts/bench.ts`'s `BASELINE = 'tests/perf/baseline.json'` was "the relative path R-225's class; a variable, so the signature missed it". It was fixed by hand (`scripts/bench.ts:13`). The signature `relative-path` (`scripts/arch/signatures.ts:531`) still matches only a string literal as the first argument of an `fs` call or `cwd:`.
@@ -132,7 +132,7 @@ This review follows [prompt.md](prompt.md), section "Scoped review". It covers 8
 - **Lesson:** lesson 8.
 
 #### R-239 ADR 170's report name can't hold two scoped reviews on one day
-- **Status:** open
+- **Status:** done, 2026-10-22: a later scoped review the same day is `-2`, `-3`; `newestReview` ranks by date, kind, then that number; the prompt and ADR 170 say so; `test:report` now counts from this report.
 - **Severity:** minor (it applies now: this report).
 - **Evidence:**
   - `scripts/arch/periodic.ts:13` (`ANY_REVIEW = /^\d{4}-\d{2}-\d{2}-(architecture|scoped)-review\.md$/`) and `newestReview` (`:32-35`, ranked by date and kind only) allow one scoped report per date.

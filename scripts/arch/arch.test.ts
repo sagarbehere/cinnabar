@@ -171,6 +171,14 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('scripts/review/check.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
   });
 
+  it('a script reads the repository from REPO_ROOT, a constant holding a relative path too (R-225, R-238)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'relative-path');
+    const relative = ["const BASELINE = 'tests/perf/baseline.json';", "if (!existsSync(BASELINE)) {", "const tokens = readFileSync('packages/ui/tokens.css', 'utf8');", "execFileSync('npx', ['vite'], { cwd: 'apps/app' });"].join('\n');
+    expect(scanFile('scripts/bench.ts', relative, sig).hits.map((h) => h.line)).toEqual([2, 3, 4]);
+    const rooted = ["const BASELINE = join(REPO_ROOT, 'tests/perf/baseline.json');", "if (!existsSync(BASELINE)) {", "const text = readFileSync(join(REPO_ROOT, 'docs/x.md'), 'utf8');", "for (const f of readdirSync(dir)) {"].join('\n');
+    expect(scanFile('scripts/bench.ts', rooted, sig).hits).toEqual([]);
+  });
+
   it('a command reads the open view only through viewCommand, in every form (R-228)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'view-read-unchecked');
     const text = [
@@ -1168,6 +1176,8 @@ describe('reviews of the code as a whole (ADR 046, ADR 170)', async () => {
     expect(newestReview(['2026-10-20-architecture-review.md', '2026-10-25-scoped-review.md', '2026-10-01-decisions.md', 'prompt.md'])).toBe('2026-10-25-scoped-review.md');
     expect(newestReview(['2026-10-25-scoped-review.md', '2026-10-25-architecture-review.md'])).toBe('2026-10-25-scoped-review.md');
     expect(newestReview(['2026-10-30-architecture-review.md', '2026-10-25-scoped-review.md'])).toBe('2026-10-30-architecture-review.md');
+    expect(newestReview(['2026-10-22-scoped-review.md', '2026-10-22-scoped-review-2.md', '2026-10-22-architecture-review.md'])).toBe('2026-10-22-scoped-review-2.md'); // R-239: a second the same day
+    expect(newestReview(['2026-10-22-scoped-review-10.md', '2026-10-22-scoped-review-2.md'])).toBe('2026-10-22-scoped-review-10.md');
     expect(newestReview(['prompt.md', 'commit-review.md'])).toBeNull();
     expect(reviewedUpTo('# Scoped review\n\nReviewed up to: `0c71825e`.\n')).toBe('0c71825e');
     expect(reviewedUpTo('Reviewed up to: 49386129ab')).toBe('49386129ab');

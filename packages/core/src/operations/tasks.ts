@@ -114,7 +114,7 @@ export async function dropTasks(
   tx: Tx, ctx: CoreContext, input: { ids: readonly string[]; target: string; placement: DropPlacement; view: Sorted | undefined; drawn?: readonly DrawnRow[] | undefined },
 ): Promise<void> {
   if (input.ids.includes(input.target)) throw new CoreError('A task can’t be dropped onto itself.');
-  const plan = await planListDrop(ctx, input.target, input.placement, ordersByHand(input.view));
+  const plan = await planListDrop(ctx, input.target, input.placement, input.view);
   await moveTasks(tx, ctx, { ids: input.ids, parent: plan.parentId, position: plan.position, drawn: input.drawn });
 }
 

@@ -548,10 +548,10 @@ describe('dragging in the list', () => {
     const a = await t.task({ title: 'a' });
     const b = await t.task({ title: 'b' });
     const c = await t.task({ title: 'c' });
-    expect(await planListDrop(t.ctx, a, 'before', true)).toEqual({ parentId: null, position: { before: a } });
-    expect(await planListDrop(t.ctx, a, 'before', false)).toEqual({ parentId: a, position: 'last' });
-    expect(await planListDrop(t.ctx, b, 'inside', true)).toEqual({ parentId: b, position: 'last' });
-    const plan = await planListDrop(t.ctx, a, 'before', true);
+    expect(await planListDrop(t.ctx, a, 'before', undefined)).toEqual({ parentId: null, position: { before: a } });
+    expect(await planListDrop(t.ctx, a, 'before', { sort: { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] } })).toEqual({ parentId: a, position: 'last' });
+    expect(await planListDrop(t.ctx, b, 'inside', undefined)).toEqual({ parentId: b, position: 'last' });
+    const plan = await planListDrop(t.ctx, a, 'before', undefined);
     await inTx(t.ctx, async (tx) => void (await moveTaskTx(tx, t.ctx, c, { parent: plan.parentId, position: plan.position })));
     expect((await liveTasks(t)).map((r) => r.title)).toEqual(['c', 'a', 'b']);
   });
