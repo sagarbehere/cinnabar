@@ -1,6 +1,6 @@
 # Backlog
 
-The one place for work that is known and not yet done (ADR 134 decision 5): deferred review findings, guards to build, and the owner's deferred features. A `review-deferred:` line names its entry here. An entry leaves only with the commit that does it (named in that commit's message). The periodic review reads this file first.
+The one place for work that is known and not yet done (ADR 134 decision 5): deferred review findings, guards to build, and the owner's deferred features. A `review-deferred:` line names its entry here. An entry leaves only with the commit that does it (named in that commit's message). Every review of the code as a whole reads this file first (ADR 170).
 
 Format: `- **B-nn** what — why it matters (source: finding or commit).`
 

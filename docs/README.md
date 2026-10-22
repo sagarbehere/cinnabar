@@ -24,7 +24,7 @@
 | [lessons.md](lessons.md) | The mistakes that keep happening: how to spot each, what to do, what guards it (ADR 134) |
 | [process.md](process.md) | How work is done: units, the sweep, tests, review, checks, hooks, the reviews of the code as a whole (ADR 134, ADR 170) |
 | [backlog.md](backlog.md) | Known work not yet done: deferred findings, guards to build, deferred features |
-| [reviews/](reviews/prompt.md) | The periodic architecture review prompt and its reports; the review checklist used before each push ([commit-review.md](reviews/commit-review.md)); decisions on review questions |
+| [reviews/](reviews/prompt.md) | The architecture review prompt (at a phase exit, and scoped every 6 product commits, ADR 170) and their reports; the review checklist used before each push ([commit-review.md](reviews/commit-review.md)); decisions on review questions |
 | [open-questions.md](open-questions.md) | Unresolved and resolved questions |
 | [CHANGELOG.md](CHANGELOG.md) | User-visible changes |
 | [status.json](status.json) | Current phase: `{"phase": N}` |
