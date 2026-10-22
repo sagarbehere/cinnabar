@@ -3,30 +3,62 @@ import type { Page } from '@playwright/test';
 
 export const PHONE_TITLE = /@phone\b/;
 
-/** What a finger presses: the controls [UI-32] holds to `--hit-min`. */
-const PRESSED = 'button, a[href], input, select, textarea, [role=button], [role=checkbox], [role=switch], [role=tab], [role=menuitem], [role=option], [role=treeitem]';
+/** [UI-32] The ARIA roles a finger presses (the widget roles); `touch-targets.test.ts` checks every role the components use is here or in `CONTAINER_ROLES`. */
+export const PRESSED_ROLES = ['button', 'checkbox', 'combobox', 'link', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'radio', 'slider', 'spinbutton', 'switch', 'tab', 'textbox', 'treeitem'];
+/** Roles that hold controls or say something, never pressed themselves. */
+export const CONTAINER_ROLES = ['alert', 'dialog', 'form', 'group', 'img', 'list', 'listbox', 'listitem', 'menu', 'note', 'presentation', 'radiogroup', 'region', 'search', 'status', 'tablist', 'tree'];
+const PRESSED = ['button', 'a[href]', 'input:not([type=hidden])', 'select', 'textarea', 'summary', '[tabindex]:not([tabindex="-1"])', ...PRESSED_ROLES.map((r) => `[role=${r}]`)].join(', ');
 
 /**
- * [UI-32] The controls on screen whose press area is smaller than `--hit-min` square, each named by its label or text.
- * A press area counts as the browser hits it: a square of that size centred on the control must reach it at each
- * edge's middle, so padding or a pseudo-element that widens the press counts, as on the device.
+ * [UI-32] The controls on screen whose press area is narrower or shorter than `--hit-min`, each named by its label, its
+ * text, or its tag and id. The press area is the control's box joined with the `<label>` it is in and any positioned
+ * `::before` or `::after` that widens it, on one side or both, clipped to the screen: measured from the layout, since
+ * WebKit's touch hit-testing is a few pixels generous (a 43px button hit across 46px). A control whose centre a finger
+ * can't press now (covered by an overlay, scrolled out of its scroller or off the screen, hidden) isn't judged: the
+ * screen's test brings it into reach first.
  */
 export function smallTargets(page: Page): Promise<string[]> {
   return page.evaluate((selector) => {
     const min = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hit-min'));
     if (!(min > 0)) throw new Error('--hit-min isn’t defined: the tokens aren’t loaded');
-    const half = min / 2 - 0.5;
+    const nameOf = (el: HTMLElement) => el.getAttribute('aria-label') || el.textContent?.trim().slice(0, 40) || `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}`;
+    type Box = { l: number; t: number; r: number; b: number };
+    const boxOf = (r: DOMRect): Box => ({ l: r.left, t: r.top, r: r.right, b: r.bottom });
+    const px = (v: string) => (v.endsWith('px') ? parseFloat(v) : null);
+    /** A positioned pseudo-element's box, from its offsets against the control's box (`inset`, or an offset and a size). */
+    const pseudo = (el: HTMLElement, which: '::before' | '::after', box: Box): Box | null => {
+      const cs = getComputedStyle(el, which);
+      if (cs.content === 'none' || (cs.position !== 'absolute' && cs.position !== 'fixed')) return null;
+      const [l, t, r, b, w, h] = [px(cs.left), px(cs.top), px(cs.right), px(cs.bottom), px(cs.width), px(cs.height)];
+      const left = l !== null ? box.l + l : r !== null && w !== null ? box.r - r - w : null;
+      const right = r !== null ? box.r - r : left !== null && w !== null ? left + w : null;
+      const top = t !== null ? box.t + t : b !== null && h !== null ? box.b - b - h : null;
+      const bottom = b !== null ? box.b - b : top !== null && h !== null ? top + h : null;
+      return left === null || right === null || top === null || bottom === null ? null : { l: left, t: top, r: right, b: bottom };
+    };
+    const join = (a: Box, z: Box | null): Box => (z ? { l: Math.min(a.l, z.l), t: Math.min(a.t, z.t), r: Math.max(a.r, z.r), b: Math.max(a.b, z.b) } : a);
     const small: string[] = [];
     for (const el of document.querySelectorAll<HTMLElement>(selector)) {
-      const r = el.getBoundingClientRect();
-      if (r.width === 0 || r.height === 0) continue; // not drawn
-      const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
-      const reaches = [[x - half, y], [x + half, y], [x, y - half], [x, y + half]].every(([px, py]) => {
-        const hit = document.elementFromPoint(px!, py!);
-        return hit !== null && (hit === el || el.contains(hit));
-      });
-      if (!reaches) small.push(el.getAttribute('aria-label') ?? el.textContent?.trim().slice(0, 40) ?? el.tagName);
+      const owner = el.closest('label') ?? (el.id ? document.querySelector<HTMLElement>(`label[for="${CSS.escape(el.id)}"]`) : null);
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) continue; // not drawn
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      if (hit === null || !(el.contains(hit) || owner?.contains(hit))) continue; // not pressable now
+      const own = boxOf(rect);
+      let area = join(join(own, pseudo(el, '::before', own)), pseudo(el, '::after', own));
+      if (owner) area = join(area, boxOf(owner.getBoundingClientRect()));
+      const wide = Math.min(area.r, innerWidth) - Math.max(area.l, 0);
+      const tall = Math.min(area.b, innerHeight) - Math.max(area.t, 0);
+      if (wide < min - 0.01 || tall < min - 0.01) small.push(nameOf(el));
     }
     return small;
   }, PRESSED);
+}
+
+/** [UI-32] The text fields on screen whose text is under 16px, below which iOS zooms in when the field takes the focus. */
+export function smallFieldText(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('input:not([type=hidden]):not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable=""], [contenteditable=true]')]
+      .filter((el) => el.getBoundingClientRect().width > 0 && parseFloat(getComputedStyle(el).fontSize) < 16)
+      .map((el) => el.getAttribute('aria-label') || el.getAttribute('placeholder') || `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}`));
 }
