@@ -6,8 +6,8 @@
 import base from './stylelint.config.js';
 
 const TOKEN = '/^var\\(--[a-z0-9-]+\\)$/';
-export const SIZE_PROPERTY = '/^(min-|max-)?(width|height)$/';
-export const SIZE_UNITS = ['%', 'fr', 'vw', 'vh', 'dvw', 'dvh', 'svw', 'svh', 'lvw', 'lvh', 'lh'];
+const SIZE_PROPERTY = '/^(min-|max-)?(width|height)$/';
+const SIZE_UNITS = ['%', 'fr', 'vw', 'vh', 'dvw', 'dvh', 'svw', 'svh', 'lvw', 'lvh', 'lh'];
 // ADR 111: components name a role, never a step (`--type-…`, `--round-…`) or another token.
 const role = (...prefixes) => `/^var\\(--(${prefixes.join('|')})-[a-z0-9-]+\\)$/`;
 

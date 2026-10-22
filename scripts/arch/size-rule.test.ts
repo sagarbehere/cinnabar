@@ -6,10 +6,9 @@ import { REPO_ROOT } from '../lib/paths';
 const configFile = join(REPO_ROOT, 'stylelint.arch.config.js');
 
 // ADR 172 decision 4: a size's length comes from a token. What the rule must catch, and what it must let through (lesson 8).
-async function flagged(decl: string): Promise<boolean> {
-  const { results } = await stylelint.lint({ code: `.a { ${decl}; }`, configFile, codeFilename: join(REPO_ROOT, 'packages/ui/src/components/Probe.css') });
-  return (results[0]?.warnings ?? []).some((w) => w.rule === 'declaration-property-unit-allowed-list');
-}
+const sizeWarnings = async (code: string, file: string) =>
+  ((await stylelint.lint({ code, configFile, codeFilename: join(REPO_ROOT, file) })).results[0]?.warnings ?? []).filter((w) => w.rule === 'declaration-property-unit-allowed-list');
+const flagged = async (decl: string): Promise<boolean> => (await sizeWarnings(`.a { ${decl}; }`, 'packages/ui/src/components/Probe.css')).length > 0;
 
 describe('the size rule (ADR 172)', () => {
   it('catches a length written in a component, alone or inside a function', async () => {
@@ -24,8 +23,13 @@ describe('the size rule (ADR 172)', () => {
     }
   });
 
-  it('leaves tokens.css alone: it is where the lengths are written', async () => {
-    const { results } = await stylelint.lint({ code: ':root { --pane-w: 408px; } .a { width: 408px; }', configFile, codeFilename: join(REPO_ROOT, 'packages/ui/tokens.css') });
-    expect((results[0]?.warnings ?? []).filter((w) => w.rule === 'declaration-property-unit-allowed-list')).toEqual([]);
+  it('reads a component’s <style> block and a style attribute, where most sizes are written', async () => {
+    const vue = '<template><div style="width: 20px"></div></template>\n<style scoped>\n.a { width: 248px; }\n.b { width: var(--pane-w); }\n</style>\n';
+    expect((await sizeWarnings(vue, 'packages/ui/src/components/Probe.vue')).length).toBe(2);
+  });
+
+  it('leaves tokens.css and the reset alone: the lengths are written there, and the reset is kept as shipped', async () => {
+    expect(await sizeWarnings(':root { --pane-w: 408px; } .a { width: 408px; }', 'packages/ui/tokens.css')).toEqual([]);
+    expect(await sizeWarnings('.a { max-width: 100px; }', 'packages/ui/src/styles/reset.css')).toEqual([]);
   });
 });
