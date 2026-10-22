@@ -193,11 +193,6 @@ function release() {
   window.removeEventListener('pointerup', release);
   window.removeEventListener('pointercancel', release);
 }
-/** [UI-50] A right-click on a row, a touch long-press's included: the press that sent it drags nothing after. */
-function onRowMenu(key: string) {
-  release();
-  emit('context', key);
-}
 onBeforeUnmount(() => (intent.dispose(), release())); // the click waits ([UI-55], [UI-69]) and a press that may become a drag
 
 /** The gap (above which row) and the row under a point, in `rows` indexes. Null outside the list. */
@@ -331,7 +326,7 @@ const entryHintId = useId();
         :ref="measure"
         :style="{ transform: `translateY(${r.start}px)` }"
         @pointerdown="r.row.kind === 'task' && onPointerDown($event, r.row.id)"
-        @contextmenu="r.row.kind === 'task' && onRowMenu(r.row.key)"
+        @contextmenu="r.row.kind === 'task' && emit('context', r.row.key)"
       >
         <div v-if="r.row.kind === 'heading'" role="presentation" class="heading">
           {{ r.row.title }}<span v-if="drag?.newParentId != null && r.row.taskId === drag.newParentId" class="badge">new parent</span>

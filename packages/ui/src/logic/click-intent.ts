@@ -65,8 +65,12 @@ function pressTracker<E>(d: Pick<ClickIntentDeps<E>, 'dragStart' | 'menuOpen'>, 
       pressed = id === null || d.menuOpen() ? null : { id, at };
       return pressed !== null;
     },
-    /** The pointer moved while pressed: past `DRAG_START_PX` the press is a drag. Returns whether it started one. */
+    /**
+     * The pointer moved while pressed: past `DRAG_START_PX` the press is a drag. Returns whether it started one.
+     * [UI-50] While the menu is open (a long-press opened it), the press ends instead: it drags nothing after.
+     */
     move(at: Point, event: E): boolean {
+      if (pressed && d.menuOpen()) pressed = null;
       if (!pressed || !moved(pressed.at, at)) return false;
       const { id } = pressed;
       pressed = null;

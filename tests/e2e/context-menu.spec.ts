@@ -74,16 +74,11 @@ test.describe('right-click menu', () => {
     await expect(row(page, 'Send invoice')).toBeVisible();
   });
 
-  test('[UI-50] [UI-18] after a long-press opens the menu, the same finger moving, or a new press on the rows, drags nothing', async ({ app: page }) => {
-    const dragging = page.locator('body.dragging');
-    const lift = await pressAndMove(row(page, 'Send invoice'), DRAG_START_PX * 4, menu(page)); // the same finger, after the long-press
-    await expect(dragging).toHaveCount(0); // (a drag ends at the lift: look before it)
+  test('[UI-50] [UI-18] after a long-press opens the menu, the same finger moving drags nothing (a new press: click-intent.test.ts)', async ({ app: page }) => {
+    const lift = await pressAndMove(row(page, 'Send invoice'), DRAG_START_PX * 4, menu(page));
+    await expect(page.locator('body.dragging')).toHaveCount(0); // (a drag ends at the lift: look before it)
     await lift();
     await expect(menu(page)).toBeVisible();
-    // (While the menu is open, the list is hidden from assistive tech: find the row by its class.)
-    const liftNew = await pressAndMove(page.locator('.row', { hasText: 'Call electrician' }), DRAG_START_PX * 4);
-    await expect(dragging).toHaveCount(0);
-    await liftNew();
     await page.keyboard.press('Escape');
     await expect(row(page, 'Send invoice')).toBeVisible();
   });
