@@ -1,5 +1,5 @@
 // The row editor ([UI-69]): opening it on a task, with the task's own fields as tints ([UI-70]), and
-// closing it (R-86). What Enter saves is the command runner's `saveRowEdit`.
+// closing it (R-86). What Enter saves, the list runs as `task.rename` on the edited task (ADR 164).
 import type { Schema } from '@cinnabar/core';
 import { rowOwn } from '@cinnabar/ui/logic';
 import { computed, type ShallowRef } from 'vue';

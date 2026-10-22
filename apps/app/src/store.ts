@@ -132,7 +132,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- commands; what they reach above them is connected below (ADR 159 decision 2)
 
-  const { now, on, context, run, runKey, runNow, runThen, runThenNow, idle, saveRowEdit, answerAsk, connect, viewCommands } = createCommands({
+  const { now, on, context, run, runKey, runNow, runThen, runThenNow, idle, answerAsk, connect, viewCommands } = createCommands({
     state, core, registry, undo, schema, view, listRows, enqueue, changes, toasts, problemOf, download: o.download, textFocused: o.textFocused, paneShown, closeScreen,
     lingering: { lingers, matchedInView, lingerIfLeft, lingerIfElsewhere }, openView, selectNow, loadRows, setExpanded,
   });
@@ -243,7 +243,7 @@ export async function createAppStore(o: AppOptions) {
 
   return {
     state: readonly(state), core, schema: computed(() => schema.value), listRows, rowData, sidebar, header, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, state.screen, keys, () => context(now())), idle, loadRows, select, openRow,
-    saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, weekStart: weekStartNow, quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
+    pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, weekStart: weekStartNow, quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
     showProblem, cursorShown: (on: boolean) => void (state.showCursor = on), endRename: rowEditor.endRename, closePicker: () => void (state.picker = null), editorSession, editOwn: rowEditor.editOwn, answerAsk, viewNotice, openFromSidebar, editorLeave, saveView, trashRows, trashCommands, trashActions,
     // R-160: what only tests read, apart (signature store-testing-in-product): the open view, the click guard, the editor opened as a job.

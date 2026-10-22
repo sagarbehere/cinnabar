@@ -161,7 +161,7 @@ describe('the command runner (ADR 112)', () => {
     const { store, core, ids } = await inboxSelected(['Plan trip', 'Call mum']);
     store.select(ids[1]!, 'replace');
     await store.idle();
-    await store.saveRowEdit(ids[0]!, asChanged({ title: 'Plan the trip' }));
+    await store.runControl('task.rename', { args: asChanged({ title: 'Plan the trip' }), tasks: [ids[0]!] }); // as the list runs it (ADR 164)
     expect([(await readTask(core, ids[0]!)).title, (await readTask(core, ids[1]!)).title]).toEqual(['Plan the trip', 'Call mum']);
   });
 

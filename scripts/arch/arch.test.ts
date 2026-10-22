@@ -144,8 +144,11 @@ describe('ownership signatures (ADR 046)', () => {
       "    open: async () => void d.run('x.y'),",
       "    rename: (n: string) => d.runThen('tag.rename', { n }, { field: (p) => (s.error = p) }),",
       "      await d.run('task.setProperty', { id, value }, p.target);",
+      "  const saveRowEdit = (id: string, edit: Changed<RowEdit>): Promise<void> => run('task.rename', edit, on([id]));", // R-213
+      "  const again = (id: CommandId, args: unknown) => run(id, args, asked.target);",
+      "  const now = (): Target => pinTarget(state, d.view.value, d.listRows.value);",
     ].join('\n');
-    expect(scanFile('apps/app/src/state/x.ts', state, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+    expect(scanFile('apps/app/src/state/x.ts', state, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 7]);
     const vue = [
       `      @open-selection="store.run('detail.open')"`,
       `        @tag="(t) => store!.run('tag.show', { tag: t })"`,

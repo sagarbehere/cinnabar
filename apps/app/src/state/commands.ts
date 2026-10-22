@@ -4,7 +4,7 @@
 import type { PropId } from '@cinnabar/filter';
 import {
   exportFileName, loadSchema, NOTHING_LOADED, toastFor, viewBranch,
-  type ArgsFor, type ArgsOf, type Changed, type CommandId, type CommandContext, type CommandEvent, type CommandRegistry, type CoreContext, type DeviceActions, type DrawnRow, type RowEdit, type Schema, type UiActions, type UndoStack, type View,
+  type ArgsFor, type ArgsOf, type CommandId, type CommandContext, type CommandEvent, type CommandRegistry, type CoreContext, type DeviceActions, type DrawnRow, type Schema, type UiActions, type UndoStack, type View,
 } from '@cinnabar/core';
 import { taskOfKey, type createToasts } from '@cinnabar/ui/logic';
 import { StorageWriteError } from '@cinnabar/storage/adapter';
@@ -226,9 +226,6 @@ export function createCommands(d: CommandDeps) {
   /** Resolves once every job queued so far has run (end-to-end tests wait for the refresh a change posted). */
   const idle = (): Promise<void> => d.enqueue(() => undefined, 'Wait').then(() => undefined);
 
-  /** [CMD-44] Saves the row editor's changes to that task, whatever is selected by the time it runs. */
-  const saveRowEdit = (id: string, edit: Changed<RowEdit>): Promise<void> => run('task.rename', edit, on([id]));
-
   /** [TREE-11] The answer to "Complete … and its open subtasks?": run the command again with it, or not. */
   function answerAsk(subtasks: 'all' | 'only-this' | null): Promise<void> {
     const asked = state.ask;
@@ -243,5 +240,5 @@ export function createCommands(d: CommandDeps) {
   const connect = (a: CommandsAbove) => void (connected = a);
   /** [UI-57] [VIEW-17] The view commands available for the open view, nothing selected: the sidebar's menu and the view's notice offer these. */
   const viewCommands = () => d.registry.available(context({ ...now(), selection: [] })).map((c) => c.id);
-  return { now, on, context, run, runKey, runNow, runThen, runThenNow, idle, saveRowEdit, answerAsk, connect, viewCommands };
+  return { now, on, context, run, runKey, runNow, runThen, runThenNow, idle, answerAsk, connect, viewCommands };
 }

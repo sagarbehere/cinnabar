@@ -51,8 +51,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** A row was clicked: its key, since a parent can appear in several date groups ([FILT-14]). */
   select: [key: string, mode: 'replace' | 'extend' | 'toggle'];
-  rename: [id: string, edit: Changed<RowEdit>];
-  'cancel-rename': [];
+  /** [CMD-44] The row editor closed: saved (the list ran `task.rename` on its task, ADR 164) or cancelled. */
+  'end-rename': [];
   /** A row was double-clicked: its key. */
   open: [key: string];
   range: [ids: string[]];
@@ -73,6 +73,11 @@ const emit = defineEmits<{
 // ADR 164: a gesture that runs a command runs it here: a double-click inside several selected opens their pane ([UI-55]);
 // a second click on the one selected task's title opens its row editor ([UI-69]).
 const { run } = useCommand();
+/** [CMD-44] The row editor's save goes to the task it was opened on, whatever is selected by its turn (ADR 164), then the editor closes. */
+function saveRowEdit(row: ListRow | EntryRow, edit: Changed<RowEdit>) {
+  if (row.kind === 'task') void run?.('task.rename', { args: edit, tasks: [row.id] });
+  emit('end-rename');
+}
 
 type EntryRow = { kind: 'entry'; key: string; depth: number };
 /** The rows as drawn: the list's rows plus the entry row while creating tasks ([CMD-27]). */
@@ -360,8 +365,8 @@ const entryHintId = useId();
           :linger="lingerOf(r.row.id)"
           :badge="drag?.newParentId === r.row.id ? 'new parent' : undefined"
           @select="(e: MouseEvent) => r.row.kind === 'task' && onSelect(r.row.key, e)"
-          @rename="(e: Changed<RowEdit>) => r.row.kind === 'task' && emit('rename', r.row.id, e)"
-          @cancel-rename="emit('cancel-rename')"
+          @rename="(e: Changed<RowEdit>) => saveRowEdit(r.row, e)"
+          @cancel-rename="emit('end-rename')"
           @open="r.row.kind === 'task' && intent.doubleClick(r.row.key)"
         />
       </div>

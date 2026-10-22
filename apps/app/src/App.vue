@@ -3,7 +3,7 @@ import {
   AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, keyOfFor, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, SyncDialog, TaskList, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
   bindKeys, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, DOWNLOAD_URL_MS, holdScope, holdWhileShown, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, RUN_COMMAND, startTheme,
 } from '@cinnabar/ui';
-import { BANNER_TEXT, deviceLabel, DRAG_KEYS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, keyPlatform, platformName, REMOVE_SYNC_QUESTION, UPDATE_READY, type Changed, type RowEdit } from '@cinnabar/core';
+import { BANNER_TEXT, deviceLabel, DRAG_KEYS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, keyPlatform, platformName, REMOVE_SYNC_QUESTION, UPDATE_READY } from '@cinnabar/core';
 import { FAULT_LOG } from './fault-log';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
@@ -199,13 +199,6 @@ async function stopDrag(drop: boolean): Promise<void> {
   await focusList();
 }
 
-/** [CMD-44] The row editor's Enter, or a click elsewhere, with something changed. */
-async function rename(id: string, edit: Changed<RowEdit>) {
-  const s = store.value!;
-  s.endRename();
-  await s.saveRowEdit(id, edit);
-  await focusList();
-}
 </script>
 
 <template>
@@ -355,8 +348,7 @@ async function rename(id: string, edit: Changed<RowEdit>) {
       :double-click-ms="store.doubleClickMs"
       :drag="store.dragView.value?.list"
       @select="(id, mode) => store!.select(id, mode)"
-      @rename="rename"
-      @cancel-rename="store.endRename(), focusList()"
+      @end-rename="store.endRename(), focusList()"
       @open="(id) => store!.openRow(id)"
       @range="(ids) => store!.loadRows(ids)"
       @drag-start="startDrag"

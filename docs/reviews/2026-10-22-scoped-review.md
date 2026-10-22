@@ -13,7 +13,7 @@ Half-fixed findings of the 2026-10-20 report: R-130, R-136, R-138, R-148, R-151,
 ## Findings
 
 #### R-213 The row editor's save is still a store wrapper action around `task.rename` (R-148 half-fixed)
-- **Status:** open
+- **Status:** done, 2026-10-22: the list runs `task.rename` on the edited task through `useCommand` (`TaskList.vue`'s `saveRowEdit`, ADR 164) and emits `end-rename`; App.vue only ends the edit and moves focus; `saveRowEdit` is gone from `commands.ts` and `store.ts`; `command-wrapper-action` catches the `const x = (…) => run('…'` form.
 - **Severity:** debt.
 - **Evidence:**
   - `apps/app/src/state/commands.ts:230`: `const saveRowEdit = (id, edit) => run('task.rename', edit, on([id]))`, exported at `apps/app/src/store.ts:246`.
