@@ -54,7 +54,8 @@ const outOfPalette = () => createDefaultRegistry().all().filter((c) => c.palette
 describe('a touch path for every command on the phone', () => {
   it('[UI-89] the palette, which reaches every command in it, has a command for Quick find to run', () => {
     const palette = createDefaultRegistry().all().find((c) => c.id === 'palette.open');
-    expect(palette?.palette).not.toBe(false); // in the palette's own list of commands, and runnable without arguments
+    expect(palette).toBeDefined();
+    expect(palette?.palette).not.toBe(false); // in the palette's own list too
   });
 
   it('[UI-89] every command out of the palette is on a list: a phone control named for it, or a reason it isn’t on the phone', () => {
