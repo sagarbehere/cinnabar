@@ -41,8 +41,8 @@ Who settles a failed write: the adapter. Evolu drops a write's completion callba
 
 Which of Evolu's errors are storage faults. Its error store holds the latest error of any origin: this tab's database refused or a write it couldn't store, but also, as an `UnknownError`, any build's console error broadcast to every tab (a received sync change SQLite couldn't store, another tab's failure). So the store alone doesn't say whose an error is, and forwarding all of it showed the banner for sync problems, against [UI-73].
 1. **A fault is** one of the three errors with no database to use (the screens), its clearing, or a refusal of this window's database while it runs (`runtime`, the banner): what Evolu's sync state says of this database (`refusalOf`), forwarded once per refusal. A write this window couldn't store is the banner's already: the adapter rejects it (`StorageWriteError`, above), and the store reports that rejection.
-2. **Every other error in the store** (an `UnknownError` that isn't a refusal) goes to `onError`, which the app writes to the console (`logRaw`) and the sync harness counts as a failure, so it is never dropped.
-3. **A rejected write names the latest error** in the store when its barrier is answered, not the one that started the barrier, which can be an earlier, unrelated one.
+2. **Every other error in the store** (an `UnknownError`, a refusal's copy included) goes to `onError`, given with `onFault` as one pair (`faults`, so a caller that hears faults can't drop the rest; a caller that passes neither, a test, leaves them to Evolu's own console), which the app writes to the console (`logRaw`) and the sync harness counts as a failure, so it is never dropped.
+3. **A rejected write names the latest error** in the store when its barrier is answered, not the one that started the barrier, which can be an earlier, unrelated one. The latest is usually the write's own, but an unrelated error that came after it can be named instead: the cause is for the console only.
 
 ## Where this lives
 

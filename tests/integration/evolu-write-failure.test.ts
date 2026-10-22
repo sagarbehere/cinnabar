@@ -57,3 +57,21 @@ describe('a write SQLite fails to store, on Evolu (R-141)', () => {
     expect(await adapter.query({ sql: 'SELECT id FROM task WHERE id IN (?, ?)', params: [lost, kept] })).toEqual([{ id: kept }]);
   });
 });
+
+describe('a database Evolu refuses, on Evolu (B-31)', () => {
+  it('[UI-73] a refusal while the app runs is a runtime fault (the banner), forwarded once through openEvolu; its writes are rejected', async () => {
+    const faults: (StorageFault | null)[] = [];
+    const errors: unknown[] = [];
+    const defects: unknown[] = [];
+    opened = await openEvoluNode({
+      appName: 'refusal-test', dir: tmpdir(), memoryOnly: true, isolated: true,
+      failWrites: () => true, // its schema can't be written, so its database worker fails while starting: Evolu refuses the database
+      reportDefect: (d) => void defects.push(d),
+      faults: { onFault: (f) => void faults.push(f), onError: (e) => void errors.push(e) },
+    });
+    await expect(opened.adapter.mutate([task(opened.adapter.createId(), 'refused')])).rejects.toBeInstanceOf(StorageWriteError);
+    await expect.poll(() => defects.length).toBeGreaterThan(0);
+    expect(faults).toEqual([{ kind: 'runtime', detail: expect.objectContaining({ type: 'UnknownError' }) }]);
+    await expect.poll(() => errors).toContainEqual(faults[0]!.detail); // the error store gets it too, as an UnknownError: the console's, not a second banner
+  });
+});

@@ -70,7 +70,7 @@ let sharedDir: string | null = null;
  * Every instance in the process shares one shared worker, as browser tabs do, unless `isolated`: then
  * it gets its own, so it behaves as another device (the sync tests' replicas, ADR 049).
  */
-function createNodeEvoluDeps(dir: string, o: { isolated?: boolean; failWrites?: () => boolean } = {}): EvoluDeps {
+function createNodeEvoluDeps(dir: string, o: { isolated?: boolean; failWrites?: () => boolean; reportDefect?: (defect: unknown) => void } = {}): EvoluDeps {
   // An isolated instance names its locks and broadcast channels apart, or the instances in this
   // process would find each other (Evolu: OtherBuildRunningError).
   const space = o.isolated ? `isolated-${Evolu.createId({ randomBytes: Evolu.createRandomBytes() })}:` : '';
@@ -91,6 +91,7 @@ function createNodeEvoluDeps(dir: string, o: { isolated?: boolean; failWrites?: 
       getDevicePersistence: () => Promise.resolve('Persisted' as const), // a file on disk; Evolu says NotPersisted for memory only
       lockManager,
       randomBytes: Evolu.createRandomBytes(),
+      ...(o.reportDefect ? { reportDefect: o.reportDefect } : {}),
     });
   };
   const createDbWorker: CreateDbWorker = (): DbWorker =>
@@ -126,6 +127,8 @@ export interface OpenEvoluNodeOptions extends OpenEvoluOptions {
   isolated?: boolean;
   /** Tests: while it says so, SQLite's writes fail, as on a full disk (R-141). */
   failWrites?: () => boolean;
+  /** Tests: where a worker's defect goes, such as a database that couldn't start; by default Evolu throws it from a microtask. */
+  reportDefect?: (defect: unknown) => void;
 }
 
 export function openEvoluNode(o: OpenEvoluNodeOptions): Promise<OpenedEvolu> {
@@ -137,5 +140,5 @@ export function openEvoluNode(o: OpenEvoluNodeOptions): Promise<OpenedEvolu> {
       throw new Error(`openEvoluNode: a shared instance's database would go in ${sharedDir}, not ${o.dir}; open it isolated`);
     }
   }
-  return openEvolu(createRun(createNodeEvoluDeps(o.dir, { isolated: o.isolated ?? false, ...(o.failWrites ? { failWrites: o.failWrites } : {}) })), o);
+  return openEvolu(createRun(createNodeEvoluDeps(o.dir, { isolated: o.isolated ?? false, ...(o.failWrites ? { failWrites: o.failWrites } : {}), ...(o.reportDefect ? { reportDefect: o.reportDefect } : {}) })), o);
 }
