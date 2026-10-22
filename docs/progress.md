@@ -9,8 +9,9 @@ _Last updated: 2026-10-22, the fifty-second session._
 | Phase (ADR 136) | State |
 |---|---|
 | 0–3 | Done; Phase 3's exit recorded 2026-10-20 (`docs/status.json` = `{"phase": 4}`). |
-| **4 — sync on: the Mac app and the browser** | **Every Phase 4 finding of the 2026-10-20 review is done**, and B-31 (a7ee6bb). Full run and `test:chaos` pass on a7ee6bb. **Left for the exit: the owner's two checks by hand** (below), then `docs/status.json` → 5. |
-| 5 — the iPhone · 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
+| 4 — sync on: the Mac app and the browser | Done; exit recorded 2026-10-22 (`docs/status.json` = `{"phase": 5}`): `phase:exit`, `test:chaos`, and the owner's two checks by hand on build 2b0fb64. |
+| **5 — the iPhone** | **Not started: the owner asked for the plan and a way of working that avoids an 80-finding review at the exit before it starts.** |
+| 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
 **Working under the owner's delegation** (2026-10-20): log each choice the decisions file (`docs/reviews/2026-10-20-decisions.md`) doesn't settle in `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D29; next D30); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's own checks.
 
@@ -18,7 +19,7 @@ _Last updated: 2026-10-22, the fifty-second session._
 
 ## Next
 
-1. **The exit:** the owner's Mac app check by hand (ADR 156 decision 3) and the web → Mac idle check ([SYNC-12], 10+ minutes); then `docs/status.json` → 5, the exit's result line in `docs/phases.md`, and the periodic review unpaused (ADR 065).
+1. **Before Phase 5:** the owner's answer on how Phase 5 is worked (smaller reviews during the phase rather than one at the exit; the session's proposal is in the conversation of 2026-10-22). The periodic review stays paused (ADR 065) while R-204–R-211, Phase 5's own work, are open.
 2. **Phase 5's start:** R-210's spec pass with Q91–Q96, Q98, Q100 (Q99 answered, ADR 167), then R-204–R-211; R-211's install hint after the iPhone check (Q97 (i)).
 3. **Backlog added lately:** B-40 (`no-unnecessary-type-assertion`, ~20 older assertions first), B-41 (the strict snapshot bound let a label's colour change pass), B-42 (Evolu's query cache, with B-24's heap budget).
 4. **Sizes:** `docs/architecture.md` is at its budget again (29 KB, 6 bytes spare); `docs/process.md` too.
@@ -30,7 +31,7 @@ _Last updated: 2026-10-22, the fifty-second session._
 ## Waiting on the owner
 
 - To read: `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D29), ADR 161–169 and ADR 052's 2026-10-22 amendment, ADR 133 decision 5. To decide: B-36 (`command-id-list`'s four exceptions: a proposed change to the rule); B-39 (`group.create` has no caller).
-- **For the exit:** the Mac app's check by hand and the web → Mac idle check (ADR 156). For Q97 (i) (Phase 5): on the iPhone, make an account in a Safari tab, add to Home Screen, and see whether the installed app opens it.
+- **For Q97 (i)** (Phase 5): on the iPhone, make an account in a Safari tab, add to Home Screen, and see whether the installed app opens it.
 
 ## Also due
 
