@@ -1,6 +1,6 @@
 # 052. Where errors are shown: a screen only without a database, a banner for storage faults, `report()` for the rest
 
-- Status: accepted (decisions 1–4 by owner, 2026-10-01, in conversation: Q14 of `docs/reviews/2026-10-01-decisions.md`; decisions 5–7 by owner, 2026-10-02, in conversation); amended 2026-10-20 (Q72, R-141: the adapter rejects a failed write).
+- Status: accepted (decisions 1–4 by owner, 2026-10-01, in conversation: Q14 of `docs/reviews/2026-10-01-decisions.md`; decisions 5–7 by owner, 2026-10-02, in conversation); amended 2026-10-20 (Q72, R-141: the adapter rejects a failed write); amended 2026-10-22 (B-31: which errors are faults; accepted (by owner's delegation, 2026-10-20), D29).
 - Date: 2026-10-02
 
 ## Context
@@ -36,6 +36,13 @@ Accepted on 2026-10-02 (details the decisions file didn't settle):
 ### Amended (2026-10-20, Q72; R-141, by owner)
 
 Who settles a failed write: the adapter. Evolu drops a write's completion callback when it can't store it, so `mutate` and `localState.set` would never settle; the Evolu adapter keeps its pending writes. Evolu's error store takes errors of every kind (a sync's, another tab's), so an error there sends a read through Evolu's queue, answered after every write issued before it; the writes from before the error still waiting then are rejected with `StorageWriteError` (`packages/storage/src/adapter.ts`). While Evolu refuses the database it answers nothing more, so every write is rejected at once. The app shows it as the runtime banner ([UI-73]): the command ends at once, with no toast, no error under a form's field and no undo step, since the write may or may not have been stored. The queue's watchdog stays for a hang the adapter can't see. A change too big to sync is refused before anything is written with its own class, `ChangeTooBigError` (B-17).
+
+### Amended (2026-10-22, B-31; accepted (by owner's delegation, 2026-10-20), D29)
+
+Which of Evolu's errors are storage faults. Its error store holds the latest error of any origin: this tab's database refused or a write it couldn't store, but also, as an `UnknownError`, any build's console error broadcast to every tab (a received sync change SQLite couldn't store, another tab's failure). So the store alone doesn't say whose an error is, and forwarding all of it showed the banner for sync problems, against [UI-73].
+1. **A fault is** one of the three errors with no database to use (the screens), its clearing, or a refusal of this window's database while it runs (`runtime`, the banner): what Evolu's sync state says of this database (`refusalOf`), forwarded once per refusal. A write this window couldn't store is the banner's already: the adapter rejects it (`StorageWriteError`, above), and the store reports that rejection.
+2. **Every other error in the store** (an `UnknownError` that isn't a refusal) goes to `onError`, which the app writes to the console (`logRaw`) and the sync harness counts as a failure, so it is never dropped.
+3. **A rejected write names the latest error** in the store when its barrier is answered, not the one that started the barrier, which can be an earlier, unrelated one.
 
 ## Where this lives
 

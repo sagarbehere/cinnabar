@@ -16,17 +16,23 @@ afterEach(async () => {
 const task = (id: string, title: string) => ({ type: 'upsert' as const, table: 'task' as const, id, values: { title, status: 'open', order_key: 'a0' } });
 
 describe('a write SQLite fails to store, on Evolu (R-141)', () => {
-  it('[UI-73] mutate rejects with StorageWriteError, the fault is reported, and a write once SQLite recovers is stored', async () => {
+  it('[UI-73] mutate rejects with StorageWriteError, the error goes to onError and isn\'t a fault by itself, and a write once SQLite recovers is stored', async () => {
     let failing = false;
-    const faults: StorageFault[] = [];
+    const faults: (StorageFault | null)[] = [];
+    const errors: unknown[] = [];
     opened = await openEvoluNode({
-      appName: 'write-failure-test', dir: tmpdir(), memoryOnly: true, isolated: true, failWrites: () => failing, onFault: (f) => void (f && faults.push(f)),
+      appName: 'write-failure-test', dir: tmpdir(), memoryOnly: true, isolated: true, failWrites: () => failing,
+      faults: { onFault: (f) => void faults.push(f), onError: (e) => void errors.push(e) },
     });
     const { adapter } = opened;
     const lost = adapter.createId();
     failing = true;
-    await expect(adapter.mutate([task(lost, 'lost')])).rejects.toBeInstanceOf(StorageWriteError);
-    expect(faults.map((f) => f.kind)).toContain('runtime');
+    const rejected = adapter.mutate([task(lost, 'lost')]);
+    await expect(rejected).rejects.toBeInstanceOf(StorageWriteError);
+    // ADR 052 (2026-10-22): the rejection is the banner's (the store reports it); the store's error only goes to the console.
+    expect(errors).toEqual([expect.objectContaining({ type: 'UnknownError' })]);
+    await expect(rejected).rejects.toMatchObject({ cause: errors[0] });
+    expect(faults).toEqual([]);
     failing = false;
     const kept = adapter.createId();
     await adapter.mutate([task(kept, 'kept')]);

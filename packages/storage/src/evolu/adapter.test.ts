@@ -58,6 +58,17 @@ describe('a write Evolu fails to store (R-141)', () => {
     await expect(write).resolves.toBeUndefined();
   });
 
+  it('[UI-73] a rejected write names the latest error when the read after the first is answered: its own, not an earlier one', async () => {
+    const f = fakeEvolu();
+    const write = f.storage.adapter.mutate([task('a')]);
+    const own = { type: 'UnknownError', error: 'disk full' };
+    const checked = expect(write).rejects.toMatchObject({ cause: own });
+    f.fail({ type: 'UnknownError', error: 'another tab' });
+    f.fail(own);
+    await f.answerReads();
+    await checked;
+  });
+
   it('[UI-73] a write issued after the error isn\'t judged by it; nor is one completed before', async () => {
     const f = fakeEvolu();
     const done = f.storage.adapter.mutate([task('a')]);

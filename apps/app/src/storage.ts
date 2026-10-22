@@ -5,6 +5,8 @@ import { STORAGE_NAME } from '@cinnabar/core/app-info';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import { isRecoveryPhrase, openEvoluWeb } from '@cinnabar/storage/evolu/web';
 import type { PhraseStore } from './account-key';
+import { logRaw } from './errors';
+import { ERROR_LOG } from './fault-log';
 import type { SyncAccount } from './state/sync';
 
 /**
@@ -15,7 +17,7 @@ import type { SyncAccount } from './state/sync';
  */
 export async function openStorage(onFault: (fault: StorageFault | null) => void, phrases: PhraseStore) {
   const mnemonic = await phrases.read();
-  const opened = await openEvoluWeb({ appName: STORAGE_NAME, onFault, ...(mnemonic ? { mnemonic } : {}) });
+  const opened = await openEvoluWeb({ appName: STORAGE_NAME, faults: { onFault, onError: (e) => logRaw(ERROR_LOG, e) }, ...(mnemonic ? { mnemonic } : {}) });
   const sync = await readSync(opened.localState);
   const connection = syncConnection(opened);
   connection.follow(connectionFor(sync)); // none: local-only, no connection ([SYNC-04]); [UI-78] a pause lasts until resumed

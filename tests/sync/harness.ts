@@ -54,7 +54,7 @@ async function createReplicas(names: readonly string[]): Promise<Replicas> {
     const replica = await openEvoluNode({
       appName: `sync-${name}`, dir: tmpdir(), memoryOnly: true, isolated: true,
       ...(mnemonic ? { mnemonic } : {}),
-      onFault: (f) => void (f && errors.push(`${name}: ${JSON.stringify(f.detail)}`)),
+      faults: { onFault: (f) => void (f && errors.push(`${name}: ${JSON.stringify(f.detail)}`)), onError: (e) => void errors.push(`${name}: ${JSON.stringify(e)}`) },
     });
     // As the app does once it has read the device's relay ([SYNC-15]), which relayProblem took.
     const connection: { connect: () => void; stop?: () => void } = { connect: () => void (connection.stop = replica.syncThrough(relay.url)) };

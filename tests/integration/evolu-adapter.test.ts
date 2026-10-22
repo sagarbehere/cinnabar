@@ -38,7 +38,7 @@ beforeAll(async () => {
   } as typeof WebSocket;
   ({ adapter, localState, dispose } = await openEvoluNode({
     // A query failing at run time would wedge Evolu; FILT-18 keeps such queries out, so any error here is a bug.
-    appName: 'todos-test', dir: tmpdir(), memoryOnly: true, onFault: (f) => void (f && errors.push(f.detail)),
+    appName: 'todos-test', dir: tmpdir(), memoryOnly: true, faults: { onFault: (f) => void (f && errors.push(f.detail)), onError: (e) => void errors.push(e) },
   }));
   ctx = coreOn(adapter, {}).ctx; // core's stamps come from the test clock; Evolu's own (createdAt, updatedAt) from the wall clock, as in the app
 });

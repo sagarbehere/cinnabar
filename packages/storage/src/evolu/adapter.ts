@@ -65,7 +65,7 @@ function pendingWrites(health: WriteHealth, barrier: () => Promise<unknown>) {
     const error = health.errors.get();
     if (!error || waiting.size === 0) return;
     const before = [...waiting];
-    const settled = () => rejectAll(before, error);
+    const settled = () => rejectAll(before, health.errors.get() ?? error); // the latest: the write's own, if it came since
     barrier().then(settled, settled);
   });
   health.refusal.subscribe(() => {

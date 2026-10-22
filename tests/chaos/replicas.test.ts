@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { UndoStack } from '../../packages/core/src/commands/undo';
 import { CoreError } from '../../packages/core/src/context';
 import { findCycles } from '../../packages/core/src/cycles';
+import { lifecycleOf } from '../../packages/core/src/lifecycle';
 import { completeTasks, createTask, deleteTasks, changeTags, moveTasks, reopenTasks, updateTask } from '../../packages/core/src/operations/tasks';
 import { purgeTask, restoreTask } from '../../packages/core/src/operations/trash';
 import { SYNCED_TABLES } from '../../packages/core/src/tables';
@@ -156,7 +157,7 @@ async function checkConverged(sync: Replicas, devices: Device[]): Promise<void> 
   await sync.maintainAll();
   for (const [i, d] of devices.entries()) expect(await rowsText(d.core), `a second repair wrote something on ${d.name} (§4 rule 4)`).toBe(repaired[i]);
   // ADR 169: every task not deleted for good, live or in the Trash; one deleted for good is read by nothing
-  const tasks = (await storedRows(devices[0]!.core, 'task')).filter((t) => t.purged_at == null);
+  const tasks = (await storedRows(devices[0]!.core, 'task')).filter((t) => lifecycleOf(t) !== 'gone');
   expect(findCycles(new Map(tasks.map((t) => [t.id as string, t.parent_id as string | null])))).toEqual([]);
   const live = await liveTasks(devices[0]!.core);
   const liveIds = new Set(live.map((t) => t.id));

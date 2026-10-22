@@ -4,7 +4,7 @@ import * as Evolu from '@evolu/common';
 import { createEvolu, type EvoluDeps } from '@evolu/common/local-first';
 import type { StorageFault, SyncStatus } from '../adapter';
 import { createEvoluStorage, evoluTransport, type EvoluStorage } from './adapter';
-import { forwardFaults } from './faults';
+import { forwardFaults, forwardRefusals } from './faults';
 import { EVOLU_SCHEMA } from './schema';
 import { readSyncStatus } from './sync-status';
 
@@ -13,8 +13,11 @@ export interface OpenEvoluOptions {
   appName: string;
   /** Restores this owner; without it a new owner is created. */
   mnemonic?: string;
-  /** [UI-73] Storage faults, classified (ADR 052); `null` when Evolu clears its error. */
-  onFault?: (fault: StorageFault | null) => void;
+  /**
+   * [UI-73] Storage faults, classified (ADR 052): `null` when Evolu clears its error; and every other error Evolu
+   * reports, a sync's or another tab's (`onError`), for the console.
+   */
+  faults?: { onFault: (fault: StorageFault | null) => void; onError: (error: unknown) => void };
 }
 
 export interface OpenedEvolu extends EvoluStorage {
@@ -49,7 +52,7 @@ export async function openEvolu(run: Evolu.DisposableRun<EvoluDeps>, o: OpenEvol
     ? Evolu.mnemonicToOwnerSecret(Evolu.Mnemonic.orThrow(o.mnemonic))
     : Evolu.createOwnerSecret({ randomBytes: Evolu.createRandomBytes() });
   const appOwner = Evolu.createAppOwner(secret);
-  if (o.onFault) forwardFaults(run.deps.evoluError, o.onFault);
+  if (o.faults) forwardFaults(run.deps.evoluError, o.faults.onFault, o.faults.onError);
   const evolu = await run.ok(
     createEvolu(EVOLU_SCHEMA, {
       appName: Evolu.AppName.orThrow(o.appName),
@@ -58,11 +61,10 @@ export async function openEvolu(run: Evolu.DisposableRun<EvoluDeps>, o: OpenEvol
       ...(o.memoryOnly ? { memoryOnly: true } : {}),
     }),
   );
+  const refusal = { get: () => refusalOf(run.deps.syncState.get(), evolu.name), subscribe: (listener: () => void) => run.deps.syncState.subscribe(listener) };
+  if (o.faults) forwardRefusals(refusal, o.faults.onFault);
   return {
-    ...createEvoluStorage(evolu, {
-      errors: run.deps.evoluError,
-      refusal: { get: () => refusalOf(run.deps.syncState.get(), evolu.name), subscribe: (listener) => run.deps.syncState.subscribe(listener) },
-    }),
+    ...createEvoluStorage(evolu, { errors: run.deps.evoluError, refusal }),
     mnemonic: appOwner.mnemonic,
     accountId: appOwner.id,
     syncThrough: (relay) => evolu.useOwner(appOwner, [evoluTransport(relay, appOwner.id)]),

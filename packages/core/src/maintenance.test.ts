@@ -69,8 +69,10 @@ describe('maintenance (ADR 057)', () => {
   it('[TREE-09] [TREE-18] a loop of a live task and one in the Trash: the lowest id decides, as for any loop (ADR 169)', async () => {
     for (const lowestLive of [true, false]) {
       const t = createTestCore();
-      const [lo, hi] = [await t.task({ title: 'one' }), await t.task({ title: 'two' })].sort();
+      const ids = { one: await t.task({ title: 'one' }), two: await t.task({ title: 'two' }) };
+      const [lo, hi] = [ids.one, ids.two].sort();
       const [live, trashed] = lowestLive ? [lo!, hi!] : [hi!, lo!];
+      const title = (id: string) => (id === ids.one ? 'one' : 'two');
       await writtenElsewhere(t, [
         { table: 'task', id: live, values: { parent_id: trashed } },
         { table: 'task', id: trashed, values: { parent_id: live, isDeleted: 1, deleted_at: t.ctx.clock.now() } },
@@ -80,7 +82,10 @@ describe('maintenance (ADR 057)', () => {
       const rows = new Map((await storedRows(t, 'task')).map((r) => [r.id, r]));
       expect(rows.get(lo!)?.parent_id).toBeNull();
       // the lowest live: it stays, at the top level, named by the toast; the lowest in the Trash: the live one is under a deleted parent, so [TREE-18] sends it there too
-      expect([rows.get(live)?.isDeleted ?? 0, repairToast(repaired) !== null]).toEqual(lowestLive ? [0, true] : [1, true]);
+      expect(rows.get(live)?.isDeleted ?? 0).toBe(lowestLive ? 0 : 1);
+      expect(repairToast(repaired)).toBe(lowestLive
+        ? `Moved “${title(live)}” to the top level to fix a conflict between devices.`
+        : `“${title(live)}” was added to “${title(trashed)}” on another device after it was deleted. It’s in the Trash with it.`);
       expect((await maintenance(t.ctx)).cycles).toEqual([]);
     }
   });
