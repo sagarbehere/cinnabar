@@ -3,21 +3,23 @@ import type { Page } from '@playwright/test';
 
 export const PHONE_TITLE = /@phone\b/;
 
-/** [UI-32] The ARIA roles a finger presses (the widget roles); `touch-targets.test.ts` checks every role the components use is here or in `CONTAINER_ROLES`. */
+/** [UI-32] The ARIA roles a finger presses (the widget roles); `tests/integration/touch-target-roles.test.ts` checks every role the components use is here or in `CONTAINER_ROLES`. */
 export const PRESSED_ROLES = ['button', 'checkbox', 'combobox', 'link', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'radio', 'slider', 'spinbutton', 'switch', 'tab', 'textbox', 'treeitem'];
 /** Roles that hold controls or say something, never pressed themselves. */
 export const CONTAINER_ROLES = ['alert', 'dialog', 'form', 'group', 'img', 'list', 'listbox', 'listitem', 'menu', 'note', 'presentation', 'radiogroup', 'region', 'search', 'status', 'tablist', 'tree'];
 const PRESSED = ['button', 'a[href]', 'input:not([type=hidden])', 'select', 'textarea', 'summary', '[tabindex]:not([tabindex="-1"])', ...PRESSED_ROLES.map((r) => `[role=${r}]`)].join(', ');
 
 /**
- * [UI-32] The controls on screen whose press area is narrower or shorter than `--hit-min`, each named by its label, its
- * text, or its tag and id. The press area is the control's box joined with the `<label>` it is in and any positioned
- * `::before` or `::after` that widens it, on one side or both, clipped to the screen: measured from the layout, since
+ * [UI-32] The controls on screen whose press area is narrower or shorter than `--hit-min` (`small`), each named by its
+ * label, its text, or its tag and id; and those it couldn't judge (`unjudged`), so a screen's test can say it judged
+ * them all. The press area is the control's box joined with the `<label>` it is in (a `label for` elsewhere is a press
+ * of its own) and, on a positioned control, an absolutely positioned `::before` or `::after` a finger can hit, on one
+ * side or both, clipped to the screen: measured from the layout, since
  * WebKit's touch hit-testing is a few pixels generous (a 43px button hit across 46px). A control whose centre a finger
  * can't press now (covered by an overlay, scrolled out of its scroller or off the screen, hidden) isn't judged: the
  * screen's test brings it into reach first.
  */
-export function smallTargets(page: Page): Promise<string[]> {
+export function smallTargets(page: Page): Promise<{ small: string[]; unjudged: string[] }> {
   return page.evaluate((selector) => {
     const min = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hit-min'));
     if (!(min > 0)) throw new Error('--hit-min isn’t defined: the tokens aren’t loaded');
@@ -28,7 +30,7 @@ export function smallTargets(page: Page): Promise<string[]> {
     /** A positioned pseudo-element's box, from its offsets against the control's box (`inset`, or an offset and a size). */
     const pseudo = (el: HTMLElement, which: '::before' | '::after', box: Box): Box | null => {
       const cs = getComputedStyle(el, which);
-      if (cs.content === 'none' || (cs.position !== 'absolute' && cs.position !== 'fixed')) return null;
+      if (cs.content === 'none' || cs.position !== 'absolute' || cs.pointerEvents === 'none' || getComputedStyle(el).position === 'static') return null; // offsets from the control's box only when it is positioned
       const [l, t, r, b, w, h] = [px(cs.left), px(cs.top), px(cs.right), px(cs.bottom), px(cs.width), px(cs.height)];
       const left = l !== null ? box.l + l : r !== null && w !== null ? box.r - r - w : null;
       const right = r !== null ? box.r - r : left !== null && w !== null ? left + w : null;
@@ -38,12 +40,16 @@ export function smallTargets(page: Page): Promise<string[]> {
     };
     const join = (a: Box, z: Box | null): Box => (z ? { l: Math.min(a.l, z.l), t: Math.min(a.t, z.t), r: Math.max(a.r, z.r), b: Math.max(a.b, z.b) } : a);
     const small: string[] = [];
+    const unjudged: string[] = [];
     for (const el of document.querySelectorAll<HTMLElement>(selector)) {
-      const owner = el.closest('label') ?? (el.id ? document.querySelector<HTMLElement>(`label[for="${CSS.escape(el.id)}"]`) : null);
+      const owner = el.closest('label');
       const rect = el.getBoundingClientRect();
-      if (rect.width === 0 || rect.height === 0) continue; // not drawn
+      if (rect.width === 0 || rect.height === 0) continue; // not drawn: no control on screen
       const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-      if (hit === null || !(el.contains(hit) || owner?.contains(hit))) continue; // not pressable now
+      if (hit === null || !(el.contains(hit) || owner?.contains(hit))) {
+        unjudged.push(nameOf(el)); // not pressable now
+        continue;
+      }
       const own = boxOf(rect);
       let area = join(join(own, pseudo(el, '::before', own)), pseudo(el, '::after', own));
       if (owner) area = join(area, boxOf(owner.getBoundingClientRect()));
@@ -51,7 +57,7 @@ export function smallTargets(page: Page): Promise<string[]> {
       const tall = Math.min(area.b, innerHeight) - Math.max(area.t, 0);
       if (wide < min - 0.01 || tall < min - 0.01) small.push(nameOf(el));
     }
-    return small;
+    return { small, unjudged };
   }, PRESSED);
 }
 

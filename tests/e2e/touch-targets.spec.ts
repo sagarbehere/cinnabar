@@ -28,19 +28,29 @@ const PAGE = `
   <button class="at" aria-label="hidden" style="left: 20px; top: 360px; width: 10px; height: 10px; visibility: hidden">h</button>
   <button aria-label="not drawn" style="display: none">n</button>
   <button class="at" style="left: 320px; top: 20px; width: 10px; height: 10px"></button>
+  <label class="at" for="under" style="left: 20px; top: 400px; height: 15px">Relay</label>
+  <input class="at" id="under" aria-label="a field under its label" style="left: 20px; top: 421px; width: 200px; height: 30px">
+  <label class="at" for="tall" style="left: 240px; top: 400px; height: 15px">Phrase</label>
+  <input class="at" id="tall" aria-label="a 44px field under its label" style="left: 240px; top: 421px; width: 120px; height: 44px">
+  <style>#static::before { content: ''; position: absolute; inset: -20px; } #through::before { content: ''; position: absolute; inset: -12px; pointer-events: none; }</style>
+  <div style="position: absolute; left: 20px; top: 480px; width: 300px; height: 60px">
+    <button id="static" aria-label="a pseudo-element on a static control" style="width: 20px; height: 20px; padding: 0; border: 0">p</button>
+  </div>
+  <button class="at" id="through" aria-label="a pseudo-element a finger can't hit" style="left: 200px; top: 500px; width: 20px; height: 20px">t</button>
 `;
 
 test('@phone the touch-target check finds what is too small to press, a pixel short included', async ({ page }) => {
   await page.setContent(PAGE);
-  expect(await smallTargets(page)).toEqual(['30px', '43px', 'a short link', 'a bare radio', 'button']);
+  expect((await smallTargets(page)).small).toEqual(['30px', '43px', 'a short link', 'a bare radio', 'button', 'a field under its label', 'a pseudo-element on a static control', "a pseudo-element a finger can't hit"]);
 });
 
 test('@phone it lets through a press area widened by a pseudo-element or a label, a row, the screen’s edge, and what a finger can’t reach now', async ({ page }) => {
   await page.setContent(PAGE);
-  const small = await smallTargets(page);
-  for (const fine of ['44px', 'widened both ways', 'widened to one side', 'a radio in its label', 'a row', "flush at the screen's edge", 'scrolled out of reach', 'covered', 'hidden', 'not drawn']) {
+  const { small, unjudged } = await smallTargets(page);
+  for (const fine of ['44px', 'widened both ways', 'widened to one side', 'a radio in its label', 'a row', "flush at the screen's edge", 'a 44px field under its label', 'scrolled out of reach', 'covered', 'hidden', 'not drawn']) {
     expect(small, fine).not.toContain(fine);
   }
+  expect(unjudged).toEqual(['scrolled out of reach', 'covered', 'hidden']); // a screen's test asserts none (ADR 174)
 });
 
 test('@phone the check refuses a page without the tokens, rather than passing it', async ({ page }) => {
