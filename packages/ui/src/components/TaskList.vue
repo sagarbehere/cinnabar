@@ -75,7 +75,7 @@ const emit = defineEmits<{
 const { run } = useCommand();
 /** [CMD-44] The row editor's save goes to the task it was opened on, whatever is selected by its turn (ADR 164), then the editor closes. */
 function saveRowEdit(row: ListRow | EntryRow, edit: Changed<RowEdit>) {
-  if (row.kind === 'task') void run?.('task.rename', { args: edit, tasks: [row.id] });
+  if (row.kind === 'task') void run('task.rename', { args: edit, tasks: [row.id] });
   emit('end-rename');
 }
 

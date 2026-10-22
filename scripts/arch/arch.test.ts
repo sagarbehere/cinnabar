@@ -147,8 +147,10 @@ describe('ownership signatures (ADR 046)', () => {
       "  const saveRowEdit = (id: string, edit: Changed<RowEdit>): Promise<void> => run('task.rename', edit, on([id]));", // R-213
       "  const again = (id: CommandId, args: unknown) => run(id, args, asked.target);",
       "  const now = (): Target => pinTarget(state, d.view.value, d.listRows.value);",
+      "  const week = (day: number) => runThen('settings.setWeekStart', { day }, {});",
+      "  const label = (l: string) => runThen('settings.renameDevice', { l }, { field: (p) => (s.error = p) });", // its error under a field: that field's action
     ].join('\n');
-    expect(scanFile('apps/app/src/state/x.ts', state, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 7]);
+    expect(scanFile('apps/app/src/state/x.ts', state, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 7, 10]);
     const vue = [
       `      @open-selection="store.run('detail.open')"`,
       `        @tag="(t) => store!.run('tag.show', { tag: t })"`,

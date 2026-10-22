@@ -456,7 +456,7 @@ export const SIGNATURES: Signature[] = [
     // over a chosen id (`(id) => store.run(id)`) isn't one. Not seen: a command chosen by a conditional (`store.run(x ? 'a' : 'b')`)
     // or a handler written over several lines. And a `const` arrow that only runs a command it names (`const save = (…) => run('task.rename', …)`,
     // R-213); one handing over an id it was given (`const again = (id) => run(id, …)`) isn't one.
-    id: 'command-wrapper-action', pattern: /^\s*[\w$]+:\s*(?:async\s+)?\([^)]*\)\s*=>\s*(?:void\s+)?d\.(?:run(?:Control)?\(|runThen\([^;]*,\s*\{\s*\}\s*\))|@[\w-]+="[^"]*\bstore!?\.run\('|^\s*(?:const|let)\s+[\w$]+\s*=\s*(?:async\s+)?\([^)]*\)\s*(?::\s*[^=]+)?=>\s*(?:void\s+)?(?:d\.)?run(?:Control|Then)?\('/,
+    id: 'command-wrapper-action', pattern: /^\s*[\w$]+:\s*(?:async\s+)?\([^)]*\)\s*=>\s*(?:void\s+)?d\.(?:run(?:Control)?\(|runThen\([^;]*,\s*\{\s*\}\s*\))|@[\w-]+="[^"]*\bstore!?\.run\('|^\s*(?:const|let)\s+[\w$]+\s*=\s*(?:async\s+)?\([^)]*\)\s*(?::\s*[^=]+)?=>\s*(?:void\s+)?(?:d\.)?(?:run(?:Control)?\('|runThen\('[^;]*,\s*\{\s*\}\s*\))/,
     scope: ['apps/*/src/state/**/*.ts', 'apps/*/src/**/*.vue'], allowed: [],
     owner: 'the control runs its command: CommandButton, CommandSwitch, or useCommand().run with its value (ADR 164)',
   },
