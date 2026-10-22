@@ -6,22 +6,18 @@ const IPAD_DESKTOP = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKi
 const IPHONE_CHROME = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/130.0 Mobile/15E148 Safari/604.1';
 
 describe('a Safari tab on an iPhone or iPad (ADR 168)', () => {
-  it('[UI-40] is read from the navigator: installed by navigator.standalone or the standalone display mode', () => {
-    const nav = (standalone?: boolean) => ({ userAgent: IPHONE_SAFARI, maxTouchPoints: 5, ...(standalone === undefined ? {} : { standalone }) }) as Navigator & { standalone?: boolean };
+  it('[UI-40] is read from the navigator: Safari by core\'s isIosSafari, installed by navigator.standalone or the standalone display mode', () => {
+    const nav = (userAgent: string, standalone?: boolean) => ({ userAgent, maxTouchPoints: 5, ...(standalone === undefined ? {} : { standalone }) }) as Navigator & { standalone?: boolean };
     const display = (standalone: boolean) => ({ matchMedia: (q: string) => ({ matches: standalone && q === '(display-mode: standalone)' }) as MediaQueryList });
-    expect(browserHost(nav(), display(false))).toEqual({ userAgent: IPHONE_SAFARI, maxTouchPoints: 5, installed: false });
-    expect(browserHost(nav(true), display(false)).installed).toBe(true);
-    expect(browserHost(nav(), display(true)).installed).toBe(true);
+    expect(browserHost(nav(IPHONE_SAFARI), display(false), 'iPhone')).toEqual({ iosSafari: true, installed: false });
+    expect(browserHost(nav(IPAD_DESKTOP), display(false), 'iPad').iosSafari).toBe(true);
+    expect(browserHost(nav(IPHONE_CHROME), display(false), 'iPhone').iosSafari).toBe(false);
+    expect(browserHost(nav(IPAD_DESKTOP), display(false), 'Mac').iosSafari).toBe(false);
+    expect(browserHost(nav(IPHONE_SAFARI, true), display(false), 'iPhone').installed).toBe(true);
+    expect(browserHost(nav(IPHONE_SAFARI), display(true), 'iPhone').installed).toBe(true);
   });
 
-  it('[UI-40] is Safari on an iPhone, or an iPad asking for the desktop site, not installed', () => {
-    expect(inSafariTab({ userAgent: IPHONE_SAFARI, maxTouchPoints: 5, installed: false })).toBe(true);
-    expect(inSafariTab({ userAgent: IPAD_DESKTOP, maxTouchPoints: 5, installed: false })).toBe(true);
-  });
-
-  it('[UI-40] is not the app installed on the Home Screen, another iOS browser, or a Mac', () => {
-    expect(inSafariTab({ userAgent: IPHONE_SAFARI, maxTouchPoints: 5, installed: true })).toBe(false);
-    expect(inSafariTab({ userAgent: IPHONE_CHROME, maxTouchPoints: 5, installed: false })).toBe(false);
-    expect(inSafariTab({ userAgent: IPAD_DESKTOP, maxTouchPoints: 0, installed: false })).toBe(false);
+  it('[UI-40] is Safari, not installed: the app on the Home Screen isn\'t one', () => {
+    expect([inSafariTab({ iosSafari: true, installed: false }), inSafariTab({ iosSafari: true, installed: true }), inSafariTab({ iosSafari: false, installed: false })]).toEqual([true, false, false]);
   });
 });

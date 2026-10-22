@@ -64,14 +64,14 @@ useKeymap({
         <AlertDialogTitle class="visually-hidden">{{ title }}</AlertDialogTitle>
         <AlertDialogDescription class="cf-message">{{ message }}</AlertDialogDescription>
         <div class="cf-actions">
-          <button ref="cancelButton" type="button" class="dialog-button" :title="withKey(cancelLabel ?? 'Cancel', escape)" @click="emit('cancel')">{{ cancelLabel ?? 'Cancel' }} <kbd>{{ escape }}</kbd></button>
+          <button ref="cancelButton" type="button" class="button dialog-button" :title="withKey(cancelLabel ?? 'Cancel', escape)" @click="emit('cancel')">{{ cancelLabel ?? 'Cancel' }} <kbd>{{ escape }}</kbd></button>
           <button
             v-for="c in choices"
             :key="c.value"
             ref="buttons"
             :data-value="c.value"
             type="button"
-            class="dialog-button"
+            class="button dialog-button"
             :class="{ 'button-primary': c.default && !c.danger, 'button-danger': c.danger }"
             :title="withKey(c.label, keyLabel(c))"
             @click="emit('choose', c.value)"

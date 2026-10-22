@@ -133,11 +133,11 @@ watch(() => props.page, async (page) => {
         <p v-if="error" class="sd-error" role="alert">{{ error }}</p>
 
         <div class="sd-actions">
-          <button v-if="page === 'phrase'" type="button" class="dialog-button sd-left" :title="withKey('Copy', keyText(SYNC_DIALOG_KEYS.copy))" @click="emit('copy')">Copy <kbd>{{ keyText(SYNC_DIALOG_KEYS.copy) }}</kbd></button>
+          <button v-if="page === 'phrase'" type="button" class="button dialog-button sd-left" :title="withKey('Copy', keyText(SYNC_DIALOG_KEYS.copy))" @click="emit('copy')">Copy <kbd>{{ keyText(SYNC_DIALOG_KEYS.copy) }}</kbd></button>
           <!-- [EXP-01] data.export, with the dialog's own key for it (SYNC_DIALOG_KEYS: the command has none of its own). -->
-          <button v-if="page === 'join' && replaces" type="button" class="dialog-button sd-left" :title="withKey('Export first', exportKey)" @click="run('data.export', {})">Export first <kbd>{{ exportKey }}</kbd></button>
-          <button type="button" class="dialog-button" :title="withKey(backLabel, escape)" @click="emit('back')">{{ backLabel }} <kbd>{{ escape }}</kbd></button>
-          <button ref="mainButton" type="button" class="dialog-button" :class="page === 'join' && replaces ? 'button-danger' : 'button-primary'" :title="withKey(mainLabel, enter)" @click="next">{{ mainLabel }} <kbd>{{ enter }}</kbd></button>
+          <button v-if="page === 'join' && replaces" type="button" class="button dialog-button sd-left" :title="withKey('Export first', exportKey)" @click="run('data.export', {})">Export first <kbd>{{ exportKey }}</kbd></button>
+          <button type="button" class="button dialog-button" :title="withKey(backLabel, escape)" @click="emit('back')">{{ backLabel }} <kbd>{{ escape }}</kbd></button>
+          <button ref="mainButton" type="button" class="button dialog-button" :class="page === 'join' && replaces ? 'button-danger' : 'button-primary'" :title="withKey(mainLabel, enter)" @click="next">{{ mainLabel }} <kbd>{{ enter }}</kbd></button>
         </div>
       </DialogContent>
     </DialogPortal>

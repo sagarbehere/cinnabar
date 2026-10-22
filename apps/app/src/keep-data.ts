@@ -1,6 +1,6 @@
 // [UI-40] The browser's half of keeping the data (ADR 148): what it says now, and asking it. Only where the data
 // lasts at all: the desktop app keeps it like any app, and a window that can't store has [UI-73]'s banner instead.
-import { platformName, type KeepState } from '@cinnabar/core';
+import { isIosSafari, type KeepState, type PlatformName } from '@cinnabar/core';
 
 export interface DataKeeping {
   /** The browser's answer now: `refused` once it said no, by its permission or this launch's last ask. */
@@ -13,22 +13,19 @@ export interface DataKeeping {
 
 /** What tells a Safari tab: the browser's user agent and touch points, and whether it runs installed. */
 export interface BrowserHost {
-  userAgent: string;
-  maxTouchPoints: number;
+  /** Safari itself on an iPhone or iPad (`isIosSafari`, core's one reading, R-214). */
+  iosSafari: boolean;
   /** `navigator.standalone` (iOS) or the `display-mode: standalone` media query: running from the Home Screen. */
   installed: boolean;
 }
 
-/** The browser's own answers, read at launch. */
-export const browserHost = (nav: Navigator & { standalone?: boolean }, win: Pick<Window, 'matchMedia'>): BrowserHost => ({
-  userAgent: nav.userAgent, maxTouchPoints: nav.maxTouchPoints, installed: nav.standalone === true || win.matchMedia('(display-mode: standalone)').matches,
+/** The browser's own answers, read at launch, with the platform App.vue read once (`platformName`, R-138). */
+export const browserHost = (nav: Navigator & { standalone?: boolean }, win: Pick<Window, 'matchMedia'>, platform: PlatformName): BrowserHost => ({
+  iosSafari: isIosSafari(platform, nav.userAgent), installed: nav.standalone === true || win.matchMedia('(display-mode: standalone)').matches,
 });
 
 /** [UI-40] ADR 168: an iPhone or iPad, in Safari itself (not Chrome's, Firefox's or Edge's app), not installed. */
-export function inSafariTab(host: BrowserHost): boolean {
-  const ios = ['iPhone', 'iPad'].includes(platformName(host.userAgent, host.maxTouchPoints));
-  return ios && !/CriOS|FxiOS|EdgiOS/.test(host.userAgent) && !host.installed;
-}
+export const inSafariTab = (host: BrowserHost): boolean => host.iosSafari && !host.installed;
 
 /** What the app uses of `navigator.storage` and `navigator.permissions`. */
 export interface BrowserStorage {

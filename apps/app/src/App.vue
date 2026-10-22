@@ -100,7 +100,7 @@ onMounted(async () => {
     store.value = await createAppStore({
       account: syncAccount(opened, phrases, { copy: (text) => navigator.clipboard.writeText(text), reload: () => location.reload() }), // [UI-23]
       updates: props.updates, // [UI-81]
-      keeping: isTauri || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions, browserHost(navigator, window)), // [UI-40] ADR 148, ADR 168
+      keeping: isTauri || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions, browserHost(navigator, window, thisPlatform)), // [UI-40] ADR 148, ADR 168
       storage: opened.adapter, localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, download, onFault,
       textFocused: () => isTextField(document.activeElement), timings: devTimings(), watchDay: (newDay) => watchToday(clock, newDay), exposeQueue: exposeQueueHold,
     });

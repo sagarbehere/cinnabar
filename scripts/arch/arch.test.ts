@@ -952,7 +952,8 @@ describe('ownership signatures (ADR 046)', () => {
     ].join('\n');
     expect(scanFile('apps/app/src/state/pickers.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
     expect(signaturesFor('packages/core/src/query.ts', sig)).toEqual([]);
-    expect(signaturesFor('packages/ui/src/components/PropertySettings.vue', sig)).toEqual([]); // its own display rows
+    // ui too (R-215); PropertySettings' display rows carry reasoned exceptions
+    expect(scanFile('packages/ui/src/components/ConditionRow.vue', 'const isProperty = (field: string) => props.ctx.properties.some((p) => p.key === field);', sig).hits).toHaveLength(1);
   });
 
   it('two values are compared by value, never by their JSON text (R-128, ADR 126 decision 4)', () => {

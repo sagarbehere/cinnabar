@@ -50,7 +50,9 @@ const { run } = useCommand();
 /** Options without an id are new; core assigns one. */
 const update = (id: PropId, edit: CommandArgs['property.update']['edit']) => run('property.update', { args: { id, edit } });
 
+// arch-exception(property-lookup): Settings' display rows (`EditableProperty`, with usage and problems), not the schema's definitions (R-136)
 const selected = computed(() => props.properties.find((p) => p.id === props.selectedId) ?? null);
+// arch-exception(property-lookup): the same display rows, by the id a row emits
 const byId = (id: PropId | undefined) => props.properties.find((p) => p.id === id);
 /**
  * [UI-53] The name and key being typed: a refresh or a synced edit doesn't overwrite them, and what was typed is

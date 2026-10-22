@@ -80,7 +80,7 @@ export function createSync(d: SyncDeps) {
     ...settingsActions(d),
   };
 
-  const { ui, device } = commandActions(d);
+  const { ui, device } = commandActions(d, follow);
 
   /** ADR 167: how this device syncs, as another window (or this one) kept it: the connection and Settings → Sync follow, inside a job. */
   async function follow() {
@@ -133,9 +133,9 @@ function settingsActions(d: SyncDeps) {
 }
 
 /** What the sync commands call, inside their jobs: the dialogs and the question (`UiActions`), and starting, joining, pausing and removing sync (`DeviceActions`, R-143). */
-function commandActions(d: SyncDeps) {
+function commandActions(d: SyncDeps, follow: () => Promise<void>) {
   const { state } = d;
-  const connection = connectionActions(d);
+  const connection = connectionActions(d, follow);
   const ui = {
     openSyncSetup: async () => {
       await d.openSettings('sync');
@@ -147,9 +147,8 @@ function commandActions(d: SyncDeps) {
     // Each only on the page it is that page's answer: an Esc queued before it may have gone back or closed the dialog (review F1 of 7a9efd6).
     startSync: async (relay: string) => {
       if (state.sync.dialog?.page !== 'phrase') return;
-      const kept = await setRelay(d.localState, relay);
-      d.account.follow(kept);
-      state.sync.relay = kept;
+      await setRelay(d.localState, relay);
+      await follow(); // ADR 167's one reader: the connection and Settings → Sync from what is kept (R-229)
       state.sync.dialog = null;
       d.askToKeep(); // [UI-40] the device is now one the person relies on
     },
@@ -162,7 +161,7 @@ function commandActions(d: SyncDeps) {
 }
 
 /** [UI-78] [UI-79] What pausing, resuming and removing sync call, inside their commands' jobs (ADR 145): the question and Add a device (`UiActions`), the connection (`DeviceActions`). */
-function connectionActions(d: SyncDeps) {
+function connectionActions(d: SyncDeps, follow: () => Promise<void>) {
   const { state } = d;
   const ui = {
     askRemoveSync: () => void (state.sync.removeAsk = true),
@@ -170,18 +169,18 @@ function connectionActions(d: SyncDeps) {
     openAddDevice: () => void (state.sync.addDevice = 'warning'),
   };
   const device = {
-    /** Kept on this device first, so a launch after it opens as it left. */
+    /** Kept on this device first, so a launch after it opens as it left; then followed as kept, which another window may have removed (R-229). */
     pauseSync: async (paused: boolean) => {
-      const kept = await setSyncPaused(d.localState, paused);
-      d.account.follow(connectionFor(kept));
-      state.sync.paused = paused;
+      await setSyncPaused(d.localState, paused);
+      await follow();
     },
     /** The connection closed, then the relay and its pause forgotten, one write (ADR 160); Set up sync… comes back. Only while its question is still open: a *Keep syncing* queued before the answer closed it. */
     removeSync: async () => {
       if (!state.sync.removeAsk) return;
-      d.account.follow(null);
+      d.account.follow(null); // the connection closed before the relay is forgotten
       await setRelay(d.localState, null);
-      Object.assign(state.sync, { relay: null, paused: false, removeAsk: false });
+      await follow();
+      state.sync.removeAsk = false;
       d.toast(SYNC_REMOVED);
     },
   };

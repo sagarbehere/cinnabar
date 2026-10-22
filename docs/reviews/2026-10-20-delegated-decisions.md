@@ -200,3 +200,15 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** the owner accepted suggestions 2, 3 and 5 as an ADR (2026-10-22); the suggestions didn't say how "about every 6 units" is counted, where a scoped review's findings are kept, or what happens to the follow-up pass.
 - **Picked:** 6 commits that change product code since the last review's `Reviewed up to:`, not counting `<kind>: review …` fix commits (a unit is one to three commits; the review records live only in one clone's `.git`, so they can't count units on both machines). A scoped review writes a report in the architecture review's form (`#### R-nn`, a Status line each), so a finding is tracked where the others are and takes the next R-id. Its scope is the commits since the last review, so the pause goes. Suggestion 5 needs nothing new: `docs:check` already holds the owner map's paths and entry points (ADR 133, Q84). The follow-up pass stays: skipping it would weaken the `pre-push` gate for about a minute saved per pass.
 - **Why:** the count works from `git log` alone on either machine; one report form keeps one place to look; and the owner's own rule 7 outranks a saving that small. The session says so in ADR 170 rather than building less than was accepted without saying.
+
+## D31. R-220: the dialogs' buttons
+
+- **Question:** `.dialog-button` repeats `.button` at a raw 32px; R-220 left the height to the owner's eye: one height (the dialogs at `--control-h`, 36px), or 32px kept as a token.
+- **Picked:** 32px kept, as `--control-h-dialog`, and `.dialog-button` made a modifier of `.button` (the dialogs' buttons carry both classes), so nothing is declared twice and nothing moves on screen: the stories of the changed components pass compared strictly. Not the 36px: a visible change to four dialogs is the owner's to see first (`feedback-show-visuals`), and the finding is the copy and the raw size, which this closes.
+- **Why:** the fixed point (no size outside `tokens.css`) and one look per job, with no visual decision taken on the owner's behalf.
+
+## D32. R-229: a pause and a removal in two windows at once
+
+- **Question:** `setSyncPaused` reads the device's sync value and writes it back whole; a pause in one window whose read lands before another window's removal and whose write lands after it brings sync back.
+- **Picked:** the window's state follows what is kept after each write (`follow()`, R-229's fix), and the overlap is accepted as D26 accepted it for collapses: it needs one person to pause in one window and remove sync in another within one storage round-trip (milliseconds), and its result is visible (sync shows on in both windows) and undone by removing again. Not an atomic update in `LocalState`: an adapter contract change (ADR 160) for a case no one can reach by hand.
+- **Why:** the same measure of risk as D26; a contract change needs a measured failure (rule 11).

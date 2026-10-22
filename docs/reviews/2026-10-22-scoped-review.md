@@ -25,7 +25,7 @@ Half-fixed findings of the 2026-10-20 report: R-130, R-136, R-138, R-148, R-151,
 - **Spec/ADR:** none (ADR 164 decision 6 already says this).
 
 #### R-214 The browser is read and classified a second time for ADR 168's Safari line (R-138 half-fixed)
-- **Status:** open
+- **Status:** done, 2026-10-22: core's `isIosSafari(platform, userAgent)` (`device.ts`) is the Safari rule, tested over the iOS browsers' user agents; the app's `BrowserHost` carries its answer and `installed`, from the platform App.vue read once, so nothing classifies the browser twice; ADR 168's "Where this lives" says so. The guard is the type (`BrowserHost` has no user agent to reread).
 - **Severity:** minor.
 - **Evidence:**
   - `apps/app/src/App.vue:36-37` reads the browser once, with the comment "R-138: the browser read once": `platformName(navigator.userAgent, navigator.maxTouchPoints)`.
@@ -37,7 +37,7 @@ Half-fixed findings of the 2026-10-20 report: R-130, R-136, R-138, R-148, R-151,
 - **Spec/ADR:** a one-line amendment to ADR 168 decision 2 (where the rule lives).
 
 #### R-215 ui still looks a property up by key by hand, out of `property-lookup`'s scope (R-136 half-fixed)
-- **Status:** open
+- **Status:** done, 2026-10-22: `ConditionRow.vue` asks filter's `findField`; signature `property-lookup` covers `packages/ui/src` too, with reasoned exceptions for Settings' display rows in `PropertySettings.vue`.
 - **Severity:** minor.
 - **Evidence:** `packages/ui/src/components/ConditionRow.vue:18`: `props.ctx.properties.some((p) => p.key === field)`. The line above it already uses filter's owner, `findField`. Signature `property-lookup` is scoped to `packages/core/src/**` and `apps/*/src/**` (`scripts/arch/signatures.ts:471-472`), not `packages/ui/src/**`. R-136's Status exempted only `PropertySettings.vue`'s display rows.
 - **Canonical:** filter's owners, `findField` with `builtinField` (`packages/filter/src/fields.ts`), which ConditionRow already imports.
@@ -86,7 +86,7 @@ Half-fixed findings of the 2026-10-20 report: R-130, R-136, R-138, R-148, R-151,
 - **Spec/ADR:** none.
 
 #### R-220 A second plain button look is still drawn, at a height no token gives (R-157 half-fixed)
-- **Status:** open
+- **Status:** done, 2026-10-22 (D31): 32px is `--control-h-dialog`, and `.dialog-button` is a modifier of `.button`; nothing moves on screen (the changed components' stories pass strictly).
 - **Severity:** minor.
 - **Evidence:** `packages/ui/src/styles/app.css:235-248` (`.dialog-button`) repeats `.button`'s declarations (border, radius, `--pane` background, ink, cursor) at a raw `height: 32px`. `.button` uses `--control-h` and `--control-h-small` (`packages/ui/tokens.css:33-34`). Its users: `ConfirmDialog.vue`, `SyncDialog.vue`, `AddDeviceDialog.vue`, `UpdateBanner.vue`. Q78 left whether `.dialog-button` joins the token to "the same render", and R-157's Status never settles it. A raw size outside `tokens.css` also breaks the fixed point.
 - **Canonical:** the dialogs' buttons draw `.button` (with a modifier for the accent if needed). If the owner wants 32px kept, it becomes a token. The height is the owner's visual call, so render it first.
@@ -171,7 +171,7 @@ Half-fixed findings of the 2026-10-20 report: R-130, R-136, R-138, R-148, R-151,
 - **Spec/ADR:** none.
 
 #### R-229 The window's copy of how the device syncs is set in four places beside `follow`, and the pause is a read-then-write (R-212 half-fixed; the race is a suspicion)
-- **Status:** open
+- **Status:** done, 2026-10-22 (D32): the device actions follow what is kept after each write (`follow()`) instead of copying it; a two-window test (a pause that reads after the other window's removal) shows both windows end removed. The overlap within one storage round-trip is accepted as D26's was.
 - **Severity:** minor.
 - **Evidence:**
   - In `apps/app/src/state/sync.ts`, `follow()` (`:86-90`) is ADR 167's one reader: `connectionFor(readSync(…))`, then `state.sync`.

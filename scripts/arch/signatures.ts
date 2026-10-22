@@ -482,7 +482,7 @@ export const SIGNATURES: Signature[] = [
     // `findPropertyByKey`) or throws (`propertyById`, `propertyByKey`); never a `.find` written over the properties.
     // The forms: `x.properties.find((p) => p.key === k)`, `allProperties(schema).find((p) => p.id === id)`, and `.some` alike.
     id: 'property-lookup', pattern: /(?:\bproperties|allProperties\([^)]*\))\s*\.(?:find|some)\(\s*\(?(\w+)\)?\s*=>\s*\1\.(?:id|key)\s*===/,
-    scope: ['packages/core/src/**/*.ts', 'apps/*/src/**/*.{ts,vue}'], allowed: ['packages/core/src/query.ts'],
+    scope: ['packages/core/src/**/*.ts', 'apps/*/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}'], allowed: ['packages/core/src/query.ts'], // ui too (R-215): filter's findField there
     owner: 'findProperty, findPropertyByKey (and propertyById, propertyByKey) in packages/core/src/query.ts',
   },
   {

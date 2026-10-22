@@ -26,9 +26,8 @@ describe('keeping the data in a browser (ADR 148)', () => {
   });
 
   it('[UI-40] in a Safari tab on an iPhone, Settings → Data ends with Safari’s line, from the browser’s answer to the words (ADR 168)', async () => {
-    const iPhone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
-    const tab = await createTestStore({ keeping: testKeeping({ host: { userAgent: iPhone, maxTouchPoints: 5, installed: false } }).keeping });
-    const installed = await createTestStore({ keeping: testKeeping({ host: { userAgent: iPhone, maxTouchPoints: 5, installed: true } }).keeping });
+    const tab = await createTestStore({ keeping: testKeeping({ host: { iosSafari: true, installed: false } }).keeping });
+    const installed = await createTestStore({ keeping: testKeeping({ host: { iosSafari: true, installed: true } }).keeping });
     expect(tab.store.settings.keep.value?.notes.at(-1)).toMatch(/^Safari deletes a site’s data after 7 days/);
     expect(installed.store.settings.keep.value?.notes.join(' ')).not.toMatch(/Safari deletes/);
   });

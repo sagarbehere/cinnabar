@@ -178,6 +178,28 @@ describe('two windows on one device (ADR 167)', () => {
     expect([other.state.sync.relay, otherCalls, other.sync.shown.value.tone]).toEqual([null, ['disconnect', `sync ${RELAY}`, 'disconnect'], 'off']);
   });
 
+  it('[UI-78] [UI-79] a pause in one window that reads after the other removed sync writes nothing, and the window shows sync removed (R-229)', async () => {
+    const localState = createMemoryLocalState({ sync: { relay: RELAY, paused: false } });
+    let open: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (open = resolve));
+    let held = false;
+    // The second window's reads wait at the gate once its pause has started: its job reads after the first window's removal
+    const gated = { ...localState, get: async (key: string) => (held ? (await gate, localState.get(key)) : localState.get(key)) };
+    const host = { setTheme: () => undefined, systemDark: () => false, onSystemChange: () => () => undefined };
+    const [a, b] = [testAccount({ relay: RELAY }), testAccount({ relay: RELAY })];
+    const one = (await createTestStore({ account: a, localState, theme: await startTheme(host, localState) })).store;
+    const other = (await createTestStore({ account: b, localState: gated, theme: await startTheme(host, localState) })).store;
+    held = true;
+    const pausing = other.runControl('sync.pause', {});
+    await one.run('sync.remove');
+    await one.sync.actions.removeSync();
+    open();
+    await pausing;
+    await other.idle();
+    expect(await readSync(localState)).toBeNull();
+    expect([other.state.sync.relay, other.state.sync.paused, b.calls.at(-1)]).toEqual([null, false, 'disconnect']);
+  });
+
   it('[DATA-13] [CMD-48] the device’s name given in one window signs the other’s writes from then on', async () => {
     const { one, other } = await twoWindows();
     await one.run('settings.renameDevice', { label: 'Desk' });

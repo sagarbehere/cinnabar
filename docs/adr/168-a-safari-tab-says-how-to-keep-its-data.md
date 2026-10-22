@@ -16,7 +16,7 @@ Safari deletes all of a site's script-writable storage after 7 days of Safari us
 
 ## Where this lives
 
-`packages/core/src/keeping.ts` (`keepWords`); `apps/app/src/keep-data.ts` (`inSafariTab`, `DataKeeping.safariTab`); `apps/app/src/state/keeping.ts` (passes it). Spec: [UI-40]. OQ-19: this part settled.
+`packages/core/src/keeping.ts` (`keepWords`); `packages/core/src/device.ts` (`isIosSafari`, decision 2's rule, beside `platformName`: R-214, 2026-10-22); `apps/app/src/keep-data.ts` (`inSafariTab`, `DataKeeping.safariTab`); `apps/app/src/state/keeping.ts` (passes it). Spec: [UI-40]. OQ-19: this part settled.
 
 ## Sync impact
 

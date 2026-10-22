@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deviceLabel, keyPlatform, labelProblem, platformName, renameDevice, type PlatformName } from './device';
+import { deviceLabel, isIosSafari, keyPlatform, labelProblem, platformName, renameDevice, type PlatformName } from './device';
 import { readTask, testCore } from './testing';
 
 /** A LocalState held in memory, as the app's is on one device. */
@@ -33,6 +33,15 @@ describe('the device label ([DATA-09], ADR 091)', () => {
     const names: PlatformName[] = ['Mac', 'iPhone', 'iPad', 'Windows', 'Android', 'Linux', 'Browser'];
     expect(names.map((n) => [n, keyPlatform(n)])).toEqual([['Mac', 'mac'], ['iPhone', 'mac'], ['iPad', 'mac'], ['Windows', 'other'], ['Android', 'other'], ['Linux', 'other'], ['Browser', 'other']]);
     expect(keyPlatform(platformName(UA.mac, 5))).toBe('mac'); // an iPad that asks for the desktop site
+  });
+
+  it('[UI-40] Safari itself on an iPhone or iPad, an iPad asking for the desktop site too; not another iOS browser or a Mac (ADR 168, R-214)', () => {
+    const chrome = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/130.0 Mobile/15E148 Safari/604.1';
+    const firefox = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/132.0 Mobile/15E148 Safari/605.1.15';
+    const edge = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) EdgiOS/130.0 Mobile/15E148 Safari/605.1.15';
+    const safari = (ua: string, touch: number) => isIosSafari(platformName(ua, touch), ua);
+    expect([safari(UA.iphone, 5), safari(UA.mac, 5), safari(UA.ipadOld, 5)]).toEqual([true, true, true]); // the Mac's UA with touch: an iPad's desktop site
+    expect([safari(chrome, 5), safari(firefox, 5), safari(edge, 5), safari(UA.mac, 0), safari(UA.android, 5)]).toEqual([false, false, false, false, false]);
   });
 
   it('[DATA-09] a label is trimmed, 1–40 characters, and never repair or hermes in any case', () => {

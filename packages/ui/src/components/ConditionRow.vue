@@ -15,7 +15,7 @@ const FILTER_FIELDS = computed(() => filterFields(props.ctx));
 /** The condition, when the Builder can edit it (a narrowed copy the template's loops keep). */
 const condition = computed(() => (props.item.kind === 'condition' ? props.item : null));
 const typeOf = (field: string) => findField(props.ctx, field)?.type ?? 'text';
-const isProperty = (field: string) => props.ctx.properties.some((p) => p.key === field);
+const isProperty = (field: string) => findField(props.ctx, field)?.property !== undefined; // R-215: filter's one lookup, as the field's type
 const needsValue = (op: Op) => op !== 'is_empty' && op !== 'not_empty';
 const valuePlaceholder = (c: BuilderCondition) =>
   ({ date: 'today, this_week, next 7d…', tags: 'work, vps', select: 'P2', duration: '1h', number: '0', status: 'open' } as Record<string, string>)[typeOf(c.field)] ?? 'value';

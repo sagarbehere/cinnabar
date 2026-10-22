@@ -10,7 +10,7 @@ defineProps<{ text: string }>();
 <template>
   <div class="update" role="status">
     <span>{{ text }}</span>
-    <CommandButton command="app.update" label="Reload" class="dialog-button button-primary">Reload</CommandButton>
+    <CommandButton command="app.update" label="Reload" class="button dialog-button button-primary">Reload</CommandButton>
     <CommandButton command="app.hideUpdate" icon class="close bare-button">
       <Icon name="close" :size="15" />
     </CommandButton>

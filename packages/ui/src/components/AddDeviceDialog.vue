@@ -73,13 +73,13 @@ const toggleLabel = computed(() => (props.page === 'words' ? 'Show the code' : '
 
         <div class="ad-actions">
           <template v-if="page === 'warning'">
-            <button type="button" class="dialog-button" :title="withKey('Cancel', escape)" @click="emit('close')">Cancel <kbd>{{ escape }}</kbd></button>
-            <button ref="mainButton" type="button" class="dialog-button button-primary" :title="withKey('Show the code', enter)" @click="next">Show the code <kbd>{{ enter }}</kbd></button>
+            <button type="button" class="button dialog-button" :title="withKey('Cancel', escape)" @click="emit('close')">Cancel <kbd>{{ escape }}</kbd></button>
+            <button ref="mainButton" type="button" class="button dialog-button button-primary" :title="withKey('Show the code', enter)" @click="next">Show the code <kbd>{{ enter }}</kbd></button>
           </template>
           <template v-else>
-            <button type="button" class="dialog-button ad-left" :title="withKey(toggleLabel, wordsKey)" @click="emit('toggle-words')">{{ toggleLabel }} <kbd>{{ wordsKey }}</kbd></button>
-            <button type="button" class="dialog-button" :title="withKey('Copy', copyKey)" @click="emit('copy')">Copy <kbd>{{ copyKey }}</kbd></button>
-            <button ref="mainButton" type="button" class="dialog-button button-primary" :title="withKey('Done', enter)" @click="next">Done <kbd>{{ enter }}</kbd></button>
+            <button type="button" class="button dialog-button ad-left" :title="withKey(toggleLabel, wordsKey)" @click="emit('toggle-words')">{{ toggleLabel }} <kbd>{{ wordsKey }}</kbd></button>
+            <button type="button" class="button dialog-button" :title="withKey('Copy', copyKey)" @click="emit('copy')">Copy <kbd>{{ copyKey }}</kbd></button>
+            <button ref="mainButton" type="button" class="button dialog-button button-primary" :title="withKey('Done', enter)" @click="next">Done <kbd>{{ enter }}</kbd></button>
           </template>
         </div>
       </DialogContent>

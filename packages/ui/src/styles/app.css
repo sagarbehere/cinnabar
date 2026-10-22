@@ -220,7 +220,7 @@
 }
 
 /* The default answer or action, filled in the accent (ADR 132): the question's default, the view editor's
-   Save, Settings → Properties' "Rename anyway" and "Change type". Its shape is `.button`'s or `.dialog-button`'s;
+   Save, Settings → Properties' "Rename anyway" and "Change type". Its shape is `.button`'s, or `.dialog-button`'s on it;
    `button.` so it outranks both. */
 button.button-primary {
   border-color: var(--acc);
@@ -230,21 +230,13 @@ button.button-primary {
 }
 
 /* A dialog's button, with its key beside its label: the question's answers, the sync dialog's actions (ADR 132).
-   Unscoped and one class, so `.button-primary` and `.button-danger` (`button.`) outrank it; no `font` shorthand,
-   which would undo their weight. */
+   A `.button` (its line, fill, ink and radius) at the dialog's height and spacing (R-220); one class, later than
+   `.button`, so it wins over it, and `.button-primary` and `.button-danger` (`button.`) over both. */
 .dialog-button {
-  display: inline-flex;
-  align-items: center;
   gap: 8px;
-  height: 32px;
+  height: var(--control-h-dialog);
   padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--pane);
-  color: var(--ink);
-  font-family: inherit;
   font-size: var(--text-ui);
-  cursor: pointer;
 }
 
 /* A key shown in a modal dialog: beside a button's label, on the sync dialog's ways. */
