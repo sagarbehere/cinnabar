@@ -88,6 +88,16 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     expect((await liveTasks(t)).some((r) => r.id === 'one-too-deep')).toBe(false);
   });
 
+  it('[TREE-01] [EXP-05] a stored chain sync left deeper than the limit doesn\'t refuse a merge that doesn\'t deepen it (review F4 of 08ee85d)', async () => {
+    const t = createTestCore();
+    const chain: string[] = [];
+    for (let i = 0; i <= MAX_DEPTH + 1; i++) chain.push(await t.task({ title: `Stored ${i}` }));
+    await writtenElsewhere(t, chain.slice(1).map((id, i) => ({ table: 'task' as const, id, values: { parent_id: chain[i]! } }))); // as two devices' moves can leave it
+    const f = await file();
+    await inTx(t.ctx, async (tx) => void (await importData(tx, t.ctx, { text: JSON.stringify({ ...f, tables: { task: [first(f, 'task')] } }), mode: 'merge' })));
+    expect((await liveTasks(t)).some((r) => r.id === first(f, 'task').id)).toBe(true);
+  });
+
   it('[EXP-09] a task in the Trash is checked too', async () => {
     const f = await file();
     Object.assign(first(f, 'task'), { isDeleted: 1, deleted_at: '2026-10-01T09:00:00.000Z', status: 'bogus' });

@@ -150,7 +150,7 @@ describe('moveTasks, moveToView and deleteTasks (ADR 077 unit c)', () => {
     expect(await childTitles(t, home)).toEqual(['A', 'Existing', 'B']);
   });
 
-  it('[TREE-07] a task can’t move into its own subtree', async () => {
+  it('[TREE-03] a task can’t move into its own subtree', async () => {
     const parent = await titled('Parent');
     const child = await titled('Child', parent);
     await expect(inTx(t.ctx, (tx) => moveTasks(tx, t.ctx, { ids: [parent], parent: child }))).rejects.toThrow('own subtree');

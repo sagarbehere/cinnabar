@@ -466,11 +466,11 @@ export const SIGNATURES: Signature[] = [
     owner: 'unreadableText(column, number) in packages/core/src/json.ts (R-151, R-227)',
   },
   {
-    // R-228: a command that needs the open view is made with `onView` (kit.ts), whose `when` and `run` see the view as there; never
-    // `ctx.view as View` or `ctx.view?.id ?? null` (which would mean a new view). A command that works with or without a view
+    // R-228: a command that needs the open view is made with `viewCommand` (kit.ts), whose `when` and `run` see the view as there; never
+    // `ctx.view as View`, `ctx.view?.id ?? null` (which would mean a new view) or `onlyWhen((ctx) => ctx.view !== undefined, …)` (review F1 of 08ee85d). A command that works with or without a view
     // (`ctx.view?.id` handed on as it is) isn't one.
-    id: 'view-read-unchecked', pattern: /\bctx\.view\s+as\b|\bctx\.view\?\.id\s*\?\?\s*null\b/, scope: ['packages/core/src/commands/**/*.ts'], allowed: [],
-    owner: 'onView (packages/core/src/commands/kit.ts): the command is offered only with a view open, and its run gets it typed (R-228)',
+    id: 'view-read-unchecked', pattern: /\bctx\.view\s+as\b|\bctx\.view\?\.id\s*\?\?\s*null\b|\bonlyWhen\(\s*\(ctx\)\s*=>\s*ctx\.view\s*!==\s*undefined\b/, scope: ['packages/core/src/commands/**/*.ts'], allowed: [],
+    owner: 'viewCommand (packages/core/src/commands/kit.ts): the command is offered only with a view open, and its run gets it typed (R-228)',
   },
   {
     // ADR 125 (R-113): a command on one property definition takes its id; a key is a value sync can change or share.

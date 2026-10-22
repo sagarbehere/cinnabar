@@ -89,10 +89,11 @@ export interface TreeTask {
 
 /**
  * [EXP-09] Every problem in the file's rows (live, and tasks in the Trash), in table order, each said of its row; `properties`
- * are this account's, for values whose property the file doesn't carry. [TREE-01] `tree` is the live tasks the import
- * would leave (`importData` lays the rows it would write over the stored ones, R-217); without it, the file's own.
+ * are this account's, for values whose property the file doesn't carry. [TREE-01] `tree` is the live tasks before the import
+ * and the ones it would leave (`importData` lays the rows it would write over the stored ones, R-217); only a task the import
+ * makes too deep is its problem: sync can leave a stored chain deeper (review F4 of 08ee85d). Without it, the file's own.
  */
-export function importProblems(file: ExportFile, properties: readonly PropertyDef[], tables: readonly TableName[], tree?: readonly TreeTask[]): string[] {
+export function importProblems(file: ExportFile, properties: readonly PropertyDef[], tables: readonly TableName[], tree?: { before: readonly TreeTask[]; after: readonly TreeTask[] }): string[] {
   // A task in the Trash comes back with the file too, so every task row is checked; other tables' deleted rows aren't read.
   const rows = (table: TableName) => ((file.tables[table] ?? []) as Row[]).filter((r) => table === 'task' || isLiveRow(table, r));
   const titles = new Map(((file.tables.task ?? []) as Row[]).map((r) => [String(r.id), storedTitle(r.title)]));
@@ -104,14 +105,15 @@ export function importProblems(file: ExportFile, properties: readonly PropertyDe
   }
   const view: FileView = { rows, title: (id) => titles.get(String(id)) ?? 'a task', property: (id) => defs.get(String(id)) };
   const fileTree = () => rows('task').filter((r) => isLiveRow('task', r)).map((r) => ({ id: String(r.id), parent_id: r.parent_id == null ? null : String(r.parent_id), title: storedTitle(r.title) }));
-  const deep = (table: TableName) => (table === 'task' ? nestedTooDeep(tree ?? fileTree()) : []);
+  const deep = (table: TableName) => (table === 'task' ? nestedTooDeep(tree ?? { before: [], after: fileTree() }) : []);
   return tables.flatMap((table) => [...listedTwice(file, table, titles), ...deep(table), ...rows(table).flatMap((r) => CHECKS[table]?.(r, view) ?? [])]);
 }
 
-/** [TREE-01] Each live task more than MAX_DEPTH tasks down in the tree the import would leave, as no move or new subtask here would make it (Q80). */
-function nestedTooDeep(tree: readonly TreeTask[]): string[] {
-  const titles = new Map(tree.map((t) => [t.id, t.title]));
-  return tooDeep(tree).map((id) => `Task “${titles.get(id) ?? ''}”: ${TOO_DEEP}`);
+/** [TREE-01] Each live task the import would put more than MAX_DEPTH tasks down (one already that deep before it isn't the file's), as no move or new subtask here would make it (Q80). */
+function nestedTooDeep(tree: { before: readonly TreeTask[]; after: readonly TreeTask[] }): string[] {
+  const titles = new Map(tree.after.map((t) => [t.id, t.title]));
+  const already = new Set(tooDeep(tree.before));
+  return tooDeep(tree.after).filter((id) => !already.has(id)).map((id) => `Task “${titles.get(id) ?? ''}”: ${TOO_DEEP}`);
 }
 
 /** [EXP-09] Each row of `table` whose id the file lists more than once, live or deleted: an import writes a row once (ADR 157). */

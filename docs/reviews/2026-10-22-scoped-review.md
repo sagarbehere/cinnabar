@@ -160,13 +160,13 @@ Half-fixed findings of the 2026-10-20 report: R-130, R-136, R-138, R-148, R-151,
 - **Spec/ADR:** none.
 
 #### R-228 The view-only commands read `ctx.view` in two unchecked forms, and one fallback means "a new view" (beside R-152)
-- **Status:** done, 2026-10-22: `onView` (kit.ts) offers a command only with a view open and hands `when` and `run` the view typed; the eight view-only commands use it; signature `view-read-unchecked`.
+- **Status:** done, 2026-10-22: `viewCommand` (kit.ts) offers a command only with a view open and hands `when` and `run` the view typed; the eight view-only commands use it; signature `view-read-unchecked`.
 - **Severity:** minor.
 - **Evidence:**
   - `packages/core/src/commands/navigation.ts:34` (`view.editFilter`) and `commands/views.ts:9` (`view.edit`) call `openViewEditor(ctx.view?.id ?? null, …)`. In `openViewEditor`, `null` opens the editor on a new view.
   - `commands/views.ts:38,44,57,63` use `(ctx.view as View).id`.
   - Both are guarded by `onlyWhen((ctx) => ctx.view !== undefined, …)` (`commands/kit.ts:48`), and the registry refuses a command whose `when` is false. So the `?? null` defends against something that can't happen (rule 6), and if it ever did happen it would do the wrong thing.
-- **Canonical:** a kit helper beside `onlyWhen`, say `onView(...)`, that sets the `when` and hands `run` a context whose `view` is a `View`.
+- **Canonical:** a kit helper beside `onlyWhen`, say `viewCommand(...)`, that sets the `when` and hands `run` a context whose `view` is a `View`.
 - **Guard:** that type. Afterwards, a signature for `ctx.view?.` or `ctx.view as` in `commands/`.
 - **Spec/ADR:** none.
 

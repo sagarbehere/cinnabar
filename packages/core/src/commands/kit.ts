@@ -48,7 +48,7 @@ export function uiCommand<K extends CommandId>(id: K, title: string, keys: Comma
 /** The command, offered and runnable only when `when` holds. */
 export const onlyWhen = <C extends Command<never>>(when: (ctx: CommandContext) => boolean, c: C): C => ({ ...c, when });
 
-/** A context with the view open: what `onView` hands its command. */
+/** A context with the view open: what `viewCommand` hands its command. */
 type OnView<T extends CommandContext> = T & { view: View };
 const viewOpen = <T extends CommandContext>(ctx: T): ctx is OnView<T> => ctx.view !== undefined;
 
@@ -56,7 +56,7 @@ const viewOpen = <T extends CommandContext>(ctx: T): ctx is OnView<T> => ctx.vie
  * A command offered only while a view is open, whose `when` and `run` see that view as there (R-228): none reads
  * `ctx.view` unchecked. The registry runs a command only when its `when` holds, so `run` always has the view.
  */
-export function onView<K extends CommandId>(
+export function viewCommand<K extends CommandId>(
   c: Omit<Command, 'id' | 'when' | 'run'> & { id: K; when?: (ctx: OnView<CommandContext>) => boolean; run: (ctx: OnView<RunContext>) => void | Promise<void> },
 ): Command & { id: K } {
   const { when, run, ...rest } = c;

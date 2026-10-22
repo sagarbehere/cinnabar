@@ -1,15 +1,15 @@
 // The views' commands ([VIEW-05], [VIEW-16], [VIEW-02], [UI-57], [UI-58]): editing, saving, deleting, resetting and pinning a view.
 import { builtinSeedOf, NEW_VIEW } from '../views';
 import { createView, deleteView, resetView, restoreBuiltinViews, setViewPinned, updateView } from '../operations/views';
-import { onView, ui, uiCommand, type Add } from './kit';
+import { viewCommand, ui, uiCommand, type Add } from './kit';
 import { undoable } from './undoable';
 import { savedQuickView } from '../quick-filter';
 
 export function addViewCommands(add: Add): void {
-  add(onView({ id: 'view.edit', title: 'Edit view…', run: (ctx) => ui(ctx).openViewEditor(ctx.view.id) }));
+  add(viewCommand({ id: 'view.edit', title: 'Edit view…', run: (ctx) => ui(ctx).openViewEditor(ctx.view.id) }));
   add(uiCommand('view.new', 'New view…', undefined, (ctx) => ui(ctx).openViewEditor(null)));
   // [UI-59] Q75: a command, no key; offered while the bar holds a filter.
-  add(onView({ id: 'view.saveQuickFilter', title: 'Save as view', when: (ctx) => !!ctx.quick?.applied, run: (ctx) => {
+  add(viewCommand({ id: 'view.saveQuickFilter', title: 'Save as view', when: (ctx) => !!ctx.quick?.applied, run: (ctx) => {
     const { view, quick } = ctx;
     if (quick?.applied) return ui(ctx).openNewView(savedQuickView(view, { text: quick.text, applied: quick.applied }));
   } }));
@@ -30,13 +30,13 @@ export function addViewCommands(add: Add): void {
       if (created) ctx.notify({ type: 'created', kind: 'view', id: created });
     },
   });
-  add(onView({
+  add(viewCommand({
     id: 'view.delete',
     danger: true,
     title: 'Delete view', // [VIEW-02] built-in ones too
     run: (ctx) => undoable(ctx, 'Delete view', (tx) => deleteView(tx, ctx.core, { id: ctx.view.id })),
   }));
-  add(onView({
+  add(viewCommand({
     id: 'view.reset',
     title: 'Reset view to default',
     when: (ctx) => builtinSeedOf(ctx.core, ctx.view.id) !== undefined, // [VIEW-02] one this version knows
@@ -49,13 +49,13 @@ export function addViewCommands(add: Add): void {
     run: (ctx) => undoable(ctx, 'Restore built-in views', async (tx) => void (await restoreBuiltinViews(tx, ctx.core))),
   });
   // [VIEW-16] Take a view out of the sidebar, or put it back.
-  add(onView({
+  add(viewCommand({
     id: 'view.unpin',
     title: 'Unpin from sidebar',
     when: (ctx) => ctx.view.pinned,
     run: (ctx) => undoable(ctx, 'Unpin view', (tx) => setViewPinned(tx, ctx.core, { id: ctx.view.id, pinned: false })),
   }));
-  add(onView({
+  add(viewCommand({
     id: 'view.pin',
     title: 'Pin to sidebar',
     when: (ctx) => !ctx.view.pinned,

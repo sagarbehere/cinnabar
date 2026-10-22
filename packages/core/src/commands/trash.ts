@@ -1,7 +1,7 @@
 // The Trash's and Help's commands ([CMD-32], ADR 033, [UI-60]), and restoring a view's task from the Trash ([VIEW-17]).
 import { emptyTrash, purgeTask, restoreTask } from '../operations/trash';
 import { plural } from '../plural';
-import { named, notEditing, onlyWhen, stays, ui, uiCommand, type Add } from './kit';
+import { named, notEditing, stays, ui, uiCommand, viewCommand, type Add } from './kit';
 import type { CommandContext } from './registry';
 import { undoable } from './undoable';
 
@@ -54,7 +54,7 @@ export function addTrashAndHelp(add: Add): void {
 
   add(stays(uiCommand('help.open', 'Help', undefined, (ctx) => ui(ctx).openHelp()))); // [UI-60]
   add(stays(uiCommand('help.shortcuts', 'Keyboard shortcuts', [{ keys: '?', when: notEditing }], (ctx) => ui(ctx).showShortcuts())));
-  add(stays(onlyWhen((ctx) => ctx.view !== undefined, uiCommand('help.filterSyntax', 'Filter syntax', undefined, (ctx) => ui(ctx).showFilterSyntax())))); // [UI-60]
+  add(stays(viewCommand({ id: 'help.filterSyntax', title: 'Filter syntax', run: (ctx) => ui(ctx).showFilterSyntax() }))); // [UI-60]
 }
 
 /** [UI-63] How many rows the Trash holds: "3 items" (its header, and the sidebar's Trash button). */

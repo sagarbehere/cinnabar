@@ -14,7 +14,7 @@ import { quickTaskFields, type QuickValues } from '../quick-entry';
 import type { RowSave } from './args';
 import { updateSelection } from './selection-update';
 import type { CommandContext, RunContext } from './registry';
-import { hasSelection, named, notEditing, ui, type Add } from './kit';
+import { hasSelection, named, notEditing, ui, viewCommand, type Add } from './kit';
 import { completeSubtasksQuestion } from './task-words';
 import { undoable } from './undoable';
 
@@ -141,12 +141,12 @@ export function addStructureCommands(add: Add): void {
     ['task.moveUp', 'Move up among siblings', 'Alt+ArrowUp', -1],
     ['task.moveDown', 'Move down among siblings', 'Alt+ArrowDown', 1],
   ] as const) {
-    add({
-      // [CMD-09] Manual sort, one task: offered only then; the operation refuses another sort itself.
-      id, title, keys: [{ keys }], when: (ctx) => hasSelection(ctx) && ordersByHand(ctx.view) && ctx.selection.length === 1, // [CMD-09] sibling reordering only where the list orders by hand
+    add(viewCommand({
+      // [CMD-09] A view sorted by hand, one task: offered only then; the operation refuses another sort itself.
+      id, title, keys: [{ keys }], when: (ctx) => ordersByHand(ctx.view) && ctx.selection.length === 1,
       lingers: true,
       run: (ctx) => undoable(ctx, title, (tx) => moveAmongSiblings(tx, ctx.core, { id: ctx.selection[0] as string, direction, view: ctx.view, drawn: ctx.drawn })),
-    });
+    }));
   }
 }
 

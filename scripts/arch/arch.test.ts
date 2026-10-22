@@ -160,6 +160,18 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('apps/app/src/App.vue', vue, sig).hits.map((h) => h.line)).toEqual([1, 2]);
   });
 
+  it('a command reads the open view only through viewCommand, in every form (R-228)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'view-read-unchecked');
+    const text = [
+      "    run: (ctx) => undoable(ctx, 'Delete view', (tx) => deleteView(tx, ctx.core, { id: (ctx.view as View).id })),",
+      "  add(onlyWhen((ctx) => ctx.view !== undefined, uiCommand('view.edit', 'Edit view…', undefined, (ctx) => ui(ctx).openViewEditor(ctx.view?.id ?? null))));",
+      "  add(stays(onlyWhen((ctx) => ctx.view !== undefined && !!ctx.quick, uiCommand('x', 'X', undefined, run))));",
+      "      made = await createTask(tx, ctx.core, schema, { ...input, viewId: ctx.view?.id });",
+      "  add(viewCommand({ id: 'view.edit', title: 'Edit view…', run: (ctx) => ui(ctx).openViewEditor(ctx.view.id) }));",
+    ].join('\n');
+    expect(scanFile('packages/core/src/commands/views.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+  });
+
   it('the app and ui never call storage.query or storage.mutate, with or without type arguments (R-15)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'storage-outside-core');
     const text = [

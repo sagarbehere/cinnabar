@@ -502,6 +502,18 @@ describe('moving among siblings ([CMD-09], ADR 081)', () => {
     expect((await move(t, id.A as string, -1)).forward).toEqual([]);
   });
 
+  it('[TREE-06] [CMD-09] the operations decide from the view they are given: none (a caller without a list) works in the stored order; a field-sorted one drops only inside (R-218)', async () => {
+    const t = await testCore();
+    const id = await tops(t, ['A', 'B', 'C']);
+    await inTx(t.ctx, (tx) => moveAmongSiblings(tx, t.ctx, { id: id.C as string, direction: -1, view: undefined }));
+    expect(await childTitles(t, null)).toEqual(['A', 'C', 'B']);
+    await inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: [id.A as string], target: id.B as string, placement: 'after', view: undefined }));
+    expect(await childTitles(t, null)).toEqual(['C', 'B', 'A']);
+    const byTitle = { sort: { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] } };
+    await inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: [id.A as string], target: id.C as string, placement: 'before', view: byTitle }));
+    expect([await childTitles(t, null), await childTitles(t, id.C as string)]).toEqual([['C', 'B'], ['A']]); // [TREE-06] only the parent changes
+  });
+
   it('[CMD-09] outside a view sorted by hand the operation refuses, and nothing is written (R-177)', async () => {
     const t = await testCore();
     const id = await tops(t, ['A', 'B']);

@@ -7,7 +7,7 @@ import { CoreError, type CoreContext } from '../context';
 import { type ExportFile, type ImportResult, notAnExport, unknownTables } from '../export';
 import { SYNCED_TABLES } from '../tables';
 import { creationUndone, isLiveRow, revivedCreation, taskIs } from '../lifecycle';
-import { loadProperties, rowsWithIds, storedTitle, textOrNull } from '../query';
+import { loadProperties, rowsWithIds, storedTitle } from '../query';
 import type { Tx } from '../tx';
 import { importProblems, refusalText, type TreeTask } from './import-checks';
 
@@ -67,21 +67,22 @@ const written = (ctx: CoreContext, r: Row, current: Row | undefined, mode: Mode)
   !(current && mode === 'merge' && stamp(ctx, r) <= stamp(ctx, current));
 
 /**
- * [TREE-01] The live tasks a merge would leave: the stored live ones, with the file's task rows that would be written laid
- * over them (a live row placed, a deleted one taken out), by `written`'s rule (R-217). An empty account's are the file's own.
+ * [TREE-01] The live tasks before a merge, and the ones it would leave: the stored live ones, with the file's task rows that would
+ * be written laid over them (a live row placed, a deleted one taken out), by `written`'s rule (R-217). An empty account's are the file's own.
  */
-async function treeAfter(ctx: CoreContext, rows: readonly Row[], mode: Mode): Promise<TreeTask[] | undefined> {
+async function treeAfter(ctx: CoreContext, rows: readonly Row[], mode: Mode): Promise<{ before: TreeTask[]; after: TreeTask[] } | undefined> {
   if (mode !== 'merge') return undefined;
-  const stored = await ctx.storage.query<Row>({ sql: `SELECT id, parent_id, title FROM task WHERE ${taskIs('live')}`, params: [] });
-  const tree = new Map<string, TreeTask>(stored.map((r) => [String(r.id), { id: String(r.id), parent_id: textOrNull(r.parent_id), title: storedTitle(r.title) }]));
+  const asTree = (r: Row): TreeTask => ({ id: String(r.id), parent_id: r.parent_id == null ? null : String(r.parent_id), title: storedTitle(r.title) });
+  const before = (await ctx.storage.query<Row>({ sql: `SELECT id, parent_id, title FROM task WHERE ${taskIs('live')}`, params: [] })).map(asTree);
+  const tree = new Map(before.map((t) => [t.id, t]));
   const existing = await existingRows(ctx, 'task', rows.map((r) => String(r.id)));
   for (const r of rows) {
     const id = String(r.id);
     if (!written(ctx, r, currentOf(existing.get(id)), mode)) continue;
-    if (isLiveRow('task', r)) tree.set(id, { id, parent_id: r.parent_id == null ? null : String(r.parent_id), title: storedTitle(r.title) });
+    if (isLiveRow('task', r)) tree.set(id, asTree(r));
     else tree.delete(id);
   }
-  return [...tree.values()];
+  return { before, after: [...tree.values()] };
 }
 
 /** Writes one table's rows into `tx` and counts what happened to them. */
