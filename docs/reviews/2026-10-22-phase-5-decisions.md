@@ -2,6 +2,8 @@
 
 The questions Phase 5 can't start without (R-210, CLAUDE.md rule 9: never invent behaviour), each with options, a recommendation and why; then what the phone's spec lacks and what to write. The owner answers here or in conversation; the answers become the spec pass ([UI-24]–[UI-27], [UI-32] rewritten, new IDs) and the ADRs below, before any phone code (ADR 170: guards first).
 
+**Answered (by owner, 2026-10-22, in conversation): every recommendation here, Part 1's and Part 2's, is accepted.** Still open until the owner's iPhone checks (Part 3): Q96's scanner (whether the installed app gets the camera), Q97 (i)'s words, R-208's keyboard, R-206's long-press, Q100's budget.
+
 Written 2026-10-22, at Phase 5's start. Sources: R-204–R-211 (`docs/reviews/2026-10-20-architecture-review.md`), Q91–Q100 (`docs/reviews/2026-10-20-decisions.md`), the iPhone mock (`docs/design/paper-today-iphone.png`), the spec as it stands.
 
 **What the phone is today.** The web app, installed from Safari ([UI-39], ADR 016), opens a desktop window: three fixed columns (248px sidebar, the list, a 408px pane) on a 390px screen, every press a mouse press, every hint a key. The phone mock shows one screen: a view with "‹ Views" at the top left, "⋯" at the top right, the serif title and date, the list, and a floating blue +.

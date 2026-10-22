@@ -13,14 +13,14 @@ _Last updated: 2026-10-22, the fifty-second session._
 | **5 — the iPhone** | **Started 2026-10-22: the decisions for the owner first** (`docs/reviews/2026-10-22-phase-5-decisions.md`); R-204–R-211 are its plan (`docs/phases.md`). |
 | 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
-**Working under the owner's delegation** (2026-10-20): log each choice the decisions file (`docs/reviews/2026-10-20-decisions.md`) doesn't settle in `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D29; next D30); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's own checks.
+**Working under the owner's delegation** (2026-10-20): log each choice the decisions file (`docs/reviews/2026-10-20-decisions.md`) doesn't settle in `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D32; next D33); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's own checks.
 
-**Done in the fifty-second session:** B-31 (ADR 052 amended 2026-10-22, D29): the storage banner shows only for this window's failed writes and a refusal of its database; a sync's or another window's error goes to the console (`onError`, which the e2e fixture and the sync harness still fail on). Review notes F2, F3 of 492cf57 fixed. New: B-42 (Evolu keeps every loaded query's rows). Baseline unchanged (22 violations, 18 duplicated lines).
+**Done in the fifty-second session:** B-31 (ADR 052 amended, D29); Phase 4's exit (the owner's checks on 2b0fb64); ADR 170 (the owner's: a scoped review every 6 product commits replaces the 7-day review, findings by severity, each fix reviewed against its finding; D30); Phase 5's decisions (`docs/reviews/2026-10-22-phase-5-decisions.md`, every recommendation accepted by the owner); the first scoped review (R-213–R-229, 17 findings) and all 17 fixed in five units (D31, D32). New: B-42. Baseline: 22 violations, 18 duplicated lines.
 
 ## Next
 
-1. **Phase 5's start:** the owner answers `docs/reviews/2026-10-22-phase-5-decisions.md` (each open question with options and a recommendation, and what the phone's spec lacks); then R-210's spec pass and ADRs from the answers, the guards first (ADR 170's way of working: a scoped review every 6 units, findings by severity, each fix reviewed against its finding).
-2. **Phase 5's start:** R-210's spec pass with Q91–Q96, Q98, Q100 (Q99 answered, ADR 167), then R-204–R-211; R-211's install hint after the iPhone check (Q97 (i)).
+1. **Phase 5's spec pass** (R-210), from the accepted decisions: [UI-24]–[UI-27] and [UI-32] rewritten and Part 2's rows as spec IDs, with the ADRs (the phone layout; the phone's input; its tests; the page's lifecycle; the scanner, after the camera check), then the guards before any screen (R-204's size rule, the phone Playwright project, the touch-path registry test, the 44px check). The owner's five iPhone checks (the decisions' Part 3) settle the open parts.
+2. **A scoped review** when `test:report` says 6 product commits have come since `docs/reviews/2026-10-22-scoped-review.md` (up to 86622bc; the fixes since count).
 3. **Backlog added lately:** B-40 (`no-unnecessary-type-assertion`, ~20 older assertions first), B-41 (the strict snapshot bound let a label's colour change pass), B-42 (Evolu's query cache, with B-24's heap budget).
 4. **Sizes:** `docs/architecture.md` is at its budget again (29 KB, 6 bytes spare); `docs/process.md` too.
 5. **Watch:** `tests/sync/order.test.ts`' "[TREE-05] twins that already exist…" (timed out once under load, last session).
