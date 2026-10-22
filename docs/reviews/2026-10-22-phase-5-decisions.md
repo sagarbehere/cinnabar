@@ -211,6 +211,14 @@ Each decides a design, so they come first (rule 11: measure before building):
 4. **The camera (Q96):** a session prepares a test page; does the installed app get the camera?
 5. **The speed (Q100):** the installed app with `?seed=large` (a session gives the steps).
 
+### Results (the owner, 2026-10-22)
+
+1. **Tab and installed app:** a task added in a Safari tab is not in the app added to the Home Screen: their storage is separate. Q97 (i)'s words are needed (turn on sync or export before installing, then *Join* in the installed app).
+2. **The keyboard:** tapping the list's "New task" row in the installed app brings up the keyboard. R-208 doesn't hold for the entry row; no exception to ADR 053 is needed there (each field a control opens is checked as the phone screens are built).
+3. **The long-press:** the menu acts on the selected task, not the pressed one. R-206 is confirmed: a bug in the app as it is (the menu holds *Delete task*), fixed first, by Q93's rule (the menu's target is the row that opened it).
+4. **The camera:** not run; the owner wants it tested in this app, so the scanner (Q96 option 1) is built, deployed and tried in the installed app; if the camera fails there, it is taken out and paste stays (option 2).
+5. **The speed:** after the phone joins the owner's account, so it is measured with the real data.
+
 ## What follows the answers
 
 1. The spec pass: [UI-24]–[UI-27] and [UI-32] rewritten, new IDs for Part 2's rows, in one commit with the ADRs.
