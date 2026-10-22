@@ -29,7 +29,13 @@ let decoder: Promise<Decode> | null = null;
  * light is tried: the app draws its codes so in both themes (`--qr-dark`, `--qr-light`), and the inverted pass doubles a read.
  */
 export async function readCode(picture: Picture): Promise<string | null> {
-  decoder ??= import('jsqr').then((m) => m.default as Decode);
+  decoder ??= import('jsqr').then(
+    (m) => m.default as Decode,
+    (reason: unknown) => {
+      decoder = null; // a load that failed (offline, a deploy in between) is tried again at the next scan
+      throw reason;
+    },
+  );
   const decode = await decoder;
   return decode(picture.data, picture.width, picture.height, { inversionAttempts: 'dontInvert' })?.data ?? null;
 }
@@ -77,8 +83,12 @@ export function scanCamera(video: ScanVideo, wanted: (text: string) => boolean, 
         return;
       }
       stream = opened;
-      // The camera taken away (the app sent to the background, another app using it): the picture would stay black.
-      for (const track of opened.getTracks()) track.addEventListener('ended', () => end({ unavailable: 'the camera stopped' }));
+      // The camera ended (another app took it): the picture would stay black, so the scan ends. iOS may instead mute the track
+      // while the app is in the background (not tried on a device yet): when it comes back, the picture is played again.
+      for (const track of opened.getTracks()) {
+        track.addEventListener('ended', () => end({ unavailable: 'the camera stopped' }));
+        track.addEventListener('unmute', () => void (finished || video.play()));
+      }
       video.srcObject = opened;
       await video.play();
       if (!finished) handle = host.frame(next); // a Cancel while the picture was starting asks for no frame

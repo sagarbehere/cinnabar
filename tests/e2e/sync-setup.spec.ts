@@ -101,7 +101,7 @@ test.describe('setting sync up', () => {
     await expect(dialog(page).getByText(SCAN_UNAVAILABLE)).toBeVisible();
     await expect(dialog(page).getByRole('textbox', { name: 'Recovery phrase' })).toHaveValue(OTHER_ACCOUNT); // the fields stay
 
-    // A camera that shows no code: Esc, then Cancel, stop the scan, let the camera go and give the phrase field back;
+    // A camera that shows no code: Esc, Cancel, and Enter on a focused Cancel stop the scan, let the camera go and give the phrase field back;
     // Enter while it scans joins nothing (review F1, F5 of da3f013).
     const blank = () => {
       const canvas = document.createElement('canvas');
@@ -112,7 +112,7 @@ test.describe('setting sync up', () => {
     };
     const cameraLive = () => page.evaluate(() => (window as { scanStream?: MediaStream }).scanStream?.getTracks().some((t) => t.readyState === 'live'));
     const picture = dialog(page).getByLabel('The camera’s picture');
-    for (const leave of ['Escape', 'Cancel'] as const) {
+    for (const leave of ['Escape', 'Cancel', 'Enter on Cancel'] as const) {
       await page.evaluate(blank);
       await dialog(page).getByRole('button', { name: 'Scan the code' }).click();
       await expect(picture).toBeVisible();
@@ -123,7 +123,11 @@ test.describe('setting sync up', () => {
       expect(await page.evaluate(() => (window as { notReloaded?: boolean }).notReloaded)).toBe(true);
       await expect(picture).toBeVisible(); // still scanning, nothing joined
       if (leave === 'Escape') await page.keyboard.press('Escape');
-      else await dialog(page).getByRole('button', { name: 'Cancel' }).click();
+      else if (leave === 'Cancel') await dialog(page).getByRole('button', { name: 'Cancel' }).click();
+      else {
+        await dialog(page).getByRole('button', { name: 'Cancel' }).focus(); // a focused button keeps its own Enter (review F1 of b2c5802)
+        await page.keyboard.press('Enter');
+      }
       await expect(picture).toHaveCount(0);
       await expect.poll(cameraLive).toBe(false);
       await expect(dialog(page).getByRole('textbox', { name: 'Recovery phrase' })).toBeFocused();

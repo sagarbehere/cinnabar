@@ -24,7 +24,7 @@ function pictureOf(text: string, scale = 4): Picture {
 function fakeCamera(pictures: (Picture | null)[], o: { refuse?: unknown; pictureFails?: boolean } = {}) {
   const stop = vi.fn();
   const ended: (() => void)[] = [];
-  const stream = { getTracks: () => [{ stop, addEventListener: (_: string, l: () => void) => void ended.push(l) }] } as unknown as MediaStream;
+  const stream = { getTracks: () => [{ stop, addEventListener: (type: string, l: () => void) => void (type === 'ended' && ended.push(l)) }] } as unknown as MediaStream;
   let pending: ((now: number) => void) | null = null;
   let shown = 0;
   let now = 0;
@@ -90,7 +90,7 @@ describe('scanning Add a device’s code (ADR 171)', () => {
     expect([await scan.ended, c.stop.mock.calls.length, c.video.srcObject]).toEqual(['stopped', 1, null]);
   });
 
-  it('[UI-23] a read that fails, or the camera taken away (the app sent to the background), ends it and lets the camera go (review F2, F8 of da3f013)', async () => {
+  it('[UI-23] a read that fails, or the camera ended (another app took it), ends it and lets the camera go (review F2, F8 of da3f013)', async () => {
     const failing = fakeCamera([null], { pictureFails: true });
     const scan = scanCamera(failing.video, wantsJoin, failing.host);
     await failing.tick();
@@ -102,19 +102,5 @@ describe('scanning Add a device’s code (ADR 171)', () => {
     taken.endTrack();
     expect(await other.ended).toEqual({ unavailable: 'the camera stopped' });
     expect(taken.video.srcObject).toBeNull();
-  });
-
-  it('[UI-23] a read of an 800 × 600 picture, the most the scanner reads, takes well under SCAN_EVERY_MS (review F4 of da3f013)', async () => {
-    const code = pictureOf(joinText(PHRASE, 'wss://sync.example.com'), 6);
-    const data = new Uint8ClampedArray(800 * 600 * 4).fill(255);
-    for (let y = 0; y < code.height; y++) data.set(code.data.subarray(y * code.width * 4, (y + 1) * code.width * 4), ((y + 50) * 800 + 200) * 4);
-    const picture = { data, width: 800, height: 600 };
-    expect(await readCode(picture)).toBe(joinText(PHRASE, 'wss://sync.example.com'));
-    const runs = 10;
-    const start = performance.now();
-    for (let i = 0; i < runs; i++) await readCode(picture);
-    const each = (performance.now() - start) / runs;
-    console.log(`a read of 800 × 600: ${each.toFixed(1)} ms on this machine`);
-    expect(each).toBeLessThan(SCAN_EVERY_MS / 3); // a phone is a few times slower than this machine; the read still fits between reads
   });
 });

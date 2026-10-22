@@ -38,7 +38,7 @@ export const timerNow = (): number => Date.now();
  */
 export const QUEUE_WATCHDOG_MS = 10_000;
 
-/** [UI-23] ADR 171: how often the scanner reads the camera's picture for a code (a read of an 800 × 600 picture: see qr-scan.test.ts). */
+/** [UI-23] ADR 171: how often the scanner reads the camera's picture for a code (a read of an 800 × 600 picture: tests/perf/scan.test.ts). */
 export const SCAN_EVERY_MS = 150;
 /** The widest picture the scanner reads, in pixels: a phone's camera picture scaled down, enough for a code on a screen. */
 export const SCAN_PICTURE_MAX_PX = 800;

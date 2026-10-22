@@ -90,7 +90,7 @@ useKeymap({
   layer: 'dialog', modal: true, inFields: true,
   run: bindKeys(SYNC_DIALOG_KEYS, {
     // a way's row or another button: its own Enter; while scanning, Enter does nothing (no Join behind the camera, review F1 of da3f013)
-    next: () => (scanning.value ? () => undefined : enterRunsDefault(content.value?.$el, mainButton.value) ? next : undefined),
+    next: () => (!enterRunsDefault(content.value?.$el, mainButton.value) ? undefined : scanning.value ? () => undefined : next), // a focused button keeps its Enter, Cancel too
     back: () => () => (scanning.value ? stopScan() : emit('back')), // [UI-23] while scanning, Esc stops the camera
     down: on('choose', () => (highlighted.value = 'join')),
     up: on('choose', () => (highlighted.value = 'sync')),
