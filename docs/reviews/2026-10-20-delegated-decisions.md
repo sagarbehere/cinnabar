@@ -227,6 +227,6 @@ Asked and answered in conversation before the delegation (not repeated below): A
 
 ## D35. R-232: no key for *Scan the code*
 
-- **Question:** the review's other open question: a declared key, as *Copy* and *Export first* have (ADR 144), or none with a reason.
+- **Question:** the review's other open question: a declared key, as *Copy* (ADR 144) and *Export first* ([UI-23]) have, or none with a reason.
 - **Picked:** none; [UI-23] and ADR 171 say so: it is for a device with a camera, a phone or a tablet, held in the hand; Tab reaches it, which meets "every action has a keyboard path".
 - **Why:** a chord on a phone's dialog no one types is a key to document and test for nothing; the dialog's keys are for the actions a keyboard user takes there.

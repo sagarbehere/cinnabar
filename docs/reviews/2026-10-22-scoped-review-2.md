@@ -13,7 +13,7 @@ This review follows [prompt.md](prompt.md), section "Scoped review". It covers 8
 ## Findings
 
 #### R-230 ADR 171's spec and ADR edits stopped at [UI-23]: [SYNC-22] still says the camera is off, and ADR 146 still says jsQR never ships
-- **Status:** done, 2026-10-22: [SYNC-22] allows the camera to the app's own page (ADR 171); ADR 171 amends ADR 146's decision 5 (jsQR ships) and ADR 141, both linked back; [UI-80] names Join's scanner. Guard: `docs:check`'s `decisionProblems` refuses an `Amends:` that names a decision its ADR doesn't have (each numbering form in the corpus, tested). (review F1, F4, F7 of 96c95df) The check reads every decision a clause names (lists, ranges, a bare second one, one after other words) and counts only the amended ADR's Decision section; ADR 171 amends ADR 146's decisions 3 and 5.
+- **Status:** done, 2026-10-22: [SYNC-22] allows the camera to the app's own page (ADR 171); ADR 171 amends ADR 146's decision 5 (jsQR ships) and ADR 141, both linked back; [UI-80] names Join's scanner. Guard: `docs:check`'s `decisionProblems` refuses an `Amends:` that names a decision its ADR doesn't have (each numbering form in the corpus, tested). (review F1, F4, F7 of 96c95df) The check reads every decision a clause names (lists, ranges, a bare second one, one after other words) and counts only the amended ADR's Decision section; ADR 171 amends ADR 146's decisions 3 and 5. A clause ends at a `;` or a sentence's end outside parentheses (review F1 of 66cd6a8): a mutation of every decision number in the corpus's `Amends:` lines is caught but the amending ADRs' own (ADRs 080, 102, 124).
 - **Severity:** debt (a security spec and an accepted ADR contradict the code, and a test tagged with that spec ID asserts the opposite of its text).
 - **Evidence:**
   - `docs/spec/sync-security.md:50` ([SYNC-22]): the web build's headers "turn off the camera, microphone and location". The code says `camera=(self)` (`scripts/lib/csp.ts:40`), and the test tagged `[SYNC-22]` asserts it (`tests/integration/web-headers.test.ts:24,28`). ADR 171 decision 4 changed it, so rule 8's spec edit is missing.
@@ -108,7 +108,7 @@ This review follows [prompt.md](prompt.md), section "Scoped review". It covers 8
 - **Lesson:** lesson 8 (a guard built for one form).
 
 #### R-237 The user agent is still read a second time for the Safari line, and App.vue's comment says otherwise (R-214 half-fixed)
-- **Status:** done, 2026-10-22: App.vue reads the user agent once and hands it, with the platform, to `browserHost`. Signature `user-agent-read-twice` (review F6 of 96c95df).
+- **Status:** done, 2026-10-22: App.vue reads the user agent once and hands it, with the platform, to `browserHost`. Signature `user-agent-read-twice` (review F6 of 96c95df). `browserHost` takes only `standalone` of the navigator, so its type can't read the user agent again (review F4 of 66cd6a8).
 - **Severity:** minor.
 - **Evidence:**
   - `apps/app/src/App.vue:36-37` says "the browser read once; the device's name, its keys and the Safari tab ([UI-40]) all come from it".

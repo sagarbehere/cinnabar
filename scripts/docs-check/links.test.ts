@@ -98,6 +98,26 @@ describe('the decisions an amendment names (R-230)', () => {
     expect(decisionProblems([plain, amending('ADR 146 (its rule 1, replaced by decision 9)')])).toEqual([]); // the amending ADR's own decision 9
   });
 
+  it('reads the corpus\'s own lines: a decision after a ; in parentheses is that ADR\'s; one after the clause\'s end isn\'t (review F1 of 66cd6a8)', () => {
+    const adr = (n: string, count: number) => readAdr(n, `# ${n}\n\n## Decision\n\n${Array.from({ length: count }, (_, i) => `${i + 1}. d`).join('\n')}\n`);
+    const [a042, a101, a035, a146, a147, a074] = [adr('042', 3), adr('101', 3), adr('035', 9), adr('146', 5), adr('147', 2), adr('074', 1)];
+    const lines = {
+      '048': 'ADR 042 decision 2 (how changed lines choose tests; when snapshots run), decision 3 (what a docs-only change runs in each tier) and mechanism C (retries)',
+      '104': "ADR 101 (a `CommandButton`'s look follows its command, decision 3; the runner learns a view target, decision 2).",
+      '128': 'ADR 035 ("Scheduled": decision 3 is Phase 4\'s; decisions 1–2 and 4–9, times of day, fixed due and deadline times, `now`, come later); [DATA-03] (which zone "today" is in)',
+      '171': "ADR 147 (decision 2's `Permissions-Policy`), ADR 146 (decision 3: the phone scans the code; decision 5: jsQR ships), ADR 141 (the decoder ships)",
+    };
+    const all = [a042, a101, a035, a146, a147, a074];
+    for (const header of Object.values(lines)) expect(decisionProblems([...all, amending(header)]), header).toEqual([]);
+    expect(decisionProblems([...all, amending(lines['104'].replace('decision 2', 'decision 9'))])).toEqual(["ADR 171 names ADR 101 decision 9, which ADR 101 doesn't have"]);
+    expect(decisionProblems([...all, amending(lines['128'].replace('4–9', '4–12'))])).toHaveLength(3);
+    expect(decisionProblems([...all, amending(lines['171'].replace('decision 5', 'decision 6'))])).toEqual(["ADR 171 names ADR 146 decision 6, which ADR 146 doesn't have"]);
+    expect(decisionProblems([...all, amending(lines['048'].replace('decision 3', 'decision 8'))])).toEqual(["ADR 171 names ADR 042 decision 8, which ADR 042 doesn't have"]);
+    // ADR 124's form: after the ADR's clause ends at a `;`, "(decision 1)" is the amending ADR's own
+    expect(decisionProblems([a074, amending("ADR 074's pattern (a tolerant reader) extended to settings; [DATA-27], [DATA-31] (decision 1); [TREE-05] (decision 2)")])).toEqual([]);
+    expect(decisionProblems([a146, amending('ADR 146 decisions 5–3')])).toEqual([]); // a range written backwards still counts 3, 4 and 5
+  });
+
   it('refuses a decision the amended ADR doesn\'t have, in each form the corpus writes (review F1 of 96c95df)', () => {
     const wrong = (header: string, ...with_: AdrDoc[]) => decisionProblems([...with_, amending(header)]);
     expect(wrong('ADR 146 (decision 6: the phone scans)', plain)).toEqual(["ADR 171 names ADR 146 decision 6, which ADR 146 doesn't have"]);

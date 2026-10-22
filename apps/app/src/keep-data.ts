@@ -20,7 +20,7 @@ export interface BrowserHost {
 }
 
 /** The browser's own answers, read at launch, from the one reading of the browser App.vue makes (its user agent and platform, R-138, R-237). */
-export const browserHost = (nav: Navigator & { standalone?: boolean }, win: Pick<Window, 'matchMedia'>, browser: { platform: PlatformName; userAgent: string }): BrowserHost => ({
+export const browserHost = (nav: { standalone?: boolean | undefined }, win: Pick<Window, 'matchMedia'>, browser: { platform: PlatformName; userAgent: string }): BrowserHost => ({
   iosSafari: isIosSafari(browser.platform, browser.userAgent), installed: nav.standalone === true || win.matchMedia('(display-mode: standalone)').matches,
 });
 

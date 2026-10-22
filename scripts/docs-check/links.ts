@@ -59,8 +59,8 @@ export function backLinkProblems(adrs: readonly AdrDoc[], index: ReadonlyMap<str
 /**
  * Every decision an ADR's `Amends:` lines name that the named ADR's Decision section doesn't number (R-230: ADR 171 named ADR
  * 146's decision 6, of five). Each `ADR nnn` up to the next one or a `;` is its clause; in it, every "decision k" or "decisions
- * k, l and m–n" counts (review F1 of 96c95df: a bare second one after a comma, one after other words in parentheses, a range),
- * but one "replaced by" (the amending ADR's own).
+ * k, l and m–n" counts (review F1 of 96c95df, F1 of 66cd6a8: a bare second one, one after other words or a `;` in parentheses,
+ * a range), but one "replaced by" or after the clause's end (the amending ADR's own).
  */
 export function decisionProblems(adrs: readonly AdrDoc[]): string[] {
   const byNumber = new Map(adrs.map((a) => [a.number, a.text]));
@@ -72,7 +72,7 @@ export function decisionProblems(adrs: readonly AdrDoc[]): string[] {
 
 /** Each (ADR, decision) an ADR's `Amends:` lines name. */
 function amendedDecisions(text: string): { adr: string; decision: string }[] {
-  const clauses = (text.match(/^- Amends: .*$/gm) ?? []).flatMap((line) => line.split(/(?=\bADR \d{3}\b)/)).map((c) => c.split(';')[0] as string);
+  const clauses = (text.match(/^- Amends: .*$/gm) ?? []).flatMap((line) => line.split(/(?=\bADR \d{3}\b)/)).map(clauseEnd);
   return clauses.flatMap((clause) => {
     const adr = /^ADR (\d{3})/.exec(clause)?.[1];
     if (!adr) return [];
@@ -81,12 +81,28 @@ function amendedDecisions(text: string): { adr: string; decision: string }[] {
   });
 }
 
-/** "1–2 and 4, 6" as its numbers, ranges spelled out. */
+/**
+ * An `ADR nnn` clause up to its end: a `;` or a sentence's end outside parentheses (review F1, F2 of 66cd6a8: inside them a
+ * `;` separates that ADR's own decisions, "(decision 3: …; decision 5: …)"; after them, the line goes on to others).
+ */
+function clauseEnd(clause: string): string {
+  let depth = 0;
+  for (let i = 0; i < clause.length; i++) {
+    const ch = clause[i];
+    if (ch === '(') depth++;
+    else if (ch === ')') depth--;
+    else if (depth === 0 && (ch === ';' || (ch === '.' && /\s/.test(clause[i + 1] ?? ' ')))) return clause.slice(0, i);
+  }
+  return clause;
+}
+
+/** "1–2 and 4, 6" as its numbers, ranges spelled out (one written backwards, "4–2", too: review F3). */
 function decisionNumbers(list: string): string[] {
   return list.split(/\s*(?:,|and)\s*/).flatMap((part) => {
     const range = /^(\d+)\s*[–-]\s*(\d+)$/.exec(part.trim());
     if (!range) return /^\d+$/.test(part.trim()) ? [part.trim()] : [];
-    return Array.from({ length: Number(range[2]) - Number(range[1]) + 1 }, (_, i) => String(Number(range[1]) + i));
+    const [from, to] = [Number(range[1]), Number(range[2])].sort((a, b) => a - b) as [number, number];
+    return Array.from({ length: to - from + 1 }, (_, i) => String(from + i));
   });
 }
 
