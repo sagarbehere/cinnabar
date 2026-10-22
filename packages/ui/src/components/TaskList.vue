@@ -6,6 +6,7 @@ import { useVirtualizer } from '@tanstack/vue-virtual';
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import { domIdOfKey, taskOfKey, type ListRow, type RowData } from '../logic/rows';
 import { createClickIntent } from '../logic/click-intent';
+import { usePressOutside } from '../logic/press-outside';
 import { LINGER_MS, windowTimers } from '../logic/timing';
 import { useCommand, useKeyText } from '../logic/key-hints';
 import { bindKeys, everyKey, useFieldKeys } from '../logic/keymap';
@@ -275,17 +276,11 @@ function finishEntry(task: { title: string; values: QuickValues } | null) {
   emit('entry-end', task?.title ?? '', task?.values);
 }
 /** A click outside the entry row ends the entry, keeping a typed title. */
-function onDocumentPointer(e: PointerEvent) {
-  if (!props.entry || (e.target as HTMLElement).closest('.entry, .qe-list')) return;
+usePressOutside(() => props.entry !== null && props.entry !== undefined, (el) => el.closest('.entry') !== null, () => {
   const task = entryTask();
   entryText.value = '';
   emit('entry-end', task?.title ?? '', task?.values);
-}
-watch(() => props.entry !== null && props.entry !== undefined, (on) => {
-  if (on) document.addEventListener('pointerdown', onDocumentPointer, true);
-  else document.removeEventListener('pointerdown', onDocumentPointer, true);
-}, { immediate: true });
-onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPointer, true));
+});
 
 // [UI-50] Only a right-click on a task row opens the menu; elsewhere in the list nothing opens.
 function onTreeContextMenu(e: MouseEvent) {

@@ -230,3 +230,15 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** the review's other open question: a declared key, as *Copy* (ADR 144) and *Export first* ([UI-23]) have, or none with a reason.
 - **Picked:** none; [UI-23] and ADR 171 say so: it is for a device with a camera, a phone or a tablet, held in the hand; Tab reaches it, which meets "every action has a keyboard path".
 - **Why:** a chord on a phone's dialog no one types is a key to document and test for nothing; the dialog's keys are for the actions a keyboard user takes there.
+
+## D36. The iPhone's row editor: which fields close on a press elsewhere
+
+- **Question:** iOS sends no blur at a tap on empty space, so every field that ends on blur stays open there. Fix every such field with one rule for touch, or only the ones the spec promises close on a click elsewhere?
+- **Picked:** the promised ones, through one owner (`packages/ui/src/logic/press-outside.ts`): the entry row ([CMD-27]), which already worked this way, and the row editor ([CMD-44]). The pane's and Settings' fields save on blur, which the iOS keyboard's *Done* gives; the phone's detail screen is the Phase 5 spec pass's ([UI-24]).
+- **Why:** a blur on every touch press would also blur a picker's or a calendar's field before its own press acts, a change to every field to fix two; the spec names only these two.
+
+## D37. Room in `docs/architecture.md` for the new owner (B-43 still the owner's)
+
+- **Question:** the file was 6 bytes under its budget; the owner's row needs about 60.
+- **Picked:** the new owner joins the dragging row, and five full paths shrink to the `core/…` form `docs:check` already accepts. Nothing is removed.
+- **Why:** the same content, no budget raised; B-43's real question, where the owner map grows next, stays with the owner.

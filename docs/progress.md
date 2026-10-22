@@ -13,7 +13,7 @@ _Last updated: 2026-10-22, the fifty-second session._
 | **5 — the iPhone** | **Started 2026-10-22.** Decisions accepted (`docs/reviews/2026-10-22-phase-5-decisions.md`, with the owner's iPhone checks); R-206 (the long-press menu) fixed; the scanner (ADR 171) and `npm run large-export` built, for the owner to try on the iPhone. |
 | 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
-**Working under the owner's delegation** (2026-10-20): log each choice the decisions file (`docs/reviews/2026-10-20-decisions.md`) doesn't settle in `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D35; next D36); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's own checks.
+**Working under the owner's delegation** (2026-10-20): log each choice the decisions file (`docs/reviews/2026-10-20-decisions.md`) doesn't settle in `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D37; next D38); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's own checks.
 
 **Done in the fifty-second session:** B-31; Phase 4's exit; ADR 170 (scoped reviews); Phase 5's decisions and the owner's iPhone checks; R-206; ADR 171's scanner; `npm run large-export`; two scoped reviews (R-213–R-240), all done (D29–D35). New: B-42, B-43.
 

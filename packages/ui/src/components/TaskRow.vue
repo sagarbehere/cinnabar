@@ -7,6 +7,7 @@ import { nextTick, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
 import { domIdOfKey } from '../logic/rows';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
+import { usePressOutside } from '../logic/press-outside';
 import type { QuickContext, RowOwn } from '../logic/quick-entry';
 import Checkbox from './Checkbox.vue';
 import Chip from './Chip.vue';
@@ -89,6 +90,9 @@ const editKeys = bindKeys(ROW_EDITOR_KEYS, {
   },
 });
 useFieldKeys('row-editor', () => field.value?.$el as Element | undefined, editKeys, () => props.editing);
+// [CMD-44] A press elsewhere saves, as the blur below does: iOS sends none at a tap on empty space.
+const editor = ref<HTMLElement>();
+usePressOutside(() => props.editing && !!props.quick, (el) => !!editor.value?.contains(el), () => finish('blur'));
 </script>
 
 <template>
@@ -113,7 +117,7 @@ useFieldKeys('row-editor', () => field.value?.$el as Element | undefined, editKe
     <!-- [UI-56] The title and what follows it; in a narrow list the chips wrap under the title. -->
     <span class="body">
       <!-- Clicks inside the editor edit text; they don't select, open or drag the row. -->
-      <span v-if="editing && quick" class="editing" @click.stop @dblclick.stop @pointerdown.stop @focusout="finish('blur')">
+      <span v-if="editing && quick" ref="editor" class="editing" @click.stop @dblclick.stop @pointerdown.stop @focusout="finish('blur')">
         <EntryField
           ref="field"
           v-model="draft"

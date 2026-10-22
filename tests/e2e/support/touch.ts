@@ -12,6 +12,12 @@ async function pressDown(target: Locator) {
   return { held, at };
 }
 
+/** A tap with a finger, as iOS sends it on something that takes no focus: the focus stays where it was. */
+export async function tap(target: Locator): Promise<void> {
+  const { held, at } = await pressDown(target);
+  await held.dispatchEvent('pointerup', at);
+}
+
 /** A long-press: held until `opens` shows, then let go. */
 export async function longPress(target: Locator, opens: Locator): Promise<void> {
   const { held, at } = await pressDown(target);
