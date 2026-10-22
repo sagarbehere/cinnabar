@@ -41,18 +41,22 @@ function commands(line) {
     nest.push({ close, interrupted });
     scopes.push(++opened);
   };
-  const substitution = (close) => {
-    enter(close, { words, word, quote, piped });
+  /** A substitution opening at `from` (its `$` or backtick): its text goes back into the word it sits in when it closes. */
+  const substitution = (close, from) => {
+    enter(close, { words, word, quote, piped, from });
     words = [];
     word = null;
     quote = null;
     piped = false;
   };
-  const leave = () => {
+  /** Closes the innermost subshell or substitution at `to` (its closing character); a substitution's command goes on (review F1 of ec1b951). */
+  const leave = (to) => {
     endCommand();
     const closed = nest.pop();
     scopes.pop();
-    if (closed?.interrupted) ({ words, word, quote, piped } = closed.interrupted);
+    if (!closed?.interrupted) return;
+    ({ words, word, quote, piped } = closed.interrupted);
+    word = (word ?? '') + text.slice(closed.interrupted.from, to + 1); // `cd $(pwd)` stays a cd to somewhere, `sh -c "…"` keeps its whole body
   };
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
@@ -61,10 +65,10 @@ function commands(line) {
       if (ch === quote) quote = null;
       else if (quote === '"' && ch === '\\' && /["\\$`]/.test(next)) word += text[++i];
       else if (quote === '"' && ch === '$' && next === '(') {
-        substitution(')');
+        substitution(')', i);
         i++;
       }
-      else if (quote === '"' && ch === '`') substitution('`');
+      else if (quote === '"' && ch === '`') substitution('`', i);
       else word += ch;
     } else if (ch === "'" || ch === '"') {
       quote = ch;
@@ -73,13 +77,13 @@ function commands(line) {
       word = (word ?? '') + ch + next; // kept: an unquoted `\b` is refused too (ADR 118)
       i++;
     } else if (ch === '$' && next === '(') {
-      substitution(')');
+      substitution(')', i);
       i++;
     } else if (ch === '`') {
-      if (nest.at(-1)?.close === '`') leave();
-      else substitution('`');
+      if (nest.at(-1)?.close === '`') leave(i);
+      else substitution('`', i);
     } else if (ch === ')') {
-      if (nest.length) leave();
+      if (nest.length) leave(i);
       else endCommand();
     } else if (ch === '(') {
       endCommand();

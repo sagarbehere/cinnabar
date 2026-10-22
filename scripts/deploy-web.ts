@@ -38,6 +38,6 @@ const relay = versionUrl && (await askRelay(versionUrl));
 const check = relayCheck(evoluVersion(JSON.parse(readFileSync(join(REPO_ROOT, 'packages/storage/package.json'), 'utf8')) as { dependencies: Record<string, string> }, await appProtocol()), relay);
 console[check.level === 'warning' ? 'warn' : 'log'](`deploy:web: ${check.level === 'warning' ? 'WARNING: ' : ''}${check.text}`);
 
-execFileSync('npm', ['run', 'build', '-w', '@cinnabar/app'], { stdio: 'inherit', env: { ...process.env, NODE_ENV: 'production' } });
+execFileSync('npm', ['run', 'build', '-w', '@cinnabar/app'], { cwd: REPO_ROOT, stdio: 'inherit', env: { ...process.env, NODE_ENV: 'production' } });
 const commit = git(['rev-parse', 'HEAD']);
-execFileSync('npx', wranglerArgs({ project, dir: 'apps/app/dist', commit, message: git(['log', '-1', '--format=%s']) }), { stdio: 'inherit' });
+execFileSync('npx', wranglerArgs({ project, dir: 'apps/app/dist', commit, message: git(['log', '-1', '--format=%s']) }), { cwd: REPO_ROOT, stdio: 'inherit' }); // the build's folder, from the repository (R-225)
