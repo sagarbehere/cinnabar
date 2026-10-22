@@ -22,8 +22,14 @@ export const readPaths = (repo: string, paths: readonly string[]): SourceFile[] 
 /** The files matching `globs` under `repo`, sorted by path, with their text (R-170). */
 export const readSources = (repo: string, globs: string[]): SourceFile[] => readPaths(repo, fg.sync(globs, { cwd: repo, ignore: ['**/node_modules/**'] }).sort());
 
+/** Everything under `tests/`: the folder, for a config that treats it as one (Node's globals, R-224). */
+export const TESTS_DIR = 'tests/**';
+
 /** Any test file: unit tests, end-to-end specs, and everything under tests/. */
-export const TEST_FILES = ['**/*.{test,spec}.ts', 'tests/**'];
+export const TEST_FILES = ['**/*.{test,spec}.ts', TESTS_DIR];
+
+/** Every TypeScript file under `tests/` (the integration, sync, chaos, end-to-end and visual tiers and their support), for the checks that read them (R-224). */
+export const TESTS_TS = 'tests/**/*.ts';
 const inTestFiles = picomatch(TEST_FILES, { dot: true });
 export const isTestFile = (path: string): boolean => inTestFiles(path);
 

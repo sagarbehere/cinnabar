@@ -10,6 +10,8 @@ import { readFileSync } from 'node:fs';
 import { evoluVersion } from '../infra/relay/version';
 import { appProtocol, deployProblem, projectArg, relayAnswer, relayCheck, relayVersionUrl, wranglerArgs, type RelayAnswer } from './lib/deploy-web';
 import { git, isAncestor } from './lib/git';
+import { join } from 'node:path';
+import { REPO_ROOT } from './lib/paths';
 
 const project = projectArg(process.argv.slice(2));
 if (!project) throw new Error('Name the Pages project: npm run deploy:web -- --project <name>');
@@ -33,7 +35,7 @@ async function askRelay(url: URL): Promise<RelayAnswer> {
 
 const versionUrl = relayVersionUrl(process.argv.slice(2));
 const relay = versionUrl && (await askRelay(versionUrl));
-const check = relayCheck(evoluVersion(JSON.parse(readFileSync('packages/storage/package.json', 'utf8')) as { dependencies: Record<string, string> }, await appProtocol()), relay);
+const check = relayCheck(evoluVersion(JSON.parse(readFileSync(join(REPO_ROOT, 'packages/storage/package.json'), 'utf8')) as { dependencies: Record<string, string> }, await appProtocol()), relay);
 console[check.level === 'warning' ? 'warn' : 'log'](`deploy:web: ${check.level === 'warning' ? 'WARNING: ' : ''}${check.text}`);
 
 execFileSync('npm', ['run', 'build', '-w', '@cinnabar/app'], { stdio: 'inherit', env: { ...process.env, NODE_ENV: 'production' } });

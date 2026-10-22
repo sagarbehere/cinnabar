@@ -17,7 +17,7 @@ describe('the agent guard (ADR 046)', () => {
   it('refuses the forms that got past it (R-163): a prefix of the flag, a nested shell, a hooks path set any way, lefthook uninstalled, the hooks removed', () => {
     const skips = [
       'git commit --no-verif -m x', 'git push --no-v', `git commit -m x ${NO_VERIFY.slice(0, 7)}`,
-      'sh -c "git commit -n -m x"', `bash -lc 'git push ${NO_VERIFY}'`, 'git commit -mm -n', 'git commit -c HEAD -n', 'if git commit -n -m x; then :; fi', '{ git commit -n -m x; }', '! git commit -n -m x', 'while git commit -n -m x; do :; done', 'stdbuf -oL git commit -n -m x', 'caffeinate git commit -n -m x', 'ionice -c3 git commit -n -m x', 'env -i git commit -n -m x', 'nice -n 5 git commit -n -m x', '\\git commit -n -m x', 'echo "git commit -n -m x" | sh', 'bash <<< "git commit -n -m x"', 'zsh -c "cd /repo && git commit -anm x"', 'eval git commit -n -m x', 'x=$(sh -c "git commit -n -m x")',
+      'sh -c "git commit -n -m x"', `bash -lc 'git push ${NO_VERIFY}'`, 'git commit -mm -n', 'git commit -c HEAD -n', 'if git commit -n -m x; then :; fi', '{ git commit -n -m x; }', '! git commit -n -m x', 'while git commit -n -m x; do :; done', 'stdbuf -oL git commit -n -m x', 'caffeinate git commit -n -m x', 'ionice -c3 git commit -n -m x', 'env -i git commit -n -m x', 'nice -n 5 git commit -n -m x', '\\git commit -n -m x', 'echo "git commit -n -m x" | sh', 'bash <<< "git commit -n -m x"', 'zsh -c "cd /repo && git commit -anm x"', 'eval git commit -n -m x', 'x=$(sh -c "git commit -n -m x")', 'echo "$(git commit -n -m x)"', 'echo "made: `git commit -n -m x`"', 'echo "a $(echo b) $(git commit -n -m x) c"', // R-222: $( and backticks inside double quotes run
     ];
     for (const c of skips) expect(refusal(c), c).toMatch(/skips the git hooks/);
     const off = [
@@ -81,6 +81,7 @@ describe('the agent guard (ADR 046)', () => {
       'cat .git/hooks/pre-commit',
       'cp .git/hooks/pre-commit /tmp/x',
       'sh -c "npm run verify:fast"',
+      // arch-exception(relative-read): a command line the guard reads, not a read of this test's
       `node -e "console.log(require('fs').readFileSync('${BASELINE}', 'utf8'))"`,
       'git commit -m "a -> b"',
       'git commit -mm', // a message "m"
@@ -96,7 +97,7 @@ describe('test tools beside a full run (ADR 114)', () => {
   const run = { commit: '8d2313bc98f5a639', startedAt: '2026-10-15T10:07:00.000Z' };
 
   it('refuses npx, tsc, vitest and playwright started directly while a full run goes', () => {
-    for (const c of ['npx tsc -p apps/app --noEmit', 'cd /repo && npx vitest run x', 'tsc --noEmit', 'TZ=UTC vitest run', 'npx playwright test', 'echo a; tsc6 -p x', 'cat a | npx vitest', 'x=$(npx tsc)', 'echo a\nnpx tsc', 'if true; then npx tsc; fi', 'for f in a; do vitest run $f; done', 'time npx vitest', 'env TZ=UTC npx vitest', 'echo x | xargs npx tsc', 'timeout 60 npx playwright test', 'sh -c "npx vitest run"', 'bash -c "cd x && tsc --noEmit"']) {
+    for (const c of ['npx tsc -p apps/app --noEmit', 'cd /repo && npx vitest run x', 'tsc --noEmit', 'TZ=UTC vitest run', 'npx playwright test', 'echo a; tsc6 -p x', 'cat a | npx vitest', 'x=$(npx tsc)', 'echo a\nnpx tsc', 'if true; then npx tsc; fi', 'for f in a; do vitest run $f; done', 'time npx vitest', 'env TZ=UTC npx vitest', 'echo x | xargs npx tsc', 'timeout 60 npx playwright test', 'sh -c "npx vitest run"', 'bash -c "cd x && tsc --noEmit"', 'echo "$(npx vitest)"', './node_modules/.bin/vitest run', '/usr/local/bin/tsc --noEmit']) { // R-222: quoted $(, a path to the tool
       expect(startsTestTool(c), c).toBe(true);
       expect(fullRunRefusal(c, run), c).toMatch(/full run of 8d2313b \(started 10:07\)/);
     }
@@ -104,7 +105,7 @@ describe('test tools beside a full run (ADR 114)', () => {
 
   it('lets them through with no full run, and lets through what only names a tool', () => {
     expect(fullRunRefusal('npx tsc --noEmit', null)).toBeNull();
-    for (const c of ['npm run typecheck', 'npm run verify:fast', 'cat playwright.config.ts', 'grep -n vitest vitest.config.ts', 'pgrep -fl "vitest/dist/workers|playwright"', 'git commit -m "npx tsc ran"', 'ls node_modules/vitest', 'echo done npx', 'cat <<EOF\nnpx tsc\nEOF']) {
+    for (const c of ['npm run typecheck', 'npm run verify:fast', 'cat playwright.config.ts', 'grep -n vitest vitest.config.ts', 'pgrep -fl "vitest/dist/workers|playwright"', 'git commit -m "npx tsc ran"', 'ls node_modules/vitest', 'echo done npx', 'cat <<EOF\nnpx tsc\nEOF', "echo '$(npx vitest)'", 'git commit -m "run \\`npx tsc\\` later"']) { // single quotes and an escaped backtick are text
       expect(startsTestTool(c), c).toBe(false);
       expect(fullRunRefusal(c, run), c).toBeNull();
     }

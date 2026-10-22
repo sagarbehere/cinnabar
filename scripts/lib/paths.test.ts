@@ -46,7 +46,7 @@ describe('path kinds (ADR 046)', () => {
   it('no tool’s config writes the test-code list out again: each reads TEST_CODE (review F1 of 51ef624)', () => {
     for (const config of ['eslint.config.js', 'eslint.arch.config.js', '.dependency-cruiser.cjs', '.dependency-cruiser.arch.mjs']) {
       const code = readFileSync(join(REPO_ROOT, config), 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\*|comment:)/.test(l)).join('\n');
-      expect(code, config).not.toMatch(/testing\\{0,2}\.ts|arbitraries|\.story\\{0,2}\.vue|'\*\*\/stories/);
+      expect(code, config).not.toMatch(/testing\\{0,2}\.ts|arbitraries|\.story\\{0,2}\.vue|'\*\*\/stories|\.spec\.ts'|'tests\/\*\*/); // TEST_FILES too (R-224)
     }
   });
 
@@ -59,7 +59,7 @@ describe('path kinds (ADR 046)', () => {
     expect(signatureFiles.sort()).toEqual(['scripts/arch/signatures.ts', 'scripts/arch/test-signatures.ts']);
     for (const f of signatureFiles) expect(scopesOf(f).length, f).toBeGreaterThan(5);
     const scopes = signatureFiles.flatMap(scopesOf);
-    for (const l of scopes) expect(l.replace(/^.*?\bscope:/, '').replace(/\ballowed:.*$/, '')).not.toMatch(/\.test\.ts|testing\.ts|arbitraries|stories|tests\/e2e/);
+    for (const l of scopes) expect(l.replace(/^.*?\bscope:/, '').replace(/\ballowed:.*$/, '')).not.toMatch(/\.test\.ts|testing\.ts|arbitraries|stories|tests\/e2e|'tests\/\*\*/); // TESTS_TS too (R-224)
     // A script or a test of the integration or sync tiers tells test code, specs and the e2e folder through paths.ts, not
     // by suffix or a written folder (fixture.test.ts's walk, operations.test.ts's filter, e2e-only.ts's folder did).
     const byHand = /endsWith\('(\.test\.ts|\.spec\.ts|\/testing\.ts)'\)|includes\('\/(seed|testing)\/?'\)|['`]tests\/e2e\/?['`]/;

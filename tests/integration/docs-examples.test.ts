@@ -5,9 +5,11 @@ import type { CoreContext } from '../../packages/core/src/context';
 import { loadSchema, queryTasks, type Schema } from '../../packages/core/src/query';
 import { seedFixture, type Seeded } from '../../packages/core/src/seed';
 import { createTestCore, fixedClock } from '../../packages/core/src/testing';
+import { join } from 'node:path';
+import { REPO_ROOT } from '../../scripts/lib/paths';
 
 // Executable examples: ```filter-example blocks in docs/spec/filters.md.
-const examples = [...readFileSync('docs/spec/filters.md', 'utf8').matchAll(/```filter-example\n([\s\S]*?)```/g)].map((m) => {
+const examples = [...readFileSync(join(REPO_ROOT, 'docs/spec/filters.md'), 'utf8').matchAll(/```filter-example\n([\s\S]*?)```/g)].map((m) => {
   const lines = (m[1] ?? '').trim().split('\n');
   const arrow = lines.findIndex((l) => l.startsWith('→'));
   return {

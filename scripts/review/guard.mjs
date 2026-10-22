@@ -13,7 +13,7 @@ const REPO = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, '')
 /**
  * The simple commands in a shell line, each as its words with quotes removed (a quoted `|` or `;`
  * stays inside its word; an unquoted backslash is kept). Heredoc bodies are dropped; `(` (so `$(` too) and backticks
- * start a new command. Each carries `scope`, the subshells it is inside (`'1/3'`), and `piped`, whether a `|` feeds it.
+ * start a new command, and so do `$(` and a backtick inside double quotes, as the shell runs them (R-222). Each carries `scope`, the subshells it is inside (`'1/3'`), and `piped`, whether a `|` feeds it.
  */
 function commands(line) {
   const text = line.replace(/<<-?\s*'?(\w+)'?[\s\S]*?\n\1\b/g, '');
@@ -24,7 +24,12 @@ function commands(line) {
   const scopes = [];
   let opened = 0;
   let piped = false;
-  let backtick = false;
+  /** The open `(` and backticks, innermost last: what closes each, and whether it opened inside double quotes, which resume after it. */
+  const nest = [];
+  const open = (close, quoted) => {
+    nest.push({ close, quoted });
+    scopes.push(++opened);
+  };
   const endWord = () => {
     if (word !== null) words.push(word);
     word = null;
@@ -39,7 +44,13 @@ function commands(line) {
     if (quote) {
       if (ch === quote) quote = null;
       else if (quote === '"' && ch === '\\' && /["\\$`]/.test(text[i + 1] ?? '')) word += text[++i];
-      else word += ch;
+      else if (quote === '"' && (ch === '`' || (ch === '$' && text[i + 1] === '('))) {
+        endCommand();
+        quote = null;
+        piped = false;
+        if (ch === '$') i++;
+        open(ch === '`' ? '`' : ')', true);
+      } else word += ch;
     } else if (ch === "'" || ch === '"') {
       quote = ch;
       word ??= '';
@@ -49,9 +60,14 @@ function commands(line) {
     } else if (/[;&|()`\n]/.test(ch)) {
       endCommand();
       piped = ch === '|' && text[i + 1] !== '|' && text[i - 1] !== '|';
-      if (ch === '`') backtick = !backtick;
-      if (ch === '(' || (ch === '`' && backtick)) scopes.push(++opened);
-      else if (ch === ')' || ch === '`') scopes.pop();
+      if (ch === ')' || (ch === '`' && nest.at(-1)?.close === '`')) {
+        const closed = nest.pop();
+        scopes.pop();
+        if (closed?.quoted) {
+          quote = '"';
+          word = '';
+        }
+      } else if (ch === '(' || ch === '`') open(ch === '(' ? ')' : '`', false);
     }
     else if (/\s/.test(ch)) endWord();
     else word = (word ?? '') + ch;
@@ -270,7 +286,7 @@ const TEST_TOOLS = new Set(['npx', 'tsc', 'tsc6', 'vitest', 'playwright']);
  * `env`, `xargs`, `nice`, `exec`, `timeout <n>`), also inside `sh -c`; quoted text and heredocs don't count.
  */
 export function startsTestTool(command) {
-  return walk(command, REPO, (raw) => (TEST_TOOLS.has(program(raw).words[0] ?? '') ? true : null)) === true;
+  return walk(command, REPO, (raw) => (TEST_TOOLS.has(programName(program(raw).words[0])) ? true : null)) === true;
 }
 
 /** ADR 114: why a command is refused while `run` (the full run holding the lock, or null) goes. */

@@ -55,6 +55,16 @@ export const treeExists = (rev: string, cwd = process.cwd()): boolean => gitAsks
  */
 export const isAncestor = (a: string, b: string, cwd = process.cwd()): boolean => commitExists(a, cwd) && gitAsks(['merge-base', '--is-ancestor', a, b], cwd);
 
+/**
+ * A file's text as `ref` holds it: null when `ref` names no commit (MERGE_HEAD with no merge going) or its tree has no such
+ * file; any other failure (a broken repository) throws, so a check never reads it as "no file" (R-223).
+ */
+export function fileAt(ref: string, path: string, cwd = process.cwd()): string | null {
+  if (!commitExists(ref, cwd)) return null;
+  if (!git(['ls-tree', ref, '--', path], { cwd })) return null;
+  return git(['show', `${ref}:${path}`], { cwd });
+}
+
 /** Non-empty lines of a git answer. */
 export const gitLines = (args: string[], options?: GitOptions): string[] => git(args, options).split('\n').filter(Boolean);
 

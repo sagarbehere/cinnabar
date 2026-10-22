@@ -104,7 +104,7 @@ Half-fixed findings of the 2026-10-20 report: R-130, R-136, R-138, R-148, R-151,
 - **Spec/ADR:** none.
 
 #### R-222 The agent's guard misses a command in quoted `$(…)`, and `startsTestTool` reads the program raw (R-163 half-fixed)
-- **Status:** open
+- **Status:** done, 2026-10-22: in the guard's parser, `$(` and a backtick inside double quotes open a nested command, as the shell runs them, and the double quotes resume after; `startsTestTool` reads the program through `programName`. `guard.test.ts` refuses both forms and lets single quotes and an escaped backtick through; it fails without the change.
 - **Severity:** minor.
 - **Evidence:**
   - `scripts/review/guard.mjs:39-42` keeps `$(…)` inside double quotes as plain text. Run in the scratchpad: `refusal('echo "$(git commit -n -m x)"')` returns `null`, while the unquoted form returns "it skips the git hooks". `startsTestTool('echo "$(npx vitest)"')` returns `false`. R-163's "Not covered" list doesn't name this case.
@@ -114,7 +114,7 @@ Half-fixed findings of the 2026-10-20 report: R-130, R-136, R-138, R-148, R-151,
 - **Spec/ADR:** none.
 
 #### R-223 `scripts/arch/check.ts` asks git whether a file exists with `allowFail`, so a git error skips the baseline check (R-166 half-fixed)
-- **Status:** open
+- **Status:** done, 2026-10-22: `fileAt(ref, path)` in `scripts/lib/git.ts` (null for no such commit or file; a broken repository throws), used by `scripts/arch/check.ts` and `scripts/review/check.ts`; signature `git-question-outside-lib` catches `show` with `allowFail`.
 - **Severity:** minor.
 - **Evidence:** `scripts/arch/check.ts:28` (`committed`) runs `git show ref:path` with `allowFail: true`. At `:41-42`, a `null` from `committed('HEAD', BASELINE)` returns `[]`, so any git failure (not only a missing file) silently skips the rule 7 check on a raised baseline. Signature `git-question-outside-lib` (`scripts/arch/signatures.ts:511`) doesn't see this form.
 - **Canonical:** a helper in `scripts/lib/git.ts` asks `cat-file -e` through the existing yes/no helper (exit 1 means absent, anything else throws), then reads the file.
@@ -122,7 +122,7 @@ Half-fixed findings of the 2026-10-20 report: R-130, R-136, R-138, R-148, R-151,
 - **Spec/ADR:** none.
 
 #### R-224 Test-file path classes are still written by hand outside `paths.ts` (R-167 half-fixed)
-- **Status:** open
+- **Status:** done, 2026-10-22: `TESTS_DIR` and `TESTS_TS` in `paths.ts` (`TEST_FILES` built from the first); the five `'tests/**/*.ts'` and `eslint.config.js`'s two globs use them; `paths.test.ts` refuses both written out.
 - **Severity:** minor.
 - **Evidence:**
   - `eslint.config.js:51` writes `'**/*.spec.ts', 'tests/**'` beside `TEST_CODE`.
@@ -133,7 +133,7 @@ Half-fixed findings of the 2026-10-20 report: R-130, R-136, R-138, R-148, R-151,
 - **Spec/ADR:** none.
 
 #### R-225 Scripts and integration tests still read files relative to the working directory (R-170 half-fixed)
-- **Status:** open
+- **Status:** done, 2026-10-22: every listed read goes through `join(REPO_ROOT, …)`; signature `relative-read` (scripts and tests), `spec-check.ts` allowed by design (D9), two reasoned exceptions (a guard test's command line, the visual spec's preview build).
 - **Severity:** minor.
 - **Evidence:**
   - Scripts: `scripts/deploy-web.ts:36`, `scripts/docs-links.ts:17,19`, `scripts/gen.ts:22,27-29`, `scripts/test-impact/analysis.test.ts:103`.
@@ -144,7 +144,7 @@ Half-fixed findings of the 2026-10-20 report: R-130, R-136, R-138, R-148, R-151,
 - **Spec/ADR:** none.
 
 #### R-226 The agent is still "Phase 4's" in two current places (R-186 half-fixed)
-- **Status:** open
+- **Status:** done, 2026-10-22: `docs/product.md`, `knip.jsonc` and one more found by the sweep (`docs/open-questions.md`, OQ-18) say Phase 6.
 - **Severity:** minor.
 - **Evidence:** `docs/product.md:26` ("once the agent ships (Phase 4)") and the comment at `knip.jsonc:43` ("the agent will read in Phase 4"). ADR 136 moved the agent to Phase 6. Older ADRs' context lines are history and stay.
 - **Canonical:** "Phase 6".

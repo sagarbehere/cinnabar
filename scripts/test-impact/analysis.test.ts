@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { checkEscapes, choiceShare, e2eCost, lastFullPerMachine, testCount, tierSummary, fastTrends, stepTrends, fullRunPlanFor, lastPassedTree, endToEndRuns, flakyTests, fullRunPlan, fullRunSteps, notStartedNote, passedFullRuns, passedOn, fullRunFailures, slowerTests, stepName, withoutBrowserSteps } from './analysis';
 import type { RunRecord, TestResult } from './runlog';
+import { join } from 'node:path';
+import { REPO_ROOT } from '../lib/paths';
 
 const res = (id: string, status: TestResult['status'], project = 'chromium'): TestResult => ({ id, title: id, project, status, duration: 1000 });
 const run = (r: Partial<RunRecord>): RunRecord =>
@@ -100,7 +102,7 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
   });
 
   it('`npm run verify` runs the same steps as the full run, in the same order (ADR 051)', () => {
-    const verify: string = JSON.parse(readFileSync('package.json', 'utf8')).scripts.verify;
+    const verify: string = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')).scripts.verify;
     expect(verify.split(' && ').map((s) => s.replace(/^npm run /, ''))).toEqual(fullRunSteps('full', null).steps);
   });
 

@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { add, overBy, type Counts } from './baseline';
-import { isSpecTest, readPaths, readSources, specTestPaths } from '../lib/paths';
+import { isSpecTest, readPaths, readSources, specTestPaths, TESTS_TS } from '../lib/paths';
 import picomatch from 'picomatch';
 import { changesAgainstHead, git } from '../lib/git';
 import { e2eOnlyIds, filesAtHead, leftE2eOnly, type LeftE2eOnly, type SpecTree } from './e2e-only';
@@ -104,7 +104,7 @@ function knip(repo: string, counts: Counts): void {
   }
 }
 
-const SOURCES = ['packages/*/src/**/*.{ts,vue,css}', 'apps/*/src/**/*.{ts,vue}', 'scripts/**/*.{ts,mjs}', 'tests/**/*.ts'];
+const SOURCES = ['packages/*/src/**/*.{ts,vue,css}', 'apps/*/src/**/*.{ts,vue}', 'scripts/**/*.{ts,mjs}', TESTS_TS];
 
 /** Ownership signatures (counted) and every reasoned exception, by rule. */
 function signatures(repo: string, counts: Counts): Hit[] {

@@ -12,7 +12,7 @@
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { git } from '../lib/git';
+import { fileAt } from '../lib/git';
 import { waitForFullRun } from '../test-impact/tier-lock';
 import { freshRaises, maxCounts, raiseProblems, unjustifiedRaises, type Raise } from './allowance';
 import { BASELINE_FILE as BASELINE, belowBaseline, describe, increases, keepRules, parseBaseline, ratchet, RAISES_FILE as RAISES, sorted, type Counts } from './baseline';
@@ -25,7 +25,7 @@ import { arg } from '../lib/argv';
 
 
 const save = (counts: Counts) => writeFileSync(join(repo, BASELINE), `${JSON.stringify(sorted(counts), null, 2)}\n`);
-const committed = (ref: string, path: string) => git(['show', `${ref}:${path}`], { cwd: repo, allowFail: true });
+const committed = (ref: string, path: string) => fileAt(ref, path, repo); // R-223: a git failure throws, never skips the check
 
 const readRaises = (text: string | null): Raise[] => (text ? (JSON.parse(text) as Raise[]) : []);
 const raisesOnDisk = () => readRaises(existsSync(join(repo, RAISES)) ? readFileSync(join(repo, RAISES), 'utf8') : null);

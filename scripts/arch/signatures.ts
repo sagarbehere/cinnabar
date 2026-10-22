@@ -7,7 +7,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BUILTIN_FIELDS } from '../../packages/filter/src/fields';
-import { isTestCode, REPO_ROOT, STORIES, TEST_FILES } from '../lib/paths';
+import { isTestCode, REPO_ROOT, STORIES, TEST_FILES, TESTS_TS } from '../lib/paths';
 import { CHECKER, COMPONENTS, EVERYTHING, PRODUCT, type Signature } from './scopes';
 import { TEST_SIGNATURES } from './test-signatures';
 
@@ -517,13 +517,16 @@ export const SIGNATURES: Signature[] = [
     id: 'screen-assignment', pattern: /\bstate\.screen\s*=(?!=)/, scope: ['apps/*/src/**/*.{ts,vue}'], allowed: ['apps/app/src/state/screens.ts'],
     owner: 'showScreen(screen) / toList() in apps/app/src/state/screens.ts (ADR 127)',
   },
-  { id: 'git-outside-lib', pattern: /\b(execFileSync|execFile|spawnSync|spawn|execSync|exec)\(\s*['"`]git\b/, scope: ['scripts/**/*.{ts,mjs}', 'tests/**/*.ts'], allowed: ['scripts/lib/git.ts', ...CHECKER], owner: 'git() in scripts/lib/git.ts', includeTests: true },
+  { id: 'git-outside-lib', pattern: /\b(execFileSync|execFile|spawnSync|spawn|execSync|exec)\(\s*['"`]git\b/, scope: ['scripts/**/*.{ts,mjs}', TESTS_TS], allowed: ['scripts/lib/git.ts', ...CHECKER], owner: 'git() in scripts/lib/git.ts', includeTests: true },
   // ADR 119: filter text is edited by filter only (`formatConditionValue`, `readConditionValue`, `formatFilter`'s `symbols`).
   // One line only: text assigned to a name first and edited later isn't seen (named in ADR 119's Built section).
   { id: 'filter-text-surgery', pattern: /formatFilter\([^\n]*\)\s*\.(replace|match)\(/, scope: PRODUCT, allowed: ['packages/filter/src/format.ts', 'packages/filter/src/parse.ts'], owner: 'formatConditionValue, formatFilter(…, { symbols }) in packages/filter/src/format.ts; readConditionValue in packages/filter/src/parse.ts (ADR 119)' },
   // R-166: a yes/no git question reads the exit status in scripts/lib/git.ts, which throws on a broken repository; a key of one test in one browser is `testKey`.
   // `rev-parse --verify` that reads a sha (the remote's, review/store.ts) is a value, not a question.
-  { id: 'git-question-outside-lib', pattern: /['"`]--is-ancestor['"`]|['"`]cat-file['"`],\s*['"`]-e['"`]|['"`]rev-parse['"`],\s*(?:['"`]-q['"`],\s*)?['"`]--verify['"`]/, scope: ['scripts/**/*.{ts,mjs}'], allowed: ['scripts/lib/git.ts', 'scripts/review/store.ts', ...CHECKER], owner: 'isAncestor / commitExists / treeExists in scripts/lib/git.ts (R-166)' },
+  { id: 'git-question-outside-lib', pattern: /['"`]--is-ancestor['"`]|['"`]cat-file['"`],\s*['"`]-e['"`]|['"`]rev-parse['"`],\s*(?:['"`]-q['"`],\s*)?['"`]--verify['"`]|\bgit\(\[\s*['"`]show['"`][^\n]*\ballowFail\b/, scope: ['scripts/**/*.{ts,mjs}'], allowed: ['scripts/lib/git.ts', 'scripts/review/store.ts', ...CHECKER], owner: 'isAncestor / commitExists / treeExists / fileAt in scripts/lib/git.ts (R-166, R-223: `show` with allowFail reads any failure as no file)' },
+  // R-225 (R-170): a script or a test reads the repository's files from REPO_ROOT, not the working directory npm happens to start in.
+  // spec-check reads the checkout it runs in, on purpose: its CLI test runs it in a throwaway repository (D9).
+  { id: 'relative-read', pattern: /\b(?:readFileSync|existsSync|readdirSync|statSync)\(\s*['"`](?!\/)/, scope: ['scripts/**/*.{ts,mjs}', TESTS_TS], includeTests: true, allowed: ['scripts/spec-check.ts', ...CHECKER], owner: 'join(REPO_ROOT, …) with REPO_ROOT from scripts/lib/paths.ts (R-225)' },
   { id: 'test-key-by-hand', pattern: /\$\{[\w.]*project\w*\}\|\$\{/i, scope: ['scripts/**/*.ts'], allowed: ['scripts/test-impact/runlog.ts', ...CHECKER], owner: 'testKey in scripts/test-impact/runlog.ts (R-166)' },
   // R-98: `--name-only` names only a rename's new path and quotes some paths; the helpers read `--name-status --no-renames -z`.
   { id: 'name-only-outside-lib', pattern: /['"`]--name-only['"`]/, scope: ['scripts/**/*.{ts,mjs}'], allowed: ['scripts/lib/git.ts', ...CHECKER], owner: 'changedPaths / commitPaths / changesAgainstHead in scripts/lib/git.ts (R-98)' },

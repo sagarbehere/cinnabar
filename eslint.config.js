@@ -3,7 +3,7 @@ import tseslint from 'typescript-eslint';
 import { importX } from 'eslint-plugin-import-x';
 import globals from 'globals';
 import pluginVue from 'eslint-plugin-vue';
-import { TEST_CODE } from './scripts/lib/paths.ts';
+import { TEST_CODE, TEST_FILES, TESTS_DIR } from './scripts/lib/paths.ts';
 
 const PLATFORM_IMPORTS = {
   patterns: [
@@ -43,12 +43,12 @@ export default tseslint.config(
     },
   },
   {
-    files: ['*.{js,cjs}', 'scripts/**', 'tests/**'],
+    files: ['*.{js,cjs}', 'scripts/**', TESTS_DIR],
     languageOptions: { globals: globals.node },
   },
   {
     // Tests and test support (`TEST_CODE`, ADR 123) may use the root devDependencies (vitest, fast-check, better-sqlite3).
-    files: [...TEST_CODE, '**/*.spec.ts', 'tests/**', 'scripts/**', '**/vite.config.ts', '**/histoire.config.ts', '**/playwright.config.ts'],
+    files: [...TEST_CODE, ...TEST_FILES, 'scripts/**', '**/vite.config.ts', '**/histoire.config.ts', '**/playwright.config.ts'],
     rules: {
       'import-x/no-extraneous-dependencies': [
         'error',

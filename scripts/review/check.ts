@@ -7,7 +7,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { coveringHeads, gateProblems, pushedRanges, remoteAheadProblem } from './lib';
-import { commitPaths, git } from '../lib/git';
+import { commitPaths, fileAt, git } from '../lib/git';
 import { loadReview, pushBase, rangeHash, rangeMessages, rangePaths, type Range } from './store';
 import { REPO_ROOT as repo } from '../lib/paths';
 
@@ -30,7 +30,7 @@ function main(): number {
     const found = coveringReview(range);
     return gateProblems({
       paths: rangePaths(repo, range), messages: rangeMessages(repo, range), ...found,
-      backlog: git(['show', `${range.head}:docs/backlog.md`], { cwd: repo, allowFail: true }) ?? '',
+      backlog: fileAt(range.head, 'docs/backlog.md', repo) ?? '', // R-223: a git failure throws
     });
   });
   for (const p of problems) console.error(`review: ${p}`);

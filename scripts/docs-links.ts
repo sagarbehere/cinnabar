@@ -9,25 +9,26 @@ import { budgetProblems, WHOLE_DOCS } from './docs-check/budget';
 import { backLinkProblems, checkedText, indexProblems, indexStatuses, pathProblems, readAdr } from './docs-check/links';
 import { filesAt, ownerProblems, ownerRows } from './docs-check/owners';
 import { git } from './lib/git';
-import { readSources } from './lib/paths';
+import { readSources, REPO_ROOT } from './lib/paths';
 
-const ADR_DIR = 'docs/adr';
+const ADR_DIR = join(REPO_ROOT, 'docs/adr'); // R-225: from the repository, whatever the working directory
+const inRepo = (p: string) => join(REPO_ROOT, p);
 const adrs = readdirSync(ADR_DIR).filter((f) => /^\d{3}-.*\.md$/.test(f) && f !== '000-template.md').map((f) => readAdr(f.slice(0, 3), readFileSync(join(ADR_DIR, f), 'utf8')));
 const index = indexStatuses(readFileSync(join(ADR_DIR, 'README.md'), 'utf8'));
-const architecture = readFileSync('docs/architecture.md', 'utf8');
-const code = readSources('.', ['{apps,packages,scripts,tests,infra}/**/*.{ts,vue,mjs,js,rs}']);
-const commandIds = new Set([...readFileSync('packages/core/src/commands/args.ts', 'utf8').matchAll(/^ {2}'([a-z]+\.[\w.]+)':/gm)].map((m) => m[1] as string));
+const architecture = readFileSync(inRepo('docs/architecture.md'), 'utf8');
+const code = readSources(REPO_ROOT, ['{apps,packages,scripts,tests,infra}/**/*.{ts,vue,mjs,js,rs}']);
+const commandIds = new Set([...readFileSync(inRepo('packages/core/src/commands/args.ts'), 'utf8').matchAll(/^ {2}'([a-z]+\.[\w.]+)':/gm)].map((m) => m[1] as string));
 const problems = [
   ...indexProblems(adrs, index),
   ...backLinkProblems(adrs, index),
   ...pathProblems(
-    checkedText(architecture, adrs, WHOLE_DOCS.filter((p) => existsSync(p)).map((p) => ({ source: p, text: readFileSync(p, 'utf8') }))),
-    (p) => existsSync(p),
+    checkedText(architecture, adrs, WHOLE_DOCS.filter((p) => existsSync(inRepo(p))).map((p) => ({ source: p, text: readFileSync(inRepo(p), 'utf8') }))),
+    (p) => existsSync(inRepo(p)),
   ),
 ];
-const tracked = git(['ls-files']).split('\n').filter(Boolean).map((path) => ({ path })); // what git tracks, not what a folder happens to hold
+const tracked = git(['ls-files'], { cwd: REPO_ROOT }).split('\n').filter(Boolean).map((path) => ({ path })); // what git tracks, not what a folder happens to hold
 const owners = ownerProblems(ownerRows(architecture, (s) => commandIds.has(s)), { files: (p) => filesAt(code, p).map((f) => f.content), exists: (p) => filesAt(tracked, p).length > 0 });
-const budget = budgetProblems((p) => (existsSync(p) ? statSync(p).size : null));
+const budget = budgetProblems((p) => (existsSync(inRepo(p)) ? statSync(inRepo(p)).size : null));
 for (const p of problems) console.error(`docs:check: ${p}`);
 for (const p of owners) console.error(`docs:check: ${p}`);
 for (const p of budget) console.error(`docs:check: ${p}`);

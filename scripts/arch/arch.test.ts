@@ -160,6 +160,17 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('apps/app/src/App.vue', vue, sig).hits.map((h) => h.line)).toEqual([1, 2]);
   });
 
+  it('a git question by its exit status lives in scripts/lib, `show` with allowFail too (R-166, R-223)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'git-question-outside-lib');
+    const text = [
+      "const committed = (ref: string, path: string) => git(['show', `${ref}:${path}`], { cwd: repo, allowFail: true });",
+      "      backlog: git(['show', `${range.head}:docs/backlog.md`], { cwd: repo, allowFail: true }) ?? '',",
+      "const text = git(['show', `${sha}:${path}`], { cwd: repo });", // a failure throws: let through
+      "const upstream = git(['rev-parse', '--abbrev-ref', '@{u}'], { allowFail: true });", // a value that may be unset: let through
+    ].join('\n');
+    expect(scanFile('scripts/review/check.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+  });
+
   it('a command reads the open view only through viewCommand, in every form (R-228)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'view-read-unchecked');
     const text = [

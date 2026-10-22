@@ -2,7 +2,7 @@ import { mkdirSync, unlinkSync, writeFileSync, renameSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { changedPaths, changesAgainstHead, commitPaths, git, commitExists, isAncestor, treeExists } from './git';
+import { changedPaths, changesAgainstHead, commitPaths, git, commitExists, fileAt, isAncestor, treeExists } from './git';
 import { testDir } from '../../tests/setup/test-dir';
 
 describe('the working tree against HEAD', () => {
@@ -72,5 +72,17 @@ describe('yes-or-no questions (R-166)', () => {
     expect(isAncestor(gone, 'HEAD', repo)).toBe(false); // a recorded commit since pruned
     expect(() => isAncestor(a, 'no-such-name', repo)).toThrow(/merge-base/);
     expect(() => commitExists('HEAD', tmpdir())).toThrow(/rev-parse/);
+  });
+});
+
+describe('a file as a commit holds it (R-223)', () => {
+  it('its text; null for a ref that names no commit or a path the tree lacks; a broken repository throws, never "no file"', () => {
+    const repo = testDir('git-file-at');
+    git(['init', '-q'], { cwd: repo });
+    writeFileSync(join(repo, 'baseline.json'), '{"a":1}\n');
+    git(['add', '.'], { cwd: repo });
+    git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'base'], { cwd: repo });
+    expect([fileAt('HEAD', 'baseline.json', repo), fileAt('HEAD', 'missing.json', repo), fileAt('MERGE_HEAD', 'baseline.json', repo)]).toEqual(['{"a":1}', null, null]);
+    expect(() => fileAt('HEAD', 'baseline.json', tmpdir())).toThrow(/rev-parse/);
   });
 });

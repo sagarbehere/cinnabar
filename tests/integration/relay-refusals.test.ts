@@ -8,6 +8,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { gateEveryServer, gateUpgrades, type GateOptions } from '../../infra/relay/refusals';
 import { relaySettings, upgradeCheck } from '../../infra/relay/settings';
 import { evoluVersion, type EvoluVersion } from '../../infra/relay/version';
+import { join } from 'node:path';
+import { REPO_ROOT } from '../../scripts/lib/paths';
 
 // [SYNC-20] B-15: the relay's refusals as a proxy reads them: whole responses, then a graceful end, before Evolu's handler.
 
@@ -149,8 +151,8 @@ describe('the relay’s refusals (B-15)', () => {
   });
 
   it('[SYNC-23] the relay’s version is the protocol it is given (its own @evolu/common’s, relay.ts) and the version its package.json pins', () => {
-    const pinned = (JSON.parse(readFileSync('infra/relay/package.json', 'utf8')) as { dependencies: Record<string, string> }).dependencies['@evolu/common'];
-    expect(evoluVersion(JSON.parse(readFileSync('infra/relay/package.json', 'utf8')) as { dependencies: Record<string, string> }, protocolVersion)).toEqual({ protocol: protocolVersion, evolu: pinned });
+    const pinned = (JSON.parse(readFileSync(join(REPO_ROOT, 'infra/relay/package.json'), 'utf8')) as { dependencies: Record<string, string> }).dependencies['@evolu/common'];
+    expect(evoluVersion(JSON.parse(readFileSync(join(REPO_ROOT, 'infra/relay/package.json'), 'utf8')) as { dependencies: Record<string, string> }, protocolVersion)).toEqual({ protocol: protocolVersion, evolu: pinned });
     expect(Number.isInteger(protocolVersion) && protocolVersion >= 1).toBe(true);
     expect(() => evoluVersion({ dependencies: {} }, protocolVersion)).toThrow(/no @evolu\/common/);
   });

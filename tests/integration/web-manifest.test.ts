@@ -4,8 +4,10 @@ import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { readThemes, token } from '../../packages/ui/src/logic/tokens';
 import { favicon, macIcon, squareIcon } from '../../scripts/lib/app-icon';
 import { APPLE_TOUCH_ICON, FAVICON, headTags, WEB_ICONS, WEB_ICON_SIZES, webManifest } from '../../scripts/lib/web-manifest';
+import { join } from 'node:path';
+import { REPO_ROOT } from '../../scripts/lib/paths';
 
-const tokens = readFileSync('packages/ui/tokens.css', 'utf8');
+const tokens = readFileSync(join(REPO_ROOT, 'packages/ui/tokens.css'), 'utf8');
 const { light, dark } = readThemes(tokens);
 
 describe('the web app’s manifest (ADR 147 decision 7)', () => {
@@ -24,14 +26,14 @@ describe('the web app’s manifest (ADR 147 decision 7)', () => {
     // `npm run icons` makes exactly the sizes the manifest and the page name, and they are committed.
     const named = [...WEB_ICONS.map((i) => i.src), APPLE_TOUCH_ICON];
     expect(named.map((src) => Number(/(\d+)x\1\.png$/.exec(src)?.[1])).sort((a, b) => a - b)).toEqual([...WEB_ICON_SIZES]);
-    for (const src of named) expect(existsSync(`apps/app/public/${src}`), src).toBe(true);
+    for (const src of named) expect(existsSync(join(REPO_ROOT, `apps/app/public/${src}`)), src).toBe(true);
   });
 
   it('[UI-39] the page names a favicon, an SVG and its 32-pixel PNG, both kept', () => {
     const tags = headTags(tokens);
     expect(tags).toContain(`<link rel="icon" href="/${FAVICON.svg}" type="image/svg+xml" />`);
     expect(tags).toContain(`<link rel="icon" href="/${FAVICON.png}" sizes="32x32" type="image/png" />`);
-    for (const src of [FAVICON.svg, FAVICON.png]) expect(existsSync(`apps/app/public/${src}`), src).toBe(true);
+    for (const src of [FAVICON.svg, FAVICON.png]) expect(existsSync(join(REPO_ROOT, `apps/app/public/${src}`)), src).toBe(true);
   });
 
   it('[UI-39] the favicon is the mark alone, cropped to the circle, in the light theme’s red or the dark theme’s', () => {

@@ -1,6 +1,6 @@
 // The ownership signatures over test code (ADR 046): end-to-end specs and helpers, tests' storage, command contexts,
 // temporary folders and the fixture's day. `signatures.ts` holds the rest and lists these with its own.
-import { CHAOS_DIR, E2E_CODE, PACKAGE_TESTS, TEST_CODE } from '../lib/paths';
+import { CHAOS_DIR, E2E_CODE, PACKAGE_TESTS, TEST_CODE, TESTS_TS } from '../lib/paths';
 import { CHECKER, E2E_HELPERS, E2E_SPECS, EVERYTHING } from './scopes';
 import type { Signature } from './scopes';
 
@@ -16,7 +16,7 @@ export const TEST_SIGNATURES: Signature[] = [
   // R-193: the app's URL with its dev hooks is built once, by openApp; forms in the corpus: `${APP}&…`, a hook with its value.
   { id: 'e2e-app-url', pattern: /\$\{(?:EMPTY_)?APP\}[&?]|\b(?:EMPTY_)?APP\s*\+|[?&](?:linger|dblclick|lostGrace|seed|today)=(?:\w|\$\{)/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'openApp(page, { linger, dblclick, lostGrace, empty }) in tests/e2e/support/fixtures.ts' },
   // R-197: a test's command context comes from commandContext(); a hand-built one drifts (three `ui` stand-ins once).
-  { id: 'command-context-by-hand', pattern: /\bediting:\s*false\b[^\n]*\bloaded:|\bloaded:[^\n]*\bediting:\s*false\b/, scope: [...PACKAGE_TESTS, 'tests/**/*.ts'], allowed: ['packages/core/src/testing.ts'], owner: 'commandContext(t, over) in packages/core/src/testing.ts', includeTests: true },
+  { id: 'command-context-by-hand', pattern: /\bediting:\s*false\b[^\n]*\bloaded:|\bloaded:[^\n]*\bediting:\s*false\b/, scope: [...PACKAGE_TESTS, TESTS_TS], allowed: ['packages/core/src/testing.ts'], owner: 'commandContext(t, over) in packages/core/src/testing.ts', includeTests: true },
   { id: 'e2e-app-handle', pattern: /__cinnabar/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'a typed helper in tests/e2e/support/ (ADR 058)' },
   {
     // R-107: a dev hook declared by a cast of its own, on either side; `DevHooks` (apps/app/src/dev.ts) is its one shape. The names
@@ -55,7 +55,7 @@ export const TEST_SIGNATURES: Signature[] = [
     // R-103: the reference day has one owner. Instants on that day (`'2026-09-27T08:00:00.000Z'`) stay literal: a stored time, not the
     // day. Allowed: the seed's dataset, whose dates are written out as the mocks and the spec's examples show them, and the clock's own
     // tests, a table of instants and zones in which a date is an example, not the fixture's day.
-    id: 'fixture-date-literal', pattern: /2026-09-27(?!T)|Date\.UTC\(2026,\s*8,\s*27\b/, scope: [...TEST_CODE, 'tests/**/*.ts'],
+    id: 'fixture-date-literal', pattern: /2026-09-27(?!T)|Date\.UTC\(2026,\s*8,\s*27\b/, scope: [...TEST_CODE, TESTS_TS],
     allowed: ['packages/filter/src/testing.ts', 'packages/core/src/clock.test.ts', ...CHECKER], owner: 'FIXTURE_TODAY in packages/filter/src/testing.ts (or a date derived from it with addDays)', includeTests: true,
   },
 ];

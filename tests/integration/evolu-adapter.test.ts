@@ -20,6 +20,8 @@ import { splitAtPlaceholders } from '../../packages/storage/src/evolu/sql-parts'
 import type { LocalState } from '../../packages/storage/src/local-state';
 import { SCHEMA } from '../../packages/storage/src/schema';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
+import { join } from 'node:path';
+import { REPO_ROOT } from '../../scripts/lib/paths';
 
 let adapter: StorageAdapter;
 let localState: LocalState;
@@ -50,8 +52,8 @@ describe('Evolu adapter', () => {
     const owner = createAppOwner(createOwnerSecret({ randomBytes: createRandomBytes() })).id;
     expect(evoluTransport('wss://sync.example.com', owner)).toEqual({ type: 'WebSocket', url: `wss://sync.example.com?ownerId=${owner}` });
     // R-118: one opener sets them, and both platforms open through it.
-    expect(readFileSync('packages/storage/src/evolu/open.ts', 'utf8')).toMatch(/transports: \[\],/); // opened local-only; synced through `syncThrough`
-    for (const platform of ['web', 'node']) expect(readFileSync(`packages/storage/src/evolu/${platform}.ts`, 'utf8')).toMatch(/return openEvolu\(|=>\s*openEvolu\(/);
+    expect(readFileSync(join(REPO_ROOT, 'packages/storage/src/evolu/open.ts'), 'utf8')).toMatch(/transports: \[\],/); // opened local-only; synced through `syncThrough`
+    for (const platform of ['web', 'node']) expect(readFileSync(join(REPO_ROOT, `packages/storage/src/evolu/${platform}.ts`), 'utf8')).toMatch(/return openEvolu\(|=>\s*openEvolu\(/);
   });
 
   it('[SYNC-04] with no relay set, data is stored locally and no network connection is made', async () => {
@@ -140,10 +142,10 @@ describe('Evolu adapter', () => {
 
 describe('app bootstrap', () => {
   it('[SYNC-16] the app installs Evolu’s polyfills before any other Evolu code runs', () => {
-    const imports = [...readFileSync('apps/app/src/main.ts', 'utf8').matchAll(/^import\s+(?:[^'"]*from\s+)?'([^']+)'/gm)].map((m) => m[1]);
+    const imports = [...readFileSync(join(REPO_ROOT, 'apps/app/src/main.ts'), 'utf8').matchAll(/^import\s+(?:[^'"]*from\s+)?'([^']+)'/gm)].map((m) => m[1]);
     expect(imports[0]).toBe('./platform');
-    expect(readFileSync('apps/app/src/platform.ts', 'utf8')).toMatch(/prepareEvoluPlatform\(window/);
-    const node = readFileSync('packages/storage/src/evolu/node.ts', 'utf8');
+    expect(readFileSync(join(REPO_ROOT, 'apps/app/src/platform.ts'), 'utf8')).toMatch(/prepareEvoluPlatform\(window/);
+    const node = readFileSync(join(REPO_ROOT, 'packages/storage/src/evolu/node.ts'), 'utf8');
     expect(node.indexOf('prepareEvoluPlatform(')).toBeLessThan(node.indexOf('return openEvolu(')); // R-118: openEvolu creates it
   });
 });
