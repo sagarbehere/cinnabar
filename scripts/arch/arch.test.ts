@@ -969,6 +969,7 @@ describe('ownership signatures (ADR 046)', () => {
       'return view.chip_props.flatMap((k) => properties.filter((p) => p.key === k));', // R-236: `.filter`
       "if (!builtinField(f) && schema.flagged.some((p) => p.key === f)) problems.push('');", // R-236: the flagged list
       'const at = s.hidden.findIndex((p) => p.id === id);', // R-236: `.findIndex`, the hidden list
+      'if (schema.hidden.includes(p)) return;', // let through: a property in hand, not a lookup by id or key
       'const option = p.options.find((o) => o.id === value);', // let through: an option, not a property
       'const view = views.find((v) => v.id === id);', // let through
     ].join('\n');

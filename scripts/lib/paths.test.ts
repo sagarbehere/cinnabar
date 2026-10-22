@@ -100,7 +100,7 @@ describe('what end-to-end tests a path can affect (ADR 048, decisions 4 and 5)',
 
   it('every file in the repo has a known kind, so only new kinds of file run everything', () => {
     // Untracked files too (the owner, 2026-10-02): a new file shows up before its commit, not after it.
-    const unknown = git(['ls-files', '--cached', '--others', '--exclude-standard']).split('\n').filter(Boolean).filter((p) => pathKind(p) === 'unknown');
+    const unknown = git(['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: REPO_ROOT }).split('\n').filter(Boolean).filter((p) => pathKind(p) === 'unknown');
     expect(unknown).toEqual([]);
   });
 
