@@ -1,6 +1,7 @@
 // [UI-55] [UI-69] [UI-18] What a press and a click on a row of the list mean (R-154): select, wait for a possible
 // second click (to narrow a selection, or to open the row editor), or start a drag. The list binds it to its rows'
-// events; Phase 5's tap and long-press extend it. Its waits run on injected timers.
+// events; a touch long-press is `long-press.ts`'s, which gives way at the same DRAG_START_PX (R-206). Its waits run on
+// injected timers.
 import { DOUBLE_CLICK_MS, DRAG_START_PX, type Timers } from './timing';
 
 interface Point {

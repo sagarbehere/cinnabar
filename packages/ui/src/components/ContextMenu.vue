@@ -3,7 +3,7 @@
 // each with its key where it has one ([UI-61]), built by the store; it holds the keys while open
 // (ADR 102). The trigger is the slot: what a right-click, or a long-press on a touch screen, opens it on.
 import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot, ContextMenuSeparator, ContextMenuTrigger, injectContextMenuRootContext } from 'reka-ui';
-import { defineComponent, watchEffect } from 'vue';
+import { defineComponent, onBeforeUnmount, watchEffect } from 'vue';
 import { useMenuKeys } from '../logic/keymap';
 import { longPressAsRightClick, sendRightClick } from '../logic/long-press';
 import { NEVER_MS, windowTimers } from '../logic/timing';
@@ -26,6 +26,7 @@ const menuOpened = useMenuKeys();
 
 /** [UI-50] R-206: a long-press is a right-click, sent before any menu opens, so the caller selects the row pressed first. */
 const press = longPressAsRightClick(windowTimers, sendRightClick);
+onBeforeUnmount(press.dispose);
 
 /**
  * The root is open only while it has items: Reka's root can't be held closed, so this closes it at once when
@@ -48,7 +49,7 @@ const ClosedWhenEmpty = defineComponent(() => {
     <ContextMenuTrigger
       as-child
       @pointerdown.capture="press.down" @pointermove.capture="press.move" @pointerup.capture="press.up" @pointercancel.capture="press.up"
-      @contextmenu.capture="(e: MouseEvent) => e.isTrusted && press.native()"
+      @contextmenu.capture="(e: MouseEvent) => e.isTrusted && press.native(e)"
     >
       <slot />
     </ContextMenuTrigger>

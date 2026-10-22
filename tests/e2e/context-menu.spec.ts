@@ -76,7 +76,9 @@ test.describe('right-click menu', () => {
   test('[UI-50] a press let go, one that turns into a scroll, and a long-press outside the rows open nothing (R-206)', async ({ app: page }) => {
     await pressThat(row(page, 'Send invoice'), 'lets go');
     await pressThat(row(page, 'Send invoice'), 'scrolls');
-    await holdWhereNothingOpens(page.getByRole('button', { name: 'New task' }));
+    await sidebar(page).getByRole('button', { name: /^Upcoming/ }).click(); // a list grouped by day: its headings are in the list, outside the rows
+    await page.getByRole('treeitem').first().click(); // a row selected: the menu has items, so only the list's refusal keeps it shut
+    await holdWhereNothingOpens(page.locator('[role=tree] .heading').first());
     await expect(menu(page)).toHaveCount(0);
   });
 

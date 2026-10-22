@@ -1,6 +1,6 @@
 // [UI-50] R-206: a touch press as iOS sends it: pointer events only, never a `contextmenu`.
 import type { Locator } from '@playwright/test';
-import { LONG_PRESS_MS, LONG_PRESS_SLOP_PX } from '../../../packages/ui/src/logic/timing';
+import { DRAG_START_PX, LONG_PRESS_MS } from '../../../packages/ui/src/logic/timing';
 
 /** Presses `target` with a finger, near its left edge. Returns the element held (an open menu hides the rest from the accessibility tree) and the event's fields. */
 async function pressDown(target: Locator) {
@@ -23,7 +23,7 @@ export async function longPress(target: Locator, opens: Locator): Promise<void> 
 export async function pressThat(target: Locator, ends: 'lets go' | 'scrolls'): Promise<void> {
   const { held, at } = await pressDown(target);
   if (ends === 'lets go') await held.dispatchEvent('pointerup', at);
-  else await held.dispatchEvent('pointermove', { ...at, clientY: at.clientY + LONG_PRESS_SLOP_PX * 3 });
+  else await held.dispatchEvent('pointermove', { ...at, clientY: at.clientY + DRAG_START_PX * 3 });
   await target.page().waitForTimeout(LONG_PRESS_MS * 2);
   if (ends === 'scrolls') await held.dispatchEvent('pointercancel', at);
 }

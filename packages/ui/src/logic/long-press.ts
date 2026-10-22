@@ -2,7 +2,7 @@
 // long-press, so the menu's own long-press (Reka's) would open it for whatever was selected before; this sends the pressed
 // element the `contextmenu` a right-click sends, at the press's point, so the caller's handler selects the row there (or
 // refuses it, outside the rows) and the menu opens as for a mouse.
-import { LONG_PRESS_MS, LONG_PRESS_SLOP_PX, type Timers } from './timing';
+import { DRAG_START_PX, LONG_PRESS_MS, type Timers } from './timing';
 
 /** The parts of a pointer event a long-press reads. */
 export interface Press {
@@ -13,28 +13,46 @@ export interface Press {
   target: EventTarget | null;
 }
 
-/** A long-press on a touch or pen press: `down`, `move`, `up` from the trigger's pointer events, `native` when the browser sent its own `contextmenu` (Android: then nothing more is sent). */
+/**
+ * A long-press on a touch or pen press: `down`, `move`, `up` from the trigger's pointer events; `native(e)` for the browser's
+ * own `contextmenu` (Android's long-press, a pen's button): before ours fires it is the right-click and ours is cancelled;
+ * after, it is swallowed, so a caller hears one right-click (review F1 of 2730c1c). A press that moves DRAG_START_PX is a
+ * drag or a scroll, not a long-press: the list's own threshold (`click-intent.ts`), so one press is never both.
+ */
 export function longPressAsRightClick(timers: Timers, rightClick: (target: EventTarget, x: number, y: number) => void) {
-  let held: { target: EventTarget; x: number; y: number; timer: unknown } | null = null;
+  let held: { x: number; y: number; timer: unknown } | null = null;
+  let sent = false; // ours has fired, and the press is still down
   const cancel = () => {
     if (held) timers.clear(held.timer);
     held = null;
   };
+  const end = () => {
+    cancel();
+    sent = false;
+  };
   return {
     down: (e: Press) => {
-      cancel();
+      end();
       if (e.pointerType === 'mouse' || !e.isPrimary || !e.target) return;
       const press = { target: e.target, x: e.clientX, y: e.clientY };
-      held = { ...press, timer: timers.set(() => {
+      held = { x: press.x, y: press.y, timer: timers.set(() => {
         held = null;
+        sent = true;
         rightClick(press.target, press.x, press.y);
       }, LONG_PRESS_MS) };
     },
     move: (e: Press) => {
-      if (held && Math.hypot(e.clientX - held.x, e.clientY - held.y) > LONG_PRESS_SLOP_PX) cancel(); // a scroll or a drag
+      if (held && Math.hypot(e.clientX - held.x, e.clientY - held.y) >= DRAG_START_PX) cancel(); // a drag or a scroll
     },
-    up: cancel,
-    native: cancel,
+    up: end,
+    native: (e: Pick<Event, 'preventDefault' | 'stopPropagation'>) => {
+      if (sent) {
+        e.preventDefault();
+        e.stopPropagation();
+      } else cancel();
+    },
+    /** When the trigger goes: a timer still running is cleared. */
+    dispose: end,
   };
 }
 
