@@ -7,7 +7,7 @@ import { joinReplacesText, PHRASE_WARNING, readJoinText, SCAN_FAILED, SCAN_HINT,
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useCommand, useKeyText, withKey } from '../logic/key-hints';
 import { bindKeys, enterRunsDefault, useKeymap } from '../logic/keymap';
-import { scanCamera, type CameraHost } from '../logic/qr-scan';
+import { scanCamera, type CameraHost, type ScanEnd } from '../logic/qr-scan';
 import type { SyncPage } from '../logic/screens';
 import DialogNote from './DialogNote.vue';
 import Icon from './Icon.vue';
@@ -63,10 +63,16 @@ async function startScan() {
   if (typeof end === 'object' && 'read' in end) {
     const read = readJoinText(end.read);
     if (read) [typedPhrase.value, relay.value] = [read.phrase, read.relay];
-  } else if (typeof end === 'object') scanProblem.value = 'failed' in end ? SCAN_FAILED : SCAN_UNAVAILABLE; // the browser's reason isn't the person's to read
+  } else if (end !== 'stopped') scanProblem.value = scanWords(end); // the browser's reason isn't the person's to read
   await nextTick(); // the fields are back on the page
   if (typeof end === 'object' && 'read' in end) mainButton.value?.focus();
   else phraseField.value?.focus();
+}
+/** [UI-23] What the page says when a scan couldn't end in a read (R-231): each way, its words; the type holds every way to one. */
+function scanWords(end: Exclude<ScanEnd, 'stopped' | { read: string }>): string {
+  if ('failed' in end) return SCAN_FAILED;
+  if ('unavailable' in end) return SCAN_UNAVAILABLE;
+  return end satisfies never;
 }
 const stopScan = () => scanning.value?.stop();
 onBeforeUnmount(stopScan);

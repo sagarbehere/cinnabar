@@ -41,9 +41,7 @@ function fakeCamera(pictures: (Picture | null)[], o: { refuse?: unknown; picture
 const wantsJoin = (text: string) => readJoinText(text) !== null;
 
 describe('scanning Add a device’s code (ADR 171)', () => {
-  it('[UI-23] reads the text a code holds; a picture without one reads as none', async () => {
-    const text = joinText(PHRASE, 'wss://sync.example.com');
-    expect(await readCode(codePicture(text))).toBe(text);
+  it('[UI-23] a picture without a code reads as none (the round trip of a code is qr.test.ts\'s, [UI-80])', async () => {
     expect(await readCode({ data: new Uint8ClampedArray(64 * 64 * 4).fill(255), width: 64, height: 64 })).toBeNull();
   });
 

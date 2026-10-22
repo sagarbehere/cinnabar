@@ -369,6 +369,8 @@ export const SIGNATURES: Signature[] = [
   // R-138: the browser's platform is read once, by platformName (userAgent, touch points); navigator.platform is deprecated, and
   // a second reading once classed the keys and the device differently.
   { id: 'navigator-platform', pattern: /\bnavigator\.platform\b/, scope: PRODUCT, allowed: [], owner: 'platformName and keyPlatform in packages/core/src/device.ts' },
+  // R-237: the browser's user agent is read once, in App.vue, and handed on with the platform (`browserHost`'s `browser`).
+  { id: 'user-agent-read-twice', pattern: /\b(?:navigator|nav)\.userAgent\b/, scope: PRODUCT, allowed: ['apps/app/src/App.vue'], owner: 'the user agent App.vue reads once, handed on (platformName, browserHost)' },
   // R-214 (R-138 again): the one reading is App.vue's; everything else takes its answer (the key platform, the device's name, the Safari tab).
   { id: 'platform-read-twice', pattern: /\bplatformName\(/, scope: PRODUCT, allowed: ['packages/core/src/device.ts', 'apps/app/src/App.vue'], owner: 'the platform App.vue reads once with platformName, handed on (keyPlatform, deviceLabel, browserHost)' },
   { id: 'literal-key-glyph', pattern: /[⌘⇧⌥⏎⌫⎋]/, scope: [...COMPONENTS, ...STORIES], includeTests: true, allowed: [], owner: 'formatKeys / the key-hint helper, from the command registry' },

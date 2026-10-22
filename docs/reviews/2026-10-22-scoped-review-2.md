@@ -13,7 +13,7 @@ This review follows [prompt.md](prompt.md), section "Scoped review". It covers 8
 ## Findings
 
 #### R-230 ADR 171's spec and ADR edits stopped at [UI-23]: [SYNC-22] still says the camera is off, and ADR 146 still says jsQR never ships
-- **Status:** done, 2026-10-22: [SYNC-22] allows the camera to the app's own page (ADR 171); ADR 171 amends ADR 146's decision 5 (jsQR ships) and ADR 141, both linked back; [UI-80] names Join's scanner. Guard: `docs:check`'s `decisionProblems` refuses an `Amends:` that names a decision its ADR doesn't have (each numbering form in the corpus, tested).
+- **Status:** done, 2026-10-22: [SYNC-22] allows the camera to the app's own page (ADR 171); ADR 171 amends ADR 146's decision 5 (jsQR ships) and ADR 141, both linked back; [UI-80] names Join's scanner. Guard: `docs:check`'s `decisionProblems` refuses an `Amends:` that names a decision its ADR doesn't have (each numbering form in the corpus, tested). (review F1, F4, F7 of 96c95df) The check reads every decision a clause names (lists, ranges, a bare second one, one after other words) and counts only the amended ADR's Decision section; ADR 171 amends ADR 146's decisions 3 and 5.
 - **Severity:** debt (a security spec and an accepted ADR contradict the code, and a test tagged with that spec ID asserts the opposite of its text).
 - **Evidence:**
   - `docs/spec/sync-security.md:50` ([SYNC-22]): the web build's headers "turn off the camera, microphone and location". The code says `camera=(self)` (`scripts/lib/csp.ts:40`), and the test tagged `[SYNC-22]` asserts it (`tests/integration/web-headers.test.ts:24,28`). ADR 171 decision 4 changed it, so rule 8's spec edit is missing.
@@ -28,7 +28,7 @@ This review follows [prompt.md](prompt.md), section "Scoped review". It covers 8
 - **Lesson:** lesson 2 (a contract changed in one layer). Here the layer left behind was the spec and the ADR text.
 
 #### R-231 "The camera isn't available" is also shown when the decoder fails to load, and it tells the person to change the device's settings
-- **Status:** done, 2026-10-22 (D34): `ScanEnd` tells `{ unavailable }` (the camera) from `{ failed }` (the read), with words of its own (`SCAN_FAILED`); [UI-23] and ADR 171 say so.
+- **Status:** done, 2026-10-22 (D34): `ScanEnd` tells `{ unavailable }` (the camera) from `{ failed }` (the read), with words of its own (`SCAN_FAILED`); [UI-23] and ADR 171 say so. The dialog maps each way a scan can fail to its words through an exhaustive function (`scanWords`), and the e2e test shows the read's failure words (review F5 of 96c95df).
 - **Severity:** minor.
 - **Evidence:**
   - `packages/ui/src/logic/qr-scan.ts:22`: `ScanEnd`'s `{ unavailable }` is documented as "no camera (with the browser's reason)".
@@ -55,7 +55,7 @@ This review follows [prompt.md](prompt.md), section "Scoped review". It covers 8
 - **Guard:** a test built from the catalogue: every `<button>` in a dialog component either names a `*_DIALOG_KEYS` entry or a command, or is on a reasoned list. Only a reviewer item if that is too costly.
 
 #### R-233 The app's code drawn as a picture is built by three copies of one test helper
-- **Status:** done, 2026-10-22: `codePicture` in `packages/ui/src/testing.ts`, used by `qr.test.ts`, `qr-scan.test.ts` and `tests/perf/scan.test.ts`.
+- **Status:** done, 2026-10-22: `codePicture` in `packages/ui/src/testing.ts`, used by `qr.test.ts`, `qr-scan.test.ts` and `tests/perf/scan.test.ts`. The round trip is `qr.test.ts`'s alone (review F3 of 96c95df).
 - **Severity:** minor.
 - **Evidence:** each of these turns `qrModules(...).dark` into RGBA pixels, dark on light, `scale` pixels a module, with the same nested loop:
   - `packages/ui/src/logic/qr.test.ts:7-17` (`read`);
@@ -108,7 +108,7 @@ This review follows [prompt.md](prompt.md), section "Scoped review". It covers 8
 - **Lesson:** lesson 8 (a guard built for one form).
 
 #### R-237 The user agent is still read a second time for the Safari line, and App.vue's comment says otherwise (R-214 half-fixed)
-- **Status:** done, 2026-10-22: App.vue reads the user agent once and hands it, with the platform, to `browserHost`.
+- **Status:** done, 2026-10-22: App.vue reads the user agent once and hands it, with the platform, to `browserHost`. Signature `user-agent-read-twice` (review F6 of 96c95df).
 - **Severity:** minor.
 - **Evidence:**
   - `apps/app/src/App.vue:36-37` says "the browser read once; the device's name, its keys and the Safari tab ([UI-40]) all come from it".

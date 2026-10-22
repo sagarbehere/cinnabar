@@ -5,7 +5,7 @@ import { mod } from './support/keys';
 import { queueIdle } from './support/queue';
 import { openSyncSetup } from './support/sync';
 import { settings, toast } from './support/landmarks';
-import { joinText, SCAN_UNAVAILABLE } from '../../packages/core/src/account';
+import { joinText, SCAN_FAILED, SCAN_UNAVAILABLE } from '../../packages/core/src/account';
 import { qrModules } from '../../packages/ui/src/logic/qr';
 
 // [UI-23] Setting sync up (ADR 139), by keyboard alone, on a new install. The relay is a port on this machine
@@ -100,6 +100,14 @@ test.describe('setting sync up', () => {
     await dialog(page).getByRole('button', { name: 'Scan the code' }).click();
     await expect(dialog(page).getByText(SCAN_UNAVAILABLE)).toBeVisible();
     await expect(dialog(page).getByRole('textbox', { name: 'Recovery phrase' })).toHaveValue(OTHER_ACCOUNT); // the fields stay
+
+    // The camera works but the read fails (the reader couldn't run): the scanner's own words, not the camera's (R-231).
+    await page.evaluate(camera, qrModules(joinText(OTHER_ACCOUNT, relay)).dark);
+    const getImageData = await page.evaluateHandle(() => CanvasRenderingContext2D.prototype.getImageData);
+    await page.evaluate(() => void (CanvasRenderingContext2D.prototype.getImageData = () => { throw new Error('the reader failed'); }));
+    await dialog(page).getByRole('button', { name: 'Scan the code' }).click();
+    await expect(dialog(page).getByText(SCAN_FAILED)).toBeVisible();
+    await page.evaluate((original) => void (CanvasRenderingContext2D.prototype.getImageData = original), getImageData);
 
     // A camera that shows no code: Esc, Cancel, and Enter on a focused Cancel stop the scan, let the camera go and give the phrase field back;
     // Enter while it scans joins nothing (review F1, F5 of da3f013).

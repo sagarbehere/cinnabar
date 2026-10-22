@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backLinkProblems, checkedText, decisionProblems, indexProblems, indexStatuses, pathProblems, readAdr, repoPaths } from './links';
+import { backLinkProblems, checkedText, decisionProblems, indexProblems, indexStatuses, pathProblems, readAdr, repoPaths, type AdrDoc } from './links';
 
 const adr = (number: string, status: string, header = '', where = '') =>
   readAdr(number, `# ${number}. A decision\n\n- Status: ${status}\n- Date: 2026-10-17\n${header}\n\n## Decision\n\nText.\n\n## Where this lives\n\n${where}\n\n## Sync impact\n\nNone.\n`);
@@ -87,13 +87,23 @@ describe('docs:check: the paths the docs name (Q64, ADR 133)', () => {
 });
 
 describe('the decisions an amendment names (R-230)', () => {
-  it('finds a decision the amended ADR doesn\'t have, in each form a header writes and each form an ADR numbers them', () => {
-    const plain = readAdr('146', '# 146\n\n## Decision\n\n1. **A box.**\n5. **jsQR.**\n');
-    const headed = readAdr('087', '# 087\n\n## Decision\n\n### 4. A task row\n### 6. Multi-select\n');
-    const bold = readAdr('050', '# 050\n\n**2.** Seeds.\n');
-    const amending = (header: string) => readAdr('171', `# 171\n\n- Status: accepted\n- Amends: ${header}\n`);
-    expect(decisionProblems([plain, headed, bold, amending('ADR 146 (decision 5: jsQR), ADR 087 decisions 4 and 6, ADR 050 decision 2')])).toEqual([]);
-    expect(decisionProblems([plain, headed, amending('ADR 147 (decision 2), ADR 146 (decision 6: the phone scans)')])).toEqual(["ADR 171 names ADR 146 decision 6, which ADR 146 doesn't have"]);
-    expect(decisionProblems([headed, amending('ADR 087 decisions 4 and 7')])).toEqual(["ADR 171 names ADR 087 decision 7, which ADR 087 doesn't have"]);
+  const plain = readAdr('146', '# 146\n\n## Decision\n\n1. **A box.**\n3. **The text.**\n5. **jsQR.**\n\n## Consequences\n\n7. A numbered consequence.\n');
+  const headed = readAdr('087', '# 087\n\n## Decision\n\n### 4. A task row\n### 6. Multi-select\n');
+  const bold = readAdr('050', '# 050\n\n## Decision\n\n**2.** Seeds.\n');
+  const ranged = readAdr('101', '# 101\n\n## Decision\n\n1. a\n2. b\n4. c\n5. d\n');
+  const amending = (header: string) => readAdr('171', `# 171\n\n- Status: accepted\n- Amends: ${header}\n`);
+
+  it('passes every decision each form names that the amended ADR has', () => {
+    expect(decisionProblems([plain, headed, bold, ranged, amending('ADR 146 (decisions 3 and 5: jsQR), ADR 087 decisions 4 and 6, ADR 050 decision 2, ADR 101 decisions 1–2 and 4–5')])).toEqual([]);
+    expect(decisionProblems([plain, amending('ADR 146 (its rule 1, replaced by decision 9)')])).toEqual([]); // the amending ADR's own decision 9
+  });
+
+  it('refuses a decision the amended ADR doesn\'t have, in each form the corpus writes (review F1 of 96c95df)', () => {
+    const wrong = (header: string, ...with_: AdrDoc[]) => decisionProblems([...with_, amending(header)]);
+    expect(wrong('ADR 146 (decision 6: the phone scans)', plain)).toEqual(["ADR 171 names ADR 146 decision 6, which ADR 146 doesn't have"]);
+    expect(wrong('ADR 146 decision 5, decision 9', plain)).toEqual(["ADR 171 names ADR 146 decision 9, which ADR 146 doesn't have"]);
+    expect(wrong("ADR 146 (Add a device's pages, decision 4)", plain)).toEqual(["ADR 171 names ADR 146 decision 4, which ADR 146 doesn't have"]);
+    expect(wrong('ADR 101 decisions 1–2 and 4–6', ranged)).toEqual(["ADR 171 names ADR 101 decision 6, which ADR 101 doesn't have"]);
+    expect(wrong('ADR 146 decision 7', plain)).toEqual(["ADR 171 names ADR 146 decision 7, which ADR 146 doesn't have"]); // a numbered consequence isn't a decision
   });
 });
