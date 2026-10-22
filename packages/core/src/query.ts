@@ -228,11 +228,14 @@ export type DecodedTask = TaskRow & Record<TextStoredField, string | null> & Rec
 /** A stored text, or null when what is stored isn't text. */
 export const textOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 
+/** A task's stored title as every reader reads it: text, or '' for anything else (synced and imported rows hold anything, lesson 6; R-219). */
+export const storedTitle = (row: Row): string => textOrNull(row.title) ?? '';
+
 /** R-162: the built-ins stored as text, read as text or none; the title and the stamped times, which every task has, as text. */
 function decodedText(row: Row): Record<string, string | null> {
   const out: Record<string, string | null> = {};
   for (const c of TEXT_STORED_FIELDS) out[c] = textOrNull(row[c]);
-  out.title = textOrNull(row.title) ?? '';
+  out.title = storedTitle(row);
   for (const c of STAMPED_FIELDS) out[c] = textOrNull(row[c]) ?? '';
   return out;
 }

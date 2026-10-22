@@ -5,7 +5,7 @@ import { CoreError, type CoreContext } from './context';
 import { taskPropId, taskTagId } from './ids';
 import { deleted, notDeleted, revived, taskIs, trashed } from './lifecycle';
 import { appendKey, lastReadableKey, taskPositionKey, type Position } from './ordering';
-import { allProperties, descendantIds, openBelowCte, propertyByKey, textOrNull, type PropertyDef, type Schema } from './query';
+import { allProperties, descendantIds, openBelowCte, propertyByKey, storedTitle, textOrNull, type PropertyDef, type Schema } from './query';
 import { rebasedFlags, settledOver, writtenFlags, type SettledFlags } from './move-flags';
 import { depthProblem, walkDown } from './tree';
 import { writeOptionRows } from './task-options';
@@ -96,13 +96,13 @@ export async function liveTask(ctx: CoreContext, id: string): Promise<LiveTask> 
   return row;
 }
 
-/** A live task's stored row, its status and parent read (R-162). */
-type LiveTask = Row & { status: Status; parent_id: string | null };
+/** A live task's stored row, its title, status and parent read as every reader reads them (R-162, R-219). */
+type LiveTask = Row & { title: string; status: Status; parent_id: string | null };
 
 /** `liveTask` for a caller to whom a task gone is an answer, not an error (R-151): null when it isn't live. */
 export async function liveTaskOrNull(ctx: CoreContext, id: string): Promise<LiveTask | null> {
   const [row] = await ctx.storage.query({ sql: `SELECT * FROM task WHERE id = ? AND ${taskIs('live')}`, params: [id] });
-  return row ? { ...row, status: statusOf(row.status), parent_id: textOrNull(row.parent_id) } : null;
+  return row ? { ...row, title: storedTitle(row), status: statusOf(row.status), parent_id: textOrNull(row.parent_id) } : null;
 }
 
 export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, input: NewTask): Promise<string> {
@@ -316,7 +316,7 @@ export interface TrashItem {
  * is a row of its own unless its parent is in the Trash from the same deletion.
  */
 export async function listTrash(ctx: CoreContext): Promise<TrashItem[]> {
-  const rows = await ctx.storage.query<{ id: string; title: string; deleted_at: string | null; subtasks: number }>({
+  const rows = await ctx.storage.query<Row & { id: string; subtasks: number }>({
     // Each branch's top: in the Trash, and not under a task deleted at the same time.
     sql: `WITH RECURSIVE ${walkDown('branch', `SELECT t.id AS root, t.id FROM task t LEFT JOIN task p ON p.id = t.parent_id
               WHERE ${taskIs('trash', 't')} AND NOT (p.id IS NOT NULL AND ${taskIs('trash', 'p')} AND p.deleted_at IS t.deleted_at)`,
@@ -326,7 +326,7 @@ export async function listTrash(ctx: CoreContext): Promise<TrashItem[]> {
           ORDER BY t.deleted_at DESC, t.title, t.id`,
     params: [],
   });
-  return rows.map((r) => ({ id: r.id, title: String(r.title ?? ''), deletedAt: r.deleted_at as string, subtasks: Number(r.subtasks) }));
+  return rows.map((r) => ({ id: r.id, title: storedTitle(r), deletedAt: textOrNull(r.deleted_at) ?? '', subtasks: Number(r.subtasks) }));
 }
 
 // ---------------------------------------------------------------------------

@@ -6,7 +6,7 @@ import { blankTaskRow, planViewRules } from './drop-rules';
 import { groupFieldOf, groupingOf, type GroupBy } from './grouping';
 import { loadSchema, queryTasks } from './query';
 import { inTx } from './tx';
-import { updateTaskTx } from './tasks';
+import { listTrash, updateTaskTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, readTask, type TestCore, writtenElsewhere, runOp } from './testing';
 import { dropRuleProblems } from './rule-check';
 import { revert } from './undo-rows';
@@ -399,6 +399,22 @@ describe('[VIEW-18] what a view may be grouped by', () => {
 });
 
 describe('a new view’s settings (R-68)', () => {
+  it('[VIEW-05] [UI-63] a stored title that isn\'t text reads as \'\' in the list, the Trash and Pin as view alike: never "null" (R-219, lesson 6)', async () => {
+    for (const stored of [null]) { // a number is stored as text by the column's text affinity ('5.0'), so every reader reads that
+      const t = createTestCore();
+      const [live, trashed] = [await t.task({ title: 'Plan trip' }), await t.task({ title: 'Call mum' })];
+      await writtenElsewhere(t, [
+        { table: 'task', id: live, values: { title: stored } },
+        { table: 'task', id: trashed, values: { title: stored, isDeleted: 1, deleted_at: t.ctx.clock.now() } },
+      ]);
+      const s = await t.schema();
+      expect((await queryTasks(t.ctx, s, { filter: MATCH_ALL })).find((r) => r.id === live)?.title).toBe('');
+      expect((await listTrash(t.ctx)).map((r) => r.title)).toEqual(['']);
+      // Named after the task: an empty name is refused as any view's is ([VIEW-05]), not stored as "null".
+      await expect(inTx(t.ctx, async (tx) => void (await pinTaskAsView(tx, t.ctx, s, { taskId: live, groupId: null })))).rejects.toThrow('A view needs a name.');
+    }
+  });
+
   it('[VIEW-05] [PROP-14] a view made with only a name, a filter and its pinning stores NEW_VIEW’s settings, read back as they were', async () => {
     const t = createTestCore();
     const id = await runOp(t, createView, { name: 'Plain', filter: { all: [] }, pinned: NEW_VIEW.pinned }); // [VIEW-16] a caller always says whether it is pinned

@@ -9,7 +9,7 @@ import { isLiveRow } from '../lifecycle';
 import { orderKeyProblem } from '../ordering';
 import { plural } from '../plural';
 import { parsedJson, unreadableText } from '../json';
-import { readOptions, type PropertyDef } from '../query';
+import { readOptions, storedTitle, type PropertyDef } from '../query';
 import { storedTagProblem, taskFieldProblem, valueProblem } from '../tasks';
 import { TOO_DEEP, tooDeep } from '../tree';
 import { propertyDefProblem } from './properties';
@@ -52,7 +52,7 @@ const orderKeyProblems = (row: Row): string[] => {
 /** One table's checks: each problem, said of the row it belongs to. */
 const CHECKS: Partial<Record<TableName, (row: Row, file: FileView) => string[]>> = {
   task: (row) => [...PATCHED_FIELDS.flatMap((f) => taskFieldProblem(f, (row[f] as string | null | undefined) ?? null) ?? []), ...(row.created_at == null ? ['It has no creation time.'] : []), ...orderKeyProblems(row)]
-    .map((p) => `Task “${String(row.title ?? '')}”: ${p}`), // [DATA-35] every task records when it was made
+    .map((p) => `Task “${storedTitle(row)}”: ${p}`), // [DATA-35] every task records when it was made
   task_tag: (row, file) => [storedTagProblem(String(row.tag ?? ''))].flatMap((p) => (p ? [`Tag “${String(row.tag)}” on “${file.title(row.task_id)}”: ${p}`] : [])),
   task_prop: (row, file) => {
     const read = readJson(row, 'value');
@@ -87,7 +87,7 @@ const CHECKS: Partial<Record<TableName, (row: Row, file: FileView) => string[]>>
 export function importProblems(file: ExportFile, properties: readonly PropertyDef[], tables: readonly TableName[]): string[] {
   // A task in the Trash comes back with the file too, so every task row is checked; other tables' deleted rows aren't read.
   const rows = (table: TableName) => ((file.tables[table] ?? []) as Row[]).filter((r) => table === 'task' || isLiveRow(table, r));
-  const titles = new Map(((file.tables.task ?? []) as Row[]).map((r) => [String(r.id), String(r.title ?? '')]));
+  const titles = new Map(((file.tables.task ?? []) as Row[]).map((r) => [String(r.id), storedTitle(r)]));
   const defs = new Map<string, PropertyDef>(properties.map((p) => [p.id, p]));
   // A definition whose type isn't one is reported by its own check; no value is checked against it.
   for (const r of rows('property_def').filter((d) => propertyTypeProblem(d.type) === null)) {

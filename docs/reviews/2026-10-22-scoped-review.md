@@ -74,7 +74,7 @@ Half-fixed findings of the 2026-10-20 report: R-130, R-136, R-138, R-148, R-151,
 - **Spec/ADR:** none.
 
 #### R-219 A task's title is read outside core's decode in two other ways (R-162 half-fixed, in core)
-- **Status:** open
+- **Status:** done, 2026-10-22: one reader, `storedTitle` (`query.ts`), used by `decodedText`, `LiveTask` (its `title: string`), `listTrash` (with `deleted_at` through `textOrNull`) and the import's two task names; `pinTaskAsView` names the view `task.title`. Test: `views.test.ts` (a stored null title: '' in the list and the Trash, and Pin as view refused for an empty name). A number isn't a case: the column's text affinity stores it as text.
 - **Severity:** debt.
 - **Evidence:**
   - `decodeTaskRow` reads a stored title that isn't text as `''` (`packages/core/src/query.ts`, `decodedText`).

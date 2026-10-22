@@ -162,7 +162,7 @@ export async function pinTaskAsView(tx: Tx, ctx: CoreContext, schema: Schema, in
   const { taskId, groupId } = input;
   const task = await liveTask(ctx, taskId);
   return createView(tx, ctx, schema, {
-    name: String(task.title),
+    name: task.title,
     icon: 'project',
     filter: { all: [fixedFilter('open'), { under: taskId }] },
     group_by: null,
