@@ -9,6 +9,7 @@ import { mod } from './support/keys';
 import { EMPTY_APP, expect, test } from './support/fixtures';
 import { settings, sidebar } from './support/landmarks';
 import { DEFAULT_PORTS } from './support/server';
+import { REPO_ROOT } from '../../scripts/lib/paths';
 import { tempDir, type TempDir } from '../../scripts/lib/temp-dir';
 
 // [UI-39] The web build launches offline after the first visit (ADR 147 decision 4); [UI-81] a new version waits for the person. Its own production build and
@@ -28,8 +29,8 @@ test.beforeAll(async ({ browserName }) => {
   test.setTimeout(240_000);
   out = tempDir('web');
   outDir = out.path;
-  execFileSync('npx', ['vite', 'build', '--outDir', outDir, '--emptyOutDir'], { cwd: 'apps/app', stdio: 'ignore', env: { ...process.env, NODE_ENV: 'production' } });
-  server = spawn('npx', ['vite', 'preview', '--outDir', outDir, '--port', String(PORT), '--strictPort'], { cwd: 'apps/app', stdio: 'ignore' });
+  execFileSync('npx', ['vite', 'build', '--outDir', outDir, '--emptyOutDir'], { cwd: join(REPO_ROOT, 'apps/app'), stdio: 'ignore', env: { ...process.env, NODE_ENV: 'production' } });
+  server = spawn('npx', ['vite', 'preview', '--outDir', outDir, '--port', String(PORT), '--strictPort'], { cwd: join(REPO_ROOT, 'apps/app'), stdio: 'ignore' });
   await expect.poll(() => fetch(ORIGIN).then((r) => r.ok, () => false), { timeout: 30_000 }).toBe(true);
 });
 

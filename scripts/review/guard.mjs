@@ -12,8 +12,10 @@ const REPO = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, '')
 
 /**
  * The simple commands in a shell line, each as its words with quotes removed (a quoted `|` or `;`
- * stays inside its word; an unquoted backslash is kept). Heredoc bodies are dropped; `(` (so `$(` too) and backticks
- * start a new command, and so do `$(` and a backtick inside double quotes, as the shell runs them (R-222). Each carries `scope`, the subshells it is inside (`'1/3'`), and `piped`, whether a `|` feeds it.
+ * stays inside its word; an unquoted backslash is kept). Heredoc bodies are dropped. A `(` starts a subshell's commands; a
+ * substitution, `$(` or a backtick, quoted or not, is parsed as commands of its own, and the command it sits in goes on after
+ * it with its words and quotes as they were, as the shell runs it (R-222, review F1 of ec01753). Each carries `scope`, the
+ * subshells and substitutions it is inside (`'1/3'`), and `piped`, whether a `|` feeds it.
  */
 function commands(line) {
   const text = line.replace(/<<-?\s*'?(\w+)'?[\s\S]*?\n\1\b/g, '');
@@ -24,12 +26,8 @@ function commands(line) {
   const scopes = [];
   let opened = 0;
   let piped = false;
-  /** The open `(` and backticks, innermost last: what closes each, and whether it opened inside double quotes, which resume after it. */
+  /** The open subshells and substitutions, innermost last: what closes each, and for a substitution the command it interrupts. */
   const nest = [];
-  const open = (close, quoted) => {
-    nest.push({ close, quoted });
-    scopes.push(++opened);
-  };
   const endWord = () => {
     if (word !== null) words.push(word);
     word = null;
@@ -39,37 +37,57 @@ function commands(line) {
     if (words.length) out.push(Object.assign(words, { scope: scopes.join('/'), piped }));
     words = [];
   };
+  const enter = (close, interrupted) => {
+    nest.push({ close, interrupted });
+    scopes.push(++opened);
+  };
+  const substitution = (close) => {
+    enter(close, { words, word, quote, piped });
+    words = [];
+    word = null;
+    quote = null;
+    piped = false;
+  };
+  const leave = () => {
+    endCommand();
+    const closed = nest.pop();
+    scopes.pop();
+    if (closed?.interrupted) ({ words, word, quote, piped } = closed.interrupted);
+  };
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
+    const next = text[i + 1] ?? '';
     if (quote) {
       if (ch === quote) quote = null;
-      else if (quote === '"' && ch === '\\' && /["\\$`]/.test(text[i + 1] ?? '')) word += text[++i];
-      else if (quote === '"' && (ch === '`' || (ch === '$' && text[i + 1] === '('))) {
-        endCommand();
-        quote = null;
-        piped = false;
-        if (ch === '$') i++;
-        open(ch === '`' ? '`' : ')', true);
-      } else word += ch;
+      else if (quote === '"' && ch === '\\' && /["\\$`]/.test(next)) word += text[++i];
+      else if (quote === '"' && ch === '$' && next === '(') {
+        substitution(')');
+        i++;
+      }
+      else if (quote === '"' && ch === '`') substitution('`');
+      else word += ch;
     } else if (ch === "'" || ch === '"') {
       quote = ch;
       word ??= '';
     } else if (ch === '\\') {
-      word = (word ?? '') + ch + (text[i + 1] ?? ''); // kept: an unquoted `\b` is refused too (ADR 118)
+      word = (word ?? '') + ch + next; // kept: an unquoted `\b` is refused too (ADR 118)
       i++;
-    } else if (/[;&|()`\n]/.test(ch)) {
+    } else if (ch === '$' && next === '(') {
+      substitution(')');
+      i++;
+    } else if (ch === '`') {
+      if (nest.at(-1)?.close === '`') leave();
+      else substitution('`');
+    } else if (ch === ')') {
+      if (nest.length) leave();
+      else endCommand();
+    } else if (ch === '(') {
       endCommand();
-      piped = ch === '|' && text[i + 1] !== '|' && text[i - 1] !== '|';
-      if (ch === ')' || (ch === '`' && nest.at(-1)?.close === '`')) {
-        const closed = nest.pop();
-        scopes.pop();
-        if (closed?.quoted) {
-          quote = '"';
-          word = '';
-        }
-      } else if (ch === '(' || ch === '`') open(ch === '(' ? ')' : '`', false);
-    }
-    else if (/\s/.test(ch)) endWord();
+      enter(')', null);
+    } else if (/[;&|\n]/.test(ch)) {
+      endCommand();
+      piped = ch === '|' && next !== '|' && text[i - 1] !== '|';
+    } else if (/\s/.test(ch)) endWord();
     else word = (word ?? '') + ch;
   }
   endCommand();

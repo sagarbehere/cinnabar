@@ -524,9 +524,11 @@ export const SIGNATURES: Signature[] = [
   // R-166: a yes/no git question reads the exit status in scripts/lib/git.ts, which throws on a broken repository; a key of one test in one browser is `testKey`.
   // `rev-parse --verify` that reads a sha (the remote's, review/store.ts) is a value, not a question.
   { id: 'git-question-outside-lib', pattern: /['"`]--is-ancestor['"`]|['"`]cat-file['"`],\s*['"`]-e['"`]|['"`]rev-parse['"`],\s*(?:['"`]-q['"`],\s*)?['"`]--verify['"`]|\bgit\(\[\s*['"`]show['"`][^\n]*\ballowFail\b/, scope: ['scripts/**/*.{ts,mjs}'], allowed: ['scripts/lib/git.ts', 'scripts/review/store.ts', ...CHECKER], owner: 'isAncestor / commitExists / treeExists / fileAt in scripts/lib/git.ts (R-166, R-223: `show` with allowFail reads any failure as no file)' },
-  // R-225 (R-170): a script or a test reads the repository's files from REPO_ROOT, not the working directory npm happens to start in.
-  // spec-check reads the checkout it runs in, on purpose: its CLI test runs it in a throwaway repository (D9).
-  { id: 'relative-read', pattern: /\b(?:readFileSync|existsSync|readdirSync|statSync)\(\s*['"`](?!\/)/, scope: ['scripts/**/*.{ts,mjs}', TESTS_TS], includeTests: true, allowed: ['scripts/spec-check.ts', ...CHECKER], owner: 'join(REPO_ROOT, …) with REPO_ROOT from scripts/lib/paths.ts (R-225)' },
+  // R-225 (R-170): a script or a test reads, writes, deletes and runs in the repository's files from REPO_ROOT, not the working
+  // directory npm happens to start in (a read, a write or a delete by a relative literal, a relative `cwd:`; review F2 of ec01753).
+  // spec-check reads the checkout it runs in, on purpose: its CLI test runs it in a throwaway repository (D9); guard.test.ts
+  // holds shell command lines the guard reads, not reads of its own.
+  { id: 'relative-path', pattern: /\b(?:readFileSync|existsSync|readdirSync|statSync|writeFileSync|appendFileSync|mkdirSync|rmSync|unlinkSync|renameSync)\(\s*['"`](?!\/)|\bcwd:\s*['"`](?!\/)/, scope: ['scripts/**/*.{ts,mjs}', TESTS_TS], includeTests: true, allowed: ['scripts/spec-check.ts', 'scripts/review/guard.test.ts', ...CHECKER], owner: 'join(REPO_ROOT, …) with REPO_ROOT from scripts/lib/paths.ts (R-225)' },
   { id: 'test-key-by-hand', pattern: /\$\{[\w.]*project\w*\}\|\$\{/i, scope: ['scripts/**/*.ts'], allowed: ['scripts/test-impact/runlog.ts', ...CHECKER], owner: 'testKey in scripts/test-impact/runlog.ts (R-166)' },
   // R-98: `--name-only` names only a rename's new path and quotes some paths; the helpers read `--name-status --no-renames -z`.
   { id: 'name-only-outside-lib', pattern: /['"`]--name-only['"`]/, scope: ['scripts/**/*.{ts,mjs}'], allowed: ['scripts/lib/git.ts', ...CHECKER], owner: 'changedPaths / commitPaths / changesAgainstHead in scripts/lib/git.ts (R-98)' },

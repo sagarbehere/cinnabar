@@ -133,7 +133,7 @@ Half-fixed findings of the 2026-10-20 report: R-130, R-136, R-138, R-148, R-151,
 - **Spec/ADR:** none.
 
 #### R-225 Scripts and integration tests still read files relative to the working directory (R-170 half-fixed)
-- **Status:** done, 2026-10-22: every listed read goes through `join(REPO_ROOT, …)`; signature `relative-read` (scripts and tests), `spec-check.ts` allowed by design (D9), two reasoned exceptions (a guard test's command line, the visual spec's preview build).
+- **Status:** done, 2026-10-22: every listed read goes through `join(REPO_ROOT, …)`; signature `relative-path` (scripts and tests), `spec-check.ts` allowed by design (D9), two reasoned exceptions (a guard test's command line, the visual spec's preview build).
 - **Severity:** minor.
 - **Evidence:**
   - Scripts: `scripts/deploy-web.ts:36`, `scripts/docs-links.ts:17,19`, `scripts/gen.ts:22,27-29`, `scripts/test-impact/analysis.test.ts:103`.

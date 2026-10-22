@@ -7,13 +7,15 @@
  */
 import { execFileSync } from 'node:child_process';
 import { rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { REPO_ROOT } from './lib/paths';
 import { FAVICON, WEB_ICON_SIZES } from './lib/web-manifest';
 
-const tauri = (args: string[]) => execFileSync('npx', ['tauri', 'icon', ...args], { cwd: 'apps/app', stdio: 'inherit' });
+const tauri = (args: string[]) => execFileSync('npx', ['tauri', 'icon', ...args], { cwd: join(REPO_ROOT, 'apps/app'), stdio: 'inherit' });
 
 tauri(['icon/app-icon-mac.svg', '--output', 'src-tauri/icons']);
 // It makes Android's and iOS's too, and a size the Tauri config doesn't name: the app is built for the desktop only.
-for (const extra of ['android', 'ios', '64x64.png']) rmSync(`apps/app/src-tauri/icons/${extra}`, { recursive: true, force: true });
+for (const extra of ['android', 'ios', '64x64.png']) rmSync(join(REPO_ROOT, `apps/app/src-tauri/icons/${extra}`), { recursive: true, force: true });
 tauri(['icon/app-icon-square.svg', '--output', 'public/icons', '--png', WEB_ICON_SIZES.join(',')]);
 // The PNG takes the light theme's red: `tauri icon` warns that it skips the SVG's dark-scheme style.
 tauri([`public/${FAVICON.svg}`, '--output', 'public/icons', '--png', String(FAVICON.pngSize)]);

@@ -61,7 +61,7 @@ export const isAncestor = (a: string, b: string, cwd = process.cwd()): boolean =
  */
 export function fileAt(ref: string, path: string, cwd = process.cwd()): string | null {
   if (!commitExists(ref, cwd)) return null;
-  if (!git(['ls-tree', ref, '--', path], { cwd })) return null;
+  if (!git(['ls-tree', '--full-tree', ref, '--', path], { cwd })) return null; // the path from the root, as `show ref:path` reads it
   return git(['show', `${ref}:${path}`], { cwd });
 }
 
