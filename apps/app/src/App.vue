@@ -33,7 +33,7 @@ function onFault(fault: StorageFault | null) {
 const volatile = ref(false);
 const list = ref<InstanceType<typeof TaskList>>();
 const trash = ref<InstanceType<typeof TrashScreen>>();
-// R-138: the browser read once; the device's name and its keys both come from it.
+// R-138, R-214: the browser read once; the device's name, its keys and the Safari tab ([UI-40]) all come from it.
 const thisPlatform = platformName(navigator.userAgent, navigator.maxTouchPoints);
 const platform = keyPlatform(thisPlatform);
 // [UI-61] Tooltips show each control's key, from the command registry; a control runs its command here (ADR 101).

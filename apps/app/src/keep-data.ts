@@ -11,7 +11,7 @@ export interface DataKeeping {
   safariTab: boolean;
 }
 
-/** What tells a Safari tab: the browser's user agent and touch points, and whether it runs installed. */
+/** What tells a Safari tab: whether the browser is Safari on iOS, and whether it runs installed. */
 export interface BrowserHost {
   /** Safari itself on an iPhone or iPad (`isIosSafari`, core's one reading, R-214). */
   iosSafari: boolean;

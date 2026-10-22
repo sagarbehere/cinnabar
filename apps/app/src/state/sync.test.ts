@@ -195,6 +195,7 @@ describe('two windows on one device (ADR 167)', () => {
     await one.sync.actions.removeSync();
     open();
     await pausing;
+    expect([other.state.sync.relay, other.state.sync.paused]).toEqual([null, false]); // the pause's own job follows what is kept (before the follow job runs)
     await other.idle();
     expect(await readSync(localState)).toBeNull();
     expect([other.state.sync.relay, other.state.sync.paused, b.calls.at(-1)]).toEqual([null, false, 'disconnect']);
