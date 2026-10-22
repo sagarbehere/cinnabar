@@ -10,7 +10,7 @@ _Last updated: 2026-10-22, the fifty-second session._
 |---|---|
 | 0–3 | Done; Phase 3's exit recorded 2026-10-20 (`docs/status.json` = `{"phase": 4}`). |
 | 4 — sync on: the Mac app and the browser | Done; exit recorded 2026-10-22 (`docs/status.json` = `{"phase": 5}`): `phase:exit`, `test:chaos`, and the owner's two checks by hand on build 2b0fb64. |
-| **5 — the iPhone** | **Not started: the owner asked for the plan and a way of working that avoids an 80-finding review at the exit before it starts.** |
+| **5 — the iPhone** | **Started 2026-10-22: the decisions for the owner first** (`docs/reviews/2026-10-22-phase-5-decisions.md`); R-204–R-211 are its plan (`docs/phases.md`). |
 | 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
 **Working under the owner's delegation** (2026-10-20): log each choice the decisions file (`docs/reviews/2026-10-20-decisions.md`) doesn't settle in `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D29; next D30); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's own checks.
@@ -19,7 +19,7 @@ _Last updated: 2026-10-22, the fifty-second session._
 
 ## Next
 
-1. **Before Phase 5:** the owner's answer on how Phase 5 is worked (smaller reviews during the phase rather than one at the exit; the session's proposal is in the conversation of 2026-10-22). The periodic review stays paused (ADR 065) while R-204–R-211, Phase 5's own work, are open.
+1. **Phase 5's start:** the owner answers `docs/reviews/2026-10-22-phase-5-decisions.md` (each open question with options and a recommendation, and what the phone's spec lacks); then R-210's spec pass and ADRs from the answers, the guards first (ADR 170's way of working: a scoped review every 6 units, findings by severity, each fix reviewed against its finding).
 2. **Phase 5's start:** R-210's spec pass with Q91–Q96, Q98, Q100 (Q99 answered, ADR 167), then R-204–R-211; R-211's install hint after the iPhone check (Q97 (i)).
 3. **Backlog added lately:** B-40 (`no-unnecessary-type-assertion`, ~20 older assertions first), B-41 (the strict snapshot bound let a label's colour change pass), B-42 (Evolu's query cache, with B-24's heap budget).
 4. **Sizes:** `docs/architecture.md` is at its budget again (29 KB, 6 bytes spare); `docs/process.md` too.
