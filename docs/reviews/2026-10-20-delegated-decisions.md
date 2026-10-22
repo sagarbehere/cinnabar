@@ -242,3 +242,15 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** the file was 6 bytes under its budget; the owner's row needs about 60.
 - **Picked:** the new owner joins the dragging row, and five full paths shrink to the `core/…` form `docs:check` already accepts. Nothing is removed.
 - **Why:** the same content, no budget raised; B-43's real question, where the owner map grows next, stays with the owner.
+
+## D38. Phase 5's spec pass: the details under the owner's answers
+
+- **Question:** the accepted recommendations (`docs/reviews/2026-10-22-phase-5-decisions.md`) leave numbers and forms open: the phone's width, how Back reaches iOS's gestures, a swipe's distance, the input mode's rule, what is kept when the app is hidden and for how long, the phone tests' tag.
+- **Picked:** below 600px the phone's arrangement (one token); each pushed screen a history entry, so "‹", the browser's back and the edge swipe are one action; a swipe across a third of the row; the input mode set by the last input (touch or pen hides key glyphs, a key shows them); kept text in `LocalState`, dropped after 7 days or when its task or view has gone; `@phone` in a test's title. Written as ADR 172–175 and [UI-24]–[UI-27], [UI-32], [UI-83]–[UI-91].
+- **Why:** 600px puts every phone in portrait and landscape below it and an iPad above; one history entry per screen is the only way a web app hears the edge swipe; a third of the row is iOS Mail's distance; the last input is how an iPad with a keyboard keeps its hints; 7 days matches Safari's own clearing, after which kept text is more likely stale than wanted.
+
+## D39. Q103's *Move to view…*: already *Move to…*
+
+- **Question:** Q103 (accepted) asked for a command that applies a view's rules from a picker, since the phone has no drag; its premise was that no command does.
+- **Picked:** no new command: *Move to…* already lists the views that are drop targets and applies the chosen one's rules ([CMD-11], `moveToView`, tested by `context-menu.spec.ts`), on the desktop's keyboard too. The part it lacks, the drop's preview of the changes, is B-44.
+- **Why:** a second command for the same operation is a second entry point to keep in step (lesson 7); the decision's purpose, a path on the phone and the keyboard, is met.

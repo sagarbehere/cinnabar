@@ -1,0 +1,35 @@
+# 175. The page's lifecycle: what is typed survives the app being hidden or closed
+
+- Status: accepted (by owner, 2026-10-22, in conversation: Q107 option 1 of `docs/reviews/2026-10-22-phase-5-decisions.md`, with R-211's parts that need no choice); the details below the choice (the events, what is kept and where, when it is dropped) accepted (by owner's delegation, 2026-10-20), D38
+- Date: 2026-10-22
+
+## Context
+
+iOS suspends an installed web app as soon as it is hidden, without a blur, and may end it later without another event (R-211). Today a field's draft saves on blur (`packages/ui/src/logic/draft.ts`), and the entry row's text, the quick-add sheet's and an open row edit live only in memory, so a task typed and then left by switching apps can be lost. The queue's watchdog counts wall time, so a page frozen for minutes would look like a storage fault on return; the day may have changed, and the sync connection has likely closed.
+
+## Decision
+
+1. **One owner of the page's lifecycle** in the app (a new module, `page-life`, in `apps/app/src/`), listening to `visibilitychange` and `pagehide`, and telling the store "hidden" and "shown". Nothing else listens to them.
+2. **When hidden, what is typed is kept as a blur would keep it**: a field's draft is saved (the same `end()` a blur runs); text that isn't a task yet (the entry row's, the sheet's) and an open row edit's text are kept on the device (`LocalState`, [DATA-13]: never synced), with the view and the place they belong to.
+3. **When shown, or at the next start, the kept text comes back** where it was: the sheet reopens with it, the entry row or the row editor reopens on its task with it. Kept text for a task that has gone (deleted elsewhere) or a view that has gone is dropped, and so is text older than 7 days. Once restored, or saved, or cancelled, the kept copy is removed.
+4. **The queue's watchdog counts only visible time**: a page that was hidden is never reported as a storage fault for the time it was frozen.
+5. **On shown**: today is checked, as [DATA-03] already does when the window is shown, and sync reconnects at once if it isn't *Synced* ([UI-76]), without waiting for its back-off.
+6. **Measured first** (rule 11): before building, the owner's iPhone shows which events arrive when the app is switched away from, locked, and swiped closed; the decision is built on the events that do.
+
+## Where this lives
+
+- The app's new `page-life` module (a row in `docs/architecture.md` §1, "the page's lifecycle"); the store's `hidden()`/`shown()`; `packages/core/src/local-state.ts` (a new key, `TYPING`, beside its owner); `apps/app/src/runner.ts` (the watchdog's visible time); `packages/ui/src/logic/draft.ts` (its `end()`, unchanged).
+- Spec: [UI-90] new, beside [UI-53].
+
+## Sync impact
+
+A draft saved when hidden is the same write its blur would make, through the same command. The kept text is `LocalState`, never synced, so two devices never merge it.
+
+## Consequences
+
+- Each place that holds typed text names how it is kept and restored; a new one must too (a reviewer item until a test of the catalogue can check it).
+- A crash of the app between a keystroke and hiding still loses that keystroke; keeping on every keystroke was not chosen.
+
+## Revisit if
+
+The measurement shows iOS sends neither event before it ends the app (then text is kept as it is typed).

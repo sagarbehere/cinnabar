@@ -62,8 +62,8 @@ The order of Phases 4–7 is ADR 136's. Enable sync: the relay as a per-device s
 
 ## Phase 5 — iPhone
 
-Phone layouts, quick-add parser, swipe actions, long-press drag ([UI-24]–[UI-27], [UI-32]); the storage-pressure check deferred from G3. From the 2026-10-20 review (ADR 170 decision 2): R-210 the phone's spec first, then R-204 (the shell, sizes, a phone test project), R-205–R-208 (touch: presses, long-press, selecting several, focus inside the tap), R-209 (key-, hover- and double-click-only paths, small targets) and R-211 (the page's lifecycle, storage and export on the phone).
-**Exit:** daily use on the owner's Mac, browser and iPhone for a week, without data loss. Android is not planned.
+The phone's screens, input and lifecycle ([UI-24]–[UI-27], [UI-32], [UI-83]–[UI-91]; ADR 172–175); the storage-pressure check deferred from G3. From the 2026-10-20 review (ADR 170 decision 2): R-210 the phone's spec first, then R-204 (the shell, sizes, a phone test project), R-205–R-208 (touch: presses, long-press, selecting several, focus inside the tap), R-209 (key-, hover- and double-click-only paths, small targets) and R-211 (the page's lifecycle, storage and export on the phone).
+**Exit:** daily use on the owner's Mac, browser and iPhone for a week, without data loss; the phone project's tests pass (ADR 174); and the checks by hand on the owner's iPhone, in the installed app (ADR 174 decision 5): the soft keyboard opens on every field a control focuses (R-208); a long-press menu acts on the row pressed (R-206); *Join*'s scanner reads *Add a device*'s code (ADR 171); the data is there after a force-quit and after a week away; a Safari tab and the installed app keep separate data, and Settings → Data says so (Q97); views open within the phone's budget (Q100, set from the owner's measurement). Android is not planned.
 
 ## Phase 6 — The Hermes agent
 

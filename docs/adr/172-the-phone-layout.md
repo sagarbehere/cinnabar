@@ -1,0 +1,37 @@
+# 172. The phone layout: the same components, stacked as full screens by the shell
+
+- Status: accepted (by owner, 2026-10-22, in conversation: Q91 option 1 and Part 2's table of `docs/reviews/2026-10-22-phase-5-decisions.md`, "every recommendation here is accepted"); the details below the choice (the width, the stack's history, the tokens' values) accepted (by owner's delegation, 2026-10-20), D38
+- Date: 2026-10-22
+
+## Context
+
+The web app installed on the iPhone ([UI-39], ADR 016) opens the desktop window: a 248px sidebar, the list and a 408px pane on a 390px screen. The phone's spec was five lines ([UI-24]–[UI-27], [UI-32]) written before every Phase 4 screen. The owner chose one set of components, arranged for the phone by the shell, over phone components of their own (Q91): a second copy of each screen's wiring is the duplicate-concept class that made up 15 of the last architecture review's findings (R-204).
+
+## Decision
+
+1. **One width decides the arrangement.** Below 600 CSS pixels wide the app is in its phone arrangement, at or above it in the desktop's. The number is one token (`--phone-max-width` in `packages/ui/tokens.css`), read by `packages/ui/src/logic/tokens.ts` for the shell's `matchMedia`; no component asks the width again. An iPad, or an iPhone in landscape wider than that, gets the desktop's.
+2. **On the phone, screens stack**, each full screen: the views ([UI-83]), a view's list ([UI-24]), a task ([UI-84]); Settings, Help, the Trash and the view editor as on the desktop ([UI-87]), each over the screen it was opened from. The stack is the app's screen state (`apps/app/src/state/screens.ts`, extended): the desktop's `screen` is the stack's top there, so a command that shows a screen does so on both.
+3. **Back is one action.** "‹" at a screen's top left, the browser's back and iOS's edge swipe all pop the top screen; each pushed screen adds a history entry (`history.pushState`), so the system's gestures reach the same action, and "‹" calls `history.back()`. Esc pops it too, where a keyboard is attached. Leaving the view editor with changes asks first, as [UI-67] does on the desktop.
+4. **A component's own layout follows its width** by a container query, as TaskList's rows already do at 560px ([UI-56]); never by a second component. The phone's sizes are tokens: `--row-h-phone` (46px), `--indent-phone` (16px: depth 8 at the desktop's 28px would take 224px of a 390px screen), `--hit-min` (44px), the title's phone size.
+5. **Dialogs become full-width sheets** from the bottom on the phone, with the same contents; safe-area insets keep them, the toast and the banners clear of the home indicator ([UI-88]).
+6. **Export hands its file to the share sheet** where the browser offers to share files (`navigator.canShare({ files })`), so the iPhone saves it to Files, AirDrop or Mail; elsewhere it downloads as today (Q98, [UI-91]). One owner chooses, the app's `download` host; the export's content is unchanged ([EXP-01]).
+
+## Where this lives
+
+- `packages/ui/tokens.css`, `packages/ui/src/logic/tokens.ts`: the width and the phone's tokens.
+- The shell (`packages/ui/src/components/AppShell.vue`, placed by `apps/app/src/App.vue`): which arrangement; `apps/app/src/state/screens.ts`: the stack, its history entries, Back. A new row in `docs/architecture.md` §1 when it is built ("the phone's screens and Back").
+- `apps/app/src/` (the `download` host the store is given): the share sheet or the download.
+- Spec: [UI-24] and [UI-32] rewritten; [UI-83], [UI-84], [UI-87], [UI-88] and [UI-91] new. The desktop's layout ([UI-03]–[UI-05]) is unchanged.
+
+## Sync impact
+
+None: it arranges what is drawn. The last view (`LAST_VIEW`, [DATA-13]) is this device's, as on the desktop.
+
+## Consequences
+
+- Every component must work at 390px; the stories and snapshots render it at both widths (ADR 174).
+- Code that reads `state.screen` reads the stack's top; the stack is one more state to test (store tests).
+
+## Revisit if
+
+The phone needs a screen whose content has no desktop counterpart, or an iPad's arrangement needs its own (a third width).
