@@ -44,6 +44,9 @@ export function readJoinText(text: string): { phrase: string; relay: string } | 
 /** [UI-23] ADR 171: the words beside the camera's picture while Join's scanner looks for a code. */
 export const SCAN_HINT = 'Point the camera at the code on your other device: Settings → Sync → Add a device.';
 
+/** [UI-23] ADR 171: when the scanner's read fails (its decoder didn't load or threw) though the camera worked; the fields stay (R-231). */
+export const SCAN_FAILED = 'The scanner couldn’t start. Try again, or paste the text or type the words.';
+
 /** [UI-23] ADR 171: when the scanner can't have the camera (refused, none, or the browser's error); the fields stay. */
 export const SCAN_UNAVAILABLE = 'The camera isn’t available here. Allow it in this device’s settings, or paste the text or type the words.';
 

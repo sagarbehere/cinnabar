@@ -218,3 +218,15 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** the owner chose a scanner in the app (Q96 option 1); how it is offered, what a read does, and what loads it were left open.
 - **Picked:** *Scan the code* on Join's page, only in a browser that has `getUserMedia` (not the desktop app, which shows codes); a read fills the phrase and the relay through `readJoinText` and *Join* stays the person's click (joining replaces the device's account, so it is never done by a camera alone); a code that isn't the app's is read past; jsQR, already the tests' decoder, loaded on demand; the camera allowed for `self` only, the stream stopped on a read, *Cancel*, or the dialog closing; words for a camera that can't be used in core. Not the native `BarcodeDetector`: Safari on iOS has none, and one decoder everywhere is one to test.
 - **Why:** the least that lets the owner try the camera in the installed app (ADR 171 decision 6 takes it out if it fails), with nothing a scan does that a paste doesn't.
+
+## D34. R-231: the words when the scanner itself fails
+
+- **Question:** the second scoped review's open question: what a failed read (the decoder didn't load or threw) says, now that it isn't the camera's words.
+- **Picked:** "The scanner couldn’t start. Try again, or paste the text or type the words." (`SCAN_FAILED`), a case of its own in `ScanEnd` (`{ failed }`), so the dialog can't give the camera's advice for it.
+- **Why:** the camera was allowed and working, so "allow it in this device's settings" would send the person to the wrong place; trying again is right for a chunk that failed to load (the next scan loads it again), and the other two ways always work.
+
+## D35. R-232: no key for *Scan the code*
+
+- **Question:** the review's other open question: a declared key, as *Copy* and *Export first* have (ADR 144), or none with a reason.
+- **Picked:** none; [UI-23] and ADR 171 say so: it is for a device with a camera, a phone or a tablet, held in the hand; Tab reaches it, which meets "every action has a keyboard path".
+- **Why:** a chord on a phone's dialog no one types is a key to document and test for nothing; the dialog's keys are for the actions a keyboard user takes there.

@@ -19,9 +19,9 @@ export interface BrowserHost {
   installed: boolean;
 }
 
-/** The browser's own answers, read at launch, with the platform App.vue read once (`platformName`, R-138). */
-export const browserHost = (nav: Navigator & { standalone?: boolean }, win: Pick<Window, 'matchMedia'>, platform: PlatformName): BrowserHost => ({
-  iosSafari: isIosSafari(platform, nav.userAgent), installed: nav.standalone === true || win.matchMedia('(display-mode: standalone)').matches,
+/** The browser's own answers, read at launch, from the one reading of the browser App.vue makes (its user agent and platform, R-138, R-237). */
+export const browserHost = (nav: Navigator & { standalone?: boolean }, win: Pick<Window, 'matchMedia'>, browser: { platform: PlatformName; userAgent: string }): BrowserHost => ({
+  iosSafari: isIosSafari(browser.platform, browser.userAgent), installed: nav.standalone === true || win.matchMedia('(display-mode: standalone)').matches,
 });
 
 /** [UI-40] ADR 168: an iPhone or iPad, in Safari itself (not Chrome's, Firefox's or Edge's app), not installed. */

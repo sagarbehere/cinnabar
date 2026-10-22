@@ -1,6 +1,6 @@
 # 141. The QR code for adding a device: uqr
 
-- Status: **accepted (by owner, 2026-10-18, in conversation)**: `uqr`, of the three choices shown (uqr, qrcode, leaving *Add a device* for later); amended by ADR 146 (the test's decoder, jsQR)
+- Status: **accepted (by owner, 2026-10-18, in conversation)**: `uqr`, of the three choices shown (uqr, qrcode, leaving *Add a device* for later); amended by ADR 146 (the test's decoder, jsQR) and ADR 171 (jsQR ships, as Join's scanner)
 - Date: 2026-10-18
 
 ## Context

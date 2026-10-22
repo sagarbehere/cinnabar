@@ -13,7 +13,7 @@ This review follows [prompt.md](prompt.md), section "Scoped review". It covers 8
 ## Findings
 
 #### R-230 ADR 171's spec and ADR edits stopped at [UI-23]: [SYNC-22] still says the camera is off, and ADR 146 still says jsQR never ships
-- **Status:** open
+- **Status:** done, 2026-10-22: [SYNC-22] allows the camera to the app's own page (ADR 171); ADR 171 amends ADR 146's decision 5 (jsQR ships) and ADR 141, both linked back; [UI-80] names Join's scanner. Guard: `docs:check`'s `decisionProblems` refuses an `Amends:` that names a decision its ADR doesn't have (each numbering form in the corpus, tested).
 - **Severity:** debt (a security spec and an accepted ADR contradict the code, and a test tagged with that spec ID asserts the opposite of its text).
 - **Evidence:**
   - `docs/spec/sync-security.md:50` ([SYNC-22]): the web build's headers "turn off the camera, microphone and location". The code says `camera=(self)` (`scripts/lib/csp.ts:40`), and the test tagged `[SYNC-22]` asserts it (`tests/integration/web-headers.test.ts:24,28`). ADR 171 decision 4 changed it, so rule 8's spec edit is missing.
@@ -28,7 +28,7 @@ This review follows [prompt.md](prompt.md), section "Scoped review". It covers 8
 - **Lesson:** lesson 2 (a contract changed in one layer). Here the layer left behind was the spec and the ADR text.
 
 #### R-231 "The camera isn't available" is also shown when the decoder fails to load, and it tells the person to change the device's settings
-- **Status:** open
+- **Status:** done, 2026-10-22 (D34): `ScanEnd` tells `{ unavailable }` (the camera) from `{ failed }` (the read), with words of its own (`SCAN_FAILED`); [UI-23] and ADR 171 say so.
 - **Severity:** minor.
 - **Evidence:**
   - `packages/ui/src/logic/qr-scan.ts:22`: `ScanEnd`'s `{ unavailable }` is documented as "no camera (with the browser's reason)".
@@ -43,7 +43,7 @@ This review follows [prompt.md](prompt.md), section "Scoped review". It covers 8
 - **Guard:** the type. With two variants, the dialog can't show the camera's words for a read that failed without saying so.
 
 #### R-232 *Scan the code* is the only action in the sync dialog with no declared key and no key hint
-- **Status:** open
+- **Status:** answered, 2026-10-22 (D35): no key; [UI-23] says why (a device with a camera; Tab reaches it).
 - **Severity:** minor.
 - **Evidence:**
   - `packages/ui/src/components/SyncDialog.vue:164`: a plain `@click="startScan"` button with no `<kbd>` and no `withKey` title.
@@ -55,7 +55,7 @@ This review follows [prompt.md](prompt.md), section "Scoped review". It covers 8
 - **Guard:** a test built from the catalogue: every `<button>` in a dialog component either names a `*_DIALOG_KEYS` entry or a command, or is on a reasoned list. Only a reviewer item if that is too costly.
 
 #### R-233 The app's code drawn as a picture is built by three copies of one test helper
-- **Status:** open
+- **Status:** done, 2026-10-22: `codePicture` in `packages/ui/src/testing.ts`, used by `qr.test.ts`, `qr-scan.test.ts` and `tests/perf/scan.test.ts`.
 - **Severity:** minor.
 - **Evidence:** each of these turns `qrModules(...).dark` into RGBA pixels, dark on light, `scale` pixels a module, with the same nested loop:
   - `packages/ui/src/logic/qr.test.ts:7-17` (`read`);
@@ -108,7 +108,7 @@ This review follows [prompt.md](prompt.md), section "Scoped review". It covers 8
 - **Lesson:** lesson 8 (a guard built for one form).
 
 #### R-237 The user agent is still read a second time for the Safari line, and App.vue's comment says otherwise (R-214 half-fixed)
-- **Status:** open
+- **Status:** done, 2026-10-22: App.vue reads the user agent once and hands it, with the platform, to `browserHost`.
 - **Severity:** minor.
 - **Evidence:**
   - `apps/app/src/App.vue:36-37` says "the browser read once; the device's name, its keys and the Safari tab ([UI-40]) all come from it".
@@ -144,7 +144,7 @@ This review follows [prompt.md](prompt.md), section "Scoped review". It covers 8
 - **Guard:** that test.
 
 #### R-240 [UI-50] still says "the menu is for the mouse" beside its new long-press sentence
-- **Status:** open
+- **Status:** done, 2026-10-22: [UI-50] says the menu is for the mouse and, by a long-press, touch.
 - **Severity:** minor.
 - **Evidence:** `docs/spec/ui.md:53` ([UI-50]) now says "On a touch screen a long-press does what a right-click does, on the row pressed (R-206, Q93)". The same paragraph still ends "The menu is for the mouse; every item is also reachable from the keyboard…". [UI-57] and [UI-63] got their long-press clauses without that contradiction.
 - **Canonical:** "The menu is for the pointer and touch; every item is also reachable from the keyboard…" (or drop the clause).

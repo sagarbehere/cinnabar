@@ -142,7 +142,7 @@
 | [138](138-typed-command-arguments-and-changed-patches.md) | Typed command arguments, then patches only a diff can make (`Changed<T>`) | accepted; amended 2026-10-20 (Q69) |
 | [139](139-sync-is-set-up-in-a-dialog.md) | Sync is set up in a dialog, not a first-launch flow | accepted; decision 3 amended by 140 |
 | [140](140-where-the-recovery-phrase-is-kept.md) | Where the recovery phrase is kept, and what joining leaves behind | accepted; amended by 160 |
-| [141](141-the-qr-code-library.md) | The QR code for adding a device: uqr | accepted; amended by 146 |
+| [141](141-the-qr-code-library.md) | The QR code for adding a device: uqr | accepted; amended by 146; amended by 171 |
 | [142](142-a-refused-relay-reads-as-unreachable.md) | A refused account and an unreachable relay are one status, for now | accepted; amended by 143 |
 | [143](143-how-the-sync-status-shows.md) | How the sync status shows: quiet when well, one status for every lost connection | accepted; amended by 145 |
 | [144](144-copying-is-a-key-not-a-command.md) | Copying to the clipboard is a declared key and a button, not a palette command | accepted |

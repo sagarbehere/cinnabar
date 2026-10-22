@@ -9,12 +9,12 @@ describe('a Safari tab on an iPhone or iPad (ADR 168)', () => {
   it('[UI-40] is read from the navigator: Safari by core\'s isIosSafari, installed by navigator.standalone or the standalone display mode', () => {
     const nav = (userAgent: string, standalone?: boolean) => ({ userAgent, maxTouchPoints: 5, ...(standalone === undefined ? {} : { standalone }) }) as Navigator & { standalone?: boolean };
     const display = (standalone: boolean) => ({ matchMedia: (q: string) => ({ matches: standalone && q === '(display-mode: standalone)' }) as MediaQueryList });
-    expect(browserHost(nav(IPHONE_SAFARI), display(false), 'iPhone')).toEqual({ iosSafari: true, installed: false });
-    expect(browserHost(nav(IPAD_DESKTOP), display(false), 'iPad').iosSafari).toBe(true);
-    expect(browserHost(nav(IPHONE_CHROME), display(false), 'iPhone').iosSafari).toBe(false);
-    expect(browserHost(nav(IPAD_DESKTOP), display(false), 'Mac').iosSafari).toBe(false);
-    expect(browserHost(nav(IPHONE_SAFARI, true), display(false), 'iPhone').installed).toBe(true);
-    expect(browserHost(nav(IPHONE_SAFARI), display(true), 'iPhone').installed).toBe(true);
+    expect(browserHost(nav(IPHONE_SAFARI), display(false), { platform: 'iPhone', userAgent: IPHONE_SAFARI })).toEqual({ iosSafari: true, installed: false });
+    expect(browserHost(nav(IPAD_DESKTOP), display(false), { platform: 'iPad', userAgent: IPAD_DESKTOP }).iosSafari).toBe(true);
+    expect(browserHost(nav(IPHONE_CHROME), display(false), { platform: 'iPhone', userAgent: IPHONE_CHROME }).iosSafari).toBe(false);
+    expect(browserHost(nav(IPAD_DESKTOP), display(false), { platform: 'Mac', userAgent: IPAD_DESKTOP }).iosSafari).toBe(false);
+    expect(browserHost(nav(IPHONE_SAFARI, true), display(false), { platform: 'iPhone', userAgent: IPHONE_SAFARI }).installed).toBe(true);
+    expect(browserHost(nav(IPHONE_SAFARI), display(true), { platform: 'iPhone', userAgent: IPHONE_SAFARI }).installed).toBe(true);
   });
 
   it('[UI-40] is Safari, not installed: the app on the Home Screen isn\'t one', () => {

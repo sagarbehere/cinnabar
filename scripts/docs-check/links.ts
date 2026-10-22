@@ -56,6 +56,29 @@ export function backLinkProblems(adrs: readonly AdrDoc[], index: ReadonlyMap<str
   return problems;
 }
 
+/**
+ * Every decision an ADR's `Amends:` lines name ("ADR 146 decision 5", "ADR 147 (decision 2's …", "decisions 3 and 4") that the
+ * named ADR doesn't have: its decisions are numbered at a line's start, plain, bold or as a heading (`5.`, `**5.**`, `**5. …`, `### 5.`;
+ * R-230: ADR 171 named ADR 146's decision 6, of five).
+ */
+export function decisionProblems(adrs: readonly AdrDoc[]): string[] {
+  const byNumber = new Map(adrs.map((a) => [a.number, a.text]));
+  return adrs.flatMap((a) =>
+    amendedDecisions(a.text)
+      .filter(({ adr, decision }) => byNumber.has(adr) && !hasDecision(byNumber.get(adr) as string, decision))
+      .map(({ adr, decision }) => `ADR ${a.number} names ADR ${adr} decision ${decision}, which ADR ${adr} doesn't have`));
+}
+
+/** Each (ADR, decision) an ADR's `Amends:` lines name. */
+function amendedDecisions(text: string): { adr: string; decision: string }[] {
+  const lines = text.match(/^- Amends: .*$/gm) ?? [];
+  return lines.flatMap((line) => [...line.matchAll(/ADR (\d{3})(?:'s)?\s*\(?(?:"[^"]*":\s*)?decisions? (\d+)(?:\s*(?:and|,|–)\s*(\d+))?/g)]
+    .flatMap((m) => [m[2], m[3]].filter((k): k is string => k !== undefined).map((decision) => ({ adr: m[1] as string, decision }))));
+}
+
+/** Whether an ADR's text numbers a decision `k` at a line's start: `5.`, `**5.**`, `**5. …`, `### 5.`. */
+const hasDecision = (text: string, k: string): boolean => new RegExp(`^(?:#+ |\\*\\*)?${k}\\.(?:\\*\\*)? `, 'm').test(text);
+
 /** Every ADR the index has no row for. */
 export const indexProblems = (adrs: readonly AdrDoc[], index: ReadonlyMap<string, string>): string[] =>
   adrs.filter((a) => !index.has(a.number)).map((a) => `the index (docs/adr/README.md) has no row for ADR ${a.number}`);

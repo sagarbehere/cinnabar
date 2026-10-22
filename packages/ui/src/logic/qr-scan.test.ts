@@ -1,24 +1,11 @@
 import { joinText, readJoinText } from '@cinnabar/core';
 import { describe, expect, it, vi } from 'vitest';
-import { qrModules } from './qr';
 import { readCode, scanCamera, type CameraHost, type Picture, type ScanVideo } from './qr-scan';
 import { SCAN_EVERY_MS } from './timing';
+import { codePicture } from '../testing';
 
 const PHRASE = 'abandon ability able about above absent absorb abstract absurd abuse access accident account accuse achieve acid acoustic acquire across act action actor actress actual';
 
-/** A code drawn as a camera would see it: dark modules on a light ground, `scale` pixels each. */
-function pictureOf(text: string, scale = 4): Picture {
-  const { dark } = qrModules(text);
-  const side = dark.length * scale;
-  const data = new Uint8ClampedArray(side * side * 4);
-  for (let y = 0; y < side; y++) {
-    for (let x = 0; x < side; x++) {
-      const v = dark[Math.floor(y / scale)]![Math.floor(x / scale)] ? 0 : 255;
-      data.set([v, v, v, 255], (y * side + x) * 4);
-    }
-  }
-  return { data, width: side, height: side };
-}
 
 /** A camera that shows `pictures` in turn (the last one stays), with frames run by the test (`tick`). */
 function fakeCamera(pictures: (Picture | null)[], o: { refuse?: unknown; pictureFails?: boolean } = {}) {
@@ -56,13 +43,13 @@ const wantsJoin = (text: string) => readJoinText(text) !== null;
 describe('scanning Add a device’s code (ADR 171)', () => {
   it('[UI-23] reads the text a code holds; a picture without one reads as none', async () => {
     const text = joinText(PHRASE, 'wss://sync.example.com');
-    expect(await readCode(pictureOf(text))).toBe(text);
+    expect(await readCode(codePicture(text))).toBe(text);
     expect(await readCode({ data: new Uint8ClampedArray(64 * 64 * 4).fill(255), width: 64, height: 64 })).toBeNull();
   });
 
   it('[UI-23] shows the camera until a code Join can use: another app’s is read past; then the camera is let go', async () => {
     const join = joinText(PHRASE, 'wss://sync.example.com');
-    const c = fakeCamera([null, pictureOf('https://example.com/not-ours'), pictureOf(join)]);
+    const c = fakeCamera([null, codePicture('https://example.com/not-ours'), codePicture(join)]);
     const scan = scanCamera(c.video, wantsJoin, c.host);
     for (let i = 0; i < 4; i++) await c.tick();
     expect(await scan.ended).toEqual({ read: join });
@@ -94,7 +81,7 @@ describe('scanning Add a device’s code (ADR 171)', () => {
     const failing = fakeCamera([null], { pictureFails: true });
     const scan = scanCamera(failing.video, wantsJoin, failing.host);
     await failing.tick();
-    expect(await scan.ended).toEqual({ unavailable: expect.any(Error) });
+    expect(await scan.ended).toEqual({ failed: expect.any(Error) });
     expect(failing.stop).toHaveBeenCalledTimes(1);
     const taken = fakeCamera([null]);
     const other = scanCamera(taken.video, wantsJoin, taken.host);

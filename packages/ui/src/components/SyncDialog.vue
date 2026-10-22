@@ -3,7 +3,7 @@
 // page's main action and Esc goes back a page (closing from the first), through its declared keys; the store decides
 // the pages and runs the commands, and holds the error a page shows. The drafts are this dialog's own.
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
-import { joinReplacesText, PHRASE_WARNING, readJoinText, SCAN_HINT, SCAN_UNAVAILABLE, SYNC_DIALOG_KEYS } from '@cinnabar/core';
+import { joinReplacesText, PHRASE_WARNING, readJoinText, SCAN_FAILED, SCAN_HINT, SCAN_UNAVAILABLE, SYNC_DIALOG_KEYS } from '@cinnabar/core';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useCommand, useKeyText, withKey } from '../logic/key-hints';
 import { bindKeys, enterRunsDefault, useKeymap } from '../logic/keymap';
@@ -63,7 +63,7 @@ async function startScan() {
   if (typeof end === 'object' && 'read' in end) {
     const read = readJoinText(end.read);
     if (read) [typedPhrase.value, relay.value] = [read.phrase, read.relay];
-  } else if (typeof end === 'object') scanProblem.value = SCAN_UNAVAILABLE; // the browser's reason isn't the person's to read
+  } else if (typeof end === 'object') scanProblem.value = 'failed' in end ? SCAN_FAILED : SCAN_UNAVAILABLE; // the browser's reason isn't the person's to read
   await nextTick(); // the fields are back on the page
   if (typeof end === 'object' && 'read' in end) mainButton.value?.focus();
   else phraseField.value?.focus();

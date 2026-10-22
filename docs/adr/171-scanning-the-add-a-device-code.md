@@ -2,7 +2,7 @@
 
 - Status: accepted (by owner, 2026-10-22, in conversation: Q96 option 1, "a scanner in the app", then "go ahead with R-206 first, then the scanner"; to be tried in the installed app, and taken out if its camera fails there); the details below the choice accepted (by owner's delegation, 2026-10-20), D33
 - Date: 2026-10-22
-- Amends: ADR 147 (decision 2's `Permissions-Policy`: the camera for the app's own origin), ADR 146 (decision 6: the phone scans the code in Phase 5)
+- Amends: ADR 147 (decision 2's `Permissions-Policy`: the camera for the app's own origin), ADR 146 (decision 5: jsQR, a dependency of `packages/ui` that ships, loaded only when Join scans), ADR 141 (the decoder ships)
 
 ## Context
 
@@ -14,7 +14,7 @@
 2. **A code read fills Join's fields**: the phrase and the relay, read by `readJoinText` (core, the reader the pasted text goes through), and the page shows them; *Join* (or *Join and replace*) stays the person's click. A code that isn't one this app made is read past: the scanner keeps looking.
 3. **The decoder is jsQR** (ADR 141 already decodes the app's codes with it in tests), moved to a dependency of `packages/ui` and loaded only when *Scan the code* is pressed, so the app's first load doesn't carry it.
 4. **The camera is allowed for the app's own origin**: `Permissions-Policy: camera=(self), microphone=(), geolocation=()` on the web host and the preview server; no other origin, no frame, gets it. The stream stops when the code is read, at *Cancel*, and when the dialog closes or leaves Join's page.
-5. **When the camera can't be used** (refused, none, or the browser's error), the page says so in words core holds ("The camera isn't available here. Allow it in this device's settings, or paste the text or type the words."), and the fields stay as they were.
+5. **When the camera can't be used** (refused, none, or the browser's error), the page says so in words core holds ("The camera isn't available here. Allow it in this device's settings, or paste the text or type the words."), and the fields stay as they were; a read that fails (the decoder didn't load, or threw) says "The scanner couldn’t start. Try again, or paste the text or type the words.", since the camera worked (R-231).
 6. **Taken out if it fails on the iPhone**: if the installed app can't get the camera, the button and the policy change go (Q96 option 2: paste stays), in one commit that says why.
 
 ## Where this lives

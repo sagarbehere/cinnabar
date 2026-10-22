@@ -6,7 +6,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { budgetProblems, WHOLE_DOCS } from './docs-check/budget';
-import { backLinkProblems, checkedText, indexProblems, indexStatuses, pathProblems, readAdr } from './docs-check/links';
+import { backLinkProblems, checkedText, decisionProblems, indexProblems, indexStatuses, pathProblems, readAdr } from './docs-check/links';
 import { filesAt, ownerProblems, ownerRows } from './docs-check/owners';
 import { git } from './lib/git';
 import { readSources, REPO_ROOT } from './lib/paths';
@@ -21,6 +21,7 @@ const commandIds = new Set([...readFileSync(inRepo('packages/core/src/commands/a
 const problems = [
   ...indexProblems(adrs, index),
   ...backLinkProblems(adrs, index),
+  ...decisionProblems(adrs),
   ...pathProblems(
     checkedText(architecture, adrs, WHOLE_DOCS.filter((p) => existsSync(inRepo(p))).map((p) => ({ source: p, text: readFileSync(inRepo(p), 'utf8') }))),
     (p) => existsSync(inRepo(p)),

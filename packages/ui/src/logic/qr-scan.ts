@@ -18,8 +18,11 @@ export interface CameraHost {
   picture: (video: HTMLVideoElement) => Picture | null;
 }
 
-/** How a scan ended: a code it was asked for, stopped (Cancel, the dialog closed), or no camera (with the browser's reason). */
-export type ScanEnd = { read: string } | 'stopped' | { unavailable: unknown };
+/**
+ * How a scan ended: a code it was asked for; stopped (Cancel, the dialog closed); no camera (refused, none, or it ended; with the
+ * browser's reason); or a read that failed (the decoder didn't load or threw; R-231: not the camera's fault, so not its words).
+ */
+export type ScanEnd = { read: string } | 'stopped' | { unavailable: unknown } | { failed: unknown };
 
 type Decode = (data: Uint8ClampedArray, width: number, height: number, options: { inversionAttempts: 'dontInvert' }) => { data: string } | null;
 let decoder: Promise<Decode> | null = null;
@@ -75,7 +78,7 @@ export function scanCamera(video: ScanVideo, wanted: (text: string) => boolean, 
     handle = host.frame(next);
   };
   // A read that fails (the decoder's chunk didn't load, or it threw) ends the scan: the camera isn't left on reading nothing.
-  const next = (now: number) => void look(now).catch((reason: unknown) => end({ unavailable: reason }));
+  const next = (now: number) => void look(now).catch((reason: unknown) => end({ failed: reason }));
   host.open().then(
     async (opened) => {
       if (finished) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backLinkProblems, checkedText, indexProblems, indexStatuses, pathProblems, readAdr, repoPaths } from './links';
+import { backLinkProblems, checkedText, decisionProblems, indexProblems, indexStatuses, pathProblems, readAdr, repoPaths } from './links';
 
 const adr = (number: string, status: string, header = '', where = '') =>
   readAdr(number, `# ${number}. A decision\n\n- Status: ${status}\n- Date: 2026-10-17\n${header}\n\n## Decision\n\nText.\n\n## Where this lives\n\n${where}\n\n## Sync impact\n\nNone.\n`);
@@ -83,5 +83,17 @@ describe('docs:check: the paths the docs name (Q64, ADR 133)', () => {
     // However its acceptance is written: in bold, or after a few words (review F1 of b17f0d9).
     const written = [adr('104', '**accepted (by owner, 2026-10-17)**', '', '`packages/bold.ts`'), adr('105', 'the guard is **accepted (by owner)**; the rest proposed', '', '`packages/later.ts`')];
     expect(pathProblems(checkedText('', written), () => false)).toEqual(["ADR 104 names `packages/bold.ts`, which doesn't exist", "ADR 105 names `packages/later.ts`, which doesn't exist"]);
+  });
+});
+
+describe('the decisions an amendment names (R-230)', () => {
+  it('finds a decision the amended ADR doesn\'t have, in each form a header writes and each form an ADR numbers them', () => {
+    const plain = readAdr('146', '# 146\n\n## Decision\n\n1. **A box.**\n5. **jsQR.**\n');
+    const headed = readAdr('087', '# 087\n\n## Decision\n\n### 4. A task row\n### 6. Multi-select\n');
+    const bold = readAdr('050', '# 050\n\n**2.** Seeds.\n');
+    const amending = (header: string) => readAdr('171', `# 171\n\n- Status: accepted\n- Amends: ${header}\n`);
+    expect(decisionProblems([plain, headed, bold, amending('ADR 146 (decision 5: jsQR), ADR 087 decisions 4 and 6, ADR 050 decision 2')])).toEqual([]);
+    expect(decisionProblems([plain, headed, amending('ADR 147 (decision 2), ADR 146 (decision 6: the phone scans)')])).toEqual(["ADR 171 names ADR 146 decision 6, which ADR 146 doesn't have"]);
+    expect(decisionProblems([headed, amending('ADR 087 decisions 4 and 7')])).toEqual(["ADR 171 names ADR 087 decision 7, which ADR 087 doesn't have"]);
   });
 });

@@ -1,9 +1,9 @@
 import { arch, platform } from 'node:os';
 import { describe, expect, it } from 'vitest';
 import { joinText } from '../../packages/core/src/account';
-import { qrModules } from '../../packages/ui/src/logic/qr';
 import { readCode, type Picture } from '../../packages/ui/src/logic/qr-scan';
 import { SCAN_EVERY_MS, SCAN_PICTURE_MAX_PX } from '../../packages/ui/src/logic/timing';
+import { codePicture } from '../../packages/ui/src/testing';
 
 // [UI-23] ADR 171: a read of the largest picture the scanner reads fits between its reads with room to spare, on an M-series
 // Mac (a phone is a few times slower), for a frame without a code (most of them) and one with. Measured alone, as every
@@ -12,20 +12,10 @@ const onAppleSilicon = platform() === 'darwin' && arch() === 'arm64';
 const WIDTH = SCAN_PICTURE_MAX_PX;
 const HEIGHT = (SCAN_PICTURE_MAX_PX * 3) / 4;
 
-/** A light picture of the scanner's largest size, with the app's code drawn on it (`withCode`) as a screen shows it, or none. */
-function picture(withCode: boolean): Picture {
-  const data = new Uint8ClampedArray(WIDTH * HEIGHT * 4).fill(255);
-  if (withCode) {
-    const { dark } = qrModules(joinText(`${'abandon '.repeat(23)}art`, 'wss://sync.example.com'));
-    const scale = 6;
-    for (let y = 0; y < dark.length * scale; y++) {
-      for (let x = 0; x < dark.length * scale; x++) {
-        if (dark[Math.floor(y / scale)]![Math.floor(x / scale)]) data.set([0, 0, 0, 255], ((y + 50) * WIDTH + x + 200) * 4);
-      }
-    }
-  }
-  return { data, width: WIDTH, height: HEIGHT };
-}
+/** A light picture of the scanner's largest size, with the app's code on it (`withCode`) as a screen shows it, or none. */
+const picture = (withCode: boolean): Picture =>
+  withCode ? codePicture(joinText(`${'abandon '.repeat(23)}art`, 'wss://sync.example.com'), { scale: 6, size: { width: WIDTH, height: HEIGHT }, at: { x: 200, y: 50 } })
+    : { data: new Uint8ClampedArray(WIDTH * HEIGHT * 4).fill(255), width: WIDTH, height: HEIGHT };
 
 async function msPerRead(p: Picture, runs = 10): Promise<number> {
   await readCode(p); // the decoder loaded

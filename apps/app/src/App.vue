@@ -34,7 +34,8 @@ const volatile = ref(false);
 const list = ref<InstanceType<typeof TaskList>>();
 const trash = ref<InstanceType<typeof TrashScreen>>();
 // R-138, R-214: the browser read once; the device's name, its keys and the Safari tab ([UI-40]) all come from it.
-const thisPlatform = platformName(navigator.userAgent, navigator.maxTouchPoints);
+const userAgent = navigator.userAgent;
+const thisPlatform = platformName(userAgent, navigator.maxTouchPoints);
 // [UI-23] ADR 171: Join's scanner, in a browser that offers a camera; the desktop app shows codes, it doesn't scan them.
 const camera = !isTauri && typeof navigator.mediaDevices?.getUserMedia === 'function' ? browserCamera(window) : null;
 const platform = keyPlatform(thisPlatform);
@@ -102,7 +103,7 @@ onMounted(async () => {
     store.value = await createAppStore({
       account: syncAccount(opened, phrases, { copy: (text) => navigator.clipboard.writeText(text), reload: () => location.reload() }), // [UI-23]
       updates: props.updates, // [UI-81]
-      keeping: isTauri || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions, browserHost(navigator, window, thisPlatform)), // [UI-40] ADR 148, ADR 168
+      keeping: isTauri || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions, browserHost(navigator, window, { platform: thisPlatform, userAgent })), // [UI-40] ADR 148, ADR 168
       storage: opened.adapter, localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, download, onFault,
       textFocused: () => isTextField(document.activeElement), timings: devTimings(), watchDay: (newDay) => watchToday(clock, newDay), exposeQueue: exposeQueueHold,
     });
