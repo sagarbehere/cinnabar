@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { pressedOutside } from './press-outside';
+import { outsidePresses, pressedOutside } from './press-outside';
 
 // An element as the check reads it: its own name and the classes it sits in.
 const el = (name: string, inClasses: string[] = []) => ({ name, closest: (selector: string) => (inClasses.some((c) => selector === `.${c}`) ? {} : null) });
-const inEditor = (e: { name: string }) => e.name === 'editor';
+type El = ReturnType<typeof el>;
+const inEditor = (e: El) => e.name === 'editor';
+
+function presses() {
+  const ends: number[] = [];
+  return { ends, p: outsidePresses<El>(inEditor, () => void ends.push(1)) };
+}
 
 describe('a press outside an edit in the list', () => {
   it('[CMD-44] [CMD-27] a press elsewhere, empty space included, is outside; one in the edit or on its completion list isn’t', () => {
@@ -11,6 +17,35 @@ describe('a press outside an edit in the list', () => {
     expect(pressedOutside(el('another row'), inEditor)).toBe(true);
     expect(pressedOutside(el('editor'), inEditor)).toBe(false);
     expect(pressedOutside(el('a completion', ['qe-list']), inEditor)).toBe(false); // teleported to the body
-    expect(pressedOutside<ReturnType<typeof el>>(null, inEditor)).toBe(false);
+    expect(pressedOutside<El>(null, inEditor)).toBe(false);
+  });
+
+  it('[CMD-44] a mouse press outside ends the edit as it goes down; one inside doesn’t', () => {
+    const { ends, p } = presses();
+    p.down({ pointerType: 'mouse', target: el('editor') });
+    expect(ends).toEqual([]);
+    p.down({ pointerType: 'mouse', target: el('another row') });
+    expect(ends).toEqual([1]);
+  });
+
+  it('[CMD-44] a finger’s or a pen’s press outside ends it when it lifts; one that scrolls (pointercancel, R-205) keeps the edit', () => {
+    for (const pointerType of ['touch', 'pen']) {
+      const { ends, p } = presses();
+      p.down({ pointerType, target: el('empty space') });
+      expect(ends).toEqual([]);
+      p.up();
+      expect(ends).toEqual([1]);
+
+      const scrolled = presses();
+      scrolled.p.down({ pointerType, target: el('another row') });
+      scrolled.p.cancel();
+      scrolled.p.up(); // a later lift, of another press
+      expect(scrolled.ends).toEqual([]);
+
+      const insideFirst = presses();
+      insideFirst.p.down({ pointerType, target: el('editor') });
+      insideFirst.p.up();
+      expect(insideFirst.ends).toEqual([]);
+    }
   });
 });

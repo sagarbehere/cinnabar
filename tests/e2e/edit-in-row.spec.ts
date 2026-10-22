@@ -8,7 +8,7 @@ import { row, taskPane } from './support/rows';
 import { doubleClickMs, pastDoubleClick } from './support/timing';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 import { screenTitle } from './support/landmarks';
-import { tap } from './support/touch';
+import { pressThat, tap } from './support/touch';
 
 const editor = (page: Page) => page.getByRole('tree').getByRole('combobox', { name: 'Title' });
 const own = (page: Page) => page.locator('.qe-own-tint');
@@ -232,10 +232,12 @@ test.describe('saving and cancelling', () => {
     await expect(row(page, 'Pay property tax')).toBeVisible();
   });
 
-  test('[CMD-44] on a touch screen a tap on empty space, which moves no focus on iOS, saves', async ({ app: page }) => {
+  test('[CMD-44] on a touch screen a tap on empty space, which moves no focus on iOS, saves; a press that scrolls keeps editing', async ({ app: page }) => {
     await editWithEnter(page, 'Pay property tax');
     await page.keyboard.press('ArrowRight');
     await page.keyboard.type(' #money');
+    await pressThat(row(page, 'Send invoice'), 'scrolls');
+    await expect(editor(page)).toBeFocused();
     await tap(screenTitle(page));
     await expect(editor(page)).toHaveCount(0);
     await expect.poll(async () => (await storedTask(page, 'Pay property tax'))?.tags).toEqual(['admin', 'money']);

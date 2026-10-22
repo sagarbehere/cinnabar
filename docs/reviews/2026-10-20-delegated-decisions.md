@@ -234,7 +234,7 @@ Asked and answered in conversation before the delegation (not repeated below): A
 ## D36. The iPhone's row editor: which fields close on a press elsewhere
 
 - **Question:** iOS sends no blur at a tap on empty space, so every field that ends on blur stays open there. Fix every such field with one rule for touch, or only the ones the spec promises close on a click elsewhere?
-- **Picked:** the promised ones, through one owner (`packages/ui/src/logic/press-outside.ts`): the entry row ([CMD-27]), which already worked this way, and the row editor ([CMD-44]). The pane's and Settings' fields save on blur, which the iOS keyboard's *Done* gives; the phone's detail screen is the Phase 5 spec pass's ([UI-24]).
+- **Picked:** the promised ones, through one owner (`packages/ui/src/logic/press-outside.ts`): the entry row ([CMD-27]), which already worked this way, and the row editor ([CMD-44]). The pane's and Settings' fields save on blur, which the iOS keyboard's *Done* gives; the phone's detail screen is the Phase 5 spec pass's ([UI-24]). A touch press ends the edit when it lifts, so scrolling the list keeps it (review F1 of a2cf69f).
 - **Why:** a blur on every touch press would also blur a picker's or a calendar's field before its own press acts, a change to every field to fix two; the spec names only these two.
 
 ## D37. Room in `docs/architecture.md` for the new owner (B-43 still the owner's)
