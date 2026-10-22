@@ -19,8 +19,8 @@
 
 ## Where this lives
 
-- `packages/ui/src/logic/qr-scan.ts`: `readCode(pixels, width, height)` (the jsQR call, the one place the decoder is named), and `scanCamera(video, onText, host)`: the stream, the frame loop on the window's animation frames, and `stop()`; the host (`navigator.mediaDevices`, the canvas) injected, so the logic is tested with a fake.
-- `packages/ui/src/components/SyncDialog.vue`: the button, the camera's view, *Cancel*; `canScan` from the app (`apps/app/src/App.vue`: not Tauri, and `getUserMedia` present).
+- `packages/ui/src/logic/qr-scan.ts`: `readCode(picture)` (the jsQR call, the one place the decoder is named; dark on light only, as the app draws its codes), `scanCamera(video, wanted, host)`: the stream, the frame loop on the window's animation frames, and `stop()`, the camera let go however it ends (a read, *Cancel*, a failed read, the camera taken away); and `browserCamera(window)`, the host, injected so the logic is tested with a fake.
+- `packages/ui/src/components/SyncDialog.vue`: the button, the camera's view, *Cancel* (Esc; Enter does nothing while it scans); its `camera` from the app (`apps/app/src/App.vue`: not Tauri, and `getUserMedia` present).
 - `packages/core/src/account.ts`: the scanner's words beside `joinText` and `readJoinText`.
 - `scripts/lib/csp.ts`: `webHeaders`' `Permissions-Policy`; `tests/integration/web-headers.test.ts`.
 - Spec: [UI-23] (Join's page), [UI-80] (the code is scanned by *Join*'s scanner).
@@ -33,7 +33,7 @@ None: it fills two fields; *Join* is unchanged.
 
 - The iPhone joins by pointing it at the Mac's screen; paste and typing stay.
 - One more permission the web app can ask for, for its own origin only.
-- jsQR (about 40 KB minified) is fetched only by a device that scans.
+- jsQR (131 KB minified, 47 KB gzipped, its own chunk) is fetched only by a device that scans; the service worker precaches it, so the installed app scans offline.
 
 ## Revisit if
 

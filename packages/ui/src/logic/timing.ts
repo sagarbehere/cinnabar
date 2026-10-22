@@ -38,10 +38,12 @@ export const timerNow = (): number => Date.now();
  */
 export const QUEUE_WATCHDOG_MS = 10_000;
 
-/** [UI-23] ADR 171: how often the scanner reads the camera's picture for a code (a read takes a few ms on a phone). */
+/** [UI-23] ADR 171: how often the scanner reads the camera's picture for a code (a read of an 800 × 600 picture: see qr-scan.test.ts). */
 export const SCAN_EVERY_MS = 150;
 /** The widest picture the scanner reads, in pixels: a phone's camera picture scaled down, enough for a code on a screen. */
 export const SCAN_PICTURE_MAX_PX = 800;
+/** The camera's width the scanner asks for, in pixels: a code on another device's screen stays sharp at it. */
+export const SCAN_CAMERA_IDEAL_PX = 1280;
 
 /** [UI-72] How long a toast stays, and how long it stays again once the pointer and focus have left it (Q9, ADR 060). */
 export const TOAST_MS = 6_000;

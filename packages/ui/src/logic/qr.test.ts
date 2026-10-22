@@ -1,10 +1,10 @@
 import { joinText } from '@cinnabar/core';
-import jsQR from 'jsqr';
 import { describe, expect, it } from 'vitest';
 import { qrModules } from './qr';
+import { readCode } from './qr-scan';
 
-/** The code drawn as pixels, `scale` to a module, dark on light, as a camera would see it (ADR 141: decoded back). */
-function read(dark: boolean[][], scale = 4): string | undefined {
+/** The code drawn as pixels, `scale` to a module, dark on light, as a camera would see it (ADR 141: decoded back by the scanner's reader, ADR 171). */
+function read(dark: boolean[][], scale = 4): Promise<string | null> {
   const side = dark.length * scale;
   const pixels = new Uint8ClampedArray(side * side * 4);
   for (let y = 0; y < side; y++) {
@@ -13,17 +13,17 @@ function read(dark: boolean[][], scale = 4): string | undefined {
       pixels.set([value, value, value, 255], (y * side + x) * 4);
     }
   }
-  return jsQR(pixels, side, side)?.data;
+  return readCode({ data: pixels, width: side, height: side });
 }
 
 const PHRASE = 'abandon ability able about above absent absorb abstract absurd abuse access accident account accuse achieve acid acoustic acquire across act action actor actress actual';
 
 describe('the Add a device code (ADR 141, ADR 146)', () => {
-  it('[UI-80] reads back as exactly the text it holds: the phrase and the relay', () => {
+  it('[UI-80] reads back as exactly the text it holds: the phrase and the relay', async () => {
     const text = joinText(PHRASE, 'wss://sync.example.com');
     const { dark, size } = qrModules(text);
     expect(dark).toHaveLength(size);
-    expect(read(dark)).toBe(text);
+    expect(await read(dark)).toBe(text);
   });
 
   it('[UI-80] its path draws each dark module once, with a quiet zone of 4 around the code', () => {

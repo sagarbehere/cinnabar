@@ -52,7 +52,10 @@ async function startScan() {
   scanProblem.value = null;
   scanning.value = { stop: () => undefined };
   await nextTick();
-  if (!video.value) return;
+  if (!video.value) {
+    scanning.value = null; // the page went before the picture showed
+    return;
+  }
   const scan = scanCamera(video.value, (text) => readJoinText(text) !== null, props.camera);
   scanning.value = scan;
   const end = await scan.ended;
@@ -60,9 +63,9 @@ async function startScan() {
   if (typeof end === 'object' && 'read' in end) {
     const read = readJoinText(end.read);
     if (read) [typedPhrase.value, relay.value] = [read.phrase, read.relay];
-    await nextTick();
-    mainButton.value?.focus();
   } else if (typeof end === 'object') scanProblem.value = SCAN_UNAVAILABLE; // the browser's reason isn't the person's to read
+  await nextTick(); // the fields are back on the page
+  if (typeof end === 'object' && 'read' in end) mainButton.value?.focus();
   else phraseField.value?.focus();
 }
 const stopScan = () => scanning.value?.stop();
@@ -86,7 +89,8 @@ const on = (page: SyncPage, act: () => unknown) => () => (props.page === page ? 
 useKeymap({
   layer: 'dialog', modal: true, inFields: true,
   run: bindKeys(SYNC_DIALOG_KEYS, {
-    next: () => (enterRunsDefault(content.value?.$el, mainButton.value) ? next : undefined), // a way's row or another button: its own Enter
+    // a way's row or another button: its own Enter; while scanning, Enter does nothing (no Join behind the camera, review F1 of da3f013)
+    next: () => (scanning.value ? () => undefined : enterRunsDefault(content.value?.$el, mainButton.value) ? next : undefined),
     back: () => () => (scanning.value ? stopScan() : emit('back')), // [UI-23] while scanning, Esc stops the camera
     down: on('choose', () => (highlighted.value = 'join')),
     up: on('choose', () => (highlighted.value = 'sync')),
@@ -152,7 +156,7 @@ watch(() => props.page, async (page) => {
         </template>
 
         <div v-else-if="scanning" class="sd-scan">
-          <video ref="video" class="sd-video" playsinline muted aria-label="The camera's picture" />
+          <video ref="video" class="sd-video" playsinline muted autoplay aria-label="The camera’s picture" />
           <p class="sd-note">{{ SCAN_HINT }}</p>
         </div>
 

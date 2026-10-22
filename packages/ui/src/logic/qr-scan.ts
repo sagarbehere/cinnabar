@@ -1,6 +1,6 @@
 // [UI-23] ADR 171: reading Add a device's code with the camera, on the device that joins. The decoder (jsQR) is named
 // only here and loaded when a scan starts; the camera, the frames and the canvas come from the host, so a test fakes them.
-import { SCAN_EVERY_MS, SCAN_PICTURE_MAX_PX } from './timing';
+import { SCAN_CAMERA_IDEAL_PX, SCAN_EVERY_MS, SCAN_PICTURE_MAX_PX } from './timing';
 
 /** A picture's pixels, as a canvas gives them (RGBA). */
 export interface Picture {
@@ -21,14 +21,17 @@ export interface CameraHost {
 /** How a scan ended: a code it was asked for, stopped (Cancel, the dialog closed), or no camera (with the browser's reason). */
 export type ScanEnd = { read: string } | 'stopped' | { unavailable: unknown };
 
-type Decode = (data: Uint8ClampedArray, width: number, height: number) => { data: string } | null;
+type Decode = (data: Uint8ClampedArray, width: number, height: number, options: { inversionAttempts: 'dontInvert' }) => { data: string } | null;
 let decoder: Promise<Decode> | null = null;
 
-/** The text of the code in a picture, or null when it holds none (ADR 171: jsQR, loaded once, on the first read). */
+/**
+ * The text of the code in a picture, or null when it holds none (ADR 171: jsQR, loaded once, on the first read). Only dark on
+ * light is tried: the app draws its codes so in both themes (`--qr-dark`, `--qr-light`), and the inverted pass doubles a read.
+ */
 export async function readCode(picture: Picture): Promise<string | null> {
   decoder ??= import('jsqr').then((m) => m.default as Decode);
   const decode = await decoder;
-  return decode(picture.data, picture.width, picture.height)?.data ?? null;
+  return decode(picture.data, picture.width, picture.height, { inversionAttempts: 'dontInvert' })?.data ?? null;
 }
 
 /** The video element as the scanner uses it. */
@@ -63,8 +66,10 @@ export function scanCamera(video: ScanVideo, wanted: (text: string) => boolean, 
       if (finished) return;
       if (text !== null && wanted(text)) return end({ read: text });
     }
-    handle = host.frame((t) => void look(t));
+    handle = host.frame(next);
   };
+  // A read that fails (the decoder's chunk didn't load, or it threw) ends the scan: the camera isn't left on reading nothing.
+  const next = (now: number) => void look(now).catch((reason: unknown) => end({ unavailable: reason }));
   host.open().then(
     async (opened) => {
       if (finished) {
@@ -72,9 +77,11 @@ export function scanCamera(video: ScanVideo, wanted: (text: string) => boolean, 
         return;
       }
       stream = opened;
+      // The camera taken away (the app sent to the background, another app using it): the picture would stay black.
+      for (const track of opened.getTracks()) track.addEventListener('ended', () => end({ unavailable: 'the camera stopped' }));
       video.srcObject = opened;
       await video.play();
-      handle = host.frame((t) => void look(t));
+      if (!finished) handle = host.frame(next); // a Cancel while the picture was starting asks for no frame
     },
   ).catch((reason: unknown) => end({ unavailable: reason }));
   return { stop: () => end('stopped'), ended };
@@ -85,14 +92,15 @@ export function browserCamera(win: Pick<Window, 'requestAnimationFrame' | 'cance
   const canvas = win.document.createElement('canvas');
   const context = canvas.getContext('2d', { willReadFrequently: true });
   return {
-    open: () => win.navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }),
+    // The back camera, at a size that shows a code on another screen sharply; the picture read is scaled down to SCAN_PICTURE_MAX_PX.
+    open: () => win.navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: SCAN_CAMERA_IDEAL_PX } }, audio: false }),
     frame: (callback) => win.requestAnimationFrame(callback),
     cancelFrame: (h) => win.cancelAnimationFrame(h),
     picture: (video) => {
       if (!context || video.readyState < video.HAVE_CURRENT_DATA || !video.videoWidth) return null;
       const scale = Math.min(1, SCAN_PICTURE_MAX_PX / video.videoWidth);
-      canvas.width = Math.round(video.videoWidth * scale);
-      canvas.height = Math.round(video.videoHeight * scale);
+      const [width, height] = [Math.round(video.videoWidth * scale), Math.round(video.videoHeight * scale)];
+      if (canvas.width !== width || canvas.height !== height) [canvas.width, canvas.height] = [width, height]; // a resize clears and reallocates it
       context.drawImage(video, 0, 0, canvas.width, canvas.height);
       return context.getImageData(0, 0, canvas.width, canvas.height);
     },

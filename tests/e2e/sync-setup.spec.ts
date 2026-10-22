@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
+import { queueIdle } from './support/queue';
 import { openSyncSetup } from './support/sync';
 import { settings, toast } from './support/landmarks';
 import { joinText, SCAN_UNAVAILABLE } from '../../packages/core/src/account';
@@ -99,6 +100,34 @@ test.describe('setting sync up', () => {
     await dialog(page).getByRole('button', { name: 'Scan the code' }).click();
     await expect(dialog(page).getByText(SCAN_UNAVAILABLE)).toBeVisible();
     await expect(dialog(page).getByRole('textbox', { name: 'Recovery phrase' })).toHaveValue(OTHER_ACCOUNT); // the fields stay
+
+    // A camera that shows no code: Esc, then Cancel, stop the scan, let the camera go and give the phrase field back;
+    // Enter while it scans joins nothing (review F1, F5 of da3f013).
+    const blank = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 64;
+      const stream = canvas.captureStream();
+      (window as { scanStream?: MediaStream }).scanStream = stream;
+      Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: () => Promise.resolve(stream) } });
+    };
+    const cameraLive = () => page.evaluate(() => (window as { scanStream?: MediaStream }).scanStream?.getTracks().some((t) => t.readyState === 'live'));
+    const picture = dialog(page).getByLabel('The camera’s picture');
+    for (const leave of ['Escape', 'Cancel'] as const) {
+      await page.evaluate(blank);
+      await dialog(page).getByRole('button', { name: 'Scan the code' }).click();
+      await expect(picture).toBeVisible();
+      await expect.poll(cameraLive).toBe(true);
+      await page.evaluate(() => void ((window as { notReloaded?: boolean }).notReloaded = true)); // a join reloads the page, which clears this
+      await page.keyboard.press('Enter');
+      await queueIdle(page); // what Enter queued has run
+      expect(await page.evaluate(() => (window as { notReloaded?: boolean }).notReloaded)).toBe(true);
+      await expect(picture).toBeVisible(); // still scanning, nothing joined
+      if (leave === 'Escape') await page.keyboard.press('Escape');
+      else await dialog(page).getByRole('button', { name: 'Cancel' }).click();
+      await expect(picture).toHaveCount(0);
+      await expect.poll(cameraLive).toBe(false);
+      await expect(dialog(page).getByRole('textbox', { name: 'Recovery phrase' })).toBeFocused();
+    }
   });
 
   test('[UI-23] [SYNC-21] Join, on a device that holds a task: it says so, exports first, refuses words that aren’t a phrase, then replaces the account', async ({ keyboardOnlyEmpty: page, browserName }) => {
