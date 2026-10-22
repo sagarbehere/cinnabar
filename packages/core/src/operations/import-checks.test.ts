@@ -8,7 +8,7 @@ import { importData } from './import';
 import { changePropertyType, createProperty } from './properties';
 import { setInherited, setWeekStart } from './settings';
 import { createSidebarGroup, createView } from './views';
-import { refusalText } from './import-checks';
+import { refusalText, treeTask } from './import-checks';
 import { MAX_DEPTH, TOO_DEEP } from '../tree';
 
 // [EXP-09] An import goes through core's checks; a file with any problem is refused whole (ADR 088 decision 2).
@@ -96,6 +96,11 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     const f = await file();
     await inTx(t.ctx, async (tx) => void (await importData(tx, t.ctx, { text: JSON.stringify({ ...f, tables: { task: [first(f, 'task')] } }), mode: 'merge' })));
     expect((await liveTasks(t)).some((r) => r.id === first(f, 'task').id)).toBe(true);
+  });
+
+  it('[TREE-01] a task row reads into the depth check as core\'s decode reads it: a parent that isn\'t text is none (R-235)', () => {
+    expect(treeTask({ id: 'a', parent_id: 5, title: null })).toEqual({ id: 'a', parent_id: null, title: '' });
+    expect(treeTask({ id: 'b', parent_id: 'a', title: 'Child' })).toEqual({ id: 'b', parent_id: 'a', title: 'Child' });
   });
 
   it('[EXP-09] a task in the Trash is checked too', async () => {

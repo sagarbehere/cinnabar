@@ -966,10 +966,13 @@ describe('ownership signatures (ADR 046)', () => {
       'const p = schema && allProperties(schema).find((x) => x.id === id);',
       'if (pBinding === undefined) return properties.find((p) => p.key === DEFAULT_P_KEY);',
       'if (allProperties(schema).some((x) => x.key === key)) throw new CoreError(taken);', // `.some` alike (review F1 of e055534)
+      'return view.chip_props.flatMap((k) => properties.filter((p) => p.key === k));', // R-236: `.filter`
+      "if (!builtinField(f) && schema.flagged.some((p) => p.key === f)) problems.push('');", // R-236: the flagged list
+      'const at = s.hidden.findIndex((p) => p.id === id);', // R-236: `.findIndex`, the hidden list
       'const option = p.options.find((o) => o.id === value);', // let through: an option, not a property
       'const view = views.find((v) => v.id === id);', // let through
     ].join('\n');
-    expect(scanFile('apps/app/src/state/pickers.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
+    expect(scanFile('apps/app/src/state/pickers.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     expect(signaturesFor('packages/core/src/query.ts', sig)).toEqual([]);
     // ui too (R-215); PropertySettings' display rows carry reasoned exceptions
     expect(scanFile('packages/ui/src/components/ConditionRow.vue', 'const isProperty = (field: string) => props.ctx.properties.some((p) => p.key === field);', sig).hits).toHaveLength(1);

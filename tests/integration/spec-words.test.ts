@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { gitLines } from '../../scripts/lib/git';
-import { isTestCode } from '../../scripts/lib/paths';
+import { isTestCode, REPO_ROOT } from '../../scripts/lib/paths';
 
 // R-156 (Q77 c): a sentence the spec words that reports a state is built in core, beside its state's owner, not
 // in a component or the app. A sentence of the spec found word for word in one is a failure, unless it is a label
@@ -36,11 +37,11 @@ const LABELS: Record<string, string> = {
   'This device syncs through it. Each device keeps its own relay.': 'the note under Settings → Sync’s Relay row ([UI-77], R-186)',
 };
 
-const spec = gitLines(['ls-files', 'docs/spec/*.md']).map((f) => readFileSync(f, 'utf8')).join('\n');
+const spec = gitLines(['ls-files', 'docs/spec/*.md'], { cwd: REPO_ROOT }).map((f) => readFileSync(join(REPO_ROOT, f), 'utf8')).join('\n');
 const sources = Object.fromEntries(
-  gitLines(['ls-files', 'packages/ui/src/components/*.vue', 'apps/*/src/*.ts', 'apps/*/src/*.vue']) // git's `*` crosses `/`
+  gitLines(['ls-files', 'packages/ui/src/components/*.vue', 'apps/*/src/*.ts', 'apps/*/src/*.vue'], { cwd: REPO_ROOT }) // git's `*` crosses `/`
     .filter((f) => !isTestCode(f))
-    .map((f) => [f, withoutComments(readFileSync(f, 'utf8'))]),
+    .map((f) => [f, withoutComments(readFileSync(join(REPO_ROOT, f), 'utf8'))]),
 );
 
 describe('spec sentences outside core (R-156, Q77)', () => {

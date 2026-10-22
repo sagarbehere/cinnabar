@@ -92,8 +92,8 @@ describe('what end-to-end tests a path can affect (ADR 048, decisions 4 and 5)',
   });
 
   it('every TypeScript file under tests/ is in a project npm run typecheck checks (ADR 097)', () => {
-    const include = ['tsconfig.e2e.json', 'tsconfig.tests.json'].flatMap((f) => (JSON.parse(readFileSync(f, 'utf8')) as { include: string[] }).include);
-    const files = git(['ls-files', '--cached', '--others', '--exclude-standard', 'tests']).split('\n').filter((p) => p.endsWith('.ts'));
+    const include = ['tsconfig.e2e.json', 'tsconfig.tests.json'].flatMap((f) => (JSON.parse(readFileSync(join(REPO_ROOT, f), 'utf8')) as { include: string[] }).include);
+    const files = git(['ls-files', '--cached', '--others', '--exclude-standard', 'tests'], { cwd: REPO_ROOT }).split('\n').filter((p) => p.endsWith('.ts'));
     expect(files.length).toBeGreaterThan(50);
     expect(files.filter((p) => !include.some((glob) => matchesGlob(p, glob)))).toEqual([]);
   });

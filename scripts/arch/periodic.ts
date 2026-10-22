@@ -1,7 +1,7 @@
 /**
  * Reviews of the code as a whole: the architecture review at every phase exit (ADR 046), and a scoped one about
  * every 6 units of product code (ADR 170). Reports are `docs/reviews/YYYY-MM-DD-architecture-review.md` and
- * `docs/reviews/YYYY-MM-DD-scoped-review.md`.
+ * `docs/reviews/YYYY-MM-DD-scoped-review.md` (`-2`, `-3` for a later one the same day).
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

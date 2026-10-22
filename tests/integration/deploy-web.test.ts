@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { appEvoluPath, appProtocol, deployProblem, projectArg, readEvoluVersion, relayAnswer, relayCheck, relayVersionUrl, WRANGLER, wranglerArgs } from '../../scripts/lib/deploy-web';
+import { REPO_ROOT } from '../../scripts/lib/paths';
 
 describe('the web app’s deploy (ADR 147 decision 1)', () => {
   it('[SYNC-14] deploys only a committed, pushed HEAD', () => {
@@ -24,7 +26,7 @@ describe('the web app’s deploy (ADR 147 decision 1)', () => {
 
   it('[SYNC-14] every Wrangler the docs tell the owner to run is the pinned one', () => {
     for (const doc of ['infra/web/README.md', 'docs/process.md']) {
-      const named = [...readFileSync(doc, 'utf8').matchAll(/wrangler@[\w.-]+/g)].map((m) => m[0]);
+      const named = [...readFileSync(join(REPO_ROOT, doc), 'utf8').matchAll(/wrangler@[\w.-]+/g)].map((m) => m[0]);
       expect(named.length, doc).toBeGreaterThan(0);
       expect(new Set(named), doc).toEqual(new Set([WRANGLER]));
     }
