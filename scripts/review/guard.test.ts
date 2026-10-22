@@ -22,7 +22,7 @@ describe('the agent guard (ADR 046)', () => {
     ];
     for (const c of skips) expect(refusal(c), c).toMatch(/skips the git hooks/);
     const off = [
-      'cd $(git rev-parse --show-toplevel) && git config core.hooksPath /tmp/h', 'cd $(pwd) && git -c core.hooksPath=/dev/null commit -m x', 'sh -c "cd $(pwd) && git config core.hooksPath /tmp/h"', // review F1 of ec1b951: a cd to a substitution stays a cd to somewhere
+      'cd $(git rev-parse --show-toplevel) && git config core.hooksPath /tmp/h', 'cd $(pwd) && git -c core.hooksPath=/dev/null commit -m x', 'sh -c "cd $(pwd) && git config core.hooksPath /tmp/h"', 'cd `pwd` && git config core.hooksPath /tmp/h', 'git -C $(pwd) config core.hooksPath /tmp/h', // review F1 of ec1b951: a cd (or -C) to a substitution stays one to somewhere
       'git -c core.hooksPath=/dev/null commit -m x', 'git config --global core.hooksPath /tmp/none', 'git config set core.hooksPath /dev/null', 'git config --local core.hooksPath x',
       'export LEFTHOOK=0', 'env LEFTHOOK=0 git commit -m x', 'git --config-env=core.hooksPath=X commit -m x', 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null git commit -m x',
       `cd /tmp && git --git-dir=${process.cwd()}/.git config core.hooksPath /dev/null`, `GIT_DIR=${process.cwd()}/.git git config core.hooksPath /dev/null`, '(cd /tmp/vault); git config core.hooksPath /dev/null', '(cd /tmp/vault); (git config core.hooksPath /dev/null)', 'git --work-tree=/tmp/x config core.hooksPath /dev/null', 'find -L .git/hooks -delete', 'sh -c "cd /tmp"; git config core.hooksPath /dev/null',

@@ -11,7 +11,7 @@ const BASELINE = /scripts\/arch\/baseline\.json/;
 const REPO = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, '');
 
 /**
- * The simple commands in a shell line, each as its words with quotes removed (a quoted `|` or `;`
+ * The simple commands in a shell line, each as its words with quotes removed, a substitution's source text kept in its word (a quoted `|` or `;`
  * stays inside its word; an unquoted backslash is kept). Heredoc bodies are dropped. A `(` starts a subshell's commands; a
  * substitution, `$(` or a backtick, quoted or not, is parsed as commands of its own, and the command it sits in goes on after
  * it with its words and quotes as they were, as the shell runs it (R-222, review F1 of ec01753). Each carries `scope`, the
