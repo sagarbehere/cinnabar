@@ -124,6 +124,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- On a touch screen, after a long-press opens a task's menu, moving the same finger, or pressing the rows again while the menu is open, no longer drags tasks behind it.
 - On a touch screen, a long-press on a task, a view or a Trash row opens its menu for the item pressed, as a right-click does; before, the menu acted on whatever was selected, so *Delete task* could delete another task.
 - A sync problem, or an error in another window of the app, no longer shows "Something went wrong saving your data": that banner is for this window's own failed writes and its database; the rest goes to the console (ADR 052).
 - Two devices that moved tasks under each other while one deleted them could leave both tasks in the Trash but listed nowhere there, so they couldn't be restored. The repair that breaks such a loop now reaches the Trash too, and the branch shows (ADR 169).

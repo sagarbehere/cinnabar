@@ -21,6 +21,8 @@ const emit = defineEmits<{
   select: [id: BareCommandId];
   /** The menu closed: where the focus goes is the caller's (a chosen item may open a picker). */
   closed: [];
+  /** The menu opened or closed ([UI-50]: the list starts no drag while it is open). */
+  toggled: [open: boolean];
 }>();
 const menuOpened = useMenuKeys();
 
@@ -44,7 +46,7 @@ const ClosedWhenEmpty = defineComponent(() => {
 
 <template>
   <!-- Reka's own long-press never fires (NEVER_MS): ours sends the right-click instead (R-206). -->
-  <ContextMenuRoot :press-open-delay="NEVER_MS" @update:open="menuOpened">
+  <ContextMenuRoot :press-open-delay="NEVER_MS" @update:open="(o: boolean) => (menuOpened(o), emit('toggled', o))">
     <ClosedWhenEmpty />
     <ContextMenuTrigger
       as-child

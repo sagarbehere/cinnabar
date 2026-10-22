@@ -149,9 +149,11 @@ const editingKey = computed(() => {
 });
 
 // [UI-55] [UI-69] [UI-18] What a press and a click on a row mean: `click-intent.ts` decides, on the window's timers.
+/** [UI-50] Whether the right-click menu is open: a press on the rows then starts no drag. */
+const menuOpen = ref(false);
 const intent = createClickIntent<PointerEvent>({
   timers: windowTimers, waitMs: props.doubleClickMs,
-  selection: () => props.selection, editing: () => props.editingId !== null, taskOf: taskOfKey,
+  selection: () => props.selection, editing: () => props.editingId !== null, menuOpen: () => menuOpen.value, taskOf: taskOfKey,
   select: (key, mode) => emit('select', key, mode),
   rename: (key) => run('task.rename', { tasks: [key] }),
   openPane: () => run('detail.open', {}),
@@ -190,6 +192,11 @@ function release() {
   window.removeEventListener('pointermove', onPointerMove);
   window.removeEventListener('pointerup', release);
   window.removeEventListener('pointercancel', release);
+}
+/** [UI-50] A right-click on a row, a touch long-press's included: the press that sent it drags nothing after. */
+function onRowMenu(key: string) {
+  release();
+  emit('context', key);
 }
 onBeforeUnmount(() => (intent.dispose(), release())); // the click waits ([UI-55], [UI-69]) and a press that may become a drag
 
@@ -299,7 +306,7 @@ const entryHintId = useId();
 
 <template>
   <div ref="scroller" class="scroller">
-    <ContextMenu label="Task actions" :items="menu ?? []" @select="(id) => emit('command', id)">
+    <ContextMenu label="Task actions" :items="menu ?? []" @select="(id) => emit('command', id)" @toggled="(o) => (menuOpen = o)">
     <div
       ref="tree"
       role="tree"
@@ -324,7 +331,7 @@ const entryHintId = useId();
         :ref="measure"
         :style="{ transform: `translateY(${r.start}px)` }"
         @pointerdown="r.row.kind === 'task' && onPointerDown($event, r.row.id)"
-        @contextmenu="r.row.kind === 'task' && emit('context', r.row.key)"
+        @contextmenu="r.row.kind === 'task' && onRowMenu(r.row.key)"
       >
         <div v-if="r.row.kind === 'heading'" role="presentation" class="heading">
           {{ r.row.title }}<span v-if="drag?.newParentId != null && r.row.taskId === drag.newParentId" class="badge">new parent</span>

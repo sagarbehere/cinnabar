@@ -3,7 +3,8 @@ import { expect, test } from './support/fixtures';
 import { enterTasks, pickerOpen } from './support/entry';
 import { row } from './support/rows';
 import { shownKeys } from './support/shown-keys';
-import { holdWhereNothingOpens, longPress, pressThat } from './support/touch';
+import { holdWhereNothingOpens, longPress, pressAndMove, pressThat } from './support/touch';
+import { DRAG_START_PX } from '../../packages/ui/src/logic/timing';
 import { screenTitle, screenTitleUnderMenu, sidebar, toast } from './support/landmarks';
 
 // The menu shows each key the way this platform writes it (⇧N and ⌫ on macOS, Shift+N and Backspace elsewhere).
@@ -70,6 +71,20 @@ test.describe('right-click menu', () => {
     await expect(page.locator('.row.selected')).toHaveText([/Call electrician/]);
     await menu(page).getByRole('menuitem', { name: /Delete task/ }).click();
     await expect(row(page, 'Call electrician')).toHaveCount(0);
+    await expect(row(page, 'Send invoice')).toBeVisible();
+  });
+
+  test('[UI-50] [UI-18] after a long-press opens the menu, the same finger moving, or a new press on the rows, drags nothing', async ({ app: page }) => {
+    const dragging = page.locator('body.dragging');
+    const lift = await pressAndMove(row(page, 'Send invoice'), DRAG_START_PX * 4, menu(page)); // the same finger, after the long-press
+    await expect(dragging).toHaveCount(0); // (a drag ends at the lift: look before it)
+    await lift();
+    await expect(menu(page)).toBeVisible();
+    // (While the menu is open, the list is hidden from assistive tech: find the row by its class.)
+    const liftNew = await pressAndMove(page.locator('.row', { hasText: 'Call electrician' }), DRAG_START_PX * 4);
+    await expect(dragging).toHaveCount(0);
+    await liftNew();
+    await page.keyboard.press('Escape');
     await expect(row(page, 'Send invoice')).toBeVisible();
   });
 

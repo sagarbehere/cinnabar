@@ -19,6 +19,15 @@ export async function longPress(target: Locator, opens: Locator): Promise<void> 
   await held.dispatchEvent('pointerup', at);
 }
 
+/** A finger pressed on `target` and moved by `dy`, once `opens` shows if given (the same finger after a long-press). Returns its lift: a drag ends there. */
+export async function pressAndMove(target: Locator, dy: number, opens?: Locator): Promise<() => Promise<void>> {
+  const { held, at } = await pressDown(target);
+  await opens?.waitFor();
+  const to = { ...at, clientY: at.clientY + dy };
+  await held.dispatchEvent('pointermove', to);
+  return () => held.dispatchEvent('pointerup', to);
+}
+
 /** A press held past a long-press's time that `ends` before it acts: let go at once, or moved as a scroll moves; returns once the long-press would have acted. */
 export async function pressThat(target: Locator, ends: 'lets go' | 'scrolls'): Promise<void> {
   const { held, at } = await pressDown(target);

@@ -32,6 +32,8 @@ interface ClickIntentDeps<E> {
   /** The selected tasks and whether a row is being edited, as they are at the click. */
   selection: () => readonly string[];
   editing: () => boolean;
+  /** [UI-50] Whether the right-click menu is open: a press then starts no drag. */
+  menuOpen: () => boolean;
   /** The task a row shows. */
   taskOf: (key: string) => string;
   select: (key: string, mode: SelectMode) => void;
@@ -51,16 +53,16 @@ const plainClick = (c: Pick<RowClick, 'shift' | 'toggle'>): boolean => !c.shift 
 const moved = (from: Point, to: Point) => Math.hypot(to.x - from.x, to.y - from.y) >= DRAG_START_PX;
 
 /** [UI-18] A press on a row, which becomes a drag once it moves `DRAG_START_PX`; and where the last press went down. */
-function pressTracker<E>(d: Pick<ClickIntentDeps<E>, 'dragStart'>, cancelEdit: () => void) {
+function pressTracker<E>(d: Pick<ClickIntentDeps<E>, 'dragStart' | 'menuOpen'>, cancelEdit: () => void) {
   let pressedAt: Point | null = null;
   let pressed: { id: string; at: Point } | null = null;
   return {
     /** Whether a click at `at` is where the last press went down: a click that ends a drag doesn't open the editor. */
     still: (at: Point) => !pressedAt || !moved(pressedAt, at),
-    /** A press on a row; `id` is its task when the press may become a drag, else null. Returns whether it may. */
+    /** A press on a row; `id` is its task when the press may become a drag, else null. Returns whether it may: never while the menu is open ([UI-50]). */
     press(id: string | null, at: Point): boolean {
       pressedAt = at;
-      pressed = id === null ? null : { id, at };
+      pressed = id === null || d.menuOpen() ? null : { id, at };
       return pressed !== null;
     },
     /** The pointer moved while pressed: past `DRAG_START_PX` the press is a drag. Returns whether it started one. */

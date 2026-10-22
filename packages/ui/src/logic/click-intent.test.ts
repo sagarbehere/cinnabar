@@ -8,9 +8,9 @@ import { DOUBLE_CLICK_MS, DRAG_START_PX } from './timing';
 function list(selection: string[] = []) {
   const timers = fakeTimers();
   const calls: string[] = [];
-  const state = { selection, editing: false };
+  const state = { selection, editing: false, menuOpen: false };
   const intent = createClickIntent<string>({
-    timers, selection: () => state.selection, editing: () => state.editing, taskOf: (key) => key,
+    timers, selection: () => state.selection, editing: () => state.editing, menuOpen: () => state.menuOpen, taskOf: (key) => key,
     select: (key, mode) => calls.push(`select ${key} ${mode}`),
     rename: (key) => calls.push(`rename ${key}`),
     openPane: () => calls.push('pane'),
@@ -118,5 +118,19 @@ describe('a press on a row (R-154)', () => {
     intent.release();
     expect(intent.move({ x: 100, y: 100 }, 'later')).toBe(false);
     expect(calls).toEqual([]);
+  });
+
+  it('[UI-50] [UI-18] a press that opened the menu by a long-press drags nothing after; nor does a new press while the menu is open', () => {
+    const { intent, calls, state } = list();
+    intent.press('a', at);
+    intent.release(); // the long-press's right-click on the row ends the press (TaskList's `onRowMenu`)
+    state.menuOpen = true;
+    expect(intent.move({ x: at.x, y: at.y + 3 * DRAG_START_PX }, 'same finger')).toBe(false);
+    expect(intent.press('b', at)).toBe(false);
+    expect(intent.move({ x: at.x, y: at.y + 3 * DRAG_START_PX }, 'new press')).toBe(false);
+    state.menuOpen = false;
+    expect(intent.press('b', at)).toBe(true); // once it has closed, a press may drag again
+    expect(intent.move({ x: at.x, y: at.y + 3 * DRAG_START_PX }, 'after')).toBe(true);
+    expect(calls).toEqual(['drag b after']);
   });
 });
