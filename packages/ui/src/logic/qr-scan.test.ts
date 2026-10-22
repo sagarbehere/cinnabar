@@ -103,4 +103,20 @@ describe('scanning Add a device’s code (ADR 171)', () => {
     expect(await other.ended).toEqual({ unavailable: 'the camera stopped' });
     expect(taken.video.srcObject).toBeNull();
   });
+
+  it('[UI-23] a decoder that failed to load is loaded again at the next read (review F3 of b2c5802)', async () => {
+    vi.resetModules();
+    let loads = 0;
+    vi.doMock('jsqr', () => {
+      loads++;
+      if (loads === 1) throw new Error('offline');
+      return { default: () => ({ data: 'cinnabar-join:1?relay=x&phrase=y' }) };
+    });
+    const fresh = await import('./qr-scan');
+    const blank = { data: new Uint8ClampedArray(4), width: 1, height: 1 };
+    await expect(fresh.readCode(blank)).rejects.toThrow();
+    expect(await fresh.readCode(blank)).toBe('cinnabar-join:1?relay=x&phrase=y');
+    vi.doUnmock('jsqr');
+    vi.resetModules();
+  });
 });

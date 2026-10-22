@@ -83,12 +83,9 @@ export function scanCamera(video: ScanVideo, wanted: (text: string) => boolean, 
         return;
       }
       stream = opened;
-      // The camera ended (another app took it): the picture would stay black, so the scan ends. iOS may instead mute the track
-      // while the app is in the background (not tried on a device yet): when it comes back, the picture is played again.
-      for (const track of opened.getTracks()) {
-        track.addEventListener('ended', () => end({ unavailable: 'the camera stopped' }));
-        track.addEventListener('unmute', () => void (finished || video.play()));
-      }
+      // The camera ended (another app took it): the picture would stay black, so the scan ends. Whether iOS ends or mutes it while
+      // the installed app is in the background is the owner's iPhone check (ADR 171); nothing is built for a mute until then.
+      for (const track of opened.getTracks()) track.addEventListener('ended', () => end({ unavailable: 'the camera stopped' }));
       video.srcObject = opened;
       await video.play();
       if (!finished) handle = host.frame(next); // a Cancel while the picture was starting asks for no frame
