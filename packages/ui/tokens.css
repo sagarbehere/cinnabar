@@ -35,6 +35,7 @@
   --control-h-dialog: 32px; /* a dialog's button, its key beside its label (R-220) */
   --heading-h: 52px; /* a group's heading in the task list (TaskList's virtualizer reads it too) */
   --sidebar-w: 248px; /* [UI-03] */
+  --hit-min: 44px; /* [UI-32] the least a finger presses, on the phone: a control's press area, if not its drawing */
   --pane-w: 408px; /* [UI-05] a side pane: a task's details, several tasks', a help page */
   --settings-list-w: 262px; /* a Settings section's list, beside its panel ([UI-58], [PROP-19]) */
   --editor-side-w: 440px; /* the view editor's side column ([UI-21]) */
