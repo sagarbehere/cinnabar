@@ -20,7 +20,7 @@ export interface KeepWords {
 }
 
 /** [UI-40] ADR 168: Safari's 7-day rule, ending the section in a Safari tab on an iPhone or iPad, whatever the state. */
-const SAFARI_TAB_NOTE = `Safari deletes a site’s data after 7 days of using Safari without opening it. Added to your Home Screen, ${APP_DISPLAY_NAME} keeps its data.`;
+const SAFARI_TAB_NOTE = `Safari deletes a site’s data after 7 days of using Safari without opening it. Added to your Home Screen, ${APP_DISPLAY_NAME} keeps its data, but starts without the tasks here: to take them with you, set up sync first and join this account from the Home Screen, or export them and import them there.`;
 
 export function keepWords(state: KeepState, syncing: boolean, safariTab = false): KeepWords {
   const words = stateWords(state, syncing);
@@ -29,7 +29,7 @@ export function keepWords(state: KeepState, syncing: boolean, safariTab = false)
 
 function stateWords(state: KeepState, syncing: boolean): KeepWords {
   if (state === 'protected') {
-    return { state: 'Protected', tone: 'ok', button: null, notes: ['Your tasks are saved in this browser, on this computer, and the browser won’t delete them to make room. They stay until you clear them yourself.'] };
+    return { state: 'Protected', tone: 'ok', button: null, notes: ['Your tasks are saved in this browser, on this device, and the browser won’t delete them to make room. They stay until you clear them yourself.'] };
   }
   if (state === 'refused') {
     return {
@@ -37,7 +37,7 @@ function stateWords(state: KeepState, syncing: boolean): KeepWords {
       tone: 'mute',
       button: 'Ask again',
       notes: [
-        'Your tasks are saved in this browser, on this computer, but the browser may still delete them if the computer runs very low on disk space.',
+        'Your tasks are saved in this browser, on this device, but the browser may still delete them if the device runs very low on disk space.',
         'Some browsers agree only for sites you use often or have installed as an app.',
         ...(syncing ? ['Your synced tasks are also on your relay, so they come back when this device syncs again.'] : []),
       ],
@@ -48,7 +48,7 @@ function stateWords(state: KeepState, syncing: boolean): KeepWords {
     tone: 'mute',
     button: 'Protect it',
     notes: [
-      `Your tasks are saved in this browser, on this computer. Browsers can delete what websites save when the computer runs very low on disk space. Protecting it asks the browser never to delete ${APP_DISPLAY_NAME}’s data for that reason; it then stays until you clear it yourself.`,
+      `Your tasks are saved in this browser, on this device. Browsers can delete what websites save when the device runs very low on disk space. Protecting it asks the browser never to delete ${APP_DISPLAY_NAME}’s data for that reason; it then stays until you clear it yourself.`,
       'Your browser may ask you to allow it.',
     ],
   };

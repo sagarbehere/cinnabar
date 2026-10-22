@@ -18,7 +18,7 @@ describe('the words of each state', () => {
   it('[UI-40] protected: no button', () => {
     expect(keepWords('protected', true)).toEqual({
       state: 'Protected', tone: 'ok', button: null,
-      notes: ['Your tasks are saved in this browser, on this computer, and the browser won’t delete them to make room. They stay until you clear them yourself.'],
+      notes: ['Your tasks are saved in this browser, on this device, and the browser won’t delete them to make room. They stay until you clear them yourself.'],
     });
   });
 
@@ -32,7 +32,7 @@ describe('the words of each state', () => {
 
 describe('Safari’s line (ADR 168)', () => {
   it('[UI-40] ends the section in a Safari tab on an iPhone or iPad, whatever the state; nowhere else', () => {
-    const line = `Safari deletes a site’s data after 7 days of using Safari without opening it. Added to your Home Screen, ${APP_DISPLAY_NAME} keeps its data.`;
+    const line = `Safari deletes a site’s data after 7 days of using Safari without opening it. Added to your Home Screen, ${APP_DISPLAY_NAME} keeps its data, but starts without the tasks here: to take them with you, set up sync first and join this account from the Home Screen, or export them and import them there.`;
     for (const state of ['protected', 'refused', 'unprotected'] as const) {
       expect(keepWords(state, false, true).notes.at(-1)).toBe(line);
       expect(keepWords(state, false).notes).not.toContain(line);
