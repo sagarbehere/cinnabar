@@ -1,24 +1,15 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { enterTasks, pickerOpen } from './support/entry';
 import { row } from './support/rows';
 import { shownKeys } from './support/shown-keys';
+import { holdWhereNothingOpens, longPress, pressThat } from './support/touch';
 import { screenTitle, screenTitleUnderMenu, sidebar, toast } from './support/landmarks';
 
 // The menu shows each key the way this platform writes it (⇧N and ⌫ on macOS, Shift+N and Backspace elsewhere).
 const key = (keys: string) => shownKeys(keys).replace(/\+/g, '\\+');
 const menu = (page: Page) => page.getByRole('menu', { name: 'Task actions' });
 
-/** A touch long-press as iOS sends it: pointer events only, no `contextmenu` (R-206); held until the menu opens on its timer. */
-async function longPress(page: Page, target: Locator, opens: Locator) {
-  const box = await target.boundingBox();
-  if (!box) throw new Error('the pressed element isn’t on screen');
-  const held = await target.elementHandle(); // the open menu hides the rest from the accessibility tree, so the lift goes to the element held
-  const at = { pointerType: 'touch', isPrimary: true, button: 0, clientX: box.x + 20, clientY: box.y + box.height / 2, bubbles: true };
-  await held.dispatchEvent('pointerdown', at);
-  await expect(opens).toBeVisible();
-  await held.dispatchEvent('pointerup', at);
-}
 
 test.describe('right-click menu', () => {
   test('[UI-50] right-clicking a row selects it and offers New subtask, Move to…, Mark processed, Pin as view and Delete task, with their keys', async ({ app: page }) => {
@@ -71,20 +62,27 @@ test.describe('right-click menu', () => {
     await expect(row(page, 'Pay property tax')).toHaveCount(0);
   });
 
-  test('[UI-50] a long-press on a touch screen acts on the row pressed, not the one selected before (R-206)', async ({ app: page }) => {
-    await row(page, 'Send invoice').click();
+  test('[UI-50] a long-press on a touch screen acts on the row pressed, with nothing selected or another row selected (R-206)', async ({ app: page }) => {
+    await longPress(row(page, 'Send invoice'), menu(page)); // the list opens with nothing selected
     await expect(page.locator('.row.selected', { hasText: 'Send invoice' })).toBeVisible();
-    await longPress(page, row(page, 'Call electrician'), menu(page));
-    await expect(page.locator('.row.selected', { hasText: 'Call electrician' })).toBeVisible();
-    await expect(page.locator('.row.selected')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await longPress(row(page, 'Call electrician'), menu(page)); // another row selected
+    await expect(page.locator('.row.selected')).toHaveText([/Call electrician/]);
     await menu(page).getByRole('menuitem', { name: /Delete task/ }).click();
     await expect(row(page, 'Call electrician')).toHaveCount(0);
     await expect(row(page, 'Send invoice')).toBeVisible();
   });
 
+  test('[UI-50] a press let go, one that turns into a scroll, and a long-press outside the rows open nothing (R-206)', async ({ app: page }) => {
+    await pressThat(row(page, 'Send invoice'), 'lets go');
+    await pressThat(row(page, 'Send invoice'), 'scrolls');
+    await holdWhereNothingOpens(page.getByRole('button', { name: 'New task' }));
+    await expect(menu(page)).toHaveCount(0);
+  });
+
   test('[UI-57] a long-press on a view in the sidebar opens that view and its menu, as a right-click does (R-206)', async ({ app: page }) => {
     const views = page.getByRole('menu', { name: 'View actions' });
-    await longPress(page, sidebar(page).getByRole('button', { name: /^Upcoming/ }), views);
+    await longPress(sidebar(page).getByRole('button', { name: /^Upcoming/ }), views);
     await expect(screenTitleUnderMenu(page)).toHaveText('Upcoming');
     await page.keyboard.press('Escape');
     await expect(views).toHaveCount(0);

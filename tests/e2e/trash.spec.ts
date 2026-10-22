@@ -6,6 +6,7 @@ import { queueIdle } from './support/queue';
 import { row } from './support/rows';
 import { shownKeys } from './support/shown-keys';
 import { screenTitle, sidebar, toast, trash } from './support/landmarks';
+import { longPress } from './support/touch';
 
 const k = (keys: string) => shownKeys(keys);
 const trashIcon = (page: Page) => sidebar(page).getByRole('button', { name: /^Trash/ });
@@ -98,6 +99,12 @@ test.describe('trash', () => {
     await trashRow(page, 'Evolu spike').click({ button: 'right' });
     const menu = page.getByRole('menu', { name: 'Deleted task actions' });
     await expect(menu.getByRole('menuitem')).toHaveText([`Restore${k('R')}`, `Delete forever${k('Backspace')}`]);
+    await page.keyboard.press('Escape');
+
+    await page.keyboard.press('Escape'); // back to the list ([CMD-32]); the Trash opens again with nothing selected
+    await trashIcon(page).click();
+    await longPress(trashRow(page, 'Evolu spike'), menu); // [UI-63] R-206: a long-press selects the row pressed and opens its menu
+    await expect(page.locator('[role=option][aria-selected=true]')).toHaveText([/Evolu spike/]);
     await page.keyboard.press('Escape');
 
     await trash(page).getByRole('button', { name: 'Empty trash' }).click();

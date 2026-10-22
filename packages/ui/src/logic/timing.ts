@@ -50,6 +50,13 @@ export interface Timers {
 /** The browser's timers, for the app; tests pass fake ones. */
 export const windowTimers: Timers = { set: (fn, ms) => setTimeout(fn, ms), clear: (h) => clearTimeout(h as ReturnType<typeof setTimeout>) };
 
+/** [UI-50] R-206: how long a touch or pen press is held before it acts as a right-click (iOS's own long-press is about this). */
+export const LONG_PRESS_MS = 500;
+/** [UI-50] How far a held press may move, in pixels, and still be a long-press rather than a scroll or a drag. */
+export const LONG_PRESS_SLOP_PX = 10;
+/** The longest delay a browser's timer takes (2³¹ − 1 ms): a longer one fires at once. Reka's own long-press is set to it, so it never fires. */
+export const NEVER_MS = 2_147_483_647;
+
 /** [UI-21] How long the view editor waits after the last edit before rerunning its live preview. */
 export const PREVIEW_DEBOUNCE_MS = 120;
 
