@@ -8,10 +8,9 @@ import { testDir } from '../../tests/setup/test-dir';
 
 describe('the browser check before end-to-end steps (ADR 067)', () => {
   it('a tier checks the browsers it is about to use, and none when it runs no end-to-end test or snapshot', () => {
-    expect(browsersFor('fast', { e2e: true, visual: true })).toEqual(['chromium']);
+    expect(browsersFor('fast', { e2e: true, visual: true })).toEqual(['chromium', 'webkit']); // ADR 174: the phone project
     expect(browsersFor('fast', { e2e: false, visual: true })).toEqual(['chromium']);
     expect(browsersFor('fast', { e2e: false, visual: false })).toEqual([]);
-    expect(browsersFor('fast', { e2e: true, visual: false, phone: true })).toEqual(['chromium', 'webkit']); // ADR 174: a chosen phone test
     expect(browsersFor('full', { e2e: true, visual: true })).toEqual(['chromium', 'webkit']);
     expect(browsersFor('full', { e2e: false, visual: false })).toEqual([]); // the docs plan
   });

@@ -41,6 +41,8 @@ export interface RunRecord {
   failedSteps: string[];
   /** Fast runs: whether the snapshots ran (ADR 048: a snapshot failure they skipped is an escape). */
   ranVisual?: boolean;
+  /** ADR 174: it ran the phone project's tests, all of them. */
+  ranPhone?: boolean;
   reasons?: string[];
 }
 

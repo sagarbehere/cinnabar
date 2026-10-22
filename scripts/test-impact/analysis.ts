@@ -1,6 +1,7 @@
 // ADR 042: the checks the background run makes after a full run, and the report's numbers.
 // Escapes (A): a test that failed in the full run although `verify:fast` didn't choose it.
 // Flaky tests (C): a test that failed and passed on the same code.
+import { ranInFastRun } from './phone';
 import { docsOnly } from '../lib/paths';
 import { daysBefore, median, REPORT_DAYS } from '../lib/stats';
 import { BROWSER_STEPS } from './browsers';
@@ -39,9 +40,10 @@ export function checkEscapes(full: RunRecord, runs: readonly RunRecord[]): Escap
   if (!fast) return { noFastRun: true, escapes: [], webkitOnly: [], visual: false };
   const chose = (id: string) =>
     fast.mode === 'all' || !!fast.chosen?.tests.includes(id) || !!fast.chosen?.files.includes(fileOf(id));
+  const ran = (r: TestResult) => ranInFastRun(r.project, fast.ranPhone === true, () => chose(r.id));
   const chromiumFailed = new Set(failed.filter((r) => r.project === 'chromium').map((r) => r.id));
-  const escapes = failed.filter((r) => !chose(r.id) && (r.project === 'chromium' || !chromiumFailed.has(r.id)));
-  const webkitOnly = failed.filter((r) => chose(r.id) && r.project === 'webkit' && !chromiumFailed.has(r.id)); // the phone project's chosen tests run in verify:fast (ADR 174)
+  const escapes = failed.filter((r) => !ran(r) && (r.project === 'chromium' || !chromiumFailed.has(r.id)));
+  const webkitOnly = failed.filter((r) => chose(r.id) && r.project === 'webkit' && !chromiumFailed.has(r.id)); // the phone project's run in verify:fast (ADR 174)
   // One entry per test, whichever browser it failed in.
   const unique = (xs: TestResult[]) => [...new Map(xs.map((x) => [x.id, x])).values()];
   // [ADR 121] A whole-suite choice leaves the snapshots to the full run on purpose: that is no escape.

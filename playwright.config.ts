@@ -49,7 +49,7 @@ export default defineConfig({
     // ADR 078: the full run sets E2E_WEBKIT_TRACE and keeps the traces of WebKit tests that come out SLOWER.
     { name: 'webkit', grepInvert: PHONE_TITLE, use: { ...devices['Desktop Safari'], userAgent: hostUserAgent(devices['Desktop Safari'].userAgent), viewport: { width: 1440, height: 900 }, ...(process.env[WEBKIT_TRACE_ENV] ? { trace: 'on' as const } : {}) } },
     // ADR 174: the phone's own behaviour, and a smoke test of each of its screens; nothing else runs here.
-    { name: 'phone', grep: PHONE_TITLE, use: { ...devices['iPhone 15'] } },
+    { name: 'phone', grep: PHONE_TITLE, use: { ...devices['iPhone 15'], ...(process.env[WEBKIT_TRACE_ENV] ? { trace: 'on' as const } : {}) } },
   ],
   webServer: built
     ? {

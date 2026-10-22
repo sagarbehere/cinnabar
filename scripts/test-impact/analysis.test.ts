@@ -20,11 +20,12 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
     expect(e.webkitOnly.map((x) => x.id)).toEqual(['tests/e2e/a.spec.ts:5']);
   });
 
-  it('ADR 174: a phone test the fast run chose ran there, so it is neither an escape nor WebKit only; one it didn’t choose is an escape', () => {
-    const full = run({ results: [res('tests/e2e/b.spec.ts:2', 'failed', 'phone'), res('tests/e2e/d.spec.ts:4', 'failed', 'phone')] });
-    const e = checkEscapes(full, [fast]);
-    expect(e.escapes.map((x) => x.id)).toEqual(['tests/e2e/d.spec.ts:4']);
-    expect(e.webkitOnly).toEqual([]);
+  it('ADR 174: a phone test failing ran in a fast run that ran the phone project, so it is neither an escape nor WebKit only; with no phone run it is an escape', () => {
+    const full = run({ results: [res('tests/e2e/d.spec.ts:4', 'failed', 'phone')] });
+    const ranPhone = checkEscapes(full, [{ ...fast, ranPhone: true }]);
+    expect(ranPhone.escapes).toEqual([]);
+    expect(ranPhone.webkitOnly).toEqual([]);
+    expect(checkEscapes(full, [fast]).escapes.map((x) => x.id)).toEqual(['tests/e2e/d.spec.ts:4']);
   });
 
   it('a test that failed in 0 ms never started: not an escape, and not flaky (ADR 070)', () => {

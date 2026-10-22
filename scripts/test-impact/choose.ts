@@ -345,7 +345,7 @@ export function choose(input: ChooseInput): Choice {
 
 /** What verify:fast runs after the checks and unit tests, for a choice (ADR 121). */
 export interface FastSteps {
-  /** The end-to-end tests in Chromium: the chosen ones, or none here. */
+  /** The end-to-end tests: the chosen ones in Chromium, with every phone project test (ADR 174), or none here. */
   e2e: boolean;
   visual: boolean;
   /** Set when the end-to-end tests and snapshots are left to the full run. */

@@ -22,6 +22,7 @@ import { join } from 'node:path';
 import { scopedReview } from './arch/periodic';
 import { changedPaths, git, isAncestor } from './lib/git';
 import { fullRunPlanFor, fullRunSteps, passedFullRuns, fullRunFailures, slowerTests, withoutBrowserSteps } from './test-impact/analysis';
+import { inWebKit } from './test-impact/phone';
 import { browserNote, browsersFor, checkBrowsers } from './test-impact/browsers';
 import { browserNeeds, fullRunEnv, fullRunReport, INSTALL_LOCKFILES, installNeeded, lockHash, mapDecision } from './test-impact/full-run';
 import { fullRunOutputs, RECORD_MAP_AT, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
@@ -124,12 +125,12 @@ if (!browserProblem) {
     console.log(`verify:commit: SLOWER: ${s.id} (${s.project}) “${s.title}” took ${(s.duration / 1000).toFixed(1)} s, usually ${(s.usual / 1000).toFixed(1)} s.`);
   }
   // ADR 066: WebKit's own faults during the run slow whatever runs next; say so, so a SLOWER line isn't taken for a regression.
-  const faults = faultNote(webkitFaultsBetween(faultReports(), started, Date.now()), slower.some((s) => s.project === 'webkit'));
+  const faults = faultNote(webkitFaultsBetween(faultReports(), started, Date.now()), slower.some((s) => inWebKit(s.project)));
   if (faults) console.log(`verify:commit: ${faults}`);
   // ADR 078: keep the SLOWER WebKit tests' traces (the rest go with the next run's results), and say what recording them cost.
   const traces = tracesFromFile(json);
   const keptDir = join(dir, outputs.traces);
-  for (const k of keepTraces(traces, slower.filter((s) => s.project === 'webkit'), keptDir, sha)) {
+  for (const k of keepTraces(traces, slower.filter((s) => inWebKit(s.project)), keptDir, sha)) {
     console.log(`verify:commit: trace of ${k.id} (${k.project}): ${k.path ?? 'none was recorded'}`);
   }
   pruneTraces(keptDir);

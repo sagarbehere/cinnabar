@@ -272,3 +272,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** R-204 asks for a stylelint rule for sizes, "the baseline frozen at today's count and ratcheted down"; 99 declarations in 41 files break it today. Freeze them, or move all 99 to tokens first? And under which rule name, since `declaration-property-value-allowed-list` already counts radii, font sizes, shadows and layers per file?
 - **Picked:** `declaration-property-unit-allowed-list` for `width`, `height` and their `min-`/`max-` (only relative units), its own name in the baseline; today's counts taken in by `arch:check --raise` citing ADR 172 (the mechanism ADR 046 gives a new rule); the four layout widths moved to tokens in the same unit, so the count starts falling at once.
 - **Why:** under the shared rule, a file's slack for a size would hide a new raw radius; moving all 99 at once is a sweep of 41 files no screen needs yet, where each screen's own pass at 390px moves its sizes with a reason (R-204's migration order).
+
+## D42. The phone tests in `verify:fast`, while the coverage map can't see them
+
+- **Question:** the coverage map is recorded only in Chromium, and the phone project is WebKit, so the chooser can never pick a phone test by what it covers (review F1 of 899297f). Record coverage for them now, or run them all?
+- **Picked:** every `@phone` test whenever `verify:fast` runs end-to-end tests; a Chromium recording at the phone's size later (B-45), once they cost a minute or so.
+- **Why:** there is one phone test today and a few dozen planned; running them all costs a WebKit launch and seconds, and misses nothing; recording them is a second project in the recording run for a saving not yet there (rule 11).

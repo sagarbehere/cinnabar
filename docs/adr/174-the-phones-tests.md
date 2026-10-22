@@ -1,6 +1,6 @@
 # 174. The phone's tests: a phone project for the tagged tests, phone-width snapshots, and checks by hand at the exit
 
-- Status: accepted (by owner, 2026-10-22, in conversation: Q92 option 2 of `docs/reviews/2026-10-22-phase-5-decisions.md`, with the checks by hand at the exit); the details below the choice (the tag, the device, the chooser's rule, the list of checks) accepted (by owner's delegation, 2026-10-20), D38
+- Status: accepted (by owner, 2026-10-22, in conversation: Q92 option 2 of `docs/reviews/2026-10-22-phase-5-decisions.md`, with the checks by hand at the exit); the details below the choice (the tag, the device, the chooser's rule, the list of checks) accepted (by owner's delegation, 2026-10-20), D38; decision 4 amended 2026-10-22 (review F1 of 899297f: the map can't see phone tests), D42
 - Date: 2026-10-22
 
 ## Context
@@ -9,10 +9,10 @@ The end-to-end tests run in Chromium and WebKit at a desktop size with a mouse. 
 
 ## Decision
 
-1. **A third Playwright project, `phone`**: WebKit with an iPhone's size and touch (`devices['iPhone 15']`), running only the tests tagged `@phone`: the phone's own behaviour (each ID of [UI-24]–[UI-27], [UI-32], [UI-83]–[UI-91] where it is the phone's) and a smoke test of each screen. The desktop projects skip `@phone` tests, and the phone project runs nothing else. A test is tagged in its title, so `spec:check` and the coverage map see it as any other.
+1. **A third Playwright project, `phone`**: WebKit with an iPhone's size and touch (`devices['iPhone 15']`), running only the tests tagged `@phone`: the phone's own behaviour (each ID of [UI-24]–[UI-27], [UI-32], [UI-83]–[UI-91] where it is the phone's) and a smoke test of each screen. The desktop projects skip `@phone` tests, and the phone project runs nothing else. A test is tagged in its title, so `spec:check` sees it as any other.
 2. **The touch helpers stay one module** (`tests/e2e/support/touch.ts`), used by the phone project through Playwright's own touch (`tap`) where it suffices and by the dispatched events where a gesture needs a press held or moved.
 3. **Snapshots at the phone's width**: the visual config renders every story that the phone shows at 390px too, beside the desktop's, macOS only as today.
-4. **The chooser knows the third project** (`scripts/test-impact/choose.ts`): a change to a file a `@phone` test covers runs it in `verify:fast`; the full run runs the whole project.
+4. **`verify:fast` runs every phone test whenever it runs end-to-end tests**, and the full run runs the whole project. The coverage map is recorded in Chromium only (its JS coverage), so it can't say what a `@phone` test covers; until it can (B-45: record them in a Chromium project at the phone's size), all of them run, a few dozen at most, and a fast run notes that it did (`ranPhone`), so a phone failure in the full run is never an escape. The full run's WebKit handling (faults, kept traces) covers the phone project (`WEBKIT_PROJECTS`, `scripts/test-impact/phone.ts`).
 5. **Checks by hand at Phase 5's exit**, on the owner's iPhone in the installed app, listed in `docs/phases.md`: the soft keyboard opens on every field a control focuses (R-208); a long-press menu acts on the row pressed (R-206); the camera scans *Add a device*'s code (ADR 171); the data survives a force-quit and a week away; a Safari tab and the installed app keep separate data (Q97); the speed (Q100).
 
 ## Where this lives
