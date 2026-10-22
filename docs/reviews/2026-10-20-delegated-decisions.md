@@ -254,3 +254,15 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** Q103 (accepted) asked for a command that applies a view's rules from a picker, since the phone has no drag; its premise was that no command does.
 - **Picked:** no new command: *Move to…* already lists the views that are drop targets and applies the chosen one's rules ([CMD-11], `moveToView`, tested by `context-menu.spec.ts`), on the desktop's keyboard too. The part it lacks, the drop's preview of the changes, is now a phase 5 sentence in [CMD-11] (review F4 of 1170045: accepted behaviour gets a spec ID, not a backlog entry).
 - **Why:** a second command for the same operation is a second entry point to keep in step (lesson 7); the decision's purpose, a path on the phone and the keyboard, is met.
+
+## D40. Settings → Data's words: "this device", and Q97 (i)'s install hint
+
+- **Question:** [UI-40] said "on this computer", which a phone's browser isn't; and the owner's check found the Home Screen app's data separate from a Safari tab's, so "Added to your Home Screen, Cinnabar keeps its data" read as if the tab's tasks would follow (Q97 (i), review F1 and F2 of 1170045).
+- **Picked:** "on this device" throughout; the Safari tab's note goes on: "…keeps its data, but starts without the tasks here: to take them with you, set up sync first and join this account from the Home Screen, or export them and import them there." ADR 148 and 168 carry the amendment in their Status lines.
+- **Why:** the words name what the person can do, both ways the app has (sync, or a file), without a prompt (ADR 168's rule: a line, never a question).
+
+## D40. Settings → Data's words: "this device", and Q97 (i)'s install hint
+
+- **Question:** [UI-40] said "on this computer", which a phone's browser isn't; and the owner's check found the Home Screen app's data separate from a Safari tab's, so "Added to your Home Screen, Cinnabar keeps its data" read as if the tab's tasks would follow (Q97 (i), review F1 and F2 of 1170045).
+- **Picked:** "on this device" throughout; the Safari tab's note goes on: "…keeps its data, but starts without the tasks here: to take them with you, set up sync first and join this account from the Home Screen, or export them and import them there." ADR 148 and 168 carry the amendment in their Status lines.
+- **Why:** the words name what the person can do, both ways the app has (sync, or a file), without a prompt (ADR 168's rule: a line, never a question).

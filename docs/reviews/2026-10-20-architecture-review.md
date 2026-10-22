@@ -1359,7 +1359,7 @@ Phase 5 readiness items found elsewhere: R-127 (identity by key, the one §4 ite
 - **Lesson:** none named (rule 9: never invent behaviour).
 
 #### R-211 ★ [Phase 5 scope] The page's lifecycle, storage and export on the phone have no owner
-- **Status:** moved to Phase 5's plan (`docs/phases.md`, ADR 170 decision 2); was open (Phase 5); Q97's line done 2026-10-21 (Q101, ADR 168): Settings → Data in a Safari tab on an iPhone or iPad names Safari's 7-day rule and that the Home Screen app keeps its data (`keepWords`, `inSafariTab` in `keep-data.ts`); the install hint's words wait for the iPhone check
+- **Status:** moved to Phase 5's plan (`docs/phases.md`, ADR 170 decision 2); the install hint done 2026-10-22 ([UI-40]: the Home Screen app starts without the tab's tasks, D40), the lifecycle specified (ADR 175, [UI-90]); was open (Phase 5); Q97's line done 2026-10-21 (Q101, ADR 168): Settings → Data in a Safari tab on an iPhone or iPad names Safari's 7-day rule and that the Home Screen app keeps its data (`keepWords`, `inSafariTab` in `keep-data.ts`); the install hint's words wait for the iPhone check
 - **Reviewers:** A-20, S-32, A-21.
 - **Scope:** **[Phase 5 scope]** (the storage-pressure check and the phone's lifetime). OQ-19's "decide in Phase 4" has passed, so that part is late, not new.
 - **Severity:** debt (A-20 and S-32 debt; A-21 minor, folded in). Several parts are **suspicions**, marked.

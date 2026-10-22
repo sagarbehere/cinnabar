@@ -13,7 +13,7 @@ _Last updated: 2026-10-22, the fifty-second session._
 | **5 — the iPhone** | **Started 2026-10-22.** Decisions accepted (`docs/reviews/2026-10-22-phase-5-decisions.md`, with the owner's iPhone checks); R-206 (the long-press menu) fixed; the scanner (ADR 171) and `npm run large-export` built, for the owner to try on the iPhone. |
 | 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
-**Working under the owner's delegation** (2026-10-20): log each choice the decisions file (`docs/reviews/2026-10-20-decisions.md`) doesn't settle in `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D39; next D40); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's own checks.
+**Working under the owner's delegation** (2026-10-20): log each choice the decisions file (`docs/reviews/2026-10-20-decisions.md`) doesn't settle in `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D40; next D41); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's own checks.
 
 **Done in the fifty-second session:** B-31; Phase 4's exit; ADR 170 (scoped reviews); Phase 5's decisions and the owner's iPhone checks; R-206; ADR 171's scanner; `npm run large-export`; two scoped reviews (R-213–R-240), all done (D29–D35). New: B-42, B-43.
 
@@ -21,7 +21,7 @@ _Last updated: 2026-10-22, the fifty-second session._
 
 0. **Two bugs from the owner's iPhone test 2 (fix first):** (a) after a long-press opens the menu, the same finger, or a new press, still drags rows behind it: end click-intent's press when the long-press fires, and start no drag while a menu is open ([UI-50]). (b) the row editor closes only on blur, which iOS never gives for a tap on empty space: close it on a press outside the row, as the entry row's `onDocumentPointer` does ([CMD-44]). Then redeploy for the owner.
 1. **The owner's iPhone steps** (in the conversation of 2026-10-22): deploy; R-206 on the device; import `npm run large-export`'s file into the phone's throwaway account and time views with Web Inspector (Q100's budget); join the real account with the scanner, and background the app mid-scan (whether iOS ends or mutes the camera, ADR 171). The camera failing takes the scanner out (ADR 171 decision 6).
-2. **Phase 5's spec pass** (R-210), from the accepted decisions: [UI-24]–[UI-27] and [UI-32] rewritten and Part 2's rows as spec IDs, with the ADRs (the phone layout; the phone's input; its tests; the page's lifecycle), then the guards before any screen (R-204's size rule, the phone Playwright project, the touch-path registry test, the 44px check). A scoped review whenever `test:report` says one is due.
+2. **Phase 5's guards before any screen** (ADR 170): R-204's size rule (the phone tokens, ADR 172), the phone Playwright project (ADR 174), the touch-path registry test (ADR 173 decision 8), the 44px check ([UI-32]); then the screens in R-204's order. The spec pass is done ([UI-83]–[UI-91], ADR 172–175); OQ-26 before the sheet. A scoped review whenever `test:report` says one is due.
 3. **Backlog added lately:** B-40 (`no-unnecessary-type-assertion`), B-41 (the strict snapshot bound), B-42 (Evolu's query cache, with B-24), B-43 (room in the owner map: the owner's call).
 4. **Sizes:** `docs/architecture.md` and `docs/process.md` are at their budgets (B-43).
 5. **Watch:** `tests/sync/order.test.ts`' "[TREE-05] twins…" (timed out once under load).
@@ -31,8 +31,7 @@ _Last updated: 2026-10-22, the fifty-second session._
 
 ## Waiting on the owner
 
-- To read: `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D29), ADR 161–169 and ADR 052's 2026-10-22 amendment, ADR 133 decision 5. To decide: B-36 (`command-id-list`'s four exceptions: a proposed change to the rule); B-39 (`group.create` has no caller).
-- **For Q97 (i)** (Phase 5): on the iPhone, make an account in a Safari tab, add to Home Screen, and see whether the installed app opens it.
+- To read: `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D40; D38 changes Q91's "one width" to two tokens and a pointer test, so an iPhone sideways is a phone; D39: Q103 is *Move to…*), ADR 172–175, ADR 161–169 and ADR 052's 2026-10-22 amendment, ADR 133 decision 5. To decide: B-36 (`command-id-list`'s four exceptions: a proposed change to the rule); B-39 (`group.create` has no caller).
 
 ## Also due
 

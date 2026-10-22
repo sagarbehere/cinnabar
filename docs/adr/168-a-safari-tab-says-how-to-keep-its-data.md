@@ -1,6 +1,6 @@
 # 168. A Safari tab on iPhone or iPad says how its data is kept (Q97, OQ-19)
 
-- Status: **accepted** (the line, where and when it shows, by owner, 2026-10-20, Q97 (a) of `docs/reviews/2026-10-20-decisions.md`; how a tab is told apart, by owner's delegation, 2026-10-20, D27 of `docs/reviews/2026-10-20-delegated-decisions.md`)
+- Status: **accepted** (the line, where and when it shows, by owner, 2026-10-20, Q97 (a) of `docs/reviews/2026-10-20-decisions.md`; how a tab is told apart, by owner's delegation, 2026-10-20, D27 of `docs/reviews/2026-10-20-delegated-decisions.md`); amended 2026-10-22 (the words say "on this device", not "this computer", [UI-40]; the Safari tab's note adds that the Home Screen app starts without the tab's tasks, and how to take them there: Q97 (i), from the owner's check of 2026-10-22; accepted (by owner's delegation, 2026-10-20), D40)
 - Date: 2026-10-21
 - Amends: ADR 148 (Settings → Data's "Keep your data in this browser" gains Safari's line)
 
