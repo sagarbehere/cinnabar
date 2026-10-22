@@ -1280,7 +1280,7 @@ Phase 5 readiness items found elsewhere: R-127 (identity by key, the one §4 ite
 - **Lesson:** none.
 
 #### R-206 ★ [Phase 5 scope] A long-press opens the menu for the selected row, not the pressed one (suspicion)
-- **Status:** moved to Phase 5's plan (`docs/phases.md`, ADR 170 decision 2); was open
+- **Status:** done, 2026-10-22 (the owner's iPhone check confirmed it): `ContextMenu.vue` sends the pressed element the `contextmenu` a right-click sends when a touch press opens the menu, so each caller's right-click handler selects the pressed row (the task list, the sidebar's views, the Trash) or refuses it (the menu then closes); [UI-50], [UI-57], [UI-63] say so. Tests: `context-menu.spec.ts` (a long-press as iOS sends it, in both browsers; they fail without the fix).
 - **Reviewers:** S-27.
 - **Scope:** **[Phase 5 scope]** ([UI-26]'s long-press; the effect is on iOS only).
 - **Severity:** structural (the menu holds *Delete task* and *Delete view*).
