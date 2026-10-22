@@ -94,3 +94,10 @@ export function changesAgainstHead(cwd = process.cwd()): Change[] {
   const untracked = git(['ls-files', '--others', '--exclude-standard', '-z'], { cwd, raw: true }).split('\0').filter(Boolean);
   return [...tracked, ...untracked.map((path) => ({ status: 'A', path }))];
 }
+
+/** The commits after `base` up to HEAD, newest first, each with its subject line. */
+export const commitsSince = (base: string, cwd = process.cwd()): { sha: string; subject: string }[] =>
+  gitLines(['log', '--format=%H%x09%s', `${base}..HEAD`], { cwd }).map((line) => {
+    const tab = line.indexOf('\t');
+    return { sha: line.slice(0, tab), subject: line.slice(tab + 1) };
+  });

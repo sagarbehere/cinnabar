@@ -94,3 +94,15 @@ Write the report to `docs/reviews/YYYY-MM-DD-architecture-review.md` (today's da
 3. Open questions for the owner.
 4. A suggested order of work. Note which findings depend on others, and mark anything
    that should be done before the next phase starts.
+
+---
+
+## Scoped review (ADR 170)
+
+The same review, run about every 6 units of product code, after the full run: `verify:commit` says when one is due. One reviewer, the strongest model, read-only.
+
+- **Range:** from the commit the newest report's `Reviewed up to:` line names (a `-scoped-review.md` or an `-architecture-review.md` in `docs/reviews/`) to `HEAD`. Read `git log <it>..HEAD` and the diff.
+- **What to review:** name each concept the range touches, fixes or builds. For each, search the whole repo, in every form it is written, and apply priorities 1–6 above to it: a second copy outside the range is a finding, an instance left unfixed is one, and so is a caller still on an old contract. Leave out priority 7 and concepts the range didn't touch: the exit review covers the whole repo.
+- **Read first:** `docs/backlog.md` (don't report what it already holds), `docs/architecture.md`, `docs/lessons.md`, the spec sections and ADRs the range touches, and the newest report's findings still open (a half-fixed one is a finding of its own, naming the earlier id).
+- **Output:** `docs/reviews/YYYY-MM-DD-scoped-review.md`: `Reviewed up to: \`<HEAD's short hash>\`` near the top, then the findings in the form above (`#### R-nn` with the next R-id after the newest report's, severity, evidence, the canonical approach, the guard, and a `- **Status:** open` line each), without the summary or the order of work; a range with nothing to report says so in one line.
+- **What the author does with them** (ADR 170 decision 3): structural and ★ findings first, a unit each; debt grouped by the files or theme they share; minor ones in one batch, or to `docs/backlog.md` with a reason. Each fix's reviewer gets its finding's text (`docs/reviews/commit-review.md`).

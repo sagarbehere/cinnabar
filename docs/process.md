@@ -59,9 +59,9 @@ Every unit that changes product code (`isCode`, `scripts/lib/paths.ts`) is revie
 - Every test file is type-checked (a `.ts` file under `tests/` that no project includes fails `scripts/lib/paths.test.ts`), and a test name's straight apostrophe is named before the type checker runs.
 - The full run holds a lock; `verify:fast`, another full run and every npm script that starts a test tool wait for it (`scripts/test-impact/tier-lock.ts`). Don't load the machine during one.
 
-## The periodic review
+## Reviews of the code as a whole
 
-The whole-repo architecture review (`docs/reviews/prompt.md`, the strongest model, five read-only reviewers) runs at every phase exit, and every 7 days of active work once the last review's findings are all done. It reads `docs/backlog.md` first. Its findings are fixed in its order of work, each a unit with its sweep; until they are done, no new periodic review.
+The whole-repo review (`docs/reviews/prompt.md`, the strongest model, five read-only reviewers) at every phase exit; a scoped one of the commits since the last, after the full run, about every 6 units (`verify:commit` says when). Findings by severity (ADR 170).
 
 ## The relay on the VPS (this deployment)
 

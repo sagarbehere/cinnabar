@@ -22,7 +22,7 @@
 | [generated/](generated/) | `keyboard.md`, `agent-tools.md`, `filter-grammar.md` — **never hand-edit** |
 | [architecture.md](architecture.md) | **Where things live and how they're done:** who owns each concept, what each layer may contain, one way per job, rules for every write, recipes (binding, like the spec) |
 | [lessons.md](lessons.md) | The mistakes that keep happening: how to spot each, what to do, what guards it (ADR 134) |
-| [process.md](process.md) | How work is done: units, the sweep, tests, review, checks, hooks, the periodic review (ADR 134) |
+| [process.md](process.md) | How work is done: units, the sweep, tests, review, checks, hooks, the reviews of the code as a whole (ADR 134, ADR 170) |
 | [backlog.md](backlog.md) | Known work not yet done: deferred findings, guards to build, deferred features |
 | [reviews/](reviews/prompt.md) | The periodic architecture review prompt and its reports; the review checklist used before each push ([commit-review.md](reviews/commit-review.md)); decisions on review questions |
 | [open-questions.md](open-questions.md) | Unresolved and resolved questions |

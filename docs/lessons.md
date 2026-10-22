@@ -27,7 +27,7 @@ The classes of mistake that cost the most here, distilled from two architecture 
 
 12. **A scripted bulk edit.** Rewrites that changed words inside strings and comments, or replaced a reasoned exception. *Do:* rename identifiers with the type checker; read every match that carries a comment; grep the diff's added lines for the new names inside quotes; run the rewritten tests. *Guard:* the reviewer reads the diff.
 
-13. **A finding parked on another finding.** Deferrals to "R-nn" were lost when R-nn closed (R-120, R-122, R-123). *Do:* a deferred item goes to `docs/backlog.md` and nowhere else. *Guard:* the `pre-push` gate refuses a deferral that names no backlog entry (`deferralProblem`, `scripts/review/lib.ts`); the periodic review reads the backlog first.
+13. **A finding parked on another finding.** Deferrals to "R-nn" were lost when R-nn closed (R-120, R-122, R-123). *Do:* a deferred item goes to `docs/backlog.md` and nowhere else. *Guard:* the `pre-push` gate refuses a deferral that names no backlog entry (`deferralProblem`, `scripts/review/lib.ts`); every review of the code as a whole reads the backlog first (`docs/reviews/prompt.md`).
 
 14. **A spec example or promise taken as an implementation.** The spec's example `mac-studio` became every device's label; "any property marked with a hotkey" became `'priority'` in code. *Do:* never use an example value as a default; when the spec promises what the model can't hold, ask. *Guard:* signatures `literal-device-label`, `literal-property-key`.
 

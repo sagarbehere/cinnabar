@@ -1,44 +1,25 @@
 /**
- * The periodic architecture review (ADR 046, decision 5): at every phase exit, and every 7 days of
- * active work. Reports are `docs/reviews/YYYY-MM-DD-architecture-review.md`.
+ * Reviews of the code as a whole: the architecture review at every phase exit (ADR 046), and a scoped one about
+ * every 6 units of product code (ADR 170). Reports are `docs/reviews/YYYY-MM-DD-architecture-review.md` and
+ * `docs/reviews/YYYY-MM-DD-scoped-review.md`.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { DAY_MS } from '../lib/stats';
+import { commitExists, commitPaths, commitsSince } from '../lib/git';
+import { isCode } from '../lib/paths';
 
-const REVIEW_EVERY_DAYS = 7;
 const REPORT = /^(\d{4}-\d{2}-\d{2})-architecture-review\.md$/;
+/** Every review of the code as a whole: a phase exit's (`architecture`) or a scoped one (ADR 170). */
+const ANY_REVIEW = /^\d{4}-\d{2}-\d{2}-(architecture|scoped)-review\.md$/;
+/** ADR 170 decision 1: a scoped review after about 6 units of product code, counted as commits. */
+export const PRODUCT_COMMITS_PER_REVIEW = 6;
+/** A commit that fixes a review's findings ("fix: review F1-F4 of …"): part of the unit it fixes, not a unit of its own. */
+const REVIEW_FIX = /^\w+(\([^)]*\))?!?: review (\d+'s )?(notes? )?[FN]\d/; // every form in `git log`: "review F1-F4", "review note F1", "review notes N1–N3", "review 2's F1"
 
-/** The date of the newest report among these file names, or null. */
+/** The date of the newest phase-exit review among these file names, or null (ADR 046: a phase exit needs one). */
 export function lastReviewDate(fileNames: string[]): string | null {
   const dates = fileNames.map((f) => REPORT.exec(f)?.[1]).filter((d): d is string => d !== undefined);
   return dates.length ? dates.sort().at(-1) ?? null : null;
-}
-
-/** Whole days from one ISO date to another. */
-export function daysBetween(from: string, to: string): number {
-  return Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
-}
-
-/**
- * [ADR 065] How many findings a review report still has open: its `#### R-nn` headings whose
- * **Status:** line doesn't start with "done" (or that have none).
- */
-export function openFindings(report: string): number {
-  const sections = report.split(/^#### R-\d+/m).slice(1);
-  return sections.filter((s) => !/^- \*\*Status:\*\* done\b/m.test(s)).length;
-}
-
-/**
- * A reminder when the last review is older than the interval (or there is none); null otherwise, and
- * null while the last review still has open findings (`open`): the next one waits until they are done (ADR 065).
- */
-export function reviewReminder(last: string | null, today: string, open: number): string | null {
-  if (last === null) return 'no architecture review on record: run docs/reviews/prompt.md (ADR 046).';
-  if (open > 0) return null;
-  const age = daysBetween(last, today);
-  if (age < REVIEW_EVERY_DAYS) return null;
-  return `the last architecture review was ${age} days ago (${last}): run docs/reviews/prompt.md (ADR 046, every ${REVIEW_EVERY_DAYS} days).`;
 }
 
 /** ADR 046: leaving a phase needs a review dated on or after the day the phase began. */
@@ -47,25 +28,35 @@ export function phaseExitProblem(phaseBegan: string, lastReview: string | null):
   return `phase exit needs an architecture review dated ${phaseBegan} or later (docs/reviews/prompt.md); the last is ${lastReview ?? 'none'}`;
 }
 
-/**
- * The periodic review as both reports see it (ADR 065): `reminder` when one is due, and `line` for
- * `npm run test:report`, which also says why none is (not due yet, or paused by open findings).
- */
-export function periodicReview(repo: string, today: string): { reminder: string | null; line: string } {
-  const last = lastReviewDate(reportNames(repo));
-  const report = lastReport(repo);
-  const open = report === null ? 0 : openFindings(report);
-  const reminder = reviewReminder(last, today, open);
-  if (reminder !== null) return { reminder, line: reminder };
-  return { reminder, line: open > 0 ? `paused while the ${last} review has open findings: ${open} (ADR 065)` : `last on ${last}, not due yet` };
+/** The newest review report of either kind, by its file name (a scoped one after an exit's of the same day), or null. */
+export function newestReview(fileNames: string[]): string | null {
+  const rank = (f: string) => `${f.slice(0, 10)}${f.includes('-scoped-') ? 1 : 0}`;
+  return fileNames.filter((f) => ANY_REVIEW.test(f)).sort((a, b) => (rank(a) < rank(b) ? -1 : rank(a) > rank(b) ? 1 : 0)).at(-1) ?? null;
 }
 
-/** The text of the newest review report, if there is one. */
-export function lastReport(repo: string): string | null {
-  const last = lastReviewDate(reportNames(repo));
-  return last ? readFileSync(join(repo, 'docs/reviews', `${last}-architecture-review.md`), 'utf8') : null;
+/** The commit a report's `Reviewed up to:` line names (ADR 170), or null. */
+export const reviewedUpTo = (report: string): string | null => /^Reviewed up to: `?([0-9a-f]{7,40})`?/m.exec(report)?.[1] ?? null;
+
+/** How many of these commits count toward the next scoped review: they change product code, and don't fix a review's findings. */
+export const productCommits = (commits: readonly { subject: string; paths: readonly string[] }[]): number =>
+  commits.filter((c) => !REVIEW_FIX.test(c.subject) && c.paths.some(isCode)).length;
+
+/** The scoped review as both reports see it (ADR 170): `reminder` when one is due, and `line` for `npm run test:report`. */
+export function scopedReviewState(last: { file: string; upTo: string | null } | null, since: number | null): { reminder: string | null; line: string } {
+  if (last === null) return { reminder: 'no review of the code as a whole on record: run docs/reviews/prompt.md (ADR 046).', line: 'no review on record' };
+  if (last.upTo === null || since === null) {
+    const why = last.upTo === null ? 'names no `Reviewed up to:` commit' : `names \`${last.upTo}\`, which isn't in this history`;
+    return { reminder: `docs/reviews/${last.file} ${why}: add it, so the next scoped review knows where to start (ADR 170).`, line: `the last review ${why}` };
+  }
+  const line = `${since} product commit(s) since docs/reviews/${last.file} (up to ${last.upTo}); a scoped review is due at ${PRODUCT_COMMITS_PER_REVIEW} (ADR 170)`;
+  return { reminder: since >= PRODUCT_COMMITS_PER_REVIEW ? `a scoped review is due: ${line}. Run docs/reviews/prompt.md's "Scoped review" after this full run.` : null, line };
 }
 
-function reportNames(repo: string): string[] {
-  return readdirSync(join(repo, 'docs/reviews'));
+/** `scopedReviewState` for the repo at `repo`: its newest report, and the product commits since the commit it names. */
+export function scopedReview(repo: string): { reminder: string | null; line: string } {
+  const file = newestReview(readdirSync(join(repo, 'docs/reviews')));
+  if (file === null) return scopedReviewState(null, null);
+  const upTo = reviewedUpTo(readFileSync(join(repo, 'docs/reviews', file), 'utf8'));
+  const since = upTo !== null && commitExists(upTo, repo) ? productCommits(commitsSince(upTo, repo).map((c) => ({ subject: c.subject, paths: commitPaths(c.sha, repo).map((p) => p.path) }))) : null;
+  return scopedReviewState({ file, upTo }, since);
 }

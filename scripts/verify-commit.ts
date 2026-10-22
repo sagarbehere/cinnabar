@@ -19,7 +19,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, hostname } from 'node:os';
 import { join } from 'node:path';
-import { periodicReview } from './arch/periodic';
+import { scopedReview } from './arch/periodic';
 import { changedPaths, git, isAncestor } from './lib/git';
 import { fullRunPlanFor, fullRunSteps, passedFullRuns, fullRunFailures, slowerTests, withoutBrowserSteps } from './test-impact/analysis';
 import { browserNote, browsersFor, checkBrowsers } from './test-impact/browsers';
@@ -136,6 +136,6 @@ if (!browserProblem) {
   const cost = traceCost(traces);
   if (cost.files) console.log(`verify:commit: WebKit traces: ${cost.files} recorded, ${(cost.bytes / 1e6).toFixed(0)} MB`);
 }
-const reviewDue = periodicReview(here, new Date().toISOString().slice(0, 10)).reminder;
+const reviewDue = scopedReview(here).reminder;
 if (reviewDue) console.log(`verify:commit: REVIEW DUE: ${reviewDue}`);
 process.exit(passed ? 0 : 1);

@@ -10,7 +10,7 @@ export function median(xs: readonly number[]): number {
 export const REPORT_DAYS = 30;
 
 /** A day in milliseconds. */
-export const DAY_MS = 86_400_000;
+const DAY_MS = 86_400_000;
 
 /** The ISO instant `days` before `now`. */
 export const daysBefore = (now: Date, days: number = REPORT_DAYS): string => new Date(now.getTime() - days * DAY_MS).toISOString();

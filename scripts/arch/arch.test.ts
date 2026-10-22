@@ -1124,61 +1124,73 @@ describe('docs/architecture.md, the ownership map (ADR 046)', () => {
   });
 });
 
-describe('periodic architecture reviews (ADR 046)', async () => {
-  const { daysBetween, lastReport, lastReviewDate, openFindings, periodicReview, phaseExitProblem, reviewReminder } = await import('./periodic');
+describe('reviews of the code as a whole (ADR 046, ADR 170)', async () => {
+  const { lastReviewDate, newestReview, phaseExitProblem, productCommits, PRODUCT_COMMITS_PER_REVIEW, reviewedUpTo, scopedReview, scopedReviewState } = await import('./periodic');
 
-  it('lets a phase end only after a review dated on or after the day it began', () => {
+  it('lets a phase end only after an exit review dated on or after the day it began; a scoped review is no exit review', () => {
     expect(phaseExitProblem('2026-10-01', '2026-10-01')).toBeNull();
     expect(phaseExitProblem('2026-10-01', '2026-09-30')).toMatch(/dated 2026-10-01 or later/);
     expect(phaseExitProblem('2026-10-01', null)).toMatch(/the last is none/);
-  });
-
-  it('finds the newest report and reminds after 7 days', () => {
-    expect(lastReviewDate(['prompt.md', '2026-09-20-architecture-review.md', '2026-10-01-architecture-review.md', '2026-10-01-decisions.md'])).toBe('2026-10-01');
+    expect(lastReviewDate(['prompt.md', '2026-09-20-architecture-review.md', '2026-10-01-architecture-review.md', '2026-10-01-decisions.md', '2026-10-09-scoped-review.md'])).toBe('2026-10-01');
     expect(lastReviewDate(['prompt.md'])).toBeNull();
-    expect(daysBetween('2026-10-01', '2026-10-08')).toBe(7);
-    expect(reviewReminder('2026-10-01', '2026-10-07', 0)).toBeNull();
-    expect(reviewReminder('2026-10-01', '2026-10-08', 0)).toMatch(/7 days ago/);
-    expect(reviewReminder(null, '2026-10-08', 0)).toMatch(/no architecture review/);
   });
 
-  it('stays quiet while the last review still has open findings, and counts them from their Status lines (ADR 065)', () => {
-    const report = [
-      '#### R-01 One', '- **Status:** done, 2026-10-02.', '- **Severity:** debt.',
-      '#### R-02 Two', '- **Status:** in progress (ADR 060).',
-      '#### R-03 Three', '- **Severity:** debt.',
-      '#### R-04 Four', '- **Status:** mostly done, 2026-10-02.',
-    ].join('\n');
-    expect(openFindings(report)).toBe(3); // in progress, no status, "mostly done"
-    expect(reviewReminder('2026-10-01', '2026-10-20', 3)).toBeNull();
-    expect(reviewReminder('2026-10-01', '2026-10-20', 0)).toMatch(/19 days ago/);
+  it('finds the newest review of either kind, a scoped one after an exit\'s of the same day, and the commit it reviewed up to', () => {
+    expect(newestReview(['2026-10-20-architecture-review.md', '2026-10-25-scoped-review.md', '2026-10-01-decisions.md', 'prompt.md'])).toBe('2026-10-25-scoped-review.md');
+    expect(newestReview(['2026-10-25-scoped-review.md', '2026-10-25-architecture-review.md'])).toBe('2026-10-25-scoped-review.md');
+    expect(newestReview(['2026-10-30-architecture-review.md', '2026-10-25-scoped-review.md'])).toBe('2026-10-30-architecture-review.md');
+    expect(newestReview(['prompt.md', 'commit-review.md'])).toBeNull();
+    expect(reviewedUpTo('# Scoped review\n\nReviewed up to: `0c71825e`.\n')).toBe('0c71825e');
+    expect(reviewedUpTo('Reviewed up to: 49386129ab')).toBe('49386129ab');
+    expect(reviewedUpTo('Line numbers refer to 0c71825e.')).toBeNull();
   });
 
-  it('reads the newest review report, or none (ADR 065)', async () => {
+  it('counts the commits that change product code, but not a review\'s fixes or docs-only commits', () => {
+    expect(productCommits([
+      { subject: 'fix: the banner only for this window', paths: ['packages/storage/src/evolu/faults.ts'] },
+      { subject: 'fix: review F1-F4 of 49bbd5c (…)', paths: ['packages/storage/src/evolu/node.ts'] },
+      { subject: 'feat(ui)!: review mode for drafts', paths: ['packages/ui/src/logic/draft.ts'] }, // "review" as a word, not a review's fix
+      { subject: 'docs: the handoff', paths: ['docs/progress.md'] },
+      { subject: 'build: the review gate', paths: ['scripts/review/lib.ts'] }, // tooling, not product code (`isCode`)
+      { subject: 'docs: review note F1 of 51e5dfb (…)', paths: ['packages/core/src/commands/toasts.ts'] },
+      { subject: 'fix(steering): review notes N1–N3 of eb2191d: …', paths: ['packages/core/src/context.ts'] },
+      { subject: "fix: review 2's F1 of 3f75a9d (…)", paths: ['apps/app/src/store.ts'] },
+    ])).toBe(2);
+  });
+
+  it('is due at 6 product commits, and says what it is missing when the last report names no commit', () => {
+    const last = { file: '2026-10-20-architecture-review.md', upTo: '0c71825e' };
+    expect(scopedReviewState(last, PRODUCT_COMMITS_PER_REVIEW - 1)).toEqual({ reminder: null, line: '5 product commit(s) since docs/reviews/2026-10-20-architecture-review.md (up to 0c71825e); a scoped review is due at 6 (ADR 170)' });
+    expect(scopedReviewState(last, PRODUCT_COMMITS_PER_REVIEW).reminder).toMatch(/a scoped review is due: 6 product commit/);
+    expect(scopedReviewState({ ...last, upTo: null }, null).reminder).toMatch(/names no `Reviewed up to:` commit/);
+    expect(scopedReviewState(last, null).reminder).toMatch(/isn't in this history/);
+    expect(scopedReviewState(null, null).reminder).toMatch(/no review of the code as a whole/);
+  });
+
+  it('reads the newest report in a repo and counts from its commit (ADR 170)', async () => {
     const { mkdirSync, writeFileSync } = await import('node:fs');
     const { join } = await import('node:path');
+    const { execFileSync } = await import('node:child_process');
     const { testDir } = await import('../../tests/setup/test-dir');
     const repo = testDir('reviews');
+    const run = (...args: string[]) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
+    run('init', '-q');
+    run('config', 'user.email', 'test@example.com');
+    run('config', 'user.name', 'test');
     mkdirSync(join(repo, 'docs/reviews'), { recursive: true });
-    expect(lastReport(repo)).toBeNull();
-    writeFileSync(join(repo, 'docs/reviews/2026-09-01-architecture-review.md'), 'old');
-    writeFileSync(join(repo, 'docs/reviews/2026-10-01-architecture-review.md'), 'new');
-    writeFileSync(join(repo, 'docs/reviews/2026-10-01-decisions.md'), 'not a report');
-    expect(lastReport(repo)).toBe('new');
-  });
-
-  it('both reports read the open findings from the newest report: paused, then due once they are done (ADR 065)', async () => {
-    const { mkdirSync, writeFileSync } = await import('node:fs');
-    const { join } = await import('node:path');
-    const { testDir } = await import('../../tests/setup/test-dir');
-    const repo = testDir('reviews');
-    mkdirSync(join(repo, 'docs/reviews'), { recursive: true });
-    const file = join(repo, 'docs/reviews/2026-10-01-architecture-review.md');
-    writeFileSync(file, ['#### R-01 One', '- **Status:** done.', '#### R-02 Two', '- **Status:** in progress.'].join('\n'));
-    expect(periodicReview(repo, '2026-10-12')).toEqual({ reminder: null, line: 'paused while the 2026-10-01 review has open findings: 1 (ADR 065)' });
-    writeFileSync(file, ['#### R-01 One', '- **Status:** done.', '#### R-02 Two', '- **Status:** done.'].join('\n'));
-    expect(periodicReview(repo, '2026-10-12').reminder).toMatch(/11 days ago/);
-    expect(periodicReview(repo, '2026-10-05')).toEqual({ reminder: null, line: 'last on 2026-10-01, not due yet' });
+    mkdirSync(join(repo, 'packages/core/src'), { recursive: true });
+    const commit = (path: string, subject: string, content = subject) => {
+      writeFileSync(join(repo, path), content);
+      run('add', '-A');
+      run('commit', '-q', '-m', subject);
+      return run('rev-parse', 'HEAD');
+    };
+    const base = commit('docs/reviews/2026-10-01-architecture-review.md', 'docs: the exit review');
+    commit('docs/reviews/2026-10-01-architecture-review.md', 'docs: its commit', `Reviewed up to: \`${base}\`\n`);
+    commit('packages/core/src/a.ts', 'feat: a');
+    commit('packages/core/src/a.ts', 'fix: review F1 of a');
+    commit('packages/core/src/b.ts', 'feat: b');
+    expect(scopedReview(repo).line).toBe(`2 product commit(s) since docs/reviews/2026-10-01-architecture-review.md (up to ${base}); a scoped review is due at 6 (ADR 170)`);
   });
 });
 

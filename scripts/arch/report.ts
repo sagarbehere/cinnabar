@@ -1,6 +1,6 @@
 /**
  * The architecture part of `npm run test:report` (ADR 046): the ratchet baseline's total and how it
- * has moved, the reasoned exceptions by rule, and whether a periodic architecture review is due.
+ * has moved, the reasoned exceptions by rule, and how close the next scoped review is (ADR 170).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -10,7 +10,7 @@ import { describe, total, type Counts } from './baseline';
 import { exceptionsOnly } from './collect';
 import { exceptionsByRule } from './scan';
 import { readReviewLog } from '../review/store';
-import { periodicReview } from './periodic';
+import { scopedReview } from './periodic';
 
 /** The baseline's total at each commit that changed it, oldest first. */
 function history(repo: string): { date: string; total: number }[] {
@@ -40,6 +40,6 @@ export function architectureReport(repo: string, today: string): string[] {
   const byRule = exceptionsByRule(exceptionsOnly(repo));
   lines.push(`  reasoned exceptions: ${byRule.length ? byRule.map((e) => `${e.rule} ${e.count}${e.mayBeWrong ? ' (rule may be wrong)' : ''}`).join(', ') : 'none'}`);
   lines.push(...reviewLines(today));
-  lines.push(`  periodic review: ${periodicReview(repo, today).line}`);
+  lines.push(`  scoped review: ${scopedReview(repo).line}`);
   return lines;
 }

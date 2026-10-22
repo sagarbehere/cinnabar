@@ -45,6 +45,8 @@ Checked by the author at 0c71825e:
 
 Line numbers refer to 0c71825e.
 
+Reviewed up to: `0c71825e`
+
 Severity: **structural** = will spread or block Phase 5; **debt**; **minor**. **★** marks a finding to do, or decide, before Phase 5 starts: those a reviewer marked ★ or put in its "before Phase 5" list.
 
 **[Phase 5 scope]** marks a finding that is really the phone work Phase 5 itself plans (`docs/phases.md` Phase 5: phone layouts, quick-add, swipe, long-press drag, [UI-24]–[UI-27], [UI-32], the storage-pressure check), as opposed to a defect in what Phase 4 built. **The owner decides whether these block Phase 4's exit (Q101).** The reviewers found them because the prompt's category 7 asks for Phase 5 readiness; most say "decide before Phase 5 starts", not "fix before Phase 4 ends".
@@ -1238,7 +1240,7 @@ Phase 5 readiness items found elsewhere: R-127 (identity by key, the one §4 ite
 - **Lesson:** none.
 
 #### R-204 ★ [Phase 5 scope] The shell is a fixed desktop three-column layout, sizes have no guard, and nothing tests the app as a phone
-- **Status:** open
+- **Status:** moved to Phase 5's plan (`docs/phases.md`, ADR 170 decision 2); was open
 - **Reviewers:** U-3 (layout and sizes), S-25, T-12.
 - **Scope:** **[Phase 5 scope]** (phone layouts, [UI-24], [UI-32]). The web app is live now, so a phone that opens it gets this layout; the reviewers ask for the seam, the size guard and the test project's skeleton *before* Phase 5's screens are built.
 - **Severity:** structural (all three).
@@ -1262,7 +1264,7 @@ Phase 5 readiness items found elsewhere: R-127 (identity by key, the one §4 ite
 - **Lesson:** none.
 
 #### R-205 ★ [Phase 5 scope] The list's pointer handling doesn't survive touch, with a confirmed stale-press bug
-- **Status:** open (Phase 5); its stale-press bug fixed 2026-10-21 with R-154 (Q101): `pointercancel` ends a press like `pointerup` (`TaskList.vue`, `click-intent.ts`'s `release`), tested in `click-intent.test.ts` and `drag.spec.ts` (fails with the listener removed).
+- **Status:** moved to Phase 5's plan (`docs/phases.md`, ADR 170 decision 2); was open (Phase 5); its stale-press bug fixed 2026-10-21 with R-154 (Q101): `pointercancel` ends a press like `pointerup` (`TaskList.vue`, `click-intent.ts`'s `release`), tested in `click-intent.test.ts` and `drag.spec.ts` (fails with the listener removed).
 - **Reviewers:** S-26, U-3 (its drag items).
 - **Scope:** **[Phase 5 scope]** ([UI-26], long-press drag). One part is a defect in today's code that could be fixed on its own: the `pointercancel` bug below.
 - **Severity:** structural (S-26; U-3 rated its whole finding structural).
@@ -1278,7 +1280,7 @@ Phase 5 readiness items found elsewhere: R-127 (identity by key, the one §4 ite
 - **Lesson:** none.
 
 #### R-206 ★ [Phase 5 scope] A long-press opens the menu for the selected row, not the pressed one (suspicion)
-- **Status:** open
+- **Status:** moved to Phase 5's plan (`docs/phases.md`, ADR 170 decision 2); was open
 - **Reviewers:** S-27.
 - **Scope:** **[Phase 5 scope]** ([UI-26]'s long-press; the effect is on iOS only).
 - **Severity:** structural (the menu holds *Delete task* and *Delete view*).
@@ -1290,7 +1292,7 @@ Phase 5 readiness items found elsewhere: R-127 (identity by key, the one §4 ite
 - **Lesson:** lesson 7 (a second path around the rule: the long-press opens the menu without the selection step).
 
 #### R-207 ★ [Phase 5 scope] Several tasks can't be selected by touch
-- **Status:** open
+- **Status:** moved to Phase 5's plan (`docs/phases.md`, ADR 170 decision 2); was open
 - **Reviewers:** S-28.
 - **Scope:** **[Phase 5 scope]**.
 - **Severity:** structural.
@@ -1302,7 +1304,7 @@ Phase 5 readiness items found elsewhere: R-127 (identity by key, the one §4 ite
 - **Lesson:** none.
 
 #### R-208 ★ [Phase 5 scope] Focus happens after the queue, outside the tap: iOS probably won't show the keyboard (suspicion)
-- **Status:** open
+- **Status:** moved to Phase 5's plan (`docs/phases.md`, ADR 170 decision 2); was open
 - **Reviewers:** S-29.
 - **Scope:** **[Phase 5 scope]**.
 - **Severity:** structural if confirmed (every text entry on the phone).
@@ -1314,7 +1316,7 @@ Phase 5 readiness items found elsewhere: R-127 (identity by key, the one §4 ite
 - **Lesson:** none.
 
 #### R-209 [Phase 5 scope] Desktop-only paths short of structural: key-only, hover-only, double-click-only, small targets
-- **Status:** open
+- **Status:** moved to Phase 5's plan (`docs/phases.md`, ADR 170 decision 2); was open
 - **Reviewers:** S-30, U-3 (its double-click, right-click, hover and hit-size items).
 - **Scope:** **[Phase 5 scope]** ([UI-24], [UI-32]).
 - **Severity:** debt (S-30). U-3's structural rating belonged to its layout seam and size guard (R-204), not to these items.
@@ -1339,7 +1341,7 @@ Phase 5 readiness items found elsewhere: R-127 (identity by key, the one §4 ite
 - **Lesson:** none.
 
 #### R-210 ★ [Phase 5 scope] The phone's spec is thin and partly stale
-- **Status:** open
+- **Status:** moved to Phase 5's plan (`docs/phases.md`, ADR 170 decision 2); was open
 - **Reviewers:** S-31.
 - **Scope:** **[Phase 5 scope]** ([UI-24]–[UI-27]).
 - **Severity:** structural (Phase 5 can't start from it without inventing behaviour; rule 9).
@@ -1357,7 +1359,7 @@ Phase 5 readiness items found elsewhere: R-127 (identity by key, the one §4 ite
 - **Lesson:** none named (rule 9: never invent behaviour).
 
 #### R-211 ★ [Phase 5 scope] The page's lifecycle, storage and export on the phone have no owner
-- **Status:** open (Phase 5); Q97's line done 2026-10-21 (Q101, ADR 168): Settings → Data in a Safari tab on an iPhone or iPad names Safari's 7-day rule and that the Home Screen app keeps its data (`keepWords`, `inSafariTab` in `keep-data.ts`); the install hint's words wait for the iPhone check
+- **Status:** moved to Phase 5's plan (`docs/phases.md`, ADR 170 decision 2); was open (Phase 5); Q97's line done 2026-10-21 (Q101, ADR 168): Settings → Data in a Safari tab on an iPhone or iPad names Safari's 7-day rule and that the Home Screen app keeps its data (`keepWords`, `inSafariTab` in `keep-data.ts`); the install hint's words wait for the iPhone check
 - **Reviewers:** A-20, S-32, A-21.
 - **Scope:** **[Phase 5 scope]** (the storage-pressure check and the phone's lifetime). OQ-19's "decide in Phase 4" has passed, so that part is late, not new.
 - **Severity:** debt (A-20 and S-32 debt; A-21 minor, folded in). Several parts are **suspicions**, marked.
