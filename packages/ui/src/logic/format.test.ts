@@ -113,6 +113,7 @@ describe('formatDeletedAt', () => {
     // 20:00 UTC on the 29th is already the 30th in Kolkata, still the 29th in Los Angeles.
     expect(formatDeletedAt('2026-09-29T20:00:00.000Z', '2026-09-30', 'Asia/Kolkata')).toBe('Today 01:30');
     expect(formatDeletedAt('2026-09-29T20:00:00.000Z', '2026-09-30', 'America/Los_Angeles')).toBe('Tue 29 Sep');
+    for (const stored of [null, '', 'yesterday']) expect(formatDeletedAt(stored, '2026-09-30', 'Asia/Kolkata')).toBe(''); // R-219: synced without a time, or not one
   });
 });
 

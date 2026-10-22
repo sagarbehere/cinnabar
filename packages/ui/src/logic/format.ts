@@ -138,8 +138,12 @@ export function filterSummary(filter: Filter, schema: SchemaContext, groupBy: Gr
   return pretty + group;
 }
 
-/** [UI-63] When a task went to the Trash, in the clock's zone: "Today 14:05" or "Mon 28 Sep". */
-export function formatDeletedAt(iso: string, today: string, timeZone: string): string {
+/**
+ * [UI-63] When a task went to the Trash, in the clock's zone: "Today 14:05" or "Mon 28 Sep"; nothing for a row synced without
+ * a time or with one that isn't (lesson 6), until the lifecycle repair gives it one (R-219).
+ */
+export function formatDeletedAt(iso: string | null, today: string, timeZone: string): string {
+  if (iso === null || Number.isNaN(Date.parse(iso))) return '';
   const date = localIsoDate(iso, timeZone);
   return date === today ? `Today ${localTimeOfDay(iso, timeZone)}` : formatDayDate(date, today);
 }

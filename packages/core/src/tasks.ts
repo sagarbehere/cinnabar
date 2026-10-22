@@ -102,7 +102,7 @@ type LiveTask = Row & { title: string; status: Status; parent_id: string | null 
 /** `liveTask` for a caller to whom a task gone is an answer, not an error (R-151): null when it isn't live. */
 export async function liveTaskOrNull(ctx: CoreContext, id: string): Promise<LiveTask | null> {
   const [row] = await ctx.storage.query({ sql: `SELECT * FROM task WHERE id = ? AND ${taskIs('live')}`, params: [id] });
-  return row ? { ...row, title: storedTitle(row), status: statusOf(row.status), parent_id: textOrNull(row.parent_id) } : null;
+  return row ? { ...row, title: storedTitle(row.title), status: statusOf(row.status), parent_id: textOrNull(row.parent_id) } : null;
 }
 
 export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, input: NewTask): Promise<string> {
@@ -305,8 +305,8 @@ export async function trashedBranch(ctx: CoreContext, id: string): Promise<{ ids
 export interface TrashItem {
   id: string;
   title: string;
-  /** When it went to the Trash ([DATA-37]: every task in the Trash has a time, ADR 090). */
-  deletedAt: string;
+  /** When it went to the Trash ([DATA-37]: every task in the Trash has a time, ADR 090); null for a row synced without one, until the lifecycle repair gives it one (`lifecycle.ts`). */
+  deletedAt: string | null;
   /** Subtasks deleted with it. */
   subtasks: number;
 }
@@ -326,7 +326,7 @@ export async function listTrash(ctx: CoreContext): Promise<TrashItem[]> {
           ORDER BY t.deleted_at DESC, t.title, t.id`,
     params: [],
   });
-  return rows.map((r) => ({ id: r.id, title: storedTitle(r), deletedAt: textOrNull(r.deleted_at) ?? '', subtasks: Number(r.subtasks) }));
+  return rows.map((r) => ({ id: r.id, title: storedTitle(r.title), deletedAt: textOrNull(r.deleted_at), subtasks: Number(r.subtasks) }));
 }
 
 // ---------------------------------------------------------------------------

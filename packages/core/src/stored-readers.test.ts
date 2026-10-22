@@ -6,7 +6,10 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { taskOptionId, taskPropId, taskTagId } from './ids';
 import { createSidebarGroup, createView } from './operations/views';
-import { loadProperties, loadSchema, queryTasks, readOptions } from './query';
+import { loadProperties, loadSchema, paletteTasks, queryTasks, readOptions } from './query';
+import { maintenance } from './maintenance';
+import { listTrash } from './tasks';
+import { pinTaskAsView } from './operations/views';
 import { tagUsage } from './tags';
 import { LOCAL_STATE } from './local-state';
 import { readLocal, writeLocal } from './local-value';
@@ -229,4 +232,30 @@ describe('values kept on this device only (R-142, ADR 160, lesson 6)', () => {
       }), { numRuns: 200 });
     });
   }
+});
+
+describe('a task\'s stored title, one reading (R-219, lesson 6)', () => {
+  // null is what any adapter can hold; a number stays a number in Evolu's columns (the test adapter's text column turns it into text)
+  it('[UI-63] [CMD-31] [VIEW-05] [TREE-09] [TREE-18] a title that isn\'t text reads \'\' in every reader, never "null"', async () => {
+    const t = createTestCore();
+    const [live, trashed, parent, child, a, b] = [await t.task({ title: 'Plan trip' }), await t.task({ title: 'Call mum' }), await t.task({ title: 'Gone' }), await t.task({ title: 'Left' }), await t.task({ title: 'A' }), await t.task({ title: 'B' })];
+    const now = t.ctx.clock.now();
+    await writtenElsewhere(t, [
+      { table: 'task', id: live, values: { title: null } },
+      { table: 'task', id: trashed, values: { title: null, isDeleted: 1, deleted_at: null } }, // in the Trash without a time, until the repair
+      { table: 'task', id: parent, values: { title: null, isDeleted: 1, deleted_at: now } },
+      { table: 'task', id: child, values: { title: null, parent_id: parent } }, // a live task under a deleted parent ([TREE-18])
+      { table: 'task', id: a, values: { title: null, parent_id: b } },
+      { table: 'task', id: b, values: { title: null, parent_id: a } }, // a loop ([TREE-09])
+    ]);
+    const s = await t.schema();
+    expect((await queryTasks(t.ctx, s, { filter: { all: [] } })).find((r) => r.id === live)?.title).toBe('');
+    expect(s.taskState?.(live).title).toBe('');
+    expect((await paletteTasks(t.ctx)).find((r) => r.id === live)?.title).toBe('');
+    expect((await listTrash(t.ctx)).find((r) => r.id === trashed)).toMatchObject({ title: '', deletedAt: null });
+    await expect(inTx(t.ctx, async (tx) => void (await pinTaskAsView(tx, t.ctx, s, { taskId: live, groupId: null })))).rejects.toThrow('A view needs a name.');
+    const repaired = await maintenance(t.ctx);
+    expect(repaired.cycles.map((r) => r.title)).toEqual(['']);
+    expect(repaired.orphans.map((r) => [r.title, r.parentTitle])).toEqual([['', '']]);
+  });
 });

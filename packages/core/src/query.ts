@@ -141,8 +141,9 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
   const byTitle = new Map<string, string[]>();
   const titleOf = new Map<string, string>();
   for (const t of live) {
-    titleOf.set(t.id, t.title);
-    byTitle.set(t.title, [...(byTitle.get(t.title) ?? []), t.id]);
+    const title = storedTitle(t.title);
+    titleOf.set(t.id, title);
+    byTitle.set(title, [...(byTitle.get(title) ?? []), t.id]);
   }
   const filter: SchemaContext = {
     properties, // PropertyDef is a FilterProperty (R-07)
@@ -153,7 +154,7 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
   const states = new Map(
     rows.map((t) => {
       const lifecycle = lifecycleOf(t);
-      return [t.id, { title: t.title, state: (lifecycle !== 'live' ? lifecycle : statusOf(t.status)) as TaskState }];
+      return [t.id, { title: storedTitle(t.title), state: (lifecycle !== 'live' ? lifecycle : statusOf(t.status)) as TaskState }];
     }),
   );
   const inherited = await inheritedFields(ctx);
@@ -165,7 +166,7 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
 }
 
 /** What `loadSchema` reads of each task row. */
-type TaskScan = { id: string; title: string; parent_id: string | null; status: string | null; isDeleted: number | null; purged_at: string | null } & Record<InheritableField, SqlValue>;
+type TaskScan = { id: string; title: SqlValue; parent_id: string | null; status: string | null; isDeleted: number | null; purged_at: string | null } & Record<InheritableField, SqlValue>;
 
 /** Every live property in Settings order, flagged ones included ([PROP-22]): for what must be unique ([DATA-11]), a rename, and Settings. */
 export const allProperties = (schema: Schema): (PropertyDef & { problem?: string })[] =>
@@ -229,13 +230,13 @@ export type DecodedTask = TaskRow & Record<TextStoredField, string | null> & Rec
 export const textOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 
 /** A task's stored title as every reader reads it: text, or '' for anything else (synced and imported rows hold anything, lesson 6; R-219). */
-export const storedTitle = (row: Row): string => textOrNull(row.title) ?? '';
+export const storedTitle = (title: unknown): string => textOrNull(title) ?? '';
 
 /** R-162: the built-ins stored as text, read as text or none; the title and the stamped times, which every task has, as text. */
 function decodedText(row: Row): Record<string, string | null> {
   const out: Record<string, string | null> = {};
   for (const c of TEXT_STORED_FIELDS) out[c] = textOrNull(row[c]);
-  out.title = storedTitle(row);
+  out.title = storedTitle(row.title);
   for (const c of STAMPED_FIELDS) out[c] = textOrNull(row[c]) ?? '';
   return out;
 }
@@ -321,8 +322,9 @@ export async function queryTasks(ctx: CoreContext, schema: Schema, q: TaskQuery 
  * [CMD-31] The palette's quick find: every task outside the Trash, by title. No cap, so any task can
  * match (measured on Evolu, 20,000 tasks: 13.9 ms, against 11.7 ms with the old cap of 5,000).
  */
-export const paletteTasks = (ctx: CoreContext): Promise<{ id: string; title: string }[]> =>
-  ctx.storage.query<{ id: string; title: string }>({ sql: `SELECT id, title FROM task WHERE ${taskIs('live')} ORDER BY title`, params: [] });
+export const paletteTasks = async (ctx: CoreContext): Promise<{ id: string; title: string }[]> =>
+  (await ctx.storage.query<{ id: string; title: SqlValue }>({ sql: `SELECT id, title FROM task WHERE ${taskIs('live')} ORDER BY title`, params: [] }))
+    .map((r) => ({ id: r.id, title: storedTitle(r.title) }));
 
 /** The structure of one task: enough to lay out a view without loading full rows. */
 export interface OutlineRow {

@@ -1,9 +1,10 @@
 // [TREE-18] A live task under a deleted parent: added or moved there on another device after the
 // parent was deleted there (Q32, ADR 087 decision 3).
+import type { SqlValue } from '@cinnabar/storage/adapter';
 import type { CoreContext } from '../context';
 import { taskIs, trashed } from '../lifecycle';
 import { plural } from '../plural';
-import { descendantIds } from '../query';
+import { descendantIds, storedTitle } from '../query';
 import { inTx } from '../tx';
 
 export interface OrphanRepair {
@@ -23,7 +24,7 @@ export interface OrphanRepair {
  * arrived yet is no reason: such a task is left alone. In id order, one transaction; not undoable.
  */
 export async function repairOrphans(ctx: CoreContext): Promise<OrphanRepair[]> {
-  const orphans = await ctx.storage.query<{ id: string; title: string; parent_title: string; deleted_at: string | null }>({
+  const orphans = await ctx.storage.query<{ id: string; title: SqlValue; parent_title: SqlValue; deleted_at: string | null }>({
     sql: `SELECT c.id, c.title, p.title AS parent_title, p.deleted_at FROM task c JOIN task p ON p.id = c.parent_id
           WHERE ${taskIs('live', 'c')} AND NOT (${taskIs('live', 'p')}) ORDER BY c.id`,
     params: [],
@@ -35,7 +36,7 @@ export async function repairOrphans(ctx: CoreContext): Promise<OrphanRepair[]> {
     for (const o of orphans) {
       const subtasks = (await descendantIds(ctx, o.id)).sort(); // in id order
       for (const id of [o.id, ...subtasks]) await tx.update('task', id, trashed(o.deleted_at ?? at));
-      repairs.push({ task: o.id, title: o.title, parentTitle: o.parent_title, subtasks });
+      repairs.push({ task: o.id, title: storedTitle(o.title), parentTitle: storedTitle(o.parent_title), subtasks });
       ctx.logger.warn(`Moved ${o.id} to the Trash with its deleted parent (${plural(subtasks.length, 'subtask', 'subtasks')} with it).`, o);
     }
   });

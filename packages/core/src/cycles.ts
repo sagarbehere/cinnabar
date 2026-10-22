@@ -1,9 +1,11 @@
 // Parent cycles created by concurrent moves on two devices ([TREE-08]–[TREE-10], ADR 086).
 import { ordinal } from '@cinnabar/filter';
+import type { SqlValue } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { taskIs } from './lifecycle';
 import { taskPositionKey } from './ordering';
 import { plural } from './plural';
+import { storedTitle } from './query';
 import { inTx } from './tx';
 
 export interface CycleRepair {
@@ -24,13 +26,13 @@ export interface CycleRepair {
  */
 export async function repairCycles(ctx: CoreContext): Promise<CycleRepair[]> {
   // ADR 169: live tasks and those in the Trash, where two devices' moves and a deletion can make a loop too.
-  const rows = await ctx.storage.query<{ id: string; parent_id: string | null; title: string; trashed: number }>({
+  const rows = await ctx.storage.query<{ id: string; parent_id: string | null; title: SqlValue; trashed: number }>({
     sql: `SELECT id, parent_id, title, (${taskIs('trash')}) AS trashed FROM task WHERE (${taskIs('live')}) OR (${taskIs('trash')}) ORDER BY id`,
     params: [],
   });
   const trashed = new Set(rows.filter((r) => r.trashed === 1).map((r) => r.id));
   const parentOf = new Map(rows.map((r) => [r.id, r.parent_id]));
-  const titleOf = new Map(rows.map((r) => [r.id, r.title]));
+  const titleOf = new Map(rows.map((r) => [r.id, storedTitle(r.title)]));
   const repairs = findCycles(parentOf)
     .map((cycle) => {
       const task = [...cycle].sort()[0] as string;
