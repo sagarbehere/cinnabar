@@ -167,6 +167,7 @@ describe('npm scripts that start a test or check tool wait for a full run (ADR 0
     'verify:commit': 'is the full run: it takes the lock itself',
     'test:report': 'reads the run log',
     'review:record': 'stores a review result',
+    'large-export': 'writes an export of the large seed, in memory; no test tool',
   };
   it('each waits first, waits inside, or is exempt with a reason; none is both', () => {
     // A tool anywhere in the command, after `&&`, `;` or `cd x &&` too (review F2 of ffdc801).

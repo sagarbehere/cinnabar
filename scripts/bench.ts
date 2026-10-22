@@ -5,10 +5,12 @@
  * Warns (exit 0) when a number is more than 20% slower than the baseline ([UI-36], [UI-37]).
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { measure, type PerfResult } from '../tests/perf/measure';
+import { REPO_ROOT } from './lib/paths';
 import { slowerThanBaseline } from './lib/stats';
 
-const BASELINE = 'tests/perf/baseline.json';
+const BASELINE = join(REPO_ROOT, 'tests/perf/baseline.json'); // R-225: from the repository, whatever the working directory
 const KEYS = ['openView', 'filterRequery', 'loadSchema'] as const;
 
 const result = await measure();
