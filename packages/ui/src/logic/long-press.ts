@@ -16,7 +16,8 @@ export interface Press {
 /**
  * A long-press on a touch or pen press: `down`, `move`, `up` from the trigger's pointer events; `native(e)` for the browser's
  * own `contextmenu` (Android's long-press, a pen's button): before ours fires it is the right-click and ours is cancelled;
- * after, it is swallowed, so a caller hears one right-click (review F1 of 2730c1c). A press that moves DRAG_START_PX is a
+ * after, it is swallowed, so a caller hears one right-click (review F1 of 2730c1c, F1 of 2130fce). Not covered: a browser
+ * that sends its own after the lift (a Windows touch screen or pen): a keyboard right-click then must go through. A press that moves DRAG_START_PX is a
  * drag or a scroll, not a long-press: the list's own threshold (`click-intent.ts`), so one press is never both.
  */
 export function longPressAsRightClick(timers: Timers, rightClick: (target: EventTarget, x: number, y: number) => void) {
@@ -45,10 +46,11 @@ export function longPressAsRightClick(timers: Timers, rightClick: (target: Event
       if (held && Math.hypot(e.clientX - held.x, e.clientY - held.y) >= DRAG_START_PX) cancel(); // a drag or a scroll
     },
     up: end,
-    native: (e: Pick<Event, 'preventDefault' | 'stopPropagation'>) => {
+    // stopImmediatePropagation: a caller's handler can sit on the trigger's own element (the sidebar's `nav`), past stopPropagation's reach
+    native: (e: Pick<Event, 'preventDefault' | 'stopImmediatePropagation'>) => {
       if (sent) {
         e.preventDefault();
-        e.stopPropagation();
+        e.stopImmediatePropagation();
       } else cancel();
     },
     /** When the trigger goes: a timer still running is cleared. */

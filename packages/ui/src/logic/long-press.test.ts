@@ -32,7 +32,7 @@ describe('a long-press acts as a right-click (R-206)', () => {
     press.down(touch(0, 0, { pointerType: 'mouse' }));
     press.down(touch(0, 0, { isPrimary: false }));
     expect(t.pending()).toBeNull();
-    const native = () => ({ preventDefault: () => undefined, stopPropagation: () => undefined });
+    const native = () => ({ preventDefault: () => undefined, stopImmediatePropagation: () => undefined });
     for (const end of [() => press.up(), () => press.move(touch(0, DRAG_START_PX)), () => press.native(native()), () => press.dispose()]) {
       press.down(touch(0, 0));
       end();
@@ -44,21 +44,19 @@ describe('a long-press acts as a right-click (R-206)', () => {
     expect(sent).toHaveLength(1);
   });
 
-  it('[UI-50] the browser\'s own right-click after ours, while the press is held, is swallowed: the caller hears one (review F1 of 2730c1c)', () => {
+  it('[UI-50] the browser\'s own right-click after ours, while the press is held, reaches no caller, even one on the same element; after the lift it does (review F1 of 2730c1c and of 2130fce)', () => {
     const t = fakeTimers();
-    const press = longPressAsRightClick(t.timers, () => undefined);
-    const event = () => {
-      const e = { prevented: false, stopped: false, preventDefault: () => void (e.prevented = true), stopPropagation: () => void (e.stopped = true) };
-      return e;
-    };
+    const element = new EventTarget(); // the trigger's own element, as the sidebar's nav is
+    const heard: string[] = [];
+    const press = longPressAsRightClick(t.timers, () => void heard.push('ours'));
+    element.addEventListener('contextmenu', (e) => press.native(e)); // the menu's handler, first
+    element.addEventListener('contextmenu', () => void heard.push('caller'));
     press.down(touch(0, 0));
     t.fire();
-    const late = event();
-    press.native(late);
-    expect([late.prevented, late.stopped]).toEqual([true, true]);
+    element.dispatchEvent(new Event('contextmenu', { cancelable: true }));
+    expect(heard).toEqual(['ours']);
     press.up();
-    const next = event();
-    press.native(next); // a right-click after the lift is the person's own
-    expect([next.prevented, next.stopped]).toEqual([false, false]);
+    element.dispatchEvent(new Event('contextmenu', { cancelable: true })); // a right-click after the lift is the person's own
+    expect(heard).toEqual(['ours', 'caller']);
   });
 });
