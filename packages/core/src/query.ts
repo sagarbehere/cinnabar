@@ -6,7 +6,7 @@ import {
 import type { Row, SqlValue, TableName } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { inheritedUnderOf } from './inherited-under';
-import { parsedJson } from './json';
+import { parsedJson, unreadableText } from './json';
 import { lifecycleOf, notDeleted, taskIs } from './lifecycle';
 import { compareOrder } from './ordering';
 import { inheritedFields, readPBinding, weekStart, type PBinding } from './settings';
@@ -61,7 +61,6 @@ async function liveProperties(ctx: CoreContext): Promise<{ shown: PropertyDef[];
   return { shown: rows.filter(shown).map(decodeProperty), hidden: rows.filter((r) => !shown(r)).map(decodeProperty) };
 }
 
-const OPTIONS_UNREADABLE = 'Its options aren’t readable.';
 const isOption = (o: unknown): o is SelectOptionDef =>
   isRecord(o) && typeof o.id === 'string' && typeof o.label === 'string';
 /**
@@ -70,7 +69,7 @@ const isOption = (o: unknown): o is SelectOptionDef =>
  */
 export function readOptions(raw: string): { value: SelectOptionDef[] } | { problem: string } {
   const read = parsedJson(raw);
-  return read && Array.isArray(read.value) && read.value.every(isOption) ? { value: read.value } : { problem: OPTIONS_UNREADABLE };
+  return read && Array.isArray(read.value) && read.value.every(isOption) ? { value: read.value } : { problem: unreadableText('options', 'many') };
 }
 
 /** ADR 124 decision 7: options its readers can't take read as none, and the property says why; a default value that isn't JSON reads as none (nothing reads it yet, so nothing to mark). */

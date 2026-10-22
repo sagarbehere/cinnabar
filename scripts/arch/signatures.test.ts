@@ -84,6 +84,8 @@ const CASES = {
   'temp-dir-by-hand': { file: 'scripts/lib/jsonl.test.ts', caught: "const dir = mkdtempSync(join(tmpdir(), 'jsonl-'));", passed: "const dir = testDir('jsonl');" },
   'test-storage': { file: 'packages/core/src/tasks.test.ts', caught: "await t.storage.mutate([{ type: 'update', table: 'task', id, values: { parent_id } }]);", passed: "await writtenElsewhere(t, 'task', id, { parent_id });" },
   'fixture-date-literal': { file: 'packages/core/src/dates.test.ts', caught: "const today = '2026-09-27';", passed: "await storedAs(t, { completed_at: '2026-09-27T08:00:00.000Z' });" },
+  'unreadable-words': { file: 'packages/core/src/query.ts', caught: "const OPTIONS_UNREADABLE = 'Its options aren’t readable.';", passed: "ctx.logger.warn(`setting ${key}: the stored value isn't readable; the default is used (ADR 124)`);" },
+  'view-read-unchecked': { file: 'packages/core/src/commands/views.ts', caught: "    run: (ctx) => undoable(ctx, 'Delete view', (tx) => deleteView(tx, ctx.core, { id: (ctx.view as View).id })),", passed: "      made = await createTask(tx, ctx.core, schema, { ...input, viewId: ctx.view?.id });" },
   'property-command-by-key': { file: 'packages/core/src/commands/properties.ts', caught: 'add<{ key: string; edit: PropertyEdit }>({', passed: 'add<{ id: string; newKey: string; confirmed?: boolean }>({' },
   'property-lookup': { file: 'apps/app/src/state/pickers.ts', caught: 'const prop = s.properties.find((x) => x.id === p.property);', passed: 'const option = p.options.find((o) => o.id === value);' },
   'json-equality': { file: 'apps/app/src/state/quick-filter.ts', caught: 'const changed = JSON.stringify(applied) !== JSON.stringify(q.applied);', passed: 'if (!sameJson(applied, q.applied)) reload();' },

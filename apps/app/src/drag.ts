@@ -1,6 +1,6 @@
 // Dragging tasks ([UI-18], [UI-19]): onto other rows to move them, onto a sidebar view to make them
 // match it ([DROP-01]). The dragged tasks are decided in the drag's first job, from the selection then (ADR 055).
-import { DRAG_KEYS, dropPreview, dropPreviewText, formatKeys, isDropTarget, type CommandRegistry, type CoreContext, type Schema, type View, isManualSort, type KeyPlatform, type DecodedTask } from '@cinnabar/core';
+import { DRAG_KEYS, dropPreview, dropPreviewText, formatKeys, isDropTarget, ordersByHand, type CommandRegistry, type CoreContext, type Schema, type View, type KeyPlatform, type DecodedTask } from '@cinnabar/core';
 import { draggedSubtree, GHOST_OFFSET, listDropAt, taskOfKey, type ListRow, type RowData } from '@cinnabar/ui/logic';
 import type { DragPoint, DragState } from './state/app-state';
 import type { JobRun, Runner } from './runner';
@@ -74,10 +74,9 @@ function startDrag(d: DragDeps, id: string, x: number, y: number): void {
 
 export type { DragPoint } from './state/app-state';
 
-/** [TREE-06] Whether the open view orders its rows itself (by fields), so a drop changes only the parent (R-72: `isManualSort`). */
+/** [TREE-06] Whether the open view orders its rows itself (by fields), so a drop changes only the parent (R-72, R-218: `ordersByHand`). */
 function viewSorted(d: Pick<DragDeps, 'view'>): boolean {
-  const view = d.view();
-  return view !== undefined && !isManualSort(view);
+  return !ordersByHand(d.view());
 }
 
 /** Where a drag at `x` over `target` would drop, for the tasks it drags as far as they are decided. */

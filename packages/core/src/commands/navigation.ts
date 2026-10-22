@@ -1,6 +1,6 @@
 // The commands that move around the app without changing data ([CMD-07]): the selection, the panes, the
 // tree's keys, the list's own commands and the pinned views' numbers (R-155).
-import { goes, hasList, hasSelection, keyOnly, notEditing, onlyWhen, stays, ui, uiCommand, type Add } from './kit';
+import { goes, hasList, hasSelection, keyOnly, notEditing, onlyWhen, onView, stays, ui, uiCommand, type Add } from './kit';
 
 /** [CMD-02] ⌘1–⌘9: the pinned views' numbers, each a command `view.jump.<n>`. */
 export const JUMP_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
@@ -31,8 +31,8 @@ export function addTreeKeys(add: Add): void {
 export function addListCommands(add: Add): void {
   add(uiCommand('selection.all', 'Select all', [{ keys: 'Mod+A', when: notEditing }], (ctx) => ui(ctx).selectAll()));
 
-  add(onlyWhen((ctx) => ctx.view !== undefined, uiCommand('view.editFilter', 'Edit view filter', [{ keys: '/', when: notEditing }], (ctx) => ui(ctx).openViewEditor(ctx.view?.id ?? null, 'text')))); // its pinned view (ADR 055), as `view.edit`
-  add(onlyWhen((ctx) => ctx.view !== undefined, uiCommand('view.quickFilter', 'Quick filter', [{ keys: 'F', when: notEditing }], (ctx) => ui(ctx).openQuickFilter()))); // [UI-59]
+  add(onView({ id: 'view.editFilter', title: 'Edit view filter', keys: [{ keys: '/', when: notEditing }], run: (ctx) => ui(ctx).openViewEditor(ctx.view.id, 'text') })); // its pinned view (ADR 055), as `view.edit`
+  add(onView({ id: 'view.quickFilter', title: 'Quick filter', keys: [{ keys: 'F', when: notEditing }], run: (ctx) => ui(ctx).openQuickFilter() })); // [UI-59]
 }
 
 /** [CMD-02] ⌘1–⌘9. */

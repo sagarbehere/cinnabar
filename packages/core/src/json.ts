@@ -13,8 +13,11 @@ export function canonicalJson(value: unknown): string {
 /** Whether two values are the same by value (`canonicalJson`). */
 export const sameJson = (a: unknown, b: unknown): boolean => canonicalJson(a) === canonicalJson(b);
 
-/** [PROP-18] [EXP-09] What a stored JSON value no reader can use is called, by the column's word: "Its filter isn’t readable." (R-151). */
-export const unreadableText = (column: string): string => `Its ${column} isn’t readable.`;
+/**
+ * [PROP-18] [EXP-09] What a stored JSON value no reader can use is called, by the column's word: "Its filter isn’t readable.",
+ * "Its options aren’t readable." for a plural word (R-151, R-227).
+ */
+export const unreadableText = (column: string, number: 'one' | 'many' = 'one'): string => `Its ${column} ${number === 'one' ? 'isn’t' : 'aren’t'} readable.`;
 
 /** A stored JSON text as its value, or null when it doesn't parse (ADR 124: a reader that can't use it treats it as absent). */
 export function parsedJson(raw: string): { value: unknown } | null {

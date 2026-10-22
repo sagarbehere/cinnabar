@@ -68,7 +68,7 @@ describe('tasks', () => {
     const [a, b] = [await mac.task({ title: 'A' }), await mac.task({ title: 'B' })];
     await sync.settled();
     await sync.concurrently(async () => {
-      await inTx(mac.ctx, (tx) => dropTasks(tx, mac.ctx, { ids: [a], target: b, placement: 'inside', manualSort: true }));
+      await inTx(mac.ctx, (tx) => dropTasks(tx, mac.ctx, { ids: [a], target: b, placement: 'inside', view: undefined }));
       await runOp(phone, updateTask, { id: a, patch: { title: 'A, renamed' } });
     });
     expect(await same((t) => readTask(t, a))).toMatchObject({ title: 'A, renamed', parent_id: b });
@@ -82,8 +82,8 @@ describe('tasks', () => {
     const c = await mac.task({ title: 'C' });
     await sync.settled();
     await sync.concurrently(async () => {
-      await inTx(mac.ctx, (tx) => moveAmongSiblings(tx, mac.ctx, { id: c, direction: -1, manualSort: true }));
-      await inTx(phone.ctx, (tx) => moveAmongSiblings(tx, phone.ctx, { id: a, direction: 1, manualSort: true }));
+      await inTx(mac.ctx, (tx) => moveAmongSiblings(tx, mac.ctx, { id: c, direction: -1, view: undefined }));
+      await inTx(phone.ctx, (tx) => moveAmongSiblings(tx, phone.ctx, { id: a, direction: 1, view: undefined }));
     });
     const order = await same(titlesOf);
     expect(order.indexOf('C')).toBeLessThan(order.indexOf('B')); // C went above B

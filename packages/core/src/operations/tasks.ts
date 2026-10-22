@@ -1,6 +1,7 @@
 // Domain operations on tasks, addressed by id (ADR 077). Every rule about what a write does lives
 // here, so the app's commands and the agent's tools (Phase 6) get the same answer. Each runs
 // inside the caller's transaction, so a command stays one undo step.
+import { ordersByHand, type Sorted } from '../sorting';
 import { drawnNeighbour, type DrawnRow } from '../drawn';
 import { FLAG_FIELDS, isDateField, isFlagField, PATCHED_FIELDS, type Change, type FlagField, type PropId } from '@cinnabar/filter';
 import type { Changed } from '../changed';
@@ -91,7 +92,7 @@ export async function reopenTasks(tx: Tx, ctx: CoreContext, input: { ids: readon
 
 /**
  * Moves the tasks under `parent` (null: the top level), each to `position` (last when not given)
- * ([TREE-02]–[TREE-04]); `moveTaskTx` refuses a move into the task's own subtree ([TREE-07]). Several tasks
+ * ([TREE-02]–[TREE-04]); `moveTaskTx` refuses a move into the task's own subtree ([TREE-03]). Several tasks
  * move as one block, each placed after the one before (`siblingsOf` lays the step's own writes over the stored
  * rows, ADR 081).
  */
@@ -110,22 +111,22 @@ export async function moveTasks(
  * where the view's sort isn't manual, only inside (ADR 081).
  */
 export async function dropTasks(
-  tx: Tx, ctx: CoreContext, input: { ids: readonly string[]; target: string; placement: DropPlacement; manualSort: boolean; drawn?: readonly DrawnRow[] | undefined },
+  tx: Tx, ctx: CoreContext, input: { ids: readonly string[]; target: string; placement: DropPlacement; view: Sorted | undefined; drawn?: readonly DrawnRow[] | undefined },
 ): Promise<void> {
   if (input.ids.includes(input.target)) throw new CoreError('A task can’t be dropped onto itself.');
-  const plan = await planListDrop(ctx, input.target, input.placement, input.manualSort);
+  const plan = await planListDrop(ctx, input.target, input.placement, ordersByHand(input.view));
   await moveTasks(tx, ctx, { ids: input.ids, parent: plan.parentId, position: plan.position, drawn: input.drawn });
 }
 
 /**
  * [CMD-09] Moves one task one place up (-1) or down (1) among its siblings, past the sibling drawn next to it (`drawn`,
  * ADR 166: one the view hides is passed over), or with no list the stored one; at the end it stays. Only where the view
- * is sorted by hand (`manualSort`): elsewhere sibling order isn't what the list shows ([TREE-06]).
+ * orders siblings by hand (`ordersByHand`): elsewhere sibling order isn't what the list shows ([TREE-06]).
  */
 export async function moveAmongSiblings(
-  tx: Tx, ctx: CoreContext, input: { id: string; direction: -1 | 1; manualSort: boolean; drawn?: readonly DrawnRow[] | undefined },
+  tx: Tx, ctx: CoreContext, input: { id: string; direction: -1 | 1; view: Sorted | undefined; drawn?: readonly DrawnRow[] | undefined },
 ): Promise<void> {
-  if (!input.manualSort) throw new CoreError('Tasks move among their siblings only in a view sorted by hand.');
+  if (!ordersByHand(input.view)) throw new CoreError('Tasks move among their siblings only in a view sorted by hand.');
   const parent = (await liveTask(ctx, input.id)).parent_id;
   const sibs = await siblingsOf(tx, ctx, parent);
   const neighbour = input.drawn ? drawnNeighbour(input.drawn, input.id, input.direction, new Set([input.id])) : sibs[sibs.findIndex((s) => s.id === input.id) + input.direction]?.id;

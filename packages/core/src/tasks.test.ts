@@ -400,7 +400,7 @@ describe('the drawn order, in a view not sorted by hand (ADR 166, Q79, R-175)', 
   it('[CMD-09] ⌥↑ moves past the sibling drawn above, passing one the view hides', async () => {
     const t = await testCore();
     const id = await tops(t, ['A', 'Hidden', 'B']);
-    await inTx(t.ctx, (tx) => moveAmongSiblings(tx, t.ctx, { id: id.B as string, direction: -1, manualSort: true, drawn: drawnAs(id, ['A', 'B']) }));
+    await inTx(t.ctx, (tx) => moveAmongSiblings(tx, t.ctx, { id: id.B as string, direction: -1, view: undefined, drawn: drawnAs(id, ['A', 'B']) }));
     expect(await childTitles(t, null)).toEqual(['B', 'A', 'Hidden']);
   });
 
@@ -469,11 +469,11 @@ describe('several tasks at once (OQ-20, ADR 081)', () => {
     const t = await testCore();
     const id = await tops(t, ['A', 'B', 'C', 'S', 'T']);
     const abc = [id.C as string, id.A as string, id.B as string];
-    await inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: abc, target: id.T as string, placement: 'after', manualSort: true }));
+    await inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: abc, target: id.T as string, placement: 'after', view: undefined }));
     expect(await childTitles(t, null)).toEqual(['S', 'T', 'A', 'B', 'C']);
-    await inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: abc, target: id.S as string, placement: 'before', manualSort: true }));
+    await inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: abc, target: id.S as string, placement: 'before', view: undefined }));
     expect(await childTitles(t, null)).toEqual(['A', 'B', 'C', 'S', 'T']);
-    await expect(inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: abc, target: id.A as string, placement: 'before', manualSort: true }))).rejects.toThrow('A task can’t be dropped onto itself.');
+    await expect(inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: abc, target: id.A as string, placement: 'before', view: undefined }))).rejects.toThrow('A task can’t be dropped onto itself.');
   });
 
   it('[CMD-11] several tasks moved to a task become its last subtasks in order, each with a key of its own', async () => {
@@ -488,7 +488,7 @@ describe('several tasks at once (OQ-20, ADR 081)', () => {
 });
 
 describe('moving among siblings ([CMD-09], ADR 081)', () => {
-  const move = (t: Awaited<ReturnType<typeof testCore>>, id: string, direction: -1 | 1) => inTx(t.ctx, (tx) => moveAmongSiblings(tx, t.ctx, { id, direction, manualSort: true }));
+  const move = (t: Awaited<ReturnType<typeof testCore>>, id: string, direction: -1 | 1) => inTx(t.ctx, (tx) => moveAmongSiblings(tx, t.ctx, { id, direction, view: undefined }));
 
   it('[CMD-09] moves a task one place up or down; at either end it stays and nothing is written', async () => {
     const t = await testCore();
@@ -505,7 +505,7 @@ describe('moving among siblings ([CMD-09], ADR 081)', () => {
   it('[CMD-09] outside a view sorted by hand the operation refuses, and nothing is written (R-177)', async () => {
     const t = await testCore();
     const id = await tops(t, ['A', 'B']);
-    await expect(inTx(t.ctx, (tx) => moveAmongSiblings(tx, t.ctx, { id: id.B as string, direction: -1, manualSort: false }))).rejects.toThrow('Tasks move among their siblings only in a view sorted by hand.');
+    await expect(inTx(t.ctx, (tx) => moveAmongSiblings(tx, t.ctx, { id: id.B as string, direction: -1, view: { sort: { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] } } }))).rejects.toThrow('Tasks move among their siblings only in a view sorted by hand.');
     expect(await childTitles(t, null)).toEqual(['A', 'B']);
   });
 

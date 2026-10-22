@@ -29,8 +29,6 @@ const props = defineProps<{
   chipOptions: { key: string; name: string; byDefault: boolean }[];
   /** A save that was refused. */
   error?: string | null | undefined;
-  /** Built-in views are always in the sidebar. */
-  builtin?: boolean | undefined;
   /** [UI-67] A view was clicked in the sidebar while there are unsaved changes: ask (the view's name as it was). */
   leaving?: string | null | undefined;
 }>();

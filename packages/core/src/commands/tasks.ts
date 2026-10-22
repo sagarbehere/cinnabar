@@ -2,7 +2,7 @@
 // deleting, pinning and dragging (R-155). `createDefaultRegistry` adds each group where the palette lists it.
 import { builtinName, DATE_FIELDS, type DateField } from '@cinnabar/filter';
 import { plural } from '../plural';
-import { isManualSort } from '../sorting';
+import { ordersByHand } from '../sorting';
 import { isDropTarget } from '../into-view';
 import { getView, loadViews, type View } from '../views';
 import { createSidebarGroup, pinTaskAsView } from '../operations/views';
@@ -18,8 +18,6 @@ import { hasSelection, named, notEditing, ui, type Add } from './kit';
 import { completeSubtasksQuestion } from './task-words';
 import { undoable } from './undoable';
 
-/** [CMD-09] Sibling reordering only in manually sorted views. */
-const manualSort = (ctx: CommandContext) => hasSelection(ctx) && ctx.view !== undefined && isManualSort(ctx.view);
 
 /**
  * [CMD-44] Saves the row editor's edit of one task: the title alone as a rename; otherwise the fields, and
@@ -145,9 +143,9 @@ export function addStructureCommands(add: Add): void {
   ] as const) {
     add({
       // [CMD-09] Manual sort, one task: offered only then; the operation refuses another sort itself.
-      id, title, keys: [{ keys }], when: (ctx) => manualSort(ctx) && ctx.selection.length === 1,
+      id, title, keys: [{ keys }], when: (ctx) => hasSelection(ctx) && ordersByHand(ctx.view) && ctx.selection.length === 1, // [CMD-09] sibling reordering only where the list orders by hand
       lingers: true,
-      run: (ctx) => undoable(ctx, title, (tx) => moveAmongSiblings(tx, ctx.core, { id: ctx.selection[0] as string, direction, manualSort: manualSort(ctx), drawn: ctx.drawn })),
+      run: (ctx) => undoable(ctx, title, (tx) => moveAmongSiblings(tx, ctx.core, { id: ctx.selection[0] as string, direction, view: ctx.view, drawn: ctx.drawn })),
     });
   }
 }
@@ -163,7 +161,7 @@ export function addCompleteAndMoveCommands(add: Add): void {
     run: async (ctx, args) => {
       const schema = await ctx.schema();
       const tasks = (await Promise.all(ctx.selection.map((id) => getTask(ctx.core, schema, id)))).filter((t) => t !== undefined);
-      const titleOf = (id: string) => String(tasks.find((t) => t.id === id)?.title);
+      const titleOf = (id: string) => tasks.find((t) => t.id === id)?.title ?? ''; // decoded: one reading (R-219)
       // [CMD-26] Complete the open ones if there are any (core leaves the done ones alone); reopen only when all are done.
       if (!tasks.some((t) => t.status === 'open')) {
         const [only] = tasks;
@@ -297,6 +295,6 @@ export function addPinAndDragCommands(add: Add): void {
     title: 'Move by dragging',
     palette: false,
     run: (ctx, { taskIds, targetId, placement }) =>
-      undoable(ctx, 'Move', (tx) => dropTasks(tx, ctx.core, { ids: taskIds, target: targetId, placement, manualSort: !ctx.view || isManualSort(ctx.view), drawn: ctx.drawn })), // [TREE-06]
+      undoable(ctx, 'Move', (tx) => dropTasks(tx, ctx.core, { ids: taskIds, target: targetId, placement, view: ctx.view, drawn: ctx.drawn })), // [TREE-06]
   });
 }

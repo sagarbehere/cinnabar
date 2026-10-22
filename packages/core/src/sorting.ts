@@ -13,7 +13,7 @@ export type ViewSort = { kind: 'manual' } | { kind: 'fields'; fields: SortField[
 /** What a stored view holds: whatever sync or an import wrote. Read it through `sortingOf`. */
 export type StoredSort = unknown;
 
-interface Sorted {
+export interface Sorted {
   sort: StoredSort;
 }
 
@@ -37,6 +37,13 @@ export const sortingOf = (view: Sorted): ViewSort => readSort(view.sort) ?? MANU
 
 /** [VIEW-11] [TREE-06] Whether the view is ordered by hand: the move keys, drops and the entry row ask this. */
 export const isManualSort = (view: Sorted): boolean => sortingOf(view).kind === 'manual';
+
+/**
+ * [TREE-06] [CMD-09] Whether siblings show in the order they are stored in: the view is sorted by hand, or there is no view
+ * (a caller without a list, as the agent will be, works in the stored order). The commands, the drag and the operations ask
+ * this one question (R-218).
+ */
+export const ordersByHand = (view: Sorted | undefined): boolean => view === undefined || isManualSort(view);
 
 /** [VIEW-11] "Sort subtasks too": whether the fields order subtasks as well (on unless turned off; a manual sort orders nothing). */
 export const sortsSubtasks = (sort: ViewSort): boolean => sort.kind !== 'fields' || sort.subtasks !== false;

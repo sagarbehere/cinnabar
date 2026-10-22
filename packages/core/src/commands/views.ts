@@ -1,18 +1,18 @@
 // The views' commands ([VIEW-05], [VIEW-16], [VIEW-02], [UI-57], [UI-58]): editing, saving, deleting, resetting and pinning a view.
-import { builtinSeedOf, NEW_VIEW, type View } from '../views';
+import { builtinSeedOf, NEW_VIEW } from '../views';
 import { createView, deleteView, resetView, restoreBuiltinViews, setViewPinned, updateView } from '../operations/views';
-import { onlyWhen, ui, uiCommand, type Add } from './kit';
+import { onView, ui, uiCommand, type Add } from './kit';
 import { undoable } from './undoable';
 import { savedQuickView } from '../quick-filter';
 
 export function addViewCommands(add: Add): void {
-  add(onlyWhen((ctx) => ctx.view !== undefined, uiCommand('view.edit', 'Edit view…', undefined, (ctx) => ui(ctx).openViewEditor(ctx.view?.id ?? null))));
+  add(onView({ id: 'view.edit', title: 'Edit view…', run: (ctx) => ui(ctx).openViewEditor(ctx.view.id) }));
   add(uiCommand('view.new', 'New view…', undefined, (ctx) => ui(ctx).openViewEditor(null)));
   // [UI-59] Q75: a command, no key; offered while the bar holds a filter.
-  add(onlyWhen((ctx) => ctx.view !== undefined && !!ctx.quick?.applied, uiCommand('view.saveQuickFilter', 'Save as view', undefined, (ctx) => {
+  add(onView({ id: 'view.saveQuickFilter', title: 'Save as view', when: (ctx) => !!ctx.quick?.applied, run: (ctx) => {
     const { view, quick } = ctx;
-    if (view && quick?.applied) return ui(ctx).openNewView(savedQuickView(view, { text: quick.text, applied: quick.applied }));
-  })));
+    if (quick?.applied) return ui(ctx).openNewView(savedQuickView(view, { text: quick.text, applied: quick.applied }));
+  } }));
   // ADR 126: with an id, `view` is what the editor changed (a patch); without, the whole new view.
   add({
     id: 'view.save',
@@ -30,19 +30,18 @@ export function addViewCommands(add: Add): void {
       if (created) ctx.notify({ type: 'created', kind: 'view', id: created });
     },
   });
-  add({
+  add(onView({
     id: 'view.delete',
     danger: true,
-    title: 'Delete view',
-    when: (ctx) => ctx.view !== undefined, // [VIEW-02] built-in ones too
-    run: (ctx) => undoable(ctx, 'Delete view', (tx) => deleteView(tx, ctx.core, { id: (ctx.view as View).id })),
-  });
-  add({
+    title: 'Delete view', // [VIEW-02] built-in ones too
+    run: (ctx) => undoable(ctx, 'Delete view', (tx) => deleteView(tx, ctx.core, { id: ctx.view.id })),
+  }));
+  add(onView({
     id: 'view.reset',
     title: 'Reset view to default',
-    when: (ctx) => ctx.view !== undefined && builtinSeedOf(ctx.core, ctx.view.id) !== undefined, // [VIEW-02] one this version knows
-    run: (ctx) => undoable(ctx, 'Reset view', (tx) => resetView(tx, ctx.core, { id: (ctx.view as View).id })),
-  });
+    when: (ctx) => builtinSeedOf(ctx.core, ctx.view.id) !== undefined, // [VIEW-02] one this version knows
+    run: (ctx) => undoable(ctx, 'Reset view', (tx) => resetView(tx, ctx.core, { id: ctx.view.id })),
+  }));
   add({
     id: 'view.restoreBuiltins',
     title: 'Restore built-in views',
@@ -50,16 +49,16 @@ export function addViewCommands(add: Add): void {
     run: (ctx) => undoable(ctx, 'Restore built-in views', async (tx) => void (await restoreBuiltinViews(tx, ctx.core))),
   });
   // [VIEW-16] Take a view out of the sidebar, or put it back.
-  add({
+  add(onView({
     id: 'view.unpin',
     title: 'Unpin from sidebar',
-    when: (ctx) => ctx.view !== undefined && ctx.view.pinned,
-    run: (ctx) => undoable(ctx, 'Unpin view', (tx) => setViewPinned(tx, ctx.core, { id: (ctx.view as View).id, pinned: false })),
-  });
-  add({
+    when: (ctx) => ctx.view.pinned,
+    run: (ctx) => undoable(ctx, 'Unpin view', (tx) => setViewPinned(tx, ctx.core, { id: ctx.view.id, pinned: false })),
+  }));
+  add(onView({
     id: 'view.pin',
     title: 'Pin to sidebar',
-    when: (ctx) => ctx.view !== undefined && !ctx.view.pinned,
-    run: (ctx) => undoable(ctx, 'Pin view', (tx) => setViewPinned(tx, ctx.core, { id: (ctx.view as View).id, pinned: true })),
-  });
+    when: (ctx) => !ctx.view.pinned,
+    run: (ctx) => undoable(ctx, 'Pin view', (tx) => setViewPinned(tx, ctx.core, { id: ctx.view.id, pinned: true })),
+  }));
 }

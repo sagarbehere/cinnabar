@@ -461,6 +461,18 @@ export const SIGNATURES: Signature[] = [
     owner: 'the control runs its command: CommandButton, CommandSwitch, or useCommand().run with its value (ADR 164)',
   },
   {
+    // R-227 (R-151): "Its … isn’t readable." is worded once, by `unreadableText` (json.ts), which words a plural too.
+    id: 'unreadable-words', pattern: /\bIts \w+ (?:isn|aren)[’']t readable/, scope: ['packages/core/src/**/*.ts'], allowed: ['packages/core/src/json.ts'],
+    owner: 'unreadableText(column, number) in packages/core/src/json.ts (R-151, R-227)',
+  },
+  {
+    // R-228: a command that needs the open view is made with `onView` (kit.ts), whose `when` and `run` see the view as there; never
+    // `ctx.view as View` or `ctx.view?.id ?? null` (which would mean a new view). A command that works with or without a view
+    // (`ctx.view?.id` handed on as it is) isn't one.
+    id: 'view-read-unchecked', pattern: /\bctx\.view\s+as\b|\bctx\.view\?\.id\s*\?\?\s*null\b/, scope: ['packages/core/src/commands/**/*.ts'], allowed: [],
+    owner: 'onView (packages/core/src/commands/kit.ts): the command is offered only with a view open, and its run gets it typed (R-228)',
+  },
+  {
     // ADR 125 (R-113): a command on one property definition takes its id; a key is a value sync can change or share.
     id: 'property-command-by-key', pattern: /\bkey\??:\s*string\b/, scope: ['packages/core/src/commands/**/*.ts'], allowed: [], // R-127: every command, its arguments' types (`args.ts`) too
     owner: 'the property\'s id in the command\'s arguments (ADR 125); keys only where a person types one (`propertyByKey(schema, key, { flagged })` in query.ts)',

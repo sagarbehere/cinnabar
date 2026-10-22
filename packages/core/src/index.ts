@@ -105,7 +105,7 @@ export {
 export { isDropTarget, matchingIds } from './into-view';
 export { dropRuleSamples, viewRuleCheck, type ViewRuleCheck } from './rule-check';
 export { viewShapeProblem } from './operations/views';
-export { isManualSort, sortingOf, type SortField, sortsSubtasks, type ViewSort } from './sorting';
+export { ordersByHand, sortingOf, type SortField, sortsSubtasks, type ViewSort } from './sorting';
 export { branchNoticeText, branchStatusText, viewBranch } from './view-branch';
 export { chipChoices, chipDefaultNote, type ChipsMode, viewChips } from './view-chips';
 export {

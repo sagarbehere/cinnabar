@@ -45,7 +45,7 @@ Half-fixed findings of the 2026-10-20 report: R-130, R-136, R-138, R-148, R-151,
 - **Spec/ADR:** none.
 
 #### R-216 The number syntax is still written twice; the grammar doesn't call `parseNumber` (R-130 half-fixed)
-- **Status:** open
+- **Status:** done, 2026-10-22: the grammar's `Number` calls literals' `parseNumber` (an import in the grammar's initializer); the property test still holds them equal.
 - **Severity:** minor.
 - **Evidence:** `packages/filter/src/literals.ts:23` (`NUMBER = /^-?[0-9]+(?:\.[0-9]+)?$/`, behind `parseNumber`) and `packages/filter/src/grammar.peggy:124` (`"-"? [0-9]+ ("." [0-9]+)?` then `Number(n)`). Q70's decision (`docs/reviews/2026-10-20-decisions.md`) and ADR 071 decision 6 say both call one `parseNumber`. The property test at `packages/core/src/values.test.ts:36-39` holds the two equal, so this is drift the test would catch, not a bug.
 - **Canonical:** the grammar's action calls `parseNumber` on the matched text. Alternatively, R-130's Status says why two copies held together by the test are enough.
@@ -53,7 +53,7 @@ Half-fixed findings of the 2026-10-20 report: R-130, R-136, R-138, R-148, R-151,
 - **Spec/ADR:** none.
 
 #### R-217 An import in merge mode checks [TREE-01]'s depth over the file only (R-179 half-fixed)
-- **Status:** open
+- **Status:** done, 2026-10-22: `importData` hands `importProblems` the tree a merge would leave (`treeAfter`: the stored live tasks with the file's rows that would be written laid over them, by `written`, the rule `importTable` uses too); test in `import-checks.test.ts` (a file task under a stored chain at the limit, refused; fails without the fix).
 - **Severity:** minor.
 - **Evidence:** `nestedTooDeep` (`packages/core/src/operations/import-checks.ts:102-106`) calls `tooDeep` (`packages/core/src/tree.ts:127`) over the file's own live tasks (`:98`). In merge mode (`packages/core/src/operations/import.ts:84-98`), a file task whose parent is a stored task not in the file counts as top level. A newer file row that re-parents a stored task is also judged only within the file. So a merge can put a task more than 256 levels down. `docs/spec/hierarchy.md:12` ([TREE-01]) says an import that would do that is refused.
 - **Canonical:** in merge mode, run `tooDeep` over the stored live tasks with the file's rows laid over them, the same view of the tree the write will produce.
@@ -61,7 +61,7 @@ Half-fixed findings of the 2026-10-20 report: R-130, R-136, R-138, R-148, R-151,
 - **Spec/ADR:** none.
 
 #### R-218 "Is the list sorted by hand?" is answered three ways, and the operations take the answer as a flag (R-177 half-fixed)
-- **Status:** open
+- **Status:** done, 2026-10-22: one answer, `ordersByHand(view)` (`sorting.ts`: sorted by hand, or no view); `moveAmongSiblings` and `dropTasks` take the `view` and ask it themselves (no `manualSort` flag); the commands and `drag.ts` ask it too.
 - **Severity:** minor.
 - **Evidence:**
   - `packages/core/src/commands/tasks.ts:22` (`manualSort`): false without a view.
@@ -74,7 +74,7 @@ Half-fixed findings of the 2026-10-20 report: R-130, R-136, R-138, R-148, R-151,
 - **Spec/ADR:** none.
 
 #### R-219 A task's title is read outside core's decode in two other ways (R-162 half-fixed, in core)
-- **Status:** done, 2026-10-22: one reader, `storedTitle` (`query.ts`), for every title core reads: `decodedText`, `LiveTask` (its `title: string`), `loadSchema`'s scan (`taskState`, the filter's `titleOf`), `paletteTasks`, the cycle and orphan repairs (and the orphan's parent), `listTrash` and the import's two task names; `pinTaskAsView` names the view `task.title`. `listTrash` reads `deleted_at` as text or none, and `formatDeletedAt` shows nothing for none or a text that isn't a time. Test: `stored-readers.test.ts` (a stored null title in each reader; a Trash row without a time), `format.test.ts`. A number stays a number in Evolu's columns, and reads as ''.
+- **Status:** done, 2026-10-22: one reader, `storedTitle` (`query.ts`), for every title core reads: `decodedText`, `LiveTask` (its `title: string`), `loadSchema`'s scan (`taskState`, the filter's `titleOf`), `paletteTasks`, the cycle and orphan repairs (and the orphan's parent), `listTrash` and the import's two task names; `pinTaskAsView` names the view `task.title`. `listTrash` reads `deleted_at` as text or none, and `formatDeletedAt` shows nothing for none or a text that isn't a time. Test: `stored-readers.test.ts` (a stored null title in each reader; a Trash row without a time), `format.test.ts`. Any other value that isn't text (a number Evolu's untyped columns keep as one) reads as '' by `storedTitle`'s construction; the test stores null, which every adapter holds.
 - **Severity:** debt.
 - **Evidence:**
   - `decodeTaskRow` reads a stored title that isn't text as `''` (`packages/core/src/query.ts`, `decodedText`).
@@ -94,7 +94,7 @@ Half-fixed findings of the 2026-10-20 report: R-130, R-136, R-138, R-148, R-151,
 - **Spec/ADR:** none, or one line in ADR 132.
 
 #### R-221 Two small leftovers beside R-176 and R-177: an unread prop and a wrong spec ID
-- **Status:** open
+- **Status:** done, 2026-10-22: the `builtin` prop and its binding are gone; the comment names [TREE-03].
 - **Severity:** minor.
 - **Evidence:**
   - `packages/ui/src/components/ViewEditor.vue:33` declares `builtin`, and nothing in the component reads it. `apps/app/src/App.vue:245` still passes it. R-176 made `builtinSeedOf` the answer to "does this version know this built-in view", so the prop is dead.
@@ -152,7 +152,7 @@ Half-fixed findings of the 2026-10-20 report: R-130, R-136, R-138, R-148, R-151,
 - **Spec/ADR:** none.
 
 #### R-227 The property options' "not readable" sentence is written by hand beside `unreadableText` (R-151 half-fixed)
-- **Status:** open
+- **Status:** done, 2026-10-22: `unreadableText(column, number)` words a plural; `query.ts` calls it; signature `unreadable-words`.
 - **Severity:** minor.
 - **Evidence:** `packages/core/src/query.ts:64` (`OPTIONS_UNREADABLE = 'Its options aren’t readable.'`, used at `:73`, which the import's check also reaches through `readOptions`). The owner, `packages/core/src/json.ts:17` (`unreadableText`), can only write "isn’t", so it can't word a plural.
 - **Canonical:** `unreadableText` takes the column's word with its number (or a plural word), and `query.ts` calls it.
@@ -160,7 +160,7 @@ Half-fixed findings of the 2026-10-20 report: R-130, R-136, R-138, R-148, R-151,
 - **Spec/ADR:** none.
 
 #### R-228 The view-only commands read `ctx.view` in two unchecked forms, and one fallback means "a new view" (beside R-152)
-- **Status:** open
+- **Status:** done, 2026-10-22: `onView` (kit.ts) offers a command only with a view open and hands `when` and `run` the view typed; the eight view-only commands use it; signature `view-read-unchecked`.
 - **Severity:** minor.
 - **Evidence:**
   - `packages/core/src/commands/navigation.ts:34` (`view.editFilter`) and `commands/views.ts:9` (`view.edit`) call `openViewEditor(ctx.view?.id ?? null, …)`. In `openViewEditor`, `null` opens the editor on a new view.

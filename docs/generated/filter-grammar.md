@@ -41,6 +41,11 @@ Canonical names are also accepted.
 //   estimate < 60m & energy = high
 //   no do & no parent            # Inbox
 
+{{
+// [PROP-20] One reading of a typed number: the grammar's Number calls literals' parseNumber (Q70, ADR 071; R-216).
+import { parseNumber } from '../literals';
+}}
+
 Start
   = _ e:Or? _ { return e ?? { type: 'and', items: [] }; }
 
@@ -153,7 +158,7 @@ Int
   = digits:$[0-9]+ { return Number(digits); }
 
 Number
-  = n:$("-"? [0-9]+ ("." [0-9]+)?) !WordChar { return Number(n); }
+  = n:$("-"? [0-9]+ ("." [0-9]+)?) !WordChar { return parseNumber(n); }
 
 String "quoted string"
   = '"' chars:(@[^"\\] / "\\" @["\\])* '"' { return chars.join(''); }

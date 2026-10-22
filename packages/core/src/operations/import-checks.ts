@@ -80,11 +80,19 @@ const CHECKS: Partial<Record<TableName, (row: Row, file: FileView) => string[]>>
   sidebar_group: (row) => [groupNameProblem(String(row.name ?? '')), ...orderKeyProblems(row)].flatMap((p) => (p ? [`Sidebar group “${String(row.name ?? '')}”: ${p}`] : [])),
 };
 
+/** A live task as the depth check counts it: its parent, and its title for the message. */
+export interface TreeTask {
+  id: string;
+  parent_id: string | null;
+  title: string;
+}
+
 /**
  * [EXP-09] Every problem in the file's rows (live, and tasks in the Trash), in table order, each said of its row; `properties`
- * are this account's, for values whose property the file doesn't carry.
+ * are this account's, for values whose property the file doesn't carry. [TREE-01] `tree` is the live tasks the import
+ * would leave (`importData` lays the rows it would write over the stored ones, R-217); without it, the file's own.
  */
-export function importProblems(file: ExportFile, properties: readonly PropertyDef[], tables: readonly TableName[]): string[] {
+export function importProblems(file: ExportFile, properties: readonly PropertyDef[], tables: readonly TableName[], tree?: readonly TreeTask[]): string[] {
   // A task in the Trash comes back with the file too, so every task row is checked; other tables' deleted rows aren't read.
   const rows = (table: TableName) => ((file.tables[table] ?? []) as Row[]).filter((r) => table === 'task' || isLiveRow(table, r));
   const titles = new Map(((file.tables.task ?? []) as Row[]).map((r) => [String(r.id), storedTitle(r.title)]));
@@ -95,14 +103,15 @@ export function importProblems(file: ExportFile, properties: readonly PropertyDe
     defs.set(String(r.id), { id: String(r.id), key: String(r.key), name: String(r.name), type: r.type as PropertyDef['type'], options: 'value' in options ? options.value : [] } as PropertyDef);
   }
   const view: FileView = { rows, title: (id) => titles.get(String(id)) ?? 'a task', property: (id) => defs.get(String(id)) };
-  const deep = (table: TableName) => (table === 'task' ? nestedTooDeep(rows('task').filter((r) => isLiveRow('task', r)), titles) : []);
+  const fileTree = () => rows('task').filter((r) => isLiveRow('task', r)).map((r) => ({ id: String(r.id), parent_id: r.parent_id == null ? null : String(r.parent_id), title: storedTitle(r.title) }));
+  const deep = (table: TableName) => (table === 'task' ? nestedTooDeep(tree ?? fileTree()) : []);
   return tables.flatMap((table) => [...listedTwice(file, table, titles), ...deep(table), ...rows(table).flatMap((r) => CHECKS[table]?.(r, view) ?? [])]);
 }
 
-/** [TREE-01] Each of the file's live tasks more than MAX_DEPTH tasks down, as no move or new subtask here would make it (Q80). */
-function nestedTooDeep(tasks: readonly Row[], titles: ReadonlyMap<string, string>): string[] {
-  const deep = tooDeep(tasks.map((r) => ({ id: String(r.id), parent_id: r.parent_id == null ? null : String(r.parent_id) })));
-  return deep.map((id) => `Task “${titles.get(id) ?? ''}”: ${TOO_DEEP}`);
+/** [TREE-01] Each live task more than MAX_DEPTH tasks down in the tree the import would leave, as no move or new subtask here would make it (Q80). */
+function nestedTooDeep(tree: readonly TreeTask[]): string[] {
+  const titles = new Map(tree.map((t) => [t.id, t.title]));
+  return tooDeep(tree).map((id) => `Task “${titles.get(id) ?? ''}”: ${TOO_DEEP}`);
 }
 
 /** [EXP-09] Each row of `table` whose id the file lists more than once, live or deleted: an import writes a row once (ADR 157). */

@@ -77,6 +77,17 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     });
   }
 
+  it('[TREE-01] [EXP-05] a merge is checked over the tree it would leave: a file task under a stored chain at the limit is refused (R-217)', async () => {
+    const f = await file();
+    (f.tables.task as Row[]).push(...chainBelow(first(f, 'task'), MAX_DEPTH)); // "Level MAX_DEPTH" has MAX_DEPTH tasks above it: allowed
+    const { t, result } = await importing(f);
+    await result;
+    const below = { ...first(f, 'task'), id: 'one-too-deep', parent_id: `level-${MAX_DEPTH}`, title: 'One too deep' };
+    const merge = inTx(t.ctx, async (tx) => void (await importData(tx, t.ctx, { text: JSON.stringify({ ...f, tables: { task: [below] } }), mode: 'merge' })));
+    await expect(merge).rejects.toThrow(`Task “One too deep”: ${TOO_DEEP}`);
+    expect((await liveTasks(t)).some((r) => r.id === 'one-too-deep')).toBe(false);
+  });
+
   it('[EXP-09] a task in the Trash is checked too', async () => {
     const f = await file();
     Object.assign(first(f, 'task'), { isDeleted: 1, deleted_at: '2026-10-01T09:00:00.000Z', status: 'bogus' });

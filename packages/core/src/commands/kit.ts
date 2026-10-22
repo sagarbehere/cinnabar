@@ -2,7 +2,8 @@
 // and where it acts.
 import { CoreError } from '../context';
 import type { BareCommandId, CommandArgs, CommandId } from './args';
-import type { Command, CommandContext } from './registry';
+import type { View } from '../views';
+import type { Command, CommandContext, RunContext } from './registry';
 
 /**
  * Registers a command, its arguments those `CommandArgs` names for its id (ADR 138); [CMD-31] one that can't run
@@ -46,3 +47,25 @@ export function uiCommand<K extends CommandId>(id: K, title: string, keys: Comma
 
 /** The command, offered and runnable only when `when` holds. */
 export const onlyWhen = <C extends Command<never>>(when: (ctx: CommandContext) => boolean, c: C): C => ({ ...c, when });
+
+/** A context with the view open: what `onView` hands its command. */
+type OnView<T extends CommandContext> = T & { view: View };
+const viewOpen = <T extends CommandContext>(ctx: T): ctx is OnView<T> => ctx.view !== undefined;
+
+/**
+ * A command offered only while a view is open, whose `when` and `run` see that view as there (R-228): none reads
+ * `ctx.view` unchecked. The registry runs a command only when its `when` holds, so `run` always has the view.
+ */
+export function onView<K extends CommandId>(
+  c: Omit<Command, 'id' | 'when' | 'run'> & { id: K; when?: (ctx: OnView<CommandContext>) => boolean; run: (ctx: OnView<RunContext>) => void | Promise<void> },
+): Command & { id: K } {
+  const { when, run, ...rest } = c;
+  return {
+    ...rest,
+    when: (ctx) => viewOpen(ctx) && (when?.(ctx) ?? true),
+    run: async (ctx) => {
+      if (!viewOpen(ctx)) throw new CoreError('Open a view first.'); // the type's narrowing: the registry never runs it so
+      await run(ctx);
+    },
+  };
+}

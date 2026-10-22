@@ -235,7 +235,6 @@ async function stopDrag(drop: boolean): Promise<void> {
       :key="store.state.editor.key"
       :mode="store.state.editor.viewId ? 'edit' : 'new'"
       :session="store.editorSession.value!"
-      :builtin="store.state.views.find((v) => v.id === store!.state.editor!.viewId)?.is_builtin ?? false"
       :ctx="store.schema.value.filter"
       :compile="store.schema.value.compile"
       :preview="store.state.editor.preview"

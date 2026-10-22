@@ -4,6 +4,10 @@
 // https://peggyjs.org/
 
 
+
+// [PROP-20] One reading of a typed number: the grammar's Number calls literals' parseNumber (Q70, ADR 071; R-216).
+import { parseNumber } from '../literals';
+
 class peg$SyntaxError extends SyntaxError {
   constructor(message, expected, found, location) {
     super(message);
@@ -370,7 +374,7 @@ function peg$parse(input, options) {
   function peg$f50(s) {    return { title: s };  }
   function peg$f51(name) {    return name;  }
   function peg$f52(digits) {    return Number(digits);  }
-  function peg$f53(n) {    return Number(n);  }
+  function peg$f53(n) {    return parseNumber(n);  }
   function peg$f54(chars) {    return chars.join('');  }
   let peg$currPos = options.peg$currPos | 0;
   let peg$savedPos = peg$currPos;

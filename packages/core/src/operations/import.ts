@@ -7,9 +7,9 @@ import { CoreError, type CoreContext } from '../context';
 import { type ExportFile, type ImportResult, notAnExport, unknownTables } from '../export';
 import { SYNCED_TABLES } from '../tables';
 import { creationUndone, isLiveRow, revivedCreation, taskIs } from '../lifecycle';
-import { loadProperties, rowsWithIds } from '../query';
+import { loadProperties, rowsWithIds, storedTitle, textOrNull } from '../query';
 import type { Tx } from '../tx';
-import { importProblems, refusalText } from './import-checks';
+import { importProblems, refusalText, type TreeTask } from './import-checks';
 
 /** When a row last changed, by the storage's own columns (ADR 057). */
 const stamp = (ctx: CoreContext, r: Row) => String(r[ctx.storage.columns.changed] ?? r[ctx.storage.columns.created] ?? '');
@@ -56,6 +56,34 @@ function exportFile(text: string): ExportFile {
 const existingRows = async (ctx: CoreContext, table: TableName, ids: readonly string[]): Promise<Map<string, Row>> =>
   new Map((await rowsWithIds(ctx, table, ids)).map((r) => [String(r.id), r]));
 
+/** [EXP-05] A stored row the file's row would meet: none when there is none, or its creation was undone (ADR 080 decision 7). */
+const currentOf = (stored: Row | undefined): Row | undefined => (stored && !creationUndone(stored) ? stored : undefined);
+
+/**
+ * [EXP-05] Whether the file's row is written: a merge keeps the newer row; [EXP-02] an empty account holds only what the app
+ * made for itself (built-in views, settings), so the file's rows replace them.
+ */
+const written = (ctx: CoreContext, r: Row, current: Row | undefined, mode: Mode): boolean =>
+  !(current && mode === 'merge' && stamp(ctx, r) <= stamp(ctx, current));
+
+/**
+ * [TREE-01] The live tasks a merge would leave: the stored live ones, with the file's task rows that would be written laid
+ * over them (a live row placed, a deleted one taken out), by `written`'s rule (R-217). An empty account's are the file's own.
+ */
+async function treeAfter(ctx: CoreContext, rows: readonly Row[], mode: Mode): Promise<TreeTask[] | undefined> {
+  if (mode !== 'merge') return undefined;
+  const stored = await ctx.storage.query<Row>({ sql: `SELECT id, parent_id, title FROM task WHERE ${taskIs('live')}`, params: [] });
+  const tree = new Map<string, TreeTask>(stored.map((r) => [String(r.id), { id: String(r.id), parent_id: textOrNull(r.parent_id), title: storedTitle(r.title) }]));
+  const existing = await existingRows(ctx, 'task', rows.map((r) => String(r.id)));
+  for (const r of rows) {
+    const id = String(r.id);
+    if (!written(ctx, r, currentOf(existing.get(id)), mode)) continue;
+    if (isLiveRow('task', r)) tree.set(id, { id, parent_id: r.parent_id == null ? null : String(r.parent_id), title: storedTitle(r.title) });
+    else tree.delete(id);
+  }
+  return [...tree.values()];
+}
+
 /** Writes one table's rows into `tx` and counts what happened to them. */
 async function importTable(tx: Tx, ctx: CoreContext, part: { table: TableName; rows: readonly Row[]; mode: Mode; tally: Tally }): Promise<void> {
   const { table, rows, mode, tally } = part; // a list of rows: `exportFile` refused any other shape
@@ -65,10 +93,8 @@ async function importTable(tx: Tx, ctx: CoreContext, part: { table: TableName; r
     const stored = existing.get(id);
     // [EXP-05] A row whose creation was undone counts as missing, so merging a file again after
     // undoing its import brings it back (ADR 080 decision 7); its lifecycle is the file's.
-    const current = stored && !creationUndone(stored) ? stored : undefined;
-    // [EXP-05] A merge keeps the newer row. [EXP-02] An empty account holds only what the app made
-    // for itself (built-in views, settings), so the file's rows replace them.
-    if (current && mode === 'merge' && stamp(ctx, r) <= stamp(ctx, current)) {
+    const current = currentOf(stored);
+    if (!written(ctx, r, current, mode)) {
       tally.skipped++;
       continue;
     }
@@ -88,7 +114,7 @@ export async function importData(tx: Tx, ctx: CoreContext, input: { text: string
   const { mode } = input;
   const data = exportFile(input.text);
   // [EXP-09] Every row through core's checks first; a file with any problem writes nothing (ADR 088).
-  const problems = importProblems(data, await loadProperties(ctx), SYNCED_TABLES);
+  const problems = importProblems(data, await loadProperties(ctx), SYNCED_TABLES, await treeAfter(ctx, data.tables.task ?? [], mode));
   if (problems.length) throw new CoreError(refusalText(problems));
   if (mode === 'empty') {
     const [row] = await ctx.storage.query<{ n: number }>({ sql: `SELECT count(*) AS n FROM task WHERE ${taskIs('live')}`, params: [] });
