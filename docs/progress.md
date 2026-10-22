@@ -2,25 +2,25 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-10-21, end of the fifty-first session._
+_Last updated: 2026-10-22, the fifty-second session._
 
 ## Where we are
 
 | Phase (ADR 136) | State |
 |---|---|
 | 0–3 | Done; Phase 3's exit recorded 2026-10-20 (`docs/status.json` = `{"phase": 4}`). |
-| **4 — sync on: the Mac app and the browser** | **Every Phase 4 finding of the 2026-10-20 review is done** (79 of 87 by the Status lines; R-204–R-211 are Phase 5's first work, Q101, and R-205's `pointercancel` bug and R-211's Q97 line are done). `phase:exit` and `test:chaos` pass (f102b11). **Left for the exit: B-31, then the owner's two checks by hand** (below), then `docs/status.json` → 5. |
+| **4 — sync on: the Mac app and the browser** | **Every Phase 4 finding of the 2026-10-20 review is done**, and B-31 (a7ee6bb). Full run and `test:chaos` pass on a7ee6bb. **Left for the exit: the owner's two checks by hand** (below), then `docs/status.json` → 5. |
 | 5 — the iPhone · 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
-**Working under the owner's delegation** (2026-10-20): log each choice the decisions file (`docs/reviews/2026-10-20-decisions.md`) doesn't settle in `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D28; next D29); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's own checks.
+**Working under the owner's delegation** (2026-10-20): log each choice the decisions file (`docs/reviews/2026-10-20-decisions.md`) doesn't settle in `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D29; next D30); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's own checks.
 
-**Done in the fifty-first session:** R-212 (ADR 167: two windows follow what the device keeps; Q99 answered yes, D26), R-154 with R-205's bug (`click-intent.ts`, Q76), R-162 (`DecodedTask`), R-157 (`.button`, `--control-h`, Q78), R-159, Q97 (ADR 168: Safari's 7-day line, D27). The exit's `test:chaos` found a parent loop that could hide a branch in the Trash: repaired now (ADR 169, D28). Baseline 23 → 22 violations, 44 → 18 duplicated lines. Full run and `test:chaos` passed on f102b11 (the last product commit).
+**Done in the fifty-second session:** B-31 (ADR 052 amended 2026-10-22, D29): the storage banner shows only for this window's failed writes and a refusal of its database; a sync's or another window's error goes to the console (`onError`, which the e2e fixture and the sync harness still fail on). Review notes F2, F3 of 492cf57 fixed. New: B-42 (Evolu keeps every loaded query's rows). Baseline unchanged (22 violations, 18 duplicated lines).
 
 ## Next
 
-1. **The exit:** B-31 (the storage banner for any Evolu error, due before the exit), with the review notes of 492cf57 (F2: the mixed-loop test names its toast's sentence; F3: the chaos filter through `lifecycleOf`); then a full run and `test:chaos`; the owner's Mac app check by hand (ADR 156 decision 3) and the web → Mac idle check ([SYNC-12], 10+ minutes); then `docs/status.json` → 5, the exit's result line in `docs/phases.md`, and the periodic review unpaused (ADR 065).
+1. **The exit:** the owner's Mac app check by hand (ADR 156 decision 3) and the web → Mac idle check ([SYNC-12], 10+ minutes); then `docs/status.json` → 5, the exit's result line in `docs/phases.md`, and the periodic review unpaused (ADR 065).
 2. **Phase 5's start:** R-210's spec pass with Q91–Q96, Q98, Q100 (Q99 answered, ADR 167), then R-204–R-211; R-211's install hint after the iPhone check (Q97 (i)).
-3. **Backlog added this session:** B-40 (`no-unnecessary-type-assertion`, ~20 older assertions first), B-41 (the strict snapshot bound let a label's colour change pass).
+3. **Backlog added lately:** B-40 (`no-unnecessary-type-assertion`, ~20 older assertions first), B-41 (the strict snapshot bound let a label's colour change pass), B-42 (Evolu's query cache, with B-24's heap budget).
 4. **Sizes:** `docs/architecture.md` is at its budget again (29 KB, 6 bytes spare); `docs/process.md` too.
 5. **Watch:** `tests/sync/order.test.ts`' "[TREE-05] twins that already exist…" (timed out once under load, last session).
 6. **On the VPS, next time it is used:** `git pull && npm ci`; `CINNABAR_DEV_HOSTS=.ts.net` before `npm run dev`; then a full run (nothing has run on Linux for two sessions).
@@ -29,12 +29,12 @@ _Last updated: 2026-10-21, end of the fifty-first session._
 
 ## Waiting on the owner
 
-- To read: `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D28), ADR 161–169, ADR 133 decision 5. To decide: B-36 (`command-id-list`'s four exceptions: a proposed change to the rule); B-39 (`group.create` has no caller).
+- To read: `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D29), ADR 161–169 and ADR 052's 2026-10-22 amendment, ADR 133 decision 5. To decide: B-36 (`command-id-list`'s four exceptions: a proposed change to the rule); B-39 (`group.create` has no caller).
 - **For the exit:** the Mac app's check by hand and the web → Mac idle check (ADR 156). For Q97 (i) (Phase 5): on the iPhone, make an account in a Safari tab, add to Home Screen, and see whether the installed app opens it.
 
 ## Also due
 
-- **Small backlog items** (B-10, B-17's words, B-21, B-22, B-23, B-28, B-29, B-31) when their code is touched; B-31 (the banner for any Evolu error) before the exit.
+- **Small backlog items** (B-10, B-17's words, B-21, B-22, B-23, B-28, B-29) when their code is touched.
 
 ## Resuming on a machine
 
