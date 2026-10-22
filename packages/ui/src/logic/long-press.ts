@@ -16,9 +16,10 @@ export interface Press {
 /**
  * A long-press on a touch or pen press: `down`, `move`, `up` from the trigger's pointer events; `native(e)` for the browser's
  * own `contextmenu` (Android's long-press, a pen's button): before ours fires it is the right-click and ours is cancelled;
- * after, it is swallowed, so a caller hears one right-click (review F1 of 2730c1c, F1 of 2130fce). Not covered: a browser
- * that sends its own after the lift (a Windows touch screen or pen): a keyboard right-click then must go through. A press that moves DRAG_START_PX is a
+ * after, it is swallowed, so a caller hears one right-click (review F1 of 2730c1c, F1 of 2130fce). A press that moves DRAG_START_PX is a
  * drag or a scroll, not a long-press: the list's own threshold (`click-intent.ts`), so one press is never both.
+ * Not covered: a browser that sends its own right-click after the lift (a Windows touch screen or pen) gets a second one
+ * through; swallowing it would need to tell it from a keyboard's right-click (Shift+F10), which must go through.
  */
 export function longPressAsRightClick(timers: Timers, rightClick: (target: EventTarget, x: number, y: number) => void) {
   let held: { x: number; y: number; timer: unknown } | null = null;

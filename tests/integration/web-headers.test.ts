@@ -25,7 +25,7 @@ describe('the web build’s headers (ADR 147 decision 3)', () => {
     const headers = webHeaders();
     expect(headers['Content-Security-Policy']).toBe(cspFor('web'));
     expect(headers['Strict-Transport-Security']).toBe('max-age=31536000');
-    expect(headers['Permissions-Policy']).toBe('camera=(), microphone=(), geolocation=()');
+    expect(headers['Permissions-Policy']).toBe('camera=(self), microphone=(), geolocation=()'); // ADR 171: the scanner's camera, this origin only
     const file = headersFile();
     const [all = '', hashed] = file.split(`${IMMUTABLE_PATHS}\n`);
     expect(all.split('\n')[0]).toBe('/*');

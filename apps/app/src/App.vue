@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
   AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, keyOfFor, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, SyncDialog, TaskList, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
-  bindKeys, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, DOWNLOAD_URL_MS, holdScope, holdWhileShown, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, RUN_COMMAND, startTheme,
+  bindKeys, browserCamera, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, DOWNLOAD_URL_MS, holdScope, holdWhileShown, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, RUN_COMMAND, startTheme,
 } from '@cinnabar/ui';
 import { BANNER_TEXT, deviceLabel, DRAG_KEYS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, keyPlatform, platformName, REMOVE_SYNC_QUESTION, UPDATE_READY } from '@cinnabar/core';
 import { FAULT_LOG } from './fault-log';
@@ -35,6 +35,8 @@ const list = ref<InstanceType<typeof TaskList>>();
 const trash = ref<InstanceType<typeof TrashScreen>>();
 // R-138, R-214: the browser read once; the device's name, its keys and the Safari tab ([UI-40]) all come from it.
 const thisPlatform = platformName(navigator.userAgent, navigator.maxTouchPoints);
+// [UI-23] ADR 171: Join's scanner, in a browser that offers a camera; the desktop app shows codes, it doesn't scan them.
+const camera = !isTauri && typeof navigator.mediaDevices?.getUserMedia === 'function' ? browserCamera(window) : null;
 const platform = keyPlatform(thisPlatform);
 // [UI-61] Tooltips show each control's key, from the command registry; a control runs its command here (ADR 101).
 provide(KEY_OF, keyOfFor((id) => store.value?.keyOf(id), platform));
@@ -437,7 +439,7 @@ async function stopDrag(drop: boolean): Promise<void> {
   />
   <SyncDialog
     v-if="store?.state.sync.dialog"
-    :page="store.state.sync.dialog.page" :phrase="store.sync.phrase" :tasks="store.state.sync.dialog.tasks" :error="store.state.sync.dialog.error"
+    :page="store.state.sync.dialog.page" :phrase="store.sync.phrase" :tasks="store.state.sync.dialog.tasks" :error="store.state.sync.dialog.error" :camera="camera"
     @choose="(way) => store!.sync.actions.choose(way)" @back="store!.sync.actions.back()" @continue="(relay) => store!.sync.actions.checkRelay(relay)"
     @start="(relay) => store!.sync.actions.start(relay)" @join="(phrase, relay) => store!.sync.actions.join(phrase, relay)"
     @copy="store!.sync.actions.copyPhrase()"

@@ -37,7 +37,7 @@ export function webHeaders(target: 'web' | 'dev' = 'web'): Record<string, string
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
     'Cross-Origin-Opener-Policy': 'same-origin',
-    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    'Permissions-Policy': 'camera=(self), microphone=(), geolocation=()', // ADR 171: Join's scanner, for the app's own origin only
     'Strict-Transport-Security': 'max-age=31536000', // not includeSubDomains: that would bind the whole domain
   };
 }

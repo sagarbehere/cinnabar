@@ -1,6 +1,6 @@
 # 146. Adding a device: a warning, then the code until Done, and the words on request
 
-- Status: **accepted (by owner, 2026-10-19, in conversation)**: the two steps as rendered, without the countdown (the code stays until *Done*); Esc closes it too; the app's own text in the code, of three shown (its own text; a link to the web app; waiting for the phone); a "Show the words" toggle, of three (a toggle; the words always under the code; the code only); jsQR, dev only, to decode it back in the test; amended by ADR 149 (Copy copies the code's text; a selection of the words leaves their numbers out)
+- Status: **accepted (by owner, 2026-10-19, in conversation)**: the two steps as rendered, without the countdown (the code stays until *Done*); Esc closes it too; the app's own text in the code, of three shown (its own text; a link to the web app; waiting for the phone); a "Show the words" toggle, of three (a toggle; the words always under the code; the code only); jsQR, dev only, to decode it back in the test; amended by ADR 149 (Copy copies the code's text; a selection of the words leaves their numbers out) Decision 6 amended by ADR 171: the phone scans the code with a scanner in the web app (Phase 5).
 - Date: 2026-10-19
 - Amends: ADR 137 decision 5 (the code was hidden again after a minute); ADR 141 (names the test's decoder)
 

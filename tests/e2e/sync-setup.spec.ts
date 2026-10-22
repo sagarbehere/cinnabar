@@ -4,6 +4,8 @@ import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { openSyncSetup } from './support/sync';
 import { settings, toast } from './support/landmarks';
+import { joinText, SCAN_UNAVAILABLE } from '../../packages/core/src/account';
+import { qrModules } from '../../packages/ui/src/logic/qr';
 
 // [UI-23] Setting sync up (ADR 139), by keyboard alone, on a new install. The relay is a port on this machine
 // that nothing listens on: the address is kept and tried, and nothing syncs. What a reload must find again is
@@ -60,6 +62,43 @@ test.describe('setting sync up', () => {
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
     await expect(hint(page)).toBeHidden();
+  });
+
+  test('[UI-23] Scan the code: a code from Add a device fills the phrase and the relay, and Join stays the person’s click; a camera refused says so (ADR 171)', async ({ app: page }) => {
+    const relay = 'wss://sync.example.com';
+    // The camera, as the scanner sees it: a canvas showing the code another device's Add a device draws ([UI-80]).
+    const camera = (dark: boolean[][] | null) => {
+      const getUserMedia = () => {
+        if (!dark) return Promise.reject(new DOMException('Permission denied', 'NotAllowedError'));
+        const scale = 6;
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = dark.length * scale;
+        const context = canvas.getContext('2d');
+        const draw = () => {
+          if (!context) return;
+          context.fillStyle = 'white';
+          context.fillRect(0, 0, canvas.width, canvas.height);
+          context.fillStyle = 'black';
+          dark.forEach((row, y) => row.forEach((on, x) => on && context.fillRect(x * scale, y * scale, scale, scale)));
+          requestAnimationFrame(draw); // a stream sends frames while its canvas is drawn
+        };
+        draw();
+        return Promise.resolve(canvas.captureStream());
+      };
+      Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia } });
+    };
+    await page.evaluate(camera, qrModules(joinText(OTHER_ACCOUNT, relay)).dark);
+    await openSyncSetup(page);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await dialog(page).getByRole('button', { name: 'Scan the code' }).click();
+    await expect(dialog(page).getByRole('textbox', { name: 'Recovery phrase' })).toHaveValue(OTHER_ACCOUNT);
+    await expect(dialog(page).getByRole('textbox', { name: 'Relay' })).toHaveValue(relay);
+    await expect(dialog(page).getByRole('button', { name: /^Join/ })).toBeFocused(); // read, not joined
+    await page.evaluate(camera, null);
+    await dialog(page).getByRole('button', { name: 'Scan the code' }).click();
+    await expect(dialog(page).getByText(SCAN_UNAVAILABLE)).toBeVisible();
+    await expect(dialog(page).getByRole('textbox', { name: 'Recovery phrase' })).toHaveValue(OTHER_ACCOUNT); // the fields stay
   });
 
   test('[UI-23] [SYNC-21] Join, on a device that holds a task: it says so, exports first, refuses words that aren’t a phrase, then replaces the account', async ({ keyboardOnlyEmpty: page, browserName }) => {

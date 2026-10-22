@@ -3,10 +3,11 @@
 // page's main action and Esc goes back a page (closing from the first), through its declared keys; the store decides
 // the pages and runs the commands, and holds the error a page shows. The drafts are this dialog's own.
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
-import { joinReplacesText, PHRASE_WARNING, SYNC_DIALOG_KEYS } from '@cinnabar/core';
-import { computed, nextTick, ref, watch } from 'vue';
+import { joinReplacesText, PHRASE_WARNING, readJoinText, SCAN_HINT, SCAN_UNAVAILABLE, SYNC_DIALOG_KEYS } from '@cinnabar/core';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useCommand, useKeyText, withKey } from '../logic/key-hints';
 import { bindKeys, enterRunsDefault, useKeymap } from '../logic/keymap';
+import { scanCamera, type CameraHost } from '../logic/qr-scan';
 import type { SyncPage } from '../logic/screens';
 import DialogNote from './DialogNote.vue';
 import Icon from './Icon.vue';
@@ -20,6 +21,8 @@ const props = defineProps<{
   tasks: number;
   /** Why the page's action didn't run, under its form. */
   error: string | null;
+  /** [UI-23] ADR 171: the camera Join's scanner reads, in a browser that has one; none in the desktop app. */
+  camera?: CameraHost | null | undefined;
 }>();
 const emit = defineEmits<{
   choose: [way: 'sync' | 'join'];
@@ -40,6 +43,32 @@ const relay = ref('');
 const typedPhrase = ref('');
 const replaces = computed(() => props.tasks > 0);
 
+// [UI-23] ADR 171: Join's scanner. A code this app made fills the phrase and the relay; Join stays the person's click.
+const video = ref<HTMLVideoElement>();
+const scanning = ref<{ stop: () => void } | null>(null);
+const scanProblem = ref<string | null>(null);
+async function startScan() {
+  if (!props.camera || scanning.value) return;
+  scanProblem.value = null;
+  scanning.value = { stop: () => undefined };
+  await nextTick();
+  if (!video.value) return;
+  const scan = scanCamera(video.value, (text) => readJoinText(text) !== null, props.camera);
+  scanning.value = scan;
+  const end = await scan.ended;
+  scanning.value = null;
+  if (typeof end === 'object' && 'read' in end) {
+    const read = readJoinText(end.read);
+    if (read) [typedPhrase.value, relay.value] = [read.phrase, read.relay];
+    await nextTick();
+    mainButton.value?.focus();
+  } else if (typeof end === 'object') scanProblem.value = SCAN_UNAVAILABLE; // the browser's reason isn't the person's to read
+  else phraseField.value?.focus();
+}
+const stopScan = () => scanning.value?.stop();
+onBeforeUnmount(stopScan);
+watch(() => props.page, stopScan);
+
 const TITLES: Record<SyncPage, string> = { choose: 'Set up sync', relay: 'Sync this account', phrase: 'Your recovery phrase', join: 'Join an account' };
 const STEPS: Partial<Record<SyncPage, string>> = { relay: '1 of 2', phrase: '2 of 2' };
 
@@ -58,7 +87,7 @@ useKeymap({
   layer: 'dialog', modal: true, inFields: true,
   run: bindKeys(SYNC_DIALOG_KEYS, {
     next: () => (enterRunsDefault(content.value?.$el, mainButton.value) ? next : undefined), // a way's row or another button: its own Enter
-    back: () => () => emit('back'),
+    back: () => () => (scanning.value ? stopScan() : emit('back')), // [UI-23] while scanning, Esc stops the camera
     down: on('choose', () => (highlighted.value = 'join')),
     up: on('choose', () => (highlighted.value = 'sync')),
     first: on('choose', () => emit('choose', 'sync')),
@@ -72,7 +101,7 @@ const keyText = useKeyText();
 const enter = keyText(SYNC_DIALOG_KEYS.next);
 const escape = keyText(SYNC_DIALOG_KEYS.back);
 const exportKey = keyText(SYNC_DIALOG_KEYS.exportFirst);
-const backLabel = computed(() => (props.page === 'choose' ? 'Cancel' : 'Back'));
+const backLabel = computed(() => (props.page === 'choose' || scanning.value ? 'Cancel' : 'Back'));
 const mainLabel = computed(() => ({ choose: 'Continue', relay: 'Continue', phrase: 'Start syncing', join: replaces.value ? 'Join and replace' : 'Join' })[props.page]);
 
 // Each page's field has the focus when it opens; the first page, the dialog itself (its rows answer ↑ ↓).
@@ -122,7 +151,14 @@ watch(() => props.page, async (page) => {
           <DialogNote tone="warn">{{ PHRASE_WARNING }}</DialogNote>
         </template>
 
+        <div v-else-if="scanning" class="sd-scan">
+          <video ref="video" class="sd-video" playsinline muted aria-label="The camera's picture" />
+          <p class="sd-note">{{ SCAN_HINT }}</p>
+        </div>
+
         <template v-else>
+          <button v-if="camera" type="button" class="button button-small sd-scan-button" @click="startScan">Scan the code</button>
+          <DialogNote v-if="scanProblem" tone="info">{{ scanProblem }}</DialogNote>
           <label class="sd-label" for="sd-phrase">Recovery phrase</label>
           <textarea id="sd-phrase" ref="phraseField" v-model="typedPhrase" class="sd-field form-control sd-words" placeholder="Its words, separated by spaces" spellcheck="false" autocomplete="off" />
           <label class="sd-label sd-gap" for="sd-join-relay">Relay</label>
@@ -136,8 +172,8 @@ watch(() => props.page, async (page) => {
           <button v-if="page === 'phrase'" type="button" class="button dialog-button sd-left" :title="withKey('Copy', keyText(SYNC_DIALOG_KEYS.copy))" @click="emit('copy')">Copy <kbd>{{ keyText(SYNC_DIALOG_KEYS.copy) }}</kbd></button>
           <!-- [EXP-01] data.export, with the dialog's own key for it (SYNC_DIALOG_KEYS: the command has none of its own). -->
           <button v-if="page === 'join' && replaces" type="button" class="button dialog-button sd-left" :title="withKey('Export first', exportKey)" @click="run('data.export', {})">Export first <kbd>{{ exportKey }}</kbd></button>
-          <button type="button" class="button dialog-button" :title="withKey(backLabel, escape)" @click="emit('back')">{{ backLabel }} <kbd>{{ escape }}</kbd></button>
-          <button ref="mainButton" type="button" class="button dialog-button" :class="page === 'join' && replaces ? 'button-danger' : 'button-primary'" :title="withKey(mainLabel, enter)" @click="next">{{ mainLabel }} <kbd>{{ enter }}</kbd></button>
+          <button type="button" class="button dialog-button" :title="withKey(backLabel, escape)" @click="scanning ? stopScan() : emit('back')">{{ backLabel }} <kbd>{{ escape }}</kbd></button>
+          <button v-if="!scanning" ref="mainButton" type="button" class="button dialog-button" :class="page === 'join' && replaces ? 'button-danger' : 'button-primary'" :title="withKey(mainLabel, enter)" @click="next">{{ mainLabel }} <kbd>{{ enter }}</kbd></button>
         </div>
       </DialogContent>
     </DialogPortal>
@@ -239,6 +275,21 @@ watch(() => props.page, async (page) => {
   font-family: var(--font-mono);
   font-size: var(--text-note);
   line-height: 1.5;
+}
+
+.sd-scan-button {
+  margin-bottom: 14px;
+}
+
+/* [UI-23] ADR 171: the camera's picture while Join's scanner looks for a code, as wide as the fields. */
+.sd-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--ink);
+  object-fit: cover;
 }
 
 .sd-note {

@@ -147,8 +147,8 @@
 | [143](143-how-the-sync-status-shows.md) | How the sync status shows: quiet when well, one status for every lost connection | accepted; amended by 145 |
 | [144](144-copying-is-a-key-not-a-command.md) | Copying to the clipboard is a declared key and a button, not a palette command | accepted |
 | [145](145-pausing-and-stopping-sync.md) | Pausing and stopping sync on a device: a switch, a box, one question | accepted; amended by 160 |
-| [146](146-adding-a-device.md) | Adding a device: a warning, then the code until Done, and the words on request | accepted; amended by 149 |
-| [147](147-the-web-app-on-cloudflare-pages.md) | The web app: a direct upload to Cloudflare Pages, its headers, a precaching service worker, an update banner | accepted |
+| [146](146-adding-a-device.md) | Adding a device: a warning, then the code until Done, and the words on request | accepted; amended by 149; amended by 171 |
+| [147](147-the-web-app-on-cloudflare-pages.md) | The web app: a direct upload to Cloudflare Pages, its headers, a precaching service worker, an update banner | accepted; amended by 171 |
 | [148](148-keeping-data-in-the-browser.md) | Keeping data in the browser: asked for when sync starts, and from Settings → Data | accepted; amended by 168 |
 | [149](149-copying-the-join-text.md) | Add a device copies the code's text; a selection of the words copies only the words | accepted |
 | [150](150-the-version-line.md) | Settings → General shows the build's version: its commit date and short hash | accepted |
@@ -172,6 +172,7 @@
 | [168](168-a-safari-tab-says-how-to-keep-its-data.md) | A Safari tab on iPhone or iPad says how its data is kept (Q97, OQ-19) | accepted |
 | [169](169-a-loop-in-the-trash-is-repaired.md) | A loop in the Trash is repaired as a live one is (the chaos test) | accepted |
 | [170](170-reviews-during-the-phase.md) | Reviews during the phase: a scoped review every 6 units, findings by severity, a fix reviewed against its finding | accepted |
+| [171](171-scanning-the-add-a-device-code.md) | Scanning *Add a device*'s code: a scanner in the web app, behind a camera allowed for the app itself | accepted |
 
 ## Rules
 

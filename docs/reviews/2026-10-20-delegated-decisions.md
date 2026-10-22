@@ -212,3 +212,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** `setSyncPaused` reads the device's sync value and writes it back whole; a pause in one window whose read lands before another window's removal and whose write lands after it brings sync back.
 - **Picked:** the window's state follows what is kept after each write (`follow()`, R-229's fix), and the overlap is accepted as D26 accepted it for collapses: it needs one person to pause in one window and remove sync in another within one storage round-trip (milliseconds), and its result is visible (sync shows on in both windows) and undone by removing again. Not an atomic update in `LocalState`: an adapter contract change (ADR 160) for a case no one can reach by hand.
 - **Why:** the same measure of risk as D26; a contract change needs a measured failure (rule 11).
+
+## D33. ADR 171's details: the scanner
+
+- **Question:** the owner chose a scanner in the app (Q96 option 1); how it is offered, what a read does, and what loads it were left open.
+- **Picked:** *Scan the code* on Join's page, only in a browser that has `getUserMedia` (not the desktop app, which shows codes); a read fills the phrase and the relay through `readJoinText` and *Join* stays the person's click (joining replaces the device's account, so it is never done by a camera alone); a code that isn't the app's is read past; jsQR, already the tests' decoder, loaded on demand; the camera allowed for `self` only, the stream stopped on a read, *Cancel*, or the dialog closing; words for a camera that can't be used in core. Not the native `BarcodeDetector`: Safari on iOS has none, and one decoder everywhere is one to test.
+- **Why:** the least that lets the owner try the camera in the installed app (ADR 171 decision 6 takes it out if it fails), with nothing a scan does that a paste doesn't.

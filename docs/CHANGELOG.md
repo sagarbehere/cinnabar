@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- In a browser with a camera, *Join* can scan the code another device's *Add a device* shows (*Scan the code*): it fills in the recovery phrase and the relay, and you still choose *Join* (ADR 171). The web app now lets its own page use the camera, and only its own page.
 - In Safari on an iPhone or iPad, Settings → Data says that Safari deletes a site’s data after 7 days of using Safari without opening it, and that Cinnabar added to the Home Screen keeps its data (ADR 168). No prompt; the installed app and other browsers don’t show it.
 - ⌘K has "Save as view" while the quick filter holds a filter (↓ from its field, then ⌘K): it does what the bar's button does.
 - The web app's browser tab shows Cinnabar's icon, the tick in a circle in cinnabar red (a lighter red when the browser is dark).
