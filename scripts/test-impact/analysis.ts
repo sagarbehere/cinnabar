@@ -41,7 +41,7 @@ export function checkEscapes(full: RunRecord, runs: readonly RunRecord[]): Escap
     fast.mode === 'all' || !!fast.chosen?.tests.includes(id) || !!fast.chosen?.files.includes(fileOf(id));
   const chromiumFailed = new Set(failed.filter((r) => r.project === 'chromium').map((r) => r.id));
   const escapes = failed.filter((r) => !chose(r.id) && (r.project === 'chromium' || !chromiumFailed.has(r.id)));
-  const webkitOnly = failed.filter((r) => chose(r.id) && r.project !== 'chromium' && !chromiumFailed.has(r.id));
+  const webkitOnly = failed.filter((r) => chose(r.id) && r.project === 'webkit' && !chromiumFailed.has(r.id)); // the phone project's chosen tests run in verify:fast (ADR 174)
   // One entry per test, whichever browser it failed in.
   const unique = (xs: TestResult[]) => [...new Map(xs.map((x) => [x.id, x])).values()];
   // [ADR 121] A whole-suite choice leaves the snapshots to the full run on purpose: that is no escape.

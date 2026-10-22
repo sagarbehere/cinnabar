@@ -3,8 +3,10 @@ import { E2E_DIR } from './scripts/lib/paths';
 import { WEBKIT_TRACE_ENV } from './scripts/test-impact/trace-env';
 import { DEFAULT_PORTS, servesBuiltApp, slowMachine } from './tests/e2e/support/server';
 import { hostUserAgent } from './tests/e2e/support/platform';
+import { PHONE_TITLE } from './tests/e2e/support/phone';
 
-// End-to-end tests run in Chromium and in WebKit (the engine of Tauri's macOS webview and of iOS Safari), against
+// End-to-end tests run in Chromium and in WebKit (the engine of Tauri's macOS webview and of iOS Safari), and the tests tagged `@phone`
+// in WebKit at an iPhone's size with touch (ADR 174), against
 // the web build's dev server (verify:fast) or the built app (the full run, a slow machine; `tests/e2e/support/server.ts`).
 //
 // E2E_SLOW_MACHINE=1 (set on the VPS) is for a machine far slower than an M-series Mac. The dev
@@ -43,9 +45,11 @@ export default defineConfig({
   use: { baseURL: url, viewport: { width: 1440, height: 900 }, trace: 'retain-on-failure', serviceWorkers: 'block' },
   projects: [
     // R-138: each browser's user agent names the host's system, which the app reads its keys from (support/platform.ts).
-    { name: 'chromium', use: { ...devices['Desktop Chrome'], userAgent: hostUserAgent(devices['Desktop Chrome'].userAgent), viewport: { width: 1440, height: 900 } } },
+    { name: 'chromium', grepInvert: PHONE_TITLE, use: { ...devices['Desktop Chrome'], userAgent: hostUserAgent(devices['Desktop Chrome'].userAgent), viewport: { width: 1440, height: 900 } } },
     // ADR 078: the full run sets E2E_WEBKIT_TRACE and keeps the traces of WebKit tests that come out SLOWER.
-    { name: 'webkit', use: { ...devices['Desktop Safari'], userAgent: hostUserAgent(devices['Desktop Safari'].userAgent), viewport: { width: 1440, height: 900 }, ...(process.env[WEBKIT_TRACE_ENV] ? { trace: 'on' as const } : {}) } },
+    { name: 'webkit', grepInvert: PHONE_TITLE, use: { ...devices['Desktop Safari'], userAgent: hostUserAgent(devices['Desktop Safari'].userAgent), viewport: { width: 1440, height: 900 }, ...(process.env[WEBKIT_TRACE_ENV] ? { trace: 'on' as const } : {}) } },
+    // ADR 174: the phone's own behaviour, and a smoke test of each of its screens; nothing else runs here.
+    { name: 'phone', grep: PHONE_TITLE, use: { ...devices['iPhone 15'] } },
   ],
   webServer: built
     ? {

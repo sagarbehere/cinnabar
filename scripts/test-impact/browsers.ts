@@ -16,11 +16,11 @@ export interface Launch {
 export const BROWSER_STEPS: readonly string[] = ['e2e', 'visual'];
 
 /**
- * The browsers a tier is about to use. `verify:fast` runs end-to-end tests in Chromium only (ADR 042);
- * the full run in Chromium and WebKit; the snapshots in Chromium.
+ * The browsers a tier is about to use. `verify:fast` runs end-to-end tests in Chromium only (ADR 042), and the
+ * phone project's in WebKit when it chose one (ADR 174); the full run in Chromium and WebKit; the snapshots in Chromium.
  */
-export function browsersFor(tier: 'fast' | 'full', will: { e2e: boolean; visual: boolean }): Browser[] {
-  if (will.e2e) return tier === 'full' ? ['chromium', 'webkit'] : ['chromium'];
+export function browsersFor(tier: 'fast' | 'full', will: { e2e: boolean; visual: boolean; phone?: boolean }): Browser[] {
+  if (will.e2e) return tier === 'full' || will.phone ? ['chromium', 'webkit'] : ['chromium'];
   return will.visual ? ['chromium'] : [];
 }
 

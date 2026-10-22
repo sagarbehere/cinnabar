@@ -8,11 +8,13 @@
  * chose and why, and logs the run (`npm run test:report`).
  */
 import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { join } from 'node:path';
 import { stepName } from './test-impact/analysis';
 import { browserNote, browsersFor, checkBrowsers } from './test-impact/browsers';
 import { choose, docsSteps, fastSteps } from './test-impact/choose';
+import { choosesPhoneTests, fastProjects } from './test-impact/phone';
 import { gather } from './test-impact/gather';
 import { STRICT_STORIES_ENV, strictStories } from './test-impact/strict-snapshots';
 import { appendRun, resultsFromFile, type TestResult } from './test-impact/runlog';
@@ -45,7 +47,9 @@ if (choice.mode === 'docs') {
 } else if (!run('checks and unit tests', 'npm', ['run', '-s', 'verify:quick'], { ARCH_FAST: '1' })) failedSteps.push('verify:quick'); // ADR 122: no type-aware lint (the full run's)
 
 // ADR 067: the browsers it is about to use launch first, or nothing below runs and the run says why.
-const browsers = failedSteps.length === 0 ? browsersFor('fast', { e2e: steps.e2e, visual: steps.visual }) : [];
+const targets = [...choice.files, ...choice.tests]; // choose() leaves out tests in a chosen file and deleted files (R-90)
+const phone = steps.e2e && choosesPhoneTests(targets, (f) => (existsSync(join(repo, f)) ? readFileSync(join(repo, f), 'utf8') : null)); // ADR 174
+const browsers = failedSteps.length === 0 ? browsersFor('fast', { e2e: steps.e2e, visual: steps.visual, phone }) : [];
 const browserProblem = browserNote(checkBrowsers(repo, repo, browsers), repo);
 if (browserProblem) {
   console.log(`\nverify:fast: ${browserProblem}`);
@@ -55,8 +59,7 @@ if (browserProblem) {
 if (failedSteps.length === 0 && steps.e2e) {
   using dir = tempDir('verify-fast');
   const json = join(dir.path, 'e2e.json');
-  const targets = [...choice.files, ...choice.tests]; // choose() leaves out tests in a chosen file and deleted files (R-90)
-  const ok = run(`end-to-end (Chromium): ${targets.length} targets`, 'npx', ['playwright', 'test', '--project=chromium', ...targets], { E2E_JSON: json });
+  const ok = run(`end-to-end (Chromium${phone ? ', and the phone project' : ''}): ${targets.length} targets`, 'npx', ['playwright', 'test', ...fastProjects(phone), ...targets], { E2E_JSON: json });
   results = resultsFromFile(json, { passed: ok });
   // ADR 048, Q35: a test that needed its retry fails the run, and is named as flaky.
   for (const r of results.filter((x) => x.status === 'flaky')) console.log(`verify:fast: FLAKY: ${r.id} “${r.title}” failed, then passed on its retry`);
