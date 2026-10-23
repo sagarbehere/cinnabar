@@ -149,6 +149,7 @@ test.describe('setting sync up', () => {
     await page.keyboard.press('Escape'); // the entry row ends
     await expect(page.getByRole('treeitem', { name: /Only on this device/ })).toBeVisible();
     await expect(hint(page)).toBeHidden();
+    await queueIdle(page); // the Esc that ends the entry row runs at its turn: until then its field has the keys, and ⌘K would be typing ([CMD-28])
 
     await openSyncSetup(page);
     await page.keyboard.press('ArrowDown'); // the highlighted way is the one Enter takes

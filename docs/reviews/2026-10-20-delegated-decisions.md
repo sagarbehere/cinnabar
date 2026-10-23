@@ -344,3 +344,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** the completion's 120 ms budget (ADR 178: about twice the measured 45–60 ms) was set on a click that only opened [TREE-11]'s question; completing a task with no subtasks measures 311–329 ms. Keep 120, failing every full run, or apply ADR 178's rule to the true number?
 - **Picked:** the benchmark completes a task with no subtasks, and its budget is 650 ms, ADR 178's rule on the true number; bringing the completion to about 100 ms is B-59, next.
 - **Why:** the guard never measured a completion, so 120 guarded nothing; a budget failing on every full run hides every other regression behind it. Confirmed by the owner (2026-10-23: "650 is fine").
+
+## D54. B-59's option 1 (the counts in a job of their own after every refresh): measured, not built
+
+- **Question:** the owner chose B-59's options 1 and 2. Option 2 (the schema read again only when a command wrote a schema table) turned out unsound: the schema holds every task's state and parent, which a completion changes. Build option 1?
+- **Picked:** neither. Option 1 was built and measured with a new measure, the time from the click until the list is laid out again: 172–178 ms before and after, since ADR 181 decision 2 already counts after the list and the page draws during the refresh's later reads; so it was reverted. The benchmark keeps the new measure (`completeListMs`).
+- **Why:** a change that moves no number a person sees adds a moment of stale counts for nothing; what remains of a completion before the list (about 175 ms) is the schema, the views and the outline (B-59).

@@ -19,7 +19,7 @@ const onAppleSilicon = platform() === 'darwin' && arch() === 'arm64';
  * (`measure.ts`); the rest are about twice what the fixes measured (B-48, ADR 179, ADR 181, ADR 183), so a regression of their kind fails. The completion's
  * was 120 ms on a click that only opened [TREE-11]'s question; a real completion measured 311–329 ms (D53, B-59).
  */
-const BUDGET = { today: 150, anyView: 350, complete: 650, start: 1_000, settled: 2_000, import: 30_000, scrollFrame: 60, scrollFilled: 250 };
+const BUDGET = { today: 150, anyView: 350, completeList: 350, complete: 650, start: 1_000, settled: 2_000, import: 30_000, scrollFrame: 60, scrollFilled: 250 };
 const VIEWS = [['3', 'Upcoming'], ['4', 'Anytime'], ['5', 'Someday'], ['1', 'Inbox'], ['2', 'Today']] as const;
 
 test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a completion, a start', async ({ page }, info) => {
@@ -52,15 +52,26 @@ test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a complet
 
   // A completion in Today, until its refresh is done: of a task with no subtasks, which completes at once ([TREE-11]
   // asks about one with open subtasks, and the question alone is no completion).
-  const complete = async () => {
-    const leaf = page.getByRole('treeitem').and(page.locator(':not([aria-expanded])')).first();
-    const title = (await leaf.locator('.title').textContent()) ?? '';
-    const started = performance.now();
-    await row(page, title).getByRole('checkbox').click();
-    await queueIdle(page);
-    return performance.now() - started;
-  };
-  const completeMs = await complete();
+  // Two times: until the list is laid out again (what a person waits for: the outline's identity changes, in the
+  // page), and until the queue is idle (the rows in view, the counts and the repairs the change set off come after it).
+  const leaf = page.getByRole('treeitem').and(page.locator(':not([aria-expanded])')).first();
+  const title = (await leaf.locator('.title').textContent()) ?? '';
+  await withHooks(page, (h) => {
+    const w = window as unknown as { listAt?: number; clickAt?: number };
+    const before = h.__cinnabar.state.outline;
+    delete w.listAt;
+    window.addEventListener('pointerdown', () => void (w.clickAt = performance.now()), { capture: true, once: true });
+    const watch = () => (h.__cinnabar.state.outline !== before ? void (w.listAt = performance.now()) : requestAnimationFrame(watch));
+    requestAnimationFrame(watch);
+  });
+  const started = performance.now();
+  await row(page, title).getByRole('checkbox').click();
+  await queueIdle(page);
+  const completeMs = performance.now() - started;
+  const completeListMs = await page.evaluate(() => {
+    const w = window as unknown as { listAt?: number; clickAt?: number };
+    return w.listAt !== undefined && w.clickAt !== undefined ? w.listAt - w.clickAt : null;
+  });
   await expect(page.getByRole('alertdialog')).toHaveCount(0); // it completed, rather than asked
 
   // Scrolling (ADR 179's rows load only their tasks): a fast flick through Anytime, a screen a frame for 60 frames; then
@@ -113,14 +124,15 @@ test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a complet
     startMs = await page.evaluate(() => (window as unknown as { firstRowAt?: number }).firstRowAt ?? null);
   }
 
-  const result = { browser: info.project.name, importMs, opens, scroll, completeMs, startMs, settledMs };
+  const result = { browser: info.project.name, importMs, opens, scroll, completeListMs, completeMs, startMs, settledMs };
   const rounded = JSON.stringify(result, (_, v: unknown) => (typeof v === 'number' ? Math.round(v) : v));
   console.log(`perf (browser): ${rounded}`);
   expect.soft(opens.Today, '[UI-36] Today’s first open').toBeLessThan(BUDGET.today);
   for (const [name, ms] of Object.entries(opens)) expect.soft(ms, `${name}’s first open`).toBeLessThan(BUDGET.anyView);
   expect.soft(scroll.worstFrameMs, 'a frame of a fast scroll').toBeLessThan(BUDGET.scrollFrame);
   expect.soft(scroll.filledMs, 'the rows in view filled after a scroll').toBeLessThan(BUDGET.scrollFilled);
-  expect.soft(completeMs, 'a completion (B-59 brings it to the bar)').toBeLessThan(BUDGET.complete);
+  if (completeListMs !== null) expect.soft(completeListMs, 'a completion, to the list laid out again').toBeLessThan(BUDGET.completeList);
+  expect.soft(completeMs, 'a completion, to the queue idle (B-59 brings it to the bar)').toBeLessThan(BUDGET.complete);
   if (startMs !== null) expect.soft(startMs, 'a start, to the first row').toBeLessThan(BUDGET.start);
   if (settledMs !== null) expect.soft(settledMs, 'a start, to its repairs and counts done').toBeLessThan(BUDGET.settled);
   expect.soft(importMs, 'the import').toBeLessThan(BUDGET.import);
