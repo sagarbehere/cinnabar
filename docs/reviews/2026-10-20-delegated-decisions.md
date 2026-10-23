@@ -326,3 +326,21 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** the owner asked for "Importing N tasks…" in a dialog until the import ends, keys held behind it (B-49). Open: where N comes from when command events arrive only at a command's end, when the dialog appears, what a press behind it does, and how it meets [UI-92]'s "Working…".
 - **Picked:** a command declares `working(args)` (as it declares `lingers(args)`), and the job that runs it shows the dialog from its turn; the count from the import's own reading of the file; no buttons and no keys, a press on the backdrop does nothing; "Working…" hidden meanwhile, its 30 s words in the dialog.
 - **Why:** the job is the one place every path (control, key, palette) runs a command, and its turn is when the import starts; reading the file once more costs a few per cent of the import; a press that went through would run after the import on a list it changed; two indicators for one wait say the same thing twice.
+
+## D51. ADR 183: which rows a refresh reloads
+
+- **Question:** the new scroll measurement showed a completion taking 488 ms after a scroll through a long view (45 ms without): every row loaded while scrolling stayed cached and every refresh reloaded it. Keep fewer rows, or reload them more cheaply?
+- **Picked:** the list reports the rows it shows; a refresh reloads those, the selection and the top-level context rows, and drops the rest.
+- **Why:** what a refresh must keep current is what the person sees; a dropped row costs one read when it comes back into view, which ADR 179 already pays for any row, while a cheaper reload of 1,000+ rows would still grow with the scroll.
+
+## D52. The browser benchmark's scroll measurement
+
+- **Question:** "scrolling" was next, measured on the iPhone by the owner. What can be measured here, and with what budget?
+- **Picked:** a flick through Anytime in the browser benchmark (a screen a frame for 60 frames): the worst and 95th-percentile frame, and the time until every row in view has its data; budgets about twice the measured times, as ADR 178's others.
+- **Why:** the phone's numbers stay the owner's retest (Q100); the browser's catch a regression of the kind ADR 179 fixed, and found ADR 183's.
+
+## D53. The browser benchmark's completion budget
+
+- **Question:** the completion's 120 ms budget (ADR 178: about twice the measured 45–60 ms) was set on a click that only opened [TREE-11]'s question; completing a task with no subtasks measures 311–329 ms. Keep 120, failing every full run, or apply ADR 178's rule to the true number?
+- **Picked:** the benchmark completes a task with no subtasks, and its budget is 650 ms, ADR 178's rule on the true number; bringing the completion to about 100 ms is B-59, next.
+- **Why:** the guard never measured a completion, so 120 guarded nothing; a budget failing on every full run hides every other regression behind it. **For the owner to confirm or veto:** this raises a number in a benchmark.

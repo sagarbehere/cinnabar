@@ -58,7 +58,7 @@ describe('the selection (ADR 112)', () => {
 
   it('[UI-51] a double-click opens the pane for one task; with several selected the pane is for them all', async () => {
     const { store, shown } = await inboxShown('Plan trip', 'Book hotel');
-    await store.loadRows(shown); // as the list does for the rows it draws
+    await store.rowsInView(shown); // as the list does for the rows it draws
     store.openRow(shown[1]!);
     await store.idle();
     expect(store.state.detailOpen).toBe(true);

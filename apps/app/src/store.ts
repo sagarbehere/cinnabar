@@ -108,7 +108,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- the list, the Trash, the sidebar (`state/loading.ts`, `state/screens.ts`, `state/chrome.ts`)
 
-  const { justShifted, shownFilter, listRows, navigable, loadOutline, setExpanded, loadRows, rowData, refresh, showList, countViews, onRefresh } = createLoading({
+  const { justShifted, shownFilter, listRows, navigable, loadOutline, setExpanded, loadRows, rowsInView, rowData, refresh, showList, countViews, onRefresh } = createLoading({
     state, core, schema, view, clock: o.clock, localState: o.localState,
   });
   const tagNames = computed(() => state.tags.map((u) => u.tag));
@@ -237,7 +237,7 @@ export async function createAppStore(o: AppOptions) {
   await started; // its error is App.vue's to show ([UI-73])
 
   return {
-    state: readonly(state), core, schema: computed(() => schema.value), listRows, rowData, sidebar, header, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, state.screen, keys, () => context(now())), idle, loadRows, select, openRow,
+    state: readonly(state), core, schema: computed(() => schema.value), listRows, rowData, sidebar, header, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, state.screen, keys, () => context(now())), idle, rowsInView, select, openRow,
     pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, weekStart: weekStartNow, quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
     showProblem, cursorShown: (on: boolean) => void (state.showCursor = on), endRename: rowEditor.endRename, closePicker: () => void (state.picker = null), editorSession, editOwn: rowEditor.editOwn, answerAsk, viewNotice, openFromSidebar, editorLeave, saveView, trashRows, trashCommands, trashActions,

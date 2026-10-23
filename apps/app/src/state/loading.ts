@@ -99,6 +99,8 @@ function outlineLoader(d: LoadingDeps) {
 function rowCache(d: LoadingDeps) {
   const { state } = d;
   const loading = new Set<string>();
+  /** ADR 183: the task rows the list shows (the virtualizer's, overscan included), as it last said. */
+  let inView: readonly string[] = [];
   async function loadRows(ids: readonly string[], force = false) {
     const s = d.schema.value;
     if (!s) return;
@@ -125,7 +127,12 @@ function rowCache(d: LoadingDeps) {
     }
     return out;
   });
-  return { loadRows, rowData };
+  /** [UI-29] ADR 183: the list's rows in view changed: load those without data. */
+  function rowsInView(ids: readonly string[]): Promise<void> {
+    inView = ids;
+    return loadRows(ids);
+  }
+  return { loadRows, rowsInView, inView: () => inView, rowData };
 }
 
 export function createLoading(d: LoadingDeps) {
@@ -140,12 +147,17 @@ export function createLoading(d: LoadingDeps) {
     state.viewId = state.views.find((v) => v.id === last)?.id ?? state.views.find((v) => v.id === builtinViewId(d.core, 'today'))?.id ?? state.views[0]?.id ?? '';
   }
 
-  /** Reloads cached rows (they may have changed), the top-level context rows and the selected tasks. */
+  /**
+   * Reloads the rows the list shows (they may have changed), the top-level context rows and the selected tasks; ADR 183:
+   * every other cached row is dropped, and loads again if it comes into view.
+   */
   async function reloadRows() {
-    const inView = new Set(state.outline.map((i) => i.id));
-    for (const id of [...state.rows.keys()]) if (!inView.has(id) && !state.selection.includes(id)) state.rows.delete(id);
+    const inOutline = new Set(state.outline.map((i) => i.id));
+    const shown = rows.inView().filter((id) => inOutline.has(id));
     const headings = state.outline.filter((i) => i.depth === 0 && i.dimmed).map((i) => i.id);
-    await rows.loadRows([...new Set([...state.rows.keys(), ...headings, ...state.selection])], true);
+    const kept = new Set([...shown, ...headings, ...state.selection]);
+    for (const id of [...state.rows.keys()]) if (!kept.has(id)) state.rows.delete(id);
+    await rows.loadRows([...kept], true);
     state.selection = state.selection.filter((id) => state.rows.has(id));
   }
 

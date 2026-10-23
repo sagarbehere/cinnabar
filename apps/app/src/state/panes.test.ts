@@ -24,7 +24,7 @@ async function tripTasks() {
   const train = await t.core.task({ title: 'Book train', parentId: trip, tags: ['travel'], props: { priority: p1 } });
   const hotel = await t.core.task({ title: 'Book hotel', parentId: trip, do_date: '2026-09-30', tags: ['travel', 'call'], props: { priority: p2 } });
   await t.store.idle();
-  await t.store.loadRows([trip, train, hotel]);
+  await t.store.rowsInView([trip, train, hotel]);
   return { ...t, trip, train, hotel };
 }
 
@@ -54,7 +54,7 @@ describe('the side pane (ADR 112)', () => {
     expect(d.breadcrumb).toEqual(['Trip']);
     const seat = await core.task({ title: 'Pick a seat', parentId: train });
     await store.idle();
-    await store.loadRows([seat]);
+    await store.rowsInView([seat]);
     await paneFor(store, seat);
     expect(detailShown(store)!.breadcrumb).toEqual(['Trip', 'Book train']); // from the top
     expect(d.properties.find((p) => p.name === 'Priority')).toMatchObject({ display: 'P1', unknown: false, setWithP: true });
@@ -70,12 +70,12 @@ describe('the side pane (ADR 112)', () => {
     await paneFor(store, train);
     expect(detailShown(store)!.task.flags.someday.follow).toBe('As parent (yes)');
     await store.run('task.setFlag', { field: 'someday', value: false }, store.on([train]));
-    await store.loadRows([train]);
+    await store.rowsInView([train]);
     await paneFor(store, train);
     // It holds No now; following its parent would still give yes (it read "Not set (no)").
     expect(detailShown(store)!.task.flags.someday).toMatchObject({ own: false, effective: false, follow: 'As parent (yes)' });
     await store.run('task.setFlag', { field: 'someday', value: null }, store.on([train]));
-    await store.loadRows([train]);
+    await store.rowsInView([train]);
     await paneFor(store, train);
     expect(detailShown(store)!.task.flags.someday).toMatchObject({ own: null, effective: true, follow: 'As parent (yes)' });
   });
@@ -86,7 +86,7 @@ describe('the side pane (ADR 112)', () => {
     await jumpTo(store, 'All tasks');
     const ids = [await core.task({ title: 'Plan trip' }), await core.task({ title: 'Call mum' })];
     await store.idle();
-    await store.loadRows(ids);
+    await store.rowsInView(ids);
     now = '2026-09-27T11:00:00.000Z';
     await paneFor(store, ids[0]!);
     expect(detailShown(store)!.task.footer).toBe(`Created 26 Sep · ${updatedByText(core.ctx.device)} 2h ago`);
@@ -110,11 +110,11 @@ describe('the side pane (ADR 112)', () => {
       { field: 'someday', own: null, mixed: false, follow: 'As parent' },
     ]);
     await store.run('task.setFlag', { field: 'someday', value: false }, store.on([hotel]));
-    await store.loadRows([hotel]);
+    await store.rowsInView([hotel]);
     await paneFor(store, train, hotel);
     expect(bulkShown(store)!.flags.find((f) => f.field === 'someday')).toMatchObject({ mixed: true });
     await store.run('task.setFlag', { field: 'someday', value: true }, store.on([train, hotel])); // the menu's choice, for both
-    await store.loadRows([train, hotel]);
+    await store.rowsInView([train, hotel]);
     await paneFor(store, train, hotel);
     expect(bulkShown(store)!.flags.find((f) => f.field === 'someday')).toEqual({ field: 'someday', own: true, mixed: false, follow: 'As parent' });
 
@@ -123,11 +123,11 @@ describe('the side pane (ADR 112)', () => {
     expect(bulkShown(store)!.dates.find((x) => x.field === 'do_date')).toEqual({ field: 'do_date', mixed: false, value: null });
 
     await store.run('task.toggleComplete', undefined, store.on([train]));
-    await store.loadRows([train]);
+    await store.rowsInView([train]);
     await paneFor(store, train, hotel);
     expect(bulkShown(store)!.allDone).toBe(false); // one of them
     await store.run('task.toggleComplete', undefined, store.on([hotel]));
-    await store.loadRows([hotel]);
+    await store.rowsInView([hotel]);
     await paneFor(store, train, hotel);
     expect(bulkShown(store)!.allDone).toBe(true);
   });
@@ -137,7 +137,7 @@ describe('the side pane (ADR 112)', () => {
     await jumpTo(store, 'All tasks');
     const ids = [await core.task({ title: 'Plan trip', tags: ['travel', 'call'] }), await core.task({ title: 'Call hotel', tags: ['call', 'travel'] })];
     await store.idle();
-    await store.loadRows(ids);
+    await store.rowsInView(ids);
     await paneFor(store, ...ids);
     expect(bulkShown(store)!.tags).toEqual({ mixed: false, text: '#call #travel' });
   });

@@ -117,15 +117,16 @@ const rendered = computed(() => items.value.flatMap((v) => {
 }));
 const selected = computed(() => new Set(props.selection));
 
-// Ask for data of the rows in view (plus overscan).
+// ADR 183: the task rows in view (plus overscan), each time they change: the store loads those without data and
+// reloads only these on a refresh.
 watch(
   items,
   (visible) => {
     const ids = visible.flatMap((v) => {
       const r = shownRows.value[v.index];
-      return r?.kind === 'task' && !props.data.has(r.id) ? [r.id] : [];
+      return r?.kind === 'task' ? [r.id] : [];
     });
-    if (ids.length) emit('range', ids);
+    emit('range', ids);
   },
   { immediate: true },
 );

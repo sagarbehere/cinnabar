@@ -180,10 +180,11 @@
 | [176](176-erasing-this-devices-data.md) | Erasing this device's data: Settings → Data starts this device over with a fresh, empty account | accepted |
 | [177](177-a-slow-job-holds-the-queue.md) | A slow job holds the queue: no watchdog releases it, and slowness is never a storage fault | accepted; amended by 182 |
 | [178](178-indexes-on-evolu-and-a-browser-benchmark.md) | Indexes on Evolu by id, one index list for both adapters, and a benchmark in the browser | accepted; amended by 181 |
-| [179](179-tasks-v-for-known-tasks-and-one-pass-grouping.md) | `tasks_v` for known tasks is built from their own branches, and lists are grouped in one pass | accepted |
+| [179](179-tasks-v-for-known-tasks-and-one-pass-grouping.md) | `tasks_v` for known tasks is built from their own branches, and lists are grouped in one pass | accepted; amended by 183 |
 | [180](180-a-new-row-writes-no-empty-content.md) | A row this device creates writes no empty content column; its lifecycle columns are always written | proposed; not to be built (by owner, measured too small a gain) |
 | [181](181-the-list-first-at-start-and-on-refresh.md) | The list first: the start repairs after the first view, and a refresh counts after the rows | accepted |
 | [182](182-a-long-command-says-what-it-does.md) | A long command says what it does: "Importing N tasks…" while an import runs | accepted |
+| [183](183-a-refresh-reloads-only-the-rows-in-view.md) | A refresh reloads only the rows in view | accepted |
 
 ## Rules
 

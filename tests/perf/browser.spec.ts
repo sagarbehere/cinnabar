@@ -16,9 +16,10 @@ import { BANNER_TEXT } from '../../packages/core/src/problems';
 const onAppleSilicon = platform() === 'darwin' && arch() === 'arm64';
 /**
  * ADR 178: the budgets on an M-series Mac. [UI-36]'s 150 ms is Today's first open, the view the Node budget opens
- * (`measure.ts`); the rest are about twice what the fixes measured (B-48, ADR 179, ADR 181), so a regression of their kind fails.
+ * (`measure.ts`); the rest are about twice what the fixes measured (B-48, ADR 179, ADR 181, ADR 183), so a regression of their kind fails. The completion's
+ * was 120 ms on a click that only opened [TREE-11]'s question; a real completion measured 311–329 ms (D53, B-59).
  */
-const BUDGET = { today: 150, anyView: 350, complete: 120, start: 1_000, settled: 2_000, import: 30_000 };
+const BUDGET = { today: 150, anyView: 350, complete: 650, start: 1_000, settled: 2_000, import: 30_000, scrollFrame: 60, scrollFilled: 250 };
 const VIEWS = [['3', 'Upcoming'], ['4', 'Anytime'], ['5', 'Someday'], ['1', 'Inbox'], ['2', 'Today']] as const;
 
 test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a completion, a start', async ({ page }, info) => {
@@ -49,13 +50,43 @@ test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a complet
   }
   expect(await listRowCount(page)).toBeGreaterThan(0);
 
-  // A completion in Today, until its refresh is done.
-  const first = page.getByRole('treeitem').first();
-  const title = (await first.locator('.title').textContent()) ?? '';
-  t = performance.now();
-  await row(page, title).getByRole('checkbox').click();
-  await queueIdle(page);
-  const completeMs = performance.now() - t;
+  // A completion in Today, until its refresh is done: of a task with no subtasks, which completes at once ([TREE-11]
+  // asks about one with open subtasks, and the question alone is no completion).
+  const complete = async () => {
+    const leaf = page.getByRole('treeitem').and(page.locator(':not([aria-expanded])')).first();
+    const title = (await leaf.locator('.title').textContent()) ?? '';
+    const started = performance.now();
+    await row(page, title).getByRole('checkbox').click();
+    await queueIdle(page);
+    return performance.now() - started;
+  };
+  const completeMs = await complete();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0); // it completed, rather than asked
+
+  // Scrolling (ADR 179's rows load only their tasks): a fast flick through Anytime, a screen a frame for 60 frames; then
+  // how long until every row in view has its data (the title comes with the outline, the chips with the row).
+  await open('4');
+  await expect(screenTitle(page)).toHaveText('Anytime');
+  const scroll = await withHooks(page, async (h) => {
+    const tree = document.querySelector('[role=tree]') as HTMLElement;
+    let scroller = tree.parentElement as HTMLElement;
+    while (scroller.scrollHeight <= scroller.clientHeight) scroller = scroller.parentElement as HTMLElement;
+    const frames: number[] = [];
+    let last = performance.now();
+    for (let i = 0; i < 60; i++) {
+      scroller.scrollTop += scroller.clientHeight;
+      await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+      frames.push(performance.now() - last);
+      last = performance.now();
+    }
+    const stopped = performance.now();
+    const unloaded = () => [...tree.querySelectorAll('[role=treeitem]')].some((el) => !h.__cinnabar.state.rows.has(el.id.slice('task-'.length, 'task-'.length + 22)));
+    while (unloaded()) await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+    frames.sort((a, b) => a - b);
+    return { worstFrameMs: frames.at(-1) ?? 0, p95FrameMs: frames[Math.floor(frames.length * 0.95)] ?? 0, filledMs: performance.now() - stopped, scrolledPx: scroller.scrollTop };
+  });
+  await open('2'); // back to Today, the view the start opens again
+  await expect(screenTitle(page)).toHaveText('Today');
 
   // A start: a reload, until the list's rows are drawn, and until the queue is idle. Only where the data lasts: a
   // browser that keeps nothing (Playwright's WebKit) starts empty, under [UI-73]'s banner, and is no start to time.
@@ -82,12 +113,14 @@ test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a complet
     startMs = await page.evaluate(() => (window as unknown as { firstRowAt?: number }).firstRowAt ?? null);
   }
 
-  const result = { browser: info.project.name, importMs, opens, completeMs, startMs, settledMs };
+  const result = { browser: info.project.name, importMs, opens, scroll, completeMs, startMs, settledMs };
   const rounded = JSON.stringify(result, (_, v: unknown) => (typeof v === 'number' ? Math.round(v) : v));
   console.log(`perf (browser): ${rounded}`);
   expect.soft(opens.Today, '[UI-36] Today’s first open').toBeLessThan(BUDGET.today);
   for (const [name, ms] of Object.entries(opens)) expect.soft(ms, `${name}’s first open`).toBeLessThan(BUDGET.anyView);
-  expect.soft(completeMs, 'a completion').toBeLessThan(BUDGET.complete);
+  expect.soft(scroll.worstFrameMs, 'a frame of a fast scroll').toBeLessThan(BUDGET.scrollFrame);
+  expect.soft(scroll.filledMs, 'the rows in view filled after a scroll').toBeLessThan(BUDGET.scrollFilled);
+  expect.soft(completeMs, 'a completion (B-59 brings it to the bar)').toBeLessThan(BUDGET.complete);
   if (startMs !== null) expect.soft(startMs, 'a start, to the first row').toBeLessThan(BUDGET.start);
   if (settledMs !== null) expect.soft(settledMs, 'a start, to its repairs and counts done').toBeLessThan(BUDGET.settled);
   expect.soft(importMs, 'the import').toBeLessThan(BUDGET.import);

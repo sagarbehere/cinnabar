@@ -11,7 +11,7 @@ const travelInbox = (titles: string[]) => inboxWith(titles, { task: { tags: ['tr
 
 /** Selects these tasks as a click and ⌘-clicks do, with their rows loaded as the list loads them. */
 async function selectTasks(store: Store, ids: string[]) {
-  await store.loadRows(ids);
+  await store.rowsInView(ids);
   ids.forEach((id, i) => store.select(id, i === 0 ? 'replace' : 'toggle'));
   await store.idle(); // a command's target is pinned when queued (ADR 055)
 }

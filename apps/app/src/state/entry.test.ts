@@ -27,7 +27,7 @@ async function inboxStore() {
 
 /** The open view's rows, by title and depth. */
 async function shownTitles(store: TestStore['store']) {
-  await store.loadRows(store.state.outline.map((i) => i.id)); // as the list does for the rows it draws
+  await store.rowsInView(store.state.outline.map((i) => i.id)); // as the list does for the rows it draws
   return store.state.outline.map((i) => `${'  '.repeat(i.depth)}${String(store.state.rows.get(i.id)?.title)}`);
 }
 
@@ -124,7 +124,7 @@ describe('the entry row (ADR 112)', () => {
     const trip = await core.task({ title: 'Plan trip', inbox: true });
     const pack = await core.task({ title: 'Pack', parentId: trip });
     await store.idle();
-    await store.loadRows([trip, pack]); // as the list does for the rows it draws
+    await store.rowsInView([trip, pack]); // as the list does for the rows it draws
     store.select(pack, 'replace');
     await store.idle();
     await store.run('task.newBelow');

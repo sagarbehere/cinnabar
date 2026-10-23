@@ -352,7 +352,7 @@ async function stopDrag(drop: boolean): Promise<void> {
       @select="(id, mode) => store!.select(id, mode)"
       @end-rename="store.endRename(), focusList()"
       @open="(id) => store!.openRow(id)"
-      @range="(ids) => store!.loadRows(ids)"
+      @range="(ids) => store!.rowsInView(ids)"
       @drag-start="startDrag"
       :menu="store.contextMenu.value"
       :hide-cursor="!store.state.showCursor"

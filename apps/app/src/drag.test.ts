@@ -12,7 +12,7 @@ async function inboxWithPinned() {
   await t.store.run('view.save', { view: { name: 'Calls', filter: { field: 'title', op: 'contains', value: 'call' } } });
   await t.store.run('task.pinAsView', { groupId: null }, t.store.on([ids[0]!]));
   await t.store.run('view.jump.1');
-  await t.store.loadRows(ids);
+  await t.store.rowsInView(ids);
   return { ...t, ids };
 }
 const targetsByName = (store: Store) => Object.fromEntries(store.state.views.map((v) => [v.name, store.state.drag!.targets[v.id]]));
@@ -62,7 +62,7 @@ describe('the drag as a gesture, its tasks decided in their turn (ADR 055, R-153
   it('[UI-18] [DROP-01] with the queue busy, the drag starts and ends at once, and a drop on a view still lands once its turn comes', async () => {
     let post: (job: () => Promise<void>, name: string) => void = () => undefined;
     const { store, core, ids } = await inboxWith(['Call mum'], { exposeQueue: (p) => (post = p) });
-    await store.loadRows(ids); // as the list does
+    await store.rowsInView(ids); // as the list does
     const today = store.state.views.find((v) => v.name === 'Today')!.id;
     let release = (): void => undefined;
     const held = new Promise<void>((r) => (release = r));
@@ -82,7 +82,7 @@ describe('the drag as a gesture, its tasks decided in their turn (ADR 055, R-153
     let post: (job: () => Promise<void>, name: string) => void = () => undefined;
     const { store, core, ids } = await inboxWith(['A', 'B', 'C'], { exposeQueue: (p) => (post = p) });
     const [a, b] = ids as [string, string, string];
-    await store.loadRows(ids);
+    await store.rowsInView(ids);
     await store.select(a, 'replace');
     await store.select(b, 'toggle');
     await store.idle();

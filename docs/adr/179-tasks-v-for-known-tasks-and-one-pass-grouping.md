@@ -1,6 +1,6 @@
 # 179. `tasks_v` for known tasks is built from their own branches, and lists are grouped in one pass
 
-- Status: accepted (by owner's delegation, 2026-10-20), D46; the owner asked that every query be free of noticeable delay (2026-10-23: "near instantaneous … a user should not noticeably perceive any delays")
+- Status: accepted (by owner's delegation, 2026-10-20), D46; the owner asked that every query be free of noticeable delay (2026-10-23: "near instantaneous … a user should not noticeably perceive any delays"); amended by ADR 183 (a refresh reloads only the rows in view)
 - Date: 2026-10-23
 - Amends: ADR 059 (`tasks_v` gets a second form, for a list of tasks)
 
