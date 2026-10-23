@@ -89,8 +89,14 @@ type Above = () => CommandsAbove;
 /** What a command acts on (ADR 055), and the context it gets from that target only. */
 function targets(d: CommandDeps, above: Above) {
   const { state } = d;
-  /** What a command would act on now: called when a job is queued, or by a key at its turn. */
-  const now = (): Target => pinTarget(state, d.view.value, d.listRows.value);
+  /**
+   * What a command would act on now: called when a job is queued, or by a key at its turn (ADR 055). [UI-83] On the
+   * phone's views screen, as under a screen, no selection or row: the list isn't shown (review F1 of b5d214a).
+   */
+  const now = (): Target => {
+    const t = pinTarget(state, d.view.value, d.listRows.value);
+    return viewsOnTop(state, d.paneShown) ? { ...t, selection: [], active: null, drawn: undefined } : t;
+  };
   /** The target of something that belongs to these rows (row keys or task ids). */
   const on = (keys: readonly string[]): Target => onRows(now(), keys, taskOfKey);
   const isEditing = () => state.editingId !== null || d.textFocused();

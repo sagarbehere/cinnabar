@@ -31,7 +31,7 @@ export function addTreeKeys(add: Add): void {
 
 /** [CMD-24] [UI-59] Select all, the view's filter, the quick filter. */
 export function addListCommands(add: Add): void {
-  add(uiCommand('selection.all', 'Select all', [{ keys: 'Mod+A', when: notEditing }], (ctx) => ui(ctx).selectAll()));
+  add(onlyWhen(hasList, uiCommand('selection.all', 'Select all', [{ keys: 'Mod+A', when: notEditing }], (ctx) => ui(ctx).selectAll()))); // not offered without a list
 
   add(viewCommand({ id: 'view.editFilter', title: 'Edit view filter', keys: [{ keys: '/', when: notEditing }], run: (ctx) => ui(ctx).openViewEditor(ctx.view.id, 'text') })); // its pinned view (ADR 055), as `view.edit`
   add(viewCommand({ id: 'view.quickFilter', title: 'Quick filter', keys: [{ keys: 'F', when: notEditing }], run: (ctx) => ui(ctx).openQuickFilter() })); // [UI-59]

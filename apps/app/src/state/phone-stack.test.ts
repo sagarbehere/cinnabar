@@ -1,8 +1,14 @@
 // [UI-83] [UI-84] [UI-87] ADR 172: the phone's stack, as the store keeps it: which screen is on top.
 import { describe, expect, it } from 'vitest';
+import { readTask } from '@cinnabar/core/testing';
 import { createTestStore } from './testing';
 
 /** A store in the phone's arrangement, and how to turn the phone (the window's size changing). */
+async function phoneStoreWithCore() {
+  const { store, core } = await createTestStore({ arrangement: { phone: () => true, follow: () => undefined } });
+  return { store, core };
+}
+
 async function phoneStore() {
   let turn: (phone: boolean) => void = () => undefined;
   const { store } = await createTestStore({ arrangement: { phone: () => true, follow: (l) => void (turn = l) } });
@@ -67,6 +73,20 @@ describe('the phone’s stack (ADR 172)', () => {
     await store.run('view.showViews');
     await store.run('tag.show', { tag: 'travel' }); // the same view, the tag shown again
     expect(store.phoneTop.value).toBe('main');
+  });
+
+  it('[UI-83] a task picked from Quick find on the views screen opens over it; closed again, no task command acts on it (review F1 of b5d214a)', async () => {
+    const { store, core } = await phoneStoreWithCore();
+    await store.run('task.new', { title: 'Plan trip' });
+    const id = store.state.selection[0]!; // a task made is selected ([CMD-19])
+    await store.run('view.showViews');
+    await store.run('palette.open');
+    await store.onPick({ kind: 'task', id });
+    expect(store.phoneTop.value).toBe('detail');
+    await store.runKey('Escape');
+    expect(store.phoneTop.value).toBe('views');
+    await store.runKey('X'); // complete, on a task not shown
+    expect((await readTask(core, id)).status).toBe('open');
   });
 
   it('[UI-67] [UI-83] Show views from the palette, over the view editor with unsaved changes, asks first (review F1 of f58b171)', async () => {
