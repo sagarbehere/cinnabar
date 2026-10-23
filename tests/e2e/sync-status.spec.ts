@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, goToApp, test } from './support/fixtures';
-import { pickerOpen } from './support/entry';
+import { palette } from './support/entry';
 import { mod } from './support/keys';
 import { settings, sidebar, toast } from './support/landmarks';
 import { lostGraceMs, pastLostGrace } from './support/timing';
@@ -13,12 +13,6 @@ const LOST_GRACE = lostGraceMs(500);
 
 const status = (page: Page, name: RegExp) => sidebar(page).getByRole('button', { name });
 
-async function palette(page: Page, command: string) {
-  await page.keyboard.press(`${mod}+k`);
-  await pickerOpen(page, 'Command palette');
-  await page.keyboard.type(command);
-  await page.keyboard.press('Enter');
-}
 
 /** Sync this account through `RELAY`, by keyboard: the dialog's first way, the relay, then the phrase's *Start syncing*. */
 async function syncThroughRelay(page: Page) {

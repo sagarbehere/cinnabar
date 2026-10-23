@@ -7,6 +7,7 @@ export interface OverlayState {
   screen: string;
   editor: { leaving?: unknown } | null;
   sync: { dialog: unknown; addDevice: unknown; removeAsk: boolean; relay: string | null };
+  eraseAsk: boolean;
   ask: unknown;
   picker: unknown;
   editingId: string | null;
@@ -34,6 +35,7 @@ export interface Overlay {
 export const OVERLAYS: readonly Overlay[] = [
   // [UI-67] over the view editor; Esc keeps editing
   { name: 'discard question', isOpen: (s) => s.editor?.leaving != null, close: (s) => void (s.editor && (s.editor.leaving = null)), takesTyped: true, holds: 'question' },
+  { name: 'erase question', isOpen: (s) => s.eraseAsk, close: (s) => void (s.eraseAsk = false), takesTyped: true, holds: 'question' }, // [UI-93]
   { name: 'remove-sync question', isOpen: (s) => s.sync.removeAsk, close: (s) => void (s.sync.removeAsk = false), takesTyped: true, holds: 'question' }, // [UI-79]
   { name: 'add a device', isOpen: (s) => s.sync.addDevice !== null && s.sync.relay !== null, close: (s) => void (s.sync.addDevice = null), takesTyped: true, holds: 'question' }, // [UI-80]
   { name: 'sync dialog', isOpen: (s) => s.sync.dialog !== null, close: (s) => void (s.sync.dialog = null), takesTyped: true, holds: 'question' }, // [UI-23]

@@ -62,20 +62,22 @@ export async function goToApp(page: Page, url: string = APP): Promise<void> {
   await queueIdle(page); // the counts and the repairs: a field a key opens meanwhile drops what is typed before it ([CMD-28], B-58)
 }
 
-/** The dev hooks that shorten a wait (`?linger=`, `?dblclick=`, `?lostGrace=`), in milliseconds. */
+/** The dev hooks that shorten a wait (`?linger=`, `?dblclick=`, `?lostGrace=`, `?eraseWait=`), in milliseconds. */
 export interface AppHooks {
   linger?: number;
   dblclick?: number;
   lostGrace?: number;
+  eraseWait?: number;
 }
 
 /**
  * The app with the fixture (`empty`: a new install's, `EMPTY_APP`) and, for tests that wait for them, shorter waits:
  * `linger`, the countdowns (`?linger=`); `dblclick`, the wait for a second click (`?dblclick=`); `lostGrace`, how long a
- * lost connection reads as syncing (`?lostGrace=`). The one way to put the dev hooks in the URL (R-193).
+ * lost connection reads as syncing (`?lostGrace=`); `eraseWait`, how long an erase waits for the old database (`?eraseWait=`).
+ * The one way to put the dev hooks in the URL (R-193).
  */
 export async function openApp(page: Page, o: AppHooks & { empty?: boolean } = {}): Promise<void> {
-  const hooks = ([['linger', o.linger], ['dblclick', o.dblclick], ['lostGrace', o.lostGrace]] as const).filter(([, ms]) => ms).map(([name, ms]) => `&${name}=${ms}`).join('');
+  const hooks = ([['linger', o.linger], ['dblclick', o.dblclick], ['lostGrace', o.lostGrace], ['eraseWait', o.eraseWait]] as const).filter(([, ms]) => ms).map(([name, ms]) => `&${name}=${ms}`).join('');
   if (!o.empty) return goToApp(page, `${APP}${hooks}`);
   await page.goto(`${EMPTY_APP}${hooks}`);
   await expect(page.getByRole('tree')).toBeFocused(); // the list has the keys

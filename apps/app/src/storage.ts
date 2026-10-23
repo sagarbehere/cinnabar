@@ -1,9 +1,11 @@
 // Opens the local database, local-only; then syncs through this device's relay when one is set ([SYNC-15], [SYNC-19]).
-// Joining another account replaces it ([UI-23], ADR 140).
-import { askToKeepOnOpen, carryDeviceState, connectionFor, joinPlan, readSync, setRelay } from '@cinnabar/core';
+// Joining another account replaces it ([UI-23], ADR 140); erasing starts this device over with a new one ([CMD-53], ADR 176).
+import { askToKeepOnOpen, carryDeviceState, connectionFor, ERASE_HELD, joinPlan, readSync, setRelay, type FatalProblem } from '@cinnabar/core';
 import { STORAGE_NAME } from '@cinnabar/core/app-info';
+import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
-import { isRecoveryPhrase, openEvoluWeb } from '@cinnabar/storage/evolu/web';
+import { deleteDatabaseWeb, isRecoveryPhrase, openEvoluWeb, type DeleteRefusal, type OpenedEvolu } from '@cinnabar/storage/evolu/web';
+import { ERASE_RETRY_MS, ERASE_WAIT_MS, timerNow, windowTimers } from '@cinnabar/ui/logic';
 import type { PhraseStore } from './account-key';
 import { logRaw } from './errors';
 import { ERROR_LOG } from './fault-log';
@@ -61,9 +63,16 @@ export async function joinAccount(typed: { phrase: string; relay: string }, o: {
   await o.phrases.keep(plan.phrase);
 }
 
-/** [UI-23] The account as the sync dialog and Settings → Sync use it (`SyncAccount`): its phrase and relay, syncing, pausing, joining then reloading. */
-export function syncAccount(opened: Awaited<ReturnType<typeof openStorage>>, phrases: PhraseStore, host: { copy: (text: string) => Promise<void>; reload: () => void }): SyncAccount & { relay: string | null; paused: boolean } {
-  phrases.onKept?.(host.reload); // ADR 167 decision 5: another window joined an account: this one follows it there
+/**
+ * [UI-23] The account as the sync dialog and Settings → Sync use it (`SyncAccount`): its phrase and relay, syncing, pausing,
+ * joining then reloading; and [CMD-53] erasing, then reloading or saying why nothing was erased (`show`).
+ */
+export function syncAccount(
+  opened: Awaited<ReturnType<typeof openStorage>>, phrases: PhraseStore,
+  host: { copy: (text: string) => Promise<void>; reload: () => void; signal: EraseSignal; show: (problem: { kind: FatalProblem; reason?: string }) => void; /** `?eraseWait=` */ eraseWaitMs?: number | undefined },
+): SyncAccount & { relay: string | null; paused: boolean } {
+  phrases.onKept?.(host.reload); // ADR 167 decision 5: another window joined an account, or erased this device's: this one follows it there
+  followErase(host.signal, opened, host);
   return {
     phrase: opened.mnemonic, relay: opened.relay, paused: opened.paused, copy: host.copy, accountId: opened.accountId, watchSyncStatus: opened.watchSyncStatus,
     follow: opened.connection.follow,
@@ -71,5 +80,86 @@ export function syncAccount(opened: Awaited<ReturnType<typeof openStorage>>, phr
       await joinAccount({ phrase, relay }, { current: opened.mnemonic, phrases, local: opened.localState });
       host.reload();
     },
+    erase: async (seed) => {
+      const refusal = await eraseAccount({ current: opened, phrases, signal: host.signal, seed, waitMs: host.eraseWaitMs ?? ERASE_WAIT_MS });
+      if (refusal === null) return host.reload();
+      if (refusal.reason === 'refused') logRaw('erasing this device’s data', refusal.error);
+      return host.show({ kind: 'erase-failed', reason: refusal.reason === 'held' ? ERASE_HELD : errorWords(refusal.error) });
+    },
   };
 }
+
+/** What one window tells the app's other windows on this device while it erases (D58). */
+export type EraseNews = 'erasing' | 'not-erased';
+
+/** [CMD-53] D58: how this window tells the app's other windows on this device, and hears them. */
+export interface EraseSignal {
+  send: (news: EraseNews) => void;
+  listen: (listener: (news: EraseNews) => void) => void;
+}
+
+/** The browser's: a channel the app's windows on this device share (one window's own message never reaches itself). */
+export function browserEraseSignal(): EraseSignal {
+  const channel = new BroadcastChannel(`${STORAGE_NAME}:erase`);
+  return {
+    send: (news) => channel.postMessage(news),
+    listen: (listener) => channel.addEventListener('message', (e: MessageEvent<EraseNews>) => listener(e.data)),
+  };
+}
+
+/**
+ * [CMD-53] D58: another window erasing this device's data: this one lets go of the database and says so, until that
+ * window keeps the new account's phrase (`onKept` reloads it there) or says nothing was erased (it reloads as it was).
+ */
+function followErase(signal: EraseSignal, opened: Pick<OpenedEvolu, 'dispose'>, host: { reload: () => void; show: (problem: { kind: FatalProblem }) => void }) {
+  signal.listen((news) => {
+    if (news === 'not-erased') return host.reload();
+    host.show({ kind: 'erasing-elsewhere' });
+    return void opened.dispose().catch((error: unknown) => logRaw('letting go of the database for an erase', error)); // the erase then finds it held, and says so
+  });
+}
+
+/** [CMD-53] ADR 176 (D57): deletes a closed database's files here, waiting `waitMs` at most for every window to let go. */
+const deleteFiles = (name: string, waitMs: number) =>
+  deleteDatabaseWeb(name, { waitMs, retryMs: ERASE_RETRY_MS, now: timerNow, sleep: (ms) => new Promise<void>((resolve) => windowTimers.set(resolve, ms)) });
+
+/**
+ * [CMD-53] ADR 176, D58: erases this device's data, all or nothing (D56). It makes a new account (`seed`, then this
+ * device's own state carried from the old: `carryDeviceState`), tells the other windows, lets go of the old account's
+ * database (`current`), deletes its files, and only then keeps the new account's phrase in place of the old. Null once
+ * erased: the caller reloads onto the new account. Otherwise why not, with the other windows told and the new
+ * account's files deleted again; the old account is as it was.
+ */
+export async function eraseAccount(o: {
+  current: Pick<OpenedEvolu, 'databaseName' | 'dispose' | 'localState'>; phrases: Pick<PhraseStore, 'keep'>; signal: Pick<EraseSignal, 'send'>;
+  seed: (storage: StorageAdapter) => Promise<void>; waitMs: number;
+}): Promise<DeleteRefusal | null> {
+  const fresh = await openEvoluWeb({ appName: STORAGE_NAME }); // no phrase: a new account, as a first launch makes
+  const failed = await o.seed(fresh.adapter).then(() => carryDeviceState(o.current.localState, fresh.localState)).then(() => null, (error: unknown) => ({ error }));
+  await fresh.dispose();
+  if (failed) {
+    await forget(fresh.databaseName);
+    throw failed.error;
+  }
+  o.signal.send('erasing');
+  await o.current.dispose();
+  const refusal = await deleteFiles(o.current.databaseName, o.waitMs).catch((error: unknown) => ({ reason: 'refused', error }) as const);
+  if (refusal) {
+    o.signal.send('not-erased');
+    await forget(fresh.databaseName);
+    return refusal;
+  }
+  await o.phrases.keep(fresh.mnemonic);
+  return null;
+}
+
+/**
+ * Deletes an account made for an erase that didn't happen, waiting the full time: no other window has it, but the worker
+ * that just closed it can hold its files a moment longer. One left behind (never kept, so never opened) goes to the console.
+ */
+async function forget(name: string): Promise<void> {
+  const refusal = await deleteFiles(name, ERASE_WAIT_MS);
+  if (refusal) logRaw('a new account’s database, left by an erase that didn’t happen', refusal);
+}
+
+const errorWords = (error: unknown): string => (error instanceof Error ? error.message : String(error));

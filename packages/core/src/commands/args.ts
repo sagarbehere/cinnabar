@@ -95,6 +95,7 @@ export interface CommandArgs {
   'settings.renameDevice': { label: string } | undefined;
   'data.export': undefined;
   'data.protect': undefined;
+  'data.erase': { confirmed: true } | undefined;
   'app.update': undefined;
   'app.hideUpdate': undefined;
   'sync.setUp': undefined;

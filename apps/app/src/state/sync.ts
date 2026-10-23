@@ -1,6 +1,7 @@
 // [UI-23] The sync dialog (ADR 139): its pages, what each page's actions run, and the empty list's hint. Starting
 // and joining are commands (`sync.start`, `sync.join`), which call `ui` here; the checks and words are core's.
 import { connectionFor, heldTaskCount, joinText, JOIN_TEXT_COPIED, OWNER_ID_COPIED, PHRASE_COPIED, readSync, relayProblem, setRelay, setSyncPaused, SYNC_REMOVED } from '@cinnabar/core';
+import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, SyncStatus } from '@cinnabar/storage/adapter';
 import type { SyncPage } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
@@ -24,6 +25,8 @@ export interface SyncAccount {
   join: (phrase: string, relay: string) => Promise<void>;
   /** Puts text on the clipboard. */
   copy: (text: string) => Promise<void>;
+  /** [CMD-53] ADR 176: erases this device's data, `seed` making the new account's built-in views, then reloads onto it, or says why nothing was erased. */
+  erase: (seed: (storage: StorageAdapter) => Promise<void>) => Promise<void>;
 }
 
 export interface SyncDeps extends Pick<SectionDeps, 'core' | 'post' | 'run' | 'runThen'> {

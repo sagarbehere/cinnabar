@@ -105,6 +105,7 @@ export const QUESTION_KEYS = {
   choose: { title: 'The highlighted answer', keys: [ENTER], match: 'shift' },
   letter: { title: 'An answer by its letter', keys: ['O', 'R'], match: 'shift' }, // R: [UI-79]'s Remove sync
   cancel: { title: 'Cancel', keys: [ESCAPE], match: 'shift' },
+  exportFirst: { title: 'Export first (when erasing)', keys: ['Mod+E'] }, // [UI-93]
 } as const satisfies Keymap;
 /** A letter an answer of a question can have. */
 export type AnswerLetter = (typeof QUESTION_KEYS.letter.keys)[number];

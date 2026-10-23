@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- Settings → Data ends with *Erase this device’s data* (also in ⌘K): after asking, with *Export first* while this device has changes its relay hasn't received, it removes every task, view and setting on this device and starts it over with a new, empty account, keeping the device's name and theme. The old database's files are really deleted, in a browser and in the Mac app; nothing is removed from the relay or other devices. Other windows of the app follow it; if another one still holds the data, nothing is erased and the window says so, with *Reload* (ADR 176).
 - While an import runs, a dialog says "Importing 42 tasks…" and "This can take a minute. Keep the app open.", with a ring that keeps turning until it ends, so a large file shows at once that it was taken and that the app is still working; keys pressed meanwhile wait for it, and a click behind it does nothing (ADR 182).
 - While a change or a load takes longer than a second, "Working…" shows above the toasts; after 30 seconds it says to quit and reopen the app if it doesn't finish (ADR 177).
 - In a browser with a camera, *Join* can scan the code another device's *Add a device* shows (*Scan the code*): it fills in the recovery phrase and the relay, and you still choose *Join* (ADR 171). The web app now lets its own page use the camera, and only its own page.

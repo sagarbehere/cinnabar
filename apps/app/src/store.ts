@@ -37,6 +37,7 @@ import type { AppUpdates } from './service-worker';
 import { createUpdates } from './state/updates';
 import { createKeeping } from './state/keeping';
 import { createSync, type SyncAccount } from './state/sync';
+import { createErase } from './state/erase';
 
 export interface AppOptions {
   storage: StorageAdapter;
@@ -190,6 +191,7 @@ export async function createAppStore(o: AppOptions) {
     tags: { load: loadTags, move: moveTag }, readKeeping: keeping.read, onRefresh,
   });
   const sync = createSync({ state, core, post, run, runThen, localState: o.localState, account: o.account, toast: (text) => toasts.show(text), openSettings: settings.open, askToKeep: keeping.ask, onRefresh, ...(o.timings?.lostGraceMs ? { lostGraceMs: o.timings.lostGraceMs } : {}) });
+  const erase = createErase({ state, core, post, run, account: o.account, shown: sync.shown }); // [UI-93] [CMD-53]
 
   /** [UI-60] Help → Keyboard shortcuts. */
   const shortcutGroups = computed(() => shortcutSheet(registry, o.platform, schema.value ?? NOTHING_LOADED));
@@ -223,18 +225,14 @@ export async function createAppStore(o: AppOptions) {
     askCompleteSubtasks: (question) => void (state.ask = { ...question, target: t }),
     confirmKeyTakeover: (question) => void (state.settings.keyConfirm = question),
     ...sync.ui, // [UI-23]
+    ...erase.ui, // [UI-93]
   });
-  const device = deviceActions(o, { label: async (label) => void (state.settings.device = await renameDevice(o.localState, core, label)), sync: sync.device, keep: keeping.ask, updates: updates.device });
+  const device = deviceActions(o, { label: async (label) => void (state.settings.device = await renameDevice(o.localState, core, label)), sync: sync.device, erase: erase.device, keep: keeping.ask, updates: updates.device });
   connect({ ui: uiFor, device, propertyCreated: settings.propertyCreated, settingsList: () => settings.cursors[state.settings.section] !== undefined, quickFocus, followCreated });
 
   // ---------------------------------------------------------------- start-up: the queue's first job (ADR 159 decision 4)
 
-  const started = enqueueOrThrow(startJob(o, { core, post, changes, keeping, showList, countViews }), 'Open the account');
-  followDevice(o, { core, state, post }); // ADR 167: its name and theme as another window gives them; sync's own module follows its value
-  o.watchDay(() => post(refresh, 'Show the new day')); // [DATA-03] ADR 073: a new day refreshes everything that depends on it
-  o.exposeQueue?.(post);
-  updates.listen();
-  await started; // its error is App.vue's to show ([UI-73])
+  await startUp(o, { core, state, post, enqueueOrThrow, changes, keeping, showList, countViews, refresh, updates });
 
   return {
     state: readonly(state), core, schema: computed(() => schema.value), listRows, rowData, sidebar, header, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, state.screen, keys, () => context(now())), idle, rowsInView, select, openRow,
@@ -249,6 +247,7 @@ export async function createAppStore(o: AppOptions) {
       actions: settings.actions, views: settings.settingsViews, selectView: settings.selectView, tagActions, keep: keeping.shown,
       editableProperties: settings.editableProperties, builtinInherited: settings.builtinInherited,
     },
+    erase: { actions: erase.actions, question: erase.question }, // [UI-93]
     sync: { actions: sync.actions, phrase: sync.phrase, accountId: sync.accountId, shown: sync.shown, deviceCode: sync.deviceCode }, // [UI-23] [UI-76] [UI-77] [UI-80]
     chipOptions, shortcutGroups, titleOf, keyOf, dangerOf, lingerMs, doubleClickMs: o.timings?.doubleClickMs, dragView,
     ...dragControls(drag),
@@ -270,6 +269,18 @@ function startJob(o: Pick<AppOptions, 'newAccount' | 'storage'>, d: Pick<Section
   };
 }
 
+/** ADR 159 decision 4: the start: its job first in the queue, then what follows this device and the day; its error is App.vue's to show ([UI-73]). */
+async function startUp(o: Pick<AppOptions, 'newAccount' | 'storage' | 'localState' | 'theme' | 'watchDay' | 'exposeQueue'>, d: Parameters<typeof startJob>[1] & { state: AppState;
+  enqueueOrThrow: Runner['enqueueOrThrow']; refresh: () => Promise<void>; updates: { listen: () => void };
+}) {
+  const started = d.enqueueOrThrow(startJob(o, d), 'Open the account');
+  followDevice(o, d); // ADR 167: its name and theme as another window gives them; sync's own module follows its value
+  o.watchDay(() => d.post(d.refresh, 'Show the new day')); // [DATA-03] ADR 073: a new day refreshes everything that depends on it
+  o.exposeQueue?.(d.post);
+  d.updates.listen();
+  await started;
+}
+
 /** ADR 167: this device's name and theme, as another window (or this one) kept them, followed in a job; writes nothing. */
 function followDevice(o: Pick<AppOptions, 'localState' | 'theme'>, d: Pick<SectionDeps, 'core' | 'post'> & { state: AppState }) {
   o.localState.onChange(() => d.post(async () => {
@@ -279,9 +290,9 @@ function followDevice(o: Pick<AppOptions, 'localState' | 'theme'>, d: Pick<Secti
   }, 'Follow this device’s name and theme'));
 }
 
-/** R-143: what only this device's app does for a command: its label, its theme ([CMD-49]), sync ([UI-23]), keeping the data ([UI-40]) and updates ([UI-81]). */
-function deviceActions(o: Pick<AppOptions, 'theme'>, d: { label: DeviceActions['renameDevice']; sync: Pick<DeviceActions, 'startSync' | 'joinAccount' | 'pauseSync' | 'removeSync'>; keep: DeviceActions['protectData']; updates: Pick<DeviceActions, 'reloadToUpdate' | 'hideUpdate'> }): DeviceActions {
-  return { renameDevice: d.label, setTheme: (theme) => o.theme.set(theme), ...d.sync, protectData: d.keep, ...d.updates };
+/** R-143: what only this device's app does for a command: its label, its theme ([CMD-49]), sync ([UI-23]), erasing ([CMD-53]), keeping the data ([UI-40]) and updates ([UI-81]). */
+function deviceActions(o: Pick<AppOptions, 'theme'>, d: { label: DeviceActions['renameDevice']; sync: Pick<DeviceActions, 'startSync' | 'joinAccount' | 'pauseSync' | 'removeSync'>; erase: Pick<DeviceActions, 'eraseData'>; keep: DeviceActions['protectData']; updates: Pick<DeviceActions, 'reloadToUpdate' | 'hideUpdate'> }): DeviceActions {
+  return { renameDevice: d.label, setTheme: (theme) => o.theme.set(theme), ...d.sync, ...d.erase, protectData: d.keep, ...d.updates };
 }
 
 /**

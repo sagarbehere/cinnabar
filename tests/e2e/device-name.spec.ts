@@ -1,5 +1,5 @@
 import { expect, test } from './support/fixtures';
-import { pickerOpen } from './support/entry';
+import { palette } from './support/entry';
 import { mod } from './support/keys';
 import { syncedChange } from './support/device';
 import { row, taskPane } from './support/rows';
@@ -10,10 +10,7 @@ test.describe('this device’s name', () => {
     const screen = settings(page);
     const field = screen.getByRole('textbox', { name: 'This device’s name' });
 
-    await page.keyboard.press(`${mod}+k`);
-    await pickerOpen(page, 'Command palette');
-    await page.keyboard.type('Rename this device');
-    await page.keyboard.press('Enter');
+    await palette(page, 'Rename this device');
     await expect(page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'General' })).toHaveAttribute('aria-current', 'page');
     await expect(field).toBeFocused();
     const platform = await field.inputValue(); // [DATA-09] not named yet: the platform's name

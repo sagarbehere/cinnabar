@@ -35,6 +35,8 @@ export interface OpenedEvolu extends EvoluStorage {
   accountId: string;
   /** [UI-76] Calls `listener` with this account's sync status now and whenever it changes. Returns how to stop. */
   watchSyncStatus: (listener: (status: SyncStatus) => void) => () => void;
+  /** ADR 176: the database's name, which names its files (`deleteDatabaseFiles`): Evolu's, per account. */
+  databaseName: string;
   /** Closes the database and the run behind it (a test that opens one closes it). */
   dispose: () => Promise<void>;
 }
@@ -69,6 +71,7 @@ export async function openEvolu(run: Evolu.DisposableRun<EvoluDeps>, o: OpenEvol
     ...createEvoluStorage(evolu, { errors: run.deps.evoluError, refusal }),
     mnemonic: appOwner.mnemonic,
     accountId: appOwner.id,
+    databaseName: evolu.name,
     syncThrough: (relay) => evolu.useOwner(appOwner, [evoluTransport(relay, appOwner.id)]),
     watchSyncStatus: (listener) => {
       const { syncState } = run.deps;

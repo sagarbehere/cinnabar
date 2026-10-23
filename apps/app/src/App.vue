@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, WorkingDialog, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, keyOfFor, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, SyncDialog, TaskList, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
+  AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, FatalMessage, WorkingDialog, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, keyOfFor, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, SyncDialog, TaskList, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
   bindKeys, browserCamera, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, DOWNLOAD_URL_MS, holdScope, holdWhileShown, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, RUN_COMMAND, startTheme,
 } from '@cinnabar/ui';
 import { BANNER_TEXT, busyShown, deviceLabel, DRAG_KEYS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, keyPlatform, platformName, REMOVE_SYNC_QUESTION, UPDATE_READY } from '@cinnabar/core';
@@ -15,7 +15,7 @@ import { browserHost, browserKeeping } from './keep-data';
 import { BUILD } from './build-info';
 import { versionText } from '@cinnabar/core/app-info';
 import type { AppUpdates } from './service-worker';
-import { openStorage, syncAccount } from './storage';
+import { browserEraseSignal, openStorage, syncAccount } from './storage';
 import { OVERLAYS } from './state/overlays';
 import { createAppStore, type AppStore } from './store';
 import { watchToday } from './today';
@@ -52,6 +52,8 @@ provide(RUN_COMMAND, (command, how) => {
 provide(DANGER_OF, (id) => store.value?.dangerOf(id) ?? false);
 provide(TITLE_OF, (id) => store.value?.titleOf(id) ?? id);
 
+const reload = () => location.reload();
+
 const focusList = async () => {
   await nextTick();
   if (store.value?.state.screen === 'trash') trash.value?.focus(); // [CMD-32] its keys go to it
@@ -87,7 +89,7 @@ const screenKey = (s: AppStore, keys: string) => () => {
 
 /** The one key listener (ADR 102): the press in the registry's notation, offered to the scopes. */
 function onKey(e: KeyboardEvent) {
-  if (e.defaultPrevented) return; // the control with the focus used it (the editor's Esc, a calendar's keys)
+  if (e.defaultPrevented || problems.value.fatal) return; // the control with the focus used it (the editor's Esc, a calendar's keys); [UI-73] the message is all there is
   const keys = keyString(e, platform);
   if (keys && scopes.dispatch(keys, { inField: isTextField(e.target as Element | null) }) === 'ran') e.preventDefault();
 }
@@ -103,7 +105,7 @@ onMounted(async () => {
     const device = await deviceLabel(opened.localState, thisPlatform); // [DATA-09] ADR 091
     const clock = devClock();
     store.value = await createAppStore({
-      account: syncAccount(opened, phrases, { copy: (text) => navigator.clipboard.writeText(text), reload: () => location.reload() }), // [UI-23]
+      account: syncAccount(opened, phrases, { copy: (text) => navigator.clipboard.writeText(text), reload, signal: browserEraseSignal(), show: (fatal) => (problems.value = { ...problems.value, fatal }), eraseWaitMs: devTimings().eraseWaitMs }), // [UI-23] [CMD-53]
       updates: props.updates, // [UI-81]
       keeping: isTauri || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions, browserHost({ standalone: (navigator as { standalone?: boolean }).standalone }, window, { platform: thisPlatform, userAgent })), // [UI-40] ADR 148, ADR 168
       storage: opened.adapter, localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, download, onFault,
@@ -211,10 +213,7 @@ async function stopDrag(drop: boolean): Promise<void> {
     <div v-if="problems.banner" class="banner" role="alert">{{ BANNER_TEXT.runtime }}</div>
     <div v-if="volatile" class="banner" role="alert">{{ BANNER_TEXT.volatile }}</div>
   </div>
-  <div v-if="problems.fatal" class="fatal" role="alert">
-    <p>{{ FATAL_TEXT[problems.fatal.kind] }}</p>
-    <p v-if="problems.fatal.reason" class="reason">{{ problems.fatal.reason }}</p>
-  </div>
+  <FatalMessage v-if="problems.fatal" :text="FATAL_TEXT[problems.fatal.kind]" :reason="problems.fatal.reason" :reload="problems.fatal.kind === 'erase-failed'" @reload="reload" />
   <!-- [UI-81] The update banner above everything, pushing it down; the shell takes the rest (it hides its overflow, so it shrinks). -->
   <div v-else-if="store" class="frame">
   <UpdateBanner v-if="store.state.update === 'waiting'" :text="UPDATE_READY" />
@@ -425,7 +424,8 @@ async function stopDrag(drop: boolean): Promise<void> {
     @choose="(v) => store!.answerAsk(v as 'all' | 'only-this').then(focusList)"
     @cancel="store!.answerAsk(null).then(focusList)"
   />
-  <!-- [UI-79] Before removing sync from this device (ADR 145): Cancel has the focus. -->
+  <!-- [UI-93] Before erasing this device's data (ADR 176), and [UI-79] before removing sync (ADR 145): Cancel has the focus. -->
+  <ConfirmDialog v-if="store?.state.eraseAsk" v-bind="store.erase.question.value" @choose="store!.erase.actions.erase()" @cancel="store!.erase.actions.cancel()" />
   <ConfirmDialog
     v-if="store?.state.sync.removeAsk"
     :title="REMOVE_SYNC_QUESTION.title"
@@ -499,14 +499,5 @@ async function stopDrag(drop: boolean): Promise<void> {
   font: inherit;
   font-size: var(--text-ui);
   cursor: pointer;
-}
-
-.fatal {
-  padding: 32px;
-  color: var(--red);
-}
-
-.fatal .reason {
-  color: var(--mute);
 }
 </style>

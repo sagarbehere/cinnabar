@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { pickerOpen } from './support/entry';
+import { palette } from './support/entry';
 import { expect, openApp, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { screenTitle } from './support/landmarks';
@@ -10,12 +10,6 @@ import { lingerMs } from './support/timing';
 // ([UI-50], [CMD-18]); the choice to follow the parent names what it gives ([UI-44]).
 const LINGER = lingerMs(700);
 
-async function palette(page: Page, command: string) {
-  await page.keyboard.press(`${mod}+k`);
-  await pickerOpen(page, 'Command palette');
-  await page.keyboard.type(command);
-  await page.keyboard.press('Enter');
-}
 
 async function inbox(page: Page) {
   await openApp(page, { linger: LINGER });

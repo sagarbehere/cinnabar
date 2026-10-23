@@ -99,3 +99,8 @@ export function createTodayTick(o: { timers: Timers; day: () => string; changed:
   schedule();
   return { check, stop: () => o.timers.clear(handle) };
 }
+
+/** [CMD-53] ADR 176 (D57): how long an erase waits for every window to let go of the old database (Evolu's own wait for a held one). */
+export const ERASE_WAIT_MS = 10_000;
+/** [CMD-53] …and the first wait before trying a still-held file again; each later one doubles. */
+export const ERASE_RETRY_MS = 50;

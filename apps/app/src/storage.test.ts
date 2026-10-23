@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DeleteRefusal } from '@cinnabar/storage/evolu/web';
+import { ERASE_HELD } from '@cinnabar/core';
 import { browserPhrases } from './account-key';
+import type { EraseNews } from './storage';
 
 // [VIEW-02] ADR 083: a new account's recovery phrase is kept only once the account is set up.
 
@@ -15,10 +18,16 @@ vi.mock('@cinnabar/storage/evolu/web', () => ({
     opens.push(`open ${name}`);
     return {
       adapter: {}, localState: { get: async (k: string) => keptBy(name).get(k), set: async (k: string, v: unknown) => void (opens.push(`${name}: ${k} = ${JSON.stringify(v)}`), keptBy(name).set(k, v)) },
-      mnemonic: name, syncThrough: (url: string) => void synced.push(url), dispose: async () => void opens.push(`close ${name}`),
+      mnemonic: name, databaseName: `db of ${name}`, syncThrough: (url: string) => void synced.push(url), dispose: async () => void opens.push(`close ${name}`),
     };
   }),
+  deleteDatabaseWeb: vi.fn(async (name: string) => {
+    opens.push(`delete ${name}`);
+    return refusals.get(name) ?? null;
+  }),
 }));
+/** [CMD-53] What deleting a database's files answers, by its name: none, deleted. */
+const refusals = new Map<string, DeleteRefusal>();
 
 const stored = new Map<string, string>();
 const phrases = browserPhrases({ getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => void stored.set(k, v) });
@@ -27,6 +36,7 @@ beforeEach(() => {
   synced.length = 0;
   kept.clear();
   opens.length = 0;
+  refusals.clear();
 });
 
 describe('opening the account (ADR 083)', () => {
@@ -96,7 +106,7 @@ describe('joining (ADR 140)', () => {
     const win = new EventTarget();
     const listening = browserPhrases({ getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => void stored.set(k, v) }, win);
     let reloads = 0;
-    syncAccount(await openStorage(() => undefined, listening), listening, { copy: async () => undefined, reload: () => void (reloads += 1) });
+    syncAccount(await openStorage(() => undefined, listening), listening, { copy: async () => undefined, reload: () => void (reloads += 1), signal: testSignal().signal, show: () => undefined });
     const kept = (key: string) => win.dispatchEvent(Object.assign(new Event('storage'), { key }));
     kept('theme');
     expect(reloads).toBe(0);
@@ -109,5 +119,82 @@ describe('joining (ADR 140)', () => {
     await expect(joinAccount({ phrase: 'other words', relay: 'wss://sync.example.com' }, { current: 'x', phrases, local: { get: async () => undefined } })).rejects.toThrow('That isn’t a recovery phrase');
     await expect(joinAccount({ phrase: 'joined words', relay: 'sync.example.com' }, { current: 'x', phrases, local: { get: async () => undefined } })).rejects.toThrow('wss://');
     expect([opens, stored.size]).toEqual([[], 0]);
+  });
+});
+
+/** [CMD-53] D58: the channel between the app's windows, as one window sees it: what it sent, and news from another. */
+function testSignal() {
+  const sent: EraseNews[] = [];
+  let heard: (news: EraseNews) => void = () => undefined;
+  return { sent, hear: (news: EraseNews) => heard(news), signal: { send: (news: EraseNews) => void sent.push(news), listen: (l: (news: EraseNews) => void) => void (heard = l) } };
+}
+
+/** The account this window has open, with this device's name and theme, as `openStorage` gives it. */
+const current = () => ({
+  databaseName: 'db of this device', dispose: async () => void opens.push('close this device'),
+  localState: { get: async (k: string) => new Map<string, unknown>([['device_label', 'Studio'], ['theme', 'dark'], ['collapsed', ['a']]]).get(k), set: async () => undefined, onChange: () => () => undefined },
+});
+const seed = async () => void opens.push('seed');
+
+describe('erasing this device’s data (ADR 176, D58)', () => {
+  it('[CMD-53] [DATA-09] makes a new account with this device’s name and theme, tells the other windows, lets go of the old, deletes its files, and only then keeps the new phrase', async () => {
+    const { eraseAccount } = await import('./storage');
+    stored.set('cinnabar:owner', 'this device');
+    const t = testSignal();
+    const keptWhen: string[] = [];
+    const watched = { keep: async (phrase: string) => void (keptWhen.push(opens.at(-1) ?? ''), await phrases.keep(phrase)) };
+    expect(await eraseAccount({ current: current(), phrases: watched, signal: t.signal, seed, waitMs: 10 })).toBeNull();
+    expect(opens).toEqual(['open new phrase', 'seed', 'new phrase: device_label = "Studio"', 'new phrase: theme = "dark"', 'close new phrase', 'close this device', 'delete db of this device']);
+    expect(t.sent).toEqual(['erasing']);
+    expect(keptWhen).toEqual(['delete db of this device']); // the old phrase is forgotten only once its data is gone (D56)
+    expect(stored.get('cinnabar:owner')).toBe('new phrase');
+  });
+
+  it('[CMD-53] old files that can’t be deleted erase nothing: the old phrase stays, the other windows hear so, and the new account’s files go', async () => {
+    const { eraseAccount } = await import('./storage');
+    stored.set('cinnabar:owner', 'this device');
+    refusals.set('db of this device', { reason: 'held' });
+    const t = testSignal();
+    expect(await eraseAccount({ current: current(), phrases, signal: t.signal, seed, waitMs: 10 })).toEqual({ reason: 'held' });
+    expect(t.sent).toEqual(['erasing', 'not-erased']);
+    expect(opens.slice(-2)).toEqual(['delete db of this device', 'delete db of new phrase']);
+    expect(stored.get('cinnabar:owner')).toBe('this device');
+  });
+
+  it('[CMD-53] a new account that can’t be made changes nothing here: its files go, the old account stays open, and the error is the command’s', async () => {
+    const { eraseAccount } = await import('./storage');
+    const t = testSignal();
+    await expect(eraseAccount({ current: current(), phrases, signal: t.signal, seed: async () => { throw new Error('disk full'); }, waitMs: 10 })).rejects.toThrow('disk full');
+    expect(opens).toEqual(['open new phrase', 'close new phrase', 'delete db of new phrase']);
+    expect([t.sent, stored.size]).toEqual([[], 0]);
+  });
+
+  it('[CMD-53] [UI-73] the account reloads once erased; otherwise it says why nothing was: another window, or the browser’s own words', async () => {
+    const { openStorage, syncAccount } = await import('./storage');
+    const shown: unknown[] = [];
+    let reloads = 0;
+    const account = syncAccount(await openStorage(() => undefined, phrases), phrases, { copy: async () => undefined, reload: () => void (reloads += 1), signal: testSignal().signal, show: (p) => void shown.push(p) });
+    await account.erase(seed);
+    expect([reloads, shown]).toEqual([1, []]);
+    refusals.set('db of new phrase', { reason: 'held' });
+    await account.erase(seed);
+    refusals.set('db of new phrase', { reason: 'refused', error: new DOMException('The object can not be modified.', 'InvalidModificationError') });
+    await account.erase(seed);
+    expect(shown).toEqual([{ kind: 'erase-failed', reason: ERASE_HELD }, { kind: 'erase-failed', reason: 'The object can not be modified.' }]);
+    expect(reloads).toBe(1);
+  });
+
+  it('[CMD-53] another window erasing: this one lets go of the database and says so, and reloads as it was when nothing was erased', async () => {
+    const { openStorage, syncAccount } = await import('./storage');
+    const t = testSignal();
+    const shown: unknown[] = [];
+    let reloads = 0;
+    syncAccount(await openStorage(() => undefined, phrases), phrases, { copy: async () => undefined, reload: () => void (reloads += 1), signal: t.signal, show: (p) => void shown.push(p) });
+    opens.length = 0;
+    t.hear('erasing');
+    await vi.waitFor(() => expect(opens).toEqual(['close new phrase']));
+    expect([shown, reloads]).toEqual([[{ kind: 'erasing-elsewhere' }], 0]);
+    t.hear('not-erased');
+    expect(reloads).toBe(1);
   });
 });

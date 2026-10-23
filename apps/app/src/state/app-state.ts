@@ -142,6 +142,8 @@ export function createAppState(o: AppStateStart) {
     update: null as UpdateState | null,
     /** [UI-40] In a browser that can store data: whether it keeps it for good (ADR 148); null in the desktop app. */
     keep: null as KeepState | null,
+    /** [UI-93] The question before erasing this device's data, while it's open. */
+    eraseAsk: false,
     /**
      * [UI-23] Sync on this device: its relay ([SYNC-19]; null, local-only), whether the account holds any task (the
      * empty list's hint), and the sync dialog while it's open (ADR 139): its page, the tasks joining would replace, an error.

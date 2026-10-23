@@ -6,6 +6,7 @@ export * from './logic';
 export { default as AppShell } from './components/AppShell.vue';
 export { default as CommandButton } from './components/CommandButton.vue';
 export { default as ConfirmDialog } from './components/ConfirmDialog.vue';
+export { default as FatalMessage } from './components/FatalMessage.vue';
 export { default as WorkingDialog } from './components/WorkingDialog.vue';
 export { default as DetailPane } from './components/DetailPane.vue';
 export { default as BulkPane } from './components/BulkPane.vue';

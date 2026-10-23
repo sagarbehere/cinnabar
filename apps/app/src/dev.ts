@@ -45,14 +45,18 @@ export function devClock(): Clock {
 /**
  * Shorter waits for tests: `?linger=1500`, the countdowns of tasks that leave a view ([UI-17]);
  * `?dblclick=100`, the wait for a second click ([UI-55], [UI-69]); `?lostGrace=500`, how long a lost connection reads
- * as syncing ([UI-76]).
+ * as syncing ([UI-76]); `?eraseWait=500`, how long an erase waits for the old database to be let go ([CMD-53]).
  */
-export function devTimings(): { lingerMs?: number; doubleClickMs?: number; lostGraceMs?: number } {
+export function devTimings(): { lingerMs?: number; doubleClickMs?: number; lostGraceMs?: number; eraseWaitMs?: number } {
   const of = (name: string) => (import.meta.env.DEV ? Number(new URLSearchParams(location.search).get(name)) : 0);
   const linger = of('linger');
   const dblclick = of('dblclick');
   const lostGrace = of('lostGrace');
-  return { ...(linger > 0 ? { lingerMs: linger } : {}), ...(dblclick > 0 ? { doubleClickMs: dblclick } : {}), ...(lostGrace > 0 ? { lostGraceMs: lostGrace } : {}) };
+  const eraseWait = of('eraseWait');
+  return {
+    ...(linger > 0 ? { lingerMs: linger } : {}), ...(dblclick > 0 ? { doubleClickMs: dblclick } : {}), ...(lostGrace > 0 ? { lostGraceMs: lostGrace } : {}),
+    ...(eraseWait > 0 ? { eraseWaitMs: eraseWait } : {}),
+  };
 }
 
 /** `?seed=fixture` or `?seed=large` fills an empty database, through core (ADR 050). Development builds only. */

@@ -4,13 +4,14 @@ import { OVERLAYS } from './overlays';
 
 /** Nothing open over the list: the Inbox, one task selected. */
 const nothingOpen = (): KeyTurnState => ({
-  screen: 'list', editor: null, sync: { dialog: null, addDevice: null, removeAsk: false, relay: null }, ask: null, picker: null, editingId: null, entry: null,
+  screen: 'list', editor: null, eraseAsk: false, sync: { dialog: null, addDevice: null, removeAsk: false, relay: null }, ask: null, picker: null, editingId: null, entry: null,
   detailOpen: false, helpPane: null, quick: null, selection: ['a'], anchor: 'a',
 });
 
 /** How each overlay is open in the state, as the store opens it. A new overlay fails until it has one. */
 const OPENERS: Record<string, (s: KeyTurnState) => void> = {
   'discard question': (s) => void (s.screen = 'editor', s.editor = { leaving: { kind: 'view', id: 'v' } }),
+  'erase question': (s) => void (s.screen = 'settings', s.eraseAsk = true),
   'remove-sync question': (s) => void (s.screen = 'settings', s.sync.removeAsk = true),
   'add a device': (s) => void (s.screen = 'settings', s.sync.relay = 'wss://relay.example', s.sync.addDevice = 'warning'), // drawn only while syncing
   'sync dialog': (s) => void (s.screen = 'settings', s.sync.dialog = { page: 'choose', tasks: 0, error: null }),

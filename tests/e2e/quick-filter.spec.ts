@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, openApp, test } from './support/fixtures';
-import { filterBy, pickerOpen } from './support/entry';
+import { filterBy, palette, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
 import { lingerMs } from './support/timing';
@@ -84,10 +84,7 @@ test.describe('quick filter', () => {
   test('[UI-59] Save as view by keyboard: the palette offers it while the bar holds a filter (R-148, Q75)', async ({ app: page }) => {
     await filterBy(page, '#calls');
     await page.keyboard.press('ArrowDown'); // into the list, the bar still open
-    await page.keyboard.press(`${mod}+k`);
-    await pickerOpen(page, 'Command palette');
-    await page.keyboard.type('Save as view');
-    await page.keyboard.press('Enter');
+    await palette(page, 'Save as view');
     await expect(viewEditor(page, 'new').getByRole('textbox', { name: 'View name' })).toHaveValue('Today · #calls');
   });
 

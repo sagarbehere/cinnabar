@@ -1,17 +1,13 @@
 // Setting sync up through the Set up sync dialog ([UI-23], ADR 139), by keyboard: the steps a person takes.
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
-import { pickerOpen } from './entry';
-import { mod } from './keys';
+import { palette } from './entry';
 
 const dialog = (page: Page) => page.getByRole('dialog');
 
 /** Opens Set up sync from the palette. */
 export async function openSyncSetup(page: Page): Promise<void> {
-  await page.keyboard.press(`${mod}+k`);
-  await pickerOpen(page, 'Command palette');
-  await page.keyboard.type('Set up sync');
-  await page.keyboard.press('Enter');
+  await palette(page, 'Set up sync');
   await expect(dialog(page).getByRole('heading', { name: 'Set up sync' })).toBeVisible();
 }
 

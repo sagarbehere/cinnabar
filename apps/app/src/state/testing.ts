@@ -84,6 +84,7 @@ export function testAccount(o: { relay?: string | null; paused?: boolean; join?:
       calls.push(relay === null ? 'disconnect' : `sync ${relay}`);
     },
     join: o.join ?? (async (phrase: string, relay: string) => void calls.push(`join ${phrase} ${relay}`)),
+    erase: async () => void calls.push('erase'),
     copy: async (text: string) => void calls.push(`copy ${text}`),
     accountId: 'test-owner-id',
     /** [UI-76] Reports `none` at once; `report` sends what storage would next. */

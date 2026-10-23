@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// Settings: General ([UI-22]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]), Tags ([UI-65]), Data (export/import) and Sync ([UI-23], [UI-77]). Only
+// Settings: General ([UI-22]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]), Tags ([UI-65]), Data (export/import, erasing: [UI-93]) and Sync ([UI-23], [UI-77]). Only
 // preferences: Help and the Trash have their own screens (ADR 033).
-import { DEVICE_NAME_KEYS, KEEP_TITLE, OWNER_ID_NOTE, SYNC_SETTINGS_KEYS, type KeepWords, type SyncShown } from '@cinnabar/core';
+import { DEVICE_NAME_KEYS, ERASE_BOX, KEEP_TITLE, OWNER_ID_NOTE, SYNC_SETTINGS_KEYS, type KeepWords, type SyncShown } from '@cinnabar/core';
 import { WEEKDAY_NAMES } from '@cinnabar/filter';
 import { nextTick, ref, watch } from 'vue';
 import { useDraft } from '../logic/draft';
@@ -214,6 +214,13 @@ function onTheme(e: Event) {
           </div>
           <p v-for="n in keep.notes" :key="n" class="note">{{ n }}</p>
         </template>
+        <!-- [UI-93] ADR 176: last in Data; Tab reaches it, as Remove sync…; it asks first. -->
+        <div class="boxes">
+          <SettingsBox :title="ERASE_BOX.title">
+            <p>{{ ERASE_BOX.text }}</p>
+            <template #action><CommandButton command="data.erase" class="button">Erase…</CommandButton></template>
+          </SettingsBox>
+        </div>
       </div>
 
       <div v-else-if="section === 'sync'" class="panel">

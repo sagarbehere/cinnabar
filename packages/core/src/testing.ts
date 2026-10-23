@@ -242,6 +242,7 @@ function recordingUi(): { ui: UiActions; device: DeviceActions; calls: string[] 
     openSyncSetup: () => void calls.push('sync setup'),
     openAddDevice: () => void calls.push('add device'),
     askRemoveSync: () => void calls.push('ask remove'),
+    askErase: () => void calls.push('ask erase'),
   };
   const device: DeviceActions = {
     renameDevice: (label) => void calls.push(`device ${label}`),
@@ -250,6 +251,7 @@ function recordingUi(): { ui: UiActions; device: DeviceActions; calls: string[] 
     joinAccount: (phrase, relay) => void calls.push(`join ${phrase} ${relay}`),
     pauseSync: (paused) => void calls.push(`pause ${paused}`),
     removeSync: () => void calls.push('remove'),
+    eraseData: () => void calls.push('erase'),
     protectData: () => void calls.push('protect'),
     reloadToUpdate: () => void calls.push('reload to update'),
     hideUpdate: () => void calls.push('hide update'),

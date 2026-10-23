@@ -1,10 +1,9 @@
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Page } from '@playwright/test';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { UPDATE_READY } from '../../packages/core/src/updates';
-import { pickerOpen } from './support/entry';
+import { palette } from './support/entry';
 import { mod } from './support/keys';
 import { EMPTY_APP, expect, test } from './support/fixtures';
 import { settings, sidebar } from './support/landmarks';
@@ -71,12 +70,6 @@ test('[UI-39] the web build installs as an app and launches offline after the fi
   await context.setOffline(false);
 });
 
-async function palette(page: Page, command: string) {
-  await page.keyboard.press(`${mod}+k`);
-  await pickerOpen(page, 'Command palette');
-  await page.keyboard.type(command);
-  await page.keyboard.press('Enter');
-}
 
 test('[UI-81] a new version waits: the banner pushes the window down; × hides it; Reload to update runs the new one', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'one build, served once: Chromium');

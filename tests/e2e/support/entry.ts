@@ -1,5 +1,6 @@
 // Typing into the app: the entry row for new tasks, pickers, the quick filter, and "Pin as view".
 import { expect, type Page } from '@playwright/test';
+import { mod } from './keys';
 import { screenTitle } from './landmarks';
 import { row } from './rows';
 
@@ -49,6 +50,14 @@ export async function enterTasks(page: Page, titles: readonly string[], key?: st
 /** Waits until a picker is open with its input focused (as a person would see it before typing). */
 export async function pickerOpen(page: Page, name?: string) {
   await expect(page.getByRole('combobox', name ? { name } : {})).toBeFocused();
+}
+
+/** [CMD-31] Runs a command from the palette by keyboard: ⌘K, its title (or enough of it), Enter. */
+export async function palette(page: Page, command: string) {
+  await page.keyboard.press(`${mod}+k`);
+  await pickerOpen(page, 'Command palette');
+  await page.keyboard.type(command);
+  await page.keyboard.press('Enter');
 }
 
 /** "Pin as view" on a task from its right-click menu, into the sidebar group `group`; ends on the new view. */

@@ -73,6 +73,8 @@ export interface UiActions {
   openAddDevice: () => void | Promise<void>;
   /** [UI-79] Ask whether to remove sync from this device. */
   askRemoveSync: () => void | Promise<void>;
+  /** [UI-93] Ask before erasing this device's data. */
+  askErase: () => void | Promise<void>;
   /** Choose the sidebar group for "Pin as view". */
   pickSidebarGroup: () => void | Promise<void>;
   /** [UI-63] Open the Trash. */
@@ -99,6 +101,8 @@ export interface DeviceActions {
   removeSync: () => void | Promise<void>;
   /** [UI-23] ADR 140: join the account this phrase opens, through this relay, replacing this device's. */
   joinAccount: (phrase: string, relay: string) => void | Promise<void>;
+  /** [CMD-53] ADR 176: erase this device's data, starting it over with a new, empty account. */
+  eraseData: () => void | Promise<void>;
   /** [UI-40] Ask the browser to keep this device's data for good (ADR 148). */
   protectData: () => void | Promise<void>;
   /** [UI-81] Hand over to the waiting version and reload onto it. */
