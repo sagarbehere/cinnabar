@@ -16,9 +16,9 @@ import { BANNER_TEXT } from '../../packages/core/src/problems';
 const onAppleSilicon = platform() === 'darwin' && arch() === 'arm64';
 /**
  * ADR 178: the budgets on an M-series Mac. [UI-36]'s 150 ms is Today's first open, the view the Node budget opens
- * (`measure.ts`); the rest are about twice what the fixes measured (B-48, ADR 179), so a regression of their kind fails.
+ * (`measure.ts`); the rest are about twice what the fixes measured (B-48, ADR 179, ADR 181), so a regression of their kind fails.
  */
-const BUDGET = { today: 150, anyView: 350, complete: 120, start: 2_000, import: 30_000 };
+const BUDGET = { today: 150, anyView: 350, complete: 120, start: 1_000, import: 30_000 };
 const VIEWS = [['3', 'Upcoming'], ['4', 'Anytime'], ['5', 'Someday'], ['1', 'Inbox'], ['2', 'Today']] as const;
 
 test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a completion, a start', async ({ page }, info) => {
@@ -57,20 +57,32 @@ test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a complet
   await queueIdle(page);
   const completeMs = performance.now() - t;
 
-  // A start: a reload, until the list's rows are drawn and the start's job is done. Only where the data lasts: a
+  // A start: a reload, until the list's rows are drawn, and until the queue is idle. Only where the data lasts: a
   // browser that keeps nothing (Playwright's WebKit) starts empty, under [UI-73]'s banner, and is no start to time.
+  // The first row's time comes from the page (since navigation): Playwright's own check waits for a free main thread,
+  // which the work after the list (the repairs, ADR 181) holds for a while.
+  await page.addInitScript(() => {
+    const seen = new MutationObserver(() => {
+      if (!document.querySelector('[role=treeitem]')) return;
+      (window as unknown as { firstRowAt?: number }).firstRowAt = performance.now();
+      seen.disconnect();
+    });
+    seen.observe(document, { childList: true, subtree: true });
+  });
   t = performance.now();
   await page.reload();
   const rows = page.getByRole('treeitem').first();
   const keepsNothing = page.getByRole('alert').filter({ hasText: BANNER_TEXT.volatile });
   await expect(rows.or(keepsNothing).first()).toBeVisible({ timeout: 120_000 });
-  let startMs: number | null = null;
+  let startMs: number | null = null; // to the first rows: what a person waits for (ADR 181)
+  let settledMs: number | null = null; // to the queue's end: the repairs and the counts after the list
   if (await rows.isVisible()) {
     await queueIdle(page);
-    startMs = performance.now() - t;
+    settledMs = performance.now() - t;
+    startMs = await page.evaluate(() => (window as unknown as { firstRowAt?: number }).firstRowAt ?? null);
   }
 
-  const result = { browser: info.project.name, importMs, opens, completeMs, startMs };
+  const result = { browser: info.project.name, importMs, opens, completeMs, startMs, settledMs };
   const rounded = JSON.stringify(result, (_, v: unknown) => (typeof v === 'number' ? Math.round(v) : v));
   console.log(`perf (browser): ${rounded}`);
   expect.soft(opens.Today, '[UI-36] Today’s first open').toBeLessThan(BUDGET.today);

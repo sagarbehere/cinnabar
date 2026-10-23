@@ -1,6 +1,6 @@
 # 159. The store is built in layers, and starts as the queue's first job (R-145, R-144)
 
-- Status: **accepted (by owner's delegation, 2026-10-20)**: R-145 and R-144 as `docs/reviews/2026-10-20-architecture-review.md` frames them; the seam of decision 2 is D5 of `docs/reviews/2026-10-20-delegated-decisions.md`
+- Status: **accepted (by owner's delegation, 2026-10-20)**: R-145 and R-144 as `docs/reviews/2026-10-20-architecture-review.md` frames them; the seam of decision 2 is D5 of `docs/reviews/2026-10-20-delegated-decisions.md`; amended by ADR 181 (decision 4: the repairs are the job after the start)
 - Date: 2026-10-20
 - Amends: ADR 053 decision 5 (start-up is a job too); ADR 057 (the refresh's steps, and no refresh beside another); ADR 112 decision 3 (the order `store.ts` creates the modules in)
 

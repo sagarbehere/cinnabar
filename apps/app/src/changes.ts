@@ -6,6 +6,8 @@
 export interface ChangeTracker {
   /** For the adapter's `onChange`: counts the change, and posts a catch-up job unless one is waiting. */
   changed: () => void;
+  /** Inside the start job: hears every change from here on, and queues the start's repairs as the next job (ADR 181). */
+  start: (subscribe: (listener: () => void) => unknown) => void;
   /** Refreshes if a change came since the last refresh started; called at the end of a job that may have written. */
   catchUp: () => Promise<void>;
   /**
@@ -38,16 +40,21 @@ export function trackChanges(o: {
       throw e;
     }
   };
+  const changed = () => {
+    count++;
+    if (waiting) return;
+    waiting = true;
+    o.post(async () => {
+      waiting = false;
+      await o.maintenance();
+      await catchUp();
+    }, 'Show the changes');
+  };
   return {
-    changed() {
-      count++;
-      if (waiting) return;
-      waiting = true;
-      o.post(async () => {
-        waiting = false;
-        await o.maintenance();
-        await catchUp();
-      }, 'Show the changes');
+    changed,
+    start(subscribe) {
+      subscribe(changed); // a change from here on is shown by the catch-up behind the start job
+      o.post(async () => void (await o.maintenance()), 'Repair the account'); // ADR 181: after the list, as after any change
     },
     catchUp,
     upToDate: () => count === shownAt,

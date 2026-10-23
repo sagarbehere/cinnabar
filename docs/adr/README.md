@@ -58,7 +58,7 @@
 | [054](054-the-commit-hook-checks-verify-fast.md) | The commit hook checks that `verify:fast` passed on what is committed | accepted; amended by 122; superseded by 134 |
 | [055](055-pinned-targets.md) | A command acts on the target pinned when it was queued | accepted; amended by 177 |
 | [056](056-large-dataset-through-import.md) | The browser gets the large dataset through import | accepted; amended by 060 |
-| [057](057-one-change-signal-one-refresh.md) | One change signal from the adapter, one refresh, repairs in their own job | accepted; amended by 159 |
+| [057](057-one-change-signal-one-refresh.md) | One change signal from the adapter, one refresh, repairs in their own job | accepted; amended by 159, 181 |
 | [058](058-e2e-helpers-by-job-chooser-follows-imports.md) | End-to-end helpers by job; the chooser follows what a spec loads in Node | accepted; superseded by 134 |
 | [059](059-tasks-view-in-core-adapter-interface-trimmed.md) | The `tasks_v` projection lives in core; the adapter interface holds only adapter concerns | accepted; amended by 179 |
 | [060](060-undo-bookkeeping-and-toasts.md) | Undo bookkeeping (R-28): the plan, and the toast's Undo follows the undo history | accepted; amended by 101 |
@@ -160,7 +160,7 @@
 | [156](156-the-chaos-tests-and-the-idle-check.md) | The chaos tests on core and in the browsers; the idle check by hand | accepted |
 | [157](157-one-write-per-value-in-a-step.md) | One write per value in a step, enforced by `Tx` | accepted |
 | [158](158-a-move-in-a-plan-takes-the-new-branchs-values.md) | A move in a view's plan takes the new branch's values; a typed option adds to what a new task shows (R-171, R-172) | accepted |
-| [159](159-the-store-is-built-in-layers-and-starts-as-a-job.md) | The store is built in layers, and starts as the queue's first job (R-145, R-144) | accepted |
+| [159](159-the-store-is-built-in-layers-and-starts-as-a-job.md) | The store is built in layers, and starts as the queue's first job (R-145, R-144) | accepted; amended by 181 |
 | [160](160-device-local-state-has-one-catalogue-of-readers.md) | Device-local state has one catalogue of readers; the relay and the pause are one value (R-142, R-181) | accepted; amended by 167 |
 | [161](161-the-full-run-records-the-coverage-map-when-it-ages.md) | The full run records the coverage map when it is ten commits old (R-194) | accepted |
 | [162](162-the-tests-run-on-the-relay-that-ships.md) | The sync and chaos tests run on the relay that ships (R-196) | accepted |
@@ -182,6 +182,7 @@
 | [178](178-indexes-on-evolu-and-a-browser-benchmark.md) | Indexes on Evolu by id, one index list for both adapters, and a benchmark in the browser | accepted |
 | [179](179-tasks-v-for-known-tasks-and-one-pass-grouping.md) | `tasks_v` for known tasks is built from their own branches, and lists are grouped in one pass | accepted |
 | [180](180-a-new-row-writes-no-empty-content.md) | A row this device creates writes no empty content column; its lifecycle columns are always written | proposed; not to be built (by owner, measured too small a gain) |
+| [181](181-the-list-first-at-start-and-on-refresh.md) | The list first: the start repairs after the first view, and a refresh counts after the rows | accepted |
 
 ## Rules
 

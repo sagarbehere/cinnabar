@@ -1,6 +1,6 @@
 # 057. One change signal from the adapter, one refresh, repairs in their own job
 
-- Status: accepted (by owner, 2026-10-02, in conversation); amended by [159](159-the-store-is-built-in-layers-and-starts-as-a-job.md) (each module's refresh step; no coalescing)
+- Status: accepted (by owner, 2026-10-02, in conversation); amended by [159](159-the-store-is-built-in-layers-and-starts-as-a-job.md) (each module's refresh step; no coalescing); amended by ADR 181 (the start's repairs run in the job after it)
 - Date: 2026-10-02
 - Amends: ADR 053 (what follows a command inside its job: the refresh is started by the change signal, not by the command)
 

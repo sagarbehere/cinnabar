@@ -1,6 +1,6 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
-import { createContext, createDefaultRegistry, startAccount, repairToast, type MaintenanceReport, maintenance, shortcutSheet, UndoStack, renameDevice, NOTHING_LOADED, COLLAPSED, DEVICE_LABEL, readLocal, type Clock, type Schema, type DeviceActions, type UiActions, type KeyPlatform } from '@cinnabar/core';
+import { createContext, createDefaultRegistry, seedNewAccount, repairToast, type MaintenanceReport, maintenance, shortcutSheet, UndoStack, renameDevice, NOTHING_LOADED, COLLAPSED, DEVICE_LABEL, readLocal, type Clock, type Schema, type DeviceActions, type UiActions, type KeyPlatform } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
 import { StorageWriteError, type LocalState, type StorageFault } from '@cinnabar/storage/adapter';
 import {
@@ -230,8 +230,8 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- start-up: the queue's first job (ADR 159 decision 4)
 
   const started = enqueueOrThrow(async () => {
-    showRepairs(await startAccount(core, { created: o.newAccount })); // ADR 083, ADR 057: seeds only a new account; repairs at start and after each change (`changes`), never in a refresh
-    o.storage.onChange(changes.changed); // after start's own writes; a change from here on is shown by the catch-up behind this job
+    if (o.newAccount) await seedNewAccount(core); // ADR 083: seeds only a new account
+    changes.start((l) => o.storage.onChange(l)); // after start's own writes; ADR 181: the repairs as the job after this one, the list shown first
     await keeping.start(); // [UI-40] a joined account's note, and what the browser says
     await refresh();
   }, 'Open the account');

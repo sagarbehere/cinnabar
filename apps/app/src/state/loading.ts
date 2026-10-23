@@ -160,9 +160,10 @@ export function createLoading(d: LoadingDeps) {
     state.views = await loadViews(d.core);
     state.groups = await loadSidebarGroups(d.core);
     await settleView();
-    state.counts = await viewCounts(d.core, d.schema.value, state.views); // every view's count: the sidebar shows some ([VIEW-15]), the header any ([UI-04], R-12)
     await outline.loadOutline();
     await reloadRows();
+    // ADR 181: after the list, so it is drawn first; every view's count: the sidebar shows some ([VIEW-15]), the header any ([UI-04], R-12)
+    state.counts = await viewCounts(d.core, d.schema.value, state.views);
     for (const step of steps) await step();
   }
 

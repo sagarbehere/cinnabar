@@ -54,7 +54,7 @@ export { UndoStack } from './commands/undo';
 export { type Clock, clockOnDay, dayOf, dayStartIn, deviceClock, localIsoDate, localTimeOfDay, systemClock } from './clock';
 export { type CoreContext, CoreError, createContext } from './context';
 export { builtinViewId } from './ids';
-export { maintenance, type MaintenanceReport, repairToast, startAccount } from './maintenance';
+export { maintenance, type MaintenanceReport, repairToast } from './maintenance';
 export { taskFooterText, updatedByText } from './updated-by';
 export { DEVICE_LABEL, deviceLabel, isIosSafari, keyPlatform, platformName, type KeyPlatform, type PlatformName, renameDevice } from './device';
 export { connectionFor, readSync, relayProblem, setRelay, setSyncPaused } from './relay';
@@ -103,6 +103,7 @@ export {
   viewNeedsRepair,
   viewProblems,
   builtinSeedOf,
+  seedNewAccount,
 } from './views';
 export { isDropTarget, matchingIds } from './into-view';
 export { dropRuleSamples, viewRuleCheck, type ViewRuleCheck } from './rule-check';

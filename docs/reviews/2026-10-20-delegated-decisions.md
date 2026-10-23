@@ -308,3 +308,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** the owner chose to leave a new row's empty content columns unwritten, keeping its lifecycle columns, and to show the import's progress anyway. Open: where the rule lives, what counts as a lifecycle column, how it is proved, and what if it saves little.
 - **Picked:** `Tx.changed`, the one owner of what a write sends; `COLUMN_GROUPS` as the lifecycle columns; two-replica tests of the three cases ADR 180 names, a unit test of `Tx`; measured first, back to the owner if the browser's import falls by less than a quarter.
 - **Why:** one owner means every new row gets it, not only the import's; `COLUMN_GROUPS` is already the list of columns that must move together, so a second list would drift; the threshold keeps a semantic change from being made for a gain nobody would notice.
+
+## D48. ADR 181: what comes before the list at start and on refresh
+
+- **Question:** the start at 10,000 tasks spends about 240 ms on repairs and 107 ms on the sidebar's counts before it draws the list. Move them after it, or make them cheaper?
+- **Picked:** after it: the repairs as the job right after the start, the counts last in each refresh.
+- **Why:** both are correct one step later (every reader tolerates what a repair fixes, §4 rule 3; the numbers lag by about 0.1 s), it is two lines in two owners, and making the repairs cheaper is a separate question for each repair.

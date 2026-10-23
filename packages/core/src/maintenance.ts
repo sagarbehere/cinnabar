@@ -100,7 +100,8 @@ export function repairToast(report: MaintenanceReport): string | null {
 /**
  * [VIEW-02] What a device does when it opens an account: a new one gets its built-in views, once
  * (ADR 083); then the repairs, as after any change (ADR 057). An account opened or restored is
- * never seeded, so a device that hasn't synced yet writes nothing over the account's own rows.
+ * never seeded, so a device that hasn't synced yet writes nothing over the account's own rows. The app runs the two in
+ * two jobs, the list shown between them (ADR 181: `seedNewAccount` in its start, `maintenance` in the job after).
  */
 export async function startAccount(ctx: CoreContext, o: { created: boolean }): Promise<MaintenanceReport> {
   if (o.created) await seedNewAccount(ctx);
