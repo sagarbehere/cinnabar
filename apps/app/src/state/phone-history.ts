@@ -38,8 +38,8 @@ export interface BackDeps {
   /** [UI-67] Leaves the view editor, asking first when it has changes. */
   leaveEditor: (go: LeaveTo) => Promise<void> | void;
   showViews: () => void;
-  /** The side pane's owner (`panes.ts`): a task's "⋯" menu goes with its screen. */
-  paneShown: () => boolean;
+  /** Whether a task's screen is shown (the side pane's owner, `panes.ts`, says): its "⋯" menu goes with it. */
+  taskShown: () => boolean;
 }
 
 export function createBack(d: BackDeps) {
@@ -91,9 +91,9 @@ export function createBack(d: BackDeps) {
       }, 'Back');
     }
   });
-  // [UI-84] a task's screen gone while its "⋯" menu was open (a sync removed the task, the pane closed): the menu goes
-  // with it, whatever its component said or didn't as it went (review F1 of bd4ca3e)
-  watch(d.paneShown, (shown) => {
+  // [UI-84] a task's screen gone while its "⋯" menu was open (a sync removed the task, the pane closed or became another):
+  // the menu goes with it, whatever its component said or didn't as it went (review F1 of bd4ca3e, F8 of 0e36e30)
+  watch(d.taskShown, (shown) => {
     if (!shown) state.menu = null;
   });
   watch(() => backDepth(state), syncHistory);

@@ -36,6 +36,9 @@
   --heading-h: 52px; /* a group's heading in the task list (TaskList's virtualizer reads it too) */
   --sidebar-w: 248px; /* [UI-03] */
   --hit-min: 44px; /* [UI-32] the least a finger presses, on the phone: a control's press area, if not its drawing */
+  --row-h-phone: 46px; /* [UI-24] a row on the phone */
+  --indent-phone: 16px; /* [UI-24] a level on the phone: depth 8 at the desktop's 28px would take 224px of a 390px screen (ADR 172) */
+  --field-text-min: 16px; /* [UI-32] a field's text on the phone, at least: below it iOS zooms in when the field takes the focus */
   --phone-max-width: 600px; /* ADR 172 decision 1: narrower than this is the phone's arrangement */
   --phone-max-height: 500px; /* …and shorter than this with a coarse pointer: a phone turned sideways */
   --pane-w: 408px; /* [UI-05] a side pane: a task's details, several tasks', a help page */
@@ -54,7 +57,8 @@
   --type-7: 18px;
   --type-8: 26px;
   --type-9: 34px;
-  --type-10: 38px;
+  --type-10: 36px; /* [UI-24] the phone's screen title (the mock's) */
+  --type-11: 38px;
   --round-1: 3px;
   --round-2: 4px;
   --round-3: 8px;
@@ -74,7 +78,7 @@
   --text-heading: var(--type-7); /* a group's heading in the task list */
   --text-pane-title: var(--type-8); /* a side pane's title ([UI-05] 26px) */
   --text-panel-title: var(--type-9); /* a Settings panel's title, the view editor's name */
-  --text-screen-title: var(--type-10); /* a screen's title ([UI-04] 38px) */
+  --text-screen-title: var(--type-11); /* a screen's title ([UI-04] 38px; 36px on the phone, [UI-24]) */
 
   /* Radii by role, each a step (ADR 111). A circle is 50%. */
   --radius-join: var(--round-1); /* [UI-54] where two selected rows meet */
@@ -106,6 +110,17 @@
   --indent: 28px;
   --completion-min-width: 220px; /* [CMD-43] the completion list; its widest is the room `listPlacement` keeps (R-123) */
   --completion-max-width: 320px;
+}
+
+/* [UI-24] ADR 172 decision 4: the phone's arrangement (the root marked by `apps/app/src/arrangement.ts`) takes the phone's sizes. */
+[data-arrangement='phone'] {
+  --row-h: var(--row-h-phone);
+  --indent: var(--indent-phone);
+  --text-screen-title: var(--type-10);
+
+  /* [UI-32] the roles fields take their text from, never under --field-text-min there */
+  --text-ui: max(var(--type-5), var(--field-text-min));
+  --text-body: max(var(--type-6), var(--field-text-min));
 }
 
 [data-theme='dark'] {

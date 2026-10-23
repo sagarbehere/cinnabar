@@ -166,7 +166,7 @@ export async function createAppStore(o: AppOptions) {
   const { leaveEditor, openFromSidebar, onViewContext, editorLeave, openViewEditor, saveView, chipOptions, editorSession, ui: editorUi } = createEditor({
     state, core, schema, enqueue, runThenNow, closeScreen, showScreen, toList, openView, showProblem, onRefresh,
   });
-  const { showViews, phoneTop, goBack, menuShown } = createPhoneStack({ state, toList, arrangement: o.arrangement, paneShown, back: { host: o.history, post, closeScreen, afterClose, leaveEditor } }); // [UI-83] [UI-87] ADR 172
+  const { showViews, phoneTop, goBack, menuShown } = createPhoneStack({ state, toList, arrangement: o.arrangement, paneShown, back: { host: o.history, post, closeScreen, afterClose, leaveEditor, taskShown: () => pane.value?.kind === 'detail' } }); // [UI-83] [UI-87] ADR 172
   // [UI-59] [UI-66] ADR 030 (`state/quick-filter.ts`)
   const { quick, open: openQuickFilter, focusRequests: quickFocus, showTag } = createQuickFilter({
     state, core, schema, enqueue, loadOutline, toList, openView,

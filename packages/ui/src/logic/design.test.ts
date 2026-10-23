@@ -131,11 +131,12 @@ describe('design tokens', () => {
     expect(rawColours('<template><a href="#top" /></template>', 'x.vue')).toEqual([]);
   });
 
-  it('[UI-01] every size and radius role is a step of the scale, and the type steps are whole pixels, ascending (ADR 111)', () => {
+  it('[UI-01] [UI-32] every size and radius role is a step of the scale (a field’s on the phone with its floor), and the type steps are whole pixels, ascending (ADR 111)', () => {
     const declared = [...readFileSync(new URL('../../tokens.css', import.meta.url), 'utf8').matchAll(/^\s*--([a-z0-9-]+):\s*([^;]+);/gm)].map((m) => [m[1]!, m[2]!.trim()] as const);
     const roles = (prefix: string) => declared.filter(([name]) => name.startsWith(prefix));
     expect(roles('text-').length).toBeGreaterThan(0);
-    expect(roles('text-').filter(([, value]) => !/^var\(--type-\d+\)$/.test(value))).toEqual([]);
+    // [UI-32] the one other form: a step with the phone's floor for a field's text, `max(<step>, var(--field-text-min))`
+    expect(roles('text-').filter(([, value]) => !/^(var\(--type-\d+\)|max\(var\(--type-\d+\), var\(--field-text-min\)\))$/.test(value))).toEqual([]);
     expect(roles('radius-').length).toBeGreaterThan(0);
     expect(roles('radius-').filter(([, value]) => !/^var\(--round-(\d+|pill)\)$/.test(value))).toEqual([]);
     const steps = roles('type-').sort(([a], [b]) => Number(a.slice(5)) - Number(b.slice(5))).map(([, value]) => value);

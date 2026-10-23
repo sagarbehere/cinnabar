@@ -5,7 +5,7 @@
 
 ## Context
 
-The type scale is fixed (`--type-1`…`--type-10` in `packages/ui/tokens.css`, 10–38px; a task's title 15px, a row 38px tall). On the owner's iPhone the titles read small, and some people want larger text on the desktop too. The owner asked for a text-size setting, kept per device (first as four steps, then as a number set with a slider), and for larger text by default on every device, the phone's task titles about 17px (2026-10-23). iOS has its own text size (Dynamic Type), which a web page can read only in Apple's webviews, through `font: -apple-system-body`.
+The type scale is fixed (`--type-1`…`--type-11` in `packages/ui/tokens.css`, 10–38px; a task's title 15px, a row 38px tall). On the owner's iPhone the titles read small, and some people want larger text on the desktop too. The owner asked for a text-size setting, kept per device (first as four steps, then as a number set with a slider), and for larger text by default on every device, the phone's task titles about 17px (2026-10-23). iOS has its own text size (Dynamic Type), which a web page can read only in Apple's webviews, through `font: -apple-system-body`.
 
 ## Decision
 

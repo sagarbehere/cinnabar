@@ -141,6 +141,11 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     await store.run('pane.close'); // the menu's component goes without saying so
     await settle();
     expect([store.state.menu, history.depth()]).toEqual([null, 1]);
+    await store.run('detail.open');
+    store.menuShown('task', true);
+    await store.run('help.filterSyntax'); // the pane becomes Help's: no task's screen, so no menu (review F8 of 0e36e30)
+    await settle();
+    expect(store.state.menu).toBeNull();
   });
 
   it('[UI-87] a reload’s entries left over are gone back over; the desktop keeps none', async () => {

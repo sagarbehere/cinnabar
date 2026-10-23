@@ -49,3 +49,33 @@ test('@phone [UI-87] [UI-84] the browser’s back closes a task’s screen, then
   await expect(sidebar(page)).toBeVisible();
   await expect(screenTitle(page)).toBeHidden();
 });
+
+// [UI-24] ADR 172 decision 4: the phone's sizes, measured as drawn: a row at least 46px tall, 16px a level, the title at 36px.
+test('@phone [UI-24] the phone’s sizes: rows, the indent and the title', async ({ app: page }) => {
+  const indent = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--indent').trim());
+  const title = await screenTitle(page).evaluate((el) => getComputedStyle(el).fontSize);
+  expect([indent, title]).toEqual(['16px', '36px']);
+  const box = await row(page, 'Send invoice').boundingBox();
+  expect(box?.height).toBeGreaterThanOrEqual(46);
+});
+
+// [UI-32] Text in a field is at least 16px on the phone, or iOS zooms in when the field takes the focus: every field of
+// the list, a task's screen, the entry row, the quick filter, the palette and Settings, as drawn.
+test('@phone [UI-32] no field’s text is under 16px', async ({ app: page }) => {
+  const small: string[] = [];
+  const measure = async (where: string) => {
+    const sizes = await page.evaluate(() => [...document.querySelectorAll('input, textarea, select')].map((el) => ({ el: `${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`, px: parseFloat(getComputedStyle(el).fontSize) })));
+    expect(sizes.length, where).toBeGreaterThan(0);
+    small.push(...sizes.filter((s) => s.px < 16).map((s) => `${where}: ${s.el} ${s.px}px`));
+  };
+  await row(page, 'Send invoice').tap();
+  await page.keyboard.press('Space');
+  await measure('a task’s screen');
+  await page.keyboard.press('Escape');
+  for (const [key, where] of [['n', 'the entry row'], ['f', 'the quick filter'], ['Meta+k', 'the palette'], ['Meta+,', 'Settings']] as const) {
+    await page.keyboard.press(key);
+    await measure(where);
+    await page.keyboard.press('Escape');
+  }
+  expect(small).toEqual([]);
+});
