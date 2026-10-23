@@ -10,14 +10,15 @@ import { NEVER_MS, windowTimers } from '../logic/timing';
 import type { BareCommandId } from '@cinnabar/core';
 import type { MenuItem } from '../logic/menu';
 
-const props = defineProps<{
+// `open` defaults to undefined, not false: Vue reads an omitted boolean prop as false, which would close every menu that has no owner
+const props = withDefaults(defineProps<{
   /** The menu's accessible name ("Task actions"). */
   label: string;
   /** Its items, in order; none: right-clicking opens nothing. */
   items: readonly MenuItem[];
   /** [UI-87] D67: false when its owner (the store's `menu`) has closed it, as Back does; left out, the menu keeps its own state. */
   open?: boolean | undefined;
-}>();
+}>(), { open: undefined });
 const emit = defineEmits<{
   /** A command was chosen, by id. */
   select: [id: BareCommandId];
