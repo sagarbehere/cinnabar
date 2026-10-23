@@ -21,7 +21,7 @@ Ids continue from [2026-10-22-scoped-review-2.md](2026-10-22-scoped-review-2.md)
 ## Findings
 
 #### R-241 Naming the value note's status region replaced the field's accessible description with "Value note"
-- **Status:** open
+- **Status:** fixed (the commit that names R-241)
 - **Severity:** debt (a screen-reader regression, in a commit that says "behaviour unchanged").
 - **Evidence:**
   - `packages/ui/src/components/PropertyEditor.vue:83`: an invalid field is described by the note (`:aria-describedby="invalid ? noteId : undefined"`).

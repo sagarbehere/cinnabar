@@ -44,6 +44,7 @@ test('[PROP-20] the detail pane keeps text that isn’t a duration, says so, and
   await field.fill('soon');
   await field.press('Enter');
   await expect(taskPane(page).getByText('Not a duration: 15m, 1h 30m…')).toBeVisible();
+  await expect(field).toHaveAccessibleDescription('Not a duration: 15m, 1h 30m…'); // the note's words, not a name of the note's own (R-241)
   await expect(field).toHaveValue('soon');
   expect(await estimate(page)).toBe(30);
   await field.fill('2 hours');
