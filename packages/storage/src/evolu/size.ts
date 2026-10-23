@@ -16,3 +16,25 @@ export function changeBytes(table: string, values: Row): number {
   encodeDbChange(buffer, { timestamp: createTimestamp(), change: DbChange.orThrow({ table, id: MEASURED_ID, values: measured, isInsert: true, isDelete: null }) });
   return buffer.getLength();
 }
+
+/**
+ * B-52: at least `changeBytes`, without encoding: what a change could take if every UTF-16 unit of its text took 4 bytes and
+ * every value 16 more (UTF-8 takes at most 3 a unit; MessagePack, for JSON text, at most 3 a unit too, a float's 9 bytes
+ * needing 3 characters such as `1.5`), with 64 bytes for its version, timestamp, flags, id and lengths. Held to the encoder
+ * by a property test (`size.test.ts`).
+ */
+export function changeBytesAtMost(table: string, values: Row): number {
+  let bytes = 64 + 4 * table.length;
+  for (const [column, value] of Object.entries(values)) bytes += 16 + 4 * column.length + 16 + (typeof value === 'string' ? 4 * value.length : 0);
+  return bytes;
+}
+
+/**
+ * [SYNC-02] The bytes of a change over `MAX_CHANGE_BYTES`, or `null` for one within it: encoded only when the bound can't
+ * tell (B-52: encoding every change of a 10,000-task import took about 0.6 s in Node).
+ */
+export function changeOverLimit(table: string, values: Row): number | null {
+  if (changeBytesAtMost(table, values) <= MAX_CHANGE_BYTES) return null;
+  const bytes = changeBytes(table, values);
+  return bytes > MAX_CHANGE_BYTES ? bytes : null;
+}
