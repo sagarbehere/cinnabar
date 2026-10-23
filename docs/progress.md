@@ -20,8 +20,8 @@ _Last updated: 2026-10-23, the fifty-fourth session._
 
 The owner (2026-10-23): "all queries to the database must be without any egregious slowdowns", "near instantaneous" (about 100 ms). In order:
 
-1. **B-57** (the owner, 2026-10-23: the import refuses a file holding one task's value, tag or option twice): spec done, build next. ADR 180 not to be built; B-54: the check stays in the full run.
-2. **B-51 / B-55, a view and a keystroke under 100 ms:** keep the tree over every task between reads until the data changes (or build it once per change), then point [UI-37]'s budget at `displayOutline` and delete `queryOutline` (B-55). The floor today: about 43 ms native per read.
+1. ~~B-57~~ done (ff79051): an import refuses a value, tag or option a task would hold twice ([EXP-09]). ADR 180 not to be built; B-54 stays full-run only.
+2. **B-51 / B-55:** views at 0.07–0.17 s; filtering in memory set aside (B-51). Next only after the owner's iPhone retest.
 3. **The start (0.83 s):** repairs 140 ms on Evolu (a dozen whole-table queries), the schema 45, the counts 53; the rest is loading the page and Evolu's worker. **Scrolling** on the iPhone: its row loads now read only their tasks (ADR 179); measure it.
 4. **B-49** ("Importing N tasks…", spec first) and **B-52** (profile Evolu's cost per row). Then ADR 176 (erase this device's data: spec IDs, then the build; stop and ask if the old database's files can't be deleted safely).
 5. **The phone's shell and screens** (ADR 172, R-204's order); OQ-26 before the sheet; ADR 175's measurement before the lifecycle.
