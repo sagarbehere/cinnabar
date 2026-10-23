@@ -302,3 +302,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** a view's open still takes 116–377 ms at 10,000 tasks; the owner wants no perceptible delay. The profile shows a quadratic grouping (157 ms) and a whole-tree walk to read 60 rows. Fix the read of known tasks with a second form of `tasks_v`, or cache the whole tree?
 - **Picked:** one `groupBy` and a signature against the copying form; a second form of `tasks_v` that walks up from the wanted tasks, proved equal to the whole projection by a property test on both adapters.
 - **Why:** a cache of the tree must be invalidated on every write and every sync, and Evolu gives no place to keep it but the main thread's memory; the upward walk is plain SQL, costs only the wanted tasks' depth, and changes no value, which the property test shows on loops, deleted parents and depth past the limit.
+
+## D47. ADR 180's details: a new row's empty columns
+
+- **Question:** the owner chose to leave a new row's empty content columns unwritten, keeping its lifecycle columns, and to show the import's progress anyway. Open: where the rule lives, what counts as a lifecycle column, how it is proved, and what if it saves little.
+- **Picked:** `Tx.changed`, the one owner of what a write sends; `COLUMN_GROUPS` as the lifecycle columns; two-replica tests of the three cases ADR 180 names, a unit test of `Tx`; measured first, back to the owner if the browser's import falls by less than a quarter.
+- **Why:** one owner means every new row gets it, not only the import's; `COLUMN_GROUPS` is already the list of columns that must move together, so a second list would drift; the threshold keeps a semantic change from being made for a gain nobody would notice.

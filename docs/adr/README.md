@@ -181,6 +181,7 @@
 | [177](177-a-slow-job-holds-the-queue.md) | A slow job holds the queue: no watchdog releases it, and slowness is never a storage fault | accepted |
 | [178](178-indexes-on-evolu-and-a-browser-benchmark.md) | Indexes on Evolu by id, one index list for both adapters, and a benchmark in the browser | accepted |
 | [179](179-tasks-v-for-known-tasks-and-one-pass-grouping.md) | `tasks_v` for known tasks is built from their own branches, and lists are grouped in one pass | accepted |
+| [180](180-a-new-row-writes-no-empty-content.md) | A row this device creates writes no empty content column; its lifecycle columns are always written | proposed (not built: measured too small a gain) |
 
 ## Rules
 
