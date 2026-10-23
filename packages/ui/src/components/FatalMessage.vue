@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // [UI-73] The window's only content when there is no database to use (ADR 052): what happened, why, and, after an
-// erase that deleted nothing ([CMD-53]), *Reload*, which has the focus. It replaces the app, its commands included.
+// erase that ended in this window ([CMD-53], core's `FATAL_RELOADS`), *Reload*, which has the focus. It replaces the
+// app, its commands included.
 import { onMounted, ref } from 'vue';
 
 defineProps<{ text: string; reason?: string | undefined; reload?: boolean }>();

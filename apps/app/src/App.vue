@@ -3,7 +3,7 @@ import {
   AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, FatalMessage, WorkingDialog, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, keyOfFor, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, SyncDialog, TaskList, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
   bindKeys, browserCamera, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, DOWNLOAD_URL_MS, holdScope, holdWhileShown, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, RUN_COMMAND, startTheme,
 } from '@cinnabar/ui';
-import { BANNER_TEXT, busyShown, deviceLabel, DRAG_KEYS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, keyPlatform, platformName, REMOVE_SYNC_QUESTION, UPDATE_READY } from '@cinnabar/core';
+import { BANNER_TEXT, busyShown, deviceLabel, DRAG_KEYS, FATAL_RELOADS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, keyPlatform, platformName, REMOVE_SYNC_QUESTION, UPDATE_READY } from '@cinnabar/core';
 import { FAULT_LOG } from './fault-log';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
@@ -213,7 +213,7 @@ async function stopDrag(drop: boolean): Promise<void> {
     <div v-if="problems.banner" class="banner" role="alert">{{ BANNER_TEXT.runtime }}</div>
     <div v-if="volatile" class="banner" role="alert">{{ BANNER_TEXT.volatile }}</div>
   </div>
-  <FatalMessage v-if="problems.fatal" :text="FATAL_TEXT[problems.fatal.kind]" :reason="problems.fatal.reason" :reload="problems.fatal.kind === 'erase-failed'" @reload="reload" />
+  <FatalMessage v-if="problems.fatal" :text="FATAL_TEXT[problems.fatal.kind]" :reason="problems.fatal.reason" :reload="FATAL_RELOADS[problems.fatal.kind]" @reload="reload" />
   <!-- [UI-81] The update banner above everything, pushing it down; the shell takes the rest (it hides its overflow, so it shrinks). -->
   <div v-else-if="store" class="frame">
   <UpdateBanner v-if="store.state.update === 'waiting'" :text="UPDATE_READY" />

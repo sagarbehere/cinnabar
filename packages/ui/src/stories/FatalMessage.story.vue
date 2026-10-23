@@ -13,5 +13,8 @@ import ThemePair from './ThemePair.vue';
     <Variant title="another window erasing">
       <ThemePair width="600px"><FatalMessage :text="FATAL_TEXT['erasing-elsewhere']" /></ThemePair>
     </Variant>
+    <Variant title="an erase that couldn't keep its new account">
+      <ThemePair width="600px"><FatalMessage :text="FATAL_TEXT['erase-unfinished']" reason="The Keychain didn’t keep the recovery phrase." reload /></ThemePair>
+    </Variant>
   </Story>
 </template>

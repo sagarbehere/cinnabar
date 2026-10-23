@@ -14,6 +14,12 @@ export const FATAL_TEXT: Record<FatalProblem, string> = {
   'erase-unfinished': 'This device’s data was erased, but its new account couldn’t be kept.', // [CMD-53] D62: with the reason, and *Reload*
 };
 
+/** [UI-73] [CMD-53] Whether the message offers *Reload*: after an erase ended in this window, which let go of its database (D60, D62). */
+export const FATAL_RELOADS: Record<FatalProblem, boolean> = {
+  'cannot-open': false, 'needs-newer-version': false, 'other-version-open': false, 'held-elsewhere': false, 'erasing-elsewhere': false,
+  'erase-failed': true, 'erase-unfinished': true,
+};
+
 /** The banners: a storage error while running, and a browser that gives no lasting storage. */
 export const BANNER_TEXT = {
   runtime: `Something went wrong saving your data. Recent changes may not be saved. Quit and reopen ${APP_DISPLAY_NAME}.`,

@@ -87,7 +87,7 @@ export {
   CREATING_HELP_VIEW,
 } from './creating-help';
 export { narrowed, quickFilterNote, readQuickFilter, tagFilter } from './quick-filter';
-export { BANNER_TEXT, couldNotFinish, FATAL_TEXT, type FatalProblem } from './problems';
+export { BANNER_TEXT, couldNotFinish, FATAL_RELOADS, FATAL_TEXT, type FatalProblem } from './problems';
 export { BUSY_TEXT, busyShown, type BusyState } from './busy';
 export { groupBy } from './group-by';
 export { previewTypeChange, propertyUsage } from './properties';
