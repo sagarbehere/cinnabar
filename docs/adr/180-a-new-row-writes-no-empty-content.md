@@ -1,6 +1,6 @@
 # 180. A row this device creates writes no empty content column; its lifecycle columns are always written
 
-- Status: proposed, not built. The owner chose it (2026-10-23, in conversation: "the refined Option A, while still showing an import progress anyway") on the condition of decision 4, and decision 4's measurement fell short (below): back with the owner, the recommendation being not to build it. Details: D47
+- Status: proposed; not to be built (by owner, 2026-10-23, in conversation: "we won't build ADR 180"), after decision 4's measurement fell short (below). The owner had chosen it on that condition ("the refined Option A, while still showing an import progress anyway"). Details: D47
 - Date: 2026-10-23
 - Would amend: ADR 157 (`Tx` decides what a write to a new row sends)
 

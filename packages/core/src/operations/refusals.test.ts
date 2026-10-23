@@ -83,6 +83,8 @@ const RULES: Record<string, string> = {
   'It has no creation time.': 'DATA-35',
   'It names no option.': 'DATA-40',
   'It is listed twice in the file.': 'EXP-09',
+  'is listed twice in the file.': 'EXP-09',
+  'the tag #': 'EXP-09', // B-57: what a task holds twice
   'This file can’t be imported: it has': 'EXP-09',
   'A property needs a name.': 'DATA-11',
   'Every option needs a label.': 'DATA-11',

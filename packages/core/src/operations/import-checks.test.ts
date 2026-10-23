@@ -64,6 +64,9 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     ['a task listed twice (ADR 157)', (f) => void (f.tables.task as Row[]).push({ ...first(f, 'task'), title: 'Plan the trip' }), 'Task “Plan the trip”: It is listed twice in the file.'],
     ['a tag row listed twice, one deleted (ADR 157)', (f) => void (f.tables.task_tag as Row[]).push({ ...first(f, 'task_tag'), isDeleted: 1 }), 'A row of task_tag ('],
     ['[VIEW-07] a view that isn’t a list', (f) => void ((f.tables.view as Row[]).find((r) => r.name === 'Work')!.layout = 'board'), 'View “Work”: Only the list layout is available for now; board and calendar come later.'],
+    ['a value held twice under two ids (B-57)', (f) => void (f.tables.task_prop as Row[]).push({ ...first(f, 'task_prop'), id: 'second-value' }), 'Task “Plan trip”: its value of “Est” is listed twice in the file.'],
+    ['a tag held twice under two ids (B-57)', (f) => void (f.tables.task_tag as Row[]).push({ ...first(f, 'task_tag'), id: 'second-tag' }), 'Task “Plan trip”: the tag #work is listed twice in the file.'],
+    ['an option held twice under two ids (B-57)', (f) => void (f.tables.task_option as Row[]).push(...['o1', 'o2'].map((id) => ({ id, task_id: String(first(f, 'task').id), property_id: 'p', option_id: 'x', isDeleted: 0 }))), 'Task “Plan trip”: the option “x” of “a property” is listed twice in the file.'],
     ['[TREE-01] a task more than MAX_DEPTH tasks down (Q80)', (f) => void (f.tables.task as Row[]).push(...chainBelow(first(f, 'task'), MAX_DEPTH + 1)), `Task “Level ${MAX_DEPTH + 1}”: ${TOO_DEEP}`],
   ];
   for (const [name, edit, problem] of CASES) {

@@ -48,6 +48,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
+- An import refuses a file in which a task holds the same property's value, the same tag or the same option twice (B-57); every change made in the app gives each one row, so only an edited or damaged file can.
 - Plain buttons have one look everywhere: 36px high (the view editor's Cancel and Save view were 40, Settings → Data and Sync's 34), and 30px in dense rows (the Trash's Restore and Delete forever were 26, the notice above a view's list 28, Settings → Properties' answers). They all sit on the pane's colour (the view editor's Cancel and the Trash's buttons were on the page's), and a button that can't be used now is faded rather than greyed.
 - While syncing, the sync dot in the sidebar's footer is a ring with a dot in it, so it differs from *Synced*'s filled dot by shape, not colour alone.
 - In a view sorted by a field (the Inbox, Upcoming, the Logbook), Tab indents a task under the task shown above it, and several tasks indented, outdented, moved or dragged keep the order the list shows; a task the view hides is never chosen. Before, both followed the order of a manual sort.

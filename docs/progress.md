@@ -20,7 +20,7 @@ _Last updated: 2026-10-23, the fifty-fourth session._
 
 The owner (2026-10-23): "all queries to the database must be without any egregious slowdowns", "near instantaneous" (about 100 ms). In order:
 
-1. **The owner's answers:** ADR 180 (recommended: not built); B-57 (two values for one task and property: refuse the file, or repair); B-54 (`no-floating-promises` full-run only, or cheap on staged files).
+1. **B-57** (the owner, 2026-10-23: the import refuses a file holding one task's value, tag or option twice): spec done, build next. ADR 180 not to be built; B-54: the check stays in the full run.
 2. **B-51 / B-55, a view and a keystroke under 100 ms:** keep the tree over every task between reads until the data changes (or build it once per change), then point [UI-37]'s budget at `displayOutline` and delete `queryOutline` (B-55). The floor today: about 43 ms native per read.
 3. **The start (0.83 s):** repairs 140 ms on Evolu (a dozen whole-table queries), the schema 45, the counts 53; the rest is loading the page and Evolu's worker. **Scrolling** on the iPhone: its row loads now read only their tasks (ADR 179); measure it.
 4. **B-49** ("Importing N tasks…", spec first) and **B-52** (profile Evolu's cost per row). Then ADR 176 (erase this device's data: spec IDs, then the build; stop and ask if the old database's files can't be deleted safely).

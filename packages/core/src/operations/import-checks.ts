@@ -16,6 +16,7 @@ import { propertyDefProblem } from './properties';
 import { settingProblem } from '../settings';
 import { groupNameProblem, viewShapeProblem } from './views';
 import { readViewJson, VIEW_JSON_COLUMNS } from '../views';
+import { groupBy } from '../group-by';
 
 /** How many problems the message names; the rest are counted. */
 const NAMED = 3;
@@ -109,7 +110,7 @@ export function importProblems(file: ExportFile, properties: readonly PropertyDe
   const view: FileView = { rows, title: (id) => titles.get(String(id)) ?? 'a task', property: (id) => defs.get(String(id)) };
   const fileTree = () => rows('task').filter((r) => isLiveRow('task', r)).map(treeTask);
   const deep = (table: TableName) => (table === 'task' ? nestedTooDeep(tree ?? { before: [], after: fileTree() }) : []);
-  return tables.flatMap((table) => [...listedTwice(file, table, titles), ...deep(table), ...rows(table).flatMap((r) => CHECKS[table]?.(r, view) ?? [])]);
+  return tables.flatMap((table) => [...listedTwice(file, table, titles), ...heldTwice(table, view), ...deep(table), ...rows(table).flatMap((r) => CHECKS[table]?.(r, view) ?? [])]);
 }
 
 /** [TREE-01] Each live task the import would put more than MAX_DEPTH tasks down (one already that deep before it isn't the file's), as no move or new subtask here would make it (Q80). */
@@ -125,6 +126,30 @@ function listedTwice(file: ExportFile, table: TableName, titles: ReadonlyMap<str
   const twice = new Set<string>();
   for (const r of (file.tables[table] ?? []) as Row[]) (seen.has(String(r.id)) ? twice : seen).add(String(r.id));
   return [...twice].map((id) => `${table === 'task' ? `Task “${titles.get(id) ?? ''}”` : `A row of ${table} (${id})`}: It is listed twice in the file.`);
+}
+
+/** What makes a row of a task's value, tag or option the same as another, and how a refusal names it (B-57). */
+const HELD: Partial<Record<TableName, { key: (r: Row) => string; what: (r: Row, view: FileView) => string }>> = {
+  task_prop: { key: (r) => `${String(r.property_id)}`, what: (r, v) => `its value of “${v.property(r.property_id)?.name ?? 'a property'}”` },
+  task_tag: { key: (r) => `${String(r.tag)}`, what: (r) => `the tag #${String(r.tag)}` },
+  task_option: {
+    key: (r) => `${String(r.property_id)}:${String(r.option_id)}`,
+    what: (r, v) => {
+      const p = v.property(r.property_id);
+      return `the option “${p?.options.find((o) => o.id === r.option_id)?.label ?? String(r.option_id)}” of “${p?.name ?? 'a property'}”`;
+    },
+  },
+};
+
+/**
+ * [EXP-09] B-57: each live value, tag or option a task holds twice under two ids. Every write gives each its own id
+ * (`taskPropId` and its siblings), so only a file can hold two, and the readers would show one or both (R-246).
+ */
+function heldTwice(table: TableName, view: FileView): string[] {
+  const held = HELD[table];
+  if (!held) return [];
+  const twice = [...groupBy(view.rows(table), (r) => `${String(r.task_id)}|${held.key(r)}`)].filter(([, rs]) => rs.length > 1);
+  return twice.map(([, [r]]) => `Task “${view.title(r!.task_id)}”: ${held.what(r!, view)} is listed twice in the file.`);
 }
 
 /** [EXP-09] What a refused import says: how many problems, the first few, and that nothing was imported. */
