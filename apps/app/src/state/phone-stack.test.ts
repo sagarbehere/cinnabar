@@ -19,13 +19,46 @@ describe('the phone’s stack (ADR 172)', () => {
     expect(store.phoneTop.value).toBe('main');
   });
 
-  it('[UI-84] [UI-87] a task’s screen over the list, and Settings over whatever it was opened from; Show views leaves both', async () => {
+  it('[UI-84] a task’s screen over the list: the side pane’s, as its owner says, so Help’s pane shows too; closing it goes back', async () => {
     const { store } = await phoneStore();
-    await store.run('settings.open');
+    await store.run('task.new', { title: 'Plan trip' });
+    await store.run('detail.open');
+    expect(store.phoneTop.value).toBe('detail');
+    await store.run('detail.close');
     expect(store.phoneTop.value).toBe('main');
-    expect(store.state.screen).toBe('settings');
+    await store.run('help.filterSyntax');
+    expect(store.phoneTop.value).toBe('detail');
+  });
+
+  it('[UI-87] Settings over the screen it was opened from: from the views screen, closing it shows the views again', async () => {
+    const { store } = await phoneStore();
+    await store.run('view.showViews');
+    await store.run('settings.open');
+    expect([store.phoneTop.value, store.state.screen]).toEqual(['main', 'settings']);
+    await store.closeScreen();
+    expect(store.phoneTop.value).toBe('views');
+    await store.run('settings.open');
     await store.run('view.showViews');
     expect([store.phoneTop.value, store.state.screen]).toEqual(['views', 'list']);
+  });
+
+  it('[UI-83] a command from the views screen that opens something of the list’s brings the list forward: New task, the quick filter (review F2 of f58b171)', async () => {
+    const { store } = await phoneStore();
+    await store.run('view.showViews');
+    await store.run('task.new');
+    expect([store.phoneTop.value, store.state.entry !== null]).toEqual(['main', true]);
+    await store.run('view.showViews');
+    await store.run('view.quickFilter');
+    expect(store.phoneTop.value).toBe('main');
+  });
+
+  it('[UI-67] [UI-83] Show views from the palette, over the view editor with unsaved changes, asks first (review F1 of f58b171)', async () => {
+    const { store } = await phoneStore();
+    await store.run('view.edit');
+    store.editorSession.value!.setName('Capture');
+    await store.run('palette.open');
+    await store.onPick({ kind: 'command', id: 'view.showViews' });
+    expect([store.state.screen, store.state.editor?.leaving ? 'asking' : null]).toEqual(['editor', 'asking']);
   });
 
   it('[UI-24] the desktop has no stack; a window that becomes a phone’s has one, and back', async () => {

@@ -120,7 +120,6 @@ export async function createAppStore(o: AppOptions) {
   });
   const tagNames = computed(() => state.tags.map((u) => u.tag));
   const { showScreen, toList, closeScreen, openTrash, openHelp, moveInTrash, trashRows, trashActions } = createScreens({ state, core, post, onRefresh });
-  const { showViews, phoneTop } = createPhoneStack({ state, toList, arrangement: o.arrangement }); // [UI-83] ADR 172
   // [SYNC-03] ADR 057: the storage's change signal is the one trigger for a refresh (`changes.ts`), subscribed at start.
   const changes = trackChanges({ post, refresh, maintenance: async () => showRepairs(await maintenance(core)) });
   /** [CMD-45] The views as the sidebar shows them, and a view's ⌘1–9 key; [UI-04] [VIEW-17] the sidebar, the list's header and the notice above it. */
@@ -137,6 +136,7 @@ export async function createAppStore(o: AppOptions) {
   });
   // [UI-51] [CMD-50] (`state/panes.ts`)
   const { pane, paneShown, actions: paneActions } = createPanes({ state, schema, clock: o.clock, detailTask, selectedRows });
+  const { showViews, phoneTop } = createPhoneStack({ state, toList, arrangement: o.arrangement, paneShown }); // [UI-83] ADR 172
 
   // ---------------------------------------------------------------- commands; what they reach above them is connected below (ADR 159 decision 2)
 

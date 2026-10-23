@@ -48,7 +48,7 @@ describe('two replicas (the sync harness)', () => {
     try {
       await new Promise((resolve) => client.once('open', resolve));
       client.send(new Uint8Array([1, 2, 3]), { binary: true });
-      await vi.waitFor(() => expect(sync.relay.hasErrors()).toBe(true)); // read: else settled() could see the relay quiet before the frame arrived
+      await vi.waitFor(() => expect(sync.relay.hasErrors()).toBe(true)); // the frame read first: else settled() could see the relay quiet before the frame arrived
       await expect(sync.settled()).rejects.toThrow(/The relay reported: relay: invalid protocol request/);
     } finally {
       client.close();

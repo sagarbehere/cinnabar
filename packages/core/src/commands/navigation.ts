@@ -20,7 +20,7 @@ export function addPaneCommands(add: Add): void {
   add(stays(keyOnly(uiCommand('detail.close', 'Close, or clear the selection', [{ keys: 'Escape' }], (ctx) => ui(ctx).closeDetail()))));
   add(onlyWhen((ctx) => ctx.pane === true, uiCommand('pane.close', 'Close side pane', undefined, (ctx) => ui(ctx).closePane()))); // [CMD-50] the panes' ×: the pane only
   // [UI-83] [UI-87] ADR 172: on the phone, back from a view's list to the views screen (its header's "‹ Views")
-  add(onlyWhen((ctx) => ctx.phone === true, stays(uiCommand('view.showViews', 'Show views', undefined, (ctx) => ui(ctx).showViews()))));
+  add(onlyWhen((ctx) => ctx.phone === true, goes(uiCommand('view.showViews', 'Show views', undefined, (ctx) => ui(ctx).showViews())))); // it leaves the list and any screen: an editor with changes asks first ([UI-67])
 }
 
 /** → ←: expand and collapse. */
