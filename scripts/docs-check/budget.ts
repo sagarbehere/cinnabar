@@ -36,6 +36,6 @@ export function referenceProblems(textOf: (path: string) => string, o: { files: 
   return o.references.filter((r) => !o.files.some((p) => textOf(p).includes(`\`${r}\``))).map((r) => `${r} is named by no file of the reading set: say there when to open it (ADR 134)`);
 }
 
-/** The documents docs:check holds whole to the repo's paths (ADR 134): the reading set, the runbooks, the backlog and the
- * reviewer's checklist; `docs/architecture.md` is checked first (`checkedText`), and the owner map on its own (`owners.ts`). */
-export const WHOLE_DOCS: readonly string[] = [...READING_SET.filter((p) => p !== 'docs/architecture.md'), 'docs/runbooks.md', 'docs/backlog.md', 'docs/reviews/commit-review.md'];
+/** The documents docs:check holds whole to the repo's paths (ADR 134): the reading set, the owner map (its entry points also by
+ * `owners.ts`), the runbooks, the backlog and the reviewer's checklist; `docs/architecture.md` is checked first (`checkedText`). */
+export const WHOLE_DOCS: readonly string[] = [...READING_SET.filter((p) => p !== 'docs/architecture.md'), 'docs/owners.md', 'docs/runbooks.md', 'docs/backlog.md', 'docs/reviews/commit-review.md'];

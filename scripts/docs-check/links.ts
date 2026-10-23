@@ -1,6 +1,6 @@
 // docs:check's rules for links in the docs (Q64, ADR 133): an ADR that amends or supersedes another is named back in
 // that ADR's Status line and its index row (docs/adr/README.md's "Links both ways"), and a backticked repo path in the
-// owner map or an accepted ADR's "Where this lives" exists. Pure: the entry point reads the files and prints.
+// reading set, the runbooks, the owner map or an accepted ADR's "Where this lives" exists. Pure: the entry point reads the files and prints.
 
 /** An ADR as docs:check reads it: its number, its Status line, the ADRs its header says it changes, and its text. */
 export interface AdrDoc {
@@ -127,8 +127,8 @@ export function repoPaths(text: string): string[] {
 }
 
 /**
- * The text docs:check holds to the repo's paths: the whole owner map (review N3 of `eb2191d`), each accepted ADR's "Where this lives", and the
- * documents checked whole (the rest of the reading set, `docs/process.md`, `docs/backlog.md`; ADR 134), which now
+ * The text docs:check holds to the repo's paths: `docs/architecture.md` whole (review N3 of `eb2191d`), each accepted ADR's "Where this lives", and the
+ * documents checked whole (`WHOLE_DOCS`: the rest of the reading set, the owner map, the runbooks, `docs/backlog.md`; ADR 134), which now
  * describe what the superseded process ADRs did, so their paths stay checked (review F5 of `c72d86a`).
  */
 export function checkedText(architecture: string, adrs: readonly AdrDoc[], whole: readonly { source: string; text: string }[] = []): { source: string; text: string }[] {

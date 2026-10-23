@@ -63,7 +63,7 @@ describe('docs:check: the paths the docs name (Q64, ADR 133)', () => {
       .toEqual(['packages/core/src/tx.ts', 'apps/app/src/state', 'scripts/lib/git.ts']);
   });
 
-  it('checks the whole owner map and the "Where this lives" of an accepted ADR, not a superseded or proposed one', () => {
+  it('checks docs/architecture.md whole and the "Where this lives" of an accepted ADR, not a superseded or proposed one', () => {
     const architecture = '# Guide\n\n## 1. Who owns what\n\n| x | `packages/gone.ts` |\n\n## 2. What each layer may contain\n\n`packages/also-gone.ts`\n';
     const adrs = [
       adr('100', 'accepted', '', '`packages/missing.ts`'),

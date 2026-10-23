@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { declares, filesAt, ownerProblems, ownerRows } from './owners';
 
-// Q84, R-186: each entry point a §1 row names is declared in a file the row names.
+// Q84, R-186: each entry point a row of the owner map (`docs/owners.md`) names is declared in a file the row names.
 
 const map = (...rows: string[]) => ['# Who owns what', '', '## Domain', '', '| Concept | Owner | Entry points | Guard |', '|---|---|---|---|', ...rows].join('\n');
 const isCommand = (s: string) => s === 'task.rename';
@@ -10,7 +10,7 @@ describe('docs:check: the owner map’s entry points (Q84)', () => {
   it('reads each row of the owner map: its paths from every cell, its entry points by name', () => {
     const [row] = ownerRows(map('| Clock | `packages/core/src/clock.ts` | `ctx.clock` (`context.ts`), `a`/`b`, `…Names`, `task.rename`, `unknown`, `@evolu/common`, `Changed<T>`, `useCommand().run`, `weekStart(ctx)`, `x|y` | `clock-zone`, `repairs/**` |'), isCommand);
     expect(row).toEqual({ concept: 'Clock', paths: ['packages/core/src/clock.ts', 'context.ts', 'repairs/**'], entries: ['clock', 'a', 'b', 'Changed', 'useCommand', 'weekStart'] }); // a call or a generic: the name it starts with
-    expect(ownerRows(map(), isCommand)).toEqual([]); // the header and its rule aren't rows; §2 isn't read
+    expect(ownerRows(map(), isCommand)).toEqual([]); // the header and its rule aren't rows
   });
 
   it('catches a name that moved, or that no file of the row declares', () => {

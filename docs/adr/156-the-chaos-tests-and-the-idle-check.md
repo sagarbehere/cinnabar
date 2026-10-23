@@ -16,14 +16,14 @@ Cloudflare drops a WebSocket idle for about 100 s; Evolu reconnects by itself (e
    - **Short in the full run:** two fixed seeds, about 12 s, beside the Evolu tests (`npm run test:evolu`); not in `verify:fast`.
    - **Long by hand:** `npm run test:chaos` runs twelve fixed seeds and one new one, its seed in the test's name.
    - **A failing seed is a bug**, fixed like any other, never a flaky test.
-2. **A chaos test in the browsers** (in `tests/chaos/`), by hand only, in `npm run test:chaos`: the built web app in a WebKit page, standing in for the Mac app (the engine of its webview), and in a Chromium page, one account, syncing through the in-process test relay. Each page reaches the relay through a proxy the test cuts and restores at random, so the app sees its connection drop and reconnects as it would offline; meanwhile keys edit the list on both. Then both hold the same data. Run on the Mac (the VPS is about five times slower) at a phase exit, before and after an Evolu upgrade, and after a change to the sync code; `docs/process.md` lists these.
+2. **A chaos test in the browsers** (in `tests/chaos/`), by hand only, in `npm run test:chaos`: the built web app in a WebKit page, standing in for the Mac app (the engine of its webview), and in a Chromium page, one account, syncing through the in-process test relay. Each page reaches the relay through a proxy the test cuts and restores at random, so the app sees its connection drop and reconnects as it would offline; meanwhile keys edit the list on both. Then both hold the same data. Run on the Mac (the VPS is about five times slower) at a phase exit, before and after an Evolu upgrade, and after a change to the sync code; `docs/runbooks.md` lists these.
 3. **The Mac app itself** gets a short check by hand at the phase exit: the Mac app and the web app open, each taken offline a few times while both edit, then the same tasks on both.
 4. **No automated idle test.** The overnight observation is [SYNC-12]'s manual check through the real tunnel (the Mac to the web app, 2026-10-20); the other direction is checked by hand once before Phase 4's exit. `infra/relay/README.md`'s *Upgrading Evolu* gains the same check, since an upgrade is when it can break.
 5. **No resource budget for the browser now** (B-24): it was to sit beside the idle test. It moves to Phase 5, where an idle app's cost shows in the phone's battery.
 
 ## Where this lives
 
-`tests/chaos/`; `tests/sync/harness.ts` (`replicas`, `offline`, `online`); `vitest.config.ts` (the `chaos` project); `package.json` (`test:evolu`, `test:chaos`); `docs/process.md`; `infra/relay/README.md`; `docs/backlog.md` (B-24).
+`tests/chaos/`; `tests/sync/harness.ts` (`replicas`, `offline`, `online`); `vitest.config.ts` (the `chaos` project); `package.json` (`test:evolu`, `test:chaos`); `docs/runbooks.md`; `infra/relay/README.md`; `docs/backlog.md` (B-24).
 
 ## Sync impact
 
