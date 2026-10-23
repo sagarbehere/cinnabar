@@ -23,11 +23,15 @@ vi.mock('@cinnabar/storage/evolu/web', () => ({
   }),
   deleteDatabaseWeb: vi.fn(async (name: string) => {
     opens.push(`delete ${name}`);
+    const thrown = throws.get(name);
+    if (thrown) throw thrown;
     return refusals.get(name) ?? null;
   }),
 }));
 /** [CMD-53] What deleting a database's files answers, by its name: none, deleted. */
 const refusals = new Map<string, DeleteRefusal>();
+/** …or the error it throws (a browser without the origin-private file system). */
+const throws = new Map<string, Error>();
 
 const stored = new Map<string, string>();
 const phrases = browserPhrases({ getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => void stored.set(k, v) });
@@ -37,6 +41,7 @@ beforeEach(() => {
   kept.clear();
   opens.length = 0;
   refusals.clear();
+  throws.clear();
 });
 
 describe('opening the account (ADR 083)', () => {
@@ -161,6 +166,28 @@ describe('erasing this device’s data (ADR 176, D58)', () => {
     expect(stored.get('cinnabar:owner')).toBe('this device');
   });
 
+  it('[CMD-53] once this window has let go, nothing is thrown: a delete that throws is the browser’s refusal, and a new account that can’t be deleted again only goes to the console', async () => {
+    const { eraseAccount } = await import('./storage');
+    stored.set('cinnabar:owner', 'this device');
+    const error = new DOMException('The operation failed for an unknown transient reason.', 'UnknownError');
+    throws.set('db of this device', error);
+    throws.set('db of new phrase', new Error('gone too'));
+    const t = testSignal();
+    expect(await eraseAccount({ current: current(), phrases, signal: t.signal, seed, waitMs: 10 })).toEqual({ reason: 'refused', error });
+    expect(t.sent).toEqual(['erasing', 'not-erased']);
+    expect(stored.get('cinnabar:owner')).toBe('this device');
+  });
+
+  it('[CMD-53] old files deleted but the new phrase not kept: it says it didn’t finish, the other windows reload, and the new account’s files go', async () => {
+    const { eraseAccount } = await import('./storage');
+    const error = new Error('The Keychain didn’t keep the recovery phrase.');
+    const t = testSignal();
+    const end = await eraseAccount({ current: current(), phrases: { keep: async () => { throw error; } }, signal: t.signal, seed, waitMs: 10 });
+    expect(end).toEqual({ reason: 'unfinished', error });
+    expect(t.sent).toEqual(['erasing', 'not-erased']);
+    expect(opens.slice(-2)).toEqual(['delete db of this device', 'delete db of new phrase']);
+  });
+
   it('[CMD-53] a new account that can’t be made changes nothing here: its files go, the old account stays open, and the error is the command’s', async () => {
     const { eraseAccount } = await import('./storage');
     const t = testSignal();
@@ -182,6 +209,10 @@ describe('erasing this device’s data (ADR 176, D58)', () => {
     await account.erase(seed);
     expect(shown).toEqual([{ kind: 'erase-failed', reason: ERASE_HELD }, { kind: 'erase-failed', reason: 'The object can not be modified.' }]);
     expect(reloads).toBe(1);
+    refusals.clear();
+    const failing = syncAccount(await openStorage(() => undefined, phrases), { ...phrases, keep: async () => { throw new Error('The Keychain didn’t keep the recovery phrase.'); } }, { copy: async () => undefined, reload: () => void (reloads += 1), signal: testSignal().signal, show: (p) => void shown.push(p) });
+    await failing.erase(seed);
+    expect(shown.at(-1)).toEqual({ kind: 'erase-unfinished', reason: 'The Keychain didn’t keep the recovery phrase.' });
   });
 
   it('[CMD-53] another window erasing: this one lets go of the database and says so, and reloads as it was when nothing was erased', async () => {

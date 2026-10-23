@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { pickerOpen, pinAsView } from './support/entry';
+import { palette, pickerOpen, pinAsView } from './support/entry';
 import { mod } from './support/keys';
 import { queueIdle } from './support/queue';
 import { row } from './support/rows';
@@ -35,10 +35,7 @@ test.describe('sidebar menu', () => {
     await expect(sidebar(page).getByText('Pinned')).toHaveCount(0); // an empty group isn't shown
     await expect(screenTitleUnderMenu(page)).toHaveText('Send invoice'); // still open, and still a view
 
-    await page.keyboard.press(`${mod}+k`);
-    await pickerOpen(page);
-    await page.keyboard.type('Pin to sidebar');
-    await page.keyboard.press('Enter');
+    await palette(page, 'Pin to sidebar');
     await expect(link).toBeVisible();
   });
 

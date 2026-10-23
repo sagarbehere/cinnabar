@@ -8,7 +8,6 @@ import { settings } from './support/landmarks';
 // silently, as Chrome does for a site it doesn't know; Playwright's WebKit gives the page no lasting storage, as a
 // private window, where none of it shows ([UI-73]'s banner says it instead).
 
-
 /** Settings → Data: ⌘, then Tab to the section's tab and Enter (a button's Enter is a click, so these tests aren't `keyboardOnly`). */
 async function openData(page: Page) {
   await page.keyboard.press(`${mod}+,`);

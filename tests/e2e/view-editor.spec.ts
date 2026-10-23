@@ -1,7 +1,7 @@
 import { expect, test } from './support/fixtures';
 import { taskPane } from './support/rows';
 import { syncedChange } from './support/device';
-import { pickerOpen } from './support/entry';
+import { palette, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 import { ruleCheck, screenTitle, sidebar, viewEditor } from './support/landmarks';
@@ -176,15 +176,9 @@ test.describe('view editor', () => {
 
   test('[VIEW-05] pin a task as a view of its open tasks in a new sidebar group', async ({ app: page }) => {
     // Find the task with the palette (it selects it), then pin it.
-    await page.keyboard.press(`${mod}+k`);
-    await pickerOpen(page);
-    await page.keyboard.type('Todo app');
-    await page.keyboard.press('Enter');
+    await palette(page, 'Todo app');
     await expect(taskPane(page)).toBeVisible();
-    await page.keyboard.press(`${mod}+k`);
-    await pickerOpen(page);
-    await page.keyboard.type('Pin as view');
-    await page.keyboard.press('Enter');
+    await palette(page, 'Pin as view');
     await pickerOpen(page, 'Pin as view');
     await page.keyboard.type('Projects');
     await page.keyboard.press('Enter');

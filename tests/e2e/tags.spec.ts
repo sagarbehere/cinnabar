@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { syncedChange } from './support/device';
-import { entryOpen, pickerOpen } from './support/entry';
+import { entryOpen, palette, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane as pane } from './support/rows';
 import { screenTitle, settings, toast } from './support/landmarks';
@@ -99,10 +99,7 @@ test.describe('showing a tag’s tasks', () => {
   });
 
   test('[CMD-35] "Show tag…" in ⌘K picks a tag and shows its tasks', async ({ app: page }) => {
-    await page.keyboard.press(`${mod}+k`);
-    await pickerOpen(page, 'Command palette');
-    await page.keyboard.type('show tag');
-    await page.keyboard.press('Enter');
+    await palette(page, 'show tag');
     await pickerOpen(page, 'Show tag…');
     await page.keyboard.type('vp');
     await page.keyboard.press('Enter');
@@ -152,10 +149,7 @@ test.describe('tags changed on another device', () => {
     await expect(calls(page)).toHaveCount(0);
     await page.keyboard.press('Escape');
 
-    await page.keyboard.press(`${mod}+k`);
-    await pickerOpen(page, 'Command palette');
-    await page.keyboard.type('show tag');
-    await page.keyboard.press('Enter');
+    await palette(page, 'show tag');
     await pickerOpen(page, 'Show tag…');
     await expect(page.getByRole('option').filter({ hasText: '#vps' })).toHaveCount(1);
     await expect(calls(page)).toHaveCount(0);

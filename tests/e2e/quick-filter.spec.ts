@@ -136,18 +136,12 @@ test.describe('help', () => {
 
     // ⌘K opens it too; Esc in the list closes it; opening a task's details replaces it.
     await page.getByRole('tree').focus();
-    await page.keyboard.press(`${mod}+k`);
-    await pickerOpen(page);
-    await page.keyboard.type('Filter syntax');
-    await page.keyboard.press('Enter');
+    await palette(page, 'Filter syntax');
     await expect(syntaxPane(page)).toBeVisible();
     await page.getByRole('tree').focus();
     await page.keyboard.press('Escape');
     await expect(syntaxPane(page)).toHaveCount(0);
-    await page.keyboard.press(`${mod}+k`);
-    await pickerOpen(page);
-    await page.keyboard.type('Filter syntax');
-    await page.keyboard.press('Enter');
+    await palette(page, 'Filter syntax');
     await row(page, 'Send invoice').dblclick();
     await expect(taskPane(page)).toBeVisible();
     await expect(syntaxPane(page)).toHaveCount(0);

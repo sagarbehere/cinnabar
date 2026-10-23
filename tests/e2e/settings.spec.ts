@@ -5,7 +5,7 @@ import { syncedChange } from './support/device';
 import { queueIdle } from './support/queue';
 import { importFile } from './support/import';
 import { mod } from './support/keys';
-import { pickerOpen } from './support/entry';
+import { palette, pickerOpen } from './support/entry';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 import { row } from './support/rows';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
@@ -92,10 +92,7 @@ test.describe('settings', () => {
   });
 
   test('[CMD-49] "Change theme…" in the palette picks the theme, and Settings shows the choice', async ({ app: page }) => {
-    await page.keyboard.press(`${mod}+k`);
-    await pickerOpen(page);
-    await page.keyboard.type('Change theme');
-    await page.keyboard.press('Enter');
+    await palette(page, 'Change theme');
     await pickerOpen(page, 'Theme');
     const options = page.getByRole('option');
     await expect(options).toHaveText(['Follow the system', 'Light', 'Dark']);

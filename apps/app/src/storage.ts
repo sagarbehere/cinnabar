@@ -81,15 +81,16 @@ export function syncAccount(
       host.reload();
     },
     erase: async (seed) => {
-      const refusal = await eraseAccount({ current: opened, phrases, signal: host.signal, seed, waitMs: host.eraseWaitMs ?? ERASE_WAIT_MS });
-      if (refusal === null) return host.reload();
-      if (refusal.reason === 'refused') logRaw('erasing this device’s data', refusal.error);
-      return host.show({ kind: 'erase-failed', reason: refusal.reason === 'held' ? ERASE_HELD : errorWords(refusal.error) });
+      const end = await eraseAccount({ current: opened, phrases, signal: host.signal, seed, waitMs: host.eraseWaitMs ?? ERASE_WAIT_MS });
+      if (end === null) return host.reload();
+      if (end.reason === 'held') return host.show({ kind: 'erase-failed', reason: ERASE_HELD });
+      logRaw('erasing this device’s data', end.error);
+      return host.show({ kind: end.reason === 'refused' ? 'erase-failed' : 'erase-unfinished', reason: errorWords(end.error) });
     },
   };
 }
 
-/** What one window tells the app's other windows on this device while it erases (D58). */
+/** What one window tells the app's other windows on this device while it erases (D58): it erases; it ended with no new account kept. */
 export type EraseNews = 'erasing' | 'not-erased';
 
 /** [CMD-53] D58: how this window tells the app's other windows on this device, and hears them. */
@@ -123,17 +124,21 @@ function followErase(signal: EraseSignal, opened: Pick<OpenedEvolu, 'dispose'>, 
 const deleteFiles = (name: string, waitMs: number) =>
   deleteDatabaseWeb(name, { waitMs, retryMs: ERASE_RETRY_MS, now: timerNow, sleep: (ms) => new Promise<void>((resolve) => windowTimers.set(resolve, ms)) });
 
+/** [CMD-53] Why an erase ended without its new account: the old database's files weren't deleted, or (D62) they were and the new phrase couldn't be kept. */
+export type EraseEnd = DeleteRefusal | { reason: 'unfinished'; error: unknown };
+
 /**
  * [CMD-53] ADR 176, D58: erases this device's data, all or nothing (D56). It makes a new account (`seed`, then this
  * device's own state carried from the old: `carryDeviceState`), tells the other windows, lets go of the old account's
  * database (`current`), deletes its files, and only then keeps the new account's phrase in place of the old. Null once
- * erased: the caller reloads onto the new account. Otherwise why not, with the other windows told and the new
- * account's files deleted again; the old account is as it was.
+ * erased: the caller reloads onto the new account. Until this window lets go, a failure is the command's (an error, the
+ * new account's files deleted again); after it, none is thrown: it ends how it ended (`EraseEnd`), the other windows
+ * told to reload as they were, the new account's files deleted again.
  */
 export async function eraseAccount(o: {
   current: Pick<OpenedEvolu, 'databaseName' | 'dispose' | 'localState'>; phrases: Pick<PhraseStore, 'keep'>; signal: Pick<EraseSignal, 'send'>;
   seed: (storage: StorageAdapter) => Promise<void>; waitMs: number;
-}): Promise<DeleteRefusal | null> {
+}): Promise<EraseEnd | null> {
   const fresh = await openEvoluWeb({ appName: STORAGE_NAME }); // no phrase: a new account, as a first launch makes
   const failed = await o.seed(fresh.adapter).then(() => carryDeviceState(o.current.localState, fresh.localState)).then(() => null, (error: unknown) => ({ error }));
   await fresh.dispose();
@@ -142,23 +147,25 @@ export async function eraseAccount(o: {
     throw failed.error;
   }
   o.signal.send('erasing');
-  await o.current.dispose();
-  const refusal = await deleteFiles(o.current.databaseName, o.waitMs).catch((error: unknown) => ({ reason: 'refused', error }) as const);
-  if (refusal) {
-    o.signal.send('not-erased');
+  const end: EraseEnd | null = (await letGoAndDelete(o)) ?? (await o.phrases.keep(fresh.mnemonic).then(() => null, (error: unknown) => ({ reason: 'unfinished', error }) as const));
+  if (end) {
+    o.signal.send('not-erased'); // no new phrase kept: they reload onto this device's phrase as it is
     await forget(fresh.databaseName);
-    return refusal;
   }
-  await o.phrases.keep(fresh.mnemonic);
-  return null;
+  return end;
 }
+
+/** Lets go of this window's database and deletes its files; any error is the browser's refusal, nothing deleted ([CMD-53]). */
+const letGoAndDelete = (o: { current: Pick<OpenedEvolu, 'databaseName' | 'dispose'>; waitMs: number }): Promise<DeleteRefusal | null> =>
+  o.current.dispose().then(() => deleteFiles(o.current.databaseName, o.waitMs)).catch((error: unknown) => ({ reason: 'refused', error }) as const);
 
 /**
  * Deletes an account made for an erase that didn't happen, waiting the full time: no other window has it, but the worker
- * that just closed it can hold its files a moment longer. One left behind (never kept, so never opened) goes to the console.
+ * that just closed it can hold its files a moment longer. One left behind (its phrase never kept, so never opened again)
+ * goes to the console, never stopping what the erase says.
  */
 async function forget(name: string): Promise<void> {
-  const refusal = await deleteFiles(name, ERASE_WAIT_MS);
+  const refusal = await deleteFiles(name, ERASE_WAIT_MS).catch((error: unknown) => ({ reason: 'refused', error }) as const);
   if (refusal) logRaw('a new account’s database, left by an erase that didn’t happen', refusal);
 }
 

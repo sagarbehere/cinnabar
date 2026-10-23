@@ -133,12 +133,13 @@ test.describe('erasing this device’s data', () => {
       await openApp(page, { empty: true, eraseWait: 500 });
       await enterTasks(page, ['Water the plants'], 'n');
       const [old] = await databases(page);
-      // Something of this origin that isn't the app holds the old database's lock (Evolu's own, D57) and won't let go.
+      // Something of this origin that isn't the app asks for the old database's lock (Evolu's own, D57), which the app
+      // holds while the database is open: it waits first in line, takes it once the app lets go, and keeps it.
+      const lock = `evolu-leaderlock-${old!.slice(1)}`;
       const holder = await context.newPage();
       await holder.goto('/icons/favicon.svg');
-      await holder.evaluate((lock) => new Promise<void>((granted) => {
-        (window as unknown as { held: Promise<void> }).held = navigator.locks.request(lock, () => (granted(), new Promise<void>(() => undefined)));
-      }), `evolu-leaderlock-${old!.slice(1)}`);
+      await holder.evaluate((name) => void ((window as unknown as { held: Promise<void> }).held = navigator.locks.request(name, () => new Promise<void>(() => undefined))), lock);
+      await expect.poll(() => holder.evaluate(async (name) => (await navigator.locks.query()).pending?.some((l) => l.name === name), lock)).toBe(true); // the app holds it now
 
       await palette(page, 'Erase this device');
       await question(page).getByRole('button', { name: /^Erase/ }).click();

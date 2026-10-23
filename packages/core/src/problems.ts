@@ -2,7 +2,7 @@
 import { APP_DISPLAY_NAME } from './app-info';
 
 /** Why there is no database to use: the window shows only this. */
-export type FatalProblem = 'cannot-open' | 'needs-newer-version' | 'other-version-open' | 'held-elsewhere' | 'erasing-elsewhere' | 'erase-failed';
+export type FatalProblem = 'cannot-open' | 'needs-newer-version' | 'other-version-open' | 'held-elsewhere' | 'erasing-elsewhere' | 'erase-failed' | 'erase-unfinished';
 
 export const FATAL_TEXT: Record<FatalProblem, string> = {
   'cannot-open': `${APP_DISPLAY_NAME} couldn’t open your data.`,
@@ -11,6 +11,7 @@ export const FATAL_TEXT: Record<FatalProblem, string> = {
   'held-elsewhere': `Another window of ${APP_DISPLAY_NAME} is holding your data. Close it, or restart the browser, then reopen ${APP_DISPLAY_NAME}.`,
   'erasing-elsewhere': `Another window of ${APP_DISPLAY_NAME} is erasing this device’s data.`, // [CMD-53] until it reloads
   'erase-failed': 'Couldn’t erase this device’s data, so nothing was erased.', // [CMD-53] with the reason, and *Reload*
+  'erase-unfinished': 'This device’s data was erased, but its new account couldn’t be kept.', // [CMD-53] D62: with the reason, and *Reload*
 };
 
 /** The banners: a storage error while running, and a browser that gives no lasting storage. */
