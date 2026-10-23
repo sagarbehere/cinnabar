@@ -1,6 +1,6 @@
 # 175. The page's lifecycle: what is typed survives the app being hidden or closed
 
-- Status: accepted (by owner, 2026-10-22, in conversation: Q107 option 1 of `docs/reviews/2026-10-22-phase-5-decisions.md`, with R-211's parts that need no choice); the details below the choice (the events, what is kept and where, when it is dropped) accepted (by owner's delegation, 2026-10-20), D38
+- Status: accepted (by owner, 2026-10-22, in conversation: Q107 option 1 of `docs/reviews/2026-10-22-phase-5-decisions.md`, with R-211's parts that need no choice); the details below the choice (the events, what is kept and where, when it is dropped) accepted (by owner's delegation, 2026-10-20), D38; decision 4 amended by ADR 177 (there is no watchdog left to count time)
 - Date: 2026-10-22
 
 ## Context

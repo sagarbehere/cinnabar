@@ -1,7 +1,7 @@
 // The app's shared state (ADR 112): one reactive object, made once by the store and passed to each state
 // module. Outside the store it is read-only (R-19): components change it through store actions and commands.
 import type { PropId } from '@cinnabar/filter';
-import type { DecodedTask, CompleteAgain, EntryPlace, KeepState, UpdateState, OutlineItem, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
+import type { BusyState, DecodedTask, CompleteAgain, EntryPlace, KeepState, UpdateState, OutlineItem, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
 import type { DateField, Filter, Status } from '@cinnabar/filter';
 import type {
   HelpPageKey, ListDrop, PreviewRow, PropertyUsageInfo, RowOwn, RuleCheck, SettingsSection, SyncPage, AddDevicePage, ToastState, TypePreview, ViewEditorSession,
@@ -99,6 +99,8 @@ export function createAppState(o: AppStateStart) {
     /** R-11 The one tag list (`tag-list.ts`). */
     tags: [] as TagUsage[],
     toast: null as ToastState | null,
+    /** [UI-92] ADR 177: whether the queue's job in its turn is slow (the runner's `busy`). */
+    busy: 'idle' as BusyState,
     collapsed: new Set<string>(o.collapsed),
     lingering: new Map<string, Linger>(),
     /**

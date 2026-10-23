@@ -1,16 +1,18 @@
 <script setup lang="ts">
 // Feedback after an action, with Undo ([DROP-09], [TREE-14], [UI-72]). Mod+Z also undoes. The status
-// region is always present, so its text is announced; how long a toast stays is `logic/toast.ts`.
+// region is always present, so its text is announced; how long a toast stays is `logic/toast.ts`. Above it, a slow
+// job's words ([UI-92], ADR 177), which take no press.
 import type { ToastHold } from '../logic/toast';
 import CommandButton from './CommandButton.vue';
 
 /** `undoVersion`: an Undo toast's history version; its Undo runs `edit.undo` for that version only (ADR 101). */
-defineProps<{ message?: string | undefined; undoVersion?: number | undefined }>();
+defineProps<{ message?: string | undefined; undoVersion?: number | undefined; busy?: string | undefined }>();
 defineEmits<{ hold: [kind: ToastHold, on: boolean] }>();
 </script>
 
 <template>
-  <div role="status" aria-live="polite">
+  <div role="status" aria-live="polite" class="stack">
+    <div v-if="busy" class="toast busy">{{ busy }}</div>
     <div
       v-if="message"
       class="toast"
@@ -26,11 +28,20 @@ defineEmits<{ hold: [kind: ToastHold, on: boolean] }>();
 </template>
 
 <style scoped>
-.toast {
+.stack {
   position: fixed;
   left: 50%;
   bottom: 32px;
   transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: var(--layer-toast);
+}
+
+.toast {
   display: flex;
   align-items: center;
   gap: 16px;
@@ -40,7 +51,11 @@ defineEmits<{ hold: [kind: ToastHold, on: boolean] }>();
   background: var(--ink);
   color: var(--bg);
   font-size: var(--text-ui);
-  z-index: var(--layer-toast);
+  pointer-events: auto;
+}
+
+.busy {
+  pointer-events: none;
 }
 
 .action {

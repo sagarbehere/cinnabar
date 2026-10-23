@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { BUSY_TEXT } from '@cinnabar/core';
 import Toast from '../components/Toast.vue';
 import ThemePair from './ThemePair.vue';
 </script>
@@ -10,6 +11,9 @@ import ThemePair from './ThemePair.vue';
     </Variant>
     <Variant title="message only">
       <ThemePair width="560px" height="96px"><Toast message="Already in Today" /></ThemePair>
+    </Variant>
+    <Variant title="a slow job, above a toast">
+      <ThemePair width="560px" height="140px"><Toast message="Already in Today" :busy="BUSY_TEXT.working" /></ThemePair>
     </Variant>
   </Story>
 </template>

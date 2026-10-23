@@ -5,6 +5,8 @@ import { holdQueue, queueIdle, releaseQueue } from './support/queue';
 import { row, taskPane } from './support/rows';
 import { screenTitle, toast } from './support/landmarks';
 import { entryRow } from './support/entry';
+import { BUSY_TEXT } from '../../packages/core/src/busy';
+import { BANNER_TEXT } from '../../packages/core/src/problems';
 
 test('[CMD-47] a key pressed right after switching views from the sidebar acts on the new view', async ({ app: page }) => {
   for (const name of ['Anytime', 'Today', 'Anytime']) { // twice, both ways (pattern J)
@@ -150,5 +152,21 @@ test('[CMD-28] [CMD-47] keys queued behind the F that opens the quick filter don
     await expect(page.getByRole('search', { name: 'Quick filter' })).toBeVisible();
     await expect(heading).toHaveText(view ?? '');
     await page.keyboard.press('Escape'); // closes the quick filter for the next round
+  }
+});
+
+// [UI-92] ADR 177: a slow job says the app is working and holds the keys behind it; no storage banner.
+test('[UI-92] [CMD-47] a job slower than a second shows "Working…", holds the key pressed meanwhile, and raises no banner', async ({ app: page }) => {
+  const heading = screenTitle(page);
+  for (const [key, view] of [[`${mod}+3`, 'Upcoming'], [`${mod}+4`, 'Anytime']] as const) { // twice (pattern J)
+    await holdQueue(page);
+    await page.keyboard.press(key);
+    await expect(toast(page)).toHaveText(BUSY_TEXT.working);
+    await expect(heading).not.toHaveText(view); // the key waits behind the held job
+    await expect(page.getByRole('alert').filter({ hasText: BANNER_TEXT.runtime })).toHaveCount(0);
+    await releaseQueue(page);
+    await queueIdle(page);
+    await expect(heading).toHaveText(view);
+    await expect(toast(page)).not.toContainText(BUSY_TEXT.working);
   }
 });

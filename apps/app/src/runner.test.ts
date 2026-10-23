@@ -8,13 +8,15 @@ const later = (ms: number, value: string, log: string[]) =>
     resolve(value);
   }, ms));
 
+const noBusy = { afterMs: 1_000, longMs: 30_000, show: () => {} };
+
 describe('the serial queue (ADR 053)', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
   it('[CMD-47] runs jobs one after another, in the order they were queued, and returns each result', async () => {
     const log: string[] = [];
-    const { enqueue } = createRunner({ report: vi.fn(), timeoutMs: 10_000 });
+    const { enqueue } = createRunner({ report: vi.fn(), busy: noBusy });
     const a = enqueue(() => later(30, 'a', log));
     const b = enqueue(() => later(10, 'b', log)); // shorter, but queued second
     await vi.advanceTimersByTimeAsync(50);
@@ -25,7 +27,7 @@ describe('the serial queue (ADR 053)', () => {
 
   it('[CMD-47] a job that throws is reported, once, and its promise resolves to undefined; the next job still runs', async () => {
     const report = vi.fn();
-    const { enqueue } = createRunner({ report, timeoutMs: 10_000 });
+    const { enqueue } = createRunner({ report, busy: noBusy });
     const boom = new Error('boom');
     const failed = enqueue(() => { throw boom; }, 'Set do date');
     const next = enqueue(() => 'ran');
@@ -37,7 +39,7 @@ describe('the serial queue (ADR 053)', () => {
   it('[UI-73] ADR 159: a job queued with enqueueOrThrow waits its turn, and its error is the caller\'s, not reported; the queue goes on', async () => {
     const report = vi.fn();
     const log: string[] = [];
-    const { enqueue, enqueueOrThrow } = createRunner({ report, timeoutMs: 10_000 });
+    const { enqueue, enqueueOrThrow } = createRunner({ report, busy: noBusy });
     const first = enqueue(() => later(10, 'first', log));
     const boom = new Error('boom');
     const start = enqueueOrThrow(() => { log.push('start'); throw boom; }, 'Open the account');
@@ -51,57 +53,88 @@ describe('the serial queue (ADR 053)', () => {
     expect(report).not.toHaveBeenCalled();
   });
 
-  it('ADR 159: a job queued with enqueueOrThrow has no watchdog: slower than the timeout, it finishes, and the job behind it waits', async () => {
+  it('ADR 159: a job queued with enqueueOrThrow, slower than any timer, finishes, and the job behind it waits', async () => {
     const report = vi.fn();
     const log: string[] = [];
-    const { enqueue, enqueueOrThrow } = createRunner({ report, timeoutMs: 1_000 });
-    const start = enqueueOrThrow(() => later(5_000, 'start', log), 'Open the account');
+    const { enqueue, enqueueOrThrow } = createRunner({ report, busy: noBusy });
+    const start = enqueueOrThrow(() => later(60_000, 'start', log), 'Open the account');
     const next = enqueue(() => void log.push('next'));
-    await vi.advanceTimersByTimeAsync(6_000);
+    await vi.advanceTimersByTimeAsync(61_000);
     expect(await start).toBe('start');
     await next;
     expect(log).toEqual(['start', 'next']);
     expect(report).not.toHaveBeenCalled();
   });
 
-  it('[CMD-47] a job that never settles is released after the timeout and reported as stuck; later jobs run', async () => {
+  it('[CMD-47] ADR 177: a slow job is never released: the next starts only once it has settled, and slowness is reported to nobody', async () => {
     const report = vi.fn();
-    const { enqueue } = createRunner({ report, timeoutMs: 10_000 });
-    const stuck = enqueue(() => new Promise<void>(() => {}), 'Save view');
-    const next = enqueue(() => 'ran');
-    await vi.advanceTimersByTimeAsync(9_999);
-    expect(report).not.toHaveBeenCalled();
+    const log: string[] = [];
+    const { enqueue } = createRunner({ report, busy: noBusy });
+    const slow = enqueue(() => later(120_000, 'slow', log), 'Complete');
+    const next = enqueue(() => void log.push('next'));
+    await vi.advanceTimersByTimeAsync(119_999);
+    expect(log).toEqual([]); // two minutes in, nothing behind it has run
     await vi.advanceTimersByTimeAsync(1);
-    expect(await next).toBe('ran');
-    expect(await stuck).toBeUndefined();
-    expect(report).toHaveBeenCalledWith(expect.objectContaining({ stuck: true }), 'Save view');
+    expect(await slow).toBe('slow');
+    await next;
+    expect(log).toEqual(['slow', 'next']);
+    expect(report).not.toHaveBeenCalled();
   });
 
-  it('[CMD-47] a job that awaits a nested enqueue waits for itself until the watchdog releases it (ADR 053, decision 3)', async () => {
-    const report = vi.fn();
-    const { enqueue } = createRunner({ report, timeoutMs: 10_000 });
-    const outer = enqueue(async () => enqueue(() => 'inner'), 'outer');
+  it('[UI-92] a slow job is working after afterMs and long after longMs, and idle once it settles; a quick one shows nothing', async () => {
+    const shown: string[] = [];
+    const { enqueue } = createRunner({ report: vi.fn(), busy: { ...noBusy, show: (s) => shown.push(s) } });
+    const quick = enqueue(() => later(999, 'quick', []));
+    await vi.advanceTimersByTimeAsync(999);
+    await quick;
+    expect(shown).toEqual([]);
+    const slow = enqueue(() => later(40_000, 'slow', []));
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(shown).toEqual(['working']);
+    await vi.advanceTimersByTimeAsync(29_000);
+    expect(shown).toEqual(['working', 'long']);
     await vi.advanceTimersByTimeAsync(10_000);
-    expect(report).toHaveBeenCalledWith(expect.objectContaining({ stuck: true }), 'outer');
-    expect(await outer).toBeUndefined(); // released, it resolves like any failed job: nothing left to reject
+    await slow;
+    expect(shown).toEqual(['working', 'long', 'idle']);
   });
 
-  it('[CMD-47] a released job that settles later changes nothing: its result is dropped', async () => {
+  it('[UI-92] a job\'s time counts from its own turn, not from when it was queued: two jobs of 0.9 s each show nothing', async () => {
+    const shown: string[] = [];
+    const { enqueue } = createRunner({ report: vi.fn(), busy: { ...noBusy, show: (s) => shown.push(s) } });
+    const a = enqueue(() => later(900, 'a', []));
+    const b = enqueue(() => later(900, 'b', []));
+    await vi.advanceTimersByTimeAsync(1_800);
+    await Promise.all([a, b]);
+    expect(shown).toEqual([]);
+  });
+
+  it('[UI-92] a job that throws after being slow goes back to idle, and is reported as any failure', async () => {
+    const shown: string[] = [];
     const report = vi.fn();
-    const { enqueue } = createRunner({ report, timeoutMs: 10_000 });
-    let finish: (v: string) => void = () => {};
-    const slow = enqueue(() => new Promise<string>((r) => { finish = r; }));
-    await vi.advanceTimersByTimeAsync(10_000);
-    finish('late');
-    await vi.advanceTimersByTimeAsync(0);
-    expect(await slow).toBeUndefined();
-    expect(report).toHaveBeenCalledTimes(1);
+    const { enqueue } = createRunner({ report, busy: { ...noBusy, show: (s) => shown.push(s) } });
+    const failed = enqueue(() => later(2_000, 'x', []).then(() => { throw new Error('boom'); }), 'Import');
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(await failed).toBeUndefined();
+    expect(shown).toEqual(['working', 'idle']);
+    expect(report).toHaveBeenCalledWith(expect.any(Error), 'Import');
+  });
+
+  it('[CMD-47] ADR 177: a job that awaits a nested enqueue waits for itself for good, still working and never reported (ADR 053, decision 3)', async () => {
+    const report = vi.fn();
+    const shown: string[] = [];
+    const { enqueue } = createRunner({ report, busy: { ...noBusy, show: (s) => shown.push(s) } });
+    let settled = false;
+    void enqueue(async () => enqueue(() => 'inner'), 'outer').then(() => (settled = true));
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(settled).toBe(false);
+    expect(shown).toEqual(['working', 'long']);
+    expect(report).not.toHaveBeenCalled();
   });
 
   it('[CMD-47] post queues a job nobody waits for, in order, and reports its failure the same way', async () => {
     const log: string[] = [];
     const report = vi.fn();
-    const { enqueue, post } = createRunner({ report, timeoutMs: 10_000 });
+    const { enqueue, post } = createRunner({ report, busy: noBusy });
     post(() => later(20, 'posted', log), 'Show the list');
     post(() => { throw new Error('boom'); }, 'Show the list');
     const after = enqueue(() => later(1, 'after', log));

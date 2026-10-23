@@ -2,18 +2,17 @@
 // typist's keys apply in order (bug pattern D). Only the store's entry points enqueue; code inside a
 // job calls the store's internal functions directly.
 import { StorageWriteError } from '@cinnabar/storage/adapter';
-import type { ArgsFor, ArgsThen, BareCommandId, CommandId, CoreContext } from '@cinnabar/core';
+import type { ArgsFor, ArgsThen, BareCommandId, BusyState, CommandId, CoreContext } from '@cinnabar/core';
 import type { RunBy } from './screen-keys';
 import type { AppState } from './state/app-state';
 import type { listCursor } from '@cinnabar/ui/logic';
 import type { Target } from './target';
 
-/** A job the watchdog released after `timeoutMs`: only storage can leave one hanging that long. */
-export class StuckJobError extends Error {
-  readonly stuck = true;
-  constructor(readonly job: string, timeoutMs: number) {
-    super(`“${job}” didn’t finish within ${timeoutMs / 1000} s`);
-  }
+/** ADR 177 [UI-92]: when a job counts as slow, and who is told; the job in its turn is timed from its start. */
+export interface BusyClock {
+  afterMs: number;
+  longMs: number;
+  show: (state: BusyState) => void;
 }
 
 export interface Runner {
@@ -26,27 +25,33 @@ export interface Runner {
   /** Queues `job` for a caller that doesn't wait for it (a click, a timer); a failure is reported as above. */
   post: (job: () => unknown, name?: string) => void;
   /**
-   * ADR 159: runs `job` in its turn like any job, but its error is the caller's, not reported, and no watchdog
-   * releases it: the jobs behind it wait however long it takes (the store's start-up, on any size of account).
+   * ADR 159: runs `job` in its turn like any job, but its error is the caller's, not reported (the store's start-up).
    */
   enqueueOrThrow: <T>(job: () => T | Promise<T>, name: string) => Promise<T>;
 }
 
-export function createRunner(o: { report: (error: unknown, job: string) => void; timeoutMs: number }): Runner {
+/**
+ * ADR 053, ADR 177: one job at a time. A job is never released, however long it takes: the next starts only once
+ * it has settled, and its slowness is `busy`'s to show, never a fault.
+ */
+export function createRunner(o: { report: (error: unknown, job: string) => void; busy: BusyClock }): Runner {
   let tail: Promise<unknown> = Promise.resolve();
-  /** `job` in the queue's order, under the watchdog when `watched`; a failure is `failed`'s, inside the job's turn. */
-  function inTurn<T, F>(job: () => T | Promise<T>, name: string, failed: (error: unknown) => F, watched = true): Promise<T | F> {
+  /** `job` in the queue's order, timed from its turn; a failure is `failed`'s, inside the job's turn. */
+  function inTurn<T, F>(job: () => T | Promise<T>, failed: (error: unknown) => F): Promise<T | F> {
     const run = async (): Promise<T | F> => {
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const watchdog = new Promise<never>((_, reject) => {
-        if (watched) timer = setTimeout(() => reject(new StuckJobError(name, o.timeoutMs)), o.timeoutMs);
-      });
+      let shown = false;
+      const show = (state: BusyState) => {
+        shown = true;
+        o.busy.show(state);
+      };
+      const timers = [setTimeout(() => show('working'), o.busy.afterMs), setTimeout(() => show('long'), o.busy.longMs)];
       try {
-        return await Promise.race([Promise.resolve().then(job), watchdog]);
+        return await job();
       } catch (error) {
         return failed(error);
       } finally {
-        clearTimeout(timer);
+        timers.forEach(clearTimeout);
+        if (shown) o.busy.show('idle');
       }
     };
     const result = tail.then(run);
@@ -58,13 +63,13 @@ export function createRunner(o: { report: (error: unknown, job: string) => void;
     post(job, name) {
       tail = runner.enqueue(job, name); // the chain holds it: nothing floats, and it never rejects
     },
-    enqueue: (job, name = 'a change') => inTurn(job, name, (error) => {
+    enqueue: (job, name = 'a change') => inTurn(job, (error) => {
       o.report(error, name);
       return undefined;
     }),
-    enqueueOrThrow: (job, name) => inTurn(job, name, (error): never => {
+    enqueueOrThrow: (job) => inTurn(job, (error): never => {
       throw error;
-    }, false),
+    }),
   };
   return runner;
 }

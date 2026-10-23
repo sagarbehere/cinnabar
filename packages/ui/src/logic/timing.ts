@@ -32,11 +32,10 @@ export const DOUBLE_CLICK_MS = 300;
  */
 export const timerNow = (): number => Date.now();
 
-/**
- * [UI-73] ADR 053: a queued job that hasn't settled after this long is released and reported as a
- * storage fault (only storage can leave one hanging; importing 2,000 tasks takes 0.6 s).
- */
-export const QUEUE_WATCHDOG_MS = 10_000;
+/** [UI-92] ADR 177: a queued job running longer than this says the app is working (past [UI-36]'s 150 ms, so ordinary work never flickers it). */
+export const BUSY_AFTER_MS = 1_000;
+/** [UI-92] ADR 177: …and after this long, how to get out of a hang (twice the slowest job measured on an iPhone, B-47). */
+export const BUSY_LONG_MS = 30_000;
 
 /** [UI-23] ADR 171: how often the scanner reads the camera's picture for a code (a read of an 800 × 600 picture: tests/perf/scan.test.ts). */
 export const SCAN_EVERY_MS = 150;

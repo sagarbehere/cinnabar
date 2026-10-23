@@ -1,6 +1,6 @@
 # 052. Where errors are shown: a screen only without a database, a banner for storage faults, `report()` for the rest
 
-- Status: accepted (decisions 1–4 by owner, 2026-10-01, in conversation: Q14 of `docs/reviews/2026-10-01-decisions.md`; decisions 5–7 by owner, 2026-10-02, in conversation); amended 2026-10-20 (Q72, R-141: the adapter rejects a failed write); amended 2026-10-22 (B-31: which errors are faults; accepted (by owner's delegation, 2026-10-20), D29).
+- Status: accepted (decisions 1–4 by owner, 2026-10-01, in conversation: Q14 of `docs/reviews/2026-10-01-decisions.md`; decisions 5–7 by owner, 2026-10-02, in conversation); amended 2026-10-20 (Q72, R-141: the adapter rejects a failed write); amended 2026-10-22 (B-31: which errors are faults; accepted (by owner's delegation, 2026-10-20), D29).; amended by ADR 177 (the queue's watchdog is gone: only storage reports a storage fault)
 - Date: 2026-10-02
 
 ## Context

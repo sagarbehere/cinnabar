@@ -21,7 +21,7 @@ export function createKeeping(d: KeepingDeps) {
   };
   /**
    * Asks, outside the queue: Firefox waits for the person, and a job that waited would hold every key behind it
-   * (and, after 10 s, show the storage banner). The answer is shown in its own job.
+   * for as long (ADR 177). The answer is shown in its own job.
    */
   const ask = () => {
     if (!keeping) return;

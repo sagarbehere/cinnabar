@@ -4,7 +4,7 @@ import { withHooks } from './hooks';
 /**
  * Holds the app's serial queue, as a slow write would, until `releaseQueue` (the dev hook in `dev.ts`,
  * ADR 055): input made meanwhile waits behind it. Resolves once the hold is in effect, after what was
- * already queued. Release within 10 s, or the watchdog does (ADR 053).
+ * already queued. Held over a second, the app shows "Working…" ([UI-92], ADR 177).
  */
 export async function holdQueue(page: Page) {
   await withHooks(page, (h) => h.__holdQueue());

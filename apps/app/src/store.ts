@@ -4,7 +4,7 @@ import { createContext, createDefaultRegistry, startAccount, repairToast, type M
 import type { StorageAdapter } from '@cinnabar/storage';
 import { StorageWriteError, type LocalState, type StorageFault } from '@cinnabar/storage/adapter';
 import {
-  SAME_SPOT_PX, LINGER_MS, taskOfKey, listCursor, QUEUE_WATCHDOG_MS, createToasts, windowTimers,
+  SAME_SPOT_PX, LINGER_MS, taskOfKey, listCursor, BUSY_AFTER_MS, BUSY_LONG_MS, createToasts, windowTimers,
   type ThemePreference,
 } from '@cinnabar/ui/logic';
 import { computed, readonly, shallowRef } from 'vue';
@@ -16,7 +16,7 @@ import { createLingering } from './state/linger';
 import { closeInnermost, closeScreenAtItsTurn } from './escape';
 import { takesKeyOn } from './screen-keys';
 import { controlRunner } from './controls';
-import { createRunner, StuckJobError, type Runner, type SectionDeps } from './runner';
+import { createRunner, type Runner, type SectionDeps } from './runner';
 import { onTrashRow, viewTarget, type Target } from './target';
 import { createAppState, type AppState } from './state/app-state';
 import { createMenus } from './state/menus';
@@ -99,11 +99,11 @@ export async function createAppStore(o: AppOptions) {
   const { problemOf, showProblem } = problemReporter({ titleOf, log: logRaw, show: (text) => toasts.show(text) });
   // ADR 053: everything that reads or changes list state runs in one serial queue, so a fast typist's
   // keys apply in order (e.g. switching view, then moving the selection in the new view). A job that
-  // throws is toasted; one that never settles is a storage fault ([UI-73]) and the queue moves on.
+  // throws is toasted; a slow one holds the next and says so ([UI-92], ADR 177), never a fault.
   const { enqueue, post, enqueueOrThrow } = createRunner({
-    timeoutMs: QUEUE_WATCHDOG_MS,
-    // [UI-73] a job held too long, or a write storage reports failed (Q72): the banner, not a toast
-    report: (error, job) => (error instanceof StuckJobError || error instanceof StorageWriteError ? o.onFault({ kind: 'runtime', detail: error }) : toasts.show(problemOf(error, job))),
+    busy: { afterMs: BUSY_AFTER_MS, longMs: BUSY_LONG_MS, show: (busy) => (state.busy = busy) },
+    // [UI-73] a write storage reports failed (Q72): the banner, not a toast
+    report: (error, job) => (error instanceof StorageWriteError ? o.onFault({ kind: 'runtime', detail: error }) : toasts.show(problemOf(error, job))),
   });
 
   // ---------------------------------------------------------------- the list, the Trash, the sidebar (`state/loading.ts`, `state/screens.ts`, `state/chrome.ts`)

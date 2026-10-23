@@ -284,3 +284,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** the owner said yes to *Erase this device's data…* (a fresh, empty account; nothing removed from the relay or other devices). Open: the words; whether to offer *Export first*; what the device keeps; how to delete the database when Evolu's `deleteDatabase` is a stub (B-21).
 - **Picked:** the box and question of ADR 176 decisions 1–2, *Export first* when changes aren't on the relay or the device doesn't sync (as *Join and replace*); the device's name and theme kept (as a join carries them); the old database's files deleted by the storage package after Evolu closes it, with a test, and the build stops to ask if that can't be done safely.
 - **Why:** "erase" must be true, so leaving the database unreachable on disk, as a join does today, isn't enough; *Export first* is the app's existing guard against losing what only this device holds; the name and theme describe the device, not the account.
+
+## D44. ADR 177: what a slow job does, now that the watchdog can't release it (B-47)
+
+- **Question:** the owner asked that a slow job never let the next start and that a slow device never show the storage banner. Open: whether anything replaces the watchdog for a real hang no one reports (Evolu #734, a nested `enqueue`), and what the person sees while a job is slow.
+- **Picked:** no timer decides a fault at all; storage's own reports (`StorageWriteError`, ADR 052) stay the banner's only source. A quiet "Working…" in the toasts' place after 1 s, and after 30 s "Still working. If this doesn’t finish, quit and reopen <app name>." ([UI-92]).
+- **Why:** a timer can't tell a hang from a slow iPhone, so any fault it raises is wrong for one of them; the adapter already reports real failures. A hang still needs a way out, which the 30 s words give without claiming a fault; 1 s keeps ordinary work (under [UI-36]'s 150 ms) from flickering it.

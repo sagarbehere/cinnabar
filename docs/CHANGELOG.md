@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- While a change or a load takes longer than a second, "Working…" shows above the toasts; after 30 seconds it says to quit and reopen the app if it doesn't finish (ADR 177).
 - In a browser with a camera, *Join* can scan the code another device's *Add a device* shows (*Scan the code*): it fills in the recovery phrase and the relay, and you still choose *Join* (ADR 171). The web app now lets its own page use the camera, and only its own page.
 - In Safari on an iPhone or iPad, Settings → Data says that Safari deletes a site’s data after 7 days of using Safari without opening it, and that Cinnabar added to the Home Screen keeps its data but starts without the tab's tasks, so to take them there you set up sync first and join from the Home Screen, or export and import them (ADR 168). No prompt; the installed app and other browsers don’t show it.
 - ⌘K has "Save as view" while the quick filter holds a filter (↓ from its field, then ⌘K): it does what the bar's button does.
@@ -124,6 +125,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- On a slow device (an iPhone with 10,000 tasks), a change slower than 10 seconds no longer shows "Something went wrong saving your data", and the next change no longer starts while it still runs, which could tick the wrong task (ADR 177).
 - On an iPhone or iPad, a tap on empty space now saves and closes a task being edited in its row, as a click elsewhere does; before, only a tap on something that takes the focus closed it.
 - On a touch screen, after a long-press opens a task's menu, moving the same finger, or pressing the rows again while the menu is open, no longer drags tasks behind it.
 - On a touch screen, a long-press on a task, a view or a Trash row opens its menu for the item pressed, as a right-click does; before, the menu acted on whatever was selected, so *Delete task* could delete another task.
