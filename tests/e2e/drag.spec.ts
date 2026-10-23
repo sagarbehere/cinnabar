@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { row } from './support/rows';
-import { screenTitle, sidebar, toast } from './support/landmarks';
+import { dropHint, screenTitle, sidebar } from './support/landmarks';
 
 /** Presses on a row's title and moves past the drag threshold. */
 async function pickUp(page: Page, title: string) {
@@ -25,7 +25,7 @@ test.describe('drag and drop', () => {
     await page.mouse.move(start.x + 20 + indent, target.y + target.height - 4, { steps: 8 });
     await expect(page.locator('.drop-line')).toBeVisible();
     await expect(row(page, 'iOS persistence test')).toContainText('new parent');
-    await expect(toast(page).filter({ hasText: 'Nest under' })).toContainText('iOS persistence test');
+    await expect(dropHint(page).filter({ hasText: 'Nest under' })).toContainText('iOS persistence test');
 
     await page.mouse.up();
     await expect(page.locator('.ghost')).toBeHidden();
@@ -58,7 +58,7 @@ test.describe('drag and drop', () => {
     await expect(anytime).toHaveClass(/over/);
     await expect(page.locator('.callout')).toContainText('Drop to apply');
     await expect(page.locator('.callout')).toContainText(/do/i);
-    await expect(toast(page).filter({ hasText: 'faded views' })).toBeVisible();
+    await expect(dropHint(page).filter({ hasText: 'faded views' })).toBeVisible();
 
     await page.keyboard.press('Escape');
     await expect(page.locator('.ghost')).toBeHidden();

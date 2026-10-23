@@ -4,7 +4,7 @@ import { syncedChange } from './support/device';
 import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
-import { screenTitle, sidebar, toast, viewEditor } from './support/landmarks';
+import { ruleCheck, screenTitle, sidebar, viewEditor } from './support/landmarks';
 
 test.describe('view editor', () => {
   test('[CMD-51] ⌘⏎ saves wherever the focus is while the editor is shown, after a click on plain text too', async ({ app: page }) => {
@@ -143,11 +143,11 @@ test.describe('view editor', () => {
     await rules.getByRole('button', { name: '+ Add rule' }).click();
     await rules.getByRole('combobox', { name: 'Rule field' }).selectOption('tags');
     await rules.getByRole('combobox', { name: 'Rule action' }).selectOption('clear');
-    await expect(toast(rules)).toContainText('don’t make the task match');
+    await expect(ruleCheck(rules)).toContainText('don’t make the task match');
     await expect(editor.getByRole('button', { name: 'Save view' })).toBeDisabled();
     await rules.getByRole('combobox', { name: 'Rule action' }).selectOption('add');
     await rules.getByRole('textbox', { name: 'Rule value' }).fill('deep');
-    await expect(toast(rules)).toContainText('will match');
+    await expect(ruleCheck(rules)).toContainText('will match');
 
     await page.keyboard.press(`${mod}+Enter`);
     await expect(editor).toBeHidden();
@@ -166,7 +166,7 @@ test.describe('view editor', () => {
     const rules = viewEditor(page).getByRole('region', { name: 'Drop rules' });
     const pills = rules.locator('.rule').first().locator('.static'); // an inferred rule's values, shown, not edited
     await expect(pills).toHaveText(['Parent', 'set to', 'Send invoice']);
-    await expect(toast(rules)).not.toContainText('nothing can be inferred');
+    await expect(ruleCheck(rules)).not.toContainText('nothing can be inferred');
     // A long value ends in "…" inside its box instead of running over the "inferred" tag.
     await expect(pills.last()).toHaveCSS('text-overflow', 'ellipsis');
     const [value, tag] = await Promise.all([pills.last().boundingBox(), rules.locator('.rule').first().locator('.tag').boundingBox()]);

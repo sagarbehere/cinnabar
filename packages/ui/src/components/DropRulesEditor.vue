@@ -44,8 +44,8 @@ const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === fi
     <button type="button" class="add-button" @click="e.addRule()">+ Add rule</button>
     <div v-if="ruleError" class="err" role="alert">{{ ruleError.error }}</div>
     <template v-else-if="check">
-      <div v-if="check.status.tone !== 'ok'" :class="check.status.tone === 'blocking' ? 'err' : 'mute'" role="status">{{ check.status.text }}</div>
-      <div v-else class="ok" role="status">
+      <div v-if="check.status.tone !== 'ok'" :class="check.status.tone === 'blocking' ? 'err' : 'mute'" role="status" aria-label="Rule check">{{ check.status.text }}</div>
+      <div v-else class="ok" role="status" aria-label="Rule check">
         <Icon name="check" :size="14" />
         {{ check.status.text }}
       </div>

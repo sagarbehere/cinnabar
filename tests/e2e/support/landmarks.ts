@@ -11,6 +11,12 @@ export const sidebar = (page: Scope) => page.getByRole('complementary', { name: 
 /** [UI-72] The toast. */
 export const toast = (page: Scope) => page.getByRole('status', { name: 'Notifications' });
 
+/** [UI-19] While dragging, what a drop would do. */
+export const dropHint = (page: Scope) => page.getByRole('status', { name: 'Drop hint' });
+
+/** [DROP-08] The view editor's check of its drop rules. */
+export const ruleCheck = (scope: Scope) => scope.getByRole('status', { name: 'Rule check' });
+
 /** [UI-92] A slow job's words, above the toast. */
 export const busyNotice = (page: Scope) => page.getByRole('status', { name: 'Progress' });
 
