@@ -37,11 +37,12 @@ interface DetailTask {
   flags?: Record<FlagField, { own: boolean | null; effective: boolean; from?: string | undefined; follow: string }> | undefined;
 }
 
-const props = defineProps<{
+// `menuOpen` defaults to undefined, not false, as PaneHeader's and ContextMenu's `open` (review F1 of d50771a)
+const props = withDefaults(defineProps<{
   task: DetailTask; breadcrumb: string[]; properties: PropertyField[]; today: string;
   /** [UI-84] On the phone, the task's screen: "‹" and its "⋯" menu (`menu`, open while `menuOpen`). */
   phone?: boolean | undefined; menu?: readonly MenuItem[] | undefined; menuOpen?: boolean | undefined;
-}>();
+}>(), { phone: false, menu: undefined, menuOpen: undefined });
 const emit = defineEmits<{ 'edit-fields': []; command: [id: BareCommandId]; menu: [open: boolean] }>();
 // ADR 164: each field runs its command on the task it was typed for (ADR 055), whatever is selected by then.
 const { run } = useCommand();

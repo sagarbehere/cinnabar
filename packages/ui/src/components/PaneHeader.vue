@@ -9,14 +9,15 @@ import CommandButton from './CommandButton.vue';
 import ContextMenu from './ContextMenu.vue';
 import Icon from './Icon.vue';
 
-defineProps<{
+// `menuOpen` defaults to undefined, not false (Vue's reading of an omitted boolean): left out, the menu keeps its own state
+withDefaults(defineProps<{
   closeLabel: string;
   phone?: boolean | undefined;
   /** [UI-84] The "⋯" menu's items, on the phone. */
   menu?: readonly MenuItem[] | undefined;
   /** [UI-87] Whether the store holds the "⋯" menu open (D67): Back closes it. */
   menuOpen?: boolean | undefined;
-}>();
+}>(), { phone: false, menu: undefined, menuOpen: undefined });
 const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }>();
 
 /** "⋯" opens its menu as a right-click on it does, under the button: one menu component for every menu (R-26), by a tap or a key. */
