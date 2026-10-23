@@ -1,6 +1,7 @@
 import { expect, test } from './support/fixtures';
 import { row } from './support/rows';
 import { screenTitle, sidebar } from './support/landmarks';
+import { openSyncSetup } from './support/sync';
 
 // ADR 174: the phone project's smoke test, at an iPhone's size with touch. It grows with the phone's screens ([UI-24]–[UI-27], [UI-83]–[UI-91]).
 test('@phone the app opens at a phone’s size, and a tap reaches a row', async ({ app: page }) => {
@@ -60,10 +61,11 @@ test('@phone [UI-24] the phone’s sizes: rows, the indent and the title', async
 });
 
 // [UI-32] Text in a field is at least 16px on the phone, or iOS zooms in when the field takes the focus: every field of
-// the list, a task's screen, the entry row, the quick filter, the palette and Settings, as drawn.
+// a task's screen, the entry row, the quick filter, the palette, Settings, the view editor and Join's page, as drawn.
 test('@phone [UI-32] no field’s text is under 16px', async ({ app: page }) => {
   const small: string[] = [];
   const measure = async (where: string) => {
+    await expect(page.locator('input, textarea, select').first(), where).toBeAttached(); // what opened has drawn
     const sizes = await page.evaluate(() => [...document.querySelectorAll('input, textarea, select')].map((el) => ({ el: `${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`, px: parseFloat(getComputedStyle(el).fontSize) })));
     expect(sizes.length, where).toBeGreaterThan(0);
     small.push(...sizes.filter((s) => s.px < 16).map((s) => `${where}: ${s.el} ${s.px}px`));
@@ -72,10 +74,15 @@ test('@phone [UI-32] no field’s text is under 16px', async ({ app: page }) => 
   await page.keyboard.press('Space');
   await measure('a task’s screen');
   await page.keyboard.press('Escape');
-  for (const [key, where] of [['n', 'the entry row'], ['f', 'the quick filter'], ['Meta+k', 'the palette'], ['Meta+,', 'Settings']] as const) {
+  for (const [key, where] of [['n', 'the entry row'], ['f', 'the quick filter'], ['Meta+k', 'the palette'], ['Meta+,', 'Settings'], ['/', 'the view editor']] as const) {
     await page.keyboard.press(key);
     await measure(where);
     await page.keyboard.press('Escape');
   }
+  await openSyncSetup(page);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter'); // Join an account: the phrase's field (review F1 of ec9885f)
+  await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Recovery phrase' })).toBeFocused();
+  await measure('Join');
   expect(small).toEqual([]);
 });

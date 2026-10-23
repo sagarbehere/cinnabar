@@ -282,7 +282,7 @@ watch(() => props.page, async (page) => {
   padding: 8px 12px;
   resize: none;
   font-family: var(--font-mono);
-  font-size: var(--text-note);
+  font-size: var(--text-phrase);
   line-height: 1.5;
 }
 
