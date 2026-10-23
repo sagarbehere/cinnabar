@@ -14,8 +14,9 @@ Command events (`ctx.notify`) are returned only when a command ends (ADR 061), s
 
 1. **A command may declare `working(args)`**, the words a dialog shows while it runs, worked out from its arguments, as `lingers(args)` is. Only `data.import` declares it: "Importing 42 tasks…" (the number written as [EXP-06]'s toast writes it), the file's tasks not deleted (as [EXP-06] counts them), or "Importing…" for a file that isn't an export this version reads (it is refused at once).
 2. **The job that runs such a command shows the dialog from its turn until it ends** (`runNow`, the one place every path runs a command: a control, a key, the palette), then [EXP-06]'s toast or the refusal says how it went. It is shown at the job's turn, not when queued: until then the jobs before it are what the app is doing.
-3. **The dialog has no buttons and takes no key**: keys wait their turn as always ([CMD-47]); a press behind it lands on its backdrop and does nothing. A screen reader hears it as a polite status.
+3. **The dialog has no buttons and no keys of its own**: keys that run commands wait their turn as always ([CMD-47]); a press behind it lands on its backdrop and does nothing. It holds no key scope and takes no focus, so Tab still moves the focus behind it, and a key a screen handles at once (Settings → Sync's copy) still acts (review F2 of 9c60331). A screen reader hears it as a polite status.
 4. **While it shows, "Working…" doesn't**; after 30 seconds the dialog adds [UI-92]'s second words ("Still working. If this doesn’t finish, quit and reopen <app name>.").
+5. **Undo and Redo of an import show "Working…"**, not the dialog: they are the history's commands, which revert or reapply rows and know nothing of a file (review F1 of 9c60331).
 
 ## Where this lives
 
