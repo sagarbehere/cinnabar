@@ -38,6 +38,8 @@ export interface BackDeps {
   /** [UI-67] Leaves the view editor, asking first when it has changes. */
   leaveEditor: (go: LeaveTo) => Promise<void> | void;
   showViews: () => void;
+  /** The side pane's owner (`panes.ts`): a task's "⋯" menu goes with its screen. */
+  paneShown: () => boolean;
 }
 
 export function createBack(d: BackDeps) {
@@ -60,7 +62,7 @@ export function createBack(d: BackDeps) {
   let owed = 0; // backs the person made (a swipe, the browser's button) not yet run
 
   /** Brings the browser's entries to what is open: one pushed for each thing opened, gone back over for each closed another way. */
-  function follow() {
+  function syncHistory() {
     if (waiting || owed > 0) return;
     const want = backDepth(state);
     while (entries < want) d.host.push(++entries);
@@ -75,19 +77,27 @@ export function createBack(d: BackDeps) {
     entries = depth;
     if (waiting || went <= 0) { // our own `go` answered, or the browser went forward: what is open decides again
       waiting = false;
-      return follow();
+      return syncHistory();
     }
     owed += went;
     for (let i = 0; i < went; i++) {
       d.post(async () => {
         owed--;
-        await back();
-        follow();
+        try {
+          await back();
+        } finally {
+          syncHistory(); // also when Back failed: its error is the queue's to report (review F4 of bd4ca3e)
+        }
       }, 'Back');
     }
   });
-  watch(() => backDepth(state), follow);
-  follow();
+  // [UI-84] a task's screen gone while its "⋯" menu was open (a sync removed the task, the pane closed): the menu goes
+  // with it, whatever its component said or didn't as it went (review F1 of bd4ca3e)
+  watch(d.paneShown, (shown) => {
+    if (!shown) state.menu = null;
+  });
+  watch(() => backDepth(state), syncHistory);
+  syncHistory();
 
   /** "‹" (`app.back`): back in the history, so it and the system's gestures are one path; with no entry of the app's to go back over, Back itself. */
   const goBack = (): Promise<void> | void => (entries > 0 && !waiting ? d.host.go(-1) : back());

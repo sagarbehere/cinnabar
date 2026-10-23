@@ -146,7 +146,7 @@ export function memoryHistory() {
     }),
     onPop: (listener) => void listeners.push(listener),
   };
-  return { host, back: () => host.go(-1), forward: () => host.go(1), depth: host.depth, length: () => depths.length, left: () => left };
+  return { host, back: () => host.go(-1), forward: () => host.go(1), go: host.go, depth: host.depth, length: () => depths.length, left: () => left };
 }
 
 /**

@@ -20,7 +20,7 @@ export function createPhoneStack(d: {
   /** The side pane's owner (`panes.ts`, R-69): a task's, several, or Help's. */
   paneShown: () => boolean;
   /** [UI-87] What Back needs besides the stack (`phone-history.ts`). */
-  back: Omit<BackDeps, 'state' | 'showViews'>;
+  back: Omit<BackDeps, 'state' | 'showViews' | 'paneShown'>;
 }) {
   const { state } = d;
 
@@ -47,5 +47,5 @@ export function createPhoneStack(d: {
     if (entry || quick || editing) state.phoneBase = 'list';
   });
   d.arrangement.follow((phone) => (state.phone = phone)); // a window resized, a phone turned
-  return { showViews, phoneTop, ...createBack({ ...d.back, state, showViews }) };
+  return { showViews, phoneTop, ...createBack({ ...d.back, state, showViews, paneShown: d.paneShown }) };
 }

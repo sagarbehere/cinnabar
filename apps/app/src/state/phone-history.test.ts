@@ -101,6 +101,48 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     expect([store.state.screen, store.phoneTop.value]).toEqual(['list', 'main']);
   });
 
+  it('[UI-87] swipes faster than the queue: two in a row, one going back two entries, one while the app’s own step back is under way', async () => {
+    const { store, history, settle } = await backStore();
+    const openTask = async () => {
+      await store.run('task.new', { title: 'Plan trip' });
+      await store.run('detail.open');
+      await settle();
+    };
+    await openTask();
+    history.back();
+    history.back(); // the second before the first's Back has run
+    await settle();
+    expect([store.phoneTop.value, history.depth()]).toEqual(['views', 0]);
+    await store.openFromSidebar(store.state.views[0]!.id);
+    await openTask();
+    history.go(-2); // the browser's long-press back menu, two entries at once
+    await settle();
+    expect([store.phoneTop.value, history.depth()]).toEqual(['views', 0]);
+    await store.openFromSidebar(store.state.views[0]!.id);
+    await openTask();
+    await store.runKey('Escape'); // closes the task's screen: the app steps back over its entry…
+    history.back(); // …and the person swipes before the browser has answered
+    await settle();
+    expect([store.phoneTop.value, history.depth()]).toEqual(['views', 0]);
+  });
+
+  it('[UI-87] Back with nothing to close does nothing; a task’s screen gone with its “⋯” open takes the menu’s entry with it (review F1 of bd4ca3e)', async () => {
+    const { store, history, settle } = await backStore();
+    await store.run('view.showViews');
+    await settle();
+    await store.run('app.back');
+    await settle();
+    expect([store.phoneTop.value, history.depth(), history.left()]).toEqual(['views', 0, false]);
+    await store.openFromSidebar(store.state.views[0]!.id);
+    await store.run('task.new', { title: 'Plan trip' });
+    await store.run('detail.open');
+    store.menuShown('task', true);
+    await settle();
+    await store.run('pane.close'); // the menu's component goes without saying so
+    await settle();
+    expect([store.state.menu, history.depth()]).toEqual([null, 1]);
+  });
+
   it('[UI-87] a reload’s entries left over are gone back over; the desktop keeps none', async () => {
     const reloaded = await backStore({ depth: 3 });
     expect(reloaded.history.depth()).toBe(1);
