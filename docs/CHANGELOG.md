@@ -125,7 +125,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
-- With many tasks the web app is fast again: on a Mac with 10,000 tasks a view opens in 0.1–0.4 s instead of 1.5–6 s, completing a task takes under 0.1 s instead of 2 s, and the app starts in under a second instead of 11 (ADR 178).
+- With many tasks the web app is fast again: on a Mac with 10,000 tasks a view opens in 0.1–0.4 s instead of 1.5–6 s, completing a task takes under 0.1 s instead of 2 s, and in Chrome the app starts in under a second instead of 11 (ADR 178).
 - On a slow device (an iPhone with 10,000 tasks), a change slower than 10 seconds no longer shows "Something went wrong saving your data", and the next change no longer starts while it still runs (ADR 177).
 - On an iPhone or iPad, a tap on empty space now saves and closes a task being edited in its row, as a click elsewhere does; before, only a tap on something that takes the focus closed it.
 - On a touch screen, after a long-press opens a task's menu, moving the same finger, or pressing the rows again while the menu is open, no longer drags tasks behind it.

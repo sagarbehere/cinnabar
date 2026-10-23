@@ -76,7 +76,7 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
   });
 
   it('the full run: everything with coverage recorded, the performance budget in a step of its own (ADR 051), or for docs/spec only the unit tests and checks, recorded as docs (ADR 048, Q23)', () => {
-    expect(fullRunSteps('full', null)).toEqual({ steps: ['verify:quick', 'test:perf', 'test:evolu', 'e2e', 'visual'], recordCoverage: true });
+    expect(fullRunSteps('full', null)).toEqual({ steps: ['verify:quick', 'test:perf', 'perf:browser', 'test:evolu', 'e2e', 'visual'], recordCoverage: true });
     expect(fullRunSteps('unit', null)).toEqual({ steps: ['docs:check', 'spec:check', 'test', 'arch:spec'], recordCoverage: false, mode: 'docs' }); // R-101
   });
 
@@ -87,7 +87,7 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
   });
 
   it('without browsers, the full run keeps every step that needs none (ADR 067)', () => {
-    expect(withoutBrowserSteps(fullRunSteps('full', null).steps)).toEqual(['verify:quick', 'test:evolu']);
+    expect(withoutBrowserSteps(fullRunSteps('full', null).steps)).toEqual(['verify:quick', 'test:perf', 'test:evolu']);
     expect(withoutBrowserSteps(fullRunSteps('unit', null).steps)).toEqual(fullRunSteps('unit', null).steps);
   });
 

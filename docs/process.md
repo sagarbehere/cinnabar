@@ -86,7 +86,7 @@ How the owner's web app is served (ADR 147); the generic how-to is `infra/web/RE
 
 ## Test health
 
-`npm run test:report`: verify:fast's median time per kind of choice (flagged when the last week is over 1.25× it), the full run's time and trend, tests that got slower, escapes, flaky tests, the slowest tests, review cost. The performance budget runs alone in the full run (ADR 051). WebKit traces are kept for tests that got slower.
+`npm run test:report`: verify:fast's median time per kind of choice (flagged when the last week is over 1.25× it), the full run's time and trend, tests that got slower, escapes, flaky tests, the slowest tests, review cost. The performance budgets, Node’s and the browser’s (`perf:browser`, ADR 178), run alone in the full run (ADR 051). WebKit traces are kept for tests that got slower.
 
 ## What this replaces
 

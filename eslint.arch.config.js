@@ -5,7 +5,7 @@
  */
 import tseslint from 'typescript-eslint';
 import base from './eslint.config.js';
-import { E2E_CODE, PACKAGE_TESTS, TEST_CODE, TEST_SUPPORT, VISUAL_DIR } from './scripts/lib/paths.ts';
+import { E2E_CODE, PACKAGE_TESTS, PERF_BROWSER_GLOB, TEST_CODE, TEST_SUPPORT, VISUAL_DIR } from './scripts/lib/paths.ts';
 
 /** ADR 122: verify:fast's pass (`ARCH_FAST=1`) leaves out the type-aware blocks (103 of 106 s); the full run checks them. */
 const fast = process.env.ARCH_FAST === '1';
@@ -67,8 +67,8 @@ const config = tseslint.config(
   ...[
     { files: [...PACKAGE_TESTS, ...TEST_SUPPORT], ignores: ['packages/ui/**'], project: true },
     { files: ['packages/ui/src/**/*.test.ts', 'scripts/**/*.test.ts'], project: './tsconfig.scripts.json' },
-    { files: [E2E_CODE], project: './tsconfig.e2e.json' },
-    { files: ['tests/integration/**/*.ts', 'tests/sync/**/*.ts', 'tests/perf/**/*.ts', `${VISUAL_DIR}/**/*.ts`], project: './tsconfig.tests.json' },
+    { files: [E2E_CODE, PERF_BROWSER_GLOB], project: './tsconfig.e2e.json' }, // the browser benchmark is end-to-end code (ADR 178)
+    { files: ['tests/integration/**/*.ts', 'tests/sync/**/*.ts', 'tests/perf/**/*.ts', `${VISUAL_DIR}/**/*.ts`], ignores: [PERF_BROWSER_GLOB], project: './tsconfig.tests.json' },
   ].map(({ project, ...scope }) => ({
     ...scope,
     languageOptions: { parserOptions: project === true ? { projectService: true, tsconfigRootDir: import.meta.dirname } : { project, tsconfigRootDir: import.meta.dirname } },

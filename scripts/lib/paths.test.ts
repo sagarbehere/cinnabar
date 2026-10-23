@@ -78,6 +78,7 @@ describe('what end-to-end tests a path can affect (ADR 048, decisions 4 and 5)',
       ['tests/visual/stories.spec.ts', 'visual-test'], ['packages/core/src/seed/fixture.ts', 'shared'], ['packages/filter/src/testing.ts', 'shared'],
       ['tests/integration/fixture.test.ts', 'unit-test'], ['packages/core/src/tasks.test.ts', 'unit-test'], ['tests/perf/measure.ts', 'unit-test'], ['tests/sync/harness.ts', 'unit-test'], ['tests/setup/close-evolu.ts', 'unit-test'],
       ['tests/chaos/replicas.test.ts', 'unit-test'], ['tests/chaos/browsers.spec.ts', 'unit-test'], ['tests/chaos/support.ts', 'unit-test'], // ADR 156: by hand or with test:evolu, never chosen as end-to-end
+      ['tests/perf/browser.spec.ts', 'unit-test'], ['playwright.perf.config.ts', 'unit-test'], // ADR 178: only perf:browser runs them, never chosen as end-to-end
       ['packages/ui/src/stories/Toast.story.vue', 'story'], ['packages/ui/src/components/X.story.vue', 'story'], ['packages/ui/histoire.config.ts', 'story'],
       ['package.json', 'shared'], ['package-lock.json', 'shared'], ['packages/core/package.json', 'shared'], ['playwright.config.ts', 'shared'],
       ['apps/app/vite.config.ts', 'shared'], ['apps/app/index.html', 'shared'], ['apps/app/public/icon.svg', 'shared'], ['tsconfig.base.json', 'shared'],

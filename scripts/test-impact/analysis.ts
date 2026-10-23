@@ -165,7 +165,7 @@ export const SPEC_STEPS = ['test', 'arch:spec'];
 export function fullRunSteps(plan: 'unit' | 'full', mapAge: number | null): { steps: string[]; recordCoverage: boolean; mode?: 'docs' } {
   return plan === 'unit'
     ? { steps: [...DOCS_CHECKS, ...SPEC_STEPS], recordCoverage: false, mode: 'docs' }
-    : { steps: ['verify:quick', 'test:perf', 'test:evolu', 'e2e', 'visual'], recordCoverage: mapAge === null || mapAge >= RECORD_MAP_AT };
+    : { steps: ['verify:quick', 'test:perf', 'perf:browser', 'test:evolu', 'e2e', 'visual'], recordCoverage: mapAge === null || mapAge >= RECORD_MAP_AT };
 }
 
 /**

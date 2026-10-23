@@ -123,10 +123,10 @@ describe('the serial queue (ADR 053)', () => {
     const report = vi.fn();
     const shown: string[] = [];
     const { enqueue } = createRunner({ report, busy: { ...noBusy, show: (s) => shown.push(s) } });
-    let settled = false;
-    void enqueue(async () => enqueue(() => 'inner'), 'outer').then(() => (settled = true));
+    const outer = enqueue(async () => enqueue(() => 'inner'), 'outer');
+    const first = Promise.race([outer.then(() => 'settled'), later(600_000, 'still waiting', [])]);
     await vi.advanceTimersByTimeAsync(600_000);
-    expect(settled).toBe(false);
+    expect(await first).toBe('still waiting');
     expect(shown).toEqual(['working', 'long']);
     expect(report).not.toHaveBeenCalled();
   });

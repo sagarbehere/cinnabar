@@ -20,7 +20,7 @@ export const lockHash = (texts: readonly (string | Buffer)[]): string => texts.r
 export const installNeeded = (stamp: string | null, hash: string): boolean => stamp !== hash;
 
 /** [ADR 067] Which of the steps that need a browser this run has: the browsers it launches first. */
-export const browserNeeds = (steps: readonly string[]): { e2e: boolean; visual: boolean } => ({ e2e: steps.includes('e2e'), visual: steps.includes('visual') });
+export const browserNeeds = (steps: readonly string[]): { e2e: boolean; visual: boolean } => ({ e2e: steps.includes('e2e') || steps.includes('perf:browser'), visual: steps.includes('visual') });
 
 /**
  * The environment the full run adds to every step: the end-to-end tests against the built app (`E2E_BUILT`), the

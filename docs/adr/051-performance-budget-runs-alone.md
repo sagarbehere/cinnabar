@@ -1,6 +1,6 @@
 # 051. The performance budget runs alone in the full run, and opening a view gets 150 ms
 
-- Status: accepted (by owner, 2026-10-02, in conversation: the budget for opening a view is 150 ms, and the budget test runs on its own in the full run; [UI-37] keeping 50 ms and `npm run bench` staying as it is were stated before the owner said "proceed"); amended by ADR 178 (`npm run test:perf` also runs the browser benchmark)
+- Status: accepted (by owner, 2026-10-02, in conversation: the budget for opening a view is 150 ms, and the budget test runs on its own in the full run; [UI-37] keeping 50 ms and `npm run bench` staying as it is were stated before the owner said "proceed"); amended by ADR 178 (a browser benchmark, its own step `perf:browser`)
 - Date: 2026-10-02
 - Amends: ADR 042 (which tier runs the performance budget)
 

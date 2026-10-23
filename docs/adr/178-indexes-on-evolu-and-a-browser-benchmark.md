@@ -2,7 +2,7 @@
 
 - Status: accepted (by owner's delegation, 2026-10-20), D45; the owner asked for the measurement, the benchmark and the fix (2026-10-23, B-48)
 - Date: 2026-10-23
-- Amends: ADR 051 (`npm run test:perf` also runs the browser benchmark)
+- Amends: ADR 051 (the browser benchmark, a step of its own beside `test:perf`)
 
 ## Context
 
@@ -17,12 +17,12 @@ Measured 2026-10-23 (Node, 10,000 tasks from `seedLarge` on the stand-in, export
 ## Decision
 
 1. **One index list, owned by storage** (`INDEXES`, `packages/storage/src/schema.ts`): an index on `id` for every synced table (`SCHEMA`'s), and the stand-in's four (`task (parent_id)`, `task_prop (task_id, property_id)`, `task_tag (task_id, tag)`, `task_option (task_id, property_id)`). The stand-in's `CREATE INDEX` statements and Evolu's `indexes` option are both made from it, so the two can't differ again; a test compares the indexes each adapter's database holds with the list. On the stand-in the `id` index repeats its primary key and costs nothing worth saving.
-2. **No `ANALYZE`.** With these indexes the plans are the stand-in's without statistics; statistics would need running again as the data grows (Evolu runs neither `ANALYZE` nor `PRAGMA optimize`), and a stale one can pick a worse plan than none.
-3. **A benchmark in the browser** (`tests/perf/browser.spec.ts`, `playwright.perf.config.ts`): the built app in Chromium and WebKit, one test, one worker, no retry, importing `largeExport(10_000)` through Settings → Data, then timing in the page each built-in view's first open (Evolu answers a repeat from its cache, B-42), a completion and a start. It runs in `npm run test:perf` after the Node budget, alone in the full run (ADR 051). On an M-series Mac, [UI-36]'s 150 ms is enforced on Today's first open (the view `tests/perf/measure.ts` opens); every other first open, the completion, the start and the import get budgets of about twice what the fix measured (800 ms, 200 ms, 2 s, 30 s), so a regression of the B-48 kind (tenfold) fails. The start is timed only where the browser keeps the data: Playwright's WebKit keeps none ([UI-73]'s "can't store data permanently"), so its reload starts empty, which B-48's "not back in 2 minutes" was.
+2. **No `ANALYZE`.** With these indexes no lookup by id scans a table, and Today's two queries cost what they cost on the stand-in, without statistics (some plans still differ: the subtree count scans `task` once per query, about 10 ms, B-51); statistics would need running again as the data grows (Evolu runs neither `ANALYZE` nor `PRAGMA optimize`), and a stale one can pick a worse plan than none.
+3. **A benchmark in the browser** (`tests/perf/browser.spec.ts`, `playwright.perf.config.ts`): the built app in Chromium and WebKit, one test, one worker, no retry, importing `largeExport(10_000)` through Settings → Data, then timing in the page each built-in view's first open (Evolu answers a repeat from its cache, B-42), a completion and a start. It is a step of its own in the full run, `npm run perf:browser`, after the Node budget (`test:perf`), alone (ADR 051), only on an M-series Mac (elsewhere the import alone may outlast the import helper's wait), with no trace and no coverage recording, which would slow the pages it times. On an M-series Mac, [UI-36]'s 150 ms is enforced on Today's first open (the view `tests/perf/measure.ts` opens); every other first open, the completion, the start and the import get budgets of about twice what the fix measured (800 ms, 200 ms, 2 s, 30 s), so a regression of the B-48 kind (tenfold) fails. The start is timed only where the browser keeps the data: Playwright's WebKit keeps none ([UI-73]'s "can't store data permanently"), so its reload starts empty, which B-48's "not back in 2 minutes" was.
 
 ## Where this lives
 
-`packages/storage/src/schema.ts` (`INDEXES`, `createTablesSql`), `packages/storage/src/evolu/open.ts` (`indexes`), a storage test of both databases' indexes; `tests/perf/browser.spec.ts`, `playwright.perf.config.ts`, `package.json`'s `test:perf`; `docs/process.md`'s checks table.
+`packages/storage/src/schema.ts` (`INDEXES`, `createTablesSql`), `packages/storage/src/evolu/open.ts` (`indexes`), a storage test of both databases' indexes; `tests/perf/browser.spec.ts`, `playwright.perf.config.ts`, `package.json`'s `perf:browser`, the full run's steps (`fullRunSteps`, `BROWSER_STEPS`); `docs/process.md`.
 
 ## Sync impact
 
@@ -33,7 +33,7 @@ None: indexes are local to each database and hold nothing that syncs. Evolu crea
 - After the fix (the same benchmark): Chromium: the import 15.8 s, first opens 118–377 ms (Today 118), a completion 81 ms, a start 0.87 s; WebKit: 7.4 s, 120–269 ms (Today 122), 97 ms. In Node on Evolu every built-in view's first open is 72–120 ms (the stand-in's 50–91).
 - Each write keeps more indexes up to date: the import's time didn't move (15.2 → 15.8 s in Chromium, 7.3 → 7.4 s in WebKit, 5.3 → 5.4 s in Node).
 - Left: every view still builds `tasks_v` over every task, about 60 ms in native SQLite and twice that in the browser's, so views with many rows (Upcoming, Anytime) take 250–380 ms in the browser (B-51); the import of 10,000 tasks takes 7–16 s (B-52).
-- `test:perf` needs the browsers and a build: it takes the time of an import of 10,000 tasks in each.
+- `perf:browser` needs the browsers and a build: it takes the time of an import of 10,000 tasks in each. WebKit's start has no guard: Playwright's WebKit keeps no data across a reload (B-53).
 
 ## Revisit if
 

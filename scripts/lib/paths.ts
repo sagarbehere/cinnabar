@@ -40,6 +40,8 @@ export const VISUAL_DIR = 'tests/visual';
 export const CHAOS_DIR = 'tests/chaos';
 /** The performance budget's tests: Vitest's in Node, Playwright's in the browser (B-48). */
 export const PERF_DIR = 'tests/perf';
+/** The browser benchmark (ADR 178): end-to-end code in the perf folder. */
+export const PERF_BROWSER_GLOB = `${PERF_DIR}/**/*.spec.ts`;
 export const E2E_SPEC_GLOB = `${E2E_DIR}/**/*.spec.ts`;
 export const E2E_HELPER_GLOB = `${E2E_DIR}/support/**/*.ts`;
 /** Every module of the end-to-end tests: the specs, the helpers, and the rest under tests/e2e/. */

@@ -1,7 +1,7 @@
 // [UI-36] on the real stack (B-48): the built web app on Evolu, in the browser, with 10,000 tasks at depth 8, imported as
 // a person would. It measures what a person waits for: the import, the first open of each view (Evolu answers a repeat
 // from its cache, so only a first open, or one after a change, costs), a completion, and a start. Alone, one worker
-// (`npm run test:perf`, ADR 051): measured beside other tests, it measures the load.
+// (`npm run perf:browser`, ADR 051, ADR 178): measured beside other tests, it measures the load.
 import { arch, platform } from 'node:os';
 import { EMPTY_APP, expect, test } from '../e2e/support/fixtures';
 import { largeExport } from '../e2e/support/dataset';
@@ -22,6 +22,8 @@ const BUDGET = { today: 150, anyView: 800, complete: 200, start: 2_000, import: 
 const VIEWS = [['3', 'Upcoming'], ['4', 'Anytime'], ['5', 'Someday'], ['1', 'Inbox'], ['2', 'Today']] as const;
 
 test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a completion, a start', async ({ page }, info) => {
+  // Its budgets are an M-series Mac's; elsewhere (the VPS) the import alone may outlast the import helper's wait.
+  test.skip(!onAppleSilicon, 'the browser budget is defined for an M-series Mac (docs/spec/ui.md [UI-36])');
   test.setTimeout(600_000);
   const file = await largeExport(10_000);
   await page.goto(EMPTY_APP);
@@ -71,7 +73,6 @@ test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a complet
   const result = { browser: info.project.name, importMs, opens, completeMs, startMs };
   const rounded = JSON.stringify(result, (_, v: unknown) => (typeof v === 'number' ? Math.round(v) : v));
   console.log(`perf (browser): ${rounded}`);
-  if (!onAppleSilicon) return; // measured, not enforced, elsewhere (as the Node budget, Q63 (b))
   expect.soft(opens.Today, '[UI-36] Today’s first open').toBeLessThan(BUDGET.today);
   for (const [name, ms] of Object.entries(opens)) expect.soft(ms, `${name}’s first open`).toBeLessThan(BUDGET.anyView);
   expect.soft(completeMs, 'a completion').toBeLessThan(BUDGET.complete);
