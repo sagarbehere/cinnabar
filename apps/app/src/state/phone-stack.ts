@@ -8,10 +8,13 @@ import type { AppState } from './app-state';
 export function createPhoneStack(d: { state: AppState; toList: () => void; arrangement: Pick<Arrangement, 'follow'>; /** The side pane's owner (`panes.ts`, R-69): a task's, several, or Help's. */ paneShown: () => boolean }) {
   const { state } = d;
 
-  /** [UI-83] On the phone, back to the views screen, the stack's bottom: what was over it goes. */
+  /**
+   * [UI-83] On the phone, back to the views screen, the stack's bottom: what was over it goes, and the list's selection
+   * with it (as opening a view clears it), so no key or command acts on a list that isn't shown (review F1 of 31e10c6).
+   */
   function showViews() {
     d.toList();
-    state.phoneBase = 'views';
+    Object.assign(state, { selection: [], activeId: null, anchor: null, phoneBase: 'views' });
   }
 
   /** The one screen on top: one in the list's place, else the side pane's (a task's, several, Help's), else the base. */

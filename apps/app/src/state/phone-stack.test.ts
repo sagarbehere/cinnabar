@@ -52,6 +52,20 @@ describe('the phone’s stack (ADR 172)', () => {
     expect(store.phoneTop.value).toBe('main');
   });
 
+  it('[UI-83] Show views clears the list’s selection, so nothing acts on a list not shown; Show tag… on the open view brings the list forward (review F1 of 31e10c6)', async () => {
+    const { store } = await phoneStore();
+    await store.run('task.new', { title: 'Plan trip #travel' });
+    await store.run('selection.all');
+    expect(store.state.selection.length).toBeGreaterThan(0);
+    await store.run('view.showViews');
+    expect(store.state.selection).toEqual([]);
+    await store.run('tag.show', { tag: 'travel' });
+    expect(store.phoneTop.value).toBe('main');
+    await store.run('view.showViews');
+    await store.run('tag.show', { tag: 'travel' }); // the same view, the tag shown again
+    expect(store.phoneTop.value).toBe('main');
+  });
+
   it('[UI-67] [UI-83] Show views from the palette, over the view editor with unsaved changes, asks first (review F1 of f58b171)', async () => {
     const { store } = await phoneStore();
     await store.run('view.edit');
