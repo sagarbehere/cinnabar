@@ -14,8 +14,6 @@ import { twoReplicas, type TwoReplicas } from './harness';
 
 /** Ten times what an unheld change takes to reach the other replica here: if it isn't held, it has arrived. */
 const UNHELD_MS = 200;
-/** Silence after a bad frame long enough that the relay has answered it (it answers within milliseconds). */
-const QUIET_FOR_ERROR_MS = 50;
 /** A socket of the test's own names an owner, as every connection must ([SYNC-15]); which one doesn't matter. */
 const ANY_OWNER = createAppOwner(createOwnerSecret({ randomBytes: createRandomBytes() })).id;
 
@@ -50,6 +48,7 @@ describe('two replicas (the sync harness)', () => {
     try {
       await new Promise((resolve) => client.once('open', resolve));
       client.send(new Uint8Array([1, 2, 3]), { binary: true });
+      await vi.waitFor(() => expect(sync.relay.hasErrors()).toBe(true)); // read: else settled() could see the relay quiet before the frame arrived
       await expect(sync.settled()).rejects.toThrow(/The relay reported: relay: invalid protocol request/);
     } finally {
       client.close();
@@ -62,7 +61,8 @@ describe('two replicas (the sync harness)', () => {
     try {
       await new Promise((resolve) => client.once('open', resolve));
       client.send(new Uint8Array([1, 2, 3]), { binary: true });
-      await vi.waitFor(() => expect(sync.relay.quiet(QUIET_FOR_ERROR_MS)).toBe(true));
+      // until the relay has reported it: quiet alone passes at once under load, before the relay has even read it
+      await vi.waitFor(() => expect(sync.relay.hasErrors()).toBe(true));
     } finally {
       client.close();
     }

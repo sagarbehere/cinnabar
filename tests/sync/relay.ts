@@ -25,6 +25,8 @@ export interface TestRelay {
   quiet: (ms: number) => boolean;
   /** What went wrong since the last call, for the harness to fail the test with (ADR 097: never a floating rejection). */
   takeErrors: () => string[];
+  /** Whether something went wrong that `takeErrors` hasn't taken yet, leaving it for the harness. */
+  hasErrors: () => boolean;
   close: () => Promise<void>;
 }
 
@@ -53,6 +55,7 @@ export async function startTestRelay(): Promise<TestRelay> {
     release: proxy.release,
     quiet: proxy.quiet,
     takeErrors: () => errors.splice(0),
+    hasErrors: () => errors.length > 0,
     close: async () => {
       await proxy.close();
       await relay[Symbol.asyncDispose]();
