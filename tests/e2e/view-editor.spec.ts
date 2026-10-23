@@ -166,6 +166,7 @@ test.describe('view editor', () => {
     const rules = viewEditor(page).getByRole('region', { name: 'Drop rules' });
     const pills = rules.locator('.rule').first().locator('.static'); // an inferred rule's values, shown, not edited
     await expect(pills).toHaveText(['Parent', 'set to', 'Send invoice']);
+    await expect(ruleCheck(rules)).toBeVisible(); // so the next line reads the check, not a region gone
     await expect(ruleCheck(rules)).not.toContainText('nothing can be inferred');
     // A long value ends in "…" inside its box instead of running over the "inferred" tag.
     await expect(pills.last()).toHaveCSS('text-overflow', 'ellipsis');

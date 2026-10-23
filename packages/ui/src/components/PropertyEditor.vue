@@ -86,7 +86,7 @@ const text = computed(() => paneText(props.field));
     @focus="draft.start()"
     @blur="draft.end()"
   />
-  <span v-if="invalid" :id="noteId" class="invalid" role="status">{{ notAValueNote(field.type) }}</span>
+  <span v-if="invalid" :id="noteId" class="invalid" role="status" aria-label="Value note">{{ notAValueNote(field.type) }}</span>
 </template>
 
 <style scoped>
