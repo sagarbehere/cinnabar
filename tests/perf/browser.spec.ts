@@ -18,7 +18,7 @@ const onAppleSilicon = platform() === 'darwin' && arch() === 'arm64';
  * ADR 178: the budgets on an M-series Mac. [UI-36]'s 150 ms is Today's first open, the view the Node budget opens
  * (`measure.ts`); the rest are about twice what the fixes measured (B-48, ADR 179, ADR 181), so a regression of their kind fails.
  */
-const BUDGET = { today: 150, anyView: 350, complete: 120, start: 1_000, import: 30_000 };
+const BUDGET = { today: 150, anyView: 350, complete: 120, start: 1_000, settled: 2_000, import: 30_000 };
 const VIEWS = [['3', 'Upcoming'], ['4', 'Anytime'], ['5', 'Someday'], ['1', 'Inbox'], ['2', 'Today']] as const;
 
 test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a completion, a start', async ({ page }, info) => {
@@ -88,6 +88,7 @@ test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a complet
   expect.soft(opens.Today, '[UI-36] Today’s first open').toBeLessThan(BUDGET.today);
   for (const [name, ms] of Object.entries(opens)) expect.soft(ms, `${name}’s first open`).toBeLessThan(BUDGET.anyView);
   expect.soft(completeMs, 'a completion').toBeLessThan(BUDGET.complete);
-  if (startMs !== null) expect.soft(startMs, 'a start').toBeLessThan(BUDGET.start);
+  if (startMs !== null) expect.soft(startMs, 'a start, to the first row').toBeLessThan(BUDGET.start);
+  if (settledMs !== null) expect.soft(settledMs, 'a start, to its repairs and counts done').toBeLessThan(BUDGET.settled);
   expect.soft(importMs, 'the import').toBeLessThan(BUDGET.import);
 });

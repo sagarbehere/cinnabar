@@ -1,6 +1,6 @@
 # 178. Indexes on Evolu by id, one index list for both adapters, and a benchmark in the browser
 
-- Status: accepted (by owner's delegation, 2026-10-20), D45; the owner asked for the measurement, the benchmark and the fix (2026-10-23, B-48)
+- Status: accepted (by owner's delegation, 2026-10-20), D45; the owner asked for the measurement, the benchmark and the fix (2026-10-23, B-48); amended by ADR 181 (the start timed to the first row, from the page; the queue's settling budgeted apart)
 - Date: 2026-10-23
 - Amends: ADR 051 (the browser benchmark, a step of its own beside `test:perf`)
 

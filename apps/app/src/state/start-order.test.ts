@@ -1,5 +1,5 @@
 import { seedFixture } from '@cinnabar/core/seed';
-import { storedRows, writtenElsewhere } from '@cinnabar/core/testing';
+import { createTestCore, storedRows, writtenElsewhere } from '@cinnabar/core/testing';
 import type { StorageAdapter } from '@cinnabar/storage/adapter';
 import { describe, expect, it } from 'vitest';
 import { createTestStore } from './testing';
@@ -33,5 +33,15 @@ describe('the list first (ADR 181)', () => {
     expect(outline).toBeGreaterThanOrEqual(0);
     expect(repair).toBeGreaterThan(outline); // the list's read before the repair's
     expect(counts).toBeGreaterThan(outline); // and before the counts'
+  });
+
+  it('[TREE-09] the start\'s repairs still say what they repaired, in the job after it (review F6 of b574631)', async () => {
+    const core = createTestCore(); // no store listens to it: its loop waits for a start
+    await seedFixture(core.storage);
+    const [a, b] = (await storedRows(core, 'task')).filter((r) => r.isDeleted !== 1).map((r) => String(r.id));
+    await writtenElsewhere(core, [{ table: 'task', id: a!, values: { parent_id: b! } }, { table: 'task', id: b!, values: { parent_id: a! } }]); // a loop, as two devices' moves can make
+    const again = await createTestStore({ storage: core.storage, newAccount: true, device: core.ctx.device, clock: core.ctx.clock });
+    await again.store.idle();
+    expect(again.store.state.toast?.message).toMatch(/^Moved “.*” to the top level/);
   });
 });

@@ -1,6 +1,6 @@
 # 083. Built-in views are seeded when an account is created; only listed ones retire (R-45)
 
-- Status: accepted (by owner, 2026-10-12, in conversation, after reading the overnight summary; R-45's canonical fix from the architecture review, and decision 3)
+- Status: accepted (by owner, 2026-10-12, in conversation, after reading the overnight summary; R-45's canonical fix from the architecture review, and decision 3); amended by ADR 181 (the store seeds through `seedNewAccount` and repairs in the job after its start; `startAccount` is for tests and tools)
 - Date: 2026-10-12
 - Amends: ADR 032 (when built-ins are written, and which ones stop being built-in); [VIEW-02]
 
