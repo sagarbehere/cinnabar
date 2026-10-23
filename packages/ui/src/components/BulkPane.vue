@@ -36,6 +36,8 @@ defineProps<{
   /** [UI-51] ADR 151: Inbox and Someday: their shared own setting, or Mixed; `follow` names the choice to inherit. */
   flags: readonly { field: FlagField; own: boolean | null; mixed: boolean; follow: string }[];
   allDone: boolean;
+  /** [UI-84] On the phone, a screen with "‹". */
+  phone?: boolean | undefined;
 }>();
 // ADR 164: a field runs its command on the tasks it was typed for (ADR 055), not on the selection.
 const { run } = useCommand();
@@ -44,7 +46,7 @@ const { run } = useCommand();
 
 <template>
   <Pane class="pane" label="Task details">
-    <PaneHeader close-label="Close details">
+    <PaneHeader close-label="Close details" :phone="phone">
       <h2 class="count pane-title">{{ selectedTasksText(count) }}</h2>
     </PaneHeader>
 

@@ -38,6 +38,7 @@ import { createUpdates } from './state/updates';
 import { createKeeping } from './state/keeping';
 import { createSync, type SyncAccount } from './state/sync';
 import { createErase } from './state/erase';
+import type { HistoryHost } from './state/phone-history';
 import { createPhoneStack, shownScreen } from './state/phone-stack';
 import type { Arrangement } from './arrangement';
 
@@ -65,6 +66,8 @@ export interface AppOptions {
   textFocused: () => boolean;
   /** [UI-83] ADR 172: the window's arrangement, phone or desktop (`arrangement.ts`); injected, as the store reads no `window`. */
   arrangement: Arrangement;
+  /** [UI-87] ADR 172 decision 3: the browser's history (`history.ts`), whose entries let iOS's edge swipe and the browser's back reach Back; injected, as the store reads no `window`. */
+  history: HistoryHost;
   /** [CMD-28] B-58 (D63): types a character into the field a key before it opened, once it has the focus (`type-ahead.ts`); injected, as the store reads no `document`. */
   typeAhead: (text: string) => Promise<void>;
   /**
@@ -119,7 +122,7 @@ export async function createAppStore(o: AppOptions) {
     state, core, schema, view, clock: o.clock, localState: o.localState,
   });
   const tagNames = computed(() => state.tags.map((u) => u.tag));
-  const { showScreen, toList, closeScreen, openTrash, openHelp, moveInTrash, trashRows, trashActions } = createScreens({ state, core, post, onRefresh });
+  const { showScreen, toList, afterClose, closeScreen, openTrash, openHelp, moveInTrash, trashRows, trashActions } = createScreens({ state, core, post, onRefresh });
   // [SYNC-03] ADR 057: the storage's change signal is the one trigger for a refresh (`changes.ts`), subscribed at start.
   const changes = trackChanges({ post, refresh, maintenance: async () => showRepairs(await maintenance(core)) });
   /** [CMD-45] The views as the sidebar shows them, and a view's ⌘1–9 key; [UI-04] [VIEW-17] the sidebar, the list's header and the notice above it. */
@@ -136,7 +139,6 @@ export async function createAppStore(o: AppOptions) {
   });
   // [UI-51] [CMD-50] (`state/panes.ts`)
   const { pane, paneShown, actions: paneActions } = createPanes({ state, schema, clock: o.clock, detailTask, selectedRows });
-  const { showViews, phoneTop } = createPhoneStack({ state, toList, arrangement: o.arrangement, paneShown }); // [UI-83] ADR 172
 
   // ---------------------------------------------------------------- commands; what they reach above them is connected below (ADR 159 decision 2)
 
@@ -157,13 +159,14 @@ export async function createAppStore(o: AppOptions) {
   });
   const { sidebar, viewNotice, countText, header } = createChrome({ state, core, schema, view, sidebarViews, jumpKey, viewCommands }); // [UI-04] [VIEW-17]
   /** [UI-50] [UI-57] [UI-63] The right-click menus (`state/menus.ts`); the sidebar's acts on the open view, nothing selected. */
-  const { contextMenu, viewMenu, trashCommands } = createMenus({
+  const { contextMenu, viewMenu, taskScreenMenu, trashCommands } = createMenus({
     state, titleOf, keyOf, viewCommands,
   });
   // [UI-20] [UI-21] [UI-67] (`state/editor.ts`)
   const { leaveEditor, openFromSidebar, onViewContext, editorLeave, openViewEditor, saveView, chipOptions, editorSession, ui: editorUi } = createEditor({
     state, core, schema, enqueue, runThenNow, closeScreen, showScreen, toList, openView, showProblem, onRefresh,
   });
+  const { showViews, phoneTop, goBack, menuShown } = createPhoneStack({ state, toList, arrangement: o.arrangement, paneShown, back: { host: o.history, post, closeScreen, afterClose, leaveEditor } }); // [UI-83] [UI-87] ADR 172
   // [UI-59] [UI-66] ADR 030 (`state/quick-filter.ts`)
   const { quick, open: openQuickFilter, focusRequests: quickFocus, showTag } = createQuickFilter({
     state, core, schema, enqueue, loadOutline, toList, openView,
@@ -227,7 +230,7 @@ export async function createAppStore(o: AppOptions) {
     confirmKeyTakeover: (question) => void (state.settings.keyConfirm = question),
     ...sync.ui, // [UI-23]
     ...erase.ui, // [UI-93]
-    showViews, // [UI-83]
+    showViews, back: goBack, // [UI-83] [UI-87]
   });
   const device = deviceActions(o, { label: async (label) => void (state.settings.device = await renameDevice(o.localState, core, label)), sync: sync.device, erase: erase.device, keep: keeping.ask, updates: updates.device });
   connect({ ui: uiFor, device, propertyCreated: settings.propertyCreated, settingsList: () => settings.cursors[state.settings.section] !== undefined, quickFocus, followCreated });
@@ -238,7 +241,7 @@ export async function createAppStore(o: AppOptions) {
 
   return {
     state: readonly(state), core, schema: computed(() => schema.value), listRows, rowData, sidebar, header, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, shownScreen(state, paneShown), keys, () => context(now())), shown: computed(() => shownScreen(state, paneShown)), idle, rowsInView, select, openRow,
-    pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, weekStart: weekStartNow, quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
+    pickerProps, contextMenu, onRowContext, viewMenu, taskScreenMenu, menuShown, onViewContext, weekStart: weekStartNow, quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
     showProblem, cursorShown: (on: boolean) => void (state.showCursor = on), endRename: rowEditor.endRename, closePicker: () => void (state.picker = null), editorSession, editOwn: rowEditor.editOwn, answerAsk, viewNotice, openFromSidebar, editorLeave, saveView, trashRows, trashCommands, trashActions,
     // R-160: what only tests read, apart (signature store-testing-in-product): the open view, the click guard, the editor opened as a job.

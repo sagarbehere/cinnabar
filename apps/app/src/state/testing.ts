@@ -7,6 +7,7 @@ import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import type { ThemePreference } from '@cinnabar/ui/logic';
 import { browserKeeping, type BrowserHost } from '../keep-data';
 import { createAppStore, type AppOptions, type AppStore } from '../store';
+import type { HistoryHost } from './phone-history';
 import { selectedKey } from './property-settings';
 
 export interface TestStore {
@@ -124,6 +125,31 @@ export function testKeeping(o: { persisted?: boolean; grant?: boolean; denied?: 
 }
 
 /**
+ * [UI-87] The browser's history in memory, answering a move a turn later as the browser does. `back` is the browser's
+ * back or iOS's edge swipe; before the first entry it leaves the page (`left`), as a Safari tab does.
+ */
+export function memoryHistory() {
+  const depths = [0];
+  let at = 0;
+  let left = false;
+  const listeners: ((depth: number) => void)[] = [];
+  const host: HistoryHost = {
+    depth: () => depths[at] ?? 0,
+    push: (depth) => {
+      depths.splice(at + 1, Infinity, depth);
+      at += 1;
+    },
+    go: (delta) => queueMicrotask(() => {
+      if (at + delta < 0) return void (left = true);
+      at = Math.min(at + delta, depths.length - 1);
+      for (const l of listeners) l(depths[at] ?? 0);
+    }),
+    onPop: (listener) => void listeners.push(listener),
+  };
+  return { host, back: () => host.go(-1), forward: () => host.go(1), depth: host.depth, length: () => depths.length, left: () => left };
+}
+
+/**
  * Opens the store as the app does, on a new account (its built-in views written, ADR 083); `options`
  * replace the defaults. `answersLater`: the store's queries are answered a turn later (`answeringLater`);
  * `failing`: they fail while its switch is on (`failingWhen`); `onStorage`: told of each query and write (`reporting`).
@@ -137,6 +163,7 @@ export async function createTestStore(options: Partial<AppOptions> & { answersLa
     theme: memoryTheme(), account: testAccount(), keeping: null, updates: null, newAccount: true, onFault: (fault) => void faults.push(fault), textFocused: () => false, watchDay: () => undefined,
     typeAhead: async () => undefined, // [CMD-28] a test of the type-ahead passes its own
     arrangement: { phone: () => false, follow: () => undefined }, // the desktop's; a test of the phone passes its own
+    history: memoryHistory().host, // [UI-87] a test of Back passes its own
     ...replaced,
   });
   return { store, core, faults };

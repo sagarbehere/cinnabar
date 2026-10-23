@@ -244,6 +244,7 @@ function recordingUi(): { ui: UiActions; device: DeviceActions; calls: string[] 
     askRemoveSync: () => void calls.push('ask remove'),
     askErase: () => void calls.push('ask erase'),
     showViews: () => void calls.push('views'),
+    back: () => void calls.push('back'),
   };
   const device: DeviceActions = {
     renameDevice: (label) => void calls.push(`device ${label}`),

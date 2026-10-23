@@ -22,6 +22,7 @@ import { watchToday } from './today';
 import { download } from './download';
 import { typeAhead, typesAhead, waitForField } from './type-ahead';
 import { windowArrangement } from './arrangement';
+import { windowHistory } from './history';
 
 /** [UI-81] The service worker's new versions (`main.ts`); null in the desktop app. */
 const props = defineProps<{ updates: AppUpdates | null }>();
@@ -119,7 +120,7 @@ onMounted(async () => {
       updates: props.updates, // [UI-81]
       keeping: isTauri || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions, browserHost({ standalone: (navigator as { standalone?: boolean }).standalone }, window, { platform: thisPlatform, userAgent })), // [UI-40] ADR 148, ADR 168
       storage: opened.adapter, localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, download, onFault,
-      textFocused: () => isTextField(document.activeElement), typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), arrangement: windowArrangement(window, document.documentElement), timings: devTimings(), watchDay: (newDay) => watchToday(clock, newDay), exposeQueue: exposeQueueHold,
+      textFocused: () => isTextField(document.activeElement), typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), arrangement: windowArrangement(window, document.documentElement), history: windowHistory(window), timings: devTimings(), watchDay: (newDay) => watchToday(clock, newDay), exposeQueue: exposeQueueHold,
     });
     await opened.keep(); // ADR 083: the account is set up (seeded if new), so this device keeps it
     exposeStore(store.value);
@@ -386,6 +387,7 @@ async function stopDrag(drop: boolean): Promise<void> {
         :all-done="store.pane.value.bulk.allDone"
         :ids="store.pane.value.bulk.ids"
         :flags="store.pane.value.bulk.flags"
+        :phone="store.state.phone"
       />
       <DetailPane
         v-else-if="store.pane.value?.kind === 'detail'"
@@ -393,11 +395,13 @@ async function stopDrag(drop: boolean): Promise<void> {
         :breadcrumb="store.pane.value.detail.breadcrumb"
         :properties="store.pane.value.detail.properties"
         :today="store.state.today"
+        :phone="store.state.phone" :menu="store.taskScreenMenu.value" :menu-open="store.state.menu === 'task'"
         @edit-fields="store.openSettings('properties')"
+        @command="(id) => store!.run(id)" @menu="(open) => store!.menuShown('task', open)"
       />
       <HelpPane
         v-else-if="store.pane.value?.kind === 'syntax'"
-        title="Filter syntax" lead="For view filters and the quick filter."
+        title="Filter syntax" lead="For view filters and the quick filter." :phone="store.state.phone"
       >
         <FilterSyntaxHelp :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES" />
       </HelpPane>

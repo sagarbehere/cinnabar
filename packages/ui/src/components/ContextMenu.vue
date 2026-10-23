@@ -15,6 +15,8 @@ const props = defineProps<{
   label: string;
   /** Its items, in order; none: right-clicking opens nothing. */
   items: readonly MenuItem[];
+  /** [UI-87] D67: false when its owner (the store's `menu`) has closed it, as Back does; left out, the menu keeps its own state. */
+  open?: boolean | undefined;
 }>();
 const emit = defineEmits<{
   /** A command was chosen, by id. */
@@ -31,14 +33,15 @@ const press = longPressAsRightClick(windowTimers, sendRightClick);
 onBeforeUnmount(press.dispose);
 
 /**
- * The root is open only while it has items: Reka's root can't be held closed, so this closes it at once when
- * it opens with none or its items go (OQ-23: the sidebar's has none while the view editor asks about its
- * changes). Otherwise an empty menu holds the keys and shows later at the old pointer, for another view.
+ * The root is open only while it has items, and while its owner holds it open (`open`): Reka's root can't be held
+ * closed, so this closes it at once when it opens with none or its items go (OQ-23: the sidebar's has none while the
+ * view editor asks about its changes), or when its owner closes it (Back, D67). Otherwise an empty menu holds the keys
+ * and shows later at the old pointer, for another view.
  */
 const ClosedWhenEmpty = defineComponent(() => {
   const root = injectContextMenuRootContext();
   watchEffect(() => {
-    if (root.open.value && !props.items.length) root.onOpenChange(false);
+    if (root.open.value && (!props.items.length || props.open === false)) root.onOpenChange(false);
   });
   return () => null;
 });

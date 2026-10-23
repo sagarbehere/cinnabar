@@ -75,6 +75,8 @@ export interface UiActions {
   askRemoveSync: () => void | Promise<void>;
   /** [UI-83] The views screen, on the phone (ADR 172): the bottom of the stack. */
   showViews: () => void | Promise<void>;
+  /** [UI-87] Back, on the phone (ADR 172 decision 3): the innermost thing open closes, through the browser's history. */
+  back: () => void | Promise<void>;
   /** [UI-93] Ask before erasing this device's data. */
   askErase: () => void | Promise<void>;
   /** Choose the sidebar group for "Pin as view". */

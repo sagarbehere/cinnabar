@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // [UI-05] 408px, collapsible: breadcrumb, serif title (26px), notes, Do date/Due/Deadline/Tags,
 // Properties with "Edit fields", and a footer naming the last editor.
+import type { BareCommandId } from '@cinnabar/core';
 import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField, type Status } from '@cinnabar/filter';
 import { ref } from 'vue';
 import { useDraft } from '../logic/draft';
@@ -8,6 +9,7 @@ import { paneText } from '../logic/fields';
 import { tagLinkTitle } from '../logic/format';
 import { useCommand } from '../logic/key-hints';
 import { useEnterKey } from '../logic/keymap';
+import type { MenuItem } from '../logic/menu';
 import Checkbox from './Checkbox.vue';
 import CommandButton from './CommandButton.vue';
 import DateFieldRow from './DateFieldRow.vue';
@@ -35,8 +37,12 @@ interface DetailTask {
   flags?: Record<FlagField, { own: boolean | null; effective: boolean; from?: string | undefined; follow: string }> | undefined;
 }
 
-const props = defineProps<{ task: DetailTask; breadcrumb: string[]; properties: PropertyField[]; today: string }>();
-const emit = defineEmits<{ 'edit-fields': [] }>();
+const props = defineProps<{
+  task: DetailTask; breadcrumb: string[]; properties: PropertyField[]; today: string;
+  /** [UI-84] On the phone, the task's screen: "‹" and its "⋯" menu (`menu`, open while `menuOpen`). */
+  phone?: boolean | undefined; menu?: readonly MenuItem[] | undefined; menuOpen?: boolean | undefined;
+}>();
+const emit = defineEmits<{ 'edit-fields': []; command: [id: BareCommandId]; menu: [open: boolean] }>();
 // ADR 164: each field runs its command on the task it was typed for (ADR 055), whatever is selected by then.
 const { run } = useCommand();
 
@@ -57,7 +63,7 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
 
 <template>
   <Pane class="pane" label="Task details">
-    <PaneHeader close-label="Close details">
+    <PaneHeader close-label="Close details" :phone="phone" :menu="menu" :menu-open="menuOpen" @command="(id) => emit('command', id)" @menu="(o) => emit('menu', o)">
       <div class="crumbs">
         <template v-for="(c, i) in breadcrumb" :key="i">
           <Icon v-if="i > 0" name="chevron-right" :size="11" :stroke="2" /><span>{{ c }}</span>

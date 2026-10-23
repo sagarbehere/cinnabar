@@ -33,6 +33,9 @@ export interface Overlay {
   holds?: KeyLayer;
 }
 
+/** A screen in the list's place: Back over the view editor asks first (`phone-history.ts`, [UI-67]). */
+export const SCREEN_OVERLAY: Overlay = { name: 'screen', isOpen: (s) => s.screen !== 'list', close: (_, closeScreen) => closeScreen(), takesTyped: false };
+
 /** Innermost first: a question over everything, a picker over a screen, a screen over the list's own. */
 export const OVERLAYS: readonly Overlay[] = [
   // [UI-67] over the view editor; Esc keeps editing
@@ -44,7 +47,7 @@ export const OVERLAYS: readonly Overlay[] = [
   { name: 'question', isOpen: (s) => !!s.ask, close: (s) => void (s.ask = null), takesTyped: true, holds: 'question' }, // [TREE-11] its Cancel
   { name: 'picker', isOpen: (s) => !!s.picker, close: (s) => void (s.picker = null), takesTyped: true, field: true },
   // [CMD-32] the Trash; Help, Settings or the editor a queued key opened
-  { name: 'screen', isOpen: (s) => s.screen !== 'list', close: (_, closeScreen) => closeScreen(), takesTyped: false },
+  SCREEN_OVERLAY,
   { name: 'row editor', isOpen: (s) => s.editingId !== null, close: (s) => void (s.editingId = null), takesTyped: true, field: true },
   { name: 'entry row', isOpen: (s) => !!s.entry, close: (s) => void (s.entry = null), takesTyped: true, field: true },
   { name: 'detail pane', isOpen: (s) => s.detailOpen, close: (s) => void (s.detailOpen = false), takesTyped: false },

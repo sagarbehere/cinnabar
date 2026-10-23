@@ -12,7 +12,7 @@ _Last updated: 2026-10-23, the end of the fifty-sixth session._
 | **5 — the iPhone** | **Started 2026-10-22.** The spec pass is done ([UI-24]–[UI-27], [UI-32], [UI-83]–[UI-91]; ADR 172–175, 184); the guards before any screen are built; the shell's first unit (the stack's base) is built. |
 | 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
-**Working under the owner's delegation** (2026-10-20): log each choice the decisions file (`docs/reviews/2026-10-20-decisions.md`) doesn't settle in `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D66; next D67); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's own checks.
+**Working under the owner's delegation** (2026-10-20): log each choice the decisions file (`docs/reviews/2026-10-20-decisions.md`) doesn't settle in `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D67; next D68); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's own checks.
 
 **Done in the fifty-sixth session:** ADR 176 built: *Erase this device's data*, all or nothing, under Evolu's own lock (D57–D60, D62). B-58: the type-ahead ([CMD-28], D63). ADR 184 accepted: text size, a number per device, 13–24px, 17px default, a slider behind *aA* in Settings ([UI-94], [CMD-54]). The phone's shell, unit S1a: the arrangement (`arrangement.ts`, two tokens), the stack's base (views ↔ a view's list, *Show views*), the task's screen as the side pane's (ADR 172 amended, D64). Two flaky relay-error tests fixed; B-64–B-66 new.
 

@@ -44,12 +44,19 @@ export function createScreens(d: ScreenDeps) {
     state.trash.selected = null; // a Trash row clicked while an Esc was queued is selected after the Trash closed
   }
 
-  function closeScreen() {
-    if (state.screen === 'editor' && state.editor?.returnTo === 'settings') { // [UI-58] back where Edit view… was chosen
+  /** Where closing the open screen goes, as a step to run once it has gone: [UI-58] back where Edit view… was chosen, else the list. */
+  function afterClose(): () => void {
+    if (state.screen !== 'editor' || state.editor?.returnTo !== 'settings') return () => undefined;
+    return () => {
       state.settings.section = 'views';
-      return showScreen('settings');
-    }
+      showScreen('settings');
+    };
+  }
+
+  function closeScreen() {
+    const then = afterClose();
     toList();
+    then();
   }
 
   /**
@@ -90,5 +97,5 @@ export function createScreens(d: ScreenDeps) {
   };
 
   d.onRefresh(loadTrash); // [UI-63]
-  return { showScreen, toList, closeScreen, openTrash, openHelp, moveInTrash, trashRows, trashActions };
+  return { showScreen, toList, afterClose, closeScreen, openTrash, openHelp, moveInTrash, trashRows, trashActions };
 }

@@ -146,6 +146,8 @@ export function createAppState(o: AppStateStart) {
     keep: null as KeepState | null,
     /** [UI-83] ADR 172: the phone's arrangement (the window's size, `arrangement.ts`), and the bottom of its stack: the views screen, or a view's list over it (the app opens on the list). */
     phone: o.phone, phoneBase: 'list' as 'views' | 'list',
+    /** [UI-84] [UI-87] D67: the phone's "⋯" menu open (a task's screen's), so Back closes it first; null: none. */
+    menu: null as 'task' | null,
     /** [UI-93] The question before erasing this device's data, while it's open. */
     eraseAsk: false,
     /**

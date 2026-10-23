@@ -56,6 +56,7 @@ export interface CommandArgs {
   'view.editFilter': undefined;
   'view.quickFilter': undefined;
   'view.showViews': undefined;
+  'app.back': undefined;
   'task.markProcessed': undefined;
   'task.inboxYes': undefined;
   'task.inboxNo': undefined;

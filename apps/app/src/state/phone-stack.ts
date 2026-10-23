@@ -5,6 +5,7 @@ import { computed, watch } from 'vue';
 import type { Arrangement } from '../arrangement';
 import type { Shown } from '../screen-keys';
 import type { AppState } from './app-state';
+import { createBack, type BackDeps } from './phone-history';
 
 /** [UI-83] Whether the phone's views screen is on top, the list under it not shown: nothing of the list's acts then (review F1 of d8a7841). */
 const viewsOnTop = (state: Pick<AppState, 'phone' | 'screen' | 'phoneBase'>, paneShown: () => boolean): boolean =>
@@ -14,7 +15,13 @@ const viewsOnTop = (state: Pick<AppState, 'phone' | 'screen' | 'phoneBase'>, pan
 export const shownScreen = (state: Pick<AppState, 'phone' | 'screen' | 'phoneBase'>, paneShown: () => boolean): Shown =>
   viewsOnTop(state, paneShown) ? 'views' : state.screen;
 
-export function createPhoneStack(d: { state: AppState; toList: () => void; arrangement: Pick<Arrangement, 'follow'>; /** The side pane's owner (`panes.ts`, R-69): a task's, several, or Help's. */ paneShown: () => boolean }) {
+export function createPhoneStack(d: {
+  state: AppState; toList: () => void; arrangement: Pick<Arrangement, 'follow'>;
+  /** The side pane's owner (`panes.ts`, R-69): a task's, several, or Help's. */
+  paneShown: () => boolean;
+  /** [UI-87] What Back needs besides the stack (`phone-history.ts`). */
+  back: Omit<BackDeps, 'state' | 'showViews'>;
+}) {
   const { state } = d;
 
   /**
@@ -40,5 +47,5 @@ export function createPhoneStack(d: { state: AppState; toList: () => void; arran
     if (entry || quick || editing) state.phoneBase = 'list';
   });
   d.arrangement.follow((phone) => (state.phone = phone)); // a window resized, a phone turned
-  return { showViews, phoneTop };
+  return { showViews, phoneTop, ...createBack({ ...d.back, state, showViews }) };
 }

@@ -27,6 +27,8 @@ The web app installed on the iPhone ([UI-39], ADR 016) opens the desktop window:
 
 As built (review F4 of f58b171): the stack is its own module beside the screens' owner, `apps/app/src/state/phone-stack.ts` (`createScreens` is at its size limit), with its base (`phoneBase`) in the app state; `openView` brings the list forward, and so does anything of the list's that opens (the entry row, the quick filter, the row editor), watched in the stack's module. The task's screen is the side pane's, as its owner (`panes.ts`) says, so Help's pane shows there too. The arrangement is read at run time from the page's computed tokens (`apps/app/src/arrangement.ts`, its one `matchMedia`); `packages/ui/src/logic/tokens.ts` reads the CSS text for the build and its tests, not the running page. What commands, keys and the focus act on is one fact beside the stack, `shownScreen` (the views screen over a list not shown, as a screen in the list's place), read by `pinTarget`, the commands' context, `takesKey` and the list's focus (R-253).
 
+Back (S1b, D67): the command `app.back`; its history entries are counted from the state (`backDepth`, `apps/app/src/state/phone-history.ts`: the list over the views screen, each overlay open, Settings under an editor opened from it, an open "⋯" menu) and kept in step after each change by `syncHistory`, through a host the store is given (`apps/app/src/history.ts`, the one place that touches `window.history`). The "⋯" menus' open state is the store's (`state.menu`), so Back closes them; a right-click or long-press menu gets its entry with the long-press unit ([UI-83]).
+
 ## Sync impact
 
 None: it arranges what is drawn. The last view (`LAST_VIEW`, [DATA-13]) is this device's, as on the desktop.

@@ -3,13 +3,13 @@
 import Pane from './Pane.vue';
 import PaneHeader from './PaneHeader.vue';
 
-defineProps<{ title: string; lead?: string | undefined }>();
+defineProps<{ title: string; lead?: string | undefined; /** [UI-84] On the phone, a screen with "‹". */ phone?: boolean | undefined }>();
 // [CMD-50] Its × closes the side pane only (ADR 101).
 </script>
 
 <template>
   <Pane :label="`Help: ${title}`">
-    <PaneHeader close-label="Close help">
+    <PaneHeader close-label="Close help" :phone="phone">
       <span class="eyebrow section-label">Help</span>
     </PaneHeader>
     <h2 class="title pane-title">{{ title }}</h2>

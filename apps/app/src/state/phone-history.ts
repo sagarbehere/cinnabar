@@ -1,0 +1,99 @@
+// [UI-87] ADR 172 decision 3, D67: Back, one action, and the history entries that let the system's gestures reach it.
+// The entries are counted from what is open (`backDepth`), never pushed by what opens it, and one owner keeps the
+// browser's history at that count (`syncHistory`), so every way of opening and closing keeps them right.
+import { watch } from 'vue';
+import { closeInnermost } from '../escape';
+import type { Runner } from '../runner';
+import type { LeaveTo } from '../screen-keys';
+import type { AppState } from './app-state';
+import { innermost, OVERLAYS, SCREEN_OVERLAY } from './overlays';
+
+/** The browser's history as the store sees it (`history.ts`): the store reads no `window`. */
+export interface HistoryHost {
+  /** How deep the current entry is among the app's own (0: none of them). */
+  depth: () => number;
+  /** Adds an entry over the current one, `depth` deep, dropping any ahead of it. */
+  push: (depth: number) => void;
+  /** Moves `delta` entries (negative: back); the browser answers later, through `onPop`. */
+  go: (delta: number) => void;
+  /** Calls `listener` with the new entry's depth whenever the browser moved: by `go`, a swipe, its buttons. */
+  onPop: (listener: (depth: number) => void) => void;
+}
+
+/** [UI-87] How many things Back closes one by one, from what is open: none on the desktop, nor on the views screen with nothing open (D67). */
+function backDepth(s: AppState): number {
+  if (!s.phone) return 0;
+  const open = OVERLAYS.filter((o) => o.isOpen(s)).length;
+  const settingsUnder = s.screen === 'editor' && s.editor?.returnTo === 'settings' ? 1 : 0; // [UI-58] Back from it shows Settings → Views
+  return (s.phoneBase === 'list' ? 1 : 0) + open + settingsUnder + (s.menu ? 1 : 0);
+}
+
+export interface BackDeps {
+  state: AppState;
+  host: HistoryHost;
+  post: Runner['post'];
+  closeScreen: () => void;
+  /** Where closing the open screen goes, once it has gone (`screens.ts`). */
+  afterClose: () => () => void;
+  /** [UI-67] Leaves the view editor, asking first when it has changes. */
+  leaveEditor: (go: LeaveTo) => Promise<void> | void;
+  showViews: () => void;
+}
+
+export function createBack(d: BackDeps) {
+  const { state } = d;
+
+  /**
+   * [UI-87] Back, at its turn: the "⋯" menu, else the innermost thing open in Esc's order ([CMD-28]), the view editor
+   * asking first when it has changes ([UI-67]); with nothing open, a view's list goes back to the views screen.
+   */
+  function back(): Promise<void> | void {
+    if (state.menu) return void (state.menu = null);
+    const open = innermost(state);
+    if (open === SCREEN_OVERLAY && state.screen === 'editor') return d.leaveEditor(d.afterClose());
+    if (open) return closeInnermost(state, d.closeScreen);
+    if (state.phoneBase === 'list') d.showViews();
+  }
+
+  let entries = d.host.depth(); // a reload keeps the browser's entries: start from where it is
+  let waiting = false; // a `go` the browser hasn't answered yet
+  let owed = 0; // backs the person made (a swipe, the browser's button) not yet run
+
+  /** Brings the browser's entries to what is open: one pushed for each thing opened, gone back over for each closed another way. */
+  function follow() {
+    if (waiting || owed > 0) return;
+    const want = backDepth(state);
+    while (entries < want) d.host.push(++entries);
+    if (want < entries) {
+      waiting = true;
+      d.host.go(want - entries);
+    }
+  }
+
+  d.host.onPop((depth) => {
+    const went = entries - depth;
+    entries = depth;
+    if (waiting || went <= 0) { // our own `go` answered, or the browser went forward: what is open decides again
+      waiting = false;
+      return follow();
+    }
+    owed += went;
+    for (let i = 0; i < went; i++) {
+      d.post(async () => {
+        owed--;
+        await back();
+        follow();
+      }, 'Back');
+    }
+  });
+  watch(() => backDepth(state), follow);
+  follow();
+
+  /** "‹" (`app.back`): back in the history, so it and the system's gestures are one path; with no entry of the app's to go back over, Back itself. */
+  const goBack = (): Promise<void> | void => (entries > 0 && !waiting ? d.host.go(-1) : back());
+
+  /** [UI-87] D67: a "⋯" menu opened or closed by its component; Back closes it through `state.menu`. */
+  const menuShown = (menu: NonNullable<AppState['menu']>, open: boolean) => void (state.menu = open ? menu : state.menu === menu ? null : state.menu);
+
+  return { goBack, menuShown };
+}

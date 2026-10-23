@@ -41,9 +41,12 @@ export function createMenus(d: MenuDeps) {
     return ids.includes('view.delete') ? [...items, menuItem('view.delete', undefined, true)] : items;
   });
 
+  /** [UI-84] A task's screen's "⋯" on the phone: New subtask, Move to… (a task or a view, [CMD-11]) and Delete task. */
+  const taskScreenMenu = computed(() => [menuItem('task.newSubtask'), menuItem('task.moveTo'), menuItem('task.delete', undefined, true)]);
+
   /** [UI-63] A Trash row's commands: its buttons' and its right-click menu's ([CMD-32]). */
   // arch-exception(command-id-list): the row's commands, in order ([UI-63]): which commands to show, not behaviour keyed by id
   const trashCommands = computed(() => (['trash.restore', 'trash.purge'] as const).map((id) => menuItem(id)));
 
-  return { contextMenu, viewMenu, trashCommands };
+  return { contextMenu, viewMenu, taskScreenMenu, trashCommands };
 }

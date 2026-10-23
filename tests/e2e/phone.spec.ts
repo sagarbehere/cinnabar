@@ -24,3 +24,28 @@ test('@phone [UI-83] [UI-24] the views screen and a view’s list, one at a time
   await expect(screenTitle(page)).toHaveText('Anytime');
   await expect(views).toBeHidden();
 });
+
+// [UI-87] [UI-84] ADR 172 decision 3: Back through the browser's own history, as iOS's edge swipe goes back; a task's
+// screen's "‹" goes the same way. Each case of the count is the store's (`phone-history.test.ts`): this proves the wiring.
+test('@phone [UI-87] [UI-84] the browser’s back closes a task’s screen, then the list for the views screen; “‹” goes back the same way', async ({ app: page }) => {
+  const details = page.getByRole('complementary', { name: 'Task details' });
+  await row(page, 'Send invoice').tap();
+  await page.keyboard.press('Space');
+  await details.getByRole('button', { name: 'Back' }).tap();
+  await expect(details).toBeHidden();
+  await expect(screenTitle(page)).toBeVisible();
+  await page.keyboard.press('Space'); // the row is still selected
+  await expect(details).toBeVisible();
+  await details.getByRole('button', { name: 'Task actions' }).tap(); // [UI-84] its "⋯"
+  const menu = page.getByRole('menu', { name: 'Task actions' });
+  await expect(menu.getByRole('menuitem')).toHaveText([/New subtask/, /Move to/, /Delete task/]);
+  await page.goBack(); // the menu first
+  await expect(menu).toBeHidden();
+  await expect(details).toBeVisible();
+  await page.goBack();
+  await expect(details).toBeHidden();
+  await expect(screenTitle(page)).toBeVisible();
+  await page.goBack();
+  await expect(sidebar(page)).toBeVisible();
+  await expect(screenTitle(page)).toBeHidden();
+});
