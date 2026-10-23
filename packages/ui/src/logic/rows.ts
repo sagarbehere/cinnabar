@@ -32,6 +32,11 @@ export interface RowOptions {
  * appear in several groups ([FILT-14]).
  */
 const rowKey = (id: string, group?: string) => (group === undefined ? id : `${id}@${group}`);
+/**
+ * [UI-29] ADR 183: the tasks of the rows in view, loaded or not: the store loads those without data and reloads only
+ * these on a refresh, so a row in view whose data is cached must be named too.
+ */
+export const tasksInView = (rows: readonly (ListRow | { kind: 'entry' } | undefined)[]): string[] => rows.flatMap((r) => (r?.kind === 'task' ? [r.id] : [])); // the list's entry row too
 /** The task a row key stands for. */
 export const taskOfKey = (key: string): string => key.split('@')[0] as string;
 /** The DOM id of a row, for aria-activedescendant. */

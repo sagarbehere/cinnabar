@@ -2,7 +2,7 @@
 
 - Status: accepted (by owner's delegation, 2026-10-20), D51; the owner asked for every query near instantaneous at 10,000 tasks (2026-10-23)
 - Date: 2026-10-23
-- Amends: ADR 179 (which rows a refresh loads)
+- Amends: ADR 179 (which rows a refresh loads), ADR 178 (decision 3: what the browser benchmark times, and the completion's budget)
 
 ## Context
 
@@ -12,6 +12,7 @@ Since ADR 179 the list loads a row's data (`queryTasks` by id) only when it scro
 
 1. **The list says which task rows it shows** (the virtualizer's rows, overscan included), each time that changes, not only the ones without data; the store keeps that set and loads what isn't cached (`rowsInView`).
 2. **A refresh reloads the rows in view, the selected tasks and the view's top-level context rows, and drops every other cached row.** A dropped row loads again when it scrolls back into view, as any row does.
+3. **The browser benchmark (ADR 178) times a scroll and a real completion** (D52, D53): a flick through Anytime, a screen a frame for 60 frames, its worst frame (budget 60 ms) and the time until every row in view has its data (250 ms); and the completion of a task with no subtasks, checking that no question opened, budgeted at 650 ms by ADR 178's rule on the true number (confirmed by the owner, 2026-10-23); its 120 ms had timed [TREE-11]'s question. B-59 brings a completion to the bar.
 
 ## Where this lives
 

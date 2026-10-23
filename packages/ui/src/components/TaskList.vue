@@ -4,7 +4,7 @@
 import type { BareCommandId } from '@cinnabar/core';
 import { useVirtualizer } from '@tanstack/vue-virtual';
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
-import { domIdOfKey, taskOfKey, type ListRow, type RowData } from '../logic/rows';
+import { domIdOfKey, taskOfKey, tasksInView, type ListRow, type RowData } from '../logic/rows';
 import { createClickIntent } from '../logic/click-intent';
 import { usePressOutside } from '../logic/press-outside';
 import { LINGER_MS, windowTimers } from '../logic/timing';
@@ -121,13 +121,7 @@ const selected = computed(() => new Set(props.selection));
 // reloads only these on a refresh.
 watch(
   items,
-  (visible) => {
-    const ids = visible.flatMap((v) => {
-      const r = shownRows.value[v.index];
-      return r?.kind === 'task' ? [r.id] : [];
-    });
-    emit('range', ids);
-  },
+  (visible) => emit('range', tasksInView(visible.map((v) => shownRows.value[v.index]))),
   { immediate: true },
 );
 

@@ -24,6 +24,6 @@ None: reads only. The rows are the whole projection's, so what a write decides f
 
 ## Consequences
 
-- ADR 178's benchmark, before → after (Chromium; WebKit): first opens Today 116 → 94 (98), Inbox 123 → 96 (124), Someday 166 → 109 (122), Upcoming 367 → 136 (148), Anytime 245 → 152 (171) ms; a completion 101 → 44 (54) ms; the start 0.88 → 0.83 s. In Node on Evolu, a screen's rows 47 → 20–26 ms. The benchmark's budgets for every other open and the completion fall to about twice these (350 and 120 ms).
+- ADR 178's benchmark, before → after (Chromium; WebKit): first opens Today 116 → 94 (98), Inbox 123 → 96 (124), Someday 166 → 109 (122), Upcoming 367 → 136 (148), Anytime 245 → 152 (171) ms; a completion 101 → 44 (54) ms (both [TREE-11]'s question opening, not a completion: ADR 183; a real one takes 311–332 ms, B-59); the start 0.88 → 0.83 s. In Node on Evolu, a screen's rows 47 → 20–26 ms. The benchmark's budgets for every other open and the completion fall to about twice these (350 and 120 ms).
 - Two forms of `tasks_v` to keep equal: the property test is their guard; a column added to one is added to both, since `tasks_v`'s select is shared and only the tree differs.
 - After decision 4 (Chromium; WebKit): Inbox 96 → 76 (65), Someday 109 → 90 (96), Today 94 → 101 (109), Upcoming 136 → 130 (144), Anytime 152 → 166 (163) ms: a view with few matches gains most; one with about 2,800 matches is its SQL (about 60 ms native) and laying out and drawing that many rows (B-51 continues).

@@ -14,7 +14,7 @@ _Last updated: 2026-10-23, the fifty-fourth session._
 
 **Working under the owner's delegation** (2026-10-20): log each choice the decisions file (`docs/reviews/2026-10-20-decisions.md`) doesn't settle in `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D48; next D49); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's own checks.
 
-**Done in the fifty-fourth session (speed at 10,000 tasks):** B-47 (ADR 177: no job released, "Working…" [UI-92]); B-48 (ADR 178: Evolu's `id` indexes; `perf:browser`); B-51's first parts (ADR 179); the scoped review of 2add560 (R-241–R-247); B-57 (an import refuses a task's value, tag or option held twice); ADR 181 (the start's repairs after the list; counts after the rows; B-29 closed). Chromium: a view 1.5–5.9 s → 0.07–0.17 s, a completion 2 s → 0.04 s, the first row at start 0.50 s (10.9 s before ADR 178); the import unchanged (7–16 s). ADR 180 not to be built; in-memory filtering set aside (B-51).
+**Done in the fifty-fourth session (speed at 10,000 tasks):** B-47 (ADR 177: no job released, "Working…" [UI-92]); B-48 (ADR 178: Evolu's `id` indexes; `perf:browser`); B-51's first parts (ADR 179); the scoped review of 2add560 (R-241–R-247); B-57 (an import refuses a task's value, tag or option held twice); ADR 181 (the start's repairs after the list; counts after the rows; B-29 closed). Chromium: a view 1.5–5.9 s → 0.07–0.17 s, a completion 2 s → 0.3 s (0.04 s was [TREE-11]'s question opening, ADR 183; B-59), the first row at start 0.50 s (10.9 s before ADR 178); the import unchanged (7–16 s). ADR 180 not to be built; in-memory filtering set aside (B-51).
 
 ## Next
 

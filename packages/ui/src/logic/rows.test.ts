@@ -1,6 +1,6 @@
 import type { OutlineItem } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
-import { buildRows, domIdOfKey, taskOfKey } from './rows';
+import { buildRows, domIdOfKey, taskOfKey, tasksInView } from './rows';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 const task = (id: string, depth: number, matched = true): OutlineItem => ({ id, depth, matched, dimmed: !matched });
@@ -56,5 +56,10 @@ describe('list rows', () => {
     const flat: OutlineItem[] = [{ ...task('sql', 0), breadcrumbIds: ['app', 'spike'] }, { ...task('loose', 0), breadcrumbIds: [] }];
     const rows = buildRows(flat, { ...base, groupBy: null });
     expect(rows.map((r) => (r.kind === 'task' ? [r.id, r.parentTitle] : null))).toEqual([['sql', 'Evolu spike'], ['loose', undefined]]);
+  });
+
+  it('[UI-29] the tasks in view are every task row shown, whether its data is loaded or not (ADR 183, review F3 of 107df03)', () => {
+    const rows = buildRows([task('app', 0), task('spike', 1), task('home', 0)], { ...base, groupBy: null });
+    expect(tasksInView([...rows, { kind: 'entry' }, undefined])).toEqual(['app', 'spike', 'home']); // the entry row and a row not built yet aside
   });
 });

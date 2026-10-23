@@ -343,4 +343,4 @@ Asked and answered in conversation before the delegation (not repeated below): A
 
 - **Question:** the completion's 120 ms budget (ADR 178: about twice the measured 45–60 ms) was set on a click that only opened [TREE-11]'s question; completing a task with no subtasks measures 311–329 ms. Keep 120, failing every full run, or apply ADR 178's rule to the true number?
 - **Picked:** the benchmark completes a task with no subtasks, and its budget is 650 ms, ADR 178's rule on the true number; bringing the completion to about 100 ms is B-59, next.
-- **Why:** the guard never measured a completion, so 120 guarded nothing; a budget failing on every full run hides every other regression behind it. **For the owner to confirm or veto:** this raises a number in a benchmark.
+- **Why:** the guard never measured a completion, so 120 guarded nothing; a budget failing on every full run hides every other regression behind it. Confirmed by the owner (2026-10-23: "650 is fine").

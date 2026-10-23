@@ -1,6 +1,6 @@
 # 178. Indexes on Evolu by id, one index list for both adapters, and a benchmark in the browser
 
-- Status: accepted (by owner's delegation, 2026-10-20), D45; the owner asked for the measurement, the benchmark and the fix (2026-10-23, B-48); amended by ADR 181 (the start timed to the first row, from the page; the queue's settling budgeted apart)
+- Status: accepted (by owner's delegation, 2026-10-20), D45; the owner asked for the measurement, the benchmark and the fix (2026-10-23, B-48); amended by ADR 181 (the start timed to the first row, from the page; the queue's settling budgeted apart), ADR 183 (a scroll timed; the completion is of a task with no subtasks, 650 ms)
 - Date: 2026-10-23
 - Amends: ADR 051 (the browser benchmark, a step of its own beside `test:perf`)
 
@@ -30,7 +30,7 @@ None: indexes are local to each database and hold nothing that syncs. Evolu crea
 
 ## Consequences
 
-- After the fix (the same benchmark): Chromium: the import 15.8 s, first opens 118–377 ms (Today 118), a completion 81 ms, a start 0.87 s; WebKit: 7.4 s, 120–269 ms (Today 122), 97 ms. In Node on Evolu every built-in view's first open is 72–120 ms (the stand-in's 50–91).
+- After the fix (the same benchmark): Chromium: the import 15.8 s, first opens 118–377 ms (Today 118), a completion 81 ms (in fact [TREE-11]'s question opening: ADR 183), a start 0.87 s; WebKit: 7.4 s, 120–269 ms (Today 122), 97 ms. In Node on Evolu every built-in view's first open is 72–120 ms (the stand-in's 50–91).
 - Each write keeps more indexes up to date: the import's time didn't move (15.2 → 15.8 s in Chromium, 7.3 → 7.4 s in WebKit, 5.3 → 5.4 s in Node).
 - Left: every view still builds `tasks_v` over every task, about 60 ms in native SQLite and twice that in the browser's, so views with many rows (Upcoming, Anytime) take 250–380 ms in the browser (B-51); the import of 10,000 tasks takes 7–16 s (B-52).
 - `perf:browser` needs the browsers and a build: it takes the time of an import of 10,000 tasks in each. WebKit's start has no guard: Playwright's WebKit keeps no data across a reload (B-53).
