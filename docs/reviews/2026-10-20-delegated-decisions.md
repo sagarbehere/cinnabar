@@ -290,3 +290,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** the owner asked that a slow job never let the next start and that a slow device never show the storage banner. Open: whether anything replaces the watchdog for a real hang no one reports (Evolu #734, a nested `enqueue`), and what the person sees while a job is slow.
 - **Picked:** no timer decides a fault at all; storage's own reports (`StorageWriteError`, ADR 052) stay the banner's only source. A quiet "Working…" in the toasts' place after 1 s, and after 30 s "Still working. If this doesn’t finish, quit and reopen <app name>." ([UI-92]).
 - **Why:** a timer can't tell a hang from a slow iPhone, so any fault it raises is wrong for one of them; the adapter already reports real failures. A hang still needs a way out, which the 30 s words give without claiming a fault; 1 s keeps ordinary work (under [UI-36]'s 150 ms) from flickering it.
+
+## D45. ADR 178: B-48's fix and its guard
+
+- **Question:** the plans showed Evolu's tables have no index on `id` (their key is (`ownerId`, `id`)). Which indexes, whether to run `ANALYZE`, and what the browser benchmark enforces when two views still take 250–380 ms there.
+- **Picked:** one index list in storage for both adapters (an `id` index per synced table and the stand-in's four), no `ANALYZE`; the benchmark enforces [UI-36]'s 150 ms on Today's first open, as the Node budget does, and about twice the measured time on everything else; the slower views are B-51, the import B-52.
+- **Why:** with these indexes the plans match the stand-in's without statistics, which Evolu never refreshes; one list stops the two adapters drifting apart again; Today is [UI-36]'s measured view, and holding the rest to 150 ms now would fail every full run on work not yet designed, where twice today's figure still catches a tenfold regression.

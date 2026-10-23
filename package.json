@@ -25,7 +25,7 @@
     "test": "tsx scripts/wait-for-full-run.ts test && vitest run --project unit --project 'tz-*'",
     "test:evolu": "tsx scripts/wait-for-full-run.ts test:evolu && vitest run --project evolu --project chaos",
     "test:chaos": "tsx scripts/wait-for-full-run.ts test:chaos && CHAOS_LONG=1 vitest run --project chaos && E2E_BUILT=1 playwright test -c playwright.chaos.config.ts",
-    "test:perf": "tsx scripts/wait-for-full-run.ts test:perf && vitest run --project perf",
+    "test:perf": "tsx scripts/wait-for-full-run.ts test:perf && vitest run --project perf && E2E_BUILT=1 playwright test --config playwright.perf.config.ts",
     "spec:check": "tsx scripts/spec-check.ts",
     "phase:exit": "tsx scripts/spec-check.ts --phase-exit",
     "docs:gen": "tsx scripts/docs-gen.ts",

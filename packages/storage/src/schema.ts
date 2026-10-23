@@ -134,11 +134,26 @@ export function createTablesSql(): string {
     ];
     return `CREATE TABLE IF NOT EXISTS ${table} (${cols.join(', ')});`;
   });
-  return [
-    ...tables,
-    'CREATE INDEX IF NOT EXISTS task_parent ON task (parent_id);',
-    'CREATE INDEX IF NOT EXISTS task_prop_task ON task_prop (task_id, property_id);',
-    'CREATE INDEX IF NOT EXISTS task_tag_task ON task_tag (task_id, tag);',
-    'CREATE INDEX IF NOT EXISTS task_option_task ON task_option (task_id, property_id);',
-  ].join('\n');
+  return [...tables, ...INDEXES.map((i) => `CREATE INDEX IF NOT EXISTS ${i.name} ON ${i.table} (${i.columns.join(', ')});`)].join('\n');
 }
+
+/** An index both adapters declare. */
+export interface IndexDef {
+  name: string;
+  table: TableName;
+  columns: readonly string[];
+}
+
+/**
+ * ADR 178 (B-48): the indexes of every adapter's database, made from this list alone. Evolu's primary key is
+ * (`ownerId`, `id`), so without its own index a lookup by `id` scans the table (O(n²) in `tasks_v`); the stand-in's
+ * key is `id`, where the index repeats it. Then the joins `tasks_v` makes by task.
+ */
+export const INDEXES: readonly IndexDef[] = [
+  ...(Object.keys(SCHEMA) as TableName[]).map((table) => ({ name: `${table}_id`, table, columns: ['id'] })),
+  { name: 'task_parent', table: 'task', columns: ['parent_id'] },
+  { name: 'task_prop_task', table: 'task_prop', columns: ['task_id', 'property_id'] },
+  { name: 'task_tag_task', table: 'task_tag', columns: ['task_id', 'tag'] },
+  // arch-exception(task-option-table): the physical schema's own index on the table, no read or write of its rows
+  { name: 'task_option_task', table: 'task_option', columns: ['task_id', 'property_id'] },
+];

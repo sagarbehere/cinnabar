@@ -1,0 +1,80 @@
+// [UI-36] on the real stack (B-48): the built web app on Evolu, in the browser, with 10,000 tasks at depth 8, imported as
+// a person would. It measures what a person waits for: the import, the first open of each view (Evolu answers a repeat
+// from its cache, so only a first open, or one after a change, costs), a completion, and a start. Alone, one worker
+// (`npm run test:perf`, ADR 051): measured beside other tests, it measures the load.
+import { arch, platform } from 'node:os';
+import { EMPTY_APP, expect, test } from '../e2e/support/fixtures';
+import { largeExport } from '../e2e/support/dataset';
+import { withHooks } from '../e2e/support/hooks';
+import { importFile } from '../e2e/support/import';
+import { HOST_KEYS } from '../e2e/support/platform';
+import { queueIdle } from '../e2e/support/queue';
+import { listRowCount, row } from '../e2e/support/rows';
+import { screenTitle } from '../e2e/support/landmarks';
+import { BANNER_TEXT } from '../../packages/core/src/problems';
+
+const onAppleSilicon = platform() === 'darwin' && arch() === 'arm64';
+/**
+ * ADR 178: the budgets on an M-series Mac. [UI-36]'s 150 ms is Today's first open, the view the Node budget opens
+ * (`measure.ts`); the rest are about twice what the fix measured (B-48), so a regression of its kind (tenfold) fails.
+ */
+const BUDGET = { today: 150, anyView: 800, complete: 200, start: 2_000, import: 30_000 };
+const VIEWS = [['3', 'Upcoming'], ['4', 'Anytime'], ['5', 'Someday'], ['1', 'Inbox'], ['2', 'Today']] as const;
+
+test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a completion, a start', async ({ page }, info) => {
+  test.setTimeout(600_000);
+  const file = await largeExport(10_000);
+  await page.goto(EMPTY_APP);
+  await expect(page.getByRole('button', { name: 'Inbox' })).toBeVisible();
+  let t = performance.now();
+  await importFile(page, file);
+  const importMs = performance.now() - t;
+  await page.keyboard.press('Escape'); // back to the list
+  await queueIdle(page);
+
+  // A view's first open: the key, the queue's job (the query, the rows) and the next frame, timed in the page.
+  const open = (key: string) => withHooks(page, async (h, a) => {
+    const start = performance.now();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: a.key, metaKey: a.mac, ctrlKey: !a.mac, bubbles: true }));
+    await h.__cinnabar.idle();
+    await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+    return performance.now() - start;
+  }, { key, mac: HOST_KEYS === 'mac' });
+  const opens: Record<string, number> = {};
+  for (const [key, name] of VIEWS) {
+    opens[name] = await open(key);
+    await expect(screenTitle(page)).toHaveText(name);
+  }
+  expect(await listRowCount(page)).toBeGreaterThan(0);
+
+  // A completion in Today, until its refresh is done.
+  const first = page.getByRole('treeitem').first();
+  const title = (await first.locator('.title').textContent()) ?? '';
+  t = performance.now();
+  await row(page, title).getByRole('checkbox').click();
+  await queueIdle(page);
+  const completeMs = performance.now() - t;
+
+  // A start: a reload, until the list's rows are drawn and the start's job is done. Only where the data lasts: a
+  // browser that keeps nothing (Playwright's WebKit) starts empty, under [UI-73]'s banner, and is no start to time.
+  t = performance.now();
+  await page.reload();
+  const rows = page.getByRole('treeitem').first();
+  const keepsNothing = page.getByRole('alert').filter({ hasText: BANNER_TEXT.volatile });
+  await expect(rows.or(keepsNothing).first()).toBeVisible({ timeout: 120_000 });
+  let startMs: number | null = null;
+  if (await rows.isVisible()) {
+    await queueIdle(page);
+    startMs = performance.now() - t;
+  }
+
+  const result = { browser: info.project.name, importMs, opens, completeMs, startMs };
+  const rounded = JSON.stringify(result, (_, v: unknown) => (typeof v === 'number' ? Math.round(v) : v));
+  console.log(`perf (browser): ${rounded}`);
+  if (!onAppleSilicon) return; // measured, not enforced, elsewhere (as the Node budget, Q63 (b))
+  expect.soft(opens.Today, '[UI-36] Today’s first open').toBeLessThan(BUDGET.today);
+  for (const [name, ms] of Object.entries(opens)) expect.soft(ms, `${name}’s first open`).toBeLessThan(BUDGET.anyView);
+  expect.soft(completeMs, 'a completion').toBeLessThan(BUDGET.complete);
+  if (startMs !== null) expect.soft(startMs, 'a start').toBeLessThan(BUDGET.start);
+  expect.soft(importMs, 'the import').toBeLessThan(BUDGET.import);
+});

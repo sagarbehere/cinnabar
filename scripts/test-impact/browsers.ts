@@ -13,7 +13,7 @@ export interface Launch {
 }
 
 /** The steps that need a browser; the full run leaves them out when one doesn't launch. */
-export const BROWSER_STEPS: readonly string[] = ['e2e', 'visual'];
+export const BROWSER_STEPS: readonly string[] = ['test:perf', 'e2e', 'visual']; // test:perf's browser benchmark (ADR 178)
 
 /**
  * The browsers a tier is about to use. `verify:fast` runs its chosen end-to-end tests in Chromium (ADR 042) and the

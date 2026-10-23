@@ -4,5 +4,6 @@
     "types": ["node"],
     "lib": ["ES2023", "DOM", "DOM.Iterable"]
   },
-  "include": ["tests/integration/**/*.ts", "tests/sync/**/*.ts", "tests/perf/**/*.ts", "tests/visual/**/*.ts", "tests/setup/**/*.ts"]
+  "include": ["tests/integration/**/*.ts", "tests/sync/**/*.ts", "tests/perf/**/*.ts", "tests/visual/**/*.ts", "tests/setup/**/*.ts"],
+  "exclude": ["tests/perf/**/*.spec.ts"]
 }

@@ -5,6 +5,7 @@ import { createEvolu, type EvoluDeps } from '@evolu/common/local-first';
 import type { StorageFault, SyncStatus } from '../adapter';
 import { createEvoluStorage, evoluTransport, type EvoluStorage } from './adapter';
 import { forwardFaults, forwardRefusals } from './faults';
+import { INDEXES } from '../schema';
 import { EVOLU_SCHEMA } from './schema';
 import { readSyncStatus } from './sync-status';
 
@@ -58,6 +59,7 @@ export async function openEvolu(run: Evolu.DisposableRun<EvoluDeps>, o: OpenEvol
       appName: Evolu.AppName.orThrow(o.appName),
       appOwner,
       transports: [], // [SYNC-15] never Evolu's default relay; `syncThrough` names the device's own
+      indexes: (create) => INDEXES.map((i) => create(i.name).on(i.table).columns([...i.columns])), // ADR 178
       ...(o.memoryOnly ? { memoryOnly: true } : {}),
     }),
   );

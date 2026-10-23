@@ -87,7 +87,7 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
   });
 
   it('without browsers, the full run keeps every step that needs none (ADR 067)', () => {
-    expect(withoutBrowserSteps(fullRunSteps('full', null).steps)).toEqual(['verify:quick', 'test:perf', 'test:evolu']);
+    expect(withoutBrowserSteps(fullRunSteps('full', null).steps)).toEqual(['verify:quick', 'test:evolu']);
     expect(withoutBrowserSteps(fullRunSteps('unit', null).steps)).toEqual(fullRunSteps('unit', null).steps);
   });
 

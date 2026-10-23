@@ -38,6 +38,8 @@ export const E2E_DIR = 'tests/e2e';
 /** The visual snapshots' folder, and the chaos tests' (ADR 156). */
 export const VISUAL_DIR = 'tests/visual';
 export const CHAOS_DIR = 'tests/chaos';
+/** The performance budget's tests: Vitest's in Node, Playwright's in the browser (B-48). */
+export const PERF_DIR = 'tests/perf';
 export const E2E_SPEC_GLOB = `${E2E_DIR}/**/*.spec.ts`;
 export const E2E_HELPER_GLOB = `${E2E_DIR}/support/**/*.ts`;
 /** Every module of the end-to-end tests: the specs, the helpers, and the rest under tests/e2e/. */
@@ -132,8 +134,9 @@ const KINDS: readonly [RegExp, PathKind][] = [
   [/^packages\/core\/src\/seed\/|^packages\/filter\/src\/testing\.ts$/, 'shared'],
   // The snapshot tests, their images and their config: a change runs the snapshots (ADR 078: its output folder).
   [/^tests\/visual\/|^playwright\.visual\.config\.ts$/, 'visual-test'],
-  // The chaos tests (ADR 156) too: no end-to-end test loads them, and the browser one runs by hand.
-  [/^tests\/(integration|perf|sync|setup|chaos)\/|\.test\.ts$/, 'unit-test'],
+  // The chaos tests (ADR 156) too: no end-to-end test loads them, and the browser one runs by hand; the browser
+  // benchmark and its config (ADR 178), which only `test:perf` runs.
+  [/^tests\/(integration|perf|sync|setup|chaos)\/|\.test\.ts$|^playwright\.perf\.config\.ts$/, 'unit-test'],
   [/\.story\.vue$|^packages\/ui\/src\/stories\/|^packages\/ui\/histoire\.config\.ts$/, 'story'],
   // Sources of generated files, and snapshots a unit test compares: judged by what they generate or by their test.
   [/^packages\/filter\/src\/grammar\.peggy$|^packages\/storage\/src\/schema\.snapshot\.json$/, 'tooling'],
