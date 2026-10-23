@@ -15,13 +15,13 @@ What the watchdog still caught: a write that never settles. Since ADR 052 the Ev
 1. **A job is never released.** The next job starts only once the one before it has settled, however long it takes; `StuckJobError` and `QUEUE_WATCHDOG_MS` go, and `enqueueOrThrow` differs from `enqueue` only in who gets its error (ADR 159).
 2. **Time is never a storage fault.** The banner comes only from storage's own report (`StorageWriteError`, and the faults App.vue already shows). A slow device, a page frozen while hidden (ADR 175) or a hang shows no banner.
 3. **A slow job says so** ([UI-92]): while the running job has taken longer than `BUSY_AFTER_MS` (1 s, past [UI-36]'s 150 ms with room to spare, so ordinary work never flickers it), "Working…" shows in the toasts' place, a polite status that covers no control and takes no key; keys still queue behind the job. After `BUSY_LONG_MS` (30 s, twice the slowest job measured on the iPhone) it says "Still working. If this doesn’t finish, quit and reopen <app name>.", the way out a hang needs, without claiming a fault it can't know. It goes the moment the job settles.
-4. **The runner reports, the store shows.** `createRunner` takes `busy(state)` (`'idle' | 'working' | 'long'`), called as the running job crosses each time and when it settles; it keeps one pair of timers for the job in its turn, started when the job starts, not when it is queued.
+4. **The runner reports, the store shows.** `createRunner` takes `busy` (a `BusyClock`: its two times and `show(state)`, the state `'idle' | 'working' | 'long'`), shown as the running job crosses each time and when it settles; it keeps one pair of timers for the job in its turn, started when the job starts, not when it is queued.
 5. **Decision 3 of ADR 053 stands with a new consequence:** a job that awaits a nested `enqueue` now waits for itself for good, under "Still working…", rather than for 10 s. The rule (`docs/architecture.md` §3, the reviewer) stays its guard, and the runner's test shows the case.
 
 ## Where this lives
 
-- `apps/app/src/runner.ts` (`createRunner({ report, busy })`, the timers), its tests: a slow job holds the next until it settles; no report for time; the busy states at 1 s and 30 s and back to idle; a nested `enqueue` never released.
-- `packages/ui/src/logic/timing.ts`: `BUSY_AFTER_MS`, `BUSY_LONG_MS` replace `QUEUE_WATCHDOG_MS`. The words in `packages/core` beside the queue's other wording (`busyText`). `apps/app/src/store.ts` (`state.busy`); App.vue shows it beside the toast; an end-to-end test of the notice with a held job.
+- `apps/app/src/runner.ts` (`createRunner({ report, busy })`, `BusyClock`, the timers), its tests: a slow job holds the next until it settles; no report for time; the busy states at 1 s and 30 s and back to idle; a nested `enqueue` never released.
+- `packages/ui/src/logic/timing.ts`: `BUSY_AFTER_MS`, `BUSY_LONG_MS` replace `QUEUE_WATCHDOG_MS`. The words in `packages/core` beside the queue's other wording (`BUSY_TEXT`, `BusyState`, `packages/core/src/busy.ts`). `apps/app/src/store.ts` (`state.busy`); App.vue hands it to `Toast.vue`, which shows it above the toast in a status region of its own; an end-to-end test of the notice with a held job.
 - [CMD-47] and [UI-92] in `docs/spec/`.
 
 ## Sync impact

@@ -9,7 +9,10 @@ type Scope = Page | Locator;
 export const sidebar = (page: Scope) => page.getByRole('complementary', { name: 'Views' });
 
 /** [UI-72] The toast. */
-export const toast = (page: Scope) => page.getByRole('status');
+export const toast = (page: Scope) => page.getByRole('status', { name: 'Notifications' });
+
+/** [UI-92] A slow job's words, above the toast. */
+export const busyNotice = (page: Scope) => page.getByRole('status', { name: 'Progress' });
 
 /** The open screen's title: the view's name, Settings, Help, the Trash. */
 export const screenTitle = (page: Scope) => page.getByRole('heading', { level: 1 });

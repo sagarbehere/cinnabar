@@ -19,7 +19,7 @@ test.describe('today', () => {
     const subtitle = viewSubtitle(page);
     await expect(subtitle).toContainText('Sunday, 27 September');
     // Past midnight, and past a minute's check, one check at a time: the new day's refresh runs on real time
-    // (the database), so the fake clock waits for the queue rather than jump past its 10 s watchdog.
+    // (the database), so the fake clock waits for the queue rather than jump past its busy timers ([UI-92]).
     for (let minute = 0; minute < 3; minute++) {
       await page.clock.runFor(60_000);
       await queueIdle(page);

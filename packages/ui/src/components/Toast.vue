@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Feedback after an action, with Undo ([DROP-09], [TREE-14], [UI-72]). Mod+Z also undoes. The status
-// region is always present, so its text is announced; how long a toast stays is `logic/toast.ts`. Above it, a slow
-// job's words ([UI-92], ADR 177), which take no press.
+// region is always present, so its text is announced; how long a toast stays is `logic/toast.ts`. Above it, in a
+// region of its own, a slow job's words ([UI-92], ADR 177), which take no press.
 import type { ToastHold } from '../logic/toast';
 import CommandButton from './CommandButton.vue';
 
@@ -11,18 +11,22 @@ defineEmits<{ hold: [kind: ToastHold, on: boolean] }>();
 </script>
 
 <template>
-  <div role="status" aria-live="polite" class="stack">
-    <div v-if="busy" class="toast busy">{{ busy }}</div>
-    <div
-      v-if="message"
-      class="toast"
-      @pointerenter="$emit('hold', 'pointer', true)"
-      @pointerleave="$emit('hold', 'pointer', false)"
-      @focusin="$emit('hold', 'focus', true)"
-      @focusout="$emit('hold', 'focus', false)"
-    >
-      <span>{{ message }}</span>
-      <CommandButton v-if="undoVersion !== undefined" v-slot="{ label }" command="edit.undo" :args="{ version: undoVersion }" class="action">{{ label }}</CommandButton>
+  <div class="stack">
+    <div role="status" aria-live="polite" aria-label="Progress">
+      <div v-if="busy" class="toast busy">{{ busy }}</div>
+    </div>
+    <div role="status" aria-live="polite" aria-label="Notifications">
+      <div
+        v-if="message"
+        class="toast"
+        @pointerenter="$emit('hold', 'pointer', true)"
+        @pointerleave="$emit('hold', 'pointer', false)"
+        @focusin="$emit('hold', 'focus', true)"
+        @focusout="$emit('hold', 'focus', false)"
+      >
+        <span>{{ message }}</span>
+        <CommandButton v-if="undoVersion !== undefined" v-slot="{ label }" command="edit.undo" :args="{ version: undoVersion }" class="action">{{ label }}</CommandButton>
+      </div>
     </div>
   </div>
 </template>

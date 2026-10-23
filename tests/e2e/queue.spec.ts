@@ -3,7 +3,7 @@ import { expect, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { holdQueue, queueIdle, releaseQueue } from './support/queue';
 import { row, taskPane } from './support/rows';
-import { screenTitle, toast } from './support/landmarks';
+import { busyNotice, screenTitle, toast } from './support/landmarks';
 import { entryRow } from './support/entry';
 import { BUSY_TEXT } from '../../packages/core/src/busy';
 import { BANNER_TEXT } from '../../packages/core/src/problems';
@@ -161,12 +161,12 @@ test('[UI-92] [CMD-47] a job slower than a second shows "Working…", holds the 
   for (const [key, view] of [[`${mod}+3`, 'Upcoming'], [`${mod}+4`, 'Anytime']] as const) { // twice (pattern J)
     await holdQueue(page);
     await page.keyboard.press(key);
-    await expect(toast(page)).toHaveText(BUSY_TEXT.working);
+    await expect(busyNotice(page)).toHaveText(BUSY_TEXT.working);
     await expect(heading).not.toHaveText(view); // the key waits behind the held job
     await expect(page.getByRole('alert').filter({ hasText: BANNER_TEXT.runtime })).toHaveCount(0);
     await releaseQueue(page);
     await queueIdle(page);
     await expect(heading).toHaveText(view);
-    await expect(toast(page)).not.toContainText(BUSY_TEXT.working);
+    await expect(busyNotice(page)).toBeEmpty();
   }
 });

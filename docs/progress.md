@@ -20,7 +20,7 @@ _Last updated: 2026-10-22, the fifty-third session._
 
 The owner's iPhone test with 10,000 tasks (2026-10-23) found the app far too slow, on the Mac's web app too, and the queue unsafe on a slow device. Work in this order (the owner, 2026-10-23):
 
-1. **B-47, the watchdog:** a slow job never lets the next start; a slow device is no storage fault. ADR first (ADR 053).
+1. ~~B-47~~ done (ADR 177, 3fc4477): no job is released; "Working…" after 1 s ([UI-92]). B-50 rechecks the stray tick on the iPhone.
 2. **B-48, the speed on the real stack:** the query plans of `tasks_v` (stand-in, Evolu, Evolu with indexes and `ANALYZE`); a browser benchmark at 10,000 tasks as [UI-36]'s guard on Evolu; then the fix it points to. Indexes alone made it 10× slower (B-48's numbers).
 3. **The scoped review** (ADR 170: due since 43bcb59), between units.
 4. **The phone's shell and screens** (ADR 172, R-204's order): each screen's sizes to tokens (95 left), a `@phone` test that presses its controls and passes `smallTargets`. OQ-26 before the sheet; ADR 175's measurement before the lifecycle. B-49 (import progress) and ADR 176 (erase, the owner's yes, 2026-10-23; spec first) when their turn comes.
