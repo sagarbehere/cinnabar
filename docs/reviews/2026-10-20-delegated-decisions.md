@@ -356,3 +356,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** the scoped review of 415393b found that an import accepts a task's value, tag or option under an id other than its formula's, which the app's next write of that key doubles. Refuse such a file, or write the row under the formula's id?
 - **Picked:** refuse, as [EXP-09] refuses any problem, for the value, tag and option rows and for settings (`settingId` is a formula too); B-57's merge machinery (`heldAfter`, `HeldRows`, `heldTwice`) goes, since two rows for one key now share an id. Deleted rows aren't checked: no write addresses them.
 - **Why:** only a hand-made or foreign file holds such rows, and every export of this app writes the formula's ids, but for an account that imported such a row before 2026-10-23: its own export is now refused, and its next edit of that key still makes the pair (B-61, a repair). A refusal names the row; a silent rewrite would change what the file says and, in a merge, lay one row over another without saying so. A pair an earlier import left in an account stays as [DATA-15] reads it.
+
+## D56. ADR 176 at run time: when the old database's files can't be deleted
+
+- **Question:** ADR 176 decision 4 says a build that can't delete the old database safely stops and asks the owner. It doesn't say what one erase does when, at that moment, the files can't be deleted (another tab of the app still holds them, the browser refuses).
+- **Picked:** nothing is erased: the new account isn't kept, the old phrase isn't forgotten, and the app says why ([CMD-53]), so erasing is all or nothing.
+- **Why:** an erase that made a new account but left the old data on disk would say "erased" and not be; one that forgot the phrase first would leave the data unreachable but still there, which is worse than either. Checking first, before anything changes, keeps it a single step.
