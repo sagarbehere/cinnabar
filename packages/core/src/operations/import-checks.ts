@@ -98,7 +98,7 @@ export const treeTask = (r: Row): TreeTask => ({ id: String(r.id), parent_id: te
  * makes too deep is its problem: sync can leave a stored chain deeper (review F4 of 08ee85d). Without it, the file's own.
  */
 export function importProblems(
-  file: ExportFile, properties: readonly PropertyDef[], tables: readonly TableName[], merged?: { before: readonly TreeTask[]; after: readonly TreeTask[]; held: Partial<Record<TableName, readonly Row[]>> },
+  file: ExportFile, properties: readonly PropertyDef[], tables: readonly TableName[], merged?: { before: readonly TreeTask[]; after: readonly TreeTask[]; held: Partial<Record<TableName, HeldRows>> },
 ): string[] {
   // A task in the Trash comes back with the file too, so every task row is checked; other tables' deleted rows aren't read.
   const rows = (table: TableName) => ((file.tables[table] ?? []) as Row[]).filter((r) => table === 'task' || isLiveRow(table, r));
@@ -131,11 +131,19 @@ function listedTwice(file: ExportFile, table: TableName, titles: ReadonlyMap<str
 }
 
 /** The tables of what a task holds by an id made from it: its values, tags and options (B-57). */
-// arch-exception(task-option-table): names the table an import checks, as `CHECKS` does by key; the rows are the file's, read by no option reader
+// An import reads and writes every synced table by name (`SYNCED_TABLES`); this names the three whose rows a task holds by an id made from it,
+// for the check below and the merge's read of their stored rows (`heldAfter`).
+// arch-exception(task-option-table): a table's name for the import's own check and read, not a read of what an option means
 export const HELD_TABLES = ['task_prop', 'task_tag', 'task_option'] as const satisfies readonly TableName[];
 
 /** What makes a row of a task's value, tag or option the same as another, and how a refusal names it (B-57). */
 type HeldTable = (typeof HELD_TABLES)[number];
+
+/** A merge's rows of one of `HELD_TABLES` after it, and the ids of those it writes. */
+export interface HeldRows {
+  rows: readonly Row[];
+  written: ReadonlySet<string>;
+}
 const HELD: Record<HeldTable, { key: (r: Row) => string; what: (r: Row, view: FileView) => string }> = {
   task_prop: { key: (r) => String(r.property_id), what: (r, v) => `its value of “${v.property(r.property_id)?.name ?? 'a property'}”` },
   task_tag: { key: (r) => String(r.tag), what: (r) => `the tag #${String(r.tag)}` },
@@ -152,11 +160,16 @@ const HELD: Record<HeldTable, { key: (r: Row) => string; what: (r: Row, view: Fi
  * [EXP-09] B-57: each live value, tag or option a task holds twice under two ids. Every write gives each its own id
  * (`taskPropId` and its siblings), so only a file can hold two, and the readers would show one or both (R-246).
  */
-function heldTwice(table: TableName, view: FileView, after?: readonly Row[]): string[] {
+function heldTwice(table: TableName, view: FileView, after?: HeldRows): string[] {
   if (!(HELD_TABLES as readonly TableName[]).includes(table)) return [];
   const held = HELD[table as HeldTable];
-  const twice = [...groupBy(after ?? view.rows(table), (r) => `${String(r.task_id)}|${held.key(r)}`)].filter(([, rs]) => rs.length > 1);
-  return twice.map(([, [r]]) => `Task “${view.title(r!.task_id)}”: ${held.what(r!, view)} is listed twice in the file.`);
+  const ours = (r: Row) => !after || after.written.has(String(r.id)); // a row the import writes, not one the account held
+  const twice = [...groupBy(after?.rows ?? view.rows(table), (r) => `${String(r.task_id)}|${held.key(r)}`)].filter(([, rs]) => rs.length > 1 && rs.some(ours));
+  return twice.map(([, rs]) => {
+    const [r] = rs as [Row];
+    const where = rs.every(ours) ? 'is listed twice in the file' : 'is already in this account under another id';
+    return `Task “${view.title(r.task_id)}”: ${held.what(r, view)} ${where}.`;
+  });
 }
 
 /** [EXP-09] What a refused import says: how many problems, the first few, and that nothing was imported. */

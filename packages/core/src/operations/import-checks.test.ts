@@ -87,19 +87,33 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     const { t, result } = await importing(f);
     await result;
     const merge = (tables: ExportFile['tables']) => inTx(t.ctx, async (tx) => void (await importData(tx, t.ctx, { text: JSON.stringify({ ...f, tables }), mode: 'merge' })));
-    await expect(merge({ task_prop: [{ ...first(f, 'task_prop'), id: 'another-value' }] })).rejects.toThrow('Task “Plan trip”: its value of “Est” is listed twice in the file.');
-    await expect(merge({ task_tag: [{ ...first(f, 'task_tag'), id: 'another-tag' }] })).rejects.toThrow('Task “Plan trip”: the tag #work is listed twice in the file.');
-    await expect(merge({ task_option: [{ id: 'o2', task_id: task, property_id: 'p', option_id: 'x', isDeleted: 0 }] })).rejects.toThrow('Task “Plan trip”: the option “x” of “a property” is listed twice in the file.');
+    await expect(merge({ task_prop: [{ ...first(f, 'task_prop'), id: 'another-value' }] })).rejects.toThrow('Task “Plan trip”: its value of “Est” is already in this account under another id.');
+    await expect(merge({ task_tag: [{ ...first(f, 'task_tag'), id: 'another-tag' }] })).rejects.toThrow('Task “Plan trip”: the tag #work is already in this account under another id.');
+    await expect(merge({ task_option: [{ id: 'o2', task_id: task, property_id: 'p', option_id: 'x', isDeleted: 0 }] })).rejects.toThrow('Task “Plan trip”: the option “x” of “a property” is already in this account under another id.');
     await merge(f.tables); // the same file again: the same ids, nothing held twice
   });
 
-  it('[EXP-09] B-57: a value, a tag or an option held once alive and once deleted is no problem', async () => {
+  it('[EXP-09] B-57: a value, a tag or an option held once alive and once deleted is no problem, imported or merged', async () => {
     const f = await file();
+    const task = String(first(f, 'task').id);
     (f.tables.task_prop as Row[]).push({ ...first(f, 'task_prop'), id: 'old-value', isDeleted: 1 });
     (f.tables.task_tag as Row[]).push({ ...first(f, 'task_tag'), id: 'old-tag', isDeleted: 1 });
+    (f.tables.task_option as Row[]).push(...([['o1', 0], ['o2', 1]] as const).map(([id, isDeleted]) => ({ id, task_id: task, property_id: 'p', option_id: 'x', isDeleted })));
     const { t, result } = await importing(f);
     await result;
     expect((await liveTasks(t)).map((r) => r.tags)).toEqual([['work']]);
+    await inTx(t.ctx, async (tx) => void (await importData(tx, t.ctx, { text: JSON.stringify(f), mode: 'merge' })));
+  });
+
+  it('[EXP-09] B-57: a pair the account already held (an import from before the check) doesn\'t refuse a merge that writes neither row (review F1 of d66220a)', async () => {
+    const f = await file();
+    const { t, result } = await importing(f);
+    await result;
+    const tag = first(f, 'task_tag');
+    await writtenElsewhere(t, 'task_tag', 'second-tag', { task_id: String(tag.task_id), tag: String(tag.tag), isDeleted: 0 });
+    const home = { ...tag, id: 'home-tag', tag: 'home' }; // the same task, so its stored tags are read
+    await inTx(t.ctx, async (tx) => void (await importData(tx, t.ctx, { text: JSON.stringify({ ...f, tables: { task_tag: [home] } }), mode: 'merge' })));
+    expect((await liveTasks(t)).flatMap((r) => r.tags)).toContain('home');
   });
 
   it('[TREE-01] [EXP-05] a merge is checked over the tree it would leave: a file task under a stored chain at the limit is refused (R-217)', async () => {

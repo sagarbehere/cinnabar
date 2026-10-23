@@ -9,7 +9,7 @@ import { SYNCED_TABLES } from '../tables';
 import { creationUndone, isLiveRow, notDeleted, revivedCreation, taskIs } from '../lifecycle';
 import { loadProperties, rowsWithIds } from '../query';
 import type { Tx } from '../tx';
-import { HELD_TABLES, importProblems, refusalText, treeTask, type TreeTask } from './import-checks';
+import { HELD_TABLES, importProblems, refusalText, treeTask, type HeldRows, type TreeTask } from './import-checks';
 
 /** When a row last changed, by the storage's own columns (ADR 057). */
 const stamp = (ctx: CoreContext, r: Row) => String(r[ctx.storage.columns.changed] ?? r[ctx.storage.columns.created] ?? '');
@@ -88,20 +88,26 @@ async function writtenRows(ctx: CoreContext, table: TableName, rows: readonly Ro
 }
 
 /**
- * [EXP-09] B-57: in a merge, the live rows of a task's values, tags and options the import would leave: the stored ones
- * with the rows it writes laid over them by id, so a file row that matches a stored one by content under another id is
- * found (review F1 of 0824cff). Without a merge, the file's own.
+ * [EXP-09] B-57: in a merge, the live rows of a task's values, tags and options the import would leave, for the tasks
+ * the file holds them for: the stored ones with the rows it writes laid over them by id, and which of them it writes,
+ * so a file row that matches a stored one by content under another id is found, and a pair the account held before
+ * isn't the file's (review F1 of 0824cff, F1 of d66220a). Without a merge, none: the file's own rows are checked.
  */
-async function heldAfter(ctx: CoreContext, file: ExportFile, mode: Mode): Promise<Partial<Record<TableName, Row[]>> | undefined> {
+async function heldAfter(ctx: CoreContext, file: ExportFile, mode: Mode): Promise<Partial<Record<TableName, HeldRows>> | undefined> {
   if (mode !== 'merge') return undefined;
-  const out: Partial<Record<TableName, Row[]>> = {};
+  const out: Partial<Record<TableName, HeldRows>> = {};
   for (const table of HELD_TABLES) {
-    const rows = new Map((await ctx.storage.query<Row>({ sql: `SELECT * FROM ${table} WHERE ${notDeleted()}`, params: [] })).map((r) => [String(r.id), r]));
-    for (const r of await writtenRows(ctx, table, (file.tables[table] ?? []) as Row[], mode)) {
+    const fileRows = (file.tables[table] ?? []) as Row[];
+    const tasks = JSON.stringify([...new Set(fileRows.map((r) => String(r.task_id)))]);
+    const stored = await ctx.storage.query<Row>({ sql: `SELECT * FROM ${table} WHERE ${notDeleted()} AND task_id IN (SELECT value FROM json_each(?))`, params: [tasks] });
+    const rows = new Map(stored.map((r) => [String(r.id), r]));
+    const written = new Set<string>();
+    for (const r of await writtenRows(ctx, table, fileRows, mode)) {
+      written.add(String(r.id));
       if (isLiveRow(table, r)) rows.set(String(r.id), r);
       else rows.delete(String(r.id));
     }
-    out[table] = [...rows.values()];
+    out[table] = { rows: [...rows.values()], written };
   }
   return out;
 }
@@ -137,7 +143,8 @@ export async function importData(tx: Tx, ctx: CoreContext, input: { text: string
   const data = exportFile(input.text);
   // [EXP-09] Every row through core's checks first; a file with any problem writes nothing (ADR 088).
   const tree = await treeAfter(ctx, data.tables.task ?? [], mode);
-  const problems = importProblems(data, await loadProperties(ctx), SYNCED_TABLES, tree && { ...tree, held: (await heldAfter(ctx, data, mode)) ?? {} });
+  const held = await heldAfter(ctx, data, mode);
+  const problems = importProblems(data, await loadProperties(ctx), SYNCED_TABLES, tree && held && { ...tree, held });
   if (problems.length) throw new CoreError(refusalText(problems));
   if (mode === 'empty') {
     const [row] = await ctx.storage.query<{ n: number }>({ sql: `SELECT count(*) AS n FROM task WHERE ${taskIs('live')}`, params: [] });
