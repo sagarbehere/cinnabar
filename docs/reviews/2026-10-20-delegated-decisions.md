@@ -350,3 +350,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** the owner chose B-59's options 1 and 2. Option 2 (the schema read again only when a command wrote a schema table) turned out unsound: the schema holds every task's state and parent, which a completion changes. Build option 1?
 - **Picked:** neither. Option 1 was built and measured with a new measure, the time from the click until the list is laid out again: 172–178 ms before and after, since ADR 181 decision 2 already counts after the list and the page draws during the refresh's later reads; so it was reverted. The benchmark keeps the new measure (`completeListMs`).
 - **Why:** a change that moves no number a person sees adds a moment of stale counts for nothing; what remains of a completion before the list (about 175 ms) is the schema, the views and the outline (B-59).
+
+## D55. R-248: a file's row under an id the app doesn't give it
+
+- **Question:** the scoped review of 415393b found that an import accepts a task's value, tag or option under an id other than its formula's, which the app's next write of that key doubles. Refuse such a file, or write the row under the formula's id?
+- **Picked:** refuse, as [EXP-09] refuses any problem, for the value, tag and option rows and for settings (`settingId` is a formula too); B-57's merge machinery (`heldAfter`, `HeldRows`, `heldTwice`) goes, since two rows for one key now share an id. Deleted rows aren't checked: no write addresses them.
+- **Why:** only a hand-made or foreign file holds such rows, every export of this app writes the formula's ids, and a refusal names the row; a silent rewrite would change what the file says and, in a merge, lay one row over another without saying so. A pair an earlier import left in an account stays as [DATA-15] reads it.

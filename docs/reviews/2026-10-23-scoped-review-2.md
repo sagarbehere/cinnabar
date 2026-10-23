@@ -21,7 +21,7 @@ Ids continue from [2026-10-23-scoped-review.md](2026-10-23-scoped-review.md)'s l
 ## Findings
 
 #### R-248 The import accepts a task's value, tag or option under an id that isn't its formula's, and the app's next write then makes the second row B-57 refuses
-- **Status:** open
+- **Status:** fixed (refuse, D55)
 - **Severity:** debt (half of R-246's class; only a hand-made or foreign file reaches it, but then edits seem lost, a tag can't be removed, and the account's own export can't be restored).
 - **Evidence:**
   - One row per (task, property), (task, tag) and (task, property, option) is kept only by the writer, through the id formulas: `packages/core/src/ids.ts:10-17` (`taskPropId`, `taskTagId`, `taskOptionId`). Every app write addresses the formula's id: `packages/core/src/tasks.ts:147` and `:158` (a tag added and removed), `:210` and `:234` (a value), `packages/core/src/task-options.ts:63-64` (an option added and removed), `operations/properties.ts:207`.

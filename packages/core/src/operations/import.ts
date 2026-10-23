@@ -9,7 +9,8 @@ import { SYNCED_TABLES } from '../tables';
 import { creationUndone, isLiveRow, revivedCreation, taskIs } from '../lifecycle';
 import { loadProperties, rowsWithIds } from '../query';
 import type { Tx } from '../tx';
-import { HELD_TABLES, importProblems, refusalText, treeTask, type HeldRows, type TreeTask } from './import-checks';
+import { importProblems, refusalText, treeTask, type TreeTask } from './import-checks';
+import { formulaIdOf } from '../ids';
 
 /** When a row last changed, by the storage's own columns (ADR 057). */
 const stamp = (ctx: CoreContext, r: Row) => String(r[ctx.storage.columns.changed] ?? r[ctx.storage.columns.created] ?? '');
@@ -97,29 +98,6 @@ async function writtenRows(ctx: CoreContext, table: TableName, rows: readonly Ro
   return rows.filter((r) => written(ctx, r, currentOf(existing.get(String(r.id))), mode));
 }
 
-/**
- * [EXP-09] B-57: in a merge, the live rows of a task's values, tags and options the import would leave, for the tasks
- * the file holds them for, before and after: the stored ones, and those with the rows it writes laid over them by id,
- * as `treeAfter` does for the depth check (review F1 of 0824cff, d66220a, e75114a, fa5fe64). Without a merge, none.
- */
-async function heldAfter(ctx: CoreContext, file: ExportFile, mode: Mode): Promise<Partial<Record<TableName, HeldRows>> | undefined> {
-  if (mode !== 'merge') return undefined;
-  const out: Partial<Record<TableName, HeldRows>> = {};
-  for (const table of HELD_TABLES) {
-    const fileRows = (file.tables[table] ?? []) as Row[];
-    const tasks = JSON.stringify([...new Set(fileRows.map((r) => String(r.task_id)))]);
-    const before = (await ctx.storage.query<Row>({ sql: `SELECT * FROM ${table} WHERE task_id IN (SELECT value FROM json_each(?))`, params: [tasks] }))
-      .filter((r) => isLiveRow(table, r));
-    const rows = new Map(before.map((r) => [String(r.id), r]));
-    for (const r of await writtenRows(ctx, table, fileRows, mode)) {
-      if (isLiveRow(table, r)) rows.set(String(r.id), r);
-      else rows.delete(String(r.id));
-    }
-    out[table] = { before, after: [...rows.values()] };
-  }
-  return out;
-}
-
 /** Writes one table's rows into `tx` and counts what happened to them. */
 async function importTable(tx: Tx, ctx: CoreContext, part: { table: TableName; rows: readonly Row[]; mode: Mode; tally: Tally }): Promise<void> {
   const { table, rows, mode, tally } = part; // a list of rows: `exportFile` refused any other shape
@@ -151,8 +129,7 @@ export async function importData(tx: Tx, ctx: CoreContext, input: { text: string
   const data = exportFile(input.text);
   // [EXP-09] Every row through core's checks first; a file with any problem writes nothing (ADR 088).
   const tree = await treeAfter(ctx, data.tables.task ?? [], mode);
-  const held = await heldAfter(ctx, data, mode);
-  const problems = importProblems(data, await loadProperties(ctx), SYNCED_TABLES, tree && held && { ...tree, held });
+  const problems = importProblems(data, await loadProperties(ctx), SYNCED_TABLES, { idOf: (table, row) => formulaIdOf(ctx, table, row), ...(tree ? { merged: tree } : {}) });
   if (problems.length) throw new CoreError(refusalText(problems));
   if (mode === 'empty') {
     const [row] = await ctx.storage.query<{ n: number }>({ sql: `SELECT count(*) AS n FROM task WHERE ${taskIs('live')}`, params: [] });

@@ -16,7 +16,6 @@ import { propertyDefProblem } from './properties';
 import { settingProblem } from '../settings';
 import { groupNameProblem, viewShapeProblem } from './views';
 import { readViewJson, VIEW_JSON_COLUMNS } from '../views';
-import { groupBy } from '../group-by';
 
 /** How many problems the message names; the rest are counted. */
 const NAMED = 3;
@@ -98,8 +97,10 @@ export const treeTask = (r: Row): TreeTask => ({ id: String(r.id), parent_id: te
  * makes too deep is its problem: sync can leave a stored chain deeper (review F4 of 08ee85d). Without it, the file's own.
  */
 export function importProblems(
-  file: ExportFile, properties: readonly PropertyDef[], tables: readonly TableName[], merged?: { before: readonly TreeTask[]; after: readonly TreeTask[]; held: Partial<Record<TableName, HeldRows>> },
+  file: ExportFile, properties: readonly PropertyDef[], tables: readonly TableName[],
+  o: { idOf: (table: TableName, row: Row) => string | undefined; merged?: { before: readonly TreeTask[]; after: readonly TreeTask[] } },
 ): string[] {
+  const { merged } = o;
   // A task in the Trash comes back with the file too, so every task row is checked; other tables' deleted rows aren't read.
   const rows = (table: TableName) => ((file.tables[table] ?? []) as Row[]).filter((r) => table === 'task' || isLiveRow(table, r));
   const titles = new Map([...(merged?.after ?? []).map((t): [string, string] => [t.id, t.title]), ...((file.tables.task ?? []) as Row[]).map((r): [string, string] => [String(r.id), storedTitle(r.title)])]);
@@ -112,7 +113,7 @@ export function importProblems(
   const view: FileView = { rows, title: (id) => titles.get(String(id)) ?? 'a task', property: (id) => defs.get(String(id)) };
   const fileTree = () => rows('task').filter((r) => isLiveRow('task', r)).map(treeTask);
   const deep = (table: TableName) => (table === 'task' ? nestedTooDeep(merged ?? { before: [], after: fileTree() }) : []);
-  return tables.flatMap((table) => [...listedTwice(file, table, titles), ...heldTwice(table, view, merged?.held[table]), ...deep(table), ...rows(table).flatMap((r) => CHECKS[table]?.(r, view) ?? [])]);
+  return tables.flatMap((table) => [...listedTwice(file, table, titles), ...offFormula(table, view, o.idOf), ...deep(table), ...rows(table).flatMap((r) => CHECKS[table]?.(r, view) ?? [])]);
 }
 
 /** [TREE-01] Each live task the import would put more than MAX_DEPTH tasks down (one already that deep before it isn't the file's), as no move or new subtask here would make it (Q80). */
@@ -130,53 +131,30 @@ function listedTwice(file: ExportFile, table: TableName, titles: ReadonlyMap<str
   return [...twice].map((id) => `${table === 'task' ? `Task “${titles.get(id) ?? ''}”` : `A row of ${table} (${id})`}: It is listed twice in the file.`);
 }
 
-/** The tables of what a task holds by an id made from it: its values, tags and options (B-57). */
-// An import reads and writes every synced table by name (`SYNCED_TABLES`); this names the three whose rows a task holds by an id made from it,
-// for the check below and the merge's read of their stored rows (`heldAfter`).
-// arch-exception(task-option-table): a table's name for the import's own check and read, not a read of what an option means
-export const HELD_TABLES = ['task_prop', 'task_tag', 'task_option'] as const satisfies readonly TableName[];
-
-/** What makes a row of a task's value, tag or option the same as another, and how a refusal names it (B-57). */
-type HeldTable = (typeof HELD_TABLES)[number];
-
-/** A merge's live rows of one of `HELD_TABLES`, for the file's tasks: before it, and after it. */
-export interface HeldRows {
-  before: readonly Row[];
-  after: readonly Row[];
-}
-const HELD: Record<HeldTable, { key: (r: Row) => string; what: (r: Row, view: FileView) => string }> = {
-  task_prop: { key: (r) => String(r.property_id), what: (r, v) => `its value of “${v.property(r.property_id)?.name ?? 'a property'}”` },
-  task_tag: { key: (r) => String(r.tag), what: (r) => `the tag #${String(r.tag)}` },
-  task_option: {
-    key: (r) => `${String(r.property_id)}:${String(r.option_id)}`,
-    what: (r, v) => {
-      const p = v.property(r.property_id);
-      return `the option “${p?.options.find((o) => o.id === r.option_id)?.label ?? String(r.option_id)}” of “${p?.name ?? 'a property'}”`;
-    },
+/** How a refusal names a row kept one per key by its id's formula (R-248): a task's value, tag or option, or a setting. */
+const NAMED_ROW: Partial<Record<TableName, (r: Row, view: FileView) => string>> = {
+  task_prop: (r, v) => `Task “${v.title(r.task_id)}”: its value of “${v.property(r.property_id)?.name ?? 'a property'}”`,
+  task_tag: (r, v) => `Task “${v.title(r.task_id)}”: the tag #${String(r.tag)}`,
+  task_option: (r, v) => {
+    const p = v.property(r.property_id);
+    return `Task “${v.title(r.task_id)}”: the option “${p?.options.find((o) => o.id === r.option_id)?.label ?? String(r.option_id)}” of “${p?.name ?? 'a property'}”`;
   },
+  setting: (r) => `Setting “${String(r.key)}”`,
 };
 
 /**
- * [EXP-09] B-57: what a task would hold twice under two ids because of the import: a live value, tag or option the file
- * itself lists twice, in any mode; and in a merge, any held twice after it unless the account already held each of those
- * rows, live, in that pair (the same task and the same value, tag or option) before it (`merged`, as the depth check compares, R-217). Every change in the app gives each one row, so
- * only a file adds a second (R-246).
+ * [EXP-09] R-248: each live row of a table kept one per key (`ROW_FORMULAS`, `ids.ts`) under an id other than the one the
+ * app gives it: the app's next write of that key would make a second row. Two rows for one key in a file share that id,
+ * which `listedTwice` refuses; in a merge, a row for a key the account holds is that row, laid over by id.
  */
-function heldTwice(table: TableName, view: FileView, merged?: HeldRows): string[] {
-  if (!(HELD_TABLES as readonly TableName[]).includes(table)) return [];
-  const held = HELD[table as HeldTable];
-  const keyOf = (r: Row) => `${String(r.task_id)}|${held.key(r)}`;
-  const say = (r: Row, where: string) => `Task “${view.title(r.task_id)}”: ${held.what(r, view)} ${where}.`;
-  const inFile = [...groupBy(view.rows(table), keyOf)].filter(([, rs]) => rs.length > 1);
-  const out = inFile.map(([, rs]) => say(rs[0]!, 'is listed twice in the file'));
-  if (!merged) return out;
-  const listed = new Set(inFile.map(([k]) => k));
-  const before = groupBy(merged.before, keyOf, (r) => String(r.id));
-  for (const [k, rs] of groupBy(merged.after, keyOf)) {
-    if (rs.length < 2 || listed.has(k) || rs.every((r) => before.get(k)?.includes(String(r.id)))) continue;
-    out.push(say(rs[0]!, 'is already in this account under another id'));
-  }
-  return out;
+function offFormula(table: TableName, view: FileView, idOf: (table: TableName, row: Row) => string | undefined): string[] {
+  const name = NAMED_ROW[table];
+  return view.rows(table).flatMap((r) => {
+    const id = idOf(table, r);
+    if (id === undefined || id === String(r.id)) return [];
+    const who = name ? name(r, view) : `A row of ${table} (${String(r.id)})`;
+    return [`${who} isn’t under the id this app gives it.`];
+  });
 }
 
 /** [EXP-09] What a refused import says: how many problems, the first few, and that nothing was imported. */
