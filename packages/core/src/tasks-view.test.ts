@@ -1,10 +1,11 @@
-import { INHERITABLE_FIELDS, isIsoDate, literalProblem, PROPERTY_TYPES, ROW_FIELDS, TASKS_V_COLUMNS, type Filter } from '@cinnabar/filter';
+import { INHERITABLE_FIELDS, isIsoDate, literalProblem, parseFilter, PROPERTY_TYPES, ROW_FIELDS, TASKS_V_COLUMNS, type Filter } from '@cinnabar/filter';
 import fc from 'fast-check';
 import { SCHEMA, type Row } from '@cinnabar/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createProperty } from './operations/properties';
 import { inTx } from './tx';
 import { queryTasks } from './query';
+import { matchingIds } from './into-view';
 import { MAX_DEPTH } from './tree';
 import { maintenance } from './maintenance';
 import { inheritedFieldNames } from './inherited-fields';
@@ -223,31 +224,50 @@ describe('tasks_v', () => {
     expect(rows.g).toMatchObject({ depth: 2, root_id: id('r'), ancestor_ids: [id('c1'), id('r')], child_count: 0, is_leaf: 1 });
   });
 
-  it('[DATA-31] [TREE-08] B-51: tasks_v for some tasks gives exactly their rows of the whole projection, on any tree: loops, deleted parents, every field inherited', async () => {
+  it('[DATA-31] [TREE-08] B-51: tasks_v for some tasks gives exactly their rows of the whole projection, on any tree: loops, deleted, purged and missing parents, every field inherited', async () => {
     await runOp(t, createProperty, { key: 'zone', name: 'Zone', type: 'text' });
+    await runOp(t, createProperty, { key: 'level', name: 'Level', type: 'select', options: [{ label: 'low' }, { label: 'high' }] });
+    await runOp(t, createProperty, { key: 'places', name: 'Places', type: 'multi_select', options: [{ label: 'home' }, { label: 'desk' }] });
     const base = await t.schema();
     const schema = { ...base, inherited: [...INHERITABLE_FIELDS], properties: base.properties.map((p) => ({ ...p, inherited: true })) };
-    const zone = schema.properties[0]!.id;
+    const prop = (key: string) => schema.properties.find((p) => p.key === key)!.id;
+    const option = (key: string, label: string) => optionId(schema, key, label);
     let run = 0;
     await fc.assert(fc.asyncProperty(
       fc.array(fc.record({
-        parent: fc.option(fc.nat(9), { nil: null }), // any task, itself included: loops
-        deleted: fc.boolean(), date: fc.option(fc.constant(FIXTURE_TODAY), { nil: null }), inbox: fc.constantFrom(null, 0, 1), zone: fc.option(fc.constantFrom('north', 'south'), { nil: null }),
+        parent: fc.option(fc.nat(12), { nil: null }), // any task, itself included (loops), or one that doesn't exist
+        life: fc.constantFrom('live', 'live', 'deleted', 'purged'), date: fc.option(fc.constant(FIXTURE_TODAY), { nil: null }), inbox: fc.constantFrom(null, 0, 1),
+        zone: fc.option(fc.constantFrom('north', 'south'), { nil: null }), level: fc.option(fc.constantFrom('low', 'high'), { nil: null }), places: fc.subarray(['home', 'desk']),
       }), { minLength: 1, maxLength: 10 }),
       fc.array(fc.nat(9), { maxLength: 6 }),
       async (tasks, picked) => {
         const name = (i: number) => `r${run} ${i}`;
         run++;
         await writtenElsewhere(t, tasks.map((x, i) => task(name(i), {
-          parent_id: x.parent === null ? null : id(name(x.parent % tasks.length)), do_date: x.date, inbox: x.inbox, isDeleted: x.deleted ? 1 : null,
+          parent_id: x.parent === null ? null : id(x.parent < tasks.length ? name(x.parent) : `missing ${x.parent}`),
+          do_date: x.date, inbox: x.inbox, isDeleted: x.life === 'live' ? null : 1, purged_at: x.life === 'purged' ? '2026-09-01T00:00:00.000Z' : null,
         })));
-        const zones = tasks.flatMap((x, i): ElsewhereWrite[] => (x.zone === null ? [] : [{ table: 'task_prop', values: { task_id: id(name(i)), property_id: zone, value: JSON.stringify(x.zone) } }]));
-        if (zones.length) await writtenElsewhere(t, zones);
+        const values = tasks.flatMap((x, i): ElsewhereWrite[] => [
+          ...(x.zone === null ? [] : [{ table: 'task_prop' as const, values: { task_id: id(name(i)), property_id: prop('zone'), value: JSON.stringify(x.zone) } }]),
+          ...(x.level === null ? [] : [{ table: 'task_prop' as const, values: { task_id: id(name(i)), property_id: prop('level'), value: JSON.stringify(option('level', x.level)) } }]),
+          ...x.places.map((p): ElsewhereWrite => ({ table: 'task_option', values: { task_id: id(name(i)), property_id: prop('places'), option_id: option('places', p) } })),
+        ]);
+        if (values.length) await writtenElsewhere(t, values);
         const ids = [...new Set(picked.map((i) => id(name(i % tasks.length))))];
         const whole = (await queryTasks(t.ctx, schema)).filter((r) => ids.includes(r.id));
         expect(await queryTasks(t.ctx, schema, { ids })).toEqual(whole);
       },
     ), { numRuns: 30 });
+  });
+
+  it('[FILT-18] B-51: a filter whose raw SQL reads tasks_v as a table finds every task there, though only some are read (review F1 of 3f52bce)', async () => {
+    await writtenElsewhere(t, [task('p'), task('c', { parent_id: id('p') })]);
+    const s = await t.schema();
+    const parsed = parseFilter('sql:"id IN (SELECT parent_id FROM tasks_v AS q WHERE q.depth > 0)"', s.filter);
+    if (!parsed.ok) throw new Error(parsed.error.message);
+    expect((await queryTasks(t.ctx, s, { filter: parsed.filter })).map((r) => r.title)).toEqual(['p']);
+    expect((await queryTasks(t.ctx, s, { filter: parsed.filter, ids: [id('p')] })).map((r) => r.title)).toEqual(['p']);
+    expect([...await matchingIds(t.ctx, s, parsed.filter, [id('p')])]).toEqual([id('p')]);
   });
 
   it('[TREE-08] B-51: tasks_v for some tasks agrees with the whole projection past MAX_DEPTH: the deepest have no depth either way', async () => {

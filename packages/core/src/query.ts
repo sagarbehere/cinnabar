@@ -1,6 +1,6 @@
 // Reading: property definitions, filter contexts and tasks_v queries.
 import {
-  asPropId, asPropKey, compileFilter, isRecord, type PropId, findField, FLAG_FIELDS, INHERITABLE_FIELDS, type InheritableField, keyProblem, MATCH_ALL, ownColumn, parentColumn, quoteIdent, rankColumn, STAMPED_FIELDS, tasksViewColumns, TEXT_STORED_FIELDS,
+  asPropId, asPropKey, compileFilter, hasRawSql, isRecord, type PropId, findField, FLAG_FIELDS, INHERITABLE_FIELDS, type InheritableField, keyProblem, MATCH_ALL, ownColumn, parentColumn, quoteIdent, rankColumn, STAMPED_FIELDS, tasksViewColumns, TEXT_STORED_FIELDS,
   type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type Status, type TaskRow, type TextStoredField, type FlagField, type StampedField,
 } from '@cinnabar/filter';
 import type { Row, SqlValue, TableName } from '@cinnabar/storage/adapter';
@@ -220,6 +220,24 @@ export const withTasksViewOf = (ctx: CoreContext, schema: Schema, ids: readonly 
   params: [JSON.stringify(ids)],
 });
 
+/** `tasks_v` for a read, its parameters, and the condition (with its own) that keeps only the tasks read. */
+export interface TasksViewRead {
+  sql: string;
+  params: SqlValue[];
+  only: string;
+  onlyParams: SqlValue[];
+}
+
+/**
+ * B-51: `tasks_v` for reading the tasks `ids` (every task when none) through `filter`. Built for those tasks alone
+ * (`withTasksViewOf`) unless the filter holds raw SQL ([FILT-18]), which may read `tasks_v` as a table and must find
+ * every task there; then the whole projection, kept to `ids` by `only`.
+ */
+export function tasksViewFor(ctx: CoreContext, schema: Schema, filter: Filter, ids?: readonly string[]): TasksViewRead {
+  if (ids && !hasRawSql(filter)) return { ...withTasksViewOf(ctx, schema, ids), only: '', onlyParams: [] };
+  return { sql: withTasksView(ctx, schema), params: [], only: idsIn(ids), onlyParams: [...(ids ?? [])] };
+}
+
 /**
  * R-162: a `tasks_v` row as core decodes it, its built-in columns typed once here, so no reader casts them: each
  * stored as text (`TEXT_STORED_FIELDS`) is text or null, the title and the stamped times (`STAMPED_FIELDS`) text; a property's value stays `unknown`, by its key.
@@ -311,10 +329,10 @@ export const openBelowCte = (roots: string): string =>
  */
 export async function queryTasks(ctx: CoreContext, schema: Schema, q: TaskQuery = {}): Promise<DecodedTask[]> {
   const compiled = compileFilter(q.filter ?? MATCH_ALL, schema.compile);
-  const view = q.ids ? withTasksViewOf(ctx, schema, q.ids) : { sql: withTasksView(ctx, schema), params: [] };
+  const view = tasksViewFor(ctx, schema, q.filter ?? MATCH_ALL, q.ids);
   const rows = await ctx.storage.query({
-    sql: `${view.sql} SELECT * FROM tasks_v WHERE ${compiled.sql} ORDER BY order_key, id`,
-    params: [...view.params, ...compiled.params],
+    sql: `${view.sql} SELECT * FROM tasks_v WHERE ${compiled.sql}${view.only} ORDER BY order_key, id`,
+    params: [...view.params, ...compiled.params, ...view.onlyParams],
   });
   const counts = await ctx.storage.query<{ id: string; n: number }>({
     sql: `WITH RECURSIVE ${openBelowCte(`${taskIs('live')}${idsIn(q.ids)}`)} SELECT root AS id, count(*) AS n FROM open_below GROUP BY root`,
@@ -349,10 +367,10 @@ export interface OutlineRow {
  */
 export async function queryOutline(ctx: CoreContext, schema: Schema, q: TaskQuery = {}): Promise<OutlineRow[]> {
   const compiled = compileFilter(q.filter ?? MATCH_ALL, schema.compile);
-  const view = q.ids ? withTasksViewOf(ctx, schema, q.ids) : { sql: withTasksView(ctx, schema), params: [] };
+  const view = tasksViewFor(ctx, schema, q.filter ?? MATCH_ALL, q.ids);
   const rows = await ctx.storage.query({
-    sql: `${view.sql} SELECT id, parent_id, order_key, status, depth, ancestor_ids FROM tasks_v WHERE ${compiled.sql}`,
-    params: [...view.params, ...compiled.params],
+    sql: `${view.sql} SELECT id, parent_id, order_key, status, depth, ancestor_ids FROM tasks_v WHERE ${compiled.sql}${view.only}`,
+    params: [...view.params, ...compiled.params, ...view.onlyParams],
   });
   return rows.map(decodeOutlineRow);
 }

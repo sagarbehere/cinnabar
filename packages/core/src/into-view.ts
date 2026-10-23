@@ -6,7 +6,7 @@ import { CoreError, type CoreContext } from './context';
 import { blankTaskRow, newTaskPlan, planViewRules } from './drop-rules';
 import { inheritedFieldNames } from './inherited-fields';
 import { changedOwnValues, ownValues, type OwnValues } from './own-values';
-import { decodeTaskRow, findPropertyByKey, getTask, withTasksViewOf, type DecodedTask, type Schema } from './query';
+import { decodeTaskRow, findPropertyByKey, getTask, tasksViewFor, withTasksViewOf, type DecodedTask, type Schema } from './query';
 import { afterRules, parentAfter } from './rule-changes';
 import {
   addTagTx, completeTaskTx, createTaskTx, moveTaskTx, completionQuestion, removeTagTx, reopenTaskTx, setFlagTx, setPropertyTx, updateTaskTx,
@@ -30,10 +30,10 @@ export function isDropTarget(ctx: CoreContext, schema: Schema, view: View): bool
 export async function matchingIds(ctx: CoreContext, schema: Schema, filter: Filter, ids: readonly string[]): Promise<Set<string>> {
   if (ids.length === 0) return new Set();
   const compiled = compileFilter(filter, schema.compile);
-  const scoped = withTasksViewOf(ctx, schema, ids);
+  const view = tasksViewFor(ctx, schema, filter, ids);
   const rows = (await ctx.storage.query({
-    sql: `${scoped.sql} SELECT id FROM tasks_v WHERE ${compiled.sql}`,
-    params: [...scoped.params, ...compiled.params],
+    sql: `${view.sql} SELECT id FROM tasks_v WHERE ${compiled.sql}${view.only}`,
+    params: [...view.params, ...compiled.params, ...view.onlyParams],
   })) as { id: string }[];
   return new Set(rows.map((r) => r.id));
 }

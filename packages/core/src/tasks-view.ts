@@ -29,7 +29,7 @@ const extra = (vals: string[]) => (vals.length ? `, ${vals.join(', ')}` : '');
 
 /**
  * [DATA-15] A property's own stored value on row `a`, as every SQL read of one takes it: live, and only when it is
- * JSON (ADR 124 decision 5), so one that isn't reads as not set. `tasks_v`'s join of each property applies the same test.
+ * JSON (ADR 124 decision 5), so one that isn't reads as not set. `tasks_v`'s columns of each property read it so.
  */
 export const storedPropValue = (propertyId: PropId, a: string) =>
   `(SELECT v.value FROM task_prop v WHERE v.task_id = ${a}.id AND v.property_id = ${quoteLiteral(propertyId)} AND ${notDeleted('v')} AND json_valid(v.value))`;
