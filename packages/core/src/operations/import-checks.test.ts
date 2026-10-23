@@ -133,6 +133,20 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     await expect(merge({ task_tag: [{ ...second, isDeleted: 0, createdAt: later, updatedAt: '2099-01-02T00:00:00.000Z' }] })).rejects.toThrow('Task “Plan trip”: the tag #work is already in this account under another id.');
   });
 
+  it('[EXP-09] B-57: a merge that moves another task\'s tag row beside the same tag is refused, and a pair the file lists is one problem, not two (review F1, F3 of 55467da)', async () => {
+    const f = await file();
+    const { t, result } = await importing(f);
+    await result;
+    const tag = first(f, 'task_tag');
+    const later = '2099-01-01T00:00:00.000Z';
+    const merge = (tables: ExportFile['tables']) => inTx(t.ctx, async (tx) => void (await importData(tx, t.ctx, { text: JSON.stringify({ ...f, tables }), mode: 'merge' })));
+    const other = { ...first(f, 'task'), id: 'other-task', title: 'Other task' };
+    await merge({ task: [other], task_tag: [{ ...tag, id: 'other-work', task_id: 'other-task' }] });
+    const moved = { ...tag, id: 'other-work', createdAt: later, updatedAt: later }; // the other task's row, now on Plan trip
+    await expect(merge({ task_tag: [moved, { ...tag, id: 'other-home', task_id: 'other-task', tag: 'home' }] })).rejects.toThrow('Task “Plan trip”: the tag #work is already in this account under another id.');
+    await expect(merge({ task_tag: [{ ...tag, id: 'w2' }, { ...tag, id: 'w3' }] })).rejects.toThrow('it has 1 problem.');
+  });
+
   it('[EXP-09] B-57: a pair the account already held (an import from before the check) doesn\'t refuse a merge that touches its task but not the pair (review F1 of d66220a)', async () => {
     const f = await file();
     const { t, result } = await importing(f);

@@ -159,7 +159,7 @@ const HELD: Record<HeldTable, { key: (r: Row) => string; what: (r: Row, view: Fi
 /**
  * [EXP-09] B-57: what a task would hold twice under two ids because of the import: a live value, tag or option the file
  * itself lists twice, in any mode; and in a merge, any held twice after it unless the account already held each of those
- * rows, live, before it (`merged`, as the depth check compares, R-217). Every change in the app gives each one row, so
+ * rows, live, in that pair (the same task and the same value, tag or option) before it (`merged`, as the depth check compares, R-217). Every change in the app gives each one row, so
  * only a file adds a second (R-246).
  */
 function heldTwice(table: TableName, view: FileView, merged?: HeldRows): string[] {
