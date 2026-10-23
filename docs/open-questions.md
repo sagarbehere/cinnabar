@@ -213,5 +213,5 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 ## OQ-26 A tap on a recognised part in the quick-add sheet
 
-- Status: open (raised 2026-10-22, by the review of Phase 5's spec pass, F14); to settle before the sheet ([UI-25]) is built.
+- Status: answered by the owner (2026-10-23, in conversation): (a). On touch, a tap in the sheet's text only places the caret; each recognised part in the summary line has its own *Keep as text*. Written into [UI-25].
 - Question: on the desktop a click on a recognised part of the entry row's text (a tint) keeps it as text ([CMD-41]: "Click to keep as text"). On a phone a tap is also how the caret is placed, so a tap to fix a typo inside `tomorrow` would turn the date into title text. Options: (a) on touch, a tap only places the caret, and keeping a part as text is a button in the sheet's summary line for each recognised part; (b) a tap keeps it as text, as on the desktop, and the caret is placed by iOS's own press-and-drag; (c) a long-press on the part keeps it as text. Recommended: (a): a tap means one thing in a text field, and the summary line already lists each part.
