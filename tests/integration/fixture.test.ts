@@ -9,6 +9,7 @@ import { builtinViewId } from '../../packages/core/src/ids';
 import { createTestCore, fixedClock, storedRows, writtenElsewhere } from '../../packages/core/src/testing';
 import { FIXTURE_TASKS, hasTasks, seedFixture, seedLarge, type Seeded } from '../../packages/core/src/seed';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
+import { groupBy } from '../../packages/core/src/group-by';
 
 let ctx: CoreContext;
 let schema: Schema;
@@ -119,14 +120,12 @@ describe('test data', () => {
         if (r.completed_at) expect(String(r.completed_at) >= String(r.created_at), `${name}: ${r.id} completed before it was made`).toBe(true);
         if (r.deleted_at) expect(String(r.deleted_at) >= String(r.created_at), `${name}: ${r.id} deleted before it was made`).toBe(true);
       }
-      const byParent = new Map<string | null, string[]>();
-      for (const r of rows.filter((x) => x.isDeleted !== 1)) {
+      const live = rows.filter((x) => x.isDeleted !== 1).map((r) => {
         const { parent_id: parent, order_key: key } = r;
         if (typeof key !== 'string' || (parent !== null && typeof parent !== 'string')) throw new Error(`${name}: ${r.id} has an order_key or parent_id that isn’t text`);
-        const keys = byParent.get(parent) ?? [];
-        keys.push(key);
-        byParent.set(parent, keys);
-      }
+        return { parent, key };
+      });
+      const byParent = groupBy(live, (r) => r.parent, (r) => r.key);
       for (const keys of byParent.values()) {
         for (const key of keys) expect(orderKeyProblem(key), `${name}: key ${key}`).toBeNull();
         // Inserting before the first, between each pair and after the last must all work.

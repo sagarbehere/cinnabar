@@ -2,7 +2,7 @@
 
 - Status: accepted (by owner's delegation, 2026-10-20), D44; the owner asked for the outcome (2026-10-23, B-47: "the queue's watchdog must never start the next job while a slow one still runs, and a slow device must not show the storage-fault banner")
 - Date: 2026-10-23
-- Amends: ADR 053 (decisions 3 and 4: the watchdog), ADR 052 (the watchdog no longer stays for a hang the adapter can't see), ADR 175 (decision 4: there is no watchdog time left to count)
+- Amends: ADR 053 (decisions 3 and 4: the watchdog), ADR 052 (the watchdog no longer stays for a hang the adapter can't see), ADR 175 (decision 4: there is no watchdog time left to count), ADR 055 (a consequence: a hung write is no longer released after 10 s)
 
 ## Context
 
