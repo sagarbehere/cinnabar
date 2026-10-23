@@ -184,3 +184,15 @@ test('[CMD-28] [CMD-47] N and a title typed while the queue is busy: every lette
   await expect(row(page, 'Send invoice')).toBeVisible(); // nothing was completed or moved
   await page.keyboard.press('Escape');
 });
+
+test('[CMD-28] [CMD-47] ⌘K and a command’s name typed while the queue is busy: the palette opens with every letter', async ({ keyboardOnly: page }) => {
+  await row(page, 'Send invoice').waitFor();
+  await holdQueue(page);
+  await page.keyboard.press(`${mod}+k`);
+  await page.keyboard.type('Settings');
+  await releaseQueue(page);
+  const palette = page.getByRole('combobox', { name: 'Command palette' });
+  await expect(palette).toBeFocused();
+  await expect(palette).toHaveValue('Settings');
+  await page.keyboard.press('Escape');
+});

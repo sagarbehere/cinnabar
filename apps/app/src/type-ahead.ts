@@ -2,6 +2,7 @@
 // it has: the queue calls this at the character's turn. The DOM's half; which keys are carried is `keyTurn`'s.
 import { isTextField } from '@cinnabar/ui/logic';
 import { nextTick } from 'vue';
+import { typesAheadAtPress, type KeyTurnState } from './escape';
 
 /** The focused element, when it is a text field. */
 const focusedField = (doc: Document): Element | null => (isTextField(doc.activeElement) ? doc.activeElement : null);
@@ -37,8 +38,21 @@ export const typeAhead = (doc: Document, waitMs: number) => async (text: string)
 };
 
 /**
- * Whether a press on `target` can be typed ahead: one on the list or on the page itself, where the focus is between a
- * key that opens a field and the field taking it. A control's own keys (a button's Space, a field's letters) stay its own.
+ * Whether a press on `target` can be typed ahead: one on the list ([CMD-28]), where the focus is between a key that
+ * opens a field and the field taking it. Elsewhere the page keeps its keys (a button's Space, Help's scrolling, [CMD-51]).
  */
-export const typesAhead = (target: EventTarget | null): boolean =>
-  target instanceof Element && (target === target.ownerDocument.body || target.closest('[role=tree]') !== null);
+export const typesAhead = (target: EventTarget | null): boolean => target instanceof Element && target.closest('[role=tree]') !== null;
+
+/**
+ * [CMD-28] B-58: queues a press's character (`typed`, on the list) for a field that opens before its turn, when
+ * `typesAheadAtPress` says it waits; its work is reported as the key scopes report a key's (R-121). True when it was
+ * queued, so the page's default is prevented.
+ */
+export function waitForField(
+  press: { keys: string | null; typed: string | null; outcome: 'ran' | 'kept' | 'none' },
+  store: { state: KeyTurnState & { drag: unknown }; runKey: (keys: string, text: string) => Promise<void>; showProblem: (error: unknown, id: string) => void } | null,
+): boolean {
+  if (!press.keys || !press.typed || !store || !typesAheadAtPress(press.outcome, store.state)) return false;
+  store.runKey(press.keys, press.typed).catch((error: unknown) => store.showProblem(error, 'A key'));
+  return true;
+}

@@ -45,6 +45,17 @@ export function keyTurn(s: KeyTurnState, closeScreen: () => void, key: { keys: s
 }
 
 /**
+ * [CMD-28] B-58 (D63): whether a character pressed on the list waits its turn for a field, given what the key scopes did
+ * with it (`ran`, `kept` by a modal scope, or `none`). One no scope took waits; one a scope kept waits only when the
+ * innermost overlay that takes typed keys is a field not yet focused (a picker, the row editor, the entry row), never
+ * when a question, a dialog, a menu or a drag kept it: those keep their keys, as before (review F1 of c4226d6).
+ */
+export function typesAheadAtPress(outcome: 'ran' | 'kept' | 'none', s: OverlayState & { drag: unknown }): boolean {
+  if (outcome === 'ran' || s.drag) return false;
+  return outcome === 'none' || OVERLAYS.find((o) => o.takesTyped && o.isOpen(s))?.field === true;
+}
+
+/**
  * [CMD-28] A screen's own Esc or Close (the editor's Cancel, Settings', Help's), at its turn: it closes the screen,
  * unless a question or a picker opened over it since it was pressed, which it closes instead (R-146 review F1).
  */

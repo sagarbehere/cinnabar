@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closeInnermost, keyTurn, type EscState, type KeyTurnState } from './escape';
+import { closeInnermost, keyTurn, typesAheadAtPress, type EscState, type KeyTurnState } from './escape';
 
 const closedDialogs = () => ({ editor: null, eraseAsk: false, sync: { dialog: null, addDevice: null, removeAsk: false, relay: null } });
 const open = (): EscState => ({ ...closedDialogs(), screen: 'list', ask: { tasks: 1 }, picker: { kind: 'tags' }, editingId: 'a', entry: { parent: null }, detailOpen: true, helpPane: 'syntax', selection: ['a'], anchor: 'a' });
@@ -74,5 +74,26 @@ describe('what a key queued behind one that opens a field does at its turn ([CMD
     expect(s.picker).not.toBeNull();
     expect(keyTurn(s, () => undefined, { keys: 'Escape', quickAtPress: 0, quickNow: 0 })).toBe('drop');
     expect(s.picker).toBeNull();
+  });
+});
+
+describe('whether a character pressed on the list waits for a field (B-58, review F1 of c4226d6)', () => {
+  const list = (over: Partial<KeyTurnState & { drag: unknown }> = {}): KeyTurnState & { drag: unknown } => ({ ...open(), ask: null, picker: null, editingId: null, entry: null, helpPane: null, detailOpen: false, quick: null, drag: null, ...over });
+
+  it('[CMD-28] one no scope took waits; one a scope ran doesn’t', () => {
+    expect(typesAheadAtPress('none', list())).toBe(true);
+    expect(typesAheadAtPress('ran', list({ entry: { parent: null } }))).toBe(false);
+  });
+
+  it('[CMD-28] one kept for a field not yet focused waits: a picker, the row editor, the entry row', () => {
+    for (const over of [{ picker: { kind: 'palette' } }, { editingId: 'a' }, { entry: { parent: null } }]) expect(typesAheadAtPress('kept', list(over))).toBe(true);
+  });
+
+  it('[CMD-28] one a question, a dialog, a menu or a drag kept stays theirs', () => {
+    expect(typesAheadAtPress('kept', list({ ask: { tasks: 2 } }))).toBe(false); // a question
+    expect(typesAheadAtPress('kept', list({ sync: { dialog: { page: 'choose' }, addDevice: null, removeAsk: false, relay: null } }))).toBe(false); // a dialog
+    expect(typesAheadAtPress('kept', list())).toBe(false); // a right-click menu: no overlay of the list's
+    expect(typesAheadAtPress('kept', list({ entry: { parent: null }, drag: { ids: ['a'] } }))).toBe(false); // a drag, even over the entry row
+    expect(typesAheadAtPress('none', list({ drag: { ids: ['a'] } }))).toBe(false);
   });
 });

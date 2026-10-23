@@ -20,7 +20,7 @@ import { OVERLAYS } from './state/overlays';
 import { createAppStore, type AppStore } from './store';
 import { watchToday } from './today';
 import { download } from './download';
-import { typeAhead, typesAhead } from './type-ahead';
+import { typeAhead, typesAhead, waitForField } from './type-ahead';
 
 /** [UI-81] The service worker's new versions (`main.ts`); null in the desktop app. */
 const props = defineProps<{ updates: AppUpdates | null }>();
@@ -98,9 +98,7 @@ function onKey(e: KeyboardEvent) {
   const inField = isTextField(e.target as Element | null);
   typed = !inField && typesAhead(e.target) ? typedCharacter(e) : null; // a field's letters and a button's Space stay theirs
   const outcome = keys ? scopes.dispatch(keys, { inField }) : 'none';
-  // [CMD-28] B-58: a character no scope ran (none takes it, or a field's scope holds the keys before it has the focus) waits its turn for that field
-  if (outcome !== 'ran' && keys && typed && store.value) store.value.runKey(keys, typed).catch((error: unknown) => store.value?.showProblem(error, 'A key')); // [UI-73] as the scopes report a key's work (R-121)
-  if (outcome === 'ran' || typed) e.preventDefault();
+  if (outcome === 'ran' || waitForField({ keys, typed, outcome }, store.value)) e.preventDefault(); // [CMD-28] B-58
   typed = null;
 }
 
