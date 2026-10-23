@@ -9,7 +9,7 @@ import { pickerOpen } from './support/entry';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 import { row } from './support/rows';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
-import { settings, toast, viewEditor, workingDialog } from './support/landmarks';
+import { settings, toast, viewEditor, WORKING_DIALOG, workingDialog } from './support/landmarks';
 
 /** Settings → Properties, after deleting Estimate (whose key then stays in any view that used it). */
 async function propertiesWithoutEstimate(page: Page) {
@@ -276,13 +276,13 @@ test.describe('settings', () => {
     await expect(choose).toHaveText('Choose file…');
     expect(await choose.evaluate((el) => getComputedStyle(el).cursor)).toBe('pointer');
     // [EXP-10] The dialog while it runs: a fixture's import is too quick to wait for, so the page notes what it showed.
-    await fresh.evaluate(() => {
+    await fresh.evaluate((name) => {
       const shown: string[] = [];
       (window as unknown as { shown: string[] }).shown = shown;
       new MutationObserver(() => {
-        for (const el of document.querySelectorAll('[role=status][aria-label=Working]')) shown.push(el.textContent?.trim() ?? '');
+        for (const el of document.querySelectorAll(`[role=status][aria-label="${name}"]`)) shown.push(el.textContent?.trim() ?? '');
       }).observe(document.body, { childList: true, subtree: true, characterData: true });
-    });
+    }, WORKING_DIALOG);
     await importFile(fresh, file);
     const shown = await fresh.evaluate(() => (window as unknown as { shown: string[] }).shown);
     expect(shown.some((t) => t.startsWith(`Importing ${live('task')} tasks…`) && t.endsWith('This can take a minute. Keep the app open.'))).toBe(true);

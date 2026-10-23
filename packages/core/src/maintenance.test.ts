@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { maintenance, MAX_REPAIR_PASSES, NO_REPAIRS, repairToast, repeatPasses, startAccount, type MaintenanceReport } from './maintenance';
+import { seedThenRepair } from './testing';
+import { maintenance, MAX_REPAIR_PASSES, NO_REPAIRS, repairToast, repeatPasses, type MaintenanceReport } from './maintenance';
 import { REPAIR_DEVICE } from './app-info';
 import { createTestCore, storedRows, writtenElsewhere, runOp } from './testing';
 import { getView, loadViews, seedNewAccount } from './views';
@@ -30,11 +31,11 @@ describe('maintenance (ADR 057)', () => {
   it('[VIEW-02] a device opening an account writes nothing; one creating it writes the built-in views once (ADR 083)', async () => {
     const opened = createTestCore();
     const writes = vi.spyOn(opened.storage, 'mutate');
-    await startAccount(opened.ctx, { created: false });
+    await seedThenRepair(opened.ctx, { created: false });
     expect(writes).not.toHaveBeenCalled();
     expect(await loadViews(opened.ctx)).toEqual([]);
     const created = createTestCore();
-    await startAccount(created.ctx, { created: true });
+    await seedThenRepair(created.ctx, { created: true });
     expect((await loadViews(created.ctx)).filter((v) => v.is_builtin)).toHaveLength(7);
   });
 

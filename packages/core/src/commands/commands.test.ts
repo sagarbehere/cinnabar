@@ -10,7 +10,7 @@ import { seedNewAccount, getView, loadViews, viewNeedsRepair, type View } from '
 import { viewBranch } from '../view-branch';
 import { builtinViewId } from '../ids';
 import { exportData } from '../export';
-import { startAccount } from '../maintenance';
+import { seedThenRepair } from '../testing';
 import { inTx } from '../tx';
 import { listTrash } from '../tasks';
 import { createDefaultRegistry } from './defaults';
@@ -728,7 +728,7 @@ describe('view commands', () => {
     await run('edit.undo');
     expect(await names()).toContain('My inbox');
     await run('view.delete', undefined, { view: await view('inbox') });
-    await startAccount(t.ctx, { created: false }); // opening the account again doesn't bring back a deleted built-in (ADR 083)
+    await seedThenRepair(t.ctx, { created: false }); // opening the account again doesn't bring back a deleted built-in (ADR 083)
     expect(await names()).not.toContain('My inbox');
     expect(await names()).not.toContain('Inbox');
 

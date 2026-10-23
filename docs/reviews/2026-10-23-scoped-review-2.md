@@ -36,7 +36,7 @@ Ids continue from [2026-10-23-scoped-review.md](2026-10-23-scoped-review.md)'s l
 - **Guard:** the edit-after-import test; a test built from `ids.ts`'s formulas that every table with one has its import check (so a fourth formula can't be missed).
 
 #### R-249 `startAccount` is a second spelling of the start that only tests call, and §1 still names it the owner of opening an account
-- **Status:** open
+- **Status:** fixed
 - **Severity:** minor.
 - **Evidence:**
   - The app's start is now `startJob` (`apps/app/src/store.ts:261`): `seedNewAccount`, then the counts and (`changes.start`, `apps/app/src/changes.ts`) the repairs as later jobs (ADR 181).
@@ -49,7 +49,7 @@ Ids continue from [2026-10-23-scoped-review.md](2026-10-23-scoped-review.md)'s l
 - **Guard:** knip's production mode would see a product export used only by tests, if it is set to (a suspicion: not checked). Otherwise the reviewer.
 
 #### R-250 What the busy words show, and where, is decided in `App.vue`'s template, and [EXP-10]'s clauses about it have no test
-- **Status:** open
+- **Status:** fixed
 - **Severity:** minor.
 - **Evidence:**
   - `apps/app/src/App.vue:450`: the dialog's `long` is `store.state.busy === 'long' ? BUSY_TEXT.long : undefined`. `:455`: the toast's busy words are hidden while `store.state.working` is set. These are two decisions about one value, made in a component (rule 2: a value decided in core, with unit tests).
@@ -60,7 +60,7 @@ Ids continue from [2026-10-23-scoped-review.md](2026-10-23-scoped-review.md)'s l
 - **Guard:** the unit test, named [EXP-10] [UI-92].
 
 #### R-251 `quadratic-group` was narrowed for product code too, to keep two test lines out
-- **Status:** open
+- **Status:** fixed
 - **Severity:** minor.
 - **Evidence:**
   - `scripts/arch/signatures.ts:333`: R-243's fix widened the scope to scripts and tests, and narrowed the pattern from any `[...(m.get(` to `.set(<no comma>, [...m.get(`. d13bdcf's message gives the reason: copying a set to sort it in `scripts/test-impact/coverage.test.ts:28-29` is no group.
@@ -71,7 +71,7 @@ Ids continue from [2026-10-23-scoped-review.md](2026-10-23-scoped-review.md)'s l
 - **Guard:** the signature's own test cases.
 
 #### R-252 The browser benchmark's new measurements skip their budget when the probe fails, and read a row's task id from the DOM by hand
-- **Status:** open
+- **Status:** fixed
 - **Severity:** minor.
 - **Evidence:**
   - `tests/perf/browser.spec.ts:134`: `if (completeListMs !== null) expect.soft(…)`. `completeListMs` is null whenever the page's probe didn't record (the outline's identity never seen to change, or no `pointerdown`), so a broken probe passes silently. Likewise `startMs` (`:124`, `firstRowAt ?? null`) is read only after the rows are visible, where it can't legitimately be missing, yet a missing value skips the start's budget. The WebKit case that keeps no data is already decided by `keepsNothing`.

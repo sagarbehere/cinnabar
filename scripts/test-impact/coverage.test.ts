@@ -25,7 +25,9 @@ describe('coverage → lines', () => {
       [{ url: 'http://localhost/src/a.ts', source, functions: [{ ranges: [{ startOffset: 0, endOffset: source.length, count: 1 }, { startOffset: 7, endOffset: 13, count: 0 }] }] }],
       { repoRoot: '/repo', fileOfUrl: () => '/repo/src/a.ts', loadMap: async () => null },
     );
+    // arch-exception(quadratic-group): a set copied once to compare it, not a group grown item by item (R-251)
     expect([...(mappable.get('src/a.ts') ?? [])].sort()).toEqual([10, 20]);
+    // arch-exception(quadratic-group): a set copied once to compare it, not a group grown item by item (R-251)
     expect([...(executed.get('src/a.ts') ?? [])]).toEqual([10]);
     expect([...mappable.keys()]).toEqual(['src/a.ts']);
   });

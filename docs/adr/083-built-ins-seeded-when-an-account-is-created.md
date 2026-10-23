@@ -21,7 +21,7 @@ R-45. Read in the code on 2026-10-12:
 
 ### What makes each rule true
 
-- Decision 1: `ensureBuiltinViews` is gone; in product code `seedNewAccount` has one caller, `startAccount`, which the app's start calls with `openStorage`'s `created` (tests and the seed datasets call it to make a new account). Tests: `tests/sync/builtins.test.ts` (A creates the account and edits and deletes built-ins while B is offline; B starts with `created: false`; after sync both have A's views; it fails when B seeds at start); `packages/core/src/maintenance.test.ts` (opening an account writes nothing; creating one writes the built-ins).
+- Decision 1: `ensureBuiltinViews` is gone; in product code `seedNewAccount` has one caller, `startAccount` (since ADR 181, the store's `startJob`; tests seed and repair at once with `seedThenRepair`, R-249), which the app's start calls with `openStorage`'s `created` (tests and the seed datasets call it to make a new account). Tests: `tests/sync/builtins.test.ts` (A creates the account and edits and deletes built-ins while B is offline; B starts with `created: false`; after sync both have A's views; it fails when B seeds at start); `packages/core/src/maintenance.test.ts` (opening an account writes nothing; creating one writes the built-ins).
 - Decision 2: `retireOldBuiltinViews` reads `RETIRED_BUILTINS`. Tests: `packages/core/src/maintenance.test.ts` (a built-in with an unknown key survives) and `packages/core/src/views.test.ts` (This week becomes ordinary).
 - Decision 3: `restoreBuiltinViews` upserts the missing ones. Test: `packages/core/src/views.test.ts`; the command test in `commands.test.ts` keeps its checks.
 

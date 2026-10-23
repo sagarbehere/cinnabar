@@ -17,6 +17,8 @@ import { BOOKKEEPING, type Tx, inTx } from './tx';
 import type { CommandContext, DeviceActions, UiActions } from './commands/registry';
 import { UndoStack } from './commands/undo';
 import { NOTHING_LOADED } from './property-for-p';
+import { maintenance, type MaintenanceReport } from './maintenance';
+import { seedNewAccount } from './views';
 
 /** A clock frozen at 9:00 UTC on `today`, in `timeZone` (UTC unless given): the one frozen clock for tests (R-39, R-04). */
 export const fixedClock = (today: string = FIXTURE_TODAY, timeZone = 'UTC'): Clock =>
@@ -259,4 +261,14 @@ function recordingUi(): { ui: UiActions; device: DeviceActions; calls: string[] 
 export function commandContext(t: Pick<TestCore, 'ctx'>, over: Partial<CommandContext> = {}): { ctx: CommandContext; calls: string[] } {
   const { ui, device, calls } = recordingUi();
   return { ctx: { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, device, loaded: NOTHING_LOADED, schema: () => loadSchema(t.ctx), ...over }, calls };
+}
+
+/**
+ * [VIEW-02] A start's seeding and repairs in one call: a new account gets its built-in views (ADR 083), then one repair
+ * pass (ADR 057). The app runs them as two jobs, the list shown between them (ADR 181: `seedNewAccount` in `startJob`,
+ * `maintenance` in the job after); tests that need both at once call this (R-249).
+ */
+export async function seedThenRepair(ctx: CoreContext, o: { created: boolean }): Promise<MaintenanceReport> {
+  if (o.created) await seedNewAccount(ctx);
+  return maintenance(ctx);
 }

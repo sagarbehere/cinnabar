@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { startAccount } from '../../packages/core/src/maintenance';
+import { seedThenRepair } from '../../packages/core/src/testing';
 import { builtinViewId } from '../../packages/core/src/ids';
 import { indentTasks, moveToView, outdentTasks, updateTask } from '../../packages/core/src/operations/tasks';
 import { inTx } from '../../packages/core/src/tx';
@@ -17,7 +17,7 @@ describe('moves on two replicas', () => {
   it('[DROP-01] a task moved into Today on one device while the other renames it: both changes survive on both', async () => {
     sync = await twoReplicas();
     const { mac, phone } = sync;
-    await startAccount(mac.ctx, { created: true });
+    await seedThenRepair(mac.ctx, { created: true });
     const id = await mac.task({ title: 'Plan trip' });
     await sync.settled();
     await sync.concurrently(async () => {

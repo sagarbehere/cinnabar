@@ -1,7 +1,7 @@
 import { parseFilter } from '../../packages/filter/src/index';
 import { afterEach, describe, expect, it } from 'vitest';
 import { asChanged } from '../../packages/core/src/changed';
-import { startAccount } from '../../packages/core/src/maintenance';
+import { seedThenRepair } from '../../packages/core/src/testing';
 import { deleteView, updateView } from '../../packages/core/src/operations/views';
 import { inTx } from '../../packages/core/src/tx';
 import { storedRows, runOp, writtenElsewhere } from '../../packages/core/src/testing';
@@ -19,7 +19,7 @@ describe('view saves under sync', () => {
   it('[VIEW-18] [SYNC-06] a save of the name repairs what the stored view can\'t be read by, on both, beside another device\'s change to its filter (R-147, Q74)', async () => {
     sync = await twoReplicas();
     const { mac, phone } = sync;
-    await startAccount(mac.ctx, { created: true });
+    await seedThenRepair(mac.ctx, { created: true });
     const id = builtinViewId(mac.ctx, 'anytime');
     await writtenElsewhere(mac, 'view', id, { chip_props: 'not json' }); // a newer version's form, on both
     await sync.settled();
@@ -39,7 +39,7 @@ describe('view saves under sync', () => {
   it('[DATA-09] one device renames a view while another changes its filter: both changes survive on both', async () => {
     sync = await twoReplicas();
     const { mac, phone } = sync;
-    await startAccount(mac.ctx, { created: true });
+    await seedThenRepair(mac.ctx, { created: true });
     await sync.settled();
     const id = builtinViewId(mac.ctx, 'anytime');
     await sync.concurrently(async () => {
@@ -61,7 +61,7 @@ describe('view saves under sync', () => {
   it('[DATA-09] one device deletes a view while another renames it: the rename writes only the name, so the view stays deleted on both', async () => {
     sync = await twoReplicas();
     const { mac, phone } = sync;
-    await startAccount(mac.ctx, { created: true });
+    await seedThenRepair(mac.ctx, { created: true });
     await sync.settled();
     const id = builtinViewId(mac.ctx, 'anytime');
     await sync.concurrently(async () => {

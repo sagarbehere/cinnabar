@@ -145,6 +145,10 @@ describe('the command runner (ADR 112)', () => {
     await store.run('data.import', { text: 'not an export', mode: 'merge' }); // refused: the dialog still goes
     expect(store.state.working).toBeNull();
     seen.length = 0;
+    await store.run('edit.undo'); // [EXP-07] the import's Undo: the history's command, which shows no dialog (ADR 182 decision 5, R-250)
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((w) => w === null)).toBe(true);
+    seen.length = 0;
     await store.run('task.toggleComplete');
     expect(seen.length).toBeGreaterThan(0);
     expect(seen.every((w) => w === null)).toBe(true);

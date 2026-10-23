@@ -45,7 +45,7 @@ const CASES = {
   'repair-outside-maintenance': { file: 'apps/app/src/state/loading.ts', caught: 'const fixed = await repairOrphans(d.core);', passed: 'const fixed = await maintenance(d.core);' },
   'hand-signed-write': { file: 'packages/core/src/tasks.ts', caught: "await tx.update('task', id, { title, updated_by: ctx.device });", passed: "await tx.touch('task', id);" },
   'task-option-table': { file: 'packages/core/src/properties.ts', caught: 'sql: `SELECT option_id FROM task_option WHERE task_id = ?`,', passed: 'await writeOptionRows(tx, ctx, slot);' },
-  'quadratic-group': { file: 'scripts/test-impact/analysis.ts', caught: 'for (const r of fast) byMode.set(r.mode ?? \'?\', [...(byMode.get(r.mode ?? \'?\') ?? []), r]);', passed: "expect([...(mappable.get('src/a.ts') ?? [])].sort()).toEqual([10, 20]);" },
+  'quadratic-group': { file: 'scripts/test-impact/analysis.ts', caught: 'const next = [...(byMode.get(keyOf(r, mode)) ?? []), r]; // set on the next line, by a key with a comma (R-251)', passed: 'groupBy(fast, (r) => r.mode ?? \'?\');' },
   'storage-outside-core': { file: 'apps/app/src/state/loading.ts', caught: "await o.storage.query({ sql: 'SELECT 1', params: [] });", passed: 'o.storage.onChange(changed);' },
   'own-column-in-ui': { file: 'packages/ui/src/logic/pane.ts', caught: 'if (task.someday__own === true) on();', passed: 'if (holdsOwn(ownValues(task, schema), field)) on();' },
   'core-write-in-ui': { file: 'packages/ui/src/components/TaskRow.vue', caught: "import { setFlagTx } from '@cinnabar/core';", passed: "import type { Tx } from '@cinnabar/core';" },

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { asChanged } from '../../packages/core/src/changed';
-import { startAccount } from '../../packages/core/src/maintenance';
+import { seedThenRepair } from '../../packages/core/src/testing';
 import { deleteView, updateView } from '../../packages/core/src/operations/views';
 import { inTx } from '../../packages/core/src/tx';
 import { getView, loadViews, viewInputOf } from '../../packages/core/src/views';
@@ -18,14 +18,14 @@ describe('built-in views under sync', () => {
     sync = await twoReplicas();
     const { mac, phone } = sync;
     sync.relay.hold(); // the phone is offline, as a device restored from the recovery phrase starts
-    await startAccount(mac.ctx, { created: true });
+    await seedThenRepair(mac.ctx, { created: true });
     const today = builtinViewId(mac.ctx, 'today');
     const upcoming = builtinViewId(mac.ctx, 'upcoming');
     const schema = await mac.schema();
     const view = await getView(mac.ctx, today);
     await inTx(mac.ctx, (tx) => updateView(tx, mac.ctx, schema, { id: today, view: asChanged({ ...viewInputOf(view), name: 'My day' }) }));
     await inTx(mac.ctx, (tx) => deleteView(tx, mac.ctx, { id: upcoming }));
-    await startAccount(phone.ctx, { created: false }); // the app's start on the phone: an account it didn't create
+    await seedThenRepair(phone.ctx, { created: false }); // a start's seeding and repairs on the phone: an account it didn't create
     sync.relay.release();
     await sync.settled();
     for (const t of [mac, phone]) {

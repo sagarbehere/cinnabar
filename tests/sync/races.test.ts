@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { asChanged } from '../../packages/core/src/changed';
 import { findCycles } from '../../packages/core/src/cycles';
 import { builtinViewId } from '../../packages/core/src/ids';
-import { startAccount } from '../../packages/core/src/maintenance';
+import { seedThenRepair } from '../../packages/core/src/testing';
 import { renamePropertyKey } from '../../packages/core/src/operations/properties';
 import { moveTasks } from '../../packages/core/src/operations/tasks';
 import { updateView } from '../../packages/core/src/operations/views';
@@ -69,7 +69,7 @@ describe('races on several replicas', () => {
 
   it('[SYNC-07] [PROP-06] a key renamed on one device while the other edits a view under the old key: the devices agree, and the view is renamed or needs repair, never on another property', async () => {
     const { mac, phone } = (sync = await twoWithTrip());
-    await startAccount(mac.ctx, { created: true });
+    await seedThenRepair(mac.ctx, { created: true });
     const id = builtinViewId(mac.ctx, 'anytime');
     const view = await getView(mac.ctx, id);
     await runOp(mac, updateView, { id, view: asChanged({ ...viewInputOf(view), filter: filterOf(await mac.schema(), 'open & estimate > 10') }) });

@@ -5,7 +5,7 @@ import { ROW_EDITOR_KEYS, type Changed, type RowEdit } from '@cinnabar/core';
 import type { Status } from '@cinnabar/filter';
 import { nextTick, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
-import { domIdOfKey } from '../logic/rows';
+import { domIdOfKey, taskOfKey } from '../logic/rows';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
 import { usePressOutside } from '../logic/press-outside';
 import type { QuickContext, RowOwn } from '../logic/quick-entry';
@@ -98,6 +98,7 @@ usePressOutside(() => props.editing && !!props.quick, (el) => !!editor.value?.co
 <template>
   <div
     :id="domId ?? domIdOfKey(id)"
+    :data-task="taskOfKey(id)"
     role="treeitem"
     class="row"
     :class="{ selected, active, dimmed, leaving: linger !== undefined, 'join-above': joinAbove, 'join-below': joinBelow }"

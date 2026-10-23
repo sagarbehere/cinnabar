@@ -91,8 +91,11 @@ test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a complet
       last = performance.now();
     }
     const stopped = performance.now();
-    const unloaded = () => [...tree.querySelectorAll('[role=treeitem]')].some((el) => !h.__cinnabar.state.rows.has(el.id.slice('task-'.length, 'task-'.length + 22)));
-    while (unloaded()) await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+    const unloaded = () => [...tree.querySelectorAll<HTMLElement>('[role=treeitem]')].flatMap((el) => (h.__cinnabar.state.rows.has(el.dataset.task ?? '') ? [] : [el.dataset.task ?? el.id]));
+    for (let frame = 0; unloaded().length; frame++) {
+      if (frame > 600) throw new Error(`Rows in view never loaded: ${unloaded().join(', ')}`); // about 10 s: a probe that can't see its rows fails, not waits
+      await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+    }
     frames.sort((a, b) => a - b);
     return { worstFrameMs: frames.at(-1) ?? 0, p95FrameMs: frames[Math.floor(frames.length * 0.95)] ?? 0, filledMs: performance.now() - stopped, scrolledPx: scroller.scrollTop };
   });
@@ -131,9 +134,13 @@ test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a complet
   for (const [name, ms] of Object.entries(opens)) expect.soft(ms, `${name}’s first open`).toBeLessThan(BUDGET.anyView);
   expect.soft(scroll.worstFrameMs, 'a frame of a fast scroll').toBeLessThan(BUDGET.scrollFrame);
   expect.soft(scroll.filledMs, 'the rows in view filled after a scroll').toBeLessThan(BUDGET.scrollFilled);
-  if (completeListMs !== null) expect.soft(completeListMs, 'a completion, to the list laid out again').toBeLessThan(BUDGET.completeList);
+  expect(completeListMs, 'the probe saw the list laid out again').not.toBeNull();
+  expect.soft(completeListMs ?? Infinity, 'a completion, to the list laid out again').toBeLessThan(BUDGET.completeList);
   expect.soft(completeMs, 'a completion, to the queue idle (B-59 brings it to the bar)').toBeLessThan(BUDGET.complete);
-  if (startMs !== null) expect.soft(startMs, 'a start, to the first row').toBeLessThan(BUDGET.start);
-  if (settledMs !== null) expect.soft(settledMs, 'a start, to its repairs and counts done').toBeLessThan(BUDGET.settled);
+  if (!(await keepsNothing.isVisible())) { // only a browser that keeps no data has no start to time
+    expect(startMs, 'the probe saw the first row').not.toBeNull();
+    expect.soft(startMs ?? Infinity, 'a start, to the first row').toBeLessThan(BUDGET.start);
+    expect.soft(settledMs ?? Infinity, 'a start, to its repairs and counts done').toBeLessThan(BUDGET.settled);
+  }
   expect.soft(importMs, 'the import').toBeLessThan(BUDGET.import);
 });

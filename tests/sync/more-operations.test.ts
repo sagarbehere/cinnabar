@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { asChanged } from '../../packages/core/src/changed';
 import { exportData } from '../../packages/core/src/export';
 import { builtinViewId } from '../../packages/core/src/ids';
-import { startAccount } from '../../packages/core/src/maintenance';
+import { seedThenRepair } from '../../packages/core/src/testing';
 import { importData } from '../../packages/core/src/operations/import';
 import { setPProperty, setWeekStart } from '../../packages/core/src/operations/settings';
 import { createTask, dropTasks, editTaskInRow, moveAmongSiblings, reopenTasks, updateTask } from '../../packages/core/src/operations/tasks';
@@ -143,7 +143,7 @@ describe('views and groups', () => {
   it('[SYNC-06] [VIEW-03] a built-in view reset while the other device renames it: its filter is the default again, and the name stays', async () => {
     sync = await twoReplicas();
     const { mac, phone } = sync;
-    await startAccount(mac.ctx, { created: true });
+    await seedThenRepair(mac.ctx, { created: true });
     const id = builtinViewId(mac.ctx, 'today');
     const seeded = await getView(mac.ctx, id);
     await runOp(mac, updateView, { id, view: asChanged<ViewPatch>({ filter: { field: 'title', op: 'contains', value: 'x' } }) });
@@ -158,7 +158,7 @@ describe('views and groups', () => {
   it('[SYNC-06] [VIEW-02] both devices restore the built-in views at once: one of each, live on both', async () => {
     sync = await twoReplicas();
     const { mac, phone } = sync;
-    await startAccount(mac.ctx, { created: true });
+    await seedThenRepair(mac.ctx, { created: true });
     const id = builtinViewId(mac.ctx, 'upcoming');
     await inTx(mac.ctx, (tx) => deleteView(tx, mac.ctx, { id }));
     await sync.settled();
