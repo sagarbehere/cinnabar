@@ -25,9 +25,12 @@ describe('where errors are shown (ADR 052)', () => {
   it('[UI-73] [CMD-53] an erase’s message stays: a storage fault after this window let go of its database never replaces it or its Reload (R-255, D65)', () => {
     for (const kind of ['erasing-elsewhere', 'erase-failed', 'erase-unfinished'] as const) {
       const erased = withFatal(NO_PROBLEMS, { kind, reason: 'x' });
-      for (const f of ['held-elsewhere', 'other-version-open', 'needs-newer-version', 'runtime'] as const) expect(afterFault(erased, fault(f)), `${kind} ${f}`).toEqual(erased);
+      for (const f of ['held-elsewhere', 'other-version-open', 'needs-newer-version', 'runtime'] as const) expect(afterFault(erased, fault(f)).fatal, `${kind} ${f}`).toEqual(erased.fatal); // the window shows only it, banner or not
       expect(afterFault(erased, null)).toEqual(erased);
+      expect(withFatal(erased, { kind: 'cannot-open', reason: 'gone' }), `${kind} then the start fails`).toEqual(erased); // another window erased while this one started (review F1 of ddcfb26)
     }
+    const elsewhere = withFatal(NO_PROBLEMS, { kind: 'erasing-elsewhere' });
+    expect(withFatal(elsewhere, { kind: 'erase-failed', reason: 'held' }).fatal?.kind).toBe('erase-failed'); // an erase's own end replaces an erase's message
     expect(afterFault(withFatal(NO_PROBLEMS, { kind: 'cannot-open' }), fault('held-elsewhere')).fatal?.kind).toBe('held-elsewhere'); // any other is replaced, as before
     expect([reasonOf(new Error('quota exceeded')), reasonOf('gone')]).toEqual(['quota exceeded', 'gone']);
   });

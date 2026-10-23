@@ -24,21 +24,24 @@ const AFTER_LETTING_GO: Record<FatalProblem, boolean> = {
   'erasing-elsewhere': true, 'erase-failed': true, 'erase-unfinished': true,
 };
 
-/** [UI-73] The window's message replaced by `fatal`: the start's failure, an erase's end (R-255). */
-export const withFatal = (p: Problems, fatal: NonNullable<Problems['fatal']>): Problems => ({ ...p, fatal });
+/**
+ * [UI-73] The window's message after `fatal` (the start's failure, an erase's end, a storage fault): the one place that
+ * decides which message wins (R-255). An erase's stays, unless the new one is also an erase's (D65).
+ */
+export const withFatal = (p: Problems, fatal: NonNullable<Problems['fatal']>): Problems =>
+  p.fatal && AFTER_LETTING_GO[p.fatal.kind] && !AFTER_LETTING_GO[fatal.kind] ? p : { ...p, fatal };
 
 /** [UI-73] The reason a message gives for an error: its own words, which the window shows under the message. */
 export const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /** The problems after a storage fault, or after Evolu cleared its error (`null`). */
 export function afterFault(p: Problems, fault: StorageFault | null): Problems {
-  if (p.fatal && AFTER_LETTING_GO[p.fatal.kind]) return p; // [CMD-53] D65
   if (fault === null) return p.fatal?.kind === 'other-version-open' ? { ...p, fatal: null } : p; // the wait is over
   switch (fault.kind) {
     case 'needs-newer-version':
     case 'other-version-open':
     case 'held-elsewhere':
-      return { ...p, fatal: { kind: fault.kind } };
+      return withFatal(p, { kind: fault.kind });
     case 'runtime':
       return { ...p, banner: true };
   }
