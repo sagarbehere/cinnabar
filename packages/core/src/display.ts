@@ -131,8 +131,8 @@ function layoutOutline(
 /** Lays out a view from one query over all tasks: its matches and the ancestors context mode needs. */
 export async function displayOutline(ctx: CoreContext, schema: Schema, filter: Filter, mode: 'context' | 'flat', options: LayoutOptions = {}): Promise<Outline> {
   const sortFields = options.sort?.kind === 'fields' ? options.sort.fields.map((f) => f.field) : [];
-  const all = await queryOutlineMarked(ctx, schema, filter, options.groupField, sortFields);
   const lingering = options.lingering ?? new Set<string>();
+  const all = await queryOutlineMarked(ctx, schema, filter, { groupField: options.groupField, sortFields, kept: [...lingering] });
   const rowsById = new Map(all.map((r) => [r.id, r]));
   const matches = all.filter((r) => r.matched || lingering.has(r.id));
   const below = shownBelow(all.filter((r) => r.matched));

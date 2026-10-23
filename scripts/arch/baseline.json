@@ -24,7 +24,6 @@
   },
   "eslint/max-params": {
     "packages/core/src/display.ts": 2,
-    "packages/core/src/query.ts": 1,
     "packages/core/src/tasks.ts": 5,
     "packages/ui/src/logic/quick-entry.ts": 2
   },

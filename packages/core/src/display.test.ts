@@ -1,7 +1,7 @@
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { displayFilter, displayOutline } from './display';
-import { queryTasks } from './query';
+import { queryOutlineMarked, queryTasks } from './query';
 import { inTx } from './tx';
 import { completeTaskTx } from './tasks';
 import { childTitles, createTestCore, fixedClock, writtenElsewhere } from './testing';
@@ -23,6 +23,18 @@ async function setup() {
 }
 
 describe('hierarchy display', () => {
+  it('[UI-17] [FILT-14] B-51: the outline query returns the matches, the kept (lingering) tasks and their ancestors, and nothing else', async () => {
+    const { t, schema, filter } = await setup();
+    const tasks = await queryTasks(t.ctx, schema);
+    const id = (title: string) => tasks.find((r) => r.title === title)!.id;
+    const rows = await queryOutlineMarked(t.ctx, schema, filter, { kept: [id('Vue wrapper')] });
+    const shown = rows.map((r) => [tasks.find((x) => x.id === r.id)!.title, r.matched]);
+    // Matches: Raw SQL WHERE, Relay, Call electrician; kept: Vue wrapper; their ancestors: Evolu spike, Todo app. Not Later.
+    expect(new Map(shown as [string, boolean][])).toEqual(new Map([
+      ['Todo app', false], ['Evolu spike', false], ['Raw SQL WHERE', true], ['Vue wrapper', false], ['Relay', true], ['Call electrician', true],
+    ]));
+  });
+
   it('[UI-10] the outline says how many open tasks below each task the view matches', async () => {
     const { t, schema, filter } = await setup();
     const o = await displayOutline(t.ctx, schema, filter, 'context');

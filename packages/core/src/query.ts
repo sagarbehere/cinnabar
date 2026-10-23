@@ -386,12 +386,14 @@ const decodeOutlineRow = (r: Row): OutlineRow => ({
 });
 
 /**
- * The outline of every task, each flagged with whether it matches `filter`: one query, from which
- * a view's matches, their ancestors and their completed children can all be laid out.
+ * What a view lays out, in one query: the tasks matching `filter`, the tasks `kept` (lingering, [UI-17]), and every
+ * ancestor of those, each flagged with whether it matches. B-51: the other tasks stay in the database, so a view
+ * over a large account carries only what it shows from the worker to the page.
  */
 export async function queryOutlineMarked(
-  ctx: CoreContext, schema: Schema, filter: Filter, groupField?: DateField, sortFields: readonly string[] = [],
+  ctx: CoreContext, schema: Schema, filter: Filter, o: { groupField?: DateField | undefined; sortFields?: readonly string[]; kept?: readonly string[] } = {},
 ): Promise<(OutlineRow & { matched: boolean; group_value?: string | null; sort_values: SqlValue[] })[]> {
+  const { groupField, sortFields = [], kept = [] } = o;
   const compiled = compileFilter(filter, schema.compile);
   const group = groupField ? `, ${groupField} AS group_value` : '';
   // Sort columns: a select sorts by its option order (its rank column).
@@ -401,9 +403,15 @@ export async function queryOutlineMarked(
     const col = field.type === 'select' ? rankColumn(field.name) : field.name;
     return `, ${quoteIdent(col)} AS s${i}`;
   }).join('');
+  // `marked` is read three times, so SQLite builds it once; only the shown rows leave the database.
   const rows = await ctx.storage.query({
-    sql: `${withTasksView(ctx, schema)} SELECT id, parent_id, order_key, status, depth, ancestor_ids, (${compiled.sql}) AS matched${group}${sortCols} FROM tasks_v`,
-    params: compiled.params,
+    sql: `${withTasksView(ctx, schema)},
+marked AS MATERIALIZED (SELECT id, parent_id, order_key, status, depth, ancestor_ids, (${compiled.sql}) AS matched${group}${sortCols} FROM tasks_v),
+shown(id) AS (SELECT id FROM marked WHERE matched OR id IN (SELECT value FROM json_each(?)))
+SELECT * FROM marked
+ WHERE id IN (SELECT id FROM shown)
+    OR id IN (SELECT a.value FROM marked m JOIN shown s ON s.id = m.id, json_each(m.ancestor_ids) a)`,
+    params: [...compiled.params, JSON.stringify(kept)],
   });
   return rows.map((r) => ({
     ...decodeOutlineRow(r),
