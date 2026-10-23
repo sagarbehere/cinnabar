@@ -18,19 +18,20 @@ _Last updated: 2026-10-22, the fifty-third session._
 
 ## Next
 
-1. **A scoped review first** (ADR 170): about 10 product commits since `docs/reviews/2026-10-22-scoped-review-2.md`; `npm run test:report` says.
-2. **The owner's iPhone steps** (in the conversation of 2026-10-22): redeploy (the two fixes); recheck (a) and (b); R-206 on the device; import `npm run large-export`'s file into the phone's throwaway account and time views with Web Inspector (Q100's budget); join the real account with the scanner, and background the app mid-scan (ADR 171). The camera failing takes the scanner out (ADR 171 decision 6).
-3. **The phone's screens, in R-204's order:** the shell (ADR 172: the media query, the stack and Back), then each screen, its sizes moved to tokens (95 left), each with a `@phone` test that presses its controls (ADR 173 decision 8), finds no small targets and judges every control (`smallTargets`' `unjudged`). OQ-26 before the sheet; ADR 175's measurement before the lifecycle.
-4. **Backlog added lately:** B-40, B-41, B-42 (with B-24), B-43 (the owner's call), B-45 (phone tests in the map), B-46 (the check's two notes).
-5. **Sizes:** `docs/architecture.md` is 11 bytes under its budget, `docs/process.md` at it (B-43).
-6. **Watch:** `tests/sync/order.test.ts`' "[TREE-05] twins…" (timed out once under load).
-7. **On the VPS, next time it is used:** `git pull && npm ci`; `CINNABAR_DEV_HOSTS=.ts.net` before `npm run dev`; then a full run (nothing has run on Linux for three sessions).
+The owner's iPhone test with 10,000 tasks (2026-10-23) found the app far too slow, on the Mac's web app too, and the queue unsafe on a slow device. Work in this order (the owner, 2026-10-23):
+
+1. **B-47, the watchdog:** a slow job never lets the next start; a slow device is no storage fault. ADR first (ADR 053).
+2. **B-48, the speed on the real stack:** the query plans of `tasks_v` (stand-in, Evolu, Evolu with indexes and `ANALYZE`); a browser benchmark at 10,000 tasks as [UI-36]'s guard on Evolu; then the fix it points to. Indexes alone made it 10× slower (B-48's numbers).
+3. **The scoped review** (ADR 170: due since 43bcb59), between units.
+4. **The phone's shell and screens** (ADR 172, R-204's order): each screen's sizes to tokens (95 left), a `@phone` test that presses its controls and passes `smallTargets`. OQ-26 before the sheet; ADR 175's measurement before the lifecycle. B-49 (import progress) when its turn comes.
+5. **The owner's iPhone steps** after 1 and 2: the timings again (Q100); R-206 on the device; join the real account with the scanner, backgrounding it mid-scan (ADR 171). The phone's app holds a throwaway account with 10,003 tasks.
+6. **Backlog added lately:** B-40–B-43, B-45, B-46. **Sizes:** `docs/architecture.md` is 11 bytes under its budget, `docs/process.md` at it (B-43). **Watch:** `tests/sync/order.test.ts`' "[TREE-05] twins…". **On the VPS, next time:** `git pull && npm ci`; `CINNABAR_DEV_HOSTS=.ts.net` before `npm run dev`; a full run.
 
 **How each unit goes** (the owner, 2026-10-20): its ADR or spec edit first; build; `verify:fast`; commit (a `Sweep:` block for a class); a fresh reviewer (Opus with a `Sweep:`); record its result (`review:record`) before committing anything else (a commit on top makes the record refuse); fix, re-review; push. The full run after a unit's review, about every 6 units, never beside a review. Group small findings that share files or a theme.
 
 ## Waiting on the owner
 
-- To read: `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D42; D38 changes Q91's "one width" to two tokens and a pointer test, so an iPhone sideways is a phone; D39: Q103 is *Move to…*; D40: Settings → Data's new words), ADR 172–175, ADR 161–169 and ADR 052's 2026-10-22 amendment, ADR 133 decision 5. To decide: B-36 (`command-id-list`'s four exceptions); B-39 (`group.create` has no caller).
+- To read: `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D42; D38 changes Q91's "one width" to two tokens and a pointer test, so an iPhone sideways is a phone; D39: Q103 is *Move to…*; D40: Settings → Data's new words), ADR 172–175, ADR 161–169 and ADR 052's 2026-10-22 amendment, ADR 133 decision 5. To decide: B-36 (`command-id-list`'s four exceptions); B-39 (`group.create` has no caller); whether Settings → Data gets *Erase this device's data…* (a fresh, empty account; nothing removed from the relay), proposed 2026-10-23.
 
 ## Also due
 
