@@ -21,6 +21,7 @@ import { createAppStore, type AppStore } from './store';
 import { watchToday } from './today';
 import { download } from './download';
 import { typeAhead, typesAhead, waitForField } from './type-ahead';
+import { windowArrangement } from './arrangement';
 
 /** [UI-81] The service worker's new versions (`main.ts`); null in the desktop app. */
 const props = defineProps<{ updates: AppUpdates | null }>();
@@ -88,7 +89,7 @@ const screenKey = (s: AppStore, keys: string) => () => {
   const from = s.state.screen;
   return s.runKey(keys, typed ?? undefined).then(() => (from !== 'list' && s.state.screen === 'list' ? focusList() : undefined));
 };
-/** [CMD-28] B-58: the character the press being handled types on the list or the page (`typesAhead`): a field opened before its turn takes it. */
+/** [CMD-28] B-58: the character the press being handled types on the list (`typesAhead`): a field opened before its turn takes it. */
 let typed: string | null = null;
 
 /** The one key listener (ADR 102): the press in the registry's notation, offered to the scopes. */
@@ -117,7 +118,7 @@ onMounted(async () => {
       updates: props.updates, // [UI-81]
       keeping: isTauri || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions, browserHost({ standalone: (navigator as { standalone?: boolean }).standalone }, window, { platform: thisPlatform, userAgent })), // [UI-40] ADR 148, ADR 168
       storage: opened.adapter, localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, download, onFault,
-      textFocused: () => isTextField(document.activeElement), typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), timings: devTimings(), watchDay: (newDay) => watchToday(clock, newDay), exposeQueue: exposeQueueHold,
+      textFocused: () => isTextField(document.activeElement), typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), arrangement: windowArrangement(window, document.documentElement), timings: devTimings(), watchDay: (newDay) => watchToday(clock, newDay), exposeQueue: exposeQueueHold,
     });
     await opened.keep(); // ADR 083: the account is set up (seeded if new), so this device keeps it
     exposeStore(store.value);
@@ -215,7 +216,7 @@ async function stopDrag(drop: boolean): Promise<void> {
   <!-- [UI-81] The update banner above everything, pushing it down; the shell takes the rest (it hides its overflow, so it shrinks). -->
   <div v-else-if="store" class="frame">
   <UpdateBanner v-if="store.state.update === 'waiting'" :text="UPDATE_READY" />
-  <AppShell>
+  <AppShell :phone-top="store.phoneTop.value">
     <template #sidebar>
       <Sidebar
         :builtin="store.sidebar.value.builtin"
@@ -313,7 +314,7 @@ async function stopDrag(drop: boolean): Promise<void> {
       :title="store.header.value.title"
       :icon="store.header.value.icon"
       :tone="store.header.value.tone"
-      :filled="store.header.value.filled"
+      :filled="store.header.value.filled" :back="store.state.phone"
       :subtitle="store.header.value.subtitle"
       :filter-summary="store.header.value.summary"
       :selected="store.state.selection.length"

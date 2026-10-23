@@ -73,6 +73,8 @@ export interface UiActions {
   openAddDevice: () => void | Promise<void>;
   /** [UI-79] Ask whether to remove sync from this device. */
   askRemoveSync: () => void | Promise<void>;
+  /** [UI-83] The views screen, on the phone (ADR 172): the bottom of the stack. */
+  showViews: () => void | Promise<void>;
   /** [UI-93] Ask before erasing this device's data. */
   askErase: () => void | Promise<void>;
   /** Choose the sidebar group for "Pin as view". */
@@ -150,6 +152,8 @@ export interface CommandContext {
   trash?: { selected: string | null };
   /** [UI-74] [CMD-51] `false` when the screen shows no list for ↑ ↓ to move in (Help, the view editor, Settings → General, Data and Sync). */
   list?: boolean;
+  /** [UI-83] ADR 172: the window is in the phone's arrangement, its screens stacked. */
+  phone?: boolean;
   /** [UI-23] This device syncs: it has a relay ([SYNC-19]). */
   syncing?: boolean;
   /** [UI-78] Sync is paused on this device. */

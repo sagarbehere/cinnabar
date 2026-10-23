@@ -60,6 +60,8 @@ interface AppStateStart {
   relay: string | null;
   /** [UI-78] Whether sync was paused here when the account opened. */
   paused: boolean;
+  /** [UI-83] ADR 172: whether the window opened in the phone's arrangement. */
+  phone: boolean;
 }
 
 export function createAppState(o: AppStateStart) {
@@ -142,6 +144,8 @@ export function createAppState(o: AppStateStart) {
     update: null as UpdateState | null,
     /** [UI-40] In a browser that can store data: whether it keeps it for good (ADR 148); null in the desktop app. */
     keep: null as KeepState | null,
+    /** [UI-83] ADR 172: the phone's arrangement (the window's size, `arrangement.ts`), and the bottom of its stack: the views screen, or a view's list over it (the app opens on the list). */
+    phone: o.phone, phoneBase: 'list' as 'views' | 'list',
     /** [UI-93] The question before erasing this device's data, while it's open. */
     eraseAsk: false,
     /**

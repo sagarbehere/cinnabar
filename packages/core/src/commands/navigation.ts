@@ -19,6 +19,8 @@ export function addPaneCommands(add: Add): void {
   // [CMD-24] Esc closes the innermost open thing; with nothing open it clears the selection.
   add(stays(keyOnly(uiCommand('detail.close', 'Close, or clear the selection', [{ keys: 'Escape' }], (ctx) => ui(ctx).closeDetail()))));
   add(onlyWhen((ctx) => ctx.pane === true, uiCommand('pane.close', 'Close side pane', undefined, (ctx) => ui(ctx).closePane()))); // [CMD-50] the panes' ×: the pane only
+  // [UI-83] [UI-87] ADR 172: on the phone, back from a view's list to the views screen (its header's "‹ Views")
+  add(onlyWhen((ctx) => ctx.phone === true, stays(uiCommand('view.showViews', 'Show views', undefined, (ctx) => ui(ctx).showViews()))));
 }
 
 /** → ←: expand and collapse. */

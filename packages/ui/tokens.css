@@ -36,6 +36,8 @@
   --heading-h: 52px; /* a group's heading in the task list (TaskList's virtualizer reads it too) */
   --sidebar-w: 248px; /* [UI-03] */
   --hit-min: 44px; /* [UI-32] the least a finger presses, on the phone: a control's press area, if not its drawing */
+  --phone-max-width: 600px; /* ADR 172 decision 1: narrower than this is the phone's arrangement */
+  --phone-max-height: 500px; /* …and shorter than this with a coarse pointer: a phone turned sideways */
   --pane-w: 408px; /* [UI-05] a side pane: a task's details, several tasks', a help page */
   --spinner: 18px; /* [EXP-10] the ring that turns while a long command runs */
   --dialog-w: 440px; /* a modal dialog, at most (the question, the sync dialogs, the import's) */

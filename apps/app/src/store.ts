@@ -38,6 +38,8 @@ import { createUpdates } from './state/updates';
 import { createKeeping } from './state/keeping';
 import { createSync, type SyncAccount } from './state/sync';
 import { createErase } from './state/erase';
+import { createPhoneStack } from './state/phone-stack';
+import type { Arrangement } from './arrangement';
 
 export interface AppOptions {
   storage: StorageAdapter;
@@ -61,6 +63,8 @@ export interface AppOptions {
   onFault: (fault: StorageFault) => void;
   /** [CMD-28] Whether a text field has the focus (`isTextField`, ADR 102): `editing`, and the countdown's pause ([UI-17]). */
   textFocused: () => boolean;
+  /** [UI-83] ADR 172: the window's arrangement, phone or desktop (`arrangement.ts`); injected, as the store reads no `window`. */
+  arrangement: Arrangement;
   /** [CMD-28] B-58 (D63): types a character into the field a key before it opened, once it has the focus (`type-ahead.ts`); injected, as the store reads no `document`. */
   typeAhead: (text: string) => Promise<void>;
   /**
@@ -90,7 +94,7 @@ export async function createAppStore(o: AppOptions) {
   const keyOf = (id: string): string | undefined => registry.keyOf(id, o.platform);
   /** ADR 104: whether a command deletes something, for the look of a control that runs it. */
   const dangerOf = (id: string): boolean => registry.dangerOf(id);
-  const state = createAppState({ collapsed: (await readLocal(o.localState, COLLAPSED)) ?? [], today: o.clock.today(), device: o.device, relay: o.account.relay, paused: o.account.paused });
+  const state = createAppState({ collapsed: (await readLocal(o.localState, COLLAPSED)) ?? [], today: o.clock.today(), device: o.device, relay: o.account.relay, paused: o.account.paused, phone: o.arrangement.phone() });
   const view = computed(() => state.views.find((v) => v.id === state.viewId));
 
   // ---------------------------------------------------------------- toasts and the queue
@@ -116,6 +120,7 @@ export async function createAppStore(o: AppOptions) {
   });
   const tagNames = computed(() => state.tags.map((u) => u.tag));
   const { showScreen, toList, closeScreen, openTrash, openHelp, moveInTrash, trashRows, trashActions } = createScreens({ state, core, post, onRefresh });
+  const { showViews, phoneTop } = createPhoneStack({ state, toList, arrangement: o.arrangement }); // [UI-83] ADR 172
   // [SYNC-03] ADR 057: the storage's change signal is the one trigger for a refresh (`changes.ts`), subscribed at start.
   const changes = trackChanges({ post, refresh, maintenance: async () => showRepairs(await maintenance(core)) });
   /** [CMD-45] The views as the sidebar shows them, and a view's ⌘1–9 key; [UI-04] [VIEW-17] the sidebar, the list's header and the notice above it. */
@@ -176,13 +181,7 @@ export async function createAppStore(o: AppOptions) {
     navigable: () => navigable.value, rowData: () => rowData.value, post, enqueue, selectNow, runNow, on,
   };
   const dragView = computed(() => drawDrag(drag));
-  /** [UI-61] A control's click (ADR 101): its command, on its row (a list row, or the Trash's), its view (ADR 104) or its tasks (ADR 164) when it names one. */
-  const runControl = controlRunner<Target>({
-    run, inTrash: () => state.screen === 'trash', justShifted, sameSpotPx: SAME_SPOT_PX,
-    list: { select: (row) => select(row, 'replace'), target: on }, // a row's tasks, or a control's (ADR 164)
-    trash: { select: trashActions.select, target: (row) => onTrashRow(now(), row) },
-    view: (id) => viewTarget(state.views, id), // [UI-58] ADR 104
-  });
+  const runControl = controlsFor(state, { run, justShifted, select, on, trashSelect: trashActions.select, now });
 
   // ---------------------------------------------------------------- this device's ([UI-40], [UI-81]), Settings ([UI-22], [UI-58], [PROP-03]), sync ([UI-23])
 
@@ -228,6 +227,7 @@ export async function createAppStore(o: AppOptions) {
     confirmKeyTakeover: (question) => void (state.settings.keyConfirm = question),
     ...sync.ui, // [UI-23]
     ...erase.ui, // [UI-93]
+    showViews, // [UI-83]
   });
   const device = deviceActions(o, { label: async (label) => void (state.settings.device = await renameDevice(o.localState, core, label)), sync: sync.device, erase: erase.device, keep: keeping.ask, updates: updates.device });
   connect({ ui: uiFor, device, propertyCreated: settings.propertyCreated, settingsList: () => settings.cursors[state.settings.section] !== undefined, quickFocus, followCreated });
@@ -250,6 +250,7 @@ export async function createAppStore(o: AppOptions) {
       editableProperties: settings.editableProperties, builtinInherited: settings.builtinInherited,
     },
     erase: { actions: erase.actions, question: erase.question }, // [UI-93]
+    phoneTop, // [UI-83] ADR 172
     sync: { actions: sync.actions, phrase: sync.phrase, accountId: sync.accountId, shown: sync.shown, deviceCode: sync.deviceCode }, // [UI-23] [UI-76] [UI-77] [UI-80]
     chipOptions, shortcutGroups, titleOf, keyOf, dangerOf, lingerMs, doubleClickMs: o.timings?.doubleClickMs, dragView,
     ...dragControls(drag),
@@ -269,6 +270,20 @@ function startJob(o: Pick<AppOptions, 'newAccount' | 'storage'>, d: Pick<Section
     await d.keeping.start(); // [UI-40] a joined account's note, and what the browser says
     await d.showList();
   };
+}
+
+type ControlOptions = Parameters<typeof controlRunner<Target>>[0];
+
+/** [UI-61] A control's click (ADR 101): its command, on its row (a list row, or the Trash's), its view (ADR 104) or its tasks (ADR 164) when it names one. */
+function controlsFor(state: AppState, d: Pick<ControlOptions, 'run' | 'justShifted'> & {
+  select: (row: string, how: 'replace') => unknown; on: ControlOptions['list']['target']; trashSelect: ControlOptions['trash']['select']; now: () => Target;
+}) {
+  return controlRunner<Target>({
+    run: d.run, inTrash: () => state.screen === 'trash', justShifted: d.justShifted, sameSpotPx: SAME_SPOT_PX,
+    list: { select: (row) => d.select(row, 'replace'), target: d.on }, // a row's tasks, or a control's (ADR 164)
+    trash: { select: d.trashSelect, target: (row) => onTrashRow(d.now(), row) },
+    view: (id) => viewTarget(state.views, id), // [UI-58] ADR 104
+  });
 }
 
 /** ADR 159 decision 4: the start: its job first in the queue, then what follows this device and the day; its error is App.vue's to show ([UI-73]). */

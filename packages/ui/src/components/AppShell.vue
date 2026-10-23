@@ -1,12 +1,14 @@
 <script setup lang="ts">
-// Desktop layout: sidebar | main list | detail pane (ADR 009).
+// Desktop layout: sidebar | main list | detail pane (ADR 009). [UI-83] [UI-84] ADR 172: on the phone (`phoneTop`), the
+// screens stack, each full screen: only the top one shows, the others stay drawn below it, so a list keeps its place.
+defineProps<{ phoneTop?: 'views' | 'main' | 'detail' | null }>();
 </script>
 
 <template>
-  <div class="shell">
-    <slot name="sidebar" />
-    <main class="main"><slot /></main>
-    <slot name="detail" />
+  <div class="shell" :class="{ phone: !!phoneTop }">
+    <div v-show="!phoneTop || phoneTop === 'views'" class="part"><slot name="sidebar" /></div>
+    <main v-show="!phoneTop || phoneTop === 'main'" class="main"><slot /></main>
+    <div v-show="!phoneTop || phoneTop === 'detail'" class="part"><slot name="detail" /></div>
   </div>
 </template>
 
@@ -19,10 +21,27 @@
   overflow: hidden;
 }
 
+.part {
+  display: contents; /* the desktop's sidebar and pane are the shell's own columns */
+}
+
 .main {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
+}
+
+/* The phone: the part on top takes the whole screen. */
+.phone > .part {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.phone > .part > :deep(*) {
+  flex: 1;
+  width: auto;
+  max-width: none;
 }
 </style>

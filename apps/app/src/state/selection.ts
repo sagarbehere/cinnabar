@@ -82,6 +82,7 @@ export function createSelection(d: SelectionDeps) {
   async function openView(id: string) {
     state.quick = null; // [UI-59] leaving the view clears the quick filter
     state.viewId = id;
+    state.phoneBase = 'list'; // [UI-83] on the phone, its list over the views screen
     state.selection = [];
     state.activeId = null;
     state.anchor = null;
