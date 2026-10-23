@@ -8,6 +8,7 @@ import type { CoreContext } from './context';
 import { taskOptionId, taskPropId } from './ids';
 import { deleted, isLiveRow, notDeleted, revived } from './lifecycle';
 import type { Tx } from './tx';
+import { groupBy } from './group-by';
 
 /** One property of one task. */
 interface Slot {
@@ -85,8 +86,7 @@ export async function optionLists(
     params: [p.id],
   });
   const rank = new Map(p.options.map((o, i) => [o.id, i]));
-  const out = new Map<string, string[]>();
-  for (const r of rows) out.set(r.task_id, [...(out.get(r.task_id) ?? []), r.option_id]);
+  const out = groupBy(rows, (r) => r.task_id, (r) => r.option_id);
   for (const list of out.values()) list.sort((a, b) => (rank.get(a) ?? rank.size) - (rank.get(b) ?? rank.size));
   return out;
 }

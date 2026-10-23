@@ -13,6 +13,7 @@ import { inheritedFields, readPBinding, weekStart, type PBinding } from './setti
 import { tasksViewCtes } from './tasks-view';
 import { ancestorsOf, walkDown } from './tree';
 import { statusIs, statusOf } from './status';
+import { groupBy } from './group-by';
 
 export interface SelectOptionDef {
   id: string;
@@ -137,13 +138,8 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
   // One scan of every task row (R-09c): the states read every row; titles, ancestors and what each passes down the live ones.
   const rows = await ctx.storage.query<TaskScan>({ sql: `SELECT id, title, parent_id, status, isDeleted, purged_at, ${INHERITABLE_FIELDS.join(', ')} FROM task`, params: [] });
   const live = rows.filter((t) => lifecycleOf(t) === 'live');
-  const byTitle = new Map<string, string[]>();
-  const titleOf = new Map<string, string>();
-  for (const t of live) {
-    const title = storedTitle(t.title);
-    titleOf.set(t.id, title);
-    byTitle.set(title, [...(byTitle.get(title) ?? []), t.id]);
-  }
+  const titleOf = new Map(live.map((t) => [t.id, storedTitle(t.title)]));
+  const byTitle = groupBy(live, (t) => titleOf.get(t.id) ?? '', (t) => t.id);
   const filter: SchemaContext = {
     properties, // PropertyDef is a FilterProperty (R-07)
     tasks: { idsByTitle: (t) => byTitle.get(t) ?? [], titleOf: (id) => titleOf.get(id) },
@@ -213,6 +209,16 @@ export const propertyById = (schema: Schema, id: PropId, o: { flagged: boolean; 
 /** The SQL prefix that brings tasks_v into scope. */
 export const withTasksView = (ctx: CoreContext, schema: Schema) =>
   `WITH RECURSIVE ${tasksViewCtes(schema.properties, { inherited: schema.inherited, columns: ctx.storage.columns })}`;
+
+/**
+ * B-51: `tasks_v` holding only the tasks `ids`, each row as the whole projection gives it, built from their own branches:
+ * its cost is theirs, not the account's. The ids go as one JSON parameter (`params`, bound before any other), so a long
+ * list meets no limit on parameters.
+ */
+export const withTasksViewOf = (ctx: CoreContext, schema: Schema, ids: readonly string[]): { sql: string; params: SqlValue[] } => ({
+  sql: `WITH RECURSIVE ${tasksViewCtes(schema.properties, { inherited: schema.inherited, columns: ctx.storage.columns, forIds: true })}`,
+  params: [JSON.stringify(ids)],
+});
 
 /**
  * R-162: a `tasks_v` row as core decodes it, its built-in columns typed once here, so no reader casts them: each
@@ -305,9 +311,10 @@ export const openBelowCte = (roots: string): string =>
  */
 export async function queryTasks(ctx: CoreContext, schema: Schema, q: TaskQuery = {}): Promise<DecodedTask[]> {
   const compiled = compileFilter(q.filter ?? MATCH_ALL, schema.compile);
+  const view = q.ids ? withTasksViewOf(ctx, schema, q.ids) : { sql: withTasksView(ctx, schema), params: [] };
   const rows = await ctx.storage.query({
-    sql: `${withTasksView(ctx, schema)} SELECT * FROM tasks_v WHERE ${compiled.sql}${idsIn(q.ids)} ORDER BY order_key, id`,
-    params: [...compiled.params, ...(q.ids ?? [])],
+    sql: `${view.sql} SELECT * FROM tasks_v WHERE ${compiled.sql} ORDER BY order_key, id`,
+    params: [...view.params, ...compiled.params],
   });
   const counts = await ctx.storage.query<{ id: string; n: number }>({
     sql: `WITH RECURSIVE ${openBelowCte(`${taskIs('live')}${idsIn(q.ids)}`)} SELECT root AS id, count(*) AS n FROM open_below GROUP BY root`,
@@ -342,9 +349,10 @@ export interface OutlineRow {
  */
 export async function queryOutline(ctx: CoreContext, schema: Schema, q: TaskQuery = {}): Promise<OutlineRow[]> {
   const compiled = compileFilter(q.filter ?? MATCH_ALL, schema.compile);
+  const view = q.ids ? withTasksViewOf(ctx, schema, q.ids) : { sql: withTasksView(ctx, schema), params: [] };
   const rows = await ctx.storage.query({
-    sql: `${withTasksView(ctx, schema)} SELECT id, parent_id, order_key, status, depth, ancestor_ids FROM tasks_v WHERE ${compiled.sql}${idsIn(q.ids)}`,
-    params: [...compiled.params, ...(q.ids ?? [])],
+    sql: `${view.sql} SELECT id, parent_id, order_key, status, depth, ancestor_ids FROM tasks_v WHERE ${compiled.sql}`,
+    params: [...view.params, ...compiled.params],
   });
   return rows.map(decodeOutlineRow);
 }

@@ -8,6 +8,7 @@ import type { CoreContext } from './context';
 import { isSigned } from './tables';
 import { removedForGood, revivedCreation, taskIs } from './lifecycle';
 import { BOOKKEEPING, COLUMN_GROUPS, sameValue, type ChangeSet, type RowChange } from './tx';
+import { groupBy } from './group-by';
 
 /** A row an undo put back, with the values it wrote there: what a redo must find before it re-applies the row. */
 export interface UndoneRow {
@@ -40,9 +41,7 @@ function comparedColumns(values: Row): string[] {
 /** The rows as stored now, by `table:id`. */
 async function storedNow(ctx: CoreContext, rows: readonly RowChange[]): Promise<Map<string, Row>> {
   const out = new Map<string, Row>();
-  const byTable = new Map<TableName, string[]>();
-  for (const r of rows) byTable.set(r.table, [...(byTable.get(r.table) ?? []), r.id]);
-  for (const [table, ids] of byTable) {
+  for (const [table, ids] of groupBy(rows, (r) => r.table, (r) => r.id)) {
     for (const row of await rowsWithIds(ctx, table, ids)) out.set(`${table}:${String(row.id)}`, row);
   }
   return out;

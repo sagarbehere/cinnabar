@@ -296,3 +296,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** the plans showed Evolu's tables have no index on `id` (their key is (`ownerId`, `id`)). Which indexes, whether to run `ANALYZE`, and what the browser benchmark enforces when two views still take 250–380 ms there.
 - **Picked:** one index list in storage for both adapters (an `id` index per synced table and the stand-in's four), no `ANALYZE`; the benchmark enforces [UI-36]'s 150 ms on Today's first open, as the Node budget does, and about twice the measured time on everything else, as its own full-run step (`perf:browser`), on an M-series Mac only; the slower views are B-51, the import B-52.
 - **Why:** with these indexes the plans match the stand-in's without statistics, which Evolu never refreshes; one list stops the two adapters drifting apart again; Today is [UI-36]'s measured view, and holding the rest to 150 ms now would fail every full run on work not yet designed, where twice today's figure still catches a tenfold regression.
+
+## D46. ADR 179: the first part of B-51
+
+- **Question:** a view's open still takes 116–377 ms at 10,000 tasks; the owner wants no perceptible delay. The profile shows a quadratic grouping (157 ms) and a whole-tree walk to read 60 rows. Fix the read of known tasks with a second form of `tasks_v`, or cache the whole tree?
+- **Picked:** one `groupBy` and a signature against the copying form; a second form of `tasks_v` that walks up from the wanted tasks, proved equal to the whole projection by a property test on both adapters.
+- **Why:** a cache of the tree must be invalidated on every write and every sync, and Evolu gives no place to keep it but the main thread's memory; the upward walk is plain SQL, costs only the wanted tasks' depth, and changes no value, which the property test shows on loops, deleted parents and depth past the limit.

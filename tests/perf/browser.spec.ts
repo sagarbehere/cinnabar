@@ -16,9 +16,9 @@ import { BANNER_TEXT } from '../../packages/core/src/problems';
 const onAppleSilicon = platform() === 'darwin' && arch() === 'arm64';
 /**
  * ADR 178: the budgets on an M-series Mac. [UI-36]'s 150 ms is Today's first open, the view the Node budget opens
- * (`measure.ts`); the rest are about twice what the fix measured (B-48), so a regression of its kind (tenfold) fails.
+ * (`measure.ts`); the rest are about twice what the fixes measured (B-48, ADR 179), so a regression of their kind fails.
  */
-const BUDGET = { today: 150, anyView: 800, complete: 200, start: 2_000, import: 30_000 };
+const BUDGET = { today: 150, anyView: 350, complete: 120, start: 2_000, import: 30_000 };
 const VIEWS = [['3', 'Upcoming'], ['4', 'Anytime'], ['5', 'Someday'], ['1', 'Inbox'], ['2', 'Today']] as const;
 
 test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a completion, a start', async ({ page }, info) => {

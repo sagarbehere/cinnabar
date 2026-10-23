@@ -1,6 +1,6 @@
 # 059. The `tasks_v` projection lives in core; the adapter interface holds only adapter concerns
 
-- Status: accepted (by owner, 2026-10-02, in conversation: decision 1 option (a), decision 2 option (a); decision 3 follows from 1)
+- Status: accepted (by owner, 2026-10-02, in conversation: decision 1 option (a), decision 2 option (a); decision 3 follows from 1); amended by ADR 179 (a second form of `tasks_v`, for a list of tasks, walked up from them)
 - Date: 2026-10-02
 - Amends: ADR 017 decision 1 (where `tasksViewCtes` lives: core, not storage)
 

@@ -328,6 +328,11 @@ export const SIGNATURES: Signature[] = [
     allowed: ['packages/core/src/task-options.ts', 'packages/core/src/tasks-view.ts', 'packages/storage/src/adapter.ts'],
     owner: 'writeOptionRows, optionLists and deleteOptionRows in packages/core/src/task-options.ts; storedValues in packages/core/src/properties.ts for a task’s stored value',
   },
+  {
+    // B-51: a group grown by copying its array for each item it gains costs the square of its size (157 ms of a view's open at 10,000 tasks).
+    id: 'quadratic-group', pattern: /\[\s*\.\.\.\s*\(?\s*[\w$.]+(?:\?\.)?\.get\(/, scope: PRODUCT,
+    allowed: [], owner: 'groupBy in packages/core/src/group-by.ts (one pass, no copies)',
+  },
   { id: 'storage-outside-core', pattern: /\bstorage\??\.(query|mutate)\b/, scope: ['apps/*/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}'], allowed: [], owner: 'a core function (the app and the UI never run SQL)' },
   {
     id: 'own-column-in-ui', pattern: /__(?:own|from)\b|\b(?:own|from)Column\b/, scope: ['apps/*/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}'], allowed: [],

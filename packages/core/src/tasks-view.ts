@@ -80,10 +80,15 @@ function carriedFields(properties: readonly PropertyColumn[], inherited: readonl
   ];
 }
 
+/** The values a walk carries: each field's effective value and source, and a flag's parent's (ADR 151). */
+function carriedColumns(carried: readonly Carried[]) {
+  const flags = carried.flatMap((c, i) => (isFlagField(c.name) ? [i] : []));
+  return { flags, names: [...carried.flatMap((_, i) => [col(i), src(i)]), ...flags.flatMap((i) => [pcol(i), psrc(i)])] };
+}
+
 /** The recursive walk from each root: depth, root, ancestors (nearest first), and the carried values. */
 function treeCte(carried: readonly Carried[]): string {
-  const flags = carried.flatMap((c, i) => (isFlagField(c.name) ? [i] : []));
-  const treeCols = [...carried.flatMap((_, i) => [col(i), src(i)]), ...flags.flatMap((i) => [pcol(i), psrc(i)])];
+  const { flags, names } = carriedColumns(carried);
   const rootVals = [...carried.flatMap((c) => [c.own('r'), `CASE WHEN ${c.own('r')} IS NOT NULL THEN r.id END`]), ...flags.flatMap(() => ['NULL', 'NULL'])];
   const childVals = [
     ...carried.flatMap((c, i) => [
@@ -94,7 +99,7 @@ function treeCte(carried: readonly Carried[]): string {
     ...flags.flatMap((i) => [`p.${col(i)}`, `p.${src(i)}`]),
   ];
   return `
-tree(id, root_id, depth, path, ancestor_ids${extra(treeCols)}) AS (
+tree(id, root_id, depth, path, ancestor_ids${extra(names)}) AS (
   SELECT r.id, r.id, 0, '/' || r.id || '/', '[]'${extra(rootVals)}
     FROM task r
     WHERE ${taskIs('live', 'r')}
@@ -104,6 +109,44 @@ tree(id, root_id, depth, path, ancestor_ids${extra(treeCols)}) AS (
          CASE WHEN p.ancestor_ids = '[]' THEN json_array(p.id) ELSE '[' || json_quote(p.id) || ',' || substr(p.ancestor_ids, 2) END${extra(childVals)}
     FROM tree p JOIN task c ON c.parent_id = p.id
     WHERE ${taskIs('live', 'c')} AND instr(p.path, '/' || c.id || '/') = 0 AND p.depth < ${MAX_DEPTH}
+)`;
+}
+
+/**
+ * B-51: the rows of `tree` for the tasks `targets` selects, walked up from each instead of down from every root, so
+ * its cost is the targets' depth, not the account's size. A task's effective value is the first own value on the way
+ * up, a flag's parent's the first from the parent up; a task whose walk meets a cycle, a task that isn't live, or
+ * MAX_DEPTH before a top-level task gets no row, as the walk down never reaches it.
+ */
+function treeUpCte(carried: readonly Carried[], targets: string): string {
+  const { flags, names } = carriedColumns(carried);
+  const startVals = [...carried.flatMap((c) => [c.own('t'), `CASE WHEN ${c.own('t')} IS NOT NULL THEN t.id END`]), ...flags.flatMap(() => ['NULL', 'NULL'])];
+  const stepVals = [
+    ...carried.flatMap((c, i) => [
+      `coalesce(u.${col(i)}, ${c.own('a')})`,
+      `CASE WHEN u.${col(i)} IS NULL AND ${c.own('a')} IS NOT NULL THEN a.id ELSE u.${src(i)} END`,
+    ]),
+    // [UI-44] The parent's carried value: the same walk, from the parent up.
+    ...flags.flatMap((i) => [
+      `coalesce(u.${pcol(i)}, ${carried[i]!.own('a')})`,
+      `CASE WHEN u.${pcol(i)} IS NULL AND ${carried[i]!.own('a')} IS NOT NULL THEN a.id ELSE u.${psrc(i)} END`,
+    ]),
+  ];
+  return `
+up(start, at, parent_id, depth, path, ancestor_ids${extra(names)}) AS (
+  SELECT t.id, t.id, t.parent_id, 0, '/' || t.id || '/', '[]'${extra(startVals)}
+    FROM task t
+    WHERE ${taskIs('live', 't')} AND t.id IN (${targets})
+  UNION ALL
+  SELECT u.start, a.id, a.parent_id, u.depth + 1, u.path || a.id || '/',
+         CASE WHEN u.ancestor_ids = '[]' THEN json_array(a.id) ELSE substr(u.ancestor_ids, 1, length(u.ancestor_ids) - 1) || ',' || json_quote(a.id) || ']' END${extra(stepVals)}
+    FROM up u JOIN task a ON a.id = u.parent_id
+    WHERE ${taskIs('live', 'a')} AND instr(u.path, '/' || a.id || '/') = 0 AND u.depth < ${MAX_DEPTH}
+),
+tree(id, root_id, depth, ancestor_ids${extra(names)}) AS (
+  SELECT u.start, u.at, u.depth, u.ancestor_ids${extra(names.map((n) => `u.${n}`))}
+    FROM up u JOIN task top ON top.id = u.at
+    WHERE ${topLevel('top')}
 )`;
 }
 
@@ -129,9 +172,9 @@ function builtinColumns(carriedIndex: ReadonlyMap<string, number>): string[] {
 
 /** [DATA-15] One typed column per property (effective, `__own`, `__from`), plus `__rank` for selects. */
 function propertyColumns(properties: readonly PropertyColumn[], carriedIndex: ReadonlyMap<string, number>): string[] {
-  return properties.flatMap((p, i) => {
+  return properties.flatMap((p) => {
     const k = carriedIndex.get(p.key);
-    const own = p.type === 'multi_select' ? optionList(p, 't') : `p${i}.value`; // [DATA-40] a multi-select's rows
+    const own = ownValue(p, 't'); // [DATA-40] a multi-select's rows; a scalar, read only by a query that selects it (B-51)
     const raw = k === undefined ? own : `coalesce(${own}, tr.${col(k)})`;
     const read = (v: string) => (p.type === 'multi_select' ? v : `json_extract(${v}, '$')`);
     const cols = [
@@ -157,16 +200,17 @@ function propertyColumns(properties: readonly PropertyColumn[], carriedIndex: Re
  *
  * Tasks whose parent chain loops (a cycle created by concurrent moves on two devices) are still
  * listed, with NULL `depth`, `root_id` and `ancestor_ids`, so the cycle repair can find them.
+ *
+ * `forIds` (B-51): only the tasks whose ids its one parameter lists, as a JSON array (`withTasksViewOf`): the same rows
+ * for those tasks, built from their own branches, not the whole account.
  */
-export function tasksViewCtes(properties: readonly PropertyColumn[], o: { inherited: readonly InheritableField[]; columns: StorageColumns }): string {
+export function tasksViewCtes(properties: readonly PropertyColumn[], o: { inherited: readonly InheritableField[]; columns: StorageColumns; forIds?: boolean }): string {
   const carried = carriedFields(properties, o.inherited);
   const carriedIndex = new Map(carried.map((c, i) => [c.name, i]));
-  const propJoins = properties.map(
-    (p, i) => `LEFT JOIN task_prop p${i} ON p${i}.task_id = t.id AND p${i}.property_id = ${quoteLiteral(p.id)} AND ${notDeleted(`p${i}`)} AND json_valid(p${i}.value)`, // [DATA-15] ADR 124 decision 5
-  );
   const props = propertyColumns(properties, carriedIndex);
   const { created, changed } = o.columns;
-  return `${treeCte(carried)},
+  const wanted = 'SELECT id FROM wanted';
+  return `${o.forIds ? `wanted(id) AS (SELECT value FROM json_each(?)),${treeUpCte(carried, wanted)}` : treeCte(carried)},
 tasks_v AS (
   SELECT t.id, t.parent_id, t.order_key, t.title, t.notes, ${readStatus('t')} AS status, t.completed_at, ${storedTime('t')} AS do_time,
          t.recurrence, t.created_by, t.updated_by, t.deleted_at, t.purged_at, t.creation_undone,
@@ -180,7 +224,6 @@ tasks_v AS (
          NOT EXISTS (SELECT 1 FROM task c WHERE c.parent_id = t.id AND ${taskIs('live', 'c')}) AS is_leaf${props.length ? `,\n         ${props.join(',\n         ')}` : ''}
     FROM task t
     LEFT JOIN tree tr ON tr.id = t.id
-    ${propJoins.join('\n    ')}
-    WHERE ${taskIs('live', 't')}
+    WHERE ${taskIs('live', 't')}${o.forIds ? ` AND t.id IN (${wanted})` : ''}
 )`;
 }

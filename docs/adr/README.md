@@ -60,7 +60,7 @@
 | [056](056-large-dataset-through-import.md) | The browser gets the large dataset through import | accepted; amended by 060 |
 | [057](057-one-change-signal-one-refresh.md) | One change signal from the adapter, one refresh, repairs in their own job | accepted; amended by 159 |
 | [058](058-e2e-helpers-by-job-chooser-follows-imports.md) | End-to-end helpers by job; the chooser follows what a spec loads in Node | accepted; superseded by 134 |
-| [059](059-tasks-view-in-core-adapter-interface-trimmed.md) | The `tasks_v` projection lives in core; the adapter interface holds only adapter concerns | accepted |
+| [059](059-tasks-view-in-core-adapter-interface-trimmed.md) | The `tasks_v` projection lives in core; the adapter interface holds only adapter concerns | accepted; amended by 179 |
 | [060](060-undo-bookkeeping-and-toasts.md) | Undo bookkeeping (R-28): the plan, and the toast's Undo follows the undo history | accepted; amended by 101 |
 | [061](061-commands-return-their-events.md) | Commands return their events; one function in core words the toast (R-28 unit 2) | accepted |
 | [062](062-removed-text-looks-like-shown-words.md) | The chooser's removed-text rule takes only words a person could see, matched as words | accepted; superseded by 134 |
@@ -180,6 +180,7 @@
 | [176](176-erasing-this-devices-data.md) | Erasing this device's data: Settings → Data starts this device over with a fresh, empty account | accepted |
 | [177](177-a-slow-job-holds-the-queue.md) | A slow job holds the queue: no watchdog releases it, and slowness is never a storage fault | accepted |
 | [178](178-indexes-on-evolu-and-a-browser-benchmark.md) | Indexes on Evolu by id, one index list for both adapters, and a benchmark in the browser | accepted |
+| [179](179-tasks-v-for-known-tasks-and-one-pass-grouping.md) | `tasks_v` for known tasks is built from their own branches, and lists are grouped in one pass | accepted |
 
 ## Rules
 

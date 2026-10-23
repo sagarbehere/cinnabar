@@ -3,6 +3,7 @@ import { keyProblem } from '@cinnabar/filter';
 import type { CoreContext } from '../context';
 import { notDeleted } from '../lifecycle';
 import { inTx } from '../tx';
+import { groupBy } from '../group-by';
 
 export interface KeyRepair {
   /** The key the lowest id kept. */
@@ -41,8 +42,7 @@ export async function repairDuplicateKeys(ctx: CoreContext): Promise<KeyRepair[]
     sql: `SELECT id, key, name FROM property_def WHERE ${notDeleted()} ORDER BY id`,
     params: [],
   });
-  const byKey = new Map<string, typeof rows>();
-  for (const r of rows) byKey.set(r.key, [...(byKey.get(r.key) ?? []), r]);
+  const byKey = groupBy(rows, (r) => r.key);
   const used = new Set(rows.map((r) => r.key));
   const repairs: KeyRepair[] = [];
   for (const [key, twins] of byKey) {

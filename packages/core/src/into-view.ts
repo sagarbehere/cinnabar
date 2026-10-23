@@ -6,7 +6,7 @@ import { CoreError, type CoreContext } from './context';
 import { blankTaskRow, newTaskPlan, planViewRules } from './drop-rules';
 import { inheritedFieldNames } from './inherited-fields';
 import { changedOwnValues, ownValues, type OwnValues } from './own-values';
-import { decodeTaskRow, findPropertyByKey, getTask, withTasksView, type DecodedTask, type Schema } from './query';
+import { decodeTaskRow, findPropertyByKey, getTask, withTasksViewOf, type DecodedTask, type Schema } from './query';
 import { afterRules, parentAfter } from './rule-changes';
 import {
   addTagTx, completeTaskTx, createTaskTx, moveTaskTx, completionQuestion, removeTagTx, reopenTaskTx, setFlagTx, setPropertyTx, updateTaskTx,
@@ -30,9 +30,10 @@ export function isDropTarget(ctx: CoreContext, schema: Schema, view: View): bool
 export async function matchingIds(ctx: CoreContext, schema: Schema, filter: Filter, ids: readonly string[]): Promise<Set<string>> {
   if (ids.length === 0) return new Set();
   const compiled = compileFilter(filter, schema.compile);
+  const scoped = withTasksViewOf(ctx, schema, ids);
   const rows = (await ctx.storage.query({
-    sql: `${withTasksView(ctx, schema)} SELECT id FROM tasks_v WHERE ${compiled.sql} AND id IN (${ids.map(() => '?').join(', ')})`,
-    params: [...compiled.params, ...ids],
+    sql: `${scoped.sql} SELECT id FROM tasks_v WHERE ${compiled.sql}`,
+    params: [...scoped.params, ...compiled.params],
   })) as { id: string }[];
   return new Set(rows.map((r) => r.id));
 }
@@ -134,10 +135,8 @@ export async function applyViewToTasksTx(
 ): Promise<ViewApplyResult[] | { needsChoice: CompletionChoice }> {
   const { view, ids: taskIds } = input;
   const matching = await matchingIds(ctx, schema, view.filter, taskIds);
-  const rows = await ctx.storage.query({
-    sql: `${withTasksView(ctx, schema)} SELECT * FROM tasks_v WHERE id IN (${taskIds.map(() => '?').join(', ') || 'NULL'})`,
-    params: [...taskIds],
-  });
+  const scoped = withTasksViewOf(ctx, schema, taskIds);
+  const rows = await ctx.storage.query({ sql: `${scoped.sql} SELECT * FROM tasks_v`, params: scoped.params });
   const byId = new Map(rows.map((r) => [r.id as string, decodeTaskRow(r, schema)]));
   const plans = taskIds.map((taskId) => {
     const row = byId.get(taskId);
@@ -204,7 +203,8 @@ export async function createTaskInViewTx(
  */
 async function passedDown(ctx: CoreContext, schema: Schema, parentId: string | null): Promise<Record<string, unknown>> {
   if (parentId === null) return {};
-  const [row] = await ctx.storage.query({ sql: `${withTasksView(ctx, schema)} SELECT * FROM tasks_v WHERE id = ?`, params: [parentId] });
+  const scoped = withTasksViewOf(ctx, schema, [parentId]);
+  const [row] = await ctx.storage.query({ sql: `${scoped.sql} SELECT * FROM tasks_v`, params: scoped.params });
   if (!row) return {};
   const parent = decodeTaskRow(row, schema);
   // A child of a task in or below a loop, or past MAX_DEPTH, inherits nothing ([TREE-08]), as `inheritedUnder` says.

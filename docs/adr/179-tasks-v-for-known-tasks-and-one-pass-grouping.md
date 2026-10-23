@@ -1,0 +1,28 @@
+# 179. `tasks_v` for known tasks is built from their own branches, and lists are grouped in one pass
+
+- Status: accepted (by owner's delegation, 2026-10-20), D46; the owner asked that every query be free of noticeable delay (2026-10-23: "near instantaneous … a user should not noticeably perceive any delays")
+- Date: 2026-10-23
+- Amends: ADR 059 (`tasks_v` gets a second form, for a list of tasks)
+
+## Context
+
+After ADR 178, a view's first open at 10,000 tasks takes 116–377 ms in the browser (B-51). A CPU profile of the page (Chromium, Upcoming, 389 ms) showed two costs:
+- **157 ms in one function on the main thread:** `groupByDate` (`packages/ui/src/logic/rows.ts`) grew each group by copying its array for every item (`[...group, item]`), the square of the group's size. The same form is in five more places in core: `groupedContext` (`display.ts`), the schema's titles (`query.ts`), the key repair (`repairs/keys.ts`), a multi-select's rows (`task-options.ts`) and undo's rows by table (`undo-rows.ts`, run over every row an import writes).
+- **About 150 ms waiting on the database**, of which the read of the 60 rows a screen shows is about 45 ms in native SQLite: `tasks_v` walks the whole tree from every root to give 60 tasks their inherited values. The same whole walk serves a new task's inherited values (`passedDown`, on every new task), a drop's matching and its rows (`matchingIds`, `applyViewToTasksTx`), and every `queryTasks`/`queryOutline` call with `ids`.
+
+## Decision
+
+1. **One `groupBy`** (`packages/core/src/group-by.ts`): one pass, each group an array pushed to. The six places use it, and signature `quadratic-group` refuses the copying form (`[...x.get(k) …]`) in product code.
+2. **`tasks_v` for known tasks** (`withTasksViewOf(ctx, schema, ids)` in `query.ts`; `tasksViewCtes`' `targets`): the tree walked *up* from each wanted task to its top-level task, so the cost is those tasks' depth. A task's effective value is the first own value on the way up, a flag's parent's value the first from the parent up, and a walk that meets a loop, a task that isn't live or `MAX_DEPTH` before a top-level task gives no tree row: exactly the whole projection's rows for those tasks. The ids go as one JSON parameter (`json_each`), so a long list meets no limit on parameters. Every read of `tasks_v` for given ids uses it; `withTasksView` (the whole tree) stays for reads over every task (a view's outline, its counts).
+3. **A property's columns read its value by a scalar subquery**, not a `LEFT JOIN task_prop` per property. SQLite can't drop a left join it can't prove unique, so every query over `tasks_v` paid six lookups per task for columns it never read (the outline of every view: 52 → 39 ms of native SQLite at 10,000 tasks); a scalar is computed only for a query that selects it. The values are the same: `task_prop` holds one row per task and property (its id is `taskPropId`'s), and both read it through `storedPropValue`'s test (live, valid JSON, ADR 124 decision 5).
+4. **The proof is a property test** in `tasks-view.test.ts`, on both adapters: for any forest of up to ten tasks (loops, a task its own parent, deleted parents, every inheritable field and a custom property inherited) and any subset, `queryTasks(…, { ids })` equals the whole projection's rows for those ids; and a chain past `MAX_DEPTH`.
+
+## Sync impact
+
+None: reads only. The rows are the whole projection's, so what a write decides from them is unchanged.
+
+## Consequences
+
+- ADR 178's benchmark, before → after (Chromium; WebKit): first opens Today 116 → 94 (98), Inbox 123 → 96 (124), Someday 166 → 109 (122), Upcoming 367 → 136 (148), Anytime 245 → 152 (171) ms; a completion 101 → 44 (54) ms; the start 0.88 → 0.83 s. In Node on Evolu, a screen's rows 47 → 20–26 ms. The benchmark's budgets for every other open and the completion fall to about twice these (350 and 120 ms).
+- Two forms of `tasks_v` to keep equal: the property test is their guard; a column added to one is added to both, since `tasks_v`'s select is shared and only the tree differs.
+- The outline still reads every task on each view's open (B-51 continues).

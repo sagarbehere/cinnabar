@@ -5,6 +5,7 @@ import type { SqlValue } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { compareOrder } from './ordering';
 import { queryOutlineMarked, queryTasks, type DecodedTask, type OutlineRow, type Schema } from './query';
+import { groupBy } from './group-by';
 
 /** A task in a view: a view shows only its matches and their context (ADR 023). */
 export interface OutlineItem {
@@ -153,11 +154,7 @@ export async function displayOutline(ctx: CoreContext, schema: Schema, filter: F
  */
 function groupedContext(matches: readonly (OutlineRow & { group_value?: string | null })[], rowsById: ReadonlyMap<string, OutlineRow>, options: LayoutOptions): Outline {
   const lingering = options.lingering ?? new Set<string>();
-  const groups = new Map<string, OutlineRow[]>();
-  for (const m of matches) {
-    const g = (options.lingeringGroups?.has(m.id) ? options.lingeringGroups.get(m.id) : m.group_value) ?? '';
-    groups.set(g, [...(groups.get(g) ?? []), m]);
-  }
+  const groups = groupBy<OutlineRow & { group_value?: string | null }, string, OutlineRow>(matches, (m) => (options.lingeringGroups?.has(m.id) ? options.lingeringGroups.get(m.id) : m.group_value) ?? '');
   const items: OutlineItem[] = [];
   for (const [g, members] of [...groups].sort(([a], [b]) => groupOrder(a, b))) {
     const layout = layoutOutline(members, rowsById, 'context', options);

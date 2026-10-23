@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createProperty } from './operations/properties';
 import { inTx } from './tx';
 import { queryTasks } from './query';
+import { MAX_DEPTH } from './tree';
 import { maintenance } from './maintenance';
 import { inheritedFieldNames } from './inherited-fields';
 import { propertyUsage } from './properties';
@@ -220,6 +221,43 @@ describe('tasks_v', () => {
     expect(rows.r).toMatchObject({ depth: 0, root_id: id('r'), ancestor_ids: [], child_count: 2, open_child_count: 1, is_leaf: 0 });
     expect(rows.c1).toMatchObject({ depth: 1, root_id: id('r'), ancestor_ids: [id('r')], child_count: 1 });
     expect(rows.g).toMatchObject({ depth: 2, root_id: id('r'), ancestor_ids: [id('c1'), id('r')], child_count: 0, is_leaf: 1 });
+  });
+
+  it('[DATA-31] [TREE-08] B-51: tasks_v for some tasks gives exactly their rows of the whole projection, on any tree: loops, deleted parents, every field inherited', async () => {
+    await runOp(t, createProperty, { key: 'zone', name: 'Zone', type: 'text' });
+    const base = await t.schema();
+    const schema = { ...base, inherited: [...INHERITABLE_FIELDS], properties: base.properties.map((p) => ({ ...p, inherited: true })) };
+    const zone = schema.properties[0]!.id;
+    let run = 0;
+    await fc.assert(fc.asyncProperty(
+      fc.array(fc.record({
+        parent: fc.option(fc.nat(9), { nil: null }), // any task, itself included: loops
+        deleted: fc.boolean(), date: fc.option(fc.constant(FIXTURE_TODAY), { nil: null }), inbox: fc.constantFrom(null, 0, 1), zone: fc.option(fc.constantFrom('north', 'south'), { nil: null }),
+      }), { minLength: 1, maxLength: 10 }),
+      fc.array(fc.nat(9), { maxLength: 6 }),
+      async (tasks, picked) => {
+        const name = (i: number) => `r${run} ${i}`;
+        run++;
+        await writtenElsewhere(t, tasks.map((x, i) => task(name(i), {
+          parent_id: x.parent === null ? null : id(name(x.parent % tasks.length)), do_date: x.date, inbox: x.inbox, isDeleted: x.deleted ? 1 : null,
+        })));
+        const zones = tasks.flatMap((x, i): ElsewhereWrite[] => (x.zone === null ? [] : [{ table: 'task_prop', values: { task_id: id(name(i)), property_id: zone, value: JSON.stringify(x.zone) } }]));
+        if (zones.length) await writtenElsewhere(t, zones);
+        const ids = [...new Set(picked.map((i) => id(name(i % tasks.length))))];
+        const whole = (await queryTasks(t.ctx, schema)).filter((r) => ids.includes(r.id));
+        expect(await queryTasks(t.ctx, schema, { ids })).toEqual(whole);
+      },
+    ), { numRuns: 30 });
+  });
+
+  it('[TREE-08] B-51: tasks_v for some tasks agrees with the whole projection past MAX_DEPTH: the deepest have no depth either way', async () => {
+    const chain = Array.from({ length: MAX_DEPTH + 3 }, (_, i) => task(`deep ${i}`, { parent_id: i === 0 ? null : id(`deep ${i - 1}`) }));
+    await writtenElsewhere(t, chain);
+    const s = await t.schema();
+    const ids = [0, MAX_DEPTH - 1, MAX_DEPTH, MAX_DEPTH + 1, MAX_DEPTH + 2].map((i) => id(`deep ${i}`));
+    const whole = (await queryTasks(t.ctx, s)).filter((r) => ids.includes(r.id));
+    expect(ids.map((i) => whole.find((r) => r.id === i)?.depth)).toEqual([0, MAX_DEPTH - 1, MAX_DEPTH, null, null]);
+    expect(await queryTasks(t.ctx, s, { ids })).toEqual(whole);
   });
 
   it('[TREE-08] a parent cycle neither loops nor errors; its members have no depth', async () => {
