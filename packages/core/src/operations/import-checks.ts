@@ -97,10 +97,12 @@ export const treeTask = (r: Row): TreeTask => ({ id: String(r.id), parent_id: te
  * and the ones it would leave (`importData` lays the rows it would write over the stored ones, R-217); only a task the import
  * makes too deep is its problem: sync can leave a stored chain deeper (review F4 of 08ee85d). Without it, the file's own.
  */
-export function importProblems(file: ExportFile, properties: readonly PropertyDef[], tables: readonly TableName[], tree?: { before: readonly TreeTask[]; after: readonly TreeTask[] }): string[] {
+export function importProblems(
+  file: ExportFile, properties: readonly PropertyDef[], tables: readonly TableName[], merged?: { before: readonly TreeTask[]; after: readonly TreeTask[]; held: Partial<Record<TableName, readonly Row[]>> },
+): string[] {
   // A task in the Trash comes back with the file too, so every task row is checked; other tables' deleted rows aren't read.
   const rows = (table: TableName) => ((file.tables[table] ?? []) as Row[]).filter((r) => table === 'task' || isLiveRow(table, r));
-  const titles = new Map(((file.tables.task ?? []) as Row[]).map((r) => [String(r.id), storedTitle(r.title)]));
+  const titles = new Map([...(merged?.after ?? []).map((t): [string, string] => [t.id, t.title]), ...((file.tables.task ?? []) as Row[]).map((r): [string, string] => [String(r.id), storedTitle(r.title)])]);
   const defs = new Map<string, PropertyDef>(properties.map((p) => [p.id, p]));
   // A definition whose type isn't one is reported by its own check; no value is checked against it.
   for (const r of rows('property_def').filter((d) => propertyTypeProblem(d.type) === null)) {
@@ -109,8 +111,8 @@ export function importProblems(file: ExportFile, properties: readonly PropertyDe
   }
   const view: FileView = { rows, title: (id) => titles.get(String(id)) ?? 'a task', property: (id) => defs.get(String(id)) };
   const fileTree = () => rows('task').filter((r) => isLiveRow('task', r)).map(treeTask);
-  const deep = (table: TableName) => (table === 'task' ? nestedTooDeep(tree ?? { before: [], after: fileTree() }) : []);
-  return tables.flatMap((table) => [...listedTwice(file, table, titles), ...heldTwice(table, view), ...deep(table), ...rows(table).flatMap((r) => CHECKS[table]?.(r, view) ?? [])]);
+  const deep = (table: TableName) => (table === 'task' ? nestedTooDeep(merged ?? { before: [], after: fileTree() }) : []);
+  return tables.flatMap((table) => [...listedTwice(file, table, titles), ...heldTwice(table, view, merged?.held[table]), ...deep(table), ...rows(table).flatMap((r) => CHECKS[table]?.(r, view) ?? [])]);
 }
 
 /** [TREE-01] Each live task the import would put more than MAX_DEPTH tasks down (one already that deep before it isn't the file's), as no move or new subtask here would make it (Q80). */
@@ -128,10 +130,15 @@ function listedTwice(file: ExportFile, table: TableName, titles: ReadonlyMap<str
   return [...twice].map((id) => `${table === 'task' ? `Task “${titles.get(id) ?? ''}”` : `A row of ${table} (${id})`}: It is listed twice in the file.`);
 }
 
+/** The tables of what a task holds by an id made from it: its values, tags and options (B-57). */
+// arch-exception(task-option-table): names the table an import checks, as `CHECKS` does by key; the rows are the file's, read by no option reader
+export const HELD_TABLES = ['task_prop', 'task_tag', 'task_option'] as const satisfies readonly TableName[];
+
 /** What makes a row of a task's value, tag or option the same as another, and how a refusal names it (B-57). */
-const HELD: Partial<Record<TableName, { key: (r: Row) => string; what: (r: Row, view: FileView) => string }>> = {
-  task_prop: { key: (r) => `${String(r.property_id)}`, what: (r, v) => `its value of “${v.property(r.property_id)?.name ?? 'a property'}”` },
-  task_tag: { key: (r) => `${String(r.tag)}`, what: (r) => `the tag #${String(r.tag)}` },
+type HeldTable = (typeof HELD_TABLES)[number];
+const HELD: Record<HeldTable, { key: (r: Row) => string; what: (r: Row, view: FileView) => string }> = {
+  task_prop: { key: (r) => String(r.property_id), what: (r, v) => `its value of “${v.property(r.property_id)?.name ?? 'a property'}”` },
+  task_tag: { key: (r) => String(r.tag), what: (r) => `the tag #${String(r.tag)}` },
   task_option: {
     key: (r) => `${String(r.property_id)}:${String(r.option_id)}`,
     what: (r, v) => {
@@ -145,10 +152,10 @@ const HELD: Partial<Record<TableName, { key: (r: Row) => string; what: (r: Row, 
  * [EXP-09] B-57: each live value, tag or option a task holds twice under two ids. Every write gives each its own id
  * (`taskPropId` and its siblings), so only a file can hold two, and the readers would show one or both (R-246).
  */
-function heldTwice(table: TableName, view: FileView): string[] {
-  const held = HELD[table];
-  if (!held) return [];
-  const twice = [...groupBy(view.rows(table), (r) => `${String(r.task_id)}|${held.key(r)}`)].filter(([, rs]) => rs.length > 1);
+function heldTwice(table: TableName, view: FileView, after?: readonly Row[]): string[] {
+  if (!(HELD_TABLES as readonly TableName[]).includes(table)) return [];
+  const held = HELD[table as HeldTable];
+  const twice = [...groupBy(after ?? view.rows(table), (r) => `${String(r.task_id)}|${held.key(r)}`)].filter(([, rs]) => rs.length > 1);
   return twice.map(([, [r]]) => `Task “${view.title(r!.task_id)}”: ${held.what(r!, view)} is listed twice in the file.`);
 }
 

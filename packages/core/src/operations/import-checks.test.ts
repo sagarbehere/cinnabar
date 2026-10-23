@@ -80,6 +80,28 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     });
   }
 
+  it('[EXP-09] [EXP-05] B-57: a merge is checked over the rows it would leave: a value, a tag or an option a stored task already holds, under another id, is refused (review F1 of 0824cff)', async () => {
+    const f = await file();
+    const task = String(first(f, 'task').id);
+    (f.tables.task_option as Row[]).push({ id: 'o1', task_id: task, property_id: 'p', option_id: 'x', isDeleted: 0 });
+    const { t, result } = await importing(f);
+    await result;
+    const merge = (tables: ExportFile['tables']) => inTx(t.ctx, async (tx) => void (await importData(tx, t.ctx, { text: JSON.stringify({ ...f, tables }), mode: 'merge' })));
+    await expect(merge({ task_prop: [{ ...first(f, 'task_prop'), id: 'another-value' }] })).rejects.toThrow('Task “Plan trip”: its value of “Est” is listed twice in the file.');
+    await expect(merge({ task_tag: [{ ...first(f, 'task_tag'), id: 'another-tag' }] })).rejects.toThrow('Task “Plan trip”: the tag #work is listed twice in the file.');
+    await expect(merge({ task_option: [{ id: 'o2', task_id: task, property_id: 'p', option_id: 'x', isDeleted: 0 }] })).rejects.toThrow('Task “Plan trip”: the option “x” of “a property” is listed twice in the file.');
+    await merge(f.tables); // the same file again: the same ids, nothing held twice
+  });
+
+  it('[EXP-09] B-57: a value, a tag or an option held once alive and once deleted is no problem', async () => {
+    const f = await file();
+    (f.tables.task_prop as Row[]).push({ ...first(f, 'task_prop'), id: 'old-value', isDeleted: 1 });
+    (f.tables.task_tag as Row[]).push({ ...first(f, 'task_tag'), id: 'old-tag', isDeleted: 1 });
+    const { t, result } = await importing(f);
+    await result;
+    expect((await liveTasks(t)).map((r) => r.tags)).toEqual([['work']]);
+  });
+
   it('[TREE-01] [EXP-05] a merge is checked over the tree it would leave: a file task under a stored chain at the limit is refused (R-217)', async () => {
     const f = await file();
     (f.tables.task as Row[]).push(...chainBelow(first(f, 'task'), MAX_DEPTH)); // "Level MAX_DEPTH" has MAX_DEPTH tasks above it: allowed

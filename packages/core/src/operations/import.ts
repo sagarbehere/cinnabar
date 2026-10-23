@@ -6,10 +6,10 @@ import { EXPORT_FORMAT } from '../app-info';
 import { CoreError, type CoreContext } from '../context';
 import { type ExportFile, type ImportResult, notAnExport, unknownTables } from '../export';
 import { SYNCED_TABLES } from '../tables';
-import { creationUndone, isLiveRow, revivedCreation, taskIs } from '../lifecycle';
+import { creationUndone, isLiveRow, notDeleted, revivedCreation, taskIs } from '../lifecycle';
 import { loadProperties, rowsWithIds } from '../query';
 import type { Tx } from '../tx';
-import { importProblems, refusalText, treeTask, type TreeTask } from './import-checks';
+import { HELD_TABLES, importProblems, refusalText, treeTask, type TreeTask } from './import-checks';
 
 /** When a row last changed, by the storage's own columns (ADR 057). */
 const stamp = (ctx: CoreContext, r: Row) => String(r[ctx.storage.columns.changed] ?? r[ctx.storage.columns.created] ?? '');
@@ -74,14 +74,36 @@ async function treeAfter(ctx: CoreContext, rows: readonly Row[], mode: Mode): Pr
   if (mode !== 'merge') return undefined;
   const before = (await ctx.storage.query<Row>({ sql: `SELECT id, parent_id, title FROM task WHERE ${taskIs('live')}`, params: [] })).map(treeTask);
   const tree = new Map(before.map((t) => [t.id, t]));
-  const existing = await existingRows(ctx, 'task', rows.map((r) => String(r.id)));
-  for (const r of rows) {
-    const id = String(r.id);
-    if (!written(ctx, r, currentOf(existing.get(id)), mode)) continue;
-    if (isLiveRow('task', r)) tree.set(id, treeTask(r));
-    else tree.delete(id);
+  for (const r of await writtenRows(ctx, 'task', rows, mode)) {
+    if (isLiveRow('task', r)) tree.set(String(r.id), treeTask(r));
+    else tree.delete(String(r.id));
   }
   return { before, after: [...tree.values()] };
+}
+
+/** The rows of `table` in `file` a merge would write over the stored ones (newer, or missing, [EXP-03]). */
+async function writtenRows(ctx: CoreContext, table: TableName, rows: readonly Row[], mode: Mode): Promise<Row[]> {
+  const existing = await existingRows(ctx, table, rows.map((r) => String(r.id)));
+  return rows.filter((r) => written(ctx, r, currentOf(existing.get(String(r.id))), mode));
+}
+
+/**
+ * [EXP-09] B-57: in a merge, the live rows of a task's values, tags and options the import would leave: the stored ones
+ * with the rows it writes laid over them by id, so a file row that matches a stored one by content under another id is
+ * found (review F1 of 0824cff). Without a merge, the file's own.
+ */
+async function heldAfter(ctx: CoreContext, file: ExportFile, mode: Mode): Promise<Partial<Record<TableName, Row[]>> | undefined> {
+  if (mode !== 'merge') return undefined;
+  const out: Partial<Record<TableName, Row[]>> = {};
+  for (const table of HELD_TABLES) {
+    const rows = new Map((await ctx.storage.query<Row>({ sql: `SELECT * FROM ${table} WHERE ${notDeleted()}`, params: [] })).map((r) => [String(r.id), r]));
+    for (const r of await writtenRows(ctx, table, (file.tables[table] ?? []) as Row[], mode)) {
+      if (isLiveRow(table, r)) rows.set(String(r.id), r);
+      else rows.delete(String(r.id));
+    }
+    out[table] = [...rows.values()];
+  }
+  return out;
 }
 
 /** Writes one table's rows into `tx` and counts what happened to them. */
@@ -114,7 +136,8 @@ export async function importData(tx: Tx, ctx: CoreContext, input: { text: string
   const { mode } = input;
   const data = exportFile(input.text);
   // [EXP-09] Every row through core's checks first; a file with any problem writes nothing (ADR 088).
-  const problems = importProblems(data, await loadProperties(ctx), SYNCED_TABLES, await treeAfter(ctx, data.tables.task ?? [], mode));
+  const tree = await treeAfter(ctx, data.tables.task ?? [], mode);
+  const problems = importProblems(data, await loadProperties(ctx), SYNCED_TABLES, tree && { ...tree, held: (await heldAfter(ctx, data, mode)) ?? {} });
   if (problems.length) throw new CoreError(refusalText(problems));
   if (mode === 'empty') {
     const [row] = await ctx.storage.query<{ n: number }>({ sql: `SELECT count(*) AS n FROM task WHERE ${taskIs('live')}`, params: [] });
