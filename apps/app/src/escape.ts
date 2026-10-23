@@ -1,8 +1,8 @@
 // [CMD-28] What Esc closes: the innermost thing open when its turn comes, which may be one a key queued
 // before it opened after it was pressed (ADR 055: keys resolve at their turn); else the selection ([CMD-24]).
-// And what any key queued that way does: one typed for a field that opened before its turn is no shortcut.
+// And what any key queued that way does: one typed for a field that opened before its turn is no shortcut (`keyTurn`).
 import { ESCAPE } from '@cinnabar/core';
-import { innermost, typingOverlayOpen, type OverlayState } from './state/overlays';
+import { innermost, OVERLAYS, typingOverlayOpen, type OverlayState } from './state/overlays';
 
 /** The part of the store's state Esc reads and clears. */
 export interface EscState extends OverlayState {
@@ -23,20 +23,25 @@ export interface KeyTurnState extends EscState {
   quick: unknown;
 }
 
+/** [CMD-28] What a queued key does at its turn: runs as a shortcut; goes into the field opened since it was pressed (a character, B-58); or nothing. */
+export type KeyTurn = 'run' | 'drop' | { type: string };
+
 /**
- * [CMD-28] Whether a key runs as a shortcut at its turn. Not when an overlay that takes typed keys is open (a
- * question, a picker, the row editor, the entry row): it was typed for that (an Esc closes the innermost thing instead). Nor when the
- * quick filter was opened or refocused after it was pressed (`quickAtPress` and `quickNow`: the count of
- * those requests then and now, which never restarts): it was typed for the filter's field before that
- * had the focus. The filter stays open while the list is used, so a key pressed after its field took the
- * focus and left it runs as usual.
+ * [CMD-28] What a key does at its turn. When an overlay that takes typed keys is open (a question, a picker, the row
+ * editor, the entry row), it was typed for that: an Esc closes the innermost thing; a character (`text`) goes into
+ * it when it is a field, not a question (B-58, D63); anything else is dropped. Likewise for the quick filter's field
+ * when the filter was opened or refocused after the key was pressed (`quickAtPress` and `quickNow`: the count of those
+ * requests then and now, which never restarts), Esc aside. The filter stays open while the list is used, so a key
+ * pressed after its field took the focus and left it runs as usual.
  */
-export function runsAtItsTurn(s: KeyTurnState, closeScreen: () => void, key: { keys: string; quickAtPress: number; quickNow: number }): boolean {
-  if (typingOverlayOpen(s)) {
+export function keyTurn(s: KeyTurnState, closeScreen: () => void, key: { keys: string; text?: string; quickAtPress: number; quickNow: number }): KeyTurn {
+  const typedFor = OVERLAYS.find((o) => o.takesTyped && o.isOpen(s));
+  if (typedFor) {
     if (key.keys === ESCAPE) closeInnermost(s, closeScreen);
-    return false;
+    return key.keys !== ESCAPE && key.text !== undefined && typedFor.field ? { type: key.text } : 'drop';
   }
-  return !(s.quick && key.quickNow !== key.quickAtPress && key.keys !== ESCAPE);
+  if (!s.quick || key.quickNow === key.quickAtPress || key.keys === ESCAPE) return 'run';
+  return key.text === undefined ? 'drop' : { type: key.text };
 }
 
 /**

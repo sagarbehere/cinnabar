@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- Letters typed right after a key that opens a field, before the field has appeared (N and a title typed at once, F and a filter), now go into that field instead of being lost; Enter, Tab and arrows typed that early are still dropped, and nothing typed for a question is carried (B-58).
 - Settings → Data ends with *Erase this device’s data* (also in ⌘K): after asking, with *Export first* while this device has changes its relay hasn't received, it removes every task, view and setting on this device and starts it over with a new, empty account, keeping the device's name and theme. The old database's files are really deleted, in a browser and in the Mac app; nothing is removed from the relay or other devices. Other windows of the app follow it; if another one still holds the data, nothing is erased and the window says so, with *Reload* (ADR 176).
 - While an import runs, a dialog says "Importing 42 tasks…" and "This can take a minute. Keep the app open.", with a ring that keeps turning until it ends, so a large file shows at once that it was taken and that the app is still working; keys pressed meanwhile wait for it, and a click behind it does nothing (ADR 182).
 - While a change or a load takes longer than a second, "Working…" shows above the toasts; after 30 seconds it says to quit and reopen the app if it doesn't finish (ADR 177).

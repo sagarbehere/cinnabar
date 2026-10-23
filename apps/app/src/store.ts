@@ -61,6 +61,8 @@ export interface AppOptions {
   onFault: (fault: StorageFault) => void;
   /** [CMD-28] Whether a text field has the focus (`isTextField`, ADR 102): `editing`, and the countdown's pause ([UI-17]). */
   textFocused: () => boolean;
+  /** [CMD-28] B-58 (D63): types a character into the field a key before it opened, once it has the focus (`type-ahead.ts`); injected, as the store reads no `document`. */
+  typeAhead: (text: string) => Promise<void>;
   /**
    * Waits a test shortens (`devTimings`): how long a task that stops matching stays in place ([UI-17];
    * else LINGER_MS), how long a click waits for a second ([UI-55], [UI-69]; else DOUBLE_CLICK_MS) and how long a lost
@@ -134,7 +136,7 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- commands; what they reach above them is connected below (ADR 159 decision 2)
 
   const { now, on, context, run, runKey, runNow, runThen, runThenNow, idle, answerAsk, connect, viewCommands } = createCommands({
-    state, core, registry, undo, schema, view, listRows, enqueue, changes, toasts, problemOf, download: o.download, textFocused: o.textFocused, paneShown, closeScreen,
+    state, core, registry, undo, schema, view, listRows, enqueue, changes, toasts, problemOf, download: o.download, textFocused: o.textFocused, typeAhead: o.typeAhead, paneShown, closeScreen,
     lingering: { lingers, matchedInView, lingerIfLeft, lingerIfElsewhere }, openView, selectNow, loadRows, setExpanded,
   });
 

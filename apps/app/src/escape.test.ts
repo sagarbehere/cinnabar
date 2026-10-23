@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closeInnermost, runsAtItsTurn, type EscState, type KeyTurnState } from './escape';
+import { closeInnermost, keyTurn, type EscState, type KeyTurnState } from './escape';
 
 const closedDialogs = () => ({ editor: null, eraseAsk: false, sync: { dialog: null, addDevice: null, removeAsk: false, relay: null } });
 const open = (): EscState => ({ ...closedDialogs(), screen: 'list', ask: { tasks: 1 }, picker: { kind: 'tags' }, editingId: 'a', entry: { parent: null }, detailOpen: true, helpPane: 'syntax', selection: ['a'], anchor: 'a' });
@@ -41,25 +41,38 @@ describe('what a key queued behind one that opens a field does at its turn ([CMD
 
   it('[CMD-28] [CMD-47] a key pressed before the quick filter opened is no shortcut; Esc still acts', () => {
     const s = list({ quick: { focus: 1 } });
-    expect(runsAtItsTurn(s, () => undefined, { keys: 'D', quickAtPress: 0, quickNow: 1 })).toBe(false);
-    expect(runsAtItsTurn(s, () => undefined, { keys: 'Escape', quickAtPress: 0, quickNow: 1 })).toBe(true);
+    expect(keyTurn(s, () => undefined, { keys: 'D', quickAtPress: 0, quickNow: 1 })).toBe('drop');
+    expect(keyTurn(s, () => undefined, { keys: 'Escape', quickAtPress: 0, quickNow: 1 })).toBe('run');
   });
 
   it('[CMD-28] a key pressed while the filter was open, queued behind its close and a reopening F, is no shortcut either', () => {
     // The component's own focus key restarts at 1 when the filter reopens; the count of requests doesn't.
-    expect(runsAtItsTurn(list({ quick: { focus: 1 } }), () => undefined, { keys: 'D', quickAtPress: 1, quickNow: 2 })).toBe(false);
+    expect(keyTurn(list({ quick: { focus: 1 } }), () => undefined, { keys: 'D', quickAtPress: 1, quickNow: 2 })).toBe('drop');
   });
 
   it('[CMD-28] a key pressed while the filter was open, after its field took the focus, runs: the list is in use', () => {
-    expect(runsAtItsTurn(list({ quick: { focus: 2 } }), () => undefined, { keys: 'X', quickAtPress: 2, quickNow: 2 })).toBe(true);
-    expect(runsAtItsTurn(list(), () => undefined, { keys: 'X', quickAtPress: 0, quickNow: 3 })).toBe(true); // closed since
+    expect(keyTurn(list({ quick: { focus: 2 } }), () => undefined, { keys: 'X', quickAtPress: 2, quickNow: 2 })).toBe('run');
+    expect(keyTurn(list(), () => undefined, { keys: 'X', quickAtPress: 0, quickNow: 3 })).toBe('run'); // closed since
+  });
+
+  it('[CMD-28] B-58: a character pressed before the quick filter, the entry row or a picker opened goes into it; Enter, an arrow and Esc don’t', () => {
+    expect(keyTurn(list({ quick: { focus: 1 } }), () => undefined, { keys: 'Shift+B', text: 'B', quickAtPress: 0, quickNow: 1 })).toEqual({ type: 'B' });
+    expect(keyTurn(list({ entry: { parent: null } }), () => undefined, { keys: 'N', text: 'n', quickAtPress: 0, quickNow: 0 })).toEqual({ type: 'n' });
+    expect(keyTurn(list({ picker: { kind: 'tags' } }), () => undefined, { keys: 'Space', text: ' ', quickAtPress: 0, quickNow: 0 })).toEqual({ type: ' ' });
+    for (const keys of ['Enter', 'ArrowDown']) expect(keyTurn(list({ entry: { parent: null } }), () => undefined, { keys, quickAtPress: 0, quickNow: 0 })).toBe('drop');
+    expect(keyTurn(list({ quick: { focus: 1 } }), () => undefined, { keys: 'Escape', quickAtPress: 0, quickNow: 1 })).toBe('run');
+  });
+
+  it('[CMD-28] B-58: a character for a question is dropped (a letter can be its answer); with nothing open it runs, as a shortcut or as nothing', () => {
+    expect(keyTurn(list({ ask: { tasks: 2 } }), () => undefined, { keys: 'O', text: 'o', quickAtPress: 0, quickNow: 0 })).toBe('drop');
+    expect(keyTurn(list(), () => undefined, { keys: 'B', text: 'b', quickAtPress: 0, quickNow: 0 })).toBe('run');
   });
 
   it('[CMD-28] a key pressed before a picker opened is dropped; an Esc closes the picker', () => {
     const s = list({ picker: { kind: 'tags' } });
-    expect(runsAtItsTurn(s, () => undefined, { keys: 'D', quickAtPress: 0, quickNow: 0 })).toBe(false);
+    expect(keyTurn(s, () => undefined, { keys: 'D', quickAtPress: 0, quickNow: 0 })).toBe('drop');
     expect(s.picker).not.toBeNull();
-    expect(runsAtItsTurn(s, () => undefined, { keys: 'Escape', quickAtPress: 0, quickNow: 0 })).toBe(false);
+    expect(keyTurn(s, () => undefined, { keys: 'Escape', quickAtPress: 0, quickNow: 0 })).toBe('drop');
     expect(s.picker).toBeNull();
   });
 });

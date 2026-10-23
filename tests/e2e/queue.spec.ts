@@ -170,3 +170,17 @@ test('[UI-92] [CMD-47] a job slower than a second shows "Working…", holds the 
     await expect(busyNotice(page)).toBeEmpty();
   }
 });
+
+// [CMD-28] B-58 (D63): a fast typist's title, typed while the key that opens the entry row still waits its turn.
+test('[CMD-28] [CMD-47] N and a title typed while the queue is busy: every letter lands in the entry row, none runs on the list', async ({ keyboardOnly: page }) => {
+  await row(page, 'Send invoice').waitFor();
+  await holdQueue(page); // as the start's later jobs hold it at 10,000 tasks (ADR 181)
+  await page.keyboard.press('n');
+  await page.keyboard.type('Fix the gate'); // x would complete a task, e would open the row editor, f the quick filter
+  await releaseQueue(page);
+  await expect(entryRow(page)).toBeFocused();
+  await expect(entryRow(page)).toHaveValue('Fix the gate');
+  await queueIdle(page);
+  await expect(row(page, 'Send invoice')).toBeVisible(); // nothing was completed or moved
+  await page.keyboard.press('Escape');
+});

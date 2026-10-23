@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closeInnermost, runsAtItsTurn, type KeyTurnState } from '../escape';
+import { closeInnermost, keyTurn, type KeyTurnState } from '../escape';
 import { OVERLAYS } from './overlays';
 
 /** Nothing open over the list: the Inbox, one task selected. */
@@ -41,11 +41,13 @@ describe('the overlays over the list ([CMD-28], R-146)', () => {
     expect(OVERLAYS.map((o) => o.name).filter((n) => !(n in OPENERS))).toEqual([]);
   });
 
-  it.each(OVERLAYS.map((o) => [o.name, o] as const))('[CMD-28] %s: a queued key typed before it opened is dropped, or runs, as it says; a queued Esc closes it, not what is behind it', (_, overlay) => {
+  it.each(OVERLAYS.map((o) => [o.name, o] as const))('[CMD-28] %s: a queued key typed before it opened is dropped, typed into it or run, as it says; a queued Esc closes it, not what is behind it', (_, overlay) => {
     const s = opened(overlay.name);
     expect(overlay.isOpen(s)).toBe(true);
     const before = JSON.stringify(s);
-    expect(runsAtItsTurn(s, () => undefined, { keys: 'N', quickAtPress: 0, quickNow: 0 })).toBe(!overlay.takesTyped);
+    expect(keyTurn(s, () => undefined, { keys: 'N', quickAtPress: 0, quickNow: 0 })).toBe(overlay.takesTyped ? 'drop' : 'run');
+    // B-58: the character it types goes into a field that opened since; a question drops it
+    expect(keyTurn(s, () => undefined, { keys: 'N', text: 'n', quickAtPress: 0, quickNow: 0 })).toEqual(!overlay.takesTyped ? 'run' : overlay.field ? { type: 'n' } : 'drop');
     expect(JSON.stringify(s)).toBe(before); // a dropped key changes nothing
 
     const closed: string[] = [];

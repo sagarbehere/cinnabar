@@ -21,8 +21,10 @@ export interface Overlay {
   isOpen: (s: OverlayState) => boolean;
   /** What a queued Esc does to it: Cancel for a question, closing for the rest. */
   close: (s: OverlayState, closeScreen: () => void) => void;
-  /** [CMD-28] A key queued before it opened was typed for it: dropped at its turn. */
+  /** [CMD-28] A key queued before it opened was typed for it: no shortcut at its turn. */
   takesTyped: boolean;
+  /** [CMD-28] B-58 (D63): a text field, which takes a character typed for it before it had the focus; a question drops it. */
+  field?: true;
   /**
    * The layer App.vue holds the keys on while the state says it is open, before its component has drawn: below
    * the component's own (`dialog`), so its keymap answers first, whatever order the two were pushed in. A picker and
@@ -40,11 +42,11 @@ export const OVERLAYS: readonly Overlay[] = [
   { name: 'add a device', isOpen: (s) => s.sync.addDevice !== null && s.sync.relay !== null, close: (s) => void (s.sync.addDevice = null), takesTyped: true, holds: 'question' }, // [UI-80]
   { name: 'sync dialog', isOpen: (s) => s.sync.dialog !== null, close: (s) => void (s.sync.dialog = null), takesTyped: true, holds: 'question' }, // [UI-23]
   { name: 'question', isOpen: (s) => !!s.ask, close: (s) => void (s.ask = null), takesTyped: true, holds: 'question' }, // [TREE-11] its Cancel
-  { name: 'picker', isOpen: (s) => !!s.picker, close: (s) => void (s.picker = null), takesTyped: true },
+  { name: 'picker', isOpen: (s) => !!s.picker, close: (s) => void (s.picker = null), takesTyped: true, field: true },
   // [CMD-32] the Trash; Help, Settings or the editor a queued key opened
   { name: 'screen', isOpen: (s) => s.screen !== 'list', close: (_, closeScreen) => closeScreen(), takesTyped: false },
-  { name: 'row editor', isOpen: (s) => s.editingId !== null, close: (s) => void (s.editingId = null), takesTyped: true },
-  { name: 'entry row', isOpen: (s) => !!s.entry, close: (s) => void (s.entry = null), takesTyped: true },
+  { name: 'row editor', isOpen: (s) => s.editingId !== null, close: (s) => void (s.editingId = null), takesTyped: true, field: true },
+  { name: 'entry row', isOpen: (s) => !!s.entry, close: (s) => void (s.entry = null), takesTyped: true, field: true },
   { name: 'detail pane', isOpen: (s) => s.detailOpen, close: (s) => void (s.detailOpen = false), takesTyped: false },
   { name: "Help's pane", isOpen: (s) => !!s.helpPane, close: (s) => void (s.helpPane = null), takesTyped: false },
 ];

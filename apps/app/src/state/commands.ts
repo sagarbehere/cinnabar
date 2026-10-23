@@ -10,7 +10,7 @@ import { taskOfKey, type createToasts } from '@cinnabar/ui/logic';
 import { StorageWriteError } from '@cinnabar/storage/adapter';
 import type { ComputedRef, ShallowRef } from 'vue';
 import type { ChangeTracker } from '../changes';
-import { runsAtItsTurn } from '../escape';
+import { keyTurn } from '../escape';
 import { commandJob, type CommandJob, type RunHow, type RunRest, type Runner } from '../runner';
 import { listFirst, screenTakes } from '../screen-keys';
 import { onRows, pinTarget, type Target } from '../target';
@@ -44,6 +44,8 @@ export interface CommandDeps {
   download: ((name: string, text: string) => void) | undefined;
   /** [CMD-28] Whether a text field has the focus. */
   textFocused: () => boolean;
+  /** [CMD-28] B-58: types a character into the field a key before it opened, once it has the focus (`type-ahead.ts`). */
+  typeAhead: (text: string) => Promise<void>;
   /** [CMD-50] Whether the side pane shows something. */
   paneShown: () => boolean;
   /** [CMD-51] Closes the screen in the list's place. */
@@ -204,12 +206,15 @@ export function createCommands(d: CommandDeps) {
 
   /**
    * Queues a key press. It is resolved to a command when its turn comes, against the state the
-   * earlier keys left behind (a queued ↓ changes what Enter means).
+   * earlier keys left behind (a queued ↓ changes what Enter means). `text`: the character it types, which goes
+   * into a field a key before it opened ([CMD-28], B-58).
    */
-  function runKey(keys: string): Promise<void> {
+  function runKey(keys: string, text?: string): Promise<void> {
     const quickAtPress = above().quickFocus(); // the quick filter's field as this key was pressed
     return d.enqueue(() => {
-      if (!runsAtItsTurn(state, d.closeScreen, { keys, quickAtPress, quickNow: above().quickFocus() })) return; // [CMD-28] typed for a field that opened first
+      const turn = keyTurn(state, d.closeScreen, { keys, quickAtPress, quickNow: above().quickFocus(), ...(text === undefined ? {} : { text }) });
+      if (turn === 'drop') return undefined;
+      if (turn !== 'run') return d.typeAhead(turn.type); // [CMD-28] typed for a field that opened first
       const target = now(); // ADR 055: a key acts on what the keys and clicks before it left
       const command = d.registry.commandForKeys(keys, context(target), screenTakes(state.screen, keys)); // [CMD-51]
       return command ? runNow(command.id, { target, by: 'key' }) : undefined;

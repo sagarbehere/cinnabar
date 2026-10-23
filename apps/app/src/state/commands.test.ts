@@ -35,6 +35,20 @@ describe('the command runner (ADR 112)', () => {
     expect((await readTask(core, ids[1]!)).parent_id).toBe(ids[2]);
   });
 
+  it('[CMD-28] B-58: characters pressed before the field a key before them opens go into it, in order, and run nothing; on the list they run as before', async () => {
+    const typed: string[] = [];
+    const { store, core, ids } = await inboxSelected(['Plan trip'], { typeAhead: async (text) => void typed.push(text) });
+    const pressed = [store.runKey('Mod+N'), store.runKey('X', 'x'), store.runKey('Shift+B', 'B'), store.runKey('Enter')]; // all queued before the entry row opens
+    await Promise.all(pressed);
+    expect(store.state.entry).not.toBeNull();
+    expect(typed).toEqual(['x', 'B']); // Enter typed early is dropped
+    expect((await readTask(core, ids[0]!)).status).toBe('open'); // X, the completion key, went into the field instead
+    await store.runKey('Escape');
+    await store.runKey('X', 'x');
+    expect(typed).toEqual(['x', 'B']);
+    expect((await readTask(core, ids[0]!)).status).toBe('done');
+  });
+
   it('[CMD-28] a key isn’t a shortcut while a text field has the focus, or while the row editor is open', async () => {
     let focused = false;
     const { store, core, ids } = await inboxSelected(['Plan trip'], { textFocused: () => focused });

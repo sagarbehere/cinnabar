@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
   AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, FatalMessage, WorkingDialog, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, keyOfFor, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, SyncDialog, TaskList, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
-  bindKeys, browserCamera, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, DOWNLOAD_URL_MS, holdScope, holdWhileShown, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, RUN_COMMAND, startTheme,
+  bindKeys, browserCamera, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, holdScope, holdWhileShown, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, RUN_COMMAND, startTheme, typedCharacter, TYPE_AHEAD_WAIT_MS,
 } from '@cinnabar/ui';
 import { BANNER_TEXT, busyShown, deviceLabel, DRAG_KEYS, FATAL_RELOADS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, keyPlatform, platformName, REMOVE_SYNC_QUESTION, UPDATE_READY } from '@cinnabar/core';
 import { FAULT_LOG } from './fault-log';
@@ -19,6 +19,8 @@ import { browserEraseSignal, openStorage, syncAccount } from './storage';
 import { OVERLAYS } from './state/overlays';
 import { createAppStore, type AppStore } from './store';
 import { watchToday } from './today';
+import { download } from './download';
+import { typeAhead, typesAhead } from './type-ahead';
 
 /** [UI-81] The service worker's new versions (`main.ts`); null in the desktop app. */
 const props = defineProps<{ updates: AppUpdates | null }>();
@@ -84,14 +86,22 @@ holdScope(scopes, { layer: 'screen', run: registryKeys((k) => (store.value?.take
 const screenKey = (s: AppStore, keys: string) => () => {
   s.cursorShown(true); // [UI-31] the keyboard is in use: show where the cursor is
   const from = s.state.screen;
-  return s.runKey(keys).then(() => (from !== 'list' && s.state.screen === 'list' ? focusList() : undefined));
+  return s.runKey(keys, typed ?? undefined).then(() => (from !== 'list' && s.state.screen === 'list' ? focusList() : undefined));
 };
+/** [CMD-28] B-58: the character the press being handled types on the list or the page (`typesAhead`): a field opened before its turn takes it. */
+let typed: string | null = null;
 
 /** The one key listener (ADR 102): the press in the registry's notation, offered to the scopes. */
 function onKey(e: KeyboardEvent) {
   if (e.defaultPrevented || problems.value.fatal) return; // the control with the focus used it (the editor's Esc, a calendar's keys); [UI-73] the message is all there is
   const keys = keyString(e, platform);
-  if (keys && scopes.dispatch(keys, { inField: isTextField(e.target as Element | null) }) === 'ran') e.preventDefault();
+  const inField = isTextField(e.target as Element | null);
+  typed = !inField && typesAhead(e.target) ? typedCharacter(e) : null; // a field's letters and a button's Space stay theirs
+  const outcome = keys ? scopes.dispatch(keys, { inField }) : 'none';
+  // [CMD-28] B-58: a character no scope ran (none takes it, or a field's scope holds the keys before it has the focus) waits its turn for that field
+  if (outcome !== 'ran' && keys && typed && store.value) store.value.runKey(keys, typed).catch((error: unknown) => store.value?.showProblem(error, 'A key')); // [UI-73] as the scopes report a key's work (R-121)
+  if (outcome === 'ran' || typed) e.preventDefault();
+  typed = null;
 }
 
 onMounted(async () => {
@@ -109,7 +119,7 @@ onMounted(async () => {
       updates: props.updates, // [UI-81]
       keeping: isTauri || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions, browserHost({ standalone: (navigator as { standalone?: boolean }).standalone }, window, { platform: thisPlatform, userAgent })), // [UI-40] ADR 148, ADR 168
       storage: opened.adapter, localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, download, onFault,
-      textFocused: () => isTextField(document.activeElement), timings: devTimings(), watchDay: (newDay) => watchToday(clock, newDay), exposeQueue: exposeQueueHold,
+      textFocused: () => isTextField(document.activeElement), typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), timings: devTimings(), watchDay: (newDay) => watchToday(clock, newDay), exposeQueue: exposeQueueHold,
     });
     await opened.keep(); // ADR 083: the account is set up (seeded if new), so this device keeps it
     exposeStore(store.value);
@@ -143,16 +153,6 @@ watch(
 watch(() => store.value?.state.screen, async (screen) => {
   if (screen === 'trash') await focusList();
 });
-
-/** Saves text as a file through the browser (the Tauri webview downloads it too). */
-function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: name });
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_URL_MS);
-}
 
 async function closeScreen() {
   await store.value?.closeScreen(); // queued (ADR 127): the list takes the keys once it is back

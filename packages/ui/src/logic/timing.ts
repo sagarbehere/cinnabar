@@ -104,3 +104,6 @@ export function createTodayTick(o: { timers: Timers; day: () => string; changed:
 export const ERASE_WAIT_MS = 10_000;
 /** [CMD-53] …and the first wait before trying a still-held file again; each later one doubles. */
 export const ERASE_RETRY_MS = 50;
+
+/** [CMD-28] B-58 (D63): how long a character typed for a field a key before it opens waits for that field to take the focus. */
+export const TYPE_AHEAD_WAIT_MS = 500;

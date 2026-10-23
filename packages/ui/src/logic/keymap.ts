@@ -35,6 +35,13 @@ export function keyString(e: KeyPress, platform: KeyPlatform): string | null {
   return [...parts, key].join('+');
 }
 
+/**
+ * [CMD-28] B-58 (D63): the character a press types, when it types one into a field: one character, with no Mod, Ctrl
+ * or Alt (Shift makes it a capital or a sign); else null (Enter, an arrow, a shortcut with a modifier, a composition).
+ */
+export const typedCharacter = (e: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey' | 'isComposing'>): string | null =>
+  [...e.key].length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey && !e.isComposing ? e.key : null;
+
 const TEXT_FIELD_TAGS = ['INPUT', 'TEXTAREA', 'SELECT'];
 
 /**

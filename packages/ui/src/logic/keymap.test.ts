@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { effectScope, nextTick, ref } from 'vue';
 import { ENTRY_ROW_KEYS } from '@cinnabar/core';
-import { bindKeys, createKeyScopes, everyKey, holdScope, holdWhileShown, isTextField, keepsKeys, keyString, type DeclaredKeys, type KeyLayer, type KeyPress, type KeyScope } from './keymap';
+import { bindKeys, createKeyScopes, everyKey, holdScope, holdWhileShown, isTextField, keepsKeys, keyString, typedCharacter, type DeclaredKeys, type KeyLayer, type KeyPress, type KeyScope } from './keymap';
 
 const press = (key: string, mods: Partial<KeyPress> = {}): KeyPress => ({ key, code: '', metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...mods });
 
@@ -160,6 +160,17 @@ describe('[CMD-28] a text field, where typing isn’t a shortcut (ADR 102 decisi
   it('is not a button, a list, any other element, or nothing', () => {
     for (const tagName of ['BUTTON', 'DIV', 'UL', 'BODY', 'A']) expect(isTextField({ tagName, isContentEditable: false }), tagName).toBe(false);
     expect(isTextField(null)).toBe(false);
+  });
+});
+
+describe('[CMD-28] the character a press types, carried into a field that opens after it (B-58)', () => {
+  const typed = (key: string, mods: Partial<KeyboardEvent> = {}) => typedCharacter({ key, metaKey: false, ctrlKey: false, altKey: false, isComposing: false, ...mods });
+
+  it('[CMD-28] a letter, a capital, a digit, a space, a sign or an emoji is a character; a key with Mod, Ctrl or Alt, a named key or a composition is not', () => {
+    expect(['b', 'B', '7', ' ', '#', 'é', '🍎'].map((k) => typed(k))).toEqual(['b', 'B', '7', ' ', '#', 'é', '🍎']);
+    expect([typed('n', { metaKey: true }), typed('n', { ctrlKey: true }), typed('n', { altKey: true })]).toEqual([null, null, null]);
+    expect(['Enter', 'Tab', 'ArrowDown', 'Backspace', 'Escape'].map((k) => typed(k))).toEqual([null, null, null, null, null]);
+    expect(typed('a', { isComposing: true })).toBeNull();
   });
 });
 
