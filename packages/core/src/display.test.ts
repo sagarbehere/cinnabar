@@ -23,6 +23,38 @@ async function setup() {
 }
 
 describe('hierarchy display', () => {
+  it('[TREE-08] B-51: a matching task in a parent loop (no ancestors) is still laid out, and nothing it points at is pulled in', async () => {
+    const t = createTestCore();
+    const at = (n: string) => t.storage.idFromString(`display ${n}`);
+    await writtenElsewhere(t, [
+      { table: 'task', id: at('x'), values: { title: 'x', status: 'open', order_key: 'a0', parent_id: at('y'), do_date: FIXTURE_TODAY } },
+      { table: 'task', id: at('y'), values: { title: 'y', status: 'open', order_key: 'a1', parent_id: at('x') } },
+    ]);
+    const schema = await t.schema();
+    const r = parseFilter('do <= today', schema.filter);
+    if (!r.ok) throw new Error(r.error.message);
+    const rows = await queryOutlineMarked(t.ctx, schema, r.filter);
+    expect(rows.map((x) => [x.id, x.matched, x.ancestor_ids])).toEqual([[at('x'), true, undefined]]);
+    expect((await displayOutline(t.ctx, schema, r.filter, 'context')).items.map((i) => i.id)).toEqual([at('x')]);
+  });
+
+  it('[UI-17] [VIEW-18] B-51: a lingering task that no longer matches keeps its place in a view grouped by date and sorted by a field', async () => {
+    const { t, schema } = await setup();
+    const tasks = await queryTasks(t.ctx, schema);
+    const id = (title: string) => tasks.find((r) => r.title === title)!.id;
+    const r = parseFilter('open & do >= 2026-09-01', schema.filter);
+    if (!r.ok) throw new Error(r.error.message);
+    const later = id('Later');
+    const o = await displayOutline(t.ctx, schema, r.filter, 'context', {
+      groupField: 'do_date', sort: { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] },
+      lingering: new Set([id('Vue wrapper')]), lingeringGroups: new Map([[id('Vue wrapper'), FIXTURE_TODAY]]),
+    });
+    const vue = o.items.find((i) => i.id === id('Vue wrapper'));
+    expect(vue).toMatchObject({ groupValue: FIXTURE_TODAY });
+    expect(o.items.some((i) => i.id === later)).toBe(true);
+    expect(o.count).toBe(4); // Raw SQL WHERE, Relay, Later, Call electrician; not the lingering one
+  });
+
   it('[UI-17] [FILT-14] B-51: the outline query returns the matches, the kept (lingering) tasks and their ancestors, and nothing else', async () => {
     const { t, schema, filter } = await setup();
     const tasks = await queryTasks(t.ctx, schema);

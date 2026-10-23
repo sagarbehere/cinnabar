@@ -128,7 +128,7 @@ function layoutOutline(
   return { items, count: matches.filter((m) => !lingering.has(m.id)).length };
 }
 
-/** Lays out a view from one query over all tasks: its matches and the ancestors context mode needs. */
+/** Lays out a view from one query: its matches, its lingering tasks and the ancestors context mode needs (B-51: only those leave the database). */
 export async function displayOutline(ctx: CoreContext, schema: Schema, filter: Filter, mode: 'context' | 'flat', options: LayoutOptions = {}): Promise<Outline> {
   const sortFields = options.sort?.kind === 'fields' ? options.sort.fields.map((f) => f.field) : [];
   const lingering = options.lingering ?? new Set<string>();
