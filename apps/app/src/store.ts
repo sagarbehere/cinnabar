@@ -8,7 +8,7 @@ import {
   type ThemePreference,
 } from '@cinnabar/ui/logic';
 import { computed, readonly, shallowRef } from 'vue';
-import { trackChanges } from './changes';
+import { trackChanges, type ChangeTracker } from './changes';
 import { tagList } from './state/tag-list';
 import { dragControls, dragView as drawDrag, type DragDeps } from './drag';
 import { logRaw, problemReporter } from './errors';
@@ -108,7 +108,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- the list, the Trash, the sidebar (`state/loading.ts`, `state/screens.ts`, `state/chrome.ts`)
 
-  const { justShifted, shownFilter, listRows, navigable, loadOutline, setExpanded, loadRows, rowData, refresh, onRefresh } = createLoading({
+  const { justShifted, shownFilter, listRows, navigable, loadOutline, setExpanded, loadRows, rowData, refresh, showList, countViews, onRefresh } = createLoading({
     state, core, schema, view, clock: o.clock, localState: o.localState,
   });
   const tagNames = computed(() => state.tags.map((u) => u.tag));
@@ -229,12 +229,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- start-up: the queue's first job (ADR 159 decision 4)
 
-  const started = enqueueOrThrow(async () => {
-    if (o.newAccount) await seedNewAccount(core); // ADR 083: seeds only a new account
-    changes.start((l) => o.storage.onChange(l)); // after start's own writes; ADR 181: the repairs as the job after this one, the list shown first
-    await keeping.start(); // [UI-40] a joined account's note, and what the browser says
-    await refresh();
-  }, 'Open the account');
+  const started = enqueueOrThrow(startJob(o, { core, post, changes, keeping, showList, countViews }), 'Open the account');
   followDevice(o, { core, state, post }); // ADR 167: its name and theme as another window gives them; sync's own module follows its value
   o.watchDay(() => post(refresh, 'Show the new day')); // [DATA-03] ADR 073: a new day refreshes everything that depends on it
   o.exposeQueue?.(post);
@@ -261,6 +256,19 @@ export async function createAppStore(o: AppOptions) {
 }
 
 export type AppStore = Awaited<ReturnType<typeof createAppStore>>;
+
+/** ADR 159 decision 4: the queue's first job; ADR 181: it shows the list, and the counts, then the repairs, are the jobs after it. */
+function startJob(o: Pick<AppOptions, 'newAccount' | 'storage'>, d: Pick<SectionDeps, 'core' | 'post'> & {
+  changes: ChangeTracker; keeping: { start: () => Promise<void> }; showList: () => Promise<void>; countViews: () => Promise<void>;
+}) {
+  return async () => {
+    if (o.newAccount) await seedNewAccount(d.core); // ADR 083: seeds only a new account
+    d.post(d.countViews, 'Count the views'); // ADR 181 decision 4: the page draws when this job ends, so the counts come next
+    d.changes.start((l) => o.storage.onChange(l)); // after start's own writes; ADR 181: the repairs after the counts, the list shown first
+    await d.keeping.start(); // [UI-40] a joined account's note, and what the browser says
+    await d.showList();
+  };
+}
 
 /** ADR 167: this device's name and theme, as another window (or this one) kept them, followed in a job; writes nothing. */
 function followDevice(o: Pick<AppOptions, 'localState' | 'theme'>, d: Pick<SectionDeps, 'core' | 'post'> & { state: AppState }) {

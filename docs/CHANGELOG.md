@@ -126,6 +126,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- With 10,000 tasks the list appears about 0.08 s sooner again at start (in about 0.4 s in Chrome on a Mac), the sidebar's counts just after it (ADR 181 decision 4).
 - With 10,000 tasks the list appears about 0.15 s sooner at start, and after each change the list is redrawn before the sidebar's counts (ADR 181).
 - With 10,000 tasks a view opens in about 0.1–0.17 s and completing a task takes about 0.05 s (ADR 179).
 - With many tasks the web app is fast again: on a Mac with 10,000 tasks a view opens in 0.1–0.4 s instead of 1.5–6 s, completing a task takes under 0.1 s instead of 2 s, and in Chrome the app starts in under a second instead of 11 (ADR 178).

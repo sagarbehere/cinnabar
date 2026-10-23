@@ -35,6 +35,15 @@ describe('the list first (ADR 181)', () => {
     expect(counts).toBeGreaterThan(outline); // and before the counts'
   });
 
+  it('[VIEW-15] [UI-04] the start counts the views in the job after it: the page, drawn when the start ends, waits for no count (ADR 181 decision 4)', async () => {
+    const { store } = await createTestStore({ answersLater: true }); // as Evolu's worker answers: the next job can't end within the start's
+    expect(store.state.views.length).toBeGreaterThan(0);
+    expect(store.state.counts).toEqual({});
+    expect(store.header.value?.subtitle).toMatch(/· 0 tasks$/); // the list's own count meanwhile
+    await store.idle();
+    expect(Object.keys(store.state.counts).length).toBeGreaterThan(0);
+  });
+
   it('[TREE-09] the start\'s repairs still say what they repaired, in the job after it (review F6 of b574631)', async () => {
     const core = createTestCore(); // no store listens to it: its loop waits for a start
     await seedFixture(core.storage);

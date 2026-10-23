@@ -153,8 +153,8 @@ export function createLoading(d: LoadingDeps) {
   const steps: (() => Promise<void> | void)[] = [];
   const onRefresh: OnRefresh = (step) => void steps.push(step);
 
-  /** ADR 057: the one refresh. Always inside a job (ADR 159), so none runs beside another. */
-  async function refresh(): Promise<void> {
+  /** The refresh but its counts: what the list and the modules above show. The start's job (ADR 181 decision 4). */
+  async function showList(): Promise<void> {
     state.today = d.clock.today();
     d.schema.value = await loadSchema(d.core);
     state.views = await loadViews(d.core);
@@ -162,10 +162,21 @@ export function createLoading(d: LoadingDeps) {
     await settleView();
     await outline.loadOutline();
     await reloadRows();
-    // ADR 181: after the list, so it is drawn first; every view's count: the sidebar shows some ([VIEW-15]), the header any ([UI-04], R-12)
-    state.counts = await viewCounts(d.core, d.schema.value, state.views);
     for (const step of steps) await step();
   }
 
-  return { ...outline, ...rows, refresh, onRefresh };
+  /** Every view's count: the sidebar shows some ([VIEW-15]), the header any ([UI-04], R-12). */
+  async function countViews(): Promise<void> {
+    const s = d.schema.value;
+    if (!s) return; // the start failed: no views to count
+    state.counts = await viewCounts(d.core, s, state.views);
+  }
+
+  /** ADR 057: the one refresh. Always inside a job (ADR 159), so none runs beside another. */
+  async function refresh(): Promise<void> {
+    await showList();
+    await countViews(); // ADR 181: after the list, so it is drawn first
+  }
+
+  return { ...outline, ...rows, refresh, showList, countViews, onRefresh };
 }

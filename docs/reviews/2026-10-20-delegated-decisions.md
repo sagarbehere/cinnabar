@@ -314,3 +314,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** the start at 10,000 tasks spends about 240 ms on repairs and 107 ms on the sidebar's counts before it draws the list. Move them after it, or make them cheaper?
 - **Picked:** after it: the repairs as the job right after the start, the counts last in each refresh.
 - **Why:** both are correct one step later (every reader tolerates what a repair fixes, §4 rule 3; the numbers lag by about 0.1 s), it is two lines in two owners, and making the repairs cheaper is a separate question for each repair.
+
+## D49. ADR 181 decision 4: the start's counts
+
+- **Question:** after ADR 181 the start job still counts every view (80–100 ms at 10,000 tasks) before the page can draw the list. Leave the counts in the start, make them cheaper, or move them out?
+- **Picked:** out: the start job shows the list (the refresh without its counts), and the counts are the next job, queued before the repairs; every later refresh keeps them last in its own job.
+- **Why:** the page draws only when the start job ends, so this is the only way the counts stop delaying the first row; queued before the repairs, the numbers still follow the list by about 0.1 s; making `viewCounts` cheaper helps every refresh too, but is a separate question (it reads the whole `tasks_v` and one sum per view).

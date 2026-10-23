@@ -22,10 +22,11 @@ Neither has to come first. The repairs exist because sync and imports can store 
 2. **A refresh lays out the view and loads its rows before it counts the views.** The counts follow in the same job, so no key runs between them; the sidebar's and the header's numbers show about 0.1 s after the list at 10,000 tasks.
 
 3. **The benchmark times the start to the first row**, from the page (a `MutationObserver`), and to the queue's settling; the first within 1 s, the second within 2 s, on an M-series Mac.
+4. **The start counts the views in a job of its own** ('Count the views'), queued before the repairs (amended 2026-10-23, D49). The page is drawn only once the start job ends, so the counts inside it (80–100 ms at 10,000 tasks) were time before the first row; a refresh after the start still counts last in its own job (decision 2). Until that job ends the sidebar shows no numbers and the header the list's own count ([UI-04]'s fallback for a view without one).
 
 ## Where this lives
 
-`apps/app/src/store.ts` (the start job), `apps/app/src/changes.ts` (`start`: the change signal heard, and the repairs queued as the next job), `apps/app/src/state/loading.ts` (`refresh`'s order); a store test of the order (the rows before the repairs and the counts); ADR 178's benchmark times the start.
+`apps/app/src/store.ts` (the start job), `apps/app/src/changes.ts` (`start`: the change signal heard, and the repairs queued as the next job), `apps/app/src/state/loading.ts` (`refresh`'s order; `showList` and `countViews`, its halves, for the start); a store test of the order (the rows before the repairs and the counts); ADR 178's benchmark times the start.
 
 ## Sync impact
 
@@ -34,6 +35,7 @@ None: the same repairs, written the same way, one job later; nothing else writes
 ## Consequences
 
 - Measured (ADR 178's benchmark, which now times the first row from the page, since Playwright's own check waits for a free main thread): the first row at start 638 → 500 ms in Chromium at 10,000 tasks; the queue settles at about 830 ms either way. The page draws only when the start job has ended, so decision 2 helps every later refresh (about 100 ms sooner after a change), not the start.
+- Measured after decision 4 (2026-10-23, two runs): the first row 486 → 403–409 ms in Chromium; the queue settles at about 830 ms as before. Of the rest, about 0.25 s is the page and Evolu opening, the schema's first read about 0.1 s, the first view's outline and rows about 0.2 s.
 - A repair that fails at start is reported as any job's failure ([UI-73]'s banner or a toast), and the account opens: before, the start failed with "couldn't open".
 - `startAccount` (seed, then repair, at once) stays for tests and tools that open an account in one call; the store calls the halves.
 - For a moment the sidebar's and the header's numbers are the previous refresh's, and a stored problem a repair fixes shows as it is stored (as on any device before its next start).
