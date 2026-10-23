@@ -38,7 +38,7 @@ import { createUpdates } from './state/updates';
 import { createKeeping } from './state/keeping';
 import { createSync, type SyncAccount } from './state/sync';
 import { createErase } from './state/erase';
-import { createPhoneStack } from './state/phone-stack';
+import { createPhoneStack, viewsOnTop } from './state/phone-stack';
 import type { Arrangement } from './arrangement';
 
 export interface AppOptions {
@@ -202,10 +202,10 @@ export async function createAppStore(o: AppOptions) {
     ...paneActions,
     openPalette: () => openPicker('palette', t),
     // [UI-74] the list on screen; a Settings list's move is returned, so the queue waits and reports an error
-    moveSelection: (delta, extend) => (state.screen === 'trash' ? moveInTrash(delta) : state.screen === 'settings' ? settings.cursors[state.settings.section]?.(delta) : moveSelection(delta, extend)),
+    moveSelection: (delta, extend) => (state.screen === 'trash' ? moveInTrash(delta) : state.screen === 'settings' ? settings.cursors[state.settings.section]?.(delta) : viewsOnTop(state, paneShown) ? undefined : moveSelection(delta, extend)), // [UI-83] not on a list not shown
     // [CMD-24] [CMD-28] Esc: the innermost thing open, else the selection (escape.ts)
     closeDetail: () => closeInnermost(state, closeScreen),
-    selectAll,
+    selectAll: () => (viewsOnTop(state, paneShown) ? undefined : selectAll()),
     openQuickFilter,
     setExpanded: (expanded) => (t.active ? setExpanded(taskOfKey(t.active), expanded) : undefined),
     startRename: () => rowEditor.startRename(t.selection[0] ?? null), // [UI-69]

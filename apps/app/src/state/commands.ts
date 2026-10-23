@@ -11,6 +11,7 @@ import { StorageWriteError } from '@cinnabar/storage/adapter';
 import type { ComputedRef, ShallowRef } from 'vue';
 import type { ChangeTracker } from '../changes';
 import { keyTurn } from '../escape';
+import { viewsOnTop } from './phone-stack';
 import { commandJob, type CommandJob, type RunHow, type RunRest, type Runner } from '../runner';
 import { listFirst, screenTakes } from '../screen-keys';
 import { onRows, pinTarget, type Target } from '../target';
@@ -112,7 +113,8 @@ function targets(d: CommandDeps, above: Above) {
       syncPaused: state.sync.paused, // [UI-78]
       ...(state.keep ? { keepData: state.keep } : {}), // [UI-40]
       ...(state.update ? { update: state.update } : {}), // [UI-81]
-      list: state.screen === 'list' || state.screen === 'trash' || (state.screen === 'settings' && above().settingsList()), // [UI-74] [CMD-51]
+      // [UI-74] [CMD-51] [UI-83] none on the phone's views screen, where the list isn't shown (review F1 of d8a7841)
+      list: (state.screen === 'list' && !viewsOnTop(state, d.paneShown)) || state.screen === 'trash' || (state.screen === 'settings' && above().settingsList()),
       ...(t.trash ? { trash: t.trash } : {}), // [CMD-32]
       ui: above().ui(t),
       device: above().device,

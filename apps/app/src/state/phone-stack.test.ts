@@ -59,6 +59,9 @@ describe('the phone’s stack (ADR 172)', () => {
     expect(store.state.selection.length).toBeGreaterThan(0);
     await store.run('view.showViews');
     expect(store.state.selection).toEqual([]);
+    for (const keys of ['Mod+A', 'ArrowDown', 'J', 'Shift+ArrowDown']) await store.runKey(keys); // the list's keys, from the views screen
+    await store.run('selection.all'); // and the palette's
+    expect(store.state.selection).toEqual([]); // nothing selected on a list not shown
     await store.run('tag.show', { tag: 'travel' });
     expect(store.phoneTop.value).toBe('main');
     await store.run('view.showViews');

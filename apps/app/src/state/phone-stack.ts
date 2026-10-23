@@ -5,6 +5,10 @@ import { computed, watch } from 'vue';
 import type { Arrangement } from '../arrangement';
 import type { AppState } from './app-state';
 
+/** [UI-83] Whether the phone's views screen is on top, the list under it not shown: nothing of the list's acts then (review F1 of d8a7841). */
+export const viewsOnTop = (state: Pick<AppState, 'phone' | 'screen' | 'phoneBase'>, paneShown: () => boolean): boolean =>
+  state.phone && state.screen === 'list' && state.phoneBase === 'views' && !paneShown();
+
 export function createPhoneStack(d: { state: AppState; toList: () => void; arrangement: Pick<Arrangement, 'follow'>; /** The side pane's owner (`panes.ts`, R-69): a task's, several, or Help's. */ paneShown: () => boolean }) {
   const { state } = d;
 
@@ -20,9 +24,8 @@ export function createPhoneStack(d: { state: AppState; toList: () => void; arran
   /** The one screen on top: one in the list's place, else the side pane's (a task's, several, Help's), else the base. */
   const phoneTop = computed((): 'views' | 'main' | 'detail' | null => {
     if (!state.phone) return null;
-    if (state.screen !== 'list') return 'main';
-    if (d.paneShown()) return 'detail';
-    return state.phoneBase === 'views' ? 'views' : 'main';
+    if (viewsOnTop(state, d.paneShown)) return 'views';
+    return state.screen === 'list' && d.paneShown() ? 'detail' : 'main';
   });
 
   // The list comes forward over the views screen whenever something of its own opens, whatever opened it (a command
