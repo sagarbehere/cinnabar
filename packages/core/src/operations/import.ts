@@ -52,6 +52,16 @@ function exportFile(text: string): ExportFile {
   return data as ExportFile;
 }
 
+/** [EXP-10] The file's tasks not deleted, as [EXP-06] counts them; none when it isn't an export this version reads. */
+export function fileTaskCount(text: string): number | undefined {
+  try {
+    return live('task', exportFile(text).tables.task);
+  } catch (e) {
+    if (e instanceof CoreError) return undefined; // [EXP-08] the import refuses it at once, saying why
+    throw e;
+  }
+}
+
 /** The rows of `table` this account already has with these ids, by id. */
 const existingRows = async (ctx: CoreContext, table: TableName, ids: readonly string[]): Promise<Map<string, Row>> =>
   new Map((await rowsWithIds(ctx, table, ids)).map((r) => [String(r.id), r]));

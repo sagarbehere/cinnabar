@@ -178,11 +178,12 @@
 | [174](174-the-phones-tests.md) | The phone's tests: a phone project for the tagged tests, phone-width snapshots, checks by hand at the exit | accepted |
 | [175](175-the-pages-lifecycle.md) | The page's lifecycle: what is typed survives the app being hidden or closed | accepted; amended by 177 |
 | [176](176-erasing-this-devices-data.md) | Erasing this device's data: Settings → Data starts this device over with a fresh, empty account | accepted |
-| [177](177-a-slow-job-holds-the-queue.md) | A slow job holds the queue: no watchdog releases it, and slowness is never a storage fault | accepted |
+| [177](177-a-slow-job-holds-the-queue.md) | A slow job holds the queue: no watchdog releases it, and slowness is never a storage fault | accepted; amended by 182 |
 | [178](178-indexes-on-evolu-and-a-browser-benchmark.md) | Indexes on Evolu by id, one index list for both adapters, and a benchmark in the browser | accepted; amended by 181 |
 | [179](179-tasks-v-for-known-tasks-and-one-pass-grouping.md) | `tasks_v` for known tasks is built from their own branches, and lists are grouped in one pass | accepted |
 | [180](180-a-new-row-writes-no-empty-content.md) | A row this device creates writes no empty content column; its lifecycle columns are always written | proposed; not to be built (by owner, measured too small a gain) |
 | [181](181-the-list-first-at-start-and-on-refresh.md) | The list first: the start repairs after the first view, and a refresh counts after the rows | accepted |
+| [182](182-a-long-command-says-what-it-does.md) | A long command says what it does: "Importing N tasks…" while an import runs | accepted |
 
 ## Rules
 

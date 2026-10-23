@@ -31,12 +31,11 @@
     "packages/storage/src/sqlite-adapter.ts": 1
   },
   "stylelint/declaration-property-unit-allowed-list": {
-    "packages/ui/src/components/AddDeviceDialog.vue": 3,
+    "packages/ui/src/components/AddDeviceDialog.vue": 2,
     "packages/ui/src/components/Checkbox.vue": 2,
     "packages/ui/src/components/Chip.vue": 1,
     "packages/ui/src/components/Combobox.vue": 4,
     "packages/ui/src/components/ConditionRow.vue": 1,
-    "packages/ui/src/components/ConfirmDialog.vue": 1,
     "packages/ui/src/components/ContextMenu.vue": 3,
     "packages/ui/src/components/DatePicker.vue": 3,
     "packages/ui/src/components/DisclosureChevron.vue": 2,
@@ -56,7 +55,7 @@
     "packages/ui/src/components/Sidebar.vue": 3,
     "packages/ui/src/components/SidebarLink.vue": 3,
     "packages/ui/src/components/Switch.vue": 4,
-    "packages/ui/src/components/SyncDialog.vue": 2,
+    "packages/ui/src/components/SyncDialog.vue": 1,
     "packages/ui/src/components/SyncDot.vue": 2,
     "packages/ui/src/components/TagSettings.vue": 1,
     "packages/ui/src/components/TaskList.vue": 6,

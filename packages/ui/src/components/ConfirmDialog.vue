@@ -90,7 +90,7 @@ useKeymap({
   top: 22vh;
   left: 50%;
   transform: translateX(-50%);
-  width: min(440px, 92vw);
+  width: min(var(--dialog-w), 92vw);
   padding: 20px;
 }
 

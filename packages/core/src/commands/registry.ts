@@ -189,6 +189,8 @@ export interface Command<Args = undefined> {
   screen?: 'stays' | 'goes';
   /** [UI-46] Whether a task it edits lingers when it stops matching the view (ADR 064); every `task.*` command declares it. */
   lingers?: boolean | ((args: Args) => boolean);
+  /** [EXP-10] ADR 182: what a dialog says while it runs, from its arguments: a command slow enough that a person must see it started (an import). */
+  working?: (args: Args) => string;
   /** It deletes something (ADR 104): a control that runs it looks destructive (`CommandButton`, `ConfirmButton`). */
   danger?: true;
   /** Property syntax, not a method's: a method's parameters are checked both ways, so `add` couldn't hold `args` to `CommandArgs` (ADR 138, review F3). */
@@ -244,6 +246,11 @@ export class CommandRegistry {
   /** [ADR 104] Whether a command destroys something, so its control looks so (`danger`). */
   dangerOf(id: string): boolean {
     return this.commands.get(id)?.danger === true;
+  }
+
+  /** [EXP-10] ADR 182: what a dialog says while this command runs with these arguments; none for a command that declares nothing. */
+  workingText<K extends CommandId>(id: K, ...[args]: ArgsOf<K>): string | undefined {
+    return this.commands.get(id)?.working?.(args);
   }
 
   /** [CMD-03] What the palette offers right now. */

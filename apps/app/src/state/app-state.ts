@@ -101,6 +101,8 @@ export function createAppState(o: AppStateStart) {
     toast: null as ToastState | null,
     /** [UI-92] ADR 177: whether the queue's job in its turn is slow (the runner's `busy`). */
     busy: 'idle' as BusyState,
+    /** [EXP-10] ADR 182: what the job in its turn says it is doing (an import's "Importing 42 tasks…"), while it runs. */
+    working: null as string | null,
     collapsed: new Set<string>(o.collapsed),
     lingering: new Map<string, Linger>(),
     /**

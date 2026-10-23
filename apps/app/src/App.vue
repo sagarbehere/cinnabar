@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, keyOfFor, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, SyncDialog, TaskList, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
+  AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, WorkingDialog, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, keyOfFor, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, SyncDialog, TaskList, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
   bindKeys, browserCamera, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, DOWNLOAD_URL_MS, holdScope, holdWhileShown, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, RUN_COMMAND, startTheme,
 } from '@cinnabar/ui';
 import { BANNER_TEXT, BUSY_TEXT, deviceLabel, DRAG_KEYS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, keyPlatform, platformName, REMOVE_SYNC_QUESTION, UPDATE_READY } from '@cinnabar/core';
@@ -446,11 +446,13 @@ async function stopDrag(drop: boolean): Promise<void> {
     @copy="store!.sync.actions.copyPhrase()"
   />
   <DragOverlay v-if="store?.dragView.value" :ghost="store.dragView.value.ghost" :callout="store.dragView.value.callout" :hint="store.dragView.value.hint" />
+  <!-- [EXP-10] ADR 182: a long command says what it does; it takes "Working…"'s place, and adds its 30 s words. -->
+  <WorkingDialog v-if="store?.state.working" :text="store.state.working" :long="store.state.busy === 'long' ? BUSY_TEXT.long : undefined" />
   <Toast
     v-if="store"
     :message="store.state.toast?.message"
     :undo-version="store.state.toast?.undoVersion"
-    :busy="store.state.busy === 'idle' ? undefined : BUSY_TEXT[store.state.busy]"
+    :busy="store.state.busy === 'idle' || store.state.working ? undefined : BUSY_TEXT[store.state.busy]"
     @hold="store.toastHold"
   />
 </template>

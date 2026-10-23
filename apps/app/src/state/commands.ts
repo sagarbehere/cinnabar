@@ -167,6 +167,7 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext, above: 
     if (listFirst(state.screen, d.registry.get(id), how.by ?? 'control')) d.closeScreen(); // [CMD-51] a command for the list shows it first
     const matchedBefore = d.lingering.lingers(id, args) ? d.lingering.matchedInView() : [];
     const viewBefore = state.viewId;
+    state.working = d.registry.workingText(id, ...([args] as ArgsOf<K>)) ?? null; // [EXP-10] ADR 182: from its turn until it ends
     try {
       const before = d.undo.version; // not nextUndo: two commands in a row can share a label
       const events = await d.registry.run(id, context(target), ...([args] as ArgsOf<K>)); // `how.args` is typed by `RunHow<K>`, which TypeScript can't relate to `ArgsOf<K>`
@@ -180,6 +181,8 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext, above: 
     } catch (e) {
       if (how.rethrow || e instanceof StorageWriteError) throw e; // [UI-73] storage's failure is the queue's banner, not a toast (Q72)
       d.toasts.show(d.problemOf(e, id)); // [UI-73]
+    } finally {
+      state.working = null;
     }
   }
   return { runNow };

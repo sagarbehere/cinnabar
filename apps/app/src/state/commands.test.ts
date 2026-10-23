@@ -130,6 +130,26 @@ describe('the command runner (ADR 112)', () => {
     expect(store.state.toast?.message).toMatch(/^Merged: 1 added/);
   });
 
+  it('[EXP-10] an import says what it does from its turn until it ends; another command says nothing (ADR 182)', async () => {
+    const files: string[] = [];
+    const { store: source } = await inboxSelected(['Book train', 'Pack'], { download: (_, text) => void files.push(text) });
+    await source.run('data.export');
+    const seen: (string | null)[] = [];
+    let working = (): string | null => null; // the store's, once it is built
+    const { store } = await inboxSelected(['Plan trip'], { onStorage: () => void seen.push(working()) });
+    working = () => store.state.working;
+    seen.length = 0;
+    await store.run('data.import', { text: files[0]!, mode: 'merge' });
+    expect(seen).toContain('Importing 2 tasks…'); // while its reads and writes ran
+    expect(store.state.working).toBeNull();
+    await store.run('data.import', { text: 'not an export', mode: 'merge' }); // refused: the dialog still goes
+    expect(store.state.working).toBeNull();
+    seen.length = 0;
+    await store.run('task.toggleComplete');
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((w) => w === null)).toBe(true);
+  });
+
   it('[CMD-19] [CMD-27] a new task is selected, a collapsed parent opens to show it; one typed in the entry row isn’t selected', async () => {
     const { store, ids } = await inboxSelected(['Plan trip', 'Call mum']);
     await store.run('task.newSubtask', { title: 'Book train' });

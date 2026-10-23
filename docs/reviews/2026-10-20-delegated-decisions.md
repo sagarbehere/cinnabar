@@ -320,3 +320,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** after ADR 181 the start job still counts every view (80–100 ms at 10,000 tasks) before the page can draw the list. Leave the counts in the start, make them cheaper, or move them out?
 - **Picked:** out: the start job shows the list (the refresh without its counts), and the counts are the next job, queued before the repairs; every later refresh keeps them last in its own job.
 - **Why:** the page draws only when the start job ends, so this is the only way the counts stop delaying the first row; queued before the repairs, the numbers still follow the list by about 0.1 s; making `viewCounts` cheaper helps every refresh too, but is a separate question (it reads the whole `tasks_v` and one sum per view).
+
+## D50. ADR 182: what an import shows while it runs (B-49)
+
+- **Question:** the owner asked for "Importing N tasks…" in a dialog until the import ends, keys held behind it (B-49). Open: where N comes from when command events arrive only at a command's end, when the dialog appears, what a press behind it does, and how it meets [UI-92]'s "Working…".
+- **Picked:** a command declares `working(args)` (as it declares `lingers(args)`), and the job that runs it shows the dialog from its turn; the count from the import's own reading of the file; no buttons and no keys, a press on the backdrop does nothing; "Working…" hidden meanwhile, its 30 s words in the dialog.
+- **Why:** the job is the one place every path (control, key, palette) runs a command, and its turn is when the import starts; reading the file once more costs a few per cent of the import; a press that went through would run after the import on a list it changed; two indicators for one wait say the same thing twice.

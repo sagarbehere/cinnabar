@@ -9,7 +9,7 @@ import { pickerOpen } from './support/entry';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 import { row } from './support/rows';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
-import { settings, toast, viewEditor } from './support/landmarks';
+import { settings, toast, viewEditor, workingDialog } from './support/landmarks';
 
 /** Settings → Properties, after deleting Estimate (whose key then stays in any view that used it). */
 async function propertiesWithoutEstimate(page: Page) {
@@ -253,7 +253,7 @@ test.describe('settings', () => {
     expect(file.suggestedFilename()).toBe(`${APP_DISPLAY_NAME.toLowerCase().replace(/\s+/g, '-')}-export-${FIXTURE_TODAY}.json`);
   });
 
-  test('[EXP-06] [EXP-07] importing into an empty account says how many tasks, views and properties came in; Undo takes them out', async ({ app: page, browser }) => {
+  test('[EXP-06] [EXP-07] [EXP-10] importing into an empty account says what it is doing, then how many tasks, views and properties came in; Undo takes them out', async ({ app: page, browser }) => {
     await page.keyboard.press(`${mod}+,`);
     const screen = settings(page);
     await screen.getByRole('button', { name: 'Data' }).click();
@@ -275,7 +275,17 @@ test.describe('settings', () => {
     const choose = target.getByRole('button', { name: 'Import into an empty account: choose a file' });
     await expect(choose).toHaveText('Choose file…');
     expect(await choose.evaluate((el) => getComputedStyle(el).cursor)).toBe('pointer');
+    // [EXP-10] The dialog while it runs: a fixture's import is too quick to wait for, so the page notes what it showed.
+    await fresh.evaluate(() => {
+      const shown: string[] = [];
+      (window as unknown as { shown: string[] }).shown = shown;
+      new MutationObserver(() => {
+        for (const el of document.querySelectorAll('[role=status][aria-label=Working]')) shown.push(el.textContent?.trim() ?? '');
+      }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    });
     await importFile(fresh, file);
+    expect(await fresh.evaluate(() => (window as unknown as { shown: string[] }).shown)).toContain(`Importing ${live('task')} tasks…`);
+    await expect(workingDialog(fresh)).toHaveCount(0);
     await expect(toast(fresh)).toContainText(`Imported ${live('task')} tasks, ${live('view')} views and ${live('property_def')} properties`);
     await expect(toast(fresh)).not.toContainText('updated');
 

@@ -11,6 +11,9 @@ export const sidebar = (page: Scope) => page.getByRole('complementary', { name: 
 /** [UI-72] The toast. */
 export const toast = (page: Scope) => page.getByRole('status', { name: 'Notifications' });
 
+/** [EXP-10] What a long command says it is doing (an import), in a dialog of its own. */
+export const workingDialog = (page: Scope) => page.getByRole('status', { name: 'Working' });
+
 /** [UI-19] While dragging, what a drop would do. */
 export const dropHint = (page: Scope) => page.getByRole('status', { name: 'Drop hint' });
 
