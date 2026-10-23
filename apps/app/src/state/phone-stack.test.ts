@@ -97,11 +97,32 @@ describe('the phone’s stack (ADR 172)', () => {
     const keys = [...new Set(createDefaultRegistry().all().flatMap((c) => (c.keys ?? []).map((k) => k.keys)))];
     expect(keys.length).toBeGreaterThan(30);
     await store.run('view.showViews');
-    for (const key of ['ArrowDown', 'ArrowUp', 'Shift+ArrowDown', 'Shift+ArrowUp', 'Mod+A', 'Space']) expect(store.takesKey(key), key).toBe(false); // the page's: they scroll the views
+    // [CMD-51] the list's own moves (the registry's `selection.*` and `tree.*`, and Space's pane) are the page's there: they scroll the views
+    const listKeys = createDefaultRegistry().all().filter((c) => /^(selection|tree)\./.test(c.id) || c.id === 'detail.open').flatMap((c) => (c.keys ?? []).map((k) => k.keys));
+    expect(listKeys.length).toBeGreaterThan(6);
+    for (const key of listKeys) expect(store.takesKey(key), key).toBe(false);
     for (const key of keys) {
       await store.run('view.showViews'); // back to the views screen, whatever the last key opened
       await store.runKey(key);
       expect(store.state.selection, key).toEqual([]);
+    }
+    expect(await Promise.all(ids.map((id) => readTask(core, id)))).toEqual(before);
+  });
+
+  it('[UI-83] on the views screen, no command the palette offers acts on the list not shown: every one it offers, picked (R-253, review F1 of 22c1d5a)', async () => {
+    const { store, core, ids } = await inboxWith(['Plan trip', 'Book hotel'], { arrangement: { phone: () => true, follow: () => undefined } });
+    await store.run('selection.all');
+    const before = await Promise.all(ids.map((id) => readTask(core, id)));
+    await store.run('view.showViews');
+    await store.run('palette.open');
+    const offered = store.pickerProps()!.items.flatMap((i) => ('pick' in i && i.pick.kind === 'command' ? [i.pick.id] : []));
+    expect(offered.length).toBeGreaterThan(10);
+    for (const id of offered) {
+      for (let i = 0; i < 3; i++) await store.runKey('Escape'); // whatever the last one opened
+      await store.run('view.showViews');
+      await store.run('palette.open');
+      await store.onPick({ kind: 'command', id });
+      expect(store.state.selection, id).toEqual([]);
     }
     expect(await Promise.all(ids.map((id) => readTask(core, id)))).toEqual(before);
   });

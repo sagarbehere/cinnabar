@@ -17,7 +17,7 @@ This review covers 415393b..1cf62f6, 22 commits: the fixes for R-248–R-252; er
 - **Steps:** add the fact and pass it to `pinTarget`; derive `list` from it; gate `selection.extendDown`/`extendUp`; remove the checks at `store.ts:205`/`:208` and the mask at `commands.ts:98`; make `takesKey` and `focusList` follow it; keep `phone-stack.test.ts`'s cases.
 - **Spec/ADR:** none ([UI-83] already says the views screen acts on no task); ADR 172's amendment could name the fact's owner.
 - **Guard:** a store test built from the registry, not a hand-picked list. On the views screen, every command with `keys` is run by its key and from the palette, and the selection and the stored tasks stay as they were (`phone-stack.test.ts:68` presses four keys by hand). Add a unit test that `takesKey` claims no list-only key there.
-- **Status:** open
+- **Status:** fixed
 
 #### R-254 *Export first* is written twice, in `ConfirmDialog` and `SyncDialog`: its label, its key hint and its run of `data.export`
 - **Severity:** minor.
