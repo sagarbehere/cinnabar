@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import {
   AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, FatalMessage, WorkingDialog, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, keyOfFor, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, SyncDialog, TaskList, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
-  bindKeys, browserCamera, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, holdScope, holdWhileShown, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, RUN_COMMAND, startTheme, typedCharacter, TYPE_AHEAD_WAIT_MS,
+  bindKeys, browserCamera, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, holdScope, holdWhileShown, inTaskList, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, RUN_COMMAND, startTheme, typedCharacter, TYPE_AHEAD_WAIT_MS,
 } from '@cinnabar/ui';
 import { BANNER_TEXT, busyShown, deviceLabel, DRAG_KEYS, FATAL_RELOADS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, keyPlatform, platformName, REMOVE_SYNC_QUESTION, UPDATE_READY } from '@cinnabar/core';
 import { FAULT_LOG } from './fault-log';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import { devClock, devSeed, devTimings, exposeFaultHook, exposeQueueHold, exposeStore, exposeTestReads } from './dev';
-import { afterFault, logRaw, NO_PROBLEMS, type Problems } from './errors';
+import { afterFault, logRaw, NO_PROBLEMS, reasonOf, withFatal, type Problems } from './errors';
 import { devicePhrases } from './account-key';
 import { isTauri } from './platform';
 import { browserHost, browserKeeping } from './keep-data';
@@ -115,7 +115,7 @@ onMounted(async () => {
     const device = await deviceLabel(opened.localState, thisPlatform); // [DATA-09] ADR 091
     const clock = devClock();
     store.value = await createAppStore({
-      account: syncAccount(opened, phrases, { copy: (text) => navigator.clipboard.writeText(text), reload, signal: browserEraseSignal(), show: (fatal) => (problems.value = { ...problems.value, fatal }), eraseWaitMs: devTimings().eraseWaitMs }), // [UI-23] [CMD-53]
+      account: syncAccount(opened, phrases, { copy: (text) => navigator.clipboard.writeText(text), reload, signal: browserEraseSignal(), show: (fatal) => (problems.value = withFatal(problems.value, fatal)), eraseWaitMs: devTimings().eraseWaitMs }), // [UI-23] [CMD-53]
       updates: props.updates, // [UI-81]
       keeping: isTauri || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions, browserHost({ standalone: (navigator as { standalone?: boolean }).standalone }, window, { platform: thisPlatform, userAgent })), // [UI-40] ADR 148, ADR 168
       storage: opened.adapter, localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, download, onFault,
@@ -130,7 +130,7 @@ onMounted(async () => {
     await focusList();
   } catch (e) {
     logRaw('opening failed', e);
-    problems.value = { ...problems.value, fatal: { kind: 'cannot-open', reason: e instanceof Error ? e.message : String(e) } };
+    problems.value = withFatal(problems.value, { kind: 'cannot-open', reason: reasonOf(e) });
   }
 });
 onBeforeUnmount(() => {
@@ -181,7 +181,7 @@ function onDragMove(e: PointerEvent) {
     s.dragOver(e.clientX, e.clientY, { viewId: link.dataset.viewId!, x: box.right + CALLOUT_OFFSET.x, y: box.top + CALLOUT_OFFSET.y });
     return;
   }
-  const hit = el?.closest('[role=tree]') ? list.value?.hitTest(e.clientX, e.clientY) : null;
+  const hit = inTaskList(el) ? list.value?.hitTest(e.clientX, e.clientY) : null;
   s.dragOver(e.clientX, e.clientY, hit ? { ...hit, indent: list.value!.indentPx() } : null);
 }
 

@@ -5,9 +5,9 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { budgetProblems, referenceProblems, WHOLE_DOCS } from './docs-check/budget';
+import { budgetProblems, FILE_CAPS_KB, namedDocs, READING_SET_KB, referenceProblems, wholeDocs } from './docs-check/budget';
 import { backLinkProblems, checkedText, decisionProblems, indexProblems, indexStatuses, pathProblems, readAdr } from './docs-check/links';
-import { filesAt, OWNER_MAP, ownerProblems, ownerRows } from './docs-check/owners';
+import { filesAt, OWNER_MAP, outsideRows, ownerProblems, ownerRows } from './docs-check/owners';
 import { git } from './lib/git';
 import { readSources, REPO_ROOT } from './lib/paths';
 
@@ -18,20 +18,22 @@ const index = indexStatuses(readFileSync(join(ADR_DIR, 'README.md'), 'utf8'));
 const architecture = readFileSync(inRepo('docs/architecture.md'), 'utf8');
 const code = readSources(REPO_ROOT, ['{apps,packages,scripts,tests,infra}/**/*.{ts,vue,mjs,js,rs}']);
 const commandIds = new Set([...readFileSync(inRepo('packages/core/src/commands/args.ts'), 'utf8').matchAll(/^ {2}'([a-z]+\.[\w.]+)':/gm)].map((m) => m[1] as string));
+const named = namedDocs(readFileSync(inRepo('CLAUDE.md'), 'utf8')); // the reading set and the reference documents, as CLAUDE.md names them
+const wholeText = (p: string) => (p === OWNER_MAP ? outsideRows : (t: string) => t)(readFileSync(inRepo(p), 'utf8'));
 const problems = [
   ...indexProblems(adrs, index),
   ...backLinkProblems(adrs, index),
   ...decisionProblems(adrs),
   ...pathProblems(
-    checkedText(architecture, adrs, WHOLE_DOCS.filter((p) => existsSync(inRepo(p))).map((p) => ({ source: p, text: readFileSync(inRepo(p), 'utf8') }))),
+    checkedText(architecture, adrs, wholeDocs(named).filter((p) => existsSync(inRepo(p))).map((p) => ({ source: p, text: wholeText(p) }))),
     (p) => existsSync(inRepo(p)),
   ),
 ];
 const tracked = git(['ls-files'], { cwd: REPO_ROOT }).split('\n').filter(Boolean).map((path) => ({ path })); // what git tracks, not what a folder happens to hold
 const owners = ownerProblems(ownerRows(readFileSync(inRepo(OWNER_MAP), 'utf8'), (s) => commandIds.has(s)), { files: (p) => filesAt(code, p).map((f) => f.content), exists: (p) => filesAt(tracked, p).length > 0 });
 const budget = [
-  ...budgetProblems((p) => (existsSync(inRepo(p)) ? statSync(inRepo(p)).size : null)),
-  ...referenceProblems((p) => (existsSync(inRepo(p)) ? readFileSync(inRepo(p), 'utf8') : '')),
+  ...budgetProblems((p) => (existsSync(inRepo(p)) ? statSync(inRepo(p)).size : null), { files: named.files, totalKb: READING_SET_KB, capsKb: FILE_CAPS_KB }),
+  ...referenceProblems((p) => (existsSync(inRepo(p)) ? readFileSync(inRepo(p), 'utf8') : ''), named),
 ];
 for (const p of problems) console.error(`docs:check: ${p}`);
 for (const p of owners) console.error(`docs:check: ${p}`);

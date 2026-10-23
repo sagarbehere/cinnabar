@@ -404,3 +404,15 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** the review of f58b171 (F4) found the first shell unit placing the stack in a module of its own (`state/phone-stack.ts`) and reading the arrangement from the page's computed tokens, where ADR 172 named `state/screens.ts` and `packages/ui/src/logic/tokens.ts`. Move the code, or amend the ADR?
 - **Picked:** amend ADR 172 (dated amendment): the stack beside the screens' owner, its base in the app state, the list brought forward by `openView` and by a watch on what the list opens; the arrangement read from the running page.
 - **Why:** `createScreens` is at the 60-line limit, so the stack in it would mean splitting it anyway; `tokens.ts` parses tokens.css's text for the build and the design tests, and the running page has the values already, so one `matchMedia` from the computed tokens keeps one reader of the window's size.
+
+## D65. An erase's message is not replaced by a later storage fault (R-255)
+
+- **Question:** the scoped review (R-255) found nothing deciding which window message wins when a storage fault arrives after an erase's message ("Another window … is erasing", "Couldn't erase …", "… erased, but its new account couldn't be kept"). `afterFault` replaced any message with the fault's, dropping the erase's *Reload*.
+- **Picked:** an erase's three messages stay: a fault after one (or Evolu clearing its error) leaves it as it is (`afterFault`, `errors.ts`). Every other message is replaced by a later fault, as before.
+- **Why:** this window let go of its database for the erase, so a fault after that is the letting go's, not news; the erase's message names what happened and its *Reload* is the one way on. The precedence is the window's own presentation, so [UI-73] is unchanged.
+
+## D66. B-21 rewritten, not built now (R-257)
+
+- **Question:** the erase built the deletion B-21 waited on Evolu for. Build *Join and replace*'s deletion now?
+- **Picked:** rewrite B-21 to say what is now possible (the join deletes the replaced database through `eraseAccount`'s steps, after the joined phrase is kept), and leave it behind Phase 5's shell.
+- **Why:** it changes [UI-23]'s order and needs ADR 140 amended; the owner's "Next" puts the phone's shell first, and the leftover database is unreachable, not a leak of data to anyone.

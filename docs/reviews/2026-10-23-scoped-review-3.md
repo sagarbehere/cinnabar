@@ -29,7 +29,7 @@ This review covers 415393b..1cf62f6, 22 commits: the fixes for R-248–R-252; er
 - **Steps:** add the component with a story; use it in both dialogs; update the two snapshots.
 - **Spec/ADR:** none.
 - **Guard:** the reviewer. A signature on the literal `'Export first'` outside the component would also hold it.
-- **Status:** open
+- **Status:** fixed
 
 #### R-255 [UI-73]'s window message is set in three places outside `errors.ts`, and its reason is taken from an error twice
 - **Severity:** minor.
@@ -42,7 +42,7 @@ This review covers 415393b..1cf62f6, 22 commits: the fixes for R-248–R-252; er
 - **Steps:** add the two functions and their unit tests; have `App.vue` and `storage.ts` call them; remove `errorWords`.
 - **Spec/ADR:** none, unless the owner wants the precedence written in [UI-73].
 - **Guard:** `errors.test.ts`'s cases for the precedence. The reviewer item that `problems.value` is assigned only from `errors.ts`'s functions.
-- **Status:** open
+- **Status:** fixed
 
 #### R-256 The type-ahead's two predicates are written again beside their owners: the typing overlay, and "a press on the list"
 - **Severity:** minor.
@@ -53,7 +53,7 @@ This review covers 415393b..1cf62f6, 22 commits: the fixes for R-248–R-252; er
 - **Steps:** two small refactors. `overlays.test.ts` and `escape.test.ts` stay as they are.
 - **Spec/ADR:** none.
 - **Guard:** the reviewer.
-- **Status:** open
+- **Status:** fixed
 
 #### R-257 B-21 still waits for Evolu's `deleteDatabase`, though the range built the deletion and ADR 176 says *Join and replace* can use it
 - **Severity:** minor (a backlog entry whose premise the range made false; lesson 13).
@@ -65,7 +65,7 @@ This review covers 415393b..1cf62f6, 22 commits: the fixes for R-248–R-252; er
 - **Steps:** rewrite B-21 and the comment at `storage.ts:51`. Whether to build it now is the owner's call (it changes [UI-23]'s order, so it needs a spec line and ADR 140's amendment if built).
 - **Spec/ADR:** none to rewrite the entry; [UI-23] and an amendment to ADR 140 if it is built.
 - **Guard:** the reviewer.
-- **Status:** open
+- **Status:** fixed
 
 #### R-258 The owner map's paths are checked three times by three rules, and the reading set is a hand-written list pinned by another
 - **Severity:** minor (tooling; lesson 15).
@@ -77,4 +77,4 @@ This review covers 415393b..1cf62f6, 22 commits: the fixes for R-248–R-252; er
 - **Steps:** remove the duplicate checks, keeping any case only they caught as a test of `ownerProblems`; derive or cross-check `READING_SET`.
 - **Spec/ADR:** none (ADR 134 decision 9 names the set; it doesn't say where the list lives).
 - **Guard:** the derivation itself; `budget.test.ts` then tests the parser over CLAUDE.md's real text.
-- **Status:** open
+- **Status:** fixed

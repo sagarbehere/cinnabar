@@ -1154,17 +1154,6 @@ describe('ownership signatures (ADR 046)', () => {
   });
 });
 
-describe('docs/owners.md, the ownership map (ADR 046, ADR 134 decision 9)', () => {
-  it('names owner files that exist, except in rows still to build', async () => {
-    const { existsSync, readFileSync } = await import('node:fs');
-    const guide = readFileSync(join(REPO_ROOT, 'docs/owners.md'), 'utf8');
-    const rows = guide.split('\n').filter((l) => l.startsWith('| ') && !l.includes('(to build'));
-    const paths = rows.flatMap((l) => [...l.matchAll(/`((?:packages|apps|scripts|tests)\/[\w./-]+\.(?:ts|vue|css|mjs|json))`/g)].map((m) => m[1] as string));
-    expect(paths.length).toBeGreaterThan(5);
-    for (const p of paths) expect(existsSync(join(REPO_ROOT, p)), `${p} is named in the map but doesn't exist`).toBe(true);
-  });
-});
-
 describe('reviews of the code as a whole (ADR 046, ADR 170)', async () => {
   const { lastReviewDate, newestReview, phaseExitProblem, productCommits, PRODUCT_COMMITS_PER_REVIEW, reviewedUpTo, scopedReview, scopedReviewState } = await import('./periodic');
 

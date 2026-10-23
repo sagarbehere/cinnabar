@@ -8,6 +8,7 @@ import { onMounted, ref } from 'vue';
 import { keyName, QUESTION_KEYS, type AnswerLetter } from '@cinnabar/core';
 import { useCommand, useKeyNotation, useKeyText, withKey } from '../logic/key-hints';
 import { bindKeys, enterRunsDefault, useKeymap } from '../logic/keymap';
+import ExportFirstButton from './ExportFirstButton.vue';
 
 export interface ConfirmChoice {
   value: string;
@@ -45,9 +46,7 @@ const keyText = useKeyText();
 const notation = useKeyNotation(); // a choice's own letter, which this dialog binds from the same field (ADR 165)
 const keyLabel = (c: ConfirmChoice) => (c.default ? keyText(QUESTION_KEYS.choose) : c.key && notation(c.key));
 const escape = keyText(QUESTION_KEYS.cancel);
-const exportKey = keyText(QUESTION_KEYS.exportFirst);
 const { run } = useCommand();
-const exportNow = () => run('data.export', {}); // [EXP-01] ADR 164
 
 // Its keys (ADR 102): a modal scope from the start, so a key pressed before the focus reaches it is
 // still its own, and none reaches the list behind it. A button moved to with Tab presses on Enter.
@@ -60,7 +59,7 @@ useKeymap({
     // Another of its buttons moved to with Tab presses itself; else Enter is the default answer (review F1 of d1fe46b).
     choose: () => (enterRunsDefault(document.activeElement?.closest('.cf-dialog'), defaultButton()) ? answer(props.choices.find((c) => c.default)) : undefined),
     letter: (keys) => answer(props.choices.find((c) => c.key === keyName(keys))),
-    exportFirst: () => (props.exportFirst ? exportNow : undefined),
+    exportFirst: () => (props.exportFirst ? () => run('data.export', {}) : undefined), // [EXP-01] ADR 164, as its button
   }),
 });
 </script>
@@ -75,7 +74,7 @@ useKeymap({
         <AlertDialogDescription class="cf-message">{{ message }}</AlertDialogDescription>
         <p v-for="d in detail" :key="d" class="cf-detail">{{ d }}</p>
         <div class="cf-actions">
-          <button v-if="exportFirst" type="button" class="button dialog-button cf-left" :title="withKey('Export first', exportKey)" @click="exportNow">Export first <kbd>{{ exportKey }}</kbd></button>
+          <ExportFirstButton v-if="exportFirst" class="cf-left" :keys="QUESTION_KEYS.exportFirst" />
           <button ref="cancelButton" type="button" class="button dialog-button" :title="withKey(cancelLabel ?? 'Cancel', escape)" @click="emit('cancel')">{{ cancelLabel ?? 'Cancel' }} <kbd>{{ escape }}</kbd></button>
           <button
             v-for="c in choices"

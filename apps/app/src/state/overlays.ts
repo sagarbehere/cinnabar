@@ -54,5 +54,8 @@ export const OVERLAYS: readonly Overlay[] = [
 /** The innermost overlay open, if any. */
 export const innermost = (s: OverlayState): Overlay | undefined => OVERLAYS.find((o) => o.isOpen(s));
 
-/** [CMD-28] Whether something that takes typed keys is open (a question, a picker, the row editor, the entry row): a key or a Save queued before it opened was meant for it. */
-export const typingOverlayOpen = (s: OverlayState): boolean => OVERLAYS.some((o) => o.takesTyped && o.isOpen(s));
+/** [CMD-28] The innermost open overlay that takes typed keys (a question, a picker, the row editor, the entry row), if any. */
+export const typingOverlay = (s: OverlayState): Overlay | undefined => OVERLAYS.find((o) => o.takesTyped && o.isOpen(s));
+
+/** [CMD-28] Whether something that takes typed keys is open: a key or a Save queued before it opened was meant for it. */
+export const typingOverlayOpen = (s: OverlayState): boolean => typingOverlay(s) !== undefined;

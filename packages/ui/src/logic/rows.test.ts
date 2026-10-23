@@ -1,6 +1,6 @@
 import type { OutlineItem } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
-import { buildRows, domIdOfKey, taskOfKey, tasksInView } from './rows';
+import { buildRows, domIdOfKey, inTaskList, taskOfKey, tasksInView } from './rows';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 const task = (id: string, depth: number, matched = true): OutlineItem => ({ id, depth, matched, dimmed: !matched });
@@ -61,5 +61,14 @@ describe('list rows', () => {
   it('[UI-29] the tasks in view are every task row shown, whether its data is loaded or not (ADR 183, review F3 of 107df03)', () => {
     const rows = buildRows([task('app', 0), task('spike', 1), task('home', 0)], { ...base, groupBy: null });
     expect(tasksInView([...rows, { kind: 'entry', key: 'entry', depth: 0 }, undefined])).toEqual(['app', 'spike', 'home']); // the entry row and a row not built yet aside
+  });
+});
+
+describe('inTaskList (R-256)', () => {
+  it('[CMD-28] an element with TaskList’s tree around it is in it; one without, or none, isn’t', () => {
+    const asked: string[] = [];
+    const el = (tree: boolean) => ({ closest: (selector: string) => (asked.push(selector), tree ? ({} as Element) : null) });
+    expect([inTaskList(el(true)), inTaskList(el(false)), inTaskList(null)]).toEqual([true, false, false]);
+    expect(asked).toEqual(['[role=tree]', '[role=tree]']); // TaskList.vue's role="tree"
   });
 });

@@ -43,6 +43,9 @@ function entryName(s: string): string | undefined {
 /** The owner map (ADR 134 decision 9: reference, outside the reading set). */
 export const OWNER_MAP = 'docs/owners.md';
 
+/** The owner map without its table: its rows' paths are `ownerProblems`' to check (it knows the forms a row writes), the rest is checked as any document's (R-258). */
+export const outsideRows = (map: string): string => map.split('\n').filter((l) => !l.startsWith('|')).join('\n');
+
 /** The owner map's rows: its table lines, but each table's header and rule. */
 export function ownerRows(map: string, isCommandId: (s: string) => boolean): OwnerRow[] {
   const lines = map.split('\n').filter((l) => l.startsWith('|'));

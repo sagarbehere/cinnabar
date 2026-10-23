@@ -91,3 +91,6 @@ function groupByDate(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
   }
   return rows;
 }
+
+/** Whether `el` is in the task list (`TaskList.vue`'s tree): a press there types ahead ([CMD-28]), a drag over it drops on a row (R-256). */
+export const inTaskList = (el: Pick<Element, 'closest'> | null | undefined): boolean => el?.closest('[role=tree]') != null;

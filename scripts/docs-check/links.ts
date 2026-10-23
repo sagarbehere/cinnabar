@@ -128,7 +128,7 @@ export function repoPaths(text: string): string[] {
 
 /**
  * The text docs:check holds to the repo's paths: `docs/architecture.md` whole (review N3 of `eb2191d`), each accepted ADR's "Where this lives", and the
- * documents checked whole (`WHOLE_DOCS`: the rest of the reading set, the owner map, the runbooks, `docs/backlog.md`; ADR 134), which now
+ * documents checked whole (`wholeDocs`: the rest of the reading set, the reference documents (the owner map outside its rows), `docs/backlog.md`; ADR 134), which now
  * describe what the superseded process ADRs did, so their paths stay checked (review F5 of `c72d86a`).
  */
 export function checkedText(architecture: string, adrs: readonly AdrDoc[], whole: readonly { source: string; text: string }[] = []): { source: string; text: string }[] {

@@ -1,7 +1,7 @@
 import { CoreError } from '@cinnabar/core';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { describe, expect, it, vi } from 'vitest';
-import { afterFault, NO_PROBLEMS, problemReporter, problemText } from './errors';
+import { afterFault, NO_PROBLEMS, problemReporter, problemText, reasonOf, withFatal } from './errors';
 
 const fault = (kind: StorageFault['kind']) => ({ kind, detail: { type: kind } });
 
@@ -20,6 +20,16 @@ describe('where errors are shown (ADR 052)', () => {
     expect(both.banner).toBe(true);
     const newer = afterFault(NO_PROBLEMS, fault('needs-newer-version'));
     expect(afterFault(newer, null)).toEqual(newer); // only the wait clears itself
+  });
+
+  it('[UI-73] [CMD-53] an erase’s message stays: a storage fault after this window let go of its database never replaces it or its Reload (R-255, D65)', () => {
+    for (const kind of ['erasing-elsewhere', 'erase-failed', 'erase-unfinished'] as const) {
+      const erased = withFatal(NO_PROBLEMS, { kind, reason: 'x' });
+      for (const f of ['held-elsewhere', 'other-version-open', 'needs-newer-version', 'runtime'] as const) expect(afterFault(erased, fault(f)), `${kind} ${f}`).toEqual(erased);
+      expect(afterFault(erased, null)).toEqual(erased);
+    }
+    expect(afterFault(withFatal(NO_PROBLEMS, { kind: 'cannot-open' }), fault('held-elsewhere')).fatal?.kind).toBe('held-elsewhere'); // any other is replaced, as before
+    expect([reasonOf(new Error('quota exceeded')), reasonOf('gone')]).toEqual(['quota exceeded', 'gone']);
   });
 
   it('[UI-73] a command error: the app’s own words, or "Couldn’t finish" with the raw error logged', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { declares, filesAt, ownerProblems, ownerRows } from './owners';
+import { declares, filesAt, outsideRows, ownerProblems, ownerRows } from './owners';
 
 // Q84, R-186: each entry point a row of the owner map (`docs/owners.md`) names is declared in a file the row names.
 
@@ -45,5 +45,12 @@ describe('docs:check: the owner map’s entry points (Q84)', () => {
     expect(at('gone.ts')).toEqual([]);
     expect(at('core/gone.ts')).toEqual([]);
     expect(at('gone/')).toEqual([]);
+  });
+});
+
+describe('docs:check: the owner map’s paths, checked once (R-258)', () => {
+  it('[ADR 134] its rows are ownerProblems’ to check; the text outside them is checked as any document’s', () => {
+    const map = 'See `docs/architecture.md`.\n\n| Concept | Owner |\n|---|---|\n| Dates | `core/dates.ts` |\nGuards in `scripts/arch/`.';
+    expect(outsideRows(map)).toBe('See `docs/architecture.md`.\n\nGuards in `scripts/arch/`.');
   });
 });

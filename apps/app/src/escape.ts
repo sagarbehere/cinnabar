@@ -2,7 +2,7 @@
 // before it opened after it was pressed (ADR 055: keys resolve at their turn); else the selection ([CMD-24]).
 // And what any key queued that way does: one typed for a field that opened before its turn is no shortcut (`keyTurn`).
 import { ESCAPE } from '@cinnabar/core';
-import { innermost, OVERLAYS, typingOverlayOpen, type OverlayState } from './state/overlays';
+import { innermost, typingOverlay, typingOverlayOpen, type OverlayState } from './state/overlays';
 
 /** The part of the store's state Esc reads and clears. */
 export interface EscState extends OverlayState {
@@ -35,7 +35,7 @@ export type KeyTurn = 'run' | 'drop' | { type: string };
  * pressed after its field took the focus and left it runs as usual.
  */
 export function keyTurn(s: KeyTurnState, closeScreen: () => void, key: { keys: string; text?: string; quickAtPress: number; quickNow: number }): KeyTurn {
-  const typedFor = OVERLAYS.find((o) => o.takesTyped && o.isOpen(s));
+  const typedFor = typingOverlay(s);
   if (typedFor) {
     if (key.keys === ESCAPE) closeInnermost(s, closeScreen);
     return key.keys !== ESCAPE && key.text !== undefined && typedFor.field ? { type: key.text } : 'drop';
@@ -52,7 +52,7 @@ export function keyTurn(s: KeyTurnState, closeScreen: () => void, key: { keys: s
  */
 export function typesAheadAtPress(outcome: 'ran' | 'kept' | 'none', s: OverlayState & { drag: unknown }): boolean {
   if (outcome === 'ran' || s.drag) return false;
-  return outcome === 'none' || OVERLAYS.find((o) => o.takesTyped && o.isOpen(s))?.field === true;
+  return outcome === 'none' || typingOverlay(s)?.field === true;
 }
 
 /**

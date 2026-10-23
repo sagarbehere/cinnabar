@@ -1,6 +1,6 @@
 // [CMD-28] B-58 (D63): a character typed before the field a key before it opens had the focus goes into that field once
 // it has: the queue calls this at the character's turn. The DOM's half; which keys are carried is `keyTurn`'s.
-import { isTextField } from '@cinnabar/ui/logic';
+import { inTaskList, isTextField } from '@cinnabar/ui/logic';
 import { nextTick } from 'vue';
 import { typesAheadAtPress, type KeyTurnState } from './escape';
 
@@ -41,7 +41,7 @@ export const typeAhead = (doc: Document, waitMs: number) => async (text: string)
  * Whether a press on `target` can be typed ahead: one on the list ([CMD-28]), where the focus is between a key that
  * opens a field and the field taking it. Elsewhere the page keeps its keys (a button's Space, Help's scrolling, [CMD-51]).
  */
-export const typesAhead = (target: EventTarget | null): boolean => target instanceof Element && target.closest('[role=tree]') !== null;
+export const typesAhead = (target: EventTarget | null): boolean => target instanceof Element && inTaskList(target);
 
 /**
  * [CMD-28] B-58: queues a press's character (`typed`, on the list) for a field that opens before its turn, when

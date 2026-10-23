@@ -10,6 +10,7 @@ import { bindKeys, enterRunsDefault, useKeymap } from '../logic/keymap';
 import { scanCamera, type CameraHost, type ScanEnd } from '../logic/qr-scan';
 import type { SyncPage } from '../logic/screens';
 import DialogNote from './DialogNote.vue';
+import ExportFirstButton from './ExportFirstButton.vue';
 import Icon from './Icon.vue';
 import PhraseWords from './PhraseWords.vue';
 
@@ -110,7 +111,6 @@ useKeymap({
 const keyText = useKeyText();
 const enter = keyText(SYNC_DIALOG_KEYS.next);
 const escape = keyText(SYNC_DIALOG_KEYS.back);
-const exportKey = keyText(SYNC_DIALOG_KEYS.exportFirst);
 const backLabel = computed(() => (props.page === 'choose' || scanning.value ? 'Cancel' : 'Back'));
 const mainLabel = computed(() => ({ choose: 'Continue', relay: 'Continue', phrase: 'Start syncing', join: replaces.value ? 'Join and replace' : 'Join' })[props.page]);
 
@@ -180,8 +180,7 @@ watch(() => props.page, async (page) => {
 
         <div class="sd-actions">
           <button v-if="page === 'phrase'" type="button" class="button dialog-button sd-left" :title="withKey('Copy', keyText(SYNC_DIALOG_KEYS.copy))" @click="emit('copy')">Copy <kbd>{{ keyText(SYNC_DIALOG_KEYS.copy) }}</kbd></button>
-          <!-- [EXP-01] data.export, with the dialog's own key for it (SYNC_DIALOG_KEYS: the command has none of its own). -->
-          <button v-if="page === 'join' && replaces" type="button" class="button dialog-button sd-left" :title="withKey('Export first', exportKey)" @click="run('data.export', {})">Export first <kbd>{{ exportKey }}</kbd></button>
+          <ExportFirstButton v-if="page === 'join' && replaces" class="sd-left" :keys="SYNC_DIALOG_KEYS.exportFirst" />
           <button type="button" class="button dialog-button" :title="withKey(backLabel, escape)" @click="scanning ? stopScan() : emit('back')">{{ backLabel }} <kbd>{{ escape }}</kbd></button>
           <button v-if="!scanning" ref="mainButton" type="button" class="button dialog-button" :class="page === 'join' && replaces ? 'button-danger' : 'button-primary'" :title="withKey(mainLabel, enter)" @click="next">{{ mainLabel }} <kbd>{{ enter }}</kbd></button>
         </div>

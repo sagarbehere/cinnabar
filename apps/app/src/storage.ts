@@ -7,7 +7,7 @@ import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import { deleteDatabaseWeb, isRecoveryPhrase, openEvoluWeb, type DeleteRefusal, type OpenedEvolu } from '@cinnabar/storage/evolu/web';
 import { ERASE_RETRY_MS, ERASE_WAIT_MS, timerNow, windowTimers } from '@cinnabar/ui/logic';
 import type { PhraseStore } from './account-key';
-import { logRaw } from './errors';
+import { logRaw, reasonOf } from './errors';
 import { ERROR_LOG } from './fault-log';
 import type { SyncAccount } from './state/sync';
 
@@ -48,7 +48,7 @@ function syncConnection(opened: { syncThrough: (relay: string) => () => void }) 
  * [UI-23] ADR 140: joins the account `phrase` opens, replacing this device's (`current`), once core's `joinPlan`
  * accepts both: opens it, sets the relay in its own LocalState, unpaused ([SYNC-19], ADR 160), and carries this
  * device's own state there from `local` (its name and theme, `carryDeviceState`), closes it, then keeps its phrase. The caller then reloads
- * onto it; this device's own database stays on disk (B-21).
+ * onto it; this device's own database stays on disk until the join deletes it as the erase does (B-21).
  */
 export async function joinAccount(typed: { phrase: string; relay: string }, o: { current: string; phrases: PhraseStore; local: Pick<LocalState, 'get'> }): Promise<void> {
   const plan = joinPlan({ ...typed, current: o.current }, isRecoveryPhrase);
@@ -85,7 +85,7 @@ export function syncAccount(
       if (end === null) return host.reload();
       if (end.reason === 'held') return host.show({ kind: 'erase-failed', reason: ERASE_HELD });
       logRaw('erasing this device’s data', end.error);
-      return host.show({ kind: end.reason === 'refused' ? 'erase-failed' : 'erase-unfinished', reason: errorWords(end.error) });
+      return host.show({ kind: end.reason === 'refused' ? 'erase-failed' : 'erase-unfinished', reason: reasonOf(end.error) });
     },
   };
 }
@@ -169,4 +169,3 @@ async function forget(name: string): Promise<void> {
   if (refusal) logRaw('a new account’s database, left by an erase that didn’t happen', refusal);
 }
 
-const errorWords = (error: unknown): string => (error instanceof Error ? error.message : String(error));
