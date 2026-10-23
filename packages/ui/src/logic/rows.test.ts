@@ -60,6 +60,6 @@ describe('list rows', () => {
 
   it('[UI-29] the tasks in view are every task row shown, whether its data is loaded or not (ADR 183, review F3 of 107df03)', () => {
     const rows = buildRows([task('app', 0), task('spike', 1), task('home', 0)], { ...base, groupBy: null });
-    expect(tasksInView([...rows, { kind: 'entry' }, undefined])).toEqual(['app', 'spike', 'home']); // the entry row and a row not built yet aside
+    expect(tasksInView([...rows, { kind: 'entry', key: 'entry', depth: 0 }, undefined])).toEqual(['app', 'spike', 'home']); // the entry row and a row not built yet aside
   });
 });

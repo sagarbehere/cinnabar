@@ -4,7 +4,7 @@
 import type { BareCommandId } from '@cinnabar/core';
 import { useVirtualizer } from '@tanstack/vue-virtual';
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
-import { domIdOfKey, taskOfKey, tasksInView, type ListRow, type RowData } from '../logic/rows';
+import { domIdOfKey, taskOfKey, tasksInView, type EntryRow, type ListRow, type RowData } from '../logic/rows';
 import { createClickIntent } from '../logic/click-intent';
 import { usePressOutside } from '../logic/press-outside';
 import { LINGER_MS, windowTimers } from '../logic/timing';
@@ -80,7 +80,6 @@ function saveRowEdit(row: ListRow | EntryRow, edit: Changed<RowEdit>) {
   emit('end-rename');
 }
 
-type EntryRow = { kind: 'entry'; key: string; depth: number };
 /** The rows as drawn: the list's rows plus the entry row while creating tasks ([CMD-27]). */
 const shownRows = computed<(ListRow | EntryRow)[]>(() => {
   const e = props.entry;
