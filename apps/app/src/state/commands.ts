@@ -11,7 +11,7 @@ import { StorageWriteError } from '@cinnabar/storage/adapter';
 import type { ComputedRef, ShallowRef } from 'vue';
 import type { ChangeTracker } from '../changes';
 import { keyTurn } from '../escape';
-import { viewsOnTop } from './phone-stack';
+import { shownScreen } from './phone-stack';
 import { commandJob, type CommandJob, type RunHow, type RunRest, type Runner } from '../runner';
 import { listFirst, screenTakes } from '../screen-keys';
 import { onRows, pinTarget, type Target } from '../target';
@@ -91,12 +91,9 @@ function targets(d: CommandDeps, above: Above) {
   const { state } = d;
   /**
    * What a command would act on now: called when a job is queued, or by a key at its turn (ADR 055). [UI-83] On the
-   * phone's views screen, as under a screen, no selection or row: the list isn't shown (review F1 of b5d214a).
+   * phone's views screen, as under a screen, no selection or row: the list isn't shown (`shownScreen`, R-253).
    */
-  const now = (): Target => {
-    const t = pinTarget(state, d.view.value, d.listRows.value);
-    return viewsOnTop(state, d.paneShown) ? { ...t, selection: [], active: null, drawn: undefined } : t;
-  };
+  const now = (): Target => pinTarget({ screen: shownScreen(state, d.paneShown), selection: state.selection, activeId: state.activeId, trash: state.trash }, d.view.value, d.listRows.value);
   /** The target of something that belongs to these rows (row keys or task ids). */
   const on = (keys: readonly string[]): Target => onRows(now(), keys, taskOfKey);
   const isEditing = () => state.editingId !== null || d.textFocused();
@@ -104,6 +101,7 @@ function targets(d: CommandDeps, above: Above) {
   /** A command's context, from its pinned target only (ADR 055). */
   const context = (t: Target): CommandContext => {
     const branch = t.view && d.schema.value ? viewBranch(d.schema.value, t.view) : null; // [VIEW-17]
+    const shown = shownScreen(state, d.paneShown);
     return {
       core: d.core,
       undo: d.undo,
@@ -119,8 +117,8 @@ function targets(d: CommandDeps, above: Above) {
       syncPaused: state.sync.paused, // [UI-78]
       ...(state.keep ? { keepData: state.keep } : {}), // [UI-40]
       ...(state.update ? { update: state.update } : {}), // [UI-81]
-      // [UI-74] [CMD-51] [UI-83] none on the phone's views screen, where the list isn't shown (review F1 of d8a7841)
-      list: (state.screen === 'list' && !viewsOnTop(state, d.paneShown)) || state.screen === 'trash' || (state.screen === 'settings' && above().settingsList()),
+      // [UI-74] [CMD-51] [UI-83] none on the phone's views screen, where the list isn't shown (R-253)
+      list: shown === 'list' || shown === 'trash' || (shown === 'settings' && above().settingsList()),
       ...(t.trash ? { trash: t.trash } : {}), // [CMD-32]
       ui: above().ui(t),
       device: above().device,
@@ -225,7 +223,7 @@ export function createCommands(d: CommandDeps) {
       if (turn === 'drop') return undefined;
       if (turn !== 'run') return d.typeAhead(turn.type); // [CMD-28] typed for a field that opened first
       const target = now(); // ADR 055: a key acts on what the keys and clicks before it left
-      const command = d.registry.commandForKeys(keys, context(target), screenTakes(state.screen, keys)); // [CMD-51]
+      const command = d.registry.commandForKeys(keys, context(target), screenTakes(shownScreen(state, d.paneShown), keys)); // [CMD-51] [UI-83]
       return command ? runNow(command.id, { target, by: 'key' }) : undefined;
     }, `Key ${keys}`);
   }

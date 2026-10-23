@@ -59,8 +59,9 @@ const reload = () => location.reload();
 
 const focusList = async () => {
   await nextTick();
-  if (store.value?.state.screen === 'trash') trash.value?.focus(); // [CMD-32] its keys go to it
-  else list.value?.focus();
+  const shown = store.value?.shown.value;
+  if (shown === 'trash') trash.value?.focus(); // [CMD-32] its keys go to it
+  else if (shown === 'list') list.value?.focus(); // [UI-83] not the list under the phone's views screen (R-253)
 };
 
 // [CMD-28] ADR 102: the scopes that have the keyboard, innermost first by layer. Besides these, a

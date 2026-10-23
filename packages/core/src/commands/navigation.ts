@@ -9,8 +9,8 @@ export const JUMP_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 export function addSelectionKeys(add: Add): void {
   add(stays(keyOnly(onlyWhen(hasList, uiCommand('selection.down', 'Move selection down', [{ keys: 'ArrowDown' }, { keys: 'J', when: notEditing }], (ctx) => ui(ctx).moveSelection(1, false))))));
   add(stays(keyOnly(onlyWhen(hasList, uiCommand('selection.up', 'Move selection up', [{ keys: 'ArrowUp' }, { keys: 'K', when: notEditing }], (ctx) => ui(ctx).moveSelection(-1, false))))));
-  add(keyOnly(uiCommand('selection.extendDown', 'Extend selection down', [{ keys: 'Shift+ArrowDown' }], (ctx) => ui(ctx).moveSelection(1, true))));
-  add(keyOnly(uiCommand('selection.extendUp', 'Extend selection up', [{ keys: 'Shift+ArrowUp' }], (ctx) => ui(ctx).moveSelection(-1, true))));
+  add(keyOnly(onlyWhen(hasList, uiCommand('selection.extendDown', 'Extend selection down', [{ keys: 'Shift+ArrowDown' }], (ctx) => ui(ctx).moveSelection(1, true)))));
+  add(keyOnly(onlyWhen(hasList, uiCommand('selection.extendUp', 'Extend selection up', [{ keys: 'Shift+ArrowUp' }], (ctx) => ui(ctx).moveSelection(-1, true)))));
 }
 
 /** [CMD-24] [CMD-50] The detail pane and the side pane. */

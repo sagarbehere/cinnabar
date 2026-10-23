@@ -7,11 +7,18 @@ import { ESCAPE, type AnyCommand, type CommandContext, type CommandRegistry } fr
 /** What the main area shows: the task list, or a screen in its place. */
 export type Screen = 'list' | 'settings' | 'editor' | 'help' | 'trash';
 
+/**
+ * [UI-83] What is shown for what keys and commands act on: a screen in the list's place, the list, or on the phone
+ * the views screen over a list not shown (`shownScreen`, R-253). There the list's selection is no target and keys are
+ * judged by what runs now, so a key nothing takes is the page's.
+ */
+export type Shown = Screen | 'views';
+
 /** [UI-67] What runs after the view editor's "Discard": where the person asked to go. */
 export type LeaveTo = () => Promise<void> | void;
 
-export function screenTakes(screen: Screen, keys: string): (command: Pick<AnyCommand, 'screen'>) => boolean {
-  if (keys === ESCAPE || screen === 'list') return () => true;
+export function screenTakes(screen: Shown, keys: string): (command: Pick<AnyCommand, 'screen'>) => boolean {
+  if (keys === ESCAPE || screen === 'list' || screen === 'views') return () => true; // the views screen: what its conditions allow (no list there)
   if (screen === 'editor') return (c) => c.screen === 'goes';
   return (c) => c.screen !== undefined;
 }
@@ -22,7 +29,7 @@ export function screenTakes(screen: Screen, keys: string): (command: Pick<AnyCom
  * the row a Space opens). Elsewhere nothing a key does depends on keys still queued, so a key no
  * command takes there now is left to the page (arrows scroll Help).
  */
-export const judgedAtTurn = (screen: Screen): boolean => screen === 'list' || screen === 'trash';
+export const judgedAtTurn = (screen: Shown): boolean => screen === 'list' || screen === 'trash';
 
 /** Who runs something: a key, the palette, a sidebar view, or a control (the open screen's own, or the sidebar's). */
 export type RunBy = 'key' | 'palette' | 'sidebar' | 'control';
@@ -38,7 +45,7 @@ export function listFirst(screen: Screen, command: Pick<AnyCommand, 'screen'> | 
 }
 
 /** [CMD-51] Whether a key pressed now is the screen's: as `judgedAtTurn` says, by kind or by what runs now (`ctx`). */
-export function takesKeyOn(registry: Pick<CommandRegistry, 'isBound' | 'commandForKeys'>, screen: Screen, keys: string, ctx: () => CommandContext): boolean {
+export function takesKeyOn(registry: Pick<CommandRegistry, 'isBound' | 'commandForKeys'>, screen: Shown, keys: string, ctx: () => CommandContext): boolean {
   const takes = screenTakes(screen, keys);
   return judgedAtTurn(screen) ? registry.isBound(keys, takes) : registry.commandForKeys(keys, ctx(), takes) !== undefined;
 }

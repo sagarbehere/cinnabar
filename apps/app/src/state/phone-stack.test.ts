@@ -1,7 +1,8 @@
 // [UI-83] [UI-84] [UI-87] ADR 172: the phone's stack, as the store keeps it: which screen is on top.
 import { describe, expect, it } from 'vitest';
+import { createDefaultRegistry } from '@cinnabar/core';
 import { readTask } from '@cinnabar/core/testing';
-import { createTestStore } from './testing';
+import { createTestStore, inboxWith } from './testing';
 
 /** A store in the phone's arrangement, and how to turn the phone (the window's size changing). */
 async function phoneStoreWithCore() {
@@ -87,6 +88,22 @@ describe('the phone’s stack (ADR 172)', () => {
     expect(store.phoneTop.value).toBe('views');
     await store.runKey('X'); // complete, on a task not shown
     expect((await readTask(core, id)).status).toBe('open');
+  });
+
+  it('[UI-83] on the views screen, no command’s key acts on the list not shown: every key the registry binds (R-253)', async () => {
+    const { store, core, ids } = await inboxWith(['Plan trip', 'Book hotel'], { arrangement: { phone: () => true, follow: () => undefined } });
+    await store.run('selection.all');
+    const before = await Promise.all(ids.map((id) => readTask(core, id)));
+    const keys = [...new Set(createDefaultRegistry().all().flatMap((c) => (c.keys ?? []).map((k) => k.keys)))];
+    expect(keys.length).toBeGreaterThan(30);
+    await store.run('view.showViews');
+    for (const key of ['ArrowDown', 'ArrowUp', 'Shift+ArrowDown', 'Shift+ArrowUp', 'Mod+A', 'Space']) expect(store.takesKey(key), key).toBe(false); // the page's: they scroll the views
+    for (const key of keys) {
+      await store.run('view.showViews'); // back to the views screen, whatever the last key opened
+      await store.runKey(key);
+      expect(store.state.selection, key).toEqual([]);
+    }
+    expect(await Promise.all(ids.map((id) => readTask(core, id)))).toEqual(before);
   });
 
   it('[UI-67] [UI-83] Show views from the palette, over the view editor with unsaved changes, asks first (review F1 of f58b171)', async () => {

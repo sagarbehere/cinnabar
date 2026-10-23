@@ -1,12 +1,13 @@
 import type { DrawnRow, View } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
+import type { Shown } from './screen-keys';
 import { onRows, onTrashRow, onView, pinTarget } from './target';
 
 const view = { id: 'v1', name: 'Today' } as View;
 /** Stands in for ui's `taskOfKey` (a date group's row key is `<task id>@<date>`, [FILT-14]). */
 const taskOf = (key: string) => key.split('@')[0] as string;
 const drawn: readonly DrawnRow[] = [{ kind: 'task', id: 'a', depth: 0 }, { kind: 'task', id: 'b', depth: 0 }];
-const live = () => ({ screen: 'list', selection: ['a', 'b'], activeId: 'b', trash: { selected: null as string | null } });
+const live = () => ({ screen: 'list' as Shown, selection: ['a', 'b'], activeId: 'b', trash: { selected: null as string | null } });
 
 describe('pinned targets (ADR 055)', () => {
   it('[CMD-44] a pinned target is a copy: a later change to the selection doesn’t reach it', () => {
@@ -20,15 +21,15 @@ describe('pinned targets (ADR 055)', () => {
   });
 
   it('[CMD-32] in the Trash, a command acts on its row, not on the list’s selection', () => {
-    const state = { ...live(), screen: 'trash', trash: { selected: 't1' } };
+    const state = { ...live(), screen: 'trash' as Shown, trash: { selected: 't1' } };
     const t = pinTarget(state, view, drawn);
     state.trash.selected = 't2';
     expect(t.selection).toEqual([]);
     expect(t.trash).toEqual({ selected: 't1' });
   });
 
-  it('[CMD-51] on Help, Settings and the view editor, nothing is selected: the list’s selection is hidden', () => {
-    for (const screen of ['help', 'settings', 'editor']) expect(pinTarget({ ...live(), screen }, view, drawn)).toMatchObject({ selection: [], drawn: undefined, trash: undefined });
+  it('[CMD-51] [UI-83] on Help, Settings, the view editor and the phone’s views screen, nothing is selected: the list’s selection is hidden', () => {
+    for (const screen of ['help', 'settings', 'editor', 'views'] as const) expect(pinTarget({ ...live(), screen }, view, drawn)).toMatchObject({ selection: [], drawn: undefined, trash: undefined });
   });
 
   it('[CMD-44] a surface that belongs to rows acts on them: row keys become task ids, the first row is active', () => {

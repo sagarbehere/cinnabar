@@ -3,11 +3,16 @@
 // over that. The desktop has no stack: `phoneTop` is null there.
 import { computed, watch } from 'vue';
 import type { Arrangement } from '../arrangement';
+import type { Shown } from '../screen-keys';
 import type { AppState } from './app-state';
 
 /** [UI-83] Whether the phone's views screen is on top, the list under it not shown: nothing of the list's acts then (review F1 of d8a7841). */
-export const viewsOnTop = (state: Pick<AppState, 'phone' | 'screen' | 'phoneBase'>, paneShown: () => boolean): boolean =>
+const viewsOnTop = (state: Pick<AppState, 'phone' | 'screen' | 'phoneBase'>, paneShown: () => boolean): boolean =>
   state.phone && state.screen === 'list' && state.phoneBase === 'views' && !paneShown();
+
+/** [UI-83] What keys, commands and the focus act on (R-253): the views screen when it is on top, else the app's screen. */
+export const shownScreen = (state: Pick<AppState, 'phone' | 'screen' | 'phoneBase'>, paneShown: () => boolean): Shown =>
+  viewsOnTop(state, paneShown) ? 'views' : state.screen;
 
 export function createPhoneStack(d: { state: AppState; toList: () => void; arrangement: Pick<Arrangement, 'follow'>; /** The side pane's owner (`panes.ts`, R-69): a task's, several, or Help's. */ paneShown: () => boolean }) {
   const { state } = d;

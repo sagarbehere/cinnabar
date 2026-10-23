@@ -39,6 +39,11 @@ describe('[CMD-51] which commands a screen’s keys reach (ADR 102 decision 3)',
     expect(asked).toEqual(['bound', 'runs now']);
   });
 
+  it('[UI-83] [CMD-51] on the phone’s views screen, a key is judged by what runs now, as on Help, of every command (R-253)', () => {
+    expect([onList, stays, goes].map(screenTakes('views', 'N'))).toEqual([true, true, true]); // what its conditions allow
+    expect(judgedAtTurn('views')).toBe(false);
+  });
+
   it('[CMD-51] [CMD-32] what is for the list closes the Trash, Help or Settings first; Settings’ own panels act in place; the editor asks instead', () => {
     expect(listFirst('trash', onList, 'control')).toBe(true);
     expect(listFirst('help', goes, 'key')).toBe(true);

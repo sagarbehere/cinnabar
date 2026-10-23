@@ -38,7 +38,7 @@ import { createUpdates } from './state/updates';
 import { createKeeping } from './state/keeping';
 import { createSync, type SyncAccount } from './state/sync';
 import { createErase } from './state/erase';
-import { createPhoneStack, viewsOnTop } from './state/phone-stack';
+import { createPhoneStack, shownScreen } from './state/phone-stack';
 import type { Arrangement } from './arrangement';
 
 export interface AppOptions {
@@ -202,10 +202,10 @@ export async function createAppStore(o: AppOptions) {
     ...paneActions,
     openPalette: () => openPicker('palette', t),
     // [UI-74] the list on screen; a Settings list's move is returned, so the queue waits and reports an error
-    moveSelection: (delta, extend) => (state.screen === 'trash' ? moveInTrash(delta) : state.screen === 'settings' ? settings.cursors[state.settings.section]?.(delta) : viewsOnTop(state, paneShown) ? undefined : moveSelection(delta, extend)), // [UI-83] not on a list not shown
+    moveSelection: (delta, extend) => (state.screen === 'trash' ? moveInTrash(delta) : state.screen === 'settings' ? settings.cursors[state.settings.section]?.(delta) : moveSelection(delta, extend)),
     // [CMD-24] [CMD-28] Esc: the innermost thing open, else the selection (escape.ts)
     closeDetail: () => closeInnermost(state, closeScreen),
-    selectAll: () => (viewsOnTop(state, paneShown) ? undefined : selectAll()),
+    selectAll,
     openQuickFilter,
     setExpanded: (expanded) => (t.active ? setExpanded(taskOfKey(t.active), expanded) : undefined),
     startRename: () => rowEditor.startRename(t.selection[0] ?? null), // [UI-69]
@@ -237,7 +237,7 @@ export async function createAppStore(o: AppOptions) {
   await startUp(o, { core, state, post, enqueueOrThrow, changes, keeping, showList, countViews, refresh, updates });
 
   return {
-    state: readonly(state), core, schema: computed(() => schema.value), listRows, rowData, sidebar, header, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, state.screen, keys, () => context(now())), idle, rowsInView, select, openRow,
+    state: readonly(state), core, schema: computed(() => schema.value), listRows, rowData, sidebar, header, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, shownScreen(state, paneShown), keys, () => context(now())), shown: computed(() => shownScreen(state, paneShown)), idle, rowsInView, select, openRow,
     pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, weekStart: weekStartNow, quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
     showProblem, cursorShown: (on: boolean) => void (state.showCursor = on), endRename: rowEditor.endRename, closePicker: () => void (state.picker = null), editorSession, editOwn: rowEditor.editOwn, answerAsk, viewNotice, openFromSidebar, editorLeave, saveView, trashRows, trashCommands, trashActions,

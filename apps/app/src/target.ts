@@ -2,6 +2,7 @@
 // the open view, the list's rows as drawn (ADR 166) and the Trash's row. A job never reads them from the live state when its turn comes,
 // except a key, which acts on what the keys before it left (`runKey`, the entry row).
 import type { DrawnRow, View } from '@cinnabar/core';
+import type { Shown } from './screen-keys';
 
 export interface Target {
   /** Selected task ids, in list order; none while a screen replaces the list ([CMD-32], [CMD-51]). */
@@ -17,7 +18,8 @@ export interface Target {
 
 /** The live state a target is copied from. */
 export interface LiveSelection {
-  readonly screen: string;
+  /** What is shown (`shownScreen`): the list's selection is a target only while the list is. */
+  readonly screen: Shown;
   readonly selection: readonly string[];
   readonly activeId: string | null;
   readonly trash: { readonly selected: string | null };
@@ -25,8 +27,8 @@ export interface LiveSelection {
 
 /**
  * A copy of what a command would act on now: later changes to the live state don't reach it. While a
- * screen replaces the list (the Trash, Help, Settings, the view editor), the list's selection is hidden,
- * so nothing is selected ([CMD-32], [CMD-51]).
+ * screen replaces the list (the Trash, Help, Settings, the view editor) or the phone's views screen is over it,
+ * the list's selection is hidden, so nothing is selected ([CMD-32], [CMD-51], [UI-83]).
  */
 export function pinTarget(live: LiveSelection, view: View | undefined, drawn: readonly DrawnRow[]): Target {
   const inTrash = live.screen === 'trash';
