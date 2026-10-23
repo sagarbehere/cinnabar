@@ -2,6 +2,7 @@
 import { expect, test as playwright, type Page } from '@playwright/test';
 import { DEV_HOOK_FAULT, ERROR_LOG, FAULT_LOG } from '../../../apps/app/src/fault-log';
 import { FIXTURE_TODAY } from '../../../packages/filter/src/testing';
+import { queueIdle } from './queue';
 import { newWorkerCoverage, recordTest, recording, recordWorker, type WorkerCoverage } from '../../../scripts/test-impact/record';
 
 /**
@@ -54,10 +55,11 @@ export const EMPTY_APP = `/?today=${FIXTURE_TODAY}`;
 /** The fixture on the app's own clock (no `?today=`), for a test that drives the time with Playwright's clock ([DATA-03]). */
 export const APP_OWN_CLOCK = '/?seed=fixture';
 
-/** Opens the app at `url` and waits for the list's first row (R-106: the one opener). */
+/** Opens the app at `url` and waits until it has started: the list's first row drawn, and the jobs the start queues after it done (ADR 181; R-106: the one opener). */
 export async function goToApp(page: Page, url: string = APP): Promise<void> {
   await page.goto(url);
   await expect(page.getByRole('treeitem').first()).toBeVisible();
+  await queueIdle(page); // the counts and the repairs: a field a key opens meanwhile drops what is typed before it ([CMD-28], B-58)
 }
 
 /** The dev hooks that shorten a wait (`?linger=`, `?dblclick=`, `?lostGrace=`), in milliseconds. */
@@ -76,7 +78,8 @@ export async function openApp(page: Page, o: AppHooks & { empty?: boolean } = {}
   const hooks = ([['linger', o.linger], ['dblclick', o.dblclick], ['lostGrace', o.lostGrace]] as const).filter(([, ms]) => ms).map(([name, ms]) => `&${name}=${ms}`).join('');
   if (!o.empty) return goToApp(page, `${APP}${hooks}`);
   await page.goto(`${EMPTY_APP}${hooks}`);
-  await expect(page.getByRole('tree')).toBeFocused(); // started: the list has the keys
+  await expect(page.getByRole('tree')).toBeFocused(); // the list has the keys
+  await queueIdle(page); // and the jobs after the start are done, as `goToApp`'s
 }
 
 /** [CMD-06] Watches for trusted mouse and pointer events, from the page's first script; `mouseUsed` reads them. */
