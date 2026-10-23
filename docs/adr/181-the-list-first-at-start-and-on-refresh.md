@@ -38,4 +38,4 @@ None: the same repairs, written the same way, one job later; nothing else writes
 - Measured after decision 4 (2026-10-23, two runs): the first row 486 → 403–409 ms in Chromium; the queue settles at about 830 ms as before. Of the rest, about 0.25 s is the page and Evolu opening, the schema's first read about 0.1 s, the first view's outline and rows about 0.2 s.
 - A repair that fails at start is reported as any job's failure ([UI-73]'s banner or a toast), and the account opens: before, the start failed with "couldn't open".
 - `startAccount` (seed, then repair, at once) stays for tests and tools that open an account in one call; the store calls the halves.
-- For a moment the sidebar's and the header's numbers are the previous refresh's, and a stored problem a repair fixes shows as it is stored (as on any device before its next start).
+- For a moment the sidebar's and the header's numbers are the previous refresh's (at start, none: decision 4), and a stored problem a repair fixes shows as it is stored (as on any device before its next start).
