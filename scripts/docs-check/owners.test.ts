@@ -3,11 +3,11 @@ import { declares, filesAt, ownerProblems, ownerRows } from './owners';
 
 // Q84, R-186: each entry point a §1 row names is declared in a file the row names.
 
-const map = (...rows: string[]) => ['# Architecture', '', '## 1. Who owns what', '', '| Concept | Owner | Entry points | Guard |', '|---|---|---|---|', ...rows, '', '## 2. Layers', '| Not | a | §1 | row |'].join('\n');
+const map = (...rows: string[]) => ['# Who owns what', '', '## Domain', '', '| Concept | Owner | Entry points | Guard |', '|---|---|---|---|', ...rows].join('\n');
 const isCommand = (s: string) => s === 'task.rename';
 
 describe('docs:check: the owner map’s entry points (Q84)', () => {
-  it('reads each §1 row: its paths from every cell, its entry points by name', () => {
+  it('reads each row of the owner map: its paths from every cell, its entry points by name', () => {
     const [row] = ownerRows(map('| Clock | `packages/core/src/clock.ts` | `ctx.clock` (`context.ts`), `a`/`b`, `…Names`, `task.rename`, `unknown`, `@evolu/common`, `Changed<T>`, `useCommand().run`, `weekStart(ctx)`, `x|y` | `clock-zone`, `repairs/**` |'), isCommand);
     expect(row).toEqual({ concept: 'Clock', paths: ['packages/core/src/clock.ts', 'context.ts', 'repairs/**'], entries: ['clock', 'a', 'b', 'Changed', 'useCommand', 'weekStart'] }); // a call or a generic: the name it starts with
     expect(ownerRows(map(), isCommand)).toEqual([]); // the header and its rule aren't rows; §2 isn't read
@@ -16,12 +16,12 @@ describe('docs:check: the owner map’s entry points (Q84)', () => {
   it('catches a name that moved, or that no file of the row declares', () => {
     const rows = ownerRows(map('| Toasts | `toast.ts` | `createToasts`, `TOAST_MS` | — |'), isCommand);
     const files = (p: string) => (p === 'toast.ts' ? ['export function createToasts() {}\nconst x = TOAST_MS; // used, not declared'] : []);
-    expect(ownerProblems(rows, { files, exists: () => true })).toEqual(['docs/architecture.md §1 "Toasts": `TOAST_MS` is declared in none of the files the row names']);
+    expect(ownerProblems(rows, { files, exists: () => true })).toEqual(['docs/owners.md "Toasts": `TOAST_MS` is declared in none of the files the row names']);
   });
 
   it('catches a path the row names that matches no file', () => {
     const rows = ownerRows(map('| Menus | `ui/components/Gone.vue`, `toast.ts` | — | — |'), isCommand);
-    expect(ownerProblems(rows, { files: () => [], exists: (p) => p === 'toast.ts' })).toEqual(['docs/architecture.md §1 "Menus": `ui/components/Gone.vue` matches no file']);
+    expect(ownerProblems(rows, { files: () => [], exists: (p) => p === 'toast.ts' })).toEqual(['docs/owners.md "Menus": `ui/components/Gone.vue` matches no file']);
   });
 
   it('lets through every form a declaration takes', () => {

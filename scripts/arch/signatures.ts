@@ -1,5 +1,5 @@
 /**
- * Ownership signatures (ADR 046, docs/architecture.md §1 and §3): code patterns that may appear only
+ * Ownership signatures (ADR 046, docs/owners.md, docs/architecture.md §3): code patterns that may appear only
  * in the module that owns their concept. Each names its owner, so the failure message says where the
  * code should go. A line can carry a reasoned exception: `// arch-exception(<id>): <why>` on the line
  * itself or the line above.

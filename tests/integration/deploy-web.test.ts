@@ -25,7 +25,7 @@ describe('the web app’s deploy (ADR 147 decision 1)', () => {
   });
 
   it('[SYNC-14] every Wrangler the docs tell the owner to run is the pinned one', () => {
-    for (const doc of ['infra/web/README.md', 'docs/process.md']) {
+    for (const doc of ['infra/web/README.md', 'docs/runbooks.md']) {
       const named = [...readFileSync(join(REPO_ROOT, doc), 'utf8').matchAll(/wrangler@[\w.-]+/g)].map((m) => m[0]);
       expect(named.length, doc).toBeGreaterThan(0);
       expect(new Set(named), doc).toEqual(new Set([WRANGLER]));

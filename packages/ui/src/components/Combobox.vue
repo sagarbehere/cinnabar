@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="V">
-// The one combobox (R-26, docs/architecture.md §1 "Comboboxes"): a text box over a list, fully operable
+// The one combobox (R-26, docs/owners.md "Comboboxes"): a text box over a list, fully operable
 // by keyboard ([CMD-13]). Type to narrow, ↑/↓ to move, Enter to pick the highlighted item (the top one
 // when nothing is), Esc to leave. Its container (a dialog, a popover) decides where it shows.
 import { ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxRoot } from 'reka-ui';

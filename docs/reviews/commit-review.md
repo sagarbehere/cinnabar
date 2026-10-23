@@ -22,7 +22,7 @@ You review one unit of work for **structure and correctness**. Formatting, lint,
 **First, the sweep.** Name each concept the change touches, fixes or builds. For each, search the whole repo yourself, in every form it is written (its name, its regex, its SQL, a literal list, another layer's copy), and list the commands and counts in `summary`. If a commit has a `Sweep:` block, rerun it and look for forms it missed. A copy outside the diff, an instance left unfixed, or a caller still on the old contract is a finding.
 
 **Then check, reporting only real problems with file:line evidence** (each item is the finding's `kind`):
-1. **Owner.** Does the change use the owner in architecture §1, or add a second copy, or a concept with no row?
+1. **Owner.** Does the change use the owner in `docs/owners.md`, or add a second copy, or a concept with no row?
 2. **Layer.** Is each decision in the layer §2 allows? The test: would the agent or the phone, reimplementing it, risk a different answer?
 3. **One way per job** (§3). A second way to queue, refresh, report an error, handle a key, show a menu, wait, or style?
 4. **Writes** (§4). Only changed columns, no read-modify-write of independently edited values, a tolerant reader for every invariant, nothing written at start-up, identity by id, lifecycle columns together, a two-replica test for a new write path.

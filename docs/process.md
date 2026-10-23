@@ -14,7 +14,7 @@ One finding, one feature, or one fix with its guard. Commit as often as the work
 
 1. **Spec first** for a behaviour change (`docs/spec/*`, with its `[AREA-NN]` ID), in the same commit as the code. A code change with no spec change says `no-spec-change: <reason>` in its message (the `commit-msg` hook checks it).
 2. **An ADR first** for a decision: `proposed` and shown to the owner; `accepted (by owner, <date>, in conversation)` only when the conversation settled every point.
-3. **Owner first:** find the concept in `docs/architecture.md` §1 and in the code; extend its owner or build it before using it.
+3. **Owner first:** find the concept in `docs/owners.md` and in the code; extend its owner or build it before using it.
 4. **The sweep**, for a unit that fixes a bug class, builds or changes an owner, or changes a contract (lessons 1–3). Its commit message carries:
    ```
    Sweep: <the class, in a few words>
@@ -48,7 +48,7 @@ Every unit that changes product code (`isCode`, `scripts/lib/paths.ts`) is revie
 | Ownership signatures | a concept's pattern only in its owner | `scripts/arch/*signatures.ts` |
 | jscpd, knip | duplicated lines; unused files and exports | `scripts/arch/collect.ts`, `knip.jsonc` |
 | spec:check | every spec ID of an earlier phase has a test; spec and code change together | `scripts/spec-check.ts` |
-| docs:check | generated docs current; ADR back-links; named paths and §1's entry points exist (Q84); the reading set within budget | `scripts/docs-links.ts` |
+| docs:check | generated docs current; ADR back-links; named paths and the owner map's entry points exist (Q84); the reading set within its total budget, and each reference document named by it | `scripts/docs-links.ts` |
 
 `arch:check` compares counts per rule and file with `scripts/arch/baseline.json`. A count may only fall: after a fix, `npm run arch:ratchet` and commit the lower baseline. A new file meets every rule. Raising a count needs an ADR the owner accepted that names the rule (`npm run arch:check -- --raise <rule> --adr <NNN>`). A size limit is met by splitting code, never by compressing it. verify:fast's `arch:check` leaves out the type-aware `no-floating-promises` (the full run checks it), keeping the baseline's counts for it. When a count falls, the ratchet names each spec ID that is no longer tested only end to end: read those tests against their rules. A merge conflict in the baseline: take either side, then `npm run arch:ratchet` (if the other side recorded a raise in `scripts/arch/raises.json`, take its side). A rule that gives a worse result in one case gets a reasoned local exception (`docs/architecture.md` §7); three exceptions to one rule mean the rule should change.
 
@@ -63,26 +63,9 @@ Every unit that changes product code (`isCode`, `scripts/lib/paths.ts`) is revie
 
 The whole-repo review (`docs/reviews/prompt.md`, the strongest model, five read-only reviewers) at every phase exit; a scoped one of the commits since the last, after the full run, about every 6 units (`verify:commit` says when). Findings by severity (ADR 170).
 
-## The relay on the VPS (this deployment)
+## Runbooks
 
-How to run, update and debug the sync relay that serves the owner's devices (ADR 135). The generic how-to and checks are `infra/relay/README.md`.
-- **Access:** `ssh sagar@100.80.38.113` (the tailnet; key login). `sudo` asks for the owner's password, so a session can't run it: it prepares the step and the owner runs `ssh -t sagar@100.80.38.113 'sudo …'`. `sagar` reads the services' logs without `sudo` (it is in `systemd-journal`).
-- **What runs:** `cinnabar-relay.service` (user `cinnabar-relay`, `127.0.0.1:4000`, data `/var/lib/cinnabar-relay`, settings `/etc/cinnabar-relay/env`) and `cinnabar-tunnel.service` (user `cinnabar-tunnel`, the locally managed tunnel `cinnabar`, id in `/etc/cinnabar-tunnel/id`, config `/etc/cinnabar-tunnel/config.yml`, credentials root-only). Public address `wss://sync.cinnabar.app`; the domain `cinnabar.app` is on Cloudflare's free plan, in the account that also holds `hermes`'s own tunnel `hermes-webui`. The staged copy is `~sagar/cinnabar-relay`.
-- **First looks:** `systemctl status cinnabar-relay cinnabar-tunnel`; `journalctl -u cinnabar-relay -u cinnabar-tunnel -n 50`; from the Mac, a WebSocket to `wss://sync.cinnabar.app?ownerId=x` should get 400 and an unlisted owner 401 (`infra/relay/README.md`, Checks).
-- **Known faults:** a client refused with 401: its owner id isn't in `CINNABAR_RELAY_OWNERS` (then `sudo systemctl restart cinnabar-relay`). The relay stopped after five failed starts: a setting doesn't read, the log names it. 1033 or 530 from Cloudflare: the tunnel isn't connected (`cinnabar-tunnel`'s log; `cloudflared tunnel list` needs a fresh `cloudflared tunnel login` as `sagar`, whose certificate is removed afterwards). `install.sh` refusing the staging: something there is group-writable or not `sagar`'s (rerun `stage.sh`). A client that connects but never syncs: the app's and the relay's `@evolu/common` differ (the test in `tests/integration/relay-settings.test.ts`).
-- **Update:** the README's three commands (rsync, `stage.sh`, then `install.sh` by the owner); the tunnel's script is `tunnel.sh`.
-
-## The web app on Cloudflare Pages (this deployment)
-
-How the owner's web app is served (ADR 147); the generic how-to is `infra/web/README.md`.
-- **Where:** the Pages project `cinnabar`, in the Cloudflare account that holds the `cinnabar.app` zone (and the relay's tunnel); custom domain `app.cinnabar.app`. Its origin never changes ([SYNC-14]).
-- **Deploys:** only by the owner, from the Mac, after the unit's push: `npm run deploy:web -- --project cinnabar --relay wss://sync.cinnabar.app` (it warns if the build speaks another Evolu protocol than the relay, ADR 153; Wrangler signed in with `npx wrangler@4.147.0 login`). A session prepares the step and gives it to the owner.
-- **First looks:** the checks in `infra/web/README.md`; Pages' dashboard lists each deployment with its commit.
-- **Keep the zone's RUM off** (*Speed* → *Real User Measurements*): it injected Cloudflare's analytics beacon into the page, which the policy refuses (2026-10-19). With a browser's headers, `curl -s -H 'Accept: text/html' -A Mozilla https://app.cinnabar.app/ | grep cloudflareinsights` finds nothing.
-
-## The chaos tests (ADR 156)
-
-`npm run test:chaos`, by hand, on the Mac: the core chaos test long (twelve fixed seeds and one new one) and the browser chaos test (the built web app in WebKit and Chromium, cut off and reconnected at random while keys edit both; 3 minutes, `CHAOS_MINUTES` to change it). Run it at a phase exit, before and after an Evolu upgrade, and after a change to the sync code (`packages/storage/src/evolu/`, `apps/app/src/storage.ts`, `apps/app/src/state/sync.ts`, `tests/sync/relay*.ts`). A failing seed is a bug. The full run has the core test short (`npm run test:evolu`).
+How to run, deploy and debug what lives outside the repo's tests: the sync relay on the VPS, the web app on Cloudflare Pages, the chaos tests. In `docs/runbooks.md`, opened when touching them.
 
 ## Test health
 

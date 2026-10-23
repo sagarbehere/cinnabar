@@ -1,24 +1,41 @@
-// docs:check's size budget (ADR 134 decision 1): the reading set an agent reads at session start stays small. A file
-// over its budget is split or moved to docs/archive/, never compressed (decision 7). Pure: the entry point reads the sizes.
+// docs:check's size budget (ADR 134 decisions 1 and 9): what every session reads at its start stays small. The reading set
+// holds the rules that apply to every change, under one total; what is looked up when needed (the owner map, the runbooks)
+// is reference, outside it, and has no budget, only links from the reading set. Pure: the entry point reads the files.
 
-/** The budget of each file in the reading set, in KB (1024 bytes). */
-export const DOC_BUDGETS_KB: Readonly<Record<string, number>> = {
-  'CLAUDE.md': 8,
-  'docs/architecture.md': 29, // the owner, 2026-10-19 and 2026-10-20 (ADR 134): every row earns its keep; the size is a backstop
-  'docs/lessons.md': 8,
-  'docs/progress.md': 6,
-  'docs/process.md': 14, // the owner, 2026-10-19 (ADR 134), as for architecture.md
-};
+/** The reading set: every session reads these at its start (CLAUDE.md). */
+export const READING_SET: readonly string[] = ['CLAUDE.md', 'docs/progress.md', 'docs/architecture.md', 'docs/lessons.md', 'docs/process.md'];
+
+/** The reading set's budget, in KB (1024 bytes), all files together (ADR 134 decision 9: the owner, 2026-10-23). */
+export const READING_SET_KB = 44;
+
+/** A file's own cap inside the total: the handoff, the one file a session appends to rather than rewrites. */
+export const FILE_CAPS_KB: Readonly<Record<string, number>> = { 'docs/progress.md': 6 };
+
+/** Reference documents: opened when needed, so outside the budget; each is named by the reading set, or nothing leads to it. */
+export const REFERENCE_DOCS: readonly string[] = ['docs/owners.md', 'docs/runbooks.md'];
 
 /** What is wrong with the reading set's sizes, given each file's size in bytes (`null`: the file is missing). */
-export function budgetProblems(sizeOf: (path: string) => number | null, budgets: Readonly<Record<string, number>> = DOC_BUDGETS_KB): string[] {
-  return Object.entries(budgets).flatMap(([path, kb]) => {
-    const size = sizeOf(path);
-    if (size === null) return [`${path} is missing: it is in the reading set (ADR 134)`];
-    return size > kb * 1024 ? [`${path} is ${(size / 1024).toFixed(1)} KB, over its budget of ${kb} KB (ADR 134): split it or move history to docs/archive/`] : [];
+export function budgetProblems(
+  sizeOf: (path: string) => number | null,
+  o: { files: readonly string[]; totalKb: number; capsKb: Readonly<Record<string, number>> } = { files: READING_SET, totalKb: READING_SET_KB, capsKb: FILE_CAPS_KB },
+): string[] {
+  const missing = o.files.filter((p) => sizeOf(p) === null).map((p) => `${p} is missing: it is in the reading set (ADR 134)`);
+  const total = o.files.reduce((sum, p) => sum + (sizeOf(p) ?? 0), 0);
+  const over = total > o.totalKb * 1024
+    ? [`the reading set is ${(total / 1024).toFixed(1)} KB, over its budget of ${o.totalKb} KB (ADR 134): move what is looked up rather than read every session to a reference document, or a rule that a check could hold to a check`]
+    : [];
+  const capped = Object.entries(o.capsKb).flatMap(([p, kb]) => {
+    const size = sizeOf(p);
+    return size !== null && size > kb * 1024 ? [`${p} is ${(size / 1024).toFixed(1)} KB, over its cap of ${kb} KB (ADR 134): rewrite it, and move history to docs/archive/`] : [];
   });
+  return [...missing, ...over, ...capped];
 }
 
-/** The documents docs:check holds whole to the repo's paths (ADR 134): the reading set but the owner map, which is checked
- * on its own, the backlog and the reviewer's checklist. */
-export const WHOLE_DOCS: readonly string[] = [...Object.keys(DOC_BUDGETS_KB).filter((p) => p !== 'docs/architecture.md'), 'docs/backlog.md', 'docs/reviews/commit-review.md'];
+/** Each reference document no file of the reading set names: nothing would lead a session to it (ADR 134 decision 9). */
+export function referenceProblems(textOf: (path: string) => string, o: { files: readonly string[]; references: readonly string[] } = { files: READING_SET, references: REFERENCE_DOCS }): string[] {
+  return o.references.filter((r) => !o.files.some((p) => textOf(p).includes(`\`${r}\``))).map((r) => `${r} is named by no file of the reading set: say there when to open it (ADR 134)`);
+}
+
+/** The documents docs:check holds whole to the repo's paths (ADR 134): the reading set, the runbooks, the backlog and the
+ * reviewer's checklist; `docs/architecture.md` is checked first (`checkedText`), and the owner map on its own (`owners.ts`). */
+export const WHOLE_DOCS: readonly string[] = [...READING_SET.filter((p) => p !== 'docs/architecture.md'), 'docs/runbooks.md', 'docs/backlog.md', 'docs/reviews/commit-review.md'];

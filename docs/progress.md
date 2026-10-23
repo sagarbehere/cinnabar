@@ -25,7 +25,6 @@ The owner (2026-10-23): every query "near instantaneous" (about 100 ms) at 10,00
 3. **The owner's iPhone retest** (Q100): the start, views, scrolling and the import's dialog are ready; a completion after B-59. B-50's stray tick; B-51 and B-55 move only on its numbers.
 4. **When Evolu fixes #756:** upgrade (`infra/relay/README.md`) and measure the import again (B-52).
 5. **ADR 176** (erase this device's data: spec IDs, then the build; stop and ask if the old database's files can't be deleted safely). Then **the phone's shell and screens** (ADR 172; OQ-26 before the sheet; ADR 175's measurement before the lifecycle).
-6. **Sizes:** `docs/architecture.md` and `docs/process.md` are at their budgets (B-43).
 
 **How each unit goes** (the owner, 2026-10-20): its ADR or spec edit first; build; `verify:fast`; commit (a `Sweep:` block for a class); a fresh reviewer (Opus with a `Sweep:`); record its result (`review:record`) before committing anything else (a commit on top makes the record refuse); fix, re-review; push. The full run after a unit's review, about every 6 units, never beside a review. Group small findings that share files or a theme.
 

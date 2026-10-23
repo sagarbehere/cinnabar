@@ -1141,23 +1141,23 @@ describe('ownership signatures (ADR 046)', () => {
     expect(rules).toEqual(['1 owner/suppression-without-reason', '3 owner/exception-without-reason']);
   });
 
-  it('name an owner for every signature, and the owner path appears in docs/architecture.md or is a test helper', async () => {
+  it('name an owner for every signature, and the owner path appears in docs/owners.md or is a test helper', async () => {
     const { readFileSync } = await import('node:fs');
-    const guide = readFileSync(join(REPO_ROOT, 'docs/architecture.md'), 'utf8');
+    const guide = readFileSync(join(REPO_ROOT, 'docs/owners.md'), 'utf8');
     for (const s of SIGNATURES) {
       expect(s.owner.length).toBeGreaterThan(0);
       for (const path of s.allowed) {
         const named = guide.includes(path) || guide.includes(path.replace(/^packages\/(\w+)\/src\//, '$1/')) || path.startsWith('scripts/') || path.startsWith('tests/');
-        expect(named, `${s.id}: ${path} isn't named in docs/architecture.md`).toBe(true);
+        expect(named, `${s.id}: ${path} isn't named in docs/owners.md`).toBe(true);
       }
     }
   });
 });
 
-describe('docs/architecture.md, the ownership map (ADR 046)', () => {
+describe('docs/owners.md, the ownership map (ADR 046, ADR 134 decision 9)', () => {
   it('names owner files that exist, except in rows still to build', async () => {
     const { existsSync, readFileSync } = await import('node:fs');
-    const guide = readFileSync(join(REPO_ROOT, 'docs/architecture.md'), 'utf8');
+    const guide = readFileSync(join(REPO_ROOT, 'docs/owners.md'), 'utf8');
     const rows = guide.split('\n').filter((l) => l.startsWith('| ') && !l.includes('(to build'));
     const paths = rows.flatMap((l) => [...l.matchAll(/`((?:packages|apps|scripts|tests)\/[\w./-]+\.(?:ts|vue|css|mjs|json))`/g)].map((m) => m[1] as string));
     expect(paths.length).toBeGreaterThan(5);

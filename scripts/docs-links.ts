@@ -5,9 +5,9 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { budgetProblems, WHOLE_DOCS } from './docs-check/budget';
+import { budgetProblems, referenceProblems, WHOLE_DOCS } from './docs-check/budget';
 import { backLinkProblems, checkedText, decisionProblems, indexProblems, indexStatuses, pathProblems, readAdr } from './docs-check/links';
-import { filesAt, ownerProblems, ownerRows } from './docs-check/owners';
+import { filesAt, OWNER_MAP, ownerProblems, ownerRows } from './docs-check/owners';
 import { git } from './lib/git';
 import { readSources, REPO_ROOT } from './lib/paths';
 
@@ -28,8 +28,11 @@ const problems = [
   ),
 ];
 const tracked = git(['ls-files'], { cwd: REPO_ROOT }).split('\n').filter(Boolean).map((path) => ({ path })); // what git tracks, not what a folder happens to hold
-const owners = ownerProblems(ownerRows(architecture, (s) => commandIds.has(s)), { files: (p) => filesAt(code, p).map((f) => f.content), exists: (p) => filesAt(tracked, p).length > 0 });
-const budget = budgetProblems((p) => (existsSync(inRepo(p)) ? statSync(inRepo(p)).size : null));
+const owners = ownerProblems(ownerRows(readFileSync(inRepo(OWNER_MAP), 'utf8'), (s) => commandIds.has(s)), { files: (p) => filesAt(code, p).map((f) => f.content), exists: (p) => filesAt(tracked, p).length > 0 });
+const budget = [
+  ...budgetProblems((p) => (existsSync(inRepo(p)) ? statSync(inRepo(p)).size : null)),
+  ...referenceProblems((p) => (existsSync(inRepo(p)) ? readFileSync(inRepo(p), 'utf8') : '')),
+];
 for (const p of problems) console.error(`docs:check: ${p}`);
 for (const p of owners) console.error(`docs:check: ${p}`);
 for (const p of budget) console.error(`docs:check: ${p}`);
@@ -37,5 +40,5 @@ if (problems.length) {
   console.error(`docs:check failed: ${problems.length} link problem(s). An ADR that changes another is named back in its Status line and index row (docs/adr/README.md); a path the docs name exists.`);
 }
 if (owners.length) console.error(`docs:check failed: ${owners.length} owner-map entry point(s) not where the row says (Q84): name the file that declares it in the row, or correct the name.`);
-if (budget.length) console.error(`docs:check failed: ${budget.length} file(s) of the reading set over budget or missing (ADR 134).`);
+if (budget.length) console.error(`docs:check failed: ${budget.length} problem(s) with the reading set's budget or its reference documents (ADR 134).`);
 if (problems.length || owners.length || budget.length) process.exit(1);

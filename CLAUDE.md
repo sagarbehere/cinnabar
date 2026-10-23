@@ -3,10 +3,10 @@
 ## What this is
 Local-first E2EE todo app (Tauri 2 + Vue 3, SQLite, Evolu sync). `docs/` is the source of truth; start at `docs/README.md`. Current phase: `docs/status.json`; phase gates: `docs/phases.md`.
 
-**Read at the start of every session** (the reading set, kept small by `docs:check`, ADR 134): this file, `docs/progress.md` (where we are, what's next), `docs/architecture.md` (who owns what, the layer rules, the write rules), `docs/lessons.md` (the mistakes that keep happening). How work is done: `docs/process.md` (also how to run and debug the sync relay and tunnel on the VPS). Known work not yet done: `docs/backlog.md`. Nothing in `docs/archive/` is required reading.
+**Read at the start of every session** (the reading set, kept small by `docs:check`, ADR 134): this file, `docs/progress.md` (where we are, what's next), `docs/architecture.md` (who owns what, the layer rules, the write rules), `docs/lessons.md` (the mistakes that keep happening). How work is done: `docs/process.md`. Reference, opened when needed (outside the reading set's budget, ADR 134): `docs/owners.md` (who owns each concept, before writing code), `docs/runbooks.md` (the sync relay and tunnel on the VPS, the web app's deploy, the chaos tests). Known work not yet done: `docs/backlog.md`. Nothing in `docs/archive/` is required reading.
 
 ## Rules (each names what enforces it)
-1. **Owner first.** Find the concept in `docs/architecture.md` §1 and in the code; extend its owner, never copy it; a concept with no owner gets a row. *(ownership signatures, jscpd, the reviewer)*
+1. **Owner first.** Find the concept in `docs/owners.md` and in the code; extend its owner, never copy it; a concept with no owner gets a row. *(ownership signatures, jscpd, the reviewer)*
 2. **The right layer.** Anything that decides a value lives in core (or filter), with unit tests. `core` and `filter` never import Vue, Tauri, DOM or Evolu. UI changes data only through commands in `packages/core/src/commands`. *(dependency-cruiser, signatures)*
 3. **Fix the class in one unit.** Search every form of the idea across the repo, fix every instance, add a guard, and write the `Sweep:` block in the commit message (`docs/process.md`). A contract change moves every layer and caller in the same unit, or changes the type so old callers don't compile. *(the reviewer reruns the sweep)*
 4. **Guards over habits.** A lesson closes by a type, a test, a lint rule or signature, or a reviewer item, in that order of preference; never by a note to be careful. Lists a guard checks are derived from the catalogue, not written by hand.
@@ -24,7 +24,7 @@ Local-first E2EE todo app (Tauri 2 + Vue 3, SQLite, Evolu sync). `docs/` is the 
 - No colours, fonts, radii, sizes or shadows outside `packages/ui/tokens.css`.
 - Every user action has a command and a keyboard path, and on the phone a touch path (ADR 173).
 - The display name appears only in `packages/core/src/app-info.ts`.
-- Cinnabar will be open source, for anyone to run (the owner, 2026-10-17): code, `infra/` and their docs work for any setup and name none of the owner's machines, addresses or accounts. Those belong in `docs/progress.md`, `docs/process.md` and the ADRs' context only.
+- Cinnabar will be open source, for anyone to run (the owner, 2026-10-17): code, `infra/` and their docs work for any setup and name none of the owner's machines, addresses or accounts. Those belong in `docs/progress.md`, `docs/process.md`, `docs/runbooks.md` and the ADRs' context only.
 
 ## Testing (`docs/process.md`)
 Before each commit: `npm run verify:fast` (the `pre-commit` hook refuses a tree it hasn't passed on). After about every 6 units that changed product code (at once after a risky one: start-up, sync, the queue, behaviour only end-to-end tests cover), and before a session ends: `npm run verify:commit` in the background. Report a failure, an ESCAPE or a FLAKY line at once and fix it next. A session ends only when a full run has passed on its last commit that changed more than `docs/`.

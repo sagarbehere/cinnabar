@@ -1,8 +1,8 @@
-// docs:check's owner-map rule (Q84, R-186; ADR 133 decision 5): each entry point a row of docs/architecture.md §1
+// docs:check's owner-map rule (Q84, R-186; ADR 133 decision 5): each entry point a row of docs/owners.md (formerly docs/architecture.md §1
 // names is declared in a file that row names, so a row can't go on naming a function that moved or was renamed.
 // Pure: the entry point reads the files and prints.
 
-/** A row of §1: its concept, the files and folders it names (anywhere in the row), and its entry points' names. */
+/** A row of the owner map: its concept, the files and folders it names (anywhere in the row), and its entry points' names. */
 export interface OwnerRow {
   concept: string;
   paths: string[];
@@ -40,11 +40,12 @@ function entryName(s: string): string | undefined {
   return m && !TYPE_WORDS.has(s) ? m[1] : undefined;
 }
 
-/** §1's rows: the table lines between "## 1." and "## 2.", but each table's header and rule. */
-export function ownerRows(architecture: string, isCommandId: (s: string) => boolean): OwnerRow[] {
-  const start = architecture.indexOf('\n## 1.');
-  const end = architecture.indexOf('\n## 2.', start);
-  const lines = architecture.slice(start, end === -1 ? undefined : end).split('\n').filter((l) => l.startsWith('|'));
+/** The owner map (ADR 134 decision 9: reference, outside the reading set). */
+export const OWNER_MAP = 'docs/owners.md';
+
+/** The owner map's rows: its table lines, but each table's header and rule. */
+export function ownerRows(map: string, isCommandId: (s: string) => boolean): OwnerRow[] {
+  const lines = map.split('\n').filter((l) => l.startsWith('|'));
   return lines.flatMap((line) => {
     const [concept = '', owner = '', entries = '', guard = ''] = cells(line);
     if (concept === 'Concept' || /^-+$/.test(concept)) return [];
@@ -85,7 +86,7 @@ export function filesAt<F extends { path: string }>(sources: readonly F[], path:
  */
 export function ownerProblems(rows: readonly OwnerRow[], at: { files: (path: string) => readonly string[]; exists: (path: string) => boolean }): string[] {
   return rows.flatMap((row) => [
-    ...row.paths.filter((p) => !at.exists(p)).map((p) => `docs/architecture.md §1 "${row.concept}": \`${p}\` matches no file`),
-    ...row.entries.filter((e) => !row.paths.flatMap(at.files).some((t) => declares(t, e))).map((e) => `docs/architecture.md §1 "${row.concept}": \`${e}\` is declared in none of the files the row names`),
+    ...row.paths.filter((p) => !at.exists(p)).map((p) => `${OWNER_MAP} "${row.concept}": \`${p}\` matches no file`),
+    ...row.entries.filter((e) => !row.paths.flatMap(at.files).some((t) => declares(t, e))).map((e) => `${OWNER_MAP} "${row.concept}": \`${e}\` is declared in none of the files the row names`),
   ]);
 }

@@ -1,5 +1,5 @@
 /**
- * The one way scripts run git (docs/architecture.md §1: script helpers live in scripts/lib).
+ * The one way scripts run git (docs/owners.md: script helpers live in scripts/lib).
  * A failure throws, so a broken git call can never look like an empty answer; a caller that expects
  * failure (no upstream, a value that may be unset) says so with `allowFail` and gets null. A yes/no question
  * (an ancestor, an object that exists) is `isAncestor`, `commitExists` or `treeExists`, which read the exit status.

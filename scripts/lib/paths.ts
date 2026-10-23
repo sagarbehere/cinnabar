@@ -1,5 +1,5 @@
 /**
- * What kind of file a repo path is, for every script that decides by path (docs/architecture.md §1:
+ * What kind of file a repo path is, for every script that decides by path (docs/owners.md:
  * script helpers live in scripts/lib). Paths are relative to the repo root, with forward slashes.
  */
 import { readFileSync } from 'node:fs';
