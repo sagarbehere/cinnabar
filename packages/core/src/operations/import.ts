@@ -89,9 +89,8 @@ async function writtenRows(ctx: CoreContext, table: TableName, rows: readonly Ro
 
 /**
  * [EXP-09] B-57: in a merge, the live rows of a task's values, tags and options the import would leave, for the tasks
- * the file holds them for: the stored ones with the rows it writes laid over them by id, and the ids it adds, so a row
- * the file adds that matches a stored one by content is found, and a pair the account held before isn't the file's
- * (review F1 of 0824cff, d66220a and e75114a). Without a merge, none: the file's own rows are checked.
+ * the file holds them for, before and after: the stored ones, and those with the rows it writes laid over them by id,
+ * as `treeAfter` does for the depth check (review F1 of 0824cff, d66220a, e75114a, fa5fe64). Without a merge, none.
  */
 async function heldAfter(ctx: CoreContext, file: ExportFile, mode: Mode): Promise<Partial<Record<TableName, HeldRows>> | undefined> {
   if (mode !== 'merge') return undefined;
@@ -99,16 +98,14 @@ async function heldAfter(ctx: CoreContext, file: ExportFile, mode: Mode): Promis
   for (const table of HELD_TABLES) {
     const fileRows = (file.tables[table] ?? []) as Row[];
     const tasks = JSON.stringify([...new Set(fileRows.map((r) => String(r.task_id)))]);
-    const stored = await ctx.storage.query<Row>({ sql: `SELECT * FROM ${table} WHERE task_id IN (SELECT value FROM json_each(?))`, params: [tasks] });
-    const rows = new Map(stored.filter((r) => isLiveRow(table, r)).map((r) => [String(r.id), r]));
-    const held = new Set(stored.map((r) => String(r.id))); // live or not: a file row by one of these ids updates it, adds nothing
-    const added = new Set<string>();
+    const before = (await ctx.storage.query<Row>({ sql: `SELECT * FROM ${table} WHERE task_id IN (SELECT value FROM json_each(?))`, params: [tasks] }))
+      .filter((r) => isLiveRow(table, r));
+    const rows = new Map(before.map((r) => [String(r.id), r]));
     for (const r of await writtenRows(ctx, table, fileRows, mode)) {
-      if (!held.has(String(r.id))) added.add(String(r.id));
       if (isLiveRow(table, r)) rows.set(String(r.id), r);
       else rows.delete(String(r.id));
     }
-    out[table] = { rows: [...rows.values()], added };
+    out[table] = { before, after: [...rows.values()] };
   }
   return out;
 }

@@ -118,7 +118,22 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     expect((await liveTasks(t)).flatMap((r) => r.tags)).toEqual(['work']);
   });
 
-  it('[EXP-09] B-57: a pair the account already held (an import from before the check) doesn\'t refuse a merge that writes neither row (review F1 of d66220a)', async () => {
+  it('[EXP-09] B-57: a merge is judged by what it leaves: a stored pair the file lists is refused, one it updates is not, a deleted copy it revives beside a live one is (review F1, F3 of fa5fe64)', async () => {
+    const f = await file();
+    const { t, result } = await importing(f);
+    await result;
+    const tag = first(f, 'task_tag');
+    const later = '2099-01-01T00:00:00.000Z'; // newer than the stored rows, so the merge writes it
+    const merge = (tables: ExportFile['tables']) => inTx(t.ctx, async (tx) => void (await importData(tx, t.ctx, { text: JSON.stringify({ ...f, tables }), mode: 'merge' })));
+    await writtenElsewhere(t, 'task_tag', 'second-work', { task_id: String(tag.task_id), tag: String(tag.tag), isDeleted: 0 }); // a pair, as an old import left it
+    const second = (await storedRows(t, 'task_tag')).find((r) => r.id === 'second-work')!;
+    await expect(merge({ task_tag: [tag, second] })).rejects.toThrow('Task “Plan trip”: the tag #work is listed twice in the file.');
+    await merge({ task_tag: [{ ...tag, createdAt: later, updatedAt: later }] }); // updates one row of the pair: it adds none
+    await writtenElsewhere(t, 'task_tag', 'second-work', { isDeleted: 1 }); // now one live #work, one deleted
+    await expect(merge({ task_tag: [{ ...second, isDeleted: 0, createdAt: later, updatedAt: '2099-01-02T00:00:00.000Z' }] })).rejects.toThrow('Task “Plan trip”: the tag #work is already in this account under another id.');
+  });
+
+  it('[EXP-09] B-57: a pair the account already held (an import from before the check) doesn\'t refuse a merge that touches its task but not the pair (review F1 of d66220a)', async () => {
     const f = await file();
     const { t, result } = await importing(f);
     await result;
