@@ -185,6 +185,7 @@
 | [181](181-the-list-first-at-start-and-on-refresh.md) | The list first: the start repairs after the first view, and a refresh counts after the rows | accepted |
 | [182](182-a-long-command-says-what-it-does.md) | A long command says what it does: "Importing N tasks…" while an import runs | accepted |
 | [183](183-a-refresh-reloads-only-the-rows-in-view.md) | A refresh reloads only the rows in view | accepted |
+| [184](184-text-size.md) | Text size: a setting per device, and larger text by default | accepted |
 
 ## Rules
 
