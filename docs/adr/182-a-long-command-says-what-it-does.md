@@ -17,6 +17,7 @@ Command events (`ctx.notify`) are returned only when a command ends (ADR 061), s
 3. **The dialog has no buttons and no keys of its own**: keys that run commands wait their turn as always ([CMD-47]); a press behind it lands on its backdrop and does nothing. It holds no key scope and takes no focus, so Tab still moves the focus behind it, and a key a screen handles at once (Settings → Sync's copy) still acts (review F2 of 9c60331). A screen reader hears it as a polite status.
 4. **While it shows, "Working…" doesn't**; after 30 seconds the dialog adds [UI-92]'s second words ("Still working. If this doesn’t finish, quit and reopen <app name>.").
 5. **Undo and Redo of an import show "Working…"**, not the dialog: they are the history's commands, which revert or reapply rows and know nothing of a file (review F1 of 9c60331).
+6. **It says how long it may take and shows that it is alive** (amended 2026-10-23, the owner: "the user may think the app has frozen" during a 15 s import): a second line, "This can take a minute. Keep the app open.", and a ring spinning by a CSS `transform` animation, which browsers run off the main thread, so it keeps turning while Evolu's write holds the page (B-52); still under reduced motion.
 
 ## Where this lives
 

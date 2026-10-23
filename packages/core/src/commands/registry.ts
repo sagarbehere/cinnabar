@@ -167,6 +167,12 @@ export interface RunContext extends CommandContext {
   notify: (event: CommandEvent) => void;
 }
 
+/** [EXP-10] ADR 182: what a long command's dialog says: what it is doing, and how long it may take. */
+export interface WorkingText {
+  text: string;
+  note: string;
+}
+
 export interface Command<Args = undefined> {
   id: CommandId;
   /** Its name; worked out from the loaded properties when it names one (`P`'s, ADR 108): read it with `commandTitle`. */
@@ -190,7 +196,7 @@ export interface Command<Args = undefined> {
   /** [UI-46] Whether a task it edits lingers when it stops matching the view (ADR 064); every `task.*` command declares it. */
   lingers?: boolean | ((args: Args) => boolean);
   /** [EXP-10] ADR 182: what a dialog says while it runs, from its arguments: a command slow enough that a person must see it started (an import). */
-  working?: (args: Args) => string;
+  working?: (args: Args) => WorkingText;
   /** It deletes something (ADR 104): a control that runs it looks destructive (`CommandButton`, `ConfirmButton`). */
   danger?: true;
   /** Property syntax, not a method's: a method's parameters are checked both ways, so `add` couldn't hold `args` to `CommandArgs` (ADR 138, review F3). */
@@ -249,7 +255,7 @@ export class CommandRegistry {
   }
 
   /** [EXP-10] ADR 182: what a dialog says while this command runs with these arguments; none for a command that declares nothing. */
-  workingText<K extends CommandId>(id: K, ...[args]: ArgsOf<K>): string | undefined {
+  workingText<K extends CommandId>(id: K, ...[args]: ArgsOf<K>): WorkingText | undefined {
     return this.commands.get(id)?.working?.(args);
   }
 

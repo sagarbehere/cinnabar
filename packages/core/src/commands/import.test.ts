@@ -11,8 +11,8 @@ describe('what an import says while it runs (ADR 182)', () => {
     await runOp(t, deleteTasks, { ids: [trashed] }); // in the Trash: exported, not counted ([EXP-05], review F3 of 9c60331)
     const file = await exportData(t.ctx);
     const registry = createDefaultRegistry();
-    expect(registry.workingText('data.import', { text: JSON.stringify(file), mode: 'empty' })).toBe('Importing 2 tasks…');
-    expect(registry.workingText('data.import', { text: 'not json', mode: 'merge' })).toBe('Importing…');
+    expect(registry.workingText('data.import', { text: JSON.stringify(file), mode: 'empty' })).toEqual({ text: 'Importing 2 tasks…', note: 'This can take a minute. Keep the app open.' });
+    expect(registry.workingText('data.import', { text: 'not json', mode: 'merge' })?.text).toBe('Importing…');
     expect(registry.workingText('task.toggleComplete')).toBeUndefined(); // a command that declares nothing shows no dialog
   });
 });

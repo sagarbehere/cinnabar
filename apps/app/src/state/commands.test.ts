@@ -135,9 +135,9 @@ describe('the command runner (ADR 112)', () => {
     const { store: source } = await inboxSelected(['Book train', 'Pack'], { download: (_, text) => void files.push(text) });
     await source.run('data.export');
     const seen: (string | null)[] = [];
-    let working = (): string | null => null; // the store's, once it is built
+    let working = (): string | null => null; // the store's words, once it is built
     const { store } = await inboxSelected(['Plan trip'], { onStorage: () => void seen.push(working()) });
-    working = () => store.state.working;
+    working = () => store.state.working?.text ?? null;
     seen.length = 0;
     await store.run('data.import', { text: files[0]!, mode: 'merge' });
     expect(seen).toContain('Importing 2 tasks…'); // while its reads and writes ran

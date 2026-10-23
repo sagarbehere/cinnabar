@@ -5,7 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
-- While an import runs, a dialog says "Importing 42 tasks…" until it ends, so a large file shows at once that it was taken; keys pressed meanwhile wait for it, and a click behind it does nothing (ADR 182).
+- While an import runs, a dialog says "Importing 42 tasks…" and "This can take a minute. Keep the app open.", with a ring that keeps turning until it ends, so a large file shows at once that it was taken and that the app is still working; keys pressed meanwhile wait for it, and a click behind it does nothing (ADR 182).
 - While a change or a load takes longer than a second, "Working…" shows above the toasts; after 30 seconds it says to quit and reopen the app if it doesn't finish (ADR 177).
 - In a browser with a camera, *Join* can scan the code another device's *Add a device* shows (*Scan the code*): it fills in the recovery phrase and the relay, and you still choose *Join* (ADR 171). The web app now lets its own page use the camera, and only its own page.
 - In Safari on an iPhone or iPad, Settings → Data says that Safari deletes a site’s data after 7 days of using Safari without opening it, and that Cinnabar added to the Home Screen keeps its data but starts without the tab's tasks, so to take them there you set up sync first and join from the Home Screen, or export and import them (ADR 168). No prompt; the installed app and other browsers don’t show it.

@@ -447,7 +447,7 @@ async function stopDrag(drop: boolean): Promise<void> {
   />
   <DragOverlay v-if="store?.dragView.value" :ghost="store.dragView.value.ghost" :callout="store.dragView.value.callout" :hint="store.dragView.value.hint" />
   <!-- [EXP-10] ADR 182: a long command says what it does; it takes "Working…"'s place, and adds its 30 s words. -->
-  <WorkingDialog v-if="store?.state.working" :text="store.state.working" :long="store.state.busy === 'long' ? BUSY_TEXT.long : undefined" />
+  <WorkingDialog v-if="store?.state.working" :text="store.state.working.text" :note="store.state.working.note" :long="store.state.busy === 'long' ? BUSY_TEXT.long : undefined" />
   <Toast
     v-if="store"
     :message="store.state.toast?.message"

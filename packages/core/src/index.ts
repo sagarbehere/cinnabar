@@ -34,6 +34,7 @@ export {
   type AnyCommand,
   type CommandContext,
   type CommandEvent,
+  type WorkingText,
   CommandRegistry,
   commandTitle,
   ESCAPE,
@@ -66,6 +67,7 @@ export { ADD_DEVICE_WARNING, addDeviceTypeText, heldTaskCount, joinPlan, joinRep
 export { OWNER_ID_COPIED, OWNER_ID_NOTE, REMOVE_SYNC_QUESTION, SYNC_REMOVED, syncShown, syncTitle, type SyncShown, type SyncTone } from './sync-status';
 export { parseDateInput } from './dates';
 export { exportData, exportFileName, type ExportFile } from './export';
+export { importingText } from './commands/import'; // [EXP-10] the import dialog's words, for its story
 export { displayOutline, type Outline, type OutlineItem } from './display';
 export { FILTER_HELP, FILTER_HELP_NOTES, type HelpSection } from './filter-help';
 export { plural } from './plural';

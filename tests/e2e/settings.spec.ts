@@ -284,7 +284,8 @@ test.describe('settings', () => {
       }).observe(document.body, { childList: true, subtree: true, characterData: true });
     });
     await importFile(fresh, file);
-    expect(await fresh.evaluate(() => (window as unknown as { shown: string[] }).shown)).toContain(`Importing ${live('task')} tasks…`);
+    const shown = await fresh.evaluate(() => (window as unknown as { shown: string[] }).shown);
+    expect(shown.some((t) => t.startsWith(`Importing ${live('task')} tasks…`) && t.endsWith('This can take a minute. Keep the app open.'))).toBe(true);
     await expect(workingDialog(fresh)).toHaveCount(0);
     await expect(toast(fresh)).toContainText(`Imported ${live('task')} tasks, ${live('view')} views and ${live('property_def')} properties`);
     await expect(toast(fresh)).not.toContainText('updated');

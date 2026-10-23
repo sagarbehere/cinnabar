@@ -4,7 +4,7 @@ import { importProblem, importToastText, type ImportResult } from '../export';
 import { fileTaskCount, importData } from '../operations/import';
 import { plural } from '../plural';
 import type { Tx } from '../tx';
-import type { RunContext } from './registry';
+import type { RunContext, WorkingText } from './registry';
 import { undoable } from './undoable';
 
 export async function runImport(ctx: RunContext, { text, mode }: { text: string; mode: 'empty' | 'merge' }): Promise<void> {
@@ -15,7 +15,7 @@ export async function runImport(ctx: RunContext, { text, mode }: { text: string;
 }
 
 /** [EXP-10] ADR 182: what the dialog says while an import runs. */
-export function importingText({ text }: { text: string }): string {
+export function importingText({ text }: { text: string }): WorkingText {
   const tasks = fileTaskCount(text);
-  return tasks === undefined ? 'Importing…' : `Importing ${plural(tasks, 'task', 'tasks')}…`;
+  return { text: tasks === undefined ? 'Importing…' : `Importing ${plural(tasks, 'task', 'tasks')}…`, note: 'This can take a minute. Keep the app open.' };
 }
