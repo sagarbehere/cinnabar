@@ -21,6 +21,8 @@ describe('the full run’s rules (R-165)', () => {
   it('[ADR 067] launches the browsers of the steps it has: none for a docs run', () => {
     expect(browserNeeds(['verify:quick', 'e2e', 'visual'])).toEqual({ e2e: true, visual: true });
     expect(browserNeeds(['docs:check', 'spec:check', 'test', 'arch:spec'])).toEqual({ e2e: false, visual: false });
+    expect(browserNeeds(['verify:quick', 'test:perf', 'perf:browser'])).toEqual({ e2e: true, visual: false }); // ADR 178: the benchmark needs both browsers
+    expect(browserNeeds(['verify:quick', 'test:perf'])).toEqual({ e2e: false, visual: false });
   });
 
   it('its steps’ environment: the built app, its own ports, the reports; coverage and WebKit traces only when they apply', () => {

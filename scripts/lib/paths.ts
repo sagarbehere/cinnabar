@@ -105,7 +105,7 @@ export const specTestPaths = (cwd: string): string[] => fg.sync(TEST_GLOBS, { cw
 /** The unit tests Vitest runs (`vitest.config.ts`): every `.test.ts` of TEST_GLOBS, and the scripts' own. */
 export const UNIT_TEST_GLOBS = [...PACKAGE_TESTS, 'scripts/**/*.test.ts', 'tests/**/*.test.ts'];
 
-/** The performance budget ([UI-36], [UI-37]): left out of the unit tests, run alone by `npm run test:perf` in the full run (ADR 051). */
+/** The performance budget in Node ([UI-36], [UI-37]): left out of the unit tests, run alone by `npm run test:perf` in the full run (ADR 051); the browser's is PERF_BROWSER_GLOB. */
 export const PERF_TEST_GLOBS = ['tests/perf/**/*.test.ts'];
 
 /** The chaos test (ADR 156): left out of the unit tests; short in the full run (`npm run test:evolu`), long by `npm run test:chaos`. */
@@ -137,7 +137,7 @@ const KINDS: readonly [RegExp, PathKind][] = [
   // The snapshot tests, their images and their config: a change runs the snapshots (ADR 078: its output folder).
   [/^tests\/visual\/|^playwright\.visual\.config\.ts$/, 'visual-test'],
   // The chaos tests (ADR 156) too: no end-to-end test loads them, and the browser one runs by hand; the browser
-  // benchmark and its config (ADR 178), which only `test:perf` runs.
+  // benchmark and its config (ADR 178), which only `perf:browser` runs.
   [/^tests\/(integration|perf|sync|setup|chaos)\/|\.test\.ts$|^playwright\.perf\.config\.ts$/, 'unit-test'],
   [/\.story\.vue$|^packages\/ui\/src\/stories\/|^packages\/ui\/histoire\.config\.ts$/, 'story'],
   // Sources of generated files, and snapshots a unit test compares: judged by what they generate or by their test.
