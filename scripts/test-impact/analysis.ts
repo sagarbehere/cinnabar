@@ -7,6 +7,7 @@ import { daysBefore, median, REPORT_DAYS } from '../lib/stats';
 import { BROWSER_STEPS } from './browsers';
 import { RECORD_MAP_AT } from './paths';
 import { testKey, type RunRecord, type TestResult } from './runlog';
+import { groupBy } from '../../packages/core/src/group-by';
 
 export interface EscapeCheck {
   /** No fast run tested this commit's code (committed without `verify:fast`, or edited after it). */
@@ -115,7 +116,9 @@ export function slowerTests(full: RunRecord, earlier: readonly RunRecord[], fact
     for (const r of run.results) {
       if (!timed(r)) continue;
       const k = testKey(r);
-      history.set(k, [...(history.get(k) ?? []), r.duration].slice(-10));
+      const durations = history.get(k) ?? [];
+      durations.push(r.duration);
+      history.set(k, durations.slice(-10));
     }
   }
   const out: Slower[] = [];
@@ -242,8 +245,7 @@ export const SLOWER_TREND = 1.25;
 /** [ADR 122] verify:fast's time per kind of choice, instead of one fixed budget: the period's median against the last week's. */
 export function fastTrends(fast: readonly RunRecord[], now: Date): FastTrend[] {
   const since = daysBefore(now, RECENT_DAYS);
-  const byMode = new Map<string, RunRecord[]>();
-  for (const r of fast) byMode.set(r.mode ?? '?', [...(byMode.get(r.mode ?? '?') ?? []), r]);
+  const byMode = groupBy(fast, (r) => r.mode ?? '?');
   return [...byMode].sort(([a], [b]) => a.localeCompare(b)).map(([mode, rs]) => {
     const all = median(rs.map((r) => r.seconds));
     const late = rs.filter((r) => r.at >= since).map((r) => r.seconds);
@@ -266,8 +268,7 @@ export const PERIOD_ENDS = 5;
  * ran; `overlap` when it has fewer than twice `PERIOD_ENDS` timed runs, so the two ends share some.
  */
 export function stepTrends(runs: readonly RunRecord[]): { name: string; runs: number; first: number; last: number; overlap: boolean }[] {
-  const byStep = new Map<string, number[]>();
-  for (const r of runs) for (const s of r.steps ?? []) byStep.set(s.name, [...(byStep.get(s.name) ?? []), s.seconds]);
+  const byStep = groupBy(runs.flatMap((r) => r.steps ?? []), (s) => s.name, (s) => s.seconds);
   return [...byStep].map(([name, seconds]) => ({ name, runs: seconds.length, first: median(seconds.slice(0, PERIOD_ENDS)), last: median(seconds.slice(-PERIOD_ENDS)), overlap: seconds.length < 2 * PERIOD_ENDS }));
 }
 

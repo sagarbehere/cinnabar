@@ -34,7 +34,7 @@ Ids continue from [2026-10-22-scoped-review-2.md](2026-10-22-scoped-review-2.md)
 - **Guard:** that `toHaveAccessibleDescription` test, which fails with the label back. A signature for `aria-label` on an element whose `id` an `aria-describedby` names isn't worth building for one case.
 
 #### R-242 [UI-37]'s budget times `queryOutline`, which no product code calls; the app re-queries a filter through `displayOutline`
-- **Status:** open
+- **Status:** deferred: B-55
 - **Severity:** debt (a budget that guards a path the app doesn't take, and the range changed both paths).
 - **Evidence:**
   - `tests/perf/measure.ts:58` times each typed prefix with `queryOutline(ctx, schema, { filter })`, and `tests/perf/budget.test.ts:26` holds it under 50 ms ([UI-37]).
@@ -47,7 +47,7 @@ Ids continue from [2026-10-22-scoped-review-2.md](2026-10-22-scoped-review-2.md)
 - **Guard:** knip, once `queryOutline` is gone, catches a reintroduced read with no product caller. The reviewer item: a budget measures a function the app calls.
 
 #### R-243 `quadratic-group`'s sweep stopped at product code: three copies in the test tooling, one in a test, and a grouping by hand beside `groupBy`
-- **Status:** open
+- **Status:** fixed (the commit that names R-243)
 - **Severity:** minor.
 - **Evidence:**
   - The copying form ADR 179 decision 1 removed from product code is still in the tooling. `scripts/test-impact/analysis.ts:246` (`byMode.set(…, [...(byMode.get(…) ?? []), r])`, over every fast run in the log) and `:270` (`byStep`, over every run × step). `:118` (`history`, cut to 10 by `.slice(-10)`) is bounded and so harmless. Lesson 15 asks the tooling to follow the same owners. The signature's scope is `PRODUCT` (`scripts/arch/signatures.ts:333`), so it can't see these.
@@ -59,7 +59,7 @@ Ids continue from [2026-10-22-scoped-review-2.md](2026-10-22-scoped-review-2.md)
 - **Guard:** the widened signature.
 
 #### R-244 `groupBy`'s unit test asserts wall time in `npm test`, against ADR 051
-- **Status:** open
+- **Status:** fixed (the commit that names R-244)
 - **Severity:** minor.
 - **Evidence:** `packages/core/src/group-by.test.ts:12-17` asserts `performance.now() - start < 200` for 100,000 items, tagged [UI-36], in the ordinary unit run. ADR 051 runs budgets alone and enforces them only on an M-series Mac, because "measured beside other tests, it measures the load" (`tests/perf/budget.test.ts:5-7`). The margin is wide, so it is unlikely to flake. But it is a timed budget outside the budget's run, on every machine (the VPS included), and the [UI-36] tag counts it as that rule's test.
 - **Canonical:** the property the test wants is "one pass, no copies", and a count shows that without a clock. Assert that `valueOf` is called once per item and that each group is the same array throughout (grow a group, keep its reference, check it again). Or move the timed case to `tests/perf/`. Drop the [UI-36] tag; the test isn't [UI-36]'s budget.
@@ -68,7 +68,7 @@ Ids continue from [2026-10-22-scoped-review-2.md](2026-10-22-scoped-review-2.md)
 - **Guard:** the reviewer (a timed assertion outside `tests/perf/`). `quadratic-group` already guards the form itself.
 
 #### R-245 The range's test tooling writes three of its facts by hand: the machine the budgets hold on, [UI-36]'s 150 ms, and which Playwright projects are WebKit
-- **Status:** open
+- **Status:** deferred: B-56
 - **Severity:** minor.
 - **Evidence:**
   - The test for "an M-series Mac", word for word, three times: `tests/perf/budget.test.ts:8`, `tests/perf/scan.test.ts:11`, `tests/perf/browser.spec.ts:16` (the range's).
@@ -81,7 +81,7 @@ Ids continue from [2026-10-22-scoped-review-2.md](2026-10-22-scoped-review-2.md)
 - **Guard:** jscpd won't see one-liners. The derivation is the guard for the project list. For the rest, the reviewer.
 
 #### R-246 Two live `task_prop` rows for one task and property are read in an unspecified order since ADR 179's scalar subquery
-- **Status:** open
+- **Status:** fixed in part (the commit that names R-246: the lowest id read, in both readers); the refusal or repair is B-57
 - **Severity:** minor (only a hand-made or foreign file can create the state).
 - **Evidence:**
   - `packages/core/src/tasks-view.ts:34-35` (`storedPropValue`): `(SELECT v.value FROM task_prop v WHERE … AND json_valid(v.value))`, with no `ORDER BY`. With two qualifying rows, SQLite returns whichever its plan meets first. ADR 179 decision 3 says the result is "one of them".
@@ -94,7 +94,7 @@ Ids continue from [2026-10-22-scoped-review-2.md](2026-10-22-scoped-review-2.md)
 - **Guard:** the two-row test. A refusal or a repair test.
 
 #### R-247 Records the range left behind: B-51 describes work 2f45236 did, B-54 asks a question ADR 122 answers, and ADR 055 still promises the watchdog
-- **Status:** open
+- **Status:** fixed (the commit that names R-247)
 - **Severity:** minor.
 - **Evidence:**
   - `docs/backlog.md:30` (B-51): "the outline still reads every task (10,000 rows from the worker, each decoded) … Next: return only the matches, their ancestors and what the layout needs". 2f45236 did exactly that (ADR 179 decision 4) and didn't touch the entry. Its numbers (94–171 ms, "Anytime 152 in Chromium, 171 in WebKit") are the ones from before that commit. What is left is ADR 179's last consequence: about 2,800 matches laid out and drawn, and the drawing not yet measured.

@@ -1,6 +1,6 @@
 # 055. A command acts on the target pinned when it was queued
 
-- Status: accepted (by owner, 2026-10-02, in conversation)
+- Status: accepted (by owner, 2026-10-02, in conversation); a consequence amended by ADR 177 (no job is released; a slow one shows "Working…")
 - Date: 2026-10-02
 - Amends: ADR 053 (decision 5: how a job pins what it acts on; keys are resolved at their turn; selecting clicks join the queue)
 

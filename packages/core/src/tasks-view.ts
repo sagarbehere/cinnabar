@@ -32,7 +32,7 @@ const extra = (vals: string[]) => (vals.length ? `, ${vals.join(', ')}` : '');
  * JSON (ADR 124 decision 5), so one that isn't reads as not set. `tasks_v`'s columns of each property read it so.
  */
 export const storedPropValue = (propertyId: PropId, a: string) =>
-  `(SELECT v.value FROM task_prop v WHERE v.task_id = ${a}.id AND v.property_id = ${quoteLiteral(propertyId)} AND ${notDeleted('v')} AND json_valid(v.value))`;
+  `(SELECT v.value FROM task_prop v WHERE v.task_id = ${a}.id AND v.property_id = ${quoteLiteral(propertyId)} AND ${notDeleted('v')} AND json_valid(v.value) ORDER BY v.id LIMIT 1)`; // R-246: one row, the lowest id's, if a file left two
 /**
  * [DATA-43] A date field's or the do time's stored value on row `a`, only when it is one: a real date in `YYYY-MM-DD`
  * form (as `isIsoDate`, whose `Date.UTC` reads years before 0100 as 19xx), or `HH:MM`; else it reads as not set.

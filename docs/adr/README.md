@@ -56,7 +56,7 @@
 | [052](052-where-errors-are-shown.md) | Where errors are shown: a screen only without a database, a banner for storage faults, `report()` for the rest | accepted; amended by 177 |
 | [053](053-one-serial-queue.md) | Input and commands run through one serial queue | accepted; amended by 055, 057, 127, 159, 177 |
 | [054](054-the-commit-hook-checks-verify-fast.md) | The commit hook checks that `verify:fast` passed on what is committed | accepted; amended by 122; superseded by 134 |
-| [055](055-pinned-targets.md) | A command acts on the target pinned when it was queued | accepted |
+| [055](055-pinned-targets.md) | A command acts on the target pinned when it was queued | accepted; amended by 177 |
 | [056](056-large-dataset-through-import.md) | The browser gets the large dataset through import | accepted; amended by 060 |
 | [057](057-one-change-signal-one-refresh.md) | One change signal from the adapter, one refresh, repairs in their own job | accepted; amended by 159 |
 | [058](058-e2e-helpers-by-job-chooser-follows-imports.md) | End-to-end helpers by job; the chooser follows what a spec loads in Node | accepted; superseded by 134 |

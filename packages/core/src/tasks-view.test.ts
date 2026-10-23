@@ -10,6 +10,7 @@ import { MAX_DEPTH } from './tree';
 import { maintenance } from './maintenance';
 import { inheritedFieldNames } from './inherited-fields';
 import { propertyUsage } from './properties';
+import { storedValues } from './stored-values';
 import { liveTasks, optionId, storedRows, testCore, writtenElsewhere, type ElsewhereWrite, type TestCore, runOp } from './testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
@@ -278,6 +279,19 @@ describe('tasks_v', () => {
     const whole = (await queryTasks(t.ctx, s)).filter((r) => ids.includes(r.id));
     expect(ids.map((i) => whole.find((r) => r.id === i)?.depth)).toEqual([0, MAX_DEPTH - 1, MAX_DEPTH, null, null]);
     expect(await queryTasks(t.ctx, s, { ids })).toEqual(whole);
+  });
+
+  it('[DATA-15] R-246: two live values of one property on one task (a file can hold them) read as the lowest id\'s, in tasks_v and in storedValues', async () => {
+    const zone = await runOp(t, createProperty, { key: 'zone', name: 'Zone', type: 'text' });
+    await writtenElsewhere(t, [task('a')]);
+    const [low, high] = [t.storage.idFromString('two values 1'), t.storage.idFromString('two values 2')].sort() as [string, string];
+    await writtenElsewhere(t, [
+      { table: 'task_prop', id: high, values: { task_id: id('a'), property_id: zone, value: JSON.stringify('high') } },
+      { table: 'task_prop', id: low, values: { task_id: id('a'), property_id: zone, value: JSON.stringify('low') } },
+    ]);
+    expect((await byTitle()).a?.zone).toBe('low');
+    const s = await t.schema();
+    expect(await storedValues(t.ctx, s.properties.find((p) => p.id === zone)!)).toEqual([{ task: id('a'), value: 'low' }]);
   });
 
   it('[TREE-08] a parent cycle neither loops nor errors; its members have no depth', async () => {

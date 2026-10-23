@@ -123,7 +123,9 @@ describe('test data', () => {
       for (const r of rows.filter((x) => x.isDeleted !== 1)) {
         const { parent_id: parent, order_key: key } = r;
         if (typeof key !== 'string' || (parent !== null && typeof parent !== 'string')) throw new Error(`${name}: ${r.id} has an order_key or parent_id that isn’t text`);
-        byParent.set(parent, [...(byParent.get(parent) ?? []), key]);
+        const keys = byParent.get(parent) ?? [];
+        keys.push(key);
+        byParent.set(parent, keys);
       }
       for (const keys of byParent.values()) {
         for (const key of keys) expect(orderKeyProblem(key), `${name}: key ${key}`).toBeNull();

@@ -90,13 +90,7 @@ function layoutOutline(
       if (row) shown.set(a, row);
     }
   }
-  const childrenOf = new Map<string | null, OutlineRow[]>();
-  for (const row of shown.values()) {
-    const parent = row.parent_id !== null && shown.has(row.parent_id) ? row.parent_id : null;
-    const list = childrenOf.get(parent);
-    if (list) list.push(row);
-    else childrenOf.set(parent, [row]);
-  }
+  const childrenOf = groupBy<OutlineRow, string | null>(shown.values(), (row) => (row.parent_id !== null && shown.has(row.parent_id) ? row.parent_id : null));
   const items: OutlineItem[] = [];
   const fieldOrder = byFields(options.sort);
   const order = (a: Sortable, b: Sortable) => fieldOrder(a, b) || compareOrder(a, b);
