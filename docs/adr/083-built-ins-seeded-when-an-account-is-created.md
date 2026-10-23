@@ -1,6 +1,6 @@
 # 083. Built-in views are seeded when an account is created; only listed ones retire (R-45)
 
-- Status: accepted (by owner, 2026-10-12, in conversation, after reading the overnight summary; R-45's canonical fix from the architecture review, and decision 3); amended by ADR 181 (the store seeds through `seedNewAccount` and repairs in the job after its start; `startAccount` is for tests and tools)
+- Status: accepted (by owner, 2026-10-12, in conversation, after reading the overnight summary; R-45's canonical fix from the architecture review, and decision 3); amended by ADR 181 (the store seeds through `seedNewAccount` and repairs in the job after its start; tests seed and repair at once with core's `seedThenRepair`, R-249)
 - Date: 2026-10-12
 - Amends: ADR 032 (when built-ins are written, and which ones stop being built-in); [VIEW-02]
 
@@ -21,13 +21,13 @@ R-45. Read in the code on 2026-10-12:
 
 ### What makes each rule true
 
-- Decision 1: `ensureBuiltinViews` is gone; in product code `seedNewAccount` has one caller, `startAccount` (since ADR 181, the store's `startJob`; tests seed and repair at once with `seedThenRepair`, R-249), which the app's start calls with `openStorage`'s `created` (tests and the seed datasets call it to make a new account). Tests: `tests/sync/builtins.test.ts` (A creates the account and edits and deletes built-ins while B is offline; B starts with `created: false`; after sync both have A's views; it fails when B seeds at start); `packages/core/src/maintenance.test.ts` (opening an account writes nothing; creating one writes the built-ins).
+- Decision 1: `ensureBuiltinViews` is gone; in product code `seedNewAccount` has one caller, the store's start (`startJob`, since ADR 181), which calls it when `openStorage` says the account was `created`; tests and the seed datasets seed a new account through core's `seedThenRepair` (R-249). Tests: `tests/sync/builtins.test.ts` (A creates the account and edits and deletes built-ins while B is offline; B starts with `created: false`; after sync both have A's views; it fails when B seeds at start); `packages/core/src/maintenance.test.ts` (opening an account writes nothing; creating one writes the built-ins).
 - Decision 2: `retireOldBuiltinViews` reads `RETIRED_BUILTINS`. Tests: `packages/core/src/maintenance.test.ts` (a built-in with an unknown key survives) and `packages/core/src/views.test.ts` (This week becomes ordinary).
 - Decision 3: `restoreBuiltinViews` upserts the missing ones. Test: `packages/core/src/views.test.ts`; the command test in `commands.test.ts` keeps its checks.
 
 ## Where this lives
 
-- `packages/core/src/views.ts` (`seedNewAccount`, `builtinViewRow`, `RETIRED_BUILTINS`, `retireOldBuiltinViews`), `packages/core/src/maintenance.ts` (`startAccount`), `packages/core/src/operations/views.ts` (`restoreBuiltinViews`), `apps/app/src/storage.ts` (`created`), `apps/app/src/store.ts` (the start). The test seeds (`@cinnabar/core/seed`) and the test core seed a new account the same way.
+- `packages/core/src/views.ts` (`seedNewAccount`, `builtinViewRow`, `RETIRED_BUILTINS`, `retireOldBuiltinViews`), `packages/core/src/maintenance.ts` (`maintenance`), `packages/core/src/testing.ts` (`seedThenRepair`, for tests), `packages/core/src/operations/views.ts` (`restoreBuiltinViews`), `apps/app/src/storage.ts` (`created`), `apps/app/src/store.ts` (the start). The test seeds (`@cinnabar/core/seed`) and the test core seed a new account the same way.
 - Spec: [VIEW-02] (`docs/spec/views.md`). Searched for [VIEW-02] and `ensureBuiltinViews` in tests and code: each caller is a test or seed that makes a new account, and calls `seedNewAccount`.
 
 ## Sync impact
