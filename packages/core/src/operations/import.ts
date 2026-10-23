@@ -6,7 +6,7 @@ import { EXPORT_FORMAT } from '../app-info';
 import { CoreError, type CoreContext } from '../context';
 import { type ExportFile, type ImportResult, notAnExport, unknownTables } from '../export';
 import { SYNCED_TABLES } from '../tables';
-import { creationUndone, isLiveRow, notDeleted, revivedCreation, taskIs } from '../lifecycle';
+import { creationUndone, isLiveRow, revivedCreation, taskIs } from '../lifecycle';
 import { loadProperties, rowsWithIds } from '../query';
 import type { Tx } from '../tx';
 import { HELD_TABLES, importProblems, refusalText, treeTask, type HeldRows, type TreeTask } from './import-checks';
@@ -89,9 +89,9 @@ async function writtenRows(ctx: CoreContext, table: TableName, rows: readonly Ro
 
 /**
  * [EXP-09] B-57: in a merge, the live rows of a task's values, tags and options the import would leave, for the tasks
- * the file holds them for: the stored ones with the rows it writes laid over them by id, and which of them it writes,
- * so a file row that matches a stored one by content under another id is found, and a pair the account held before
- * isn't the file's (review F1 of 0824cff, F1 of d66220a). Without a merge, none: the file's own rows are checked.
+ * the file holds them for: the stored ones with the rows it writes laid over them by id, and the ids it adds, so a row
+ * the file adds that matches a stored one by content is found, and a pair the account held before isn't the file's
+ * (review F1 of 0824cff, d66220a and e75114a). Without a merge, none: the file's own rows are checked.
  */
 async function heldAfter(ctx: CoreContext, file: ExportFile, mode: Mode): Promise<Partial<Record<TableName, HeldRows>> | undefined> {
   if (mode !== 'merge') return undefined;
@@ -99,15 +99,16 @@ async function heldAfter(ctx: CoreContext, file: ExportFile, mode: Mode): Promis
   for (const table of HELD_TABLES) {
     const fileRows = (file.tables[table] ?? []) as Row[];
     const tasks = JSON.stringify([...new Set(fileRows.map((r) => String(r.task_id)))]);
-    const stored = await ctx.storage.query<Row>({ sql: `SELECT * FROM ${table} WHERE ${notDeleted()} AND task_id IN (SELECT value FROM json_each(?))`, params: [tasks] });
-    const rows = new Map(stored.map((r) => [String(r.id), r]));
-    const written = new Set<string>();
+    const stored = await ctx.storage.query<Row>({ sql: `SELECT * FROM ${table} WHERE task_id IN (SELECT value FROM json_each(?))`, params: [tasks] });
+    const rows = new Map(stored.filter((r) => isLiveRow(table, r)).map((r) => [String(r.id), r]));
+    const held = new Set(stored.map((r) => String(r.id))); // live or not: a file row by one of these ids updates it, adds nothing
+    const added = new Set<string>();
     for (const r of await writtenRows(ctx, table, fileRows, mode)) {
-      written.add(String(r.id));
+      if (!held.has(String(r.id))) added.add(String(r.id));
       if (isLiveRow(table, r)) rows.set(String(r.id), r);
       else rows.delete(String(r.id));
     }
-    out[table] = { rows: [...rows.values()], written };
+    out[table] = { rows: [...rows.values()], added };
   }
   return out;
 }

@@ -105,6 +105,19 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     await inTx(t.ctx, async (tx) => void (await importData(tx, t.ctx, { text: JSON.stringify(f), mode: 'merge' })));
   });
 
+  it('[EXP-09] B-57: a merge whose file lists a pair is refused, and one that deletes a stored row by a newer copy and adds the same under another id is not (review F1, F2 of e75114a)', async () => {
+    const f = await file();
+    const { t, result } = await importing(f);
+    await result;
+    const tag = first(f, 'task_tag');
+    const merge = (tables: ExportFile['tables']) => inTx(t.ctx, async (tx) => void (await importData(tx, t.ctx, { text: JSON.stringify({ ...f, tables }), mode: 'merge' })));
+    const home = (id: string) => ({ ...tag, id, tag: 'home' });
+    await expect(merge({ task_tag: [home('h1'), home('h2')] })).rejects.toThrow('Task “Plan trip”: the tag #home is listed twice in the file.');
+    const later = '2099-01-01T00:00:00.000Z'; // newer than the stored row, so the merge writes it
+    await merge({ task_tag: [{ ...tag, isDeleted: 1, createdAt: later, updatedAt: later }, { ...tag, id: 'work-again' }] });
+    expect((await liveTasks(t)).flatMap((r) => r.tags)).toEqual(['work']);
+  });
+
   it('[EXP-09] B-57: a pair the account already held (an import from before the check) doesn\'t refuse a merge that writes neither row (review F1 of d66220a)', async () => {
     const f = await file();
     const { t, result } = await importing(f);

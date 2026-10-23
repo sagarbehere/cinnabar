@@ -139,10 +139,10 @@ export const HELD_TABLES = ['task_prop', 'task_tag', 'task_option'] as const sat
 /** What makes a row of a task's value, tag or option the same as another, and how a refusal names it (B-57). */
 type HeldTable = (typeof HELD_TABLES)[number];
 
-/** A merge's rows of one of `HELD_TABLES` after it, and the ids of those it writes. */
+/** A merge's live rows of one of `HELD_TABLES` after it, for the file's tasks, and the ids it adds (the account had no row by them). */
 export interface HeldRows {
   rows: readonly Row[];
-  written: ReadonlySet<string>;
+  added: ReadonlySet<string>;
 }
 const HELD: Record<HeldTable, { key: (r: Row) => string; what: (r: Row, view: FileView) => string }> = {
   task_prop: { key: (r) => String(r.property_id), what: (r, v) => `its value of “${v.property(r.property_id)?.name ?? 'a property'}”` },
@@ -157,19 +157,20 @@ const HELD: Record<HeldTable, { key: (r: Row) => string; what: (r: Row, view: Fi
 };
 
 /**
- * [EXP-09] B-57: each live value, tag or option a task holds twice under two ids. Every write gives each its own id
- * (`taskPropId` and its siblings), so only a file can hold two, and the readers would show one or both (R-246).
+ * [EXP-09] B-57: what a task would hold twice under two ids because of the import. (a) A live value, tag or option the
+ * file itself lists twice, in any mode. (b) In a merge, one the file adds under an id the account doesn't hold, while the
+ * account holds the same under another (after the merge: `after`). A pair the account already held, which the file only
+ * updates, isn't the file's. Every change in the app gives each one row, so only a file adds a second (R-246).
  */
 function heldTwice(table: TableName, view: FileView, after?: HeldRows): string[] {
   if (!(HELD_TABLES as readonly TableName[]).includes(table)) return [];
   const held = HELD[table as HeldTable];
-  const ours = (r: Row) => !after || after.written.has(String(r.id)); // a row the import writes, not one the account held
-  const twice = [...groupBy(after?.rows ?? view.rows(table), (r) => `${String(r.task_id)}|${held.key(r)}`)].filter(([, rs]) => rs.length > 1 && rs.some(ours));
-  return twice.map(([, rs]) => {
-    const [r] = rs as [Row];
-    const where = rs.every(ours) ? 'is listed twice in the file' : 'is already in this account under another id';
-    return `Task “${view.title(r.task_id)}”: ${held.what(r, view)} ${where}.`;
-  });
+  const keyOf = (r: Row) => `${String(r.task_id)}|${held.key(r)}`;
+  const inFile = [...groupBy(view.rows(table), keyOf)].filter(([, rs]) => rs.length > 1);
+  const listed = new Set(inFile.map(([k]) => k));
+  const withAccount = after ? [...groupBy(after.rows, keyOf)].filter(([k, rs]) => !listed.has(k) && rs.some((r) => after.added.has(String(r.id))) && rs.some((r) => !after.added.has(String(r.id)))) : [];
+  const say = (rs: readonly Row[], where: string) => `Task “${view.title(rs[0]!.task_id)}”: ${held.what(rs[0]!, view)} ${where}.`;
+  return [...inFile.map(([, rs]) => say(rs, 'is listed twice in the file')), ...withAccount.map(([, rs]) => say(rs, 'is already in this account under another id'))];
 }
 
 /** [EXP-09] What a refused import says: how many problems, the first few, and that nothing was imported. */
