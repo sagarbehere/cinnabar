@@ -12,21 +12,20 @@ _Last updated: 2026-10-23, the fifty-fourth session._
 | **5 — the iPhone** | **Started 2026-10-22.** The spec pass is done ([UI-24]–[UI-27], [UI-32], [UI-83]–[UI-91]; ADR 172–175); the guards before any screen are built (the size rule, the phone project, the touch-path test, the 44px and 16px checks); the owner's iPhone bugs (a), (b) fixed and pushed. |
 | 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
-**Working under the owner's delegation** (2026-10-20): log each choice the decisions file (`docs/reviews/2026-10-20-decisions.md`) doesn't settle in `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D47; next D48); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's own checks.
+**Working under the owner's delegation** (2026-10-20): log each choice the decisions file (`docs/reviews/2026-10-20-decisions.md`) doesn't settle in `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D48; next D49); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's own checks.
 
-**Done in the fifty-fourth session (speed at 10,000 tasks):** B-47 (ADR 177: no job released, "Working…" [UI-92]); B-48 (ADR 178: Evolu's `id` indexes; the browser benchmark `perf:browser`); B-51's first parts (ADR 179: `tasks_v` walked up for known tasks, property columns as scalars, `groupBy`, the outline only what it shows); the scoped review of 2add560 (R-241–R-247: fixed or B-55–B-57). Browser at 10,000 tasks, Chromium: a view's first open 1.5–5.9 s → 0.08–0.17 s, a completion 2 s → 0.05 s, a start 10.9 → 0.83 s; the import unchanged (7–16 s). ADR 180 (a new row's empty columns) measured 12%: not built, with the owner.
+**Done in the fifty-fourth session (speed at 10,000 tasks):** B-47 (ADR 177: no job released, "Working…" [UI-92]); B-48 (ADR 178: Evolu's `id` indexes; `perf:browser`); B-51's first parts (ADR 179); the scoped review of 2add560 (R-241–R-247); B-57 (an import refuses a task's value, tag or option held twice); ADR 181 (the start's repairs after the list; counts after the rows; B-29 closed). Chromium: a view 1.5–5.9 s → 0.07–0.17 s, a completion 2 s → 0.04 s, the first row at start 0.50 s (10.9 s before ADR 178); the import unchanged (7–16 s). ADR 180 not to be built; in-memory filtering set aside (B-51).
 
 ## Next
 
-The owner (2026-10-23): "all queries to the database must be without any egregious slowdowns", "near instantaneous" (about 100 ms). In order:
+The owner (2026-10-23): every query "near instantaneous" (about 100 ms) at 10,000 tasks; numbers before and after (`npm run perf:browser`).
 
-1. ~~B-57~~ done (ff79051): an import refuses a value, tag or option a task would hold twice ([EXP-09]). ADR 180 not to be built; B-54 stays full-run only.
-2. **B-51 / B-55:** views at 0.07–0.17 s; filtering in memory set aside (B-51). Next only after the owner's iPhone retest.
-3. **The start (0.83 s):** repairs 140 ms on Evolu (a dozen whole-table queries), the schema 45, the counts 53; the rest is loading the page and Evolu's worker. **Scrolling** on the iPhone: its row loads now read only their tasks (ADR 179); measure it.
-4. **B-49** ("Importing N tasks…", spec first) and **B-52** (profile Evolu's cost per row). Then ADR 176 (erase this device's data: spec IDs, then the build; stop and ask if the old database's files can't be deleted safely).
-5. **The phone's shell and screens** (ADR 172, R-204's order); OQ-26 before the sheet; ADR 175's measurement before the lifecycle.
-6. **The owner's iPhone steps:** the timings again (Q100), B-50's stray tick, R-206 on the device, join with the scanner.
-7. **Sizes:** `docs/architecture.md` and `docs/process.md` are at their budgets (B-43).
+1. **The start (first row 0.50 s):** the sidebar's counts (80–100 ms) are still inside the start job, which the page waits for: move them after it (ADR 181's open end), then ~0.4 s, of which ~0.2 s is the page and Evolu opening.
+2. **B-49** ("Importing N tasks…", spec first), then **B-52** (profile Evolu's cost per row of a large change).
+3. **Scrolling** on the iPhone (rows load only their tasks since ADR 179: measure it there).
+4. **The owner's iPhone retest** (Q100): views, the start, a completion, scrolling, B-50's stray tick. B-51 and B-55 move only on its numbers.
+5. **ADR 176** (erase this device's data: spec IDs, then the build; stop and ask if the old database's files can't be deleted safely). Then **the phone's shell and screens** (ADR 172; OQ-26 before the sheet; ADR 175's measurement before the lifecycle).
+6. **Sizes:** `docs/architecture.md` and `docs/process.md` are at their budgets (B-43).
 
 **How each unit goes** (the owner, 2026-10-20): its ADR or spec edit first; build; `verify:fast`; commit (a `Sweep:` block for a class); a fresh reviewer (Opus with a `Sweep:`); record its result (`review:record`) before committing anything else (a commit on top makes the record refuse); fix, re-review; push. The full run after a unit's review, about every 6 units, never beside a review. Group small findings that share files or a theme.
 
