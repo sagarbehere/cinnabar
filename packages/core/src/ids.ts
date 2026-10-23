@@ -6,41 +6,40 @@ import type { PropId } from '@cinnabar/filter';
 import type { Row, StorageAdapter, TableName } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 
-// Each formula's text, once: the id functions below and `formulaIdOf` both build from these (R-248).
-const propText = (taskId: string, propertyId: string) => `task_prop:${taskId}:${propertyId}`;
-const tagText = (taskId: string, tag: string) => `task_tag:${taskId}:${tag}`;
-const optionText = (taskId: string, propertyId: string, optionId: string) => `task_option:${taskId}:${propertyId}:${optionId}`;
-const settingText = (key: string) => `setting:${key}`;
+/**
+ * [EXP-09] R-248: the formulas a row of each table is kept one per key by, from the row's own columns. The app's id
+ * functions below write through them and the import checks each row against them (`formulaIdOf`), so the two can't
+ * drift: a row under another id is refused, since the app's next write of that key would make a second row.
+ */
+const FORMULAS = {
+  task_prop: (r: Row) => `task_prop:${String(r.task_id)}:${String(r.property_id)}`,
+  task_tag: (r: Row) => `task_tag:${String(r.task_id)}:${String(r.tag)}`,
+  task_option: (r: Row) => `task_option:${String(r.task_id)}:${String(r.property_id)}:${String(r.option_id)}`,
+  setting: (r: Row) => `setting:${String(r.key)}`,
+} satisfies Partial<Record<TableName, (row: Row) => string>>;
+type FormulaTable = keyof typeof FORMULAS;
+const rowId = (ctx: CoreContext, table: FormulaTable, row: Row) => ctx.storage.idFromString(FORMULAS[table](row));
+
+/** The tables whose rows `FORMULAS` keeps one per key. */
+export const ROW_FORMULAS: Partial<Record<TableName, (row: Row) => string>> = FORMULAS;
+
+/** The id `FORMULAS` gives a row of `table`; none for a table without a formula. */
+export const formulaIdOf = (ctx: CoreContext, table: TableName, row: Row): string | undefined =>
+  table in FORMULAS ? rowId(ctx, table as FormulaTable, row) : undefined;
 
 /** [DATA-21] A task's value for one property: one row per (task, property). */
-export const taskPropId = (ctx: CoreContext, taskId: string, propertyId: PropId) => ctx.storage.idFromString(propText(taskId, propertyId));
+export const taskPropId = (ctx: CoreContext, taskId: string, propertyId: PropId) => rowId(ctx, 'task_prop', { task_id: taskId, property_id: propertyId });
 
 /** [DATA-25] One tag on a task: one row per (task, tag). */
-export const taskTagId = (ctx: CoreContext, taskId: string, tag: string) => ctx.storage.idFromString(tagText(taskId, tag));
+export const taskTagId = (ctx: CoreContext, taskId: string, tag: string) => rowId(ctx, 'task_tag', { task_id: taskId, tag });
 
 /** [DATA-40] One chosen option of a multi-select on a task: one row per (task, property, option). */
 export const taskOptionId = (ctx: CoreContext, taskId: string, propertyId: PropId, optionId: string) =>
-  ctx.storage.idFromString(optionText(taskId, propertyId, optionId));
+  // arch-exception(task-option-table): the id formula of the table's rows, which every writer of them uses; no read or write of what an option means
+  rowId(ctx, 'task_option', { task_id: taskId, property_id: propertyId, option_id: optionId });
 
 /** [DATA-27] A synced setting: one row per key. */
-export const settingId = (ctx: CoreContext, key: string) => ctx.storage.idFromString(settingText(key));
-
-/**
- * [EXP-09] R-248: the formulas a row of each table is kept one per key by, from the row's own columns: the id the app
- * gives such a row. The import refuses a row under another id, which the app's next write of that key would double.
- */
-export const ROW_FORMULAS: Partial<Record<TableName, (row: Row) => string>> = {
-  task_prop: (r) => propText(String(r.task_id), String(r.property_id)),
-  task_tag: (r) => tagText(String(r.task_id), String(r.tag)),
-  task_option: (r) => optionText(String(r.task_id), String(r.property_id), String(r.option_id)),
-  setting: (r) => settingText(String(r.key)),
-};
-
-/** The id `ROW_FORMULAS` gives a row of `table`; none for a table without a formula. */
-export function formulaIdOf(ctx: CoreContext, table: TableName, row: Row): string | undefined {
-  const text = ROW_FORMULAS[table]?.(row);
-  return text === undefined ? undefined : ctx.storage.idFromString(text);
-}
+export const settingId = (ctx: CoreContext, key: string) => rowId(ctx, 'setting', { key });
 
 /** [VIEW-02] A built-in view, the same on every device (ADR 083). */
 export const builtinViewId = (ctx: CoreContext, key: string) => ctx.storage.idFromString(`builtin_view:${key}`);

@@ -8,7 +8,7 @@ import { importData } from './import';
 import { changePropertyType, createProperty } from './properties';
 import { setInherited, setWeekStart } from './settings';
 import { createSidebarGroup, createView } from './views';
-import { refusalText } from './import-checks';
+import { refusalText, treeTask } from './import-checks';
 import { MAX_DEPTH, TOO_DEEP } from '../tree';
 
 // [EXP-09] An import goes through core's checks; a file with any problem is refused whole (ADR 088 decision 2).
@@ -55,8 +55,8 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     ['a property whose options aren’t a list of options (B-04)', (f) => void (first(f, 'property_def').options = '"low, high"'), 'Property “Est”: Its options aren’t readable.'],
     ['[DATA-44] a sidebar group with no name', (f) => void (first(f, 'sidebar_group').name = ' '), 'Sidebar group “ ”: A group needs a name.'],
     ['[DATA-10] a do time that isn’t one', (f) => void (first(f, 'task').do_time = '25:00'), 'Task “Plan trip”: The do time needs a time (HH:MM).'],
-    ['[DATA-31] an inherited field that isn’t yes or no', (f) => void (f.tables.setting as Row[]).push({ id: 'i1', key: 'inherited:do_date', value: JSON.stringify('often'), isDeleted: 0 }), 'Setting “inherited:do_date”: Whether do_date is inherited is yes or no.'],
-    ['[DATA-40] an option row that names no option', (f) => void (f.tables.task_option as Row[]).push({ id: 'o1', task_id: String(first(f, 'task').id), property_id: 'p', option_id: null, isDeleted: 0 }), 'An option on “Plan trip”: It names no option.'],
+    ['[DATA-31] an inherited field that isn’t yes or no', (f) => void (f.tables.setting as Row[]).push(onFormula('setting', { key: 'inherited:do_date', value: JSON.stringify('often'), isDeleted: 0 })), 'Setting “inherited:do_date”: Whether do_date is inherited is yes or no.'],
+    ['[DATA-40] an option row that names no option', (f) => void (f.tables.task_option as Row[]).push(onFormula('task_option', { task_id: String(first(f, 'task').id), property_id: 'p', option_id: null, isDeleted: 0 })), 'An option on “Plan trip”: It names no option.'],
     ['a property whose options aren’t readable', (f) => void (first(f, 'property_def').options = '[{'), 'Property “Est”: Its options aren’t readable.'],
     ['[DATA-12] an option of a colour this version doesn’t draw', (f) => void (first(f, 'property_def').options = JSON.stringify([{ id: 'o-1', label: 'Calm', color: 'teal' }])), 'Property “Est”: An option\'s colour must be one of red, star, acc, ok, mute; “Calm” has “teal”.'],
     ['[TREE-05] a task’s order key the library can’t read', (f) => void (first(f, 'task').order_key = 'a'), 'Task “Plan trip”: Its order key “a” can’t be read.'],
@@ -109,6 +109,38 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     expect((await liveTasks(t)).flatMap((r) => r.tags).sort()).toEqual(['home', 'work']);
     await expect(merge({ task_tag: [{ ...first(f, 'task_tag'), id: 'another-tag' }] })).rejects.toThrow('Task “Plan trip”: the tag #work isn’t under the id this app gives it.');
     expect((await storedRows(t, 'task_tag')).filter((r) => r.isDeleted !== 1)).toHaveLength(2); // one row each, as the app writes
+  });
+
+  it('[TREE-01] [EXP-05] a merge is checked over the tree it would leave: a file task under a stored chain at the limit is refused (R-217)', async () => {
+    const f = await file();
+    (f.tables.task as Row[]).push(...chainBelow(first(f, 'task'), MAX_DEPTH)); // "Level MAX_DEPTH" has MAX_DEPTH tasks above it: allowed
+    const { t, result } = await importing(f);
+    await result;
+    const below = { ...first(f, 'task'), id: 'one-too-deep', parent_id: `level-${MAX_DEPTH}`, title: 'One too deep' };
+    const merge = inTx(t.ctx, async (tx) => void (await importData(tx, t.ctx, { text: JSON.stringify({ ...f, tables: { task: [below] } }), mode: 'merge' })));
+    await expect(merge).rejects.toThrow(`Task “One too deep”: ${TOO_DEEP}`);
+    expect((await liveTasks(t)).some((r) => r.id === 'one-too-deep')).toBe(false);
+  });
+
+  it('[TREE-01] [EXP-05] a stored chain sync left deeper than the limit doesn\'t refuse a merge that doesn\'t deepen it (review F4 of 08ee85d)', async () => {
+    const t = createTestCore();
+    const chain: string[] = [];
+    for (let i = 0; i <= MAX_DEPTH + 1; i++) chain.push(await t.task({ title: `Stored ${i}` }));
+    await writtenElsewhere(t, chain.slice(1).map((id, i) => ({ table: 'task' as const, id, values: { parent_id: chain[i]! } }))); // as two devices' moves can leave it
+    const f = await file();
+    await inTx(t.ctx, async (tx) => void (await importData(tx, t.ctx, { text: JSON.stringify({ ...f, tables: { task: [first(f, 'task')] } }), mode: 'merge' })));
+    expect((await liveTasks(t)).some((r) => r.id === first(f, 'task').id)).toBe(true);
+  });
+
+  it('[TREE-01] a task row reads into the depth check as core\'s decode reads it: a parent that isn\'t text is none (R-235)', () => {
+    expect(treeTask({ id: 'a', parent_id: 5, title: null })).toEqual({ id: 'a', parent_id: null, title: '' });
+    expect(treeTask({ id: 'b', parent_id: 'a', title: 'Child' })).toEqual({ id: 'b', parent_id: 'a', title: 'Child' });
+  });
+
+  it('[EXP-09] a task in the Trash is checked too', async () => {
+    const f = await file();
+    Object.assign(first(f, 'task'), { isDeleted: 1, deleted_at: '2026-10-01T09:00:00.000Z', status: 'bogus' });
+    await expect((await importing(f)).result).rejects.toThrow('Status must be open or done.');
   });
 
   it('[EXP-09] what readers tolerate goes through: an unknown option, a view that needs repair, two properties with one key', async () => {
