@@ -177,6 +177,7 @@
 | [173](173-the-phones-input.md) | The phone's input: a tap opens, a long-press is the menu, swipes, a selection mode, a touch path for every command | accepted |
 | [174](174-the-phones-tests.md) | The phone's tests: a phone project for the tagged tests, phone-width snapshots, checks by hand at the exit | accepted |
 | [175](175-the-pages-lifecycle.md) | The page's lifecycle: what is typed survives the app being hidden or closed | accepted |
+| [176](176-erasing-this-devices-data.md) | Erasing this device's data: Settings → Data starts this device over with a fresh, empty account | accepted |
 
 ## Rules
 

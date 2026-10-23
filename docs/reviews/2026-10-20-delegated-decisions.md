@@ -278,3 +278,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** the coverage map is recorded only in Chromium, and the phone project is WebKit, so the chooser can never pick a phone test by what it covers (review F1 of 899297f). Record coverage for them now, or run them all?
 - **Picked:** every `@phone` test whenever `verify:fast` runs end-to-end tests; a Chromium recording at the phone's size later (B-45), once they cost a minute or so.
 - **Why:** there is one phone test today and a few dozen planned; running them all costs a WebKit launch and seconds, and misses nothing; recording them is a second project in the recording run for a saving not yet there (rule 11).
+
+## D43. ADR 176's details: erasing this device's data
+
+- **Question:** the owner said yes to *Erase this device's data…* (a fresh, empty account; nothing removed from the relay or other devices). Open: the words; whether to offer *Export first*; what the device keeps; how to delete the database when Evolu's `deleteDatabase` is a stub (B-21).
+- **Picked:** the box and question of ADR 176 decisions 1–2, *Export first* when changes aren't on the relay or the device doesn't sync (as *Join and replace*); the device's name and theme kept (as a join carries them); the old database's files deleted by the storage package after Evolu closes it, with a test, and the build stops to ask if that can't be done safely.
+- **Why:** "erase" must be true, so leaving the database unreachable on disk, as a join does today, isn't enough; *Export first* is the app's existing guard against losing what only this device holds; the name and theme describe the device, not the account.
