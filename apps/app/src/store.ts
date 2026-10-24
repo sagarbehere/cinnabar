@@ -248,7 +248,7 @@ export async function createAppStore(o: AppOptions) {
     showProblem, cursorShown: (on: boolean) => void (state.showCursor = on), endRename: rowEditor.endRename, closePicker: () => void (state.picker = null), editorSession, editOwn: rowEditor.editOwn, answerAsk, viewNotice, openFromSidebar, editorLeave, saveView, trashRows, trashCommands, trashActions,
     // R-160: what only tests read, apart (signature store-testing-in-product): the open view, the click guard, the editor opened as a job.
     testing: { view, justShifted, openViewEditor: (...a: Parameters<typeof openViewEditor>) => enqueue(() => openViewEditor(...a), 'Open the view editor') },
-    ...queuedScreens({ enqueue, closeScreen: () => closeScreenAtItsTurn(state, closeScreen), openSettings: settings.open, openHelp }), themePreference: computed(() => o.theme.preference), // [UI-22] read from its host, never copied (R-11)
+    ...queuedScreens({ enqueue, closeScreen: () => closeScreenAtItsTurn(state, closeScreen), openSettings: settings.open, openHelp }), ...deviceShown(o),
     // Settings: its actions, Settings → Views' rows and highlight, Tags' actions, Properties' list and selection (R-86).
     settings: {
       actions: settings.actions, views: settings.settingsViews, selectView: settings.selectView, tagActions, keep: keeping.shown,
@@ -311,6 +311,11 @@ function followDevice(o: Pick<AppOptions, 'localState' | 'theme' | 'textSize'>, 
     await o.theme.follow();
     await o.textSize.follow(); // [UI-94]
   }, 'Follow this device’s name, theme and text size'));
+}
+
+/** [UI-22] [UI-94] This device's theme and text size, read from their hosts, never copied (R-11). */
+function deviceShown(o: Pick<AppOptions, 'theme' | 'textSize'>) {
+  return { themePreference: computed(() => o.theme.preference), textSize: computed(() => o.textSize.size) };
 }
 
 /** R-143: what only this device's app does for a command: its label, its theme ([CMD-49]) and text size ([CMD-54]), sync ([UI-23]), erasing ([CMD-53]), keeping the data ([UI-40]) and updates ([UI-81]). */

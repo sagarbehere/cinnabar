@@ -20,6 +20,8 @@ import TaskRow from './TaskRow.vue';
 const keyText = useKeyText(); // [UI-52] the entry row's hint, its keys as this platform shows them
 const props = defineProps<{
   label: string;
+  /** [UI-94] The text size the rows are drawn at: a change re-reads their tokens and measures them again. */
+  textSize?: number | undefined;
   rows: readonly ListRow[];
   /** Loaded row data by task id; rows without data show a placeholder until loaded. */
   data: ReadonlyMap<string, RowData>;
@@ -105,6 +107,12 @@ const virtualizer = useVirtualizer(
     getItemKey: (i: number) => shownRows.value[i]?.key ?? i,
   })),
 );
+// [UI-94] A new text size changes every row's height: the guesses follow it, and the heights measured at the old size are dropped.
+watch(() => props.textSize, async () => {
+  await nextTick();
+  Object.assign(estimated, { task: tokenPx('--row-h'), heading: tokenPx('--heading-h') });
+  virtualizer.value.measure();
+});
 /** [UI-56] Rows are as tall as their wrapped titles: measure each one as it renders. */
 const measure = (el: unknown) => {
   if (el instanceof Element) virtualizer.value.measureElement(el);

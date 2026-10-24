@@ -342,6 +342,7 @@ async function stopDrag(drop: boolean): Promise<void> {
     <TaskList
       ref="list"
       :label="store.header.value?.title ?? 'Tasks'"
+      :text-size="store.textSize.value"
       :rows="store.listRows.value"
       :data="store.rowData.value"
       :selection="store.state.selection"
