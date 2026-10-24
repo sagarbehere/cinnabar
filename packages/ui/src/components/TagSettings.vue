@@ -77,7 +77,7 @@ function rename() {
           <p>On every task that has it, the Trash included. Views keep the old name<template v-if="views.length">: edit them afterwards</template>.</p>
           <form class="rename" @submit.prevent="rename">
             <span class="hash">#</span>
-            <input v-model="draft.text.value" class="field" aria-label="New name" spellcheck="false" autocomplete="off" />
+            <input v-model="draft.text.value" class="field form-control" aria-label="New name" spellcheck="false" autocomplete="off" />
             <button type="submit" class="button strong" :disabled="!canRename">{{ mergesInto ? `Merge into #${mergesInto}` : 'Rename' }}</button>
           </form>
           <p v-if="error" class="error" role="alert">{{ error }}</p>
@@ -169,15 +169,10 @@ function rename() {
 }
 
 .field {
+  --field-h: 36px;
+
   flex: 1;
   min-width: 0;
-  height: 36px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--bg);
-  color: var(--ink);
-  font: inherit;
   font-size: var(--text-field);
 }
 

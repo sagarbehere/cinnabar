@@ -58,7 +58,7 @@ const toggleLabel = computed(() => (props.page === 'words' ? 'Show the code' : '
     <DialogPortal>
       <DialogOverlay class="modal-overlay" />
       <DialogContent ref="content" class="ad-dialog modal-dialog" tabindex="-1" @escape-key-down.prevent @interact-outside.prevent @open-auto-focus.prevent>
-        <DialogTitle class="ad-title">{{ TITLES[page] }}</DialogTitle>
+        <DialogTitle class="modal-title">{{ TITLES[page] }}</DialogTitle>
         <DialogDescription class="visually-hidden">A code holding this account’s recovery phrase and relay, for another device to join it.</DialogDescription>
 
         <DialogNote v-if="page === 'warning'" tone="warn">{{ ADD_DEVICE_WARNING }}</DialogNote>
@@ -71,13 +71,13 @@ const toggleLabel = computed(() => (props.page === 'words' ? 'Show the code' : '
           <p class="ad-note">{{ addDeviceTypeText(relay) }}</p>
         </template>
 
-        <div class="ad-actions">
+        <div class="modal-actions">
           <template v-if="page === 'warning'">
             <button type="button" class="button dialog-button" :title="withKey('Cancel', escape)" @click="emit('close')">Cancel <kbd>{{ escape }}</kbd></button>
             <button ref="mainButton" type="button" class="button dialog-button button-primary" :title="withKey('Show the code', enter)" @click="next">Show the code <kbd>{{ enter }}</kbd></button>
           </template>
           <template v-else>
-            <button type="button" class="button dialog-button ad-left" :title="withKey(toggleLabel, wordsKey)" @click="emit('toggle-words')">{{ toggleLabel }} <kbd>{{ wordsKey }}</kbd></button>
+            <button type="button" class="button dialog-button modal-actions-left" :title="withKey(toggleLabel, wordsKey)" @click="emit('toggle-words')">{{ toggleLabel }} <kbd>{{ wordsKey }}</kbd></button>
             <button type="button" class="button dialog-button" :title="withKey('Copy', copyKey)" @click="emit('copy')">Copy <kbd>{{ copyKey }}</kbd></button>
             <button ref="mainButton" type="button" class="button dialog-button button-primary" :title="withKey('Done', enter)" @click="next">Done <kbd>{{ enter }}</kbd></button>
           </template>
@@ -90,14 +90,6 @@ const toggleLabel = computed(() => (props.page === 'words' ? 'Show the code' : '
 <style scoped>
 .ad-dialog {
   --dialog-top: 12vh;
-
-  outline: none;
-}
-
-.ad-title {
-  margin: 0 0 14px;
-  font-size: var(--text-body);
-  font-weight: 600;
 }
 
 .ad-code {
@@ -124,14 +116,4 @@ const toggleLabel = computed(() => (props.page === 'words' ? 'Show the code' : '
   overflow-wrap: anywhere;
 }
 
-.ad-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 18px;
-}
-
-.ad-left {
-  margin-right: auto;
-}
 </style>

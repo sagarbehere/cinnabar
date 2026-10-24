@@ -79,7 +79,7 @@ for (const size of [13, 24]) test(`@phone [UI-88] [UI-32] [UI-94] every dialog i
 // [UI-88] The sheet stands on the on-screen keyboard while it is up (`--keyboard-inset`, which `keyboard.ts` keeps from
 // the visual viewport, unit-tested there), and the app, the sheets and the toasts keep clear of the safe-area insets
 // (`--safe-…`, from `env()`, which a browser here reports as 0: set by hand, as an iPhone's would be).
-test('@phone [UI-88] a sheet sits on the on-screen keyboard; the app, a sheet and a toast keep clear of the home indicator', async ({ app: page }) => {
+test('@phone [UI-88] a sheet and a toast sit on the on-screen keyboard; the app, a sheet and a toast keep clear of the home indicator', async ({ app: page }) => {
   const set = (name: string, value: string) => page.evaluate(([n, v]) => document.documentElement.style.setProperty(n, v), [name, value] as const);
   await set('--safe-bottom', '34px');
   await set('--safe-top', '59px');
@@ -105,4 +105,6 @@ test('@phone [UI-88] a sheet sits on the on-screen keyboard; the app, a sheet an
   const toast = page.getByRole('status', { name: 'Notifications' }).locator('.toast');
   await expect(toast).toBeVisible();
   expect(Math.round(await toast.evaluate((el) => innerHeight - el.getBoundingClientRect().bottom))).toBe(32 + 34);
+  await set('--keyboard-inset', '336px'); // R-273: the toast and its Undo stand on the keyboard, as a sheet does
+  await expect.poll(async () => Math.round(await toast.evaluate((el) => innerHeight - el.getBoundingClientRect().bottom))).toBe(32 + 336);
 });

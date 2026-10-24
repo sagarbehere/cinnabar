@@ -188,16 +188,17 @@
 
 .modal-dialog {
   position: fixed;
-  top: var(--dialog-top, 18vh);
+  top: var(--dialog-top);
   left: 50%;
   transform: translateX(-50%);
   width: min(var(--dialog-w), 92vw);
-  padding: var(--dialog-pad, 20px);
+  padding: var(--dialog-pad);
   background: var(--pane);
   color: var(--ink);
   border: 1px solid var(--line);
   border-radius: var(--radius-box);
   box-shadow: var(--shadow-dialog);
+  outline: none; /* the surface takes the focus as it opens (tabindex -1), not as a control */
   z-index: var(--layer-dialog);
 }
 
@@ -212,11 +213,35 @@
   width: 100%;
   max-height: calc(100% - var(--keyboard-inset) - var(--safe-top) - var(--sheet-gap));
   overflow-y: auto;
-  padding: var(--dialog-pad, 20px) calc(var(--dialog-pad, 20px) + var(--safe-right))
-    calc(var(--dialog-pad, 20px) + max(0px, var(--safe-bottom) - var(--keyboard-inset))) calc(var(--dialog-pad, 20px) + var(--safe-left));
+  padding: var(--dialog-pad) calc(var(--dialog-pad) + var(--safe-right))
+    calc(var(--dialog-pad) + var(--screen-bottom) - var(--keyboard-inset)) calc(var(--dialog-pad) + var(--safe-left));
   border-width: 1px 0 0;
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
+}
+
+/* A modal dialog's title, its row of buttons (wrapping when they don't fit, as on the phone at a large text size), and
+   a button at the row's left (*Export first*, *Copy*, *Default*; a second one beside the first) (R-268). */
+.modal-title {
+  margin: 0 0 14px;
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.modal-actions-left {
+  margin-right: auto;
+}
+
+.modal-actions-left + .modal-actions-left {
+  margin-right: 0;
 }
 
 /* The plain button (ADR 132, R-157, Q78): `--control-h`, or `--control-h-small` with `.button-small` in a dense row.
@@ -290,7 +315,7 @@ button.button-danger {
    menu's (ADR 132); highlighted as Reka marks it (`data-highlighted`) or as the completion list does
    (`.on`). Each sets its own height and spacing. Its hint beside it: `.list-hint`. */
 .list-item {
-  min-height: var(--list-item-min-h); /* [UI-32] a finger's press on the phone */
+  min-height: var(--press-min); /* [UI-32] a finger's press on the phone */
   border-radius: var(--radius-control);
 }
 
@@ -304,10 +329,11 @@ button.button-danger {
   color: var(--mute);
 }
 
-/* A select or a text box in a form (ADR 132): the view editor's controls and the Builder's condition row
-   (ConditionRow). Each place sets its own width. */
+/* A select or a text box in a form (ADR 132): the view editor's controls, the Builder's condition row
+   (ConditionRow), a task's flag, Settings' fields. Each place sets its own width; one shorter or taller than
+   `--field-h` says its own there (R-267), which the phone raises to a finger's press. */
 .form-control {
-  height: var(--field-h);
+  height: max(var(--field-h), var(--press-min));
   padding: 0 10px;
   border: 1px solid var(--line);
   border-radius: var(--radius-control);

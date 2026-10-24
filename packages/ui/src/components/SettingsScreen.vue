@@ -148,14 +148,14 @@ function onTheme(e: Event) {
       <div v-else-if="section === 'general'" class="panel">
         <label class="row">
           <span>Week starts on</span>
-          <select :value="weekStart" aria-label="Week starts on" @change="run('settings.setWeekStart', { args: { day: Number(($event.target as HTMLSelectElement).value) } })">
+          <select class="form-control" :value="weekStart" aria-label="Week starts on" @change="run('settings.setWeekStart', { args: { day: Number(($event.target as HTMLSelectElement).value) } })">
             <option v-for="(d, i) in WEEKDAY_NAMES" :key="d" :value="i + 1">{{ d }}</option>
           </select>
         </label>
         <p class="note">Used by “this week”, “next week” and friends, on every device.</p>
         <label class="row">
           <span>Theme</span>
-          <select :value="theme" aria-label="Theme" @change="onTheme">
+          <select class="form-control" :value="theme" aria-label="Theme" @change="onTheme">
             <option v-for="c in THEME_CHOICES" :key="c.value" :value="c.value">{{ c.label }}</option>
           </select>
         </label>
@@ -172,7 +172,7 @@ function onTheme(e: Event) {
         <label class="row">
           <span>This device’s name</span>
           <input
-            ref="nameField" v-model="nameDraft.text.value" class="name" aria-label="This device’s name" spellcheck="false" autocomplete="off"
+            ref="nameField" v-model="nameDraft.text.value" class="name form-control" aria-label="This device’s name" spellcheck="false" autocomplete="off"
             @focus="nameDraft.start()"
             @blur="nameDraft.end()"
           />
@@ -339,13 +339,10 @@ function onTheme(e: Event) {
 
 .row select,
 .name {
-  height: 34px;
+  --field-h: 34px;
+
   padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
   background: var(--pane);
-  color: var(--ink);
-  font: inherit;
   font-size: var(--text-field); /* [UI-32] its row's size, floored on the phone */
   cursor: pointer;
 }

@@ -21,7 +21,7 @@ function onChange(e: Event) {
 </script>
 
 <template>
-  <select class="flag" :aria-label="text.title" :value="current()" @change="onChange">
+  <select class="flag form-control" :aria-label="text.title" :value="current()" @change="onChange">
     <option v-if="mixed" value="mixed" disabled>{{ text.mixed }}</option>
     <option value="yes">Yes</option>
     <option value="no">No</option>
@@ -31,12 +31,9 @@ function onChange(e: Event) {
 
 <style scoped>
 .flag {
-  height: 28px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
+  --field-h: 28px; /* in a pane's row */
+
+  padding: 0;
   background: var(--pane);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--text-field-ui);
 }
 </style>

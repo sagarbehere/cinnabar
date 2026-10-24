@@ -17,7 +17,7 @@ This review covers d4ac2d6..c1cc701, 14 commits. They are ADR 184's second unit,
 - **Steps:** add the predicate and its test over every `OVERLAYS` entry (as `dialogHoldsFocus`' test does); merge the two watches; remove the per-caller calls; add an end-to-end check that the list has the focus after the panel closes from the palette.
 - **Spec/ADR:** none.
 - **Guard:** the predicate's catalogue test, so a new overlay needs no edit in App.vue. A grep signature on `focusList()` outside the one watch and the start would hold the per-caller form.
-- **Status:** fixed (0c49938, and review F1 of it: the quick filter's own hand-back). The guard is `holdsFocus`' catalogue test; no grep signature on `focusList()`: a new check needs a measured failure and the owner's yes (rule 11), and a direct `.focus()` call is the reviewer's to catch, as it caught the quick filter's.
+- **Status:** fixed (0c49938, and review F1 of it: the quick filter's own hand-back). The guard is `holdsFocus`' catalogue test; no grep signature on `focusList()`: a new check needs a measured failure and the owner's yes (rule 11), and a direct `.focus()` call is the reviewer's to catch, as it caught the quick filter's. Unlike the canonical text, the quick filter holds nothing (review F1 of 55f5359, 331e1c3): it stays open while the list has the keys, and its field keeps the focus as any field does; the watch follows it opening and closing. `holdsFocus` stays a name of its own though it is `typingOverlayOpen` today: it is what the focus asks, and the one place to change if something else comes to hold the keys.
 
 #### R-267 `.form-control`'s height became a token the phone raises (`--field-h`), but five other fields write their own height and stay under 44px on the phone
 - **Severity:** debt (an owner the range made, applied to one of the six places that draw the same field).
@@ -35,7 +35,7 @@ This review covers d4ac2d6..c1cc701, 14 commits. They are ADR 184's second unit,
 - **Steps:** move the five to `.form-control` (their snapshots change only where the height differs today); give the slider a token; `smallTargets` at 13px on a task's screen and Settings then passes for these.
 - **Spec/ADR:** none.
 - **Guard:** a stylelint or signature rule that a `height` declaration in a rule matching `input`, `select` or `textarea` names a token (ADR 172 decision 4's length rule already counts the literals in `scripts/arch/baseline.json`, but the baseline lets them stay). Or B-70's runs on a task's screen and Settings, which would catch the class as drawn.
-- **Status:** open
+- **Status:** fixed: each field takes `.form-control` and keeps its desktop height by its own `--field-h`; `--press-min` raises them, a list's items and the slider on the phone (D72).
 
 #### R-268 A dialog's title, its row of buttons and its left-hand button are written four times; 5ae7ee2 moved the dialogs' place to `.modal-dialog` but stopped there, and the panel added the fourth copy
 - **Severity:** debt.
@@ -48,7 +48,7 @@ This review covers d4ac2d6..c1cc701, 14 commits. They are ADR 184's second unit,
 - **Steps:** add the three classes; move the four dialogs to them; declare the two defaults; the dialogs' snapshots should not change, except where wrapping now applies.
 - **Spec/ADR:** none.
 - **Guard:** jscpd doesn't see four-line CSS rules. The reviewer, or a stylelint rule that a component's rule doesn't repeat a shared class's declarations. A new rule needs the owner's yes (rule 11), so the reviewer.
-- **Status:** open
+- **Status:** fixed: `.modal-title`, `.modal-actions` (wrapping), `.modal-actions-left` in app.css; `--dialog-top` and `--dialog-pad` declared in tokens.css; `outline: none` on `.modal-dialog`.
 
 #### R-269 What a device value shows after `set` is `next` as given, while every other reader sees it through its `LocalValue`'s reader: `settings.textSize { size: 30 }` draws 30px here and 24px everywhere else
 - **Severity:** minor (no control sends a size outside the range today; the slider has `min` and `max`. But the command is public, and the agent is a caller to come).
@@ -102,4 +102,4 @@ This review covers d4ac2d6..c1cc701, 14 commits. They are ADR 184's second unit,
 - **Steps:** the token; the toast and the sheet on it; extend B-71's entry to name the toast, or fix both together; `phone-sheets.spec.ts`' toast check with `--keyboard-inset` set.
 - **Spec/ADR:** a [UI-88] clause ("above the on-screen keyboard while it is up", for toasts) if the owner agrees.
 - **Guard:** the e2e check with the keyboard's inset set.
-- **Status:** open
+- **Status:** fixed: `--screen-bottom` (the bottom inset or the keyboard), which the toast and the sheet's padding read; [UI-88] says a toast stands above the keyboard (D72).

@@ -47,7 +47,7 @@ const enter = keyText(TEXT_SIZE_KEYS.done);
     <DialogPortal>
       <DialogOverlay class="modal-overlay" />
       <DialogContent ref="content" class="ts-dialog modal-dialog" tabindex="-1" @escape-key-down.prevent @interact-outside.prevent @open-auto-focus="focusSlider">
-        <DialogTitle class="ts-title">Text size</DialogTitle>
+        <DialogTitle class="modal-title">Text size</DialogTitle>
         <DialogDescription class="visually-hidden">The size of a task’s title on this device; the app’s other text follows it.</DialogDescription>
 
         <div class="ts-slider">
@@ -62,8 +62,8 @@ const enter = keyText(TEXT_SIZE_KEYS.done);
         <p class="ts-size">{{ size }} px</p>
         <p class="ts-sample">Call the electrician about the inverter</p>
 
-        <div class="ts-actions">
-          <button type="button" class="button dialog-button ts-left" :disabled="size === TEXT_SIZES.default" @click="toDefault">Default</button>
+        <div class="modal-actions">
+          <button type="button" class="button dialog-button modal-actions-left" :disabled="size === TEXT_SIZES.default" @click="toDefault">Default</button>
           <button ref="doneButton" type="button" class="button dialog-button button-primary" :title="withKey('Done', enter)" @click="emit('close')">Done <kbd>{{ enter }}</kbd></button>
         </div>
       </DialogContent>
@@ -74,14 +74,6 @@ const enter = keyText(TEXT_SIZE_KEYS.done);
 <style scoped>
 .ts-dialog {
   --dialog-top: 12vh;
-
-  outline: none;
-}
-
-.ts-title {
-  margin: 0 0 14px;
-  font-size: var(--text-body);
-  font-weight: 600;
 }
 
 .ts-slider {
@@ -101,7 +93,7 @@ const enter = keyText(TEXT_SIZE_KEYS.done);
 .ts-range {
   flex: 1;
   min-width: 0;
-  min-height: var(--hit-min); /* [UI-32] a finger's press area on the phone */
+  min-height: var(--press-min); /* [UI-32] a finger's press area on the phone */
   accent-color: var(--acc);
 }
 
@@ -120,14 +112,4 @@ const enter = keyText(TEXT_SIZE_KEYS.done);
   font-size: var(--text-body);
 }
 
-.ts-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 18px;
-}
-
-.ts-left {
-  margin-right: auto;
-}
 </style>

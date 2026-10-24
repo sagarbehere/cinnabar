@@ -73,8 +73,8 @@ useKeymap({
         <AlertDialogTitle class="visually-hidden">{{ title }}</AlertDialogTitle>
         <AlertDialogDescription class="cf-message">{{ message }}</AlertDialogDescription>
         <p v-for="d in detail" :key="d" class="cf-detail">{{ d }}</p>
-        <div class="cf-actions">
-          <ExportFirstButton v-if="exportFirst" class="cf-left" :keys="QUESTION_KEYS.exportFirst" />
+        <div class="modal-actions">
+          <ExportFirstButton v-if="exportFirst" class="modal-actions-left" :keys="QUESTION_KEYS.exportFirst" />
           <button ref="cancelButton" type="button" class="button dialog-button" :title="withKey(cancelLabel ?? 'Cancel', escape)" @click="emit('cancel')">{{ cancelLabel ?? 'Cancel' }} <kbd>{{ escape }}</kbd></button>
           <button
             v-for="c in choices"
@@ -101,27 +101,15 @@ useKeymap({
 }
 
 .cf-message {
-  margin: 0 0 18px;
+  margin: 0; /* the buttons' row keeps its own 18px above it */
   font-size: var(--text-body);
   font-weight: 600;
   line-height: 1.4;
 }
 
 .cf-detail {
-  margin: -8px 0 18px;
+  margin: 10px 0 0;
   font-size: var(--text-body);
   line-height: 1.4;
 }
-
-.cf-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.cf-left {
-  margin-right: auto;
-}
-
 </style>

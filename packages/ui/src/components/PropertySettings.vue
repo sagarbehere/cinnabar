@@ -130,10 +130,10 @@ function onType(e: Event) {
       </div>
 
       <div class="fields">
-        <label class="field"><span>Name</span><input v-model="name.text.value" @focus="name.start()" @blur="name.end()" ref="nameBox" /></label>
+        <label class="field"><span>Name</span><input v-model="name.text.value" class="form-control" @focus="name.start()" @blur="name.end()" ref="nameBox" /></label>
         <label class="field">
           <span>Key in filters</span>
-          <input v-model="key.text.value" class="mono" @focus="key.start()" @blur="key.end()" ref="keyBox" />
+          <input v-model="key.text.value" class="mono form-control" @focus="key.start()" @blur="key.end()" ref="keyBox" />
           <small v-if="keyError" class="error">{{ keyError }}</small>
           <span v-if="keyConfirm" class="confirm" role="alert">
             {{ keyConfirm.text }}
@@ -144,7 +144,7 @@ function onType(e: Event) {
         </label>
         <label class="field">
           <span>Type</span>
-          <select :value="selected.type" @change="onType">
+          <select class="form-control" :value="selected.type" @change="onType">
             <option v-for="[k, l] in TYPES" :key="k" :value="k">{{ l }}</option>
           </select>
         </label>
@@ -299,13 +299,10 @@ function onType(e: Event) {
 
 .field input,
 .field select {
-  height: 40px;
+  --field-h: 40px;
+
   padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
   background: var(--pane);
-  color: var(--ink);
-  font: inherit;
   font-size: var(--text-field);
 }
 

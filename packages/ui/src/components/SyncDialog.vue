@@ -133,7 +133,7 @@ watch(() => props.page, async (page) => {
       <DialogOverlay class="modal-overlay" />
       <DialogContent ref="content" class="sd-dialog modal-dialog" tabindex="-1" @escape-key-down.prevent @interact-outside.prevent @open-auto-focus.prevent>
         <div class="sd-head">
-          <DialogTitle class="sd-title">{{ TITLES[page] }}</DialogTitle>
+          <DialogTitle class="modal-title">{{ TITLES[page] }}</DialogTitle>
           <span v-if="STEPS[page]" class="sd-step">{{ STEPS[page] }}</span>
         </div>
         <DialogDescription class="visually-hidden">Set up sync: sync this account, or join one you use on another device.</DialogDescription>
@@ -178,9 +178,9 @@ watch(() => props.page, async (page) => {
 
         <p v-if="error" class="sd-error" role="alert">{{ error }}</p>
 
-        <div class="sd-actions">
-          <button v-if="page === 'phrase'" type="button" class="button dialog-button sd-left" :title="withKey('Copy', keyText(SYNC_DIALOG_KEYS.copy))" @click="emit('copy')">Copy <kbd>{{ keyText(SYNC_DIALOG_KEYS.copy) }}</kbd></button>
-          <ExportFirstButton v-if="page === 'join' && replaces" class="sd-left" :keys="SYNC_DIALOG_KEYS.exportFirst" />
+        <div class="modal-actions">
+          <button v-if="page === 'phrase'" type="button" class="button dialog-button modal-actions-left" :title="withKey('Copy', keyText(SYNC_DIALOG_KEYS.copy))" @click="emit('copy')">Copy <kbd>{{ keyText(SYNC_DIALOG_KEYS.copy) }}</kbd></button>
+          <ExportFirstButton v-if="page === 'join' && replaces" class="modal-actions-left" :keys="SYNC_DIALOG_KEYS.exportFirst" />
           <button type="button" class="button dialog-button" :title="withKey(backLabel, escape)" @click="scanning ? stopScan() : emit('back')">{{ backLabel }} <kbd>{{ escape }}</kbd></button>
           <button v-if="!scanning" ref="mainButton" type="button" class="button dialog-button" :class="page === 'join' && replaces ? 'button-danger' : 'button-primary'" :title="withKey(mainLabel, enter)" @click="next">{{ mainLabel }} <kbd>{{ enter }}</kbd></button>
         </div>
@@ -191,10 +191,6 @@ watch(() => props.page, async (page) => {
 
 <style scoped>
 
-.sd-dialog {
-  outline: none;
-}
-
 .sd-head {
   display: flex;
   align-items: baseline;
@@ -202,10 +198,8 @@ watch(() => props.page, async (page) => {
   margin-bottom: 14px;
 }
 
-.sd-title {
-  margin: 0;
-  font-size: var(--text-body);
-  font-weight: 600;
+.sd-head .modal-title {
+  margin: 0; /* in the head's row, beside the step */
 }
 
 .sd-step {
@@ -306,22 +300,6 @@ watch(() => props.page, async (page) => {
   margin: 10px 0 0;
   font-size: var(--text-note);
   color: var(--red);
-}
-
-.sd-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 18px;
-}
-
-.sd-left {
-  margin-right: auto;
-}
-
-.sd-left + .sd-left {
-  margin-right: 0;
 }
 
 </style>

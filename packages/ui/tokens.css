@@ -55,7 +55,7 @@
   --control-h: 36px; /* a plain button (R-157, Q78) */
   --control-h-small: 30px; /* a button in a dense row: the Trash's, Settings → Properties' */
   --control-h-dialog: 32px; /* a dialog's button, its key beside its label (R-220) */
-  --field-h: 32px; /* a select or a text box in a form (`.form-control`) */
+  --field-h: 32px; /* a select or a text box in a form (`.form-control`); a field that is shorter or taller says its own */
   --heading-h: 52px; /* a group's heading in the task list (TaskList's virtualizer reads it too) */
   --sidebar-w: 248px; /* [UI-03] */
   --hit-min: 44px; /* [UI-32] the least a finger presses, on the phone: a control's press area, if not its drawing */
@@ -67,8 +67,10 @@
   --pane-w: 408px; /* [UI-05] a side pane: a task's details, several tasks', a help page */
   --spinner: 18px; /* [EXP-10] the ring that turns while a long command runs */
   --dialog-w: 440px; /* a modal dialog, at most (the question, the sync dialogs, the import's) */
+  --dialog-top: 18vh; /* how far down a modal dialog sits on the desktop; a dialog may say its own */
+  --dialog-pad: 20px; /* a modal dialog's padding; a picker has none */
   --picker-w: 560px; /* a picker or the palette, at most */
-  --list-item-min-h: 0px; /* [UI-32] an item of a picker's, a menu's or the completion list, at least: on the desktop each sets its own height */
+  --press-min: 0px; /* [UI-32] the least height of what a finger presses on the phone (a field, a list's item, the slider), raised there; on the desktop each keeps its own */
   --calendar-day-h: 28px; /* [UI-47] a day in the date picker's calendar */
   --calendar-nav: 26px; /* [UI-47] the calendar's month arrows, square */
   --sheet-gap: 24px; /* [UI-88] the room a sheet leaves above it on the phone, at least, so it reads as a sheet over the screen */
@@ -80,6 +82,7 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --keyboard-inset: 0px;
+  --screen-bottom: max(var(--safe-bottom), var(--keyboard-inset)); /* [UI-88] what a fixed element at the bottom stands on: the keyboard while it is up, else the home indicator */
   --settings-list-w: 262px; /* a Settings section's list, beside its panel ([UI-58], [PROP-19]) */
   --editor-side-w: 440px; /* the view editor's side column ([UI-21]) */
 
@@ -161,8 +164,7 @@
   --control-h: var(--hit-min);
   --control-h-small: var(--hit-min);
   --control-h-dialog: var(--hit-min);
-  --field-h: var(--hit-min);
-  --list-item-min-h: var(--hit-min);
+  --press-min: var(--hit-min);
   --calendar-day-h: var(--hit-min);
   --calendar-nav: var(--hit-min);
 
