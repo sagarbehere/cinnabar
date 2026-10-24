@@ -94,6 +94,13 @@ test('@phone [UI-88] a sheet sits on the on-screen keyboard; the app, a sheet an
   await expect(sheet).toHaveCSS('padding-bottom', '20px'); // the keyboard covers the home indicator
   await page.keyboard.press('Escape'); // back to Settings → Sync, which it opened
   await page.keyboard.press('Escape');
+  await page.keyboard.press('Meta+k'); // the palette: its list gives way, the sheet itself doesn't scroll its field away (review F2 of 5ae7ee2)
+  const palette = page.getByRole('dialog');
+  await expect.poll(() => palette.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
+  await expect.poll(async () => Math.round(await palette.evaluate((el) => el.getBoundingClientRect().bottom))).toBe(screen - 336);
+  await expect(palette.getByRole('combobox')).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+  await set('--keyboard-inset', '0px');
   await row(page, 'Send invoice').getByRole('checkbox').tap();
   const toast = page.getByRole('status', { name: 'Notifications' }).locator('.toast');
   await expect(toast).toBeVisible();

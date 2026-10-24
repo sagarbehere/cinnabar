@@ -71,7 +71,7 @@ defineExpose({ pick: choose });
 </script>
 
 <template>
-  <ComboboxRoot ref="root" :open="true" :ignore-filter="true" :reset-search-term-on-select="false" :model-value="null" @update:model-value="onSelect">
+  <ComboboxRoot ref="root" class="pk-root" :open="true" :ignore-filter="true" :reset-search-term-on-select="false" :model-value="null" @update:model-value="onSelect">
     <div class="pk-input-row">
       <Icon name="search" :size="15" />
       <!-- The combobox swallows Escape (it would close its list), so the container is told here. -->
@@ -133,7 +133,16 @@ defineExpose({ pick: choose });
   font-size: var(--text-field);
 }
 
+/* [UI-88] The list takes what room the picker's sheet has left, so with the keyboard up the list scrolls and the field stays. */
+.pk-root,
+.pk-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .pk-viewport {
+  min-height: 0;
   position: relative;
   max-height: 52vh;
   overflow-y: auto;

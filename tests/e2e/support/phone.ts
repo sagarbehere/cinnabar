@@ -58,7 +58,9 @@ export function smallTargets(page: Page, { within = ':root', scroll = false } = 
       if (owner) area = join(area, boxOf(owner.getBoundingClientRect()));
       const wide = Math.min(area.r, innerWidth) - Math.max(area.l, 0);
       const tall = Math.min(area.b, innerHeight) - Math.max(area.t, 0);
-      if (wide < min - 0.5 || tall < min - 0.5) small.push(nameOf(el)); // within half a pixel: a scroller's position is fractional, a pixel short isn't
+      // a scroller's fractional position leaves a control in reach a fraction of a pixel past the screen's edge: half a pixel there, none elsewhere
+      const slack = area.l < 0 || area.t < 0 || area.r > innerWidth || area.b > innerHeight ? 0.5 : 0.01;
+      if (wide < min - slack || tall < min - slack) small.push(nameOf(el));
     }
     return { small, unjudged };
   }, [PRESSED, within, scroll] as const);

@@ -86,6 +86,8 @@ const combobox = ref<{ pick: (value: PickValue) => void }>();
   --dialog-w: var(--picker-w);
   --dialog-pad: 0px; /* a length: the sheet adds the insets to it */
 
+  display: flex; /* [UI-88] its combobox shrinks to the sheet's room (Combobox.vue) */
+  flex-direction: column;
   overflow: hidden;
 }
 </style>

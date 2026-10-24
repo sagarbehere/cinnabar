@@ -37,17 +37,19 @@ const PAGE = `
     <button id="static" aria-label="a pseudo-element on a static control" style="width: 20px; height: 20px; padding: 0; border: 0">p</button>
   </div>
   <button class="at" id="through" aria-label="a pseudo-element a finger can't hit" style="left: 200px; top: 500px; width: 20px; height: 20px">t</button>
+  <button class="at" aria-label="43.6px" style="left: 260px; top: 480px; width: 44px; height: 43.6px">f</button>
+  <button class="at" aria-label="0.4px past the screen's bottom" style="left: 320px; top: calc(100vh - 43.6px); width: 44px; height: 44px">p</button>
 `;
 
 test('@phone the touch-target check finds what is too small to press, a pixel short included', async ({ page }) => {
   await page.setContent(PAGE);
-  expect((await smallTargets(page)).small).toEqual(['30px', '43px', 'a short link', 'a bare radio', 'button', 'a field under its label', 'a pseudo-element on a static control', "a pseudo-element a finger can't hit"]);
+  expect((await smallTargets(page)).small).toEqual(['30px', '43px', 'a short link', 'a bare radio', 'button', 'a field under its label', 'a pseudo-element on a static control', "a pseudo-element a finger can't hit", '43.6px']);
 });
 
 test('@phone it lets through a press area widened by a pseudo-element or a label, a row, the screen’s edge, and what a finger can’t reach now', async ({ page }) => {
   await page.setContent(PAGE);
   const { small, unjudged } = await smallTargets(page);
-  for (const fine of ['44px', 'widened both ways', 'widened to one side', 'a radio in its label', 'a row', "flush at the screen's edge", 'a 44px field under its label', 'scrolled out of reach', 'covered', 'hidden', 'not drawn']) {
+  for (const fine of ['44px', 'widened both ways', 'widened to one side', 'a radio in its label', 'a row', "flush at the screen's edge", 'a 44px field under its label', "0.4px past the screen's bottom", 'scrolled out of reach', 'covered', 'hidden', 'not drawn']) {
     expect(small, fine).not.toContain(fine);
   }
   expect(unjudged).toEqual(['scrolled out of reach', 'covered', 'hidden']); // a screen's test asserts none (ADR 174)
