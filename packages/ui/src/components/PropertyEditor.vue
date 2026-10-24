@@ -109,6 +109,7 @@ const text = computed(() => paneText(props.field));
   background: none;
   color: var(--ink);
   font: inherit;
+  font-size: var(--text-field-ui);
   padding: 4px 0;
 }
 

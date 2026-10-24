@@ -16,7 +16,7 @@ This review covers 1cf62f6..d4ac2d6, 16 commits. They are the fixes for R-253–
 - **Steps:** floor the token; add a sentence to [UI-24]; check the virtualizer's estimate (it reads `--row-h`, so it follows).
 - **Spec/ADR:** [UI-24]'s wording; ADR 184 already says it.
 - **Guard:** a `design.test.ts` case built from the range, evaluating each phone length token that holds a press area at `TEXT_SIZES.min` and `TEXT_SIZES.max` against `--hit-min`. Or `phone.spec.ts` runs `smallTargets` once at `TEXT_SIZES.min`, where the class actually shows.
-- **Status:** open
+- **Status:** fixed
 
 #### R-260 The phone's 16px field floor is applied to whole text roles, so it also raises task titles, controls, links and toasts. At 13–15px a phone's titles are drawn at 16px while the setting says otherwise
 - **Severity:** debt (a contradiction between [UI-94] and what is drawn; D68 named the roles "the roles fields take their text from" but not the rest of what they size).
@@ -28,7 +28,7 @@ This review covers 1cf62f6..d4ac2d6, 16 commits. They are the fixes for R-253–
 - **Steps:** add the field role or roles; move the fields to them (`EntryField.vue`, `DetailPane.vue`'s title, the editors' and dialogs' inputs, `SyncDialog.vue`'s phrase, which already has its own `--text-phrase`); remove the floor from `--text-ui` and `--text-body`; `design.test.ts`'s allowed `max(…)` form then applies to the field roles only.
 - **Spec/ADR:** none for the canonical fix (D68's record changes); a [UI-94] sentence if the owner keeps the floor on all text.
 - **Guard:** `design.test.ts` allows the `max(…, var(--field-text-min))` form only on roles named `--text-field*`. The [UI-32] field guard (`smallFieldText`) runs once at `TEXT_SIZES.min`, so a field on another role shows up there.
-- **Status:** open
+- **Status:** fixed
 
 #### R-261 The list's row guesses follow the text size only, through a prop that exists to be watched, though the phone's arrangement now changes `--row-h` too
 - **Severity:** minor (the same class as review F1 of c6e9782, fixed for one of its two causes).

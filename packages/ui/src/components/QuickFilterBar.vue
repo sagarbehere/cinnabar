@@ -84,6 +84,7 @@ const hint = useKeyHint(); // [UI-61]
   background: none;
   color: inherit;
   font: inherit;
+  font-size: var(--text-field-ui);
 }
 
 .field::placeholder {

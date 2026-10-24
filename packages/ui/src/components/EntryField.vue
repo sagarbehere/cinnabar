@@ -393,7 +393,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
 .qe-input {
   padding: 2px 4px;
   font: inherit;
-  font-size: var(--text-body);
+  font-size: var(--text-field);
   white-space: pre;
 }
 

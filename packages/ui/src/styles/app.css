@@ -282,7 +282,7 @@ button.button-danger {
   background: var(--bg);
   color: var(--ink);
   font: inherit;
-  font-size: var(--text-ui);
+  font-size: var(--text-field-ui);
 }
 
 .form-control:focus {

@@ -346,6 +346,7 @@ function onTheme(e: Event) {
   background: var(--pane);
   color: var(--ink);
   font: inherit;
+  font-size: var(--text-field); /* [UI-32] its row's size, floored on the phone */
   cursor: pointer;
 }
 

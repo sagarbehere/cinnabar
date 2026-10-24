@@ -320,7 +320,7 @@ const hint = useKeyHint(); // [UI-61]
   background: var(--chip);
   color: var(--ink);
   font-family: var(--font-mono);
-  font-size: var(--text-ui);
+  font-size: var(--text-field-ui);
   white-space: pre-wrap;
   word-break: break-word;
   resize: vertical;

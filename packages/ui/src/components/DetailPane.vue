@@ -168,7 +168,7 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
   background: none;
   color: var(--mute);
   font: inherit;
-  font-size: var(--text-ui);
+  font-size: var(--text-field-ui);
   line-height: 1.55;
   field-sizing: content;
   min-height: 3lh;

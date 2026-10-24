@@ -130,7 +130,7 @@ defineExpose({ pick: choose });
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: var(--text-body);
+  font-size: var(--text-field);
 }
 
 .pk-viewport {

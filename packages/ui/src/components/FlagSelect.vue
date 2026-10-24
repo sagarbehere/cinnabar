@@ -37,6 +37,6 @@ function onChange(e: Event) {
   background: var(--pane);
   color: var(--ink);
   font: inherit;
-  font-size: var(--text-ui);
+  font-size: var(--text-field-ui);
 }
 </style>

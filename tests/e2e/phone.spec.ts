@@ -63,8 +63,16 @@ test('@phone [UI-24] [UI-94] the phone’s sizes: rows, the indent and the title
 });
 
 // [UI-32] Text in a field is at least 16px on the phone, or iOS zooms in when the field takes the focus: every field of
-// a task's screen, the entry row, the quick filter, the palette, Settings, the view editor and Join's page, as drawn.
-test('@phone [UI-32] no field’s text is under 16px', async ({ app: page }) => {
+// a task's screen, the entry row, the quick filter, the palette, Settings, the view editor and Join's page, as drawn;
+// at the default text size and at the smallest, 13px, where a field's step is under the floor (R-260).
+for (const smallest of [false, true]) test(`@phone [UI-32] [UI-94] no field’s text is under 16px${smallest ? ', at the smallest text size' : ''}`, async ({ app: page }) => {
+  if (smallest) {
+    await palette(page, 'Text size');
+    await page.keyboard.press('Home');
+    await page.keyboard.press('Enter');
+    await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', '13px'); // a title follows the setting: the floor is a field's only
+    expect((await row(page, 'Send invoice').boundingBox())?.height, 'a row is never under 44px (R-259)').toBeGreaterThanOrEqual(44);
+  }
   const small: string[] = [];
   // the fields that take text, where iOS zooms; a checkbox, a radio or a slider takes none (review F2 of 7be17da)
   const typed = 'input:not([type=checkbox], [type=radio], [type=range]), textarea, select';
