@@ -19,7 +19,7 @@ The type scale is fixed (`--type-1`…`--type-11` in `packages/ui/tokens.css`, 1
 
 ## Where this lives
 
-- `packages/ui/tokens.css`: `--title-scale` and the scaled tokens; `packages/core`: the setting's value, its default per arrangement, the commands; `apps/app/src/state/`: applying it on the root (as the theme is applied, `startTheme`), following other windows.
+- `packages/ui/tokens.css`: `--title-size`, `--title-scale` and the scaled tokens; `packages/core/src/commands/text-size.ts`: the setting's value, its range and one default, and the commands beside Settings'; `packages/ui/src/logic/text-size.ts`: applying it on the root and following other windows (a device value, `startDeviceValue`, as the theme is).
 - `packages/ui/src/components/SettingsScreen.vue`: the row; a new `TextSizePanel` (the slider; a dialog on the desktop, a sheet on the phone, ADR 172 decision 5).
 - Spec: [UI-94] (the setting and its defaults), [CMD-54] (the commands).
 - Visual snapshots: the stories render at the default, 17px; each changes once when this lands, with stories of the panel and of a list at 24px at 390px.

@@ -39,7 +39,7 @@ This review covers 1cf62f6..d4ac2d6, 16 commits. They are the fixes for R-253–
 - **Steps:** replace the prop's watch; extend the large-list test, or add one that resizes across `--phone-max-width`.
 - **Spec/ADR:** none.
 - **Guard:** the e2e test above, for the arrangement as for the text size.
-- **Status:** open
+- **Status:** fixed
 
 #### R-262 "The list came back" is still decided from `state.screen` in App.vue, twice, beside R-253's `shown`
 - **Severity:** minor (a half-fixed R-253: `focusList` asks `shown`, but what calls it doesn't).
@@ -62,7 +62,7 @@ This review covers 1cf62f6..d4ac2d6, 16 commits. They are the fixes for R-253–
 - **Steps:** extract; move both; delete `memoryTheme` and `memoryTextSize`; `design.test.ts`'s two describe blocks stay as the behaviour's tests.
 - **Spec/ADR:** none.
 - **Guard:** the type (one `DeviceValue<T>` interface that `AppOptions` uses); the reviewer.
-- **Status:** open
+- **Status:** fixed
 
 #### R-264 The phone's top-bar controls are written in two headers, sized differently, and the view's "⋯" ([UI-24]) and Settings' screens ([UI-87]) are still to come
 - **Severity:** minor.
@@ -85,4 +85,4 @@ This review covers 1cf62f6..d4ac2d6, 16 commits. They are the fixes for R-253–
 - **Steps:** two text edits.
 - **Spec/ADR:** the ADR edit itself.
 - **Guard:** the reviewer.
-- **Status:** open
+- **Status:** fixed

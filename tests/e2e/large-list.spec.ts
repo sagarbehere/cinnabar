@@ -1,5 +1,6 @@
 // [UI-29] at scale, in a file of its own: the dataset is built in Node, so a change to the code that
 // builds it chooses this test alone (ADR 058).
+import type { Page } from '@playwright/test';
 import { EMPTY_APP, expect, test } from './support/fixtures';
 import { largeExport } from './support/dataset';
 import { importFile } from './support/import';
@@ -7,6 +8,17 @@ import { mod } from './support/keys';
 import { listRowCount } from './support/rows';
 import { screenTitle } from './support/landmarks';
 import { palette } from './support/entry';
+
+/** Anytime on the 2,000-task seed (979 rows, a few drawn): the list's whole height, as the virtualizer lays it out. */
+async function anytimeAt2000(page: Page): Promise<() => Promise<number>> {
+  await page.goto(EMPTY_APP);
+  await expect(page.getByRole('button', { name: 'Inbox' })).toBeVisible();
+  await importFile(page, await largeExport(2000));
+  await page.keyboard.press('Escape');
+  await page.keyboard.press(`${mod}+4`);
+  await expect.poll(() => listRowCount(page), { timeout: 15_000 }).toBeGreaterThan(900);
+  return () => page.locator('.scroller').evaluate((el) => el.scrollHeight);
+}
 
 test.describe('scale', () => {
   test('[UI-29] the list is virtualized', async ({ page }) => {
@@ -25,15 +37,16 @@ test.describe('scale', () => {
   });
 
   test('[UI-94] a larger text size makes the whole list taller, the rows not yet drawn included', async ({ page }) => {
-    await page.goto(EMPTY_APP);
-    await expect(page.getByRole('button', { name: 'Inbox' })).toBeVisible();
-    await importFile(page, await largeExport(2000));
-    await page.keyboard.press('Escape');
-    await page.keyboard.press(`${mod}+4`);
-    await expect.poll(() => listRowCount(page), { timeout: 15_000 }).toBeGreaterThan(900);
-    const height = () => page.locator('.scroller').evaluate((el) => el.scrollHeight);
+    const height = await anytimeAt2000(page);
     const before = await height();
     for (let i = 0; i < 5; i++) await palette(page, 'Larger text'); // 17px to 22px: a 43px row becomes 56px
     await expect.poll(height).toBeGreaterThan(before * 1.25); // estimated at the old size, it would grow by a screenful's rows only
+  });
+
+  test('[UI-24] a window narrowed into the phone’s arrangement makes the whole list taller, the rows not yet drawn included (R-261)', async ({ page }) => {
+    const height = await anytimeAt2000(page);
+    const before = await height();
+    await page.setViewportSize({ width: 500, height: 800 }); // under --phone-max-width: rows 43px become 52px
+    await expect.poll(height).toBeGreaterThan(before * 1.15); // estimated at the desktop's row, it would grow by a screenful's rows only
   });
 });

@@ -99,6 +99,8 @@ for (const smallest of [false, true]) test(`@phone [UI-32] [UI-94] no field’s 
   for (const tab of await tabs.allTextContents()) {
     await tabs.filter({ hasText: tab }).click();
     await page.keyboard.press('ArrowDown'); // [UI-74] a section's list selects its first item; elsewhere it does nothing
+    const list = settings(page).getByRole('navigation', { name: tab.trim(), exact: true });
+    if (await list.count()) await expect(list.locator('[aria-current="true"]')).toHaveCount(1); // its fields drawn (review note of da7ba79)
     await measure(`Settings → ${tab.trim()}`, -1);
   }
   await page.keyboard.press('Escape');

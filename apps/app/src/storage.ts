@@ -47,7 +47,7 @@ function syncConnection(opened: { syncThrough: (relay: string) => () => void }) 
 /**
  * [UI-23] ADR 140: joins the account `phrase` opens, replacing this device's (`current`), once core's `joinPlan`
  * accepts both: opens it, sets the relay in its own LocalState, unpaused ([SYNC-19], ADR 160), and carries this
- * device's own state there from `local` (its name and theme, `carryDeviceState`), closes it, then keeps its phrase. The caller then reloads
+ * device's own values there from `local` (`carryDeviceState`), closes it, then keeps its phrase. The caller then reloads
  * onto it; this device's own database stays on disk until the join deletes it as the erase does (B-21).
  */
 export async function joinAccount(typed: { phrase: string; relay: string }, o: { current: string; phrases: PhraseStore; local: Pick<LocalState, 'get'> }): Promise<void> {

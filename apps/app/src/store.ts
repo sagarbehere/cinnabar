@@ -5,7 +5,7 @@ import type { StorageAdapter } from '@cinnabar/storage';
 import { StorageWriteError, type LocalState, type StorageFault } from '@cinnabar/storage/adapter';
 import {
   SAME_SPOT_PX, LINGER_MS, taskOfKey, listCursor, BUSY_AFTER_MS, BUSY_LONG_MS, createToasts, windowTimers,
-  type ThemePreference,
+  type DeviceValue, type ThemePreference,
 } from '@cinnabar/ui/logic';
 import { computed, readonly, shallowRef } from 'vue';
 import { trackChanges, type ChangeTracker } from './changes';
@@ -48,10 +48,10 @@ export interface AppOptions {
   clock: Clock;
   device: string;
   platform: KeyPlatform;
-  /** The device's theme preference ([UI-02], [UI-22]). */
-  theme: { readonly preference: ThemePreference; set: (next: ThemePreference) => Promise<void>; /** ADR 167: reads the kept one again. */ follow: () => Promise<void> };
-  /** [UI-94] The device's text size, applied on the root (`startTextSize`); `set(null)` forgets the choice. */
-  textSize: { readonly size: number; set: (next: number | null) => Promise<void>; /** ADR 167: reads the kept one again. */ follow: () => Promise<void> };
+  /** The device's theme preference ([UI-02], [UI-22]), applied on the root (`startTheme`). */
+  theme: DeviceValue<ThemePreference>;
+  /** [UI-94] The device's text size, applied on the root (`startTextSize`). */
+  textSize: DeviceValue<number>;
   /** Saves a file for the user (the JSON export). */
   download?: (name: string, text: string) => void;
   /** [VIEW-02] This device has just created the account: its built-in views are written now, once (ADR 083). */
@@ -175,7 +175,7 @@ export async function createAppStore(o: AppOptions) {
   });
   // (`state/pickers.ts`)
   const { openPicker, openFor, pickerProps, onPick } = createPickers({
-    state, core, schema, weekStart: weekStartNow, tagNames, registry, context, titleOf, keyOf, jumpKey, themePreference: () => o.theme.preference,
+    state, core, schema, weekStart: weekStartNow, tagNames, registry, context, titleOf, keyOf, jumpKey, themePreference: () => o.theme.value,
     loadTags, oneTask, rowsOf, enqueue, run, runNow, leaveEditor, closeScreen, openView, loadRows, openTaskNow, onRefresh,
   });
 
@@ -315,12 +315,12 @@ function followDevice(o: Pick<AppOptions, 'localState' | 'theme' | 'textSize'>, 
 
 /** [UI-22] [UI-94] This device's theme and text size, read from their hosts, never copied (R-11). */
 function deviceShown(o: Pick<AppOptions, 'theme' | 'textSize'>) {
-  return { themePreference: computed(() => o.theme.preference), textSize: computed(() => o.textSize.size) };
+  return { themePreference: computed(() => o.theme.value), textSize: computed(() => o.textSize.value) };
 }
 
 /** R-143: what only this device's app does for a command: its label, its theme ([CMD-49]) and text size ([CMD-54]), sync ([UI-23]), erasing ([CMD-53]), keeping the data ([UI-40]) and updates ([UI-81]). */
 function deviceActions(o: Pick<AppOptions, 'theme' | 'textSize'>, d: { label: DeviceActions['renameDevice']; sync: Pick<DeviceActions, 'startSync' | 'joinAccount' | 'pauseSync' | 'removeSync'>; erase: Pick<DeviceActions, 'eraseData'>; keep: DeviceActions['protectData']; updates: Pick<DeviceActions, 'reloadToUpdate' | 'hideUpdate'> }): DeviceActions {
-  return { renameDevice: d.label, setTheme: (theme) => o.theme.set(theme), textSize: () => o.textSize.size, setTextSize: (size) => o.textSize.set(size), ...d.sync, ...d.erase, protectData: d.keep, ...d.updates };
+  return { renameDevice: d.label, setTheme: (theme) => o.theme.set(theme), textSize: () => o.textSize.value, setTextSize: (size) => o.textSize.set(size), ...d.sync, ...d.erase, protectData: d.keep, ...d.updates };
 }
 
 /**

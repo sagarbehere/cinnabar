@@ -180,7 +180,7 @@ describe('theme', () => {
   it('[UI-22] its preference is the one copy, and what reads it follows a change (R-11)', async () => {
     const host: ThemeHost = { setTheme: () => undefined, systemDark: () => false, onSystemChange: () => () => undefined };
     const theme = await startTheme(host, createMemoryLocalState());
-    const shown = computed(() => theme.preference); // what Settings shows
+    const shown = computed(() => theme.value); // what Settings shows
     expect(shown.value).toBe('system');
     await theme.set('dark');
     expect(shown.value).toBe('dark');
@@ -195,7 +195,7 @@ describe('theme', () => {
     local.onChange(() => (writes += 1));
     await one.set('dark');
     await other.follow();
-    expect([other.preference, applied.at(-1), writes]).toEqual(['dark', 'dark', 1]);
+    expect([other.value, applied.at(-1), writes]).toEqual(['dark', 'dark', 1]);
   });
 });
 
@@ -204,11 +204,19 @@ describe('text size', () => {
     const applied: number[] = [];
     const local = createMemoryLocalState();
     const size = await startTextSize({ setTextSize: (px) => applied.push(px) }, local);
-    const shown = computed(() => size.size); // what Settings shows
+    const shown = computed(() => size.value); // what Settings shows
     await size.set(21);
     expect([shown.value, await local.get(TEXT_SIZE.key)]).toEqual([21, 21]);
     await size.set(null);
     expect([shown.value, await readLocal(local, TEXT_SIZE), applied]).toEqual([TEXT_SIZES.default, undefined, [TEXT_SIZES.default, 21, TEXT_SIZES.default]]);
+  });
+
+  it('[UI-94] a size that can’t be kept isn’t shown: the window keeps showing what is kept (R-263)', async () => {
+    const applied: number[] = [];
+    const local = createMemoryLocalState({ textSize: 20 });
+    const size = await startTextSize({ setTextSize: (px) => void applied.push(px) }, { get: local.get, set: () => Promise.reject(new Error('full')) });
+    await expect(size.set(22)).rejects.toThrow('full');
+    expect([size.value, applied]).toEqual([20, [20]]);
   });
 
   it('[UI-94] [DATA-13] follows a size another window of the device kept, without writing it again (ADR 167)', async () => {
@@ -220,6 +228,6 @@ describe('text size', () => {
     local.onChange(() => (writes += 1));
     await one.set(20);
     await other.follow();
-    expect([other.size, applied, writes]).toEqual([20, [14, 14, 20, 20], 1]);
+    expect([other.value, applied, writes]).toEqual([20, [14, 14, 20, 20], 1]);
   });
 });

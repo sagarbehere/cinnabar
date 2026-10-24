@@ -1,14 +1,7 @@
-// [UI-02] The theme follows the system setting, with a manual override kept in local-only state.
-// The preference is held here only, reactively, so Settings reads it from its host (R-11).
-import { readLocal, THEME, writeLocal } from '@cinnabar/core';
+// [UI-02] The theme follows the system setting, with a manual override kept in local-only state (`startDeviceValue`).
+import { THEME } from '@cinnabar/core';
 import type { ThemePreference } from '@cinnabar/core';
-import { shallowRef } from 'vue';
-
-/** What the theme and the text size need of the local-only state (storage's `LocalState` has it; ui doesn't import storage, ADR 059). */
-export interface LocalStore {
-  get: (key: string) => Promise<unknown>;
-  set: (key: string, value: unknown) => Promise<void>;
-}
+import { startDeviceValue, type LocalStore } from './device-value';
 
 export type { ThemePreference };
 
@@ -30,31 +23,11 @@ export interface ThemeHost {
   onSystemChange: (listener: () => void) => () => void;
 }
 
-/** Applies the stored preference now and whenever the system setting changes. Returns a setter. */
+/** Applies the kept preference now and whenever it or the system setting changes. */
 export async function startTheme(host: ThemeHost, local: LocalStore) {
-  /** As kept; none kept, or one that doesn't read, follows the system. */
-  const kept = async (): Promise<ThemePreference> => (await readLocal(local, THEME)) ?? 'system';
-  const preference = shallowRef<ThemePreference>(await kept());
-  const apply = () => host.setTheme(resolveTheme(preference.value, host.systemDark()));
-  apply();
-  const stop = host.onSystemChange(apply);
-  return {
-    /** Reactive: a computed or a template that reads it follows a change. */
-    get preference() {
-      return preference.value;
-    },
-    async set(next: ThemePreference) {
-      preference.value = next;
-      await writeLocal(local, THEME, next);
-      apply();
-    },
-    /** ADR 167: the preference as kept now, which another window may have changed. */
-    async follow() {
-      preference.value = await kept();
-      apply();
-    },
-    stop,
-  };
+  const theme = await startDeviceValue(local, THEME, 'system', (preference) => host.setTheme(resolveTheme(preference, host.systemDark())));
+  host.onSystemChange(() => host.setTheme(resolveTheme(theme.value, host.systemDark())));
+  return theme;
 }
 
 /** The browser implementation of ThemeHost. */
