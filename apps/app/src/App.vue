@@ -332,7 +332,7 @@ async function stopDrag(drop: boolean): Promise<void> {
       :can-save="store.state.quick.applied !== null"
       :focus-key="store.state.quick.focus"
       @input="(t) => store!.quick.type(t)"
-      @close="store.quick.close().then(() => list?.focus())"
+      @close="store.quick.close()"
       @down="list?.focus()"
     />
     <TaskList

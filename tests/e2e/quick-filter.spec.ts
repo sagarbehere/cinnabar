@@ -25,6 +25,7 @@ test.describe('quick filter', () => {
     await expect(sidebar(page).getByRole('button', { name: /^Today/ })).toContainText('11'); // the sidebar's count stays
     await page.keyboard.press('Escape');
     await expect(bar(page)).toHaveCount(0);
+    await expect(page.getByRole('tree')).toBeFocused(); // [CMD-32] the list takes the keys back (R-266)
     await expect(row(page, 'Send invoice')).toBeVisible();
     await expect(viewSubtitle(page)).toContainText('11 tasks');
     await expect(viewSubtitle(page)).not.toContainText(' of ');

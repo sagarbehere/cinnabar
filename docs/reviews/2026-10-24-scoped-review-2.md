@@ -17,7 +17,7 @@ This review covers d4ac2d6..c1cc701, 14 commits. They are ADR 184's second unit,
 - **Steps:** add the predicate and its test over every `OVERLAYS` entry (as `dialogHoldsFocus`' test does); merge the two watches; remove the per-caller calls; add an end-to-end check that the list has the focus after the panel closes from the palette.
 - **Spec/ADR:** none.
 - **Guard:** the predicate's catalogue test, so a new overlay needs no edit in App.vue. A grep signature on `focusList()` outside the one watch and the start would hold the per-caller form.
-- **Status:** fixed
+- **Status:** fixed (0c49938, and review F1 of it: the quick filter's own hand-back). The guard is `holdsFocus`' catalogue test; no grep signature on `focusList()`: a new check needs a measured failure and the owner's yes (rule 11), and a direct `.focus()` call is the reviewer's to catch, as it caught the quick filter's.
 
 #### R-267 `.form-control`'s height became a token the phone raises (`--field-h`), but five other fields write their own height and stay under 44px on the phone
 - **Severity:** debt (an owner the range made, applied to one of the six places that draw the same field).
