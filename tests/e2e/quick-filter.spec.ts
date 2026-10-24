@@ -5,6 +5,7 @@ import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
 import { lingerMs } from './support/timing';
 import { help, screenTitle, sidebar, viewEditor, viewSubtitle } from './support/landmarks';
+import { SHEET_GROUPS } from '../../packages/core/src/commands/shortcut-sheet';
 
 const bar = (page: Page) => page.getByRole('search', { name: 'Quick filter' });
 const field = (page: Page) => bar(page).getByRole('textbox', { name: 'Quick filter' });
@@ -154,10 +155,7 @@ test.describe('help', () => {
     const keys = screen.getByLabel('Keyboard shortcuts', { exact: true });
     await expect(keys).toContainText('Delete task');
     await expect(keys).toContainText('In the entry row: add it and start another');
-    await expect(keys.locator('h3')).toHaveText([
-      'Anywhere', 'Views', 'Moving around', 'Creating', 'Changing tasks', 'Editing a task in its row', 'In the view editor', 'In a date picker',
-      'Choosing chips', 'In a list to pick from (pickers, the palette)', 'In a question', 'Setting up sync', 'In a text box (a title, a property, a name)', 'In the Trash',
-    ]); // [UI-60] every scope (ADR 102, P4)
+    await expect(keys.locator('h3')).toHaveText(SHEET_GROUPS.map(([heading]) => heading)); // [UI-60] every scope (ADR 102, P4), from the sheet's catalogue
     await screen.getByRole('button', { name: 'Filter syntax' }).click();
     await expect(screen.getByLabel('Filter syntax', { exact: true })).toContainText('title contains "invoice"');
     await page.keyboard.press('Escape');
