@@ -144,12 +144,13 @@ const onFocusMoved = () => setTimeout(() => store.value?.focusMoved());
 
 // [CMD-32] [UI-83] R-262, R-266: the list or the Trash takes the keys whenever it is shown again, however (a key, a
 // control, a screen's ×, the phone's views screen giving way to a view's list: R-253's one fact, `shown`), whenever a
-// view opens, and whenever what had them lets go (a question or dialog, a picker, the row editor, task entry, the
-// quick filter: `holdsFocus`). A field that brought the list forward keeps the focus it takes (review F2 of 2c181e8).
+// view opens, and whenever what had them lets go (a question or dialog, a picker, the row editor, task entry:
+// `holdsFocus`), or the quick filter closes. A field that has the focus keeps it (`focusList`): the quick filter's,
+// which brought the list forward (review F2 of 2c181e8), or a pane's.
 watch(
   () => {
     const s = store.value;
-    return s ? [s.shown.value, holdsFocus(s.state), s.state.viewId] : null;
+    return s ? [s.shown.value, holdsFocus(s.state), s.state.viewId, !!s.state.quick] : null;
   },
   (now) => (now && !now[1] ? focusList() : undefined),
 );

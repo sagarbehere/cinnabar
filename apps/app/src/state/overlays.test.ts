@@ -38,10 +38,11 @@ describe('the overlays over the list ([CMD-28], R-146)', () => {
     expect(OVERLAYS.filter((o) => o.holds === 'dialog').map((o) => o.name)).toEqual([]);
   });
 
-  it('[CMD-32] [UI-94] whatever takes typing keeps the focus, every dialog that holds the keys among them, and so does the quick filter: the list takes it back from nothing else (R-266)', () => {
+  it('[CMD-32] [UI-94] whatever takes typing keeps the focus, every dialog that holds the keys among them: the list takes it back from nothing else, an open quick filter included (R-266, review F1 of 55f5359)', () => {
     for (const o of OVERLAYS) expect(holdsFocus(opened(o.name)), o.name).toBe(o.takesTyped);
     expect(OVERLAYS.filter((o) => o.holds !== undefined && !o.takesTyped).map((o) => o.name)).toEqual([]);
-    expect(holdsFocus({ ...nothingOpen(), quick: { text: '' } })).toBe(true);
+    const filtering: KeyTurnState = { ...nothingOpen(), quick: { text: '' } };
+    expect(holdsFocus(filtering)).toBe(false); // it stays open while the list has the keys
     expect(holdsFocus(nothingOpen())).toBe(false);
   });
 

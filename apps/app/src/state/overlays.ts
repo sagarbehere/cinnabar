@@ -15,8 +15,6 @@ export interface OverlayState {
   entry: unknown;
   detailOpen: boolean;
   helpPane: unknown;
-  /** [UI-59] The quick filter's field, open over the list: no overlay, but it keeps the focus it takes. */
-  quick: unknown;
 }
 
 export interface Overlay {
@@ -69,8 +67,9 @@ export const typingOverlay = (s: OverlayState): Overlay | undefined => OVERLAYS.
 export const typingOverlayOpen = (s: OverlayState): boolean => typingOverlay(s) !== undefined;
 
 /**
- * [CMD-32] R-266: something other than the list has the keys: an overlay that takes typing (a question or dialog,
- * which keeps the focus it took as it opened; a picker; the row editor; the entry row) or the quick filter. The list
- * takes the focus back when this lets go, as it does when it is shown again (App.vue's one watch).
+ * [CMD-32] R-266: an overlay that takes typing has the keys (a question or dialog, which keeps the focus it took as it
+ * opened; a picker; the row editor; the entry row). The list takes the focus back when this lets go, as it does when it
+ * is shown again (App.vue's one watch). Not the quick filter: it stays open while the list has the keys (↓ from its
+ * field, a tag shown), and its field, while it has the focus, keeps it as any field does (review F1 of 55f5359).
  */
-export const holdsFocus = (s: OverlayState): boolean => typingOverlayOpen(s) || !!s.quick;
+export const holdsFocus = (s: OverlayState): boolean => typingOverlayOpen(s);

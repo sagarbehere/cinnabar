@@ -90,6 +90,17 @@ test.describe('quick filter', () => {
     await expect(viewEditor(page, 'new').getByRole('textbox', { name: 'View name' })).toHaveValue('Today · #calls');
   });
 
+  test('[CMD-32] [UI-59] with the bar open and the list holding the keys, the row editor ending hands them back to the list (review F1 of 55f5359)', async ({ app: page }) => {
+    await filterBy(page, '#calls');
+    await row(page, electrician).click(); // the list has the keys, the bar still open
+    await page.keyboard.press('Enter'); // the row editor
+    await expect(page.getByRole('tree').getByRole('combobox', { name: 'Title' })).toBeFocused();
+    await page.keyboard.press('Enter'); // saved: the editor ends
+    await expect(page.getByRole('tree').getByRole('combobox', { name: 'Title' })).toHaveCount(0);
+    await expect(page.getByRole('tree')).toBeFocused();
+    await expect(bar(page)).toBeVisible();
+  });
+
   test('[UI-59] a task that stops matching the typed filter lingers, marked as hidden by it', async ({ page }) => {
     await openApp(page, { linger: lingerMs(1500) });
     await filterBy(page, '#calls');
