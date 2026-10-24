@@ -25,6 +25,12 @@ test('@phone [UI-83] [UI-24] the views screen and a view’s list, one at a time
   await views.getByRole('button', { name: /^Anytime/ }).tap();
   await expect(screenTitle(page)).toHaveText('Anytime');
   await expect(views).toBeHidden();
+  await expect(page.getByRole('tree')).toBeFocused(); // its keys go to the list
+  // R-262: the same view again, so nothing but the views screen giving way brings the list back: it takes the keys too
+  await page.getByRole('button', { name: /Views/ }).first().tap();
+  await views.getByRole('button', { name: /^Anytime/ }).tap();
+  await expect(views).toBeHidden();
+  await expect(page.getByRole('tree')).toBeFocused();
 });
 
 // [UI-87] [UI-84] ADR 172 decision 3: Back through the browser's own history, as iOS's edge swipe goes back; a task's

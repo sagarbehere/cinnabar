@@ -16,7 +16,7 @@ import { BUILD } from './build-info';
 import { versionText } from '@cinnabar/core/app-info';
 import type { AppUpdates } from './service-worker';
 import { browserEraseSignal, openStorage, syncAccount } from './storage';
-import { dialogHoldsFocus, OVERLAYS } from './state/overlays';
+import { dialogHoldsFocus, OVERLAYS, typingOverlay } from './state/overlays';
 import { createAppStore, type AppStore } from './store';
 import { watchToday } from './today';
 import { download } from './download';
@@ -150,8 +150,10 @@ watch(
 );
 // [CMD-32] [UI-83] R-262: the list or the Trash takes the keys whenever it is shown again, however (a key, a control,
 // a screen's ×, the phone's views screen giving way to a view's list): R-253's one fact, `shown`.
+// A field that brought the list forward (the entry row, the quick filter, review F2 of 2c181e8) keeps the focus it takes.
 watch(() => store.value?.shown.value, async (shown) => {
-  if (shown === 'list' || shown === 'trash') await focusList();
+  const s = store.value;
+  if ((shown === 'list' || shown === 'trash') && s && !typingOverlay(s.state) && !s.state.quick) await focusList();
 });
 
 async function closeScreen() {
