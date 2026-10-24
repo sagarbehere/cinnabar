@@ -50,7 +50,7 @@ This review covers 1cf62f6..d4ac2d6, 16 commits. They are the fixes for R-253–
 - **Steps:** add the watch; remove the comparisons at `:53-54`, `:91-92` and the watch at `:155-157`.
 - **Spec/ADR:** none.
 - **Guard:** the reviewer. A grep signature on `state.screen === 'list'` in `App.vue` would also hold it.
-- **Status:** open
+- **Status:** fixed
 
 #### R-263 A device preference applied on the root is written twice: `startTheme` and `startTextSize`, their in-memory stand-ins and their option types, and the two `set`s write in opposite orders
 - **Severity:** minor (two copies, made in this range; a third device preference would be a third).

@@ -47,12 +47,8 @@ const camera = !isTauri && typeof navigator.mediaDevices?.getUserMedia === 'func
 const platform = keyPlatform(thisPlatform);
 // [UI-61] Tooltips show each control's key, from the command registry; a control runs its command here (ADR 101).
 provide(KEY_OF, keyOfFor((id) => store.value?.keyOf(id), platform));
-// A control's command that brings the list back gives it the focus, as a key's does (`screenKey`; ADR 165: a screen's ×).
-provide(RUN_COMMAND, (command, how) => {
-  const s = store.value;
-  const from = s?.state.screen;
-  return s?.runControl(command, how)?.then(() => (from !== 'list' && s.state.screen === 'list' ? focusList() : undefined));
-});
+// A control runs its command (ADR 101); one that brings the list back gives it the focus (the `shown` watch below).
+provide(RUN_COMMAND, (command, how) => store.value?.runControl(command, how));
 provide(DANGER_OF, (id) => store.value?.dangerOf(id) ?? false);
 provide(TITLE_OF, (id) => store.value?.titleOf(id) ?? id);
 
@@ -87,11 +83,10 @@ const editedRowShown = () => {
 holdWhileShown(scopes, keepsKeys('row-editor'), { open: () => !!store.value?.state.editingId, shown: editedRowShown, close: () => store.value?.endRename() });
 holdScope(scopes, { layer: 'screen', run: registryKeys((k) => (store.value?.takesKey(k) ? screenKey(store.value, k) : undefined)) }); // [CMD-51]
 
-/** A key the screen takes: queued like every key ([CMD-47]); one that brings the list back gives it the focus. */
+/** A key the screen takes: queued like every key ([CMD-47]); one that brings the list back gives it the focus (the `shown` watch). */
 const screenKey = (s: AppStore, keys: string) => () => {
   s.cursorShown(true); // [UI-31] the keyboard is in use: show where the cursor is
-  const from = s.state.screen;
-  return s.runKey(keys, typed ?? undefined).then(() => (from !== 'list' && s.state.screen === 'list' ? focusList() : undefined));
+  return s.runKey(keys, typed ?? undefined);
 };
 /** [CMD-28] B-58: the character the press being handled types on the list (`typesAhead`): a field opened before its turn takes it. */
 let typed: string | null = null;
@@ -153,9 +148,10 @@ watch(
     return undefined;
   },
 );
-// [CMD-32] The Trash takes the keys once it opens, however it was opened.
-watch(() => store.value?.state.screen, async (screen) => {
-  if (screen === 'trash') await focusList();
+// [CMD-32] [UI-83] R-262: the list or the Trash takes the keys whenever it is shown again, however (a key, a control,
+// a screen's ×, the phone's views screen giving way to a view's list): R-253's one fact, `shown`.
+watch(() => store.value?.shown.value, async (shown) => {
+  if (shown === 'list' || shown === 'trash') await focusList();
 });
 
 async function closeScreen() {
