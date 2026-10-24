@@ -17,10 +17,12 @@ const PRESSED = ['button', 'a[href]', 'input:not([type=hidden])', 'select', 'tex
  * side or both, clipped to the screen: measured from the layout, since
  * WebKit's touch hit-testing is a few pixels generous (a 43px button hit across 46px). A control whose centre a finger
  * can't press now (covered by an overlay, scrolled out of its scroller or off the screen, hidden) isn't judged: the
- * screen's test brings it into reach first.
+ * screen's test brings it into reach first, or asks for `scroll`: each control scrolled into view in its scrollers
+ * before it is judged (a sheet's list, the sheet itself). `within` (a selector) judges only the controls inside what it
+ * matches: a sheet's, the screen under its backdrop left out.
  */
-export function smallTargets(page: Page): Promise<{ small: string[]; unjudged: string[] }> {
-  return page.evaluate((selector) => {
+export function smallTargets(page: Page, { within = ':root', scroll = false } = {}): Promise<{ small: string[]; unjudged: string[] }> {
+  return page.evaluate(([selector, scope, reach]) => {
     const min = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hit-min'));
     if (!(min > 0)) throw new Error('--hit-min isn’t defined: the tokens aren’t loaded');
     const nameOf = (el: HTMLElement) => el.getAttribute('aria-label') || el.textContent?.trim().slice(0, 40) || `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}`;
@@ -41,8 +43,9 @@ export function smallTargets(page: Page): Promise<{ small: string[]; unjudged: s
     const join = (a: Box, z: Box | null): Box => (z ? { l: Math.min(a.l, z.l), t: Math.min(a.t, z.t), r: Math.max(a.r, z.r), b: Math.max(a.b, z.b) } : a);
     const small: string[] = [];
     const unjudged: string[] = [];
-    for (const el of document.querySelectorAll<HTMLElement>(selector)) {
+    for (const el of [...document.querySelectorAll(scope)].flatMap((root) => [...root.querySelectorAll<HTMLElement>(selector)])) {
       const owner = el.closest('label');
+      if (reach) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       const rect = el.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) continue; // not drawn: no control on screen
       const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
@@ -55,10 +58,10 @@ export function smallTargets(page: Page): Promise<{ small: string[]; unjudged: s
       if (owner) area = join(area, boxOf(owner.getBoundingClientRect()));
       const wide = Math.min(area.r, innerWidth) - Math.max(area.l, 0);
       const tall = Math.min(area.b, innerHeight) - Math.max(area.t, 0);
-      if (wide < min - 0.01 || tall < min - 0.01) small.push(nameOf(el));
+      if (wide < min - 0.5 || tall < min - 0.5) small.push(nameOf(el)); // within half a pixel: a scroller's position is fractional, a pixel short isn't
     }
     return { small, unjudged };
-  }, PRESSED);
+  }, [PRESSED, within, scroll] as const);
 }
 
 /** [UI-32] The text fields on screen whose text is under 16px, below which iOS zooms in when the field takes the focus. */

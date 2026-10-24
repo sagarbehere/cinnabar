@@ -23,6 +23,7 @@ import { download } from './download';
 import { typeAhead, typesAhead, waitForField } from './type-ahead';
 import { windowArrangement } from './arrangement';
 import { windowHistory } from './history';
+import { followKeyboard } from './keyboard';
 
 /** [UI-81] The service worker's new versions (`main.ts`); null in the desktop app. */
 const props = defineProps<{ updates: AppUpdates | null }>();
@@ -111,6 +112,7 @@ onMounted(async () => {
     await devSeed(opened.adapter);
     const theme = await startTheme(browserThemeHost(document, window), opened.localState);
     const textSize = await startTextSize(browserTextSizeHost(document), opened.localState); // [UI-94]
+    followKeyboard(window.visualViewport, document.documentElement); // [UI-88] a sheet above the on-screen keyboard
     const device = await deviceLabel(opened.localState, thisPlatform); // [DATA-09] ADR 091
     const clock = devClock();
     store.value = await createAppStore({
@@ -475,7 +477,7 @@ async function stopDrag(drop: boolean): Promise<void> {
 
 .banners {
   position: fixed;
-  top: 0;
+  top: var(--safe-top); /* [UI-88] under the status bar and the notch */
   left: 50%;
   transform: translateX(-50%);
   display: flex;

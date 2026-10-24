@@ -82,11 +82,10 @@ const combobox = ref<{ pick: (value: PickValue) => void }>();
 /* Not scoped: the dialog is teleported to <body>, outside this component. Classes are prefixed pk-. */
 
 .pk-dialog {
-  position: fixed;
-  top: 14vh;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(560px, 92vw);
+  --dialog-top: 14vh;
+  --dialog-w: var(--picker-w);
+  --dialog-pad: 0px; /* a length: the sheet adds the insets to it */
+
   overflow: hidden;
 }
 </style>

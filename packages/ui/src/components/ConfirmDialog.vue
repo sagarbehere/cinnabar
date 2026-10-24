@@ -97,12 +97,7 @@ useKeymap({
 
 <style>
 .cf-dialog {
-  position: fixed;
-  top: 22vh;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(var(--dialog-w), 92vw);
-  padding: 20px;
+  --dialog-top: 22vh;
 }
 
 .cf-message {

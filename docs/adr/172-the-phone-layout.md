@@ -31,6 +31,8 @@ Back (S1b, D67): the command `app.back`; its history entries are counted from th
 
 The phone's sizes (decision 4): `arrangement.ts` marks the root (`data-arrangement`), and `tokens.css` gives the phone's arrangement its tokens there (`--row-h` from `--row-h-phone`, `--indent` from `--indent-phone`, `--text-screen-title` from `--type-10`, a step of 36px as the mock, with 38px now `--type-11` (ADR 111's scale); the field roles, `--text-field`, `--text-field-ui` and `--text-field-phrase`, never under `--field-text-min`, 16px, [UI-32]; D70, R-260: the other roles follow the text size), so no component asks the size or names a phone token.
 
+Dialogs as sheets (decision 5, D71): `.modal-dialog` (`packages/ui/src/styles/app.css`) is every modal's place in both arrangements, each dialog saying only how far down and, if not the usual, its width and padding; the phone's arrangement makes it a sheet there. The page covers the screen (`viewport-fit=cover`) and keeps inside the safe-area insets (`--safe-…`): `#app` padded by them, the banners under the top one, the toasts and the sheets above the bottom one. A sheet stands on the on-screen keyboard (`--keyboard-inset`, kept from the visual viewport by `apps/app/src/keyboard.ts`). On the phone, buttons, fields, a list's items and the calendar's days are `--hit-min` tall by tokens ([UI-32]).
+
 ## Sync impact
 
 None: it arranges what is drawn. The last view (`LAST_VIEW`, [DATA-13]) is this device's, as on the desktop.

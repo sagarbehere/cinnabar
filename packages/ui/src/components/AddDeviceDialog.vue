@@ -89,12 +89,8 @@ const toggleLabel = computed(() => (props.page === 'words' ? 'Show the code' : '
 
 <style scoped>
 .ad-dialog {
-  position: fixed;
-  top: 12vh;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(var(--dialog-w), 92vw);
-  padding: 20px;
+  --dialog-top: 12vh;
+
   outline: none;
 }
 

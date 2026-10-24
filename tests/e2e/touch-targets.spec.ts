@@ -67,3 +67,16 @@ test('@phone the field-text check finds a field under 16px, and lets through one
   `);
   expect(await smallFieldText(page)).toEqual(['small text', 'small editable']);
 });
+
+test('@phone `within` judges only what is inside it: a sheet’s controls, not the screen under its backdrop', async ({ page }) => {
+  await page.setContent('<style>:root { --hit-min: 44px; }</style><button style="width: 10px; height: 10px">under</button><div id="sheet"><button style="width: 44px; height: 44px">in</button></div>');
+  expect((await smallTargets(page)).small).toEqual(['under']);
+  expect(await smallTargets(page, { within: '#sheet' })).toEqual({ small: [], unjudged: [] });
+});
+
+test('@phone `scroll` brings each control into view before judging it: one scrolled out of its scroller is judged', async ({ page }) => {
+  await page.setContent(PAGE);
+  const { small, unjudged } = await smallTargets(page, { scroll: true });
+  expect(small).toContain('scrolled out of reach');
+  expect(unjudged).toEqual(['covered', 'hidden']);
+});

@@ -192,12 +192,6 @@ watch(() => props.page, async (page) => {
 <style scoped>
 
 .sd-dialog {
-  position: fixed;
-  top: 18vh;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(var(--dialog-w), 92vw);
-  padding: 20px;
   outline: none;
 }
 

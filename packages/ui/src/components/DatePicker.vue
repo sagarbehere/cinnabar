@@ -125,8 +125,8 @@ useFieldKeys('picker', () => root.value?.$el, bindKeys(CALENDAR_KEYS, {
 .dp-nav {
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: var(--calendar-nav);
+  height: var(--calendar-nav);
   border-radius: var(--radius-control);
 }
 
@@ -138,6 +138,7 @@ useFieldKeys('picker', () => root.value?.$el, bindKeys(CALENDAR_KEYS, {
 .dp-grid {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed; /* seven equal columns, whatever a weekday's name: a day a finger's width on the phone ([UI-32]) */
 }
 
 .dp-weekday {
@@ -156,7 +157,7 @@ useFieldKeys('picker', () => root.value?.$el, bindKeys(CALENDAR_KEYS, {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 28px;
+  height: var(--calendar-day-h);
   border-radius: var(--radius-control);
   font-size: var(--text-note);
   font-variant-numeric: tabular-nums;

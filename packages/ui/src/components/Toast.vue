@@ -35,7 +35,7 @@ defineEmits<{ hold: [kind: ToastHold, on: boolean] }>();
 .stack {
   position: fixed;
   left: 50%;
-  bottom: 32px;
+  bottom: calc(32px + var(--safe-bottom)); /* [UI-88] above the home indicator */
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;

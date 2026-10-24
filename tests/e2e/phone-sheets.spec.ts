@@ -1,0 +1,101 @@
+import type { Locator, Page } from '@playwright/test';
+import { expect, test } from './support/fixtures';
+import { palette } from './support/entry';
+import { row } from './support/rows';
+import { openSyncSetup } from './support/sync';
+import { smallTargets } from './support/phone';
+
+// [UI-88] ADR 172 decision 5: on the phone every dialog is a sheet across the screen, from the bottom, whatever it holds;
+// and [UI-32] (B-70) nothing in one is too small for a finger, at the smallest text size and at the largest ([UI-94]).
+// "Working…" is the same sheet (`.modal-dialog`), drawn only while a long command runs.
+const RELAY = 'ws://127.0.0.1:9'; // a port nothing listens on: the sheets are what is tested, not the sync
+
+/** The sheet spans the screen and meets its bottom; whatever can be pressed in it, each scrolled into view, is large enough and in reach. */
+async function expectSheet(page: Page, sheet: Locator, where: string) {
+  await expect(sheet, where).toBeVisible();
+  const box = await sheet.boundingBox();
+  const screen = page.viewportSize();
+  expect([box?.x, box?.width, Math.round((box?.y ?? 0) + (box?.height ?? 0))], `${where}: across the screen, from its bottom`).toEqual([0, screen?.width, screen?.height]);
+  // a sheet taller than the room it has scrolls, as a picker's list does: each control is brought into view
+  expect(await smallTargets(page, { within: '[role=dialog], [role=alertdialog]', scroll: true }), where).toEqual({ small: [], unjudged: [] });
+}
+
+for (const size of [13, 24]) test(`@phone [UI-88] [UI-32] [UI-94] every dialog is a sheet from the bottom, its controls a finger’s size, at ${size}px`, async ({ app: page }) => {
+  const dialog = page.getByRole('dialog');
+  await palette(page, 'Text size');
+  await page.keyboard.press(size === 13 ? 'Home' : 'End');
+  await expectSheet(page, page.getByRole('dialog', { name: 'Text size' }), 'the text size panel');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', `${size}px`);
+
+  await page.keyboard.press('Meta+k');
+  await expectSheet(page, dialog, 'the palette');
+  await page.keyboard.press('Escape');
+
+  await row(page, 'Evolu spike').getByRole('checkbox').tap(); // [TREE-11] a parent asks first
+  await expectSheet(page, page.getByRole('alertdialog'), 'the question');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('alertdialog')).toBeHidden();
+
+  await page.keyboard.press('Meta+3'); // Upcoming
+  await row(page, 'Service the water purifier').tap();
+  await page.keyboard.press('d');
+  await expect(dialog.locator('.dp-heading')).toBeVisible();
+  await expectSheet(page, dialog, 'a date picker, its calendar');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+
+  await openSyncSetup(page);
+  await expectSheet(page, dialog, 'Set up sync');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(dialog.getByRole('textbox', { name: 'Recovery phrase' })).toBeFocused();
+  await expectSheet(page, dialog, 'Join');
+  await page.keyboard.press('Escape'); // back to the ways
+  await expect(dialog.getByRole('radio').first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+
+  await openSyncSetup(page);
+  await page.keyboard.press('Enter'); // Sync this account
+  await expectSheet(page, dialog, 'the relay');
+  await page.keyboard.type(RELAY);
+  await page.keyboard.press('Enter');
+  await expect(dialog.getByRole('list', { name: 'Recovery phrase' }).getByRole('listitem')).toHaveCount(24);
+  await expectSheet(page, dialog, 'the recovery phrase');
+  await page.keyboard.press('Enter'); // Start syncing
+  await expect(dialog).toBeHidden();
+
+  await palette(page, 'Add a device');
+  await expectSheet(page, dialog, 'Add a device');
+  await page.keyboard.press('Enter'); // Show the code
+  await expect(dialog.getByRole('img', { name: /QR code/ })).toBeVisible();
+  await expectSheet(page, dialog, 'the code');
+  await page.keyboard.press('w');
+  await expectSheet(page, dialog, 'the code’s words');
+});
+
+// [UI-88] The sheet stands on the on-screen keyboard while it is up (`--keyboard-inset`, which `keyboard.ts` keeps from
+// the visual viewport, unit-tested there), and the app, the sheets and the toasts keep clear of the safe-area insets
+// (`--safe-…`, from `env()`, which a browser here reports as 0: set by hand, as an iPhone's would be).
+test('@phone [UI-88] a sheet sits on the on-screen keyboard; the app, a sheet and a toast keep clear of the home indicator', async ({ app: page }) => {
+  const set = (name: string, value: string) => page.evaluate(([n, v]) => document.documentElement.style.setProperty(n, v), [name, value] as const);
+  await set('--safe-bottom', '34px');
+  await set('--safe-top', '59px');
+  await expect(page.locator('#app')).toHaveCSS('padding-top', '59px');
+  await expect(page.locator('#app')).toHaveCSS('padding-bottom', '34px');
+  await openSyncSetup(page);
+  const sheet = page.getByRole('dialog');
+  await expect(sheet).toHaveCSS('padding-bottom', '54px'); // its own 20px, and the home indicator's
+  const screen = page.viewportSize()?.height ?? 0;
+  await set('--keyboard-inset', '336px');
+  await expect.poll(async () => Math.round(await sheet.evaluate((el) => el.getBoundingClientRect().bottom))).toBe(screen - 336);
+  await expect(sheet).toHaveCSS('padding-bottom', '20px'); // the keyboard covers the home indicator
+  await page.keyboard.press('Escape'); // back to Settings → Sync, which it opened
+  await page.keyboard.press('Escape');
+  await row(page, 'Send invoice').getByRole('checkbox').tap();
+  const toast = page.getByRole('status', { name: 'Notifications' }).locator('.toast');
+  await expect(toast).toBeVisible();
+  expect(Math.round(await toast.evaluate((el) => innerHeight - el.getBoundingClientRect().bottom))).toBe(32 + 34);
+});
