@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // [UI-04] View title in the display serif at 38px, a date subtitle, the filter pill, the quick filter ([UI-59]) and view options.
+import BarBack from './BarBack.vue';
 import CommandButton from './CommandButton.vue';
 import FilterPill from './FilterPill.vue';
 import type { IconName, ViewTone } from '../logic/icons';
@@ -20,7 +21,7 @@ defineProps<{
 
 <template>
   <div class="view-header">
-  <CommandButton v-if="back" command="view.showViews" class="back bare-button">‹ Views</CommandButton>
+  <BarBack v-if="back" command="view.showViews" class="back">‹ Views</BarBack>
   <ScreenHeader :title="title" :icon="icon" :tone="tone" :filled="filled">
     <template #subtitle>
       {{ subtitle }}<template v-if="(selected ?? 0) > 1"> · <CommandButton command="detail.open" label="Open details" class="selected">{{ selected }} selected</CommandButton></template>
@@ -44,10 +45,6 @@ defineProps<{
 
 .back {
   align-self: flex-start;
-  min-height: var(--hit-min);
-  padding: 0 var(--row-pad);
-  color: var(--acc);
-  font-size: var(--text-body);
 }
 
 .selected {

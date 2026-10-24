@@ -333,3 +333,15 @@ body.dragging * {
   cursor: grabbing !important;
   user-select: none;
 }
+
+/* [UI-24] [UI-84] [UI-87] The phone's bar: a screen's back control and its "⋯" (`BarBack`, `BarMore`, R-264), each a
+   finger's press area both ways ([UI-32]), in the accent, at a heading's size (a glyph, "‹" or "⋯", reads small at a title's). */
+.bar-button {
+  align-items: center;
+  justify-content: center;
+  min-width: var(--hit-min);
+  min-height: var(--hit-min);
+  padding: 0 var(--row-pad);
+  color: var(--acc);
+  font-size: var(--text-heading);
+}

@@ -74,7 +74,7 @@ This review covers 1cf62f6..d4ac2d6, 16 commits. They are the fixes for R-253–
 - **Steps:** extract it, with a story at 390px; use it in both headers; the two snapshots change.
 - **Spec/ADR:** none.
 - **Guard:** the reviewer.
-- **Status:** open
+- **Status:** fixed
 
 #### R-265 ADR 184's "Where this lives" and a storage comment describe what the range didn't build
 - **Severity:** minor.
