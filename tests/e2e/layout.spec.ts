@@ -6,6 +6,7 @@ import { row, taskPane } from './support/rows';
 import { scaledMs } from './support/timing';
 import { screenTitle, sidebar } from './support/landmarks';
 import { entryRow } from './support/entry';
+import { atDefaultSize } from './support/text-size';
 
 /** How long after a write a sync attempt would have opened a socket or sent a request: nothing to poll for, so a wait. */
 const SYNC_ATTEMPT_MS = 500;
@@ -39,7 +40,7 @@ test.describe('layout', () => {
   test('[UI-04] the header shows the title in the serif at 38px, a date, the filter pill and view options', async ({ app: page }) => {
     const title = screenTitle(page);
     await expect(title).toHaveText('Today');
-    expect(await css(title, 'font-size')).toBe('38px');
+    expect(await css(title, 'font-size')).toBe(`${atDefaultSize(38)}px`); // [UI-94]
     expect(await css(title, 'font-family')).toMatch(/Newsreader/);
     await expect(page.getByText('Sunday, 27 September')).toBeVisible();
     // The pill only shows the filter (ADR 030): not a button.
@@ -76,7 +77,7 @@ test.describe('layout', () => {
     await expect(pane.locator('.crumbs')).toHaveText(/Todo app\s*Evolu spike/);
     const title = pane.getByRole('textbox', { name: 'Title' });
     await expect(title).toHaveValue('Raw SQL WHERE through Kysely');
-    expect(await css(title, 'font-size')).toBe('26px');
+    expect(await css(title, 'font-size')).toBe(`${atDefaultSize(26)}px`); // [UI-94]
     for (const label of ['Do date', 'Due', 'Deadline', 'Tags', 'Priority', 'Energy', 'Estimate', 'Context']) await expect(pane.getByText(label, { exact: true })).toBeVisible();
     await expect(pane.getByRole('button', { name: 'Edit fields' })).toBeVisible();
     await expect(pane.locator('.footer')).toHaveText(/Created .* · updated by mac-studio/);
@@ -100,8 +101,8 @@ test.describe('layout', () => {
     const child = row(page, 'Raw SQL WHERE through Kysely');
     const grandchild = row(page, 'Force-quit and reopen');
     const pad = async (r: typeof spike) => parseFloat(await css(r, 'padding-left'));
-    expect((await pad(child)) - (await pad(spike))).toBe(28);
-    expect((await pad(grandchild)) - (await pad(child))).toBe(28);
+    expect((await pad(child)) - (await pad(spike))).toBe(atDefaultSize(28)); // [UI-94]
+    expect((await pad(grandchild)) - (await pad(child))).toBe(atDefaultSize(28));
     await expect(spike.getByRole('button', { name: 'Collapse' })).toBeVisible();
     const check = await box(child.getByRole('checkbox'));
     expect([check.width, check.height]).toEqual([18, 18]);

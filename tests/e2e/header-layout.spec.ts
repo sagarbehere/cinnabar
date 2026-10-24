@@ -12,7 +12,8 @@ async function expectTidyHeader(page: Page, name: string) {
     header.locator('.titles').boundingBox(), header.locator('.subtitle').boundingBox(), header.locator('.actions').boundingBox(), header.boundingBox(),
   ]);
   if (!titles || !subtitle || !actions || !box) throw new Error('header parts missing');
-  expect(subtitle.height, `${name}: the subtitle stays on one line`).toBeLessThan(24);
+  const fontSize = await header.locator('.subtitle').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(subtitle.height, `${name}: the subtitle stays on one line`).toBeLessThan(fontSize * 2); // two lines are at least twice its size, at any text size ([UI-94])
   const overlap = titles.x < actions.x + actions.width && actions.x < titles.x + titles.width
     && titles.y < actions.y + actions.height && actions.y < titles.y + titles.height;
   expect(overlap, `${name}: the filter pill doesn't overlap the title`).toBe(false);

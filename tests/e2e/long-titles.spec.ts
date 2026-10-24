@@ -1,10 +1,11 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { row, taskPane } from './support/rows';
+import { atDefaultSize } from './support/text-size';
 
 const LONG = 'Call the electrician about the inverter and ask whether the warranty covers the fan that started rattling after the storm on the hill';
 // (Not ending in a date phrase: [CMD-44] reads words typed in the row editor, and "last week" is a do date.)
-const ROW_H = 38;
+const ROW_H = atDefaultSize(38); // [UI-94] a row's height at the default text size
 
 async function rename(page: Page, from: string, to: string) {
   await row(page, from).click();

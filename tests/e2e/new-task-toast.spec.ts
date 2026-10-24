@@ -87,7 +87,9 @@ test('[UI-52] the entry row shows "⏎ done · ⇧⏎ add another" once a title 
 
   // A narrow list (a small window with the detail pane open) leaves the hint out.
   await page.setViewportSize({ width: 1100, height: 760 });
-  await page.getByRole('treeitem').filter({ hasText: 'Send invoice' }).first().dblclick();
+  // A click, then Space: at the bottom edge the first click scrolls the row into view, so a double-click would miss it
+  await page.getByRole('treeitem').filter({ hasText: 'Send invoice' }).first().click();
+  await page.keyboard.press('Space');
   await expect(taskPane(page)).toBeVisible();
   await page.getByRole('tree').focus();
   await page.keyboard.press(`${mod}+N`);

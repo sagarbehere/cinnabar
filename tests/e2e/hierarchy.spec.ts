@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { screenTitle, viewEditor } from './support/landmarks';
+import { atDefaultSize } from './support/text-size';
 
 // Today grouped by do date (today Sun 27 Sep): "Send invoice" on Thu 24 and "Pay property tax" on
 // Sun 27 are both subtasks of Finances, so Finances appears in two day groups.
@@ -40,7 +41,7 @@ test.describe('hierarchy in date-grouped views', () => {
       const title = getComputedStyle(row.querySelector('.title')!);
       return { weight: title.fontWeight, size: getComputedStyle(row).fontSize, checkbox: getComputedStyle(row.querySelector('.checkbox')!).opacity };
     });
-    expect(style).toEqual({ weight: '400', size: '14px', checkbox: '0.75' });
+    expect(style).toEqual({ weight: '400', size: `${atDefaultSize(14)}px`, checkbox: '0.75' }); // [UI-94]
   });
 
   test('[FILT-15] a flat view shows no parents, only a "↳" hint naming the parent', async ({ app: page }) => {
