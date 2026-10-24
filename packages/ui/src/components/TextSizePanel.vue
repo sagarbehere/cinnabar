@@ -6,7 +6,7 @@ import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRo
 import { TEXT_SIZE_KEYS, TEXT_SIZES } from '@cinnabar/core';
 import { ref } from 'vue';
 import { useCommand, useKeyText, withKey } from '../logic/key-hints';
-import { bindKeys, useKeymap } from '../logic/keymap';
+import { bindKeys, enterRunsDefault, useKeymap } from '../logic/keymap';
 
 defineProps<{
   /** This device's text size now, in pixels. */
@@ -19,6 +19,8 @@ const { run } = useCommand();
 const setSize = (size: number | null) => run('settings.textSize', { args: { size } });
 
 const slider = ref<HTMLInputElement>();
+const content = ref<{ $el: HTMLElement }>();
+const doneButton = ref<HTMLButtonElement>();
 /** The slider takes the focus as the dialog opens, so the arrows move it at once. */
 function focusSlider(e: Event) {
   e.preventDefault();
@@ -32,7 +34,8 @@ function toDefault() {
 
 useKeymap({
   layer: 'dialog', modal: true, inFields: true,
-  run: bindKeys(TEXT_SIZE_KEYS, { done: () => () => emit('close'), close: () => () => emit('close') }),
+  // Enter is Done, but on another button (*Default*, reached by Tab) that button's own (review F3 of 9bd4345)
+  run: bindKeys(TEXT_SIZE_KEYS, { done: () => (enterRunsDefault(content.value?.$el, doneButton.value) ? () => emit('close') : undefined), close: () => () => emit('close') }),
 });
 
 const keyText = useKeyText();
@@ -43,7 +46,7 @@ const enter = keyText(TEXT_SIZE_KEYS.done);
   <DialogRoot :open="true">
     <DialogPortal>
       <DialogOverlay class="modal-overlay" />
-      <DialogContent class="ts-dialog modal-dialog" tabindex="-1" @escape-key-down.prevent @interact-outside.prevent @open-auto-focus="focusSlider">
+      <DialogContent ref="content" class="ts-dialog modal-dialog" tabindex="-1" @escape-key-down.prevent @interact-outside.prevent @open-auto-focus="focusSlider">
         <DialogTitle class="ts-title">Text size</DialogTitle>
         <DialogDescription class="visually-hidden">The size of a task’s title on this device; the app’s other text follows it.</DialogDescription>
 
@@ -61,7 +64,7 @@ const enter = keyText(TEXT_SIZE_KEYS.done);
 
         <div class="ts-actions">
           <button type="button" class="button dialog-button ts-left" :disabled="size === TEXT_SIZES.default" @click="toDefault">Default</button>
-          <button type="button" class="button dialog-button button-primary" :title="withKey('Done', enter)" @click="emit('close')">Done <kbd>{{ enter }}</kbd></button>
+          <button ref="doneButton" type="button" class="button dialog-button button-primary" :title="withKey('Done', enter)" @click="emit('close')">Done <kbd>{{ enter }}</kbd></button>
         </div>
       </DialogContent>
     </DialogPortal>

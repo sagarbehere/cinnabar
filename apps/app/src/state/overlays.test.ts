@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { closeInnermost, keyTurn, type KeyTurnState } from '../escape';
-import { OVERLAYS } from './overlays';
+import { dialogHoldsFocus, OVERLAYS } from './overlays';
 
 /** Nothing open over the list: the Inbox, one task selected. */
 const nothingOpen = (): KeyTurnState => ({
@@ -36,6 +36,11 @@ const opened = (name: string): KeyTurnState => {
 describe('the overlays over the list ([CMD-28], R-146)', () => {
   it('[CMD-28] a dialog\'s held keys go to the dialog: App.vue holds them below its own layer', () => {
     expect(OVERLAYS.filter((o) => o.holds === 'dialog').map((o) => o.name)).toEqual([]);
+  });
+
+  it('[CMD-28] [UI-94] a dialog that holds the keys keeps the focus: the list takes it back only from the others (review F2 of 9bd4345)', () => {
+    for (const o of OVERLAYS) expect(dialogHoldsFocus(opened(o.name)), o.name).toBe(o.holds !== undefined);
+    expect(dialogHoldsFocus(nothingOpen())).toBe(false);
   });
 
   it('every overlay has an opener here', () => {

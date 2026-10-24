@@ -93,10 +93,13 @@ test('@phone [UI-32] no field’s text is under 16px', async ({ app: page }) => 
 });
 
 // [UI-94] ADR 184 decision 7: at the largest text size, 24px, the phone's screens still fit their width: nothing scrolls sideways.
-test('@phone [UI-94] at 24px the views screen, a view’s list and a task’s screen fit the phone’s width', async ({ app: page }) => {
+test('@phone [UI-94] [UI-87] at 24px the views screen, a view’s list and a task’s screen fit the phone’s width; Back closes the panel alone', async ({ app: page }) => {
   await palette(page, 'Text size');
+  const panel = page.getByRole('dialog', { name: 'Text size' });
   await page.keyboard.press('End');
-  await page.keyboard.press('Enter');
+  await page.goBack(); // as iOS's edge swipe: the panel, not the list under it (review F4 of 9bd4345)
+  await expect(panel).toBeHidden();
+  await expect(screenTitle(page)).toBeVisible();
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', '24px');
   expect(await fits(), 'the list').toBe(true);

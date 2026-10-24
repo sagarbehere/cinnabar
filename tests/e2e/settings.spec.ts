@@ -130,7 +130,8 @@ test.describe('settings', () => {
     await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--title-size').trim())).toBe('18');
     await page.keyboard.press('Home');
     await expect(panel.getByText('13 px')).toBeVisible();
-    await panel.getByRole('button', { name: 'Default' }).click();
+    await page.keyboard.press('Tab'); // Default; Enter presses it, not Done (review F3 of 9bd4345)
+    await page.keyboard.press('Enter');
     await expect(panel.getByText('17 px')).toBeVisible();
     await expect(panel.getByRole('button', { name: 'Default' })).toBeDisabled();
     await page.keyboard.press('ArrowRight');

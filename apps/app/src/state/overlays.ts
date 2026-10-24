@@ -56,6 +56,9 @@ export const OVERLAYS: readonly Overlay[] = [
   { name: "Help's pane", isOpen: (s) => !!s.helpPane, close: (s) => void (s.helpPane = null), takesTyped: false },
 ];
 
+/** A dialog that holds the keys is open: it keeps the focus it took as it opened, which the list doesn't take back (review F2 of 9bd4345). */
+export const dialogHoldsFocus = (s: OverlayState): boolean => OVERLAYS.some((o) => o.holds !== undefined && o.isOpen(s));
+
 /** The innermost overlay open, if any. */
 export const innermost = (s: OverlayState): Overlay | undefined => OVERLAYS.find((o) => o.isOpen(s));
 

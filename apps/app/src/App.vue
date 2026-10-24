@@ -16,7 +16,7 @@ import { BUILD } from './build-info';
 import { versionText } from '@cinnabar/core/app-info';
 import type { AppUpdates } from './service-worker';
 import { browserEraseSignal, openStorage, syncAccount } from './storage';
-import { OVERLAYS } from './state/overlays';
+import { dialogHoldsFocus, OVERLAYS } from './state/overlays';
 import { createAppStore, type AppStore } from './store';
 import { watchToday } from './today';
 import { download } from './download';
@@ -61,7 +61,7 @@ const reload = () => location.reload();
 const focusList = async () => {
   await nextTick();
   const s = store.value;
-  if (s && OVERLAYS.some((o) => o.holds && o.isOpen(s.state))) return; // a dialog keeps the focus it took as it opened ([UI-94]'s slider)
+  if (s && dialogHoldsFocus(s.state)) return; // [UI-94]'s slider, opened from the palette
   const shown = s?.shown.value;
   if (shown === 'trash') trash.value?.focus(); // [CMD-32] its keys go to it
   else if (shown === 'list') list.value?.focus(); // [UI-83] not the list under the phone's views screen (R-253)
