@@ -117,6 +117,39 @@ test.describe('settings', () => {
     await expect.poll(drawn).toEqual({ font: '16px', row: 41 });
   });
 
+  test('[UI-94] [CMD-54] Settings → General’s aA opens the slider: the arrows, Home and End resize the app as it moves, Default goes back to 17px, Esc closes it over Settings', async ({ app: page }) => {
+    await page.keyboard.press(`${mod}+,`);
+    const general = settings(page);
+    await expect(general.locator('.text-size')).toHaveText('17 px');
+    await general.getByRole('button', { name: 'Text size…' }).click();
+    const panel = page.getByRole('dialog', { name: 'Text size' });
+    const slider = panel.getByRole('slider', { name: 'Text size' });
+    await expect(slider).toBeFocused(); // the arrows move it at once
+    await page.keyboard.press('ArrowRight');
+    await expect(panel.getByText('18 px')).toBeVisible(); // Settings behind the modal is hidden from the accessibility tree
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--title-size').trim())).toBe('18');
+    await page.keyboard.press('Home');
+    await expect(panel.getByText('13 px')).toBeVisible();
+    await panel.getByRole('button', { name: 'Default' }).click();
+    await expect(panel.getByText('17 px')).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Default' })).toBeDisabled();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(general.locator('.text-size')).toHaveText('18 px'); // only the innermost thing open closes ([CMD-28])
+  });
+
+  test('[CMD-54] Text size… from the palette opens the panel over the list; End is the largest, and Enter is Done', async ({ app: page }) => {
+    await palette(page, 'Text size');
+    const panel = page.getByRole('dialog', { name: 'Text size' });
+    await expect(panel).toBeVisible();
+    await page.keyboard.press('End');
+    await expect(panel.getByText('24 px')).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(panel).toBeHidden();
+    await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', '24px');
+  });
+
   test('[PROP-03] [PROP-04] [PROP-19] your properties come first; built-in fields are locked; user properties can be created, edited and deleted', async ({ app: page }) => {
     await page.getByRole('button', { name: 'Settings' }).click();
     const screen = settings(page);

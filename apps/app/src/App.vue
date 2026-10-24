@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, FatalMessage, WorkingDialog, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, keyOfFor, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, SyncDialog, TaskList, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
+  AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, FatalMessage, WorkingDialog, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, keyOfFor, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, SyncDialog, TaskList, TextSizePanel, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
   bindKeys, browserCamera, browserTextSizeHost, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, holdScope, holdWhileShown, inTaskList, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, RUN_COMMAND, startTextSize, startTheme, typedCharacter, TYPE_AHEAD_WAIT_MS,
 } from '@cinnabar/ui';
 import { BANNER_TEXT, busyShown, deviceLabel, DRAG_KEYS, FATAL_RELOADS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, keyPlatform, platformName, REMOVE_SYNC_QUESTION, UPDATE_READY } from '@cinnabar/core';
@@ -60,7 +60,9 @@ const reload = () => location.reload();
 
 const focusList = async () => {
   await nextTick();
-  const shown = store.value?.shown.value;
+  const s = store.value;
+  if (s && OVERLAYS.some((o) => o.holds && o.isOpen(s.state))) return; // a dialog keeps the focus it took as it opened ([UI-94]'s slider)
+  const shown = s?.shown.value;
   if (shown === 'trash') trash.value?.focus(); // [CMD-32] its keys go to it
   else if (shown === 'list') list.value?.focus(); // [UI-83] not the list under the phone's views screen (R-253)
 };
@@ -258,6 +260,7 @@ async function stopDrag(drop: boolean): Promise<void> {
       :section="store.state.settings.section"
       :week-start="store.weekStart.value"
       :theme="store.themePreference.value"
+      :text-size="store.textSize.value"
       :device-name="store.state.settings.device"
       :device-error="store.state.settings.deviceError"
       :device-focus="store.state.settings.deviceFocus"
@@ -440,6 +443,7 @@ async function stopDrag(drop: boolean): Promise<void> {
     @choose="store!.sync.actions.removeSync()"
     @cancel="store!.sync.actions.keepSyncing()"
   />
+  <TextSizePanel v-if="store?.state.textSizePanel" :size="store.textSize.value" @close="store!.settings.actions.closeTextSize()" />
   <AddDeviceDialog
     v-if="store?.state.sync.addDevice && store.sync.deviceCode.value"
     :page="store.state.sync.addDevice" :text="store.sync.deviceCode.value" :phrase="store.sync.phrase" :relay="store.state.sync.relay ?? ''"

@@ -194,7 +194,7 @@ export async function createAppStore(o: AppOptions) {
   const updates = createUpdates({ state, post, updates: o.updates });
   const settings = createSettings({
     state, core, schema: () => schema.value, showScreen, post, run, runThen, enqueue, listCursor, jumpKey,
-    tags: { load: loadTags, move: moveTag }, readKeeping: keeping.read, onRefresh,
+    tags: { load: loadTags, move: moveTag }, readKeeping: keeping.read, onRefresh, leaveEditor,
   });
   const sync = createSync({ state, core, post, run, runThen, localState: o.localState, account: o.account, toast: (text) => toasts.show(text), openSettings: settings.open, askToKeep: keeping.ask, onRefresh, ...(o.timings?.lostGraceMs ? { lostGraceMs: o.timings.lostGraceMs } : {}) });
   const erase = createErase({ state, core, post, run, account: o.account, shown: sync.shown }); // [UI-93] [CMD-53]
@@ -225,13 +225,13 @@ export async function createAppStore(o: AppOptions) {
     openTrash: () => leaveEditor(openTrash),
     promptNewTask: (kind) => startEntry(kind, t.selection),
     ...editorUi,
-    openSettings: (section, focus) => leaveEditor(() => settings.open(section, focus)),
     pickSidebarGroup: () => openPicker('pin-group', t),
     showTag,
     askCompleteSubtasks: (question) => void (state.ask = { ...question, target: t }),
     confirmKeyTakeover: (question) => void (state.settings.keyConfirm = question),
     ...sync.ui, // [UI-23]
     ...erase.ui, // [UI-93]
+    ...settings.ui, // [UI-22] [UI-94]
     showViews, back: goBack, // [UI-83] [UI-87]
   });
   const device = deviceActions(o, { label: async (label) => void (state.settings.device = await renameDevice(o.localState, core, label)), sync: sync.device, erase: erase.device, keep: keeping.ask, updates: updates.device });

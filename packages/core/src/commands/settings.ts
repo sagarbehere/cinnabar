@@ -40,6 +40,13 @@ export function addSettingsCommands(add: Add): void {
     // [CMD-49] From the palette: the Theme picker. With a choice: this device's theme (local, so no undo step).
     run: async (ctx, args) => (args === undefined ? ui(ctx).openPicker('theme') : device(ctx).setTheme(args.theme)),
   });
+  add({
+    id: 'settings.textSize',
+    title: 'Text size…',
+    screen: 'stays', // as `stays()` sets, written here so the arguments' type reaches `run` (ADR 138)
+    // [CMD-54] From the palette: the panel. With a size: this device's (local, so no undo step); `null`: the default again.
+    run: async (ctx, args) => (args === undefined ? ui(ctx).openTextSize() : device(ctx).setTextSize(args.size)),
+  });
   // [CMD-54] One pixel larger or smaller, from the palette only (⌘+ and ⌘− stay the browser's zoom); nothing at the range's ends.
   add(stays(uiCommand('settings.largerText', 'Larger text', undefined, (ctx) => stepTextSize(ctx, 1))));
   add(stays(uiCommand('settings.smallerText', 'Smaller text', undefined, (ctx) => stepTextSize(ctx, -1))));

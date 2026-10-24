@@ -245,6 +245,7 @@ function recordingUi(): { ui: UiActions; device: DeviceActions; calls: string[] 
     openAddDevice: () => void calls.push('add device'),
     askRemoveSync: () => void calls.push('ask remove'),
     askErase: () => void calls.push('ask erase'),
+    openTextSize: () => void calls.push('text size panel'),
     showViews: () => void calls.push('views'),
     back: () => void calls.push('back'),
   };

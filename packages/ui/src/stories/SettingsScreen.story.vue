@@ -47,17 +47,17 @@ const tags: SettingsTag[] = [
   <Story title="SettingsScreen" group="settings">
     <Variant title="general">
       <ThemePair width="900px" height="500px">
-        <SettingsScreen section="general" :week-start="1" theme="system" device-name="Mac" version="2026-10-19 · 4a56da2" />
+        <SettingsScreen section="general" :week-start="1" theme="system" :text-size="17" device-name="Mac" version="2026-10-19 · 4a56da2" />
       </ThemePair>
     </Variant>
     <Variant title="general, a name refused">
       <ThemePair width="900px" height="530px">
-        <SettingsScreen section="general" :week-start="1" theme="system" device-name="Mac" device-error="“repair” is kept for the app’s own changes." />
+        <SettingsScreen section="general" :week-start="1" theme="system" :text-size="17" device-name="Mac" device-error="“repair” is kept for the app’s own changes." />
       </ThemePair>
     </Variant>
     <Variant title="properties">
       <ThemePair width="1200px" height="820px">
-        <SettingsScreen section="properties" :week-start="1" theme="system" device-name="Mac">
+        <SettingsScreen section="properties" :week-start="1" theme="system" :text-size="17" device-name="Mac">
           <template #properties>
             <PropertySettings :properties="properties" :selected-id="asPropId('p')" :usage="usage" :preview="null" :builtin-inherited="{ inbox: true, someday: true, do_date: false, due_date: true, deadline: true }" />
           </template>
@@ -66,7 +66,7 @@ const tags: SettingsTag[] = [
     </Variant>
     <Variant title="property type change preview">
       <ThemePair width="1200px" height="820px">
-        <SettingsScreen section="properties" :week-start="1" theme="system" device-name="Mac">
+        <SettingsScreen section="properties" :week-start="1" theme="system" :text-size="17" device-name="Mac">
           <template #properties>
             <PropertySettings
               :properties="properties" :selected-id="asPropId('w')" :usage="{ tasks: 3, views: [], optionCounts: {} }"
@@ -78,61 +78,61 @@ const tags: SettingsTag[] = [
     </Variant>
     <Variant title="data">
       <ThemePair width="900px" height="480px">
-        <SettingsScreen section="data" :week-start="1" theme="system" device-name="Mac" />
+        <SettingsScreen section="data" :week-start="1" theme="system" :text-size="17" device-name="Mac" />
       </ThemePair>
     </Variant>
     <Variant title="sync: off">
       <ThemePair width="900px" height="360px">
-        <SettingsScreen section="sync" :week-start="1" theme="system" device-name="Mac" :relay="null" />
+        <SettingsScreen section="sync" :week-start="1" theme="system" :text-size="17" device-name="Mac" :relay="null" />
       </ThemePair>
     </Variant>
     <Variant title="sync: through a relay">
       <ThemePair width="900px" height="740px">
-        <SettingsScreen section="sync" :week-start="1" theme="system" device-name="Mac" relay="wss://sync.example.com" :sync="SYNC_SYNCED" :account-id="OWNER_ID" />
+        <SettingsScreen section="sync" :week-start="1" theme="system" :text-size="17" device-name="Mac" relay="wss://sync.example.com" :sync="SYNC_SYNCED" :account-id="OWNER_ID" />
       </ThemePair>
     </Variant>
     <Variant title="sync: the relay out of reach">
       <ThemePair width="900px" height="780px">
-        <SettingsScreen section="sync" :week-start="1" theme="system" device-name="Mac" relay="wss://sync.example.com" :sync="SYNC_LOST" :account-id="OWNER_ID" />
+        <SettingsScreen section="sync" :week-start="1" theme="system" :text-size="17" device-name="Mac" relay="wss://sync.example.com" :sync="SYNC_LOST" :account-id="OWNER_ID" />
       </ThemePair>
     </Variant>
     <Variant title="sync: paused">
       <ThemePair width="900px" height="740px">
-        <SettingsScreen section="sync" :week-start="1" theme="system" device-name="Mac" relay="wss://sync.example.com" :sync="SYNC_PAUSED" :account-id="OWNER_ID" paused />
+        <SettingsScreen section="sync" :week-start="1" theme="system" :text-size="17" device-name="Mac" relay="wss://sync.example.com" :sync="SYNC_PAUSED" :account-id="OWNER_ID" paused />
       </ThemePair>
     </Variant>
     <Variant title="views: one of yours selected">
       <ThemePair width="1100px" height="720px">
-        <SettingsScreen section="views" :week-start="1" theme="system" device-name="Mac" :views="views" selected-view-id="a" />
+        <SettingsScreen section="views" :week-start="1" theme="system" :text-size="17" device-name="Mac" :views="views" selected-view-id="a" />
       </ThemePair>
     </Variant>
     <Variant title="views: a built-in view selected">
       <ThemePair width="1100px" height="720px">
-        <SettingsScreen section="views" :week-start="1" theme="system" device-name="Mac" :views="views" selected-view-id="t" />
+        <SettingsScreen section="views" :week-start="1" theme="system" :text-size="17" device-name="Mac" :views="views" selected-view-id="t" />
       </ThemePair>
     </Variant>
     <Variant title="tags: one selected, mentioned by views">
       <ThemePair width="1100px" height="720px">
-        <SettingsScreen section="tags" :week-start="1" theme="system" device-name="Mac" :tags="tags" selected-tag="errands" :tag-views="['Errands', 'This weekend']" :tag-error="null" />
+        <SettingsScreen section="tags" :week-start="1" theme="system" :text-size="17" device-name="Mac" :tags="tags" selected-tag="errands" :tag-views="['Errands', 'This weekend']" :tag-error="null" />
       </ThemePair>
     </Variant>
     <Variant title="tags: rename refused">
       <ThemePair width="1100px" height="720px">
         <SettingsScreen
-          section="tags" :week-start="1" theme="system" device-name="Mac" :tags="tags" selected-tag="deep-work" :tag-views="[]"
+          section="tags" :week-start="1" theme="system" :text-size="17" device-name="Mac" :tags="tags" selected-tag="deep-work" :tag-views="[]"
           tag-error="A tag can’t contain a space."
         />
       </ThemePair>
     </Variant>
     <Variant title="tags: none yet">
       <ThemePair width="900px" height="420px">
-        <SettingsScreen section="tags" :week-start="1" theme="system" device-name="Mac" :tags="[]" :selected-tag="null" :tag-views="[]" :tag-error="null" />
+        <SettingsScreen section="tags" :week-start="1" theme="system" :text-size="17" device-name="Mac" :tags="[]" :selected-tag="null" :tag-views="[]" :tag-error="null" />
       </ThemePair>
     </Variant>
     <!-- [UI-40] In a browser: each state of keeping the data (ADR 148). -->
     <Variant v-for="state in (['unprotected', 'protected', 'refused'] as const)" :key="state" :title="`data, in a browser: ${state}`">
       <ThemePair width="900px" height="720px">
-        <SettingsScreen section="data" :week-start="1" theme="system" device-name="Mac" :keep="keepWords(state, true)" />
+        <SettingsScreen section="data" :week-start="1" theme="system" :text-size="17" device-name="Mac" :keep="keepWords(state, true)" />
       </ThemePair>
     </Variant>
   </Story>

@@ -4,7 +4,7 @@ import { OVERLAYS } from './overlays';
 
 /** Nothing open over the list: the Inbox, one task selected. */
 const nothingOpen = (): KeyTurnState => ({
-  screen: 'list', editor: null, eraseAsk: false, sync: { dialog: null, addDevice: null, removeAsk: false, relay: null }, ask: null, picker: null, editingId: null, entry: null,
+  screen: 'list', editor: null, eraseAsk: false, textSizePanel: false, sync: { dialog: null, addDevice: null, removeAsk: false, relay: null }, ask: null, picker: null, editingId: null, entry: null,
   detailOpen: false, helpPane: null, quick: null, selection: ['a'], anchor: 'a',
 });
 
@@ -15,6 +15,7 @@ const OPENERS: Record<string, (s: KeyTurnState) => void> = {
   'remove-sync question': (s) => void (s.screen = 'settings', s.sync.removeAsk = true),
   'add a device': (s) => void (s.screen = 'settings', s.sync.relay = 'wss://relay.example', s.sync.addDevice = 'warning'), // drawn only while syncing
   'sync dialog': (s) => void (s.screen = 'settings', s.sync.dialog = { page: 'choose', tasks: 0, error: null }),
+  'text size panel': (s) => void (s.screen = 'settings', s.textSizePanel = true),
   question: (s) => void (s.ask = { tasks: 2 }),
   picker: (s) => void (s.screen = 'settings', s.picker = { kind: 'palette' }),
   screen: (s) => void (s.screen = 'settings'),

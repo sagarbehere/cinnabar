@@ -16,7 +16,7 @@ describe('Help → Keyboard shortcuts', () => {
   it('[UI-60] groups, in order: the commands’ and every scope’s (ADR 102 decision 6, P4)', () => {
     expect(sheet.map((g) => g.heading)).toEqual([
       'Anywhere', 'Views', 'Moving around', 'Creating', 'Changing tasks', 'Editing a task in its row', 'In the view editor', 'In a date picker',
-      'Choosing chips', 'In a list to pick from (pickers, the palette)', 'In a question', 'Setting up sync', 'In a text box (a title, a property, a name)', 'In the Trash',
+      'Choosing chips', 'In a list to pick from (pickers, the palette)', 'In a question', 'Setting up sync', 'In a text box (a title, a property, a name)', 'In the text size panel', 'In the Trash',
     ]);
   });
 

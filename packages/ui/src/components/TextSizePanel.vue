@@ -1,0 +1,134 @@
+<script setup lang="ts">
+// [UI-94] The text size panel (ADR 184 decision 2): a slider between a small and a large "A", one pixel a step, the
+// app's text following it as it moves; a sample line; *Default*, which forgets the choice; Done. A dialog here; a
+// sheet on the phone comes with [UI-88]. The slider takes ← → ↑ ↓, Home and End itself, as a range input does.
+import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
+import { TEXT_SIZE_KEYS, TEXT_SIZES } from '@cinnabar/core';
+import { ref } from 'vue';
+import { useCommand, useKeyText, withKey } from '../logic/key-hints';
+import { bindKeys, useKeymap } from '../logic/keymap';
+
+defineProps<{
+  /** This device's text size now, in pixels. */
+  size: number;
+}>();
+const emit = defineEmits<{ close: [] }>();
+
+const { run } = useCommand();
+/** [CMD-54] Each step of the slider keeps its size; *Default* keeps none. */
+const setSize = (size: number | null) => run('settings.textSize', { args: { size } });
+
+const slider = ref<HTMLInputElement>();
+/** The slider takes the focus as the dialog opens, so the arrows move it at once. */
+function focusSlider(e: Event) {
+  e.preventDefault();
+  slider.value?.focus();
+}
+/** *Default*, which then can't be pressed again: the slider keeps the focus, so the arrows still move it. */
+function toDefault() {
+  setSize(null);
+  slider.value?.focus();
+}
+
+useKeymap({
+  layer: 'dialog', modal: true, inFields: true,
+  run: bindKeys(TEXT_SIZE_KEYS, { done: () => () => emit('close'), close: () => () => emit('close') }),
+});
+
+const keyText = useKeyText();
+const enter = keyText(TEXT_SIZE_KEYS.done);
+</script>
+
+<template>
+  <DialogRoot :open="true">
+    <DialogPortal>
+      <DialogOverlay class="modal-overlay" />
+      <DialogContent class="ts-dialog modal-dialog" tabindex="-1" @escape-key-down.prevent @interact-outside.prevent @open-auto-focus="focusSlider">
+        <DialogTitle class="ts-title">Text size</DialogTitle>
+        <DialogDescription class="visually-hidden">The size of a task’s title on this device; the app’s other text follows it.</DialogDescription>
+
+        <div class="ts-slider">
+          <span class="ts-small" aria-hidden="true">A</span>
+          <input
+            ref="slider" type="range" class="ts-range" aria-label="Text size" :aria-valuetext="`${size} px`"
+            :min="TEXT_SIZES.min" :max="TEXT_SIZES.max" step="1" :value="size"
+            @input="setSize(Number(($event.target as HTMLInputElement).value))"
+          />
+          <span class="ts-large" aria-hidden="true">A</span>
+        </div>
+        <p class="ts-size">{{ size }} px</p>
+        <p class="ts-sample">Call the electrician about the inverter</p>
+
+        <div class="ts-actions">
+          <button type="button" class="button dialog-button ts-left" :disabled="size === TEXT_SIZES.default" @click="toDefault">Default</button>
+          <button type="button" class="button dialog-button button-primary" :title="withKey('Done', enter)" @click="emit('close')">Done <kbd>{{ enter }}</kbd></button>
+        </div>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+</template>
+
+<style scoped>
+.ts-dialog {
+  position: fixed;
+  top: 12vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(var(--dialog-w), 92vw);
+  padding: 20px;
+  outline: none;
+}
+
+.ts-title {
+  margin: 0 0 14px;
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.ts-slider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ts-small {
+  font-size: var(--text-note);
+}
+
+.ts-large {
+  font-size: var(--text-panel-title);
+}
+
+.ts-range {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--hit-min); /* [UI-32] a finger's press area on the phone */
+  accent-color: var(--acc);
+}
+
+.ts-size {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: var(--text-note);
+  color: var(--mute);
+}
+
+.ts-sample {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  font-size: var(--text-body);
+}
+
+.ts-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.ts-left {
+  margin-right: auto;
+}
+</style>

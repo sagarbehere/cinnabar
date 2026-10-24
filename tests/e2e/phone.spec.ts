@@ -2,6 +2,7 @@ import { expect, test } from './support/fixtures';
 import { row } from './support/rows';
 import { screenTitle, sidebar } from './support/landmarks';
 import { openSyncSetup } from './support/sync';
+import { palette } from './support/entry';
 
 // ADR 174: the phone project's smoke test, at an iPhone's size with touch. It grows with the phone's screens ([UI-24]–[UI-27], [UI-83]–[UI-91]).
 test('@phone the app opens at a phone’s size, and a tap reaches a row', async ({ app: page }) => {
@@ -89,4 +90,22 @@ test('@phone [UI-32] no field’s text is under 16px', async ({ app: page }) => 
   await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Recovery phrase' })).toBeFocused();
   await measure('Join', 0);
   expect(small).toEqual([]);
+});
+
+// [UI-94] ADR 184 decision 7: at the largest text size, 24px, the phone's screens still fit their width: nothing scrolls sideways.
+test('@phone [UI-94] at 24px the views screen, a view’s list and a task’s screen fit the phone’s width', async ({ app: page }) => {
+  await palette(page, 'Text size');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', '24px');
+  expect(await fits(), 'the list').toBe(true);
+  await row(page, 'Send invoice').tap();
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('complementary', { name: 'Task details' })).toBeVisible();
+  expect(await fits(), 'a task’s screen').toBe(true);
+  await page.goBack();
+  await page.getByRole('button', { name: /Views/ }).first().tap();
+  await expect(sidebar(page)).toBeVisible();
+  expect(await fits(), 'the views screen').toBe(true);
 });

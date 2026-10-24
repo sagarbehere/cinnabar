@@ -150,6 +150,8 @@ export function createAppState(o: AppStateStart) {
     menu: null as 'task' | null,
     /** [UI-93] The question before erasing this device's data, while it's open. */
     eraseAsk: false,
+    /** [UI-94] The text size panel, while it's open. */
+    textSizePanel: false,
     /**
      * [UI-23] Sync on this device: its relay ([SYNC-19]; null, local-only), whether the account holds any task (the
      * empty list's hint), and the sync dialog while it's open (ADR 139): its page, the tasks joining would replace, an error.

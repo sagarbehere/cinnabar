@@ -30,6 +30,8 @@ const props = defineProps<{
   section: SettingsSection;
   weekStart: number;
   theme: ThemePreference;
+  /** [UI-94] This device's text size, in pixels. */
+  textSize: number;
   /** [UI-22] This device's name, why a typed one wasn't kept, and a request to focus its field ([CMD-48]): each new value but 0 focuses it. */
   deviceName: string;
   deviceError?: string | null | undefined;
@@ -157,6 +159,15 @@ function onTheme(e: Event) {
             <option v-for="c in THEME_CHOICES" :key="c.value" :value="c.value">{{ c.label }}</option>
           </select>
         </label>
+        <p class="note">Only on this device.</p>
+        <div class="row">
+          <span>Text size</span>
+          <span class="value">
+            <span class="text-size">{{ textSize }} px</span>
+            <!-- [UI-94] [CMD-54] the panel, with its slider -->
+            <CommandButton command="settings.textSize" label="Text size…" icon class="button">aA</CommandButton>
+          </span>
+        </div>
         <p class="note">Only on this device.</p>
         <label class="row">
           <span>This device’s name</span>
@@ -352,6 +363,10 @@ function onTheme(e: Event) {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.text-size {
+  color: var(--mute);
 }
 
 .keep-ok {

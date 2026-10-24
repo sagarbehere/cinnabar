@@ -2,7 +2,7 @@
 // each scope declares (`keymaps.ts`, ADR 102 decision 6, P4), so it can't go stale.
 import {
   CALENDAR_KEYS, CHIP_KEYS, COMPLETION_KEYS, DEVICE_NAME_KEYS, DRAG_KEYS, ENTRY_ROW_KEYS, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, PICKER_KEYS,
-  QUESTION_KEYS, QUICK_FILTER_KEYS, ROW_EDITOR_KEYS, SYNC_DIALOG_KEYS, SYNC_SETTINGS_KEYS, ADD_DEVICE_KEYS, TEXT_BOX_KEYS, TO_FIELDS_KEYS, VIEW_EDITOR_KEYS, type Keymap,
+  QUESTION_KEYS, QUICK_FILTER_KEYS, ROW_EDITOR_KEYS, SYNC_DIALOG_KEYS, SYNC_SETTINGS_KEYS, ADD_DEVICE_KEYS, TEXT_BOX_KEYS, TEXT_SIZE_KEYS, TO_FIELDS_KEYS, VIEW_EDITOR_KEYS, type Keymap,
 } from './keymaps';
 import type { LoadedProperties } from '../property-for-p';
 import { commandTitle, formatKeys, hasWhatItNeeds, type AnyCommand, type CommandRegistry } from './registry';
@@ -42,6 +42,7 @@ export const SHEET_GROUPS: readonly (readonly [heading: string, places: readonly
   ['In a question', [QUESTION_KEYS]],
   ['Setting up sync', [SYNC_DIALOG_KEYS, SYNC_SETTINGS_KEYS, ADD_DEVICE_KEYS]], // [UI-23] [UI-77] [UI-80]
   ['In a text box (a title, a property, a name)', [TEXT_BOX_KEYS, DEVICE_NAME_KEYS]],
+  ['In the text size panel', [TEXT_SIZE_KEYS]], // [UI-94]
   ['In the Trash', ['trash.restore', 'trash.purge']], // [CMD-32]
 ];
 

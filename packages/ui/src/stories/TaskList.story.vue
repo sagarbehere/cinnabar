@@ -7,6 +7,11 @@ import ThemePair from './ThemePair.vue';
 import { chips } from './sample';
 
 const quick = { properties: [], tags: [], today: FIXTURE_TODAY, weekStart: 1 };
+/** [UI-94] ADR 184 decision 7: the phone's arrangement at the largest text size. */
+const phoneAt24 = () => {
+  document.documentElement.setAttribute('data-arrangement', 'phone');
+  document.documentElement.style.setProperty('--title-size', '24');
+};
 
 const item = (id: string, depth: number, extra: Partial<OutlineItem> = {}): OutlineItem => ({ id, depth, matched: true, dimmed: false, ...extra });
 const rows: ListRow[] = [
@@ -57,6 +62,14 @@ const data = new Map<string, RowData>([
             label="Today" :rows="rows" :data="data" :selection="['sql']" :active-id="null" :editing-id="null" :lingering="new Map()"
             :entry="{ anchorKey: 'sql', depth: 3, placeholder: 'New subtask' }"
           />
+        </div>
+      </ThemePair>
+    </Variant>
+    <!-- [UI-94] [UI-32] At 24px, 390px wide: titles wrap or truncate as they do at any size, and nothing is cut ([UI-56]). -->
+    <Variant title="the phone at 24px, 390px wide" :setup-app="phoneAt24">
+      <ThemePair width="390px" height="420px">
+        <div style="display: flex; flex-direction: column; height: 100%">
+          <TaskList :quick="quick" label="Today" :rows="rows" :data="data" :selection="['sql']" active-id="sql" :editing-id="null" :lingering="new Map()" />
         </div>
       </ThemePair>
     </Variant>

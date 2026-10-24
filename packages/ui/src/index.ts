@@ -26,6 +26,7 @@ export { default as SettingsScreen } from './components/SettingsScreen.vue';
 export { default as SyncDialog } from './components/SyncDialog.vue';
 export { default as UpdateBanner } from './components/UpdateBanner.vue';
 export { default as AddDeviceDialog } from './components/AddDeviceDialog.vue';
+export { default as TextSizePanel } from './components/TextSizePanel.vue';
 export { default as JoinHint } from './components/JoinHint.vue';
 export { default as HelpScreen } from './components/HelpScreen.vue';
 export { default as TrashScreen } from './components/TrashScreen.vue';

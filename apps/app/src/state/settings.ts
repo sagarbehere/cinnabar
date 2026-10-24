@@ -25,6 +25,8 @@ export interface SettingsDeps extends SectionDeps {
   readKeeping: () => Promise<void>;
   /** The one tag list (R-11): Settings → Tags loads it and moves through it. */
   tags: { load: () => Promise<void>; move: (delta: number) => Promise<void> };
+  /** [UI-67] Leaves the view editor first (asking about its changes), then runs `then`. */
+  leaveEditor: (then: () => Promise<void>) => Promise<void> | void;
 }
 
 /** [UI-58] Settings → Views: every view, its selection, and what its buttons run. */
@@ -104,10 +106,15 @@ export function createSettings(d: SettingsDeps) {
     ...properties.panel.actions,
     deviceName: (label: string) => d.runThen('settings.renameDevice', { label }, { field: (problem) => (state.settings.deviceError = problem), after: () => (state.settings.deviceError = null) }),
     deviceNameReset: () => void (state.settings.deviceError = null),
+    closeTextSize: () => d.post(() => void (state.textSizePanel = false), 'Close the text size panel'), // [UI-94]
   };
 
   return {
     open, cursors, actions, settingsViews: views.settingsViews,
+    ui: {
+      openSettings: (section?: SettingsSection, focus?: 'device-name') => d.leaveEditor(() => open(section, focus)),
+      openTextSize: () => void (state.textSizePanel = true), // [UI-94] over the screen it was opened on
+    },
     editableProperties: properties.editableProperties, builtinInherited: properties.builtinInherited,
     /** Inside a job: [PROP-03] a property just made is selected while Settings → Properties shows (`property-created`, ADR 127). */
     propertyCreated: async (id: PropId) => {

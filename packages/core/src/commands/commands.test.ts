@@ -202,6 +202,16 @@ describe('registry', () => {
     expect(ctx.undo.canUndo).toBe(false);
   });
 
+  it('[CMD-54] Text size… opens the panel from the palette, with no key; with a size it keeps it, and with none it forgets the choice', async () => {
+    expect(registry.forPalette(ctx).find((c) => c.id === 'settings.textSize')).toMatchObject({ title: 'Text size…' });
+    expect(registry.get('settings.textSize')?.keys).toBeUndefined();
+    await run('settings.textSize');
+    await run('settings.textSize', { size: 21 });
+    await run('settings.textSize', { size: null });
+    expect(uiCalls).toEqual(['text size panel', 'text size 21', 'text size null']);
+    expect(ctx.undo.canUndo).toBe(false);
+  });
+
   it('[CMD-54] Larger text and Smaller text change this device’s size by 1px, in the palette with no key, and do nothing at the range’s ends', async () => {
     for (const id of ['settings.largerText', 'settings.smallerText']) {
       expect(registry.forPalette(ctx).map((c) => c.id)).toContain(id);
@@ -534,7 +544,7 @@ describe('task commands', () => {
 
   it('[CMD-32] commands say where they act: on their own screen, elsewhere, or on the list (ADR 064)', () => {
     const on = (screen: string | undefined) => registry.all().filter((c) => c.screen === screen).map((c) => c.id).sort();
-    expect(on('stays')).toEqual(['app.back', 'app.hideUpdate', 'app.update', 'data.erase', 'data.protect', 'detail.close', 'edit.redo', 'edit.undo', 'help.filterSyntax', 'help.open', 'help.shortcuts', 'palette.open', 'selection.down', 'selection.up', 'settings.largerText', 'settings.setTheme', 'settings.smallerText', 'sync.addDevice', 'sync.join', 'sync.pause', 'sync.remove', 'sync.resume', 'sync.start', 'trash.empty', 'trash.open', 'trash.purge', 'trash.restore']);
+    expect(on('stays')).toEqual(['app.back', 'app.hideUpdate', 'app.update', 'data.erase', 'data.protect', 'detail.close', 'edit.redo', 'edit.undo', 'help.filterSyntax', 'help.open', 'help.shortcuts', 'palette.open', 'selection.down', 'selection.up', 'settings.largerText', 'settings.setTheme', 'settings.smallerText', 'settings.textSize', 'sync.addDevice', 'sync.join', 'sync.pause', 'sync.remove', 'sync.resume', 'sync.start', 'trash.empty', 'trash.open', 'trash.purge', 'trash.restore']);
     expect(on('goes')).toEqual(['settings.open', 'settings.renameDevice', 'sync.setUp', 'sync.status', ...Array.from({ length: 9 }, (_, i) => `view.jump.${i + 1}`), 'view.showViews']);
   });
 

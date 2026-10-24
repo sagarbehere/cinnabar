@@ -77,6 +77,8 @@ export interface UiActions {
   showViews: () => void | Promise<void>;
   /** [UI-87] Back, on the phone (ADR 172 decision 3): the innermost thing open closes, through the browser's history. */
   back: () => void | Promise<void>;
+  /** [UI-94] Open the text size panel. */
+  openTextSize: () => void | Promise<void>;
   /** [UI-93] Ask before erasing this device's data. */
   askErase: () => void | Promise<void>;
   /** Choose the sidebar group for "Pin as view". */

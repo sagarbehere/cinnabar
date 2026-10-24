@@ -8,6 +8,7 @@ export interface OverlayState {
   editor: { leaving?: unknown } | null;
   sync: { dialog: unknown; addDevice: unknown; removeAsk: boolean; relay: string | null };
   eraseAsk: boolean;
+  textSizePanel: boolean;
   ask: unknown;
   picker: unknown;
   editingId: string | null;
@@ -44,6 +45,7 @@ export const OVERLAYS: readonly Overlay[] = [
   { name: 'remove-sync question', isOpen: (s) => s.sync.removeAsk, close: (s) => void (s.sync.removeAsk = false), takesTyped: true, holds: 'question' }, // [UI-79]
   { name: 'add a device', isOpen: (s) => s.sync.addDevice !== null && s.sync.relay !== null, close: (s) => void (s.sync.addDevice = null), takesTyped: true, holds: 'question' }, // [UI-80]
   { name: 'sync dialog', isOpen: (s) => s.sync.dialog !== null, close: (s) => void (s.sync.dialog = null), takesTyped: true, holds: 'question' }, // [UI-23]
+  { name: 'text size panel', isOpen: (s) => s.textSizePanel, close: (s) => void (s.textSizePanel = false), takesTyped: true, holds: 'question' }, // [UI-94]
   { name: 'question', isOpen: (s) => !!s.ask, close: (s) => void (s.ask = null), takesTyped: true, holds: 'question' }, // [TREE-11] its Cancel
   { name: 'picker', isOpen: (s) => !!s.picker, close: (s) => void (s.picker = null), takesTyped: true, field: true },
   // [CMD-32] the Trash; Help, Settings or the editor a queued key opened

@@ -94,6 +94,7 @@ export interface CommandArgs {
   'property.setP': { id: PropId; on: boolean };
   'settings.setWeekStart': { day: number };
   'settings.setTheme': { theme: ThemePreference } | undefined;
+  'settings.textSize': { size: number | null } | undefined;
   'settings.largerText': undefined;
   'settings.smallerText': undefined;
   'settings.renameDevice': { label: string } | undefined;
