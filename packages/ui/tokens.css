@@ -98,8 +98,8 @@
   --text-field-ui: var(--type-5); /* [UI-32] a field among controls: a select, a value in an editor's row */
   --text-field-phrase: var(--type-4); /* [UI-23] the recovery phrase's field, in the mono font */
   --text-menu: var(--type-4); /* a right-click menu's items */
-  --text-ui: var(--type-5); /* controls, the sidebar's links, fields, toasts */
-  --text-body: var(--type-6); /* the page's text: task titles, text boxes, list items */
+  --text-ui: var(--type-5); /* controls, the sidebar's links, toasts (a field: --text-field-ui) */
+  --text-body: var(--type-6); /* the page's text: task titles, list items (a field: --text-field) */
   --text-heading: var(--type-7); /* a group's heading in the task list */
   --text-pane-title: var(--type-8); /* a side pane's title ([UI-05] 26px) */
   --text-panel-title: var(--type-9); /* a Settings panel's title, the view editor's name */

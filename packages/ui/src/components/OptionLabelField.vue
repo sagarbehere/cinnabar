@@ -41,6 +41,6 @@ function end() {
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: var(--text-body);
+  font-size: var(--text-field);
 }
 </style>

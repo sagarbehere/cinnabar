@@ -1,6 +1,6 @@
 import { expect, test } from './support/fixtures';
 import { row } from './support/rows';
-import { screenTitle, sidebar } from './support/landmarks';
+import { screenTitle, settings, sidebar } from './support/landmarks';
 import { openSyncSetup } from './support/sync';
 import { palette } from './support/entry';
 
@@ -79,19 +79,29 @@ for (const smallest of [false, true]) test(`@phone [UI-32] [UI-94] no field’s 
   const fields = page.locator(typed);
   const measure = async (where: string, before: number) => {
     await expect.poll(() => fields.count(), where).toBeGreaterThan(before); // what opened has drawn its fields (review F1 of 7be17da)
-    const sizes = await page.evaluate((selector) => [...document.querySelectorAll(selector)].map((el) => ({ el: `${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`, px: parseFloat(getComputedStyle(el).fontSize) })), typed);
+    const sizes = await page.evaluate((selector) => [...document.querySelectorAll(selector)].filter((el) => el.getBoundingClientRect().width > 0).map((el) => ({ el: `${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`, px: parseFloat(getComputedStyle(el).fontSize) })), typed);
     small.push(...sizes.filter((s) => s.px < 16).map((s) => `${where}: ${s.el} ${s.px}px`));
   };
   await row(page, 'Send invoice').tap();
   await page.keyboard.press('Space');
   await measure('a task’s screen', 0);
   await page.keyboard.press('Escape');
-  for (const [key, where] of [['n', 'the entry row'], ['f', 'the quick filter'], ['Meta+k', 'the palette'], ['Meta+,', 'Settings'], ['/', 'the view editor']] as const) {
+  for (const [key, where] of [['n', 'the entry row'], ['f', 'the quick filter'], ['Meta+k', 'the palette'], ['/', 'the view editor']] as const) {
     await expect(fields).toHaveCount(0); // the list alone, before each
     await page.keyboard.press(key);
     await measure(where, 0);
     await page.keyboard.press('Escape');
   }
+  // Settings: every section its tabs offer, each with its list's first item selected, so a field drawn only for a
+  // selection (a property's name, a tag's) is measured too (review F2 of fecbbfb)
+  await page.keyboard.press('Meta+,');
+  const tabs = settings(page).getByRole('navigation', { name: 'Settings sections' }).getByRole('button');
+  for (const tab of await tabs.allTextContents()) {
+    await tabs.filter({ hasText: tab }).click();
+    await page.keyboard.press('ArrowDown'); // [UI-74] a section's list selects its first item; elsewhere it does nothing
+    await measure(`Settings → ${tab.trim()}`, -1);
+  }
+  await page.keyboard.press('Escape');
   await openSyncSetup(page);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter'); // Join an account: the phrase's field (review F1 of ec9885f)

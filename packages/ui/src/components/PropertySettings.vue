@@ -306,7 +306,7 @@ function onType(e: Event) {
   background: var(--pane);
   color: var(--ink);
   font: inherit;
-  font-size: var(--text-body);
+  font-size: var(--text-field);
 }
 
 .mono {

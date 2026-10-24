@@ -178,6 +178,7 @@ function rename() {
   background: var(--bg);
   color: var(--ink);
   font: inherit;
+  font-size: var(--text-field);
 }
 
 .error {
