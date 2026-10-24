@@ -3,7 +3,7 @@
 // points aria-activedescendant at the active row; keys are handled by the command registry.
 import type { BareCommandId } from '@cinnabar/core';
 import { useVirtualizer } from '@tanstack/vue-virtual';
-import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import { domIdOfKey, taskOfKey, tasksInView, type EntryRow, type ListRow, type RowData } from '../logic/rows';
 import { createClickIntent } from '../logic/click-intent';
 import { usePressOutside } from '../logic/press-outside';
@@ -20,9 +20,6 @@ import TaskRow from './TaskRow.vue';
 const keyText = useKeyText(); // [UI-52] the entry row's hint, its keys as this platform shows them
 const props = defineProps<{
   label: string;
-  /** [UI-94] The text size the rows are drawn at, and [UI-24] whether in the phone's arrangement: a change of either changes `--row-h`, so the list re-reads its tokens and measures again (R-261). */
-  textSize?: number | undefined;
-  phone?: boolean | undefined;
   rows: readonly ListRow[];
   /** Loaded row data by task id; rows without data show a placeholder until loaded. */
   data: ReadonlyMap<string, RowData>;
@@ -108,12 +105,17 @@ const virtualizer = useVirtualizer(
     getItemKey: (i: number) => shownRows.value[i]?.key ?? i,
   })),
 );
-// [UI-94] [UI-24] A new text size or arrangement changes every row's height: the guesses follow it, and the heights measured before are dropped.
-watch([() => props.textSize, () => props.phone], async () => {
-  await nextTick();
+/**
+ * R-261: whatever changes `--row-h` (the text size, [UI-94]; the phone's arrangement, [UI-24]) changes every row's
+ * height: a hidden probe drawn at it tells the list, which takes the new guesses and drops the heights measured before.
+ */
+const rowProbe = ref<HTMLElement>();
+const rowSize = new ResizeObserver(() => {
   Object.assign(estimated, { task: tokenPx('--row-h'), heading: tokenPx('--heading-h') });
   virtualizer.value.measure();
 });
+onMounted(() => rowProbe.value && rowSize.observe(rowProbe.value));
+onBeforeUnmount(() => rowSize.disconnect());
 /** [UI-56] Rows are as tall as their wrapped titles: measure each one as it renders. */
 const measure = (el: unknown) => {
   if (el instanceof Element) virtualizer.value.measureElement(el);
@@ -299,6 +301,7 @@ const entryHintId = useId();
 
 <template>
   <div ref="scroller" class="scroller">
+    <div ref="rowProbe" class="row-probe" aria-hidden="true" />
     <ContextMenu label="Task actions" :items="menu ?? []" @select="(id) => emit('command', id)" @toggled="(o) => (menuOpen = o)">
     <div
       ref="tree"
@@ -384,6 +387,13 @@ const entryHintId = useId();
 </template>
 
 <style scoped>
+.row-probe {
+  position: absolute;
+  visibility: hidden;
+  width: 0;
+  height: var(--row-h);
+}
+
 .scroller {
   flex: 1;
   min-height: 0;
