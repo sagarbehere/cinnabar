@@ -4,8 +4,8 @@ import { readLocal, THEME, writeLocal } from '@cinnabar/core';
 import type { ThemePreference } from '@cinnabar/core';
 import { shallowRef } from 'vue';
 
-/** What the theme needs of the local-only state (storage's `LocalState` has it; ui doesn't import storage, ADR 059). */
-export interface ThemeStore {
+/** What the theme and the text size need of the local-only state (storage's `LocalState` has it; ui doesn't import storage, ADR 059). */
+export interface LocalStore {
   get: (key: string) => Promise<unknown>;
   set: (key: string, value: unknown) => Promise<void>;
 }
@@ -31,7 +31,7 @@ export interface ThemeHost {
 }
 
 /** Applies the stored preference now and whenever the system setting changes. Returns a setter. */
-export async function startTheme(host: ThemeHost, local: ThemeStore) {
+export async function startTheme(host: ThemeHost, local: LocalStore) {
   /** As kept; none kept, or one that doesn't read, follows the system. */
   const kept = async (): Promise<ThemePreference> => (await readLocal(local, THEME)) ?? 'system';
   const preference = shallowRef<ThemePreference>(await kept());

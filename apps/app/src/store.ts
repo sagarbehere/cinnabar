@@ -50,6 +50,8 @@ export interface AppOptions {
   platform: KeyPlatform;
   /** The device's theme preference ([UI-02], [UI-22]). */
   theme: { readonly preference: ThemePreference; set: (next: ThemePreference) => Promise<void>; /** ADR 167: reads the kept one again. */ follow: () => Promise<void> };
+  /** [UI-94] The device's text size, applied on the root (`startTextSize`); `set(null)` forgets the choice. */
+  textSize: { readonly size: number; set: (next: number | null) => Promise<void>; /** ADR 167: reads the kept one again. */ follow: () => Promise<void> };
   /** Saves a file for the user (the JSON export). */
   download?: (name: string, text: string) => void;
   /** [VIEW-02] This device has just created the account: its built-in views are written now, once (ADR 083). */
@@ -290,29 +292,30 @@ function controlsFor(state: AppState, d: Pick<ControlOptions, 'run' | 'justShift
 }
 
 /** ADR 159 decision 4: the start: its job first in the queue, then what follows this device and the day; its error is App.vue's to show ([UI-73]). */
-async function startUp(o: Pick<AppOptions, 'newAccount' | 'storage' | 'localState' | 'theme' | 'watchDay' | 'exposeQueue'>, d: Parameters<typeof startJob>[1] & { state: AppState;
+async function startUp(o: Pick<AppOptions, 'newAccount' | 'storage' | 'localState' | 'theme' | 'textSize' | 'watchDay' | 'exposeQueue'>, d: Parameters<typeof startJob>[1] & { state: AppState;
   enqueueOrThrow: Runner['enqueueOrThrow']; refresh: () => Promise<void>; updates: { listen: () => void };
 }) {
   const started = d.enqueueOrThrow(startJob(o, d), 'Open the account');
-  followDevice(o, d); // ADR 167: its name and theme as another window gives them; sync's own module follows its value
+  followDevice(o, d); // ADR 167: its name, theme and text size as another window gives them; sync's own module follows its value
   o.watchDay(() => d.post(d.refresh, 'Show the new day')); // [DATA-03] ADR 073: a new day refreshes everything that depends on it
   o.exposeQueue?.(d.post);
   d.updates.listen();
   await started;
 }
 
-/** ADR 167: this device's name and theme, as another window (or this one) kept them, followed in a job; writes nothing. */
-function followDevice(o: Pick<AppOptions, 'localState' | 'theme'>, d: Pick<SectionDeps, 'core' | 'post'> & { state: AppState }) {
+/** ADR 167: this device's name, theme and text size, as another window (or this one) kept them, followed in a job; writes nothing. */
+function followDevice(o: Pick<AppOptions, 'localState' | 'theme' | 'textSize'>, d: Pick<SectionDeps, 'core' | 'post'> & { state: AppState }) {
   o.localState.onChange(() => d.post(async () => {
     const label = await readLocal(o.localState, DEVICE_LABEL);
     if (label !== undefined) d.core.device = d.state.settings.device = label;
     await o.theme.follow();
-  }, 'Follow this device’s name and theme'));
+    await o.textSize.follow(); // [UI-94]
+  }, 'Follow this device’s name, theme and text size'));
 }
 
-/** R-143: what only this device's app does for a command: its label, its theme ([CMD-49]), sync ([UI-23]), erasing ([CMD-53]), keeping the data ([UI-40]) and updates ([UI-81]). */
-function deviceActions(o: Pick<AppOptions, 'theme'>, d: { label: DeviceActions['renameDevice']; sync: Pick<DeviceActions, 'startSync' | 'joinAccount' | 'pauseSync' | 'removeSync'>; erase: Pick<DeviceActions, 'eraseData'>; keep: DeviceActions['protectData']; updates: Pick<DeviceActions, 'reloadToUpdate' | 'hideUpdate'> }): DeviceActions {
-  return { renameDevice: d.label, setTheme: (theme) => o.theme.set(theme), ...d.sync, ...d.erase, protectData: d.keep, ...d.updates };
+/** R-143: what only this device's app does for a command: its label, its theme ([CMD-49]) and text size ([CMD-54]), sync ([UI-23]), erasing ([CMD-53]), keeping the data ([UI-40]) and updates ([UI-81]). */
+function deviceActions(o: Pick<AppOptions, 'theme' | 'textSize'>, d: { label: DeviceActions['renameDevice']; sync: Pick<DeviceActions, 'startSync' | 'joinAccount' | 'pauseSync' | 'removeSync'>; erase: Pick<DeviceActions, 'eraseData'>; keep: DeviceActions['protectData']; updates: Pick<DeviceActions, 'reloadToUpdate' | 'hideUpdate'> }): DeviceActions {
+  return { renameDevice: d.label, setTheme: (theme) => o.theme.set(theme), textSize: () => o.textSize.size, setTextSize: (size) => o.textSize.set(size), ...d.sync, ...d.erase, protectData: d.keep, ...d.updates };
 }
 
 /**

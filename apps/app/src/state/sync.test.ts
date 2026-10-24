@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CoreError, readSync } from '@cinnabar/core';
+import { CoreError, readSync, TEXT_SIZES } from '@cinnabar/core';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
-import { startTheme } from '@cinnabar/ui/logic';
+import { startTextSize, startTheme } from '@cinnabar/ui/logic';
 import { createTestStore, testAccount } from './testing';
 
 // [UI-23] The sync dialog (ADR 139): its pages, starting, joining, and the empty list's hint.
@@ -206,6 +206,15 @@ describe('two windows on one device (ADR 167)', () => {
     await one.run('settings.renameDevice', { label: 'Desk' });
     await other.idle();
     expect([other.state.settings.device, other.core.device]).toEqual(['Desk', 'Desk']);
+  });
+
+  it('[UI-94] [CMD-54] [DATA-13] a text size chosen in one window: the other draws at it', async () => {
+    const localState = createMemoryLocalState();
+    const drawn: number[][] = [[], []];
+    const [one, other] = await Promise.all(drawn.map(async (sizes) => (await createTestStore({ localState, textSize: await startTextSize({ setTextSize: (px) => void sizes.push(px) }, localState) })).store));
+    await one!.run('settings.largerText');
+    await other!.idle();
+    expect(drawn.map((sizes) => sizes.at(-1))).toEqual([TEXT_SIZES.default + 1, TEXT_SIZES.default + 1]);
   });
 
   it('[UI-02] [DATA-13] a theme chosen in one window: the other shows it', async () => {

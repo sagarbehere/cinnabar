@@ -104,6 +104,19 @@ test.describe('settings', () => {
     await expect(settings(page).getByRole('combobox', { name: 'Theme' })).toHaveValue('dark');
   });
 
+  test('[CMD-54] [UI-94] Larger text and Smaller text from the palette resize titles and rows by 1px, and the size is kept on this device', async ({ app: page, browserName }) => {
+    const title = row(page, 'Send invoice').locator('.title');
+    const drawn = async () => ({ font: await title.evaluate((el) => getComputedStyle(el).fontSize), row: Math.round((await row(page, 'Send invoice').boundingBox())?.height ?? 0) });
+    await expect.poll(drawn).toEqual({ font: '17px', row: 43 }); // the default: a 38px row at a 15px title, scaled
+    await palette(page, 'Larger text');
+    await expect.poll(drawn).toEqual({ font: '18px', row: 46 });
+    for (let i = 0; i < 2; i++) await palette(page, 'Smaller text');
+    await expect.poll(drawn).toEqual({ font: '16px', row: 41 });
+    test.skip(browserName === 'webkit', 'Playwright’s WebKit gives the page no lasting storage (the “can’t store data permanently” banner), so a reload starts a new account');
+    await page.reload();
+    await expect.poll(drawn).toEqual({ font: '16px', row: 41 });
+  });
+
   test('[PROP-03] [PROP-04] [PROP-19] your properties come first; built-in fields are locked; user properties can be created, edited and deleted', async ({ app: page }) => {
     await page.getByRole('button', { name: 'Settings' }).click();
     const screen = settings(page);

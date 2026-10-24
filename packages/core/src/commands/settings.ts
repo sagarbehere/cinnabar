@@ -1,8 +1,9 @@
-// Settings' commands ([UI-22], [PROP-17], [PROP-23], [CMD-48], [CMD-49], [UI-23]): opening it, the synced settings, this device's name and theme, and Settings → Sync's.
+// Settings' commands ([UI-22], [PROP-17], [PROP-23], [CMD-48], [CMD-49], [CMD-54], [UI-23]): opening it, the synced settings, this device's name, theme and text size, and Settings → Sync's.
 import { setInherited, setPProperty, setWeekStart } from '../operations/settings';
 import { propertyById } from '../query';
-import { device, goes, ui, uiCommand, type Add } from './kit';
+import { device, goes, stays, ui, uiCommand, type Add } from './kit';
 import { addSyncCommands } from './sync';
+import { textSizeAfter } from './text-size';
 import { addUpdateCommands } from './update';
 import { undoable } from './undoable';
 
@@ -39,6 +40,9 @@ export function addSettingsCommands(add: Add): void {
     // [CMD-49] From the palette: the Theme picker. With a choice: this device's theme (local, so no undo step).
     run: async (ctx, args) => (args === undefined ? ui(ctx).openPicker('theme') : device(ctx).setTheme(args.theme)),
   });
+  // [CMD-54] One pixel larger or smaller, from the palette only (⌘+ and ⌘− stay the browser's zoom); nothing at the range's ends.
+  add(stays(uiCommand('settings.largerText', 'Larger text', undefined, (ctx) => stepTextSize(ctx, 1))));
+  add(stays(uiCommand('settings.smallerText', 'Smaller text', undefined, (ctx) => stepTextSize(ctx, -1))));
   add({
     id: 'settings.renameDevice',
     title: 'Rename this device…',
@@ -49,4 +53,11 @@ export function addSettingsCommands(add: Add): void {
   });
   addSyncCommands(add); // [UI-23] Settings → Sync
   addUpdateCommands(add); // [UI-81]
+}
+
+/** [CMD-54] This device's text size one pixel larger or smaller (local, so no undo step), unless it is at the range's end. */
+async function stepTextSize(ctx: Parameters<typeof device>[0], by: 1 | -1) {
+  const actions = device(ctx);
+  const next = textSizeAfter(actions.textSize(), by);
+  if (next !== null) await actions.setTextSize(next);
 }

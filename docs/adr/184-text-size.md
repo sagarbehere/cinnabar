@@ -11,7 +11,7 @@ The type scale is fixed (`--type-1`…`--type-11` in `packages/ui/tokens.css`, 1
 
 1. **What is stored: one number, a task title's size in whole pixels**, from 13 to 24 (the owner, 2026-10-23: a number internally, not named steps). The scale is that size ÷ 15, today's title. A stored value outside the range reads as the nearest end, and one that isn't a number as unset, so a later change of range can't break a device ([DATA-13]'s tolerant readers).
 2. **Where and how it is set:** Settings → General has *Text size* with the size shown ("17 px") and an *aA* button, which opens a small panel (a sheet on the phone): a slider between a small and a large "A", snapping to each pixel, the text resizing as it moves, a sample line, and *Default*. The slider takes ← → (and ↑ ↓, Home, End) as a slider does. *Larger text* and *Smaller text* move one pixel, and *Text size…* opens the panel, all three in the palette, with no key of their own: ⌘+ and ⌘− stay the browser's zoom.
-3. **What it scales:** one factor, `--text-scale` on the root, multiplies every `--type-*` step and the lengths that hold text: a row's height (`--row-h`, `--row-h-phone`), the indent (`--indent`, `--indent-phone`) and the row's checkbox column (`--row-check`), lengths rounded to whole pixels. Icons, gaps, radii, the sidebar's and the panes' widths and `--hit-min` stay as they are; a control's press area is never smaller than 44px on the phone, at any size.
+3. **What it scales:** one factor, `--title-scale` on the root, multiplies every `--type-*` step and the lengths that hold text: a row's height (`--row-h`, `--row-h-phone`), the indent (`--indent`, `--indent-phone`), lengths rounded to whole pixels (amended 2026-10-24, D69: the factor named `--title-scale`, once `--text-scale`; the checkbox column, `--row-check`, no longer listed). Icons, gaps, radii, the sidebar's and the panes' widths and `--hit-min` stay as they are; a control's press area is never smaller than 44px on the phone, at any size.
 4. **The default is larger:** with nothing chosen, titles are 17px on every device, the desktop's included (the owner, 2026-10-23: "I like 17px as the desktop default"; the phone's was 17 already). *Default* forgets the choice, so the device shows 17px again.
 5. **Per device, never synced:** the choice is a local value of this device (`TEXT_SIZE`, scope `device`, [DATA-13]), like the theme: a join or an erase carries it ([UI-23], [CMD-53]); other windows of the app follow it (ADR 167).
 6. **The iPhone's own text size is not followed** (below): the slider is the one control.
@@ -19,7 +19,7 @@ The type scale is fixed (`--type-1`…`--type-11` in `packages/ui/tokens.css`, 1
 
 ## Where this lives
 
-- `packages/ui/tokens.css`: `--text-scale` and the scaled tokens; `packages/core`: the setting's value, its default per arrangement, the commands; `apps/app/src/state/`: applying it on the root (as the theme is applied, `startTheme`), following other windows.
+- `packages/ui/tokens.css`: `--title-scale` and the scaled tokens; `packages/core`: the setting's value, its default per arrangement, the commands; `apps/app/src/state/`: applying it on the root (as the theme is applied, `startTheme`), following other windows.
 - `packages/ui/src/components/SettingsScreen.vue`: the row; a new `TextSizePanel` (the slider; a dialog on the desktop, a sheet on the phone, ADR 172 decision 5).
 - Spec: [UI-94] (the setting and its defaults), [CMD-54] (the commands).
 - Visual snapshots: the stories render at the default, 17px; each changes once when this lands, with stories of the panel and of a list at 24px at 390px.
@@ -40,3 +40,7 @@ None: a local value of this device.
 ## Revisit if
 
 The owner wants it synced across devices, or a step proves too small or too large on a device.
+
+## As built
+
+D69: the factor is `--title-scale`, from `--title-size` (`--text-` names the font roles); `--row-check` doesn't scale (it is the padding, the chevron's gutter and the gap, none of which scale); the type steps round to whole pixels like the lengths; `tokens.css` holds the default as `--title-size: 17`, held equal to core's `TEXT_SIZES.default` by `design.test.ts`, and the app sets `--title-size` on the root to the kept size or the default (`startTextSize`, `packages/ui/src/logic/text-size.ts`).

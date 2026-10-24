@@ -15,6 +15,7 @@ import { createTaskTx, type NewTask } from './tasks';
 import { createTask } from './operations/tasks';
 import { BOOKKEEPING, type Tx, inTx } from './tx';
 import type { CommandContext, DeviceActions, UiActions } from './commands/registry';
+import { TEXT_SIZES } from './commands/text-size';
 import { UndoStack } from './commands/undo';
 import { NOTHING_LOADED } from './property-for-p';
 import { maintenance, type MaintenanceReport } from './maintenance';
@@ -215,6 +216,7 @@ export async function storedRows(t: Pick<TestCore, 'storage'>, table: TableName,
 /** [R-197] A stand-in for the UI's and the device's actions that records each call as a line in `calls`; typed, so a new action must be added here. */
 function recordingUi(): { ui: UiActions; device: DeviceActions; calls: string[] } {
   const calls: string[] = [];
+  let textSize: number = TEXT_SIZES.default; // [UI-94] as a device keeps it: what it sets, it shows
   const ui: UiActions = {
     openPalette: () => void calls.push('palette'),
     moveSelection: (d, e) => void calls.push(`select ${d} ${e}`),
@@ -249,6 +251,8 @@ function recordingUi(): { ui: UiActions; device: DeviceActions; calls: string[] 
   const device: DeviceActions = {
     renameDevice: (label) => void calls.push(`device ${label}`),
     setTheme: (theme) => void calls.push(`theme ${theme}`),
+    textSize: () => textSize,
+    setTextSize: (size) => void (calls.push(`text size ${size}`), (textSize = size ?? TEXT_SIZES.default)),
     startSync: (relay) => void calls.push(`sync ${relay}`),
     joinAccount: (phrase, relay) => void calls.push(`join ${phrase} ${relay}`),
     pauseSync: (paused) => void calls.push(`pause ${paused}`),

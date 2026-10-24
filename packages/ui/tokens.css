@@ -1,4 +1,18 @@
 /* The single source of colors, fonts, radii and sizes (docs/spec/ui.md). No hex values anywhere else. */
+
+/* TaskList reads --row-h and --indent as pixels (getComputedStyle): registered as lengths, they compute to them, scaled. */
+@property --row-h {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --indent {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0;
+}
+
 :root {
   --bg: #fbfaf7;
   --side: #f3f1ec;
@@ -27,7 +41,15 @@
   --font-display: 'Newsreader', georgia, serif;
   --font-body: 'Instrument Sans', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --row-h: 38px;
+
+  /*
+   * [UI-94] ADR 184: a task title's size in pixels, which the app sets on the root to this device's (`startTextSize`);
+   * this one, what the stories draw at, is core's default (`TEXT_SIZES.default`, held equal by design.test.ts). The type
+   * steps and the lengths that hold text scale by it from 15px, the title's size the scale was drawn at, to whole pixels.
+   */
+  --title-size: 17;
+  --title-scale: calc(var(--title-size) / 15);
+  --row-h: round(38px * var(--title-scale), 1px);
   --row-pad: 12px; /* a task row's padding on either side, before its indent */
   --row-check: 38px; /* where a top-level row's checkbox starts: --row-pad, the chevron's 16px gutter and the row's 10px gap (the drop line starts there) */
   --control-h: 36px; /* a plain button (R-157, Q78) */
@@ -36,8 +58,8 @@
   --heading-h: 52px; /* a group's heading in the task list (TaskList's virtualizer reads it too) */
   --sidebar-w: 248px; /* [UI-03] */
   --hit-min: 44px; /* [UI-32] the least a finger presses, on the phone: a control's press area, if not its drawing */
-  --row-h-phone: 46px; /* [UI-24] a row on the phone */
-  --indent-phone: 16px; /* [UI-24] a level on the phone: depth 8 at the desktop's 28px would take 224px of a 390px screen (ADR 172) */
+  --row-h-phone: round(46px * var(--title-scale), 1px); /* [UI-24] a row on the phone */
+  --indent-phone: round(16px * var(--title-scale), 1px); /* [UI-24] a level on the phone: depth 8 at the desktop's 28px would take 224px of a 390px screen (ADR 172) */
   --field-text-min: 16px; /* [UI-32] a field's text on the phone, at least: below it iOS zooms in when the field takes the focus */
   --phone-max-width: 600px; /* ADR 172 decision 1: narrower than this is the phone's arrangement */
   --phone-max-height: 500px; /* …and shorter than this with a coarse pointer: a phone turned sideways */
@@ -47,18 +69,18 @@
   --settings-list-w: 262px; /* a Settings section's list, beside its panel ([UI-58], [PROP-19]) */
   --editor-side-w: 440px; /* the view editor's side column ([UI-21]) */
 
-  /* The type scale and the radii, as steps (ADR 111). Components never name a step: they name a role below. */
-  --type-1: 10px;
-  --type-2: 11px;
-  --type-3: 12px;
-  --type-4: 13px;
-  --type-5: 14px;
-  --type-6: 15px;
-  --type-7: 18px;
-  --type-8: 26px;
-  --type-9: 34px;
-  --type-10: 36px; /* [UI-24] the phone's screen title (the mock's) */
-  --type-11: 38px;
+  /* The type scale and the radii, as steps (ADR 111), the type's scaled by the text size (ADR 184). Components never name a step: they name a role below. */
+  --type-1: round(10px * var(--title-scale), 1px);
+  --type-2: round(11px * var(--title-scale), 1px);
+  --type-3: round(12px * var(--title-scale), 1px);
+  --type-4: round(13px * var(--title-scale), 1px);
+  --type-5: round(14px * var(--title-scale), 1px);
+  --type-6: round(15px * var(--title-scale), 1px);
+  --type-7: round(18px * var(--title-scale), 1px);
+  --type-8: round(26px * var(--title-scale), 1px);
+  --type-9: round(34px * var(--title-scale), 1px);
+  --type-10: round(36px * var(--title-scale), 1px); /* [UI-24] the phone's screen title (the mock's) */
+  --type-11: round(38px * var(--title-scale), 1px);
   --round-1: 3px;
   --round-2: 4px;
   --round-3: 8px;
@@ -108,7 +130,7 @@
   --layer-drag-callout: 51;
   --layer-under: -1; /* inside a component's own stacking context */
   --layer-over: 1;
-  --indent: 28px;
+  --indent: round(28px * var(--title-scale), 1px);
   --completion-min-width: 220px; /* [CMD-43] the completion list; its widest is the room `listPlacement` keeps (R-123) */
   --completion-max-width: 320px;
 }

@@ -51,13 +51,14 @@ test('@phone [UI-87] [UI-84] the browser’s back closes a task’s screen, then
   await expect(screenTitle(page)).toBeHidden();
 });
 
-// [UI-24] ADR 172 decision 4: the phone's sizes, measured as drawn: a row at least 46px tall, 16px a level, the title at 36px.
-test('@phone [UI-24] the phone’s sizes: rows, the indent and the title', async ({ app: page }) => {
+// [UI-24] ADR 172 decision 4: the phone's sizes, measured as drawn at the default text size, 17px ([UI-94]): 46px, 16px
+// and 36px at a 15px title, scaled to a row at least 52px tall, 18px a level, the title at 41px.
+test('@phone [UI-24] [UI-94] the phone’s sizes: rows, the indent and the title, at the default text size', async ({ app: page }) => {
   const indent = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--indent').trim());
   const title = await screenTitle(page).evaluate((el) => getComputedStyle(el).fontSize);
-  expect([indent, title]).toEqual(['16px', '36px']);
+  expect([indent, title]).toEqual(['18px', '41px']);
   const box = await row(page, 'Send invoice').boundingBox();
-  expect(box?.height).toBeGreaterThanOrEqual(46);
+  expect(box?.height).toBeGreaterThanOrEqual(52);
 });
 
 // [UI-32] Text in a field is at least 16px on the phone, or iOS zooms in when the field takes the focus: every field of

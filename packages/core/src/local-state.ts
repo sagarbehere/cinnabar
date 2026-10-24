@@ -1,6 +1,7 @@
 // [DATA-13] Every value kept on this device only, never synced (R-142, ADR 160): the catalogue its reader test and a
 // join's carry are derived from. A new local value is a `localValue(…)` beside its owner and a line here.
 import type { LocalState } from '@cinnabar/storage/adapter';
+import { TEXT_SIZE } from './commands/text-size';
 import { THEME } from './commands/theme';
 import { DEVICE_LABEL } from './device';
 import { ASK_TO_KEEP } from './keeping';
@@ -23,9 +24,9 @@ export async function setCollapsed(local: Pick<LocalState, 'get' | 'set'>, id: s
 /** [VIEW-02] The view last open in this account, on this device. */
 export const LAST_VIEW = localValue<string>('lastView', 'account', (v) => (typeof v === 'string' ? v : undefined));
 
-export const LOCAL_STATE: readonly LocalValue<unknown>[] = [SYNC, OLD_RELAY, OLD_PAUSED, DEVICE_LABEL, THEME, ASK_TO_KEEP, COLLAPSED, LAST_VIEW];
+export const LOCAL_STATE: readonly LocalValue<unknown>[] = [SYNC, OLD_RELAY, OLD_PAUSED, DEVICE_LABEL, THEME, TEXT_SIZE, ASK_TO_KEEP, COLLAPSED, LAST_VIEW];
 
-/** [UI-23] What is this device's rather than its account's: its name and theme, which a join carries (ADR 140). */
+/** [UI-23] What is this device's rather than its account's: its name, theme and text size, which a join carries (ADR 140). */
 const DEVICE_STATE = LOCAL_STATE.filter((value) => value.scope === 'device');
 
 /** [UI-23] Carries this device's own values into the account `to` (ADR 160): each that reads here; none kept, `to`'s stays. */

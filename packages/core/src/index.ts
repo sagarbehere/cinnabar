@@ -46,6 +46,7 @@ export {
 } from './commands/registry';
 export { type ShortcutGroup, shortcutSheet } from './commands/shortcut-sheet';
 export { THEME } from './commands/theme';
+export { TEXT_SIZE, TEXT_SIZES } from './commands/text-size';
 export { completeSubtasksQuestion, completeTasksTitle, deleteTasksTitle, selectedTasksText, type SubtasksQuestion } from './commands/task-words';
 export { deleteTagTitle, tagUsageText } from './commands/tags';
 export { trashCountText, trashSubtasksText } from './commands/trash';

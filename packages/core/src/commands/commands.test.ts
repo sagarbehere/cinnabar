@@ -202,6 +202,25 @@ describe('registry', () => {
     expect(ctx.undo.canUndo).toBe(false);
   });
 
+  it('[CMD-54] Larger text and Smaller text change this device’s size by 1px, in the palette with no key, and do nothing at the range’s ends', async () => {
+    for (const id of ['settings.largerText', 'settings.smallerText']) {
+      expect(registry.forPalette(ctx).map((c) => c.id)).toContain(id);
+      expect(registry.get(id)?.keys).toBeUndefined(); // ⌘+ and ⌘− stay the browser's zoom
+    }
+    await run('settings.largerText');
+    await run('settings.smallerText');
+    await run('settings.smallerText');
+    expect(uiCalls).toEqual(['text size 18', 'text size 17', 'text size 16']);
+    expect(ctx.undo.canUndo).toBe(false);
+  });
+
+  it('[CMD-54] at 24px Larger text keeps it, and at 13px Smaller text does', async () => {
+    for (const [size, id] of [[24, 'settings.largerText'], [13, 'settings.smallerText']] as const) {
+      await registry.run(id, { ...ctx, device: { ...ctx.device!, textSize: () => size } }, undefined);
+    }
+    expect(uiCalls).toEqual([]);
+  });
+
   it('[CMD-49] R-143: a device’s own effect needs the device’s actions, the UI alone isn’t enough (the agent has neither)', async () => {
     const { device: _, ...uiOnly } = ctx;
     await expect(registry.run('settings.setTheme', uiOnly, { theme: 'dark' })).rejects.toThrow('needs the app on a device');
@@ -515,7 +534,7 @@ describe('task commands', () => {
 
   it('[CMD-32] commands say where they act: on their own screen, elsewhere, or on the list (ADR 064)', () => {
     const on = (screen: string | undefined) => registry.all().filter((c) => c.screen === screen).map((c) => c.id).sort();
-    expect(on('stays')).toEqual(['app.back', 'app.hideUpdate', 'app.update', 'data.erase', 'data.protect', 'detail.close', 'edit.redo', 'edit.undo', 'help.filterSyntax', 'help.open', 'help.shortcuts', 'palette.open', 'selection.down', 'selection.up', 'settings.setTheme', 'sync.addDevice', 'sync.join', 'sync.pause', 'sync.remove', 'sync.resume', 'sync.start', 'trash.empty', 'trash.open', 'trash.purge', 'trash.restore']);
+    expect(on('stays')).toEqual(['app.back', 'app.hideUpdate', 'app.update', 'data.erase', 'data.protect', 'detail.close', 'edit.redo', 'edit.undo', 'help.filterSyntax', 'help.open', 'help.shortcuts', 'palette.open', 'selection.down', 'selection.up', 'settings.largerText', 'settings.setTheme', 'settings.smallerText', 'sync.addDevice', 'sync.join', 'sync.pause', 'sync.remove', 'sync.resume', 'sync.start', 'trash.empty', 'trash.open', 'trash.purge', 'trash.restore']);
     expect(on('goes')).toEqual(['settings.open', 'settings.renameDevice', 'sync.setUp', 'sync.status', ...Array.from({ length: 9 }, (_, i) => `view.jump.${i + 1}`), 'view.showViews']);
   });
 

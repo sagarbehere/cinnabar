@@ -95,7 +95,7 @@ export interface UiActions {
   openHelp: (page?: 'creating' | 'syntax' | 'keys') => void | Promise<void>;
 }
 
-/** What only this device's app does for a command (R-143): sync, keeping the data, updates, the theme, its label. The agent has none; the phone's app has both. */
+/** What only this device's app does for a command (R-143): sync, keeping the data, updates, the theme and text size, its label. The agent has none; the phone's app has both. */
 export interface DeviceActions {
   /** [UI-23] [SYNC-19] Keep this relay on this device and sync through it. */
   startSync: (relay: string) => void | Promise<void>;
@@ -115,6 +115,10 @@ export interface DeviceActions {
   hideUpdate: () => void | Promise<void>;
   /** [CMD-49] Set this device's theme. */
   setTheme: (theme: ThemePreference) => void | Promise<void>;
+  /** [UI-94] This device's text size now, in pixels (the default when none is chosen). */
+  textSize: () => number;
+  /** [UI-94] [CMD-54] Keep this text size on this device; `null` forgets the choice, back to the default (ADR 184). */
+  setTextSize: (size: number | null) => void | Promise<void>;
   /** [CMD-48] Name this device (`renameDevice`, which refuses a name the rule doesn't allow). */
   renameDevice: (label: string) => void | Promise<void>;
 }

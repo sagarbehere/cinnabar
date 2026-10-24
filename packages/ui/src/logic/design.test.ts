@@ -7,7 +7,8 @@ import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { contrastRatio } from '../testing';
 import { readThemes } from './tokens';
 import { VIEW_TONES } from './icons';
-import { THEME } from '@cinnabar/core';
+import { readLocal, TEXT_SIZE, TEXT_SIZES, THEME } from '@cinnabar/core';
+import { startTextSize } from './text-size';
 import { resolveTheme, startTheme, type ThemeHost } from './theme';
 import { isTestFile, readSources, REPO_ROOT } from '../../../../scripts/lib/paths';
 
@@ -140,9 +141,17 @@ describe('design tokens', () => {
     expect(roles('radius-').length).toBeGreaterThan(0);
     expect(roles('radius-').filter(([, value]) => !/^var\(--round-(\d+|pill)\)$/.test(value))).toEqual([]);
     const steps = roles('type-').sort(([a], [b]) => Number(a.slice(5)) - Number(b.slice(5))).map(([, value]) => value);
-    expect(steps.every((value) => /^\d+px$/.test(value)), steps.join(' ')).toBe(true);
-    const px = steps.map((value) => Number.parseInt(value, 10));
+    // [UI-94] ADR 184: each a whole pixel size scaled by the text size, rounded to whole pixels
+    const scaled = /^round\((\d+)px \* var\(--title-scale\), 1px\)$/;
+    expect(steps.every((value) => scaled.test(value)), steps.join(' ')).toBe(true);
+    const px = steps.map((value) => Number(scaled.exec(value)?.[1]));
     expect(px).toEqual([...px].sort((a, b) => a - b));
+  });
+
+  it('[UI-94] the text size the stories draw at is core’s default, and the scale is drawn from a title’s 15px (ADR 184, D69)', () => {
+    expect([tokens.light['title-size'], tokens.light['title-scale'], tokens.light['type-6'], tokens.light['text-body']]).toEqual([
+      String(TEXT_SIZES.default), 'calc(var(--title-size) / 15)', 'round(15px * var(--title-scale), 1px)', 'var(--type-6)',
+    ]);
   });
 });
 
@@ -186,5 +195,30 @@ describe('theme', () => {
     await one.set('dark');
     await other.follow();
     expect([other.preference, applied.at(-1), writes]).toEqual(['dark', 'dark', 1]);
+  });
+});
+
+describe('text size', () => {
+  it('[UI-94] the kept size is applied on the root, the default with none kept, and Default forgets the choice (ADR 184)', async () => {
+    const applied: number[] = [];
+    const local = createMemoryLocalState();
+    const size = await startTextSize({ setTextSize: (px) => applied.push(px) }, local);
+    const shown = computed(() => size.size); // what Settings shows
+    await size.set(21);
+    expect([shown.value, await local.get(TEXT_SIZE.key)]).toEqual([21, 21]);
+    await size.set(null);
+    expect([shown.value, await readLocal(local, TEXT_SIZE), applied]).toEqual([TEXT_SIZES.default, undefined, [TEXT_SIZES.default, 21, TEXT_SIZES.default]]);
+  });
+
+  it('[UI-94] [DATA-13] follows a size another window of the device kept, without writing it again (ADR 167)', async () => {
+    const applied: number[] = [];
+    const local = createMemoryLocalState({ textSize: 14 });
+    const host = { setTextSize: (px: number) => void applied.push(px) };
+    const [one, other] = [await startTextSize(host, local), await startTextSize(host, local)];
+    let writes = 0;
+    local.onChange(() => (writes += 1));
+    await one.set(20);
+    await other.follow();
+    expect([other.size, applied, writes]).toEqual([20, [14, 14, 20, 20], 1]);
   });
 });

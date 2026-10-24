@@ -1,6 +1,6 @@
 // The whole store for unit tests (ADR 112): over the SQLite stand-in, with a fixed clock and this
 // device's state in memory. Only test files import it (a dependency rule).
-import { connectionFor, JUMP_NUMBERS } from '@cinnabar/core';
+import { connectionFor, JUMP_NUMBERS, TEXT_SIZES } from '@cinnabar/core';
 import { fixedClock, openTestCore, type TestCore } from '@cinnabar/core/testing';
 import type { StorageAdapter, StorageFault, SyncStatus } from '@cinnabar/storage/adapter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
@@ -35,6 +35,12 @@ export function bulkShown({ pane }: AppStore) {
 function memoryTheme(start: ThemePreference = 'system'): AppOptions['theme'] {
   let preference = start;
   return { get preference() { return preference; }, set: async (next) => void (preference = next), follow: async () => undefined };
+}
+
+/** [UI-94] A text size held in memory: what it sets, it shows. */
+function memoryTextSize(): AppOptions['textSize'] {
+  let size: number = TEXT_SIZES.default;
+  return { get size() { return size; }, set: async (next) => void (size = next ?? TEXT_SIZES.default), follow: async () => undefined };
 }
 
 /**
@@ -160,7 +166,7 @@ export async function createTestStore(options: Partial<AppOptions> & { answersLa
   const faults: StorageFault[] = [];
   const store = await createAppStore({
     storage: [answersLater ? answeringLater : null, failing ? (s: StorageAdapter) => failingWhen(s, failing) : null, onStorage ? (s: StorageAdapter) => reporting(s, onStorage) : null].reduce((s, wrap) => (wrap ? wrap(s) : s), core.storage), localState: createMemoryLocalState(), clock: core.ctx.clock, device: core.ctx.device, platform: 'mac',
-    theme: memoryTheme(), account: testAccount(), keeping: null, updates: null, newAccount: true, onFault: (fault) => void faults.push(fault), textFocused: () => false, watchDay: () => undefined,
+    theme: memoryTheme(), textSize: memoryTextSize(), account: testAccount(), keeping: null, updates: null, newAccount: true, onFault: (fault) => void faults.push(fault), textFocused: () => false, watchDay: () => undefined,
     typeAhead: async () => undefined, // [CMD-28] a test of the type-ahead passes its own
     arrangement: { phone: () => false, follow: () => undefined }, // the desktop's; a test of the phone passes its own
     history: memoryHistory().host, // [UI-87] a test of Back passes its own

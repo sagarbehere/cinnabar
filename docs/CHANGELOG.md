@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- Text is larger by default: task titles are 17px on every device (were 15px), and every other text, a row's height and the indent grow with them. *Larger text* and *Smaller text* in ⌘K change the size by a pixel, from 13 to 24px; the size is kept on this device only, and the app's other windows follow it (ADR 184; a slider in Settings follows).
 - On the phone, Back is one action: iOS's edge swipe, the browser's back and a task's screen's "‹" close the innermost thing open (a menu, a dialog, a task's screen, a screen), then a view's list for the views screen; leaving the view editor with changes asks first. A task's screen has "⋯" with New subtask, Move to… and Delete task. Rows are 46px tall on the phone, nested 16px a level, screen titles are 36px, and no field's text is under 16px, so iOS doesn't zoom in on it (ADR 172).
 - On a phone-sized screen the app starts to take the phone's shape: the views and a view's list are separate, full screens; the app opens on the last view's list, "‹ Views" at its top left goes back to the views, and a tap on a view goes forward (ADR 172; more of the phone's screens follow).
 - Letters typed right after a key that opens a field, before the field has appeared (N and a title typed at once, F and a filter), now go into that field instead of being lost; Enter, Tab and arrows typed that early are still dropped, and nothing typed for a question is carried (B-58).
