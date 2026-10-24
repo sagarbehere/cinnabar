@@ -68,10 +68,11 @@ test('@phone [UI-24] [UI-94] the phone’s sizes: rows, the indent and the title
   expect(box?.height).toBeGreaterThanOrEqual(52);
 });
 
-// [UI-32] Text in a field is at least 16px on the phone, or iOS zooms in when the field takes the focus: every field of
-// a task's screen, the entry row, the quick filter, the palette, Settings, the view editor and Join's page, as drawn;
-// at the default text size and at the smallest, 13px, where a field's step is under the floor (R-260).
-for (const smallest of [false, true]) test(`@phone [UI-32] [UI-94] no field’s text is under 16px${smallest ? ', at the smallest text size' : ''}`, async ({ app: page }) => {
+// [UI-32] Text in a field is at least 16px on the phone, or iOS zooms in when the field takes the focus, and a field is
+// at least 44px tall, a finger's press (R-267, `--press-min`): every field of a task's screen, the entry row, the quick
+// filter, the palette, Settings, the view editor and Join's page, as drawn; at the default text size and at the
+// smallest, 13px, where a field's step is under the floor (R-260).
+for (const smallest of [false, true]) test(`@phone [UI-32] [UI-94] no field’s text is under 16px, and no field under 44px tall${smallest ? ', at the smallest text size' : ''}`, async ({ app: page }) => {
   if (smallest) {
     await palette(page, 'Text size');
     await page.keyboard.press('Home');
@@ -80,13 +81,15 @@ for (const smallest of [false, true]) test(`@phone [UI-32] [UI-94] no field’s 
     expect((await row(page, 'Send invoice').boundingBox())?.height, 'a row is never under 44px (R-259)').toBeGreaterThanOrEqual(44);
   }
   const small: string[] = [];
+  const short: string[] = [];
   // the fields that take text, where iOS zooms; a checkbox, a radio or a slider takes none (review F2 of 7be17da)
   const typed = 'input:not([type=checkbox], [type=radio], [type=range]), textarea, select';
   const fields = page.locator(typed);
   const measure = async (where: string, before: number) => {
     await expect.poll(() => fields.count(), where).toBeGreaterThan(before); // what opened has drawn its fields (review F1 of 7be17da)
-    const sizes = await page.evaluate((selector) => [...document.querySelectorAll(selector)].filter((el) => el.getBoundingClientRect().width > 0).map((el) => ({ el: `${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`, px: parseFloat(getComputedStyle(el).fontSize) })), typed);
+    const sizes = await page.evaluate((selector) => [...document.querySelectorAll(selector)].filter((el) => el.getBoundingClientRect().width > 0).map((el) => ({ el: `${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`, px: parseFloat(getComputedStyle(el).fontSize), tall: el.getBoundingClientRect().height })), typed);
     small.push(...sizes.filter((s) => s.px < 16).map((s) => `${where}: ${s.el} ${s.px}px`));
+    short.push(...sizes.filter((s) => s.tall < 44 - 0.5).map((s) => `${where}: ${s.el} ${s.tall}px tall`));
   };
   await row(page, 'Send invoice').tap();
   await page.keyboard.press('Space');
@@ -117,6 +120,7 @@ for (const smallest of [false, true]) test(`@phone [UI-32] [UI-94] no field’s 
   await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Recovery phrase' })).toBeFocused();
   await measure('Join', 0);
   expect(small).toEqual([]);
+  expect(short).toEqual([]);
 });
 
 // [UI-94] ADR 184 decision 7: at the largest text size, 24px, the phone's screens still fit their width: nothing scrolls sideways.
@@ -140,18 +144,3 @@ test('@phone [UI-94] [UI-87] at 24px the views screen, a view’s list and a tas
   expect(await fits(), 'the views screen').toBe(true);
 });
 
-// [UI-32] R-267: a task's screen's fields (the flag, a property's value, the notes) are a finger's height on the phone,
-// at the smallest text size too: `.form-control` and `--press-min` (review F1 of 0c2b3e1).
-test('@phone [UI-32] [UI-84] a task’s screen’s fields are at least 44px tall, at the smallest text size', async ({ app: page }) => {
-  await palette(page, 'Text size');
-  await page.keyboard.press('Home');
-  await page.keyboard.press('Enter');
-  await row(page, 'Send invoice').tap();
-  await page.keyboard.press('Space');
-  const details = page.getByRole('complementary', { name: 'Task details' });
-  await expect(details).toBeVisible();
-  const fields = details.locator('select, input:not([type=checkbox], [type=radio], [type=range])');
-  await expect(fields.first()).toBeVisible();
-  const short = await fields.evaluateAll((els) => els.filter((el) => el.getBoundingClientRect().height > 0 && el.getBoundingClientRect().height < 44 - 0.5).map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join('.')} ${el.getBoundingClientRect().height}px`));
-  expect(short).toEqual([]);
-});

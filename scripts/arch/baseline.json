@@ -45,7 +45,7 @@
     "packages/ui/src/components/HelpScreen.vue": 2,
     "packages/ui/src/components/PhraseWords.vue": 1,
     "packages/ui/src/components/PropertySettings.vue": 3,
-    "packages/ui/src/components/QuickFilterBar.vue": 2,
+    "packages/ui/src/components/QuickFilterBar.vue": 1,
     "packages/ui/src/components/SettingsList.vue": 1,
     "packages/ui/src/components/SettingsPanel.vue": 1,
     "packages/ui/src/components/SettingsScreen.vue": 3,

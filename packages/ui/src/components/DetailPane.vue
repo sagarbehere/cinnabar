@@ -154,6 +154,7 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
 
 .title {
   flex: 1;
+  min-height: var(--press-min); /* [UI-32] a finger's press on the phone (R-267) */
   resize: none;
   border: 0;
   background: none;

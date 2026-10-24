@@ -60,7 +60,7 @@ const hint = useKeyHint(); // [UI-61]
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 40px;
+  height: var(--quick-bar-h);
   margin: 4px 36px 8px 22px;
   padding: 0 10px 0 14px;
   border-radius: var(--radius-row);

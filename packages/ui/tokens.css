@@ -70,6 +70,7 @@
   --dialog-top: 18vh; /* how far down a modal dialog sits on the desktop; a dialog may say its own */
   --dialog-pad: 20px; /* a modal dialog's padding; a picker has none */
   --picker-w: 560px; /* a picker or the palette, at most */
+  --quick-bar-h: 40px; /* [UI-59] the quick filter's bar */
   --press-min: 0px; /* [UI-32] the least height of what a finger presses on the phone (a field, a list's item, the slider), raised there; on the desktop each keeps its own */
   --calendar-day-h: 28px; /* [UI-47] a day in the date picker's calendar */
   --calendar-nav: 26px; /* [UI-47] the calendar's month arrows, square */
@@ -165,6 +166,7 @@
   --control-h-small: var(--hit-min);
   --control-h-dialog: var(--hit-min);
   --press-min: var(--hit-min);
+  --quick-bar-h: var(--hit-min);
   --calendar-day-h: var(--hit-min);
   --calendar-nav: var(--hit-min);
 
