@@ -15,6 +15,8 @@ export interface OverlayState {
   entry: unknown;
   detailOpen: boolean;
   helpPane: unknown;
+  /** [UI-59] The quick filter's field, open over the list: no overlay, but it keeps the focus it takes. */
+  quick: unknown;
 }
 
 export interface Overlay {
@@ -56,8 +58,6 @@ export const OVERLAYS: readonly Overlay[] = [
   { name: "Help's pane", isOpen: (s) => !!s.helpPane, close: (s) => void (s.helpPane = null), takesTyped: false },
 ];
 
-/** A dialog that holds the keys is open: it keeps the focus it took as it opened, which the list doesn't take back (review F2 of 9bd4345). */
-export const dialogHoldsFocus = (s: OverlayState): boolean => OVERLAYS.some((o) => o.holds !== undefined && o.isOpen(s));
 
 /** The innermost overlay open, if any. */
 export const innermost = (s: OverlayState): Overlay | undefined => OVERLAYS.find((o) => o.isOpen(s));
@@ -67,3 +67,10 @@ export const typingOverlay = (s: OverlayState): Overlay | undefined => OVERLAYS.
 
 /** [CMD-28] Whether something that takes typed keys is open: a key or a Save queued before it opened was meant for it. */
 export const typingOverlayOpen = (s: OverlayState): boolean => typingOverlay(s) !== undefined;
+
+/**
+ * [CMD-32] R-266: something other than the list has the keys: an overlay that takes typing (a question or dialog,
+ * which keeps the focus it took as it opened; a picker; the row editor; the entry row) or the quick filter. The list
+ * takes the focus back when this lets go, as it does when it is shown again (App.vue's one watch).
+ */
+export const holdsFocus = (s: OverlayState): boolean => typingOverlayOpen(s) || !!s.quick;

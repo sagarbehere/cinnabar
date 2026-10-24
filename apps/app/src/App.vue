@@ -16,7 +16,7 @@ import { BUILD } from './build-info';
 import { versionText } from '@cinnabar/core/app-info';
 import type { AppUpdates } from './service-worker';
 import { browserEraseSignal, openStorage, syncAccount } from './storage';
-import { dialogHoldsFocus, OVERLAYS, typingOverlay } from './state/overlays';
+import { holdsFocus, OVERLAYS } from './state/overlays';
 import { createAppStore, type AppStore } from './store';
 import { watchToday } from './today';
 import { download } from './download';
@@ -58,8 +58,8 @@ const reload = () => location.reload();
 const focusList = async () => {
   await nextTick();
   const s = store.value;
-  if (s && dialogHoldsFocus(s.state)) return; // [UI-94]'s slider, opened from the palette
-  const shown = s?.shown.value;
+  if (!s || holdsFocus(s.state) || isTextField(document.activeElement)) return; // R-266: something else has the keys (a dialog, a picker, a field in a pane)
+  const shown = s.shown.value;
   if (shown === 'trash') trash.value?.focus(); // [CMD-32] its keys go to it
   else if (shown === 'list') list.value?.focus(); // [UI-83] not the list under the phone's views screen (R-253)
 };
@@ -142,26 +142,19 @@ onBeforeUnmount(() => {
 /** After the focus has settled: on `focusout` the next element doesn't have it yet. */
 const onFocusMoved = () => setTimeout(() => store.value?.focusMoved());
 
-// Back to the list when a picker, an inline edit or task entry ([CMD-27]) ends.
+// [CMD-32] [UI-83] R-262, R-266: the list or the Trash takes the keys whenever it is shown again, however (a key, a
+// control, a screen's ×, the phone's views screen giving way to a view's list: R-253's one fact, `shown`), whenever a
+// view opens, and whenever what had them lets go (a question or dialog, a picker, the row editor, task entry, the
+// quick filter: `holdsFocus`). A field that brought the list forward keeps the focus it takes (review F2 of 2c181e8).
 watch(
-  () => [store.value?.state.picker, store.value?.state.editingId, store.value?.state.viewId, store.value?.state.entry],
-  ([picker, editing, , entry]) => {
-    if (!picker && !editing && !entry && !isTextField(document.activeElement)) return focusList();
-    return undefined;
+  () => {
+    const s = store.value;
+    return s ? [s.shown.value, holdsFocus(s.state), s.state.viewId] : null;
   },
+  (now) => (now && !now[1] ? focusList() : undefined),
 );
-// [CMD-32] [UI-83] R-262: the list or the Trash takes the keys whenever it is shown again, however (a key, a control,
-// a screen's ×, the phone's views screen giving way to a view's list): R-253's one fact, `shown`.
-// A field that brought the list forward (the entry row, the quick filter, review F2 of 2c181e8) keeps the focus it takes.
-watch(() => store.value?.shown.value, async (shown) => {
-  const s = store.value;
-  if ((shown === 'list' || shown === 'trash') && s && !typingOverlay(s.state) && !s.state.quick) await focusList();
-});
 
-async function closeScreen() {
-  await store.value?.closeScreen(); // queued (ADR 127): the list takes the keys once it is back
-  await focusList();
-}
+const closeScreen = () => store.value?.closeScreen(); // queued (ADR 127): the list takes the keys once it is back
 
 // ---------------------------------------------------------------- dragging ([UI-18], [UI-19])
 
@@ -356,7 +349,7 @@ async function stopDrag(drop: boolean): Promise<void> {
       :double-click-ms="store.doubleClickMs"
       :drag="store.dragView.value?.list"
       @select="(id, mode) => store!.select(id, mode)"
-      @end-rename="store.endRename(), focusList()"
+      @end-rename="store.endRename()"
       @open="(id) => store!.openRow(id)"
       @range="(ids) => store!.rowsInView(ids)"
       @drag-start="startDrag"
@@ -429,8 +422,8 @@ async function stopDrag(drop: boolean): Promise<void> {
       { value: 'only-this', label: store.state.ask.only, key: 'O' },
       { value: 'all', label: store.state.ask.all, default: true },
     ]"
-    @choose="(v) => store!.answerAsk(v as 'all' | 'only-this').then(focusList)"
-    @cancel="store!.answerAsk(null).then(focusList)"
+    @choose="(v) => store!.answerAsk(v as 'all' | 'only-this')"
+    @cancel="store!.answerAsk(null)"
   />
   <!-- [UI-93] Before erasing this device's data (ADR 176), and [UI-79] before removing sync (ADR 145): Cancel has the focus. -->
   <ConfirmDialog v-if="store?.state.eraseAsk" v-bind="store.erase.question.value" @choose="store!.erase.actions.erase()" @cancel="store!.erase.actions.cancel()" />

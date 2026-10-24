@@ -140,7 +140,7 @@ test.describe('settings', () => {
     await expect(general.locator('.text-size')).toHaveText('18 px'); // only the innermost thing open closes ([CMD-28])
   });
 
-  test('[CMD-54] Text size… from the palette opens the panel over the list; End is the largest, and Enter is Done', async ({ app: page }) => {
+  test('[CMD-54] Text size… from the palette opens the panel over the list; End is the largest, and Enter is Done, the list taking the keys back', async ({ app: page }) => {
     await palette(page, 'Text size');
     const panel = page.getByRole('dialog', { name: 'Text size' });
     await expect(panel).toBeVisible();
@@ -149,6 +149,7 @@ test.describe('settings', () => {
     await page.keyboard.press('Enter');
     await expect(panel).toBeHidden();
     await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', '24px');
+    await expect(page.getByRole('tree')).toBeFocused(); // [CMD-32] the list has the keys again (R-266)
   });
 
   test('[PROP-03] [PROP-04] [PROP-19] your properties come first; built-in fields are locked; user properties can be created, edited and deleted', async ({ app: page }) => {

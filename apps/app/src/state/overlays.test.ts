@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { closeInnermost, keyTurn, type KeyTurnState } from '../escape';
-import { dialogHoldsFocus, OVERLAYS } from './overlays';
+import { holdsFocus, OVERLAYS } from './overlays';
 
 /** Nothing open over the list: the Inbox, one task selected. */
 const nothingOpen = (): KeyTurnState => ({
@@ -38,9 +38,11 @@ describe('the overlays over the list ([CMD-28], R-146)', () => {
     expect(OVERLAYS.filter((o) => o.holds === 'dialog').map((o) => o.name)).toEqual([]);
   });
 
-  it('[CMD-28] [UI-94] a dialog that holds the keys keeps the focus: the list takes it back only from the others (review F2 of 9bd4345)', () => {
-    for (const o of OVERLAYS) expect(dialogHoldsFocus(opened(o.name)), o.name).toBe(o.holds !== undefined);
-    expect(dialogHoldsFocus(nothingOpen())).toBe(false);
+  it('[CMD-32] [UI-94] whatever takes typing keeps the focus, every dialog that holds the keys among them, and so does the quick filter: the list takes it back from nothing else (R-266)', () => {
+    for (const o of OVERLAYS) expect(holdsFocus(opened(o.name)), o.name).toBe(o.takesTyped);
+    expect(OVERLAYS.filter((o) => o.holds !== undefined && !o.takesTyped).map((o) => o.name)).toEqual([]);
+    expect(holdsFocus({ ...nothingOpen(), quick: { text: '' } })).toBe(true);
+    expect(holdsFocus(nothingOpen())).toBe(false);
   });
 
   it('every overlay has an opener here', () => {
