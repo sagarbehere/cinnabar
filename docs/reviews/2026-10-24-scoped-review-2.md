@@ -35,7 +35,7 @@ This review covers d4ac2d6..c1cc701, 14 commits. They are ADR 184's second unit,
 - **Steps:** move the five to `.form-control` (their snapshots change only where the height differs today); give the slider a token; `smallTargets` at 13px on a task's screen and Settings then passes for these.
 - **Spec/ADR:** none.
 - **Guard:** a stylelint or signature rule that a `height` declaration in a rule matching `input`, `select` or `textarea` names a token (ADR 172 decision 4's length rule already counts the literals in `scripts/arch/baseline.json`, but the baseline lets them stay). Or B-70's runs on a task's screen and Settings, which would catch the class as drawn.
-- **Status:** fixed: each field takes `.form-control` and keeps its desktop height by its own `--field-h`; `--press-min` raises them, a list's items and the slider on the phone (D72).
+- **Status:** fixed: each field takes `.form-control` and keeps its desktop height by its own `--field-h`; `--press-min` raises them, a list's items and the slider on the phone (D72). With review F1 of 0c2b3e1: a property's value field on a task's screen (borderless, not a `.form-control`) has the same floor, and the phone test measures every field there at 13px; Settings' phone screens are B-70's.
 
 #### R-268 A dialog's title, its row of buttons and its left-hand button are written four times; 5ae7ee2 moved the dialogs' place to `.modal-dialog` but stopped there, and the panel added the fourth copy
 - **Severity:** debt.

@@ -139,3 +139,19 @@ test('@phone [UI-94] [UI-87] at 24px the views screen, a view’s list and a tas
   await expect(sidebar(page)).toBeVisible();
   expect(await fits(), 'the views screen').toBe(true);
 });
+
+// [UI-32] R-267: a task's screen's fields (the flag, a property's value, the notes) are a finger's height on the phone,
+// at the smallest text size too: `.form-control` and `--press-min` (review F1 of 0c2b3e1).
+test('@phone [UI-32] [UI-84] a task’s screen’s fields are at least 44px tall, at the smallest text size', async ({ app: page }) => {
+  await palette(page, 'Text size');
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Enter');
+  await row(page, 'Send invoice').tap();
+  await page.keyboard.press('Space');
+  const details = page.getByRole('complementary', { name: 'Task details' });
+  await expect(details).toBeVisible();
+  const fields = details.locator('select, input:not([type=checkbox], [type=radio], [type=range])');
+  await expect(fields.first()).toBeVisible();
+  const short = await fields.evaluateAll((els) => els.filter((el) => el.getBoundingClientRect().height > 0 && el.getBoundingClientRect().height < 44 - 0.5).map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join('.')} ${el.getBoundingClientRect().height}px`));
+  expect(short).toEqual([]);
+});
