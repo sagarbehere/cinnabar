@@ -1,4 +1,5 @@
-import { expect, test } from './support/fixtures';
+import { APP, expect, test } from './support/fixtures';
+import { queueIdle } from './support/queue';
 import { palette, quickAddField, quickAddSheet } from './support/entry';
 import { smallTargets } from './support/phone';
 import { row } from './support/rows';
@@ -118,4 +119,22 @@ test('@phone [UI-88] [UI-25] Add another’s toast shows in the sheet, its Undo 
   const toastBox = await page.getByRole('status', { name: 'Notifications' }).locator('.toast').boundingBox();
   const plusBox = await plus.boundingBox();
   expect(toastBox!.y + toastBox!.height).toBeLessThanOrEqual(plusBox!.y); // above the +, never over it
+});
+
+test('@phone [UI-72] [UI-88] a hold on a toast in the sheet ends when the sheet closes: 6 s later it goes (review F2 of a6e72ff)', async ({ page }) => {
+  await page.clock.install(); // the 6 s on Playwright's clock
+  await page.goto(APP);
+  await expect(page.getByRole('treeitem').first()).toBeVisible();
+  const sheet = quickAddSheet(page);
+  await page.getByRole('button', { name: 'New task' }).tap();
+  await page.keyboard.type('Buy milk');
+  await sheet.getByRole('button', { name: 'Add another' }).tap();
+  await sheet.getByRole('button', { name: 'Undo' }).focus(); // a hold: focus inside it
+  await queueIdle(page);
+  await page.goBack(); // the sheet closes and the toast moves to the page's bottom, with no leave event
+  await expect(sheet).toBeHidden();
+  const toast = page.getByRole('status', { name: 'Notifications' });
+  await expect(toast).toContainText('Buy milk');
+  await page.clock.runFor(6_000);
+  await expect(toast).toBeEmpty();
 });

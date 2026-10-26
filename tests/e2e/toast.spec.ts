@@ -42,6 +42,16 @@ test.describe('toasts', () => {
     await expect(row(page, 'Send invoice')).toHaveCount(0); // the toast's job saw the history had moved on
   });
 
+  test('[UI-72] a click on Undo leaves the focus where it was: the list keeps its keys', async ({ app: page }) => {
+    await row(page, 'Send invoice').click();
+    await page.keyboard.press('x'); // complete it from the keyboard: the list has the focus
+    const tree = page.getByRole('tree');
+    await expect(tree).toBeFocused();
+    await toast(page).getByRole('button', { name: 'Undo' }).click();
+    await expect(row(page, 'Send invoice')).toBeVisible();
+    await expect(tree).toBeFocused();
+  });
+
   test('[UI-72] the status region is there before any toast, so the first one is announced', async ({ app: page }) => {
     await expect(toast(page)).toHaveCount(1);
     await expect(toast(page)).toBeEmpty();
