@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keyboardInset, shownBox } from './keyboard-inset';
+import { followShown, keyboardInset, shownBox } from './keyboard-inset';
 
 describe('the on-screen keyboard’s inset', () => {
   it('[UI-88] is what of the layout viewport lies under the visual viewport’s bottom, the visual viewport scrolled or not', () => {
@@ -18,5 +18,40 @@ describe('[CMD-43] [UI-25] what is shown of the window (R-275)', () => {
     expect(shownBox(phone, { height: 508, offsetTop: 0 })).toEqual({ top: 0, bottom: 508, width: 390 });
     expect(shownBox(phone, { height: 508, offsetTop: 40 })).toEqual({ top: 40, bottom: 548, width: 390 }); // iOS scrolled the visual viewport to a field
     expect(shownBox({ clientWidth: 1265, clientHeight: 800 }, null)).toEqual({ top: 0, bottom: 800, width: 1265 }); // the document element's: less a scrollbar
+  });
+});
+
+describe('hearing that what is shown moved (R-286)', () => {
+  const fire = (on: EventTarget, type: string) => on.dispatchEvent(new Event(type));
+
+  it('[UI-88] [CMD-43] the visual viewport resizing or scrolling, and the window resizing or scrolling but what it ignores; the cleanup removes them all', () => {
+    const viewport = new EventTarget();
+    const win = new EventTarget();
+    let ignoring = false;
+    let moves = 0;
+    const stop = followShown(viewport, () => moves++, { win, ignore: () => ignoring });
+    for (const [on, type] of [[viewport, 'resize'], [viewport, 'scroll'], [win, 'resize'], [win, 'scroll']] as const) fire(on, type);
+    expect(moves).toBe(4);
+    ignoring = true; // the list's own scroll
+    fire(win, 'scroll');
+    expect(moves).toBe(4);
+    stop();
+    for (const [on, type] of [[viewport, 'resize'], [viewport, 'scroll'], [win, 'resize']] as const) fire(on, type);
+    ignoring = false;
+    fire(win, 'scroll');
+    expect(moves).toBe(4);
+  });
+
+  it('[UI-88] with no window given, the visual viewport alone; with no visual viewport, nothing but the window', () => {
+    const viewport = new EventTarget();
+    const win = new EventTarget();
+    let moves = 0;
+    followShown(viewport, () => moves++);
+    fire(win, 'resize');
+    fire(viewport, 'resize');
+    expect(moves).toBe(1);
+    followShown(null, () => moves++, { win, ignore: () => false });
+    fire(win, 'resize');
+    expect(moves).toBe(2);
   });
 });

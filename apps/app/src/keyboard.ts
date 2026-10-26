@@ -1,8 +1,8 @@
 // [UI-88] The on-screen keyboard's height while it is up (`keyboardInset`), kept on the root as `--keyboard-inset`, so a
 // sheet on the phone sits above it (`packages/ui/src/styles/app.css`).
-import { keyboardInset } from '@cinnabar/ui/logic';
+import { followShown, keyboardInset, type Listened } from '@cinnabar/ui/logic';
 
-type Viewport = Pick<VisualViewport, 'height' | 'offsetTop'> & { addEventListener: (type: 'resize' | 'scroll', listener: () => void) => void };
+type Viewport = Pick<VisualViewport, 'height' | 'offsetTop'> & Listened;
 type Root = Pick<HTMLElement, 'clientHeight'> & { style: Pick<CSSStyleDeclaration, 'setProperty'> };
 
 /**
@@ -12,7 +12,6 @@ type Root = Pick<HTMLElement, 'clientHeight'> & { style: Pick<CSSStyleDeclaratio
 export function followKeyboard(viewport: Viewport | null, root: Root): void {
   if (!viewport) return;
   const set = () => root.style.setProperty('--keyboard-inset', `${keyboardInset(root.clientHeight, viewport)}px`);
-  viewport.addEventListener('resize', set);
-  viewport.addEventListener('scroll', set);
+  followShown(viewport, set); // for the page's life
   set();
 }

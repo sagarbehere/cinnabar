@@ -8,7 +8,7 @@ import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, pars
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue';
 import { clearOf, completionAt, followKept, quickSummary, rowEditOf, rowEditTitle, type CompletionList, type CompletionRow, type KeptPart, type OwnTint, type RowOwn } from '../logic/quick-entry';
 import { bindKeys, chooseKeys, everyKey, firstOf, useFieldKeys } from '../logic/keymap';
-import { shownBox } from '../logic/keyboard-inset';
+import { followShown, shownBox } from '../logic/keyboard-inset';
 import { LIST_MAX_HEIGHT, listPlacement } from '../logic/list-placement';
 import QuickEntrySummary from './QuickEntrySummary.vue';
 import QuickEntryText from './QuickEntryText.vue';
@@ -171,19 +171,8 @@ const listPos = ref({ left: 0, top: 0, maxHeight: LIST_MAX_HEIGHT });
 const viewportMoved = ref(0);
 watch(() => completion.value !== null, (open, _, onCleanup) => {
   if (!open) return;
-  const moved = () => viewportMoved.value++;
-  const scrolled = (e: Event) => void (listEl.value?.contains(e.target as Node) || moved());
-  const shown = window.visualViewport;
-  shown?.addEventListener('resize', moved);
-  shown?.addEventListener('scroll', moved);
-  window.addEventListener('resize', moved);
-  window.addEventListener('scroll', scrolled, true); // capturing: a scroll doesn't bubble
-  onCleanup(() => {
-    shown?.removeEventListener('resize', moved);
-    shown?.removeEventListener('scroll', moved);
-    window.removeEventListener('resize', moved);
-    window.removeEventListener('scroll', scrolled, true);
-  });
+  const ignore = (target: EventTarget | null) => !!listEl.value?.contains(target as Node); // the list's own scroll
+  onCleanup(followShown(window.visualViewport, () => viewportMoved.value++, { win: window, ignore }));
 }, { immediate: true });
 /** Under the word being completed; above the row when there's more room there (`listPlacement`). */
 watch([completion, scroll, viewportMoved], async () => {
