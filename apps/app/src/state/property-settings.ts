@@ -21,6 +21,8 @@ interface PropertySettingsDeps extends SectionDeps {
   enqueue: (job: () => Promise<void>, name: string) => Promise<void>;
   settings: PropertySettingsState;
   schema: () => Schema | null;
+  /** [UI-87] The cursor chose another property by itself: the shown one went (`settings-panel.ts`). */
+  shownItemGone: () => void;
 }
 
 /** The selected property's key, if it is still there. */
@@ -55,6 +57,7 @@ export function propertySettings(d: PropertySettingsDeps) {
       const p = schema && id !== null ? findProperty(schema, id, { flagged: true, hidden: false }) : undefined;
       if (p) await select(p.id);
       else Object.assign(s, { selectedProperty: null, usage: null, preview: null });
+      d.shownItemGone();
     },
   });
 

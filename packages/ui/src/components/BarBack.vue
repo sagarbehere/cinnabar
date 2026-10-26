@@ -6,11 +6,11 @@ import CommandButton from './CommandButton.vue';
 
 defineProps<{
   command: BareCommandId;
-  /** Its name for a screen reader, when its words are a glyph alone ("‹": "Back"). */
-  label?: string | undefined;
+  /** Its words are a glyph alone ("‹"): its name for a screen reader is its command's title (Q77, review F2 of 8e79ece). */
+  icon?: boolean | undefined;
 }>();
 </script>
 
 <template>
-  <CommandButton :command="command" class="bar-button bare-button" :aria-label="label"><slot /></CommandButton>
+  <CommandButton :command="command" class="bar-button bare-button" :icon="icon"><slot /></CommandButton>
 </template>

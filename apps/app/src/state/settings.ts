@@ -7,6 +7,7 @@ import { INHERITABLE_FIELDS } from '@cinnabar/filter';
 import { viewSummary, type EditableProperty, type SettingsSection, type SettingsView, type SettingsViewGroup } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
 import { propertySettings } from './property-settings';
+import { shownItemGone } from './settings-panel';
 import type { SectionDeps } from '../runner';
 import type { AppState } from './app-state';
 import type { OnRefresh } from './loading';
@@ -47,7 +48,10 @@ function viewsPanel(d: SettingsDeps) {
     ];
   });
   /** [UI-74] The selected view. */
-  const cursor = d.listCursor({ items: () => settingsViews.value.flatMap((g) => g.views.map((v) => v.id)), selected: () => state.settings.selectedViewId, choose: (id) => (state.settings.selectedViewId = id) });
+  const cursor = d.listCursor({ items: () => settingsViews.value.flatMap((g) => g.views.map((v) => v.id)), selected: () => state.settings.selectedViewId, choose: (id) => {
+    state.settings.selectedViewId = id;
+    shownItemGone(state);
+  } });
   // ADR 164: its New view, Edit view… and the pin switch run their commands (`view.new`, `view.edit`, `view.pin`/`view.unpin`).
   return { settingsViews, cursor };
 }
@@ -65,7 +69,7 @@ function propertiesPanel(d: SettingsDeps) {
   });
   /** Which built-in fields are inherited. */
   const builtinInherited = computed(() => Object.fromEntries(INHERITABLE_FIELDS.map((f) => [f, d.schema()?.inherited.includes(f) ?? false])));
-  const panel = propertySettings({ ...d, settings: d.state.settings });
+  const panel = propertySettings({ ...d, settings: d.state.settings, shownItemGone: () => shownItemGone(d.state) });
   return { editableProperties, builtinInherited, panel };
 }
 

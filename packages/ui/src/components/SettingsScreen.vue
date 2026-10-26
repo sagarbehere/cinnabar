@@ -132,7 +132,7 @@ function onTheme(e: Event) {
 <template>
   <div class="settings" role="region" aria-label="Settings">
     <header v-if="phoneScreen" class="phone-top">
-      <BarBack v-if="phoneScreen === 'sections'" command="app.back" label="Back">‹</BarBack>
+      <BarBack v-if="phoneScreen === 'sections'" command="app.back" icon>‹</BarBack>
       <BarBack v-else command="app.back">‹ {{ phoneScreen === 'panel' ? sectionName : 'Settings' }}</BarBack>
       <h1 v-if="phoneScreen !== 'panel'" class="title screen-title">{{ phoneScreen === 'sections' ? 'Settings' : sectionName }}</h1>
     </header>

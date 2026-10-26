@@ -6,7 +6,7 @@ import { createTestStore, memoryHistory } from './testing';
 async function backStore(o: { phone?: boolean; depth?: number } = {}) {
   const history = memoryHistory();
   for (let d = 1; d <= (o.depth ?? 0); d++) history.host.push(d); // entries a reload kept
-  const { store } = await createTestStore({ arrangement: { phone: () => o.phone ?? true, follow: () => undefined }, history: history.host });
+  const { store, core } = await createTestStore({ arrangement: { phone: () => o.phone ?? true, follow: () => undefined }, history: history.host });
   /** Lets the browser answer, the queue run what it posted, and the entries follow, as many turns as that takes. */
   const settle = async () => {
     for (let i = 0; i < 10; i++) {
@@ -15,7 +15,7 @@ async function backStore(o: { phone?: boolean; depth?: number } = {}) {
     }
   };
   await settle();
-  return { store, history, settle };
+  return { store, core, history, settle };
 }
 
 describe('Back on the phone (ADR 172 decision 3)', () => {
@@ -133,6 +133,27 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     history.back();
     await settle();
     expect([store.state.screen, history.depth()]).toEqual(['list', 1]);
+  });
+
+  it('[UI-87] an item shown as a screen that goes takes it back to its list; a tag renamed keeps it (review F1 of 8e79ece)', async () => {
+    const { store, core, history, settle } = await backStore();
+    await core.task({ title: 'Call the bank', tags: ['calls'] });
+    await store.openSettings('views');
+    await settle();
+    const view = store.state.views[1]!.id;
+    store.settings.selectView(view);
+    await settle();
+    expect([store.state.settings.phoneScreen, history.depth()]).toEqual(['panel', 4]);
+    await store.runControl('view.delete', { view }); // its Delete…
+    await settle();
+    expect([store.state.settings.selectedViewId === view, store.state.settings.phoneScreen, history.depth()]).toEqual([false, 'section', 3]);
+    await store.openSettings('tags');
+    await settle();
+    store.settings.tagActions.select('calls');
+    await settle();
+    await store.settings.tagActions.rename('calls', 'phone', false);
+    await settle();
+    expect([store.state.settings.selectedTag, store.state.settings.phoneScreen]).toEqual(['phone', 'panel']);
   });
 
   it('[UI-87] Esc closes Settings whole from any of its screens, as on the desktop; a property just made opens its panel (D74)', async () => {

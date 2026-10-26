@@ -235,7 +235,8 @@ export async function createAppStore(o: AppOptions) {
     showViews, back: goBack, // [UI-83] [UI-87]
   });
   const device = deviceActions(o, { label: async (label) => void (state.settings.device = await renameDevice(o.localState, core, label)), sync: sync.device, erase: erase.device, keep: keeping.ask, updates: updates.device });
-  connect({ ui: uiFor, device, propertyCreated: settings.propertyCreated, settingsList: () => settings.cursors[state.settings.section] !== undefined, quickFocus, followCreated });
+  // [UI-74] ↑ ↓ reach a Settings list; [UI-87] on the phone only on the list's own screen (review F3 of 8e79ece)
+  connect({ ui: uiFor, device, propertyCreated: settings.propertyCreated, settingsList: () => settings.cursors[state.settings.section] !== undefined && (!state.phone || state.settings.phoneScreen === 'section'), quickFocus, followCreated });
 
   // ---------------------------------------------------------------- start-up: the queue's first job (ADR 159 decision 4)
 

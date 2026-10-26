@@ -6,6 +6,8 @@ import { tagUsage, viewsMentioningTag, type TagUsage } from '@cinnabar/core';
 import { normalizeTag } from '@cinnabar/filter';
 import type { SectionDeps } from '../runner';
 import type { OnRefresh } from './loading';
+import { shownItemGone } from './settings-panel';
+import type { SettingsPhoneScreen } from '@cinnabar/ui/logic';
 
 /** What tells whether tags are shown: the entry row, the row editor, a picker, the open screen. */
 export interface TagsShownState {
@@ -18,7 +20,8 @@ export interface TagsShownState {
 
 interface TagListState extends TagsShownState {
   tags: TagUsage[];
-  settings: { section: string; selectedTag: string | null; tagViews: string[]; tagError: string | null };
+  phone: boolean;
+  settings: { section: string; selectedTag: string | null; tagViews: string[]; tagError: string | null; phoneScreen: SettingsPhoneScreen };
 }
 
 /** What the tag list reads from the store, and the entry points Settings → Tags runs through (ADR 053). */
@@ -36,8 +39,13 @@ export const showsTags = (s: TagsShownState) =>
 
 export function tagList(d: TagListDeps) {
   const s = d.state.settings;
+  /** [UI-87] A rename runs: its old name goes, but the tag is the one renamed, whose panel stays on the phone. */
+  let renaming = false;
   /** [UI-74] The selected tag: kept while it exists, else the one that took its place. */
-  const cursor = d.listCursor({ items: () => d.state.tags.map((t) => t.tag), selected: () => s.selectedTag, choose: (tag) => Object.assign(s, { selectedTag: tag, tagError: null }) });
+  const cursor = d.listCursor({ items: () => d.state.tags.map((t) => t.tag), selected: () => s.selectedTag, choose: (tag) => {
+    Object.assign(s, { selectedTag: tag, tagError: null });
+    if (!renaming) shownItemGone(d.state);
+  } });
   /** [UI-65] Settles Settings → Tags on the tag list, and loads the views that mention the selected tag. */
   async function settle() {
     await cursor.settle();
@@ -63,8 +71,16 @@ export function tagList(d: TagListDeps) {
       await settle();
     }, 'Select a tag'),
     rename: async (from: string, to: string, merge: boolean) => {
+      d.post(() => void (renaming = true), 'Rename a tag'); // the job just before the rename's: nothing comes between
       await d.runThen('tag.rename', { from, to, merge }, {
-        field: (problem) => (s.tagError = problem), after: () => (s.selectedTag = normalizeTag(to)), always: () => settle(),
+        field: (problem) => (s.tagError = problem), after: () => (s.selectedTag = normalizeTag(to)),
+        always: async () => {
+          try {
+            await settle();
+          } finally {
+            renaming = false;
+          }
+        },
       });
     },
   };
