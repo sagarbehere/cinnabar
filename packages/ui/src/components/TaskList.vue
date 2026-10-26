@@ -250,8 +250,11 @@ const entryTask = () => entryTaskOf(entryParsed.value, entryText.value);
 const sheet = ref<InstanceType<typeof QuickAddSheet>>();
 /** Where the entry is drawn: the sheet on the phone, else its row in the list. */
 const entryBox = () => sheet.value?.el() ?? tree.value?.querySelector('.entry');
+/** The entry's field, in its row or the sheet (one at a time): asked for the focus, not found by its markup (review F1 of cfab4ba). */
+const entryField = shallowRef<{ focus: () => void } | null>(null);
+const keepEntryField = (field: unknown) => void (entryField.value = field as { focus: () => void } | null);
 /** Gives the entry's text the focus, wherever it is drawn. */
-const focusEntry = () => entryBox()?.querySelector<HTMLInputElement>('.entry-input')?.focus();
+const focusEntry = () => entryField.value?.focus();
 /** Keep the entry row focused and in view as it moves (after each new task, Tab, Shift+Tab). */
 watch(
   () => (props.entry ? `${props.entry.anchorKey}|${props.entry.depth}|${props.rows.length}` : null),
@@ -361,6 +364,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
           <span class="entry-gutter" />
           <span class="entry-circle" aria-hidden="true" />
           <EntryField
+            :ref="keepEntryField"
             v-model="entryText"
             :placeholder="entry?.placeholder"
             :label="`${entry?.placeholder ?? 'New task'} title`"
@@ -410,7 +414,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
     <slot name="after" />
     <!-- [UI-25] On the phone the entry is this sheet: the entry row's text, keys and ending, with Add and Add another -->
     <QuickAddSheet v-if="phone && entry" ref="sheet" :title="entry.placeholder" :can-add="entryTask() !== null" @add="submitEntry">
-      <EntryField v-model="entryText" :placeholder="entry.placeholder" :label="`${entry.placeholder} title`" v-bind="quick" touch @parsed="onParsed" />
+      <EntryField :ref="keepEntryField" v-model="entryText" :placeholder="entry.placeholder" :label="`${entry.placeholder} title`" v-bind="quick" touch @parsed="onParsed" />
     </QuickAddSheet>
   </div>
 </template>
