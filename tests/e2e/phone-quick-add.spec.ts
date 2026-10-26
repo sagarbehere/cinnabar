@@ -1,0 +1,73 @@
+import { expect, test } from './support/fixtures';
+import { palette, quickAddField, quickAddSheet } from './support/entry';
+import { smallTargets } from './support/phone';
+import { row } from './support/rows';
+
+// [UI-25] ADR 172, D75: on the phone the entry row is a sheet, opened by the floating +, by N and by New subtask. Its
+// text, keys and placement are the entry row's ([CMD-27]–[CMD-43]), tested there; this proves the sheet's own parts.
+
+test('@phone [UI-25] the floating + opens the sheet: a tap in the text places the caret, each part has its own Keep as text, Add another stays open and Add closes', async ({ app: page }) => {
+  const sheet = quickAddSheet(page);
+  const field = quickAddField(page);
+  await page.getByRole('button', { name: 'New task' }).last().tap(); // the floating +, named by its command
+  await expect(sheet).toBeVisible();
+  await expect(field).toBeFocused();
+  const add = sheet.getByRole('button', { name: 'Add', exact: true });
+  const another = sheet.getByRole('button', { name: 'Add another' });
+  await expect(add).toBeDisabled();
+  await page.keyboard.type('#calls');
+  await expect(sheet.getByText('Needs a title')).toBeVisible(); // [CMD-36] nothing left for a title: neither creates
+  await expect(add).toBeDisabled();
+  await field.fill('');
+  await page.keyboard.type('Call mum tomorrow #calls');
+  await field.tap(); // OQ-26 (a): the caret, not "keep as text"
+  await expect(sheet.getByRole('button', { name: 'Keep “tomorrow” as text' })).toBeVisible();
+  await sheet.getByRole('button', { name: 'Keep “tomorrow” as text' }).tap();
+  await expect(sheet.getByText('“tomorrow” kept as text')).toBeVisible();
+  await expect(field).toBeFocused(); // the keyboard stays up
+  await another.tap();
+  await expect(field).toHaveValue('');
+  await expect(field).toBeFocused();
+  await page.keyboard.type('Buy milk');
+  await add.tap();
+  await expect(sheet).toBeHidden();
+  await expect(row(page, 'Call mum tomorrow')).toBeVisible();
+  await expect(row(page, 'Buy milk')).toBeVisible();
+});
+
+test('@phone [UI-25] [UI-87] New subtask on a task’s screen opens the same sheet; Back closes it, creating nothing', async ({ app: page }) => {
+  const details = page.getByRole('complementary', { name: 'Task details' });
+  await row(page, 'Send invoice').tap();
+  await page.keyboard.press('Space');
+  await details.getByRole('button', { name: 'Task actions' }).tap();
+  await page.getByRole('menuitem', { name: /New subtask/ }).tap();
+  const sheet = quickAddSheet(page);
+  await expect(sheet).toHaveAccessibleName('New subtask');
+  await page.keyboard.type('Attach the receipt');
+  await page.goBack(); // iOS's edge swipe: Esc's, which keeps nothing typed ([CMD-27])
+  await expect(sheet).toBeHidden();
+  await expect(details).toBeVisible(); // the sheet alone
+  await page.goBack();
+  await expect(row(page, 'Attach the receipt')).toHaveCount(0);
+  await page.keyboard.press('n'); // N from the list: the sheet too, beside the selected task
+  await expect(sheet).toBeVisible();
+  await page.keyboard.type('Water the plants');
+  await page.keyboard.press('Enter'); // the keyboard's return: Add
+  await expect(sheet).toBeHidden();
+  await expect(row(page, 'Water the plants')).toBeVisible();
+});
+
+// [UI-32] [UI-94] B-70: the sheet's controls a finger's size, at the smallest text size and the largest.
+for (const size of [13, 24]) test(`@phone [UI-25] [UI-32] [UI-94] the sheet’s controls are a finger’s size, the floating + too, at ${size}px`, async ({ app: page }) => {
+  await palette(page, 'Text size');
+  await page.keyboard.press(size === 13 ? 'Home' : 'End');
+  await page.keyboard.press('Enter');
+  await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', `${size}px`);
+  const plus = page.getByRole('button', { name: 'New task' }).last();
+  const box = await plus.boundingBox();
+  expect([box?.width, box?.height]).toEqual([56, 56]);
+  await plus.tap();
+  await page.keyboard.type('Call mum tomorrow #calls');
+  await expect(quickAddSheet(page).getByRole('button', { name: /^Keep/ })).toHaveCount(2);
+  expect(await smallTargets(page, { within: '[role=dialog]', scroll: true })).toEqual({ small: [], unjudged: [] });
+});

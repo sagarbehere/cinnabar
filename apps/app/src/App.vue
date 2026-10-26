@@ -359,6 +359,7 @@ async function stopDrag(drop: boolean): Promise<void> {
       :menu="store.contextMenu.value"
       :hide-cursor="!store.state.showCursor"
       @pointer="store.cursorShown(false)"
+      :phone="store.state.phone"
       :entry="store.entryRow.value"
       :quick="store.quickEntry.value"
       @entry-submit="(title, values) => store!.entry.submit(title, values)"
@@ -370,6 +371,8 @@ async function stopDrag(drop: boolean): Promise<void> {
     >
       <template #after>
         <CommandButton v-slot="{ label }" command="task.new" class="new-task"><Icon name="plus" :size="16" />{{ label }}</CommandButton>
+        <!-- [UI-25] [UI-24] the phone's floating +: the quick-add sheet -->
+        <CommandButton v-if="store.state.phone" command="task.new" icon class="float-add"><Icon name="plus" :size="24" :stroke="2" /></CommandButton>
         <!-- [UI-23] ADR 139 decision 5: while the account holds no tasks and this device doesn't sync. -->
         <JoinHint v-if="!store.state.sync.holdsTasks && !store.state.sync.relay" />
       </template>
@@ -498,6 +501,25 @@ async function stopDrag(drop: boolean): Promise<void> {
   background: var(--red);
   color: var(--bg);
   font-size: var(--text-note);
+}
+
+/* [UI-25] At the bottom right, above the home indicator and the keyboard (`--screen-bottom`, [UI-88]) */
+.float-add {
+  position: fixed;
+  right: calc(16px + var(--safe-right));
+  bottom: calc(16px + var(--screen-bottom));
+  z-index: var(--layer-float);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--fab-size);
+  height: var(--fab-size);
+  border: 0;
+  border-radius: 50%;
+  background: var(--acc);
+  color: var(--pane);
+  box-shadow: var(--shadow-callout);
+  cursor: pointer;
 }
 
 .new-task {

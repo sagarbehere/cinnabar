@@ -30,6 +30,22 @@ export interface ListPlacement {
   maxHeight: number;
 }
 
+/** What the window has of the visual viewport (`window.visualViewport`; absent in older browsers). */
+interface ShownWindow {
+  innerWidth: number;
+  innerHeight: number;
+  visualViewport?: { height: number; offsetTop: number } | null;
+}
+
+/**
+ * [CMD-43] [UI-25] The room the list has, in window coordinates: down to the visual viewport's bottom, which on the
+ * iPhone is the on-screen keyboard's top while it is up (the layout viewport, `innerHeight`, ignores it; B-71).
+ */
+export const shownViewport = (w: ShownWindow): ListPlacementInput['viewport'] => ({
+  width: w.innerWidth,
+  height: w.visualViewport ? Math.min(w.innerHeight, w.visualViewport.offsetTop + w.visualViewport.height) : w.innerHeight,
+});
+
 /** The list's position and tallest, in window coordinates. */
 export function listPlacement({ anchorLeft, row, viewport, contentHeight }: ListPlacementInput): ListPlacement {
   const left = Math.max(LIST_EDGE_MARGIN, Math.min(anchorLeft, viewport.width - LIST_RIGHT_ROOM));

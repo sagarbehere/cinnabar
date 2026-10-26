@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { LIST_MAX_HEIGHT, LIST_RIGHT_ROOM, listPlacement } from './list-placement';
+import { LIST_MAX_HEIGHT, LIST_RIGHT_ROOM, listPlacement, shownViewport } from './list-placement';
 
 const viewport = { width: 1200, height: 800 };
 /** A row near the top of the window, and one near its foot. */
@@ -58,5 +58,16 @@ describe('[UI-68] where the completion list goes', () => {
     expect(Number(widest?.[1]) + 10).toBe(LIST_RIGHT_ROOM);
     const list = readFileSync(new URL('../components/EntryField.vue', import.meta.url), 'utf8');
     expect(list).toMatch(/\.qe-list \{[^}]*max-width: var\(--completion-max-width\);/);
+  });
+});
+
+describe('[CMD-43] [UI-25] the room the completion list has (B-71)', () => {
+  it('ends at the on-screen keyboard: the visual viewport’s bottom, the window’s without one', () => {
+    expect(shownViewport({ innerWidth: 390, innerHeight: 844, visualViewport: { height: 508, offsetTop: 0 } })).toEqual({ width: 390, height: 508 });
+    expect(shownViewport({ innerWidth: 390, innerHeight: 844, visualViewport: { height: 508, offsetTop: 40 } })).toEqual({ width: 390, height: 548 }); // scrolled within the page
+    expect(shownViewport({ innerWidth: 1280, innerHeight: 800, visualViewport: null })).toEqual({ width: 1280, height: 800 });
+    // a field near the keyboard: the list goes above it rather than behind the keyboard
+    const viewport = shownViewport({ innerWidth: 390, innerHeight: 844, visualViewport: { height: 508, offsetTop: 0 } });
+    expect(listPlacement({ anchorLeft: 20, row: { top: 440, bottom: 480 }, viewport, contentHeight: 200 }).top).toBeLessThan(440);
   });
 });

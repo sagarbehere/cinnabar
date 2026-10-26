@@ -8,7 +8,7 @@ import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, pars
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue';
 import { clearOf, completionAt, followKept, quickSummary, rowEditOf, rowEditTitle, type CompletionList, type CompletionRow, type KeptPart, type OwnTint, type RowOwn } from '../logic/quick-entry';
 import { bindKeys, chooseKeys, everyKey, firstOf, useFieldKeys } from '../logic/keymap';
-import { LIST_MAX_HEIGHT, listPlacement } from '../logic/list-placement';
+import { LIST_MAX_HEIGHT, listPlacement, shownViewport } from '../logic/list-placement';
 import QuickEntrySummary from './QuickEntrySummary.vue';
 import QuickEntryText from './QuickEntryText.vue';
 
@@ -29,6 +29,11 @@ const props = defineProps<{
   saved?: string | undefined;
   /** [UI-70] Editing a task: its own values, and their tints shown after the text (read once, when the field opens). */
   own?: RowOwn | undefined;
+  /**
+   * [UI-25] OQ-26 (a): the phone's quick-add sheet. A tap in the text only places the caret, a recognised part
+   * included; each part has its own *Keep as text* under the summary line instead.
+   */
+  touch?: boolean | undefined;
 }>();
 const emit = defineEmits<{
   'update:modelValue': [text: string];
@@ -135,6 +140,13 @@ function keepAsText(span: { start: number; end: number }) {
   literal.value = [...literal.value, { start: span.start, end: span.end, text: props.modelValue.slice(span.start, span.end) }];
   fresh = null;
 }
+/** [UI-25] *Keep as text* pressed: the focus goes back to the text, so the keyboard stays up. */
+function keepTapped(span: { start: number; end: number }) {
+  keepAsText(span);
+  input.value?.focus();
+}
+/** [UI-25] On touch, the parts read now, each with its own *Keep as text*. */
+const keepable = computed(() => (props.touch ? parsed.value.spans.filter((s) => s.counts).map((s) => ({ ...s, text: props.modelValue.slice(s.start, s.end) })) : []));
 
 // ---------------------------------------------------------------- completion ([CMD-43])
 
@@ -161,7 +173,7 @@ watch([completion, scroll], async () => {
   listPos.value = listPlacement({
     anchorLeft: anchor.getBoundingClientRect().left,
     row,
-    viewport: { width: window.innerWidth, height: window.innerHeight },
+    viewport: shownViewport(window), // B-71: above the on-screen keyboard
     contentHeight: listEl.value?.scrollHeight,
   });
 }, { flush: 'post' });
@@ -268,7 +280,7 @@ function tintAt(e: MouseEvent) {
 const hovering = ref(false);
 function onClick(e: MouseEvent) {
   syncCaret();
-  const span = tintAt(e);
+  const span = props.touch ? null : tintAt(e); // [UI-25] on touch, a tap places the caret alone
   if (span) keepAsText(span);
 }
 
@@ -307,7 +319,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
         @click="onClick"
         @select="syncCaret"
         @scroll="syncCaret"
-        @mousemove="hovering = tintAt($event) !== null"
+        @mousemove="hovering = !touch && tintAt($event) !== null"
         @mouseleave="hovering = false"
         @blur="ownAt = -1"
       />
@@ -327,6 +339,9 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
       <span v-if="editing" class="visually-hidden" aria-live="polite">{{ ownAnnouncement }}</span>
 </div>
     <QuickEntrySummary v-if="summary" :id="summaryId" :summary="summary" :editing="editing" />
+    <div v-if="keepable.length" class="qe-keep">
+      <button v-for="s in keepable" :key="s.start" type="button" class="button button-small" @click="keepTapped(s)">Keep “{{ s.text }}” as text</button>
+    </div>
     <Teleport to="body">
       <div
         v-if="completion"
@@ -358,6 +373,13 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
 </template>
 
 <style scoped>
+.qe-keep {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 4px 6px;
+}
+
 .qe {
   flex: 1;
   min-width: 0;

@@ -20,6 +20,10 @@ export const ENTRY_ROW_NAME = '^New (sub)?task title$';
 /** [CMD-27] The entry row for new tasks, by role and name (R-106); none while it is closed. */
 export const entryRow = (page: Page) => page.getByRole('tree').getByRole('combobox', { name: new RegExp(ENTRY_ROW_NAME) });
 
+/** [UI-25] The phone's quick-add sheet, and its field (the entry row's). */
+export const quickAddSheet = (page: Page) => page.getByRole('dialog', { name: /^New (sub)?task$/ });
+export const quickAddField = (page: Page) => quickAddSheet(page).getByRole('combobox', { name: new RegExp(ENTRY_ROW_NAME) });
+
 /** [CMD-27] The entry row for new tasks, once it's open and focused. */
 export async function entryOpen(page: Page) {
   const input = entryRow(page);

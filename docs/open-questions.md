@@ -215,3 +215,9 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 - Status: answered by the owner (2026-10-23, in conversation): (a). On touch, a tap in the sheet's text only places the caret; each recognised part in the summary line has its own *Keep as text*. Written into [UI-25].
 - Question: on the desktop a click on a recognised part of the entry row's text (a tint) keeps it as text ([CMD-41]: "Click to keep as text"). On a phone a tap is also how the caret is placed, so a tap to fix a typo inside `tomorrow` would turn the date into title text. Options: (a) on touch, a tap only places the caret, and keeping a part as text is a button in the sheet's summary line for each recognised part; (b) a tap keeps it as text, as on the desktop, and the caret is placed by iOS's own press-and-drag; (c) a long-press on the part keeps it as text. Recommended: (a): a tap means one thing in a text field, and the summary line already lists each part.
+
+## OQ-27 Touch on the iPad's desktop arrangement
+
+- Status: answered by the owner (2026-10-26, in conversation): yes, a unit for it.
+- Raised: 2026-10-26. ADR 172 gives every iPad (at least 744 by 1024) the desktop arrangement, and the phone's press sizes ([UI-32]: `--press-min`, `--control-h…`) and its long-press menus ([UI-83]) follow the phone's arrangement, not the pointer. So on an iPad a finger meets the desktop's 32px controls, and right-click, hover and double-click are the mouse's. A window narrower than 600px (Split View, Slide Over) is the phone's arrangement already.
+- Resolution: one unit after ADR 172's remaining phone screens, before the mid-phase review: the touch sizes and long-press follow a coarse main pointer (`pointer: coarse`) in either arrangement, an amendment to ADR 172, and a check on the owner's iPad, the iPad mini upright (744px) included. An iPad arrangement of its own only if that check finds the desktop's too cramped.

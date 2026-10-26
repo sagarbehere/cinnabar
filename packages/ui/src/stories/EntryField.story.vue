@@ -27,5 +27,9 @@ const today = '2026-09-30';
     <Variant title="plain title">
       <ThemePair width="760px"><EntryField model-value="Buy milk" label="New task title" :properties="properties" :tags="[]" :today="today" :week-start="1" /></ThemePair>
     </Variant>
+    <!-- [UI-25] OQ-26 (a): the quick-add sheet's field, each recognised part with its own Keep as text -->
+    <Variant title="on touch, 390px wide">
+      <ThemePair width="390px"><EntryField model-value="Call mum tomorrow #calls" label="New task title" :properties="properties" :tags="['calls']" :today="today" :week-start="1" touch /></ThemePair>
+    </Variant>
   </Story>
 </template>

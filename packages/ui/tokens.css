@@ -58,6 +58,7 @@
   --field-h: 32px; /* a select or a text box in a form (`.form-control`); a field that is shorter or taller says its own */
   --heading-h: 52px; /* a group's heading in the task list (TaskList's virtualizer reads it too) */
   --sidebar-w: 248px; /* [UI-03] */
+  --fab-size: 56px; /* [UI-25] the phone's floating +, the mock's */
   --hit-min: 44px; /* [UI-32] the least a finger presses, on the phone: a control's press area, if not its drawing */
   --row-h-phone: max(round(46px * var(--title-scale), 1px), var(--hit-min)); /* [UI-24] a row on the phone; [UI-32] never under a finger's press (R-259) */
   --indent-phone: round(16px * var(--title-scale), 1px); /* [UI-24] a level on the phone: depth 8 at the desktop's 28px would take 224px of a 390px screen (ADR 172) */
@@ -141,6 +142,7 @@
   --ring-cutout: 0 0 0 2px var(--side); /* a badge cut out of its icon */
 
   /* The stacking order, lowest first, in [CMD-28]'s order (ADR 132): a modal holds every key, so it is above a toast. */
+  --layer-float: 5; /* [UI-25] the phone's floating +, over the list, under a menu and the toasts */
   --layer-popover: 10; /* a right-click menu, the completion list, the combobox's popover */
   --layer-toast: 20;
   --layer-overlay: 30; /* a modal's backdrop: the question, a picker */

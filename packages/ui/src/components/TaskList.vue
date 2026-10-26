@@ -3,7 +3,7 @@
 // points aria-activedescendant at the active row; keys are handled by the command registry.
 import type { BareCommandId } from '@cinnabar/core';
 import { useVirtualizer } from '@tanstack/vue-virtual';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
 import { domIdOfKey, taskOfKey, tasksInView, type EntryRow, type ListRow, type RowData } from '../logic/rows';
 import { createClickIntent } from '../logic/click-intent';
 import { usePressOutside } from '../logic/press-outside';
@@ -15,6 +15,7 @@ import { entryTaskOf, type QuickContext, type RowOwn } from '../logic/quick-entr
 import { ENTRY_ROW_KEYS, type Changed, type QuickEntry, type QuickValues, type RowEdit } from '@cinnabar/core';
 import ContextMenu from './ContextMenu.vue';
 import EntryField from './EntryField.vue';
+import QuickAddSheet from './QuickAddSheet.vue';
 import TaskRow from './TaskRow.vue';
 
 const keyText = useKeyText(); // [UI-52] the entry row's hint, its keys as this platform shows them
@@ -40,6 +41,8 @@ const props = defineProps<{
    * Phrased as "hide" because Vue reads an omitted boolean prop as false.
    */
   hideCursor?: boolean | undefined;
+  /** [UI-25] The phone's arrangement: the entry is a sheet over the screen, not a row in the list (D75). */
+  phone?: boolean | undefined;
   /** [CMD-27] [UI-52] The entry row: after which row key (null: first), at what indent. */
   entry?: { anchorKey: string | null; depth: number; placeholder: string } | null | undefined;
   /** [CMD-36] What quick entry needs: the properties, existing tags, today and the week start. */
@@ -80,10 +83,10 @@ function saveRowEdit(row: ListRow | EntryRow, edit: Changed<RowEdit>) {
   emit('end-rename');
 }
 
-/** The rows as drawn: the list's rows plus the entry row while creating tasks ([CMD-27]). */
+/** The rows as drawn: the list's rows plus the entry row while creating tasks ([CMD-27]), but on the phone, where it is a sheet ([UI-25]). */
 const shownRows = computed<(ListRow | EntryRow)[]>(() => {
   const e = props.entry;
-  if (!e) return [...props.rows];
+  if (!e || props.phone) return [...props.rows];
   const at = e.anchorKey === null ? 0 : props.rows.findIndex((r) => r.key === e.anchorKey) + 1;
   const rows: (ListRow | EntryRow)[] = [...props.rows];
   rows.splice(at > 0 ? at : e.anchorKey === null ? 0 : rows.length, 0, { kind: 'entry', key: '__entry', depth: e.depth });
@@ -231,10 +234,14 @@ const rowIdOf = (r: ListRow | EntryRow) => (r.kind === 'task' ? r.id : r.kind ==
 
 const entryText = ref('');
 /** [CMD-36] The entry row's text as quick entry reads it. */
-let entryParsed: QuickEntry | null = null;
-const onParsed = (q: QuickEntry) => (entryParsed = q);
+const entryParsed = shallowRef<QuickEntry | null>(null);
+const onParsed = (q: QuickEntry) => (entryParsed.value = q);
 /** What Enter creates: the title and fields, or null when nothing is left for the title. */
-const entryTask = () => entryTaskOf(entryParsed, entryText.value);
+const entryTask = () => entryTaskOf(entryParsed.value, entryText.value);
+/** [UI-25] The phone's sheet, which holds the entry there. */
+const sheet = ref<InstanceType<typeof QuickAddSheet>>();
+/** Where the entry is drawn: the sheet on the phone, else its row in the list. */
+const entryBox = () => sheet.value?.el() ?? tree.value?.querySelector('.entry');
 /** Keep the entry row focused and in view as it moves (after each new task, Tab, Shift+Tab). */
 watch(
   () => (props.entry ? `${props.entry.anchorKey}|${props.entry.depth}|${props.rows.length}` : null),
@@ -248,7 +255,7 @@ watch(
     if (i >= 0) virtualizer.value.scrollToIndex(i, { align: 'auto' });
     await nextTick();
     // (The row is rendered in the virtual list's loop, so look the input up rather than use a ref.)
-    tree.value?.querySelector<HTMLInputElement>('.entry-input')?.focus();
+    entryBox()?.querySelector<HTMLInputElement>('.entry-input')?.focus();
   },
   { immediate: true, flush: 'post' },
 );
@@ -256,8 +263,9 @@ watch(
  * [CMD-27] The entry row's keys (ADR 102: the scope uses them up, so the same Enter never reaches the
  * list after the row has gone, where it would rename the selected task).
  */
-useFieldKeys('entry', () => tree.value?.querySelector('.entry'), bindKeys(ENTRY_ROW_KEYS, {
-  finish: () => () => submitEntry(false),
+useFieldKeys('entry', entryBox, bindKeys(ENTRY_ROW_KEYS, {
+  // in the sheet, Enter on one of its buttons is that button's own (D75)
+  finish: () => (document.activeElement instanceof HTMLButtonElement ? undefined : () => submitEntry(false)),
   another: () => () => submitEntry(true),
   indent: () => () => emit('entry-indent'), outdent: () => () => emit('entry-outdent'),
   stop: () => () => finishEntry(null),
@@ -281,7 +289,7 @@ function finishEntry(task: { title: string; values: QuickValues } | null) {
   emit('entry-end', task?.title ?? '', task?.values);
 }
 /** A click outside the entry row ends the entry, keeping a typed title. */
-usePressOutside(() => props.entry !== null && props.entry !== undefined, (el) => el.closest('.entry') !== null, () => {
+usePressOutside(() => props.entry !== null && props.entry !== undefined, (el) => el.closest('.entry, .quick-add') !== null, () => {
   const task = entryTask();
   entryText.value = '';
   emit('entry-end', task?.title ?? '', task?.values);
@@ -383,6 +391,10 @@ const entryHintId = useId();
     </ContextMenu>
     <div v-if="rows.length === 0" class="empty">Nothing here.</div>
     <slot name="after" />
+    <!-- [UI-25] On the phone the entry is this sheet: the entry row's text, keys and ending, with Add and Add another -->
+    <QuickAddSheet v-if="phone && entry" ref="sheet" :title="entry.placeholder" :can-add="entryTask() !== null" @add="submitEntry">
+      <EntryField v-model="entryText" :placeholder="entry.placeholder" :label="`${entry.placeholder} title`" v-bind="quick" touch @parsed="onParsed" />
+    </QuickAddSheet>
   </div>
 </template>
 
