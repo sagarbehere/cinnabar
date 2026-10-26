@@ -4,7 +4,7 @@ import { createContext, createDefaultRegistry, seedNewAccount, repairToast, type
 import type { StorageAdapter } from '@cinnabar/storage';
 import { StorageWriteError, type LocalState, type StorageFault } from '@cinnabar/storage/adapter';
 import {
-  SAME_SPOT_PX, LINGER_MS, taskOfKey, listCursor, BUSY_AFTER_MS, BUSY_LONG_MS, createToasts, windowTimers,
+  SAME_SPOT_PX, LINGER_MS, taskOfKey, listCursor, BUSY_AFTER_MS, BUSY_LONG_MS, createToasts, windowTimers, keyOfFor,
   type DeviceValue, type ThemePreference,
 } from '@cinnabar/ui/logic';
 import { computed, readonly, shallowRef } from 'vue';
@@ -97,8 +97,8 @@ export async function createAppStore(o: AppOptions) {
   const weekStartNow = computed(() => { if (!schema.value) throw new Error('The week start was read before the first refresh.'); return schema.value.compile.weekStart; });
   /** A command's title as shown: worked out from what is loaded when it names a property ([PROP-23]). */
   const titleOf = (id: string): string => registry.titleOf(id, schema.value ?? NOTHING_LOADED);
-  /** [UI-61] A command's key as shown (tooltips, menus, the palette), from the registry; nothing while the glyphs are hidden ([UI-86]). */
-  const keyOf = (id: string): string | undefined => (o.keyGlyphs() ? registry.keyOf(id, o.platform) : undefined);
+  /** [UI-61] A key as shown (tooltips, menus, the palette, a `keys:…` written out), from the registry; nothing while the glyphs are hidden ([UI-86]): the one formatter (R-281). */
+  const keyOf = keyOfFor((id) => registry.keyOf(id, o.platform), o.platform, o.keyGlyphs);
   /** ADR 104: whether a command deletes something, for the look of a control that runs it. */
   const dangerOf = (id: string): boolean => registry.dangerOf(id);
   const state = createAppState({ collapsed: (await readLocal(o.localState, COLLAPSED)) ?? [], today: o.clock.today(), device: o.device, relay: o.account.relay, paused: o.account.paused, phone: o.arrangement.phone() });
@@ -184,7 +184,7 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- dragging ([UI-18], [UI-19]): drag.ts; controls
 
   const drag: DragDeps = {
-    state, core, keyOf, platform: o.platform, keyGlyphs: o.keyGlyphs, schema: () => schema.value, view: () => view.value, listRows: () => listRows.value,
+    state, core, keyOf, keyGlyphs: o.keyGlyphs, schema: () => schema.value, view: () => view.value, listRows: () => listRows.value,
     navigable: () => navigable.value, rowData: () => rowData.value, post, enqueue, selectNow, runNow, on,
   };
   const dragView = computed(() => drawDrag(drag));

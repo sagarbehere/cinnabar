@@ -14,8 +14,9 @@ export type KeyOf = (commandId: string) => string | undefined;
 export const KEY_OF: InjectionKey<KeyOf> = Symbol('key of');
 
 /**
- * [UI-61] The `KEY_OF` the app and the stories provide: a written-out `keys:…` as this platform shows it, else the command's key;
+ * [UI-61] The one formatter of a key shown (R-281): a written-out `keys:…` as this platform shows it, else the command's key;
  * nothing while the glyphs are hidden ([UI-86], `shown` read each time, so a caller in a computed or a template follows it).
+ * The store's `keyOf` is it, which the app provides as `KEY_OF`; the stories build their own.
  */
 export const keyOfFor = (commandKey: KeyOf, platform: KeyPlatform, shown: () => boolean): KeyOf => (id) => {
   if (!shown()) return undefined;
@@ -24,6 +25,15 @@ export const keyOfFor = (commandKey: KeyOf, platform: KeyPlatform, shown: () => 
 
 /** [UI-86] A key in the registry's notation as this platform shows it, whatever the input: Help's pages, a reference to the keys. */
 export const KEY_NOTATION: InjectionKey<(keys: string) => string> = Symbol('key notation');
+
+/** [UI-86] The `KEY_NOTATION` the app and the stories provide: never gated (`keyOfFor` is, for every other hint). */
+export const helpKeysFor = (platform: KeyPlatform) => (keys: string): string => formatKeys(keys, platform);
+
+/** [UI-86] Whether key glyphs show now (`input-mode.ts`): for a hint made only of keys, which goes with them (R-281). */
+export const KEY_GLYPHS: InjectionKey<() => boolean> = Symbol('key glyphs');
+
+/** [UI-86] Whether key glyphs show, asked by name: a hint of keys alone goes while they don't. A page with no provider shows them. */
+export const useKeyGlyphs = (): (() => boolean) => inject(KEY_GLYPHS, () => () => true, true);
 
 /** [UI-86] An input, as far as the key glyphs care: a pointer pressed (its `pointerType`), or a key. */
 export type InputPress =

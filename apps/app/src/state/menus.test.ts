@@ -119,9 +119,11 @@ describe('[UI-86] key glyphs after a touch (ADR 173 decision 7, D78)', () => {
     await store.idle();
     expect(store.contextMenu.value.map((i) => i.keys)).toEqual([undefined, undefined, undefined, undefined, undefined]);
     expect(store.sidebar.value.builtin.map((v) => v.keys).filter(Boolean)).toEqual([]);
+    expect(store.keyOf('keys:Mod+Enter')).toBeUndefined();
     glyphs.value = true; // a key pressed: the computed menu follows, with no new command
     expect(store.contextMenu.value.map((i) => i.keys)).toEqual(['⇧N', 'M', 'E', undefined, '⌫']);
     expect(store.sidebar.value.builtin[0]?.keys).toBe('⌘1');
+    expect(store.keyOf('keys:Mod+Enter')).toBe('⌘⏎'); // a key written out, through the same formatter (R-281)
     glyphs.value = false;
     await store.run('palette.open');
     expect(store.pickerProps()!.items.filter((i) => 'hint' in i)).toEqual([]);

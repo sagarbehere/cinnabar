@@ -27,7 +27,7 @@ The desktop's input is a mouse and keys: a click selects, a second click on the 
 
 ### Amendment, 2026-10-26 (by owner's delegation, D78)
 
-Decision 7's key press, as built: not one an on-screen keyboard sends into a text field (a character without ⌘, Ctrl or Alt, Enter, Backspace), nor a modifier alone, or the phone would show glyphs after every title typed. The rule is `glyphsAfter` in `key-hints.ts`, fed by `apps/app/src/input-mode.ts`; it gates the formatters at the source (the store's `keyOf`, `KEY_OF`'s `keys:`, the drag's hint), so a glyph leaves a tooltip, a menu and an accessible name alike. Help's pages keep their keys (`useHelpKeys`).
+Decision 7's key press, as built: not one an on-screen keyboard sends into a text field (a character without ⌘, Ctrl or Alt, Enter, Backspace), nor a modifier alone, or the phone would show glyphs after every title typed. The rule is `glyphsAfter` in `key-hints.ts`, fed by `apps/app/src/input-mode.ts`; it gates the one formatter (`keyOfFor`: the store's `keyOf`, which `KEY_OF` provides and the drag's hint uses; R-281), so a glyph leaves a tooltip, a menu and an accessible name alike; a hint made only of keys asks the fact by name (`useKeyGlyphs`, the store's `keyGlyphs`). Help's pages keep their keys (`useHelpKeys`).
 
 ## Sync impact
 

@@ -80,6 +80,7 @@ const CASES = {
   'e2e-storage': { file: 'tests/e2e/sync.spec.ts', caught: "await storage.query({ sql: 'SELECT 1', params: [] });", passed: "await storedTask(page, 'x');" },
   'key-written-out': { file: 'apps/app/src/drag.ts', caught: 'const t = `${formatKeys(ESCAPE, d.platform)} cancels`;', passed: 'const t = `${formatKeys(DRAG_KEYS.cancel.keys[0], d.platform)} cancels`;' },
   'key-notation': { file: 'packages/ui/src/components/HelpText.vue', caught: "const keyText = useKeyNotation();", passed: "const keyText = useHelpKeys();" },
+  'format-keys-outside-owner': { file: 'apps/app/src/drag.ts', caught: 'const c = formatKeys(DRAG_KEYS.cancel.keys[0], d.platform);', passed: 'const c = key(`keys:${DRAG_KEYS.cancel.keys[0]}`);' },
   'help-keys': { file: 'packages/ui/src/components/ConfirmDialog.vue', caught: "const notation = useHelpKeys();", passed: "const notation = useKeyNotation();" },
   'store-testing-in-product': { file: 'apps/app/src/App.vue', caught: ':view="store.testing.view.value"', passed: ':views="store.settings.views.value"' },
   'command-wrapper-action': { file: 'apps/app/src/state/settings.ts', caught: "    exportData: () => d.run('data.export'),", passed: "    deviceName: (label: string) => d.runThen('settings.renameDevice', { label }, { field: (problem) => (state.settings.deviceError = problem) })," },

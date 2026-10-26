@@ -8,7 +8,7 @@ import { domIdOfKey, taskOfKey, tasksInView, type EntryRow, type ListRow, type R
 import { createClickIntent } from '../logic/click-intent';
 import { usePressOutside } from '../logic/press-outside';
 import { LINGER_MS, windowTimers } from '../logic/timing';
-import { useCommand, useKeyText } from '../logic/key-hints';
+import { useCommand, useKeyGlyphs, useKeyText } from '../logic/key-hints';
 import { bindKeys, enterRunsDefault, everyKey, keepsKeys, useFieldKeys, useKeymap } from '../logic/keymap';
 import type { MenuItem } from '../logic/menu';
 import { entryTaskOf, type QuickContext, type RowOwn } from '../logic/quick-entry';
@@ -19,6 +19,7 @@ import QuickAddSheet from './QuickAddSheet.vue';
 import TaskRow from './TaskRow.vue';
 
 const keyText = useKeyText(); // [UI-52] the entry row's hint, its keys as this platform shows them
+const glyphs = useKeyGlyphs(); // [UI-86] the hint is keys alone, so it goes with them
 // `menuOpen` defaults to undefined, not false: Vue reads an omitted boolean prop as false, which would close the menu (B-69)
 const props = withDefaults(defineProps<{
   label: string;
@@ -320,7 +321,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
 /** The entry row's hint's id, for its `aria-describedby` (one list, but never a fixed id). */
 const entryHintId = useId();
 /** [UI-52] Once there's a title to save; [UI-86] its keys alone, so not while the glyphs are hidden. */
-const entryHintShown = computed(() => !!entryText.value.trim() && !!keyText(ENTRY_ROW_KEYS.finish));
+const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
 </script>
 
 <template>

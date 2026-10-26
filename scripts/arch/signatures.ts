@@ -452,7 +452,14 @@ export const SIGNATURES: Signature[] = [
     // ADR 165 (review F1 of 5ba686f): a key shown by formatting one written out (a literal, or the `ESCAPE`/`ENTER` constants)
     // instead of the key a keymap or a command declares. Forms: `formatKeys('Escape', …)`, `formatKeys(ESCAPE, …)`.
     id: 'key-written-out', pattern: /\bformatKeys\(\s*(?:['"`]|ESCAPE\b|ENTER\b)/, scope: ['packages/*/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'], allowed: [],
-    owner: 'the declared key: `formatKeys(DRAG_KEYS.cancel.keys[0], platform)`, or useKeyText(KEYMAP.entry) in ui (packages/core/src/commands/keymaps.ts)',
+    owner: 'the declared key: `keyOf(`keys:${DRAG_KEYS.cancel.keys[0]}`)` in the app, or useKeyText(KEYMAP.entry) in ui (packages/core/src/commands/keymaps.ts)',
+  },
+  {
+    // R-281: a key formatted beside the one formatter (`keyOfFor`, gated by [UI-86]'s glyphs; Help's `helpKeysFor`, by design not):
+    // a second formatter shows a key after a touch. Form: any call of core's `formatKeys` in ui or the app.
+    id: 'format-keys-outside-owner', pattern: /\bformatKeys\(/, scope: ['packages/ui/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'],
+    allowed: ['packages/ui/src/logic/key-hints.ts'],
+    owner: 'the store\'s `keyOf` / `KEY_OF` (`keyOf(`keys:${KEYMAP.cancel.keys[0]}`)`), or `useKeyText` in ui (packages/ui/src/logic/key-hints.ts)',
   },
   {
     // ADR 165 (R-132): a key shown in the registry's notation, for keys data declares and binds itself: a question's choice

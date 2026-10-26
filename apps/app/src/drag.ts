@@ -1,6 +1,6 @@
 // Dragging tasks ([UI-18], [UI-19]): onto other rows to move them, onto a sidebar view to make them
 // match it ([DROP-01]). The dragged tasks are decided in the drag's first job, from the selection then (ADR 055).
-import { DRAG_KEYS, dropPreview, dropPreviewText, formatKeys, isDropTarget, ordersByHand, type CoreContext, type Schema, type View, type KeyPlatform, type DecodedTask } from '@cinnabar/core';
+import { DRAG_KEYS, dropPreview, dropPreviewText, isDropTarget, ordersByHand, type CoreContext, type Schema, type View, type DecodedTask } from '@cinnabar/core';
 import { draggedSubtree, GHOST_OFFSET, listDropAt, taskOfKey, type ListRow, type RowData } from '@cinnabar/ui/logic';
 import type { DragPoint, DragState } from './state/app-state';
 import type { JobRun, Runner } from './runner';
@@ -12,9 +12,8 @@ import { toastWordsFor } from './toast-words';
 export interface DragDeps {
   state: { drag: DragState | null; selection: readonly string[]; views: readonly View[]; rows: ReadonlyMap<string, DecodedTask>; today: string };
   core: CoreContext;
-  /** [UI-61] A command's key as shown: the store's, nothing while the glyphs are hidden ([UI-86]). */
+  /** [UI-61] A key as shown, a command's or a `keys:…`: the store's one formatter, nothing while the glyphs are hidden ([UI-86]). */
   keyOf: (id: string) => string | undefined;
-  platform: KeyPlatform;
   /** [UI-86] Whether key glyphs show now: the hint's keys go while they don't. */
   keyGlyphs: () => boolean;
   schema: () => Schema | null;
@@ -124,8 +123,8 @@ function cancelDrag(d: DragDeps): void {
 
 function dragHint(d: DragDeps, over: DragState['over']) {
   const key = (id: string) => d.keyOf(id) ?? '';
-  // [CMD-07] the declared key, as this platform shows it (ADR 165); [UI-86] none after a touch
-  const cancels = d.keyGlyphs() ? [{ text: `${formatKeys(DRAG_KEYS.cancel.keys[0], d.platform)} cancels` }] : [];
+  // [CMD-07] the declared key, through the one formatter (ADR 165, R-281); [UI-86] none after a touch
+  const cancels = d.keyGlyphs() ? [{ text: `${key(`keys:${DRAG_KEYS.cancel.keys[0]}`)} cancels` }] : [];
   if (over?.kind !== 'list') return [{ text: 'Drop on a view to make the task match it' }, { text: 'faded views can’t infer a value' }, ...cancels];
   const parentTitle = over.drop.parentId ? (d.schema()?.filter.tasks?.titleOf(over.drop.parentId) ?? '') : null;
   return [
