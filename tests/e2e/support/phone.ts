@@ -29,10 +29,16 @@ export function smallTargets(page: Page, { within = ':root', scroll = false } = 
     type Box = { l: number; t: number; r: number; b: number };
     const boxOf = (r: DOMRect): Box => ({ l: r.left, t: r.top, r: r.right, b: r.bottom });
     const px = (v: string) => (v.endsWith('px') ? parseFloat(v) : null);
-    /** A positioned pseudo-element's box, from its offsets against the control's box (`inset`, or an offset and a size). */
-    const pseudo = (el: HTMLElement, which: '::before' | '::after', box: Box): Box | null => {
+    /**
+     * A positioned pseudo-element's box, from its offsets against the control's padding box (`inset`, or an offset and a
+     * size): inside its border, where the browser places it (review F2 of 1a8a62f).
+     */
+    const pseudo = (el: HTMLElement, which: '::before' | '::after', outer: Box): Box | null => {
       const cs = getComputedStyle(el, which);
-      if (cs.content === 'none' || cs.position !== 'absolute' || cs.pointerEvents === 'none' || getComputedStyle(el).position === 'static') return null; // offsets from the control's box only when it is positioned
+      const own = getComputedStyle(el);
+      if (cs.content === 'none' || cs.position !== 'absolute' || cs.pointerEvents === 'none' || own.position === 'static') return null; // offsets from the control's box only when it is positioned
+      const border = (side: string) => parseFloat(own.getPropertyValue(`border-${side}-width`)) || 0;
+      const box = { l: outer.l + border('left'), t: outer.t + border('top'), r: outer.r - border('right'), b: outer.b - border('bottom') };
       const [l, t, r, b, w, h] = [px(cs.left), px(cs.top), px(cs.right), px(cs.bottom), px(cs.width), px(cs.height)];
       const left = l !== null ? box.l + l : r !== null && w !== null ? box.r - r - w : null;
       const right = r !== null ? box.r - r : left !== null && w !== null ? left + w : null;
@@ -58,8 +64,9 @@ export function smallTargets(page: Page, { within = ':root', scroll = false } = 
       if (owner) area = join(area, boxOf(owner.getBoundingClientRect()));
       const wide = Math.min(area.r, innerWidth) - Math.max(area.l, 0);
       const tall = Math.min(area.b, innerHeight) - Math.max(area.t, 0);
-      // a scroller's fractional position leaves a control in reach a fraction of a pixel past the screen's edge: half a pixel there, none elsewhere
-      const slack = area.l < 0 || area.t < 0 || area.r > innerWidth || area.b > innerHeight ? 0.5 : 0.01;
+      // a scroller's fractional position leaves a control in reach a fraction of a pixel past the screen's edge: half a pixel there;
+      // elsewhere one layout unit, a 64th of a pixel, as WebKit places a box (a press area centred on a 1.33px border, review of 1a8a62f)
+      const slack = area.l < 0 || area.t < 0 || area.r > innerWidth || area.b > innerHeight ? 0.5 : 1 / 64;
       if (wide < min - slack || tall < min - slack) small.push(nameOf(el));
     }
     return { small, unjudged };

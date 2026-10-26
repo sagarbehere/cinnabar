@@ -38,13 +38,15 @@ const PAGE = `
   </div>
   <button class="at" id="through" aria-label="a pseudo-element a finger can't hit" style="left: 200px; top: 500px; width: 20px; height: 20px">t</button>
   <button class="at" aria-label="43.6px" style="left: 260px; top: 480px; width: 44px; height: 43.6px">f</button>
+  <style>#bordered::before { content: ''; position: absolute; inset: -12px; }</style>
+  <button class="at" id="bordered" aria-label="widened from inside its border" style="left: 20px; top: 600px; width: 20px; height: 20px; border: 2px solid">b</button>
   <button class="at" aria-label="0.4px past the screen's bottom" style="left: 320px; top: calc(100vh - 43.6px); width: 44px; height: 44px">p</button>
   <button class="at" aria-label="43.2px, 0.4px past the screen's right" style="left: calc(100vw - 43.6px); top: 560px; width: 44px; height: 43.2px">q</button>
 `;
 
 test('@phone the touch-target check finds what is too small to press, a pixel short included', async ({ page }) => {
   await page.setContent(PAGE);
-  expect((await smallTargets(page)).small).toEqual(['30px', '43px', 'a short link', 'a bare radio', 'button', 'a field under its label', 'a pseudo-element on a static control', "a pseudo-element a finger can't hit", '43.6px', "43.2px, 0.4px past the screen's right"]);
+  expect((await smallTargets(page)).small).toEqual(['30px', '43px', 'a short link', 'a bare radio', 'button', 'a field under its label', 'a pseudo-element on a static control', "a pseudo-element a finger can't hit", '43.6px', 'widened from inside its border', "43.2px, 0.4px past the screen's right"]);
 });
 
 test('@phone it lets through a press area widened by a pseudo-element or a label, a row, the screen’s edge, and what a finger can’t reach now', async ({ page }) => {

@@ -332,6 +332,19 @@ button.button-danger {
   cursor: pointer;
 }
 
+/* [UI-32] A small control that keeps its drawing: on the phone a finger's press area is centred on it (`--press-min`; none
+   on the desktop), a positioned `::before`. Only where that area reaches over no neighbour's: the task screen's checkbox,
+   not the list's, whose area would cover the row's chevron (B-70). */
+.press-around {
+  position: relative;
+}
+
+.press-around::before {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - var(--press-min)) / 2));
+}
+
 /* A field's value in a pane's row, pressed to change it: a date, a picker's value, "Add tags" (the task's pane, the pane
    for several). Drawn as text; [UI-32] a finger's press on the phone (B-70). */
 .field-value {

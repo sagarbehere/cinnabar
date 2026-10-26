@@ -72,7 +72,7 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
       </div>
     </PaneHeader>
     <div class="head">
-      <Checkbox :status="task.status" :label="`Complete ${task.title}`" />
+      <Checkbox :status="task.status" :label="`Complete ${task.title}`" class="press-around" />
       <textarea
         ref="titleBox"
         v-model="title.text.value"
@@ -103,7 +103,7 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
         <!-- [UI-66] Each tag is a link to its tasks; "+" (or "Add tags") opens the tag picker. -->
         <span v-if="task.tags.length" class="tags">
           <button v-for="t in task.tags" :key="t" type="button" class="tag" :title="tagLinkTitle(t)" @click="run('tag.show', { args: { tag: t } })">#{{ t }}</button>
-          <CommandButton command="task.setTags" label="Add or remove tags" icon class="add-tag bare-button">
+          <CommandButton command="task.setTags" label="Add or remove tags" icon class="add-tag bare-button press-around">
             <Icon name="plus" :size="14" />
           </CommandButton>
         </span>
@@ -149,16 +149,7 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
 }
 
 .head :deep(.checkbox) {
-  position: relative;
   margin-top: 8px;
-}
-
-/* [UI-32] B-70: the task's checkbox keeps its drawing; on the phone a finger's press area is centred on it. Not the list's
-   checkbox, whose area would reach over the row's chevron. */
-.head :deep(.checkbox::before) {
-  content: '';
-  position: absolute;
-  inset: min(0px, calc((100% - var(--press-min)) / 2));
 }
 
 .title {
@@ -218,8 +209,8 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
 }
 
 .add-tag {
-  min-height: var(--press-min); /* [UI-32] a finger's press on the phone (B-70) */
-  min-width: var(--press-min);
+  /* [UI-32] B-70: its press area (`.press-around`, 13px past its 18px each side on the phone) clear of the tag before it */
+  margin-inline-start: max(0px, calc((var(--press-min) - 18px) / 2 - 6px));
   padding: 2px;
   border-radius: var(--radius-control);
 }
