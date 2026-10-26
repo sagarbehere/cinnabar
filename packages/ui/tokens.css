@@ -59,6 +59,7 @@
   --heading-h: 52px; /* a group's heading in the task list (TaskList's virtualizer reads it too) */
   --sidebar-w: 248px; /* [UI-03] */
   --fab-size: 56px; /* [UI-25] the phone's floating +, the mock's */
+  --fab-gap: 16px; /* [UI-25] its room from the screen's edges, which the list's end keeps clear too */
   --hit-min: 44px; /* [UI-32] the least a finger presses, on the phone: a control's press area, if not its drawing */
   --row-h-phone: max(round(46px * var(--title-scale), 1px), var(--hit-min)); /* [UI-24] a row on the phone; [UI-32] never under a finger's press (R-259) */
   --indent-phone: round(16px * var(--title-scale), 1px); /* [UI-24] a level on the phone: depth 8 at the desktop's 28px would take 224px of a 390px screen (ADR 172) */

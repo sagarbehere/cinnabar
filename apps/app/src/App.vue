@@ -507,8 +507,8 @@ async function stopDrag(drop: boolean): Promise<void> {
 /* [UI-25] At the bottom right, above the home indicator and the keyboard (`--screen-bottom`, [UI-88]) */
 .float-add {
   position: fixed;
-  right: calc(16px + var(--safe-right));
-  bottom: calc(16px + var(--screen-bottom));
+  right: calc(var(--fab-gap) + var(--safe-right));
+  bottom: calc(var(--fab-gap) + var(--screen-bottom));
   z-index: var(--layer-float);
   display: flex;
   align-items: center;

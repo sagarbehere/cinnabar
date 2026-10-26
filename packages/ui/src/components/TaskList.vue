@@ -9,7 +9,7 @@ import { createClickIntent } from '../logic/click-intent';
 import { usePressOutside } from '../logic/press-outside';
 import { LINGER_MS, windowTimers } from '../logic/timing';
 import { useCommand, useKeyText } from '../logic/key-hints';
-import { bindKeys, enterRunsDefault, everyKey, useFieldKeys } from '../logic/keymap';
+import { bindKeys, enterRunsDefault, everyKey, keepsKeys, useFieldKeys, useKeymap } from '../logic/keymap';
 import type { MenuItem } from '../logic/menu';
 import { entryTaskOf, type QuickContext, type RowOwn } from '../logic/quick-entry';
 import { ENTRY_ROW_KEYS, type Changed, type QuickEntry, type QuickValues, type RowEdit } from '@cinnabar/core';
@@ -271,6 +271,9 @@ useFieldKeys('entry', entryBox, bindKeys(ENTRY_ROW_KEYS, {
   indent: inText(() => emit('entry-indent')), outdent: inText(() => emit('entry-outdent')),
   stop: () => () => finishEntry(null),
 }));
+// [UI-25] While the sheet is up, a key its field and buttons leave (Enter or Tab on a button) is theirs, never the list's
+// behind it, which would rename or indent the selected task (review F1 of 66e33f7): kept below the entry's own scope.
+useKeymap(keepsKeys('field'), () => !!props.phone && !!props.entry);
 function submitEntry(another: boolean) {
   const task = entryTask();
   // [CMD-36] Text with nothing left for a title creates nothing; the summary line says why.
@@ -279,6 +282,7 @@ function submitEntry(another: boolean) {
   if (!task || !another) return finishEntry(task);
   entryText.value = '';
   emit('entry-submit', task.title, task.values);
+  entryBox()?.querySelector<HTMLInputElement>('.entry-input')?.focus(); // [UI-25] the next title, from the sheet's button too
 }
 /**
  * Ends the entry (keeping a typed title as a task). The list takes the focus back at once, so a key
@@ -416,7 +420,7 @@ const entryHintId = useId();
 
 /* [UI-25] On the phone the list ends clear of the floating + (App.vue), so it never covers the last row */
 .scroller.phone {
-  padding-bottom: calc(var(--fab-size) + 32px + var(--screen-bottom));
+  padding-bottom: calc(var(--fab-size) + 2 * var(--fab-gap) + var(--screen-bottom));
 }
 
 .tree {

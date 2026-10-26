@@ -478,7 +478,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
 
 <style>
 /* [CMD-43] The completion list. Not scoped: it is teleported to <body>. */
-.qe-list {
+.qe-list.popover { /* both classes: it outranks `.popover`'s layer by its selector, not by load order */
   position: fixed;
   z-index: var(--layer-dialog-popover); /* [UI-25] over the quick-add sheet, its field's own (review F1 of 6f2a6ff) */
   pointer-events: auto; /* a modal dialog sets none on the body, where the list is */

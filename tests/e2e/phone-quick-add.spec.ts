@@ -30,10 +30,18 @@ test('@phone [UI-25] the floating + opens the sheet: a tap in the text places th
   await expect(field).toHaveValue('');
   await expect(field).toBeFocused();
   await page.keyboard.type('Buy milk');
+  await another.focus(); // with a keyboard: a key on a button is the button's, never the list's (review F1 of 66e33f7)
+  await page.keyboard.press('Tab');
+  await expect(add).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Enter');
+  await expect(field).toHaveValue('');
+  await page.keyboard.type('Buy bread');
   await add.tap();
   await expect(sheet).toBeHidden();
   await expect(row(page, 'Call mum tomorrow')).toBeVisible();
-  await expect(row(page, 'Buy milk')).toBeVisible();
+  await expect(row(page, 'Buy milk')).toBeVisible(); // Enter on Add another made it
+  await expect(row(page, 'Buy bread')).toBeVisible();
 });
 
 test('@phone [UI-25] [CMD-43] a completion chosen in the sheet goes into the text, and the sheet stays (review F1 of 6f2a6ff)', async ({ app: page }) => {
@@ -44,6 +52,7 @@ test('@phone [UI-25] [CMD-43] a completion chosen in the sheet goes into the tex
   await list.getByRole('option').first().tap();
   await expect(quickAddSheet(page)).toBeVisible();
   await expect(quickAddField(page)).toHaveValue(/^Call mum #\S+ ?$/);
+  await expect(quickAddField(page)).toBeFocused(); // the keyboard stays up
   await expect(list).toBeHidden();
 });
 

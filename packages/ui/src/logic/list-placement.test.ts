@@ -57,7 +57,7 @@ describe('[UI-68] where the completion list goes', () => {
     expect(widest, 'tokens.css names the list’s widest in px').not.toBeNull();
     expect(Number(widest?.[1]) + 10).toBe(LIST_RIGHT_ROOM);
     const list = readFileSync(new URL('../components/EntryField.vue', import.meta.url), 'utf8');
-    expect(list).toMatch(/\.qe-list \{[^}]*max-width: var\(--completion-max-width\);/);
+    expect(list).toMatch(/\.qe-list\.popover \{[^}]*max-width: var\(--completion-max-width\);/);
   });
 });
 
