@@ -2,19 +2,19 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-10-24, the end of the fifty-ninth session._
+_Last updated: 2026-10-26, the end of the sixtieth session._
 
 ## Where we are
 
 | Phase (ADR 136) | State |
 |---|---|
 | 0–4 | Done; Phase 4's exit recorded 2026-10-22 (`docs/status.json` = `{"phase": 5}`). |
-| **5 — the iPhone** | **Started 2026-10-22.** The spec pass is done ([UI-24]–[UI-27], [UI-32], [UI-83]–[UI-91]; ADR 172–175, 184); the guards before any screen are built; the shell's S1a, S1b, the phone's sizes, ADR 184's text size and [UI-88]'s sheets and safe areas are built. |
+| **5 — the iPhone** | **Started 2026-10-22.** The spec pass is done ([UI-24]–[UI-27], [UI-32], [UI-83]–[UI-91]; ADR 172–175, 184); the guards before any screen are built; the shell's S1a, S1b, the phone's sizes, ADR 184's text size, [UI-88]'s sheets and safe areas, Settings as screens ([UI-87]) and the quick-add sheet ([UI-25]) are built. |
 | 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
-**Working under the owner's delegation** (2026-10-20): log each choice the decisions file (`docs/reviews/2026-10-20-decisions.md`) doesn't settle in `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D72; next D73); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's own checks.
+**Working under the owner's delegation** (2026-10-20): log each choice the decisions file (`docs/reviews/2026-10-20-decisions.md`) doesn't settle in `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D75; next D76); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's own checks.
 
-**Done in the fifty-ninth session:** [UI-88] (D71): dialogs as sheets on the phone (`.modal-dialog`), the safe-area insets, sheets and toasts on the keyboard (`keyboard.ts`, `--screen-bottom`), `smallTargets` on every sheet. Scoped review 5 (`docs/reviews/2026-10-24-scoped-review-2.md`): R-266, R-267, R-268, R-273 fixed (D72); **R-269–R-272 open**. B-71 new.
+**Done in the sixtieth session:** R-269–R-272 (D73); Settings as screens on the phone ([UI-87], D74: `settings.phoneScreen`, Back a screen at a time, Esc closes it whole); the floating + and the quick-add sheet ([UI-25], D75: the entry row drawn as `QuickAddSheet`, *Keep as text* per part, B-71 closed), and a tap on a completion or an own-field tint on any touch screen; OQ-27 (touch on the iPad) and a mid-phase review added to Next by the owner. B-72 (the slider's race), B-73 (unit tests near 5 s) new. Scoped review: 6 product commits since the last; due at the next session's start.
 
 ## Next
 
