@@ -17,3 +17,7 @@ ADR 102 decision 6 made the keymaps in `packages/core/src/commands/keymaps.ts` t
 ## Where this lives
 
 `packages/ui/src/logic/key-hints.ts`; the components R-132 names; signature `key-notation`; signature `key-written-out` (`formatKeys` given a key written out, review F1 of 5ba686f); `docs/architecture.md` §1's keyboard row.
+
+### Amendment, 2026-10-26 (by owner's delegation, D78)
+
+Decision 3, after [UI-86]: the notation path gives nothing while key glyphs are hidden (after a touch), so it is two hooks. `useKeyNotation()` (a question's choice keys, `ConfirmDialog.vue`) follows the glyphs; `useHelpKeys()` (help content's `{keys:…}`, `HelpText.vue`) always shows them, Help's pages being a reference to the keys. Signatures `key-notation` and `help-keys` hold each to its owner (review F1 and F2 of 274add6).

@@ -332,6 +332,22 @@ button.button-danger {
   cursor: pointer;
 }
 
+/* A field's value in a pane's row, pressed to change it: a date, a picker's value, "Add tags" (the task's pane, the pane
+   for several). Drawn as text; [UI-32] a finger's press on the phone (B-70). */
+.field-value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--press-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
 /* An item of a list a key or the pointer moves through: a picker's, the completion list's, a right-click
    menu's (ADR 132); highlighted as Reka marks it (`data-highlighted`) or as the completion list does
    (`.on`). Each sets its own height and spacing. Its hint beside it: `.list-hint`. */

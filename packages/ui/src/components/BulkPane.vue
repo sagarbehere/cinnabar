@@ -53,7 +53,7 @@ const { run } = useCommand();
     <div class="fields">
       <DateFieldRow v-for="d in dates" :key="d.field" :field="d.field" :value="d.value" :mixed="d.mixed" :today="today" />
       <FieldRow :label="paneText('tags').row">
-        <CommandButton command="task.setTags" :label="paneText('tags').title" class="value" :class="{ empty: !tags.text && !tags.mixed }">
+        <CommandButton command="task.setTags" :label="paneText('tags').title" class="field-value" :class="{ empty: !tags.text && !tags.mixed }">
           {{ tags.mixed ? paneText('tags').mixed : (tags.text ?? paneText('tags').empty) }}
         </CommandButton>
       </FieldRow>
@@ -93,17 +93,7 @@ const { run } = useCommand();
   margin: 0;
 }
 
-.value {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.value.empty {
+.field-value.empty {
   color: var(--mute);
 }
 

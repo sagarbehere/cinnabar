@@ -28,7 +28,7 @@ const text = computed(() => paneText(props.field));
 
 <template>
   <FieldRow :label="text.row">
-    <CommandButton :command="DATE_FIELD_COMMANDS[field].command" :label="text.title" class="date">
+    <CommandButton :command="DATE_FIELD_COMMANDS[field].command" :label="text.title" class="field-value">
       <template v-if="mixed">{{ text.mixed }}</template>
       <template v-else-if="value">
         <Icon v-if="dateLook(field, value, today).star" name="star" :size="14" filled class="star" />
@@ -41,18 +41,6 @@ const text = computed(() => paneText(props.field));
 </template>
 
 <style scoped>
-.date {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
-
 .star {
   color: var(--star);
 }

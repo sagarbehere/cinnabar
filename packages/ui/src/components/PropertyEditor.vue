@@ -64,7 +64,7 @@ const text = computed(() => paneText(props.field));
 <template>
   <CommandButton
     v-if="field.type === 'select' || field.type === 'multi_select' || field.type === 'date'"
-    class="picker" :label="field.name" :hide-key="!isPriority"
+    class="field-value picker" :label="field.name" :hide-key="!isPriority"
     :command="isPriority ? 'task.setPriority' : 'task.setProperty'" :args="isPriority ? undefined : { id: field.id }"
   >
     <span v-if="mixed">{{ text.mixed }}</span>
@@ -91,12 +91,15 @@ const text = computed(() => paneText(props.field));
 
 <style scoped>
 .picker {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
+  min-width: var(--press-min); /* [UI-32] a short value ("P1") too, read from its start */
+}
+
+/* [UI-32] B-70: the box keeps its drawing; its label is a finger's press around it on the phone */
+.bool {
+  display: flex;
+  align-items: center;
+  min-height: var(--press-min); /* [UI-32] a finger's press on the phone (B-70) */
+  min-width: var(--press-min);
 }
 
 .placeholder {

@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- On the phone, every control on a task's screen is a full finger's press (44px): its checkbox, each field's value, a tag and its +, *Edit fields* and a yes/no box, at any text size; they look as before.
 - On the phone, and on any device after a touch or a pen, no keyboard shortcuts are shown beside menu items, in ⌘K, on dialogs' buttons or in tooltips; pressing a key on a keyboard (not typing in a field, as an on-screen keyboard does) shows them again, so an iPad with a keyboard keeps them. Help's pages always show their keys.
 - On the phone, a long-press on a view on the views screen opens its menu (Edit view…, Reset, Unpin, Delete) without opening the view; a long-press on a task adds Indent and Outdent, and Move up and Move down in a view sorted by hand, to its menu; Back closes any open menu first.
 - On the phone, with a keyboard or VoiceOver, each Settings screen that comes up takes the focus: a deeper one at its "‹", going back the item or section you came from.

@@ -107,7 +107,7 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
             <Icon name="plus" :size="14" />
           </CommandButton>
         </span>
-        <CommandButton v-else command="task.setTags" :label="paneText('tags').title" class="value">
+        <CommandButton v-else command="task.setTags" :label="paneText('tags').title" class="field-value">
           <span class="placeholder">{{ paneText('tags').empty }}</span>
         </CommandButton>
       </FieldRow>
@@ -149,7 +149,16 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
 }
 
 .head :deep(.checkbox) {
+  position: relative;
   margin-top: 8px;
+}
+
+/* [UI-32] B-70: the task's checkbox keeps its drawing; on the phone a finger's press area is centred on it. Not the list's
+   checkbox, whose area would reach over the row's chevron. */
+.head :deep(.checkbox::before) {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - var(--press-min)) / 2));
 }
 
 .title {
@@ -181,18 +190,6 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
   border-top: 1px solid var(--line);
 }
 
-.value {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
-
 .placeholder {
   color: var(--mute);
 }
@@ -205,6 +202,9 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
 }
 
 .tag {
+  min-height: var(--press-min); /* [UI-32] a finger's press on the phone (B-70) */
+  min-width: var(--press-min); /* a short tag too, read from its start */
+  text-align: start;
   padding: 0;
   border: 0;
   background: none;
@@ -218,6 +218,8 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
 }
 
 .add-tag {
+  min-height: var(--press-min); /* [UI-32] a finger's press on the phone (B-70) */
+  min-width: var(--press-min);
   padding: 2px;
   border-radius: var(--radius-control);
 }
@@ -236,6 +238,7 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
 }
 
 .link {
+  min-height: var(--press-min); /* [UI-32] a finger's press on the phone (B-70) */
   padding: 0;
   border: 0;
   background: none;
