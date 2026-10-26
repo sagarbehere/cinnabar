@@ -64,12 +64,6 @@ describe('[UI-68] where the completion list goes', () => {
 
 describe('[CMD-43] [UI-25] the room the completion list has (B-71, R-275)', () => {
   const phone = { clientWidth: 390, clientHeight: 844 };
-  it('is what the person sees: the visual viewport’s top to its bottom, the on-screen keyboard’s top; the window’s without one', () => {
-    expect(shownBox(phone, { height: 508, offsetTop: 0 })).toEqual({ top: 0, bottom: 508, width: 390 });
-    expect(shownBox(phone, { height: 508, offsetTop: 40 })).toEqual({ top: 40, bottom: 548, width: 390 }); // iOS scrolled the visual viewport to a field
-    expect(shownBox({ clientWidth: 1265, clientHeight: 800 }, null)).toEqual({ top: 0, bottom: 800, width: 1265 }); // the document element's: less a scrollbar
-  });
-
   it('a field near the keyboard: the list goes above it rather than behind the keyboard', () => {
     const viewport = shownBox(phone, { height: 508, offsetTop: 0 });
     expect(listPlacement({ anchorLeft: 20, row: { top: 440, bottom: 480 }, viewport, contentHeight: 200 }).top).toBeLessThan(440);

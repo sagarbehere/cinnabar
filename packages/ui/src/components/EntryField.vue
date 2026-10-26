@@ -164,19 +164,25 @@ watch(active, async (i) => {
 });
 const listEl = ref<HTMLElement | null>(null);
 const listPos = ref({ left: 0, top: 0, maxHeight: LIST_MAX_HEIGHT });
-/** R-275: while the list is open, the visual viewport moving (the keyboard opening or closing, iOS scrolling to the field) places it again. */
+/**
+ * R-275: while the list is open, the visual viewport moving (the keyboard opening or closing, iOS scrolling to the field)
+ * places it again, and so does anything around the field scrolling (the phone's sheet, taller than its room), but the list's own.
+ */
 const viewportMoved = ref(0);
 watch(() => completion.value !== null, (open, _, onCleanup) => {
   if (!open) return;
   const moved = () => viewportMoved.value++;
+  const scrolled = (e: Event) => void (listEl.value?.contains(e.target as Node) || moved());
   const shown = window.visualViewport;
   shown?.addEventListener('resize', moved);
   shown?.addEventListener('scroll', moved);
   window.addEventListener('resize', moved);
+  window.addEventListener('scroll', scrolled, true); // capturing: a scroll doesn't bubble
   onCleanup(() => {
     shown?.removeEventListener('resize', moved);
     shown?.removeEventListener('scroll', moved);
     window.removeEventListener('resize', moved);
+    window.removeEventListener('scroll', scrolled, true);
   });
 }, { immediate: true });
 /** Under the word being completed; above the row when there's more room there (`listPlacement`). */
