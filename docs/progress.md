@@ -2,32 +2,33 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-10-26, the end of the sixty-first session._
+_Last updated: 2026-10-26, the sixty-second session._
 
 ## Where we are
 
 | Phase (ADR 136) | State |
 |---|---|
 | 0–4 | Done; Phase 4's exit recorded 2026-10-22 (`docs/status.json` = `{"phase": 5}`). |
-| **5 — the iPhone** | **Started 2026-10-22.** The spec pass is done ([UI-24]–[UI-27], [UI-32], [UI-83]–[UI-91]; ADR 172–175, 184); the guards before any screen are built; the shell's S1a, S1b, the phone's sizes, ADR 184's text size, [UI-88]'s sheets and safe areas, Settings as screens ([UI-87]), the quick-add sheet ([UI-25]) and the long-press menus ([UI-83], [UI-26]) are built. |
+| **5 — the iPhone** | **Started 2026-10-22.** The spec pass is done ([UI-24]–[UI-27], [UI-32], [UI-83]–[UI-91]; ADR 172–175, 184); the guards before any screen are built; the shell's S1a, S1b, the phone's sizes, ADR 184's text size, [UI-88]'s sheets and safe areas, Settings as screens ([UI-87]), the quick-add sheet ([UI-25]), the long-press menus ([UI-83], [UI-26]), [UI-86]'s key glyphs and a task's screen's press areas (B-70) are built. |
 | 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
-**Working under the owner's delegation** (2026-10-20): log each choice the decisions file (`docs/reviews/2026-10-20-decisions.md`) doesn't settle in `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D77; next D78); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's own checks.
+**Working under the owner's delegation** (2026-10-20): log each choice the decisions file (`docs/reviews/2026-10-20-decisions.md`) doesn't settle in `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D78; next D79); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's own checks.
 
-**Done in the sixty-first session:** the scoped review of c1cc701..2d127b5 (`docs/reviews/2026-10-26-scoped-review.md`, R-274–R-280, all fixed): on the phone a modal that stays open hosts the toasts (`toast-host.ts`, D76), a toast stands above the +, its Undo keeps the focus; the entry row survives the task it follows going ([CMD-29]); `shownBox`; Settings' phone screens take the focus. The long-press menus (D77, B-67 closed). The last full run passed on abaf6b4.
+**Done in the sixty-second session:** [UI-86] (D78, ADR 173 and 165 amended): no key glyphs after a touch or pen, back with a key a keyboard sends (not typing in a field), Help keeps its keys; gated at the formatters (`glyphsAfter`, `input-mode.ts`). B-70's task screen: every control a finger's press (`.field-value`, `.press-around`). The full run passed on ca1e88e. `erase.spec.ts:75` fails only beside another WebKit run (shared site data).
 
 ## Next
 
-1. **The rest of ADR 172** in units: [UI-86]'s key glyphs hidden after a touch, designed, not built: an input mode in ui's logic fed by App's window listeners (touch or pen hides, a key shows, a mouse press changes nothing; before any input `pointer: fine`); it gates the store's `keyOf` (menus, ⌘1…9, the palette) and the dialogs' `keys:` hints, while Help's own pages keep their keys (`useKeyNotation` must not fall back to the raw notation); weigh one `.key-glyph` class with a guard test against gating each formatter; then a task's screen's bar and its 12px checkbox (B-70), the view's "⋯" ([UI-24]); ADR 175's measurement on the owner's iPhone before the lifecycle.
-2. **Touch on the iPad** (OQ-27, the owner, 2026-10-26): the touch sizes and long-press follow `pointer: coarse` in either arrangement (ADR 172 amended), checked on the owner's iPad.
-3. **A whole-repo review in the middle of Phase 5** (`docs/reviews/prompt.md`, as at a phase exit), once ADR 172's remaining screens are built: the owner, 2026-10-26, so the phase exit doesn't meet all of Phase 5's broad findings at once (Phase 4's exit found 87).
-4. **When Evolu fixes #756:** upgrade (`infra/relay/README.md`) and measure the import again (B-52). B-21: *Join and replace* can delete the replaced database with `eraseAccount`'s steps (D66).
+1. **The scoped review now** (ADR 170: 6 product commits since 2d127b5).
+2. **The rest of ADR 172–173** in units: a view's list's press areas with [UI-24]'s "⋯" (B-70's last screen: the header's buttons, each row's chevron, checkbox and tag chips, measured); ADR 173 decision 1, not built and missed from this list until now: a tap on a row opens the task's screen (today it selects; the `@phone` tests open it with Space), with decision 4's selection mode, where tapping selects; [UI-86]'s second half, not built: a meaning shown only in a `title=` (a muted chip, a view needing repair, the quick filter's text) also as text a touch reaches, ADR 175's measurement on the owner's iPhone before the lifecycle.
+3. **Touch on the iPad** (OQ-27, answered by the owner 2026-10-26): the touch sizes and long-press follow `pointer: coarse` in either arrangement (ADR 172 amended), checked on the owner's iPad.
+4. **A whole-repo review in the middle of Phase 5** (`docs/reviews/prompt.md`, as at a phase exit), once ADR 172's remaining screens are built: the owner, 2026-10-26, so the phase exit doesn't meet all of Phase 5's broad findings at once (Phase 4's exit found 87).
+5. **When Evolu fixes #756:** upgrade (`infra/relay/README.md`) and measure the import again (B-52). B-21: *Join and replace* can delete the replaced database with `eraseAccount`'s steps (D66).
 
 **How each unit goes** (the owner, 2026-10-20): its ADR or spec edit first; build; `verify:fast`; commit (a `Sweep:` block for a class); a fresh reviewer (Opus with a `Sweep:`); record its result (`review:record`) before committing anything else (a commit on top makes the record refuse); fix, re-review; push. The full run after a unit's review, about every 6 units, never beside a review. Group small findings that share files or a theme.
 
 ## Waiting on the owner
 
-- To read: `docs/reviews/2026-10-20-delegated-decisions.md` (new since D72: D73–D77), ADR 172–175, ADR 161–169 and ADR 052's 2026-10-22 amendment, ADR 133 decision 5. To try: *Erase this device's data* once in `npx tauri dev` (its own throwaway account), the one build not checked end to end. To delete by hand: `~/Library/WebKit/org.webkit.Playwright/WebsiteData/Default/YN_PnwS_EGUnmDT-I_cIMyQFfbBwMogtlCuO8htkgwA` (a probe's leftover). To decide: B-36 (`command-id-list`'s four exceptions); B-39 (`group.create` has no caller)
+- To read: `docs/reviews/2026-10-20-delegated-decisions.md` (new since D72: D73–D78), ADR 172–175, ADR 161–169 and ADR 052's 2026-10-22 amendment, ADR 133 decision 5. To try: *Erase this device's data* once in `npx tauri dev` (its own throwaway account), the one build not checked end to end. To delete by hand: `~/Library/WebKit/org.webkit.Playwright/WebsiteData/Default/YN_PnwS_EGUnmDT-I_cIMyQFfbBwMogtlCuO8htkgwA` (a probe's leftover). To decide: B-36 (`command-id-list`'s four exceptions); B-39 (`group.create` has no caller)
 
 ## Also due
 
