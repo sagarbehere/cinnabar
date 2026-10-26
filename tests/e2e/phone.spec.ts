@@ -1,4 +1,5 @@
-import { expect, test } from './support/fixtures';
+import { expect, openApp, test } from './support/fixtures';
+import { smallTargets } from './support/phone';
 import { row } from './support/rows';
 import { screenTitle, settings, sidebar } from './support/landmarks';
 import { openSyncSetup } from './support/sync';
@@ -149,3 +150,11 @@ test('@phone [UI-94] [UI-87] at 24px the views screen, a view’s list and a tas
   expect(await fits(), 'the views screen').toBe(true);
 });
 
+
+// [UI-23] [UI-32] review F2 of e90deee: on an empty account that doesn't sync, the list's join hint; its link a finger's press.
+test('@phone [UI-23] [UI-32] the join hint’s link to Settings → Sync is a finger’s press', async ({ page }) => {
+  await openApp(page, { empty: true });
+  const hint = page.locator('.join-hint');
+  await expect(hint.getByRole('button', { name: 'Settings → Sync' })).toBeVisible();
+  expect(await smallTargets(page, { within: '.join-hint', scroll: true })).toEqual({ small: [], unjudged: [] });
+});

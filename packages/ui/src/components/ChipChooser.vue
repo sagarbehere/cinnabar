@@ -99,12 +99,12 @@ useFieldKeys('field', () => root.value, bindKeys(CHIP_KEYS, {
           @drop.prevent="dropChip(p.key)"
         >
           <Icon name="grip" :size="12" class="grip" />{{ p.name }}
-          <button type="button" class="x" :aria-label="`Remove ${p.name}`" @click="e.removeChip(p.key)"><Icon name="close" :size="12" /></button>
+          <button type="button" class="x bare-button" :aria-label="`Remove ${p.name}`" @click="e.removeChip(p.key)"><Icon name="close" :size="12" /></button>
         </span>
       </span>
       <span v-else class="mute">No chips.</span>
       <PopoverRoot v-model:open="adding">
-        <PopoverTrigger class="add" :disabled="!addable.length">+ Add</PopoverTrigger>
+        <PopoverTrigger class="text-button add-button" :disabled="!addable.length">+ Add</PopoverTrigger>
         <PopoverPortal>
           <PopoverContent class="popover pk-popover" align="start" :side-offset="6">
             <Combobox label="Add a chip" placeholder="Find a property" :items="addable" @pick="addChip" @escape="adding = false" />
@@ -134,23 +134,6 @@ useFieldKeys('field', () => root.value, bindKeys(CHIP_KEYS, {
 
 .check input {
   accent-color: var(--acc);
-}
-
-.x,
-.add {
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-
-.x {
-  display: flex;
-  color: var(--mute);
-}
-
-.add {
-  color: var(--acc);
-  font: inherit;
 }
 
 .chip-modes {
@@ -203,12 +186,12 @@ useFieldKeys('field', () => root.value, bindKeys(CHIP_KEYS, {
   padding: 2px;
 }
 
-.chip-list .add {
+.chip-list .add-button {
   padding: 4px 6px;
   font-size: var(--text-note);
 }
 
-.chip-list .add:disabled {
+.chip-list .add-button:disabled {
   color: var(--mute);
   cursor: default;
 }

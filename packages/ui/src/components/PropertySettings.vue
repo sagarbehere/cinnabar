@@ -109,7 +109,7 @@ function onType(e: Event) {
       <SettingsItem v-for="p in properties" :key="p.id" :active="p.id === selectedId" @click="emit('select', p.id)">
         <span>{{ p.name }}</span><span v-if="p.problem" class="error" role="img" :aria-label="FLAGGED_KEY_TEXT" :title="FLAGGED_KEY_TEXT">●</span><span class="type">{{ typeLabel(p.type, 'hint') }}</span>
       </SettingsItem>
-      <CommandButton command="property.create" class="new action-link" :args="{ type: 'text' }"><Icon name="plus" :size="16" />New property</CommandButton>
+      <CommandButton command="property.create" class="new text-button action-link" :args="{ type: 'text' }"><Icon name="plus" :size="16" />New property</CommandButton>
       <div class="section section-label">Built-in</div>
       <SettingsItem v-for="b in BUILTIN" :key="b.name" locked title="Built-in fields can’t be renamed, retyped or deleted">
         <span>{{ b.name }}</span>
@@ -178,7 +178,7 @@ function onType(e: Event) {
             <button type="button" class="remove bare-button" :aria-label="`Remove ${o.label}`" :disabled="(usage?.optionCounts[o.id] ?? 0) > 0" @click="setOptions((list) => withoutOption(list, i))"><Icon name="close" :size="14" /></button>
           </li>
         </ol>
-        <button type="button" class="link action-link" @click="setOptions(withNewOption)">+ Add option</button>
+        <button type="button" class="link text-button action-link" @click="setOptions(withNewOption)">+ Add option</button>
       </template>
 
       <label class="toggle">
