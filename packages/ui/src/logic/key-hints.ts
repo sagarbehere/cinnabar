@@ -13,8 +13,39 @@ export type KeyOf = (commandId: string) => string | undefined;
 
 export const KEY_OF: InjectionKey<KeyOf> = Symbol('key of');
 
-/** [UI-61] The `KEY_OF` the app and the stories provide: a written-out `keys:…` as this platform shows it, else the command's key. */
-export const keyOfFor = (commandKey: KeyOf, platform: KeyPlatform): KeyOf => (id) => (id.startsWith('keys:') ? formatKeys(id.slice(5), platform) : commandKey(id));
+/**
+ * [UI-61] The `KEY_OF` the app and the stories provide: a written-out `keys:…` as this platform shows it, else the command's key;
+ * nothing while the glyphs are hidden ([UI-86], `shown` read each time, so a caller in a computed or a template follows it).
+ */
+export const keyOfFor = (commandKey: KeyOf, platform: KeyPlatform, shown: () => boolean): KeyOf => (id) => {
+  if (!shown()) return undefined;
+  return id.startsWith('keys:') ? formatKeys(id.slice(5), platform) : commandKey(id);
+};
+
+/** [UI-86] A key in the registry's notation as this platform shows it, whatever the input: Help's pages, a reference to the keys. */
+export const KEY_NOTATION: InjectionKey<(keys: string) => string> = Symbol('key notation');
+
+/** [UI-86] An input, as far as the key glyphs care: a pointer pressed (its `pointerType`), or a key. */
+export type InputPress =
+  | { kind: 'pointer'; pointerType: string }
+  | { kind: 'key'; key: string; withModifier: boolean; composing: boolean; inTextField: boolean };
+
+/** Keys the browser can't name, or a modifier alone: no sign of a keyboard either way. */
+const NO_SIGN = new Set(['Unidentified', 'Process', 'Dead', 'Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'Fn']);
+/** Besides a character, the keys an on-screen keyboard sends while typing. */
+const ON_SCREEN = new Set(['Enter', 'Backspace']);
+
+/**
+ * [UI-86] ADR 173 decision 7, D78: whether key glyphs show after `press`, given whether they showed before. A touch or pen hides
+ * them; a mouse changes nothing; a key shows them, unless an on-screen keyboard could have sent it into a text field (a
+ * character without ⌘, Ctrl or Alt, Enter, Backspace), or it says nothing of a keyboard (a modifier alone, a composition).
+ */
+export function glyphsAfter(shown: boolean, press: InputPress): boolean {
+  if (press.kind === 'pointer') return press.pointerType === 'touch' || press.pointerType === 'pen' ? false : shown;
+  if (press.composing || NO_SIGN.has(press.key)) return shown;
+  const typed = !press.withModifier && ([...press.key].length === 1 || ON_SCREEN.has(press.key));
+  return typed && press.inTextField ? shown : true;
+}
 
 /** A command's name as shown (the registry's `titleOf`): a control that runs it is labelled by it unless it says otherwise (Q77). */
 export type TitleOf = (commandId: string) => string;
@@ -60,21 +91,29 @@ export const withKey = (label: string, key: string | undefined): string => (key 
 /**
  * [CMD-07] A key written in the registry's notation, as this platform shows it (`Enter` → "⏎" on
  * macOS, "Enter" elsewhere; ADR 102 decision 5): for a key shown in text, never a glyph written out.
+ * Nothing while the glyphs are hidden ([UI-86]): call it in a template or a computed, so it follows them.
  */
 export function useKeyText() {
   const notation = useKeyNotation();
   // ADR 165: a key a keymap declares (`keymaps.ts`), shown by its first key; never a key written out again.
-  return (key: ScopedKey): string => notation(key.keys[0] as string);
+  return (key: ScopedKey): string | undefined => notation(key.keys[0] as string);
 }
 
 /**
- * ADR 165: a key in the registry's notation, for the keys data declares and binds itself: help content's `{keys:…}`
- * (`HelpText.vue`) and a question's choice keys (`ConfirmDialog.vue`). Signature `key-notation` holds it to those.
+ * ADR 165: a key in the registry's notation, for the keys data declares and binds itself: a question's choice keys
+ * (`ConfirmDialog.vue`). Nothing while the glyphs are hidden ([UI-86]). Signature `key-notation` holds it to its owners.
  */
 export function useKeyNotation() {
   const keyOf = inject(KEY_OF, () => undefined);
-  // Both providers (the app, the stories' setup) format every `keys:` id; a page without one shows the notation.
-  return (keys: string): string => keyOf(`keys:${keys}`) ?? keys;
+  return (keys: string): string | undefined => keyOf(`keys:${keys}`);
+}
+
+/**
+ * [UI-86] ADR 165: help content's `{keys:…}` (`HelpText.vue`), shown whatever the input, since Help's pages are a reference to
+ * the keys. A page with no provider shows the notation. Signature `key-notation` holds it to its owners.
+ */
+export function useHelpKeys() {
+  return inject(KEY_NOTATION, () => (keys: string): string => keys, true);
 }
 
 /**

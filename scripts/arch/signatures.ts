@@ -455,9 +455,10 @@ export const SIGNATURES: Signature[] = [
     owner: 'the declared key: `formatKeys(DRAG_KEYS.cancel.keys[0], platform)`, or useKeyText(KEYMAP.entry) in ui (packages/core/src/commands/keymaps.ts)',
   },
   {
-    // ADR 165 (R-132): a key shown in the registry's notation, for keys data declares and binds itself (help content's `{keys:…}`,
-    // a question's choice letter); every other hint names its declared key (`useKeyHint`, `useKeyText` take a `ScopedKey`).
-    id: 'key-notation', pattern: /\buseKeyNotation\b/, scope: ['packages/ui/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'],
+    // ADR 165 (R-132): a key shown in the registry's notation, for keys data declares and binds itself (help content's `{keys:…}`
+    // by `useHelpKeys`, a question's choice letter by `useKeyNotation`); every other hint names its declared key (`useKeyHint`,
+    // `useKeyText` take a `ScopedKey`). Forms: the two hooks' names.
+    id: 'key-notation', pattern: /\b(?:useKeyNotation|useHelpKeys)\b/, scope: ['packages/ui/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'],
     allowed: ['packages/ui/src/logic/key-hints.ts', 'packages/ui/src/components/HelpText.vue', 'packages/ui/src/components/ConfirmDialog.vue'],
     owner: 'useKeyHint / useKeyText with the declared key (`VIEW_EDITOR_KEYS.save`) from packages/core/src/commands/keymaps.ts',
   },

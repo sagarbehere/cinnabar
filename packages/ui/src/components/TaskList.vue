@@ -319,6 +319,8 @@ function onTreeContextMenu(e: MouseEvent) {
 defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
 /** The entry row's hint's id, for its `aria-describedby` (one list, but never a fixed id). */
 const entryHintId = useId();
+/** [UI-52] Once there's a title to save; [UI-86] its keys alone, so not while the glyphs are hidden. */
+const entryHintShown = computed(() => !!entryText.value.trim() && !!keyText(ENTRY_ROW_KEYS.finish));
 </script>
 
 <template>
@@ -361,12 +363,12 @@ const entryHintId = useId();
             v-model="entryText"
             :placeholder="entry?.placeholder"
             :label="`${entry?.placeholder ?? 'New task'} title`"
-            :described-by="entryText.trim() ? entryHintId : undefined"
+            :described-by="entryHintShown ? entryHintId : undefined"
             v-bind="quick"
             @parsed="onParsed"
           />
           <!-- [UI-52] Once there's a title to save: which key finishes and which adds another (ADR 026). -->
-          <span v-if="entryText.trim()" :id="entryHintId" class="entry-hint"><b>{{ keyText(ENTRY_ROW_KEYS.finish) }}</b> done <span class="sep">·</span> <b>{{ keyText(ENTRY_ROW_KEYS.another) }}</b> add another</span>
+          <span v-if="entryHintShown" :id="entryHintId" class="entry-hint"><b>{{ keyText(ENTRY_ROW_KEYS.finish) }}</b> done <span class="sep">·</span> <b>{{ keyText(ENTRY_ROW_KEYS.another) }}</b> add another</span>
         </div>
         <TaskRow
           v-else-if="r.row.kind === 'task'"

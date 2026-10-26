@@ -161,6 +161,7 @@ export async function createTestStore(options: Partial<AppOptions> & { answersLa
     storage: [answersLater ? answeringLater : null, failing ? (s: StorageAdapter) => failingWhen(s, failing) : null, onStorage ? (s: StorageAdapter) => reporting(s, onStorage) : null].reduce((s, wrap) => (wrap ? wrap(s) : s), core.storage), localState, clock: core.ctx.clock, device: core.ctx.device, platform: 'mac',
     theme: await startTheme(NO_THEME_HOST, localState), textSize: await startTextSize(NO_TEXT_SIZE_HOST, localState), account: testAccount(), keeping: null, updates: null, newAccount: true, onFault: (fault) => void faults.push(fault), textFocused: () => false, watchDay: () => undefined,
     typeAhead: async () => undefined, // [CMD-28] a test of the type-ahead passes its own
+    keyGlyphs: () => true, // [UI-86] a mouse and keys; a test of a touch passes its own
     arrangement: { phone: () => false, follow: () => undefined }, // the desktop's; a test of the phone passes its own
     history: memoryHistory().host, // [UI-87] a test of Back passes its own
     ...replaced,

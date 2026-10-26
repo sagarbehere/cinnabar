@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import {
-  AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, FatalMessage, WorkingDialog, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, keyOfFor, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, SyncDialog, TaskList, TextSizePanel, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
+  AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, FatalMessage, WorkingDialog, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_NOTATION, KEY_OF, keyOfFor, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, SyncDialog, TaskList, TextSizePanel, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
   bindKeys, browserCamera, browserTextSizeHost, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, holdScope, holdWhileShown, inTaskList, isTextField, keepsKeys, KEY_SCOPES, keyString, provideToastHost, registryKeys, RUN_COMMAND, startTextSize, startTheme, typedCharacter, TYPE_AHEAD_WAIT_MS,
 } from '@cinnabar/ui';
-import { BANNER_TEXT, busyShown, deviceLabel, DRAG_KEYS, FATAL_RELOADS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, keyPlatform, platformName, REMOVE_SYNC_QUESTION, UPDATE_READY } from '@cinnabar/core';
+import { BANNER_TEXT, busyShown, deviceLabel, DRAG_KEYS, FATAL_RELOADS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, formatKeys, keyPlatform, platformName, REMOVE_SYNC_QUESTION, UPDATE_READY } from '@cinnabar/core';
 import { FAULT_LOG } from './fault-log';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
@@ -22,6 +22,7 @@ import { watchToday } from './today';
 import { download } from './download';
 import { typeAhead, typesAhead, waitForField } from './type-ahead';
 import { windowArrangement } from './arrangement';
+import { windowKeyGlyphs } from './input-mode';
 import { windowHistory } from './history';
 import { followKeyboard } from './keyboard';
 
@@ -46,8 +47,12 @@ const thisPlatform = platformName(userAgent, navigator.maxTouchPoints);
 // [UI-23] ADR 171: Join's scanner, in a browser that offers a camera; the desktop app shows codes, it doesn't scan them.
 const camera = !isTauri && typeof navigator.mediaDevices?.getUserMedia === 'function' ? browserCamera(window) : null;
 const platform = keyPlatform(thisPlatform);
+// [UI-86] Whether key glyphs show, from the last input: none after a touch, until a key.
+const keyGlyphs = windowKeyGlyphs(window);
 // [UI-61] Tooltips show each control's key, from the command registry; a control runs its command here (ADR 101).
-provide(KEY_OF, keyOfFor((id) => store.value?.keyOf(id), platform));
+provide(KEY_OF, keyOfFor((id) => store.value?.keyOf(id), platform, keyGlyphs.shown));
+provide(KEY_NOTATION, (keys) => formatKeys(keys, platform)); // [UI-86] Help's pages, whatever the input
+
 // A control runs its command (ADR 101); one that brings the list back gives it the focus (the `shown` watch below).
 provide(RUN_COMMAND, (command, how) => store.value?.runControl(command, how));
 provide(DANGER_OF, (id) => store.value?.dangerOf(id) ?? false);
@@ -121,7 +126,7 @@ onMounted(async () => {
       updates: props.updates, // [UI-81]
       keeping: isTauri || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions, browserHost({ standalone: (navigator as { standalone?: boolean }).standalone }, window, { platform: thisPlatform, userAgent })), // [UI-40] ADR 148, ADR 168
       storage: opened.adapter, localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, textSize, download, onFault,
-      textFocused: () => isTextField(document.activeElement), typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), arrangement: windowArrangement(window, document.documentElement), history: windowHistory(window), timings: devTimings(), watchDay: (newDay) => watchToday(clock, newDay), exposeQueue: exposeQueueHold,
+      textFocused: () => isTextField(document.activeElement), keyGlyphs: keyGlyphs.shown, typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), arrangement: windowArrangement(window, document.documentElement), history: windowHistory(window), timings: devTimings(), watchDay: (newDay) => watchToday(clock, newDay), exposeQueue: exposeQueueHold,
     });
     await opened.keep(); // ADR 083: the account is set up (seeded if new), so this device keeps it
     exposeStore(store.value);

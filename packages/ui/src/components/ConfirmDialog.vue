@@ -4,7 +4,7 @@
 // more under the question (`detail`) and offer *Export first* (`QUESTION_KEYS.exportFirst`, [EXP-01]'s export) before an
 // answer that removes data.
 import { AlertDialogContent, AlertDialogDescription, AlertDialogOverlay, AlertDialogPortal, AlertDialogRoot, AlertDialogTitle } from 'reka-ui';
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { keyName, QUESTION_KEYS, type AnswerLetter } from '@cinnabar/core';
 import { useCommand, useKeyNotation, useKeyText, withKey } from '../logic/key-hints';
 import { bindKeys, enterRunsDefault, useKeymap } from '../logic/keymap';
@@ -45,7 +45,7 @@ onMounted(focusDefault);
 const keyText = useKeyText();
 const notation = useKeyNotation(); // a choice's own letter, which this dialog binds from the same field (ADR 165)
 const keyLabel = (c: ConfirmChoice) => (c.default ? keyText(QUESTION_KEYS.choose) : c.key && notation(c.key));
-const escape = keyText(QUESTION_KEYS.cancel);
+const escape = computed(() => keyText(QUESTION_KEYS.cancel)); // [UI-86] goes after a touch, back with a key
 const { run } = useCommand();
 
 // Its keys (ADR 102): a modal scope from the start, so a key pressed before the focus reaches it is
@@ -75,7 +75,7 @@ useKeymap({
         <p v-for="d in detail" :key="d" class="cf-detail">{{ d }}</p>
         <div class="modal-actions">
           <ExportFirstButton v-if="exportFirst" class="modal-actions-left" :keys="QUESTION_KEYS.exportFirst" />
-          <button ref="cancelButton" type="button" class="button dialog-button" :title="withKey(cancelLabel ?? 'Cancel', escape)" @click="emit('cancel')">{{ cancelLabel ?? 'Cancel' }} <kbd>{{ escape }}</kbd></button>
+          <button ref="cancelButton" type="button" class="button dialog-button" :title="withKey(cancelLabel ?? 'Cancel', escape)" @click="emit('cancel')">{{ cancelLabel ?? 'Cancel' }} <kbd v-if="escape">{{ escape }}</kbd></button>
           <button
             v-for="c in choices"
             :key="c.value"

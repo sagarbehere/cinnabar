@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- On the phone, and on any device after a touch or a pen, no keyboard shortcuts are shown beside menu items, in ⌘K, on dialogs' buttons or in tooltips; pressing a key on a keyboard (not typing in a field, as an on-screen keyboard does) shows them again, so an iPad with a keyboard keeps them. Help's pages always show their keys.
 - On the phone, a long-press on a view on the views screen opens its menu (Edit view…, Reset, Unpin, Delete) without opening the view; a long-press on a task adds Indent and Outdent, and Move up and Move down in a view sorted by hand, to its menu; Back closes any open menu first.
 - On the phone, with a keyboard or VoiceOver, each Settings screen that comes up takes the focus: a deeper one at its "‹", going back the item or section you came from.
 - On the phone, the toast for each task added in the quick-add sheet shows in the sheet, above its title, where its *Undo* can be tapped (a full finger's press); undoing it and adding another works. Elsewhere on the phone toasts stand above the round +, never over it.

@@ -25,6 +25,10 @@ The desktop's input is a mouse and keys: a click selects, a second click on the 
 - Spec: [UI-25], [UI-26] rewritten; [UI-85], [UI-86], [UI-88] and [UI-89] new. [UI-18] and [UI-50] unchanged on the desktop.
 - The tests that name [UI-26] today: none (it was untested); the long-press tests name [UI-50].
 
+### Amendment, 2026-10-26 (by owner's delegation, D78)
+
+Decision 7's key press, as built: not one an on-screen keyboard sends into a text field (a character without ⌘, Ctrl or Alt, Enter, Backspace), nor a modifier alone, or the phone would show glyphs after every title typed. The rule is `glyphsAfter` in `key-hints.ts`, fed by `apps/app/src/input-mode.ts`; it gates the formatters at the source (the store's `keyOf`, `KEY_OF`'s `keys:`, the drag's hint), so a glyph leaves a tooltip, a menu and an accessible name alike. Help's pages keep their keys (`useHelpKeys`).
+
 ## Sync impact
 
 None new: a swipe and the menus run commands that exist (completing, *Move to…*), already on two-replica tests; the selection mode and the input mode are this window's.

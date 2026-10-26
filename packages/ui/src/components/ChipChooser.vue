@@ -4,7 +4,7 @@
 // "+ Add", the shared combobox in a popover. It edits the editor's session.
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
 import { computed, nextTick, ref, useId } from 'vue';
-import { useKeyHint } from '../logic/key-hints';
+import { useKeyHint, useKeyText } from '../logic/key-hints';
 import { CHIP_KEYS, findPropertyByKey } from '@cinnabar/core';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
 import type { ViewEditorSession } from '../logic/view-editor';
@@ -19,6 +19,7 @@ const props = defineProps<{
 const e = props.session;
 const s = e.state;
 const hint = useKeyHint(); // [UI-61]
+const keyText = useKeyText();
 const root = ref<HTMLElement>();
 const radios = useId(); // one radio group per editor, however many are on the page
 
@@ -28,7 +29,8 @@ const chosenOptions = computed(() => s.draft.chip_props.map((key) => findPropert
 const addable = computed(() => props.chipOptions.filter((p) => !s.draft.chip_props.includes(p.key)).map((p) => ({ pick: p.key, label: p.name })));
 const adding = ref(false);
 const dragged = ref<string | null>(null);
-const chipKeys = computed(() => `${hint('Move earlier', CHIP_KEYS.earlier)}, ${hint('later', CHIP_KEYS.later)}, ${hint('remove', CHIP_KEYS.remove)}`);
+// [UI-86] a tooltip of keys alone: none while the glyphs are hidden
+const chipKeys = computed(() => (keyText(CHIP_KEYS.earlier) ? `${hint('Move earlier', CHIP_KEYS.earlier)}, ${hint('later', CHIP_KEYS.later)}, ${hint('remove', CHIP_KEYS.remove)}` : undefined));
 const focusChip = (key: string | undefined) => nextTick(() => key && root.value?.querySelector<HTMLElement>(`[data-chip="${key}"]`)?.focus());
 function addChip(key: string) {
   e.addChip(key);

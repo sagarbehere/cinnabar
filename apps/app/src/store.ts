@@ -66,6 +66,8 @@ export interface AppOptions {
   onFault: (fault: StorageFault) => void;
   /** [CMD-28] Whether a text field has the focus (`isTextField`, ADR 102): `editing`, and the countdown's pause ([UI-17]). */
   textFocused: () => boolean;
+  /** [UI-86] Whether key glyphs show now (`input-mode.ts`): reactive, so the menus, the palette and the drag's hint follow it. */
+  keyGlyphs: () => boolean;
   /** [UI-83] ADR 172: the window's arrangement, phone or desktop (`arrangement.ts`); injected, as the store reads no `window`. */
   arrangement: Arrangement;
   /** [UI-87] ADR 172 decision 3: the browser's history (`history.ts`), whose entries let iOS's edge swipe and the browser's back reach Back; injected, as the store reads no `window`. */
@@ -95,8 +97,8 @@ export async function createAppStore(o: AppOptions) {
   const weekStartNow = computed(() => { if (!schema.value) throw new Error('The week start was read before the first refresh.'); return schema.value.compile.weekStart; });
   /** A command's title as shown: worked out from what is loaded when it names a property ([PROP-23]). */
   const titleOf = (id: string): string => registry.titleOf(id, schema.value ?? NOTHING_LOADED);
-  /** [UI-61] A command's key as shown (tooltips, menus, the palette), from the registry. */
-  const keyOf = (id: string): string | undefined => registry.keyOf(id, o.platform);
+  /** [UI-61] A command's key as shown (tooltips, menus, the palette), from the registry; nothing while the glyphs are hidden ([UI-86]). */
+  const keyOf = (id: string): string | undefined => (o.keyGlyphs() ? registry.keyOf(id, o.platform) : undefined);
   /** ADR 104: whether a command deletes something, for the look of a control that runs it. */
   const dangerOf = (id: string): boolean => registry.dangerOf(id);
   const state = createAppState({ collapsed: (await readLocal(o.localState, COLLAPSED)) ?? [], today: o.clock.today(), device: o.device, relay: o.account.relay, paused: o.account.paused, phone: o.arrangement.phone() });
@@ -182,7 +184,7 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- dragging ([UI-18], [UI-19]): drag.ts; controls
 
   const drag: DragDeps = {
-    state, core, registry, platform: o.platform, schema: () => schema.value, view: () => view.value, listRows: () => listRows.value,
+    state, core, keyOf, platform: o.platform, keyGlyphs: o.keyGlyphs, schema: () => schema.value, view: () => view.value, listRows: () => listRows.value,
     navigable: () => navigable.value, rowData: () => rowData.value, post, enqueue, selectNow, runNow, on,
   };
   const dragView = computed(() => drawDrag(drag));

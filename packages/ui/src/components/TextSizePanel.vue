@@ -4,7 +4,7 @@
 // on the phone ([UI-88]). The slider takes the four arrows, Home and End itself, as a range input does.
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { TEXT_SIZE_KEYS, TEXT_SIZES } from '@cinnabar/core';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useCommand, useKeyText, withKey } from '../logic/key-hints';
 import { textSizeText } from '../logic/text-size';
 import { bindKeys, enterRunsDefault, useKeymap } from '../logic/keymap';
@@ -42,7 +42,7 @@ useKeymap({
 });
 
 const keyText = useKeyText();
-const enter = keyText(TEXT_SIZE_KEYS.done);
+const enter = computed(() => keyText(TEXT_SIZE_KEYS.done)); // [UI-86] goes after a touch, back with a key
 </script>
 
 <template>
@@ -67,7 +67,7 @@ const enter = keyText(TEXT_SIZE_KEYS.done);
 
         <div class="modal-actions">
           <button type="button" class="button dialog-button modal-actions-left" :disabled="!chosen" @click="toDefault">Default</button>
-          <button ref="doneButton" type="button" class="button dialog-button button-primary" :title="withKey('Done', enter)" @click="emit('close')">Done <kbd>{{ enter }}</kbd></button>
+          <button ref="doneButton" type="button" class="button dialog-button button-primary" :title="withKey('Done', enter)" @click="emit('close')">Done <kbd v-if="enter">{{ enter }}</kbd></button>
         </div>
       </DialogContent>
     </DialogPortal>

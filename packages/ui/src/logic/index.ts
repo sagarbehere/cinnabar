@@ -7,7 +7,7 @@ export { changeRow, type RuleRow } from './editor';
 export { typedValueItems } from './fields';
 export { formatAgo, formatDayDate, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, rowChips, viewSummary } from './format';
 export type { IconName, ViewTone } from './icons';
-export { DANGER_OF, KEY_OF, keyOfFor, RUN_COMMAND, TITLE_OF, type ControlRun } from './key-hints';
+export { DANGER_OF, glyphsAfter, KEY_NOTATION, KEY_OF, keyOfFor, RUN_COMMAND, TITLE_OF, type ControlRun } from './key-hints';
 export { bindKeys, createKeyScopes, holdScope, holdWhileShown, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, typedCharacter, type KeyLayer } from './keymap';
 export { extendRange, followRows, listCursor, moveCursor, reconcile } from './list-cursor';
 export { menuItemFor, type MenuItem } from './menu';

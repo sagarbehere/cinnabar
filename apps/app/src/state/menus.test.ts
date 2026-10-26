@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ref } from 'vue';
 import { createTestStore, inboxWith } from './testing';
 
 /** A menu as the person sees it: each item's words, key and separator. */
@@ -109,3 +110,20 @@ describe('the right-click menus (R-26, ADR 112)', () => {
   });
 });
 
+
+describe('[UI-86] key glyphs after a touch (ADR 173 decision 7, D78)', () => {
+  it('[UI-86] [UI-61] while the glyphs are hidden the menu, the palette and the sidebar show no keys; a key brings them back to what is drawn', async () => {
+    const glyphs = ref(false);
+    const { store, ids } = await inboxWith(['Plan trip'], { keyGlyphs: () => glyphs.value });
+    store.onRowContext(ids[0]!);
+    await store.idle();
+    expect(store.contextMenu.value.map((i) => i.keys)).toEqual([undefined, undefined, undefined, undefined, undefined]);
+    expect(store.sidebar.value.builtin.map((v) => v.keys).filter(Boolean)).toEqual([]);
+    glyphs.value = true; // a key pressed: the computed menu follows, with no new command
+    expect(store.contextMenu.value.map((i) => i.keys)).toEqual(['⇧N', 'M', 'E', undefined, '⌫']);
+    expect(store.sidebar.value.builtin[0]?.keys).toBe('⌘1');
+    glyphs.value = false;
+    await store.run('palette.open');
+    expect(store.pickerProps()!.items.filter((i) => 'hint' in i)).toEqual([]);
+  });
+});

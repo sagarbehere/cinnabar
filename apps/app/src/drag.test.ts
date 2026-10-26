@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ref } from 'vue';
 import { readTask } from '@cinnabar/core/testing';
 import { inboxWith, type TestStore } from './state/testing';
 
@@ -119,5 +120,20 @@ describe('the drag as a gesture, its tasks decided in their turn (ADR 055, R-153
     store.startDrag('gone', 0, 0);
     await store.idle();
     expect(store.state.drag).toBeNull();
+  });
+});
+
+describe('[UI-86] the drag’s hint after a touch (D78)', () => {
+  it('[UI-86] [UI-19] while the glyphs are hidden the hint keeps its words but loses its keys', async () => {
+    const glyphs = ref(true);
+    const { store, ids } = await inboxWith(['Plan trip', 'Call mum'], { keyGlyphs: () => glyphs.value });
+    await store.rowsInView(ids);
+    store.startDrag(ids[1]!, 0, 0);
+    await store.idle();
+    const texts = () => store.dragView.value!.hint.map((h) => h.text);
+    expect(texts()).toEqual(['Drop on a view to make the task match it', 'faded views can’t infer a value', 'Esc cancels']);
+    glyphs.value = false;
+    expect(texts()).toEqual(['Drop on a view to make the task match it', 'faded views can’t infer a value']);
+    store.cancelDrag();
   });
 });

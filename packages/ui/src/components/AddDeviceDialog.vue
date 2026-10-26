@@ -46,10 +46,11 @@ useKeymap({
 });
 
 const keyText = useKeyText();
-const enter = keyText(ADD_DEVICE_KEYS.next);
-const escape = keyText(ADD_DEVICE_KEYS.close);
-const wordsKey = keyText(ADD_DEVICE_KEYS.words);
-const copyKey = keyText(ADD_DEVICE_KEYS.copy);
+// [UI-86] computed, so they go after a touch and come back with a key while the dialog is open
+const enter = computed(() => keyText(ADD_DEVICE_KEYS.next));
+const escape = computed(() => keyText(ADD_DEVICE_KEYS.close));
+const wordsKey = computed(() => keyText(ADD_DEVICE_KEYS.words));
+const copyKey = computed(() => keyText(ADD_DEVICE_KEYS.copy));
 const toggleLabel = computed(() => (props.page === 'words' ? 'Show the code' : 'Show the words'));
 </script>
 
@@ -73,13 +74,13 @@ const toggleLabel = computed(() => (props.page === 'words' ? 'Show the code' : '
 
         <div class="modal-actions">
           <template v-if="page === 'warning'">
-            <button type="button" class="button dialog-button" :title="withKey('Cancel', escape)" @click="emit('close')">Cancel <kbd>{{ escape }}</kbd></button>
-            <button ref="mainButton" type="button" class="button dialog-button button-primary" :title="withKey('Show the code', enter)" @click="next">Show the code <kbd>{{ enter }}</kbd></button>
+            <button type="button" class="button dialog-button" :title="withKey('Cancel', escape)" @click="emit('close')">Cancel <kbd v-if="escape">{{ escape }}</kbd></button>
+            <button ref="mainButton" type="button" class="button dialog-button button-primary" :title="withKey('Show the code', enter)" @click="next">Show the code <kbd v-if="enter">{{ enter }}</kbd></button>
           </template>
           <template v-else>
-            <button type="button" class="button dialog-button modal-actions-left" :title="withKey(toggleLabel, wordsKey)" @click="emit('toggle-words')">{{ toggleLabel }} <kbd>{{ wordsKey }}</kbd></button>
-            <button type="button" class="button dialog-button" :title="withKey('Copy', copyKey)" @click="emit('copy')">Copy <kbd>{{ copyKey }}</kbd></button>
-            <button ref="mainButton" type="button" class="button dialog-button button-primary" :title="withKey('Done', enter)" @click="next">Done <kbd>{{ enter }}</kbd></button>
+            <button type="button" class="button dialog-button modal-actions-left" :title="withKey(toggleLabel, wordsKey)" @click="emit('toggle-words')">{{ toggleLabel }} <kbd v-if="wordsKey">{{ wordsKey }}</kbd></button>
+            <button type="button" class="button dialog-button" :title="withKey('Copy', copyKey)" @click="emit('copy')">Copy <kbd v-if="copyKey">{{ copyKey }}</kbd></button>
+            <button ref="mainButton" type="button" class="button dialog-button button-primary" :title="withKey('Done', enter)" @click="next">Done <kbd v-if="enter">{{ enter }}</kbd></button>
           </template>
         </div>
       </DialogContent>

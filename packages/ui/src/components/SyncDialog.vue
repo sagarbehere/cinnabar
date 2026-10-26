@@ -109,8 +109,9 @@ useKeymap({
 });
 
 const keyText = useKeyText();
-const enter = keyText(SYNC_DIALOG_KEYS.next);
-const escape = keyText(SYNC_DIALOG_KEYS.back);
+// [UI-86] computed, so they go after a touch and come back with a key while the dialog is open
+const enter = computed(() => keyText(SYNC_DIALOG_KEYS.next));
+const escape = computed(() => keyText(SYNC_DIALOG_KEYS.back));
 const backLabel = computed(() => (props.page === 'choose' || scanning.value ? 'Cancel' : 'Back'));
 const mainLabel = computed(() => ({ choose: 'Continue', relay: 'Continue', phrase: 'Start syncing', join: replaces.value ? 'Join and replace' : 'Join' })[props.page]);
 
@@ -146,7 +147,7 @@ watch(() => props.page, async (page) => {
           >
             <Icon :name="w.icon" :size="18" class="sd-glyph" />
             <span class="sd-way-text"><b>{{ w.title }}</b><span>{{ w.note }}</span></span>
-            <kbd>{{ keyText(w.key) }}</kbd>
+            <kbd v-if="keyText(w.key)">{{ keyText(w.key) }}</kbd>
           </button>
         </div>
 
@@ -179,10 +180,10 @@ watch(() => props.page, async (page) => {
         <p v-if="error" class="sd-error" role="alert">{{ error }}</p>
 
         <div class="modal-actions">
-          <button v-if="page === 'phrase'" type="button" class="button dialog-button modal-actions-left" :title="withKey('Copy', keyText(SYNC_DIALOG_KEYS.copy))" @click="emit('copy')">Copy <kbd>{{ keyText(SYNC_DIALOG_KEYS.copy) }}</kbd></button>
+          <button v-if="page === 'phrase'" type="button" class="button dialog-button modal-actions-left" :title="withKey('Copy', keyText(SYNC_DIALOG_KEYS.copy))" @click="emit('copy')">Copy <kbd v-if="keyText(SYNC_DIALOG_KEYS.copy)">{{ keyText(SYNC_DIALOG_KEYS.copy) }}</kbd></button>
           <ExportFirstButton v-if="page === 'join' && replaces" class="modal-actions-left" :keys="SYNC_DIALOG_KEYS.exportFirst" />
-          <button type="button" class="button dialog-button" :title="withKey(backLabel, escape)" @click="scanning ? stopScan() : emit('back')">{{ backLabel }} <kbd>{{ escape }}</kbd></button>
-          <button v-if="!scanning" ref="mainButton" type="button" class="button dialog-button" :class="page === 'join' && replaces ? 'button-danger' : 'button-primary'" :title="withKey(mainLabel, enter)" @click="next">{{ mainLabel }} <kbd>{{ enter }}</kbd></button>
+          <button type="button" class="button dialog-button" :title="withKey(backLabel, escape)" @click="scanning ? stopScan() : emit('back')">{{ backLabel }} <kbd v-if="escape">{{ escape }}</kbd></button>
+          <button v-if="!scanning" ref="mainButton" type="button" class="button dialog-button" :class="page === 'join' && replaces ? 'button-danger' : 'button-primary'" :title="withKey(mainLabel, enter)" @click="next">{{ mainLabel }} <kbd v-if="enter">{{ enter }}</kbd></button>
         </div>
       </DialogContent>
     </DialogPortal>

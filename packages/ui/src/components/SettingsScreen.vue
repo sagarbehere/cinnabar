@@ -107,7 +107,7 @@ async function onImport(e: Event, mode: 'merge' | 'empty') {
 }
 const keyText = useKeyText();
 /** [UI-61] [UI-77] *Copy*'s tooltip, with its key. */
-const copyTitle = withKey('Copy owner id', keyText(SYNC_SETTINGS_KEYS.copyOwnerId));
+const copyTitle = computed(() => withKey('Copy owner id', keyText(SYNC_SETTINGS_KEYS.copyOwnerId))); // [UI-86] follows the glyphs
 
 // [UI-77] Its key (Mod+C) copies the owner id on Settings → Sync, while no text is selected (then it copies that, as anywhere).
 // The copy starts in the key's own handler: a browser allows it only while the key or click is being handled.
