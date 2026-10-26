@@ -28,7 +28,8 @@ export function createMenus(d: MenuDeps) {
 
   /**
    * [UI-26] ADR 173 decision 2: on the phone, a drag's results as commands after *Move to…*: Indent, Outdent, and Move up
-   * and Move down in a manual sort, each where it can run now.
+   * and Move down in a manual sort, each where the registry offers it, as their keys are: Indent and Outdent whenever a task
+   * is selected, as Tab and ⇧Tab, their toast saying when there is nothing to indent under or out of (review F1 of 0972351).
    */
   function phoneMoves(): MenuItem[] {
     if (!d.state.phone) return [];
@@ -50,7 +51,7 @@ export function createMenus(d: MenuDeps) {
   const viewMenuTarget = (): Target | null | undefined => (d.state.menuView === null ? null : viewTarget(d.state.views, d.state.menuView));
 
   /**
-   * [UI-57] The sidebar's menu for the open view: the view commands available for it. None while the view
+   * [UI-57] The sidebar's menu for the open view, or on the phone the view pressed ([UI-83], D77): the view commands available for it. None while the view
    * editor asks whether to discard its changes (a right-click on another view, [UI-67]): that view isn't open
    * yet, so the menu would act on the one behind the question (OQ-23).
    */

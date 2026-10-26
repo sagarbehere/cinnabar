@@ -160,7 +160,7 @@ export async function createAppStore(o: AppOptions) {
     state, listRows, view, schema, tagNames, weekStart: weekStartNow, keyFor, setExpanded, enqueue, runNow, on, loadTags,
   });
   const { sidebar, viewNotice, countText, header } = createChrome({ state, core, schema, view, sidebarViews, jumpKey, viewCommands }); // [UI-04] [VIEW-17]
-  /** [UI-50] [UI-57] [UI-63] The right-click menus (`state/menus.ts`); the sidebar's acts on the open view, nothing selected. */
+  /** [UI-50] [UI-57] [UI-63] The right-click menus (`state/menus.ts`); the sidebar's acts on the open view, nothing selected, or on the phone the view pressed (D77). */
   const { contextMenu, viewMenu, runViewMenu, taskScreenMenu, trashCommands } = createMenus({
     state, titleOf, keyOf, viewCommands, commandsOn, now, run,
   });

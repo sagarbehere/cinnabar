@@ -255,7 +255,7 @@ export function createCommands(d: CommandDeps) {
   const connect = (a: CommandsAbove) => void (connected = a);
   /** The ids of the commands available for a target, now. */
   const commandsOn = (t: Target) => d.registry.available(context(t)).map((c) => c.id);
-  /** [UI-57] [VIEW-17] The view commands available for the open view, nothing selected: the sidebar's menu and the view's notice offer these. */
+  /** [UI-57] [VIEW-17] The view commands available for the open view, nothing selected: the sidebar's menu (on the desktop) and the view's notice offer these. */
   const viewCommands = () => commandsOn({ ...now(), selection: [] });
   return { now, on, context, run, runKey, runNow, runThen, runThenNow, idle, answerAsk, connect, viewCommands, commandsOn };
 }
