@@ -8,7 +8,7 @@ export interface SettingsPanelState {
 }
 
 /**
- * A Settings list's cursor chose another item by itself, so the shown one went (deleted, merged, removed by a sync):
+ * A Settings list's cursor chose another item by itself, so the shown one went (deleted here, or by a sync; a rename here keeps it, `tag-list.ts`):
  * the phone goes back from its panel to the list, rather than show another item, or nothing, under the same bar
  * (review F1 of 8e79ec). Keys don't move the selection there (`settingsList`), so nothing else chooses on that screen.
  */

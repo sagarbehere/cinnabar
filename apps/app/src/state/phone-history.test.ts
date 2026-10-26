@@ -156,6 +156,59 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     expect([store.state.settings.selectedTag, store.state.settings.phoneScreen]).toEqual(['phone', 'panel']);
   });
 
+  it('[UI-87] a tag deleted, the last one too, and a property deleted take their screens back to the list; a tag merged by its rename keeps its screen (review F2 of a143e85)', async () => {
+    const { store, core, settle } = await backStore();
+    await core.task({ title: 'Call the bank', tags: ['calls', 'errands'] });
+    await store.openSettings('tags');
+    await settle();
+    const shows = () => [store.state.settings.selectedTag, store.state.settings.phoneScreen];
+    store.settings.tagActions.select('calls');
+    await settle();
+    await store.settings.tagActions.rename('calls', 'errands', true); // merged into the other
+    await settle();
+    expect(shows()).toEqual(['errands', 'panel']);
+    await store.runControl('tag.delete', { args: { tag: 'errands' } }); // the last tag
+    await settle();
+    expect(shows()).toEqual([null, 'section']);
+    await core.task({ title: 'Call mum', tags: ['calls', 'family'] });
+    await store.openSettings('tags');
+    await settle();
+    store.settings.tagActions.select('calls');
+    await settle();
+    await store.runControl('tag.delete', { args: { tag: 'calls' } });
+    await settle();
+    expect(shows()).toEqual(['family', 'section']);
+
+    await store.openSettings('properties');
+    await settle();
+    await store.run('property.create', { type: 'text' }); // the test's account has none: one made opens its panel
+    await settle();
+    const property = store.state.settings.selectedProperty!;
+    expect(store.state.settings.phoneScreen).toBe('panel');
+    await store.runControl('property.delete', { args: { id: property } });
+    await settle();
+    expect([store.state.settings.selectedProperty === property, store.state.settings.phoneScreen]).toEqual([false, 'section']);
+  });
+
+  it('[UI-74] [UI-87] ↑ ↓ move a Settings list’s selection on the phone only on the list’s own screen (review F3 of 8e79ece)', async () => {
+    const { store, settle } = await backStore();
+    await store.openSettings('views');
+    await settle();
+    const first = store.state.settings.selectedViewId;
+    const selected = () => [store.state.settings.selectedViewId === first, store.state.settings.phoneScreen];
+    store.settings.selectView(first!);
+    await settle();
+    await store.runKey('ArrowDown'); // on its screen
+    await settle();
+    expect(selected()).toEqual([true, 'panel']);
+    await store.run('app.back');
+    await store.run('app.back');
+    await settle();
+    await store.runKey('ArrowDown'); // on the list of sections
+    await settle();
+    expect(selected()).toEqual([true, 'sections']);
+  });
+
   it('[UI-87] Esc closes Settings whole from any of its screens, as on the desktop; a property just made opens its panel (D74)', async () => {
     const { store, history, settle } = await backStore();
     await store.openSettings('properties');
