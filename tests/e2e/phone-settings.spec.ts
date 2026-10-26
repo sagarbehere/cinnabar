@@ -85,3 +85,21 @@ for (const size of [13, 24]) test(`@phone [UI-87] [UI-32] [UI-94] every Settings
     await expect(title(page)).toHaveText('Settings');
   }
 });
+
+test('@phone [UI-87] by keyboard, a Settings screen that comes up takes the focus: a deeper one at its “‹”, going back at what it showed (R-276)', async ({ app: page }) => {
+  await page.getByRole('button', { name: /Views/ }).first().tap();
+  await sidebar(page).getByRole('button', { name: 'Settings' }).tap();
+  await section(page, 'Views').focus();
+  await page.keyboard.press('Enter');
+  await expect(settings(page).getByRole('button', { name: '‹ Settings' })).toBeFocused();
+  const list = settings(page).getByRole('navigation', { name: 'Views', exact: true });
+  await page.keyboard.press('Tab');
+  await expect(list.getByRole('button').first()).toBeFocused(); // Tab goes on into the screen
+  await list.getByRole('button', { name: 'Today' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(settings(page).getByRole('button', { name: '‹ Views' })).toBeFocused();
+  await page.goBack();
+  await expect(list.getByRole('button', { name: 'Today' })).toBeFocused(); // the item it showed
+  await page.goBack();
+  await expect(section(page, 'Views')).toBeFocused(); // the section it showed
+});

@@ -10,7 +10,7 @@ import { useCommand, useKeyText, withKey } from '../logic/key-hints';
 import { bindKeys, useFieldKeys, useKeymap } from '../logic/keymap';
 import { THEME_CHOICES, type ThemePreference } from '../logic/theme';
 import { textSizeText } from '../logic/text-size';
-import { SETTINGS_PART } from '../logic/settings-part';
+import { SETTINGS_PART, type SettingsPart } from '../logic/settings-part';
 import BarBack from './BarBack.vue';
 import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
@@ -19,7 +19,7 @@ import CommandSwitch from './CommandSwitch.vue';
 import SyncDot from './SyncDot.vue';
 import TagSettings, { type SettingsTag } from './TagSettings.vue';
 import ViewSettings from './ViewSettings.vue';
-import type { SettingsPhoneScreen, SettingsSection, SettingsViewGroup } from '../logic/screens';
+import { settingsScreensUnder, settingsScreenUnder, type SettingsPhoneScreen, type SettingsSection, type SettingsViewGroup } from '../logic/screens';
 
 const SECTIONS: [SettingsSection, string][] = [['general', 'General'], ['views', 'Views'], ['properties', 'Properties'], ['tags', 'Tags'], ['data', 'Data'], ['sync', 'Sync']];
 
@@ -75,8 +75,26 @@ const emit = defineEmits<{
 
 /** [UI-87] The open section's name, the phone's title for it and for "‹" over its items. */
 const sectionName = computed(() => SECTIONS.find(([k]) => k === props.section)?.[1]);
-// the phone draws a list's section as its list, and an item as its panel; the desktop both
-provide(SETTINGS_PART, () => (props.phoneScreen === 'section' ? 'list' : props.phoneScreen === 'panel' ? 'panel' : 'both'));
+/** [UI-87] R-279: what each phone screen draws of a list and its panel (the desktop draws both), and its title (an item's is its panel's own). */
+const PHONE_PART: Record<SettingsPhoneScreen, SettingsPart> = { sections: 'both', section: 'list', panel: 'panel' };
+const phoneTitles = computed<Record<SettingsPhoneScreen, string | undefined>>(() => ({ sections: 'Settings', section: sectionName.value, panel: undefined }));
+const phoneTitle = (s: SettingsPhoneScreen) => phoneTitles.value[s];
+/** The screen under the one shown: "‹" names it. */
+const under = computed(() => (props.phoneScreen ? settingsScreenUnder(props.phoneScreen) : undefined));
+provide(SETTINGS_PART, () => (props.phoneScreen ? PHONE_PART[props.phoneScreen] : 'both'));
+
+/**
+ * [UI-87] R-276: a Settings screen coming up on the phone takes the focus, so the keys and a screen reader go on from it:
+ * a deeper one at its "‹", before its contents; going back, at what it showed (the item, or the section).
+ */
+const root = ref<HTMLElement>();
+watch(() => props.phoneScreen, async (now, was) => {
+  if (!now || !was || now === was) return;
+  await nextTick();
+  const back = settingsScreensUnder(now) < settingsScreensUnder(was);
+  const at = !back ? '.phone-top .bar-button' : now === 'section' ? '.settings-list [aria-current="true"]' : `.section-row[data-section="${props.section}"]`;
+  root.value?.querySelector<HTMLElement>(at)?.focus();
+});
 
 // ADR 164: the selects and the file choosers run their commands with what was chosen.
 const { run } = useCommand();
@@ -130,11 +148,11 @@ function onTheme(e: Event) {
 </script>
 
 <template>
-  <div class="settings" role="region" aria-label="Settings">
+  <div ref="root" class="settings" role="region" aria-label="Settings">
     <header v-if="phoneScreen" class="phone-top">
-      <BarBack v-if="phoneScreen === 'sections'" command="app.back" icon>‹</BarBack>
-      <BarBack v-else command="app.back">‹ {{ phoneScreen === 'panel' ? sectionName : 'Settings' }}</BarBack>
-      <h1 v-if="phoneScreen !== 'panel'" class="title screen-title">{{ phoneScreen === 'sections' ? 'Settings' : sectionName }}</h1>
+      <BarBack v-if="under" command="app.back">‹ {{ phoneTitle(under) }}</BarBack>
+      <BarBack v-else command="app.back" icon>‹</BarBack>
+      <h1 v-if="phoneTitle(phoneScreen)" class="title screen-title">{{ phoneTitle(phoneScreen) }}</h1>
     </header>
     <header v-else class="top">
       <!-- [UI-64] Always "Settings", with the tabs on their own line: they never move. -->
@@ -159,7 +177,7 @@ function onTheme(e: Event) {
     </header>
 
     <nav v-if="phoneScreen === 'sections'" class="sections" aria-label="Settings sections">
-      <button v-for="[k, label] in SECTIONS" :key="k" type="button" class="section-row list-item" @click="emit('section', k)">
+      <button v-for="[k, label] in SECTIONS" :key="k" type="button" class="section-row list-item" :data-section="k" @click="emit('section', k)">
         {{ label }}<span class="chevron" aria-hidden="true">›</span>
       </button>
     </nav>

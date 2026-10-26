@@ -39,12 +39,10 @@ export const showsTags = (s: TagsShownState) =>
 
 export function tagList(d: TagListDeps) {
   const s = d.state.settings;
-  /** [UI-87] A rename runs: its old name goes, but the tag is the one renamed, whose panel stays on the phone. */
-  let renaming = false;
-  /** [UI-74] The selected tag: kept while it exists, else the one that took its place. */
-  const cursor = d.listCursor({ items: () => d.state.tags.map((t) => t.tag), selected: () => s.selectedTag, choose: (tag) => {
+  /** [UI-74] The selected tag: kept while it exists, else the one that took its place; a renamed one followed, its panel kept on the phone ([UI-87]). */
+  const cursor = d.listCursor({ items: () => d.state.tags.map((t) => t.tag), selected: () => s.selectedTag, choose: (tag, followed) => {
     Object.assign(s, { selectedTag: tag, tagError: null });
-    if (!renaming) shownItemGone(d.state);
+    if (!followed) shownItemGone(d.state);
   } });
   /** [UI-65] Settles Settings → Tags on the tag list, and loads the views that mention the selected tag. */
   async function settle() {
@@ -71,14 +69,14 @@ export function tagList(d: TagListDeps) {
       await settle();
     }, 'Select a tag'),
     rename: async (from: string, to: string, merge: boolean) => {
-      d.post(() => void (renaming = true), 'Rename a tag'); // the job just before the rename's: nothing comes between
+      const done = cursor.renaming(from, normalizeTag(to)); // R-277: the tag isn't gone, it has a new name
       await d.runThen('tag.rename', { from, to, merge }, {
         field: (problem) => (s.tagError = problem), after: () => (s.selectedTag = normalizeTag(to)),
         always: async () => {
           try {
             await settle();
           } finally {
-            renaming = false;
+            done();
           }
         },
       });

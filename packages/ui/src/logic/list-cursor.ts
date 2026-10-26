@@ -82,28 +82,40 @@ export function followRows(before: readonly string[], after: readonly string[], 
 export interface CursorList {
   items: () => readonly string[];
   selected: () => string | null;
-  /** Selects an item (null: none), with whatever its panel loads. */
-  choose: (id: string | null) => unknown;
+  /**
+   * Selects an item (null: none), with whatever its panel loads. `followed`: the same item under its new name (a rename
+   * `renaming` announced), not another one that took its place.
+   */
+  choose: (id: string | null, followed: boolean) => unknown;
 }
 
 /**
  * [UI-74] The cursor of a Settings list (Views, Tags, Properties): `settle` after the list changed
  * or opened keeps the selected item, else the one that took its place, else the first; `move` is
- * ↑ ↓. Each returns whether the selection changed, after `choose` has run.
+ * ↑ ↓. Each returns whether the selection changed, after `choose` has run. `renaming` is for a list
+ * whose items are their names (tags, R-277): until its `done`, a settle that finds the selected
+ * item gone under its old name and listed under its new one follows it.
  */
 export function listCursor(l: CursorList) {
   let shown: readonly string[] = [];
-  const to = async (next: string | null) => {
+  let renamed: { from: string; to: string } | null = null;
+  const to = async (next: string | null, followed = false) => {
     if (next === l.selected()) return false;
-    await l.choose(next);
+    await l.choose(next, followed);
     return true;
   };
   return {
     settle: () => {
-      const after = l.items();
-      const next = reconcileOrFirst(shown, after, l.selected());
+      const [before, after, selected] = [shown, l.items(), l.selected()];
       shown = after;
-      return to(next);
+      if (renamed && selected === renamed.from && !after.includes(renamed.from) && after.includes(renamed.to)) return to(renamed.to, true);
+      return to(reconcileOrFirst(before, after, selected));
+    },
+    /** A rename of `from` to `to` starts; the returned `done` when it has ended, whether it worked or not. */
+    renaming: (from: string, to: string) => {
+      const mine = { from, to };
+      renamed = mine;
+      return () => void (renamed === mine && (renamed = null));
     },
     move: (delta: number) => {
       const next = moveCursor(l.items(), l.selected(), delta);

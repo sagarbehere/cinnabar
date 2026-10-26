@@ -105,7 +105,7 @@ describe('[UI-48] the selection follows rows that leave the list', () => {
 describe('[UI-74] a Settings list’s cursor', () => {
   const list = (initial: string[], selected: string | null = null) => {
     const s = { items: initial, selected, chosen: [] as (string | null)[] };
-    const cursor = listCursor({ items: () => s.items, selected: () => s.selected, choose: (id) => { s.selected = id; s.chosen.push(id); } });
+    const cursor = listCursor({ items: () => s.items, selected: () => s.selected, choose: (id, followed) => { s.selected = id; s.chosen.push(followed ? `followed ${id}` : id); } });
     return { s, cursor };
   };
 
@@ -132,6 +132,33 @@ describe('[UI-74] a Settings list’s cursor', () => {
     s.items = [];
     await cursor.settle();
     expect(s.selected).toBeNull();
+  });
+
+  it('[UI-74] [UI-87] a rename announced: the selected item, gone under its old name and listed under its new one, is followed, not replaced; until then it stays, and after `done` a going is a going (R-277)', async () => {
+    const { s, cursor } = list(['a', 'b', 'c'], 'b');
+    await cursor.settle();
+    const done = cursor.renaming('b', 'z');
+    await cursor.settle(); // a refresh before the rename's write: still listed as it was
+    expect(s.selected).toBe('b');
+    s.items = ['a', 'c', 'z'];
+    await cursor.settle(); // the rename's own refresh
+    expect(s.chosen.at(-1)).toBe('followed z');
+    done();
+    s.items = ['a', 'c'];
+    await cursor.settle();
+    expect(s.chosen.at(-1)).toBe('c'); // gone: the one that took its place
+  });
+
+  it('[UI-74] a rename that failed changes nothing, and its `done` forgets it; an older rename’s `done` leaves a newer one', async () => {
+    const { s, cursor } = list(['a', 'b'], 'b');
+    await cursor.settle();
+    const first = cursor.renaming('b', 'x');
+    const second = cursor.renaming('b', 'y');
+    first();
+    s.items = ['a', 'y'];
+    await cursor.settle();
+    expect(s.chosen.at(-1)).toBe('followed y');
+    second();
   });
 
   it('[UI-74] a stale selection (never listed) gives way to the first', async () => {

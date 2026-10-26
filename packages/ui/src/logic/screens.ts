@@ -4,8 +4,18 @@ import type { PropertyType } from '@cinnabar/filter';
 
 /** [UI-64] Settings' sections, in their tabs' order. */
 export type SettingsSection = 'general' | 'views' | 'properties' | 'tags' | 'data' | 'sync';
-/** [UI-87] Which of Settings' screens is on top on the phone (D74): its sections, one section, or a list's item over it. */
-export type SettingsPhoneScreen = 'sections' | 'section' | 'panel';
+/** [UI-87] Settings' screens on the phone (D74), each over the one before: its sections, one section, a list's item over it (R-279). */
+const SETTINGS_PHONE_SCREENS = ['sections', 'section', 'panel'] as const;
+/** [UI-87] Which of Settings' screens is on top on the phone. */
+export type SettingsPhoneScreen = (typeof SETTINGS_PHONE_SCREENS)[number];
+/** [UI-87] How many of Settings' screens are under this one: what Back closes one by one. */
+export const settingsScreensUnder = (s: SettingsPhoneScreen): number => SETTINGS_PHONE_SCREENS.indexOf(s);
+/** [UI-87] The screen under this one, Back's; none under its sections. */
+export function settingsScreenUnder(s: Exclude<SettingsPhoneScreen, 'sections'>): SettingsPhoneScreen;
+export function settingsScreenUnder(s: SettingsPhoneScreen): SettingsPhoneScreen | undefined;
+export function settingsScreenUnder(s: SettingsPhoneScreen): SettingsPhoneScreen | undefined {
+  return SETTINGS_PHONE_SCREENS[settingsScreensUnder(s) - 1];
+}
 
 /** [UI-23] The sync dialog's pages (ADR 139): the two ways, then the relay and the phrase, or the join page. */
 export type SyncPage = 'choose' | 'relay' | 'phrase' | 'join';

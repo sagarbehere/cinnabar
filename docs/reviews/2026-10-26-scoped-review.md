@@ -37,7 +37,7 @@ This review covers c1cc701..2d127b5, 21 commits. They are: the fixes for R-266â€
 - **Steps:** add the watch, plus a phone test by keyboard: Enter on *Views*, then Tab reaches the first view; Enter on a view, then Back with the keyboard, then the focus is on that view.
 - **Spec/ADR:** none (the spec says nothing about focus between screens; [UI-87] says the keyboard's keys work as on the desktop).
 - **Guard:** the phone test.
-- **Status:** open
+- **Status:** fixed: [UI-87] says one of Settings' phone screens that comes up takes the focus; SettingsScreen's watch on `phoneScreen` gives it to a deeper screen's "â€¹", or going back to the item or the section it showed; a phone test by keyboard (Enter on *Views*, Tab into it, Enter on an item, Back twice).
 
 #### R-277 Tags keep their panel through a rename by a module flag, `renaming`, set and cleared across two queued jobs
 - **Severity:** minor (a flag patched on for one case, priority 4). It works only because a tag's identity is its name (lesson 5).
@@ -46,7 +46,7 @@ This review covers c1cc701..2d127b5, 21 commits. They are: the fixes for R-266â€
 - **Steps:** add the step to `list-cursor.ts` with a unit test. Call it in `rename` before `runThen`'s command (or set `selectedTag` and the cursor's `shown` together, in the command's job). Drop `renaming`. The phone-history tests at `phone-history.test.ts:357-410` hold the behaviour.
 - **Spec/ADR:** none.
 - **Guard:** the cursor's unit test, plus the existing store tests.
-- **Status:** open
+- **Status:** fixed: `listCursor`'s `renaming(from, to)` returns its `done`; until then a settle that finds the selected item gone under its old name and listed under its new one follows it (`choose(â€¦, followed)`), which tags' `choose` doesn't treat as gone; the `renaming` flag and its job before the rename's are gone. Unit tests in `list-cursor.test.ts`; the store's rename tests hold the panel.
 
 #### R-278 `holdsFocus` is `typingOverlayOpen` under a second name
 - **Severity:** minor (R-266 asked for one fact, and the fact now has two exported names).
@@ -55,7 +55,7 @@ This review covers c1cc701..2d127b5, 21 commits. They are: the fixes for R-266â€
 - **Steps:** replace `holdsFocus` with `typingOverlayOpen` in App.vue and the test. Update the owner map's row.
 - **Spec/ADR:** none.
 - **Guard:** knip doesn't flag an alias that is used. This one is for the reviewer.
-- **Status:** open
+- **Status:** fixed: `holdsFocus` is gone; `typingOverlayOpen` says it is also what the focus follows, and App.vue, the test and the owner map name it.
 
 #### R-279 The order of Settings' phone screens is written four times
 - **Severity:** minor (derived values that could drift: a fourth screen, such as the view editor's own on the phone, would have to be added in each place).
@@ -64,7 +64,7 @@ This review covers c1cc701..2d127b5, 21 commits. They are: the fixes for R-266â€
 - **Steps:** add the list and derive the type. Replace `SETTINGS_OVER` and Back's ternary with the index and the previous entry. Make SettingsScreen's part a `Record<SettingsPhoneScreen, SettingsPart>`.
 - **Spec/ADR:** none.
 - **Guard:** the type. A `Record` over the union fails when a screen is added without its part.
-- **Status:** open
+- **Status:** fixed: `SETTINGS_PHONE_SCREENS` in `packages/ui/src/logic/screens.ts`, the type derived from it, `settingsScreensUnder` (Back's count) and `settingsScreenUnder` (Back's step, `shownItemGone`'s, "â€¹"'s words), typed as always present above the sections; SettingsScreen's parts and titles are `Record`s over the type.
 
 #### R-280 Two small leftovers in the phone's CSS: a `--dialog-top` the sheet never reads, and the list's end clearing the home indicator twice
 - **Severity:** minor.

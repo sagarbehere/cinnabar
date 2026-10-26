@@ -16,7 +16,7 @@ import { BUILD } from './build-info';
 import { versionText } from '@cinnabar/core/app-info';
 import type { AppUpdates } from './service-worker';
 import { browserEraseSignal, openStorage, syncAccount } from './storage';
-import { holdsFocus, OVERLAYS } from './state/overlays';
+import { typingOverlayOpen, OVERLAYS } from './state/overlays';
 import { createAppStore, type AppStore } from './store';
 import { watchToday } from './today';
 import { download } from './download';
@@ -59,7 +59,7 @@ const reload = () => location.reload();
 const focusList = async () => {
   await nextTick();
   const s = store.value;
-  if (!s || holdsFocus(s.state) || isTextField(document.activeElement)) return; // R-266: something else has the keys (a dialog, a picker, a field in a pane)
+  if (!s || typingOverlayOpen(s.state) || isTextField(document.activeElement)) return; // R-266: something else has the keys (a dialog, a picker, a field in a pane)
   const shown = s.shown.value;
   if (shown === 'trash') trash.value?.focus(); // [CMD-32] its keys go to it
   else if (shown === 'list') list.value?.focus(); // [UI-83] not the list under the phone's views screen (R-253)
@@ -146,13 +146,13 @@ const onFocusMoved = () => setTimeout(() => store.value?.focusMoved());
 // [CMD-32] [UI-83] R-262, R-266: the list or the Trash takes the keys whenever it is shown again, however (a key, a
 // control, a screen's ×, the phone's views screen giving way to a view's list: R-253's one fact, `shown`), whenever a
 // view opens, and whenever what had them lets go (a question or dialog, a picker, the row editor, task entry:
-// `holdsFocus`), or the quick filter opens or closes: opened with a tag shown ([UI-66]) the list keeps the keys, opened
+// `typingOverlayOpen`), or the quick filter opens or closes: opened with a tag shown ([UI-66]) the list keeps the keys, opened
 // by F its field takes them. A field that has the focus keeps it (`focusList`): the quick filter's, which brought the
 // list forward (review F2 of 2c181e8), or a pane's.
 watch(
   () => {
     const s = store.value;
-    return s ? [s.shown.value, holdsFocus(s.state), s.state.viewId, !!s.state.quick] : null;
+    return s ? [s.shown.value, typingOverlayOpen(s.state), s.state.viewId, !!s.state.quick] : null;
   },
   (now) => (now && !now[1] ? focusList() : undefined),
 );

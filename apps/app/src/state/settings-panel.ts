@@ -1,5 +1,5 @@
 // [UI-87] D74: on the phone, a Settings list's item shown as a screen over its list.
-import type { SettingsPhoneScreen } from '@cinnabar/ui/logic';
+import { settingsScreenUnder, type SettingsPhoneScreen } from '@cinnabar/ui/logic';
 
 /** What it reads and sets: the arrangement, and which of Settings' screens is on top. */
 export interface SettingsPanelState {
@@ -13,5 +13,6 @@ export interface SettingsPanelState {
  * (review F1 of 8e79ec). Keys don't move the selection there (`settingsList`), so nothing else chooses on that screen.
  */
 export function shownItemGone(state: SettingsPanelState): void {
-  if (state.phone && state.settings.phoneScreen === 'panel') state.settings.phoneScreen = 'section';
+  const { settings } = state;
+  if (state.phone && settings.phoneScreen === 'panel') settings.phoneScreen = settingsScreenUnder(settings.phoneScreen);
 }

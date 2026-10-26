@@ -63,13 +63,11 @@ export const innermost = (s: OverlayState): Overlay | undefined => OVERLAYS.find
 /** [CMD-28] The innermost open overlay that takes typed keys (a question, a picker, the row editor, the entry row), if any. */
 export const typingOverlay = (s: OverlayState): Overlay | undefined => OVERLAYS.find((o) => o.takesTyped && o.isOpen(s));
 
-/** [CMD-28] Whether something that takes typed keys is open: a key or a Save queued before it opened was meant for it. */
-export const typingOverlayOpen = (s: OverlayState): boolean => typingOverlay(s) !== undefined;
-
 /**
- * [CMD-32] R-266: an overlay that takes typing has the keys (a question or dialog, which keeps the focus it took as it
- * opened; a picker; the row editor; the entry row). The list takes the focus back when this lets go, as it does when it
- * is shown again (App.vue's one watch). Not the quick filter: it stays open while the list has the keys (↓ from its
- * field, a tag shown), and its field, while it has the focus, keeps it as any field does (review F1 of 55f5359).
+ * [CMD-28] Whether something that takes typed keys is open: a key or a Save queued before it opened was meant for it.
+ * [CMD-32] R-266: it has the keys, so the focus too (a question or dialog keeps the focus it took as it opened; a picker;
+ * the row editor; the entry row); the list takes the focus back when this lets go, as it does when it is shown again
+ * (App.vue's one watch). Not the quick filter: it stays open while the list has the keys (↓ from its field, a tag shown),
+ * and its field, while it has the focus, keeps it as any field does (review F1 of 55f5359). One fact, one name (R-278).
  */
-export const holdsFocus = (s: OverlayState): boolean => typingOverlayOpen(s);
+export const typingOverlayOpen = (s: OverlayState): boolean => typingOverlay(s) !== undefined;

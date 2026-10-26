@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- On the phone, with a keyboard or VoiceOver, each Settings screen that comes up takes the focus: a deeper one at its "‹", going back the item or section you came from.
 - On the phone, the toast for each task added in the quick-add sheet shows in the sheet, above its title, where its *Undo* can be tapped (a full finger's press); undoing it and adding another works. Elsewhere on the phone toasts stand above the round +, never over it.
 - On the phone, a round + at the bottom right adds a task: a sheet slides up above the keyboard with the quick entry field, *Add* and *Add another*. A tap in its text only moves the caret; each recognised date, tag or property has its own *Keep as text* button. *New subtask* and N open the same sheet. The completion list for `/` and `#` now stays above the on-screen keyboard, and next to its field as the keyboard comes and goes.
 - On the phone, Settings is a list of its sections, each its own screen; in Views, Properties and Tags a tap on an item opens it as a screen over the list. "‹" and Back go back one screen at a time, Esc closes Settings, and *Edit view…* comes back to its view. Every control there is at least 44px for a finger, at any text size: a property's options are two lines, the colour, the arrows and Remove each a full press. On the phone, the "can't store data permanently" notice now pushes the screen down instead of covering its top.

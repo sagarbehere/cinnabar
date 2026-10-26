@@ -7,6 +7,7 @@ import type { Runner } from '../runner';
 import type { LeaveTo } from '../screen-keys';
 import type { AppState } from './app-state';
 import { innermost, OVERLAYS, SCREEN_OVERLAY } from './overlays';
+import { settingsScreensUnder, settingsScreenUnder } from '@cinnabar/ui/logic';
 
 /** The browser's history as the store sees it (`history.ts`): the store reads no `window`. */
 export interface HistoryHost {
@@ -20,14 +21,11 @@ export interface HistoryHost {
   onPop: (listener: (depth: number) => void) => void;
 }
 
-/** [UI-87] D74: Settings' screens over its list of sections on the phone: a section, and a list's item over that. */
-const SETTINGS_OVER = { sections: 0, section: 1, panel: 2 } as const;
-
 /** [UI-87] How many things Back closes one by one, from what is open: none on the desktop, nor on the views screen with nothing open (D67). */
 function backDepth(s: AppState): number {
   if (!s.phone) return 0;
   const open = OVERLAYS.filter((o) => o.isOpen(s)).length;
-  const over = SETTINGS_OVER[s.settings.phoneScreen];
+  const over = settingsScreensUnder(s.settings.phoneScreen); // [UI-87] D74: a section over the sections, a list's item over that
   const settingsUnder = s.screen === 'editor' && s.editor?.returnTo === 'settings' ? 1 + over : 0; // [UI-58] Back from it shows Settings → Views, as it was left
   const settingsShown = s.screen === 'settings' ? over : 0;
   return (s.phoneBase === 'list' ? 1 : 0) + open + settingsUnder + settingsShown + (s.menu ? 1 : 0);
@@ -60,7 +58,8 @@ export function createBack(d: BackDeps) {
     const open = innermost(state);
     if (open === SCREEN_OVERLAY && state.screen === 'editor') return d.leaveEditor(d.afterClose());
     const { settings } = state;
-    if (open === SCREEN_OVERLAY && state.screen === 'settings' && settings.phoneScreen !== 'sections') return void (settings.phoneScreen = settings.phoneScreen === 'panel' ? 'section' : 'sections');
+    const under = settingsScreenUnder(settings.phoneScreen);
+    if (open === SCREEN_OVERLAY && state.screen === 'settings' && under) return void (settings.phoneScreen = under);
     if (open) return closeInnermost(state, d.closeScreen);
     if (state.phoneBase === 'list') d.showViews();
   }
