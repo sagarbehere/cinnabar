@@ -20,12 +20,17 @@ export interface HistoryHost {
   onPop: (listener: (depth: number) => void) => void;
 }
 
+/** [UI-87] D74: Settings' screens over its list of sections on the phone: a section, and a list's item over that. */
+const SETTINGS_OVER = { sections: 0, section: 1, panel: 2 } as const;
+
 /** [UI-87] How many things Back closes one by one, from what is open: none on the desktop, nor on the views screen with nothing open (D67). */
 function backDepth(s: AppState): number {
   if (!s.phone) return 0;
   const open = OVERLAYS.filter((o) => o.isOpen(s)).length;
-  const settingsUnder = s.screen === 'editor' && s.editor?.returnTo === 'settings' ? 1 : 0; // [UI-58] Back from it shows Settings → Views
-  return (s.phoneBase === 'list' ? 1 : 0) + open + settingsUnder + (s.menu ? 1 : 0);
+  const over = SETTINGS_OVER[s.settings.phoneScreen];
+  const settingsUnder = s.screen === 'editor' && s.editor?.returnTo === 'settings' ? 1 + over : 0; // [UI-58] Back from it shows Settings → Views, as it was left
+  const settingsShown = s.screen === 'settings' ? over : 0;
+  return (s.phoneBase === 'list' ? 1 : 0) + open + settingsUnder + settingsShown + (s.menu ? 1 : 0);
 }
 
 export interface BackDeps {
@@ -47,12 +52,15 @@ export function createBack(d: BackDeps) {
 
   /**
    * [UI-87] Back, at its turn: the "⋯" menu, else the innermost thing open in Esc's order ([CMD-28]), the view editor
-   * asking first when it has changes ([UI-67]); with nothing open, a view's list goes back to the views screen.
+   * asking first when it has changes ([UI-67]), Settings one of its screens at a time (D74); with nothing open, a view's
+   * list goes back to the views screen.
    */
   function back(): Promise<void> | void {
     if (state.menu) return void (state.menu = null);
     const open = innermost(state);
     if (open === SCREEN_OVERLAY && state.screen === 'editor') return d.leaveEditor(d.afterClose());
+    const { settings } = state;
+    if (open === SCREEN_OVERLAY && state.screen === 'settings' && settings.phoneScreen !== 'sections') return void (settings.phoneScreen = settings.phoneScreen === 'panel' ? 'section' : 'sections');
     if (open) return closeInnermost(state, d.closeScreen);
     if (state.phoneBase === 'list') d.showViews();
   }

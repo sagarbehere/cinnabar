@@ -3,6 +3,7 @@
 // Help, Trash and Settings icons ([UI-62]). Only the views scroll.
 import type { BareCommandId, SyncShown } from '@cinnabar/core';
 import { syncTitle, trashCountText } from '@cinnabar/core';
+import { useCommand } from '../logic/key-hints';
 import type { MenuItem } from '../logic/menu';
 import CommandButton from './CommandButton.vue';
 import ContextMenu from './ContextMenu.vue';
@@ -49,6 +50,8 @@ const props = defineProps<{
   /** [UI-62] The screen open from the footer, if any: its icon is highlighted. */
   screen?: 'help' | 'trash' | 'settings' | null | undefined;
 }>();
+/** [UI-62] The Trash icon's name is its command's title, with its count (Q77). */
+const { titleOf } = useCommand();
 const badge = (n: number) => (n > 99 ? '99+' : String(n));
 const dropOf = (id: string) =>
   !props.drop ? undefined : props.drop.overId === id && props.drop.targets[id] ? 'over' : props.drop.targets[id] ? 'target' : 'blocked';
@@ -121,7 +124,7 @@ function onContextMenu(e: MouseEvent) {
             <Icon name="help" :size="15" />
           </CommandButton>
           <CommandButton
-            command="trash.open" class="footer-icon bare-button" :class="{ on: screen === 'trash' }" :aria-label="trashCount ? `Trash, ${trashCountText(trashCount)}` : 'Trash'"
+            command="trash.open" class="footer-icon bare-button" :class="{ on: screen === 'trash' }" :aria-label="trashCount ? `${titleOf('trash.open')}, ${trashCountText(trashCount)}` : titleOf('trash.open')"
           >
             <Icon name="trash" :size="15" />
             <span v-if="trashCount" class="badge" aria-hidden="true">{{ badge(trashCount) }}</span>

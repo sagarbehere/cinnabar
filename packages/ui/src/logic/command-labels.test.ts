@@ -14,11 +14,24 @@ const vueFiles = (dir: string) => readdirSync(join(ROOT, dir), { withFileTypes: 
   .filter((e) => e.isFile() && e.name.endsWith('.vue'))
   .map((e) => relative(ROOT, join(e.parentPath, e.name)));
 
+/** A tag's attributes from `start`, to its closing `>`: one inside a quoted value (`@click="() => a > b"`) is the value's (review F1 of 2423cda). */
+function attributesFrom(text: string, start: number): string {
+  let quote: string | null = null;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i]!;
+    if (quote) quote = c === quote ? null : quote;
+    else if (c === '"' || c === "'") quote = c;
+    else if (c === '>') return text.slice(start, i);
+  }
+  return text.slice(start);
+}
+
 /** Each CommandButton tag's written-out command and label, attributes in any order and over several lines. */
 function writtenLabels(text: string): { command: string; label: string }[] {
-  return [...text.matchAll(/<CommandButton\b([^>]*)>/g)].flatMap(([, attrs]) => {
-    const command = /(?:^|\s)command="([^"]+)"/.exec(attrs!)?.[1];
-    const label = /(?:^|\s)label="([^"]+)"/.exec(attrs!)?.[1];
+  return [...text.matchAll(/<CommandButton\b/g)].flatMap((m) => {
+    const attrs = attributesFrom(text, m.index + m[0].length);
+    const command = /(?:^|\s)command="([^"]+)"/.exec(attrs)?.[1];
+    const label = /(?:^|\s)label="([^"]+)"/.exec(attrs)?.[1];
     return command && label ? [{ command, label }] : [];
   });
 }
@@ -27,6 +40,7 @@ describe('a CommandButton’s label', () => {
   it('reads the written-out command and label in any order, and leaves a bound one', () => {
     expect(writtenLabels('<CommandButton label="A" class="x"\n  command="a.b">')).toEqual([{ command: 'a.b', label: 'A' }]);
     expect(writtenLabels('<CommandButton command="a.b" :label="x" aria-label="A">')).toEqual([]);
+    expect(writtenLabels('<CommandButton command="a.b" @click="() => n > 1" label="A">')).toEqual([{ command: 'a.b', label: 'A' }]);
   });
 
   it('[UI-61] is never its command’s own title (Q77, R-271)', () => {

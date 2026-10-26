@@ -1,0 +1,87 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './support/fixtures';
+import { palette } from './support/entry';
+import { screenTitle, settings, sidebar, viewEditor } from './support/landmarks';
+import { smallTargets } from './support/phone';
+import { row } from './support/rows';
+
+// [UI-87] ADR 172, D74: on the phone Settings is a stack of screens: its sections, a section, and a list's item over
+// its list, "‹" at the top left of each. Back's count is the store's (`phone-history.test.ts`): this proves the wiring.
+
+/** Settings' list of sections, as drawn on the phone. */
+const sections = (page: Page) => settings(page).getByRole('navigation', { name: 'Settings sections' });
+const section = (page: Page, name: string) => sections(page).getByRole('button', { name: new RegExp(`^${name}`) });
+const title = (page: Page) => screenTitle(settings(page));
+
+test('@phone [UI-87] Settings’ sections, a section and an item’s panel, one screen at a time; Back goes down them one by one, and the view editor comes back to its view', async ({ app: page }) => {
+  await page.getByRole('button', { name: /Views/ }).first().tap();
+  await sidebar(page).getByRole('button', { name: 'Settings' }).tap();
+  await expect(title(page)).toHaveText('Settings');
+  await expect(sections(page).getByRole('button')).toHaveText([/^General/, /^Views/, /^Properties/, /^Tags/, /^Data/, /^Sync/]);
+  await section(page, 'Views').tap();
+  await expect(title(page)).toHaveText('Views');
+  const list = settings(page).getByRole('navigation', { name: 'Views', exact: true });
+  const panel = settings(page).getByRole('region', { name: 'View', exact: true });
+  await expect(list).toBeVisible();
+  await expect(panel).toBeHidden(); // the list alone
+  await list.getByRole('button', { name: 'Today' }).tap();
+  await expect(panel).toBeVisible();
+  await expect(list).toBeHidden(); // the panel alone, over it
+  await expect(panel.getByRole('heading', { name: 'Today' })).toBeVisible();
+
+  await panel.getByRole('button', { name: 'Edit view…' }).tap();
+  await expect(viewEditor(page)).toBeVisible();
+  await page.goBack(); // [UI-58] the editor, back to the view it was opened from
+  await expect(panel.getByRole('heading', { name: 'Today' })).toBeVisible();
+
+  await settings(page).getByRole('button', { name: '‹ Views' }).tap();
+  await expect(list).toBeVisible();
+  await page.goBack();
+  await expect(title(page)).toHaveText('Settings');
+  await settings(page).getByRole('button', { name: 'Back' }).tap();
+  await expect(settings(page)).toBeHidden();
+  await expect(sidebar(page)).toBeVisible(); // where Settings was opened from
+});
+
+test('@phone [UI-87] Esc closes Settings from any of its screens, as on the desktop; a section asked for opens at it', async ({ app: page }) => {
+  await palette(page, 'Rename this device');
+  await expect(title(page)).toHaveText('General');
+  await expect(settings(page).getByRole('textbox', { name: 'This device’s name' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(settings(page)).toBeHidden();
+  await page.keyboard.press('Meta+,');
+  await section(page, 'Tags').tap();
+  await settings(page).getByRole('navigation', { name: 'Tags' }).getByRole('button').first().tap();
+  await expect(settings(page).getByRole('region', { name: 'Tag' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(settings(page)).toBeHidden();
+  await expect(row(page, 'Send invoice')).toBeVisible();
+  await page.goBack(); // no entry of Settings' left: the list goes back to the views screen
+  await expect(sidebar(page)).toBeVisible();
+});
+
+// [UI-32] [UI-94] B-70: every Settings screen's controls a finger's size, at the smallest text size and the largest.
+for (const size of [13, 24]) test(`@phone [UI-87] [UI-32] [UI-94] every Settings screen’s controls are a finger’s size, at ${size}px`, async ({ app: page }) => {
+  await palette(page, 'Text size');
+  await page.keyboard.press(size === 13 ? 'Home' : 'End');
+  await page.keyboard.press('Enter');
+  await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', `${size}px`);
+  await page.keyboard.press('Meta+,');
+  const judged = async (where: string) => expect(await smallTargets(page, { within: '[role=region][aria-label=Settings]', scroll: true }), where).toEqual({ small: [], unjudged: [] });
+  await judged('Settings');
+  const names = (await sections(page).getByRole('button').allInnerTexts()).map((t) => t.replace('›', '').trim());
+  for (const name of names) {
+    await section(page, name).tap();
+    await expect(title(page)).toHaveText(name);
+    await judged(`Settings → ${name}`);
+    const item = settings(page).getByRole('navigation', { name, exact: true }).locator('button.item');
+    if (await item.count()) { // a list: its first item's panel too
+      await item.first().tap();
+      await expect(title(page)).toBeHidden();
+      await judged(`Settings → ${name}, an item`);
+      await page.goBack();
+    }
+    await page.goBack();
+    await expect(title(page)).toHaveText('Settings');
+  }
+});

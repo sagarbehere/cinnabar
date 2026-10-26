@@ -253,6 +253,7 @@ async function stopDrag(drop: boolean): Promise<void> {
     <SettingsScreen
       v-else-if="store.state.screen === 'settings'"
       :section="store.state.settings.section"
+      :phone-screen="store.state.phone ? store.state.settings.phoneScreen : null"
       :week-start="store.weekStart.value"
       :theme="store.themePreference.value"
       :text-size="store.textSize.value"
@@ -466,7 +467,9 @@ async function stopDrag(drop: boolean): Promise<void> {
 <style scoped>
 .frame {
   display: flex;
+  flex: 1; /* on the phone, the room the banners leave */
   flex-direction: column;
+  min-height: 0;
   height: 100%;
 }
 
@@ -479,6 +482,13 @@ async function stopDrag(drop: boolean): Promise<void> {
   flex-direction: column;
   gap: 2px;
   z-index: var(--layer-banner);
+}
+
+/* [UI-88] On the phone a storage banner pushes the screen down, as the update banner does ([UI-81]): over it, it would
+   cover the bar's "‹" (D74) */
+[data-arrangement='phone'] .banners {
+  position: static;
+  transform: none;
 }
 
 .banner {

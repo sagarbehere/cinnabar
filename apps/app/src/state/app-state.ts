@@ -4,7 +4,7 @@ import type { PropId } from '@cinnabar/filter';
 import type { BusyState, DecodedTask, CompleteAgain, EntryPlace, KeepState, UpdateState, OutlineItem, WorkingText, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
 import type { DateField, Filter, Status } from '@cinnabar/filter';
 import type {
-  HelpPageKey, ListDrop, PreviewRow, PropertyUsageInfo, RowOwn, RuleCheck, SettingsSection, SyncPage, AddDevicePage, ToastState, TypePreview, ViewEditorSession,
+  HelpPageKey, ListDrop, PreviewRow, PropertyUsageInfo, RowOwn, RuleCheck, SettingsPhoneScreen, SettingsSection, SyncPage, AddDevicePage, ToastState, TypePreview, ViewEditorSession,
 } from '@cinnabar/ui/logic';
 import type { SyncStatus } from '@cinnabar/storage/adapter';
 import { reactive, type Raw } from 'vue';
@@ -137,6 +137,8 @@ export function createAppState(o: AppStateStart) {
       selectedTag: null as string | null, tagViews: [] as string[], tagError: null as string | null,
       /** [UI-22] [CMD-48] This device's name, why a typed one wasn't kept, and a request to focus its field (rises with each; 0 for none). */
       device: o.device, deviceError: null as string | null, deviceFocus: 0,
+      /** [UI-87] D74: on the phone, which of Settings' screens is on top (the desktop shows `section` alone). */
+      phoneScreen: 'sections' as SettingsPhoneScreen,
     },
     /** [TREE-11] The question "Complete … and its N open subtasks?", while it's open; `again`: the command that asked, when not task.toggleComplete (a drop, ADR 131). */
     ask: null as null | (SubtasksQuestion & { again?: CompleteAgain; target: Target }),

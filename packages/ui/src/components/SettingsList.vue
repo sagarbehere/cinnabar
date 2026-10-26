@@ -3,11 +3,14 @@
 // anywhere on its tab as the app's `selection.up`/`selection.down` ([CMD-51], ADR 102); while the list
 // has the focus, the focus follows the selected item (the one marked `aria-current`). It also draws
 // the three lists alike (R-26): the column, its headings (`.section`), items (`SettingsItem`, which owns
-// `aria-current`: `.item`, `.active`) and the empty note (`.empty`), given by each screen in the slot.
+// `aria-current`: `.item`, `.active`) and the empty note (`.empty`), given by each screen in the slot. On the phone it
+// is a screen of its own, its panel another ([UI-87], `useSettingsPart`).
 import { nextTick, ref, watch } from 'vue';
+import { useSettingsPart } from '../logic/settings-part';
 
 const props = defineProps<{ label: string; selected: string | null }>();
 
+const part = useSettingsPart();
 const nav = ref<HTMLElement>();
 watch(() => props.selected, async () => {
   if (!nav.value?.contains(document.activeElement)) return; // a change from elsewhere doesn't take focus
@@ -17,7 +20,7 @@ watch(() => props.selected, async () => {
 </script>
 
 <template>
-  <nav ref="nav" class="settings-list" :aria-label="label"><slot /></nav>
+  <nav v-show="part() !== 'panel'" ref="nav" class="settings-list" :class="{ alone: part() === 'list' }" :aria-label="label"><slot /></nav>
 </template>
 
 <style scoped>
@@ -28,6 +31,13 @@ watch(() => props.selected, async () => {
   padding: 8px 16px 24px;
   border-right: 1px solid var(--line);
   overflow-y: auto;
+}
+
+.settings-list.alone {
+  flex: 1;
+  width: auto;
+  padding: 0 8px 24px;
+  border-right: 0;
 }
 
 :slotted(.section) {
@@ -41,6 +51,7 @@ watch(() => props.selected, async () => {
   gap: 8px;
   width: 100%;
   height: 40px;
+  min-height: var(--press-min); /* [UI-32] a finger's press on the phone */
   padding: 0 12px;
   border: 0;
   border-radius: var(--radius-control);

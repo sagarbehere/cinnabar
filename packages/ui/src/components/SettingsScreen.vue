@@ -1,14 +1,17 @@
 <script setup lang="ts">
 // Settings: General ([UI-22]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]), Tags ([UI-65]), Data (export/import, erasing: [UI-93]) and Sync ([UI-23], [UI-77]). Only
-// preferences: Help and the Trash have their own screens (ADR 033).
+// preferences: Help and the Trash have their own screens (ADR 033). On the phone ([UI-87], D74) its screens stack: the
+// list of sections, a section, and a list's item over its list, each with "‹" (`app.back`) at the top left.
 import { DEVICE_NAME_KEYS, ERASE_BOX, KEEP_TITLE, OWNER_ID_NOTE, SYNC_SETTINGS_KEYS, type KeepWords, type SyncShown } from '@cinnabar/core';
 import { WEEKDAY_NAMES } from '@cinnabar/filter';
-import { nextTick, ref, watch } from 'vue';
+import { computed, nextTick, provide, ref, watch } from 'vue';
 import { useDraft } from '../logic/draft';
 import { useCommand, useKeyText, withKey } from '../logic/key-hints';
 import { bindKeys, useFieldKeys, useKeymap } from '../logic/keymap';
 import { THEME_CHOICES, type ThemePreference } from '../logic/theme';
 import { textSizeText } from '../logic/text-size';
+import { SETTINGS_PART } from '../logic/settings-part';
+import BarBack from './BarBack.vue';
 import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
 import SettingsBox from './SettingsBox.vue';
@@ -16,7 +19,7 @@ import CommandSwitch from './CommandSwitch.vue';
 import SyncDot from './SyncDot.vue';
 import TagSettings, { type SettingsTag } from './TagSettings.vue';
 import ViewSettings from './ViewSettings.vue';
-import type { SettingsSection, SettingsViewGroup } from '../logic/screens';
+import type { SettingsPhoneScreen, SettingsSection, SettingsViewGroup } from '../logic/screens';
 
 const SECTIONS: [SettingsSection, string][] = [['general', 'General'], ['views', 'Views'], ['properties', 'Properties'], ['tags', 'Tags'], ['data', 'Data'], ['sync', 'Sync']];
 
@@ -29,6 +32,8 @@ const fileInputs: Partial<Record<'merge' | 'empty', HTMLInputElement | null>> = 
 
 const props = defineProps<{
   section: SettingsSection;
+  /** [UI-87] On the phone, which of its screens is on top; null on the desktop, which shows the tabs and a section. */
+  phoneScreen?: SettingsPhoneScreen | null | undefined;
   weekStart: number;
   theme: ThemePreference;
   /** [UI-94] This device's text size, in pixels. */
@@ -67,6 +72,11 @@ const emit = defineEmits<{
   /** [UI-77] *Copy* beside the owner id, or its key (`SYNC_SETTINGS_KEYS`). */
   'copy-owner-id': [];
 }>();
+
+/** [UI-87] The open section's name, the phone's title for it and for "‹" over its items. */
+const sectionName = computed(() => SECTIONS.find(([k]) => k === props.section)?.[1]);
+// the phone draws a list's section as its list, and an item as its panel; the desktop both
+provide(SETTINGS_PART, () => (props.phoneScreen === 'section' ? 'list' : props.phoneScreen === 'panel' ? 'panel' : 'both'));
 
 // ADR 164: the selects and the file choosers run their commands with what was chosen.
 const { run } = useCommand();
@@ -121,7 +131,12 @@ function onTheme(e: Event) {
 
 <template>
   <div class="settings" role="region" aria-label="Settings">
-    <header class="top">
+    <header v-if="phoneScreen" class="phone-top">
+      <BarBack v-if="phoneScreen === 'sections'" command="app.back" label="Back">‹</BarBack>
+      <BarBack v-else command="app.back">‹ {{ phoneScreen === 'panel' ? sectionName : 'Settings' }}</BarBack>
+      <h1 v-if="phoneScreen !== 'panel'" class="title screen-title">{{ phoneScreen === 'sections' ? 'Settings' : sectionName }}</h1>
+    </header>
+    <header v-else class="top">
       <!-- [UI-64] Always "Settings", with the tabs on their own line: they never move. -->
       <div class="title-row">
         <h1 class="title screen-title">Settings</h1>
@@ -143,7 +158,13 @@ function onTheme(e: Event) {
       </nav>
     </header>
 
-    <div class="body">
+    <nav v-if="phoneScreen === 'sections'" class="sections" aria-label="Settings sections">
+      <button v-for="[k, label] in SECTIONS" :key="k" type="button" class="section-row list-item" @click="emit('section', k)">
+        {{ label }}<span class="chevron" aria-hidden="true">›</span>
+      </button>
+    </nav>
+
+    <div v-else class="body" :class="{ phone: phoneScreen }">
       <slot v-if="section === 'properties'" name="properties" />
 
       <div v-else-if="section === 'general'" class="panel">
@@ -401,5 +422,55 @@ function onTheme(e: Event) {
 .note.error {
   margin-bottom: 0;
   color: var(--red);
+}
+
+/* [UI-87] The phone's bar and title, as a view's list has them ([UI-24]) */
+.phone-top {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 4px 4px 8px;
+}
+
+.phone-top .title {
+  padding: 0 12px;
+}
+
+.sections {
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  overflow-y: auto;
+}
+
+.section-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.chevron {
+  color: var(--mute);
+}
+
+.body.phone {
+  display: flex;
+  flex-direction: column;
+  padding-top: 0;
+  overflow-y: auto;
+}
+
+.body.phone .panel {
+  padding: 0 16px 24px;
 }
 </style>

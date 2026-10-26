@@ -22,6 +22,12 @@
     padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   }
 
+  /* [UI-88] the banners, then the app under them (`.frame`, App.vue) */
+  [data-arrangement='phone'] #app {
+    display: flex;
+    flex-direction: column;
+  }
+
   body {
     margin: 0;
     background: var(--bg);
@@ -309,6 +315,21 @@ button.button-danger {
   background: var(--red);
   color: var(--pane);
   font-weight: 600;
+}
+
+/* An action written as a link in a Settings list or panel: New view, Restore built-in views, New property, Add option.
+   [UI-32] A finger's press on the phone. */
+.action-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--press-min);
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--acc);
+  font: inherit;
+  cursor: pointer;
 }
 
 /* An item of a list a key or the pointer moves through: a picker's, the completion list's, a right-click

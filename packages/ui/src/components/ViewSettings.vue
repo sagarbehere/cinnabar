@@ -36,13 +36,13 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
           <span class="name">{{ v.name }}</span><span v-if="!v.pinned" class="off">not in sidebar</span>
         </SettingsItem>
       </template>
-      <CommandButton command="view.new" label="New view" class="link"><Icon name="plus" :size="16" />New view</CommandButton>
+      <CommandButton command="view.new" label="New view" class="link action-link"><Icon name="plus" :size="16" />New view</CommandButton>
       <div class="section section-label">Built-in</div>
       <SettingsItem v-for="v in builtins" :key="v.id" :active="v.id === selected?.id" :data-id="v.id" @click="emit('select', v.id)">
         <span class="name">{{ v.name }}</span><span v-if="!v.pinned" class="off">not in sidebar</span>
       </SettingsItem>
       <!-- [VIEW-02] Built-in views can be deleted; this brings them back. -->
-      <CommandButton v-slot="{ label }" command="view.restoreBuiltins" class="link">↺ {{ label }}</CommandButton>
+      <CommandButton v-slot="{ label }" command="view.restoreBuiltins" class="link action-link">↺ {{ label }}</CommandButton>
     </SettingsList>
 
     <SettingsPanel v-if="selected" label="View" :eyebrow="selected.builtin ? 'Built-in view' : 'Your view'">
@@ -101,16 +101,7 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
 }
 
 .link {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   margin-top: 12px;
-  padding: 0 12px;
-  border: 0;
-  background: none;
-  color: var(--acc);
-  font: inherit;
-  cursor: pointer;
 }
 
 .filter {
@@ -125,6 +116,7 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
   display: flex;
   align-items: center;
   gap: 12px;
+  min-height: var(--press-min); /* [UI-32] the switch's press is its whole line on the phone */
   font-size: var(--text-body);
   cursor: pointer;
 }

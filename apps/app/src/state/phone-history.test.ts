@@ -101,6 +101,52 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     expect([store.state.screen, store.phoneTop.value]).toEqual(['list', 'main']);
   });
 
+  it('[UI-87] Settings goes back a screen at a time: an item’s panel, its section, the sections, then what it was opened over; the view editor comes back to its view (D74)', async () => {
+    const { store, history, settle } = await backStore();
+    const shown = () => [store.state.screen, store.state.settings.phoneScreen, history.depth()];
+    await store.run('settings.open');
+    await settle();
+    expect(shown()).toEqual(['settings', 'sections', 2]);
+    await store.openSettings('views');
+    await settle();
+    expect(shown()).toEqual(['settings', 'section', 3]);
+    const first = store.state.settings.selectedViewId;
+    await store.runKey('ArrowDown'); // [UI-74] ↑ ↓ select, and open nothing
+    await settle();
+    expect([store.state.settings.selectedViewId === first, ...shown()]).toEqual([false, 'settings', 'section', 3]);
+    const view = store.state.views[1]!.id;
+    store.settings.selectView(view); // a tap on it
+    await settle();
+    expect([store.state.settings.selectedViewId, ...shown()]).toEqual([view, 'settings', 'panel', 4]);
+    await store.testing.openViewEditor(view, { returnTo: 'settings' });
+    await settle();
+    expect(shown()).toEqual(['editor', 'panel', 5]);
+    history.back();
+    await settle();
+    expect(shown()).toEqual(['settings', 'panel', 4]); // [UI-58] back to the view it was opened from
+    history.back();
+    await settle();
+    expect(shown()).toEqual(['settings', 'section', 3]);
+    await store.run('app.back'); // "‹"
+    await settle();
+    expect(shown()).toEqual(['settings', 'sections', 2]);
+    history.back();
+    await settle();
+    expect([store.state.screen, history.depth()]).toEqual(['list', 1]);
+  });
+
+  it('[UI-87] Esc closes Settings whole from any of its screens, as on the desktop; a property just made opens its panel (D74)', async () => {
+    const { store, history, settle } = await backStore();
+    await store.openSettings('properties');
+    await settle();
+    await store.run('property.create', { type: 'text' });
+    await settle();
+    expect([store.state.settings.phoneScreen, history.depth()]).toEqual(['panel', 4]);
+    await store.runKey('Escape');
+    await settle();
+    expect([store.state.screen, history.depth()]).toEqual(['list', 1]);
+  });
+
   it('[UI-87] swipes faster than the queue: two in a row, one going back two entries, one while the app’s own step back is under way', async () => {
     const { store, history, settle } = await backStore();
     const openTask = async () => {

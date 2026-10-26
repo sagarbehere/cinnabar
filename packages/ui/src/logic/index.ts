@@ -15,7 +15,7 @@ export type { PickerItem, PickValue } from './picker';
 export { browserCamera } from './qr-scan';
 export { rowOwn, type RowOwn } from './quick-entry';
 export { buildRows, inTaskList, taskOfKey, type ListRow, type RowData } from './rows';
-export type { EditableProperty, HelpPageKey, PropertyUsageInfo, SettingsSection, SettingsView, SettingsViewGroup, SyncPage, AddDevicePage, TypePreview } from './screens';
+export type { EditableProperty, HelpPageKey, PropertyUsageInfo, SettingsPhoneScreen, SettingsSection, SettingsView, SettingsViewGroup, SyncPage, AddDevicePage, TypePreview } from './screens';
 export { tagPickerItems } from './tags';
 export type { DeviceValue } from './device-value';
 export { browserTextSizeHost, startTextSize } from './text-size';

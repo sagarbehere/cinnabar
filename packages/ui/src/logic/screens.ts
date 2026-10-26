@@ -4,6 +4,8 @@ import type { PropertyType } from '@cinnabar/filter';
 
 /** [UI-64] Settings' sections, in their tabs' order. */
 export type SettingsSection = 'general' | 'views' | 'properties' | 'tags' | 'data' | 'sync';
+/** [UI-87] Which of Settings' screens is on top on the phone (D74): its sections, one section, or a list's item over it. */
+export type SettingsPhoneScreen = 'sections' | 'section' | 'panel';
 
 /** [UI-23] The sync dialog's pages (ADR 139): the two ways, then the relay and the phrase, or the join page. */
 export type SyncPage = 'choose' | 'relay' | 'phrase' | 'join';

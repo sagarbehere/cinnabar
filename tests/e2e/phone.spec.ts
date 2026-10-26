@@ -101,17 +101,22 @@ for (const smallest of [false, true]) test(`@phone [UI-32] [UI-94] no field’s 
     await measure(where, 0);
     await page.keyboard.press('Escape');
   }
-  // Settings: every section its tabs offer, each with its list's first item selected, so a field drawn only for a
-  // selection (a property's name, a tag's) is measured too (review F2 of fecbbfb)
+  // Settings: every section on its list ([UI-87]), and in a section that is a list, its first item's panel, so a field
+  // drawn only for a selection (a property's name, a tag's) is measured too (review F2 of fecbbfb)
   await page.keyboard.press('Meta+,');
-  const tabs = settings(page).getByRole('navigation', { name: 'Settings sections' }).getByRole('button');
-  for (const tab of await tabs.allTextContents()) {
-    await tabs.filter({ hasText: tab }).click();
-    await expect(tabs.filter({ hasText: tab })).toHaveAttribute('aria-current', 'page'); // the section drawn, its list with it (review F3 of 27fb36e)
-    await page.keyboard.press('ArrowDown'); // [UI-74] a section's list selects its first item; elsewhere it does nothing
-    const list = settings(page).getByRole('navigation', { name: tab.trim(), exact: true });
-    if (await list.count()) await expect(list.locator('[aria-current="true"]')).toHaveCount(1); // its fields drawn (review note of da7ba79)
-    await measure(`Settings → ${tab.trim()}`, -1);
+  const sections = settings(page).getByRole('navigation', { name: 'Settings sections' }).getByRole('button');
+  for (const name of (await sections.allInnerTexts()).map((t) => t.replace('›', '').trim())) {
+    await sections.filter({ hasText: name }).tap();
+    await expect(screenTitle(settings(page))).toHaveText(name); // the section drawn (review F3 of 27fb36e)
+    const item = settings(page).getByRole('navigation', { name, exact: true }).locator('button.item');
+    if (await item.count()) {
+      await item.first().tap();
+      await expect(screenTitle(settings(page))).toBeHidden(); // its panel, its fields drawn
+      await measure(`Settings → ${name}, an item`, -1);
+      await page.goBack();
+    } else await measure(`Settings → ${name}`, -1);
+    await page.goBack();
+    await expect(sections.first()).toBeVisible();
   }
   await page.keyboard.press('Escape');
   await openSyncSetup(page);

@@ -109,7 +109,7 @@ function onType(e: Event) {
       <SettingsItem v-for="p in properties" :key="p.id" :active="p.id === selectedId" @click="emit('select', p.id)">
         <span>{{ p.name }}</span><span v-if="p.problem" class="error" role="img" :aria-label="FLAGGED_KEY_TEXT" :title="FLAGGED_KEY_TEXT">●</span><span class="type">{{ typeLabel(p.type, 'hint') }}</span>
       </SettingsItem>
-      <CommandButton command="property.create" class="new" :args="{ type: 'text' }"><Icon name="plus" :size="16" />New property</CommandButton>
+      <CommandButton command="property.create" class="new action-link" :args="{ type: 'text' }"><Icon name="plus" :size="16" />New property</CommandButton>
       <div class="section section-label">Built-in</div>
       <SettingsItem v-for="b in BUILTIN" :key="b.name" locked title="Built-in fields can’t be renamed, retyped or deleted">
         <span>{{ b.name }}</span>
@@ -178,7 +178,7 @@ function onType(e: Event) {
             <button type="button" class="remove bare-button" :aria-label="`Remove ${o.label}`" :disabled="(usage?.optionCounts[o.id] ?? 0) > 0" @click="setOptions((list) => withoutOption(list, i))"><Icon name="close" :size="14" /></button>
           </li>
         </ol>
-        <button type="button" class="link" @click="setOptions(withNewOption)">+ Add option</button>
+        <button type="button" class="link action-link" @click="setOptions(withNewOption)">+ Add option</button>
       </template>
 
       <label class="toggle">
@@ -215,6 +215,7 @@ function onType(e: Event) {
 }
 
 .settings-props {
+  container: props / inline-size;
   display: flex;
   height: 100%;
   min-height: 0;
@@ -231,8 +232,11 @@ function onType(e: Event) {
 
 .inherit {
   display: flex;
+  align-self: stretch; /* [UI-32] its press: the row's height, and on the phone a finger's width */
   align-items: center;
+  justify-content: center;
   gap: 2px;
+  min-width: var(--press-min);
   margin-left: 10px;
   font-size: var(--text-note);
   color: var(--mute);
@@ -255,16 +259,7 @@ function onType(e: Event) {
 
 .new,
 .link {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   margin-top: 12px;
-  padding: 0 12px;
-  border: 0;
-  background: none;
-  color: var(--acc);
-  font: inherit;
-  cursor: pointer;
 }
 
 .head {
@@ -340,6 +335,7 @@ function onType(e: Event) {
 }
 
 .options {
+  container: options / inline-size;
   margin: -8px 0 0;
   padding: 4px 8px;
   list-style: none;
@@ -367,6 +363,10 @@ function onType(e: Event) {
 
 .order button,
 .remove {
+  align-items: center;
+  justify-content: center;
+  min-width: var(--press-min); /* [UI-32] a finger's press on the phone */
+  min-height: var(--press-min);
   padding: 0;
 }
 
@@ -377,19 +377,77 @@ function onType(e: Event) {
 }
 
 .dot {
-  width: 16px;
-  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--press-min); /* [UI-32] a finger's press on the phone, the dot in its middle */
+  min-height: var(--press-min);
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  background: none;
   cursor: pointer;
 }
 
-.dot.red { background: var(--red); }
-.dot.star { background: var(--star); }
-.dot.acc { background: var(--acc); }
-.dot.ok { background: var(--ok); }
-.dot.mute { background: var(--line); }
+.dot::after {
+  content: '';
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--dot);
+}
+
+.dot.red { --dot: var(--red); }
+.dot.star { --dot: var(--star); }
+.dot.acc { --dot: var(--acc); }
+.dot.ok { --dot: var(--ok); }
+.dot.mute { --dot: var(--line); }
+
+/* [UI-87] [UI-32] Narrow, as on the phone: an option's label and count on one line, its colour, order and Remove under
+   them, each a finger's size there (D74) */
+@container options (width < 480px) {
+  .option {
+    display: grid;
+    grid-template-areas: 'label label label count' 'dot order . remove';
+    grid-template-columns: auto auto 1fr auto;
+    align-items: center;
+    gap: 2px 10px;
+    height: auto;
+    padding: 6px 0;
+  }
+
+  .option > .label {
+    grid-area: label;
+  }
+
+  .option > .count {
+    grid-area: count;
+  }
+
+  .option > .dot {
+    grid-area: dot;
+  }
+
+  .option > .remove {
+    grid-area: remove;
+  }
+
+  .order {
+    grid-area: order;
+    flex-direction: row;
+  }
+}
+
+/* [UI-87] Narrow, as on the phone: the usage under the title; the name, the key and the type one under another */
+@container props (width < 560px) {
+  .head {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+
+  .fields {
+    grid-template-columns: 1fr;
+  }
+}
 
 .count {
   font-size: var(--text-note);
@@ -400,6 +458,7 @@ function onType(e: Event) {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: var(--press-min); /* [UI-32] its line is its press on the phone */
   font-size: var(--text-ui);
 }
 

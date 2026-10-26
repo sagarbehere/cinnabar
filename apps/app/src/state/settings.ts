@@ -74,11 +74,14 @@ export function createSettings(d: SettingsDeps) {
   const views = viewsPanel(d);
   const properties = propertiesPanel(d);
 
-  async function open(section: SettingsSection = 'general', focus?: 'device-name') {
+  /** Settings, at `section`; with none, General, which the phone shows under the list of sections ([UI-87], D74). */
+  async function open(asked?: SettingsSection, focus?: 'device-name') {
+    const section = asked ?? 'general';
     state.settings.deviceError = null;
     state.settings.deviceFocus = focus ? state.settings.deviceFocus + 1 : 0; // [CMD-48] a new request, or none
     d.showScreen('settings'); // [CMD-51] what belongs to the list goes, as for every screen (Q49)
     state.settings.section = section;
+    state.settings.phoneScreen = asked === undefined ? 'sections' : 'section';
     if (section === 'properties') await properties.panel.reload(); // [UI-74] the one selected last, else the first
     if (section === 'views') await views.cursor.settle();
     if (section === 'tags') {
@@ -102,8 +105,20 @@ export function createSettings(d: SettingsDeps) {
     views: async (delta) => void (await views.cursor.move(delta)), tags: d.tags.move, properties: async (delta) => void (await properties.panel.move(delta)),
   };
 
+  /**
+   * [UI-87] A click on a Settings list's item: it selects it, then, on the phone, shows its panel's screen over the
+   * list, in the queue after the selection (D74). ↑ ↓ only select.
+   */
+  const opensPanel = <A extends unknown[]>(select: (...a: A) => void) => (...a: A) => {
+    select(...a);
+    d.post(() => {
+      if (state.phone) state.settings.phoneScreen = 'panel';
+    }, 'Show the panel');
+  };
+
   const actions = {
     ...properties.panel.actions,
+    select: opensPanel(properties.panel.actions.select),
     deviceName: (label: string) => d.runThen('settings.renameDevice', { label }, { field: (problem) => (state.settings.deviceError = problem), after: () => (state.settings.deviceError = null) }),
     deviceNameReset: () => void (state.settings.deviceError = null),
     closeTextSize: () => d.post(() => void (state.textSizePanel = false), 'Close the text size panel'), // [UI-94]
@@ -118,9 +133,12 @@ export function createSettings(d: SettingsDeps) {
     editableProperties: properties.editableProperties, builtinInherited: properties.builtinInherited,
     /** Inside a job: [PROP-03] a property just made is selected while Settings → Properties shows (`property-created`, ADR 127). */
     propertyCreated: async (id: PropId) => {
-      if (state.screen === 'settings' && state.settings.section === 'properties') await properties.panel.select(id);
+      if (state.screen !== 'settings' || state.settings.section !== 'properties') return;
+      await properties.panel.select(id);
+      if (state.phone) state.settings.phoneScreen = 'panel'; // [UI-87] its panel, to name it
     },
     // Clicks in Settings' lists are queued (ADR 055): a pending rename's or delete's follow-up can't override them.
-    selectView: (id: string) => d.post(() => void (state.settings.selectedViewId = id), 'Select a view'),
+    selectView: opensPanel((id: string) => d.post(() => void (state.settings.selectedViewId = id), 'Select a view')),
+    opensPanel,
   };
 }

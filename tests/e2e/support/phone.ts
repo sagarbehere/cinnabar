@@ -17,8 +17,8 @@ const PRESSED = ['button', 'a[href]', 'input:not([type=hidden])', 'select', 'tex
  * side or both, clipped to the screen: measured from the layout, since
  * WebKit's touch hit-testing is a few pixels generous (a 43px button hit across 46px). A control whose centre a finger
  * can't press now (covered by an overlay, scrolled out of its scroller or off the screen, hidden) isn't judged: the
- * screen's test brings it into reach first, or asks for `scroll`: each control scrolled into view in its scrollers
- * before it is judged (a sheet's list, the sheet itself). `within` (a selector) judges only the controls inside what it
+ * screen's test brings it into reach first, or asks for `scroll`: each control's press area scrolled into view in its
+ * scrollers before it is judged (a sheet's list, the sheet itself). `within` (a selector) judges only the controls inside what it
  * matches: a sheet's, the screen under its backdrop left out.
  */
 export function smallTargets(page: Page, { within = ':root', scroll = false } = {}): Promise<{ small: string[]; unjudged: string[] }> {
@@ -45,7 +45,7 @@ export function smallTargets(page: Page, { within = ':root', scroll = false } = 
     const unjudged: string[] = [];
     for (const el of [...document.querySelectorAll(scope)].flatMap((root) => [...root.querySelectorAll<HTMLElement>(selector)])) {
       const owner = el.closest('label');
-      if (reach) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (reach) (owner ?? el).scrollIntoView({ block: 'nearest', inline: 'nearest' }); // the whole press area, a small checkbox's label with it
       const rect = el.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) continue; // not drawn: no control on screen
       const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);

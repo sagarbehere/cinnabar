@@ -251,7 +251,7 @@ export async function createAppStore(o: AppOptions) {
     ...queuedScreens({ enqueue, closeScreen: () => closeScreenAtItsTurn(state, closeScreen), openSettings: settings.open, openHelp }), ...deviceShown(o),
     // Settings: its actions, Settings → Views' rows and highlight, Tags' actions, Properties' list and selection (R-86).
     settings: {
-      actions: settings.actions, views: settings.settingsViews, selectView: settings.selectView, tagActions, keep: keeping.shown,
+      actions: settings.actions, views: settings.settingsViews, selectView: settings.selectView, tagActions: { ...tagActions, select: settings.opensPanel(tagActions.select) }, keep: keeping.shown,
       editableProperties: settings.editableProperties, builtinInherited: settings.builtinInherited,
     },
     erase: { actions: erase.actions, question: erase.question }, // [UI-93]

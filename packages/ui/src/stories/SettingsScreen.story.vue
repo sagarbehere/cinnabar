@@ -34,6 +34,8 @@ const views: SettingsViewGroup[] = [
     { id: 'l', name: 'Logbook', summary: 'done', builtin: true, known: true, pinned: false },
   ] },
 ];
+/** [UI-87] The phone's arrangement: its sizes, and Settings one screen at a time. */
+const phone = () => document.documentElement.setAttribute('data-arrangement', 'phone');
 const tags: SettingsTag[] = [
   { tag: 'admin', tasks: 6, done: 2 },
   { tag: 'calls', tasks: 3, done: 0 },
@@ -133,6 +135,21 @@ const tags: SettingsTag[] = [
     <Variant v-for="state in (['unprotected', 'protected', 'refused'] as const)" :key="state" :title="`data, in a browser: ${state}`">
       <ThemePair width="900px" height="720px">
         <SettingsScreen section="data" :week-start="1" theme="system" :text-size="17" device-name="Mac" :keep="keepWords(state, true)" />
+      </ThemePair>
+    </Variant>
+    <!-- [UI-87] D74: on the phone, its sections, then a section, then a list's item over its list -->
+    <Variant title="the phone: its sections, 390px wide" :setup-app="phone">
+      <ThemePair width="390px" height="520px">
+        <SettingsScreen section="general" phone-screen="sections" :week-start="1" theme="system" :text-size="17" device-name="iPhone" />
+      </ThemePair>
+    </Variant>
+    <Variant title="the phone: a property's panel, 390px wide" :setup-app="phone">
+      <ThemePair width="390px" height="900px">
+        <SettingsScreen section="properties" phone-screen="panel" :week-start="1" theme="system" :text-size="17" device-name="iPhone">
+          <template #properties>
+            <PropertySettings :properties="properties" :selected-id="asPropId('p')" :usage="usage" :preview="null" :builtin-inherited="{ inbox: true, someday: true, do_date: false, due_date: true, deadline: true }" />
+          </template>
+        </SettingsScreen>
       </ThemePair>
     </Variant>
   </Story>
