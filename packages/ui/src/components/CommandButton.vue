@@ -3,7 +3,7 @@
 // and the command's key from the registry, and its click runs that same command through the app's
 // runner, so the two can't name different commands. A command that deletes looks so (`danger`, ADR 104).
 import type { CommandArgs, CommandId } from '@cinnabar/core';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useCommand, withKey } from '../logic/key-hints';
 
 const props = defineProps<{
@@ -41,11 +41,15 @@ function click(e: MouseEvent) {
     ...(props.guard ? { guardAt: downAt } : {}),
   });
 }
+
+const button = ref<HTMLButtonElement>();
+/** R-285: a screen that gives this control the focus asks it, not its markup. */
+defineExpose({ focus: () => button.value?.focus() });
 </script>
 
 <template>
   <button
-    type="button" :title="title" :aria-label="icon ? name : undefined" :class="{ 'command-danger': dangerOf(command) }"
+    ref="button" type="button" :title="title" :aria-label="icon ? name : undefined" :class="{ 'command-danger': dangerOf(command) }"
     @pointerdown="(e) => (downAt = { x: e.clientX, y: e.clientY })" @click="click"
   >
     <slot :keys="shownKey" :label="name" />

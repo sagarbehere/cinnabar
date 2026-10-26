@@ -88,13 +88,14 @@ provide(SETTINGS_PART, () => (props.phoneScreen ? PHONE_PART[props.phoneScreen] 
  * a deeper one at its "‹", before its contents; going back, at what it showed (the item, or the section).
  */
 const root = ref<HTMLElement>();
+const backControl = ref<{ focus: () => void }>();
 watch(() => props.phoneScreen, async (now, was) => {
   if (!now || !was || now === was) return;
   await nextTick();
   if (isTextField(document.activeElement)) return; // a field asked for has it (*Rename this device…*, review F1 of 92fe8b0)
-  const back = settingsScreensUnder(now) < settingsScreensUnder(was);
-  const at = !back ? '.phone-top .bar-button' : now === 'section' ? '.settings-list [aria-current="true"]' : `.section-row[data-section="${props.section}"]`;
-  root.value?.querySelector<HTMLElement>(at)?.focus();
+  if (settingsScreensUnder(now) > settingsScreensUnder(was)) backControl.value?.focus();
+  // back to a section's list, its `SettingsList` focuses the item (R-285); back to the sections, the section row here
+  else if (now === 'sections') root.value?.querySelector<HTMLElement>(`.section-row[data-section="${props.section}"]`)?.focus();
 });
 
 // ADR 164: the selects and the file choosers run their commands with what was chosen.
@@ -151,8 +152,8 @@ function onTheme(e: Event) {
 <template>
   <div ref="root" class="settings" role="region" aria-label="Settings">
     <header v-if="phoneScreen" class="phone-top">
-      <BarBack v-if="under" command="app.back">‹ {{ phoneTitle(under) }}</BarBack>
-      <BarBack v-else command="app.back" icon>‹</BarBack>
+      <BarBack v-if="under" ref="backControl" command="app.back">‹ {{ phoneTitle(under) }}</BarBack>
+      <BarBack v-else ref="backControl" command="app.back" icon>‹</BarBack>
       <h1 v-if="phoneTitle(phoneScreen)" class="title screen-title">{{ phoneTitle(phoneScreen) }}</h1>
     </header>
     <header v-else class="top">

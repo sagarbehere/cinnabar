@@ -12,10 +12,17 @@ const props = defineProps<{ label: string; selected: string | null }>();
 
 const part = useSettingsPart();
 const nav = ref<HTMLElement>();
+const focusSelected = () => nav.value?.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
 watch(() => props.selected, async () => {
   if (!nav.value?.contains(document.activeElement)) return; // a change from elsewhere doesn't take focus
   await nextTick();
-  nav.value?.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
+  focusSelected();
+});
+// [UI-87] R-276, R-285: on the phone, back from an item's panel to this list, the item it showed has the focus.
+watch(part, async (now, was) => {
+  if (now !== 'list' || was !== 'panel') return;
+  await nextTick();
+  focusSelected();
 });
 </script>
 
