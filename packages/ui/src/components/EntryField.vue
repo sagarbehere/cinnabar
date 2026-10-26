@@ -186,6 +186,7 @@ async function choose(item: CompletionRow) {
   const at = c.start + item.insert.length;
   emit('update:modelValue', next);
   await nextTick();
+  input.value?.focus(); // a tap may have taken it
   input.value?.setSelectionRange(at, at);
   syncCaret();
 }
@@ -324,8 +325,9 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
         @blur="ownAt = -1"
       />
     </div>
-      <!-- [UI-70] The task's own fields. Pressing on one doesn't take the focus from the text. -->
-      <span v-if="ownLeft.length" class="qe-own" aria-hidden="true" @pointerdown.prevent>
+      <!-- [UI-70] The task's own fields. Pressing on one doesn't take the focus from the text: a mouse's press is held
+           back, not a finger's, whose tap a held-back press would cancel in WebKit (review F1 of 6f2a6ff). -->
+      <span v-if="ownLeft.length" class="qe-own" aria-hidden="true" @mousedown.prevent>
         <span
           v-for="(t, i) in ownLeft"
           :key="t.id"
@@ -351,7 +353,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
         :aria-label="label"
         ref="listEl"
         :style="{ left: `${listPos.left}px`, top: `${listPos.top}px`, maxHeight: `${listPos.maxHeight}px` }"
-        @pointerdown.prevent
+        @mousedown.prevent
       >
         <template v-for="(item, i) in completion.items" :key="item.id">
           <div v-if="item.group" class="qe-group section-label" role="presentation">{{ item.group }}</div>
@@ -478,6 +480,8 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
 /* [CMD-43] The completion list. Not scoped: it is teleported to <body>. */
 .qe-list {
   position: fixed;
+  z-index: var(--layer-dialog-popover); /* [UI-25] over the quick-add sheet, its field's own (review F1 of 6f2a6ff) */
+  pointer-events: auto; /* a modal dialog sets none on the body, where the list is */
   min-width: var(--completion-min-width);
   max-width: var(--completion-max-width);
   overflow-y: auto;

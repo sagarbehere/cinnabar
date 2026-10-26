@@ -4,6 +4,8 @@
  * widget, not the shared combobox, because its keys stay in the one dispatcher (ADR 102).
  */
 
+import { keyboardInset, type VisualBox } from './keyboard-inset';
+
 /** The list's tallest. */
 export const LIST_MAX_HEIGHT = 360;
 /** The least room between the list and any edge of the window. */
@@ -34,7 +36,7 @@ export interface ListPlacement {
 interface ShownWindow {
   innerWidth: number;
   innerHeight: number;
-  visualViewport?: { height: number; offsetTop: number } | null;
+  visualViewport?: VisualBox | null;
 }
 
 /**
@@ -43,7 +45,7 @@ interface ShownWindow {
  */
 export const shownViewport = (w: ShownWindow): ListPlacementInput['viewport'] => ({
   width: w.innerWidth,
-  height: w.visualViewport ? Math.min(w.innerHeight, w.visualViewport.offsetTop + w.visualViewport.height) : w.innerHeight,
+  height: w.innerHeight - (w.visualViewport ? keyboardInset(w.innerHeight, w.visualViewport) : 0), // review F2 of 6f2a6ff: one rule
 });
 
 /** The list's position and tallest, in window coordinates. */

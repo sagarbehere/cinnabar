@@ -370,7 +370,8 @@ async function stopDrag(drop: boolean): Promise<void> {
       @command="(id) => store!.run(id)"
     >
       <template #after>
-        <CommandButton v-slot="{ label }" command="task.new" class="new-task"><Icon name="plus" :size="16" />{{ label }}</CommandButton>
+        <!-- the desktop's; the phone has its floating + (review F3 of 6f2a6ff) -->
+        <CommandButton v-if="!store.state.phone" v-slot="{ label }" command="task.new" class="new-task"><Icon name="plus" :size="16" />{{ label }}</CommandButton>
         <!-- [UI-25] [UI-24] the phone's floating +: the quick-add sheet -->
         <CommandButton v-if="store.state.phone" command="task.new" icon class="float-add"><Icon name="plus" :size="24" :stroke="2" /></CommandButton>
         <!-- [UI-23] ADR 139 decision 5: while the account holds no tasks and this device doesn't sync. -->

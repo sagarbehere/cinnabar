@@ -9,7 +9,7 @@ import { createClickIntent } from '../logic/click-intent';
 import { usePressOutside } from '../logic/press-outside';
 import { LINGER_MS, windowTimers } from '../logic/timing';
 import { useCommand, useKeyText } from '../logic/key-hints';
-import { bindKeys, everyKey, useFieldKeys } from '../logic/keymap';
+import { bindKeys, enterRunsDefault, everyKey, useFieldKeys } from '../logic/keymap';
 import type { MenuItem } from '../logic/menu';
 import { entryTaskOf, type QuickContext, type RowOwn } from '../logic/quick-entry';
 import { ENTRY_ROW_KEYS, type Changed, type QuickEntry, type QuickValues, type RowEdit } from '@cinnabar/core';
@@ -259,15 +259,16 @@ watch(
   },
   { immediate: true, flush: 'post' },
 );
+/** In the sheet, a key on one of its buttons is the button's own (D75, review F4 of 6f2a6ff): Enter presses it, Tab moves on. */
+const inText = <T>(run: () => T) => () => (enterRunsDefault(entryBox(), null) ? run : undefined);
 /**
  * [CMD-27] The entry row's keys (ADR 102: the scope uses them up, so the same Enter never reaches the
  * list after the row has gone, where it would rename the selected task).
  */
 useFieldKeys('entry', entryBox, bindKeys(ENTRY_ROW_KEYS, {
-  // in the sheet, Enter on one of its buttons is that button's own (D75)
-  finish: () => (document.activeElement instanceof HTMLButtonElement ? undefined : () => submitEntry(false)),
-  another: () => () => submitEntry(true),
-  indent: () => () => emit('entry-indent'), outdent: () => () => emit('entry-outdent'),
+  finish: inText(() => submitEntry(false)),
+  another: inText(() => submitEntry(true)),
+  indent: inText(() => emit('entry-indent')), outdent: inText(() => emit('entry-outdent')),
   stop: () => () => finishEntry(null),
 }));
 function submitEntry(another: boolean) {
@@ -308,7 +309,7 @@ const entryHintId = useId();
 </script>
 
 <template>
-  <div ref="scroller" class="scroller">
+  <div ref="scroller" class="scroller" :class="{ phone }">
     <div ref="rowProbe" class="row-probe" aria-hidden="true" />
     <ContextMenu label="Task actions" :items="menu ?? []" @select="(id) => emit('command', id)" @toggled="(o) => (menuOpen = o)">
     <div
@@ -411,6 +412,11 @@ const entryHintId = useId();
   min-height: 0;
   overflow-y: auto;
   padding: 4px 36px 24px 22px;
+}
+
+/* [UI-25] On the phone the list ends clear of the floating + (App.vue), so it never covers the last row */
+.scroller.phone {
+  padding-bottom: calc(var(--fab-size) + 32px + var(--screen-bottom));
 }
 
 .tree {

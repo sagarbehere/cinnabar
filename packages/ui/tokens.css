@@ -147,6 +147,7 @@
   --layer-toast: 20;
   --layer-overlay: 30; /* a modal's backdrop: the question, a picker */
   --layer-dialog: 31; /* a modal's surface */
+  --layer-dialog-popover: 32; /* [UI-25] a list a dialog's field opens: the completion list in the quick-add sheet */
   --layer-banner: 40; /* a storage fault, above everything the person can act on */
   --layer-drag: 50; /* the dragged rows: nothing else is open while dragging */
   --layer-drag-callout: 51;

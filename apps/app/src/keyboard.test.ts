@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { followKeyboard, keyboardInset } from './keyboard';
+import { keyboardInset } from '@cinnabar/ui/logic';
+import { followKeyboard } from './keyboard';
 
 describe('the on-screen keyboard’s inset', () => {
   it('[UI-88] is what of the layout viewport lies under the visual viewport’s bottom, the visual viewport scrolled or not', () => {

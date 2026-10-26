@@ -9,7 +9,7 @@ import { row } from './support/rows';
 test('@phone [UI-25] the floating + opens the sheet: a tap in the text places the caret, each part has its own Keep as text, Add another stays open and Add closes', async ({ app: page }) => {
   const sheet = quickAddSheet(page);
   const field = quickAddField(page);
-  await page.getByRole('button', { name: 'New task' }).last().tap(); // the floating +, named by its command
+  await page.getByRole('button', { name: 'New task' }).tap(); // the floating +, named by its command
   await expect(sheet).toBeVisible();
   await expect(field).toBeFocused();
   const add = sheet.getByRole('button', { name: 'Add', exact: true });
@@ -20,8 +20,9 @@ test('@phone [UI-25] the floating + opens the sheet: a tap in the text places th
   await expect(add).toBeDisabled();
   await field.fill('');
   await page.keyboard.type('Call mum tomorrow #calls');
-  await field.tap(); // OQ-26 (a): the caret, not "keep as text"
-  await expect(sheet.getByRole('button', { name: 'Keep “tomorrow” as text' })).toBeVisible();
+  const part = await sheet.locator('.qe-tint', { hasText: 'tomorrow' }).boundingBox(); // the tint drawn under the text
+  await page.touchscreen.tap(part!.x + part!.width / 2, part!.y + part!.height / 2); // OQ-26 (a): on the part, the caret alone
+  await expect(sheet.getByRole('button', { name: /^Keep/ })).toHaveText(['Keep “tomorrow” as text', 'Keep “#calls” as text']);
   await sheet.getByRole('button', { name: 'Keep “tomorrow” as text' }).tap();
   await expect(sheet.getByText('“tomorrow” kept as text')).toBeVisible();
   await expect(field).toBeFocused(); // the keyboard stays up
@@ -33,6 +34,17 @@ test('@phone [UI-25] the floating + opens the sheet: a tap in the text places th
   await expect(sheet).toBeHidden();
   await expect(row(page, 'Call mum tomorrow')).toBeVisible();
   await expect(row(page, 'Buy milk')).toBeVisible();
+});
+
+test('@phone [UI-25] [CMD-43] a completion chosen in the sheet goes into the text, and the sheet stays (review F1 of 6f2a6ff)', async ({ app: page }) => {
+  await page.getByRole('button', { name: 'New task' }).tap();
+  await page.keyboard.type('Call mum #');
+  const list = page.getByRole('listbox', { name: /^New (sub)?task title$/ });
+  await expect(list).toBeVisible();
+  await list.getByRole('option').first().tap();
+  await expect(quickAddSheet(page)).toBeVisible();
+  await expect(quickAddField(page)).toHaveValue(/^Call mum #\S+ ?$/);
+  await expect(list).toBeHidden();
 });
 
 test('@phone [UI-25] [UI-87] New subtask on a task’s screen opens the same sheet; Back closes it, creating nothing', async ({ app: page }) => {
@@ -63,7 +75,7 @@ for (const size of [13, 24]) test(`@phone [UI-25] [UI-32] [UI-94] the sheet’s 
   await page.keyboard.press(size === 13 ? 'Home' : 'End');
   await page.keyboard.press('Enter');
   await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', `${size}px`);
-  const plus = page.getByRole('button', { name: 'New task' }).last();
+  const plus = page.getByRole('button', { name: 'New task' }); // the floating +, the phone's one
   const box = await plus.boundingBox();
   expect([box?.width, box?.height]).toEqual([56, 56]);
   await plus.tap();
