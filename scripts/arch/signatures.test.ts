@@ -78,7 +78,7 @@ const CASES = {
   'dev-hook-by-cast': { file: 'tests/e2e/support/queue.ts', caught: 'await page.evaluate(() => (window as unknown as { __holdQueue: () => Promise<void> }).__holdQueue());', passed: 'await withHooks(page, (h) => h.__holdQueue());' },
   'e2e-landmark': { file: 'tests/e2e/sidebar.spec.ts', caught: "const bar = page.getByRole('complementary', { name: 'Views' });", passed: "const pane = page.getByRole('complementary', { name: 'Help: Filter syntax' });" },
   'e2e-storage': { file: 'tests/e2e/sync.spec.ts', caught: "await storage.query({ sql: 'SELECT 1', params: [] });", passed: "await storedTask(page, 'x');" },
-  'key-written-out': { file: 'apps/app/src/drag.ts', caught: 'const t = `${formatKeys(ESCAPE, d.platform)} cancels`;', passed: 'const t = `${formatKeys(DRAG_KEYS.cancel.keys[0], d.platform)} cancels`;' },
+  'key-written-out': { file: 'apps/app/src/drag.ts', caught: 'const t = `${formatKeys(ESCAPE, d.platform)} cancels`;', passed: 'const t = `${key(`keys:${DRAG_KEYS.cancel.keys[0]}`)} cancels`;' },
   'key-notation': { file: 'packages/ui/src/components/HelpText.vue', caught: "const keyText = useKeyNotation();", passed: "const keyText = useHelpKeys();" },
   'format-keys-outside-owner': { file: 'apps/app/src/drag.ts', caught: 'const c = formatKeys(DRAG_KEYS.cancel.keys[0], d.platform);', passed: 'const c = key(`keys:${DRAG_KEYS.cancel.keys[0]}`);' },
   'help-keys': { file: 'packages/ui/src/components/ConfirmDialog.vue', caught: "const notation = useHelpKeys();", passed: "const notation = useKeyNotation();" },
