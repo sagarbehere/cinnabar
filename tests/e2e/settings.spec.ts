@@ -135,6 +135,7 @@ test.describe('settings', () => {
     await expect(panel.getByText('17 px')).toBeVisible();
     await expect(panel.getByRole('button', { name: 'Default' })).toBeDisabled();
     await page.keyboard.press('ArrowUp');
+    await expect(panel.getByText('18 px')).toBeVisible(); // each step kept before the next key (B-72)
     await page.keyboard.press('ArrowDown');
     await expect(panel.getByText('17 px')).toBeVisible();
     await expect(panel.getByRole('button', { name: 'Default' })).toBeEnabled(); // a chosen 17 stays a choice (R-270, D73)
