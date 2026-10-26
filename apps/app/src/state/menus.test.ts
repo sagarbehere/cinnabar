@@ -71,7 +71,7 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     const { store, faults } = await createTestStore(phone);
     await store.run('view.jump.1'); // the Inbox open, under the views screen
     const today = store.state.views.find((v) => v.name === 'Today')!;
-    store.onViewContext(today.id);
+    await store.onViewContext(today.id);
     await store.idle();
     expect(store.testing.view.value?.name).toBe('Inbox'); // not opened
     expect(shown(store.viewMenu.value).map(([label]) => label)).toEqual(['Edit view…', 'Reset view to default', 'Unpin from sidebar', 'Delete view']);
@@ -87,7 +87,7 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     const { store } = await createTestStore(phone);
     await store.run('view.jump.1');
     const today = store.state.views.find((v) => v.name === 'Today')!;
-    store.onViewContext(today.id);
+    await store.onViewContext(today.id);
     await store.runViewMenu('view.delete'); // it goes, as a sync deleting it would make it go
     await store.idle();
     expect(store.viewMenu.value).toEqual([]);
