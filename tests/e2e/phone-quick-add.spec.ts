@@ -95,3 +95,27 @@ for (const size of [13, 24]) test(`@phone [UI-25] [UI-32] [UI-94] the sheet’s 
   await expect(quickAddSheet(page).getByRole('button', { name: /^Keep/ })).toHaveCount(2);
   expect(await smallTargets(page, { within: '[role=dialog]', scroll: true })).toEqual({ small: [], unjudged: [] });
 });
+
+test('@phone [UI-88] [UI-25] Add another’s toast shows in the sheet, its Undo a finger’s press that takes the task back; after Add a toast stands above the + (R-274)', async ({ app: page }) => {
+  const sheet = quickAddSheet(page);
+  await page.getByRole('button', { name: 'New task' }).tap();
+  await page.keyboard.type('Buy milk');
+  await sheet.getByRole('button', { name: 'Add another' }).tap();
+  const toast = sheet.getByRole('status', { name: 'Notifications' });
+  await expect(toast).toContainText('Buy milk'); // in the sheet: a modal hides and blocks what is outside it
+  const title = await sheet.getByRole('heading', { name: 'New task' }).boundingBox();
+  const shown = await toast.locator('.toast').boundingBox();
+  expect(shown!.y + shown!.height).toBeLessThanOrEqual(title!.y); // above its title, covering none of the sheet
+  expect(await smallTargets(page, { within: '[role=dialog]', scroll: true })).toEqual({ small: [], unjudged: [] });
+  await toast.getByRole('button', { name: 'Undo' }).tap();
+  await expect(row(page, 'Buy milk')).toHaveCount(0);
+  await expect(quickAddField(page)).toBeFocused(); // the sheet stays, its keyboard up
+  await page.keyboard.type('Call the electrician about the inverter before the weekend');
+  await sheet.getByRole('button', { name: 'Add', exact: true }).tap();
+  await expect(sheet).toBeHidden();
+  const plus = page.getByRole('button', { name: 'New task' });
+  await expect(page.getByRole('status', { name: 'Notifications' })).toContainText('Call the electrician');
+  const toastBox = await page.getByRole('status', { name: 'Notifications' }).locator('.toast').boundingBox();
+  const plusBox = await plus.boundingBox();
+  expect(toastBox!.y + toastBox!.height).toBeLessThanOrEqual(plusBox!.y); // above the +, never over it
+});

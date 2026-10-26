@@ -82,13 +82,18 @@ function entryPlace(d: EntryDeps) {
     return underParent(e, rows, e.parent);
   });
 
-  return { placeFor, parentOf, entryRow };
+  /** [CMD-29] Whether a task the row refers to is still in the list: its creation undone, or a sync deleting it, takes it out. */
+  const inList = (id: string) => rowOf(id) !== -1;
+  /** [CMD-29] Where the row's task goes now: after the task it follows while that is in the list, else where a new task on its level goes. */
+  const placeNow = (e: EntryRow): EntryPlace => (typeof e.place === 'object' && !inList(e.place.after) ? placeFor(e.parent, 'last') : e.place);
+
+  return { placeFor, parentOf, entryRow, inList, placeNow };
 }
 
 /** The entry row's keys, each queued so it acts where the keys before it left the row (ADR 053, ADR 055). */
 function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>) {
   const { state, listRows } = d;
-  const { placeFor, parentOf, entryRow } = place;
+  const { placeFor, parentOf, entryRow, inList, placeNow } = place;
   /** Inside a job: the entry row is over. */
   const endNow = () => void (state.entry = null);
   const entry = {
@@ -106,9 +111,10 @@ function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>) {
         if (!e) return;
         // ADR 055: like a key, the entry row acts on where the keys before it left the row
         const pin = <A>(ids: string[], args: A) => ({ args, target: d.on(ids), entry: e });
-        if (typeof e.place === 'object') return d.runNow('task.newBelow', pin([e.place.after], { title: t, ...typed }));
-        if (e.parent !== null) return d.runNow('task.newSubtask', pin([e.parent], { title: t, position: e.place, ...typed }));
-        return d.runNow('task.new', pin([], { title: t, position: e.place, ...typed }));
+        const at = placeNow(e);
+        if (typeof at === 'object') return d.runNow('task.newBelow', pin([at.after], { title: t, ...typed }));
+        if (e.parent !== null) return d.runNow('task.newSubtask', pin([e.parent], { title: t, position: at, ...typed }));
+        return d.runNow('task.new', pin([], { title: t, position: at, ...typed }));
       }, 'task.new');
     },
     /**
@@ -120,8 +126,9 @@ function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>) {
         const at = entryRow.value;
         if (!state.entry || !at) return;
         const rows = listRows.value;
-        // The task just entered on this level (below the row in a newest-first level), else the one above.
-        let above: string | null = state.entry.previous ?? null;
+        // The task just entered on this level (below the row in a newest-first level), while it is in the list; else the one above.
+        const previous = state.entry.previous;
+        let above: string | null = previous !== undefined && inList(previous) ? previous : null;
         for (let j = above ? -1 : rows.findIndex((r) => r.key === at.anchorKey); j >= 0; j--) {
           const r = rows[j];
           if (r?.kind !== 'task') break; // a date heading: nothing above in this group
@@ -141,7 +148,7 @@ function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>) {
     outdent() {
       return d.enqueue(() => {
         const e = state.entry;
-        const parent = e ? (typeof e.place === 'object' ? parentOf(e.place.after) : e.parent) : null;
+        const parent = e?.parent ?? null; // the row's level, also when the task it follows has gone
         if (!e || parent === null) return;
         const grand = parentOf(parent);
         state.entry = { parent: grand, place: placeFor(grand, { after: parent }), fallback: null, previous: parent };

@@ -400,6 +400,7 @@ const entryHintId = useId();
     <slot name="after" />
     <!-- [UI-25] On the phone the entry is this sheet: the entry row's text, keys and ending, with Add and Add another -->
     <QuickAddSheet v-if="phone && entry" ref="sheet" :title="entry.placeholder" :can-add="entryTask() !== null" @add="submitEntry">
+      <template #toast><slot name="sheet-toast" /></template>
       <EntryField v-model="entryText" :placeholder="entry.placeholder" :label="`${entry.placeholder} title`" v-bind="quick" touch @parsed="onParsed" />
     </QuickAddSheet>
   </div>
@@ -420,9 +421,10 @@ const entryHintId = useId();
   padding: 4px 36px 24px 22px;
 }
 
-/* [UI-25] On the phone the list ends clear of the floating + (App.vue), so it never covers the last row */
+/* [UI-25] On the phone the list ends clear of the floating + (App.vue), so it never covers the last row: the +'s room
+   above what it stands on, less the home indicator's, which #app's padding already keeps (R-280) */
 .scroller.phone {
-  padding-bottom: calc(var(--fab-size) + 2 * var(--fab-gap) + var(--screen-bottom));
+  padding-bottom: calc(var(--fab-room) + var(--screen-bottom) - var(--safe-bottom));
 }
 
 .tree {

@@ -31,6 +31,19 @@ async function shownTitles(store: TestStore['store']) {
   return store.state.outline.map((i) => `${'  '.repeat(i.depth)}${String(store.state.rows.get(i.id)?.title)}`);
 }
 
+/** [CMD-22] "Plan trip" with its subtask "Pack" selected, and N pressed: the entry row open below it. */
+async function belowPack() {
+  const { store, core } = await inboxStore();
+  const trip = await core.task({ title: 'Plan trip', inbox: true });
+  const pack = await core.task({ title: 'Pack', parentId: trip });
+  await store.idle();
+  await store.rowsInView([trip, pack]); // as the list does for the rows it draws
+  store.select(pack, 'replace');
+  await store.idle();
+  await store.run('task.newBelow');
+  return { store, core, trip, pack };
+}
+
 describe('the entry row (ADR 112)', () => {
   it('[CMD-19] [UI-52] ⇧N on a collapsed parent: it expands, kept on this device, and the row opens right below it as its first subtask', async () => {
     const { store, core, localState, faults } = await inboxStore();
@@ -120,18 +133,25 @@ describe('the entry row (ADR 112)', () => {
   });
 
   it('[CMD-22] N with one task selected opens the row at its level, below it, and the new task gets its parent', async () => {
-    const { store, core } = await inboxStore();
-    const trip = await core.task({ title: 'Plan trip', inbox: true });
-    const pack = await core.task({ title: 'Pack', parentId: trip });
-    await store.idle();
-    await store.rowsInView([trip, pack]); // as the list does for the rows it draws
-    store.select(pack, 'replace');
-    await store.idle();
-    await store.run('task.newBelow');
+    const { store, core, trip } = await belowPack();
     expect(store.state.entry?.parent).toBe(trip);
     expect(store.entryRow.value?.depth).toBe(1);
     await store.entry.end('Book train');
     expect((await childTitles(core, trip)).sort()).toEqual(['Book train', 'Pack']);
+  });
+
+  it('[CMD-29] [CMD-27] the task the row follows undone while it is open: Tab nests under the task above it in the list, ⇧Tab moves out, and the next one goes where a new task on its level goes, no error (R-274)', async () => {
+    const { store, core, trip, pack } = await belowPack();
+    await store.entry.submit('Book train'); // ⇧Enter: the row now follows it
+    await store.run('edit.undo'); // the toast's Undo, in the phone's sheet
+    expect(await childTitles(core, trip)).toEqual(['Pack']);
+    await store.entry.indent();
+    expect(store.state.entry?.parent).toBe(pack);
+    await store.entry.outdent();
+    expect(store.state.entry?.parent).toBe(trip);
+    await store.entry.end('Buy tickets');
+    expect(store.state.toast?.message).not.toMatch(/sibling/);
+    expect((await childTitles(core, trip)).sort()).toEqual(['Buy tickets', 'Pack']);
   });
 
   it('the entry row gives quick entry the account’s properties and its tags, loaded when the row opens', async () => {

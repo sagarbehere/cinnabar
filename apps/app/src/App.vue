@@ -30,6 +30,10 @@ const props = defineProps<{ updates: AppUpdates | null }>();
 const store = shallowRef<AppStore | null>(null);
 /** [UI-92] [EXP-10] What slow work shows: the toasts' line, or a long command's dialog (core's `busyShown`). */
 const busy = computed(() => (store.value ? busyShown(store.value.state.busy, store.value.state.working) : {}));
+/** The toasts' contents, wherever they are drawn. */
+const toast = computed(() => ({ message: store.value?.state.toast?.message, undoVersion: store.value?.state.toast?.undoVersion, busy: busy.value.toast }));
+/** [UI-88] D76: while the quick-add sheet is up (TaskList draws it on exactly this, [UI-25]) the toasts are drawn in it. */
+const toastInSheet = computed(() => !!store.value?.state.phone && !!store.value.entryRow.value);
 /** [UI-73] No database to use, or a storage error while running (ADR 052). */
 const problems = ref<Problems>(NO_PROBLEMS);
 function onFault(fault: StorageFault | null) {
@@ -369,6 +373,7 @@ async function stopDrag(drop: boolean): Promise<void> {
       @context="(key) => store!.onRowContext(key)"
       @command="(id) => store!.run(id)"
     >
+      <template #sheet-toast><Toast v-bind="toast" in-sheet @hold="store.toastHold" /></template>
       <template #after>
         <!-- the desktop's; the phone has its floating + (review F3 of 6f2a6ff) -->
         <CommandButton v-if="!store.state.phone" v-slot="{ label }" command="task.new" class="new-task"><Icon name="plus" :size="16" />{{ label }}</CommandButton>
@@ -459,13 +464,7 @@ async function stopDrag(drop: boolean): Promise<void> {
   <DragOverlay v-if="store?.dragView.value" :ghost="store.dragView.value.ghost" :callout="store.dragView.value.callout" :hint="store.dragView.value.hint" />
   <!-- [EXP-10] ADR 182: a long command says what it does; it takes "Working…"'s place, and adds its 30 s words. -->
   <WorkingDialog v-if="busy.dialog" :text="busy.dialog.text" :note="busy.dialog.note" :long="busy.dialog.long" />
-  <Toast
-    v-if="store"
-    :message="store.state.toast?.message"
-    :undo-version="store.state.toast?.undoVersion"
-    :busy="busy.toast"
-    @hold="store.toastHold"
-  />
+  <Toast v-if="store && !toastInSheet" v-bind="toast" @hold="store.toastHold" />
 </template>
 
 <style scoped>
