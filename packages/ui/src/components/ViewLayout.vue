@@ -46,7 +46,7 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
           <button type="button" class="form-control" :aria-label="`Sort ${i + 1} direction`" @click="e.setSort(i, { dir: sort.dir === 'asc' ? 'desc' : 'asc' })">{{ sort.dir === 'asc' ? '↑' : '↓' }}</button>
           <button type="button" class="bare-button x" :aria-label="`Remove sort ${i + 1}`" @click="e.removeSort(i)"><Icon name="close" :size="12" /></button>
         </span>
-        <button type="button" class="add-button" @click="e.addSort(SORT_FIELDS)">+ Sort</button>
+        <button type="button" class="text-button add-button" @click="e.addSort(SORT_FIELDS)">+ Sort</button>
         <label v-if="sortFields.length" class="subtasks">
           <input type="checkbox" :checked="sortsSubtasks" @change="e.setSortsSubtasks(($event.target as HTMLInputElement).checked)" />
           Sort subtasks too

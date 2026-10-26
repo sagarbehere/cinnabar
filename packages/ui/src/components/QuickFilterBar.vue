@@ -48,9 +48,9 @@ const hint = useKeyHint(); // [UI-61]
       @input="emit('input', ($event.target as HTMLInputElement).value)"
     />
     <span v-if="note" class="note" :class="{ why }" :title="why ?? undefined">{{ note }}</span>
-    <CommandButton v-if="why" command="help.filterSyntax" class="save">Syntax</CommandButton>
+    <CommandButton v-if="why" command="help.filterSyntax" class="text-button save">Syntax</CommandButton>
     <span class="count">{{ count }}</span>
-    <CommandButton v-slot="{ label }" command="view.saveQuickFilter" class="save" :disabled="!canSave">{{ label }}</CommandButton>
+    <CommandButton v-slot="{ label }" command="view.saveQuickFilter" class="text-button save" :disabled="!canSave">{{ label }}</CommandButton>
     <button type="button" class="close bare-button" aria-label="Close quick filter" :title="hint('Close', QUICK_FILTER_KEYS.close)" @click="emit('close')"><Icon name="close" :size="15" /></button>
   </div>
 </template>
@@ -114,14 +114,8 @@ const hint = useKeyHint(); // [UI-61]
 
 .save {
   flex: none;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--acc);
-  font: inherit;
   font-size: var(--text-note);
   white-space: nowrap;
-  cursor: pointer;
 }
 
 .save:disabled {

@@ -64,7 +64,7 @@ const text = computed(() => paneText(props.field));
 <template>
   <CommandButton
     v-if="field.type === 'select' || field.type === 'multi_select' || field.type === 'date'"
-    class="field-value picker" :label="field.name" :hide-key="!isPriority"
+    class="text-button field-value picker" :label="field.name" :hide-key="!isPriority"
     :command="isPriority ? 'task.setPriority' : 'task.setProperty'" :args="isPriority ? undefined : { id: field.id }"
   >
     <span v-if="mixed">{{ text.mixed }}</span>

@@ -102,12 +102,12 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
       <FieldRow :label="paneText('tags').row">
         <!-- [UI-66] Each tag is a link to its tasks; "+" (or "Add tags") opens the tag picker. -->
         <span v-if="task.tags.length" class="tags">
-          <button v-for="t in task.tags" :key="t" type="button" class="tag" :title="tagLinkTitle(t)" @click="run('tag.show', { args: { tag: t } })">#{{ t }}</button>
+          <button v-for="t in task.tags" :key="t" type="button" class="text-button tag" :title="tagLinkTitle(t)" @click="run('tag.show', { args: { tag: t } })">#{{ t }}</button>
           <CommandButton command="task.setTags" label="Add or remove tags" icon class="add-tag bare-button press-around">
             <Icon name="plus" :size="14" />
           </CommandButton>
         </span>
-        <CommandButton v-else command="task.setTags" :label="paneText('tags').title" class="field-value">
+        <CommandButton v-else command="task.setTags" :label="paneText('tags').title" class="text-button field-value">
           <span class="placeholder">{{ paneText('tags').empty }}</span>
         </CommandButton>
       </FieldRow>
@@ -115,7 +115,7 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
 
     <div class="section section-label">
       <span>Properties</span>
-      <button type="button" class="link" @click="emit('edit-fields')">Edit fields</button>
+      <button type="button" class="text-button link" @click="emit('edit-fields')">Edit fields</button>
     </div>
     <div class="fields">
       <FieldRow v-for="p in properties" :key="p.id" :label="p.name">
@@ -186,31 +186,28 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
 }
 
 .tags {
+  --tags-gap: 6px;
+  --add-tag-size: 18px; /* its 14px icon and 2px padding: the + drawn */
+
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--tags-gap);
 }
 
 .tag {
-  min-height: var(--press-min); /* [UI-32] a finger's press on the phone (B-70) */
-  min-width: var(--press-min); /* a short tag too, read from its start */
-  text-align: start;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--acc);
-  font: inherit;
-  cursor: pointer;
+  min-width: var(--press-min); /* [UI-32] a short tag too, a finger's press on the phone (B-70) */
 }
 
 .tag:hover {
   text-decoration: underline;
 }
 
+/* [UI-32] B-70: the +'s press area (`.press-around`, centred on it on the phone) clear of the tag before it. */
 .add-tag {
-  /* [UI-32] B-70: its press area (`.press-around`, 13px past its 18px each side on the phone) clear of the tag before it */
-  margin-inline-start: max(0px, calc((var(--press-min) - 18px) / 2 - 6px));
+  width: var(--add-tag-size);
+  height: var(--add-tag-size);
+  margin-inline-start: max(0px, calc((var(--press-min) - var(--add-tag-size)) / 2 - var(--tags-gap)));
   padding: 2px;
   border-radius: var(--radius-control);
 }
@@ -229,17 +226,10 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
 }
 
 .link {
-  min-height: var(--press-min); /* [UI-32] a finger's press on the phone (B-70) */
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--acc);
-  font: inherit;
   font-size: var(--text-hint);
   font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
-  cursor: pointer;
 }
 
 .footer {

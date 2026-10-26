@@ -7,7 +7,7 @@ import CommandButton from './CommandButton.vue';
 
 <template>
   <p class="join-hint">
-    {{ JOIN_HINT.before }}<CommandButton command="sync.setUp" :label="JOIN_HINT.link" class="link">{{ JOIN_HINT.link }}</CommandButton>{{ JOIN_HINT.after }}
+    {{ JOIN_HINT.before }}<CommandButton command="sync.setUp" :label="JOIN_HINT.link" class="text-button">{{ JOIN_HINT.link }}</CommandButton>{{ JOIN_HINT.after }}
   </p>
 </template>
 
@@ -17,14 +17,5 @@ import CommandButton from './CommandButton.vue';
   padding-left: var(--row-check);
   font-size: var(--text-hint);
   color: var(--mute);
-}
-
-.link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--acc);
-  font: inherit;
-  cursor: pointer;
 }
 </style>

@@ -24,7 +24,7 @@ defineProps<{
   <BarBack v-if="back" command="view.showViews" class="back">‹ Views</BarBack>
   <ScreenHeader :title="title" :icon="icon" :tone="tone" :filled="filled">
     <template #subtitle>
-      {{ subtitle }}<template v-if="(selected ?? 0) > 1"> · <CommandButton command="detail.open" label="Open details" class="selected">{{ selected }} selected</CommandButton></template>
+      {{ subtitle }}<template v-if="(selected ?? 0) > 1"> · <CommandButton command="detail.open" label="Open details" class="text-button selected">{{ selected }} selected</CommandButton></template>
     </template>
     <!-- When the list is narrow, these wrap onto their own line under the title ([UI-04]). -->
     <template #actions>
@@ -45,15 +45,6 @@ defineProps<{
 
 .back {
   align-self: flex-start;
-}
-
-.selected {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--acc);
-  font: inherit;
-  cursor: pointer;
 }
 
 .options {

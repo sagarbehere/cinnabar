@@ -118,7 +118,7 @@ const hint = useKeyHint(); // [UI-61]
                 <ConditionRow :item="c" :ctx="ctx" @field="e.setField" @op="e.setOp" @value="e.setValue" @remove="e.removeItem(j, item)" />
                 <div v-if="errorAt([i, j])" class="err" role="alert">{{ errorAt([i, j]) }}</div>
               </template>
-              <button type="button" class="add-button" @click="e.addCondition(item)">+ Add condition</button>
+              <button type="button" class="text-button add-button" @click="e.addCondition(item)">+ Add condition</button>
             </div>
             <template v-else>
               <ConditionRow :item="item" :ctx="ctx" @field="e.setField" @op="e.setOp" @value="e.setValue" @remove="e.removeItem(i)" />
@@ -126,8 +126,8 @@ const hint = useKeyHint(); // [UI-61]
             </template>
           </template>
           <div class="adds">
-            <button type="button" class="add-button" @click="e.addCondition()">+ Add condition</button>
-            <button type="button" class="add-button" @click="e.addGroup()">+ Add group</button>
+            <button type="button" class="text-button add-button" @click="e.addCondition()">+ Add condition</button>
+            <button type="button" class="text-button add-button" @click="e.addGroup()">+ Add group</button>
           </div>
         </template>
 
@@ -135,7 +135,7 @@ const hint = useKeyHint(); // [UI-61]
           <textarea :value="s.text" class="code" rows="3" aria-label="Filter text" spellcheck="false" @input="e.setText(typed($event))" />
           <div v-if="s.textError" class="err" role="alert">{{ s.textError }}</div>
           <!-- [UI-41] The compiled SQL, to read and copy from; raw SQL is written in the text as sql:"…". -->
-          <button type="button" class="add-button show-sql" :aria-expanded="showSql ? 'true' : 'false'" @click="showSql = !showSql">{{ showSql ? 'Hide SQL' : 'Show SQL' }}</button>
+          <button type="button" class="text-button add-button show-sql" :aria-expanded="showSql ? 'true' : 'false'" @click="showSql = !showSql">{{ showSql ? 'Hide SQL' : 'Show SQL' }}</button>
           <template v-if="showSql">
             <pre class="code" aria-label="Compiled SQL">{{ compiledSql }}</pre>
             <p class="note">The filter as SQL over tasks_v, with dates filled in as of today; “today” is worked out again each time the view is shown.</p>

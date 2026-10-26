@@ -104,7 +104,15 @@ test('@phone [UI-88] a sheet and a toast sit on the on-screen keyboard; the app,
   await row(page, 'Send invoice').getByRole('checkbox').tap();
   const toast = page.getByRole('status', { name: 'Notifications' }).locator('.toast');
   await expect(toast).toBeVisible();
-  const overPlus = 56 + 2 * 16; // [UI-88] R-274: on the phone a toast stands above the + (`--fab-room`)
+  // [UI-88] R-274: on the phone a toast stands above the + (`--fab-room`, read from the page: R-284)
+  const overPlus = await page.evaluate(() => { // a calc() of the +'s tokens, resolved as the page lays it out
+    const probe = document.body.appendChild(document.createElement('div'));
+    probe.style.height = 'var(--fab-room)';
+    const h = probe.getBoundingClientRect().height;
+    probe.remove();
+    return h;
+  });
+  expect(overPlus).toBeGreaterThan(0);
   expect(Math.round(await toast.evaluate((el) => innerHeight - el.getBoundingClientRect().bottom))).toBe(overPlus + 34);
   await set('--keyboard-inset', '336px'); // R-273: the toast and its Undo stand on the keyboard, as a sheet does
   await expect.poll(async () => Math.round(await toast.evaluate((el) => innerHeight - el.getBoundingClientRect().bottom))).toBe(overPlus + 336);

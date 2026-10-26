@@ -28,7 +28,7 @@ const text = computed(() => paneText(props.field));
 
 <template>
   <FieldRow :label="text.row">
-    <CommandButton :command="DATE_FIELD_COMMANDS[field].command" :label="text.title" class="field-value">
+    <CommandButton :command="DATE_FIELD_COMMANDS[field].command" :label="text.title" class="text-button field-value">
       <template v-if="mixed">{{ text.mixed }}</template>
       <template v-else-if="value">
         <Icon v-if="dateLook(field, value, today).star" name="star" :size="14" filled class="star" />

@@ -87,15 +87,23 @@
   cursor: default;
 }
 
-/* A text button in the accent colour (R-158): the view editor's + Condition, + Group, + Sort, + Add rule, Show SQL. */
-.add-button {
+/* A button drawn as text, in the accent colour (R-158, R-282): the view editor's + Condition, + Group, + Sort, + Add rule,
+   Show SQL; a task's tags and Edit fields; Set up sync in the join hint; the quick filter's Syntax and Save; "N selected".
+   Each sets only its type. [UI-32] A finger's press on the phone. `.field-value` is one in the ink colour. */
+.text-button {
+  min-height: var(--press-min);
   padding: 0;
   border: 0;
   background: none;
   color: var(--acc);
   font: inherit;
-  font-size: var(--text-ui);
+  text-align: start;
   cursor: pointer;
+}
+
+/* The view editor's text buttons, at the editor's size. */
+.add-button {
+  font-size: var(--text-ui);
 }
 
 /* A muted label over a field or a list in a Settings panel (ADR 132): Settings → Views' "Shows",
@@ -346,19 +354,12 @@ button.button-danger {
 }
 
 /* A field's value in a pane's row, pressed to change it: a date, a picker's value, "Add tags" (the task's pane, the pane
-   for several). Drawn as text; [UI-32] a finger's press on the phone (B-70). */
+   for several). A `.text-button` in the ink colour; [UI-32] a finger's press on the phone (B-70). */
 .field-value {
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: var(--press-min);
-  padding: 0;
-  border: 0;
-  background: none;
   color: var(--ink);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
 }
 
 /* An item of a list a key or the pointer moves through: a picker's, the completion list's, a right-click
