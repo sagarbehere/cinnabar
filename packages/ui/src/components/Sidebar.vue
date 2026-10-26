@@ -121,7 +121,7 @@ function onContextMenu(e: MouseEvent) {
             <Icon name="help" :size="15" />
           </CommandButton>
           <CommandButton
-            command="trash.open" label="Trash" class="footer-icon bare-button" :class="{ on: screen === 'trash' }" :aria-label="trashCount ? `Trash, ${trashCountText(trashCount)}` : 'Trash'"
+            command="trash.open" class="footer-icon bare-button" :class="{ on: screen === 'trash' }" :aria-label="trashCount ? `Trash, ${trashCountText(trashCount)}` : 'Trash'"
           >
             <Icon name="trash" :size="15" />
             <span v-if="trashCount" class="badge" aria-hidden="true">{{ badge(trashCount) }}</span>

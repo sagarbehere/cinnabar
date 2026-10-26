@@ -211,6 +211,29 @@ describe('text size', () => {
     expect([shown.value, await readLocal(local, TEXT_SIZE), applied]).toEqual([TEXT_SIZES.default, undefined, [TEXT_SIZES.default, 21, TEXT_SIZES.default]]);
   });
 
+  it('[UI-94] a size kept is shown as every reader reads it, so this window and the others agree (R-269)', async () => {
+    const applied: number[] = [];
+    const local = createMemoryLocalState();
+    const host = { setTextSize: (px: number) => void applied.push(px) };
+    const [one, other] = [await startTextSize(host, local), await startTextSize(host, local)];
+    await one.set(30);
+    await other.follow();
+    expect([one.value, other.value, applied.slice(2)]).toEqual([TEXT_SIZES.max, TEXT_SIZES.max, [TEXT_SIZES.max, TEXT_SIZES.max]]);
+  });
+
+  it('[UI-94] a size is chosen while one is kept, the default’s own size included, and Default forgets it (R-270, D73)', async () => {
+    const local = createMemoryLocalState();
+    const size = await startTextSize({ setTextSize: () => undefined }, local);
+    const chosen = computed(() => size.chosen); // what the panel's Default reads
+    expect(chosen.value).toBe(false);
+    await size.set(TEXT_SIZES.default);
+    expect([chosen.value, size.value]).toEqual([true, TEXT_SIZES.default]);
+    await size.set(null);
+    expect([chosen.value, await readLocal(local, TEXT_SIZE)]).toEqual([false, undefined]);
+    const other = await startTextSize({ setTextSize: () => undefined }, createMemoryLocalState({ textSize: TEXT_SIZES.default }));
+    expect(other.chosen).toBe(true);
+  });
+
   it('[UI-94] a size that can’t be kept isn’t shown: the window keeps showing what is kept (R-263)', async () => {
     const applied: number[] = [];
     const local = createMemoryLocalState({ textSize: 20 });

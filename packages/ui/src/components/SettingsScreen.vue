@@ -8,6 +8,7 @@ import { useDraft } from '../logic/draft';
 import { useCommand, useKeyText, withKey } from '../logic/key-hints';
 import { bindKeys, useFieldKeys, useKeymap } from '../logic/keymap';
 import { THEME_CHOICES, type ThemePreference } from '../logic/theme';
+import { textSizeText } from '../logic/text-size';
 import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
 import SettingsBox from './SettingsBox.vue';
@@ -163,9 +164,9 @@ function onTheme(e: Event) {
         <div class="row">
           <span>Text size</span>
           <span class="value">
-            <span class="text-size">{{ textSize }} px</span>
+            <span class="text-size">{{ textSizeText(textSize) }}</span>
             <!-- [UI-94] [CMD-54] the panel, with its slider -->
-            <CommandButton command="settings.textSize" label="Text size…" icon class="button">aA</CommandButton>
+            <CommandButton command="settings.textSize" icon class="button">aA</CommandButton>
           </span>
         </div>
         <p class="note">Only on this device.</p>

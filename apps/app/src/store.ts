@@ -315,7 +315,7 @@ function followDevice(o: Pick<AppOptions, 'localState' | 'theme' | 'textSize'>, 
 
 /** [UI-22] [UI-94] This device's theme and text size, read from their hosts, never copied (R-11). */
 function deviceShown(o: Pick<AppOptions, 'theme' | 'textSize'>) {
-  return { themePreference: computed(() => o.theme.value), textSize: computed(() => o.textSize.value) };
+  return { themePreference: computed(() => o.theme.value), textSize: computed(() => o.textSize.value), textSizeChosen: computed(() => o.textSize.chosen) };
 }
 
 /** R-143: what only this device's app does for a command: its label, its theme ([CMD-49]) and text size ([CMD-54]), sync ([UI-23]), erasing ([CMD-53]), keeping the data ([UI-40]) and updates ([UI-81]). */

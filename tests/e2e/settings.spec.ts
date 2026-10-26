@@ -117,7 +117,7 @@ test.describe('settings', () => {
     await expect.poll(drawn).toEqual({ font: '16px', row: 41 });
   });
 
-  test('[UI-94] [CMD-54] Settings → General’s aA opens the slider: the arrows, Home and End resize the app as it moves, Default goes back to 17px, Esc closes it over Settings', async ({ app: page }) => {
+  test('[UI-94] [CMD-54] Settings → General’s aA opens the slider: the arrows, Home and End resize the app as it moves, Default goes back to 17px and forgets even a chosen 17, Esc closes it over Settings', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+,`);
     const general = settings(page);
     await expect(general.locator('.text-size')).toHaveText('17 px');
@@ -134,6 +134,10 @@ test.describe('settings', () => {
     await page.keyboard.press('Enter');
     await expect(panel.getByText('17 px')).toBeVisible();
     await expect(panel.getByRole('button', { name: 'Default' })).toBeDisabled();
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowDown');
+    await expect(panel.getByText('17 px')).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Default' })).toBeEnabled(); // a chosen 17 stays a choice (R-270, D73)
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();

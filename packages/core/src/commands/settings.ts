@@ -3,7 +3,7 @@ import { setInherited, setPProperty, setWeekStart } from '../operations/settings
 import { propertyById } from '../query';
 import { device, goes, stays, ui, uiCommand, type Add } from './kit';
 import { addSyncCommands } from './sync';
-import { textSizeAfter } from './text-size';
+import { textSizeAfter, textSizeIn } from './text-size';
 import { addUpdateCommands } from './update';
 import { undoable } from './undoable';
 
@@ -44,8 +44,9 @@ export function addSettingsCommands(add: Add): void {
     id: 'settings.textSize',
     title: 'Text size…',
     screen: 'stays', // as `stays()` sets, written here so the arguments' type reaches `run` (ADR 138)
-    // [CMD-54] From the palette: the panel. With a size: this device's (local, so no undo step); `null`: the default again.
-    run: async (ctx, args) => (args === undefined ? ui(ctx).openTextSize() : device(ctx).setTextSize(args.size)),
+    // [CMD-54] From the palette: the panel. With a size: this device's, in the range (R-269; local, so no undo step);
+    // `null`: the default again.
+    run: async (ctx, args) => (args === undefined ? ui(ctx).openTextSize() : device(ctx).setTextSize(args.size === null ? null : textSizeIn(args.size))),
   });
   // [CMD-54] One pixel larger or smaller, from the palette only (⌘+ and ⌘− stay the browser's zoom); nothing at the range's ends.
   add(stays(uiCommand('settings.largerText', 'Larger text', undefined, (ctx) => stepTextSize(ctx, 1))));

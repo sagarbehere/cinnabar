@@ -109,7 +109,7 @@ function onType(e: Event) {
       <SettingsItem v-for="p in properties" :key="p.id" :active="p.id === selectedId" @click="emit('select', p.id)">
         <span>{{ p.name }}</span><span v-if="p.problem" class="error" role="img" :aria-label="FLAGGED_KEY_TEXT" :title="FLAGGED_KEY_TEXT">●</span><span class="type">{{ typeLabel(p.type, 'hint') }}</span>
       </SettingsItem>
-      <CommandButton command="property.create" label="New property" class="new" :args="{ type: 'text' }"><Icon name="plus" :size="16" />New property</CommandButton>
+      <CommandButton command="property.create" class="new" :args="{ type: 'text' }"><Icon name="plus" :size="16" />New property</CommandButton>
       <div class="section section-label">Built-in</div>
       <SettingsItem v-for="b in BUILTIN" :key="b.name" locked title="Built-in fields can’t be renamed, retyped or deleted">
         <span>{{ b.name }}</span>

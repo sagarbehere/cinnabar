@@ -149,7 +149,7 @@ export const ADD_DEVICE_KEYS = {
 
 /** [UI-94] The text size panel: its slider takes the arrows, Home and End as a slider does. */
 export const TEXT_SIZE_KEYS = {
-  size: { title: 'Text size: smaller · larger, the smallest · the largest', keys: ['ArrowLeft', 'ArrowRight', 'Home', 'End'], handledBy: 'library' },
+  size: { title: 'Text size: smaller · larger, by either pair of arrows; the smallest · the largest', keys: ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Home', 'End'], handledBy: 'library' },
   done: { title: 'Done', keys: [ENTER], match: 'any' },
   close: { title: 'Close it', keys: [ESCAPE], match: 'any' },
 } as const satisfies Keymap;

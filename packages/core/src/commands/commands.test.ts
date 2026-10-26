@@ -212,6 +212,14 @@ describe('registry', () => {
     expect(ctx.undo.canUndo).toBe(false);
   });
 
+  it('[CMD-54] [UI-94] a size outside the range, or between pixels, is kept as the command decides it: the nearest end, the nearest pixel (R-269)', async () => {
+    await run('settings.textSize', { size: 30 });
+    await run('settings.textSize', { size: 13.4 });
+    await run('settings.textSize', { size: 2 });
+    await run('settings.textSize', { size: 20.6 });
+    expect(uiCalls).toEqual(['text size 24', 'text size 13', 'text size 13', 'text size 21']);
+  });
+
   it('[CMD-54] Larger text and Smaller text change this device’s size by 1px, in the palette with no key, and do nothing at the range’s ends', async () => {
     for (const id of ['settings.largerText', 'settings.smallerText']) {
       expect(registry.forPalette(ctx).map((c) => c.id)).toContain(id);

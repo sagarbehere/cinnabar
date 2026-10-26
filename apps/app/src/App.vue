@@ -437,7 +437,7 @@ async function stopDrag(drop: boolean): Promise<void> {
     @choose="store!.sync.actions.removeSync()"
     @cancel="store!.sync.actions.keepSyncing()"
   />
-  <TextSizePanel v-if="store?.state.textSizePanel" :size="store.textSize.value" @close="store!.settings.actions.closeTextSize()" />
+  <TextSizePanel v-if="store?.state.textSizePanel" :size="store.textSize.value" :chosen="store.textSizeChosen.value" @close="store!.settings.actions.closeTextSize()" />
   <AddDeviceDialog
     v-if="store?.state.sync.addDevice && store.sync.deviceCode.value"
     :page="store.state.sync.addDevice" :text="store.sync.deviceCode.value" :phrase="store.sync.phrase" :relay="store.state.sync.relay ?? ''"

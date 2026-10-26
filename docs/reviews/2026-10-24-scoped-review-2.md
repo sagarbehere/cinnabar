@@ -59,7 +59,7 @@ This review covers d4ac2d6..c1cc701, 14 commits. They are ADR 184's second unit,
 - **Steps:** both edits; a core test of `settings.textSize` with 30 and 13.5; a `design.test.ts` case where `set` is given a value the reader changes.
 - **Spec/ADR:** none.
 - **Guard:** the two tests.
-- **Status:** open
+- **Status:** fixed: `settings.textSize` keeps a size in the range (`textSizeIn`, exported from core's `text-size.ts`), and `startDeviceValue.set` shows what its own reader makes of what it kept, so the window and every other reader agree for any device value.
 
 #### R-270 *Default* is enabled by comparing the size with 17, not by whether a size is kept, so a device that chose 17 can't forget its choice
 - **Severity:** minor (an identity-by-value case, §3 "Tell whether something changed"; it shows only if the default changes, ADR 184's "Revisit if").
@@ -68,7 +68,7 @@ This review covers d4ac2d6..c1cc701, 14 commits. They are ADR 184's second unit,
 - **Steps:** add `chosen`; pass it to the panel; a test that 17 chosen, then *Default*, leaves nothing kept.
 - **Spec/ADR:** none for `chosen`; a [UI-94] sentence for the other answer.
 - **Guard:** the unit test over `startDeviceValue`.
-- **Status:** open
+- **Status:** fixed (D73): `DeviceValue<T>` has `chosen` (reactive: whether a value is kept and reads), and the panel's *Default* is disabled on `!chosen`; a chosen 17 stays a choice, which *Default* forgets. [UI-94] says *Default* can be pressed whenever a size is chosen, 17px included.
 
 #### R-271 The size's words ("17 px") are written three times in two components, and *aA*'s label repeats its command's title
 - **Severity:** minor.
@@ -79,7 +79,7 @@ This review covers d4ac2d6..c1cc701, 14 commits. They are ADR 184's second unit,
 - **Steps:** the formatter; the three uses; remove the two `label`s.
 - **Spec/ADR:** none.
 - **Guard:** a component test, or a signature, that a literal `label` on a `CommandButton` never equals its command's registry title (built from the registry, as the catalogue rule asks). Today nothing checks Q77.
-- **Status:** open
+- **Status:** fixed: `textSizeText` in ui's `logic/text-size.ts`, used by Settings and the panel; the labels equal to their command's title are dropped (*aA*, *New property*, and a third the guard found: the sidebar's Trash). The guard is `packages/ui/src/logic/command-labels.test.ts`, which reads every component's `CommandButton` tags and compares a written-out `label` with the registry's title.
 
 #### R-272 Stale texts: the panel's header still says the sheet "comes with [UI-88]", and the panel's keys leave out ↑ and ↓, which [UI-94], ADR 184 and the panel's own comment give it
 - **Severity:** minor.
@@ -90,7 +90,7 @@ This review covers d4ac2d6..c1cc701, 14 commits. They are ADR 184's second unit,
 - **Steps:** two text edits; `docs:gen` for the generated keyboard page.
 - **Spec/ADR:** none.
 - **Guard:** the reviewer.
-- **Status:** open
+- **Status:** fixed: the panel's header says what is built; `TEXT_SIZE_KEYS.size` declares the four arrows (`docs:gen`).
 
 #### R-273 Only the sheets stand on the on-screen keyboard: a toast, placed from the bottom by its own rule, sits behind it, and B-71 names only the completion list for this class
 - **Severity:** minor (reachable now: Enter in the phone's entry row creates a task with the keyboard up, and [CMD-30]'s toast and its *Undo* are drawn under the keyboard).

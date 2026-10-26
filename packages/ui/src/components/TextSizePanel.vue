@@ -1,16 +1,19 @@
 <script setup lang="ts">
 // [UI-94] The text size panel (ADR 184 decision 2): a slider between a small and a large "A", one pixel a step, the
-// app's text following it as it moves; a sample line; *Default*, which forgets the choice; Done. A dialog here; a
-// sheet on the phone comes with [UI-88]. The slider takes ← → ↑ ↓, Home and End itself, as a range input does.
+// app's text following it as it moves; a sample line; *Default*, which forgets the choice; Done. A dialog, a sheet
+// on the phone ([UI-88]). The slider takes the four arrows, Home and End itself, as a range input does.
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { TEXT_SIZE_KEYS, TEXT_SIZES } from '@cinnabar/core';
 import { ref } from 'vue';
 import { useCommand, useKeyText, withKey } from '../logic/key-hints';
+import { textSizeText } from '../logic/text-size';
 import { bindKeys, enterRunsDefault, useKeymap } from '../logic/keymap';
 
 defineProps<{
   /** This device's text size now, in pixels. */
   size: number;
+  /** Whether a size is kept on this device, the default's own size included (R-270, D73): *Default* forgets it. */
+  chosen: boolean;
 }>();
 const emit = defineEmits<{ close: [] }>();
 
@@ -53,17 +56,17 @@ const enter = keyText(TEXT_SIZE_KEYS.done);
         <div class="ts-slider">
           <span class="ts-small" aria-hidden="true">A</span>
           <input
-            ref="slider" type="range" class="ts-range" aria-label="Text size" :aria-valuetext="`${size} px`"
+            ref="slider" type="range" class="ts-range" aria-label="Text size" :aria-valuetext="textSizeText(size)"
             :min="TEXT_SIZES.min" :max="TEXT_SIZES.max" step="1" :value="size"
             @input="setSize(Number(($event.target as HTMLInputElement).value))"
           />
           <span class="ts-large" aria-hidden="true">A</span>
         </div>
-        <p class="ts-size">{{ size }} px</p>
+        <p class="ts-size">{{ textSizeText(size) }}</p>
         <p class="ts-sample">Call the electrician about the inverter</p>
 
         <div class="modal-actions">
-          <button type="button" class="button dialog-button modal-actions-left" :disabled="size === TEXT_SIZES.default" @click="toDefault">Default</button>
+          <button type="button" class="button dialog-button modal-actions-left" :disabled="!chosen" @click="toDefault">Default</button>
           <button ref="doneButton" type="button" class="button dialog-button button-primary" :title="withKey('Done', enter)" @click="emit('close')">Done <kbd>{{ enter }}</kbd></button>
         </div>
       </DialogContent>
