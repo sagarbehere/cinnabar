@@ -242,6 +242,8 @@ const entryTask = () => entryTaskOf(entryParsed.value, entryText.value);
 const sheet = ref<InstanceType<typeof QuickAddSheet>>();
 /** Where the entry is drawn: the sheet on the phone, else its row in the list. */
 const entryBox = () => sheet.value?.el() ?? tree.value?.querySelector('.entry');
+/** Gives the entry's text the focus, wherever it is drawn. */
+const focusEntry = () => entryBox()?.querySelector<HTMLInputElement>('.entry-input')?.focus();
 /** Keep the entry row focused and in view as it moves (after each new task, Tab, Shift+Tab). */
 watch(
   () => (props.entry ? `${props.entry.anchorKey}|${props.entry.depth}|${props.rows.length}` : null),
@@ -255,7 +257,7 @@ watch(
     if (i >= 0) virtualizer.value.scrollToIndex(i, { align: 'auto' });
     await nextTick();
     // (The row is rendered in the virtual list's loop, so look the input up rather than use a ref.)
-    entryBox()?.querySelector<HTMLInputElement>('.entry-input')?.focus();
+    focusEntry();
   },
   { immediate: true, flush: 'post' },
 );
@@ -282,7 +284,7 @@ function submitEntry(another: boolean) {
   if (!task || !another) return finishEntry(task);
   entryText.value = '';
   emit('entry-submit', task.title, task.values);
-  entryBox()?.querySelector<HTMLInputElement>('.entry-input')?.focus(); // [UI-25] the next title, from the sheet's button too
+  focusEntry(); // [UI-25] the next title, from the sheet's button too, where no row is added to refocus it
 }
 /**
  * Ends the entry (keeping a typed title as a task). The list takes the focus back at once, so a key

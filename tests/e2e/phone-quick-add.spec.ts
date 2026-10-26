@@ -15,6 +15,16 @@ test('@phone [UI-25] the floating + opens the sheet: a tap in the text places th
   const add = sheet.getByRole('button', { name: 'Add', exact: true });
   const another = sheet.getByRole('button', { name: 'Add another' });
   await expect(add).toBeDisabled();
+  // with a keyboard, a key on a button is the button's, never the list's (review F1 of 66e33f7); first, before any task
+  // is added, so no refocus of the field after a new row is still to come
+  await page.keyboard.type('Buy milk');
+  await another.focus();
+  await page.keyboard.press('Tab');
+  await expect(add).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Enter');
+  await expect(field).toHaveValue('');
+  await expect(field).toBeFocused();
   await page.keyboard.type('#calls');
   await expect(sheet.getByText('Needs a title')).toBeVisible(); // [CMD-36] nothing left for a title: neither creates
   await expect(add).toBeDisabled();
@@ -29,13 +39,6 @@ test('@phone [UI-25] the floating + opens the sheet: a tap in the text places th
   await another.tap();
   await expect(field).toHaveValue('');
   await expect(field).toBeFocused();
-  await page.keyboard.type('Buy milk');
-  await another.focus(); // with a keyboard: a key on a button is the button's, never the list's (review F1 of 66e33f7)
-  await page.keyboard.press('Tab');
-  await expect(add).toBeFocused();
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Enter');
-  await expect(field).toHaveValue('');
   await page.keyboard.type('Buy bread');
   await add.tap();
   await expect(sheet).toBeHidden();
