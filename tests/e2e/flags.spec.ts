@@ -4,7 +4,7 @@ import { expect, openApp, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { screenTitle } from './support/landmarks';
 import { row, taskPane } from './support/rows';
-import { lingerMs } from './support/timing';
+import { lingerMs, pastCountdown } from './support/timing';
 
 // ADR 151: Inbox and Someday for several tasks, from the palette ([CMD-52]), the pane ([UI-51]) and the menu
 // ([UI-50], [CMD-18]); the choice to follow the parent names what it gives ([UI-44]).
@@ -25,7 +25,7 @@ test.describe('Inbox and Someday for several tasks', () => {
     await page.getByRole('tree').focus();
     await page.keyboard.press(`${mod}+a`);
     await palette(page, 'Inbox: no');
-    await expect(row(page, 'Buy printer paper')).toHaveCount(0, { timeout: LINGER * 4 });
+    await expect(row(page, 'Buy printer paper')).toHaveCount(0, { timeout: pastCountdown(LINGER) });
     await expect(row(page, 'Look into standing desks')).toHaveCount(0);
     await page.keyboard.press(`${mod}+z`);
     await expect(row(page, 'Buy printer paper')).toBeVisible();
@@ -43,7 +43,7 @@ test.describe('Inbox and Someday for several tasks', () => {
     await expect(menu).toHaveValue('yes'); // both hold Inbox: yes
     await expect(menu.locator('option')).toHaveText(['Yes', 'No', 'As parent']);
     await menu.selectOption('no');
-    await expect(row(page, 'Buy printer paper')).toHaveCount(0, { timeout: LINGER * 4 });
+    await expect(row(page, 'Buy printer paper')).toHaveCount(0, { timeout: pastCountdown(LINGER) });
     await expect(row(page, 'Look into standing desks')).toHaveCount(0);
   });
 
@@ -53,6 +53,6 @@ test.describe('Inbox and Someday for several tasks', () => {
     const item = page.getByRole('menuitem', { name: /Mark processed/ });
     await expect(item).toContainText('E');
     await item.click();
-    await expect(row(page, 'Buy printer paper')).toHaveCount(0, { timeout: LINGER * 4 });
+    await expect(row(page, 'Buy printer paper')).toHaveCount(0, { timeout: pastCountdown(LINGER) });
   });
 });

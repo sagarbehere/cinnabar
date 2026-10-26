@@ -11,6 +11,14 @@ export const scaledMs = (ms: number) => (slowMachine() ? ms * 5 : ms);
  */
 export const lingerMs = (ms: number) => scaledMs(ms);
 
+/**
+ * [UI-17] [UI-46] How long a test waits for a task to leave after its countdown (`ms`: the countdown, already scaled):
+ * the countdown, then an expect's usual wait for the list to refresh and draw it gone. A bound of a few countdowns
+ * alone (2.8 s at 0.7 s) left no room on a loaded machine (the FLAKY inbox tests of 2026-10-26). A test that promises
+ * the task goes at once says so with its own bound.
+ */
+export const pastCountdown = (ms: number) => ms + scaledMs(5_000);
+
 /** [UI-55] [UI-69] A test-only wait for a second click (`?dblclick=`), scaled on a slow machine like the countdowns. */
 export const doubleClickMs = (ms: number) => scaledMs(ms);
 

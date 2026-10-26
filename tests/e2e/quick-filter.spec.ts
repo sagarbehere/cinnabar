@@ -3,7 +3,7 @@ import { expect, openApp, test } from './support/fixtures';
 import { filterBy, palette, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
-import { lingerMs } from './support/timing';
+import { lingerMs, pastCountdown } from './support/timing';
 import { help, screenTitle, sidebar, viewEditor, viewSubtitle } from './support/landmarks';
 import { SHEET_GROUPS } from '../../packages/core/src/commands/shortcut-sheet';
 
@@ -111,7 +111,7 @@ test.describe('quick filter', () => {
     await page.getByRole('option', { name: '#calls' }).click();
     await page.keyboard.press('Escape');
     await expect(row(page, electrician)).toContainText('hidden by the quick filter');
-    await expect(row(page, electrician)).toHaveCount(0, { timeout: lingerMs(1500 + 5000) }); // its countdown, and the usual wait after it
+    await expect(row(page, electrician)).toHaveCount(0, { timeout: pastCountdown(lingerMs(1500)) });
   });
 
   test('[UI-04] [VIEW-04] the pill only shows the filter; the view options button opens the editor', async ({ app: page }) => {

@@ -3,7 +3,7 @@ import { expect, openApp, test } from './support/fixtures';
 import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane as pane } from './support/rows';
-import { lingerMs } from './support/timing';
+import { lingerMs, pastCountdown } from './support/timing';
 
 const LINGER = lingerMs(700);
 
@@ -24,7 +24,7 @@ test.describe('selection follows the list', () => {
     await row(page, title).dblclick();
     await expect(paneTitle(page)).toHaveValue(title);
     await row(page, title).getByRole('checkbox').click();
-    await expect(row(page, title)).toHaveCount(0, { timeout: LINGER * 4 });
+    await expect(row(page, title)).toHaveCount(0, { timeout: pastCountdown(LINGER) });
     await expect(pane(page)).toHaveCount(0);
     await expect(page.locator(`#${next}`)).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('ArrowDown'); // the cursor carries on from there

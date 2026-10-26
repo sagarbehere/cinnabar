@@ -6,7 +6,7 @@ import { expect, openApp, test } from './support/fixtures';
 import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane as pane } from './support/rows';
-import { lingerMs } from './support/timing';
+import { lingerMs, pastCountdown } from './support/timing';
 import { screenTitle } from './support/landmarks';
 
 const LINGER = lingerMs(1200);
@@ -21,7 +21,7 @@ async function setWhenAndLinger(page: Page, title: string, option: RegExp) {
   await expect(task).toHaveClass(/leaving/); // lingers, marked with where it goes
   await expect(task.locator('.countdown')).toBeVisible();
   await expect(pane(page)).toBeVisible(); // the pane stays while it counts down
-  await expect(task).toHaveCount(0, { timeout: LINGER * 4 }); // then it leaves…
+  await expect(task).toHaveCount(0, { timeout: pastCountdown(LINGER) }); // then it leaves…
   await expect(pane(page)).toHaveCount(0); // …and the pane with it ([UI-48])
 }
 

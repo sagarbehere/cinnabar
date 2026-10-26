@@ -3,7 +3,7 @@ import { expect, openApp, test } from './support/fixtures';
 import { enterTasks, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
-import { lingerMs } from './support/timing';
+import { lingerMs, pastCountdown } from './support/timing';
 import { screenTitle, viewEditor } from './support/landmarks';
 
 const LINGER = lingerMs(700);
@@ -36,7 +36,7 @@ test.describe('Inbox and leaving a view', () => {
     // [UI-46] The branch stays for its countdown, marked with where it goes, then leaves together.
     await expect(row(page, 'Plan the trip')).toContainText('→ Anytime');
     await expect(row(page, 'Book flights')).toContainText('→ Anytime');
-    await expect(row(page, 'Plan the trip')).toHaveCount(0, { timeout: LINGER * 4 });
+    await expect(row(page, 'Plan the trip')).toHaveCount(0, { timeout: pastCountdown(LINGER) });
     await expect(row(page, 'Book flights')).toHaveCount(0); // it followed its parent
     await page.keyboard.press(`${mod}+4`);
     await expect(row(page, 'Book flights')).toBeVisible();
@@ -78,7 +78,7 @@ test.describe('Inbox and leaving a view', () => {
     await expect(editing.locator('.countdown')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(task.locator('.remaining')).toHaveClass(/running/);
-    await expect(task).toHaveCount(0, { timeout: LINGER * 4 });
+    await expect(task).toHaveCount(0, { timeout: pastCountdown(LINGER) });
   });
 
   test('[UI-46] a task edited so it no longer matches stays, marked with its destination, then leaves', async ({ page }) => {
@@ -95,7 +95,7 @@ test.describe('Inbox and leaving a view', () => {
     await expect(task).toContainText('→ Upcoming · ');
     await expect(task).toHaveClass(/leaving/);
     await expect(task).toHaveAttribute('aria-selected', 'true'); // still selected, and still leaving
-    await expect(task).toHaveCount(0, { timeout: LINGER * 4 });
+    await expect(task).toHaveCount(0, { timeout: pastCountdown(LINGER) });
     await expect(page.getByText(/Added to/)).toHaveCount(0); // no toast for an edit
     await page.keyboard.press(`${mod}+3`);
     await expect(row(page, 'Buy printer paper')).toBeVisible();
@@ -129,7 +129,7 @@ test.describe('Inbox and leaving a view', () => {
     await expect(task.locator('.countdown')).toBeVisible();
     await notes.blur();
     await expect(task.locator('.remaining')).toHaveClass(/running/);
-    await expect(task).toHaveCount(0, { timeout: LINGER * 4 });
+    await expect(task).toHaveCount(0, { timeout: pastCountdown(LINGER) });
   });
 
   test('[UI-42] [CMD-20] a new task that belongs elsewhere is shown with its destination, then leaves', async ({ page }) => {
@@ -151,7 +151,7 @@ test.describe('Inbox and leaving a view', () => {
     await expect(created).toHaveClass(/leaving/);
     await expect(page.getByText('Added to Inbox: Bank errands can’t hold new tasks')).toBeVisible();
     await expect(created.locator('.remaining')).toHaveClass(/running/);
-    await expect(created).toHaveCount(0, { timeout: LINGER * 6 });
+    await expect(created).toHaveCount(0, { timeout: pastCountdown(LINGER) });
     await page.keyboard.press(`${mod}+1`);
     await expect(row(page, 'Call the plumber')).toBeVisible();
   });
