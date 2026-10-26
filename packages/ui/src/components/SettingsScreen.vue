@@ -7,7 +7,7 @@ import { WEEKDAY_NAMES } from '@cinnabar/filter';
 import { computed, nextTick, provide, ref, watch } from 'vue';
 import { useDraft } from '../logic/draft';
 import { useCommand, useKeyText, withKey } from '../logic/key-hints';
-import { bindKeys, useFieldKeys, useKeymap } from '../logic/keymap';
+import { bindKeys, isTextField, useFieldKeys, useKeymap } from '../logic/keymap';
 import { THEME_CHOICES, type ThemePreference } from '../logic/theme';
 import { textSizeText } from '../logic/text-size';
 import { SETTINGS_PART, type SettingsPart } from '../logic/settings-part';
@@ -91,6 +91,7 @@ const root = ref<HTMLElement>();
 watch(() => props.phoneScreen, async (now, was) => {
   if (!now || !was || now === was) return;
   await nextTick();
+  if (isTextField(document.activeElement)) return; // a field asked for has it (*Rename this device…*, review F1 of 92fe8b0)
   const back = settingsScreensUnder(now) < settingsScreensUnder(was);
   const at = !back ? '.phone-top .bar-button' : now === 'section' ? '.settings-list [aria-current="true"]' : `.section-row[data-section="${props.section}"]`;
   root.value?.querySelector<HTMLElement>(at)?.focus();

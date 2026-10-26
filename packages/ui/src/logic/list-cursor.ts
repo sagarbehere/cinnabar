@@ -98,7 +98,7 @@ export interface CursorList {
  */
 export function listCursor(l: CursorList) {
   let shown: readonly string[] = [];
-  let renamed: { from: string; to: string } | null = null;
+  let renames: readonly { from: string; to: string }[] = []; // each until its own `done`: two queued for one item, both followed
   const to = async (next: string | null, followed = false) => {
     if (next === l.selected()) return false;
     await l.choose(next, followed);
@@ -108,14 +108,15 @@ export function listCursor(l: CursorList) {
     settle: () => {
       const [before, after, selected] = [shown, l.items(), l.selected()];
       shown = after;
-      if (renamed && selected === renamed.from && !after.includes(renamed.from) && after.includes(renamed.to)) return to(renamed.to, true);
+      const renamed = selected !== null && !after.includes(selected) ? renames.find((r) => r.from === selected && after.includes(r.to)) : undefined;
+      if (renamed) return to(renamed.to, true);
       return to(reconcileOrFirst(before, after, selected));
     },
     /** A rename of `from` to `to` starts; the returned `done` when it has ended, whether it worked or not. */
     renaming: (from: string, to: string) => {
       const mine = { from, to };
-      renamed = mine;
-      return () => void (renamed === mine && (renamed = null));
+      renames = [...renames, mine];
+      return () => void (renames = renames.filter((r) => r !== mine));
     },
     move: (delta: number) => {
       const next = moveCursor(l.items(), l.selected(), delta);

@@ -103,3 +103,11 @@ test('@phone [UI-87] by keyboard, a Settings screen that comes up takes the focu
   await page.goBack();
   await expect(section(page, 'Views')).toBeFocused(); // the section it showed
 });
+
+test('@phone [UI-87] [UI-22] Rename this device… while Settings shows its sections: General comes up with the name field focused, not its “‹” (review F1 of 92fe8b0)', async ({ app: page }) => {
+  await page.keyboard.press('Meta+,');
+  await expect(title(page)).toHaveText('Settings');
+  await palette(page, 'Rename this device');
+  await expect(title(page)).toHaveText('General');
+  await expect(settings(page).getByRole('textbox', { name: 'This device’s name' })).toBeFocused();
+});

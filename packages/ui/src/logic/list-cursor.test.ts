@@ -149,16 +149,19 @@ describe('[UI-74] a Settings list’s cursor', () => {
     expect(s.chosen.at(-1)).toBe('c'); // gone: the one that took its place
   });
 
-  it('[UI-74] a rename that failed changes nothing, and its `done` forgets it; an older rename’s `done` leaves a newer one', async () => {
+  it('[UI-74] two renames of one item announced back to back: an older one’s `done` leaves the newer, which is followed', async () => {
     const { s, cursor } = list(['a', 'b'], 'b');
     await cursor.settle();
     const first = cursor.renaming('b', 'x');
     const second = cursor.renaming('b', 'y');
-    first();
-    s.items = ['a', 'y'];
+    s.items = ['a', 'x']; // the first's own refresh
     await cursor.settle();
-    expect(s.chosen.at(-1)).toBe('followed y');
+    expect(s.chosen.at(-1)).toBe('followed x');
+    first();
+    // the second was asked for as a rename of b; by its turn the tag is x, so it renames x (review F4 of 92fe8b0): nothing to follow there
     second();
+    s.items = ['a', 'x'];
+    expect(await cursor.settle()).toBe(false);
   });
 
   it('[UI-74] a stale selection (never listed) gives way to the first', async () => {
