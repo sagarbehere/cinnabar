@@ -2,9 +2,10 @@
 // [UI-25] Creating on the phone: the entry row ([CMD-27]) as a sheet over the screen, from the bottom, above the
 // keyboard (`.modal-dialog`, [UI-88]). TaskList owns the entry and its text and puts its field in the slot; the sheet
 // adds *Add* (Enter's: creates the task and ends) and *Add another* (the key that adds another's: creates it, empty again, D75).
-// Its `toast` slot is where the toasts show while it is up ([UI-88], D76).
+// It hosts the toasts while it is up ([UI-88], D76).
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { ref } from 'vue';
+import { useToastHost } from '../logic/toast-host';
 
 defineProps<{
   /** "New task" or "New subtask", as the entry row's placeholder says. */
@@ -16,6 +17,8 @@ const emit = defineEmits<{ add: [another: boolean] }>();
 
 const content = ref<{ $el: HTMLElement }>();
 defineExpose({ el: () => content.value?.$el });
+const toasts = ref<HTMLElement>();
+useToastHost(() => toasts.value);
 </script>
 
 <template>
@@ -24,7 +27,7 @@ defineExpose({ el: () => content.value?.$el });
       <DialogOverlay class="modal-overlay" />
       <!-- Esc and a press outside are the entry's own (TaskList), as for the entry row -->
       <DialogContent ref="content" class="quick-add modal-dialog" @escape-key-down.prevent @interact-outside.prevent @open-auto-focus.prevent @close-auto-focus.prevent>
-        <slot name="toast" />
+        <div ref="toasts" />
         <DialogTitle class="modal-title">{{ title }}</DialogTitle>
         <DialogDescription class="visually-hidden">Type the task, with dates, tags and properties as on the desktop.</DialogDescription>
         <slot />

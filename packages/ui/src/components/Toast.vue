@@ -1,18 +1,29 @@
 <script setup lang="ts">
 // Feedback after an action, with Undo ([DROP-09], [TREE-14], [UI-72]). Mod+Z also undoes. The status
 // region is always present, so its text is announced; how long a toast stays is `logic/toast.ts`. Above it, in a
-// region of its own, a slow job's words ([UI-92], ADR 177), which take no press. [UI-88] While the quick-add sheet is up the
-// stack is drawn in it (`inSheet`): a modal sheet hides and blocks everything outside it, and covers the bottom it stands on.
+// region of its own, a slow job's words ([UI-92], ADR 177), which take no press. [UI-88] D76: while a modal that stays
+// open hosts them (`toast-host.ts`), the stack is drawn in it, moved there and back rather than drawn twice.
+import { computed, watch } from 'vue';
 import type { ToastHold } from '../logic/toast';
+import { useToastPlace } from '../logic/toast-host';
 import CommandButton from './CommandButton.vue';
 
 /** `undoVersion`: an Undo toast's history version; its Undo runs `edit.undo` for that version only (ADR 101). */
-defineProps<{ message?: string | undefined; undoVersion?: number | undefined; busy?: string | undefined; inSheet?: boolean | undefined }>();
-defineEmits<{ hold: [kind: ToastHold, on: boolean] }>();
+defineProps<{ message?: string | undefined; undoVersion?: number | undefined; busy?: string | undefined }>();
+const emit = defineEmits<{ hold: [kind: ToastHold, on: boolean] }>();
+const placed = useToastPlace();
+/** The modal hosting the stack, if one does (a computed: a top-level ref would be unwrapped in the template). */
+const host = computed(() => placed?.value ?? null);
+// a move may take the toast from under the pointer or the focus with no leave event (review F3 of bc3b71d)
+watch(host, () => {
+  emit('hold', 'pointer', false);
+  emit('hold', 'focus', false);
+});
 </script>
 
 <template>
-  <div class="stack" :class="{ 'in-sheet': inSheet }">
+  <Teleport :to="host ?? 'body'" :disabled="!host">
+  <div class="stack" :class="{ 'in-sheet': !!host }">
     <div role="status" aria-live="polite" aria-label="Progress">
       <div v-if="busy" class="toast busy">{{ busy }}</div>
     </div>
@@ -20,16 +31,17 @@ defineEmits<{ hold: [kind: ToastHold, on: boolean] }>();
       <div
         v-if="message"
         class="toast"
-        @pointerenter="$emit('hold', 'pointer', true)"
-        @pointerleave="$emit('hold', 'pointer', false)"
-        @focusin="$emit('hold', 'focus', true)"
-        @focusout="$emit('hold', 'focus', false)"
+        @pointerenter="emit('hold', 'pointer', true)"
+        @pointerleave="emit('hold', 'pointer', false)"
+        @focusin="emit('hold', 'focus', true)"
+        @focusout="emit('hold', 'focus', false)"
       >
         <span>{{ message }}</span>
         <CommandButton v-if="undoVersion !== undefined" v-slot="{ label }" command="edit.undo" :args="{ version: undoVersion }" class="action">{{ label }}</CommandButton>
       </div>
     </div>
   </div>
+  </Teleport>
 </template>
 
 <style scoped>
@@ -46,7 +58,7 @@ defineEmits<{ hold: [kind: ToastHold, on: boolean] }>();
   z-index: var(--layer-toast);
 }
 
-/* [UI-88] in the sheet, above its title: in its flow, so it covers nothing of it */
+/* [UI-88] in a modal that hosts it, above its contents: in its flow, so it covers nothing of it */
 .stack.in-sheet {
   position: static;
   transform: none;

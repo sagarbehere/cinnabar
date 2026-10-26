@@ -400,7 +400,6 @@ const entryHintId = useId();
     <slot name="after" />
     <!-- [UI-25] On the phone the entry is this sheet: the entry row's text, keys and ending, with Add and Add another -->
     <QuickAddSheet v-if="phone && entry" ref="sheet" :title="entry.placeholder" :can-add="entryTask() !== null" @add="submitEntry">
-      <template #toast><slot name="sheet-toast" /></template>
       <EntryField v-model="entryText" :placeholder="entry.placeholder" :label="`${entry.placeholder} title`" v-bind="quick" touch @parsed="onParsed" />
     </QuickAddSheet>
   </div>

@@ -74,7 +74,7 @@ Every concept has one owner. Before writing code: find the concept here, search 
 | Lingering | `apps/app/src/state/linger.ts` | `lingerTimers`, `lingerIfLeft` | — |
 | Screens in the list's place | `apps/app/src/state/screens.ts` | `showScreen`, `toList` | `screen-assignment` |
 | The view editor's draft; a field's draft | `packages/ui/src/logic/view-editor.ts`; `logic/draft.ts` | `createViewEditor`, its `createViewEditor(…).validDraft`, `changedFields`; `useDraft` | `changed-brand` |
-| Toasts | `packages/ui/src/logic/toast.ts` | `createToasts`, `TOAST_MS` (`timing.ts`) | — |
+| Toasts | `packages/ui/src/logic/toast.ts`; where they are drawn, `packages/ui/src/logic/toast-host.ts` | `createToasts`, `TOAST_MS` (`timing.ts`); `toastHosts`, `useToastHost` (a modal that stays open hosts them, D76) | — |
 | Timings and layout numbers | `packages/ui/src/logic/timing.ts`; lengths from tokens | named constants, `timerNow` | `timer-literal` |
 | Colours, type, sizes, radii, shadows, layers; shared looks | `packages/ui/tokens.css`; `ui/styles/app.css` | CSS variables by role; one class per shared look | stylelint, `design.test.ts`, `visually-hidden-by-hand` |
 | Side panes; icons; a view's look | `packages/ui/src/components/Pane.vue`; `logic/icons.ts`; `apps/app/src/view-style.ts` | `IconName`, `VIEW_TONES`, `viewIcon` | the types |

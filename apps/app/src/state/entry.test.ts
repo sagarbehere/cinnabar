@@ -140,18 +140,22 @@ describe('the entry row (ADR 112)', () => {
     expect((await childTitles(core, trip)).sort()).toEqual(['Book train', 'Pack']);
   });
 
-  it('[CMD-29] [CMD-27] the task the row follows undone while it is open: Tab nests under the task above it in the list, ⇧Tab moves out, and the next one goes where a new task on its level goes, no error (R-274)', async () => {
-    const { store, core, trip, pack } = await belowPack();
+  it('[CMD-29] [CMD-27] the task the row follows undone while it is open: the row goes where a new task on its level goes, drawn there and created there; ⇧Tab and Tab act from there, no error (R-274)', async () => {
+    const { store, core, trip } = await belowPack();
+    await core.task({ title: 'Tickets', parentId: trip }); // a sibling after the task that will go (review F1 of bc3b71d)
+    await store.idle();
     await store.entry.submit('Book train'); // ⇧Enter: the row now follows it
+    expect(await childTitles(core, trip)).toEqual(['Pack', 'Book train', 'Tickets']);
     await store.run('edit.undo'); // the toast's Undo, in the phone's sheet
-    expect(await childTitles(core, trip)).toEqual(['Pack']);
+    expect(await childTitles(core, trip)).toEqual(['Pack', 'Tickets']);
+    expect(store.entryRow.value).toEqual({ anchorKey: store.listRows.value.at(-1)?.key, depth: 1, placeholder: 'New subtask' }); // drawn at the level's end
+    await store.entry.outdent(); // straight after the undo (review F5 of bc3b71d)
+    expect(store.state.entry?.parent).toBeNull();
     await store.entry.indent();
-    expect(store.state.entry?.parent).toBe(pack);
-    await store.entry.outdent();
     expect(store.state.entry?.parent).toBe(trip);
     await store.entry.end('Buy tickets');
     expect(store.state.toast?.message).not.toMatch(/sibling/);
-    expect((await childTitles(core, trip)).sort()).toEqual(['Buy tickets', 'Pack']);
+    expect(await childTitles(core, trip)).toEqual(['Pack', 'Tickets', 'Buy tickets']); // where the row was drawn
   });
 
   it('the entry row gives quick entry the account’s properties and its tags, loaded when the row opens', async () => {

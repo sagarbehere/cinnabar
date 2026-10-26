@@ -23,5 +23,6 @@ export { keyboardInset } from './keyboard-inset';
 export { browserThemeHost, startTheme, THEME_CHOICES, type ThemePreference } from './theme';
 export { BUSY_AFTER_MS, BUSY_LONG_MS, CLICK_GUARD_MS, createTodayTick, DOWNLOAD_URL_MS, ERASE_RETRY_MS, ERASE_WAIT_MS, LINGER_MS, TYPE_AHEAD_WAIT_MS, PREVIEW_DEBOUNCE_MS, SAME_SPOT_PX, SYNC_TICK_MS, timerNow, windowTimers } from './timing';
 export { createToasts, type ToastState } from './toast';
+export { provideToastHost } from './toast-host';
 export { canSave, changedFields, createViewEditor, draftAsView, draftOf, previewItems, toViewInput, type EditorTab, type PreviewRow, type RuleCheck, type ViewDraft, type ViewEditorSession } from './view-editor';
 export { watchForNewVersions } from './update-check';

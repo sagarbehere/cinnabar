@@ -3,6 +3,7 @@
 // tag, move and property pickers and the command palette use it.
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import type { PickerItem, PickValue } from '../logic/picker';
+import { useToastHost } from '../logic/toast-host';
 import { computed, ref, watch } from 'vue';
 import Combobox from './Combobox.vue';
 import DatePicker from './DatePicker.vue';
@@ -43,6 +44,9 @@ function onPick(value: PickValue) {
   if (!props.multi) open.value = false;
 }
 const combobox = ref<{ pick: (value: PickValue) => void }>();
+/** [UI-88] D76: a picker that stays open after a pick hosts the toasts its picks make. */
+const toasts = ref<HTMLElement>();
+useToastHost(() => toasts.value, () => props.multi);
 </script>
 
 <template>
@@ -51,6 +55,7 @@ const combobox = ref<{ pick: (value: PickValue) => void }>();
       <DialogOverlay class="modal-overlay" />
       <DialogContent class="pk-dialog modal-dialog" :aria-describedby="undefined">
         <DialogTitle class="visually-hidden">{{ title }}</DialogTitle><DialogDescription class="visually-hidden">{{ placeholder }}</DialogDescription>
+        <div ref="toasts" class="pk-toasts" />
         <Combobox
           ref="combobox"
           v-model:query="query"
@@ -80,6 +85,10 @@ const combobox = ref<{ pick: (value: PickValue) => void }>();
 
 <style>
 /* Not scoped: the dialog is teleported to <body>, outside this component. Classes are prefixed pk-. */
+
+.pk-toasts:has(.toast) {
+  padding: 10px 10px 0;
+}
 
 .pk-dialog {
   --dialog-top: 14vh;

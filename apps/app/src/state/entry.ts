@@ -2,7 +2,7 @@
 // Enter, Tab, ⇧Tab and ending it ([CMD-27], [UI-52]).
 import { entryPlacement, type EntryPlace, type QuickValues, type Schema, type View } from '@cinnabar/core';
 import type { ListRow } from '@cinnabar/ui/logic';
-import { computed, type ComputedRef, type ShallowRef } from 'vue';
+import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { JobRun, Runner } from '../runner';
 import type { Target } from '../target';
 import type { AppState } from './app-state';
@@ -82,18 +82,13 @@ function entryPlace(d: EntryDeps) {
     return underParent(e, rows, e.parent);
   });
 
-  /** [CMD-29] Whether a task the row refers to is still in the list: its creation undone, or a sync deleting it, takes it out. */
-  const inList = (id: string) => rowOf(id) !== -1;
-  /** [CMD-29] Where the row's task goes now: after the task it follows while that is in the list, else where a new task on its level goes. */
-  const placeNow = (e: EntryRow): EntryPlace => (typeof e.place === 'object' && !inList(e.place.after) ? placeFor(e.parent, 'last') : e.place);
-
-  return { placeFor, parentOf, entryRow, inList, placeNow };
+  return { placeFor, parentOf, entryRow };
 }
 
 /** The entry row's keys, each queued so it acts where the keys before it left the row (ADR 053, ADR 055). */
 function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>) {
   const { state, listRows } = d;
-  const { placeFor, parentOf, entryRow, inList, placeNow } = place;
+  const { placeFor, parentOf, entryRow } = place;
   /** Inside a job: the entry row is over. */
   const endNow = () => void (state.entry = null);
   const entry = {
@@ -111,10 +106,9 @@ function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>) {
         if (!e) return;
         // ADR 055: like a key, the entry row acts on where the keys before it left the row
         const pin = <A>(ids: string[], args: A) => ({ args, target: d.on(ids), entry: e });
-        const at = placeNow(e);
-        if (typeof at === 'object') return d.runNow('task.newBelow', pin([at.after], { title: t, ...typed }));
-        if (e.parent !== null) return d.runNow('task.newSubtask', pin([e.parent], { title: t, position: at, ...typed }));
-        return d.runNow('task.new', pin([], { title: t, position: at, ...typed }));
+        if (typeof e.place === 'object') return d.runNow('task.newBelow', pin([e.place.after], { title: t, ...typed }));
+        if (e.parent !== null) return d.runNow('task.newSubtask', pin([e.parent], { title: t, position: e.place, ...typed }));
+        return d.runNow('task.new', pin([], { title: t, position: e.place, ...typed }));
       }, 'task.new');
     },
     /**
@@ -126,9 +120,8 @@ function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>) {
         const at = entryRow.value;
         if (!state.entry || !at) return;
         const rows = listRows.value;
-        // The task just entered on this level (below the row in a newest-first level), while it is in the list; else the one above.
-        const previous = state.entry.previous;
-        let above: string | null = previous !== undefined && inList(previous) ? previous : null;
+        // The task just entered on this level (below the row in a newest-first level), else the one above.
+        let above: string | null = state.entry.previous ?? null;
         for (let j = above ? -1 : rows.findIndex((r) => r.key === at.anchorKey); j >= 0; j--) {
           const r = rows[j];
           if (r?.kind !== 'task') break; // a date heading: nothing above in this group
@@ -169,6 +162,23 @@ export function createEntry(d: EntryDeps) {
   const { state } = d;
   const place = entryPlace(d);
   const { placeFor, parentOf, entryRow } = place;
+
+  /**
+   * [CMD-29] A task the row refers to left the list while it is open (its creation undone, from the toast, or a sync
+   * deleting it): the row goes where a new task on its level goes, its level the nearest of its parents still in the
+   * list, so where it is drawn and where its task goes stay one (review F1 of bc3b71d). Left: in the list before and not
+   * now; a task just created isn't drawn yet, and isn't gone. In step with the list, before a queued key reads the row.
+   */
+  watch(d.listRows, (now, was) => {
+    const e = state.entry;
+    if (!e) return;
+    const shown = (rows: readonly ListRow[], id: string) => rows.some((r) => r.kind === 'task' && r.id === id);
+    const left = (id: string | null | undefined) => !!id && shown(was, id) && !shown(now, id);
+    let parent = e.parent;
+    while (parent !== null && left(parent)) parent = parentOf(parent);
+    if (parent !== e.parent || (typeof e.place === 'object' && left(e.place.after))) state.entry = { parent, place: placeFor(parent, 'last'), fallback: null };
+    else if (left(e.previous)) state.entry = { parent: e.parent, place: e.place, fallback: e.fallback }; // Tab's: the task above it then
+  }, { flush: 'sync' });
 
   /** [CMD-22] [CMD-19] Opens the entry row: a new top-level task, one below the task, or its first subtask. */
   async function startEntry(kind: 'task' | 'below' | 'subtask', selection: readonly string[]) {
