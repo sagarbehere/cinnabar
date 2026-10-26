@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { LIST_MAX_HEIGHT, LIST_RIGHT_ROOM, listPlacement, shownViewport } from './list-placement';
+import { shownBox } from './keyboard-inset';
+import { LIST_MAX_HEIGHT, LIST_RIGHT_ROOM, listPlacement } from './list-placement';
 
-const viewport = { width: 1200, height: 800 };
+const viewport = { top: 0, bottom: 800, width: 1200 };
 /** A row near the top of the window, and one near its foot. */
 const high = { top: 100, bottom: 130 };
 const low = { top: 700, bottom: 730 };
@@ -18,7 +19,7 @@ describe('[UI-68] where the completion list goes', () => {
     // 258px below, 488px above: a list of 250px fits below and stays there
     const placed = listPlacement({ anchorLeft: 300, row: tight, viewport, contentHeight: 250 });
     expect(placed).toEqual({ left: 300, top: 534, maxHeight: 258 });
-    expect(viewport.height - (placed.top + placed.maxHeight)).toBe(8);
+    expect(viewport.bottom - (placed.top + placed.maxHeight)).toBe(8);
   });
 
   it('[UI-68] above the row when it doesn’t fit below and there is more room above, its foot 4px above the row', () => {
@@ -30,13 +31,13 @@ describe('[UI-68] where the completion list goes', () => {
 
   it('[UI-68] above, a list taller than the room there stops 8px from the window’s top', () => {
     const row = { top: 212, bottom: 242 };
-    const short = { width: 1200, height: 260 }; // 6px below, 200px above
+    const short = { top: 0, bottom: 260, width: 1200 }; // 6px below, 200px above
     expect(listPlacement({ anchorLeft: 300, row, viewport: short, contentHeight: 300 })).toEqual({ left: 300, top: 8, maxHeight: 200 });
   });
 
   it('[UI-68] stays under the row when it doesn’t fit either way but there is as much room below', () => {
     const row = { top: 290, bottom: 310 }; // 278px above and below: a 360px list fits neither
-    const placed = listPlacement({ anchorLeft: 300, row, viewport: { width: 1200, height: 600 }, contentHeight: 600 });
+    const placed = listPlacement({ anchorLeft: 300, row, viewport: { top: 0, bottom: 600, width: 1200 }, contentHeight: 600 });
     expect(placed).toEqual({ left: 300, top: 314, maxHeight: 278 });
   });
 
@@ -61,13 +62,23 @@ describe('[UI-68] where the completion list goes', () => {
   });
 });
 
-describe('[CMD-43] [UI-25] the room the completion list has (B-71)', () => {
-  it('ends at the on-screen keyboard: the visual viewport’s bottom, the window’s without one', () => {
-    expect(shownViewport({ innerWidth: 390, innerHeight: 844, visualViewport: { height: 508, offsetTop: 0 } })).toEqual({ width: 390, height: 508 });
-    expect(shownViewport({ innerWidth: 390, innerHeight: 844, visualViewport: { height: 508, offsetTop: 40 } })).toEqual({ width: 390, height: 548 }); // scrolled within the page
-    expect(shownViewport({ innerWidth: 1280, innerHeight: 800, visualViewport: null })).toEqual({ width: 1280, height: 800 });
-    // a field near the keyboard: the list goes above it rather than behind the keyboard
-    const viewport = shownViewport({ innerWidth: 390, innerHeight: 844, visualViewport: { height: 508, offsetTop: 0 } });
+describe('[CMD-43] [UI-25] the room the completion list has (B-71, R-275)', () => {
+  const phone = { clientWidth: 390, clientHeight: 844 };
+  it('is what the person sees: the visual viewport’s top to its bottom, the on-screen keyboard’s top; the window’s without one', () => {
+    expect(shownBox(phone, { height: 508, offsetTop: 0 })).toEqual({ top: 0, bottom: 508, width: 390 });
+    expect(shownBox(phone, { height: 508, offsetTop: 40 })).toEqual({ top: 40, bottom: 548, width: 390 }); // iOS scrolled the visual viewport to a field
+    expect(shownBox({ clientWidth: 1265, clientHeight: 800 }, null)).toEqual({ top: 0, bottom: 800, width: 1265 }); // the document element's: less a scrollbar
+  });
+
+  it('a field near the keyboard: the list goes above it rather than behind the keyboard', () => {
+    const viewport = shownBox(phone, { height: 508, offsetTop: 0 });
     expect(listPlacement({ anchorLeft: 20, row: { top: 440, bottom: 480 }, viewport, contentHeight: 200 }).top).toBeLessThan(440);
+  });
+
+  it('above, in a visual viewport scrolled down, it stops 8px under the top the person sees, not the window’s', () => {
+    const viewport = shownBox(phone, { height: 508, offsetTop: 200 }); // 200..708 shown
+    const placed = listPlacement({ anchorLeft: 20, row: { top: 500, bottom: 540 }, viewport, contentHeight: 600 }); // 156px below, 288px above what is shown
+    expect(placed).toEqual({ left: 20, top: 208, maxHeight: 288 }); // from the window's top it would be 488px, and start off screen
+    expect(placed.top - viewport.top).toBe(8);
   });
 });

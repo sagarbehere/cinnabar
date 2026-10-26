@@ -138,3 +138,27 @@ test('@phone [UI-72] [UI-88] a hold on a toast in the sheet ends when the sheet 
   await page.clock.runFor(6_000);
   await expect(toast).toBeEmpty();
 });
+
+test('@phone [UI-25] [CMD-43] the completion list follows its field when the keyboard comes up while it is open (R-275)', async ({ app: page }) => {
+  await page.getByRole('button', { name: 'New task' }).tap();
+  await page.keyboard.type('Call mum #');
+  const list = page.getByRole('listbox', { name: /^New (sub)?task title$/ });
+  await expect(list).toBeVisible();
+  const field = quickAddField(page);
+  /** The gap between the list and its field, whichever side the list is on. */
+  const gap = async () => {
+    const [l, f] = [await list.boundingBox(), await field.boundingBox()];
+    return Math.round(l!.y + l!.height <= f!.y ? f!.y - (l!.y + l!.height) : l!.y - (f!.y + f!.height));
+  };
+  const beside = async () => { const g = await gap(); return g >= 0 && g <= 4; }; // next to its field, not over it
+  await expect.poll(beside).toBe(true);
+  const fieldAt = (await field.boundingBox())!.y;
+  // the keyboard comes up: the visual viewport says it resized, and the sheet stands on it (`--keyboard-inset`; set after
+  // the event, which the app's own `followKeyboard` also hears and answers from the real, unchanged viewport)
+  await page.evaluate(() => {
+    window.visualViewport?.dispatchEvent(new Event('resize'));
+    document.documentElement.style.setProperty('--keyboard-inset', '336px');
+  });
+  await expect.poll(async () => fieldAt - (await field.boundingBox())!.y).toBe(336); // the field went up with the sheet
+  await expect.poll(beside).toBe(true); // and the list went with it
+});

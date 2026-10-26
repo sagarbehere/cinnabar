@@ -16,7 +16,7 @@ This review covers c1cc701..2d127b5, 21 commits. They are: the fixes for R-266â€
 - **Steps:** ask the owner (open question). Then add the sentence to [UI-88] or [UI-25]. Place the toast by tokens (`--fab-size`, `--fab-gap`, and a sheet-height token if chosen). Add a phone test: *Add another*, then the toast is visible and its *Undo* pressable; *Add* with a long title, then the + is not covered (`elementFromPoint` at the +'s centre is the +).
 - **Spec/ADR:** a spec sentence ([UI-88] or [UI-25]). Open question: during a run of *Add another*, should the toasts show above the sheet, or wait until it closes?
 - **Guard:** the phone test above. `smallTargets` judges size, not whether something covers a control.
-- **Status:** open
+- **Status:** fixed (D76; bc3b71d, with review fixes a40da5d, a6e72ff, eb656e6): the owner's question settled under the delegation: the toasts show over the sheet. On the phone a modal that stays open while its commands run hosts the one toast stack (`toast-host.ts`): the quick-add sheet, and a picker that stays open after a pick (inside its combobox's root, which hides its siblings); on the desktop a toast still draws below a picker ([UI-72]). Elsewhere on the phone a toast stands above the + (`--toast-gap` from `--fab-room`); its Undo is a finger's press and leaves the focus where it was. The reachable Undo showed the entry row following a task no longer in the list: one watch moves the row to its level ([CMD-29]). Phone tests: the toast in the sheet and in the tag picker, above the + after *Add*, a hold ending as the sheet closes.
 
 #### R-275 The completion list's placement on the phone is bounded by the visual viewport only at its bottom, once, as it opens; the "one keyboard rule" reads the layout viewport's height two ways
 - **Severity:** debt (half of B-71's fix: D75 says the list "is placed within the visual viewport").
@@ -28,7 +28,7 @@ This review covers c1cc701..2d127b5, 21 commits. They are: the fixes for R-266â€
 - **Steps:** give `ListPlacementInput.viewport` a `top`. Compute `above` from it. Have `shownViewport` return `{ top, height, width }` from `visualViewport`. Add the viewport's changes to the placement watch. Add unit tests for an offset viewport (upward placement clamped at `offsetTop`). Add a phone test that sets the inset after the list has opened and expects the list to follow its field.
 - **Spec/ADR:** none ([UI-25] already says the list "stays above the on-screen keyboard").
 - **Guard:** the unit tests in `list-placement.test.ts`, and the phone test with the inset changed while the list is open.
-- **Status:** open
+- **Status:** fixed: one reading of what is shown, `shownBox` (`keyboard-inset.ts`: the visual viewport's top and bottom, the document element's height, as `keyboard.ts` reads it); `listPlacement` keeps the list within its top and bottom; EntryField places the list again on the visual viewport's resize and scroll while it is open. Unit tests for an offset viewport; a phone test with the inset changed while the list is open. Whether iOS scrolls the viewport for this sheet stays unmeasured: ADR 175's measurement on the owner's iPhone.
 
 #### R-276 A Settings screen change on the phone leaves the focus on the body
 - **Severity:** minor (it matters with a keyboard in a narrow window, which is the phone's arrangement, and with VoiceOver).
@@ -75,4 +75,4 @@ This review covers c1cc701..2d127b5, 21 commits. They are: the fixes for R-266â€
 - **Steps:** delete the declaration. Fix the padding (the phone's list snapshot, if any, moves by 34px).
 - **Spec/ADR:** none.
 - **Guard:** none worth adding. This is for the reviewer.
-- **Status:** open
+- **Status:** fixed (bc3b71d): the sheet's `--dialog-top` gone; the list's end is `--fab-room` above `--screen-bottom`, less `--safe-bottom`, which #app pads.
