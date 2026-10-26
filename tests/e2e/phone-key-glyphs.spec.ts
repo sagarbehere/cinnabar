@@ -1,5 +1,5 @@
 import { expect, test } from './support/fixtures';
-import { palette, quickAddField, quickAddSheet } from './support/entry';
+import { openQuickAdd, palette, quickAddField, quickAddSheet } from './support/entry';
 import { sidebar } from './support/landmarks';
 import { longPress } from './support/touch';
 
@@ -13,7 +13,7 @@ test('@phone [UI-86] no glyphs before any input or after typing a title; a key b
   await expect(quickFind).toHaveText('Quick find'); // no ⌘K beside it
   await sidebar(page).getByRole('button', { name: /^Inbox/ }).tap();
 
-  await page.getByRole('button', { name: 'New task' }).tap();
+  await openQuickAdd(page);
   await quickAddField(page).pressSequentially('Buy milk'); // an on-screen keyboard's keys, into a text field
   await page.keyboard.press('Enter'); // its return key: Add
   await expect(quickAddSheet(page)).toBeHidden();

@@ -1,6 +1,6 @@
 import { APP, expect, test } from './support/fixtures';
 import { queueIdle } from './support/queue';
-import { palette, quickAddField, quickAddSheet } from './support/entry';
+import { openQuickAdd, palette, quickAddField, quickAddSheet } from './support/entry';
 import { smallTargets } from './support/phone';
 import { row } from './support/rows';
 
@@ -10,9 +10,8 @@ import { row } from './support/rows';
 test('@phone [UI-25] the floating + opens the sheet: a tap in the text places the caret, each part has its own Keep as text, Add another stays open and Add closes', async ({ app: page }) => {
   const sheet = quickAddSheet(page);
   const field = quickAddField(page);
-  await page.getByRole('button', { name: 'New task' }).tap(); // the floating +, named by its command
+  await openQuickAdd(page);
   await expect(sheet).toBeVisible();
-  await expect(field).toBeFocused();
   const add = sheet.getByRole('button', { name: 'Add', exact: true });
   const another = sheet.getByRole('button', { name: 'Add another' });
   await expect(add).toBeDisabled();
@@ -49,7 +48,7 @@ test('@phone [UI-25] the floating + opens the sheet: a tap in the text places th
 });
 
 test('@phone [UI-25] [CMD-43] a completion chosen in the sheet goes into the text, and the sheet stays (review F1 of 6f2a6ff)', async ({ app: page }) => {
-  await page.getByRole('button', { name: 'New task' }).tap();
+  await openQuickAdd(page);
   await page.keyboard.type('Call mum #');
   const list = page.getByRole('listbox', { name: /^New (sub)?task title$/ });
   await expect(list).toBeVisible();
@@ -99,7 +98,7 @@ for (const size of [13, 24]) test(`@phone [UI-25] [UI-32] [UI-94] the sheet’s 
 
 test('@phone [UI-88] [UI-25] Add another’s toast shows in the sheet, its Undo a finger’s press that takes the task back; after Add a toast stands above the + (R-274)', async ({ app: page }) => {
   const sheet = quickAddSheet(page);
-  await page.getByRole('button', { name: 'New task' }).tap();
+  await openQuickAdd(page);
   await page.keyboard.type('Buy milk');
   await sheet.getByRole('button', { name: 'Add another' }).tap();
   const toast = sheet.getByRole('status', { name: 'Notifications' });
@@ -126,7 +125,7 @@ test('@phone [UI-72] [UI-88] a hold on a toast in the sheet ends when the sheet 
   await page.goto(APP);
   await expect(page.getByRole('treeitem').first()).toBeVisible();
   const sheet = quickAddSheet(page);
-  await page.getByRole('button', { name: 'New task' }).tap();
+  await openQuickAdd(page);
   await page.keyboard.type('Buy milk');
   await sheet.getByRole('button', { name: 'Add another' }).tap();
   await sheet.getByRole('button', { name: 'Undo' }).focus(); // a hold: focus inside it
@@ -140,7 +139,7 @@ test('@phone [UI-72] [UI-88] a hold on a toast in the sheet ends when the sheet 
 });
 
 test('@phone [UI-25] [CMD-43] the completion list follows its field when the keyboard comes up while it is open (R-275)', async ({ app: page }) => {
-  await page.getByRole('button', { name: 'New task' }).tap();
+  await openQuickAdd(page);
   await page.keyboard.type('Call mum #');
   const list = page.getByRole('listbox', { name: /^New (sub)?task title$/ });
   await expect(list).toBeVisible();

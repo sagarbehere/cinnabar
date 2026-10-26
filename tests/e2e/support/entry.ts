@@ -24,6 +24,15 @@ export const entryRow = (page: Page) => page.getByRole('tree').getByRole('combob
 export const quickAddSheet = (page: Page) => page.getByRole('dialog', { name: /^New (sub)?task$/ });
 export const quickAddField = (page: Page) => quickAddSheet(page).getByRole('combobox', { name: new RegExp(ENTRY_ROW_NAME) });
 
+/**
+ * [UI-25] The phone's floating + tapped, once its sheet's field has the focus: on a phone the keyboard comes up only then,
+ * so keys typed sooner went nowhere (the full run's FLAKY of 2acbdf9).
+ */
+export async function openQuickAdd(page: Page) {
+  await page.getByRole('button', { name: 'New task' }).tap(); // the floating +, named by its command
+  await expect(quickAddField(page)).toBeFocused();
+}
+
 /** [CMD-27] The entry row for new tasks, once it's open and focused. */
 export async function entryOpen(page: Page) {
   const input = entryRow(page);
