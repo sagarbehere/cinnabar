@@ -144,7 +144,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- commands; what they reach above them is connected below (ADR 159 decision 2)
 
-  const { now, on, context, run, runKey, runNow, runThen, runThenNow, idle, answerAsk, connect, viewCommands } = createCommands({
+  const { now, on, context, run, runKey, runNow, runThen, runThenNow, idle, answerAsk, connect, viewCommands, commandsOn } = createCommands({
     state, core, registry, undo, schema, view, listRows, enqueue, changes, toasts, problemOf, download: o.download, textFocused: o.textFocused, typeAhead: o.typeAhead, paneShown, closeScreen,
     lingering: { lingers, matchedInView, lingerIfLeft, lingerIfElsewhere }, openView, selectNow, loadRows, setExpanded,
   });
@@ -161,8 +161,8 @@ export async function createAppStore(o: AppOptions) {
   });
   const { sidebar, viewNotice, countText, header } = createChrome({ state, core, schema, view, sidebarViews, jumpKey, viewCommands }); // [UI-04] [VIEW-17]
   /** [UI-50] [UI-57] [UI-63] The right-click menus (`state/menus.ts`); the sidebar's acts on the open view, nothing selected. */
-  const { contextMenu, viewMenu, taskScreenMenu, trashCommands } = createMenus({
-    state, titleOf, keyOf, viewCommands,
+  const { contextMenu, viewMenu, runViewMenu, taskScreenMenu, trashCommands } = createMenus({
+    state, titleOf, keyOf, viewCommands, commandsOn, now, run,
   });
   // [UI-20] [UI-21] [UI-67] (`state/editor.ts`)
   const { leaveEditor, openFromSidebar, onViewContext, editorLeave, openViewEditor, saveView, chipOptions, editorSession, ui: editorUi } = createEditor({
@@ -244,7 +244,7 @@ export async function createAppStore(o: AppOptions) {
 
   return {
     state: readonly(state), core, schema: computed(() => schema.value), listRows, rowData, sidebar, header, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, shownScreen(state, paneShown), keys, () => context(now())), shown: computed(() => shownScreen(state, paneShown)), idle, rowsInView, select, openRow,
-    pickerProps, contextMenu, onRowContext, viewMenu, taskScreenMenu, menuShown, onViewContext, weekStart: weekStartNow, quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
+    pickerProps, contextMenu, onRowContext, viewMenu, runViewMenu, taskScreenMenu, menuShown, onViewContext, weekStart: weekStartNow, quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
     showProblem, cursorShown: (on: boolean) => void (state.showCursor = on), endRename: rowEditor.endRename, closePicker: () => void (state.picker = null), editorSession, editOwn: rowEditor.editOwn, answerAsk, viewNotice, openFromSidebar, editorLeave, saveView, trashRows, trashCommands, trashActions,
     // R-160: what only tests read, apart (signature store-testing-in-product): the open view, the click guard, the editor opened as a job.

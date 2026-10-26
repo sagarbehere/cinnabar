@@ -101,7 +101,7 @@ export function createBack(d: BackDeps) {
   // [UI-84] a task's screen gone while its "⋯" menu was open (a sync removed the task, the pane closed or became another):
   // the menu goes with it, whatever its component said or didn't as it went (review F1 of bd4ca3e, F8 of 0e36e30)
   watch(d.taskShown, (shown) => {
-    if (!shown) state.menu = null;
+    if (!shown && state.menu === 'task') state.menu = null;
   });
   watch(() => backDepth(state), syncHistory);
   syncHistory();
@@ -109,8 +109,11 @@ export function createBack(d: BackDeps) {
   /** "‹" (`app.back`): back in the history, so it and the system's gestures are one path; with no entry of the app's to go back over, Back itself. */
   const goBack = (): Promise<void> | void => (entries > 0 && !waiting ? d.host.go(-1) : back());
 
-  /** [UI-87] D67: a "⋯" menu opened or closed by its component; Back closes it through `state.menu`. */
-  const menuShown = (menu: NonNullable<AppState['menu']>, open: boolean) => void (state.menu = open ? menu : state.menu === menu ? null : state.menu);
+  /** [UI-87] D67, B-67: a menu opened or closed by its component; Back closes it through `state.menu`. */
+  function menuShown(menu: NonNullable<AppState['menu']>, open: boolean) {
+    state.menu = open ? menu : state.menu === menu ? null : state.menu;
+    if (!open && menu === 'view') state.menuView = null; // [UI-83] the next is for the view pressed then
+  }
 
   return { goBack, menuShown };
 }

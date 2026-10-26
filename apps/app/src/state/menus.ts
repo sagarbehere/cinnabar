@@ -4,6 +4,7 @@ import type { BareCommandId, CommandId } from '@cinnabar/core';
 import { deleteTasksTitle } from '@cinnabar/core';
 import { menuItemFor, type MenuItem } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
+import { viewTarget, type Target } from '../target';
 import type { AppState } from './app-state';
 
 export interface MenuDeps {
@@ -13,20 +14,40 @@ export interface MenuDeps {
   keyOf: (id: string) => string | undefined;
   /** The ids of the commands available for the open view, with nothing selected ([UI-57]). */
   viewCommands: () => readonly CommandId[];
+  /** The ids of the commands available for a target ([UI-26]: the row's; [UI-83]: a view pressed). */
+  commandsOn: (t: Target) => readonly CommandId[];
+  /** What a command would act on now: the selection, the open view. */
+  now: () => Target;
+  /** Runs a command, queued, on a target (ADR 055). */
+  run: (id: BareCommandId, args: undefined, target: Target) => Promise<void>;
 }
 
 export function createMenus(d: MenuDeps) {
   /** [UI-50] [UI-57] [UI-63] A menu's item: the command's title, or `label`, and its key. */
   const menuItem = (id: BareCommandId, label?: string, separator = false): MenuItem => menuItemFor(id, d, label, separator);
 
+  /**
+   * [UI-26] ADR 173 decision 2: on the phone, a drag's results as commands after *Move to…*: Indent, Outdent, and Move up
+   * and Move down in a manual sort, each where it can run now.
+   */
+  function phoneMoves(): MenuItem[] {
+    if (!d.state.phone) return [];
+    const ids = d.commandsOn(d.now());
+    // arch-exception(command-id-list): the phone's items, in order ([UI-26]): which commands to show, not behaviour keyed by id
+    return (['task.indent', 'task.outdent', 'task.moveUp', 'task.moveDown'] as const).filter((id) => ids.includes(id)).map((id) => menuItem(id));
+  }
+
   /** [UI-50] The task list's menu, for the selection. */
   const contextMenu = computed(() => {
     const n = d.state.selection.length;
     // [UI-50] [CMD-18] ADR 151: Mark processed, beside Move to…
-    if (n > 1) return [menuItem('task.moveTo'), menuItem('task.markProcessed'), menuItem('task.delete', deleteTasksTitle(n), true)];
-    if (n === 1) return [menuItem('task.newSubtask'), menuItem('task.moveTo'), menuItem('task.markProcessed'), menuItem('task.pinAsView'), menuItem('task.delete', undefined, true)];
+    if (n > 1) return [menuItem('task.moveTo'), ...phoneMoves(), menuItem('task.markProcessed'), menuItem('task.delete', deleteTasksTitle(n), true)];
+    if (n === 1) return [menuItem('task.newSubtask'), menuItem('task.moveTo'), ...phoneMoves(), menuItem('task.markProcessed'), menuItem('task.pinAsView'), menuItem('task.delete', undefined, true)];
     return [];
   });
+
+  /** [UI-83] D77: what the sidebar's menu acts on: on the views screen the view pressed (gone: nothing), else the open view (none: the target as it is). */
+  const viewMenuTarget = (): Target | null | undefined => (d.state.menuView === null ? null : viewTarget(d.state.views, d.state.menuView));
 
   /**
    * [UI-57] The sidebar's menu for the open view: the view commands available for it. None while the view
@@ -35,7 +56,9 @@ export function createMenus(d: MenuDeps) {
    */
   const viewMenu = computed(() => {
     if (d.state.editor?.leaving) return [];
-    const ids = d.viewCommands();
+    const pressed = viewMenuTarget();
+    if (pressed === undefined) return []; // [UI-83] the view pressed has gone (a sync deleted it): the menu closes
+    const ids = pressed ? d.commandsOn(pressed) : d.viewCommands();
     // arch-exception(command-id-list): the menu's items, in order ([UI-57]): which commands to show, not behaviour keyed by id
     const items = (['view.edit', 'view.reset', 'view.unpin'] as const).filter((id) => ids.includes(id)).map((id) => menuItem(id));
     return ids.includes('view.delete') ? [...items, menuItem('view.delete', undefined, true)] : items;
@@ -48,5 +71,11 @@ export function createMenus(d: MenuDeps) {
   // arch-exception(command-id-list): the row's commands, in order ([UI-63]): which commands to show, not behaviour keyed by id
   const trashCommands = computed(() => (['trash.restore', 'trash.purge'] as const).map((id) => menuItem(id)));
 
-  return { contextMenu, viewMenu, taskScreenMenu, trashCommands };
+  /** [UI-57] [UI-83] D77: a sidebar menu's item, on the view it was opened for; nothing once that view has gone. */
+  function runViewMenu(id: BareCommandId) {
+    const pressed = viewMenuTarget();
+    if (pressed !== undefined) return d.run(id, undefined, pressed ?? d.now());
+  }
+
+  return { contextMenu, viewMenu, runViewMenu, taskScreenMenu, trashCommands };
 }

@@ -126,8 +126,14 @@ function editorLeaving(d: EditorDeps) {
       if (go) await leaveEditor(go, true);
     }, 'Leave the editor'),
   };
-  /** [UI-57] A right-click on a sidebar view opens it as a click does ([UI-67] included), and the menu then acts on it (Q50, ADR 127). */
-  const onViewContext = (id: string) => (id !== state.viewId || state.screen !== 'list' ? openFromSidebar(id) : undefined);
+  /**
+   * [UI-57] A right-click on a sidebar view opens it as a click does ([UI-67] included), and the menu then acts on it (Q50,
+   * ADR 127). [UI-83] D77: on the phone's views screen a long-press opens the menu for the view pressed, without opening it.
+   */
+  function onViewContext(id: string) {
+    if (state.phone) return void (state.menuView = id);
+    return id !== state.viewId || state.screen !== 'list' ? openFromSidebar(id) : undefined;
+  }
   return { leaveEditor, openFromSidebar, onViewContext, editorLeave };
 }
 

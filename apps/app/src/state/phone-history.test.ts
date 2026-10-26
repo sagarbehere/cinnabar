@@ -67,6 +67,18 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     expect(history.length()).toBe(3); // it went back over the task's entry, not around it
   });
 
+  it('[UI-87] B-67: a row’s, a view’s and a Trash row’s menu each has its entry, and Back closes it first', async () => {
+    const { store, history, settle } = await backStore();
+    for (const menu of ['row', 'view', 'trash'] as const) {
+      store.menuShown(menu, true);
+      await settle();
+      expect(history.depth(), menu).toBe(2); // over the list's entry
+      history.back();
+      await settle();
+      expect([store.state.menu, history.depth()], menu).toEqual([null, 1]);
+    }
+  });
+
   it('[UI-87] [UI-84] the “⋯” menu closes first, then the task’s screen', async () => {
     const { store, history, settle } = await backStore();
     await store.run('task.new', { title: 'Plan trip' });

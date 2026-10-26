@@ -229,8 +229,10 @@ async function stopDrag(drop: boolean): Promise<void> {
         :trash-count="store.state.trash.items.length"
         :screen="store.sidebar.value.screen"
         :menu="store.viewMenu.value"
+        :menu-open="store.state.menu === 'view'"
+        @menu="(open) => store!.menuShown('view', open)"
         @context="(id) => store!.onViewContext(id)"
-        @command="(id) => store!.run(id)"
+        @command="(id) => store!.runViewMenu(id)"
       />
     </template>
 
@@ -309,6 +311,8 @@ async function stopDrag(drop: boolean): Promise<void> {
       :rows="store.trashRows.value"
       :selected="store.state.trash.selected"
       :commands="store.trashCommands.value"
+      :menu-open="store.state.menu === 'trash'"
+      @menu="(open) => store!.menuShown('trash', open)"
       @select="(id) => store!.trashActions.select(id)"
     />
     <template v-else>
@@ -369,6 +373,8 @@ async function stopDrag(drop: boolean): Promise<void> {
       @entry-end="(title, values) => store!.entry.end(title, values)"
       @context="(key) => store!.onRowContext(key)"
       @command="(id) => store!.run(id)"
+      :menu-open="store.state.menu === 'row'"
+      @menu="(open) => store!.menuShown('row', open)"
     >
       <template #after>
         <!-- the desktop's; the phone has its floating + (review F3 of 6f2a6ff) -->

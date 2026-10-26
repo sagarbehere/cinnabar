@@ -148,8 +148,13 @@ export function createAppState(o: AppStateStart) {
     keep: null as KeepState | null,
     /** [UI-83] ADR 172: the phone's arrangement (the window's size, `arrangement.ts`), and the bottom of its stack: the views screen, or a view's list over it (the app opens on the list). */
     phone: o.phone, phoneBase: 'list' as 'views' | 'list',
-    /** [UI-84] [UI-87] D67: the phone's "⋯" menu open (a task's screen's), so Back closes it first; null: none. */
-    menu: null as 'task' | null,
+    /**
+     * [UI-87] D67, B-67: the menu open, so Back closes it first: a task's screen's "⋯" (`task`), a row's (`row`), the
+     * sidebar's or the views screen's (`view`), a Trash row's (`trash`); null: none.
+     */
+    menu: null as 'task' | 'row' | 'view' | 'trash' | null,
+    /** [UI-83] D77: on the views screen, the view a long-press opened the menu for, without opening it; null: the open view's. */
+    menuView: null as string | null,
     /** [UI-93] The question before erasing this device's data, while it's open. */
     eraseAsk: false,
     /** [UI-94] The text size panel, while it's open. */

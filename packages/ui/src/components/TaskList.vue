@@ -19,7 +19,8 @@ import QuickAddSheet from './QuickAddSheet.vue';
 import TaskRow from './TaskRow.vue';
 
 const keyText = useKeyText(); // [UI-52] the entry row's hint, its keys as this platform shows them
-const props = defineProps<{
+// `menuOpen` defaults to undefined, not false: Vue reads an omitted boolean prop as false, which would close the menu (B-69)
+const props = withDefaults(defineProps<{
   label: string;
   rows: readonly ListRow[];
   /** Loaded row data by task id; rows without data show a placeholder until loaded. */
@@ -51,7 +52,11 @@ const props = defineProps<{
   menu?: readonly MenuItem[] | undefined;
   /** [UI-18] While dragging: the rows being moved, the drop line and the new parent. */
   drag?: { rows: ReadonlySet<string>; line: { index: number; depth: number } | null; newParentId: string | null } | null | undefined;
-}>();
+  /** [UI-87] B-67: false when its owner (the store's `menu`) has closed the row's menu, as Back does; left out, the menu keeps its own state. */
+  menuOpen?: boolean | undefined;
+}>(), {
+  editOwn: undefined, lingerMs: undefined, doubleClickMs: undefined, hideCursor: false, phone: false, entry: undefined, menu: undefined, drag: undefined, menuOpen: undefined,
+});
 const emit = defineEmits<{
   /** A row was clicked: its key, since a parent can appear in several date groups ([FILT-14]). */
   select: [key: string, mode: 'replace' | 'extend' | 'toggle'];
@@ -71,6 +76,8 @@ const emit = defineEmits<{
   context: [key: string];
   /** [UI-50] A menu item was chosen: its command id. */
   command: [id: BareCommandId];
+  /** [UI-87] B-67: the row's menu opened or closed. */
+  menu: [open: boolean];
   /** A task row was dragged past the threshold; the app follows the pointer from here. */
   'drag-start': [id: string, event: PointerEvent];
 }>();
@@ -159,10 +166,10 @@ const editingKey = computed(() => {
 
 // [UI-55] [UI-69] [UI-18] What a press and a click on a row mean: `click-intent.ts` decides, on the window's timers.
 /** [UI-50] Whether the right-click menu is open: a press on the rows then starts no drag. */
-const menuOpen = ref(false);
+const menuHeld = ref(false);
 const intent = createClickIntent<PointerEvent>({
   timers: windowTimers, waitMs: props.doubleClickMs,
-  selection: () => props.selection, editing: () => props.editingId !== null, menuOpen: () => menuOpen.value, taskOf: taskOfKey,
+  selection: () => props.selection, editing: () => props.editingId !== null, menuOpen: () => menuHeld.value, taskOf: taskOfKey,
   select: (key, mode) => emit('select', key, mode),
   rename: (key) => run('task.rename', { tasks: [key] }),
   openPane: () => run('detail.open', {}),
@@ -317,7 +324,7 @@ const entryHintId = useId();
 <template>
   <div ref="scroller" class="scroller" :class="{ phone }">
     <div ref="rowProbe" class="row-probe" aria-hidden="true" />
-    <ContextMenu label="Task actions" :items="menu ?? []" @select="(id) => emit('command', id)" @toggled="(o) => (menuOpen = o)">
+    <ContextMenu label="Task actions" :items="menu ?? []" :open="menuOpen" @select="(id) => emit('command', id)" @toggled="(o) => ((menuHeld = o), emit('menu', o))">
     <div
       ref="tree"
       role="tree"

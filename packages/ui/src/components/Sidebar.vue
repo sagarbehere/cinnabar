@@ -38,7 +38,8 @@ interface SidebarDrop {
   overId: string | null;
 }
 
-const props = defineProps<{
+// `menuOpen` defaults to undefined, not false: Vue reads an omitted boolean prop as false, which would close the menu (B-69)
+const props = withDefaults(defineProps<{
   builtin: SidebarView[]; groups: SidebarGroup[]; activeId: string | null;
   /** [UI-76] The sync status, as core words it. */
   sync: SyncShown;
@@ -49,14 +50,16 @@ const props = defineProps<{
   trashCount?: number | undefined;
   /** [UI-62] The screen open from the footer, if any: its icon is highlighted. */
   screen?: 'help' | 'trash' | 'settings' | null | undefined;
-}>();
+  /** [UI-87] B-67: false when its owner (the store's `menu`) has closed the view's menu, as Back does; left out, the menu keeps its own state. */
+  menuOpen?: boolean | undefined;
+}>(), { drop: undefined, menu: undefined, trashCount: undefined, screen: undefined, menuOpen: undefined });
 /** [UI-62] The Trash icon's name is its command's title, with its count (Q77). */
 const { titleOf } = useCommand();
 const badge = (n: number) => (n > 99 ? '99+' : String(n));
 const dropOf = (id: string) =>
   !props.drop ? undefined : props.drop.overId === id && props.drop.targets[id] ? 'over' : props.drop.targets[id] ? 'target' : 'blocked';
 // [UI-61] [UI-62] Quick find, New view and the footer's icons run the command their tooltip names (ADR 101).
-const emit = defineEmits<{ select: [id: string]; context: [id: string]; command: [id: BareCommandId] }>();
+const emit = defineEmits<{ select: [id: string]; context: [id: string]; command: [id: BareCommandId]; menu: [open: boolean] }>();
 
 // [UI-57] Only a right-click on a view opens the menu, and it opens that view first.
 function onContextMenu(e: MouseEvent) {
@@ -74,7 +77,7 @@ function onContextMenu(e: MouseEvent) {
       <span class="label">Quick find</span>
       <span class="keys">{{ keys }}</span>
     </CommandButton>
-    <ContextMenu label="View actions" :items="menu ?? []" @select="(id) => emit('command', id)">
+    <ContextMenu label="View actions" :items="menu ?? []" :open="menuOpen" @select="(id) => emit('command', id)" @toggled="(o) => emit('menu', o)">
     <nav class="views" @contextmenu.capture="onContextMenu">
       <SidebarLink
         v-for="v in builtin"

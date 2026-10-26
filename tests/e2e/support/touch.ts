@@ -4,6 +4,7 @@ import { DRAG_START_PX, LONG_PRESS_MS } from '../../../packages/ui/src/logic/tim
 
 /** Presses `target` with a finger, near its left edge. Returns the element held (an open menu hides the rest from the accessibility tree) and the event's fields. */
 async function pressDown(target: Locator) {
+  await target.scrollIntoViewIfNeeded(); // a finger presses what is on the screen: a press dispatched off it places a menu off it too
   const box = await target.boundingBox();
   if (!box) throw new Error('the pressed element isn’t on screen');
   const held = await target.elementHandle();

@@ -1,0 +1,53 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './support/fixtures';
+import { palette } from './support/entry';
+import { sidebar } from './support/landmarks';
+import { smallTargets } from './support/phone';
+import { row } from './support/rows';
+import { longPress } from './support/touch';
+
+// [UI-83] [UI-26] ADR 173 decision 2, D77: on the phone a long-press opens a view's menu on the views screen (without
+// opening the view) and a row's menu on a view's list, with the drag's results; Back closes either first (B-67). The
+// menus' items and their targets are the store's (`menus.test.ts`): this proves the wiring.
+
+const viewMenu = (page: Page) => page.getByRole('menu', { name: 'View actions' });
+const rowMenu = (page: Page) => page.getByRole('menu', { name: 'Task actions' });
+
+test('@phone [UI-83] [UI-87] a long-press on a view opens its menu without opening it; Back closes the menu, and its item acts on the view pressed', async ({ app: page }) => {
+  await page.getByRole('button', { name: /Views/ }).first().tap(); // "‹ Views": the views screen
+  const views = sidebar(page);
+  await longPress(views.getByRole('button', { name: /^Today/ }), viewMenu(page));
+  await expect(viewMenu(page).getByRole('menuitem')).toHaveText([/Edit view…/, /Reset view to default/, /Unpin from sidebar/, /Delete view/]);
+  await page.goBack(); // B-67: Back closes the menu first
+  await expect(viewMenu(page)).toBeHidden();
+  await expect(views).toBeVisible(); // still the views screen: the view wasn't opened
+  await longPress(views.getByRole('button', { name: /^Someday/ }), viewMenu(page));
+  await viewMenu(page).getByRole('menuitem', { name: /Unpin from sidebar/ }).tap();
+  await expect(views.getByRole('button', { name: /^Someday/ })).toHaveCount(0);
+  await expect(views.getByRole('button', { name: /^Inbox/ })).toBeVisible(); // the open view kept its place
+});
+
+test('@phone [UI-26] [UI-87] a long-press on a row opens its menu with Indent and Outdent after Move to…; Back closes it, and Indent nests the row', async ({ app: page }) => {
+  await longPress(row(page, 'Call electrician'), rowMenu(page));
+  await expect(rowMenu(page).getByRole('menuitem', { name: /Indent/ })).toBeVisible();
+  await page.goBack();
+  await expect(rowMenu(page)).toBeHidden();
+  await expect(row(page, 'Call electrician')).toBeVisible(); // the list, still: Back closed the menu alone
+  await longPress(row(page, 'Call electrician'), rowMenu(page));
+  await rowMenu(page).getByRole('menuitem', { name: /Indent/ }).tap();
+  await expect(row(page, 'Call electrician')).toHaveAttribute('aria-level', '2');
+});
+
+// [UI-32] [UI-94] B-70: the menus' items a finger's size, at the smallest text size and the largest.
+for (const size of [13, 24]) test(`@phone [UI-83] [UI-26] [UI-32] [UI-94] the long-press menus’ items are a finger’s size at ${size}px`, async ({ app: page }) => {
+  await palette(page, 'Text size');
+  await page.keyboard.press(size === 13 ? 'Home' : 'End');
+  await page.keyboard.press('Enter');
+  await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', `${size}px`);
+  await longPress(row(page, 'Send invoice'), rowMenu(page));
+  expect(await smallTargets(page, { within: '[role=menu]', scroll: true })).toEqual({ small: [], unjudged: [] });
+  await page.goBack();
+  await page.getByRole('button', { name: /Views/ }).first().tap();
+  await longPress(sidebar(page).getByRole('button', { name: /^Today/ }), viewMenu(page));
+  expect(await smallTargets(page, { within: '[role=menu]', scroll: true })).toEqual({ small: [], unjudged: [] });
+});

@@ -64,4 +64,48 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     const { store } = await createTestStore();
     expect(shown(store.trashCommands.value)).toEqual([['Restore', 'R', false], ['Delete forever', '⌫', false]]);
   });
+
+  const phone = { arrangement: { phone: () => true, follow: () => undefined } };
+
+  it('[UI-83] on the phone a long-press on a view opens that view’s menu without opening it; its items are its own, and run on it', async () => {
+    const { store, faults } = await createTestStore(phone);
+    await store.run('view.jump.1'); // the Inbox open, under the views screen
+    const today = store.state.views.find((v) => v.name === 'Today')!;
+    store.onViewContext(today.id);
+    await store.idle();
+    expect(store.testing.view.value?.name).toBe('Inbox'); // not opened
+    expect(shown(store.viewMenu.value).map(([label]) => label)).toEqual(['Edit view…', 'Reset view to default', 'Unpin from sidebar', 'Delete view']);
+    await store.runViewMenu('view.unpin');
+    await store.idle();
+    expect([store.state.views.find((v) => v.id === today.id)?.pinned, store.state.views.find((v) => v.name === 'Inbox')?.pinned]).toEqual([false, true]);
+    store.menuShown('view', false); // the menu closed: the next is for the view pressed then
+    expect(store.state.menuView).toBeNull();
+    expect(faults).toEqual([]);
+  });
+
+  it('[UI-83] the view pressed gone while its menu is open: the menu has nothing, and an item chosen runs nothing', async () => {
+    const { store } = await createTestStore(phone);
+    await store.run('view.jump.1');
+    const today = store.state.views.find((v) => v.name === 'Today')!;
+    store.onViewContext(today.id);
+    await store.runViewMenu('view.delete'); // it goes, as a sync deleting it would make it go
+    await store.idle();
+    expect(store.viewMenu.value).toEqual([]);
+    await store.runViewMenu('view.unpin');
+    await store.idle();
+    expect(store.state.views.find((v) => v.name === 'Inbox')?.pinned).toBe(true); // not the open one instead
+  });
+
+  it('[UI-26] on the phone a row’s menu has a drag’s results after Move to…: Indent and Outdent, and Move up and Move down in a manual sort', async () => {
+    const { store, ids } = await inboxWith(['Plan trip', 'Book hotel'], phone);
+    store.onRowContext(ids[1]!);
+    await store.idle();
+    expect(store.contextMenu.value.map((i) => i.label)).toEqual(['New subtask', 'Move to…', 'Indent', 'Outdent', 'Mark processed', 'Pin as view', 'Delete task']);
+    await store.run('view.jump.4'); // Anytime, sorted by hand
+    store.onRowContext(ids[1]!);
+    await store.idle();
+    expect(store.contextMenu.value.map((i) => i.label)).toContain('Move up among siblings');
+    expect(store.contextMenu.value.map((i) => i.label)).toContain('Move down among siblings');
+  });
 });
+
