@@ -98,6 +98,18 @@ test.describe('showing a tag’s tasks', () => {
     await expect(row(page, PHOTOS)).toHaveCount(0);
   });
 
+  test('[UI-72] [UI-88] on the desktop a pick’s toast draws below the tag picker, which stays open; only the phone’s picker hosts it (review F1 of a40da5d)', async ({ app: page }) => {
+    await allTasks(page);
+    await row(page, PHOTOS).click();
+    await page.keyboard.press('Space');
+    await pane(page).getByRole('button', { name: /^Add (or remove )?tags$/ }).click();
+    await pickerOpen(page, 'Tags');
+    await page.getByRole('dialog').getByRole('option').first().click();
+    await expect(page.getByText('Set tags')).toBeVisible(); // at the page's bottom, under the picker's backdrop (Q56 (a))
+    await expect(page.getByRole('dialog').getByText('Set tags')).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toBeVisible();
+  });
+
   test('[CMD-35] "Show tag…" in ⌘K picks a tag and shows its tasks', async ({ app: page }) => {
     await palette(page, 'show tag');
     await pickerOpen(page, 'Show tag…');

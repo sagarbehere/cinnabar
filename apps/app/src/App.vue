@@ -418,6 +418,7 @@ async function stopDrag(drop: boolean): Promise<void> {
     <PickerDialog
       :key="`${store.state.picker.kind}:${store.state.picker.property ?? ''}`"
       v-bind="store.pickerProps()!"
+      :phone="store.state.phone"
       @pick="(v) => store!.onPick(v)"
       @close="store.closePicker()"
     />

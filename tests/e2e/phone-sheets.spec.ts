@@ -109,3 +109,21 @@ test('@phone [UI-88] a sheet and a toast sit on the on-screen keyboard; the app,
   await set('--keyboard-inset', '336px'); // R-273: the toast and its Undo stand on the keyboard, as a sheet does
   await expect.poll(async () => Math.round(await toast.evaluate((el) => innerHeight - el.getBoundingClientRect().bottom))).toBe(overPlus + 336);
 });
+
+test('@phone [UI-88] a picker that stays open after a pick hosts its toasts: each pick’s Undo is in the sheet, a finger’s press, and works (review F2 of bc3b71d)', async ({ app: page }) => {
+  await row(page, 'Send invoice').tap();
+  await page.keyboard.press('Space'); // the task's screen
+  const details = page.getByRole('complementary', { name: 'Task details' });
+  await details.getByRole('button', { name: 'Add tags' }).tap(); // it has none
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('option').first().tap();
+  const toast = sheet.getByRole('status', { name: 'Notifications' });
+  await expect(toast.getByRole('button', { name: 'Undo' })).toBeVisible();
+  await expectSheet(page, sheet, 'the tag picker with a toast');
+  await toast.getByRole('button', { name: 'Undo' }).tap();
+  await expect(sheet).toBeVisible(); // the picker stays
+  await expect(sheet.getByRole('combobox')).toBeFocused(); // the press left the focus in its field
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await expect(details.getByRole('button', { name: 'Add tags' })).toBeVisible(); // none again
+});

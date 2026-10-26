@@ -37,7 +37,8 @@ watch(host, () => {
         @focusout="emit('hold', 'focus', false)"
       >
         <span>{{ message }}</span>
-        <CommandButton v-if="undoVersion !== undefined" v-slot="{ label }" command="edit.undo" :args="{ version: undoVersion }" class="action">{{ label }}</CommandButton>
+        <!-- a press leaves the focus where it was: in a hosting modal, its field, so the keyboard stays up and Esc still closes it -->
+        <CommandButton v-if="undoVersion !== undefined" v-slot="{ label }" command="edit.undo" :args="{ version: undoVersion }" class="action" @mousedown.prevent>{{ label }}</CommandButton>
       </div>
     </div>
   </div>

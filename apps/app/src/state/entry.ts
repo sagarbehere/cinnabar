@@ -50,7 +50,7 @@ function entryPlace(d: EntryDeps) {
   const parentOf = (id: string) => state.rows.get(id)?.parent_id ?? null;
 
   const at = (anchorKey: string | null, depth: number) => ({ anchorKey, depth, placeholder: depth > 0 ? 'New subtask' : 'New task' });
-  /** Until the row it follows is in the list (or if it left): where it was drawn, else the list's end. */
+  /** Until the row it follows is in the list: where it was drawn, else the list's end. */
   function fallback(e: EntryRow, rows: readonly ListRow[]) {
     const f = e.fallback;
     if (f && (f.key === null || rows.some((r) => r.key === f.key))) return at(f.key, f.depth);
@@ -169,9 +169,9 @@ export function createEntry(d: EntryDeps) {
    * list, so where it is drawn and where its task goes stay one (review F1 of bc3b71d). Left: in the list before and not
    * now; a task just created isn't drawn yet, and isn't gone. In step with the list, before a queued key reads the row.
    */
-  watch(d.listRows, (now, was) => {
+  watch(() => (state.entry ? d.listRows.value : null), (now, was) => { // only while the row is open (review F5 of a40da5d)
     const e = state.entry;
-    if (!e) return;
+    if (!e || !now || !was) return;
     const shown = (rows: readonly ListRow[], id: string) => rows.some((r) => r.kind === 'task' && r.id === id);
     const left = (id: string | null | undefined) => !!id && shown(was, id) && !shown(now, id);
     let parent = e.parent;

@@ -19,6 +19,8 @@ const props = withDefaults(
     search?: ((query: string) => PickerItem[]) | undefined;
     /** Keep the picker open after a pick (multi-select). */
     multi?: boolean;
+    /** [UI-88] The phone's arrangement: a picker kept open hosts the toasts there; on the desktop they draw below it ([UI-72]). */
+    phone?: boolean;
     /** Maximum items shown in each group ([CMD-31]: one group can't crowd out another). */
     limit?: number;
     /** Text the input starts with (e.g. the current filter). */
@@ -26,7 +28,7 @@ const props = withDefaults(
     /** [UI-47] A date picker: show a month calendar under the list. Item values are `YYYY-MM-DD`. */
     calendar?: { value: string | null; today: string; weekStart: number } | undefined;
   }>(),
-  { extra: () => [], search: undefined, multi: false, limit: 50, initialQuery: '', calendar: undefined },
+  { extra: () => [], search: undefined, multi: false, phone: false, limit: 50, initialQuery: '', calendar: undefined },
 );
 const emit = defineEmits<{ pick: [value: PickValue]; close: [] }>();
 
@@ -44,9 +46,9 @@ function onPick(value: PickValue) {
   if (!props.multi) open.value = false;
 }
 const combobox = ref<{ pick: (value: PickValue) => void }>();
-/** [UI-88] D76: a picker that stays open after a pick hosts the toasts its picks make. */
+/** [UI-88] D76: on the phone a picker that stays open after a pick hosts the toasts its picks make. */
 const toasts = ref<HTMLElement>();
-useToastHost(() => toasts.value, () => props.multi);
+useToastHost(() => toasts.value, () => props.multi && props.phone);
 </script>
 
 <template>
@@ -55,7 +57,6 @@ useToastHost(() => toasts.value, () => props.multi);
       <DialogOverlay class="modal-overlay" />
       <DialogContent class="pk-dialog modal-dialog" :aria-describedby="undefined">
         <DialogTitle class="visually-hidden">{{ title }}</DialogTitle><DialogDescription class="visually-hidden">{{ placeholder }}</DialogDescription>
-        <div ref="toasts" class="pk-toasts" />
         <Combobox
           ref="combobox"
           v-model:query="query"
@@ -69,6 +70,7 @@ useToastHost(() => toasts.value, () => props.multi);
           @pick="onPick"
           @escape="open = false"
         >
+          <template #before><div ref="toasts" class="pk-toasts" /></template>
           <DatePicker
             v-if="calendar"
             :value="calendar.value"

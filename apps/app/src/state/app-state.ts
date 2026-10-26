@@ -110,7 +110,7 @@ export function createAppState(o: AppStateStart) {
     /**
      * [CMD-27] [CMD-29] The entry row while creating tasks: the parent the new task goes under
      * (null: top level) and where among its siblings (first, last, or right after one).
-     * `fallback` keeps it where it was drawn until the task it follows is in the list (or if it leaves).
+     * `fallback` keeps it where it was drawn until the task it follows is in the list; if that task leaves, the row moves to its level (`entry.ts`).
      */
     entry: null as null | {
       parent: string | null; place: EntryPlace; fallback: { key: string | null; depth: number } | null;
