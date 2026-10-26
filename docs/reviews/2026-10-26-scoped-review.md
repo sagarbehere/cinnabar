@@ -1,0 +1,78 @@
+# Scoped review, 2026-10-26 (ADR 170)
+
+Reviewed up to: `2d127b5`
+
+This review covers c1cc701..2d127b5, 21 commits. They are: the fixes for R-266–R-273 and their review fixes (App.vue's one focus watch on `shown` and `holdsFocus`; the fields on `.form-control` with `--press-min`; `.modal-title`, `.modal-actions`, `.modal-actions-left`; `--screen-bottom` under the toast; `textSizeIn`, `DeviceValue.chosen`, `textSizeText`, the `command-labels` test); Settings as screens on the phone ([UI-87], D74: `settings.phoneScreen`, `opensPanel`, `shownItemGone`, `settings-part.ts`, Back a screen at a time), with its review fixes; and the floating + and the quick-add sheet ([UI-25], D75: `QuickAddSheet`, *Add* and *Add another*, `EntryField`'s `touch` and its *Keep as text* per part, `shownViewport` and `keyboard-inset.ts`, the sheet's key hold, `focusEntry`), with its review fixes. Ids continue from [2026-10-24-scoped-review-2.md](2026-10-24-scoped-review-2.md). I checked its R-266–R-273 here, and all are fixed. R-266: one watch (`App.vue:151-157`) and one gate in `focusList` (`:61`), with the old `dialogHoldsFocus`, the `shown` watch and the callers' `.then(focusList)` gone; it leaves a second name for the fact, R-278. R-267: every bordered field is on `.form-control` with its own `--field-h`, and the borderless ones are floored by `--press-min`. R-268: the four dialogs and the sheet use the shared classes, and `--dialog-top`/`--dialog-pad` are declared in `tokens.css`. R-269–R-272: `textSizeIn` in the command, `kept.read` in `set`, `chosen`, `textSizeText`, the test, and the texts. R-273: `--screen-bottom` under the toast and the sheet's padding. Every `@pointerdown.prevent` that kept the focus is swept to `@mousedown.prevent` (only WorkingDialog's overlay keeps one, and it has no field). B-70–B-73 are in the backlog and aren't reported again. No test was run.
+
+## Findings
+
+#### R-274 On the phone the creation toast is hidden while the quick-add sheet is up, and after *Add* it covers the floating +
+- **Severity:** debt. [UI-88]'s new sentence promises the toast's *Undo* is in reach while the keyboard is up. The sheet is the one place the keyboard is up while toasts are made, and that is where the promise fails.
+- **Evidence:**
+  - The toast stack is in App's root (`App.vue:462`), at `--layer-toast: 20` (`tokens.css:148`). The sheet is a Reka modal: its overlay is at `--layer-overlay: 30` (`:149`), Reka sets `pointer-events: none` on the body, and `hideOthers` sets `aria-hidden` on the sheet's siblings, the toast region among them.
+  - Both stand on the same bottom edge. The toast is `bottom: calc(32px + var(--screen-bottom))` (`Toast.vue:38`). The sheet is `bottom: var(--keyboard-inset)` (`app.css:216`). So each *Add another* (`TaskList.vue:282-287`, `emit('entry-submit')`, which shows [CMD-30]'s "New task “…” · Undo") makes a toast that sits behind the sheet: not seen, not pressable, not announced. It times out after `TOAST_MS` (6 s), usually while the sheet is still up. On the desktop the same run of `⇧Enter` shows each toast and its *Undo*.
+  - After *Add*, the sheet closes and the toast shows centred at 32px above `--screen-bottom`, about 44px tall. The + is fixed at 16px above `--screen-bottom`, 56px tall, 16px from the right (`App.vue:508-512`), at `--layer-float: 5`, under the toast. On a 390px screen a toast wider than about 230px reaches past x = 318 (for example "New task “Call the electrician about the inverter” · Undo"). It then covers the top 40px of the + for 6 s, at the moment the person reaches for it to add the next task. Nothing measures this: `phone-sheets.spec.ts:107-109` checks the toast's height off the bottom, and `phone-quick-add.spec.ts` doesn't check the toast at all.
+- **Canonical:** one rule for where the toast stands relative to the phone's bottom furniture, in one place. While a sheet is up, the toast stands above the sheet. That needs either a token for the sheet's height that the toast reads, or the toast drawn in the sheet's layer. On a list's screen, the toast stands clear of the + (to its left, or above `--fab-size + 2 * --fab-gap`). Which of these the owner wants is the open question below. The spec should say it either way.
+- **Steps:** ask the owner (open question). Then add the sentence to [UI-88] or [UI-25]. Place the toast by tokens (`--fab-size`, `--fab-gap`, and a sheet-height token if chosen). Add a phone test: *Add another*, then the toast is visible and its *Undo* pressable; *Add* with a long title, then the + is not covered (`elementFromPoint` at the +'s centre is the +).
+- **Spec/ADR:** a spec sentence ([UI-88] or [UI-25]). Open question: during a run of *Add another*, should the toasts show above the sheet, or wait until it closes?
+- **Guard:** the phone test above. `smallTargets` judges size, not whether something covers a control.
+- **Status:** open
+
+#### R-275 The completion list's placement on the phone is bounded by the visual viewport only at its bottom, once, as it opens; the "one keyboard rule" reads the layout viewport's height two ways
+- **Severity:** debt (half of B-71's fix: D75 says the list "is placed within the visual viewport").
+- **Evidence:**
+  - `EntryField.vue:167`: the list is placed when `completion` or the input's horizontal `scroll` changes, and at no other time. In the sheet the field moves whenever `--keyboard-inset` changes, because the sheet is `bottom: var(--keyboard-inset)`. That happens when the keyboard opens or closes, the predictive bar shows or hides, or the visual viewport scrolls. The list, `position: fixed` at the `top` it was given, stays where it was put and comes away from its field. Nothing listens to `visualViewport`'s `resize` or `scroll` for it; only `keyboard.ts:12-17` does, for the token.
+  - `list-placement.ts:46-49` (`shownViewport`) gives only a width and a height. `listPlacement` (`:51-60`) measures the room above the field as `row.top - LIST_ROW_GAP - LIST_EDGE_MARGIN`, from the layout viewport's top. When iOS has scrolled the visual viewport down (`offsetTop > 0`, the case `list-placement.test.ts:67` names), the part of the layout viewport above `offsetTop` is off screen. A list that opens upward can be clipped there, and in the sheet it opens upward often, because the room below the field is only the summary and the buttons. *Suspicion:* whether iOS scrolls the visual viewport for a field in a fixed, bottom-anchored sheet wasn't checked on a device.
+  - Two readings of the layout viewport's height feed the one rule `keyboardInset`: `root.clientHeight` (`keyboard.ts:14`) and `window.innerHeight` (`list-placement.ts:48`). They differ by a scrollbar on the desktop and under pinch zoom on iOS. Review F2 of 6f2a6ff asked for one rule, and the rule is now one, but its input isn't.
+- **Canonical:** one reading of the visible box, the visual viewport's `{ top: offsetTop, bottom: offsetTop + height, width }` in layout coordinates, from one function in `keyboard-inset.ts`. `keyboard.ts` derives the inset from it, and `listPlacement` takes it as `viewport` with both a top and a bottom. The list is placed again when the visual viewport resizes or scrolls (the listener `followKeyboard` already has, or a reactive `--keyboard-inset` the field watches).
+- **Steps:** give `ListPlacementInput.viewport` a `top`. Compute `above` from it. Have `shownViewport` return `{ top, height, width }` from `visualViewport`. Add the viewport's changes to the placement watch. Add unit tests for an offset viewport (upward placement clamped at `offsetTop`). Add a phone test that sets the inset after the list has opened and expects the list to follow its field.
+- **Spec/ADR:** none ([UI-25] already says the list "stays above the on-screen keyboard").
+- **Guard:** the unit tests in `list-placement.test.ts`, and the phone test with the inset changed while the list is open.
+- **Status:** open
+
+#### R-276 A Settings screen change on the phone leaves the focus on the body
+- **Severity:** minor (it matters with a keyboard in a narrow window, which is the phone's arrangement, and with VoiceOver).
+- **Evidence:** a section's row is removed when it is pressed: `SettingsScreen.vue:161`, `v-if="phoneScreen === 'sections'"`. An item's button is hidden when its panel shows: `SettingsList.vue:23`, `v-show="part() !== 'panel'"`. Back from the panel shows the list again, but `SettingsList`'s focus-follow watch (`:14-18`) acts only while the list already has the focus, so the focus stays on the body. Tab after any of these starts from the document's top, and Enter has nothing to press. iOS Safari doesn't focus a tapped button, so on the iPhone the focus is on the body already. A screen reader's cursor, though, is left on a node that went away. The phone's other screen changes hand the focus on through App's one watch (`App.vue:151-157`, `shown`), which doesn't see Settings' inner screens.
+- **Canonical:** a Settings screen that comes up takes the focus at a known place. For the sections and a section, that is its title or "‹". For the panel, it is its title. Back to a list puts the focus on the item it showed, as `SettingsList`'s watch already does. One watch on `phoneScreen` in `SettingsScreen` does it.
+- **Steps:** add the watch, plus a phone test by keyboard: Enter on *Views*, then Tab reaches the first view; Enter on a view, then Back with the keyboard, then the focus is on that view.
+- **Spec/ADR:** none (the spec says nothing about focus between screens; [UI-87] says the keyboard's keys work as on the desktop).
+- **Guard:** the phone test.
+- **Status:** open
+
+#### R-277 Tags keep their panel through a rename by a module flag, `renaming`, set and cleared across two queued jobs
+- **Severity:** minor (a flag patched on for one case, priority 4). It works only because a tag's identity is its name (lesson 5).
+- **Evidence:** `apps/app/src/state/tag-list.ts:43-48`: `choose` skips `shownItemGone` while `renaming` is set. `:73-85`: `rename` posts a separate job that sets the flag ("nothing comes between"), then `runThen`'s `always` clears it in a `finally`. The flag is there because the rename's write triggers the refresh (`onRefresh` → `load` → `settle`) inside the command, before `after` names the new tag. The cursor then sees the old name gone and chooses its neighbour. Views and properties don't need this (`settings.ts:51-54`, `property-settings.ts:56-60`), since they are chosen by id. Anything else that settles the tag cursor during the window is also exempt, for example a sync that deletes the shown tag mid-rename. It relies on queue order between two jobs, not on what happened.
+- **Canonical:** the rename says what the tag became, so the cursor doesn't treat it as gone. Give `listCursor` a "renamed" step (`cursor.renamed(from, to)`, so `reconcileOrFirst` maps `from` to `to`) that the rename's job runs before its write. `shownItemGone` then runs only when the cursor really replaces the item, and the flag goes.
+- **Steps:** add the step to `list-cursor.ts` with a unit test. Call it in `rename` before `runThen`'s command (or set `selectedTag` and the cursor's `shown` together, in the command's job). Drop `renaming`. The phone-history tests at `phone-history.test.ts:357-410` hold the behaviour.
+- **Spec/ADR:** none.
+- **Guard:** the cursor's unit test, plus the existing store tests.
+- **Status:** open
+
+#### R-278 `holdsFocus` is `typingOverlayOpen` under a second name
+- **Severity:** minor (R-266 asked for one fact, and the fact now has two exported names).
+- **Evidence:** `apps/app/src/state/overlays.ts:67` `typingOverlayOpen = (s) => typingOverlay(s) !== undefined` and `:75` `holdsFocus = (s) => typingOverlayOpen(s)`. App.vue reads `holdsFocus` (`:61`, `:154`). `escape.ts:63` and `editor.ts:162` read `typingOverlayOpen` for "a key or a Save queued before it opened was meant for it". The owner map names `holdsFocus` alone (`docs/owners.md:66`). `overlays.test.ts:41-46` tests `holdsFocus` against `takesTyped`, which is the definition of the other name. If either name is later given its own rule, the two "something takes typing" facts drift apart silently.
+- **Canonical:** one function. Keep `typingOverlayOpen` (the older name, and the one that says what it reads). Have App.vue's comment say why the focus follows it. Or, if focus is meant to differ one day, make `holdsFocus` the field's own (`OVERLAYS`' `holdsFocus?: boolean`), so the difference is data.
+- **Steps:** replace `holdsFocus` with `typingOverlayOpen` in App.vue and the test. Update the owner map's row.
+- **Spec/ADR:** none.
+- **Guard:** knip doesn't flag an alias that is used. This one is for the reviewer.
+- **Status:** open
+
+#### R-279 The order of Settings' phone screens is written four times
+- **Severity:** minor (derived values that could drift: a fourth screen, such as the view editor's own on the phone, would have to be added in each place).
+- **Evidence:** `phone-history.ts:24` `SETTINGS_OVER = { sections: 0, section: 1, panel: 2 }`, which counts Back's entries. `phone-history.ts:63`, Back's step, `phoneScreen === 'panel' ? 'section' : 'sections'`. `settings-panel.ts:16`, `shownItemGone`'s step, `'panel'` to `'section'`. `SettingsScreen.vue:79`, the part drawn, `'section'` to `'list'` and `'panel'` to `'panel'`, plus `:135-137`, the bar's label and title, each by its own ternary.
+- **Canonical:** one ordered list in `packages/ui/src/logic/screens.ts` beside `SettingsPhoneScreen` (`SETTINGS_PHONE_SCREENS = ['sections', 'section', 'panel'] as const`), with the type derived from it. Back's step is the previous entry, the depth is the index, and `shownItemGone` steps back from `'panel'`. The part drawn stays a map keyed by the type, so a new screen fails to type-check there.
+- **Steps:** add the list and derive the type. Replace `SETTINGS_OVER` and Back's ternary with the index and the previous entry. Make SettingsScreen's part a `Record<SettingsPhoneScreen, SettingsPart>`.
+- **Spec/ADR:** none.
+- **Guard:** the type. A `Record` over the union fails when a screen is added without its part.
+- **Status:** open
+
+#### R-280 Two small leftovers in the phone's CSS: a `--dialog-top` the sheet never reads, and the list's end clearing the home indicator twice
+- **Severity:** minor.
+- **Evidence:**
+  - `QuickAddSheet.vue:39-41` sets `.quick-add { --dialog-top: 12vh; }`, copied from `TextSizePanel.vue`'s `.ts-dialog`. The sheet exists only on the phone (`TaskList.vue`, `v-if="phone && entry"`), and there `[data-arrangement='phone'] .modal-dialog` sets `top: auto` (`app.css:214-216`), so the declaration never applies.
+  - `TaskList.vue:424-426`: `.scroller.phone { padding-bottom: calc(var(--fab-size) + 2 * var(--fab-gap) + var(--screen-bottom)) }`. The scroller is inside `#app`, which already has `padding-bottom: var(--safe-bottom)` (`app.css:22`). The + is fixed from the viewport's bottom (`App.vue:511`). So with no keyboard up the list's end leaves `--safe-bottom` (34px on an iPhone with a home indicator) more than the + needs. With the keyboard up, it leaves `--keyboard-inset`, which the visual viewport already hides.
+- **Canonical:** the sheet declares nothing it doesn't read. The list's end clears what the + stands on, less what `#app` already clears: `calc(var(--fab-size) + 2 * var(--fab-gap) + var(--screen-bottom) - var(--safe-bottom))`. Or name that quantity once as a token beside `--fab-gap` (`--fab-room`), read by both rules.
+- **Steps:** delete the declaration. Fix the padding (the phone's list snapshot, if any, moves by 34px).
+- **Spec/ADR:** none.
+- **Guard:** none worth adding. This is for the reviewer.
+- **Status:** open
