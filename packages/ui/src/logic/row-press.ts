@@ -3,6 +3,7 @@
 // the selection mode ([UI-85]). The window's moves are watched until the press ends.
 import { onBeforeUnmount, shallowRef } from 'vue';
 import { rowSwipe, type SwipeWay } from './swipe';
+import { SWIPE_CLICK_MS, windowTimers, type Timers } from './timing';
 
 interface Point {
   x: number;
@@ -20,49 +21,78 @@ export interface RowPressDeps {
   swiped: (key: string, way: SwipeWay) => void;
 }
 
+/** Where the press's moves are heard (the window), its timers, and a row's width (its box's). */
+export interface PressHost {
+  win: Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
+  timers: Timers;
+  widthOf: (e: PointerEvent) => number;
+}
+
 const at = (e: PointerEvent): Point => ({ x: e.clientX, y: e.clientY });
 
-export function useRowPress(d: RowPressDeps) {
+/**
+ * A swipe's lift is no tap: the click it may send, on the row or a control in it (the checkbox, the chevron), goes nowhere
+ * (review F3 of 8930167). A touch's lift often sends none, so the swallowing ends at the next press anywhere or
+ * SWIPE_CLICK_MS after the lift, whichever comes first, never reaching a later tap or key (review N1 of 27a6765).
+ */
+function liftClickSwallower(d: Pick<PressHost, 'win' | 'timers'>) {
+  let swallowing: unknown = null;
+  const capture = { capture: true }; // the object form: Node's EventTarget (the tests' window) matches no boolean `true` on removal
+  function swallowClick(e: Event) {
+    e.stopPropagation();
+    e.preventDefault();
+    stop();
+  }
+  function stop() {
+    if (swallowing === null) return;
+    d.timers.clear(swallowing);
+    swallowing = null;
+    d.win.removeEventListener('click', swallowClick, capture);
+    d.win.removeEventListener('pointerdown', stop, capture);
+  }
+  function start() {
+    d.win.addEventListener('click', swallowClick, capture);
+    d.win.addEventListener('pointerdown', stop, capture);
+    swallowing = d.timers.set(stop, SWIPE_CLICK_MS);
+  }
+  return { start, stop };
+}
+
+export function createRowPress(d: RowPressDeps & PressHost) {
   /** The row drawn across by a swipe, and how far. */
   const swipe = shallowRef<{ key: string; offset: number } | null>(null);
   /** A press on the phone; `inert` in the selection mode, where a swipe neither moves the row nor does anything, and its lift is still no tap. */
   let swiping: { key: string; tracker: ReturnType<typeof rowSwipe>; inert: boolean } | null = null;
 
-  /** A swipe's lift is no tap: the click it may send, on the row or a control in it (the checkbox, the chevron), goes nowhere (review F3 of 8930167). */
-  function swallowClick(e: Event) {
-    e.stopPropagation();
-    e.preventDefault();
-    stopSwallowing();
-  }
-  const stopSwallowing = () => window.removeEventListener('click', swallowClick, true);
+  const swallow = liftClickSwallower(d);
 
   /** A primary press on a row: on the desktop away from its controls; on the phone anywhere on it. */
   function down(e: PointerEvent, key: string, id: string) {
-    stopSwallowing(); // a lift that sent no click leaves nothing to swallow for this press
     if (d.phone()) {
       if (!e.isPrimary || e.button !== 0) return;
-      swiping = { key, tracker: rowSwipe(at(e), (e.currentTarget as HTMLElement).getBoundingClientRect().width), inert: d.selecting() };
+      swiping = { key, tracker: rowSwipe(at(e), d.widthOf(e)), inert: d.selecting() };
     } else {
       const draggable = e.button === 0 && !(e.target as HTMLElement).closest('button, input, [role=checkbox]');
       if (!d.intent.press(draggable ? id : null, at(e))) return;
     }
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', lift, { once: true });
-    window.addEventListener('pointercancel', release, { once: true }); // R-205: a touch scroll ends the press in pointercancel
+    d.win.addEventListener('pointermove', move);
+    d.win.addEventListener('pointerup', lift, { once: true });
+    d.win.addEventListener('pointercancel', release, { once: true }); // R-205: a touch scroll ends the press in pointercancel
   }
-  function move(e: PointerEvent) {
+  function move(e: Event) {
+    const p = e as PointerEvent;
     if (!swiping) {
-      if (d.intent.move(at(e), e)) release();
+      if (d.intent.move(at(p), p)) release();
       return;
     }
-    const offset = swiping.tracker.move(at(e), d.menuOpen());
+    const offset = swiping.tracker.move(at(p), d.menuOpen());
     swipe.value = offset === null || swiping.inert ? null : { key: swiping.key, offset };
   }
   function lift() {
     const done = swiping;
     release();
     if (!done) return;
-    if (done.tracker.swiping()) window.addEventListener('click', swallowClick, true);
+    if (done.tracker.swiping()) swallow.start();
     const way = done.tracker.end();
     if (way && !done.inert) d.swiped(done.key, way);
   }
@@ -71,11 +101,17 @@ export function useRowPress(d: RowPressDeps) {
     swiping = null;
     swipe.value = null;
     d.intent.release();
-    window.removeEventListener('pointermove', move);
-    window.removeEventListener('pointerup', lift);
-    window.removeEventListener('pointercancel', release);
+    d.win.removeEventListener('pointermove', move);
+    d.win.removeEventListener('pointerup', lift);
+    d.win.removeEventListener('pointercancel', release);
   }
-  onBeforeUnmount(() => (release(), stopSwallowing()));
 
-  return { down, swipe };
+  return { down, swipe, dispose: () => (release(), swallow.stop()) };
+}
+
+/** The list's row press, on the window: ended when the list goes. */
+export function useRowPress(d: RowPressDeps) {
+  const press = createRowPress({ ...d, win: window, timers: windowTimers, widthOf: (e) => (e.currentTarget as HTMLElement).getBoundingClientRect().width });
+  onBeforeUnmount(press.dispose);
+  return press;
 }
