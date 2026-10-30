@@ -47,7 +47,7 @@ export {
 export { type ShortcutGroup, shortcutSheet } from './commands/shortcut-sheet';
 export { THEME } from './commands/theme';
 export { TEXT_SIZE, TEXT_SIZES } from './commands/text-size';
-export { completeSubtasksQuestion, completeTasksTitle, deleteTasksTitle, selectedTasksText, type SubtasksQuestion } from './commands/task-words';
+export { completeSubtasksQuestion, completeTasksTitle, completeVerb, deleteTasksTitle, reopensAll, selectedTasksText, type SubtasksQuestion } from './commands/task-words';
 export { deleteTagTitle, tagUsageText } from './commands/tags';
 export { trashCountText, trashSubtasksText } from './commands/trash';
 export { discardChangesQuestion, needsRepairText } from './commands/view-words';

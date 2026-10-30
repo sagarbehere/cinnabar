@@ -1,5 +1,6 @@
 // [UI-85] ADR 173 decision 4, D80: the phone's selection mode, in the store.
 import { describe, expect, it } from 'vitest';
+import { writtenElsewhere } from '@cinnabar/core/testing';
 import { inboxWith, memoryHistory } from './testing';
 
 async function phoneInbox(titles: string[]) {
@@ -97,6 +98,10 @@ describe('the selection mode on the phone (D80)', () => {
     expect(offered()).toBe(true);
     await store.run('trash.open');
     expect(offered()).toBe(false);
+    await store.runKey('Escape'); // the Trash closes
+    expect(offered()).toBe(true);
+    await store.run('settings.open');
+    expect(offered()).toBe(false);
   });
 
   it('[UI-85] the views screen and the desktop’s arrangement end the mode, emptying the selection (review F4 of b0510f9)', async () => {
@@ -116,7 +121,7 @@ describe('the selection mode on the phone (D80)', () => {
     await settle();
     expect([store.state.phone, store.state.selecting, store.state.selection]).toEqual([false, false, []]);
   });
-  it('[UI-85] only a tap or a long-press changes the selection in the mode: ↓, a row’s chevron, a task made and a long-press each keep what was chosen (R-287)', async () => {
+  it('[UI-85] only a tap, a long-press or Select all changes the selection in the mode: ↓ ⇧↓, a row’s chevron and a task made keep what was chosen (R-287)', async () => {
     const { store, ids, settle } = await phoneInbox(['Plan trip', 'Book hotel', 'Pack']);
     await store.run('selection.start');
     store.select(ids[0]!, 'toggle');
@@ -124,6 +129,9 @@ describe('the selection mode on the phone (D80)', () => {
     await store.runKey('ArrowDown');
     await settle();
     expect([store.state.selection, store.state.activeId]).toEqual([ids.slice(0, 1), ids[1]]);
+    await store.runKey('Shift+ArrowDown');
+    await settle();
+    expect([store.state.selection, store.state.activeId]).toEqual([ids.slice(0, 1), ids[2]]);
     await store.run('task.new', { title: 'Call mum' });
     await settle();
     expect(store.state.selection).toEqual(ids.slice(0, 1));
@@ -134,6 +142,8 @@ describe('the selection mode on the phone (D80)', () => {
     await settle();
     expect([store.state.selecting, store.state.selection]).toEqual([true, [ids[0], ids[2]]]);
     expect(store.contextMenu.value.find((i) => i.id === 'task.delete')?.label).toBe('Delete 2 tasks');
+    await store.run('selection.all');
+    expect(store.state.selection.length).toBe(4);
   });
 
   it('[UI-85] a task picked in the palette ends the mode and opens alone (R-287, D81)', async () => {
@@ -145,6 +155,60 @@ describe('the selection mode on the phone (D80)', () => {
     await store.onPick({ kind: 'task', id: ids[1]! });
     await settle();
     expect([store.state.selecting, store.state.selection, store.phoneTop.value]).toEqual([false, ids.slice(1, 2), 'detail']);
+  });
+  it('[UI-85] [CMD-26] the bar says Reopen when every selected task is done, as the pane for several does (R-289)', async () => {
+    const { store, core, ids, settle } = await phoneInbox(['Plan trip', 'Book hotel']);
+    await store.run('palette.open');
+    await store.onPick({ kind: 'view', id: store.state.views.find((v) => v.name === 'All tasks')!.id }); // lists done tasks too
+    await settle();
+    await store.run('selection.start');
+    store.select(ids[0]!, 'toggle');
+    store.select(ids[1]!, 'toggle');
+    await settle();
+    const label = () => store.selectionBar.value.find((i) => i.id === 'task.toggleComplete')?.label;
+    expect(label()).toBe('Complete');
+    for (const id of ids) await writtenElsewhere(core, 'task', id, { status: 'done', completed_at: '2026-10-30T09:00:00.000Z' });
+    await settle();
+    expect([store.state.selection.length, label()]).toEqual([2, 'Reopen']);
+  });
+
+  it('[UI-85] Move to… cancelled keeps the mode and its selection; picked, it moves them and ends the mode (R-290)', async () => {
+    const { store, ids, settle } = await phoneInbox(['Plan trip', 'Book hotel']);
+    await store.run('selection.start');
+    store.select(ids[0]!, 'toggle');
+    await settle();
+    await store.runSelectionBar('task.moveTo');
+    await settle();
+    expect([store.state.picker?.kind, store.state.selecting, store.state.selection]).toEqual(['move', true, ids.slice(0, 1)]);
+    await store.runKey('Escape');
+    await settle();
+    expect([store.state.picker, store.state.selecting, store.state.selection]).toEqual([null, true, ids.slice(0, 1)]);
+    await store.runSelectionBar('task.moveTo');
+    await settle();
+    await store.onPick({ kind: 'task', id: ids[1]! });
+    await settle();
+    expect([store.state.selecting, store.state.selection]).toEqual([false, []]);
+    expect(store.state.rows.get(ids[0]!)?.parent_id).toBe(ids[1]);
+  });
+
+  it('[UI-85] [TREE-11] Complete’s question cancelled keeps the mode; answered, it completes and ends the mode (R-290)', async () => {
+    const { store, core, ids, settle } = await phoneInbox(['Plan trip']);
+    await core.task({ title: 'Book hotel', parentId: ids[0]! });
+    await settle();
+    await store.run('selection.start');
+    store.select(ids[0]!, 'toggle');
+    await settle();
+    await store.runSelectionBar('task.toggleComplete');
+    await settle();
+    expect([!!store.state.ask, store.state.selecting]).toEqual([true, true]);
+    await store.answerAsk(null);
+    await settle();
+    expect([store.state.ask, store.state.selecting, store.state.selection]).toEqual([null, true, ids.slice(0, 1)]);
+    await store.runSelectionBar('task.toggleComplete');
+    await settle();
+    await store.answerAsk('all');
+    await settle();
+    expect([store.state.selecting, store.state.selection]).toEqual([false, []]);
   });
 });
 

@@ -338,7 +338,6 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
       ref="tree"
       role="tree"
       class="tree"
-      :class="{ selecting }"
       tabindex="0"
       :aria-label="label"
       aria-multiselectable="true"
@@ -391,6 +390,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
           :has-children="r.row.hasChildren"
           :expanded="r.row.expanded"
           :selected="selected.has(r.row.id)"
+          :selecting="selecting"
           :active="!hideCursor && activeId === r.row.key"
           :join-above="selected.has(r.row.id) && selectedAt(r.index - 1)"
           :join-below="selected.has(r.row.id) && selectedAt(r.index + 1)"
@@ -425,11 +425,6 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
 </template>
 
 <style scoped>
-/* [UI-85] D80: in the selection mode a row's checkbox takes no press: the tap is the row's, which selects. */
-.tree.selecting :deep(.checkbox) {
-  pointer-events: none;
-}
-
 .row-probe {
   position: absolute;
   visibility: hidden;

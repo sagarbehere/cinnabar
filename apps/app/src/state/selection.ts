@@ -1,6 +1,6 @@
 // The task list's selection and the open view (ADR 112): which rows are selected, the cursor and
 // the anchor a ⇧ extends from ([UI-74]), and opening a view, which starts it with nothing selected.
-import { LAST_VIEW, writeLocal, type DecodedTask } from '@cinnabar/core';
+import { LAST_VIEW, reopensAll, writeLocal, type DecodedTask } from '@cinnabar/core';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { extendRange, moveCursor, taskOfKey } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef } from 'vue';
@@ -123,6 +123,8 @@ export function createSelection(d: SelectionDeps) {
   const rowsOf = (ids: readonly string[]): DecodedTask[] => ids.flatMap((id) => { const r = state.rows.get(id); return r ? [r] : []; });
   const detailTask = computed(() => oneTask(state.selection));
   const selectedRows = computed(() => rowsOf(state.selection));
+  /** [CMD-26] Whether Complete / reopen would reopen what is selected (every selected task done): the pane's and the bar's label. */
+  const allSelectedDone = computed(() => selectedRows.value.length > 0 && reopensAll(selectedRows.value));
 
-  return { keyFor, selectNow, openTaskNow, select, openRow, onRowContext, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, rowsOf, detailTask, selectedRows };
+  return { keyFor, selectNow, openTaskNow, select, openRow, onRowContext, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, rowsOf, detailTask, selectedRows, allSelectedDone };
 }

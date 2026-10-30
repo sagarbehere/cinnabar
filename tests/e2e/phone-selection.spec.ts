@@ -19,14 +19,16 @@ async function select(page: Page) {
 }
 
 test('@phone [UI-85] Select: a tap and a tap on a checkbox select, nothing opens; Complete acts on both and ends the mode', async ({ app: page }) => {
+  await expect(page.getByRole('button', { name: 'New task' })).toBeVisible();
   await select(page);
   await expect(count(page)).toHaveText('0 tasks selected');
   await expect(bar(page).getByRole('button', { name: 'Complete' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Add task' })).toBeHidden(); // the bar in the +'s place
+  await expect(page.getByRole('button', { name: 'New task' })).toBeHidden(); // the bar in the +'s place
   await row(page, 'Call electrician').tap();
-  const checkbox = row(page, 'Send invoice').getByRole('checkbox');
+  await expect(row(page, 'Send invoice').getByRole('checkbox')).toHaveCount(0); // drawn, not a control: nothing a screen reader could complete (R-292)
+  const checkbox = row(page, 'Send invoice').locator('.checkbox');
   await checkbox.scrollIntoViewIfNeeded();
-  const box = await checkbox.boundingBox(); // it takes no press in the mode: the tap at it is the row's
+  const box = await checkbox.boundingBox(); // the tap at it is the row's
   if (!box) throw new Error('no checkbox drawn');
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
   await expect(count(page)).toHaveText('2 tasks selected');
@@ -37,6 +39,7 @@ test('@phone [UI-85] Select: a tap and a tap on a checkbox select, nothing opens
   await bar(page).getByRole('button', { name: 'Complete' }).tap();
   await expect(toast(page)).toContainText('Completed 2 tasks');
   await expect(bar(page)).toBeHidden();
+  await expect(page.getByRole('button', { name: 'New task' })).toBeVisible(); // the + back
   await expect(page.locator('.row.selected')).toHaveCount(0);
 });
 
@@ -54,7 +57,7 @@ test('@phone [UI-85] [UI-87] More opens the pane for several on its screen; Back
   await expect(page.locator('.row.selected')).toHaveCount(0);
 });
 
-test('@phone [UI-85] Done ends the mode; Move to… and Delete act on the selection and end it too', async ({ app: page }) => {
+test('@phone [UI-85] Done ends the mode; Move to… cancelled keeps it; Delete acts on the selection and ends it', async ({ app: page }) => {
   await select(page);
   await row(page, 'Call electrician').tap();
   await page.getByRole('button', { name: 'Done' }).tap();
@@ -67,11 +70,9 @@ test('@phone [UI-85] Done ends the mode; Move to… and Delete act on the select
   await row(page, 'Call electrician').tap();
   await bar(page).getByRole('button', { name: 'Move to…' }).tap();
   await expect(page.getByRole('dialog')).toBeVisible();
-  await expect(bar(page)).toBeHidden();
-  await page.keyboard.press('Escape'); // the picker
+  await page.keyboard.press('Escape'); // the picker, cancelled: the mode and its selection stay (R-290)
   await expect(page.getByRole('dialog')).toBeHidden();
-  await select(page);
-  await row(page, 'Call electrician').tap();
+  await expect(count(page)).toHaveText('1 task selected');
   await bar(page).getByRole('button', { name: 'Delete' }).tap();
   await expect(toast(page)).toContainText('Deleted');
   await expect(row(page, 'Call electrician')).toHaveCount(0);

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // A circle checkbox. It isn't a tab stop: the list completes tasks with X / Mod+. (commands).
 // It runs `task.toggleComplete` ([UI-61], ADR 101): on its row in the list, else on the selection.
+// [UI-85] In the phone's selection mode it is only drawn: no command, nothing for a screen reader to press; a tap on it is
+// the row's, which selects (R-292).
 import type { Status } from '@cinnabar/filter';
 import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
@@ -12,11 +14,17 @@ defineProps<{
   row?: string | undefined;
   /** [CMD-33] The list's guard against a row that slid under the pointer. */
   guard?: boolean | undefined;
+  /** [UI-85] The selection mode: drawn, not pressed. */
+  inert?: boolean | undefined;
 }>();
 </script>
 
 <template>
+  <span v-if="inert" class="checkbox" :class="{ done: status === 'done' }" aria-hidden="true">
+    <Icon v-if="status === 'done'" name="tick" :size="11" :stroke="3.5" />
+  </span>
   <CommandButton
+    v-else
     command="task.toggleComplete"
     :label="status === 'done' ? 'Reopen' : 'Complete'"
     :row="row"
@@ -47,6 +55,10 @@ defineProps<{
   background: none;
   color: var(--pane);
   cursor: pointer;
+}
+
+span.checkbox {
+  cursor: inherit;
 }
 
 .checkbox.done {

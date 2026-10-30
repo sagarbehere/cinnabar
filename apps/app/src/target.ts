@@ -14,6 +14,12 @@ export interface Target {
   readonly drawn: readonly DrawnRow[] | undefined;
   /** [CMD-32] Present while the Trash is open: its selected row. */
   readonly trash: { readonly selected: string | null } | undefined;
+  /**
+   * [UI-85] R-290: the selection bar's act. The first command on this target that changes data ends the selection mode,
+   * in its job: the act itself, or the pick of the picker or the answer to the question it opened, which keep this
+   * target (ADR 055); cancelling them changes nothing, so the mode and its selection stay.
+   */
+  readonly endsMode?: true;
 }
 
 /** The live state a target is copied from. */

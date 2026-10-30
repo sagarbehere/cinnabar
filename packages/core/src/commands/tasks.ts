@@ -15,7 +15,7 @@ import type { RowSave } from './args';
 import { updateSelection } from './selection-update';
 import type { CommandContext, RunContext } from './registry';
 import { hasSelection, named, notEditing, ui, viewCommand, type Add } from './kit';
-import { completeSubtasksQuestion } from './task-words';
+import { completeSubtasksQuestion, reopensAll } from './task-words';
 import { undoable } from './undoable';
 
 
@@ -163,7 +163,7 @@ export function addCompleteAndMoveCommands(add: Add): void {
       const tasks = (await Promise.all(ctx.selection.map((id) => getTask(ctx.core, schema, id)))).filter((t) => t !== undefined);
       const titleOf = (id: string) => tasks.find((t) => t.id === id)?.title ?? ''; // decoded: one reading (R-219)
       // [CMD-26] Complete the open ones if there are any (core leaves the done ones alone); reopen only when all are done.
-      if (!tasks.some((t) => t.status === 'open')) {
+      if (reopensAll(tasks)) {
         const [only] = tasks;
         const label = tasks.length === 1 && only ? named('Reopened', only.title) : `Reopened ${plural(tasks.length, 'task', 'tasks')}`;
         return undoable(ctx, label, (tx) => reopenTasks(tx, ctx.core, { ids: tasks.map((t) => t.id) }));

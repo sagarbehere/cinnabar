@@ -139,17 +139,17 @@ export async function createAppStore(o: AppOptions) {
   const { lingerIfElsewhere, lingerIfLeft, stopAll: stopCountdowns, lingers, matchedInView, syncLingerTimers } = createLingering({
     state, core, schema, view, registry, shownFilter, loadOutline, sidebarViews, showToast: (m) => toasts.show(m), post, textFocused: o.textFocused, lingerMs, onRefresh,
   });
-  const { keyFor, selectNow, openTaskNow, select, openRow, onRowContext, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, rowsOf, detailTask, selectedRows } = createSelection({
+  const { keyFor, selectNow, openTaskNow, select, openRow, onRowContext, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, rowsOf, detailTask, selectedRows, allSelectedDone } = createSelection({
     state, navigable, post, localState: o.localState, loadOutline, stopCountdowns,
   });
   // [UI-51] [CMD-50] (`state/panes.ts`)
-  const { pane, paneShown, actions: paneActions } = createPanes({ state, schema, clock: o.clock, detailTask, selectedRows });
+  const { pane, paneShown, actions: paneActions } = createPanes({ state, schema, clock: o.clock, detailTask, selectedRows, allSelectedDone });
 
   // ---------------------------------------------------------------- commands; what they reach above them is connected below (ADR 159 decision 2)
 
   const { now, on, context, run, runKey, runNow, runThen, runThenNow, idle, answerAsk, connect, viewCommands, commandsOn } = createCommands({
     state, core, registry, undo, schema, view, listRows, enqueue, changes, toasts, problemOf, download: o.download, textFocused: o.textFocused, typeAhead: o.typeAhead, paneShown, closeScreen,
-    lingering: { lingers, matchedInView, lingerIfLeft, lingerIfElsewhere }, openView, selectNow, loadRows, setExpanded,
+    lingering: { lingers, matchedInView, lingerIfLeft, lingerIfElsewhere }, openView, selectNow, stopSelecting, loadRows, setExpanded,
   });
 
   // ---------------------------------------------------------------- what runs commands: tags, editing, entry, menus, the view editor, the quick filter, pickers
@@ -165,7 +165,7 @@ export async function createAppStore(o: AppOptions) {
   const { sidebar, viewNotice, countText, header } = createChrome({ state, core, schema, view, sidebarViews, jumpKey, viewCommands }); // [UI-04] [VIEW-17]
   /** [UI-50] [UI-57] [UI-63] The right-click menus (`state/menus.ts`); the sidebar's acts on the open view, nothing selected, or on the phone the view pressed (D77). */
   const { contextMenu, viewMenu, runViewMenu, taskScreenMenu, viewScreenMenu, selectionBar, runSelectionBar, trashCommands } = createMenus({
-    state, titleOf, keyOf, viewCommands, commandsOn, now, run, runThen, stopSelecting,
+    state, titleOf, keyOf, viewCommands, commandsOn, now, run, allSelectedDone: () => allSelectedDone.value,
   });
   // [UI-20] [UI-21] [UI-67] (`state/editor.ts`)
   const { leaveEditor, openFromSidebar, onViewContext, editorLeave, openViewEditor, saveView, chipOptions, editorSession, ui: editorUi } = createEditor({

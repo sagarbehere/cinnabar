@@ -280,6 +280,32 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     expect(store.state.menu).toBeNull();
   });
 
+  it('[UI-87] every menu goes when what it stands on goes or becomes another while it is open: the view’s “⋯” and a row’s with another view opened under them (R-293)', async () => {
+    const { store, settle } = await backStore();
+    await store.openFromSidebar(store.state.views[0]!.id);
+    await store.run('task.new', { title: 'Plan trip' });
+    await settle();
+    type Menu = NonNullable<typeof store.state.menu>;
+    // one way per menu for its surface to go; a new kind of menu fails to compile here until it has one
+    const surfaceGoes: Record<Menu, { open: () => Promise<unknown>; go: () => Promise<unknown> }> = {
+      task: { open: () => store.run('detail.open'), go: () => store.run('pane.close') }, // first: the task made is selected
+      list: { open: async () => undefined, go: () => store.run('view.jump.2') }, // a sync deleting the view does the same: another opens
+      row: { open: async () => undefined, go: () => store.run('view.jump.1') },
+      view: { open: () => store.run('view.showViews'), go: () => store.run('view.jump.1') },
+      trash: { open: () => store.run('trash.open'), go: () => store.run('view.jump.1') }, // a view in the Trash's place
+    };
+    for (const [menu, way] of Object.entries(surfaceGoes) as [Menu, (typeof surfaceGoes)[Menu]][]) {
+      await way.open();
+      await settle();
+      store.menuShown(menu, true);
+      await settle();
+      expect(store.state.menu, menu).toBe(menu);
+      await way.go();
+      await settle();
+      expect(store.state.menu, menu).toBeNull();
+    }
+  });
+
   it('[UI-87] a reload’s entries left over are gone back over; the desktop keeps none', async () => {
     const reloaded = await backStore({ depth: 3 });
     expect(reloaded.history.depth()).toBe(1);

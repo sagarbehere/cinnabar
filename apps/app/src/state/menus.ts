@@ -1,7 +1,7 @@
 // The right-click menus' items (R-26, ADR 112): each item is a command, shown with its title and its key
 // from the registry ([UI-61]); `ContextMenu.vue` draws them and runs the picked command.
 import type { BareCommandId, CommandId } from '@cinnabar/core';
-import { deleteTasksTitle } from '@cinnabar/core';
+import { completeVerb, deleteTasksTitle } from '@cinnabar/core';
 import { menuItemFor, type MenuItem } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
 import { viewTarget, type Target } from '../target';
@@ -20,23 +20,22 @@ export interface MenuDeps {
   now: () => Target;
   /** Runs a command, queued, on a target (ADR 055). */
   run: (id: BareCommandId, args: undefined, target: Target) => Promise<void>;
-  /** Runs a command and, on success, `after` in the same job (ADR 053). */
-  runThen: (id: BareCommandId, args: undefined, o: { after: () => unknown }, target: Target) => Promise<void>;
-  /** [UI-85] Leaves the phone's selection mode, emptying the selection. */
-  stopSelecting: () => void;
+  /** [CMD-26] Whether Complete / reopen would reopen what is selected: the bar's label, as the pane's (R-289). */
+  allSelectedDone: () => boolean;
 }
 
 /**
  * [UI-85] D80: the selection mode's bar, in order: Complete, Move to… and Delete act on the selection and end the mode
- * as they run, so nothing stays selected that the list no longer shows; More opens the pane for it and keeps the mode.
+ * once they have changed it (R-290: `Target.endsMode`), so nothing stays selected that the list no longer shows; More
+ * opens the pane for it and keeps the mode.
  */
-// arch-exception(command-id-list): the bar's items, in order, and which end the mode ([UI-85]): what the bar offers, not behaviour keyed by id
+// arch-exception(command-id-list): [UI-85] names the bar's four items, their words, and which three end the mode: the spec's own table of these commands, which no command's metadata holds (it is the bar's, not the command's: from a key, none of them ends anything)
 const SELECTION_BAR = {
-  'task.toggleComplete': { label: 'Complete', ends: true },
-  'task.moveTo': { label: undefined, ends: true },
-  'task.delete': { label: 'Delete', ends: true },
-  'detail.open': { label: 'More', ends: false },
-} as const satisfies Record<string, { label: string | undefined; ends: boolean }>;
+  'task.toggleComplete': { label: completeVerb, ends: true }, // the verb of what it would do, as the pane's (R-289)
+  'task.moveTo': { label: () => undefined, ends: true }, // the command's title
+  'task.delete': { label: () => 'Delete', ends: true },
+  'detail.open': { label: () => 'More', ends: false },
+} as const satisfies Record<string, { label: (allDone: boolean) => string | undefined; ends: boolean }>;
 /** [UI-85] A command the selection bar runs. */
 export type SelectionBarId = keyof typeof SELECTION_BAR;
 
@@ -102,15 +101,14 @@ export function createMenus(d: MenuDeps) {
     const offered = (group: readonly BareCommandId[]) => group.filter((id) => ids.includes(id)).map((id) => menuItem(id));
     // arch-exception(command-id-list): the menu's own items, in order ([UI-24]): which commands to show, not behaviour keyed by id
     const head = [...view.filter((i) => i.id === 'view.edit'), ...offered(['view.quickFilter', 'selection.start'])];
-    // arch-exception(command-id-list): as above
+    // arch-exception(command-id-list): the menu's Undo and Redo, in order ([UI-24]): which commands to show, not behaviour keyed by id
     return after(after(head, offered(['edit.undo', 'edit.redo'])), view.filter((i) => i.id !== 'view.edit'));
   });
 
   /** [UI-85] The selection mode's bar (`SELECTION_BAR`). */
-  const selectionBar = computed(() => (Object.keys(SELECTION_BAR) as SelectionBarId[]).map((id) => ({ ...menuItem(id, SELECTION_BAR[id].label), id })));
-  /** [UI-85] A bar's item, on the selection: ending the mode with it, in the same job, when it is one that does. */
-  const runSelectionBar = (id: SelectionBarId) =>
-    SELECTION_BAR[id].ends ? d.runThen(id, undefined, { after: d.stopSelecting }, d.now()) : d.run(id, undefined, d.now());
+  const selectionBar = computed(() => (Object.keys(SELECTION_BAR) as SelectionBarId[]).map((id) => ({ ...menuItem(id, SELECTION_BAR[id].label(d.allSelectedDone())), id })));
+  /** [UI-85] A bar's item, on the selection: one that ends the mode marks its target so (R-290), the picker or question it opens keeping it. */
+  const runSelectionBar = (id: SelectionBarId) => d.run(id, undefined, SELECTION_BAR[id].ends ? { ...d.now(), endsMode: true } : d.now());
 
   /** [UI-84] A task's screen's "⋯" on the phone: New subtask, Move to… (a task or a view, [CMD-11]) and Delete task. */
   const taskScreenMenu = computed(() => [menuItem('task.newSubtask'), menuItem('task.moveTo'), menuItem('task.delete', undefined, true)]);

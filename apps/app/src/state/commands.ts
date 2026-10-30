@@ -60,6 +60,8 @@ export interface CommandDeps {
   };
   openView: (id: string) => Promise<void>;
   selectNow: (idOrKey: string, mode: 'replace' | 'extend' | 'toggle') => void;
+  /** [UI-85] Leaves the phone's selection mode, emptying the selection. */
+  stopSelecting: () => void;
   loadRows: (ids: readonly string[]) => Promise<void>;
   setExpanded: (id: string, expanded: boolean) => Promise<void> | undefined;
 }
@@ -169,6 +171,11 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext, above: 
     if (property?.type === 'property-created') await above().propertyCreated(property.id);
   }
 
+  /** [UI-85] R-290: a command on the selection bar's target that changed data is the bar's act: the mode ends with it. */
+  function endModeIfActed(target: Target, versionBefore: number) {
+    if (target.endsMode && d.undo.version !== versionBefore) d.stopSelecting();
+  }
+
   /**
    * Runs a command inside a job, on its pinned target (ADR 055); with `rethrow`, a form gets the error
    * instead of a toast. `entry`: the entry row as it was when the title was submitted ([CMD-27]).
@@ -188,6 +195,7 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext, above: 
       if (created?.type === 'created' && created.kind === 'task' && how.entry) above().followCreated(created.id, how.entry); // [CMD-29] before the refresh draws the new row
       await d.changes.catchUp(); // ADR 057: the command's own write was signalled before it resolved
       await showMade(events, !!how.entry);
+      endModeIfActed(target, before);
     } catch (e) {
       if (how.rethrow || e instanceof StorageWriteError) throw e; // [UI-73] storage's failure is the queue's banner, not a toast (Q72)
       d.toasts.show(d.problemOf(e, id)); // [UI-73]

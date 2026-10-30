@@ -14,6 +14,8 @@ export interface PaneDeps {
   detailTask: ComputedRef<DecodedTask | undefined>;
   /** The loaded rows of the selected tasks. */
   selectedRows: ComputedRef<DecodedTask[]>;
+  /** [CMD-26] Whether Complete / reopen would reopen them (`selection.ts`). */
+  allSelectedDone: ComputedRef<boolean>;
 }
 
 /** [UI-51] The pane for several selected tasks: shared values, "Mixed" where they differ. */
@@ -35,7 +37,7 @@ function bulkPane(d: PaneDeps) {
     return {
       count: state.selection.length,
       ids: [...state.selection],
-      allDone: rows.length > 0 && rows.every((r) => r.status === 'done'),
+      allDone: d.allSelectedDone.value,
       dates: DATE_FIELDS.map(date),
       // [UI-51] ADR 151: each flag's own setting, shared or Mixed; following the parent names no value (each has its own).
       flags: FLAG_FIELDS.map((field) => {

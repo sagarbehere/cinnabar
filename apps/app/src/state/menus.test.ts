@@ -112,17 +112,15 @@ describe('the right-click menus (R-26, ADR 112)', () => {
   it('[UI-24] [CMD-15] a view’s screen’s “⋯”: Edit view…, Quick filter and Select ([UI-85]), Undo and Redo while there is something to undo or redo, then the view’s other commands', async () => {
     const { store, ids } = await inboxWith(['Plan trip'], phone);
     await store.run('view.jump.1'); // Inbox, built in
-    const opened = () => (store.menuShown('list', true), shown(store.viewScreenMenu.value));
-    const closed = () => store.menuShown('list', false);
-    expect(opened()).toEqual([['Edit view…', null, false], ['Quick filter', 'F', false], ['Select', null, false], ['Reset view to default', null, true], ['Unpin from sidebar', null, false], ['Delete view', null, true]]);
-    closed();
+    store.menuShown('list', true); // opened once: the one computed follows the history while it is open (`undo-history.ts`)
+    const items = () => shown(store.viewScreenMenu.value);
+    expect(items()).toEqual([['Edit view…', null, false], ['Quick filter', 'F', false], ['Select', null, false], ['Reset view to default', null, true], ['Unpin from sidebar', null, false], ['Delete view', null, true]]);
     await store.run('task.toggleComplete', undefined, store.on(ids));
-    expect(opened().map(([label, , separator]) => [label, separator])).toEqual([ // the undo history isn't watched: worked out as the menu opens
+    expect(items().map(([label, , separator]) => [label, separator])).toEqual([
       ['Edit view…', false], ['Quick filter', false], ['Select', false], ['Undo', true], ['Reset view to default', true], ['Unpin from sidebar', false], ['Delete view', true],
     ]);
-    closed();
     await store.run('edit.undo');
-    expect(opened().map(([label]) => label)).toEqual(['Edit view…', 'Quick filter', 'Select', 'Redo', 'Reset view to default', 'Unpin from sidebar', 'Delete view']);
+    expect(items().map(([label]) => label)).toEqual(['Edit view…', 'Quick filter', 'Select', 'Redo', 'Reset view to default', 'Unpin from sidebar', 'Delete view']);
     expect(store.state.menu).toBe('list'); // Back closes it first (`phone-history.ts`)
   });
 });

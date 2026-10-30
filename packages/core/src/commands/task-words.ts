@@ -32,5 +32,11 @@ export const deleteTasksTitle = (tasks: number): string => `Delete ${plural(task
 /** [UI-51] The bulk pane's heading: "3 tasks selected". */
 export const selectedTasksText = (tasks: number): string => `${plural(tasks, 'task', 'tasks')} selected`;
 
+/** [CMD-26] Whether Complete / reopen reopens these tasks: only when none of them is open. */
+export const reopensAll = (tasks: readonly { status: string }[]): boolean => !tasks.some((t) => t.status === 'open');
+
+/** [CMD-26] [UI-51] [UI-85] Complete / reopen's verb, as a control labels it: "Reopen" when every task it acts on is done. */
+export const completeVerb = (allDone: boolean): 'Complete' | 'Reopen' => (allDone ? 'Reopen' : 'Complete');
+
 /** [UI-51] The bulk pane's Complete button: "Complete 3 tasks", or "Reopen 3 tasks" when all are done. */
-export const completeTasksTitle = (tasks: number, allDone: boolean): string => `${allDone ? 'Reopen' : 'Complete'} ${plural(tasks, 'task', 'tasks')}`;
+export const completeTasksTitle = (tasks: number, allDone: boolean): string => `${completeVerb(allDone)} ${plural(tasks, 'task', 'tasks')}`;

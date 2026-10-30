@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // [UI-51] The detail pane for several selected tasks: the fields they can share, "Mixed" where
 // they differ, and actions for all of them. Choosing a value applies it to every one ([CMD-25]).
-import { completeTasksTitle, deleteTasksTitle, selectedTasksText } from '@cinnabar/core';
+import { completeTasksTitle, completeVerb, deleteTasksTitle, selectedTasksText } from '@cinnabar/core';
 import type { DateField, FlagField } from '@cinnabar/filter';
 import { paneText } from '../logic/fields';
 import { useCommand } from '../logic/key-hints';
@@ -75,7 +75,7 @@ const { run } = useCommand();
     </div>
 
     <div class="actions">
-      <CommandButton command="task.toggleComplete" :label="allDone ? 'Reopen' : 'Complete'" class="action">{{ completeTasksTitle(count, allDone) }}</CommandButton>
+      <CommandButton command="task.toggleComplete" :label="completeVerb(allDone)" class="action">{{ completeTasksTitle(count, allDone) }}</CommandButton>
       <CommandButton v-slot="{ label }" command="task.moveTo" class="action">{{ label }}</CommandButton>
       <CommandButton command="task.delete" label="Delete tasks" class="action">{{ deleteTasksTitle(count) }}</CommandButton>
     </div>

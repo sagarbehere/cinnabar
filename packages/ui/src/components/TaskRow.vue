@@ -36,6 +36,8 @@ const props = defineProps<{
   /** [UI-54] The row above / below is selected too: join into one block. */
   joinAbove?: boolean | undefined;
   joinBelow?: boolean | undefined;
+  /** [UI-85] The phone's selection mode: the checkbox is drawn, not pressed (a tap is the row's). */
+  selecting?: boolean | undefined;
   /** [FILT-15] Flat mode: the parent's title, shown as a "↳" hint. */
   parentTitle?: string | undefined;
   /** A short label after the title (e.g. "new parent" while dragging). */
@@ -116,7 +118,7 @@ usePressOutside(() => props.editing && !!props.quick, (el) => !!editor.value?.co
       <DisclosureChevron v-if="hasChildren" :expanded="expanded" :label="expanded ? 'Collapse' : 'Expand'" :row="id" />
     </span>
     <span v-if="parentTitle" class="sub-hint cell" :title="`Subtask of ${parentTitle}`" aria-hidden="true">↳</span>
-    <span class="box cell"><Checkbox :status="status" :label="`Complete ${title ?? 'task'}`" :row="id" guard /></span>
+    <span class="box cell"><Checkbox :status="status" :label="`Complete ${title ?? 'task'}`" :row="id" guard :inert="selecting" /></span>
     <!-- [UI-56] The title and what follows it; in a narrow list the chips wrap under the title. -->
     <span class="body">
       <!-- Clicks inside the editor edit text; they don't select, open or drag the row. -->

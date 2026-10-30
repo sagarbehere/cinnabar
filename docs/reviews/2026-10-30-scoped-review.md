@@ -41,7 +41,7 @@ This review covers c119138..cec67ef, 20 commits. They are: the fixes for R-281â€
 - **Steps:** export the verb from `task-words.ts`, feed `selectionBar` from `selectedRows`, and add a store test with two done tasks.
 - **Spec/ADR:** [UI-85] names *Complete* only. **Open question:** should the bar say *Reopen* when every selected task is done, as [UI-51]'s pane does?
 - **Guard:** the store test. The duplicated word is for the reviewer.
-- **Status:** open
+- **Status:** fixed (D82: core's `reopensAll`/`completeVerb`, read by the command, the pane and the bar)
 
 #### R-290 *Move toâ€¦*, and *Complete* when it asks [TREE-11]'s question, end the mode when the picker or question opens, so cancelling loses the selection
 - **Severity:** minor (priority 5: behaviour the spec doesn't describe; D80 decided "end the mode in the same job" without the cancel case).
@@ -50,7 +50,7 @@ This review covers c119138..cec67ef, 20 commits. They are: the fixes for R-281â€
 - **Steps:** decide, then test cancel and pick for *Move toâ€¦* and for *Complete* with an open subtask in `selection-mode.test.ts`, and change the e2e test's expectation.
 - **Spec/ADR:** [UI-85] gets a sentence for cancelling, and D80 is amended. **Open question:** does cancelling *Move toâ€¦* or [TREE-11]'s question keep the mode and its selection?
 - **Guard:** the store tests.
-- **Status:** open
+- **Status:** fixed (D82: `Target.endsMode`; the first command on the bar's target that changes data ends the mode; cancelling keeps it)
 
 #### R-291 The selection bar's id table is behaviour keyed by id under an exception that says it isn't; `command-id-list` now has eight exceptions and B-36 still says five; the bar is enabled by its caller
 - **Severity:** minor (Â§7: an exception's reason must hold, and three exceptions mean the rule should change. Lesson 13: backlog accuracy).
@@ -63,7 +63,7 @@ This review covers c119138..cec67ef, 20 commits. They are: the fixes for R-281â€
 - **Steps:** correct the two exceptions' reasons, update B-36's count and list, and add `SelectionBar` to B-34's entry, or fix it with B-34.
 - **Spec/ADR:** none, though B-36's proposal for the owner (rule 11) is now overdue at eight.
 - **Guard:** for the reviewer. `command-id-list` can't judge a reason.
-- **Status:** open
+- **Status:** fixed (the two exceptions' reasons; B-36 counts eight; the bar's `none` added to B-34)
 
 #### R-292 In the mode the checkbox's "no press" is CSS reaching two components down; the control itself still completes the task
 - **Severity:** minor (Â§2: a rule of what a press does belongs to the logic that owns presses, here `click-intent.ts`, not to a style).
@@ -72,7 +72,7 @@ This review covers c119138..cec67ef, 20 commits. They are: the fixes for R-281â€
 - **Steps:** add the prop, render the checkbox inert in the mode, drop the `:deep` rule, and add an e2e case that clicks the checkbox by role (`dispatchEvent('click')`) in the mode and finds the task open and selected.
 - **Spec/ADR:** none ([UI-85] already says the tap on the checkbox selects).
 - **Guard:** that e2e case.
-- **Status:** open
+- **Status:** fixed (TaskRow's `selecting`: the checkbox is drawn, not a control, in the mode; the `:deep` rule gone; the e2e test finds no checkbox role)
 
 #### R-293 "A menu whose surface went while open" now has two mechanisms, and the new view's "â‹¯" has only one of them
 - **Severity:** minor (priority 3: one way per job).
@@ -81,7 +81,7 @@ This review covers c119138..cec67ef, 20 commits. They are: the fixes for R-281â€
 - **Steps:** generalise the `taskShown` watch to one `menuSurfaceShown(state)` check. Test the `'list'` case (the open view replaced while "â‹¯" is open) in `phone-history.test.ts`.
 - **Spec/ADR:** none.
 - **Guard:** the store test per menu kind, built from `AppState['menu']`'s union so a new kind fails until it has a case.
-- **Status:** open
+- **Status:** fixed (one watch in `phone-history.ts` over `menuSurface`, a case per menu kind; a store test per kind)
 
 #### R-294 [UI-87]'s Back order puts the selection mode before the top screen; [UI-85] and the code close the screen first
 - **Severity:** minor (priority 5: two spec items disagree, and the code follows one of them).
@@ -90,7 +90,7 @@ This review covers c119138..cec67ef, 20 commits. They are: the fixes for R-281â€
 - **Steps:** edit [UI-87]'s sentence (and ADR 173's amendment, if it is quoted there). The order is already tested (`selection-mode.test.ts:20-35`).
 - **Spec/ADR:** spec edit only.
 - **Guard:** `overlays.test.ts` already holds the order. The spec's wording is for the reviewer.
-- **Status:** open
+- **Status:** fixed ([UI-87] and ADR 172 decision 3: the top screen before the selection mode)
 
 #### R-295 A phone test asserts a button that doesn't exist, and a unit test's comment says the undo history isn't watched
 - **Severity:** minor (priority 6, lesson 9: an assertion that can't fail; priority 4: a stale comment).
@@ -99,4 +99,4 @@ This review covers c119138..cec67ef, 20 commits. They are: the fixes for R-281â€
 - **Steps:** fix the locator and the comment. Optionally assert that the + is visible again after *Done*.
 - **Spec/ADR:** none.
 - **Guard:** for the reviewer (lesson 9's revert-and-watch-it-fail).
-- **Status:** open
+- **Status:** fixed (the + named "New task" and seen again after the mode; the menus test reads one computed across the undo)

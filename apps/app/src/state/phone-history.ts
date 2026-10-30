@@ -31,6 +31,22 @@ function backDepth(s: AppState): number {
   return (s.phoneBase === 'list' ? 1 : 0) + open + settingsUnder + settingsShown + (s.menu ? 1 : 0);
 }
 
+/**
+ * [UI-87] R-293: what an open menu stands on, as a key: the task's screen and its task, the view's list and its view,
+ * the views screen or the sidebar, the Trash. When it changes while the menu is open, the menu goes (`createBack`).
+ */
+function menuSurface(s: AppState, menu: NonNullable<AppState['menu']>, taskShown: boolean): string | null {
+  const list = s.screen === 'list' && (!s.phone || s.phoneBase === 'list') ? `list ${s.viewId}` : null;
+  switch (menu) {
+    case 'task': return taskShown ? `task ${s.selection.join()}` : null;
+    case 'list':
+    case 'row': return list;
+    case 'view': return !s.phone ? 'sidebar' : s.phoneBase === 'views' ? 'views' : null;
+    case 'trash': return s.screen === 'trash' ? 'trash' : null;
+    default: return menu satisfies never; // a new menu doesn't compile until it says what it stands on
+  }
+}
+
 export interface BackDeps {
   state: AppState;
   host: HistoryHost;
@@ -41,7 +57,7 @@ export interface BackDeps {
   /** [UI-67] Leaves the view editor, asking first when it has changes. */
   leaveEditor: (go: LeaveTo) => Promise<void> | void;
   showViews: () => void;
-  /** Whether a task's screen is shown (the side pane's owner, `panes.ts`, says): its "⋯" menu goes with it. */
+  /** Whether a task's screen is shown (the side pane's owner, `panes.ts`, says): its "⋯" menu stands on it. */
   taskShown: () => boolean;
 }
 
@@ -98,10 +114,11 @@ export function createBack(d: BackDeps) {
       }, 'Back');
     }
   });
-  // [UI-84] a task's screen gone while its "⋯" menu was open (a sync removed the task, the pane closed or became another):
-  // the menu goes with it, whatever its component said or didn't as it went (review F1 of bd4ca3e, F8 of 0e36e30)
-  watch(d.taskShown, (shown) => {
-    if (!shown && state.menu === 'task') state.menu = null;
+  // [UI-87] a menu's surface gone or become another while it was open (a sync removed the task or the view, the pane
+  // closed or became another): the menu goes with it, whatever its component said or didn't as it went (review F1 of
+  // bd4ca3e, F8 of 0e36e30, R-293). ContextMenu's own report on unmount stays, for its key layer.
+  watch(() => (state.menu ? [state.menu, menuSurface(state, state.menu, d.taskShown())] as const : null), (now, before) => {
+    if (now && before && now[0] === before[0] && now[1] !== before[1]) state.menu = null;
   });
   watch(() => backDepth(state), syncHistory);
   syncHistory();
