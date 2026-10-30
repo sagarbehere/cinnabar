@@ -1,6 +1,6 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
-import { createContext, createDefaultRegistry, seedNewAccount, repairToast, type MaintenanceReport, maintenance, shortcutSheet, UndoStack, renameDevice, NOTHING_LOADED, COLLAPSED, DEVICE_LABEL, readLocal, type Clock, type Schema, type DeviceActions, type UiActions, type KeyPlatform } from '@cinnabar/core';
+import { createContext, createDefaultRegistry, seedNewAccount, repairToast, type MaintenanceReport, maintenance, shortcutSheet, renameDevice, NOTHING_LOADED, COLLAPSED, DEVICE_LABEL, readLocal, type Clock, type Schema, type DeviceActions, type UiActions, type KeyPlatform } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
 import { StorageWriteError, type LocalState, type StorageFault } from '@cinnabar/storage/adapter';
 import {
@@ -10,6 +10,7 @@ import {
 import { computed, readonly, shallowRef } from 'vue';
 import { trackChanges, type ChangeTracker } from './changes';
 import { tagList } from './state/tag-list';
+import { TrackedUndoStack } from './state/undo-history';
 import { dragControls, dragView as drawDrag, type DragDeps } from './drag';
 import { logRaw, problemReporter } from './errors';
 import { createLingering } from './state/linger';
@@ -90,7 +91,7 @@ export async function createAppStore(o: AppOptions) {
   // ADR 159: each module after everything it calls, so nothing reads or runs before it is built.
   const core = createContext({ storage: o.storage, device: o.device, clock: o.clock });
   const registry = createDefaultRegistry();
-  const undo = new UndoStack();
+  const undo = new TrackedUndoStack(); // [CMD-15] its availability followed by the views (`undo-history.ts`)
 
   const schema = shallowRef<Schema | null>(null);
   /** The week's first day, as the schema read it in the last refresh: no copy to go stale (R-11, [UI-47]). */

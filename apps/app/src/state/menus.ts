@@ -75,11 +75,10 @@ export function createMenus(d: MenuDeps) {
 
   /**
    * [UI-24] D79: a view's screen's "⋯" on the phone: Edit view…, Quick filter (the desktop header's two buttons), Undo and
-   * Redo, then the view's other commands as the sidebar's menu has them, each where the registry offers it for the open view.
-   * The undo history isn't reactive: reading which menu is open works the items out again as this one opens.
+   * Redo, then the view's other commands as the sidebar's menu has them, each where the registry offers it for the open view
+   * (Undo and Redo follow the history: `undo-history.ts`).
    */
   const viewScreenMenu = computed(() => {
-    void d.state.menu; // read for its change alone: Undo's and Redo's availability is then read afresh
     const ids = d.viewCommands();
     const view = viewItems(ids);
     const offered = (group: readonly BareCommandId[]) => group.filter((id) => ids.includes(id)).map((id) => menuItem(id));
