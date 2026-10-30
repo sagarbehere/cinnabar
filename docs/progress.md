@@ -19,18 +19,19 @@ _Last updated: 2026-10-30, the sixty-fourth session._
 ## Next
 
 The owner's plan (2026-10-30): finish Phase 5's building, run the reviews and fix their findings; then the owner's week of daily use (the exit, `docs/phases.md`). In order:
-1. **The owner's decisions of 2026-10-30**, a unit each: B-36, narrow `command-id-list` to let a list only filtered through the registry's availability pass (the selection bar's `ends` stays an exception); B-39, *Pin as view*'s "New group" runs `group.create`. (The owner accepted D73–D82 and ADR 161–175 as written; the reviewer now compares changed baselines, `commit-review.md` item 7.)
-2. **The lifecycle** ([UI-90], ADR 175, R-211; no test yet): measured (ADR 175's 2026-10-30 section); build it on `visibilitychange` hidden, `pagehide` as a second chance.
-3. **Touch on the iPad** (OQ-27): sizes and long-press follow `pointer: coarse` in either arrangement; checked on the owner's iPad.
-4. **The storage-pressure check** deferred from G3.
-5. **The mid-Phase 5 whole-repo review** (`docs/reviews/prompt.md`, as at an exit; the owner, 2026-10-26), then its findings by ADR 170's severities; it closes R-204–R-211's status lines that are done (R-205, R-207, R-210 look so; R-209's tooltip part is done).
+1. **B-74: the erase hangs in the Mac app** (found by the owner's check, 2026-10-30): first, as it is a data path.
+2. **The owner's decisions of 2026-10-30**, a unit each: B-36, narrow `command-id-list` to let a list only filtered through the registry's availability pass (the selection bar's `ends` stays an exception); B-39, *Pin as view*'s "New group" runs `group.create`. (The owner accepted D73–D82 and ADR 161–175 as written; the reviewer now compares changed baselines, `commit-review.md` item 7.)
+3. **The lifecycle** ([UI-90], ADR 175, R-211; no test yet): measured (ADR 175's 2026-10-30 section); build it on `visibilitychange` hidden, `pagehide` as a second chance.
+4. **Touch on the iPad** (OQ-27): sizes and long-press follow `pointer: coarse` in either arrangement; checked on the owner's iPad.
+5. **The storage-pressure check** deferred from G3.
+6. **The mid-Phase 5 whole-repo review** (`docs/reviews/prompt.md`, as at an exit; the owner, 2026-10-26), then its findings by ADR 170's severities; it closes R-204–R-211's status lines that are done (R-205, R-207, R-210 look so; R-209's tooltip part is done).
 - When Evolu fixes #756: upgrade (`infra/relay/README.md`), measure the import again (B-52).
 
 **How each unit goes** (the owner, 2026-10-20): its ADR or spec edit first; build; `verify:fast`; commit (a `Sweep:` block for a class); a fresh reviewer (Opus with a `Sweep:`); record its result (`review:record`) before committing anything else (a commit on top makes the record refuse); fix, re-review; push. The full run after a unit's review, about every 6 units, never beside a review. Group small findings that share files or a theme.
 
 ## Waiting on the owner
 
-- To try: *Erase this device's data* once in `npx tauri dev` (its own database and Keychain item, apart from the installed app's, ADR 140), the one build not checked end to end.
+- To try again after B-74: *Erase this device's data* in `npx tauri dev` (its own database and Keychain item, apart from the installed app's, ADR 140).
 
 ## Also due
 
