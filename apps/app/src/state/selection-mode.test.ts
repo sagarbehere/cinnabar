@@ -116,7 +116,7 @@ describe('the selection mode on the phone (D80)', () => {
     await settle();
     expect([store.state.phone, store.state.selecting, store.state.selection]).toEqual([false, false, []]);
   });
-  it('[UI-85] only a tap or a long-press changes the selection in the mode: ↓, a task made and a long-press each keep what was chosen (R-287)', async () => {
+  it('[UI-85] only a tap or a long-press changes the selection in the mode: ↓, a row’s chevron, a task made and a long-press each keep what was chosen (R-287)', async () => {
     const { store, ids, settle } = await phoneInbox(['Plan trip', 'Book hotel', 'Pack']);
     await store.run('selection.start');
     store.select(ids[0]!, 'toggle');
@@ -125,6 +125,9 @@ describe('the selection mode on the phone (D80)', () => {
     await settle();
     expect([store.state.selection, store.state.activeId]).toEqual([ids.slice(0, 1), ids[1]]);
     await store.run('task.new', { title: 'Call mum' });
+    await settle();
+    expect(store.state.selection).toEqual(ids.slice(0, 1));
+    await store.runControl('tree.expand', { row: ids[1]! }); // a row's chevron: its row, nothing selected
     await settle();
     expect(store.state.selection).toEqual(ids.slice(0, 1));
     store.onRowContext(ids[2]!);

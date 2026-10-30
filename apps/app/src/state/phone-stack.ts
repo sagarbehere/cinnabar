@@ -6,6 +6,7 @@ import type { Arrangement } from '../arrangement';
 import type { Shown } from '../screen-keys';
 import type { AppState } from './app-state';
 import { createBack, type BackDeps } from './phone-history';
+import { selectNothing } from './selection';
 
 /** [UI-83] Whether the phone's views screen is on top, the list under it not shown: nothing of the list's acts then (review F1 of d8a7841). */
 const viewsOnTop = (state: Pick<AppState, 'phone' | 'screen' | 'phoneBase'>, paneShown: () => boolean): boolean =>
@@ -30,7 +31,8 @@ export function createPhoneStack(d: {
    */
   function showViews() {
     d.toList();
-    Object.assign(state, { selection: [], activeId: null, anchor: null, phoneBase: 'views' });
+    selectNothing(state); // [UI-85] the selection mode ends here too
+    Object.assign(state, { activeId: null, phoneBase: 'views' });
   }
 
   /** The one screen on top: one in the list's place, else the side pane's (a task's, several, Help's), else the base. */
