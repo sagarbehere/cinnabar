@@ -157,13 +157,14 @@ test.describe('settings', () => {
     await expect(page.getByRole('tree')).toBeFocused(); // [CMD-32] the list has the keys again (R-266)
   });
 
-  test('[PROP-03] [PROP-04] [PROP-19] your properties come first; built-in fields are locked; user properties can be created, edited and deleted', async ({ app: page }) => {
+  test('[PROP-03] [PROP-04] [PROP-19] [UI-86] your properties come first; built-in fields are locked, which a note says as text; user properties can be created, edited and deleted', async ({ app: page }) => {
     await page.getByRole('button', { name: 'Settings' }).click();
     const screen = settings(page);
     await screen.getByRole('button', { name: 'Properties' }).click();
     const list = screen.getByRole('navigation', { name: 'Properties' });
     // [PROP-19] Yours first, then the built-in fields, as in Settings → Views.
     await expect(list.locator('.section')).toHaveText(['Yours', 'Built-in']);
+    await expect(list.getByText('Built-in fields can’t be renamed, retyped or deleted. A ticked ↳: inherited by subtasks.')).toBeVisible(); // [UI-86] the rows' tooltips, as text
     expect(await list.evaluate((nav) => {
       const children = [...nav.children];
       const index = (text: string) => children.findIndex((c) => c.textContent?.includes(text));

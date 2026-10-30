@@ -22,6 +22,9 @@ import type { EditableProperty, PropertyUsageInfo, TypePreview } from '../logic/
 
 // [PROP-04] Key, type and deletion are locked; [PROP-17] inheritance is the user's choice where it means something.
 const BUILTIN = builtinPropertyRows();
+/** [PROP-04] Why a built-in row is locked: its tooltip, and with what its ↳ means, the text under "Built-in" ([UI-86]). */
+const LOCKED_TEXT = 'Built-in fields can’t be renamed, retyped or deleted';
+const BUILTIN_NOTE = `${LOCKED_TEXT}. A ticked ↳: inherited by subtasks.`;
 /** [PROP-25] The type menu: every property type by its one name (Q52). */
 const TYPES = PROPERTY_TYPES.map((t) => [t, typeLabel(t)] as const);
 
@@ -111,7 +114,8 @@ function onType(e: Event) {
       </SettingsItem>
       <CommandButton command="property.create" class="new text-button action-link" :args="{ type: 'text' }"><Icon name="plus" :size="16" />New property</CommandButton>
       <div class="section section-label">Built-in</div>
-      <SettingsItem v-for="b in BUILTIN" :key="b.name" locked title="Built-in fields can’t be renamed, retyped or deleted">
+      <p class="section-note">{{ BUILTIN_NOTE }}</p><!-- [UI-86] the rows' tooltips, as text a touch reaches -->
+      <SettingsItem v-for="b in BUILTIN" :key="b.name" locked :title="LOCKED_TEXT">
         <span>{{ b.name }}</span>
         <span class="type">{{ b.typeText }}</span>
         <label v-if="b.field" class="inherit" title="Inherited by subtasks">
@@ -205,6 +209,12 @@ function onType(e: Event) {
 </template>
 
 <style scoped>
+.section-note {
+  margin: 0 0 6px;
+  font-size: var(--text-note);
+  color: var(--mute);
+}
+
 .settings-props .empty {
   color: var(--mute);
   padding-top: 40px;

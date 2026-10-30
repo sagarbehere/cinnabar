@@ -30,6 +30,7 @@ test.describe('repairs after a synced change', () => {
     await expect(chip).toHaveAttribute('title', 'An option removed on another device');
     await row(page, 'Renew car insurance').click();
     await page.keyboard.press('Space');
-    await expect(taskPane(page).getByRole('button', { name: /Unknown option/ })).toContainText('An option removed on another device'); // the chip's tooltip, as text
+    const value = taskPane(page).getByRole('button', { name: /Unknown option/ });
+    await expect(value).toHaveText('Unknown optionAn option removed on another device'); // the chip's tooltip, as text, and no "Add …" placeholder (review F1 of 3b156c1)
   });
 });

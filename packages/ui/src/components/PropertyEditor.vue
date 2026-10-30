@@ -69,8 +69,10 @@ const text = computed(() => paneText(props.field));
     :command="isPriority ? 'task.setPriority' : 'task.setProperty'" :args="isPriority ? undefined : { id: field.id }"
   >
     <span v-if="mixed">{{ text.mixed }}</span>
-    <span v-else-if="field.display" :class="{ placeholder: field.unknown }">{{ field.display }}</span>
-    <span v-if="!mixed && field.display && field.unknown" class="removed">{{ REMOVED_OPTION_TEXT }}</span><!-- [UI-86] the chip's tooltip, as text -->
+    <template v-else-if="field.display">
+      <span :class="{ placeholder: field.unknown }">{{ field.display }}</span>
+      <span v-if="field.unknown" class="removed">{{ REMOVED_OPTION_TEXT }}</span><!-- [UI-86] the chip's tooltip, as text -->
+    </template>
     <span v-else class="placeholder">{{ text.empty }}</span>
   </CommandButton>
   <label v-else-if="field.type === 'boolean'" class="bool">
