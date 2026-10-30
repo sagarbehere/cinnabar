@@ -15,7 +15,7 @@ import { inTx } from '../tx';
 import { listTrash } from '../tasks';
 import { createDefaultRegistry } from './defaults';
 import { DATE_FIELD_COMMANDS, moveToTargets } from './tasks';
-import { CommandRegistry, commandTitle, formatKeys, type CommandContext } from './registry';
+import { CommandRegistry, commandTitle, formatKeys, offeredOf, type CommandContext } from './registry';
 import { UNDO_DEPTH } from './undo';
 import { createView, pinTaskAsView, resetView } from '../operations/views';
 import { NOTHING_LOADED, propertyForP } from '../property-for-p';
@@ -860,5 +860,14 @@ describe('undo and redo', () => {
     await run('task.rename', { title: 'c' }, { selection: [a] });
     expect(ctx.undo.canRedo).toBe(false);
     expect(registry.available(ctx).map((c) => c.id)).not.toContain('edit.redo');
+  });
+
+});
+
+
+describe('a surface’s list of commands (B-36)', () => {
+  it('[UI-57] offeredOf keeps the commands the registry offers, in the surface’s order, whatever order they are offered in', () => {
+    expect(offeredOf(['view.delete', 'view.unpin', 'view.edit'], ['view.edit', 'view.reset', 'view.unpin'])).toEqual(['view.edit', 'view.unpin']);
+    expect(offeredOf([], ['view.edit'])).toEqual([]);
   });
 });

@@ -7,15 +7,15 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BUILTIN_FIELDS } from '../../packages/filter/src/fields';
-import { isTestCode, REPO_ROOT, STORIES, TEST_FILES, TESTS_TS } from '../lib/paths';
+import { isTestCode, REPO_ROOT, TEST_FILES, TESTS_TS } from '../lib/paths';
 import { CHECKER, COMPONENTS, EVERYTHING, PRODUCT, type Signature } from './scopes';
+import { COMMAND_SIGNATURES } from './command-signatures';
 import { TEST_SIGNATURES } from './test-signatures';
 
 export { CHECKER, EXCLUDED, type Signature } from './scopes';
+export { COMMAND_AREAS } from './command-signatures';
 
 
-/** The first part of every command id (a test checks it against the registry, so a new area is covered). */
-export const COMMAND_AREAS = ['task', 'view', 'trash', 'help', 'edit', 'selection', 'settings', 'palette', 'detail', 'pane', 'tag', 'tree', 'data', 'property', 'group', 'sync', 'app'];
 
 /**
  * Built-in field names that are also ordinary words in code (`title`, `notes`, `status`, `tags`, `depth`: a
@@ -155,8 +155,6 @@ function rekaStyleParts(parts: readonly string[]): RegExp {
   const importLine = `^\\s*(?:[A-Z]\\w*\\s*,\\s*)*(?:${names})\\s*,?\\s*(?:[A-Z]\\w*\\s*,?\\s*)*$`;
   return new RegExp(`${tag}|${braced}|${importLine}`);
 }
-/** The first part of a command id, as a regex group (`(?:task|view|…)\.`). */
-const COMMAND_ID = `(?:${COMMAND_AREAS.join('|')})\\.`;
 
 /** `catch-to-fallback`: a `.catch(` given an arrow function (its parameter, if any, in group 1). */
 const CATCH_ARROW = /\.catch\(\s*(?:async\s+)?(?:\(\s*([A-Za-z_$][\w$]*)?\s*(?::[^)]*)?\)|([A-Za-z_$][\w$]*))\s*=>/;
@@ -295,12 +293,6 @@ export const SIGNATURES: Signature[] = [
     id: 'value-words', pattern: /15m, 1h 30m|such as 45m|['"`]Not (?:a (?:duration|number|value it can hold)|yes or no)\b|Enter a (?:number|duration)\b|\bis(?: not|n[’']t) an option of\b/, scope: PRODUCT, allowed: ['packages/core/src/values.ts', 'packages/filter/src/durations.ts'],
     owner: 'DURATION_EXAMPLE, notAValue, notAValueNote and notAnOption in packages/core/src/values.ts ([PROP-20])',
   },
-  {
-    // R-67: a written-out key is decoded by keyOfFor alone; whether a command destroys, by the registry alone.
-    id: 'key-or-danger-by-hand', pattern: /startsWith\(\s*['"]keys:['"]\s*\)|\?\.danger\s*===\s*true/, scope: PRODUCT,
-    allowed: ['packages/ui/src/logic/key-hints.ts', 'packages/core/src/commands/registry.ts'],
-    owner: 'keyOfFor in packages/ui/src/logic/key-hints.ts; registry.dangerOf in packages/core/src/commands/registry.ts',
-  },
   { id: 'weekday-names', pattern: /['"](Mon|Sun)(day)?['"]\s*,\s*['"](Tue|Mon)(sday|day)?['"]|WEEKDAY_NAMES\.map\(/, scope: PRODUCT, allowed: ['packages/filter/src/dates.ts'], owner: 'WEEKDAY_NAMES in packages/filter/src/dates.ts' },
   {
     id: 'default-chips', pattern: /\.(filter|some|find|every)\(\(?\w+\)?\s*=>\s*!?\w+\.show_as_chip\b/, scope: PRODUCT, allowed: ['packages/core/src/view-chips.ts'],
@@ -389,37 +381,12 @@ export const SIGNATURES: Signature[] = [
   { id: 'user-agent-read-twice', pattern: /\b(?:navigator|nav)\.userAgent\b/, scope: PRODUCT, allowed: ['apps/app/src/App.vue'], owner: 'the user agent App.vue reads once, handed on (platformName, browserHost)' },
   // R-214 (R-138 again): the one reading is App.vue's; everything else takes its answer (the key platform, the device's name, the Safari tab).
   { id: 'platform-read-twice', pattern: /\bplatformName\(/, scope: PRODUCT, allowed: ['packages/core/src/device.ts', 'apps/app/src/App.vue'], owner: 'the platform App.vue reads once with platformName, handed on (keyPlatform, deviceLabel, browserHost)' },
-  { id: 'literal-key-glyph', pattern: /[⌘⇧⌥⏎⌫⎋]/, scope: [...COMPONENTS, ...STORIES], includeTests: true, allowed: [], owner: 'formatKeys / the key-hint helper, from the command registry' },
   { id: 'timer-literal', pattern: /\bset(?:Timeout|Interval)\(.*,\s*[1-9][\d_]*\s*\)|^\s*\}\)?\s*,\s*[1-9][\d_]*\s*\);?\s*$/, context: timerDelay, scope: PRODUCT, allowed: ['packages/ui/src/logic/timing.ts'], owner: 'a named constant in packages/ui/src/logic/timing.ts' },
   // R-154: a component's wait is a rule to test with fake timers: it lives in ui's logic, on injected `Timers`.
   { id: 'timer-in-component', pattern: /\bset(?:Timeout|Interval)\(/, scope: ['packages/ui/src/components/**/*.vue'], allowed: [], owner: 'packages/ui/src/logic/click-intent.ts and its like, on Timers from packages/ui/src/logic/timing.ts' },
   // ADR 052, ADR 134: a `.catch` whose handler drops the error (no parameter, or one the handler never reads) hides it.
   { id: 'catch-to-fallback', pattern: CATCH_ARROW, context: catchDropsError, scope: [...PRODUCT, 'scripts/**/*.{ts,mjs}'], allowed: [], owner: 'report() for errors; an explicit check (e.g. viewNeedsRepair) for expected cases' },
-  {
-    // A list of ids, or (ADR 134) one id compared (`id === 'task.delete'`, either side): behaviour keyed by a command's id.
-    id: 'command-id-list', pattern: new RegExp([
-      `(?:new Set\\(\\[|\\.includes\\(|\\[)\\s*'${COMMAND_ID}[\\w.]+'(?:\\s+as\\s+const)?\\s*,\\s*'${COMMAND_ID}`,
-      `[!=]==?\\s*(['"])${COMMAND_ID}[A-Za-z][\\w.]*\\1`,
-      `(['"])${COMMAND_ID}[A-Za-z][\\w.]*\\2\\s*[!=]==?`,
-      // R-134: a list of one id, or one written `as const` (`['view.restoreTask' as const]`); not an index (`CommandArgs['task.x']`).
-      `(?<![\\w)\\]])\\[\\s*(['"])${COMMAND_ID}[A-Za-z][\\w.]*\\3(?:\\s+as\\s+const)?\\s*\\]`,
-    ].join('|')),
-    // Product code but the registry's own folder (packages/core/src/commands/), where a command's metadata is defined.
-    scope: ['apps/*/src/**/*.{ts,vue}', 'packages/!(core)/src/**/*.{ts,vue}', 'packages/core/src/*.ts', 'packages/core/src/!(commands)/**/*.ts'], allowed: [],
-    owner: "the command's own metadata (screen, lingers) in packages/core/src/commands/defaults.ts (ADR 064)",
-  },
-  {
-    // ADR 101: a command's key read by its id beside a click that may run another; `useKeyHint` takes only `keys:…` (its type).
-    id: 'hint-with-command', pattern: new RegExp(`\\bkeyOf\\(\\s*['"](?:${COMMAND_AREAS.join('|')})\\.`),
-    scope: PRODUCT, allowed: ['packages/ui/src/components/CommandButton.vue'],
-    owner: 'CommandButton.vue: the tooltip and the click from one command id (ADR 101)',
-  },
-  {
-    // ADR 102: a key handled outside the scope stack, with its own stopPropagation contract; App.vue holds the one listener.
-    id: 'key-handler', pattern: /@key(?:down|press)\b|v-on:key(?:down|press)\b|addEventListener\(\s*['"]key(?:down|press)['"]|\bonKeyStroke\(|\buseEventListener\([^;]*['"]key(?:down|press)['"]|\.onkey(?:down|press)\s*=|\bonKey(?:down|press)\s*:/,
-    scope: PRODUCT, allowed: ['apps/app/src/App.vue'],
-    owner: 'a scope: useKeymap / useFieldKeys / useEnterKey in packages/ui/src/logic/keymap.ts (ADR 102)',
-  },
+  ...COMMAND_SIGNATURES,
   {
     // R-26: a right-click or dropdown menu built from the library's parts instead of the one ContextMenu.
     id: 'menu-parts', pattern: /\b(?:ContextMenu|DropdownMenu|Menubar)(?:Root|Content|Item|Trigger|Portal)\b/,
@@ -449,51 +416,11 @@ export const SIGNATURES: Signature[] = [
   },
   { id: 'store-state-assignment', pattern: /\bstore!?\.state\.[\w.?]+\s*=(?!=)/, scope: ['apps/*/src/**/*.vue'], allowed: [], owner: 'a store action or a command' },
   {
-    // ADR 165 (review F1 of 5ba686f): a key shown by formatting one written out (a literal, or the `ESCAPE`/`ENTER` constants)
-    // instead of the key a keymap or a command declares. Forms: `formatKeys('Escape', …)`, `formatKeys(ESCAPE, …)`.
-    id: 'key-written-out', pattern: /\bformatKeys\(\s*(?:['"`]|ESCAPE\b|ENTER\b)/, scope: ['packages/*/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'], allowed: [],
-    owner: 'the declared key: `keyOf(`keys:${DRAG_KEYS.cancel.keys[0]}`)` in the app, or useKeyText(KEYMAP.entry) in ui (packages/core/src/commands/keymaps.ts)',
-  },
-  {
-    // R-281: a key formatted beside the one formatter (`keyOfFor`, gated by [UI-86]'s glyphs; Help's `helpKeysFor`, by design not):
-    // a second formatter shows a key after a touch. Form: any call of core's `formatKeys` in ui or the app.
-    id: 'format-keys-outside-owner', pattern: /\bformatKeys\(/, scope: ['packages/ui/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'],
-    allowed: ['packages/ui/src/logic/key-hints.ts'],
-    owner: 'the store\'s `keyOf` / `KEY_OF` (`keyOf(`keys:${DRAG_KEYS.cancel.keys[0]}`)`), or `useKeyText` in ui (packages/ui/src/logic/key-hints.ts)',
-  },
-  {
-    // ADR 165 (R-132): a key shown in the registry's notation, for keys data declares and binds itself: a question's choice
-    // letter; every other hint names its declared key (`useKeyHint`, `useKeyText` take a `ScopedKey`). [UI-86] It gives nothing
-    // after a touch, so Help's pages take `useHelpKeys` (signature `help-keys`).
-    id: 'key-notation', pattern: /\buseKeyNotation\b/, scope: ['packages/ui/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'],
-    allowed: ['packages/ui/src/logic/key-hints.ts', 'packages/ui/src/components/ConfirmDialog.vue'],
-    owner: 'useKeyHint / useKeyText with the declared key (`VIEW_EDITOR_KEYS.save`) from packages/core/src/commands/keymaps.ts',
-  },
-  {
-    // [UI-86] D78 (review F1 of 274add6): keys shown whatever the input, for Help's pages alone (help content's `{keys:…}`);
-    // anywhere else a key would stay after a touch.
-    id: 'help-keys', pattern: /\buseHelpKeys\b/, scope: ['packages/ui/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'],
-    allowed: ['packages/ui/src/logic/key-hints.ts', 'packages/ui/src/components/HelpText.vue'],
-    owner: 'useKeyText / useKeyHint, which follow the glyphs (packages/ui/src/logic/key-hints.ts)',
-  },
-  {
     // R-160: the store's members only tests read sit under `testing` (the open view, the click guard, the editor opened as a job);
     // product code reads the rest of the surface. Forms: `store.testing`, `store!.testing`. Not seen: a destructured `testing`, or the
     // store reached under another name (the end-to-end helpers' `__cinnabar`, which read none of these).
     id: 'store-testing-in-product', pattern: /\bstore!?\.testing\b/, scope: ['apps/*/src/**/*.{ts,vue}'], allowed: [],
     owner: 'the store surface product code reads (`state`, the actions, `run`); `testing` is for tests and `apps/app/src/state/testing.ts`',
-  },
-  {
-    // ADR 164 (R-148): a store action that only runs a command; its control runs the command itself (`CommandButton`, `CommandSwitch`,
-    // `useCommand().run`). The forms: `name: (…) => d.run(…)`, `d.runControl(…)`, `void d.run(…)`, and `d.runThen(…, {})` with no handler
-    // (a `runThen` whose handler puts an error under a field is that field's action). Not seen: a block body that only awaits a run.
-    // And in a component of the app, a handler that runs a command it names (`@x="… store.run('…'`); a menu or the palette handing
-    // over a chosen id (`(id) => store.run(id)`) isn't one. Not seen: a command chosen by a conditional (`store.run(x ? 'a' : 'b')`)
-    // or a handler written over several lines. And a `const` arrow that only runs a command it names (`const save = (…) => run('task.rename', …)`,
-    // R-213); one handing over an id it was given (`const again = (id) => run(id, …)`) isn't one.
-    id: 'command-wrapper-action', pattern: /^\s*[\w$]+:\s*(?:async\s+)?\([^)]*\)\s*=>\s*(?:void\s+)?d\.(?:run(?:Control)?\(|runThen\([^;]*,\s*\{\s*\}\s*\))|@[\w-]+="[^"]*\bstore!?\.run\('|^\s*(?:const|let)\s+[\w$]+\s*=\s*(?:async\s+)?\([^)]*\)\s*(?::\s*[^=]+)?=>\s*(?:void\s+)?(?:d\.)?(?:run(?:Control)?\('|runThen\('[^;]*,\s*\{\s*\}\s*\))/,
-    scope: ['apps/*/src/state/**/*.ts', 'apps/*/src/**/*.vue'], allowed: [],
-    owner: 'the control runs its command: CommandButton, CommandSwitch, or useCommand().run with its value (ADR 164)',
   },
   {
     // R-227 (R-151): "Its … isn’t readable." is worded once, by `unreadableText` (json.ts), which words a plural too.

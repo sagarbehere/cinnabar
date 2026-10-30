@@ -1,7 +1,7 @@
 // The right-click menus' items (R-26, ADR 112): each item is a command, shown with its title and its key
 // from the registry ([UI-61]); `ContextMenu.vue` draws them and runs the picked command.
 import type { BareCommandId, CommandId } from '@cinnabar/core';
-import { completeVerb, deleteTasksTitle } from '@cinnabar/core';
+import { completeVerb, deleteTasksTitle, offeredOf } from '@cinnabar/core';
 import { menuItemFor, type MenuItem } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
 import { viewTarget, type Target } from '../target';
@@ -50,9 +50,7 @@ export function createMenus(d: MenuDeps) {
    */
   function phoneMoves(): MenuItem[] {
     if (!d.state.phone) return [];
-    const ids = d.commandsOn(d.now());
-    // arch-exception(command-id-list): the phone's items, in order ([UI-26]): which commands to show, not behaviour keyed by id
-    return (['task.indent', 'task.outdent', 'task.moveUp', 'task.moveDown'] as const).filter((id) => ids.includes(id)).map((id) => menuItem(id));
+    return offeredOf(d.commandsOn(d.now()), ['task.indent', 'task.outdent', 'task.moveUp', 'task.moveDown']).map((id) => menuItem(id));
   }
 
   /** [UI-50] The task list's menu, for the selection. */
@@ -64,10 +62,9 @@ export function createMenus(d: MenuDeps) {
     return [];
   });
 
-  /** [UI-57] A view's commands among `ids`, in the menus' order: Edit view…, Reset, Unpin, then Delete after a separator. The sidebar's menu and a view's screen's "⋯" (D79). */
-  function viewItems(ids: readonly CommandId[]): MenuItem[] {
-    // arch-exception(command-id-list): the menu's items, in order ([UI-57]): which commands to show, not behaviour keyed by id
-    const items = (['view.edit', 'view.reset', 'view.unpin'] as const).filter((id) => ids.includes(id)).map((id) => menuItem(id));
+  /** [UI-57] A view's commands among `ids` after Edit view…, in the menus' order: Reset, Unpin, then Delete after a separator. The sidebar's menu and a view's screen's "⋯" (D79). */
+  function viewChanges(ids: readonly CommandId[]): MenuItem[] {
+    const items = offeredOf(ids, ['view.reset', 'view.unpin']).map((id) => menuItem(id));
     return ids.includes('view.delete') ? [...items, menuItem('view.delete', undefined, true)] : items;
   }
 
@@ -87,7 +84,8 @@ export function createMenus(d: MenuDeps) {
     if (d.state.editor?.leaving) return [];
     const pressed = viewMenuTarget();
     if (pressed === undefined) return []; // [UI-83] the view pressed has gone (a sync deleted it): the menu closes
-    return viewItems(pressed ? d.commandsOn(pressed) : d.viewCommands());
+    const ids = pressed ? d.commandsOn(pressed) : d.viewCommands();
+    return [...offeredOf(ids, ['view.edit']).map((id) => menuItem(id)), ...viewChanges(ids)];
   });
 
   /**
@@ -97,12 +95,8 @@ export function createMenus(d: MenuDeps) {
    */
   const viewScreenMenu = computed(() => {
     const ids = d.viewCommands();
-    const view = viewItems(ids);
-    const offered = (group: readonly BareCommandId[]) => group.filter((id) => ids.includes(id)).map((id) => menuItem(id));
-    // arch-exception(command-id-list): the menu's own items, in order ([UI-24]): which commands to show, not behaviour keyed by id
-    const head = [...view.filter((i) => i.id === 'view.edit'), ...offered(['view.quickFilter', 'selection.start'])];
-    // arch-exception(command-id-list): the menu's Undo and Redo, in order ([UI-24]): which commands to show, not behaviour keyed by id
-    return after(after(head, offered(['edit.undo', 'edit.redo'])), view.filter((i) => i.id !== 'view.edit'));
+    const items = (shown: readonly BareCommandId[]) => shown.map((id) => menuItem(id));
+    return after(after(items(offeredOf(ids, ['view.edit', 'view.quickFilter', 'selection.start'])), items(offeredOf(ids, ['edit.undo', 'edit.redo']))), viewChanges(ids));
   });
 
   /** [UI-85] The selection mode's bar (`SELECTION_BAR`). */

@@ -240,6 +240,13 @@ export const hasWhatItNeeds = (c: AnyCommand, loaded: LoadedProperties): boolean
 /** A command's name as shown (the palette, menus, the shortcut sheet, errors): `P`'s is its property's ([CMD-07]). */
 export const commandTitle = (c: AnyCommand, loaded: LoadedProperties): string => (typeof c.title === 'string' ? c.title : c.title(loaded));
 
+/**
+ * B-36: the commands of `order` that `available` offers (the registry's availability for a target: `commandsOn`,
+ * `viewCommands`), in `order`'s order: a surface's list of commands to show. Signature `command-id-list` lets a list
+ * through as this call's `order`; a list that decides behaviour by id is still caught.
+ */
+export const offeredOf = <Id extends CommandId>(available: readonly CommandId[], order: readonly Id[]): Id[] => order.filter((id) => available.includes(id));
+
 /** Whether a command is offered right now: its data exists and its `when` holds. */
 const offered = (c: AnyCommand, ctx: CommandContext): boolean => hasWhatItNeeds(c, ctx.loaded) && (c.when?.(ctx) ?? true);
 

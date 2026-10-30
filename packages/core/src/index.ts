@@ -37,6 +37,7 @@ export {
   type WorkingText,
   CommandRegistry,
   commandTitle,
+  offeredOf,
   ESCAPE,
   formatKeys,
   keyName,

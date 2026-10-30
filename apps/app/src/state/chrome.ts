@@ -1,8 +1,8 @@
 // The sidebar, the list's header and the notice above it (ADR 112): what each shows of the views,
 // their counts and keys ([UI-04], [CMD-45], [VIEW-15], [VIEW-17], [PROP-12]).
-import type { BareCommandId, CommandId } from '@cinnabar/core';
+import type { CommandId } from '@cinnabar/core';
 import {
-  branchNoticeText, branchStatusText, builtinViewId, groupingOf, jumpNumber, sidebarOrder, taskCountText, viewBranch, viewProblems,
+  branchNoticeText, offeredOf, branchStatusText, builtinViewId, groupingOf, jumpNumber, sidebarOrder, taskCountText, viewBranch, viewProblems,
   type CoreContext, type Schema, type View, type ViewLayout,
 } from '@cinnabar/core';
 import { formatHeaderDate, viewSummary, type IconName } from '@cinnabar/ui/logic';
@@ -79,10 +79,7 @@ export function createChrome(d: ChromeDeps) {
     const message = branchNoticeText({ state: b.state, title: b.title });
     // R-134: which actions the notice offers, in its order ([VIEW-17]: a task gone forever leaves only Delete), as far as the
     // registry offers them now (Restore while the task is in the Trash, Unpin while the view is pinned): no command's rule again.
-    const available = d.viewCommands();
-    // arch-exception(command-id-list): the notice's actions, in order ([VIEW-17]): which commands to show, not behaviour keyed by id
-    const offered: readonly BareCommandId[] = b.state === 'gone' ? ['view.delete'] : ['view.restoreTask', 'view.unpin', 'view.delete'];
-    const ids = offered.filter((id) => available.includes(id));
+    const ids = offeredOf(d.viewCommands(), b.state === 'gone' ? ['view.delete'] : ['view.restoreTask', 'view.unpin', 'view.delete']);
     const icon: IconName = b.state === 'done' ? 'check' : b.state === 'trash' ? 'trash' : 'blocked';
     return { message, icon, actions: ids }; // each a CommandButton, labelled by its command's title
   });
