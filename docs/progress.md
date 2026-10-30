@@ -19,17 +19,18 @@ _Last updated: 2026-10-30, the sixty-fourth session._
 ## Next
 
 The owner's plan (2026-10-30): finish Phase 5's building, run the reviews and fix their findings; then the owner's week of daily use (the exit, `docs/phases.md`). In order:
-1. **The lifecycle** ([UI-90], ADR 175, R-211; no test yet): measured (ADR 175's 2026-10-30 section); build it on `visibilitychange` hidden, `pagehide` as a second chance.
-2. **Touch on the iPad** (OQ-27): sizes and long-press follow `pointer: coarse` in either arrangement; checked on the owner's iPad.
-3. **The storage-pressure check** deferred from G3.
-4. **The mid-Phase 5 whole-repo review** (`docs/reviews/prompt.md`, as at an exit; the owner, 2026-10-26), then its findings by ADR 170's severities; it closes R-204–R-211's status lines that are done (R-205, R-207, R-210 look so; R-209's tooltip part is done).
+1. **The owner's decisions of 2026-10-30**, a unit each: B-36, narrow `command-id-list` to let a list only filtered through the registry's availability pass (the selection bar's `ends` stays an exception); B-39, *Pin as view*'s "New group" runs `group.create`. (The owner accepted D73–D82 and ADR 161–175 as written; the reviewer now compares changed baselines, `commit-review.md` item 7.)
+2. **The lifecycle** ([UI-90], ADR 175, R-211; no test yet): measured (ADR 175's 2026-10-30 section); build it on `visibilitychange` hidden, `pagehide` as a second chance.
+3. **Touch on the iPad** (OQ-27): sizes and long-press follow `pointer: coarse` in either arrangement; checked on the owner's iPad.
+4. **The storage-pressure check** deferred from G3.
+5. **The mid-Phase 5 whole-repo review** (`docs/reviews/prompt.md`, as at an exit; the owner, 2026-10-26), then its findings by ADR 170's severities; it closes R-204–R-211's status lines that are done (R-205, R-207, R-210 look so; R-209's tooltip part is done).
 - When Evolu fixes #756: upgrade (`infra/relay/README.md`), measure the import again (B-52).
 
 **How each unit goes** (the owner, 2026-10-20): its ADR or spec edit first; build; `verify:fast`; commit (a `Sweep:` block for a class); a fresh reviewer (Opus with a `Sweep:`); record its result (`review:record`) before committing anything else (a commit on top makes the record refuse); fix, re-review; push. The full run after a unit's review, about every 6 units, never beside a review. Group small findings that share files or a theme.
 
 ## Waiting on the owner
 
-- To read: `docs/reviews/2026-10-20-delegated-decisions.md` (new since D72: D73–D82). To decide: whether the reviewer's checklist should ask for an old and a new snapshot side by side whenever a baseline is re-recorded (a re-recording hid a bug this session, review F1 of 3b156c1; rule 11), ADR 172–175, ADR 161–169 and ADR 052's 2026-10-22 amendment, ADR 133 decision 5. To try: *Erase this device's data* once in `npx tauri dev` (its own throwaway account), the one build not checked end to end. To delete by hand: `~/Library/WebKit/org.webkit.Playwright/WebsiteData/Default/YN_PnwS_EGUnmDT-I_cIMyQFfbBwMogtlCuO8htkgwA` (a probe's leftover). To decide: B-36 (`command-id-list`'s four exceptions); B-39 (`group.create` has no caller)
+- To try: *Erase this device's data* once in `npx tauri dev` (its own database and Keychain item, apart from the installed app's, ADR 140), the one build not checked end to end.
 
 ## Also due
 
