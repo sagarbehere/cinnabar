@@ -18,10 +18,15 @@ _Last updated: 2026-10-30, the sixty-third session._
 
 ## Next
 
-1. **The scoped review of c119138..cec67ef** (`docs/reviews/2026-10-30-scoped-review.md`): no structural finding; debt R-287 (only a tap may select in the mode: four paths still replace the selection) and R-288 (the undo history counts its changes twice, core's `version` and `TrackedUndoStack`'s: the fix in core, a change listener), each a unit; minor R-289–R-295 in one batch, with review N1 of cec67ef (a test named for Settings that checks none). Decide the open questions under D81 on. Then [UI-86]'s second half (a `title=`-only meaning shown as text a touch reaches); ADR 175's measurement on the owner's iPhone before the lifecycle.
-2. **Touch on the iPad** (OQ-27, answered by the owner 2026-10-26): the touch sizes and long-press follow `pointer: coarse` in either arrangement (ADR 172 amended), checked on the owner's iPad.
-3. **A whole-repo review in the middle of Phase 5** (`docs/reviews/prompt.md`, as at a phase exit), once ADR 172's remaining screens are built: the owner, 2026-10-26, so the phase exit doesn't meet all of Phase 5's broad findings at once (Phase 4's exit found 87).
-4. **When Evolu fixes #756:** upgrade (`infra/relay/README.md`) and measure the import again (B-52). B-21: *Join and replace* can delete the replaced database with `eraseAccount`'s steps (D66).
+The owner's plan (2026-10-30): finish Phase 5's building, run the reviews and fix their findings; then the owner's week of daily use (the exit, `docs/phases.md`). In order:
+1. **The scoped review's findings** (`docs/reviews/2026-10-30-scoped-review.md`): debt R-287 (in the selection mode four paths still replace the selection) and R-288 (the undo history counts its changes twice: the fix in core, a change listener), a unit each; minor R-289–R-295 in one batch, with review N1 of cec67ef (a test named for Settings that checks none). Open questions under D81 on.
+2. **Swipes** ([UI-26], ADR 173 decision 3): not built (no `swipe.ts`).
+3. **[UI-86]'s second half** (R-209): a `title=`-only meaning shown as text a touch reaches.
+4. **The lifecycle** ([UI-90], ADR 175, R-211; no test yet): its measurement on the owner's iPhone first.
+5. **Touch on the iPad** (OQ-27): sizes and long-press follow `pointer: coarse` in either arrangement; checked on the owner's iPad.
+6. **The storage-pressure check** deferred from G3.
+7. **The mid-Phase 5 whole-repo review** (`docs/reviews/prompt.md`, as at an exit; the owner, 2026-10-26), then its findings by ADR 170's severities; it closes R-204–R-211's status lines that are done (R-205, R-207, R-210 look so).
+- When Evolu fixes #756: upgrade (`infra/relay/README.md`), measure the import again (B-52).
 
 **How each unit goes** (the owner, 2026-10-20): its ADR or spec edit first; build; `verify:fast`; commit (a `Sweep:` block for a class); a fresh reviewer (Opus with a `Sweep:`); record its result (`review:record`) before committing anything else (a commit on top makes the record refuse); fix, re-review; push. The full run after a unit's review, about every 6 units, never beside a review. Group small findings that share files or a theme.
 
