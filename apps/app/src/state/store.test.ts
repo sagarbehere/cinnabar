@@ -59,6 +59,23 @@ describe('the whole store in Vitest (ADR 112)', () => {
     expect(await childTitles(core, null)).toEqual([]);
   });
 
+  it('[UI-72] an undo whose write fails takes its toast’s Undo away: its step is off the history (review F1 of e836f54)', async () => {
+    const core = await openTestCore();
+    const failing = { on: false };
+    const storage = new Proxy(core.storage, {
+      get: (target, name, receiver) => (name === 'mutate'
+        ? (ops: Parameters<typeof target.mutate>[0]) => (failing.on ? Promise.reject(new StorageWriteError({ type: 'UnknownError' })) : target.mutate(ops))
+        : Reflect.get(target, name, receiver)),
+    });
+    const { store } = await createTestStore({ storage, clock: core.ctx.clock, device: core.ctx.device });
+    await store.run('view.jump.1');
+    await store.run('task.new', { title: 'Plan trip' });
+    expect(store.state.toast?.undoVersion).toBeDefined();
+    failing.on = true;
+    await store.run('edit.undo');
+    expect(store.state.toast).toBeNull();
+  });
+
   it('[DATA-03] a new day, as the injected `watchDay` reports it, refreshes the store to the clock\'s new today', async () => {
     let day = FIXTURE_TODAY;
     let newDay = (): void => undefined;

@@ -812,6 +812,17 @@ describe('undo and redo', () => {
     expect(await title(a)).toBe('first');
   });
 
+  it('[UI-72] after an undo whose write failed, an Undo for the version shown before it undoes nothing: not the step below (R-288)', async () => {
+    const a = await t.task({ title: 'a' });
+    await run('task.setDoDate', { date: '2026-09-28' }, { selection: [a] }); // the step below
+    await run('task.rename', { title: 'second' }, { selection: [a] });
+    const shown = ctx.undo.version; // a toast for "second"
+    const failing = { ...t.ctx, storage: { ...t.storage, mutate: async () => { throw new Error('disk full'); } } };
+    await expect(run('edit.undo', { version: shown }, { core: failing })).rejects.toThrow('disk full');
+    await run('edit.undo', { version: shown }); // the toast's Undo, pressed again
+    expect((await readTask(t, a)).do_date).toBe('2026-09-28');
+  });
+
   it('[CMD-15] the undo stack counts every change, even two commands with the same label', async () => {
     const a = await t.task({ title: 'a' });
     const b = await t.task({ title: 'b' });

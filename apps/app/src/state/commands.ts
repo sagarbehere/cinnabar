@@ -183,7 +183,6 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext, above: 
       const before = d.undo.version; // not nextUndo: two commands in a row can share a label
       const events = await d.registry.run(id, context(target), ...([args] as ArgsOf<K>)); // `how.args` is typed by `RunHow<K>`, which TypeScript can't relate to `ArgsOf<K>`
       showEvents(events);
-      d.toasts.historyMoved(); // [UI-72] a toast whose Undo no longer applies goes
       if (matchedBefore.length && state.viewId === viewBefore && d.undo.version !== before) await d.lingering.lingerIfLeft(matchedBefore); // [UI-46]
       const created = events.find((e) => e.type === 'created');
       if (created?.type === 'created' && created.kind === 'task' && how.entry) above().followCreated(created.id, how.entry); // [CMD-29] before the refresh draws the new row
@@ -193,6 +192,7 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext, above: 
       if (how.rethrow || e instanceof StorageWriteError) throw e; // [UI-73] storage's failure is the queue's banner, not a toast (Q72)
       d.toasts.show(d.problemOf(e, id)); // [UI-73]
     } finally {
+      d.toasts.historyMoved(); // [UI-72] a toast whose Undo no longer applies goes: also after a failed undo, whose step is off the history (review F1 of e836f54)
       state.working = null;
     }
   }
