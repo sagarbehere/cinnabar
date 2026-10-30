@@ -5,6 +5,7 @@ import type { PropId, PropertyType } from '@cinnabar/filter';
 import { computed, ref, useId, watch } from 'vue';
 import { useDraft } from '../logic/draft';
 import { paneText } from '../logic/fields';
+import { REMOVED_OPTION_TEXT } from '../logic/format';
 import { useEnterKey } from '../logic/keymap';
 import CommandButton from './CommandButton.vue';
 
@@ -69,6 +70,7 @@ const text = computed(() => paneText(props.field));
   >
     <span v-if="mixed">{{ text.mixed }}</span>
     <span v-else-if="field.display" :class="{ placeholder: field.unknown }">{{ field.display }}</span>
+    <span v-if="!mixed && field.display && field.unknown" class="removed">{{ REMOVED_OPTION_TEXT }}</span><!-- [UI-86] the chip's tooltip, as text -->
     <span v-else class="placeholder">{{ text.empty }}</span>
   </CommandButton>
   <label v-else-if="field.type === 'boolean'" class="bool">
@@ -100,6 +102,12 @@ const text = computed(() => paneText(props.field));
   align-items: center;
   min-height: var(--press-min); /* [UI-32] a finger's press on the phone (B-70) */
   min-width: var(--press-min);
+}
+
+.removed {
+  margin-left: 8px;
+  font-size: var(--text-note);
+  color: var(--mute);
 }
 
 .placeholder {

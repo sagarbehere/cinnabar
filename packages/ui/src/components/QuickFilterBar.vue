@@ -13,7 +13,7 @@ const props = defineProps<{
   count: string;
   /** How the text was read ("Titles containing …", "Not a filter yet"), if worth saying. */
   note?: string | null | undefined;
-  /** Why the text isn't a filter yet, shown when hovering the note. */
+  /** Why the text isn't a filter yet: written under the bar, where a touch reaches it, and shown when hovering the note ([UI-86]). */
   why?: string | null | undefined;
   /** Something to save: the text is (or was) a filter. */
   canSave: boolean;
@@ -35,23 +35,26 @@ const hint = useKeyHint(); // [UI-61]
 </script>
 
 <template>
-  <div class="bar" role="search" aria-label="Quick filter">
-    <Icon name="list-filter" :size="16" class="icon" />
-    <input
-      ref="field"
-      class="field"
-      :value="text"
-      aria-label="Quick filter"
-      placeholder="Any filter (#calls, do <= today, priority >= P2, …) or words from a title"
-      spellcheck="false"
-      autocomplete="off"
-      @input="emit('input', ($event.target as HTMLInputElement).value)"
-    />
-    <span v-if="note" class="note" :class="{ why }" :title="why ?? undefined">{{ note }}</span>
-    <CommandButton v-if="why" command="help.filterSyntax" class="text-button save">Syntax</CommandButton>
-    <span class="count">{{ count }}</span>
-    <CommandButton v-slot="{ label }" command="view.saveQuickFilter" class="text-button save" :disabled="!canSave">{{ label }}</CommandButton>
-    <button type="button" class="close bare-button" aria-label="Close quick filter" :title="hint('Close', QUICK_FILTER_KEYS.close)" @click="emit('close')"><Icon name="close" :size="15" /></button>
+  <div class="quick">
+    <div class="bar" role="search" aria-label="Quick filter">
+      <Icon name="list-filter" :size="16" class="icon" />
+      <input
+        ref="field"
+        class="field"
+        :value="text"
+        aria-label="Quick filter"
+        placeholder="Any filter (#calls, do <= today, priority >= P2, …) or words from a title"
+        spellcheck="false"
+        autocomplete="off"
+        @input="emit('input', ($event.target as HTMLInputElement).value)"
+      />
+      <span v-if="note" class="note" :class="{ why }" :title="why ?? undefined">{{ note }}</span>
+      <CommandButton v-if="why" command="help.filterSyntax" class="text-button save">Syntax</CommandButton>
+      <span class="count">{{ count }}</span>
+      <CommandButton v-slot="{ label }" command="view.saveQuickFilter" class="text-button save" :disabled="!canSave">{{ label }}</CommandButton>
+      <button type="button" class="close bare-button" aria-label="Close quick filter" :title="hint('Close', QUICK_FILTER_KEYS.close)" @click="emit('close')"><Icon name="close" :size="15" /></button>
+    </div>
+    <p v-if="note && why" class="why-text">{{ why }}</p>
   </div>
 </template>
 
@@ -67,6 +70,12 @@ const hint = useKeyHint(); // [UI-61]
   background: var(--acc-soft);
   color: var(--ink);
   font-size: var(--text-ui);
+}
+
+.why-text {
+  margin: -4px 36px 8px;
+  font-size: var(--text-note);
+  color: var(--mute);
 }
 
 .icon {

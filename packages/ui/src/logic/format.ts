@@ -120,10 +120,13 @@ export function rowChips(task: ChipSource, o: RowChipOptions): Chip[] {
   return chips;
 }
 
+/** [DATA-12] [UI-86] Why a value is muted: an option removed on another device (a chip's tooltip; the task's screen, as text). */
+export const REMOVED_OPTION_TEXT = 'An option removed on another device';
+
 /** A chip's tooltip: why it is muted ([UI-44] inherited, [DATA-12] an option removed elsewhere), or none. */
 export function chipTitle(chip: Pick<Chip, 'tone' | 'inherited'>): string | undefined {
   if (chip.inherited) return 'Inherited from a parent task';
-  return chip.tone === 'muted' ? 'An option removed on another device' : undefined;
+  return chip.tone === 'muted' ? REMOVED_OPTION_TEXT : undefined;
 }
 
 /** [PROP-18] A view's summary: its problem when it needs repair (ADR 098), else its filter and grouping. */

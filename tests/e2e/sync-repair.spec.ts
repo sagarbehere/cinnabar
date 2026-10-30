@@ -22,7 +22,7 @@ test.describe('repairs after a synced change', () => {
     await expect(taskPane(page).locator('.footer')).toHaveText(/^Created .* · fixed automatically /);
   });
 
-  test('[DATA-12] a value whose option another device removed shows as “Unknown option”, muted, on the chip and in the pane (ADR 087)', async ({ app: page }) => {
+  test('[DATA-12] [UI-86] a value whose option another device removed shows as “Unknown option”, muted, on the chip and in the pane, which says why (ADR 087)', async ({ app: page }) => {
     await syncedChange(page, { property: 'priority', values: { options: '[]' } }); // another device removed every option
     // A select with no options once made every task query SQL SQLite refuses, which then stopped Evolu's writes (#734, fixed in 8.22.1): the refresh hung 10 s and the banner showed.
     await expect(page.getByRole('alert').filter({ hasText: 'Something went wrong' })).toHaveCount(0);
@@ -30,6 +30,6 @@ test.describe('repairs after a synced change', () => {
     await expect(chip).toHaveAttribute('title', 'An option removed on another device');
     await row(page, 'Renew car insurance').click();
     await page.keyboard.press('Space');
-    await expect(taskPane(page).getByRole('button', { name: /Unknown option/ })).toBeVisible();
+    await expect(taskPane(page).getByRole('button', { name: /Unknown option/ })).toContainText('An option removed on another device'); // the chip's tooltip, as text
   });
 });

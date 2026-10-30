@@ -40,7 +40,7 @@ test.describe('quick filter', () => {
     await expect(viewSubtitle(page)).toHaveText(new RegExp(` · 0 of ${total} tasks?$`));
   });
 
-  test('[UI-59] plain words search titles; a half-typed filter keeps the last one and says why on hover', async ({ app: page }) => {
+  test('[UI-59] [UI-86] plain words search titles; a half-typed filter keeps the last one and says why, under the bar and on hover', async ({ app: page }) => {
     await page.getByRole('button', { name: 'Quick filter' }).click(); // the header's button
     await field(page).fill('INVOICE');
     await expect(bar(page)).toContainText('Titles containing “INVOICE”');
@@ -51,6 +51,7 @@ test.describe('quick filter', () => {
     await expect(bar(page).getByText('Not a filter yet')).toHaveAttribute('title', /^Expected /); // hovering says why
     await field(page).fill('colour = red');
     await expect(bar(page).getByText('Not a filter yet')).toHaveAttribute('title', 'Unknown field "colour".');
+    await expect(page.getByText('Unknown field "colour".', { exact: true })).toBeVisible(); // written under the bar, where a touch reaches it
     await expect(row(page, 'Send invoice')).toBeVisible(); // still the last filter that parsed
     await expect(row(page, electrician)).toHaveCount(0);
   });
