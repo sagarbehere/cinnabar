@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { completeSubtasksQuestion, completeTasksTitle, deleteTasksTitle, selectedTasksText } from './task-words';
+import { completeSubtasksQuestion, completeTasksTitle, completeVerb, deleteTasksTitle, reopensAll, selectedTasksText } from './task-words';
 
 describe('what the task commands say', () => {
   it('[TREE-11] one task: its title and its open subtasks; several: how many, and theirs', () => {
@@ -20,5 +20,13 @@ describe('what the task commands say', () => {
     expect(selectedTasksText(3)).toBe('3 tasks selected');
     expect(completeTasksTitle(3, false)).toBe('Complete 3 tasks');
     expect(completeTasksTitle(2, true)).toBe('Reopen 2 tasks');
+  });
+
+  it('[CMD-26] Complete / reopen reopens only when none of its tasks is open, and its verb says so (R-289)', () => {
+    const open = { status: 'open' };
+    const done = { status: 'done' };
+    expect([reopensAll([done, done]), reopensAll([done, open]), reopensAll([open])]).toEqual([true, false, false]);
+    expect(reopensAll([])).toBe(true); // nothing open: the command completes nothing; a label for nothing selected is its caller's (`allSelectedDone`)
+    expect([completeVerb(true), completeVerb(false), completeTasksTitle(2, true)]).toEqual(['Reopen', 'Complete', 'Reopen 2 tasks']);
   });
 });

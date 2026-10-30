@@ -3,6 +3,7 @@
 // It runs `task.toggleComplete` ([UI-61], ADR 101): on its row in the list, else on the selection.
 // [UI-85] In the phone's selection mode it is only drawn: no command, nothing for a screen reader to press; a tap on it is
 // the row's, which selects (R-292).
+import { completeVerb } from '@cinnabar/core';
 import type { Status } from '@cinnabar/filter';
 import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
@@ -26,7 +27,7 @@ defineProps<{
   <CommandButton
     v-else
     command="task.toggleComplete"
-    :label="status === 'done' ? 'Reopen' : 'Complete'"
+    :label="completeVerb(status === 'done')"
     :row="row"
     :guard="guard"
     role="checkbox"

@@ -40,7 +40,7 @@ function menuSurface(s: AppState, menu: NonNullable<AppState['menu']>, taskShown
   switch (menu) {
     case 'task': return taskShown ? `task ${s.selection.join()}` : null;
     case 'list':
-    case 'row': return list;
+    case 'row': return list; // a row's menu acts on the tasks selected ([UI-85]), not the row pressed: a task of them gone leaves it on the rest
     case 'view': return !s.phone ? 'sidebar' : s.phoneBase === 'views' ? 'views' : null;
     case 'trash': return s.screen === 'trash' ? 'trash' : null;
     default: return menu satisfies never; // a new menu doesn't compile until it says what it stands on
