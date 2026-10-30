@@ -21,4 +21,16 @@ describe('the undo history as the views see it', () => {
     await registry.run('edit.redo', ctx);
     expect(shown.value).toEqual([true, false, 'New task “Plan trip”']);
   });
+
+  it('[CMD-15] an undo whose write fails has still taken its step off: what the views show follows that too', async () => {
+    const t = createTestCore();
+    const undo = new TrackedUndoStack();
+    const registry = createDefaultRegistry();
+    await registry.run('task.new', commandContext(t, { undo }).ctx, { title: 'Plan trip' });
+    const shown = computed(() => undo.canUndo);
+    expect(shown.value).toBe(true);
+    const failing = { ...t.ctx, storage: { ...t.storage, mutate: async () => { throw new Error('disk full'); } } };
+    await expect(undo.undo(failing)).rejects.toThrow('disk full');
+    expect(shown.value).toBe(false);
+  });
 });
