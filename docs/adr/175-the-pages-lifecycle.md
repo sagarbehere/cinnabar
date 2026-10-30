@@ -33,3 +33,13 @@ A draft saved when hidden is the same write its blur would make, through the sam
 ## Revisit if
 
 The measurement shows iOS sends neither event before it ends the app (then text is kept as it is typed).
+
+## Measurement, 2026-10-30 (decision 6)
+
+On the owner's iPhone, the app installed to the Home Screen (standalone), a probe that logged each event as it came (not kept in the repo: a page of listeners that wrote to `localStorage`):
+- **Switched away** (to another app) **and back:** `blur`, `visibilitychange` (hidden); back: `focus`, `visibilitychange` (visible).
+- **Locked and unlocked:** the same.
+- **Swiped closed** in the app switcher: on entering the switcher `blur`, `visibilitychange` (hidden); as the card went, `pagehide` (`persisted` false) and another `visibilitychange` (hidden); reopened: a fresh load, `pageshow`.
+- Never seen: `freeze`, `resume`, `beforeunload`.
+
+So `visibilitychange` to hidden arrives before iOS suspends the app in every case, and before it ends it; decision 2's "when hidden" is that event, `pagehide` only a second chance. The "Revisit if" condition is not met.
