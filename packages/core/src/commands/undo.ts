@@ -27,12 +27,29 @@ const resultOf = (label: string, out: UndoOutcome | RedoOutcome): StepResult =>
 /** How many steps the history keeps; the oldest goes first. */
 export const UNDO_DEPTH = 200;
 
+export interface UndoStackOptions {
+  /** How many steps it keeps (`UNDO_DEPTH`). */
+  limit?: number;
+  /** Called after every change `version` counts: the one way to follow the history (the app's views, `undo-history.ts`). */
+  changed?: () => void;
+}
+
 export class UndoStack {
   private done: UndoEntry[] = [];
   private undone: RedoEntry[] = [];
   private changes = 0;
+  private readonly limit: number;
+  private readonly changed: (() => void) | undefined;
 
-  constructor(private readonly limit = UNDO_DEPTH) {}
+  constructor(o: UndoStackOptions = {}) {
+    this.limit = o.limit ?? UNDO_DEPTH;
+    this.changed = o.changed;
+  }
+
+  private count(): void {
+    this.changes++;
+    this.changed?.();
+  }
 
   get canUndo() {
     return this.done.length > 0;
@@ -47,9 +64,9 @@ export class UndoStack {
     return this.undone.at(-1)?.label;
   }
   /**
-   * Counts every recorded command, undo and redo: compare it before and after a command to know
-   * whether it changed data. (Comparing `nextUndo` doesn't work: two "Set do date" in a row have
-   * the same label.)
+   * Counts every recorded command, undo and redo, also an undo or redo whose write failed (its step is off the
+   * stack): compare it before and after a command to know whether it changed data. (Comparing `nextUndo` doesn't
+   * work: two "Set do date" in a row have the same label.)
    */
   get version(): number {
     return this.changes;
@@ -58,10 +75,10 @@ export class UndoStack {
   /** Records a completed command. A new command clears the redo stack ([CMD-17]). */
   push(entry: UndoEntry): void {
     if (entry.set.forward.length === 0) return;
-    this.changes++;
     this.done.push(entry);
     if (this.done.length > this.limit) this.done.shift();
     this.undone = [];
+    this.count();
   }
 
   /**
@@ -72,19 +89,25 @@ export class UndoStack {
   async undo(core: CoreContext): Promise<StepResult | undefined> {
     const entry = this.done.pop();
     if (!entry) return undefined;
-    const out = await revert(core, entry.set);
-    this.changes++;
-    if (out.undone.length) this.undone.push({ label: entry.label, rows: out.undone });
-    return resultOf(entry.label, out);
+    try {
+      const out = await revert(core, entry.set);
+      if (out.undone.length) this.undone.push({ label: entry.label, rows: out.undone });
+      return resultOf(entry.label, out);
+    } finally {
+      this.count(); // also when the write failed: the step is off the stack (R-288)
+    }
   }
 
   /** Re-applies the last undone command ([CMD-17]), except the rows that changed since the undo. */
   async redo(core: CoreContext): Promise<StepResult | undefined> {
     const entry = this.undone.pop();
     if (!entry) return undefined;
-    const out = await reapply(core, entry.rows);
-    this.changes++;
-    if (out.applied.rows.length) this.done.push({ label: entry.label, set: out.applied });
-    return resultOf(entry.label, out);
+    try {
+      const out = await reapply(core, entry.rows);
+      if (out.applied.rows.length) this.done.push({ label: entry.label, set: out.applied });
+      return resultOf(entry.label, out);
+    } finally {
+      this.count(); // also when the write failed (R-288)
+    }
   }
 }

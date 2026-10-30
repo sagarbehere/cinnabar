@@ -144,4 +144,22 @@ describe('undo keeps what changed since (ADR 080 unit b)', () => {
     expect(await stack.undo(t.ctx)).toEqual({ label: 'Rename', applied: true, kept: null });
     expect((await readTask(t, a))).toMatchObject({ title: 'A', due_date: '2026-10-05' });
   });
+
+  it('[CMD-15] every change counts once, through `version` and the listener alike: a failed undo and a failed redo included, their steps being off the stack (R-288)', async () => {
+    const t = createTestCore();
+    const a = await t.task({ title: 'A' });
+    let heard = 0;
+    const stack = new UndoStack({ changed: () => heard++ });
+    const counts = () => [stack.version, heard];
+    stack.push({ label: 'Rename', set: await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, a, { title: 'A2' })) });
+    expect(counts()).toEqual([1, 1]);
+    const failing = { ...t.ctx, storage: { ...t.storage, mutate: async () => { throw new Error('disk full'); } } };
+    await expect(stack.undo(failing)).rejects.toThrow('disk full');
+    expect([...counts(), stack.canUndo]).toEqual([2, 2, false]);
+    stack.push({ label: 'Rename again', set: await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, a, { title: 'A3' })) });
+    await stack.undo(t.ctx);
+    expect([...counts(), stack.canRedo]).toEqual([4, 4, true]);
+    await expect(stack.redo(failing)).rejects.toThrow('disk full');
+    expect([...counts(), stack.canRedo]).toEqual([5, 5, false]);
+  });
 });

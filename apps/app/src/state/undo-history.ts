@@ -1,12 +1,18 @@
-// [CMD-15] The undo history as the app's views see it: core's stack, whose availability is read through a ref that each
-// change bumps (a command recorded, an undo, a redo, also one that failed after taking its step off the stack), so
-// whatever asks what is available (a menu's items, the palette) follows the history as it follows the rest of the state
-// (review of 2e42b08). Core has no Vue.
-import { UndoStack, type CoreContext, type StepResult, type UndoEntry } from '@cinnabar/core';
-import { shallowRef } from 'vue';
+// [CMD-15] The undo history as the app's views see it: core's stack, whose availability is read through a ref that core's
+// change listener bumps (every change `version` counts, a failed undo or redo included, R-288), so whatever asks what is
+// available (a menu's items, the palette) follows the history as it follows the rest of the state (review of 2e42b08).
+// Core has no Vue; every getter of core's stack is tracked here (`undo-history.test.ts` checks that none is missed).
+import { UndoStack } from '@cinnabar/core';
+import { shallowRef, type ShallowRef } from 'vue';
 
 export class TrackedUndoStack extends UndoStack {
-  private readonly moved = shallowRef(0);
+  private readonly moved: ShallowRef<number>;
+
+  constructor() {
+    const moved = shallowRef(0);
+    super({ changed: () => void moved.value++ });
+    this.moved = moved;
+  }
 
   private read(): void {
     void this.moved.value; // tracks the history's changes for whoever reads it
@@ -31,24 +37,5 @@ export class TrackedUndoStack extends UndoStack {
   override get version() {
     this.read();
     return super.version;
-  }
-
-  override push(entry: UndoEntry): void {
-    super.push(entry);
-    this.moved.value++;
-  }
-  override async undo(core: CoreContext): Promise<StepResult | undefined> {
-    try {
-      return await super.undo(core);
-    } finally {
-      this.moved.value++; // also when it threw: core takes the step off before it writes (review F1 of d469aa0)
-    }
-  }
-  override async redo(core: CoreContext): Promise<StepResult | undefined> {
-    try {
-      return await super.redo(core);
-    } finally {
-      this.moved.value++; // also when it threw: core takes the step off before it writes (review F1 of d469aa0)
-    }
   }
 }

@@ -52,7 +52,7 @@ export { deleteTagTitle, tagUsageText } from './commands/tags';
 export { trashCountText, trashSubtasksText } from './commands/trash';
 export { discardChangesQuestion, needsRepairText } from './commands/view-words';
 export { dropPreviewText, toastFor, type ToastWords } from './commands/toasts';
-export { type StepResult, type UndoEntry, UndoStack } from './commands/undo';
+export { UndoStack } from './commands/undo';
 export { type Clock, clockOnDay, dayOf, dayStartIn, deviceClock, localIsoDate, localTimeOfDay, systemClock } from './clock';
 export { type CoreContext, CoreError, createContext } from './context';
 export { builtinViewId } from './ids';

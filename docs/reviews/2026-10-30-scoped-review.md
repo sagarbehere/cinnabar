@@ -32,7 +32,7 @@ This review covers c119138..cec67ef, 20 commits. They are: the fixes for R-281โ€
 - **Steps:** move the bump in core and add the listener. Add a core unit test that a failed undo and a failed redo each move `version`. Reduce `undo-history.ts` to the listener and the tracked reads, and keep its two tests.
 - **Spec/ADR:** none ([CMD-15]'s behaviour is unchanged; [UI-72]'s toast Undo gets stricter).
 - **Guard:** the core test of `version` after a failed write. A type: if the stack's mutators are private to core and the only hook is the listener, no subclass can miss one.
-- **Status:** open
+- **Status:** fixed (core counts every change in a `finally` and calls its `changed` listener; `TrackedUndoStack` overrides only the getters, a test checks it has every one)
 
 #### R-289 The selection bar's *Complete* is always "Complete", though the command reopens when every selected task is done, and the pane for several says "Reopen"
 - **Severity:** minor (priority 1: two answers to one label. ยง3: a control's label that runs a command comes from the command or core's words).
