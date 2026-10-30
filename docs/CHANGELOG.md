@@ -147,6 +147,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- In the Mac app, *Erase this device’s data* and *Join* no longer hang on “Working…”: the new account now opens beside the old one, as it already did in a browser.
 - A toast's *Undo* goes away after an undo that failed, as it does when its change can no longer be undone.
 - With 10,000 tasks the list appears about 0.08 s sooner again at start (in about 0.4 s in Chrome on a Mac), the sidebar's counts just after it (ADR 181 decision 4).
 - With 10,000 tasks the list appears about 0.15 s sooner at start, and after each change the list is redrawn before the sidebar's counts (ADR 181).

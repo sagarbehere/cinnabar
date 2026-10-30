@@ -5,7 +5,7 @@ import { FATAL_TEXT } from '../../packages/core/src/problems';
 import { ERASE_WAIT_MS } from '../../packages/ui/src/logic/timing';
 import { tempDir } from '../../scripts/lib/temp-dir';
 import { enterTasks, palette } from './support/entry';
-import { expect, openApp, test, watchForFaults } from './support/fixtures';
+import { asInTheMacApp, expect, openApp, test, watchForFaults } from './support/fixtures';
 import { mod } from './support/keys';
 import { screenTitle, settings } from './support/landmarks';
 import { row } from './support/rows';
@@ -71,14 +71,33 @@ async function ownBrowser(testInfo: TestInfo, browserName: string, use: (context
 
 const question = (page: Page) => page.getByRole('alertdialog', { name: 'Erase this device’s data?' });
 
+/** Opens the app on a new install and adds a task; returns the name of its database's directory. */
+async function oneTask(page: Page): Promise<string> {
+  await openApp(page, { empty: true });
+  await enterTasks(page, ['Water the plants'], 'n');
+  const [old] = await databases(page);
+  expect(old).toBeDefined();
+  return old!;
+}
+
+/** Erases from the palette, past the question. */
+async function eraseNow(page: Page): Promise<void> {
+  await palette(page, 'Erase this device');
+  await question(page).getByRole('button', { name: /^Erase/ }).click();
+}
+
+/** The window reloaded onto a new account: its built-in views, none of the old tasks; only its database is left. */
+async function startedOver(page: Page, old: string): Promise<void> {
+  await expect(page.getByRole('tree')).toBeFocused();
+  await expect(row(page, 'Water the plants')).toHaveCount(0);
+  await expect.poll(() => databases(page)).toEqual([expect.not.stringMatching(old)]);
+}
+
 test.describe('erasing this device’s data', () => {
   test('[UI-93] [CMD-53] Settings → Data’s Erase… asks first, then this device starts over with an empty account, and the old database’s files are gone', async ({ browserName }, testInfo) => {
     await ownBrowser(testInfo, browserName, async (_, newPage) => {
       const page = await newPage();
-      await openApp(page, { empty: true });
-      await enterTasks(page, ['Water the plants'], 'n');
-      const [old] = await databases(page);
-      expect(old).toBeDefined();
+      const old = await oneTask(page);
 
       // From the palette, by keyboard: it asks, Cancel has the focus, Export first is offered (no sync here), Esc keeps everything.
       await palette(page, 'Erase this device');
@@ -99,31 +118,34 @@ test.describe('erasing this device’s data', () => {
       await expect(question(page).getByRole('button', { name: /^Erase/ })).toBeFocused();
       await page.keyboard.press('Enter');
 
-      // The window reloads onto a new account: its built-in views, none of the old tasks; only its database is left.
-      await expect(page.getByRole('tree')).toBeFocused();
-      await expect(row(page, 'Water the plants')).toHaveCount(0);
-      await expect.poll(() => databases(page)).toEqual([expect.not.stringMatching(old!)]);
+      await startedOver(page, old);
+    });
+  });
+
+  test('[CMD-53] [SYNC-17] in the Mac app’s one-tab worker (no SharedWorker) the erase ends too, on the new account (B-74)', async ({ browserName }, testInfo) => {
+    await ownBrowser(testInfo, browserName, async (_, newPage) => {
+      const page = await newPage();
+      await asInTheMacApp(page);
+      const old = await oneTask(page);
+      await eraseNow(page);
+      await startedOver(page, old);
     });
   });
 
   test('[CMD-53] another window of the app lets go of the database meanwhile, and follows the erase to the new account', async ({ browserName }, testInfo) => {
     await ownBrowser(testInfo, browserName, async (_, newPage) => {
       const first = await newPage();
-      await openApp(first, { empty: true });
-      await enterTasks(first, ['Water the plants'], 'n');
+      const old = await oneTask(first);
       const second = await newPage();
       await openApp(second, { empty: true });
       await expect(row(second, 'Water the plants')).toBeVisible();
-      const [old] = await databases(first);
-
-      await palette(first, 'Erase this device');
-      await question(first).getByRole('button', { name: /^Erase/ }).click();
+      await eraseNow(first);
 
       for (const page of [first, second]) {
         await expect(screenTitle(page)).toBeVisible(); // the new account's list, empty
         await expect(row(page, 'Water the plants')).toHaveCount(0);
       }
-      await expect.poll(() => databases(second)).toEqual([expect.not.stringMatching(old!)]);
+      await expect.poll(() => databases(second)).toEqual([expect.not.stringMatching(old)]);
     });
   });
 
@@ -141,8 +163,7 @@ test.describe('erasing this device’s data', () => {
       await holder.evaluate((name) => void ((window as unknown as { held: Promise<void> }).held = navigator.locks.request(name, () => new Promise<void>(() => undefined))), lock);
       await expect.poll(() => holder.evaluate(async (name) => (await navigator.locks.query()).pending?.some((l) => l.name === name), lock)).toBe(true); // the app holds it now
 
-      await palette(page, 'Erase this device');
-      await question(page).getByRole('button', { name: /^Erase/ }).click();
+      await eraseNow(page);
       const failed = page.getByRole('alert');
       await expect(failed).toContainText(FATAL_TEXT['erase-failed']);
       await expect(failed).toContainText(ERASE_HELD);

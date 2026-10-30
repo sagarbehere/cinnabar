@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './support/fixtures';
+import { asInTheMacApp, expect, openApp, test } from './support/fixtures';
 import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { queueIdle } from './support/queue';
-import { openSyncSetup } from './support/sync';
+import { joinAccount, openSyncSetup } from './support/sync';
 import { settings, toast } from './support/landmarks';
 import { joinText, SCAN_FAILED, SCAN_UNAVAILABLE } from '../../packages/core/src/account';
 import { qrModules } from '../../packages/ui/src/logic/qr';
@@ -190,5 +190,11 @@ test.describe('setting sync up', () => {
     await pickerOpen(page, 'Command palette');
     await page.keyboard.type('Set up sync');
     await expect(page.getByRole('option', { name: /Set up sync/ })).toHaveCount(0); // its relay is set in it
+  });
+
+  test('[UI-23] [SYNC-17] Join in the Mac app’s one-tab worker (no SharedWorker): the window reloads onto the joined account (B-74)', async ({ page }) => {
+    await asInTheMacApp(page);
+    await openApp(page, { empty: true });
+    await joinAccount(page, OTHER_ACCOUNT, RELAY);
   });
 });

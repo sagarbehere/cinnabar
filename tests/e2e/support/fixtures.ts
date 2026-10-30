@@ -84,6 +84,14 @@ export async function openApp(page: Page, o: AppHooks & { empty?: boolean } = {}
   await queueIdle(page); // and the jobs after the start are done, as `goToApp`'s
 }
 
+/**
+ * [SYNC-17] Loads the page as the Mac app runs it: without SharedWorker (`prepareEvoluPlatform`), so Evolu uses its
+ * one-tab fallback, which no browser here needs. Before the page's first script, so before `openApp`.
+ */
+export async function asInTheMacApp(page: Page): Promise<void> {
+  await page.addInitScript(() => void delete (window as { SharedWorker?: unknown }).SharedWorker);
+}
+
 /** [CMD-06] Watches for trusted mouse and pointer events, from the page's first script; `mouseUsed` reads them. */
 async function watchMouse(page: Page): Promise<void> {
   await page.addInitScript(() => {
