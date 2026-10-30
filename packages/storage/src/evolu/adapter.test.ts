@@ -18,7 +18,7 @@ function fakeEvolu() {
   const store = (initial: unknown) => {
     let value = initial;
     const listeners: (() => void)[] = [];
-    return { get: () => value, subscribe: (l: () => void) => listeners.push(l), set: (v: unknown) => ((value = v), listeners.forEach((l) => l())) };
+    return { get: () => value, subscribe: (l: () => void) => (listeners.push(l), () => void listeners.splice(listeners.indexOf(l), 1)), set: (v: unknown) => ((value = v), listeners.forEach((l) => l())) };
   };
   const errors = store(null);
   const refusal = store(null);
@@ -47,6 +47,16 @@ describe('a write Evolu fails to store (R-141)', () => {
     f.fail(cause);
     await f.answerReads();
     await checked;
+  });
+
+  it('[UI-73] once it stops listening (its database closed), the window’s error store, which outlives it, rejects nothing of it (B-74)', async () => {
+    const f = fakeEvolu();
+    const write = f.storage.adapter.mutate([task('a')]);
+    f.storage.stopListening();
+    f.fail({ type: 'UnknownError', error: 'the next database’s' });
+    await f.answerReads();
+    f.completeWrites();
+    await expect(write).resolves.toBeUndefined();
   });
 
   it('[UI-73] an error that isn\'t the write\'s (a sync\'s, another tab\'s) rejects nothing: the write completes before the read after it', async () => {

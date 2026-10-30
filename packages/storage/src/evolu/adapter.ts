@@ -36,6 +36,9 @@ export interface EvoluStorage {
   localState: LocalState;
 }
 
+/** What `createEvoluStorage` makes: the storage, and how to stop listening to the window's stores (`WriteHealth`) once the database closes. */
+export type EvoluStorageMade = EvoluStorage & { stopListening: () => void };
+
 /** The count of changes applied, for `onChange` (ADR 057). */
 const changeCounter = toEvoluQuery({ sql: 'SELECT max(rowid) AS n FROM evolu_history', params: [] });
 /** What this device keeps, for `LocalState.onChange` (ADR 167): local-only rows keep no history, so the counter never sees them. */
@@ -61,19 +64,18 @@ function pendingWrites(health: WriteHealth, barrier: () => Promise<unknown>) {
   const rejectAll = (of: Iterable<(error: StorageWriteError) => void>, cause: unknown) => {
     for (const reject of of) if (waiting.delete(reject)) reject(new StorageWriteError(cause));
   };
-  health.errors.subscribe(() => {
+  const stops = [health.errors.subscribe(() => {
     const error = health.errors.get();
     if (!error || waiting.size === 0) return;
     const before = [...waiting];
     const settled = () => rejectAll(before, health.errors.get() ?? error); // the latest: the write's own, if it came since
     barrier().then(settled, settled);
-  });
-  health.refusal.subscribe(() => {
+  }), health.refusal.subscribe(() => {
     const refused = health.refusal.get();
     if (refused) rejectAll([...waiting], refused);
-  });
+  })];
   /** A write's promise: `issue` gets the callback that resolves it; it is rejected as above. */
-  return <T>(issue: (done: (value: T) => void) => void): Promise<T> =>
+  const written = <T>(issue: (done: (value: T) => void) => void): Promise<T> =>
     new Promise<T>((resolve, reject) => {
       const refused = health.refusal.get();
       if (refused) return reject(new StorageWriteError(refused));
@@ -88,6 +90,7 @@ function pendingWrites(health: WriteHealth, barrier: () => Promise<unknown>) {
         throw err;
       }
     });
+  return { written, stopListening: () => stops.forEach((stop) => stop()) };
 }
 
 /**
@@ -109,14 +112,14 @@ function watchRows(evolu: EvoluInstance<EvoluSchema>, query: ReturnType<typeof t
   return unsubscribe;
 }
 
-export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>, health: WriteHealth): EvoluStorage {
+export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>, health: WriteHealth): EvoluStorageMade {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- values are validated by core before they get here
   const e = evolu as any;
   // A read through the same queue as the writes, answered after every write issued before it; a query of its own
   // each time, so Evolu answers it afresh rather than from a load it already has.
   let barriers = 0;
   const barrier = () => evolu.loadQuery(toEvoluQuery({ sql: 'SELECT ? AS n', params: [++barriers] }));
-  const written = pendingWrites(health, barrier);
+  const { written, stopListening } = pendingWrites(health, barrier);
   const query = async <R extends Row>(q: SqlQuery): Promise<R[]> => [...(await evolu.loadQuery(toEvoluQuery(q)))] as unknown as R[];
 
   const adapter: StorageAdapter = {
@@ -154,5 +157,5 @@ export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>, health: Wr
     onChange: (listener) => watchRows(evolu, keptValues, (rows) => JSON.stringify(rows), listener),
   };
 
-  return { adapter, localState };
+  return { adapter, localState, stopListening };
 }

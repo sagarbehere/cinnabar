@@ -15,7 +15,7 @@ describe('storage faults (ADR 052)', () => {
   const testStore = () => {
     let current: unknown = null;
     const listeners: (() => void)[] = [];
-    return { get: () => current, subscribe: (l: () => void) => listeners.push(l), set: (v: unknown) => { current = v; listeners.forEach((l) => l()); } };
+    return { get: () => current, subscribe: (l: () => void) => (listeners.push(l), () => void listeners.splice(listeners.indexOf(l), 1)), set: (v: unknown) => { current = v; listeners.forEach((l) => l()); } };
   };
 
   it('[UI-73] an error with no database to use is forwarded, and so is its clearing (bug 5: a wait for another version ends)', () => {
@@ -54,6 +54,15 @@ describe('storage faults (ADR 052)', () => {
     refusal.set(null);
     refusal.set({ type: 'DatabaseHeldError' });
     expect(seen.map((f) => f.kind)).toEqual(['runtime', 'held-elsewhere']);
+  });
+
+  it('[UI-73] once stopped, neither forwards anything: the store is the window’s, and outlives a database closed (B-74)', () => {
+    const store = testStore();
+    const seen: unknown[] = [];
+    const stops = [forwardFaults(store, (f) => seen.push(f), (e) => seen.push(e)), forwardRefusals(store, (f) => seen.push(f))];
+    for (const stop of stops) stop();
+    store.set({ type: 'DatabaseHeldError' });
+    expect(seen).toEqual([]);
   });
 
   it('[UI-73] a refusal already there when forwarding starts is forwarded at once', () => {

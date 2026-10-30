@@ -37,7 +37,7 @@ export interface OpenedEvolu extends EvoluStorage {
   watchSyncStatus: (listener: (status: SyncStatus) => void) => () => void;
   /** ADR 176: the database's name, which names its files (`deleteDatabaseFiles`): Evolu's, per account. */
   databaseName: string;
-  /** Closes the database and the run behind it (a test that opens one closes it). */
+  /** Closes the database and the run behind it, and stops hearing the window's shared stores (a test that opens one closes it). */
   dispose: () => Promise<void>;
 }
 
@@ -55,7 +55,8 @@ export async function openEvolu(run: Evolu.DisposableRun<EvoluDeps>, o: OpenEvol
     ? Evolu.mnemonicToOwnerSecret(Evolu.Mnemonic.orThrow(o.mnemonic))
     : Evolu.createOwnerSecret({ randomBytes: Evolu.createRandomBytes() });
   const appOwner = Evolu.createAppOwner(secret);
-  if (o.faults) forwardFaults(run.deps.evoluError, o.faults.onFault, o.faults.onError);
+  // The window's stores, shared by every database it opens (`openEvoluWeb`): each listener here stops when this one closes.
+  const stops = o.faults ? [forwardFaults(run.deps.evoluError, o.faults.onFault, o.faults.onError)] : [];
   const evolu = await run.ok(
     createEvolu(EVOLU_SCHEMA, {
       appName: Evolu.AppName.orThrow(o.appName),
@@ -66,9 +67,11 @@ export async function openEvolu(run: Evolu.DisposableRun<EvoluDeps>, o: OpenEvol
     }),
   );
   const refusal = { get: () => refusalOf(run.deps.syncState.get(), evolu.name), subscribe: (listener: () => void) => run.deps.syncState.subscribe(listener) };
-  if (o.faults) forwardRefusals(refusal, o.faults.onFault);
+  if (o.faults) stops.push(forwardRefusals(refusal, o.faults.onFault));
+  const { stopListening, ...storage } = createEvoluStorage(evolu, { errors: run.deps.evoluError, refusal });
+  stops.push(stopListening);
   return {
-    ...createEvoluStorage(evolu, { errors: run.deps.evoluError, refusal }),
+    ...storage,
     mnemonic: appOwner.mnemonic,
     accountId: appOwner.id,
     databaseName: evolu.name,
@@ -81,6 +84,7 @@ export async function openEvolu(run: Evolu.DisposableRun<EvoluDeps>, o: OpenEvol
     },
     lastingStorage: (await evolu.devicePersistence) !== 'NotPersisted', // `Unknown` is kept, though a browser may clear it later
     dispose: async () => {
+      for (const stop of stops) stop();
       await evolu[Symbol.asyncDispose]();
       await run[Symbol.asyncDispose]();
     },
