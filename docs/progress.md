@@ -14,11 +14,12 @@ _Last updated: 2026-10-30, the sixty-fourth session._
 
 **Working under the owner's delegation** (2026-10-20): log each choice the decisions file (`docs/reviews/2026-10-20-decisions.md`) doesn't settle in `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D82; next D83); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's own checks.
 
-**Done in the sixty-fourth session:** the scoped review's R-287–R-295 and review N1 of cec67ef (D81, D82: `selectIn`'s rule in the mode, core's one undo count with a `changed` listener, `reopensAll`/`completeVerb`, `Target.endsMode`, the inert checkbox, `menuSurface`); swipes (`swipe.ts`, `row-press.ts`, `SWIPE_FRACTION`, `SWIPE_CLICK_MS`; the phone's press no longer drags); [UI-86]'s second half; ADR 175's measurement on the owner's iPhone (`visibilitychange` hidden always comes first). Lesson for the visual tests: `npx playwright test -c playwright.visual.config.ts` alone compares a stale story build; `npm run visual` rebuilds.
+**Done in the sixty-fourth session:** the scoped review's R-287–R-295 and N1 (D81, D82); swipes ([UI-26]); [UI-86]'s second half; ADR 175's iPhone measurement; B-74 found (`git log`). `npm run visual` rebuilds the stories; a bare Playwright run compares a stale build.
 
 ## Next
 
 The owner's plan (2026-10-30): finish Phase 5's building, run the reviews and fix their findings; then the owner's week of daily use (the exit, `docs/phases.md`). In order:
+0. **First, a full run on 8725d8f with the machine idle:** the session's runs on 7db21a8 and c80b326 failed only the performance tiers, each overlapping other work on the Mac (a `tauri dev` build, the owner's task); both tiers then passed alone (`test:perf` 5/5, `perf:browser` 2/2).
 1. **B-74: the erase hangs in the Mac app** (found by the owner's check, 2026-10-30): first, as it is a data path.
 2. **The owner's decisions of 2026-10-30**, a unit each: B-36, narrow `command-id-list` to let a list only filtered through the registry's availability pass (the selection bar's `ends` stays an exception); B-39, *Pin as view*'s "New group" runs `group.create`. (The owner accepted D73–D82 and ADR 161–175 as written; the reviewer now compares changed baselines, `commit-review.md` item 7.)
 3. **The lifecycle** ([UI-90], ADR 175, R-211; no test yet): measured (ADR 175's 2026-10-30 section); build it on `visibilitychange` hidden, `pagehide` as a second chance.
