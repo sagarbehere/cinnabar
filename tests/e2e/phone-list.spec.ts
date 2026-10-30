@@ -65,6 +65,30 @@ test('@phone [UI-24] [UI-66] a tap on a row’s tag is the row’s: it selects t
   await expect(page.getByRole('textbox', { name: 'Quick filter' })).toBeHidden();
 });
 
+/**
+ * [UI-24] D79: each row's press areas across, from the layout: the chevron's (its `::before` joined with its box), the
+ * checkbox's, and where the title starts; a row's chevron's area must end where its checkbox's may start, and the
+ * checkbox's before the title (review F2 of 2e42b08).
+ */
+const overlaps = (page: Page) => page.evaluate(() => {
+  const across = (el: Element) => {
+    const box = el.getBoundingClientRect();
+    const [before, own] = [getComputedStyle(el, '::before'), getComputedStyle(el)];
+    // placed from the padding box, inside the border; negative insets reach out
+    return { l: box.left + parseFloat(own.borderLeftWidth) + parseFloat(before.left), r: box.right - parseFloat(own.borderRightWidth) - parseFloat(before.right) };
+  };
+  return [...document.querySelectorAll('[role=treeitem]')].flatMap((row) => {
+    const chevron = row.querySelector('.chevron');
+    const check = row.querySelector('.checkbox');
+    const title = row.querySelector('.title');
+    if (!check || !title) return [];
+    const box = across(check);
+    const wrong = [box.r > title.getBoundingClientRect().left + 0.5 ? 'the checkbox’s area over the title' : null];
+    if (chevron) wrong.push(across(chevron).r > box.l + 0.5 ? 'the chevron’s area over the checkbox’s' : null);
+    return wrong.filter((w) => w !== null).map((w) => `${title.textContent?.trim()}: ${w}`);
+  });
+});
+
 // [UI-32] [UI-94] B-70: the bar's controls and every row's a finger's size, at the smallest text size and the largest.
 for (const size of [13, 24]) test(`@phone [UI-24] [UI-32] [UI-94] a view’s screen’s controls are a finger’s size at ${size}px`, async ({ app: page }) => {
   await palette(page, 'Text size');
@@ -72,4 +96,5 @@ for (const size of [13, 24]) test(`@phone [UI-24] [UI-32] [UI-94] a view’s scr
   await page.keyboard.press('Enter');
   await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', `${size}px`);
   expect(await smallTargets(page, { within: '.view-header, [role=tree]', scroll: true })).toEqual({ small: [], unjudged: [] });
+  expect(await overlaps(page)).toEqual([]);
 });

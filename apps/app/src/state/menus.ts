@@ -47,6 +47,17 @@ export function createMenus(d: MenuDeps) {
     return [];
   });
 
+  /** [UI-57] A view's commands among `ids`, in the menus' order: Edit view…, Reset, Unpin, then Delete after a separator. The sidebar's menu and a view's screen's "⋯" (D79). */
+  function viewItems(ids: readonly CommandId[]): MenuItem[] {
+    // arch-exception(command-id-list): the menu's items, in order ([UI-57]): which commands to show, not behaviour keyed by id
+    const items = (['view.edit', 'view.reset', 'view.unpin'] as const).filter((id) => ids.includes(id)).map((id) => menuItem(id));
+    return ids.includes('view.delete') ? [...items, menuItem('view.delete', undefined, true)] : items;
+  }
+
+  /** A group of a menu's items, set apart from those before it by a separator (when there are any). */
+  const after = (before: readonly MenuItem[], group: readonly MenuItem[]): MenuItem[] =>
+    [...before, ...group.map((item, i) => (i === 0 && before.length > 0 ? { ...item, separator: true } : item))];
+
   /** [UI-83] D77: what the sidebar's menu acts on: on the views screen the view pressed (gone: nothing), else the open view (none: the target as it is). */
   const viewMenuTarget = (): Target | null | undefined => (d.state.menuView === null ? null : viewTarget(d.state.views, d.state.menuView));
 
@@ -59,10 +70,7 @@ export function createMenus(d: MenuDeps) {
     if (d.state.editor?.leaving) return [];
     const pressed = viewMenuTarget();
     if (pressed === undefined) return []; // [UI-83] the view pressed has gone (a sync deleted it): the menu closes
-    const ids = pressed ? d.commandsOn(pressed) : d.viewCommands();
-    // arch-exception(command-id-list): the menu's items, in order ([UI-57]): which commands to show, not behaviour keyed by id
-    const items = (['view.edit', 'view.reset', 'view.unpin'] as const).filter((id) => ids.includes(id)).map((id) => menuItem(id));
-    return ids.includes('view.delete') ? [...items, menuItem('view.delete', undefined, true)] : items;
+    return viewItems(pressed ? d.commandsOn(pressed) : d.viewCommands());
   });
 
   /**
@@ -73,12 +81,12 @@ export function createMenus(d: MenuDeps) {
   const viewScreenMenu = computed(() => {
     void d.state.menu; // read for its change alone: Undo's and Redo's availability is then read afresh
     const ids = d.viewCommands();
-    const items: MenuItem[] = [];
-    // arch-exception(command-id-list): the menu's items, in order and in groups ([UI-24]): which commands to show, not behaviour keyed by id
-    for (const group of [['view.edit', 'view.quickFilter'], ['edit.undo', 'edit.redo'], ['view.reset', 'view.unpin'], ['view.delete']] as const) {
-      items.push(...group.filter((id) => ids.includes(id)).map((id, i) => menuItem(id, undefined, items.length > 0 && i === 0)));
-    }
-    return items;
+    const view = viewItems(ids);
+    const offered = (group: readonly BareCommandId[]) => group.filter((id) => ids.includes(id)).map((id) => menuItem(id));
+    // arch-exception(command-id-list): the menu's own items, in order ([UI-24]): which commands to show, not behaviour keyed by id
+    const head = [...view.filter((i) => i.id === 'view.edit'), ...offered(['view.quickFilter'])];
+    // arch-exception(command-id-list): as above
+    return after(after(head, offered(['edit.undo', 'edit.redo'])), view.filter((i) => i.id !== 'view.edit'));
   });
 
   /** [UI-84] A task's screen's "⋯" on the phone: New subtask, Move to… (a task or a view, [CMD-11]) and Delete task. */

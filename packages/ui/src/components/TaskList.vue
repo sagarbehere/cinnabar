@@ -532,9 +532,13 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
 
 /* [UI-68] Level with the text's line, above the summary line. */
 .entry > .entry-gutter,
-.entry > .entry-circle,
 .entry > .entry-hint {
-  margin-top: calc((var(--row-h) - 18px) / 2);
+  margin-top: calc((var(--row-h) - 18px) / 2); /* the hint's line */
+}
+
+/* A row's checkbox, centred in a row's `--row-box` cell as TaskRow's is (review F4 of 2e42b08). */
+.entry > .entry-circle {
+  margin: calc((var(--row-h) - var(--check-size)) / 2) calc((var(--row-box) - var(--check-size)) / 2) 0;
 }
 
 .entry-hint {
