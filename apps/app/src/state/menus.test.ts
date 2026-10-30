@@ -108,6 +108,23 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     expect(store.contextMenu.value.map((i) => i.label)).toContain('Move up among siblings');
     expect(store.contextMenu.value.map((i) => i.label)).toContain('Move down among siblings');
   });
+
+  it('[UI-24] [CMD-15] a view’s screen’s “⋯”: Edit view… and Quick filter, Undo and Redo while there is something to undo or redo, then the view’s other commands', async () => {
+    const { store, ids } = await inboxWith(['Plan trip'], phone);
+    await store.run('view.jump.1'); // Inbox, built in
+    const opened = () => (store.menuShown('list', true), shown(store.viewScreenMenu.value));
+    const closed = () => store.menuShown('list', false);
+    expect(opened()).toEqual([['Edit view…', null, false], ['Quick filter', 'F', false], ['Reset view to default', null, true], ['Unpin from sidebar', null, false], ['Delete view', null, true]]);
+    closed();
+    await store.run('task.toggleComplete', undefined, store.on(ids));
+    expect(opened().map(([label, , separator]) => [label, separator])).toEqual([ // the undo history isn't watched: worked out as the menu opens
+      ['Edit view…', false], ['Quick filter', false], ['Undo', true], ['Reset view to default', true], ['Unpin from sidebar', false], ['Delete view', true],
+    ]);
+    closed();
+    await store.run('edit.undo');
+    expect(opened().map(([label]) => label)).toEqual(['Edit view…', 'Quick filter', 'Redo', 'Reset view to default', 'Unpin from sidebar', 'Delete view']);
+    expect(store.state.menu).toBe('list'); // Back closes it first (`phone-history.ts`)
+  });
 });
 
 

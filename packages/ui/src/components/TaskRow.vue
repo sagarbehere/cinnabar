@@ -42,6 +42,8 @@ const props = defineProps<{
   badge?: string | undefined;
   /** [UI-17], [UI-42] The task no longer matches the view and is about to leave it. */
   linger?: { destination: string; startedAt: number | null; durationMs: number } | undefined;
+  /** [UI-24] The phone's arrangement: its tag chips are text, not links (D79). */
+  phone?: boolean | undefined;
 }>();
 const emit = defineEmits<{
   select: [event: MouseEvent];
@@ -114,7 +116,7 @@ usePressOutside(() => props.editing && !!props.quick, (el) => !!editor.value?.co
       <DisclosureChevron v-if="hasChildren" :expanded="expanded" :label="expanded ? 'Collapse' : 'Expand'" :row="id" />
     </span>
     <span v-if="parentTitle" class="sub-hint cell" :title="`Subtask of ${parentTitle}`" aria-hidden="true">↳</span>
-    <span class="cell"><Checkbox :status="status" :label="`Complete ${title ?? 'task'}`" :row="id" guard /></span>
+    <span class="box cell"><Checkbox :status="status" :label="`Complete ${title ?? 'task'}`" :row="id" guard /></span>
     <!-- [UI-56] The title and what follows it; in a narrow list the chips wrap under the title. -->
     <span class="body">
       <!-- Clicks inside the editor edit text; they don't select, open or drag the row. -->
@@ -132,7 +134,7 @@ usePressOutside(() => props.editing && !!props.quick, (el) => !!editor.value?.co
       <span v-if="badge" class="badge cell">{{ badge }}</span>
       <span v-if="linger" class="destination cell">→ {{ linger.destination }}</span>
       <span v-if="!editing" class="spacer" />
-      <span v-if="chips.length && !editing" class="chips cell"><Chip v-for="(c, i) in chips" :key="i" :chip="c" /></span>
+      <span v-if="chips.length && !editing" class="chips cell"><Chip v-for="(c, i) in chips" :key="i" :chip="c" :plain="phone" /></span>
     </span>
     <span v-if="linger" class="cell"><LingerRing :running="linger.startedAt !== null" :started-at="linger.startedAt" :duration-ms="linger.durationMs" /></span>
   </div>
@@ -146,7 +148,7 @@ usePressOutside(() => props.editing && !!props.quick, (el) => !!editor.value?.co
 .row {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--row-gap);
   min-height: var(--row-h);
   box-sizing: border-box;
   padding-right: var(--row-pad);
@@ -227,11 +229,46 @@ usePressOutside(() => props.editing && !!props.quick, (el) => !!editor.value?.co
   white-space: nowrap;
 }
 
-.gutter {
-  width: 16px;
+.gutter,
+.box {
   flex-shrink: 0;
-  display: flex;
   justify-content: center;
+}
+
+.gutter {
+  width: var(--row-gutter);
+}
+
+.box {
+  width: var(--row-box);
+}
+
+/*
+ * [UI-32] B-70, D79: on the phone the chevron's and the checkbox's press areas share the row's lead (the tokens widen it
+ * there), each `--press-min` tall: the chevron's from the row's edge to halfway across the gap after its gutter, the
+ * checkbox's from there to the title, so a press reaches one control only. Each reach is `min(--press-min, …)`: none on
+ * the desktop, where `--press-min` is 0. A percentage across is the control's own width.
+ */
+.gutter :deep(.chevron),
+.box :deep(.checkbox) {
+  position: relative;
+}
+
+.gutter :deep(.chevron)::before,
+.box :deep(.checkbox)::before {
+  content: '';
+  position: absolute;
+  inset-block: min(0px, calc((100% - var(--press-min)) / 2));
+}
+
+.gutter :deep(.chevron)::before {
+  left: calc(-1 * min(var(--press-min), var(--row-pad) + (var(--row-gutter) - 100%) / 2));
+  right: calc(-1 * min(var(--press-min), (var(--row-gutter) - 100%) / 2 + var(--row-gap) / 2));
+}
+
+.box :deep(.checkbox)::before {
+  left: calc(-1 * min(var(--press-min), (var(--row-box) - 100%) / 2 + var(--row-gap) / 2));
+  right: calc(-1 * min(var(--press-min), (var(--row-box) - 100%) / 2 + var(--row-gap)));
 }
 
 .cell {

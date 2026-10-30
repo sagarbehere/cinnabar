@@ -35,8 +35,8 @@ defineProps<{
 
 <style scoped>
 .checkbox {
-  width: 18px;
-  height: 18px;
+  width: var(--check-size);
+  height: var(--check-size);
   flex-shrink: 0;
   display: flex;
   align-items: center;

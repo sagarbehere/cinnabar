@@ -1,0 +1,75 @@
+import type { Locator, Page } from '@playwright/test';
+import { expect, test } from './support/fixtures';
+import { palette } from './support/entry';
+import { screenTitle as title, toast, viewEditor } from './support/landmarks';
+import { smallTargets } from './support/phone';
+import { row } from './support/rows';
+
+// [UI-24] D79: a view's screen on the phone: "⋯" holds the header's quick filter and view options, Undo and Redo, and the
+// view's commands (the items are the store's, `menus.test.ts`: this proves the wiring); each row's chevron and checkbox
+// are a finger's press side by side (B-70), and a row's tag is the row's to tap ([UI-66]).
+
+const more = (page: Page) => page.getByRole('button', { name: 'View actions' });
+const menu = (page: Page) => page.getByRole('menu', { name: 'View actions' });
+
+/** Taps `dx` pixels right of a control's box (left of it, when negative), level with its centre: in its press area, off its drawing. */
+async function tapBeside(page: Page, control: Locator, dx: number) {
+  await control.scrollIntoViewIfNeeded();
+  const box = await control.boundingBox();
+  if (!box) throw new Error('the control isn’t drawn');
+  await page.touchscreen.tap(dx < 0 ? box.x + dx : box.x + box.width + dx, box.y + box.height / 2);
+}
+
+test('@phone [UI-24] [UI-87] "⋯" has the view’s menu in place of the header’s buttons; Back closes it, and its items act on the view', async ({ app: page }) => {
+  await expect(title(page)).toHaveText('Today');
+  await expect(page.getByRole('button', { name: 'View options' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Quick filter/ })).toHaveCount(0);
+  await more(page).tap();
+  await expect(menu(page).getByRole('menuitem')).toHaveText([/Edit view…/, /Quick filter/, /Reset view to default/, /Unpin from sidebar/, /Delete view/]); // nothing to undo yet
+  await page.goBack(); // Back closes the menu first
+  await expect(menu(page)).toBeHidden();
+  await expect(title(page)).toHaveText('Today');
+  await more(page).tap();
+  await menu(page).getByRole('menuitem', { name: /Edit view…/ }).tap();
+  await expect(viewEditor(page)).toBeVisible(); // over the list
+  await page.goBack();
+  await expect(viewEditor(page)).toBeHidden();
+  await more(page).tap();
+  await menu(page).getByRole('menuitem', { name: /Quick filter/ }).tap();
+  await expect(page.getByRole('textbox', { name: 'Quick filter' })).toBeVisible();
+});
+
+test('@phone [UI-24] [UI-32] [UI-07] [CMD-15] a tap beside a row’s checkbox completes it, beside its chevron collapses it; then "⋯" has Undo', async ({ app: page }) => {
+  const parent = row(page, 'Evolu spike');
+  await tapBeside(page, parent.getByRole('button', { name: 'Collapse' }), -14);
+  await expect(parent).toHaveAttribute('aria-expanded', 'false');
+  await tapBeside(page, parent.getByRole('button', { name: 'Expand' }), -14);
+  await expect(parent).toHaveAttribute('aria-expanded', 'true');
+  const task = row(page, 'Call electrician');
+  await tapBeside(page, task.getByRole('checkbox'), 12); // between the checkbox and the title
+  await expect(toast(page)).toContainText('Completed “Call electrician about the inverter”'); // [CMD-33] it leaves at once
+  await expect(task).toHaveCount(0);
+  await more(page).tap();
+  await expect(menu(page).getByRole('menuitem', { name: /Redo/ })).toHaveCount(0);
+  await menu(page).getByRole('menuitem', { name: /Undo/ }).tap();
+  await expect(task.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
+  await more(page).tap();
+  await expect(menu(page).getByRole('menuitem', { name: /Redo/ })).toBeVisible();
+});
+
+test('@phone [UI-24] [UI-66] a tap on a row’s tag is the row’s: it selects the row, and the view stays', async ({ app: page }) => {
+  const task = row(page, 'Call electrician');
+  await task.getByText('#calls').tap();
+  await expect(task).toHaveAttribute('aria-selected', 'true');
+  await expect(title(page)).toHaveText('Today');
+  await expect(page.getByRole('textbox', { name: 'Quick filter' })).toBeHidden();
+});
+
+// [UI-32] [UI-94] B-70: the bar's controls and every row's a finger's size, at the smallest text size and the largest.
+for (const size of [13, 24]) test(`@phone [UI-24] [UI-32] [UI-94] a view’s screen’s controls are a finger’s size at ${size}px`, async ({ app: page }) => {
+  await palette(page, 'Text size');
+  await page.keyboard.press(size === 13 ? 'Home' : 'End');
+  await page.keyboard.press('Enter');
+  await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', `${size}px`);
+  expect(await smallTargets(page, { within: '.view-header, [role=tree]', scroll: true })).toEqual({ small: [], unjudged: [] });
+});

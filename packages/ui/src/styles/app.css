@@ -337,7 +337,7 @@ button.button-danger {
 
 /* [UI-32] A small control that keeps its drawing: on the phone a finger's press area is centred on it (`--press-min`; none
    on the desktop), a positioned `::before`. Only where that area reaches over no neighbour's: the task screen's checkbox,
-   not the list's, whose area would cover the row's chevron (B-70). */
+   not the list's, whose area shares the row's lead with its chevron's (`TaskRow.vue`, D79). */
 .press-around {
   position: relative;
 }

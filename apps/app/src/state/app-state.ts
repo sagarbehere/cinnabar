@@ -150,9 +150,9 @@ export function createAppState(o: AppStateStart) {
     phone: o.phone, phoneBase: 'list' as 'views' | 'list',
     /**
      * [UI-87] D67, B-67: the menu open, so Back closes it first: a task's screen's "⋯" (`task`), a row's (`row`), the
-     * sidebar's or the views screen's (`view`), a Trash row's (`trash`); null: none.
+     * sidebar's or the views screen's (`view`), a Trash row's (`trash`), a view's screen's "⋯" (`list`, D79); null: none.
      */
-    menu: null as 'task' | 'row' | 'view' | 'trash' | null,
+    menu: null as 'task' | 'row' | 'view' | 'trash' | 'list' | null,
     /** [UI-83] D77: on the views screen, the view a long-press opened the menu for, without opening it; null: the open view's. */
     menuView: null as string | null,
     /** [UI-93] The question before erasing this device's data, while it's open. */

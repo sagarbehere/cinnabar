@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- On the phone, a view's list has "⋯" at its top right, beside "‹ Views", in place of the quick filter's and view options' buttons: *Edit view…*, *Quick filter*, *Undo* and *Redo* (when there is something to undo or redo), *Reset view to default*, *Unpin from sidebar* and *Delete view*; Back closes it first. Each row's chevron and checkbox are a full finger's press, side by side, at any text size, so the titles start a little further right; a tag on a row is no longer a link on the phone (a tap there is the row's), and the task's screen keeps the tags' links.
 - On the phone, every control on a task's screen is a full finger's press (44px): its checkbox, each field's value, a tag and its +, *Edit fields* and a yes/no box, at any text size; they look as before.
 - On the phone, and on any device after a touch or a pen, no keyboard shortcuts are shown beside menu items, in ⌘K, on dialogs' buttons or in tooltips; pressing a key on a keyboard (not typing in a field, as an on-screen keyboard does) shows them again, so an iPad with a keyboard keeps them. Help's pages always show their keys.
 - On the phone, a long-press on a view on the views screen opens its menu (Edit view…, Reset, Unpin, Delete) without opening the view; a long-press on a task adds Indent and Outdent, and Move up and Move down in a view sorted by hand, to its menu; Back closes any open menu first.

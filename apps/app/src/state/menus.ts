@@ -65,6 +65,22 @@ export function createMenus(d: MenuDeps) {
     return ids.includes('view.delete') ? [...items, menuItem('view.delete', undefined, true)] : items;
   });
 
+  /**
+   * [UI-24] D79: a view's screen's "⋯" on the phone: Edit view…, Quick filter (the desktop header's two buttons), Undo and
+   * Redo, then the view's other commands as the sidebar's menu has them, each where the registry offers it for the open view.
+   * The undo history isn't reactive: reading which menu is open works the items out again as this one opens.
+   */
+  const viewScreenMenu = computed(() => {
+    void d.state.menu; // read for its change alone: Undo's and Redo's availability is then read afresh
+    const ids = d.viewCommands();
+    const items: MenuItem[] = [];
+    // arch-exception(command-id-list): the menu's items, in order and in groups ([UI-24]): which commands to show, not behaviour keyed by id
+    for (const group of [['view.edit', 'view.quickFilter'], ['edit.undo', 'edit.redo'], ['view.reset', 'view.unpin'], ['view.delete']] as const) {
+      items.push(...group.filter((id) => ids.includes(id)).map((id, i) => menuItem(id, undefined, items.length > 0 && i === 0)));
+    }
+    return items;
+  });
+
   /** [UI-84] A task's screen's "⋯" on the phone: New subtask, Move to… (a task or a view, [CMD-11]) and Delete task. */
   const taskScreenMenu = computed(() => [menuItem('task.newSubtask'), menuItem('task.moveTo'), menuItem('task.delete', undefined, true)]);
 
@@ -78,5 +94,5 @@ export function createMenus(d: MenuDeps) {
     if (pressed !== undefined) return d.run(id, undefined, pressed ?? d.now());
   }
 
-  return { contextMenu, viewMenu, runViewMenu, taskScreenMenu, trashCommands };
+  return { contextMenu, viewMenu, runViewMenu, taskScreenMenu, viewScreenMenu, trashCommands };
 }

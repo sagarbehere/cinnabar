@@ -396,6 +396,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
           :dimmed="r.row.item.dimmed"
           :linger="lingerOf(r.row.id)"
           :badge="drag?.newParentId === r.row.id ? 'new parent' : undefined"
+          :phone="phone"
           @select="(e: MouseEvent) => r.row.kind === 'task' && onSelect(r.row.key, e)"
           @rename="(e: Changed<RowEdit>) => saveRowEdit(r.row, e)"
           @cancel-rename="emit('end-rename')"
@@ -524,7 +525,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
 .entry {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--row-gap);
   min-height: var(--row-h);
   padding-right: var(--row-pad);
 }
@@ -560,13 +561,13 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
 }
 
 .entry-gutter {
-  width: 16px;
+  width: var(--row-gutter);
   flex-shrink: 0;
 }
 
 .entry-circle {
-  width: 18px;
-  height: 18px;
+  width: var(--check-size);
+  height: var(--check-size);
   flex-shrink: 0;
   box-sizing: border-box;
   border: 1.5px dashed var(--mute);
@@ -574,7 +575,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
 }
 
 .empty {
-  padding: 24px 38px;
+  padding: 24px var(--row-check);
   color: var(--mute);
 }
 </style>

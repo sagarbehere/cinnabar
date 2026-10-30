@@ -1,13 +1,18 @@
 <script setup lang="ts">
 // [UI-04] View title in the display serif at 38px, a date subtitle, the filter pill, the quick filter ([UI-59]) and view options.
+// [UI-24] On the phone, a bar: "‹ Views" and "⋯", whose menu holds the quick filter and view options (D79).
+import type { BareCommandId } from '@cinnabar/core';
+import type { MenuItem } from '../logic/menu';
 import BarBack from './BarBack.vue';
+import BarMore from './BarMore.vue';
 import CommandButton from './CommandButton.vue';
 import FilterPill from './FilterPill.vue';
 import type { IconName, ViewTone } from '../logic/icons';
 import Icon from './Icon.vue';
 import ScreenHeader from './ScreenHeader.vue';
 
-defineProps<{
+// `menuOpen` defaults to undefined, not false (Vue's reading of an omitted boolean): left out, the menu keeps its own state (B-69)
+withDefaults(defineProps<{
   title: string; icon: IconName; tone?: ViewTone | undefined; filled?: boolean | undefined; subtitle: string; filterSummary: string;
   /** [UI-49] How many tasks are selected (shown from two up, as a button that opens the pane). */
   selected?: number | undefined;
@@ -15,13 +20,21 @@ defineProps<{
   quickOn?: boolean | undefined;
   /** [UI-24] On the phone: "‹ Views" at the top left, back to the views screen (ADR 172). */
   back?: boolean | undefined;
-}>();
+  /** [UI-24] On the phone, the "⋯" menu's items (D79), in place of the quick filter's and view options' buttons. */
+  menu?: readonly MenuItem[] | undefined;
+  /** [UI-87] Whether the store holds the "⋯" menu open (D67): Back closes it. */
+  menuOpen?: boolean | undefined;
+}>(), { tone: undefined, filled: false, selected: undefined, quickOn: false, back: false, menu: undefined, menuOpen: undefined });
+const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }>();
 // [UI-61] Each button runs the command its tooltip names (ADR 101): View options is view.edit, which has no key (Q13).
 </script>
 
 <template>
   <div class="view-header">
-  <BarBack v-if="back" command="view.showViews" class="back">‹ Views</BarBack>
+  <div v-if="back" class="bar">
+    <BarBack command="view.showViews">‹ Views</BarBack>
+    <BarMore v-if="menu" label="View actions" :items="menu" :open="menuOpen" @toggled="(o) => emit('menu', o)" @command="(id) => emit('command', id)" />
+  </div>
   <ScreenHeader :title="title" :icon="icon" :tone="tone" :filled="filled">
     <template #subtitle>
       {{ subtitle }}<template v-if="(selected ?? 0) > 1"> · <CommandButton command="detail.open" label="Open details" class="text-button selected">{{ selected }} selected</CommandButton></template>
@@ -29,10 +42,12 @@ defineProps<{
     <!-- When the list is narrow, these wrap onto their own line under the title ([UI-04]). -->
     <template #actions>
       <FilterPill :summary="filterSummary" />
-      <CommandButton command="view.quickFilter" icon class="options bare-button" :class="{ on: quickOn }" :aria-pressed="quickOn ? 'true' : 'false'">
-        <Icon name="list-filter" :size="17" />
-      </CommandButton>
-      <CommandButton command="view.edit" label="View options" icon class="options bare-button"><Icon name="options" :size="17" /></CommandButton>
+      <template v-if="!(back && menu)">
+        <CommandButton command="view.quickFilter" icon class="options bare-button" :class="{ on: quickOn }" :aria-pressed="quickOn ? 'true' : 'false'">
+          <Icon name="list-filter" :size="17" />
+        </CommandButton>
+        <CommandButton command="view.edit" label="View options" icon class="options bare-button"><Icon name="options" :size="17" /></CommandButton>
+      </template>
     </template>
   </ScreenHeader>
   </div>
@@ -43,8 +58,9 @@ defineProps<{
   display: contents; /* the header's parts stay the list column's own */
 }
 
-.back {
-  align-self: flex-start;
+.bar {
+  display: flex;
+  justify-content: space-between;
 }
 
 .options {

@@ -51,7 +51,11 @@
   --title-scale: calc(var(--title-size) / 15);
   --row-h: round(38px * var(--title-scale), 1px);
   --row-pad: 12px; /* a task row's padding on either side, before its indent */
-  --row-check: 38px; /* where a top-level row's checkbox starts: --row-pad, the chevron's 16px gutter and the row's 10px gap (the drop line starts there) */
+  --row-gap: 10px; /* the gap between a task row's cells: its chevron's, its checkbox's, its title */
+  --row-gutter: 16px; /* a task row's chevron's cell */
+  --row-box: 18px; /* a task row's checkbox's cell, the checkbox centred in it */
+  --check-size: 18px; /* a task's checkbox */
+  --row-check: calc(var(--row-pad) + var(--row-gutter) + var(--row-gap) + (var(--row-box) - var(--check-size)) / 2); /* where a top-level row's checkbox starts (the drop line and a group's heading start there) */
   --control-h: 36px; /* a plain button (R-157, Q78) */
   --control-h-small: 30px; /* a button in a dense row: the Trash's, Settings → Properties' */
   --control-h-dialog: 32px; /* a dialog's button, its key beside its label (R-220) */
@@ -65,6 +69,11 @@
   --hit-min: 44px; /* [UI-32] the least a finger presses, on the phone: a control's press area, if not its drawing */
   --row-h-phone: max(round(46px * var(--title-scale), 1px), var(--hit-min)); /* [UI-24] a row on the phone; [UI-32] never under a finger's press (R-259) */
   --indent-phone: round(16px * var(--title-scale), 1px); /* [UI-24] a level on the phone: depth 8 at the desktop's 28px would take 224px of a 390px screen (ADR 172) */
+
+  /* [UI-24] [UI-32] B-70, D79: a row's lead on the phone, so its chevron's press area (--row-pad, the gutter, half the gap: 45px)
+     and its checkbox's (half the gap, the cell, the gap: 45px) are each over --hit-min, neither over the other */
+  --row-gutter-phone: 28px;
+  --row-box-phone: 30px;
   --field-text-min: 16px; /* [UI-32] a field's text on the phone, at least: below it iOS zooms in when the field takes the focus */
   --phone-max-width: 600px; /* ADR 172 decision 1: narrower than this is the phone's arrangement */
   --phone-max-height: 500px; /* …and shorter than this with a coarse pointer: a phone turned sideways */
@@ -165,6 +174,8 @@
 [data-arrangement='phone'] {
   --row-h: var(--row-h-phone);
   --indent: var(--indent-phone);
+  --row-gutter: var(--row-gutter-phone);
+  --row-box: var(--row-box-phone);
   --text-screen-title: var(--type-10);
 
   /* [UI-88] [UI-32] buttons and fields under a finger */

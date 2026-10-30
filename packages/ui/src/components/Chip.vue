@@ -3,16 +3,21 @@ import { chipTitle, type Chip } from '../logic/format';
 import { useCommand } from '../logic/key-hints';
 import Icon from './Icon.vue';
 
-defineProps<{ chip: Chip }>();
+defineProps<{
+  chip: Chip;
+  /** [UI-24] [UI-66] A tag drawn as text, not a link: a row's on the phone, where a tap on it is the row's (D79). */
+  plain?: boolean | undefined;
+}>();
 const { run } = useCommand(); // [UI-66] ADR 164: a tag chip runs tag.show itself
 </script>
 
 <template>
   <!-- [UI-10] Open subtasks at all levels: a plain number; the full meaning is in the tooltip and for screen readers. -->
   <span v-if="chip.kind === 'open'" class="count" :title="chip.label"><span aria-hidden="true">{{ chip.text }}</span><span class="visually-hidden">{{ chip.label }}</span></span>
+  <span v-else-if="chip.kind === 'tag' && plain" class="tag">{{ chip.text }}</span>
   <!-- [UI-66] A link to the tag's tasks. The click stops here: it doesn't select the row or open the task. -->
   <button
-    v-else-if="chip.kind === 'tag'" type="button" tabindex="-1" class="tag" :title="chip.label"
+    v-else-if="chip.kind === 'tag'" type="button" tabindex="-1" class="tag text-button" :title="chip.label"
     @click.stop="chip.tag !== undefined && run('tag.show', { args: { tag: chip.tag } })" @dblclick.stop
   >
     {{ chip.text }}
@@ -53,17 +58,12 @@ const { run } = useCommand(); // [UI-66] ADR 164: a tag chip runs tag.show itsel
 }
 
 .tag {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
   font-size: var(--text-chip);
   color: var(--acc);
   white-space: nowrap;
-  cursor: pointer;
 }
 
-.tag:hover {
+button.tag:hover {
   text-decoration: underline;
 }
 

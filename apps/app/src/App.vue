@@ -332,6 +332,8 @@ async function stopDrag(drop: boolean): Promise<void> {
       :filter-summary="store.header.value.summary"
       :selected="store.state.selection.length"
       :quick-on="store.state.quick !== null"
+      :menu="store.state.phone ? store.viewScreenMenu.value : undefined" :menu-open="store.state.menu === 'list'"
+      @command="(id) => store!.run(id)" @menu="(open) => store!.menuShown('list', open)"
     />
     <ViewNotice
       v-if="store.viewNotice.value"
@@ -540,10 +542,10 @@ async function stopDrag(drop: boolean): Promise<void> {
 .new-task {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--row-gap);
   min-height: var(--row-h);
   margin-top: 6px;
-  padding: 0 0 0 38px;
+  padding: 0 0 0 var(--row-check);
   border: 0;
   background: none;
   color: var(--mute);
