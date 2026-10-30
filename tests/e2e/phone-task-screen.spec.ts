@@ -14,8 +14,7 @@ for (const size of [13, 24]) test(`@phone [UI-84] [UI-32] [UI-94] a task’s scr
   // "Send invoice": dates set and not, P1, a yes/no (Urgent), no tags; "Pay property tax": a tag and its +.
   for (const title of ['Send invoice', 'Pay property tax']) {
     await expect(row(page, title).locator('.title')).toHaveCSS('font-size', `${size}px`);
-    await row(page, title).tap();
-    await page.keyboard.press('Space'); // the selected row's pane: its screen
+    await row(page, title).tap(); // [UI-84] a tap opens its screen
     await expect(details.getByRole('textbox', { name: 'Title' })).toHaveValue(title);
     expect(await smallTargets(page, { within: '[aria-label="Task details"]', scroll: true }), title).toEqual({ small: [], unjudged: [] });
     await details.getByRole('button', { name: 'Back' }).tap();

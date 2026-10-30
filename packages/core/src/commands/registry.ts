@@ -59,6 +59,9 @@ export interface UiActions {
   promptNewTask: (kind: 'task' | 'below' | 'subtask') => void | Promise<void>;
   /** [CMD-24] Select every task the view shows. */
   selectAll: () => void | Promise<void>;
+  /** [UI-85] Enter the phone's selection mode, nothing selected; and leave it, emptying the selection. */
+  startSelecting: () => void | Promise<void>;
+  stopSelecting: () => void | Promise<void>;
   /** [UI-59] Open the quick filter for the open view. */
   openQuickFilter: () => void | Promise<void>;
   /** Open the view editor on a view (or a new one), optionally on one tab. */
@@ -162,6 +165,8 @@ export interface CommandContext {
   list?: boolean;
   /** [UI-83] ADR 172: the window is in the phone's arrangement, its screens stacked. */
   phone?: boolean;
+  /** [UI-85] On the phone, the selection mode is on: a tap selects. */
+  selecting?: boolean;
   /** [UI-23] This device syncs: it has a relay ([SYNC-19]). */
   syncing?: boolean;
   /** [UI-78] Sync is paused on this device. */

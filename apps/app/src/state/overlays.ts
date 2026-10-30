@@ -15,6 +15,8 @@ export interface OverlayState {
   entry: unknown;
   detailOpen: boolean;
   helpPane: unknown;
+  selecting: boolean;
+  selection: readonly string[];
 }
 
 export interface Overlay {
@@ -54,6 +56,8 @@ export const OVERLAYS: readonly Overlay[] = [
   { name: 'entry row', isOpen: (s) => !!s.entry, close: (s) => void (s.entry = null), takesTyped: true, field: true },
   { name: 'detail pane', isOpen: (s) => s.detailOpen, close: (s) => void (s.detailOpen = false), takesTyped: false },
   { name: "Help's pane", isOpen: (s) => !!s.helpPane, close: (s) => void (s.helpPane = null), takesTyped: false },
+  // [UI-85] D80: the phone's selection mode, after *More*'s screen (the detail pane's): leaving it empties the selection
+  { name: 'selection mode', isOpen: (s) => s.selecting, close: (s) => ((s.selecting = false), (s.selection = [])), takesTyped: false },
 ];
 
 

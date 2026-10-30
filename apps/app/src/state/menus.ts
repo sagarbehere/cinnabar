@@ -20,7 +20,23 @@ export interface MenuDeps {
   now: () => Target;
   /** Runs a command, queued, on a target (ADR 055). */
   run: (id: BareCommandId, args: undefined, target: Target) => Promise<void>;
+  /** Runs a command and, on success, `after` in the same job (ADR 053). */
+  runThen: (id: BareCommandId, args: undefined, o: { after: () => unknown }, target: Target) => Promise<void>;
+  /** [UI-85] Leaves the phone's selection mode, emptying the selection. */
+  stopSelecting: () => void;
 }
+
+/**
+ * [UI-85] D80: the selection mode's bar, in order: Complete, Move to… and Delete act on the selection and end the mode
+ * as they run, so nothing stays selected that the list no longer shows; More opens the pane for it and keeps the mode.
+ */
+// arch-exception(command-id-list): the bar's items, in order, and which end the mode ([UI-85]): what the bar offers, not behaviour keyed by id
+const SELECTION_BAR: readonly { id: BareCommandId; label?: string; ends: boolean }[] = [
+  { id: 'task.toggleComplete', label: 'Complete', ends: true },
+  { id: 'task.moveTo', ends: true },
+  { id: 'task.delete', label: 'Delete', ends: true },
+  { id: 'detail.open', label: 'More', ends: false },
+];
 
 export function createMenus(d: MenuDeps) {
   /** [UI-50] [UI-57] [UI-63] A menu's item: the command's title, or `label`, and its key. */
@@ -83,10 +99,19 @@ export function createMenus(d: MenuDeps) {
     const view = viewItems(ids);
     const offered = (group: readonly BareCommandId[]) => group.filter((id) => ids.includes(id)).map((id) => menuItem(id));
     // arch-exception(command-id-list): the menu's own items, in order ([UI-24]): which commands to show, not behaviour keyed by id
-    const head = [...view.filter((i) => i.id === 'view.edit'), ...offered(['view.quickFilter'])];
+    const head = [...view.filter((i) => i.id === 'view.edit'), ...offered(['view.quickFilter', 'selection.start'])];
     // arch-exception(command-id-list): as above
     return after(after(head, offered(['edit.undo', 'edit.redo'])), view.filter((i) => i.id !== 'view.edit'));
   });
+
+  /** [UI-85] The selection mode's bar (`SELECTION_BAR`). */
+  const selectionBar = computed(() => SELECTION_BAR.map((a) => menuItem(a.id, a.label)));
+  /** [UI-85] A bar's item, on the selection: ending the mode with it, in the same job, when it is one that does. */
+  function runSelectionBar(id: BareCommandId) {
+    const action = SELECTION_BAR.find((a) => a.id === id);
+    if (!action) return;
+    return action.ends ? d.runThen(id, undefined, { after: d.stopSelecting }, d.now()) : d.run(id, undefined, d.now());
+  }
 
   /** [UI-84] A task's screen's "⋯" on the phone: New subtask, Move to… (a task or a view, [CMD-11]) and Delete task. */
   const taskScreenMenu = computed(() => [menuItem('task.newSubtask'), menuItem('task.moveTo'), menuItem('task.delete', undefined, true)]);
@@ -101,5 +126,5 @@ export function createMenus(d: MenuDeps) {
     if (pressed !== undefined) return d.run(id, undefined, pressed ?? d.now());
   }
 
-  return { contextMenu, viewMenu, runViewMenu, taskScreenMenu, viewScreenMenu, trashCommands };
+  return { contextMenu, viewMenu, runViewMenu, taskScreenMenu, viewScreenMenu, selectionBar, runSelectionBar, trashCommands };
 }

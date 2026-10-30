@@ -45,6 +45,8 @@ const props = withDefaults(defineProps<{
   hideCursor?: boolean | undefined;
   /** [UI-25] The phone's arrangement: the entry is a sheet over the screen, not a row in the list (D75). */
   phone?: boolean | undefined;
+  /** [UI-85] The phone's selection mode: a tap on a row or its checkbox selects (D80). */
+  selecting?: boolean | undefined;
   /** [CMD-27] [UI-52] The entry row: after which row key (null: first), at what indent. */
   entry?: { anchorKey: string | null; depth: number; placeholder: string } | null | undefined;
   /** [CMD-36] What quick entry needs: the properties, existing tags, today and the week start. */
@@ -56,7 +58,7 @@ const props = withDefaults(defineProps<{
   /** [UI-87] B-67: false when its owner (the store's `menu`) has closed the row's menu, as Back does; left out, the menu keeps its own state. */
   menuOpen?: boolean | undefined;
 }>(), {
-  editOwn: undefined, lingerMs: undefined, doubleClickMs: undefined, hideCursor: false, phone: false, entry: undefined, menu: undefined, drag: undefined, menuOpen: undefined,
+  editOwn: undefined, lingerMs: undefined, doubleClickMs: undefined, hideCursor: false, phone: false, selecting: false, entry: undefined, menu: undefined, drag: undefined, menuOpen: undefined,
 });
 const emit = defineEmits<{
   /** A row was clicked: its key, since a parent can appear in several date groups ([FILT-14]). */
@@ -171,6 +173,7 @@ const menuHeld = ref(false);
 const intent = createClickIntent<PointerEvent>({
   timers: windowTimers, waitMs: props.doubleClickMs,
   selection: () => props.selection, editing: () => props.editingId !== null, menuOpen: () => menuHeld.value, taskOf: taskOfKey,
+  phone: () => !!props.phone, selecting: () => !!props.selecting,
   select: (key, mode) => emit('select', key, mode),
   rename: (key) => run('task.rename', { tasks: [key] }),
   openPane: () => run('detail.open', {}),
@@ -335,6 +338,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
       ref="tree"
       role="tree"
       class="tree"
+      :class="{ selecting }"
       tabindex="0"
       :aria-label="label"
       aria-multiselectable="true"
@@ -421,6 +425,11 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
 </template>
 
 <style scoped>
+/* [UI-85] D80: in the selection mode a row's checkbox takes no press: the tap is the row's, which selects. */
+.tree.selecting :deep(.checkbox) {
+  pointer-events: none;
+}
+
 .row-probe {
   position: absolute;
   visibility: hidden;

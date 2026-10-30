@@ -61,8 +61,7 @@ test('@phone [UI-25] [CMD-43] a completion chosen in the sheet goes into the tex
 
 test('@phone [UI-25] [UI-87] New subtask on a task’s screen opens the same sheet; Back closes it, creating nothing', async ({ app: page }) => {
   const details = page.getByRole('complementary', { name: 'Task details' });
-  await row(page, 'Send invoice').tap();
-  await page.keyboard.press('Space');
+  await row(page, 'Send invoice').tap(); // [UI-84] a tap opens its screen
   await details.getByRole('button', { name: 'Task actions' }).tap();
   await page.getByRole('menuitem', { name: /New subtask/ }).tap();
   const sheet = quickAddSheet(page);

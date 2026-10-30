@@ -235,6 +235,8 @@ function recordingUi(): { ui: UiActions; device: DeviceActions; calls: string[] 
     openSettings: (s, focus) => void calls.push(`settings ${s ?? ''}${focus ? ` ${focus}` : ''}`),
     pickSidebarGroup: () => void calls.push('group'),
     selectAll: () => void calls.push('select all'),
+    startSelecting: () => void calls.push('start selecting'),
+    stopSelecting: () => void calls.push('stop selecting'),
     openQuickFilter: () => void calls.push('quick filter'),
     openTrash: () => void calls.push('trash'),
     openHelp: (p) => void calls.push(`help ${p ?? ''}`),

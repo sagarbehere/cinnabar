@@ -1,7 +1,8 @@
 // [UI-55] [UI-69] [UI-18] What a press and a click on a row of the list mean (R-154): select, wait for a possible
 // second click (to narrow a selection, or to open the row editor), or start a drag. The list binds it to its rows'
 // events; a touch long-press is `long-press.ts`'s, which gives way at the same DRAG_START_PX (R-206). Its waits run on
-// injected timers.
+// injected timers. [UI-84] [UI-85] In the phone's arrangement a tap opens the task, or in the selection mode adds it to
+// the selection or takes it out: no wait, no row editor (ADR 173 decisions 1 and 4).
 import { DOUBLE_CLICK_MS, DRAG_START_PX, type Timers } from './timing';
 
 interface Point {
@@ -34,6 +35,9 @@ interface ClickIntentDeps<E> {
   editing: () => boolean;
   /** [UI-50] Whether the right-click menu is open: a press then starts no drag. */
   menuOpen: () => boolean;
+  /** [UI-84] The phone's arrangement, and [UI-85] its selection mode. */
+  phone: () => boolean;
+  selecting: () => boolean;
   /** The task a row shows. */
   taskOf: (key: string) => string;
   select: (key: string, mode: SelectMode) => void;
@@ -144,6 +148,7 @@ export function createClickIntent<E>(d: ClickIntentDeps<E>) {
     release: presses.release,
     click(c: RowClick) {
       if (c.detail > 1) return; // the second click of a double-click: the double-click decides
+      if (d.phone()) return d.selecting() ? d.select(c.key, 'toggle') : d.open(c.key);
       waits.cancelEdit();
       if (wantsEdit(c)) waits.waitToEdit(c.key);
       waits.flushReduce();
@@ -152,6 +157,7 @@ export function createClickIntent<E>(d: ClickIntentDeps<E>) {
       d.select(c.key, c.shift ? 'extend' : c.toggle ? 'toggle' : 'replace');
     },
     doubleClick(key: string) {
+      if (d.phone()) return; // [UI-84] a tap has done it: a quick second tap does nothing more
       waits.cancelEdit();
       if (!waits.narrowing()) return d.open(key);
       waits.cancelReduce();

@@ -3,7 +3,7 @@
 import { LAST_VIEW, writeLocal, type DecodedTask } from '@cinnabar/core';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { extendRange, moveCursor, taskOfKey } from '@cinnabar/ui/logic';
-import { computed, type ComputedRef } from 'vue';
+import { computed, watch, type ComputedRef } from 'vue';
 import type { Runner } from '../runner';
 import type { AppState } from './app-state';
 
@@ -75,6 +75,22 @@ export function createSelection(d: SelectionDeps) {
   /** [CMD-24] Every task the list shows. */
   const selectAll = () => void (state.selection = [...new Set(navigable.value.map(taskOfKey))]);
 
+  /** [UI-85] D80: the phone's selection mode starts with nothing selected, and leaving it empties the selection. */
+  function startSelecting() {
+    state.selecting = true;
+    state.selection = [];
+    state.anchor = null;
+  }
+  function stopSelecting() {
+    state.selecting = false;
+    state.selection = [];
+    state.anchor = null;
+  }
+  // [UI-85] the views screen or the desktop's arrangement ends it (another view does, in `openView`)
+  watch(() => state.phone && state.phoneBase === 'list', (onList) => {
+    if (!onList && state.selecting) stopSelecting();
+  });
+
   /**
    * Opens a view, without the quick filter or a selection. A screen in the list's place is its caller's to close
    * first (a key or the palette through `listFirst`, the sidebar through `openFromSidebar`; ADR 127, R-80).
@@ -83,6 +99,7 @@ export function createSelection(d: SelectionDeps) {
     state.quick = null; // [UI-59] leaving the view clears the quick filter
     state.viewId = id;
     state.phoneBase = 'list'; // [UI-83] on the phone, its list over the views screen
+    state.selecting = false; // [UI-85] another view ends the selection mode
     state.selection = [];
     state.activeId = null;
     state.anchor = null;
@@ -97,5 +114,5 @@ export function createSelection(d: SelectionDeps) {
   const detailTask = computed(() => oneTask(state.selection));
   const selectedRows = computed(() => rowsOf(state.selection));
 
-  return { keyFor, selectNow, openTaskNow, select, openRow, onRowContext, moveSelection, selectAll, openView, oneTask, rowsOf, detailTask, selectedRows };
+  return { keyFor, selectNow, openTaskNow, select, openRow, onRowContext, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, rowsOf, detailTask, selectedRows };
 }

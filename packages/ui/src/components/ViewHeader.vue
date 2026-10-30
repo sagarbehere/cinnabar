@@ -24,7 +24,9 @@ withDefaults(defineProps<{
   menu?: readonly MenuItem[] | undefined;
   /** [UI-87] Whether the store holds the "⋯" menu open (D67): Back closes it. */
   menuOpen?: boolean | undefined;
-}>(), { tone: undefined, filled: false, selected: undefined, quickOn: false, back: false, menu: undefined, menuOpen: undefined });
+  /** [UI-85] The phone's selection mode: *Done* in "⋯"'s place (D80). */
+  selecting?: boolean | undefined;
+}>(), { tone: undefined, filled: false, selected: undefined, quickOn: false, back: false, menu: undefined, menuOpen: undefined, selecting: false });
 const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }>();
 // [UI-61] Each button runs the command its tooltip names (ADR 101): View options is view.edit, which has no key (Q13).
 </script>
@@ -33,11 +35,12 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
   <div class="view-header">
   <div v-if="back" class="bar">
     <BarBack command="view.showViews">‹ Views</BarBack>
-    <BarMore v-if="menu" label="View actions" :items="menu" :open="menuOpen" @toggled="(o) => emit('menu', o)" @command="(id) => emit('command', id)" />
+    <CommandButton v-if="selecting" command="selection.done" label="Done" class="bar-button bare-button">Done</CommandButton>
+    <BarMore v-else-if="menu" label="View actions" :items="menu" :open="menuOpen" @toggled="(o) => emit('menu', o)" @command="(id) => emit('command', id)" />
   </div>
   <ScreenHeader :title="title" :icon="icon" :tone="tone" :filled="filled">
     <template #subtitle>
-      {{ subtitle }}<template v-if="(selected ?? 0) > 1"> · <CommandButton command="detail.open" label="Open details" class="text-button selected">{{ selected }} selected</CommandButton></template>
+      {{ subtitle }}<template v-if="(selected ?? 0) > 1 && !selecting"> · <CommandButton command="detail.open" label="Open details" class="text-button selected">{{ selected }} selected</CommandButton></template>
     </template>
     <!-- When the list is narrow, these wrap onto their own line under the title ([UI-04]). -->
     <template #actions>

@@ -64,6 +64,23 @@ interface AppStateStart {
   phone: boolean;
 }
 
+/** [UI-83] [UI-87] [UI-85] The phone's part of the state: its arrangement, the bottom of its stack, the menu open, the selection mode. */
+function phoneState(phone: boolean) {
+  return {
+    /** [UI-83] ADR 172: the phone's arrangement (the window's size, `arrangement.ts`), and the bottom of its stack: the views screen, or a view's list over it (the app opens on the list). */
+    phone, phoneBase: 'list' as 'views' | 'list',
+    /**
+     * [UI-87] D67, B-67: the menu open, so Back closes it first: a task's screen's "⋯" (`task`), a row's (`row`), the
+     * sidebar's or the views screen's (`view`), a Trash row's (`trash`), a view's screen's "⋯" (`list`, D79); null: none.
+     */
+    menu: null as 'task' | 'row' | 'view' | 'trash' | 'list' | null,
+    /** [UI-83] D77: on the views screen, the view a long-press opened the menu for, without opening it; null: the open view's. */
+    menuView: null as string | null,
+    /** [UI-85] D80: on the phone, the selection mode: a tap on a row selects it, the bar acts on the selection. */
+    selecting: false,
+  };
+}
+
 export function createAppState(o: AppStateStart) {
   return reactive({
     views: [] as View[],
@@ -146,15 +163,7 @@ export function createAppState(o: AppStateStart) {
     update: null as UpdateState | null,
     /** [UI-40] In a browser that can store data: whether it keeps it for good (ADR 148); null in the desktop app. */
     keep: null as KeepState | null,
-    /** [UI-83] ADR 172: the phone's arrangement (the window's size, `arrangement.ts`), and the bottom of its stack: the views screen, or a view's list over it (the app opens on the list). */
-    phone: o.phone, phoneBase: 'list' as 'views' | 'list',
-    /**
-     * [UI-87] D67, B-67: the menu open, so Back closes it first: a task's screen's "⋯" (`task`), a row's (`row`), the
-     * sidebar's or the views screen's (`view`), a Trash row's (`trash`), a view's screen's "⋯" (`list`, D79); null: none.
-     */
-    menu: null as 'task' | 'row' | 'view' | 'trash' | 'list' | null,
-    /** [UI-83] D77: on the views screen, the view a long-press opened the menu for, without opening it; null: the open view's. */
-    menuView: null as string | null,
+    ...phoneState(o.phone),
     /** [UI-93] The question before erasing this device's data, while it's open. */
     eraseAsk: false,
     /** [UI-94] The text size panel, while it's open. */

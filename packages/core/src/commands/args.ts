@@ -53,6 +53,8 @@ export interface CommandArgs {
   'task.setNotes': { notes: string };
   'task.delete': undefined;
   'selection.all': undefined;
+  'selection.start': undefined;
+  'selection.done': undefined;
   'view.editFilter': undefined;
   'view.quickFilter': undefined;
   'view.showViews': undefined;

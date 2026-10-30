@@ -3,7 +3,7 @@ import { expect, test } from './support/fixtures';
 import { palette } from './support/entry';
 import { screenTitle as title, toast, viewEditor } from './support/landmarks';
 import { smallTargets } from './support/phone';
-import { row } from './support/rows';
+import { row, taskPane } from './support/rows';
 
 // [UI-24] D79: a view's screen on the phone: "⋯" holds the header's quick filter and view options, Undo and Redo, and the
 // view's commands (the items are the store's, `menus.test.ts`: this proves the wiring); each row's chevron and checkbox
@@ -25,7 +25,7 @@ test('@phone [UI-24] [UI-87] "⋯" has the view’s menu in place of the header�
   await expect(page.getByRole('button', { name: 'View options' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Quick filter/ })).toHaveCount(0);
   await more(page).tap();
-  await expect(menu(page).getByRole('menuitem')).toHaveText([/Edit view…/, /Quick filter/, /Reset view to default/, /Unpin from sidebar/, /Delete view/]); // nothing to undo yet
+  await expect(menu(page).getByRole('menuitem')).toHaveText([/Edit view…/, /Quick filter/, /^Select$/, /Reset view to default/, /Unpin from sidebar/, /Delete view/]); // nothing to undo yet
   await page.goBack(); // Back closes the menu first
   await expect(menu(page)).toBeHidden();
   await expect(title(page)).toHaveText('Today');
@@ -57,10 +57,10 @@ test('@phone [UI-24] [UI-32] [UI-07] [CMD-15] a tap beside a row’s checkbox co
   await expect(menu(page).getByRole('menuitem', { name: /Redo/ })).toBeVisible();
 });
 
-test('@phone [UI-24] [UI-66] a tap on a row’s tag is the row’s: it selects the row, and the view stays', async ({ app: page }) => {
-  const task = row(page, 'Call electrician');
-  await task.getByText('#calls').tap();
-  await expect(task).toHaveAttribute('aria-selected', 'true');
+test('@phone [UI-24] [UI-66] [UI-84] a tap on a row’s tag is the row’s: it opens the task’s screen, and the view stays', async ({ app: page }) => {
+  await row(page, 'Call electrician').getByText('#calls').tap();
+  await expect(taskPane(page).getByRole('textbox', { name: 'Title' })).toHaveValue(/Call electrician/);
+  await page.goBack();
   await expect(title(page)).toHaveText('Today');
   await expect(page.getByRole('textbox', { name: 'Quick filter' })).toBeHidden();
 });

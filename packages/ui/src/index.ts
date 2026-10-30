@@ -15,6 +15,8 @@ export { default as PickerDialog } from './components/PickerDialog.vue';
 export { default as Sidebar } from './components/Sidebar.vue';
 export { default as TaskList } from './components/TaskList.vue';
 export { default as Toast } from './components/Toast.vue';
+export { default as FloatingAdd } from './components/FloatingAdd.vue';
+export { default as SelectionBar } from './components/SelectionBar.vue';
 export { default as ViewHeader } from './components/ViewHeader.vue';
 export { default as QuickFilterBar } from './components/QuickFilterBar.vue';
 export { default as HelpPane } from './components/HelpPane.vue';

@@ -5,7 +5,7 @@ import { typingOverlayOpen, OVERLAYS } from './overlays';
 /** Nothing open over the list: the Inbox, one task selected. */
 const nothingOpen = (): KeyTurnState => ({
   screen: 'list', editor: null, eraseAsk: false, textSizePanel: false, sync: { dialog: null, addDevice: null, removeAsk: false, relay: null }, ask: null, picker: null, editingId: null, entry: null,
-  detailOpen: false, helpPane: null, quick: null, selection: ['a'], anchor: 'a',
+  detailOpen: false, helpPane: null, quick: null, selecting: false, selection: ['a'], anchor: 'a',
 });
 
 /** How each overlay is open in the state, as the store opens it. A new overlay fails until it has one. */
@@ -23,6 +23,7 @@ const OPENERS: Record<string, (s: KeyTurnState) => void> = {
   'entry row': (s) => void (s.entry = { parent: null }),
   'detail pane': (s) => void (s.detailOpen = true),
   "Help's pane": (s) => void (s.helpPane = 'syntax'),
+  'selection mode': (s) => void (s.selecting = true), // [UI-85]
 };
 
 const opened = (name: string): KeyTurnState => {
@@ -63,7 +64,7 @@ describe('the overlays over the list ([CMD-28], R-146)', () => {
     closeInnermost(s, () => (closed.push('screen'), (s.screen = 'list'))); // as `closeScreen` does
     expect(overlay.isOpen(s)).toBe(false);
     expect(closed).toEqual(overlay.name === 'screen' ? ['screen'] : []); // the screen behind a question or a picker stays
-    expect(s.selection).toEqual(['a']);
+    expect(s.selection).toEqual(overlay.name === 'selection mode' ? [] : ['a']); // [UI-85] leaving the mode empties it
   });
 
 });

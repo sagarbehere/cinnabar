@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { closeInnermost, keyTurn, typesAheadAtPress, type EscState, type KeyTurnState } from './escape';
 
 const closedDialogs = () => ({ editor: null, eraseAsk: false, textSizePanel: false, sync: { dialog: null, addDevice: null, removeAsk: false, relay: null } });
-const open = (): EscState => ({ ...closedDialogs(), screen: 'list', ask: { tasks: 1 }, picker: { kind: 'tags' }, editingId: 'a', entry: { parent: null }, detailOpen: true, helpPane: 'syntax', selection: ['a'], anchor: 'a' });
+const open = (): EscState => ({ ...closedDialogs(), screen: 'list', ask: { tasks: 1 }, picker: { kind: 'tags' }, editingId: 'a', entry: { parent: null }, detailOpen: true, helpPane: 'syntax', selecting: false, selection: ['a'], anchor: 'a' });
 
 describe('what Esc closes ([CMD-28])', () => {
   it('[CMD-28] [UI-74] the innermost thing first, one per Esc: the question, a picker, the row editor, the entry row, the pane, Help’s pane, then the selection and where an extension starts', () => {
@@ -14,7 +14,7 @@ describe('what Esc closes ([CMD-28])', () => {
       closeInnermost(s, () => closed.push('screen'));
       expect(snapshot()).not.toBe(before);
     }
-    expect(s).toEqual({ ...closedDialogs(), screen: 'list', ask: null, picker: null, editingId: null, entry: null, detailOpen: false, helpPane: null, selection: [], anchor: null });
+    expect(s).toEqual({ ...closedDialogs(), screen: 'list', ask: null, picker: null, editingId: null, entry: null, detailOpen: false, helpPane: null, selecting: false, selection: [], anchor: null });
     expect(closed).toEqual([]);
   });
 

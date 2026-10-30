@@ -41,3 +41,8 @@ None new: a swipe and the menus run commands that exist (completing, *Move to…
 ## Revisit if
 
 Daily use on the iPhone shows a gesture firing by accident (a swipe while scrolling), or re-ordering by menu is too slow.
+
+### Amendment, 2026-10-30 (by owner's delegation, D80)
+
+Decisions 1 and 4, as built: a tap is `click-intent.ts`'s in the phone's arrangement (it opens the task, `openRow`; in the mode it adds or takes out, with no wait). The mode is `state.selecting`, entered by `selection.start` (*Select*, in a view's "⋯" and the palette) with nothing selected, left by `selection.done` (*Done*, in "⋯"'s place), Back (the last of `OVERLAYS`, after the pane *More* opens), another view, the views screen or the desktop's arrangement, each emptying the selection. In it a row's checkbox takes no press. The bar (`SelectionBar.vue`, its items `selectionBar` in `menus.ts`) stands in the floating +'s place: "N tasks selected", *Complete*, *Move to…* and *Delete*, which end the mode in their job, and *More*, which keeps it. A menu whose component goes while it is open reports itself closed (`ContextMenu.vue`), so Back never closes a menu nobody can see.
+

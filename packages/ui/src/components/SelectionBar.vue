@@ -1,0 +1,69 @@
+<script setup lang="ts">
+// [UI-85] D80: the phone's selection mode's bar, in the floating +'s place above the home indicator: how many tasks are
+// selected, then the store's items (Complete, Move to…, Delete, More), each a finger's press, none with nothing selected.
+import type { BareCommandId } from '@cinnabar/core';
+import type { MenuItem } from '../logic/menu';
+
+defineProps<{
+  /** How many are selected, in core's words (`selectedTasksText`). */
+  text: string;
+  items: readonly MenuItem[];
+  /** Nothing is selected: the items can't be pressed. */
+  none: boolean;
+}>();
+const emit = defineEmits<{ command: [id: BareCommandId] }>();
+</script>
+
+<template>
+  <div class="selection-bar" role="group" aria-label="Selected tasks">
+    <span class="count" role="status">{{ text }}</span>
+    <span class="actions">
+      <button v-for="item in items" :key="item.id" type="button" class="text-button action" :disabled="none" @click="emit('command', item.id)">{{ item.label }}</button>
+    </span>
+  </div>
+</template>
+
+<style scoped>
+.selection-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: var(--layer-float);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--row-pad);
+  padding: 0 calc(var(--row-pad) + var(--safe-right)) var(--screen-bottom) calc(var(--row-pad) + var(--safe-left));
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.count {
+  padding-top: var(--row-pad);
+  font-size: var(--text-note);
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: var(--row-pad);
+  font-size: var(--text-ui);
+}
+
+.action {
+  min-width: var(--press-min);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.action:disabled {
+  color: var(--mute);
+  cursor: default;
+}
+</style>

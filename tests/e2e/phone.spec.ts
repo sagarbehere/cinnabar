@@ -1,15 +1,15 @@
 import { expect, openApp, test } from './support/fixtures';
 import { smallTargets } from './support/phone';
-import { row } from './support/rows';
+import { row, taskPane } from './support/rows';
 import { screenTitle, settings, sidebar } from './support/landmarks';
 import { openSyncSetup } from './support/sync';
 import { palette } from './support/entry';
 
 // ADR 174: the phone project's smoke test, at an iPhone's size with touch. It grows with the phone's screens ([UI-24]–[UI-27], [UI-83]–[UI-91]).
-test('@phone the app opens at a phone’s size, and a tap reaches a row', async ({ app: page }) => {
+test('@phone [UI-84] the app opens at a phone’s size, and a tap on a row opens its task’s screen', async ({ app: page }) => {
   expect(page.viewportSize()?.width).toBeLessThan(600);
   await row(page, 'Send invoice').tap();
-  await expect(page.locator('.row.selected', { hasText: 'Send invoice' })).toBeVisible();
+  await expect(taskPane(page).getByRole('textbox', { name: 'Title' })).toHaveValue('Send invoice');
 });
 
 // [UI-83] [UI-24] ADR 172: the stack's base. The app opens on the last view's list; "‹ Views" shows the views screen, full
@@ -37,9 +37,8 @@ test('@phone [UI-83] [UI-24] the views screen and a view’s list, one at a time
 // [UI-87] [UI-84] ADR 172 decision 3: Back through the browser's own history, as iOS's edge swipe goes back; a task's
 // screen's "‹" goes the same way. Each case of the count is the store's (`phone-history.test.ts`): this proves the wiring.
 test('@phone [UI-87] [UI-84] the browser’s back closes a task’s screen, then the list for the views screen; “‹” goes back the same way', async ({ app: page }) => {
-  const details = page.getByRole('complementary', { name: 'Task details' });
-  await row(page, 'Send invoice').tap();
-  await page.keyboard.press('Space');
+  const details = taskPane(page);
+  await row(page, 'Send invoice').tap(); // [UI-84] a tap opens its screen
   await details.getByRole('button', { name: 'Back' }).tap();
   await expect(details).toBeHidden();
   await expect(screenTitle(page)).toBeVisible();
@@ -92,8 +91,7 @@ for (const smallest of [false, true]) test(`@phone [UI-32] [UI-94] no field’s 
     small.push(...sizes.filter((s) => s.px < 16).map((s) => `${where}: ${s.el} ${s.px}px`));
     short.push(...sizes.filter((s) => s.tall < 44 - 0.5).map((s) => `${where}: ${s.el} ${s.tall}px tall`));
   };
-  await row(page, 'Send invoice').tap();
-  await page.keyboard.press('Space');
+  await row(page, 'Send invoice').tap(); // [UI-84] a tap opens its screen
   await measure('a task’s screen', 0);
   await page.keyboard.press('Escape');
   for (const [key, where] of [['n', 'the entry row'], ['f', 'the quick filter'], ['Meta+k', 'the palette'], ['/', 'the view editor']] as const) {
@@ -140,9 +138,8 @@ test('@phone [UI-94] [UI-87] at 24px the views screen, a view’s list and a tas
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', '24px');
   expect(await fits(), 'the list').toBe(true);
-  await row(page, 'Send invoice').tap();
-  await page.keyboard.press('Space');
-  await expect(page.getByRole('complementary', { name: 'Task details' })).toBeVisible();
+  await row(page, 'Send invoice').tap(); // [UI-84] a tap opens its screen
+  await expect(taskPane(page)).toBeVisible();
   expect(await fits(), 'a task’s screen').toBe(true);
   await page.goBack();
   await page.getByRole('button', { name: /Views/ }).first().tap();

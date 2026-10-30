@@ -29,6 +29,21 @@ const emit = defineEmits<{
 }>();
 const menuOpened = useMenuKeys();
 
+/**
+ * Whether it is open, as last reported: a menu that goes while open (its trigger replaced as an item runs, its screen
+ * gone) reports itself closed, so its owner never counts a menu nobody can see or close (D80: *Select* swaps "⋯" for
+ * *Done* before Reka reports the close).
+ */
+let shownOpen = false;
+function toggled(open: boolean) {
+  shownOpen = open;
+  menuOpened(open);
+  emit('toggled', open);
+}
+onBeforeUnmount(() => {
+  if (shownOpen) toggled(false);
+});
+
 /** [UI-50] R-206: a long-press is a right-click, sent before any menu opens, so the caller selects the row pressed first. */
 const press = longPressAsRightClick(windowTimers, sendRightClick);
 onBeforeUnmount(press.dispose);
@@ -50,7 +65,7 @@ const ClosedWhenEmpty = defineComponent(() => {
 
 <template>
   <!-- Reka's own long-press never fires (NEVER_MS): ours sends the right-click instead (R-206). -->
-  <ContextMenuRoot :press-open-delay="NEVER_MS" @update:open="(o: boolean) => (menuOpened(o), emit('toggled', o))">
+  <ContextMenuRoot :press-open-delay="NEVER_MS" @update:open="toggled">
     <ClosedWhenEmpty />
     <ContextMenuTrigger
       as-child

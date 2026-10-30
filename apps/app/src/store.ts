@@ -139,7 +139,7 @@ export async function createAppStore(o: AppOptions) {
   const { lingerIfElsewhere, lingerIfLeft, stopAll: stopCountdowns, lingers, matchedInView, syncLingerTimers } = createLingering({
     state, core, schema, view, registry, shownFilter, loadOutline, sidebarViews, showToast: (m) => toasts.show(m), post, textFocused: o.textFocused, lingerMs, onRefresh,
   });
-  const { keyFor, selectNow, openTaskNow, select, openRow, onRowContext, moveSelection, selectAll, openView, oneTask, rowsOf, detailTask, selectedRows } = createSelection({
+  const { keyFor, selectNow, openTaskNow, select, openRow, onRowContext, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, rowsOf, detailTask, selectedRows } = createSelection({
     state, navigable, post, localState: o.localState, loadOutline, stopCountdowns,
   });
   // [UI-51] [CMD-50] (`state/panes.ts`)
@@ -164,8 +164,8 @@ export async function createAppStore(o: AppOptions) {
   });
   const { sidebar, viewNotice, countText, header } = createChrome({ state, core, schema, view, sidebarViews, jumpKey, viewCommands }); // [UI-04] [VIEW-17]
   /** [UI-50] [UI-57] [UI-63] The right-click menus (`state/menus.ts`); the sidebar's acts on the open view, nothing selected, or on the phone the view pressed (D77). */
-  const { contextMenu, viewMenu, runViewMenu, taskScreenMenu, viewScreenMenu, trashCommands } = createMenus({
-    state, titleOf, keyOf, viewCommands, commandsOn, now, run,
+  const { contextMenu, viewMenu, runViewMenu, taskScreenMenu, viewScreenMenu, selectionBar, runSelectionBar, trashCommands } = createMenus({
+    state, titleOf, keyOf, viewCommands, commandsOn, now, run, runThen, stopSelecting,
   });
   // [UI-20] [UI-21] [UI-67] (`state/editor.ts`)
   const { leaveEditor, openFromSidebar, onViewContext, editorLeave, openViewEditor, saveView, chipOptions, editorSession, ui: editorUi } = createEditor({
@@ -213,7 +213,7 @@ export async function createAppStore(o: AppOptions) {
     moveSelection: (delta, extend) => (state.screen === 'trash' ? moveInTrash(delta) : state.screen === 'settings' ? settings.cursors[state.settings.section]?.(delta) : moveSelection(delta, extend)),
     // [CMD-24] [CMD-28] Esc: the innermost thing open, else the selection (escape.ts)
     closeDetail: () => closeInnermost(state, closeScreen),
-    selectAll,
+    selectAll, startSelecting, stopSelecting, // [CMD-24] [UI-85]
     openQuickFilter,
     setExpanded: (expanded) => (t.active ? setExpanded(taskOfKey(t.active), expanded) : undefined),
     startRename: () => rowEditor.startRename(t.selection[0] ?? null), // [UI-69]
@@ -247,7 +247,7 @@ export async function createAppStore(o: AppOptions) {
 
   return {
     state: readonly(state), core, schema: computed(() => schema.value), listRows, rowData, sidebar, header, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, shownScreen(state, paneShown), keys, () => context(now())), shown: computed(() => shownScreen(state, paneShown)), idle, rowsInView, select, openRow,
-    pickerProps, contextMenu, onRowContext, viewMenu, runViewMenu, taskScreenMenu, viewScreenMenu, menuShown, onViewContext, weekStart: weekStartNow, quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
+    pickerProps, contextMenu, onRowContext, viewMenu, runViewMenu, taskScreenMenu, viewScreenMenu, selectionBar, runSelectionBar, menuShown, onViewContext, weekStart: weekStartNow, quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
     showProblem, cursorShown: (on: boolean) => void (state.showCursor = on), endRename: rowEditor.endRename, closePicker: () => void (state.picker = null), editorSession, editOwn: rowEditor.editOwn, answerAsk, viewNotice, openFromSidebar, editorLeave, saveView, trashRows, trashCommands, trashActions,
     // R-160: what only tests read, apart (signature store-testing-in-product): the open view, the click guard, the editor opened as a job.

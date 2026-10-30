@@ -119,8 +119,7 @@ test('@phone [UI-88] a sheet and a toast sit on the on-screen keyboard; the app,
 });
 
 test('@phone [UI-88] a picker that stays open after a pick hosts its toasts: each pick’s Undo is in the sheet, a finger’s press, and works (review F2 of bc3b71d)', async ({ app: page }) => {
-  await row(page, 'Send invoice').tap();
-  await page.keyboard.press('Space'); // the task's screen
+  await row(page, 'Send invoice').tap(); // [UI-84] a tap opens its screen
   const details = page.getByRole('complementary', { name: 'Task details' });
   await details.getByRole('button', { name: 'Add tags' }).tap(); // it has none
   const sheet = page.getByRole('dialog');

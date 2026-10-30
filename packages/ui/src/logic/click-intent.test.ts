@@ -8,9 +8,10 @@ import { DOUBLE_CLICK_MS, DRAG_START_PX } from './timing';
 function list(selection: string[] = []) {
   const timers = fakeTimers();
   const calls: string[] = [];
-  const state = { selection, editing: false, menuOpen: false };
+  const state = { selection, editing: false, menuOpen: false, phone: false, selecting: false };
   const intent = createClickIntent<string>({
     timers, selection: () => state.selection, editing: () => state.editing, menuOpen: () => state.menuOpen, taskOf: (key) => key,
+    phone: () => state.phone, selecting: () => state.selecting,
     select: (key, mode) => calls.push(`select ${key} ${mode}`),
     rename: (key) => calls.push(`rename ${key}`),
     openPane: () => calls.push('pane'),
@@ -134,5 +135,27 @@ describe('a press on a row (R-154)', () => {
     expect(intent.press('b', at)).toBe(true); // once it has closed, a press may drag again
     expect(intent.move({ x: at.x, y: at.y + 3 * DRAG_START_PX }, 'after')).toBe(true);
     expect(calls).toEqual(['drag b after']);
+  });
+});
+
+describe('a tap on a row on the phone (ADR 173 decisions 1 and 4, D80)', () => {
+  it('[UI-84] a tap opens the task at once, on its title too, with no wait and no row editor; a quick second tap does nothing more', () => {
+    const { intent, timers, calls, state } = list(['a']);
+    state.phone = true;
+    intent.click(click('a', { onTitle: true }));
+    intent.click(click('a', { detail: 2 }));
+    intent.doubleClick('a');
+    timers.advance(DOUBLE_CLICK_MS);
+    expect(calls).toEqual(['open a']);
+  });
+
+  it('[UI-85] in the selection mode a tap adds the task to the selection or takes it out, one of several included, with no wait', () => {
+    const { intent, timers, calls, state } = list(['a', 'b']);
+    state.phone = true;
+    state.selecting = true;
+    intent.click(click('a'));
+    intent.click(click('c'));
+    timers.advance(DOUBLE_CLICK_MS);
+    expect(calls).toEqual(['select a toggle', 'select c toggle']);
   });
 });

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import {
-  AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, FatalMessage, WorkingDialog, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, helpKeysFor, KEY_GLYPHS, KEY_NOTATION, KEY_OF, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, SyncDialog, TaskList, TextSizePanel, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
+  AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, FatalMessage, WorkingDialog, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, helpKeysFor, KEY_GLYPHS, KEY_NOTATION, KEY_OF, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, SelectionBar, ShortcutsHelp, Sidebar, FloatingAdd, SyncDialog, TaskList, TextSizePanel, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
   bindKeys, browserCamera, browserTextSizeHost, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, holdScope, holdWhileShown, inTaskList, isTextField, keepsKeys, KEY_SCOPES, keyString, provideToastHost, registryKeys, RUN_COMMAND, startTextSize, startTheme, typedCharacter, TYPE_AHEAD_WAIT_MS,
 } from '@cinnabar/ui';
-import { BANNER_TEXT, busyShown, deviceLabel, DRAG_KEYS, FATAL_RELOADS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, keyPlatform, platformName, REMOVE_SYNC_QUESTION, UPDATE_READY } from '@cinnabar/core';
+import { BANNER_TEXT, busyShown, deviceLabel, DRAG_KEYS, FATAL_RELOADS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, keyPlatform, platformName, REMOVE_SYNC_QUESTION, selectedTasksText, UPDATE_READY } from '@cinnabar/core';
 import { FAULT_LOG } from './fault-log';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
@@ -332,7 +332,7 @@ async function stopDrag(drop: boolean): Promise<void> {
       :filter-summary="store.header.value.summary"
       :selected="store.state.selection.length"
       :quick-on="store.state.quick !== null"
-      :menu="store.state.phone ? store.viewScreenMenu.value : undefined" :menu-open="store.state.menu === 'list'"
+      :menu="store.state.phone ? store.viewScreenMenu.value : undefined" :menu-open="store.state.menu === 'list'" :selecting="store.state.selecting"
       @command="(id) => store!.run(id)" @menu="(open) => store!.menuShown('list', open)"
     />
     <ViewNotice
@@ -373,6 +373,7 @@ async function stopDrag(drop: boolean): Promise<void> {
       :hide-cursor="!store.state.showCursor"
       @pointer="store.cursorShown(false)"
       :phone="store.state.phone"
+      :selecting="store.state.selecting"
       :entry="store.entryRow.value"
       :quick="store.quickEntry.value"
       @entry-submit="(title, values) => store!.entry.submit(title, values)"
@@ -388,7 +389,12 @@ async function stopDrag(drop: boolean): Promise<void> {
         <!-- the desktop's; the phone has its floating + (review F3 of 6f2a6ff) -->
         <CommandButton v-if="!store.state.phone" v-slot="{ label }" command="task.new" class="new-task"><Icon name="plus" :size="16" />{{ label }}</CommandButton>
         <!-- [UI-25] [UI-24] the phone's floating +: the quick-add sheet -->
-        <CommandButton v-if="store.state.phone" command="task.new" icon class="float-add"><Icon name="plus" :size="24" :stroke="2" /></CommandButton>
+        <FloatingAdd v-if="store.state.phone && !store.state.selecting" />
+        <!-- [UI-85] the selection mode's bar, in its place -->
+        <SelectionBar
+          v-if="store.state.selecting" :text="selectedTasksText(store.state.selection.length)" :items="store.selectionBar.value" :none="store.state.selection.length === 0"
+          @command="(id) => store!.runSelectionBar(id)"
+        />
         <!-- [UI-23] ADR 139 decision 5: while the account holds no tasks and this device doesn't sync. -->
         <JoinHint v-if="!store.state.sync.holdsTasks && !store.state.sync.relay" />
       </template>
@@ -518,25 +524,6 @@ async function stopDrag(drop: boolean): Promise<void> {
   background: var(--red);
   color: var(--bg);
   font-size: var(--text-note);
-}
-
-/* [UI-25] At the bottom right, above the home indicator and the keyboard (`--screen-bottom`, [UI-88]) */
-.float-add {
-  position: fixed;
-  right: calc(var(--fab-gap) + var(--safe-right));
-  bottom: calc(var(--fab-gap) + var(--screen-bottom));
-  z-index: var(--layer-float);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--fab-size);
-  height: var(--fab-size);
-  border: 0;
-  border-radius: 50%;
-  background: var(--acc);
-  color: var(--pane);
-  box-shadow: var(--shadow-callout);
-  cursor: pointer;
 }
 
 .new-task {

@@ -34,6 +34,9 @@ export function addTreeKeys(add: Add): void {
 /** [CMD-24] [UI-59] Select all, the view's filter, the quick filter. */
 export function addListCommands(add: Add): void {
   add(onlyWhen(hasList, uiCommand('selection.all', 'Select all', [{ keys: 'Mod+A', when: notEditing }], (ctx) => ui(ctx).selectAll()))); // not offered without a list
+  // [UI-85] ADR 173 decision 4: the phone's selection mode, entered from a view's "⋯" or the palette; Done (or Back) leaves it
+  add(onlyWhen((ctx) => ctx.phone === true && hasList(ctx) && ctx.selecting !== true, stays(uiCommand('selection.start', 'Select', undefined, (ctx) => ui(ctx).startSelecting()))));
+  add(onlyWhen((ctx) => ctx.selecting === true, stays(uiCommand('selection.done', 'Done selecting', undefined, (ctx) => ui(ctx).stopSelecting()))));
 
   add(viewCommand({ id: 'view.editFilter', title: 'Edit view filter', keys: [{ keys: '/', when: notEditing }], run: (ctx) => ui(ctx).openViewEditor(ctx.view.id, 'text') })); // its pinned view (ADR 055), as `view.edit`
   add(viewCommand({ id: 'view.quickFilter', title: 'Quick filter', keys: [{ keys: 'F', when: notEditing }], run: (ctx) => ui(ctx).openQuickFilter() })); // [UI-59]
