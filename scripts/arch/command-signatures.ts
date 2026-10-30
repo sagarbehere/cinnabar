@@ -22,11 +22,47 @@ const COMMAND_ID_LIST = new RegExp([
   `(?<![\\w)\\]])\\[\\s*(['"])${COMMAND_ID}[A-Za-z][\\w.]*\\3(?:\\s+as\\s+const)?\\s*\\]`,
 ].join('|'));
 
-/** Whether a `command-id-list` match is a hit: not a list `offeredOf` is given (B-36). */
+/**
+ * Whether a `command-id-list` match is a hit: what the line holds once the `order` of each `offeredOf(available, order)`
+ * call is taken out (B-36). Only that argument is let through, and only when `available` is the registry's answer (`ids`,
+ * `d.commandsOn(d.now())`), holding no list and no quoted id: the rest of the line is checked as any line is.
+ */
 function notOfferedOf(lines: readonly string[], i: number): boolean {
-  const line = lines[i] as string;
-  const at = line.search(/\bofferedOf\(/);
-  return at < 0 || COMMAND_ID_LIST.test(line.slice(0, at));
+  return COMMAND_ID_LIST.test(withoutOfferedOrders(lines[i] as string));
+}
+
+/** `line` with each `offeredOf(available, order)` call's `order` taken out, when `available` holds no list or quoted text. */
+function withoutOfferedOrders(line: string): string {
+  const call = /\bofferedOf\(/g;
+  let out = '';
+  let from = 0;
+  for (let m = call.exec(line); m; m = call.exec(line)) {
+    const args = callArguments(line, m.index + m[0].length);
+    if (!args || /['"`[]/.test(args.first)) continue; // `available` holds no list and no id: the registry's answer
+    out += line.slice(from, args.orderStart);
+    from = args.end;
+    call.lastIndex = args.end;
+  }
+  return out + line.slice(from);
+}
+
+/** The call's first argument and where its second starts and the call ends, from just after its `(`; null when it doesn't close on the line. */
+function callArguments(line: string, start: number): { first: string; orderStart: number; end: number } | null {
+  let depth = 0;
+  let comma = -1;
+  let quote: string | null = null;
+  for (let k = start; k < line.length; k++) {
+    const ch = line[k] as string;
+    if (quote) {
+      if (ch === quote) quote = null;
+    } else if (ch === "'" || ch === '"' || ch === '`') quote = ch;
+    else if ('([{'.includes(ch)) depth++;
+    else if (')]}'.includes(ch)) {
+      if (depth === 0) return comma < 0 ? null : { first: line.slice(start, comma), orderStart: comma + 1, end: k };
+      depth--;
+    } else if (ch === ',' && depth === 0 && comma < 0) comma = k;
+  }
+  return null;
 }
 
 export const COMMAND_SIGNATURES: Signature[] = [

@@ -64,8 +64,7 @@ export function createMenus(d: MenuDeps) {
 
   /** [UI-57] A view's commands among `ids` after Edit view…, in the menus' order: Reset, Unpin, then Delete after a separator. The sidebar's menu and a view's screen's "⋯" (D79). */
   function viewChanges(ids: readonly CommandId[]): MenuItem[] {
-    const items = offeredOf(ids, ['view.reset', 'view.unpin']).map((id) => menuItem(id));
-    return ids.includes('view.delete') ? [...items, menuItem('view.delete', undefined, true)] : items;
+    return [...offeredOf(ids, ['view.reset', 'view.unpin']).map((id) => menuItem(id)), ...offeredOf(ids, ['view.delete']).map((id) => menuItem(id, undefined, true))];
   }
 
   /** A group of a menu's items, set apart from those before it by a separator (when there are any). */

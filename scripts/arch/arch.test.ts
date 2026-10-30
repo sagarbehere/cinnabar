@@ -616,14 +616,20 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/core/src/view-chips.ts', "if (id === 'view.edit') return;", sig).hits).toHaveLength(1); // core outside the registry too
     // B-36: a surface's commands to show, filtered by the registry's availability through `offeredOf`, pass; another list on the line, or another call, doesn't.
     const offered = [
-      "return offeredOf(ids, ['task.indent', 'task.outdent']).map((id) => menuItem(id));",
+      "return offeredOf(d.commandsOn(d.now()), ['task.indent', 'task.outdent']).map((id) => menuItem(id));",
       "const ids = offeredOf(available, b.state === 'gone' ? ['view.delete'] : ['view.restoreTask', 'view.unpin']);",
       "const head = offeredOf(ids, ['view.quickFilter' as const, 'selection.start']);",
       "if (['task.new', 'task.delete'].includes(id)) return offeredOf(ids, ['view.edit']);",
       "return offered(ids, ['view.edit', 'view.reset']);",
       "const x = ['view.edit', 'view.reset'].filter((id) => ids.includes(id));",
+      // review F1 of af9a08f: only the order is let through, and only after the registry's answer; the rest of the line is checked
+      "if (offeredOf([id], ['task.delete', 'trash.purge']).length > 0) return;",
+      "return offeredOf(ids, ['view.edit']).filter((x) => x === 'view.reset');",
+      "const a = offeredOf(ids, ['view.edit']); if (id === 'task.delete') return;",
+      "return offeredOf(ids, ['view.edit']).concat(['task.indent', 'task.outdent']);",
+      "return [...offeredOf(d.commandsOn(target), ['view.edit']), ...offeredOf(ids, ['edit.undo', 'edit.redo'])];",
     ].join('\n');
-    expect(scanFile('apps/app/src/state/menus.ts', offered, sig).hits.map((h) => h.line)).toEqual([4, 5, 6]);
+    expect(scanFile('apps/app/src/state/menus.ts', offered, sig).hits.map((h) => h.line)).toEqual([4, 5, 6, 7, 8, 9, 10]);
     expect(signaturesFor('packages/core/src/commands/registry.ts', sig)).toEqual([]);
   });
 
