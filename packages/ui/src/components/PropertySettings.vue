@@ -210,7 +210,7 @@ function onType(e: Event) {
 
 <style scoped>
 .section-note {
-  margin: 0 0 6px;
+  margin: 0 12px 6px;
   font-size: var(--text-note);
   color: var(--mute);
 }

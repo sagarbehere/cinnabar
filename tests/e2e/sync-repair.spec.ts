@@ -31,6 +31,6 @@ test.describe('repairs after a synced change', () => {
     await row(page, 'Renew car insurance').click();
     await page.keyboard.press('Space');
     const value = taskPane(page).getByRole('button', { name: /Unknown option/ });
-    await expect(value).toHaveText('Unknown optionAn option removed on another device'); // the chip's tooltip, as text, and no "Add …" placeholder (review F1 of 3b156c1)
+    await expect(value).toHaveText('Unknown optionAn option removed on another device'); // the chip's tooltip, as text
   });
 });
