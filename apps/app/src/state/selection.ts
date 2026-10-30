@@ -31,10 +31,13 @@ function keyIn(state: Pick<AppState, 'activeId'>, keys: readonly string[], idOrK
 /**
  * Selects a row by key (or a task by id) among the list's `keys`, inside a job; the selection itself holds task ids.
  * A function of the state, so loading hands the selection on without the module above it (ADR 159).
+ * [UI-85] In the phone's selection mode only a toggle (a tap) changes the selection: every other select moves the
+ * cursor alone, so the bar never acts on a task nobody chose (R-287: a key, a task made, the reconcile).
  */
 export function selectIn(state: AppState, keys: readonly string[], idOrKey: string, mode: 'replace' | 'extend' | 'toggle') {
   const key = keyIn(state, keys, idOrKey);
   state.activeId = key;
+  if (state.selecting && mode !== 'toggle') return;
   const id = taskOfKey(key);
   if (mode === 'toggle') state.selection = state.selection.includes(id) ? state.selection.filter((x) => x !== id) : [...state.selection, id];
   else if (mode === 'extend' && state.anchor) state.selection = [...new Set(extendRange(keys, state.anchor, key).map(taskOfKey))];
@@ -61,16 +64,23 @@ export function createSelection(d: SelectionDeps) {
    * made, and a job queued before it keeps acting on what was selected then.
    */
   const select = (idOrKey: string, mode: 'replace' | 'extend' | 'toggle') => d.post(() => selectNow(idOrKey, mode), 'Select');
-  /** Selects a task alone and opens its detail pane, at once (inside a job): a row's double-click, the palette's pick (R-77). */
+  /**
+   * Selects a task alone and opens its detail pane, at once (inside a job): a row's double-click, the palette's pick (R-77).
+   * [UI-85] Opening one task ends the selection mode first (R-287, D81).
+   */
   function openTaskNow(idOrKey: string) {
+    if (state.selecting) selectNothing(state);
     selectNow(idOrKey, 'replace');
     state.detailOpen = true;
   }
   /** A row's double-click, queued like a click (ADR 055). */
   const openRow = (idOrKey: string) => d.post(() => openTaskNow(idOrKey), 'Open the task');
-  /** [UI-50] A right-click selects the row, unless it's already part of the selection; queued like a click (ADR 055). */
+  /**
+   * [UI-50] A right-click selects the row, unless it's already part of the selection; queued like a click (ADR 055).
+   * [UI-85] In the selection mode a long-press adds the row to the selection, so its menu acts on what was chosen (R-287, D81).
+   */
   const onRowContext = (key: string) => d.post(() => {
-    if (!state.selection.includes(taskOfKey(key))) selectNow(key, 'replace');
+    if (!state.selection.includes(taskOfKey(key))) selectNow(key, state.selecting ? 'toggle' : 'replace');
     else state.activeId = key;
   }, 'Select');
 
@@ -84,9 +94,8 @@ export function createSelection(d: SelectionDeps) {
 
   /** [UI-85] D80: the phone's selection mode starts with nothing selected, and leaving it empties the selection. */
   function startSelecting() {
+    selectNothing(state);
     state.selecting = true;
-    state.selection = [];
-    state.anchor = null;
   }
   const stopSelecting = () => selectNothing(state);
   // [UI-85] the views screen or the desktop's arrangement ends it (another view does, in `openView`)

@@ -116,5 +116,32 @@ describe('the selection mode on the phone (D80)', () => {
     await settle();
     expect([store.state.phone, store.state.selecting, store.state.selection]).toEqual([false, false, []]);
   });
+  it('[UI-85] only a tap or a long-press changes the selection in the mode: ↓, a task made and a long-press each keep what was chosen (R-287)', async () => {
+    const { store, ids, settle } = await phoneInbox(['Plan trip', 'Book hotel', 'Pack']);
+    await store.run('selection.start');
+    store.select(ids[0]!, 'toggle');
+    await settle();
+    await store.runKey('ArrowDown');
+    await settle();
+    expect([store.state.selection, store.state.activeId]).toEqual([ids.slice(0, 1), ids[1]]);
+    await store.run('task.new', { title: 'Call mum' });
+    await settle();
+    expect(store.state.selection).toEqual(ids.slice(0, 1));
+    store.onRowContext(ids[2]!);
+    await settle();
+    expect([store.state.selecting, store.state.selection]).toEqual([true, [ids[0], ids[2]]]);
+    expect(store.contextMenu.value.find((i) => i.id === 'task.delete')?.label).toBe('Delete 2 tasks');
+  });
+
+  it('[UI-85] a task picked in the palette ends the mode and opens alone (R-287, D81)', async () => {
+    const { store, ids, settle } = await phoneInbox(['Plan trip', 'Book hotel']);
+    await store.run('selection.start');
+    store.select(ids[0]!, 'toggle');
+    await settle();
+    await store.run('palette.open');
+    await store.onPick({ kind: 'task', id: ids[1]! });
+    await settle();
+    expect([store.state.selecting, store.state.selection, store.phoneTop.value]).toEqual([false, ids.slice(1, 2), 'detail']);
+  });
 });
 

@@ -19,7 +19,7 @@ This review covers c119138..cec67ef, 20 commits. They are: the fixes for R-281�
 - **Steps:** put the guard in `selectIn` (or a `selectInMode` that wraps it), and drop the reconcile's own check. Decide with the owner, then test each path in `selection-mode.test.ts`: a long-press on an unselected row, ↓, a task made by *Duplicate* or the palette, and a task picked in the palette.
 - **Spec/ADR:** [UI-85] needs a sentence on what a long-press, a key and the palette's task pick do in the mode. **Open question:** should the palette's task pick (Quick find) end the mode, or open the task over it with the selection kept?
 - **Guard:** the store tests above, one per entry point (lesson 7).
-- **Status:** open
+- **Status:** fixed (D81: one rule in `selectIn`; a long-press adds; the palette's task pick ends the mode)
 
 #### R-288 Whether the undo history changed is counted twice, and the two counts disagree after a failed undo
 - **Severity:** debt (priority 1: a second counter beside the owner's; §3, "Tell whether something changed: a counter").
