@@ -31,12 +31,14 @@ export interface MenuDeps {
  * as they run, so nothing stays selected that the list no longer shows; More opens the pane for it and keeps the mode.
  */
 // arch-exception(command-id-list): the bar's items, in order, and which end the mode ([UI-85]): what the bar offers, not behaviour keyed by id
-const SELECTION_BAR: readonly { id: BareCommandId; label?: string; ends: boolean }[] = [
-  { id: 'task.toggleComplete', label: 'Complete', ends: true },
-  { id: 'task.moveTo', ends: true },
-  { id: 'task.delete', label: 'Delete', ends: true },
-  { id: 'detail.open', label: 'More', ends: false },
-];
+const SELECTION_BAR = {
+  'task.toggleComplete': { label: 'Complete', ends: true },
+  'task.moveTo': { label: undefined, ends: true },
+  'task.delete': { label: 'Delete', ends: true },
+  'detail.open': { label: 'More', ends: false },
+} as const satisfies Record<string, { label: string | undefined; ends: boolean }>;
+/** [UI-85] A command the selection bar runs. */
+export type SelectionBarId = keyof typeof SELECTION_BAR;
 
 export function createMenus(d: MenuDeps) {
   /** [UI-50] [UI-57] [UI-63] A menu's item: the command's title, or `label`, and its key. */
@@ -105,13 +107,10 @@ export function createMenus(d: MenuDeps) {
   });
 
   /** [UI-85] The selection mode's bar (`SELECTION_BAR`). */
-  const selectionBar = computed(() => SELECTION_BAR.map((a) => menuItem(a.id, a.label)));
+  const selectionBar = computed(() => (Object.keys(SELECTION_BAR) as SelectionBarId[]).map((id) => ({ ...menuItem(id, SELECTION_BAR[id].label), id })));
   /** [UI-85] A bar's item, on the selection: ending the mode with it, in the same job, when it is one that does. */
-  function runSelectionBar(id: BareCommandId) {
-    const action = SELECTION_BAR.find((a) => a.id === id);
-    if (!action) return;
-    return action.ends ? d.runThen(id, undefined, { after: d.stopSelecting }, d.now()) : d.run(id, undefined, d.now());
-  }
+  const runSelectionBar = (id: SelectionBarId) =>
+    SELECTION_BAR[id].ends ? d.runThen(id, undefined, { after: d.stopSelecting }, d.now()) : d.run(id, undefined, d.now());
 
   /** [UI-84] A task's screen's "⋯" on the phone: New subtask, Move to… (a task or a view, [CMD-11]) and Delete task. */
   const taskScreenMenu = computed(() => [menuItem('task.newSubtask'), menuItem('task.moveTo'), menuItem('task.delete', undefined, true)]);

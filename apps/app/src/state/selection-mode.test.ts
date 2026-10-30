@@ -4,7 +4,8 @@ import { inboxWith, memoryHistory } from './testing';
 
 async function phoneInbox(titles: string[]) {
   const history = memoryHistory();
-  const made = await inboxWith(titles, { arrangement: { phone: () => true, follow: () => undefined }, history: history.host });
+  let arrangementChanged: (phone: boolean) => void = () => undefined;
+  const made = await inboxWith(titles, { arrangement: { phone: () => true, follow: (listener) => void (arrangementChanged = listener) }, history: history.host });
   const settle = async () => {
     for (let i = 0; i < 10; i++) {
       await Promise.resolve();
@@ -12,7 +13,7 @@ async function phoneInbox(titles: string[]) {
     }
   };
   await settle();
-  return { ...made, history, settle };
+  return { ...made, history, settle, arrangementChanged: (phone: boolean) => arrangementChanged(phone) };
 }
 
 describe('the selection mode on the phone (D80)', () => {
@@ -72,6 +73,48 @@ describe('the selection mode on the phone (D80)', () => {
     const desktop = await inboxWith(['Plan trip']);
     await desktop.store.run('selection.start');
     expect(desktop.store.state.selecting).toBe(false);
+  });
+
+  it('[UI-85] [UI-48] a command run from elsewhere (the palette, a row’s menu) keeps the mode, and selects nothing in place of what left (review F1 of b0510f9)', async () => {
+    const { store, ids, settle } = await phoneInbox(['Plan trip', 'Book hotel', 'Pack']);
+    await store.run('selection.start');
+    store.select(ids[0]!, 'toggle');
+    store.select(ids[1]!, 'toggle');
+    await store.idle();
+    await store.run('task.toggleComplete');
+    await settle();
+    expect([store.state.selecting, store.state.selection]).toEqual([true, []]);
+  });
+
+  it('[UI-85] Select only with the list itself on top: not over a task’s screen, Settings or the Trash (review F2 of b0510f9)', async () => {
+    const { store } = await phoneInbox(['Plan trip']);
+    const offered = () => store.viewScreenMenu.value.some((i) => i.id === 'selection.start');
+    await store.run('task.new', { title: 'Book hotel' }); // made here, so loaded: its screen shows
+    await store.run('detail.open');
+    expect(store.phoneTop.value).toBe('detail');
+    expect(offered()).toBe(false);
+    await store.run('detail.close');
+    expect(offered()).toBe(true);
+    await store.run('trash.open');
+    expect(offered()).toBe(false);
+  });
+
+  it('[UI-85] the views screen and the desktop’s arrangement end the mode, emptying the selection (review F4 of b0510f9)', async () => {
+    const { store, ids, settle, arrangementChanged } = await phoneInbox(['Plan trip']);
+    const selectOne = async () => {
+      await store.run('selection.start');
+      store.select(ids[0]!, 'toggle');
+      await settle();
+      expect([store.state.selecting, store.state.selection]).toEqual([true, ids.slice(0, 1)]);
+    };
+    await selectOne();
+    await store.run('view.showViews');
+    expect([store.state.selecting, store.state.selection]).toEqual([false, []]);
+    await store.run('view.jump.1');
+    await selectOne();
+    arrangementChanged(false);
+    await settle();
+    expect([store.state.phone, store.state.selecting, store.state.selection]).toEqual([false, false, []]);
   });
 });
 

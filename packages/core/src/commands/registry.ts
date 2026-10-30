@@ -167,6 +167,8 @@ export interface CommandContext {
   phone?: boolean;
   /** [UI-85] On the phone, the selection mode is on: a tap selects. */
   selecting?: boolean;
+  /** [UI-85] The view's task list is the screen shown, with nothing over it (Settings, the Trash, a task's screen, a pane). */
+  listShown?: boolean;
   /** [UI-23] This device syncs: it has a relay ([SYNC-19]). */
   syncing?: boolean;
   /** [UI-78] Sync is paused on this device. */

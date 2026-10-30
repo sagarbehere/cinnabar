@@ -44,6 +44,13 @@ export function selectIn(state: AppState, keys: readonly string[], idOrKey: stri
   }
 }
 
+/** [UI-85] Nothing selected, no anchor, and the phone's selection mode over: Done, Back (and Esc) and opening a view, one way. */
+export function selectNothing(s: { selecting: boolean; selection: readonly string[]; anchor: string | null }) {
+  s.selecting = false;
+  s.selection = [];
+  s.anchor = null;
+}
+
 export function createSelection(d: SelectionDeps) {
   const { state, navigable } = d;
   const keyFor = (idOrKey: string): string => keyIn(state, navigable.value, idOrKey);
@@ -81,11 +88,7 @@ export function createSelection(d: SelectionDeps) {
     state.selection = [];
     state.anchor = null;
   }
-  function stopSelecting() {
-    state.selecting = false;
-    state.selection = [];
-    state.anchor = null;
-  }
+  const stopSelecting = () => selectNothing(state);
   // [UI-85] the views screen or the desktop's arrangement ends it (another view does, in `openView`)
   watch(() => state.phone && state.phoneBase === 'list', (onList) => {
     if (!onList && state.selecting) stopSelecting();
@@ -99,10 +102,8 @@ export function createSelection(d: SelectionDeps) {
     state.quick = null; // [UI-59] leaving the view clears the quick filter
     state.viewId = id;
     state.phoneBase = 'list'; // [UI-83] on the phone, its list over the views screen
-    state.selecting = false; // [UI-85] another view ends the selection mode
-    state.selection = [];
+    selectNothing(state); // [UI-85] another view ends the selection mode too
     state.activeId = null;
-    state.anchor = null;
     d.stopCountdowns(); // [UI-17] leaving the view ends every countdown
     await Promise.all([writeLocal(d.localState, LAST_VIEW, id), d.loadOutline()]); // the last view (the account's local state, not carried by a join), written beside the load as before; a failed write reaches the queue
   }

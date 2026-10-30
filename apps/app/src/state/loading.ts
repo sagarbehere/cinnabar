@@ -54,8 +54,8 @@ function outlineLoader(d: LoadingDeps) {
     if (to === null) {
       state.activeId = null;
       state.anchor = null;
-    } else if (select) selectIn(state, navigable.value, to, 'replace');
-    else state.activeId = to;
+    } else if (select && !state.selecting) selectIn(state, navigable.value, to, 'replace');
+    else state.activeId = to; // [UI-85] in the selection mode only a tap selects: the cursor moves, nothing more (review F1 of b0510f9)
   }
 
   async function loadOutline() {

@@ -1,6 +1,7 @@
 // [CMD-28] What can be open over the list, innermost first: the one list Esc's order, the keys a queued key
 // was typed for, and the keys App.vue holds are read from (R-146, Q73). A new dialog or pane is one entry here.
 import type { KeyLayer } from '@cinnabar/ui/logic';
+import { selectNothing } from './selection';
 
 /** The part of the store's state the overlays are open in. */
 export interface OverlayState {
@@ -17,6 +18,7 @@ export interface OverlayState {
   helpPane: unknown;
   selecting: boolean;
   selection: readonly string[];
+  anchor: string | null;
 }
 
 export interface Overlay {
@@ -57,7 +59,7 @@ export const OVERLAYS: readonly Overlay[] = [
   { name: 'detail pane', isOpen: (s) => s.detailOpen, close: (s) => void (s.detailOpen = false), takesTyped: false },
   { name: "Help's pane", isOpen: (s) => !!s.helpPane, close: (s) => void (s.helpPane = null), takesTyped: false },
   // [UI-85] D80: the phone's selection mode, after *More*'s screen (the detail pane's): leaving it empties the selection
-  { name: 'selection mode', isOpen: (s) => s.selecting, close: (s) => ((s.selecting = false), (s.selection = [])), takesTyped: false },
+  { name: 'selection mode', isOpen: (s) => s.selecting, close: selectNothing, takesTyped: false },
 ];
 
 

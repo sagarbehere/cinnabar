@@ -155,7 +155,9 @@ describe('a tap on a row on the phone (ADR 173 decisions 1 and 4, D80)', () => {
     state.selecting = true;
     intent.click(click('a'));
     intent.click(click('c'));
+    intent.click(click('c', { detail: 2 })); // a quick second tap takes it back out (review F6 of b0510f9)
+    intent.doubleClick('c');
     timers.advance(DOUBLE_CLICK_MS);
-    expect(calls).toEqual(['select a toggle', 'select c toggle']);
+    expect(calls).toEqual(['select a toggle', 'select c toggle', 'select c toggle']);
   });
 });

@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="K extends BareCommandId">
 // [UI-85] D80: the phone's selection mode's bar, in the floating +'s place above the home indicator: how many tasks are
 // selected, then the store's items (Complete, Move to…, Delete, More), each a finger's press, none with nothing selected.
 import type { BareCommandId } from '@cinnabar/core';
@@ -7,11 +7,11 @@ import type { MenuItem } from '../logic/menu';
 defineProps<{
   /** How many are selected, in core's words (`selectedTasksText`). */
   text: string;
-  items: readonly MenuItem[];
+  items: readonly (MenuItem & { id: K })[];
   /** Nothing is selected: the items can't be pressed. */
   none: boolean;
 }>();
-const emit = defineEmits<{ command: [id: BareCommandId] }>();
+const emit = defineEmits<{ command: [id: K] }>();
 </script>
 
 <template>
