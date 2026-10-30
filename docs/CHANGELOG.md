@@ -5,6 +5,8 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- On the phone, a swipe right across a third of a task's row does what its checkbox does (completes it, or reopens a done one), with the same toast and *Undo*; a swipe left as far opens *Move to…* for that task; a shorter swipe springs back. The row follows the finger; there are no swipes while choosing several, and a sideways press no longer starts a drag. The list still zooms with a pinch.
+- On a phone or a tablet, what the desktop says only in a tooltip is also written where a finger reaches it: a task's screen says when an option was removed on another device, the quick filter writes under its bar why its text isn't a filter yet, and Settings → Properties says under a built-in property why it is locked and what its ↳ means.
 - On the phone, a tap on a task opens it (its screen), and *Select* in a view's "⋯" (or ⌘K) starts choosing several: a tap then adds a task or takes it out, and a bar at the bottom says how many and offers *Complete*, *Move to…*, *Delete* and *More* (the pane for several). *Complete*, *Move to…* and *Delete* end the choosing as they act; *Done*, Back or another view end it too.
 - On the phone, a view's list has "⋯" at its top right, beside "‹ Views", in place of the quick filter's and view options' buttons: *Edit view…*, *Quick filter*, *Undo* and *Redo* (when there is something to undo or redo), *Reset view to default*, *Unpin from sidebar* and *Delete view*; Back closes it first. Each row's chevron and checkbox are a full finger's press, side by side, at any text size, so the titles start a little further right; a tag on a row is no longer a link on the phone (a tap there is the row's), and the task's screen keeps the tags' links.
 - On the phone, every control on a task's screen is a full finger's press (44px): its checkbox, each field's value, a tag and its +, *Edit fields* and a yes/no box, at any text size; they look as before.
@@ -64,6 +66,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
+- On the phone, while choosing several, only a tap or a long-press changes what is chosen: a long-press on a task not yet chosen adds it and its menu acts on all of them; ↑ ↓ and a new task move the cursor only; picking a task in ⌘K ends the choosing and opens it. The bar's *Complete* says *Reopen* when every chosen task is done, and cancelling *Move to…*'s picker or *Complete*'s question keeps the choice.
 - The fields in Settings (week start, theme, this device's name), Tags and Properties, and a task's flag, show the app's accent outline when they have the focus, as the view editor's do; a dialog's buttons go onto a second line when they don't fit on one (R-267, R-268).
 - An import refuses a file in which a task's value, tag or option, or a setting, isn't under the id this app gives it (only an edited or foreign file has one): such a row was later doubled by the app's next edit, so an edit could seem lost or a tag couldn't be removed (R-248).
 - An import refuses a file in which a task holds the same property's value, the same tag or the same option twice (B-57); every change made in the app gives each one row, so only an edited or damaged file can.
@@ -144,6 +147,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- A toast's *Undo* goes away after an undo that failed, as it does when its change can no longer be undone.
 - With 10,000 tasks the list appears about 0.08 s sooner again at start (in about 0.4 s in Chrome on a Mac), the sidebar's counts just after it (ADR 181 decision 4).
 - With 10,000 tasks the list appears about 0.15 s sooner at start, and after each change the list is redrawn before the sidebar's counts (ADR 181).
 - With 10,000 tasks a view opens in about 0.1–0.17 s and completing a task takes about 0.05 s (ADR 179).
