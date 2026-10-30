@@ -6,6 +6,8 @@ import { useVirtualizer } from '@tanstack/vue-virtual';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
 import { domIdOfKey, taskOfKey, tasksInView, type EntryRow, type ListRow, type RowData } from '../logic/rows';
 import { createClickIntent } from '../logic/click-intent';
+import { useRowPress } from '../logic/row-press';
+import { SWIPE_COMMANDS } from '../logic/swipe';
 import { usePressOutside } from '../logic/press-outside';
 import { LINGER_MS, windowTimers } from '../logic/timing';
 import { useCommand, useKeyGlyphs, useKeyText } from '../logic/key-hints';
@@ -190,30 +192,17 @@ const selectedAt = (i: number) => {
 };
 
 const onSelect = (key: string, e: MouseEvent) => {
+  if (press.clickWasSwipe()) return; // [UI-26] a swipe's lift is no tap
   tree.value?.focus();
   intent.click({ key, shift: e.shiftKey, toggle: e.metaKey || e.ctrlKey, onTitle: (e.target as HTMLElement).closest('.title') !== null, at: { x: e.clientX, y: e.clientY }, detail: e.detail });
 };
 
-// ---------------------------------------------------------------- dragging ([UI-18])
+// ---------------------------------------------------------------- a press: a drag ([UI-18]), or on the phone a swipe ([UI-26])
 
-/** A primary press away from the row's controls may become a drag: the window's moves are watched until it ends. */
-function onPointerDown(e: PointerEvent, id: string) {
-  const draggable = e.button === 0 && !(e.target as HTMLElement).closest('button, input, [role=checkbox]');
-  if (!intent.press(draggable ? id : null, { x: e.clientX, y: e.clientY })) return;
-  window.addEventListener('pointermove', onPointerMove);
-  window.addEventListener('pointerup', release, { once: true });
-  window.addEventListener('pointercancel', release, { once: true }); // R-205: a touch scroll ends the press in pointercancel
-}
-function onPointerMove(e: PointerEvent) {
-  if (intent.move({ x: e.clientX, y: e.clientY }, e)) release();
-}
-function release() {
-  intent.release();
-  window.removeEventListener('pointermove', onPointerMove);
-  window.removeEventListener('pointerup', release);
-  window.removeEventListener('pointercancel', release);
-}
-onBeforeUnmount(() => (intent.dispose(), release())); // the click waits ([UI-55], [UI-69]) and a press that may become a drag
+const press = useRowPress({ intent, phone: () => !!props.phone, selecting: () => !!props.selecting, swiped: (key, way) => run(SWIPE_COMMANDS[way], { row: key }) });
+onBeforeUnmount(intent.dispose); // the click waits ([UI-55], [UI-69])
+/** How far a row is drawn across by a swipe ([UI-26]). */
+const across = (r: ListRow | EntryRow) => (r.kind === 'task' && press.swipe.value?.key === r.key ? press.swipe.value.offset : 0);
 
 /** The gap (above which row) and the row under a point, in `rows` indexes. Null outside the list. */
 function hitTest(x: number, y: number): { gap: number; hovered: number } | null {
@@ -338,6 +327,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
       ref="tree"
       role="tree"
       class="tree"
+      :class="{ phone }"
       tabindex="0"
       :aria-label="label"
       aria-multiselectable="true"
@@ -356,8 +346,8 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
         }"
         :data-index="r.index"
         :ref="measure"
-        :style="{ transform: `translateY(${r.start}px)` }"
-        @pointerdown="r.row.kind === 'task' && onPointerDown($event, r.row.id)"
+        :style="{ transform: `translate(${across(r.row)}px, ${r.start}px)` }"
+        @pointerdown="r.row.kind === 'task' && press.down($event, r.row.key, r.row.id)"
         @contextmenu="r.row.kind === 'task' && emit('context', r.row.key)"
       >
         <div v-if="r.row.kind === 'heading'" role="presentation" class="heading">
@@ -585,5 +575,10 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
 .empty {
   padding: 24px var(--row-check);
   color: var(--mute);
+}
+
+/* [UI-26] On the phone a press across a row is its swipe: the list keeps only the scroll along it. */
+.tree.phone .slot {
+  touch-action: pan-y;
 }
 </style>

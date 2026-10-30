@@ -20,6 +20,9 @@ export const SAME_SPOT_PX = 6;
  */
 export const DRAG_START_PX = 5;
 
+/** [UI-26] ADR 173 decision 3: how far across its row a swipe must go, as a share of the row's width, to do something. */
+export const SWIPE_FRACTION = 1 / 3;
+
 /**
  * [UI-55] [UI-69] How long a click on a selected task waits for a second click before it counts as
  * a single click (a double-click opens the detail pane instead).
