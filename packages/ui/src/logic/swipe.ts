@@ -19,7 +19,9 @@ export function rowSwipe(from: Point, width: number) {
   let axis: 'across' | 'along' | null = null;
   let offset = 0;
   return {
-    move(at: Point): number | null {
+    /** `menuOpen`: a long-press has opened the row's menu ([UI-26]): the press is the menu's now, and never a swipe after (review F1 of 8930167). */
+    move(at: Point, menuOpen = false): number | null {
+      if (menuOpen && axis !== 'across') axis = 'along';
       const dx = at.x - from.x;
       const dy = at.y - from.y;
       if (axis === null && Math.hypot(dx, dy) >= DRAG_START_PX) axis = Math.abs(dx) > Math.abs(dy) ? 'across' : 'along';

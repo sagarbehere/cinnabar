@@ -28,4 +28,11 @@ describe('a swipe on a row (ADR 173 decision 3)', () => {
     expect(still.move({ x: 102, y: 201 })).toBeNull(); // under DRAG_START_PX: a tap, so far
     expect([still.swiping(), still.end()]).toEqual([false, null]);
   });
+
+  it('[UI-26] [UI-50] once a long-press has opened the row’s menu, the press never becomes a swipe (review F1 of 8930167)', () => {
+    const held = rowSwipe(from, WIDTH);
+    expect(held.move({ x: 101, y: 200 }, true)).toBeNull();
+    expect(held.move({ x: 100 + WIDTH / 2, y: 200 }, true)).toBeNull();
+    expect([held.swiping(), held.end()]).toEqual([false, null]);
+  });
 });

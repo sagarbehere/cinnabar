@@ -14,6 +14,8 @@ export interface RowPressDeps {
   intent: { press: (id: string | null, at: Point) => boolean; move: (at: Point, e: PointerEvent) => boolean; release: () => void };
   phone: () => boolean;
   selecting: () => boolean;
+  /** [UI-50] Whether the row's menu is open (a long-press opened it): the press then swipes nothing. */
+  menuOpen: () => boolean;
   /** A swipe let go far enough, on a row's key. */
   swiped: (key: string, way: SwipeWay) => void;
 }
@@ -25,11 +27,18 @@ export function useRowPress(d: RowPressDeps) {
   const swipe = shallowRef<{ key: string; offset: number } | null>(null);
   /** A press on the phone; `inert` in the selection mode, where a swipe neither moves the row nor does anything, and its lift is still no tap. */
   let swiping: { key: string; tracker: ReturnType<typeof rowSwipe>; inert: boolean } | null = null;
-  let swiped = false; // the press that just ended was a swipe: the click its lift sends isn't a tap
+
+  /** A swipe's lift is no tap: the click it may send, on the row or a control in it (the checkbox, the chevron), goes nowhere (review F3 of 8930167). */
+  function swallowClick(e: Event) {
+    e.stopPropagation();
+    e.preventDefault();
+    stopSwallowing();
+  }
+  const stopSwallowing = () => window.removeEventListener('click', swallowClick, true);
 
   /** A primary press on a row: on the desktop away from its controls; on the phone anywhere on it. */
   function down(e: PointerEvent, key: string, id: string) {
-    swiped = false;
+    stopSwallowing(); // a lift that sent no click leaves nothing to swallow for this press
     if (d.phone()) {
       if (!e.isPrimary || e.button !== 0) return;
       swiping = { key, tracker: rowSwipe(at(e), (e.currentTarget as HTMLElement).getBoundingClientRect().width), inert: d.selecting() };
@@ -46,14 +55,14 @@ export function useRowPress(d: RowPressDeps) {
       if (d.intent.move(at(e), e)) release();
       return;
     }
-    const offset = swiping.tracker.move(at(e));
+    const offset = swiping.tracker.move(at(e), d.menuOpen());
     swipe.value = offset === null || swiping.inert ? null : { key: swiping.key, offset };
   }
   function lift() {
     const done = swiping;
     release();
     if (!done) return;
-    swiped = done.tracker.swiping();
+    if (done.tracker.swiping()) window.addEventListener('click', swallowClick, true);
     const way = done.tracker.end();
     if (way && !done.inert) d.swiped(done.key, way);
   }
@@ -66,14 +75,7 @@ export function useRowPress(d: RowPressDeps) {
     window.removeEventListener('pointerup', lift);
     window.removeEventListener('pointercancel', release);
   }
-  onBeforeUnmount(release);
+  onBeforeUnmount(() => (release(), stopSwallowing()));
 
-  /** Whether a click is the one a swipe's lift sent (once): it then selects and opens nothing. */
-  function clickWasSwipe(): boolean {
-    const was = swiped;
-    swiped = false;
-    return was;
-  }
-
-  return { down, swipe, clickWasSwipe };
+  return { down, swipe };
 }

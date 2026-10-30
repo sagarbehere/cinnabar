@@ -192,14 +192,13 @@ const selectedAt = (i: number) => {
 };
 
 const onSelect = (key: string, e: MouseEvent) => {
-  if (press.clickWasSwipe()) return; // [UI-26] a swipe's lift is no tap
   tree.value?.focus();
   intent.click({ key, shift: e.shiftKey, toggle: e.metaKey || e.ctrlKey, onTitle: (e.target as HTMLElement).closest('.title') !== null, at: { x: e.clientX, y: e.clientY }, detail: e.detail });
 };
 
 // ---------------------------------------------------------------- a press: a drag ([UI-18]), or on the phone a swipe ([UI-26])
 
-const press = useRowPress({ intent, phone: () => !!props.phone, selecting: () => !!props.selecting, swiped: (key, way) => run(SWIPE_COMMANDS[way], { row: key }) });
+const press = useRowPress({ intent, phone: () => !!props.phone, selecting: () => !!props.selecting, menuOpen: () => menuHeld.value, swiped: (key, way) => run(SWIPE_COMMANDS[way], { row: key }) });
 onBeforeUnmount(intent.dispose); // the click waits ([UI-55], [UI-69])
 /** How far a row is drawn across by a swipe ([UI-26]). */
 const across = (r: ListRow | EntryRow) => (r.kind === 'task' && press.swipe.value?.key === r.key ? press.swipe.value.offset : 0);
@@ -579,6 +578,6 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
 
 /* [UI-26] On the phone a press across a row is its swipe: the list keeps only the scroll along it. */
 .tree.phone .slot {
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
 }
 </style>

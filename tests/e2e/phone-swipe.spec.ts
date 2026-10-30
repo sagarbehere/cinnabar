@@ -22,6 +22,9 @@ test('@phone [UI-26] a swipe right completes the row’s task with its toast; le
   await swipe(page, row(page, 'Call electrician'), 0.25);
   await expect(details(page)).toBeHidden(); // its lift is no tap
   await expect(page.getByRole('dialog')).toBeHidden();
+  await swipe(page, row(page, 'Call electrician').getByRole('checkbox'), 0.35); // a share of the checkbox's width: across, but still on it: its click is no press either (review F3 of 8930167)
+  await expect(row(page, 'Call electrician').getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
+  await expect(toast(page)).toBeEmpty();
   await swipe(page, row(page, 'Call electrician'), 0.45);
   await expect(toast(page)).toContainText('Completed “Call electrician about the inverter”');
   await swipe(page, row(page, 'Send invoice'), -0.45);
