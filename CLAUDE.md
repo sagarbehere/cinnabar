@@ -27,7 +27,7 @@ Local-first E2EE todo app (Tauri 2 + Vue 3, SQLite, Evolu sync). `docs/` is the 
 - Cinnabar will be open source, for anyone to run (the owner, 2026-10-17): code, `infra/` and their docs work for any setup and name none of the owner's machines, addresses or accounts. Those belong in `docs/progress.md`, `docs/process.md`, `docs/runbooks.md` and the ADRs' context only.
 
 ## Testing (`docs/process.md`)
-Before each commit: `npm run verify:fast` (the `pre-commit` hook refuses a tree it hasn't passed on). After about every 6 units that changed product code (at once after a risky one: start-up, sync, the queue, behaviour only end-to-end tests cover), and before a session ends: `npm run verify:commit` in the background. Report a failure, an ESCAPE or a FLAKY line at once and fix it next. A session ends only when a full run has passed on its last commit that changed more than `docs/`.
+Before each commit: `npm run verify:fast` (the `pre-commit` hook refuses a tree it hasn't passed on). After about every 6 units that changed product code (at once after a risky one: start-up, sync, the queue, behaviour only end-to-end tests cover), and before a session ends: `npm run verify:commit` in the background. Report a failure, an ESCAPE or a FLAKY line at once and fix it next. A session ends only when a full run has passed on its last commit that changed more than `docs/`, unless all that came after the last full run is a pin-point fix its own tests prove (a lone FLAKY's test fixed and rerun alone): a full run is for what it can still catch, never to re-confirm such a fix (the owner, 2026-10-31).
 
 ## Tooling notes
 - npm workspaces, Node pinned in `.nvmrc`. A package script: `npm run <x> -w @cinnabar/<pkg>`.
