@@ -449,3 +449,11 @@ body.dragging * {
   color: var(--acc);
   font-size: var(--text-heading);
 }
+
+/* [UI-84] The back control's chevron (`BarBack`), drawn at a heading's height, its empty left side pulled to the screen's
+   edge so it lines up with the screen's content; the press area keeps its padding (L2). */
+.bar-chevron {
+  width: var(--bar-chevron);
+  height: var(--bar-chevron);
+  margin-inline-start: calc(var(--bar-chevron) * -0.375);
+}

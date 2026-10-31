@@ -67,6 +67,7 @@
   --fab-room: calc(var(--fab-size) + 2 * var(--fab-gap)); /* [UI-25] [UI-88] the room the + takes above the bottom: the list's end and a toast keep clear of it */
   --toast-gap: 32px; /* [UI-88] a toast's room above the bottom (the phone's: above the +) */
   --hit-min: 44px; /* [UI-32] the least a finger presses, on the phone: a control's press area, if not its drawing */
+  --bar-chevron: round(var(--text-heading) * 1.6, 1px); /* [UI-84] the phone bar's back chevron: its stroke as tall as the bar's capitals (L2) */
   --row-h-phone: max(round(46px * var(--title-scale), 1px), var(--hit-min)); /* [UI-24] a row on the phone; [UI-32] never under a finger's press (R-259) */
   --indent-phone: round(16px * var(--title-scale), 1px); /* [UI-24] a level on the phone: depth 8 at the desktop's 28px would take 224px of a 390px screen (ADR 172) */
 

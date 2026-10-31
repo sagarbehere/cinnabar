@@ -34,7 +34,7 @@ test('@phone [UI-87] Settings’ sections, a section and an item’s panel, one 
   await page.goBack(); // [UI-58] the editor, back to the view it was opened from
   await expect(panel.getByRole('heading', { name: 'Today' })).toBeVisible();
 
-  await settings(page).getByRole('button', { name: '‹ Views' }).tap();
+  await settings(page).getByRole('button', { name: 'Views', exact: true }).tap();
   await expect(list).toBeVisible();
   await page.goBack();
   await expect(title(page)).toHaveText('Settings');
@@ -91,13 +91,13 @@ test('@phone [UI-87] by keyboard, a Settings screen that comes up takes the focu
   await sidebar(page).getByRole('button', { name: 'Settings' }).tap();
   await section(page, 'Views').focus();
   await page.keyboard.press('Enter');
-  await expect(settings(page).getByRole('button', { name: '‹ Settings' })).toBeFocused();
+  await expect(settings(page).getByRole('button', { name: 'Settings', exact: true })).toBeFocused();
   const list = settings(page).getByRole('navigation', { name: 'Views', exact: true });
   await page.keyboard.press('Tab');
   await expect(list.getByRole('button').first()).toBeFocused(); // Tab goes on into the screen
   await list.getByRole('button', { name: 'Today' }).focus();
   await page.keyboard.press('Enter');
-  await expect(settings(page).getByRole('button', { name: '‹ Views' })).toBeFocused();
+  await expect(settings(page).getByRole('button', { name: 'Views', exact: true })).toBeFocused();
   await page.goBack();
   await expect(list.getByRole('button', { name: 'Today' })).toBeFocused(); // the item it showed
   await page.goBack();

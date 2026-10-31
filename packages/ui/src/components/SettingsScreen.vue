@@ -152,8 +152,8 @@ function onTheme(e: Event) {
 <template>
   <div ref="root" class="settings" role="region" aria-label="Settings">
     <header v-if="phoneScreen" class="phone-top">
-      <BarBack v-if="under" ref="backControl" command="app.back">‹ {{ phoneTitle(under) }}</BarBack>
-      <BarBack v-else ref="backControl" command="app.back" icon>‹</BarBack>
+      <BarBack v-if="under" ref="backControl" command="app.back">{{ phoneTitle(under) }}</BarBack>
+      <BarBack v-else ref="backControl" command="app.back" icon />
       <h1 v-if="phoneTitle(phoneScreen)" class="title screen-title">{{ phoneTitle(phoneScreen) }}</h1>
     </header>
     <header v-else class="top">

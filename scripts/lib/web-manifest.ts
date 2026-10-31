@@ -32,7 +32,11 @@ export function webManifest(tokensCss: string) {
   };
 }
 
-/** The page's theme colour per colour scheme (the browser's bar and the iPhone's status bar), its favicon and its Apple touch icon. */
+/**
+ * The page's theme colour per colour scheme (the browser's bar and the iPhone's status bar), its favicon and its Apple touch
+ * icon. [UI-88] D86: the installed app's status bar is solid (`default`, the theme colour), the page below it; under a
+ * see-through one iOS 26 hazes the page's top, the bar's controls with it. iOS reads it when the app is added to the Home Screen.
+ */
 export function headTags(tokensCss: string): string {
   const { light, dark } = readThemes(tokensCss);
   return [
@@ -41,5 +45,6 @@ export function headTags(tokensCss: string): string {
     `<link rel="icon" href="/${FAVICON.png}" sizes="${FAVICON.pngSize}x${FAVICON.pngSize}" type="image/png" />`,
     `<link rel="icon" href="/${FAVICON.svg}" type="image/svg+xml" />`,
     `<link rel="apple-touch-icon" href="/${APPLE_TOUCH_ICON}" />`,
+    `<meta name="apple-mobile-web-app-status-bar-style" content="default" />`,
   ].join('\n    ');
 }

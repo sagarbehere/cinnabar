@@ -34,7 +34,7 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
 <template>
   <div class="view-header">
   <div v-if="back" class="bar">
-    <BarBack command="view.showViews">‹ Views</BarBack>
+    <BarBack command="view.showViews">Views</BarBack>
     <CommandButton v-if="selecting" command="selection.done" label="Done" class="bar-button bare-button">Done</CommandButton>
     <BarMore v-else-if="menu" label="View actions" :items="menu" :open="menuOpen" @toggled="(o) => emit('menu', o)" @command="(id) => emit('command', id)" />
   </div>
