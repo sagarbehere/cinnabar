@@ -98,6 +98,14 @@ describe('keeping the data in a browser (ADR 148)', () => {
     expect(await launch({ iosSafari: true, ios: true, installed: true }, { persisted: true })).toEqual([0, 'protected']); // kept already
     expect(await launch({ iosSafari: true, ios: true, installed: false })).toEqual([0, 'unprotected']); // a Safari tab
     expect(await launch({ iosSafari: false, ios: false, installed: true })).toEqual([0, 'unprotected']); // a desktop's installed web app
+    // refused: shown so, and asked again at the next launch
+    const refusing = testKeeping({ grant: false, host: { iosSafari: true, ios: true, installed: true } });
+    for (const launches of [1, 2]) {
+      const { store } = await createTestStore({ keeping: refusing.keeping });
+      await new Promise((resolve) => setTimeout(resolve));
+      await store.idle();
+      expect([refusing.browser.asks, store.state.keep]).toEqual([launches, 'refused']);
+    }
   });
 });
 

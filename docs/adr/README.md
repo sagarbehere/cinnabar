@@ -149,7 +149,7 @@
 | [145](145-pausing-and-stopping-sync.md) | Pausing and stopping sync on a device: a switch, a box, one question | accepted; amended by 160 |
 | [146](146-adding-a-device.md) | Adding a device: a warning, then the code until Done, and the words on request | accepted; amended by 149; amended by 171 |
 | [147](147-the-web-app-on-cloudflare-pages.md) | The web app: a direct upload to Cloudflare Pages, its headers, a precaching service worker, an update banner | accepted; amended by 171 |
-| [148](148-keeping-data-in-the-browser.md) | Keeping data in the browser: asked for when sync starts, and from Settings → Data | accepted; amended by 168 |
+| [148](148-keeping-data-in-the-browser.md) | Keeping data in the browser: asked for when sync starts, and from Settings → Data | accepted; amended by 168, and 2026-10-31 (the installed app on iOS asks at launch) |
 | [149](149-copying-the-join-text.md) | Add a device copies the code's text; a selection of the words copies only the words | accepted |
 | [150](150-the-version-line.md) | Settings → General shows the build's version: its commit date and short hash | accepted |
 | [151](151-flags-for-several-tasks.md) | Inbox and Someday for several tasks; "As parent" says what the parent gives; flags in the palette and the menu | accepted |

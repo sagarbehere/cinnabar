@@ -1,6 +1,6 @@
 # 148. Keeping data in the browser: asked for when sync starts, and from Settings → Data
 
-- Status: **accepted (by owner, 2026-10-19, in conversation)**: as written; first settled: ask when sync is set up on this device, and from a button in Settings → Data, of three rendered (Evolu's ask after the first change; only from a button in Settings → Sync); the wording of the three states as rendered (the first wording was too terse and alarming); nothing of it in the Mac app; amended by ADR 168 (Safari's 7-day line); amended 2026-10-22 (the words say "on this device", not "this computer", [UI-40]; accepted (by owner's delegation, 2026-10-20), D40)
+- Status: **accepted (by owner, 2026-10-19, in conversation)**: as written; first settled: ask when sync is set up on this device, and from a button in Settings → Data, of three rendered (Evolu's ask after the first change; only from a button in Settings → Sync); the wording of the three states as rendered (the first wording was too terse and alarming); nothing of it in the Mac app; amended by ADR 168 (Safari's 7-day line); amended 2026-10-22 (the words say "on this device", not "this computer", [UI-40]; accepted (by owner's delegation, 2026-10-20), D40) Decision 2 amended (by owner, 2026-10-31, in conversation): the app installed on an iPhone or iPad asks at launch until its data is kept.
 - Date: 2026-10-19
 - Amends: ADR 016 (when the web build asks for persistent storage)
 

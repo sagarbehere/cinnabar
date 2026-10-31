@@ -30,14 +30,17 @@ export function platformName(userAgent: string, maxTouchPoints: number): Platfor
 /** Which keys a platform shows and takes ([CMD-07]): Apple's (`⌘`), or the rest's (`Ctrl`). */
 export type KeyPlatform = 'mac' | 'other';
 
+/** [UI-40] [CMD-07] An iPhone or an iPad, from the one reading of the platform (`platformName`), in any browser. */
+export const isIos = (name: PlatformName): boolean => name === 'iPhone' || name === 'iPad';
+
 /**
  * [UI-40] ADR 168 (R-214): whether the browser is Safari itself on an iPhone or iPad, from the one reading of the platform
  * (`platformName`) and the user agent's app name: Chrome's, Firefox's and Edge's apps on iOS use WebKit too, and say so.
  */
-export const isIosSafari = (name: PlatformName, userAgent: string): boolean => (name === 'iPhone' || name === 'iPad') && !/CriOS|FxiOS|EdgiOS/.test(userAgent);
+export const isIosSafari = (name: PlatformName, userAgent: string): boolean => isIos(name) && !/CriOS|FxiOS|EdgiOS/.test(userAgent);
 
 /** [CMD-07] (R-138) The key platform of a device, from the one reading of the browser (`platformName`): an iPhone's and an iPad's are Apple's. */
-export const keyPlatform = (name: PlatformName): KeyPlatform => (name === 'Mac' || name === 'iPhone' || name === 'iPad' ? 'mac' : 'other');
+export const keyPlatform = (name: PlatformName): KeyPlatform => (name === 'Mac' || isIos(name) ? 'mac' : 'other');
 
 /** Why a label can't be this device's name, or null: trimmed, 1–40 characters, not reserved in any case ([DATA-09]). */
 export function labelProblem(label: string): string | null {

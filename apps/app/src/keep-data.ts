@@ -1,6 +1,6 @@
 // [UI-40] The browser's half of keeping the data (ADR 148): what it says now, and asking it. Only where the data
 // lasts at all: the desktop app keeps it like any app, and a window that can't store has [UI-73]'s banner instead.
-import { isIosSafari, type KeepState, type PlatformName } from '@cinnabar/core';
+import { isIos, isIosSafari, type KeepState, type PlatformName } from '@cinnabar/core';
 
 export interface DataKeeping {
   /** The browser's answer now: `refused` once it said no, by its permission or this launch's last ask. */
@@ -25,7 +25,7 @@ export interface BrowserHost {
 
 /** The browser's own answers, read at launch, from the one reading of the browser App.vue makes (its user agent and platform, R-138, R-237). */
 export const browserHost = (nav: { standalone?: boolean | undefined }, win: Pick<Window, 'matchMedia'>, browser: { platform: PlatformName; userAgent: string }): BrowserHost => ({
-  iosSafari: isIosSafari(browser.platform, browser.userAgent), ios: browser.platform === 'iPhone' || browser.platform === 'iPad', installed: nav.standalone === true || win.matchMedia('(display-mode: standalone)').matches,
+  iosSafari: isIosSafari(browser.platform, browser.userAgent), ios: isIos(browser.platform), installed: nav.standalone === true || win.matchMedia('(display-mode: standalone)').matches,
 });
 
 /** [UI-40] ADR 168: an iPhone or iPad, in Safari itself (not Chrome's, Firefox's or Edge's app), not installed. */

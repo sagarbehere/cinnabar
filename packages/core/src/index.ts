@@ -59,7 +59,7 @@ export { type CoreContext, CoreError, createContext } from './context';
 export { builtinViewId } from './ids';
 export { maintenance, type MaintenanceReport, repairToast } from './maintenance';
 export { taskFooterText, updatedByText } from './updated-by';
-export { DEVICE_LABEL, deviceLabel, isIosSafari, keyPlatform, platformName, type KeyPlatform, type PlatformName, renameDevice } from './device';
+export { DEVICE_LABEL, deviceLabel, isIos, isIosSafari, keyPlatform, platformName, type KeyPlatform, type PlatformName, renameDevice } from './device';
 export { connectionFor, readSync, relayProblem, setRelay, setSyncPaused } from './relay';
 export { carryDeviceState, COLLAPSED, LAST_VIEW, setCollapsed } from './local-state';
 export { keepTyping, takeKeptTyping, type KeptTyping, type OneAtATime } from './typing';
