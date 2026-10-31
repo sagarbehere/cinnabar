@@ -18,7 +18,7 @@ The installed app (Home Screen), build 29455b7, with about 10,000 tasks (the lar
 
 ## Input
 
-- **I1. Quick find opens the palette without the focus in its field**, so no keyboard; a second tap focuses it. The second time it opens focused. Also "new task" appears selected. - **Status:** fixed in the commit that names I1, to confirm on the iPhone: the palette waited for every task to be read (seconds at 10,000) before it was drawn, so its field took the focus long after the tap, when iOS no longer raises the keyboard; a picker is now drawn first and its lists load after. "New task" highlighted is the item the keyboard's return picks, kept (D87)
+- **I1. Quick find opens the palette without the focus in its field**, so no keyboard; a second tap focuses it. The second time it opens focused. Also "new task" appears selected. - **Status:** fixed in the commit that names I1, to confirm on the iPhone: the palette was drawn only after its tasks were read, a round trip to the storage worker, so its field took the focus outside the tap, when iOS no longer raises the keyboard; a picker is now drawn first and its lists load after (a return pressed meanwhile waits for them). "New task" highlighted is the item the keyboard's return picks, kept (D87)
 - **I2. With the keyboard up, the palette's field can scroll off the top**, so what is typed can't be seen until the list is scrolled back ([UI-88]: a sheet keeps its field in sight). - **Status:** fixed in the commit that names I2, to confirm on the iPhone: iOS scrolls the visual viewport down to the field as the keyboard comes up, and a sheet's height left that scroll out, so a tall sheet's top (its field) was above what is shown; `--shown-top` (`keyboard.ts`) now bounds it
 
 ## Timing

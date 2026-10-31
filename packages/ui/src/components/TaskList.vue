@@ -255,7 +255,7 @@ const entryField = shallowRef<InstanceType<typeof EntryField> | null>(null);
 let focusOwed = false;
 const keepEntryField = (field: unknown) => {
   entryField.value = field as InstanceType<typeof EntryField> | null;
-  if (focusOwed && field) void nextTick(focusEntry); // its row is set before it is in the page
+  if (focusOwed && field) queueMicrotask(focusEntry); // its ref is set before its row is in the page: after the whole patch
 };
 /** Gives the entry's text the focus, wherever it is drawn; owed until it is drawn. */
 function focusEntry() {

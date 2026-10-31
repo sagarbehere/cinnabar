@@ -27,8 +27,10 @@ const props = withDefaults(
     initialQuery?: string;
     /** [UI-47] A date picker: show a month calendar under the list. Item values are `YYYY-MM-DD`. */
     calendar?: { value: string | null; today: string; weekStart: number } | undefined;
+    /** [UI-88] D87: its lists are still loading (it is drawn first): a return waits for them. */
+    loading?: boolean;
   }>(),
-  { extra: () => [], search: undefined, multi: false, phone: false, limit: 50, initialQuery: '', calendar: undefined },
+  { extra: () => [], search: undefined, multi: false, phone: false, limit: 50, initialQuery: '', calendar: undefined, loading: false },
 );
 const emit = defineEmits<{ pick: [value: PickValue]; close: [] }>();
 
@@ -62,6 +64,7 @@ useToastHost(() => toasts.value, () => props.multi && props.phone);
           v-model:query="query"
           :label="title"
           :placeholder="placeholder"
+          :loading="loading"
           :items="items"
           :extra="extra"
           :search="search"

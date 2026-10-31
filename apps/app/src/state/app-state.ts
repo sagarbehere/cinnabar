@@ -81,6 +81,7 @@ function phoneState(phone: boolean) {
   };
 }
 
+// eslint-disable-next-line max-lines-per-function -- the app's state as one literal, a field a line (61 lines): split, its fields would be built in two places
 export function createAppState(o: AppStateStart) {
   return reactive({
     views: [] as View[],
@@ -116,6 +117,8 @@ export function createAppState(o: AppStateStart) {
      */
     picker: null as { kind: PickerKind; property?: PropId; target: Target } | null, // a property's values: by its id (ADR 125 decision 5)
     pickerTasks: [] as { id: string; title: string }[],
+    /** [UI-88] D87: the open picker's lists are still loading; a return pressed meanwhile waits for them (review F1 of 9ec6b09). */
+    pickerLoading: false,
     pickerViews: [] as View[],
     /** R-11 The one tag list (`tag-list.ts`). */
     tags: [] as TagUsage[],

@@ -8,8 +8,8 @@ type Viewport = Pick<VisualViewport, 'height' | 'offsetTop'> & Listened;
 type Root = Pick<HTMLElement, 'clientHeight' | 'clientWidth'> & { style: Pick<CSSStyleDeclaration, 'setProperty'> };
 
 /**
- * Keeps `--keyboard-inset` on `root` (the document element, whose height is the layout viewport's) as the visual viewport
- * resizes and scrolls. A browser without a visual viewport leaves the token's 0.
+ * Keeps `--keyboard-inset` and `--shown-top` on `root` (the document element, whose height is the layout viewport's) as
+ * the visual viewport resizes and scrolls. A browser without a visual viewport leaves the token's 0.
  */
 export function followKeyboard(viewport: Viewport | null, root: Root): void {
   if (!viewport) return;

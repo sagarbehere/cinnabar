@@ -42,10 +42,12 @@ describe('the pickers (ADR 112)', () => {
     const items = (): readonly PickerItem[] => store.pickerProps()?.items ?? [];
     expect(items().some((i) => i.group === 'Commands')).toBe(true); // open, its reads still held
     expect(items().filter((i) => i.group === 'Tasks')).toEqual([]);
+    expect(store.pickerProps()?.loading).toBe(true); // D87: a return now waits for the tasks (review F1 of 9ec6b09)
     held = null;
     release();
     await opened;
     expect(items().filter((i) => i.group === 'Tasks').map((i) => pickOf(i))).toEqual([{ kind: 'task', id: ids[0] }]);
+    expect(store.pickerProps()?.loading).toBe(false);
   });
 
   it('[CMD-51] a task picked in the palette while Settings is open: the list comes back with the task selected and its pane open', async () => {

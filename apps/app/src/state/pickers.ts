@@ -262,14 +262,20 @@ export function createPickers(d: PickerDeps) {
   /**
    * Opens a picker for a target: what is picked acts on it (ADR 055). [UI-88] It is drawn first and its lists load
    * after (the iPhone check's I1): its field takes the focus within the tap, which iOS needs to raise the keyboard, not
-   * after the palette has read every task (seconds at 10,000). Another picker's lists aren't shown meanwhile.
+   * after a read's round trip to the storage worker, outside the tap. Another picker's lists aren't shown meanwhile, and
+   * a return pressed while they load waits for them (`pickerLoading`, D87).
    */
   async function openPicker(kind: PickerKind, target: Target, how: { property?: PropId } = {}) {
     state.pickerTasks = [];
     state.pickerViews = [];
+    state.pickerLoading = true;
     state.picker = { kind, target, ...(how.property ? { property: how.property } : {}) };
-    await loadPickerLists(kind, target);
-    if (kind === 'tags' || kind === 'show-tag') await d.loadTags(); // [CMD-34] [CMD-35]
+    try {
+      await loadPickerLists(kind, target);
+      if (kind === 'tags' || kind === 'show-tag') await d.loadTags(); // [CMD-34] [CMD-35]
+    } finally {
+      state.pickerLoading = false; // a failed load is the queue's to report; the picker shows what it has
+    }
   }
 
   /**
@@ -293,5 +299,10 @@ export function createPickers(d: PickerDeps) {
   d.onRefresh(async () => {
     if (state.picker) await loadPickerLists(state.picker.kind, state.picker.target);
   });
-  return { openPicker, openFor, pickerProps: () => pickerProps(d), onPick };
+  /** The open picker's props, and whether its lists are still loading (D87). */
+  const shownPicker = () => {
+    const props = pickerProps(d);
+    return props && { ...props, loading: state.pickerLoading };
+  };
+  return { openPicker, openFor, pickerProps: shownPicker, onPick };
 }
