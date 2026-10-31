@@ -20,7 +20,7 @@ export { settingsScreensUnder, settingsScreenUnder } from './screens';
 export { tagPickerItems } from './tags';
 export type { DeviceValue } from './device-value';
 export { browserTextSizeHost, startTextSize } from './text-size';
-export { followShown, keyboardInset, type Listened } from './keyboard-inset';
+export { followShown, keyboardInset, shownBox, type Listened } from './keyboard-inset';
 export { browserThemeHost, startTheme, THEME_CHOICES, type ThemePreference } from './theme';
 export { BUSY_AFTER_MS, BUSY_LONG_MS, CLICK_GUARD_MS, createTodayTick, DOWNLOAD_URL_MS, ERASE_RETRY_MS, ERASE_WAIT_MS, LINGER_MS, TYPE_AHEAD_WAIT_MS, PREVIEW_DEBOUNCE_MS, SAME_SPOT_PX, SYNC_TICK_MS, timerNow, windowTimers } from './timing';
 export { createToasts, type ToastState } from './toast';

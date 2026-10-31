@@ -226,7 +226,7 @@
   left: 0;
   transform: none;
   width: 100%;
-  max-height: calc(100% - var(--keyboard-inset) - var(--safe-top) - var(--sheet-gap));
+  max-height: calc(100% - var(--keyboard-inset) - var(--shown-top) - var(--safe-top) - var(--sheet-gap)); /* within what is shown (I2) */
   overflow-y: auto;
   padding: var(--dialog-pad) calc(var(--dialog-pad) + var(--safe-right))
     calc(var(--dialog-pad) + var(--screen-bottom) - var(--keyboard-inset)) calc(var(--dialog-pad) + var(--safe-left));

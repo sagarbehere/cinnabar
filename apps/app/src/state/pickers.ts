@@ -259,11 +259,17 @@ export function createPickers(d: PickerDeps) {
     else if (kind === 'move') ({ tasks: state.pickerTasks, views: state.pickerViews } = await moveToTargets(d.context(target)));
   }
 
-  /** Opens a picker for a target: what is picked acts on it (ADR 055). */
+  /**
+   * Opens a picker for a target: what is picked acts on it (ADR 055). [UI-88] It is drawn first and its lists load
+   * after (the iPhone check's I1): its field takes the focus within the tap, which iOS needs to raise the keyboard, not
+   * after the palette has read every task (seconds at 10,000). Another picker's lists aren't shown meanwhile.
+   */
   async function openPicker(kind: PickerKind, target: Target, how: { property?: PropId } = {}) {
+    state.pickerTasks = [];
+    state.pickerViews = [];
+    state.picker = { kind, target, ...(how.property ? { property: how.property } : {}) };
     await loadPickerLists(kind, target);
     if (kind === 'tags' || kind === 'show-tag') await d.loadTags(); // [CMD-34] [CMD-35]
-    state.picker = { kind, target, ...(how.property ? { property: how.property } : {}) };
   }
 
   /**

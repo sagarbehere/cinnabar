@@ -32,6 +32,22 @@ describe('the pickers (ADR 112)', () => {
     expect(items.filter((i) => i.group === 'Tasks')).toEqual([{ pick: { kind: 'task', id: ids[0] }, label: 'Plan trip', group: 'Tasks', searchOnly: true }]);
   });
 
+  it('[UI-88] the palette is drawn before its tasks are read, so its field takes the focus within the tap (the iPhone check’s I1)', async () => {
+    let held: Promise<void> | null = null;
+    const { store, ids } = await inboxWith(['Plan trip'], { onStorage: (event) => (event === 'query' ? held ?? undefined : undefined) });
+    let release = () => {};
+    held = new Promise<void>((r) => (release = r));
+    const opened = store.run('palette.open');
+    await new Promise((r) => setTimeout(r, 0));
+    const items = (): readonly PickerItem[] => store.pickerProps()?.items ?? [];
+    expect(items().some((i) => i.group === 'Commands')).toBe(true); // open, its reads still held
+    expect(items().filter((i) => i.group === 'Tasks')).toEqual([]);
+    held = null;
+    release();
+    await opened;
+    expect(items().filter((i) => i.group === 'Tasks').map((i) => pickOf(i))).toEqual([{ kind: 'task', id: ids[0] }]);
+  });
+
   it('[CMD-51] a task picked in the palette while Settings is open: the list comes back with the task selected and its pane open', async () => {
     const { store, ids } = await travelInbox(['Plan trip']);
     await store.run('settings.open');
