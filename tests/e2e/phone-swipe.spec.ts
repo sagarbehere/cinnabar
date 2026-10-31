@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { toast } from './support/landmarks';
 import { row, taskPane as details } from './support/rows';
+import { LINGER_MS } from '../../packages/ui/src/logic/timing';
 
 // [UI-26] ADR 173 decision 3: a swipe on a row. Its distances are `swipe.ts`'s (`swipe.test.ts`): this proves the wiring.
 
@@ -27,6 +28,9 @@ test('@phone [UI-26] a swipe right completes the row’s task with its toast; le
   await expect(toast(page)).toBeEmpty();
   await swipe(page, row(page, 'Call electrician'), 0.45);
   await expect(toast(page)).toContainText('Completed “Call electrician about the inverter”');
+  // the completed row lingers, then leaves ([UI-46]): the rows below it move up, and a swipe measured before that moved
+  // ends on another row (the full run's FLAKY of 2435d44)
+  await expect(row(page, 'Call electrician')).toHaveCount(0, { timeout: LINGER_MS + 5_000 });
   await swipe(page, row(page, 'Send invoice'), -0.45);
   await expect(page.getByRole('dialog', { name: /Move/ })).toBeVisible();
   await expect(details(page)).toBeHidden();
