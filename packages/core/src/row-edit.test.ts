@@ -14,6 +14,9 @@ import { inTx } from './tx';
 import { addMockProperties, optionId, readTask, testCore, type TestCore } from './testing';
 import { asChanged } from './changed';
 
+/** 100 edits written and read back through the storage: on Evolu about 170 ms each, 17–18 s alone; the full run's load doubled it past vitest's 30 s (2026-10-31). */
+const PROPERTY_ON_STORAGE_MS = 90_000;
+
 describe('previewRowEdit', () => {
   const own: QuickValues = {
     tags: ['calls', 'home'], do_date: '2026-10-02', deadline: '2026-10-06', someday: true,
@@ -108,7 +111,7 @@ describe('editTaskInRow', () => {
       await inTx(t.ctx, (tx) => editTaskInRow(tx, t.ctx, schema, { id, edit: asChanged(rowEdit) }));
       expect(sorted(ownValues(await readTask(t, id), schema))).toEqual(sorted(shown));
     }), { numRuns: 100 });
-  });
+  }, PROPERTY_ON_STORAGE_MS);
 });
 
 describe('adding an option to an inherited multi-select ([CMD-44], [DATA-31], ADR 084)', () => {
