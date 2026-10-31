@@ -14,12 +14,12 @@ _Last updated: 2026-10-31, the sixty-seventh session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D90); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the sixty-sixth and sixty-seventh sessions** (the iPhone check's status lines say how, each to confirm on the iPhone): L1, L2, P1, I1, I2, P2, T1; L3 with B-78 (finger sizes on every phone screen and the iPad's desktop controls, `phone-screens.spec.ts`), W2 (the editor's side column below when narrow, D88), P3 with P4 and likely P5 (`row-height.ts`: 926 → 31 ms), the sync check (ADR 185). Speed: Mac WebKit ≈ iPhone; Chromium 2× as margin. Scratch probes stay out of `tests/`.
+**Done in the sixty-sixth and sixty-seventh sessions** (the iPhone check's status lines say how, each to confirm on the iPhone): L1, L2, P1, I1, I2, P2, T1; L3 with B-78 (finger sizes on every phone screen and the iPad's desktop controls, `phone-screens.spec.ts`), W2 (the editor's side column below when narrow, D88), P3 with P4 and likely P5 (`row-height.ts`: 926 → 31 ms), the sync check (ADR 185).
 
 ## Next
 
 The owner's plan (2026-10-30): finish Phase 5's building, run the reviews and fix their findings; then the owner's week of daily use (the exit, `docs/phases.md`). In order:
-0. **L1 again, first** (iOS 27.0.1: still blurred after re-adding; D86 fixed iOS 26 only): remove the status-bar tag (`scripts/lib/web-manifest.ts`), deploy, the owner re-adds the app; still blurred: room above the phone bar's controls (measured on the iPhone). No opaque strip (the owner: a hack).
+0. **L1 again, first** (iOS 27.0.1: still blurred after re-adding; D86 fixed iOS 26 only): the status-bar tag removed (41d49b9; may change nothing: none is `default`), deploy, the owner re-adds the app; still blurred: room above the phone bar's controls (measured on the iPhone). No opaque strip (the owner: a hack).
 1. **The iPad's layout** (the check's K1, W1, W3; tests at an iPad mini's 744×1133 and 1133×744): K1 the keyboard over the date picker sideways; W1 the sidebar and a pane squeeze the list upright (what gives way: a delegated decision); W3 Settings past the right edge. Then P5 if a stale tap remains: a screen ignores a tap begun before it.
 2. **The scoped review** (ADR 170): due since 6 product commits after `docs/reviews/2026-10-31-scoped-review.md`; now about 14.
 3. **Evolu 8.24.1** (#756 fixed; its API changed: prepared statements, an XChaCha dependency): upgrade by `infra/relay/README.md` (its idle check last; `test:chaos` before and after), then measure the import again (B-52). Its Liveness note still defers the idle request: ADR 185's check stays (asked upstream, evoluhq/evolu#768, with a reconnect-now for B-76).

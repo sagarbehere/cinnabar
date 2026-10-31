@@ -35,7 +35,8 @@ export function webManifest(tokensCss: string) {
 /**
  * The page's theme colour per colour scheme (the browser's bar and the iPhone's status bar), its favicon and its Apple touch
  * icon. [UI-88] No `apple-mobile-web-app-status-bar-style`: D86's solid one kept iOS 26 from hazing the page's top, and iOS 27
- * hazes it still (the owner, 2026-10-31), so the page takes iOS's own default. iOS reads it when the app is added to the Home Screen.
+ * hazes it still (the owner, 2026-10-31); Apple documents none as `default`, so the iPhone shows whether it differs (L1). iOS reads
+ * it when the app is added to the Home Screen.
  */
 export function headTags(tokensCss: string): string {
   const { light, dark } = readThemes(tokensCss);

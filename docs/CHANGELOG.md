@@ -160,7 +160,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - *Add a device* shows its QR code in a browser with an ad blocker (uBlock Origin and others hid it, with the line under it, taking it for an ad).
 - On the iPhone, ⌘K and quick find open with the keyboard up the first time too, and their field stays in sight above it: the list scrolls under it, and the tasks appear in the list a moment after it opens.
 - With 10,000 tasks, adding a task in a long view (All tasks) takes under half a second on a Mac, where it took 5 to 8 seconds (and longer on an iPhone, with a "Working…" toast). N in a long view now puts the cursor in the new task's row even when that row is far down the list; it opened the row without the cursor.
-- On the iPhone, the installed app no longer asks iOS for a particular status bar, which on iOS 27 left the top bar ("‹ Views", "⋯") half under a blur. Remove the app from the Home Screen and add it again for this to take effect. The back control at the top left of a phone screen is now a chevron as tall as the bar's words, where it was a small "‹".
+- On the iPhone, the back control at the top left of a phone screen is now a chevron as tall as the bar's words, where it was a small "‹".
 - In the Mac app, *Erase this device’s data* and *Join* no longer hang on “Working…”: the new account now opens beside the old one, as it already did in a browser.
 - A toast's *Undo* goes away after an undo that failed, as it does when its change can no longer be undone.
 - With 10,000 tasks the list appears about 0.08 s sooner again at start (in about 0.4 s in Chrome on a Mac), the sidebar's counts just after it (ADR 181 decision 4).
