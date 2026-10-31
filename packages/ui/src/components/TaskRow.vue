@@ -3,7 +3,8 @@
 // [UI-06] [UI-70] The row editor edits the title and the task's own fields (ADR 040).
 import { ROW_EDITOR_KEYS, type Changed, type RowEdit } from '@cinnabar/core';
 import type { Status } from '@cinnabar/filter';
-import { nextTick, ref, watch } from 'vue';
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { shareTyped } from '../logic/typed';
 import type { Chip as ChipData } from '../logic/format';
 import { domIdOfKey, taskOfKey } from '../logic/rows';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
@@ -30,6 +31,8 @@ const props = defineProps<{
   editing: boolean;
   /** [UI-70] While editing: the task's own values and their tints. */
   own?: RowOwn | undefined;
+  /** [UI-90] While editing: the text it opens with in place of the title, kept while the app was hidden (ADR 175). */
+  editText?: string | undefined;
   /** [CMD-44] What quick entry needs: the properties, existing tags, today and the week start; the row edits only with it. */
   quick?: QuickContext | undefined;
   dimmed: boolean;
@@ -59,15 +62,20 @@ const field = ref<InstanceType<typeof EntryField>>();
 // Enter or Esc ends the edit; removing the field then fires a blur, which mustn't act again.
 // (Declared before the watch below, which runs at once when a row is drawn already editing.)
 let done = false;
+let stopSharing: (() => void) | undefined;
+onBeforeUnmount(() => stopSharing?.());
 const draft = ref('');
 /** The title as it was when the editor opened: a refresh doesn't change what's being edited ([UI-53]). */
 const saved = ref('');
 watch(
   () => props.editing,
   async (editing) => {
+    stopSharing?.();
+    stopSharing = undefined;
     if (!editing) return;
     saved.value = props.title ?? '';
-    draft.value = saved.value;
+    draft.value = props.editText ?? saved.value;
+    stopSharing = shareTyped('rename', () => draft.value); // [UI-90] kept if the app is hidden mid-edit
     done = false;
     await nextTick();
     field.value?.select(); // [UI-69] the title selected, as in Finder

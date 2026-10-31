@@ -77,6 +77,9 @@ export function deviceClock(zone: () => string = hostZone, now: () => string = (
 /** The device's clock, in the device's zone. */
 export const systemClock: Clock = deviceClock();
 
+/** Milliseconds from instant `from` to instant `to` (ISO 8601); NaN when either doesn't read as one. */
+export const msBetween = (from: string, to: string): number => Date.parse(to) - Date.parse(from);
+
 /** [DATA-03] What changes when a new day begins for a clock: its date, or its zone (ADR 073 decision 10). */
 export const dayOf = (clock: Clock): string => `${clock.today()} ${clock.timeZone}`;
 

@@ -76,11 +76,14 @@ function entryPlace(d: EntryDeps) {
   const entryRow = computed(() => {
     const e = state.entry;
     if (!e) return null;
-    const rows = listRows.value;
+    const row = placedRow(e, listRows.value);
+    return e.text ? { ...row, text: e.text } : row; // [UI-90] the text kept while the app was hidden, which it opens with
+  });
+  function placedRow(e: EntryRow, rows: readonly ListRow[]) {
     if (typeof e.place === 'object') return afterTask(e, rows, e.place.after);
     if (e.parent === null) return e.place === 'first' ? at(null, 0) : at(rows.at(-1)?.key ?? null, 0);
     return underParent(e, rows, e.parent);
-  });
+  }
 
   return { placeFor, parentOf, entryRow };
 }
@@ -180,8 +183,8 @@ export function createEntry(d: EntryDeps) {
     else if (left(e.previous)) state.entry = { parent: e.parent, place: e.place, fallback: e.fallback }; // Tab's: the task above it then
   }, { flush: 'sync' });
 
-  /** [CMD-22] [CMD-19] Opens the entry row: a new top-level task, one below the task, or its first subtask. */
-  async function startEntry(kind: 'task' | 'below' | 'subtask', selection: readonly string[]) {
+  /** [CMD-22] [CMD-19] Opens the entry row: a new top-level task, one below the task, or its first subtask; with `text` ([UI-90]), the title kept while the app was hidden. */
+  async function startEntry(kind: 'task' | 'below' | 'subtask', selection: readonly string[], text?: string) {
     const one = selection.length === 1 ? (selection[0] as string) : null;
     let opened: Promise<void> | undefined;
     if (kind === 'subtask' && one) {
@@ -191,6 +194,7 @@ export function createEntry(d: EntryDeps) {
       const parent = parentOf(one);
       state.entry = { parent, place: placeFor(parent, { after: one }), fallback: null };
     } else state.entry = { parent: null, place: placeFor(null, 'last'), fallback: null };
+    if (text) state.entry.text = text; // in the same turn, so the row opens with it
     await Promise.all([opened, d.loadTags()]); // [CMD-43] the existing tags, for completing `#`
   }
 

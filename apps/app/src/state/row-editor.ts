@@ -14,17 +14,18 @@ export interface RowEditorDeps {
 
 export function createRowEditor(d: RowEditorDeps) {
   const { state } = d;
-  /** [UI-69] Opens the row editor on `id` (null: none), with the task's own fields as tints ([UI-70]). */
-  async function startRename(id: string | null) {
+  /** [UI-69] Opens the row editor on `id` (null: none), with the task's own fields as tints ([UI-70]); `text` in place of its title ([UI-90]). */
+  async function startRename(id: string | null, text?: string) {
     const row = id ? state.rows.get(id) : undefined;
     state.editOwn = row && d.schema.value ? rowOwn(row, d.schema.value, state.today) : undefined;
+    state.editText = text;
     state.editingId = id;
     await d.loadTags();
   }
   return {
     startRename,
     /** Closes the row editor. */
-    endRename: () => void (state.editingId = null),
+    endRename: () => void ((state.editingId = null), (state.editText = undefined)),
     /** The edited task's own fields, as the editor opened on them. */
     editOwn: computed(() => state.editOwn),
   };

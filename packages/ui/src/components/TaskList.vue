@@ -9,6 +9,7 @@ import { createClickIntent } from '../logic/click-intent';
 import { useRowPress } from '../logic/row-press';
 import { SWIPE_COMMANDS } from '../logic/swipe';
 import { usePressOutside } from '../logic/press-outside';
+import { shareTyped } from '../logic/typed';
 import { LINGER_MS, windowTimers } from '../logic/timing';
 import { useCommand, useKeyGlyphs, useKeyText } from '../logic/key-hints';
 import { bindKeys, enterRunsDefault, everyKey, keepsKeys, useFieldKeys, useKeymap } from '../logic/keymap';
@@ -34,6 +35,8 @@ const props = withDefaults(defineProps<{
   editingId: string | null;
   /** [UI-70] The task being edited: its own values and their tints. */
   editOwn?: RowOwn | undefined;
+  /** [UI-90] The task being edited: the text its editor opens with, kept while the app was hidden (ADR 175). */
+  editText?: string | undefined;
   /** [UI-17] Tasks that stopped matching during this visit, with their countdowns. */
   lingering: ReadonlyMap<string, { destination: string; startedAt: number | null }>;
   /** How long a countdown lasts. */
@@ -50,7 +53,7 @@ const props = withDefaults(defineProps<{
   /** [UI-85] The phone's selection mode: a tap on a row or its checkbox selects (D80). */
   selecting?: boolean | undefined;
   /** [CMD-27] [UI-52] The entry row: after which row key (null: first), at what indent. */
-  entry?: { anchorKey: string | null; depth: number; placeholder: string } | null | undefined;
+  entry?: { anchorKey: string | null; depth: number; placeholder: string; /** [UI-90] The text it opens with, kept while the app was hidden. */ text?: string } | null | undefined;
   /** [CMD-36] What quick entry needs: the properties, existing tags, today and the week start. */
   quick: QuickContext;
   /** [UI-50] The right-click menu for the selection: commands with their keys (a separator before an item if set). */
@@ -60,7 +63,7 @@ const props = withDefaults(defineProps<{
   /** [UI-87] B-67: false when its owner (the store's `menu`) has closed the row's menu, as Back does; left out, the menu keeps its own state. */
   menuOpen?: boolean | undefined;
 }>(), {
-  editOwn: undefined, lingerMs: undefined, doubleClickMs: undefined, hideCursor: false, phone: false, selecting: false, entry: undefined, menu: undefined, drag: undefined, menuOpen: undefined,
+  editOwn: undefined, editText: undefined, lingerMs: undefined, doubleClickMs: undefined, hideCursor: false, phone: false, selecting: false, entry: undefined, menu: undefined, drag: undefined, menuOpen: undefined,
 });
 const emit = defineEmits<{
   /** A row was clicked: its key, since a parent can appear in several date groups ([FILT-14]). */
@@ -232,6 +235,7 @@ const rowIdOf = (r: ListRow | EntryRow) => (r.kind === 'task' ? r.id : r.kind ==
 // ---------------------------------------------------------------- the entry row ([CMD-27], [UI-52])
 
 const entryText = ref('');
+onBeforeUnmount(shareTyped('entry', () => entryText.value)); // [UI-90] kept if the app is hidden mid-entry (empty while no entry is open)
 /** [CMD-36] The entry row's text as quick entry reads it. */
 const entryParsed = shallowRef<QuickEntry | null>(null);
 const onParsed = (q: QuickEntry) => (entryParsed.value = q);
@@ -250,11 +254,12 @@ const focusEntry = () => entryField.value?.focus();
 /** Keep the entry row focused and in view as it moves (after each new task, Tab, Shift+Tab). */
 watch(
   () => (props.entry ? `${props.entry.anchorKey}|${props.entry.depth}|${props.rows.length}` : null),
-  async (placed) => {
+  async (placed, was) => {
     if (placed === null) {
       entryText.value = '';
       return;
     }
+    if (was === null || was === undefined) entryText.value = props.entry?.text ?? ''; // [UI-90] opened: with the text kept, if any
     await nextTick();
     const i = shownRows.value.findIndex((r) => r.kind === 'entry');
     if (i >= 0) virtualizer.value.scrollToIndex(i, { align: 'auto' });
@@ -385,6 +390,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
           :join-below="selected.has(r.row.id) && selectedAt(r.index + 1)"
           :editing="editingKey === r.row.key"
           :own="editingKey === r.row.key ? editOwn : undefined"
+          :edit-text="editingKey === r.row.key ? editText : undefined"
           :quick="quick"
           :dimmed="r.row.item.dimmed"
           :linger="lingerOf(r.row.id)"

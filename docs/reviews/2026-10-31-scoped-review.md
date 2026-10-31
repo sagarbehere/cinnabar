@@ -39,7 +39,7 @@ This review covers cec67ef..93ecc50, 27 commits. They are: the fixes for R-287â€
 - **Guard:**
   - A signature, in the existing set, for `visibilitychange`, `pagehide` or `visibilityState` outside `apps/app/src/page-life.ts`, with tests for the forms (`addEventListener('visibilitychange'`, `onvisibilitychange`, `document.visibilityState`). This is the existing tool, but it is a new rule, so the owner's yes first (rule 11).
   - The reviewer item ADR 175 names, added to `commit-review.md`: a field that holds typed text uses `useDraft`, or names how it is kept on hidden.
-- **Status:** open
+- **Status:** fixed in the unit that builds ADR 175's kept text (2026-10-31): signature `page-life-listener` and `commit-review.md` item 5
 
 #### R-299 ADR 175 says the store hears "hidden" and `draft.ts` is unchanged; as built, `App.vue` wires the drafts to the page directly, and the next unit will add a second hidden handler
 - **Severity:** minor (priority 5: an accepted ADR's text against the code. A seam the next unit will widen).
@@ -49,7 +49,7 @@ This review covers cec67ef..93ecc50, 27 commits. They are: the fixes for R-287â€
   - The next unit (decision 2's kept text in `LocalState`, decision 3's restore) needs the store, which owns the entry row and the sheet. Built as ADR 175 says, it adds a store `hidden()` beside `App.vue`'s hook: two handlers for one event, in two layers.
 - **Canonical:** the store hears the page (`AppOptions` takes `PageLife`, as it takes `watchDay`). Its `hidden()` is the one handler: it saves the open drafts (`saveOpenDrafts` from `@cinnabar/ui/logic`, which the app's `.ts` modules may import) and keeps the text that isn't a task yet. `App.vue` stops wiring it. Do it with the next unit, or amend "Where this lives" to what is built now.
 - **Guard:** a store test (`store.test.ts`): a fake `PageLife`'s hidden saves an open draft. Then the hidden path is tested at the layer that owns it, not only end to end (`tests/e2e/page-life.spec.ts`).
-- **Status:** open
+- **Status:** fixed in the unit that builds ADR 175's kept text (2026-10-31): hidden and shown go to the store (`state/typing.ts`), which saves the drafts and keeps the text
 
 #### R-300 Esc's fallback clears the selection by hand beside `selectNothing`, "one way"
 - **Severity:** minor (priority 1: a second writer of the same three fields. The result is the same today, because the mode's overlay closes first).

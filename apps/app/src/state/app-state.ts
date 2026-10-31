@@ -103,6 +103,8 @@ export function createAppState(o: AppStateStart) {
     anchor: null as string | null,
     activeId: null as string | null,
     editingId: null as string | null,
+    /** [UI-90] The row editor's text in place of the title, kept while the app was hidden (ADR 175); none once it closes. */
+    editText: undefined as string | undefined,
     /** [UI-70] The edited task's own fields, read when the row editor opens (a refresh doesn't change them). */
     editOwn: undefined as RowOwn | undefined,
     /** [UI-31] Outline the keyboard cursor's row: after a key, not after a mouse click in the list. */
@@ -133,6 +135,8 @@ export function createAppState(o: AppStateStart) {
       parent: string | null; place: EntryPlace; fallback: { key: string | null; depth: number } | null;
       /** The task entered just before, on this level: what Tab nests under ([CMD-27]). */
       previous?: string;
+      /** [UI-90] The text it opens with, kept while the app was hidden (ADR 175). */
+      text?: string;
     },
     today: o.today,
     screen: 'list' as Screen,

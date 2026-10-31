@@ -17,6 +17,7 @@ import { createLingering } from './state/linger';
 import { closeInnermost, closeScreenAtItsTurn } from './escape';
 import { takesKeyOn } from './screen-keys';
 import { controlRunner } from './controls';
+import { createTyping, type TypingDeps } from './state/typing';
 import { createRunner, type Runner, type SectionDeps } from './runner';
 import { onTrashRow, viewTarget, type Target } from './target';
 import { createAppState, type AppState } from './state/app-state';
@@ -243,7 +244,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- start-up: the queue's first job (ADR 159 decision 4)
 
-  await startUp(o, { core, state, post, enqueueOrThrow, changes, keeping, showList, countViews, refresh, updates });
+  const typing = await startUp(o, { core, state, post, enqueueOrThrow, changes, keeping, showList, countViews, refresh, updates, typing: { openView, startEntry, selectNow, startRename: rowEditor.startRename, loadRows, shown: (id) => listRows.value.some((r) => r.kind === 'task' && r.id === id) } });
 
   return {
     state: readonly(state), core, schema: computed(() => schema.value), listRows, rowData, sidebar, header, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, shownScreen(state, paneShown), keys, () => context(now())), shown: computed(() => shownScreen(state, paneShown)), idle, rowsInView, select, openRow,
@@ -258,7 +259,7 @@ export async function createAppStore(o: AppOptions) {
       actions: settings.actions, views: settings.settingsViews, selectView: settings.selectView, tagActions: { ...tagActions, select: settings.opensPanel(tagActions.select) }, keep: keeping.shown,
       editableProperties: settings.editableProperties, builtinInherited: settings.builtinInherited,
     },
-    erase: { actions: erase.actions, question: erase.question }, // [UI-93]
+    erase: { actions: erase.actions, question: erase.question }, pageHidden: typing.pageHidden, pageShown: typing.pageShown, // [UI-93]; [UI-90] ADR 175, from `page-life`
     phoneTop, // [UI-83] ADR 172
     sync: { actions: sync.actions, phrase: sync.phrase, accountId: sync.accountId, shown: sync.shown, deviceCode: sync.deviceCode }, // [UI-23] [UI-76] [UI-77] [UI-80]
     chipOptions, shortcutGroups, titleOf, keyOf, dangerOf, lingerMs, doubleClickMs: o.timings?.doubleClickMs, dragView,
@@ -298,6 +299,8 @@ function controlsFor(state: AppState, d: Pick<ControlOptions, 'run' | 'justShift
 /** ADR 159 decision 4: the start: its job first in the queue, then what follows this device and the day; its error is App.vue's to show ([UI-73]). */
 async function startUp(o: Pick<AppOptions, 'newAccount' | 'storage' | 'localState' | 'theme' | 'textSize' | 'watchDay' | 'exposeQueue'>, d: Parameters<typeof startJob>[1] & { state: AppState;
   enqueueOrThrow: Runner['enqueueOrThrow']; refresh: () => Promise<void>; updates: { listen: () => void };
+  /** [UI-90] ADR 175: what the kept text needs to come back where it was. */
+  typing: Omit<TypingDeps, 'state' | 'core' | 'localState' | 'post'>;
 }) {
   const started = d.enqueueOrThrow(startJob(o, d), 'Open the account');
   followDevice(o, d); // ADR 167: its name, theme and text size as another window gives them; sync's own module follows its value
@@ -305,6 +308,9 @@ async function startUp(o: Pick<AppOptions, 'newAccount' | 'storage' | 'localStat
   o.exposeQueue?.(d.post);
   d.updates.listen();
   await started;
+  const typing = createTyping({ ...d.typing, state: d.state, core: d.core, localState: o.localState, post: d.post });
+  typing.restore(); // [UI-90] what was typed when the app was last hidden, once the start has opened its view
+  return typing;
 }
 
 /** ADR 167: this device's name, theme and text size, as another window (or this one) kept them, followed in a job; writes nothing. */

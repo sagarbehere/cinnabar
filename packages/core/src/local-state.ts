@@ -7,6 +7,7 @@ import { DEVICE_LABEL } from './device';
 import { ASK_TO_KEEP } from './keeping';
 import { localValue, readLocal, writeLocal, type LocalValue } from './local-value';
 import { OLD_PAUSED, OLD_RELAY, SYNC } from './relay';
+import { TYPING } from './typing';
 
 /** [DATA-13] The tasks whose rows are collapsed in this account, on this device. */
 export const COLLAPSED = localValue<readonly string[]>('collapsed', 'account', (v) => (Array.isArray(v) && v.every((id) => typeof id === 'string') ? v : undefined));
@@ -24,7 +25,7 @@ export async function setCollapsed(local: Pick<LocalState, 'get' | 'set'>, id: s
 /** [VIEW-02] The view last open in this account, on this device. */
 export const LAST_VIEW = localValue<string>('lastView', 'account', (v) => (typeof v === 'string' ? v : undefined));
 
-export const LOCAL_STATE: readonly LocalValue<unknown>[] = [SYNC, OLD_RELAY, OLD_PAUSED, DEVICE_LABEL, THEME, TEXT_SIZE, ASK_TO_KEEP, COLLAPSED, LAST_VIEW];
+export const LOCAL_STATE: readonly LocalValue<unknown>[] = [SYNC, OLD_RELAY, OLD_PAUSED, DEVICE_LABEL, THEME, TEXT_SIZE, ASK_TO_KEEP, COLLAPSED, LAST_VIEW, TYPING];
 
 /** [UI-23] What is this device's rather than its account's: its name, theme and text size, which a join carries (ADR 140). */
 const DEVICE_STATE = LOCAL_STATE.filter((value) => value.scope === 'device');
