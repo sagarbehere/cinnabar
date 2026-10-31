@@ -26,8 +26,8 @@ describe('keeping the data in a browser (ADR 148)', () => {
   });
 
   it('[UI-40] in a Safari tab on an iPhone, Settings → Data ends with Safari’s line, from the browser’s answer to the words (ADR 168)', async () => {
-    const tab = await createTestStore({ keeping: testKeeping({ host: { iosSafari: true, installed: false } }).keeping });
-    const installed = await createTestStore({ keeping: testKeeping({ host: { iosSafari: true, installed: true } }).keeping });
+    const tab = await createTestStore({ keeping: testKeeping({ host: { iosSafari: true, ios: true, installed: false } }).keeping });
+    const installed = await createTestStore({ keeping: testKeeping({ host: { iosSafari: true, ios: true, installed: true } }).keeping });
     expect(tab.store.settings.keep.value?.notes.at(-1)).toMatch(/^Safari deletes a site’s data after 7 days/);
     expect(installed.store.settings.keep.value?.notes.join(' ')).not.toMatch(/Safari deletes/);
   });
@@ -83,6 +83,21 @@ describe('keeping the data in a browser (ADR 148)', () => {
     const second = testKeeping({ grant: true });
     await createTestStore({ localState, keeping: second.keeping });
     expect(second.browser.asks).toBe(0);
+  });
+
+  it('[UI-40] the app installed on an iPhone or iPad asks at launch until the data is kept; a tab, a desktop browser and kept data don’t (ADR 148’s amendment)', async () => {
+    const launch = async (host: { iosSafari: boolean; ios: boolean; installed: boolean }, o: { persisted?: boolean } = {}) => {
+      const browser = testKeeping({ grant: true, host, ...o });
+      const { store } = await createTestStore({ keeping: browser.keeping });
+      await new Promise((resolve) => setTimeout(resolve));
+      await store.idle();
+      return [browser.browser.asks, store.state.keep];
+    };
+    expect(await launch({ iosSafari: true, ios: true, installed: true })).toEqual([1, 'protected']); // the iPhone's Home Screen app
+    expect(await launch({ iosSafari: false, ios: true, installed: true })).toEqual([1, 'protected']); // installed from another browser on iOS
+    expect(await launch({ iosSafari: true, ios: true, installed: true }, { persisted: true })).toEqual([0, 'protected']); // kept already
+    expect(await launch({ iosSafari: true, ios: true, installed: false })).toEqual([0, 'unprotected']); // a Safari tab
+    expect(await launch({ iosSafari: false, ios: false, installed: true })).toEqual([0, 'unprotected']); // a desktop's installed web app
   });
 });
 

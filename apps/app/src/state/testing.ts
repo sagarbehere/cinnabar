@@ -104,7 +104,7 @@ export function testAccount(o: { relay?: string | null; paused?: boolean; join?:
 }
 
 /** A browser on a Mac, no Safari tab on iOS ([UI-40], ADR 168). */
-export const DESKTOP_BROWSER: BrowserHost = { iosSafari: false, installed: false };
+export const DESKTOP_BROWSER: BrowserHost = { iosSafari: false, ios: false, installed: false };
 
 /**
  * [UI-40] A browser for `keeping`: it keeps the data once `grant` is on (or `persisted`), and `asks` counts the asks.

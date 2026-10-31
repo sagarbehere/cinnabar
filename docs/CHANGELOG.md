@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- On an iPhone or iPad, the app installed on the Home Screen now asks iOS to keep its data as it opens, so Settings → Data shows *Protected* without pressing *Protect it*.
 - The text size (Settings → General) now changes the icons too, everywhere (the views screen's and the sidebar's, the buttons', the countdown ring), as it does the text. At the default size they look as before.
 - On the phone, the views screen (its links, Quick find, *New view*, the sync status and the Help, Trash and Settings buttons at the bottom), Help, the Trash and the view editor are a full finger's press (44px) everywhere; on an iPad the desktop's own controls are too (the sidebar, the view's header, the filter pill, a pane's or a screen's ×, the view editor's), and a tag on a row is text there, so a tap on it is the row's, as on the phone.
 - A new task's title being typed (in the entry row, or the quick-add sheet on the phone) and a task's title being edited in its row are kept when you switch away from the app; if the app is ended meanwhile, they are there again, where they were, when it next opens. Text kept over 7 days, or for a task or view that has gone, is dropped.

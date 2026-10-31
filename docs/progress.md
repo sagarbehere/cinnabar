@@ -19,12 +19,13 @@ _Last updated: 2026-10-31, the sixty-eighth session._
 ## Next
 
 The owner's plan (2026-10-30): finish Phase 5's building, run the reviews and fix their findings; then the owner's week of daily use (the exit, `docs/phases.md`). In order:
-0. **Done in the sixty-eighth session:** confirmed on the iPhone: L1 (20px room), P2 (150 ms for iOS's back-swipe picture), the icons scaling with the text size ([UI-94], ADR 184 amended); to confirm on the iPad: W1, W3, K1 (D90); the slider (I3) on the iPhone. The snapshot tool compares strictly what changed since the last push (ADR 110 amended).
-1. **P5** only if a stale tap still shows on the iPhone (a screen ignoring a tap begun before it came).
+0. **Done in the sixty-eighth session:** confirmed on the iPhone: L1 (20px room), P2 (150 ms for iOS's back-swipe picture), icons scaling with the text size; to confirm on the iPad: W1, W3, K1 (D90); the slider (I3) on the iPhone. The snapshot tool: strict since the last push (ADR 110).
+1. **The full run in parallel, first** (the owner's yes, 2026-10-31; 13 min, stages serial, 14 cores): verify:quick's checks side by side; the e2e cap (4) to the largest of 6/8/10 with no new FLAKY (repeated); Evolu, visual beside e2e; the speed stages alone, last.
+   Then P5 only if a stale tap still shows on the iPhone.
 2. **The scoped review's findings** (`docs/reviews/2026-10-31-scoped-review-2.md`, up to 444ae5c): R-303 debt, a unit ("what is shown" read two ways: the completion list can rise under the status bar); R-304–R-310 minor, one batch with item 5's R-296, R-300–R-302. R-304's signature and R-306's one scheduler: yes (the owner, 2026-10-31).
 3. **Evolu 8.24.1** (in Phase 5, off the critical path: the owner's 10,000-task import is acceptable, 2026-10-31) (#756 fixed; API changed): upgrade by `infra/relay/README.md` (its idle check last; `test:chaos` before and after), then measure the import again (B-52). Its Liveness note still defers the idle request: ADR 185's check stays (asked upstream, evoluhq/evolu#768, with a reconnect-now for B-76).
 5. (with 2) R-296, R-300, R-301, R-302 of `docs/reviews/2026-10-31-scoped-review.md`; R-297 decided (the four exceptions stand).
-6. **The storage-pressure check** deferred from G3.
+6. **The storage-pressure check** (defined in `docs/phases.md`, 2026-10-31): (1) passed; (2) with the owner; (3) a test.
 7. **The mid-Phase 5 whole-repo review** (`docs/reviews/prompt.md`, as at an exit; the owner, 2026-10-26), then its findings; it closes R-204–R-211's done status lines.
 - **Accepted by the owner (2026-10-31), after Evolu**: a reviewer item for a list scan in a per-row loop; ceilings on rows drawn and queries per action in the e2e tests; 1,000 vs 10,000 in `test:perf`; a separate `perf:sweep` (every command at 10,000, Chromium 4×, both layouts, fails on a main-thread task over ~200 ms) with each scoped review, before a device deploy, after a risky unit; `test:report` says when due. ADR first.
 - **Proposed, waiting:** a pasted join code splits into phrase and relay ([UI-23]).

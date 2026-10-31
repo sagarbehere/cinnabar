@@ -27,7 +27,7 @@ describe('the whole store in Vitest (ADR 112)', () => {
     const before = await core.task({ title: 'Made before', inbox: true });
     let during = '';
     // Start-up asks the browser whether it keeps the data; another device's change lands meanwhile.
-    const keeping = { safariTab: false, ask: async () => 'unprotected' as const, read: async () => {
+    const keeping = { safariTab: false, asksAtLaunch: false, ask: async () => 'unprotected' as const, read: async () => {
       during = await core.task({ title: 'Synced during start', inbox: true });
       await new Promise((next) => setTimeout(next, 0));
       return 'unprotected' as const;

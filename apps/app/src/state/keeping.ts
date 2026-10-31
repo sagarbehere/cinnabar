@@ -1,5 +1,6 @@
 // [UI-40] Keeping the data in a browser (ADR 148): the state Settings → Data shows, read when it opens, and the
-// asks: *Protect it*, *Start syncing*, and a joined account once it has opened. The desktop app has none (`keeping` null).
+// asks: *Protect it*, *Start syncing*, a joined account once it has opened, and the app installed on an iPhone or iPad
+// at launch. The desktop app has none (`keeping` null).
 import { keepWords, takeAskToKeep } from '@cinnabar/core';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { computed } from 'vue';
@@ -30,11 +31,14 @@ export function createKeeping(d: KeepingDeps) {
       (error: unknown) => d.post(() => { throw error; }, 'Ask the browser to keep the data'), // reported by the queue, as any job's error
     );
   };
-  /** At start: a join left a note to ask once the joined account has opened ([UI-40]). */
+  /**
+   * At start: a join left a note to ask once the joined account has opened ([UI-40]); the app installed on an iPhone or
+   * iPad asks while the data isn't kept (ADR 148's amendment).
+   */
   const start = async () => {
     const asked = await takeAskToKeep(d.localState); // taken everywhere: the desktop app has nothing to ask, and keeps no note
     await read();
-    if (asked) ask();
+    if (asked || (keeping?.asksAtLaunch && state.keep !== 'protected')) ask();
   };
   /** Settings → Data's words for it (core's), or null where it doesn't apply. */
   const shown = computed(() => (state.keep ? keepWords(state.keep, state.sync.relay !== null, keeping?.safariTab) : null));

@@ -9,19 +9,23 @@ export interface DataKeeping {
   ask: () => Promise<KeepState>;
   /** [UI-40] ADR 168: a Safari tab on an iPhone or iPad, whose data Safari deletes after 7 days without a visit. */
   safariTab: boolean;
+  /** [UI-40] ADR 148's amendment: the app installed on an iPhone or iPad, which asks at launch: iOS asks the person nothing. */
+  asksAtLaunch: boolean;
 }
 
 /** What tells a Safari tab: whether the browser is Safari on iOS, and whether it runs installed. */
 export interface BrowserHost {
   /** Safari itself on an iPhone or iPad (`isIosSafari`, core's one reading, R-214). */
   iosSafari: boolean;
+  /** An iPhone or an iPad, in any browser (core's `platformName`): iOS asks the person nothing about keeping the data. */
+  ios: boolean;
   /** `navigator.standalone` (iOS) or the `display-mode: standalone` media query: running from the Home Screen. */
   installed: boolean;
 }
 
 /** The browser's own answers, read at launch, from the one reading of the browser App.vue makes (its user agent and platform, R-138, R-237). */
 export const browserHost = (nav: { standalone?: boolean | undefined }, win: Pick<Window, 'matchMedia'>, browser: { platform: PlatformName; userAgent: string }): BrowserHost => ({
-  iosSafari: isIosSafari(browser.platform, browser.userAgent), installed: nav.standalone === true || win.matchMedia('(display-mode: standalone)').matches,
+  iosSafari: isIosSafari(browser.platform, browser.userAgent), ios: browser.platform === 'iPhone' || browser.platform === 'iPad', installed: nav.standalone === true || win.matchMedia('(display-mode: standalone)').matches,
 });
 
 /** [UI-40] ADR 168: an iPhone or iPad, in Safari itself (not Chrome's, Firefox's or Edge's app), not installed. */
@@ -57,6 +61,7 @@ export function browserKeeping(storage: BrowserStorage, permissions: BrowserPerm
   return {
     read,
     safariTab: inSafariTab(host),
+    asksAtLaunch: host.ios && host.installed,
     ask: async () => {
       if (await storage.persist()) return 'protected';
       refusedThisLaunch = true;
