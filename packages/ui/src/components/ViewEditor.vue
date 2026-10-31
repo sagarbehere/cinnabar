@@ -74,125 +74,133 @@ const hint = useKeyHint(); // [UI-61]
 
 <template>
   <div ref="root" class="editor" role="form" :aria-label="mode === 'new' ? 'New view' : 'Edit view'">
-    <div class="main">
-      <header class="top">
-        <div class="glyph"><Icon name="filter" :size="20" /></div>
-        <div class="heading">
-          <div class="eyebrow section-label">{{ mode === 'new' ? 'New view' : 'Edit view' }}</div>
-          <input :value="s.draft.name" class="name panel-title" @input="e.setName(typed($event))" aria-label="View name" placeholder="View name" />
-        </div>
-        <label class="pin">
-          <span>Pin to sidebar</span>
-          <Switch :checked="s.draft.pinned" label="Pin to sidebar" @change="e.setPinned" />
-        </label>
-      </header>
-
-      <div class="tabbar">
-        <div class="tabs segmented" role="tablist" aria-label="Filter editor">
-          <button
-            v-for="[k, label] in ([['builder', 'Builder'], ['text', 'Text']] as const)"
-            :key="k" type="button" role="tab" :class="{ on: s.tab === k }" :aria-selected="s.tab === k" @click="e.selectTab(k)"
-          >
-            {{ label }}
-          </button>
-        </div>
-      </div>
-
-      <section class="card" aria-label="Filter">
-        <div class="label section-label">Filter</div>
-
-        <template v-if="s.tab === 'builder'">
-          <div class="line">
-            Show tasks matching
-            <select :value="s.builder.mode" class="form-control" aria-label="Match" @change="e.setMode(null, selected($event) as 'all' | 'any')"><option value="all">all</option><option value="any">any</option></select>
-            of:
+    <div class="frame">
+      <div class="main">
+        <header class="top">
+          <div class="glyph"><Icon name="filter" :size="20" /></div>
+          <div class="heading">
+            <div class="eyebrow section-label">{{ mode === 'new' ? 'New view' : 'Edit view' }}</div>
+            <input :value="s.draft.name" class="name panel-title" @input="e.setName(typed($event))" aria-label="View name" placeholder="View name" />
           </div>
-          <template v-for="(item, i) in s.builder.items" :key="i">
-            <div v-if="item.kind === 'group'" class="group">
-              <div class="line">
-                <select :value="item.mode" class="form-control" aria-label="Group match" @change="e.setMode(item, selected($event) as 'all' | 'any')"><option value="all">all</option><option value="any">any</option></select>
-                of:
-                <button type="button" class="bare-button x" aria-label="Remove group" @click="e.removeItem(i)"><Icon name="close" :size="14" /></button>
-              </div>
-              <template v-for="(c, j) in item.items" :key="j">
-                <ConditionRow :item="c" :ctx="ctx" @field="e.setField" @op="e.setOp" @value="e.setValue" @remove="e.removeItem(j, item)" />
-                <div v-if="errorAt([i, j])" class="err" role="alert">{{ errorAt([i, j]) }}</div>
-              </template>
-              <button type="button" class="text-button add-button" @click="e.addCondition(item)">+ Add condition</button>
+          <label class="pin">
+            <span>Pin to sidebar</span>
+            <Switch :checked="s.draft.pinned" label="Pin to sidebar" @change="e.setPinned" />
+          </label>
+        </header>
+
+        <div class="tabbar">
+          <div class="tabs segmented" role="tablist" aria-label="Filter editor">
+            <button
+              v-for="[k, label] in ([['builder', 'Builder'], ['text', 'Text']] as const)"
+              :key="k" type="button" role="tab" :class="{ on: s.tab === k }" :aria-selected="s.tab === k" @click="e.selectTab(k)"
+            >
+              {{ label }}
+            </button>
+          </div>
+        </div>
+
+        <section class="card" aria-label="Filter">
+          <div class="label section-label">Filter</div>
+
+          <template v-if="s.tab === 'builder'">
+            <div class="line">
+              Show tasks matching
+              <select :value="s.builder.mode" class="form-control" aria-label="Match" @change="e.setMode(null, selected($event) as 'all' | 'any')"><option value="all">all</option><option value="any">any</option></select>
+              of:
             </div>
-            <template v-else>
-              <ConditionRow :item="item" :ctx="ctx" @field="e.setField" @op="e.setOp" @value="e.setValue" @remove="e.removeItem(i)" />
-              <div v-if="errorAt([i])" class="err" role="alert">{{ errorAt([i]) }}</div>
+            <template v-for="(item, i) in s.builder.items" :key="i">
+              <div v-if="item.kind === 'group'" class="group">
+                <div class="line">
+                  <select :value="item.mode" class="form-control" aria-label="Group match" @change="e.setMode(item, selected($event) as 'all' | 'any')"><option value="all">all</option><option value="any">any</option></select>
+                  of:
+                  <button type="button" class="bare-button press-box x" aria-label="Remove group" @click="e.removeItem(i)"><Icon name="close" :size="14" /></button>
+                </div>
+                <template v-for="(c, j) in item.items" :key="j">
+                  <ConditionRow :item="c" :ctx="ctx" @field="e.setField" @op="e.setOp" @value="e.setValue" @remove="e.removeItem(j, item)" />
+                  <div v-if="errorAt([i, j])" class="err" role="alert">{{ errorAt([i, j]) }}</div>
+                </template>
+                <button type="button" class="text-button add-button" @click="e.addCondition(item)">+ Add condition</button>
+              </div>
+              <template v-else>
+                <ConditionRow :item="item" :ctx="ctx" @field="e.setField" @op="e.setOp" @value="e.setValue" @remove="e.removeItem(i)" />
+                <div v-if="errorAt([i])" class="err" role="alert">{{ errorAt([i]) }}</div>
+              </template>
+            </template>
+            <div class="adds">
+              <button type="button" class="text-button add-button" @click="e.addCondition()">+ Add condition</button>
+              <button type="button" class="text-button add-button" @click="e.addGroup()">+ Add group</button>
+            </div>
+          </template>
+
+          <template v-else-if="s.tab === 'text'">
+            <textarea :value="s.text" class="code" rows="3" aria-label="Filter text" spellcheck="false" @input="e.setText(typed($event))" />
+            <div v-if="s.textError" class="err" role="alert">{{ s.textError }}</div>
+            <!-- [UI-41] The compiled SQL, to read and copy from; raw SQL is written in the text as sql:"…". -->
+            <button type="button" class="text-button add-button show-sql" :aria-expanded="showSql ? 'true' : 'false'" @click="showSql = !showSql">{{ showSql ? 'Hide SQL' : 'Show SQL' }}</button>
+            <template v-if="showSql">
+              <pre class="code" aria-label="Compiled SQL">{{ compiledSql }}</pre>
+              <p class="note">The filter as SQL over tasks_v, with dates filled in as of today; “today” is worked out again each time the view is shown.</p>
             </template>
           </template>
-          <div class="adds">
-            <button type="button" class="text-button add-button" @click="e.addCondition()">+ Add condition</button>
-            <button type="button" class="text-button add-button" @click="e.addGroup()">+ Add group</button>
-          </div>
-        </template>
+        </section>
 
-        <template v-else-if="s.tab === 'text'">
-          <textarea :value="s.text" class="code" rows="3" aria-label="Filter text" spellcheck="false" @input="e.setText(typed($event))" />
-          <div v-if="s.textError" class="err" role="alert">{{ s.textError }}</div>
-          <!-- [UI-41] The compiled SQL, to read and copy from; raw SQL is written in the text as sql:"…". -->
-          <button type="button" class="text-button add-button show-sql" :aria-expanded="showSql ? 'true' : 'false'" @click="showSql = !showSql">{{ showSql ? 'Hide SQL' : 'Show SQL' }}</button>
-          <template v-if="showSql">
-            <pre class="code" aria-label="Compiled SQL">{{ compiledSql }}</pre>
-            <p class="note">The filter as SQL over tasks_v, with dates filled in as of today; “today” is worked out again each time the view is shown.</p>
+        <section v-if="s.tab === 'builder'" aria-label="As text">
+          <div class="label section-label">As text</div>
+          <code class="code as-text">{{ filterText || 'All tasks' }}</code>
+        </section>
+
+        <div class="columns">
+          <ViewLayout :session="session" :ctx="ctx" />
+
+          <ChipChooser :session="session" :chip-options="chipOptions" />
+        </div>
+      </div>
+
+      <aside class="side">
+        <section class="preview" aria-label="Live preview">
+          <div class="preview-head"><span class="label section-label">Live preview</span><span class="mute">{{ preview ? taskCountText(preview.count) : '…' }}</span></div>
+          <template v-if="preview">
+            <div v-for="r in preview.rows" :key="r.id" class="prow" :class="{ context: r.context }" :style="{ paddingLeft: `calc(${r.depth} * var(--indent))` }">
+              <span class="circle" />
+              <span class="ptitle">{{ r.title }}</span>
+              <span class="meta">{{ r.meta }}</span>
+            </div>
+            <div v-if="moreCount" class="mute more">+ {{ moreCount }} more</div>
           </template>
-        </template>
-      </section>
+        </section>
 
-      <section v-if="s.tab === 'builder'" aria-label="As text">
-        <div class="label section-label">As text</div>
-        <code class="code as-text">{{ filterText || 'All tasks' }}</code>
-      </section>
+        <DropRulesEditor :session="session" :ctx="ctx" :check="check" />
 
-      <div class="columns">
-        <ViewLayout :session="session" :ctx="ctx" />
-
-        <ChipChooser :session="session" :chip-options="chipOptions" />
-      </div>
+        <div v-if="error" class="err" role="alert">{{ error }}</div>
+        <!-- [UI-67] A way out was asked for: ask before dropping the changes, over the editor (ADR 105). -->
+        <ConfirmDialog
+          v-if="leaving != null" :title="discarding.title" :message="discarding.message" :cancel-label="discarding.stay"
+          :choices="[{ value: 'discard', label: discarding.discard, danger: true }]" @choose="emit('discard')" @cancel="emit('stay')"
+        />
+        <div class="actions">
+          <button type="button" class="button" :title="hint('Cancel', VIEW_EDITOR_KEYS.cancel)" @click="emit('cancel')">Cancel</button>
+          <button type="button" class="button button-primary" :disabled="!canSave" :title="hint('Save view', VIEW_EDITOR_KEYS.save)" @click="save">Save view</button>
+        </div>
+      </aside>
     </div>
-
-    <aside class="side">
-      <section class="preview" aria-label="Live preview">
-        <div class="preview-head"><span class="label section-label">Live preview</span><span class="mute">{{ preview ? taskCountText(preview.count) : '…' }}</span></div>
-        <template v-if="preview">
-          <div v-for="r in preview.rows" :key="r.id" class="prow" :class="{ context: r.context }" :style="{ paddingLeft: `calc(${r.depth} * var(--indent))` }">
-            <span class="circle" />
-            <span class="ptitle">{{ r.title }}</span>
-            <span class="meta">{{ r.meta }}</span>
-          </div>
-          <div v-if="moreCount" class="mute more">+ {{ moreCount }} more</div>
-        </template>
-      </section>
-
-      <DropRulesEditor :session="session" :ctx="ctx" :check="check" />
-
-      <div v-if="error" class="err" role="alert">{{ error }}</div>
-      <!-- [UI-67] A way out was asked for: ask before dropping the changes, over the editor (ADR 105). -->
-      <ConfirmDialog
-        v-if="leaving != null" :title="discarding.title" :message="discarding.message" :cancel-label="discarding.stay"
-        :choices="[{ value: 'discard', label: discarding.discard, danger: true }]" @choose="emit('discard')" @cancel="emit('stay')"
-      />
-      <div class="actions">
-        <button type="button" class="button" :title="hint('Cancel', VIEW_EDITOR_KEYS.cancel)" @click="emit('cancel')">Cancel</button>
-        <button type="button" class="button button-primary" :disabled="!canSave" :title="hint('Save view', VIEW_EDITOR_KEYS.save)" @click="save">Save view</button>
-      </div>
-    </aside>
   </div>
 </template>
 
 <style scoped>
 .editor {
-  display: flex;
+  container: editor / inline-size;
   flex: 1;
   min-height: 0;
   height: 100%;
 }
 
+.frame {
+  display: flex;
+  height: 100%;
+}
+
 .main {
+  container: editor-main / inline-size;
   flex: 1;
   min-width: 0;
   overflow: auto;
@@ -251,6 +259,7 @@ const hint = useKeyHint(); // [UI-61]
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: var(--press-min); /* [UI-32] the switch pressed through its words, a finger's height under one */
   color: var(--mute);
   font-size: var(--text-ui);
 }
@@ -279,6 +288,7 @@ const hint = useKeyHint(); // [UI-61]
 .line,
 .cond {
   display: flex;
+  flex-wrap: wrap; /* a condition too wide for the column goes on below, never under the side column */
   align-items: center;
   gap: 8px;
   margin-bottom: 10px;
@@ -336,17 +346,6 @@ const hint = useKeyHint(); // [UI-61]
   gap: 32px;
 }
 
-.check {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--text-ui);
-}
-
-.check input {
-  accent-color: var(--acc);
-}
-
 .preview {
   flex: 1;
 }
@@ -398,5 +397,39 @@ const hint = useKeyHint(); // [UI-61]
   display: flex;
   justify-content: flex-end;
   gap: 10px;
+}
+
+/* [UI-87] [UI-21] Too narrow for the filter beside the side column (the phone, an iPad upright, a narrow window): the
+   side column goes below the filter and the editor scrolls as one. */
+@container editor (width < 1000px) {
+  .frame {
+    flex-direction: column;
+    overflow: auto;
+  }
+
+  .main,
+  .side {
+    flex: none;
+    overflow: visible;
+  }
+
+  .side {
+    width: auto;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+}
+
+@container editor (width < 600px) {
+  .main,
+  .side {
+    padding-inline: var(--row-pad);
+  }
+}
+
+@container editor-main (width < 720px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

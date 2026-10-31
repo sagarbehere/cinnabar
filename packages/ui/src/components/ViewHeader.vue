@@ -46,10 +46,10 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
     <template #actions>
       <FilterPill :summary="filterSummary" />
       <template v-if="!(back && menu)">
-        <CommandButton command="view.quickFilter" icon class="options bare-button" :class="{ on: quickOn }" :aria-pressed="quickOn ? 'true' : 'false'">
+        <CommandButton command="view.quickFilter" icon class="options bare-button press-box" :class="{ on: quickOn }" :aria-pressed="quickOn ? 'true' : 'false'">
           <Icon name="list-filter" :size="17" />
         </CommandButton>
-        <CommandButton command="view.edit" label="View options" icon class="options bare-button"><Icon name="options" :size="17" /></CommandButton>
+        <CommandButton command="view.edit" label="View options" icon class="options bare-button press-box"><Icon name="options" :size="17" /></CommandButton>
       </template>
     </template>
   </ScreenHeader>

@@ -47,8 +47,8 @@ const props = defineProps<{
   badge?: string | undefined;
   /** [UI-17], [UI-42] The task no longer matches the view and is about to leave it. */
   linger?: { destination: string; startedAt: number | null; durationMs: number } | undefined;
-  /** [UI-24] The phone's arrangement: its tag chips are text, not links (D79). */
-  phone?: boolean | undefined;
+  /** [UI-24] [UI-66] Its tag chips are text, not links: on the phone (D79) and wherever the main pointer is a finger (B-78), so a tap there is the row's. */
+  plainTags?: boolean | undefined;
 }>();
 const emit = defineEmits<{
   select: [event: MouseEvent];
@@ -144,7 +144,7 @@ usePressOutside(() => props.editing && !!props.quick, (el) => !!editor.value?.co
       <span v-if="badge" class="badge cell">{{ badge }}</span>
       <span v-if="linger" class="destination cell">→ {{ linger.destination }}</span>
       <span v-if="!editing" class="spacer" />
-      <span v-if="chips.length && !editing" class="chips cell"><Chip v-for="(c, i) in chips" :key="i" :chip="c" :plain="phone" /></span>
+      <span v-if="chips.length && !editing" class="chips cell"><Chip v-for="(c, i) in chips" :key="i" :chip="c" :plain="plainTags" /></span>
     </span>
     <span v-if="linger" class="cell"><LingerRing :running="linger.startedAt !== null" :started-at="linger.startedAt" :duration-ms="linger.durationMs" /></span>
   </div>

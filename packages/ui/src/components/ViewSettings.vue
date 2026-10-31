@@ -116,7 +116,7 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: var(--press-min); /* [UI-32] the switch's press is its whole line on the phone */
+  min-height: var(--press-min); /* [UI-32] the switch's press is its whole line under a finger */
   font-size: var(--text-body);
   cursor: pointer;
 }

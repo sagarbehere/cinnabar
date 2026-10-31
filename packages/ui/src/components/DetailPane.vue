@@ -154,7 +154,7 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
 
 .title {
   flex: 1;
-  min-height: var(--press-min); /* [UI-32] a finger's press on the phone (R-267) */
+  min-height: var(--press-min); /* [UI-32] a finger's press under one (R-267) */
   resize: none;
   border: 0;
   background: none;
@@ -196,14 +196,14 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
 }
 
 .tag {
-  min-width: var(--press-min); /* [UI-32] a short tag too, a finger's press on the phone (B-70) */
+  min-width: var(--press-min); /* [UI-32] a short tag too, a finger's press under one (B-70) */
 }
 
 .tag:hover {
   text-decoration: underline;
 }
 
-/* [UI-32] B-70: the +'s press area (`.press-around`, centred on it on the phone) clear of the tag before it. */
+/* [UI-32] B-70: the +'s press area (`.press-around`, centred on it under a finger) clear of the tag before it. */
 .add-tag {
   width: var(--add-tag-size);
   height: var(--add-tag-size);

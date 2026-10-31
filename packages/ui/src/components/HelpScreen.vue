@@ -19,7 +19,7 @@ const emit = defineEmits<{ page: [page: HelpPageKey] }>();
         <h1 class="title screen-title">{{ PAGES.find(([k]) => k === page)?.[1] }}</h1>
       </div>
       <!-- ADR 165: the command Esc runs, closing the innermost thing open: here, Help. -->
-      <CommandButton command="detail.close" label="Close help" icon class="close bare-button"><Icon name="close" :size="18" /></CommandButton>
+      <CommandButton command="detail.close" label="Close help" icon class="close bare-button press-box"><Icon name="close" :size="18" /></CommandButton>
     </header>
     <div class="body">
       <nav class="subnav" aria-label="Help pages">

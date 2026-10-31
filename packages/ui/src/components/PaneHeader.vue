@@ -26,7 +26,7 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
     <BarBack v-if="phone" command="app.back" icon />
     <slot />
     <BarMore v-if="phone && menu" label="Task actions" :items="menu" :open="menuOpen" @toggled="(o) => emit('menu', o)" @command="(id) => emit('command', id)" />
-    <CommandButton v-if="!phone" command="pane.close" label="Close" class="bare-button" :aria-label="closeLabel"><Icon name="close" :size="16" /></CommandButton>
+    <CommandButton v-if="!phone" command="pane.close" label="Close" class="bare-button press-box" :aria-label="closeLabel"><Icon name="close" :size="16" /></CommandButton>
   </div>
 </template>
 

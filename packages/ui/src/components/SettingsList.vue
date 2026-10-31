@@ -58,7 +58,7 @@ watch(part, async (now, was) => {
   gap: 8px;
   width: 100%;
   height: 40px;
-  min-height: var(--press-min); /* [UI-32] a finger's press on the phone */
+  min-height: var(--press-min); /* [UI-32] a finger's press under one */
   padding: 0 12px;
   border: 0;
   border-radius: var(--radius-control);

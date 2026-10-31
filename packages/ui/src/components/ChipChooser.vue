@@ -99,7 +99,7 @@ useFieldKeys('field', () => root.value, bindKeys(CHIP_KEYS, {
           @drop.prevent="dropChip(p.key)"
         >
           <Icon name="grip" :size="12" class="grip" />{{ p.name }}
-          <button type="button" class="x bare-button" :aria-label="`Remove ${p.name}`" @click="e.removeChip(p.key)"><Icon name="close" :size="12" /></button>
+          <button type="button" class="x bare-button press-box" :aria-label="`Remove ${p.name}`" @click="e.removeChip(p.key)"><Icon name="close" :size="12" /></button>
         </span>
       </span>
       <span v-else class="mute">No chips.</span>
@@ -129,6 +129,7 @@ useFieldKeys('field', () => root.value, bindKeys(CHIP_KEYS, {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: var(--press-min); /* [UI-32] its radio pressed through its words, a finger's height under one */
   font-size: var(--text-ui);
 }
 

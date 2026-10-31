@@ -47,7 +47,7 @@ const tooltip = computed(() => [props.keys ? withKey(props.name, props.keys) : n
   align-items: center;
   gap: 10px;
   width: 100%;
-  height: 32px;
+  height: max(32px, var(--press-min)); /* [UI-32] a finger's press under one (L3, B-78) */
   padding: 0 10px;
   border: 0;
   border-radius: var(--radius-control);

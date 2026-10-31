@@ -443,7 +443,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
   position: relative;
   flex: 1;
   min-width: 0;
-  min-height: var(--press-min); /* [UI-32] a finger's press on the phone (R-267) */
+  min-height: var(--press-min); /* [UI-32] a finger's press under one (R-267) */
   border: 0;
   outline: none;
   background: none;

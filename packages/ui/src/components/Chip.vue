@@ -5,7 +5,7 @@ import Icon from './Icon.vue';
 
 defineProps<{
   chip: Chip;
-  /** [UI-24] [UI-66] A tag drawn as text, not a link: a row's on the phone, where a tap on it is the row's (D79). */
+  /** [UI-24] [UI-66] A tag drawn as text, not a link: a row's under a finger (the phone, D79; an iPad, B-78), where a tap on it is the row's. */
   plain?: boolean | undefined;
 }>();
 const { run } = useCommand(); // [UI-66] ADR 164: a tag chip runs tag.show itself

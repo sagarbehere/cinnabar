@@ -98,11 +98,11 @@ const text = computed(() => paneText(props.field));
   min-width: var(--press-min); /* [UI-32] a short value ("P1") too, read from its start */
 }
 
-/* [UI-32] B-70: the box keeps its drawing; its label is a finger's press around it on the phone */
+/* [UI-32] B-70: the box keeps its drawing; its label is a finger's press around it under a finger */
 .bool {
   display: flex;
   align-items: center;
-  min-height: var(--press-min); /* [UI-32] a finger's press on the phone (B-70) */
+  min-height: var(--press-min); /* [UI-32] a finger's press under one (B-70) */
   min-width: var(--press-min);
 }
 
@@ -118,7 +118,7 @@ const text = computed(() => paneText(props.field));
 
 .text {
   width: 100%;
-  min-height: var(--press-min); /* [UI-32] a finger's press on the phone (R-267) */
+  min-height: var(--press-min); /* [UI-32] a finger's press under one (R-267) */
   border: 0;
   background: none;
   color: var(--ink);

@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- On the phone, the views screen (its links, Quick find, *New view*, the sync status and the Help, Trash and Settings buttons at the bottom), Help, the Trash and the view editor are a full finger's press (44px) everywhere; on an iPad the desktop's own controls are too (the sidebar, the view's header, the filter pill, a pane's or a screen's ×, the view editor's), and a tag on a row is text there, so a tap on it is the row's, as on the phone.
 - A new task's title being typed (in the entry row, or the quick-add sheet on the phone) and a task's title being edited in its row are kept when you switch away from the app; if the app is ended meanwhile, they are there again, where they were, when it next opens. Text kept over 7 days, or for a task or view that has gone, is dropped.
 - Switching away from the app (another app, the lock button, the app switcher, a minimised window) saves the field being typed in, as leaving it does, and you can go on typing in it when you come back; coming back, today is checked.
 - On the phone, a swipe right across a third of a task's row does what its checkbox does (completes it, or reopens a done one), with the same toast and *Undo*; a swipe left as far opens *Move to…* for that task; a shorter swipe springs back. The row follows the finger; there are no swipes while choosing several, and a sideways press no longer starts a drag. The list still zooms with a pinch.
@@ -152,6 +153,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- The view editor fits a phone, an iPad upright and a narrow window: its live preview and rules go below the filter, and a condition too wide goes on below, instead of the filter squeezed beside them (on the phone to a sliver).
 - On the phone, swiping back from a view (or a task) shows that view marked on the views screen (that task selected in the list) at once, not the one opened before it for a moment.
 - *Add a device* shows its QR code in a browser with an ad blocker (uBlock Origin and others hid it, with the line under it, taking it for an ad).
 - On the iPhone, ⌘K and quick find open with the keyboard up the first time too, and their field stays in sight above it: the list scrolls under it, and the tasks appear in the list a moment after it opens.

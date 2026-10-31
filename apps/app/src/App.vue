@@ -22,7 +22,7 @@ import { watchToday } from './today';
 import type { PageLife } from './page-life';
 import { download } from './download';
 import { typeAhead, typesAhead, waitForField } from './type-ahead';
-import { windowArrangement } from './arrangement';
+import { windowArrangement, windowPointer } from './arrangement';
 import { windowKeyGlyphs } from './input-mode';
 import { windowHistory } from './history';
 import { followKeyboard } from './keyboard';
@@ -50,6 +50,7 @@ const camera = !isTauri && typeof navigator.mediaDevices?.getUserMedia === 'func
 const platform = keyPlatform(thisPlatform);
 // [UI-86] Whether key glyphs show, from the last input: none after a touch, until a key.
 const keyGlyphs = windowKeyGlyphs(window);
+const pointer = windowPointer(window, document.documentElement); // [UI-32] [UI-66] a finger's sizes; a row's tags as text (B-78)
 // [UI-61] Tooltips show each control's key, from the command registry; a control runs its command here (ADR 101).
 provide(KEY_OF, (id) => store.value?.keyOf(id)); // the store's one formatter, gated (R-281)
 provide(KEY_GLYPHS, keyGlyphs.shown); // [UI-86] for a hint made only of keys
@@ -377,6 +378,7 @@ async function stopDrag(drop: boolean): Promise<void> {
       :hide-cursor="!store.state.showCursor"
       @pointer="store.cursorShown(false)"
       :phone="store.state.phone"
+      :finger="pointer.finger()"
       :selecting="store.state.selecting"
       :entry="store.entryRow.value"
       :quick="store.quickEntry.value"

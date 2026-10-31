@@ -138,7 +138,7 @@ useFieldKeys('picker', () => root.value?.$el, bindKeys(CALENDAR_KEYS, {
 .dp-grid {
   width: 100%;
   border-collapse: collapse;
-  table-layout: fixed; /* seven equal columns, whatever a weekday's name: a day a finger's width on the phone ([UI-32]) */
+  table-layout: fixed; /* seven equal columns, whatever a weekday's name: a day a finger's width under one ([UI-32]) */
 }
 
 .dp-weekday {

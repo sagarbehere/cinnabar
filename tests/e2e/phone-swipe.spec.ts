@@ -2,13 +2,13 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { toast } from './support/landmarks';
 import { row, taskPane as details } from './support/rows';
-import { LINGER_MS } from '../../packages/ui/src/logic/timing';
+import { LINGER_MS, TOAST_PHONE_MS } from '../../packages/ui/src/logic/timing';
 
 // [UI-26] ADR 173 decision 3: a swipe on a row. Its distances are `swipe.ts`'s (`swipe.test.ts`): this proves the wiring.
 
 /** A press dragged across a row by `share` of its width (negative: to the left), as a finger does. */
 async function swipe(page: Page, target: Locator, share: number) {
-  await target.scrollIntoViewIfNeeded();
+  await target.evaluate((el) => el.scrollIntoView({ block: 'center' })); // clear of the toast and the + at the bottom
   const box = await target.boundingBox();
   if (!box) throw new Error('no row drawn');
   const y = box.y + box.height / 2;
@@ -31,6 +31,7 @@ test('@phone [UI-26] a swipe right completes the row’s task with its toast; le
   // the completed row lingers, then leaves ([UI-46]): the rows below it move up, and a swipe measured before that moved
   // ends on another row (the full run's FLAKY of 2435d44)
   await expect(row(page, 'Call electrician')).toHaveCount(0, { timeout: LINGER_MS + 5_000 });
+  await expect(toast(page)).toBeEmpty({ timeout: TOAST_PHONE_MS + 5_000 }); // the list's last row is under the toast, which stands above the + ([UI-88])
   await swipe(page, row(page, 'Send invoice'), -0.45);
   await expect(page.getByRole('dialog', { name: /Move/ })).toBeVisible();
   await expect(details(page)).toBeHidden();

@@ -173,13 +173,13 @@ function onType(e: Event) {
         <ol class="options">
           <li v-for="(o, i) in selected.options" :key="o.id" class="option">
             <span class="order">
-              <button type="button" class="bare-button" :aria-label="`Move ${o.label} up`" :disabled="i === 0" @click="setOptions((list) => movedOption(list, i, -1))"><Icon name="chevron-up" :size="13" /></button>
-              <button type="button" class="bare-button" :aria-label="`Move ${o.label} down`" :disabled="i === selected.options.length - 1" @click="setOptions((list) => movedOption(list, i, 1))"><Icon name="chevron-down" :size="13" /></button>
+              <button type="button" class="bare-button press-box" :aria-label="`Move ${o.label} up`" :disabled="i === 0" @click="setOptions((list) => movedOption(list, i, -1))"><Icon name="chevron-up" :size="13" /></button>
+              <button type="button" class="bare-button press-box" :aria-label="`Move ${o.label} down`" :disabled="i === selected.options.length - 1" @click="setOptions((list) => movedOption(list, i, 1))"><Icon name="chevron-down" :size="13" /></button>
             </span>
-            <button type="button" class="dot" :class="optionColor(o.color)" :aria-label="`Colour of ${o.label}`" @click="setOptions((list) => recoloredOption(list, i))" />
+            <button type="button" class="dot press-box" :class="optionColor(o.color)" :aria-label="`Colour of ${o.label}`" @click="setOptions((list) => recoloredOption(list, i))" />
             <OptionLabelField :label="o.label" :property="selected.id" :option="o.id" :place="i + 1" @relabel="relabel" />
             <span class="count">{{ plural(usage?.optionCounts[o.id] ?? 0, 'task', 'tasks') }}</span>
-            <button type="button" class="remove bare-button" :aria-label="`Remove ${o.label}`" :disabled="(usage?.optionCounts[o.id] ?? 0) > 0" @click="setOptions((list) => withoutOption(list, i))"><Icon name="close" :size="14" /></button>
+            <button type="button" class="remove bare-button press-box" :aria-label="`Remove ${o.label}`" :disabled="(usage?.optionCounts[o.id] ?? 0) > 0" @click="setOptions((list) => withoutOption(list, i))"><Icon name="close" :size="14" /></button>
           </li>
         </ol>
         <button type="button" class="link text-button action-link" @click="setOptions(withNewOption)">+ Add option</button>
@@ -242,7 +242,7 @@ function onType(e: Event) {
 
 .inherit {
   display: flex;
-  align-self: stretch; /* [UI-32] its press: the row's height, and on the phone a finger's width */
+  align-self: stretch; /* [UI-32] its press: the row's height, and under a finger a finger's width */
   align-items: center;
   justify-content: center;
   gap: 2px;
@@ -373,11 +373,7 @@ function onType(e: Event) {
 
 .order button,
 .remove {
-  align-items: center;
-  justify-content: center;
-  min-width: var(--press-min); /* [UI-32] a finger's press on the phone */
-  min-height: var(--press-min);
-  padding: 0;
+  padding: 0; /* [UI-32] a finger's press under one: `.press-box` */
 }
 
 .order button:disabled,
@@ -387,11 +383,7 @@ function onType(e: Event) {
 }
 
 .dot {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: var(--press-min); /* [UI-32] a finger's press on the phone, the dot in its middle */
-  min-height: var(--press-min);
+  display: flex; /* [UI-32] a finger's press under one, the dot in its middle: `.press-box` */
   padding: 0;
   border: 0;
   background: none;
@@ -468,7 +460,7 @@ function onType(e: Event) {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: var(--press-min); /* [UI-32] its line is its press on the phone */
+  min-height: var(--press-min); /* [UI-32] its line is its press under a finger */
   font-size: var(--text-ui);
 }
 

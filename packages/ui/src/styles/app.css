@@ -65,7 +65,7 @@
 }
 
 .segmented > button {
-  height: 28px;
+  height: max(28px, var(--press-min)); /* [UI-32] a finger's press under one */
   padding: 0 14px;
   border: 0;
   border-radius: var(--radius-control);
@@ -90,7 +90,7 @@
 /* A button drawn as text, in the accent colour (R-158, R-282): the view editor's + Condition, + Group, + Sort, + Add rule,
    Show SQL and the chips' + Add; a task's tags and Edit fields; Set up sync in the join hint; the quick filter's Syntax and
    Save; "N selected"; Settings' action links (`.action-link`).
-   Each sets only its type. [UI-32] A finger's press on the phone. `.field-value` is one in the ink colour. */
+   Each sets only its type. [UI-32] A finger's press under one. `.field-value` is one in the ink colour. */
 .text-button {
   min-height: var(--press-min);
   padding: 0;
@@ -144,7 +144,7 @@
 
 /* A tab in a screen's navigation: Settings' sections, Help's pages (ADR 132). Each sets its padding. */
 .nav-tab {
-  height: 32px;
+  height: max(32px, var(--press-min)); /* [UI-32] a finger's press under one (L3) */
   border: 0;
   border-radius: var(--radius-control);
   background: none;
@@ -335,8 +335,18 @@ button.button-danger {
   padding-inline: 12px;
 }
 
-/* [UI-32] A small control that keeps its drawing: on the phone a finger's press area is centred on it (`--press-min`; none
-   on the desktop), a positioned `::before`. Only where that area reaches over no neighbour's: the task screen's checkbox,
+/* [UI-32] A control whose box grows to a finger's press both ways wherever the main pointer is a finger (`--press-min`; 0
+   under a mouse, so the desktop keeps its sizes), its drawing centred: the views screen's and the sidebar's footer, a
+   screen's or a pane's ×, the view header's buttons (L3 of the iPhone check, B-78). */
+.press-box {
+  min-width: var(--press-min);
+  min-height: var(--press-min);
+  align-items: center;
+  justify-content: center;
+}
+
+/* [UI-32] A small control that keeps its drawing: under a finger a press area of its size is centred on it (`--press-min`; none
+   under a mouse), a positioned `::before`. Only where that area reaches over no neighbour's: the task screen's checkbox,
    not the list's, whose area shares the row's lead with its chevron's (`TaskRow.vue`, D79). */
 .press-around {
   position: relative;
@@ -349,7 +359,7 @@ button.button-danger {
 }
 
 /* A field's value in a pane's row, pressed to change it: a date, a picker's value, "Add tags" (the task's pane, the pane
-   for several). A `.text-button` in the ink colour; [UI-32] a finger's press on the phone (B-70). */
+   for several). A `.text-button` in the ink colour; [UI-32] a finger's press under one (B-70). */
 .field-value {
   display: flex;
   align-items: center;
@@ -361,7 +371,7 @@ button.button-danger {
    menu's (ADR 132); highlighted as Reka marks it (`data-highlighted`) or as the completion list does
    (`.on`). Each sets its own height and spacing. Its hint beside it: `.list-hint`. */
 .list-item {
-  min-height: var(--press-min); /* [UI-32] a finger's press on the phone */
+  min-height: var(--press-min); /* [UI-32] a finger's press under one */
   border-radius: var(--radius-control);
 }
 

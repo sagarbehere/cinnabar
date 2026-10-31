@@ -87,7 +87,7 @@ watch(host, () => {
 }
 
 .action {
-  /* [UI-32] a finger's press on the phone (`--press-min`), reaching over the toast's padding so the toast keeps its height */
+  /* [UI-32] a finger's press under one (`--press-min`), reaching over the toast's padding so the toast keeps its height */
   min-width: var(--press-min);
   min-height: var(--press-min);
   margin-block: calc(-1 * max(0px, (var(--press-min) - 1lh) / 2));

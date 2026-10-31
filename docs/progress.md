@@ -12,7 +12,7 @@ _Last updated: 2026-10-31, the sixty-sixth session._
 | **5 — the iPhone** | **Started 2026-10-22.** The spec pass, the shell, the sizes, sheets, Settings as screens, quick add, menus, the selection mode, swipes, the lifecycle and touch on the iPad are built (history: `git log`, `docs/archive/progress-2026-10.md`). |
 | 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D88); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D89); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
 **Done in the sixty-sixth session** (the iPhone check; each to confirm on the iPhone): L1 (a solid status bar, D86: re-add the app), L2 (a drawn "‹"), P1 (a scan of the list per row: Add 6–8 s → under 0.9 s on the Mac's WebKit; `perf:browser`'s `add` budget), I1 (a picker drawn before its lists load, D87), I2 (`--shown-top`), P2 (`windowPainted`: a view or task painted as open before the screen over it), T1 (toasts 3 s on the phone). Also: ad blockers hid the QR code (`ad-` classes). Speed: Mac WebKit ≈ iPhone; Chromium 2× throttled as margin.
 

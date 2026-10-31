@@ -43,10 +43,10 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
           <select :value="sort.field" class="form-control" :aria-label="`Sort ${i + 1}`" @change="e.setSort(i, { field: selected($event) })">
             <option v-for="f in SORT_FIELDS" :key="f.name" :value="f.name">{{ f.label }}</option>
           </select>
-          <button type="button" class="form-control" :aria-label="`Sort ${i + 1} direction`" @click="e.setSort(i, { dir: sort.dir === 'asc' ? 'desc' : 'asc' })">{{ sort.dir === 'asc' ? '↑' : '↓' }}</button>
-          <button type="button" class="bare-button x" :aria-label="`Remove sort ${i + 1}`" @click="e.removeSort(i)"><Icon name="close" :size="12" /></button>
+          <button type="button" class="form-control press-box" :aria-label="`Sort ${i + 1} direction`" @click="e.setSort(i, { dir: sort.dir === 'asc' ? 'desc' : 'asc' })">{{ sort.dir === 'asc' ? '↑' : '↓' }}</button>
+          <button type="button" class="bare-button press-box x" :aria-label="`Remove sort ${i + 1}`" @click="e.removeSort(i)"><Icon name="close" :size="12" /></button>
         </span>
-        <button type="button" class="text-button add-button" @click="e.addSort(SORT_FIELDS)">+ Sort</button>
+        <button type="button" class="text-button add-button press-box" @click="e.addSort(SORT_FIELDS)">+ Sort</button>
         <label v-if="sortFields.length" class="subtasks">
           <input type="checkbox" :checked="sortsSubtasks" @change="e.setSortsSubtasks(($event.target as HTMLInputElement).checked)" />
           Sort subtasks too
@@ -103,6 +103,7 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
   display: flex;
   align-items: center;
   gap: 6px;
+  min-height: var(--press-min); /* [UI-32] its checkbox pressed through its words, a finger's height under one */
   font-size: var(--text-note);
   color: var(--mute);
 }
@@ -125,4 +126,10 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
   padding: 4px;
 }
 
+/* [UI-87] In a narrow editor (the phone, an iPad upright: ViewEditor's `editor-main`), a field's control goes below its label. */
+@container editor-main (width < 720px) {
+  .field {
+    flex-wrap: wrap;
+  }
+}
 </style>

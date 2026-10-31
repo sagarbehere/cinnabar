@@ -96,7 +96,7 @@ const enter = computed(() => keyText(TEXT_SIZE_KEYS.done)); // [UI-86] goes afte
 .ts-range {
   flex: 1;
   min-width: 0;
-  min-height: var(--press-min); /* [UI-32] a finger's press area on the phone */
+  min-height: var(--press-min); /* [UI-32] a finger's press area under one */
   accent-color: var(--acc);
 }
 

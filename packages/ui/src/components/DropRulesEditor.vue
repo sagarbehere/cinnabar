@@ -39,7 +39,7 @@ const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === fi
       </select>
       <input v-if="r.action !== 'clear'" :value="r.value" class="form-control value" @input="e.setRuleValue(r, typed($event))" aria-label="Rule value" placeholder="today, end_of_week…" />
       <span class="tag yours">yours</span>
-      <button type="button" class="bare-button x" aria-label="Remove rule" @click="e.removeRule(i)"><Icon name="close" :size="14" /></button>
+      <button type="button" class="bare-button press-box x" aria-label="Remove rule" @click="e.removeRule(i)"><Icon name="close" :size="14" /></button>
     </div>
     <button type="button" class="text-button add-button" @click="e.addRule()">+ Add rule</button>
     <div v-if="ruleError" class="err" role="alert">{{ ruleError.error }}</div>

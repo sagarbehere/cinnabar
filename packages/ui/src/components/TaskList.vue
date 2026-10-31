@@ -50,6 +50,8 @@ const props = withDefaults(defineProps<{
   hideCursor?: boolean | undefined;
   /** [UI-25] The phone's arrangement: the entry is a sheet over the screen, not a row in the list (D75). */
   phone?: boolean | undefined;
+  /** [UI-66] The main pointer is a finger (a phone, an iPad): a row's tag chips are text, not links (B-78). */
+  finger?: boolean | undefined;
   /** [UI-85] The phone's selection mode: a tap on a row or its checkbox selects (D80). */
   selecting?: boolean | undefined;
   /** [CMD-27] [UI-52] The entry row: after which row key (null: first), at what indent. */
@@ -63,7 +65,7 @@ const props = withDefaults(defineProps<{
   /** [UI-87] B-67: false when its owner (the store's `menu`) has closed the row's menu, as Back does; left out, the menu keeps its own state. */
   menuOpen?: boolean | undefined;
 }>(), {
-  editOwn: undefined, editText: undefined, lingerMs: undefined, doubleClickMs: undefined, hideCursor: false, phone: false, selecting: false, entry: undefined, menu: undefined, drag: undefined, menuOpen: undefined,
+  editOwn: undefined, editText: undefined, lingerMs: undefined, doubleClickMs: undefined, hideCursor: false, phone: false, finger: false, selecting: false, entry: undefined, menu: undefined, drag: undefined, menuOpen: undefined,
 });
 const emit = defineEmits<{
   /** A row was clicked: its key, since a parent can appear in several date groups ([FILT-14]). */
@@ -124,7 +126,7 @@ const virtualizer = useVirtualizer(
   })),
 );
 /**
- * R-261: whatever changes `--row-h` (the text size, [UI-94]; the phone's arrangement, [UI-24]) changes every row's
+ * R-261: whatever changes `--row-h` (the text size, [UI-94]; the phone's arrangement, [UI-24]; a finger's sizes, [UI-32]) changes every row's
  * height: a hidden probe drawn at it tells the list, which takes the new guesses and drops the heights measured before.
  */
 const rowProbe = ref<HTMLElement>();
@@ -407,7 +409,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
           :dimmed="r.row.item.dimmed"
           :linger="lingerOf(r.row.id)"
           :badge="drag?.newParentId === r.row.id ? 'new parent' : undefined"
-          :phone="phone"
+          :plain-tags="phone || finger"
           @select="(e: MouseEvent) => r.row.kind === 'task' && onSelect(r.row.key, e)"
           @rename="(e: Changed<RowEdit>) => saveRowEdit(r.row, e)"
           @cancel-rename="emit('end-rename')"

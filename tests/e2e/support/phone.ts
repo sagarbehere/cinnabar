@@ -49,7 +49,9 @@ export function smallTargets(page: Page, { within = ':root', scroll = false } = 
     const join = (a: Box, z: Box | null): Box => (z ? { l: Math.min(a.l, z.l), t: Math.min(a.t, z.t), r: Math.max(a.r, z.r), b: Math.max(a.b, z.b) } : a);
     const small: string[] = [];
     const unjudged: string[] = [];
-    for (const el of [...document.querySelectorAll(scope)].flatMap((root) => [...root.querySelectorAll<HTMLElement>(selector)])) {
+    const roots = [...document.querySelectorAll(scope)];
+    if (roots.length === 0) throw new Error(`nothing matches ${scope}: no control would be judged`); // a selector that misses passes every test
+    for (const el of roots.flatMap((root) => [...root.querySelectorAll<HTMLElement>(selector)])) {
       const owner = el.closest('label');
       if (reach) (owner ?? el).scrollIntoView({ block: 'nearest', inline: 'nearest' }); // the whole press area, a small checkbox's label with it
       const rect = el.getBoundingClientRect();
@@ -71,6 +73,25 @@ export function smallTargets(page: Page, { within = ':root', scroll = false } = 
     }
     return { small, unjudged };
   }, [PRESSED, within, scroll] as const);
+}
+
+/**
+ * [UI-87] The controls inside `within` that reach past the screen's sides, each named as `smallTargets` names it: a
+ * column too narrow for what it holds pushes them out, where a finger can't reach them (the view editor's filter beside
+ * its side column on the phone, L3 of the iPhone check). Measured where they are drawn, without scrolling.
+ */
+export function pastTheSides(page: Page, within: string): Promise<string[]> {
+  return page.evaluate(([selector, scope]) => {
+    const roots = [...document.querySelectorAll(scope)];
+    if (roots.length === 0) throw new Error(`nothing matches ${scope}: no control would be judged`);
+    return roots
+      .flatMap((root) => [...root.querySelectorAll<HTMLElement>(selector)])
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && (r.left < -0.5 || r.right > innerWidth + 0.5);
+      })
+      .map((el) => el.getAttribute('aria-label') || el.textContent?.trim().slice(0, 40) || el.tagName.toLowerCase());
+  }, [PRESSED, within] as const);
 }
 
 /** [UI-32] The text fields on screen whose text is under 16px, below which iOS zooms in when the field takes the focus. */

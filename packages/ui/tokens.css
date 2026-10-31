@@ -85,7 +85,7 @@
   --dialog-pad: 20px; /* a modal dialog's padding; a picker has none */
   --picker-w: 560px; /* a picker or the palette, at most */
   --quick-bar-h: 40px; /* [UI-59] the quick filter's bar */
-  --press-min: 0px; /* [UI-32] the least height of what a finger presses on the phone (a field, a list's item, the slider), raised there; on the desktop each keeps its own */
+  --press-min: 0px; /* [UI-32] the least height of what a finger presses (a field, a list's item, the slider, a button), raised wherever the main pointer is a finger, the phone or an iPad; under a mouse each keeps its own */
   --calendar-day-h: 28px; /* [UI-47] a day in the date picker's calendar */
   --calendar-nav: 26px; /* [UI-47] the calendar's month arrows, square */
   --sheet-gap: 24px; /* [UI-88] the room a sheet leaves above it on the phone, at least, so it reads as a sheet over the screen */

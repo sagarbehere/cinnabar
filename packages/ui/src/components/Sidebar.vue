@@ -115,24 +115,24 @@ function onContextMenu(e: MouseEvent) {
     </nav>
     </ContextMenu>
     <div class="footer">
-      <CommandButton command="view.new" label="New view" class="new-view bare-button"><Icon name="plus" :size="15" />New view</CommandButton>
+      <CommandButton command="view.new" label="New view" class="new-view bare-button press-box"><Icon name="plus" :size="15" />New view</CommandButton>
       <div class="sync">
         <!-- [UI-76] Its full words are its name and tooltip; the short ones also go to a live region that stays in place, so they're announced. -->
-        <CommandButton command="sync.status" :label="syncTitle(sync)" icon class="sync-status bare-button">
+        <CommandButton command="sync.status" :label="syncTitle(sync)" icon class="sync-status bare-button press-box">
           <SyncDot :tone="sync.tone" /><span v-if="sync.short" class="sync-short">{{ sync.short }}</span>
         </CommandButton>
         <span class="visually-hidden" aria-live="polite">{{ sync.short ?? '' }}</span>
         <span class="icons">
-          <CommandButton command="help.open" icon class="footer-icon bare-button" :class="{ on: screen === 'help' }">
+          <CommandButton command="help.open" icon class="footer-icon bare-button press-box" :class="{ on: screen === 'help' }">
             <Icon name="help" :size="15" />
           </CommandButton>
           <CommandButton
-            command="trash.open" class="footer-icon bare-button" :class="{ on: screen === 'trash' }" :aria-label="trashCount ? `${titleOf('trash.open')}, ${trashCountText(trashCount)}` : titleOf('trash.open')"
+            command="trash.open" class="footer-icon bare-button press-box" :class="{ on: screen === 'trash' }" :aria-label="trashCount ? `${titleOf('trash.open')}, ${trashCountText(trashCount)}` : titleOf('trash.open')"
           >
             <Icon name="trash" :size="15" />
             <span v-if="trashCount" class="badge" aria-hidden="true">{{ badge(trashCount) }}</span>
           </CommandButton>
-          <CommandButton command="settings.open" label="Settings" icon class="footer-icon bare-button" :class="{ on: screen === 'settings' }">
+          <CommandButton command="settings.open" label="Settings" icon class="footer-icon bare-button press-box" :class="{ on: screen === 'settings' }">
             <Icon name="settings" :size="15" />
           </CommandButton>
         </span>
@@ -158,7 +158,7 @@ function onContextMenu(e: MouseEvent) {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 34px;
+  height: max(34px, var(--press-min)); /* [UI-32] a finger's press under one (L3, B-78) */
   padding: 0 10px;
   margin-bottom: 14px;
   border: 1px solid var(--line);
@@ -200,7 +200,7 @@ function onContextMenu(e: MouseEvent) {
 }
 
 .new-view {
-  align-items: center;
+  justify-content: flex-start; /* its words at the left, its press a finger's under one (`.press-box`) */
   gap: 8px;
   padding: 0;
   font: inherit;
@@ -235,8 +235,8 @@ function onContextMenu(e: MouseEvent) {
 /* [UI-62] The Trash's count: small and grey, not an alert. */
 .badge {
   position: absolute;
-  top: -5px;
-  right: -7px;
+  top: calc(50% - 15.5px); /* by the icon's middle: on the desktop's 21px box 5px over its top and 7px past its edge, as it was; on a finger's 44px box still by the icon */
+  right: calc(50% - 17.5px);
   min-width: 14px;
   height: 14px;
   padding: 0 3px;
@@ -255,7 +255,7 @@ function onContextMenu(e: MouseEvent) {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 0;
+  min-width: var(--press-min); /* [UI-32] a finger's press under one (`.press-box`'s, which this rule would override); its words still shrink to it */
   margin-left: -4px; /* the dot lines up with New view's icon; the padding makes it easy to hit */
   padding: 4px;
   border-radius: var(--radius-control);

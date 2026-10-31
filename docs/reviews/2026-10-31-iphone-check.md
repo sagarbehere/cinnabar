@@ -14,7 +14,7 @@ The installed app (Home Screen), build 29455b7, with about 10,000 tasks (the lar
 
 - **L1. The top bar ("‹ Views", "⋯") is half under the status bar in the installed app only** (not in a Safari tab): its top half looks blurred, as under a translucent bar. The standalone page's safe area (`env(safe-area-inset-top)`, `apple-mobile-web-app-status-bar-style`): [UI-88]'s safe areas. Taps on it may miss. - **Status:** fixed in 54b0de7 (D86: a solid status bar, the page below it); to confirm on the iPhone after removing the installed app and adding it again (iOS reads the style when the app is added)
 - **L2. A task's screen's "‹" is "comically small"**: under a finger's 44px ([UI-32]); the owner swipes instead. Must be fixed. - **Status:** fixed in 54b0de7 (a drawn chevron at a heading's height, `BarBack`)
-- **L3. The views screen's bottom row (Help ?, Trash, Settings) is cramped:** easy to press the wrong one ([UI-32]: press areas apart). - **Status:** open. Measured (2026-10-31), one class with B-78: the views screen is the sidebar unsized for a finger: its links 32px, quick find 34px, New view 23px, the footer's icons 21px and 6px apart; Help's × and tabs 30–32px; no phone test judges the views screen, Help, the Trash or the editor: one over every `Screen`, and `smallTargets` in `ipad.spec.ts`
+- **L3. The views screen's bottom row (Help ?, Trash, Settings) is cramped:** easy to press the wrong one ([UI-32]: press areas apart). - **Status:** fixed in the commit that names L3, to confirm on the iPhone: every control of the views screen, Help, the Trash and the view editor is a finger's size, judged by a phone test over every screen; with B-78 (the iPad's desktop controls, and a row's tags as text under a finger). Measured (2026-10-31), one class with B-78: the views screen is the sidebar unsized for a finger: its links 32px, quick find 34px, New view 23px, the footer's icons 21px and 6px apart; Help's × and tabs 30–32px; no phone test judges the views screen, Help, the Trash or the editor: one over every `Screen`, and `smallTargets` in `ipad.spec.ts`
 
 ## Input
 
@@ -30,6 +30,15 @@ The installed app (Home Screen), build 29455b7, with about 10,000 tasks (the lar
 - Adding a task, the views screen and switching views are "much, much snappier": P1, P3, P4 and P5 are the 10,000 tasks' cost.
 - **P2 still happens with few tasks** after switching views a while: the views screen highlights the view before last, then jumps. So P2 is a state-order bug (what the views screen highlights, read before the open view settles), not only speed.
 
+## The iPad (the owner, 2026-10-31, Safari, an older build)
+
+The owner's screenshots: an iPad 11" (1000×750 points sideways, 750×1000 upright). Each is a class: look for its siblings (every popover and picker under the keyboard; every screen at the iPad's widths, upright and sideways, the pane open or not).
+
+- **K1. Sideways, the keyboard covers the date picker:** a do date's picker opened from the task's pane puts its search field above the keyboard and its calendar under it, so most dates can't be pressed. A popover opened with the keyboard up must fit above it, or scroll ([UI-88]'s visible viewport, `--shown-top`, is the phone's sheets' only). - **Status:** open
+- **W1. Upright, the sidebar and a task's pane squeeze the list** into a column about a third of the screen (the sidebar 360, the pane about 590 of 1000 points). At such widths one of them should give way (the sidebar hidden, or the pane over the list). - **Status:** open
+- **W2. Upright, the view editor's filter rules don't fit** between the sidebar and the live preview: the conditions' fields run under the preview, "+ Add condition" wraps, Show as and Hierarchy are cut. The editor's columns at the iPad's widths. - **Status:** open
+- **W3. Siblings found by a survey of every screen (an iPad mini's 744×1133 and 1133×744, WebKit with touch):** upright with a task's pane open the list is about 150 points wide (W1, worse on the mini); upright, Settings' section tabs run past the right edge (Sync cut) and Settings → Properties' panel (its fields, the options' counts and ×) runs past it; sideways, Settings → Properties' option rows still overflow (the type picker past the edge, the lower "move down" buttons out of reach). The iPhone's screens pass the same survey. - **Status:** open, with W1
+
 ## Not yet checked
 
-- The iPad (OQ-27).
+- The iPad's touch sizes after L3 (OQ-27).
