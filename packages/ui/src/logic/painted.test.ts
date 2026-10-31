@@ -40,13 +40,26 @@ describe('waiting for a paint (the iPhone check’s P2)', () => {
     expect(await settled(windowPainted(win, () => false, fakeTimers())())).toBe(true);
   });
 
-  it('[UI-83] resolves after its wait on a page hidden while it waits, so the queue never stalls', async () => {
-    const { win } = fakeFrames();
+  it('[UI-83] a shown page waits past its wait for a frame slower than it (review F1 of da50404)', async () => {
+    const { win, frame } = fakeFrames();
     const timers = fakeTimers();
     const painted = windowPainted(win, () => true, timers)();
-    timers.advance(PAINT_WAIT_MS - 1);
+    timers.advance(PAINT_WAIT_MS * 3);
     expect(await settled(painted)).toBe(false);
-    timers.advance(1);
+    frame();
+    frame();
+    expect(await settled(painted)).toBe(true);
+  });
+
+  it('[UI-83] resolves within its wait once the page is hidden while it waits, so the queue never stalls', async () => {
+    const { win } = fakeFrames();
+    const timers = fakeTimers();
+    let shown = true;
+    const painted = windowPainted(win, () => shown, timers)();
+    timers.advance(PAINT_WAIT_MS);
+    expect(await settled(painted)).toBe(false); // still shown: its frames will come
+    shown = false;
+    timers.advance(PAINT_WAIT_MS);
     expect(await settled(painted)).toBe(true);
   });
 });
