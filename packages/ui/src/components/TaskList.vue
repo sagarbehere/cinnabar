@@ -3,6 +3,7 @@
 // points aria-activedescendant at the active row; keys are handled by the command registry.
 import type { BareCommandId } from '@cinnabar/core';
 import { useVirtualizer } from '@tanstack/vue-virtual';
+import { rowHeight } from '../logic/row-height';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
 import { domIdOfKey, taskOfKey, tasksInView, type EntryRow, type ListRow, type RowData } from '../logic/rows';
 import { createClickIntent } from '../logic/click-intent';
@@ -123,6 +124,7 @@ const virtualizer = useVirtualizer(
     estimateSize: (i: number) => (shownRows.value[i]?.kind === 'heading' ? estimated.heading : estimated.task),
     overscan: 12,
     getItemKey: (i: number) => shownRows.value[i]?.key ?? i,
+    measureElement: rowHeight, // P3: a hidden list's rows keep their heights
   })),
 );
 /**
@@ -131,6 +133,7 @@ const virtualizer = useVirtualizer(
  */
 const rowProbe = ref<HTMLElement>();
 const rowSize = new ResizeObserver(() => {
+  if (!rowProbe.value?.getClientRects().length) return; // P3: hidden (the views screen over it), nothing changed size
   Object.assign(estimated, { task: tokenPx('--row-h'), heading: tokenPx('--heading-h') });
   virtualizer.value.measure();
 });

@@ -153,6 +153,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- On the phone with many tasks, the views screen no longer goes blank for a moment after a long view (All tasks), and a view or a task tapped just after opens at once: the list hidden behind it was drawing hundreds of its rows.
 - The view editor fits a phone, an iPad upright and a narrow window: its live preview and rules go below the filter, and a condition too wide goes on below, instead of the filter squeezed beside them (on the phone to a sliver).
 - On the phone, swiping back from a view (or a task) shows that view marked on the views screen (that task selected in the list) at once, not the one opened before it for a moment.
 - *Add a device* shows its QR code in a browser with an ad blocker (uBlock Origin and others hid it, with the line under it, taking it for an ad).

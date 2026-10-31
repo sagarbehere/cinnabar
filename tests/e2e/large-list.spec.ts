@@ -6,7 +6,7 @@ import { largeExport } from './support/dataset';
 import { importFile } from './support/import';
 import { mod } from './support/keys';
 import { listRowCount } from './support/rows';
-import { screenTitle } from './support/landmarks';
+import { screenTitle, sidebar } from './support/landmarks';
 import { palette } from './support/entry';
 
 /** Anytime on the 2,000-task seed (979 rows, a few drawn): the list's whole height, as the virtualizer lays it out. */
@@ -21,6 +21,25 @@ async function anytimeAt2000(page: Page): Promise<() => Promise<number>> {
 }
 
 test.describe('scale', () => {
+  test('[UI-56] [UI-83] the iPhone check’s P3: the views screen over a long list draws no more of its rows (each measured 0 while hidden, about 900 were drawn at 10,000 tasks)', async ({ page }) => {
+    await anytimeAt2000(page);
+    await page.setViewportSize({ width: 393, height: 659 }); // the phone's arrangement: the views screen over the list
+    await expect(page.locator('html')).toHaveAttribute('data-arrangement', 'phone');
+    await page.evaluate(() => {
+      const w = window as unknown as { mostRows: number };
+      w.mostRows = 0;
+      new MutationObserver(() => void (w.mostRows = Math.max(w.mostRows, document.querySelectorAll('[role=treeitem]').length))).observe(document.body, { childList: true, subtree: true });
+    });
+    await page.getByRole('button', { name: 'Views', exact: true }).click();
+    await expect(sidebar(page)).toBeVisible();
+    await expect(page.getByRole('treeitem')).toHaveCount(0);
+    expect(await page.evaluate(() => (window as unknown as { mostRows: number }).mostRows)).toBeLessThan(80);
+    await sidebar(page).getByRole('button', { name: /^Anytime/ }).click(); // and back: a screenful again
+    await expect(screenTitle(page)).toHaveText('Anytime');
+    await expect.poll(() => page.getByRole('treeitem').count()).toBeGreaterThan(5);
+    expect(await page.getByRole('treeitem').count()).toBeLessThan(80);
+  });
+
   test('[UI-29] the list is virtualized', async ({ page }) => {
     const file = await largeExport(2000); // built through core in Node, loaded through import (ADR 056)
     await page.goto(EMPTY_APP);
