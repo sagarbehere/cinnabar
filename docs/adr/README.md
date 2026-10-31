@@ -186,6 +186,7 @@
 | [182](182-a-long-command-says-what-it-does.md) | A long command says what it does: "Importing N tasks…" while an import runs | accepted |
 | [183](183-a-refresh-reloads-only-the-rows-in-view.md) | A refresh reloads only the rows in view | accepted |
 | [184](184-text-size.md) | Text size: a setting per device, and larger text by default | accepted |
+| [185](185-sync-liveness.md) | Sync notices a dead connection: a sync check when shown, online and every 5 minutes; "synced" from the relay's last answer | accepted |
 
 ## Rules
 

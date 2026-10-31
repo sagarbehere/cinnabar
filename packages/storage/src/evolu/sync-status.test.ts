@@ -33,6 +33,14 @@ describe('the sync status as storage reads it (ADR 143)', () => {
     expect(statusOf(stateOf([open, open], [complete(primary, 5000), complete(backup, 7000)]))).toEqual({ state: 'synced', syncedAt: 7000 });
   });
 
+  it('[UI-76] [SYNC-24] ADR 185: synced counts from a relay’s last answer, not its last complete round; a failed answer synced nothing', () => {
+    const answered = (lastReceivedAt: number, completeAt = 1000): SyncRoute => ({ type: 'Complete', transportId: primary, completeAt: at(completeAt), lastSentAt: at(lastReceivedAt), lastReceivedAt: at(lastReceivedAt) });
+    expect(statusOf(stateOf([open], [answered(9000)]))).toEqual({ state: 'synced', syncedAt: 9000 }); // a quiet account's check, answered
+    expect(statusOf(stateOf([open], [{ ...pending(primary, 1000), lastSentAt: at(9500), lastReceivedAt: at(9000) }]))).toEqual({ state: 'syncing', syncedAt: 9000 }); // a check waiting
+    const quota = { type: 'ProtocolQuotaError', ownerId: testAppOwner.id, at: at(9000) } as const;
+    expect(statusOf(stateOf([open], [{ ...pending(primary, 1000), failure: quota, lastReceivedAt: at(9000) }]))).toMatchObject({ state: 'failed', syncedAt: 1000 });
+  });
+
   it('[UI-76] every connection lost, since the last went; refused and unreachable are the same (ADR 142)', () => {
     expect(statusOf(stateOf([lost(3000), lost(6000)], [pending(primary, 2000), pending(backup)]))).toEqual({ state: 'lost', since: 6000, syncedAt: 2000 });
     const closed: SyncConnection = { type: 'Disconnected', disconnectedAt: at(8000), openedAt: at(1000), error: null };
@@ -53,12 +61,12 @@ describe('the sync status as storage reads it (ADR 143)', () => {
     // As Evolu's own example: a change not made with this account's key, which the relay offers again every round.
     const undecryptable = { type: 'DecryptWithXChaCha20Poly1305Error', error: createUnknownError(new Error('invalid tag')), at: at(3000) } as const;
     const settled: SyncRoute = { type: 'Settled', transportId: backup, skippedError: undecryptable, completeAt: at(2500), lastSentAt: at(2900), lastReceivedAt: at(3000) };
-    expect(statusOf(stateOf([open, open], [complete(primary, 2000), settled]))).toEqual({ state: 'skipped', detail: 'DecryptWithXChaCha20Poly1305Error', syncedAt: 2500 });
+    expect(statusOf(stateOf([open, open], [complete(primary, 2000), settled]))).toEqual({ state: 'skipped', detail: 'DecryptWithXChaCha20Poly1305Error', syncedAt: 3000 }); // its last answer (ADR 185)
     const quota = { type: 'ProtocolQuotaError', ownerId: testAppOwner.id, at: at(1000) } as const;
     expect(statusOf(stateOf([open, open], [{ ...pending(primary), failure: quota }, settled]))).toMatchObject({ state: 'failed', problem: 'quota' });
     expect(statusOf(stateOf([lost(4000)], [{ ...pending(primary), failure: quota }]))).toMatchObject({ state: 'failed', problem: 'quota' }); // it outlasts a disconnect
     // [UI-76] A lost connection outweighs the skip, which stays while it lasts.
-    expect(statusOf(stateOf([lost(4000), lost(5000)], [pending(primary, 2000), settled]))).toEqual({ state: 'lost', since: 5000, syncedAt: 2500 });
+    expect(statusOf(stateOf([lost(4000), lost(5000)], [pending(primary, 2000), settled]))).toEqual({ state: 'lost', since: 5000, syncedAt: 3000 }); // the settled route's last answer (ADR 185)
     expect(statusOf(stateOf([lost(4000), open], [pending(primary, 2000), settled]))).toMatchObject({ state: 'skipped' });
   });
 });

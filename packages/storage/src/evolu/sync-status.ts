@@ -21,14 +21,21 @@ function lostSince(relays: ReturnType<typeof syncStateToRelaySyncStates>, synced
 }
 
 /**
+ * [UI-76] ADR 185: when a relay last answered: the last frame received through a route (a failure's excepted, which
+ * synced nothing), else the last complete round; not only the last complete round, which a quiet account rarely makes.
+ */
+const answeredAt = ({ route }: ReturnType<typeof syncStateToRelaySyncStates>[number]): number | null =>
+  latest([route.completeAt, route.type === 'Pending' && route.failure !== null ? null : route.lastReceivedAt]);
+
+/**
  * [UI-76] This owner's status in the database `name`, from a snapshot of Evolu's sync state (null before the first):
- * Evolu's own reading (`syncStateToOwnerSyncStatus`), with when a relay last finished syncing it, when every
+ * Evolu's own reading (`syncStateToOwnerSyncStatus`), with when a relay last answered for it (`answeredAt`), when every
  * connection is lost, since when (the last to go), and whether its error stopped syncing or only skipped a change.
  */
 export function readSyncStatus(...[state, name, ownerId]: Parameters<typeof syncStateToOwnerSyncStatus>): SyncStatus {
   const status = syncStateToOwnerSyncStatus(state, name, ownerId);
   const relays = syncStateToRelaySyncStates(state, name, ownerId);
-  const syncedAt = latest(relays.map(({ route }) => route.completeAt));
+  const syncedAt = latest(relays.map(answeredAt));
   switch (status.type) {
     case 'NoRelays':
       return { state: 'none' };

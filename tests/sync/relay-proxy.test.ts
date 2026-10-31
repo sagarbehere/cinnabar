@@ -39,4 +39,31 @@ describe('the relay proxy (ADR 162, review F2 of b15cac8)', () => {
     await new Promise((resolve) => setTimeout(resolve, UPGRADE_DELAY_MS));
     expect(relay.open()).toBe(0);
   });
+
+  it('[SYNC-24] a stall keeps the connection open but passes nothing on it, either way; a new connection passes (ADR 185)', async () => {
+    const echo = new WebSocketServer({ port: 0, host: '127.0.0.1' });
+    echo.on('connection', (ws) => ws.on('message', (data, binary) => ws.send(data, { binary })));
+    await new Promise((resolve) => echo.once('listening', resolve));
+    proxy = await relayProxy(`ws://127.0.0.1:${(echo.address() as AddressInfo).port}`);
+    const connect = async () => {
+      const ws = new WebSocket(`${proxy!.url}?ownerId=x`);
+      await new Promise((resolve) => ws.once('open', resolve));
+      return ws;
+    };
+    const answered = (ws: WebSocket) => new Promise<boolean>((resolve) => {
+      ws.once('message', () => resolve(true));
+      setTimeout(() => resolve(false), 300);
+      ws.send('ping');
+    });
+    const first = await connect();
+    expect(await answered(first)).toBe(true);
+    proxy.stall();
+    expect(await answered(first)).toBe(false);
+    expect(first.readyState).toBe(WebSocket.OPEN); // no close: nothing tells the client
+    const second = await connect();
+    expect(await answered(second)).toBe(true);
+    expect(proxy.accepted()).toBe(2);
+    for (const ws of [first, second]) ws.terminate();
+    await new Promise((resolve) => echo.close(resolve));
+  });
 });

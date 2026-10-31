@@ -2,7 +2,8 @@
 // 400 or 401) reaches the client whole, as from the relay itself; then it passes frames both ways. `hold()` keeps the
 // relay's replies and broadcasts until `release()`, so writes made meanwhile on several replicas are concurrent;
 // `cut()` drops its connections and refuses new ones, as a device that lost its network sees it, and `restore()`
-// lets it reconnect.
+// lets it reconnect. `stall()` leaves the connections open now but passes nothing on them either way, as a connection
+// that died without closing (a Mac asleep, a network changed: ADR 185); a new connection passes as before.
 import { createServer, type IncomingMessage } from 'node:http';
 import type { AddressInfo, Socket } from 'node:net';
 import { WebSocket, WebSocketServer } from 'ws';
@@ -18,6 +19,10 @@ export interface RelayProxy {
   quiet: (ms: number) => boolean;
   cut: () => void;
   restore: () => void;
+  /** The connections open now pass nothing more, and stay open; new ones pass. */
+  stall: () => void;
+  /** How many connections the proxy has accepted from clients so far. */
+  accepted: () => number;
   close: () => Promise<void>;
 }
 
@@ -28,9 +33,12 @@ export async function relayProxy(relayUrl: string, refused: (status: number, url
   const open = new Set<WebSocket>();
   let refusing = false;
   let held: (() => void)[] | null = null;
+  const stalled = new WeakSet<WebSocket>();
+  let accepted = 0;
   let lastActivity = Date.now();
 
   const pass = (to: WebSocket, data: Buffer, binary: boolean) => {
+    if (stalled.has(to)) return; // a dead path: dropped without a word
     lastActivity = Date.now();
     if (to.readyState === WebSocket.OPEN) to.send(data, { binary });
   };
@@ -52,6 +60,7 @@ export async function relayProxy(relayUrl: string, refused: (status: number, url
       if (refusing) return void (upstream.terminate(), socket.destroy()); // cut while it connected: refused, as a new one would be
       wss.handleUpgrade(request, socket, head, (client) => {
         open.add(client);
+        accepted++;
         const end = () => {
           for (const s of [client, upstream]) {
             open.delete(s);
@@ -89,6 +98,10 @@ export async function relayProxy(relayUrl: string, refused: (status: number, url
       open.clear();
     },
     restore: () => void (refusing = false),
+    stall: () => {
+      for (const s of open) stalled.add(s);
+    },
+    accepted: () => accepted,
     close: async () => {
       for (const s of open) s.terminate();
       wss.close();

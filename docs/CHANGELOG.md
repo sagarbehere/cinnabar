@@ -153,6 +153,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- Sync no longer stays green over a connection that died quietly (a Mac asleep, a network changed): the app checks with the relay when it is shown again, when the network comes back and every 5 minutes, and a check left unanswered rebuilds the connection, showing *Syncing* meanwhile. "Synced 5m ago" now counts from the relay's last answer, not its last full exchange.
 - On the phone with many tasks, the views screen no longer goes blank for a moment after a long view (All tasks), and a view or a task tapped just after opens at once: the list hidden behind it was drawing hundreds of its rows.
 - The view editor fits a phone, an iPad upright and a narrow window: its live preview and rules go below the filter, and a condition too wide goes on below, instead of the filter squeezed beside them (on the phone to a sliver).
 - On the phone, swiping back from a view (or a task) shows that view marked on the views screen (that task selected in the list) at once, not the one opened before it for a moment.

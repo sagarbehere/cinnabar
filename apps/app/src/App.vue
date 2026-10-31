@@ -23,6 +23,7 @@ import type { PageLife } from './page-life';
 import { download } from './download';
 import { typeAhead, typesAhead, waitForField } from './type-ahead';
 import { windowArrangement, windowPointer } from './arrangement';
+import { startSyncChecks } from './sync-check';
 import { windowKeyGlyphs } from './input-mode';
 import { windowHistory } from './history';
 import { followKeyboard } from './keyboard';
@@ -136,6 +137,7 @@ onMounted(async () => {
     exposeTestReads(store.value.core);
     props.life.onHidden(store.value.pageHidden); // [UI-90] ADR 175: drafts saved, text not yet saved kept
     props.life.onShown(store.value.pageShown);
+    startSyncChecks({ life: props.life, timers: windowTimers, check: opened.connection.check }); // [SYNC-24] a dead connection found
     window.addEventListener('keydown', onKey);
     document.addEventListener('focusin', onFocusMoved); // [UI-17] a text field taking or losing the focus pauses or restarts a countdown
     document.addEventListener('focusout', onFocusMoved);

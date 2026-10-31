@@ -2,6 +2,7 @@ import { chromium, type Browser, type Page } from '@playwright/test';
 import { EMPTY_APP, expect, test, watchForFaults } from '../e2e/support/fixtures';
 import { withHooks } from '../e2e/support/hooks';
 import { mod } from '../e2e/support/keys';
+import { sidebar } from '../e2e/support/landmarks';
 import { joinAccount, syncThisAccount } from '../e2e/support/sync';
 import { startTestRelay, type TestRelay } from '../sync/relay';
 import { relayProxy, type RelayProxy } from '../sync/relay-proxy';
@@ -95,3 +96,20 @@ test('[SYNC-06] the web app in WebKit and in Chromium, cut off at random while b
   expect(tasks, 'the run made too few tasks to test anything').toBeGreaterThan(5);
   checkWeb();
 });
+
+test('[SYNC-24] a connection that dies without closing is found: a check takes the dot off Synced, and the connection is rebuilt by itself (ADR 185)', async ({ page }) => {
+  test.setTimeout(5 * 60_000);
+  relay = await startTestRelay();
+  proxies = [await relayProxy(relay.url)];
+  await page.goto(EMPTY_APP);
+  await expect(page.getByRole('tree')).toBeFocused();
+  await syncThisAccount(page, proxies[0]!.url);
+  const green = sidebar(page).getByRole('button', { name: /^Synced/ });
+  await expect(green).toBeVisible({ timeout: AGREE_MS });
+  proxies[0]!.stall(); // the path dies; nothing closes, so nothing tells the app
+  await page.evaluate(() => window.dispatchEvent(new Event('online'))); // a check now, as when back online (else within SYNC_CHECK_MS)
+  await expect(green).toHaveCount(0, { timeout: 5_000 }); // the check waits for its answer: Syncing, never green
+  await expect.poll(() => proxies[0]!.accepted(), { timeout: 150_000 }).toBeGreaterThan(1); // unanswered for Evolu's 90 s: rebuilt
+  await expect(green).toBeVisible({ timeout: AGREE_MS }); // synced again on the new connection, untouched
+});
+
