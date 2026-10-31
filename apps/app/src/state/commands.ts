@@ -12,7 +12,7 @@ import type { ComputedRef, ShallowRef } from 'vue';
 import type { ChangeTracker } from '../changes';
 import { keyTurn } from '../escape';
 import { shownScreen } from './phone-stack';
-import { commandJob, type CommandJob, type RunHow, type RunRest, type Runner } from '../runner';
+import { commandJob, type CommandJob, type Created, type JobRun, type RunHow, type RunRest, type Runner } from '../runner';
 import { listFirst, screenTakes } from '../screen-keys';
 import { onRows, pinTarget, type Target } from '../target';
 import { toastWordsFor } from '../toast-words';
@@ -146,10 +146,11 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext, above: 
   }
 
   /** After a task or view was created: open the view, or show and select the task (not one typed in the entry row, [CMD-27]). */
-  async function showCreated(created: Extract<CommandEvent, { type: 'created' }>, fromEntry: boolean) {
+  async function showCreated(created: Created, fromEntry: boolean) {
     switch (created.kind) { // R-140: by what the event says was made, not by whether the loaded views hold it yet
       case 'view': return d.openView(created.id); // a new or pinned view
       case 'task': return showTask(created, fromEntry);
+      case 'group': return undefined; // [VIEW-05] B-39: the pin that follows opens its view
       default: return created satisfies never; // a new kind of thing made doesn't compile until it has its case
     }
   }
@@ -165,22 +166,18 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext, above: 
 
   /** After the refresh: a task made is shown ([UI-42]), a property made is selected in Settings (ADR 127). */
   async function showMade(events: readonly CommandEvent[], fromEntry: boolean) {
-    const created = events.find((e) => e.type === 'created');
-    if (created?.type === 'created') await showCreated(created, fromEntry);
+    const created = createdOf(events);
+    if (created) await showCreated(created, fromEntry);
     const property = events.find((e) => e.type === 'property-created');
     if (property?.type === 'property-created') await above().propertyCreated(property.id);
   }
 
-  /** [UI-85] R-290: a command on the selection bar's target that changed data is the bar's act: the mode ends with it. */
-  function endModeIfActed(target: Target, versionBefore: number) {
-    if (target.endsMode && d.undo.version !== versionBefore) d.stopSelecting();
-  }
-
   /**
    * Runs a command inside a job, on its pinned target (ADR 055); with `rethrow`, a form gets the error
-   * instead of a toast. `entry`: the entry row as it was when the title was submitted ([CMD-27]).
+   * instead of a toast. `entry`: the entry row as it was when the title was submitted ([CMD-27]). What it made, when
+   * it made something, for a job that acts on it next (B-39).
    */
-  async function runNow<K extends CommandId>(id: K, how: RunHow<K>) {
+  async function runNowCreated<K extends CommandId>(id: K, how: RunHow<K>): Promise<Created | undefined> {
     const { args, target } = how;
     if (listFirst(state.screen, d.registry.get(id), how.by ?? 'control')) d.closeScreen(); // [CMD-51] a command for the list shows it first
     const matchedBefore = d.lingering.lingers(id, args) ? d.lingering.matchedInView() : [];
@@ -191,21 +188,31 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext, above: 
       const events = await d.registry.run(id, context(target), ...([args] as ArgsOf<K>)); // `how.args` is typed by `RunHow<K>`, which TypeScript can't relate to `ArgsOf<K>`
       showEvents(events);
       if (matchedBefore.length && state.viewId === viewBefore && d.undo.version !== before) await d.lingering.lingerIfLeft(matchedBefore); // [UI-46]
-      const created = events.find((e) => e.type === 'created');
-      if (created?.type === 'created' && created.kind === 'task' && how.entry) above().followCreated(created.id, how.entry); // [CMD-29] before the refresh draws the new row
+      const created = createdOf(events);
+      if (created?.kind === 'task' && how.entry) above().followCreated(created.id, how.entry); // [CMD-29] before the refresh draws the new row
       await d.changes.catchUp(); // ADR 057: the command's own write was signalled before it resolved
       await showMade(events, !!how.entry);
-      endModeIfActed(target, before);
+      endModeIfActed(d, target, before);
+      return created;
     } catch (e) {
       if (how.rethrow || e instanceof StorageWriteError) throw e; // [UI-73] storage's failure is the queue's banner, not a toast (Q72)
       d.toasts.show(d.problemOf(e, id)); // [UI-73]
+      return undefined; // its toast says why
     } finally {
       d.toasts.historyMoved(); // [UI-72] a toast whose Undo no longer applies goes: also after a failed undo, whose step is off the history (review F1 of e836f54)
       state.working = null;
     }
   }
-  return { runNow };
+  return { runNowCreated };
 }
+
+/** [UI-85] R-290: a command on the selection bar's target that changed data is the bar's act: the mode ends with it. */
+function endModeIfActed(d: Pick<CommandDeps, 'undo' | 'stopSelecting'>, target: Target, versionBefore: number) {
+  if (target.endsMode && d.undo.version !== versionBefore) d.stopSelecting();
+}
+
+/** What a command's events say it made, if anything. */
+const createdOf = (events: readonly CommandEvent[]): Created | undefined => events.find((e): e is Created => e.type === 'created');
 
 export function createCommands(d: CommandDeps) {
   const { state } = d;
@@ -215,7 +222,8 @@ export function createCommands(d: CommandDeps) {
     return connected;
   };
   const { now, on, context } = targets(d, above);
-  const { runNow } = running(d, context, above);
+  const { runNowCreated } = running(d, context, above);
+  const runNow: JobRun = async (id, how) => void (await runNowCreated(id, how));
 
   // ADR 055: the target is pinned here, when the job is queued, unless the caller gives its own.
   const run = <K extends CommandId>(id: K, ...[args, target = now()]: RunRest<K>): Promise<void> =>
@@ -267,5 +275,5 @@ export function createCommands(d: CommandDeps) {
   const commandsOn = (t: Target) => d.registry.available(context(t)).map((c) => c.id);
   /** [UI-57] [VIEW-17] The view commands available for the open view, nothing selected: the sidebar's menu (on the desktop) and the view's notice offer these. */
   const viewCommands = () => commandsOn({ ...now(), selection: [] });
-  return { now, on, context, run, runKey, runNow, runThen, runThenNow, idle, answerAsk, connect, viewCommands, commandsOn };
+  return { now, on, context, run, runKey, runNow, runNowCreated, runThen, runThenNow, idle, answerAsk, connect, viewCommands, commandsOn };
 }

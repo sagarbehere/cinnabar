@@ -66,6 +66,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
+- *Pin as view* into a new group is now two changes: Undo (or the toast's) takes the view away and keeps the new group; a second Undo removes the group.
 - On the phone, while choosing several, only a tap or a long-press changes what is chosen: a long-press on a task not yet chosen adds it and its menu acts on all of them; ↑ ↓ and a new task move the cursor only; picking a task in ⌘K ends the choosing and opens it. The bar's *Complete* says *Reopen* when every chosen task is done, and cancelling *Move to…*'s picker or *Complete*'s question keeps the choice.
 - The fields in Settings (week start, theme, this device's name), Tags and Properties, and a task's flag, show the app's accent outline when they have the focus, as the view editor's do; a dialog's buttons go onto a second line when they don't fit on one (R-267, R-268).
 - An import refuses a file in which a task's value, tag or option, or a setting, isn't under the id this app gives it (only an edited or foreign file has one): such a row was later doubled by the app's next edit, so an edit could seem lost or a tag couldn't be removed (R-248).

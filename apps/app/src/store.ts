@@ -147,7 +147,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- commands; what they reach above them is connected below (ADR 159 decision 2)
 
-  const { now, on, context, run, runKey, runNow, runThen, runThenNow, idle, answerAsk, connect, viewCommands, commandsOn } = createCommands({
+  const { now, on, context, run, runKey, runNow, runNowCreated, runThen, runThenNow, idle, answerAsk, connect, viewCommands, commandsOn } = createCommands({
     state, core, registry, undo, schema, view, listRows, enqueue, changes, toasts, problemOf, download: o.download, textFocused: o.textFocused, typeAhead: o.typeAhead, paneShown, closeScreen,
     lingering: { lingers, matchedInView, lingerIfLeft, lingerIfElsewhere }, openView, selectNow, stopSelecting, loadRows, setExpanded,
   });
@@ -179,7 +179,7 @@ export async function createAppStore(o: AppOptions) {
   // (`state/pickers.ts`)
   const { openPicker, openFor, pickerProps, onPick } = createPickers({
     state, core, schema, weekStart: weekStartNow, tagNames, registry, context, titleOf, keyOf, jumpKey, themePreference: () => o.theme.value,
-    loadTags, oneTask, rowsOf, enqueue, run, runNow, leaveEditor, closeScreen, openView, loadRows, openTaskNow, onRefresh,
+    loadTags, oneTask, rowsOf, enqueue, run, runNow, runNowCreated, leaveEditor, closeScreen, openView, loadRows, openTaskNow, onRefresh,
   });
 
   // ---------------------------------------------------------------- dragging ([UI-18], [UI-19]): drag.ts; controls

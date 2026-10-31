@@ -6,7 +6,7 @@ import { SCHEMA } from '@cinnabar/storage';
 import { addMockProperties, childTitles, commandContext, liveTasks, optionId, propertyDef, taskByTitle, testCore, type TestCore, writtenElsewhere, runOp, propertyIdOf, storedRows, readTask } from '../testing';
 import { parseFilter, type Filter } from '@cinnabar/filter';
 import { parseQuickEntry } from '../quick-entry';
-import { seedNewAccount, getView, loadViews, viewNeedsRepair, type View } from '../views';
+import { seedNewAccount, getView, loadSidebarGroups, loadViews, viewNeedsRepair, type View } from '../views';
 import { viewBranch } from '../view-branch';
 import { builtinViewId } from '../ids';
 import { exportData } from '../export';
@@ -715,6 +715,21 @@ describe('view commands', () => {
     expect((await getView(t.ctx, pinned)).pinned).toBe(true);
     const viaCommand = (await run('task.pinAsView', { groupId: null }, { selection: [task] })).find((e) => e.type === 'created');
     expect(viaCommand).toMatchObject({ kind: 'view' }); // R-140
+  });
+
+  it('[VIEW-05] [DATA-44] New sidebar group says which group it made; Pin as view into it is a second change, so Undo takes the view, then the group (B-39)', async () => {
+    const task = await t.task({ title: 'Garden' });
+    const made = (await run('group.create', { name: 'Home' })).find((e) => e.type === 'created');
+    expect(made).toMatchObject({ kind: 'group' });
+    const groupId = (made as { id: string }).id;
+    expect((await loadSidebarGroups(t.ctx)).map((g) => [g.id, g.name])).toEqual([[groupId, 'Home']]);
+    const pinned = (await run('task.pinAsView', { groupId }, { selection: [task] })).find((e) => e.type === 'created') as { id: string };
+    expect((await getView(t.ctx, pinned.id)).sidebar_group_id).toBe(groupId);
+    await run('edit.undo');
+    expect((await loadViews(t.ctx)).some((v) => v.id === pinned.id)).toBe(false);
+    expect((await loadSidebarGroups(t.ctx)).map((g) => g.name)).toEqual(['Home']);
+    await run('edit.undo');
+    expect(await loadSidebarGroups(t.ctx)).toEqual([]);
   });
 
   it('[VIEW-02] Reset is offered for a built-in view this version knows; one a later version added is refused as a newer version’s (R-176)', async () => {

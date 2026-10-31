@@ -137,6 +137,7 @@ export type CommandEvent =
   /** R-140: what was made says what it is: a task (shown and selected; its note says where it went) or a view (opened). */
   | { type: 'created'; kind: 'task'; id: string; note?: string }
   | { type: 'created'; kind: 'view'; id: string }
+  | { type: 'created'; kind: 'group'; id: string }
   /** A property definition made (ADR 127): Settings → Properties selects it. */
   | { type: 'property-created'; id: PropId }
   | { type: 'export'; file: ExportFile }

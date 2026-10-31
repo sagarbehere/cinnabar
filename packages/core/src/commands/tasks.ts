@@ -276,10 +276,7 @@ export function addPinAndDragCommands(add: Add): void {
       if (args === undefined) return ui(ctx).pickSidebarGroup();
       const schema = await ctx.schema();
       let id = '';
-      await undoable(ctx, 'Pin as view', async (tx) => {
-        const groupId = 'newGroup' in args ? await createSidebarGroup(tx, ctx.core, { name: args.newGroup }) : args.groupId;
-        id = await pinTaskAsView(tx, ctx.core, schema, { taskId: ctx.selection[0] as string, groupId });
-      });
+      await undoable(ctx, 'Pin as view', async (tx) => void (id = await pinTaskAsView(tx, ctx.core, schema, { taskId: ctx.selection[0] as string, groupId: args.groupId })));
       ctx.notify({ type: 'created', kind: 'view', id });
     },
   });
@@ -287,7 +284,12 @@ export function addPinAndDragCommands(add: Add): void {
     id: 'group.create',
     title: 'New sidebar group',
     palette: false,
-    run: (ctx, { name }) => undoable(ctx, 'New group', async (tx) => void (await createSidebarGroup(tx, ctx.core, { name }))),
+    // [VIEW-05] [DATA-44] B-39: Pin as view's new group is made here, then pinned into by its id
+    run: async (ctx, { name }) => {
+      let id = '';
+      await undoable(ctx, 'New group', async (tx) => void (id = await createSidebarGroup(tx, ctx.core, { name })));
+      ctx.notify({ type: 'created', kind: 'group', id });
+    },
   });
   add({
     id: 'task.dropOnTask',

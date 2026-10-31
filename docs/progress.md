@@ -21,7 +21,7 @@ _Last updated: 2026-10-30, the sixty-fourth session._
 The owner's plan (2026-10-30): finish Phase 5's building, run the reviews and fix their findings; then the owner's week of daily use (the exit, `docs/phases.md`). In order:
 0. **First, a full run on 8725d8f with the machine idle:** the session's runs on 7db21a8 and c80b326 failed only the performance tiers, each overlapping other work on the Mac (a `tauri dev` build, the owner's task); both tiers then passed alone (`test:perf` 5/5, `perf:browser` 2/2).
 1. **B-74: the erase hangs in the Mac app** (found by the owner's check, 2026-10-30): first, as it is a data path.
-2. **The owner's decisions of 2026-10-30**, a unit each: B-36 done (`offeredOf`, af9a08f); B-39, *Pin as view*'s "New group" runs `group.create`. (The owner accepted D73–D82 and ADR 161–175 as written; the reviewer now compares changed baselines, `commit-review.md` item 7.)
+2. **The owner's decisions of 2026-10-30**, a unit each: B-36 done (`offeredOf`, af9a08f); B-39 done (two undo steps, the owner's choice of 2026-10-30). (The owner accepted D73–D82 and ADR 161–175 as written; the reviewer now compares changed baselines, `commit-review.md` item 7.)
 3. **The lifecycle** ([UI-90], ADR 175, R-211; no test yet): measured (ADR 175's 2026-10-30 section); build it on `visibilitychange` hidden, `pagehide` as a second chance.
 4. **Touch on the iPad** (OQ-27): sizes and long-press follow `pointer: coarse` in either arrangement; checked on the owner's iPad.
 5. **The storage-pressure check** deferred from G3.

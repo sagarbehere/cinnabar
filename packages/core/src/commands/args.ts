@@ -85,7 +85,7 @@ export interface CommandArgs {
   'view.restoreBuiltins': undefined;
   'view.unpin': undefined;
   'view.pin': undefined;
-  'task.pinAsView': { groupId: string | null } | { newGroup: string } | undefined;
+  'task.pinAsView': { groupId: string | null } | undefined;
   'group.create': { name: string };
   'task.dropOnTask': { taskIds: string[]; targetId: string; placement: DropPlacement };
   'tag.show': { tag: string } | undefined;

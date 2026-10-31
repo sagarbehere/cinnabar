@@ -28,6 +28,7 @@ const ON_A_PHONE_CONTROL: Record<string, string> = {
   'sync.start': "Settings → Sync: Set up sync's sheet ([UI-77], [UI-88])",
   'sync.join': "Settings → Sync: Join's sheet ([UI-23], [UI-88])",
   'data.import': 'Settings → Data: Import ([UI-87])',
+  'group.create': "Pin as view's picker, from a row's long-press menu: \"New group\" ([VIEW-05], B-39)",
 };
 
 /** Not on the phone, and why. */
@@ -46,7 +47,6 @@ const NOT_ON_THE_PHONE: Record<string, string> = {
   'view.jump.8': 'a key (Mod+8); a tap on the views screen opens a view ([UI-83])',
   'view.jump.9': 'a key (Mod+9); a tap on the views screen opens a view ([UI-83])',
   'task.dropOnTask': "the drag's own: no drag on the phone, its results are the row menu's commands ([UI-26])",
-  'group.create': 'no control runs it on any device yet (B-39, the owner’s question)',
 };
 
 const outOfPalette = () => createDefaultRegistry().all().filter((c) => c.palette === false).map((c) => c.id);

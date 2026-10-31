@@ -628,8 +628,9 @@ describe('ownership signatures (ADR 046)', () => {
       "const a = offeredOf(ids, ['view.edit']); if (id === 'task.delete') return;",
       "return offeredOf(ids, ['view.edit']).concat(['task.indent', 'task.outdent']);",
       "return [...offeredOf(d.commandsOn(target), ['view.edit']), ...offeredOf(ids, ['edit.undo', 'edit.redo'])];",
+      "const ids = offeredOf(ids, id === 'task.delete' ? ['view.edit'] : ['view.reset']);", // review N2 of bda4805: an id compared inside the order
     ].join('\n');
-    expect(scanFile('apps/app/src/state/menus.ts', offered, sig).hits.map((h) => h.line)).toEqual([4, 5, 6, 7, 8, 9, 10]);
+    expect(scanFile('apps/app/src/state/menus.ts', offered, sig).hits.map((h) => h.line)).toEqual([4, 5, 6, 7, 8, 9, 10, 12]);
     expect(signaturesFor('packages/core/src/commands/registry.ts', sig)).toEqual([]);
   });
 

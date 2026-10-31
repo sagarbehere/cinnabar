@@ -174,4 +174,18 @@ describe('the pickers (ADR 112)', () => {
     const again = store.pickerProps()!;
     expect('extra' in again && again.extra?.('home')).toEqual([]);
   });
+  it('[VIEW-05] Pin as view in a new group runs New sidebar group, then pins into it: Undo takes the view, a second Undo the group (B-39)', async () => {
+    const { store, ids } = await travelInbox(['Plan trip']);
+    await selectTasks(store, [ids[0]!]);
+    await store.run('task.pinAsView');
+    await store.onPick({ kind: 'new-group', name: 'Home' });
+    await store.idle();
+    const home = store.sidebar.value.groups.find((g) => g.name === 'Home');
+    expect(home?.views.map((v) => v.name)).toEqual(['Plan trip']);
+    await store.run('edit.undo');
+    expect(store.sidebar.value.groups.find((g) => g.name === 'Home')?.views ?? []).toEqual([]);
+    expect(store.state.groups.map((g) => g.name)).toEqual(['Home']);
+    await store.run('edit.undo');
+    expect(store.state.groups).toEqual([]);
+  });
 });

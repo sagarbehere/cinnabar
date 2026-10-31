@@ -2,7 +2,7 @@
 // typist's keys apply in order (bug pattern D). Only the store's entry points enqueue; code inside a
 // job calls the store's internal functions directly.
 import { StorageWriteError } from '@cinnabar/storage/adapter';
-import type { ArgsFor, ArgsThen, BareCommandId, BusyState, CommandId, CoreContext } from '@cinnabar/core';
+import type { ArgsFor, ArgsThen, BareCommandId, BusyState, CommandEvent, CommandId, CoreContext } from '@cinnabar/core';
 import type { RunBy } from './screen-keys';
 import type { AppState } from './state/app-state';
 import type { listCursor } from '@cinnabar/ui/logic';
@@ -100,6 +100,10 @@ export type JobRunThen = QueueRunThen;
 export type RunHow<K extends CommandId> = { target: Target; rethrow?: boolean; entry?: NonNullable<AppState['entry']>; by?: RunBy } & ([K] extends [BareCommandId] ? { args?: ArgsFor<K> } : { args: ArgsFor<K> });
 /** Runs a command inside the current job (`runNow`). */
 export type JobRun = <K extends CommandId>(id: K, how: RunHow<K>) => Promise<void>;
+/** What a command made (its `created` event). */
+export type Created = Extract<CommandEvent, { type: 'created' }>;
+/** The same, resolving with what it made, if anything (`runNowCreated`): for a job that acts on it next (B-39). */
+export type JobRunCreated = <K extends CommandId>(id: K, how: RunHow<K>) => Promise<Created | undefined>;
 
 /** What a Settings section's module (`tag-list.ts`, `property-settings.ts`) reads and runs through (ADR 053). */
 export interface SectionDeps {

@@ -56,7 +56,8 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
     await store.run('view.jump.1');
     store.select(ids[1]!, 'replace');
     await store.idle();
-    await store.run('task.pinAsView', { newGroup: 'Errands' });
+    await store.run('group.create', { name: 'Errands' });
+    await store.run('task.pinAsView', { groupId: store.state.groups.find((g) => g.name === 'Errands')!.id });
     const group = store.sidebar.value.groups.find((g) => g.name === 'Errands')!;
     expect(group.id).not.toBe('saved');
     expect(group.views.map((v) => v.name)).toEqual(['Call mum']);

@@ -8,7 +8,7 @@ const RUN_BY_A_SCREEN: Record<string, string> = {
   'task.setNotes': 'the detail pane’s notes field (Space opens the pane, Tab reaches the field)',
   'task.setFlag': 'the panes’ Inbox and Someday menus; the palette’s "Inbox: yes / no / as parent" commands',
   'view.save': 'the view editor (⌘Enter)',
-  'group.create': 'no screen runs it: a person makes a group with Pin as view’s "New group" (task.pinAsView, in the palette)',
+  'group.create': 'Pin as view’s picker (in the palette): a name no group has offers "New group", which runs it, then pins (B-39)',
   'task.dropOnTask': 'dragging; by keyboard, Move to… (M), indent and outdent, ⌥↑ ⌥↓',
   'tag.rename': 'Settings → Tags',
   'tag.delete': 'Settings → Tags',

@@ -4,7 +4,7 @@ import { DATE_FIELD_COMMANDS, DURATION_EXAMPLE, findProperty, moveToTargets, pal
 import { builtinName, isDateField, startOfNextWeek, typeLabel, type DateField, type PropId } from '@cinnabar/filter';
 import { formatDayDate, tagPickerItems, THEME_CHOICES, typedValueItems, type PickerItem, type PickValue, type ThemePreference } from '@cinnabar/ui/logic';
 import type { ComputedRef, ShallowRef } from 'vue';
-import type { QueueRun, JobRun, Runner } from '../runner';
+import type { QueueRun, JobRun, JobRunCreated, Runner } from '../runner';
 import { listFirst, type LeaveTo } from '../screen-keys';
 import type { Target } from '../target';
 import type { AppState, PickerKind } from './app-state';
@@ -48,6 +48,7 @@ export interface PickerDeps {
   enqueue: Runner['enqueue'];
   run: QueueRun;
   runNow: JobRun;
+  runNowCreated: JobRunCreated;
   leaveEditor: (go: LeaveTo) => Promise<void> | void;
   closeScreen: () => void;
   openView: (id: string) => Promise<void>;
@@ -218,11 +219,16 @@ function pickHandlers(d: PickerDeps) {
       const prop = p.property && findProperty(s, p.property, { flagged: false, hidden: false });
       return prop ? pickPropertyValue(p, prop, pick) : undefined;
     },
-    'pin-group': (p, pick) => closing(() => d.run('task.pinAsView', pick.kind === 'new-group' ? { newGroup: pick.name } : { groupId: pick.id }, p.target)),
+    'pin-group': (p, pick) => closing(() => (pick.kind === 'new-group' ? pinInNewGroup(p, pick.name) : d.run('task.pinAsView', { groupId: pick.id }, p.target))),
     move: (p, to) => closing(() => d.run('task.moveTo', to.kind === 'view' ? { view: to.id } : to.kind === 'top' ? { task: null } : { task: to.id }, p.target)),
     'show-tag': (p, pick) => closing(() => d.run('tag.show', { tag: pick.tag }, p.target)), // [CMD-35]
     theme: (p, pick) => closing(() => d.run('settings.setTheme', { theme: pick.theme }, p.target)), // [CMD-49]
   };
+  /** [VIEW-05] B-39: a new group typed in Pin as view's picker: *New sidebar group* makes it, then the task's view is pinned there, in one job (two undo steps). */
+  const pinInNewGroup = (p: OpenPicker, name: string) => d.enqueue(async () => {
+    const made = await d.runNowCreated('group.create', { args: { name }, target: p.target });
+    if (made?.kind === 'group') await d.runNow('task.pinAsView', { args: { groupId: made.id }, target: p.target });
+  }, 'Pin as view in a new group');
   /** [UI-47] A date picked or cleared, on the field the picker sets. */
   const datePick = (field: DateField, p: OpenPicker, pick: DatePick) => closing(() => d.run(DATE_FIELD_COMMANDS[field].command, { date: pick.kind === 'clear' ? null : pick.date }, p.target));
   const closing = (run: () => unknown) => {

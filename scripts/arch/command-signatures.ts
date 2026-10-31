@@ -12,7 +12,7 @@ const COMMAND_ID = `(?:${COMMAND_AREAS.join('|')})\\.`;
 /**
  * `command-id-list`: a list of command ids or one id compared (behaviour keyed by a command's id). A list written as
  * `offeredOf(available, [...])`'s order is a surface's commands to show, filtered by the registry's availability
- * (B-36): let through, unless the line holds another list before that call.
+ * (B-36): let through (`notOfferedOf`).
  */
 const COMMAND_ID_LIST = new RegExp([
   `(?:new Set\\(\\[|\\.includes\\(|\\[)\\s*'${COMMAND_ID}[\\w.]+'(?:\\s+as\\s+const)?\\s*,\\s*'${COMMAND_ID}`,
@@ -23,15 +23,16 @@ const COMMAND_ID_LIST = new RegExp([
 ].join('|'));
 
 /**
- * Whether a `command-id-list` match is a hit: what the line holds once the `order` of each `offeredOf(available, order)`
- * call is taken out (B-36). Only that argument is let through, and only when `available` is the registry's answer (`ids`,
- * `d.commandsOn(d.now())`), holding no list and no quoted id: the rest of the line is checked as any line is.
+ * Whether a `command-id-list` match is a hit: what the line holds once the list literals in the `order` of each
+ * `offeredOf(available, order)` call are taken out (B-36). Only those lists are let through, and only when `available`
+ * is the registry's answer (`ids`, `d.commandsOn(d.now())`), holding no list and no quoted id: the rest of the line, the
+ * rest of the order included (an id compared to pick a list), is checked as any line is.
  */
 function notOfferedOf(lines: readonly string[], i: number): boolean {
   return COMMAND_ID_LIST.test(withoutOfferedOrders(lines[i] as string));
 }
 
-/** `line` with each `offeredOf(available, order)` call's `order` taken out, when `available` holds no list or quoted text. */
+/** `line` with the list literals of each `offeredOf(available, order)` call's `order` emptied, when `available` holds no list or quoted text. */
 function withoutOfferedOrders(line: string): string {
   const call = /\bofferedOf\(/g;
   let out = '';
@@ -39,7 +40,7 @@ function withoutOfferedOrders(line: string): string {
   for (let m = call.exec(line); m; m = call.exec(line)) {
     const args = callArguments(line, m.index + m[0].length);
     if (!args || /['"`[]/.test(args.first)) continue; // `available` holds no list and no id: the registry's answer
-    out += line.slice(from, args.orderStart);
+    out += line.slice(from, args.orderStart) + line.slice(args.orderStart, args.end).replace(/\[[^[\]]*\]/g, '[]');
     from = args.end;
     call.lastIndex = args.end;
   }
