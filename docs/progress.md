@@ -14,7 +14,7 @@ _Last updated: 2026-10-31, the sixty-seventh session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D90); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the sixty-sixth and sixty-seventh sessions** (the iPhone check's status lines say how, each to confirm on the iPhone): L1, L2, P1, I1, I2, P2, T1; L3 with B-78 (finger sizes on every phone screen and the iPad's desktop controls, `phone-screens.spec.ts`), W2 (the editor's side column below when narrow, D88), P3 with P4 and likely P5 (`row-height.ts`: 926 → 31 ms), the sync check (ADR 185). Speed: Mac WebKit ≈ iPhone; Chromium 2× as margin. Scratch probes stay out of `tests/` (perf:browser runs every spec there).
+**Done in the sixty-sixth and sixty-seventh sessions** (the iPhone check's status lines say how, each to confirm on the iPhone): L1, L2, P1, I1, I2, P2, T1; L3 with B-78 (finger sizes on every phone screen and the iPad's desktop controls, `phone-screens.spec.ts`), W2 (the editor's side column below when narrow, D88), P3 with P4 and likely P5 (`row-height.ts`: 926 → 31 ms), the sync check (ADR 185). Speed: Mac WebKit ≈ iPhone; Chromium 2× as margin. Scratch probes stay out of `tests/`.
 
 ## Next
 
@@ -25,8 +25,8 @@ The owner's plan (2026-10-30): finish Phase 5's building, run the reviews and fi
 5. **The scoped review's open findings** (`docs/reviews/2026-10-31-scoped-review.md`): R-296, R-300, R-301, R-302 minor, one batch; R-297 decided (the four exceptions stand).
 6. **The storage-pressure check** deferred from G3.
 7. **The mid-Phase 5 whole-repo review** (`docs/reviews/prompt.md`, as at an exit; the owner, 2026-10-26), then its findings by ADR 170's severities; it closes R-204–R-211's status lines that are done (R-205, R-207, R-210 look so; R-209's tooltip part is done).
-- **Proposed, waiting on the owner's yes** (rule 11; the owner, 2026-10-31: slow work a fast Mac or few tasks hide): every registry command at 10,000 tasks, Chromium 4× slowed, desktop and phone, failing on a main-thread task over ~200 ms, with ceilings on rows drawn and queries; it would have caught P1, P3, B-48.
-- **Proposed, waiting:** a pasted join code splits into phrase and relay ([UI-23]). **Proposed (rule 11):** a reviewer item for a list scan inside a per-row callback.
+- **Accepted by the owner (2026-10-31), after the iPad's layout**: a reviewer item for a list scan in a per-row loop; ceilings on rows drawn and queries per action in the e2e tests; 1,000 vs 10,000 in `test:perf`; a separate `perf:sweep` (every command at 10,000, Chromium 4×, phone and desktop, a main-thread task over ~200 ms fails), run with each scoped review, before a device deploy, after a risky unit; `test:report` says when due. ADR first.
+- **Proposed, waiting:** a pasted join code splits into phrase and relay ([UI-23]).
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
 
