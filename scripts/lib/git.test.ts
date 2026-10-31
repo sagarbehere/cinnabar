@@ -2,7 +2,7 @@ import { mkdirSync, unlinkSync, writeFileSync, renameSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { changedPaths, changesAgainstHead, commitPaths, git, commitExists, fileAt, isAncestor, treeExists } from './git';
+import { changedPaths, changesAgainstHead, changesAgainstUpstream, commitPaths, git, commitExists, fileAt, isAncestor, treeExists } from './git';
 import { testDir } from '../../tests/setup/test-dir';
 
 describe('the working tree against HEAD', () => {
@@ -22,6 +22,26 @@ describe('the working tree against HEAD', () => {
       { status: 'M', path: 'changed.ts' }, { status: 'D', path: 'gone.ts' }, { status: 'A', path: 'new name.ts' }, { status: 'D', path: 'old name.ts' },
       { status: 'A', path: 'added.ts' },
     ]);
+  });
+});
+
+describe('the working tree against what is pushed', () => {
+  it('names what is committed and not pushed, and what is not committed; without an upstream, what HEAD has not', () => {
+    const repo = testDir('git-upstream');
+    const commit = (m: string) => git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', m], { cwd: repo });
+    for (const f of ['pushed.ts', 'committed.ts', 'working.ts']) writeFileSync(join(repo, f), f);
+    git(['init', '-q', '-b', 'main'], { cwd: repo });
+    git(['add', '.'], { cwd: repo });
+    commit('base');
+    git(['branch', 'pushed'], { cwd: repo }); // stands in for origin/main
+    writeFileSync(join(repo, 'committed.ts'), 'new');
+    git(['add', '.'], { cwd: repo });
+    commit('not pushed');
+    writeFileSync(join(repo, 'working.ts'), 'new');
+    expect(changesAgainstUpstream(repo)).toEqual([{ status: 'M', path: 'working.ts' }]); // no upstream yet: HEAD's
+    git(['branch', '--set-upstream-to=pushed'], { cwd: repo });
+    expect(changesAgainstUpstream(repo)).toEqual([{ status: 'M', path: 'committed.ts' }, { status: 'M', path: 'working.ts' }]);
+    expect(changesAgainstHead(repo)).toEqual([{ status: 'M', path: 'working.ts' }]);
   });
 });
 

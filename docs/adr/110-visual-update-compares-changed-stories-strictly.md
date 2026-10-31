@@ -18,7 +18,7 @@ Measured 2026-10-14 (Playwright 1.63.0, the 97 story pictures):
 
 ## Decision
 
-1. **With `--update`, the stories that render a component changed in the tree are compared strictly** (`strictStories`, ADR 103: `.vue` files under `packages/ui/src/components` against HEAD, new ones included, and the stories that import them through components; the bound is ADR 103's `STRICT_COMPARISON`). Playwright then rewrites each of their pictures that a change moved past that bound. Every other story keeps the default comparison.
+1. **With `--update`, the stories that render a component changed in the tree are compared strictly** (`strictStories`, ADR 103: `.vue` files under `packages/ui/src/components` changed since the last push, committed or not (against HEAD before the amendment below), new ones included, and the stories that import them through components; the bound is ADR 103's `STRICT_COMPARISON`). Playwright then rewrites each of their pictures that a change moved past that bound. Every other story keeps the default comparison.
 2. **Not `--update-snapshots=all`**: it rewrites anti-aliasing noise (5 of 97 pictures on an unchanged tree), which would land in a commit's diff; and the strict bound is the one `verify:fast` enforces, so a picture `--update` keeps is one `verify:fast` passes.
 3. The run says which stories it compared strictly.
 
@@ -34,7 +34,7 @@ None.
 
 - Pattern K's habit (delete a changed component's pictures, then record) is no longer needed for `--update` to rewrite a changed component's stories; a change outside components (a token in `tokens.css`, the reset) is still compared loosely by `--update`, so for those the habit stands (R-32's type scale re-records by deleting).
 - A change under the strict bound is kept as the old picture, as `verify:fast` passes it.
-- The changed components are read against HEAD, so `--update` sees them only before the component change is committed (as `verify:fast` does, which must pass before the commit). Run after that commit, it compares loosely again; then the habit (delete, then record) applies (review note F1 of `8825576`).
+- The changed components are read against HEAD, so `--update` sees them only before the component change is committed (as `verify:fast` does, which must pass before the commit). Run after that commit, it compares loosely again; then the habit (delete, then record) applies (review note F1 of `8825576`). **Amended (by owner, 2026-10-31, in conversation: "yes, fix the snapshot tool"):** read against what is pushed instead (`changesAgainstUpstream`, `scripts/lib/git.ts`: the commits not yet pushed and the working tree; HEAD without an upstream), so a component change already committed is still compared strictly; the icon change (d43dd97) had to be uncommitted to be re-recorded. `verify:fast` reads the same, so it compares those stories strictly too until the push.
 
 ## Revisit if
 

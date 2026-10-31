@@ -2,7 +2,7 @@
 // change the default comparison lets through (pattern K: a pale tint, a small control) fails
 // `verify:fast`. Which stories render a component is read from their imports; the same walk checks
 // that every component is drawn by some story ([UI-28], ADR 116).
-import { changesAgainstHead } from '../lib/git';
+import { changesAgainstUpstream } from '../lib/git';
 import { readSources, STORIES } from '../lib/paths';
 
 /** The environment variable naming the strict stories (Histoire ids, comma-separated). */
@@ -72,7 +72,7 @@ const COMPONENTS = 'packages/ui/src/components';
 
 const isComponent = (path: string): boolean => path.startsWith(`${COMPONENTS}/`) && path.endsWith('.vue');
 
-/** The components among the paths changed in the working tree against HEAD, new ones included. */
+/** The components among the paths changed against what is pushed (`changesAgainstUpstream`), new ones included. */
 export const changedComponents = (paths: readonly string[]): string[] => paths.filter(isComponent);
 
 /** Every story and component `.vue` file in `repo`, by path from the repo root, with its text. */
@@ -84,7 +84,7 @@ export function storyAndComponentFiles(repo: string): Map<string, string> {
 
 /** ADR 103: the Histoire ids of the stories to compare strictly for the working tree in `repo`. */
 export function strictStories(repo: string): string[] {
-  const changed = changedComponents(changesAgainstHead(repo).map((c) => c.path));
+  const changed = changedComponents(changesAgainstUpstream(repo).map((c) => c.path)); // committed and not pushed too
   if (!changed.length) return [];
   return storiesRendering(changed, storyAndComponentFiles(repo)).map(storyId);
 }

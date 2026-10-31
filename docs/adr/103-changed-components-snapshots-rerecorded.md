@@ -32,7 +32,7 @@ The same check, made without re-recording: Playwright compares a fresh rendering
 
 ## Where this lives
 
-`scripts/test-impact/strict-snapshots.ts` (`strictStories(repo)`: the components changed against HEAD, new ones included, and the stories that import them through components, `storiesRendering`; `STRICT_COMPARISON`, `STRICT_STORIES_ENV`), tested in `scripts/test-impact/strict-snapshots.test.ts`; `scripts/verify-fast.ts` names the stories and passes them to the snapshot run, and `tests/visual/stories.spec.ts` compares them strictly. `docs/architecture.md` §1's "Which tests a change can affect" row names it. Tooling only; no product code.
+`scripts/test-impact/strict-snapshots.ts` (`strictStories(repo)`: the components changed against what is pushed (against HEAD before ADR 110's amendment of 2026-10-31), new ones included, and the stories that import them through components, `storiesRendering`; `STRICT_COMPARISON`, `STRICT_STORIES_ENV`), tested in `scripts/test-impact/strict-snapshots.test.ts`; `scripts/verify-fast.ts` names the stories and passes them to the snapshot run, and `tests/visual/stories.spec.ts` compares them strictly. `docs/architecture.md` §1's "Which tests a change can affect" row names it. Tooling only; no product code.
 
 ## Sync impact
 

@@ -98,11 +98,24 @@ export function changedPaths(from: string, to: string, cwd = process.cwd()): Cha
 export const commitPaths = (sha: string, cwd = process.cwd()): Change[] =>
   parseNameStatus(git(['diff-tree', '--root', '--no-commit-id', '-r', ...NAME_STATUS, sha], { cwd, raw: true }));
 
-/** The working tree against HEAD, untracked files included (as `A`). */
-export function changesAgainstHead(cwd = process.cwd()): Change[] {
-  const tracked = parseNameStatus(git(['diff', ...NAME_STATUS, 'HEAD'], { cwd, raw: true }));
+/** The working tree against `ref`, untracked files included (as `A`). */
+function changesAgainst(ref: string, cwd: string): Change[] {
+  const tracked = parseNameStatus(git(['diff', ...NAME_STATUS, ref], { cwd, raw: true }));
   const untracked = git(['ls-files', '--others', '--exclude-standard', '-z'], { cwd, raw: true }).split('\0').filter(Boolean);
   return [...tracked, ...untracked.map((path) => ({ status: 'A', path }))];
+}
+
+/** The working tree against HEAD, untracked files included (as `A`). */
+export const changesAgainstHead = (cwd = process.cwd()): Change[] => changesAgainst('HEAD', cwd);
+
+/**
+ * The working tree against what is pushed (where HEAD left its upstream), untracked files included: the commits not yet
+ * pushed and what isn't committed. Without an upstream, against HEAD. `npm run visual -- --update` reads it, so a change
+ * already committed is still compared strictly (the owner, 2026-10-31: re-recording missed a committed icon change).
+ */
+export function changesAgainstUpstream(cwd = process.cwd()): Change[] {
+  const upstream = git(['rev-parse', '--verify', '--quiet', '@{u}'], { cwd, allowFail: true });
+  return changesAgainst(upstream ? git(['merge-base', 'HEAD', upstream], { cwd }) : 'HEAD', cwd);
 }
 
 /** The commits after `base` up to HEAD, newest first, each with its subject line. */

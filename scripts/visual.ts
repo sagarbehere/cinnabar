@@ -1,8 +1,8 @@
 /**
  * npm run visual            compare Histoire stories with the committed screenshots
  * npm run visual -- --update  record new screenshots (commit them with a `visual-change:` line); the
- *                             stories that render a changed component are compared strictly, so a
- *                             change to them is never kept stale (ADR 110)
+ *                             stories that render a component changed since the last push (committed
+ *                             or not) are compared strictly, so a change to them is never kept stale (ADR 110)
  *
  * Baselines are per platform and recorded on macOS; on CI (Linux) this is skipped.
  */
