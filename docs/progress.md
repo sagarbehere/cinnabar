@@ -21,7 +21,7 @@ _Last updated: 2026-10-31, the sixty-seventh session._
 The owner's plan (2026-10-30): finish Phase 5's building, run the reviews and fix their findings; then the owner's week of daily use (the exit, `docs/phases.md`). In order:
 0. **The iPad's layout** (the check's K1, W1, W3; tests at an iPad mini's 744×1133 and 1133×744): K1 sideways, the keyboard covers the date picker (a popover above the keyboard, as `--shown-top` does for the phone's sheets); W1 upright, the sidebar and a task's pane squeeze the list to ~150pt (what gives way at narrow widths: a decision under the delegation, D89); W3 Settings' tabs and Settings → Properties' panel past the right edge upright, its option rows sideways. Then P5 if the owner still sees a stale tap: a screen ignores a tap begun before it came.
 1. **The scoped review** (ADR 170): due since 6 product commits after `docs/reviews/2026-10-31-scoped-review.md`; now about 14.
-2. **Evolu 8.24.1** (#756 fixed; its API changed: prepared statements, an XChaCha dependency): upgrade by `infra/relay/README.md` (its idle check last; `test:chaos` before and after), then measure the import again (B-52). Its Liveness note still defers the idle request: ADR 185's check stays.
+2. **Evolu 8.24.1** (#756 fixed; its API changed: prepared statements, an XChaCha dependency): upgrade by `infra/relay/README.md` (its idle check last; `test:chaos` before and after), then measure the import again (B-52). Its Liveness note still defers the idle request: ADR 185's check stays (asked upstream, evoluhq/evolu#768, with a reconnect-now for B-76).
 5. **The scoped review's open findings** (`docs/reviews/2026-10-31-scoped-review.md`): R-296, R-300, R-301, R-302 minor, one batch; R-297 decided (the four exceptions stand).
 6. **The storage-pressure check** deferred from G3.
 7. **The mid-Phase 5 whole-repo review** (`docs/reviews/prompt.md`, as at an exit; the owner, 2026-10-26), then its findings by ADR 170's severities; it closes R-204–R-211's status lines that are done (R-205, R-207, R-210 look so; R-209's tooltip part is done).
@@ -33,7 +33,6 @@ The owner's plan (2026-10-30): finish Phase 5's building, run the reviews and fi
 ## Waiting on the owner
 
 - **The iPhone and the iPad, for both sessions' fixes:** `npm run deploy:web -- --project cinnabar --relay wss://sync.cinnabar.app` (from the Mac, once HEAD is pushed); on the iPhone remove the installed app and add it again from Safari (D86); then each fix's line in the iPhone check (10,000 tasks), and on the iPad the finger sizes and the editor upright.
-- **The Evolu issue** (a periodic empty request, a reconnect-now): a draft from the sixty-seventh session, sent only if the owner wants; ADR 185 decision 4.
 
 ## Also due
 
