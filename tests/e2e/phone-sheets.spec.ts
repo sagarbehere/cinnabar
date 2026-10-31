@@ -76,6 +76,21 @@ for (const size of [13, 24]) test(`@phone [UI-88] [UI-32] [UI-94] every dialog i
   await expectSheet(page, dialog, 'the code’s words');
 });
 
+// [UI-94] The owner's iPhone (2026-10-31): the text size slider's knob didn't move under a finger. A modal dialog locks
+// the page's scrolling, and on iOS that lock cancels every touch move outside a scroller (Reka's `useBodyScrollLock`),
+// a slider's drag with them; the slider's own moves don't reach it.
+test('@phone [UI-94] the text size slider drags under a finger in its sheet: its touch moves are not cancelled', async ({ app: page }) => {
+  await palette(page, 'Text size');
+  const slider = page.getByRole('slider', { name: 'Text size' });
+  await expect(slider).toBeVisible();
+  const cancelled = await slider.evaluate((el) => {
+    const move = new TouchEvent('touchmove', { bubbles: true, cancelable: true });
+    el.dispatchEvent(move);
+    return move.defaultPrevented;
+  });
+  expect(cancelled).toBe(false);
+});
+
 // [UI-88] The iPhone check's L1: an iPhone's installed app leaves room under the top inset, upright (`--top-haze`, on the
 // root `markHazedTop` marks: arrangement.test.ts, design.test.ts), and every screen's bar keeps below it.
 test('@phone [UI-88] the room under the top inset of an iPhone’s installed app keeps a view’s bar and a task’s out of it', async ({ app: page }) => {

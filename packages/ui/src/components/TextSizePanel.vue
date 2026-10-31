@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // [UI-94] The text size panel (ADR 184 decision 2): a slider between a small and a large "A", one pixel a step, the
 // app's text following it as it moves; a sample line; *Default*, which forgets the choice; Done. A dialog, a sheet
-// on the phone ([UI-88]). The slider takes the four arrows, Home and End itself, as a range input does.
+// on the phone ([UI-88]). The slider takes the four arrows, Home and End itself, as a range input does. Its touch moves stop
+// at it: on iOS a modal dialog's scroll lock (Reka's `useBodyScrollLock`, on the document) cancels every move outside a
+// scroller, and the knob wouldn't follow a finger (the owner's iPhone, 2026-10-31).
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { TEXT_SIZE_KEYS, TEXT_SIZES } from '@cinnabar/core';
 import { computed, ref } from 'vue';
@@ -59,6 +61,7 @@ const enter = computed(() => keyText(TEXT_SIZE_KEYS.done)); // [UI-86] goes afte
             ref="slider" type="range" class="ts-range" aria-label="Text size" :aria-valuetext="textSizeText(size)"
             :min="TEXT_SIZES.min" :max="TEXT_SIZES.max" step="1" :value="size"
             @input="setSize(Number(($event.target as HTMLInputElement).value))"
+            @touchmove.stop
           />
           <span class="ts-large" aria-hidden="true">A</span>
         </div>
