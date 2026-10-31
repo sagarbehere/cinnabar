@@ -2,6 +2,7 @@
 import { expect, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { pageVisibility } from './support/page-life';
+import { queueIdle } from './support/queue';
 import { row, taskPane } from './support/rows';
 import { entryRow } from './support/entry';
 
@@ -33,6 +34,7 @@ test.describe('typed text kept while the app is hidden', () => {
     await expect(entryRow(page)).toBeFocused();
     await page.keyboard.type('Buy milk');
     await pageVisibility(page, 'hidden');
+    await queueIdle(page); // what was typed is written (its job in the queue) before the app goes, as a switch away leaves time for
     await page.reload(); // as iOS ends a hidden app: the next start is a fresh load
     await expect(entryRow(page)).toBeFocused();
     await expect(entryRow(page)).toHaveValue('Buy milk');
@@ -44,6 +46,7 @@ test.describe('typed text kept while the app is hidden', () => {
     await page.keyboard.press(`${mod}+a`);
     await page.keyboard.type('Send the invoice');
     await pageVisibility(page, 'hidden');
+    await queueIdle(page);
     await page.reload();
     const editor = page.getByRole('tree').getByRole('combobox', { name: 'Title' });
     await expect(editor).toBeFocused();

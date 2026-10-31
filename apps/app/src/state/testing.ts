@@ -73,7 +73,7 @@ let windows = 0;
 /** [UI-90] A window of its own for each store under test: only it is open, so a store started after another finds that one gone. */
 function testWindow() {
   const id = `test-window-${++windows}`;
-  return { id, open: async () => new Set([id]) };
+  return { id, open: async () => new Set([id]), oneAtATime: <T>(job: () => Promise<T>) => job() }; // one store: nothing runs beside it
 }
 
 /** [UI-23] This device's account for a store under test: local-only, its sync, joins and copies recorded in `calls`. */

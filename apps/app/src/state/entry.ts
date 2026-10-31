@@ -183,8 +183,8 @@ export function createEntry(d: EntryDeps) {
     else if (left(e.previous)) state.entry = { parent: e.parent, place: e.place, fallback: e.fallback }; // Tab's: the task above it then
   }, { flush: 'sync' });
 
-  /** [CMD-22] [CMD-19] Opens the entry row: a new top-level task, one below the task, or its first subtask; with `text` ([UI-90]), the title kept while the app was hidden. */
-  async function startEntry(kind: 'task' | 'below' | 'subtask', selection: readonly string[], text?: string) {
+  /** [CMD-22] [CMD-19] Opens the entry row: a new top-level task, one below the task, or its first subtask. */
+  async function startEntry(kind: 'task' | 'below' | 'subtask', selection: readonly string[]) {
     const one = selection.length === 1 ? (selection[0] as string) : null;
     let opened: Promise<void> | undefined;
     if (kind === 'subtask' && one) {
@@ -194,8 +194,14 @@ export function createEntry(d: EntryDeps) {
       const parent = parentOf(one);
       state.entry = { parent, place: placeFor(parent, { after: one }), fallback: null };
     } else state.entry = { parent: null, place: placeFor(null, 'last'), fallback: null };
-    if (text) state.entry.text = text; // in the same turn, so the row opens with it
     await Promise.all([opened, d.loadTags()]); // [CMD-43] the existing tags, for completing `#`
+  }
+
+  /** [UI-90] D85: reopens the entry where it was kept, under `parent` at `place` as the view places it, with the title typed (`text`), its parent open. */
+  async function reopenEntry(parent: string | null, place: EntryPlace, text: string) {
+    const opened = parent ? d.setExpanded(parent, true) : undefined;
+    state.entry = { parent, place: placeFor(parent, place), fallback: null, text };
+    await Promise.all([opened, d.loadTags()]);
   }
 
   /**
@@ -212,5 +218,5 @@ export function createEntry(d: EntryDeps) {
   /** [CMD-36] What the entry row's quick entry needs. */
   const quickEntry = computed(() => ({ properties: d.schema.value?.properties ?? [], tags: d.tagNames.value, today: state.today, weekStart: d.weekStart.value }));
 
-  return { entryRow, quickEntry, entry: entryKeys(d, place), startEntry, followCreated };
+  return { entryRow, quickEntry, entry: entryKeys(d, place), startEntry, reopenEntry, followCreated };
 }

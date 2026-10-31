@@ -162,7 +162,7 @@ export async function createAppStore(o: AppOptions) {
   /** [UI-69] The row editor (`state/row-editor.ts`). */
   const rowEditor = createRowEditor({ state, schema, loadTags });
   // [CMD-27] [UI-52] (`state/entry.ts`)
-  const { entryRow, quickEntry, entry, startEntry, followCreated } = createEntry({
+  const { entryRow, quickEntry, entry, startEntry, reopenEntry, followCreated } = createEntry({
     state, listRows, view, schema, tagNames, weekStart: weekStartNow, keyFor, setExpanded, enqueue, runNow, on, loadTags,
   });
   const { sidebar, viewNotice, countText, header } = createChrome({ state, core, schema, view, sidebarViews, jumpKey, viewCommands }); // [UI-04] [VIEW-17]
@@ -246,7 +246,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- start-up: the queue's first job (ADR 159 decision 4)
 
-  const typing = await startUp(o, { core, state, post, enqueueOrThrow, changes, keeping, showList, countViews, refresh, updates, typing: { openView, startEntry, selectNow, startRename: rowEditor.startRename, loadRows, shown: (id) => listRows.value.some((r) => r.kind === 'task' && r.id === id) } });
+  const typing = await startUp(o, { core, state, post, enqueueOrThrow, changes, keeping, showList, countViews, refresh, updates, typing: { openView, reopenEntry, selectNow, startRename: rowEditor.startRename, loadRows, shown: (id) => listRows.value.some((r) => r.kind === 'task' && r.id === id) } });
 
   return {
     state: readonly(state), core, schema: computed(() => schema.value), listRows, rowData, sidebar, header, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, shownScreen(state, paneShown), keys, () => context(now())), shown: computed(() => shownScreen(state, paneShown)), idle, rowsInView, select, openRow,

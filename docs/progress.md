@@ -20,7 +20,7 @@ _Last updated: 2026-10-30, the sixty-fourth session._
 
 The owner's plan (2026-10-30): finish Phase 5's building, run the reviews and fix their findings; then the owner's week of daily use (the exit, `docs/phases.md`). In order:
 0–2. Done in the sixty-fifth session (the full run, B-74, B-36, B-39: `git log`).
-3. **The lifecycle** ([UI-90], ADR 175, R-211; no test yet): measured (ADR 175's 2026-10-30 section); build it on `visibilitychange` hidden, `pagehide` as a second chance.
+3. **The lifecycle** ([UI-90], ADR 175): built (`page-life.ts`, `state/typing.ts`, D83–D85); the iPhone's check by hand is the owner's (below); decision 5's reconnect waits on Evolu (B-76).
 4. **Touch on the iPad** (OQ-27): sizes and long-press follow `pointer: coarse` in either arrangement; checked on the owner's iPad.
 5. **The storage-pressure check** deferred from G3.
 6. **The mid-Phase 5 whole-repo review** (`docs/reviews/prompt.md`, as at an exit; the owner, 2026-10-26), then its findings by ADR 170's severities; it closes R-204–R-211's status lines that are done (R-205, R-207, R-210 look so; R-209's tooltip part is done).

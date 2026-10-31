@@ -2,16 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { shareTyped, useDraft } from '@cinnabar/ui/logic';
 import { effectScope } from 'vue';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { createTestStore, inboxWith } from './testing';
 
 /** A store, then a second start on the same account and device, as the app opens again after iOS ended it. */
-async function hiddenThenAgain(type: (t: Awaited<ReturnType<typeof inboxWith>>) => Promise<() => void>) {
+async function hiddenThenAgain(type: (t: Awaited<ReturnType<typeof inboxWith>>) => Promise<() => void>, meanwhile?: (t: Awaited<ReturnType<typeof inboxWith>>) => Promise<void>, titles = ['Plan trip']) {
   const localState = createMemoryLocalState();
-  const first = await inboxWith(['Plan trip'], { localState });
+  const first = await inboxWith(titles, { localState });
   const stop = await type(first);
   first.store.pageHidden();
   await first.store.idle();
   stop(); // the page went
+  await meanwhile?.(first); // what changed before the next start (another device, as storage sees it)
   const again = await createTestStore({ localState, storage: first.core.storage, newAccount: false, device: first.core.ctx.device, clock: first.core.ctx.clock });
   await again.store.idle();
   return { first, again, localState };
@@ -70,17 +72,73 @@ describe('what is typed survives the app being ended while hidden (ADR 175)', ()
 
   it('[UI-90] a second window started while the first is still open leaves the first’s text alone (review F1 of 50b8561)', async () => {
     const localState = createMemoryLocalState();
-    const first = await createTestStore({ localState, windows: { id: 'test-first', open: async () => new Set(['test-first']) } });
+    const first = await createTestStore({ localState, windows: { id: 'test-first', open: async () => new Set(['test-first']), oneAtATime: (job) => job() } });
     await first.store.run('task.new');
     const stop = shareTyped('entry', () => 'Buy milk');
     first.store.pageHidden(); // switched to another tab
     await first.store.idle();
     stop();
     const both = async () => new Set(['test-first', 'test-second']);
-    const second = await createTestStore({ localState, storage: first.core.storage, newAccount: false, device: first.core.ctx.device, clock: first.core.ctx.clock, windows: { id: 'test-second', open: both } });
+    const second = await createTestStore({ localState, storage: first.core.storage, newAccount: false, device: first.core.ctx.device, clock: first.core.ctx.clock, windows: { id: 'test-second', open: both, oneAtATime: (job) => job() } });
     await second.store.idle();
     expect(second.store.state.entry).toBeNull(); // the first window, still open, holds its own
     expect(await localState.get('typing')).toHaveLength(1);
+  });
+
+  describe('D85: where it comes back when its place has left the view', () => {
+    type T = Awaited<ReturnType<typeof inboxWith>>;
+    /** Anytime, sorted by hand, so a new task's place is where its row was opened. */
+    const inAnytime = async ({ store }: T) => {
+      await store.openFromSidebar(store.state.views.find((v) => v.name === 'Anytime')!.id);
+      await store.idle();
+    };
+    /** A do date takes a task out of Anytime, as another device's change would. */
+    const outOfAnytime = (i: number) => async ({ store, ids }: T) => {
+      await store.run('task.setDoDate', { date: FIXTURE_TODAY }, store.on([ids[i]!]));
+      await store.idle();
+    };
+    const typedBelow = (i: number) => async (t: T) => {
+      await inAnytime(t);
+      t.store.select(t.ids[i]!, 'replace');
+      await t.store.idle();
+      await t.store.run('task.newBelow');
+      expect(t.store.state.entry?.place).toEqual({ after: t.ids[i] });
+      return shareTyped('entry', () => 'Buy milk');
+    };
+
+    it('[UI-90] a new task’s title comes back at the place it was, below the task it followed', async () => {
+      const { again, first } = await hiddenThenAgain(typedBelow(0), undefined, ['Plan trip', 'Book train']);
+      expect(again.store.state.entry).toMatchObject({ parent: null, place: { after: first.ids[0] }, text: 'Buy milk' });
+    });
+
+    it('[UI-90] the task it followed gone from the view: at the end of its parent’s tasks', async () => {
+      const { again } = await hiddenThenAgain(typedBelow(0), outOfAnytime(0), ['Plan trip', 'Book train']);
+      expect(again.store.state.entry).toMatchObject({ parent: null, place: 'last', text: 'Buy milk' });
+    });
+
+    it('[UI-90] its parent gone from the view: at the end of the list, so its task goes where its row is drawn', async () => {
+      const { again } = await hiddenThenAgain(async (t) => {
+        await inAnytime(t);
+        t.store.select(t.ids[0]!, 'replace');
+        await t.store.idle();
+        await t.store.run('task.newSubtask');
+        expect(t.store.state.entry?.parent).toBe(t.ids[0]);
+        return shareTyped('entry', () => 'Pack bags');
+      }, outOfAnytime(0), ['Plan trip', 'Book train']);
+      expect(again.store.state.entry).toMatchObject({ parent: null, place: 'last', text: 'Pack bags' });
+    });
+
+    it('[UI-90] a row edit whose task the view no longer shows doesn’t come back', async () => {
+      const { again } = await hiddenThenAgain(async (t) => {
+        await inAnytime(t);
+        t.store.select(t.ids[0]!, 'replace');
+        await t.store.idle();
+        await t.store.run('task.rename');
+        return shareTyped('rename', () => 'Plan the trip');
+      }, outOfAnytime(0), ['Plan trip', 'Book train']);
+      expect(again.store.state.editingId).toBeNull();
+      expect(again.store.state.entry).toBeNull();
+    });
   });
 });
 

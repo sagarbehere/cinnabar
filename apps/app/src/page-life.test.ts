@@ -8,7 +8,7 @@ function fakePage() {
   const doc = { visibilityState: 'visible' as DocumentVisibilityState, addEventListener: on };
   const fire = (type: string) => listeners.get(type)?.forEach((l) => l());
   const held: string[] = [];
-  const locks = { request: (name: string) => (held.push(name), new Promise<never>(() => undefined)), query: async () => ({ held: [...held, 'evolu-leaderlock-x'].map((name) => ({ name })) }) };
+  const locks = { request: (name: string, job?: () => unknown) => (held.push(name), job && name.endsWith(':kept-typing') ? Promise.resolve(job()) : new Promise<never>(() => undefined)), query: async () => ({ held: [...held, 'evolu-leaderlock-x'].map((name) => ({ name })) }) };
   let ids = 0;
   return {
     life: createPageLife({ doc: doc as unknown as Document, win: { addEventListener: on } as unknown as Window, locks: locks as unknown as LockManager, newId: () => `w${++ids}` }),
