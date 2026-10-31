@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-10-31, the sixty-seventh session._
+_Last updated: 2026-10-31, the sixty-eighth session._
 
 ## Where we are
 
@@ -19,21 +19,21 @@ _Last updated: 2026-10-31, the sixty-seventh session._
 ## Next
 
 The owner's plan (2026-10-30): finish Phase 5's building, run the reviews and fix their findings; then the owner's week of daily use (the exit, `docs/phases.md`). In order:
-0. **L1 again** (iOS 27.0.1): the tag removed, still blurred; 40px of room under the top inset cleared it, too much (the owner); now 20px (`--top-haze`), to confirm on the iPhone. No opaque strip (the owner: a hack).
-1. **The iPad's layout** (the check's K1, W1, W3; tests at an iPad mini's 744×1133 and 1133×744): K1 the keyboard over the date picker sideways; W1 the sidebar and a pane squeeze the list upright (what gives way: a delegated decision); W3 Settings past the right edge. Then P5 if a stale tap remains: a screen ignores a tap begun before it.
-2. **The scoped review** (ADR 170): due since 6 product commits after `docs/reviews/2026-10-31-scoped-review.md`; now about 14.
+0. **Done in the sixty-eighth session** (to confirm on the devices): L1 (20px of room in an iPhone's installed app, upright: the owner's "clear"); the iPad's W1, W3, K1 (D90: the sidebar gives way under 976px to a pane or Settings; dialogs and placed popovers above the keyboard); I3 (the text size slider under a finger).
+1. **P2 reopened** (the edge swipe alone: iOS's picture of the views screen shows the view before): find when iOS takes it, with a build for the owner's iPhone (a longer wait before the push, or a fresh entry each time), not a guess. Then P5 if a stale tap remains.
+2. **The scoped review** (ADR 170): due (about 25 product commits since `docs/reviews/2026-10-31-scoped-review.md`); after the full run of 0978a2d.
 3. **Evolu 8.24.1** (#756 fixed; its API changed: prepared statements, an XChaCha dependency): upgrade by `infra/relay/README.md` (its idle check last; `test:chaos` before and after), then measure the import again (B-52). Its Liveness note still defers the idle request: ADR 185's check stays (asked upstream, evoluhq/evolu#768, with a reconnect-now for B-76).
 5. **The scoped review's open findings** (`docs/reviews/2026-10-31-scoped-review.md`): R-296, R-300, R-301, R-302 minor, one batch; R-297 decided (the four exceptions stand).
 6. **The storage-pressure check** deferred from G3.
 7. **The mid-Phase 5 whole-repo review** (`docs/reviews/prompt.md`, as at an exit; the owner, 2026-10-26), then its findings by ADR 170's severities; it closes R-204–R-211's status lines that are done (R-205, R-207, R-210 look so; R-209's tooltip part is done).
-- **Accepted by the owner (2026-10-31), after the iPad's layout**: a reviewer item for a list scan in a per-row loop; ceilings on rows drawn and queries per action in the e2e tests; 1,000 vs 10,000 in `test:perf`; a separate `perf:sweep` (every command at 10,000, Chromium 4×, both layouts, fails on a main-thread task over ~200 ms) with each scoped review, before a device deploy, after a risky unit; `test:report` says when due. ADR first.
+- **Accepted by the owner (2026-10-31), after Evolu**: a reviewer item for a list scan in a per-row loop; ceilings on rows drawn and queries per action in the e2e tests; 1,000 vs 10,000 in `test:perf`; a separate `perf:sweep` (every command at 10,000, Chromium 4×, both layouts, fails on a main-thread task over ~200 ms) with each scoped review, before a device deploy, after a risky unit; `test:report` says when due. ADR first.
 - **Proposed, waiting:** a pasted join code splits into phrase and relay ([UI-23]).
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
 
 ## Waiting on the owner
 
-- **The iPhone and the iPad, for both sessions' fixes:** `npm run deploy:web -- --project cinnabar --relay wss://sync.cinnabar.app` (from the Mac, once HEAD is pushed); on the iPhone remove the installed app and add it again from Safari (D86); then each fix's line in the iPhone check (10,000 tasks), and on the iPad the finger sizes and the editor upright.
+- **The iPhone and the iPad:** `npm run deploy:web -- --project cinnabar --relay wss://sync.cinnabar.app` (from the Mac, once HEAD is pushed; no re-add needed since the 20px build); each open status line in `docs/reviews/2026-10-31-iphone-check.md` (10,000 tasks); on the iPad (Safari) K1, W1, W2, W3 and the finger sizes.
 
 ## Also due
 
