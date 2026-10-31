@@ -235,6 +235,14 @@
   border-bottom-right-radius: 0;
 }
 
+/* [UI-88] The iPad check's K1: in the desktop's arrangement, while the on-screen keyboard is up (`data-keyboard`,
+   `apps/app/src/keyboard.ts`), a dialog moves to the top of what is shown and keeps above the keyboard, scrolling. */
+[data-arrangement='desktop'][data-keyboard] .modal-dialog {
+  top: calc(var(--shown-top) + var(--safe-top) + var(--sheet-gap));
+  max-height: calc(100% - var(--shown-top) - var(--safe-top) - var(--keyboard-inset) - 2 * var(--sheet-gap));
+  overflow-y: auto;
+}
+
 /* A modal dialog's title, its row of buttons (wrapping when they don't fit, as on the phone at a large text size), and
    a button at the row's left (*Export first*, *Copy*, *Default*; a second one beside the first) (R-268). */
 .modal-title {

@@ -100,4 +100,20 @@ test.describe('sideways', () => {
     await settingsOnScreen(page);
     await expect(sidebar(page)).toBeVisible();
   });
+  test('[UI-88] K1: sideways, a do date’s picker opened with the on-screen keyboard up moves above it, every day in reach', async ({ app: page }) => {
+    await row(page, 'Send invoice').click();
+    await page.keyboard.press('Space');
+    await taskPane(page).locator('.field', { hasText: 'Do date' }).getByRole('button').click();
+    const picker = page.getByRole('dialog');
+    await expect(picker).toBeVisible();
+    // as `keyboard.ts` marks the root for an iPad's keyboard sideways (its height set by hand: no browser here has one)
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty('--keyboard-inset', '400px');
+      document.documentElement.toggleAttribute('data-keyboard', true);
+    });
+    await expect.poll(async () => Math.round((await picker.boundingBox())!.y + (await picker.boundingBox())!.height)).toBeLessThanOrEqual(744 - 400);
+    // each day scrolled into view and pressed by a finger; the quick picks above them scroll under this window's storage
+    // banner, which sits over every dialog (B-83)
+    expect(await smallTargets(page, { within: '[role=dialog] .dp', scroll: true })).toEqual({ small: [], unjudged: [] });
+  });
 });
