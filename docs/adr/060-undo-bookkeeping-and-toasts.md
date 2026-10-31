@@ -30,7 +30,7 @@ Q9 of `docs/reviews/2026-10-01-decisions.md` settled the toast's lifetime and ho
 4. **A toast with Undo records the undo history's version** (`UndoStack.version`) when it is shown. Every command's event comes after its undo step is recorded, so the version is the one its Undo would revert.
 5. **The toast goes as soon as the history moves on**: after any command, if the version is no longer the toast's (an undo or redo, by ⌘Z, the menu or the palette, or another recorded command), the toast is removed.
 6. **Its Undo is a job that checks at its turn**: the click hides the toast and posts a job holding the toast's version; the job undoes only if the version is still that one. A ⌘Z queued before the click then makes the click do nothing, instead of undoing the step before.
-7. **Lifetime (Q9):** 6 s (`TOAST_MS` in `packages/ui/src/logic/timing.ts`). While the pointer is over it or keyboard focus is inside it, it stays; when both have left, it stays another 6 s from then. A new toast replaces the current one. ⌘Z undoes whether or not a toast is showing.
+7. **Lifetime (Q9):** 6 s (`TOAST_MS` in `packages/ui/src/logic/timing.ts`); on the phone 3 s (`TOAST_PHONE_MS`; amended, accepted (by owner, 2026-10-31, in conversation): a phone's toast is large, and the desktop's 6 s kept it in the way, the iPhone check's T1). While the pointer is over it or keyboard focus is inside it, it stays; when both have left, it stays another 6 s (3 s on the phone) from then. A new toast replaces the current one. ⌘Z undoes whether or not a toast is showing.
 8. **The live region is always present**; only its text changes (bug 7).
 
 ### What makes each rule true

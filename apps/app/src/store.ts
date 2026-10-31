@@ -111,7 +111,7 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- toasts and the queue
 
   // [UI-72] ADR 060: an Undo toast records the undo history's version; it goes once the history moves on.
-  const toasts = createToasts({ timers: windowTimers, version: () => undo.version, changed: (t) => (state.toast = t) });
+  const toasts = createToasts({ timers: windowTimers, version: () => undo.version, phone: () => state.phone, changed: (t) => (state.toast = t) });
   const showRepairs = (r: MaintenanceReport) => { const text = repairToast(r); if (text) toasts.show(text); }; // [TREE-09] ADR 086: the repairing device says so
   // [UI-73] What a failed command or list load says (ADR 052); never silent.
   const { problemOf, showProblem } = problemReporter({ titleOf, log: logRaw, show: (text) => toasts.show(text) });

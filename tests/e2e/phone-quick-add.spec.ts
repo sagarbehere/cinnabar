@@ -2,6 +2,7 @@ import { APP, expect, test } from './support/fixtures';
 import { queueIdle } from './support/queue';
 import { openQuickAdd, palette, quickAddField, quickAddSheet } from './support/entry';
 import { smallTargets } from './support/phone';
+import { TOAST_PHONE_MS } from '../../packages/ui/src/logic/timing';
 import { row } from './support/rows';
 
 // [UI-25] ADR 172, D75: on the phone the entry row is a sheet, opened by the floating +, by N and by New subtask. Its
@@ -119,8 +120,8 @@ test('@phone [UI-88] [UI-25] Add another’s toast shows in the sheet, its Undo 
   expect(toastBox!.y + toastBox!.height).toBeLessThanOrEqual(plusBox!.y); // above the +, never over it
 });
 
-test('@phone [UI-72] [UI-88] a hold on a toast in the sheet ends when the sheet closes: 6 s later it goes (review F2 of a6e72ff)', async ({ page }) => {
-  await page.clock.install(); // the 6 s on Playwright's clock
+test('@phone [UI-72] [UI-88] a hold on a toast in the sheet ends when the sheet closes: 3 s later it goes (review F2 of a6e72ff)', async ({ page }) => {
+  await page.clock.install(); // the phone's 3 s on Playwright's clock
   await page.goto(APP);
   await expect(page.getByRole('treeitem').first()).toBeVisible();
   const sheet = quickAddSheet(page);
@@ -133,7 +134,7 @@ test('@phone [UI-72] [UI-88] a hold on a toast in the sheet ends when the sheet 
   await expect(sheet).toBeHidden();
   const toast = page.getByRole('status', { name: 'Notifications' });
   await expect(toast).toContainText('Buy milk');
-  await page.clock.runFor(6_000);
+  await page.clock.runFor(TOAST_PHONE_MS);
   await expect(toast).toBeEmpty();
 });
 

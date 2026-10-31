@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { fakeTimers } from '../testing';
-import { TOAST_MS } from './timing';
+import { TOAST_MS, TOAST_PHONE_MS } from './timing';
 import { createToasts, type ToastState } from './toast';
 
-function setup() {
+function setup(phone = false) {
   const timers = fakeTimers();
   const seen: (ToastState | null)[] = [];
   const history = { version: 0 };
-  const toasts = createToasts({ timers, version: () => history.version, changed: (t) => seen.push(t) });
+  const toasts = createToasts({ timers, version: () => history.version, phone: () => phone, changed: (t) => seen.push(t) });
   return { timers, toasts, seen, history };
 }
 
@@ -17,6 +17,23 @@ describe('toasts (ADR 060)', () => {
     toasts.show('Exported all data');
     timers.advance(TOAST_MS - 1);
     expect(toasts.current).toEqual({ message: 'Exported all data' });
+    timers.advance(1);
+    expect(toasts.current).toBeNull();
+  });
+
+  it('[UI-72] on the phone a toast stays 3 s, and 3 s more once a hold has ended (the owner, 2026-10-31)', () => {
+    const { timers, toasts } = setup(true);
+    toasts.show('Exported all data');
+    timers.advance(TOAST_PHONE_MS - 1);
+    expect(toasts.current).toEqual({ message: 'Exported all data' });
+    timers.advance(1);
+    expect(toasts.current).toBeNull();
+    toasts.show('Completed “Buy milk”');
+    toasts.hold('pointer', true); // a finger on it
+    timers.advance(TOAST_MS * 10);
+    toasts.hold('pointer', false);
+    timers.advance(TOAST_PHONE_MS - 1);
+    expect(toasts.current).not.toBeNull();
     timers.advance(1);
     expect(toasts.current).toBeNull();
   });

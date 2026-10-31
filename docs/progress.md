@@ -19,20 +19,19 @@ _Last updated: 2026-10-31, the sixty-sixth session._
 ## Next
 
 The owner's plan (2026-10-30): finish Phase 5's building, run the reviews and fix their findings; then the owner's week of daily use (the exit, `docs/phases.md`). In order:
-0. **The rest of the owner's iPhone check** (`docs/reviews/2026-10-31-iphone-check.md`, each item's status line says where it stands): P2 (a partial fix on the local branch `p2-wip`, its review's findings in P2's status), P3 (the views screen: 1.2 s at its first show on the Mac's WebKit), P4 (a view opened by a tap: ~700 ms in the outline's query; by key ~100 ms: why?), P5 (a stale tap reaching the next screen), L3 with B-78 (the views screen and Help unsized for a finger: L3's status), T1.
+0. **The rest of the owner's iPhone check** (`docs/reviews/2026-10-31-iphone-check.md`, each item's status line says where it stands): P2 (a partial fix on the local branch `p2-wip`, its review's findings in P2's status), P3 (the views screen: 1.2 s at its first show on the Mac's WebKit), P4 (a view opened by a tap: ~700 ms in the outline's query; by key ~100 ms: why?), P5 (a stale tap reaching the next screen), L3 with B-78 (the views screen and Help unsized for a finger: L3's status). T1 built (3 s on the phone, the owner's choice).
 5. **The scoped review's open findings** (`docs/reviews/2026-10-31-scoped-review.md`): R-296, R-300, R-301, R-302 minor, one batch, with B-78 (the iPad's fixed-size controls; chips plain under a finger, the owner's choice); R-297 decided (the four exceptions stand).
 6. **The storage-pressure check** deferred from G3.
 7. **The mid-Phase 5 whole-repo review** (`docs/reviews/prompt.md`, as at an exit; the owner, 2026-10-26), then its findings by ADR 170's severities; it closes R-204–R-211's status lines that are done (R-205, R-207, R-210 look so; R-209's tooltip part is done).
 - **Evolu #756 is fixed** (8.24.1 out, we're on 8.23.2): upgrade by `infra/relay/README.md`, then measure the import again (B-52).
 - **Proposed (rule 11):** a reviewer item for a scan of the list inside a per-row callback, and `perf:browser` cases for the views screen and a view opened by a tap (P1's scan, 896a017 on 2026-10-15, passed every review and budget: the fixture has ~20 tasks).
-- **T1, proposed:** toasts 4 s on the phone (6 s on the desktop), held while touched; on the owner's yes, [UI-72] and `timing.ts`.
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
 
 ## Waiting on the owner
 
 - **The iPhone, for this session's fixes** (when the owner chooses): `npm run deploy:web -- --project cinnabar --relay wss://sync.cinnabar.app`; remove the installed app and add it again from Safari; check the top bar clear of the status bar, a task screen's chevron, adding a task in All tasks (~1 s), Quick find with the keyboard up.
-- **T1** (above). **Touch on the iPad** (OQ-27): rows, buttons and fields a finger's size in the desktop layout, upright and sideways, the iPad mini too.
+- **Touch on the iPad** (OQ-27): rows, buttons and fields a finger's size in the desktop layout, upright and sideways, the iPad mini too.
 
 ## Also due
 

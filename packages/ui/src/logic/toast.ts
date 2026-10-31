@@ -1,6 +1,6 @@
 // [UI-72] Toasts (ADR 060): what is showing, how long it stays, and when its Undo no longer applies.
 // Pure: the timers are injected, and `Toast.vue` only reports the pointer and focus.
-import { TOAST_MS, type Timers } from './timing';
+import { TOAST_MS, TOAST_PHONE_MS, type Timers } from './timing';
 
 export interface ToastState {
   message: string;
@@ -12,8 +12,11 @@ export interface ToastState {
 /** What holds a toast in place: the pointer over it, keyboard focus inside it. */
 export type ToastHold = 'pointer' | 'focus';
 
-/** `version`: the undo history's version now (`UndoStack.version`), stamped on an Undo toast when shown. */
-export function createToasts(o: { timers: Timers; version: () => number; changed: (toast: ToastState | null) => void }) {
+/**
+ * `version`: the undo history's version now (`UndoStack.version`), stamped on an Undo toast when shown. `phone`: whether
+ * the phone's arrangement is shown now, where a toast stays 3 s, not 6 ([UI-72]).
+ */
+export function createToasts(o: { timers: Timers; version: () => number; phone: () => boolean; changed: (toast: ToastState | null) => void }) {
   let current: ToastState | null = null;
   let timer: unknown = null;
   const holds = new Set<ToastHold>();
@@ -23,7 +26,7 @@ export function createToasts(o: { timers: Timers; version: () => number; changed
   };
   const countDown = () => {
     stop();
-    if (current && holds.size === 0) timer = o.timers.set(() => replace(null), TOAST_MS);
+    if (current && holds.size === 0) timer = o.timers.set(() => replace(null), o.phone() ? TOAST_PHONE_MS : TOAST_MS);
   };
   const replace = (next: ToastState | null) => {
     if (next === null) {

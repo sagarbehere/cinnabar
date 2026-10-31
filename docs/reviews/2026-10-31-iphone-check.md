@@ -23,7 +23,7 @@ The installed app (Home Screen), build 29455b7, with about 10,000 tasks (the lar
 
 ## Timing
 
-- **T1. Toasts stay a couple of seconds too long on the phone**, where a toast is large ("in your face"); the desktop's duration suits a small toast. A phone's shorter duration is a spec change ([UI-72]): ask the owner the length, or propose one. - **Status:** open
+- **T1. Toasts stay a couple of seconds too long on the phone**, where a toast is large ("in your face"); the desktop's duration suits a small toast. A phone's shorter duration is a spec change ([UI-72]): ask the owner the length, or propose one. - **Status:** decided by the owner (2026-10-31): 3 s on the phone, and 3 s after a hold ends ([UI-72], ADR 060's amendment); built in the commit that names T1
 
 ## Compared with few tasks (the owner, a Safari tab with a handful of tasks)
 
