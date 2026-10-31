@@ -21,7 +21,7 @@ _Last updated: 2026-10-30, the sixty-fourth session._
 The owner's plan (2026-10-30): finish Phase 5's building, run the reviews and fix their findings; then the owner's week of daily use (the exit, `docs/phases.md`). In order:
 0–2. Done in the sixty-fifth session (the full run, B-74, B-36, B-39: `git log`).
 3. **The lifecycle** ([UI-90], ADR 175): built (`page-life.ts`, `state/typing.ts`, D83–D85); the iPhone's check by hand is the owner's (below); decision 5's reconnect waits on Evolu (B-76).
-4. **Touch on the iPad** (OQ-27): sizes and long-press follow `pointer: coarse` in either arrangement; checked on the owner's iPad.
+4. **Touch on the iPad** (OQ-27): built (ADR 172's amendment, [UI-32]: a finger's sizes follow `pointer: coarse`); the owner's check on the iPad, the iPad mini upright included, is below.
 5. **The storage-pressure check** deferred from G3.
 6. **The mid-Phase 5 whole-repo review** (`docs/reviews/prompt.md`, as at an exit; the owner, 2026-10-26), then its findings by ADR 170's severities; it closes R-204–R-211's status lines that are done (R-205, R-207, R-210 look so; R-209's tooltip part is done).
 - When Evolu fixes #756: upgrade (`infra/relay/README.md`), measure the import again (B-52).
@@ -29,6 +29,8 @@ The owner's plan (2026-10-30): finish Phase 5's building, run the reviews and fi
 **How each unit goes** (the owner, 2026-10-20): its ADR or spec edit first; build; `verify:fast`; commit (a `Sweep:` block for a class); a fresh reviewer (Opus with a `Sweep:`); record its result (`review:record`) before committing anything else (a commit on top makes the record refuse); fix, re-review; push. The full run after a unit's review, about every 6 units, never beside a review. Group small findings that share files or a theme.
 
 ## Waiting on the owner
+
+- **Touch on the iPad** (OQ-27): in Safari or the installed app, rows, buttons and fields a finger's size in the desktop layout, upright and sideways, the iPad mini upright (744px) too; say if the desktop's layout feels too cramped (then an iPad arrangement of its own).
 
 - **The lifecycle on the iPhone** ([UI-90], ADR 175; Playwright's WebKit can't keep data across a reload): in the installed app, type a new task's title in the quick-add sheet without adding it, switch to another app, swipe Cinnabar closed in the app switcher, reopen: the sheet should be open with the title. Also: edit a task's title on its screen, switch away and back: it is saved.
 

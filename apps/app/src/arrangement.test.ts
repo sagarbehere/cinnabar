@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { markRoot, phoneQuery } from './arrangement';
+import { markRoot, phoneQuery, windowArrangement } from './arrangement';
 
 describe('the phone’s arrangement (ADR 172 decision 1)', () => {
   it('[UI-24] narrower than --phone-max-width, or shorter than --phone-max-height with a coarse pointer (a phone turned sideways)', () => {
@@ -14,4 +14,18 @@ describe('the phone’s arrangement (ADR 172 decision 1)', () => {
     markRoot(root, false);
     expect(marked).toEqual(['data-arrangement=phone', 'data-arrangement=desktop']);
   });
+
+  it('[UI-32] the root is marked with the main pointer too, and follows it: a finger’s sizes in either arrangement (OQ-27)', () => {
+    const changes = new Map<string, (e: { matches: boolean }) => void>();
+    const win = {
+      getComputedStyle: () => ({ getPropertyValue: (name: string) => ({ '--phone-max-width': '600px', '--phone-max-height': '500px' })[name] ?? '' }),
+      matchMedia: (query: string) => ({ matches: query === '(pointer: coarse)', addEventListener: (_: string, l: (e: { matches: boolean }) => void) => void changes.set(query, l) }),
+    };
+    const marks = new Map<string, string>();
+    windowArrangement(win as never, { setAttribute: (name: string, value: string) => void marks.set(name, value) } as never);
+    expect(Object.fromEntries(marks)).toEqual({ 'data-arrangement': 'desktop', 'data-pointer': 'coarse' }); // an iPad, wide
+    changes.get('(pointer: coarse)')!({ matches: false }); // a trackpad attached
+    expect(marks.get('data-pointer')).toBe('fine');
+  });
 });
+

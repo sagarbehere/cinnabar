@@ -5,6 +5,7 @@
 // windows are still open (what a gone one kept may come back; an open one still holds its own).
 import type { OneAtATime } from '@cinnabar/core';
 import { STORAGE_NAME } from '@cinnabar/core/app-info';
+import { logRaw } from './errors';
 
 const WINDOW_LOCK = `${STORAGE_NAME}:window:`;
 
@@ -33,7 +34,8 @@ export interface PageEvents {
 
 export function createPageLife({ doc, win, locks, newId }: PageEvents): PageLife {
   const id = newId();
-  void locks.request(`${WINDOW_LOCK}${id}`, () => new Promise<never>(() => undefined)); // held until the page goes
+  locks.request(`${WINDOW_LOCK}${id}`, () => new Promise<never>(() => undefined)) // held until the page goes
+    .catch((error: unknown) => logRaw('holding this window’s lock', error)); // then a later start may take its text (D84)
   const shown: (() => void)[] = [];
   const hidden: (() => void)[] = [];
   const hide = () => {

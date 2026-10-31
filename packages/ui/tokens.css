@@ -170,25 +170,31 @@
   --completion-max-width: 320px;
 }
 
-/* [UI-24] ADR 172 decision 4: the phone's arrangement (the root marked by `apps/app/src/arrangement.ts`) takes the phone's sizes. */
+/* [UI-24] ADR 172 decision 4: the phone's arrangement (the root marked by `apps/app/src/arrangement.ts`) takes the phone's layout. */
 [data-arrangement='phone'] {
-  --row-h: var(--row-h-phone);
   --indent: var(--indent-phone);
+  --text-screen-title: var(--type-10);
+  --toast-gap: var(--fab-room);
+}
+
+/* [UI-32] ADR 172's amendment (OQ-27): what a finger presses, in the phone's arrangement and wherever the main pointer
+   is a finger (an iPad in the desktop's arrangement too; the root marked `data-pointer` by `apps/app/src/arrangement.ts`). */
+[data-arrangement='phone'],
+[data-pointer='coarse'] {
+  --row-h: var(--row-h-phone);
   --row-gutter: var(--row-gutter-phone);
   --row-box: var(--row-box-phone);
-  --text-screen-title: var(--type-10);
 
-  /* [UI-88] [UI-32] buttons and fields under a finger */
+  /* [UI-88] buttons and fields under a finger */
   --control-h: var(--hit-min);
   --control-h-small: var(--hit-min);
   --control-h-dialog: var(--hit-min);
   --press-min: var(--hit-min);
-  --toast-gap: var(--fab-room);
   --quick-bar-h: var(--hit-min);
   --calendar-day-h: var(--hit-min);
   --calendar-nav: var(--hit-min);
 
-  /* [UI-32] R-260: the field roles alone, never under --field-text-min there; other text follows the text size ([UI-94]) */
+  /* R-260: the field roles alone, never under --field-text-min there; other text follows the text size ([UI-94]) */
   --text-field: max(var(--type-6), var(--field-text-min));
   --text-field-ui: max(var(--type-5), var(--field-text-min));
   --text-field-phrase: max(var(--type-4), var(--field-text-min));
