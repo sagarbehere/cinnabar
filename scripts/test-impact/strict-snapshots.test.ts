@@ -57,7 +57,7 @@ describe('ADR 103: the stories compared strictly', () => {
     expect(() => vueImports(`${S}/X.story.vue`, "import Thing from '@cinnabar/ui/Thing.vue';")).toThrow(/isn't a relative path/);
   });
 
-  it('strictStories reads a repo: changed and new components against HEAD, in folders too (review F2 of 56c7099)', () => {
+  it('strictStories reads a repo: changed and new components since the last push, committed or not, in folders too (review F2 of 56c7099; ADR 110 amended)', () => {
     const repo = testDir('strict-snapshots');
     const write = (path: string, text: string) => {
       mkdirSync(join(repo, path, '..'), { recursive: true });
@@ -77,6 +77,12 @@ describe('ADR 103: the stories compared strictly', () => {
     git(['checkout', '-q', '--', '.'], { cwd: repo });
     write(`${C}/New.vue`, '<template />');
     write(`${S}/New.story.vue`, "import New from '../components/New.vue';");
+    expect(strictStories(repo)).toEqual(['src-stories-new-story-vue']);
+    // committed and not yet pushed: still compared strictly (the owner, 2026-10-31)
+    git(['branch', 'pushed'], { cwd: repo });
+    git(['branch', '--set-upstream-to=pushed'], { cwd: repo });
+    git(['add', '.'], { cwd: repo });
+    git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'not pushed'], { cwd: repo });
     expect(strictStories(repo)).toEqual(['src-stories-new-story-vue']);
   });
 
