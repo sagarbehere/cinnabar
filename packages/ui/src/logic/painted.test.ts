@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fakeTimers } from '../testing';
 import { windowPainted } from './painted';
-import { PAINT_WAIT_MS } from './timing';
+import { PAINT_WAIT_MS, PICTURE_WAIT_MS } from './timing';
 
 /** Animation frames a test runs one by one. */
 function fakeFrames() {
@@ -15,12 +15,17 @@ function fakeFrames() {
 const settled = (p: Promise<void>) => Promise.race([p.then(() => true), new Promise<boolean>((r) => setTimeout(() => r(false), 0))]);
 
 describe('waiting for a paint (the iPhone check’s P2)', () => {
-  it('[UI-83] resolves after the second frame, not the first, whose callbacks run before its paint', async () => {
+  it('[UI-83] resolves after the second frame, not the first, whose callbacks run before its paint, and iOS’s picture after it (the owner’s iPhone)', async () => {
     const { win, frame } = fakeFrames();
-    const painted = windowPainted(win, () => true, fakeTimers())();
+    const timers = fakeTimers();
+    const painted = windowPainted(win, () => true, timers)();
     frame();
     expect(await settled(painted)).toBe(false);
     frame();
+    expect(await settled(painted)).toBe(false); // painted; iOS's picture not yet taken
+    timers.advance(PICTURE_WAIT_MS - 1);
+    expect(await settled(painted)).toBe(false);
+    timers.advance(1);
     expect(await settled(painted)).toBe(true);
   });
 
@@ -32,6 +37,7 @@ describe('waiting for a paint (the iPhone check’s P2)', () => {
     frame();
     expect(await settled(painted)).toBe(false);
     frame();
+    timers.advance(PICTURE_WAIT_MS);
     expect(await settled(painted)).toBe(true);
   });
 
@@ -48,6 +54,7 @@ describe('waiting for a paint (the iPhone check’s P2)', () => {
     expect(await settled(painted)).toBe(false);
     frame();
     frame();
+    timers.advance(PICTURE_WAIT_MS);
     expect(await settled(painted)).toBe(true);
   });
 
@@ -60,6 +67,16 @@ describe('waiting for a paint (the iPhone check’s P2)', () => {
     expect(await settled(painted)).toBe(false); // still shown: its frames will come
     shown = false;
     timers.advance(PAINT_WAIT_MS);
+    expect(await settled(painted)).toBe(true);
+  });
+
+  it('[UI-83] a page hidden by its second frame resolves then: there is no picture to wait for', async () => {
+    const { win, frame } = fakeFrames();
+    let shown = true;
+    const painted = windowPainted(win, () => shown, fakeTimers())();
+    frame();
+    shown = false;
+    frame();
     expect(await settled(painted)).toBe(true);
   });
 });

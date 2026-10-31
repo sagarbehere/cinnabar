@@ -59,8 +59,11 @@ export const TOAST_PHONE_MS = 3_000;
 
 /** [UI-83] P2: the longest a phone screen waits for its mark to be painted, for a page hidden while it waits (it paints nothing); far longer than a frame. */
 export const PAINT_WAIT_MS = 1_000;
-/** TEMPORARY, the P2 diagnostic (2026-10-31): a further wait after the paint before a phone screen comes over it; reverted after the owner's test. */
-export const P2_PROBE_MS = 500;
+/**
+ * [UI-83] P2: how long iOS takes, after a paint, to take its back-swipe picture of the screen: 2 frames weren't enough
+ * and 500 ms was (the owner's iPhone, 2026-10-31); 150 ms, to be confirmed there.
+ */
+export const PICTURE_WAIT_MS = 150;
 
 /** [SYNC-24] ADR 185: how often a shown app asks for a sync check, so a connection that died without closing is found. */
 export const SYNC_CHECK_MS = 5 * 60_000;
