@@ -151,6 +151,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- On the iPhone, the installed app's top bar ("‹ Views", "⋯") is no longer half under a blurred status bar: the status bar is now solid and the app starts below it. Remove the app from the Home Screen and add it again for this to take effect. The back control at the top left of a phone screen is now a chevron as tall as the bar's words, where it was a small "‹".
 - In the Mac app, *Erase this device’s data* and *Join* no longer hang on “Working…”: the new account now opens beside the old one, as it already did in a browser.
 - A toast's *Undo* goes away after an undo that failed, as it does when its change can no longer be undone.
 - With 10,000 tasks the list appears about 0.08 s sooner again at start (in about 0.4 s in Chrome on a Mac), the sidebar's counts just after it (ADR 181 decision 4).

@@ -12,8 +12,8 @@ The installed app (Home Screen), build 29455b7, with about 10,000 tasks (the lar
 
 ## Layout on the phone
 
-- **L1. The top bar ("‹ Views", "⋯") is half under the status bar in the installed app only** (not in a Safari tab): its top half looks blurred, as under a translucent bar. The standalone page's safe area (`env(safe-area-inset-top)`, `apple-mobile-web-app-status-bar-style`): [UI-88]'s safe areas. Taps on it may miss. - **Status:** open
-- **L2. A task's screen's "‹" is "comically small"**: under a finger's 44px ([UI-32]); the owner swipes instead. Must be fixed. - **Status:** open
+- **L1. The top bar ("‹ Views", "⋯") is half under the status bar in the installed app only** (not in a Safari tab): its top half looks blurred, as under a translucent bar. The standalone page's safe area (`env(safe-area-inset-top)`, `apple-mobile-web-app-status-bar-style`): [UI-88]'s safe areas. Taps on it may miss. - **Status:** fixed in 54b0de7 (D86: a solid status bar, the page below it); to confirm on the iPhone after removing the installed app and adding it again (iOS reads the style when the app is added)
+- **L2. A task's screen's "‹" is "comically small"**: under a finger's 44px ([UI-32]); the owner swipes instead. Must be fixed. - **Status:** fixed in 54b0de7 (a drawn chevron at a heading's height, `BarBack`)
 - **L3. The views screen's bottom row (Help ?, Trash, Settings) is cramped:** easy to press the wrong one ([UI-32]: press areas apart). - **Status:** open
 
 ## Input
