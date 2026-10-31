@@ -29,8 +29,8 @@ describe('the web app’s manifest (ADR 147 decision 7)', () => {
     for (const src of named) expect(existsSync(join(REPO_ROOT, `apps/app/public/${src}`)), src).toBe(true);
   });
 
-  it('[UI-88] the installed app’s status bar is solid, the page below it, not under a bar iOS 26 hazes (D86)', () => {
-    expect(headTags(tokens)).toContain('<meta name="apple-mobile-web-app-status-bar-style" content="default" />');
+  it('[UI-88] the page names no status-bar style: iOS 27 hazes the page’s top under D86’s solid one too (the iPhone check’s L1)', () => {
+    expect(headTags(tokens)).not.toContain('apple-mobile-web-app-status-bar-style');
   });
 
   it('[UI-39] the page names a favicon, an SVG and its 32-pixel PNG, both kept', () => {
