@@ -342,7 +342,7 @@ const hint = useKeyHint(); // [UI-61]
 
 .columns {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); /* W3's sweep: a long option never widens one past the other */
+  grid-template-columns: 1fr 1fr; /* each as wide as its widest control needs (the view switch); a select never widens it (ViewLayout.vue) */
   gap: 32px;
 }
 
