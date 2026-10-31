@@ -19,7 +19,7 @@ _Last updated: 2026-10-31, the sixty-seventh session._
 ## Next
 
 The owner's plan (2026-10-30): finish Phase 5's building, run the reviews and fix their findings; then the owner's week of daily use (the exit, `docs/phases.md`). In order:
-0. **L1 again** (iOS 27.0.1): the tag removed, still blurred; then 40px of room under the top inset (`--top-haze`, installed on iOS only): the owner judges it on the iPhone. No opaque strip (the owner: a hack).
+0. **L1 again** (iOS 27.0.1): the tag removed, still blurred; then 40px of room under the top inset (`--top-haze`, an iPhone's installed app, upright): the owner judges it on the iPhone. No opaque strip (the owner: a hack).
 1. **The iPad's layout** (the check's K1, W1, W3; tests at an iPad mini's 744×1133 and 1133×744): K1 the keyboard over the date picker sideways; W1 the sidebar and a pane squeeze the list upright (what gives way: a delegated decision); W3 Settings past the right edge. Then P5 if a stale tap remains: a screen ignores a tap begun before it.
 2. **The scoped review** (ADR 170): due since 6 product commits after `docs/reviews/2026-10-31-scoped-review.md`; now about 14.
 3. **Evolu 8.24.1** (#756 fixed; its API changed: prepared statements, an XChaCha dependency): upgrade by `infra/relay/README.md` (its idle check last; `test:chaos` before and after), then measure the import again (B-52). Its Liveness note still defers the idle request: ADR 185's check stays (asked upstream, evoluhq/evolu#768, with a reconnect-now for B-76).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { markRoot, phoneQuery, windowArrangement, windowPointer } from './arrangement';
+import { hazedTop, markHazedTop, markRoot, phoneQuery, windowArrangement, windowPointer } from './arrangement';
 
 describe('the phone’s arrangement (ADR 172 decision 1)', () => {
   it('[UI-24] narrower than --phone-max-width, or shorter than --phone-max-height with a coarse pointer (a phone turned sideways)', () => {
@@ -31,5 +31,14 @@ describe('the phone’s arrangement (ADR 172 decision 1)', () => {
     expect(marks.get('data-pointer')).toBe('fine');
     expect(pointer.finger()).toBe(false);
   });
-});
 
+  it('[UI-88] an iPhone’s installed app, in any browser, is marked for the room under its top inset; a tab, an iPad, a Mac aren’t (the iPhone check’s L1)', () => {
+    expect(hazedTop('iPhone', { installed: true })).toBe(true);
+    expect([hazedTop('iPhone', { installed: false }), hazedTop('iPad', { installed: true }), hazedTop('Mac', { installed: true }), hazedTop('Android', { installed: true })]).toEqual([false, false, false, false]);
+    const marks: string[] = [];
+    const root = { toggleAttribute: (name: string, on?: boolean) => (marks.push(`${name}=${String(on)}`), on === true) };
+    markHazedTop(root, true);
+    markHazedTop(root, false);
+    expect(marks).toEqual(['data-hazed-top=true', 'data-hazed-top=false']);
+  });
+});

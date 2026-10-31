@@ -22,7 +22,7 @@ import { watchToday } from './today';
 import type { PageLife } from './page-life';
 import { download } from './download';
 import { typeAhead, typesAhead, waitForField } from './type-ahead';
-import { windowArrangement, windowPointer } from './arrangement';
+import { hazedTop, markHazedTop, windowArrangement, windowPointer } from './arrangement';
 import { startSyncChecks } from './sync-check';
 import { windowKeyGlyphs } from './input-mode';
 import { windowHistory } from './history';
@@ -52,6 +52,8 @@ const platform = keyPlatform(thisPlatform);
 // [UI-86] Whether key glyphs show, from the last input: none after a touch, until a key.
 const keyGlyphs = windowKeyGlyphs(window);
 const pointer = windowPointer(window, document.documentElement); // [UI-32] [UI-66] a finger's sizes; a row's tags as text (B-78)
+const host = browserHost({ standalone: (navigator as { standalone?: boolean }).standalone }, window, { platform: thisPlatform, userAgent }); // [UI-40] [UI-88]
+markHazedTop(document.documentElement, hazedTop(thisPlatform, host)); // [UI-88] the iPhone check's L1
 // [UI-61] Tooltips show each control's key, from the command registry; a control runs its command here (ADR 101).
 provide(KEY_OF, (id) => store.value?.keyOf(id)); // the store's one formatter, gated (R-281)
 provide(KEY_GLYPHS, keyGlyphs.shown); // [UI-86] for a hint made only of keys
@@ -128,7 +130,7 @@ onMounted(async () => {
     store.value = await createAppStore({
       account: syncAccount(opened, phrases, { copy: (text) => navigator.clipboard.writeText(text), reload, signal: browserEraseSignal(), show: (fatal) => (problems.value = withFatal(problems.value, fatal)), eraseWaitMs: devTimings().eraseWaitMs }), // [UI-23] [CMD-53]
       updates: props.updates, // [UI-81]
-      keeping: isTauri || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions, browserHost({ standalone: (navigator as { standalone?: boolean }).standalone }, window, { platform: thisPlatform, userAgent })), // [UI-40] ADR 148, ADR 168
+      keeping: isTauri || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions, host), // [UI-40] ADR 148, ADR 168
       storage: opened.adapter, localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, textSize, download, onFault,
       textFocused: () => isTextField(document.activeElement), keyGlyphs: keyGlyphs.shown, typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), arrangement: windowArrangement(window, document.documentElement), history: windowHistory(window), painted: windowPainted(window, props.life.shown, windowTimers), timings: devTimings(), watchDay: (newDay) => watchToday(clock, newDay, props.life.onShown), windows: { id: props.life.window, open: props.life.openWindows, oneAtATime: props.life.oneAtATime }, exposeQueue: exposeQueueHold,
     });

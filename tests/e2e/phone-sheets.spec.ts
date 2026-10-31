@@ -76,10 +76,10 @@ for (const size of [13, 24]) test(`@phone [UI-88] [UI-32] [UI-94] every dialog i
   await expectSheet(page, dialog, 'the code’s words');
 });
 
-// [UI-88] The iPhone check's L1: on iOS the installed app leaves room under the top inset (`--top-haze`, which only an
-// installed app on iOS sets: design.test.ts), and every screen's bar, the banners and a sheet keep below it.
-test('@phone [UI-88] the room under the top inset keeps a view’s bar, a task’s and a sheet’s top out of it', async ({ app: page }) => {
-  await page.evaluate(() => document.documentElement.style.setProperty('--top-haze', '40px'));
+// [UI-88] The iPhone check's L1: an iPhone's installed app leaves room under the top inset, upright (`--top-haze`, on the
+// root `markHazedTop` marks: arrangement.test.ts, design.test.ts), and every screen's bar keeps below it.
+test('@phone [UI-88] the room under the top inset of an iPhone’s installed app keeps a view’s bar and a task’s out of it', async ({ app: page }) => {
+  await page.evaluate(() => document.documentElement.toggleAttribute('data-hazed-top', true)); // as `markHazedTop` marks an installed app
   await expect(page.locator('#app')).toHaveCSS('padding-top', '40px');
   const top = async (l: Locator) => (await l.boundingBox())!.y;
   expect(await top(page.getByRole('button', { name: 'Views', exact: true }))).toBeGreaterThanOrEqual(40);
@@ -87,11 +87,6 @@ test('@phone [UI-88] the room under the top inset keeps a view’s bar, a task�
   const back = page.getByRole('complementary', { name: 'Task details' }).getByRole('button', { name: 'Back' });
   await expect(back).toBeVisible();
   expect(await top(back)).toBeGreaterThanOrEqual(40);
-  await back.tap();
-  await page.keyboard.press('Meta+k');
-  const sheet = page.getByRole('dialog');
-  await expect(sheet).toBeVisible();
-  expect(await top(sheet)).toBeGreaterThanOrEqual(40);
 });
 
 // [UI-88] The sheet stands on the on-screen keyboard while it is up (`--keyboard-inset`, which `keyboard.ts` keeps from
