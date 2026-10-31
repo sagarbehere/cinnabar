@@ -46,13 +46,14 @@ function slots(rows: readonly ListRow[], excluded: ReadonlySet<string>): Slot[] 
 
 /** The dragged tasks plus everything shown under them. */
 export function draggedSubtree(rows: readonly ListRow[], ids: readonly string[]): Set<string> {
+  const dragged = new Set(ids); // P1 of the iPhone check: a set, never a scan of the dragged for each row
   const out = new Set<string>();
   let within: number | null = null;
   for (const r of rows) {
     if (r.kind !== 'task') continue;
     if (within !== null && r.depth > within) out.add(r.id);
     else within = null;
-    if (ids.includes(r.id)) {
+    if (dragged.has(r.id)) {
       out.add(r.id);
       within = r.depth;
     }

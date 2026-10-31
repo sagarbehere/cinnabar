@@ -61,8 +61,8 @@ function startDrag(d: DragDeps, id: string, x: number, y: number): void {
   const drag = d.state.drag; // the reactive one, which the drop holds too
   d.post(() => {
     if (drag.cancelled) return;
-    const chosen = d.state.selection.includes(id) ? d.state.selection : [id];
-    const ids = [...new Set(d.navigable().map(taskOfKey))].filter((x) => chosen.includes(x));
+    const chosen = new Set(d.state.selection.includes(id) ? d.state.selection : [id]); // P1: a set, never a scan per row
+    const ids = [...new Set(d.navigable().map(taskOfKey))].filter((x) => chosen.has(x));
     if (!ids.length) { // a refresh took the row away meanwhile: no drag, nor its drop
       drag.cancelled = true;
       if (d.state.drag === drag) d.state.drag = null;

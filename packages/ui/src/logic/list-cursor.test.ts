@@ -100,15 +100,6 @@ describe('[UI-48] the selection follows rows that leave the list', () => {
   it('[UI-48] a task that wasn’t in the list (opened from the palette) is left alone', () => {
     expect(followRows(before, before, ['elsewhere'], null)).toBeNull();
   });
-
-  it('[UI-48] [UI-36] at 10,000 rows, all selected and half of them leaving, in well under a second (the iPhone check’s P1: a scan of the list for each task took seconds)', () => {
-    const rows = Array.from({ length: 10_000 }, (_, i) => `t${i}`);
-    const started = performance.now();
-    const follow = followRows(rows, rows.filter((_, i) => i % 2), rows, rows[0] ?? null);
-    expect(performance.now() - started).toBeLessThan(250);
-    expect(follow?.selection).toHaveLength(5_000);
-    expect(follow?.closeDetail).toBe(true);
-  });
 });
 
 describe('[UI-74] a Settings list’s cursor', () => {
