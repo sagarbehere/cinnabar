@@ -100,7 +100,7 @@
   --shown-top: 0px; /* [UI-88] how far iOS scrolled the visual viewport down to a field (`apps/app/src/keyboard.ts`): a sheet keeps below it (I2) */
   --screen-bottom: max(var(--safe-bottom), var(--keyboard-inset)); /* [UI-88] what a fixed element at the bottom stands on: the keyboard while it is up, else the home indicator */
   --settings-list-w: 262px; /* a Settings section's list, beside its panel ([UI-58], [PROP-19]) */
-  --editor-side-w: 440px; /* the view editor's side column ([UI-21]) */
+  --editor-side-w: 440px; /* the view editor's side column ([UI-21]); ViewEditor.vue's 1000px container query, below which it goes under the filter, is worked out from it (D88) */
 
   /* The type scale and the radii, as steps (ADR 111), the type's scaled by the text size (ADR 184). Components never name a step: they name a role below. */
   --type-1: round(10px * var(--title-scale), 1px);

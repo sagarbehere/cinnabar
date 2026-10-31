@@ -387,7 +387,7 @@ button.button-danger {
 
 /* A select or a text box in a form (ADR 132): the view editor's controls, the Builder's condition row
    (ConditionRow), a task's flag, Settings' fields. Each place sets its own width; one shorter or taller than
-   `--field-h` says its own there (R-267), which the phone raises to a finger's press. */
+   `--field-h` says its own there (R-267), which a finger (the phone, an iPad) raises to its press. */
 .form-control {
   height: max(var(--field-h), var(--press-min));
   padding: 0 10px;
