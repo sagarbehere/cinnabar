@@ -58,7 +58,7 @@ ADR 175's "Where this lives" still names the store's `hidden()`/`shown()` and `d
 - **Steps:** add `updateLocal` with a core test that interleaves two windows, as `typing.test.ts` does. Move the four users onto it. Rename the lock.
 - **Spec/ADR:** none ([UI-40] already says once).
 - **Guard:** a signature, in the existing set: `readLocal(` and `writeLocal(` of the same value in one function, outside `local-value.ts`. A new rule needs the owner's yes (rule 11); without one, a reviewer item.
-- **Status:** open
+- **Status:** open; the guard's signature accepted by the owner (2026-10-31)
 
 #### R-305 A closed database is still asked for sync checks: the connection's `check` is gated on `current`, which the database letting go never clears
 - **Severity:** minor (R-296's class, a second instance added in this range: what the database puts on the window outlives `dispose`. A suspicion as to its effect: what Evolu's `requestSync` does after disposal wasn't confirmed).
@@ -79,7 +79,7 @@ ADR 175's "Where this lives" still names the store's `hidden()`/`shown()` and `d
   - Today's check is a third form of the same "on shown and on a timer": `apps/app/src/today.ts:8-11` with `createTodayTick`.
 - **Canonical:** one scheduler in `packages/ui/src/logic/timing.ts`, beside `createTodayTick`: `whileShown({ timers, life, everyMs, run, onShown: 'always' | 'ifDue' })`. It stops while hidden, which ADR 185 needs and which costs the update check nothing. The update check and the sync check both use it. The sync check's own tests become the scheduler's.
 - **Guard:** the scheduler's tests (hidden, shown, due, restart). Then a second hand-rolled interval shows up in review as a `timers.set` that reschedules itself outside `timing.ts`.
-- **Status:** open
+- **Status:** open; the one scheduler accepted by the owner (2026-10-31; it is an owner's consolidation, rule 1, not a new tool)
 
 #### R-307 "Is this task drawn in the list" is written three times, the third added for [UI-90]'s restore; `reopenEntry` asks `state.rows` for the same thing
 - **Severity:** minor (priority 1).
