@@ -20,7 +20,7 @@ _Last updated: 2026-10-31, the sixty-fifth session._
 
 The owner's plan (2026-10-30): finish Phase 5's building, run the reviews and fix their findings; then the owner's week of daily use (the exit, `docs/phases.md`). In order:
 0–4. Done (the sixty-fifth session); the owner's checks of 3 and 4 are below.
-5. **The scoped review's open findings** (`docs/reviews/2026-10-31-scoped-review.md`): R-296, R-300, R-301, R-302 minor, one batch, with B-78 (the iPad's fixed-size controls; its chips are a question for the owner); R-297 (`command-id-list`'s four exceptions again) is a rule change: put it to the owner (rule 11).
+5. **The scoped review's open findings** (`docs/reviews/2026-10-31-scoped-review.md`): R-296, R-300, R-301, R-302 minor, one batch, with B-78 (the iPad's fixed-size controls; chips plain under a finger, the owner's choice); R-297 decided (the four exceptions stand).
 6. **The storage-pressure check** deferred from G3.
 7. **The mid-Phase 5 whole-repo review** (`docs/reviews/prompt.md`, as at an exit; the owner, 2026-10-26), then its findings by ADR 170's severities; it closes R-204–R-211's status lines that are done (R-205, R-207, R-210 look so; R-209's tooltip part is done).
 - When Evolu fixes #756: upgrade (`infra/relay/README.md`), measure the import again (B-52).

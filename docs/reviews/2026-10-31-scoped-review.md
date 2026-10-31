@@ -27,7 +27,7 @@ This review covers cec67ef..93ecc50, 27 commits. They are: the fixes for R-287â€
   - `SWIPE_COMMANDS` and `SELECTION_BAR` carry the same reason: "the spec's own table, which no command's metadata holds".
 - **Canonical:** the rule catches what it exists for: an id compared (`=== 'x'`), or a list used for membership (`.includes`, `new Set([...])`). It lets through a literal list or table whose ids are only run or turned into items: mapped to `menuItem` or `run`, or a `Record<â€¦, CommandId>` table read by key, as `menuItem('x')` calls pass now. With that, the four exceptions go. The alternative is for the owner to keep the rule as it is and accept the count, written in the rule's comment. A gate change needs the owner's yes (rule 11), so this goes to the backlog with the proposal if not done now.
 - **Guard:** the signature's tests, one case per form: an `as const` list mapped to items or runs and a table by key let through; `.includes` on a literal list, `new Set([...])` and a compared id caught (lesson 8).
-- **Status:** open
+- **Status:** decided by the owner (2026-10-31): the four exceptions stand, each a spec table or a hint with its reason; B-36's narrowing was the rule's change (ADR 046 decision 8 met); no new tooling
 
 #### R-298 ADR 175's two guards aren't there: no check holds "nothing else listens" to the page's lifecycle, and the reviewer item for typed text the ADR promises is missing
 - **Severity:** minor (rule 4. Until this range the two `visibilitychange` listeners were copies, in `main.ts` and `today.ts`, the class the owner was made to end).
