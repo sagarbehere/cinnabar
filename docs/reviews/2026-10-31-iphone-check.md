@@ -27,6 +27,11 @@ The installed app (Home Screen), build 29455b7, with about 10,000 tasks (the lar
 
 - **T1. Toasts stay a couple of seconds too long on the phone**, where a toast is large ("in your face"); the desktop's duration suits a small toast. A phone's shorter duration is a spec change ([UI-72]): ask the owner the length, or propose one. - **Status:** decided by the owner (2026-10-31): 3 s on the phone, and 3 s after a hold ends ([UI-72], ADR 060's amendment); built in the commit that names T1
 
+## Measured at 10,000 tasks (the owner, 2026-10-31, the installed app)
+
+- The start: a second or two; a view: about at once (Q100, B-53: the phone's budget, from the owner's measure). No more speed work for 10,000 tasks unless an easy, clear gain (the owner).
+- **F1. A view opened shows the last view's rows for up to a second**, then its own: a tap then lands on the last view's task. - **Status:** open, first next session
+
 ## Compared with few tasks (the owner, a Safari tab with a handful of tasks)
 
 - Adding a task, the views screen and switching views are "much, much snappier": P1, P3, P4 and P5 are the 10,000 tasks' cost.
