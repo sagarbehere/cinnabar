@@ -122,7 +122,10 @@ defineExpose({ pick: choose });
 /* A combobox in a popover (the view editor's "+ Add", ADR 100): the shared .popover with its own width, and
    no padding, since the combobox fills it (both classes, so it wins whatever order the sheets load in). */
 .popover.pk-popover {
+  display: flex; /* [UI-88] K1: its combobox shrinks to the room Reka leaves it within what is shown, the list scrolling */
+  flex-direction: column;
   width: 280px;
+  max-height: var(--shown-h); /* what is shown: it moves within it (`prioritize-position`, `sticky`) */
   padding: 0;
   overflow: hidden;
 }

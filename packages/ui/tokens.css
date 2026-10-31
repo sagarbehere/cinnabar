@@ -98,6 +98,7 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --keyboard-inset: 0px;
+  --shown-h: calc(100dvh - var(--safe-top) - var(--shown-top) - var(--keyboard-inset)); /* [UI-88] K1: the height of what is shown, a placed popover's most */
   --shown-top: 0px; /* [UI-88] how far iOS scrolled the visual viewport down to a field (`apps/app/src/keyboard.ts`): a sheet keeps below it (I2) */
   --screen-bottom: max(var(--safe-bottom), var(--keyboard-inset)); /* [UI-88] what a fixed element at the bottom stands on: the keyboard while it is up, else the home indicator */
   --settings-list-w: 262px; /* a Settings section's list, beside its panel ([UI-58], [PROP-19]) */

@@ -126,12 +126,13 @@ test.describe('sideways', () => {
     const popover = page.locator('.pk-popover');
     await expect(popover.getByRole('combobox')).toBeFocused(); // its field focused: the keyboard comes up after
     await page.evaluate(() => { // as iOS raises an iPad's keyboard sideways: the visual viewport shrinks, and says so
-      Object.defineProperty(window.visualViewport, 'height', { value: 344, configurable: true });
+      Object.defineProperty(window.visualViewport, 'height', { value: 200, configurable: true }); // less room than its list: it scrolls
       window.visualViewport!.dispatchEvent(new Event('resize'));
     });
     await expect(page.locator('html')).toHaveAttribute('data-keyboard', ''); // `keyboard.ts` heard it
-    await expect.poll(async () => { const b = (await popover.boundingBox())!; return Math.round(b.y + b.height); }).toBeLessThanOrEqual(744 - 400);
+    await expect.poll(async () => { const b = (await popover.boundingBox())!; return Math.round(b.y + b.height); }).toBeLessThanOrEqual(200);
     expect((await popover.boundingBox())!.y).toBeGreaterThanOrEqual(0);
+    await expect(popover.getByRole('combobox')).toBeInViewport({ ratio: 1 }); // its field above the keyboard
   });
   test('[UI-21] [UI-87] W3’s sweep: sideways the view editor’s two columns are on the screen, every control a finger’s size', async ({ app: page }) => {
     await page.getByRole('button', { name: /^Today/ }).click();

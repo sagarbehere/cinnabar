@@ -93,6 +93,8 @@ const ClosedWhenEmpty = defineComponent(() => {
 /* Not scoped: the menu is teleported to <body>. Classes are prefixed cm-. */
 .cm-menu {
   min-width: 200px;
+  max-height: min(var(--reka-context-menu-content-available-height), var(--shown-h)); /* [UI-88] B-81: within what is shown, scrolling */
+  overflow-y: auto;
   font-size: var(--text-menu);
 }
 
