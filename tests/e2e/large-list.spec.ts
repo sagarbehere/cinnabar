@@ -33,6 +33,7 @@ test.describe('scale', () => {
     await page.getByRole('button', { name: 'Views', exact: true }).click();
     await expect(sidebar(page)).toBeVisible();
     await expect(page.getByRole('treeitem')).toHaveCount(0);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); // the frames the extra rows would be drawn in (review F3 of 11e14ae)
     expect(await page.evaluate(() => (window as unknown as { mostRows: number }).mostRows)).toBeLessThan(80);
     await sidebar(page).getByRole('button', { name: /^Anytime/ }).click(); // and back: a screenful again
     await expect(screenTitle(page)).toHaveText('Anytime');

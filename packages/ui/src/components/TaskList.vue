@@ -133,7 +133,7 @@ const virtualizer = useVirtualizer(
  */
 const rowProbe = ref<HTMLElement>();
 const rowSize = new ResizeObserver(() => {
-  if (!rowProbe.value?.getClientRects().length) return; // P3: hidden (the views screen over it), nothing changed size
+  if (!rowProbe.value?.getClientRects().length) return; // P3: hidden (a screen over it on the phone: the views screen, a task's), nothing changed size
   Object.assign(estimated, { task: tokenPx('--row-h'), heading: tokenPx('--heading-h') });
   virtualizer.value.measure();
 });

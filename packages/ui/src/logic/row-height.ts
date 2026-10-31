@@ -1,5 +1,5 @@
 // The iPhone check's P3: a row's height for the list's virtualizer ([UI-56] rows as tall as their titles). On the phone
-// the list stays mounted, hidden, under the views screen, so Back returns to it as it was; there every drawn row
+// the list stays mounted, hidden, under the views screen or a task's screen, so Back returns to it as it was; there every drawn row
 // measures 0, and a list of 0px rows holds hundreds in a screen: at 10,000 tasks about 900 were rendered and torn down
 // in one go, a second or two on the main thread as the views screen came (2 s in Chromium at 2× throttle).
 import { measureElement, type Virtualizer } from '@tanstack/vue-virtual';
