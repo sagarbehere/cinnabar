@@ -16,6 +16,8 @@ export interface SelectionDeps {
   loadOutline: () => Promise<void>;
   /** [UI-17] Ends every countdown. */
   stopCountdowns: () => void;
+  /** [UI-83] [UI-84] P2: once what the page shows now has been painted (`windowPainted`), before a phone screen comes over it. */
+  painted: () => Promise<void>;
 }
 
 /**
@@ -68,9 +70,12 @@ export function createSelection(d: SelectionDeps) {
    * Selects a task alone and opens its detail pane, at once (inside a job): a row's double-click, the palette's pick (R-77).
    * [UI-85] Opening one task ends the selection mode first (R-287, D81).
    */
-  function openTaskNow(idOrKey: string) {
+  async function openTaskNow(idOrKey: string) {
     if (state.selecting) selectNothing(state);
     selectNow(idOrKey, 'replace');
+    // [UI-84] P2: on the phone the list is painted with the row selected before the task's screen and its history entry
+    // come, so iOS's back-swipe picture of the list marks this task, not the one opened before
+    if (state.phone && !state.detailOpen) await d.painted();
     state.detailOpen = true;
   }
   /** A row's double-click, queued like a click (ADR 055). */
@@ -110,6 +115,9 @@ export function createSelection(d: SelectionDeps) {
   async function openView(id: string) {
     state.quick = null; // [UI-59] leaving the view clears the quick filter
     state.viewId = id;
+    // [UI-83] P2: on the phone the views screen is painted with this view marked before its list and history entry come,
+    // so iOS's back-swipe picture of the views screen marks it, not the view opened before (every way: a tap, a key, ⌘1–9)
+    if (state.phone && state.phoneBase === 'views') await d.painted();
     state.phoneBase = 'list'; // [UI-83] on the phone, its list over the views screen
     selectNothing(state); // [UI-85] another view ends the selection mode too
     state.activeId = null;

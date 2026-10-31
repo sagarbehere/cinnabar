@@ -152,6 +152,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- On the phone, swiping back from a view (or a task) shows that view marked on the views screen (that task selected in the list) at once, not the one opened before it for a moment.
 - *Add a device* shows its QR code in a browser with an ad blocker (uBlock Origin and others hid it, with the line under it, taking it for an ad).
 - On the iPhone, ⌘K and quick find open with the keyboard up the first time too, and their field stays in sight above it: the list scrolls under it, and the tasks appear in the list a moment after it opens.
 - With 10,000 tasks, adding a task in a long view (All tasks) takes under half a second on a Mac, where it took 5 to 8 seconds (and longer on an iPhone, with a "Working…" toast). N in a long view now puts the cursor in the new task's row even when that row is far down the list; it opened the row without the cursor.

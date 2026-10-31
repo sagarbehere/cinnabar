@@ -72,6 +72,8 @@ export interface AppOptions {
   keyGlyphs: () => boolean;
   /** [UI-83] ADR 172: the window's arrangement, phone or desktop (`arrangement.ts`); injected, as the store reads no `window`. */
   arrangement: Arrangement;
+  /** [UI-83] [UI-84] P2: resolves once what the page shows now has been painted (`windowPainted`); injected, as the store reads no `window`. */
+  painted: () => Promise<void>;
   /** [UI-87] ADR 172 decision 3: the browser's history (`history.ts`), whose entries let iOS's edge swipe and the browser's back reach Back; injected, as the store reads no `window`. */
   history: HistoryHost;
   /** [CMD-28] B-58 (D63): types a character into the field a key before it opened, once it has the focus (`type-ahead.ts`); injected, as the store reads no `document`. */
@@ -143,7 +145,7 @@ export async function createAppStore(o: AppOptions) {
     state, core, schema, view, registry, shownFilter, loadOutline, sidebarViews, showToast: (m) => toasts.show(m), post, textFocused: o.textFocused, lingerMs, onRefresh,
   });
   const { keyFor, selectNow, openTaskNow, select, openRow, onRowContext, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, rowsOf, detailTask, selectedRows, allSelectedDone } = createSelection({
-    state, navigable, post, localState: o.localState, loadOutline, stopCountdowns,
+    state, navigable, post, localState: o.localState, loadOutline, stopCountdowns, painted: o.painted,
   });
   // [UI-51] [CMD-50] (`state/panes.ts`)
   const { pane, paneShown, actions: paneActions } = createPanes({ state, schema, clock: o.clock, detailTask, selectedRows, allSelectedDone });

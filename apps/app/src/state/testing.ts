@@ -171,6 +171,7 @@ export async function createTestStore(options: Partial<AppOptions> & { answersLa
     keyGlyphs: () => true, // [UI-86] a mouse and keys; a test of a touch passes its own
     arrangement: { phone: () => false, follow: () => undefined }, // the desktop's; a test of the phone passes its own
     history: memoryHistory().host, // [UI-87] a test of Back passes its own
+    painted: async () => {}, // [UI-83] P2: a test of the order passes its own
     ...replaced,
   });
   return { store, core, faults };

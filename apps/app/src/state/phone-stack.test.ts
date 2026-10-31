@@ -26,6 +26,43 @@ describe('the phone’s stack (ADR 172)', () => {
     expect(store.phoneTop.value).toBe('main');
   });
 
+  it('[UI-83] [UI-84] the iPhone check’s P2: the views screen marks the view opened, and the list the task opened, before the screen over it comes', async () => {
+    let paint = () => {};
+    let held = false;
+    const { store } = await createTestStore({
+      arrangement: { phone: () => true, follow: () => undefined },
+      painted: () => (held ? new Promise<void>((r) => (paint = r)) : Promise.resolve()),
+    });
+    await store.run('task.new', { title: 'Plan trip' });
+    await store.run('view.showViews');
+    const [first] = store.state.views.filter((v) => v.id !== store.state.viewId);
+    held = true;
+    const opened = store.openFromSidebar(first!.id);
+    await new Promise((r) => setTimeout(r, 0));
+    expect([store.state.viewId, store.phoneTop.value]).toEqual([first!.id, 'views']); // marked, still painting
+    paint();
+    await opened;
+    expect(store.phoneTop.value).toBe('main');
+    held = false;
+    await store.run('view.showViews');
+    held = true;
+    const byKey = store.run('view.jump.1'); // ⌘1, the Inbox: every way of opening a view goes through its owner
+    await new Promise((r) => setTimeout(r, 0));
+    expect(store.phoneTop.value).toBe('views');
+    paint();
+    await byKey;
+    held = false;
+    await store.openFromSidebar(store.state.views.find((v) => v.name === 'All tasks')!.id);
+    const task = store.state.outline[0]!.id;
+    held = true;
+    store.openRow(task); // a tap on the row
+    await new Promise((r) => setTimeout(r, 0));
+    expect([store.state.selection, store.phoneTop.value]).toEqual([[task], 'main']); // selected, its screen not yet over it
+    paint();
+    await store.idle();
+    expect(store.phoneTop.value).toBe('detail');
+  });
+
   it('[UI-84] a task’s screen over the list: the side pane’s, as its owner says, so Help’s pane shows too; closing it goes back', async () => {
     const { store } = await phoneStore();
     await store.run('task.new', { title: 'Plan trip' });
