@@ -82,8 +82,6 @@ export function testAccount(o: { relay?: string | null; paused?: boolean; join?:
       connected = relay;
       calls.push(relay === null ? 'disconnect' : `sync ${relay}`);
     },
-    /** As the app's connection: open again, if open. */
-    reconnect: () => void (connected !== null && calls.push(`reconnect ${connected}`)),
     join: o.join ?? (async (phrase: string, relay: string) => void calls.push(`join ${phrase} ${relay}`)),
     erase: async () => void calls.push('erase'),
     copy: async (text: string) => void calls.push(`copy ${text}`),

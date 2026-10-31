@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { nextTick, ref } from 'vue';
-import { useDraft } from './draft';
+import { effectScope, nextTick, ref } from 'vue';
+import { saveOpenDrafts, useDraft } from './draft';
 
 /** A field over a store of texts by key, showing `key`'s; `saved` records each save. */
 function field(o: { save?: boolean; sameText?: (a: string, b: string) => boolean } = {}) {
@@ -109,5 +109,29 @@ describe('a field’s draft (R-79)', () => {
     ids.value = ['c'];
     await nextTick();
     expect(saved).toEqual([['a', 'b']]);
+  });
+});
+
+describe('the drafts being typed in (ADR 175)', () => {
+  it('[UI-90] the page hidden saves each draft being typed in, as a blur would, and typing goes on: what is typed after it saves too; one ended, or whose component went, is left alone', () => {
+    const saved: string[] = [];
+    const scope = effectScope();
+    const [notes, title, gone] = scope.run(() => ['notes', 'title', 'gone'].map((name) => useDraft({ source: () => '', save: (text) => void saved.push(`${name}: ${text}`) })))!;
+    const other = effectScope();
+    const unmounted = other.run(() => useDraft({ source: () => '', save: (text) => void saved.push(`unmounted: ${text}`) }))!;
+    for (const d of [notes!, title!, gone!, unmounted]) d.start();
+    notes!.text.value = 'Call before noon';
+    title!.text.value = 'Plan trip';
+    unmounted.text.value = 'never saved';
+    title!.end(); // left its field first
+    other.stop(); // its component unmounted
+    saveOpenDrafts();
+    expect(saved).toEqual(['title: Plan trip', 'notes: Call before noon']); // `gone` typed nothing new
+    notes!.text.value = 'Call before noon, then email'; // typed after the app came back: still typing
+    notes!.end();
+    expect(saved.at(-1)).toBe('notes: Call before noon, then email');
+    saveOpenDrafts(); // nothing is being typed in now
+    expect(saved).toHaveLength(3);
+    scope.stop();
   });
 });

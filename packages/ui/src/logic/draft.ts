@@ -1,8 +1,9 @@
 // [UI-53] A text field's draft (R-79): the text follows what is stored unless it is being typed in, and
 // what was typed is saved to what it was typed for (ADR 055: a task, several tasks, a property), whatever
 // the field shows by the time it is saved. Every field that keeps typed text across a refresh binds one.
-// [UI-90] ADR 175 decision 2: the drafts being typed in are open, so the page being hidden ends each as a blur would.
-import { onScopeDispose, ref, watch, type Ref } from 'vue';
+// [UI-90] ADR 175 decision 2: the drafts being typed in are open, so the page being hidden saves each as a blur would,
+// and typing goes on: the field keeps the focus, and what is typed after the app comes back saves in turn.
+import { getCurrentScope, onScopeDispose, ref, watch, type Ref } from 'vue';
 
 export interface DraftOptions<K> {
   /** The text as stored: what the field shows while it isn't typed in. */
@@ -33,12 +34,12 @@ export interface Draft {
   reset: () => void;
 }
 
-/** The drafts being typed in now, in every component: typing began and hasn't ended. */
+/** The drafts being typed in now, in every component (their `save`): typing began and hasn't ended. */
 const open = new Set<() => void>();
 
-/** [UI-90] The page is hidden: every draft being typed in is saved and ends, as leaving its field does. */
-export function endOpenDrafts(): void {
-  for (const end of [...open]) end();
+/** [UI-90] The page is hidden: every draft being typed in is saved, as leaving its field saves it; typing goes on. */
+export function saveOpenDrafts(): void {
+  for (const save of open) save();
 }
 
 export function useDraft<K>(o: DraftOptions<K>): Draft {
@@ -68,15 +69,15 @@ export function useDraft<K>(o: DraftOptions<K>): Draft {
   const end = () => {
     save();
     typing.value = null;
-    open.delete(end);
+    open.delete(save);
   };
-  onScopeDispose(() => void open.delete(end)); // its component went: nothing of it is typed in any more
+  if (getCurrentScope()) onScopeDispose(() => void open.delete(save)); // its component went: nothing of it is typed in any more
 
   return {
     text,
     start: () => {
       typing.value = { key: keyOf(), was: text.value };
-      open.add(end);
+      open.add(save);
     },
     save,
     end,

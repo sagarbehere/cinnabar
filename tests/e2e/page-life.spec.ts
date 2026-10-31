@@ -18,5 +18,8 @@ test.describe('the app hidden and shown', () => {
     await pageVisibility(page, 'visible');
     await expect(title).toBeFocused();
     await expect(title).toHaveValue('Send the invoice');
+    await page.keyboard.type(' today'); // typed after coming back: still the field's, saved when it is left (review F2 of 8d97d55)
+    await page.keyboard.press('Tab');
+    await expect(row(page, 'Send the invoice today')).toBeVisible();
   });
 });

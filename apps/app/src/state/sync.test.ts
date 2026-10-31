@@ -87,21 +87,6 @@ describe('the sync dialog (ADR 139)', () => {
 describe('the sync status (ADR 143)', () => {
   afterEach(() => vi.useRealTimers());
 
-  it('[UI-90] [UI-76] the app shown again: a connection that isn’t Synced opens again at once; a Synced one, or none, is left (ADR 175 decision 5)', async () => {
-    const { store, account } = await dialogStore({ relay: 'wss://sync.example.com' });
-    account.report({ state: 'lost', since: Date.now(), syncedAt: null });
-    store.sync.pageShown();
-    await store.idle();
-    account.report({ state: 'synced', syncedAt: Date.now() });
-    store.sync.pageShown();
-    await store.idle();
-    expect(account.calls).toEqual(['reconnect wss://sync.example.com']);
-    const local = await dialogStore();
-    local.store.sync.pageShown();
-    await local.store.idle();
-    expect(local.account.calls).toEqual([]); // local-only: `none`, nothing to open
-  });
-
   it('[UI-76] follows what storage reports; a lost connection shows only once its 5 seconds have passed, and times move on', async () => {
     vi.useFakeTimers({ now: 10_000_000 });
     const { store, account } = await dialogStore({ relay: 'wss://sync.example.com' });

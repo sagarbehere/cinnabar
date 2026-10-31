@@ -12,7 +12,7 @@ _Last updated: 2026-10-30, the sixty-fourth session._
 | **5 — the iPhone** | **Started 2026-10-22.** The spec pass is done ([UI-24]–[UI-27], [UI-32], [UI-83]–[UI-91]; ADR 172–175, 184); the guards before any screen are built; the shell's S1a, S1b, the phone's sizes, ADR 184's text size, [UI-88]'s sheets and safe areas, Settings as screens ([UI-87]), the quick-add sheet ([UI-25]), the long-press menus ([UI-83], [UI-26]), [UI-86]'s key glyphs, a task's screen's and a view's list's press areas (B-70, closed) a view's screen's "⋯" ([UI-24], D79), the selection mode ([UI-85], D80–D82), swipes ([UI-26]) and [UI-86]'s second half (R-209's tooltip-only meanings) are built. |
 | 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
-**Working under the owner's delegation** (2026-10-20): log each choice the decisions file (`docs/reviews/2026-10-20-decisions.md`) doesn't settle in `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D82; next D83); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's own checks.
+**Working under the owner's delegation** (2026-10-20): log each choice the decisions file (`docs/reviews/2026-10-20-decisions.md`) doesn't settle in `docs/reviews/2026-10-20-delegated-decisions.md` (D1–D83; next D84); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's own checks.
 
 **Done in the sixty-fourth session:** the scoped review's R-287–R-295 and N1 (D81, D82); swipes ([UI-26]); [UI-86]'s second half; ADR 175's iPhone measurement; B-74 found (`git log`). `npm run visual` rebuilds the stories; a bare Playwright run compares a stale build.
 

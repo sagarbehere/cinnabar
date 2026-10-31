@@ -20,7 +20,7 @@ import { typingOverlayOpen, OVERLAYS } from './state/overlays';
 import { createAppStore, type AppStore } from './store';
 import { watchToday } from './today';
 import type { PageLife } from './page-life';
-import { endOpenDrafts } from '@cinnabar/ui/logic';
+import { saveOpenDrafts } from '@cinnabar/ui/logic';
 import { download } from './download';
 import { typeAhead, typesAhead, waitForField } from './type-ahead';
 import { windowArrangement } from './arrangement';
@@ -134,8 +134,7 @@ onMounted(async () => {
     await opened.keep(); // ADR 083: the account is set up (seeded if new), so this device keeps it
     exposeStore(store.value);
     exposeTestReads(store.value.core);
-    props.life.onHidden(endOpenDrafts); // [UI-90] ADR 175: a field being typed in saves as leaving it does
-    props.life.onShown(store.value.sync.pageShown); // [UI-90] [UI-76] a connection that isn't Synced opens again at once
+    props.life.onHidden(saveOpenDrafts); // [UI-90] ADR 175: a field being typed in saves as leaving it does, and typing goes on
     window.addEventListener('keydown', onKey);
     document.addEventListener('focusin', onFocusMoved); // [UI-17] a text field taking or losing the focus pauses or restarts a countdown
     document.addEventListener('focusout', onFocusMoved);

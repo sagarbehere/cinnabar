@@ -10,7 +10,7 @@ iOS suspends an installed web app as soon as it is hidden, without a blur, and m
 ## Decision
 
 1. **One owner of the page's lifecycle** in the app (a new module, `page-life`, in `apps/app/src/`), listening to `visibilitychange` and `pagehide`, and telling the store "hidden" and "shown". The two listeners there today move into it: `apps/app/src/today.ts` (today checked when shown, [DATA-03]) and `apps/app/src/main.ts`'s (a new version looked for when shown, [UI-81]); nothing else listens to them. It holds in every build: the Mac app's window hidden or minimised is hidden too.
-2. **When hidden, what is typed is kept as a blur would keep it**: a field's draft is saved (the same `end()` a blur runs); text that isn't a task yet (the entry row's, the sheet's) and an open row edit's text are kept on the device (`LocalState`, [DATA-13]: never synced), with the view and the place they belong to.
+2. **When hidden, what is typed is kept as a blur would keep it**: a field's draft is saved as a blur saves it, and typing goes on, since the field keeps the focus (`saveOpenDrafts`; as built 2026-10-31, review F2 of 8d97d55: ending it lost what was typed after the app came back); text that isn't a task yet (the entry row's, the sheet's) and an open row edit's text are kept on the device (`LocalState`, [DATA-13]: never synced), with the view and the place they belong to.
 3. **When shown, or at the next start, the kept text comes back** where it was: the sheet reopens with it, the entry row or the row editor reopens on its task with it. Kept text for a task that has gone (deleted elsewhere) or a view that has gone is dropped, and so is text older than 7 days. Once restored, or saved, or cancelled, the kept copy is removed.
 4. **The queue's watchdog counts only visible time**: a page that was hidden is never reported as a storage fault for the time it was frozen.
 5. **On shown**: today is checked, as [DATA-03] already does when the window is shown, and sync reconnects at once if it isn't *Synced* ([UI-76]), without waiting for its back-off.
@@ -43,3 +43,8 @@ On the owner's iPhone, the app installed to the Home Screen (standalone), a prob
 - Never seen: `freeze`, `resume`, `beforeunload`.
 
 So `visibilitychange` to hidden arrives before iOS suspends the app in every case, and before it ends it; decision 2's "when hidden" is that event, `pagehide` only a second chance. The "Revisit if" condition is not met.
+
+## As built, 2026-10-31 (D83)
+
+Decisions 1 and 2's drafts are built (`apps/app/src/page-life.ts`, `saveOpenDrafts`); decision 2's and 3's kept text follows. **Decision 5's reconnect is not built:** Evolu 8.23 gives no way to skip its socket's back-off (exponential from 100 ms to at most 30 s): the socket's own `reconnect()` does nothing while it waits to retry, and a transport released and claimed again within 3 s keeps the same socket (Evolu's idle disposal, `Shared.js`'s `idleDisposeAfter: "3s"`); waiting out that private constant was not chosen. So a connection lost while hidden comes back within its back-off, at most 30 s. B-76 holds it until Evolu offers a way. Today's check on shown is built.
+

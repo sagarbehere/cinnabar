@@ -260,7 +260,7 @@ export async function createAppStore(o: AppOptions) {
     },
     erase: { actions: erase.actions, question: erase.question }, // [UI-93]
     phoneTop, // [UI-83] ADR 172
-    sync: { actions: sync.actions, phrase: sync.phrase, accountId: sync.accountId, shown: sync.shown, deviceCode: sync.deviceCode, pageShown: sync.pageShown }, // [UI-23] [UI-76] [UI-77] [UI-80] [UI-90]
+    sync: { actions: sync.actions, phrase: sync.phrase, accountId: sync.accountId, shown: sync.shown, deviceCode: sync.deviceCode }, // [UI-23] [UI-76] [UI-77] [UI-80]
     chipOptions, shortcutGroups, titleOf, keyOf, dangerOf, lingerMs, doubleClickMs: o.timings?.doubleClickMs, dragView,
     ...dragControls(drag),
   };

@@ -17,8 +17,6 @@ export interface SyncAccount {
   phrase: string;
   /** [SYNC-15] [UI-78] [UI-79] Connects through the relay, or closes the connection (null): `connectionFor`'s answer (ADR 167). */
   follow: (relay: string | null) => void;
-  /** [UI-90] [UI-76] Opens its connection again at once, without waiting for the back-off (ADR 175 decision 5); none open, nothing. */
-  reconnect: () => void;
   /** [UI-77] Its id, which the relay sees as its owner id. */
   accountId: string;
   /** [UI-76] Calls `listener` with its sync status now and on every change. Returns how to stop. */
@@ -100,13 +98,9 @@ export function createSync(d: SyncDeps) {
   }
 
   const { shown } = createSyncStatus({ state, watch: d.account.watchSyncStatus, ...(d.lostGraceMs ? { lostGraceMs: d.lostGraceMs } : {}) });
-  /** [UI-90] [UI-76] The app shown again: a connection that isn't *Synced* opens again at once (ADR 175 decision 5). */
-  const pageShown = () => d.post(() => {
-    if (state.sync.status.state !== 'synced') d.account.reconnect();
-  }, 'Reconnect once shown');
   d.onRefresh(reload); // [UI-23] the empty list's hint
   d.localState.onChange(() => d.post(follow, 'Follow this device’s sync')); // ADR 167
-  return { actions, ui, device, phrase: d.account.phrase, accountId: d.account.accountId, shown, deviceCode, pageShown };
+  return { actions, ui, device, phrase: d.account.phrase, accountId: d.account.accountId, shown, deviceCode };
 }
 
 /** Starts the copy while the key or click is being handled (a browser allows it only then, ADR 144), then says so in turn. */
