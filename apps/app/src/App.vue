@@ -128,7 +128,7 @@ onMounted(async () => {
       updates: props.updates, // [UI-81]
       keeping: isTauri || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions, browserHost({ standalone: (navigator as { standalone?: boolean }).standalone }, window, { platform: thisPlatform, userAgent })), // [UI-40] ADR 148, ADR 168
       storage: opened.adapter, localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, textSize, download, onFault,
-      textFocused: () => isTextField(document.activeElement), keyGlyphs: keyGlyphs.shown, typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), arrangement: windowArrangement(window, document.documentElement), history: windowHistory(window), painted: windowPainted(window, windowTimers), timings: devTimings(), watchDay: (newDay) => watchToday(clock, newDay, props.life.onShown), windows: { id: props.life.window, open: props.life.openWindows, oneAtATime: props.life.oneAtATime }, exposeQueue: exposeQueueHold,
+      textFocused: () => isTextField(document.activeElement), keyGlyphs: keyGlyphs.shown, typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), arrangement: windowArrangement(window, document.documentElement), history: windowHistory(window), painted: windowPainted(window, props.life.shown, windowTimers), timings: devTimings(), watchDay: (newDay) => watchToday(clock, newDay, props.life.onShown), windows: { id: props.life.window, open: props.life.openWindows, oneAtATime: props.life.oneAtATime }, exposeQueue: exposeQueueHold,
     });
     await opened.keep(); // ADR 083: the account is set up (seeded if new), so this device keeps it
     exposeStore(store.value);

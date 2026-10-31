@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultRegistry } from '@cinnabar/core';
 import { readTask } from '@cinnabar/core/testing';
-import { createTestStore, inboxWith } from './testing';
+import { createTestStore, inboxWith, memoryHistory } from './testing';
 
 /** A store in the phone's arrangement, and how to turn the phone (the window's size changing). */
 async function phoneStoreWithCore() {
@@ -61,6 +61,24 @@ describe('the phone’s stack (ADR 172)', () => {
     paint();
     await store.idle();
     expect(store.phoneTop.value).toBe('detail');
+  });
+
+  it('[UI-83] P2: a view picked in the palette from the views screen: back over the palette’s entry, the paint, then a fresh entry for its list (review F1 of 73107e2)', async () => {
+    const memory = memoryHistory();
+    const calls: string[] = [];
+    const { store } = await createTestStore({
+      arrangement: { phone: () => true, follow: () => undefined },
+      history: { ...memory.host, push: (depth) => (calls.push(`push ${depth}`), memory.host.push(depth)), go: (delta) => (calls.push(`go ${delta}`), memory.host.go(delta)) },
+      painted: async () => void calls.push('painted'),
+    });
+    await store.run('view.showViews');
+    await store.run('palette.open');
+    const view = store.state.views.find((v) => v.id !== store.state.viewId)!;
+    calls.length = 0;
+    await store.onPick({ kind: 'view', id: view.id });
+    await store.idle();
+    expect(calls).toEqual(['go -1', 'painted', 'push 1']); // the list's entry is added after the views screen is painted with the view marked
+    expect([store.state.viewId, store.phoneTop.value]).toEqual([view.id, 'main']);
   });
 
   it('[UI-84] a task’s screen over the list: the side pane’s, as its owner says, so Help’s pane shows too; closing it goes back', async () => {
