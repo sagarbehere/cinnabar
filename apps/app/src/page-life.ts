@@ -1,6 +1,11 @@
 // [UI-90] ADR 175 decision 1: the page's lifecycle, owned here alone. The app is hidden when the page's visibility goes
 // to hidden (switched away from, locked, minimised, the app switcher: measured on the owner's iPhone, ADR 175), with
 // `pagehide` as a second chance as the page goes; shown when it is visible again. Nothing else listens to these.
+// [UI-90] Each window also has an id, and holds a lock named for it while it lives, so another window can tell which
+// windows are still open (what a gone one kept may come back; an open one still holds its own).
+import { STORAGE_NAME } from '@cinnabar/core/app-info';
+
+const WINDOW_LOCK = `${STORAGE_NAME}:window:`;
 
 /** Who hears the page being hidden and shown (today's check, the new version's, the store). */
 export interface PageLife {
@@ -8,15 +13,24 @@ export interface PageLife {
   shown: () => boolean;
   onShown: (listener: () => void) => void;
   onHidden: (listener: () => void) => void;
+  /** This window's id, for this page's life. */
+  window: string;
+  /** The ids of the app's windows open now on this device, this one among them. */
+  openWindows: () => Promise<ReadonlySet<string>>;
 }
 
 /** What the module reads of the page: its visibility, and the two events. */
 export interface PageEvents {
   doc: Pick<Document, 'visibilityState' | 'addEventListener'>;
   win: Pick<Window, 'addEventListener'>;
+  locks: Pick<LockManager, 'request' | 'query'>;
+  /** A new window's id (`crypto.randomUUID`). */
+  newId: () => string;
 }
 
-export function createPageLife({ doc, win }: PageEvents): PageLife {
+export function createPageLife({ doc, win, locks, newId }: PageEvents): PageLife {
+  const id = newId();
+  void locks.request(`${WINDOW_LOCK}${id}`, () => new Promise<never>(() => undefined)); // held until the page goes
   const shown: (() => void)[] = [];
   const hidden: (() => void)[] = [];
   const hide = () => {
@@ -31,5 +45,7 @@ export function createPageLife({ doc, win }: PageEvents): PageLife {
     shown: () => doc.visibilityState === 'visible',
     onShown: (listener) => void shown.push(listener),
     onHidden: (listener) => void hidden.push(listener),
+    window: id,
+    openWindows: async () => new Set(((await locks.query()).held ?? []).flatMap((l) => (l.name?.startsWith(WINDOW_LOCK) ? [l.name.slice(WINDOW_LOCK.length)] : []))),
   };
 }

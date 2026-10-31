@@ -517,3 +517,15 @@ Asked and answered in conversation before the delegation (not repeated below): A
 
 - **Question:** decision 5 says sync, if it isn't *Synced*, reconnects at once when the app is shown again. Evolu's socket has no way to skip its back-off (at most 30 s): its `reconnect()` does nothing while it waits to retry, and a transport released and claimed again within 3 s keeps the same socket. Build it by releasing, waiting out Evolu's private 3 s idle window and claiming again, or leave it?
 - **Picked:** leave it, B-76 until Evolu offers a reconnect-now: the workaround leans on a constant inside Evolu that an upgrade can change silently, and gains at most about 27 s over the back-off it would skip. ADR 175's as-built section says so; the CHANGELOG and the owners map claim nothing of it.
+
+## D84. [UI-90] Text kept while hidden, when the app has several windows (review F1 of 50b8561)
+
+- **Question:** LocalState is shared by the app's windows on a device (ADR 167), so one kept slot let a second tab, opened or reloaded while the first still held its text, bring that text back too (two tasks), and let a window hidden later overwrite the first's. Keep one slot, or one per window?
+- **Picked:** one entry per window: each window has an id for its page's life and holds a Web Lock named for it while it lives (`page-life.ts`); hidden writes its own entry, shown forgets its own, and a start brings back only what windows whose lock is free have kept (they have gone: a reload, or iOS ending the app), the newest that may, dropping the rest.
+- **Why:** a window that is still open holds its own text in memory, so only a gone window's text can need bringing back; the lock is what the browser already releases when a page goes, so no timer or guess decides it.
+
+## D85. [UI-90] Where kept text comes back when its place has left the view (review F2 of 50b8561)
+
+- **Question:** ADR 175 says kept text comes back where it was. A new task's title kept only its parent, so it came back at the parent's first child or the list's end, and a parent filtered out of the view meanwhile drew the entry row at the end while its task went under the hidden parent. What of a row edit whose task the view no longer shows?
+- **Picked:** a new task's title keeps the task it followed too: it comes back below that task, else first under its parent, else (either gone from the view) at the end of the top level, so its task lands where its row is drawn. A row edit whose task the view no longer shows isn't brought back. [UI-90] says both.
+- **Why:** the text is kept in a place a person can see; a row edit has no row to reopen on, and opening the task's screen instead would put the text in a different field from the one it was typed in.

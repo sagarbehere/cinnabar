@@ -27,5 +27,5 @@ export { createToasts, type ToastState } from './toast';
 export { provideToastHost } from './toast-host';
 export { canSave, changedFields, createViewEditor, draftAsView, draftOf, previewItems, toViewInput, type EditorTab, type PreviewRow, type RuleCheck, type ViewDraft, type ViewEditorSession } from './view-editor';
 export { watchForNewVersions } from './update-check';
-export { saveOpenDrafts } from './draft';
+export { saveOpenDrafts, useDraft } from './draft';
 export { shareTyped, typedIn } from './typed';

@@ -103,7 +103,7 @@ export function createAppState(o: AppStateStart) {
     anchor: null as string | null,
     activeId: null as string | null,
     editingId: null as string | null,
-    /** [UI-90] The row editor's text in place of the title, kept while the app was hidden (ADR 175); none once it closes. */
+    /** [UI-90] The text the row editor opens with in place of the title, kept while the app was hidden (ADR 175); set each time it opens (`startRename`). */
     editText: undefined as string | undefined,
     /** [UI-70] The edited task's own fields, read when the row editor opens (a refresh doesn't change them). */
     editOwn: undefined as RowOwn | undefined,

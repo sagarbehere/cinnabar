@@ -84,6 +84,8 @@ export interface AppOptions {
   timings?: { lingerMs?: number; doubleClickMs?: number; lostGraceMs?: number };
   /** [DATA-03] Calls `newDay` whenever the clock's date changes (`watchToday`, ADR 073); injected, as the store reads no `document` (ADR 112). */
   watchDay: (newDay: () => void) => void;
+  /** [UI-90] This window and the app's windows open now (`PageLife`), for the text each keeps while hidden. */
+  windows: TypingDeps['windows'];
   /** Dev only: lets an end-to-end test hold the queue (`exposeQueueHold`, ADR 055); injected, as the store reads no `window` (ADR 112). */
   exposeQueue?: (post: (job: () => Promise<void>, name: string) => void) => void;
 }
@@ -297,10 +299,10 @@ function controlsFor(state: AppState, d: Pick<ControlOptions, 'run' | 'justShift
 }
 
 /** ADR 159 decision 4: the start: its job first in the queue, then what follows this device and the day; its error is App.vue's to show ([UI-73]). */
-async function startUp(o: Pick<AppOptions, 'newAccount' | 'storage' | 'localState' | 'theme' | 'textSize' | 'watchDay' | 'exposeQueue'>, d: Parameters<typeof startJob>[1] & { state: AppState;
+async function startUp(o: Pick<AppOptions, 'newAccount' | 'storage' | 'localState' | 'theme' | 'textSize' | 'watchDay' | 'exposeQueue' | 'windows'>, d: Parameters<typeof startJob>[1] & { state: AppState;
   enqueueOrThrow: Runner['enqueueOrThrow']; refresh: () => Promise<void>; updates: { listen: () => void };
   /** [UI-90] ADR 175: what the kept text needs to come back where it was. */
-  typing: Omit<TypingDeps, 'state' | 'core' | 'localState' | 'post'>;
+  typing: Omit<TypingDeps, 'state' | 'core' | 'localState' | 'post' | 'windows'>;
 }) {
   const started = d.enqueueOrThrow(startJob(o, d), 'Open the account');
   followDevice(o, d); // ADR 167: its name, theme and text size as another window gives them; sync's own module follows its value
@@ -308,7 +310,7 @@ async function startUp(o: Pick<AppOptions, 'newAccount' | 'storage' | 'localStat
   o.exposeQueue?.(d.post);
   d.updates.listen();
   await started;
-  const typing = createTyping({ ...d.typing, state: d.state, core: d.core, localState: o.localState, post: d.post });
+  const typing = createTyping({ ...d.typing, state: d.state, core: d.core, localState: o.localState, post: d.post, windows: o.windows });
   typing.restore(); // [UI-90] what was typed when the app was last hidden, once the start has opened its view
   return typing;
 }

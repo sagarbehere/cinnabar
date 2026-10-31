@@ -7,8 +7,12 @@ function fakePage() {
   const on = (type: string, listener: () => void) => void (listeners.get(type) ?? listeners.set(type, []).get(type)!).push(listener);
   const doc = { visibilityState: 'visible' as DocumentVisibilityState, addEventListener: on };
   const fire = (type: string) => listeners.get(type)?.forEach((l) => l());
+  const held: string[] = [];
+  const locks = { request: (name: string) => (held.push(name), new Promise<never>(() => undefined)), query: async () => ({ held: [...held, 'evolu-leaderlock-x'].map((name) => ({ name })) }) };
+  let ids = 0;
   return {
-    life: createPageLife({ doc: doc as unknown as Document, win: { addEventListener: on } as unknown as Window }),
+    life: createPageLife({ doc: doc as unknown as Document, win: { addEventListener: on } as unknown as Window, locks: locks as unknown as LockManager, newId: () => `w${++ids}` }),
+    held,
     show: (state: DocumentVisibilityState) => ((doc.visibilityState = state), fire('visibilitychange')),
     fire,
   };
@@ -27,5 +31,14 @@ describe('the page’s lifecycle (ADR 175)', () => {
     page.show('hidden'); // the app switcher, then swiped closed
     page.fire('pagehide');
     expect(heard).toEqual(['hidden', 'shown', 'hidden', 'hidden']);
+  });
+});
+
+describe('the app’s windows (ADR 175)', () => {
+  it('[UI-90] each window has its own id and holds a lock named for it while it lives; the open windows are those locks’ ids', async () => {
+    const page = fakePage();
+    expect(page.life.window).toBe('w1');
+    page.held.push(`${page.held[0]!.replace(/w1$/, 'w9')}`); // another window of the app
+    expect([...(await page.life.openWindows())]).toEqual(['w1', 'w9']); // not Evolu's own locks
   });
 });

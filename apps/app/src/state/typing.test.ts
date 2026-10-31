@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
-import { shareTyped } from '@cinnabar/ui/logic';
+import { shareTyped, useDraft } from '@cinnabar/ui/logic';
+import { effectScope } from 'vue';
 import { createTestStore, inboxWith } from './testing';
 
 /** A store, then a second start on the same account and device, as the app opens again after iOS ended it. */
@@ -48,10 +49,38 @@ describe('what is typed survives the app being ended while hidden (ADR 175)', ()
     const stop = shareTyped('entry', () => 'Buy milk');
     store.pageHidden();
     await store.idle();
-    expect(await localState.get('typing')).toMatchObject({ kind: 'entry', text: 'Buy milk' });
+    expect(await localState.get('typing')).toMatchObject([{ kind: 'entry', text: 'Buy milk' }]);
     store.pageShown();
     await store.idle();
     expect(await localState.get('typing')).toBeNull();
     stop();
   });
+
+  it('[UI-90] hidden saves every field’s draft being typed in, through the store (R-299)', async () => {
+    const { store } = await createTestStore();
+    const saved: string[] = [];
+    const scope = effectScope();
+    const notes = scope.run(() => useDraft({ source: () => '', save: (text) => void saved.push(text) }))!;
+    notes.start();
+    notes.text.value = 'Call before noon';
+    store.pageHidden();
+    expect(saved).toEqual(['Call before noon']);
+    scope.stop();
+  });
+
+  it('[UI-90] a second window started while the first is still open leaves the first’s text alone (review F1 of 50b8561)', async () => {
+    const localState = createMemoryLocalState();
+    const first = await createTestStore({ localState, windows: { id: 'test-first', open: async () => new Set(['test-first']) } });
+    await first.store.run('task.new');
+    const stop = shareTyped('entry', () => 'Buy milk');
+    first.store.pageHidden(); // switched to another tab
+    await first.store.idle();
+    stop();
+    const both = async () => new Set(['test-first', 'test-second']);
+    const second = await createTestStore({ localState, storage: first.core.storage, newAccount: false, device: first.core.ctx.device, clock: first.core.ctx.clock, windows: { id: 'test-second', open: both } });
+    await second.store.idle();
+    expect(second.store.state.entry).toBeNull(); // the first window, still open, holds its own
+    expect(await localState.get('typing')).toHaveLength(1);
+  });
 });
+

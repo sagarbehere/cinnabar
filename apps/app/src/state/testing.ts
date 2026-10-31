@@ -69,6 +69,13 @@ const reporting = (storage: StorageAdapter, on: StorageEvents): StorageAdapter =
     },
   });
 
+let windows = 0;
+/** [UI-90] A window of its own for each store under test: only it is open, so a store started after another finds that one gone. */
+function testWindow() {
+  const id = `test-window-${++windows}`;
+  return { id, open: async () => new Set([id]) };
+}
+
 /** [UI-23] This device's account for a store under test: local-only, its sync, joins and copies recorded in `calls`. */
 export function testAccount(o: { relay?: string | null; paused?: boolean; join?: (phrase: string, relay: string) => Promise<void> } = {}) {
   const calls: string[] = [];
@@ -159,7 +166,7 @@ export async function createTestStore(options: Partial<AppOptions> & { answersLa
   const localState = replaced.localState ?? createMemoryLocalState();
   const store = await createAppStore({
     storage: [answersLater ? answeringLater : null, failing ? (s: StorageAdapter) => failingWhen(s, failing) : null, onStorage ? (s: StorageAdapter) => reporting(s, onStorage) : null].reduce((s, wrap) => (wrap ? wrap(s) : s), core.storage), localState, clock: core.ctx.clock, device: core.ctx.device, platform: 'mac',
-    theme: await startTheme(NO_THEME_HOST, localState), textSize: await startTextSize(NO_TEXT_SIZE_HOST, localState), account: testAccount(), keeping: null, updates: null, newAccount: true, onFault: (fault) => void faults.push(fault), textFocused: () => false, watchDay: () => undefined,
+    theme: await startTheme(NO_THEME_HOST, localState), textSize: await startTextSize(NO_TEXT_SIZE_HOST, localState), account: testAccount(), keeping: null, updates: null, newAccount: true, onFault: (fault) => void faults.push(fault), textFocused: () => false, watchDay: () => undefined, windows: testWindow(),
     typeAhead: async () => undefined, // [CMD-28] a test of the type-ahead passes its own
     keyGlyphs: () => true, // [UI-86] a mouse and keys; a test of a touch passes its own
     arrangement: { phone: () => false, follow: () => undefined }, // the desktop's; a test of the phone passes its own

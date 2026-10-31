@@ -598,6 +598,22 @@ describe('ownership signatures (ADR 046)', () => {
     expect(signaturesFor('tests/e2e/support/device.ts', sig)).toEqual([]);
   });
 
+  it('a page lifecycle listener outside page-life.ts, in every form: an event name, a handler property, the visibility read (R-298)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'page-life-listener');
+    const text = [
+      "document.addEventListener('visibilitychange', check);",
+      'window.addEventListener("pagehide", save);',
+      "addEventListener('pageshow', reload);",
+      'document.onvisibilitychange = check;',
+      'window.onpagehide = save;',
+      "if (document.visibilityState === 'visible') tick.check();",
+      'onShown(() => tick.check());', // the owner's way: let through
+      'const hidden = pageHidden();',
+    ].join('\n');
+    expect(scanFile('apps/app/src/today.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(signaturesFor('apps/app/src/page-life.ts', sig)).toEqual([]); // the owner's own file
+  });
+
   it('a list of command ids in the app or ui is flagged; one id, or an id map for key hints, is not (ADR 064)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'command-id-list');
     const text = [

@@ -12,31 +12,42 @@ import { liveTaskOrNull } from './tasks';
 export const KEPT_TYPING_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** What is kept: where the text belongs (the view open, and the parent of a new task or the task renamed), and when (an instant, the clock's). */
+/**
+ * What is kept: the window it was typed in (each window of the app keeps its own: ADR 167 shares LocalState between
+ * them), where the text belongs (the view open; a new task's parent and the task it was placed after, or the task
+ * renamed), and when (an instant, the clock's).
+ */
 export type KeptTyping =
-  | { kind: 'entry'; view: string; parent: string | null; text: string; at: string }
-  | { kind: 'rename'; view: string; task: string; text: string; at: string };
+  | { kind: 'entry'; window: string; view: string; parent: string | null; after: string | null; text: string; at: string }
+  | { kind: 'rename'; window: string; view: string; task: string; text: string; at: string };
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const isId = (v: unknown): v is string => typeof v === 'string' && v !== '';
+const isIdOrNull = (v: unknown): v is string | null => v === null || isId(v);
 
-/** [UI-90] The reader: what another version or a cut-off write left reads as nothing kept, never an error (lesson 6). */
+/** [UI-90] One window's kept text, read: what another version or a cut-off write left reads as nothing kept (lesson 6). */
 export function readKeptTyping(v: unknown): KeptTyping | undefined {
-  if (!isObject(v) || typeof v.text !== 'string' || v.text === '' || !isId(v.view) || typeof v.at !== 'string' || Number.isNaN(msBetween(v.at, v.at))) return undefined;
-  if (v.kind === 'entry' && (v.parent === null || isId(v.parent))) return { kind: 'entry', view: v.view, parent: v.parent, text: v.text, at: v.at };
-  if (v.kind === 'rename' && isId(v.task)) return { kind: 'rename', view: v.view, task: v.task, text: v.text, at: v.at };
+  if (!isObject(v) || typeof v.text !== 'string' || v.text === '' || !isId(v.window) || !isId(v.view) || typeof v.at !== 'string' || Number.isNaN(msBetween(v.at, v.at))) return undefined;
+  const common = { window: v.window, view: v.view, text: v.text, at: v.at };
+  if (v.kind === 'entry' && isIdOrNull(v.parent) && isIdOrNull(v.after)) return { kind: 'entry', ...common, parent: v.parent, after: v.after };
+  if (v.kind === 'rename' && isId(v.task)) return { kind: 'rename', ...common, task: v.task };
   return undefined;
 }
 
-/** [DATA-13] [UI-90] The text kept while the app is hidden, in this account, on this device. */
-export const TYPING = localValue<KeptTyping>('typing', 'account', readKeptTyping);
+/** [DATA-13] [UI-90] The text each window kept while hidden, in this account, on this device; entries that don't read are left out. */
+export const TYPING = localValue<readonly KeptTyping[]>('typing', 'account', (v) =>
+  Array.isArray(v) ? v.flatMap((e) => readKeptTyping(e) ?? []) : undefined);
 
-/** [UI-90] Keeps what is typed now, or forgets what was kept (`null`): nothing typed, or the app still holds it. */
-export const keepTyping = (local: Pick<LocalState, 'set'>, typed: KeptTyping | null): Promise<void> => writeLocal(local, TYPING, typed);
+/** [UI-90] Keeps what `window` has typed now in place of what it kept, or forgets its own (`null`); other windows' stay. */
+export async function keepTyping(local: Pick<LocalState, 'get' | 'set'>, window: string, typed: KeptTyping | null): Promise<void> {
+  const others = ((await readLocal(local, TYPING)) ?? []).filter((e) => e.window !== window);
+  const next = typed ? [...others, typed] : others;
+  await writeLocal(local, TYPING, next.length ? next : null);
+}
 
 /**
- * [UI-90] What of the kept text comes back at the next start: nothing when it is older than `KEPT_TYPING_DAYS`, or
- * its view, its task, or its new task's parent has gone (deleted, or in the Trash, on another device meanwhile).
+ * [UI-90] What of a window's kept text may come back: nothing when it is older than `KEPT_TYPING_DAYS`, or its view, its
+ * task, or its new task's parent has gone (deleted, or in the Trash, on another device meanwhile).
  */
 export function typingToRestore(kept: KeptTyping | undefined, o: { now: string; viewExists: (id: string) => boolean; taskExists: (id: string) => boolean }): KeptTyping | null {
   if (!kept || msBetween(kept.at, o.now) > KEPT_TYPING_DAYS * DAY_MS || !o.viewExists(kept.view)) return null;
@@ -45,14 +56,21 @@ export function typingToRestore(kept: KeptTyping | undefined, o: { now: string; 
 }
 
 /**
- * [UI-90] Reads the kept text and forgets it (it is restored once, or dropped): what comes back, if anything, its one
- * task looked up live in this account.
+ * [UI-90] At a start: the text kept by windows that have gone (`alive` says which are still open, holding theirs), taken
+ * and forgotten; what comes back is the newest that may, its one task looked up live in this account. A window still
+ * open keeps its own, so a second window doesn't take text the first still holds.
  */
-export async function takeKeptTyping(ctx: CoreContext, local: Pick<LocalState, 'get' | 'set'>, o: { now: string; viewExists: (id: string) => boolean }): Promise<KeptTyping | null> {
-  const kept = await readLocal(local, TYPING);
-  if (kept === undefined) return null;
-  await keepTyping(local, null);
-  const task = kept.kind === 'rename' ? kept.task : kept.parent;
-  const live = task === null || (await liveTaskOrNull(ctx, task)) !== null;
-  return typingToRestore(kept, { now: o.now, viewExists: o.viewExists, taskExists: () => live });
+export async function takeKeptTyping(ctx: CoreContext, local: Pick<LocalState, 'get' | 'set'>, o: { now: string; viewExists: (id: string) => boolean; alive: (window: string) => boolean }): Promise<KeptTyping | null> {
+  const kept = (await readLocal(local, TYPING)) ?? [];
+  const gone = kept.filter((e) => !o.alive(e.window));
+  if (gone.length === 0) return null;
+  const open = kept.filter((e) => o.alive(e.window));
+  await writeLocal(local, TYPING, open.length ? open : null);
+  for (const e of [...gone].sort((a, b) => msBetween(a.at, b.at))) { // newest first
+    const task = e.kind === 'rename' ? e.task : e.parent;
+    const live = task === null || (await liveTaskOrNull(ctx, task)) !== null;
+    const back = typingToRestore(e, { now: o.now, viewExists: o.viewExists, taskExists: () => live });
+    if (back) return back;
+  }
+  return null;
 }

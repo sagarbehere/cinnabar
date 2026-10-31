@@ -374,10 +374,10 @@ export const SIGNATURES: Signature[] = [
     id: 'phrase-store', pattern: /cinnabar:owner|['"`](?:read|keep)_phrase['"`]/, scope: PRODUCT, allowed: ['apps/app/src/account-key.ts'],
     owner: 'devicePhrases in apps/app/src/account-key.ts, used by openStorage and joinAccount',
   },
+  // ADR 175 decision 1 (R-298): the page's lifecycle has one owner; everything else hears its `onShown` and `onHidden`.
+  { id: 'page-life-listener', pattern: /['"](?:visibilitychange|pagehide|pageshow|freeze|resume)['"]|\bon(?:visibilitychange|pagehide|pageshow|freeze|resume)\b|\bvisibilityState\b/, scope: PRODUCT, allowed: ['apps/app/src/page-life.ts'], owner: 'createPageLife in apps/app/src/page-life.ts (ADR 175): onShown, onHidden, shown' },
   // R-138: the browser's platform is read once, by platformName (userAgent, touch points); navigator.platform is deprecated, and
   // a second reading once classed the keys and the device differently.
-  // ADR 175 decision 1 (R-298): the page's lifecycle has one owner; everything else hears its `onShown` and `onHidden`.
-  { id: 'page-life-listener', pattern: /['"](?:visibilitychange|pagehide|pageshow|freeze|resume)['"]|\bvisibilityState\b/, scope: PRODUCT, allowed: ['apps/app/src/page-life.ts'], owner: 'createPageLife in apps/app/src/page-life.ts (ADR 175): onShown, onHidden, shown' },
   { id: 'navigator-platform', pattern: /\bnavigator\.platform\b/, scope: PRODUCT, allowed: [], owner: 'platformName and keyPlatform in packages/core/src/device.ts' },
   // R-237: the browser's user agent is read once, in App.vue, and handed on with the platform (`browserHost`'s `browser`).
   { id: 'user-agent-read-twice', pattern: /\b(?:navigator|nav)\.userAgent\b/, scope: PRODUCT, allowed: ['apps/app/src/App.vue'], owner: 'the user agent App.vue reads once, handed on (platformName, browserHost)' },
