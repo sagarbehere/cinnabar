@@ -235,6 +235,19 @@
   border-bottom-right-radius: 0;
 }
 
+/* [UI-94] An icon follows the text size (the owner, 2026-10-31): its `size` is at the default 17px title (`--icon-scale`).
+   No specificity, so a class that sizes an icon itself (`.bar-chevron`, already scaled) wins. */
+:where(svg.icon) {
+  width: calc(var(--icon-size) * var(--icon-scale));
+  height: calc(var(--icon-size) * var(--icon-scale));
+}
+
+/* [UI-17] [UI-94] The linger ring, an icon's size too */
+:where(svg.countdown) {
+  width: var(--linger-ring);
+  height: var(--linger-ring);
+}
+
 /* [UI-88] K1, B-81: what is shown, below the top inset and above the on-screen keyboard, measured for a placed popover's
    padding (`shownPadding`, `keyboard-inset.ts`). Drawn nowhere, pressed never. */
 .shown-area {

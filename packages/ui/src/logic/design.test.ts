@@ -173,6 +173,8 @@ describe('design tokens', () => {
     expect([tokens.light['title-size'], tokens.light['title-scale'], tokens.light['type-6'], tokens.light['text-body']]).toEqual([
       String(TEXT_SIZES.default), 'calc(var(--title-size) / 15)', 'round(15px * var(--title-scale), 1px)', 'var(--type-6)',
     ]);
+    // the icons were drawn at the default title: they scale from it, so they look as drawn until the size is changed
+    expect(tokens.light['icon-scale']).toBe(`calc(var(--title-size) / ${TEXT_SIZES.default})`);
   });
 });
 

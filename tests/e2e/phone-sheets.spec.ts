@@ -91,6 +91,19 @@ test('@phone [UI-94] the text size slider drags under a finger in its sheet: its
   expect(cancelled).toBe(false);
 });
 
+// [UI-94] The icons follow the text size too (the owner, 2026-10-31): as drawn at the default, larger at 24px.
+test('@phone [UI-94] the views screen’s icons grow with the text size, as drawn at the default', async ({ app: page }) => {
+  await page.getByRole('button', { name: 'Views', exact: true }).tap();
+  const settingsIcon = page.getByRole('button', { name: /^Settings/ }).locator('svg.icon');
+  const width = async () => (await settingsIcon.boundingBox())!.width;
+  const drawn = Number(await settingsIcon.getAttribute('width'));
+  expect(await width()).toBeCloseTo(drawn, 0); // the default size: as drawn
+  await palette(page, 'Text size');
+  await page.keyboard.press('End'); // 24px
+  await page.keyboard.press('Escape');
+  expect(await width()).toBeCloseTo((drawn * 24) / 17, 0);
+});
+
 // [UI-88] The iPhone check's L1: an iPhone's installed app leaves room under the top inset, upright (`--top-haze`, on the
 // root `markHazedTop` marks: arrangement.test.ts, design.test.ts), and every screen's bar keeps below it.
 test('@phone [UI-88] the room under the top inset of an iPhone’s installed app keeps a view’s bar and a task’s out of it', async ({ app: page }) => {

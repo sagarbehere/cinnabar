@@ -49,6 +49,7 @@
    */
   --title-size: 17;
   --title-scale: calc(var(--title-size) / 15);
+  --icon-scale: calc(var(--title-size) / 17); /* [UI-94] the icons were drawn at the default title, 17px (`TEXT_SIZES.default`): unchanged there */
   --row-h: round(38px * var(--title-scale), 1px);
   --row-pad: 12px; /* a task row's padding on either side, before its indent */
   --row-gap: 10px; /* the gap between a task row's cells: its chevron's, its checkbox's, its title */
@@ -170,6 +171,7 @@
   --layer-under: -1; /* inside a component's own stacking context */
   --layer-over: 1;
   --indent: round(28px * var(--title-scale), 1px);
+  --linger-ring: round(16px * var(--icon-scale), 1px); /* [UI-17] [UI-94] the linger ring, scaled as an icon is */
   --completion-min-width: 220px; /* [CMD-43] the completion list; its widest is the room `listPlacement` keeps (R-123) */
   --completion-max-width: 320px;
 }

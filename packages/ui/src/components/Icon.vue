@@ -19,7 +19,7 @@ withDefaults(defineProps<{ name: IconName; size?: number; filled?: boolean; stro
 </script>
 
 <template>
-  <component :is="ICONS[name]" :size="size" :stroke-width="stroke" :fill="filled ? 'currentColor' : 'none'" aria-hidden="true" class="icon" />
+  <component :is="ICONS[name]" :size="size" :style="{ '--icon-size': `${size}px` }" :stroke-width="stroke" :fill="filled ? 'currentColor' : 'none'" aria-hidden="true" class="icon" />
 </template>
 
 <style scoped>
