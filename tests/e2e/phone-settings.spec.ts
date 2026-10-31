@@ -67,6 +67,7 @@ for (const size of [13, 24]) test(`@phone [UI-87] [UI-32] [UI-94] every Settings
   await page.keyboard.press('Enter');
   await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', `${size}px`);
   await page.keyboard.press('Meta+,');
+  await expect(settings(page)).toBeVisible(); // judged before it came, it judged nothing (the full run's FLAKY of f675489)
   const judged = async (where: string) => expect(await smallTargets(page, { within: '[role=region][aria-label=Settings]', scroll: true }), where).toEqual({ small: [], unjudged: [] });
   await judged('Settings');
   const names = (await sections(page).getByRole('button').allInnerTexts()).map((t) => t.replace('›', '').trim());

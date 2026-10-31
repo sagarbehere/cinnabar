@@ -86,5 +86,6 @@ for (const size of [13, 24]) test(`@phone [UI-85] [UI-32] [UI-94] the selection 
   await page.keyboard.press('Enter');
   await select(page);
   await row(page, 'Send invoice').tap();
+  await expect(page.locator('[aria-label="Selected tasks"]')).toBeVisible(); // the bar judged, not only the header (a selector that matches part judges part)
   expect(await smallTargets(page, { within: '[aria-label="Selected tasks"], .view-header' })).toEqual({ small: [], unjudged: [] });
 });
