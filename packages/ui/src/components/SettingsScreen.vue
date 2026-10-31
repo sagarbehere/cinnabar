@@ -150,7 +150,7 @@ function onTheme(e: Event) {
 </script>
 
 <template>
-  <div ref="root" class="settings" role="region" aria-label="Settings">
+  <div ref="root" class="settings" role="region" aria-label="Settings" data-wide>
     <header v-if="phoneScreen" class="phone-top">
       <BarBack v-if="under" ref="backControl" command="app.back">{{ phoneTitle(under) }}</BarBack>
       <BarBack v-else ref="backControl" command="app.back" icon />
@@ -346,6 +346,7 @@ function onTheme(e: Event) {
 
 .tabs {
   display: flex;
+  flex-wrap: wrap; /* W3: a narrow Settings (an iPad upright) puts the last tabs on a second line, never past the edge */
   gap: 4px;
   margin-left: -14px; /* the first tab's label lines up with the title */
 }

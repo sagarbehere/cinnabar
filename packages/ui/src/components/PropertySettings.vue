@@ -290,7 +290,7 @@ function onType(e: Event) {
 
 .fields {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr)); /* W3: a field never wider than its column (a type's longest option) */
   gap: 16px;
 }
 

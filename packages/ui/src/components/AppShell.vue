@@ -22,10 +22,12 @@ defineProps<{ phoneTop?: 'views' | 'main' | 'detail' | null }>();
   container: shell / inline-size;
 }
 
-/* [UI-05] D90 (the iPad check's W1): too narrow for the sidebar, a pane and a list 320px wide (`--sidebar-w`, `--pane-w`
-   and 320px: a container query can't read a variable), the sidebar gives way while a pane is open. */
+/* [UI-05] D90 (the iPad check's W1, W3): too narrow for the sidebar, a pane and a list 320px wide (`--sidebar-w`,
+   `--pane-w` and 320px: a container query can't read a variable), the sidebar gives way while a pane is open, or a
+   screen that draws two columns of its own (`data-wide`: Settings' list and panel). */
 @container shell (width < 976px) {
-  .shell:not(.phone):has(> .detail-part > *) > .sidebar-part {
+  .shell:not(.phone):has(> .detail-part > *) > .sidebar-part,
+  .shell:not(.phone):has(> .main [data-wide]) > .sidebar-part {
     display: none;
   }
 }

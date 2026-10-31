@@ -1,11 +1,30 @@
 // [UI-32] ADR 172's amendment (OQ-27): an iPad keeps the desktop's arrangement, and what a finger presses grows to a
 // finger's size there too: a desktop-sized window whose main pointer is a finger.
+import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { sidebar, viewEditor } from './support/landmarks';
+import { settings, sidebar, viewEditor } from './support/landmarks';
 import { pastTheSides, smallTargets } from './support/phone';
 import { row, taskPane } from './support/rows';
 
 test.use({ viewport: { width: 1024, height: 768 }, hasTouch: true });
+
+/** W3: every Settings section, and in Properties every property's panel (its options' rows among them), is on the screen: nothing past its sides. */
+async function settingsOnScreen(page: Page) {
+  await page.keyboard.press('ControlOrMeta+Comma');
+  await expect(settings(page)).toBeVisible();
+  const tabs = page.getByRole('navigation', { name: 'Settings sections' });
+  for (const name of ['Views', 'Properties', 'Tags', 'Data', 'Sync', 'General']) {
+    await tabs.getByRole('button', { name }).click();
+    await expect(tabs.getByRole('button', { name })).toHaveAttribute('aria-current', 'page');
+    expect(await pastTheSides(page, '[aria-label=Settings]'), name).toEqual([]);
+    if (name !== 'Properties') continue;
+    const items = settings(page).locator('.settings-list .item');
+    for (let i = 0; i < (await items.count()); i++) {
+      await items.nth(i).click();
+      expect(await pastTheSides(page, '[aria-label=Settings]'), `Properties: ${await items.nth(i).innerText()}`).toEqual([]);
+    }
+  }
+}
 
 test('[UI-32] an iPad: the desktop’s arrangement, with a finger’s sizes: rows and their press boxes, controls, fields’ text', async ({ app: page }) => {
   const root = page.locator('html');
@@ -59,6 +78,12 @@ test.describe('upright', () => {
     await expect(taskPane(page)).toBeHidden();
     await expect(sidebar(page)).toBeVisible();
   });
+  test('[UI-05] [UI-58] [PROP-19] W3, D90: upright every Settings section and property is on the screen, the sidebar giving way to it', async ({ app: page }) => {
+    await settingsOnScreen(page);
+    await expect(sidebar(page)).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(sidebar(page)).toBeVisible();
+  });
 });
 
 test.describe('sideways', () => {
@@ -70,5 +95,9 @@ test.describe('sideways', () => {
     await expect(taskPane(page)).toBeVisible();
     await expect(sidebar(page)).toBeVisible();
     expect((await page.locator('main').boundingBox())!.width).toBeGreaterThanOrEqual(320);
+  });
+  test('[UI-58] [PROP-19] W3: sideways every Settings section and property is on the screen, beside the sidebar', async ({ app: page }) => {
+    await settingsOnScreen(page);
+    await expect(sidebar(page)).toBeVisible();
   });
 });
