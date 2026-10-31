@@ -19,7 +19,8 @@ _Last updated: 2026-10-31, the sixty-fifth session._
 ## Next
 
 The owner's plan (2026-10-30): finish Phase 5's building, run the reviews and fix their findings; then the owner's week of daily use (the exit, `docs/phases.md`). In order:
-0–4. Done (the sixty-fifth session); the owner's checks of 3 and 4 are below.
+0. **First: the owner's iPhone check** (`docs/reviews/2026-10-31-iphone-check.md`: P1–P5 speed at 10,000 tasks, L1–L3 layout, I1–I2 input, T1 toasts): reproduce, fix by class, a unit each or grouped; L1, L2, I1, P1 first. The lifecycle passed.
+0–4. Done (the sixty-fifth session); the iPad's check (4) is below.
 5. **The scoped review's open findings** (`docs/reviews/2026-10-31-scoped-review.md`): R-296, R-300, R-301, R-302 minor, one batch, with B-78 (the iPad's fixed-size controls; chips plain under a finger, the owner's choice); R-297 decided (the four exceptions stand).
 6. **The storage-pressure check** deferred from G3.
 7. **The mid-Phase 5 whole-repo review** (`docs/reviews/prompt.md`, as at an exit; the owner, 2026-10-26), then its findings by ADR 170's severities; it closes R-204–R-211's status lines that are done (R-205, R-207, R-210 look so; R-209's tooltip part is done).
@@ -31,7 +32,6 @@ The owner's plan (2026-10-30): finish Phase 5's building, run the reviews and fi
 
 - **Touch on the iPad** (OQ-27): in Safari or the installed app, rows, buttons and fields a finger's size in the desktop layout, upright and sideways, the iPad mini upright (744px) too; say if the desktop's layout feels too cramped (then an iPad arrangement of its own).
 
-- **The lifecycle on the iPhone** ([UI-90], ADR 175; Playwright's WebKit can't keep data across a reload): in the installed app, type a new task's title in the quick-add sheet without adding it, switch to another app, swipe Cinnabar closed in the app switcher, reopen: the sheet should be open with the title. Also: edit a task's title on its screen, switch away and back: it is saved.
 
 
 ## Also due
