@@ -112,4 +112,3 @@ test('[SYNC-24] a connection that dies without closing is found: a check takes t
   await expect.poll(() => proxies[0]!.accepted(), { timeout: 150_000 }).toBeGreaterThan(1); // unanswered for Evolu's 90 s: rebuilt
   await expect(green).toBeVisible({ timeout: AGREE_MS }); // synced again on the new connection, untouched
 });
-

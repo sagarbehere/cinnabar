@@ -1,6 +1,6 @@
 # 185. Sync notices a dead connection: a sync check when shown, online and every 5 minutes; "synced" from the relay's last answer
 
-- Status: accepted (by owner's delegation, 2026-10-20; the direction by the owner, 2026-10-31, in conversation: detect a dead connection on wake, when shown and online, rebuild it, no green while changes wait unanswered, "last synced" from the last exchange)
+- Status: accepted (by owner's delegation, 2026-10-20; the direction by the owner, 2026-10-31, in conversation: detect a dead connection on wake, when shown and online, rebuild it, no green while changes wait unanswered, "last synced" from the last exchange; the interval and the brief *Syncing* of a check are D89)
 - Date: 2026-10-31
 
 ## Context
@@ -9,7 +9,7 @@ The owner's Mac app, opened on Oct 22, stopped syncing for three days under a gr
 
 ## Decision
 
-1. **A sync check** (`SyncAccount.check`, storage's `checkSync`: `requestSync` for this account): when the page is shown again ([UI-90]), when the browser says it is back online, and every 5 minutes while the page is shown (`SYNC_CHECK_MS`); never while sync is off or paused. A check is a request: on a live connection the relay answers at once and nothing changes; on a dead one the request waits, and after Evolu's 90 seconds the connection is rebuilt.
+1. **A sync check** (the connection's `check` in `apps/app/src/storage.ts`, storage's `checkSync`: `requestSync` for this account): when the page is shown again ([UI-90]), when the browser says it is back online, and every 5 minutes while the page is shown (`SYNC_CHECK_MS`); never while sync is off or paused. A check is a request: on a live connection the relay answers at once and nothing changes; on a dead one the request waits, and after Evolu's 90 seconds the connection is rebuilt.
 2. **No green while a request waits:** a route with a request out reads *Syncing* (Evolu's own reading), so a check on a dead connection turns the dot from *Synced* to *Syncing*, then *Can't reach the relay* once the connection drops and stays down for 5 seconds ([UI-76]). A dead connection is found within about 90 seconds of the app being shown or coming online, and within about 6½ minutes while it stays shown (a Mac woken from sleep: its timers resume).
 3. **"Synced 5m ago" and "Last synced" count from the relay's last answer** (the latest `lastReceivedAt` of any route, a full round's `completeAt` when none), not the last complete round. With the check, a healthy device reads at most about 5 minutes.
 4. **Upstream**, drafted for the owner, not sent: ask Evolu for the periodic empty request in the worker (its own deferral), and a reconnect-now (B-76). The check stays until Evolu does it.

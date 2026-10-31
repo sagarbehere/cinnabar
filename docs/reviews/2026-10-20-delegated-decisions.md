@@ -548,3 +548,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Picked:** below 1000px of editor width (a container query on the editor, so the phone, an iPad upright or sideways beside the sidebar, and a narrow window alike) the side column goes below and the editor scrolls as one; under 600px the sides take a row's padding; the filter's conditions and, under 720px of filter width, Layout's fields wrap. The pointer is followed beside the arrangement (`windowPointer`, `arrangement.ts`, reactive like `windowKeyGlyphs`), and the list draws a row's tags as text when the arrangement is the phone's or the pointer a finger.
 - **Why:** the filter needs about 560px for a condition's three fields, and the side column is 440px: under about 1000px one of them is squeezed. Measured by width, not by device, so a window narrowed on the Mac gets it too. The pointer kept apart from the arrangement leaves the store's fakes unchanged; only the list's drawing uses it.
 
+## D89. [SYNC-24] [UI-76] The sync check's interval, and its brief *Syncing* (ADR 185)
+
+- **Question:** the owner set the direction (find a dead connection on wake, when shown and online; no green while changes wait unanswered; "last synced" from the last exchange). How often while the app stays shown? And a check is a request: the dot reads *Syncing* until it is answered, every time.
+- **Picked:** every 5 minutes while shown, none while hidden (back online while hidden waits for shown); the *Syncing* of a check's round trip shown as it is.
+- **Why:** 5 minutes bounds a stall at about 6½ minutes on a Mac left open, for a request of a few hundred bytes; hidden, nothing is sent, so a phone in a pocket costs nothing. Hiding *Syncing* for short rounds would hide every change from another device too, and the rule is no green while a request waits.
+

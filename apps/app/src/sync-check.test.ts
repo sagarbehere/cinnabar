@@ -46,6 +46,14 @@ describe('the sync check (ADR 185)', () => {
     expect(p.waiting()).toEqual([SYNC_CHECK_MS]);
   });
 
+  it('[SYNC-24] back online while hidden checks nothing and starts no wait (review F3 of a953fd4)', () => {
+    const p = page();
+    p.hide();
+    p.online();
+    expect(p.checks()).toBe(0);
+    expect(p.waiting()).toEqual([]);
+  });
+
   it('[SYNC-24] a page that opens hidden waits to be shown', () => {
     const p = page(false);
     expect(p.waiting()).toEqual([]);

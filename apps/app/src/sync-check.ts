@@ -20,7 +20,9 @@ export function startSyncChecks(d: { life: Pick<PageLife, 'shown' | 'onShown' | 
     next();
   }
   d.life.onShown(checkNow);
-  d.life.onOnline(checkNow);
+  d.life.onOnline(() => {
+    if (d.life.shown()) checkNow(); // hidden: the check comes when it is shown
+  });
   d.life.onHidden(stop);
   next();
 }

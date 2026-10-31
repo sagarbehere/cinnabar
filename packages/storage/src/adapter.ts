@@ -66,7 +66,7 @@ export interface StorageFault {
 /**
  * [UI-76] This account's sync, as storage reads it from the sync engine (ADR 143), so the app never reads Evolu's
  * own types: nothing syncs it (`none`), `syncing`, `synced`, every connection `lost` (since `since`, ms), `failed`
- * with its cause, or one change `skipped` (it couldn't be read or sent; everything else syncs; `detail` its type). `syncedAt` is when it last finished syncing (ms), or null when it hasn't this launch.
+ * with its cause, or one change `skipped` (it couldn't be read or sent; everything else syncs; `detail` its type). `syncedAt` is when a relay last answered for it (ms; ADR 185), or null when none has this launch.
  */
 export type SyncStatus =
   | { state: 'none' }
