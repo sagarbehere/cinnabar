@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- Switching away from the app (another app, the lock button, the app switcher, a minimised window) saves the field being typed in, as leaving it does; coming back, today is checked and sync, if it isn't *Synced*, reconnects at once. (Text not yet a task, in the entry row or the quick-add sheet, is kept next.)
 - On the phone, a swipe right across a third of a task's row does what its checkbox does (completes it, or reopens a done one), with the same toast and *Undo*; a swipe left as far opens *Move to…* for that task; a shorter swipe springs back. The row follows the finger; there are no swipes while choosing several, and a sideways press no longer starts a drag. The list still zooms with a pinch.
 - On a phone or a tablet, what the desktop says only in a tooltip is also written where a finger reaches it: a task's screen says when an option was removed on another device, the quick filter writes under its bar why its text isn't a filter yet, and Settings → Properties says under a built-in property why it is locked and what its ↳ means.
 - On the phone, a tap on a task opens it (its screen), and *Select* in a view's "⋯" (or ⌘K) starts choosing several: a tap then adds a task or takes it out, and a bar at the bottom says how many and offers *Complete*, *Move to…*, *Delete* and *More* (the pane for several). *Complete*, *Move to…* and *Delete* end the choosing as they act; *Done*, Back or another view end it too.

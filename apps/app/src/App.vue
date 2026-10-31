@@ -19,6 +19,8 @@ import { browserEraseSignal, openStorage, syncAccount } from './storage';
 import { typingOverlayOpen, OVERLAYS } from './state/overlays';
 import { createAppStore, type AppStore } from './store';
 import { watchToday } from './today';
+import type { PageLife } from './page-life';
+import { endOpenDrafts } from '@cinnabar/ui/logic';
 import { download } from './download';
 import { typeAhead, typesAhead, waitForField } from './type-ahead';
 import { windowArrangement } from './arrangement';
@@ -27,7 +29,7 @@ import { windowHistory } from './history';
 import { followKeyboard } from './keyboard';
 
 /** [UI-81] The service worker's new versions (`main.ts`); null in the desktop app. */
-const props = defineProps<{ updates: AppUpdates | null }>();
+const props = defineProps<{ updates: AppUpdates | null; life: PageLife }>();
 const store = shallowRef<AppStore | null>(null);
 /** [UI-92] [EXP-10] What slow work shows: the toasts' line, or a long command's dialog (core's `busyShown`). */
 const busy = computed(() => (store.value ? busyShown(store.value.state.busy, store.value.state.working) : {}));
@@ -127,11 +129,13 @@ onMounted(async () => {
       updates: props.updates, // [UI-81]
       keeping: isTauri || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions, browserHost({ standalone: (navigator as { standalone?: boolean }).standalone }, window, { platform: thisPlatform, userAgent })), // [UI-40] ADR 148, ADR 168
       storage: opened.adapter, localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, textSize, download, onFault,
-      textFocused: () => isTextField(document.activeElement), keyGlyphs: keyGlyphs.shown, typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), arrangement: windowArrangement(window, document.documentElement), history: windowHistory(window), timings: devTimings(), watchDay: (newDay) => watchToday(clock, newDay), exposeQueue: exposeQueueHold,
+      textFocused: () => isTextField(document.activeElement), keyGlyphs: keyGlyphs.shown, typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), arrangement: windowArrangement(window, document.documentElement), history: windowHistory(window), timings: devTimings(), watchDay: (newDay) => watchToday(clock, newDay, props.life.onShown), exposeQueue: exposeQueueHold,
     });
     await opened.keep(); // ADR 083: the account is set up (seeded if new), so this device keeps it
     exposeStore(store.value);
     exposeTestReads(store.value.core);
+    props.life.onHidden(endOpenDrafts); // [UI-90] ADR 175: a field being typed in saves as leaving it does
+    props.life.onShown(store.value.sync.pageShown); // [UI-90] [UI-76] a connection that isn't Synced opens again at once
     window.addEventListener('keydown', onKey);
     document.addEventListener('focusin', onFocusMoved); // [UI-17] a text field taking or losing the focus pauses or restarts a countdown
     document.addEventListener('focusout', onFocusMoved);

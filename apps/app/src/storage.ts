@@ -31,7 +31,8 @@ export async function openStorage(onFault: (fault: StorageFault | null) => void,
 
 /**
  * [UI-78] [UI-79] This window's one connection to its relay, following `connectionFor` (ADR 167): opened, moved, or
- * closed when sync is paused or removed; the relay it already uses changes nothing.
+ * closed when sync is paused or removed; the relay it already uses changes nothing. [UI-90] `reconnect` closes it and
+ * opens it again at once, without the transport's back-off (ADR 175 decision 5); none open, nothing.
  */
 function syncConnection(opened: { syncThrough: (relay: string) => () => void }) {
   let current: { relay: string; stop: () => void } | null = null;
@@ -40,6 +41,11 @@ function syncConnection(opened: { syncThrough: (relay: string) => () => void }) 
       if (current?.relay === relay) return;
       current?.stop();
       current = relay === null ? null : { relay, stop: opened.syncThrough(relay) };
+    },
+    reconnect: () => {
+      if (!current) return;
+      current.stop();
+      current = { relay: current.relay, stop: opened.syncThrough(current.relay) };
     },
   };
 }
@@ -75,7 +81,7 @@ export function syncAccount(
   followErase(host.signal, opened, host);
   return {
     phrase: opened.mnemonic, relay: opened.relay, paused: opened.paused, copy: host.copy, accountId: opened.accountId, watchSyncStatus: opened.watchSyncStatus,
-    follow: opened.connection.follow,
+    follow: opened.connection.follow, reconnect: opened.connection.reconnect,
     join: async (phrase, relay) => {
       await joinAccount({ phrase, relay }, { current: opened.mnemonic, phrases, local: opened.localState });
       host.reload();

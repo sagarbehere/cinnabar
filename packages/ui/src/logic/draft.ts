@@ -1,7 +1,8 @@
 // [UI-53] A text field's draft (R-79): the text follows what is stored unless it is being typed in, and
 // what was typed is saved to what it was typed for (ADR 055: a task, several tasks, a property), whatever
 // the field shows by the time it is saved. Every field that keeps typed text across a refresh binds one.
-import { ref, watch, type Ref } from 'vue';
+// [UI-90] ADR 175 decision 2: the drafts being typed in are open, so the page being hidden ends each as a blur would.
+import { onScopeDispose, ref, watch, type Ref } from 'vue';
 
 export interface DraftOptions<K> {
   /** The text as stored: what the field shows while it isn't typed in. */
@@ -32,6 +33,14 @@ export interface Draft {
   reset: () => void;
 }
 
+/** The drafts being typed in now, in every component: typing began and hasn't ended. */
+const open = new Set<() => void>();
+
+/** [UI-90] The page is hidden: every draft being typed in is saved and ends, as leaving its field does. */
+export function endOpenDrafts(): void {
+  for (const end of [...open]) end();
+}
+
 export function useDraft<K>(o: DraftOptions<K>): Draft {
   const sameKey = o.sameKey ?? ((a: K, b: K) => a === b);
   const keyOf = o.key ?? (() => undefined as K);
@@ -56,14 +65,21 @@ export function useDraft<K>(o: DraftOptions<K>): Draft {
     if (!typing.value || o.sameText?.(text.value, stored)) text.value = stored;
   });
 
+  const end = () => {
+    save();
+    typing.value = null;
+    open.delete(end);
+  };
+  onScopeDispose(() => void open.delete(end)); // its component went: nothing of it is typed in any more
+
   return {
     text,
-    start: () => void (typing.value = { key: keyOf(), was: text.value }),
-    save,
-    end: () => {
-      save();
-      typing.value = null;
+    start: () => {
+      typing.value = { key: keyOf(), was: text.value };
+      open.add(end);
     },
+    save,
+    end,
     reset: () => {
       text.value = o.source();
       if (typing.value) typing.value.was = text.value;

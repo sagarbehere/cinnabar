@@ -18,7 +18,7 @@ vi.mock('@cinnabar/storage/evolu/web', () => ({
     opens.push(`open ${name}`);
     return {
       adapter: {}, localState: { get: async (k: string) => keptBy(name).get(k), set: async (k: string, v: unknown) => void (opens.push(`${name}: ${k} = ${JSON.stringify(v)}`), keptBy(name).set(k, v)) },
-      mnemonic: name, databaseName: `db of ${name}`, syncThrough: (url: string) => void synced.push(url), dispose: async () => void opens.push(`close ${name}`),
+      mnemonic: name, databaseName: `db of ${name}`, syncThrough: (url: string) => (synced.push(url), () => void synced.push(`stop ${url}`)), dispose: async () => void opens.push(`close ${name}`),
     };
   }),
   deleteDatabaseWeb: vi.fn(async (name: string) => {
@@ -69,6 +69,17 @@ describe('syncing (ADR 137 decision 2)', () => {
     keptBy('new phrase').set('sync', { relay: 'wss://sync.example.com', paused: false });
     await openStorage(() => {}, phrases);
     expect(synced).toEqual(['wss://sync.example.com']);
+  });
+
+  it('[UI-90] [UI-76] reconnect opens the connection again at once, through the same relay; with none open, nothing (ADR 175 decision 5)', async () => {
+    const { openStorage } = await import('./storage');
+    const local = await openStorage(() => undefined, phrases);
+    local.connection.reconnect();
+    expect(synced).toEqual([]); // local-only: no connection to open again
+    const relay = 'wss://sync.example.com';
+    local.connection.follow(relay);
+    local.connection.reconnect();
+    expect(synced).toEqual([relay, `stop ${relay}`, relay]);
   });
 
   it('[UI-78] [SYNC-04] a device paused stays so when it opens, with no connection; one set up before the relay and the pause were one value reads its old keys (ADR 160)', async () => {
