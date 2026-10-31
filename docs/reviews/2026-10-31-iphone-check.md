@@ -30,6 +30,7 @@ The installed app (Home Screen), build 29455b7, with about 10,000 tasks (the lar
 ## Measured at 10,000 tasks (the owner, 2026-10-31, the installed app)
 
 - The start: a second or two; a view: about at once (Q100, B-53: the phone's budget, from the owner's measure). No more speed work for 10,000 tasks unless an easy, clear gain (the owner).
+- **F2. After a fresh start, the first edge swipe to the views screen flashes once**; "‹ Views" doesn't, and nor does a swipe after the first visit or after the app was in the background (the owner, 2026-10-31). The app opens on the last view with the views screen's history entry under it, never drawn, so iOS has no picture of it until the views screen is first left (P2's wait then takes one). - **Status:** accepted by the owner (2026-10-31): drawing the views screen at launch for iOS's picture would trade it for a glimpse at every start
 - **F1. A view opened shows the last view's rows for up to a second**, then its own: a tap then lands on the last view's task. - **Status:** open, first next session
 
 ## Compared with few tasks (the owner, a Safari tab with a handful of tasks)
