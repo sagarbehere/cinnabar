@@ -118,6 +118,15 @@ describe('design tokens', () => {
     expect(widths.filter((w) => !w.endsWith(': 560'))).toEqual([]);
   });
 
+  it('[UI-88] the room under the top inset is the installed app’s on iOS alone, and every top inset takes it (the iPhone check’s L1)', () => {
+    const css = readFileSync(new URL('../../tokens.css', import.meta.url), 'utf8');
+    expect(tokens.light['top-haze']).toBe('0px'); // a Safari tab, a desktop, the Mac app
+    expect(tokens.light['safe-top']).toContain('var(--top-haze)'); // the app, its banners and its sheets keep below `--safe-top`
+    const set = [...css.matchAll(/--top-haze:\s*([^;]+);/g)].map((m) => m[1]);
+    expect(set).toEqual(['0px', '40px']);
+    expect(css).toMatch(/@media \(display-mode: standalone\) \{\s*@supports \(-webkit-touch-callout: none\) \{\s*:root \{\s*--top-haze: 40px;\s*\}\s*\}\s*\}/);
+  });
+
   // R-123: stylelint is the one checker of CSS (`.css` files and `.vue` style blocks); this scan reads only what it
   // can't: TypeScript modules and a component's template and script (an inline style, a colour passed as a prop).
   it('[UI-01] no raw color values outside tokens.css, where stylelint doesn’t look', () => {

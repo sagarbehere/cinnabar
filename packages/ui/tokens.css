@@ -92,7 +92,8 @@
 
   /* [UI-88] The safe-area insets (the home indicator, the status bar, the notch: the page covers the screen, `viewport-fit=cover`),
      and the on-screen keyboard's height while it is up, which the app sets on the root (`apps/app/src/keyboard.ts`). */
-  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-top: calc(env(safe-area-inset-top, 0px) + var(--top-haze));
+  --top-haze: 0px; /* [UI-88] room under the top inset where iOS 27 hazes an installed app's page (L1): set below */
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
@@ -170,6 +171,17 @@
   --indent: round(28px * var(--title-scale), 1px);
   --completion-min-width: 220px; /* [CMD-43] the completion list; its widest is the room `listPlacement` keeps (R-123) */
   --completion-max-width: 320px;
+}
+
+/* [UI-88] The iPhone check's L1: iOS 27 hazes an installed app's top, about 40px below the status bar, whatever the page
+   says; the app leaves that room, its own background, above every screen's bar, banner and sheet (all below `--safe-top`).
+   iOS alone (`-webkit-touch-callout`), installed alone (a Safari tab isn't hazed). */
+@media (display-mode: standalone) {
+  @supports (-webkit-touch-callout: none) {
+    :root {
+      --top-haze: 40px;
+    }
+  }
 }
 
 /* [UI-24] ADR 172 decision 4: the phone's arrangement (the root marked by `apps/app/src/arrangement.ts`) takes the phone's layout. */
