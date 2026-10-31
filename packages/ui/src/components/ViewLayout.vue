@@ -126,7 +126,8 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
   padding: 4px;
 }
 
-/* [UI-87] In a narrow editor (the phone, an iPad upright: ViewEditor's `editor-main`), a field's control goes below its label. */
+/* [UI-87] In a narrow editor (the phone, an iPad upright: ViewEditor's `editor-main`), a field's control goes below its
+   label; the same width as ViewEditor.vue's `.columns` (D88). */
 @container editor-main (width < 720px) {
   .field {
     flex-wrap: wrap;

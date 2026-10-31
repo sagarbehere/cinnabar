@@ -254,7 +254,7 @@ usePressOutside(() => props.editing && !!props.quick, (el) => !!editor.value?.co
 }
 
 /*
- * [UI-32] B-70, D79: on the phone the chevron's and the checkbox's press areas share the row's lead (the tokens widen it
+ * [UI-32] B-70, D79: on the phone and under a finger the chevron's and the checkbox's press areas share the row's lead (the tokens widen it
  * there), each `--press-min` tall: the chevron's from where the row's level starts (its padding) to halfway across the gap after its gutter, the
  * checkbox's from there to the title, so a press reaches one control only. Each reach is `min(--press-min, …)`: none on
  * the desktop, where `--press-min` is 0. A percentage across is the control's own width.

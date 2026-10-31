@@ -400,7 +400,8 @@ const hint = useKeyHint(); // [UI-61]
 }
 
 /* [UI-87] [UI-21] Too narrow for the filter beside the side column (the phone, an iPad upright, a narrow window): the
-   side column goes below the filter and the editor scrolls as one. */
+   side column goes below the filter and the editor scrolls as one. 1000px: a condition's three fields (about 560px) beside
+   `--editor-side-w` (440px); a container query takes no variable, so change it with that token (D88). */
 @container editor (width < 1000px) {
   .frame {
     flex-direction: column;
@@ -427,6 +428,7 @@ const hint = useKeyHint(); // [UI-61]
   }
 }
 
+/* Layout and Show on each row one above the other; the same width as ViewLayout.vue's field wrap (D88). */
 @container editor-main (width < 720px) {
   .columns {
     grid-template-columns: minmax(0, 1fr);

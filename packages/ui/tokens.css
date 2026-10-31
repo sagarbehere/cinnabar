@@ -66,16 +66,16 @@
   --fab-gap: 16px; /* [UI-25] its room from the screen's edges */
   --fab-room: calc(var(--fab-size) + 2 * var(--fab-gap)); /* [UI-25] [UI-88] the room the + takes above the bottom: the list's end and a toast keep clear of it */
   --toast-gap: 32px; /* [UI-88] a toast's room above the bottom (the phone's: above the +) */
-  --hit-min: 44px; /* [UI-32] the least a finger presses, on the phone: a control's press area, if not its drawing */
+  --hit-min: 44px; /* [UI-32] the least a finger presses, on the phone and wherever the main pointer is a finger: a control's press area, if not its drawing */
   --bar-chevron: round(var(--text-heading) * 1.6, 1px); /* [UI-84] the phone bar's back chevron: its stroke as tall as the bar's capitals (L2) */
   --row-h-phone: max(round(46px * var(--title-scale), 1px), var(--hit-min)); /* [UI-24] a row on the phone; [UI-32] never under a finger's press (R-259) */
   --indent-phone: round(16px * var(--title-scale), 1px); /* [UI-24] a level on the phone: depth 8 at the desktop's 28px would take 224px of a 390px screen (ADR 172) */
 
-  /* [UI-24] [UI-32] B-70, D79: a row's lead on the phone, so its chevron's press area (--row-pad, the gutter, half the gap: 45px)
+  /* [UI-24] [UI-32] B-70, D79: a row's lead on the phone and under a finger, so its chevron's press area (--row-pad, the gutter, half the gap: 45px)
      and its checkbox's (half the gap, the cell, the gap: 45px) are each over --hit-min, neither over the other */
   --row-gutter-phone: 28px;
   --row-box-phone: 30px;
-  --field-text-min: 16px; /* [UI-32] a field's text on the phone, at least: below it iOS zooms in when the field takes the focus */
+  --field-text-min: 16px; /* [UI-32] a field's text on the phone and under a finger, at least: below it iOS zooms in when the field takes the focus */
   --phone-max-width: 600px; /* ADR 172 decision 1: narrower than this is the phone's arrangement */
   --phone-max-height: 500px; /* …and shorter than this with a coarse pointer: a phone turned sideways */
   --pane-w: 408px; /* [UI-05] a side pane: a task's details, several tasks', a help page */

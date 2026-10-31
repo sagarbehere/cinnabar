@@ -1,5 +1,5 @@
 import { expect, test } from './support/fixtures';
-import { smallFieldText, smallTargets } from './support/phone';
+import { pastTheSides, smallFieldText, smallTargets } from './support/phone';
 
 // [UI-32] The checks each phone screen's test runs (ADR 174), on a page of their own: what they must catch, and what
 // they must let through, in the forms the app uses (buttons, links, checkboxes, a radio in its label, rows, fields).
@@ -84,4 +84,26 @@ test('@phone `scroll` brings each control into view before judging it: one scrol
   const { small, unjudged } = await smallTargets(page, { scroll: true });
   expect(small).toContain('scrolled out of reach');
   expect(unjudged).toEqual(['covered', 'hidden']);
+});
+
+test('@phone `within` that matches nothing fails, rather than judging nothing and passing (review F1 of d5c7551)', async ({ page }) => {
+  await page.setContent('<style>:root { --hit-min: 44px; }</style><aside aria-label="Views"><button style="width: 44px; height: 44px">in</button></aside>');
+  await expect(smallTargets(page, { within: '[role=complementary]' })).rejects.toThrow('nothing matches');
+  await expect(pastTheSides(page, '[role=complementary]')).rejects.toThrow('nothing matches');
+  expect(await smallTargets(page, { within: 'aside' })).toEqual({ small: [], unjudged: [] });
+});
+
+test('@phone [UI-87] the off-screen check finds a control past either side, and lets through one inside, one flush at an edge, one off the bottom and one not drawn', async ({ page }) => {
+  await page.setContent(`
+    <style>body { margin: 0; } .at { position: absolute; padding: 0; border: 0; margin: 0; width: 44px; height: 44px; }</style>
+    <div id="screen">
+      <button class="at" aria-label="past the right" style="left: calc(100vw - 20px); top: 0">r</button>
+      <button class="at" aria-label="past the left" style="left: -20px; top: 60px">l</button>
+      <button class="at" aria-label="inside" style="left: 100px; top: 0">i</button>
+      <button class="at" aria-label="flush right" style="left: calc(100vw - 44px); top: 120px">f</button>
+      <button class="at" aria-label="below the screen" style="left: 100px; top: calc(100vh + 200px)">b</button>
+      <button aria-label="not drawn" style="display: none">n</button>
+    </div>
+  `);
+  expect(await pastTheSides(page, '#screen')).toEqual(['past the right', 'past the left']);
 });

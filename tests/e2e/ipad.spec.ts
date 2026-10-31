@@ -24,7 +24,7 @@ test('[UI-32] B-78: on an iPad every control of the desktop’s arrangement is a
   await row(page, 'Send invoice').click();
   await page.keyboard.press('Space'); // its pane
   await expect(taskPane(page)).toBeVisible();
-  expect((await smallTargets(page, { within: '[aria-label="Task details"]', scroll: true })).small).toEqual([]);
+  expect(await smallTargets(page, { within: '[aria-label="Task details"]', scroll: true })).toEqual({ small: [], unjudged: [] });
 });
 
 test('[UI-66] [UI-32] B-78: on an iPad a tap on a row’s tag is the row’s, as on the phone: it selects the row, and no quick filter opens', async ({ app: page }) => {
