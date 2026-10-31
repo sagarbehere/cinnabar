@@ -173,13 +173,13 @@
   --completion-max-width: 320px;
 }
 
-/* [UI-88] The iPhone check's L1: iOS 27 hazes an iPhone's installed app's top, about 40px below the status bar, whatever
+/* [UI-88] The iPhone check's L1: iOS 27 hazes an iPhone's installed app's top below the status bar, whatever
    the page says; the app leaves that room, its own background, above every screen's bar, banner and sheet (all below
    `--safe-top`). The root marked by `markHazedTop` (`apps/app/src/arrangement.ts`); upright alone: sideways an iPhone
    shows no status bar. */
 @media (orientation: portrait) {
   [data-hazed-top] {
-    --top-haze: 40px;
+    --top-haze: 20px; /* the owner's iPhone (2026-10-31): 40px cleared the haze with room to spare; about half */
   }
 }
 

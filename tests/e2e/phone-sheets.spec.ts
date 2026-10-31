@@ -80,13 +80,13 @@ for (const size of [13, 24]) test(`@phone [UI-88] [UI-32] [UI-94] every dialog i
 // root `markHazedTop` marks: arrangement.test.ts, design.test.ts), and every screen's bar keeps below it.
 test('@phone [UI-88] the room under the top inset of an iPhone’s installed app keeps a view’s bar and a task’s out of it', async ({ app: page }) => {
   await page.evaluate(() => document.documentElement.toggleAttribute('data-hazed-top', true)); // as `markHazedTop` marks an installed app
-  await expect(page.locator('#app')).toHaveCSS('padding-top', '40px');
+  await expect(page.locator('#app')).toHaveCSS('padding-top', '20px');
   const top = async (l: Locator) => (await l.boundingBox())!.y;
-  expect(await top(page.getByRole('button', { name: 'Views', exact: true }))).toBeGreaterThanOrEqual(40);
+  expect(await top(page.getByRole('button', { name: 'Views', exact: true }))).toBeGreaterThanOrEqual(20);
   await row(page, 'Send invoice').locator('.title').tap();
   const back = page.getByRole('complementary', { name: 'Task details' }).getByRole('button', { name: 'Back' });
   await expect(back).toBeVisible();
-  expect(await top(back)).toBeGreaterThanOrEqual(40);
+  expect(await top(back)).toBeGreaterThanOrEqual(20);
 });
 
 // [UI-88] The sheet stands on the on-screen keyboard while it is up (`--keyboard-inset`, which `keyboard.ts` keeps from
