@@ -16,6 +16,9 @@ export default {
   rules: {
     ...base.rules,
     'selector-pseudo-class-no-unknown': [true, { ignorePseudoClasses: ['deep', 'global', 'slotted'] }],
+    // Ad blockers' generic rules hide elements whose class starts `ad-` or `ads-`: Add a device's QR code and note were
+    // hidden in the owner's Firefox (2026-10-31). A class names what it is in full (`add-device-…`).
+    'selector-class-pattern': ['^(?!ads?(-|$))', { message: (c) => `Class "${c}" starts like an ad's: ad blockers hide it; name it in full` }],
     'declaration-property-value-allowed-list': {
       '/^border(-(top|bottom)-(left|right))?-radius$/': [role('radius'), '0', '50%', 'inherit'],
       'font-size': [role('text'), 'inherit', '100%'],

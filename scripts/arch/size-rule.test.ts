@@ -33,3 +33,15 @@ describe('the size rule (ADR 172)', () => {
     expect(await sizeWarnings('.a { max-width: 100px; }', 'packages/ui/src/styles/reset.css')).toEqual([]);
   });
 });
+
+// Ad blockers hide `ad-…` classes (the owner's Firefox hid Add a device's QR code, 2026-10-31): what the rule catches and lets through.
+describe('the ad-blocker-safe class rule', () => {
+  const classWarnings = async (code: string) =>
+    ((await stylelint.lint({ code, configFile, codeFilename: join(REPO_ROOT, 'packages/ui/src/components/Probe.css') })).results[0]?.warnings ?? []).filter((w) => w.rule === 'selector-class-pattern');
+  it('catches a class that starts like an ad’s', async () => {
+    for (const c of ['.ad-code', '.ads-list', '.ad', '.x .ad-note']) expect((await classWarnings(`${c} { color: inherit; }`)).length, c).toBe(1);
+  });
+  it('lets through a class that only contains the letters', async () => {
+    for (const c of ['.add-device-code', '.address', '.pad-row', '.head', '.badge']) expect((await classWarnings(`${c} { color: inherit; }`)).length, c).toBe(0);
+  });
+});

@@ -58,18 +58,18 @@ const toggleLabel = computed(() => (props.page === 'words' ? 'Show the code' : '
   <DialogRoot :open="true">
     <DialogPortal>
       <DialogOverlay class="modal-overlay" />
-      <DialogContent ref="content" class="ad-dialog modal-dialog" tabindex="-1" @escape-key-down.prevent @interact-outside.prevent @open-auto-focus.prevent>
+      <DialogContent ref="content" class="add-device-dialog modal-dialog" tabindex="-1" @escape-key-down.prevent @interact-outside.prevent @open-auto-focus.prevent>
         <DialogTitle class="modal-title">{{ TITLES[page] }}</DialogTitle>
         <DialogDescription class="visually-hidden">A code holding this account’s recovery phrase and relay, for another device to join it.</DialogDescription>
 
         <DialogNote v-if="page === 'warning'" tone="warn">{{ ADD_DEVICE_WARNING }}</DialogNote>
         <template v-else>
-          <svg v-if="page === 'code'" class="ad-code" :viewBox="`0 0 ${qr.size} ${qr.size}`" role="img" aria-label="QR code with this account’s recovery phrase and relay" shape-rendering="crispEdges">
-            <rect class="ad-light" :width="qr.size" :height="qr.size" />
-            <path class="ad-dark" :d="qr.path" />
+          <svg v-if="page === 'code'" class="add-device-code" :viewBox="`0 0 ${qr.size} ${qr.size}`" role="img" aria-label="QR code with this account’s recovery phrase and relay" shape-rendering="crispEdges">
+            <rect class="add-device-light" :width="qr.size" :height="qr.size" />
+            <path class="add-device-dark" :d="qr.path" />
           </svg>
           <PhraseWords v-else :phrase="phrase" />
-          <p class="ad-note">{{ addDeviceTypeText(relay) }}</p>
+          <p class="add-device-note">{{ addDeviceTypeText(relay) }}</p>
         </template>
 
         <div class="modal-actions">
@@ -89,11 +89,11 @@ const toggleLabel = computed(() => (props.page === 'words' ? 'Show the code' : '
 </template>
 
 <style scoped>
-.ad-dialog {
+.add-device-dialog {
   --dialog-top: 12vh;
 }
 
-.ad-code {
+.add-device-code {
   display: block;
   width: 232px;
   height: 232px;
@@ -101,15 +101,15 @@ const toggleLabel = computed(() => (props.page === 'words' ? 'Show the code' : '
   border-radius: var(--radius-control);
 }
 
-.ad-light {
+.add-device-light {
   fill: var(--qr-light);
 }
 
-.ad-dark {
+.add-device-dark {
   fill: var(--qr-dark);
 }
 
-.ad-note {
+.add-device-note {
   margin: 14px 0 0;
   font-size: var(--text-note);
   line-height: 1.45;
