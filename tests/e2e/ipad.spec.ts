@@ -1,7 +1,7 @@
 // [UI-32] ADR 172's amendment (OQ-27): an iPad keeps the desktop's arrangement, and what a finger presses grows to a
 // finger's size there too: a desktop-sized window whose main pointer is a finger.
 import { expect, test } from './support/fixtures';
-import { viewEditor } from './support/landmarks';
+import { sidebar, viewEditor } from './support/landmarks';
 import { pastTheSides, smallTargets } from './support/phone';
 import { row, taskPane } from './support/rows';
 
@@ -47,5 +47,28 @@ test.describe('upright', () => {
     expect(preview!.y).toBeGreaterThan(filter!.y + filter!.height); // below, not beside
     expect(await pastTheSides(page, '[role=form]')).toEqual([]);
     expect(await smallTargets(page, { within: '[role=form]', scroll: true })).toEqual({ small: [], unjudged: [] });
+  });
+
+  test('[UI-05] W1, D90: upright a task’s pane hides the sidebar, so the list keeps 320px; it comes back as the pane closes', async ({ app: page }) => {
+    await row(page, 'Send invoice').click();
+    await page.keyboard.press('Space');
+    await expect(taskPane(page)).toBeVisible();
+    await expect(sidebar(page)).toBeHidden();
+    expect((await page.locator('main').boundingBox())!.width).toBeGreaterThanOrEqual(320);
+    await page.keyboard.press('Escape');
+    await expect(taskPane(page)).toBeHidden();
+    await expect(sidebar(page)).toBeVisible();
+  });
+});
+
+test.describe('sideways', () => {
+  test.use({ viewport: { width: 1133, height: 744 } }); // an iPad mini sideways
+
+  test('[UI-05] W1, D90: sideways the sidebar stays beside a task’s pane, the list over 320px', async ({ app: page }) => {
+    await row(page, 'Send invoice').click();
+    await page.keyboard.press('Space');
+    await expect(taskPane(page)).toBeVisible();
+    await expect(sidebar(page)).toBeVisible();
+    expect((await page.locator('main').boundingBox())!.width).toBeGreaterThanOrEqual(320);
   });
 });

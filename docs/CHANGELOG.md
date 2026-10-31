@@ -153,6 +153,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- On an iPad held upright (or any window under 976px wide), opening a task's details no longer squeezes the list to a sliver: the sidebar steps aside while the details are open and comes back when they close.
 - On the iPhone, the installed app held upright leaves room at the top below the status bar, where iOS 27 blurs the page, so the top bar ("‹ Views", "⋯") and its controls are clear of the blur. A Safari tab, an iPad and the iPhone turned sideways are unchanged.
 - Sync no longer stays green over a connection that died quietly (a Mac asleep, a network changed): the app checks with the relay when it is shown again, when the network comes back and every 5 minutes, and a check left unanswered rebuilds the connection, showing *Syncing* meanwhile. "Synced 5m ago" now counts from the relay's last answer, not its last full exchange.
 - On the phone with many tasks, the views screen no longer goes blank for a moment after a long view (All tasks), and a view or a task tapped just after opens at once: the list hidden behind it was drawing hundreds of its rows.

@@ -12,7 +12,7 @@ _Last updated: 2026-10-31, the sixty-seventh session._
 | **5 — the iPhone** | **Started 2026-10-22.** The spec pass, the shell, the sizes, sheets, Settings as screens, quick add, menus, the selection mode, swipes, the lifecycle and touch on the iPad are built (history: `git log`, `docs/archive/progress-2026-10.md`). |
 | 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D90); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D91); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
 **Done in the sixty-sixth and sixty-seventh sessions** (the iPhone check's status lines say how, each to confirm on the iPhone): L1, L2, P1, I1, I2, P2, T1; L3 with B-78 (finger sizes on every phone screen and the iPad's desktop controls, `phone-screens.spec.ts`), W2 (the editor's side column below when narrow, D88), P3 with P4 and likely P5 (`row-height.ts`: 926 → 31 ms), the sync check (ADR 185).
 

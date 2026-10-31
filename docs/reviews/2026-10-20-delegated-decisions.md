@@ -556,3 +556,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Picked:** every 5 minutes while shown, none while hidden (back online while hidden waits for shown); the *Syncing* of a check's round trip shown as it is.
 - **Why:** 5 minutes bounds a stall at about 6½ minutes on a Mac left open, for a request of a few hundred bytes; hidden, nothing is sent, so a phone in a pocket costs nothing. Hiding *Syncing* for short rounds would hide every change from another device too, and the rule is no green while a request waits.
 
+
+## D90. [UI-05] [UI-03] What gives way when the sidebar and a pane squeeze the list (the iPad check's W1)
+
+- **Question:** upright, an iPad's sidebar (248px) and a pane (408px) leave the list 88px on an iPad mini (744px) and 178px on an 11" (834px). One should give way: the sidebar hidden, or the pane over the list. At what width?
+- **Picked:** the sidebar hides while a pane is open, when the window is under the sidebar, the pane and a list of 320px (976px); it comes back as the pane closes. Measured by the window's width (a container query on the shell), not by device, so a narrow Mac window alike. Upright the list is 336px (mini) and 426px (11"); sideways both keep the sidebar (1133px: the list 477px; an 11", 1000px: 344px).
+- **Why:** the pane is what was just asked for, and the list beside it is what it is about (the row selected, the next one a key away), while the sidebar is a place to go next: the views stay a key away (`⌘1`…`⌘9`, the palette), and the pane's × or `Esc` brings them back. A pane over the list would cover the rows it is about, at 744px all but 88px of them; a new control to hide the sidebar would be a second way to do what closing the pane does. 320px is a row's title with its chips cut short, as the narrow list already draws ([UI-56], under 560px). Dropping on a sidebar view needs the pane closed first at those widths.

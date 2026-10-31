@@ -6,9 +6,9 @@ defineProps<{ phoneTop?: 'views' | 'main' | 'detail' | null }>();
 
 <template>
   <div class="shell" :class="{ phone: !!phoneTop }">
-    <div v-show="!phoneTop || phoneTop === 'views'" class="part"><slot name="sidebar" /></div>
+    <div v-show="!phoneTop || phoneTop === 'views'" class="part sidebar-part"><slot name="sidebar" /></div>
     <main v-show="!phoneTop || phoneTop === 'main'" class="main"><slot /></main>
-    <div v-show="!phoneTop || phoneTop === 'detail'" class="part"><slot name="detail" /></div>
+    <div v-show="!phoneTop || phoneTop === 'detail'" class="part detail-part"><slot name="detail" /></div>
   </div>
 </template>
 
@@ -19,6 +19,15 @@ defineProps<{ phoneTop?: 'views' | 'main' | 'detail' | null }>();
   background: var(--bg);
   color: var(--ink);
   overflow: hidden;
+  container: shell / inline-size;
+}
+
+/* [UI-05] D90 (the iPad check's W1): too narrow for the sidebar, a pane and a list 320px wide (`--sidebar-w`, `--pane-w`
+   and 320px: a container query can't read a variable), the sidebar gives way while a pane is open. */
+@container shell (width < 976px) {
+  .shell:not(.phone):has(> .detail-part > *) > .sidebar-part {
+    display: none;
+  }
 }
 
 .part {
