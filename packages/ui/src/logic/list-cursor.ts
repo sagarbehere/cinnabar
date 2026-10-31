@@ -63,17 +63,18 @@ export type ListFollow = null | {
 export function followRows(before: readonly string[], after: readonly string[], selection: readonly string[], cursor: string | null): ListFollow {
   const now = new Set(after);
   const tasksNow = new Set(after.map(taskOfKey));
-  const hadRow = (id: string) => before.some((k) => taskOfKey(k) === id);
-  const leaving = selection.filter((id) => !tasksNow.has(id) && hadRow(id));
+  const tasksBefore = new Set(before.map(taskOfKey)); // P1: sets, never a scan of the list for each task selected
+  const leaving = new Set(selection.filter((id) => !tasksNow.has(id) && tasksBefore.has(id)));
   const cursorGone = cursor !== null && !now.has(cursor) && before.includes(cursor);
-  if (!leaving.length && !cursorGone) return null;
-  const kept = selection.filter((id) => !leaving.includes(id));
-  const follow = (c: 'keep' | { to: string | null; select: boolean }) => ({ selection: kept, closeDetail: leaving.length > 0, cursor: c });
+  if (!leaving.size && !cursorGone) return null;
+  const kept = selection.filter((id) => !leaving.has(id));
+  const follow = (c: 'keep' | { to: string | null; select: boolean }) => ({ selection: kept, closeDetail: leaving.size > 0, cursor: c });
   // The cursor's task is still in the list, in another row (e.g. it moved to another date group).
   const same = cursorGone ? after.find((k) => taskOfKey(k) === taskOfKey(cursor)) : undefined;
   if (same) return follow({ to: same, select: false });
   if (!cursorGone && kept.length) return follow('keep');
-  const from = cursorGone ? cursor : (before.find((k) => taskOfKey(k) === leaving[0]) as string);
+  const [firstLeaving] = leaving; // in the selection's order
+  const from = cursorGone ? cursor : (before.find((k) => taskOfKey(k) === firstLeaving) as string);
   const next = successor(before, after, from);
   return follow({ to: next, select: next !== null && !kept.length });
 }

@@ -9,6 +9,7 @@ import { withHooks } from '../e2e/support/hooks';
 import { importFile } from '../e2e/support/import';
 import { HOST_KEYS } from '../e2e/support/platform';
 import { queueIdle } from '../e2e/support/queue';
+import { entryRow } from '../e2e/support/entry';
 import { listRowCount, row } from '../e2e/support/rows';
 import { screenTitle } from '../e2e/support/landmarks';
 import { BANNER_TEXT } from '../../packages/core/src/problems';
@@ -17,9 +18,10 @@ const onAppleSilicon = platform() === 'darwin' && arch() === 'arm64';
 /**
  * ADR 178: the budgets on an M-series Mac. [UI-36]'s 150 ms is Today's first open, the view the Node budget opens
  * (`measure.ts`); the rest are about twice what the fixes measured (B-48, ADR 179, ADR 181, ADR 183), so a regression of their kind fails. The completion's
- * was 120 ms on a click that only opened [TREE-11]'s question; a real completion measured 311–329 ms (D53, B-59).
+ * was 120 ms on a click that only opened [TREE-11]'s question; a real completion measured 311–329 ms (D53, B-59). A task
+ * added in All tasks measured 422–456 ms, 5–8 s before (the iPhone check's P1).
  */
-const BUDGET = { today: 150, anyView: 350, completeList: 350, complete: 650, start: 1_000, settled: 2_000, import: 30_000, scrollFrame: 60, scrollFilled: 250 };
+const BUDGET = { today: 150, anyView: 350, completeList: 350, complete: 650, add: 900, start: 1_000, settled: 2_000, import: 30_000, scrollFrame: 60, scrollFilled: 250 };
 const VIEWS = [['3', 'Upcoming'], ['4', 'Anytime'], ['5', 'Someday'], ['1', 'Inbox'], ['2', 'Today']] as const;
 
 test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a completion, a start', async ({ page }, info) => {
@@ -74,6 +76,20 @@ test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a complet
   });
   await expect(page.getByRole('alertdialog')).toHaveCount(0); // it completed, rather than asked
 
+  // A task added in All tasks, the largest list (the iPhone check's P1: 6–8 s on the Mac when each list change scanned the
+  // list once a row): N, a title, Enter, until the queue is idle (the write, the refresh, the new row shown).
+  await open('7');
+  await expect(screenTitle(page)).toHaveText('All tasks');
+  await queueIdle(page);
+  await page.keyboard.press('n');
+  await expect(entryRow(page)).toBeFocused();
+  await page.keyboard.type('A task added at 10,000');
+  t = performance.now();
+  await page.keyboard.press('Enter');
+  await expect(row(page, 'A task added at 10,000')).toBeVisible();
+  await queueIdle(page);
+  const addMs = performance.now() - t;
+
   // Scrolling (ADR 179's rows load only their tasks): a fast flick through Anytime, a screen a frame for 60 frames; then
   // how long until every row in view has its data (the title comes with the outline, the chips with the row).
   await open('4');
@@ -127,7 +143,7 @@ test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a complet
     startMs = await page.evaluate(() => (window as unknown as { firstRowAt?: number }).firstRowAt ?? null);
   }
 
-  const result = { browser: info.project.name, importMs, opens, scroll, completeListMs, completeMs, startMs, settledMs };
+  const result = { browser: info.project.name, importMs, opens, scroll, completeListMs, completeMs, addMs, startMs, settledMs };
   const rounded = JSON.stringify(result, (_, v: unknown) => (typeof v === 'number' ? Math.round(v) : v));
   console.log(`perf (browser): ${rounded}`);
   expect.soft(opens.Today, '[UI-36] Today’s first open').toBeLessThan(BUDGET.today);
@@ -137,6 +153,7 @@ test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a complet
   expect(completeListMs, 'the probe saw the list laid out again').not.toBeNull();
   expect.soft(completeListMs ?? Infinity, 'a completion, to the list laid out again').toBeLessThan(BUDGET.completeList);
   expect.soft(completeMs, 'a completion, to the queue idle (B-59 brings it to the bar)').toBeLessThan(BUDGET.complete);
+  expect.soft(addMs, 'a task added in All tasks, to the queue idle (P1)').toBeLessThan(BUDGET.add);
   if (!(await keepsNothing.isVisible())) { // only a browser that keeps no data has no start to time
     expect(startMs, 'the probe saw the first row').not.toBeNull();
     expect.soft(startMs ?? Infinity, 'a start, to the first row').toBeLessThan(BUDGET.start);

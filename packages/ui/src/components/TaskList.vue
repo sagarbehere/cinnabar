@@ -248,15 +248,27 @@ const entryBox = () => sheet.value?.el() ?? tree.value?.querySelector('.entry');
 /** The entry's field, in its row or the sheet (one at a time): asked for the focus, not found by its markup (review F1 of cfab4ba). */
 // A function ref, as the row is drawn in the virtual list's loop.
 const entryField = shallowRef<InstanceType<typeof EntryField> | null>(null);
-const keepEntryField = (field: unknown) => void (entryField.value = field as InstanceType<typeof EntryField> | null);
-/** Gives the entry's text the focus, wherever it is drawn. */
-const focusEntry = () => entryField.value?.focus();
+/**
+ * Whether the entry's text is still to take the focus: the row scrolled to may not be drawn yet (in a long list the
+ * virtualizer draws it a frame after the scroll), so the field takes it as it is drawn.
+ */
+let focusOwed = false;
+const keepEntryField = (field: unknown) => {
+  entryField.value = field as InstanceType<typeof EntryField> | null;
+  if (focusOwed && field) void nextTick(focusEntry); // its row is set before it is in the page
+};
+/** Gives the entry's text the focus, wherever it is drawn; owed until it is drawn. */
+function focusEntry() {
+  focusOwed = !entryField.value;
+  entryField.value?.focus();
+}
 /** Keep the entry row focused and in view as it moves (after each new task, Tab, Shift+Tab). */
 watch(
   () => (props.entry ? `${props.entry.anchorKey}|${props.entry.depth}|${props.rows.length}` : null),
   async (placed, was) => {
     if (placed === null) {
       entryText.value = '';
+      focusOwed = false;
       return;
     }
     if (was === null || was === undefined) entryText.value = props.entry?.text ?? ''; // [UI-90] opened: with the text kept, if any

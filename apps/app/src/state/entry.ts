@@ -32,7 +32,12 @@ export interface EntryDeps {
 /** [CMD-29] Where the entry row goes on a level and where it is drawn. */
 function entryPlace(d: EntryDeps) {
   const { state, listRows } = d;
-  const rowOf = (id: string | null) => (id ? listRows.value.findIndex((r) => r.kind === 'task' && r.key === d.keyFor(id)) : -1);
+  /** P1 of the iPhone check: the row's key is found once, never inside the scan (which made every list change 10,000 × 10,000). */
+  const rowOf = (id: string | null) => {
+    if (!id) return -1;
+    const key = d.keyFor(id);
+    return listRows.value.findIndex((r) => r.kind === 'task' && r.key === key);
+  };
   /** The index of the last row in a row's subtree. */
   function subtreeEnd(i: number): number {
     const row = listRows.value[i];
