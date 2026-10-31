@@ -26,7 +26,7 @@ import { hazedTop, markHazedTop, windowArrangement, windowPointer } from './arra
 import { startSyncChecks } from './sync-check';
 import { windowKeyGlyphs } from './input-mode';
 import { windowHistory } from './history';
-import { followKeyboard } from './keyboard';
+import { followKeyboard, shownRoom } from './keyboard';
 
 /** [UI-81] The service worker's new versions (`main.ts`); null in the desktop app. */
 const props = defineProps<{ updates: AppUpdates | null; life: PageLife }>();
@@ -56,6 +56,7 @@ const host = browserHost({ standalone: (navigator as { standalone?: boolean }).s
 markHazedTop(document.documentElement, hazedTop(thisPlatform, host)); // [UI-88] the iPhone check's L1
 // [UI-61] Tooltips show each control's key, from the command registry; a control runs its command here (ADR 101).
 provide(KEY_OF, (id) => store.value?.keyOf(id)); // the store's one formatter, gated (R-281)
+const { area: shownArea, measure: measureShown } = shownRoom(document.documentElement); // [UI-88] K1, B-81: a placed popover's room
 provide(KEY_GLYPHS, keyGlyphs.shown); // [UI-86] for a hint made only of keys
 provide(KEY_NOTATION, helpKeysFor(platform)); // [UI-86] Help's pages, whatever the input
 
@@ -124,7 +125,7 @@ onMounted(async () => {
     await devSeed(opened.adapter);
     const theme = await startTheme(browserThemeHost(document, window), opened.localState);
     const textSize = await startTextSize(browserTextSizeHost(document), opened.localState); // [UI-94]
-    followKeyboard(window.visualViewport, document.documentElement); // [UI-88] a sheet above the on-screen keyboard
+    followKeyboard(window.visualViewport, document.documentElement, measureShown); // [UI-88] a sheet, a popover above the on-screen keyboard
     const device = await deviceLabel(opened.localState, thisPlatform); // [DATA-09] ADR 091
     const clock = devClock();
     store.value = await createAppStore({
@@ -231,6 +232,7 @@ async function stopDrag(drop: boolean): Promise<void> {
   <!-- [UI-81] The update banner above everything, pushing it down; the shell takes the rest (it hides its overflow, so it shrinks). -->
   <div v-else-if="store" class="frame">
   <UpdateBanner v-if="store.state.update === 'waiting'" :text="UPDATE_READY" />
+  <div ref="shownArea" class="shown-area" aria-hidden="true" />
   <AppShell :phone-top="store.phoneTop.value">
     <template #sidebar>
       <Sidebar

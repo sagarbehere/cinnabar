@@ -127,6 +127,14 @@ describe('design tokens', () => {
     expect(css).toMatch(/@media \(orientation: portrait\) \{\s*\[data-hazed-top\] \{\s*--top-haze: 20px;[^}]*\}\s*\}/); // `markHazedTop`'s mark
   });
 
+  it('[UI-05] the sidebar gives way below the sidebar, a pane and a list 320px wide: the shell’s width is theirs (D90)', () => {
+    // A container query can't read a CSS variable, so the shell writes the sum; it must follow the two tokens.
+    const shell = readFileSync(new URL('../components/AppShell.vue', import.meta.url), 'utf8');
+    const widths = [...shell.matchAll(/@container shell \(width < (\d+)px\)/g)].map((m) => Number(m[1]));
+    const px = (name: string) => parseFloat(tokens.light[name] ?? 'NaN');
+    expect(widths).toEqual([px('sidebar-w') + px('pane-w') + 320]);
+  });
+
   // R-123: stylelint is the one checker of CSS (`.css` files and `.vue` style blocks); this scan reads only what it
   // can't: TypeScript modules and a component's template and script (an inline style, a colour passed as a prop).
   it('[UI-01] no raw color values outside tokens.css, where stylelint doesn’t look', () => {

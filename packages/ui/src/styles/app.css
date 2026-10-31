@@ -235,6 +235,15 @@
   border-bottom-right-radius: 0;
 }
 
+/* [UI-88] K1, B-81: what is shown, below the top inset and above the on-screen keyboard, measured for a placed popover's
+   padding (`shownPadding`, `keyboard-inset.ts`). Drawn nowhere, pressed never. */
+.shown-area {
+  position: fixed;
+  inset: calc(var(--shown-top) + var(--safe-top)) 0 var(--keyboard-inset);
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* [UI-88] The iPad check's K1: in the desktop's arrangement, while the on-screen keyboard is up (`data-keyboard`,
    `apps/app/src/keyboard.ts`), a dialog moves to the top of what is shown and keeps above the keyboard, scrolling. */
 [data-arrangement='desktop'][data-keyboard] .modal-dialog {

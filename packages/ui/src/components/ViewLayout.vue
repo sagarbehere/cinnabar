@@ -87,6 +87,11 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
   color: var(--mute);
 }
 
+/* W3's sweep: a select narrows to its column, never widened past it by its longest option (a long property's name) */
+.field select {
+  min-width: 0;
+}
+
 /* A field whose control wraps onto more lines (Sort): the label sits beside the first line. The space after it is the
    editor's as it has looked (before R-158 it came from ViewEditor's header rule, `.top`, which this class shared). */
 .field.top {

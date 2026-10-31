@@ -116,4 +116,29 @@ test.describe('sideways', () => {
     // banner, which sits over every dialog (B-83)
     expect(await smallTargets(page, { within: '[role=dialog] .dp', scroll: true })).toEqual({ small: [], unjudged: [] });
   });
+  test('[UI-88] K1, B-81: sideways, a placed popover with a field (a chip’s “+ Add”) keeps above the on-screen keyboard', async ({ app: page }) => {
+    await page.getByRole('button', { name: /^Today/ }).click();
+    await page.getByRole('button', { name: 'View options' }).click();
+    const chips = viewEditor(page).getByRole('region', { name: 'Show on each row' });
+    await chips.getByRole('radio', { name: 'Default chips' }).focus();
+    await page.keyboard.press('ArrowDown'); // chosen for this view: “+ Add” offered
+    await chips.getByRole('button', { name: '+ Add' }).click();
+    const popover = page.locator('.pk-popover');
+    await expect(popover.getByRole('combobox')).toBeFocused(); // its field focused: the keyboard comes up after
+    await page.evaluate(() => { // as iOS raises an iPad's keyboard sideways: the visual viewport shrinks, and says so
+      Object.defineProperty(window.visualViewport, 'height', { value: 344, configurable: true });
+      window.visualViewport!.dispatchEvent(new Event('resize'));
+    });
+    await expect(page.locator('html')).toHaveAttribute('data-keyboard', ''); // `keyboard.ts` heard it
+    await expect.poll(async () => { const b = (await popover.boundingBox())!; return Math.round(b.y + b.height); }).toBeLessThanOrEqual(744 - 400);
+    expect((await popover.boundingBox())!.y).toBeGreaterThanOrEqual(0);
+  });
+  test('[UI-21] [UI-87] W3’s sweep: sideways the view editor’s two columns are on the screen, every control a finger’s size', async ({ app: page }) => {
+    await page.getByRole('button', { name: /^Today/ }).click();
+    await page.keyboard.press('/');
+    const editor = viewEditor(page);
+    await editor.getByRole('tab', { name: 'Builder' }).click();
+    expect(await pastTheSides(page, '[role=form]')).toEqual([]);
+    expect(await smallTargets(page, { within: '[role=form]', scroll: true })).toEqual({ small: [], unjudged: [] });
+  });
 });

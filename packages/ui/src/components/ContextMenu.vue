@@ -4,6 +4,7 @@
 // (ADR 102). The trigger is the slot: what a right-click, or a long-press on a touch screen, opens it on.
 import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot, ContextMenuSeparator, ContextMenuTrigger, injectContextMenuRootContext } from 'reka-ui';
 import { defineComponent, onBeforeUnmount, watchEffect } from 'vue';
+import { useShownPadding } from '../logic/keyboard-inset';
 import { useMenuKeys } from '../logic/keymap';
 import { longPressAsRightClick, sendRightClick } from '../logic/long-press';
 import { NEVER_MS, windowTimers } from '../logic/timing';
@@ -28,6 +29,7 @@ const emit = defineEmits<{
   toggled: [open: boolean];
 }>();
 const menuOpened = useMenuKeys();
+const shown = useShownPadding(); // [UI-88] B-81: placed below the top inset, above the keyboard
 
 /**
  * Whether it is open, as last reported: a menu that goes while open (its trigger replaced as an item runs, its screen
@@ -75,7 +77,7 @@ const ClosedWhenEmpty = defineComponent(() => {
       <slot />
     </ContextMenuTrigger>
     <ContextMenuPortal>
-      <ContextMenuContent v-if="items.length" class="cm-menu popover" :aria-label="label" @close-auto-focus.prevent="emit('closed')">
+      <ContextMenuContent v-if="items.length" class="cm-menu popover" :aria-label="label" :collision-padding="shown()" @close-auto-focus.prevent="emit('closed')">
         <template v-for="item in items" :key="item.id">
           <ContextMenuSeparator v-if="item.separator" class="cm-separator" />
           <ContextMenuItem class="cm-item list-item" @select="emit('select', item.id)">

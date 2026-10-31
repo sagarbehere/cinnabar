@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { followShown, keyboardInset, shownBox } from './keyboard-inset';
+import { followShown, keyboardInset, shownBox, shownPadding } from './keyboard-inset';
 
 describe('the on-screen keyboard’s inset', () => {
   it('[UI-88] is what of the layout viewport lies under the visual viewport’s bottom, the visual viewport scrolled or not', () => {
@@ -53,5 +53,13 @@ describe('hearing that what is shown moved (R-286)', () => {
     followShown(null, () => moves++, { win, ignore: () => false });
     fire(win, 'resize');
     expect(moves).toBe(2);
+  });
+});
+
+describe('[UI-88] a placed popover’s room (the iPad check’s K1, B-81)', () => {
+  it('[UI-88] is its padding from the window’s edges: the shown area’s top above, the keyboard below, in whole pixels', () => {
+    const area = (top: number, bottom: number) => ({ getBoundingClientRect: () => ({ top, bottom }) as DOMRect });
+    expect(shownPadding(area(20.4, 344), { clientHeight: 744 })).toEqual({ top: 20, bottom: 400 }); // a hazed top, a keyboard
+    expect(shownPadding(area(0, 744), { clientHeight: 744 })).toEqual({ top: 0, bottom: 0 }); // neither
   });
 });

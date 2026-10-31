@@ -342,7 +342,7 @@ const hint = useKeyHint(); // [UI-61]
 
 .columns {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); /* W3's sweep: a long option never widens one past the other */
   gap: 32px;
 }
 

@@ -5,6 +5,7 @@
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
 import { computed, nextTick, ref, useId } from 'vue';
 import { useKeyGlyphs, useKeyHint } from '../logic/key-hints';
+import { useShownPadding } from '../logic/keyboard-inset';
 import { CHIP_KEYS, findPropertyByKey } from '@cinnabar/core';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
 import type { ViewEditorSession } from '../logic/view-editor';
@@ -17,6 +18,7 @@ const props = defineProps<{
   chipOptions: { key: string; name: string; byDefault: boolean }[];
 }>();
 const e = props.session;
+const shown = useShownPadding(); // [UI-88] K1: placed within what is shown, above the keyboard
 const s = e.state;
 const hint = useKeyHint(); // [UI-61]
 const glyphs = useKeyGlyphs();
@@ -106,7 +108,7 @@ useFieldKeys('field', () => root.value, bindKeys(CHIP_KEYS, {
       <PopoverRoot v-model:open="adding">
         <PopoverTrigger class="text-button add-button" :disabled="!addable.length">+ Add</PopoverTrigger>
         <PopoverPortal>
-          <PopoverContent class="popover pk-popover" align="start" :side-offset="6">
+          <PopoverContent class="popover pk-popover" align="start" :side-offset="6" :collision-padding="shown()" prioritize-position sticky="always">
             <Combobox label="Add a chip" placeholder="Find a property" :items="addable" @pick="addChip" @escape="adding = false" />
           </PopoverContent>
         </PopoverPortal>

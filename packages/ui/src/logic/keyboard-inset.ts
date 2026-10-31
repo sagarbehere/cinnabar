@@ -4,6 +4,8 @@
 // sheets' token (`apps/app/src/keyboard.ts`) and the completion list's room (`shownBox`, R-275); and one way to hear that
 // what is shown moved (`followShown`, R-286).
 
+import { inject, type InjectionKey } from 'vue';
+
 /** The visual viewport as the rule reads it. */
 export type VisualBox = { height: number; offsetTop: number };
 
@@ -49,3 +51,21 @@ export function followShown(viewport: Listened | null | undefined, onMove: () =>
     for (const [on, type, listener, capture] of heard) on.removeEventListener(type, listener, { capture });
   };
 }
+
+/** A placed popover's room from the window's edges: the top inset (and how far iOS scrolled down) above, the keyboard below. */
+export type ShownPadding = { top: number; bottom: number };
+
+/**
+ * [UI-88] The iPad check's K1, B-81: what is shown, as a placed popover's padding from the window's edges, measured from
+ * `.shown-area` (app.css: below the top inset, above the on-screen keyboard) whenever what is shown moves; a popover or
+ * menu passes it to Reka as `collision-padding`, so it keeps inside and is placed again as the keyboard comes and goes.
+ */
+export const shownPadding = (area: Pick<Element, 'getBoundingClientRect'>, layout: Pick<LayoutBox, 'clientHeight'>): ShownPadding => {
+  const r = area.getBoundingClientRect();
+  return { top: Math.max(0, Math.round(r.top)), bottom: Math.max(0, Math.round(layout.clientHeight - r.bottom)) };
+};
+
+/** The app provides what is shown; none in a story, where the window's edges are the bounds. */
+export const SHOWN_PADDING: InjectionKey<() => ShownPadding> = Symbol('shown padding');
+
+export const useShownPadding = (): (() => ShownPadding) => inject(SHOWN_PADDING, () => ({ top: 0, bottom: 0 }));
