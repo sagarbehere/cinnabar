@@ -25,6 +25,11 @@ The installed app (Home Screen), build 29455b7, with about 10,000 tasks (the lar
 
 - **T1. Toasts stay a couple of seconds too long on the phone**, where a toast is large ("in your face"); the desktop's duration suits a small toast. A phone's shorter duration is a spec change ([UI-72]): ask the owner the length, or propose one. - **Status:** open
 
+## Compared with few tasks (the owner, a Safari tab with a handful of tasks)
+
+- Adding a task, the views screen and switching views are "much, much snappier": P1, P3, P4 and P5 are the 10,000 tasks' cost.
+- **P2 still happens with few tasks** after switching views a while: the views screen highlights the view before last, then jumps. So P2 is a state-order bug (what the views screen highlights, read before the open view settles), not only speed.
+
 ## Not yet checked
 
-- The iPad (OQ-27), and whether the sluggishness remains with few tasks (the owner expects not).
+- The iPad (OQ-27).
