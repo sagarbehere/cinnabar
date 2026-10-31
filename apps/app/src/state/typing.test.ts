@@ -116,6 +116,23 @@ describe('what is typed survives the app being ended while hidden (ADR 175)', ()
       expect(again.store.state.entry).toMatchObject({ parent: null, place: 'last', text: 'Buy milk' });
     });
 
+    it('[UI-90] the task it followed gone from the view, its parent still shown: at the end of that parent’s tasks', async () => {
+      let parent = '';
+      const { again } = await hiddenThenAgain(async (t) => {
+        parent = t.ids[0]!;
+        const child = await t.core.task({ title: 'Pack bags', parentId: parent, inbox: true });
+        await inAnytime(t);
+        await t.store.rowsInView([parent, child]); // as the list does for the rows it draws
+        t.store.select(child, 'replace');
+        await t.store.idle();
+        await t.store.run('task.newBelow');
+        expect(t.store.state.entry).toMatchObject({ parent, place: { after: child } });
+        t.ids.push(child);
+        return shareTyped('entry', () => 'Book hotel');
+      }, outOfAnytime(2), ['Plan trip', 'Book train']);
+      expect(again.store.state.entry).toMatchObject({ parent, place: 'last', text: 'Book hotel' });
+    });
+
     it('[UI-90] its parent gone from the view: at the end of the list, so its task goes where its row is drawn', async () => {
       const { again } = await hiddenThenAgain(async (t) => {
         await inAnytime(t);

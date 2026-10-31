@@ -197,8 +197,13 @@ export function createEntry(d: EntryDeps) {
     await Promise.all([opened, d.loadTags()]); // [CMD-43] the existing tags, for completing `#`
   }
 
-  /** [UI-90] D85: reopens the entry where it was kept, under `parent` at `place` as the view places it, with the title typed (`text`), its parent open. */
-  async function reopenEntry(parent: string | null, place: EntryPlace, text: string) {
+  /**
+   * [UI-90] D85: reopens the entry where it was kept, under `parent` at `place` as the view places it, with the title
+   * typed (`text`), its parent open. Kept after a task that is drawn, under that task's parent as it is now (another
+   * device may have moved it), as Enter below a task reads it ([CMD-22]).
+   */
+  async function reopenEntry(kept: string | null, place: EntryPlace, text: string) {
+    const parent = typeof place === 'object' && state.rows.has(place.after) ? parentOf(place.after) : kept;
     const opened = parent ? d.setExpanded(parent, true) : undefined;
     state.entry = { parent, place: placeFor(parent, place), fallback: null, text };
     await Promise.all([opened, d.loadTags()]);
