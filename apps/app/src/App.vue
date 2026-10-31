@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
   AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, FatalMessage, WorkingDialog, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, helpKeysFor, KEY_GLYPHS, KEY_NOTATION, KEY_OF, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, SelectionBar, ShortcutsHelp, Sidebar, FloatingAdd, SyncDialog, TaskList, TextSizePanel, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
-  bindKeys, browserCamera, windowPainted, windowTimers, browserTextSizeHost, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, holdScope, holdWhileShown, inTaskList, isTextField, keepsKeys, KEY_SCOPES, keyString, provideToastHost, registryKeys, RUN_COMMAND, startTextSize, startTheme, typedCharacter, TYPE_AHEAD_WAIT_MS,
+  bindKeys, browserCamera, windowPainted, windowTimers, browserTextSizeHost, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, holdScope, holdWhileShown, inTaskList, isTextField, keepsKeys, KEY_SCOPES, keyString, provideToastHost, registryKeys, RUN_COMMAND, P2_PROBE_MS, startTextSize, startTheme, typedCharacter, TYPE_AHEAD_WAIT_MS,
 } from '@cinnabar/ui';
 import { BANNER_TEXT, busyShown, deviceLabel, DRAG_KEYS, FATAL_RELOADS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, keyPlatform, platformName, REMOVE_SYNC_QUESTION, selectedTasksText, UPDATE_READY } from '@cinnabar/core';
 import { FAULT_LOG } from './fault-log';
@@ -133,7 +133,7 @@ onMounted(async () => {
       updates: props.updates, // [UI-81]
       keeping: isTauri || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions, host), // [UI-40] ADR 148, ADR 168
       storage: opened.adapter, localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, textSize, download, onFault,
-      textFocused: () => isTextField(document.activeElement), keyGlyphs: keyGlyphs.shown, typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), arrangement: windowArrangement(window, document.documentElement), history: windowHistory(window), painted: windowPainted(window, props.life.shown, windowTimers), timings: devTimings(), watchDay: (newDay) => watchToday(clock, newDay, props.life.onShown), windows: { id: props.life.window, open: props.life.openWindows, oneAtATime: props.life.oneAtATime }, exposeQueue: exposeQueueHold,
+      textFocused: () => isTextField(document.activeElement), keyGlyphs: keyGlyphs.shown, typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), arrangement: windowArrangement(window, document.documentElement), history: windowHistory(window), painted: () => windowPainted(window, props.life.shown, windowTimers)().then(() => new Promise<void>((done) => windowTimers.set(done, P2_PROBE_MS))) /* TEMPORARY: the P2 diagnostic */, timings: devTimings(), watchDay: (newDay) => watchToday(clock, newDay, props.life.onShown), windows: { id: props.life.window, open: props.life.openWindows, oneAtATime: props.life.oneAtATime }, exposeQueue: exposeQueueHold,
     });
     await opened.keep(); // ADR 083: the account is set up (seeded if new), so this device keeps it
     exposeStore(store.value);
