@@ -14,7 +14,7 @@ This review covers cec67ef..93ecc50, 27 commits. They are: the fixes for R-287โ€
   - When it matters: a window that lets go for another window's erase (`apps/app/src/storage.ts:115-119`, `followErase`) keeps its store running until the news comes. So does the erasing window, between `letGoAndDelete` and the reload. Meanwhile the closed database's listener keeps writing `state.sync.status` from the shared `syncState`.
 - **Canonical:** `openEvolu` owns every listener a database puts on the window's stores, as F3 made it for three. `watchSyncStatus`'s subscriptions go into `stops`, so `dispose` ends them and its doc comment holds. The app's caller doesn't need to keep the stop. The second-best fix, `createSyncStatus` keeping and calling the stop, would need a store-teardown path the app has nowhere else.
 - **Guard:** the tests F3 added for the other three (`faults.test.ts`, `adapter.test.ts`) have a sibling in `open.test.ts` or beside `watchSyncStatus`: after `dispose`, a change to the shared sync store reaches no listener.
-- **Status:** open
+- **Status:** done (`openEvolu`'s `stops` hold `watchSyncStatus`'s subscriptions; `open.test.ts`)
 
 #### R-297 `command-id-list` is back to four reasoned exceptions after B-36, one new in this range, and "a surface's commands to show" is still written three ways
 - **Severity:** debt (ยง7: "three exceptions to one rule mean the rule should change". B-36 was opened for exactly this at five, and closed with the count still over three).

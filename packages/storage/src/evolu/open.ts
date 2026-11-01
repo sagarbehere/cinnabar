@@ -42,7 +42,11 @@ export interface OpenedEvolu extends EvoluStorage {
   watchSyncStatus: (listener: (status: SyncStatus) => void) => () => void;
   /** ADR 176: the database's name, which names its files (`deleteDatabaseFiles`): Evolu's, per account. */
   databaseName: string;
-  /** Closes the database and the run behind it, and stops hearing the window's shared stores (a test that opens one closes it). */
+  /**
+   * Closes the database and the run behind it, and stops hearing the window's shared stores (a test that opens one
+   * closes it). From its start `syncThrough`, `checkSync` and `watchSyncStatus` do nothing: the window's timers and its
+   * sync state outlive the database (R-296, R-305).
+   */
   dispose: () => Promise<void>;
 }
 
@@ -60,8 +64,10 @@ export async function openEvolu(run: Evolu.DisposableRun<EvoluDeps>, o: OpenEvol
     ? Evolu.mnemonicToOwnerSecret(Evolu.Mnemonic.orThrow(o.mnemonic))
     : Evolu.createOwnerSecret({ randomBytes: Evolu.createRandomBytes() });
   const appOwner = Evolu.createAppOwner(secret);
-  // The window's stores, shared by every database it opens (`openEvoluWeb`): each listener here stops when this one closes.
+  // The window's stores, shared by every database it opens (`openEvoluWeb`): each listener here stops when this one
+  // closes, and from then on what the window asks of it does nothing (R-296, R-305).
   const stops = o.faults ? [forwardFaults(run.deps.evoluError, o.faults.onFault, o.faults.onError)] : [];
+  let closing = false;
   const evolu = await run.ok(
     createEvolu(EVOLU_SCHEMA, {
       appName: Evolu.AppName.orThrow(o.appName),
@@ -80,16 +86,20 @@ export async function openEvolu(run: Evolu.DisposableRun<EvoluDeps>, o: OpenEvol
     mnemonic: appOwner.mnemonic,
     accountId: appOwner.id,
     databaseName: evolu.name,
-    syncThrough: (relay) => evolu.useOwner(appOwner, [evoluTransport(relay, appOwner.id)]),
-    checkSync: () => evolu.requestSync(appOwner.id),
+    syncThrough: (relay) => (closing ? () => undefined : evolu.useOwner(appOwner, [evoluTransport(relay, appOwner.id)])),
+    checkSync: () => void (closing || evolu.requestSync(appOwner.id)),
     watchSyncStatus: (listener) => {
+      if (closing) return () => undefined;
       const { syncState } = run.deps;
       const report = () => listener(readSyncStatus(syncState.get(), evolu.name, appOwner.id));
       report();
-      return syncState.subscribe(report);
+      const stop = syncState.subscribe(report);
+      stops.push(stop);
+      return stop;
     },
     lastingStorage: (await evolu.devicePersistence) !== 'NotPersisted', // `Unknown` is kept, though a browser may clear it later
     dispose: async () => {
+      closing = true;
       for (const stop of stops) stop();
       await evolu[Symbol.asyncDispose]();
       await run[Symbol.asyncDispose]();

@@ -68,7 +68,7 @@ ADR 175's "Where this lives" still names the store's `hidden()`/`shown()` and `d
   - The checks go on regardless. `startSyncChecks` (`apps/app/src/sync-check.ts:7-28`, wired at `App.vue:143`) runs every `SYNC_CHECK_MS`, on shown and on online. Until the reload, each one reaches `evolu.requestSync` (`packages/storage/src/evolu/open.ts:84`), which pushes onto a disposed instance's batch (`@evolu/common`'s `Evolu.js:694-700`).
 - **Canonical:** `openEvolu` owns everything its database offers the window, as R-296 says of the listeners. `checkSync` does nothing once `dispose` has begun: one flag beside `stops`, read by `checkSync`, `syncThrough` and `watchSyncStatus`. Fix it together with R-296. The app's `syncConnection` then needs no knowledge of disposal.
 - **Guard:** a test in `open.test.ts` beside R-296's: after `dispose`, `checkSync` sends nothing and throws nothing.
-- **Status:** open
+- **Status:** done (one `closing` flag: `checkSync`, `syncThrough` and `watchSyncStatus` do nothing from `dispose`'s start; `open.test.ts`)
 
 #### R-306 "Every N while shown, and when shown again" is scheduled twice: `watchForNewVersions` and the new `startSyncChecks`
 - **Severity:** minor (priority 3: one job, two hand-rolled timers with their own restart rules).

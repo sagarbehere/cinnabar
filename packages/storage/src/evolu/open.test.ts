@@ -1,8 +1,10 @@
 import { tmpdir } from 'node:os';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { testDir } from '../../../../tests/setup/test-dir';
-import { openEvoluNode } from './node';
-import { isRecoveryPhrase } from './open';
+import { createRun } from '@evolu/common';
+import type { SyncStatus } from '../adapter';
+import { createNodeEvoluDeps, openEvoluNode } from './node';
+import { isRecoveryPhrase, openEvolu } from './open';
 
 describe('opening Evolu', () => {
   it('[UI-73] says whether the data lasts once the database closes: not in memory, yes in a file', async () => {
@@ -29,5 +31,30 @@ describe('opening Evolu', () => {
     expect(isRecoveryPhrase(zeros.join(' '))).toBe(false);
     expect(isRecoveryPhrase([...zeros, 'abandon'].join(' '))).toBe(false); // the checksum
     expect(isRecoveryPhrase([...zeros, 'art'].join(' ').toUpperCase())).toBe(false); // core's `normalizePhrase` makes the kept form
+  });
+
+  it('[SYNC-24] [UI-76] a database closed hears no more of the window’s sync state, and what the window asks of it does nothing (R-296, R-305)', async () => {
+    const deps = createNodeEvoluDeps(tmpdir(), { isolated: true }); // a window's (`openEvoluWeb`): it outlives the database
+    onTestFinished(() => deps[Symbol.dispose]());
+    const live = new Set<() => void>(); // the listeners on the window's sync state
+    const syncState: typeof deps.syncState = {
+      ...deps.syncState,
+      subscribe: (listener) => {
+        live.add(listener);
+        const stop = deps.syncState.subscribe(listener);
+        return () => (live.delete(listener), stop());
+      },
+    };
+    const opened = await openEvolu(createRun({ ...deps, syncState }), { appName: 'closed-window', memoryOnly: true, faults: { onFault: () => undefined, onError: () => undefined } });
+    const statuses: SyncStatus[] = [];
+    opened.watchSyncStatus((status) => statuses.push(status)); // as the app's sync status does, never stopping it
+    expect([live.size, statuses.length]).toEqual([3, 1]); // the refusals forwarded, the adapter’s, the status
+
+    await opened.dispose();
+    expect(live.size).toBe(0);
+    opened.checkSync(); // the window's sync checks, on its timer, until the reload
+    opened.syncThrough('ws://127.0.0.1:9')();
+    opened.watchSyncStatus((status) => statuses.push(status));
+    expect([live.size, statuses.length]).toEqual([0, 1]);
   });
 });

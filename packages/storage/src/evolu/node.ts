@@ -63,9 +63,10 @@ let sharedDir: string | null = null;
 /**
  * In-process Evolu platform for Node 24 (navigator.locks, WebSocket, BroadcastChannel built in).
  * Every instance in the process shares one shared worker, as browser tabs do, unless `isolated`: then
- * it gets its own, so it behaves as another device (the sync tests' replicas, ADR 049).
+ * it gets its own, so it behaves as another device (the sync tests' replicas, ADR 049). Exported for a test that opens
+ * databases through one set of deps that outlives them, as a window's does (`openEvoluWeb`).
  */
-function createNodeEvoluDeps(dir: string, o: { isolated?: boolean; failWrites?: () => boolean; reportDefect?: (defect: unknown) => void } = {}): EvoluDeps {
+export function createNodeEvoluDeps(dir: string, o: { isolated?: boolean; failWrites?: () => boolean; reportDefect?: (defect: unknown) => void } = {}): EvoluDeps {
   // An isolated instance names its locks and broadcast channels apart, or the instances in this
   // process would find each other (Evolu: OtherBuildRunningError).
   const space = o.isolated ? `isolated-${Evolu.createId({ randomBytes: Evolu.createRandomBytes() })}:` : '';
