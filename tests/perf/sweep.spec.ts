@@ -102,8 +102,16 @@ async function sweepOne(page: Page, id: BareCommandId): Promise<{ command: numbe
 /** The palette's Undo and Redo: timed after each command that offers them, not on whatever the history holds. */
 const TIMED_WITH_EACH = new Set<string>(['edit.undo', 'edit.redo']);
 
-/** Where the palette is opened: a task selected, none, a quick filter applied, the Trash with a deleted task selected, the phone's selecting. */
-const CONTEXTS: { on: string; only?: 'phone'; setUp: (page: Page) => Promise<void> }[] = [
+/** How many deleted tasks the large Trash holds before its commands are timed (B-85). */
+const LARGE_TRASH = 1_000;
+
+/**
+ * Where the palette is opened: a task selected, none, a quick filter applied, the Trash with a deleted task selected, the
+ * phone's selecting; then, at scale (B-85), every task selected and a Trash of thousands. A context with `again` times
+ * once more the commands it offers that the context `again` names offered too and *nothing selected* didn't: those
+ * that act on what is selected, derived from what the palette offers rather than listed.
+ */
+const CONTEXTS: { on: string; only?: 'phone'; again?: string; setUp: (page: Page) => Promise<void> }[] = [
   { on: 'a task', setUp: (page) => toAllTasks(page, true) },
   { on: 'nothing selected', setUp: (page) => toAllTasks(page, false) },
   {
@@ -141,6 +149,34 @@ const CONTEXTS: { on: string; only?: 'phone'; setUp: (page: Page) => Promise<voi
         h.__cinnabar.trashActions.select(first);
         await h.__cinnabar.idle();
       });
+    },
+  },
+  {
+    on: 'every task selected', again: 'a task', // B-85: Select all in All tasks, then what acts on a selection
+    setUp: async (page) => {
+      await toAllTasks(page, false);
+      await withHooks(page, async (h) => {
+        await h.__cinnabar.run('selection.all');
+        await h.__cinnabar.idle();
+      });
+    },
+  },
+  {
+    on: `a Trash of ${LARGE_TRASH}+ tasks, a deleted task selected`, again: 'the Trash, a deleted task selected', // B-85: Empty trash, Restore at scale; last, as it deletes every task
+    setUp: async (page) => {
+      await toAllTasks(page, false);
+      await withHooks(page, async (h, least) => {
+        if (h.__cinnabar.state.trash.items.length < least) {
+          await h.__cinnabar.run('selection.all');
+          await h.__cinnabar.run('task.delete');
+        }
+        await h.__cinnabar.run('trash.open');
+        await h.__cinnabar.idle();
+        const first = h.__cinnabar.state.trash.items[0]?.id;
+        if (!first) throw new Error('the Trash is empty after every task was deleted');
+        h.__cinnabar.trashActions.select(first);
+        await h.__cinnabar.idle();
+      }, LARGE_TRASH);
     },
   },
 ];
@@ -185,10 +221,14 @@ test('ADR 186: every palette command at 10,000 tasks, Chromium 4 times slower: n
 
   const done = new Set<string>(TIMED_WITH_EACH);
   const arrangement = test.info().project.name === 'sweep-phone' ? 'phone' : 'desktop';
+  const offeredOn = new Map<string, Set<string>>();
   for (const context of CONTEXTS.filter((c) => !c.only || c.only === arrangement)) {
     await context.setUp(page);
-    for (const c of await offered(page)) {
-      if (done.has(c.id)) continue;
+    const here = await offered(page);
+    offeredOn.set(context.on, new Set(here.map((c) => c.id)));
+    const again = (id: string) => !!context.again && !!offeredOn.get(context.again)?.has(id) && !offeredOn.get('nothing selected')?.has(id) && !TIMED_WITH_EACH.has(id);
+    for (const c of here) {
+      if (done.has(c.id) && !again(c.id)) continue;
       done.add(c.id);
       running = c.id;
       await context.setUp(page);
