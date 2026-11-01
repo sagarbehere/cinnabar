@@ -18,10 +18,11 @@ _Last updated: 2026-11-01, the seventy-first session._
 
 ## Next
 
-1. **B-86, then B-87** (`docs/backlog.md`): the Trash's jobs at 117–405 queries, growing with it (find the per-item read; a test with hundreds in the Trash); *Move to…* 671 ms in the phone's arrangement. Then `npm run perf:sweep` again, alone: it should pass both arrangements (the desktop's longest was 204 ms, *Delete task*'s undo, on the line).
-2. **The mid-Phase 5 whole-repo review** (`docs/reviews/prompt.md`, as at an exit; the owner, 2026-10-26), then its findings; it closes R-204–R-211's done status lines. The scoped review is due too (its line in `test:report`): the whole-repo review covers it.
-3. **The 8-worker measurement** when the Mac is quiet (load was 27 most of this session).
-4. **B-85** (operations over a large selection read per task): measure with a select-all sweep context first.
+1. **W1 again (the owner, 2026-11-01, in conversation):** on the 13" iPad Pro upright (1032 points) the sidebar stays beside a task's pane and the list is 376 points, squeezed: D90's cutoff (976px) is too low. The owner's decision: the sidebar gives way upright on every iPad, and sideways it stays; the same by window width on the desktop (a narrow Mac window alike). Cutoff to about 1100px (the list at least ~440; an 11" sideways, 1194, keeps the sidebar): [UI-05], D90, `AppShell.vue`, an e2e test at 1032 and 1376 wide.
+2. **B-86, then B-87** (`docs/backlog.md`): the Trash's jobs at 117–405 queries, growing with it (find the per-item read; a test with hundreds in the Trash); *Move to…* 671 ms in the phone's arrangement. Then `npm run perf:sweep` again, alone: it should pass both arrangements (the desktop's longest was 204 ms, *Delete task*'s undo, on the line).
+3. **The mid-Phase 5 whole-repo review** (`docs/reviews/prompt.md`, as at an exit; the owner, 2026-10-26), then its findings; it closes R-204–R-211's done status lines. The scoped review is due too (its line in `test:report`): the whole-repo review covers it.
+4. **The 8-worker measurement** when the Mac is quiet (load was 27 most of this session).
+5. **B-85** (operations over a large selection read per task): measure with a select-all sweep context first.
 - **Proposed, waiting:** a pasted join code splits into phrase and relay ([UI-23]).
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
@@ -31,7 +32,7 @@ _Last updated: 2026-11-01, the seventy-first session._
 - **Deployed by the owner (2026-11-01):** the relay and the web app on Evolu 8.24.1.
 - **Then the owner's week** (Phase 5's exit): on the iPhone, erase the example tasks and join the real account; the Mac app rebuilt on 8.24.1. The README's idle check (two devices idle 10 minutes, then an edit on each) once all run 8.24.1.
 - **The storage-pressure check's (2)** (`docs/phases.md`): on the iPhone with sync on, one edit online and one in airplane mode, the app deleted and added again, *Join*: all back but the airplane-mode edit. (1) and (3) are done.
-- **The iPhone:** F1 and the slider (I3) confirmed (2026-11-01); left: the iPad (Safari): K1, W1, W2, W3 and the finger sizes; auto-protect ([UI-40]) (`docs/reviews/2026-10-31-iphone-check.md`).
+- **The iPhone:** F1 and the slider (I3) confirmed (2026-11-01); left: the iPad (Safari): K1 and W2 confirmed (2026-11-01), W1 to redo (Next 1), W3 and the finger sizes; auto-protect ([UI-40]) (`docs/reviews/2026-10-31-iphone-check.md`).
 
 ## Also due
 
