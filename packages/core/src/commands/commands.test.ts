@@ -693,8 +693,14 @@ describe('task commands', () => {
     await t.task({ title: 'x’s subtask', parentId: x }); // [TREE-03] its own subtree: not a place to move it (R-178)
     // Made as the app makes a view (pattern G): an id the stand-in accepted wasn't one Evolu would.
     const deadlines = await runOp(t, createView, { pinned: true, name: 'Deadlines ≤ 7 days', filter: { field: 'deadline', op: 'within', value: { rel: { nextDays: 7 } } } as Filter });
+    const done = await t.task({ title: 'Done already' });
+    await run('task.toggleComplete', undefined, { selection: [done] });
+    const deleted = await t.task({ title: 'Deleted' });
+    await run('task.delete', undefined, { selection: [deleted] });
+    const later = await t.task({ title: 'Another' }); // after Project in the list: listed after it, whatever the titles
     const targets = await moveToTargets({ ...ctx, selection: [x] });
-    expect(targets.tasks.map((r) => r.title)).toEqual(['Project']);
+    expect(targets.tasks.map((r) => r.title)).toEqual(['Project', 'Another']); // open, live, outside x's branch, in the list's order
+    expect(targets.tasks.map((r) => r.id)).toEqual([project, later]);
     expect(targets.views.map((v) => v.name)).not.toContain('Deadlines ≤ 7 days');
     expect(targets.views.map((v) => v.name)).toContain('Today');
     await run('task.moveTo', { task: project }, { selection: [x] });

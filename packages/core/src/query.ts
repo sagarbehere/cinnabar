@@ -350,6 +350,15 @@ export const paletteTasks = async (ctx: CoreContext): Promise<{ id: string; titl
   (await ctx.storage.query<{ id: string; title: SqlValue }>({ sql: `SELECT id, title FROM task WHERE ${taskIs('live')} ORDER BY title`, params: [] }))
     .map((r) => ({ id: r.id, title: storedTitle(r.title) }));
 
+/**
+ * [CMD-11] Move to…'s tasks: every open task, by id and title, in the outline's order (`order_key`, id). Its two columns
+ * alone, not decoded rows: at 10,000 tasks, 3 ms against `queryTasks`' 310 ms (in Node; 565–740 ms of the main thread in
+ * Chromium 4 times slower, ADR 186's sweep).
+ */
+export const openTaskTitles = async (ctx: CoreContext): Promise<{ id: string; title: string }[]> =>
+  (await ctx.storage.query<{ id: string; title: SqlValue }>({ sql: `SELECT id, title FROM task WHERE ${taskIs('live')} AND ${statusIs('open')} ORDER BY order_key, id`, params: [] }))
+    .map((r) => ({ id: r.id, title: storedTitle(r.title) }));
+
 /** The structure of one task: enough to lay out a view without loading full rows. */
 export interface OutlineRow {
   id: string;
