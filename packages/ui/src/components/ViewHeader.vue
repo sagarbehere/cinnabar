@@ -41,12 +41,15 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
     <BarMore v-else-if="menu" label="View actions" :items="menu" :open="menuOpen" @toggled="(o) => emit('menu', o)" @command="(id) => emit('command', id)" />
   </div>
   <ScreenHeader :title="title" :icon="icon" :tone="tone" :filled="filled">
+    <!-- [UI-96] ADR 187: beside the title, so the actions' width, and where they wrap, stay as they were -->
+    <template #beside-title>
+      <CommandButton v-if="newTask" v-slot="{ label }" command="task.new" class="new-task bare-button press-box"><Icon name="plus" :size="15" />{{ label }}</CommandButton>
+    </template>
     <template #subtitle>
       {{ subtitle }}<template v-if="(selected ?? 0) > 1 && !selecting"> · <CommandButton command="detail.open" label="Open details" class="text-button selected">{{ selected }} selected</CommandButton></template>
     </template>
     <!-- When the list is narrow, these wrap onto their own line under the title ([UI-04]). -->
     <template #actions>
-      <CommandButton v-if="newTask" v-slot="{ label }" command="task.new" class="new-task bare-button press-box"><Icon name="plus" :size="15" />{{ label }}</CommandButton>
       <FilterPill :summary="filterSummary" />
       <template v-if="!(back && menu)">
         <CommandButton command="view.quickFilter" icon class="options bare-button press-box" :class="{ on: quickOn }" :aria-pressed="quickOn ? 'true' : 'false'">
