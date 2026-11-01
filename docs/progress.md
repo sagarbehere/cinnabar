@@ -14,7 +14,7 @@ _Last updated: 2026-11-01, the seventy-first session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D93); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the seventy-first session:** ADR 186 built whole (D92): the per-job ceilings (75 queries, 90 rows; measured over the suite, `job-ceilings.ts`) and `npm run perf:sweep` (every palette command at 10,000 tasks, Chromium 4× slower, both arrangements, its undo and redo too; coverage checked against the registry), due with each scoped review. Its first findings: Move to… read every task decoded (565–740 ms, fixed), its branches walked per task (fixed); the Trash's reads growing with it (B-86) and Move to… on the phone (B-87) open. The storage-pressure check's (3) automated (a real quota refusal in Chromium). The [UI-17] pause tests 9.5 s, from 12–13. B-84: a sync test's relay 400, once, under load. The full run of 014ac68 failed only on the sweep's four floating promises (type-aware lint) and one FLAKY (the device name read before its write was kept), both fixed in the next commit with their own checks (the full `arch:check`; the test 5 of 5).
+**Done in the seventy-first session:** ADR 186 built whole (D92): the per-job ceilings (75 queries, 90 rows; measured over the suite, `job-ceilings.ts`) and `npm run perf:sweep` (every palette command at 10,000 tasks, Chromium 4× slower, both arrangements, its undo and redo too; coverage checked against the registry), due with each scoped review. Its first findings: Move to… read every task decoded (565–740 ms, fixed), its branches walked per task (fixed); the Trash's reads growing with it (B-86) and Move to… on the phone (B-87) open. The storage-pressure check's (3) automated (a real quota refusal in Chromium). The [UI-17] pause tests 9.5 s, from 12–13. B-84: a sync test's relay 400, once, under load. The full run of 014ac68 failed only on four floating promises and one FLAKY, both fixed in 8c926a2 with their own checks.
 
 ## Next
 
@@ -23,7 +23,7 @@ _Last updated: 2026-11-01, the seventy-first session._
 3. **The mid-Phase 5 whole-repo review** (`docs/reviews/prompt.md`, as at an exit; the owner, 2026-10-26), then its findings; it closes R-204–R-211's done status lines. The scoped review is due too (its line in `test:report`): the whole-repo review covers it.
 4. **The 8-worker measurement** when the Mac is quiet (load was 27 most of this session).
 5. **B-85** (operations over a large selection read per task): measure with a select-all sweep context first.
-- **Proposed, waiting:** a pasted join code splits into phrase and relay ([UI-23]).
+- **Proposed, waiting:** a pasted join code splits into phrase and relay ([UI-23]); ADR 187 (the + on touch, *New task* in the header, a new task shown once made).
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
 
