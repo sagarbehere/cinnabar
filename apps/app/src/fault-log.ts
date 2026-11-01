@@ -5,3 +5,5 @@
 export const FAULT_LOG = 'storage fault';
 export const ERROR_LOG = 'storage or sync error';
 export const DEV_HOOK_FAULT = 'raised by the dev hook';
+/** ADR 186 decision 2: how a dev build writes a queued job over its ceilings (`jobCeilings`, `dev.ts`); the fixture fails the test on it. */
+export const CEILING_LOG = 'a job over its ceilings';

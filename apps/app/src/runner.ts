@@ -30,14 +30,17 @@ export interface Runner {
   enqueueOrThrow: <T>(job: () => T | Promise<T>, name: string) => Promise<T>;
 }
 
+/** ADR 186 decision 2 (dev builds only, `jobCeilings` in `dev.ts`): runs each job in its turn, `name` its report's. */
+export type AroundJob = <T>(name: string, job: () => Promise<T>) => Promise<T>;
+
 /**
  * ADR 053, ADR 177: one job at a time. A job is never released, however long it takes: the next starts only once
  * it has settled, and its slowness is `busy`'s to show, never a fault.
  */
-export function createRunner(o: { report: (error: unknown, job: string) => void; busy: BusyClock }): Runner {
+export function createRunner(o: { report: (error: unknown, job: string) => void; busy: BusyClock; around?: AroundJob }): Runner {
   let tail: Promise<unknown> = Promise.resolve();
   /** `job` in the queue's order, timed from its turn; a failure is `failed`'s, inside the job's turn. */
-  function inTurn<T, F>(job: () => T | Promise<T>, failed: (error: unknown) => F): Promise<T | F> {
+  function inTurn<T, F>(job: () => T | Promise<T>, name: string, failed: (error: unknown) => F): Promise<T | F> {
     const run = async (): Promise<T | F> => {
       let shown = false;
       const show = (state: BusyState) => {
@@ -46,7 +49,7 @@ export function createRunner(o: { report: (error: unknown, job: string) => void;
       };
       const timers = [setTimeout(() => show('working'), o.busy.afterMs), setTimeout(() => show('long'), o.busy.longMs)];
       try {
-        return await job();
+        return await (o.around ? o.around(name, async () => job()) : job());
       } catch (error) {
         return failed(error);
       } finally {
@@ -63,11 +66,11 @@ export function createRunner(o: { report: (error: unknown, job: string) => void;
     post(job, name) {
       tail = runner.enqueue(job, name); // the chain holds it: nothing floats, and it never rejects
     },
-    enqueue: (job, name = 'a change') => inTurn(job, (error) => {
+    enqueue: (job, name = 'a change') => inTurn(job, name, (error) => {
       o.report(error, name);
       return undefined;
     }),
-    enqueueOrThrow: (job) => inTurn(job, (error): never => {
+    enqueueOrThrow: (job, name) => inTurn(job, name, (error): never => {
       throw error;
     }),
   };

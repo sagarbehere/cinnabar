@@ -1,6 +1,6 @@
 // The end-to-end test fixture and how a test opens the app (ADR 058: every spec loads this module).
 import { expect, test as playwright, type Page } from '@playwright/test';
-import { DEV_HOOK_FAULT, ERROR_LOG, FAULT_LOG } from '../../../apps/app/src/fault-log';
+import { CEILING_LOG, DEV_HOOK_FAULT, ERROR_LOG, FAULT_LOG } from '../../../apps/app/src/fault-log';
 import { FIXTURE_TODAY } from '../../../packages/filter/src/testing';
 import { queueIdle } from './queue';
 import { newWorkerCoverage, recordTest, recording, recordWorker, type WorkerCoverage } from '../../../scripts/test-impact/record';
@@ -8,6 +8,7 @@ import { newWorkerCoverage, recordTest, recording, recordWorker, type WorkerCove
 /**
  * [UI-73] A storage fault the app reports (a queued job that never finished, a write that failed), or any other error
  * storage reports (a sync's, another window's: no banner, ADR 052), fails the test, unless the dev hook raised it on purpose: a test that passes while the banner shows hid a hung refresh once.
+ * ADR 186 decision 2: so does a queued job over its ceilings (`job-ceilings.ts`), as a fault: a scan or a query per task, or rows drawn for a whole list.
  * [SYNC-22] So does anything the Content-Security-Policy refused: the browsers word it differently, but both name it.
  * Watches from now; the function returned fails the test on what it saw. Every page's fixture runs it; a page a
  * test opens itself (the chaos test's second browser) runs it too.
@@ -15,13 +16,16 @@ import { newWorkerCoverage, recordTest, recording, recordWorker, type WorkerCove
 export function watchForFaults(page: Page): () => void {
   const faults: string[] = [];
   const refused: string[] = [];
+  const over: string[] = [];
   page.on('console', (m) => {
+    if (m.type() === 'error' && m.text().startsWith(CEILING_LOG)) over.push(m.text());
     if (m.type() === 'error' && [FAULT_LOG, ERROR_LOG].some((log) => m.text().startsWith(log)) && !m.text().includes(DEV_HOOK_FAULT)) faults.push(m.text());
     if (m.text().includes('Content Security Policy')) refused.push(m.text());
   });
   return () => {
     expect(faults, 'the app reported a storage fault (the [UI-73] banner) or a storage or sync error').toEqual([]);
     expect(refused, 'the Content-Security-Policy refused something ([SYNC-22])').toEqual([]);
+    expect(over, 'a queued job made more storage queries, or drew more rows after it, than any job may (ADR 186)').toEqual([]);
   };
 }
 

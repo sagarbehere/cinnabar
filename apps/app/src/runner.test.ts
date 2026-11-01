@@ -143,6 +143,19 @@ describe('the serial queue (ADR 053)', () => {
     expect(log).toEqual(['posted', 'after']);
     expect(report).toHaveBeenCalledWith(expect.any(Error), 'Show the list');
   });
+
+  it('ADR 186: `around` runs each job in its turn with its name, and its result and failure are the job\'s', async () => {
+    const seen: string[] = [];
+    const report = vi.fn();
+    const { enqueue, enqueueOrThrow } = createRunner({ report, busy: noBusy, around: async (name, job) => { seen.push(`${name} starts`); try { return await job(); } finally { seen.push(`${name} ends`); } } });
+    const first = enqueue(() => later(5, 'one', seen), 'First');
+    const failed = enqueue(() => { throw new Error('boom'); }, 'Second');
+    const third = enqueueOrThrow(() => 3, 'Third');
+    await vi.advanceTimersByTimeAsync(10);
+    expect([await first, await failed, await third]).toEqual(['one', undefined, 3]);
+    expect(seen).toEqual(['First starts', 'one', 'First ends', 'Second starts', 'Second ends', 'Third starts', 'Third ends']);
+    expect(report).toHaveBeenCalledWith(expect.any(Error), 'Second');
+  });
 });
 
 describe('a command and its follow-up as one job (ADR 053)', () => {

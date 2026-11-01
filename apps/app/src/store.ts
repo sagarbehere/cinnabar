@@ -18,7 +18,7 @@ import { closeInnermost, closeScreenAtItsTurn } from './escape';
 import { takesKeyOn } from './screen-keys';
 import { controlRunner } from './controls';
 import { createTyping, type TypingDeps } from './state/typing';
-import { createRunner, type Runner, type SectionDeps } from './runner';
+import { createRunner, type AroundJob, type Runner, type SectionDeps } from './runner';
 import { onTrashRow, viewTarget, type Target } from './target';
 import { createAppState, type AppState } from './state/app-state';
 import { createMenus } from './state/menus';
@@ -90,6 +90,8 @@ export interface AppOptions {
   windows: TypingDeps['windows'];
   /** Dev only: lets an end-to-end test hold the queue (`exposeQueueHold`, ADR 055); injected, as the store reads no `window` (ADR 112). */
   exposeQueue?: (post: (job: () => Promise<void>, name: string) => void) => void;
+  /** Dev only: each job's queries and rows against its ceilings (`jobCeilings`, ADR 186). */
+  aroundJob?: AroundJob;
 }
 
 export async function createAppStore(o: AppOptions) {
@@ -121,7 +123,7 @@ export async function createAppStore(o: AppOptions) {
   // keys apply in order (e.g. switching view, then moving the selection in the new view). A job that
   // throws is toasted; a slow one holds the next and says so ([UI-92], ADR 177), never a fault.
   const { enqueue, post, enqueueOrThrow } = createRunner({
-    busy: { afterMs: BUSY_AFTER_MS, longMs: BUSY_LONG_MS, show: (busy) => (state.busy = busy) },
+    busy: { afterMs: BUSY_AFTER_MS, longMs: BUSY_LONG_MS, show: (busy) => (state.busy = busy) }, ...(o.aroundJob ? { around: o.aroundJob } : {}), // ADR 186: dev builds' ceilings
     // [UI-73] a write storage reports failed (Q72): the banner, not a toast
     report: (error, job) => (error instanceof StorageWriteError ? o.onFault({ kind: 'runtime', detail: error }) : toasts.show(problemOf(error, job))),
   });

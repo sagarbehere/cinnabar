@@ -4,7 +4,10 @@
 import { clockOnDay, exportData, loadSchema, ownValues, queryTasks, systemClock, type Clock, type CoreContext, type ExportFile } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { StorageFault } from '@cinnabar/storage/adapter';
-import { DEV_HOOK_FAULT } from './fault-log';
+import { CEILING_LOG, DEV_HOOK_FAULT } from './fault-log';
+import { logRaw } from './errors';
+import { JOB_CEILINGS, jobCosts } from './job-ceilings';
+import type { AroundJob } from './runner';
 import type { AppStore } from './store';
 
 /**
@@ -121,4 +124,29 @@ export function exposeTestReads(core: CoreContext): void {
     return { do: own.do_date ?? null, due: own.due_date ?? null, deadline: own.deadline ?? null, someday: own.someday ?? null, tags: own.tags, props: own.props };
   };
   devWindow().__reads = { storedTask, synced: async () => (await exportData(core)).tables };
+}
+
+/** Elements with a list row's role in `nodes`, themselves or inside them: the rows a change drew. */
+function rowsIn(nodes: NodeList): number {
+  let n = 0;
+  for (const node of nodes) {
+    if (!(node instanceof Element)) continue;
+    if (node.matches('[role=treeitem]')) n += 1;
+    n += node.querySelectorAll('[role=treeitem]').length;
+  }
+  return n;
+}
+
+/**
+ * ADR 186 decision 2 (dev builds only): `storage` with its queries counted, list rows counted as the page draws them,
+ * and the runner's `aroundJob` that writes a job over `JOB_CEILINGS` to the console (`CEILING_LOG`), where the
+ * end-to-end fixture fails the test on it. A production build gets `storage` as it was and no `aroundJob`.
+ */
+export function jobCeilings(storage: StorageAdapter, frame: (then: () => void) => void): { storage: StorageAdapter; aroundJob?: AroundJob } {
+  if (!import.meta.env.DEV) return { storage };
+  const costs = jobCosts({ ceilings: JOB_CEILINGS, frame, over: (name, cost) => logRaw(CEILING_LOG, name, JSON.stringify(cost)) });
+  new MutationObserver((changes) => changes.forEach((c) => costs.drew(rowsIn(c.addedNodes)))).observe(document.body, { childList: true, subtree: true });
+  // arch-exception(storage-outside-core): counts core's queries as they pass to storage; it runs none of its own
+  const counted: StorageAdapter = { ...storage, query: (q) => { costs.query(); return storage.query(q); } };
+  return { storage: counted, aroundJob: costs.around };
 }

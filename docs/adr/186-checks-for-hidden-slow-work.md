@@ -23,7 +23,7 @@ The iPhone check found work that took seconds at 10,000 tasks while every test p
 ## Where this lives
 
 - `docs/reviews/commit-review.md` (item 13).
-- To come (the next units): `apps/app/src/dev.ts` (the counts), `tests/e2e/support/fixtures.ts` (the ceilings).
+- `apps/app/src/job-ceilings.ts` (the ceilings and the counting, with its tests), wired in dev builds by `jobCeilings` (`apps/app/src/dev.ts`) through the runner's `around`; `tests/e2e/support/fixtures.ts` fails a test on a job over them (`CEILING_LOG`).
 - `tests/perf/budget.test.ts` (1,000 against 10,000).
 - To come: `npm run perf:sweep`, its config and spec beside `playwright.perf.config.ts`; `scripts/test-report.ts` (when due).
 
