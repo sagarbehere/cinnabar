@@ -3,13 +3,15 @@ import { expect, openApp, test } from './support/fixtures';
 import { enterTasks, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
-import { LONG_LINGER, pastCountdown, SHORT_LINGER, WATCHED_LINGER } from './support/timing';
+import { LONG_LINGER, pastCountdown, scaledMs, SHORT_LINGER, WATCHED_LINGER } from './support/timing';
 import { screenTitle, viewEditor } from './support/landmarks';
 
 const LINGER = SHORT_LINGER;
 
 const open = (page: Page) => openApp(page, { linger: LINGER });
 const WATCHED = WATCHED_LINGER;
+/** [UI-17] A pause proven: longer than the countdown left when it paused (at most all of it), and a second for the refresh that would remove the task (R-311 had twice the countdown). */
+const PAUSE_PROVEN = WATCHED + scaledMs(1_000);
 const newTask = (page: Page, title: string) => enterTasks(page, [title], 'n');
 
 test.describe('Inbox and leaving a view', () => {
@@ -75,11 +77,11 @@ test.describe('Inbox and leaving a view', () => {
     const editing = page.getByRole('treeitem', { selected: true });
     await expect(editing.getByRole('combobox', { name: 'Title' })).toBeFocused();
     await expect(editing.locator('.remaining')).not.toHaveClass(/running/);
-    await page.waitForTimeout(WATCHED * 2);
+    await page.waitForTimeout(PAUSE_PROVEN); // had it run on, the task would be gone by now
     await expect(editing.locator('.countdown')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(task.locator('.remaining')).toHaveClass(/running/);
-    await expect(task).toHaveCount(0, { timeout: pastCountdown(LINGER) });
+    await expect(task).toHaveCount(0, { timeout: pastCountdown(WATCHED) });
   });
 
   test('[UI-46] a task edited so it no longer matches stays, marked with its destination, then leaves', async ({ page }) => {
@@ -126,11 +128,11 @@ test.describe('Inbox and leaving a view', () => {
     await expect(task.locator('.remaining')).toHaveClass(/running/);
     await notes.click();
     await expect(task.locator('.remaining')).not.toHaveClass(/running/);
-    await page.waitForTimeout(WATCHED * 2);
+    await page.waitForTimeout(PAUSE_PROVEN); // had it run on, the task would be gone by now
     await expect(task.locator('.countdown')).toBeVisible();
     await notes.blur();
     await expect(task.locator('.remaining')).toHaveClass(/running/);
-    await expect(task).toHaveCount(0, { timeout: pastCountdown(LINGER) });
+    await expect(task).toHaveCount(0, { timeout: pastCountdown(WATCHED) });
   });
 
   test('[UI-42] [CMD-20] a new task that belongs elsewhere is shown with its destination, then leaves', async ({ page }) => {

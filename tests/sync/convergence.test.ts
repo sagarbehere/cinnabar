@@ -39,7 +39,7 @@ describe('two replicas (the sync harness)', () => {
     // With this listener, ws leaves the refused request to us to end (no terminate(): it never opened).
     const status = await new Promise<number | undefined>((resolve) => client.once('unexpected-response', (req, res) => (req.destroy(), resolve(res.statusCode))));
     expect(status).toBe(400);
-    await expect(sync.settled()).rejects.toThrow(/The relay reported: relay: a connection refused with 400/);
+    await expect(sync.settled()).rejects.toThrow(/The relay reported: relay: a connection refused with 400 .*invalid or missing ownerId in URL/); // the relay's own reason with it (B-84)
   });
 
   it('a frame the relay can’t handle fails settled(), not a later test (ADR 097)', async () => {

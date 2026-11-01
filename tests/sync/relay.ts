@@ -38,7 +38,17 @@ export async function startTestRelay(): Promise<TestRelay> {
   // The relay reports what it can't handle on its console; its errors fail a test (ADR 097), and so does a request it
   // can't read, which @evolu/nodejs 4.4 logs only at debug, as the client's failure: here the client is our replicas.
   const fails = (method: string, args: readonly unknown[]) => method === 'error' || (method === 'debug' && args[0] === 'invalid protocol request');
-  const output = { write: ({ method, args }: { method: string; args: readonly unknown[] }) => void (fails(method, args) && errors.push(`relay: ${args.map((a) => (typeof a === 'string' ? a : JSON.stringify(a))).join(' ')}`)) };
+  const text = (args: readonly unknown[]) => args.map((a) => (typeof a === 'string' ? a : JSON.stringify(a))).join(' ');
+  /** The relay's last few debug lines, for a refusal to carry: what it made of the request (B-84). */
+  const recent: string[] = [];
+  const output = {
+    write: ({ method, args }: { method: string; args: readonly unknown[] }) => {
+      if (fails(method, args)) errors.push(`relay: ${text(args)}`);
+      if (method !== 'debug') return;
+      recent.push(text(args));
+      if (recent.length > 5) recent.shift();
+    },
+  };
   const deps = createRelayDeps();
   // The shipping driver, its file in the temporary folder: the relay names its database (`<name>.db`) in its working directory.
   const createSqliteDriver: CreateSqliteDriver = (name, options) => deps.createSqliteDriver(join(dir.path, name) as Name, options);
@@ -49,7 +59,7 @@ export async function startTestRelay(): Promise<TestRelay> {
   const result = await run(createRelay({ port: 0 as Port /* a free one */, name: Name.orThrow(`relay-${process.pid}-${++started}`), isOwnerAllowed: () => true, isOwnerWithinQuota: () => true }));
   if (!result.ok) throw new Error(`the test relay didn't start: ${JSON.stringify(result.error)}`);
   const relay = result.value;
-  const proxy = await relayProxy(`ws://127.0.0.1:${relay.port}`, (status, url) => errors.push(`relay: a connection refused with ${status} (${url})`));
+  const proxy = await relayProxy(`ws://127.0.0.1:${relay.port}`, (status, url) => errors.push(`relay: a connection refused with ${status} (${url}); the relay's last debug lines: ${recent.join(' | ') || 'none'}`));
   return {
     url: proxy.url,
     hold: proxy.hold,

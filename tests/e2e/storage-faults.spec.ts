@@ -57,7 +57,7 @@ test.describe('when storage fails', () => {
     const cdp = await context.newCDPSession(page);
     const origin = new URL(page.url()).origin;
     const { usage } = await cdp.send('Storage.getUsageAndQuota', { origin });
-    await cdp.send('Storage.overrideQuotaForOrigin', { origin, quotaSize: usage + 20_000 });
+    await cdp.send('Storage.overrideQuotaForOrigin', { origin, quotaSize: usage }); // no room at all, so any write that grows the database is refused (review F1 of eb8165c)
 
     await page.keyboard.press('n');
     await page.keyboard.type('Typed when no space was left');
