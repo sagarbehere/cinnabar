@@ -6,7 +6,7 @@ import { CoreError, type CoreContext } from './context';
 import { taskPropId, taskTagId } from './ids';
 import { deleted, notDeleted, revived, taskIs, trashed } from './lifecycle';
 import { appendKey, lastReadableKey, taskPositionKey, type Position } from './ordering';
-import { readAheadTx } from './chunks';
+import { inChunks, readAheadTx } from './chunks';
 import { allProperties, descendantIds, openBelowCte, propertyByKey, storedTitle, textOrNull, type PropertyDef, type Schema } from './query';
 import { rebasedFlags, settledOver, writtenFlags, type SettledFlags } from './move-flags';
 import { depthProblem, walkDown } from './tree';
@@ -96,6 +96,13 @@ export async function liveTask(ctx: CoreContext, id: string): Promise<LiveTask> 
   const row = await liveTaskOrNull(ctx, id);
   if (!row) throw new CoreError('That task doesn’t exist.');
   return row;
+}
+
+/** Refuses, in `liveTask`'s words, unless every one of `ids` is a live task: one query per `IN_CHUNK`, however many (R-317, R-321). */
+export async function liveTasks(ctx: CoreContext, ids: readonly string[]): Promise<void> {
+  const asked = [...new Set(ids)];
+  const found = await inChunks(asked, (chunk, marks) => ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM task WHERE id IN (${marks}) AND ${taskIs('live')}`, params: chunk }));
+  if (found.length < asked.length) throw new CoreError('That task doesn’t exist.');
 }
 
 /** A live task's stored row, its title, status and parent read as every reader reads them (R-162, R-219). */
@@ -284,11 +291,17 @@ export const reopenTaskTx = (tx: Tx, ctx: CoreContext, id: string) => updateTask
 
 /** [TREE-13] Moves a task and its subtree to the Trash, with one `deleted_at` for all of it ([DATA-37]). */
 export async function deleteTaskTx(tx: Tx, ctx: CoreContext, id: string): Promise<void> {
+  await deleteBranchTx(tx, ctx, id);
+}
+
+/** `deleteTaskTx`, returning the branch it moved: what `deleteTasks` skips after (R-317). */
+export async function deleteBranchTx(tx: Tx, ctx: CoreContext, id: string): Promise<string[]> {
   await liveTask(ctx, id);
   const deletedAt = ctx.clock.now();
   const branch = [id, ...(await descendantIds(ctx, id))];
   await readAheadTx(tx, ctx, 'task', branch); // B-86: one read for the branch, not one per task
   for (const t of branch) await tx.update('task', t, trashed(deletedAt));
+  return branch;
 }
 
 /**

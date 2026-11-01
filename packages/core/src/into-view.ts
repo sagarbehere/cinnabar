@@ -13,6 +13,7 @@ import {
   type CompletionChoice, type NewTask, type SubtaskChoice, type TaskPatch,
 } from './tasks';
 import type { SettledFlags } from './move-flags';
+import { movingBlock } from './ordering';
 import { MAX_DEPTH } from './tree';
 import type { Tx } from './tx';
 import { viewBranch } from './view-branch';
@@ -142,18 +143,25 @@ export async function applyViewToTasksTx(
     const row = byId.get(taskId);
     return { taskId, row, plan: row ? planViewRules(schema, view, row, matching.has(taskId)) : undefined };
   });
-  const choice = input.subtasks === undefined ? await completionChoice(ctx, plans, taskIds) : undefined;
-  if (choice) return { needsChoice: choice };
+  const choice = await completionChoice(ctx, plans, taskIds);
+  if (choice && input.subtasks === undefined) return { needsChoice: choice };
+  // ADR 081 decision 5 (R-317, D94): a dropped task whose ancestor is dropped too keeps its place under it; only the
+  // tops take a rule that sets the parent.
+  const tops = new Set(await movingBlock(ctx, taskIds));
   const results: ViewApplyResult[] = [];
   for (const { taskId, row, plan } of plans) {
     if (!row || !plan) results.push({ taskId, outcome: 'failed', changes: [], message: 'That task doesn’t exist.' });
     else if (!plan.ok) results.push({ taskId, outcome: 'failed', changes: [], message: plan.reason });
     else if (plan.alreadyMatches) results.push({ taskId, outcome: 'already', changes: [], message: `Already in ${view.name}` });
     else {
-      await applyChangesTx(tx, ctx, schema, { taskId, changes: plan.changes, subtasks: input.subtasks });
-      results.push({ taskId, outcome: 'changed', changes: plan.changes });
+      const changes = tops.has(taskId) ? plan.changes : plan.changes.filter((c) => c.field !== 'parent_id');
+      await applyChangesTx(tx, ctx, schema, { taskId, changes, subtasks: 'only-this' });
+      results.push({ taskId, outcome: 'changed', changes });
     }
   }
+  // [TREE-11] With "all", the open subtasks the question named, each once: a task's own walk would reach a dropped
+  // subtask of a dropped task a second time (R-317; ADR 157 refuses that write).
+  if (input.subtasks === 'all') for (const id of choice?.openSubtasks ?? []) await completeTaskTx(tx, ctx, id, { subtasks: 'only-this' });
   return results;
 }
 

@@ -16,7 +16,7 @@ import {
 } from './tasks';
 import { createProperty, renamePropertyKey } from './properties';
 import { maintenance } from '../maintenance';
-import { createView } from './views';
+import { createView, pinTaskAsView } from './views';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 let t: TestCore;
@@ -379,5 +379,67 @@ describe('a row edit (R-128)', () => {
     const a = await t.task({ title: 'Survey' });
     await runOp(t, editTaskInRow, { id: a, edit: asChanged({ title: 'Survey the north', values: { tags: [], props: { zone: 'north' } } }) });
     expect(await readTask(t, a)).toMatchObject({ title: 'Survey the north' });
+  });
+});
+
+describe('a selection that holds a task and one of its subtasks (R-317)', () => {
+  const titled = async (title: string, parentId?: string) => t.task({ title, ...(parentId ? { parentId } : {}) });
+  const statuses = async (...ids: string[]) => Promise.all(ids.map(async (id) => (await readTask(t, id)).status));
+  /** A parent, a subtask selected with it, another open subtask not selected, and an open task below the selected one. */
+  const branch = async () => {
+    const parent = await titled('Plan trip');
+    const chosen = await titled('Book flights', parent);
+    const other = await titled('Pack', parent);
+    const below = await titled('Compare fares', chosen);
+    return { parent, chosen, other, below };
+  };
+
+  it('[TREE-11] Complete all completes each once, whichever order they were selected in', async () => {
+    for (const order of ['parent first', 'subtask first'] as const) {
+      const { parent, chosen, other, below } = await branch();
+      const ids = order === 'parent first' ? [parent, chosen] : [chosen, parent];
+      expect(await runOp(t, completeTasks, { ids })).toMatchObject({ needsChoice: { openSubtasks: expect.arrayContaining([other, below]) } });
+      expect(await runOp(t, completeTasks, { ids, subtasks: 'all' })).toEqual({ completed: expect.arrayContaining(ids), subtasks: expect.arrayContaining([other, below]) });
+      expect(await statuses(parent, chosen, other, below)).toEqual(['done', 'done', 'done', 'done']);
+    }
+  });
+
+  it('[TREE-11] [DROP-11] Move to… the Logbook with all completes each once', async () => {
+    const { parent, chosen, other, below } = await branch();
+    await runOp(t, moveToView, { ids: [chosen, parent], viewId: builtinViewId(t.ctx, 'logbook'), subtasks: 'all' });
+    expect(await statuses(parent, chosen, other, below)).toEqual(['done', 'done', 'done', 'done']);
+  });
+
+  it('[DROP-11] D94: dropped on a task\'s view, a dropped subtask keeps its place under its dropped parent', async () => {
+    const { parent, chosen } = await branch();
+    const home = await titled('Home');
+    const viewId = await runOp(t, pinTaskAsView, { taskId: home, groupId: null });
+    await runOp(t, moveToView, { ids: [chosen, parent], viewId });
+    expect((await readTask(t, parent)).parent_id).toBe(home);
+    expect((await readTask(t, chosen)).parent_id).toBe(parent);
+  });
+
+  it('[TREE-13] Delete takes its tops from the stored rows: a task moved under another selected one since the schema was read, and a loop, are deleted once', async () => {
+    const a = await titled('Garden');
+    const b = await titled('Garage');
+    const schema = await t.schema(); // read before another device moves b under a
+    await writtenElsewhere(t, 'task', b, { parent_id: a });
+    await inTx(t.ctx, async (tx) => void (await deleteTasks(tx, t.ctx, schema, { ids: [a, b] })));
+    const row = async (id: string) => (await storedRows(t, 'task', { id }))[0] as Record<string, unknown>;
+    expect([(await row(a)).isDeleted, (await row(b)).isDeleted]).toEqual([1, 1]);
+
+    const c = await titled('Shed');
+    const d = await titled('Tools', c);
+    await writtenElsewhere(t, 'task', c, { parent_id: d }); // a loop not yet repaired ([TREE-08])
+    expect(await runOp(t, deleteTasks, { ids: [c, d] })).toMatchObject({ subtasks: 1 });
+    expect([(await row(c)).isDeleted, (await row(d)).isDeleted]).toEqual([1, 1]);
+  });
+
+  it('[TREE-13] Delete refuses a task that is no longer live, writing nothing', async () => {
+    const a = await titled('Garden');
+    const gone = await titled('Garage');
+    await runOp(t, deleteTasks, { ids: [gone] });
+    await expect(runOp(t, deleteTasks, { ids: [a, gone] })).rejects.toThrow('That task doesn’t exist.');
+    expect((await readTask(t, a)).status).toBe('open');
   });
 });

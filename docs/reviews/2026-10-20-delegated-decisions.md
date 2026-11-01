@@ -585,3 +585,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** ADR 188 proposed `⌥⌘←` and `⌥⌘→`, "checked against the registry's keys". On macOS Chrome and Firefox take them for the previous and next tab, so in a browser they never reach the app.
 - **Picked:** `⇧←` and `⇧→`.
 - **Why:** free in the registry (`⇧↑` `⇧↓` extend the selection; `⇧←` `⇧→` had nothing) and in the browsers; beside `←` `→`, which collapse and expand one task, so the pair reads as "the same, for all"; in a text field they select text, as `notEditing` keeps them there.
+
+## D94. Q111 (R-317): a task and its subtask dropped together on a view whose rule sets the parent
+
+- **Question:** dropped together (or *Move to…*) on a view whose rule sets the parent (a pinned task's view, `under:X`), does the subtask stay under its dropped parent, or take the rule itself and land directly under X ([DROP-11]'s "each task individually", as the code did)?
+- **Picked:** it stays under its parent: only the topmost dropped tasks take a rule that sets the parent; every other rule applies to each task as before.
+- **Why:** ADR 081 decision 5 (accepted) already says a selected task whose ancestor is selected moves with that ancestor, not on its own; *Move to…* a task does so (`movingBlock`), and one gesture with two outcomes is the class R-317 names. Flattening a branch the person chose whole is a loss they would have to undo by hand.

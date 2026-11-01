@@ -12,7 +12,7 @@ import { changedOwnValues, inheritedLists, ownValues } from '../own-values';
 import { previewRowEdit, type RowEdit } from '../row-edit';
 import { knownOptions } from '../values';
 import {
-  completeTaskTx, createTaskTx, deleteTaskTx, liveTask, moveTaskTx, normalizeTagOrThrow, completionQuestion, planListDrop, reopenTaskTx, setFlagTx,
+  completeTaskTx, createTaskTx, deleteBranchTx, liveTask, liveTasks, moveTaskTx, normalizeTagOrThrow, completionQuestion, planListDrop, reopenTaskTx, setFlagTx,
   setPropertyValueTx, setTagsTx, tagsOf, updateTaskTx, type CompletionChoice, type DropPlacement, type NewTask, type SubtaskChoice, type TaskPatch,
 } from '../tasks';
 export type { CompletionChoice, SubtaskChoice } from '../tasks';
@@ -81,8 +81,11 @@ export async function completeTasks(tx: Tx, ctx: CoreContext, schema: Schema, in
   const question = await completionQuestion(ctx, open, input.ids);
   if (question && input.subtasks === undefined) return { needsChoice: question };
   const subtasks = input.subtasks ?? 'only-this';
-  for (const t of open) await completeTaskTx(tx, ctx, t.id, { subtasks });
-  return { completed: open.map((t) => t.id), subtasks: subtasks === 'all' ? (question?.openSubtasks ?? []) : [] };
+  // R-317: each task written once. With "all", the open subtasks the question named (none of them selected), not each
+  // task's own walk, which reaches a selected subtask of a selected task a second time (ADR 157 refuses that write).
+  const below = subtasks === 'all' ? (question?.openSubtasks ?? []) : [];
+  for (const id of [...open.map((t) => t.id), ...below]) await completeTaskTx(tx, ctx, id, { subtasks: 'only-this' });
+  return { completed: open.map((t) => t.id), subtasks: below };
 }
 
 /** Reopens the tasks; reopening never asks about subtasks ([TREE-11]). */
@@ -153,11 +156,18 @@ export async function moveToView(
  * many subtasks went with them.
  */
 export async function deleteTasks(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[] }): Promise<{ deleted: string[]; subtasks: number }> {
-  const selected = new Set(input.ids);
-  const tops = input.ids.filter((id) => !(schema.invert.ancestorIdsOf(id) ?? []).some((a) => selected.has(a)));
-  const gone = new Set([...tops, ...(await descendantsOfAll(ctx, tops))]);
-  for (const id of tops) await deleteTaskTx(tx, ctx, id);
-  return { deleted: tops, subtasks: gone.size - tops.length };
+  // R-317: the tops from the stored rows, not the schema of the last refresh (sync may have moved one under another),
+  // and a top an earlier branch already took (a loop not yet repaired) is skipped, so no row is written twice.
+  await liveTasks(ctx, input.ids);
+  const tops = await movingBlock(ctx, input.ids);
+  const gone = new Set<string>();
+  const deleted: string[] = [];
+  for (const id of tops) {
+    if (gone.has(id)) continue;
+    for (const t of await deleteBranchTx(tx, ctx, id)) gone.add(t);
+    deleted.push(id);
+  }
+  return { deleted, subtasks: gone.size - deleted.length };
 }
 
 /** [AGENT-16] A change to a list as a delta: what to add and what to remove, applied together (§4 rule 2). */
