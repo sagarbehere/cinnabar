@@ -46,6 +46,8 @@ describe('the sync relay (ADR 135)', () => {
     const lock = json('infra/relay/package-lock.json').packages;
     expect(relay).toBe(app);
     expect(lock['node_modules/@evolu/common'].version).toBe(app);
+    // The app's Node replica (packages/storage's `node.ts`) runs the relay's @evolu/nodejs, on the same SQLite core.
+    expect(json('packages/storage/package.json').dependencies['@evolu/nodejs']).toBe(json('infra/relay/package.json').dependencies['@evolu/nodejs']);
     // The relay library's own range for @evolu/common (^X.Y.Z) takes the app's version.
     const range = lock['node_modules/@evolu/nodejs'].peerDependencies['@evolu/common'];
     const [major, minor, patch] = (/^\^(\d+)\.(\d+)\.(\d+)$/.exec(range) ?? []).slice(1).map(Number);

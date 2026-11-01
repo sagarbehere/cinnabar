@@ -1,7 +1,6 @@
 // The relay the sync and chaos tests run on (ADR 049 decision 4, amended by ADR 162; Q87): Evolu's own `createRelay`,
-// the code `infra/relay` ships, loaded from `infra/relay`'s install (the root can't take `@evolu/nodejs`: its optional
-// peer `typescript >= 7` against the root's TypeScript 6 alias), in this process on a free port, with its own
-// better-sqlite3 database in a temporary folder. In front of it, `relayProxy` holds its replies and broadcasts on
+// the code `infra/relay` ships, loaded from `infra/relay`'s install (so the tests run what the relay runs, ADR 162), in
+// this process on a free port, with its own SQLite database (Evolu's core, `@evolu/nodejs`'s driver) in a temporary folder. In front of it, `relayProxy` holds its replies and broadcasts on
 // `hold()`. It admits every owner: the owner gate is `infra/relay`'s, tested on its own (`relay-refusals.test.ts`).
 import { join } from 'node:path';
 import { installPolyfills } from '@evolu/common/polyfills';
@@ -36,12 +35,14 @@ let started = 0;
 export async function startTestRelay(): Promise<TestRelay> {
   const dir = tempDir('relay');
   const errors: string[] = [];
-  // The relay reports what it can't handle on its console; only its errors fail a test.
-  const output = { write: ({ method, args }: { method: string; args: readonly unknown[] }) => void (method === 'error' && errors.push(`relay: ${args.map((a) => (typeof a === 'string' ? a : JSON.stringify(a))).join(' ')}`)) };
+  // The relay reports what it can't handle on its console; its errors fail a test (ADR 097), and so does a request it
+  // can't read, which @evolu/nodejs 4.4 logs only at debug, as the client's failure: here the client is our replicas.
+  const fails = (method: string, args: readonly unknown[]) => method === 'error' || (method === 'debug' && args[0] === 'invalid protocol request');
+  const output = { write: ({ method, args }: { method: string; args: readonly unknown[] }) => void (fails(method, args) && errors.push(`relay: ${args.map((a) => (typeof a === 'string' ? a : JSON.stringify(a))).join(' ')}`)) };
   const deps = createRelayDeps();
   // The shipping driver, its file in the temporary folder: the relay names its database (`<name>.db`) in its working directory.
   const createSqliteDriver: CreateSqliteDriver = (name, options) => deps.createSqliteDriver(join(dir.path, name) as Name, options);
-  const run = createRun({ ...deps, createSqliteDriver, console: createConsole({ level: 'warn', output }) });
+  const run = createRun({ ...deps, createSqliteDriver, console: createConsole({ level: 'debug', output }) });
   // Every owner admitted and within its quota, as `infra/relay`'s gate always answers both (`relayGate`). Without the
   // first, `createRelay` checks no owner at all (a connection naming none is accepted, against [SYNC-15]); without the
   // second, it serves a connection's first request and then none, and says nothing.

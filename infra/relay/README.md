@@ -52,7 +52,7 @@ The relay listens only for connections from the server itself. Every local accou
 - `systemctl status cinnabar-relay` is active; its log's first line counts the admitted owners.
 - Through the public address, refusals arrive as sent: a WebSocket to `wss://sync.<your domain>?ownerId=x` gets 400 and one with an owner id not listed gets 401, every time (B-15: a 5xx means the relay answered a refusal incompletely, or is down).
 - From another machine, `nc -vz -w 5 <server> 4000` gets no connection.
-- On the server, `curl -s 127.0.0.1:4000/health` answers `{"status":"ok"}` while the relay's database answers (also from outside, through the public address), and `curl -s 127.0.0.1:4000/version` its Evolu protocol and version (`{"protocol":1,"evolu":"8.23.2"}`). Any other plain HTTP request gets 426.
+- On the server, `curl -s 127.0.0.1:4000/health` answers `{"status":"ok"}` while the relay's database answers (also from outside, through the public address), and `curl -s 127.0.0.1:4000/version` its Evolu protocol and version (`{"protocol":1,"evolu":"8.24.1"}`). Any other plain HTTP request gets 426.
 - On the server, a WebSocket to `ws://127.0.0.1:4000?ownerId=x` is answered 400:
   `cd ~/cinnabar-relay/app && timeout 8 ../node/bin/node -e 'const {WebSocket}=require("ws"); new WebSocket("ws://127.0.0.1:4000?ownerId=x").on("unexpected-response",(q,r)=>{console.log(r.statusCode);process.exit(0)})'`
 - `systemd-analyze security cinnabar-relay` rates the sandbox (1.1, "OK", on Ubuntu 24.04).

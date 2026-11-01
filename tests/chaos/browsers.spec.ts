@@ -27,8 +27,9 @@ const NEW_TASK = [`${mod}+n`, 'Shift+N'];
 const pick = <T>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)]!;
 
 /** One random action, then Escape, so a question or picker it opened never holds the next key. */
-async function randomAction(page: Page, n: number): Promise<void> {
-  if (Math.random() < 0.25) {
+async function randomAction(page: Page, n: number): Promise<boolean> {
+  const made = Math.random() < 0.25;
+  if (made) {
     await page.keyboard.press(pick(NEW_TASK));
     await page.keyboard.type(`Chaos ${n}`);
     await page.keyboard.press('Enter');
@@ -36,6 +37,7 @@ async function randomAction(page: Page, n: number): Promise<void> {
     await page.keyboard.press(pick(KEYS));
   }
   await page.keyboard.press('Escape');
+  return made; // whether it typed a new task
 }
 
 const synced = (page: Page) => withHooks(page, (h) => h.__reads.synced());
@@ -83,17 +85,23 @@ test('[SYNC-06] the web app in WebKit and in Chromium, cut off at random while b
 
   const online = [true, true];
   const end = Date.now() + MINUTES * 60_000;
+  let typed = 0;
   for (let n = 0; Date.now() < end; n++) {
     const i = Math.floor(Math.random() * 2);
     if (Math.random() < TOGGLE) {
       if (online[i]) proxies[i]!.cut(); else proxies[i]!.restore();
       online[i] = !online[i];
     }
-    await randomAction(pages[i]!, n);
+    if (await randomAction(pages[i]!, n)) typed++;
   }
   for (const p of proxies) p.restore();
-  const tasks = await agree(pages);
-  expect(tasks, 'the run made too few tasks to test anything').toBeGreaterThan(5);
+  expect(typed, 'the run typed too few tasks to test anything').toBeGreaterThan(5);
+  // What is left is chance (a Delete takes a whole branch Tab built, an undo a creation), so how many remain proves
+  // nothing; a task each page adds now, which both must hold, proves creating and syncing still work.
+  // Through the command, as a key runs it: the random keys may have left a page anywhere (a picker, a field, the Trash).
+  for (const [i, p] of pages.entries()) await withHooks(p, (h, title) => h.__cinnabar.run('task.new', { title }), `Chaos end ${i}`);
+  await agree(pages);
+  for (const p of pages) expect((await synced(p)).task?.map((t) => t.title)).toEqual(expect.arrayContaining(['Chaos end 0', 'Chaos end 1']));
   checkWeb();
 });
 

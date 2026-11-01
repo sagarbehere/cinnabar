@@ -7,8 +7,8 @@
     "node": ">=24.21.0"
   },
   "dependencies": {
-    "@evolu/common": "8.23.2",
-    "@evolu/nodejs": "4.3.4"
+    "@evolu/common": "8.24.1",
+    "@evolu/nodejs": "4.4.3"
   },
   "allowScripts": {
     "better-sqlite3": false

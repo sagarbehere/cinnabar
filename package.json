@@ -54,7 +54,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@evolu/common": "8.23.2",
+    "@evolu/common": "8.24.1",
     "@histoire/plugin-vue": "1.0.0-beta.1",
     "@jridgewell/trace-mapping": "0.3.31",
     "@playwright/test": "1.63.0",

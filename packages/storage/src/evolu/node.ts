@@ -1,64 +1,53 @@
 // Evolu in Node: a headless replica for the agent (Phase 6) and for testing the Evolu adapter.
-// The SQLite driver is adapted from @evolu/nodejs (MIT, github.com/evoluhq/evolu); we don't depend on
-// that package because its optional peer dependencies can't be resolved by npm. The platform deps
-// follow @evolu/react-native's in-process createEvoluDeps (ADR 014).
+// The SQLite driver is @evolu/nodejs's, on Evolu's SQLite core (its skiplist functions, which sync and every write
+// call since Evolu 8.24); the platform deps follow @evolu/react-native's in-process createEvoluDeps (ADR 014).
 import * as Evolu from '@evolu/common';
 import {
-  assertNonNullable, constVoid, createBroadcastChannel, createConsole, createConsoleStoreOutput, createMessageChannel,
-  createMessagePort, createPreparedStatementsCache, createRun, createSharedWorker, createWebSocket, createWorker, ok,
-  waitForAbort, type CreateSqliteDriver, type SharedWorkerSelf, type SqliteRow,
+  assertNonNullable, createBroadcastChannel, createConsole, createConsoleStoreOutput, createMessageChannel,
+  createMessagePort, createRun, createSharedWorker, createWebSocket, createWorker, waitForAbort,
+  type CreateSqliteDriver, type Name, type SharedWorkerSelf, type SqliteDriver,
 } from '@evolu/common';
 import {
   createEvoluDeps as createCommonEvoluDeps, initSharedWorker, startDbWorker,
   type CreateDbWorker, type DbWorker, type DbWorkerInit, type EvoluDeps, type SharedWorker, type SharedWorkerInput,
   type SharedWorkerOutput,
 } from '@evolu/common/local-first';
-import BetterSqlite, { type Statement } from 'better-sqlite3';
-import { rmSync } from 'node:fs';
+import { createNodeJsSqliteDriver } from '@evolu/nodejs';
 import { join } from 'node:path';
 import { openEvolu, type OpenEvoluOptions, type OpenedEvolu } from './open';
 import { prepareEvoluPlatform } from './platform';
 
+/** Whether a statement returns rows rather than writing (`failWrites`' test of what it fails). */
+const readsOnly = (sql: string): boolean => /^\s*(select|with|pragma)\b/i.test(sql);
+
 /**
- * better-sqlite3 as an Evolu SQLite driver. Files go in `dir`; memory mode keeps nothing on disk. `failWrites`
- * (tests): while it says so, every statement that writes fails, as on a full disk (R-141).
+ * `failWrites` (tests): while it says so, every statement that doesn't only read fails, as on a full disk (R-141). A
+ * statement prepared once and run many times (Evolu 8.24's `prepare`) is checked at each run.
  */
+function failingWrites(driver: SqliteDriver, failWrites: () => boolean): SqliteDriver {
+  const check = (sql: string) => {
+    if (!readsOnly(sql) && failWrites()) throw new Error('SQLITE_FULL: database or disk is full (a test made this write fail)');
+  };
+  return {
+    ...driver,
+    exec: (query) => (check(query.sql), driver.exec(query)),
+    prepare: (sql) => {
+      const statement = driver.prepare(sql);
+      return { ...statement, exec: (...args) => (check(sql), statement.exec(...args)) };
+    },
+    [Symbol.dispose]: () => driver[Symbol.dispose](),
+  };
+}
+
+/** @evolu/nodejs's driver with its files in `dir` (it names `<name>.db` in the working directory), and `failWrites`. */
 const createNodeSqliteDriver =
-  (dir: string, failWrites: () => boolean = () => false): CreateSqliteDriver =>
-  (name, options) =>
-  () => {
-    const filename = options?.mode === 'memory' ? ':memory:' : join(dir, `${name}.db`);
-    const files = options?.mode === 'memory' ? [] : [filename, `${filename}-shm`, `${filename}-wal`, `${filename}-journal`];
-    using disposer = new DisposableStack();
-    const db = disposer.adopt(new BetterSqlite(filename), (d) => d.close());
-    const cache = disposer.use(createPreparedStatementsCache<Statement>((sql) => db.prepare(sql), constVoid));
-    const selectChanges = db.prepare('select changes()').pluck();
-    const disposables = disposer.move();
-    return ok({
-      exec: (query) => {
-        const prepared = cache.get(query, true);
-        if (prepared.reader) {
-          const rows = prepared.all(query.parameters) as SqliteRow[];
-          return { rows, changes: prepared.readonly ? 0 : (selectChanges.get() as number) };
-        }
-        if (failWrites()) throw new Error('SQLITE_FULL: database or disk is full (a test made this write fail)');
-        return { rows: [], changes: prepared.run(query.parameters).changes };
-      },
-      iterate: (query, onRow) => {
-        // Its own statement: onRow may run queries, which could reuse a cached one while it's busy.
-        for (const row of db.prepare(query.sql).iterate(query.parameters)) if (!onRow(row as SqliteRow)) break;
-      },
-      export: () => {
-        const file = db.serialize();
-        return file.buffer instanceof ArrayBuffer ? new Uint8Array(file.buffer, file.byteOffset, file.byteLength) : new Uint8Array(file);
-      },
-      deleteDatabase: () => {
-        using d = new DisposableStack();
-        for (const f of files) d.defer(() => rmSync(f, { force: true }));
-        d.use(disposables);
-      },
-      [Symbol.dispose]: () => disposables.dispose(),
-    });
+  (dir: string, failWrites?: () => boolean): CreateSqliteDriver =>
+  (name, options) => {
+    const open = createNodeJsSqliteDriver(join(dir, name) as Name, options);
+    return async (run) => {
+      const opened = await open(run);
+      return opened.ok && failWrites ? { ...opened, value: failingWrites(opened.value, failWrites) } : opened;
+    };
   };
 
 let sharedWorkerSelf: SharedWorkerSelf<SharedWorkerInput, SharedWorkerOutput> | null = null;

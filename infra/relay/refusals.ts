@@ -1,6 +1,6 @@
 // [SYNC-20] B-15: the relay's refusals, answered so they reach the client through a proxy as sent; and [SYNC-23] its
 // version, the one plain request it answers besides Evolu's `/health` (ADR 153). Evolu's relay
-// (`@evolu/nodejs` 4.3.4, `respondAndDestroy`) writes a bare status line and destroys the socket; through the
+// (`@evolu/nodejs` 4.3.4 and 4.4.3, `respondAndDestroy`) writes a bare status line and destroys the socket; through the
 // Cloudflare tunnel about one refusal in three then reached the client as a 5xx, so a client couldn't tell
 // "refused" from "relay down". Here every upgrade is checked first, answered with a complete response (its
 // headers, then a graceful end), and only an admitted one reaches Evolu's handler, which checks again.
