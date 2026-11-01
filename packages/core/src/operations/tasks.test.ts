@@ -433,6 +433,17 @@ describe('a selection that holds a task and one of its subtasks (R-317)', () => 
     await writtenElsewhere(t, 'task', c, { parent_id: d }); // a loop not yet repaired ([TREE-08])
     expect(await runOp(t, deleteTasks, { ids: [c, d] })).toMatchObject({ subtasks: 1 });
     expect([(await row(c)).isDeleted, (await row(d)).isDeleted]).toEqual([1, 1]);
+
+    // A task below that loop, selected with a task in it, in either order (review F1 of d6abfbe): both are tops to
+    // movingBlock, and their branches overlap.
+    for (const order of ['loop first', 'below first'] as const) {
+      const e = await titled('Bench');
+      const f = await titled('Vice', e);
+      const below = await titled('Clamp', f);
+      await writtenElsewhere(t, 'task', e, { parent_id: f });
+      await runOp(t, deleteTasks, { ids: order === 'loop first' ? [e, below] : [below, e] });
+      expect([(await row(e)).isDeleted, (await row(f)).isDeleted, (await row(below)).isDeleted]).toEqual([1, 1, 1]);
+    }
   });
 
   it('[TREE-13] Delete refuses a task that is no longer live, writing nothing', async () => {

@@ -35,6 +35,7 @@ They wrote 35 findings and 16 questions. Merged: **26 findings**, **12 questions
 - **Spec/ADR:** a sentence in [TREE-11] and [DROP-11]; Q111's answer amends ADR 081 or [DROP-11].
 - **Guard:** a test built from the operations catalogue (as `tests/sync/operations.test.ts`): every exported operation whose input has `ids`, run on `[parent, child]` with an unselected open grandchild under `testClock`, with each `SubtaskChoice`, must not throw and writes each row at most once.
 - **Lessons:** 1 and 7. Their guards didn't hold: §4 rule 10's coverage drives each operation with a simple selection, and nothing is built from "operations that take `ids`". ADR 157's check worked as designed.
+- **Status:** done (d6abfbe and its review's fixes after it; Q111 answered by D94).
 
 #### R-319 ★ The selection's rows are loaded only by a refresh: the bulk pane, the selection bar and *Complete/Reopen*'s label judge a selection by the part in view
 - **Severity:** debt (★: wrong at 10,000 tasks on the iPad and the phone in the week). Reviewer A-1; confirmed by probe.
@@ -166,6 +167,7 @@ They wrote 35 findings and 16 questions. Merged: **26 findings**, **12 questions
 - **Canonical:** [UI-91]: the store's `download` host (`AppOptions.download`) is the one owner of share-or-download: share where the pointer is coarse (`windowPointer`) and `navigator.canShare({ files })` holds, download elsewhere; a refused or aborted share is no error. [UI-27]: in `format.ts` beside `formatDue`'s `withinNextSixDays`, keyed on the arrangement the chip builder is given (or re-scheduled: Q115).
 - **Steps:** Q115, Q116; `download.ts` takes the host and decides, with a unit test on a fake navigator; an `@phone` test with `navigator.share` stubbed; [UI-27] with a `format.test.ts` case and a phone story; both on `docs/phases.md`'s hand checks (*Export* opens the share sheet, *Save to Files* writes it).
 - **Guard:** `phase:exit` catches both, at the exit only; its spec part run before a phase's building is called done (an existing command, not a new gate).
+- **Status:** done (6d5a7ab; Q115, Q116 answered by D95).
 
 #### R-322 [UI-90] promises what is typed survives the app being hidden or closed; the view editor's unsaved draft doesn't
 - **Severity:** debt (the week: edit a view's filter, switch apps, iOS ends the app, the draft is gone). Reviewer A-5.
@@ -238,12 +240,12 @@ Checked against the code and `git log`: every entry the reviewers checked is ope
 
 - **Q109** (R-316) On an iPad under a finger, in the desktop arrangement, which of the phone's touch meanings apply: (a) the selection mode ([UI-85]); (b) Indent, Outdent, Move up, Move down in the row's long-press menu ([UI-26]); (c) a tap opens the task ([UI-84]), or a double tap as now; (d) a tap in the entry row's text places the caret (OQ-26 a); (e) the swipe; and should a finger press in the desktop arrangement drag, or scroll? Reviewers recommend (a), (b), (d), a finger press scrolling, and (c), (e) only if the iPad check wants them.
 - **Q110** (R-320) Does [DROP-08]'s blocking check bind every writer (the agent's `create_view`/`update_view`, an import), or only the editor's Save? Recommended: every writer, refused in core.
-- **Q111** (R-317) A task and its subtask both dropped on a view whose rule sets the parent: does the subtask stay under its parent (ADR 081 decision 5, as *Move to…* a task does), or take the rule and land under X ([DROP-11]'s "each task individually", as now)?
+- **Q111** (R-317; answered by D94: it stays under its parent) A task and its subtask both dropped on a view whose rule sets the parent: does the subtask stay under its parent (ADR 081 decision 5, as *Move to…* a task does), or take the rule and land under X ([DROP-11]'s "each task individually", as now)?
 - **Q112** (R-330) *Move to…*'s list: tree order, or by title?
 - **Q113** Phase 6: do `create_view`/`update_view` take drop rules as stored JSON or as words? If words, `ruleFromRow` and `ruleValueText` (`packages/ui/src/logic/editor.ts:56-105`) move to core with them.
 - **Q114** (R-322) Should the view editor's unsaved draft survive the app being ended while hidden, or should [UI-90] name what it covers?
-- **Q115** (R-318) [UI-27] before the week, or moved to a later phase (the iPhone checks never asked for it)?
-- **Q116** (R-318) The share sheet before the week, which starts with *Erase…* and *Export first* on the iPhone?
+- **Q115** (R-318; answered by D95: built) [UI-27] before the week, or moved to a later phase (the iPhone checks never asked for it)?
+- **Q116** (R-318; answered by D95: built) The share sheet before the week, which starts with *Erase…* and *Export first* on the iPhone?
 - **Q117** (R-339) Keep the + and *New task* hidden in the Logbook although `N` works there?
 - **Q118** (R-324) Phase 6: does the agent's replica run `maintenance()` after each change it hears, and its tool calls one at a time?
 - **Q119** (R-325) The sweep's hook calls: typed helpers in `tests/e2e/support/` (ADR 058), or a reasoned exception to `e2e-app-handle` for the perf specs?

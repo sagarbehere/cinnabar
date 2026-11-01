@@ -84,7 +84,7 @@ export async function completeTasks(tx: Tx, ctx: CoreContext, schema: Schema, in
   // R-317: each task written once. With "all", the open subtasks the question named (none of them selected), not each
   // task's own walk, which reaches a selected subtask of a selected task a second time (ADR 157 refuses that write).
   const below = subtasks === 'all' ? (question?.openSubtasks ?? []) : [];
-  for (const id of [...open.map((t) => t.id), ...below]) await completeTaskTx(tx, ctx, id, { subtasks: 'only-this' });
+  for (const id of [...open.map((t) => t.id), ...below]) await completeTaskTx(tx, ctx, id);
   return { completed: open.map((t) => t.id), subtasks: below };
 }
 
@@ -156,15 +156,16 @@ export async function moveToView(
  * many subtasks went with them.
  */
 export async function deleteTasks(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[] }): Promise<{ deleted: string[]; subtasks: number }> {
-  // R-317: the tops from the stored rows, not the schema of the last refresh (sync may have moved one under another),
-  // and a top an earlier branch already took (a loop not yet repaired) is skipped, so no row is written twice.
+  // R-317: the tops from the stored rows, not the schema of the last refresh (sync may have moved one under another);
+  // one `deleted_at` for the step, so a branch that overlaps another (a loop not yet repaired, a task below one, both
+  // tops to `movingBlock`) writes the same value; a top an earlier branch took is no deletion of its own.
   await liveTasks(ctx, input.ids);
-  const tops = await movingBlock(ctx, input.ids);
+  const deletedAt = ctx.clock.now();
   const gone = new Set<string>();
   const deleted: string[] = [];
-  for (const id of tops) {
+  for (const id of await movingBlock(ctx, input.ids)) {
     if (gone.has(id)) continue;
-    for (const t of await deleteBranchTx(tx, ctx, id)) gone.add(t);
+    for (const t of await deleteBranchTx(tx, ctx, id, deletedAt)) gone.add(t);
     deleted.push(id);
   }
   return { deleted, subtasks: gone.size - deleted.length };

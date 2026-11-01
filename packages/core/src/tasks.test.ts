@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { DrawnRow } from './drawn';
 import { propertyByKey } from './query';
 import { createProperty, renamePropertyKey } from './operations/properties';
-import { dropTasks, indentTasks, moveAmongSiblings, moveTasks, outdentTasks } from './operations/tasks';
+import { completeTasks, dropTasks, indentTasks, moveAmongSiblings, moveTasks, outdentTasks } from './operations/tasks';
 import { queryTasks } from './query';
 import { inTx } from './tx';
-import { addTagTx, completeTaskTx, completionQuestion, deleteTaskTx, moveTaskTx, openDescendantIds, planListDrop, removeTagTx, setPropertyTx, setTagsTx, tagsOf, trashedBranch, updateTaskTx } from './tasks';
+import { addTagTx, completionQuestion, deleteTaskTx, moveTaskTx, openDescendantIds, planListDrop, removeTagTx, setPropertyTx, setTagsTx, tagsOf, trashedBranch, updateTaskTx } from './tasks';
 import { taskPropId, taskTagId } from './ids';
 import { addMockProperties, childTitles, liveTasks, optionId, readTask, runOp, storedRows, testCore, writtenElsewhere } from './testing';
 import { revert } from './undo-rows';
@@ -337,13 +337,13 @@ describe('hierarchy', () => {
     const c2 = await t.task({ title: 'c2', parentId: p, status: 'done' });
     const g = await t.task({ title: 'g', parentId: c1 });
     expect((await openDescendantIds(t.ctx, p)).sort()).toEqual([c1, g].sort()); // "Complete all 2 subtasks?"
-    await inTx(t.ctx, (tx) => completeTaskTx(tx, t.ctx, p, { subtasks: 'all' }));
+    await runOp(t, completeTasks, { ids: [p], subtasks: 'all' });
     for (const id of [p, c1, g]) expect((await row(t, id)).status).toBe('done');
     expect((await row(t, c2)).status).toBe('done'); // already closed: untouched
 
     const q = await t.task({ title: 'Q' });
     const q1 = await t.task({ title: 'q1', parentId: q });
-    await inTx(t.ctx, (tx) => completeTaskTx(tx, t.ctx, q, { subtasks: 'only-this' }));
+    await runOp(t, completeTasks, { ids: [q], subtasks: 'only-this' });
     expect((await row(t, q)).status).toBe('done');
     expect((await row(t, q1)).status).toBe('open');
   });
@@ -352,7 +352,7 @@ describe('hierarchy', () => {
     const t = await testCore();
     const p = await t.task({ title: 'P' });
     const c = await t.task({ title: 'c', parentId: p });
-    await inTx(t.ctx, (tx) => completeTaskTx(tx, t.ctx, c, { subtasks: 'all' }));
+    await runOp(t, completeTasks, { ids: [c], subtasks: 'all' });
     expect((await row(t, p)).status).toBe('open');
   });
 

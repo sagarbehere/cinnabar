@@ -45,7 +45,7 @@ export async function matchingIds(ctx: CoreContext, schema: Schema, filter: Filt
  * writes the yes/no values the rules leave, once ([TREE-15], ADR 157, ADR 158); the rest is the difference
  * from what the move left.
  */
-export async function applyChangesTx(tx: Tx, ctx: CoreContext, schema: Schema, input: { taskId: string; changes: readonly Change[]; subtasks?: SubtaskChoice | undefined }): Promise<void> {
+export async function applyChangesTx(tx: Tx, ctx: CoreContext, schema: Schema, input: { taskId: string; changes: readonly Change[] }): Promise<void> {
   const { taskId, changes } = input;
   const row = await getTask(ctx, schema, taskId);
   if (!row) throw new CoreError('That task doesn’t exist.');
@@ -59,7 +59,7 @@ export async function applyChangesTx(tx: Tx, ctx: CoreContext, schema: Schema, i
   const was = flags.after(ownValues(row, schema), written);
   const { status, ...rest } = next.fields;
   await writeOwn(tx, ctx, schema, { taskId, was, now: flags.keep(next.own, was), fields: rest });
-  await writeStatus(tx, ctx, row, { status, subtasks: input.subtasks });
+  await writeStatus(tx, ctx, row, status);
 }
 
 /**
@@ -113,8 +113,8 @@ function ruledFlags(schema: Schema, changes: readonly Change[]) {
 }
 
 /** [TREE-11] [CMD-26] A rule that completes or reopens goes through the completion writers (ADR 131). */
-async function writeStatus(tx: Tx, ctx: CoreContext, row: TaskRow, { status, subtasks }: { status: string | null | undefined; subtasks: SubtaskChoice | undefined }): Promise<void> {
-  if (status === 'done' && row.status !== 'done') await completeTaskTx(tx, ctx, row.id, { subtasks: subtasks ?? 'only-this' });
+async function writeStatus(tx: Tx, ctx: CoreContext, row: TaskRow, status: string | null | undefined): Promise<void> {
+  if (status === 'done' && row.status !== 'done') await completeTaskTx(tx, ctx, row.id);
   else if (status === 'open' && row.status === 'done') await reopenTaskTx(tx, ctx, row.id);
 }
 
@@ -143,7 +143,8 @@ export async function applyViewToTasksTx(
     const row = byId.get(taskId);
     return { taskId, row, plan: row ? planViewRules(schema, view, row, matching.has(taskId)) : undefined };
   });
-  const choice = await completionChoice(ctx, plans, taskIds);
+  // The question, unless "only these" was chosen: then nothing below is written, and it needn't be read (review F3 of d6abfbe).
+  const choice = input.subtasks === 'only-this' ? undefined : await completionChoice(ctx, plans, taskIds);
   if (choice && input.subtasks === undefined) return { needsChoice: choice };
   // ADR 081 decision 5 (R-317, D94): a dropped task whose ancestor is dropped too keeps its place under it; only the
   // tops take a rule that sets the parent.
@@ -155,13 +156,13 @@ export async function applyViewToTasksTx(
     else if (plan.alreadyMatches) results.push({ taskId, outcome: 'already', changes: [], message: `Already in ${view.name}` });
     else {
       const changes = tops.has(taskId) ? plan.changes : plan.changes.filter((c) => c.field !== 'parent_id');
-      await applyChangesTx(tx, ctx, schema, { taskId, changes, subtasks: 'only-this' });
+      await applyChangesTx(tx, ctx, schema, { taskId, changes });
       results.push({ taskId, outcome: 'changed', changes });
     }
   }
   // [TREE-11] With "all", the open subtasks the question named, each once: a task's own walk would reach a dropped
   // subtask of a dropped task a second time (R-317; ADR 157 refuses that write).
-  if (input.subtasks === 'all') for (const id of choice?.openSubtasks ?? []) await completeTaskTx(tx, ctx, id, { subtasks: 'only-this' });
+  if (input.subtasks === 'all') for (const id of choice?.openSubtasks ?? []) await completeTaskTx(tx, ctx, id);
   return results;
 }
 

@@ -1,4 +1,4 @@
-import { createTask } from '../../packages/core/src/operations/tasks';
+import { completeTasks, createTask } from '../../packages/core/src/operations/tasks';
 import { createAppOwner, createOwnerSecret, createRandomBytes } from '@evolu/common';
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -8,7 +8,6 @@ import { coreOn } from '../../packages/core/src/testing';
 import { displayFilter } from '../../packages/core/src/display';
 import { getTask, loadSchema } from '../../packages/core/src/query';
 import { inTx } from '../../packages/core/src/tx';
-import { completeTaskTx } from '../../packages/core/src/tasks';
 import { seedNewAccount, getView } from '../../packages/core/src/views';
 import { builtinViewId } from '../../packages/core/src/ids';
 import type { StorageAdapter } from '../../packages/storage/src/adapter';
@@ -135,7 +134,8 @@ describe('Evolu adapter', () => {
     const today = await getView(ctx, builtinViewId(ctx, 'today'));
     const display = await displayFilter(ctx, await loadSchema(ctx), today.filter, 'context');
     expect(display.items.map((i) => [i.task.title, i.dimmed])).toEqual(expect.arrayContaining([['Evolu project', true], ['Evolu child', false]]));
-    await inTx(ctx, (tx) => completeTaskTx(tx, ctx, parent, { subtasks: 'all' }));
+    const now = await loadSchema(ctx);
+    await inTx(ctx, async (tx) => void (await completeTasks(tx, ctx, now, { ids: [parent], subtasks: 'all' })));
     expect((await getTask(ctx, await loadSchema(ctx), child))!.status).toBe('done');
   });
 });

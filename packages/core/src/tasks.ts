@@ -277,27 +277,27 @@ export async function openDescendantIds(ctx: CoreContext, id: string): Promise<s
 }
 
 /**
- * [TREE-11] Completing a task: its open subtasks too when `subtasks` is "all" (the caller must
- * choose; ADR 077's `completeTasks` asks). [TREE-12] Completing the last open child never completes its parent.
+ * Completing one task, alone: [TREE-11]'s "all" is the operation's, which completes the open subtasks its question
+ * named, each once (R-317: a walk per task reached a selected subtask twice). [TREE-12] Completing the last open child
+ * never completes its parent.
  */
-export async function completeTaskTx(tx: Tx, ctx: CoreContext, id: string, o: { subtasks: 'all' | 'only-this' }): Promise<void> {
+export async function completeTaskTx(tx: Tx, ctx: CoreContext, id: string): Promise<void> {
   await updateTaskTx(tx, ctx, id, { status: 'done' });
-  if (o.subtasks === 'all') {
-    for (const child of await openDescendantIds(ctx, id)) await updateTaskTx(tx, ctx, child, { status: 'done' });
-  }
 }
 
 export const reopenTaskTx = (tx: Tx, ctx: CoreContext, id: string) => updateTaskTx(tx, ctx, id, { status: 'open' });
 
 /** [TREE-13] Moves a task and its subtree to the Trash, with one `deleted_at` for all of it ([DATA-37]). */
 export async function deleteTaskTx(tx: Tx, ctx: CoreContext, id: string): Promise<void> {
-  await deleteBranchTx(tx, ctx, id);
+  await deleteBranchTx(tx, ctx, id, ctx.clock.now());
 }
 
-/** `deleteTaskTx`, returning the branch it moved: what `deleteTasks` skips after (R-317). */
-export async function deleteBranchTx(tx: Tx, ctx: CoreContext, id: string): Promise<string[]> {
+/**
+ * `deleteTaskTx` at a given `deleted_at`, returning the branch it moved: `deleteTasks` gives every branch of one step the
+ * same, so branches that overlap (a task below a loop sync made, selected with a task in it) write the same value (R-317).
+ */
+export async function deleteBranchTx(tx: Tx, ctx: CoreContext, id: string, deletedAt: string): Promise<string[]> {
   await liveTask(ctx, id);
-  const deletedAt = ctx.clock.now();
   const branch = [id, ...(await descendantIds(ctx, id))];
   await readAheadTx(tx, ctx, 'task', branch); // B-86: one read for the branch, not one per task
   for (const t of branch) await tx.update('task', t, trashed(deletedAt));
