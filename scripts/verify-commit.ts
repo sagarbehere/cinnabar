@@ -9,22 +9,22 @@
  * `scripts/test-impact/full-run.ts` (R-165); this file only wires them. Output goes to
  * <VERIFY_DIR>/verify-<sha>.log.
  *
- * It runs the steps of `npm run verify` one by one (checks and unit tests, end-to-end, snapshots) and
- * names each that failed (ADR 048). It also records the coverage map for choosing tests
+ * It runs the steps of `npm run verify` in stages, some side by side (`fullRunSteps`: the quick checks, then the
+ * end-to-end tests beside Evolu's and the snapshots, then the performance budgets alone), and names each that failed (ADR 048). It also records the coverage map for choosing tests
  * (TEST_IMPACT_RECORD), kept only when the end-to-end step passed, logs the run, and reports escapes
  * (failed tests or snapshots `verify:fast` didn't run), flaky tests and tests that got slower
  * (ADR 045: the full run has no total time budget).
  */
-import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { appendFileSync, closeSync, existsSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, hostname } from 'node:os';
 import { join } from 'node:path';
 import { scopedReview } from './arch/periodic';
 import { changedPaths, git, isAncestor } from './lib/git';
-import { fullRunPlanFor, fullRunSteps, passedFullRuns, fullRunFailures, slowerTests, withoutBrowserSteps } from './test-impact/analysis';
+import { fullRunPlanFor, fullRunSteps, passedFullRuns, fullRunFailures, scriptSteps, slowerTests, stepsOf, withoutBrowserSteps } from './test-impact/analysis';
 import { inWebKit } from './test-impact/phone';
 import { browserNote, browsersFor, checkBrowsers } from './test-impact/browsers';
-import { browserNeeds, fullRunEnv, fullRunReport, INSTALL_LOCKFILES, installNeeded, lockHash, mapDecision } from './test-impact/full-run';
+import { browserNeeds, fullRunEnv, fullRunReport, INSTALL_LOCKFILES, installNeeded, lockHash, mapDecision, runStages, type TimedStep } from './test-impact/full-run';
 import { fullRunOutputs, RECORD_MAP_AT, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { discardMap, promoteMap } from './test-impact/record';
 import { appendRun, readRuns, resultsFromFile, type RunRecord } from './test-impact/runlog';
@@ -72,7 +72,7 @@ const outputs = fullRunOutputs(sha);
 const log = join(dir, outputs.log);
 console.log(`verify:commit: ${sha.slice(0, 7)} in ${dir}, log ${log}`);
 const started = Date.now();
-const out = openSync(log, 'w');
+writeFileSync(log, '');
 const json = join(dir, outputs.e2eJson);
 rmSync(json, { force: true });
 const visualJson = join(dir, outputs.visualJson);
@@ -80,19 +80,36 @@ rmSync(visualJson, { force: true });
 // ADR 161: the map is recorded again once it is RECORD_MAP_AT commits old (recording costs Chromium about 40% of its time).
 const recorded = readMap();
 const age = recorded ? mapAge(here, recorded.commit, sha) : null;
-const run = fullRunSteps(plan === 'unit' ? 'unit' : 'full', age);
+const quickChecks = scriptSteps(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).scripts['verify:quick']);
+const run = fullRunSteps(plan === 'unit' ? 'unit' : 'full', age, quickChecks);
 if (plan !== 'unit' && !run.recordCoverage) console.log(`verify:commit: the coverage map is ${age} commits old: kept, not recorded (again from ${RECORD_MAP_AT}, ADR 161)`);
 // ADR 067: the checkout's own Playwright launches the browsers first; without them, only the steps that need none run.
-const browserProblem = browserNote(checkBrowsers(here, dir, browsersFor('full', browserNeeds(run.steps))), dir);
+const browserProblem = browserNote(checkBrowsers(here, dir, browsersFor('full', browserNeeds(stepsOf(run.stages)))), dir);
 if (browserProblem) console.log(`verify:commit: ${browserProblem}`);
-const steps = browserProblem ? withoutBrowserSteps(run.steps) : run.steps;
-const env = { ...process.env, ...fullRunEnv({ steps, recordCoverage: run.recordCoverage, e2eJson: json, visualJson }) };
-// Each step runs even when an earlier one failed, so every result is known.
-// R-191: each step timed, so the run's growth can be told apart by step.
-const timed = steps.map((step) => {
+const stages = browserProblem ? withoutBrowserSteps(run.stages) : run.stages;
+const env = { ...process.env, ...fullRunEnv({ steps: stepsOf(stages), recordCoverage: run.recordCoverage, e2eJson: json, visualJson }) };
+// R-191: each step timed, so the run's growth can be told apart by step. Each step writes to its own file, added to
+// the log when its stage ends, so steps side by side never interleave there.
+const stepLog = (step: string) => `${log}.${step.replaceAll(':', '-')}`;
+const runStep = (step: string): Promise<TimedStep> => new Promise((done) => {
   const at = Date.now();
-  const ok = spawnSync('npm', ['run', step], { cwd: dir, stdio: ['ignore', out, out], env }).status === 0;
-  return { name: step, seconds: Math.round((Date.now() - at) / 1000), ok };
+  const file = stepLog(step);
+  const fd = openSync(file, 'w');
+  let finished = false; // a process that fails to start may report both 'error' and 'close'
+  const finish = (ok: boolean, problem = '') => {
+    if (finished) return;
+    finished = true;
+    closeSync(fd);
+    if (problem) appendFileSync(file, `\nverify:commit: ${step} didn't start: ${problem}\n`);
+    done({ name: step, seconds: Math.round((Date.now() - at) / 1000), ok });
+  };
+  spawn('npm', ['run', step], { cwd: dir, stdio: ['ignore', fd, fd], env }).on('error', (e) => finish(false, e.message)).on('close', (code) => finish(code === 0));
+});
+const timed = await runStages(stages, runStep, (stage) => {
+  for (const s of stage) {
+    appendFileSync(log, `\n===== ${s.name} (${s.seconds} s, ${s.ok ? 'passed' : 'failed'}) =====\n${readFileSync(stepLog(s.name), 'utf8')}`);
+    rmSync(stepLog(s.name));
+  }
 });
 const failedSteps = timed.filter((s) => !s.ok).map((s) => s.name);
 const outcome = (name: string) => ({ passed: timed.some((s) => s.name === name && s.ok) });

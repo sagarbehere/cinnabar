@@ -31,7 +31,7 @@
     "phase:exit": "tsx scripts/spec-check.ts --phase-exit",
     "docs:gen": "tsx scripts/docs-gen.ts",
     "docs:check": "tsx scripts/docs-gen.ts --check && tsx scripts/docs-links.ts",
-    "verify": "npm run verify:quick && npm run test:perf && npm run perf:browser && npm run test:evolu && npm run e2e && npm run visual",
+    "verify": "npm run verify:quick && npm run e2e && npm run test:evolu && npm run visual && npm run test:perf && npm run perf:browser",
     "verify:quick": "npm run gen:check && npm run typecheck && npm run lint && npm run lint:deps && npm run lint:css && npm run arch:check && npm test && npm run spec:check && npm run docs:check",
     "verify:commit": "tsx scripts/verify-commit.ts",
     "verify:fast": "tsx scripts/verify-fast.ts",

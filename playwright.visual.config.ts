@@ -12,9 +12,9 @@ export default defineConfig({
   globalSetup: './tests/setup/run-folder.ts', // ADR 163: the run's own temporary folder, empty at its end
   // ADR 079: the stories share nothing, so they run in parallel (75 s on one worker, 15 s on seven, measured).
   fullyParallel: true,
-  // Its own output folder: Playwright clears it on start, and the full run reads the end-to-end step's
-  // WebKit traces from `test-results/` after this step has run (ADR 078).
-  outputDir: 'test-results/visual',
+  // Its own output folder, beside the end-to-end tests' and not in it: Playwright clears its folder on start, and the
+  // full run runs the two side by side and reads the end-to-end step's WebKit traces from `test-results/` (ADR 078).
+  outputDir: 'test-results-visual',
   snapshotPathTemplate: '{testDir}/__snapshots__/{arg}-{platform}{ext}',
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.002, animations: 'disabled' } },
   // ADR 048 (Q35): one retry that classifies a failure, never one that turns a run green.

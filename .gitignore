@@ -14,6 +14,7 @@ coverage/
 playwright-report/
 test-results/
 /test-results/
+/test-results-visual/
 /playwright-report/
 .histoire/
 # The import-rules test's probe modules, written beside the code they probe and removed after

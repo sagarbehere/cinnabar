@@ -70,3 +70,30 @@ export function fullRunReport(record: RunRecord, visualResults: readonly TestRes
   }
   return lines;
 }
+
+/** One step as the full run ran it: its name, how long it took (s) and whether it passed. */
+export interface TimedStep {
+  name: string;
+  seconds: number;
+  ok: boolean;
+}
+
+/**
+ * Runs a plan (`Stages`): each stage once the one before has ended, its lanes side by side, a lane's steps one after
+ * another. Every step runs even when an earlier one failed, so every result is known (ADR 048). `after` is called once
+ * per stage with its steps in the plan's order (the full run's log, written stage by stage so lanes never interleave);
+ * the result is every step in that order.
+ */
+export async function runStages(stages: readonly (readonly (readonly string[])[])[], run: (step: string) => Promise<TimedStep>, after: (stage: TimedStep[]) => void = () => {}): Promise<TimedStep[]> {
+  const all: TimedStep[] = [];
+  for (const stage of stages) {
+    const lanes = await Promise.all(stage.map(async (lane) => {
+      const done: TimedStep[] = [];
+      for (const step of lane) done.push(await run(step));
+      return done;
+    }));
+    after(lanes.flat());
+    all.push(...lanes.flat());
+  }
+  return all;
+}

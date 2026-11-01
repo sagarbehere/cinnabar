@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkEscapes, choiceShare, e2eCost, lastFullPerMachine, testCount, tierSummary, fastTrends, stepTrends, fullRunPlanFor, lastPassedTree, endToEndRuns, flakyTests, fullRunPlan, fullRunSteps, notStartedNote, passedFullRuns, passedOn, fullRunFailures, slowerTests, stepName, withoutBrowserSteps } from './analysis';
+import { checkEscapes, choiceShare, e2eCost, lastFullPerMachine, testCount, tierSummary, fastTrends, stepTrends, fullRunPlanFor, lastPassedTree, endToEndRuns, flakyTests, fullRunPlan, fullRunSteps, scriptSteps, stepsOf, notStartedNote, passedFullRuns, passedOn, fullRunFailures, slowerTests, stepName, withoutBrowserSteps } from './analysis';
 import type { RunRecord, TestResult } from './runlog';
 import { join } from 'node:path';
 import { REPO_ROOT } from '../lib/paths';
@@ -75,20 +75,33 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
     expect(checkEscapes(run({ failedSteps: ['visual (flaky)'] }), [{ ...fast, ranVisual: false }]).visual).toBe(false);
   });
 
-  it('the full run: everything with coverage recorded, the performance budget in a step of its own (ADR 051), or for docs/spec only the unit tests and checks, recorded as docs (ADR 048, Q23)', () => {
-    expect(fullRunSteps('full', null)).toEqual({ steps: ['verify:quick', 'test:perf', 'perf:browser', 'test:evolu', 'e2e', 'visual'], recordCoverage: true });
-    expect(fullRunSteps('unit', null)).toEqual({ steps: ['docs:check', 'spec:check', 'test', 'arch:spec'], recordCoverage: false, mode: 'docs' }); // R-101
+  const QUICK = ['typecheck', 'lint', 'test'];
+
+  it('the full run in stages (the owner, 2026-10-31): the quick checks side by side; the end-to-end tests beside Evolu’s and then the snapshots; the performance budgets alone, last (ADR 051); for docs/spec only the unit tests and checks, recorded as docs (ADR 048, Q23)', () => {
+    expect(fullRunSteps('full', null, QUICK)).toEqual({
+      stages: [[['typecheck'], ['lint'], ['test']], [['e2e'], ['test:evolu', 'visual']], [['test:perf', 'perf:browser']]],
+      recordCoverage: true,
+    });
+    expect(fullRunSteps('unit', null, QUICK)).toEqual({ stages: [[['docs:check'], ['spec:check'], ['test'], ['arch:spec']]], recordCoverage: false, mode: 'docs' }); // R-101
+    expect(stepsOf(fullRunSteps('full', null, QUICK).stages)).toEqual([...QUICK, 'e2e', 'test:evolu', 'visual', 'test:perf', 'perf:browser']);
+  });
+
+  it('a script’s steps: each `npm run x` and `npm test`; any other form is refused, so the full run never drops part of a script', () => {
+    expect(scriptSteps('npm run gen:check && npm test && npm run docs:check')).toEqual(['gen:check', 'test', 'docs:check']);
+    expect(() => scriptSteps('npm run lint && tsx scripts/x.ts')).toThrow(/tsx scripts\/x.ts/);
+    expect(() => scriptSteps('npm run lint -- --fix')).toThrow(/--fix/);
   });
 
   it('[ADR 161] the full run records the coverage map once it is 10 commits old (half MAX_MAP_AGE), or when there is none to age', () => {
-    expect([0, 9, 10, 25].map((age) => fullRunSteps('full', age).recordCoverage)).toEqual([false, false, true, true]);
-    expect(fullRunSteps('full', null).recordCoverage).toBe(true); // no map, or one off this branch
-    expect(fullRunSteps('unit', 15).recordCoverage).toBe(false);
+    expect([0, 9, 10, 25].map((age) => fullRunSteps('full', age, QUICK).recordCoverage)).toEqual([false, false, true, true]);
+    expect(fullRunSteps('full', null, QUICK).recordCoverage).toBe(true); // no map, or one off this branch
+    expect(fullRunSteps('unit', 15, QUICK).recordCoverage).toBe(false);
   });
 
-  it('without browsers, the full run keeps every step that needs none (ADR 067)', () => {
-    expect(withoutBrowserSteps(fullRunSteps('full', null).steps)).toEqual(['verify:quick', 'test:perf', 'test:evolu']);
-    expect(withoutBrowserSteps(fullRunSteps('unit', null).steps)).toEqual(fullRunSteps('unit', null).steps);
+  it('without browsers, the full run keeps every step that needs none, and drops a lane or stage left empty (ADR 067)', () => {
+    expect(withoutBrowserSteps(fullRunSteps('full', null, QUICK).stages)).toEqual([[['typecheck'], ['lint'], ['test']], [['test:evolu']], [['test:perf']]]);
+    expect(withoutBrowserSteps([[['e2e']], [['test']]])).toEqual([[['test']]]);
+    expect(withoutBrowserSteps(fullRunSteps('unit', null, QUICK).stages)).toEqual(fullRunSteps('unit', null, QUICK).stages);
   });
 
   it('the full run’s failures: `browsers` first when they didn’t launch, then each step, flaky ones named so (ADR 067, ADR 048)', () => {
@@ -109,9 +122,11 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
     expect(passedOn([], 't1')).toBe(false); // no run log yet
   });
 
-  it('`npm run verify` runs the same steps as the full run, in the same order (ADR 051)', () => {
-    const verify: string = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')).scripts.verify;
-    expect(verify.split(' && ').map((s) => s.replace(/^npm run /, ''))).toEqual(fullRunSteps('full', null).steps);
+  it('`npm run verify` runs the same steps as the full run, in the same order, one after another (ADR 051)', () => {
+    const scripts: Record<string, string> = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')).scripts;
+    const quick = scriptSteps(scripts['verify:quick'] as string);
+    const verify = scriptSteps(scripts.verify as string).flatMap((s) => (s === 'verify:quick' ? quick : [s]));
+    expect(verify).toEqual(stepsOf(fullRunSteps('full', null, quick).stages));
   });
 
   it('flaky: failed and passed on the same code (same tree), within the period', () => {

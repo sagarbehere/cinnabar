@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { browserNeeds, FULL_RUN_PORTS, fullRunEnv, fullRunReport, INSTALL_LOCKFILES, installNeeded, lockHash, mapDecision } from './full-run';
+import { browserNeeds, FULL_RUN_PORTS, fullRunEnv, fullRunReport, INSTALL_LOCKFILES, installNeeded, lockHash, mapDecision, runStages, type TimedStep } from './full-run';
 import type { RunRecord, TestResult } from './runlog';
 import { WEBKIT_TRACE_ENV } from './trace-env';
 import { DEFAULT_PORTS } from '../../tests/e2e/support/server';
@@ -67,4 +67,30 @@ describe('the full run’s rules (R-165)', () => {
     expect(lines[0]).toMatch(/^not counted: 1 test result that failed before starting/);
     expect(lines.slice(1)).toEqual(['no `verify:fast` run tested this commit’s code']);
   });
+
+  it('runs a plan stage by stage, lanes side by side, a lane’s steps in order, every step even after a failure (the owner, 2026-10-31)', async () => {
+    const events: string[] = [];
+    const gates = new Map<string, () => void>();
+    const run = (step: string) => new Promise<TimedStep>((done) => {
+      events.push(`start ${step}`);
+      gates.set(step, () => { events.push(`end ${step}`); done({ name: step, seconds: 1, ok: step !== 'b' }); });
+    });
+    const stages: string[] = [];
+    const all = runStages([[['a'], ['b', 'c']], [['d']]], run, (s) => stages.push(s.map((x) => x.name).join()));
+    await Promise.resolve();
+    expect(events).toEqual(['start a', 'start b']); // the two lanes at once; c waits for b
+    gates.get('b')!();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(events).toEqual(['start a', 'start b', 'end b', 'start c']); // b failed: c still runs
+    gates.get('c')!();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(events).not.toContain('start d'); // the next stage waits for a
+    gates.get('a')!();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(events.at(-1)).toBe('start d');
+    gates.get('d')!();
+    expect((await all).map((s) => `${s.name}:${s.ok}`)).toEqual(['a:true', 'b:false', 'c:true', 'd:true']);
+    expect(stages).toEqual(['a,b,c', 'd']); // each stage reported once, in the plan's order
+  });
 });
+

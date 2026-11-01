@@ -161,14 +161,37 @@ export const DOCS_CHECKS = ['docs:check', 'spec:check'];
 export const SPEC_STEPS = ['test', 'arch:spec'];
 
 /**
- * [ADR 048, ADR 051] The full run's steps for a plan (the performance budget in a step of its own, so nothing runs beside it),
- * whether it records coverage, and how its record is marked. [ADR 161] A full plan records the map when it is at least
+ * The full run's plan: its stages run one after another; a stage's lanes run side by side, and a lane's steps one
+ * after another (the owner, 2026-10-31: the full run in parallel).
+ */
+export type Stages = string[][][];
+
+/** Every step of a plan, in its order: stage by stage, lane by lane. */
+export const stepsOf = (stages: Stages): string[] => stages.flat(2);
+
+/** The npm scripts an `npm run a && npm test && …` script runs, `npm test` as `test`; any other form is refused. */
+export function scriptSteps(script: string): string[] {
+  return script.split(' && ').map((part) => {
+    const step = /^npm run (\S+)$/.exec(part)?.[1] ?? (part === 'npm test' ? 'test' : null);
+    if (step === null) throw new Error(`not a step the full run can run on its own: \`${part}\` in \`${script}\``);
+    return step;
+  });
+}
+
+/**
+ * [ADR 048, ADR 051] The full run's plan (`quickChecks`: `verify:quick`'s steps, `scriptSteps` of its script), whether it
+ * records coverage, and how its record is marked. A full plan: every quick check side by side; then the end-to-end tests,
+ * with Evolu's tests and then the snapshots beside them (measured, 2026-11-01: all three at once pushed an Evolu test past
+ * its timeout); then the performance budgets, alone, last. [ADR 161] A full plan records the map when it is at least
  * `RECORD_MAP_AT` commits old, or there is none to age (`mapAge` null: no map, or one off this branch).
  */
-export function fullRunSteps(plan: 'unit' | 'full', mapAge: number | null): { steps: string[]; recordCoverage: boolean; mode?: 'docs' } {
+export function fullRunSteps(plan: 'unit' | 'full', mapAge: number | null, quickChecks: readonly string[]): { stages: Stages; recordCoverage: boolean; mode?: 'docs' } {
   return plan === 'unit'
-    ? { steps: [...DOCS_CHECKS, ...SPEC_STEPS], recordCoverage: false, mode: 'docs' }
-    : { steps: ['verify:quick', 'test:perf', 'perf:browser', 'test:evolu', 'e2e', 'visual'], recordCoverage: mapAge === null || mapAge >= RECORD_MAP_AT };
+    ? { stages: [[...DOCS_CHECKS, ...SPEC_STEPS].map((s) => [s])], recordCoverage: false, mode: 'docs' }
+    : {
+        stages: [quickChecks.map((s) => [s]), [['e2e'], ['test:evolu', 'visual']], [['test:perf', 'perf:browser']]],
+        recordCoverage: mapAge === null || mapAge >= RECORD_MAP_AT,
+      };
 }
 
 /**
@@ -181,7 +204,8 @@ export function fullRunFailures(r: { browsersFailed: boolean; failedSteps: reado
 }
 
 /** [ADR 067] The full run's steps when a browser didn't launch: those that need none, and a failed `browsers` step. */
-export const withoutBrowserSteps = (steps: readonly string[]): string[] => steps.filter((s) => !BROWSER_STEPS.includes(s));
+export const withoutBrowserSteps = (stages: Stages): Stages =>
+  stages.map((stage) => stage.map((lane) => lane.filter((s) => !BROWSER_STEPS.includes(s))).filter((lane) => lane.length)).filter((stage) => stage.length);
 
 /**
  * [ADR 048, Q35] A failed step's name: `e2e (flaky)` (or `visual (flaky)`) when its tests failed only

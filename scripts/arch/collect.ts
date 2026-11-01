@@ -5,6 +5,7 @@
  * signatures. A tool that fails to run is an error, never an empty result.
  */
 import { spawnSync } from 'node:child_process';
+import { availableParallelism } from 'node:os';
 import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { add, overBy, type Counts } from './baseline';
@@ -48,9 +49,15 @@ function tool(repo: string, args: string[], output: 'stdout' | 'stderr' = 'stdou
 const rel = (repo: string, path: string) => relative(repo, path).replaceAll('\\', '/');
 const json = <T>(text: string): T => JSON.parse(text.slice(text.search(/[[{]/))) as T;
 
+/**
+ * ESLint's threads in `arch:check`: its type-aware pass took 206 s on one thread and 66 s on ten (14 cores, the same
+ * report, 2026-11-01); four cores are left for the checks the full run runs beside it.
+ */
+export const eslintThreads = (cores: number): number => Math.max(1, cores - 4);
+
 function eslint(repo: string, counts: Counts): void {
   const report = json<{ filePath: string; messages: { ruleId: string | null; message: string }[] }[]>(
-    tool(repo, ['eslint', '-c', 'eslint.arch.config.js', '-f', 'json', 'apps', 'packages', 'scripts', 'tests']),
+    tool(repo, ['eslint', '-c', 'eslint.arch.config.js', '-f', 'json', '--concurrency', String(eslintThreads(availableParallelism())), 'apps', 'packages', 'scripts', 'tests']),
   );
   for (const f of report) {
     for (const m of f.messages) {

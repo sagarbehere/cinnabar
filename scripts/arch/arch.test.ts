@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { E2E_ONLY_RULE, FULL_RUN_ONLY, JSCPD_IGNORE, leftOutDirective, rulesLeftOut } from './collect';
+import { E2E_ONLY_RULE, eslintThreads, FULL_RUN_ONLY, JSCPD_IGNORE, leftOutDirective, rulesLeftOut } from './collect';
 import { belowBaseline, increases, keepRules, overBy, parseBaseline, ratchet, summary, total, type Counts } from './baseline';
 import { exceptionsByRule, scanFile, signaturesFor, suppressions } from './scan';
 import { COMMAND_AREAS, REKA_STYLE_PARTS, SIGNATURES, type Signature } from './signatures';
@@ -10,6 +10,10 @@ import { REPO_ROOT } from '../lib/paths';
 const sig: Signature = { id: 'plural', pattern: /=== 1 \? '' : 's'/, scope: ['packages/*/src/**/*.ts'], allowed: ['packages/core/src/plural.ts'], owner: 'plural()' };
 
 describe('the ratchet (ADR 046)', () => {
+  it('ESLint lints on the cores but four, at least one (206 s on one thread, 66 s on ten, the same report)', () => {
+    expect([1, 4, 5, 8, 14].map(eslintThreads)).toEqual([1, 1, 1, 4, 10]);
+  });
+
   const baseline: Counts = { 'eslint/max-lines': { 'a.ts': 10, 'b.ts': 3 } };
 
   it('passes when nothing rose, and fails on a rise, a new file or a new rule', () => {
