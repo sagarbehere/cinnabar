@@ -4,6 +4,7 @@
 import type { BareCommandId } from '@cinnabar/core';
 import { useVirtualizer } from '@tanstack/vue-virtual';
 import { rowHeight } from '../logic/row-height';
+import { keepInView } from '../logic/keep-in-view';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
 import { domIdOfKey, taskOfKey, tasksInView, type EntryRow, type ListRow, type RowData } from '../logic/rows';
 import { createClickIntent } from '../logic/click-intent';
@@ -44,6 +45,8 @@ const props = withDefaults(defineProps<{
   lingering: ReadonlyMap<string, { destination: string; startedAt: number | null }>;
   /** How long a countdown lasts. */
   lingerMs?: number | undefined;
+  /** [UI-25] ADR 187 point 4: the task the phone's sheet just made, ringed for `ms`. */
+  made?: { id: string; ms: number } | null | undefined;
   /** [UI-55] [UI-69] How long a click waits for a second; DOUBLE_CLICK_MS unless a test shortens it. */
   doubleClickMs?: number | undefined;
   /**
@@ -68,7 +71,7 @@ const props = withDefaults(defineProps<{
   /** [UI-87] B-67: false when its owner (the store's `menu`) has closed the row's menu, as Back does; left out, the menu keeps its own state. */
   menuOpen?: boolean | undefined;
 }>(), {
-  editOwn: undefined, editText: undefined, lingerMs: undefined, doubleClickMs: undefined, hideCursor: false, phone: false, finger: false, selecting: false, entry: undefined, menu: undefined, drag: undefined, menuOpen: undefined,
+  editOwn: undefined, editText: undefined, lingerMs: undefined, made: undefined, doubleClickMs: undefined, hideCursor: false, phone: false, finger: false, selecting: false, entry: undefined, menu: undefined, drag: undefined, menuOpen: undefined,
 });
 const emit = defineEmits<{
   /** A row was clicked: its key, since a parent can appear in several date groups ([FILT-14]). */
@@ -160,14 +163,15 @@ watch(
   { immediate: true },
 );
 
-// Keep the active row in view.
-watch(
-  () => props.activeId,
-  (id) => {
-    const i = shownRows.value.findIndex((r) => r.key === id);
-    if (i >= 0) virtualizer.value.scrollToIndex(i, { align: 'auto' });
-  },
-);
+// Keep the active row in view; and the task just made, ringed ([UI-25] ADR 187 point 4), already the active row when it was made.
+const scrollTo = (id: string | null | undefined) => {
+  const i = id ? shownRows.value.findIndex((r) => r.key === id) : -1;
+  if (i >= 0) virtualizer.value.scrollToIndex(i, { align: 'auto' });
+};
+watch(() => props.activeId, scrollTo);
+watch(() => props.made?.id && props.activeId, (id) => id && keepInView({
+  row: () => document.getElementById(domIdOfKey(id)), box: () => scroller.value?.getBoundingClientRect(), scrollByPlace: () => scrollTo(id), nextFrame: (run) => requestAnimationFrame(run),
+}, 10));
 
 const activeDescendant = computed(() => (props.activeId ? domIdOfKey(props.activeId) : undefined));
 
@@ -366,10 +370,11 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
         :class="{
           placeholder: r.row.kind === 'task' && drag?.rows.has(r.row.id),
           'new-parent': drag?.newParentId != null && rowIdOf(r.row) === drag.newParentId,
+          'just-made': r.row.kind === 'task' && r.row.id === made?.id,
         }"
         :data-index="r.index"
         :ref="measure"
-        :style="{ transform: `translate(${across(r.row)}px, ${r.start}px)` }"
+        :style="{ transform: `translate(${across(r.row)}px, ${r.start}px)`, '--made-ms': made ? `${made.ms}ms` : undefined }"
         @pointerdown="r.row.kind === 'task' && press.down($event, r.row.key, r.row.id)"
         @contextmenu="r.row.kind === 'task' && emit('context', r.row.key)"
       >

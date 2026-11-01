@@ -69,6 +69,9 @@ export const TOAST_MS = 6_000;
 /** [UI-72] The same on the phone, where a toast is large (ADR 060's amendment, the owner, 2026-10-31). */
 export const TOAST_PHONE_MS = 3_000;
 
+/** [UI-25] ADR 187 point 4: how long the task the phone's sheet made is ringed once the sheet closes. */
+export const MADE_MARK_MS = 1_500;
+
 /** [UI-83] P2: the longest a phone screen waits for its mark to be painted, for a page hidden while it waits (it paints nothing); far longer than a frame. */
 export const PAINT_WAIT_MS = 1_000;
 /**

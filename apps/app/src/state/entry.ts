@@ -1,7 +1,7 @@
 // The entry row (ADR 112): where it is drawn, where its task will go ([CMD-29]), and its keys:
 // Enter, Tab, ⇧Tab and ending it ([CMD-27], [UI-52]).
 import { entryPlacement, type EntryPlace, type QuickValues, type Schema, type View } from '@cinnabar/core';
-import { taskShown, type ListRow } from '@cinnabar/ui/logic';
+import { MADE_MARK_MS, taskShown, type ListRow, type Timers } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { JobRun, Runner } from '../runner';
 import type { Target } from '../target';
@@ -27,6 +27,10 @@ export interface EntryDeps {
   on: (ids: string[]) => Target;
   /** [CMD-43] The existing tags, for completing `#`. */
   loadTags: () => Promise<void>;
+  /** [UI-25] ADR 187 point 4: what shows the task the phone's sheet made, once it closes. */
+  post: Runner['post'];
+  selectNow: (idOrKey: string, mode: 'replace') => void;
+  timers: Timers;
 }
 
 /** [CMD-29] Where the entry row goes on a level and where it is drawn. */
@@ -170,6 +174,27 @@ export function createEntry(d: EntryDeps) {
   const { state } = d;
   const place = entryPlace(d);
   const { placeFor, parentOf, entryRow } = place;
+  /** [UI-25] ADR 187 point 4: the last task this entry made, and the view it was opened in. */
+  let made: string | null = null;
+  let openedIn: string | null = null;
+  const opening = () => { made = null; openedIn = state.viewId; };
+
+  /**
+   * [UI-25] ADR 187 point 4: as the phone's sheet closes, however it closes, the last task made in it is selected (the
+   * list scrolls to the selected row) and ringed for a moment, so a task placed thousands of rows down is seen once
+   * made. Not when the view was left (a switch closes the entry too); the task may have gone meanwhile (undone).
+   */
+  watch(() => state.entry === null, (closed) => {
+    const id = made;
+    made = null;
+    if (!closed || !id || !state.phone || state.viewId !== openedIn) return;
+    d.post(() => {
+      if (!taskShown(d.listRows.value, id)) return;
+      d.selectNow(id, 'replace');
+      state.made = id;
+      d.timers.set(() => { if (state.made === id) state.made = null; }, MADE_MARK_MS);
+    }, 'Show the new task');
+  }, { flush: 'sync' });
 
   /**
    * [CMD-29] A task the row refers to left the list while it is open (its creation undone, from the toast, or a sync
@@ -189,6 +214,7 @@ export function createEntry(d: EntryDeps) {
 
   /** [CMD-22] [CMD-19] Opens the entry row: a new top-level task, one below the task, or its first subtask. */
   async function startEntry(kind: 'task' | 'below' | 'subtask', selection: readonly string[]) {
+    opening();
     const one = selection.length === 1 ? (selection[0] as string) : null;
     let opened: Promise<void> | undefined;
     if (kind === 'subtask' && one) {
@@ -207,6 +233,7 @@ export function createEntry(d: EntryDeps) {
    * device may have moved it), as Enter below a task reads it ([CMD-22]).
    */
   async function reopenEntry(kept: string | null, place: EntryPlace, text: string) {
+    opening();
     const parent = typeof place === 'object' && taskShown(d.listRows.value, place.after) ? parentOf(place.after) : kept; // drawn, not just loaded (R-307)
     const opened = parent ? d.setExpanded(parent, true) : undefined;
     state.entry = { parent, place: placeFor(parent, place), fallback: null, text };
@@ -218,6 +245,7 @@ export function createEntry(d: EntryDeps) {
    * both at once; until the new row is in the list the entry row keeps exactly its old spot.
    */
   function followCreated(created: string, submitted: EntryRow) {
+    made = created;
     if (state.entry !== submitted) return;
     const p = state.entry.parent;
     const was = entryRow.value;

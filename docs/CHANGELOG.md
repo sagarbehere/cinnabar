@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- On the phone, a task added from the + sheet is shown once the sheet closes: the list scrolls to it (even thousands of rows down), selects it and rings it for a moment, so you can see where it went. After *Add another*, it is the last one added.
 - On an iPhone or iPad, the app installed on the Home Screen now asks iOS to keep its data as it opens, so Settings → Data shows *Protected* without pressing *Protect it*.
 - The text size (Settings → General) now changes the icons too, everywhere (the views screen's and the sidebar's, the buttons', the countdown ring), as it does the text. At the default size they look as before.
 - On the phone, the views screen (its links, Quick find, *New view*, the sync status and the Help, Trash and Settings buttons at the bottom), Help, the Trash and the view editor are a full finger's press (44px) everywhere; on an iPad the desktop's own controls are too (the sidebar, the view's header, the filter pill, a pane's or a screen's ×, the view editor's), and a tag on a row is text there, so a tap on it is the row's, as on the phone.

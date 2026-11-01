@@ -2,7 +2,7 @@ import { childTitles, taskByTitle } from '@cinnabar/core/testing';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { describe, expect, it } from 'vitest';
-import { inboxWith, type TestStore } from './testing';
+import { inboxWith, memoryHistory, type TestStore } from './testing';
 
 /** A memory `LocalState` that counts its writes of `collapsed`. */
 function countingLocalState() {
@@ -179,5 +179,60 @@ describe('the entry row (ADR 112)', () => {
     await store.run('tree.collapse');
     expect(writes.collapsed).toBe(1);
     expect(store.state.collapsed.has(trip)).toBe(true);
+  });
+});
+
+describe('[UI-25] ADR 187 point 4: the task the phone’s sheet made, shown once it closes', () => {
+  /** The Inbox with many tasks before, in the phone's arrangement, the sheet open for a new task. */
+  async function sheetOpen(phone = true) {
+    const memory = memoryHistory();
+    const t = await inboxWith(['First', 'Second', 'Third'], { arrangement: { phone: () => phone, follow: () => undefined }, history: memory.host });
+    t.store.select(t.ids[0]!, 'replace');
+    await t.store.run('task.new');
+    expect(t.store.state.entry).not.toBeNull();
+    return { ...t, memory };
+  }
+  const titleOf = (store: TestStore['store'], id: string | undefined) => (id ? store.state.rows.get(id)?.title : undefined);
+
+  it('[UI-25] Add another, then Add: the list selects the last task made and rings it', async () => {
+    const { store } = await sheetOpen();
+    await store.entry.submit('Call mum'); // Add another
+    await store.entry.end('Book train'); // Add
+    await store.idle();
+    expect(store.state.selection.map((id) => titleOf(store, id))).toEqual(['Book train']);
+    expect(titleOf(store, store.state.made ?? undefined)).toBe('Book train');
+    expect(store.state.activeId).toBe(store.state.made); // the list scrolls to its active row
+  });
+
+  it('[UI-25] Add another, then the sheet closed with nothing typed (Esc, or Back): the last task made is shown', async () => {
+    const { store } = await sheetOpen();
+    await store.entry.submit('Call mum');
+    await store.entry.end(); // Esc
+    await store.idle();
+    expect(store.state.selection.map((id) => titleOf(store, id))).toEqual(['Call mum']);
+    const back = await sheetOpen();
+    await back.store.entry.submit('Pay rent');
+    back.memory.back(); // Back closes the sheet as an overlay
+    await back.store.idle();
+    await back.store.idle(); // the job the close posted, after Back's own
+    expect(back.store.state.entry).toBeNull();
+    expect(back.store.state.selection.map((id) => titleOf(back.store, id))).toEqual(['Pay rent']);
+  });
+
+  it('[UI-25] nothing made, the task made undone, or the desktop’s entry row: the selection is left as it was, nothing ringed', async () => {
+    const none = await sheetOpen();
+    await none.store.entry.end();
+    await none.store.idle();
+    expect([none.store.state.selection, none.store.state.made]).toEqual([[none.ids[0]], null]);
+    const undone = await sheetOpen();
+    await undone.store.entry.submit('Call mum');
+    await undone.store.run('edit.undo'); // the toast's Undo, in the sheet
+    await undone.store.entry.end();
+    await undone.store.idle();
+    expect(undone.store.state.made).toBeNull();
+    const desktop = await sheetOpen(false); // the row is where the task appears: nothing to bring into view
+    await desktop.store.entry.end('Call mum');
+    await desktop.store.idle();
+    expect([desktop.store.state.selection, desktop.store.state.made]).toEqual([[desktop.ids[0]], null]);
   });
 });

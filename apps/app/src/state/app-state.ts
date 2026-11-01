@@ -131,6 +131,8 @@ export function createAppState(o: AppStateStart) {
     working: null as WorkingText | null,
     collapsed: new Set<string>(o.collapsed),
     lingering: new Map<string, Linger>(),
+    /** [UI-25] ADR 187 point 4: the task the phone's sheet made last, ringed for `MADE_MARK_MS` once the sheet closed. */
+    made: null as string | null,
     /**
      * [CMD-27] [CMD-29] The entry row while creating tasks: the parent the new task goes under
      * (null: top level) and where among its siblings (first, last, or right after one).

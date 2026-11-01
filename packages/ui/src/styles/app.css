@@ -499,3 +499,26 @@ body.dragging * {
   height: var(--bar-chevron);
   margin-inline-start: calc(var(--bar-chevron) * -0.375);
 }
+
+/* [UI-25] ADR 187 point 4: the task the phone's sheet just made, ringed for a moment as the list shows it (a list's slot,
+   `TaskList.vue`, which sets `--made-ms`) */
+.just-made {
+  border-radius: var(--radius-row);
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  animation: made-ring var(--made-ms) ease-out;
+}
+
+@keyframes made-ring {
+  0%,
+  40% {
+    outline-color: var(--acc);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .just-made {
+    outline-color: var(--acc);
+    animation: none;
+  }
+}

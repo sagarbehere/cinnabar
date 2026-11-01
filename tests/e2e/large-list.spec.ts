@@ -7,7 +7,8 @@ import { importFile } from './support/import';
 import { mod } from './support/keys';
 import { listRowCount } from './support/rows';
 import { screenTitle, sidebar } from './support/landmarks';
-import { palette } from './support/entry';
+import { palette, quickAddField, quickAddSheet } from './support/entry';
+import { row } from './support/rows';
 
 /** Anytime on the 2,000-task seed (979 rows, a few drawn): the list's whole height, as the virtualizer lays it out. */
 async function anytimeAt2000(page: Page): Promise<() => Promise<number>> {
@@ -21,6 +22,24 @@ async function anytimeAt2000(page: Page): Promise<() => Promise<number>> {
 }
 
 test.describe('scale', () => {
+  test('[UI-25] ADR 187 point 4: on the phone a task added from the sheet, placed rows down past the screen, is scrolled to, selected and ringed once the sheet closes', async ({ page }) => {
+    await anytimeAt2000(page);
+    await page.setViewportSize({ width: 393, height: 659 });
+    await expect(page.locator('html')).toHaveAttribute('data-arrangement', 'phone');
+    await expect(row(page, 'Seen once made')).toHaveCount(0);
+    await page.getByRole('button', { name: 'New task' }).click(); // the floating +
+    await expect(quickAddField(page)).toBeFocused();
+    await page.keyboard.type('Seen once made');
+    await quickAddSheet(page).getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(quickAddSheet(page)).toBeHidden();
+    const made = row(page, 'Seen once made');
+    await expect(made).toBeInViewport();
+    await expect(made).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('.slot.just-made')).toHaveCount(1); // ringed for a moment
+    await expect(page.locator('.slot.just-made')).toHaveCount(0, { timeout: 5_000 });
+  });
+
+
   test('[UI-56] [UI-83] the iPhone check’s P3: the views screen over a long list draws no more of its rows (each measured 0 while hidden, about 900 were drawn at 10,000 tasks)', async ({ page }) => {
     await anytimeAt2000(page);
     await page.setViewportSize({ width: 393, height: 659 }); // the phone's arrangement: the views screen over the list
