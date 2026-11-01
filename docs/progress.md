@@ -14,15 +14,15 @@ _Last updated: 2026-11-01, the seventy-second session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D94); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the seventy-second session:** W1 again (the sidebar gives way under 1100px; D90 amended). The dark theme's toast, drag hint, backdrop and drag shadows (`--toast`, `--scrim`, `--shade`; the owner's report). ADR 187 whole: the phone's sheet shows the task made ([UI-25]); the + under a finger at any size and *New task* in the header with a mouse ([UI-96]; neither in the Logbook). B-86: writes over a branch or a list read their rows together (`readAheadTx`, `chunks.ts`); B-88 holds the type change's per-value reads. B-87 no longer reproduces (the phone sweep: *Move to…* under 155 ms; 42b9e81's read). ADR 188 points 1, 2, 3, 5: folds per view (`folds.ts`, `state/folding.ts`), *Collapse all* `⇧←` / *Expand all* `⇧→` (D93: ⌥⌘ arrows switch a browser's tabs), one "⋯" view menu on every device.
+**Done in the seventy-second session:** W1 again (1100px, D90 amended); the dark theme's toast, hint, backdrop and shadows; ADR 187 whole ([UI-25], [UI-96]); B-86 (`readAheadTx`; B-88 left); B-87 gone; ADR 188 points 1–3 and 5 (folds per view, `⇧←` `⇧→` per D93, one "⋯" view menu). The full run of 20e4458 passed but perf:browser's WebKit scroll frame (70 ms of 60, under load 25), which passed rerun alone; an earlier run's failure is fixed (8bcb1d9), its class B-89.
 
 ## Next
 
 1. **ADR 188 point 4:** the view editor's "When a task is added or dropped here" card into the main column after Filter ([UI-21]; on the phone after the filter); snapshots.
-2. **The full run** (`npm run verify:commit`) on this session's last commit, and **`npm run perf:sweep` alone** (both arrangements): the phone sweep of 2026-11-01 ran under load 15 (another project's checks) with four steps 214–234 ms (*Delete task* and three redos): rerun when the Mac is quiet before judging them.
+2. **`npm run perf:sweep` alone** (both arrangements; the scoped review's line in `test:report` asks for it too): the phone sweep of 2026-11-01 ran under load 15 (another project's checks) with four steps 214–234 ms (*Delete task* and three redos): rerun when the Mac is quiet before judging them.
 3. **The mid-Phase 5 whole-repo review** (`docs/reviews/prompt.md`, as at an exit; the owner, 2026-10-26), then its findings; it closes R-204–R-211's status lines. It covers the scoped review due (its line in `test:report`).
 4. **The 8-worker measurement** when the Mac is quiet (load 15–97 this session, mostly other work).
-5. **B-85** (operations over a large selection), then **B-88** (a property's type change).
+5. **B-85** (operations over a large selection), **B-89** (a double-click on a row cut by the list's edge opens another task), then **B-88** (a property's type change).
 - **Proposed, waiting:** a pasted join code splits into phrase and relay ([UI-23]).
 - **The owner may want to check:** ADR 187 point 3 hides the + and *New task* in the Logbook, though `N` works there ([CMD-20]: made completed); the ADR's list was kept.
 
