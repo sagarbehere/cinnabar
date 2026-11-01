@@ -1,7 +1,8 @@
 // [UI-88] [UI-25] The on-screen keyboard's height while it is up. iOS doesn't resize the page for its keyboard: it shrinks
 // and moves the visual viewport, so the keyboard covers what of the layout viewport lies under the visual viewport's
 // bottom. One rule, read against one height (the document element's, the layout viewport less a scrollbar), for the
-// sheets' token (`apps/app/src/keyboard.ts`) and the completion list's room (`shownBox`, R-275); and one way to hear that
+// sheets' token (`apps/app/src/keyboard.ts`); what is shown, measured once from `.shown-area` for the placed popovers and
+// the completion list (`shownPadding`, `shownFrom`, R-275, R-303); and one way to hear that
 // what is shown moved (`followShown`, R-286).
 
 import { inject, type InjectionKey } from 'vue';
@@ -23,14 +24,14 @@ export interface ShownBox {
   width: number;
 }
 
+/** [UI-88] How far iOS scrolled the visual viewport down to a field (`--shown-top`, I2), in whole pixels: 0 in a browser without one. */
+export const shownTop = (viewport: VisualBox | null | undefined): number => Math.max(0, Math.round(viewport?.offsetTop ?? 0));
+
 /**
- * [CMD-43] [UI-25] The shown part: from the visual viewport's top (iOS scrolls it down to a field) to its bottom (the
- * on-screen keyboard's top while it is up); the whole layout viewport in a browser without one.
+ * [CMD-43] [UI-25] [UI-88] R-303: what is shown, from the placed popovers' one reading of it (`shownPadding`): below the
+ * top inset and how far iOS scrolled, above the on-screen keyboard; the whole layout viewport in a story.
  */
-export function shownBox(layout: LayoutBox, viewport: VisualBox | null | undefined): ShownBox {
-  if (!viewport) return { top: 0, bottom: layout.clientHeight, width: layout.clientWidth };
-  return { top: Math.max(0, Math.round(viewport.offsetTop)), bottom: layout.clientHeight - keyboardInset(layout.clientHeight, viewport), width: layout.clientWidth };
-}
+export const shownFrom = (padding: ShownPadding, layout: LayoutBox): ShownBox => ({ top: padding.top, bottom: layout.clientHeight - padding.bottom, width: layout.clientWidth });
 
 /** What `followShown` listens on: an `EventTarget`'s add and remove. */
 export type Listened = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;

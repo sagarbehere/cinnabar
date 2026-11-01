@@ -226,7 +226,7 @@
   left: 0;
   transform: none;
   width: 100%;
-  max-height: calc(100% - var(--keyboard-inset) - var(--shown-top) - var(--safe-top) - var(--sheet-gap)); /* within what is shown (I2) */
+  max-height: calc(var(--shown-h) - var(--sheet-gap)); /* within what is shown (I2) */
   overflow-y: auto;
   padding: var(--dialog-pad) calc(var(--dialog-pad) + var(--safe-right))
     calc(var(--dialog-pad) + var(--screen-bottom) - var(--keyboard-inset)) calc(var(--dialog-pad) + var(--safe-left));
@@ -252,7 +252,7 @@
    padding (`shownPadding`, `keyboard-inset.ts`). Drawn nowhere, pressed never. */
 .shown-area {
   position: fixed;
-  inset: calc(var(--shown-top) + var(--safe-top)) 0 var(--keyboard-inset);
+  inset: var(--shown-top-edge) 0 var(--keyboard-inset);
   visibility: hidden;
   pointer-events: none;
 }
@@ -260,8 +260,8 @@
 /* [UI-88] The iPad check's K1: in the desktop's arrangement, while the on-screen keyboard is up (`data-keyboard`,
    `apps/app/src/keyboard.ts`), a dialog moves to the top of what is shown and keeps above the keyboard, scrolling. */
 [data-arrangement='desktop'][data-keyboard] .modal-dialog {
-  top: calc(var(--shown-top) + var(--safe-top) + var(--sheet-gap));
-  max-height: calc(100% - var(--shown-top) - var(--safe-top) - var(--keyboard-inset) - 2 * var(--sheet-gap));
+  top: calc(var(--shown-top-edge) + var(--sheet-gap));
+  max-height: calc(var(--shown-h) - 2 * var(--sheet-gap));
   overflow-y: auto;
 }
 

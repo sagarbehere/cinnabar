@@ -127,6 +127,19 @@ describe('design tokens', () => {
     expect(css).toMatch(/@media \(orientation: portrait\) \{\s*\[data-hazed-top\] \{\s*--top-haze: 20px;[^}]*\}\s*\}/); // `markHazedTop`'s mark
   });
 
+  it('[UI-88] what is shown is one reading: the sheet, the iPad’s dialog and `.shown-area` read its two tokens, and only the token adds the two tops (R-303)', () => {
+    const app = readFileSync(new URL('../styles/app.css', import.meta.url), 'utf8');
+    expect(tokens.light['shown-top-edge']).toBe('calc(var(--shown-top) + var(--safe-top))');
+    expect(tokens.light['shown-h']).toContain('var(--shown-top-edge)');
+    const rule = (selector: string) => new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`).exec(app)?.[1] ?? '';
+    expect(rule("[data-arrangement='phone'] .modal-dialog")).toMatch(/max-height: calc\(var\(--shown-h\)/);
+    expect(rule("[data-arrangement='desktop'][data-keyboard] .modal-dialog")).toMatch(/top: calc\(var\(--shown-top-edge\)[^;]*;\s*max-height: calc\(var\(--shown-h\)/);
+    expect(rule('.shown-area')).toContain('inset: var(--shown-top-edge) 0 var(--keyboard-inset);');
+    const readers = readSources(REPO_ROOT, ['packages/ui/**/*.{ts,vue,css}', 'apps/app/src/**/*.{ts,vue,css}']).filter((f) => !isTestFile(f.path))
+      .flatMap((f) => [...f.content.matchAll(/var\(--shown-top\)/g)].map(() => f.path));
+    expect(readers).toEqual(['packages/ui/tokens.css']); // `--shown-top-edge`'s alone
+  });
+
   it('[UI-05] the sidebar gives way below the sidebar, a pane and a list 320px wide: the shell’s width is theirs (D90), as the view editor’s is (D88)', () => {
     // A container query can't read a CSS variable, so the shell writes the sum; it must follow the two tokens.
     const shell = readFileSync(new URL('../components/AppShell.vue', import.meta.url), 'utf8');

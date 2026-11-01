@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { shownBox } from './keyboard-inset';
+import { shownFrom } from './keyboard-inset';
 import { LIST_MAX_HEIGHT, LIST_RIGHT_ROOM, listPlacement } from './list-placement';
 
 const viewport = { top: 0, bottom: 800, width: 1200 };
@@ -65,12 +65,12 @@ describe('[UI-68] where the completion list goes', () => {
 describe('[CMD-43] [UI-25] the room the completion list has (B-71, R-275)', () => {
   const phone = { clientWidth: 390, clientHeight: 844 };
   it('a field near the keyboard: the list goes above it rather than behind the keyboard', () => {
-    const viewport = shownBox(phone, { height: 508, offsetTop: 0 });
+    const viewport = shownFrom({ top: 0, bottom: 336 }, phone); // the keyboard's 336px
     expect(listPlacement({ anchorLeft: 20, row: { top: 440, bottom: 480 }, viewport, contentHeight: 200 }).top).toBeLessThan(440);
   });
 
   it('above, in a visual viewport scrolled down, it stops 8px under the top the person sees, not the window’s', () => {
-    const viewport = shownBox(phone, { height: 508, offsetTop: 200 }); // 200..708 shown
+    const viewport = shownFrom({ top: 200, bottom: 136 }, phone); // 200..708 shown
     const placed = listPlacement({ anchorLeft: 20, row: { top: 500, bottom: 540 }, viewport, contentHeight: 600 }); // 156px below, 288px above what is shown
     expect(placed).toEqual({ left: 20, top: 208, maxHeight: 288 }); // from the window's top it would be 488px, and start off screen
     expect(placed.top - viewport.top).toBe(8);

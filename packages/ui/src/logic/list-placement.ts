@@ -20,7 +20,7 @@ export interface ListPlacementInput {
   anchorLeft: number;
   /** The row's input: its top and bottom. */
   row: { top: number; bottom: number };
-  /** What the person sees of the window (`shownBox`): the list stays inside it, above the on-screen keyboard. */
+  /** What the person sees of the window (`shownFrom`): the list stays inside it, above the on-screen keyboard. */
   viewport: ShownBox;
   /** How tall the list's content is, once drawn; unknown before. */
   contentHeight: number | undefined;

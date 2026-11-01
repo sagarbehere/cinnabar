@@ -8,7 +8,7 @@ import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, pars
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue';
 import { clearOf, completionAt, followKept, quickSummary, rowEditOf, rowEditTitle, type CompletionList, type CompletionRow, type KeptPart, type OwnTint, type RowOwn } from '../logic/quick-entry';
 import { bindKeys, chooseKeys, everyKey, firstOf, useFieldKeys } from '../logic/keymap';
-import { followShown, shownBox } from '../logic/keyboard-inset';
+import { followShown, shownFrom, useShownPadding } from '../logic/keyboard-inset';
 import { LIST_MAX_HEIGHT, listPlacement } from '../logic/list-placement';
 import QuickEntrySummary from './QuickEntrySummary.vue';
 import QuickEntryText from './QuickEntryText.vue';
@@ -169,13 +169,14 @@ const listPos = ref({ left: 0, top: 0, maxHeight: LIST_MAX_HEIGHT });
  * places it again, and so does anything around the field scrolling (the phone's sheet, taller than its room), but the list's own.
  */
 const viewportMoved = ref(0);
+const shown = useShownPadding(); // [UI-88] R-303: the placed popovers' reading of what is shown, below the top inset
 watch(() => completion.value !== null, (open, _, onCleanup) => {
   if (!open) return;
   const ignore = (target: EventTarget | null) => !!listEl.value?.contains(target as Node); // the list's own scroll
   onCleanup(followShown(window.visualViewport, () => viewportMoved.value++, { win: window, ignore }));
 }, { immediate: true });
 /** Under the word being completed; above the row when there's more room there (`listPlacement`). */
-watch([completion, scroll, viewportMoved], async () => {
+watch([completion, scroll, viewportMoved, shown], async () => {
   if (!completion.value) return;
   await nextTick();
   const anchor = mirror.value?.querySelector<HTMLElement>('.qe-anchor');
@@ -184,7 +185,7 @@ watch([completion, scroll, viewportMoved], async () => {
   listPos.value = listPlacement({
     anchorLeft: anchor.getBoundingClientRect().left,
     row,
-    viewport: shownBox(document.documentElement, window.visualViewport), // B-71: above the on-screen keyboard
+    viewport: shownFrom(shown(), document.documentElement), // B-71: above the on-screen keyboard, below the top inset
     contentHeight: listEl.value?.scrollHeight,
   });
 }, { flush: 'post' });

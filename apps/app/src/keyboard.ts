@@ -1,9 +1,9 @@
 // [UI-88] The on-screen keyboard's height while it is up (`keyboardInset`), kept on the root as `--keyboard-inset`, so a
-// sheet on the phone sits above it, and how far iOS scrolled the visual viewport down (`shownBox`'s top) as
+// sheet on the phone sits above it, and how far iOS scrolled the visual viewport down (`shownTop`) as
 // `--shown-top`, so a sheet is never taller than what is shown and its field stays in sight (the iPhone check's I2)
 // (`packages/ui/src/styles/app.css`); and, while it is up, marks the root (`data-keyboard`), so a dialog in the desktop's
 // arrangement (an iPad) moves to the top of what is shown (the iPad check's K1).
-import { followShown, keyboardInset, SHOWN_PADDING, shownBox, shownPadding, type Listened, type ShownPadding } from '@cinnabar/ui/logic';
+import { followShown, keyboardInset, SHOWN_PADDING, shownPadding, shownTop, type Listened, type ShownPadding } from '@cinnabar/ui/logic';
 import { provide, ref, watch, type Ref } from 'vue';
 
 type Viewport = Pick<VisualViewport, 'height' | 'offsetTop'> & Listened;
@@ -19,7 +19,7 @@ export function followKeyboard(viewport: Viewport | null, root: Root, onShown: (
     const inset = keyboardInset(root.clientHeight, viewport);
     root.style.setProperty('--keyboard-inset', `${inset}px`);
     root.toggleAttribute('data-keyboard', inset > 0); // [UI-88] K1: the desktop's dialogs move up to what is shown
-    root.style.setProperty('--shown-top', `${shownBox(root, viewport).top}px`);
+    root.style.setProperty('--shown-top', `${shownTop(viewport)}px`);
     onShown(); // after the tokens it may measure
   };
   followShown(viewport, set); // for the page's life
