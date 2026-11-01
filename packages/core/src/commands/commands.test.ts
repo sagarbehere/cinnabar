@@ -170,11 +170,12 @@ describe('registry', () => {
     const contexts: Partial<CommandContext>[] = [{}, { view: today }, { view: today, selection: [a] }];
     for (const over of contexts) {
       for (const id of listed(over)) {
-        t = await testCore();
-        await seedNewAccount(t.ctx);
-        const fresh = commandContext(t).ctx;
-        const task = await t.task({ title: 'a' });
-        const v = await getView(t.ctx, builtinViewId(t.ctx, 'today'));
+        // Its own core, never the file's `t`: a run that outlasts its timeout goes on, and would swap the next tests' core (the full run of 060d1d5).
+        const own = await testCore();
+        await seedNewAccount(own.ctx);
+        const fresh = commandContext(own).ctx;
+        const task = await own.task({ title: 'a' });
+        const v = await getView(own.ctx, builtinViewId(own.ctx, 'today'));
         // A refusal the app shows as a toast (CoreError, e.g. "no task above to indent under") is fine; a crash isn't.
         const error = await registry.run(id, { ...fresh, ...(over.view ? { view: v } : {}), ...(over.selection ? { selection: [task] } : {}) }, undefined)
           .then(() => undefined, (e: unknown) => e);

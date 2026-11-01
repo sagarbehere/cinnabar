@@ -52,10 +52,12 @@ const selectByPointer = (id: string) => {
   pressed = id;
   emit('select', id);
 };
-watch(() => props.selected, (id) => {
+watch(() => props.selected, async (id) => {
   const byPointer = id !== null && id === pressed;
   pressed = null;
-  if (id && !byPointer) void nextTick(() => list.value?.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' }));
+  if (!id || byPointer) return;
+  await nextTick();
+  list.value?.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });
 });
 
 </script>

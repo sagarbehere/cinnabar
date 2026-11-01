@@ -158,13 +158,14 @@ const completion = computed<CompletionList | null>(() => {
   return completionAt(props.modelValue, caret.value, props.properties, props.tags, { today: props.today, weekStart: props.weekStart });
 });
 /** The active item kept in sight as a key moves it or the list changes; never as the pointer moves it, under the pointer already (B-89's class). */
-const showActive = async () => {
+const reveals = ref(0);
+watch(reveals, async () => {
   await nextTick();
   document.getElementById(`${uid}-item-${active.value}`)?.scrollIntoView({ block: 'nearest' });
-};
+});
 watch(() => completion.value?.items.map((i) => i.id).join('|'), () => {
   active.value = 0;
-  void showActive();
+  reveals.value++;
 });
 const listEl = ref<HTMLElement | null>(null);
 const listPos = ref({ left: 0, top: 0, maxHeight: LIST_MAX_HEIGHT });
@@ -260,7 +261,7 @@ const take = () => () => {
 const moveActive = (by: number) => {
   const n = completion.value?.items.length ?? 1;
   active.value = (active.value + by + n) % n;
-  void showActive();
+  reveals.value++;
 };
 const completionKeys = bindKeys(COMPLETION_KEYS, {
   next: () => () => moveActive(1),
