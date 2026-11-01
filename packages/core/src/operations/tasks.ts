@@ -6,7 +6,7 @@ import { drawnNeighbour, type DrawnRow } from '../drawn';
 import { FLAG_FIELDS, isDateField, isFlagField, PATCHED_FIELDS, type Change, type FlagField, type PropId } from '@cinnabar/filter';
 import type { Changed } from '../changed';
 import { CoreError, type CoreContext } from '../context';
-import { descendantIds, findPropertyByKey, getTask, propertyById, propertyByKey, queryTasks, type PropertyDef, type Schema } from '../query';
+import { descendantsOfAll, findPropertyByKey, getTask, propertyById, propertyByKey, queryTasks, type PropertyDef, type Schema } from '../query';
 import { optionLists } from '../task-options';
 import { changedOwnValues, inheritedLists, ownValues } from '../own-values';
 import { previewRowEdit, type RowEdit } from '../row-edit';
@@ -155,8 +155,7 @@ export async function moveToView(
 export async function deleteTasks(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[] }): Promise<{ deleted: string[]; subtasks: number }> {
   const selected = new Set(input.ids);
   const tops = input.ids.filter((id) => !(schema.invert.ancestorIdsOf(id) ?? []).some((a) => selected.has(a)));
-  const gone = new Set<string>();
-  for (const id of tops) for (const d of [id, ...(await descendantIds(ctx, id))]) gone.add(d);
+  const gone = new Set([...tops, ...(await descendantsOfAll(ctx, tops))]);
   for (const id of tops) await deleteTaskTx(tx, ctx, id);
   return { deleted: tops, subtasks: gone.size - tops.length };
 }
@@ -337,7 +336,7 @@ export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, in
 export async function indentTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[]; drawn?: readonly DrawnRow[] | undefined }): Promise<void> {
   const block = await movingBlock(ctx, input.ids, input.drawn);
   // Not a moving task, nor one under it: a flat view can draw a subtask above its parent (review F1 of a15cb5f).
-  const moving = new Set([...block, ...(input.drawn ? (await Promise.all(block.map((id) => descendantIds(ctx, id)))).flat() : [])]);
+  const moving = new Set([...block, ...(input.drawn ? await descendantsOfAll(ctx, block) : [])]);
   for (const id of block) {
     const above = input.drawn ? drawnNeighbour(input.drawn, id, -1, moving) : await previousSibling(tx, ctx, id);
     if (above === null) throw new CoreError('There’s no task above to indent under.');

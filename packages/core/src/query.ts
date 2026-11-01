@@ -435,6 +435,19 @@ export async function getTask(ctx: CoreContext, schema: Schema, id: string): Pro
   return row;
 }
 
+/**
+ * Every live task below any of `ids`, each once: one walk for all of them (`IN_CHUNK` roots a query), not one per id
+ * (review F2 of acd753d: Move to… on many selected tasks walked once per task). A root below another root is listed.
+ */
+export async function descendantsOfAll(ctx: CoreContext, ids: readonly string[]): Promise<string[]> {
+  const rows = await inChunks(ids, (chunk, marks) => ctx.storage.query<{ id: string }>({
+    sql: `WITH RECURSIVE ${walkDown('sub', `SELECT id AS root, id FROM task WHERE id IN (${marks})`, taskIs('live', 'c'))}
+          SELECT DISTINCT id FROM sub WHERE id <> root`,
+    params: chunk,
+  }));
+  return [...new Set(rows.map((r) => r.id))];
+}
+
 /** Ids of a task's live descendants (not including the task), cycle-safe. */
 export async function descendantIds(ctx: CoreContext, id: string): Promise<string[]> {
   const rows = (await ctx.storage.query({

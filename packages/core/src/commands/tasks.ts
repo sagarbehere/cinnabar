@@ -9,7 +9,7 @@ import { createSidebarGroup, pinTaskAsView } from '../operations/views';
 import {
   changeTags, completeTasks, createTask, deleteTasks, dropTasks, editTaskInRow, indentTasks, moveAmongSiblings, moveTasks, moveToView, outdentTasks, reopenTasks, type Completed, type CreateTask, type CreatedTask,
 } from '../operations/tasks';
-import { descendantIds, getTask, openTaskTitles } from '../query';
+import { descendantsOfAll, getTask, openTaskTitles } from '../query';
 import { quickTaskFields, type QuickValues } from '../quick-entry';
 import type { RowSave } from './args';
 import { updateSelection } from './selection-update';
@@ -34,7 +34,7 @@ async function saveRowEdit(ctx: RunContext, id: string, edit: RowSave): Promise<
 export async function moveToTargets(ctx: CommandContext): Promise<{ tasks: { id: string; title: string }[]; views: View[] }> {
   const schema = await ctx.schema();
   // [CMD-11] [TREE-03] Outside the selection's branches: a task can't move into its own subtree.
-  const branches = new Set([...ctx.selection, ...(await Promise.all(ctx.selection.map((id) => descendantIds(ctx.core, id)))).flat()]);
+  const branches = new Set([...ctx.selection, ...(await descendantsOfAll(ctx.core, ctx.selection))]);
   const tasks = (await openTaskTitles(ctx.core)).filter((t) => !branches.has(t.id));
   const views = (await loadViews(ctx.core)).filter((v) => isDropTarget(ctx.core, schema, v));
   return { tasks, views };

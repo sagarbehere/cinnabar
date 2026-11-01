@@ -251,6 +251,9 @@ export const offeredOf = <Id extends CommandId>(available: readonly CommandId[],
 /** Whether a command is offered right now: its data exists and its `when` holds. */
 const offered = (c: AnyCommand, ctx: CommandContext): boolean => hasWhatItNeeds(c, ctx.loaded) && (c.when?.(ctx) ?? true);
 
+/** [CMD-31] Whether the palette lists a command (when available): not one marked `palette: false`, nor the palette itself. */
+const inPalette = (c: AnyCommand): boolean => c.palette !== false && c.id !== 'palette.open';
+
 export class CommandRegistry {
   private readonly commands = new Map<string, AnyCommand>();
 
@@ -295,9 +298,14 @@ export class CommandRegistry {
     return this.all().filter((c) => offered(c, ctx));
   }
 
+  /** [CMD-31] Every command the palette lists when it is available: what `forPalette` chooses from (ADR 186's sweep checks it ran each). */
+  paletteCommands(): (AnyCommand & { id: BareCommandId })[] {
+    return this.all().filter(inPalette) as (AnyCommand & { id: BareCommandId })[]; // `Add` gives `palette: false` to every command that needs arguments
+  }
+
   /** [CMD-31] The commands the palette lists right now. */
   forPalette(ctx: CommandContext): (AnyCommand & { id: BareCommandId })[] {
-    const listed = this.available(ctx).filter((c) => c.palette !== false && c.id !== 'palette.open');
+    const listed = this.available(ctx).filter(inPalette);
     return listed as (AnyCommand & { id: BareCommandId })[]; // `Add` gives `palette: false` to every command that needs arguments
   }
 

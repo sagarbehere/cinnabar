@@ -14,6 +14,7 @@ import { pickerOpen } from '../e2e/support/entry';
 import { queueIdle } from '../e2e/support/queue';
 import { screenTitle } from '../e2e/support/landmarks';
 import { CEILING_LOG } from '../../apps/app/src/fault-log';
+import { createDefaultRegistry } from '../../packages/core/src/commands/defaults';
 
 /** D92: the longest main-thread task a command may cause, at 4 times slower. */
 const LONGEST_TASK_MS = 200;
@@ -101,6 +102,64 @@ async function sweepOne(page: Page, id: BareCommandId): Promise<{ command: numbe
 /** The palette's Undo and Redo: timed after each command that offers them, not on whatever the history holds. */
 const TIMED_WITH_EACH = new Set<string>(['edit.undo', 'edit.redo']);
 
+/** Where the palette is opened: a task selected, none, a quick filter applied, the Trash with a deleted task selected, the phone's selecting. */
+const CONTEXTS: { on: string; only?: 'phone'; setUp: (page: Page) => Promise<void> }[] = [
+  { on: 'a task', setUp: (page) => toAllTasks(page, true) },
+  { on: 'nothing selected', setUp: (page) => toAllTasks(page, false) },
+  {
+    on: 'a quick filter', // [UI-59] *Save quick filter* is offered only while one is applied
+    setUp: async (page) => {
+      await toAllTasks(page, false);
+      await withHooks(page, async (h) => {
+        await h.__cinnabar.run('view.quickFilter');
+        await h.__cinnabar.quick.type('Task 1');
+        await h.__cinnabar.idle();
+      });
+      await page.getByRole('tree').focus();
+    },
+  },
+  {
+    on: 'selecting', only: 'phone', // [UI-85] *Done selecting* is offered only while selecting, which only the phone's arrangement starts
+    setUp: async (page) => {
+      await toAllTasks(page, true);
+      await withHooks(page, async (h) => {
+        await h.__cinnabar.run('selection.start');
+        await h.__cinnabar.idle();
+      });
+    },
+  },
+  {
+    on: 'the Trash, a deleted task selected', // [CMD-32] its commands are offered there alone
+    setUp: async (page) => {
+      await toAllTasks(page, true);
+      await withHooks(page, async (h) => {
+        await h.__cinnabar.run('task.delete');
+        await h.__cinnabar.run('trash.open');
+        await h.__cinnabar.idle();
+        const first = h.__cinnabar.state.trash.items[0]?.id;
+        if (first) h.__cinnabar.trashActions.select(first);
+        await h.__cinnabar.idle();
+      });
+    },
+  },
+];
+
+/** Palette commands the sweep can't reach, by the arrangements where it can't, each with its reason. */
+const NOT_REACHED: Partial<Record<string, readonly ('desktop' | 'phone')[]>> = {
+  // Offered only while this device syncs: the sweep's app has no relay.
+  'sync.pause': ['desktop', 'phone'], 'sync.resume': ['desktop', 'phone'], 'sync.addDevice': ['desktop', 'phone'], 'sync.remove': ['desktop', 'phone'],
+  // [UI-81] Offered only while a new version waits: the tests block the service worker.
+  'app.update': ['desktop', 'phone'], 'app.hideUpdate': ['desktop', 'phone'],
+  // [UI-83] Offered only in the phone's arrangement (`ctx.phone`); and *Done selecting*, only while selecting, which it alone starts.
+  'app.back': ['desktop'], 'view.showViews': ['desktop'], 'selection.start': ['desktop'], 'selection.done': ['desktop'],
+  // [CMD-50] The side pane's ×: the phone's panes are screens, which Back closes.
+  'pane.close': ['phone'],
+  // Offered on a view out of the sidebar; *Unpin from sidebar* is timed, and its undo, which pins it again, with it.
+  'view.pin': ['desktop', 'phone'],
+  // [VIEW-17] Offered on a pinned task's view while the task is in the Trash: the same restore as the Trash's *Restore*, timed there.
+  'view.restoreTask': ['desktop', 'phone'],
+};
+
 test('ADR 186: every palette command at 10,000 tasks, Chromium 4 times slower: no main-thread task over 200 ms', async ({ page }) => {
   test.setTimeout(1_800_000);
   await watchLongTasks(page);
@@ -123,21 +182,24 @@ test('ADR 186: every palette command at 10,000 tasks, Chromium 4 times slower: n
   await page.waitForTimeout(AFTER_MS); // e2e-wait-literal: the search's frames
   results.push({ command: 'the palette’s search', on: 'a task', longestMs: Math.max(0, ...(await longTasks(page))) });
 
-  const done = new Set<string>();
-  for (const selectFirst of [true, false]) {
-    await toAllTasks(page, selectFirst);
+  const done = new Set<string>(TIMED_WITH_EACH);
+  const arrangement = test.info().project.name === 'sweep-phone' ? 'phone' : 'desktop';
+  for (const context of CONTEXTS.filter((c) => !c.only || c.only === arrangement)) {
+    await context.setUp(page);
     for (const c of await offered(page)) {
-      if (done.has(c.id) || TIMED_WITH_EACH.has(c.id)) continue;
+      if (done.has(c.id)) continue;
       done.add(c.id);
       running = c.id;
-      await toAllTasks(page, selectFirst);
-      const on = selectFirst ? 'a task' : 'nothing selected';
+      await context.setUp(page);
       const t = await sweepOne(page, c.id);
-      results.push({ command: `${c.title} (${c.id})`, on, longestMs: t.command });
-      if (t.undo !== undefined) results.push({ command: `its undo: ${c.title}`, on, longestMs: t.undo });
-      if (t.redo !== undefined) results.push({ command: `its redo: ${c.title}`, on, longestMs: t.redo });
+      results.push({ command: `${c.title} (${c.id})`, on: context.on, longestMs: t.command });
+      if (t.undo !== undefined) results.push({ command: `its undo: ${c.title}`, on: context.on, longestMs: t.undo });
+      if (t.redo !== undefined) results.push({ command: `its redo: ${c.title}`, on: context.on, longestMs: t.redo });
     }
   }
+  // Every command the palette can list was run here, or isn't offered in this arrangement for a reason given.
+  const notRun = createDefaultRegistry().paletteCommands().map((c) => c.id).filter((id) => !done.has(id) && !NOT_REACHED[id]?.includes(arrangement));
+  expect.soft(notRun, 'palette commands neither swept nor excused (NOT_REACHED)').toEqual([]);
   results.sort((a, b) => b.longestMs - a.longestMs);
   console.log(`perf:sweep (${test.info().project.name}): ${results.length} commands; the longest tasks:\n${results.slice(0, 15).map((r) => `  ${r.longestMs} ms  ${r.command}, on ${r.on}`).join('\n')}`);
   expect(results.length, 'the palette offered commands').toBeGreaterThan(20);

@@ -2,7 +2,7 @@ import { taskPropId } from './ids';
 import { createProperty } from './operations/properties';
 import { describe, expect, it } from 'vitest';
 import { movingBlock } from './ordering';
-import { descendantIds, queryTasks } from './query';
+import { descendantIds, descendantsOfAll, queryTasks } from './query';
 import { inTx } from './tx';
 import { deleteTaskTx, listTrash, moveTaskTx, trashedBranch } from './tasks';
 import { trashed } from './lifecycle';
@@ -61,8 +61,24 @@ describe('walking the task tree', () => {
 
     expect((await descendantIds(t.ctx, a)).sort()).toEqual([b, c].sort());
     expect(await descendantIds(t.ctx, x)).toEqual([]);
+    // Many roots in one walk: the same tasks as a walk from each, each once, the loop ended too (review F2 of acd753d).
+    expect((await descendantsOfAll(t.ctx, [a, b, x])).sort()).toEqual([a, b, c].sort());
     const block = await movingBlock(t.ctx, [c]);
     expect(block).toEqual([c]);
+  });
+
+  it('[TREE-03] the tasks below many roots, in one walk per 500 of them: a live subtree each, each task once, a deleted subtask left out', async () => {
+    const t = createTestCore();
+    const roots: string[] = [];
+    for (let i = 0; i < 501; i++) roots.push(await t.task({ title: `Root ${i}` })); // past one query's 500
+    const first = await t.task({ title: 'Under the first', parentId: roots[0]! });
+    const below = await t.task({ title: 'Under that', parentId: first });
+    const last = await t.task({ title: 'Under the last', parentId: roots[500]! });
+    const gone = await t.task({ title: 'Deleted', parentId: roots[1]! });
+    await inTx(t.ctx, (tx) => deleteTaskTx(tx, t.ctx, gone));
+    expect((await descendantsOfAll(t.ctx, roots)).sort()).toEqual([first, below, last].sort());
+    expect((await descendantsOfAll(t.ctx, [roots[0]!, first])).sort()).toEqual([first, below].sort()); // a root below a root: listed once
+    expect(await descendantsOfAll(t.ctx, [])).toEqual([]);
   });
 
   it('[TREE-08] [TREE-02] tasks selected in and below a synced cycle each move as their own top, as tasks_v gives them no ancestors (R-09d)', async () => {

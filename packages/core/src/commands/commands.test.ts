@@ -159,6 +159,10 @@ describe('registry', () => {
       'settings.setInherited', 'settings.setWeekStart', 'view.save', 'task.dropOnTask', 'group.create',
       'property.create', 'property.delete', 'data.import']) expect(empty, id).not.toContain(id);
     expect(listed({ selection: ['a'] })).not.toContain('tree.expand');
+    // What it lists in any context comes from `paletteCommands`, which holds no command it never lists (ADR 186's sweep reads it).
+    const all = registry.paletteCommands().map((c) => c.id);
+    for (const over of [{}, { selection: ['a'] }]) for (const id of listed(over)) expect(all, id).toContain(id);
+    for (const id of ['palette.open', 'view.jump.1', 'settings.setWeekStart', 'data.import']) expect(all, id).not.toContain(id);
 
     // Every listed command runs with no arguments, in every context the palette can be opened in.
     const a = await t.task({ title: 'a' });
