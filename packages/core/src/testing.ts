@@ -101,6 +101,20 @@ export async function openTestCore(o: CoreOptions & { adapter?: TestAdapter } = 
 export const testCore = (o: CoreOptions = {}): Promise<TestCore> =>
   openTestCore({ ...o, adapter: process.env.TEST_ADAPTER === 'evolu' ? 'evolu' : 'sqlite' });
 
+/** ADR 186, B-86: how many queries `run` makes on `t`'s storage, for a test that a job's reads don't grow with the data. */
+export async function countQueries(t: TestCore, run: () => Promise<unknown>): Promise<number> {
+  const storage = t.ctx.storage;
+  const query = storage.query.bind(storage);
+  let count = 0;
+  storage.query = ((q) => (count++, query(q))) as typeof storage.query;
+  try {
+    await run();
+  } finally {
+    storage.query = query;
+  }
+  return count;
+}
+
 /** Runs a core operation (`op(tx, ctx, schema, input)`, ADR 077) on a test core in one transaction, as a command does; returns its result. */
 export async function runOp<I, R>(t: TestCore, op: (tx: Tx, ctx: CoreContext, schema: Schema, input: I) => Promise<R>, input: I): Promise<R> {
   const schema = await t.schema();

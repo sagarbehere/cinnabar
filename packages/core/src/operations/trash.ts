@@ -3,6 +3,7 @@
 import type { CoreContext } from '../context';
 import { purged, revived, taskIs } from '../lifecycle';
 import { taskPositionKey } from '../ordering';
+import { readAheadTx } from '../query';
 import { liveTaskOrNull, trashedBranch } from '../tasks';
 import type { Tx } from '../tx';
 
@@ -11,7 +12,9 @@ import type { Tx } from '../tx';
  * is live, otherwise as a top-level task in the Inbox. The whole lifecycle set is written (ADR 082).
  */
 export async function restoreTask(tx: Tx, ctx: CoreContext, input: { id: string }): Promise<void> {
-  const [top, ...rest] = (await trashedBranch(ctx, input.id)).ids as [string, ...string[]];
+  const { ids } = await trashedBranch(ctx, input.id);
+  const [top, ...rest] = ids as [string, ...string[]];
+  await readAheadTx(tx, ctx, 'task', ids); // B-86: one read for the branch, not one per task
   const [row] = await ctx.storage.query<{ parent_id: string | null }>({ sql: 'SELECT parent_id FROM task WHERE id = ?', params: [top] });
   const parent = row?.parent_id ?? null;
   const parentLive = parent !== null && (await liveTaskOrNull(ctx, parent)) !== null;
@@ -26,6 +29,7 @@ export async function restoreTask(tx: Tx, ctx: CoreContext, input: { id: string 
 export async function purgeTask(tx: Tx, ctx: CoreContext, input: { id: string }): Promise<void> {
   const purgedAt = ctx.clock.now();
   const branch = await trashedBranch(ctx, input.id);
+  await readAheadTx(tx, ctx, 'task', branch.ids); // B-86
   for (const t of branch.ids) await tx.update('task', t, purged(branch.deletedAt, purgedAt));
 }
 
@@ -33,5 +37,6 @@ export async function purgeTask(tx: Tx, ctx: CoreContext, input: { id: string })
 export async function emptyTrash(tx: Tx, ctx: CoreContext): Promise<void> {
   const purgedAt = ctx.clock.now();
   const rows = await ctx.storage.query<{ id: string; deleted_at: string | null }>({ sql: `SELECT id, deleted_at FROM task WHERE ${taskIs('trash')}`, params: [] });
+  await readAheadTx(tx, ctx, 'task', rows.map((r) => r.id)); // B-86: one read for the whole Trash
   for (const r of rows) await tx.update('task', r.id, purged(r.deleted_at, purgedAt));
 }

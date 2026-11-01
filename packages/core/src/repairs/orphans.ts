@@ -4,7 +4,7 @@ import type { SqlValue } from '@cinnabar/storage/adapter';
 import type { CoreContext } from '../context';
 import { taskIs, trashed } from '../lifecycle';
 import { plural } from '../plural';
-import { descendantIds, storedTitle } from '../query';
+import { descendantIds, readAheadTx, storedTitle } from '../query';
 import { inTx } from '../tx';
 
 export interface OrphanRepair {
@@ -35,6 +35,7 @@ export async function repairOrphans(ctx: CoreContext): Promise<OrphanRepair[]> {
   await inTx(ctx, async (tx) => {
     for (const o of orphans) {
       const subtasks = (await descendantIds(ctx, o.id)).sort(); // in id order
+      await readAheadTx(tx, ctx, 'task', [o.id, ...subtasks]); // B-86
       for (const id of [o.id, ...subtasks]) await tx.update('task', id, trashed(o.deleted_at ?? at));
       repairs.push({ task: o.id, title: storedTitle(o.title), parentTitle: storedTitle(o.parent_title), subtasks });
       ctx.logger.warn(`Moved ${o.id} to the Trash with its deleted parent (${plural(subtasks.length, 'subtask', 'subtasks')} with it).`, o);

@@ -5,7 +5,7 @@ import { loadSchema, queryTasks } from './query';
 import { siblingsOf } from './ordering';
 import { addTagTx, deleteTaskTx, listTrash } from './tasks';
 import { emptyTrash, purgeTask, restoreTask } from './operations/trash';
-import { addMockProperties, createTestCore, storedRows, type TestCore, writtenElsewhere } from './testing';
+import { addMockProperties, countQueries, createTestCore, storedRows, type TestCore, writtenElsewhere } from './testing';
 import { propertyUsage } from './properties';
 import { tagUsage } from './tags';
 import { Tx, inTx } from './tx';
@@ -142,4 +142,26 @@ describe('the lifecycle set (ADR 082)', () => {
     expect((await tagUsage(t.ctx)).map((u) => u.tag)).not.toContain('errand'); // Settings → Tags (review F1)
     expect((await propertyUsage(t.ctx, await t.schema(), propertyByKey(await t.schema(), 'estimate', { flagged: true }).id)).tasks).toBe(0);
   });
+});
+
+describe('B-86: a branch or the Trash written in a fixed number of queries, whatever its size (ADR 186)', () => {
+  /** The queries `op` makes on a test core holding a task with `n` subtasks. */
+  async function queriesFor(n: number, op: (t: TestCore, root: string) => Promise<unknown>) {
+    const t = createTestCore();
+    const root = await t.task({ title: 'Plan trip' });
+    for (let i = 0; i < n; i++) await t.task({ title: `Step ${i}`, parentId: root });
+    return countQueries(t, () => op(t, root));
+  }
+  const trashedFirst = async (t: TestCore, root: string) => { await del(t, root); };
+  const cases: [string, (t: TestCore, root: string) => Promise<unknown>][] = [
+    ['[TREE-13] Delete', (t, root) => del(t, root)],
+    ['[TREE-16] Restore', async (t, root) => { await trashedFirst(t, root); return inTx(t.ctx, (tx) => restoreTask(tx, t.ctx, { id: root })); }],
+    ['[TREE-17] Delete forever', async (t, root) => { await trashedFirst(t, root); return inTx(t.ctx, (tx) => purgeTask(tx, t.ctx, { id: root })); }],
+    ['[TREE-17] Empty trash', async (t, root) => { await trashedFirst(t, root); return inTx(t.ctx, (tx) => emptyTrash(tx, t.ctx)); }],
+  ];
+  for (const [name, op] of cases) {
+    it(`${name}: 3 subtasks or 300, the same queries (each task's row was read alone: 117 to 405 at 10,000 tasks)`, async () => {
+      expect(await queriesFor(300, op)).toBe(await queriesFor(3, op));
+    });
+  }
 });

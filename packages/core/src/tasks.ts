@@ -6,7 +6,7 @@ import { CoreError, type CoreContext } from './context';
 import { taskPropId, taskTagId } from './ids';
 import { deleted, notDeleted, revived, taskIs, trashed } from './lifecycle';
 import { appendKey, lastReadableKey, taskPositionKey, type Position } from './ordering';
-import { allProperties, descendantIds, openBelowCte, propertyByKey, storedTitle, textOrNull, type PropertyDef, type Schema } from './query';
+import { allProperties, descendantIds, openBelowCte, propertyByKey, readAheadTx, storedTitle, textOrNull, type PropertyDef, type Schema } from './query';
 import { rebasedFlags, settledOver, writtenFlags, type SettledFlags } from './move-flags';
 import { depthProblem, walkDown } from './tree';
 import { writeOptionRows } from './task-options';
@@ -285,7 +285,9 @@ export const reopenTaskTx = (tx: Tx, ctx: CoreContext, id: string) => updateTask
 export async function deleteTaskTx(tx: Tx, ctx: CoreContext, id: string): Promise<void> {
   await liveTask(ctx, id);
   const deletedAt = ctx.clock.now();
-  for (const t of [id, ...(await descendantIds(ctx, id))]) await tx.update('task', t, trashed(deletedAt));
+  const branch = [id, ...(await descendantIds(ctx, id))];
+  await readAheadTx(tx, ctx, 'task', branch); // B-86: one read for the branch, not one per task
+  for (const t of branch) await tx.update('task', t, trashed(deletedAt));
 }
 
 /**

@@ -190,6 +190,14 @@ export class Tx {
     return out;
   }
 
+  /**
+   * B-86: rows the caller has read in one go (`readAheadTx`), remembered as `update` would read each: a write over a
+   * branch or a list then reads it in a query per `IN_CHUNK`, not one per row. A row already touched keeps its originals.
+   */
+  readAhead(table: TableName, rows: readonly Row[]): void {
+    for (const row of rows) if (!this.originals.has(`${table}:${String(row.id)}`)) this.remember(table, String(row.id), row, []);
+  }
+
   private async capture(table: TableName, id: string, columns: string[]) {
     if (this.originals.has(`${table}:${id}`)) return this.remember(table, id, undefined, columns);
     const [row] = await this.ctx.storage.query({ sql: `SELECT * FROM ${table} WHERE id = ?`, params: [id] });
