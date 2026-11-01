@@ -24,26 +24,13 @@ function page(shown = true) {
 }
 
 describe('the sync check (ADR 185)', () => {
-  it('[SYNC-24] every 5 minutes while shown, one wait at a time', () => {
+  it('[SYNC-24] every 5 minutes while shown, and at once when shown again or back online (its timing: `whileShown`)', () => {
     const p = page();
-    expect(p.checks()).toBe(0);
     expect(p.waiting()).toEqual([SYNC_CHECK_MS]);
     p.elapse();
-    p.elapse();
-    expect(p.checks()).toBe(2);
-    expect(p.waiting()).toEqual([SYNC_CHECK_MS]);
-  });
-
-  it('[SYNC-24] at once when shown again or back online, the wait starting over; none while hidden', () => {
-    const p = page();
-    p.hide();
-    expect(p.waiting()).toEqual([]);
     p.show();
-    expect(p.checks()).toBe(1);
-    expect(p.waiting()).toEqual([SYNC_CHECK_MS]);
     p.online();
-    expect(p.checks()).toBe(2);
-    expect(p.waiting()).toEqual([SYNC_CHECK_MS]);
+    expect([p.checks(), p.waiting()]).toEqual([3, [SYNC_CHECK_MS]]);
   });
 
   it('[SYNC-24] back online while hidden checks nothing and starts no wait (review F3 of a953fd4)', () => {
@@ -52,12 +39,5 @@ describe('the sync check (ADR 185)', () => {
     p.online();
     expect(p.checks()).toBe(0);
     expect(p.waiting()).toEqual([]);
-  });
-
-  it('[SYNC-24] a page that opens hidden waits to be shown', () => {
-    const p = page(false);
-    expect(p.waiting()).toEqual([]);
-    p.show();
-    expect(p.checks()).toBe(1);
   });
 });

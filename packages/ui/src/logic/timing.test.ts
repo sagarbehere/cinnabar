@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fakeTimers } from '../testing';
-import { createTodayTick, TODAY_CHECK_MS } from './timing';
+import { createTodayTick, SYNC_CHECK_MS, TODAY_CHECK_MS, UPDATE_CHECK_MS, whileShown } from './timing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { dayOf, deviceClock } from '@cinnabar/core';
 
@@ -46,5 +46,83 @@ describe('the today tick (ADR 073)', () => {
     zone = 'Europe/Paris';
     timers.advance(TODAY_CHECK_MS);
     expect(seen).toEqual([`${FIXTURE_TODAY} Europe/Paris`]);
+  });
+});
+
+describe('a job run while the page is shown (R-306)', () => {
+  /** A page the test shows and hides, a clock, and the timers it runs (`fakeTimers`), with a job that notes when it ran. */
+  function page(onShown: 'always' | 'ifDue', everyMs: number, shown = true) {
+    const timers = fakeTimers();
+    let now = 0;
+    const listeners = { shown: [] as (() => void)[], hidden: [] as (() => void)[] };
+    const runs: number[] = [];
+    const life = { shown: () => shown, onShown: (l: () => void) => void listeners.shown.push(l), onHidden: (l: () => void) => void listeners.hidden.push(l) };
+    const base = { timers, life, everyMs, run: () => void runs.push(now) };
+    const job = onShown === 'always' ? whileShown({ ...base, onShown }) : whileShown({ ...base, onShown, now: () => now });
+    return {
+      job, runs,
+      advance: (ms: number) => ((now += ms), timers.advance(ms)),
+      show: () => ((shown = true), listeners.shown.forEach((l) => l())),
+      hide: () => ((shown = false), listeners.hidden.forEach((l) => l())),
+    };
+  }
+
+  it('[SYNC-24] [UI-81] every N while shown, the start not running it, each run starting the wait again; none while hidden', () => {
+    const p = page('always', SYNC_CHECK_MS);
+    p.advance(SYNC_CHECK_MS - 1);
+    expect(p.runs).toEqual([]);
+    p.advance(1);
+    p.advance(SYNC_CHECK_MS);
+    expect(p.runs).toEqual([SYNC_CHECK_MS, 2 * SYNC_CHECK_MS]);
+    p.hide();
+    p.advance(10 * SYNC_CHECK_MS);
+    expect(p.runs).toHaveLength(2);
+  });
+
+  it('[SYNC-24] `always`: shown again, or asked (back online), it runs at once and the wait starts over; asked while hidden, nothing', () => {
+    const p = page('always', SYNC_CHECK_MS);
+    p.advance(SYNC_CHECK_MS - 10);
+    p.hide();
+    p.job.runNow();
+    expect(p.runs).toEqual([]); // the run comes when it is shown
+    p.show();
+    p.advance(SYNC_CHECK_MS - 1);
+    p.job.runNow();
+    p.advance(SYNC_CHECK_MS - 1);
+    expect(p.runs).toEqual([SYNC_CHECK_MS - 10, 2 * SYNC_CHECK_MS - 11]);
+    p.advance(1);
+    expect(p.runs).toHaveLength(3);
+  });
+
+  it('[SYNC-24] a page that opens hidden waits to be shown', () => {
+    const p = page('always', SYNC_CHECK_MS, false);
+    p.advance(10 * SYNC_CHECK_MS);
+    expect(p.runs).toEqual([]);
+    p.show();
+    expect(p.runs).toEqual([10 * SYNC_CHECK_MS]);
+  });
+
+  it('[UI-81] `ifDue`: shown again, it runs if N has passed since the last run, else waits out the rest, never longer', () => {
+    const p = page('ifDue', UPDATE_CHECK_MS);
+    p.hide();
+    p.advance(UPDATE_CHECK_MS + 60_000); // hidden through the first
+    p.show();
+    expect(p.runs).toEqual([UPDATE_CHECK_MS + 60_000]);
+    p.advance(60_000);
+    p.hide();
+    p.show(); // a minute after the run: not due
+    expect(p.runs).toHaveLength(1);
+    p.advance(UPDATE_CHECK_MS - 60_000); // the rest of the 15 minutes
+    expect(p.runs).toEqual([UPDATE_CHECK_MS + 60_000, 2 * UPDATE_CHECK_MS + 60_000]);
+  });
+
+  it('[UI-81] stopped, it runs no more, shown or asked', () => {
+    const p = page('ifDue', UPDATE_CHECK_MS);
+    p.job.stop();
+    p.advance(2 * UPDATE_CHECK_MS);
+    p.hide();
+    p.show();
+    p.job.runNow();
+    expect(p.runs).toEqual([]);
   });
 });

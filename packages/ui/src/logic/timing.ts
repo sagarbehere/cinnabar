@@ -121,6 +121,51 @@ export function createTodayTick(o: { timers: Timers; day: () => string; changed:
   return { check, stop: () => o.timers.clear(handle) };
 }
 
+/** What a job run while the page is shown reads of it (the app's `PageLife`): whether it is shown, and when that changes. */
+export interface ShownLife {
+  shown: () => boolean;
+  onShown: (listener: () => void) => void;
+  onHidden: (listener: () => void) => void;
+}
+
+/** When `whileShown` runs its job as the page is shown again: at once, or only once `everyMs` has passed since the last run (on `now`). */
+type OnShown = { onShown: 'always' } | { onShown: 'ifDue'; now: () => number };
+
+/**
+ * R-306, ADR 185: runs `run` every `everyMs` while the page is shown, each run starting the wait again; none while it is
+ * hidden (the timer stops). Shown again, it runs at once (`'always'`), or if `everyMs` has passed since the last run,
+ * else after the rest of it (`'ifDue'`), so a shown page never waits longer between runs. Starting doesn't run it.
+ * `runNow` runs it at once while shown, and does nothing while hidden. Returns `runNow` and how to stop.
+ */
+export function whileShown(o: { timers: Timers; life: ShownLife; everyMs: number; run: () => void } & OnShown): { runNow: () => void; stop: () => void } {
+  const now = o.onShown === 'ifDue' ? o.now : () => 0;
+  let last = now();
+  let handle: unknown = null;
+  let stopped = false;
+  const clear = () => {
+    if (handle !== null) o.timers.clear(handle);
+    handle = null;
+  };
+  const wait = (ms: number) => {
+    clear();
+    if (!stopped && o.life.shown()) handle = o.timers.set(runNow, ms);
+  };
+  function runNow() {
+    if (stopped || !o.life.shown()) return;
+    last = now();
+    o.run();
+    wait(o.everyMs);
+  }
+  o.life.onShown(() => {
+    const left = o.onShown === 'always' ? 0 : last + o.everyMs - now();
+    if (left <= 0) runNow();
+    else wait(left);
+  });
+  o.life.onHidden(clear);
+  wait(o.everyMs);
+  return { runNow, stop: () => ((stopped = true), clear()) };
+}
+
 /** [CMD-53] ADR 176 (D57): how long an erase waits for every window to let go of the old database (Evolu's own wait for a held one). */
 export const ERASE_WAIT_MS = 10_000;
 /** [CMD-53] …and the first wait before trying a still-held file again; each later one doubles. */

@@ -2,8 +2,9 @@
 // [UI-39] The service worker (ADR 147 decision 2), registered only in a browser: the desktop app loads its files
 // from itself, and Vite's development server has none (vite-plugin-pwa's register is a no-op there). [UI-81] A new
 // version waits for the person (decisions 5, 6): `onWaiting` says one has installed, `apply` hands over and reloads;
-// an open window looks for one every 15 minutes while visible (`watchForNewVersions`).
-import { timerNow, watchForNewVersions, windowTimers } from '@cinnabar/ui/logic';
+// an open window looks for one every 15 minutes while visible, and when shown again if that long has passed (ADR 147
+// decision 5; `whileShown`, R-306).
+import { timerNow, UPDATE_CHECK_MS, whileShown, windowTimers, type ShownLife } from '@cinnabar/ui/logic';
 import { registerSW } from 'virtual:pwa-register';
 import { logRaw } from './errors';
 
@@ -15,9 +16,7 @@ export interface AppUpdates {
 }
 
 /** What the worker needs of the page: whether it is shown, when that changes, and reloading it ([UI-81]). */
-export interface PageHost {
-  shown: () => boolean;
-  onShown: (listener: () => void) => void;
+export interface PageHost extends ShownLife {
   reload: () => void;
 }
 
@@ -35,7 +34,7 @@ export function startServiceWorker(isTauri: boolean, page: PageHost): AppUpdates
     onNeedReload: () => undefined, // the hand-over reloads (`handOver`); vite-plugin-pwa's own would reload a second time
     onRegisteredSW: (_url, registered) => {
       registration = registered;
-      if (registered) page.onShown(watchForNewVersions({ timers: windowTimers, now: timerNow, shown: page.shown, look: () => lookAgain(registered) }).whenShown);
+      if (registered) whileShown({ timers: windowTimers, life: page, everyMs: UPDATE_CHECK_MS, run: () => lookAgain(registered), onShown: 'ifDue', now: timerNow }); // registering looked
     },
     // A failed registration leaves the app working online, as before it had one; the console says why.
     onRegisterError: (error: unknown) => logRaw('service worker registration failed', error),
@@ -63,7 +62,7 @@ function handOver(registration: ServiceWorkerRegistration | undefined, page: Pag
   next.postMessage({ type: 'SKIP_WAITING' }); // the worker vite-plugin-pwa generates takes over on this message
 }
 
-/** [UI-81] Asks the browser to look for a new version now (`watchForNewVersions` decides when). */
+/** [UI-81] Asks the browser to look for a new version now (`whileShown` decides when). */
 function lookAgain(registration: ServiceWorkerRegistration) {
   registration.update().then(
     () => undefined,
