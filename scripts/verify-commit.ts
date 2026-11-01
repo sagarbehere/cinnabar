@@ -90,7 +90,7 @@ const stages = browserProblem ? withoutBrowserSteps(run.stages) : run.stages;
 const env = { ...process.env, ...fullRunEnv({ steps: stepsOf(stages), recordCoverage: run.recordCoverage, e2eJson: json, visualJson }) };
 // R-191: each step timed, so the run's growth can be told apart by step. Each step writes to its own file, added to
 // the log when its stage ends, so steps side by side never interleave there.
-const stepLog = (step: string) => `${log}.${step.replaceAll(':', '-')}`;
+const stepLog = (step: string) => join(dir, outputs.stepLog(step));
 const runStep = (step: string): Promise<TimedStep> => new Promise((done) => {
   const at = Date.now();
   const file = stepLog(step);

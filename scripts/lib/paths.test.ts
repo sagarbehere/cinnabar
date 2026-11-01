@@ -107,7 +107,7 @@ describe('what end-to-end tests a path can affect (ADR 048, decisions 4 and 5)',
 
   it('git ignores everything a full run writes into its checkout, so the guard above never reads it (ADR 078 traces, 2026-10-12)', () => {
     const o = fullRunOutputs('2c2d8bf0123');
-    for (const p of [o.log, o.e2eJson, o.visualJson, `${o.traces}/2c2d8bf/webkit-trash.spec.ts-41.zip`]) {
+    for (const p of [o.log, o.stepLog('test:evolu'), o.e2eJson, o.visualJson, `${o.traces}/2c2d8bf/webkit-trash.spec.ts-41.zip`]) {
       expect(git(['check-ignore', '--no-index', p], { allowFail: true }), p).toBe(p);
     }
   });

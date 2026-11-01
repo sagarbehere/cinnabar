@@ -9,6 +9,11 @@ import { screenTitle, viewEditor } from './support/landmarks';
 const LINGER = lingerMs(700);
 
 const open = (page: Page) => openApp(page, { linger: LINGER });
+/**
+ * A countdown long enough for the checks made while it runs (where the task goes, `leaving`, the toast, the ring): at
+ * 0.7 s they could outlast it on a loaded machine and find the row gone (FLAKY in the full run of 68d289b).
+ */
+const WATCHED = lingerMs(3000);
 const newTask = (page: Page, title: string) => enterTasks(page, [title], 'n');
 
 test.describe('Inbox and leaving a view', () => {
@@ -82,7 +87,7 @@ test.describe('Inbox and leaving a view', () => {
   });
 
   test('[UI-46] a task edited so it no longer matches stays, marked with its destination, then leaves', async ({ page }) => {
-    await open(page);
+    await openApp(page, { linger: WATCHED });
     await page.keyboard.press(`${mod}+1`);
     await expect(screenTitle(page)).toHaveText('Inbox');
     const task = row(page, 'Buy printer paper');
@@ -95,7 +100,7 @@ test.describe('Inbox and leaving a view', () => {
     await expect(task).toContainText('→ Upcoming · ');
     await expect(task).toHaveClass(/leaving/);
     await expect(task).toHaveAttribute('aria-selected', 'true'); // still selected, and still leaving
-    await expect(task).toHaveCount(0, { timeout: pastCountdown(LINGER) });
+    await expect(task).toHaveCount(0, { timeout: pastCountdown(WATCHED) });
     await expect(page.getByText(/Added to/)).toHaveCount(0); // no toast for an edit
     await page.keyboard.press(`${mod}+3`);
     await expect(row(page, 'Buy printer paper')).toBeVisible();
@@ -133,7 +138,7 @@ test.describe('Inbox and leaving a view', () => {
   });
 
   test('[UI-42] [CMD-20] a new task that belongs elsewhere is shown with its destination, then leaves', async ({ page }) => {
-    await open(page);
+    await openApp(page, { linger: WATCHED });
     // A view that can't hold new tasks: it filters on title text.
     await page.getByRole('button', { name: 'New view' }).click();
     const editor = viewEditor(page, 'new');
@@ -151,7 +156,7 @@ test.describe('Inbox and leaving a view', () => {
     await expect(created).toHaveClass(/leaving/);
     await expect(page.getByText('Added to Inbox: Bank errands can’t hold new tasks')).toBeVisible();
     await expect(created.locator('.remaining')).toHaveClass(/running/);
-    await expect(created).toHaveCount(0, { timeout: pastCountdown(LINGER) });
+    await expect(created).toHaveCount(0, { timeout: pastCountdown(WATCHED) });
     await page.keyboard.press(`${mod}+1`);
     await expect(row(page, 'Call the plumber')).toBeVisible();
   });
