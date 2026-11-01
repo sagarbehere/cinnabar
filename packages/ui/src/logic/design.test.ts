@@ -147,12 +147,12 @@ describe('design tokens', () => {
     expect(readers).toEqual(['packages/ui/tokens.css']); // `--shown-top-edge`'s alone
   });
 
-  it('[UI-05] the sidebar gives way below the sidebar, a pane and a list 320px wide: the shell’s width is theirs (D90), as the view editor’s is (D88)', () => {
+  it('[UI-05] the sidebar gives way below the sidebar, a pane and a list 444px wide: the shell’s width is theirs (D90), as the view editor’s is (D88)', () => {
     // A container query can't read a CSS variable, so the shell writes the sum; it must follow the two tokens.
     const shell = readFileSync(new URL('../components/AppShell.vue', import.meta.url), 'utf8');
     const widths = [...shell.matchAll(/@container shell \(width < (\d+)px\)/g)].map((m) => Number(m[1]));
     const px = (name: string) => parseFloat(tokens.light[name] ?? 'NaN');
-    expect(widths).toEqual([px('sidebar-w') + px('pane-w') + 320]);
+    expect(widths).toEqual([px('sidebar-w') + px('pane-w') + 444]); // 1100px: every iPad upright (D90's amendment)
     // D88: the view editor's side column goes below its filter under the side column and a filter's 560px
     const editor = readFileSync(new URL('../components/ViewEditor.vue', import.meta.url), 'utf8');
     expect(/@container editor \(width < (\d+)px\)/.exec(editor)?.[1]).toBe(String(px('editor-side-w') + 560));

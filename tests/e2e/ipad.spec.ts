@@ -68,12 +68,12 @@ test.describe('upright', () => {
     expect(await smallTargets(page, { within: '[role=form]', scroll: true })).toEqual({ small: [], unjudged: [] });
   });
 
-  test('[UI-05] W1, D90: upright a task’s pane hides the sidebar, so the list keeps 320px; it comes back as the pane closes', async ({ app: page }) => {
+  test('[UI-05] W1, D90: upright a task’s pane hides the sidebar, so the list keeps all the pane leaves; it comes back as the pane closes', async ({ app: page }) => {
     await row(page, 'Send invoice').click();
     await page.keyboard.press('Space');
     await expect(taskPane(page)).toBeVisible();
     await expect(sidebar(page)).toBeHidden();
-    expect((await page.locator('main').boundingBox())!.width).toBeGreaterThanOrEqual(320);
+    expect((await page.locator('main').boundingBox())!.width).toBeGreaterThanOrEqual(320); // 744 less the pane: all there is
     await page.keyboard.press('Escape');
     await expect(taskPane(page)).toBeHidden();
     await expect(sidebar(page)).toBeVisible();
@@ -86,15 +86,41 @@ test.describe('upright', () => {
   });
 });
 
+test.describe('a 13" iPad Pro', () => {
+  const opened = async (page: Page) => {
+    await row(page, 'Send invoice').click();
+    await page.keyboard.press('Space');
+    await expect(taskPane(page)).toBeVisible();
+  };
+  test.describe('upright', () => {
+    test.use({ viewport: { width: 1032, height: 1376 } });
+    test('[UI-05] W1, D90’s amendment: upright the sidebar gives way to a task’s pane on the largest iPad too, the list 444px or more', async ({ app: page }) => {
+      await opened(page);
+      await expect(sidebar(page)).toBeHidden();
+      expect((await page.locator('main').boundingBox())!.width).toBeGreaterThanOrEqual(444);
+      await page.keyboard.press('Escape');
+      await expect(sidebar(page)).toBeVisible();
+    });
+  });
+  test.describe('sideways', () => {
+    test.use({ viewport: { width: 1376, height: 1032 } });
+    test('[UI-05] W1, D90’s amendment: sideways the sidebar stays beside a task’s pane, the list 444px or more', async ({ app: page }) => {
+      await opened(page);
+      await expect(sidebar(page)).toBeVisible();
+      expect((await page.locator('main').boundingBox())!.width).toBeGreaterThanOrEqual(444);
+    });
+  });
+});
+
 test.describe('sideways', () => {
   test.use({ viewport: { width: 1133, height: 744 } }); // an iPad mini sideways
 
-  test('[UI-05] W1, D90: sideways the sidebar stays beside a task’s pane, the list over 320px', async ({ app: page }) => {
+  test('[UI-05] W1, D90: an iPad mini sideways keeps the sidebar beside a task’s pane, the list over 444px', async ({ app: page }) => {
     await row(page, 'Send invoice').click();
     await page.keyboard.press('Space');
     await expect(taskPane(page)).toBeVisible();
     await expect(sidebar(page)).toBeVisible();
-    expect((await page.locator('main').boundingBox())!.width).toBeGreaterThanOrEqual(320);
+    expect((await page.locator('main').boundingBox())!.width).toBeGreaterThanOrEqual(444);
   });
   test('[UI-58] [PROP-19] W3: sideways every Settings section and property is on the screen, beside the sidebar', async ({ app: page }) => {
     await settingsOnScreen(page);
