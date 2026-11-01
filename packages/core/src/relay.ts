@@ -76,10 +76,11 @@ export async function setRelay(local: Pick<LocalState, 'set'>, text: string | nu
 }
 
 /** [UI-78] Pauses or resumes sync on this device, the relay kept as it is. Returns how it syncs now: null, and nothing written, when it doesn't. */
-export async function setSyncPaused(local: Pick<LocalState, 'get' | 'set'>, paused: boolean): Promise<SyncSetup | null> {
-  const kept = await readSync(local);
-  if (kept === null) return null;
-  const next = { ...kept, paused };
-  await writeLocal(local, SYNC, next);
-  return next;
-}
+export const setSyncPaused = (local: Pick<LocalState, 'get' | 'set' | 'oneAtATime'>, paused: boolean): Promise<SyncSetup | null> =>
+  local.oneAtATime(async () => { // R-304: `readSync` reads the old keys too, so not `updateLocal`'s one value
+    const kept = await readSync(local);
+    if (kept === null) return null;
+    const next = { ...kept, paused };
+    await writeLocal(local, SYNC, next);
+    return next;
+  });

@@ -5,7 +5,7 @@ import { TEXT_SIZE } from './commands/text-size';
 import { THEME } from './commands/theme';
 import { DEVICE_LABEL } from './device';
 import { ASK_TO_KEEP } from './keeping';
-import { localValue, readLocal, writeLocal, type LocalValue } from './local-value';
+import { localValue, readLocal, updateLocal, writeLocal, type LocalValue } from './local-value';
 import { OLD_PAUSED, OLD_RELAY, SYNC } from './relay';
 import { TYPING } from './typing';
 
@@ -15,13 +15,14 @@ export const COLLAPSED = localValue<readonly string[]>('collapsed', 'account', (
  * [DATA-13] Keeps task `id` collapsed, or not, on this device: that task's change to the list as kept now, never a
  * window's whole list, so another window's collapses stay (ADR 167). Writes only when it changes the list.
  */
-export async function setCollapsed(local: Pick<LocalState, 'get' | 'set'>, id: string, collapsed: boolean): Promise<void> {
-  const kept = new Set(await readLocal(local, COLLAPSED));
-  if (kept.has(id) === collapsed) return;
-  if (collapsed) kept.add(id);
-  else kept.delete(id);
-  await writeLocal(local, COLLAPSED, [...kept]);
-}
+export const setCollapsed = (local: Pick<LocalState, 'get' | 'set' | 'oneAtATime'>, id: string, collapsed: boolean): Promise<void> =>
+  updateLocal(local, COLLAPSED, (list) => {
+    const kept = new Set(list);
+    if (kept.has(id) === collapsed) return { answer: undefined };
+    if (collapsed) kept.add(id);
+    else kept.delete(id);
+    return { keep: [...kept], answer: undefined };
+  });
 /** [VIEW-02] The view last open in this account, on this device. */
 export const LAST_VIEW = localValue<string>('lastView', 'account', (v) => (typeof v === 'string' ? v : undefined));
 

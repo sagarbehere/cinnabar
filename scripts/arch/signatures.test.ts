@@ -60,6 +60,7 @@ const CASES = {
   'page-life-listener': { file: 'apps/app/src/today.ts', caught: "document.addEventListener('visibilitychange', check);", passed: 'onShown(() => tick.check());' },
   'navigator-platform': { file: 'apps/app/src/App.vue', caught: "const platform = /Mac|iPhone|iPad/.test(navigator.platform) ? 'mac' : 'other';", passed: 'const platform = keyPlatform(platformName(navigator.userAgent, navigator.maxTouchPoints));' },
   'literal-key-glyph': { file: 'packages/ui/src/components/ChipChooser.vue', caught: '<kbd class="hint">⌘K</kbd>', passed: '<kbd v-if="hint" class="hint">{{ hint }}</kbd>' },
+  'local-read-change-write': { file: 'packages/core/src/keeping.ts', caught: 'async function take(local) {\n  if ((await readLocal(local, ASK_TO_KEEP)) !== true) return false;\n  await writeLocal(local, ASK_TO_KEEP, null);\n}', passed: 'async function carry(from, to) {\n  const kept = await readLocal(from, THEME);\n  await writeLocal(to, THEME, kept);\n}' },
   'timer-literal': { file: 'apps/app/src/state/export.ts', caught: 'setTimeout(() => URL.revokeObjectURL(url), 1000);', passed: 'setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_URL_MS);' },
   'timer-in-component': { file: 'packages/ui/src/components/TaskList.vue', caught: 'editTimer = setTimeout(() => run(\'task.rename\', {}), DOUBLE_CLICK_MS);', passed: 'const intent = createClickIntent({ timers: windowTimers });' },
   'catch-to-fallback': { file: 'apps/app/src/store.ts', caught: 'load().catch(() => null);', passed: 'load().catch((e: unknown) => Promise.reject(problem(e)));' },

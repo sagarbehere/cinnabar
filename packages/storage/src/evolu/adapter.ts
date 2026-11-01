@@ -112,7 +112,11 @@ function watchRows(evolu: EvoluInstance<EvoluSchema>, query: ReturnType<typeof t
   return unsubscribe;
 }
 
-export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>, health: WriteHealth): EvoluStorageMade {
+/**
+ * The storage on `evolu`: its adapter, and what this device keeps (`localState`), whose read-change-writes take `locks`'
+ * lock named for the database (ADR 167, R-304): the windows' and the agent's on the device share it.
+ */
+export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>, health: WriteHealth, locks: Pick<Evolu.LockManagerDep['lockManager'], 'request'>): EvoluStorageMade {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- values are validated by core before they get here
   const e = evolu as any;
   // A read through the same queue as the writes, answered after every write issued before it; a query of its own
@@ -155,6 +159,7 @@ export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>, health: Wr
       written<void>((done) => e.upsert('_ui', { id: Evolu.createIdFromString(`ui:${key}`), value: JSON.stringify(value) }, { onComplete: () => done() })),
     // ADR 167: after any window's write Evolu answers every window's subscribed queries afresh; the rows say whether a kept value changed.
     onChange: (listener) => watchRows(evolu, keptValues, (rows) => JSON.stringify(rows), listener),
+    oneAtATime: (job) => locks.request(`${evolu.name}:local-state`, job),
   };
 
   return { adapter, localState, stopListening };

@@ -72,14 +72,14 @@ describe('what is typed survives the app being ended while hidden (ADR 175)', ()
 
   it('[UI-90] a second window started while the first is still open leaves the first’s text alone (review F1 of 50b8561)', async () => {
     const localState = createMemoryLocalState();
-    const first = await createTestStore({ localState, windows: { id: 'test-first', open: async () => new Set(['test-first']), oneAtATime: (job) => job() } });
+    const first = await createTestStore({ localState, windows: { id: 'test-first', open: async () => new Set(['test-first']) } });
     await first.store.run('task.new');
     const stop = shareTyped('entry', () => 'Buy milk');
     first.store.pageHidden(); // switched to another tab
     await first.store.idle();
     stop();
     const both = async () => new Set(['test-first', 'test-second']);
-    const second = await createTestStore({ localState, storage: first.core.storage, newAccount: false, device: first.core.ctx.device, clock: first.core.ctx.clock, windows: { id: 'test-second', open: both, oneAtATime: (job) => job() } });
+    const second = await createTestStore({ localState, storage: first.core.storage, newAccount: false, device: first.core.ctx.device, clock: first.core.ctx.clock, windows: { id: 'test-second', open: both } });
     await second.store.idle();
     expect(second.store.state.entry).toBeNull(); // the first window, still open, holds its own
     expect(await localState.get('typing')).toHaveLength(1);

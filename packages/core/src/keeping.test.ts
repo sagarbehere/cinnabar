@@ -1,9 +1,11 @@
+import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 // [UI-40] Keeping the data in a browser (ADR 148): the words of each state, the command, and the note a join leaves.
 import { describe, expect, it } from 'vitest';
 import { APP_DISPLAY_NAME } from './app-info';
 import { createDefaultRegistry } from './commands/defaults';
 import type { CommandContext } from './commands/registry';
 import { askToKeepOnOpen, keepWords, takeAskToKeep } from './keeping';
+import { windowsLocalState } from './testing';
 import { commandContext, testCore } from './testing';
 
 describe('the words of each state', () => {
@@ -55,13 +57,21 @@ describe('the command', () => {
 
 describe('the note a join leaves', () => {
   it('[UI-40] the joined account asks once: taking the note clears it; anything but `true` is no note', async () => {
-    const kept = new Map<string, unknown>();
-    const local = { get: async <T>(k: string) => kept.get(k) as T | undefined, set: async (k: string, v: unknown) => void kept.set(k, v) };
+    const local = createMemoryLocalState();
     expect(await takeAskToKeep(local)).toBe(false);
     await askToKeepOnOpen(local);
     expect(await takeAskToKeep(local)).toBe(true);
     expect(await takeAskToKeep(local)).toBe(false);
-    kept.set('askToKeepData', 'yes');
+    await local.set('askToKeepData', 'yes');
     expect(await takeAskToKeep(local)).toBe(false);
+  });
+
+  it('[UI-40] every window follows a join to the joined account and starts at once: one of them asks (R-304)', async () => {
+    for (const [o, asking] of [[{}, 1], [{ unlocked: true }, 3]] as const) {
+      const local = windowsLocalState({}, o);
+      await askToKeepOnOpen(local);
+      const asked = await Promise.all([takeAskToKeep(local), takeAskToKeep(local), takeAskToKeep(local)]);
+      expect(asked.filter(Boolean), o.unlocked ? 'without the lock' : 'with it').toHaveLength(asking);
+    }
   });
 });

@@ -9,12 +9,11 @@ function countingLocalState() {
   const inner = createMemoryLocalState();
   const writes = { collapsed: 0 };
   const localState: LocalState = {
-    get: (key) => inner.get(key),
+    ...inner,
     set: async (key, value) => {
       if (key === 'collapsed') writes.collapsed++;
       await inner.set(key, value);
     },
-    onChange: (listener) => inner.onChange(listener),
   };
   return { localState, writes };
 }

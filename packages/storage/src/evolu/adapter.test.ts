@@ -24,7 +24,7 @@ function fakeEvolu() {
   const refusal = store(null);
   const health: WriteHealth = { errors, refusal };
   return {
-    storage: createEvoluStorage({ upsert: write, update: write, loadQuery } as never, health),
+    storage: createEvoluStorage({ upsert: write, update: write, loadQuery } as never, health, navigator.locks),
     completeWrites: () => completions.splice(0).forEach((c) => c()),
     answerReads: async () => {
       reads.splice(0).forEach((r) => r());

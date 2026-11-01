@@ -1,6 +1,6 @@
 // [DATA-13] A value kept on this device only (R-142, ADR 160): its key, whose it is, and its reader. Each is defined
 // beside its concept's owner, exported (the catalogue's test finds the exported ones) and listed in `LOCAL_STATE`
-// (`local-state.ts`); it is read only through `readLocal`.
+// (`local-state.ts`); it is read only through `readLocal`, and read, changed and written back only through `updateLocal`.
 import type { LocalState } from '@cinnabar/storage/adapter';
 
 /** Whose a local value is: this device's own, which a join carries into the joined account (ADR 140), or the account's. */
@@ -23,3 +23,17 @@ export async function readLocal<T>(local: Pick<LocalState, 'get'>, value: LocalV
 
 /** Keeps `next` on this device; `null` forgets it. */
 export const writeLocal = <T>(local: Pick<LocalState, 'set'>, value: LocalValue<T>, next: T | null): Promise<void> => local.set(value.key, next);
+
+/** What a change of a kept value decides: what to keep (`null` forgets it; left out, nothing is written), and what to answer. */
+export type LocalChange<T, R> = { keep?: T | null; answer: R };
+
+/**
+ * ADR 167, R-304: reads `value`, decides with `change` what follows from it, and keeps that, while no other window of
+ * the app does the same (`LocalState.oneAtATime`), so what another window kept meanwhile is never written over.
+ */
+export const updateLocal = <T, R>(local: Pick<LocalState, 'get' | 'set' | 'oneAtATime'>, value: LocalValue<T>, change: (kept: T | undefined) => LocalChange<T, R>): Promise<R> =>
+  local.oneAtATime(async () => {
+    const { keep, answer } = change(await readLocal(local, value));
+    if (keep !== undefined) await writeLocal(local, value, keep);
+    return answer;
+  });

@@ -3,7 +3,7 @@
 // the state and asking are the web platform's (`apps/app/src/keep-data.ts`); the desktop app has neither.
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { APP_DISPLAY_NAME } from './app-info';
-import { localValue, readLocal, writeLocal } from './local-value';
+import { localValue, updateLocal, writeLocal } from './local-value';
 
 /** [UI-40] What the browser says: it keeps the data; it refused; or it hasn't been asked, or hasn't said. */
 export type KeepState = 'protected' | 'refused' | 'unprotected';
@@ -60,9 +60,6 @@ export const ASK_TO_KEEP = localValue<true>('askToKeepData', 'account', (v) => (
 /** [UI-40] *Join* reloads the window, which would end the browser's question: the joined account asks once it has opened. */
 export const askToKeepOnOpen = (local: Pick<LocalState, 'set'>): Promise<void> => writeLocal(local, ASK_TO_KEEP, true);
 
-/** [UI-40] Whether a join left the note; taking it clears it, so it asks once. */
-export async function takeAskToKeep(local: Pick<LocalState, 'get' | 'set'>): Promise<boolean> {
-  if ((await readLocal(local, ASK_TO_KEEP)) !== true) return false;
-  await writeLocal(local, ASK_TO_KEEP, null);
-  return true;
-}
+/** [UI-40] Whether a join left the note; taking it clears it, so it asks once, in one window of all that start together. */
+export const takeAskToKeep = (local: Pick<LocalState, 'get' | 'set' | 'oneAtATime'>): Promise<boolean> =>
+  updateLocal(local, ASK_TO_KEEP, (kept) => (kept === true ? { keep: null, answer: true } : { answer: false })); // R-304: every window starts after a join

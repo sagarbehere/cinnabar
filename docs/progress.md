@@ -12,7 +12,7 @@ _Last updated: 2026-11-01, the sixty-ninth session._
 | **5 — the iPhone** | **Started 2026-10-22.** Its building is done but the slow-work checks; the reviews' findings, the storage-pressure check and the mid-phase review remain; then the owner's week of daily use (the exit, `docs/phases.md`). |
 | 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D91); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D92); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
 **Done in the sixty-ninth session:** the full run in parallel (720 → 468–514 s: the quick checks side by side, ESLint on cores − 4 threads, e2e at 6 workers on the built app beside the unit tests, Evolu and the snapshots, the speed tests alone last; 10 workers starved WebKit, 8 ran clean once under heavy outside load: repeat when the Mac is quiet); F1, the wrong list's flash ([UI-95]); Evolu 8.24.1 (the Node replica on @evolu/nodejs's driver; import 15.1 → 8.9 s Chromium, 7.0 → 4.4 s WebKit); the full run passed on 497f23d.
 

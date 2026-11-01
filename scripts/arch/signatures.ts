@@ -123,6 +123,30 @@ function timerDelay(lines: readonly string[], i: number): boolean {
 }
 const TIMER_START = /\bset(?:Timeout|Interval)\(/;
 
+/** `local-read-change-write`: a write of a kept value, its store in group 1 and its value in group 2. */
+const LOCAL_WRITE = /\bwriteLocal\(\s*([\w$.]+)\s*,\s*([\w$.]+)\s*,/;
+/** Where a function or a method starts: `function`, an arrow, or a method's head (`async set(next) {`). */
+const FUNCTION_START = /\bfunction\b|=>|^\s*(?:async\s+)?[A-Za-z_$][\w$]*\s*\([^)]*\)[^=;]*\{\s*$/;
+
+/**
+ * `local-read-change-write` (R-304): a write of a kept value is a hit when the same function, from its start (the
+ * nearest line that opens a function or a method) to the write, reads the same value from the same store: a
+ * read-change-write two windows can interleave. A read from one store and a write to another (a join's carry), or a
+ * write in a method beside a read in another, isn't one.
+ */
+function readBeforeWrite(lines: readonly string[], i: number): boolean {
+  const [, store, value] = LOCAL_WRITE.exec(lines[i] as string) ?? [];
+  if (!store || !value) return false;
+  const esc = (t: string) => t.replace(/[.$]/g, '\\$&');
+  const read = new RegExp(`\\breadLocal\\(\\s*${esc(store)}\\s*,\\s*${esc(value)}\\s*\\)`);
+  for (let j = i; j >= 0; j--) {
+    const line = lines[j] as string;
+    if (read.test(j === i ? line.slice(0, line.search(LOCAL_WRITE)) : line)) return true;
+    if (FUNCTION_START.test(line)) return false;
+  }
+  return false;
+}
+
 /**
  * `relative-path` (R-238): a file call handed a constant (`readFileSync(BASELINE)`) is a hit only when the file declares that
  * constant as a relative path literal (`const BASELINE = 'tests/…'`), not as `join(REPO_ROOT, …)`.
@@ -388,6 +412,8 @@ export const SIGNATURES: Signature[] = [
   { id: 'timer-in-component', pattern: /\bset(?:Timeout|Interval)\(/, scope: ['packages/ui/src/components/**/*.vue'], allowed: [], owner: 'packages/ui/src/logic/click-intent.ts and its like, on Timers from packages/ui/src/logic/timing.ts' },
   // ADR 052, ADR 134: a `.catch` whose handler drops the error (no parameter, or one the handler never reads) hides it.
   { id: 'catch-to-fallback', pattern: CATCH_ARROW, context: catchDropsError, scope: [...PRODUCT, 'scripts/**/*.{ts,mjs}'], allowed: [], owner: 'report() for errors; an explicit check (e.g. viewNeedsRepair) for expected cases' },
+  // R-304 (the owner, 2026-10-31): a kept value read, changed and written back runs under the windows' lock, through its one owner.
+  { id: 'local-read-change-write', pattern: LOCAL_WRITE, context: readBeforeWrite, scope: PRODUCT, allowed: ['packages/core/src/local-value.ts'], owner: 'updateLocal in packages/core/src/local-value.ts, which runs under LocalState.oneAtATime (R-304)' },
   ...COMMAND_SIGNATURES,
   {
     // R-26: a right-click or dropdown menu built from the library's parts instead of the one ContextMenu.

@@ -80,6 +80,34 @@ describe('the ratchet (ADR 046)', () => {
 });
 
 describe('ownership signatures (ADR 046)', () => {
+  it('local-read-change-write (R-304): a write after a read of the same value from the same store in one function; not a carry, nor a method’s blind write beside a read', () => {
+    const sig = SIGNATURES.filter((x) => x.id === 'local-read-change-write');
+    const text = [
+      'export async function setCollapsed(local, id) {', //  1
+      '  const kept = new Set(await readLocal(local, COLLAPSED));', //  2
+      '  await writeLocal(local, COLLAPSED, [...kept, id]);', //  3: hit
+      '}', //  4
+      'export const keep = (local, o) => o.oneAtATime(async () => {', //  5
+      '  const others = (await readLocal(local, TYPING)) ?? [];', //  6
+      '  await writeLocal(local, TYPING, others);', //  7: hit
+      '});', //  8
+      'export async function start(local, kept) {', //  9
+      '  show(await readLocal(local, kept));', // 10
+      '  return {', // 11
+      '    async set(next) {', // 12
+      '      await writeLocal(local, kept, next);', // 13: a method of its own
+      '    },', // 14
+      '  };', // 15
+      '}', // 16
+      'export async function carry(from, to) {', // 17
+      '  const kept = await readLocal(from, THEME);', // 18
+      '  if (kept !== undefined) await writeLocal(to, THEME, kept);', // 19: another store
+      '  await writeLocal(from, SYNC, null);', // 20: another value
+      '}', // 21
+    ].join('\n');
+    expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([3, 7]);
+  });
+
   it("apply only in scope, and never to the owner's own file", () => {
     expect(signaturesFor('packages/ui/src/x.ts', [sig])).toEqual([sig]);
     expect(signaturesFor('packages/core/src/plural.ts', [sig])).toEqual([]);

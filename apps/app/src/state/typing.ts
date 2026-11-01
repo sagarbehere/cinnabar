@@ -2,7 +2,7 @@
 // draft is saved as a blur saves it, and text that saves only at its end (a new task's title, an open row edit) is kept
 // on this device; shown: the page still holds it, so the kept copy is forgotten; at the next start it comes back where
 // it was, unless core says it may not (`takeKeptTyping`).
-import { keepTyping, takeKeptTyping, type CoreContext, type EntryPlace, type KeptTyping, type OneAtATime } from '@cinnabar/core';
+import { keepTyping, takeKeptTyping, type CoreContext, type EntryPlace, type KeptTyping } from '@cinnabar/core';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { saveOpenDrafts, typedIn } from '@cinnabar/ui/logic';
 import type { AppState } from './app-state';
@@ -16,7 +16,7 @@ export interface TypingDeps {
   /** Reopens the entry under `parent` at `place`, with `text` (`reopenEntry`). */
   reopenEntry: (parent: string | null, place: EntryPlace, text: string) => Promise<void>;
   /** This window, the app's windows open now, and one job at a time among them (`PageLife`): each keeps its own text. */
-  windows: { id: string; open: () => Promise<ReadonlySet<string>>; oneAtATime: OneAtATime };
+  windows: { id: string; open: () => Promise<ReadonlySet<string>> };
   selectNow: (id: string, how: 'replace') => void;
   /** Whether the open view's list shows the task. */
   shown: (id: string) => boolean;
@@ -41,7 +41,7 @@ export function createTyping(d: TypingDeps) {
   /** [UI-90] Brings back what was kept when the app was last hidden, where it was, once: the view, then the entry or the row editor. */
   async function restore() {
     const open = await d.windows.open();
-    const kept = await takeKeptTyping(d.core, d.localState, { now: now(), viewExists: (id) => state.views.some((v) => v.id === id), alive: (w) => open.has(w), oneAtATime: d.windows.oneAtATime });
+    const kept = await takeKeptTyping(d.core, d.localState, { now: now(), viewExists: (id) => state.views.some((v) => v.id === id), alive: (w) => open.has(w) });
     if (!kept) return;
     await d.openView(kept.view);
     if (kept.kind === 'entry') {
@@ -60,10 +60,10 @@ export function createTyping(d: TypingDeps) {
     pageHidden: () => {
       saveOpenDrafts();
       const typed = typedNow(now()); // read now: by its turn in the queue the fields may have moved on
-      d.post(() => keepTyping(d.localState, { window: d.windows.id, oneAtATime: d.windows.oneAtATime }, typed), 'Keep what is typed');
+      d.post(() => keepTyping(d.localState, d.windows.id, typed), 'Keep what is typed');
     },
     /** The page shown again: it still holds what is typed, so nothing kept is left to bring back later. */
-    pageShown: () => d.post(() => keepTyping(d.localState, { window: d.windows.id, oneAtATime: d.windows.oneAtATime }, null), 'Forget what was kept'),
+    pageShown: () => d.post(() => keepTyping(d.localState, d.windows.id, null), 'Forget what was kept'),
     restore: () => d.post(restore, 'Bring back what was typed'),
   };
 }

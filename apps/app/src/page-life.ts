@@ -3,7 +3,6 @@
 // `pagehide` as a second chance as the page goes; shown when it is visible again. Nothing else listens to these.
 // [UI-90] Each window also has an id, and holds a lock named for it while it lives, so another window can tell which
 // windows are still open (what a gone one kept may come back; an open one still holds its own).
-import type { OneAtATime } from '@cinnabar/core';
 import { STORAGE_NAME } from '@cinnabar/core/app-info';
 import { logRaw } from './errors';
 
@@ -21,8 +20,6 @@ export interface PageLife {
   window: string;
   /** The ids of the app's windows open now on this device, this one among them. */
   openWindows: () => Promise<ReadonlySet<string>>;
-  /** Runs a job on what the windows keep together while no other window runs one (a Web Lock). */
-  oneAtATime: OneAtATime;
 }
 
 /** What the module reads of the page: its visibility, and the events. */
@@ -58,7 +55,6 @@ export function createPageLife({ doc, win, locks, newId }: PageEvents): PageLife
     onHidden: (listener) => void hidden.push(listener),
     onOnline: (listener) => void online.push(listener),
     window: id,
-    oneAtATime: (job) => locks.request(`${STORAGE_NAME}:kept-typing`, job),
     openWindows: async () => new Set(((await locks.query()).held ?? []).flatMap((l) => (l.name?.startsWith(WINDOW_LOCK) ? [l.name.slice(WINDOW_LOCK.length)] : []))),
   };
 }

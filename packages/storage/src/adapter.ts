@@ -127,4 +127,9 @@ export interface LocalState {
   set: (key: string, value: unknown) => Promise<void>;
   /** ADR 167: calls `listener` after a kept value changes, set by this window or another on the device. Returns how to stop. */
   onChange: (listener: () => void) => () => void;
+  /**
+   * ADR 167, R-304: runs `job` while no other window on the device runs one on this state (a Web Lock in a browser):
+   * a read, change and write of a kept value, so two windows' changes never overwrite each other (core's `updateLocal`).
+   */
+  oneAtATime: <T>(job: () => Promise<T>) => Promise<T>;
 }

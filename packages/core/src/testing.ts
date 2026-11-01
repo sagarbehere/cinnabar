@@ -2,7 +2,8 @@
 import { isSigned } from './tables';
 import { asPropId, asPropKey, type PropId } from '@cinnabar/filter';
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
-import type { Row, StorageAdapter, TableName } from '@cinnabar/storage/adapter';
+import type { LocalState, Row, StorageAdapter, TableName } from '@cinnabar/storage/adapter';
+import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { openEvoluNode } from '@cinnabar/storage/evolu/node';
 import { createSqliteAdapter, type SqliteAdapter } from '@cinnabar/storage/sqlite';
 import { tmpdir } from 'node:os';
@@ -158,6 +159,20 @@ export async function taskByTitle(t: TestCore, title: string): Promise<DecodedTa
   const found = (await liveTasks(t)).filter((r) => r.title === title);
   if (found.length !== 1) throw new Error(`${found.length} live tasks titled “${title}”`);
   return found[0]!;
+}
+
+/**
+ * ADR 167, R-304: what two windows of a device share, where a read lets the other window run before the reader writes,
+ * as a store across windows does; `unlocked`, its `oneAtATime` doesn't wait, as before the lock.
+ */
+export function windowsLocalState(initial: Record<string, unknown> = {}, o: { unlocked?: boolean } = {}): LocalState {
+  const local = createMemoryLocalState(initial);
+  const yielding = async (key: string) => {
+    const read = await local.get(key);
+    await new Promise((resolve) => setTimeout(resolve, 1)); // the other window runs
+    return read;
+  };
+  return { ...local, get: yielding, ...(o.unlocked ? { oneAtATime: (job) => job() } : {}) };
 }
 
 // Writing rows as they arrive from elsewhere (ADR 120): the one way tests write rows; `storedRows` reads them.

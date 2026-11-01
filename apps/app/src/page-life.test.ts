@@ -41,11 +41,5 @@ describe('the app’s windows (ADR 175)', () => {
     page.held.push(`${page.held[0]!.replace(/w1$/, 'w9')}`); // another window of the app
     expect([...(await page.life.openWindows())]).toEqual(['w1', 'w9']); // not Evolu's own locks
   });
-
-  it('[UI-90] one window at a time runs a job on what the windows keep together: under a lock of the app’s own', async () => {
-    const page = fakePage();
-    expect(await page.life.oneAtATime(async () => 'kept')).toBe('kept');
-    expect(page.held.at(-1)).toMatch(/:kept-typing$/);
-  });
 });
 

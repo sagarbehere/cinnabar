@@ -5,7 +5,7 @@
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { msBetween } from './clock';
 import type { CoreContext } from './context';
-import { localValue, readLocal, writeLocal } from './local-value';
+import { localValue, updateLocal } from './local-value';
 import type { EntryPlace } from './placement';
 import { liveTaskOrNull } from './tasks';
 
@@ -41,15 +41,12 @@ export function readKeptTyping(v: unknown): KeptTyping | undefined {
 export const TYPING = localValue<readonly KeptTyping[]>('typing', 'account', (v) =>
   Array.isArray(v) ? v.flatMap((e) => readKeptTyping(e) ?? []) : undefined);
 
-/** Runs `job` while no other window of the app runs one (a Web Lock in the app): the list is read and written whole. */
-export type OneAtATime = <T>(job: () => Promise<T>) => Promise<T>;
-
 /** [UI-90] Keeps what `window` has typed now in place of what it kept, or forgets its own (`null`); other windows' stay. */
-export const keepTyping = (local: Pick<LocalState, 'get' | 'set'>, o: { window: string; oneAtATime: OneAtATime }, typed: KeptTyping | null): Promise<void> =>
-  o.oneAtATime(async () => {
-    const others = ((await readLocal(local, TYPING)) ?? []).filter((e) => e.window !== o.window);
+export const keepTyping = (local: Pick<LocalState, 'get' | 'set' | 'oneAtATime'>, window: string, typed: KeptTyping | null): Promise<void> =>
+  updateLocal(local, TYPING, (kept) => {
+    const others = (kept ?? []).filter((e) => e.window !== window);
     const next = typed ? [...others, typed] : others;
-    await writeLocal(local, TYPING, next.length ? next : null);
+    return { keep: next.length ? next : null, answer: undefined };
   });
 
 /**
@@ -67,12 +64,12 @@ export function typingToRestore(kept: KeptTyping | undefined, o: { now: string; 
  * and forgotten; what comes back is the newest that may, its one task looked up live in this account. A window still
  * open keeps its own, so a second window doesn't take text the first still holds.
  */
-export async function takeKeptTyping(ctx: CoreContext, local: Pick<LocalState, 'get' | 'set'>, o: { now: string; viewExists: (id: string) => boolean; alive: (window: string) => boolean; oneAtATime: OneAtATime }): Promise<KeptTyping | null> {
-  const gone = await o.oneAtATime(async () => {
-    const kept = (await readLocal(local, TYPING)) ?? [];
+export async function takeKeptTyping(ctx: CoreContext, local: Pick<LocalState, 'get' | 'set' | 'oneAtATime'>, o: { now: string; viewExists: (id: string) => boolean; alive: (window: string) => boolean }): Promise<KeptTyping | null> {
+  const gone = await updateLocal(local, TYPING, (list) => {
+    const kept = list ?? [];
     const open = kept.filter((e) => o.alive(e.window));
-    if (open.length < kept.length) await writeLocal(local, TYPING, open.length ? open : null);
-    return kept.filter((e) => !o.alive(e.window));
+    const answer = kept.filter((e) => !o.alive(e.window));
+    return open.length < kept.length ? { keep: open.length ? open : null, answer } : { answer };
   });
   for (const e of [...gone].sort((a, b) => msBetween(a.at, b.at))) { // newest first
     const task = e.kind === 'rename' ? e.task : e.parent;

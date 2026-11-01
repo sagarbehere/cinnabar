@@ -79,7 +79,7 @@ export async function openEvolu(run: Evolu.DisposableRun<EvoluDeps>, o: OpenEvol
   );
   const refusal = { get: () => refusalOf(run.deps.syncState.get(), evolu.name), subscribe: (listener: () => void) => run.deps.syncState.subscribe(listener) };
   if (o.faults) stops.push(forwardRefusals(refusal, o.faults.onFault));
-  const { stopListening, ...storage } = createEvoluStorage(evolu, { errors: run.deps.evoluError, refusal });
+  const { stopListening, ...storage } = createEvoluStorage(evolu, { errors: run.deps.evoluError, refusal }, run.deps.lockManager);
   stops.push(stopListening);
   return {
     ...storage,

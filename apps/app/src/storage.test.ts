@@ -137,7 +137,7 @@ function testSignal() {
 /** The account this window has open, with this device's name and theme, as `openStorage` gives it. */
 const current = () => ({
   databaseName: 'db of this device', dispose: async () => void opens.push('close this device'),
-  localState: { get: async (k: string) => new Map<string, unknown>([['device_label', 'Studio'], ['theme', 'dark'], ['collapsed', ['a']]]).get(k), set: async () => undefined, onChange: () => () => undefined },
+  localState: { get: async (k: string) => new Map<string, unknown>([['device_label', 'Studio'], ['theme', 'dark'], ['collapsed', ['a']]]).get(k), set: async () => undefined, onChange: () => () => undefined, oneAtATime: <T>(job: () => Promise<T>) => job() },
 });
 const seed = async () => void opens.push('seed');
 
