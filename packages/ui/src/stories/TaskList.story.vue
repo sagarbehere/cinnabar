@@ -4,7 +4,7 @@ import type { OutlineItem } from '@cinnabar/core';
 import TaskList from '../components/TaskList.vue';
 import type { ListRow, RowData } from '../logic/rows';
 import ThemePair from './ThemePair.vue';
-import { chips } from './sample';
+import { chips, phoneChips } from './sample';
 
 const quick = { properties: [], tags: [], today: FIXTURE_TODAY, weekStart: 1 };
 /** [UI-94] ADR 184 decision 7: the phone's arrangement at the largest text size. */
@@ -21,13 +21,16 @@ const rows: ListRow[] = [
   { kind: 'task', key: 'fin', id: 'fin', depth: 0, item: item('fin', 0, { matched: false, dimmed: true }), hasChildren: true, expanded: true },
   { kind: 'task', key: 'invoice', id: 'invoice', depth: 1, item: item('invoice', 1), hasChildren: false, expanded: true },
 ];
-const data = new Map<string, RowData>([
+/** The rows' data, with the chips of the desktop's arrangement or ([UI-27]) the phone's. */
+const dataWith = (c: typeof chips) => new Map<string, RowData>([
   ['app', { title: 'Todo app', status: 'open', chips: [] }],
   ['fin', { title: 'Finances', status: 'open', chips: [] }],
-  ['spike', { title: 'Evolu spike', status: 'open', chips: chips.spike }],
-  ['sql', { title: 'Raw SQL WHERE through Kysely', status: 'open', chips: chips.sql }],
-  ['invoice', { title: 'Send invoice', status: 'open', chips: chips.invoice }],
+  ['spike', { title: 'Evolu spike', status: 'open', chips: c.spike }],
+  ['sql', { title: 'Raw SQL WHERE through Kysely', status: 'open', chips: c.sql }],
+  ['invoice', { title: 'Send invoice', status: 'open', chips: c.invoice }],
 ]);
+const data = dataWith(chips);
+const phoneData = dataWith(phoneChips);
 </script>
 
 <template>
@@ -69,7 +72,7 @@ const data = new Map<string, RowData>([
     <Variant title="the phone at 24px, 390px wide" :setup-app="phoneAt24">
       <ThemePair width="390px" height="420px">
         <div style="display: flex; flex-direction: column; height: 100%">
-          <TaskList :quick="quick" label="Today" :rows="rows" :data="data" :selection="['sql']" active-id="sql" :editing-id="null" :lingering="new Map()" />
+          <TaskList :quick="quick" label="Today" :rows="rows" :data="phoneData" :selection="['sql']" active-id="sql" :editing-id="null" :lingering="new Map()" />
         </div>
       </ThemePair>
     </Variant>

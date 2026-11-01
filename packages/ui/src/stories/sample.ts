@@ -10,14 +10,17 @@ const chipProps: ChipProperty[] = FIXTURE_PROPERTIES.filter((p) => p.showAsChip)
   key: asPropKey(p.key), name: p.name, type: p.type, ...(p.options ? { options: p.options.map((label) => ({ id: fixtureOptionId(label), label })) } : {}),
 }));
 
-/** The chips of an open task with these values. */
-const chipsOf = (task: Record<string, unknown>): Chip[] => rowChips({ status: 'open', ...task }, { today: FIXTURE_TODAY, chipProps });
+/** The chips of an open task with these values, in the desktop's arrangement or ([UI-27]) the phone's. */
+const chipsOf = (task: Record<string, unknown>, phone: boolean): Chip[] => rowChips({ status: 'open', ...task }, { today: FIXTURE_TODAY, chipProps, phone });
 
-export const chips = {
-  spike: chipsOf({ open_descendant_count: 4, priority: fixtureOptionId('P1'), deadline: '2026-10-03' }),
-  sql: chipsOf({ tags: ['sync'], priority: fixtureOptionId('P1'), estimate: 60 }),
-  invoice: chipsOf({ do_date: '2026-09-25', priority: fixtureOptionId('P1'), due_date: '2026-09-30' }),
-} satisfies Record<string, Chip[]>;
+/** The sample rows' chips, as each arrangement draws them. */
+const sampleChips = (phone: boolean) => ({
+  spike: chipsOf({ open_descendant_count: 4, priority: fixtureOptionId('P1'), deadline: '2026-10-03' }, phone),
+  sql: chipsOf({ tags: ['sync'], priority: fixtureOptionId('P1'), estimate: 60 }, phone),
+  invoice: chipsOf({ do_date: '2026-09-25', priority: fixtureOptionId('P1'), due_date: '2026-09-30' }, phone),
+}) satisfies Record<string, Chip[]>;
+export const chips = sampleChips(false);
+export const phoneChips = sampleChips(true);
 
 /** [UI-76] The sync status of a device with no relay, as core words it. */
 export const SYNC_LOCAL = syncShown({ relay: null, paused: false, status: { state: 'none' }, now: 0, ago: String });
