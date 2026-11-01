@@ -102,8 +102,8 @@ async function sweepOne(page: Page, id: BareCommandId): Promise<{ command: numbe
 /** The palette's Undo and Redo: timed after each command that offers them, not on whatever the history holds. */
 const TIMED_WITH_EACH = new Set<string>(['edit.undo', 'edit.redo']);
 
-/** How many deleted tasks the large Trash holds before its commands are timed (B-85). */
-const LARGE_TRASH = 1_000;
+/** B-85: whether every task has been deleted, for the large Trash's context: once, before its first command. */
+let everyTaskDeleted = false;
 
 /**
  * Where the palette is opened: a task selected, none, a quick filter applied, the Trash with a deleted task selected, the
@@ -162,11 +162,11 @@ const CONTEXTS: { on: string; only?: 'phone'; again?: string; setUp: (page: Page
     },
   },
   {
-    on: `a Trash of ${LARGE_TRASH}+ tasks, a deleted task selected`, again: 'the Trash, a deleted task selected', // B-85: Empty trash, Restore at scale; last, as it deletes every task
+    on: 'the Trash after every task was deleted, a deleted branch selected', again: 'the Trash, a deleted task selected', // B-85: Empty trash, Restore at scale (one branch per top-level task, every task below them); last, as it deletes every task
     setUp: async (page) => {
       await toAllTasks(page, false);
-      await withHooks(page, async (h, least) => {
-        if (h.__cinnabar.state.trash.items.length < least) {
+      await withHooks(page, async (h, deleteAll) => {
+        if (deleteAll) {
           await h.__cinnabar.run('selection.all');
           await h.__cinnabar.run('task.delete');
         }
@@ -176,7 +176,8 @@ const CONTEXTS: { on: string; only?: 'phone'; again?: string; setUp: (page: Page
         if (!first) throw new Error('the Trash is empty after every task was deleted');
         h.__cinnabar.trashActions.select(first);
         await h.__cinnabar.idle();
-      }, LARGE_TRASH);
+      }, !everyTaskDeleted);
+      everyTaskDeleted = true; // each command it times is undone after, so the Trash stays as this left it
     },
   },
 ];
@@ -199,6 +200,7 @@ const NOT_REACHED: Partial<Record<BareCommandId, readonly ('desktop' | 'phone')[
 
 test('ADR 186: every palette command at 10,000 tasks, Chromium 4 times slower: no main-thread task over 200 ms', async ({ page }) => {
   test.setTimeout(1_800_000);
+  everyTaskDeleted = false; // each arrangement's run starts with every task
   await watchLongTasks(page);
   let running = 'the start';
   const overCeilings: string[] = []; // ADR 186 decision 2's ceilings, named by the command that ran (the fixture fails on them too)
