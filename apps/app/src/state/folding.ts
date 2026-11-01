@@ -43,12 +43,13 @@ export function createFolding(d: FoldingDeps) {
   function foldAll(mode: FoldMode, t: Pick<Target, 'active' | 'selection'>): Promise<void> {
     const kept = changeFold({ all: mode });
     const activeTask = t.active ? taskOfKey(t.active) : null;
-    const shown = new Set(d.listRows.value.flatMap((r) => (r.kind === 'task' ? [r.id] : []))); // once: a lookup a task after (R-F2)
+    const shown = new Set(d.listRows.value.flatMap((r) => (r.kind === 'task' ? [r.id] : []))); // once: a lookup a task after (review F2 of fad185b)
     const nearest = shownAncestors(state.outline, shown, activeTask ? [...t.selection, activeTask] : t.selection);
     const selection = [...new Set(t.selection.flatMap((id) => nearest.get(id) ?? []))];
-    if (selection.length === t.selection.length && selection.every((id, i) => id === t.selection[i])) return kept;
-    const active = activeTask && nearest.get(activeTask) !== activeTask ? (nearest.get(activeTask) ?? null) : activeTask; // a shown active row stays
-    reselect(state, d.navigable.value, selection, active ?? selection[0] ?? null);
+    const active = activeTask ? (nearest.get(activeTask) ?? null) : null;
+    const same = selection.length === t.selection.length && selection.every((id, i) => id === t.selection[i]);
+    if (same && active === activeTask) return kept; // nothing selected hid, nor the cursor's row (unselected, after a ⌘-click)
+    reselect(state, d.navigable.value, selection, active ?? selection[0] ?? null); // a shown active row keeps its key (`keyIn`)
     return kept;
   }
 

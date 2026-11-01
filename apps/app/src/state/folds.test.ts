@@ -97,6 +97,25 @@ describe('Collapse all and Expand all (ADR 188)', () => {
     expect([t.store.state.selecting, [...t.store.state.selection].sort()]).toEqual([true, [t.ids[0], trip].sort()]);
   });
 
+  it('[CMD-55] the cursor on a task not selected (a ⌘-click took it out) moves to its parent shown, as a selected one does (review F1 of 9c172f3)', async () => {
+    const { store, pack, trip } = await inbox();
+    store.select(pack, 'replace');
+    store.select(pack, 'toggle'); // out of the selection; the cursor stays on it
+    await store.idle();
+    expect([store.state.selection, store.state.activeId]).toEqual([[], pack]);
+    await store.run('view.collapseAll');
+    expect(store.state.activeId).toBe(trip);
+  });
+
+  it('[CMD-55] a shown active row keeps its place: Collapse all hides other selected tasks only', async () => {
+    const { store, ids, adapter } = await inbox();
+    store.select(adapter, 'replace');
+    store.select(ids[0]!, 'toggle'); // Call mum, active and shown
+    await store.idle();
+    await store.run('view.collapseAll');
+    expect(store.state.activeId).toBe(ids[0]);
+  });
+
   it('[CMD-55] neither is an undo step', async () => {
     const { store } = await inbox();
     const before = store.state.toast;
