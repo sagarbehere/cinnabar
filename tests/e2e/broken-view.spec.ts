@@ -4,12 +4,12 @@ import { expect, openApp, test } from './support/fixtures';
 import { entryOpen, filterBy, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
-import { lingerMs } from './support/timing';
+import { WATCHED_LINGER } from './support/timing';
 import { screenTitle, settings, sidebar, viewEditor, viewSubtitle } from './support/landmarks';
 
 
 test('[PROP-18] with a view that needs repair, the list, counts and leaving a view keep working', async ({ page }) => {
-  await openApp(page, { linger: lingerMs(3000) });
+  await openApp(page, { linger: WATCHED_LINGER });
   await page.getByRole('button', { name: 'New view' }).click();
   const editor = viewEditor(page, 'new');
   await expect(editor.getByRole('textbox', { name: 'View name' })).toBeFocused();

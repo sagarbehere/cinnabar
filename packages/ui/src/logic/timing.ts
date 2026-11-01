@@ -20,6 +20,18 @@ export const SAME_SPOT_PX = 6;
  */
 export const DRAG_START_PX = 5;
 
+/** A pointer's place on the screen, in the window's coordinates. */
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/**
+ * [UI-18] [UI-26] R-301: whether a press has moved `DRAG_START_PX` from where it went down: from then on it is a drag, a
+ * scroll or a swipe, and never a click or a long-press. The one answer, so one press is never two of them.
+ */
+export const movedPast = (from: Point, to: Point): boolean => Math.hypot(to.x - from.x, to.y - from.y) >= DRAG_START_PX;
+
 /** [UI-26] ADR 173 decision 3: how far across its row a swipe must go, as a share of the row's width, to do something. */
 export const SWIPE_FRACTION = 1 / 3;
 /**
@@ -61,7 +73,7 @@ export const TOAST_PHONE_MS = 3_000;
 export const PAINT_WAIT_MS = 1_000;
 /**
  * [UI-83] P2: how long iOS takes, after a paint, to take its back-swipe picture of the screen: 2 frames weren't enough
- * and 500 ms was (the owner's iPhone, 2026-10-31); 150 ms, to be confirmed there.
+ * and 500 ms was; 150 ms, confirmed on the owner's iPhone (2026-10-31).
  */
 export const PICTURE_WAIT_MS = 150;
 

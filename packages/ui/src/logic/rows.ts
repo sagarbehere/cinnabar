@@ -39,6 +39,8 @@ export type EntryRow = { kind: 'entry'; key: string; depth: number };
  * these on a refresh, so a row in view whose data is cached must be named too.
  */
 export const tasksInView = (rows: readonly (ListRow | EntryRow | undefined)[]): string[] => rows.flatMap((r) => (r?.kind === 'task' ? [r.id] : []));
+/** [UI-90] R-307: whether task `id` is drawn in `rows` (a task's row, not an entry's): the one test, for the list as it is or was. */
+export const taskShown = (rows: readonly (ListRow | EntryRow | undefined)[], id: string): boolean => rows.some((r) => r?.kind === 'task' && r.id === id);
 /** The task a row key stands for. */
 export const taskOfKey = (key: string): string => key.split('@')[0] as string;
 /** The DOM id of a row, for aria-activedescendant. */

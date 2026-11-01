@@ -127,6 +127,13 @@ describe('design tokens', () => {
     expect(css).toMatch(/@media \(orientation: portrait\) \{\s*\[data-hazed-top\] \{\s*--top-haze: 20px;[^}]*\}\s*\}/); // `markHazedTop`'s mark
   });
 
+  it('[UI-21] [UI-87] the editor’s narrow width is one, 720px, in each rule that narrows on it (D88, R-309)', () => {
+    // A container query can't read a CSS variable, so each rule writes the width; they must agree.
+    const widths = ['ViewEditor.vue', 'ViewLayout.vue'].flatMap((name) =>
+      [...readFileSync(new URL(`../components/${name}`, import.meta.url), 'utf8').matchAll(/@container editor-main \(width < (\d+)px\)/g)].map((m) => `${name}: ${m[1]}`));
+    expect(widths).toEqual(['ViewEditor.vue: 720', 'ViewLayout.vue: 720']);
+  });
+
   it('[UI-88] what is shown is one reading: the sheet, the iPad’s dialog and `.shown-area` read its two tokens, and only the token adds the two tops (R-303)', () => {
     const app = readFileSync(new URL('../styles/app.css', import.meta.url), 'utf8');
     expect(tokens.light['shown-top-edge']).toBe('calc(var(--shown-top) + var(--safe-top))');
@@ -134,7 +141,7 @@ describe('design tokens', () => {
     const rule = (selector: string) => new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`).exec(app)?.[1] ?? '';
     expect(rule("[data-arrangement='phone'] .modal-dialog")).toMatch(/max-height: calc\(var\(--shown-h\)/);
     expect(rule("[data-arrangement='desktop'][data-keyboard] .modal-dialog")).toMatch(/top: calc\(var\(--shown-top-edge\)[^;]*;\s*max-height: calc\(var\(--shown-h\)/);
-    expect(rule('.shown-area')).toContain('inset: var(--shown-top-edge) 0 var(--keyboard-inset);');
+    expect(rule('.shown-area')).toMatch(/top: var\(--shown-top-edge\);[^}]*height: var\(--shown-h\);/); // the sheet's base too (review F2 of f418c92)
     const readers = readSources(REPO_ROOT, ['packages/ui/**/*.{ts,vue,css}', 'apps/app/src/**/*.{ts,vue,css}']).filter((f) => !isTestFile(f.path))
       .flatMap((f) => [...f.content.matchAll(/var\(--shown-top\)/g)].map(() => f.path));
     expect(readers).toEqual(['packages/ui/tokens.css']); // `--shown-top-edge`'s alone

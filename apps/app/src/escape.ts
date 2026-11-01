@@ -3,6 +3,7 @@
 // And what any key queued that way does: one typed for a field that opened before its turn is no shortcut (`keyTurn`).
 import { ESCAPE } from '@cinnabar/core';
 import { innermost, typingOverlay, typingOverlayOpen, type OverlayState } from './state/overlays';
+import { selectNothing } from './state/selection';
 
 /** The part of the store's state Esc reads and clears. */
 export interface EscState extends OverlayState {
@@ -15,7 +16,7 @@ export interface EscState extends OverlayState {
 export function closeInnermost(s: EscState, closeScreen: () => void): void {
   const open = innermost(s);
   if (open) open.close(s, closeScreen);
-  else Object.assign(s, { selection: [], anchor: null }); // [UI-74] a later ⇧↑ ⇧↓ starts afresh
+  else selectNothing(s); // [UI-74] a later ⇧↑ ⇧↓ starts afresh
 }
 
 /** What a queued key reads at its turn: the state Esc reads, and whether the quick filter is open. */

@@ -1,7 +1,9 @@
 // R-165: the full run's rules (`npm run verify:commit`), out of its entry point, which only wires them:
 // when it reinstalls, the environment of its steps, what becomes of the coverage it recorded, and what it
 // reports after (escapes, ADR 042; flaky tests, ADR 048).
+import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { appendFileSync, closeSync, openSync, readFileSync, rmSync } from 'node:fs';
 import { REPORT_DAYS } from '../lib/stats';
 import { checkEscapes, flakyTests, notStartedNote } from './analysis';
 import { testKey, type RunRecord, type TestResult } from './runlog';
@@ -76,6 +78,33 @@ export interface TimedStep {
   name: string;
   seconds: number;
   ok: boolean;
+}
+
+/**
+ * R-191, R-314: runs one step (`npm run <step>`, or `command`) in `cwd` with `env`, its output in its own `file`, timed.
+ * A process that fails to start may report both 'error' and 'close': it gives one result, failed, with why in its file.
+ */
+export const runStep = (step: string, o: { cwd: string; env: NodeJS.ProcessEnv; file: string; command?: readonly [string, readonly string[]] }): Promise<TimedStep> => new Promise((done) => {
+  const at = Date.now();
+  const fd = openSync(o.file, 'w');
+  let finished = false;
+  const finish = (ok: boolean, problem = '') => {
+    if (finished) return;
+    finished = true;
+    closeSync(fd);
+    if (problem) appendFileSync(o.file, `\nverify:commit: ${step} didn't start: ${problem}\n`);
+    done({ name: step, seconds: Math.round((Date.now() - at) / 1000), ok });
+  };
+  const [command, args] = o.command ?? ['npm', ['run', step]];
+  spawn(command, [...args], { cwd: o.cwd, stdio: ['ignore', fd, fd], env: o.env }).on('error', (e) => finish(false, e.message)).on('close', (code) => finish(code === 0));
+});
+
+/** R-314: a stage's steps' files, each added to `log` under its heading in the plan's order, then removed, so steps side by side never interleave there. */
+export function mergeStepLogs(log: string, stage: readonly TimedStep[], fileOf: (step: string) => string): void {
+  for (const s of stage) {
+    appendFileSync(log, `\n===== ${s.name} (${s.seconds} s, ${s.ok ? 'passed' : 'failed'}) =====\n${readFileSync(fileOf(s.name), 'utf8')}`);
+    rmSync(fileOf(s.name));
+  }
 }
 
 /**

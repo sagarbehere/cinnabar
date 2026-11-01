@@ -92,7 +92,7 @@ ADR 175's "Where this lives" still names the store's `hidden()`/`shown()` and `d
   - `packages/ui/src/logic/rows.ts:41` (`tasksInView`) is the rows' owner, and has no membership test.
 - **Canonical:** one `taskShown(rows, id)` in `rows.ts` beside `tasksInView`, or a store `computed` set of the shown task ids, which also answers in constant time (P1's lesson). All three callers use it, and `reopenEntry` asks it rather than `state.rows`.
 - **Guard:** none beyond the reviewer. The predicate is too small for jscpd, and a signature on `r.kind === 'task' && r.id ===` would match the rows' own module.
-- **Status:** open
+- **Status:** done (`taskShown` in `rows.ts`: App.vue's, the entry's and the store's; `reopenEntry` asks it, not `state.rows`)
 
 #### R-308 The row editor closes three ways, and only `endRename` clears `editText`, the field this range added beside `editingId`
 - **Severity:** minor (R-300's class: an owner of a close, and other writers that do part of it. Harmless today, since `startRename` sets `editText` each time).
@@ -101,7 +101,7 @@ ADR 175's "Where this lives" still names the store's `hidden()`/`shown()` and `d
   - The others set `editingId = null` alone: `apps/app/src/state/overlays.ts:57` (the row editor's overlay: Esc, closing the innermost) and `apps/app/src/state/screens.ts:28` (`leaveList`). After either, `state.editText` holds the last restored text while no editor is open, against its doc (`app-state.ts:107-108`: "set each time it opens").
 - **Canonical:** one `closeRowEditor(s)` beside `selectNothing`'s kind of helper, taking the fields that `AppState`'s overlay type exposes. `endRename`, the overlay and `leaveList` all call it, as R-300 asks of Esc and `selectNothing`. Fold it into R-300's unit.
 - **Guard:** none beyond the reviewer (as R-300).
-- **Status:** open
+- **Status:** done (`closeRowEditor` in `row-editor.ts`: `endRename`, the overlay's close and `leaveList`)
 
 #### R-309 The editor's 720px container width is written twice and pinned to nothing; the design test ties the shell's 976px and the editor's 1000px
 - **Severity:** minor (priority 4: a repeated literal, cross-referenced by comments only. Its own commit pinned its siblings).
@@ -111,11 +111,11 @@ ADR 175's "Where this lives" still names the store's `hidden()`/`shown()` and `d
   - D88 names the one width: "under 720px of filter width".
 - **Canonical:** container queries can't read a variable, so the literal stays. The design test reads every `@container editor-main` width from both files and expects one value. If the 720px follows from a token, as 1000px does from `--editor-side-w` + 560, it is written so.
 - **Guard:** that assertion in `design.test.ts`.
-- **Status:** open
+- **Status:** done (design.test.ts: every `@container editor-main` width is 720px)
 
 #### R-310 Core's `typing.ts` writes its own `isObject` beside filter's `isRecord`, which five core modules import
 - **Severity:** minor (lesson 3: a helper written again where its owner was a module away).
 - **Evidence:** `packages/core/src/typing.ts:25` (`isObject`: `typeof v === 'object' && v !== null`) against `packages/filter/src/ast.ts:59` (`isRecord`, which also refuses arrays). `isRecord` is imported by `grouping.ts:2`, `operations/import.ts:3`, `query.ts:3`, `relay.ts:4` and `sorting.ts:3`.
 - **Canonical:** `readKeptTyping` and `readPlace` use `isRecord`. An array is not a kept entry or a place either.
 - **Guard:** none beyond the reviewer (jscpd doesn't see a one-line guard).
-- **Status:** open
+- **Status:** done (`readKeptTyping` and `readPlace` use filter's `isRecord`)

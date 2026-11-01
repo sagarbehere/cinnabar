@@ -12,7 +12,7 @@ _Last updated: 2026-11-01, the sixty-ninth session._
 | **5 — the iPhone** | **Started 2026-10-22.** Its building is done but the slow-work checks; the reviews' findings, the storage-pressure check and the mid-phase review remain; then the owner's week of daily use (the exit, `docs/phases.md`). |
 | 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D92); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D93); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
 **Done in the sixty-ninth session:** the full run in parallel (720 → 468–514 s: the quick checks side by side, ESLint on cores − 4 threads, e2e at 6 workers on the built app beside the unit tests, Evolu and the snapshots, the speed tests alone last; 10 workers starved WebKit, 8 ran clean once under heavy outside load: repeat when the Mac is quiet); F1, the wrong list's flash ([UI-95]); Evolu 8.24.1 (the Node replica on @evolu/nodejs's driver; import 15.1 → 8.9 s Chromium, 7.0 → 4.4 s WebKit); the full run passed on 497f23d.
 
@@ -28,10 +28,9 @@ _Last updated: 2026-11-01, the sixty-ninth session._
 
 ## Waiting on the owner
 
-- **The relay to Evolu 8.24.1**, from the Mac (the protocol is unchanged, so the order doesn't matter): `rsync -a --delete --exclude /node --exclude /app infra/relay/ sagar@100.80.38.113:cinnabar-relay/`, `ssh sagar@100.80.38.113 'bash ~/cinnabar-relay/stage.sh'`, `ssh -t sagar@100.80.38.113 'sudo bash ~/cinnabar-relay/install.sh'`; then `curl -s https://sync.cinnabar.app/version` says `"evolu":"8.24.1"`.
-- **The web app:** `npm run deploy:web -- --project cinnabar --relay wss://sync.cinnabar.app`.
+- **Deployed by the owner (2026-11-01):** the relay and the web app on Evolu 8.24.1.
 - **Then the owner's week** (Phase 5's exit): on the iPhone, erase the example tasks and join the real account; the Mac app rebuilt on 8.24.1. The README's idle check (two devices idle 10 minutes, then an edit on each) once all run 8.24.1.
-- **The iPhone:** F1 at 10,000 tasks ([UI-95]); the iPad (Safari): K1, W1, W2, W3 and the finger sizes; auto-protect ([UI-40]); the slider (I3) (`docs/reviews/2026-10-31-iphone-check.md`).
+- **The iPhone:** F1 and the slider (I3) confirmed (2026-11-01); left: the iPad (Safari): K1, W1, W2, W3 and the finger sizes; auto-protect ([UI-40]) (`docs/reviews/2026-10-31-iphone-check.md`).
 
 ## Also due
 

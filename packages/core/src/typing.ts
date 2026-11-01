@@ -2,6 +2,7 @@
 // it comes back if the app is ended meanwhile: a new task's title (the entry row's, the phone's sheet's) or an open row
 // edit's. Kept in LocalState, never synced; what may be restored is decided here, where the agent or the phone would
 // ask too.
+import { isRecord } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { msBetween } from './clock';
 import type { CoreContext } from './context';
@@ -22,14 +23,13 @@ export type KeptTyping =
   | { kind: 'entry'; window: string; view: string; parent: string | null; place: EntryPlace; text: string; at: string }
   | { kind: 'rename'; window: string; view: string; task: string; text: string; at: string };
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const isId = (v: unknown): v is string => typeof v === 'string' && v !== '';
 const isIdOrNull = (v: unknown): v is string | null => v === null || isId(v);
-const readPlace = (v: unknown): EntryPlace | undefined => (v === 'first' || v === 'last' ? v : isObject(v) && isId(v.after) ? { after: v.after } : undefined);
+const readPlace = (v: unknown): EntryPlace | undefined => (v === 'first' || v === 'last' ? v : isRecord(v) && isId(v.after) ? { after: v.after } : undefined);
 
 /** [UI-90] One window's kept text, read: what another version or a cut-off write left reads as nothing kept (lesson 6). */
 export function readKeptTyping(v: unknown): KeptTyping | undefined {
-  if (!isObject(v) || typeof v.text !== 'string' || v.text === '' || !isId(v.window) || !isId(v.view) || typeof v.at !== 'string' || Number.isNaN(msBetween(v.at, v.at))) return undefined;
+  if (!isRecord(v) || typeof v.text !== 'string' || v.text === '' || !isId(v.window) || !isId(v.view) || typeof v.at !== 'string' || Number.isNaN(msBetween(v.at, v.at))) return undefined;
   const common = { window: v.window, view: v.view, text: v.text, at: v.at };
   const place = readPlace(v.place);
   if (v.kind === 'entry' && isIdOrNull(v.parent) && place) return { kind: 'entry', ...common, parent: v.parent, place };

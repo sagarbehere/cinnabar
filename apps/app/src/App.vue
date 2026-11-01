@@ -2,7 +2,7 @@
 /* eslint-disable max-lines -- one line over (501 of 500) for [UI-95]'s `pending` binding: the app's one wiring file, split when it next grows (the owner, 2026-10-31: a small overrun gets a reasoned exception) */
 import {
   AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, FatalMessage, WorkingDialog, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, helpKeysFor, KEY_GLYPHS, KEY_NOTATION, KEY_OF, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, SelectionBar, ShortcutsHelp, Sidebar, FloatingAdd, SyncDialog, TaskList, TextSizePanel, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
-  bindKeys, browserCamera, windowPainted, windowTimers, browserTextSizeHost, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, holdScope, holdWhileShown, inTaskList, isTextField, keepsKeys, KEY_SCOPES, keyString, provideToastHost, registryKeys, RUN_COMMAND, startTextSize, startTheme, typedCharacter, TYPE_AHEAD_WAIT_MS,
+  bindKeys, browserCamera, windowPainted, windowTimers, browserTextSizeHost, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, holdScope, holdWhileShown, inTaskList, isTextField, taskShown, keepsKeys, KEY_SCOPES, keyString, provideToastHost, registryKeys, RUN_COMMAND, startTextSize, startTheme, typedCharacter, TYPE_AHEAD_WAIT_MS,
 } from '@cinnabar/ui';
 import { BANNER_TEXT, busyShown, deviceLabel, DRAG_KEYS, FATAL_RELOADS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, keyPlatform, platformName, REMOVE_SYNC_QUESTION, selectedTasksText, UPDATE_READY } from '@cinnabar/core';
 import { FAULT_LOG } from './fault-log';
@@ -93,7 +93,7 @@ holdWhileShown(scopes, keepsKeys('picker'), { open: () => !!store.value?.state.p
 // is drawn; a row that leaves (deleted on another device; WebKit then sends no focusout) ends it.
 const editedRowShown = () => {
   const id = store.value?.state.editingId;
-  return !!id && !!store.value?.listRows.value.some((r) => r.kind === 'task' && r.id === id);
+  return !!id && !!store.value && taskShown(store.value.listRows.value, id);
 };
 holdWhileShown(scopes, keepsKeys('row-editor'), { open: () => !!store.value?.state.editingId, shown: editedRowShown, close: () => store.value?.endRename() });
 holdScope(scopes, { layer: 'screen', run: registryKeys((k) => (store.value?.takesKey(k) ? screenKey(store.value, k) : undefined)) }); // [CMD-51]

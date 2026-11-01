@@ -28,9 +28,8 @@ export default defineConfig({
       // ADR 051: a time budget measured beside other tests measures the load, so it runs alone (`npm run test:perf`).
       { extends: true, test: { name: 'perf', include: PERF_TEST_GLOBS } },
       // Opening an Evolu replica costs ~0.1 s, and [CMD-31] opens one per palette command (~100):
-      // over 5 s, though nothing hangs. 60 s, not 30: the full run runs these beside the end-to-end tests, where the
-      // property tests of [CMD-44] and [DATA-43] (100 and 300 cases on Evolu) took 20–33 s, 12–17 s alone (2026-11-01).
-      { extends: true, test: { name: 'evolu', include: ON_BOTH_ADAPTERS, env: { TEST_ADAPTER: 'evolu' }, testTimeout: 60_000 } },
+      // over 5 s, though nothing hangs. A property test on storage passes its own (`PROPERTY_ON_STORAGE_MS`, R-312).
+      { extends: true, test: { name: 'evolu', include: ON_BOTH_ADAPTERS, env: { TEST_ADAPTER: 'evolu' }, testTimeout: 30_000 } },
       // ADR 156: Evolu replicas through a relay for a while, so with the Evolu tests in the full run; long alone (`npm run test:chaos`).
       { extends: true, test: { name: 'chaos', include: CHAOS_TEST_GLOBS } },
       ...Object.entries(ZONES).map(([name, TZ]) => ({ extends: true, test: { name: `tz-${name}`, include: ON_THREE_ZONES, env: { TZ } } })),

@@ -1,6 +1,7 @@
 // [CMD-28] What can be open over the list, innermost first: the one list Esc's order, the keys a queued key
 // was typed for, and the keys App.vue holds are read from (R-146, Q73). A new dialog or pane is one entry here.
 import type { KeyLayer } from '@cinnabar/ui/logic';
+import { closeRowEditor } from './row-editor';
 import { selectNothing } from './selection';
 
 /** The part of the store's state the overlays are open in. */
@@ -13,6 +14,8 @@ export interface OverlayState {
   ask: unknown;
   picker: unknown;
   editingId: string | null;
+  /** [UI-90] The text the row editor opened with, while it is open. */
+  editText?: string | undefined;
   entry: unknown;
   detailOpen: boolean;
   helpPane: unknown;
@@ -54,7 +57,7 @@ export const OVERLAYS: readonly Overlay[] = [
   { name: 'picker', isOpen: (s) => !!s.picker, close: (s) => void (s.picker = null), takesTyped: true, field: true },
   // [CMD-32] the Trash; Help, Settings or the editor a queued key opened
   SCREEN_OVERLAY,
-  { name: 'row editor', isOpen: (s) => s.editingId !== null, close: (s) => void (s.editingId = null), takesTyped: true, field: true },
+  { name: 'row editor', isOpen: (s) => s.editingId !== null, close: closeRowEditor, takesTyped: true, field: true },
   { name: 'entry row', isOpen: (s) => !!s.entry, close: (s) => void (s.entry = null), takesTyped: true, field: true },
   { name: 'detail pane', isOpen: (s) => s.detailOpen, close: (s) => void (s.detailOpen = false), takesTyped: false },
   { name: "Help's pane", isOpen: (s) => !!s.helpPane, close: (s) => void (s.helpPane = null), takesTyped: false },

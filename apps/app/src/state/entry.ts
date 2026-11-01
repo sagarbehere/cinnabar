@@ -1,7 +1,7 @@
 // The entry row (ADR 112): where it is drawn, where its task will go ([CMD-29]), and its keys:
 // Enter, Tab, ⇧Tab and ending it ([CMD-27], [UI-52]).
 import { entryPlacement, type EntryPlace, type QuickValues, type Schema, type View } from '@cinnabar/core';
-import type { ListRow } from '@cinnabar/ui/logic';
+import { taskShown, type ListRow } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { JobRun, Runner } from '../runner';
 import type { Target } from '../target';
@@ -180,8 +180,7 @@ export function createEntry(d: EntryDeps) {
   watch(() => (state.entry ? d.listRows.value : null), (now, was) => { // only while the row is open (review F5 of a40da5d)
     const e = state.entry;
     if (!e || !now || !was) return;
-    const shown = (rows: readonly ListRow[], id: string) => rows.some((r) => r.kind === 'task' && r.id === id);
-    const left = (id: string | null | undefined) => !!id && shown(was, id) && !shown(now, id);
+    const left = (id: string | null | undefined) => !!id && taskShown(was, id) && !taskShown(now, id);
     let parent = e.parent;
     while (parent !== null && left(parent)) parent = parentOf(parent);
     if (parent !== e.parent || (typeof e.place === 'object' && left(e.place.after))) state.entry = { parent, place: placeFor(parent, 'last'), fallback: null };
@@ -208,7 +207,7 @@ export function createEntry(d: EntryDeps) {
    * device may have moved it), as Enter below a task reads it ([CMD-22]).
    */
   async function reopenEntry(kept: string | null, place: EntryPlace, text: string) {
-    const parent = typeof place === 'object' && state.rows.has(place.after) ? parentOf(place.after) : kept;
+    const parent = typeof place === 'object' && taskShown(d.listRows.value, place.after) ? parentOf(place.after) : kept; // drawn, not just loaded (R-307)
     const opened = parent ? d.setExpanded(parent, true) : undefined;
     state.entry = { parent, place: placeFor(parent, place), fallback: null, text };
     await Promise.all([opened, d.loadTags()]);

@@ -4,11 +4,11 @@ import { expect, openApp, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { screenTitle } from './support/landmarks';
 import { row, taskPane } from './support/rows';
-import { lingerMs, pastCountdown } from './support/timing';
+import { pastCountdown, SHORT_LINGER } from './support/timing';
 
 // ADR 151: Inbox and Someday for several tasks, from the palette ([CMD-52]), the pane ([UI-51]) and the menu
 // ([UI-50], [CMD-18]); the choice to follow the parent names what it gives ([UI-44]).
-const LINGER = lingerMs(700);
+const LINGER = SHORT_LINGER;
 
 
 async function inbox(page: Page) {

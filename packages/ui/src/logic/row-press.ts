@@ -3,12 +3,7 @@
 // the selection mode ([UI-85]). The window's moves are watched until the press ends.
 import { onBeforeUnmount, shallowRef } from 'vue';
 import { rowSwipe, type SwipeWay } from './swipe';
-import { SWIPE_CLICK_MS, windowTimers, type Timers } from './timing';
-
-interface Point {
-  x: number;
-  y: number;
-}
+import { SWIPE_CLICK_MS, windowTimers, type Point, type Timers } from './timing';
 
 export interface RowPressDeps {
   /** The list's press tracker (`createClickIntent`): a press that may become a drag, on the desktop. */

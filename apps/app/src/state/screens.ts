@@ -6,6 +6,7 @@ import { computed } from 'vue';
 import type { Runner } from '../runner';
 import type { AppState } from './app-state';
 import type { OnRefresh } from './loading';
+import { closeRowEditor } from './row-editor';
 
 export interface ScreenDeps {
   /** ADR 159: adds this module's step to the one refresh. */
@@ -25,7 +26,7 @@ export function createScreens(d: ScreenDeps) {
     state.helpPane = null;
     state.editor = null;
     state.entry = null;
-    state.editingId = null;
+    closeRowEditor(state);
   }
 
   /**

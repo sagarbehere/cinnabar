@@ -11,6 +11,18 @@ export const scaledMs = (ms: number) => (slowMachine() ? ms * 5 : ms);
  */
 export const lingerMs = (ms: number) => scaledMs(ms);
 
+// R-311: the countdowns a test opens the app with, named by what the test does while they run.
+/** [UI-17] For a test that only waits for the task to leave. */
+export const SHORT_LINGER = lingerMs(700);
+/**
+ * [UI-17] For checks made while it runs (where a task goes, `leaving`, the toast, the ring, a pause), then a wait for
+ * the task to leave: at 0.7 s the checks could outlast it on a loaded machine and find the row gone (FLAKY in the full
+ * run of 68d289b).
+ */
+export const WATCHED_LINGER = lingerMs(3000);
+/** [UI-17] For checks made while it runs, with no wait for it to end; or so a task gone within an expect's wait left at once. */
+export const LONG_LINGER = 60_000;
+
 /**
  * [UI-17] [UI-46] How long a test waits for a task to leave after its countdown (`ms`: the countdown, already scaled):
  * the countdown, then an expect's usual wait for the list to refresh and draw it gone. A bound of a few countdowns

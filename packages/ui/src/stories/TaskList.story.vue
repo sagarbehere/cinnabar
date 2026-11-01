@@ -73,5 +73,9 @@ const data = new Map<string, RowData>([
         </div>
       </ThemePair>
     </Variant>
+    <!-- [UI-95] R-313: the view's rows not read yet: no *Nothing here.* -->
+    <Variant title="empty while its rows load">
+      <ThemePair width="720px" height="140px"><TaskList :quick="quick" label="Inbox" :rows="[]" :data="new Map()" :selection="[]" :active-id="null" :editing-id="null" :lingering="new Map()" pending /></ThemePair>
+    </Variant>
   </Story>
 </template>

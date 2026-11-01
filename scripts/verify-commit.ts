@@ -15,8 +15,8 @@
  * (failed tests or snapshots `verify:fast` didn't run), flaky tests and tests that got slower
  * (ADR 045: the full run has no total time budget).
  */
-import { execFileSync, spawn } from 'node:child_process';
-import { appendFileSync, closeSync, existsSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, hostname } from 'node:os';
 import { join } from 'node:path';
 import { scopedReview } from './arch/periodic';
@@ -24,7 +24,7 @@ import { changedPaths, git, isAncestor } from './lib/git';
 import { fullRunPlanFor, fullRunSteps, passedFullRuns, fullRunFailures, scriptSteps, slowerTests, stepsOf, withoutBrowserSteps } from './test-impact/analysis';
 import { inWebKit } from './test-impact/phone';
 import { browserNote, browsersFor, checkBrowsers } from './test-impact/browsers';
-import { browserNeeds, fullRunEnv, fullRunReport, INSTALL_LOCKFILES, installNeeded, lockHash, mapDecision, runStages, type TimedStep } from './test-impact/full-run';
+import { browserNeeds, fullRunEnv, fullRunReport, INSTALL_LOCKFILES, installNeeded, lockHash, mapDecision, mergeStepLogs, runStages, runStep } from './test-impact/full-run';
 import { fullRunOutputs, RECORD_MAP_AT, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { discardMap, promoteMap } from './test-impact/record';
 import { appendRun, readRuns, resultsFromFile, type RunRecord } from './test-impact/runlog';
@@ -91,26 +91,7 @@ const env = { ...process.env, ...fullRunEnv({ steps: stepsOf(stages), recordCove
 // R-191: each step timed, so the run's growth can be told apart by step. Each step writes to its own file, added to
 // the log when its stage ends, so steps side by side never interleave there.
 const stepLog = (step: string) => join(dir, outputs.stepLog(step));
-const runStep = (step: string): Promise<TimedStep> => new Promise((done) => {
-  const at = Date.now();
-  const file = stepLog(step);
-  const fd = openSync(file, 'w');
-  let finished = false; // a process that fails to start may report both 'error' and 'close'
-  const finish = (ok: boolean, problem = '') => {
-    if (finished) return;
-    finished = true;
-    closeSync(fd);
-    if (problem) appendFileSync(file, `\nverify:commit: ${step} didn't start: ${problem}\n`);
-    done({ name: step, seconds: Math.round((Date.now() - at) / 1000), ok });
-  };
-  spawn('npm', ['run', step], { cwd: dir, stdio: ['ignore', fd, fd], env }).on('error', (e) => finish(false, e.message)).on('close', (code) => finish(code === 0));
-});
-const timed = await runStages(stages, runStep, (stage) => {
-  for (const s of stage) {
-    appendFileSync(log, `\n===== ${s.name} (${s.seconds} s, ${s.ok ? 'passed' : 'failed'}) =====\n${readFileSync(stepLog(s.name), 'utf8')}`);
-    rmSync(stepLog(s.name));
-  }
-});
+const timed = await runStages(stages, (step) => runStep(step, { cwd: dir, env, file: stepLog(step) }), (stage) => mergeStepLogs(log, stage, stepLog));
 const failedSteps = timed.filter((s) => !s.ok).map((s) => s.name);
 const outcome = (name: string) => ({ passed: timed.some((s) => s.name === name && s.ok) });
 const results = resultsFromFile(json, outcome('e2e'));

@@ -5,6 +5,12 @@ import { rowOwn } from '@cinnabar/ui/logic';
 import { computed, type ShallowRef } from 'vue';
 import type { AppState } from './app-state';
 
+/** [UI-90] The row editor closed: no task edited, no text it was opened with (R-308): its own close, Esc's and a screen's, one way. */
+export function closeRowEditor(s: { editingId: string | null; editText?: string | undefined }) {
+  s.editingId = null;
+  s.editText = undefined;
+}
+
 export interface RowEditorDeps {
   state: AppState;
   schema: ShallowRef<Schema | null>;
@@ -25,7 +31,7 @@ export function createRowEditor(d: RowEditorDeps) {
   return {
     startRename,
     /** Closes the row editor. */
-    endRename: () => void ((state.editingId = null), (state.editText = undefined)),
+    endRename: () => closeRowEditor(state),
     /** The edited task's own fields, as the editor opened on them. */
     editOwn: computed(() => state.editOwn),
   };

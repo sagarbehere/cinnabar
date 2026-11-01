@@ -11,11 +11,8 @@ import { createTaskInViewTx } from './into-view';
 import { getView } from './views';
 import { previewRowEdit, type RowEdit } from './row-edit';
 import { inTx } from './tx';
-import { addMockProperties, optionId, readTask, testCore, type TestCore } from './testing';
+import { addMockProperties, optionId, PROPERTY_ON_STORAGE_MS, readTask, testCore, type TestCore } from './testing';
 import { asChanged } from './changed';
-
-/** 100 edits written and read back through the storage: on Evolu about 170 ms each, 17–18 s alone; the full run's load doubled it past vitest's 30 s (2026-10-31). */
-const PROPERTY_ON_STORAGE_MS = 90_000;
 
 describe('previewRowEdit', () => {
   const own: QuickValues = {

@@ -58,7 +58,7 @@ This review covers cec67ef..93ecc50, 27 commits. They are: the fixes for R-287�
   - The copy left: `apps/app/src/escape.ts:18` (`Object.assign(s, { selection: [], anchor: null })`). `EscState` extends `OverlayState`, which holds `selecting` (`overlays.ts:19`), so the owner fits. The overlay for the mode already calls it (`overlays.ts:62`).
 - **Canonical:** `closeInnermost`'s fallback is `selectNothing(s)`.
 - **Guard:** none beyond the reviewer; a signature for `selection: []` would match targets (`target.ts:60`, `:65`). Fold it into the next unit that touches `escape.ts`.
-- **Status:** open
+- **Status:** done (Esc's fallback is `selectNothing`)
 
 #### R-301 "The press moved far enough" is computed three times and its `Point` type written three times; the long-press and the swipe agree only because each reads `DRAG_START_PX`
 - **Severity:** minor (priority 1: a third copy added by the swipe. The comments rely on the copies agreeing).
@@ -68,11 +68,11 @@ This review covers cec67ef..93ecc50, 27 commits. They are: the fixes for R-287�
   - `packages/ui/src/logic/swipe.ts:7` (`interface Point`), `:27` (the same test, choosing the axis). `packages/ui/src/logic/row-press.ts:8` (a fourth `interface Point`).
 - **Canonical:** one `movedPast(from, to)` and one `Point`, beside `DRAG_START_PX` in `timing.ts` (or a small `pointer.ts`), which all three call. Then "a press is a drag, a scroll or a swipe once it moves" has one answer.
 - **Guard:** the three modules' tests already cover the threshold. Once there is one function, a copy shows up as a second `DRAG_START_PX` reader in review.
-- **Status:** open
+- **Status:** done (`Point` and `movedPast` beside `DRAG_START_PX` in `timing.ts`; the click intent, the long-press and the swipe call it; `row-press.ts` takes the one `Point`)
 
 #### R-302 Settings → Properties writes "inherited by subtasks" three times; [UI-86]'s note added the third
 - **Severity:** minor (§3: "Other labels: their component, written once").
 - **Evidence:** `packages/ui/src/components/PropertySettings.vue:27` (`BUILTIN_NOTE`: "A ticked ↳: inherited by subtasks."), `:121` (the built-in row's `title="Inherited by subtasks"`) and `:195` (the custom property's label "Inherited by subtasks (…)"). `LOCKED_TEXT` (`:26`) shows how the range shared the other tooltip with its note.
 - **Canonical:** one constant beside `LOCKED_TEXT` (`INHERITED_TEXT`), read by the note, the tooltip and the label.
 - **Guard:** none beyond the reviewer (a repeated literal inside one component).
-- **Status:** open
+- **Status:** done (`INHERITED_TEXT`, read by the note, the tooltip, the label and the box's name)

@@ -28,12 +28,13 @@ You review one unit of work for **structure and correctness**. Formatting, lint,
 4. **Writes** (§4). Only changed columns, no read-modify-write of independently edited values, a tolerant reader for every invariant, nothing written at start-up, identity by id, lifecycle columns together, a two-replica test for a new write path.
 5. **Special cases.** Behaviour keyed to a literal value; a flag added to make one case work; an error swallowed; input a script quietly drops; a check for something that can't happen; a field like the entry row or the row editor, whose text becomes a task or its title only when it ends, that doesn't share it (`shareTyped`, ADR 175: kept when the app is hidden).
 6. **The class.** For a unit that fixes a review's finding (the author names it): every instance and path the finding names is closed, not only the ones in the diff; a part left open is a `class` finding. The sweep above; and every path: which entry points reach this effect (keys, clicks, menus, drops, the palette, the agent, import, sync), and do they all go through the rule (lessons 2, 7)?
-7. **Tests.** A unit test at the owning layer naming its spec ID; behaviour through public APIs; data made the way the app makes it; for a bug fix, would the test fail with the fix reverted? An e2e test that checks more than one case of a rule: is each case in a unit test, and can this be one case (R-192)? Every visual baseline the range changes: view it beside the remote's and say what changed; a change the `visual-change:` line doesn't name, or doesn't explain, is a finding (the owner, 2026-10-30: a re-recording hid review F1 of 3b156c1).
+7. **Tests.** A unit test at the owning layer naming its spec ID; behaviour through public APIs; data made the way the app makes it; for a bug fix, would the test fail with the fix reverted? A check made while a countdown runs uses `WATCHED_LINGER` or `LONG_LINGER`, never the short one (R-311). An e2e test that checks more than one case of a rule: is each case in a unit test, and can this be one case (R-192)? Every visual baseline the range changes: view it beside the remote's and say what changed; a change the `visual-change:` line doesn't name, or doesn't explain, is a finding (the owner, 2026-10-30: a re-recording hid review F1 of 3b156c1).
 8. **Spec and claims.** Does the code match the spec IDs and ADRs it touches, or quietly change an accepted decision or threshold? Does an ADR, comment or status line claim something (safe under sync, done, every caller) that the code or a test doesn't show?
 9. **Leftovers.** Dead code, stale comments, names that disagree across layers.
 10. **Guards.** A new or changed check, hook or test helper: is it tested for what it must let through as well as what it must catch, on every form the corpus uses (lesson 8)?
 11. **Exceptions.** Each `arch-exception` or `eslint-disable`: does the reason hold?
 12. **Guidance.** A gap in `docs/architecture.md` or `docs/lessons.md` this change revealed.
+13. **Work per row** (ADR 186). A scan of a list (`find`, `some`, `filter`, `includes`, `indexOf` over the rows, the selection or the tasks) inside a loop over a list, or in a function called once per row (a row's computed, a `map` over the rows), unless it reads a `Set` or `Map`: say what it costs at 10,000 (the iPhone check's P1: 5–8 s).
 
 Don't report taste or propose features. A rule can be wrong for a case: say so as a `guidance` finding.
 
@@ -47,7 +48,7 @@ Don't report taste or propose features. A rule can be wrong for a case: say so a
   "findings": [
     {
       "id": "F1",
-      "kind": "owner | layer | one-way | write | special-case | class | test | spec | leftover | guard | exception | guidance",
+      "kind": "owner | layer | one-way | write | special-case | class | test | spec | leftover | guard | exception | guidance | per-row",
       "severity": "blocker | should-fix | note",
       "file": "path/from/repo/root.ts",
       "line": 123,

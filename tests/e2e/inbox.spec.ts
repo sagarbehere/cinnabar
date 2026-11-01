@@ -3,17 +3,13 @@ import { expect, openApp, test } from './support/fixtures';
 import { enterTasks, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
-import { lingerMs, pastCountdown } from './support/timing';
+import { pastCountdown, SHORT_LINGER, WATCHED_LINGER } from './support/timing';
 import { screenTitle, viewEditor } from './support/landmarks';
 
-const LINGER = lingerMs(700);
+const LINGER = SHORT_LINGER;
 
 const open = (page: Page) => openApp(page, { linger: LINGER });
-/**
- * A countdown long enough for the checks made while it runs (where a task goes, `leaving`, the toast, the ring): at
- * 0.7 s they could outlast it on a loaded machine and find the row gone (FLAKY in the full run of 68d289b).
- */
-const WATCHED = lingerMs(3000);
+const WATCHED = WATCHED_LINGER;
 const newTask = (page: Page, title: string) => enterTasks(page, [title], 'n');
 
 test.describe('Inbox and leaving a view', () => {
@@ -68,7 +64,7 @@ test.describe('Inbox and leaving a view', () => {
   });
 
   test('[UI-17] the countdown pauses while the task is being edited and restarts after', async ({ page }) => {
-    await open(page);
+    await openApp(page, { linger: WATCHED }); // its checks run inside the countdown (R-311)
     const task = row(page, 'Call electrician about the inverter');
     await task.click();
     await page.keyboard.press('d'); // a do date moves it out of Today, so it lingers
@@ -79,7 +75,7 @@ test.describe('Inbox and leaving a view', () => {
     const editing = page.getByRole('treeitem', { selected: true });
     await expect(editing.getByRole('combobox', { name: 'Title' })).toBeFocused();
     await expect(editing.locator('.remaining')).not.toHaveClass(/running/);
-    await page.waitForTimeout(LINGER * 2);
+    await page.waitForTimeout(WATCHED * 2);
     await expect(editing.locator('.countdown')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(task.locator('.remaining')).toHaveClass(/running/);
@@ -118,7 +114,7 @@ test.describe('Inbox and leaving a view', () => {
   });
 
   test('[UI-17] the countdown pauses while a text field has the focus with the task selected, and restarts when it leaves', async ({ page }) => {
-    await open(page);
+    await openApp(page, { linger: WATCHED }); // its checks run inside the countdown (R-311)
     const task = row(page, 'Call electrician about the inverter');
     await task.click();
     await page.keyboard.press('Space'); // its details, beside the list
@@ -130,7 +126,7 @@ test.describe('Inbox and leaving a view', () => {
     await expect(task.locator('.remaining')).toHaveClass(/running/);
     await notes.click();
     await expect(task.locator('.remaining')).not.toHaveClass(/running/);
-    await page.waitForTimeout(LINGER * 2);
+    await page.waitForTimeout(WATCHED * 2);
     await expect(task.locator('.countdown')).toBeVisible();
     await notes.blur();
     await expect(task.locator('.remaining')).toHaveClass(/running/);
@@ -173,6 +169,6 @@ test.describe('Inbox and leaving a view', () => {
     await expect(screenTitle(page)).toHaveText('Bank errands');
     await newTask(page, 'Call the plumber');
     await page.keyboard.press(`${mod}+z`);
-    await expect(row(page, 'Call the plumber')).toHaveCount(0);
+    await expect(row(page, 'Call the plumber')).toHaveCount(0, { timeout: LINGER / 2 }); // at once, not when the countdown ends (R-311)
   });
 });

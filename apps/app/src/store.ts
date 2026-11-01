@@ -4,7 +4,7 @@ import { createContext, createDefaultRegistry, seedNewAccount, repairToast, type
 import type { StorageAdapter } from '@cinnabar/storage';
 import { StorageWriteError, type LocalState, type StorageFault } from '@cinnabar/storage/adapter';
 import {
-  SAME_SPOT_PX, LINGER_MS, taskOfKey, listCursor, BUSY_AFTER_MS, BUSY_LONG_MS, createToasts, windowTimers, keyOfFor,
+  SAME_SPOT_PX, LINGER_MS, taskOfKey, taskShown, listCursor, BUSY_AFTER_MS, BUSY_LONG_MS, createToasts, windowTimers, keyOfFor,
   type DeviceValue, type ThemePreference,
 } from '@cinnabar/ui/logic';
 import { computed, readonly, shallowRef } from 'vue';
@@ -248,7 +248,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- start-up: the queue's first job (ADR 159 decision 4)
 
-  const typing = await startUp(o, { core, state, post, enqueueOrThrow, changes, keeping, showList, countViews, refresh, updates, typing: { openView, reopenEntry, selectNow, startRename: rowEditor.startRename, loadRows, shown: (id) => listRows.value.some((r) => r.kind === 'task' && r.id === id) } });
+  const typing = await startUp(o, { core, state, post, enqueueOrThrow, changes, keeping, showList, countViews, refresh, updates, typing: { openView, reopenEntry, selectNow, startRename: rowEditor.startRename, loadRows, shown: (id) => taskShown(listRows.value, id) } });
 
   return {
     state: readonly(state), core, schema: computed(() => schema.value), listRows, listPending, rowData, sidebar, header, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, shownScreen(state, paneShown), keys, () => context(now())), shown: computed(() => shownScreen(state, paneShown)), idle, rowsInView, select, openRow,

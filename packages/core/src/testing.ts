@@ -175,6 +175,13 @@ export function windowsLocalState(initial: Record<string, unknown> = {}, o: { un
   return { ...local, get: yielding, ...(o.unlocked ? { oneAtATime: (job) => job() } : {}) };
 }
 
+/**
+ * A property test's timeout when each case writes and reads through the storage ([CMD-44]'s 100 edits, [DATA-43]'s 300
+ * reads): on Evolu about 170 ms a case, 17–18 s alone, and twice that beside the full run's other steps (2026-10-31,
+ * 2026-11-01). Each such test passes it, rather than the project's timeout raised for all (R-312, B-65).
+ */
+export const PROPERTY_ON_STORAGE_MS = 90_000;
+
 // Writing rows as they arrive from elsewhere (ADR 120): the one way tests write rows; `storedRows` reads them.
 
 /** The device a row from elsewhere is signed with, unless a test names another (ADR 120). */

@@ -252,7 +252,10 @@
    padding (`shownPadding`, `keyboard-inset.ts`). Drawn nowhere, pressed never. */
 .shown-area {
   position: fixed;
-  inset: var(--shown-top-edge) 0 var(--keyboard-inset);
+  top: var(--shown-top-edge);
+  left: 0;
+  right: 0;
+  height: var(--shown-h); /* the sheet's base (`100dvh`), so what is measured is what a sheet is placed in (review F2 of f418c92) */
   visibility: hidden;
   pointer-events: none;
 }

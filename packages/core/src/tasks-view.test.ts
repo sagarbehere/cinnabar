@@ -11,7 +11,7 @@ import { maintenance } from './maintenance';
 import { inheritedFieldNames } from './inherited-fields';
 import { propertyUsage } from './properties';
 import { storedValues } from './stored-values';
-import { liveTasks, optionId, storedRows, testCore, writtenElsewhere, type ElsewhereWrite, type TestCore, runOp } from './testing';
+import { liveTasks, optionId, PROPERTY_ON_STORAGE_MS, storedRows, testCore, writtenElsewhere, type ElsewhereWrite, type TestCore, runOp } from './testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 // The tasks_v projection (ADR 059), on rows as a sync could leave them (written directly, as other
@@ -190,7 +190,7 @@ describe('tasks_v', () => {
       const row = (await byTitle()).one;
       expect([row?.do_date, row?.do_time]).toEqual([isIsoDate(d) ? d : null, literalProblem('time', tm) === null ? tm : null]);
     }), { numRuns: 300 });
-  });
+  }, PROPERTY_ON_STORAGE_MS);
 
   it('[DATA-12] the projection runs with a property of every type and no options (the class of the test above: SQL built from a list that can be empty)', async () => {
     for (const type of PROPERTY_TYPES) {

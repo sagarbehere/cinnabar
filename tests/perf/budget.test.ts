@@ -7,10 +7,15 @@ import { measure, type PerfResult } from './measure';
 // (`npm run test:perf`, in the full run only, ADR 051): measured beside other tests, they measure the load.
 const onAppleSilicon = platform() === 'darwin' && arch() === 'arm64';
 
+/** ADR 186 (D92): from 1,000 tasks to 10,000 a path may grow this many times: linear work about 10, quadratic about 100. */
+const GROWTH = 25;
+
 let result: PerfResult;
+let small: PerfResult;
 beforeAll(async () => {
   result = await measure();
-}, 120_000);
+  small = await measure({ tasks: 1_000 });
+}, 180_000);
 
 describe('performance budget (10,000 tasks, depth 8)', () => {
   it('builds the dataset the budget describes', () => {
@@ -24,5 +29,12 @@ describe('performance budget (10,000 tasks, depth 8)', () => {
 
   it.runIf(onAppleSilicon)('[UI-37] typing into the filter re-queries in under 50 ms', () => {
     expect(result.filterRequery).toBeLessThan(50);
+  });
+});
+
+describe('growth with the list (ADR 186)', () => {
+  // A ratio of two times on one machine, so it holds on any: a path that scans the list once per task grows ~100 times.
+  it('[UI-36] [UI-37] from 1,000 tasks to 10,000, opening a view, re-querying a filter and loading the schema each grow at most 25 times', () => {
+    for (const path of ['openView', 'filterRequery', 'loadSchema'] as const) expect(result[path] / small[path], path).toBeLessThan(GROWTH);
   });
 });

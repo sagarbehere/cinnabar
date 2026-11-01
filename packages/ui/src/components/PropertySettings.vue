@@ -24,7 +24,9 @@ import type { EditableProperty, PropertyUsageInfo, TypePreview } from '../logic/
 const BUILTIN = builtinPropertyRows();
 /** [PROP-04] Why a built-in row is locked: its tooltip, and with what its ↳ means, the text under "Built-in" ([UI-86]). */
 const LOCKED_TEXT = 'Built-in fields can’t be renamed, retyped or deleted';
-const BUILTIN_NOTE = `${LOCKED_TEXT}. A ticked ↳: inherited by subtasks.`;
+/** [PROP-17] What a ticked ↳ means: the built-in row's tooltip, the note under "Built-in" and a property's label (R-302). */
+const INHERITED_TEXT = 'Inherited by subtasks';
+const BUILTIN_NOTE = `${LOCKED_TEXT}. A ticked ↳: ${INHERITED_TEXT.toLowerCase()}.`;
 /** [PROP-25] The type menu: every property type by its one name (Q52). */
 const TYPES = PROPERTY_TYPES.map((t) => [t, typeLabel(t)] as const);
 
@@ -118,9 +120,9 @@ function onType(e: Event) {
       <SettingsItem v-for="b in BUILTIN" :key="b.name" locked :title="LOCKED_TEXT">
         <span>{{ b.name }}</span>
         <span class="type">{{ b.typeText }}</span>
-        <label v-if="b.field" class="inherit" title="Inherited by subtasks">
+        <label v-if="b.field" class="inherit" :title="INHERITED_TEXT">
           <input
-            type="checkbox" :checked="builtinInherited?.[b.field] ?? false" :aria-label="`${b.name} inherited by subtasks`"
+            type="checkbox" :checked="builtinInherited?.[b.field] ?? false" :aria-label="`${b.name} ${INHERITED_TEXT.toLowerCase()}`"
             @change="run('settings.setInherited', { args: { field: b.field, inherited: ($event.target as HTMLInputElement).checked } })"
           />↳
         </label>
@@ -192,7 +194,7 @@ function onType(e: Event) {
       <p class="note">{{ selected.chipNote }}</p>
       <label class="toggle">
         <input type="checkbox" :checked="selected.inherited" @change="update(selected.id, { inherited: ($event.target as HTMLInputElement).checked })" />
-        Inherited by subtasks (a subtask without its own value takes its parent’s)
+        {{ INHERITED_TEXT }} (a subtask without its own value takes its parent’s)
       </label>
       <label v-if="!selected.problem" class="toggle">
         <Switch :checked="selected.setWithP" :label="`Set ${selected.name} with P`" @change="run('property.setP', { args: { id: selected.id, on: $event } })" />

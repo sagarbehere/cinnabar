@@ -78,7 +78,7 @@ describe('the review gate before a push (ADR 046, ADR 047)', () => {
       'verdict must be "clean" or "findings"',
       'summary is missing',
       'findings[0]: severity must be one of blocker, should-fix, note',
-      'findings[0]: kind must be one of owner, layer, one-way, write, special-case, class, test, spec, leftover, guard, exception, guidance',
+      `findings[0]: kind must be one of ${KINDS.join(', ')}`,
       'findings[0]: finding is missing',
     ]);
   });

@@ -187,6 +187,7 @@
 | [183](183-a-refresh-reloads-only-the-rows-in-view.md) | A refresh reloads only the rows in view | accepted |
 | [184](184-text-size.md) | Text size: a setting per device, and larger text by default | accepted |
 | [185](185-sync-liveness.md) | Sync notices a dead connection: a sync check when shown, online and every 5 minutes; "synced" from the relay's last answer | accepted |
+| [186](186-checks-for-hidden-slow-work.md) | Checks for hidden slow work: a reviewer item, per-action ceilings, 1,000 against 10,000, and a sweep at 10,000 | accepted |
 
 ## Rules
 

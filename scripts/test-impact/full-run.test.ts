@@ -1,5 +1,8 @@
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { browserNeeds, FULL_RUN_PORTS, fullRunEnv, fullRunReport, INSTALL_LOCKFILES, installNeeded, lockHash, mapDecision, runStages, type TimedStep } from './full-run';
+import { testDir } from '../../tests/setup/test-dir';
+import { browserNeeds, FULL_RUN_PORTS, fullRunEnv, fullRunReport, INSTALL_LOCKFILES, installNeeded, lockHash, mapDecision, mergeStepLogs, runStages, runStep, type TimedStep } from './full-run';
 import type { RunRecord, TestResult } from './runlog';
 import { WEBKIT_TRACE_ENV } from './trace-env';
 import { DEFAULT_PORTS } from '../../tests/e2e/support/server';
@@ -94,3 +97,26 @@ describe('the full run’s rules (R-165)', () => {
   });
 });
 
+describe('a step of the full run, and its log (R-314)', () => {
+  it('a command that doesn’t exist gives one result, failed, with why in its file', async () => {
+    const dir = testDir('full-run-step');
+    const file = join(dir, 'step.log');
+    const steps: TimedStep[] = [];
+    steps.push(await runStep('nothing', { cwd: dir, env: process.env, file, command: ['cinnabar-no-such-command', []] }));
+    await new Promise((resolve) => setTimeout(resolve, 50)); // a second report, if one came, would have come
+    expect(steps.map((s) => [s.name, s.ok])).toEqual([['nothing', false]]);
+    expect(readFileSync(file, 'utf8')).toMatch(/verify:commit: nothing didn't start: .*ENOENT/);
+  });
+
+  it('a failing command’s output reaches the log under its heading, in the plan’s order, and its file goes', async () => {
+    const dir = testDir('full-run-log');
+    const fileOf = (step: string) => join(dir, `${step}.log`);
+    const failing = await runStep('lint', { cwd: dir, env: process.env, file: fileOf('lint'), command: ['sh', ['-c', 'echo two problems; exit 3']] });
+    writeFileSync(fileOf('test'), 'all passed\n');
+    const log = join(dir, 'run.log');
+    mergeStepLogs(log, [failing, { name: 'test', seconds: 4, ok: true }], fileOf);
+    expect(failing.ok).toBe(false);
+    expect(readFileSync(log, 'utf8')).toMatch(/===== lint \(\d+ s, failed\) =====\ntwo problems\n\n===== test \(4 s, passed\) =====\nall passed\n$/);
+    expect([existsSync(fileOf('lint')), existsSync(fileOf('test'))]).toEqual([false, false]);
+  });
+});

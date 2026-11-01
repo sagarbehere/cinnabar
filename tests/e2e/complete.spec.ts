@@ -4,11 +4,9 @@ import { filterBy, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { queueIdle } from './support/queue';
 import { row } from './support/rows';
-import { pastClickGuard } from './support/timing';
+import { pastClickGuard, LONG_LINGER } from './support/timing';
 import { screenTitle, toast } from './support/landmarks';
 
-/** Countdowns long enough that a task gone within the expect timeout left at once, not when its ring ended. */
-const LONG_LINGER = 60_000;
 
 /** Selects the task and sets its do date to tomorrow, so it leaves the view: it lingers ([UI-46]). */
 async function editOut(page: Page, title: string) {

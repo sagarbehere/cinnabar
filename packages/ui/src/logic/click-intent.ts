@@ -1,14 +1,9 @@
 // [UI-55] [UI-69] [UI-18] What a press and a click on a row of the list mean (R-154): select, wait for a possible
 // second click (to narrow a selection, or to open the row editor), or start a drag. The list binds it to its rows'
-// events; a touch long-press is `long-press.ts`'s, which gives way at the same DRAG_START_PX (R-206). Its waits run on
+// events; a touch long-press is `long-press.ts`'s, which gives way at the same `movedPast` (R-206, R-301). Its waits run on
 // injected timers. [UI-84] [UI-85] In the phone's arrangement a tap opens the task, or in the selection mode adds it to
 // the selection or takes it out: no wait, no row editor (ADR 173 decisions 1 and 4).
-import { DOUBLE_CLICK_MS, DRAG_START_PX, type Timers } from './timing';
-
-interface Point {
-  x: number;
-  y: number;
-}
+import { DOUBLE_CLICK_MS, movedPast, type Point, type Timers } from './timing';
 
 /** How a click selects: just this task, a range to it from the anchor, or this one added or taken out. */
 type SelectMode = 'replace' | 'extend' | 'toggle';
@@ -54,15 +49,13 @@ interface ClickIntentDeps<E> {
 /** [UI-55] [UI-69] Q76: a click without ⇧, ⌘ or Ctrl; ⌥ makes no difference. */
 const plainClick = (c: Pick<RowClick, 'shift' | 'toggle'>): boolean => !c.shift && !c.toggle;
 
-const moved = (from: Point, to: Point) => Math.hypot(to.x - from.x, to.y - from.y) >= DRAG_START_PX;
-
 /** [UI-18] A press on a row, which becomes a drag once it moves `DRAG_START_PX`; and where the last press went down. */
 function pressTracker<E>(d: Pick<ClickIntentDeps<E>, 'dragStart' | 'menuOpen'>, cancelEdit: () => void) {
   let pressedAt: Point | null = null;
   let pressed: { id: string; at: Point } | null = null;
   return {
     /** Whether a click at `at` is where the last press went down: a click that ends a drag doesn't open the editor. */
-    still: (at: Point) => !pressedAt || !moved(pressedAt, at),
+    still: (at: Point) => !pressedAt || !movedPast(pressedAt, at),
     /** A press on a row; `id` is its task when the press may become a drag, else null. Returns whether it may: never while the menu is open ([UI-50]). */
     press(id: string | null, at: Point): boolean {
       pressedAt = at;
@@ -75,7 +68,7 @@ function pressTracker<E>(d: Pick<ClickIntentDeps<E>, 'dragStart' | 'menuOpen'>, 
      */
     move(at: Point, event: E): boolean {
       if (pressed && d.menuOpen()) pressed = null;
-      if (!pressed || !moved(pressed.at, at)) return false;
+      if (!pressed || !movedPast(pressed.at, at)) return false;
       const { id } = pressed;
       pressed = null;
       cancelEdit();

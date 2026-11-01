@@ -51,7 +51,7 @@ Outside the code: B-28 cites `node.ts`'s two `no-floating-promises` disables at 
 
   The two [UI-17] tests take the watched one. The [UI-42] undo test bounds its check below the countdown, as `:117` does, or takes the long one. The inline lengths become the named ones.
 - **Guard:** the existing `e2e-wait-literal` signature, extended to `lingerMs(<number>)` outside `support/timing.ts`. That needs the owner's yes (rule 11). Otherwise a reviewer item: "a check made while a countdown runs uses the watched countdown".
-- **Status:** open
+- **Status:** done (`SHORT_LINGER`, `WATCHED_LINGER`, `LONG_LINGER` in `tests/e2e/support/timing.ts`; the two [UI-17] pause tests watched, the [UI-42] undo test bounded below the countdown, the inline lengths named; the guard a reviewer item in commit-review.md's item 7)
 
 #### R-312 The Evolu project's timeout was doubled for every test to fit one property test that has no timeout of its own, while its sibling has one
 - **Severity:** minor (priority 3: a second way to give a slow test room. B-65 and B-73 name the canonical way: "each a timeout of its own from what it does … not the default raised for all").
@@ -62,7 +62,7 @@ Outside the code: B-28 cites `node.ts`'s two `no-floating-promises` disables at 
   - 68d289b handled the same pressure the canonical way: it moved the 401-write depth test to SQLite (`undo.test.ts`) rather than raising a timeout.
 - **Canonical:** one exported constant for a property test on storage, from what such a test does: `PROPERTY_ON_STORAGE_MS`, moved to core's `testing.ts` (or `timing.ts`). `row-edit.test.ts` and `tasks-view.test.ts`'s [DATA-43] pass it, and so does any other `numRuns` property test on storage that comes near the project's timeout. The project goes back to 30 s.
 - **Guard:** none beyond the reviewer. A signature on `testTimeout` raised in `vitest.config.ts` would be a new rule (rule 11).
-- **Status:** open
+- **Status:** done (`PROPERTY_ON_STORAGE_MS` in core's `testing.ts`, passed by [CMD-44]'s and [DATA-43]'s tests; the Evolu project back to 30 s)
 
 #### R-313 [UI-95]'s half in the view, "no *Nothing here.* while pending", and its binding in `App.vue` have no test
 - **Severity:** minor (§2: "Behaviour is tested end to end, looks by snapshots". The store's half is tested, the drawn half isn't).
@@ -75,7 +75,7 @@ Outside the code: B-28 cites `node.ts`'s two `no-floating-promises` disables at 
   - Dropping the binding brings back the "says it is empty" half of the flash the iPhone check found, and every test still passes.
 - **Canonical:** a TaskList story state with `rows: []` and `pending: true`: the snapshot shows no "Nothing here." (looks by snapshots, as the component's other states are pinned). The one-line binding is wiring. An end-to-end test of it needs a held storage read (B-80's missing dev hook). If that hook is built, the same test can cover both B-80 and this.
 - **Guard:** the story's snapshot.
-- **Status:** open
+- **Status:** done (TaskList's story "empty while its rows load": no *Nothing here.*)
 
 #### R-314 The full run's new step runner is logic in the entry point: spawning, a once-only result, and the merge of each step's log
 - **Severity:** minor (§2: "Scripts: an entry point only wires; every rule lives in a tested module beside it". 697557e moved the plan and the stage runner into tested modules, but not the step runner).
@@ -93,11 +93,11 @@ Outside the code: B-28 cites `node.ts`'s two `no-floating-promises` disables at 
 
   `verify-commit.ts` then only wires.
 - **Guard:** those tests.
-- **Status:** open
+- **Status:** done (`runStep` and `mergeStepLogs` in `scripts/test-impact/full-run.ts`, with tests; `verify-commit.ts` only wires)
 
 #### R-315 `PICTURE_WAIT_MS`'s comment still says "to be confirmed" after the owner's iPhone confirmed it
 - **Severity:** minor (priority 4: a comment that no longer describes the code).
 - **Evidence:** `packages/ui/src/logic/timing.ts:63-64` says "150 ms, to be confirmed there". 8cc9d30's message and `docs/reviews/2026-10-31-iphone-check.md` (P2's status: "confirmed on the owner's iPhone (2026-10-31)") record that it was confirmed. [UI-83] in `docs/spec/ui.md` already states it as settled.
 - **Canonical:** the comment states the measure as confirmed (two frames weren't enough, half a second was, 150 ms confirmed on the owner's iPhone, 2026-10-31).
 - **Guard:** none beyond the reviewer.
-- **Status:** open
+- **Status:** done (the comment says confirmed)

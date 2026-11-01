@@ -6,7 +6,7 @@ import { expect, openApp, test } from './support/fixtures';
 import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane as pane } from './support/rows';
-import { lingerMs, pastCountdown } from './support/timing';
+import { lingerMs, LONG_LINGER, pastCountdown } from './support/timing';
 import { screenTitle } from './support/landmarks';
 
 const LINGER = lingerMs(1200);
@@ -42,7 +42,7 @@ test('[UI-46] [UI-17] edits linger every time: Anytime → Upcoming → clear �
 });
 
 test('[UI-17] a task whose date is cleared in Upcoming stays under its day heading while it counts down', async ({ page }) => {
-  await openApp(page, { linger: lingerMs(5000) });
+  await openApp(page, { linger: LONG_LINGER }); // checks while it counts down, no wait for it to end
   await page.keyboard.press(`${mod}+3`);
   await expect(screenTitle(page)).toHaveText('Upcoming');
   const headingAbove = (title: string) =>
