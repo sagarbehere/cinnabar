@@ -25,7 +25,7 @@ The iPhone check found work that took seconds at 10,000 tasks while every test p
 - `docs/reviews/commit-review.md` (item 13).
 - `apps/app/src/job-ceilings.ts` (the ceilings and the counting, with its tests), wired in dev builds by `jobCeilings` (`apps/app/src/dev.ts`) through the runner's `around`; `tests/e2e/support/fixtures.ts` fails a test on a job over them (`CEILING_LOG`).
 - `tests/perf/budget.test.ts` (1,000 against 10,000).
-- To come: `npm run perf:sweep`, its config and spec beside `playwright.perf.config.ts`; `scripts/test-report.ts` (when due).
+- `npm run perf:sweep`: `playwright.sweep.config.ts` and `tests/perf/sweep.spec.ts`. Each command runs as the palette's Enter runs it (`onPick`), and is undone after through its toast's Undo when it offers one, so the next finds the list as it was; the palette's own search is timed once, apart. When due: `scripts/arch/periodic.ts`'s scoped-review line, in `test:report` and `verify:commit`, and `docs/reviews/prompt.md`'s scoped review, which runs it first and records its result.
 
 ## Sync impact
 

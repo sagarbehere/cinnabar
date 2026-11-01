@@ -138,7 +138,7 @@ const KINDS: readonly [RegExp, PathKind][] = [
   [/^tests\/visual\/|^playwright\.visual\.config\.ts$/, 'visual-test'],
   // The chaos tests (ADR 156) too: no end-to-end test loads them, and the browser one runs by hand; the browser
   // benchmark and its config (ADR 178), which only `perf:browser` runs.
-  [/^tests\/(integration|perf|sync|setup|chaos)\/|\.test\.ts$|^playwright\.perf\.config\.ts$/, 'unit-test'],
+  [/^tests\/(integration|perf|sync|setup|chaos)\/|\.test\.ts$|^playwright\.(perf|sweep)\.config\.ts$/, 'unit-test'],
   [/\.story\.vue$|^packages\/ui\/src\/stories\/|^packages\/ui\/histoire\.config\.ts$/, 'story'],
   // Sources of generated files, and snapshots a unit test compares: judged by what they generate or by their test.
   [/^packages\/filter\/src\/grammar\.peggy$|^packages\/storage\/src\/schema\.snapshot\.json$/, 'tooling'],

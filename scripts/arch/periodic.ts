@@ -45,15 +45,15 @@ export const reviewedUpTo = (report: string): string | null => /^Reviewed up to:
 export const productCommits = (commits: readonly { subject: string; paths: readonly string[] }[]): number =>
   commits.filter((c) => !REVIEW_FIX.test(c.subject) && c.paths.some(isCode)).length;
 
-/** The scoped review as both reports see it (ADR 170): `reminder` when one is due, and `line` for `npm run test:report`. */
+/** The scoped review as both reports see it (ADR 170): `reminder` when one is due, and `line` for `npm run test:report`; ADR 186's sweep is due with it. */
 export function scopedReviewState(last: { file: string; upTo: string | null } | null, since: number | null): { reminder: string | null; line: string } {
   if (last === null) return { reminder: 'no review of the code as a whole on record: run docs/reviews/prompt.md (ADR 046).', line: 'no review on record' };
   if (last.upTo === null || since === null) {
     const why = last.upTo === null ? 'names no `Reviewed up to:` commit' : `names \`${last.upTo}\`, which isn't in this history`;
     return { reminder: `docs/reviews/${last.file} ${why}: add it, so the next scoped review knows where to start (ADR 170).`, line: `the last review ${why}` };
   }
-  const line = `${since} product commit(s) since docs/reviews/${last.file} (up to ${last.upTo}); a scoped review is due at ${PRODUCT_COMMITS_PER_REVIEW} (ADR 170)`;
-  return { reminder: since >= PRODUCT_COMMITS_PER_REVIEW ? `a scoped review is due: ${line}. Run docs/reviews/prompt.md's "Scoped review" after this full run.` : null, line };
+  const line = `${since} product commit(s) since docs/reviews/${last.file} (up to ${last.upTo}); a scoped review is due at ${PRODUCT_COMMITS_PER_REVIEW} (ADR 170), and \`npm run perf:sweep\` with it (ADR 186)`;
+  return { reminder: since >= PRODUCT_COMMITS_PER_REVIEW ? `a scoped review is due: ${line}. After this full run, \`npm run perf:sweep\` alone, then docs/reviews/prompt.md's "Scoped review".` : null, line };
 }
 
 /** `scopedReviewState` for the repo at `repo`: its newest report, and the product commits since the commit it names. */

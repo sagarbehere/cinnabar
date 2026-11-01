@@ -26,6 +26,7 @@
     "test:evolu": "tsx scripts/wait-for-full-run.ts test:evolu && vitest run --project evolu --project chaos",
     "test:chaos": "tsx scripts/wait-for-full-run.ts test:chaos && CHAOS_LONG=1 vitest run --project chaos && E2E_BUILT=1 playwright test -c playwright.chaos.config.ts",
     "test:perf": "tsx scripts/wait-for-full-run.ts test:perf && vitest run --project perf",
+    "perf:sweep": "tsx scripts/wait-for-full-run.ts perf:sweep && TEST_IMPACT_RECORD= E2E_JSON= E2E_BUILT=1 playwright test --config playwright.sweep.config.ts",
     "perf:browser": "tsx scripts/wait-for-full-run.ts perf:browser && TEST_IMPACT_RECORD= E2E_WEBKIT_TRACE= E2E_JSON= E2E_BUILT=1 playwright test --config playwright.perf.config.ts",
     "spec:check": "tsx scripts/spec-check.ts",
     "phase:exit": "tsx scripts/spec-check.ts --phase-exit",

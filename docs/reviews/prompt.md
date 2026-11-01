@@ -101,6 +101,7 @@ Write the report to `docs/reviews/YYYY-MM-DD-architecture-review.md` (today's da
 
 The same review, run about every 6 units of product code, after the full run: `verify:commit` says when one is due. One reviewer, the strongest model, read-only.
 
+- **First, the sweep** (ADR 186 decision 4): `npm run perf:sweep`, alone, on the range's last commit; its result (passed, or each command over 200 ms) goes in the report under `Reviewed up to:`, and a command over is a finding.
 - **Range:** from the commit the newest report's `Reviewed up to:` line names (a `-scoped-review.md`, a same-day `-scoped-review-2.md`, or an `-architecture-review.md` in `docs/reviews/`) to `HEAD`. Read `git log <it>..HEAD` and the diff.
 - **What to review:** name each concept the range touches, fixes or builds. For each, search the whole repo, in every form it is written, and apply priorities 1–6 above to it: a second copy outside the range is a finding, an instance left unfixed is one, and so is a caller still on an old contract. Leave out priority 7 and concepts the range didn't touch: the exit review covers the whole repo.
 - **Read first:** `docs/backlog.md` (don't report what it already holds), `docs/architecture.md`, `docs/lessons.md`, the spec sections and ADRs the range touches, and the newest report's findings still open (a half-fixed one is a finding of its own, naming the earlier id).

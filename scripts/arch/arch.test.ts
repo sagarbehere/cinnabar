@@ -1264,8 +1264,8 @@ describe('reviews of the code as a whole (ADR 046, ADR 170)', async () => {
 
   it('is due at 6 product commits, and says what it is missing when the last report names no commit', () => {
     const last = { file: '2026-10-20-architecture-review.md', upTo: '0c71825e' };
-    expect(scopedReviewState(last, PRODUCT_COMMITS_PER_REVIEW - 1)).toEqual({ reminder: null, line: '5 product commit(s) since docs/reviews/2026-10-20-architecture-review.md (up to 0c71825e); a scoped review is due at 6 (ADR 170)' });
-    expect(scopedReviewState(last, PRODUCT_COMMITS_PER_REVIEW).reminder).toMatch(/a scoped review is due: 6 product commit/);
+    expect(scopedReviewState(last, PRODUCT_COMMITS_PER_REVIEW - 1)).toEqual({ reminder: null, line: '5 product commit(s) since docs/reviews/2026-10-20-architecture-review.md (up to 0c71825e); a scoped review is due at 6 (ADR 170), and `npm run perf:sweep` with it (ADR 186)' });
+    expect(scopedReviewState(last, PRODUCT_COMMITS_PER_REVIEW).reminder).toMatch(/a scoped review is due: 6 product commit.*`npm run perf:sweep` alone, then/);
     expect(scopedReviewState({ ...last, upTo: null }, null).reminder).toMatch(/names no `Reviewed up to:` commit/);
     expect(scopedReviewState(last, null).reminder).toMatch(/isn't in this history/);
     expect(scopedReviewState(null, null).reminder).toMatch(/no review of the code as a whole/);
@@ -1294,7 +1294,7 @@ describe('reviews of the code as a whole (ADR 046, ADR 170)', async () => {
     commit('packages/core/src/a.ts', 'feat: a');
     commit('packages/core/src/a.ts', 'fix: review F1 of a');
     commit('packages/core/src/b.ts', 'feat: b');
-    expect(scopedReview(repo).line).toBe(`2 product commit(s) since docs/reviews/2026-10-01-architecture-review.md (up to ${base}); a scoped review is due at 6 (ADR 170)`);
+    expect(scopedReview(repo).line).toBe(`2 product commit(s) since docs/reviews/2026-10-01-architecture-review.md (up to ${base}); a scoped review is due at 6 (ADR 170), and \`npm run perf:sweep\` with it (ADR 186)`);
   });
 });
 

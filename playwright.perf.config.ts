@@ -9,6 +9,7 @@ export default defineConfig({
   ...base,
   testDir: PERF_DIR,
   testMatch: '*.spec.ts',
+  testIgnore: 'sweep.spec.ts', // `npm run perf:sweep`'s (playwright.sweep.config.ts)
   workers: 1,
   retries: 0,
   failOnFlakyTests: false,
