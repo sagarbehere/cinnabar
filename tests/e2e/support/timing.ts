@@ -9,7 +9,7 @@ export const scaledMs = (ms: number) => (slowMachine() ? ms * 5 : ms);
  * end before a slow machine got to check it. ×3 still left [UI-46] "removes it at once" (within
  * half a countdown) failing 1 run in 20 on the loaded VPS, so ×5.
  */
-export const lingerMs = (ms: number) => scaledMs(ms);
+const lingerMs = (ms: number) => scaledMs(ms);
 
 // R-311: the countdowns a test opens the app with, named by what the test does while they run.
 /** [UI-17] For a test that only waits for the task to leave. */

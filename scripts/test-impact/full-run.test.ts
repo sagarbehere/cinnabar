@@ -103,7 +103,7 @@ describe('a step of the full run, and its log (R-314)', () => {
     const file = join(dir, 'step.log');
     const steps: TimedStep[] = [];
     steps.push(await runStep('nothing', { cwd: dir, env: process.env, file, command: ['cinnabar-no-such-command', []] }));
-    await new Promise((resolve) => setTimeout(resolve, 50)); // a second report, if one came, would have come
+    await new Promise((resolve) => setTimeout(resolve, 50)); // Node reports both 'error' and 'close': without the guard, the second would close the file again and throw here
     expect(steps.map((s) => [s.name, s.ok])).toEqual([['nothing', false]]);
     expect(readFileSync(file, 'utf8')).toMatch(/verify:commit: nothing didn't start: .*ENOENT/);
   });

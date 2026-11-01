@@ -6,10 +6,10 @@ import { expect, openApp, test } from './support/fixtures';
 import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane as pane } from './support/rows';
-import { lingerMs, LONG_LINGER, pastCountdown } from './support/timing';
+import { LONG_LINGER, pastCountdown, WATCHED_LINGER } from './support/timing';
 import { screenTitle } from './support/landmarks';
 
-const LINGER = lingerMs(1200);
+const LINGER = WATCHED_LINGER; // its helper checks `leaving`, the ring and the pane while each countdown runs (R-311, review F2 of 8596c8c)
 
 /** Opens the task's pane, sets the do date with the given option, and checks it lingers, then leaves. */
 async function setWhenAndLinger(page: Page, title: string, option: RegExp) {

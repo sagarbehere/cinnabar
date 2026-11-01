@@ -3,7 +3,7 @@ import { expect, openApp, test } from './support/fixtures';
 import { enterTasks, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
-import { pastCountdown, SHORT_LINGER, WATCHED_LINGER } from './support/timing';
+import { LONG_LINGER, pastCountdown, SHORT_LINGER, WATCHED_LINGER } from './support/timing';
 import { screenTitle, viewEditor } from './support/landmarks';
 
 const LINGER = SHORT_LINGER;
@@ -158,7 +158,7 @@ test.describe('Inbox and leaving a view', () => {
   });
 
   test('[UI-42] undo during the countdown removes the new task at once', async ({ page }) => {
-    await open(page);
+    await openApp(page, { linger: LONG_LINGER }); // gone within an expect's wait: undone, not counted down (R-311, review F1 of 8596c8c)
     await page.getByRole('button', { name: 'New view' }).click();
     const editor = viewEditor(page, 'new');
     await expect(editor.getByRole('textbox', { name: 'View name' })).toBeFocused();
@@ -169,6 +169,6 @@ test.describe('Inbox and leaving a view', () => {
     await expect(screenTitle(page)).toHaveText('Bank errands');
     await newTask(page, 'Call the plumber');
     await page.keyboard.press(`${mod}+z`);
-    await expect(row(page, 'Call the plumber')).toHaveCount(0, { timeout: LINGER / 2 }); // at once, not when the countdown ends (R-311)
+    await expect(row(page, 'Call the plumber')).toHaveCount(0);
   });
 });

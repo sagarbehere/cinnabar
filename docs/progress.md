@@ -2,24 +2,24 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-01, the sixty-ninth session._
+_Last updated: 2026-11-01, the seventieth session._
 
 ## Where we are
 
 | Phase (ADR 136) | State |
 |---|---|
 | 0–4 | Done; Phase 4's exit recorded 2026-10-22 (`docs/status.json` = `{"phase": 5}`). |
-| **5 — the iPhone** | **Started 2026-10-22.** Its building is done but the slow-work checks; the reviews' findings, the storage-pressure check and the mid-phase review remain; then the owner's week of daily use (the exit, `docs/phases.md`). |
+| **5 — the iPhone** | **Started 2026-10-22.** Its building is done but two of the slow-work checks; the storage-pressure check's test and the mid-phase review remain; then the owner's week of daily use (the exit, `docs/phases.md`). |
 | 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D93); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the sixty-ninth session:** the full run in parallel (720 → 468–514 s: the quick checks side by side, ESLint on cores − 4 threads, e2e at 6 workers on the built app beside the unit tests, Evolu and the snapshots, the speed tests alone last; 10 workers starved WebKit, 8 ran clean once under heavy outside load: repeat when the Mac is quiet); F1, the wrong list's flash ([UI-95]); Evolu 8.24.1 (the Node replica on @evolu/nodejs's driver; import 15.1 → 8.9 s Chromium, 7.0 → 4.4 s WebKit); the full run passed on 497f23d.
+**Done in the seventieth session:** every open scoped-review finding (R-296, R-300–R-315); on the way, kept values (LocalState) read, changed and written under one lock named for the database, every write too (`updateLocal`, `writeLocal`, D91; Evolu's reads fresh under it), one scheduler for "every N while shown" (`whileShown`: the sync check, the update check, today's tick); ADR 186 with its reviewer item and `test:perf`'s 1,000 against 10,000 (D92). The full run of 41f2ec4 failed only its speed steps, under outside load (load average 71; `test:perf` alone passed after).
 
 ## Next
 
-1. **The scoped review's findings** (`docs/reviews/2026-11-01-scoped-review.md`, up to 497f23d): R-311–R-315, all minor (two more Inbox tests checking a 0.7 s countdown, and one that passes either way; the Evolu timeout raised for all, not the one test; [UI-95]'s view half untested, a story; the full run's step runner untested in its entry point; a stale "to be confirmed"), one batch, with the earlier ones (R-303 done, f418c92): R-304–R-310 with R-296, R-300–R-302 in one batch (`docs/reviews/2026-10-31-scoped-review-2.md`, `…-scoped-review.md`). R-304's signature and R-306's one scheduler: yes (the owner, 2026-10-31).
-2. **The slow-work checks** (accepted by the owner, 2026-10-31; ADR first, accepted in conversation for the four points, the numbers by delegation): a reviewer item for a list scan in a per-row loop; ceilings on rows drawn and queries per action in the e2e tests; 1,000 vs 10,000 in `test:perf`; a separate `perf:sweep` (every command at 10,000, Chromium 4×, both layouts, fails on a main-thread task over ~200 ms) with each scoped review, before a device deploy, after a risky unit; `test:report` says when due.
+1. **The rest of ADR 186** (`docs/adr/186-checks-for-hidden-slow-work.md`, D92): the per-action ceilings (dev counters per queued job, queries and rows drawn after it, in `apps/app/src/dev.ts` through an `around` hook on `createRunner`; the e2e page fixture fails a job over them, as it fails a fault; measure the suite's most first, write the numbers in D92), then `perf:sweep` (every palette command at 10,000, Chromium 4×, both arrangements, a long task over 200 ms fails; `test:report` says when due).
+2. **The full run on a quiet Mac**, `perf:browser` with it (41f2ec4's failed under load), and the 8-worker measurement.
 3. **The storage-pressure check** (`docs/phases.md`): (1) passed; (2) with the owner; (3) its automated test.
 4. **The mid-Phase 5 whole-repo review** (`docs/reviews/prompt.md`, as at an exit; the owner, 2026-10-26), then its findings; it closes R-204–R-211's done status lines.
 - **Proposed, waiting:** a pasted join code splits into phrase and relay ([UI-23]).
