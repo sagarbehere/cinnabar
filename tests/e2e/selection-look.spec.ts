@@ -2,10 +2,32 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { row, taskPane as pane } from './support/rows';
 import { pastDoubleClick } from './support/timing';
+import { queueIdle } from './support/queue';
 
 /** A computed style of the row's selection highlight (its ::before layer). */
 const before = (l: Locator, prop: string) => l.evaluate((el, p) => getComputedStyle(el, '::before').getPropertyValue(p), prop);
 const selectedText = (page: Page) => page.evaluate(() => window.getSelection()?.toString() ?? '');
+
+/**
+ * B-89: the window made shorter until the list's bottom edge halves the last row wholly in view; that row's title,
+ * a point on its visible half, and the list's scroll then and now.
+ */
+async function cutRow(page: Page) {
+  const scroller = page.locator('.scroller');
+  const shown = () => scroller.evaluate((el) => {
+    const bottom = el.getBoundingClientRect().bottom;
+    const rows = [...el.querySelectorAll('[role=treeitem]')].map((r) => ({ title: r.querySelector('.title')?.textContent?.trim() ?? '', box: r.getBoundingClientRect() }));
+    const last = rows.filter((r) => r.box.bottom <= bottom).at(-1)!;
+    return { title: last.title, rise: bottom - (last.box.top + last.box.height / 2), bottom, scrollTop: el.scrollTop };
+  });
+  const whole = await shown();
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: size.width, height: Math.round(size.height - whole.rise) }); // the list's edge now halves that row
+  const cut = await shown();
+  expect(cut.title, 'the row is cut by the edge now').not.toBe(whole.title);
+  const box = (await scroller.boundingBox())!;
+  return { title: whole.title, x: box.x + 120, y: cut.bottom - 4, was: cut.scrollTop, scrollTop: async () => (await shown()).scrollTop };
+}
 
 test.describe('how a selection looks and behaves with the mouse', () => {
   test('[UI-54] a shift-click range reads as one group of separate tasks, and no text gets selected', async ({ app: page }) => {
@@ -58,23 +80,21 @@ test.describe('how a selection looks and behaves with the mouse', () => {
   });
 
   test('[UI-55] a double-click on a row the list\'s bottom edge cuts opens that task; the click scrolls nothing (B-89)', async ({ app: page }) => {
-    const scroller = page.locator('.scroller');
-    // The last row wholly in view, and how far its middle is above the list's edge.
-    const shown = () => scroller.evaluate((el) => {
-      const bottom = el.getBoundingClientRect().bottom;
-      const rows = [...el.querySelectorAll('[role=treeitem]')].map((r) => ({ title: r.querySelector('.title')?.textContent?.trim() ?? '', box: r.getBoundingClientRect() }));
-      const last = rows.filter((r) => r.box.bottom <= bottom).at(-1)!;
-      return { title: last.title, rise: bottom - (last.box.top + last.box.height / 2), bottom, scrollTop: el.scrollTop };
-    });
-    const whole = await shown();
-    const size = page.viewportSize()!;
-    await page.setViewportSize({ width: size.width, height: Math.round(size.height - whole.rise) }); // the list's edge now halves that row
-    const cut = await shown();
-    expect(cut.title, 'the row is cut by the edge now').not.toBe(whole.title);
-    const box = (await scroller.boundingBox())!;
-    await page.mouse.dblclick(box.x + 120, cut.bottom - 4);
-    await expect(pane(page).getByRole('textbox', { name: 'Title' })).toHaveValue(whole.title);
-    expect((await shown()).scrollTop).toBe(cut.scrollTop);
+    const cut = await cutRow(page);
+    await page.mouse.dblclick(cut.x, cut.y);
+    await expect(pane(page).getByRole('textbox', { name: 'Title' })).toHaveValue(cut.title);
+    expect(await cut.scrollTop()).toBe(cut.was);
+  });
+
+  test('[UI-55] [UI-50] a right-click on a row the list\'s bottom edge cuts opens its menu where pressed, scrolling nothing (review F1 of 25c61d1)', async ({ app: page }) => {
+    const cut = await cutRow(page);
+    await page.mouse.click(cut.x, cut.y, { button: 'right' });
+    await expect(page.getByRole('menu')).toBeVisible();
+    await queueIdle(page); // the right-click's selection has run
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))); // and the frames the list aims a scroll in
+    expect(await cut.scrollTop()).toBe(cut.was); // while the menu is open: closing it gives the focus back, which scrolls
+    await page.keyboard.press('Escape'); // the open menu hides the list from roles
+    await expect(row(page, cut.title)).toHaveAttribute('aria-selected', 'true');
   });
 });
 

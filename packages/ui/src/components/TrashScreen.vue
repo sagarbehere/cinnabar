@@ -46,10 +46,17 @@ const spaced = (text: string) => (text ? ` ${text}` : '');
 const listId = useId();
 const rowId = (id: string) => `${listId}-row-${id}`;
 
-// Keep the selected row in sight when the keys move it.
-watch(() => props.selected, (id) => nextTick(() => {
-  if (id) list.value?.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });
-}));
+// Keep the selected row in sight when the keys move it; a row the pointer selected is under it, and stays put (B-89's class).
+let pressed: string | null = null;
+const selectByPointer = (id: string) => {
+  pressed = id;
+  emit('select', id);
+};
+watch(() => props.selected, (id) => {
+  const byPointer = id !== null && id === pressed;
+  pressed = null;
+  if (id && !byPointer) void nextTick(() => list.value?.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' }));
+});
 
 </script>
 
@@ -70,8 +77,8 @@ watch(() => props.selected, (id) => nextTick(() => {
             class="row"
             role="option"
             :aria-selected="r.id === selected ? 'true' : 'false'"
-            @click="emit('select', r.id), focus()"
-            @contextmenu="emit('select', r.id)"
+            @click="selectByPointer(r.id), focus()"
+            @contextmenu="selectByPointer(r.id)"
           >
             <span class="name"><span class="task-title">{{ r.title }}</span><span class="more">{{ spaced(trashSubtasksText(r.subtasks)) }}</span></span>
             <span class="actions">

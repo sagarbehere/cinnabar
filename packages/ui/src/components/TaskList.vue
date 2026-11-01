@@ -168,8 +168,13 @@ const scrollTo = (id: string | null | undefined) => {
   const i = id ? shownRows.value.findIndex((r) => r.key === id) : -1;
   if (i >= 0) virtualizer.value.scrollToIndex(i, { align: 'auto' });
 };
-/** [UI-55] The row a click selected: it is under the pointer, so its becoming active scrolls nothing (B-89). */
+/** [UI-55] The row a click, a right-click or a long-press made active: it is under the pointer, so its becoming active scrolls nothing (B-89). */
 let clicked: string | null = null;
+/** [UI-50] A right-click's or a long-press's row: its menu, the row marked as the pointer's. */
+const contextOn = (key: string) => {
+  clicked = key;
+  emit('context', key);
+};
 watch(() => props.activeId, (id) => {
   const byClick = id !== null && id === clicked;
   clicked = null;
@@ -385,7 +390,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
         :ref="measure"
         :style="{ transform: `translate(${across(r.row)}px, ${r.start}px)`, '--made-ms': made ? `${made.ms}ms` : undefined }"
         @pointerdown="r.row.kind === 'task' && press.down($event, r.row.key, r.row.id)"
-        @contextmenu="r.row.kind === 'task' && emit('context', r.row.key)"
+        @contextmenu="r.row.kind === 'task' && contextOn(r.row.key)"
       >
         <div v-if="r.row.kind === 'heading'" role="presentation" class="heading">
           {{ r.row.title }}<span v-if="drag?.newParentId != null && r.row.taskId === drag.newParentId" class="badge">new parent</span>
