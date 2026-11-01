@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // [UI-04] [UI-63] A screen's header in the list's place (ADR 132): its glyph and title in the display serif,
 // a subtitle under them, and the screen's actions at the end, wrapping under the title when narrow. The
-// view's header and the Trash draw it.
+// view's header and the Trash draw it. `beside-title`: a control beside the title ([UI-96] New task), where its width never
+// moves the actions' wrap (the full run of ebfe15e).
 import type { IconName, ViewTone } from '../logic/icons';
 import Icon from './Icon.vue';
 
