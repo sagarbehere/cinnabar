@@ -113,6 +113,7 @@ test.describe('settings', () => {
     for (let i = 0; i < 2; i++) await palette(page, 'Smaller text');
     await expect.poll(drawn).toEqual({ font: '16px', row: 41 });
     test.skip(browserName === 'webkit', 'Playwright’s WebKit gives the page no lasting storage (the “can’t store data permanently” banner), so a reload starts a new account');
+    await queueIdle(page); // what was changed is written before the reload (the device name's FLAKY, 014ac68)
     await page.reload();
     await expect.poll(drawn).toEqual({ font: '16px', row: 41 });
   });

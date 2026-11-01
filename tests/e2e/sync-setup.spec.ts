@@ -53,6 +53,7 @@ test.describe('setting sync up', () => {
     await expect(settings(page).getByRole('button', { name: 'Sync', exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(settings(page).getByText(RELAY)).toBeVisible();
     if (browserName === 'webkit') return test.info().annotations.push({ type: 'skipped after the reload', description: KEEPS_DATA });
+    await queueIdle(page); // written before the reload (the device name's FLAKY, 014ac68)
     await page.reload(); // kept on this device
     await expect(page.getByRole('tree')).toBeFocused();
     await page.keyboard.press(`${mod}+,`);

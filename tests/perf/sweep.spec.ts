@@ -72,10 +72,10 @@ type Step = { kind: 'command'; id: BareCommandId } | { kind: 'undo' } | { kind: 
 async function longestOf(page: Page, step: Step): Promise<number> {
   await longTasks(page); // what came before is not this step's
   await withHooks(page, async (h, s) => {
-    if (s.kind === 'command') void h.__cinnabar.onPick(s); // ends at its turn, as Enter's does; idle waits for it
-    else if (s.kind === 'undo') void h.__cinnabar.run('edit.undo', { version: h.__cinnabar.state.toast?.undoVersion as number }); // its toast's Undo
-    else void h.__cinnabar.run('edit.redo');
-    await h.__cinnabar.idle();
+    if (s.kind === 'command') await h.__cinnabar.onPick(s); // its turn in the queue, as Enter's
+    else if (s.kind === 'undo') await h.__cinnabar.run('edit.undo', { version: h.__cinnabar.state.toast?.undoVersion as number }); // its toast's Undo
+    else await h.__cinnabar.run('edit.redo');
+    await h.__cinnabar.idle(); // and what it queued after it
   }, step);
   await page.waitForTimeout(AFTER_MS); // e2e-wait-literal: the frames after the queue, where its drawing runs
   return Math.round(Math.max(0, ...(await longTasks(page))));
@@ -95,7 +95,7 @@ async function sweepOne(page: Page, id: BareCommandId): Promise<{ command: numbe
   if (offered === undefined || offered === before) return { command };
   const undo = await longestOf(page, { kind: 'undo' });
   const redo = await longestOf(page, { kind: 'redo' });
-  await withHooks(page, async (h) => { void h.__cinnabar.run('edit.undo'); await h.__cinnabar.idle(); });
+  await withHooks(page, async (h) => { await h.__cinnabar.run('edit.undo'); await h.__cinnabar.idle(); });
   return { command, undo, redo };
 }
 

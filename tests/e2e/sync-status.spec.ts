@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { queueIdle } from './support/queue';
 import { expect, goToApp, test } from './support/fixtures';
 import { palette } from './support/entry';
 import { mod } from './support/keys';
@@ -78,6 +79,7 @@ test.describe('the sync status', () => {
     await expect(syncOn).not.toBeChecked();
     await expect(status(page, /^Sync is paused: changes made here are sent when you resume\.$/)).toHaveText('Sync paused');
     if (browserName === 'chromium') { // Playwright's WebKit gives the page no lasting storage (as sync-setup.spec.ts)
+      await queueIdle(page); // written before the reload (the device name's FLAKY, 014ac68)
       await page.reload();
       await expect(page.getByRole('tree')).toBeFocused();
       await expect(status(page, /^Sync is paused/)).toBeVisible();

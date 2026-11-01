@@ -1,4 +1,5 @@
 import { expect, test } from './support/fixtures';
+import { queueIdle } from './support/queue';
 import { palette } from './support/entry';
 import { mod } from './support/keys';
 import { syncedChange } from './support/device';
@@ -54,6 +55,7 @@ test.describe('this device’s name', () => {
     await field.fill('Studio');
     await field.press('Enter');
     await expect(field).toHaveValue('Studio');
+    await queueIdle(page); // the rename's job, its write to this device's storage done: the field shows the name before it is kept (FLAKY in the full run of 014ac68)
     await page.reload();
     await expect(page.getByRole('treeitem').first()).toBeVisible();
     await page.keyboard.press(`${mod}+,`);
