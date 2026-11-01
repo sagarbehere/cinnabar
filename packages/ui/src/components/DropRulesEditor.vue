@@ -54,12 +54,6 @@ const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === fi
 </template>
 
 <style scoped>
-.rules {
-  padding: 16px 14px;
-  border-radius: var(--radius-row);
-  background: var(--chip);
-}
-
 .label {
   margin-bottom: 12px;
 }

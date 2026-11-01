@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The view editor (mock: paper-view-editor): Builder and Text tabs over one filter ([UI-20], ADR 034),
-// the compiled SQL on request ([UI-41]); Layout and Display sections, drop/add rules with their check, and a live preview
+// the compiled SQL on request ([UI-41]); drop/add rules with their check after the filter, Layout and Display, and a live preview
 // ([UI-21], [DROP-08]). It binds to the session the store made for this opening (ADR 099), which holds the draft;
 // the app computes the preview and the rule check.
 import { useKeyHint } from '../logic/key-hints';
@@ -149,6 +149,9 @@ const hint = useKeyHint(); // [UI-61]
           <code class="code as-text">{{ filterText || 'All tasks' }}</code>
         </section>
 
+        <!-- [UI-21] The drop rules follow the filter they are first worked out from (ADR 188 point 4). -->
+        <DropRulesEditor class="card" :session="session" :ctx="ctx" :check="check" />
+
         <div class="columns">
           <ViewLayout :session="session" :ctx="ctx" />
 
@@ -168,8 +171,6 @@ const hint = useKeyHint(); // [UI-61]
             <div v-if="moreCount" class="mute more">+ {{ moreCount }} more</div>
           </template>
         </section>
-
-        <DropRulesEditor :session="session" :ctx="ctx" :check="check" />
 
         <div v-if="error" class="err" role="alert">{{ error }}</div>
         <!-- [UI-67] A way out was asked for: ask before dropping the changes, over the editor (ADR 105). -->

@@ -74,6 +74,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
+- The view editor's "When a task is added or dropped here" now sits right after the filter, with the other settings, instead of under the live preview (on the phone, after the filter instead of at the bottom).
 - On the phone, a toast stays 3 seconds (6 on the desktop), and 3 more after you stop touching it.
 - On an iPad (or any screen used with a finger), the desktop's layout keeps its sidebar and panes, but what a finger presses is a finger's size: rows and their checkbox and chevron, buttons, fields, the calendar's days and the quick filter's bar are at least 44px, and fields' text at least 16px, so iOS doesn't zoom in. A trackpad or mouse brings the desktop's sizes back.
 - *Pin as view* into a new group is now two changes: Undo (or the toast's) takes the view away and keeps the new group; a second Undo removes the group.

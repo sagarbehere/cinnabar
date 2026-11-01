@@ -29,6 +29,8 @@ The owner also asked why the view editor's "When a task is added or dropped here
 
 The keys are `⇧←` and `⇧→` (D93: `⌥⌘←` `⌥⌘→` switch a browser's tabs on macOS). Point 5's guard for a view switch is a store test counting the kept values read (`apps/app/src/state/folds.test.ts`): ADR 186's ceilings count storage queries, not `LocalState` reads.
 
+Point 4: the drop rules follow the filter's *As text* line, when the Builder shows it: that line is the filter, written out, so it stays beside the filter card.
+
 ## The owner's answer
 
 Per view (2026-11-01).
