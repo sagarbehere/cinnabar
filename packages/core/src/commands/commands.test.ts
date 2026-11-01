@@ -16,7 +16,7 @@ import { listTrash } from '../tasks';
 import { createDefaultRegistry } from './defaults';
 import { DATE_FIELD_COMMANDS, moveToTargets } from './tasks';
 import { CommandRegistry, commandTitle, formatKeys, offeredOf, type CommandContext } from './registry';
-import { UNDO_DEPTH, UndoStack } from './undo';
+import { UndoStack } from './undo';
 import { createView, pinTaskAsView, resetView } from '../operations/views';
 import { NOTHING_LOADED, propertyForP } from '../property-for-p';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -581,10 +581,9 @@ describe('task commands', () => {
     expect(uiCalls).toEqual([]);
   });
 
-  it('[CMD-15] the stack holds the last 200 commands; the oldest goes first', async () => {
-    expect(UNDO_DEPTH).toBe(200); // the depth of every stack the app makes (`new UndoStack()`, as `commandContext` does)
-    // The depth's rule through real commands and undos, at a limit of 3: at 200 it was 400 writes, 10 s on Evolu
-    // alone and past the 30 s timeout beside the end-to-end tests (the full run in parallel).
+  it('[CMD-15] the stack holds its last commands; the oldest goes first', async () => {
+    // The depth's rule through real commands and undos on both adapters, at a limit of 3; the app's stack at its 200 is
+    // undo.test.ts's, on SQLite only (400 writes: 10 s on Evolu alone, past its timeout beside the end-to-end tests).
     const undo = new UndoStack({ limit: 3 });
     for (let i = 0; i <= 3; i++) await run('task.new', { title: `Task ${i}` }, { undo });
     let undone = 0;

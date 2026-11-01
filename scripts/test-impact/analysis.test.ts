@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkEscapes, choiceShare, e2eCost, lastFullPerMachine, testCount, tierSummary, fastTrends, stepTrends, fullRunPlanFor, lastPassedTree, endToEndRuns, flakyTests, fullRunPlan, fullRunSteps, scriptSteps, stepsOf, notStartedNote, passedFullRuns, passedOn, fullRunFailures, slowerTests, stepName, withoutBrowserSteps } from './analysis';
+import { checkEscapes, choiceShare, e2eCost, lastFullPerMachine, testCount, tierSummary, fastTrends, stepTrends, fullRunPlanFor, lastPassedTree, endToEndRuns, flakyTests, fullRunPlan, fullRunSteps, scriptSteps, stepsOf, WRITES_PROBES, notStartedNote, passedFullRuns, passedOn, fullRunFailures, slowerTests, stepName, withoutBrowserSteps } from './analysis';
 import type { RunRecord, TestResult } from './runlog';
 import { join } from 'node:path';
 import { REPO_ROOT } from '../lib/paths';
@@ -79,11 +79,19 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
 
   it('the full run in stages (the owner, 2026-10-31): the quick checks side by side; the end-to-end tests beside Evolu’s and then the snapshots; the performance budgets alone, last (ADR 051); for docs/spec only the unit tests and checks, recorded as docs (ADR 048, Q23)', () => {
     expect(fullRunSteps('full', null, QUICK)).toEqual({
-      stages: [[['typecheck'], ['lint'], ['test']], [['e2e'], ['test:evolu', 'visual']], [['test:perf', 'perf:browser']]],
+      stages: [[['typecheck'], ['lint']], [['e2e'], ['test', 'test:evolu', 'visual']], [['test:perf', 'perf:browser']]],
       recordCoverage: true,
     });
-    expect(fullRunSteps('unit', null, QUICK)).toEqual({ stages: [[['docs:check'], ['spec:check'], ['test'], ['arch:spec']]], recordCoverage: false, mode: 'docs' }); // R-101
-    expect(stepsOf(fullRunSteps('full', null, QUICK).stages)).toEqual([...QUICK, 'e2e', 'test:evolu', 'visual', 'test:perf', 'perf:browser']);
+    expect(fullRunSteps('unit', null, QUICK)).toEqual({ stages: [[['docs:check'], ['spec:check'], ['arch:spec']], [['test']]], recordCoverage: false, mode: 'docs' }); // R-101
+  });
+
+  it('the unit tests, which write import probes into the source folders, never run beside a check that reads them (review F2 of 93f9fad)', () => {
+    for (const plan of ['full', 'unit'] as const) {
+      for (const stage of fullRunSteps(plan, null, ['lint', 'lint:deps', 'arch:check', 'test', 'docs:check']).stages) {
+        const steps = stage.flat();
+        if (steps.some((s) => WRITES_PROBES.includes(s))) expect(steps.filter((s) => ['lint', 'lint:deps', 'arch:check', 'arch:spec'].includes(s)), plan).toEqual([]);
+      }
+    }
   });
 
   it('a script’s steps: each `npm run x` and `npm test`; any other form is refused, so the full run never drops part of a script', () => {
@@ -99,7 +107,7 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
   });
 
   it('without browsers, the full run keeps every step that needs none, and drops a lane or stage left empty (ADR 067)', () => {
-    expect(withoutBrowserSteps(fullRunSteps('full', null, QUICK).stages)).toEqual([[['typecheck'], ['lint'], ['test']], [['test:evolu']], [['test:perf']]]);
+    expect(withoutBrowserSteps(fullRunSteps('full', null, QUICK).stages)).toEqual([[['typecheck'], ['lint']], [['test', 'test:evolu']], [['test:perf']]]);
     expect(withoutBrowserSteps([[['e2e']], [['test']]])).toEqual([[['test']]]);
     expect(withoutBrowserSteps(fullRunSteps('unit', null, QUICK).stages)).toEqual(fullRunSteps('unit', null, QUICK).stages);
   });
@@ -122,11 +130,13 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
     expect(passedOn([], 't1')).toBe(false); // no run log yet
   });
 
-  it('`npm run verify` runs the same steps as the full run, in the same order, one after another (ADR 051)', () => {
+  it('`npm run verify` runs the same steps as the full run, one after another, the performance budgets last (ADR 051)', () => {
     const scripts: Record<string, string> = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')).scripts;
     const quick = scriptSteps(scripts['verify:quick'] as string);
     const verify = scriptSteps(scripts.verify as string).flatMap((s) => (s === 'verify:quick' ? quick : [s]));
-    expect(verify).toEqual(stepsOf(fullRunSteps('full', null, quick).stages));
+    const full = stepsOf(fullRunSteps('full', null, quick).stages);
+    expect([...verify].sort()).toEqual([...full].sort());
+    expect(verify.slice(-2)).toEqual(full.slice(-2));
   });
 
   it('flaky: failed and passed on the same code (same tree), within the period', () => {

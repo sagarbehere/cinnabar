@@ -1,4 +1,4 @@
-import { propertyIdOf } from '@cinnabar/core/testing';
+import { propertyIdOf, writtenElsewhere } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
 import { watch } from 'vue';
 import { createTestStore, inboxWith, northView } from './testing';
@@ -20,6 +20,33 @@ describe('loading what the list shows (ADR 112)', () => {
     expect(opened[0]).toEqual({ view: store.state.viewId, rows: [], pending: true }); // at once: none of the Inbox's, and not "empty" yet
     expect(opened.every((s) => s.rows.length === 0)).toBe(true);
     expect(opened.at(-1)?.pending).toBe(false); // read: now its own list, empty
+    expect(faults).toEqual([]);
+  });
+
+  it.each([
+    ['deleted here', async (t: Awaited<ReturnType<typeof northView>>) => void (await t.store.run('view.delete'))],
+    ['deleted on another device', async (t: Awaited<ReturnType<typeof northView>>) => writtenElsewhere(t.core, 'view', t.north, { isDeleted: 1 })],
+  ])('[UI-95] [UI-48] the open view %s: the view opened after it keeps none of its selection or cursor (review F1 of 93f9fad)', async (_, remove) => {
+    const t = await northView({ open: true });
+    const [task] = t.store.state.outline.map((i) => i.id) as [string];
+    t.store.select(task, 'replace');
+    await t.store.idle();
+    expect([t.store.state.viewId, t.store.state.selection, t.store.state.activeId]).toEqual([t.north, [task], task]);
+    await remove(t);
+    await t.store.idle();
+    expect(t.store.state.viewId).not.toBe(t.north);
+    expect(t.store.listRows.value.some((r) => r.kind === 'task' && r.key === task)).toBe(false); // the next view doesn't show it
+    expect([t.store.state.selection, t.store.state.activeId]).toEqual([[], null]);
+    expect(t.faults).toEqual([]);
+  });
+
+  it('[UI-95] with every view deleted, the list isn\'t left waiting: it is empty, and says so', async () => {
+    const { store, faults } = await inboxWith(['Plan trip']);
+    while (store.state.views.length) { // each deletes the open view, and the next opens
+      await store.run('view.delete');
+      await store.idle();
+    }
+    expect([store.state.views, store.listRows.value, store.listPending.value]).toEqual([[], [], false]);
     expect(faults).toEqual([]);
   });
 

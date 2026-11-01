@@ -21,6 +21,21 @@ export interface LoadingDeps {
 /** ADR 057, ADR 159: a step of the one refresh, added by the module whose data it loads. */
 export type OnRefresh = (step: () => Promise<void> | void) => void;
 
+/** [UI-48] After the list changed: the selection and cursor follow the rows that left (`followRows`); `now` is what it draws. */
+function followList(state: AppState, before: readonly string[], now: readonly string[]) {
+  const f = followRows(before, now, state.selection, state.activeId);
+  if (!f) return;
+  state.selection = f.selection;
+  if (f.closeDetail) state.detailOpen = false;
+  if (f.cursor === 'keep') return;
+  const { to, select } = f.cursor;
+  if (to === null) {
+    state.activeId = null;
+    state.anchor = null;
+  } else if (select) selectIn(state, now, to, 'replace'); // [UI-85] in the selection mode, the cursor alone (`selectIn`)
+  else state.activeId = to;
+}
+
 /** [UI-59] [UI-48] [CMD-33] The open view's outline, the rows the list lays out from it, and what follows a change of it. */
 function outlineLoader(d: LoadingDeps) {
   const { state } = d;
@@ -33,52 +48,49 @@ function outlineLoader(d: LoadingDeps) {
 
   /** [UI-95] Whether the open view's tasks are still being read: the outline is another view's. */
   const listPending = computed(() => state.outlineView !== state.viewId);
-  const listRows = computed<ListRow[]>(() =>
-    buildRows(listPending.value ? [] : state.outline, {
+  /** The rows laid out from the outline as read, whichever view it was read for. */
+  const outlineRows = computed<ListRow[]>(() =>
+    buildRows(state.outline, {
       groupBy: d.view.value ? groupingOf(d.view.value) : null,
       collapsed: state.collapsed,
       titleOf: (id) => state.rows.get(id)?.title ?? d.schema.value?.filter.tasks?.titleOf(id) ?? '…',
       today: state.today,
     }),
   );
-  const navigable = computed(() => listRows.value.flatMap((r) => (r.kind === 'task' ? [r.key] : []))); // row keys ([FILT-14])
-
-  /** [UI-48] After the list changed: the selection and cursor follow the rows that left (`followRows`). */
-  function followList(before: readonly string[]) {
-    const f = followRows(before, navigable.value, state.selection, state.activeId);
-    if (!f) return;
-    state.selection = f.selection;
-    if (f.closeDetail) state.detailOpen = false;
-    if (f.cursor === 'keep') return;
-    const { to, select } = f.cursor;
-    if (to === null) {
-      state.activeId = null;
-      state.anchor = null;
-    } else if (select) selectIn(state, navigable.value, to, 'replace'); // [UI-85] in the selection mode, the cursor alone (`selectIn`)
-    else state.activeId = to;
-  }
+  const listRows = computed<ListRow[]>(() => (listPending.value ? [] : outlineRows.value)); // [UI-95] none of the last view's
+  const keysOf = (rows: readonly ListRow[]) => rows.flatMap((r) => (r.kind === 'task' ? [r.key] : [])); // row keys ([FILT-14])
+  const navigable = computed(() => keysOf(listRows.value));
 
   async function loadOutline() {
     const s = d.schema.value;
+    if (!s) return; // the start failed
     const v = d.view.value;
-    if (!s || !v) return;
+    // [PROP-18] A view that needs repair shows nothing rather than stopping every refresh; no view left (every one
+    // deleted) shows nothing too, and isn't still being read ([UI-95]).
+    if (!v || viewNeedsRepair(s, v)) return showOutline({ items: [], count: 0 }, state.viewId);
     const groupField = groupFieldOf(v);
-    // [PROP-18] A view that needs repair shows nothing rather than stopping every refresh.
-    const outline: Outline = viewNeedsRepair(s, v) ? { items: [], count: 0 } : await displayOutline(d.core, s, shownFilter(v), v.hierarchy_mode, { // grouping never changes it ([FILT-15])
+    const outline: Outline = await displayOutline(d.core, s, shownFilter(v), v.hierarchy_mode, { // grouping never changes it ([FILT-15])
       lingering: new Set(state.lingering.keys()),
       lingeringGroups: new Map([...state.lingering].flatMap(([id, l]) => (l.group !== undefined ? [[id, l.group] as const] : []))),
       sort: sortingOf(v), // [VIEW-11] R-72
       ...(groupField ? { groupField } : {}),
     });
-    const before = navigable.value;
-    const was = state.outlineView === v.id ? state.outline.map((i) => i.id) : []; // switching views isn't rows leaving
+    showOutline(outline, v.id);
+  }
+
+  /** The outline read for `viewId` becomes what the list shows; the selection and the click guard follow what left. */
+  function showOutline(outline: Outline, viewId: string) {
+    // [UI-48] what the list drew from: the last view's rows while this one's were read, so a selection of one of them
+    // follows it out (the open view deleted: `settleView`; review F1 of 93f9fad)
+    const before = keysOf(outlineRows.value);
+    const was = state.outlineView === viewId ? state.outline.map((i) => i.id) : []; // switching views isn't rows leaving
     state.outline = outline.items;
-    state.outlineView = v.id;
+    state.outlineView = viewId;
     const now = new Set(state.outline.map((i) => i.id));
     if (was.some((id) => !now.has(id))) rowLeftAt = timerNow(); // [CMD-33] a row left this view's list
     state.count = outline.count;
     state.shownBelow = outline.shownBelow ?? {}; // [UI-10] for the open-subtasks chip's label
-    followList(before);
+    followList(state, before, navigable.value);
   }
 
   /**

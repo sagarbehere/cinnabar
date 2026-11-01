@@ -179,19 +179,31 @@ export function scriptSteps(script: string): string[] {
 }
 
 /**
+ * Steps that write files into the source folders while they run: the unit tests' import probes (`.cruise-probe*`,
+ * `tests/integration/import-rules.test.ts`), which ESLint, dependency-cruiser and knip read. They never run beside
+ * the checks (review F2 of 93f9fad), so they lead the second lane of the next stage.
+ */
+export const WRITES_PROBES: readonly string[] = ['test'];
+
+/**
  * [ADR 048, ADR 051] The full run's plan (`quickChecks`: `verify:quick`'s steps, `scriptSteps` of its script), whether it
- * records coverage, and how its record is marked. A full plan: every quick check side by side; then the end-to-end tests,
- * with Evolu's tests and then the snapshots beside them (measured, 2026-11-01: all three at once pushed an Evolu test past
- * its timeout); then the performance budgets, alone, last. [ADR 161] A full plan records the map when it is at least
- * `RECORD_MAP_AT` commits old, or there is none to age (`mapAge` null: no map, or one off this branch).
+ * records coverage, and how its record is marked. A full plan: every quick check side by side, but `WRITES_PROBES`;
+ * then the end-to-end tests, with those, Evolu's tests and then the snapshots beside them (measured, 2026-11-01: all
+ * three at once pushed an Evolu test past its timeout); then the performance budgets, alone, last. A docs plan: its
+ * checks side by side, then `WRITES_PROBES`. [ADR 161] A full plan records the map when it is at least `RECORD_MAP_AT`
+ * commits old, or there is none to age (`mapAge` null: no map, or one off this branch).
  */
 export function fullRunSteps(plan: 'unit' | 'full', mapAge: number | null, quickChecks: readonly string[]): { stages: Stages; recordCoverage: boolean; mode?: 'docs' } {
-  return plan === 'unit'
-    ? { stages: [[...DOCS_CHECKS, ...SPEC_STEPS].map((s) => [s])], recordCoverage: false, mode: 'docs' }
-    : {
-        stages: [quickChecks.map((s) => [s]), [['e2e'], ['test:evolu', 'visual']], [['test:perf', 'perf:browser']]],
-        recordCoverage: mapAge === null || mapAge >= RECORD_MAP_AT,
-      };
+  const apart = (steps: readonly string[]) => [steps.filter((s) => !WRITES_PROBES.includes(s)), steps.filter((s) => WRITES_PROBES.includes(s))] as const;
+  if (plan === 'unit') {
+    const [checks, writers] = apart([...DOCS_CHECKS, ...SPEC_STEPS]);
+    return { stages: [checks.map((s) => [s]), [writers]], recordCoverage: false, mode: 'docs' };
+  }
+  const [checks, writers] = apart(quickChecks);
+  return {
+    stages: [checks.map((s) => [s]), [['e2e'], [...writers, 'test:evolu', 'visual']], [['test:perf', 'perf:browser']]],
+    recordCoverage: mapAge === null || mapAge >= RECORD_MAP_AT,
+  };
 }
 
 /**
