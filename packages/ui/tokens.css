@@ -37,12 +37,12 @@
   --sync-busy: var(--acc); /* [UI-76] connecting or exchanging changes */
   --sync-attention: var(--star); /* [UI-76] the person needs to know: the relay out of reach, a problem */
 
-  /* A pill floating over the page (a toast, the drag's hint), a dialog's backdrop and a shadow: dark in both themes,
+  /* [UI-02] A toast's pill (a toast, the drag's hint), a dialog's backdrop and the drag's shadows: dark in both themes,
      never the text colour, which turns light in the dark theme (the owner, 2026-11-01). */
-  --float: #1d1c1a;
-  --float-ink: #fbfaf7;
-  --scrim: color-mix(in srgb, #1d1c1a 18%, transparent);
   --shade: #1d1c1a;
+  --toast: var(--shade);
+  --toast-ink: #fbfaf7;
+  --scrim: color-mix(in srgb, var(--shade) 18%, transparent);
   --qr-dark: #000; /* [UI-80] a QR code is dark on light in both themes: readers need it */
   --qr-light: #fff;
   --font-display: 'Newsreader', georgia, serif;
@@ -243,8 +243,8 @@
   --icon-someday: #c9a86b;
   --icon-logbook: #86bf76;
   --sync-ok: #6fc28a;
-  --float: #3a3833; /* lifted off the page, still dark */
-  --float-ink: #ece9e3;
-  --scrim: color-mix(in srgb, #000 50%, transparent);
   --shade: #000;
+  --toast: #3a3833; /* lifted off the page, still dark */
+  --toast-ink: #ece9e3;
+  --scrim: color-mix(in srgb, var(--shade) 50%, transparent);
 }
