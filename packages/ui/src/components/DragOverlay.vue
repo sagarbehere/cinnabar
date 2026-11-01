@@ -111,8 +111,8 @@ defineProps<{
   transform: translateX(-50%);
   padding: 10px 22px;
   border-radius: var(--radius-pill);
-  background: var(--ink);
-  color: color-mix(in srgb, var(--bg) 70%, var(--ink));
+  background: var(--float);
+  color: color-mix(in srgb, var(--float-ink) 70%, var(--float));
   font-size: var(--text-ui);
   white-space: nowrap;
   pointer-events: none;

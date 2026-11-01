@@ -196,8 +196,7 @@
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: var(--ink);
-  opacity: 0.18;
+  background: var(--scrim);
   z-index: var(--layer-overlay);
 }
 

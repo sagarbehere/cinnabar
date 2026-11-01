@@ -12,7 +12,7 @@ Visual direction "Paper" (ADR 012). The mocks in `docs/design/` are reference; t
 [`packages/ui/tokens.css`](../../packages/ui/tokens.css) is the single source of colors, fonts, radii, sizes and shadows, for both themes; the app's CSS reset is `packages/ui/src/styles/reset.css` (ADR 109).
 
 - **[UI-01]** No raw color values (hex, rgb, hsl) appear in components or styles outside `tokens.css`. Enforced by stylelint/CI grep.
-- **[UI-02]** The theme follows the system setting, with a manual override (light / dark / system) stored as local-only state.
+- **[UI-02]** The theme follows the system setting, with a manual override (light / dark / system) stored as local-only state. What floats over the page (a toast, the drag's hint, a dialog's backdrop, a shadow) is dark in both themes: in the dark theme a toast is a dark grey pill lifted off the page, never a light one (the owner, 2026-11-01).
 
 ## Desktop layout
 

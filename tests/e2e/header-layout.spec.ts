@@ -22,8 +22,8 @@ async function expectTidyHeader(page: Page, name: string) {
 
 test.describe('view header', () => {
   test('[UI-04] in a narrow window the filter pill wraps under the title instead of overlapping it', async ({ app: page }) => {
-    await page.setViewportSize({ width: 1000, height: 720 });
-    await row(page, 'Call electrician about the inverter').dblclick(); // the detail pane narrows the list
+    await page.setViewportSize({ width: 1100, height: 720 });
+    await row(page, 'Call electrician about the inverter').dblclick(); // the detail pane narrows the list to 444px, the sidebar kept ([UI-05])
     await expect(taskPane(page)).toBeVisible();
     await expectTidyHeader(page, 'Today with the pane open');
 

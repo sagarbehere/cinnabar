@@ -286,7 +286,7 @@ watch(() => props.page, async (page) => {
   aspect-ratio: 4 / 3;
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
-  background: var(--ink);
+  background: var(--float);
   object-fit: cover;
 }
 

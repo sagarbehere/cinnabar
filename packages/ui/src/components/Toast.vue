@@ -76,8 +76,8 @@ watch(host, () => {
   max-width: 640px;
   padding: 12px 20px;
   border-radius: var(--radius-pill);
-  background: var(--ink);
-  color: var(--bg);
+  background: var(--float);
+  color: var(--float-ink);
   font-size: var(--text-ui);
   pointer-events: auto;
 }

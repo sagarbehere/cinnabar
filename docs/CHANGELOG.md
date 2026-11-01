@@ -155,6 +155,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- In the dark theme, toasts and the hint shown while dragging a task are dark grey pills, no longer light ones; a dialog's backdrop dims the window rather than lightening it, and a dragged row's shadow is dark.
 - Importing a large export is faster: 10,000 tasks in about 9 s in Chrome and 4 s in Safari (were 15 s and 7 s), with Evolu 8.24.1.
 - Opening a view no longer shows the last view's tasks while its own load (up to a second with many tasks), so a tap or a key can't land on one of them; nor does it say the view is empty meanwhile. When the open view is deleted (here or on another device), the view opened instead starts with nothing selected.
 - On the iPhone, swiping in from the left edge back to the views screen shows the view you were on highlighted from the start, not the one before it.

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { computed } from 'vue';
 import { OPTION_COLORS } from '@cinnabar/filter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
-import { contrastRatio } from '../testing';
+import { contrastRatio, luminance } from '../testing';
 import { readThemes } from './tokens';
 import { VIEW_TONES } from './icons';
 import { readLocal, TEXT_SIZE, TEXT_SIZES, THEME } from '@cinnabar/core';
@@ -42,6 +42,20 @@ describe('design tokens', () => {
       }
       expect(contrastRatio(tokens[theme].acc!, tokens[theme]['acc-soft']!), `${theme}: acc on acc-soft`).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  it('[UI-02] [UI-72] what floats over the page is dark in both themes: a toast, the drag’s hint, a backdrop, a shadow; never the text colour, which is light in the dark theme', () => {
+    for (const theme of ['light', 'dark'] as const) {
+      const t = tokens[theme];
+      expect(contrastRatio(t['float-ink']!, t.float!), `${theme}: float-ink on float`).toBeGreaterThanOrEqual(4.5);
+      expect(luminance(t.float!), `${theme}: the float is darker than its text`).toBeLessThan(luminance(t['float-ink']!));
+      expect(luminance(t.float!), `${theme}: the float is a dark surface`).toBeLessThan(0.05);
+      expect(luminance(t.shade!), `${theme}: shadows are dark`).toBeLessThan(0.05);
+    }
+    // the text colour as a surface, a backdrop or a shadow: light in the dark theme
+    const css = readSources(REPO_ROOT, ['packages/ui/**/*.{vue,css}', 'apps/app/src/**/*.{vue,css}']).filter((f) => !isTestFile(f.path));
+    const inked = css.flatMap((f) => [...f.content.matchAll(/(?:background(?:-color)?|box-shadow|--shadow-[\w-]+):[^;]*var\(--ink\)[^;]*;/g)].map((m) => `${f.path}: ${m[0]}`));
+    expect(inked).toEqual([]);
   });
 
   it('[CMD-28] [UI-72] the layers stack in the order keys go: a modal above a toast, above a popover (ADR 132, Q56)', () => {
