@@ -1,4 +1,4 @@
-import { asPropKey } from '@cinnabar/filter';
+import { addDays, asPropKey } from '@cinnabar/filter';
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { chipTitle, dateLook, filterSummary, viewSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, formatShortDate, rowChips, formatDeletedAt, type ChipProperty } from './format';
@@ -11,6 +11,14 @@ describe('chips', () => {
     expect(formatDeadline('2026-10-03', TODAY)).toBe('Sat 3 Oct');
     expect(formatDeadline('2026-09-29', TODAY)).toBe('Tue 29 Sep');
     expect(formatDeadline('2027-01-05', TODAY)).toBe('Tue 5 Jan 2027');
+  });
+
+  it('[UI-27] on the phone a deadline within the next 6 days is its weekday alone, else "D Mon"', () => {
+    const on = (days: number) => formatDeadline(addDays(TODAY, days), TODAY, true);
+    expect([on(0), on(6), on(7), on(-7)]).toEqual(['Sun', 'Sat', '4 Oct', '20 Sep']); // today a Sunday; a week on and one passed, as dates
+    expect(on(100)).toBe('5 Jan 2027'); // another year's, with its year
+    const deadline = (phone: boolean) => rowChips({ status: 'open', deadline: addDays(TODAY, 4) }, { today: TODAY, chipProps: [], phone }).find((c) => c.kind === 'deadline')?.text;
+    expect([deadline(true), deadline(false)]).toEqual(['Thu', 'Thu 1 Oct']);
   });
 
   it('[UI-12] due dates are relative within six days, otherwise short; overdue is red', () => {

@@ -98,3 +98,10 @@ for (const size of [13, 24]) test(`@phone [UI-24] [UI-32] [UI-94] a view’s scr
   expect(await smallTargets(page, { within: '.view-header, [role=tree]', scroll: true })).toEqual({ small: [], unjudged: [] });
   expect(await overlaps(page)).toEqual([]);
 });
+
+test('@phone [UI-27] a deadline within the next 6 days shows as its weekday alone', async ({ app: page }) => {
+  await expect(title(page)).toHaveText('Today');
+  const chips = row(page, 'Renew car insurance').locator('.chips');
+  await expect(chips).toContainText('Tue'); // 29 Sep, two days on
+  await expect(chips).not.toContainText('29 Sep');
+});

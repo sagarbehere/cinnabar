@@ -47,8 +47,9 @@ export function formatAgo(instant: string | number, now: string | number): strin
 
 const withinNextSixDays = (date: string, today: string) => date >= today && date <= addDays(today, 6);
 
-/** [UI-11] Deadline: always absolute on desktop (the phone's form, [UI-27], comes with Phase 5). */
-export const formatDeadline = (date: string, today: string): string => formatDayDate(date, today);
+/** [UI-11] Deadline: absolute on the desktop ("Sat 3 Oct"); [UI-27] on the phone the weekday alone within the next 6 days ("Sat"), else "3 Oct". */
+export const formatDeadline = (date: string, today: string, phone = false): string =>
+  !phone ? formatDayDate(date, today) : withinNextSixDays(date, today) ? shortWeekday(date) : formatShortDate(date, today);
 
 /** [UI-12] Due: relative within six days, otherwise a short date. Whether it's overdue is core's `dueState`. */
 export function formatDue(date: string, today: string): string {
@@ -84,6 +85,8 @@ export interface RowChipOptions {
   /** [UI-44] The task's own values (core's `ownValues`): a value it doesn't hold is shown muted. Absent: none is. */
   own?: OwnValues | undefined;
   shownBelow?: number | undefined;
+  /** [UI-27] The phone's arrangement: its deadline chip is shorter. */
+  phone?: boolean | undefined;
 }
 
 /** [UI-05] [UI-11] How a date's value looks, in the panes and on the chips alike: the do date today has the star, a deadline is red (R-159). */
@@ -116,7 +119,7 @@ export function rowChips(task: ChipSource, o: RowChipOptions): Chip[] {
     chips.push({ kind: 'due', text: formatDue(due, o.today), tone: dueState(due, o.today) === 'overdue' ? 'red' : 'plain', ...inherited('due_date') });
   }
   const deadline = task.deadline;
-  if (deadline) chips.push({ kind: 'deadline', text: formatDeadline(deadline, o.today), tone: dateLook('deadline', deadline, o.today).red ? 'red' : 'plain', ...inherited('deadline') });
+  if (deadline) chips.push({ kind: 'deadline', text: formatDeadline(deadline, o.today, o.phone), tone: dateLook('deadline', deadline, o.today).red ? 'red' : 'plain', ...inherited('deadline') });
   return chips;
 }
 

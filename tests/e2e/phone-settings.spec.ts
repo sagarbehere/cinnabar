@@ -112,3 +112,19 @@ test('@phone [UI-87] [UI-22] Rename this device… while Settings shows its sect
   await expect(title(page)).toHaveText('General');
   await expect(settings(page).getByRole('textbox', { name: 'This device’s name' })).toBeFocused();
 });
+
+test('@phone [UI-91] Export hands its file to the share sheet where the browser can share files', async ({ app: page }) => {
+  await page.evaluate(() => {
+    const w = window as unknown as { sharedFiles: string[] };
+    w.sharedFiles = [];
+    Object.assign(navigator, {
+      canShare: (data?: ShareData) => !!data?.files?.length,
+      share: async (data?: ShareData) => void w.sharedFiles.push(...(data?.files ?? []).map((f) => `${f.name} ${f.type}`)),
+    });
+  });
+  await page.getByRole('button', { name: /Views/ }).first().tap();
+  await sidebar(page).getByRole('button', { name: 'Settings' }).tap();
+  await section(page, 'Data').tap();
+  await settings(page).getByRole('button', { name: 'Export all data as JSON' }).tap();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { sharedFiles: string[] }).sharedFiles)).toEqual([expect.stringMatching(/-export-.*\.json application\/json$/)]);
+});

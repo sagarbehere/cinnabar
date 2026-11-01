@@ -591,3 +591,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** dropped together (or *Move to…*) on a view whose rule sets the parent (a pinned task's view, `under:X`), does the subtask stay under its dropped parent, or take the rule itself and land directly under X ([DROP-11]'s "each task individually", as the code did)?
 - **Picked:** it stays under its parent: only the topmost dropped tasks take a rule that sets the parent; every other rule applies to each task as before.
 - **Why:** ADR 081 decision 5 (accepted) already says a selected task whose ancestor is selected moves with that ancestor, not on its own; *Move to…* a task does so (`movingBlock`), and one gesture with two outcomes is the class R-317 names. Flattening a branch the person chose whole is a loss they would have to undo by hand.
+
+## D95. Q115, Q116 (R-318): [UI-27] and [UI-91] before the owner's week
+
+- **Question:** build the phone's weekday deadline chip ([UI-27]) and export through the share sheet ([UI-91]) before the week, or move them to a later phase?
+- **Picked:** both built now, as specified. The share sheet is asked when the file is saved, and a share iOS refuses (the export is read before it, and iOS wants a share within a tap) downloads the file instead; the person closing the sheet is no error.
+- **Why:** both are Phase 5's own IDs, and `phase:exit` refuses the exit without them. The week starts with *Erase…* on the iPhone, whose *Export first* is the one safety copy before a destructive step, and a download in the installed app is what [UI-91] exists to replace. The fallback keeps the file whatever iOS decides about the tap.

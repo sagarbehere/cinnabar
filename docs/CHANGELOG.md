@@ -5,6 +5,8 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- On an iPhone or iPad, *Export* (and *Export first* before erasing or joining) opens the share sheet, so the file can be saved to Files, AirDropped or mailed; with a mouse it downloads as before.
+- On the phone, a deadline within the next six days shows as its weekday alone ("Sat"), else as "3 Oct".
 - *Collapse all* (⇧←) and *Expand all* (⇧→) in the palette and the view's "⋯" fold or unfold every task of the open view at once, however many it holds. What is collapsed is now kept per view on this device: collapsing a task in one view no longer collapses it in the others (what was collapsed before still shows collapsed in every view until you change a view).
 - A new task is always in reach: with a mouse (the Mac app, a desktop browser), *New task* sits in each view's header beside its title; on an iPad, as on the phone, a round + floats at the bottom right of the list. Neither is shown in the Logbook (the phone's + no longer is either). The *+ New task* at the end of the list stays.
 - On the phone, a task added from the + sheet is shown once the sheet closes: the list scrolls to it (even thousands of rows down), selects it and rings it for a moment, so you can see where it went. After *Add another*, it is the last one added.
