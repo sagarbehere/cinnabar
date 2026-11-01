@@ -47,6 +47,8 @@ export interface UiActions {
   /** [CMD-50] Close the side pane (task details, several tasks, Filter syntax) and nothing else. */
   closePane: () => void | Promise<void>;
   setExpanded: (expanded: boolean) => void | Promise<void>;
+  /** [CMD-55] Collapse or expand every task in the open view (ADR 188). */
+  foldAll: (mode: 'collapsed' | 'expanded') => void | Promise<void>;
   startRename: () => void | Promise<void>;
   openPicker: (kind: DateField | 'tags' | 'property' | 'move' | 'show-tag' | 'theme', propertyId?: PropId) => void | Promise<void>;
   /** [UI-66] A tag's tasks: All tasks (or the open view) quick-filtered to it. */

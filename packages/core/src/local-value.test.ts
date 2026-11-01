@@ -1,14 +1,14 @@
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { describe, expect, it } from 'vitest';
-import { COLLAPSED, setCollapsed } from './local-state';
+import { COLLAPSED, keepFold, VIEW_FOLDS } from './folds';
 import { readLocal, updateLocal } from './local-value';
 import { windowsLocalState } from './testing';
 
 describe('a kept value read, changed and written back (ADR 167, R-304)', () => {
   it('[DATA-13] two windows changing one value at once: each change is kept, neither written over', async () => {
     const both = async (local: ReturnType<typeof windowsLocalState>) => {
-      await Promise.all([setCollapsed(local, 'a', true), setCollapsed(local, 'b', true)]);
-      return readLocal(local, COLLAPSED);
+      await Promise.all([keepFold(local, 'today', { task: 'a', collapsed: true }, new Set()), keepFold(local, 'today', { task: 'b', collapsed: true }, new Set())]);
+      return (await readLocal(local, VIEW_FOLDS))?.today?.except;
     };
     expect(await both(windowsLocalState())).toEqual(['a', 'b']);
     expect(await both(windowsLocalState({}, { unlocked: true }))).toHaveLength(1); // without the lock, one window's is lost

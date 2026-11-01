@@ -22,7 +22,7 @@ export interface RowData {
 export interface RowOptions {
   groupBy: GroupBy;
   /** Tasks whose subtree is collapsed (local-only UI state). */
-  collapsed: ReadonlySet<string>;
+  collapsed: Pick<ReadonlySet<string>, 'has'>;
   titleOf: (id: string) => string;
   today: string;
 }
@@ -96,3 +96,20 @@ function groupByDate(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
 
 /** Whether `el` is in the task list (`TaskList.vue`'s tree): a press there types ahead ([CMD-28]), a drag over it drops on a row (R-256). */
 export const inTaskList = (el: Pick<Element, 'closest'> | null | undefined): boolean => el?.closest('[role=tree]') != null;
+
+/**
+ * [CMD-55] The task itself if shown, else its nearest ancestor shown, in an outline in its drawn order (an ancestor comes
+ * before its subtasks, at a lower depth); null when none is. One pass back from the task: run once, never per row.
+ */
+export function shownAncestor(outline: readonly { id: string; depth: number }[], shown: (id: string) => boolean, id: string): string | null {
+  let at = outline.findIndex((i) => i.id === id);
+  if (at < 0) return null;
+  let depth = (outline[at] as { depth: number }).depth + 1;
+  for (; at >= 0; at--) {
+    const item = outline[at] as { id: string; depth: number };
+    if (item.depth >= depth) continue;
+    if (shown(item.id)) return item.id;
+    depth = item.depth;
+  }
+  return null;
+}

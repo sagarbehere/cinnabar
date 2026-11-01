@@ -1,3 +1,4 @@
+import { foldOf, isFolded } from '@cinnabar/core';
 import { readTask, writtenElsewhere } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -174,9 +175,9 @@ describe('the command runner (ADR 112)', () => {
     store.select(ids[0]!, 'replace');
     await store.idle();
     await store.run('tree.collapse');
-    expect(store.state.collapsed.has(ids[0]!)).toBe(true);
+    expect(isFolded(foldOf(store.state.folds, store.state.viewId), ids[0]!)).toBe(true);
     await store.run('task.newSubtask', { title: 'Book hotel' });
-    expect(store.state.collapsed.has(ids[0]!)).toBe(false);
+    expect(isFolded(foldOf(store.state.folds, store.state.viewId), ids[0]!)).toBe(false);
     expect(store.state.rows.get(store.state.selection[0]!)?.title).toBe('Book hotel');
 
     store.select(ids[1]!, 'replace');

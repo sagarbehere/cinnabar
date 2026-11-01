@@ -3,7 +3,7 @@
 
 import { addedToText, destinationsOf as taskDestinations, destinationText, matchingIds, queryTasks, viewNeedsRepair, type CommandRegistry, type CoreContext, type Destination, type Schema, type View } from '@cinnabar/core';
 import type { Filter, Status } from '@cinnabar/filter';
-import { formatDayDate, timerNow } from '@cinnabar/ui/logic';
+import { formatDayDate, LINGER_MS, timerNow } from '@cinnabar/ui/logic';
 import { watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { Runner } from '../runner';
 import type { AppState, Linger } from './app-state';
@@ -64,8 +64,8 @@ export interface LingeringDeps {
   showToast: (message: string) => void;
   post: Runner['post'];
   textFocused: () => boolean;
-  /** [UI-17] How long a countdown runs (`LINGER_MS`, shorter in end-to-end tests). */
-  lingerMs: number;
+  /** [UI-17] How long a countdown runs, when an end-to-end test shortens it; else `LINGER_MS`. */
+  lingerMs: number | undefined;
 }
 
 /** [UI-42] Where tasks that left this view went, as the row's "→ …" shows it. */
@@ -140,12 +140,13 @@ function leavingTasks(d: LingeringDeps, stop: (id: string) => void) {
 
 /** [UI-17] [UI-42] [UI-46] Tasks that stop matching the open view: which start to leave, their countdowns, and when they go. */
 export function createLingering(d: LingeringDeps) {
+  const lingerMs = d.lingerMs ?? LINGER_MS; // [UI-17] one definition, in @cinnabar/ui
   const { state } = d;
   function expireLinger(entry: Linger) {
     if (!entry.announced) d.showToast(addedToText(entry.destination));
     d.post(() => d.loadOutline(), 'Show the list'); // ADR 053
   }
-  const countdowns = lingerTimers(state.lingering, { ms: d.lingerMs, now: timerNow, expired: expireLinger });
+  const countdowns = lingerTimers(state.lingering, { ms: lingerMs, now: timerNow, expired: expireLinger });
 
   /** [UI-46] Whether a task this command edits lingers when it stops matching: the command says (ADR 064). */
   function lingers(id: string, args: unknown): boolean {
@@ -167,5 +168,5 @@ export function createLingering(d: LingeringDeps) {
 
   const leaving = leavingTasks(d, countdowns.stop);
   d.onRefresh(leaving.pruneLingering); // [UI-17]
-  return { lingerIfElsewhere: leaving.lingerIfElsewhere, lingerIfLeft: leaving.lingerIfLeft, stopAll: countdowns.stopAll, lingers, matchedInView, syncLingerTimers };
+  return { lingerMs, lingerIfElsewhere: leaving.lingerIfElsewhere, lingerIfLeft: leaving.lingerIfLeft, stopAll: countdowns.stopAll, lingers, matchedInView, syncLingerTimers };
 }

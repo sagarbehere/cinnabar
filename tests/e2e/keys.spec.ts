@@ -26,6 +26,15 @@ test.describe('creating, deleting and selecting by keyboard', () => {
     await expect(row(page, 'Renew car insurance')).toBeVisible();
   });
 
+  test('[CMD-55] ⌥⌘← collapses every task of the view, the selection on its nearest parent shown; ⌥⌘→ expands them', async ({ app: page }) => {
+    await row(page, 'Call electrician about the inverter').click();
+    await page.keyboard.press('Alt+ControlOrMeta+ArrowLeft');
+    await expect(row(page, 'Call electrician about the inverter')).toHaveCount(0);
+    await expect(row(page, 'Home')).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Alt+ControlOrMeta+ArrowRight');
+    await expect(row(page, 'Call electrician about the inverter')).toBeVisible();
+  });
+
   test('[CMD-27] [UI-52] entry is continuous: Enter for the next, Tab and ⇧Tab for the level, and the selection stays', async ({ app: page }) => {
     await row(page, 'Send invoice').click();
     await page.keyboard.press('Shift+N');

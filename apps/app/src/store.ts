@@ -1,10 +1,10 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
-import { createContext, createDefaultRegistry, seedNewAccount, repairToast, type MaintenanceReport, maintenance, shortcutSheet, renameDevice, NOTHING_LOADED, COLLAPSED, DEVICE_LABEL, readLocal, type Clock, type Schema, type DeviceActions, type UiActions, type KeyPlatform } from '@cinnabar/core';
+import { createContext, createDefaultRegistry, seedNewAccount, repairToast, type MaintenanceReport, maintenance, shortcutSheet, renameDevice, NOTHING_LOADED, DEVICE_LABEL, readFolds, readLocal, type Clock, type Schema, type DeviceActions, type UiActions, type KeyPlatform } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
 import { StorageWriteError, type LocalState, type StorageFault } from '@cinnabar/storage/adapter';
 import {
-  SAME_SPOT_PX, LINGER_MS, taskOfKey, taskShown, listCursor, BUSY_AFTER_MS, BUSY_LONG_MS, createToasts, windowTimers, keyOfFor,
+  SAME_SPOT_PX, taskShown, listCursor, BUSY_AFTER_MS, BUSY_LONG_MS, createToasts, windowTimers, keyOfFor,
   type DeviceValue, type ThemePreference,
 } from '@cinnabar/ui/logic';
 import { computed, readonly, shallowRef } from 'vue';
@@ -25,6 +25,7 @@ import { createMenus } from './state/menus';
 import { createSettings } from './state/settings';
 import { createLoading } from './state/loading';
 import { createSelection } from './state/selection';
+import { createFolding } from './state/folding';
 import { createEntry } from './state/entry';
 import { createPickers } from './state/pickers';
 import { createEditor } from './state/editor';
@@ -109,7 +110,7 @@ export async function createAppStore(o: AppOptions) {
   const keyOf = keyOfFor((id) => registry.keyOf(id, o.platform), o.platform, o.keyGlyphs);
   /** ADR 104: whether a command deletes something, for the look of a control that runs it. */
   const dangerOf = (id: string): boolean => registry.dangerOf(id);
-  const state = createAppState({ collapsed: (await readLocal(o.localState, COLLAPSED)) ?? [], today: o.clock.today(), device: o.device, relay: o.account.relay, paused: o.account.paused, phone: o.arrangement.phone() });
+  const state = createAppState({ folds: await readFolds(o.localState), today: o.clock.today(), device: o.device, relay: o.account.relay, paused: o.account.paused, phone: o.arrangement.phone() });
   const view = computed(() => state.views.find((v) => v.id === state.viewId));
 
   // ---------------------------------------------------------------- toasts and the queue
@@ -130,7 +131,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- the list, the Trash, the sidebar (`state/loading.ts`, `state/screens.ts`, `state/chrome.ts`)
 
-  const { justShifted, shownFilter, listPending, listRows, navigable, loadOutline, setExpanded, loadRows, rowsInView, rowData, refresh, showList, countViews, onRefresh } = createLoading({
+  const { justShifted, shownFilter, listPending, listRows, navigable, loadOutline, loadRows, rowsInView, rowData, refresh, showList, countViews, onRefresh } = createLoading({
     state, core, schema, view, clock: o.clock, localState: o.localState,
   });
   const tagNames = computed(() => state.tags.map((u) => u.tag));
@@ -142,13 +143,13 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- tasks that stop matching ([UI-17], [UI-42]), the selection, the side pane
 
-  const lingerMs = o.timings?.lingerMs ?? LINGER_MS; // [UI-17] one definition, in @cinnabar/ui
-  const { lingerIfElsewhere, lingerIfLeft, stopAll: stopCountdowns, lingers, matchedInView, syncLingerTimers } = createLingering({
-    state, core, schema, view, registry, shownFilter, loadOutline, sidebarViews, showToast: (m) => toasts.show(m), post, textFocused: o.textFocused, lingerMs, onRefresh,
+  const { lingerMs, lingerIfElsewhere, lingerIfLeft, stopAll: stopCountdowns, lingers, matchedInView, syncLingerTimers } = createLingering({
+    state, core, schema, view, registry, shownFilter, loadOutline, sidebarViews, showToast: (m) => toasts.show(m), post, textFocused: o.textFocused, lingerMs: o.timings?.lingerMs, onRefresh,
   });
   const { keyFor, selectNow, openTaskNow, select, openRow, onRowContext, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, rowsOf, detailTask, selectedRows, allSelectedDone } = createSelection({
     state, navigable, post, localState: o.localState, loadOutline, stopCountdowns, painted: o.painted,
   });
+  const { setExpanded, foldActions } = createFolding({ state, localState: o.localState, listRows, selectNow }); // [CMD-55] (`state/folding.ts`)
   // [UI-51] [CMD-50] (`state/panes.ts`)
   const { pane, paneShown, actions: paneActions } = createPanes({ state, schema, clock: o.clock, detailTask, selectedRows, allSelectedDone });
 
@@ -222,7 +223,7 @@ export async function createAppStore(o: AppOptions) {
     closeDetail: () => closeInnermost(state, closeScreen),
     selectAll, startSelecting, stopSelecting, // [CMD-24] [UI-85]
     openQuickFilter,
-    setExpanded: (expanded) => (t.active ? setExpanded(taskOfKey(t.active), expanded) : undefined),
+    ...foldActions(t), // ← →, [CMD-55]
     startRename: () => rowEditor.startRename(t.selection[0] ?? null), // [UI-69]
     // P (priority) arrives with a fixed property: go straight to its values.
     openPicker: (kind, property) => openFor(kind, t, property),

@@ -1,6 +1,6 @@
 // Loading what the list shows (ADR 112): the one refresh (ADR 057), the open view's outline and the
 // rows drawn from it, the selection following rows that left ([UI-48]), and the rows the list draws.
-import { builtinViewId, displayOutline, LAST_VIEW, readLocal, setCollapsed, groupFieldOf, groupingOf, loadSchema, loadSidebarGroups, loadViews, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View, sortingOf, narrowed } from '@cinnabar/core';
+import { builtinViewId, displayOutline, LAST_VIEW, readLocal, foldOf, isFolded, groupFieldOf, groupingOf, loadSchema, loadSidebarGroups, loadViews, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View, sortingOf, narrowed } from '@cinnabar/core';
 import type { Filter } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { buildRows, CLICK_GUARD_MS, followRows, rowChips, timerNow, type ListRow, type RowData } from '@cinnabar/ui/logic';
@@ -48,11 +48,13 @@ function outlineLoader(d: LoadingDeps) {
 
   /** [UI-95] Whether the open view's tasks are still being read: the outline is another view's. */
   const listPending = computed(() => state.outlineView !== state.viewId);
+  /** [DATA-13] [CMD-55] The open view's fold (ADR 188). */
+  const openFold = computed(() => foldOf(state.folds, state.viewId));
   /** The rows laid out from the outline as read, whichever view it was read for. */
   const outlineRows = computed<ListRow[]>(() =>
     buildRows(state.outline, {
       groupBy: d.view.value ? groupingOf(d.view.value) : null,
-      collapsed: state.collapsed,
+      collapsed: { has: (id: string) => isFolded(openFold.value, id) }, // [CMD-55] the open view's fold: one lookup a row
       titleOf: (id) => state.rows.get(id)?.title ?? d.schema.value?.filter.tasks?.titleOf(id) ?? '…',
       today: state.today,
     }),
@@ -93,18 +95,7 @@ function outlineLoader(d: LoadingDeps) {
     followList(state, before, navigable.value);
   }
 
-  /**
-   * [DATA-13] Expands or collapses a task's rows at once; the promise is the write that keeps it on
-   * this device, made only when it changed.
-   */
-  function setExpanded(id: string, expanded: boolean): Promise<void> {
-    if (state.collapsed.has(id) !== expanded) return Promise.resolve();
-    if (expanded) state.collapsed.delete(id);
-    else state.collapsed.add(id);
-    return setCollapsed(d.localState, id, !expanded); // ADR 167: this task's change, so another window's collapses stay
-  }
-
-  return { justShifted, shownFilter, listPending, listRows, navigable, loadOutline, setExpanded };
+  return { justShifted, shownFilter, listPending, listRows, navigable, loadOutline };
 }
 
 /** The loaded task rows, and what the list draws of each. */

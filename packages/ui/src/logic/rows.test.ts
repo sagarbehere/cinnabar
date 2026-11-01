@@ -1,6 +1,6 @@
 import type { OutlineItem } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
-import { buildRows, domIdOfKey, inTaskList, taskOfKey, tasksInView } from './rows';
+import { buildRows, domIdOfKey, inTaskList, shownAncestor, taskOfKey, tasksInView } from './rows';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 const task = (id: string, depth: number, matched = true): OutlineItem => ({ id, depth, matched, dimmed: !matched });
@@ -70,5 +70,17 @@ describe('inTaskList (R-256)', () => {
     const el = (tree: boolean) => ({ closest: (selector: string) => (asked.push(selector), tree ? ({} as Element) : null) });
     expect([inTaskList(el(true)), inTaskList(el(false)), inTaskList(null)]).toEqual([true, false, false]);
     expect(asked).toEqual(['[role=tree]', '[role=tree]']); // TaskList.vue's role="tree"
+  });
+});
+
+describe('shownAncestor', () => {
+  const outline = [{ id: 'a', depth: 0 }, { id: 'b', depth: 1 }, { id: 'c', depth: 2 }, { id: 'd', depth: 1 }, { id: 'e', depth: 0 }];
+  it('[CMD-55] the task if shown, else its nearest ancestor shown, skipping its earlier siblings and their subtasks', () => {
+    const shown = (ids: string) => (id: string) => ids.includes(id);
+    expect(shownAncestor(outline, shown('abcde'), 'c')).toBe('c');
+    expect(shownAncestor(outline, shown('ae'), 'c')).toBe('a');
+    expect(shownAncestor(outline, shown('abe'), 'd')).toBe('a'); // b is d's sibling, not its parent
+    expect(shownAncestor(outline, shown('e'), 'c')).toBeNull();
+    expect(shownAncestor(outline, shown('a'), 'zz')).toBeNull();
   });
 });

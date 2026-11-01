@@ -61,7 +61,8 @@ export { maintenance, type MaintenanceReport, repairToast } from './maintenance'
 export { taskFooterText, updatedByText } from './updated-by';
 export { DEVICE_LABEL, deviceLabel, isIos, isIosSafari, keyPlatform, platformName, type KeyPlatform, type PlatformName, renameDevice } from './device';
 export { connectionFor, readSync, relayProblem, setRelay, setSyncPaused } from './relay';
-export { carryDeviceState, COLLAPSED, LAST_VIEW, setCollapsed } from './local-state';
+export { carryDeviceState, LAST_VIEW } from './local-state';
+export { changedFold, foldOf, isFolded, keepFold, readFolds, VIEW_FOLDS, type FoldChange, type FoldMode, type Folds, type ViewFold } from './folds';
 export { keepTyping, takeKeptTyping, type KeptTyping } from './typing';
 export { readLocal, updateLocal, writeLocal, type LocalValue } from './local-value';
 export { UPDATE_READY, type UpdateState } from './updates';

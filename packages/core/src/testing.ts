@@ -260,6 +260,7 @@ function recordingUi(): { ui: UiActions; device: DeviceActions; calls: string[] 
     closeDetail: () => void calls.push('close'),
     closePane: () => void calls.push('pane'),
     setExpanded: (x) => void calls.push(`expand ${x}`),
+    foldAll: (mode) => void calls.push(`fold all ${mode}`),
     startRename: () => void calls.push('rename'),
     openPicker: (k, key) => void calls.push(key ? `picker ${k} ${key}` : `picker ${k}`),
     jumpToPinnedView: (n) => void calls.push(`jump ${n}`),

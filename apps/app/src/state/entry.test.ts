@@ -1,3 +1,4 @@
+import { foldOf, isFolded } from '@cinnabar/core';
 import { childTitles, taskByTitle } from '@cinnabar/core/testing';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
@@ -11,7 +12,7 @@ function countingLocalState() {
   const localState: LocalState = {
     ...inner,
     set: async (key, value) => {
-      if (key === 'collapsed') writes.collapsed++;
+      if (key === 'viewFolds') writes.collapsed++; // [DATA-13] ADR 188: the views' folds
       await inner.set(key, value);
     },
   };
@@ -52,10 +53,11 @@ describe('the entry row (ADR 112)', () => {
     store.select(trip, 'replace');
     await store.idle(); // a command's target is pinned when queued (ADR 055)
     await store.run('tree.collapse');
-    expect(await localState.get('collapsed')).toEqual([trip]);
+    const kept = async () => ((await localState.get('viewFolds')) as Record<string, { except: string[] }>)[store.state.viewId]?.except; // [DATA-13] the Inbox's fold
+    expect(await kept()).toEqual([trip]);
 
     await store.run('task.newSubtask');
-    expect(await localState.get('collapsed')).toEqual([]);
+    expect(await kept()).toEqual([]);
     expect(store.entryRow.value).toEqual({ anchorKey: store.state.activeId, depth: 1, placeholder: 'New subtask' });
     await store.entry.end('Book train');
     expect(store.state.entry).toBeNull();
@@ -178,7 +180,7 @@ describe('the entry row (ADR 112)', () => {
     await store.run('tree.collapse');
     await store.run('tree.collapse');
     expect(writes.collapsed).toBe(1);
-    expect(store.state.collapsed.has(trip)).toBe(true);
+    expect(isFolded(foldOf(store.state.folds, store.state.viewId), trip)).toBe(true);
   });
 });
 

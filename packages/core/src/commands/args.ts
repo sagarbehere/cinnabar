@@ -42,6 +42,8 @@ export interface CommandArgs {
   'task.moveDown': undefined;
   'tree.expand': undefined;
   'tree.collapse': undefined;
+  'view.collapseAll': undefined;
+  'view.expandAll': undefined;
   'task.toggleComplete': { subtasks?: SubtaskChoice } | undefined;
   'task.moveTo': { task: string | null } | { view: string; subtasks?: SubtaskChoice } | undefined;
   'task.setDoDate': DateArgs;
