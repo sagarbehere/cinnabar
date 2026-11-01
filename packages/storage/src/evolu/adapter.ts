@@ -113,8 +113,8 @@ function watchRows(evolu: EvoluInstance<EvoluSchema>, query: ReturnType<typeof t
 }
 
 /**
- * The storage on `evolu`: its adapter, and what this device keeps (`localState`), whose read-change-writes take `locks`'
- * lock named for the database (ADR 167, R-304): the windows' and the agent's on the device share it.
+ * The storage on `evolu`: its adapter, and what this device keeps (`localState`), whose writes and read-change-writes
+ * take `locks`' lock named for the database (ADR 167, R-304), which every window of it on the device shares.
  */
 export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>, health: WriteHealth, locks: Pick<Evolu.LockManagerDep['lockManager'], 'request'>): EvoluStorageMade {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- values are validated by core before they get here
@@ -150,9 +150,13 @@ export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>, health: Wr
     },
   };
 
+  // A kept value's read is a query of its own each time, as the barrier's: Evolu answers a query it loaded before from
+  // that load until this window writes or hears another's, and another window's write is heard after its lock is let
+  // go, so a read under the lock would see the value from before it (R-304, review F2 of 6d31505).
+  let reads = 0;
   const localState: LocalState = {
     get: async (key) => {
-      const [row] = await query<{ value: string | null }>({ sql: 'SELECT value FROM _ui WHERE id = ? AND isDeleted IS NOT 1', params: [Evolu.createIdFromString(`ui:${key}`)] });
+      const [row] = await query<{ value: string | null }>({ sql: 'SELECT value FROM _ui WHERE id = ? AND isDeleted IS NOT 1 AND ? > 0', params: [Evolu.createIdFromString(`ui:${key}`), ++reads] });
       return row?.value == null ? undefined : (JSON.parse(row.value) as unknown);
     },
     set: (key, value) =>

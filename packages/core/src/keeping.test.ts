@@ -1,12 +1,11 @@
-import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 // [UI-40] Keeping the data in a browser (ADR 148): the words of each state, the command, and the note a join leaves.
+import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { describe, expect, it } from 'vitest';
 import { APP_DISPLAY_NAME } from './app-info';
 import { createDefaultRegistry } from './commands/defaults';
 import type { CommandContext } from './commands/registry';
 import { askToKeepOnOpen, keepWords, takeAskToKeep } from './keeping';
-import { windowsLocalState } from './testing';
-import { commandContext, testCore } from './testing';
+import { commandContext, testCore, windowsLocalState } from './testing';
 
 describe('the words of each state', () => {
   it('[UI-40] not yet protected: what protecting does, with Protect it', () => {

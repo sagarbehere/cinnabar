@@ -60,7 +60,7 @@ export async function deviceLabel(local: Pick<LocalState, 'get'>, platform: Plat
 }
 
 /** [CMD-48] Names this device: kept on it, and signing the writes made from now on. Returns the name kept. */
-export async function renameDevice(local: Pick<LocalState, 'set'>, ctx: CoreContext, label: string): Promise<string> {
+export async function renameDevice(local: Pick<LocalState, 'set' | 'oneAtATime'>, ctx: CoreContext, label: string): Promise<string> {
   const problem = labelProblem(label);
   if (problem) throw new CoreError(problem);
   const name = label.trim();

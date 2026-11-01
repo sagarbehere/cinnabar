@@ -8,6 +8,8 @@ import { shallowRef } from 'vue';
 export interface LocalStore {
   get: (key: string) => Promise<unknown>;
   set: (key: string, value: unknown) => Promise<void>;
+  /** ADR 167, R-304: a write waits for any other window's read-change-write (`writeLocal`). */
+  oneAtATime: <T>(job: () => Promise<T>) => Promise<T>;
 }
 
 /** A device's value as the app holds it. */

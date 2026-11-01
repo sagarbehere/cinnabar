@@ -17,7 +17,7 @@ vi.mock('@cinnabar/storage/evolu/web', () => ({
     const name = o.mnemonic ?? 'new phrase';
     opens.push(`open ${name}`);
     return {
-      adapter: {}, localState: { get: async (k: string) => keptBy(name).get(k), set: async (k: string, v: unknown) => void (opens.push(`${name}: ${k} = ${JSON.stringify(v)}`), keptBy(name).set(k, v)) },
+      adapter: {}, localState: { get: async (k: string) => keptBy(name).get(k), set: async (k: string, v: unknown) => void (opens.push(`${name}: ${k} = ${JSON.stringify(v)}`), keptBy(name).set(k, v)), oneAtATime: <T>(job: () => Promise<T>) => job() },
       mnemonic: name, databaseName: `db of ${name}`, syncThrough: (url: string) => void synced.push(url), dispose: async () => void opens.push(`close ${name}`),
     };
   }),

@@ -104,8 +104,15 @@ describe('ownership signatures (ADR 046)', () => {
       '  if (kept !== undefined) await writeLocal(to, THEME, kept);', // 19: another store
       '  await writeLocal(from, SYNC, null);', // 20: another value
       '}', // 21
+      'export async function take(local, o) {', // 22
+      '  const gone = await o.oneAtATime(async () => {', // 23
+      '    const kept = (await readLocal(local, TYPING)) ?? [];', // 24
+      '    const open = kept.filter((e) => o.alive(e.window));', // 25: an arrow inside the line
+      '    if (open.length < kept.length) await writeLocal(local, TYPING, open);', // 26: hit (review F4 of 6d31505)
+      '  });', // 27
+      '}', // 28
     ].join('\n');
-    expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([3, 7]);
+    expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([3, 7, 26]);
   });
 
   it("apply only in scope, and never to the owner's own file", () => {

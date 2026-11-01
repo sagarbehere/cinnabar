@@ -1,12 +1,10 @@
+import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { describe, expect, it } from 'vitest';
 import { deviceLabel, isIos, isIosSafari, keyPlatform, labelProblem, platformName, renameDevice, type PlatformName } from './device';
 import { readTask, testCore } from './testing';
 
 /** A LocalState held in memory, as the app's is on one device. */
-const memory = () => {
-  const m = new Map<string, unknown>();
-  return { get: async (k: string) => m.get(k), set: async (k: string, v: unknown) => void m.set(k, v) };
-};
+const memory = () => createMemoryLocalState();
 
 const UA = {
   mac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)',

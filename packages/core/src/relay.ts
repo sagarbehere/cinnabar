@@ -4,7 +4,7 @@
 import { isRecord } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { CoreError } from './context';
-import { localValue, readLocal, writeLocal } from './local-value';
+import { localValue, readLocal, updateLocal, writeLocal } from './local-value';
 import { THIS_MACHINE_HOSTS } from './relay-hosts';
 const THIS_MACHINE = new Set<string>(THIS_MACHINE_HOSTS);
 
@@ -62,9 +62,9 @@ export async function readSync(local: Pick<LocalState, 'get'>): Promise<SyncSetu
 }
 
 /** [SYNC-19] [UI-23] Sets this device's relay, unpaused (ADR 160), or forgets it and its pause (`null`: local-only). Returns the relay kept. */
-export async function setRelay(local: Pick<LocalState, 'set'>, text: string): Promise<string>;
-export async function setRelay(local: Pick<LocalState, 'set'>, text: null): Promise<null>;
-export async function setRelay(local: Pick<LocalState, 'set'>, text: string | null): Promise<string | null> {
+export async function setRelay(local: Pick<LocalState, 'set' | 'oneAtATime'>, text: string): Promise<string>;
+export async function setRelay(local: Pick<LocalState, 'set' | 'oneAtATime'>, text: null): Promise<null>;
+export async function setRelay(local: Pick<LocalState, 'set' | 'oneAtATime'>, text: string | null): Promise<string | null> {
   if (text === null) {
     await writeLocal(local, SYNC, null);
     return null;
@@ -77,10 +77,7 @@ export async function setRelay(local: Pick<LocalState, 'set'>, text: string | nu
 
 /** [UI-78] Pauses or resumes sync on this device, the relay kept as it is. Returns how it syncs now: null, and nothing written, when it doesn't. */
 export const setSyncPaused = (local: Pick<LocalState, 'get' | 'set' | 'oneAtATime'>, paused: boolean): Promise<SyncSetup | null> =>
-  local.oneAtATime(async () => { // R-304: `readSync` reads the old keys too, so not `updateLocal`'s one value
+  updateLocal(local, SYNC, async () => { // `readSync`: the keys kept before `SYNC` too
     const kept = await readSync(local);
-    if (kept === null) return null;
-    const next = { ...kept, paused };
-    await writeLocal(local, SYNC, next);
-    return next;
+    return kept === null ? { answer: null } : { keep: { ...kept, paused }, answer: { ...kept, paused } };
   });

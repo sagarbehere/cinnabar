@@ -58,7 +58,7 @@ ADR 175's "Where this lives" still names the store's `hidden()`/`shown()` and `d
 - **Steps:** add `updateLocal` with a core test that interleaves two windows, as `typing.test.ts` does. Move the four users onto it. Rename the lock.
 - **Spec/ADR:** none ([UI-40] already says once).
 - **Guard:** a signature, in the existing set: `readLocal(` and `writeLocal(` of the same value in one function, outside `local-value.ts`. A new rule needs the owner's yes (rule 11); without one, a reviewer item.
-- **Status:** done (`updateLocal` in `local-value.ts`, under `LocalState.oneAtATime`, a Web Lock named for the database, D91; TYPING, ASK_TO_KEEP, COLLAPSED through it, SYNC's pause under the lock; signature `local-read-change-write`); the guard's signature accepted by the owner (2026-10-31)
+- **Status:** done (`updateLocal` in `local-value.ts`, under `LocalState.oneAtATime`, a Web Lock named for the database, D91; TYPING, ASK_TO_KEEP, COLLAPSED and SYNC's pause through it, every `writeLocal` under the same lock (review F1 of 6d31505); signature `local-read-change-write`; `tests/integration/local-state-lock.test.ts` on Evolu); the guard's signature accepted by the owner (2026-10-31)
 
 #### R-305 A closed database is still asked for sync checks: the connection's `check` is gated on `current`, which the database letting go never clears
 - **Severity:** minor (R-296's class, a second instance added in this range: what the database puts on the window outlives `dispose`. A suspicion as to its effect: what Evolu's `requestSync` does after disposal wasn't confirmed).

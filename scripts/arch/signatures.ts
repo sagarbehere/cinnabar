@@ -125,14 +125,18 @@ const TIMER_START = /\bset(?:Timeout|Interval)\(/;
 
 /** `local-read-change-write`: a write of a kept value, its store in group 1 and its value in group 2. */
 const LOCAL_WRITE = /\bwriteLocal\(\s*([\w$.]+)\s*,\s*([\w$.]+)\s*,/;
-/** Where a function or a method starts: `function`, an arrow, or a method's head (`async set(next) {`). */
-const FUNCTION_START = /\bfunction\b|=>|^\s*(?:async\s+)?[A-Za-z_$][\w$]*\s*\([^)]*\)[^=;]*\{\s*$/;
+/**
+ * Where a function or a method starts: `function`, an arrow that opens a body at the line's end (not one inside the
+ * line, as `.filter((e) => …)`), or a method's head (`async set(next) {`).
+ */
+const FUNCTION_START = /\bfunction\b|=>\s*[{(]?\s*$|^\s*(?:async\s+)?[A-Za-z_$][\w$]*\s*\([^)]*\)[^=;]*\{\s*$/;
 
 /**
  * `local-read-change-write` (R-304): a write of a kept value is a hit when the same function, from its start (the
  * nearest line that opens a function or a method) to the write, reads the same value from the same store: a
  * read-change-write two windows can interleave. A read from one store and a write to another (a join's carry), or a
- * write in a method beside a read in another, isn't one.
+ * write in a method beside a read in another, isn't one. A value read through its own reader (`readSync`) is a
+ * reviewer item: such a reader reads more than one key, so it has no one value to match.
  */
 function readBeforeWrite(lines: readonly string[], i: number): boolean {
   const [, store, value] = LOCAL_WRITE.exec(lines[i] as string) ?? [];

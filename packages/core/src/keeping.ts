@@ -58,7 +58,7 @@ function stateWords(state: KeepState, syncing: boolean): KeepWords {
 export const ASK_TO_KEEP = localValue<true>('askToKeepData', 'account', (v) => (v === true ? true : undefined));
 
 /** [UI-40] *Join* reloads the window, which would end the browser's question: the joined account asks once it has opened. */
-export const askToKeepOnOpen = (local: Pick<LocalState, 'set'>): Promise<void> => writeLocal(local, ASK_TO_KEEP, true);
+export const askToKeepOnOpen = (local: Pick<LocalState, 'set' | 'oneAtATime'>): Promise<void> => writeLocal(local, ASK_TO_KEEP, true);
 
 /** [UI-40] Whether a join left the note; taking it clears it, so it asks once, in one window of all that start together. */
 export const takeAskToKeep = (local: Pick<LocalState, 'get' | 'set' | 'oneAtATime'>): Promise<boolean> =>

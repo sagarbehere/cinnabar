@@ -32,7 +32,7 @@ export const LOCAL_STATE: readonly LocalValue<unknown>[] = [SYNC, OLD_RELAY, OLD
 const DEVICE_STATE = LOCAL_STATE.filter((value) => value.scope === 'device');
 
 /** [UI-23] Carries this device's own values into the account `to` (ADR 160): each that reads here; none kept, `to`'s stays. */
-export async function carryDeviceState(from: Pick<LocalState, 'get'>, to: Pick<LocalState, 'set'>): Promise<void> {
+export async function carryDeviceState(from: Pick<LocalState, 'get'>, to: Pick<LocalState, 'set' | 'oneAtATime'>): Promise<void> {
   for (const value of DEVICE_STATE) {
     const kept = await readLocal(from, value);
     if (kept !== undefined) await writeLocal(to, value, kept);

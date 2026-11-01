@@ -272,7 +272,7 @@ describe('text size', () => {
   it('[UI-94] a size that can’t be kept isn’t shown: the window keeps showing what is kept (R-263)', async () => {
     const applied: number[] = [];
     const local = createMemoryLocalState({ textSize: 20 });
-    const size = await startTextSize({ setTextSize: (px) => void applied.push(px) }, { get: local.get, set: () => Promise.reject(new Error('full')) });
+    const size = await startTextSize({ setTextSize: (px) => void applied.push(px) }, { ...local, set: () => Promise.reject(new Error('full')) });
     await expect(size.set(22)).rejects.toThrow('full');
     expect([size.value, applied]).toEqual([20, [20]]);
   });
