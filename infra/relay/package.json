@@ -9,8 +9,5 @@
   "dependencies": {
     "@evolu/common": "8.24.1",
     "@evolu/nodejs": "4.4.3"
-  },
-  "allowScripts": {
-    "better-sqlite3": false
   }
 }

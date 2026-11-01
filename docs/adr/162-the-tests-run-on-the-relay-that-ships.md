@@ -2,6 +2,7 @@
 
 - Status: **accepted (by owner, 2026-10-20, in conversation)** for the choice: Q87 (a) of `docs/reviews/2026-10-20-decisions.md`, the real `createRelay` with `hold()` as a proxy, from `infra/relay`'s own install if the root's conflicts; **accepted (by owner's delegation, 2026-10-20)** for how it is installed and where the proxy lives, D12 of `docs/reviews/2026-10-20-delegated-decisions.md`
 - Date: 2026-10-20
+- Note (2026-11-01, Evolu 8.24.1): `createRelayDeps` now opens Evolu's own SQLite core (`@evolu/nodejs` 4.4's addon), not better-sqlite3, and the root installs `@evolu/nodejs` (packages/storage's Node replica runs its driver); the tests still load the relay from `infra/relay`'s install, so they run what ships.
 - Amends: ADR 049 decision 4 (the relay inside the test process); ADR 135 decision 6 (which relay the two-replica tests run through)
 
 ## Context

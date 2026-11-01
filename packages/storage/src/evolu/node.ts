@@ -17,7 +17,10 @@ import { join } from 'node:path';
 import { openEvolu, type OpenEvoluOptions, type OpenedEvolu } from './open';
 import { prepareEvoluPlatform } from './platform';
 
-/** Whether a statement returns rows rather than writing (`failWrites`' test of what it fails). */
+/**
+ * `failWrites`' test of what it fails: a statement that doesn't start as a read. A `select` of one of Evolu's core functions
+ * can write (`evolu_skiplist_insert`) and passes, but its transaction's `begin` fails first, as R-141's tests need.
+ */
 const readsOnly = (sql: string): boolean => /^\s*(select|with|pragma)\b/i.test(sql);
 
 /**
@@ -39,7 +42,10 @@ function failingWrites(driver: SqliteDriver, failWrites: () => boolean): SqliteD
   };
 }
 
-/** @evolu/nodejs's driver with its files in `dir` (it names `<name>.db` in the working directory), and `failWrites`. */
+/**
+ * @evolu/nodejs's driver with its files in `dir` (it names `<name>.db` in the working directory), and `failWrites`. A file
+ * is encrypted when Evolu asks (as the web and the relay do; better-sqlite3 ignored it), so plain SQLite tools can't read it.
+ */
 const createNodeSqliteDriver =
   (dir: string, failWrites?: () => boolean): CreateSqliteDriver =>
   (name, options) => {

@@ -87,7 +87,7 @@
   },
   // jscpd runs through npx from scripts/arch/collect.ts, which knip can't see; stylelint loads postcss-html by name,
   // as the `.vue` override's customSyntax in stylelint.arch.config.js, which knip's stylelint plugin doesn't read;
-  // the sync tests load @evolu/nodejs from infra/relay's own install (ADR 162: the root's install refuses it).
+  // the sync tests load @evolu/nodejs by path from infra/relay's own install, the relay that ships (ADR 162).
   "ignoreDependencies": [
     "jscpd",
     "postcss-html",

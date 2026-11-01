@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Stages the Cinnabar relay in this folder (ADR 135), as an ordinary user: the pinned Node, checked against the hash
-# written here, and the relay's packages from the lockfile, each checked by its integrity hash: better-sqlite3's
-# native binary is in its package (13+, which has no install script), so nothing unpinned is downloaded (review F3
-# of 62fa687). Then install.sh, as root, copies what is staged into place. Idempotent.
+# written here, and the relay's packages from the lockfile, each checked by its integrity hash: @evolu/nodejs's SQLite
+# addon is prebuilt in its package (no install script; Linux needs glibc 2.28+ or musl), so nothing unpinned is
+# downloaded (review F3 of 62fa687). Then install.sh, as root, copies what is staged into place. Idempotent.
 set -euo pipefail
 # install.sh refuses anything group- or world-writable, and Ubuntu's default umask is 002 (review F1 of a727586).
 umask 022

@@ -18,7 +18,7 @@ The architecture review (R-40) found that the tests check sync behaviour on a st
 
 Step 4 of the review's order of work (R-45 to R-54: seeding, cycle repair, lifecycle columns, order keys, JSON merges, invariants, undo, orphans) can't be tested without a harness that syncs real Evolu replicas. `docs/architecture.md` §4 rule 10 already requires a two-replica test for every new write path "once the harness exists".
 
-Evolu's relay logic is in `@evolu/common`, which we already depend on: `createRelaySqliteStorage`, `createRelayStorageTables` and `applyProtocolMessageAsRelay`. The separate `@evolu/relay` package (used by the Phase 0 spike, G4) wraps them in a WebSocket server. It depends on `@evolu/nodejs`, whose optional peer dependencies npm can't resolve; that is why `packages/storage/src/evolu/node.ts` adapts its SQLite driver instead of depending on it.
+Evolu's relay logic is in `@evolu/common`, which we already depend on: `createRelaySqliteStorage`, `createRelayStorageTables` and `applyProtocolMessageAsRelay`. The separate `@evolu/relay` package (used by the Phase 0 spike, G4) wraps them in a WebSocket server. It depends on `@evolu/nodejs` (installable at the root since Evolu 8.24, ADR 162's note), whose optional peer dependencies npm can't resolve; that is why `packages/storage/src/evolu/node.ts` adapts its SQLite driver instead of depending on it.
 
 ## Decision
 

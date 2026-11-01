@@ -43,14 +43,14 @@ async function randomAction(page: Page, n: number): Promise<boolean> {
 const synced = (page: Page) => withHooks(page, (h) => h.__reads.synced());
 
 /** Polls until both pages hold the same synced data twice in a row; fails after `AGREE_MS` showing the difference. */
-async function agree(pages: Page[]): Promise<number> {
+async function agree(pages: Page[]): Promise<void> {
   const deadline = Date.now() + AGREE_MS;
   let last = '';
   for (;;) {
     await Promise.all(pages.map((p) => withHooks(p, (h) => h.__cinnabar.idle())));
     const all = await Promise.all(pages.map(synced));
     const text = JSON.stringify(all[0]);
-    if (all.every((t) => JSON.stringify(t) === text) && text === last) return (all[0]!.task ?? []).length;
+    if (all.every((t) => JSON.stringify(t) === text) && text === last) return;
     last = all.every((t) => JSON.stringify(t) === text) ? text : '';
     if (Date.now() > deadline) expect(all[1], 'the pages hold different data').toEqual(all[0]);
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));

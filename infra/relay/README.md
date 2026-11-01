@@ -11,7 +11,7 @@ Cinnabar's devices sync through an [Evolu](https://evolu.dev) relay, which store
 
 ## Install or update
 
-Needs bash 4 or later, `curl`, `xz-utils` and `rsync` on the server. Nothing is compiled: `better-sqlite3`'s native binary comes inside its package, checked by the lockfile's hash like every other file. From a checkout of this repo:
+Needs bash 4 or later, `curl`, `xz-utils` and `rsync` on the server. Nothing is compiled: `@evolu/nodejs` carries its SQLite addon (Evolu's SQLite core) prebuilt in its package, for Linux with glibc 2.28 or later or with musl, on x64 and arm64 (and macOS 13.5 or later), checked by the lockfile's hash like every other file. From a checkout of this repo:
 ```sh
 rsync -a --delete --exclude /node --exclude /app infra/relay/ <you>@<server>:cinnabar-relay/
 ssh <you>@<server> 'bash ~/cinnabar-relay/stage.sh'            # as you: Node checked by its pinned hash, packages by the lockfile's
