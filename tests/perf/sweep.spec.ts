@@ -137,7 +137,8 @@ const CONTEXTS: { on: string; only?: 'phone'; setUp: (page: Page) => Promise<voi
         await h.__cinnabar.run('trash.open');
         await h.__cinnabar.idle();
         const first = h.__cinnabar.state.trash.items[0]?.id;
-        if (first) h.__cinnabar.trashActions.select(first);
+        if (!first) throw new Error('the Trash is empty after a task was deleted'); // review note N1 of 48fec02
+        h.__cinnabar.trashActions.select(first);
         await h.__cinnabar.idle();
       });
     },
@@ -145,7 +146,7 @@ const CONTEXTS: { on: string; only?: 'phone'; setUp: (page: Page) => Promise<voi
 ];
 
 /** Palette commands the sweep can't reach, by the arrangements where it can't, each with its reason. */
-const NOT_REACHED: Partial<Record<string, readonly ('desktop' | 'phone')[]>> = {
+const NOT_REACHED: Partial<Record<BareCommandId, readonly ('desktop' | 'phone')[]>> = { // by id: a command renamed or gone leaves an entry that doesn't compile (N3)
   // Offered only while this device syncs: the sweep's app has no relay.
   'sync.pause': ['desktop', 'phone'], 'sync.resume': ['desktop', 'phone'], 'sync.addDevice': ['desktop', 'phone'], 'sync.remove': ['desktop', 'phone'],
   // [UI-81] Offered only while a new version waits: the tests block the service worker.
