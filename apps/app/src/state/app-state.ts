@@ -89,6 +89,8 @@ export function createAppState(o: AppStateStart) {
     counts: {} as Record<string, number>,
     viewId: '',
     outline: [] as OutlineItem[],
+    /** [UI-95] The view `outline` was read for: the list draws it only while that view is open. */
+    outlineView: '',
     /** [UI-10] For each task, the open tasks below it that the view matches. */
     shownBelow: {} as Record<string, number>,
     count: 0,

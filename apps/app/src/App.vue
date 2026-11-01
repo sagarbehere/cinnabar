@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/* eslint-disable max-lines -- one line over (501 of 500) for [UI-95]'s `pending` binding: the app's one wiring file, split when it next grows (the owner, 2026-10-31: a small overrun gets a reasoned exception) */
 import {
   AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, FatalMessage, WorkingDialog, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, helpKeysFor, KEY_GLYPHS, KEY_NOTATION, KEY_OF, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, SelectionBar, ShortcutsHelp, Sidebar, FloatingAdd, SyncDialog, TaskList, TextSizePanel, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
   bindKeys, browserCamera, windowPainted, windowTimers, browserTextSizeHost, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, holdScope, holdWhileShown, inTaskList, isTextField, keepsKeys, KEY_SCOPES, keyString, provideToastHost, registryKeys, RUN_COMMAND, startTextSize, startTheme, typedCharacter, TYPE_AHEAD_WAIT_MS,
@@ -365,6 +366,7 @@ async function stopDrag(drop: boolean): Promise<void> {
       ref="list"
       :label="store.header.value?.title ?? 'Tasks'"
       :rows="store.listRows.value"
+      :pending="store.listPending.value"
       :data="store.rowData.value"
       :selection="store.state.selection"
       :active-id="store.state.activeId"

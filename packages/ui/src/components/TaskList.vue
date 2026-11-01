@@ -28,6 +28,8 @@ const glyphs = useKeyGlyphs(); // [UI-86] the hint is keys alone, so it goes wit
 const props = withDefaults(defineProps<{
   label: string;
   rows: readonly ListRow[];
+  /** [UI-95] The open view's tasks are still being read: no rows, and no "Nothing here." yet. */
+  pending?: boolean;
   /** Loaded row data by task id; rows without data show a placeholder until loaded. */
   data: ReadonlyMap<string, RowData>;
   selection: readonly string[];
@@ -427,7 +429,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
       />
     </div>
     </ContextMenu>
-    <div v-if="rows.length === 0" class="empty">Nothing here.</div>
+    <div v-if="rows.length === 0 && !pending" class="empty">Nothing here.</div>
     <slot name="after" />
     <!-- [UI-25] On the phone the entry is this sheet: the entry row's text, keys and ending, with Add and Add another -->
     <QuickAddSheet v-if="phone && entry" ref="sheet" :title="entry.placeholder" :can-add="entryTask() !== null" @add="submitEntry">

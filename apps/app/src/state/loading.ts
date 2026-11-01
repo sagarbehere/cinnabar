@@ -26,15 +26,15 @@ function outlineLoader(d: LoadingDeps) {
   const { state } = d;
   /** [CMD-33] When a row last left the list: checkbox clicks right after it are ignored. */
   let rowLeftAt = 0;
-  /** The view the outline was last loaded for (switching views isn't rows leaving). */
-  let outlineOf = '';
   const justShifted = () => timerNow() - rowLeftAt < CLICK_GUARD_MS;
 
   /** [UI-59] What the list shows: the view's filter, narrowed by the quick filter while it's on. */
   const shownFilter = (v: View): Filter => narrowed(v.filter, state.quick?.applied ?? null); // [UI-59]
 
+  /** [UI-95] Whether the open view's tasks are still being read: the outline is another view's. */
+  const listPending = computed(() => state.outlineView !== state.viewId);
   const listRows = computed<ListRow[]>(() =>
-    buildRows(state.outline, {
+    buildRows(listPending.value ? [] : state.outline, {
       groupBy: d.view.value ? groupingOf(d.view.value) : null,
       collapsed: state.collapsed,
       titleOf: (id) => state.rows.get(id)?.title ?? d.schema.value?.filter.tasks?.titleOf(id) ?? '…',
@@ -71,9 +71,9 @@ function outlineLoader(d: LoadingDeps) {
       ...(groupField ? { groupField } : {}),
     });
     const before = navigable.value;
-    const was = outlineOf === v.id ? state.outline.map((i) => i.id) : [];
+    const was = state.outlineView === v.id ? state.outline.map((i) => i.id) : []; // switching views isn't rows leaving
     state.outline = outline.items;
-    outlineOf = v.id;
+    state.outlineView = v.id;
     const now = new Set(state.outline.map((i) => i.id));
     if (was.some((id) => !now.has(id))) rowLeftAt = timerNow(); // [CMD-33] a row left this view's list
     state.count = outline.count;
@@ -92,7 +92,7 @@ function outlineLoader(d: LoadingDeps) {
     return setCollapsed(d.localState, id, !expanded); // ADR 167: this task's change, so another window's collapses stay
   }
 
-  return { justShifted, shownFilter, listRows, navigable, loadOutline, setExpanded };
+  return { justShifted, shownFilter, listPending, listRows, navigable, loadOutline, setExpanded };
 }
 
 /** The loaded task rows, and what the list draws of each. */

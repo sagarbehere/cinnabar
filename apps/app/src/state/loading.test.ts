@@ -1,9 +1,28 @@
 import { propertyIdOf } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
+import { watch } from 'vue';
 import { createTestStore, inboxWith, northView } from './testing';
 
 
 describe('loading what the list shows (ADR 112)', () => {
+  it('[UI-95] a view opened never draws the last view’s rows while its own are read, nor says it is empty', async () => {
+    const { store, ids, faults } = await inboxWith(['Plan trip', 'Pack'], { answersLater: true });
+    const inbox = store.state.viewId;
+    expect(store.listRows.value.flatMap((r) => (r.kind === 'task' ? [r.key] : []))).toEqual(ids);
+    // Every state the list passes through, as it changes (synchronously, so none is missed).
+    const seen: { view: string; rows: string[]; pending: boolean }[] = [];
+    const stop = watch(() => [store.state.viewId, store.listRows.value, store.listPending.value] as const, ([view, rows, pending]) => {
+      seen.push({ view, rows: rows.flatMap((r) => (r.kind === 'task' ? [r.key] : [])), pending });
+    }, { flush: 'sync' });
+    await store.run('view.jump.2'); // another built-in view, which shows neither task
+    stop();
+    const opened = seen.filter((s) => s.view !== inbox);
+    expect(opened[0]).toEqual({ view: store.state.viewId, rows: [], pending: true }); // at once: none of the Inbox's, and not "empty" yet
+    expect(opened.every((s) => s.rows.length === 0)).toBe(true);
+    expect(opened.at(-1)?.pending).toBe(false); // read: now its own list, empty
+    expect(faults).toEqual([]);
+  });
+
   it('[UI-48] [CMD-33] a selected task completed out of the list: the pane closes, and the row that took its place becomes the selection', async () => {
     const { store, ids, faults } = await inboxWith(['Plan trip', 'Book hotel', 'Pack']);
     const shown = store.state.outline.map((i) => i.id);
