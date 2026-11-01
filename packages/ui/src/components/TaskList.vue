@@ -168,7 +168,13 @@ const scrollTo = (id: string | null | undefined) => {
   const i = id ? shownRows.value.findIndex((r) => r.key === id) : -1;
   if (i >= 0) virtualizer.value.scrollToIndex(i, { align: 'auto' });
 };
-watch(() => props.activeId, scrollTo);
+/** [UI-55] The row a click selected: it is under the pointer, so its becoming active scrolls nothing (B-89). */
+let clicked: string | null = null;
+watch(() => props.activeId, (id) => {
+  const byClick = id !== null && id === clicked;
+  clicked = null;
+  if (!byClick) scrollTo(id);
+});
 watch(() => props.made?.id && props.activeId, (id) => id && keepInView({
   row: () => document.getElementById(domIdOfKey(id)), box: () => scroller.value?.getBoundingClientRect(), scrollByPlace: () => scrollTo(id), nextFrame: (run) => requestAnimationFrame(run),
 }, 10));
@@ -190,7 +196,10 @@ const intent = createClickIntent<PointerEvent>({
   timers: windowTimers, waitMs: props.doubleClickMs,
   selection: () => props.selection, editing: () => props.editingId !== null, menuOpen: () => menuHeld.value, taskOf: taskOfKey,
   phone: () => !!props.phone, selecting: () => !!props.selecting,
-  select: (key, mode) => emit('select', key, mode),
+  select: (key, mode) => {
+    clicked = key;
+    emit('select', key, mode);
+  },
   rename: (key) => run('task.rename', { tasks: [key] }),
   openPane: () => run('detail.open', {}),
   open: (key) => emit('open', key),

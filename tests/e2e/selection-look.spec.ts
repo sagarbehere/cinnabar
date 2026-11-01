@@ -56,6 +56,26 @@ test.describe('how a selection looks and behaves with the mouse', () => {
     await expect(row(page, 'Pay property tax')).toHaveAttribute('aria-selected', 'false');
     await expect(row(page, 'Send invoice')).toHaveAttribute('aria-selected', 'true');
   });
+
+  test('[UI-55] a double-click on a row the list\'s bottom edge cuts opens that task; the click scrolls nothing (B-89)', async ({ app: page }) => {
+    const scroller = page.locator('.scroller');
+    // The last row wholly in view, and how far its middle is above the list's edge.
+    const shown = () => scroller.evaluate((el) => {
+      const bottom = el.getBoundingClientRect().bottom;
+      const rows = [...el.querySelectorAll('[role=treeitem]')].map((r) => ({ title: r.querySelector('.title')?.textContent?.trim() ?? '', box: r.getBoundingClientRect() }));
+      const last = rows.filter((r) => r.box.bottom <= bottom).at(-1)!;
+      return { title: last.title, rise: bottom - (last.box.top + last.box.height / 2), bottom, scrollTop: el.scrollTop };
+    });
+    const whole = await shown();
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ width: size.width, height: Math.round(size.height - whole.rise) }); // the list's edge now halves that row
+    const cut = await shown();
+    expect(cut.title, 'the row is cut by the edge now').not.toBe(whole.title);
+    const box = (await scroller.boundingBox())!;
+    await page.mouse.dblclick(box.x + 120, cut.bottom - 4);
+    await expect(pane(page).getByRole('textbox', { name: 'Title' })).toHaveValue(whole.title);
+    expect((await shown()).scrollTop).toBe(cut.scrollTop);
+  });
 });
 
 test('[UI-55] a click inside a selection, then a quick ⇧-click, selects the range from the clicked task', async ({ app: page }) => {

@@ -159,6 +159,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- A double-click on a task the list's edge cuts in half opens that task: the first click no longer scrolls the list, which put another task under the second. Likewise, the pointer over a half-hidden item of the quick entry's completion list no longer scrolls it.
 - Deleting, restoring or deleting forever a task with many subtasks, and emptying a full Trash, read the tasks together instead of one by one: about 80 queries fewer for a task with 80 subtasks.
 - In the dark theme, toasts and the hint shown while dragging a task are dark grey pills, no longer light ones; a dialog's backdrop dims the window rather than lightening it, and a dragged row's shadow is dark.
 - Importing a large export is faster: 10,000 tasks in about 9 s in Chrome and 4 s in Safari (were 15 s and 7 s), with Evolu 8.24.1.

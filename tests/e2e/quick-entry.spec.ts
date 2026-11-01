@@ -101,6 +101,28 @@ test('[CMD-43] "/" opens the field menu, then the value list; the list takes Ent
   await expect(row(page, 'Fix the gutter')).toHaveAttribute('aria-level', '1'); // Tab didn't indent
 });
 
+test('[CMD-43] the pointer over an option the list\'s edge cuts makes it the one Enter takes, scrolling nothing (B-89\'s class)', async ({ app: page }) => {
+  await newTask(page);
+  await page.keyboard.type('Fix the gutter /');
+  const options = list(page).getByRole('option');
+  await expect(options).toHaveCount(12);
+  // The first option below the list's bottom edge, scrolled to be half cut by it.
+  const cut = await list(page).evaluate((el) => {
+    const bottom = el.getBoundingClientRect().bottom;
+    const o = [...el.querySelectorAll('[role=option]')].find((r) => r.getBoundingClientRect().bottom > bottom)!;
+    const b = o.getBoundingClientRect();
+    el.scrollTop += b.top + b.height / 2 - bottom;
+    return { name: o.textContent!.trim(), y: bottom - 3, x: b.x + 20 };
+  });
+  await expect.poll(() => list(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  const scrolled = () => list(page).evaluate((el) => el.scrollTop);
+  const before = await scrolled();
+  await page.mouse.move(cut!.x, cut!.y - 1);
+  await page.mouse.move(cut!.x, cut!.y);
+  await expect(options.filter({ hasText: cut!.name })).toHaveAttribute('aria-selected', 'true');
+  expect(await scrolled()).toBe(before);
+});
+
 test('[CMD-43] "#" completes existing tags; picking one keeps the entry open', async ({ app: page }) => {
   const input = await newTask(page);
   await page.keyboard.type('Ring the plumber #ca');
