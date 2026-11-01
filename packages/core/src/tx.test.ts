@@ -36,7 +36,7 @@ describe('Tx.readAhead (B-86)', () => {
   const sameCore = (row: Record<string, unknown>) => Object.fromEntries(Object.entries(row).filter(([c]) => c !== 'id' && c !== 'order_key'));
   /**
    * One step on three tasks, with or without their rows read ahead: `a` written before the read-ahead, `b` after it,
-   * `c` read ahead and left alone, `gone` read ahead though nothing stored it, then written by an upsert.
+   * `c` read ahead and left alone, `gone` a setting read ahead though nothing stored it, then written by an upsert.
    */
   async function step(readAhead: boolean) {
     const t = createTestCore();
@@ -45,12 +45,13 @@ describe('Tx.readAhead (B-86)', () => {
     const queries = vi.spyOn(t.storage, 'query');
     const set = await inTx(t.ctx, async (tx) => {
       await tx.update('task', a as string, { title: 'A1' });
-      if (readAhead) await readAheadTx(tx, t.ctx, 'task', [a as string, b as string, c as string, gone]);
+      if (readAhead) await readAheadTx(tx, t.ctx, 'task', [a as string, b as string, c as string]);
+      if (readAhead) await readAheadTx(tx, t.ctx, 'setting', [gone]); // no row: remembered as absent, as Rename a tag's new tag rows
       const before = queries.mock.calls.length;
       await tx.update('task', a as string, { notes: 'A2' });
       await tx.update('task', b as string, { title: 'B', notes: 'kept' }); // the title as it is: only the notes change
       await tx.upsert('setting', gone, { key: 'week_start', value: '7' });
-      if (readAhead) expect(queries.mock.calls.length - before, 'the writes after the read-ahead read nothing of task').toBe(1); // the setting's own capture
+      if (readAhead) expect(queries.mock.calls.length - before, 'the writes after the read-ahead read nothing').toBe(0);
     });
     queries.mockRestore();
     await revert(t.ctx, set);
