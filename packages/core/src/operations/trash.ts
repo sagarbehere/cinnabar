@@ -3,7 +3,7 @@
 import type { CoreContext } from '../context';
 import { purged, revived, taskIs } from '../lifecycle';
 import { taskPositionKey } from '../ordering';
-import { readAheadTx } from '../query';
+import { readAheadTx } from '../chunks';
 import { liveTaskOrNull, trashedBranch } from '../tasks';
 import type { Tx } from '../tx';
 

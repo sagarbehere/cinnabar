@@ -1,3 +1,4 @@
+import { readAheadTx } from './chunks';
 import { propertyByKey } from './query';
 import { describe, expect, it, vi } from 'vitest';
 import { changeOption } from './operations/tasks';
@@ -27,6 +28,49 @@ describe('Tx.upsertKnown (ADR 063)', () => {
     await revert(t.ctx, set);
     expect((await storedRows(t, 'setting', { id: kept }))[0]).toMatchObject({ value: '1', isDeleted: 0 });
     expect((await storedRows(t, 'setting', { id: added }))[0]).toMatchObject({ isDeleted: 1 });
+  });
+});
+
+describe('Tx.readAhead (B-86)', () => {
+  /** A row's originals without what differs between two test cores (each makes its own ids and keys). */
+  const sameCore = (row: Record<string, unknown>) => Object.fromEntries(Object.entries(row).filter(([c]) => c !== 'id' && c !== 'order_key'));
+  /**
+   * One step on three tasks, with or without their rows read ahead: `a` written before the read-ahead, `b` after it,
+   * `c` read ahead and left alone, `gone` read ahead though nothing stored it, then written by an upsert.
+   */
+  async function step(readAhead: boolean) {
+    const t = createTestCore();
+    const [a, b, c] = [await t.task({ title: 'A' }), await t.task({ title: 'B' }), await t.task({ title: 'C' })];
+    const gone = t.storage.idFromString('tx read ahead, never stored');
+    const queries = vi.spyOn(t.storage, 'query');
+    const set = await inTx(t.ctx, async (tx) => {
+      await tx.update('task', a as string, { title: 'A1' });
+      if (readAhead) await readAheadTx(tx, t.ctx, 'task', [a as string, b as string, c as string, gone]);
+      const before = queries.mock.calls.length;
+      await tx.update('task', a as string, { notes: 'A2' });
+      await tx.update('task', b as string, { title: 'B', notes: 'kept' }); // the title as it is: only the notes change
+      await tx.upsert('setting', gone, { key: 'week_start', value: '7' });
+      if (readAhead) expect(queries.mock.calls.length - before, 'the writes after the read-ahead read nothing of task').toBe(1); // the setting's own capture
+    });
+    queries.mockRestore();
+    await revert(t.ctx, set);
+    const after = (await storedRows(t, 'task', {})).map((r) => `${String(r.title)}:${String(r.notes ?? '')}`).sort();
+    return { forward: set.forward.map((op) => [op.type, op.table, op.values]), rows: set.rows.map((r) => [r.table, r.created, sameCore(r.original), r.after]), reverted: after };
+  }
+
+  it('[CMD-16] the same change set, undo and refusals as each row read alone: a row touched earlier keeps its first originals, one read ahead but unwritten is no part of the step', async () => {
+    const [plain, ahead] = [await step(false), await step(true)];
+    expect(ahead).toEqual(plain);
+    expect(ahead.forward.map(([type, table]) => `${String(type)} ${String(table)}`)).toEqual(['update task', 'update task', 'update task', 'upsert setting']);
+  });
+
+  it('[CMD-16] an id read ahead with no row is refused by update, as when it is read alone', async () => {
+    const t = createTestCore();
+    const nowhere = t.storage.idFromString('tx read ahead nowhere');
+    await expect(inTx(t.ctx, async (tx) => {
+      await readAheadTx(tx, t.ctx, 'task', [nowhere]);
+      await tx.update('task', nowhere, { title: 'Ghost' });
+    })).rejects.toThrow('That doesn’t exist.');
   });
 });
 

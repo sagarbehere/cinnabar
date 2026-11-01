@@ -191,11 +191,13 @@ export class Tx {
   }
 
   /**
-   * B-86: rows the caller has read in one go (`readAheadTx`), remembered as `update` would read each: a write over a
-   * branch or a list then reads it in a query per `IN_CHUNK`, not one per row. A row already touched keeps its originals.
+   * B-86: the rows of `ids` the caller has read in one go (`readAheadTx`; an id with no row, none), remembered as
+   * `update` or `upsert` would read each: a write over a branch or a list then reads it in a query per `IN_CHUNK`, not
+   * one per row. A row already touched keeps its originals (`remember`).
    */
-  readAhead(table: TableName, rows: readonly Row[]): void {
-    for (const row of rows) if (!this.originals.has(`${table}:${String(row.id)}`)) this.remember(table, String(row.id), row, []);
+  readAhead(table: TableName, ids: readonly string[], rows: readonly Row[]): void {
+    const byId = new Map(rows.map((r) => [String(r.id), r]));
+    for (const id of ids) this.remember(table, id, byId.get(id), []);
   }
 
   private async capture(table: TableName, id: string, columns: string[]) {

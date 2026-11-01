@@ -3,9 +3,9 @@ import {
   asPropId, asPropKey, compileFilter, hasRawSql, isRecord, type PropId, findField, FLAG_FIELDS, INHERITABLE_FIELDS, type InheritableField, keyProblem, MATCH_ALL, ownColumn, parentColumn, quoteIdent, rankColumn, STAMPED_FIELDS, tasksViewColumns, TEXT_STORED_FIELDS,
   type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type Status, type TaskRow, type TextStoredField, type FlagField, type StampedField,
 } from '@cinnabar/filter';
-import type { Row, SqlValue, TableName } from '@cinnabar/storage/adapter';
+import type { Row, SqlValue } from '@cinnabar/storage/adapter';
+import { inChunks } from './chunks';
 import { CoreError, type CoreContext } from './context';
-import type { Tx } from './tx';
 import { inheritedUnderOf } from './inherited-under';
 import { parsedJson, unreadableText } from './json';
 import { lifecycleOf, notDeleted, taskIs } from './lifecycle';
@@ -292,33 +292,7 @@ export interface TaskQuery {
   ids?: readonly string[];
 }
 
-/**
- * How many ids one `IN (…)` read takes at most: an import's whole file, an undo's rows. A size chosen for
- * imports (ADR 063), not a limit measured in Evolu's SQLite (whose own bound on variables is far higher).
- */
-const IN_CHUNK = 500;
 
-/** `read` over `ids`, `IN_CHUNK` at a time, the results joined: every `IN (…)` read of a list that can be long (R-61). */
-export async function inChunks<T>(ids: readonly string[], read: (chunk: readonly string[], marks: string) => Promise<T[]>): Promise<T[]> {
-  const out: T[] = [];
-  for (let i = 0; i < ids.length; i += IN_CHUNK) {
-    const chunk = ids.slice(i, i + IN_CHUNK);
-    out.push(...(await read(chunk, chunk.map(() => '?').join(', '))));
-  }
-  return out;
-}
-
-/** The stored rows of `table` with these ids, deleted ones included: an import's and undo's read. */
-export const rowsWithIds = (ctx: CoreContext, table: TableName, ids: readonly string[]): Promise<Row[]> =>
-  inChunks(ids, (chunk, marks) => ctx.storage.query({ sql: `SELECT * FROM ${table} WHERE id IN (${marks})`, params: chunk }));
-
-/**
- * B-86: before a step writes each of `ids` (a branch deleted, restored or purged, the Trash emptied, a repair over a
- * list), their rows read in one query per `IN_CHUNK` and handed to the step, which then reads none of them alone.
- */
-export async function readAheadTx(tx: Tx, ctx: CoreContext, table: TableName, ids: readonly string[]): Promise<void> {
-  tx.readAhead(table, await rowsWithIds(ctx, table, ids));
-}
 
 /** ` AND id IN (…)` for a query restricted to these ids (none: no restriction; an empty list: nothing). */
 const idsIn = (ids: readonly string[] | undefined): string => (ids ? ` AND id IN (${ids.map(() => '?').join(', ') || 'NULL'})` : '');

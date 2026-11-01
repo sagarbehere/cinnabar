@@ -2,7 +2,7 @@
 // older version could write (ADR 113): every reader already reads it as `open` (`status.ts`).
 import type { CoreContext } from '../context';
 import { plural } from '../plural';
-import { readAheadTx } from '../query';
+import { readAheadTx } from '../chunks';
 import { strayStatus } from '../status';
 import { inTx } from '../tx';
 

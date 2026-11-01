@@ -4,7 +4,8 @@ import type { SqlValue } from '@cinnabar/storage/adapter';
 import type { CoreContext } from '../context';
 import { taskIs, trashed } from '../lifecycle';
 import { plural } from '../plural';
-import { descendantIds, readAheadTx, storedTitle } from '../query';
+import { readAheadTx } from '../chunks';
+import { descendantIds, storedTitle } from '../query';
 import { inTx } from '../tx';
 
 export interface OrphanRepair {

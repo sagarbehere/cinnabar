@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { exportData } from './export';
 import { loadSchema, queryTasks } from './query';
 import { siblingsOf } from './ordering';
-import { addTagTx, deleteTaskTx, listTrash } from './tasks';
+import { addTagTx, deleteTaskTx, listTrash, setPropertyTx } from './tasks';
+import { deleteTag, renameTag } from './operations/tags';
+import { deleteProperty } from './operations/properties';
 import { emptyTrash, purgeTask, restoreTask } from './operations/trash';
 import { addMockProperties, countQueries, createTestCore, storedRows, type TestCore, writtenElsewhere } from './testing';
 import { propertyUsage } from './properties';
@@ -144,12 +146,17 @@ describe('the lifecycle set (ADR 082)', () => {
   });
 });
 
-describe('B-86: a branch or the Trash written in a fixed number of queries, whatever its size (ADR 186)', () => {
-  /** The queries `op` makes on a test core holding a task with `n` subtasks. */
+describe('B-86: a branch, the Trash, a tag’s or a property’s tasks written with their rows read together, not a query per task (ADR 186)', () => {
+  /** The queries `op` makes on a test core holding a task with `n` subtasks, each tagged #errand with an estimate. */
   async function queriesFor(n: number, op: (t: TestCore, root: string) => Promise<unknown>) {
     const t = createTestCore();
+    await addMockProperties(t);
+    const s = await t.schema();
     const root = await t.task({ title: 'Plan trip' });
-    for (let i = 0; i < n; i++) await t.task({ title: `Step ${i}`, parentId: root });
+    for (let i = 0; i < n; i++) {
+      const sub = await t.task({ title: `Step ${i}`, parentId: root });
+      await inTx(t.ctx, async (tx) => { await addTagTx(tx, t.ctx, sub, 'errand'); await setPropertyTx(tx, t.ctx, s, sub, 'estimate', 30); });
+    }
     return countQueries(t, () => op(t, root));
   }
   const trashedFirst = async (t: TestCore, root: string) => { await del(t, root); };
@@ -158,10 +165,13 @@ describe('B-86: a branch or the Trash written in a fixed number of queries, what
     ['[TREE-16] Restore', async (t, root) => { await trashedFirst(t, root); return inTx(t.ctx, (tx) => restoreTask(tx, t.ctx, { id: root })); }],
     ['[TREE-17] Delete forever', async (t, root) => { await trashedFirst(t, root); return inTx(t.ctx, (tx) => purgeTask(tx, t.ctx, { id: root })); }],
     ['[TREE-17] Empty trash', async (t, root) => { await trashedFirst(t, root); return inTx(t.ctx, (tx) => emptyTrash(tx, t.ctx)); }],
+    ['[UI-65] Delete a tag', (t) => inTx(t.ctx, (tx) => deleteTag(tx, t.ctx, { tag: 'errand' }))],
+    ['[UI-65] Rename a tag', (t) => inTx(t.ctx, async (tx) => void (await renameTag(tx, t.ctx, { from: 'errand', to: 'chore' })))],
+    ['[PROP-12] Delete a property', async (t) => { const s = await t.schema(); return inTx(t.ctx, (tx) => deleteProperty(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id })); }],
   ];
   for (const [name, op] of cases) {
-    it(`${name}: 3 subtasks or 300, the same queries (each task's row was read alone: 117 to 405 at 10,000 tasks)`, async () => {
-      expect(await queriesFor(300, op)).toBe(await queriesFor(3, op));
+    it(`${name}: 3 tasks or 200, the same queries (each row was read alone: 117 to 405 queries at 10,000 tasks)`, async () => {
+      expect(await queriesFor(200, op)).toBe(await queriesFor(3, op)); // within one IN_CHUNK (500) of rows read
     });
   }
 });

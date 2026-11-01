@@ -12,6 +12,7 @@ import { plural } from '../plural';
 import { taskPropId } from '../ids';
 import { convertValue, isSafeTypeChange, optionUsers, viewsTakingKey } from '../properties';
 import { storedValues } from '../stored-values';
+import { readAheadTx } from '../chunks';
 import { findPropertyByKey, propertyById, type PropertyDef, type Schema, type SelectOptionDef } from '../query';
 import { clearOptionRows, deleteOptionRows, writeOptionRows } from '../task-options';
 import { nextPropertyOrder } from '../tasks';
@@ -213,6 +214,7 @@ export async function writeInForm(
 export async function deleteProperty(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: PropId }): Promise<void> {
   const p = propertyById(schema, input.id);
   const rows = await ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM task_prop WHERE property_id = ? AND ${notDeleted()}`, params: [p.id] });
+  await readAheadTx(tx, ctx, 'task_prop', rows.map((r) => r.id)); // B-86
   for (const r of rows) await tx.update('task_prop', r.id, deleted('task_prop'));
   await deleteOptionRows(tx, ctx, p.id); // [DATA-40]
   await tx.update('property_def', p.id, deleted('property_def'));

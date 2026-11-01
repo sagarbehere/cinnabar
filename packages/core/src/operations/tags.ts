@@ -2,6 +2,8 @@
 // every task that has it. Each runs inside the caller's transaction, so a command stays one undo step.
 import type { CoreContext } from '../context';
 import { tagUsage, tasksWithTag } from '../tags';
+import { taskTagId } from '../ids';
+import { readAheadTx } from '../chunks';
 import { addTagTx, normalizeTagOrThrow, removeTagRowTx } from '../tasks';
 import type { Tx } from '../tx';
 
@@ -22,7 +24,9 @@ export async function renameTag(tx: Tx, ctx: CoreContext, input: { from: string;
   if (next === input.from) return { renamed: true };
   const into = (await tagUsage(ctx)).find((u) => u.tag === next);
   if (into && input.merge !== true) return { needsConfirmation: { into: next, tasks: into.tasks } };
-  for (const id of await tasksWithTag(ctx, input.from)) {
+  const ids = await tasksWithTag(ctx, input.from);
+  await readAhead(tx, ctx, ids, [input.from, next]);
+  for (const id of ids) {
     await addTagTx(tx, ctx, id, next); // [DATA-38] checked there; it signs the task
     await removeTagRowTx(tx, ctx, id, input.from);
   }
@@ -31,8 +35,16 @@ export async function renameTag(tx: Tx, ctx: CoreContext, input: { from: string;
 
 /** [UI-65] Removes a tag from every task that has it, those in the Trash included. */
 export async function deleteTag(tx: Tx, ctx: CoreContext, input: { tag: string }): Promise<void> {
-  for (const id of await tasksWithTag(ctx, input.tag)) {
+  const ids = await tasksWithTag(ctx, input.tag);
+  await readAhead(tx, ctx, ids, [input.tag]);
+  for (const id of ids) {
     await removeTagRowTx(tx, ctx, id, input.tag);
     await tx.touch('task', id);
   }
+}
+
+/** B-86: the tasks and their rows for `tags`, read in one go before a step writes each (not two queries a task). */
+async function readAhead(tx: Tx, ctx: CoreContext, ids: readonly string[], tags: readonly string[]): Promise<void> {
+  await readAheadTx(tx, ctx, 'task', ids);
+  await readAheadTx(tx, ctx, 'task_tag', tags.flatMap((tag) => ids.map((id) => taskTagId(ctx, id, tag))));
 }

@@ -3,7 +3,7 @@
 // changed since, on another device, by a repair or by anything else this device has received, is
 // kept as it is. Columns that move together are compared together (`docs/architecture.md` §4 rule 6).
 import type { MutationOp, Row, TableName } from '@cinnabar/storage/adapter';
-import { inChunks, rowsWithIds } from './query';
+import { inChunks, rowsWithIds } from './chunks';
 import type { CoreContext } from './context';
 import { isSigned } from './tables';
 import { removedForGood, revivedCreation, taskIs } from './lifecycle';

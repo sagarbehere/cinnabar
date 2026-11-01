@@ -3,7 +3,7 @@
 import type { CoreContext } from '../context';
 import { lifecycleMixed, settledLifecycle } from '../lifecycle';
 import { plural } from '../plural';
-import { readAheadTx } from '../query';
+import { readAheadTx } from '../chunks';
 import { inTx } from '../tx';
 
 /**

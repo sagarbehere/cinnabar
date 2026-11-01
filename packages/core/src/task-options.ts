@@ -9,6 +9,7 @@ import { taskOptionId, taskPropId } from './ids';
 import { deleted, isLiveRow, notDeleted, revived } from './lifecycle';
 import type { Tx } from './tx';
 import { groupBy } from './group-by';
+import { readAheadTx } from './chunks';
 
 /** One property of one task. */
 interface Slot {
@@ -94,5 +95,6 @@ export async function optionLists(
 /** [PROP-12] Deletes every row of the property's values, as deleting the property does. */
 export async function deleteOptionRows(tx: Tx, ctx: CoreContext, propertyId: PropId): Promise<void> {
   const rows = await ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM task_option WHERE property_id = ? AND ${notDeleted()} ORDER BY id`, params: [propertyId] });
+  await readAheadTx(tx, ctx, 'task_option', rows.map((r) => r.id)); // B-86
   for (const r of rows) await tx.update('task_option', r.id, deleted('task_option'));
 }
