@@ -16,7 +16,8 @@ test.describe('key hints', () => {
     await expect(page.locator('.chevron').first()).toHaveAttribute('title', new RegExp(`^(Collapse \\(${k('ArrowLeft')}\\)|Expand \\(${k('ArrowRight')}\\))$`));
     await expect(page.getByRole('button', { name: 'Quick filter' })).toHaveAttribute('title', `Quick filter (${k('F')})`);
     await expect(page.getByRole('button', { name: 'View options' })).toHaveAttribute('title', 'View options'); // view.edit has no key (Q13)
-    await expect(page.getByRole('button', { name: 'New task' })).toHaveAttribute('title', `New task (${k('Mod+N')})`);
+    await expect(page.getByRole('button', { name: 'New task' })).toHaveCount(2); // [UI-96] the header's and the list's own
+    for (const b of await page.getByRole('button', { name: 'New task' }).all()) await expect(b).toHaveAttribute('title', `New task (${k('Mod+N')})`);
     const views = sidebar(page);
     await expect(views.getByRole('button', { name: 'Help' })).toHaveAttribute('title', 'Help'); // [UI-62] help.open has no key
     await expect(views.getByRole('button', { name: 'Settings' })).toHaveAttribute('title', `Settings (${k('Mod+,')})`);

@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- A new task is always in reach: with a mouse (the Mac app, a desktop browser), *New task* sits in each view's header beside its title; on an iPad, as on the phone, a round + floats at the bottom right of the list. Neither is shown in the Logbook (the phone's + no longer is either). The *+ New task* at the end of the list stays.
 - On the phone, a task added from the + sheet is shown once the sheet closes: the list scrolls to it (even thousands of rows down), selects it and rings it for a moment, so you can see where it went. After *Add another*, it is the last one added.
 - On an iPhone or iPad, the app installed on the Home Screen now asks iOS to keep its data as it opens, so Settings → Data shows *Protected* without pressing *Protect it*.
 - The text size (Settings → General) now changes the icons too, everywhere (the views screen's and the sidebar's, the buttons', the countdown ring), as it does the text. At the default size they look as before.

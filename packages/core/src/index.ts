@@ -109,6 +109,7 @@ export {
   viewNeedsRepair,
   viewProblems,
   builtinSeedOf,
+  offersNewTask,
   seedNewAccount,
 } from './views';
 export { isDropTarget, matchingIds } from './into-view';

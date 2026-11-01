@@ -26,7 +26,9 @@ withDefaults(defineProps<{
   menuOpen?: boolean | undefined;
   /** [UI-85] The phone's selection mode: *Done* in "⋯"'s place (D80). */
   selecting?: boolean | undefined;
-}>(), { tone: undefined, filled: false, selected: undefined, quickOn: false, back: false, menu: undefined, menuOpen: undefined, selecting: false });
+  /** [UI-96] With a mouse, *New task* beside the title (ADR 187). */
+  newTask?: boolean | undefined;
+}>(), { tone: undefined, filled: false, selected: undefined, quickOn: false, back: false, menu: undefined, menuOpen: undefined, selecting: false, newTask: false });
 const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }>();
 // [UI-61] Each button runs the command its tooltip names (ADR 101): View options is view.edit, which has no key (Q13).
 </script>
@@ -44,6 +46,7 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
     </template>
     <!-- When the list is narrow, these wrap onto their own line under the title ([UI-04]). -->
     <template #actions>
+      <CommandButton v-if="newTask" v-slot="{ label }" command="task.new" class="new-task bare-button press-box"><Icon name="plus" :size="15" />{{ label }}</CommandButton>
       <FilterPill :summary="filterSummary" />
       <template v-if="!(back && menu)">
         <CommandButton command="view.quickFilter" icon class="options bare-button press-box" :class="{ on: quickOn }" :aria-pressed="quickOn ? 'true' : 'false'">
@@ -73,6 +76,19 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-control);
+}
+
+.new-task {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--control-h-small);
+  padding: 0 8px;
+  border-radius: var(--radius-control);
+  color: var(--acc);
+  font-size: var(--text-ui);
+  white-space: nowrap;
 }
 
 .options.on {

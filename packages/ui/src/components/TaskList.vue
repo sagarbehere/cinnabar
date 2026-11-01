@@ -347,7 +347,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
 </script>
 
 <template>
-  <div ref="scroller" class="scroller" :class="{ phone }">
+  <div ref="scroller" class="scroller" :class="{ phone, finger }">
     <div ref="rowProbe" class="row-probe" aria-hidden="true" />
     <ContextMenu label="Task actions" :items="menu ?? []" :open="menuOpen" @select="(id) => emit('command', id)" @toggled="(o) => ((menuHeld = o), emit('menu', o))">
     <div
@@ -458,9 +458,10 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
   padding: 4px 36px 24px 22px;
 }
 
-/* [UI-25] On the phone the list ends clear of the floating + (App.vue), so it never covers the last row: the +'s room
-   above what it stands on, less the home indicator's, which #app's padding already keeps (R-280) */
-.scroller.phone {
+/* [UI-25] [UI-96] On the phone and under a finger the list ends clear of the floating + (App.vue), so it never covers the
+   last row: the +'s room above what it stands on, less the home indicator's, which #app's padding already keeps (R-280) */
+.scroller.phone,
+.scroller.finger {
   padding-bottom: calc(var(--fab-room) + var(--screen-bottom) - var(--safe-bottom));
 }
 

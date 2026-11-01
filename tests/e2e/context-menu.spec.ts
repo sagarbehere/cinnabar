@@ -101,7 +101,7 @@ test.describe('right-click menu', () => {
   });
 
   test('[UI-50] right-clicking outside the rows opens nothing, and Esc closes the menu', async ({ app: page }) => {
-    await page.getByRole('button', { name: 'New task' }).click({ button: 'right' });
+    await page.getByRole('button', { name: 'New task' }).last().click({ button: 'right' }); // the list's own, below its rows
     await expect(menu(page)).toHaveCount(0);
     await row(page, 'Send invoice').click({ button: 'right' });
     await expect(menu(page)).toBeVisible();

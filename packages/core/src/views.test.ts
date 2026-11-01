@@ -11,7 +11,7 @@ import { addMockProperties, createTestCore, optionId, readTask, type TestCore, w
 import { dropRuleProblems } from './rule-check';
 import { revert } from './undo-rows';
 import { applyViewToTasksTx, createTaskInViewTx, isDropTarget, type ViewApplyResult } from './into-view';
-import { BUILTIN_VIEWS, seedNewAccount, getView, loadViews, viewNeedsRepair, viewProblems, viewRepairPatch, type View, type ViewInput, type ViewPatch, NEW_VIEW, viewInputOf } from './views';
+import { BUILTIN_VIEWS, seedNewAccount, getView, loadViews, viewNeedsRepair, viewProblems, viewRepairPatch, type View, type ViewInput, type ViewPatch, NEW_VIEW, offersNewTask, viewInputOf } from './views';
 import { builtinViewId } from './ids';
 import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, updateView, viewShapeProblem } from './operations/views';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -420,5 +420,14 @@ describe('an edit of a view writes what it names (ADR 126)', () => {
     const t = createTestCore();
     const id = await runOp(t, createView, { name: 'Plain', filter: { all: [] }, pinned: true });
     await expect(runOp(t, updateView, { id, view: asChanged({ name: ' ' }) })).rejects.toThrow(/needs a name/);
+  });
+});
+
+describe('[UI-96] where New task is offered', () => {
+  it('[UI-96] every view but the Logbook offers it, a saved view too', async () => {
+    const t = createTestCore();
+    const offered = BUILTIN_VIEWS.map((v) => [v.key, offersNewTask(t.ctx, builtinViewId(t.ctx, v.key))]);
+    expect(offered.filter(([, o]) => !o)).toEqual([['logbook', false]]);
+    expect(offersNewTask(t.ctx, 'a-saved-view-id')).toBe(true);
   });
 });

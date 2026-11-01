@@ -37,6 +37,7 @@ defineProps<{ phoneTop?: 'views' | 'main' | 'detail' | null }>();
 }
 
 .main {
+  position: relative; /* [UI-96] an iPad's floating + stands in it */
   flex: 1;
   min-width: 0;
   display: flex;

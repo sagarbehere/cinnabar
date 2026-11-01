@@ -290,3 +290,6 @@ export type SidebarGroupRow = { id: string; name: string; order_key: string } & 
 export async function loadSidebarGroups(ctx: CoreContext): Promise<SidebarGroupRow[]> {
   return ctx.storage.query<SidebarGroupRow>({ sql: `SELECT id, name, order_key FROM sidebar_group WHERE ${notDeleted()} ORDER BY order_key, id`, params: [] });
 }
+
+/** [UI-96] ADR 187 point 3: whether a view offers *New task* by the floating + or the header's button: all but the Logbook. */
+export const offersNewTask = (ctx: CoreContext, viewId: string): boolean => viewId !== builtinViewId(ctx, 'logbook');

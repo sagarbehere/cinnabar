@@ -338,7 +338,7 @@ async function stopDrag(drop: boolean): Promise<void> {
       :title="store.header.value.title"
       :icon="store.header.value.icon"
       :tone="store.header.value.tone"
-      :filled="store.header.value.filled" :back="store.state.phone"
+      :filled="store.header.value.filled" :back="store.state.phone" :new-task="store.header.value.newTask && !store.state.phone && !pointer.finger()"
       :subtitle="store.header.value.subtitle"
       :filter-summary="store.header.value.summary"
       :selected="store.state.selection.length"
@@ -403,8 +403,6 @@ async function stopDrag(drop: boolean): Promise<void> {
       <template #after>
         <!-- the desktop's; the phone has its floating + (review F3 of 6f2a6ff) -->
         <CommandButton v-if="!store.state.phone" v-slot="{ label }" command="task.new" class="new-task"><Icon name="plus" :size="16" />{{ label }}</CommandButton>
-        <!-- [UI-25] [UI-24] the phone's floating +: the quick-add sheet -->
-        <FloatingAdd v-if="store.state.phone && !store.state.selecting" />
         <!-- [UI-85] the selection mode's bar, in its place -->
         <SelectionBar
           v-if="store.state.selecting" :text="selectedTasksText(store.state.selection.length)" :items="store.selectionBar.value" :none="store.state.selection.length === 0"
@@ -414,6 +412,8 @@ async function stopDrag(drop: boolean): Promise<void> {
         <JoinHint v-if="!store.state.sync.holdsTasks && !store.state.sync.relay" />
       </template>
     </TaskList>
+    <!-- [UI-96] [UI-25] the floating + under a finger, at every size (on the phone the quick-add sheet) -->
+    <FloatingAdd v-if="(store.state.phone || pointer.finger()) && !store.state.selecting && store.header.value?.newTask" :in-column="!store.state.phone" />
     </template>
 
     <template #detail>
