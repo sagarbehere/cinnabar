@@ -4,13 +4,26 @@ import { createTodayTick, SYNC_CHECK_MS, TODAY_CHECK_MS, UPDATE_CHECK_MS, whileS
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { dayOf, deviceClock } from '@cinnabar/core';
 
+/** A page the test shows and hides (`ShownLife`), shown to start with. */
+function shownPage(shown = true) {
+  const listeners = { shown: [] as (() => void)[], hidden: [] as (() => void)[] };
+  return {
+    shown: () => shown,
+    onShown: (l: () => void) => void listeners.shown.push(l),
+    onHidden: (l: () => void) => void listeners.hidden.push(l),
+    show: () => ((shown = true), listeners.shown.forEach((l) => l())),
+    hide: () => ((shown = false), listeners.hidden.forEach((l) => l())),
+  };
+}
+
 describe('the today tick (ADR 073)', () => {
   function setup() {
     const timers = fakeTimers();
     let today = FIXTURE_TODAY;
     const seen: string[] = [];
-    const tick = createTodayTick({ timers, day: () => today, changed: (t) => seen.push(t) });
-    return { timers, tick, seen, setToday: (t: string) => (today = t) };
+    const life = shownPage();
+    const tick = createTodayTick({ timers, life, day: () => today, changed: (t) => seen.push(t) });
+    return { timers, tick, seen, life, setToday: (t: string) => (today = t) };
   }
 
   it('[DATA-03] a new day is noticed within a minute, once', () => {
@@ -26,10 +39,13 @@ describe('the today tick (ADR 073)', () => {
     expect(seen).toEqual(['2026-09-28']); // not again every minute
   });
 
-  it('[DATA-03] showing the window again checks at once; stopping stops the checks', () => {
-    const { timers, tick, seen, setToday } = setup();
+  it('[DATA-03] showing the window again checks at once, and none run while it is hidden; stopping stops the checks', () => {
+    const { timers, tick, seen, life, setToday } = setup();
+    life.hide();
     setToday('2026-09-28');
-    tick.check();
+    timers.advance(10 * TODAY_CHECK_MS);
+    expect(seen).toEqual([]);
+    life.show();
     expect(seen).toEqual(['2026-09-28']);
     tick.stop();
     setToday('2026-09-29');
@@ -42,7 +58,7 @@ describe('the today tick (ADR 073)', () => {
     let zone = 'Europe/Berlin';
     const clock = deviceClock(() => zone, () => `${FIXTURE_TODAY}T10:00:00.000Z`);
     const seen: string[] = [];
-    createTodayTick({ timers, day: () => dayOf(clock), changed: (d) => seen.push(d) });
+    createTodayTick({ timers, life: shownPage(), day: () => dayOf(clock), changed: (d) => seen.push(d) });
     zone = 'Europe/Paris';
     timers.advance(TODAY_CHECK_MS);
     expect(seen).toEqual([`${FIXTURE_TODAY} Europe/Paris`]);
@@ -54,16 +70,15 @@ describe('a job run while the page is shown (R-306)', () => {
   function page(onShown: 'always' | 'ifDue', everyMs: number, shown = true) {
     const timers = fakeTimers();
     let now = 0;
-    const listeners = { shown: [] as (() => void)[], hidden: [] as (() => void)[] };
     const runs: number[] = [];
-    const life = { shown: () => shown, onShown: (l: () => void) => void listeners.shown.push(l), onHidden: (l: () => void) => void listeners.hidden.push(l) };
+    const life = shownPage(shown);
     const base = { timers, life, everyMs, run: () => void runs.push(now) };
     const job = onShown === 'always' ? whileShown({ ...base, onShown }) : whileShown({ ...base, onShown, now: () => now });
     return {
       job, runs,
       advance: (ms: number) => ((now += ms), timers.advance(ms)),
-      show: () => ((shown = true), listeners.shown.forEach((l) => l())),
-      hide: () => ((shown = false), listeners.hidden.forEach((l) => l())),
+      show: life.show,
+      hide: life.hide,
     };
   }
 

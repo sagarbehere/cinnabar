@@ -130,6 +130,8 @@ export interface LocalState {
   /**
    * ADR 167, R-304: runs `job` while no other window on the device runs one on this state (a Web Lock in a browser):
    * a read, change and write of a kept value, so two windows' changes never overwrite each other (core's `updateLocal`).
+   * It can't be entered twice: a job that asks for it again (a `writeLocal` inside it) waits for itself, and every
+   * window's kept writes with it, until the page goes.
    */
   oneAtATime: <T>(job: () => Promise<T>) => Promise<T>;
 }

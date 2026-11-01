@@ -97,30 +97,6 @@ export const UPDATE_CHECK_MS = 15 * 60_000;
 /** [DATA-03] How often the app asks the clock whether today has changed (ADR 073). */
 export const TODAY_CHECK_MS = 60_000;
 
-/**
- * [DATA-03] ADR 073: today advances on its own. `check()` asks for the day (core's `dayOf`: the date and the
- * zone, decision 10), every `TODAY_CHECK_MS` and whenever the app calls it (the window shown again); `changed`
- * runs only when it differs from the last one seen, so a refresh happens once a day, not once a minute.
- */
-export function createTodayTick(o: { timers: Timers; day: () => string; changed: (day: string) => void }) {
-  let last = o.day();
-  let handle: unknown;
-  const check = () => {
-    const day = o.day();
-    if (day === last) return;
-    last = day;
-    o.changed(day);
-  };
-  const schedule = () => {
-    handle = o.timers.set(() => {
-      check();
-      schedule();
-    }, TODAY_CHECK_MS);
-  };
-  schedule();
-  return { check, stop: () => o.timers.clear(handle) };
-}
-
 /** What a job run while the page is shown reads of it (the app's `PageLife`): whether it is shown, and when that changes. */
 export interface ShownLife {
   shown: () => boolean;
@@ -164,6 +140,23 @@ export function whileShown(o: { timers: Timers; life: ShownLife; everyMs: number
   o.life.onHidden(clear);
   wait(o.everyMs);
   return { runNow, stop: () => ((stopped = true), clear()) };
+}
+
+/**
+ * [DATA-03] ADR 073: today advances on its own. `check()` asks for the day (core's `dayOf`: the date and the zone,
+ * decision 10), every `TODAY_CHECK_MS` while the page is shown and as it is shown again (`whileShown`, R-306);
+ * `changed` runs only when it differs from the last one seen, so a refresh happens once a day, not once a minute.
+ */
+export function createTodayTick(o: { timers: Timers; life: ShownLife; day: () => string; changed: (day: string) => void }) {
+  let last = o.day();
+  const check = () => {
+    const day = o.day();
+    if (day === last) return;
+    last = day;
+    o.changed(day);
+  };
+  const ticks = whileShown({ timers: o.timers, life: o.life, everyMs: TODAY_CHECK_MS, run: check, onShown: 'always' });
+  return { check, stop: ticks.stop };
 }
 
 /** [CMD-53] ADR 176 (D57): how long an erase waits for every window to let go of the old database (Evolu's own wait for a held one). */

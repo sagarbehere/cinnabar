@@ -44,6 +44,32 @@ describe('this device’s relay ([SYNC-19], ADR 137 decision 2)', () => {
     expect(await readSync(local)).toEqual({ relay: 'wss://other.example.com', paused: false });
   });
 
+  it('[UI-78] [SYNC-19] a pause in one window as another sets a relay: the relay set stays, the old one never comes back (R-304, review F2 of 90bea0e)', async () => {
+    const inner = createMemoryLocalState({ sync: { relay: 'wss://old.example.com', paused: false } });
+    let reads = 0;
+    let read = () => undefined as void;
+    const hasRead = new Promise<void>((resolve) => (read = resolve));
+    let go = () => undefined as void;
+    const going = new Promise<void>((resolve) => (go = resolve));
+    const local = {
+      ...inner,
+      get: async (key: string) => {
+        const value = await inner.get(key);
+        if (key === 'sync' && ++reads === 2) { // the pause's last read (`updateLocal`'s, then `readSync`'s), before its write
+          read();
+          await going;
+        }
+        return value;
+      },
+    };
+    const pausing = setSyncPaused(local, true);
+    await hasRead;
+    const relaying = setRelay(local, 'wss://new.example.com'); // another window, while the pause holds what it read
+    go();
+    await Promise.all([pausing, relaying]);
+    expect(await readSync(local)).toEqual({ relay: 'wss://new.example.com', paused: false }); // it waited for the pause, then wrote
+  });
+
   it('[UI-78] connects through the relay only while one is set and sync isn’t paused (ADR 167 decision 2)', () => {
     expect(connectionFor(null)).toBeNull();
     expect(connectionFor({ relay: 'wss://sync.example.com', paused: true })).toBeNull();

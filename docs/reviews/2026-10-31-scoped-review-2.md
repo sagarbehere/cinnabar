@@ -79,7 +79,7 @@ ADR 175's "Where this lives" still names the store's `hidden()`/`shown()` and `d
   - Today's check is a third form of the same "on shown and on a timer": `apps/app/src/today.ts:8-11` with `createTodayTick`.
 - **Canonical:** one scheduler in `packages/ui/src/logic/timing.ts`, beside `createTodayTick`: `whileShown({ timers, life, everyMs, run, onShown: 'always' | 'ifDue' })`. It stops while hidden, which ADR 185 needs and which costs the update check nothing. The update check and the sync check both use it. The sync check's own tests become the scheduler's.
 - **Guard:** the scheduler's tests (hidden, shown, due, restart). Then a second hand-rolled interval shows up in review as a `timers.set` that reschedules itself outside `timing.ts`.
-- **Status:** done (`whileShown` in `timing.ts`: the update check (`'ifDue'`) and the sync check (`'always'`) on it; `update-check.ts` gone; its tests and the sync check's timing tests are the scheduler's)
+- **Status:** done (`whileShown` in `timing.ts`: the update check (`'ifDue'`) and the sync check (`'always'`) on it; `update-check.ts` gone; its tests and the sync check's timing tests are the scheduler's; today's tick on it too, review F4 of 90bea0e)
 
 #### R-307 "Is this task drawn in the list" is written three times, the third added for [UI-90]'s restore; `reopenEntry` asks `state.rows` for the same thing
 - **Severity:** minor (priority 1).

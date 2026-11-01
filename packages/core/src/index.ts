@@ -63,7 +63,7 @@ export { DEVICE_LABEL, deviceLabel, isIos, isIosSafari, keyPlatform, platformNam
 export { connectionFor, readSync, relayProblem, setRelay, setSyncPaused } from './relay';
 export { carryDeviceState, COLLAPSED, LAST_VIEW, setCollapsed } from './local-state';
 export { keepTyping, takeKeptTyping, type KeptTyping } from './typing';
-export { readLocal, writeLocal, type LocalValue } from './local-value';
+export { readLocal, updateLocal, writeLocal, type LocalValue } from './local-value';
 export { UPDATE_READY, type UpdateState } from './updates';
 export { askToKeepOnOpen, KEEP_TITLE, keepWords, takeAskToKeep, type KeepState, type KeepWords } from './keeping';
 export { ERASE_BOX, ERASE_HELD, eraseOffersExport, eraseQuestion } from './erasing';

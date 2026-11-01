@@ -23,9 +23,9 @@ The owner's Mac app, opened on Oct 22, stopped syncing for three days under a gr
 ## Where this lives
 
 - `packages/storage/src/evolu/open.ts` (`checkSync`); `packages/storage/src/evolu/sync-status.ts` (`syncedAt`).
-- `apps/app/src/sync-check.ts` (when to check), started in `apps/app/src/App.vue`; `SYNC_CHECK_MS` in `packages/ui/src/logic/timing.ts`; the browser's online event through `apps/app/src/page-life.ts`.
+- `apps/app/src/sync-check.ts` (when to check, on `whileShown`, R-306), started in `apps/app/src/App.vue`; `SYNC_CHECK_MS` and `whileShown` in `packages/ui/src/logic/timing.ts`; the browser's online event through `apps/app/src/page-life.ts`.
 - Spec: [SYNC-24] (the check), [UI-76] (the times).
-- Tests: `sync-check.test.ts` (when), `sync-status.test.ts` (the time); `tests/chaos/browsers.spec.ts` (by hand, a real relay): a connection whose relay stops answering leaves *Synced* within Evolu's 90 seconds after a check, and syncs again once it answers.
+- Tests: `timing.test.ts` (when: `whileShown`), `sync-check.test.ts` (the wiring), `sync-status.test.ts` (the time); `tests/chaos/browsers.spec.ts` (by hand, a real relay): a connection whose relay stops answering leaves *Synced* within Evolu's 90 seconds after a check, and syncs again once it answers.
 
 ## Sync impact
 
