@@ -10,7 +10,7 @@ const LINGER = lingerMs(700);
 
 const open = (page: Page) => openApp(page, { linger: LINGER });
 /**
- * A countdown long enough for the checks made while it runs (where the task goes, `leaving`, the toast, the ring): at
+ * A countdown long enough for the checks made while it runs (where a task goes, `leaving`, the toast, the ring): at
  * 0.7 s they could outlast it on a loaded machine and find the row gone (FLAKY in the full run of 68d289b).
  */
 const WATCHED = lingerMs(3000);
@@ -18,7 +18,7 @@ const newTask = (page: Page, title: string) => enterTasks(page, [title], 'n');
 
 test.describe('Inbox and leaving a view', () => {
   test('[DATA-28] [CMD-19] a task and the subtasks added to it in the Inbox stay there, nested', async ({ page }) => {
-    await open(page);
+    await openApp(page, { linger: WATCHED });
     await page.keyboard.press(`${mod}+1`);
     await expect(screenTitle(page)).toHaveText('Inbox');
     await expect(row(page, 'Buy printer paper')).toBeVisible(); // flagged in the fixture ([DATA-28])
@@ -41,7 +41,7 @@ test.describe('Inbox and leaving a view', () => {
     // [UI-46] The branch stays for its countdown, marked with where it goes, then leaves together.
     await expect(row(page, 'Plan the trip')).toContainText('→ Anytime');
     await expect(row(page, 'Book flights')).toContainText('→ Anytime');
-    await expect(row(page, 'Plan the trip')).toHaveCount(0, { timeout: pastCountdown(LINGER) });
+    await expect(row(page, 'Plan the trip')).toHaveCount(0, { timeout: pastCountdown(WATCHED) });
     await expect(row(page, 'Book flights')).toHaveCount(0); // it followed its parent
     await page.keyboard.press(`${mod}+4`);
     await expect(row(page, 'Book flights')).toBeVisible();
