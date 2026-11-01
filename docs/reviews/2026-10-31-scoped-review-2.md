@@ -44,7 +44,7 @@ ADR 175's "Where this lives" still names the store's `hidden()`/`shown()` and `d
 - **Steps:** add the token, and point the four rules at it. Have `EntryField` read `useShownPadding()`. Narrow or drop `shownBox`. Update the owners row.
 - **Spec/ADR:** none. Placing the list below the top inset is what [UI-88] already asks of a sheet.
 - **Guard:** a test in `keyboard-inset.test.ts`: with a top inset, `listPlacement` over the shown area never puts the list's top above it. In `design.test.ts`, the sheet, the dialog and `.shown-area` read the tokens, and no rule writes `var(--shown-top) + var(--safe-top)` itself.
-- **Status:** open
+- **Status:** done (f418c92: `--shown-top-edge` and `--shown-h` read by the sheet, the iPad's dialog and `.shown-area`; the completion list placed in `shownFrom(useShownPadding())`; `shownBox` narrowed to `shownTop`)
 
 #### R-304 LocalState read-change-writes shared by the windows: TYPING's run under a Web Lock (D84); `takeAskToKeep`, `setCollapsed` and `setSyncPaused` don't, and the lock is named for one value
 - **Severity:** minor (lesson 1: 5d80b88's sweep covered the callers of `keepTyping`, not the class "read, change and write a LocalState value two windows share" (ADR 167)).
