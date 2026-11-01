@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { mod } from './support/keys';
-import { screenTitle, viewEditor } from './support/landmarks';
+import { screenTitle, viewEditor, editViewByMenu } from './support/landmarks';
 import { atDefaultSize } from './support/text-size';
 
 // Today grouped by do date (today Sun 27 Sep): "Send invoice" on Thu 24 and "Pay property tax" on
@@ -11,7 +11,7 @@ const rowsNamed = (page: Page, title: string) => page.getByRole('treeitem').filt
 async function todayByDoDate(page: Page) {
   await page.keyboard.press(`${mod}+2`);
   await expect(screenTitle(page)).toHaveText('Today');
-  await page.getByRole('button', { name: 'View options' }).click();
+  await editViewByMenu(page);
   const editor = viewEditor(page);
   await editor.getByRole('combobox', { name: 'Group by' }).selectOption('do_date');
   await editor.getByRole('button', { name: 'Save view' }).click();
@@ -46,7 +46,7 @@ test.describe('hierarchy in date-grouped views', () => {
 
   test('[FILT-15] a flat view shows no parents, only a "↳" hint naming the parent', async ({ app: page }) => {
     await todayByDoDate(page);
-    await page.getByRole('button', { name: 'View options' }).click();
+    await editViewByMenu(page);
     const editor = viewEditor(page);
     await editor.getByRole('combobox', { name: 'Hierarchy' }).selectOption({ label: 'Flat list' });
     await editor.getByRole('button', { name: 'Save view' }).click();

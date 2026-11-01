@@ -149,7 +149,7 @@ export async function createAppStore(o: AppOptions) {
   const { keyFor, selectNow, openTaskNow, select, openRow, onRowContext, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, rowsOf, detailTask, selectedRows, allSelectedDone } = createSelection({
     state, navigable, post, localState: o.localState, loadOutline, stopCountdowns, painted: o.painted,
   });
-  const { setExpanded, foldActions } = createFolding({ state, localState: o.localState, listRows, selectNow }); // [CMD-55] (`state/folding.ts`)
+  const { setExpanded, foldActions } = createFolding({ state, localState: o.localState, listRows }); // [CMD-55] (`state/folding.ts`)
   // [UI-51] [CMD-50] (`state/panes.ts`)
   const { pane, paneShown, actions: paneActions } = createPanes({ state, schema, clock: o.clock, detailTask, selectedRows, allSelectedDone });
 

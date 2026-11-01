@@ -88,14 +88,15 @@ export function createMenus(d: MenuDeps) {
   });
 
   /**
-   * [UI-24] D79: a view's screen's "⋯" on the phone: Edit view…, Quick filter (the desktop header's two buttons), Undo and
-   * Redo, then the view's other commands as the sidebar's menu has them, each where the registry offers it for the open view
-   * (Undo and Redo follow the history: `undo-history.ts`).
+   * [UI-24] D79, [UI-04] ADR 188: a view's "⋯", the same on every device: Edit view…, Quick filter, Select; Collapse all and
+   * Expand all; Undo and Redo; then the view's other commands as the sidebar's menu has them, each where the registry offers
+   * it for the open view (Undo and Redo follow the history: `undo-history.ts`).
    */
   const viewScreenMenu = computed(() => {
     const ids = d.viewCommands();
     const items = (shown: readonly BareCommandId[]) => shown.map((id) => menuItem(id));
-    return after(after(items(offeredOf(ids, ['view.edit', 'view.quickFilter', 'selection.start'])), items(offeredOf(ids, ['edit.undo', 'edit.redo']))), viewChanges(ids));
+    const first = after(items(offeredOf(ids, ['view.edit', 'view.quickFilter', 'selection.start'])), items(offeredOf(ids, ['view.collapseAll', 'view.expandAll'])));
+    return after(after(first, items(offeredOf(ids, ['edit.undo', 'edit.redo']))), viewChanges(ids));
   });
 
   /** [UI-85] The selection mode's bar (`SELECTION_BAR`). */

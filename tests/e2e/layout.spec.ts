@@ -46,7 +46,7 @@ test.describe('layout', () => {
     // The pill only shows the filter (ADR 030): not a button.
     await expect(page.getByTitle('Filter: open · (do ≤ today | due ≤ today | deadline ≤ today) · by top-level task')).toBeVisible();
     await expect(page.getByRole('button', { name: /^open ·/ })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'View options' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'View actions' })).toBeVisible(); // [UI-04] ADR 188: the view's menu
   });
 
   test('[VIEW-04] every view shows its filter', async ({ app: page }) => {

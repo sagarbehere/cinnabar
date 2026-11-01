@@ -4,13 +4,13 @@ import { syncedChange } from './support/device';
 import { palette, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
-import { ruleCheck, screenTitle, sidebar, viewEditor } from './support/landmarks';
+import { ruleCheck, screenTitle, sidebar, viewEditor, editViewByMenu } from './support/landmarks';
 
 test.describe('view editor', () => {
   test('[CMD-51] ⌘⏎ saves wherever the focus is while the editor is shown, after a click on plain text too', async ({ app: page }) => {
     const editor = viewEditor(page);
     await page.getByRole('button', { name: /^Upcoming/ }).click();
-    await page.getByRole('button', { name: 'View options' }).click();
+    await editViewByMenu(page);
     await editor.getByRole('textbox', { name: 'View name' }).fill('Soon');
     await editor.getByText('Live preview').click(); // plain text: the focus goes to the page
     await expect(editor.getByRole('textbox', { name: 'View name' })).not.toBeFocused();
@@ -24,7 +24,7 @@ test.describe('view editor', () => {
     const editor = viewEditor(page);
     const pin = editor.getByRole('switch', { name: 'Pin to sidebar' });
     await views.getByRole('button', { name: /^Upcoming/ }).click();
-    await page.getByRole('button', { name: 'View options' }).click();
+    await editViewByMenu(page);
     await expect(pin).toBeChecked();
     await pin.click();
     await expect(pin).not.toBeChecked();
@@ -32,7 +32,7 @@ test.describe('view editor', () => {
     await expect(editor).toHaveCount(0);
     await expect(views.getByRole('button', { name: /^Upcoming/ })).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'View options' }).click(); // Upcoming is still the open view
+    await editViewByMenu(page); // Upcoming is still the open view
     await pin.click();
     await page.keyboard.press(`${mod}+Enter`);
     await expect(views.getByRole('button', { name: /^Upcoming/ })).toBeVisible();
@@ -40,7 +40,7 @@ test.describe('view editor', () => {
 
   test('[UI-20] [UI-21] the view options button opens the editor; Builder and Text edit the same filter; saving applies it', async ({ app: page }) => {
     await page.getByRole('button', { name: /^Upcoming/ }).click();
-    await page.getByRole('button', { name: 'View options' }).click();
+    await editViewByMenu(page);
     const editor = viewEditor(page);
     await expect(editor).toBeVisible();
     await expect(editor.getByRole('textbox', { name: 'View name' })).toHaveValue('Upcoming');
@@ -162,7 +162,7 @@ test.describe('view editor', () => {
     await page.keyboard.type('Pinned');
     await page.keyboard.press('Enter');
     await expect(screenTitle(page)).toHaveText('Send invoice');
-    await page.getByRole('button', { name: 'View options' }).click();
+    await editViewByMenu(page);
     const rules = viewEditor(page).getByRole('region', { name: 'Drop rules' });
     const pills = rules.locator('.rule').first().locator('.static'); // an inferred rule's values, shown, not edited
     await expect(pills).toHaveText(['Parent', 'set to', 'Send invoice']);

@@ -109,18 +109,18 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     expect(store.contextMenu.value.map((i) => i.label)).toContain('Move down among siblings');
   });
 
-  it('[UI-24] [CMD-15] a view’s screen’s “⋯”: Edit view…, Quick filter and Select ([UI-85]), Undo and Redo while there is something to undo or redo, then the view’s other commands', async () => {
+  it('[UI-24] [CMD-15] [CMD-55] a view’s screen’s “⋯”: Edit view…, Quick filter and Select ([UI-85]), Collapse all and Expand all, Undo and Redo while there is something to undo or redo, then the view’s other commands', async () => {
     const { store, ids } = await inboxWith(['Plan trip'], phone);
     await store.run('view.jump.1'); // Inbox, built in
     store.menuShown('list', true); // opened once: the one computed follows the history while it is open (`undo-history.ts`)
     const items = () => shown(store.viewScreenMenu.value);
-    expect(items()).toEqual([['Edit view…', null, false], ['Quick filter', 'F', false], ['Select', null, false], ['Reset view to default', null, true], ['Unpin from sidebar', null, false], ['Delete view', null, true]]);
+    expect(items().map(([label, , separator]) => [label, separator])).toEqual([['Edit view…', false], ['Quick filter', false], ['Select', false], ['Collapse all', true], ['Expand all', false], ['Reset view to default', true], ['Unpin from sidebar', false], ['Delete view', true]]);
     await store.run('task.toggleComplete', undefined, store.on(ids));
     expect(items().map(([label, , separator]) => [label, separator])).toEqual([
-      ['Edit view…', false], ['Quick filter', false], ['Select', false], ['Undo', true], ['Reset view to default', true], ['Unpin from sidebar', false], ['Delete view', true],
+      ['Edit view…', false], ['Quick filter', false], ['Select', false], ['Collapse all', true], ['Expand all', false], ['Undo', true], ['Reset view to default', true], ['Unpin from sidebar', false], ['Delete view', true],
     ]);
     await store.run('edit.undo');
-    expect(items().map(([label]) => label)).toEqual(['Edit view…', 'Quick filter', 'Select', 'Redo', 'Reset view to default', 'Unpin from sidebar', 'Delete view']);
+    expect(items().map(([label]) => label)).toEqual(['Edit view…', 'Quick filter', 'Select', 'Collapse all', 'Expand all', 'Redo', 'Reset view to default', 'Unpin from sidebar', 'Delete view']);
     expect(store.state.menu).toBe('list'); // Back closes it first (`phone-history.ts`)
   });
 });

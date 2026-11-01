@@ -4,7 +4,7 @@ import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
 import { shownKeys } from './support/shown-keys';
-import { help, screenTitle, sidebar, toast, viewEditor } from './support/landmarks';
+import { help, screenTitle, sidebar, toast, viewEditor, editViewByMenu } from './support/landmarks';
 
 // Keys are written the way this platform writes them (⌫ and ⌘ on macOS, Backspace and Ctrl elsewhere).
 const k = shownKeys;
@@ -15,7 +15,7 @@ test.describe('key hints', () => {
     await expect(row(page, 'Send invoice').getByRole('checkbox')).toHaveAttribute('title', `Complete (${k('X')})`);
     await expect(page.locator('.chevron').first()).toHaveAttribute('title', new RegExp(`^(Collapse \\(${k('ArrowLeft')}\\)|Expand \\(${k('ArrowRight')}\\))$`));
     await expect(page.getByRole('button', { name: 'Quick filter' })).toHaveAttribute('title', `Quick filter (${k('F')})`);
-    await expect(page.getByRole('button', { name: 'View options' })).toHaveAttribute('title', 'View options'); // view.edit has no key (Q13)
+    await expect(page.getByRole('button', { name: 'View actions' })).toHaveCount(1); // [UI-04] ADR 188: the view's menu, not a command's button
     await expect(page.getByRole('button', { name: 'New task' })).toHaveCount(2); // [UI-96] the header's and the list's own
     for (const b of await page.getByRole('button', { name: 'New task' }).all()) await expect(b).toHaveAttribute('title', `New task (${k('Mod+N')})`);
     const views = sidebar(page);
@@ -53,7 +53,7 @@ test.describe('key hints', () => {
     await expect(page.getByRole('option', { name: /^Delete task/ })).toContainText(k('Backspace'));
     await page.keyboard.press('Escape');
 
-    await page.getByRole('button', { name: 'View options' }).click();
+    await editViewByMenu(page);
     const editor = viewEditor(page);
     await expect(editor.getByRole('button', { name: 'Save view' })).toHaveAttribute('title', `Save view (${k('Mod+Enter')})`);
     await expect(editor.getByRole('button', { name: 'Cancel' })).toHaveAttribute('title', `Cancel (${k('Escape')})`);
@@ -63,8 +63,8 @@ test.describe('key hints', () => {
     await expect(titled(page, `Close settings (${k('Escape')})`)).toHaveCount(1);
   });
 
-  test('[UI-61] a control runs the command its tooltip names: View options opens the editor on its Builder tab, Help the Help screen', async ({ app: page }) => {
-    await page.getByRole('button', { name: 'View options' }).click(); // view.edit, not `/` (the filter as text)
+  test('[UI-61] a control runs the command its tooltip names: Edit view… in the view’s menu opens the editor on its Builder tab, Help the Help screen', async ({ app: page }) => {
+    await editViewByMenu(page); // view.edit, not `/` (the filter as text)
     const editor = viewEditor(page);
     await expect(editor.getByRole('tab', { name: 'Builder' })).toHaveAttribute('aria-selected', 'true');
     await editor.getByRole('button', { name: 'Cancel' }).click();

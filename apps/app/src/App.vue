@@ -343,7 +343,7 @@ async function stopDrag(drop: boolean): Promise<void> {
       :filter-summary="store.header.value.summary"
       :selected="store.state.selection.length"
       :quick-on="store.state.quick !== null"
-      :menu="store.state.phone ? store.viewScreenMenu.value : undefined" :menu-open="store.state.menu === 'list'" :selecting="store.state.selecting"
+      :menu="store.viewScreenMenu.value" :menu-open="store.state.menu === 'list'" :selecting="store.state.selecting"
       @command="(id) => store!.run(id)" @menu="(open) => store!.menuShown('list', open)"
     />
     <ViewNotice

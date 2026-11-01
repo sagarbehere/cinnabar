@@ -49,6 +49,16 @@ export function selectIn(state: AppState, keys: readonly string[], idOrKey: stri
   }
 }
 
+/**
+ * [CMD-55] The selection made `ids`, the active row `active` (its anchor too): tasks a fold hid replaced by their parents
+ * still shown. The phone's selection mode stays as it is (R-287).
+ */
+export function reselect(state: AppState, ids: readonly string[], active: string | null) {
+  state.selection = [...ids];
+  state.activeId = active;
+  if (active) state.anchor = active;
+}
+
 /** [UI-85] Nothing selected, no anchor, and the phone's selection mode over: Done, Back (and Esc) and opening a view, one way. */
 export function selectNothing(s: { selecting: boolean; selection: readonly string[]; anchor: string | null }) {
   s.selecting = false;

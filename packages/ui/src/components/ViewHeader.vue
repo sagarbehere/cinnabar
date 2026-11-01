@@ -20,7 +20,7 @@ withDefaults(defineProps<{
   quickOn?: boolean | undefined;
   /** [UI-24] On the phone: "‹ Views" at the top left, back to the views screen (ADR 172). */
   back?: boolean | undefined;
-  /** [UI-24] On the phone, the "⋯" menu's items (D79), in place of the quick filter's and view options' buttons. */
+  /** [UI-24] [UI-04] The view's "⋯" menu's items (D79, ADR 188): on the phone at the top right, in place of the quick filter's button; on the desktop beside it. */
   menu?: readonly MenuItem[] | undefined;
   /** [UI-87] Whether the store holds the "⋯" menu open (D67): Back closes it. */
   menuOpen?: boolean | undefined;
@@ -30,7 +30,7 @@ withDefaults(defineProps<{
   newTask?: boolean | undefined;
 }>(), { tone: undefined, filled: false, selected: undefined, quickOn: false, back: false, menu: undefined, menuOpen: undefined, selecting: false, newTask: false });
 const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }>();
-// [UI-61] Each button runs the command its tooltip names (ADR 101): View options is view.edit, which has no key (Q13).
+// [UI-61] Each button runs the command its tooltip names (ADR 101); "⋯" is the view's menu (ADR 188).
 </script>
 
 <template>
@@ -52,7 +52,7 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
         <CommandButton command="view.quickFilter" icon class="options bare-button press-box" :class="{ on: quickOn }" :aria-pressed="quickOn ? 'true' : 'false'">
           <Icon name="list-filter" :size="17" />
         </CommandButton>
-        <CommandButton command="view.edit" label="View options" icon class="options bare-button press-box"><Icon name="options" :size="17" /></CommandButton>
+        <span v-if="menu" class="options-more"><BarMore label="View actions" :items="menu" :open="menuOpen" @toggled="(o) => emit('menu', o)" @command="(id) => emit('command', id)" /></span>
       </template>
     </template>
   </ScreenHeader>
@@ -89,6 +89,18 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
   color: var(--acc);
   font-size: var(--text-ui);
   white-space: nowrap;
+}
+
+.options-more :deep(.bar-button) {
+  /* [UI-04] ADR 188: on the desktop, sized and coloured as the quick filter's button beside it, not the phone bar's;
+     a finger's press under a finger (`--press-min`, [UI-32]) */
+  min-width: var(--press-min);
+  min-height: var(--press-min);
+  padding: 0;
+  width: var(--control-h-small); /* square, as the quick filter's 30px */
+  color: inherit;
+  height: var(--control-h-small);
+  border-radius: var(--radius-control);
 }
 
 .options.on {

@@ -4,7 +4,7 @@ import { filterBy, palette, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
 import { pastCountdown, WATCHED_LINGER } from './support/timing';
-import { help, screenTitle, sidebar, viewEditor, viewSubtitle } from './support/landmarks';
+import { help, screenTitle, sidebar, viewEditor, viewSubtitle, editViewByMenu } from './support/landmarks';
 import { SHEET_GROUPS } from '../../packages/core/src/commands/shortcut-sheet';
 
 const bar = (page: Page) => page.getByRole('search', { name: 'Quick filter' });
@@ -121,7 +121,7 @@ test.describe('quick filter', () => {
     await expect(page.getByRole('button', { name: /^open/ })).toHaveCount(0); // not a button
     await pill.click();
     await expect(viewEditor(page)).toHaveCount(0);
-    await page.getByRole('button', { name: 'View options' }).click();
+    await editViewByMenu(page);
     await expect(viewEditor(page)).toBeVisible();
   });
 });

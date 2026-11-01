@@ -5,7 +5,7 @@ import { entryOpen, filterBy, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
 import { WATCHED_LINGER } from './support/timing';
-import { screenTitle, settings, sidebar, viewEditor, viewSubtitle } from './support/landmarks';
+import { screenTitle, settings, sidebar, viewEditor, viewSubtitle, editViewByMenu } from './support/landmarks';
 
 
 test('[PROP-18] with a view that needs repair, the list, counts and leaving a view keep working', async ({ page }) => {
@@ -40,7 +40,7 @@ test('[PROP-18] with a view that needs repair, the list, counts and leaving a vi
   await expect(viewSubtitle(page)).toHaveText(/ · 0 tasks$/);
   await page.keyboard.press('Escape');
   // The editor opens on its text, the missing value as "?", says why, and won't save it; untouched, it leaves without asking.
-  await page.getByRole('button', { name: 'View options' }).click();
+  await editViewByMenu(page);
   const fix = viewEditor(page);
   await expect(fix.getByRole('textbox', { name: 'Filter text' })).toHaveValue('open & energy = ?');
   await expect(fix.getByRole('alert').filter({ hasText: 'energy' })).toBeVisible();

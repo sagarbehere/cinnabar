@@ -2,7 +2,7 @@
 // finger's size there too: a desktop-sized window whose main pointer is a finger.
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { settings, sidebar, viewEditor } from './support/landmarks';
+import { settings, sidebar, viewEditor, editViewByMenu } from './support/landmarks';
 import { pastTheSides, smallTargets } from './support/phone';
 import { row, taskPane } from './support/rows';
 
@@ -144,7 +144,7 @@ test.describe('sideways', () => {
   });
   test('[UI-88] K1, B-81: sideways, a placed popover with a field (a chip’s “+ Add”) keeps above the on-screen keyboard', async ({ app: page }) => {
     await page.getByRole('button', { name: /^Today/ }).click();
-    await page.getByRole('button', { name: 'View options' }).click();
+    await editViewByMenu(page);
     const chips = viewEditor(page).getByRole('region', { name: 'Show on each row' });
     await chips.getByRole('radio', { name: 'Default chips' }).focus();
     await page.keyboard.press('ArrowDown'); // chosen for this view: “+ Add” offered

@@ -67,8 +67,11 @@ const foldedAll = (mode: FoldMode): ViewFold => ({ mode, except: new Set() });
 
 /** A change to one view's fold: a task collapsed or opened, or every task ([CMD-55]). */
 export type FoldChange = { task: string; collapsed: boolean } | { all: FoldMode };
-/** The fold after `change`. */
-export const changedFold = (fold: ViewFold, change: FoldChange): ViewFold => ('all' in change ? foldedAll(change.all) : folded(fold, change.task, change.collapsed));
+/** The fold after `change`: the same fold when it changes nothing. */
+export const changedFold = (fold: ViewFold, change: FoldChange): ViewFold => {
+  if (!('all' in change)) return folded(fold, change.task, change.collapsed);
+  return fold.mode === change.all && fold.except.size === 0 ? fold : foldedAll(change.all); // already so: the same fold
+};
 
 /**
  * [DATA-13] Keeps a change to `viewId`'s fold on this device: applied to the view's fold as kept now (`before`, the old
@@ -80,6 +83,6 @@ export const keepFold = (local: Pick<LocalState, 'get' | 'set' | 'oneAtATime'>, 
     const stored = kept?.[viewId];
     const now: ViewFold = stored ? { mode: stored.mode, except: new Set(stored.except) } : { mode: 'expanded', except: before };
     const next = changedFold(now, change);
-    if (stored && next === now) return { answer: undefined };
+    if (next === now) return { answer: undefined }; // nothing changes: nothing written, a view with nothing kept included
     return { keep: { ...kept, [viewId]: { mode: next.mode, except: [...next.except].sort() } }, answer: undefined };
   });

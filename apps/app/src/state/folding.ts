@@ -7,12 +7,12 @@ import { shownAncestor, taskOfKey, taskShown, type ListRow } from '@cinnabar/ui/
 import type { ComputedRef } from 'vue';
 import type { Target } from '../target';
 import type { AppState } from './app-state';
+import { reselect } from './selection';
 
 export interface FoldingDeps {
   state: AppState;
   localState: LocalState;
   listRows: ComputedRef<ListRow[]>;
-  selectNow: (idOrKey: string, mode: 'replace') => void;
 }
 
 export function createFolding(d: FoldingDeps) {
@@ -34,19 +34,24 @@ export function createFolding(d: FoldingDeps) {
   /** [DATA-13] Expands or collapses a task's rows at once; the promise is the write that keeps it, made only when it changed. */
   const setExpanded = (id: string, expanded: boolean): Promise<void> => changeFold({ task: id, collapsed: !expanded });
 
-  /** [CMD-55] *Collapse all* or *Expand all*; the active task, if it hides, gives its place to its nearest parent still shown. */
-  function foldAll(mode: FoldMode, active: string | null): Promise<void> {
+  /**
+   * [CMD-55] *Collapse all* or *Expand all*. Each selected task it hides (the command's pinned target) gives its place to
+   * its nearest parent still shown, once each; the phone's selection mode stays on (R-287), and nothing hidden stays selected.
+   */
+  function foldAll(mode: FoldMode, t: Pick<Target, 'active' | 'selection'>): Promise<void> {
     const kept = changeFold({ all: mode });
-    const was = active ? taskOfKey(active) : null;
-    const id = was && shownAncestor(state.outline, (x) => taskShown(d.listRows.value, x), was);
-    if (id && id !== was) d.selectNow(id, 'replace');
+    const shown = (x: string) => taskShown(d.listRows.value, x);
+    const selection = [...new Set(t.selection.flatMap((id) => shownAncestor(state.outline, shown, id) ?? []))];
+    if (selection.length === t.selection.length && selection.every((id, i) => id === t.selection[i])) return kept;
+    const active = t.active ? shownAncestor(state.outline, shown, taskOfKey(t.active)) : null;
+    reselect(state, selection, active ?? selection[0] ?? null);
     return kept;
   }
 
   /** The UI actions a command calls, for its pinned target (ADR 055): ← and →, and the view's two ([CMD-55]). */
   const foldActions = (t: Target) => ({
     setExpanded: (expanded: boolean) => (t.active ? setExpanded(taskOfKey(t.active), expanded) : undefined),
-    foldAll: (mode: FoldMode) => foldAll(mode, t.active),
+    foldAll: (mode: FoldMode) => foldAll(mode, t),
   });
 
   return { setExpanded, foldActions };

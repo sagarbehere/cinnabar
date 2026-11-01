@@ -26,8 +26,8 @@ Every command is in the ⌘K palette except those that need input it can't give 
 | Move down among siblings | `⌥↓` | `Alt+↓` | `task.moveDown` |
 | Expand | `→` | `→` | `tree.expand` |
 | Collapse | `←` | `←` | `tree.collapse` |
-| Collapse all | `⌘⌥←` | `Ctrl+Alt+←` | `view.collapseAll` |
-| Expand all | `⌘⌥→` | `Ctrl+Alt+→` | `view.expandAll` |
+| Collapse all | `⇧←` | `Shift+←` | `view.collapseAll` |
+| Expand all | `⇧→` | `Shift+→` | `view.expandAll` |
 | Complete / reopen | `X` · `⌘.` | `X` · `Ctrl+.` | `task.toggleComplete` |
 | Move to… | `M` | `M` | `task.moveTo` |
 | Set do date | `D` | `D` | `task.setDoDate` |

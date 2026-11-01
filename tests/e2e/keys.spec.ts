@@ -3,7 +3,7 @@ import { APP, expect, test } from './support/fixtures';
 import { enterTasks, entryOpen, entryRow } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
-import { toast, viewSubtitle } from './support/landmarks';
+import { toast, viewActions, viewSubtitle } from './support/landmarks';
 
 const titles = (page: Page) => page.locator('[role=treeitem] .title').allTextContents();
 
@@ -26,12 +26,23 @@ test.describe('creating, deleting and selecting by keyboard', () => {
     await expect(row(page, 'Renew car insurance')).toBeVisible();
   });
 
-  test('[CMD-55] ⌥⌘← collapses every task of the view, the selection on its nearest parent shown; ⌥⌘→ expands them', async ({ app: page }) => {
+  test('[CMD-55] ⇧← collapses every task of the view, the selection on its nearest parent shown; ⇧→ expands them', async ({ app: page }) => {
     await row(page, 'Call electrician about the inverter').click();
-    await page.keyboard.press('Alt+ControlOrMeta+ArrowLeft');
+    await page.keyboard.press('Shift+ArrowLeft');
     await expect(row(page, 'Call electrician about the inverter')).toHaveCount(0);
     await expect(row(page, 'Home')).toHaveAttribute('aria-selected', 'true');
-    await page.keyboard.press('Alt+ControlOrMeta+ArrowRight');
+    await page.keyboard.press('Shift+ArrowRight');
+    await expect(row(page, 'Call electrician about the inverter')).toBeVisible();
+  });
+
+  test('[UI-04] [CMD-55] the header’s “⋯” holds the view’s menu: Edit view… first, then Collapse all and Expand all, which act on the view', async ({ app: page }) => {
+    await viewActions(page).click();
+    const items = page.getByRole('menu', { name: 'View actions' }).getByRole('menuitem');
+    await expect(items.first()).toHaveText(/^Edit view…/);
+    await items.filter({ hasText: /^Collapse all/ }).click();
+    await expect(row(page, 'Call electrician about the inverter')).toHaveCount(0);
+    await viewActions(page).click();
+    await page.getByRole('menu', { name: 'View actions' }).getByRole('menuitem', { name: /^Expand all/ }).click();
     await expect(row(page, 'Call electrician about the inverter')).toBeVisible();
   });
 

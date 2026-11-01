@@ -48,3 +48,11 @@ export const trash = (page: Scope) => page.getByRole('region', { name: 'Trash' }
 
 /** [UI-20] The view editor, on a view (`edit`) or a new one. */
 export const viewEditor = (page: Scope, mode: 'edit' | 'new' = 'edit') => page.getByRole('form', { name: mode === 'edit' ? 'Edit view' : 'New view' });
+
+/** [UI-04] ADR 188: the view's "⋯" in the header (the phone's at the top right), and its menu. */
+export const viewActions = (page: Page) => page.getByRole('button', { name: 'View actions' });
+/** [UI-04] Opens the view editor as a click does: the header's "⋯", then *Edit view…* (ADR 188: was *View options*). */
+export async function editViewByMenu(page: Page): Promise<void> {
+  await viewActions(page).click();
+  await page.getByRole('menu', { name: 'View actions' }).getByRole('menuitem', { name: /^Edit view…/ }).click();
+}

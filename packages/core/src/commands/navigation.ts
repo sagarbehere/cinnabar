@@ -29,9 +29,9 @@ export function addPaneCommands(add: Add): void {
 export function addTreeKeys(add: Add): void {
   add(keyOnly(onlyWhen(hasSelection, uiCommand('tree.expand', 'Expand', [{ keys: 'ArrowRight', when: notEditing }], (ctx) => ui(ctx).setExpanded(true)))));
   add(keyOnly(onlyWhen(hasSelection, uiCommand('tree.collapse', 'Collapse', [{ keys: 'ArrowLeft', when: notEditing }], (ctx) => ui(ctx).setExpanded(false)))));
-  // [CMD-55] ADR 188: every task of the open view, kept per view on this device
-  add(onlyWhen(hasList, uiCommand('view.collapseAll', 'Collapse all', [{ keys: 'Mod+Alt+ArrowLeft', when: notEditing }], (ctx) => ui(ctx).foldAll('collapsed'))));
-  add(onlyWhen(hasList, uiCommand('view.expandAll', 'Expand all', [{ keys: 'Mod+Alt+ArrowRight', when: notEditing }], (ctx) => ui(ctx).foldAll('expanded'))));
+  // [CMD-55] ADR 188, D93: every task of the open view, kept per view on this device; ⇧← ⇧→ beside ← → (⌥⌘← ⌥⌘→ switch a browser's tabs)
+  add(onlyWhen(hasList, uiCommand('view.collapseAll', 'Collapse all', [{ keys: 'Shift+ArrowLeft', when: notEditing }], (ctx) => ui(ctx).foldAll('collapsed'))));
+  add(onlyWhen(hasList, uiCommand('view.expandAll', 'Expand all', [{ keys: 'Shift+ArrowRight', when: notEditing }], (ctx) => ui(ctx).foldAll('expanded'))));
 }
 
 /** [CMD-24] [UI-59] Select all, the view's filter, the quick filter. */

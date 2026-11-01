@@ -5,7 +5,7 @@ import { expect, test } from './support/fixtures';
 import { ENTRY_ROW_NAME, enterTasks, entryOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row } from './support/rows';
-import { screenTitle, viewEditor } from './support/landmarks';
+import { screenTitle, viewEditor, editViewByMenu } from './support/landmarks';
 import { queueIdle } from './support/queue';
 
 const ENTRY = '[entry]';
@@ -111,7 +111,7 @@ test.describe('where the entry row goes', () => {
   test('[CMD-29] [VIEW-11] with subtasks sorted newest first, the row stays at the top and each task appears there', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+1`);
     await expect(screenTitle(page)).toHaveText('Inbox');
-    await page.getByRole('button', { name: 'View options' }).click();
+    await editViewByMenu(page);
     const editor = viewEditor(page);
     const subtasks = editor.getByRole('checkbox', { name: 'Sort subtasks too' });
     await expect(subtasks).not.toBeChecked(); // off for the Inbox

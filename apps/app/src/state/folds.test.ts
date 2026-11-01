@@ -44,6 +44,30 @@ describe('Collapse all and Expand all (ADR 188)', () => {
     expect(isFolded(foldOf(store.state.folds, store.state.viewId), pack)).toBe(false);
   });
 
+  it('[CMD-55] every selected task Collapse all hides gives its place to its nearest parent shown, once; a shown one stays (review F1 of 1e84525)', async () => {
+    const { store, ids, trip, pack, adapter } = await inbox();
+    store.select(adapter, 'replace');
+    store.select(pack, 'toggle');
+    store.select(ids[0]!, 'toggle'); // Call mum: top level, stays shown
+    await store.idle();
+    await store.run('view.collapseAll');
+    expect([...store.state.selection].sort()).toEqual([ids[0], trip].sort());
+  });
+
+  it('[DATA-13] ADR 188 point 5: opening views reads nothing kept; a repeated Collapse all writes once (review F2, F3 of 1e84525)', async () => {
+    const { store, localState } = await inbox();
+    const get = localState.get.bind(localState);
+    const reads: string[] = [];
+    localState.get = (key) => (reads.push(key), get(key));
+    for (const n of [2, 4, 7, 1]) await store.run(`view.jump.${n}` as 'view.jump.1');
+    expect(reads.filter((k) => k === 'viewFolds' || k === 'collapsed')).toEqual([]);
+    let writes = 0;
+    localState.onChange(() => (writes += 1));
+    await store.run('view.collapseAll');
+    await store.run('view.collapseAll');
+    expect(writes).toBe(1);
+  });
+
   it('[CMD-55] neither is an undo step', async () => {
     const { store } = await inbox();
     const before = store.state.toast;

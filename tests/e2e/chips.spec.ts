@@ -3,7 +3,7 @@ import { syncedChange } from './support/device';
 import { expect, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { row } from './support/rows';
-import { screenTitle, viewEditor } from './support/landmarks';
+import { screenTitle, viewEditor, editViewByMenu } from './support/landmarks';
 
 const chipTexts = (page: Parameters<typeof row>[0], title: string) => row(page, title).locator('.chip').allTextContents();
 
@@ -26,7 +26,7 @@ test.describe('row chips', () => {
 
   test('[UI-21] [PROP-14] by keyboard: choose the view’s own chips, add one, move it, remove one; the rows follow', async ({ app: page }) => {
     await page.getByRole('button', { name: /^Today/ }).click();
-    await page.getByRole('button', { name: 'View options' }).click();
+    await editViewByMenu(page);
     const editor = viewEditor(page);
     const chips = editor.getByRole('region', { name: 'Show on each row' });
 
