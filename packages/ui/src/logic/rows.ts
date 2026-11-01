@@ -98,18 +98,19 @@ function groupByDate(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
 export const inTaskList = (el: Pick<Element, 'closest'> | null | undefined): boolean => el?.closest('[role=tree]') != null;
 
 /**
- * [CMD-55] The task itself if shown, else its nearest ancestor shown, in an outline in its drawn order (an ancestor comes
- * before its subtasks, at a lower depth); null when none is. One pass back from the task: run once, never per row.
+ * [CMD-55] For each task of `ids`, itself if shown, else its nearest ancestor shown (absent when none is), from an
+ * outline in its drawn order (an ancestor before its subtasks, at a lower depth). One walk of the outline, whatever the
+ * number of ids (review F2 of fad185b: a scan per id was 10^8 steps with 10,000 selected).
  */
-export function shownAncestor(outline: readonly { id: string; depth: number }[], shown: (id: string) => boolean, id: string): string | null {
-  let at = outline.findIndex((i) => i.id === id);
-  if (at < 0) return null;
-  let depth = (outline[at] as { depth: number }).depth + 1;
-  for (; at >= 0; at--) {
-    const item = outline[at] as { id: string; depth: number };
-    if (item.depth >= depth) continue;
-    if (shown(item.id)) return item.id;
-    depth = item.depth;
+export function shownAncestors(outline: readonly { id: string; depth: number }[], shown: ReadonlySet<string>, ids: readonly string[]): Map<string, string> {
+  const wanted = new Set(ids);
+  const out = new Map<string, string>();
+  const above: { depth: number; nearest: string | null }[] = []; // the open ancestors, each with the nearest shown at or above it
+  for (const item of outline) {
+    while (above.length && (above.at(-1) as { depth: number }).depth >= item.depth) above.pop();
+    const nearest = shown.has(item.id) ? item.id : (above.at(-1)?.nearest ?? null);
+    if (nearest && wanted.has(item.id)) out.set(item.id, nearest);
+    above.push({ depth: item.depth, nearest });
   }
-  return null;
+  return out;
 }

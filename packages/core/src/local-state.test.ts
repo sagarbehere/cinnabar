@@ -24,6 +24,8 @@ describe('what is collapsed, per view, kept on this device (ADR 167, ADR 188)', 
     let writes = 0;
     local.onChange(() => (writes += 1));
     await keepFold(local, 'today', { task: 'a', collapsed: true }, before);
+    await keepFold(local, 'someday', { task: 'x', collapsed: false }, before); // a view with nothing kept, a change that changes nothing (review F3 of fad185b)
+    await keepFold(local, 'inbox', { all: 'collapsed' }, before); // already so
     expect(writes).toBe(0);
   });
 

@@ -1,6 +1,6 @@
 import type { OutlineItem } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
-import { buildRows, domIdOfKey, inTaskList, shownAncestor, taskOfKey, tasksInView } from './rows';
+import { buildRows, domIdOfKey, inTaskList, shownAncestors, taskOfKey, tasksInView } from './rows';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 const task = (id: string, depth: number, matched = true): OutlineItem => ({ id, depth, matched, dimmed: !matched });
@@ -73,14 +73,13 @@ describe('inTaskList (R-256)', () => {
   });
 });
 
-describe('shownAncestor', () => {
+describe('shownAncestors', () => {
   const outline = [{ id: 'a', depth: 0 }, { id: 'b', depth: 1 }, { id: 'c', depth: 2 }, { id: 'd', depth: 1 }, { id: 'e', depth: 0 }];
-  it('[CMD-55] the task if shown, else its nearest ancestor shown, skipping its earlier siblings and their subtasks', () => {
-    const shown = (ids: string) => (id: string) => ids.includes(id);
-    expect(shownAncestor(outline, shown('abcde'), 'c')).toBe('c');
-    expect(shownAncestor(outline, shown('ae'), 'c')).toBe('a');
-    expect(shownAncestor(outline, shown('abe'), 'd')).toBe('a'); // b is d's sibling, not its parent
-    expect(shownAncestor(outline, shown('e'), 'c')).toBeNull();
-    expect(shownAncestor(outline, shown('a'), 'zz')).toBeNull();
+  const of = (shown: string, ids: string) => Object.fromEntries(shownAncestors(outline, new Set(shown), [...ids]));
+  it('[CMD-55] each task itself if shown, else its nearest ancestor shown, skipping earlier siblings and their subtasks; one walk for all', () => {
+    expect(of('abcde', 'c')).toEqual({ c: 'c' });
+    expect(of('ae', 'cde')).toEqual({ c: 'a', d: 'a', e: 'e' });
+    expect(of('abe', 'd')).toEqual({ d: 'a' }); // b is d's sibling, not its parent
+    expect(of('e', 'cz')).toEqual({}); // none shown above c; z not in the outline
   });
 });

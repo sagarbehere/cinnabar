@@ -149,7 +149,7 @@ export async function createAppStore(o: AppOptions) {
   const { keyFor, selectNow, openTaskNow, select, openRow, onRowContext, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, rowsOf, detailTask, selectedRows, allSelectedDone } = createSelection({
     state, navigable, post, localState: o.localState, loadOutline, stopCountdowns, painted: o.painted,
   });
-  const { setExpanded, foldActions } = createFolding({ state, localState: o.localState, listRows }); // [CMD-55] (`state/folding.ts`)
+  const { setExpanded, foldActions } = createFolding({ state, localState: o.localState, listRows, navigable }); // [CMD-55] (`state/folding.ts`)
   // [UI-51] [CMD-50] (`state/panes.ts`)
   const { pane, paneShown, actions: paneActions } = createPanes({ state, schema, clock: o.clock, detailTask, selectedRows, allSelectedDone });
 
@@ -259,7 +259,7 @@ export async function createAppStore(o: AppOptions) {
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
     showProblem, cursorShown: (on: boolean) => void (state.showCursor = on), endRename: rowEditor.endRename, closePicker: () => void (state.picker = null), editorSession, editOwn: rowEditor.editOwn, answerAsk, viewNotice, openFromSidebar, editorLeave, saveView, trashRows, trashCommands, trashActions,
     // R-160: what only tests read, apart (signature store-testing-in-product): the open view, the click guard, the editor opened as a job.
-    testing: { view, justShifted, openViewEditor: (...a: Parameters<typeof openViewEditor>) => enqueue(() => openViewEditor(...a), 'Open the view editor') },
+    testing: { view, justShifted, navigable, openViewEditor: (...a: Parameters<typeof openViewEditor>) => enqueue(() => openViewEditor(...a), 'Open the view editor') },
     ...queuedScreens({ enqueue, closeScreen: () => closeScreenAtItsTurn(state, closeScreen), openSettings: settings.open, openHelp }), ...deviceShown(o),
     // Settings: its actions, Settings → Views' rows and highlight, Tags' actions, Properties' list and selection (R-86).
     settings: {

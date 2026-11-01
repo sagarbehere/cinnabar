@@ -25,6 +25,10 @@ The owner also asked why the view editor's "When a task is added or dropped here
 - Medium work: the kept value and its reader with tests (the old list read as exceptions), the outline's expanded test reading the view's mode, two commands, the menu, the editor's sections moved; snapshots for the header, the menu and the editor.
 - One more click to the view editor on the desktop (the menu, then *Edit view…*); the palette and the menu's key reach it at once.
 
+## As built (2026-11-01)
+
+The keys are `⇧←` and `⇧→` (D93: `⌥⌘←` `⌥⌘→` switch a browser's tabs on macOS). Point 5's guard for a view switch is a store test counting the kept values read (`apps/app/src/state/folds.test.ts`): ADR 186's ceilings count storage queries, not `LocalState` reads.
+
 ## The owner's answer
 
 Per view (2026-11-01).

@@ -1,6 +1,7 @@
 // [CMD-55] [DATA-13] ADR 188: Collapse all and Expand all, kept per view on this device.
 import { describe, expect, it } from 'vitest';
 import { foldOf, isFolded } from '@cinnabar/core';
+import { addDays } from '@cinnabar/filter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { inboxWith } from './testing';
 
@@ -66,6 +67,34 @@ describe('Collapse all and Expand all (ADR 188)', () => {
     await store.run('view.collapseAll');
     await store.run('view.collapseAll');
     expect(writes).toBe(1);
+  });
+
+  it('[CMD-55] in a view grouped by date the active row stays a row’s key, among those the cursor moves over (review F1 of fad185b)', async () => {
+    const { store, core, trip } = await inbox();
+    const day = addDays(store.state.today, 2);
+    await core.task({ title: 'Book train', parentId: trip, do_date: day });
+    const hotel = await core.task({ title: 'Book hotel', parentId: trip, do_date: day });
+    await store.run('view.jump.3'); // Upcoming: grouped by do date
+    await store.idle();
+    store.select(hotel, 'replace');
+    await store.idle();
+    await store.run('view.collapseAll');
+    expect(store.testing.navigable.value).toContain(store.state.activeId);
+    expect(store.testing.navigable.value.some((k) => k.includes('@'))).toBe(true); // the view is grouped: its keys are `id@group`
+  });
+
+  it('[CMD-55] [UI-85] on the phone the selection mode stays on through Collapse all, what it picked mapped to the parents shown (R-287)', async () => {
+    const localState = createMemoryLocalState();
+    const t = await inboxWith(['Call mum'], { localState, arrangement: { phone: () => true, follow: () => undefined } });
+    const trip = await t.core.task({ title: 'Plan trip', inbox: true });
+    const pack = await t.core.task({ title: 'Pack', parentId: trip });
+    await t.store.idle();
+    await t.store.run('selection.start');
+    t.store.select(pack, 'toggle');
+    t.store.select(t.ids[0]!, 'toggle');
+    await t.store.idle();
+    await t.store.run('view.collapseAll');
+    expect([t.store.state.selecting, [...t.store.state.selection].sort()]).toEqual([true, [t.ids[0], trip].sort()]);
   });
 
   it('[CMD-55] neither is an undo step', async () => {

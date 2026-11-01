@@ -3,7 +3,7 @@
 // (`keepFold`, core); the list reads the fold (`loading.ts`).
 import { changedFold, foldOf, keepFold, type FoldChange, type FoldMode } from '@cinnabar/core';
 import type { LocalState } from '@cinnabar/storage/adapter';
-import { shownAncestor, taskOfKey, taskShown, type ListRow } from '@cinnabar/ui/logic';
+import { shownAncestors, taskOfKey, type ListRow } from '@cinnabar/ui/logic';
 import type { ComputedRef } from 'vue';
 import type { Target } from '../target';
 import type { AppState } from './app-state';
@@ -13,6 +13,8 @@ export interface FoldingDeps {
   state: AppState;
   localState: LocalState;
   listRows: ComputedRef<ListRow[]>;
+  /** The rows' keys the cursor moves over (`loading.ts`). */
+  navigable: ComputedRef<readonly string[]>;
 }
 
 export function createFolding(d: FoldingDeps) {
@@ -40,11 +42,13 @@ export function createFolding(d: FoldingDeps) {
    */
   function foldAll(mode: FoldMode, t: Pick<Target, 'active' | 'selection'>): Promise<void> {
     const kept = changeFold({ all: mode });
-    const shown = (x: string) => taskShown(d.listRows.value, x);
-    const selection = [...new Set(t.selection.flatMap((id) => shownAncestor(state.outline, shown, id) ?? []))];
+    const activeTask = t.active ? taskOfKey(t.active) : null;
+    const shown = new Set(d.listRows.value.flatMap((r) => (r.kind === 'task' ? [r.id] : []))); // once: a lookup a task after (R-F2)
+    const nearest = shownAncestors(state.outline, shown, activeTask ? [...t.selection, activeTask] : t.selection);
+    const selection = [...new Set(t.selection.flatMap((id) => nearest.get(id) ?? []))];
     if (selection.length === t.selection.length && selection.every((id, i) => id === t.selection[i])) return kept;
-    const active = t.active ? shownAncestor(state.outline, shown, taskOfKey(t.active)) : null;
-    reselect(state, selection, active ?? selection[0] ?? null);
+    const active = activeTask && nearest.get(activeTask) !== activeTask ? (nearest.get(activeTask) ?? null) : activeTask; // a shown active row stays
+    reselect(state, d.navigable.value, selection, active ?? selection[0] ?? null);
     return kept;
   }
 

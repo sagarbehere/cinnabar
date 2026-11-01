@@ -50,13 +50,14 @@ export function selectIn(state: AppState, keys: readonly string[], idOrKey: stri
 }
 
 /**
- * [CMD-55] The selection made `ids`, the active row `active` (its anchor too): tasks a fold hid replaced by their parents
+ * [CMD-55] The selection made `ids`, the active row the row of task `active` among `keys` (its anchor too): tasks a fold hid replaced by their parents
  * still shown. The phone's selection mode stays as it is (R-287).
  */
-export function reselect(state: AppState, ids: readonly string[], active: string | null) {
+export function reselect(state: AppState, keys: readonly string[], ids: readonly string[], active: string | null) {
   state.selection = [...ids];
-  state.activeId = active;
-  if (active) state.anchor = active;
+  const key = active === null ? null : keyIn(state, keys, active); // a row's key (`id@group` in date groups), as `activeId` holds
+  state.activeId = key;
+  if (key) state.anchor = key;
 }
 
 /** [UI-85] Nothing selected, no anchor, and the phone's selection mode over: Done, Back (and Esc) and opening a view, one way. */
