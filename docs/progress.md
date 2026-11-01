@@ -18,7 +18,7 @@ _Last updated: 2026-11-01, the seventy-third session._
 
 ## Next
 
-1. **The full run** of the last commit, if the session ended without one passing (start it first).
+1. **The full run** of f55e45d, first: 060d1d5's failed (two floating promises; [CMD-31]'s test swapping the file's core after a timeout), fixed in f55e45d, whose run was stopped for low memory (`fseventsd` held 15 GB: reboot first).
 2. **`npm run perf:sweep` alone, on a quiet Mac** (load 9–88 all this session: another project's scans, `fseventsd`): both arrangements; now with B-85's contexts (every task selected, a 1,000+ Trash), so expect steps over 200 ms there: their numbers in D92, then B-85's fix. Also judge the four phone steps of 214–234 ms (*Delete task*, three redos) from the last loaded run. Then **the 8-worker measurement**, quiet too.
 3. **The review's ★ findings, before the owner's week:** **R-319** (the selection judged by its rows in view: a core `selectionSummary`; with B-85 and R-321's `liveTasks`, which R-317 began), **R-316** (an iPad under a finger: `finger` in the state and context; Q109 is the owner's or the delegation's call: the reviewers recommend the selection mode, the menu's moves and the caret rule follow the finger), **R-322**, **R-328** (the view editor's draft; Q114).
 4. Then the rest in the report's order of work (debt grouped by files; minor ones in a batch or to the backlog), then **B-88**.
