@@ -1,6 +1,6 @@
 # 187. A new task always within reach, and seen once made: the floating + on touch, *New task* in the view's header with a mouse
 
-- Status: proposed (the owner, 2026-11-01, in conversation: asked for it written up; points 1–4 below to accept)
+- Status: accepted (by owner, 2026-11-01, in conversation: points 1–4)
 - Date: 2026-11-01
 
 ## Context
@@ -13,7 +13,7 @@ Practice elsewhere: a screen's main action sits in chrome that doesn't scroll (A
 
 A new task belongs to the view it is made in: the view's rules give it its values (Today a do date, a tag view its tag, All tasks the Inbox), and one that won't match is marked with where it goes ([UI-42]). So a control beside the view's title says what is true: a new task here.
 
-## Decision (proposed)
+## Decision
 
 1. **Touch screens, at every size (the iPhone, the iPad):** the floating +, as the phone's ([UI-25]), chosen by the input (a coarse pointer, `windowPointer`), not by the window's width; an iPad with a trackpad keeps it. The list keeps room under its last row, so the + never covers a task.
 2. **Mouse windows (the Mac app, a desktop browser):** *New task* fixed in the view's header beside its title, always shown; it runs the command `N` runs (`task.new`), and the entry row opens in the list where the task will appear ([CMD-29]), the list scrolling to it. The label is "New task": the view's title beside it names where.

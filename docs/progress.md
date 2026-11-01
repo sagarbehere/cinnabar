@@ -23,7 +23,7 @@ _Last updated: 2026-11-01, the seventy-first session._
 3. **The mid-Phase 5 whole-repo review** (`docs/reviews/prompt.md`, as at an exit; the owner, 2026-10-26), then its findings; it closes R-204–R-211's done status lines. The scoped review is due too (its line in `test:report`): the whole-repo review covers it.
 4. **The 8-worker measurement** when the Mac is quiet (load was 27 most of this session).
 5. **B-85** (operations over a large selection read per task): measure with a select-all sweep context first.
-- **Proposed, waiting:** a pasted join code splits into phrase and relay ([UI-23]); ADR 187 (the + on touch, *New task* in the header, a new task shown once made).
+- **Proposed, waiting:** a pasted join code splits into phrase and relay ([UI-23]), ADR 188 (collapse all per view, the desktop's view menu, the drop rules beside the filter). ADR 187 accepted: build it after W1, its point 4 first.
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
 
