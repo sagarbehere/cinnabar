@@ -41,7 +41,7 @@ R-309 is half-fixed (R-352).
   - `press-outside.ts:22-35` should get the same check if its `up` can hear a stray lift.
   - Add a `row-press.test.ts` case modelled on B-92's: a touch press, another pointer's move far across and its lift, then the finger's lift. Nothing should swipe.
 - **Guard:** the unit test above. For the class, the `Press` type could be shared: a `trackPointer(e)` helper in `press-kind.ts` that returns an `ownEvent(e)` predicate, used by `long-press.ts`, `row-press.ts` and `drag-pointer.ts`, so that a tracker that skips it is visible in review.
-- **Status:** open
+- **Status:** fixed (the row's press and the press outside an edit follow their pointer)
 
 #### R-352 The view editor's narrow width is no longer one: `DropRulesEditor` adds `@container editor-main (width < 560px)`, unseen by R-309's guard, which reads a hand-written file list
 - **Severity:** minor. Each query works today. The rule that R-309 closed is broken without failing, so this is a half-fixed R-309.

@@ -18,9 +18,9 @@ function host(o: { phone?: boolean; selecting?: boolean; menuOpen?: boolean } = 
     swiped: (key, way) => void swiped.push([key, way]),
     intent: { press: (id) => ((pressed = id), id !== null), move: () => (pressed !== null && drags.push(pressed), pressed !== null), release: () => void (pressed = null) },
   });
-  const pointer = (type: string, x: number, y = 100) => Object.assign(new Event(type, { cancelable: true }), { clientX: x, clientY: y, isPrimary: true, button: 0 }) as unknown as PointerEvent;
+  const pointer = (type: string, x: number, y = 100, pointerId = 1) => Object.assign(new Event(type, { cancelable: true }), { clientX: x, clientY: y, isPrimary: true, button: 0, pointerId }) as unknown as PointerEvent;
   /** The press a row hears, not dispatched: its target answers `closest` (no control under it). */
-  const downAt = (x: number, pointerType = 'mouse') => ({ clientX: x, clientY: 100, isPrimary: true, button: 0, pointerType, target: { closest: () => null } }) as unknown as PointerEvent;
+  const downAt = (x: number, pointerType = 'mouse') => ({ pointerId: 1, clientX: x, clientY: 100, isPrimary: true, button: 0, pointerType, target: { closest: () => null } }) as unknown as PointerEvent;
   /** A press on row `key` at x = 100, moved across by `dx`, then let go. */
   const swipeBy = (dx: number, key = 'a') => {
     press.down(downAt(100), key, key);
@@ -58,6 +58,18 @@ describe('a press on a row (ADR 173 decision 3)', () => {
     h.swipeBy(WIDTH / 2);
     expect(h.swiped).toEqual([['a', 'right']]);
     expect([h.clickSwallowed(), h.clickSwallowed()]).toEqual([true, false]);
+  });
+
+  it('[UI-26] R-351 (B-92\'s class): another pointer\'s move and lift (WebKit\'s mouse after a tap) neither swipe the row nor end the finger\'s press', () => {
+    const h = host();
+    h.press.down(h.downAt(100, 'touch'), 'a', 'a');
+    h.win.dispatchEvent(h.pointer('pointermove', 100 + WIDTH, 100, 2));
+    h.win.dispatchEvent(h.pointer('pointerup', 100 + WIDTH, 100, 2));
+    expect(h.swiped).toEqual([]);
+    h.win.dispatchEvent(h.pointer('pointermove', 100 + WIDTH / 4));
+    h.win.dispatchEvent(h.pointer('pointermove', 100 + WIDTH / 2));
+    h.win.dispatchEvent(h.pointer('pointerup', 100 + WIDTH / 2));
+    expect(h.swiped).toEqual([['a', 'right']]); // the finger's own swipe still runs
   });
 
   it('[UI-26] a touch’s lift that sends no click doesn’t take a later one: the swallowing ends after LIFT_CLICK_MS, or at the next press anywhere (review N1 of 27a6765)', () => {

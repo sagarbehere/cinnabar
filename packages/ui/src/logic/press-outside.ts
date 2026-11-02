@@ -6,6 +6,7 @@ import { byMouse } from './press-kind';
 
 /** The parts of a pointer event the check reads; `target` as `closest` sees it. */
 export interface OutsidePress<E> {
+  pointerId: number;
   pointerType: string;
   target: E | null;
 }
@@ -17,20 +18,26 @@ export function pressedOutside<E extends { closest: (selector: string) => unknow
 
 /** A press outside, from the document's events: a mouse's ends the edit as it goes down; a finger's or a pen's when it lifts, not when it scrolls. */
 export function outsidePresses<E extends { closest: (selector: string) => unknown }>(inside: (el: E) => boolean, ended: () => void) {
-  let lifting = false; // a touch or pen press outside, still down
+  let lifting: number | null = null; // a touch or pen press outside, still down: its pointer
+  // R-351 (B-92's class): only that pointer's lift or cancel ends it; WebKit sends a mouse's after a tap
   return {
     down(e: OutsidePress<E>) {
-      lifting = false;
+      lifting = null;
       if (!pressedOutside(e.target, inside)) return;
       if (byMouse(e)) ended();
-      else lifting = true;
+      else lifting = e.pointerId;
     },
-    up() {
-      if (lifting) ended();
-      lifting = false;
+    up(e: Pick<OutsidePress<E>, 'pointerId'>) {
+      if (e.pointerId !== lifting) return;
+      lifting = null;
+      ended();
     },
-    cancel() {
-      lifting = false;
+    cancel(e: Pick<OutsidePress<E>, 'pointerId'>) {
+      if (e.pointerId === lifting) lifting = null;
+    },
+    /** No press outside is held any more (the edit started or ended). */
+    reset() {
+      lifting = null;
     },
   };
 }
@@ -38,7 +45,7 @@ export function outsidePresses<E extends { closest: (selector: string) => unknow
 /** While `active` holds, a press anywhere but `inside` runs `ended`, before the press's own handlers (a click on another row then saves the edit before selecting that row). */
 export function usePressOutside(active: () => boolean, inside: (el: Element) => boolean, ended: () => void): void {
   const presses = outsidePresses(inside, ended);
-  const down = (e: PointerEvent) => presses.down({ pointerType: e.pointerType, target: e.target as Element | null }); // a pointer event's target is an element
+  const down = (e: PointerEvent) => presses.down({ pointerId: e.pointerId, pointerType: e.pointerType, target: e.target as Element | null }); // a pointer event's target is an element
   const listen = (on: boolean) => {
     if (on) {
       document.addEventListener('pointerdown', down, true);
@@ -51,7 +58,7 @@ export function usePressOutside(active: () => boolean, inside: (el: Element) => 
     }
   };
   watch(active, (on) => {
-    presses.cancel();
+    presses.reset();
     listen(on);
   }, { immediate: true });
   onBeforeUnmount(() => listen(false));

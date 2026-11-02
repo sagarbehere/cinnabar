@@ -22,29 +22,31 @@ describe('a press outside an edit in the list', () => {
 
   it('[CMD-44] a mouse press outside ends the edit as it goes down; one inside doesn’t', () => {
     const { ends, p } = presses();
-    p.down({ pointerType: 'mouse', target: el('editor') });
+    p.down({ pointerId: 1, pointerType: 'mouse', target: el('editor') });
     expect(ends).toEqual([]);
-    p.down({ pointerType: 'mouse', target: el('another row') });
+    p.down({ pointerId: 1, pointerType: 'mouse', target: el('another row') });
     expect(ends).toEqual([1]);
   });
 
   it('[CMD-44] a finger’s or a pen’s press outside ends it when it lifts; one that scrolls (pointercancel, R-205) keeps the edit', () => {
     for (const pointerType of ['touch', 'pen']) {
       const { ends, p } = presses();
-      p.down({ pointerType, target: el('empty space') });
+      p.down({ pointerId: 1, pointerType, target: el('empty space') });
       expect(ends).toEqual([]);
-      p.up();
+      p.up({ pointerId: 2 }); // R-351: another pointer's lift (WebKit's mouse after a tap) isn't this finger's
+      expect(ends).toEqual([]);
+      p.up({ pointerId: 1 });
       expect(ends).toEqual([1]);
 
       const scrolled = presses();
-      scrolled.p.down({ pointerType, target: el('another row') });
-      scrolled.p.cancel();
-      scrolled.p.up(); // a later lift, of another press
+      scrolled.p.down({ pointerId: 1, pointerType, target: el('another row') });
+      scrolled.p.cancel({ pointerId: 1 });
+      scrolled.p.up({ pointerId: 1 }); // a later lift, of another press
       expect(scrolled.ends).toEqual([]);
 
       const insideFirst = presses();
-      insideFirst.p.down({ pointerType, target: el('editor') });
-      insideFirst.p.up();
+      insideFirst.p.down({ pointerId: 1, pointerType, target: el('editor') });
+      insideFirst.p.up({ pointerId: 1 });
       expect(insideFirst.ends).toEqual([]);
     }
   });

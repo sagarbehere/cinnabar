@@ -32,6 +32,9 @@ export function createRowPress(d: RowPressDeps & PressHost) {
   let swiping: { key: string; tracker: ReturnType<typeof rowSwipe>; inert: boolean } | null = null;
 
   const swallow = liftClickSwallower(d);
+  /** R-351 (B-92's class): the pressing pointer; another's move, lift or cancel (WebKit's mouse after a tap) is no part of this press. */
+  let pointer: number | null = null;
+  const ours = (e: Event) => (e as PointerEvent).pointerId === pointer;
 
   /** A primary press on a row: on the desktop away from its controls; on the phone anywhere on it. */
   function down(e: PointerEvent, key: string, id: string) {
@@ -43,11 +46,13 @@ export function createRowPress(d: RowPressDeps & PressHost) {
       const draggable = e.button === 0 && byMouse(e) && !(e.target as HTMLElement).closest('button, input, [role=checkbox]');
       if (!d.intent.press(draggable ? id : null, at(e))) return;
     }
+    pointer = e.pointerId;
     d.win.addEventListener('pointermove', move);
-    d.win.addEventListener('pointerup', lift, { once: true });
-    d.win.addEventListener('pointercancel', release, { once: true }); // R-205: a touch scroll ends the press in pointercancel
+    d.win.addEventListener('pointerup', lift);
+    d.win.addEventListener('pointercancel', cancel); // R-205: a touch scroll ends the press in pointercancel
   }
   function move(e: Event) {
+    if (!ours(e)) return;
     const p = e as PointerEvent;
     if (!swiping) {
       if (d.intent.move(at(p), p)) release();
@@ -56,7 +61,8 @@ export function createRowPress(d: RowPressDeps & PressHost) {
     const offset = swiping.tracker.move(at(p), d.menuOpen());
     swipe.value = offset === null || swiping.inert ? null : { key: swiping.key, offset };
   }
-  function lift() {
+  function lift(e: Event) {
+    if (!ours(e)) return;
     const done = swiping;
     release();
     if (!done) return;
@@ -64,14 +70,18 @@ export function createRowPress(d: RowPressDeps & PressHost) {
     const way = done.tracker.end();
     if (way && !done.inert) d.swiped(done.key, way);
   }
+  function cancel(e: Event) {
+    if (ours(e)) release();
+  }
   /** The press ends: no drag and no swipe from it (a lift's swipe is `lift`'s). */
   function release() {
+    pointer = null;
     swiping = null;
     swipe.value = null;
     d.intent.release();
     d.win.removeEventListener('pointermove', move);
     d.win.removeEventListener('pointerup', lift);
-    d.win.removeEventListener('pointercancel', release);
+    d.win.removeEventListener('pointercancel', cancel);
   }
 
   return { down, swipe, dispose: () => (release(), swallow.stop()) };
