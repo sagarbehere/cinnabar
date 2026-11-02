@@ -8,16 +8,18 @@ import type { Changed } from '../changed';
 import { CoreError, type CoreContext } from '../context';
 import { descendantsOfAll, findPropertyByKey, getTask, propertyById, propertyByKey, queryTasks, type PropertyDef, type Schema } from '../query';
 import { optionLists } from '../task-options';
+import { taskTagId } from '../ids';
 import { changedOwnValues, inheritedLists, ownValues } from '../own-values';
 import { previewRowEdit, type RowEdit } from '../row-edit';
 import { knownOptions } from '../values';
 import {
   createTaskTx, deleteBranchTx, liveTask, liveTaskStates, liveTasks, moveTaskTx, normalizeTagOrThrow, completionQuestion, planListDrop, setFlagTx, setStatusesTx,
-  setPropertyValueTx, setTagsTx, tagsOf, updateTaskTx, type CompletionChoice, type DropPlacement, type NewTask, type SubtaskChoice, type TaskPatch,
+  setPropertyValueTx, setTagsTx, tagsOfAll, updateTaskTx, writeTagsTx, type CompletionChoice, type DropPlacement, type NewTask, type SubtaskChoice, type TaskPatch,
 } from '../tasks';
 export type { CompletionChoice, SubtaskChoice } from '../tasks';
 import { movingBlock, siblingsOf, type Position } from '../ordering';
 import type { Tx } from '../tx';
+import { readAheadTx } from '../chunks';
 import { applyViewToTasksTx, createTaskInViewTx, isDropTarget, newTaskValues, type ViewApplyResult } from '../into-view';
 import { getView } from '../views';
 
@@ -77,7 +79,9 @@ export type Completed =
  */
 export async function completeTasks(tx: Tx, ctx: CoreContext, _schema: Schema, input: { ids: readonly string[]; subtasks?: SubtaskChoice | undefined }): Promise<Completed> {
   // B-85: the selection read once, its walk below once, its rows read ahead: queries per `IN_CHUNK`, not per task
-  const open = (await liveTaskStates(ctx, input.ids)).filter((t) => t.status === 'open').map((t) => ({ id: t.id, title: t.title }));
+  const states = await liveTaskStates(ctx, input.ids);
+  if (states.length < new Set(input.ids).size) throw new CoreError('That task doesn’t exist.'); // R-321: refused, not skipped
+  const open = states.filter((t) => t.status === 'open').map((t) => ({ id: t.id, title: t.title }));
   const question = await completionQuestion(ctx, open, input.ids);
   if (question && input.subtasks === undefined) return { needsChoice: question };
   const subtasks = input.subtasks ?? 'only-this';
@@ -148,6 +152,7 @@ export async function moveToView(
 ): Promise<{ viewName: string; results: ViewApplyResult[] } | { needsChoice: CompletionChoice }> {
   const view = await getView(ctx, input.viewId);
   if (!isDropTarget(ctx, schema, view)) throw new CoreError(`Tasks can’t be moved to “${view.name}”.`);
+  await liveTasks(ctx, input.ids); // R-321: refused before anything is written, not one task's "failed" among the others
   const applied = await applyViewToTasksTx(tx, ctx, schema, { view, ids: input.ids, subtasks: input.subtasks }); // [TREE-11] a rule that completes asks (ADR 131)
   return 'needsChoice' in applied ? applied : { viewName: view.name, results: applied };
 }
@@ -214,8 +219,15 @@ const normalizedTags = (change: ListChange): ListChange =>
 /** Changes the tags of the tasks ([CMD-25], [CMD-34], R6 of ADR 077). Tags are rows, one per tag ([DATA-24]). */
 export async function changeTags(tx: Tx, ctx: CoreContext, input: { ids: readonly string[] } & ListChange): Promise<void> {
   const { ids, ...raw } = input;
-  const lists = await Promise.all(ids.map(async (id) => [id, await tagsOf(ctx, id)] as const));
-  await changeLists(lists, normalizedTags(raw as ListChange), (id, tags) => setTagsTx(tx, ctx, id, tags));
+  await liveTasks(ctx, ids); // R-321: a task in the Trash or gone is refused before anything is written
+  const change = normalizedTags(raw as ListChange);
+  // B-85: every task's tags, its row and the tag rows the change can write, each read in a query per `IN_CHUNK`, not per task
+  const held = await tagsOfAll(ctx, ids);
+  const named = [...(change.add ?? []), ...(change.remove ?? []), ...(change.toggle !== undefined ? [change.toggle] : [])];
+  await readAheadTx(tx, ctx, 'task', ids);
+  await readAheadTx(tx, ctx, 'task_tag', ids.flatMap((id) => named.map((tag) => taskTagId(ctx, id, tag))));
+  const lists = ids.map((id) => [id, held.get(id) ?? []] as const);
+  await changeLists(lists, change, (id, tags) => writeTagsTx(tx, ctx, { taskId: id, from: held.get(id) ?? [], to: tags }));
 }
 
 /**
@@ -239,6 +251,7 @@ export async function changeOption(tx: Tx, ctx: CoreContext, schema: Schema, inp
   const { ids, id, ...change } = input;
   const p = valueProperty(schema, id);
   if (p.type !== 'multi_select') throw new CoreError(`${p.name} isn’t a multi-select property.`);
+  await liveTasks(ctx, ids); // R-321: refused, not skipped, before anything is written
   // [DATA-12] A pick keeps only the options the property still has: an unknown one is replaced (ADR 087).
   const lists = await shownLists(ctx, schema, p, ids);
   await changeLists(lists, change as ListChange, (taskId, value) => setPropertyValueTx(tx, ctx, { property: p, taskId, value }));
@@ -251,6 +264,7 @@ export async function changeOption(tx: Tx, ctx: CoreContext, schema: Schema, inp
 export async function setPropertyValue(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[]; id: PropId; value: unknown }): Promise<void> {
   const p = valueProperty(schema, input.id);
   if (p.type === 'multi_select' && input.value !== null) return changeOption(tx, ctx, schema, { ids: input.ids, id: p.id, ...listDelta(input.value, p.name) });
+  await liveTasks(ctx, input.ids); // R-321
   for (const taskId of input.ids) await setPropertyValueTx(tx, ctx, { property: p, taskId, value: input.value });
 }
 
@@ -284,6 +298,7 @@ const isPatchField = (f: string): f is Exclude<keyof TaskPatch, 'status'> => f =
  */
 export async function updateTask(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string; patch: TaskUpdate }): Promise<void> {
   const u = readUpdate(schema, input.patch); // everything checked before anything is written
+  await liveTasks(ctx, [input.id]); // R-321: its lists and values too, not only its own fields ([AGENT-04])
   if (Object.keys(u.patch).length) await updateTaskTx(tx, ctx, input.id, u.patch);
   for (const [f, v] of u.flags) await setFlagTx(tx, ctx, input.id, f, v);
   for (const [property, value] of u.values) await setPropertyValueTx(tx, ctx, { property, taskId: input.id, value });

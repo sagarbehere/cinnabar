@@ -13,6 +13,7 @@ import { depthProblem, walkDown } from './tree';
 import { writeOptionRows } from './task-options';
 import type { Tx } from './tx';
 import { statusOf } from './status';
+import { groupBy } from './group-by';
 
 /** The task columns `updateTaskTx` writes (filter's `PATCHED_FIELDS`). */
 export type TaskPatch = Partial<Record<PatchedField, string | null>>;
@@ -208,11 +209,22 @@ export async function tagsOf(ctx: CoreContext, taskId: string): Promise<string[]
 }
 
 export async function setTagsTx(tx: Tx, ctx: CoreContext, taskId: string, tags: readonly string[]): Promise<void> {
-  const next = new Set(tags.map(normalizeTagOrThrow));
-  const current = new Set(await tagsOf(ctx, taskId));
-  for (const t of next) if (!current.has(t)) await addTagTx(tx, ctx, taskId, t, { touch: false });
-  for (const t of current) if (!next.has(t)) await removeTagRowTx(tx, ctx, taskId, t);
-  await tx.touch('task', taskId);
+  await writeTagsTx(tx, ctx, { taskId, from: await tagsOf(ctx, taskId), to: tags });
+}
+
+/** The tags of each of `ids` (live or not), by task, in order: one query per `IN_CHUNK` (B-85), not `tagsOf` per task. */
+export async function tagsOfAll(ctx: CoreContext, ids: readonly string[]): Promise<Map<string, string[]>> {
+  const rows = await inChunks(ids, (chunk, marks) => ctx.storage.query<{ task_id: string; tag: string }>({ sql: `SELECT task_id, tag FROM task_tag WHERE task_id IN (${marks}) AND ${notDeleted()} ORDER BY task_id, tag`, params: chunk }));
+  return groupBy(rows, (r) => r.task_id, (r) => r.tag);
+}
+
+/** A task's tag rows taken from `from` (what it holds, as read) to `to`: only the rows that differ are written, and the task signed. */
+export async function writeTagsTx(tx: Tx, ctx: CoreContext, w: { taskId: string; from: readonly string[]; to: readonly string[] }): Promise<void> {
+  const next = new Set(w.to.map(normalizeTagOrThrow));
+  const current = new Set(w.from);
+  for (const t of next) if (!current.has(t)) await addTagTx(tx, ctx, w.taskId, t, { touch: false });
+  for (const t of current) if (!next.has(t)) await removeTagRowTx(tx, ctx, w.taskId, t);
+  await tx.touch('task', w.taskId);
 }
 
 /**

@@ -32,7 +32,7 @@ Every write tool calls a core operation (`packages/core/src/operations/`, ADR 07
 | `list_properties` | List property definitions | (read) |
 
 - **[AGENT-03]** The server provides exactly the tools in the table above.
-- **[AGENT-04]** Every write tool calls a core operation (ADR 077), never a command or a `…Tx` function, and there is no write SQL. When an operation needs a choice the person would make in the app (open subtasks, a tag merge), it writes nothing and returns what is needed; the tool returns that as an error saying how to call again ([AGENT-11], [AGENT-14]).
+- **[AGENT-04]** Every write tool calls a core operation (ADR 077), never a command or a `…Tx` function, and there is no write SQL. When an operation needs a choice the person would make in the app (open subtasks, a tag merge), it writes nothing and returns what is needed; the tool returns that as an error saying how to call again ([AGENT-11], [AGENT-14]). An operation given a task that isn't live (in the Trash, or deleted forever, here or on another device meanwhile) refuses it before writing anything, its tags, values and lists included (R-321).
 - **[AGENT-05]** `query` with `sql_where` takes one WHERE-expression over `tasks_v`, never a whole query, and goes through the same check as a raw `sql` filter node ([FILT-11], [FILT-18]) (ADR 129).
 - **[AGENT-06]** Every task the agent creates or changes carries `updated_by = "hermes"` (and `created_by = "hermes"` on creation); other rows have no such column ([DATA-09], ADR 129).
 - **[AGENT-07]** Every tool call is appended to a JSON-lines audit log with its arguments and resulting ids.

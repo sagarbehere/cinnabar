@@ -359,7 +359,7 @@ describe('a value is set on the property picked, by its id (R-127, ADR 125 decis
     expect((await readTask(t, a)).context).toBeNull();
   });
 
-  it('[DATA-39] a hidden twin\'s option on a task that is gone writes nothing for it (review F2 of d8f2de5)', async () => {
+  it('[DATA-39] [AGENT-04] a hidden twin\'s option on a task that is gone: refused, nothing written (R-321; review F2 of d8f2de5)', async () => {
     const tags = await runOp(t, createProperty, { key: 'tagset', name: 'Tagset', type: 'multi_select', options: [{ label: 'North' }] });
     let n = 0;
     let lower = t.storage.idFromString('tagset 0');
@@ -368,7 +368,9 @@ describe('a value is set on the property picked, by its id (R-127, ADR 125 decis
     const north = (await t.schema()).hidden.find((p) => p.id === tags)!.options[0]!.id;
     const [live, gone] = [await t.task({ title: 'Live' }), await t.task({ title: 'Gone' })];
     await runOp(t, deleteTasks, { ids: [gone] });
-    await runOp(t, changeOption, { ids: [live, gone], id: tags, toggle: north });
+    await expect(runOp(t, changeOption, { ids: [live, gone], id: tags, toggle: north })).rejects.toThrow('That task doesn’t exist.');
+    expect(await storedRows(t, 'task_option', { property_id: tags })).toEqual([]);
+    await runOp(t, changeOption, { ids: [live], id: tags, toggle: north });
     expect((await storedRows(t, 'task_option', { property_id: tags })).map((r) => r.task_id)).toEqual([live]);
   });
 });
@@ -455,7 +457,7 @@ describe('a selection that holds a task and one of its subtasks (R-317)', () => 
   });
 });
 
-describe('B-85: completing and reopening a selection read it together, not a query per task (ADR 186)', () => {
+describe('B-85: completing, reopening and tagging a selection read it together, not a query per task (ADR 186)', () => {
   /** The queries `op` makes on `n` selected tasks, each with an open subtask. */
   async function queriesFor(n: number, op: (t: TestCore, ids: string[]) => Promise<unknown>) {
     const t = createTestCore();
@@ -470,6 +472,8 @@ describe('B-85: completing and reopening a selection read it together, not a que
   const cases: [string, (t: TestCore, ids: string[]) => Promise<unknown>][] = [
     ['[TREE-11] Complete, asking', (t, ids) => runOp(t, completeTasks, { ids })],
     ['[TREE-11] Complete all', (t, ids) => runOp(t, completeTasks, { ids, subtasks: 'all' })],
+    ['[CMD-25] [CMD-34] Tags, a toggle', (t, ids) => inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids, toggle: 'work' }))],
+    ['[CMD-34] Tags, added', (t, ids) => inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids, add: ['work', 'home'] }))],
     ['[CMD-26] Reopen', async (t, ids) => { await runOp(t, completeTasks, { ids, subtasks: 'only-this' }); return inTx(t.ctx, (tx) => reopenTasks(tx, t.ctx, { ids })); }],
   ];
   for (const [name, op] of cases) {
