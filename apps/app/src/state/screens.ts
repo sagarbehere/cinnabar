@@ -2,7 +2,7 @@
 // the view editor's included, back to the list or to Settings → Views ([UI-58]).
 import { listTrash, type CoreContext } from '@cinnabar/core';
 import { formatDeletedAt, moveCursor, reconcile, type HelpPageKey } from '@cinnabar/ui/logic';
-import { computed } from 'vue';
+import { computed, markRaw } from 'vue';
 import type { Runner } from '../runner';
 import type { AppState } from './app-state';
 import type { OnRefresh } from './loading';
@@ -66,7 +66,7 @@ export function createScreens(d: ScreenDeps) {
    */
   async function loadTrash() {
     const before = state.trash.items.map((i) => i.id);
-    state.trash.items = await listTrash(d.core);
+    state.trash.items = markRaw(await listTrash(d.core)); // B-87: raw (app-state.ts)
     state.trash.selected = state.screen === 'trash' ? reconcile(before, state.trash.items.map((i) => i.id), state.trash.selected) : null; // [UI-74]
   }
 

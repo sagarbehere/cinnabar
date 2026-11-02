@@ -1,6 +1,7 @@
 import { childTitles, propertyIdOf, readTask, writtenElsewhere } from '@cinnabar/core/testing';
 import type { PickerItem, PickValue } from '@cinnabar/ui/logic';
 import { describe, expect, it } from 'vitest';
+import { isProxy } from 'vue';
 import { createTestStore, inboxWith, jumpTo, type TestStore } from './testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
@@ -69,6 +70,18 @@ describe('the pickers (ADR 112)', () => {
     await store.onPick({ kind: 'task', id: ids[0]! });
     expect(store.state.picker).toBeNull();
     expect(await childTitles(core, ids[0]!)).toEqual(['Book train']);
+  });
+
+  it('B-87: the lists of a view’s or every task stay raw, as each is replaced whole: Move to…’s, the palette’s, the outline and the Trash', async () => {
+    const { store, ids } = await inboxWith(['Plan trip', 'Book train']);
+    await selectTasks(store, [ids[1]!]);
+    await store.run('task.moveTo');
+    const lists = [store.state.pickerTasks, store.state.pickerViews, store.state.outline];
+    await store.run('task.delete');
+    await store.run('trash.open');
+    lists.push(store.state.trash.items);
+    expect(lists.map((l) => l.length > 0)).toEqual([true, true, true, true]); // each loaded, so its raw mark is the loader's
+    expect(lists.map((l) => isProxy(l))).toEqual([false, false, false, false]);
   });
 
   it('[UI-47] [CMD-21] a date picker: Today, Tomorrow, Next week and Clear, typed dates, the calendar on the task’s date; a pick sets it', async () => {

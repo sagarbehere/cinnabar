@@ -92,7 +92,13 @@ export function createAppState(o: AppStateStart) {
     groups: [] as { id: string; name: string; order_key: string }[],
     counts: {} as Record<string, number>,
     viewId: '',
-    outline: [] as OutlineItem[],
+    /**
+     * B-87: this and the other lists of a view's or every task (`pickerTasks`, `pickerViews`, `trash.items`) are raw
+     * (`markRaw`) and read-only: each is replaced whole, never changed in place, so the field's change is what is
+     * tracked, and 10,000 tasks made deeply reactive cost a proxy each and the collection after them (*Move to…* on the
+     * phone 614–669 ms at 4 times slower, under 130 raw).
+     */
+    outline: [] as Raw<readonly Readonly<OutlineItem>[]>,
     /** [UI-95] The view `outline` was read for: the list draws it only while that view is open. */
     outlineView: '',
     /** [UI-10] For each task, the open tasks below it that the view matches. */
@@ -124,12 +130,12 @@ export function createAppState(o: AppStateStart) {
      * command a pick runs (ADR 064, ADR 138); the palette runs the command picked.
      */
     picker: null as { kind: PickerKind; property?: PropId; target: Target } | null, // a property's values: by its id (ADR 125 decision 5)
-    pickerTasks: [] as { id: string; title: string }[],
+    pickerTasks: [] as Raw<readonly Readonly<{ id: string; title: string }>[]>,
     /** [CMD-25] [CMD-34] R-319: the tags and options every task the picker was opened for has (`selectionSummary`'s `every`), shown checked. */
     pickerEvery: null as null | Raw<SelectionSummary['every']>,
     /** [UI-88] D87: the open picker's lists are still loading; a return pressed meanwhile waits for them (review F1 of 9ec6b09). */
     pickerLoading: false,
-    pickerViews: [] as View[],
+    pickerViews: [] as Raw<readonly View[]>,
     /** R-11 The one tag list (`tag-list.ts`). */
     tags: [] as TagUsage[],
     toast: null as ToastState | null,
@@ -159,7 +165,7 @@ export function createAppState(o: AppStateStart) {
     /** [UI-60] The Help screen's page. */
     helpPage: 'creating' as HelpPageKey, // [UI-60] Help opens on the page last shown, Creating tasks at first
     /** [UI-63] What the Trash holds (also the sidebar's badge, [UI-62]) and its selected row. */
-    trash: { items: [] as TrashItem[], selected: null as string | null },
+    trash: { items: [] as Raw<readonly Readonly<TrashItem>[]>, selected: null as string | null },
     editor: null as null | {
       /** The draft and its state, made per opening (ADR 099); the store reads it, never copies it. */
       viewId: string | null; session: Raw<ViewEditorSession>; preview: { count: number; rows: PreviewRow[] } | null;

@@ -4,7 +4,7 @@ import { builtinViewId, displayOutline, LAST_VIEW, readLocal, foldOf, isFolded, 
 import type { Filter } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { buildRows, CLICK_GUARD_MS, followRows, rowChips, timerNow, type ListRow, type RowData } from '@cinnabar/ui/logic';
-import { computed, type ComputedRef, type ShallowRef } from 'vue';
+import { computed, markRaw, type ComputedRef, type ShallowRef } from 'vue';
 import type { AppState } from './app-state';
 import { selectIn } from './selection';
 
@@ -86,7 +86,7 @@ function outlineLoader(d: LoadingDeps) {
     // follows it out (the open view deleted: `settleView`; review F1 of 93f9fad)
     const before = keysOf(outlineRows.value);
     const was = state.outlineView === viewId ? state.outline.map((i) => i.id) : []; // switching views isn't rows leaving
-    state.outline = outline.items;
+    state.outline = markRaw(outline.items); // B-87: raw (app-state.ts)
     state.outlineView = viewId;
     const now = new Set(state.outline.map((i) => i.id));
     if (was.some((id) => !now.has(id))) rowLeftAt = timerNow(); // [CMD-33] a row left this view's list

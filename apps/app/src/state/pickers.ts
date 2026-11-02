@@ -249,8 +249,13 @@ export function createPickers(d: PickerDeps) {
 
   /** R-11 The tasks and views a picker lists ([CMD-31], [CMD-11]): loaded when it opens and by the refresh while it's open (ADR 057). */
   async function loadPickerLists(kind: PickerKind, target: Target) {
-    if (kind === 'palette') state.pickerTasks = await paletteTasks(d.core);
-    else if (kind === 'move') ({ tasks: state.pickerTasks, views: state.pickerViews } = await moveToTargets(d.context(target)));
+    // B-87: raw (app-state.ts)
+    if (kind === 'palette') state.pickerTasks = markRaw(await paletteTasks(d.core));
+    else if (kind === 'move') {
+      const { tasks, views } = await moveToTargets(d.context(target));
+      state.pickerTasks = markRaw(tasks);
+      state.pickerViews = markRaw(views);
+    }
     else if (kind === 'tags' || kind === 'property-value') await loadEvery(target);
   }
   /** [CMD-25] [CMD-34] R-319: what every task it acts on has, read from storage, not from the rows the list has loaded. */
