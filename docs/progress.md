@@ -18,7 +18,7 @@ _Last updated: 2026-11-02, the seventy-fourth session._
 
 ## Next
 
-1. **The full run** of the session's last product commit (4cb55c4), if the 74th session's end didn't record one passing.
+1. **A scoped review is due** (ADR 170: 6 product commits since `2026-11-01-scoped-review-2.md`): `docs/reviews/prompt.md`'s "Scoped review", with `perf:sweep` (D92 has today's, at 4cb55c4). The full run of b302f0d (4cb55c4's code) passed.
 2. **B-85's fix** where D92's sweep is over the bar: *Complete* on every task selected first (2.8 s, 39,395 queries: `completeTasks` and `completionQuestion` per id; read the selection once, as `selectionSummary`, with R-321's `liveTasks`), then *Empty trash* (about 500 ms), *Tags* and *Priority* on every task selected (about 450), *Delete* (257–481); then `perf:sweep` again. *Set due date* on one task read 683 ms once (desktop): watch. Then **the 8-worker measurement**, on a quiet Mac.
 3. **R-316** under D96: `finger` in `AppState` and `CommandContext`; one core predicate for "the phone's arrangement or a finger" (the selection mode, the menu's four moves: in the phone's arrangement a click opens, so the mode is the only way to select several even under a mouse); the press by `pointerType` (a finger scrolls, never drags); `touch-action` under `[data-pointer='coarse']`; the entry row's `touch` under a finger; the selection bar in the desktop's column; [UI-26], [UI-85], [UI-89] reworded, ADR 172/173 amended; `touch-paths.test.ts` for the coarse desktop; iPad e2e taps. Then **R-322** (Q114).
 4. Then the rest in the report's order of work (debt grouped by files; minor ones in a batch or to the backlog), then **B-88**.
