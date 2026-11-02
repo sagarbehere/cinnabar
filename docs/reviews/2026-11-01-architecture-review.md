@@ -109,6 +109,7 @@ They wrote 35 findings and 16 questions. Merged: **26 findings**, **12 questions
 - **Evidence:** `TaskList.vue` `scrollTo` (`virtualizer.scrollToIndex`, the active row), `keepInView` (the made task, re-checked 10 frames: its reason, the estimate wrong while titles wrap, applies to the others), and the entry row's `scrollToIndex` then a focus that waits. `@tanstack/virtual-core` 3.17.11 already re-aims `scrollToIndex` (`reconcileScroll`, one stable frame; read in `node_modules`). Suspicion: either `keepInView` repeats the library, or the library's one frame fails on the phone and so do the other two. Since 25c61d1 the active row's watch also holds B-89's pointer exception.
 - **Canonical:** one "reveal this row" in the list, used by all three, after measuring the library alone on the phone story with wrapped titles at 24px.
 - **Guard:** the reviewer; the made-task test covers one caller.
+- **Status:** done (the 75th session): measured on the phone at 2,000 tasks: the virtualizer's own scroll alone lost the made task 10 of 10 and a far row chosen from outside it (drawn, out of view); one `createRevealer` (`keep-in-view.ts`) now serves the active row, the made task and the entry row, owing a row chosen or hidden while the list was under a screen. [UI-55] says so.
 
 #### R-332 The header's "⋯" is restyled from outside, and its 30px written two ways
 - **Severity:** minor (this range, ADR 188). Reviewer U-5.

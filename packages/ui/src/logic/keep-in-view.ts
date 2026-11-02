@@ -1,3 +1,5 @@
+import { domIdOfKey } from './rows';
+
 /** What `keepInView` reads and does: the row, if drawn; the box it is shown in; a scroll to it by its place; the next frame. */
 export interface InViewHost {
   row: () => Element | null;
@@ -5,6 +7,9 @@ export interface InViewHost {
   scrollByPlace: () => void;
   nextFrame: (run: () => void) => void;
 }
+
+/** R-331: how many frames a revealed row is kept in view while the rows it passed measure themselves. */
+const REVEAL_FRAMES = 10;
 
 /**
  * [UI-25] ADR 187 point 4: keeps a row in view for `frames` frames. A virtual list scrolls to a row's place counting the
@@ -20,3 +25,64 @@ export function keepInView(host: InViewHost, frames: number): void {
   else if (!box || !r || r.top < box.top || r.bottom > box.bottom) el.scrollIntoView({ block: 'nearest' });
   if (frames > 1) host.nextFrame(() => keepInView(host, frames - 1));
 }
+
+/** What `createRevealer` reads and does: a row by its key, the box, a scroll to a key's place, the next frame, whether the list is shown. */
+export interface RevealHost {
+  row: (key: string) => Element | null;
+  box: () => DOMRect | undefined;
+  scrollTo: (key: string) => void;
+  nextFrame: (run: () => void) => void;
+  /** False while the list is hidden (under a screen on the phone, where every size reads 0). */
+  shown: () => boolean;
+}
+
+/** Whether `el` is drawn and wholly inside `box`. */
+const inBox = (el: Element | null, box: DOMRect | undefined): boolean => {
+  const r = el?.getBoundingClientRect();
+  return !!r && !!box && r.bottom > r.top && r.top >= box.top && r.bottom <= box.bottom;
+};
+
+/**
+ * [UI-55] R-331: the list's one way to bring a row into view (the active row, the task just made, the entry row):
+ * `keepInView` for REVEAL_FRAMES frames. A row is owed until a frame finds it in view: chosen while the list was hidden,
+ * or hidden before its frames reached it (a task's screen opened from Quick find), it is revealed again when the list is
+ * `shown()` again; a pointer's choice `forget`s it (the person is where they want to be).
+ */
+export function createRevealer(host: RevealHost): { reveal: (key: string, row?: () => Element | null) => void; shown: () => void; forget: () => void } {
+  let owed: { key: string; row: () => Element | null } | null = null;
+  function reveal(key: string, row: () => Element | null = () => host.row(key)) {
+    owed = { key, row };
+    if (!host.shown()) return;
+    const mine = owed;
+    keepInView({
+      row, box: host.box, scrollByPlace: () => host.scrollTo(key),
+      nextFrame: (run) => host.nextFrame(() => {
+        if (owed === mine && inBox(row(), host.box())) owed = null;
+        run();
+      }),
+    }, REVEAL_FRAMES);
+  }
+  return {
+    reveal,
+    shown: () => void (owed && reveal(owed.key, owed.row)),
+    forget: () => void (owed = null),
+  };
+}
+
+/**
+ * The task list's revealer: its rows by their DOM id (`domIdOfKey`), its scroller's box, a scroll to a key's place by
+ * its index among `keys` (counting the rows above it by their estimate), shown while the scroller has a box at all.
+ */
+export function listRevealer(o: { scroller: () => HTMLElement | undefined; keys: () => readonly { key: string }[]; scrollToIndex: (i: number) => void }) {
+  return createRevealer({
+    row: (key) => document.getElementById(domIdOfKey(key)),
+    box: () => o.scroller()?.getBoundingClientRect(),
+    scrollTo: (key) => {
+      const i = o.keys().findIndex((r) => r.key === key);
+      if (i >= 0) o.scrollToIndex(i);
+    },
+    nextFrame: (run) => requestAnimationFrame(run),
+    shown: () => !!o.scroller()?.getClientRects().length,
+  });
+}
+

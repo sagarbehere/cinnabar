@@ -5,7 +5,7 @@ import type { BareCommandId } from '@cinnabar/core';
 import { useVirtualizer } from '@tanstack/vue-virtual';
 import { rowHeight } from '../logic/row-height';
 import { chosenByPointer } from '../logic/chosen-by-pointer';
-import { keepInView } from '../logic/keep-in-view';
+import { listRevealer } from '../logic/keep-in-view';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
 import { domIdOfKey, taskOfKey, tasksInView, type EntryRow, type ListRow, type RowData } from '../logic/rows';
 import { createClickIntent } from '../logic/click-intent';
@@ -142,6 +142,7 @@ const rowSize = new ResizeObserver(() => {
   if (!rowProbe.value?.getClientRects().length) return; // P3: hidden (a screen over it on the phone: the views screen, a task's), nothing changed size
   Object.assign(estimated, { task: tokenPx('--row-h'), heading: tokenPx('--heading-h') });
   virtualizer.value.measure();
+  revealer.shown(); // R-331: a row chosen while the list was hidden, or hidden before it was reached
 });
 onMounted(() => rowProbe.value && rowSize.observe(rowProbe.value));
 onBeforeUnmount(() => rowSize.disconnect());
@@ -164,11 +165,9 @@ watch(
   { immediate: true },
 );
 
-// Keep the active row in view; and the task just made, ringed ([UI-25] ADR 187 point 4), already the active row when it was made.
-const scrollTo = (id: string | null | undefined) => {
-  const i = id ? shownRows.value.findIndex((r) => r.key === id) : -1;
-  if (i >= 0) virtualizer.value.scrollToIndex(i, { align: 'auto' });
-};
+/** [UI-55] R-331: the one way the list brings a row into view (`listRevealer`): the active row, the task just made, the entry row. */
+const revealer = listRevealer({ scroller: () => scroller.value, keys: () => shownRows.value, scrollToIndex: (i) => virtualizer.value.scrollToIndex(i, { align: 'auto' }) });
+const reveal = revealer.reveal;
 /** [UI-55] The row a click, a right-click or a long-press made active: it is under the pointer, so its becoming active scrolls nothing (B-89). */
 const pointer = chosenByPointer();
 /** [UI-50] A right-click's or a long-press's row: its menu, the row marked as the pointer's. */
@@ -177,11 +176,11 @@ const contextOn = (key: string) => {
   emit('context', key);
 };
 watch(() => props.activeId, (id) => {
-  if (!pointer.takes(id)) scrollTo(id);
+  if (pointer.takes(id)) revealer.forget(); // the pointer's row, where the person is
+  else if (id) reveal(id);
 });
-watch(() => props.made?.id && props.activeId, (id) => id && keepInView({
-  row: () => document.getElementById(domIdOfKey(id)), box: () => scroller.value?.getBoundingClientRect(), scrollByPlace: () => scrollTo(id), nextFrame: (run) => requestAnimationFrame(run),
-}, 10));
+// [UI-25] The task the sheet just made is the active row already; it is revealed again once the sheet has closed.
+watch(() => props.made?.id && props.activeId, (id) => id && reveal(id));
 
 const activeDescendant = computed(() => (props.activeId ? domIdOfKey(props.activeId) : undefined));
 
@@ -297,8 +296,8 @@ watch(
     }
     if (was === null || was === undefined) entryText.value = props.entry?.text ?? ''; // [UI-90] opened: with the text kept, if any
     await nextTick();
-    const i = shownRows.value.findIndex((r) => r.kind === 'entry');
-    if (i >= 0) virtualizer.value.scrollToIndex(i, { align: 'auto' });
+    const at = shownRows.value.find((r) => r.kind === 'entry');
+    if (at) reveal(at.key, () => scroller.value?.querySelector('.entry') ?? null);
     await nextTick();
     focusEntry();
   },

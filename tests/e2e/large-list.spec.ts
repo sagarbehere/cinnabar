@@ -7,8 +7,8 @@ import { importFile } from './support/import';
 import { mod } from './support/keys';
 import { listRowCount } from './support/rows';
 import { screenTitle, sidebar } from './support/landmarks';
-import { palette, quickAddField, quickAddSheet } from './support/entry';
-import { row } from './support/rows';
+import { palette, pickerOpen, quickAddField, quickAddSheet } from './support/entry';
+import { row, taskTitleAt } from './support/rows';
 
 /** Anytime on the 2,000-task seed (979 rows, a few drawn): the list's whole height, as the virtualizer lays it out. */
 async function anytimeAt2000(page: Page): Promise<() => Promise<number>> {
@@ -87,5 +87,21 @@ test.describe('scale', () => {
     const before = await height();
     await page.setViewportSize({ width: 500, height: 800 }); // under --phone-max-width: rows 43px become 52px
     await expect.poll(height).toBeGreaterThan(before * 1.15); // estimated at the desktop's row, it would grow by a screenful's rows only
+  });
+
+  test('[UI-55] R-331: on the phone a task chosen in Quick find, near the end of the list, is scrolled into view', async ({ page }) => {
+    await anytimeAt2000(page);
+    await page.setViewportSize({ width: 393, height: 659 });
+    await expect(page.locator('html')).toHaveAttribute('data-arrangement', 'phone');
+    const title = await taskTitleAt(page, 0.9); // past many screens of rows
+    await page.keyboard.press(`${mod}+k`);
+    await pickerOpen(page, 'Command palette');
+    await page.keyboard.type(title);
+    await expect(page.getByRole('option', { name: title, exact: true })).toBeVisible();
+    await page.keyboard.press('Enter'); // [CMD-51] on the phone its screen opens over the list
+    await page.getByRole('complementary', { name: 'Task details' }).getByRole('button', { name: 'Back' }).click();
+    const chosen = page.getByRole('treeitem', { selected: true });
+    await expect(chosen).toContainText(title);
+    await expect(chosen).toBeInViewport({ ratio: 0.9 });
   });
 });
