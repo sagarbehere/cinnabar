@@ -25,11 +25,12 @@ export function topLevel(alias: string): string {
 }
 
 /**
- * A walk down the tree, for after `WITH RECURSIVE`: `name(root, id, d)` holds each row `start` selects
- * (with columns `root` and `id`, usually the same) and every task below it that `child` admits, where
- * `c` is the child and `w.d` the `deleted_at` of the task it is under. UNION ends a cycle: each (root, id) is kept once.
- * A step reads nothing of the parent but what it carries: a lookup of it by id inside the recursion scanned Evolu's
- * table each step (a Trash of 10,000 listed in 6.8 s, 3,000 in 360 ms against 11; B-85), so `d` is read once, at the start.
+ * A walk down the tree, for after `WITH RECURSIVE`: `name(root, id, d)` holds each task `start` selects
+ * (with columns `root` and `id`, usually the same; an id with no task row is left out) and every task below it that
+ * `child` admits, where `c` is the child and `w.d` the `deleted_at` of the task it is under. UNION ends a cycle: each
+ * (root, id) is kept once. A step reads nothing of the parent but what it carries: on Evolu's tables, a step whose condition compared the child with its parent's row, joined by id (`c.deleted_at IS pt.deleted_at`) grew
+ * quadratically (a Trash of 10,000 listed in 6.8 s; 13 times from 1,000 tasks to 4,000, under 2 now; B-85), so
+ * `d` is read once, at the start.
  */
 export function walkDown(name: string, start: string, child: string): string {
   return `${name}(root, id, d) AS (

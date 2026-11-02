@@ -41,8 +41,9 @@ describe('growth with the list (ADR 186)', () => {
   it('[UI-36] [UI-37] from 1,000 tasks to 10,000, opening a view, re-querying a filter and loading the schema each grow at most 25 times', () => {
     for (const path of ['openView', 'filterRequery', 'loadSchema'] as const) expect(result[path] / small[path], path).toBeLessThan(GROWTH);
   });
-  // B-85: on Evolu's tables, where a walk's step that looked its parent up by id scanned the table (14 times from 1,000
-  // tasks to 4,000, against 2.6 since); 8 is twice linear, and a first read each, as Evolu keeps what it loaded.
+  // B-85: on Evolu's tables, where the Trash's walk, comparing each child with its parent's row joined by id, grew 13
+  // times from 1,000 tasks to 4,000 (under 2 since); 8 is twice linear, and a first read each, as Evolu keeps what it
+  // loaded. The walk below every top-level task is a scale check: it stayed linear before the fix too.
   it('[UI-63] [TREE-16] on Evolu, from 1,000 tasks to 4,000, walking below every top-level task and listing a Trash of every task each grow at most 8 times', () => {
     for (const path of ['below', 'listTrash'] as const) expect(onEvolu[path] / smallOnEvolu[path], path).toBeLessThan(8);
   });

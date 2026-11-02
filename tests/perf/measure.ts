@@ -70,16 +70,16 @@ export async function measure({ tasks = 10_000, runs = 15 } = {}): Promise<PerfR
 
 /** What `measureOnEvolu` times, each a first read (Evolu answers a repeated query from what it loaded). */
 export interface EvoluWalks {
-  /** ms for every live task below each top-level task (`descendantsOfAll`: the walk down `walkDown` writes). */
+  /** ms for every live task below each top-level task (`descendantsOfAll`): a scale check of the live walk, which stayed linear before B-85's fix too. */
   below: number;
   /** ms to list the Trash once every task is in it, a branch per top-level task ([UI-63]; read at every refresh). */
   listTrash: number;
 }
 
 /**
- * B-85: the walks down the tree on Evolu's own tables, the large dataset imported. A step of a recursive walk that
- * looks a row up by id can scan Evolu's table (keyed by owner and id) where the stand-in's plan doesn't: a Trash of
- * 10,000 took 6.8 s in the app and 20 ms on the stand-in. So these are timed on Evolu.
+ * B-85: the walks down the tree on Evolu's own tables, the large dataset imported. The Trash's walk, a step whose condition compared the child with its parent's row, joined by id (`c.deleted_at IS pt.deleted_at`),
+ * grew quadratically on Evolu where the stand-in's plan stayed linear: a Trash of 10,000 took 6.8 s in the app and
+ * 20 ms on the stand-in. So these are timed on Evolu.
  */
 export async function measureOnEvolu({ tasks }: { tasks: number }): Promise<EvoluWalks> {
   const from = createTestCore({ device: 'bench', clock: fixedClock() });
