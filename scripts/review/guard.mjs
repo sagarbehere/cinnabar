@@ -274,10 +274,10 @@ function writtenPaths(words) {
 /** Interpreters' inline code: `node -e`, `python3 -c`, … */
 const INLINE_CODE = { node: ['-e', '-p', '--eval', '--print'], python: ['-c'], python3: ['-c'], perl: ['-e', '-E'], ruby: ['-e'] };
 /**
- * A write in inline code: Node's and Python's file writes, a Python `open` for writing (R-336: a bare `open(` or `.write(`
+ * A write in inline code: Node's, Python's and Ruby's file writes, an `open` for writing, builtin or a path's (R-336: a bare `open(` or `.write(`
  * refused reading the baseline, `json.load(open(…))`, `process.stdout.write(…)`).
  */
-const WRITES_IN_CODE = /writeFile|writeSync|appendFile|createWriteStream|copyFile|rename|unlink|rmSync|\bopen\([^)]*,\s*(?:mode\s*=\s*)?['"][^'"]*[wax+]|write_text|write_bytes/;
+const WRITES_IN_CODE = /writeFile|writeSync|appendFile|createWriteStream|copyFile|rename|unlink|rmSync|\bopen\([^)]*,\s*(?:mode\s*=\s*)?['"][^'"]*[wax+]|\.open\(\s*(?:mode\s*=\s*)?['"][^'"]*[wax+]|write_text|write_bytes|\b(?:File|IO)\.(?:write|binwrite)\b/;
 /**
  * Inline code that names a file and writes something: after its flag (`-e code`) or joined to it (`--eval=code`). Code the
  * shell can't see (a heredoc, a script file) and a checkout of the file from another commit are `arch:check`'s to refuse:

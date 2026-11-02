@@ -7,6 +7,7 @@ import type { Page } from '@playwright/test';
 import type { BareCommandId } from '../../packages/core/src/commands/args';
 import { EMPTY_APP, expect, test } from '../e2e/support/fixtures';
 import { largeExport } from '../e2e/support/dataset';
+import { DRAWING_AFTER_IDLE_MS } from '../e2e/support/timing';
 import { offeredUndo, overTheList, paletteItems, runCommands, runToIdle, selectFirstInTrash, selectFirstOrNone, typeQuickFilter, type SweepStep } from '../e2e/support/perf';
 import { importFile } from '../e2e/support/import';
 import { mod } from '../e2e/support/keys';
@@ -27,8 +28,6 @@ const IDLE_MS = 2_000;
  * queries 0.7–1.7 s of it: B-85, D92), excused by name with their undo and redo, at scale only; their times still printed.
  */
 const WRITES_EVERY_TASK: ReadonlySet<BareCommandId> = new Set<BareCommandId>(['task.toggleComplete', 'task.delete', 'trash.empty']);
-/** How long after a command's queue is idle its drawing may still run: a frame or two, slowed. */
-const AFTER_MS = 500;
 
 /** From the page's start, every main-thread task over 50 ms (Chromium's `longtask`), for `longTasks` to read. */
 async function watchLongTasks(page: Page): Promise<void> {
@@ -73,7 +72,7 @@ interface Timed { longestMs: number; idleMs: number }
 async function timed(page: Page, step: SweepStep): Promise<Timed> {
   await longTasks(page); // what came before is not this step's
   const idleMs = Math.round(await runToIdle(page, step));
-  await page.waitForTimeout(AFTER_MS); // e2e-wait-literal: the frames after the queue, where its drawing runs
+  await page.waitForTimeout(DRAWING_AFTER_IDLE_MS); // the frames after the queue, where its drawing runs
   return { longestMs: Math.round(Math.max(0, ...(await longTasks(page)))), idleMs };
 }
 
@@ -188,7 +187,7 @@ test('ADR 186: every palette command at 10,000 tasks, Chromium 4 times slower: n
   await pickerOpen(page, 'Command palette');
   await longTasks(page);
   await page.keyboard.insertText('task');
-  await page.waitForTimeout(AFTER_MS); // e2e-wait-literal: the search's frames
+  await page.waitForTimeout(DRAWING_AFTER_IDLE_MS); // the search's frames
   results.push({ command: 'the palette’s search', on: 'a task', longestMs: Math.max(0, ...(await longTasks(page))) });
 
   const done = new Set<string>(TIMED_WITH_EACH);

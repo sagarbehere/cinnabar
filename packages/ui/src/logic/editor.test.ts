@@ -63,12 +63,12 @@ describe('view editor SQL tab and rules', () => {
   });
 
   it('[PROP-21] a yes/no rule reads yes/no/true/false and shows yes/no (ADR 071)', () => {
-    const bctx = { ...ctx, properties: [...ctx.properties, { id: asPropId('u'), key: asPropKey('urgent'), type: 'boolean' as const }] };
+    const bctx = ctx; // the fixture's Urgent (R-338)
     expect(ruleFromRow(bctx, { field: 'urgent', action: 'set', value: 'Yes' })).toEqual({ ok: true, rule: { field: 'urgent', action: 'set', value: true } });
     expect(ruleFromRow(bctx, { field: 'urgent', action: 'set', value: 'false' })).toEqual({ ok: true, rule: { field: 'urgent', action: 'set', value: false } });
     expect(ruleRow(bctx, { field: 'urgent', action: 'set', value: false }).value).toBe('no');
     // A multi-select rule holds one option (review F1: showing it threw).
-    const mctx = { ...ctx, properties: [...ctx.properties, { id: asPropId('c'), key: asPropKey('context'), type: 'multi_select' as const, options: [{ id: 'o-phone', label: 'Phone' }] }] };
+    const mctx = ctx; // the fixture's Context, its options by `fixtureOptionId` (R-338)
     expect(ruleRow(mctx, { field: 'context', action: 'add', value: 'o-phone' }).value).toBe('Phone');
   });
 
@@ -113,7 +113,7 @@ describe('view editor SQL tab and rules', () => {
   });
 
   it('[PROP-20] a rule’s value that isn’t one says why in the readers’ own words (Q71, R-133)', () => {
-    const typed = { properties: [...ctx.properties, { id: asPropId('n'), key: asPropKey('points'), type: 'number' as const }, { id: asPropId('b'), key: asPropKey('urgent'), type: 'boolean' as const }] };
+    const typed = { properties: [...ctx.properties, { id: asPropId('p-points'), key: asPropKey('points'), type: 'number' as const }] }; // the fixture has no number: Points, as filter's own tests add it
     const error = (field: string, value: string) => { const r = ruleFromRow(typed, { field, action: 'set', value }); return r.ok ? null : r.error; };
     expect([error('points', 'many'), error('estimate', 'soon'), error('urgent', 'maybe')]).toEqual([notAValueNote('number'), notAValueNote('duration'), notAValueNote('boolean')]);
     expect(error('priority', 'P9')).toBe(notAnOption('P9', fieldLabel(typed, 'priority'))); // the property by its name

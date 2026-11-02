@@ -23,6 +23,11 @@ describe('the size rule (ADR 172)', () => {
     }
   });
 
+  it('R-333: refuses a line-height in a length, and lets through one from the text or a token', async () => {
+    for (const d of ['line-height: 18px', 'line-height: 1.2rem', 'line-height: calc(var(--field-h) - 2px)']) expect(await flagged(d), d).toBe(true);
+    for (const d of ['line-height: 1.5', 'line-height: normal', 'line-height: var(--row-h)', 'line-height: max(var(--field-h), var(--press-min))', 'line-height: inherit']) expect(await flagged(d), d).toBe(false);
+  });
+
   it('reads a component’s <style> block and a style attribute, where most sizes are written', async () => {
     const vue = '<template><div style="width: 20px"></div></template>\n<style scoped>\n.a { width: 248px; }\n.b { width: var(--pane-w); }\n</style>\n';
     expect((await sizeWarnings(vue, 'packages/ui/src/components/Probe.vue')).length).toBe(2);

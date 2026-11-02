@@ -382,6 +382,7 @@ button.button-danger {
 }
 
 .header-more {
+  color: inherit; /* the header's text colour, as before (not `bare-button`'s grey) */
   font-size: var(--text-heading); /* the "⋯", drawn as the bars' */
 }
 

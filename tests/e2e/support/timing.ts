@@ -54,3 +54,6 @@ export const lostGraceMs = (ms: number) => scaledMs(ms);
 
 /** [UI-76] Past a lost connection's wait (`ms`: a test's, shortened by `?lostGrace=`), with room for a connection to a closed port on this machine to fail first. */
 export const pastLostGrace = (ms: number) => ms + scaledMs(1_000);
+
+/** ADR 186: how long after the queue is idle a step's drawing may still run, at 4 times slower (the sweep's frames after its job). */
+export const DRAWING_AFTER_IDLE_MS = 500;

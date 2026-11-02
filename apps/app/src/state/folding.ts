@@ -1,5 +1,5 @@
 // [DATA-13] [CMD-55] ADR 188: collapsing and expanding, per view on this device: a task's chevron, ← and →, and *Collapse
-// all* / *Expand all*. Each changes the open view's fold in memory at once, and keeps that change on this device after
+// all* / *Expand all*. Each changes a view's fold in memory at once (the view its command was given on, R-327), and keeps that change on this device after
 // (`keepFold`, core); the list reads the fold (`loading.ts`).
 import { changedFold, foldOf, keepFold, type FoldChange, type FoldMode } from '@cinnabar/core';
 import type { LocalState } from '@cinnabar/storage/adapter';

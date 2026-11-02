@@ -32,6 +32,8 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
     expect(finger.store.header.value?.newTask).toBe('floating');
     await finger.store.run('selection.start');
     expect(finger.store.header.value?.newTask).toBeNull();
+    const phone = await inboxWith([], { arrangement: { phone: () => true, follow: () => undefined } }); // the phone's arrangement with a mouse (review F9 of 35edf6e)
+    expect(phone.store.header.value?.newTask).toBe('floating');
     await mouse.store.run('view.jump.6');
     expect([mouse.store.header.value?.title, mouse.store.header.value?.newTask]).toEqual(['Logbook', null]);
   });
