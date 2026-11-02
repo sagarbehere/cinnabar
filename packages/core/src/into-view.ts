@@ -9,7 +9,7 @@ import { changedOwnValues, ownValues, type OwnValues } from './own-values';
 import { decodeTaskRow, findPropertyByKey, getTask, tasksViewFor, withTasksViewOf, type DecodedTask, type Schema } from './query';
 import { afterRules, parentAfter } from './rule-changes';
 import {
-  addTagTx, completeTaskTx, createTaskTx, moveTaskTx, completionQuestion, removeTagTx, reopenTaskTx, setFlagTx, setPropertyTx, setStatusesTx, updateTaskTx,
+  addTagTx, completeTaskTx, createTaskTx, moveTaskTx, completionQuestion, removeTagTx, reopenTaskTx, NO_SUCH_TASK, setFlagTx, setPropertyTx, setStatusesTx, updateTaskTx,
   type CompletionChoice, type NewTask, type SubtaskChoice, type TaskPatch,
 } from './tasks';
 import type { SettledFlags } from './move-flags';
@@ -48,7 +48,7 @@ export async function matchingIds(ctx: CoreContext, schema: Schema, filter: Filt
 export async function applyChangesTx(tx: Tx, ctx: CoreContext, schema: Schema, input: { taskId: string; changes: readonly Change[] }): Promise<void> {
   const { taskId, changes } = input;
   const row = await getTask(ctx, schema, taskId);
-  if (!row) throw new CoreError('That task doesn’t exist.');
+  if (!row) throw new CoreError(NO_SUCH_TASK);
   const parentId = row.parent_id;
   const passed = await passedDown(ctx, schema, parentAfter(changes, parentId));
   const next = afterRules({ own: ownValues(row, schema), parentId, shown: row }, changes, schema, passed);
@@ -171,9 +171,9 @@ export async function applyViewToTasksTx(
  * its rules complete, the dropped tasks chosen; none when nothing needs asking.
  */
 async function completionChoice(
-  ctx: CoreContext, plans: readonly { taskId: string; row: DecodedTask | undefined; plan: ReturnType<typeof planViewRules> | undefined }[], taskIds: readonly string[],
+  ctx: CoreContext, plans: readonly { taskId: string; row: DecodedTask; plan: ReturnType<typeof planViewRules> }[], taskIds: readonly string[],
 ): Promise<CompletionChoice | undefined> {
-  const completes = (p: (typeof plans)[number]): p is (typeof plans)[number] & { row: DecodedTask } => p.row?.status === 'open' && p.plan?.ok === true && !p.plan.alreadyMatches
+  const completes = (p: (typeof plans)[number]): boolean => p.row.status === 'open' && p.plan.ok && !p.plan.alreadyMatches
     && p.plan.changes.some((c) => c.field === 'status' && c.action === 'set' && c.value === 'done');
   return completionQuestion(ctx, plans.filter(completes).map((c) => ({ id: c.taskId, title: c.row.title })), taskIds);
 }

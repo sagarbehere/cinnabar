@@ -6,7 +6,7 @@ import { blankTaskRow, planViewRules } from './drop-rules';
 import { groupFieldOf, groupingOf, type GroupBy } from './grouping';
 import { loadSchema, queryTasks } from './query';
 import { inTx } from './tx';
-import { updateTaskTx } from './tasks';
+import { completeTaskTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, readTask, type TestCore, writtenElsewhere, runOp } from './testing';
 import { dropRuleProblems } from './rule-check';
 import { revert } from './undo-rows';
@@ -275,7 +275,7 @@ describe('drop and add rules', () => {
     const view = { ...customView('open'), filter: { all: [{ under: project }, { not: { field: 'status', op: 'eq' as const, value: 'done' } }] } };
     await inTx(t.ctx, async (tx) => void (await applyViewToTasksTx(tx, t.ctx, schema, { view, ids: [loose] })));
     expect((await task(loose)).parent_id).toBe(project);
-    await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, loose, { status: 'done' }));
+    await inTx(t.ctx, (tx) => completeTaskTx(tx, t.ctx, loose));
   });
 });
 

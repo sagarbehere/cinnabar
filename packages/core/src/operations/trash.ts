@@ -27,7 +27,7 @@ export async function restoreTask(tx: Tx, ctx: CoreContext, input: { id: string 
 
 /** [TREE-17] Deletes a task in the Trash forever, with the subtasks deleted with it (the whole lifecycle set, ADR 082). */
 export async function purgeTask(tx: Tx, ctx: CoreContext, input: { id: string }): Promise<void> {
-  const purgedAt = ctx.clock.now();
+  const purgedAt = tx.time(); // the step's one time (R-344)
   const branch = await trashedBranch(ctx, input.id);
   await readAheadTx(tx, ctx, 'task', branch.ids); // B-86
   for (const t of branch.ids) await tx.update('task', t, purged(branch.deletedAt, purgedAt));
@@ -35,7 +35,7 @@ export async function purgeTask(tx: Tx, ctx: CoreContext, input: { id: string })
 
 /** [TREE-17] "Empty trash": every task in the Trash is deleted forever, each keeping its `deleted_at` (ADR 082). */
 export async function emptyTrash(tx: Tx, ctx: CoreContext): Promise<void> {
-  const purgedAt = ctx.clock.now();
+  const purgedAt = tx.time(); // the step's one time (R-344)
   const rows = await ctx.storage.query<{ id: string; deleted_at: string | null }>({ sql: `SELECT id, deleted_at FROM task WHERE ${taskIs('trash')}`, params: [] });
   await readAheadTx(tx, ctx, 'task', rows.map((r) => r.id)); // B-86: one read for the whole Trash
   for (const r of rows) await tx.update('task', r.id, purged(r.deleted_at, purgedAt));

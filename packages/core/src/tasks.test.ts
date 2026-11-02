@@ -5,7 +5,7 @@ import { createProperty, renamePropertyKey } from './operations/properties';
 import { completeTasks, dropTasks, indentTasks, moveAmongSiblings, moveTasks, outdentTasks } from './operations/tasks';
 import { queryTasks } from './query';
 import { inTx } from './tx';
-import { addTagTx, completionQuestion, deleteTaskTx, moveTaskTx, openBelowAll, planListDrop, removeTagTx, setPropertyTx, setStatusesTx, setTagsTx, tagsOf, trashedBranch, updateTaskTx } from './tasks';
+import { addTagTx, completeTaskTx, completionQuestion, createTaskTx, reopenTaskTx, deleteTaskTx, moveTaskTx, openBelowAll, planListDrop, removeTagTx, setPropertyTx, setStatusesTx, setTagsTx, tagsOf, trashedBranch, updateTaskTx } from './tasks';
 import { taskPropId, taskTagId } from './ids';
 import { addMockProperties, childTitles, liveTasks, optionId, readTask, runOp, storedRows, testCore, writtenElsewhere } from './testing';
 import { revert } from './undo-rows';
@@ -27,22 +27,31 @@ describe('task fields', () => {
     const t = await testCore();
     const id = await t.task({ title: 'x' });
     expect((await row(t, id)).status).toBe('open');
-    await expect(inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { status: 'paused' }))).rejects.toThrow(/open or done/);
-    await expect(inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { status: 'cancelled' }))).rejects.toThrow(/open or done/);
-    await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { status: 'done' }));
+    const s = await t.schema();
+    for (const status of ['paused', 'cancelled']) await expect(inTx(t.ctx, async (tx) => void (await createTaskTx(tx, t.ctx, s, { title: 'y', status })))).rejects.toThrow(/open or done/); // a status from outside (an import, R-343: no update writes one)
+    await inTx(t.ctx, (tx) => completeTaskTx(tx, t.ctx, id));
     expect((await row(t, id)).status).toBe('done');
+  });
+
+  it('[DATA-35] [DATA-07] R-344: a step stamps one time: a task created done has its created_at as its completed_at', async () => {
+    const t = await testCore();
+    const s = await t.schema();
+    let id = '';
+    await inTx(t.ctx, async (tx) => void (id = await createTaskTx(tx, t.ctx, s, { title: 'Done already', status: 'done' }))); // the test clock moves on at each read
+    const stored = await row(t, id);
+    expect(stored.completed_at).toBe(stored.created_at);
   });
 
   it('[DATA-07] completed_at is set when leaving open and cleared on reopen', async () => {
     const t = await testCore();
     const id = await t.task({ title: 'x' });
     expect((await row(t, id)).completed_at).toBeNull();
-    await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { status: 'done' }));
+    await inTx(t.ctx, (tx) => completeTaskTx(tx, t.ctx, id));
     const done = (await row(t, id)).completed_at as string;
     expect(done).toMatch(/^2026-09-27T09:00:\d\d\.000Z$/);
-    await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { status: 'done' }));
+    await inTx(t.ctx, (tx) => completeTaskTx(tx, t.ctx, id));
     expect((await row(t, id)).completed_at).toBe(done); // done again keeps the original time
-    await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { status: 'open' }));
+    await inTx(t.ctx, (tx) => reopenTaskTx(tx, t.ctx, id));
     expect((await row(t, id)).completed_at).toBeNull();
   });
 
@@ -71,7 +80,7 @@ describe('task fields', () => {
       { table: 'task', id: newer, values: { status: 'blocked' } },
     ]);
     for (const id of [unset, newer]) {
-      await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { status: 'done' }));
+      await inTx(t.ctx, (tx) => completeTaskTx(tx, t.ctx, id));
       expect(await row(t, id)).toMatchObject({ status: 'done', completed_at: expect.stringMatching(/^2026-09-27T09:00:\d\d\.000Z$/) });
     }
   });

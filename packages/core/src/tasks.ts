@@ -89,13 +89,16 @@ export function normalizeTagOrThrow(tag: string): string {
 // ---------------------------------------------------------------------------
 // Mutations
 
+/** R-321, R-345: what refusing a task that isn't live says, in every core reader that refuses one (`liveTask`, `liveTasks`, `liveTaskStates`, `setStatusesTx`). */
+export const NO_SUCH_TASK = 'That task doesn’t exist.';
+
 /**
  * A task that isn't deleted, as stored but for its status, read as every reader reads it (ADR 113: a
  * stored value that is neither reads `open`); throws when there is none.
  */
 export async function liveTask(ctx: CoreContext, id: string): Promise<LiveTask> {
   const row = await liveTaskOrNull(ctx, id);
-  if (!row) throw new CoreError('That task doesn’t exist.');
+  if (!row) throw new CoreError(NO_SUCH_TASK);
   return row;
 }
 
@@ -103,22 +106,24 @@ export async function liveTask(ctx: CoreContext, id: string): Promise<LiveTask> 
 export async function liveTasks(ctx: CoreContext, ids: readonly string[]): Promise<void> {
   const asked = [...new Set(ids)];
   const found = await inChunks(asked, (chunk, marks) => ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM task WHERE id IN (${marks}) AND ${taskIs('live')}`, params: chunk }));
-  if (found.length < asked.length) throw new CoreError('That task doesn’t exist.');
+  if (found.length < asked.length) throw new CoreError(NO_SUCH_TASK);
 }
 
 /**
  * B-85: the live tasks among `ids`, in the order asked, each with its title and status read as every reader reads them
- * (R-219, ADR 113): one query per `IN_CHUNK`, however many. A task gone is left out.
+ * (R-219, ADR 113): one query per `IN_CHUNK`, however many; a task gone is refused, in `liveTask`'s words.
  */
 export async function liveTaskStates(ctx: CoreContext, ids: readonly string[]): Promise<{ id: string; title: string; status: Status }[]> {
-  const rows = await inChunks([...new Set(ids)], (chunk, marks) => ctx.storage.query<{ id: string; title: SqlValue; status: SqlValue }>({ sql: `SELECT id, title, status FROM task WHERE id IN (${marks}) AND ${taskIs('live')}`, params: chunk }));
+  const asked = [...new Set(ids)];
+  const rows = await inChunks(asked, (chunk, marks) => ctx.storage.query<{ id: string; title: SqlValue; status: SqlValue }>({ sql: `SELECT id, title, status FROM task WHERE id IN (${marks}) AND ${taskIs('live')}`, params: chunk }));
+  if (rows.length < asked.length) throw new CoreError(NO_SUCH_TASK); // R-321, R-345: refused as `liveTasks` refuses
   const byId = new Map(rows.map((r) => [r.id, { id: r.id, title: storedTitle(r.title), status: statusOf(r.status) }]));
-  return [...new Set(ids)].flatMap((id) => { const t = byId.get(id); return t ? [t] : []; });
+  return asked.map((id) => byId.get(id) as { id: string; title: string; status: Status });
 }
 
 /**
  * [DATA-07] `completed_at` for a task going from `from` to `to`: the step's time leaving open, none on reopening, and
- * unchanged (undefined) otherwise. The one rule, for `updateTaskTx` and `setStatusesTx` (review F1 of 6a9b998).
+ * unchanged (undefined) otherwise. The one rule, `setStatusesTx`'s (review F1 of 6a9b998; R-343).
  */
 function completedAtFor(from: Status, to: Status, tx: Tx): string | null | undefined {
   if (to === from) return undefined;
@@ -134,7 +139,7 @@ function completedAtFor(from: Status, to: Status, tx: Tx): string | null | undef
 export async function setStatusesTx(tx: Tx, ctx: CoreContext, ids: readonly string[], status: Status): Promise<void> {
   const asked = [...new Set(ids)];
   const rows = await inChunks(asked, (chunk, marks) => ctx.storage.query({ sql: `SELECT * FROM task WHERE id IN (${marks}) AND ${taskIs('live')}`, params: chunk }));
-  if (rows.length < asked.length) throw new CoreError('That task doesn’t exist.');
+  if (rows.length < asked.length) throw new CoreError(NO_SUCH_TASK);
   tx.readAhead('task', asked, rows);
   for (const row of rows) {
     const completedAt = completedAtFor(statusOf(row.status), status, tx);
@@ -166,7 +171,7 @@ export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, inp
     inbox: input.inbox === undefined ? null : input.inbox ? 1 : 0,
     someday: input.someday === undefined ? null : input.someday ? 1 : 0,
     ...fields,
-    created_at: ctx.clock.now(), // [DATA-35]
+    created_at: tx.time(), // [DATA-35]; the step's time, as its completed_at (R-344)
     created_by: ctx.device,
   }, id);
   for (const tag of input.tags ?? []) await addTagTx(tx, ctx, id, tag, { touch: false });
@@ -174,12 +179,9 @@ export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, inp
   return id;
 }
 
-export async function updateTaskTx(tx: Tx, ctx: CoreContext, id: string, patch: TaskPatch): Promise<void> {
-  const current = await liveTask(ctx, id);
-  const fields = validatePatch(patch);
-  const completedAt = fields.status === undefined ? undefined : completedAtFor(current.status, statusOf(fields.status), tx); // checked by validatePatch
-  if (completedAt !== undefined) fields.completed_at = completedAt;
-  await tx.update('task', id, fields);
+export async function updateTaskTx(tx: Tx, ctx: CoreContext, id: string, patch: Omit<TaskPatch, 'status'>): Promise<void> {
+  await liveTask(ctx, id);
+  await tx.update('task', id, validatePatch(patch)); // a status goes through `setStatusesTx` alone, with its completed_at (R-343)
 }
 
 export async function addTagTx(tx: Tx, ctx: CoreContext, taskId: string, tag: string, o = { touch: true }): Promise<void> {
@@ -332,7 +334,7 @@ export const reopenTaskTx = (tx: Tx, ctx: CoreContext, id: string): Promise<void
 
 /** [TREE-13] Moves a task and its subtree to the Trash, with one `deleted_at` for all of it ([DATA-37]). */
 export async function deleteTaskTx(tx: Tx, ctx: CoreContext, id: string): Promise<void> {
-  await deleteBranchTx(tx, ctx, id, ctx.clock.now());
+  await deleteBranchTx(tx, ctx, id, tx.time());
 }
 
 /**

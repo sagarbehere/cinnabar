@@ -79,9 +79,7 @@ export type Completed =
  */
 export async function completeTasks(tx: Tx, ctx: CoreContext, _schema: Schema, input: { ids: readonly string[]; subtasks?: SubtaskChoice | undefined }): Promise<Completed> {
   // B-85: the selection read once, its walk below once, its rows read ahead: queries per `IN_CHUNK`, not per task
-  const states = await liveTaskStates(ctx, input.ids);
-  if (states.length < new Set(input.ids).size) throw new CoreError('That task doesn’t exist.'); // R-321: refused, not skipped
-  const open = states.filter((t) => t.status === 'open').map((t) => ({ id: t.id, title: t.title }));
+  const open = (await liveTaskStates(ctx, input.ids)).filter((t) => t.status === 'open').map((t) => ({ id: t.id, title: t.title }));
   const question = await completionQuestion(ctx, open, input.ids);
   if (question && input.subtasks === undefined) return { needsChoice: question };
   const subtasks = input.subtasks ?? 'only-this';
@@ -94,8 +92,7 @@ export async function completeTasks(tx: Tx, ctx: CoreContext, _schema: Schema, i
 
 /** Reopens the tasks; reopening never asks about subtasks ([TREE-11]). A task gone is refused, as `liveTask` words it. */
 export async function reopenTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[] }): Promise<void> {
-  const tasks = await liveTaskStates(ctx, input.ids);
-  if (tasks.length < new Set(input.ids).size) throw new CoreError('That task doesn’t exist.');
+  const tasks = await liveTaskStates(ctx, input.ids); // a task gone is refused (R-321)
   await setStatusesTx(tx, ctx, tasks.filter((t) => t.status !== 'open').map((t) => t.id), 'open');
 }
 
@@ -167,7 +164,7 @@ export async function deleteTasks(tx: Tx, ctx: CoreContext, schema: Schema, inpu
   // one `deleted_at` for the step, so a branch that overlaps another (a loop not yet repaired, a task below one, both
   // tops to `movingBlock`) writes the same value; a top an earlier branch took is no deletion of its own.
   await liveTasks(ctx, input.ids);
-  const deletedAt = ctx.clock.now();
+  const deletedAt = tx.time(); // the step's one time (R-344)
   const gone = new Set<string>();
   const deleted: string[] = [];
   for (const id of await movingBlock(ctx, input.ids)) {
@@ -316,7 +313,7 @@ function readUpdate(schema: Schema, update: TaskUpdate) {
   if ((update as { status?: unknown }).status !== undefined) throw new CoreError('A task’s status changes by completing or reopening it.');
   refuseUnknownFields(update, UPDATE_FIELDS, 'a task update can change');
   const { props, tags, ...fields } = update;
-  const patch: TaskPatch = {};
+  const patch: Omit<TaskPatch, 'status'> = {};
   const flags: [FlagField, boolean | null][] = [];
   for (const [f, v] of Object.entries(fields) as [string, string | boolean | null | undefined][]) {
     if (v === undefined) continue;

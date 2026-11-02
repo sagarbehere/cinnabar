@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { UndoStack } from './commands/undo';
-import { updateTaskTx } from './tasks';
+import { completeTaskTx, updateTaskTx } from './tasks';
 import { createTestCore, readTask, storedRows, writtenElsewhere } from './testing';
 import { Tx, inTx } from './tx';
 import { keptSummary, reapply, revert } from './undo-rows';
@@ -73,7 +73,7 @@ describe('undo keeps what changed since (ADR 080 unit b)', () => {
     const t = createTestCore();
     const a = await t.task({ title: 'A' });
     const p = await t.task({ title: 'P' });
-    const done = await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, a, { status: 'done' }));
+    const done = await inTx(t.ctx, (tx) => completeTaskTx(tx, t.ctx, a));
     await writtenElsewhere(t, 'task', a, { completed_at: '2026-09-27T10:00:00.000Z', notes: 'noted elsewhere' }); // completion is one group; notes isn't in it
     expect((await revert(t.ctx, done)).kept).toHaveLength(1);
     const titled = await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, p, { title: 'Plan' }));
