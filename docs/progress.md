@@ -14,14 +14,15 @@ _Last updated: 2026-11-02, the seventy-sixth session (its end)._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D102); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the seventy-sixth session:** the mid-phase review's rest: R-325–R-327, R-329, R-330 (D100), R-332, R-333, R-336–R-341, R-323's snapshots (a `phone` visual project over every story; its lengths and clipped stories are **B-97**); **B-88** (a type change reads ahead), **B-93** (chip arrows under a finger), **B-95** (D101: a burst typed as a field opens keeps its order), the Join paste ([UI-23]), `bench` retired; **B-94** (the sweep times each step to the queue's idle: only **B-96** is over the 2 s bar). The owner's answers: Q113 (words), Q117 (hidden), Q118 (yes), Q120, OQ-18, OQ-19. The scoped review of c24b186..c0db94f: R-348–R-350, minor. Full run passed at fcb34de; at c0db94f one FLAKY (erase.spec:97, WebKit), fixed in 29f3c1f (3 of 3 alone).
+**Done in the seventy-sixth session** (details in `git log`): the mid-phase review's rest but R-324, R-335 and B-97; B-88, B-93, B-94, B-95; the scoped review of c24b186..c0db94f (R-348–R-350). Full run passed at fcb34de; erase.spec:97's FLAKY fixed in 29f3c1f.
 
 ## Next
 
 1. **B-96** (the owner's bar: massively inefficient): *Inbox*, *Someday*, their "as parent" and *Mark processed* on every task, 86–147 s to the queue's idle (28,861 queries in one job); B-85's way (`readAheadTx`, one read per `IN_CHUNK`). Then the sweep.
 2. **B-97**: first the phone baselines that record a clipped story (DetailPane, Toast's three, ViewEditor's first), then the px lengths, a component at a time.
 3. **R-348–R-350** (`docs/reviews/2026-11-02-scoped-review-2.md`), grouped; R-335 (measure the Trash drawn at 5,000); **B-92** (WebKit: no long-press menu just after a completion; suspect the row re-laid under the press).
-4. **Before Phase 6:** R-324 (Q118: the repair schedule and the serial queue to core), Q113's words to core, B-19.
+4. **Last, just before the owner's week (the owner, 2026-11-02): B-100**, Evolu 8.26.0 and ADR 185's check removed.
+5. **Before Phase 6:** R-324 (Q118: the repair schedule and the serial queue to core), Q113's words to core, B-19.
 - **Keep the Mac awake:** `caffeinate -dims` in the background at a session's start (the Mac sleeps after 1 minute; it stopped this session once). The owner was offered a `SessionStart` hook or an alias.
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
