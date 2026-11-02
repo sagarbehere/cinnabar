@@ -24,7 +24,7 @@ withDefaults(defineProps<{
   menu?: readonly MenuItem[] | undefined;
   /** [UI-87] Whether the store holds the "⋯" menu open (D67): Back closes it. */
   menuOpen?: boolean | undefined;
-  /** [UI-85] The phone's selection mode: *Done* in "⋯"'s place (D80). */
+  /** [UI-85] The selection mode: *Done* in "⋯"'s place (D80). */
   selecting?: boolean | undefined;
   /** [UI-96] With a mouse, *New task* beside the title (ADR 187). */
   newTask?: boolean | undefined;
@@ -55,7 +55,9 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
         <CommandButton command="view.quickFilter" icon class="options bare-button press-box" :class="{ on: quickOn }" :aria-pressed="quickOn ? 'true' : 'false'">
           <Icon name="list-filter" :size="17" />
         </CommandButton>
-        <span v-if="menu" class="options-more"><BarMore label="View actions" :items="menu" :open="menuOpen" @toggled="(o) => emit('menu', o)" @command="(id) => emit('command', id)" /></span>
+        <!-- [UI-85] D96: in the selection mode "⋯" gives way to Done in the desktop's arrangement too (an iPad, no keys: review F4 of da621b1) -->
+        <CommandButton v-if="selecting" command="selection.done" label="Done" class="text-button options-more">Done</CommandButton>
+        <span v-else-if="menu" class="options-more"><BarMore label="View actions" :items="menu" :open="menuOpen" @toggled="(o) => emit('menu', o)" @command="(id) => emit('command', id)" /></span>
       </template>
     </template>
   </ScreenHeader>

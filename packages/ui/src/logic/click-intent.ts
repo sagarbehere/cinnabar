@@ -151,7 +151,7 @@ export function createClickIntent<E>(d: ClickIntentDeps<E>) {
       d.select(c.key, c.shift ? 'extend' : c.toggle ? 'toggle' : 'replace');
     },
     doubleClick(key: string) {
-      if (d.phone()) return; // [UI-84] a tap has done it: a quick second tap does nothing more
+      if (d.phone() || d.selecting()) return; // [UI-84] a tap has done it: a quick second tap does nothing more; [UI-85] in the mode each tap toggled (review F1 of da621b1)
       waits.cancelEdit();
       if (!waits.narrowing()) return d.open(key);
       waits.cancelReduce();

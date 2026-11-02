@@ -405,7 +405,7 @@ async function stopDrag(drop: boolean): Promise<void> {
         <CommandButton v-if="!store.state.phone" v-slot="{ label }" command="task.new" class="new-task"><Icon name="plus" :size="16" />{{ label }}</CommandButton>
         <!-- [UI-85] the selection mode's bar, in its place -->
         <SelectionBar
-          v-if="store.state.selecting" :text="selectedTasksText(store.state.selection.length)" :items="store.selectionBar.value" :none="store.state.selection.length === 0"
+          v-if="store.state.selecting" :text="selectedTasksText(store.state.selection.length)" :items="store.selectionBar.value" :none="store.state.selection.length === 0" :in-column="!store.state.phone"
           @command="(id) => store!.runSelectionBar(id)"
         />
         <!-- [UI-23] ADR 139 decision 5: while the account holds no tasks and this device doesn't sync. -->

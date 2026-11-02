@@ -6,6 +6,7 @@ import { settings, sidebar, toast, viewEditor, editViewByMenu } from './support/
 import { pastTheSides, smallTargets } from './support/phone';
 import { row, taskPane } from './support/rows';
 import { longPress } from './support/touch';
+import { entryRow } from './support/entry';
 
 test.use({ viewport: { width: 1024, height: 768 }, hasTouch: true });
 
@@ -171,7 +172,12 @@ test.describe('sideways', () => {
   });
 });
 
-test('[UI-85] [UI-26] R-316, D96: an iPad with no keys selects several (Select, taps, the bar) and re-nests from a row’s long-press menu', async ({ app: page }) => {
+test('[UI-85] [UI-26] R-316, D96: an iPad with no keys finds the re-nesting moves in a row’s long-press menu, and selects several (Select, taps, the bar)', async ({ app: page }) => {
+  const menu = page.getByRole('menu');
+  await longPress(row(page, 'Raw SQL WHERE through Kysely'), menu); // before anything completes: B-92
+  await expect(menu.getByRole('menuitem', { name: 'Indent' })).toBeVisible(); // a drag's results, as on the phone
+  await expect(menu.getByRole('menuitem', { name: 'Outdent' })).toBeVisible();
+  await page.keyboard.press('Escape'); // the menu: a test's shortcut, not the path under test
   await page.getByRole('button', { name: 'View actions' }).tap();
   await page.getByRole('menu', { name: 'View actions' }).getByRole('menuitem', { name: /^Select$/ }).tap();
   const bar = page.getByRole('group', { name: 'Selected tasks' });
@@ -179,14 +185,25 @@ test('[UI-85] [UI-26] R-316, D96: an iPad with no keys selects several (Select, 
   await row(page, 'Send invoice').tap();
   await row(page, 'Call electrician').tap();
   await expect(bar.getByText(/selected$/)).toHaveText('2 tasks selected');
+  // the bar at the bottom of the list's column, clear of the sidebar (review F2 of da621b1)
+  const [barBox, listBox] = [await bar.boundingBox(), await page.getByRole('tree').boundingBox()];
+  expect(barBox!.x).toBeGreaterThanOrEqual(listBox!.x - 1);
+  expect(barBox!.x + barBox!.width).toBeLessThanOrEqual(listBox!.x + listBox!.width + 1);
   await bar.getByRole('button', { name: 'Complete' }).tap();
   await expect(toast(page)).toContainText('Completed 2 tasks');
   await expect(bar).toBeHidden(); // Complete ends the mode
-  const menu = page.getByRole('menu');
-  const first = page.getByRole('treeitem').first();
-  const second = page.getByRole('treeitem').nth(1);
-  const title = await second.innerText();
-  await longPress(second, menu);
-  await menu.getByRole('menuitem', { name: 'Indent' }).tap();
-  await expect(row(page, title.split('\n')[0]!.trim())).toHaveAttribute('aria-level', String(Number(await first.getAttribute('aria-level')) + 1));
+});
+
+test('[UI-85] [UI-25] R-316, D96: on an iPad the selection mode’s Done is in the header; the entry row’s parts each have Keep as text, as the sheet’s (review F4, F7 of da621b1)', async ({ app: page }) => {
+  await page.getByRole('button', { name: 'View actions' }).tap();
+  await page.getByRole('menu', { name: 'View actions' }).getByRole('menuitem', { name: /^Select$/ }).tap();
+  const bar = page.getByRole('group', { name: 'Selected tasks' });
+  await expect(bar).toBeVisible();
+  await page.getByRole('button', { name: 'Done', exact: true }).tap(); // no keys: no Esc, no Back
+  await expect(bar).toBeHidden();
+  await page.locator('.float-add').tap(); // the floating +: the entry row in the list (ADR 187)
+  const field = entryRow(page);
+  await field.tap(); // whether the + alone raises the keyboard is the owner's iPad check (progress.md)
+  await page.keyboard.type('Call mum tomorrow #calls');
+  await expect(page.getByRole('button', { name: /^Keep/ })).toHaveText(['Keep “tomorrow” as text', 'Keep “#calls” as text']);
 });

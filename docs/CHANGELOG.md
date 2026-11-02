@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- On an iPad held in the hand (no keyboard or trackpad), *Select* in a view's "⋯" (or ⌘K) starts choosing several tasks, as on the phone: a tap adds a task or takes it out, the bar at the bottom of the list says how many and offers *Complete*, *Move to…*, *Delete* and *More*, and *Done* in the header ends it. A long-press on a task's row offers *Indent*, *Outdent*, *Move up* and *Move down*, and a finger's press on a row scrolls the list instead of starting a drag (a mouse or trackpad still drags). In the list's new-task row a tap only moves the caret, each recognised part having its own *Keep as text*, as in the phone's sheet.
 - On an iPhone or iPad, *Export* (and *Export first* before erasing or joining) opens the share sheet, so the file can be saved to Files, AirDropped or mailed; with a mouse it downloads as before.
 - On the phone, a deadline within the next six days shows as its weekday alone ("Sat"), else as "3 Oct".
 - *Collapse all* (⇧←) and *Expand all* (⇧→) in the palette and the view's "⋯" fold or unfold every task of the open view at once, however many it holds. What is collapsed is now kept per view on this device: collapsing a task in one view no longer collapses it in the others (what was collapsed before still shows collapsed in every view until you change a view).
@@ -161,6 +162,9 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- After *Select all*, the pane for several tasks, the selection bar's *Complete*/*Reopen* and the tag and option pickers' checkmarks judged the selection by the tasks in view only: they now take every task selected.
+- *Complete* on many tasks at once (10,000 after *Select all*) took seconds; it is now a fraction of a second.
+- *Reload to update* with unsaved changes in the view editor reloaded at once; it now asks first, as every other way out does.
 - Completing a task together with one of its subtasks, and choosing *Complete all*, completes them and the other open subtasks; it used to fail and complete nothing (also after *Select all*, and with *Move to…* the Logbook). Dropped or moved to a task's view together, a subtask now stays under its parent instead of being moved out of it.
 - A double-click on a task the list's edge cuts in half opens that task: the first click no longer scrolls the list, which put another task under the second. Likewise, the pointer over a half-hidden item of the quick entry's completion list no longer scrolls it.
 - Deleting, restoring or deleting forever a task with many subtasks, and emptying a full Trash, read the tasks together instead of one by one: about 80 queries fewer for a task with 80 subtasks.

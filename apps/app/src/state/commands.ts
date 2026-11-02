@@ -60,7 +60,7 @@ export interface CommandDeps {
   };
   openView: (id: string) => Promise<void>;
   selectNow: (idOrKey: string, mode: 'replace' | 'extend' | 'toggle') => void;
-  /** [UI-85] Leaves the phone's selection mode, emptying the selection. */
+  /** [UI-85] Leaves the selection mode, emptying the selection. */
   stopSelecting: () => void;
   loadRows: (ids: readonly string[]) => Promise<void>;
   setExpanded: (id: string, expanded: boolean) => Promise<void> | undefined;
@@ -87,6 +87,9 @@ export interface CommandsAbove {
 
 type Above = () => CommandsAbove;
 
+
+/** [UI-85] The view's list is the screen shown with nothing over it: the phone's pane is a screen over the list, the desktop's is beside it (review F3 of da621b1). */
+const listShown = (state: Pick<AppState, 'phone'>, shown: string, paneShown: () => boolean): boolean => shown === 'list' && !(state.phone && paneShown());
 
 /** What a command acts on (ADR 055), and the context it gets from that target only. */
 function targets(d: CommandDeps, above: Above) {
@@ -117,7 +120,7 @@ function targets(d: CommandDeps, above: Above) {
       phone: state.phone, // [UI-83] ADR 172
       finger: state.finger, // R-316, D96
       selecting: state.selecting, // [UI-85]
-      listShown: shown === 'list' && !d.paneShown(), // [UI-85]
+      listShown: listShown(state, shown, d.paneShown), // [UI-85]
       syncing: state.sync.relay !== null, // [UI-23]
       syncPaused: state.sync.paused, // [UI-78]
       ...(state.keep ? { keepData: state.keep } : {}), // [UI-40]

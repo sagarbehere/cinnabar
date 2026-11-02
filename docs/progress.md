@@ -14,14 +14,13 @@ _Last updated: 2026-11-02, the seventy-fourth session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D98); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the seventy-fourth session:** the full run of f55e45d passed (at c50a261); **R-319** (1508bd9, 2bfb260: core `selectionSummary`; the pane, the bar, the pickers and *Complete* judge every selected task; the runner's `after`); **R-328** (4cb55c4: *Reload to update* asks over the editor); **D96** (Q109: the arrangement decides the layout, the finger what a press means); **`perf:sweep` with B-85's contexts**, quiet Mac (D92: *Complete* on every task selected 2.8 s).
+**Done in the seventy-fourth session:** the full runs of f55e45d and b302f0d passed; **R-319** (core `selectionSummary`), **R-328**, **R-316** (D96: what a press means follows the finger, `touchFirst`), **R-322** (D97: [UI-90] narrowed, B-91); **B-85's Complete** (2.8 s → 284–480 ms, 39,395 → 101 queries); `perf:sweep` twice on a quiet Mac (D92).
 
 ## Next
 
-1. **A scoped review is due** (ADR 170: 6 product commits since `2026-11-01-scoped-review-2.md`): `docs/reviews/prompt.md`'s "Scoped review", with `perf:sweep` (D92 has today's, at 4cb55c4). The full run of b302f0d (4cb55c4's code) passed.
-2. **B-85's fix** where D92's sweep is over the bar: *Complete* on every task selected first (2.8 s, 39,395 queries: `completeTasks` and `completionQuestion` per id; read the selection once, as `selectionSummary`, with R-321's `liveTasks`), then *Empty trash* (about 500 ms), *Tags* and *Priority* on every task selected (about 450), *Delete* (257–481); then `perf:sweep` again. *Set due date* on one task read 683 ms once (desktop): watch. Then **the 8-worker measurement**, on a quiet Mac.
-3. **R-316** under D96: `finger` in `AppState` and `CommandContext`; one core predicate for "the phone's arrangement or a finger" (the selection mode, the menu's four moves: in the phone's arrangement a click opens, so the mode is the only way to select several even under a mouse); the press by `pointerType` (a finger scrolls, never drags); `touch-action` under `[data-pointer='coarse']`; the entry row's `touch` under a finger; the selection bar in the desktop's column; [UI-26], [UI-85], [UI-89] reworded, ADR 172/173 amended; `touch-paths.test.ts` for the coarse desktop; iPad e2e taps. Then **R-322** (Q114).
-4. Then the rest in the report's order of work (debt grouped by files; minor ones in a batch or to the backlog), then **B-88**.
+1. **A scoped review is due** (ADR 170): `docs/reviews/prompt.md`'s "Scoped review", with `perf:sweep`.
+2. **The owner's answer on the sweep's bar** (asked 2026-11-02): what is still over 200 ms at 4× slower is under 500 ms (*Tags*, *Priority* on every task selected ~440, *Empty trash* of 1,000+ ~430, *Delete* on every task ~240; D92): fix them, or excuse them. Then the 8-worker measurement, quiet.
+3. The rest of the review in its order of work (debt grouped by files; minor ones batched or to the backlog), then **B-88**; B-92 (WebKit's long-press after a completion).
 - **Proposed, waiting:** a pasted join code splits into phrase and relay ([UI-23]).
 - **The owner may want to check:** ADR 187 point 3 hides the + and *New task* in the Logbook, though `N` works there (Q117, R-339).
 
@@ -32,7 +31,7 @@ _Last updated: 2026-11-02, the seventy-fourth session._
 - **Deployed by the owner (2026-11-01):** the relay and the web app on Evolu 8.24.1.
 - **Then the owner's week** (Phase 5's exit): on the iPhone, erase the example tasks and join the real account; the Mac app rebuilt on 8.24.1. The README's idle check (two devices idle 10 minutes, then an edit on each) once all run 8.24.1.
 - **The storage-pressure check's (2)** (`docs/phases.md`): on the iPhone with sync on, one edit online and one in airplane mode, the app deleted and added again, *Join*: all back but the airplane-mode edit. (1) and (3) are done.
-- **The iPhone:** F1 and the slider (I3) confirmed (2026-11-01); left: the iPad (Safari): K1 and W2 confirmed (2026-11-01), W1 to confirm again (1100px, 72nd session), W3 and the finger sizes; *Export* opening the share sheet on the real account ([UI-91], phases.md); ADR 187 (the + on the iPad, the made task shown on the iPhone) and ADR 188 (⇧← ⇧→, the "⋯"); auto-protect ([UI-40]) (`docs/reviews/2026-10-31-iphone-check.md`).
+- **The iPhone:** F1 and the slider (I3) confirmed (2026-11-01); left: the iPad (Safari): K1 and W2 confirmed (2026-11-01), W1 to confirm again (1100px, 72nd session), W3 and the finger sizes; D96's choices on the iPad held in the hand (does a double tap open a task? is a swipe missed? *Select*, the bar in the list's column and *Done* in the header; does the + alone raise the keyboard?) and with a trackpad attached (does the app take it as a mouse, as `arrangement.ts` says, or keep the finger's meanings, as [UI-96] says?); *Export* opening the share sheet on the real account ([UI-91], phases.md); ADR 187 (the + on the iPad, the made task shown on the iPhone) and ADR 188 (⇧← ⇧→, the "⋯"); auto-protect ([UI-40]) (`docs/reviews/2026-10-31-iphone-check.md`).
 
 ## Also due
 

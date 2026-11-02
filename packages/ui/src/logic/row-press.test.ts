@@ -38,9 +38,13 @@ function host(o: { phone?: boolean; selecting?: boolean; menuOpen?: boolean } = 
 }
 
 describe('a press on a row (ADR 173 decision 3)', () => {
-  it('[UI-26] R-316, D96: in the desktop’s arrangement a finger’s press never drags (it scrolls); a mouse’s or a trackpad’s does', () => {
+  it('[UI-26] R-316, D96: in the desktop’s arrangement a finger’s or a pen’s press never drags (it scrolls); a mouse’s or a trackpad’s does', () => {
     const h = host({ phone: false });
     h.press.down(h.downAt(100, 'touch'), 'a', 'a');
+    h.win.dispatchEvent(h.pointer('pointermove', 100, 160));
+    h.win.dispatchEvent(h.pointer('pointerup', 100, 160));
+    expect(h.drags).toEqual([]);
+    h.press.down(h.downAt(100, 'pen'), 'a', 'a'); // an Apple Pencil: a finger's way too (review F5 of da621b1)
     h.win.dispatchEvent(h.pointer('pointermove', 100, 160));
     h.win.dispatchEvent(h.pointer('pointerup', 100, 160));
     expect(h.drags).toEqual([]);

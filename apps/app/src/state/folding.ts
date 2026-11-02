@@ -38,7 +38,7 @@ export function createFolding(d: FoldingDeps) {
 
   /**
    * [CMD-55] *Collapse all* or *Expand all*. Each selected task it hides (the command's pinned target) gives its place to
-   * its nearest parent still shown, once each; the phone's selection mode stays on (R-287), and nothing hidden stays selected.
+   * its nearest parent still shown, once each; the selection mode stays on (R-287), and nothing hidden stays selected.
    */
   function foldAll(mode: FoldMode, t: Pick<Target, 'active' | 'selection'>): Promise<void> {
     const kept = changeFold({ all: mode });

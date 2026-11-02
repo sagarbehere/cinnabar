@@ -39,7 +39,7 @@ const props = defineProps<{
   /** [UI-54] The row above / below is selected too: join into one block. */
   joinAbove?: boolean | undefined;
   joinBelow?: boolean | undefined;
-  /** [UI-85] The phone's selection mode: the checkbox is drawn, not pressed (a tap is the row's). */
+  /** [UI-85] The selection mode: the checkbox is drawn, not pressed (a tap is the row's). */
   selecting?: boolean | undefined;
   /** [FILT-15] Flat mode: the parent's title, shown as a "↳" hint. */
   parentTitle?: string | undefined;

@@ -78,6 +78,8 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     await store.idle();
     expect(shown(store.contextMenu.value).map(([label]) => label)).toEqual(expect.arrayContaining(['Indent', 'Outdent']));
     expect(store.viewScreenMenu.value.map((i) => i.label)).toContain('Select');
+    await store.run('detail.open'); // the pane beside the list, not over it as on the phone (review F3 of da621b1)
+    expect(store.viewScreenMenu.value.map((i) => i.label)).toContain('Select');
     await store.run('selection.start');
     store.select(a!, 'toggle');
     await store.idle();

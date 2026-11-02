@@ -4,6 +4,7 @@
 import { onBeforeUnmount, shallowRef } from 'vue';
 import { rowSwipe, type SwipeWay } from './swipe';
 import { SWIPE_CLICK_MS, windowTimers, type Point, type Timers } from './timing';
+import { byMouse } from './press-kind';
 
 export interface RowPressDeps {
   /** The list's press tracker (`createClickIntent`): a press that may become a drag, on the desktop. */
@@ -67,8 +68,8 @@ export function createRowPress(d: RowPressDeps & PressHost) {
       if (!e.isPrimary || e.button !== 0) return;
       swiping = { key, tracker: rowSwipe(at(e), d.widthOf(e)), inert: d.selecting() };
     } else {
-      // R-316, D96: a finger's press never drags (it scrolls, `touch-action`); a mouse's or a trackpad's does, on an iPad too
-      const draggable = e.button === 0 && e.pointerType !== 'touch' && !(e.target as HTMLElement).closest('button, input, [role=checkbox]');
+      // R-316, D96: only a mouse's or a trackpad's press drags, on an iPad too; a finger's or a pen's scrolls (`touch-action`)
+      const draggable = e.button === 0 && byMouse(e) && !(e.target as HTMLElement).closest('button, input, [role=checkbox]');
       if (!d.intent.press(draggable ? id : null, at(e))) return;
     }
     d.win.addEventListener('pointermove', move);

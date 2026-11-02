@@ -37,7 +37,7 @@ function keyIn(state: Pick<AppState, 'activeId'>, keys: readonly string[], idOrK
 /**
  * Selects a row by key (or a task by id) among the list's `keys`, inside a job; the selection itself holds task ids.
  * A function of the state, so loading hands the selection on without the module above it (ADR 159).
- * [UI-85] In the phone's selection mode only a toggle (a tap) changes the selection: every other select moves the
+ * [UI-85] In the selection mode only a toggle (a tap) changes the selection: every other select moves the
  * cursor alone, so the bar never acts on a task nobody chose (R-287: a key, a task made, the reconcile).
  */
 export function selectIn(state: AppState, keys: readonly string[], idOrKey: string, mode: 'replace' | 'extend' | 'toggle') {
@@ -55,7 +55,7 @@ export function selectIn(state: AppState, keys: readonly string[], idOrKey: stri
 
 /**
  * [CMD-55] The selection made `ids`, the active row the row of task `active` among `keys` (its anchor too): tasks a fold hid replaced by their parents
- * still shown. The phone's selection mode stays as it is (R-287).
+ * still shown. The selection mode stays as it is (R-287).
  */
 export function reselect(state: AppState, keys: readonly string[], ids: readonly string[], active: string | null) {
   state.selection = [...ids];
@@ -64,7 +64,7 @@ export function reselect(state: AppState, keys: readonly string[], ids: readonly
   if (key) state.anchor = key;
 }
 
-/** [UI-85] Nothing selected, no anchor, and the phone's selection mode over: Done, Back (and Esc) and opening a view, one way. */
+/** [UI-85] Nothing selected, no anchor, and the selection mode over: Done, Back (and Esc) and opening a view, one way. */
 export function selectNothing(s: { selecting: boolean; selection: readonly string[]; anchor: string | null }) {
   s.selecting = false;
   s.selection = [];
@@ -112,7 +112,7 @@ export function createSelection(d: SelectionDeps) {
   /** [CMD-24] Every task the list shows. */
   const selectAll = () => void (state.selection = [...new Set(navigable.value.map(taskOfKey))]);
 
-  /** [UI-85] D80: the phone's selection mode starts with nothing selected, and leaving it empties the selection. */
+  /** [UI-85] D80: the selection mode starts with nothing selected, and leaving it empties the selection. */
   function startSelecting() {
     selectNothing(state);
     state.selecting = true;

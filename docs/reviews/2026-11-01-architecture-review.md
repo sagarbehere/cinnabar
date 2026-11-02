@@ -45,6 +45,7 @@ They wrote 35 findings and 16 questions. Merged: **26 findings**, **12 questions
 - **Spec/ADR:** none ([UI-51], [CMD-26] say what shows).
 - **Guard:** the store test; `selectedRows` removed, so nothing computes from the cache (a type).
 
+- **Status:** done (1508bd9, 2bfb260: core `selectionSummary`; the pane, the bar, the pickers; the runner's `after`; timed by the sweep, D92).
 #### R-326 A gesture's lift swallowing its click is written twice, the drag's copy without the swipe's protections
 - **Severity:** debt. Reviewer U-4.
 - **Evidence:** `packages/ui/src/logic/row-press.ts:31-54` `liftClickSwallower` (ends at the next press or after `SWIPE_CLICK_MS`, review N1 of 27a6765); `apps/app/src/App.vue:214-217` its own capture listener, removed after `setTimeout(…, 0)`, neither protection; `App.vue:181-213` the drag's window listeners, pointer handling in a component beside ui's `row-press.ts`.
@@ -96,6 +97,7 @@ They wrote 35 findings and 16 questions. Merged: **26 findings**, **12 questions
 - **Guard:** the `finger` field (a type); `touch-paths.test.ts` asking its three groups for the coarse desktop arrangement too (built from the registry).
 - **Lesson:** 7 (a second path around the rule), across devices.
 
+- **Status:** done under D96 (da621b1 and its review's fixes): `finger` in the state and context, `touchFirst`, the press by `pointerType` (`byMouse`), the bar in the column, *Done* in the header; left by D96 for the owner's iPad check: a tap opening a task, the swipe; the chips' order under a finger is B-93; a long-press after a completion in WebKit, B-92.
 #### R-327 Folding acts on the view open when its job runs, not the one the tap was on
 - **Severity:** minor (§3's queue row). Reviewer A-2.
 - **Evidence:** `apps/app/src/state/folding.ts:28` (`const view = state.viewId`), `:32-33`; `foldAll` (`:43-54`) mixes the pinned `t.selection` with the live `d.listRows` (`:46`) and `d.navigable` (`:52`); `Target` pins `view` and `drawn` (`apps/app/src/target.ts:12-14`). A chevron or *Collapse all* queued behind a slow view switch folds the next view.
@@ -175,12 +177,14 @@ They wrote 35 findings and 16 questions. Merged: **26 findings**, **12 questions
 - **Canonical:** Q114: either [UI-90] names what it covers and lists the editor's draft as not kept, or the session joins `KeptTyping` as a `'view-editor'` kind (the view id and the changed fields), restored by reopening the editor on it.
 - **Guard:** the store test, or the spec line.
 
+- **Status:** decided by D97: [UI-90] names what it keeps; the editor's draft isn't (B-91 if the week shows the loss).
 #### R-328 *Reload to update* leaves the view editor without [UI-67]'s question
 - **Severity:** minor. Reviewer A-6.
 - **Evidence:** `apps/app/src/state/updates.ts:20-23` `reloadToUpdate` applies at once (`service-worker.ts:56-62` reloads); the banner's *Reload* shows over the editor (`UpdateBanner.vue:13`); every other leave goes through `leaveEditor` (`editor.ts:106-111`, `store.ts:230-236`).
 - **Canonical:** `reloadToUpdate` through `leaveEditor(() => updates.apply())`.
 - **Guard:** a store test: changes in the editor, *Reload to update* asks, `apply` runs only after *Discard*. Lesson 7's guard (operations, the queue) doesn't cover a UI rule like leaving the editor.
 
+- **Status:** done (4cb55c4).
 #### R-339 ADR 187 decision 3's reason says `N` isn't offered in the Logbook; it is
 - **Severity:** minor. Reviewer S-5.
 - **Evidence:** ADR 187 decision 3; `task.new` has no `when` (`packages/core/src/commands/tasks.ts:65-71`), [CMD-20] makes a completed task by `N` there; `offersNewTask` (`packages/core/src/views.ts:295`) hides the controls by the view's id; [UI-96] states what the code does.

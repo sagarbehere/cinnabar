@@ -127,7 +127,7 @@ const CONTEXTS: { on: string; only?: 'phone'; again?: string; setUp: (page: Page
     },
   },
   {
-    on: 'selecting', only: 'phone', // [UI-85] *Done selecting* is offered only while selecting, which only the phone's arrangement starts
+    on: 'selecting', only: 'phone', // [UI-85] *Done selecting* is offered only while selecting, which only the phone's arrangement or a finger starts (D96; the sweep's desktop is a mouse)
     setUp: async (page) => {
       await toAllTasks(page, true);
       await withHooks(page, async (h) => {
@@ -188,7 +188,7 @@ const NOT_REACHED: Partial<Record<BareCommandId, readonly ('desktop' | 'phone')[
   'sync.pause': ['desktop', 'phone'], 'sync.resume': ['desktop', 'phone'], 'sync.addDevice': ['desktop', 'phone'], 'sync.remove': ['desktop', 'phone'],
   // [UI-81] Offered only while a new version waits: the tests block the service worker.
   'app.update': ['desktop', 'phone'], 'app.hideUpdate': ['desktop', 'phone'],
-  // [UI-83] Offered only in the phone's arrangement (`ctx.phone`); and *Done selecting*, only while selecting, which it alone starts.
+  // [UI-83] Offered only in the phone's arrangement (`ctx.phone`); *Select* and *Done selecting* also under a finger (`touchFirst`, D96), which the sweep's desktop (a mouse) isn't.
   'app.back': ['desktop'], 'view.showViews': ['desktop'], 'selection.start': ['desktop'], 'selection.done': ['desktop'],
   // [CMD-50] The side pane's ×: the phone's panes are screens, which Back closes.
   'pane.close': ['phone'],

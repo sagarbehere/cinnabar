@@ -3,6 +3,7 @@
 // element the `contextmenu` a right-click sends, at the press's point, so the caller's handler selects the row there (or
 // refuses it, outside the rows) and the menu opens as for a mouse.
 import { LONG_PRESS_MS, movedPast, type Timers } from './timing';
+import { byMouse } from './press-kind';
 
 /** The parts of a pointer event a long-press reads. */
 export interface Press {
@@ -35,7 +36,7 @@ export function longPressAsRightClick(timers: Timers, rightClick: (target: Event
   return {
     down: (e: Press) => {
       end();
-      if (e.pointerType === 'mouse' || !e.isPrimary || !e.target) return;
+      if (byMouse(e) || !e.isPrimary || !e.target) return;
       const press = { target: e.target, x: e.clientX, y: e.clientY };
       held = { x: press.x, y: press.y, timer: timers.set(() => {
         held = null;

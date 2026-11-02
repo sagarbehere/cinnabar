@@ -58,7 +58,7 @@ const props = withDefaults(defineProps<{
   phone?: boolean | undefined;
   /** [UI-66] The main pointer is a finger (a phone, an iPad): a row's tag chips are text, not links (B-78). */
   finger?: boolean | undefined;
-  /** [UI-85] The phone's selection mode: a tap on a row or its checkbox selects (D80). */
+  /** [UI-85] The selection mode: a tap on a row or its checkbox selects (D80). */
   selecting?: boolean | undefined;
   /** [CMD-27] [UI-52] The entry row: after which row key (null: first), at what indent. */
   entry?: { anchorKey: string | null; depth: number; placeholder: string; /** [UI-90] The text it opens with, kept while the app was hidden. */ text?: string } | null | undefined;

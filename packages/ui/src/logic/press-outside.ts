@@ -2,6 +2,7 @@
 // not a blur: iOS moves no focus at a tap on empty space, so a field there is never blurred. A touch press is a tap only
 // once it lifts: one that scrolls ends in `pointercancel` (R-205), and scrolling the list keeps the edit.
 import { onBeforeUnmount, watch } from 'vue';
+import { byMouse } from './press-kind';
 
 /** The parts of a pointer event the check reads; `target` as `closest` sees it. */
 export interface OutsidePress<E> {
@@ -21,7 +22,7 @@ export function outsidePresses<E extends { closest: (selector: string) => unknow
     down(e: OutsidePress<E>) {
       lifting = false;
       if (!pressedOutside(e.target, inside)) return;
-      if (e.pointerType === 'mouse') ended();
+      if (byMouse(e)) ended();
       else lifting = true;
     },
     up() {

@@ -160,4 +160,14 @@ describe('a tap on a row on the phone (ADR 173 decisions 1 and 4, D80)', () => {
     timers.advance(DOUBLE_CLICK_MS);
     expect(calls).toEqual(['select a toggle', 'select c toggle', 'select c toggle']);
   });
+
+  it('[UI-85] D96: on an iPad (the desktop’s arrangement) in the selection mode, a quick second tap toggles again and opens nothing (review F1 of da621b1)', () => {
+    const { intent, timers, calls, state } = list(['a']);
+    state.selecting = true;
+    intent.click(click('c'));
+    intent.click(click('c', { detail: 2 }));
+    intent.doubleClick('c');
+    timers.advance(DOUBLE_CLICK_MS);
+    expect(calls).toEqual(['select c toggle', 'select c toggle']);
+  });
 });

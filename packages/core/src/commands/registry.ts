@@ -61,7 +61,7 @@ export interface UiActions {
   promptNewTask: (kind: 'task' | 'below' | 'subtask') => void | Promise<void>;
   /** [CMD-24] Select every task the view shows. */
   selectAll: () => void | Promise<void>;
-  /** [UI-85] Enter the phone's selection mode, nothing selected; and leave it, emptying the selection. */
+  /** [UI-85] Enter the selection mode, nothing selected; and leave it, emptying the selection. */
   startSelecting: () => void | Promise<void>;
   stopSelecting: () => void | Promise<void>;
   /** [UI-59] Open the quick filter for the open view. */
