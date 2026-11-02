@@ -76,12 +76,18 @@ describe('the pickers (ADR 112)', () => {
     const { store, ids } = await inboxWith(['Plan trip', 'Book train']);
     await selectTasks(store, [ids[1]!]);
     await store.run('task.moveTo');
-    const lists = [store.state.pickerTasks, store.state.pickerViews, store.state.outline];
+    const lists: (readonly unknown[])[] = [];
+    const keep = (...l: (readonly unknown[])[]) => void lists.push(...l);
+    keep(store.state.pickerTasks, store.state.pickerViews, store.state.outline);
+    store.closePicker(); // as Esc does
+    await store.run('palette.open');
+    keep(store.state.pickerTasks); // the palette's own writer (review F1 of b553bd5)
+    store.closePicker();
     await store.run('task.delete');
     await store.run('trash.open');
-    lists.push(store.state.trash.items);
-    expect(lists.map((l) => l.length > 0)).toEqual([true, true, true, true]); // each loaded, so its raw mark is the loader's
-    expect(lists.map((l) => isProxy(l))).toEqual([false, false, false, false]);
+    keep(store.state.trash.items);
+    expect(lists.map((l) => l.length > 0)).toEqual([true, true, true, true, true]); // each loaded, so its raw mark is the loader's
+    expect(lists.map((l) => isProxy(l))).toEqual([false, false, false, false, false]);
   });
 
   it('[UI-47] [CMD-21] a date picker: Today, Tomorrow, Next week and Clear, typed dates, the calendar on the task’s date; a pick sets it', async () => {

@@ -18,7 +18,7 @@ _Last updated: 2026-11-02, the seventy-fourth session (its end)._
 
 ## Next
 
-1. **The owner's answer on the sweep's bar** (asked 2026-11-02): the steps still over 200 ms at 4× slower are all under 500 ms (*Tags* and *Priority* pickers on every task selected ~460, *Empty trash* of 1,000+ ~450, *Delete* on every task 260–450, *Complete* on every task ~295; D92, B-85), but the phone's *Move to…* on one task is 669 ms (B-87, back): fix B-87 first; the rest as the owner answers (fix, or excuse in the sweep). A lead for the pickers: `loadEvery` re-reads `selectionSummary` though `state.summary` holds `every` for the same selection (R-342). Then the 8-worker measurement, quiet.
+1. **The sweep's steps over 200 ms** (the owner, 2026-11-02: not dropped for being under 500 ms; fixed when massively inefficient, else kept as they are): B-87 fixed (b553bd5); next the pickers' re-read of the summary (B-85, R-342), then each of B-85's other steps judged; then the 8-worker measurement, quiet.
 2. **The scoped review's rest:** R-346 (B-89's "the pointer's row doesn't scroll" written three ways; with R-331).
 3. **The mid-phase review's rest** in its order of work: R-320 and R-334 (the view's save in core), R-326, R-331, R-333 (the list's presses and lengths), R-323 (phone snapshots), R-325, R-336, R-337, R-338 (tooling), the minor ones (R-327, R-329, R-330, R-332, R-335, R-339, R-340, R-341) batched or to the backlog; then **B-88**; B-92 (WebKit: a long-press just after a completion opens no menu); B-93.
 - **Proposed, waiting:** a pasted join code splits into phrase and relay ([UI-23]).

@@ -135,7 +135,7 @@ export function createAppState(o: AppStateStart) {
     pickerEvery: null as null | Raw<SelectionSummary['every']>,
     /** [UI-88] D87: the open picker's lists are still loading; a return pressed meanwhile waits for them (review F1 of 9ec6b09). */
     pickerLoading: false,
-    pickerViews: [] as Raw<readonly View[]>,
+    pickerViews: [] as Raw<readonly Readonly<View>[]>,
     /** R-11 The one tag list (`tag-list.ts`). */
     tags: [] as TagUsage[],
     toast: null as ToastState | null,
