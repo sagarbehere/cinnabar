@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // [UI-21] [PROP-14] The view editor's "Show on each row" (ADR 100): the default chips, shown muted, or the
-// chips chosen for this view as pills in row order (drag or Option-arrows to move, Backspace to remove) with
+// chips chosen for this view as pills in row order (drag or Option-arrows to move, under a finger its arrows; Backspace to remove) with
 // "+ Add", the shared combobox in a popover. It edits the editor's session.
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
 import { computed, nextTick, ref, useId } from 'vue';
@@ -87,7 +87,7 @@ useFieldKeys('field', () => root.value, bindKeys(CHIP_KEYS, {
     <div v-else class="chip-list pills">
       <span v-if="chosenOptions.length" role="list" aria-label="Chips, in row order" class="pills">
         <span
-          v-for="p in chosenOptions"
+          v-for="(p, i) in chosenOptions"
           :key="p.key"
           class="pill-chip"
           :data-chip="p.key"
@@ -101,6 +101,9 @@ useFieldKeys('field', () => root.value, bindKeys(CHIP_KEYS, {
           @drop.prevent="dropChip(p.key)"
         >
           <Icon name="grip" :size="12" class="grip" />{{ p.name }}
+          <!-- [UI-21] B-93: a finger has neither a drag nor the Option-arrow keys; under one, each chip moves by its arrows -->
+          <button type="button" class="move bare-button press-box" :aria-label="`Move ${p.name} earlier`" :disabled="i === 0" @click="e.moveChip(p.key, { delta: -1 })"><Icon name="chevron-left" :size="12" /></button>
+          <button type="button" class="move bare-button press-box" :aria-label="`Move ${p.name} later`" :disabled="i === chosenOptions.length - 1" @click="e.moveChip(p.key, { delta: 1 })"><Icon name="chevron-right" :size="12" /></button>
           <button type="button" class="x bare-button press-box" :aria-label="`Remove ${p.name}`" @click="e.removeChip(p.key)"><Icon name="close" :size="12" /></button>
         </span>
       </span>
@@ -182,6 +185,16 @@ useFieldKeys('field', () => root.value, bindKeys(CHIP_KEYS, {
 
 .pill-chip .grip {
   color: var(--mute);
+}
+
+.pill-chip .move {
+  display: var(--finger-only);
+  padding: 2px;
+}
+
+.pill-chip .move:disabled {
+  color: var(--line);
+  cursor: default;
 }
 
 .pill-chip .x {

@@ -3,7 +3,7 @@ import { syncedChange } from './support/device';
 import { expect, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { row } from './support/rows';
-import { screenTitle, viewEditor, editViewByMenu } from './support/landmarks';
+import { screenTitle, sidebar, viewEditor, editViewByMenu } from './support/landmarks';
 
 const chipTexts = (page: Parameters<typeof row>[0], title: string) => row(page, title).locator('.chip').allTextContents();
 
@@ -42,6 +42,7 @@ test.describe('row chips', () => {
     await page.keyboard.press('Enter');
     await expect(pills).toHaveText(['Priority', 'Estimate', 'Energy']);
 
+    await expect(chips.getByRole('button', { name: 'Move Energy earlier' })).toBeHidden(); // a finger's way only (B-93)
     await chips.getByRole('listitem', { name: 'Energy' }).focus();
     await page.keyboard.press('Alt+ArrowLeft');
     await page.keyboard.press('Alt+ArrowLeft');
@@ -57,5 +58,19 @@ test.describe('row chips', () => {
     const texts = await chipTexts(page, 'Raw SQL');
     expect(texts.indexOf('high')).toBeLessThan(texts.indexOf('P1'));
     expect(texts).not.toContain('1h');
+  });
+
+  test('@phone [UI-21] B-93: under a finger, which has no drag nor ⌥← ⌥→, a chip moves by its arrows', async ({ app: page }) => {
+    await page.getByRole('button', { name: 'Views', exact: true }).tap();
+    await sidebar(page).getByRole('button', { name: 'New view' }).tap();
+    const chips = page.getByRole('region', { name: 'Show on each row' });
+    await chips.getByRole('radio', { name: 'Chosen for this view' }).tap();
+    const pills = chips.getByRole('listitem');
+    await expect(pills).toHaveText(['Priority', 'Estimate']);
+    await expect(chips.getByRole('button', { name: 'Move Priority earlier' })).toBeDisabled(); // the first goes no earlier
+    await chips.getByRole('button', { name: 'Move Estimate earlier' }).tap();
+    await expect(pills).toHaveText(['Estimate', 'Priority']);
+    await chips.getByRole('button', { name: 'Move Estimate later' }).tap();
+    await expect(pills).toHaveText(['Priority', 'Estimate']);
   });
 });

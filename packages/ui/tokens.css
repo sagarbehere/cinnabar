@@ -93,6 +93,7 @@
   --dialog-pad: 20px; /* a modal dialog's padding; a picker has none */
   --picker-w: 560px; /* a picker or the palette, at most */
   --quick-bar-h: 40px; /* [UI-59] the quick filter's bar */
+  --finger-only: none; /* [UI-32] how a control only a finger needs is shown: not under a mouse (B-93), `display: var(--finger-only)` */
   --press-min: 0px; /* [UI-32] the least height of what a finger presses (a field, a list's item, the slider, a button), raised wherever the main pointer is a finger, the phone or an iPad; under a mouse each keeps its own */
   --calendar-day-h: 28px; /* [UI-47] a day in the date picker's calendar */
   --calendar-nav: 26px; /* [UI-47] the calendar's month arrows, square */
@@ -214,6 +215,7 @@
   --control-h-small: var(--hit-min);
   --control-h-dialog: var(--hit-min);
   --press-min: var(--hit-min);
+  --finger-only: flex;
   --quick-bar-h: var(--hit-min);
   --calendar-day-h: var(--hit-min);
   --calendar-nav: var(--hit-min);
