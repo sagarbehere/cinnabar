@@ -45,7 +45,14 @@ export const PERF_BROWSER_GLOB = `${PERF_DIR}/**/*.spec.ts`;
 export const E2E_SPEC_GLOB = `${E2E_DIR}/**/*.spec.ts`;
 export const E2E_HELPER_GLOB = `${E2E_DIR}/support/**/*.ts`;
 /** Every module of the end-to-end tests: the specs, the helpers, and the rest under tests/e2e/. */
-export const E2E_CODE = `${E2E_DIR}/**/*.ts`;
+const E2E_CODE = `${E2E_DIR}/**/*.ts`;
+/**
+ * The end-to-end specs and code as the checks see them, the perf folder's browser specs among them (ADR 178): one list
+ * for the signatures and ESLint (R-325: ADR 178 moved them and only ESLint followed). The test chooser keeps E2E_SPEC_GLOB:
+ * the perf specs run alone, never chosen.
+ */
+export const E2E_SPEC_GLOBS = [E2E_SPEC_GLOB, PERF_BROWSER_GLOB];
+export const E2E_CODE_GLOBS = [E2E_CODE, PERF_BROWSER_GLOB];
 const inE2eSpecs = picomatch(E2E_SPEC_GLOB);
 export const isE2eSpec = (path: string): boolean => inE2eSpecs(path);
 

@@ -7,7 +7,7 @@ import { signaturesFor } from '../arch/scan';
 import { SIGNATURES } from '../arch/signatures';
 import { git } from './git';
 import { fullRunOutputs } from '../test-impact/paths';
-import { docsOnly, REPO_ROOT, isSpecTest, PACKAGE_TESTS, specTestPaths, isCode, isTestCode, isTestFile, pathKind, TEST_CODE, TEST_CODE_PATTERN, STORY_PACKAGES, storiesCanSee, TEST_GLOBS, UNIT_TEST_GLOBS, type PathKind } from './paths';
+import { docsOnly, E2E_CODE_GLOBS, E2E_SPEC_GLOBS, isE2eSpec, REPO_ROOT, isSpecTest, PACKAGE_TESTS, specTestPaths, isCode, isTestCode, isTestFile, pathKind, TEST_CODE, TEST_CODE_PATTERN, STORY_PACKAGES, storiesCanSee, TEST_GLOBS, UNIT_TEST_GLOBS, type PathKind } from './paths';
 
 describe('path kinds (ADR 046)', () => {
   it('product code: packages, apps, tokens, the app page and the Tauri shell', () => {
@@ -48,6 +48,16 @@ describe('path kinds (ADR 046)', () => {
       const code = readFileSync(join(REPO_ROOT, config), 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\*|comment:)/.test(l)).join('\n');
       expect(code, config).not.toMatch(/testing\\{0,2}\.ts|arbitraries|\.story\\{0,2}\.vue|'\*\*\/stories|\.spec\.ts'|'tests\/\*\*/); // TEST_FILES too (R-224)
     }
+  });
+
+  it('R-325: the perf folder’s browser specs are end-to-end specs and code for the signatures and ESLint alike', () => {
+    for (const spec of ['tests/perf/sweep.spec.ts', 'tests/perf/browser.spec.ts']) {
+      expect(picomatch(E2E_SPEC_GLOBS)(spec), spec).toBe(true);
+      expect(picomatch(E2E_CODE_GLOBS)(spec), spec).toBe(true);
+      expect(isE2eSpec(spec), `${spec}: never chosen to run beside the others`).toBe(false);
+    }
+    const eslint = readFileSync(join(REPO_ROOT, 'eslint.arch.config.js'), 'utf8');
+    expect(eslint).toMatch(/files: E2E_CODE_GLOBS/);
   });
 
   it('no signature’s scope, script or integration or sync test writes a path class out again: each builds from paths.ts (R-167, R-199)', () => {

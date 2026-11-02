@@ -124,6 +124,7 @@ They wrote 35 findings and 16 questions. Merged: **26 findings**, **12 questions
 - **Canonical:** one pair in `scripts/lib/paths.ts` (`E2E_SPEC_GLOBS`, `E2E_CODE_GLOBS` with `PERF_BROWSER_GLOB`) for the signatures, ESLint and `paths.test.ts`; the sweep's hook calls behind typed helpers in `tests/e2e/support/` (Q119).
 - **Guard:** the signatures over the shared list; a `paths.test.ts` row that `tests/perf/sweep.spec.ts` is e2e code for both tools.
 - **Lesson:** 15: R-99 closed the test-code list; ADR 178 split the e2e list again and only ESLint followed.
+- **Status:** done (the 76th session): `E2E_SPEC_GLOBS`, `E2E_CODE_GLOBS` in `scripts/lib/paths.ts` for the signatures and ESLint; the perf specs' hook calls behind `tests/e2e/support/perf.ts` (Q119); a `paths.test.ts` row.
 
 ### Accretion
 

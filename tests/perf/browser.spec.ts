@@ -5,9 +5,8 @@
 import { arch, platform } from 'node:os';
 import { EMPTY_APP, expect, test } from '../e2e/support/fixtures';
 import { largeExport } from '../e2e/support/dataset';
-import { withHooks } from '../e2e/support/hooks';
+import { flickThroughList, timedViewOpen, watchListLaidOut } from '../e2e/support/perf';
 import { importFile } from '../e2e/support/import';
-import { HOST_KEYS } from '../e2e/support/platform';
 import { queueIdle } from '../e2e/support/queue';
 import { entryRow } from '../e2e/support/entry';
 import { listRowCount, row } from '../e2e/support/rows';
@@ -37,14 +36,7 @@ test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a complet
   await page.keyboard.press('Escape'); // back to the list
   await queueIdle(page);
 
-  // A view's first open: the key, the queue's job (the query, the rows) and the next frame, timed in the page.
-  const open = (key: string) => withHooks(page, async (h, a) => {
-    const start = performance.now();
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: a.key, metaKey: a.mac, ctrlKey: !a.mac, bubbles: true }));
-    await h.__cinnabar.idle();
-    await new Promise((r) => requestAnimationFrame(() => r(undefined)));
-    return performance.now() - start;
-  }, { key, mac: HOST_KEYS === 'mac' });
+  const open = (key: string) => timedViewOpen(page, key); // the key, its job and the next frame, in the page
   const opens: Record<string, number> = {};
   for (const [key, name] of VIEWS) {
     opens[name] = await open(key);
@@ -58,14 +50,7 @@ test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a complet
   // page), and until the queue is idle (the rows in view, the counts and the repairs the change set off come after it).
   const leaf = page.getByRole('treeitem').and(page.locator(':not([aria-expanded])')).first();
   const title = (await leaf.locator('.title').textContent()) ?? '';
-  await withHooks(page, (h) => {
-    const w = window as unknown as { listAt?: number; clickAt?: number };
-    const before = h.__cinnabar.state.outline;
-    delete w.listAt;
-    window.addEventListener('pointerdown', () => void (w.clickAt = performance.now()), { capture: true, once: true });
-    const watch = () => (h.__cinnabar.state.outline !== before ? void (w.listAt = performance.now()) : requestAnimationFrame(watch));
-    requestAnimationFrame(watch);
-  });
+  await watchListLaidOut(page);
   const started = performance.now();
   await row(page, title).getByRole('checkbox').click();
   await queueIdle(page);
@@ -94,27 +79,7 @@ test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a complet
   // how long until every row in view has its data (the title comes with the outline, the chips with the row).
   await open('4');
   await expect(screenTitle(page)).toHaveText('Anytime');
-  const scroll = await withHooks(page, async (h) => {
-    const tree = document.querySelector('[role=tree]') as HTMLElement;
-    let scroller = tree.parentElement as HTMLElement;
-    while (scroller.scrollHeight <= scroller.clientHeight) scroller = scroller.parentElement as HTMLElement;
-    const frames: number[] = [];
-    let last = performance.now();
-    for (let i = 0; i < 60; i++) {
-      scroller.scrollTop += scroller.clientHeight;
-      await new Promise((r) => requestAnimationFrame(() => r(undefined)));
-      frames.push(performance.now() - last);
-      last = performance.now();
-    }
-    const stopped = performance.now();
-    const unloaded = () => [...tree.querySelectorAll<HTMLElement>('[role=treeitem]')].flatMap((el) => (h.__cinnabar.state.rows.has(el.dataset.task ?? '') ? [] : [el.dataset.task ?? el.id]));
-    for (let frame = 0; unloaded().length; frame++) {
-      if (frame > 600) throw new Error(`Rows in view never loaded: ${unloaded().join(', ')}`); // about 10 s: a probe that can't see its rows fails, not waits
-      await new Promise((r) => requestAnimationFrame(() => r(undefined)));
-    }
-    frames.sort((a, b) => a - b);
-    return { worstFrameMs: frames.at(-1) ?? 0, p95FrameMs: frames[Math.floor(frames.length * 0.95)] ?? 0, filledMs: performance.now() - stopped, scrolledPx: scroller.scrollTop };
-  });
+  const scroll = await flickThroughList(page);
   await open('2'); // back to Today, the view the start opens again
   await expect(screenTitle(page)).toHaveText('Today');
 

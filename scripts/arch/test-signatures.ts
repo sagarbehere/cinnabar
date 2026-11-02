@@ -1,6 +1,6 @@
 // The ownership signatures over test code (ADR 046): end-to-end specs and helpers, tests' storage, command contexts,
 // temporary folders and the fixture's day. `signatures.ts` holds the rest and lists these with its own.
-import { CHAOS_DIR, E2E_CODE, PACKAGE_TESTS, TEST_CODE, TESTS_TS } from '../lib/paths';
+import { CHAOS_DIR, E2E_CODE_GLOBS, PACKAGE_TESTS, TEST_CODE, TESTS_TS } from '../lib/paths';
 import { CHECKER, E2E_HELPERS, E2E_SPECS, EVERYTHING } from './scopes';
 import type { Signature } from './scopes';
 
@@ -12,7 +12,7 @@ function waitLiteral(lines: readonly string[], i: number): boolean {
 
 export const TEST_SIGNATURES: Signature[] = [
   { id: 'e2e-wait-literal', pattern: /\bwaitForTimeout\(\s*(?:\d|$)|\bsetTimeout\(.*,\s*[1-9][\d_]*\s*\)/, context: waitLiteral, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'an intent-named wait in tests/e2e/support/timing.ts, or waiting for a condition' },
-  { id: 'e2e-platform', pattern: /process\.platform/, scope: [E2E_CODE, `${CHAOS_DIR}/**/*.ts`], allowed: ['tests/e2e/support/platform.ts'], owner: 'HOST_KEYS and hostUserAgent in tests/e2e/support/platform.ts (the browsers\' platform, R-138); mod, shownKeys' },
+  { id: 'e2e-platform', pattern: /process\.platform/, scope: [...E2E_CODE_GLOBS, `${CHAOS_DIR}/**/*.ts`], allowed: ['tests/e2e/support/platform.ts'], owner: 'HOST_KEYS and hostUserAgent in tests/e2e/support/platform.ts (the browsers\' platform, R-138); mod, shownKeys' },
   // R-193: the app's URL with its dev hooks is built once, by openApp; forms in the corpus: `${APP}&…`, a hook with its value.
   { id: 'e2e-app-url', pattern: /\$\{(?:EMPTY_)?APP\}[&?]|\b(?:EMPTY_)?APP\s*\+|[?&](?:linger|dblclick|lostGrace|seed|today)=(?:\w|\$\{)/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'openApp(page, { linger, dblclick, lostGrace, empty }) in tests/e2e/support/fixtures.ts' },
   // R-197: a test's command context comes from commandContext(); a hand-built one drifts (three `ui` stand-ins once).
@@ -22,7 +22,7 @@ export const TEST_SIGNATURES: Signature[] = [
     // R-107: a dev hook declared by a cast of its own, on either side; `DevHooks` (apps/app/src/dev.ts) is its one shape. The names
     // are listed, not `__\w+`, since a spec's own globals (`__mouse`, `__frames`) are no dev hooks; arch.test.ts holds them to `DevHooks`.
     id: 'dev-hook-by-cast', pattern: /as unknown as \{\s*__(?:cinnabar|fault|holdQueue|releaseQueue|reads)\b/,
-    scope: ['apps/*/src/**/*.ts', 'apps/*/src/**/*.vue', E2E_CODE], allowed: [], owner: 'DevHooks in apps/app/src/dev.ts, read through withHooks in tests/e2e/support/hooks.ts',
+    scope: ['apps/*/src/**/*.ts', 'apps/*/src/**/*.vue', ...E2E_CODE_GLOBS], allowed: [], owner: 'DevHooks in apps/app/src/dev.ts, read through withHooks in tests/e2e/support/hooks.ts',
   },
   {
     // R-106: a landmark or the entry row found again by its role and name, or by a class. Blind spot: a role written

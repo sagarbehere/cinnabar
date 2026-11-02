@@ -1,5 +1,5 @@
 // An ownership signature's shape, the scopes the signatures look in (`signatures.ts`, `test-signatures.ts`), and what none looks at.
-import { E2E_HELPER_GLOB, E2E_SPEC_GLOB, TESTS_TS } from '../lib/paths';
+import { E2E_HELPER_GLOB, E2E_SPEC_GLOBS, TESTS_TS } from '../lib/paths';
 
 export interface Signature {
   id: string;
@@ -19,7 +19,7 @@ export interface Signature {
 
 export const PRODUCT = ['packages/*/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'];
 export const COMPONENTS = ['packages/ui/src/components/**/*.vue', 'apps/*/src/**/*.vue'];
-export const E2E_SPECS = [E2E_SPEC_GLOB];
+export const E2E_SPECS = E2E_SPEC_GLOBS;
 /** The end-to-end helpers, one module per job (ADR 058). */
 export const E2E_HELPERS = E2E_HELPER_GLOB;
 export const EVERYTHING = [...PRODUCT, 'packages/*/src/**/*.css', 'scripts/**/*.{ts,mjs}', TESTS_TS];
