@@ -357,7 +357,7 @@ export async function deleteBranchTx(tx: Tx, ctx: CoreContext, id: string): Prom
  */
 export async function trashedBranch(ctx: CoreContext, id: string): Promise<{ ids: string[]; deletedAt: string | null }> {
   const rows = await ctx.storage.query<{ id: string; deleted_at: string | null }>({
-    sql: `WITH RECURSIVE ${walkDown('branch', `SELECT id AS root, id FROM task WHERE id = ? AND ${taskIs('trash')}`, `${taskIs('trash', 'c')} AND c.deleted_at IS pt.deleted_at`)}
+    sql: `WITH RECURSIVE ${walkDown('branch', `SELECT id AS root, id FROM task WHERE id = ? AND ${taskIs('trash')}`, `${taskIs('trash', 'c')} AND c.deleted_at IS w.d`)}
           SELECT t.id, t.deleted_at FROM branch b JOIN task t ON t.id = b.id ORDER BY b.id <> b.root`,
     params: [id],
   });
@@ -384,9 +384,10 @@ export async function listTrash(ctx: CoreContext): Promise<TrashItem[]> {
     // Each branch's top: in the Trash, and not under a task deleted at the same time.
     sql: `WITH RECURSIVE ${walkDown('branch', `SELECT t.id AS root, t.id FROM task t LEFT JOIN task p ON p.id = t.parent_id
               WHERE ${taskIs('trash', 't')} AND NOT (p.id IS NOT NULL AND ${taskIs('trash', 'p')} AND p.deleted_at IS t.deleted_at)`,
-            `${taskIs('trash', 'c')} AND c.deleted_at IS pt.deleted_at`)}
-          SELECT t.id, t.title, t.deleted_at, (SELECT count(*) - 1 FROM branch b WHERE b.root = t.id) AS subtasks
-          FROM task t JOIN branch top ON top.id = t.id AND top.root = t.id
+            `${taskIs('trash', 'c')} AND c.deleted_at IS w.d`)}
+          , sizes AS (SELECT root, count(*) - 1 AS subtasks FROM branch GROUP BY root)
+          SELECT t.id, t.title, t.deleted_at, sizes.subtasks
+          FROM task t JOIN sizes ON sizes.root = t.id
           ORDER BY t.deleted_at DESC, t.title, t.id`,
     params: [],
   });

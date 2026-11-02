@@ -1,12 +1,17 @@
 // Measures the two budgeted paths on the large dataset ([UI-36], [UI-37]).
 import { parseFilter } from '../../packages/filter/src/index';
 import { displayOutline, loadDisplayRows } from '../../packages/core/src/display';
-import { loadSchema, queryOutline } from '../../packages/core/src/query';
+import { descendantsOfAll, loadSchema, queryOutline, queryTasks } from '../../packages/core/src/query';
+import { exportData } from '../../packages/core/src/export';
+import { importData } from '../../packages/core/src/operations/import';
+import { deleteTasks } from '../../packages/core/src/operations/tasks';
+import { listTrash } from '../../packages/core/src/tasks';
+import { inTx } from '../../packages/core/src/tx';
 import { seedNewAccount, getView } from '../../packages/core/src/views';
 import { builtinViewId } from '../../packages/core/src/ids';
 import { seedLarge } from '../../packages/core/src/seed';
 import { median } from '../../scripts/lib/stats';
-import { createTestCore, fixedClock } from '../../packages/core/src/testing';
+import { createTestCore, fixedClock, openTestCore } from '../../packages/core/src/testing';
 
 export interface PerfResult {
   tasks: number;
@@ -61,4 +66,32 @@ export async function measure({ tasks = 10_000, runs = 15 } = {}): Promise<PerfR
   }
   storage.close();
   return { tasks, deepest, openView, loadSchema: loadSchemaMs, filterRequery: Math.max(...perKeystroke), todayCount };
+}
+
+/** What `measureOnEvolu` times, each a first read (Evolu answers a repeated query from what it loaded). */
+export interface EvoluWalks {
+  /** ms for every live task below each top-level task (`descendantsOfAll`: the walk down `walkDown` writes). */
+  below: number;
+  /** ms to list the Trash once every task is in it, a branch per top-level task ([UI-63]; read at every refresh). */
+  listTrash: number;
+}
+
+/**
+ * B-85: the walks down the tree on Evolu's own tables, the large dataset imported. A step of a recursive walk that
+ * looks a row up by id can scan Evolu's table (keyed by owner and id) where the stand-in's plan doesn't: a Trash of
+ * 10,000 took 6.8 s in the app and 20 ms on the stand-in. So these are timed on Evolu.
+ */
+export async function measureOnEvolu({ tasks }: { tasks: number }): Promise<EvoluWalks> {
+  const from = createTestCore({ device: 'bench', clock: fixedClock() });
+  await seedLarge(from.storage, { tasks });
+  const text = JSON.stringify(await exportData(from.ctx));
+  from.storage.close();
+  const { ctx } = await openTestCore({ adapter: 'evolu', device: 'bench', clock: fixedClock() });
+  await inTx(ctx, async (tx) => void (await importData(tx, ctx, { text, mode: 'empty' })));
+  const schema = await loadSchema(ctx);
+  const tops = (await queryTasks(ctx, schema)).filter((t) => t.parent_id === null).map((t) => t.id);
+  const timed = async (fn: () => Promise<unknown>) => { const start = performance.now(); await fn(); return performance.now() - start; };
+  const below = await timed(() => descendantsOfAll(ctx, tops));
+  await inTx(ctx, async (tx) => void (await deleteTasks(tx, ctx, schema, { ids: tops })));
+  return { below, listTrash: await timed(() => listTrash(ctx)) };
 }

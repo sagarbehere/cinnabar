@@ -1,6 +1,6 @@
 import { arch, platform } from 'node:os';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { measure, type PerfResult } from './measure';
+import { measure, measureOnEvolu, type EvoluWalks, type PerfResult } from './measure';
 
 // The budgets are defined for an M-series Mac (docs/spec/ui.md). Elsewhere (e.g. the Linux VPS) they
 // are measured but not enforced, and nothing prints them (Q63 (b)); `npm run bench` warns on regressions. They run alone
@@ -12,10 +12,14 @@ const GROWTH = 25;
 
 let result: PerfResult;
 let small: PerfResult;
+let onEvolu: EvoluWalks;
+let smallOnEvolu: EvoluWalks;
 beforeAll(async () => {
   result = await measure();
   small = await measure({ tasks: 1_000 });
-}, 180_000);
+  onEvolu = await measureOnEvolu({ tasks: 4_000 });
+  smallOnEvolu = await measureOnEvolu({ tasks: 1_000 });
+}, 300_000);
 
 describe('performance budget (10,000 tasks, depth 8)', () => {
   it('builds the dataset the budget describes', () => {
@@ -36,5 +40,10 @@ describe('growth with the list (ADR 186)', () => {
   // A ratio of two times on one machine, so it holds on any: a path that scans the list once per task grows ~100 times.
   it('[UI-36] [UI-37] from 1,000 tasks to 10,000, opening a view, re-querying a filter and loading the schema each grow at most 25 times', () => {
     for (const path of ['openView', 'filterRequery', 'loadSchema'] as const) expect(result[path] / small[path], path).toBeLessThan(GROWTH);
+  });
+  // B-85: on Evolu's tables, where a walk's step that looked its parent up by id scanned the table (14 times from 1,000
+  // tasks to 4,000, against 2.6 since); 8 is twice linear, and a first read each, as Evolu keeps what it loaded.
+  it('[UI-63] [TREE-16] on Evolu, from 1,000 tasks to 4,000, walking below every top-level task and listing a Trash of every task each grow at most 8 times', () => {
+    for (const path of ['below', 'listTrash'] as const) expect(onEvolu[path] / smallOnEvolu[path], path).toBeLessThan(8);
   });
 });
