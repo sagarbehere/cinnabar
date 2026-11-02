@@ -126,3 +126,13 @@ export async function deleteOptionRows(tx: Tx, ctx: CoreContext, propertyId: Pro
   await readAheadTx(tx, ctx, 'task_option', rows.map((r) => r.id)); // B-86
   for (const r of rows) await tx.update('task_option', r.id, deleted('task_option'));
 }
+
+/**
+ * [DATA-40] The options a value in `type`'s form is written as, a row each (ADR 087); null when it isn't written as rows
+ * (another type, or a value that didn't convert: undefined). `writeInForm`, a type change's read-ahead and
+ * `setPropertyValueTx` all write by it (R-349).
+ */
+export function optionRowsOf(type: string, next: unknown): readonly string[] | null {
+  if (type !== 'multi_select' || next === undefined) return null;
+  return Array.isArray(next) ? (next as string[]) : [];
+}

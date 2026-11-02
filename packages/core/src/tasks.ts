@@ -10,7 +10,7 @@ import { inChunks, readAheadTx } from './chunks';
 import { allProperties, descendantIds, openBelowCte, propertyByKey, storedTitle, textOrNull, type PropertyDef, type Schema } from './query';
 import { rebasedFlags, settledOver, writtenFlags, type SettledFlags } from './move-flags';
 import { depthProblem, walkDown } from './tree';
-import { writeOptionRows } from './task-options';
+import { optionRowsOf, writeOptionRows } from './task-options';
 import type { Tx } from './tx';
 import { statusOf } from './status';
 import { groupBy } from './group-by';
@@ -281,8 +281,8 @@ export async function setPropertyTx(
 export async function setPropertyValueTx(tx: Tx, ctx: CoreContext, w: { property: PropertyDef; taskId: string; value: unknown; touch?: boolean }): Promise<void> {
   const { property: p, taskId, value } = w;
   const encoded = encodePropertyValue(p, value);
-  // [DATA-40] a multi-select is stored as one row per chosen option (ADR 087)
-  if (p.type === 'multi_select') await writeOptionRows(tx, ctx, { taskId, propertyId: p.id, options: (value ?? []) as string[] });
+  const rows = optionRowsOf(p.type, value ?? null); // [DATA-40] a multi-select as one row per chosen option (ADR 087)
+  if (rows) await writeOptionRows(tx, ctx, { taskId, propertyId: p.id, options: rows });
   else await tx.upsert('task_prop', taskPropId(ctx, taskId, p.id), { task_id: taskId, property_id: p.id, value: encoded, ...revived('task_prop') });
   if (w.touch !== false) await tx.touch('task', taskId);
 }
@@ -293,7 +293,7 @@ export async function setPropertyValueTx(tx: Tx, ctx: CoreContext, w: { property
  */
 export async function setPropertyValuesTx(tx: Tx, ctx: CoreContext, w: { property: PropertyDef; ids: readonly string[]; value: unknown }): Promise<void> {
   const rows = await liveRowsAheadTx(tx, ctx, w.ids);
-  if (w.property.type !== 'multi_select') await readAheadTx(tx, ctx, 'task_prop', rows.map((r) => taskPropId(ctx, String(r.id), w.property.id)));
+  if (!optionRowsOf(w.property.type, w.value ?? null)) await readAheadTx(tx, ctx, 'task_prop', rows.map((r) => taskPropId(ctx, String(r.id), w.property.id)));
   for (const row of rows) await setPropertyValueTx(tx, ctx, { property: w.property, taskId: String(row.id), value: w.value });
 }
 

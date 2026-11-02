@@ -14,7 +14,7 @@ import { convertValue, isSafeTypeChange, optionUsers, viewsTakingKey } from '../
 import { storedValues } from '../stored-values';
 import { readAheadTx } from '../chunks';
 import { findPropertyByKey, propertyById, type PropertyDef, type Schema, type SelectOptionDef } from '../query';
-import { clearOptionRows, deleteOptionRows, readPropertyRowsTx, writeOptionRows, type PropertyRows } from '../task-options';
+import { clearOptionRows, deleteOptionRows, optionRowsOf, readPropertyRowsTx, writeOptionRows, type PropertyRows } from '../task-options';
 import { nextPropertyOrder } from '../tasks';
 import type { Tx } from '../tx';
 import { mapFilterFields } from '../view-fields';
@@ -187,15 +187,6 @@ export async function changePropertyType(
   const converted = plans.length - orphaned;
   await tx.update('property_def', p.id, { type: to });
   return { converted, orphaned };
-}
-
-/**
- * [DATA-40] The options a value in `type`'s form is written as, a row each; null when it isn't written as rows (another
- * type, or a value that didn't convert). `writeInForm` writes by it, and a type change reads ahead by it (R-349).
- */
-function optionRowsOf(type: PropertyDef['type'], next: unknown): readonly string[] | null {
-  if (type !== 'multi_select' || next === undefined) return null;
-  return Array.isArray(next) ? (next as string[]) : [];
 }
 
 /**
