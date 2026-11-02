@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultRegistry } from './defaults';
+import { touchFirst, type CommandContext } from './registry';
+import { commandContext, createTestCore } from '../testing';
 
 // [UI-89] ADR 173 decision 8: every command has a touch path on the phone. A command in the palette has one (Quick
 // find, on the views screen, runs the palette: [UI-83]); every other command is in one of the two lists below, with
@@ -35,8 +37,8 @@ const ON_A_PHONE_CONTROL: Record<string, string> = {
 const NOT_ON_THE_PHONE: Record<string, string> = {
   'selection.down': "a key: the keyboard cursor's move ([UI-31])",
   'selection.up': "a key: the keyboard cursor's move ([UI-31])",
-  'selection.extendDown': 'a key: the selection mode is the phone’s way to several ([UI-85])',
-  'selection.extendUp': 'a key: the selection mode is the phone’s way to several ([UI-85])',
+  'selection.extendDown': 'a key: the selection mode is the way to several on the phone and under a finger ([UI-85], D96)',
+  'selection.extendUp': 'a key: the selection mode is the way to several on the phone and under a finger ([UI-85], D96)',
   'view.jump.1': 'a key (Mod+1); a tap on the views screen opens a view ([UI-83])',
   'view.jump.2': 'a key (Mod+2); a tap on the views screen opens a view ([UI-83])',
   'view.jump.3': 'a key (Mod+3); a tap on the views screen opens a view ([UI-83])',
@@ -46,7 +48,7 @@ const NOT_ON_THE_PHONE: Record<string, string> = {
   'view.jump.7': 'a key (Mod+7); a tap on the views screen opens a view ([UI-83])',
   'view.jump.8': 'a key (Mod+8); a tap on the views screen opens a view ([UI-83])',
   'view.jump.9': 'a key (Mod+9); a tap on the views screen opens a view ([UI-83])',
-  'task.dropOnTask': "the drag's own: no drag on the phone, its results are the row menu's commands ([UI-26])",
+  'task.dropOnTask': "the drag's own: no drag on the phone or by a finger, its results are the row menu's commands ([UI-26], D96)",
 };
 
 const outOfPalette = () => createDefaultRegistry().all().filter((c) => c.palette === false).map((c) => c.id);
@@ -69,5 +71,13 @@ describe('a touch path for every command on the phone', () => {
     expect(listed.filter((id) => !out.has(id))).toEqual([]); // gone, or in the palette now
     expect(Object.keys(ON_A_PHONE_CONTROL).filter((id) => id in NOT_ON_THE_PHONE)).toEqual([]);
     expect([...Object.values(ON_A_PHONE_CONTROL), ...Object.values(NOT_ON_THE_PHONE)].filter((why) => !why.trim())).toEqual([]);
+  });
+
+  it('[UI-85] [UI-89] R-316, D96: the way to several tasks is offered on the phone and under a finger in the desktop’s arrangement (an iPad), not with a mouse', () => {
+    const registry = createDefaultRegistry();
+    const core = createTestCore();
+    const offers = (over: Partial<CommandContext>) => registry.available(commandContext(core, { listShown: true, ...over }).ctx).some((c) => c.id === 'selection.start');
+    expect([offers({ phone: true }), offers({ finger: true }), offers({})]).toEqual([true, true, false]);
+    expect([touchFirst({ phone: true }), touchFirst({ finger: true }), touchFirst({ phone: false, finger: false })]).toEqual([true, true, false]);
   });
 });

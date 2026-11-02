@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ref } from 'vue';
-import { createTestStore, inboxWith } from './testing';
+import { createTestStore, inboxWith, jumpTo } from './testing';
 
 /** A menu as the person sees it: each item's words, key and separator. */
 const shown = (items: readonly { label: string; keys?: string | undefined; separator?: boolean | undefined }[]) =>
@@ -67,6 +67,36 @@ describe('the right-click menus (R-26, ADR 112)', () => {
   });
 
   const phone = { arrangement: { phone: () => true, follow: () => undefined } };
+
+  it('[UI-26] [UI-85] R-316, D96: an iPad under a finger, in the desktop’s arrangement: Select is offered, a row’s menu has the moves, and a trackpad attached ends the mode', async () => {
+    let follow: (finger: boolean) => void = () => undefined;
+    const { store, core } = await createTestStore({ pointer: { finger: () => true, follow: (l) => void (follow = l) } });
+    await jumpTo(store, 'All tasks');
+    const [a] = [await core.task({ title: 'Plan trip' }), await core.task({ title: 'Call mum' })];
+    await store.idle();
+    await store.onRowContext(a!);
+    await store.idle();
+    expect(shown(store.contextMenu.value).map(([label]) => label)).toEqual(expect.arrayContaining(['Indent', 'Outdent']));
+    expect(store.viewScreenMenu.value.map((i) => i.label)).toContain('Select');
+    await store.run('selection.start');
+    store.select(a!, 'toggle');
+    await store.idle();
+    expect([store.state.selecting, store.state.selection]).toEqual([true, [a]]);
+    follow(false); // a trackpad attached: neither the phone's arrangement nor a finger
+    await store.idle();
+    expect([store.state.finger, store.state.selecting, store.state.selection]).toEqual([false, false, []]);
+    expect(store.viewScreenMenu.value.map((i) => i.label)).not.toContain('Select');
+  });
+
+  it('[UI-26] with a mouse in the desktop’s arrangement a row’s menu has no moves: a drag makes them', async () => {
+    const { store, core } = await createTestStore();
+    await jumpTo(store, 'All tasks');
+    const a = await core.task({ title: 'Plan trip' });
+    await store.idle();
+    await store.onRowContext(a);
+    await store.idle();
+    expect(shown(store.contextMenu.value).map(([label]) => label)).not.toContain('Indent');
+  });
 
   it('[UI-83] on the phone a long-press on a view opens that view’s menu without opening it; its items are its own, and run on it', async () => {
     const { store, faults } = await createTestStore(phone);

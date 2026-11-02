@@ -67,7 +67,8 @@ export function createRowPress(d: RowPressDeps & PressHost) {
       if (!e.isPrimary || e.button !== 0) return;
       swiping = { key, tracker: rowSwipe(at(e), d.widthOf(e)), inert: d.selecting() };
     } else {
-      const draggable = e.button === 0 && !(e.target as HTMLElement).closest('button, input, [role=checkbox]');
+      // R-316, D96: a finger's press never drags (it scrolls, `touch-action`); a mouse's or a trackpad's does, on an iPad too
+      const draggable = e.button === 0 && e.pointerType !== 'touch' && !(e.target as HTMLElement).closest('button, input, [role=checkbox]');
       if (!d.intent.press(draggable ? id : null, at(e))) return;
     }
     d.win.addEventListener('pointermove', move);

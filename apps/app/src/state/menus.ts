@@ -1,7 +1,7 @@
 // The right-click menus' items (R-26, ADR 112): each item is a command, shown with its title and its key
 // from the registry ([UI-61]); `ContextMenu.vue` draws them and runs the picked command.
 import type { BareCommandId, CommandId } from '@cinnabar/core';
-import { completeVerb, deleteTasksTitle, offeredOf } from '@cinnabar/core';
+import { touchFirst, completeVerb, deleteTasksTitle, offeredOf } from '@cinnabar/core';
 import { menuItemFor, type MenuItem } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
 import { viewTarget, type Target } from '../target';
@@ -44,12 +44,12 @@ export function createMenus(d: MenuDeps) {
   const menuItem = (id: BareCommandId, label?: string, separator = false): MenuItem => menuItemFor(id, d, label, separator);
 
   /**
-   * [UI-26] ADR 173 decision 2: on the phone, a drag's results as commands after *Move to…*: Indent, Outdent, and Move up
+   * [UI-26] ADR 173 decision 2, D96: on the phone and under a finger, where nothing drags, a drag's results as commands after *Move to…*: Indent, Outdent, and Move up
    * and Move down in a manual sort, each where the registry offers it, as their keys are: Indent and Outdent whenever a task
    * is selected, as Tab and ⇧Tab, their toast saying when there is nothing to indent under or out of (review F1 of 0972351).
    */
   function phoneMoves(): MenuItem[] {
-    if (!d.state.phone) return [];
+    if (!touchFirst(d.state)) return [];
     return offeredOf(d.commandsOn(d.now()), ['task.indent', 'task.outdent', 'task.moveUp', 'task.moveDown']).map((id) => menuItem(id));
   }
 

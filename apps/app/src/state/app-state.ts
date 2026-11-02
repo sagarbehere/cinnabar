@@ -62,11 +62,15 @@ interface AppStateStart {
   paused: boolean;
   /** [UI-83] ADR 172: whether the window opened in the phone's arrangement. */
   phone: boolean;
+  /** R-316, D96: whether the main pointer was a finger as the app opened. */
+  finger: boolean;
 }
 
 /** [UI-83] [UI-87] [UI-85] The phone's part of the state: its arrangement, the bottom of its stack, the menu open, the selection mode. */
-function phoneState(phone: boolean) {
+function phoneState(phone: boolean, finger: boolean) {
   return {
+    /** R-316, D96: the main pointer is a finger (`windowPointer`): with `phone`, what a press means (`touchFirst`). */
+    finger,
     /** [UI-83] ADR 172: the phone's arrangement (the window's size, `arrangement.ts`), and the bottom of its stack: the views screen, or a view's list over it (the app opens on the list). */
     phone, phoneBase: 'list' as 'views' | 'list',
     /**
@@ -76,7 +80,7 @@ function phoneState(phone: boolean) {
     menu: null as 'task' | 'row' | 'view' | 'trash' | 'list' | null,
     /** [UI-83] D77: on the views screen, the view a long-press opened the menu for, without opening it; null: the open view's. */
     menuView: null as string | null,
-    /** [UI-85] D80: on the phone, the selection mode: a tap on a row selects it, the bar acts on the selection. */
+    /** [UI-85] D80, D96: on the phone or under a finger, the selection mode: a tap on a row selects it, the bar acts on the selection. */
     selecting: false,
   };
 }
@@ -179,7 +183,7 @@ export function createAppState(o: AppStateStart) {
     update: null as UpdateState | null,
     /** [UI-40] In a browser that can store data: whether it keeps it for good (ADR 148); null in the desktop app. */
     keep: null as KeepState | null,
-    ...phoneState(o.phone),
+    ...phoneState(o.phone, o.finger),
     /** [UI-93] The question before erasing this device's data, while it's open. */
     eraseAsk: false,
     /** [UI-94] The text size panel, while it's open. */

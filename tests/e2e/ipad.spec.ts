@@ -2,9 +2,10 @@
 // finger's size there too: a desktop-sized window whose main pointer is a finger.
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { settings, sidebar, viewEditor, editViewByMenu } from './support/landmarks';
+import { settings, sidebar, toast, viewEditor, editViewByMenu } from './support/landmarks';
 import { pastTheSides, smallTargets } from './support/phone';
 import { row, taskPane } from './support/rows';
+import { longPress } from './support/touch';
 
 test.use({ viewport: { width: 1024, height: 768 }, hasTouch: true });
 
@@ -168,4 +169,24 @@ test.describe('sideways', () => {
     expect(await pastTheSides(page, '[role=form]')).toEqual([]);
     expect(await smallTargets(page, { within: '[role=form]', scroll: true })).toEqual({ small: [], unjudged: [] });
   });
+});
+
+test('[UI-85] [UI-26] R-316, D96: an iPad with no keys selects several (Select, taps, the bar) and re-nests from a row’s long-press menu', async ({ app: page }) => {
+  await page.getByRole('button', { name: 'View actions' }).tap();
+  await page.getByRole('menu', { name: 'View actions' }).getByRole('menuitem', { name: /^Select$/ }).tap();
+  const bar = page.getByRole('group', { name: 'Selected tasks' });
+  await expect(bar).toBeVisible();
+  await row(page, 'Send invoice').tap();
+  await row(page, 'Call electrician').tap();
+  await expect(bar.getByText(/selected$/)).toHaveText('2 tasks selected');
+  await bar.getByRole('button', { name: 'Complete' }).tap();
+  await expect(toast(page)).toContainText('Completed 2 tasks');
+  await expect(bar).toBeHidden(); // Complete ends the mode
+  const menu = page.getByRole('menu');
+  const first = page.getByRole('treeitem').first();
+  const second = page.getByRole('treeitem').nth(1);
+  const title = await second.innerText();
+  await longPress(second, menu);
+  await menu.getByRole('menuitem', { name: 'Indent' }).tap();
+  await expect(row(page, title.split('\n')[0]!.trim())).toHaveAttribute('aria-level', String(Number(await first.getAttribute('aria-level')) + 1));
 });

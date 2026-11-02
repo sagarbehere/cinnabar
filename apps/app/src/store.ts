@@ -43,7 +43,7 @@ import { createSync, type SyncAccount } from './state/sync';
 import { createErase } from './state/erase';
 import type { HistoryHost } from './state/phone-history';
 import { createPhoneStack, shownScreen } from './state/phone-stack';
-import type { Arrangement } from './arrangement';
+import type { Arrangement, Pointer } from './arrangement';
 
 export interface AppOptions {
   storage: StorageAdapter;
@@ -73,6 +73,8 @@ export interface AppOptions {
   keyGlyphs: () => boolean;
   /** [UI-83] ADR 172: the window's arrangement, phone or desktop (`arrangement.ts`); injected, as the store reads no `window`. */
   arrangement: Arrangement;
+  /** R-316, D96: the window's main pointer (`arrangement.ts`'s `windowPointer`); injected, as the arrangement. */
+  pointer: Pointer;
   /** [UI-83] [UI-84] P2: resolves once what the page shows now has been painted (`windowPainted`); injected, as the store reads no `window`. */
   painted: () => Promise<void>;
   /** [UI-87] ADR 172 decision 3: the browser's history (`history.ts`), whose entries let iOS's edge swipe and the browser's back reach Back; injected, as the store reads no `window`. */
@@ -110,7 +112,7 @@ export async function createAppStore(o: AppOptions) {
   const keyOf = keyOfFor((id) => registry.keyOf(id, o.platform), o.platform, o.keyGlyphs);
   /** ADR 104: whether a command deletes something, for the look of a control that runs it. */
   const dangerOf = (id: string): boolean => registry.dangerOf(id);
-  const state = createAppState({ folds: await readFolds(o.localState), today: o.clock.today(), device: o.device, relay: o.account.relay, paused: o.account.paused, phone: o.arrangement.phone() });
+  const state = createAppState({ folds: await readFolds(o.localState), today: o.clock.today(), device: o.device, relay: o.account.relay, paused: o.account.paused, phone: o.arrangement.phone(), finger: o.pointer.finger() });
   const view = computed(() => state.views.find((v) => v.id === state.viewId));
 
   // ---------------------------------------------------------------- toasts and the queue
@@ -173,7 +175,7 @@ export async function createAppStore(o: AppOptions) {
   const { leaveEditor, openFromSidebar, onViewContext, editorLeave, openViewEditor, saveView, chipOptions, editorSession, ui: editorUi } = createEditor({
     state, core, schema, enqueue, runThenNow, closeScreen, showScreen, toList, openView, showProblem, onRefresh,
   });
-  const { showViews, phoneTop, goBack, menuShown } = createPhoneStack({ state, toList, arrangement: o.arrangement, paneShown, back: { host: o.history, post, closeScreen, afterClose, leaveEditor, taskShown: () => pane.value?.kind === 'detail' } }); // [UI-83] [UI-87] ADR 172
+  const { showViews, phoneTop, goBack, menuShown } = createPhoneStack({ state, toList, arrangement: o.arrangement, pointer: o.pointer, paneShown, back: { host: o.history, post, closeScreen, afterClose, leaveEditor, taskShown: () => pane.value?.kind === 'detail' } }); // [UI-83] [UI-87] ADR 172
   // [UI-59] [UI-66] ADR 030 (`state/quick-filter.ts`)
   const { quick, open: openQuickFilter, focusRequests: quickFocus, showTag } = createQuickFilter({
     state, core, schema, enqueue, loadOutline, toList, openView,

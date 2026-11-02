@@ -41,12 +41,21 @@ export function windowArrangement(win: Pick<Window, 'matchMedia' | 'getComputedS
   };
 }
 
+/** The window's main pointer, as the store is told it (`windowPointer`), so it reads no `window`. */
+export interface Pointer {
+  /** Whether the main pointer is a finger now. */
+  finger: () => boolean;
+  /** Calls `listener` whenever that changes. */
+  follow: (listener: (finger: boolean) => void) => void;
+}
+
 /**
  * [UI-32] [UI-66] The window's main pointer, followed (an iPad with a keyboard and a trackpad changes it): `root` is marked
  * with it (`data-pointer`), so the finger's sizes follow it in either arrangement, and `finger` (reactive) tells what is
- * drawn differently under a finger: a row's tag chips are text (B-78).
+ * drawn differently under a finger: a row's tag chips are text (B-78). R-316, D96: the store follows it too, as what a
+ * press means (`touchFirst`).
  */
-export function windowPointer(win: Pick<Window, 'matchMedia'>, root: Element): { finger: () => boolean } {
+export function windowPointer(win: Pick<Window, 'matchMedia'>, root: Element): Pointer {
   const pointer = win.matchMedia(COARSE_POINTER);
   const finger = ref(pointer.matches);
   markPointer(root, finger.value);
@@ -54,7 +63,7 @@ export function windowPointer(win: Pick<Window, 'matchMedia'>, root: Element): {
     finger.value = e.matches;
     markPointer(root, e.matches);
   });
-  return { finger: () => finger.value };
+  return { finger: () => finger.value, follow: (listener) => pointer.addEventListener('change', (e) => listener(e.matches)) };
 }
 
 /**

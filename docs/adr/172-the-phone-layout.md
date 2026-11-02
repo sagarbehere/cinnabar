@@ -49,3 +49,7 @@ None: it arranges what is drawn. The last view (`LAST_VIEW`, [DATA-13]) is this 
 ## Revisit if
 
 The phone needs a screen whose content has no desktop counterpart, or an iPad's arrangement needs its own (a third width).
+
+## Amendment, 2026-11-02: what a press means follows the finger (D96, R-316)
+
+The arrangement decides the layout (screens, sheets, the bar's place, the indent); the main pointer decides what a press means, with the arrangement: `touchFirst` (ADR 173's amendment of the same day). The floating + and the header's *New task* read it too, so `phone || finger` is written once.

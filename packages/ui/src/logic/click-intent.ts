@@ -140,7 +140,7 @@ export function createClickIntent<E>(d: ClickIntentDeps<E>) {
     move: presses.move,
     release: presses.release,
     click(c: RowClick) {
-      if (d.phone() && d.selecting()) return d.select(c.key, 'toggle'); // [UI-85] every tap, a quick second one included (review F6 of b0510f9)
+      if (d.selecting()) return d.select(c.key, 'toggle'); // [UI-85] every tap, a quick second one included (review F6 of b0510f9); D96: the mode is on only where a press is a finger's
       if (c.detail > 1) return; // the second click of a double-click: the double-click decides
       if (d.phone()) return d.open(c.key);
       waits.cancelEdit();

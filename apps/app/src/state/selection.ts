@@ -1,6 +1,6 @@
 // The task list's selection and the open view (ADR 112): which rows are selected, the cursor and
 // the anchor a ⇧ extends from ([UI-74]), and opening a view, which starts it with nothing selected.
-import { LAST_VIEW, selectionSummary, writeLocal, type CoreContext, type Schema } from '@cinnabar/core';
+import { LAST_VIEW, selectionSummary, touchFirst, writeLocal, type CoreContext, type Schema } from '@cinnabar/core';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { extendRange, moveCursor, taskOfKey } from '@cinnabar/ui/logic';
 import { computed, markRaw, watch, type ComputedRef, type ShallowRef } from 'vue';
@@ -118,9 +118,9 @@ export function createSelection(d: SelectionDeps) {
     state.selecting = true;
   }
   const stopSelecting = () => selectNothing(state);
-  // [UI-85] the views screen or the desktop's arrangement ends it (another view does, in `openView`)
-  watch(() => state.phone && state.phoneBase === 'list', (onList) => {
-    if (!onList && state.selecting) stopSelecting();
+  // [UI-85] D96: the views screen, or leaving both the phone's arrangement and a finger, ends it (another view does, in `openView`)
+  watch(() => touchFirst(state) && !(state.phone && state.phoneBase !== 'list'), (offered) => {
+    if (!offered && state.selecting) stopSelecting();
   });
 
   /**

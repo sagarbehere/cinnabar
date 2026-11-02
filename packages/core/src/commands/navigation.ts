@@ -1,6 +1,7 @@
 // The commands that move around the app without changing data ([CMD-07]): the selection, the panes, the
 // tree's keys, the list's own commands and the pinned views' numbers (R-155).
 import { goes, hasList, hasSelection, keyOnly, notEditing, onlyWhen, viewCommand, stays, ui, uiCommand, type Add } from './kit';
+import { touchFirst } from './registry';
 
 /** [CMD-02] ⌘1–⌘9: the pinned views' numbers, each a command `view.jump.<n>`. */
 export const JUMP_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
@@ -37,8 +38,8 @@ export function addTreeKeys(add: Add): void {
 /** [CMD-24] [UI-59] Select all, the view's filter, the quick filter. */
 export function addListCommands(add: Add): void {
   add(onlyWhen(hasList, uiCommand('selection.all', 'Select all', [{ keys: 'Mod+A', when: notEditing }], (ctx) => ui(ctx).selectAll()))); // not offered without a list
-  // [UI-85] ADR 173 decision 4: the phone's selection mode, entered from a view's "⋯" or the palette; Done (or Back) leaves it
-  add(onlyWhen((ctx) => ctx.phone === true && ctx.listShown === true && ctx.selecting !== true, stays(uiCommand('selection.start', 'Select', undefined, (ctx) => ui(ctx).startSelecting()))));
+  // [UI-85] ADR 173 decision 4, D96: the selection mode, on the phone or under a finger, entered from a view's "⋯" or the palette; Done (or Back) leaves it
+  add(onlyWhen((ctx) => touchFirst(ctx) && ctx.listShown === true && ctx.selecting !== true, stays(uiCommand('selection.start', 'Select', undefined, (ctx) => ui(ctx).startSelecting()))));
   add(onlyWhen((ctx) => ctx.selecting === true, stays(uiCommand('selection.done', 'Done selecting', undefined, (ctx) => ui(ctx).stopSelecting()))));
 
   add(viewCommand({ id: 'view.editFilter', title: 'Edit view filter', keys: [{ keys: '/', when: notEditing }], run: (ctx) => ui(ctx).openViewEditor(ctx.view.id, 'text') })); // its pinned view (ADR 055), as `view.edit`

@@ -168,7 +168,9 @@ export interface CommandContext {
   list?: boolean;
   /** [UI-83] ADR 172: the window is in the phone's arrangement, its screens stacked. */
   phone?: boolean;
-  /** [UI-85] On the phone, the selection mode is on: a tap selects. */
+  /** R-316, D96: the main pointer is a finger (a phone, an iPad held in the hand). */
+  finger?: boolean;
+  /** [UI-85] On the phone or under a finger, the selection mode is on: a tap selects. */
   selecting?: boolean;
   /** [UI-85] The view's task list is the screen shown, with nothing over it (Settings, the Trash, a task's screen, a pane). */
   listShown?: boolean;
@@ -347,3 +349,10 @@ export function formatKeys(keys: string, platform: KeyPlatform): string {
   const parts = keys.split(/\+(?!$)/).map((p) => (platform === 'mac' ? MAC_SYMBOLS : OTHER_NAMES)[p] ?? p);
   return platform === 'mac' ? parts.join('') : parts.join('+');
 }
+
+/**
+ * R-316, D96: whether a press means what it means under a finger: in the phone's arrangement (where a tap opens a task,
+ * so the selection mode is the way to several) or wherever the main pointer is a finger (no keys, no drag). The
+ * selection mode and the row menu's moves follow it; the layout follows `phone` alone.
+ */
+export const touchFirst = (ctx: { phone?: boolean | undefined; finger?: boolean | undefined }): boolean => ctx.phone === true || ctx.finger === true;

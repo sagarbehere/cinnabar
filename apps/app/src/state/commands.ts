@@ -115,6 +115,7 @@ function targets(d: CommandDeps, above: Above) {
       pane: d.paneShown(), // [CMD-50]
       ...(state.quick ? { quick: { text: state.quick.text, applied: state.quick.applied } } : {}), // [UI-59]
       phone: state.phone, // [UI-83] ADR 172
+      finger: state.finger, // R-316, D96
       selecting: state.selecting, // [UI-85]
       listShown: shown === 'list' && !d.paneShown(), // [UI-85]
       syncing: state.sync.relay !== null, // [UI-23]

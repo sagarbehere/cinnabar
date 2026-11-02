@@ -44,6 +44,7 @@ export {
   type ThemePreference,
   type DeviceActions,
   type UiActions,
+  touchFirst,
 } from './commands/registry';
 export { type ShortcutGroup, shortcutSheet } from './commands/shortcut-sheet';
 export { THEME } from './commands/theme';

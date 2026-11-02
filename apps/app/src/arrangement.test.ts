@@ -16,10 +16,10 @@ describe('the phone’s arrangement (ADR 172 decision 1)', () => {
   });
 
   it('[UI-32] [UI-66] the root is marked with the main pointer too, and follows it: a finger’s sizes in either arrangement (OQ-27), and `finger` with it (B-78)', () => {
-    const changes = new Map<string, (e: { matches: boolean }) => void>();
+    const changes = new Map<string, ((e: { matches: boolean }) => void)[]>();
     const win = {
       getComputedStyle: () => ({ getPropertyValue: (name: string) => ({ '--phone-max-width': '600px', '--phone-max-height': '500px' })[name] ?? '' }),
-      matchMedia: (query: string) => ({ matches: query === '(pointer: coarse)', addEventListener: (_: string, l: (e: { matches: boolean }) => void) => void changes.set(query, l) }),
+      matchMedia: (query: string) => ({ matches: query === '(pointer: coarse)', addEventListener: (_: string, l: (e: { matches: boolean }) => void) => { const listeners = changes.get(query) ?? []; listeners.push(l); changes.set(query, listeners); } }),
     };
     const marks = new Map<string, string>();
     const root = { setAttribute: (name: string, value: string) => void marks.set(name, value) } as never;
@@ -27,9 +27,11 @@ describe('the phone’s arrangement (ADR 172 decision 1)', () => {
     const pointer = windowPointer(win as never, root);
     expect(Object.fromEntries(marks)).toEqual({ 'data-arrangement': 'desktop', 'data-pointer': 'coarse' }); // an iPad, wide
     expect(pointer.finger()).toBe(true);
-    changes.get('(pointer: coarse)')!({ matches: false }); // a trackpad attached
+    const followed: boolean[] = [];
+    pointer.follow((finger) => followed.push(finger)); // R-316: the store follows it
+    changes.get('(pointer: coarse)')!.forEach((l) => l({ matches: false })); // a trackpad attached
     expect(marks.get('data-pointer')).toBe('fine');
-    expect(pointer.finger()).toBe(false);
+    expect([pointer.finger(), followed]).toEqual([false, [false]]);
   });
 
   it('[UI-88] an iPhone’s installed app, in any browser, is marked for the room under its top inset; a tab, an iPad, a Mac aren’t (the iPhone check’s L1)', () => {

@@ -17,7 +17,7 @@ import { useCommand, useKeyGlyphs, useKeyText } from '../logic/key-hints';
 import { bindKeys, enterRunsDefault, everyKey, keepsKeys, useFieldKeys, useKeymap } from '../logic/keymap';
 import type { MenuItem } from '../logic/menu';
 import { entryTaskOf, type QuickContext, type RowOwn } from '../logic/quick-entry';
-import { ENTRY_ROW_KEYS, type Changed, type QuickEntry, type QuickValues, type RowEdit } from '@cinnabar/core';
+import { ENTRY_ROW_KEYS, touchFirst, type Changed, type QuickEntry, type QuickValues, type RowEdit } from '@cinnabar/core';
 import ContextMenu from './ContextMenu.vue';
 import EntryField from './EntryField.vue';
 import QuickAddSheet from './QuickAddSheet.vue';
@@ -405,6 +405,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
             :label="`${entry?.placeholder ?? 'New task'} title`"
             :described-by="entryHintShown ? entryHintId : undefined"
             v-bind="quick"
+            :touch="finger"
             @parsed="onParsed"
           />
           <!-- [UI-52] Once there's a title to save: which key finishes and which adds another (ADR 026). -->
@@ -433,7 +434,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
           :dimmed="r.row.item.dimmed"
           :linger="lingerOf(r.row.id)"
           :badge="drag?.newParentId === r.row.id ? 'new parent' : undefined"
-          :plain-tags="phone || finger"
+          :plain-tags="touchFirst({ phone, finger })"
           @select="(e: MouseEvent) => r.row.kind === 'task' && onSelect(r.row.key, e)"
           @rename="(e: Changed<RowEdit>) => saveRowEdit(r.row, e)"
           @cancel-rename="emit('end-rename')"
@@ -621,8 +622,10 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
   color: var(--mute);
 }
 
-/* [UI-26] On the phone a press across a row is its swipe: the list keeps only the scroll along it. */
-.tree.phone .slot {
+/* [UI-26] On the phone a press across a row is its swipe: the list keeps only the scroll along it; D96: under a finger
+   anywhere a press on a row scrolls (it never drags), so the browser keeps the same. */
+.tree.phone .slot,
+.scroller.finger .slot {
   touch-action: pan-y pinch-zoom;
 }
 </style>
