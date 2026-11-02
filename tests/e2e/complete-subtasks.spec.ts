@@ -4,7 +4,7 @@ import { pinAsView } from './support/entry';
 import { mod } from './support/keys';
 import { shownKeys } from './support/shown-keys';
 import { row } from './support/rows';
-import { sidebar, toast, trash } from './support/landmarks';
+import { screenTitle, sidebar, toast, trash } from './support/landmarks';
 
 const dialog = (page: Page) => page.getByRole('alertdialog');
 const notice = (page: Page) => page.getByRole('region', { name: 'About this view' });
@@ -48,6 +48,7 @@ test.describe('a view of a finished branch (ADR 044)', () => {
     const link = sidebar(page).getByRole('button', { name: /^Evolu spike/ });
     await expect(link).not.toHaveClass(/finished/);
     await page.keyboard.press(`${mod}+2`); // Today
+    await expect(screenTitle(page)).toHaveText('Today'); // its row, not the last view's: switching ends that one's selection
     await row(page, 'Evolu spike').click();
     await page.keyboard.press('x');
     await expect(dialog(page)).toBeVisible();
@@ -66,6 +67,7 @@ test.describe('a view of a finished branch (ADR 044)', () => {
     await pin(page, 'Evolu spike');
     const link = sidebar(page).getByRole('button', { name: /^Evolu spike/ });
     await page.keyboard.press(`${mod}+2`); // Today
+    await expect(screenTitle(page)).toHaveText('Today'); // its row, not the last view's: switching ends that one's selection
     await row(page, 'Evolu spike').click();
     await page.keyboard.press('Backspace');
     await expect(link).toHaveAttribute('title', /“Evolu spike” is in the Trash/);
