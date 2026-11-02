@@ -22,7 +22,7 @@ The end-to-end tests run in Chromium and WebKit at a desktop size with a mouse. 
 
 ## As built
 
-- Decision 3 (R-323, 2026-11-02): the visual config's `phone` project draws every story at 390×844 with the page marked as the phone's arrangement under a finger (`tests/visual/phone.ts`), but those the phone never shows, each named with its reason (`DESKTOP_ONLY`); a name that matches no story fails the run. A new story is covered by default.
+- Decision 3 (R-323, 2026-11-02): the visual config's `phone` project draws every story at 390×844 with the page marked as the phone's arrangement under a finger (`tests/visual/phone.ts`), but those the phone never shows, each named with its reason (`DESKTOP_ONLY`); a name that matches no story fails the run. A new story is covered by default. The five stories' own 390px variants stay: each draws a state the phone alone has (Settings one screen at a time, the selection bar, the phone's bar, the list at the largest text), so the phone project draws them again only as a story like any other (review F3 of 234fcdd).
 
 ## Sync impact
 
