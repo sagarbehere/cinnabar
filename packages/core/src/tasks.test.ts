@@ -5,7 +5,7 @@ import { createProperty, renamePropertyKey } from './operations/properties';
 import { completeTasks, dropTasks, indentTasks, moveAmongSiblings, moveTasks, outdentTasks } from './operations/tasks';
 import { queryTasks } from './query';
 import { inTx } from './tx';
-import { addTagTx, completionQuestion, deleteTaskTx, moveTaskTx, openBelowAll, planListDrop, removeTagTx, setPropertyTx, setTagsTx, tagsOf, trashedBranch, updateTaskTx } from './tasks';
+import { addTagTx, completionQuestion, deleteTaskTx, moveTaskTx, openBelowAll, planListDrop, removeTagTx, setPropertyTx, setStatusesTx, setTagsTx, tagsOf, trashedBranch, updateTaskTx } from './tasks';
 import { taskPropId, taskTagId } from './ids';
 import { addMockProperties, childTitles, liveTasks, optionId, readTask, runOp, storedRows, testCore, writtenElsewhere } from './testing';
 import { revert } from './undo-rows';
@@ -44,6 +44,21 @@ describe('task fields', () => {
     expect((await row(t, id)).completed_at).toBe(done); // done again keeps the original time
     await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { status: 'open' }));
     expect((await row(t, id)).completed_at).toBeNull();
+  });
+
+  it('[DATA-07] setStatusesTx: a task already at the status keeps its completed_at; a task gone is refused before anything is written (review F1 of 3534c54)', async () => {
+    const t = await testCore();
+    const [done, open] = [await t.task({ title: 'done' }), await t.task({ title: 'open' })];
+    await inTx(t.ctx, (tx) => setStatusesTx(tx, t.ctx, [done], 'done'));
+    const stamped = (await readTask(t, done)).completed_at;
+    await inTx(t.ctx, (tx) => setStatusesTx(tx, t.ctx, [done, open], 'done')); // the clock has moved on
+    expect((await readTask(t, done)).completed_at).toBe(stamped);
+    await inTx(t.ctx, (tx) => setStatusesTx(tx, t.ctx, [open], 'open')); // already done: reopened; and an open one stays open
+    const reopened = await readTask(t, open);
+    await inTx(t.ctx, (tx) => setStatusesTx(tx, t.ctx, [open], 'open'));
+    expect([reopened.status, reopened.completed_at, (await readTask(t, open)).updated_at]).toEqual(['open', null, reopened.updated_at]);
+    await expect(inTx(t.ctx, (tx) => setStatusesTx(tx, t.ctx, [done, 'gone'], 'open'))).rejects.toThrow('That task doesn’t exist.');
+    expect((await readTask(t, done)).status).toBe('done');
   });
 
   it('[DATA-06] [DATA-07] a stored status that is neither value reads as open, so completing it sets completed_at', async () => {

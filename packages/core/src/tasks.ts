@@ -156,7 +156,7 @@ export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, inp
   const tooDeep = parentId === null ? null : await depthProblem(ctx, parentId, null);
   if (tooDeep) throw new CoreError(tooDeep);
   const fields = validatePatch({ status: 'open', ...input });
-  if (fields.status !== 'open') fields.completed_at = ctx.clock.now();
+  if (fields.status !== 'open') fields.completed_at = tx.time(); // the step's one time (review N1 of 3534c54)
   const id = ctx.ids();
   tx.insert('task', {
     parent_id: parentId,
