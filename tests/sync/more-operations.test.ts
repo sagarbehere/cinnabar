@@ -5,7 +5,7 @@ import { builtinViewId } from '../../packages/core/src/ids';
 import { seedThenRepair } from '../../packages/core/src/testing';
 import { importData } from '../../packages/core/src/operations/import';
 import { setPProperty, setWeekStart } from '../../packages/core/src/operations/settings';
-import { createTask, dropTasks, editTaskInRow, moveAmongSiblings, reopenTasks, updateTask } from '../../packages/core/src/operations/tasks';
+import { createTask, dropTasks, editTaskInRow, moveAmongSiblings, reopenTasks, updateTask, updateTasks } from '../../packages/core/src/operations/tasks';
 import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, setViewPinned, updateView } from '../../packages/core/src/operations/views';
 import { propertyForP } from '../../packages/core/src/property-for-p';
 import { weekStart } from '../../packages/core/src/settings';
@@ -48,6 +48,20 @@ describe('tasks', () => {
       await runOp(phone, updateTask, { id, patch: { title: 'Plan the trip' } });
     });
     expect(await same((t) => readTask(t, id))).toMatchObject({ title: 'Plan the trip', do_date: '2026-10-05' });
+  });
+
+  it('[SYNC-06] [CMD-18] B-96: Mark processed on two tasks while the other device sets one Someday and renames the other: all survive', async () => {
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
+    const [a, b] = [await mac.task({ title: 'A', inbox: true }), await mac.task({ title: 'B', inbox: true })];
+    await sync.settled();
+    await sync.concurrently(async () => {
+      await runOp(mac, updateTasks, { ids: [a, b], patch: { inbox: false } });
+      await runOp(phone, updateTasks, { ids: [a], patch: { someday: true } });
+      await runOp(phone, updateTask, { id: b, patch: { title: 'B, renamed' } });
+    });
+    expect(await same((t) => readTask(t, a))).toMatchObject({ inbox__own: false, someday__own: true });
+    expect(await same((t) => readTask(t, b))).toMatchObject({ inbox__own: false, title: 'B, renamed' });
   });
 
   it('[SYNC-06] [DATA-07] a task reopened while the other device renames it: open, and renamed', async () => {

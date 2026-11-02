@@ -11,7 +11,7 @@ import type { ChangeSet } from '../tx';
 import { seedNewAccount } from '../views';
 import { builtinViewId } from '../ids';
 import {
-  changeOption, changeTags, completeTasks, createTask, deleteTasks, editTaskInRow, moveTasks, moveToView, reopenTasks, setPropertyValue, updateTask,
+  changeOption, changeTags, completeTasks, createTask, deleteTasks, editTaskInRow, moveTasks, moveToView, reopenTasks, setPropertyValue, updateTask, updateTasks,
   type Completed, type CreateTask, type CreatedTask, type ListChange, type SubtaskChoice, type TaskUpdate,
 } from './tasks';
 import { createProperty, renamePropertyKey } from './properties';
@@ -475,6 +475,18 @@ describe('B-85: completing, reopening and tagging a selection read it together, 
     ['[CMD-25] [CMD-34] Tags, a toggle', (t, ids) => inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids, toggle: 'work' }))],
     ['[CMD-34] Tags, added', (t, ids) => inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids, add: ['work', 'home'] }))],
     ['[CMD-26] Reopen', async (t, ids) => { await runOp(t, completeTasks, { ids, subtasks: 'only-this' }); return inTx(t.ctx, (tx) => reopenTasks(tx, t.ctx, { ids })); }],
+    // B-96: the flags on every task selected made 28,861 queries; a plain value along with them reads its rows together too
+    ['[CMD-18] Mark processed', async (t, ids) => inTx(t.ctx, async (tx) => updateTasks(tx, t.ctx, await t.schema(), { ids, patch: { inbox: false } }))],
+    ['[PROP-20] Priority on every task', async (t, ids) => {
+      await addMockProperties(t);
+      const s = await t.schema();
+      const p = propertyByKey(s, 'priority', { flagged: false });
+      return inTx(t.ctx, (tx) => setPropertyValue(tx, t.ctx, s, { ids, id: p.id, value: p.options[0]!.id }));
+    }],
+    ['[CMD-52] [AGENT-12] Someday: as parent, with a value', async (t, ids) => {
+      await addMockProperties(t); // the same queries however many tasks
+      return inTx(t.ctx, async (tx) => updateTasks(tx, t.ctx, await t.schema(), { ids, patch: { someday: null, props: { waiting_on: 'Sam' } } }));
+    }],
   ];
   for (const [name, op] of cases) {
     it(`${name}: 3 tasks or 200, the same queries (D92: 39,395 queries for Complete on every task selected)`, async () => {

@@ -31,6 +31,7 @@ const CALLS: Record<string, Call> = {
   changeOption: async (t, id) => { const p = await propertyIdOf(t, 'context'); const s = await t.schema(); return run(t, () => (tx) => ops.changeOption(tx, t.ctx, s, { ids: [id], id: p, add: [optionId(s, 'context', 'Laptop')] })); },
   setPropertyValue: async (t, id) => { const p = await propertyIdOf(t, 'waiting_on'); return run(t, (s) => (tx) => ops.setPropertyValue(tx, t.ctx, s, { ids: [id], id: p, value: 'Ana' })); },
   updateTask: (t, id) => run(t, (s) => (tx) => ops.updateTask(tx, t.ctx, s, { id, patch: { tags: { add: ['work'] } } })),
+  updateTasks: (t, id, other) => run(t, (s) => (tx) => ops.updateTasks(tx, t.ctx, s, { ids: [other, id], patch: { inbox: false } })), // B-96: the live one first
   editTaskInRow: (t, id) => run(t, (s) => (tx) => ops.editTaskInRow(tx, t.ctx, s, { id, edit: asChanged({ title: 'Renamed' }) })),
   indentTasks: (t, id) => run(t, () => (tx) => ops.indentTasks(tx, t.ctx, { ids: [id] })),
   outdentTasks: (t, id) => run(t, () => (tx) => ops.outdentTasks(tx, t.ctx, { ids: [id] })),

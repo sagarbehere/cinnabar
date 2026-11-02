@@ -13,8 +13,8 @@ import { changedOwnValues, inheritedLists, ownValues } from '../own-values';
 import { previewRowEdit, type RowEdit } from '../row-edit';
 import { knownOptions } from '../values';
 import {
-  createTaskTx, deleteBranchTx, liveTask, liveTaskStates, liveTasks, moveTaskTx, normalizeTagOrThrow, completionQuestion, planListDrop, setFlagTx, setStatusesTx,
-  setPropertyValueTx, setTagsTx, tagsOfAll, updateTaskTx, writeTagsTx, type CompletionChoice, type DropPlacement, type NewTask, type SubtaskChoice, type TaskPatch,
+  createTaskTx, deleteBranchTx, liveTask, liveTaskStates, liveTasks, moveTaskTx, normalizeTagOrThrow, completionQuestion, planListDrop, setStatusesTx,
+  setPropertyValueTx, setPropertyValuesTx, setTagsTx, tagsOfAll, updateTasksTx, writeTagsTx, type CompletionChoice, type DropPlacement, type NewTask, type SubtaskChoice, type TaskPatch,
 } from '../tasks';
 export type { CompletionChoice, SubtaskChoice } from '../tasks';
 import { movingBlock, siblingsOf, type Position } from '../ordering';
@@ -260,8 +260,7 @@ export async function changeOption(tx: Tx, ctx: CoreContext, schema: Schema, inp
 export async function setPropertyValue(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[]; id: PropId; value: unknown }): Promise<void> {
   const p = valueProperty(schema, input.id);
   if (p.type === 'multi_select' && input.value !== null) return changeOption(tx, ctx, schema, { ids: input.ids, id: p.id, ...listDelta(input.value, p.name) });
-  await liveTasks(ctx, input.ids); // R-321
-  for (const taskId of input.ids) await setPropertyValueTx(tx, ctx, { property: p, taskId, value: input.value });
+  await setPropertyValuesTx(tx, ctx, { property: p, ids: input.ids, value: input.value }); // R-321: every task live first; B-96
 }
 
 /**
@@ -293,16 +292,23 @@ const isPatchField = (f: string): f is Exclude<keyof TaskPatch, 'status'> => f =
  * stored as none.
  */
 export async function updateTask(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string; patch: TaskUpdate }): Promise<void> {
+  await updateTasks(tx, ctx, schema, { ids: [input.id], patch: input.patch });
+}
+
+/**
+ * The same update on every task of `ids` (the selection's flags, [CMD-18], [CMD-52]): `updateTask`'s, with the tasks' rows
+ * and their plain values' rows read in one query per `IN_CHUNK` (B-96: 28,861 queries on every task selected, B-85's class).
+ */
+export async function updateTasks(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[]; patch: TaskUpdate }): Promise<void> {
   const u = readUpdate(schema, input.patch); // everything checked before anything is written
-  await liveTasks(ctx, [input.id]); // R-321: its lists and values too, not only its own fields ([AGENT-04])
-  if (Object.keys(u.patch).length) await updateTaskTx(tx, ctx, input.id, u.patch);
-  for (const [f, v] of u.flags) await setFlagTx(tx, ctx, input.id, f, v);
-  for (const [property, value] of u.values) await setPropertyValueTx(tx, ctx, { property, taskId: input.id, value });
+  const ids = [...new Set(input.ids)];
+  // Every task live before anything is written (R-321: its lists and values too, not only its own fields, [AGENT-04]).
+  await updateTasksTx(tx, ctx, ids, u.patch, u.flags);
+  for (const [property, value] of u.values) await setPropertyValuesTx(tx, ctx, { property, ids, value });
   // [AGENT-16] Lists by delta, through the operations the app's commands call (ADR 129).
-  const ids = [input.id];
   // Each list's whole delta at once: a remove applied after its add, as a second write, read the list without the add and undid it (R-126).
   for (const [p, d] of u.options) await changeOption(tx, ctx, schema, { ids, id: p.id, add: d.add, remove: d.remove });
-  if (u.tags === null) await setTagsTx(tx, ctx, input.id, []); // the rows the task has here, as stored (ADR 129; review F2 of effcfc5)
+  if (u.tags === null) for (const id of ids) await setTagsTx(tx, ctx, id, []); // the rows the task has here, as stored (ADR 129; review F2 of effcfc5)
   else if (u.tags) await changeTags(tx, ctx, { ids, add: u.tags.add, remove: u.tags.remove });
 }
 
@@ -342,8 +348,7 @@ export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, in
   const own = ownValues(task, schema);
   const next = previewRowEdit({ own, inherited: inheritedLists(task, schema) }, edit, schema.properties).values;
   const changes = changedOwnValues(own, next);
-  await updateTaskTx(tx, ctx, id, { ...(edit.title !== undefined ? { title: edit.title } : {}), ...changes.dates }); // ADR 126: only a title the person changed
-  for (const [f, v] of changes.flags) await setFlagTx(tx, ctx, id, f, v);
+  await updateTasksTx(tx, ctx, [id], { ...(edit.title !== undefined ? { title: edit.title } : {}), ...changes.dates }, changes.flags); // ADR 126: only a title the person changed
   if (changes.tags.add.length || changes.tags.remove.length) await setTagsTx(tx, ctx, id, next.tags);
   for (const [key, value] of changes.props) {
     // A typed key that names no property (renamed by sync while the row was open) is left out, as before (ADR 125 decision 2).

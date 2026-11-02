@@ -9,7 +9,7 @@ import { changedOwnValues, ownValues, type OwnValues } from './own-values';
 import { decodeTaskRow, findPropertyByKey, getTask, tasksViewFor, withTasksViewOf, type DecodedTask, type Schema } from './query';
 import { afterRules, parentAfter } from './rule-changes';
 import {
-  addTagTx, completeTaskTx, createTaskTx, moveTaskTx, completionQuestion, removeTagTx, reopenTaskTx, NO_SUCH_TASK, setFlagTx, setPropertyTx, setStatusesTx, updateTaskTx,
+  addTagTx, completeTaskTx, createTaskTx, moveTaskTx, completionQuestion, removeTagTx, reopenTaskTx, NO_SUCH_TASK, setPropertyTx, setStatusesTx, updateTasksTx,
   type CompletionChoice, type NewTask, type SubtaskChoice, type TaskPatch,
 } from './tasks';
 import type { SettledFlags } from './move-flags';
@@ -69,9 +69,8 @@ export async function applyChangesTx(tx: Tx, ctx: CoreContext, schema: Schema, i
 async function writeOwn(tx: Tx, ctx: CoreContext, schema: Schema, w: { taskId: string; was: OwnValues; now: OwnValues; fields: Record<string, string | null> }): Promise<void> {
   const { taskId } = w;
   const changes = changedOwnValues(w.was, w.now);
-  for (const [f, v] of changes.flags) await setFlagTx(tx, ctx, taskId, f, v);
   const fields = { ...changes.dates, ...w.fields } as TaskPatch;
-  if (Object.keys(fields).length) await updateTaskTx(tx, ctx, taskId, fields);
+  if (changes.flags.length || Object.keys(fields).length) await updateTasksTx(tx, ctx, [taskId], fields, changes.flags);
   for (const t of changes.tags.add) await addTagTx(tx, ctx, taskId, t);
   for (const t of changes.tags.remove) await removeTagTx(tx, ctx, taskId, t);
   for (const [key, value] of changes.props) await setPropertyTx(tx, ctx, schema, taskId, key, value); // a view's rules name it by key

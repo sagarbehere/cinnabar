@@ -13,7 +13,7 @@ import { addMockProperties, createTestCore, runOp, type TestCore } from '../../p
 import { seedNewAccount } from '../../packages/core/src/views';
 import { pinTaskAsView } from '../../packages/core/src/operations/views';
 import {
-  changeOption, changeTags, completeTasks, deleteTasks, dropTasks, indentTasks, moveTasks, moveToView, outdentTasks, reopenTasks, setPropertyValue,
+  changeOption, changeTags, completeTasks, deleteTasks, dropTasks, indentTasks, moveTasks, moveToView, outdentTasks, reopenTasks, setPropertyValue, updateTasks,
 } from '../../packages/core/src/operations/tasks';
 
 /** A selection of a parent and one subtask; the parent has another open subtask, the subtask one of its own. */
@@ -44,6 +44,7 @@ const CASES: Readonly<Record<string, (b: Branch) => Promise<unknown>>> = {
     const priority = await property(t, 'priority');
     await runOp(t, setPropertyValue, { ids, id: priority.id, value: priority.options[1]!.id });
   },
+  updateTasks: async ({ t, ids }) => inTx(t.ctx, async (tx) => updateTasks(tx, t.ctx, await t.schema(), { ids, patch: { inbox: false, someday: null, props: { waiting_on: 'Sam' } } })),
   moveTasks: async ({ t, ids }) => step(t, moveTasks, { ids, parent: await t.task({ title: 'Elsewhere' }) }),
   dropTasks: async ({ t, ids }) => step(t, dropTasks, { ids, target: await t.task({ title: 'Elsewhere' }), placement: 'inside', view: undefined }),
   moveToView: async ({ t, ids }) => {

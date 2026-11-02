@@ -137,14 +137,22 @@ function completedAtFor(from: Status, to: Status, tx: Tx): string | null | undef
  * gone is refused, as `liveTask` words it, before anything is written. Every completion and reopening writes through it.
  */
 export async function setStatusesTx(tx: Tx, ctx: CoreContext, ids: readonly string[], status: Status): Promise<void> {
+  for (const row of await liveRowsAheadTx(tx, ctx, ids)) {
+    const completedAt = completedAtFor(statusOf(row.status), status, tx);
+    if (completedAt !== undefined) await tx.update('task', String(row.id), { status, completed_at: completedAt });
+  }
+}
+
+/**
+ * B-85, B-96: the stored rows of the live tasks `ids`, read in one query per `IN_CHUNK` and handed to the step (B-86),
+ * so its writes to them read none alone; a task gone is refused, as `liveTask` words it, before anything is written.
+ */
+async function liveRowsAheadTx(tx: Tx, ctx: CoreContext, ids: readonly string[]): Promise<Row[]> {
   const asked = [...new Set(ids)];
   const rows = await inChunks(asked, (chunk, marks) => ctx.storage.query({ sql: `SELECT * FROM task WHERE id IN (${marks}) AND ${taskIs('live')}`, params: chunk }));
   if (rows.length < asked.length) throw new CoreError(NO_SUCH_TASK);
   tx.readAhead('task', asked, rows);
-  for (const row of rows) {
-    const completedAt = completedAtFor(statusOf(row.status), status, tx);
-    if (completedAt !== undefined) await tx.update('task', String(row.id), { status, completed_at: completedAt });
-  }
+  return rows;
 }
 
 /** A live task's stored row, its title, status and parent read as every reader reads them (R-162, R-219). */
@@ -180,8 +188,20 @@ export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, inp
 }
 
 export async function updateTaskTx(tx: Tx, ctx: CoreContext, id: string, patch: Omit<TaskPatch, 'status'>): Promise<void> {
-  await liveTask(ctx, id);
-  await tx.update('task', id, validatePatch(patch)); // a status goes through `setStatusesTx` alone, with its completed_at (R-343)
+  await updateTasksTx(tx, ctx, [id], patch, []);
+}
+
+/**
+ * B-96: the same own fields and flags ([DATA-31]: null inherits again) written on every live task of `ids`, their rows
+ * read together (`liveRowsAheadTx`), not a query or two per task. A status goes through `setStatusesTx` alone, with its
+ * completed_at (R-343). Every write of a task's own fields and flags goes through it.
+ */
+export async function updateTasksTx(tx: Tx, ctx: CoreContext, ids: readonly string[], patch: Omit<TaskPatch, 'status'>, flags: readonly (readonly [FlagField, boolean | null])[]): Promise<void> {
+  const values: Row = { ...validatePatch(patch) }; // checked before anything is read or written
+  for (const [field, value] of flags) values[field] = value === null ? null : value ? 1 : 0;
+  const rows = await liveRowsAheadTx(tx, ctx, ids);
+  if (!Object.keys(values).length) return;
+  for (const row of rows) await tx.update('task', String(row.id), values);
 }
 
 export async function addTagTx(tx: Tx, ctx: CoreContext, taskId: string, tag: string, o = { touch: true }): Promise<void> {
@@ -267,6 +287,16 @@ export async function setPropertyValueTx(tx: Tx, ctx: CoreContext, w: { property
 }
 
 /**
+ * B-96: `setPropertyValueTx` on every live task of `ids`, the tasks' rows and a plain value's rows read together (a
+ * multi-select's own rows are still read per task: B-98); a task gone is refused before anything is written.
+ */
+export async function setPropertyValuesTx(tx: Tx, ctx: CoreContext, w: { property: PropertyDef; ids: readonly string[]; value: unknown }): Promise<void> {
+  const rows = await liveRowsAheadTx(tx, ctx, w.ids);
+  if (w.property.type !== 'multi_select') await readAheadTx(tx, ctx, 'task_prop', rows.map((r) => taskPropId(ctx, String(r.id), w.property.id)));
+  for (const row of rows) await setPropertyValueTx(tx, ctx, { property: w.property, taskId: String(row.id), value: w.value });
+}
+
+/**
  * [TREE-01], [TREE-02], [TREE-03], [TREE-04], [TREE-07] Moves the task under `to.parent`, at `to.position` (last by default).
  * Under a new parent its inherited yes/no values are what [TREE-15] leaves, with `to.flags` laid over them, written
  * once with the move (ADR 157); it returns them (null: no new parent, nothing rebased).
@@ -289,12 +319,6 @@ export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, to: { par
     await tx.upsert('task_prop', taskPropId(ctx, id, propertyId), { task_id: id, property_id: propertyId, value, ...revived('task_prop') });
   }
   return flags && writtenFlags(flags);
-}
-
-/** Sets a task's own value for a built-in yes/no field (`inbox`, `someday`); null inherits again. */
-export async function setFlagTx(tx: Tx, ctx: CoreContext, id: string, field: FlagField, value: boolean | null): Promise<void> {
-  await liveTask(ctx, id);
-  await tx.update('task', id, { [field]: value === null ? null : value ? 1 : 0 });
 }
 
 /** [TREE-11] What happens to the open subtasks of the tasks being completed. */
