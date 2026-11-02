@@ -12,7 +12,7 @@ const emit = defineEmits<{ page: [page: HelpPageKey] }>();
 </script>
 
 <template>
-  <div class="help" role="region" aria-label="Help">
+  <div class="help-screen" role="region" aria-label="Help">
     <header class="top">
       <div>
         <div class="eyebrow section-label">Help</div>
@@ -36,7 +36,7 @@ const emit = defineEmits<{ page: [page: HelpPageKey] }>();
 </template>
 
 <style scoped>
-.help {
+.help-screen {
   container: help-screen / inline-size;
   display: flex;
   flex-direction: column;

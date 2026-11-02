@@ -2,25 +2,27 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-02, the seventy-sixth session (its end)._
+_Last updated: 2026-11-03, the seventy-seventh session (its end)._
 
 ## Where we are
 
 | Phase (ADR 136) | State |
 |---|---|
 | 0–4 | Done; Phase 4's exit recorded 2026-10-22 (`docs/status.json` = `{"phase": 5}`). |
-| **5 — the iPhone** | **Started 2026-10-22.** Building done; the mid-phase review's findings done but R-324 (before Phase 6), R-335 and B-97; the owner's week of daily use is the exit (`docs/phases.md`). |
+| **5 — the iPhone** | **Started 2026-10-22.** Building done; the reviews' findings done but R-324 (Phase 6) and B-97's last step; the owner's week of daily use is the exit (`docs/phases.md`). |
 | 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D102); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the seventy-sixth session** (details in `git log`): the mid-phase review's rest but R-324, R-335 and B-97; B-88, B-93, B-94, B-95; the scoped review of c24b186..c0db94f (R-348–R-350). Full run passed at fcb34de; erase.spec:97's FLAKY fixed in 29f3c1f.
+**Done in the seventy-seventh session** (`git log`): **B-96** (86–147 s to about 9 s, Evolu's own write; the owner: leave it, "Working…" now turns a ring); R-348–R-356; **B-97**'s first steps (the phone's snapshots were the desktop's; drawn as the phone, eight iPhone layout bugs fixed); **B-92**; R-335 (450 ms, under the bar). Full run passed at f6bf586.
 
 ## Next
 
-1. **B-97**'s last step (`docs/backlog.md`): the px lengths; **B-101** (the owner's question: excuse the bulk steps' main-thread hitch and ceilings, or split the work).
-2. **Last, just before the owner's week (the owner, 2026-11-02): B-100**, Evolu 8.26.0 and ADR 185's check removed.
-3. **Before Phase 6:** R-324 (Q118: the repair schedule and the serial queue to core), Q113's words to core, B-19.
+1. **B-101, for the owner**: the sweep's bulk steps on every task make one main-thread task of 240–470 ms at 4× slower (60–120 ms unslowed) and *Complete*'s and *Delete*'s jobs pass ADR 186's ceilings: excuse them by name, as their idle times are (a guard loosened, rule 7), or split the work after a bulk write into frames. Ask; act on the answer.
+2. **B-97**'s last step: the 76 px lengths (`docs/backlog.md`), a component at a time, snapshots unchanged or named; then `arch:ratchet`.
+3. B-98 and B-99 (measure first: a multi-select's *Clear*, *Move to…* a view, on thousands selected); the small backlog items when their code is touched.
+4. **Last, just before the owner's week (the owner, 2026-11-02): B-100**, Evolu 8.26.0 for the app and the relay, ADR 185's check removed; the owner deploys and tests a Mac's sleep, then starts the week.
+5. **Phase 6's start:** R-324 (Q118), Q113's words to core, B-19.
 - **Keep the Mac awake:** `caffeinate -dims` in the background at a session's start (the Mac sleeps after 1 minute; it stopped this session once). The owner was offered a `SessionStart` hook or an alias.
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).

@@ -255,6 +255,6 @@
   --shade: #000;
   --toast: #3a3833; /* lifted off the page, still dark */
   --toast-ink: #ece9e3;
-  --toast-ring: color-mix(in srgb, var(--toast-ink) 30%, transparent); /* declared again: a variable is resolved where it is declared */
+  --toast-ring: color-mix(in srgb, var(--toast-ink) 30%, transparent); /* declared again: a frame marked dark below the root (a story's) resolves it from its own ink */
   --scrim: color-mix(in srgb, var(--shade) 50%, transparent);
 }

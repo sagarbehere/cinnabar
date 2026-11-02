@@ -191,9 +191,9 @@ export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, inp
 /**
  * B-96: the same own fields and flags ([DATA-31]: null inherits again) written on every live task of `ids`, their rows
  * read together (`liveRowsAheadTx`), not a query or two per task. A status goes through `setStatusesTx` alone, with its
- * completed_at (R-343). Every update of a task's own fields and flags goes through it, but two that write a task's flags
- * with the rest of a row: a new task's (`createTaskTx`) and a move's settled ones (`moveTaskTx`, `settledOver`); all three
- * encode a flag by `flagColumn` (R-355).
+ * completed_at (R-343). Every update of a task's own fields and flags goes through it, but those that write a flag with
+ * the rest of a row: a new task's (`createTaskTx`), a move's settled ones (`moveTaskTx`, `settledOver`) and a restored
+ * task whose parent is gone (`restoreTask`, into the Inbox); each encodes a flag by `flagColumn` (R-355).
  */
 export async function updateTasksTx(tx: Tx, ctx: CoreContext, ids: readonly string[], patch: Omit<TaskPatch, 'status'>, flags: readonly (readonly [FlagField, boolean | null])[]): Promise<void> {
   const values: Row = { ...validatePatch(patch) }; // checked before anything is read or written
