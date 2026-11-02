@@ -263,14 +263,14 @@ Checked against the code and `git log`: every entry the reviewers checked is ope
 - **Q110** (R-320; answered by D99: every save that writes a view's filter or rules, in core; not a rename, not an import) Does [DROP-08]'s blocking check bind every writer (the agent's `create_view`/`update_view`, an import), or only the editor's Save? Recommended: every writer, refused in core.
 - **Q111** (R-317; answered by D94: it stays under its parent) A task and its subtask both dropped on a view whose rule sets the parent: does the subtask stay under its parent (ADR 081 decision 5, as *Move to…* a task does), or take the rule and land under X ([DROP-11]'s "each task individually", as now)?
 - **Q112** (R-330) *Move to…*'s list: tree order, or by title?
-- **Q113** Phase 6: do `create_view`/`update_view` take drop rules as stored JSON or as words? If words, `ruleFromRow` and `ruleValueText` (`packages/ui/src/logic/editor.ts:56-105`) move to core with them.
+- **Q113** (answered by the owner, 2026-11-02, in conversation: as words, the editor's; `ruleFromRow` and `ruleValueText` move to core with them) Phase 6: do `create_view`/`update_view` take drop rules as stored JSON or as words? If words, `ruleFromRow` and `ruleValueText` (`packages/ui/src/logic/editor.ts:56-105`) move to core with them.
 - **Q114** (R-322) Should the view editor's unsaved draft survive the app being ended while hidden, or should [UI-90] name what it covers?
 - **Q115** (R-318; answered by D95: built) [UI-27] before the week, or moved to a later phase (the iPhone checks never asked for it)?
 - **Q116** (R-318; answered by D95: built) The share sheet before the week, which starts with *Erase…* and *Export first* on the iPhone?
-- **Q117** (R-339) Keep the + and *New task* hidden in the Logbook although `N` works there?
-- **Q118** (R-324) Phase 6: does the agent's replica run `maintenance()` after each change it hears, and its tool calls one at a time?
-- **Q119** (R-325) The sweep's hook calls: typed helpers in `tests/e2e/support/` (ADR 058), or a reasoned exception to `e2e-app-handle` for the perf specs?
-- **Q120** Is `npm run bench` still wanted? Its baseline (`tests/perf/baseline.json`) dates from 2026-10-02, and it times `queryOutline`, which no product code calls (B-55).
+- **Q117** (R-339; answered by the owner, 2026-11-02, in conversation: kept hidden; `N` stays the keyboard's way to log a finished task) Keep the + and *New task* hidden in the Logbook although `N` works there?
+- **Q118** (R-324; answered by the owner, 2026-11-02, in conversation: yes to both, so R-324 moves them to core before Phase 6) Phase 6: does the agent's replica run `maintenance()` after each change it hears, and its tool calls one at a time?
+- **Q119** (R-325; answered by the review's recommendation: typed helpers, `tests/e2e/support/perf.ts`) The sweep's hook calls: typed helpers in `tests/e2e/support/` (ADR 058), or a reasoned exception to `e2e-app-handle` for the perf specs?
+- **Q120** (answered by the owner, 2026-11-02, in conversation: retired) Is `npm run bench` still wanted? Its baseline (`tests/perf/baseline.json`) dates from 2026-10-02, and it times `queryOutline`, which no product code calls (B-55).
 
 ## Suggested order of work
 

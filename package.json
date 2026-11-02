@@ -42,7 +42,6 @@
     "gen": "tsx scripts/gen.ts",
     "gen:check": "tsx scripts/gen.ts --check",
     "schema:snapshot": "tsx -e \"import { SCHEMA } from './packages/storage/src/schema'; import { writeFileSync } from 'node:fs'; writeFileSync('packages/storage/src/schema.snapshot.json', JSON.stringify(SCHEMA, null, 2) + '\\n');\"",
-    "bench": "tsx scripts/wait-for-full-run.ts bench && tsx scripts/bench.ts",
     "large-export": "tsx scripts/large-export.ts",
     "e2e": "tsx scripts/wait-for-full-run.ts e2e && playwright test",
     "dev": "npm run dev -w @cinnabar/app",

@@ -213,9 +213,9 @@ describe('ownership signatures (ADR 046)', () => {
   it('a script reads the repository from REPO_ROOT, a constant holding a relative path too (R-225, R-238)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'relative-path');
     const relative = ["const BASELINE = 'tests/perf/baseline.json';", "if (!existsSync(BASELINE)) {", "const tokens = readFileSync('packages/ui/tokens.css', 'utf8');", "execFileSync('npx', ['vite'], { cwd: 'apps/app' });"].join('\n');
-    expect(scanFile('scripts/bench.ts', relative, sig).hits.map((h) => h.line)).toEqual([2, 3, 4]);
+    expect(scanFile('scripts/example.ts', relative, sig).hits.map((h) => h.line)).toEqual([2, 3, 4]);
     const rooted = ["const BASELINE = join(REPO_ROOT, 'tests/perf/baseline.json');", "if (!existsSync(BASELINE)) {", "const text = readFileSync(join(REPO_ROOT, 'docs/x.md'), 'utf8');", "for (const f of readdirSync(dir)) {"].join('\n');
-    expect(scanFile('scripts/bench.ts', rooted, sig).hits).toEqual([]);
+    expect(scanFile('scripts/example.ts', rooted, sig).hits).toEqual([]);
   });
 
   it('a command reads the open view only through viewCommand, in every form (R-228)', () => {

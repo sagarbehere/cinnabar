@@ -33,3 +33,7 @@ None.
 ## Revisit if
 
 The budget test fails a full run that nothing else was running beside, or opening a view creeps toward 150 ms alone (`npm run bench`).
+
+## Amended (by owner, 2026-11-02, in conversation: Q120)
+
+`npm run bench` and its baseline (`tests/perf/baseline.json`, from 2026-10-02) are retired: it timed `queryOutline`, which no product code calls any more, and `test:perf`, `perf:browser` (ADR 178) and `perf:sweep` (ADR 186) cover what it was for.
