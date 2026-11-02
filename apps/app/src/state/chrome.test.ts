@@ -25,6 +25,17 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
     expect(store.header.value).toMatchObject({ title: 'Today', tone: 'star', filled: true, subtitle: 'Sunday, 27 September · 0 tasks' });
   });
 
+  it('[UI-96] R-329: the header says which control offers New task: its own with a mouse, the + under a finger but not while selecting, none in the Logbook', async () => {
+    const mouse = await inboxWith([]);
+    expect(mouse.store.header.value?.newTask).toBe('header');
+    const finger = await inboxWith([], { pointer: { finger: () => true, follow: () => undefined } });
+    expect(finger.store.header.value?.newTask).toBe('floating');
+    await finger.store.run('selection.start');
+    expect(finger.store.header.value?.newTask).toBeNull();
+    await mouse.store.run('view.jump.6');
+    expect([mouse.store.header.value?.title, mouse.store.header.value?.newTask]).toEqual(['Logbook', null]);
+  });
+
   it('[UI-62] [UI-60] the sidebar marks the open view, none while the Trash or Help is open, and lights the footer icon of the screen open (R-69)', async () => {
     const { store } = await inboxWith(['Plan trip']);
     const inbox = builtin(store, 'Inbox')!.id;

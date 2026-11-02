@@ -65,7 +65,7 @@ export interface AppOptions {
   keeping: DataKeeping | null;
   /** [UI-81] The service worker's new versions (`service-worker.ts`); null in the desktop app. */
   updates: AppUpdates | null;
-  /** [UI-73] A storage fault the store found itself: a queued job that never settled (ADR 053). Required, so none is dropped. */
+  /** [UI-73] A write storage reported failed (`StorageWriteError`, Q72): the banner. Required, so none is dropped (R-340). */
   onFault: (fault: StorageFault) => void;
   /** [CMD-28] Whether a text field has the focus (`isTextField`, ADR 102): `editing`, and the countdown's pause ([UI-17]). */
   textFocused: () => boolean;

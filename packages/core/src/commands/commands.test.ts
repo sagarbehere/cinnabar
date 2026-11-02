@@ -692,6 +692,20 @@ describe('task commands', () => {
     expect([await statusOf(open), await statusOf(done)]).toEqual(['open', 'open']);
   });
 
+  it('[CMD-11] R-330: Move to… lists the tasks in the outline’s order, each followed by its open subtasks; one under a done task where that task is', async () => {
+    const a = await t.task({ title: 'A' });
+    const b = await t.task({ title: 'B' });
+    await t.task({ title: 'B1', parentId: b });
+    await t.task({ title: 'A1', parentId: a }); // made after B1: by order_key alone it would sit beside it
+    const a1x = await t.task({ title: 'A1x', parentId: (await moveToTargets({ ...ctx, selection: [] })).tasks.find((r) => r.title === 'A1')!.id });
+    const done = await t.task({ title: 'Done parent' });
+    await run('task.toggleComplete', undefined, { selection: [done] });
+    await t.task({ title: 'Under done', parentId: done }); // added under it since, as on another device
+    await t.task({ title: 'Last' });
+    const titles = (await moveToTargets({ ...ctx, selection: [a1x] })).tasks.map((r) => r.title);
+    expect(titles).toEqual(['A', 'A1', 'B', 'B1', 'Under done', 'Last']);
+  });
+
   it('[CMD-11] Move to… lists tasks and drop-target views; a task reparents, a view applies its rules', async () => {
     const project = await t.task({ title: 'Project' });
     const x = await t.task({ title: 'x' });

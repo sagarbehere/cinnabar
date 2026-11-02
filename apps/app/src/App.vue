@@ -1,10 +1,9 @@
 <script setup lang="ts">
-/* eslint-disable max-lines -- one line over (501 of 500) for [UI-95]'s `pending` binding: the app's one wiring file, split when it next grows (the owner, 2026-10-31: a small overrun gets a reasoned exception) */
 import {
   AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, FatalMessage, WorkingDialog, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, helpKeysFor, KEY_GLYPHS, KEY_NOTATION, KEY_OF, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, SelectionBar, ShortcutsHelp, Sidebar, FloatingAdd, SyncDialog, TaskList, TextSizePanel, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
-  bindKeys, browserCamera, windowPainted, windowTimers, browserTextSizeHost, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, holdScope, holdWhileShown, inTaskList, isTextField, taskShown, keepsKeys, KEY_SCOPES, keyString, provideToastHost, registryKeys, RUN_COMMAND, startTextSize, startTheme, typedCharacter, TYPE_AHEAD_WAIT_MS, MADE_MARK_MS,
+  bindKeys, browserCamera, windowPainted, windowTimers, browserTextSizeHost, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, holdScope, holdWhileShown, inTaskList, isTextField, useDragPointer, taskShown, keepsKeys, KEY_SCOPES, keyString, provideToastHost, registryKeys, RUN_COMMAND, startTextSize, startTheme, typedCharacter, TYPE_AHEAD_WAIT_MS, MADE_MARK_MS,
 } from '@cinnabar/ui';
-import { BANNER_TEXT, busyShown, deviceLabel, DRAG_KEYS, FATAL_RELOADS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, keyPlatform, platformName, REMOVE_SYNC_QUESTION, selectedTasksText, touchFirst, UPDATE_READY } from '@cinnabar/core';
+import { BANNER_TEXT, busyShown, deviceLabel, DRAG_KEYS, FATAL_RELOADS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, keyPlatform, platformName, REMOVE_SYNC_QUESTION, selectedTasksText, UPDATE_READY } from '@cinnabar/core';
 import { FAULT_LOG } from './fault-log';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
@@ -83,7 +82,7 @@ const focusList = async () => {
 // included: an Esc that closes a picker must not also close the pane behind it.
 const scopes = createKeyScopes((error) => store.value?.showProblem(error, 'A key')); // [UI-73] R-121
 provide(KEY_SCOPES, scopes);
-holdScope(scopes, { layer: 'drag', modal: true, inFields: true, run: bindKeys(DRAG_KEYS, { cancel: () => () => stopDrag(false) }) }, () => !!store.value?.state.drag);
+holdScope(scopes, { layer: 'drag', modal: true, inFields: true, run: bindKeys(DRAG_KEYS, { cancel: () => () => drag.end(false) }) }, () => !!store.value?.state.drag);
 // [CMD-28] Every question and dialog, from the one list of overlays (R-146), on a layer below its component's own.
 for (const o of OVERLAYS) if (o.holds) holdScope(scopes, keepsKeys(o.holds), () => !!store.value && o.isOpen(store.value.state));
 // A picker holds the keys only while it is drawn; one with nothing to show (its property gone, or
@@ -177,14 +176,21 @@ const closeScreen = () => store.value?.closeScreen(); // queued (ADR 127): the l
 
 // ---------------------------------------------------------------- dragging ([UI-18], [UI-19])
 
+const drag = useDragPointer({
+  moved: onDragMove,
+  ended: async (drop) => {
+    const s = store.value;
+    if (!s) return;
+    if (!drop) return s.cancelDrag();
+    await s.endDrag();
+    await focusList();
+  },
+  failed: (error) => store.value?.showProblem(error, 'Drop'),
+});
+
 function startDrag(id: string, e: PointerEvent) {
-  const s = store.value!;
-  s.startDrag(id, e.clientX, e.clientY);
-  window.addEventListener('pointermove', onDragMove);
-  window.addEventListener('pointerup', onDragUp);
-  window.addEventListener('pointercancel', onDragCancel);
-  document.body.classList.add('dragging');
-  onDragMove(e);
+  store.value!.startDrag(id, e.clientX, e.clientY);
+  drag.start(e);
 }
 
 function onDragMove(e: PointerEvent) {
@@ -199,27 +205,6 @@ function onDragMove(e: PointerEvent) {
   }
   const hit = inTaskList(el) ? list.value?.hitTest(e.clientX, e.clientY) : null;
   s.dragOver(e.clientX, e.clientY, hit ? { ...hit, indent: list.value!.indentPx() } : null);
-}
-
-/** The pointer listeners' end of a drag: a failure is reported, since nothing awaits a DOM listener (R-121). */
-const dragProblem = (error: unknown) => store.value?.showProblem(error, 'Drop');
-const onDragUp = () => stopDrag(true).catch(dragProblem);
-const onDragCancel = () => stopDrag(false).catch(dragProblem);
-
-async function stopDrag(drop: boolean): Promise<void> {
-  window.removeEventListener('pointermove', onDragMove);
-  window.removeEventListener('pointerup', onDragUp);
-  window.removeEventListener('pointercancel', onDragCancel);
-  document.body.classList.remove('dragging');
-  // The pointerup that ends a drag would also click what's under it (a sidebar view): swallow it.
-  const swallow = (e: Event) => e.stopPropagation();
-  window.addEventListener('click', swallow, { capture: true, once: true });
-  setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 0);
-  const s = store.value;
-  if (!s) return;
-  if (!drop) return s.cancelDrag();
-  await s.endDrag();
-  await focusList();
 }
 
 </script>
@@ -338,7 +323,7 @@ async function stopDrag(drop: boolean): Promise<void> {
       :title="store.header.value.title"
       :icon="store.header.value.icon"
       :tone="store.header.value.tone"
-      :filled="store.header.value.filled" :back="store.state.phone" :new-task="store.header.value.newTask && !touchFirst(store.state)"
+      :filled="store.header.value.filled" :back="store.state.phone" :new-task="store.header.value.newTask === 'header'"
       :subtitle="store.header.value.subtitle"
       :filter-summary="store.header.value.summary"
       :selected="store.state.selection.length"
@@ -413,7 +398,7 @@ async function stopDrag(drop: boolean): Promise<void> {
       @command="(id) => store!.runSelectionBar(id)"
     />
     <!-- [UI-96] [UI-25] the floating + under a finger, at every size (on the phone the quick-add sheet) -->
-    <FloatingAdd v-if="touchFirst(store.state) && !store.state.selecting && store.header.value?.newTask" :in-column="!store.state.phone" />
+    <FloatingAdd v-if="store.header.value?.newTask === 'floating'" :in-column="!store.state.phone" />
     </template>
 
     <template #detail>

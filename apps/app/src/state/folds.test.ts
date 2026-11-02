@@ -45,6 +45,15 @@ describe('Collapse all and Expand all (ADR 188)', () => {
     expect(isFolded(foldOf(store.state.folds, store.state.viewId), pack)).toBe(false);
   });
 
+  it('[CMD-55] R-327: Collapse all queued behind a switch to another view folds the view it was asked on, not the next', async () => {
+    const { store, pack } = await inbox();
+    const inboxId = store.state.viewId;
+    await Promise.all([store.run('view.jump.7'), store.run('view.collapseAll')]); // All tasks opens first, in the queue
+    expect(store.state.viewId).not.toBe(inboxId);
+    expect(foldOf(store.state.folds, inboxId).mode).toBe('collapsed');
+    expect(isFolded(foldOf(store.state.folds, store.state.viewId), pack)).toBe(false);
+  });
+
   it('[CMD-55] every selected task Collapse all hides gives its place to its nearest parent shown, once; a shown one stays (review F1 of 1e84525)', async () => {
     const { store, ids, trip, pack, adapter } = await inbox();
     store.select(adapter, 'replace');

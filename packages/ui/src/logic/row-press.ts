@@ -3,7 +3,8 @@
 // the selection mode ([UI-85]). The window's moves are watched until the press ends.
 import { onBeforeUnmount, shallowRef } from 'vue';
 import { rowSwipe, type SwipeWay } from './swipe';
-import { SWIPE_CLICK_MS, windowTimers, type Point, type Timers } from './timing';
+import { windowTimers, type Point } from './timing';
+import { liftClickSwallower, type LiftHost } from './lift-click';
 import { byMouse } from './press-kind';
 
 export interface RowPressDeps {
@@ -18,41 +19,11 @@ export interface RowPressDeps {
 }
 
 /** Where the press's moves are heard (the window), its timers, and a row's width (its box's). */
-export interface PressHost {
-  win: Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
-  timers: Timers;
+export interface PressHost extends LiftHost {
   widthOf: (e: PointerEvent) => number;
 }
 
 const at = (e: PointerEvent): Point => ({ x: e.clientX, y: e.clientY });
-
-/**
- * A swipe's lift is no tap: the click it may send, on the row or a control in it (the checkbox, the chevron), goes nowhere
- * (review F3 of 8930167). A touch's lift often sends none, so the swallowing ends at the next press anywhere or
- * SWIPE_CLICK_MS after the lift, whichever comes first, never reaching a later tap or key (review N1 of 27a6765).
- */
-function liftClickSwallower(d: Pick<PressHost, 'win' | 'timers'>) {
-  let swallowing: unknown = null;
-  const capture = { capture: true }; // the object form: Node's EventTarget (the tests' window) matches no boolean `true` on removal
-  function swallowClick(e: Event) {
-    e.stopPropagation();
-    e.preventDefault();
-    stop();
-  }
-  function stop() {
-    if (swallowing === null) return;
-    d.timers.clear(swallowing);
-    swallowing = null;
-    d.win.removeEventListener('click', swallowClick, capture);
-    d.win.removeEventListener('pointerdown', stop, capture);
-  }
-  function start() {
-    d.win.addEventListener('click', swallowClick, capture);
-    d.win.addEventListener('pointerdown', stop, capture);
-    swallowing = d.timers.set(stop, SWIPE_CLICK_MS);
-  }
-  return { start, stop };
-}
 
 export function createRowPress(d: RowPressDeps & PressHost) {
   /** The row drawn across by a swipe, and how far. */

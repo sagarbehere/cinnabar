@@ -570,7 +570,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
 /* [UI-68] Level with the text's line, above the summary line. */
 .entry > .entry-gutter,
 .entry > .entry-hint {
-  margin-top: calc((var(--row-h) - 18px) / 2); /* the hint's line */
+  margin-top: calc((var(--row-h) - 1.5 * var(--text-hint)) / 2); /* the hint's line (its line-height, below) */
 }
 
 /* A row's checkbox, centred in a row's `--row-box` cell as TaskRow's is (review F4 of 2e42b08). */
@@ -579,7 +579,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
 }
 
 .entry-hint {
-  line-height: 18px;
+  line-height: 1.5; /* 18px at its 12px; it scales with the text (R-333) */
   flex-shrink: 0;
   font-size: var(--text-hint);
   color: var(--mute);

@@ -21,11 +21,10 @@ export function createFolding(d: FoldingDeps) {
   const { state } = d;
 
   /**
-   * [DATA-13] [CMD-55] Changes the open view's fold at once (a task, or every task); the promise is the write that keeps
-   * it on this device, made only when it changed: that change, so another window's stay (ADR 167, ADR 188).
+   * [DATA-13] [CMD-55] Changes a view's fold at once (a task, or every task); the promise is the write that keeps it on
+   * this device, made only when it changed: that change, so another window's stay (ADR 167, ADR 188).
    */
-  function changeFold(change: FoldChange): Promise<void> {
-    const view = state.viewId;
+  function changeFold(view: string, change: FoldChange): Promise<void> {
     const now = foldOf(state.folds, view);
     const next = changedFold(now, change);
     if (next === now) return Promise.resolve();
@@ -33,15 +32,20 @@ export function createFolding(d: FoldingDeps) {
     return keepFold(d.localState, view, change, state.folds.before);
   }
 
-  /** [DATA-13] Expands or collapses a task's rows at once; the promise is the write that keeps it, made only when it changed. */
-  const setExpanded = (id: string, expanded: boolean): Promise<void> => changeFold({ task: id, collapsed: !expanded });
+  /**
+   * [DATA-13] Expands or collapses a task's rows at once, in the open view by default (the entry row's and a new task's,
+   * which act as keys do on what is open); the promise is the write that keeps it, made only when it changed.
+   */
+  const setExpanded = (id: string, expanded: boolean, view = state.viewId): Promise<void> => changeFold(view, { task: id, collapsed: !expanded });
 
   /**
    * [CMD-55] *Collapse all* or *Expand all*. Each selected task it hides (the command's pinned target) gives its place to
    * its nearest parent still shown, once each; the selection mode stays on (R-287), and nothing hidden stays selected.
+   * It folds the view it was asked on (R-327); queued behind a switch to another, it leaves that one's selection alone.
    */
-  function foldAll(mode: FoldMode, t: Pick<Target, 'active' | 'selection'>): Promise<void> {
-    const kept = changeFold({ all: mode });
+  function foldAll(mode: FoldMode, t: Pick<Target, 'active' | 'selection'>, view: string): Promise<void> {
+    const kept = changeFold(view, { all: mode });
+    if (view !== state.viewId) return kept;
     const activeTask = t.active ? taskOfKey(t.active) : null;
     const shown = new Set(d.listRows.value.flatMap((r) => (r.kind === 'task' ? [r.id] : []))); // once: a lookup a task after (review F2 of fad185b)
     const nearest = shownAncestors(state.outline, shown, activeTask ? [...t.selection, activeTask] : t.selection);
@@ -53,10 +57,10 @@ export function createFolding(d: FoldingDeps) {
     return kept;
   }
 
-  /** The UI actions a command calls, for its pinned target (ADR 055): ← and →, and the view's two ([CMD-55]). */
+  /** The UI actions a command calls, for its pinned target (ADR 055): ← and →, and the view's two ([CMD-55]), on its view (R-327). */
   const foldActions = (t: Target) => ({
-    setExpanded: (expanded: boolean) => (t.active ? setExpanded(taskOfKey(t.active), expanded) : undefined),
-    foldAll: (mode: FoldMode) => foldAll(mode, t),
+    setExpanded: (expanded: boolean) => (t.active && t.view ? setExpanded(taskOfKey(t.active), expanded, t.view.id) : undefined),
+    foldAll: (mode: FoldMode) => (t.view ? foldAll(mode, t, t.view.id) : undefined),
   });
 
   return { setExpanded, foldActions };

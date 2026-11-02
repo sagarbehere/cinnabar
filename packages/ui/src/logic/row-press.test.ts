@@ -1,7 +1,7 @@
 // [UI-26] [UI-18] A row's press (`row-press.ts`), on a stand-in window and timers: Node's EventTarget and events.
 import { describe, expect, it } from 'vitest';
 import { createRowPress } from './row-press';
-import { SWIPE_CLICK_MS } from './timing';
+import { LIFT_CLICK_MS } from './timing';
 
 const WIDTH = 390;
 
@@ -60,10 +60,10 @@ describe('a press on a row (ADR 173 decision 3)', () => {
     expect([h.clickSwallowed(), h.clickSwallowed()]).toEqual([true, false]);
   });
 
-  it('[UI-26] a touch’s lift that sends no click doesn’t take a later one: the swallowing ends after SWIPE_CLICK_MS, or at the next press anywhere (review N1 of 27a6765)', () => {
+  it('[UI-26] a touch’s lift that sends no click doesn’t take a later one: the swallowing ends after LIFT_CLICK_MS, or at the next press anywhere (review N1 of 27a6765)', () => {
     const h = host();
     h.swipeBy(-WIDTH / 2);
-    expect(h.pending()).toBe(SWIPE_CLICK_MS);
+    expect(h.pending()).toBe(LIFT_CLICK_MS);
     h.fire();
     expect(h.clickSwallowed()).toBe(false); // a later tap or a key's click on the + or the bar
     h.swipeBy(-WIDTH / 2);

@@ -37,7 +37,7 @@ const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === fi
       <select :value="r.action" class="form-control" aria-label="Rule action" @change="e.setRuleAction(r, selected($event) as DropAction)">
         <option v-for="a in ruleActions(e.ruleType(r.field))" :key="a" :value="a">{{ ruleActionLabel(a) }}</option>
       </select>
-      <input v-if="r.action !== 'clear'" :value="r.value" class="form-control value" @input="e.setRuleValue(r, typed($event))" aria-label="Rule value" placeholder="today, end_of_week…" />
+      <input v-if="r.action !== 'clear'" :value="r.value" class="form-control" @input="e.setRuleValue(r, typed($event))" aria-label="Rule value" placeholder="today, end_of_week…" />
       <span class="tag yours">yours</span>
       <button type="button" class="bare-button press-box x" aria-label="Remove rule" @click="e.removeRule(i)"><Icon name="close" :size="14" /></button>
     </div>
@@ -63,13 +63,10 @@ const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === fi
   color: var(--mute);
 }
 
-.form-control.value {
-  width: 160px;
-}
-
 .form-control.static {
   display: block;
-  line-height: 30px;
+  /* stylelint-disable-next-line declaration-property-unit-allowed-list -- R-333: the field's 1px border (`.form-control`), which no token names; the rest is the field's own height */
+  line-height: calc(max(var(--field-h), var(--press-min)) - 2px); /* level with a field's text */
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;

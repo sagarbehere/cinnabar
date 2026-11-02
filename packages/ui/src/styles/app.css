@@ -367,6 +367,24 @@ button.button-danger {
   padding-inline: 12px;
 }
 
+/* [UI-04] The view header's square icon buttons on the desktop: the quick filter's and the "⋯" (ADR 188, R-332). */
+.header-button {
+  flex-shrink: 0;
+  width: var(--control-h-small);
+  height: var(--control-h-small);
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-control);
+}
+
+.header-button.on {
+  color: var(--acc);
+}
+
+.header-more {
+  font-size: var(--text-heading); /* the "⋯", drawn as the bars' */
+}
+
 /* [UI-32] A control whose box grows to a finger's press both ways wherever the main pointer is a finger (`--press-min`; 0
    under a mouse, so the desktop keeps its sizes), its drawing centred: the views screen's and the sidebar's footer, a
    screen's or a pane's ×, the view header's buttons (L3 of the iPhone check, B-78). */
@@ -421,7 +439,7 @@ button.button-danger {
    (ConditionRow), a task's flag, Settings' fields. Each place sets its own width; one shorter or taller than
    `--field-h` says its own there (R-267), which a finger (the phone, an iPad) raises to its press. */
 .form-control {
-  height: max(var(--field-h), var(--press-min));
+  height: max(var(--field-h), var(--press-min)); /* worked out on the field: a component may set its own --field-h */
   padding: 0 10px;
   border: 1px solid var(--line);
   border-radius: var(--radius-control);

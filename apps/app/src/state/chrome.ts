@@ -2,7 +2,7 @@
 // their counts and keys ([UI-04], [CMD-45], [VIEW-15], [VIEW-17], [PROP-12]).
 import type { CommandId } from '@cinnabar/core';
 import {
-  branchNoticeText, offeredOf, offersNewTask, branchStatusText, builtinViewId, groupingOf, jumpNumber, sidebarOrder, taskCountText, viewBranch, viewProblems,
+  branchNoticeText, offeredOf, offersNewTask, touchFirst, branchStatusText, builtinViewId, groupingOf, jumpNumber, sidebarOrder, taskCountText, viewBranch, viewProblems,
   type CoreContext, type Schema, type View, type ViewLayout,
 } from '@cinnabar/core';
 import { formatHeaderDate, viewSummary, type IconName } from '@cinnabar/ui/logic';
@@ -90,6 +90,13 @@ export function createChrome(d: ChromeDeps) {
     return total === undefined ? taskCountText(state.count) : state.quick?.applied ? taskCountText(state.count, total) : taskCountText(total);
   });
 
+  /**
+   * [UI-96] ADR 187: which control offers *New task* in this view: the header's with a mouse, the floating + on the phone or
+   * under a finger, but not in the selection mode (its bar takes that room); none in a view that offers none (R-329).
+   */
+  const newTaskControl = (viewId: string): 'header' | 'floating' | null =>
+    !offersNewTask(d.core, viewId) ? null : !touchFirst(state) ? 'header' : state.selecting ? null : 'floating';
+
   const header = computed(() => {
     const v = d.view.value;
     const s = d.schema.value;
@@ -97,7 +104,7 @@ export function createChrome(d: ChromeDeps) {
     const style = v.is_builtin ? BUILTIN_STYLE[builtinKey(v.id) ?? ''] : undefined;
     // [UI-04] The date, then how many tasks the view matches (as in the sidebar).
     const subtitle = `${formatHeaderDate(state.today)} · ${countText.value}`;
-    return { title: v.name, icon: viewIcon(v.icon), tone: style?.tone, filled: style?.filled, subtitle, summary: viewSummary(viewProblems(s, v)[0], v.filter, s.filter, groupingOf(v)), newTask: offersNewTask(d.core, v.id) }; // [UI-96]
+    return { title: v.name, icon: viewIcon(v.icon), tone: style?.tone, filled: style?.filled, subtitle, summary: viewSummary(viewProblems(s, v)[0], v.filter, s.filter, groupingOf(v)), newTask: newTaskControl(v.id) };
   });
 
   return { sidebar: sidebarOf(d, builtinKey), viewNotice, countText, header };

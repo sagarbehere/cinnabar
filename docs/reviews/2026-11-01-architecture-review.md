@@ -51,6 +51,7 @@ They wrote 35 findings and 16 questions. Merged: **26 findings**, **12 questions
 - **Evidence:** `packages/ui/src/logic/row-press.ts:31-54` `liftClickSwallower` (ends at the next press or after `SWIPE_CLICK_MS`, review N1 of 27a6765); `apps/app/src/App.vue:214-217` its own capture listener, removed after `setTimeout(…, 0)`, neither protection; `App.vue:181-213` the drag's window listeners, pointer handling in a component beside ui's `row-press.ts`.
 - **Canonical:** ui's `liftClickSwallower`, exported, used by the drag's end; the drag's listeners in a ui logic module beside `row-press.ts`, tested on fake windows; App.vue keeps the store calls.
 - **Spec/ADR:** none. **Guard:** the unit tests.
+- **Status:** done (the 76th session): `liftClickSwallower` in `lift-click.ts`, the swipe's and the drag's; the drag's window listeners in `drag-pointer.ts` (`useDragPointer`), tested on a stand-in window; App.vue keeps the store calls. `LIFT_CLICK_MS` for both.
 
 #### R-338 Three hand-built filter contexts beside the one R-100 made
 - **Severity:** minor. Reviewer T-4.
@@ -82,6 +83,7 @@ They wrote 35 findings and 16 questions. Merged: **26 findings**, **12 questions
 - **Severity:** minor. Reviewer A-7.
 - **Evidence:** `apps/app/src/App.vue:341` (`store.header.value.newTask && !store.state.phone && !pointer.finger()`) and `:416` (`(store.state.phone || pointer.finger()) && !store.state.selecting && …`): meant as complements, the second has `selecting`; only end-to-end tests check the pair.
 - **Canonical:** the store's header says `newTask: 'header' | 'floating' | null`, worked out in `chrome.ts` from `offersNewTask`, the arrangement, `selecting` and an injected pointer; App.vue binds it. Follows R-316's `finger` in the state.
+- **Status:** done (the 76th session): `newTaskControl` in `chrome.ts`; a store test.
 - **Guard:** a `chrome.test.ts` case per device.
 
 ### One canonical way per job
@@ -104,6 +106,7 @@ They wrote 35 findings and 16 questions. Merged: **26 findings**, **12 questions
 - **Severity:** minor (§3's queue row). Reviewer A-2.
 - **Evidence:** `apps/app/src/state/folding.ts:28` (`const view = state.viewId`), `:32-33`; `foldAll` (`:43-54`) mixes the pinned `t.selection` with the live `d.listRows` (`:46`) and `d.navigable` (`:52`); `Target` pins `view` and `drawn` (`apps/app/src/target.ts:12-14`). A chevron or *Collapse all* queued behind a slow view switch folds the next view.
 - **Canonical:** `changeFold(t.view?.id, …)`, `foldAll` from `t.drawn`; the entry row's and creation's own calls stay on the open view (key-like).
+- **Status:** done (the 76th session): the fold is the target's view's; *Collapse all* queued behind a switch leaves the next view's selection alone (the rows it maps are the live list's after the fold, not `t.drawn`, which is the list before it); a store test.
 - **Guard:** a store test: a queued switch, then a pinned *Collapse all*, folds the first view.
 
 #### R-331 The task list brings a row into view three ways
@@ -117,6 +120,7 @@ They wrote 35 findings and 16 questions. Merged: **26 findings**, **12 questions
 - **Severity:** minor (this range, ADR 188). Reviewer U-5.
 - **Evidence:** `packages/ui/src/components/ViewHeader.vue:75-82` `.options` `30px` literals; `:97-107` `.options-more :deep(.bar-button)` overrides seven of BarMore's declarations with `var(--control-h-small)`.
 - **Canonical:** one class for the header's square icon buttons, sized by `--control-h-small`; BarMore takes its trigger's class from its caller.
+- **Status:** done (the 76th session): `.header-button` in app.css for the quick filter's and the "⋯"; BarMore's `look`.
 - **Guard:** the reviewer; `ViewHeader.story.vue`'s snapshots.
 
 #### R-325 The perf folder's browser specs are outside every e2e signature: the sweep reaches the dev hooks 28 times where specs may reach them none
@@ -142,12 +146,14 @@ They wrote 35 findings and 16 questions. Merged: **26 findings**, **12 questions
 - **Severity:** minor. Reviewer C-3.
 - **Evidence:** `packages/core/src/query.ts:336-343` `ORDER BY order_key, id` over all open tasks; `order_key` orders siblings only ([TREE-05]), so subtasks of different parents interleave. The [CMD-11] test (`commands/commands.test.ts:704-707`) uses top-level tasks only. Predates the range (`queryTasks`, `:317`), but 42b9e81's comment and test assert it.
 - **Canonical:** tree order worked out in core, or a stated order (by title): Q112; then the comment and a test with a subtask under two parents say what holds.
+- **Status:** done (the 76th session): D100, tree order, the walk through done tasks; [CMD-11]; a test.
 
 #### R-333 Lengths in px beside text that scales or fields that grow under a finger
 - **Severity:** minor (ADR 184 decisions 3, 7). Reviewer U-6.
 - **Evidence:** `TaskList.vue:560, 569` an 18px line for `--text-hint` (19px at a 24px title); `Sidebar.vue:241, 250` a 14px badge for `--text-badge` (16px at 24); `DropRulesEditor.vue:72` and `ViewLayout.vue:104` `line-height: 30px`/`32px` beside fields 44px under a finger (suspicion: not rendered there); `DropRulesEditor.vue:66-68` `.form-control.value { width: 160px }` never applies (`.rule .form-control { width: 100% }` later, same specificity).
 - **Canonical:** a length holding text from a scaled token or a unitless `line-height`; one aligned with a field from the field's token.
 - **Guard:** a `design.test.ts` case refusing a px `line-height`/`height` in a rule that sets a `--text-*` role; these four are its cases.
+- **Status:** done (the 76th session): the four lengths from the text (unitless, `lh`) or the field's own height (`max(var(--field-h), var(--press-min))`, worked out on the element: a root token would miss a component's own `--field-h`); the dead 160px rule gone; stylelint refuses a px `line-height` anywhere (stronger than the design test asked).
 
 #### R-334 `toViewInput` applies view defaults a second time, through a parameter only a test passes
 - **Severity:** minor. Reviewer U-7.
@@ -166,6 +172,7 @@ They wrote 35 findings and 16 questions. Merged: **26 findings**, **12 questions
 - **Severity:** minor. Reviewer A-3.
 - **Evidence:** `apps/app/src/store.ts:68` "a queued job that never settled (ADR 053)"; its one caller (`:129`) is a `StorageWriteError`; ADR 177 decision 1 removed `StuckJobError`.
 - **Canonical:** "[UI-73] A write storage reported failed (`StorageWriteError`, Q72): the banner."
+- **Status:** done (the 76th session).
 
 ### Spec, ADR and code agreement
 
@@ -195,6 +202,7 @@ They wrote 35 findings and 16 questions. Merged: **26 findings**, **12 questions
 - **Severity:** minor. Reviewer S-5.
 - **Evidence:** ADR 187 decision 3; `task.new` has no `when` (`packages/core/src/commands/tasks.ts:65-71`), [CMD-20] makes a completed task by `N` there; `offersNewTask` (`packages/core/src/views.ts:295`) hides the controls by the view's id; [UI-96] states what the code does.
 - **Canonical:** an "As built" line under ADR 187 naming `offersNewTask`; whether to show them is Q117.
+- **Status:** done (the 76th session): ADR 187's As built; Q117 answered by the owner (kept hidden).
 
 ### Tests as a mirror of the architecture
 

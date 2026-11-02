@@ -237,8 +237,8 @@ function onContextMenu(e: MouseEvent) {
   position: absolute;
   top: calc(50% - 15.5px); /* by the icon's middle: on the desktop's 21px box 5px over its top and 7px past its edge, as it was; on a finger's 44px box still by the icon */
   right: calc(50% - 17.5px);
-  min-width: 14px;
-  height: 14px;
+  min-width: 1lh;
+  height: 1lh;
   padding: 0 3px;
   box-sizing: border-box;
   border-radius: var(--radius-pill);
@@ -247,7 +247,7 @@ function onContextMenu(e: MouseEvent) {
   box-shadow: var(--ring-cutout);
   font-size: var(--text-badge);
   font-weight: 600;
-  line-height: 14px;
+  line-height: 1.4; /* 14px at its 10px; it scales with the text (R-333) */
   text-align: center;
 }
 

@@ -27,7 +27,8 @@ export default {
       'z-index': [role('layer'), 'auto'], // ADR 132: the stacking order is named layers
     },
     // ADR 172: a size's length comes from a token; a component writes only relative units (`var(--sidebar-w)`, `100%`, `1fr`, `50vh`).
-    'declaration-property-unit-allowed-list': { [SIZE_PROPERTY]: SIZE_UNITS },
+    // R-333: a line's height is a multiple of its text or a token's (`var(--field-line)`), so it scales with the text size.
+    'declaration-property-unit-allowed-list': { [SIZE_PROPERTY]: SIZE_UNITS, 'line-height': [] },
   },
   overrides: [
     ...base.overrides,

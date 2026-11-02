@@ -630,3 +630,8 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Picked:** every save that writes a view's filter or rules, refused in core (`createView`, `updateView`), so the editor and the agent alike; not a save of the view's other fields (a rename, a sort), and not an import.
 - **Why:** the review's recommendation, and lesson 6's first form (one writer checks). A save that leaves the filter and rules alone is held to nothing they decide: the sample tasks change, and a rename mustn't be refused for rules that stopped fitting since. An import restores what was stored (§4 rule 3: stored values are read tolerantly), and refusing one would lose an account.
 
+## D100. Q112 (R-330): *Move to…*'s list of tasks: tree order, or by title?
+
+- **Question:** *Move to…* lists the open tasks "in the outline's order", but sorted by `order_key` across every parent, so subtasks of different parents interleaved.
+- **Picked:** the outline's order: each task followed by its open subtasks, siblings by (`order_key`, id); the walk goes through done tasks without listing them, so an open subtask of a done task stands where that task is ([CMD-11]).
+- **Why:** it is the order the person sees in their list, and a parent is found beside its subtasks; the picker filters by typing, so by title adds nothing a search doesn't. One query of four columns and a walk: linear at 10,000 tasks.

@@ -12,7 +12,9 @@ withDefaults(defineProps<{
   items: readonly MenuItem[];
   /** [UI-87] Whether the store holds the menu open (D67): Back closes it. */
   open?: boolean | undefined;
-}>(), { open: undefined });
+  /** The button's look: the bars' (`.bar-button`) unless its caller draws it as its own (the view's header, R-332). */
+  look?: string;
+}>(), { open: undefined, look: 'bar-button' });
 const emit = defineEmits<{ command: [id: BareCommandId]; toggled: [open: boolean] }>();
 
 function openMenu(e: MouseEvent) {
@@ -24,6 +26,6 @@ function openMenu(e: MouseEvent) {
 
 <template>
   <ContextMenu :label="label" :items="items" :open="open" @toggled="(o) => emit('toggled', o)" @select="(id) => emit('command', id)">
-    <button type="button" class="bar-button bare-button" :aria-label="label" @click="openMenu">⋯</button>
+    <button type="button" class="bare-button" :class="look" :aria-label="label" @click="openMenu">⋯</button>
   </ContextMenu>
 </template>

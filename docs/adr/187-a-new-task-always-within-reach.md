@@ -26,6 +26,10 @@ A new task belongs to the view it is made in: the view's rules give it its value
 - Point 4 is small: the list scrolls to a task by id already, and the store follows a created task for the desktop (`followCreated`, B-39); an end-to-end test at 2,000 tasks in the phone's arrangement.
 - Points 1–3 are a header control, the + shown by input rather than arrangement, and its room under the list; snapshots for both.
 
+## As built
+
+- Point 3 (R-339): `N` is offered in the Logbook (`task.new` has no `when`; [CMD-20] makes a completed task there), so "where `N` isn't offered" doesn't hold for it. What hides both controls is `offersNewTask` (`packages/core/src/views.ts`): every view but the Logbook, by the view's id; the Trash is a screen with neither. The owner kept them hidden (Q117, 2026-11-02, in conversation): `N` stays the keyboard's way to log a finished task.
+
 ## Not decided here
 
 The owner's other two questions of 2026-11-01, answered in conversation: *collapse all / expand all* (worth building, in the view's "⋯" and *View options* with a key, after a model for collapsed tasks that doesn't store thousands of ids: per view, "collapsed unless opened"), and a temporary sort (a hidden mode unless shown like the quick filter's bar; dragging off while it's on; lower priority once point 4 is in). Each gets its own ADR when taken up.

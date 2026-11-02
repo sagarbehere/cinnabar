@@ -52,12 +52,12 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
     <template #actions>
       <FilterPill :summary="filterSummary" />
       <template v-if="!(back && menu)">
-        <CommandButton command="view.quickFilter" icon class="options bare-button press-box" :class="{ on: quickOn }" :aria-pressed="quickOn ? 'true' : 'false'">
+        <CommandButton command="view.quickFilter" icon class="header-button bare-button press-box" :class="{ on: quickOn }" :aria-pressed="quickOn ? 'true' : 'false'">
           <Icon name="list-filter" :size="17" />
         </CommandButton>
         <!-- [UI-85] D96: in the selection mode "⋯" gives way to Done in the desktop's arrangement too (an iPad, no keys: review F4 of da621b1) -->
-        <CommandButton v-if="selecting" command="selection.done" label="Done" class="text-button options-more">Done</CommandButton>
-        <span v-else-if="menu" class="options-more"><BarMore label="View actions" :items="menu" :open="menuOpen" @toggled="(o) => emit('menu', o)" @command="(id) => emit('command', id)" /></span>
+        <CommandButton v-if="selecting" command="selection.done" label="Done" class="text-button">Done</CommandButton>
+        <BarMore v-else-if="menu" look="header-button header-more press-box" label="View actions" :items="menu" :open="menuOpen" @toggled="(o) => emit('menu', o)" @command="(id) => emit('command', id)" />
       </template>
     </template>
   </ScreenHeader>
@@ -74,15 +74,6 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
   justify-content: space-between;
 }
 
-.options {
-  flex-shrink: 0;
-  width: 30px;
-  height: 30px;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-control);
-}
-
 .new-task {
   flex-shrink: 0;
   display: flex;
@@ -94,21 +85,5 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
   color: var(--acc);
   font-size: var(--text-ui);
   white-space: nowrap;
-}
-
-.options-more :deep(.bar-button) {
-  /* [UI-04] ADR 188: on the desktop, sized and coloured as the quick filter's button beside it, not the phone bar's;
-     a finger's press under a finger (`--press-min`, [UI-32]) */
-  min-width: var(--press-min);
-  min-height: var(--press-min);
-  padding: 0;
-  width: var(--control-h-small); /* square, as the quick filter's 30px */
-  color: inherit;
-  height: var(--control-h-small);
-  border-radius: var(--radius-control);
-}
-
-.options.on {
-  color: var(--acc);
 }
 </style>

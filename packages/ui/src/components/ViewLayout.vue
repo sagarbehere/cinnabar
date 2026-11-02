@@ -101,7 +101,7 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
 }
 
 .field.top > span:first-child {
-  line-height: 32px;
+  line-height: max(var(--field-h), var(--press-min)); /* level with the field beside it, a finger's under one (R-333) */
 }
 
 .subtasks {
