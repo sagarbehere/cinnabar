@@ -7,7 +7,7 @@ import { inTx } from './tx';
 import { deleteTaskTx, listTrash, moveTaskTx, trashedBranch } from './tasks';
 import { trashed } from './lifecycle';
 import { createTestCore, readTask, type TestCore, writtenElsewhere, runOp } from './testing';
-import { MAX_DEPTH, TOO_DEEP, tooDeep } from './tree';
+import { inTreeOrder, MAX_DEPTH, TOO_DEEP, tooDeep } from './tree';
 import { createTaskTx } from './tasks';
 import { indentTasks, outdentTasks } from './operations/tasks';
 
@@ -230,5 +230,27 @@ describe('[TREE-01] tasks nest up to MAX_DEPTH levels; a move, a new subtask or 
     expect(tooDeep(rows(MAX_DEPTH + 1, 'elsewhere'))).toEqual([`l${MAX_DEPTH + 1}`]); // a parent not in the list ends the chain
     const loop = rows(MAX_DEPTH + 2).map((r) => (r.id === 'l0' ? { ...r, parent_id: `l${MAX_DEPTH + 2}` } : r));
     expect(tooDeep(loop)).toEqual([]);
+  });
+});
+
+describe('R-348: inTreeOrder, the outline order worked out in code (the list, Move to…)', () => {
+  const r = (id: string, parent_id: string | null) => ({ id, parent_id });
+  type Order = (a: { id: string }, b: { id: string }) => number;
+  const byId = (): Order => (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  const walk = (rows: { id: string; parent_id: string | null }[], siblings: (depth: number) => Order = byId) => inTreeOrder(rows, siblings).map(({ row, depth }) => `${row.id}:${depth}`);
+
+  it('[TREE-01] each task followed by its subtasks, siblings in the order given; a task whose parent isn’t among the rows stands at the top', () => {
+    expect(walk([r('b', null), r('a2', 'a'), r('a', null), r('a1', 'a'), r('x1', 'gone')])).toEqual(['a:0', 'a1:1', 'a2:1', 'b:0', 'x1:0']);
+  });
+
+  it('[VIEW-11] the sibling order may differ by depth (a view sorting the top level alone)', () => {
+    const reversedAtTop = (depth: number) => (a: { id: string }, b: { id: string }) => (depth === 0 ? -1 : 1) * byId()(a, b);
+    expect(walk([r('a', null), r('b', null), r('a2', 'a'), r('a1', 'a')], reversedAtTop)).toEqual(['b:0', 'a:0', 'a1:1', 'a2:1']);
+  });
+
+  it('[TREE-08] a parent loop sync stored, not yet repaired, isn’t reached; a branch MAX_DEPTH deep is walked whole', () => {
+    expect(walk([r('a', null), r('l1', 'l2'), r('l2', 'l1')])).toEqual(['a:0']);
+    const chain = Array.from({ length: MAX_DEPTH + 1 }, (_, i) => r(`t${i}`, i === 0 ? null : `t${i - 1}`));
+    expect(inTreeOrder(chain, byId).at(-1)?.depth).toBe(MAX_DEPTH);
   });
 });

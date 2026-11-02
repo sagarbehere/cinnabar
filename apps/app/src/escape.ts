@@ -32,9 +32,18 @@ const FIELD_KEYS_AHEAD = ['Enter', 'Shift+Enter', 'Backspace', 'Delete', 'ArrowU
 export type FieldKeyAhead = (typeof FIELD_KEYS_AHEAD)[number];
 const isFieldKeyAhead = (keys: string): keys is FieldKeyAhead => (FIELD_KEYS_AHEAD as readonly string[]).includes(keys);
 
-/** A key typed for a field, at its turn: a character goes in; one of FIELD_KEYS_AHEAD acts there when `acts`; anything else is dropped. */
-const forField = (key: { keys: string; text?: string }, acts: boolean): KeyTurn =>
-  key.text !== undefined ? { type: key.text } : acts && isFieldKeyAhead(key.keys) ? { press: key.keys } : 'drop';
+/** The keys that choose in a field: dropped behind a key the burst dropped (D101). */
+const CHOOSING: readonly FieldKeyAhead[] = ['Enter', 'Shift+Enter'];
+
+/**
+ * A key typed for a field, at its turn: a character goes in; one of FIELD_KEYS_AHEAD acts there when `acts`, but an
+ * Enter behind a key the burst dropped (`afterDropped`: a Tab, a ←) chooses nothing the person didn't see (D101); anything else is dropped.
+ */
+function forField(key: { keys: string; text?: string; afterDropped: boolean }, acts: boolean): KeyTurn {
+  if (key.text !== undefined) return { type: key.text };
+  if (!acts || !isFieldKeyAhead(key.keys)) return 'drop';
+  return key.afterDropped && CHOOSING.includes(key.keys) ? 'drop' : { press: key.keys };
+}
 
 /**
  * [CMD-28] What a queued key does at its turn: runs as a shortcut; goes into the field opened since it was pressed (a
@@ -46,14 +55,14 @@ export type KeyTurn = 'run' | 'drop' | { type: string } | { press: FieldKeyAhead
  * [CMD-28] What a key does at its turn. When an overlay that takes typed keys is open (a question, a picker, the row
  * editor, the entry row), it was typed for that: an Esc closes the innermost thing; a character (`text`) goes into
  * it when it is a field, not a question (B-58, D63); behind characters typed for it (`afterTyped`), Enter and ⌫ act in
- * that field (B-95, D101); anything else is dropped. A key pressed in a field (`fromField`) goes to the field that
+ * that field (B-95, D101), but an Enter behind a key the burst dropped (`afterDropped`, which the runner keeps) is dropped; anything else is dropped. A key pressed in a field (`fromField`) goes to the field that
  * has the focus at its turn, as one, whatever is open (B-95). Likewise for the quick filter's field
  * when the filter was opened or refocused after the key was pressed (`quickAtPress` and `quickNow`: the count of those
  * requests then and now, which never restarts), Esc aside. The filter stays open while the list is used, so a key
  * pressed after its field took the focus and left it runs as usual.
  */
 export function keyTurn(
-  s: KeyTurnState, closeScreen: () => void, key: { keys: string; text?: string; afterTyped?: boolean; fromField?: boolean; quickAtPress: number; quickNow: number },
+  s: KeyTurnState, closeScreen: () => void, key: { keys: string; text?: string; afterTyped?: boolean; afterDropped: boolean; fromField?: boolean; quickAtPress: number; quickNow: number },
 ): KeyTurn {
   const typedFor = typingOverlay(s);
   if (typedFor) {

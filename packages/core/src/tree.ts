@@ -5,9 +5,11 @@
 // from rows already read, for the schema (R-09c); a test holds the two equal on a cycle and past MAX_DEPTH.
 // `chainUp` is that rule for one task, also under `movingBlock`; `topLevel` is where the tree starts (R-09d).
 // A move, a new subtask or an import makes no task deeper than MAX_DEPTH ([TREE-01], Q80): `depthProblem` for the first
-// two, `tooDeep` for an import; restore, undo and redo put back what was, unchecked (D21).
+// two, `tooDeep` for an import; restore, undo and redo put back what was, unchecked (D21). `inTreeOrder` is the outline's
+// order worked out in code from rows already read: the list's and Move to…'s (R-348).
 
 import type { CoreContext } from './context';
+import { groupBy } from './group-by';
 import { taskIs } from './lifecycle';
 
 /** The longest parent chain a walk follows; a deeper one is cut off, like a cycle ([TREE-08]), and a move, a new subtask or an import refuses to make one ([TREE-01]). */
@@ -148,4 +150,29 @@ export function tooDeep(tasks: readonly { id: string; parent_id: string | null }
     for (const id of chain.reverse()) depth.set(id, (base = base + 1));
   }
   return [...depth].filter(([, d]) => d > MAX_DEPTH).map(([id]) => id);
+}
+
+/**
+ * R-348: `rows` in the outline's order, each with its depth: a row whose parent isn't among them stands at the top, each
+ * followed by its children, siblings ordered by `siblings(depth)`. A row in a parent loop sync stored and the repair hasn't
+ * fixed yet has no top, so it isn't reached ([TREE-08]). Walked with a stack: a branch MAX_DEPTH deep is no deep recursion.
+ */
+export function inTreeOrder<R extends { id: string; parent_id: string | null }>(
+  rows: Iterable<R>, siblings: (depth: number) => (a: R, b: R) => number,
+): { row: R; depth: number }[] {
+  const all = [...rows];
+  const ids = new Set(all.map((r) => r.id));
+  const children = groupBy(all, (r) => (r.parent_id !== null && ids.has(r.parent_id) ? r.parent_id : null));
+  const out: { row: R; depth: number }[] = [];
+  const stack: { row: R; depth: number }[] = [];
+  const pushChildren = (of: string | null, depth: number) => {
+    const kids = (children.get(of) ?? []).sort(siblings(depth)); // the walk's own lists, sorted in place
+    for (let i = kids.length - 1; i >= 0; i--) stack.push({ row: kids[i]!, depth }); // the first sibling on top: walked first
+  };
+  pushChildren(null, 0);
+  for (let e = stack.pop(); e; e = stack.pop()) {
+    out.push(e);
+    pushChildren(e.row.id, e.depth + 1);
+  }
+  return out;
 }

@@ -181,13 +181,21 @@ export async function changePropertyType(
   if (typeProblem) throw new CoreError(typeProblem);
   if (!isSafeTypeChange(p.type, to) && input.convert !== true) throw new CoreError(`Changing ${p.name} from ${typeLabel(p.type, 'hint')} to ${typeLabel(to, 'hint')} needs “convert values”.`); // R-135: the types' words
   const plans = (await storedValues(ctx, p)).map((r) => ({ ...r, next: convertValue(p, to, r.value) }));
-  const options = (next: unknown): readonly string[] => (to === 'multi_select' && Array.isArray(next) ? (next as string[]) : []);
-  const read = await readPropertyRowsTx(tx, ctx, p.id, plans.map((r) => ({ taskId: r.task, options: options(r.next) }))); // B-88
+  const read = await readPropertyRowsTx(tx, ctx, p.id, plans.map((r) => ({ taskId: r.task, options: optionRowsOf(to, r.next) ?? [] }))); // B-88: the rows `writeInForm` will write
   for (const r of plans) await writeInForm(tx, ctx, { taskId: r.task, propertyId: p.id, type: to, next: r.next, original: r.value, read });
   const orphaned = plans.filter((r) => r.next === undefined).length;
   const converted = plans.length - orphaned;
   await tx.update('property_def', p.id, { type: to });
   return { converted, orphaned };
+}
+
+/**
+ * [DATA-40] The options a value in `type`'s form is written as, a row each; null when it isn't written as rows (another
+ * type, or a value that didn't convert). `writeInForm` writes by it, and a type change reads ahead by it (R-349).
+ */
+function optionRowsOf(type: PropertyDef['type'], next: unknown): readonly string[] | null {
+  if (type !== 'multi_select' || next === undefined) return null;
+  return Array.isArray(next) ? (next as string[]) : [];
 }
 
 /**
@@ -200,7 +208,8 @@ export async function writeInForm(
   tx: Tx, ctx: CoreContext, c: { taskId: string; propertyId: PropId; type: PropertyDef['type']; next: unknown; original: unknown; read?: PropertyRows },
 ): Promise<void> {
   const slot = { taskId: c.taskId, propertyId: c.propertyId, read: c.read };
-  if (c.type === 'multi_select' && c.next !== undefined) return writeOptionRows(tx, ctx, { ...slot, options: (c.next ?? []) as string[] });
+  const rows = optionRowsOf(c.type, c.next);
+  if (rows) return writeOptionRows(tx, ctx, { ...slot, options: rows });
   await clearOptionRows(tx, ctx, slot);
   const value = c.next === undefined || c.next === null ? null : JSON.stringify(c.next);
   await tx.upsert('task_prop', taskPropId(ctx, c.taskId, c.propertyId), {

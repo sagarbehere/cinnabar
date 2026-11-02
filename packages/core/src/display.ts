@@ -4,6 +4,7 @@ import { ordinal, type DateField, type Filter } from '@cinnabar/filter';
 import type { SqlValue } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { compareOrder } from './ordering';
+import { inTreeOrder } from './tree';
 import { queryOutlineMarked, queryTasks, type DecodedTask, type OutlineRow, type Schema } from './query';
 import { groupBy } from './group-by';
 
@@ -90,20 +91,14 @@ function layoutOutline(
       if (row) shown.set(a, row);
     }
   }
-  const childrenOf = groupBy<OutlineRow, string | null>(shown.values(), (row) => (row.parent_id !== null && shown.has(row.parent_id) ? row.parent_id : null));
-  const items: OutlineItem[] = [];
   const fieldOrder = byFields(options.sort);
   const order = (a: Sortable, b: Sortable) => fieldOrder(a, b) || compareOrder(a, b);
   // [VIEW-11] With "Sort subtasks too" off, only the top level is sorted by the fields.
   const subtasksSorted = !options.sort || sortsSubtasks(options.sort);
-  const visit = (parent: string | null, depth: number) => {
-    for (const row of (childrenOf.get(parent) ?? []).sort(depth === 0 || subtasksSorted ? order : compareOrder)) {
-      const isMatch = matched.has(row.id);
-      items.push({ id: row.id, depth, matched: isMatch, dimmed: !isMatch && !lingering.has(row.id) });
-      visit(row.id, depth + 1);
-    }
-  };
-  visit(null, 0);
+  const items: OutlineItem[] = inTreeOrder(shown.values(), (depth) => (depth === 0 || subtasksSorted ? order : compareOrder)).map(({ row, depth }) => {
+    const isMatch = matched.has(row.id);
+    return { id: row.id, depth, matched: isMatch, dimmed: !isMatch && !lingering.has(row.id) };
+  });
   if (mode === 'flat') {
     // Only the matches: in tree order, or by the sort's fields with tree order breaking ties.
     const flat = items.filter((i) => i.matched || lingering.has(i.id));

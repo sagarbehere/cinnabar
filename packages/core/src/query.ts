@@ -12,7 +12,7 @@ import { lifecycleOf, notDeleted, taskIs } from './lifecycle';
 import { compareOrder } from './ordering';
 import { inheritedFields, readPBinding, weekStart, type PBinding } from './settings';
 import { tasksViewCtes } from './tasks-view';
-import { ancestorsOf, walkDown } from './tree';
+import { ancestorsOf, inTreeOrder, walkDown } from './tree';
 import { statusIs, statusOf } from './status';
 import { groupBy } from './group-by';
 
@@ -340,23 +340,10 @@ export const paletteTasks = async (ctx: CoreContext): Promise<{ id: string; titl
  * tasks a few ms against `queryTasks`' 310 ms (in Node; 565–740 ms of the main thread in Chromium 4 times slower, ADR 186).
  */
 export async function openTaskTitles(ctx: CoreContext): Promise<{ id: string; title: string }[]> {
-  const rows = await ctx.storage.query<{ id: string; title: SqlValue; parent_id: string | null; open: number }>({
-    sql: `SELECT id, title, parent_id, ${statusIs('open')} AS open FROM task WHERE ${taskIs('live')} ORDER BY order_key, id`, params: [],
+  const rows = await ctx.storage.query<{ id: string; title: SqlValue; parent_id: string | null; order_key: string; open: number }>({
+    sql: `SELECT id, title, parent_id, order_key, ${statusIs('open')} AS open FROM task WHERE ${taskIs('live')}`, params: [],
   });
-  const live = new Set(rows.map((r) => r.id));
-  const children = groupBy(rows, (r) => (r.parent_id !== null && live.has(r.parent_id) ? r.parent_id : null));
-  const out: { id: string; title: string }[] = [];
-  const stack: typeof rows = [];
-  const pushChildren = (of: string | null) => {
-    const kids = children.get(of) ?? [];
-    for (let i = kids.length - 1; i >= 0; i--) stack.push(kids[i]!); // the first sibling on top: walked first
-  };
-  pushChildren(null);
-  for (let r = stack.pop(); r; r = stack.pop()) {
-    if (r.open) out.push({ id: r.id, title: storedTitle(r.title) });
-    pushChildren(r.id);
-  }
-  return out;
+  return inTreeOrder(rows, () => compareOrder).filter(({ row }) => row.open).map(({ row }) => ({ id: row.id, title: storedTitle(row.title) }));
 }
 
 /** The structure of one task: enough to lay out a view without loading full rows. */

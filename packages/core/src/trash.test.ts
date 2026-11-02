@@ -177,6 +177,19 @@ describe('B-86: a branch, the Trash, a tag’s or a property’s tasks written w
     ['[PROP-08] [DATA-40] B-88: a select becoming a multi-select, its values as rows', (t) => changeType(t, 'priority', 'multi_select')],
     ['[PROP-08] [DATA-40] B-88: a multi-select becoming a select again', async (t) => { await changeType(t, 'priority', 'multi_select'); return changeType(t, 'priority', 'select'); }],
   ];
+  it('[PROP-08] [DATA-40] R-349: a select becoming a multi-select leaves each task its option as a live row, read ahead as written', async () => {
+    const t = createTestCore();
+    await addMockProperties(t);
+    const s = await t.schema();
+    const p1 = propertyByKey(s, 'priority', { flagged: true }).options.find((o) => o.label === 'P1')!.id;
+    const ids = [await t.task({ title: 'a' }), await t.task({ title: 'b' })];
+    for (const id of ids) await inTx(t.ctx, (tx) => setPropertyTx(tx, t.ctx, s, id, 'priority', p1));
+    await changeType(t, 'priority', 'multi_select');
+    const live = (await storedRows(t, 'task_option')).filter((r) => !r.isDeleted).map((r) => [r.task_id, r.option_id]);
+    expect(live.sort()).toEqual(ids.map((id) => [id, p1]).sort());
+    expect((await storedRows(t, 'task_prop')).filter((r) => ids.includes(r.task_id as string) && r.value !== null)).toEqual([]); // the value moved to its rows
+  });
+
   for (const [name, op] of cases) {
     it(`${name}: 3 tasks or 200, the same queries (each row was read alone: 117 to 405 queries at 10,000 tasks)`, async () => {
       expect(await queriesFor(200, op)).toBe(await queriesFor(3, op)); // within one IN_CHUNK (500) of rows read
