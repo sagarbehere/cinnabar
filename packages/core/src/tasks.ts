@@ -116,14 +116,29 @@ export async function liveTaskStates(ctx: CoreContext, ids: readonly string[]): 
 }
 
 /**
- * B-85: `ids` (live, as their caller read them) made `status`, `completed_at` with it ([DATA-07]: one time for all of them
- * when done, none when open), their rows read in one query per `IN_CHUNK` first (B-86), not each alone: completing or
- * reopening a selection.
+ * [DATA-07] `completed_at` for a task going from `from` to `to`: the step's time leaving open, none on reopening, and
+ * unchanged (undefined) otherwise. The one rule, for `updateTaskTx` and `setStatusesTx` (review F1 of 6a9b998).
+ */
+function completedAtFor(from: Status, to: Status, tx: Tx): string | null | undefined {
+  if (to === from) return undefined;
+  if (to === 'open') return null;
+  return from === 'open' ? tx.time() : undefined;
+}
+
+/**
+ * B-85: the live tasks `ids` made `status` ([DATA-07]: `completed_at` with it, one time for the step), each read once in a
+ * query per `IN_CHUNK` and handed to the step (B-86), not each alone; a task already there is left as it is, and a task
+ * gone is refused, as `liveTask` words it, before anything is written. Every completion and reopening writes through it.
  */
 export async function setStatusesTx(tx: Tx, ctx: CoreContext, ids: readonly string[], status: Status): Promise<void> {
-  await readAheadTx(tx, ctx, 'task', ids);
-  const completedAt = status === 'open' ? null : ctx.clock.now();
-  for (const id of ids) await tx.update('task', id, { status, completed_at: completedAt });
+  const asked = [...new Set(ids)];
+  const rows = await inChunks(asked, (chunk, marks) => ctx.storage.query({ sql: `SELECT * FROM task WHERE id IN (${marks}) AND ${taskIs('live')}`, params: chunk }));
+  if (rows.length < asked.length) throw new CoreError('That task doesn’t exist.');
+  tx.readAhead('task', asked, rows);
+  for (const row of rows) {
+    const completedAt = completedAtFor(statusOf(row.status), status, tx);
+    if (completedAt !== undefined) await tx.update('task', String(row.id), { status, completed_at: completedAt });
+  }
 }
 
 /** A live task's stored row, its title, status and parent read as every reader reads them (R-162, R-219). */
@@ -161,11 +176,8 @@ export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, inp
 export async function updateTaskTx(tx: Tx, ctx: CoreContext, id: string, patch: TaskPatch): Promise<void> {
   const current = await liveTask(ctx, id);
   const fields = validatePatch(patch);
-  // [DATA-07] completed_at follows status: set when leaving open, cleared on reopen.
-  if (fields.status !== undefined && fields.status !== current.status) {
-    if (fields.status === 'open') fields.completed_at = null;
-    else if (current.status === 'open') fields.completed_at = ctx.clock.now();
-  }
+  const completedAt = fields.status === undefined ? undefined : completedAtFor(current.status, statusOf(fields.status), tx); // checked by validatePatch
+  if (completedAt !== undefined) fields.completed_at = completedAt;
   await tx.update('task', id, fields);
 }
 
@@ -291,16 +303,10 @@ export async function completionQuestion(ctx: CoreContext, completing: readonly 
   return below.length ? { tasks: [...completing], openSubtasks: below } : undefined;
 }
 
-/** B-85: the open tasks below any of `ids`, each once: one walk per `IN_CHUNK` roots, not one per task (`open_below`, R-61). */
-async function openBelowAll(ctx: CoreContext, ids: readonly string[]): Promise<string[]> {
+/** [TREE-11] The open tasks below any of `ids`, at every level, each once: what completing them asks about; one walk per `IN_CHUNK` roots, not one per task (`open_below`, R-61; B-85). */
+export async function openBelowAll(ctx: CoreContext, ids: readonly string[]): Promise<string[]> {
   const rows = await inChunks(ids, (chunk, marks) => ctx.storage.query<{ id: string }>({ sql: `WITH RECURSIVE ${openBelowCte(`id IN (${marks})`)} SELECT DISTINCT id FROM open_below`, params: chunk }));
   return [...new Set(rows.map((r) => r.id))];
-}
-
-/** Open tasks below this one, at every level: what completing it asks about ([TREE-11]); `open_below`'s walk (R-61). */
-export async function openDescendantIds(ctx: CoreContext, id: string): Promise<string[]> {
-  const rows = await ctx.storage.query<{ id: string }>({ sql: `WITH RECURSIVE ${openBelowCte('id = ?')} SELECT id FROM open_below`, params: [id] });
-  return rows.map((r) => r.id);
 }
 
 /**
@@ -308,11 +314,9 @@ export async function openDescendantIds(ctx: CoreContext, id: string): Promise<s
  * named, each once (R-317: a walk per task reached a selected subtask twice). [TREE-12] Completing the last open child
  * never completes its parent.
  */
-export async function completeTaskTx(tx: Tx, ctx: CoreContext, id: string): Promise<void> {
-  await updateTaskTx(tx, ctx, id, { status: 'done' });
-}
+export const completeTaskTx = (tx: Tx, ctx: CoreContext, id: string): Promise<void> => setStatusesTx(tx, ctx, [id], 'done');
 
-export const reopenTaskTx = (tx: Tx, ctx: CoreContext, id: string) => updateTaskTx(tx, ctx, id, { status: 'open' });
+export const reopenTaskTx = (tx: Tx, ctx: CoreContext, id: string): Promise<void> => setStatusesTx(tx, ctx, [id], 'open');
 
 /** [TREE-13] Moves a task and its subtree to the Trash, with one `deleted_at` for all of it ([DATA-37]). */
 export async function deleteTaskTx(tx: Tx, ctx: CoreContext, id: string): Promise<void> {

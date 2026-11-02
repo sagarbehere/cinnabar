@@ -491,6 +491,16 @@ describe('B-85: completing and reopening a selection read it together, not a que
     expect([(await readTask(t, a)).completed_at, (await readTask(t, b)).status, (await readTask(t, sub)).status]).toEqual([null, 'open', 'done']);
   });
 
+  it('[DROP-11] [TREE-11] review F4 of 6a9b998: a drop on the Logbook with Complete all writes one completed_at for the step', async () => {
+    const t = createTestCore();
+    await seedNewAccount(t.ctx);
+    const [a, b] = [await t.task({ title: 'a' }), await t.task({ title: 'b' })];
+    const sub = await t.task({ title: 'sub', parentId: a });
+    await runOp(t, moveToView, { ids: [a, b], viewId: builtinViewId(t.ctx, 'logbook'), subtasks: 'all' });
+    const at = await Promise.all([a, b, sub].map(async (id) => (await storedRows(t, 'task', { id }))[0]?.completed_at));
+    expect([new Set(at).size, at[0] === null]).toEqual([1, false]);
+  });
+
   it('[CMD-26] reopening a task gone is refused, nothing written', async () => {
     const t = createTestCore();
     const a = await t.task({ title: 'a' });

@@ -84,7 +84,15 @@ export class Tx {
   /** The columns of each row (`table:id`) whose last write was a re-plan: a later write may replace it (ADR 157). */
   private readonly provisional = new Map<string, Set<string>>();
 
+  /** The step's one time (`time`), read from the clock once. */
+  private at: string | undefined;
+
   constructor(private readonly ctx: CoreContext) {}
+
+  /** R-317, B-85: the step's one time: every stamp it writes (a completion's `completed_at`) is the same, however many rows. */
+  time(): string {
+    return (this.at ??= this.ctx.clock.now());
+  }
 
   /**
    * The rows of `table` this transaction has written so far, with the values written and whether it

@@ -5,7 +5,7 @@ import { createProperty, renamePropertyKey } from './operations/properties';
 import { completeTasks, dropTasks, indentTasks, moveAmongSiblings, moveTasks, outdentTasks } from './operations/tasks';
 import { queryTasks } from './query';
 import { inTx } from './tx';
-import { addTagTx, completionQuestion, deleteTaskTx, moveTaskTx, openDescendantIds, planListDrop, removeTagTx, setPropertyTx, setTagsTx, tagsOf, trashedBranch, updateTaskTx } from './tasks';
+import { addTagTx, completionQuestion, deleteTaskTx, moveTaskTx, openBelowAll, planListDrop, removeTagTx, setPropertyTx, setTagsTx, tagsOf, trashedBranch, updateTaskTx } from './tasks';
 import { taskPropId, taskTagId } from './ids';
 import { addMockProperties, childTitles, liveTasks, optionId, readTask, runOp, storedRows, testCore, writtenElsewhere } from './testing';
 import { revert } from './undo-rows';
@@ -309,13 +309,13 @@ describe('hierarchy', () => {
     const mid = await t.task({ title: 'Mid', parentId: top });
     await t.task({ title: 'Low', parentId: mid });
     await writtenElsewhere(t, 'task', mid, { isDeleted: 1, deleted_at: `${FIXTURE_TODAY}T09:00:00.000Z` }); // trashed on another device, its subtask not yet
-    expect(await openDescendantIds(t.ctx, top)).toEqual([]);
+    expect(await openBelowAll(t.ctx, [top])).toEqual([]);
     expect((await queryTasks(t.ctx, await t.schema(), { ids: [top] }))[0]?.open_descendant_count).toBe(0);
 
     const a = await t.task({ title: 'A' });
     const b = await t.task({ title: 'B', parentId: a });
     await writtenElsewhere(t, 'task', a, { parent_id: b }); // a loop: A under B, B under A
-    expect(await openDescendantIds(t.ctx, a)).toEqual([b]);
+    expect(await openBelowAll(t.ctx, [a])).toEqual([b]);
   });
 
   it('[TREE-11] completionQuestion: the open subtasks below, those chosen too left out; none to ask, no question (Q81)', async () => {
@@ -336,7 +336,7 @@ describe('hierarchy', () => {
     const c1 = await t.task({ title: 'c1', parentId: p });
     const c2 = await t.task({ title: 'c2', parentId: p, status: 'done' });
     const g = await t.task({ title: 'g', parentId: c1 });
-    expect((await openDescendantIds(t.ctx, p)).sort()).toEqual([c1, g].sort()); // "Complete all 2 subtasks?"
+    expect((await openBelowAll(t.ctx, [p])).sort()).toEqual([c1, g].sort()); // "Complete all 2 subtasks?"
     await runOp(t, completeTasks, { ids: [p], subtasks: 'all' });
     for (const id of [p, c1, g]) expect((await row(t, id)).status).toBe('done');
     expect((await row(t, c2)).status).toBe('done'); // already closed: untouched

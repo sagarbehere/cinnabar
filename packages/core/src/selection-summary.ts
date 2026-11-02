@@ -1,5 +1,5 @@
 // R-319: what a selection holds, read from storage for every selected task, not from the rows the list happens to
-// have loaded: the bulk pane's shared values and "Mixed" ([UI-51]), Complete / reopen's choice and label ([CMD-26]),
+// have loaded: the bulk pane's shared values and "Mixed" ([UI-51]), the pane's and the bar's Complete or Reopen ([CMD-26]),
 // the tag and option pickers' checked items ([CMD-25], [CMD-34]).
 import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField } from '@cinnabar/filter';
 import { inChunks } from './chunks';
