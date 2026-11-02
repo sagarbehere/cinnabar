@@ -31,10 +31,10 @@ export default defineConfig({
   // At the default (half the cores, 7 here) Chromium and WebKit together can starve WebKit of
   // animation frames when the machine is busy, and clicks then time out waiting for "stable".
   // Four is ~12 s slower and hasn't stalled. The built app (the full run, beside Evolu's tests and the snapshots) takes
-  // eight: measured on 14 cores, six ran clean, eight clean twice (2026-11-01; 2026-11-02 quiet, alone: 226 s against
-  // six's 273, 680 passed each), ten starved WebKit (156 failures) (D98).
+  // six: measured on 14 cores, six ran clean, eight clean twice, ten starved WebKit (156 failures). Eight is faster alone
+  // (226 s against 273) but no faster in the full run, where it slows the steps beside it (D98).
   // E2E_WORKERS overrides it on a smaller machine (2 on the VPS, which also runs Hermes).
-  workers: process.env.E2E_WORKERS ? Number(process.env.E2E_WORKERS) : process.env.CI ? undefined : built ? 8 : 4,
+  workers: process.env.E2E_WORKERS ? Number(process.env.E2E_WORKERS) : process.env.CI ? undefined : built ? 6 : 4,
   // ADR 048 (Q35), everywhere: one retry sorts a failure into "fails" or "flaky", and a test that
   // needed it still fails the run, so a retry never hides a race.
   retries: 1,

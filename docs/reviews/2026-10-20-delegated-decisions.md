@@ -620,5 +620,6 @@ Asked and answered in conversation before the delegation (not repeated below): A
 
 - **Question:** the full run's end-to-end step on the built app ran at six workers; eight ran clean once (2026-11-01) but wasn't measured on a quiet Mac (progress.md, the 70th session onward).
 - **Measured (2026-11-02, the 75th session, the Mac quiet, 14 cores, b54ff70 built, the suite alone):** eight 226 s, six 273 s; 680 passed in each, no retry, no failure. In the full run at six (beside `test:evolu` and the snapshots) the step took 330 s.
-- **Picked:** eight (`playwright.config.ts`); `E2E_WORKERS` still overrides it (2 on the VPS).
-- **Why:** about 17% faster with nothing failing; ten starved WebKit before, so eight keeps room. If a full run at eight shows a FLAKY or a starved WebKit that six didn't, go back to six and say so here.
+- **Then the full run at eight (e9012ce):** passed, 6.8 min, as at six; its end-to-end step 318 s (330 at six), but `test:evolu` 119 s (44) and the snapshots 122 s (69), which run beside it, slowed as much.
+- **Picked:** six, as before (`playwright.config.ts`); `E2E_WORKERS` still overrides it (2 on the VPS).
+- **Why:** eight is faster alone but buys nothing in the full run, where the steps beside it share the cores; six keeps more room from ten's starved WebKit. Worth measuring again only if the full run's steps stop running side by side.
