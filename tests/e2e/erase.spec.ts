@@ -9,6 +9,7 @@ import { asInTheMacApp, expect, openApp, test, watchForFaults } from './support/
 import { mod } from './support/keys';
 import { screenTitle, settings } from './support/landmarks';
 import { row } from './support/rows';
+import { START_OVER_MS } from './support/timing';
 
 // [UI-93] [CMD-53] Erasing this device's data (ADR 176), and that the old database's files are really gone. Each test
 // opens its own browser with a lasting profile: Playwright's WebKit gives its usual throwaway one no origin-private
@@ -88,7 +89,7 @@ async function eraseNow(page: Page): Promise<void> {
 
 /** The window reloaded onto a new account: its built-in views, none of the old tasks; only its database is left. */
 async function startedOver(page: Page, old: string): Promise<void> {
-  await expect(page.getByRole('tree')).toBeFocused();
+  await expect(page.getByRole('tree')).toBeFocused({ timeout: START_OVER_MS });
   await expect(row(page, 'Water the plants')).toHaveCount(0);
   await expect.poll(() => databases(page)).toEqual([expect.not.stringMatching(old)]);
 }

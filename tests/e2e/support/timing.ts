@@ -57,3 +57,10 @@ export const pastLostGrace = (ms: number) => ms + scaledMs(1_000);
 
 /** ADR 186: how long after the queue is idle a step's drawing may still run, at 4 times slower (the sweep's frames after its job). */
 export const DRAWING_AFTER_IDLE_MS = 500;
+
+/**
+ * [CMD-53] How long a test waits for the window to start over after *Erase…*: the old files let go, the reload, a new
+ * account opened and its list drawn. Seconds in WebKit under the full run's load, past an expect's usual 5 s (the FLAKY of
+ * erase.spec.ts:97 in the full run of c0db94f, whose passing runs take about 8 s in all).
+ */
+export const START_OVER_MS = scaledMs(15_000);
