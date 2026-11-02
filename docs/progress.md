@@ -12,13 +12,13 @@ _Last updated: 2026-11-02, the seventy-fourth session (its end)._
 | **5 — the iPhone** | **Started 2026-10-22.** Building done ([UI-91], [UI-27] built in the 73rd session; `phase:exit`'s spec part passes); the mid-phase review's ★ findings before the owner's week of daily use (the exit, `docs/phases.md`). |
 | 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D98); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D99); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
 **Done in the seventy-fourth session:** the mid-phase review's ★ findings: **R-319** (core `selectionSummary`), **R-316** (D96: what a press means follows the finger, `touchFirst`, `byMouse`), **R-322** (D97, B-91), **R-328**; then **R-321** ([CMD-56]); **B-85's Complete and Tags** (Complete 2.8 s → ~290 ms); the **scoped review** (R-342–R-347; R-343–R-345, R-347 done); `perf:sweep` three times on a quiet Mac (D92). Full runs passed at c50a261, b302f0d, 363b40e.
 
 ## Next
 
-1. **The sweep's steps over 200 ms** (the owner, 2026-11-02: not dropped for being under 500 ms; fixed when massively inefficient, else kept as they are): B-87 fixed (b553bd5); the pickers' re-read of the summary fixed (R-342: 450 → 40–67 ms); next each of B-85's other steps judged; then the 8-worker measurement, quiet.
+1. **The sweep's steps over 200 ms** (the owner, 2026-11-02: not dropped for being under 500 ms; fixed when massively inefficient, else kept as they are): B-87 fixed (b553bd5); the pickers' re-read of the summary fixed (R-342: 450 → 40–67 ms); B-85's other steps judged (the Trash's walk fixed: *Delete* on every task 18 → 11 s; the rest is Evolu's write, ~1 ms a row; B-94 proposed); the 8-worker measurement done (D98: eight).
 2. **The scoped review's rest:** R-346 (B-89's "the pointer's row doesn't scroll" written three ways; with R-331).
 3. **The mid-phase review's rest** in its order of work: R-320 and R-334 (the view's save in core), R-326, R-331, R-333 (the list's presses and lengths), R-323 (phone snapshots), R-325, R-336, R-337, R-338 (tooling), the minor ones (R-327, R-329, R-330, R-332, R-335, R-339, R-340, R-341) batched or to the backlog; then **B-88**; B-92 (WebKit: a long-press just after a completion opens no menu); B-93.
 - **Proposed, waiting:** a pasted join code splits into phrase and relay ([UI-23]).

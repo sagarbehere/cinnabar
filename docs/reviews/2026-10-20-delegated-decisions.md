@@ -616,3 +616,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Picked:** [UI-90] names it: the editor's unsaved changes are not kept; they wait for *Save* while the app is open. Building it waits for a measured loss (B-91).
 - **Why:** kept safely, a draft needs its opening base kept with it, or a *Save* after the restart would write over what another device changed meanwhile (lesson 4: an editor saves only what the person changed), and a tolerant reader for every part of a draft (its filter, sort, grouping, chips, drop rules; lesson 6): a large store of its own for a rare loss (editing a view on the phone, switching away, and the system ending the app before *Save*). The entry row's and the row edit's text, kept today, are a line each. If the owner's week shows the loss, B-91 builds it.
 
+## D98. The full run's end-to-end workers on the built app: eight
+
+- **Question:** the full run's end-to-end step on the built app ran at six workers; eight ran clean once (2026-11-01) but wasn't measured on a quiet Mac (progress.md, the 70th session onward).
+- **Measured (2026-11-02, the 75th session, the Mac quiet, 14 cores, b54ff70 built, the suite alone):** eight 226 s, six 273 s; 680 passed in each, no retry, no failure. In the full run at six (beside `test:evolu` and the snapshots) the step took 330 s.
+- **Picked:** eight (`playwright.config.ts`); `E2E_WORKERS` still overrides it (2 on the VPS).
+- **Why:** about 17% faster with nothing failing; ten starved WebKit before, so eight keeps room. If a full run at eight shows a FLAKY or a starved WebKit that six didn't, go back to six and say so here.
