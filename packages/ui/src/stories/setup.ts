@@ -2,6 +2,7 @@ import { createDefaultRegistry, NOTHING_LOADED } from '@cinnabar/core';
 import { defineSetupVue3 } from '@histoire/plugin-vue';
 import { DANGER_OF, helpKeysFor, KEY_GLYPHS, KEY_NOTATION, KEY_OF, keyOfFor, TITLE_OF } from '../logic/key-hints';
 import '../styles/app.css';
+import './sandbox.css';
 
 // [UI-61] Controls show their command's key from the registry, as in the app (macOS keys).
 const registry = createDefaultRegistry();

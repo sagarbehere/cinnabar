@@ -51,7 +51,7 @@ watch(host, () => {
   position: fixed;
 
   /* centred by both insets, not left 50% and a shift back: that left the toast half the screen to wrap in (B-97) */
-  inset-inline: var(--toast-gap);
+  inset-inline: var(--toast-side);
   bottom: calc(var(--toast-gap) + var(--screen-bottom)); /* [UI-88] above the home indicator, or the on-screen keyboard while it is up; on the phone above the + */
   width: fit-content;
   margin-inline: auto;

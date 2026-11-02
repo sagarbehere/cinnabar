@@ -27,9 +27,12 @@ const rows: PreviewRow[] = [
 const ok: RuleCheck = { inferred: [{ field: 'do_date', action: 'set', value: 'Today' }], alreadyMatches: false, problems: [], blocking: false, status: { tone: 'ok', text: 'A task changed by these rules will match this view.' } };
 const bad: RuleCheck = { inferred: [], alreadyMatches: false, problems: ['A new task: These rules don’t make the task match “This week”.'], blocking: true, status: { tone: 'blocking', text: 'A new task: These rules don’t make the task match “This week”.' } };
 // ADR 099: each variant binds to its own session, as each opening does (made once, not per render).
-const session = (d: ViewDraft, tab?: 'text') => createViewEditor(d, () => compile, tab);
+const session = (d: ViewDraft, tab?: 'text', stored?: ViewDraft) => createViewEditor(d, () => compile, tab, stored);
 const editing = session(draft);
-const creating = session({ ...draft, name: 'Deep work', chips: 'default' }); // a new view: the default chips
+// A new view: the default chips; nothing stored yet, so its rules are a change Save would write, and the blocking rule
+// keeps Save disabled (D99), as the app opens one (`editor.ts`: stored as `draftOf` of no view).
+const creatingDraft: ViewDraft = { ...draft, name: 'Deep work', chips: 'default' };
+const creating = session(creatingDraft, undefined, { ...creatingDraft, drop_rules: [] });
 const onText = session(draft, 'text');
 const leaving = session(draft);
 const setTheme = (theme: string) => document.documentElement.setAttribute('data-theme', theme);
@@ -55,7 +58,7 @@ const chipOptions = [{ key: 'priority', name: 'Priority', byDefault: true }, { k
     </Variant>
     <!-- [UI-67] The question is a modal over the editor (ADR 105), so one theme, as ConfirmDialog's story draws both. -->
     <Variant title="a sidebar view clicked with unsaved changes" :setup-app="() => setTheme('light')">
-      <div style="width: 1400px; height: 1000px">
+      <div style="width: min(1400px, 100%); height: 1000px">
         <ViewEditor mode="edit" :session="leaving" :ctx="compile" :compile="compile" :preview="{ count: 14, rows }" :check="ok" :chip-options="chipOptions" :leaving="draft.name" />
       </div>
     </Variant>

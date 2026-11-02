@@ -47,6 +47,7 @@ defineProps<{ message: string; icon: IconName; actions: readonly BareCommandId[]
 
 .actions {
   display: flex;
+  flex-wrap: wrap; /* B-97: on the phone three don't fit beside each other */
   gap: 8px;
   margin-left: auto;
 }

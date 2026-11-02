@@ -427,6 +427,15 @@ const hint = useKeyHint(); // [UI-61]
   .side {
     padding-inline: var(--row-pad);
   }
+
+  /* the view's name keeps the line's width (B-97: beside the switch, the phone showed "This w"); the switch goes below */
+  .top {
+    flex-wrap: wrap;
+  }
+
+  .pin {
+    flex-basis: 100%;
+  }
 }
 
 /* Layout and Show on each row one above the other; the same width as ViewLayout.vue's field wrap (D88). */

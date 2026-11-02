@@ -7,6 +7,15 @@ export const PHONE_PROJECT = 'phone';
 /** Stories the phone never shows, by title, each with its reason; one that names no story fails the run. */
 export const DESKTOP_ONLY: Readonly<Record<string, string>> = {
   DragOverlay: 'the phone has no drag (Q93): a row moves by its menu or a swipe',
+  AppShell: 'the desktop\'s three panes side by side; the phone shows one part at a time (ADR 172), drawn by its screens\' stories',
+};
+
+/**
+ * B-97: stories whose phone has variants of its own: only those whose title matches `only` are drawn at the phone's
+ * width, each story with its reason; one that names no story, or whose `only` matches none of its variants, fails the run.
+ */
+export const PHONE_VARIANTS: Readonly<Record<string, { only: RegExp; why: string }>> = {
+  SettingsScreen: { only: /^the phone/, why: 'on the phone Settings is a stack of screens (ADR 172, D74), drawn by its phone variants; the others are the desktop\'s list beside its panel' },
 };
 
 /** What the page is marked with before a story mounts: the phone's arrangement and a finger (`arrangement.ts`'s attributes). */

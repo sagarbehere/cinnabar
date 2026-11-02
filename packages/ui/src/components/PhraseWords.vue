@@ -39,4 +39,9 @@ const words = computed(() => props.phrase.split(' '));
   color: var(--mute);
   text-align: right;
 }
+
+/* B-97: the phone's sheet is too narrow for four, a word and its number apart: three, in the same order */
+:root[data-arrangement='phone'] .phrase-words {
+  grid-template-columns: repeat(3, 1fr);
+}
 </style>

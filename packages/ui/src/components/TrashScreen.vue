@@ -95,6 +95,7 @@ watch(() => props.selected, async (id) => {
 
 <style scoped>
 .trash {
+  container: trash / inline-size;
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -156,5 +157,23 @@ watch(() => props.selected, async (id) => {
 .nothing {
   padding: 24px 12px;
   color: var(--mute);
+}
+
+/* B-97: too narrow for a row's buttons beside its title and date (the phone: the date went past the edge): the buttons
+   take a line of their own under them. */
+@container trash (width < 560px) {
+  .rows {
+    padding-inline: var(--row-pad);
+  }
+
+  .row {
+    flex-wrap: wrap;
+  }
+
+  .row .actions {
+    flex-basis: 100%;
+    justify-content: flex-end;
+    padding-bottom: 8px;
+  }
 }
 </style>

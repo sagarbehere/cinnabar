@@ -1,0 +1,5 @@
+/* B-97: a story is drawn at its own size. In the phone's arrangement `#app` is the screen's flex column (app.css), which
+   squeezed each story's frame into the window's height; a story is no screen, so its parts keep theirs. */
+[data-arrangement='phone'] #app > * {
+  flex: none;
+}

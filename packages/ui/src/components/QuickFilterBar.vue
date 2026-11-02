@@ -59,6 +59,10 @@ const hint = useKeyHint(); // [UI-61]
 </template>
 
 <style scoped>
+.quick {
+  container: quick / inline-size;
+}
+
 .bar {
   display: flex;
   align-items: center;
@@ -135,5 +139,30 @@ const hint = useKeyHint(); // [UI-61]
 .close {
   flex: none;
   padding: 4px;
+}
+
+/* B-97: too narrow for the field and its words on one line (the phone, 390px: the × went past the bar's end and the
+   field was squeezed to a few letters): the field takes the first line beside its icon, and what it reports (the note,
+   Syntax, the count, Save as view, the ×) the second. */
+@container quick (width < 560px) {
+  .bar {
+    flex-wrap: wrap;
+    row-gap: 0;
+    height: auto;
+    margin-inline: var(--row-pad);
+  }
+
+  .field {
+    flex: 1 1 calc(100% - 40px);
+    height: var(--quick-bar-h);
+  }
+
+  .why-text {
+    margin-inline: var(--row-pad);
+  }
+
+  .close {
+    margin-left: auto;
+  }
 }
 </style>

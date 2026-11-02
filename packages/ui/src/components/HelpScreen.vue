@@ -37,6 +37,7 @@ const emit = defineEmits<{ page: [page: HelpPageKey] }>();
 
 <style scoped>
 .help {
+  container: help / inline-size;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -88,5 +89,31 @@ const emit = defineEmits<{ page: [page: HelpPageKey] }>();
   max-width: 640px;
   overflow-y: auto;
   padding-bottom: 32px;
+}
+
+/* B-97: too narrow for the pages' list beside the page (the phone, a narrow window): the list is a row of tabs above
+   the page, wrapping if it must (a tab cut at the edge hid the chosen one), and the page takes the screen's width. 600px: the list's 180px, its gap
+   and a page of a useful width. */
+@container help (width < 600px) {
+  .top {
+    padding-inline: var(--row-pad);
+  }
+
+  .body {
+    flex-direction: column;
+    gap: 8px;
+    padding-inline: var(--row-pad);
+  }
+
+  .subnav {
+    flex-flow: row wrap;
+    min-width: 0;
+    padding-top: 0;
+  }
+
+  .subtab {
+    flex: none;
+    white-space: nowrap;
+  }
 }
 </style>

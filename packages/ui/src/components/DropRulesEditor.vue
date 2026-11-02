@@ -125,4 +125,36 @@ const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === fi
   font-size: var(--text-note);
   color: var(--ok);
 }
+
+/* B-97: too narrow for a rule's three fields on one line (the phone: squeezed to "Do d…", "se"): the field, the action
+   and the × on the first line, the value and its tag under them. In the editor's main column (ViewEditor.vue). */
+@container editor-main (width < 560px) {
+  .rule {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'field action x'
+      'value value tag';
+    row-gap: 6px;
+  }
+
+  .rule > :nth-child(1) {
+    grid-area: field;
+  }
+
+  .rule > :nth-child(2) {
+    grid-area: action;
+  }
+
+  .rule > :nth-child(3):not(.tag) {
+    grid-area: value;
+  }
+
+  .rule .tag {
+    grid-area: tag;
+  }
+
+  .rule .x {
+    grid-area: x;
+  }
+}
 </style>

@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- "Working…", shown while a change takes more than a second (a change to thousands of tasks at once), has a small turning ring beside it, so the app doesn't look stuck.
 - On an iPad held in the hand (no keyboard or trackpad), *Select* in a view's "⋯" (or ⌘K) starts choosing several tasks, as on the phone: a tap adds a task or takes it out, the bar at the bottom of the list says how many and offers *Complete*, *Move to…*, *Delete* and *More*, and *Done* in the header ends it. A long-press on a task's row offers *Indent*, *Outdent*, *Move up* and *Move down*, and a finger's press on a row scrolls the list instead of starting a drag (a mouse or trackpad still drags). In the list's new-task row a tap only moves the caret, each recognised part having its own *Keep as text*, as in the phone's sheet.
 - On an iPhone or iPad, *Export* (and *Export first* before erasing or joining) opens the share sheet, so the file can be saved to Files, AirDropped or mailed; with a mouse it downloads as before.
 - On the phone, a deadline within the next six days shows as its weekday alone ("Sat"), else as "3 Oct".
@@ -162,6 +163,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- On the phone: the Help screen showed its pages' list beside the page, leaving the text a few words wide (the list is now a row of tabs above the page); the quick filter squeezed its field to a few letters and pushed its × off the bar (the field now has its own line); a toast wrapped its words in half the screen; in the Trash, a selected task's buttons pushed its date off the screen; a view's notice cut off its third button; a new task's "→ destination" ran past the edge; and the recovery phrase showed four columns too narrow for a word and its number (three now).
 - A command on several tasks, one of which was deleted on another device a moment before, now changes nothing and says *That task doesn’t exist.* (once the list catches up, it runs on the others); before, some commands still changed that task in the Trash. Adding or removing a tag on thousands of tasks at once is much faster.
 - After *Select all*, the pane for several tasks, the selection bar's *Complete*/*Reopen* and the tag and option pickers' checkmarks judged the selection by the tasks in view only: they now take every task selected.
 - *Complete* on many tasks at once (10,000 after *Select all*) took seconds; it is now a fraction of a second.

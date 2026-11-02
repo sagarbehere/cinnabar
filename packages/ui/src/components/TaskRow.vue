@@ -367,5 +367,13 @@ usePressOutside(() => props.editing && !!props.quick, (el) => !!editor.value?.co
     margin-top: -6px;
     padding-bottom: 8px;
   }
+
+  /* B-97: a new task's destination on a line of its own, as the chips: beside the title it ran past the phone's edge */
+  .destination {
+    flex-basis: 100%;
+    margin-top: -6px;
+    padding-bottom: 8px;
+    white-space: normal;
+  }
 }
 </style>
