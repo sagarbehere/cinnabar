@@ -48,27 +48,45 @@ describe('createRevealer (R-331)', () => {
     r.shown();
     frames();
     expect(s.done).toEqual(['by place', 'into view']);
-    r.shown(); // seen in view: nothing owed any more
+    r.shown();
     frames();
     expect(s.done).toEqual(['by place', 'into view']);
   });
-  it('[UI-55] a list hidden before its frames reached the row owes it; a pointer\'s choice forgets it', () => {
+  it('[UI-55] a list hidden before its frames end owes the row, and reveals it when shown', () => {
     const { s, r, frames } = list();
-    r.reveal('a'); // scrolled to its place, then hidden before a frame found it
-    s.shown = false;
-    s.top = null;
-    frames();
-    s.shown = true;
-    r.shown();
-    frames();
-    expect(s.done).toEqual(['by place', 'by place', 'into view']);
-    s.shown = false;
     r.reveal('a');
-    r.forget();
+    s.shown = false; // a task's screen over the list
+    frames();
+    expect(s.done).toEqual(['by place']);
     s.shown = true;
     r.shown();
     frames();
-    expect(s.done).toHaveLength(3); // nothing more
+    expect(s.done).toEqual(['by place', 'into view']); // drawn by then: brought in
+  });
+  it('[UI-55] a row not reached stays owed until the person moves the list themselves: then nothing scrolls later, unasked (review F1 of 6d99a9a)', () => {
+    const { s, r, frames } = list();
+    const never = () => null; // not drawn within its frames (a long list still loading)
+    r.reveal('a', never);
+    frames();
+    const before = s.done.length;
+    r.forget(); // a finger scrolls the list
+    r.shown(); // then a screen closes, the text size changes
+    frames();
+    expect(s.done).toHaveLength(before);
+  });
+  it('[UI-55] a newer reveal or a pointer\'s choice stops one still running (review F3 of 6d99a9a)', () => {
+    const { s, r, frames } = list();
+    s.top = 500; // drawn, out of the box: its first step brings it in at once
+    r.reveal('a');
+    expect(s.done).toEqual(['into view']);
+    s.top = 500; // the person scrolls it away by finger
+    r.forget(); // and taps a row
+    frames();
+    expect(s.done).toEqual(['into view']); // its later frames don't pull it back
+    r.reveal('a');
+    s.top = 500;
+    r.reveal('b', () => null); // a newer reveal: the first's frames stop
+    frames();
+    expect(s.done.filter((d) => d === 'into view')).toHaveLength(2);
   });
 });
-

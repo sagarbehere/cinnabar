@@ -176,8 +176,8 @@ const contextOn = (key: string) => {
   emit('context', key);
 };
 watch(() => props.activeId, (id) => {
-  if (pointer.takes(id)) revealer.forget(); // the pointer's row, where the person is
-  else if (id) reveal(id);
+  if (pointer.takes(id) || !id) revealer.forget(); // the pointer's row, where the person is; or none
+  else reveal(id);
 });
 // [UI-25] The task the sheet just made is the active row already; it is revealed again once the sheet has closed.
 watch(() => props.made?.id && props.activeId, (id) => id && reveal(id));

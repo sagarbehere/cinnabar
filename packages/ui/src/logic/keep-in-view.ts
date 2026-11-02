@@ -44,20 +44,24 @@ const inBox = (el: Element | null, box: DOMRect | undefined): boolean => {
 
 /**
  * [UI-55] R-331: the list's one way to bring a row into view (the active row, the task just made, the entry row):
- * `keepInView` for REVEAL_FRAMES frames. A row is owed until a frame finds it in view: chosen while the list was hidden,
- * or hidden before its frames reached it (a task's screen opened from Quick find), it is revealed again when the list is
- * `shown()` again; a pointer's choice `forget`s it (the person is where they want to be).
+ * `keepInView` for REVEAL_FRAMES frames. A row is owed until a frame finds it in view: chosen while the list is hidden
+ * (under a screen on the phone, where every size reads 0), or not reached before a screen hid it (a task's screen opened
+ * from Quick find), it is revealed when the list is `shown()` again. `forget` drops it, and stops a reveal still running,
+ * as a newer reveal does: the list calls it when the person moves it themselves (a pointer's choice, a finger, the
+ * wheel), so nothing scrolls later unasked.
  */
 export function createRevealer(host: RevealHost): { reveal: (key: string, row?: () => Element | null) => void; shown: () => void; forget: () => void } {
   let owed: { key: string; row: () => Element | null } | null = null;
+  let latest = 0;
   function reveal(key: string, row: () => Element | null = () => host.row(key)) {
+    const mine = ++latest;
     owed = { key, row };
     if (!host.shown()) return;
-    const mine = owed;
     keepInView({
       row, box: host.box, scrollByPlace: () => host.scrollTo(key),
       nextFrame: (run) => host.nextFrame(() => {
-        if (owed === mine && inBox(row(), host.box())) owed = null;
+        if (latest !== mine || !host.shown()) return; // a newer reveal, forgotten, or hidden (still owed)
+        if (inBox(row(), host.box())) owed = null;
         run();
       }),
     }, REVEAL_FRAMES);
@@ -65,16 +69,27 @@ export function createRevealer(host: RevealHost): { reveal: (key: string, row?: 
   return {
     reveal,
     shown: () => void (owed && reveal(owed.key, owed.row)),
-    forget: () => void (owed = null),
+    forget: () => {
+      latest++;
+      owed = null;
+    },
   };
 }
 
 /**
  * The task list's revealer: its rows by their DOM id (`domIdOfKey`), its scroller's box, a scroll to a key's place by
- * its index among `keys` (counting the rows above it by their estimate), shown while the scroller has a box at all.
+ * its index among `keys` (counting the rows above it by their estimate), shown while the scroller has a box at all. The
+ * person moving the list (the wheel, a finger, a pointer on it) forgets a row owed (review F1 of 6d99a9a).
  */
 export function listRevealer(o: { scroller: () => HTMLElement | undefined; keys: () => readonly { key: string }[]; scrollToIndex: (i: number) => void }) {
-  return createRevealer({
+  const heard = new WeakSet<HTMLElement>();
+  const listen = () => {
+    const el = o.scroller();
+    if (!el || heard.has(el)) return;
+    heard.add(el);
+    for (const kind of ['wheel', 'touchstart', 'pointerdown'] as const) el.addEventListener(kind, () => revealer.forget(), { passive: true });
+  };
+  const revealer = createRevealer({
     row: (key) => document.getElementById(domIdOfKey(key)),
     box: () => o.scroller()?.getBoundingClientRect(),
     scrollTo: (key) => {
@@ -84,5 +99,6 @@ export function listRevealer(o: { scroller: () => HTMLElement | undefined; keys:
     nextFrame: (run) => requestAnimationFrame(run),
     shown: () => !!o.scroller()?.getClientRects().length,
   });
+  return { ...revealer, reveal: (key: string, row?: () => Element | null) => (listen(), revealer.reveal(key, row)) };
 }
 
