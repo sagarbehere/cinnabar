@@ -117,6 +117,17 @@ describe('the pickers (ADR 112)', () => {
     expect((await readTask(core, ids[1]!)).tags).toEqual([]);
   });
 
+  it('[CMD-25] [CMD-34] R-342: the open tag picker’s checks follow a toggle: the refresh reads the selection’s summary before the picker takes it (review F1 of 40e6e44)', async () => {
+    const { store, ids } = await travelInbox(['Plan trip', 'Book train', 'Pack']); // Pack keeps #travel in the tag list
+    await selectTasks(store, ids.slice(0, 2));
+    await store.run('task.setTags');
+    const travel = () => { const p = store.pickerProps(); return p && 'search' in p ? p.search?.('trav').find((i) => i.label === '#travel') : undefined; };
+    expect(travel()).toMatchObject({ checked: true });
+    await store.onPick({ kind: 'tag', tag: 'travel' });
+    await store.idle();
+    expect(travel()).toMatchObject({ checked: false });
+  });
+
   it('[CMD-25] [CMD-34] R-319: after Select all, a tag or option is checked only when every task has it, loaded or not', async () => {
     const { store, core } = await createTestStore();
     await store.run('property.create', { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }] });
