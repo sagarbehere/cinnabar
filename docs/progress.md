@@ -20,7 +20,7 @@ _Last updated: 2026-11-02, the seventy-fifth session (its end)._
 
 1. **The mid-phase review's rest** in its order of work: R-326, R-333 (the list's presses and lengths), R-323 (phone snapshots), R-325, R-336, R-337, R-338 (tooling), the minor ones (R-327, R-329, R-330, R-332, R-335, R-339, R-340, R-341) batched or to the backlog; then **B-88**; B-92 (WebKit: a long-press just after a completion opens no menu); B-93.
 2. **B-95** (a real bug, [CMD-28]): the design it proposes changes D63, so a decision under the delegation first.
-3. **B-94** (the owner's yes, 2026-11-02): `perf:sweep` also times each step from the pick to the queue's idle; the bar to put to the owner with it (recommended: 2 s at 10,000 tasks, the bulk writes over every task excused by name with Evolu's ~1 ms a row).
+3. **B-94** (the owner's yes, 2026-11-02): `perf:sweep` also times each step from the pick to the queue's idle; its bar (the owner): 2 s at 10,000 tasks, the bulk writes over every task excused by name with Evolu's ~1 ms a row.
 - **Proposed, waiting:** a pasted join code splits into phrase and relay ([UI-23]).
 - **The owner may want to check:** ADR 187 point 3 hides the + and *New task* in the Logbook, though `N` works there (Q117, R-339).
 
