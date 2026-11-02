@@ -3,6 +3,7 @@
 // Keys ([CMD-32]) come from the command registry through the app, like the list's.
 import { trashCountText, trashSubtasksText } from '@cinnabar/core';
 import { nextTick, ref, useId, watch } from 'vue';
+import { chosenByPointer } from '../logic/chosen-by-pointer';
 import { useCommand } from '../logic/key-hints';
 import type { MenuItem } from '../logic/menu';
 import CommandButton from './CommandButton.vue';
@@ -47,15 +48,13 @@ const listId = useId();
 const rowId = (id: string) => `${listId}-row-${id}`;
 
 // Keep the selected row in sight when the keys move it; a row the pointer selected is under it, and stays put (B-89's class).
-let pressed: string | null = null;
+const pointer = chosenByPointer();
 const selectByPointer = (id: string) => {
-  pressed = id;
+  pointer.mark(id);
   emit('select', id);
 };
 watch(() => props.selected, async (id) => {
-  const byPointer = id !== null && id === pressed;
-  pressed = null;
-  if (!id || byPointer) return;
+  if (!id || pointer.takes(id)) return;
   await nextTick();
   list.value?.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });
 });

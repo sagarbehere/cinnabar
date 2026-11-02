@@ -157,7 +157,11 @@ const completion = computed<CompletionList | null>(() => {
   if (dismissed.value || ownAt.value >= 0) return null;
   return completionAt(props.modelValue, caret.value, props.properties, props.tags, { today: props.today, weekStart: props.weekStart });
 });
-/** The active item kept in sight as a key moves it or the list changes; never as the pointer moves it, under the pointer already (B-89's class). */
+/**
+ * The active item kept in sight as a key moves it or the list changes; never as the pointer moves it, under the pointer
+ * already (B-89's class). Revealed on the key path, not by `chosenByPointer` as the task list and the Trash do: every
+ * change of the active item is this field's own, so the paths that reveal are known here (R-346).
+ */
 const reveals = ref(0);
 watch(reveals, async () => {
   await nextTick();

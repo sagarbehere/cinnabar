@@ -39,7 +39,7 @@ Range: `4b47f7f..c24b186` (24 commits): R-317 (a selection holding a task and it
 - **Evidence:** `packages/ui/src/components/TaskList.vue:171-182,204-207`: a `clicked` flag set by the click intent's `select` and by `contextOn`, then read and cleared by the `activeId` watch. `TrashScreen.vue:49-61`: the same form with a `pressed` flag. `EntryField.vue:160-169,262-265`: the other way round, a `reveals` counter the key path bumps. R-331 (open) covers TaskList's three ways of revealing a row; this is the pointer exception copied across components.
 - **Canonical approach:** one small `packages/ui/src/logic/` helper for the watch-with-a-pointer-exception (`chosenByPointer()`: `mark(key)` on a pointer's choice, `takes(id)` in the watch), used by TaskList and TrashScreen, whose selection also moves from outside the component (keys in the store, Quick find, a task made). EntryField's list, whose every key path is its own, keeps its key-side form, and says why in a comment. Do it with R-331.
 - **Guard:** the reviewer (two users).
-- **Status:** open
+- **Status:** done (the 75th session): `chosenByPointer` (`packages/ui/src/logic/chosen-by-pointer.ts`) in TaskList and TrashScreen; EntryField's key-side form kept, with its reason; an owners row. R-331 (the list's three reveals) follows on its own measurement.
 
 #### R-347 D96's new owners have no row in `docs/owners.md`: what a press means (`touchFirst`) and what a press is made with (`byMouse`)
 - **Severity:** minor (rule 1: a concept with no owner gets a row).

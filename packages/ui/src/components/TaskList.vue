@@ -4,6 +4,7 @@
 import type { BareCommandId } from '@cinnabar/core';
 import { useVirtualizer } from '@tanstack/vue-virtual';
 import { rowHeight } from '../logic/row-height';
+import { chosenByPointer } from '../logic/chosen-by-pointer';
 import { keepInView } from '../logic/keep-in-view';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
 import { domIdOfKey, taskOfKey, tasksInView, type EntryRow, type ListRow, type RowData } from '../logic/rows';
@@ -169,16 +170,14 @@ const scrollTo = (id: string | null | undefined) => {
   if (i >= 0) virtualizer.value.scrollToIndex(i, { align: 'auto' });
 };
 /** [UI-55] The row a click, a right-click or a long-press made active: it is under the pointer, so its becoming active scrolls nothing (B-89). */
-let clicked: string | null = null;
+const pointer = chosenByPointer();
 /** [UI-50] A right-click's or a long-press's row: its menu, the row marked as the pointer's. */
 const contextOn = (key: string) => {
-  clicked = key;
+  pointer.mark(key);
   emit('context', key);
 };
 watch(() => props.activeId, (id) => {
-  const byClick = id !== null && id === clicked;
-  clicked = null;
-  if (!byClick) scrollTo(id);
+  if (!pointer.takes(id)) scrollTo(id);
 });
 watch(() => props.made?.id && props.activeId, (id) => id && keepInView({
   row: () => document.getElementById(domIdOfKey(id)), box: () => scroller.value?.getBoundingClientRect(), scrollByPlace: () => scrollTo(id), nextFrame: (run) => requestAnimationFrame(run),
@@ -202,7 +201,7 @@ const intent = createClickIntent<PointerEvent>({
   selection: () => props.selection, editing: () => props.editingId !== null, menuOpen: () => menuHeld.value, taskOf: taskOfKey,
   phone: () => !!props.phone, selecting: () => !!props.selecting,
   select: (key, mode) => {
-    clicked = key;
+    pointer.mark(key);
     emit('select', key, mode);
   },
   rename: (key) => run('task.rename', { tasks: [key] }),
