@@ -5,7 +5,7 @@ import { loadSchema, queryTasks } from './query';
 import { siblingsOf } from './ordering';
 import { addTagTx, deleteTaskTx, listTrash, setPropertyTx } from './tasks';
 import { deleteTag, renameTag } from './operations/tags';
-import { deleteProperty } from './operations/properties';
+import { changePropertyType, deleteProperty } from './operations/properties';
 import { emptyTrash, purgeTask, restoreTask } from './operations/trash';
 import { addMockProperties, countQueries, createTestCore, storedRows, type TestCore, writtenElsewhere } from './testing';
 import { propertyUsage } from './properties';
@@ -147,19 +147,24 @@ describe('the lifecycle set (ADR 082)', () => {
 });
 
 describe('B-86: a branch, the Trash, a tag’s or a property’s tasks written with their rows read together, not a query per task (ADR 186)', () => {
-  /** The queries `op` makes on a test core holding a task with `n` subtasks, each tagged #errand with an estimate. */
+  /** The queries `op` makes on a test core holding a task with `n` subtasks, each tagged #errand with an estimate and a priority. */
   async function queriesFor(n: number, op: (t: TestCore, root: string) => Promise<unknown>) {
     const t = createTestCore();
     await addMockProperties(t);
     const s = await t.schema();
+    const optionIdOf = (schema: typeof s, key: string, label: string) => propertyByKey(schema, key, { flagged: true }).options.find((o) => o.label === label)!.id;
     const root = await t.task({ title: 'Plan trip' });
     for (let i = 0; i < n; i++) {
       const sub = await t.task({ title: `Step ${i}`, parentId: root });
-      await inTx(t.ctx, async (tx) => { await addTagTx(tx, t.ctx, sub, 'errand'); await setPropertyTx(tx, t.ctx, s, sub, 'estimate', 30); });
+      await inTx(t.ctx, async (tx) => { await addTagTx(tx, t.ctx, sub, 'errand'); await setPropertyTx(tx, t.ctx, s, sub, 'estimate', 30); await setPropertyTx(tx, t.ctx, s, sub, 'priority', optionIdOf(s, 'priority', 'P1')); });
     }
     return countQueries(t, () => op(t, root));
   }
   const trashedFirst = async (t: TestCore, root: string) => { await del(t, root); };
+  const changeType = async (t: TestCore, key: string, type: 'text' | 'select' | 'multi_select') => {
+    const s = await t.schema();
+    return inTx(t.ctx, async (tx) => void (await changePropertyType(tx, t.ctx, s, { id: propertyByKey(s, key, { flagged: true }).id, type, convert: true })));
+  };
   const cases: [string, (t: TestCore, root: string) => Promise<unknown>][] = [
     ['[TREE-13] Delete', (t, root) => del(t, root)],
     ['[TREE-16] Restore', async (t, root) => { await trashedFirst(t, root); return inTx(t.ctx, (tx) => restoreTask(tx, t.ctx, { id: root })); }],
@@ -168,6 +173,9 @@ describe('B-86: a branch, the Trash, a tag’s or a property’s tasks written w
     ['[UI-65] Delete a tag', (t) => inTx(t.ctx, (tx) => deleteTag(tx, t.ctx, { tag: 'errand' }))],
     ['[UI-65] Rename a tag', (t) => inTx(t.ctx, async (tx) => void (await renameTag(tx, t.ctx, { from: 'errand', to: 'chore' })))],
     ['[PROP-12] Delete a property', async (t) => { const s = await t.schema(); return inTx(t.ctx, (tx) => deleteProperty(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id })); }],
+    ['[PROP-09] B-88: a type change that converts', (t) => changeType(t, 'estimate', 'text')],
+    ['[PROP-08] [DATA-40] B-88: a select becoming a multi-select, its values as rows', (t) => changeType(t, 'priority', 'multi_select')],
+    ['[PROP-08] [DATA-40] B-88: a multi-select becoming a select again', async (t) => { await changeType(t, 'priority', 'multi_select'); return changeType(t, 'priority', 'select'); }],
   ];
   for (const [name, op] of cases) {
     it(`${name}: 3 tasks or 200, the same queries (each row was read alone: 117 to 405 queries at 10,000 tasks)`, async () => {

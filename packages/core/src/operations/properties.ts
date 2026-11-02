@@ -14,7 +14,7 @@ import { convertValue, isSafeTypeChange, optionUsers, viewsTakingKey } from '../
 import { storedValues } from '../stored-values';
 import { readAheadTx } from '../chunks';
 import { findPropertyByKey, propertyById, type PropertyDef, type Schema, type SelectOptionDef } from '../query';
-import { clearOptionRows, deleteOptionRows, writeOptionRows } from '../task-options';
+import { clearOptionRows, deleteOptionRows, readPropertyRowsTx, writeOptionRows, type PropertyRows } from '../task-options';
 import { nextPropertyOrder } from '../tasks';
 import type { Tx } from '../tx';
 import { mapFilterFields } from '../view-fields';
@@ -180,14 +180,12 @@ export async function changePropertyType(
   const typeProblem = propertyTypeProblem(to);
   if (typeProblem) throw new CoreError(typeProblem);
   if (!isSafeTypeChange(p.type, to) && input.convert !== true) throw new CoreError(`Changing ${p.name} from ${typeLabel(p.type, 'hint')} to ${typeLabel(to, 'hint')} needs “convert values”.`); // R-135: the types' words
-  let converted = 0;
-  let orphaned = 0;
-  for (const r of await storedValues(ctx, p)) {
-    const next = convertValue(p, to, r.value);
-    if (next === undefined) orphaned++;
-    else converted++;
-    await writeInForm(tx, ctx, { taskId: r.task, propertyId: p.id, type: to, next, original: r.value });
-  }
+  const plans = (await storedValues(ctx, p)).map((r) => ({ ...r, next: convertValue(p, to, r.value) }));
+  const options = (next: unknown): readonly string[] => (to === 'multi_select' && Array.isArray(next) ? (next as string[]) : []);
+  const read = await readPropertyRowsTx(tx, ctx, p.id, plans.map((r) => ({ taskId: r.task, options: options(r.next) }))); // B-88
+  for (const r of plans) await writeInForm(tx, ctx, { taskId: r.task, propertyId: p.id, type: to, next: r.next, original: r.value, read });
+  const orphaned = plans.filter((r) => r.next === undefined).length;
+  const converted = plans.length - orphaned;
   await tx.update('property_def', p.id, { type: to });
   return { converted, orphaned };
 }
@@ -199,9 +197,9 @@ export async function changePropertyType(
  * been replaced too). The type change and the repair of a late value both write through it ([DATA-41]).
  */
 export async function writeInForm(
-  tx: Tx, ctx: CoreContext, c: { taskId: string; propertyId: PropId; type: PropertyDef['type']; next: unknown; original: unknown },
+  tx: Tx, ctx: CoreContext, c: { taskId: string; propertyId: PropId; type: PropertyDef['type']; next: unknown; original: unknown; read?: PropertyRows },
 ): Promise<void> {
-  const slot = { taskId: c.taskId, propertyId: c.propertyId };
+  const slot = { taskId: c.taskId, propertyId: c.propertyId, read: c.read };
   if (c.type === 'multi_select' && c.next !== undefined) return writeOptionRows(tx, ctx, { ...slot, options: (c.next ?? []) as string[] });
   await clearOptionRows(tx, ctx, slot);
   const value = c.next === undefined || c.next === null ? null : JSON.stringify(c.next);
