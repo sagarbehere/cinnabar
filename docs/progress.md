@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-01, the seventy-third session._
+_Last updated: 2026-11-02, the seventy-fourth session._
 
 ## Where we are
 
@@ -12,15 +12,15 @@ _Last updated: 2026-11-01, the seventy-third session._
 | **5 — the iPhone** | **Started 2026-10-22.** Building done ([UI-91], [UI-27] built in the 73rd session; `phase:exit`'s spec part passes); the mid-phase review's ★ findings before the owner's week of daily use (the exit, `docs/phases.md`). |
 | 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D96); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D97); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the seventy-third session:** ADR 188 point 4 (the drop rules after the filter); B-89 (a click, right-click or long-press scrolls nothing; the completion list and the Trash too); **the mid-Phase 5 whole-repo review** (`docs/reviews/2026-11-01-architecture-review.md`: R-316–R-341, Q109–Q120; five reviewers; it stood in for the scoped review); **R-317** (Complete all over a task and its selected subtask failed; D94: a dropped subtask keeps its dropped parent; Delete's tops fresh, one `deleted_at` a step; `completeTaskTx`'s walk gone; guard `tests/integration/selection-operations.test.ts`); **R-318** ([UI-91] the share sheet, [UI-27] the phone's deadline chip, D95); B-85's sweep contexts written (8433fa7, not run).
+**Done in the seventy-fourth session:** the full run of f55e45d passed (at c50a261); **R-319** (1508bd9, 2bfb260: core `selectionSummary`; the pane, the bar, the pickers and *Complete* judge every selected task; the runner's `after`); **R-328** (4cb55c4: *Reload to update* asks over the editor); **D96** (Q109: the arrangement decides the layout, the finger what a press means); **`perf:sweep` with B-85's contexts**, quiet Mac (D92: *Complete* on every task selected 2.8 s).
 
 ## Next
 
-1. **The full run** of f55e45d, first: 060d1d5's failed (two floating promises; [CMD-31]'s test swapping the file's core after a timeout), fixed in f55e45d, whose run was stopped for low memory (`fseventsd` held 15 GB: reboot first).
-2. **`npm run perf:sweep` alone, on a quiet Mac** (load 9–88 all this session: another project's scans, `fseventsd`): both arrangements; now with B-85's contexts (every task selected, a 1,000+ Trash), so expect steps over 200 ms there: their numbers in D92, then B-85's fix. Also judge the four phone steps of 214–234 ms (*Delete task*, three redos) from the last loaded run. Then **the 8-worker measurement**, quiet too.
-3. **The review's ★ findings, before the owner's week:** **R-319** (the selection judged by its rows in view: a core `selectionSummary`; with B-85 and R-321's `liveTasks`, which R-317 began), **R-316** (an iPad under a finger: `finger` in the state and context; Q109 is the owner's or the delegation's call: the reviewers recommend the selection mode, the menu's moves and the caret rule follow the finger), **R-322**, **R-328** (the view editor's draft; Q114).
+1. **The full run** of the session's last product commit (4cb55c4), if the 74th session's end didn't record one passing.
+2. **B-85's fix** where D92's sweep is over the bar: *Complete* on every task selected first (2.8 s, 39,395 queries: `completeTasks` and `completionQuestion` per id; read the selection once, as `selectionSummary`, with R-321's `liveTasks`), then *Empty trash* (about 500 ms), *Tags* and *Priority* on every task selected (about 450), *Delete* (257–481); then `perf:sweep` again. *Set due date* on one task read 683 ms once (desktop): watch. Then **the 8-worker measurement**, on a quiet Mac.
+3. **R-316** under D96: `finger` in `AppState` and `CommandContext`; one core predicate for "the phone's arrangement or a finger" (the selection mode, the menu's four moves: in the phone's arrangement a click opens, so the mode is the only way to select several even under a mouse); the press by `pointerType` (a finger scrolls, never drags); `touch-action` under `[data-pointer='coarse']`; the entry row's `touch` under a finger; the selection bar in the desktop's column; [UI-26], [UI-85], [UI-89] reworded, ADR 172/173 amended; `touch-paths.test.ts` for the coarse desktop; iPad e2e taps. Then **R-322** (Q114).
 4. Then the rest in the report's order of work (debt grouped by files; minor ones in a batch or to the backlog), then **B-88**.
 - **Proposed, waiting:** a pasted join code splits into phrase and relay ([UI-23]).
 - **The owner may want to check:** ADR 187 point 3 hides the + and *New task* in the Logbook, though `N` works there (Q117, R-339).
