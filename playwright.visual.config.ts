@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import { VISUAL_DIR } from './scripts/lib/paths';
 import { DEFAULT_PORTS } from './tests/e2e/support/server';
+import { PHONE_PROJECT } from './tests/visual/phone';
 
 // Visual regression: screenshots of every Histoire story variant (each shows light and dark)
 // ([UI-28]). Baselines are per platform; updating them needs a `visual-change:` commit line.
@@ -23,7 +24,13 @@ export default defineConfig({
   // VISUAL_JSON: also write a JSON report there, so the run log can tell a flaky snapshot (ADR 048).
   ...(process.env.VISUAL_JSON ? { reporter: [['list'], ['json', { outputFile: process.env.VISUAL_JSON }]] } : {}),
   use: { baseURL: `http://localhost:${port}` },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 } },
+    // ADR 174 decision 3, R-323: every story the phone shows, at an iPhone's width, in the phone's arrangement under a finger
+    // (`tests/visual/stories.spec.ts` marks the page and leaves out the desktop's own stories). Chromium, as the desktop's,
+    // so the two differ by the arrangement alone.
+    { name: PHONE_PROJECT, use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 } },
+  ],
   // Serves the build `npm run visual` (scripts/visual.ts) made just before: the stories are listed from
   // it when the tests are collected, so it must exist first, and it is built once (R-42).
   webServer: {

@@ -20,6 +20,10 @@ The end-to-end tests run in Chromium and WebKit at a desktop size with a mouse. 
 - `playwright.config.ts` (the project), `tests/e2e/support/touch.ts`, `tests/visual/` (the width), `scripts/verify-fast.ts` and `scripts/test-impact/phone.ts` (the project in the fast tier, `ranPhone`, the WebKit projects), `docs/phases.md` (the checks).
 - Spec: none of its own; the IDs it tests are [UI-24]–[UI-27], [UI-32], [UI-83]–[UI-91].
 
+## As built
+
+- Decision 3 (R-323, 2026-11-02): the visual config's `phone` project draws every story at 390×844 with the page marked as the phone's arrangement under a finger (`tests/visual/phone.ts`), but those the phone never shows, each named with its reason (`DESKTOP_ONLY`); a name that matches no story fails the run. A new story is covered by default.
+
 ## Sync impact
 
 None.

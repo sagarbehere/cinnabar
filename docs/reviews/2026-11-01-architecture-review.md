@@ -211,6 +211,7 @@ They wrote 35 findings and 16 questions. Merged: **26 findings**, **12 questions
 - **Evidence:** ADR 174 decision 3 ("the visual config renders every story that the phone shows at 390px too"); `playwright.visual.config.ts:26` has one Chromium project at 1600×1000; phone variants only in `EntryField`, `SelectionBar`, `PhoneBar`, `TaskList`, `SettingsScreen` stories; none for the task's screen, the views screen, the view's header, the view editor, Help, the Trash, the dialogs as sheets, the toast above the +. `scripts/arch/baseline.json`'s `stylelint/declaration-property-unit-allowed-list` counts 76 in 34 files (`Sidebar.vue` 3, `TaskList.vue` 3, `TaskRow.vue` 3, `ViewEditor.vue` 5, `Combobox.vue` 4, …).
 - **Canonical:** a 390px pass with `data-arrangement="phone"` over the stories the phone shows (ADR 174 as written), or ADR 174 amended to a variant per phone-shown story with that list; the phone-shown lengths to tokens, then `arch:ratchet`.
 - **Guard:** a story-list test: every component a `@phone` test reaches has a 390px variant, derived from the stories.
+- **Status:** snapshots done (the 76th session): the `phone` project over every story but `DESKTOP_ONLY` (ADR 174's As built), stronger than the story-list test (a story is in unless it says why not); the lengths are B-97.
 
 ### Tooling
 
