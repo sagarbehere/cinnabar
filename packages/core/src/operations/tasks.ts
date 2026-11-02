@@ -164,12 +164,11 @@ export async function deleteTasks(tx: Tx, ctx: CoreContext, schema: Schema, inpu
   // one `deleted_at` for the step, so a branch that overlaps another (a loop not yet repaired, a task below one, both
   // tops to `movingBlock`) writes the same value; a top an earlier branch took is no deletion of its own.
   await liveTasks(ctx, input.ids);
-  const deletedAt = tx.time(); // the step's one time (R-344)
   const gone = new Set<string>();
   const deleted: string[] = [];
   for (const id of await movingBlock(ctx, input.ids)) {
     if (gone.has(id)) continue;
-    for (const t of await deleteBranchTx(tx, ctx, id, deletedAt)) gone.add(t);
+    for (const t of await deleteBranchTx(tx, ctx, id)) gone.add(t); // one deleted_at for the step (`Tx.time()`)
     deleted.push(id);
   }
   return { deleted, subtasks: gone.size - deleted.length };

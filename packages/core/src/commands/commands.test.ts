@@ -912,5 +912,13 @@ describe('[CMD-56] R-321: a command on a selection holding a task deleted meanwh
     ]) await expect(attempt()).rejects.toThrow('That task doesn’t exist.');
     expect([(await readTask(t, a)).status, (await readTask(t, a)).tags, (await readTask(t, a)).someday]).toEqual(['open', [], false]);
   });
+
+  it('[CMD-56] Reopen on a done task and one deleted meanwhile changes nothing and says so (review F1 of 28744da: it reopened the done one)', async () => {
+    const [a, b] = [await t.task({ title: 'Plan trip' }), await t.task({ title: 'Call mum' })];
+    await run('task.toggleComplete', undefined, { selection: [a] });
+    await writtenElsewhere(t, 'task', b, { isDeleted: 1, deleted_at: '2026-09-27T10:00:00.000Z' });
+    await expect(run('task.toggleComplete', undefined, { selection: [a, b] })).rejects.toThrow('That task doesn’t exist.');
+    expect((await readTask(t, a)).status).toBe('done');
+  });
 });
 

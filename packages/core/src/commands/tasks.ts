@@ -163,7 +163,7 @@ export function addCompleteAndMoveCommands(add: Add): void {
       const tasks = await liveTaskStates(ctx.core, ctx.selection);
       const titleOf = (id: string) => tasks.find((t) => t.id === id)?.title ?? ''; // as every reader reads it (R-219); asked for one task at most
       // [CMD-26] Complete the open ones if there are any (core leaves the done ones alone); reopen only when all are done.
-      if (tasks.length > 0 && reopensAll(tasks)) {
+      if (reopensAll(tasks)) { // `liveTaskStates` refused a task gone, and the command needs a selection: never none
         const [only] = tasks;
         const label = tasks.length === 1 && only ? named('Reopened', only.title) : `Reopened ${plural(tasks.length, 'task', 'tasks')}`;
         return undoable(ctx, label, (tx) => reopenTasks(tx, ctx.core, { ids: tasks.map((t) => t.id) }));

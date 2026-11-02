@@ -334,14 +334,16 @@ export const reopenTaskTx = (tx: Tx, ctx: CoreContext, id: string): Promise<void
 
 /** [TREE-13] Moves a task and its subtree to the Trash, with one `deleted_at` for all of it ([DATA-37]). */
 export async function deleteTaskTx(tx: Tx, ctx: CoreContext, id: string): Promise<void> {
-  await deleteBranchTx(tx, ctx, id, tx.time());
+  await deleteBranchTx(tx, ctx, id);
 }
 
 /**
- * `deleteTaskTx` at a given `deleted_at`, returning the branch it moved: `deleteTasks` gives every branch of one step the
- * same, so branches that overlap (a task below a loop sync made, selected with a task in it) write the same value (R-317).
+ * `deleteTaskTx`, returning the branch it moved, at the step's one time (`Tx.time()`): every branch of one step has the same
+ * `deleted_at`, so branches that overlap (a task below a loop sync made, selected with a task in it) write the same value
+ * (R-317, R-344).
  */
-export async function deleteBranchTx(tx: Tx, ctx: CoreContext, id: string, deletedAt: string): Promise<string[]> {
+export async function deleteBranchTx(tx: Tx, ctx: CoreContext, id: string): Promise<string[]> {
+  const deletedAt = tx.time();
   await liveTask(ctx, id);
   const branch = [id, ...(await descendantIds(ctx, id))];
   await readAheadTx(tx, ctx, 'task', branch); // B-86: one read for the branch, not one per task
