@@ -79,7 +79,7 @@ export function createRevealer(host: RevealHost): { reveal: (key: string, row?: 
 /**
  * The task list's revealer: its rows by their DOM id (`domIdOfKey`), its scroller's box, a scroll to a key's place by
  * its index among `keys` (counting the rows above it by their estimate), shown while the scroller has a box at all. The
- * person moving the list (the wheel, a finger, a pointer on it) forgets a row owed (review F1 of 6d99a9a).
+ * person moving the list (the wheel, a finger, a pointer or a key on it, its scrollbar) forgets a row owed (review F1 of 6d99a9a).
  */
 export function listRevealer(o: { scroller: () => HTMLElement | undefined; keys: () => readonly { key: string }[]; scrollToIndex: (i: number) => void }) {
   const heard = new WeakSet<HTMLElement>();
@@ -87,7 +87,8 @@ export function listRevealer(o: { scroller: () => HTMLElement | undefined; keys:
     const el = o.scroller();
     if (!el || heard.has(el)) return;
     heard.add(el);
-    for (const kind of ['wheel', 'touchstart', 'pointerdown'] as const) el.addEventListener(kind, () => revealer.forget(), { passive: true });
+    // a key that scrolls it natively (PageDown, End, Space) too; a key that chooses a row reveals that row after (review F1 of 58de869)
+    for (const kind of ['wheel', 'touchstart', 'pointerdown', 'mousedown', 'keydown'] as const) el.addEventListener(kind, () => revealer.forget(), { passive: true });
   };
   const revealer = createRevealer({
     row: (key) => document.getElementById(domIdOfKey(key)),

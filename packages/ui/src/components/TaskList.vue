@@ -142,7 +142,7 @@ const rowSize = new ResizeObserver(() => {
   if (!rowProbe.value?.getClientRects().length) return; // P3: hidden (a screen over it on the phone: the views screen, a task's), nothing changed size
   Object.assign(estimated, { task: tokenPx('--row-h'), heading: tokenPx('--heading-h') });
   virtualizer.value.measure();
-  revealer.shown(); // R-331: a row chosen while the list was hidden, or hidden before it was reached
+  revealer.shown(); // R-331: a row chosen, not yet seen in view (hidden meanwhile), and the person hasn't moved the list since
 });
 onMounted(() => rowProbe.value && rowSize.observe(rowProbe.value));
 onBeforeUnmount(() => rowSize.disconnect());

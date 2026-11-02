@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { createRevealer, keepInView } from './keep-in-view';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createRevealer, keepInView, listRevealer } from './keep-in-view';
 
 /** A row at `top` (null: not drawn), 50px tall, in a box from 0 to 400; what was done, frame by frame. */
 function host(tops: (number | null)[]) {
@@ -90,3 +90,35 @@ describe('createRevealer (R-331)', () => {
     expect(s.done.filter((d) => d === 'into view')).toHaveLength(2);
   });
 });
+
+describe('listRevealer (review F1 and F3 of 58de869)', () => {
+  /** The list's scroller, hidden or shown, its events real (`EventTarget`); how often the revealer scrolled to a place. */
+  function scroller() {
+    const el = Object.assign(new EventTarget(), { shown: false, getClientRects: () => ({ length: el.shown ? 1 : 0 }), getBoundingClientRect: () => ({ top: 0, bottom: 400 }) });
+    const scrolls: number[] = [];
+    const r = listRevealer({ scroller: () => el as unknown as HTMLElement, keys: () => [{ key: 'a' }], scrollToIndex: (i) => void scrolls.push(i) });
+    return { el, scrolls, r };
+  }
+  const page = { getElementById: () => null };
+  afterEach(() => void vi.unstubAllGlobals());
+  it.each(['wheel', 'touchstart', 'pointerdown', 'mousedown', 'keydown'])('[UI-55] a row owed is forgotten when the person moves the list (%s): shown again, it scrolls nowhere', (kind) => {
+    vi.stubGlobal('document', page);
+    vi.stubGlobal('requestAnimationFrame', () => 0);
+    const { el, scrolls, r } = scroller();
+    r.reveal('a'); // chosen while hidden: owed
+    el.dispatchEvent(new Event(kind));
+    el.shown = true;
+    r.shown();
+    expect(scrolls).toEqual([]);
+  });
+  it('[UI-55] without that, shown again, it scrolls to the row owed', () => {
+    vi.stubGlobal('document', page);
+    vi.stubGlobal('requestAnimationFrame', () => 0);
+    const { el, scrolls, r } = scroller();
+    r.reveal('a');
+    el.shown = true;
+    r.shown();
+    expect(scrolls).toEqual([0]);
+  });
+});
+
