@@ -54,7 +54,7 @@ const selectByPointer = (id: string) => {
   emit('select', id);
 };
 watch(() => props.selected, async (id) => {
-  if (!id || pointer.takes(id)) return;
+  if (pointer.takes(id) || !id) return; // every change read, a null one too, so the mark goes with it
   await nextTick();
   list.value?.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });
 });

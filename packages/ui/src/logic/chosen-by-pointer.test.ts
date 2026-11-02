@@ -10,6 +10,6 @@ describe('chosenByPointer (R-346)', () => {
     expect(chosen.takes('b')).toBe(false); // the keys moved it elsewhere first
     expect(chosen.takes('a')).toBe(false); // and the mark went with that change
     chosen.mark('a');
-    expect([chosen.takes(null), chosen.takes(undefined)]).toEqual([false, false]);
+    expect([chosen.takes(null), chosen.takes('a')]).toEqual([false, false]); // a change to nothing forgets the mark too (review F1 of 2315145)
   });
 });
