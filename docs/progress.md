@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-02, the seventy-fourth session (its end)._
+_Last updated: 2026-11-02, the seventy-fifth session (its end)._
 
 ## Where we are
 
@@ -14,13 +14,13 @@ _Last updated: 2026-11-02, the seventy-fourth session (its end)._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D100); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the seventy-fourth session:** the mid-phase review's ★ findings: **R-319** (core `selectionSummary`), **R-316** (D96: what a press means follows the finger, `touchFirst`, `byMouse`), **R-322** (D97, B-91), **R-328**; then **R-321** ([CMD-56]); **B-85's Complete and Tags** (Complete 2.8 s → ~290 ms); the **scoped review** (R-342–R-347; R-343–R-345, R-347 done); `perf:sweep` three times on a quiet Mac (D92). Full runs passed at c50a261, b302f0d, 363b40e.
+**Done in the seventy-fifth session:** the owner's bar (2026-11-02: fix what is massively inefficient, not what is merely over 200 ms): **B-87** (*Move to…* on the phone 671 → under 126 ms: the lists of every task held raw), **R-342** (*Tags*, *Priority* on every task 450 → 40–67 ms: the held summary), **B-85**'s other steps (the Trash's walk quadratic on Evolu: *Delete* on every task 18 → 11 s, the rest Evolu's write, ~1 ms a row; **B-94** proposed: the sweep times only main-thread tasks); **D98** (eight workers: no faster in the full run, six kept); **R-346**, **R-331** (a far row chosen on the phone shown, even after its list was hidden; [UI-55]); **R-320**, **R-334** (**D99**: [DROP-08]'s blocking rules refused by core for every writer). Found: **B-95** (a burst typed as the row editor opens is reordered; D63's Enter). Full runs passed at b54ff70, e9012ce, 3e72133.
 
 ## Next
 
-1. **The sweep's steps over 200 ms** (the owner, 2026-11-02: not dropped for being under 500 ms; fixed when massively inefficient, else kept as they are): B-87 fixed (b553bd5); the pickers' re-read of the summary fixed (R-342: 450 → 40–67 ms); B-85's other steps judged (the Trash's walk fixed: *Delete* on every task 18 → 11 s; the rest is Evolu's write, ~1 ms a row; B-94 proposed); the 8-worker measurement done (D98: no faster in the full run; six kept).
-2. **The scoped review's rest:** done (R-346, R-331).
-3. **The mid-phase review's rest** in its order of work: R-320 and R-334 done (D99); next R-326, R-331, R-333 (the list's presses and lengths), R-323 (phone snapshots), R-325, R-336, R-337, R-338 (tooling), the minor ones (R-327, R-329, R-330, R-332, R-335, R-339, R-340, R-341) batched or to the backlog; then **B-88**; B-92 (WebKit: a long-press just after a completion opens no menu); B-93.
+1. **The mid-phase review's rest** in its order of work: R-326, R-333 (the list's presses and lengths), R-323 (phone snapshots), R-325, R-336, R-337, R-338 (tooling), the minor ones (R-327, R-329, R-330, R-332, R-335, R-339, R-340, R-341) batched or to the backlog; then **B-88**; B-92 (WebKit: a long-press just after a completion opens no menu); B-93.
+2. **B-95** (a real bug, [CMD-28]): the design it proposes changes D63, so a decision under the delegation first.
+3. **For the owner:** B-94 (the sweep also times each step to the queue's idle) needs a yes.
 - **Proposed, waiting:** a pasted join code splits into phrase and relay ([UI-23]).
 - **The owner may want to check:** ADR 187 point 3 hides the + and *New task* in the Logbook, though `N` works there (Q117, R-339).
 
