@@ -93,7 +93,8 @@ test.describe('scale', () => {
     await anytimeAt2000(page);
     await page.setViewportSize({ width: 393, height: 659 });
     await expect(page.locator('html')).toHaveAttribute('data-arrangement', 'phone');
-    const title = await taskTitleAt(page, 0.9); // past many screens of rows
+    let title = '';
+    await expect.poll(async () => (title = await taskTitleAt(page, 0.9))).not.toBe(''); // past many screens of rows, once their titles are read
     await page.keyboard.press(`${mod}+k`);
     await pickerOpen(page, 'Command palette');
     await page.keyboard.type(title);
