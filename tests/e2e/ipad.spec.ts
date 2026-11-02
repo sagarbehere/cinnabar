@@ -172,9 +172,12 @@ test.describe('sideways', () => {
   });
 });
 
-test('[UI-85] [UI-26] R-316, D96: an iPad with no keys finds the re-nesting moves in a row’s long-press menu, and selects several (Select, taps, the bar)', async ({ app: page }) => {
+test('[UI-85] [UI-26] [UI-50] R-316, D96, B-92: an iPad with no keys finds the re-nesting moves in a row’s long-press menu, after a task completed, and selects several (Select, taps, the bar)', async ({ app: page }) => {
   const menu = page.getByRole('menu');
-  await longPress(row(page, 'Raw SQL WHERE through Kysely'), menu); // before anything completes: B-92
+  // B-92: after a tap (here a checkbox's Complete) WebKit sends a mouse's move while the finger is held; it cancelled the long-press
+  await row(page, 'Send invoice').getByRole('checkbox').tap();
+  await expect(toast(page)).toContainText('Completed');
+  await longPress(row(page, 'Raw SQL WHERE through Kysely'), menu);
   await expect(menu.getByRole('menuitem', { name: 'Indent' })).toBeVisible(); // a drag's results, as on the phone
   await expect(menu.getByRole('menuitem', { name: 'Outdent' })).toBeVisible();
   await page.keyboard.press('Escape'); // the menu: a test's shortcut, not the path under test
@@ -182,7 +185,7 @@ test('[UI-85] [UI-26] R-316, D96: an iPad with no keys finds the re-nesting move
   await page.getByRole('menu', { name: 'View actions' }).getByRole('menuitem', { name: /^Select$/ }).tap();
   const bar = page.getByRole('group', { name: 'Selected tasks' });
   await expect(bar).toBeVisible();
-  await row(page, 'Send invoice').tap();
+  await row(page, 'Relay on sync host').tap();
   await row(page, 'Call electrician').tap();
   await expect(bar.getByText(/selected$/)).toHaveText('2 tasks selected');
   // the bar at the bottom of the list's column, clear of the sidebar (review F2 of da621b1)

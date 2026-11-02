@@ -9,7 +9,7 @@ function fakeTimers() {
 }
 
 const row = {} as EventTarget;
-const touch = (x = 10, y = 10, more: Partial<Press> = {}): Press => ({ pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, target: row, ...more });
+const touch = (x = 10, y = 10, more: Partial<Press> = {}): Press => ({ pointerId: 1, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, target: row, ...more });
 
 describe('a long-press acts as a right-click (R-206)', () => {
   it('[UI-50] a touch or pen press held LONG_PRESS_MS sends the pressed element a right-click at its point', () => {
@@ -33,13 +33,24 @@ describe('a long-press acts as a right-click (R-206)', () => {
     press.down(touch(0, 0, { isPrimary: false }));
     expect(t.pending()).toBeNull();
     const native = () => ({ preventDefault: () => undefined, stopImmediatePropagation: () => undefined });
-    for (const end of [() => press.up(), () => press.move(touch(0, DRAG_START_PX)), () => press.native(native()), () => press.dispose()]) {
+    for (const end of [() => press.up({ pointerId: 1 }), () => press.move(touch(0, DRAG_START_PX)), () => press.native(native()), () => press.dispose()]) {
       press.down(touch(0, 0));
       end();
       t.fire();
     }
     press.down(touch(0, 0));
     press.move(touch(0, DRAG_START_PX - 1)); // less than a drag's start is still a long-press
+    t.fire();
+    expect(sent).toHaveLength(1);
+  });
+
+  it('[UI-50] B-92: another pointer\'s move or lift (WebKit\'s mouse after a tap, at the tapped point) leaves the finger\'s press held', () => {
+    const t = fakeTimers();
+    const sent: unknown[] = [];
+    const press = longPressAsRightClick(t.timers, () => void sent.push(1));
+    press.down(touch(200, 200));
+    press.move(touch(0, 0, { pointerId: 2, pointerType: 'mouse' }));
+    press.up({ pointerId: 2 });
     t.fire();
     expect(sent).toHaveLength(1);
   });
@@ -55,7 +66,7 @@ describe('a long-press acts as a right-click (R-206)', () => {
     t.fire();
     element.dispatchEvent(new Event('contextmenu', { cancelable: true }));
     expect(heard).toEqual(['ours']);
-    press.up();
+    press.up({ pointerId: 1 });
     element.dispatchEvent(new Event('contextmenu', { cancelable: true })); // a right-click after the lift is the person's own
     expect(heard).toEqual(['ours', 'caller']);
   });

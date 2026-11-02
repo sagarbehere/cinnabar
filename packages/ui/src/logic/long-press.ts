@@ -7,6 +7,7 @@ import { byMouse } from './press-kind';
 
 /** The parts of a pointer event a long-press reads. */
 export interface Press {
+  pointerId: number;
   pointerType: string;
   isPrimary: boolean;
   clientX: number;
@@ -19,11 +20,12 @@ export interface Press {
  * own `contextmenu` (Android's long-press, a pen's button): before ours fires it is the right-click and ours is cancelled;
  * after, it is swallowed, so a caller hears one right-click (review F1 of 2730c1c, F1 of 2130fce). A press that moves DRAG_START_PX is a
  * drag or a scroll, not a long-press: the list's own test (`movedPast`, `timing.ts`), so one press is never both.
+ * Another pointer's events (WebKit's mouse after a tap, B-92) leave the press alone.
  * Not covered: a browser that sends its own right-click after the lift (a Windows touch screen or pen) gets a second one
  * through; swallowing it would need to tell it from a keyboard's right-click (Shift+F10), which must go through.
  */
 export function longPressAsRightClick(timers: Timers, rightClick: (target: EventTarget, x: number, y: number) => void) {
-  let held: { x: number; y: number; timer: unknown } | null = null;
+  let held: { id: number; x: number; y: number; timer: unknown } | null = null;
   let sent = false; // ours has fired, and the press is still down
   const cancel = () => {
     if (held) timers.clear(held.timer);
@@ -38,16 +40,20 @@ export function longPressAsRightClick(timers: Timers, rightClick: (target: Event
       end();
       if (byMouse(e) || !e.isPrimary || !e.target) return;
       const press = { target: e.target, x: e.clientX, y: e.clientY };
-      held = { x: press.x, y: press.y, timer: timers.set(() => {
+      held = { id: e.pointerId, x: press.x, y: press.y, timer: timers.set(() => {
         held = null;
         sent = true;
         rightClick(press.target, press.x, press.y);
       }, LONG_PRESS_MS) };
     },
+    // B-92: only the pressing pointer's own move, lift or cancel ends it. WebKit sends a mouse's move after a tap, at the
+    // tapped point, while a finger is held: taken as the finger's, it cancelled every long-press after a first tap.
     move: (e: Press) => {
-      if (held && movedPast(held, { x: e.clientX, y: e.clientY })) cancel(); // a drag or a scroll
+      if (held && e.pointerId === held.id && movedPast(held, { x: e.clientX, y: e.clientY })) cancel(); // a drag or a scroll
     },
-    up: end,
+    up: (e: Pick<Press, 'pointerId'>) => {
+      if (!held || e.pointerId === held.id) end();
+    },
     // stopImmediatePropagation: a caller's handler can sit on the trigger's own element (the sidebar's `nav`), past stopPropagation's reach
     native: (e: Pick<Event, 'preventDefault' | 'stopImmediatePropagation'>) => {
       if (sent) {
