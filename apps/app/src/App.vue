@@ -21,7 +21,7 @@ import { createAppStore, type AppStore } from './store';
 import { watchToday } from './today';
 import type { PageLife } from './page-life';
 import { download, saveFile } from './download';
-import { typeAhead, typesAhead, waitForField } from './type-ahead';
+import { typeAhead, typesAhead, waitBehindTyped, waitForField } from './type-ahead';
 import { hazedTop, markHazedTop, windowArrangement, windowPointer } from './arrangement';
 import { startSyncChecks } from './sync-check';
 import { windowKeyGlyphs } from './input-mode';
@@ -105,6 +105,13 @@ const screenKey = (s: AppStore, keys: string) => () => {
 /** [CMD-28] B-58: the character the press being handled types on the list (`typesAhead`): a field opened before its turn takes it. */
 let typed: string | null = null;
 
+/** [CMD-28] B-95 (D101): a key pressed in a field while characters typed ahead for it wait waits behind them; heard first, before the field's own handlers. */
+function onFieldKey(e: KeyboardEvent) {
+  if (!isTextField(e.target as Element | null) || !waitBehindTyped({ keys: keyString(e, platform), typed: typedCharacter(e) }, store.value)) return;
+  e.preventDefault();
+  e.stopPropagation();
+}
+
 /** The one key listener (ADR 102): the press in the registry's notation, offered to the scopes. */
 function onKey(e: KeyboardEvent) {
   if (e.defaultPrevented || problems.value.fatal) return; // the control with the focus used it (the editor's Esc, a calendar's keys); [UI-73] the message is all there is
@@ -141,6 +148,7 @@ onMounted(async () => {
     props.life.onHidden(store.value.pageHidden); // [UI-90] ADR 175: drafts saved, text not yet saved kept
     props.life.onShown(store.value.pageShown);
     startSyncChecks({ life: props.life, timers: windowTimers, check: opened.connection.check }); // [SYNC-24] a dead connection found
+    window.addEventListener('keydown', onFieldKey, { capture: true });
     window.addEventListener('keydown', onKey);
     document.addEventListener('focusin', onFocusMoved); // [UI-17] a text field taking or losing the focus pauses or restarts a countdown
     document.addEventListener('focusout', onFocusMoved);
@@ -151,6 +159,7 @@ onMounted(async () => {
   }
 });
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onFieldKey, { capture: true });
   window.removeEventListener('keydown', onKey);
   document.removeEventListener('focusin', onFocusMoved);
   document.removeEventListener('focusout', onFocusMoved);

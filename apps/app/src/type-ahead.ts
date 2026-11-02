@@ -2,7 +2,7 @@
 // it has: the queue calls this at the character's turn. The DOM's half; which keys are carried is `keyTurn`'s.
 import { inTaskList, isTextField } from '@cinnabar/ui/logic';
 import { nextTick } from 'vue';
-import { typesAheadAtPress, type KeyTurnState } from './escape';
+import { typesAheadAtPress, type FieldKeyAhead, type KeyTurnState } from './escape';
 
 /** The focused element, when it is a text field. */
 const focusedField = (doc: Document): Element | null => (isTextField(doc.activeElement) ? doc.activeElement : null);
@@ -27,14 +27,28 @@ async function fieldWithFocus(doc: Document, waitMs: number): Promise<Element | 
   });
 }
 
+/** B-95: while a key typed ahead acts in its field (its Enter, dispatched), the page's key handler leaves that key alone. */
+let replaying = false;
+
 /**
  * Types `text` into the text field that has the focus, or takes it within `waitMs`, at its caret, as the browser
- * types (its `input` event, its undo); with no field by then, the text is dropped ([CMD-28]).
+ * types (its `input` event, its undo); or acts there by `press` (B-95, D101): ⌫ deletes before the caret, Enter does
+ * what the field's Enter does (its own key handlers hear it). With no field by then, the key is dropped ([CMD-28]).
  */
-export const typeAhead = (doc: Document, waitMs: number) => async (text: string): Promise<void> => {
-  if (!(await fieldWithFocus(doc, waitMs))) return;
+export const typeAhead = (doc: Document, waitMs: number) => async (what: { text: string } | { press: FieldKeyAhead }): Promise<void> => {
+  const field = await fieldWithFocus(doc, waitMs);
+  if (!field) return;
   // `execCommand` is deprecated but the one way to type into any focused field as the browser does (its input event, its undo), in Chromium and WebKit alike
-  doc.execCommand('insertText', false, text);
+  if ('text' in what) doc.execCommand('insertText', false, what.text);
+  else if (what.press === 'Backspace') doc.execCommand('delete');
+  else {
+    replaying = true;
+    try {
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    } finally {
+      replaying = false;
+    }
+  }
 };
 
 /**
@@ -50,9 +64,24 @@ export const typesAhead = (target: EventTarget | null): boolean => target instan
  */
 export function waitForField(
   press: { keys: string | null; typed: string | null; outcome: 'ran' | 'kept' | 'none' },
-  store: { state: KeyTurnState & { drag: unknown }; runKey: (keys: string, text: string) => Promise<void>; showProblem: (error: unknown, id: string) => void } | null,
+  store: { state: KeyTurnState & { drag: unknown }; runKey: (keys: string, text?: string) => Promise<void>; showProblem: (error: unknown, id: string) => void } | null,
 ): boolean {
   if (!press.keys || !press.typed || !store || !typesAheadAtPress(press.outcome, store.state)) return false;
   store.runKey(press.keys, press.typed).catch((error: unknown) => store.showProblem(error, 'A key'));
+  return true;
+}
+
+/**
+ * [CMD-28] B-95 (D101): a key pressed in a text field while characters typed ahead for it still wait their turn waits
+ * behind them, so a burst keeps its order: a character (`typed`) to be typed at its turn, Enter and ⌫ to act there, Esc
+ * to close what is innermost, any other key (Tab, an arrow) dropped at its turn. True when it was queued, so the field
+ * doesn't take it now.
+ */
+export function waitBehindTyped(
+  press: { keys: string | null; typed: string | null },
+  store: { typingAhead: () => boolean; runKey: (keys: string, text?: string) => Promise<void>; showProblem: (error: unknown, id: string) => void } | null,
+): boolean {
+  if (!press.keys || !store || replaying || !store.typingAhead()) return false;
+  store.runKey(press.keys, press.typed ?? undefined).catch((error: unknown) => store.showProblem(error, 'A key'));
   return true;
 }

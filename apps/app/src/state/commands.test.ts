@@ -38,16 +38,24 @@ describe('the command runner (ADR 112)', () => {
 
   it('[CMD-28] B-58: characters pressed before the field a key before them opens go into it, in order, and run nothing; on the list they run as before', async () => {
     const typed: string[] = [];
-    const { store, core, ids } = await inboxSelected(['Plan trip'], { typeAhead: async (text) => void typed.push(text) });
+    const { store, core, ids } = await inboxSelected(['Plan trip'], { typeAhead: async (what) => void typed.push('text' in what ? what.text : `[${what.press}]`) });
     const pressed = [store.runKey('Mod+N'), store.runKey('X', 'x'), store.runKey('Shift+B', 'B'), store.runKey('Enter')]; // all queued before the entry row opens
     await Promise.all(pressed);
     expect(store.state.entry).not.toBeNull();
-    expect(typed).toEqual(['x', 'B']); // Enter typed early is dropped
+    expect(typed).toEqual(['x', 'B', '[Enter]']); // B-95, D101: an Enter behind characters typed for the field acts there
     expect((await readTask(core, ids[0]!)).status).toBe('open'); // X, the completion key, went into the field instead
     await store.runKey('Escape');
     await store.runKey('X', 'x');
-    expect(typed).toEqual(['x', 'B']);
+    expect(typed).toEqual(['x', 'B', '[Enter]']); // on the list again: a shortcut
     expect((await readTask(core, ids[0]!)).status).toBe('done');
+  });
+
+  it('[CMD-28] B-95, D101: Enter or ⌫ typed before a field opens, with no character for it before them, stays dropped; behind one, ⌫ acts there too; Tab never', async () => {
+    const typed: string[] = [];
+    const { store } = await inboxSelected(['Plan trip'], { typeAhead: async (what) => void typed.push('text' in what ? what.text : `[${what.press}]`) });
+    await Promise.all([store.runKey('Mod+N'), store.runKey('Enter'), store.runKey('Backspace'), store.runKey('a', 'a'), store.runKey('Backspace'), store.runKey('Tab'), store.runKey('b', 'b')]);
+    expect(typed).toEqual(['a', '[Backspace]', 'b']);
+    expect(store.typingAhead()).toBe(false); // nothing waits once they have run
   });
 
   it('[CMD-28] a key isn’t a shortcut while a text field has the focus, or while the row editor is open', async () => {

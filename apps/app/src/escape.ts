@@ -24,22 +24,33 @@ export interface KeyTurnState extends EscState {
   quick: unknown;
 }
 
-/** [CMD-28] What a queued key does at its turn: runs as a shortcut; goes into the field opened since it was pressed (a character, B-58); or nothing. */
-export type KeyTurn = 'run' | 'drop' | { type: string };
+/** The keys that, behind characters typed for a field, act in that field at their turn (B-95, D101). */
+const FIELD_KEYS_AHEAD = ['Enter', 'Backspace'] as const;
+export type FieldKeyAhead = (typeof FIELD_KEYS_AHEAD)[number];
+const isFieldKeyAhead = (keys: string): keys is FieldKeyAhead => (FIELD_KEYS_AHEAD as readonly string[]).includes(keys);
+
+/**
+ * [CMD-28] What a queued key does at its turn: runs as a shortcut; goes into the field opened since it was pressed (a
+ * character, B-58), or acts in it (Enter or ⌫ behind characters typed for it, B-95); or nothing.
+ */
+export type KeyTurn = 'run' | 'drop' | { type: string } | { press: FieldKeyAhead };
 
 /**
  * [CMD-28] What a key does at its turn. When an overlay that takes typed keys is open (a question, a picker, the row
  * editor, the entry row), it was typed for that: an Esc closes the innermost thing; a character (`text`) goes into
- * it when it is a field, not a question (B-58, D63); anything else is dropped. Likewise for the quick filter's field
+ * it when it is a field, not a question (B-58, D63); behind characters typed for it (`afterTyped`), Enter and ⌫ act in
+ * that field (B-95, D101); anything else is dropped. Likewise for the quick filter's field
  * when the filter was opened or refocused after the key was pressed (`quickAtPress` and `quickNow`: the count of those
  * requests then and now, which never restarts), Esc aside. The filter stays open while the list is used, so a key
  * pressed after its field took the focus and left it runs as usual.
  */
-export function keyTurn(s: KeyTurnState, closeScreen: () => void, key: { keys: string; text?: string; quickAtPress: number; quickNow: number }): KeyTurn {
+export function keyTurn(s: KeyTurnState, closeScreen: () => void, key: { keys: string; text?: string; afterTyped?: boolean; quickAtPress: number; quickNow: number }): KeyTurn {
   const typedFor = typingOverlay(s);
   if (typedFor) {
     if (key.keys === ESCAPE) closeInnermost(s, closeScreen);
-    return key.keys !== ESCAPE && key.text !== undefined && typedFor.field ? { type: key.text } : 'drop';
+    if (key.keys === ESCAPE || !typedFor.field) return 'drop';
+    if (key.text !== undefined) return { type: key.text };
+    return key.afterTyped && isFieldKeyAhead(key.keys) ? { press: key.keys } : 'drop';
   }
   if (!s.quick || key.quickNow === key.quickAtPress || key.keys === ESCAPE) return 'run';
   return key.text === undefined ? 'drop' : { type: key.text };

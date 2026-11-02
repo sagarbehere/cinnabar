@@ -2,7 +2,7 @@
 import { expect, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { holdQueue, queueIdle, releaseQueue } from './support/queue';
-import { row, taskPane } from './support/rows';
+import { activeTitle, row, taskPane } from './support/rows';
 import { busyNotice, screenTitle, toast } from './support/landmarks';
 import { entryRow } from './support/entry';
 import { BUSY_TEXT } from '../../packages/core/src/busy';
@@ -183,6 +183,29 @@ test('[CMD-28] [CMD-47] N and a title typed while the queue is busy: every lette
   await queueIdle(page);
   await expect(row(page, 'Send invoice')).toBeVisible(); // nothing was completed or moved
   await page.keyboard.press('Escape');
+});
+
+// [CMD-28] B-95 (D101): the row editor opens and takes the focus while letters typed before it still wait their turn.
+test('[CMD-28] [CMD-47] Enter, a new title and Enter typed at once: the editor saves the title as typed, in order, and no letter runs on the list', async ({ keyboardOnly: page }) => {
+  await row(page, 'Send invoice').waitFor();
+  await page.keyboard.press('ArrowDown'); // a task selected, the Enter's
+  await queueIdle(page);
+  const before = (await activeTitle(page)) ?? '';
+  expect(before).not.toBe('');
+  await holdQueue(page);
+  await page.keyboard.press('Enter'); // the row editor, at its turn
+  const afterEnter = holdQueue(page); // a second hold, behind the Enter's job: in effect once the editor has opened
+  await page.keyboard.type('Ren'); // behind it: e would flag the task, n start a new one
+  await releaseQueue(page); // the first hold: the editor opens and takes the focus
+  await afterEnter;
+  await expect(page.getByRole('tree').getByRole('combobox', { name: 'Title' })).toBeFocused();
+  await page.keyboard.type('amed here'); // in the field now, while R, e, n still wait
+  await page.keyboard.press('Enter');
+  await releaseQueue(page);
+  await queueIdle(page);
+  await expect(row(page, 'Renamed here')).toBeVisible();
+  await expect(entryRow(page)).toBeHidden(); // no N ran
+  await expect(row(page, before)).toBeHidden(); // renamed, not a second task
 });
 
 test('[CMD-28] [CMD-47] ⌘K and a command’s name typed while the queue is busy: the palette opens with every letter', async ({ keyboardOnly: page }) => {

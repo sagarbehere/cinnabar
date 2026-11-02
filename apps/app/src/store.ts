@@ -32,7 +32,7 @@ import { createEditor } from './state/editor';
 import { createScreens } from './state/screens';
 import { createQuickFilter } from './state/quick-filter';
 import { createPanes } from './state/panes';
-import { createCommands } from './state/commands';
+import { createCommands, type CommandDeps } from './state/commands';
 import { createChrome, sidebarJumps } from './state/chrome';
 import { createRowEditor } from './state/row-editor';
 import type { DataKeeping } from './keep-data';
@@ -80,7 +80,7 @@ export interface AppOptions {
   /** [UI-87] ADR 172 decision 3: the browser's history (`history.ts`), whose entries let iOS's edge swipe and the browser's back reach Back; injected, as the store reads no `window`. */
   history: HistoryHost;
   /** [CMD-28] B-58 (D63): types a character into the field a key before it opened, once it has the focus (`type-ahead.ts`); injected, as the store reads no `document`. */
-  typeAhead: (text: string) => Promise<void>;
+  typeAhead: CommandDeps['typeAhead'];
   /**
    * Waits a test shortens (`devTimings`): how long a task that stops matching stays in place ([UI-17];
    * else LINGER_MS), how long a click waits for a second ([UI-55], [UI-69]; else DOUBLE_CLICK_MS) and how long a lost
@@ -151,7 +151,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- commands; what they reach above them is connected below (ADR 159 decision 2)
 
-  const { now, on, context, run, runKey, runNow, runNowCreated, runThen, runThenNow, idle, answerAsk, connect, viewCommands, commandsOn } = createCommands({
+  const { now, on, context, run, runKey, typingAhead, runNow, runNowCreated, runThen, runThenNow, idle, answerAsk, connect, viewCommands, commandsOn } = createCommands({
     state, core, registry, undo, schema, view, listRows, enqueue, changes, toasts, problemOf, download: o.download, textFocused: o.textFocused, typeAhead: o.typeAhead, paneShown, closeScreen,
     lingering: { lingers, matchedInView, lingerIfLeft, lingerIfElsewhere }, openView, selectNow, stopSelecting, loadRows, setExpanded,
   });
@@ -250,7 +250,7 @@ export async function createAppStore(o: AppOptions) {
   const typing = await startUp(o, { core, state, post, enqueueOrThrow, changes, keeping, showList, countViews, refresh, updates, typing: { openView, reopenEntry, selectNow, startRename: rowEditor.startRename, loadRows, shown: (id) => taskShown(listRows.value, id) } });
 
   return {
-    state: readonly(state), core, schema: computed(() => schema.value), listRows, listPending, rowData, sidebar, header, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, shownScreen(state, paneShown), keys, () => context(now())), shown: computed(() => shownScreen(state, paneShown)), idle, rowsInView, select, openRow,
+    state: readonly(state), core, schema: computed(() => schema.value), listRows, listPending, rowData, sidebar, header, run, on, runKey, typingAhead, takesKey: (keys: string) => takesKeyOn(registry, shownScreen(state, paneShown), keys, () => context(now())), shown: computed(() => shownScreen(state, paneShown)), idle, rowsInView, select, openRow,
     pickerProps, contextMenu, onRowContext, viewMenu, runViewMenu, taskScreenMenu, viewScreenMenu, selectionBar, runSelectionBar, menuShown, onViewContext, weekStart: weekStartNow, quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
     showProblem, cursorShown: (on: boolean) => void (state.showCursor = on), endRename: rowEditor.endRename, closePicker: () => void (state.picker = null), editorSession, editOwn: rowEditor.editOwn, answerAsk, viewNotice, openFromSidebar, editorLeave, saveView, trashRows, trashCommands, trashActions,

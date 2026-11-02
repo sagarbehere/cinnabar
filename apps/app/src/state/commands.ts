@@ -10,7 +10,7 @@ import { taskOfKey, type createToasts } from '@cinnabar/ui/logic';
 import { StorageWriteError } from '@cinnabar/storage/adapter';
 import type { ComputedRef, ShallowRef } from 'vue';
 import type { ChangeTracker } from '../changes';
-import { keyTurn } from '../escape';
+import { keyTurn, type FieldKeyAhead } from '../escape';
 import { shownScreen } from './phone-stack';
 import { commandJob, type CommandJob, type Created, type JobRun, type RunHow, type RunRest, type Runner } from '../runner';
 import { listFirst, screenTakes } from '../screen-keys';
@@ -45,8 +45,8 @@ export interface CommandDeps {
   download: ((name: string, text: string) => void) | undefined;
   /** [CMD-28] Whether a text field has the focus. */
   textFocused: () => boolean;
-  /** [CMD-28] B-58: types a character into the field a key before it opened, once it has the focus (`type-ahead.ts`). */
-  typeAhead: (text: string) => Promise<void>;
+  /** [CMD-28] B-58: types a character, or acts by a key (B-95), in the field a key before it opened, once it has the focus (`type-ahead.ts`). */
+  typeAhead: (what: { text: string } | { press: FieldKeyAhead }) => Promise<void>;
   /** [CMD-50] Whether the side pane shows something. */
   paneShown: () => boolean;
   /** [CMD-51] Closes the screen in the list's place. */
@@ -233,6 +233,10 @@ export function createCommands(d: CommandDeps) {
   const run = <K extends CommandId>(id: K, ...[args, target = now()]: RunRest<K>): Promise<void> =>
     d.enqueue(() => runNow(id, { ...(args === undefined ? {} : { args }), target } as RunHow<K>), id); // `args` is typed by `RunRest`, which TypeScript can't relate to `RunHow`
 
+  let typedWaiting = 0; // characters typed ahead for a field, still waiting their turn
+  /** [CMD-28] B-95: whether characters typed ahead for a field wait their turn; a key pressed in that field meanwhile waits behind them. */
+  const typingAhead = (): boolean => typedWaiting > 0;
+
   /**
    * Queues a key press. It is resolved to a command when its turn comes, against the state the
    * earlier keys left behind (a queued ↓ changes what Enter means). `text`: the character it types, which goes
@@ -240,10 +244,13 @@ export function createCommands(d: CommandDeps) {
    */
   function runKey(keys: string, text?: string): Promise<void> {
     const quickAtPress = above().quickFocus(); // the quick filter's field as this key was pressed
+    const afterTyped = typedWaiting > 0; // B-95: behind characters typed ahead for a field
+    if (text !== undefined) typedWaiting++;
     return d.enqueue(() => {
-      const turn = keyTurn(state, d.closeScreen, { keys, quickAtPress, quickNow: above().quickFocus(), ...(text === undefined ? {} : { text }) });
+      if (text !== undefined) typedWaiting--;
+      const turn = keyTurn(state, d.closeScreen, { keys, quickAtPress, quickNow: above().quickFocus(), afterTyped, ...(text === undefined ? {} : { text }) });
       if (turn === 'drop') return undefined;
-      if (turn !== 'run') return d.typeAhead(turn.type); // [CMD-28] typed for a field that opened first
+      if (turn !== 'run') return d.typeAhead('type' in turn ? { text: turn.type } : turn); // [CMD-28] typed for a field that opened first
       const target = now(); // ADR 055: a key acts on what the keys and clicks before it left
       const command = d.registry.commandForKeys(keys, context(target), screenTakes(shownScreen(state, d.paneShown), keys)); // [CMD-51] [UI-83]
       return command ? runNow(command.id, { target, by: 'key' }) : undefined;
@@ -279,5 +286,5 @@ export function createCommands(d: CommandDeps) {
   const commandsOn = (t: Target) => d.registry.available(context(t)).map((c) => c.id);
   /** [UI-57] [VIEW-17] The view commands available for the open view, nothing selected: the sidebar's menu (on the desktop) and the view's notice offer these. */
   const viewCommands = () => commandsOn({ ...now(), selection: [] });
-  return { now, on, context, run, runKey, runNow, runNowCreated, runThen, runThenNow, idle, answerAsk, connect, viewCommands, commandsOn };
+  return { now, on, context, run, runKey, typingAhead, runNow, runNowCreated, runThen, runThenNow, idle, answerAsk, connect, viewCommands, commandsOn };
 }
