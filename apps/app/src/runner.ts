@@ -35,9 +35,10 @@ export type AroundJob = <T>(name: string, job: () => Promise<T>) => Promise<T>;
 
 /**
  * ADR 053, ADR 177: one job at a time. A job is never released, however long it takes: the next starts only once
- * it has settled, and its slowness is `busy`'s to show, never a fault.
+ * it has settled, and its slowness is `busy`'s to show, never a fault. `after` runs at the end of every job, in its
+ * turn (R-319: what follows from the state any job left, such as the selection's summary), its failure the job's.
  */
-export function createRunner(o: { report: (error: unknown, job: string) => void; busy: BusyClock; around?: AroundJob }): Runner {
+export function createRunner(o: { report: (error: unknown, job: string) => void; busy: BusyClock; around?: AroundJob; after?: () => Promise<void> | void }): Runner {
   let tail: Promise<unknown> = Promise.resolve();
   /** `job` in the queue's order, timed from its turn; a failure is `failed`'s, inside the job's turn. */
   function inTurn<T, F>(job: () => T | Promise<T>, name: string, failed: (error: unknown) => F): Promise<T | F> {
@@ -49,7 +50,12 @@ export function createRunner(o: { report: (error: unknown, job: string) => void;
       };
       const timers = [setTimeout(() => show('working'), o.busy.afterMs), setTimeout(() => show('long'), o.busy.longMs)];
       try {
-        return await (o.around ? o.around(name, async () => job()) : job());
+        const whole = async () => {
+          const result = await job();
+          await o.after?.();
+          return result;
+        };
+        return await (o.around ? o.around(name, whole) : whole());
       } catch (error) {
         return failed(error);
       } finally {

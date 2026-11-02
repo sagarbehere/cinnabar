@@ -1,14 +1,18 @@
 // The task list's selection and the open view (ADR 112): which rows are selected, the cursor and
 // the anchor a ⇧ extends from ([UI-74]), and opening a view, which starts it with nothing selected.
-import { LAST_VIEW, reopensAll, writeLocal, type DecodedTask } from '@cinnabar/core';
+import { LAST_VIEW, selectionSummary, writeLocal, type CoreContext, type Schema } from '@cinnabar/core';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { extendRange, moveCursor, taskOfKey } from '@cinnabar/ui/logic';
-import { computed, watch, type ComputedRef } from 'vue';
+import { computed, markRaw, watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { Runner } from '../runner';
 import type { AppState } from './app-state';
 
 export interface SelectionDeps {
   state: AppState;
+  core: CoreContext;
+  schema: ShallowRef<Schema | null>;
+  /** A step of the one refresh (`loading.ts`'s `OnRefresh`, which imports this module). */
+  onRefresh: (step: () => Promise<void>) => void;
   /** The row keys the list draws, in order ([FILT-14]: a parent can have one in several date groups). */
   navigable: ComputedRef<string[]>;
   post: Runner['post'];
@@ -138,12 +142,25 @@ export function createSelection(d: SelectionDeps) {
 
   /** The one task these ids are (the detail pane's), if they are one loaded task. */
   const oneTask = (ids: readonly string[]) => (ids.length === 1 ? state.rows.get(ids[0] as string) : undefined);
-  /** The loaded rows of these tasks (one or several). */
-  const rowsOf = (ids: readonly string[]): DecodedTask[] => ids.flatMap((id) => { const r = state.rows.get(id); return r ? [r] : []; });
   const detailTask = computed(() => oneTask(state.selection));
-  const selectedRows = computed(() => rowsOf(state.selection));
-  /** [CMD-26] Whether Complete / reopen would reopen what is selected (every selected task done): the pane's and the bar's label. */
-  const allSelectedDone = computed(() => selectedRows.value.length > 0 && reopensAll(selectedRows.value));
 
-  return { keyFor, selectNow, openTaskNow, select, openRow, onRowContext, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, rowsOf, detailTask, selectedRows, allSelectedDone };
+  /**
+   * R-319: the selection summed up from storage, every task of it (`selectionSummary`); the tasks gone since leave the
+   * selection. Kept for the selection it was read for (`of`); raw, so ten thousand ids aren't made reactive.
+   */
+  async function summarize() {
+    const s = d.schema.value;
+    if (!s) return;
+    const asked = state.selection;
+    const summary = await selectionSummary(d.core, s, asked);
+    if (summary.ids.length !== asked.length) state.selection = [...summary.ids];
+    state.summary = markRaw({ ...summary, of: state.selection });
+  }
+  /** R-319: at the end of every job (the runner's `after`), the selection read again if that job changed it, by whatever wrote it. */
+  const settleSummary = () => (state.summary?.of === state.selection ? undefined : summarize());
+  d.onRefresh(summarize); // and at every refresh, since the tasks may have changed
+  /** [CMD-26] Whether Complete / reopen would reopen what is selected (none open): the pane's and the bar's label. */
+  const allSelectedDone = computed(() => state.selection.length > 0 && (state.summary?.allDone ?? false));
+
+  return { settleSummary, keyFor, selectNow, openTaskNow, select, openRow, onRowContext, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, detailTask, allSelectedDone };
 }

@@ -1,9 +1,9 @@
 // The pickers (ADR 112): what each one lists, loaded when it opens and by the refresh while it is
 // open (R-11), and what a pick runs: the command its kind names, on the target it was opened for (ADR 055, ADR 064).
-import { DATE_FIELD_COMMANDS, DURATION_EXAMPLE, findProperty, moveToTargets, paletteTasks, parseDateInput, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema, type DecodedTask } from '@cinnabar/core';
+import { DATE_FIELD_COMMANDS, DURATION_EXAMPLE, findProperty, moveToTargets, paletteTasks, parseDateInput, selectionSummary, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema, type DecodedTask, type SelectionSummary } from '@cinnabar/core';
 import { builtinName, isDateField, startOfNextWeek, typeLabel, type DateField, type PropId } from '@cinnabar/filter';
 import { formatDayDate, tagPickerItems, THEME_CHOICES, typedValueItems, type PickerItem, type PickValue, type ThemePreference } from '@cinnabar/ui/logic';
-import type { ComputedRef, ShallowRef } from 'vue';
+import { markRaw, type ComputedRef, type ShallowRef } from 'vue';
 import type { QueueRun, JobRun, JobRunCreated, Runner } from '../runner';
 import { listFirst, type LeaveTo } from '../screen-keys';
 import type { Target } from '../target';
@@ -44,7 +44,6 @@ export interface PickerDeps {
   /** [CMD-34] [CMD-35] The tag list. */
   loadTags: () => Promise<void>;
   oneTask: (ids: readonly string[]) => DecodedTask | undefined;
-  rowsOf: (ids: readonly string[]) => DecodedTask[];
   enqueue: Runner['enqueue'];
   run: QueueRun;
   runNow: JobRun;
@@ -58,14 +57,6 @@ export interface PickerDeps {
 }
 
 type OpenPicker = NonNullable<AppState['picker']>;
-
-/** [CMD-25] Items every one of these tasks has (tags, multi-select options): shown checked. */
-const sharedValues = (rows: DecodedTask[], valuesOf: (r: DecodedTask) => readonly string[]) => {
-  const [first, ...rest] = rows;
-  return new Set(first ? valuesOf(first).filter((v) => rest.every((r) => valuesOf(r).includes(v))) : []);
-};
-/** A select's or multi-select's chosen options on one task. */
-const optionsOf = (r: DecodedTask, key: string) => { const v = r[key]; return Array.isArray(v) ? (v as string[]) : v ? [String(v)] : []; };
 
 /** [UI-47] A date picker's items, typed dates and calendar. */
 function datePicker(d: PickerDeps, title: string, value: unknown) {
@@ -126,11 +117,14 @@ function movePicker(d: PickerDeps) {
   };
 }
 
+/** [CMD-25] [CMD-34] What every task the open picker acts on has; nothing while it loads. */
+const everyOf = (d: PickerDeps): SelectionSummary['every'] => d.state.pickerEvery ?? { tags: new Set(), options: {} };
+
 /** A property's values for the tasks the picker was opened for. */
 function propertyValuePicker(d: PickerDeps, prop: PropertyDef, ids: readonly string[]) {
   if (prop.type === 'select' || prop.type === 'multi_select') {
     // [CMD-25] Checked only when every selected task has it.
-    const selected = sharedValues(d.rowsOf(ids), (r) => optionsOf(r, prop.key));
+    const selected = everyOf(d).options[prop.key] ?? new Set<string>();
     return {
       title: prop.name, placeholder: prop.name, multi: prop.type === 'multi_select',
       items: [...prop.options.map((x) => ({ pick: { kind: 'option' as const, id: x.id }, label: x.label, checked: selected.has(x.id) })), { pick: { kind: 'clear' }, label: 'Clear' }] satisfies PickerItem<PickOf['property-value']>[],
@@ -157,7 +151,7 @@ function pickerProps(d: PickerDeps) {
     case 'pin-group': return pinGroupPicker(d);
     case 'palette': return palettePicker(d, p);
     case 'tags': { // [CMD-34] Existing tags first, best match first; several words at once.
-      const current = sharedValues(d.rowsOf(ids), (r) => r.tags);
+      const current = everyOf(d).tags;
       return { title: 'Tags', placeholder: 'Add or remove tags: work, home…', multi: true, items: [], search: (q: string) => tagPickerItems(q, d.tagNames.value, current) };
     }
     case 'show-tag': // [CMD-35]
@@ -257,6 +251,12 @@ export function createPickers(d: PickerDeps) {
   async function loadPickerLists(kind: PickerKind, target: Target) {
     if (kind === 'palette') state.pickerTasks = await paletteTasks(d.core);
     else if (kind === 'move') ({ tasks: state.pickerTasks, views: state.pickerViews } = await moveToTargets(d.context(target)));
+    else if (kind === 'tags' || kind === 'property-value') await loadEvery(target);
+  }
+  /** [CMD-25] [CMD-34] R-319: what every task it acts on has, read from storage, not from the rows the list has loaded. */
+  async function loadEvery(target: Target) {
+    const s = d.schema.value;
+    if (s) state.pickerEvery = markRaw((await selectionSummary(d.core, s, target.selection)).every);
   }
 
   /**
@@ -268,6 +268,7 @@ export function createPickers(d: PickerDeps) {
   async function openPicker(kind: PickerKind, target: Target, how: { property?: PropId } = {}) {
     state.pickerTasks = [];
     state.pickerViews = [];
+    state.pickerEvery = null;
     state.pickerLoading = true;
     state.picker = { kind, target, ...(how.property ? { property: how.property } : {}) };
     try {

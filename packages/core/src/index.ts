@@ -48,7 +48,7 @@ export {
 export { type ShortcutGroup, shortcutSheet } from './commands/shortcut-sheet';
 export { THEME } from './commands/theme';
 export { TEXT_SIZE, TEXT_SIZES } from './commands/text-size';
-export { completeSubtasksQuestion, completeTasksTitle, completeVerb, deleteTasksTitle, reopensAll, selectedTasksText, type SubtasksQuestion } from './commands/task-words';
+export { completeSubtasksQuestion, completeTasksTitle, completeVerb, deleteTasksTitle, selectedTasksText, type SubtasksQuestion } from './commands/task-words';
 export { deleteTagTitle, tagUsageText } from './commands/tags';
 export { trashCountText, trashSubtasksText } from './commands/trash';
 export { discardChangesQuestion, needsRepairText } from './commands/view-words';
@@ -81,6 +81,7 @@ export { NO_TITLE_TEXT, parseQuickEntry, type QuickEntry, type QuickField, quick
 export { type CompletionItem, completionItems } from './completion';
 export { previewRowEdit, type RowEdit } from './row-edit';
 export { followParentText, holdsOwn, inheritedFrom, inheritedLists, ownValues, parentFlags, type OwnValues } from './own-values';
+export { selectionSummary, type SelectionSummary } from './selection-summary';
 export { dueState, isOverdue } from './overdue';
 export {
   CREATING_HELP_EDITING,

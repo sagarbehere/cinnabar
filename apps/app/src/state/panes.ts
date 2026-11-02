@@ -1,6 +1,6 @@
 // The side pane (ADR 112): what it shows for one task ([UI-05], [UI-44]) or several ([UI-51]), whether it
 // shows anything ([CMD-50]), opening and closing it, and Filter syntax in its place ([UI-60]).
-import { canonicalJson, followParentText, formatValue, inheritedFrom, localIsoDate, namesUnknownOption, ownValues, parentFlags, propertyForP, taskFooterText, type Clock, type Schema, type DecodedTask } from '@cinnabar/core';
+import { followParentText, formatValue, inheritedFrom, localIsoDate, namesUnknownOption, ownValues, parentFlags, propertyForP, taskFooterText, type Clock, type Schema, type DecodedTask } from '@cinnabar/core';
 import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField } from '@cinnabar/filter';
 import { formatAgo, formatShortDate } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
@@ -12,41 +12,28 @@ export interface PaneDeps {
   clock: Clock;
   /** The one selected task, loaded (the selection's). */
   detailTask: ComputedRef<DecodedTask | undefined>;
-  /** The loaded rows of the selected tasks. */
-  selectedRows: ComputedRef<DecodedTask[]>;
   /** [CMD-26] Whether Complete / reopen would reopen them (`selection.ts`). */
   allSelectedDone: ComputedRef<boolean>;
 }
 
-/** [UI-51] The pane for several selected tasks: shared values, "Mixed" where they differ. */
+/** [UI-51] The pane for several selected tasks: shared values, "Mixed" where they differ, from the selection's summary (R-319). */
 function bulkPane(d: PaneDeps) {
   const { state } = d;
   return computed(() => {
-    const rows = d.selectedRows.value;
+    const sum = state.summary;
     const s = d.schema.value;
-    if (state.selection.length < 2 || !s) return null;
-    const same = <T>(valueOf: (r: DecodedTask) => T) => {
-      const values = rows.map((r) => canonicalJson(valueOf(r) ?? null)); // the same by value, whatever the key order (R-128)
-      return { mixed: new Set(values).size > 1, value: rows[0] ? valueOf(rows[0]) : null };
-    };
-    const date = (field: DateField) => {
-      const { mixed, value } = same((r) => r[field]);
-      return { field, mixed, value };
-    };
-    const tags = same((r) => r.tags); // in order already (`tasks_v`, ORDER BY tag)
+    if (state.selection.length < 2 || !s || !sum) return null;
+    const tags = sum.tags.value;
     return {
       count: state.selection.length,
       ids: [...state.selection],
       allDone: d.allSelectedDone.value,
-      dates: DATE_FIELDS.map(date),
+      dates: DATE_FIELDS.map((field) => ({ field, ...sum.dates[field] })),
       // [UI-51] ADR 151: each flag's own setting, shared or Mixed; following the parent names no value (each has its own).
-      flags: FLAG_FIELDS.map((field) => {
-        const { mixed, value } = same((r) => ownValues(r, s)[field] ?? null);
-        return { field, mixed, own: typeof value === 'boolean' ? value : null, follow: followParentText(null) };
-      }),
-      tags: { mixed: tags.mixed, text: (tags.value as string[] | null)?.length ? (tags.value as string[]).map((t) => `#${t}`).join(' ') : null },
+      flags: FLAG_FIELDS.map((field) => ({ field, mixed: sum.flags[field].mixed, own: sum.flags[field].value, follow: followParentText(null) })),
+      tags: { mixed: sum.tags.mixed, text: tags?.length ? tags.map((t) => `#${t}`).join(' ') : null },
       properties: s.properties.map((p) => {
-        const { mixed, value } = same((r) => r[p.key]);
+        const { mixed, value } = sum.properties[p.key] ?? { mixed: false, value: null };
         return { id: p.id, name: p.name, type: p.type, value, display: formatValue(p, value, 'chip'), unknown: namesUnknownOption(p, value), setWithP: p === propertyForP(s), mixed };
       }),
     };

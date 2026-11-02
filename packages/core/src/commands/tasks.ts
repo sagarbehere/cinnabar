@@ -15,7 +15,8 @@ import type { RowSave } from './args';
 import { updateSelection } from './selection-update';
 import type { CommandContext, RunContext } from './registry';
 import { hasSelection, named, notEditing, ui, viewCommand, type Add } from './kit';
-import { completeSubtasksQuestion, reopensAll } from './task-words';
+import { completeSubtasksQuestion } from './task-words';
+import { selectionSummary } from '../selection-summary';
 import { undoable } from './undoable';
 
 
@@ -158,23 +159,28 @@ export function addCompleteAndMoveCommands(add: Add): void {
     when: hasSelection,
     run: async (ctx, args) => {
       const schema = await ctx.schema();
-      const tasks = (await Promise.all(ctx.selection.map((id) => getTask(ctx.core, schema, id)))).filter((t) => t !== undefined);
-      const titleOf = (id: string) => tasks.find((t) => t.id === id)?.title ?? ''; // decoded: one reading (R-219)
+      // R-319, B-85: the selection read once, every task of it, not one read per task
+      const { ids, allDone } = await selectionSummary(ctx.core, schema, ctx.selection);
+      const titleOf = async (id: string) => (await getTask(ctx.core, schema, id))?.title ?? ''; // decoded: one reading (R-219)
       // [CMD-26] Complete the open ones if there are any (core leaves the done ones alone); reopen only when all are done.
-      if (reopensAll(tasks)) {
-        const [only] = tasks;
-        const label = tasks.length === 1 && only ? named('Reopened', only.title) : `Reopened ${plural(tasks.length, 'task', 'tasks')}`;
-        return undoable(ctx, label, (tx) => reopenTasks(tx, ctx.core, { ids: tasks.map((t) => t.id) }));
+      if (allDone) {
+        const [only] = ids;
+        const label = ids.length === 1 && only !== undefined ? named('Reopened', await titleOf(only)) : `Reopened ${plural(ids.length, 'task', 'tasks')}`;
+        return undoable(ctx, label, (tx) => reopenTasks(tx, ctx.core, { ids }));
       }
       let done = { completed: [], subtasks: [] } as Completed; // set inside the transaction
+      let onlyTitle = ''; // the one task completed, when it is one
       // [CMD-33] The toast names what happened: the task (and the open subtasks completed with it), or how many.
       const label = () => {
         if (!('completed' in done)) return '';
-        const [only] = done.completed;
-        if (done.completed.length !== 1 || only === undefined) return `Completed ${plural(done.completed.length, 'task', 'tasks')}`;
-        return `${named('Completed', titleOf(only))}${done.subtasks.length ? ` and ${plural(done.subtasks.length, 'subtask', 'subtasks')}` : ''}`;
+        if (done.completed.length !== 1) return `Completed ${plural(done.completed.length, 'task', 'tasks')}`;
+        return `${named('Completed', onlyTitle)}${done.subtasks.length ? ` and ${plural(done.subtasks.length, 'subtask', 'subtasks')}` : ''}`;
       };
-      await undoable(ctx, label, async (tx) => void (done = await completeTasks(tx, ctx.core, schema, { ids: ctx.selection, subtasks: args?.subtasks })));
+      await undoable(ctx, label, async (tx) => {
+        done = await completeTasks(tx, ctx.core, schema, { ids: ctx.selection, subtasks: args?.subtasks });
+        const [only] = 'completed' in done && done.completed.length === 1 ? done.completed : [];
+        if (only !== undefined) onlyTitle = await titleOf(only);
+      });
       if ('needsChoice' in done) {
         // [TREE-11] Core needs the choice for open subtasks: the app asks (ADR 044), and the answer runs this again.
         return ui(ctx).askCompleteSubtasks(completeSubtasksQuestion(done.needsChoice));

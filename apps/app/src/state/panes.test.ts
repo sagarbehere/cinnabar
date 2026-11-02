@@ -1,5 +1,5 @@
 import { updatedByText } from '@cinnabar/core';
-import { fixedClock } from '@cinnabar/core/testing';
+import { fixedClock, writtenElsewhere } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
 import { bulkShown, createTestStore, detailShown, jumpTo, type TestStore } from './testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -142,14 +142,22 @@ describe('the side pane (ADR 112)', () => {
     expect(bulkShown(store)!.tags).toEqual({ mixed: false, text: '#call #travel' });
   });
 
-  it('[UI-51] several tasks with none of their rows loaded: no values, not done', async () => {
+  it('[UI-51] [CMD-26] R-319: Select all judges every task it selected, loaded or not; a task deleted elsewhere leaves it', async () => {
     const { store, core } = await createTestStore();
     await jumpTo(store, 'All tasks');
-    const ids = [await core.task({ title: 'Plan trip' }), await core.task({ title: 'Call mum', tags: ['call'] })];
+    const [a, b, c] = [await core.task({ title: 'Plan trip', tags: ['work'] }), await core.task({ title: 'Call mum', tags: ['work'] }), await core.task({ title: 'Pay rent' })];
     await store.idle();
-    await paneFor(store, ...ids);
-    const b = bulkShown(store)!;
-    expect([b.count, b.allDone, b.tags]).toEqual([2, false, { mixed: false, text: null }]);
+    await store.rowsInView([a, b]); // the list's first screen; Pay rent is out of view, never loaded
+    await store.run('selection.all');
+    await store.run('detail.open');
+    expect([bulkShown(store)!.count, bulkShown(store)!.tags]).toEqual([3, { mixed: true, text: '#work' }]); // the probe read 3, #work shared
+    await store.run('task.toggleComplete', undefined, store.on([a, b]));
+    await store.run('selection.all');
+    expect([bulkShown(store)!.allDone, store.selectionBar.value.find((i) => i.id === 'task.toggleComplete')?.label]).toEqual([false, 'Complete']); // Pay rent is open
+    await writtenElsewhere(core, 'task', c, { isDeleted: 1, deleted_at: '2026-09-27T10:00:00.000Z' }); // deleted on another device
+    await store.idle();
+    await store.run('detail.open'); // [UI-48] a selected row that left closed it
+    expect([store.state.selection.length, bulkShown(store)?.count, bulkShown(store)?.allDone]).toEqual([2, 2, true]);
   });
 
   it('[CMD-50] [UI-60] the pane opens for the selection, gives way to Filter syntax and back; Close side pane closes it alone', async () => {

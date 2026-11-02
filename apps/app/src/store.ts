@@ -120,14 +120,7 @@ export async function createAppStore(o: AppOptions) {
   const showRepairs = (r: MaintenanceReport) => { const text = repairToast(r); if (text) toasts.show(text); }; // [TREE-09] ADR 086: the repairing device says so
   // [UI-73] What a failed command or list load says (ADR 052); never silent.
   const { problemOf, showProblem } = problemReporter({ titleOf, log: logRaw, show: (text) => toasts.show(text) });
-  // ADR 053: everything that reads or changes list state runs in one serial queue, so a fast typist's
-  // keys apply in order (e.g. switching view, then moving the selection in the new view). A job that
-  // throws is toasted; a slow one holds the next and says so ([UI-92], ADR 177), never a fault.
-  const { enqueue, post, enqueueOrThrow } = createRunner({
-    busy: { afterMs: BUSY_AFTER_MS, longMs: BUSY_LONG_MS, show: (busy) => (state.busy = busy) }, ...(o.aroundJob ? { around: o.aroundJob } : {}), // ADR 186: dev builds' ceilings
-    // [UI-73] a write storage reports failed (Q72): the banner, not a toast
-    report: (error, job) => (error instanceof StorageWriteError ? o.onFault({ kind: 'runtime', detail: error }) : toasts.show(problemOf(error, job))),
-  });
+  const { enqueue, post, enqueueOrThrow, afterEveryJob } = storeQueue(o, state, (error, job) => toasts.show(problemOf(error, job)));
 
   // ---------------------------------------------------------------- the list, the Trash, the sidebar (`state/loading.ts`, `state/screens.ts`, `state/chrome.ts`)
 
@@ -146,12 +139,13 @@ export async function createAppStore(o: AppOptions) {
   const { lingerMs, lingerIfElsewhere, lingerIfLeft, stopAll: stopCountdowns, lingers, matchedInView, syncLingerTimers } = createLingering({
     state, core, schema, view, registry, shownFilter, loadOutline, sidebarViews, showToast: (m) => toasts.show(m), post, textFocused: o.textFocused, lingerMs: o.timings?.lingerMs, onRefresh,
   });
-  const { keyFor, selectNow, openTaskNow, select, openRow, onRowContext, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, rowsOf, detailTask, selectedRows, allSelectedDone } = createSelection({
-    state, navigable, post, localState: o.localState, loadOutline, stopCountdowns, painted: o.painted,
+  const { settleSummary, keyFor, selectNow, openTaskNow, select, openRow, onRowContext, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, detailTask, allSelectedDone } = createSelection({
+    state, core, schema, onRefresh, navigable, post, localState: o.localState, loadOutline, stopCountdowns, painted: o.painted,
   });
+  afterEveryJob(settleSummary); // R-319
   const { setExpanded, foldActions } = createFolding({ state, localState: o.localState, listRows, navigable }); // [CMD-55] (`state/folding.ts`)
   // [UI-51] [CMD-50] (`state/panes.ts`)
-  const { pane, paneShown, actions: paneActions } = createPanes({ state, schema, clock: o.clock, detailTask, selectedRows, allSelectedDone });
+  const { pane, paneShown, actions: paneActions } = createPanes({ state, schema, clock: o.clock, detailTask, allSelectedDone });
 
   // ---------------------------------------------------------------- commands; what they reach above them is connected below (ADR 159 decision 2)
 
@@ -187,7 +181,7 @@ export async function createAppStore(o: AppOptions) {
   // (`state/pickers.ts`)
   const { openPicker, openFor, pickerProps, onPick } = createPickers({
     state, core, schema, weekStart: weekStartNow, tagNames, registry, context, titleOf, keyOf, jumpKey, themePreference: () => o.theme.value,
-    loadTags, oneTask, rowsOf, enqueue, run, runNow, runNowCreated, leaveEditor, closeScreen, openView, loadRows, openTaskNow, onRefresh,
+    loadTags, oneTask, enqueue, run, runNow, runNowCreated, leaveEditor, closeScreen, openView, loadRows, openTaskNow, onRefresh,
   });
 
   // ---------------------------------------------------------------- dragging ([UI-18], [UI-19]): drag.ts; controls
@@ -301,6 +295,23 @@ function controlsFor(state: AppState, d: Pick<ControlOptions, 'run' | 'justShift
     trash: { select: d.trashSelect, target: (row) => onTrashRow(d.now(), row) },
     view: (id) => viewTarget(state.views, id), // [UI-58] ADR 104
   });
+}
+
+/**
+ * ADR 053: everything that reads or changes list state runs in one serial queue, so a fast typist's keys apply in order
+ * (e.g. switching view, then moving the selection in the new view). A job that throws is toasted (`toast`); a slow one
+ * holds the next and says so ([UI-92], ADR 177), never a fault. R-319: `afterEveryJob` connects what follows at the end
+ * of every job, once it exists (the selection's `settleSummary`).
+ */
+function storeQueue(o: Pick<AppOptions, 'aroundJob' | 'onFault'>, state: AppState, toast: (error: unknown, job: string) => void) {
+  let afterJob: () => Promise<void> | void = () => undefined;
+  const runner = createRunner({
+    after: () => afterJob(),
+    busy: { afterMs: BUSY_AFTER_MS, longMs: BUSY_LONG_MS, show: (busy) => (state.busy = busy) }, ...(o.aroundJob ? { around: o.aroundJob } : {}), // ADR 186: dev builds' ceilings
+    // [UI-73] a write storage reports failed (Q72): the banner, not a toast
+    report: (error, job) => (error instanceof StorageWriteError ? o.onFault({ kind: 'runtime', detail: error }) : toast(error, job)),
+  });
+  return { ...runner, afterEveryJob: (after: () => Promise<void> | void) => void (afterJob = after) };
 }
 
 /** ADR 159 decision 4: the start: its job first in the queue, then what follows this device and the day; its error is App.vue's to show ([UI-73]). */

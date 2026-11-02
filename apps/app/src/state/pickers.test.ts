@@ -1,7 +1,7 @@
 import { childTitles, propertyIdOf, readTask, writtenElsewhere } from '@cinnabar/core/testing';
 import type { PickerItem, PickValue } from '@cinnabar/ui/logic';
 import { describe, expect, it } from 'vitest';
-import { inboxWith, type TestStore } from './testing';
+import { createTestStore, inboxWith, jumpTo, type TestStore } from './testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 type Store = TestStore['store'];
@@ -96,6 +96,25 @@ describe('the pickers (ADR 112)', () => {
     await store.onPick({ kind: 'tag', tag: 'travel' });
     expect(store.state.picker).not.toBeNull();
     expect((await readTask(core, ids[1]!)).tags).toEqual([]);
+  });
+
+  it('[CMD-25] [CMD-34] R-319: after Select all, a tag or option is checked only when every task has it, loaded or not', async () => {
+    const { store, core } = await createTestStore();
+    await store.run('property.create', { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }] });
+    await jumpTo(store, 'All tasks');
+    const p1 = (await core.schema()).properties.find((p) => p.key === 'priority')!.options[0]!.id;
+    const ids = [await core.task({ title: 'Plan trip', tags: ['travel'], props: { priority: p1 } }), await core.task({ title: 'Book train', tags: ['travel'], props: { priority: p1 } })];
+    await core.task({ title: 'Pay rent' }); // untagged, no priority, never loaded
+    await store.idle();
+    await store.rowsInView(ids); // the two in view
+    await store.run('selection.all');
+    expect(store.state.selection.length).toBe(3);
+    await store.run('task.setTags');
+    const props = store.pickerProps()!;
+    expect('search' in props && props.search?.('trav').find((i) => i.label === '#travel')).toMatchObject({ checked: false });
+    store.closePicker();
+    await store.run('task.setPriority');
+    expect(store.pickerProps()!.items.find((i) => i.label === 'P1')).toMatchObject({ checked: false });
   });
 
   it('[CMD-07] [PROP-23] a value picked in P’s picker goes to the property the picker shows, even when P moves meanwhile (ADR 138)', async () => {

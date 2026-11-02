@@ -1,0 +1,76 @@
+// R-319: what a selection holds, read from storage for every selected task, not from the rows the list happens to
+// have loaded: the bulk pane's shared values and "Mixed" ([UI-51]), Complete / reopen's choice and label ([CMD-26]),
+// the tag and option pickers' checked items ([CMD-25], [CMD-34]).
+import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField } from '@cinnabar/filter';
+import { inChunks } from './chunks';
+import { reopensAll } from './commands/task-words';
+import type { CoreContext } from './context';
+import { canonicalJson } from './json';
+import { ownValues } from './own-values';
+import { decodeTaskRow, withTasksViewOf, type DecodedTask, type Schema } from './query';
+
+/** One field over the selection: `mixed` when the tasks differ (by value, whatever the key order: R-128), else the value they share. */
+interface Shared<T> {
+  mixed: boolean;
+  value: T | null;
+}
+
+export interface SelectionSummary {
+  /** The live tasks among those asked, in the order asked; a task gone (deleted, purged, never there) is left out. */
+  ids: readonly string[];
+  /** [CMD-26] None is open (Complete / reopen reopens them); false when there are none. */
+  allDone: boolean;
+  /** [UI-51] Each date as the task has it (inherited included). */
+  dates: Record<DateField, Shared<string>>;
+  /** [UI-51] ADR 151: each flag's own setting, true, false or not set. */
+  flags: Record<FlagField, Shared<boolean>>;
+  tags: Shared<readonly string[]>;
+  /** [UI-51] Each property's value, by its key. */
+  properties: Record<string, Shared<unknown>>;
+  /** [CMD-25] [CMD-34] The tags every one has, and each select's or multi-select's options every one has (by key). */
+  every: { tags: ReadonlySet<string>; options: Record<string, ReadonlySet<string>> };
+}
+
+/** A select's or multi-select's chosen options on one task. */
+const optionsOf = (value: unknown): readonly string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : typeof value === 'string' && value ? [value] : []);
+
+/** The live tasks among `ids`, decoded as every reader decodes them: one query per `IN_CHUNK`, no walk below them. */
+const decodedTasks = (ctx: CoreContext, schema: Schema, ids: readonly string[]): Promise<DecodedTask[]> =>
+  inChunks(ids, async (chunk, marks) => {
+    const view = withTasksViewOf(ctx, schema, chunk);
+    const rows = await ctx.storage.query({ sql: `${view.sql} SELECT * FROM tasks_v WHERE id IN (${marks})`, params: [...view.params, ...chunk] });
+    return rows.map((r) => decodeTaskRow(r, schema));
+  });
+
+/** One field over `tasks`. */
+function shared<T>(tasks: readonly DecodedTask[], valueOf: (t: DecodedTask) => T | null | undefined): Shared<T> {
+  const [first] = tasks;
+  const firstText = first ? canonicalJson(valueOf(first) ?? null) : '';
+  return { mixed: tasks.some((t) => canonicalJson(valueOf(t) ?? null) !== firstText), value: first ? (valueOf(first) ?? null) : null };
+}
+
+/** The values every one of `tasks` has. */
+function inEvery(tasks: readonly DecodedTask[], valuesOf: (t: DecodedTask) => readonly string[]): ReadonlySet<string> {
+  const [first, ...rest] = tasks;
+  return new Set(first ? valuesOf(first).filter((v) => rest.every((t) => valuesOf(t).includes(v))) : []);
+}
+
+/** R-319: the selection `ids` summed up from storage, every task of it, however many (B-85: one query per `IN_CHUNK`). */
+export async function selectionSummary(ctx: CoreContext, schema: Schema, ids: readonly string[]): Promise<SelectionSummary> {
+  const asked = [...new Set(ids)];
+  const byId = new Map((await decodedTasks(ctx, schema, asked)).map((t) => [t.id, t]));
+  const tasks = asked.flatMap((id) => { const t = byId.get(id); return t ? [t] : []; });
+  const choices = schema.properties.filter((p) => p.type === 'select' || p.type === 'multi_select');
+  return {
+    ids: tasks.map((t) => t.id),
+    allDone: tasks.length > 0 && reopensAll(tasks),
+    dates: Object.fromEntries(DATE_FIELDS.map((f) => [f, shared<string>(tasks, (t) => t[f])])) as Record<DateField, Shared<string>>,
+    flags: Object.fromEntries(FLAG_FIELDS.map((f) => [f, shared<boolean>(tasks, (t) => ownValues(t, schema)[f])])) as Record<FlagField, Shared<boolean>>,
+    tags: shared<readonly string[]>(tasks, (t) => t.tags),
+    properties: Object.fromEntries(schema.properties.map((p) => [p.key, shared<unknown>(tasks, (t) => t[p.key])])),
+    every: {
+      tags: inEvery(tasks, (t) => t.tags),
+      options: Object.fromEntries(choices.map((p) => [p.key, inEvery(tasks, (t) => optionsOf(t[p.key]))])),
+    },
+  };
+}

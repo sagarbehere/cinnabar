@@ -1,7 +1,7 @@
 // The app's shared state (ADR 112): one reactive object, made once by the store and passed to each state
 // module. Outside the store it is read-only (R-19): components change it through store actions and commands.
 import type { PropId } from '@cinnabar/filter';
-import type { BusyState, DecodedTask, CompleteAgain, EntryPlace, Folds, ViewFold, KeepState, UpdateState, OutlineItem, WorkingText, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
+import type { BusyState, DecodedTask, CompleteAgain, SelectionSummary, EntryPlace, Folds, ViewFold, KeepState, UpdateState, OutlineItem, WorkingText, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
 import type { DateField, Filter, Status } from '@cinnabar/filter';
 import type {
   HelpPageKey, ListDrop, PreviewRow, PropertyUsageInfo, RowOwn, RuleCheck, SettingsPhoneScreen, SettingsSection, SyncPage, AddDevicePage, ToastState, TypePreview, ViewEditorSession,
@@ -103,6 +103,8 @@ export function createAppState(o: AppStateStart) {
     quick: null as null | { text: string; applied: Filter | null; note: string | null; why: string | null; focus: number },
     rows: new Map<string, DecodedTask>(),
     selection: [] as string[],
+    /** R-319: the selection summed up from storage (`selection.ts`'s `summarize`), for the selection it was read for (`of`). */
+    summary: null as null | Raw<SelectionSummary & { of: readonly string[] }>,
     anchor: null as string | null,
     activeId: null as string | null,
     editingId: null as string | null,
@@ -119,6 +121,8 @@ export function createAppState(o: AppStateStart) {
      */
     picker: null as { kind: PickerKind; property?: PropId; target: Target } | null, // a property's values: by its id (ADR 125 decision 5)
     pickerTasks: [] as { id: string; title: string }[],
+    /** [CMD-25] [CMD-34] R-319: the tags and options every task the picker was opened for has (`selectionSummary`'s `every`), shown checked. */
+    pickerEvery: null as null | Raw<SelectionSummary['every']>,
     /** [UI-88] D87: the open picker's lists are still loading; a return pressed meanwhile waits for them (review F1 of 9ec6b09). */
     pickerLoading: false,
     pickerViews: [] as View[],

@@ -151,17 +151,17 @@ export function createLoading(d: LoadingDeps) {
   }
 
   /**
-   * Reloads the rows the list shows (they may have changed), the top-level context rows and the selected tasks; ADR 183:
-   * every other cached row is dropped, and loads again if it comes into view.
+   * Reloads the rows the list shows (they may have changed), the top-level context rows and the first selected task (the
+   * detail pane's, a drag's preview); ADR 183: every other cached row is dropped, and loads again if it comes into view.
+   * R-319: the selection as a whole is read by its summary (`selection.ts`), which also drops the tasks gone from it.
    */
   async function reloadRows() {
     const inOutline = new Set(state.outline.map((i) => i.id));
     const shown = rows.inView().filter((id) => inOutline.has(id));
     const headings = state.outline.filter((i) => i.depth === 0 && i.dimmed).map((i) => i.id);
-    const kept = new Set([...shown, ...headings, ...state.selection]);
+    const kept = new Set([...shown, ...headings, ...state.selection.slice(0, 1)]);
     for (const id of [...state.rows.keys()]) if (!kept.has(id)) state.rows.delete(id);
     await rows.loadRows([...kept], true);
-    state.selection = state.selection.filter((id) => state.rows.has(id));
   }
 
   /** ADR 159: what the modules above show of loaded data, each their own step, in the order they were built. */
