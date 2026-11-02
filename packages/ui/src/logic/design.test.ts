@@ -7,7 +7,7 @@ import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { contrastRatio, luminance } from '../testing';
 import { readThemes, token } from './tokens';
 import { VIEW_TONES } from './icons';
-import { readLocal, TEXT_SIZE, TEXT_SIZES, THEME } from '@cinnabar/core';
+import { groupBy, readLocal, TEXT_SIZE, TEXT_SIZES, THEME } from '@cinnabar/core';
 import { startTextSize } from './text-size';
 import { resolveTheme, startTheme, type ThemeHost } from './theme';
 import { isTestFile, readSources, REPO_ROOT } from '../../../../scripts/lib/paths';
@@ -151,11 +151,16 @@ describe('design tokens', () => {
     expect(css).toMatch(/@media \(orientation: portrait\) \{\s*\[data-hazed-top\] \{\s*--top-haze: 20px;[^}]*\}\s*\}/); // `markHazedTop`'s mark
   });
 
-  it('[UI-21] [UI-87] the editor’s narrow width is one, 720px, in each rule that narrows on it (D88, R-309)', () => {
-    // A container query can't read a CSS variable, so each rule writes the width; they must agree.
-    const widths = ['ViewEditor.vue', 'ViewLayout.vue'].flatMap((name) =>
-      [...readFileSync(new URL(`../components/${name}`, import.meta.url), 'utf8').matchAll(/@container editor-main \(width < (\d+)px\)/g)].map((m) => `${name}: ${m[1]}`));
-    expect(widths).toEqual(['ViewEditor.vue: 720', 'ViewLayout.vue: 720']);
+  it('[UI-21] [UI-87] each named container narrows at one width wherever it is queried; the editor’s is 720px (D88, R-309, R-352)', () => {
+    // A container query can't read a CSS variable, so each rule writes the width; every rule on one container must agree.
+    // Read from every component, not a list: DropRulesEditor's 560px on the editor slipped past a list of two files (R-352).
+    const queries = readSources(REPO_ROOT, ['packages/ui/src/components/**/*.vue']).flatMap((f) =>
+      [...f.content.matchAll(/@container ([a-z-]+) \(width < (\d+)px\)/g)].map((m) => ({ name: m[1]!, width: m[2]!, file: f.path })));
+    // One file may narrow a container in steps (the view editor's 1000px and 600px); several files narrowing one container must agree.
+    const byName = [...groupBy(queries, (q) => q.name)].map(([name, qs]) => ({ name, widths: new Set(qs.map((q) => q.width)), files: new Set(qs.map((q) => q.file)) }));
+    expect(byName.filter((n) => n.files.size > 1 && n.widths.size > 1).map((n) => `${n.name}: ${[...n.widths].join(', ')}`)).toEqual([]);
+    expect([...(byName.find((n) => n.name === 'editor-main')?.widths ?? [])]).toEqual(['720']);
+    expect(queries.filter((q) => q.name === 'editor-main').length, 'ViewEditor, ViewLayout and DropRulesEditor narrow on it').toBeGreaterThanOrEqual(3);
   });
 
   it('[UI-88] what is shown is one reading: the sheet, the iPad’s dialog and `.shown-area` read its two tokens, and only the token adds the two tops (R-303)', () => {

@@ -5,9 +5,9 @@ import { createProperty, renamePropertyKey } from './operations/properties';
 import { completeTasks, dropTasks, indentTasks, moveAmongSiblings, moveTasks, outdentTasks } from './operations/tasks';
 import { queryTasks } from './query';
 import { inTx } from './tx';
-import { addTagTx, completeTaskTx, completionQuestion, createTaskTx, reopenTaskTx, deleteTaskTx, moveTaskTx, openBelowAll, planListDrop, removeTagTx, setPropertyTx, setStatusesTx, setTagsTx, tagsOf, trashedBranch, updateTaskTx } from './tasks';
+import { addTagTx, completeTaskTx, completionQuestion, createTaskTx, reopenTaskTx, deleteTaskTx, moveTaskTx, openBelowAll, planListDrop, removeTagTx, setPropertyTx, setStatusesTx, setTagsTx, tagsOf, trashedBranch } from './tasks';
 import { taskPropId, taskTagId } from './ids';
-import { addMockProperties, childTitles, liveTasks, optionId, readTask, runOp, storedRows, testCore, writtenElsewhere } from './testing';
+import { addMockProperties, childTitles, liveTasks, optionId, readTask, runOp, storedRows, testCore, writtenElsewhere, updateTaskTx } from './testing';
 import { revert } from './undo-rows';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 

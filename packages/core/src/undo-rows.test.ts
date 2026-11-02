@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { UndoStack } from './commands/undo';
-import { completeTaskTx, updateTaskTx } from './tasks';
-import { createTestCore, readTask, storedRows, writtenElsewhere } from './testing';
+import { completeTaskTx } from './tasks';
+import { createTestCore, readTask, storedRows, writtenElsewhere, updateTaskTx } from './testing';
 import { Tx, inTx } from './tx';
 import { keptSummary, reapply, revert } from './undo-rows';
 

@@ -6,9 +6,11 @@ defineProps<{ title: string; grow?: boolean }>();
 </script>
 
 <template>
-  <div class="settings-box">
-    <div :class="{ grow }"><strong>{{ title }}</strong><slot /></div>
-    <div class="action"><slot name="action" /></div>
+  <div class="box-room">
+    <div class="settings-box">
+      <div :class="{ grow }"><strong>{{ title }}</strong><slot /></div>
+      <div class="action"><slot name="action" /></div>
+    </div>
   </div>
 </template>
 
@@ -40,16 +42,23 @@ defineProps<{ title: string; grow?: boolean }>();
   color: var(--mute);
 }
 
-/* B-97: on the phone the words beside the button kept a few to a line; the button goes under them, to the right */
-:root[data-arrangement='phone'] .settings-box {
-  flex-wrap: wrap;
+/* B-97, R-353: too narrow for the words beside the button (the phone: a few words to a line): the button goes under
+   them, to the right. 440px: a sentence's useful width and the widest button beside it. */
+.box-room {
+  container: settings-box / inline-size;
 }
 
-:root[data-arrangement='phone'] .settings-box > :first-child {
-  flex: 1 1 100%;
-}
+@container settings-box (width < 440px) {
+  .settings-box {
+    flex-wrap: wrap;
+  }
 
-:root[data-arrangement='phone'] .action {
-  margin-left: auto;
+  .settings-box > :first-child {
+    flex: 1 1 100%;
+  }
+
+  .action {
+    margin-left: auto;
+  }
 }
 </style>

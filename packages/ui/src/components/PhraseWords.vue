@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// [UI-23] [UI-80] A recovery phrase as its numbered words, four to a row (three on the phone): where sync is set up, and in Add a device.
+// [UI-23] [UI-80] A recovery phrase as its numbered words, four to a row (three where narrower, the phone's sheet): where sync is set up, and in Add a device.
 // The numbers stay out of a selection, so copying the words copies what Join reads (ADR 149).
 import { computed } from 'vue';
 
@@ -8,9 +8,11 @@ const words = computed(() => props.phrase.split(' '));
 </script>
 
 <template>
-  <ol class="phrase-words" aria-label="Recovery phrase">
-    <li v-for="(w, i) in words" :key="i"><span class="n">{{ i + 1 }}</span>{{ w }}</li>
-  </ol>
+  <div class="phrase-room">
+    <ol class="phrase-words" aria-label="Recovery phrase">
+      <li v-for="(w, i) in words" :key="i"><span class="n">{{ i + 1 }}</span>{{ w }}</li>
+    </ol>
+  </div>
 </template>
 
 <style scoped>
@@ -40,8 +42,15 @@ const words = computed(() => props.phrase.split(' '));
   text-align: right;
 }
 
-/* B-97: the phone's sheet is too narrow for four, a word and its number apart: three, in the same order */
-:root[data-arrangement='phone'] .phrase-words {
-  grid-template-columns: repeat(3, 1fr);
+/* B-97, R-353: too narrow for four, a word and its number apart (the phone's sheet): three, in the same order. 380px:
+   four of the longest word (8 letters) with their numbers; the desktop's dialog gives it 400. */
+.phrase-room {
+  container: phrase / inline-size;
+}
+
+@container phrase (width < 380px) {
+  .phrase-words {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
 </style>

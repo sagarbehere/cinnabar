@@ -34,6 +34,11 @@ export default {
     ...base.overrides,
     { files: ['**/*.vue'], customSyntax: 'postcss-html' },
     {
+      // ADR 172 decision 4, R-353: a component's layout follows its own width (a container query), never the app's arrangement
+      files: ['packages/ui/src/components/**/*.vue'],
+      rules: { 'selector-disallowed-list': [['/data-arrangement/'], { message: 'A component lays out by its own width (@container), not the arrangement (ADR 172 decision 4)' }] },
+    },
+    {
       files: ['packages/ui/tokens.css'],
       rules: { 'declaration-property-value-allowed-list': null, 'declaration-property-unit-allowed-list': null },
     },

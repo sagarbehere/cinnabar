@@ -128,11 +128,10 @@ export async function deleteOptionRows(tx: Tx, ctx: CoreContext, propertyId: Pro
 }
 
 /**
- * [DATA-40] The options a value in `type`'s form is written as, a row each (ADR 087); null when it isn't written as rows
- * (another type, or a value that didn't convert: undefined). `writeInForm`, a type change's read-ahead and
- * `setPropertyValueTx` all write by it (R-349).
+ * [DATA-40] The options a value in `type`'s form is written as, a row each (ADR 087); null when its type isn't written
+ * as rows. Unset (null or undefined) is no options. A value that didn't convert is `writeInForm`'s to tell (R-356).
  */
 export function optionRowsOf(type: PropertyType, next: unknown): readonly string[] | null {
-  if (type !== 'multi_select' || next === undefined) return null;
+  if (type !== 'multi_select') return null;
   return Array.isArray(next) ? (next as string[]) : [];
 }

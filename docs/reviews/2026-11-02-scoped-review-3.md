@@ -56,7 +56,7 @@ R-309 is half-fixed (R-352).
   - Where two containers share a width on purpose (the Trash's rows and the list's rows are both "a narrow list"), the test should say so by name.
   - HelpScreen's root takes a class and container name of its own, such as `help-screen`, so HelpPage's global `.help` no longer styles it.
 - **Guard:** the derived test in `design.test.ts`, which replaces the hand-written file list.
-- **Status:** open
+- **Status:** fixed
 
 #### R-353 Two components now lay out by the phone's arrangement, not their own width, which ADR 172 decision 4 rules out
 - **Severity:** minor.
@@ -69,7 +69,7 @@ R-309 is half-fixed (R-352).
   - The spelling also differs: `:root[data-arrangement=…]` here, and `[data-arrangement=…]` in `app.css`.
 - **Canonical approach:** container queries on the box's own width. Give `.settings-box` (or the panel that holds it) and `.phrase-words`'s parent a container, and narrow below a width chosen for the content: the button needs its words a useful width beside it, and four words need about 4 × the longest word. Remove the arrangement selectors from both components.
 - **Guard:** a stylelint `selector-disallowed-list` entry, or a `design.test.ts` check, refusing `data-arrangement` in `packages/ui/src/components/**` (ADR 172 already states the rule; this widens nothing).
-- **Status:** open
+- **Status:** fixed
 
 #### R-354 `--toast-ring` copies the light theme's toast ink as a literal, so in dark it is a different colour from the ink it is meant to fade
 - **Severity:** minor.
@@ -80,7 +80,7 @@ R-309 is half-fixed (R-352).
   - The ring is used in `Toast.vue` (`.ring`: `--ring-track: var(--toast-ring)`, `--ring-head: var(--toast-ink)`).
 - **Canonical approach:** `--toast-ring: color-mix(in srgb, var(--toast-ink) 30%, transparent)`, defined once, so both themes follow the ink.
 - **Guard:** none needed beyond the change: a token derived from another can't drift. Stylelint already keeps colours inside `tokens.css`.
-- **Status:** open
+- **Status:** fixed
 
 #### R-355 B-96 made one writer of a task's own fields and flags, but its claim to be the only writer isn't true, and the flag's column encoding is still written three times
 - **Severity:** minor.
@@ -96,7 +96,7 @@ R-309 is half-fixed (R-352).
   - Move `updateTaskTx` into `testing.ts`, or have the tests call `updateTasksTx(tx, ctx, [id], patch, [])`.
   - Add `updateTasksTx`, `setStatusesTx` and `setPropertyValuesTx` to `owners.md`, in the row for "a task's own fields, flags and status written".
 - **Guard:** the owners row, and a signature in `scripts/arch/signatures.ts` (the `tree-walk` kind) for `? 1 : 0` on a flag field outside `move-flags.ts`. If the second is judged too narrow to be worth a gate, the owners row alone.
-- **Status:** open
+- **Status:** fixed
 
 #### R-356 `optionRowsOf` takes `undefined` to mean "didn't convert", so both of `setPropertyValueTx`'s callers write `value ?? null` to escape it
 - **Severity:** minor. Both callers are right today. A third caller that forgets the `?? null` writes an unset multi-select into `task_prop` instead of clearing its rows, without failing.
@@ -106,4 +106,4 @@ R-309 is half-fixed (R-352).
   - R-349 asked for one function saying which options a value in a form writes as rows. Its contract now carries one caller's meaning of `undefined`, which the others undo by hand.
 - **Canonical approach:** take the orphan case out of the value. Either `optionRowsOf(type, next)` treats `undefined` like null (`[]` for a multi-select) and `writeInForm` checks `c.next === undefined` itself before asking, or the conversion's result is typed (`{ converted: false } | { value: unknown }`) so `undefined` never carries a meaning. Then remove both `?? null`.
 - **Guard:** the type. Every caller passes a plain value, and the orphan case can't be spelled as one.
-- **Status:** open
+- **Status:** fixed

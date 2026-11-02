@@ -126,9 +126,9 @@ const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === fi
   color: var(--ok);
 }
 
-/* B-97: too narrow for a rule's three fields on one line (the phone: squeezed to "Do d…", "se"): the field, the action
+/* B-97: too narrow for a rule's three fields on one line (the phone: squeezed to "Do d…", "se"; the editor's one narrow width, D88, R-352): the field, the action
    and the × on the first line, the value and its tag under them. In the editor's main column (ViewEditor.vue). */
-@container editor-main (width < 560px) {
+@container editor-main (width < 720px) {
   .rule {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
     grid-template-areas:

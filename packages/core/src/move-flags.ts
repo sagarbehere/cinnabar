@@ -58,6 +58,9 @@ async function inheritedValue(ctx: CoreContext, id: string, own: string): Promis
   return row?.v ?? null;
 }
 
+/** [DATA-31] A built-in yes/no field's own column as stored: 1, 0, or null to inherit again (R-355: its one encoding). */
+export const flagColumn = (v: boolean | null | undefined): 1 | 0 | null => (v === null || v === undefined ? null : v ? 1 : 0);
+
 /**
  * The yes/no values a move writes: what [TREE-15] leaves (`rebasedFlags`, read now), with the values the step
  * settled laid over it, each in its stored form (a column's 1, 0 or null; a property's value as JSON text).
@@ -65,7 +68,7 @@ async function inheritedValue(ctx: CoreContext, id: string, own: string): Promis
 export function settledOver(rebased: { task: Row; props: [PropId, SqlValue][] }, flags: SettledFlags | undefined): { task: Row; props: [PropId, SqlValue][] } {
   if (!flags) return rebased;
   const task: Row = { ...rebased.task };
-  for (const [f, v] of Object.entries(flags.task)) if (f in task) task[f] = v === null || v === undefined ? null : v ? 1 : 0;
+  for (const [f, v] of Object.entries(flags.task)) if (f in task) task[f] = flagColumn(v);
   return { task, props: rebased.props.map(([p, v]) => [p, flags.props.has(p) ? (flags.props.get(p) == null ? null : JSON.stringify(flags.props.get(p))) : v]) };
 }
 

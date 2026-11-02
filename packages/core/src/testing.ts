@@ -12,7 +12,7 @@ import { createContext, type CoreContext } from './context';
 import { findPropertyByKey, getTask, loadSchema, propertyByKey, queryTasks, type DecodedTask, type PropertyDef, type Schema } from './query';
 import { compareOrder, seedKeys } from './ordering';
 import { createFixtureProperties, FIXTURE_DEVICE } from './seed/build';
-import { createTaskTx, type NewTask } from './tasks';
+import { createTaskTx, updateTasksTx, type NewTask, type TaskPatch } from './tasks';
 import { createTask } from './operations/tasks';
 import { BOOKKEEPING, type Tx, inTx } from './tx';
 import type { CommandContext, DeviceActions, UiActions } from './commands/registry';
@@ -320,3 +320,6 @@ export async function seedThenRepair(ctx: CoreContext, o: { created: boolean }):
   if (o.created) await seedNewAccount(ctx);
   return maintenance(ctx);
 }
+
+/** A task's own fields written in a step of the test's own: `updateTasksTx` on one task, no flags (R-355: tests alone wrote this way). */
+export const updateTaskTx = (tx: Tx, ctx: CoreContext, id: string, patch: Omit<TaskPatch, 'status'>): Promise<void> => updateTasksTx(tx, ctx, [id], patch, []);

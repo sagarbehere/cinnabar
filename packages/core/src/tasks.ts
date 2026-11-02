@@ -8,7 +8,7 @@ import { deleted, notDeleted, revived, taskIs, trashed } from './lifecycle';
 import { appendKey, lastReadableKey, taskPositionKey, type Position } from './ordering';
 import { inChunks, readAheadTx } from './chunks';
 import { allProperties, descendantIds, openBelowCte, propertyByKey, storedTitle, textOrNull, type PropertyDef, type Schema } from './query';
-import { rebasedFlags, settledOver, writtenFlags, type SettledFlags } from './move-flags';
+import { flagColumn, rebasedFlags, settledOver, writtenFlags, type SettledFlags } from './move-flags';
 import { depthProblem, walkDown } from './tree';
 import { optionRowsOf, writeOptionRows } from './task-options';
 import type { Tx } from './tx';
@@ -176,8 +176,8 @@ export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, inp
     parent_id: parentId,
     order_key: await taskPositionKey(tx, ctx, { parent: parentId, position: input.position ?? 'last', id }),
     notes: null, do_date: null, do_time: null, due_date: null, deadline: null, completed_at: null, recurrence: null,
-    inbox: input.inbox === undefined ? null : input.inbox ? 1 : 0,
-    someday: input.someday === undefined ? null : input.someday ? 1 : 0,
+    inbox: flagColumn(input.inbox),
+    someday: flagColumn(input.someday),
     ...fields,
     created_at: tx.time(), // [DATA-35]; the step's time, as its completed_at (R-344)
     created_by: ctx.device,
@@ -187,19 +187,17 @@ export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, inp
   return id;
 }
 
-/** `updateTasksTx` on one task, its own fields alone: the tests' way to write a task's field in a step of their own. */
-export async function updateTaskTx(tx: Tx, ctx: CoreContext, id: string, patch: Omit<TaskPatch, 'status'>): Promise<void> {
-  await updateTasksTx(tx, ctx, [id], patch, []);
-}
 
 /**
  * B-96: the same own fields and flags ([DATA-31]: null inherits again) written on every live task of `ids`, their rows
  * read together (`liveRowsAheadTx`), not a query or two per task. A status goes through `setStatusesTx` alone, with its
- * completed_at (R-343). Every write of a task's own fields and flags goes through it.
+ * completed_at (R-343). Every update of a task's own fields and flags goes through it, but two that write a task's flags
+ * with the rest of a row: a new task's (`createTaskTx`) and a move's settled ones (`moveTaskTx`, `settledOver`); all three
+ * encode a flag by `flagColumn` (R-355).
  */
 export async function updateTasksTx(tx: Tx, ctx: CoreContext, ids: readonly string[], patch: Omit<TaskPatch, 'status'>, flags: readonly (readonly [FlagField, boolean | null])[]): Promise<void> {
   const values: Row = { ...validatePatch(patch) }; // checked before anything is read or written
-  for (const [field, value] of flags) values[field] = value === null ? null : value ? 1 : 0;
+  for (const [field, value] of flags) values[field] = flagColumn(value);
   const rows = await liveRowsAheadTx(tx, ctx, ids);
   if (!Object.keys(values).length) return;
   for (const row of rows) await tx.update('task', String(row.id), values);
@@ -281,7 +279,7 @@ export async function setPropertyTx(
 export async function setPropertyValueTx(tx: Tx, ctx: CoreContext, w: { property: PropertyDef; taskId: string; value: unknown; touch?: boolean }): Promise<void> {
   const { property: p, taskId, value } = w;
   const encoded = encodePropertyValue(p, value);
-  const rows = optionRowsOf(p.type, value ?? null); // [DATA-40] a multi-select as one row per chosen option (ADR 087)
+  const rows = optionRowsOf(p.type, value); // [DATA-40] a multi-select as one row per chosen option (ADR 087)
   if (rows) await writeOptionRows(tx, ctx, { taskId, propertyId: p.id, options: rows });
   else await tx.upsert('task_prop', taskPropId(ctx, taskId, p.id), { task_id: taskId, property_id: p.id, value: encoded, ...revived('task_prop') });
   if (w.touch !== false) await tx.touch('task', taskId);
@@ -293,7 +291,7 @@ export async function setPropertyValueTx(tx: Tx, ctx: CoreContext, w: { property
  */
 export async function setPropertyValuesTx(tx: Tx, ctx: CoreContext, w: { property: PropertyDef; ids: readonly string[]; value: unknown }): Promise<void> {
   const rows = await liveRowsAheadTx(tx, ctx, w.ids);
-  if (!optionRowsOf(w.property.type, w.value ?? null)) await readAheadTx(tx, ctx, 'task_prop', rows.map((r) => taskPropId(ctx, String(r.id), w.property.id)));
+  if (!optionRowsOf(w.property.type, w.value)) await readAheadTx(tx, ctx, 'task_prop', rows.map((r) => taskPropId(ctx, String(r.id), w.property.id)));
   for (const row of rows) await setPropertyValueTx(tx, ctx, { property: w.property, taskId: String(row.id), value: w.value });
 }
 
