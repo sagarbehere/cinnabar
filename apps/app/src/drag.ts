@@ -28,6 +28,8 @@ export interface DragDeps {
   selectNow: (key: string, mode: 'replace') => void;
   runNow: JobRun;
   on: (ids: readonly string[]) => Target;
+  /** Inside a job: these tasks' rows loaded, if they aren't (the first dragged, which may be out of view: review F1 of 1508bd9). */
+  loadRows: (ids: readonly string[]) => Promise<void>;
 }
 
 /** What dropping the first dragged task on each sidebar view would do (the same rules as a drop). */
@@ -59,7 +61,7 @@ function startDrag(d: DragDeps, id: string, x: number, y: number): void {
   const origin = d.listRows().find((r) => r.kind === 'task' && r.id === id);
   d.state.drag = { ids: [id], rows: draggedSubtree(d.listRows(), [id]), originDepth: origin?.kind === 'task' ? origin.depth : 0, startX: x, x, y, over: null, targets: {} };
   const drag = d.state.drag; // the reactive one, which the drop holds too
-  d.post(() => {
+  d.post(async () => {
     if (drag.cancelled) return;
     const chosen = new Set(d.state.selection.includes(id) ? d.state.selection : [id]); // P1: a set, never a scan per row
     const ids = [...new Set(d.navigable().map(taskOfKey))].filter((x) => chosen.has(x));
@@ -69,6 +71,8 @@ function startDrag(d: DragDeps, id: string, x: number, y: number): void {
       return;
     }
     if (!d.state.selection.includes(id)) d.selectNow(id, 'replace');
+    await d.loadRows(ids.slice(0, 1)); // the previews judge the first dragged, in view or not (R-319 keeps only rows in view)
+    if (drag.cancelled) return;
     Object.assign(drag, { ids, rows: draggedSubtree(d.listRows(), ids), targets: dropTargets(d, ids), decided: true });
     drag.over = overAt(d, drag, drag.x, drag.point ?? null); // what the pointer was over, for the tasks decided: a view that takes them, a row outside them
   }, 'Decide what the drag moves');

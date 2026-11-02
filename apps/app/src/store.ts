@@ -188,7 +188,7 @@ export async function createAppStore(o: AppOptions) {
 
   const drag: DragDeps = {
     state, core, keyOf, keyGlyphs: o.keyGlyphs, schema: () => schema.value, view: () => view.value, listRows: () => listRows.value,
-    navigable: () => navigable.value, rowData: () => rowData.value, post, enqueue, selectNow, runNow, on,
+    navigable: () => navigable.value, rowData: () => rowData.value, post, enqueue, selectNow, runNow, on, loadRows,
   };
   const dragView = computed(() => drawDrag(drag));
   const runControl = controlsFor(state, { run, justShifted, select, on, trashSelect: trashActions.select, now });

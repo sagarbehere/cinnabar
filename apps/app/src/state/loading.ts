@@ -152,7 +152,7 @@ export function createLoading(d: LoadingDeps) {
 
   /**
    * Reloads the rows the list shows (they may have changed), the top-level context rows and the first selected task (the
-   * detail pane's, a drag's preview); ADR 183: every other cached row is dropped, and loads again if it comes into view.
+   * detail pane's, when it is the one; a drag loads its own first task); ADR 183: every other cached row is dropped, and loads again if it comes into view.
    * R-319: the selection as a whole is read by its summary (`selection.ts`), which also drops the tasks gone from it.
    */
   async function reloadRows() {

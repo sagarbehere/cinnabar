@@ -19,6 +19,21 @@ async function inboxWithPinned() {
 const targetsByName = (store: Store) => Object.fromEntries(store.state.views.map((v) => [v.name, store.state.drag!.targets[v.id]]));
 
 describe('dragging onto the sidebar (ADR 112)', () => {
+  it('[UI-19] review F1 of 1508bd9: with the selection’s first task scrolled away, the views still judge it, loaded for the drag', async () => {
+    const { store, core, ids } = await inboxWithPinned();
+    store.select(ids[1]!, 'replace'); // Call mum first, so the refresh keeps its row, not Plan trip's
+    store.select(ids[0]!, 'toggle');
+    await store.idle();
+    await store.rowsInView([ids[1]!]); // Plan trip scrolled out of view
+    await core.task({ title: 'Elsewhere' }); // a refresh, which drops the rows out of view
+    await store.idle();
+    store.startDrag(ids[1]!, 0, 0);
+    await store.idle();
+    expect(store.state.drag!.ids).toEqual(ids); // both dragged
+    expect(targetsByName(store)['Plan trip']).toEqual({ ok: false, text: '' }); // judged on Plan trip, onto its own view (no targets at all before)
+    expect(targetsByName(store).Today).toEqual({ ok: true, text: 'do → Sun 27 Sep (for each of 2 tasks)' });
+  });
+
   it('[UI-19] [DROP-05] each view says what a drop there would change; one that can’t take tasks, or this task, fades', async () => {
     const { store, ids } = await inboxWithPinned();
     store.startDrag(ids[1]!, 0, 0);
@@ -47,15 +62,6 @@ describe('dragging onto the sidebar (ADR 112)', () => {
     await store.idle(); // what it drags is decided in its turn
     expect(targetsByName(store).Today).toEqual({ ok: true, text: 'do → Sun 27 Sep (for each of 2 tasks)' });
     expect(targetsByName(store)['Plan trip']).toEqual({ ok: false, text: '' }); // judged on the first dragged in list order: Plan trip, onto its own view
-  });
-
-  it('[UI-19] a task whose row isn’t loaded shows no targets', async () => {
-    const { store, core } = await inboxWithPinned();
-    const unloaded = await core.task({ title: 'Pack', inbox: true });
-    await store.idle();
-    store.startDrag(unloaded, 0, 0);
-    await store.idle(); // what it drags is decided in its turn
-    expect(store.state.drag!.targets).toEqual({});
   });
 });
 

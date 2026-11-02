@@ -25,6 +25,21 @@ describe('the serial queue (ADR 053)', () => {
     expect(log).toEqual(['a', 'b']);
   });
 
+  it('[CMD-47] R-319: `after` runs at the end of every job, in its turn before the next, a failed one too; its failure is the job’s', async () => {
+    const log: string[] = [];
+    const report = vi.fn();
+    let failAfter = false;
+    const { enqueue } = createRunner({ report, busy: noBusy, after: () => { log.push('after'); if (failAfter) throw new Error('after failed'); } });
+    const a = enqueue(() => later(30, 'a', log), 'A');
+    const b = enqueue(() => { log.push('b'); throw new Error('b failed'); }, 'B');
+    await vi.advanceTimersByTimeAsync(50);
+    expect([await a, await b]).toEqual(['a', undefined]);
+    expect(log).toEqual(['a', 'after', 'b', 'after']);
+    failAfter = true;
+    expect(await enqueue(() => 'c', 'C')).toBeUndefined();
+    expect(report.mock.calls.map(([e, job]) => [(e as Error).message, job])).toEqual([['b failed', 'B'], ['after failed', 'C']]);
+  });
+
   it('[CMD-47] a job that throws is reported, once, and its promise resolves to undefined; the next job still runs', async () => {
     const report = vi.fn();
     const { enqueue } = createRunner({ report, busy: noBusy });
