@@ -34,6 +34,7 @@ describe('a press outside an edit in the list', () => {
       p.down({ pointerId: 1, pointerType, target: el('empty space') });
       expect(ends).toEqual([]);
       p.up({ pointerId: 2 }); // R-351: another pointer's lift (WebKit's mouse after a tap) isn't this finger's
+      p.cancel({ pointerId: 2 }); // nor its cancel (review F2 of f2d39b4)
       expect(ends).toEqual([]);
       p.up({ pointerId: 1 });
       expect(ends).toEqual([1]);

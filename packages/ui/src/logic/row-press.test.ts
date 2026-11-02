@@ -65,6 +65,7 @@ describe('a press on a row (ADR 173 decision 3)', () => {
     h.press.down(h.downAt(100, 'touch'), 'a', 'a');
     h.win.dispatchEvent(h.pointer('pointermove', 100 + WIDTH, 100, 2));
     h.win.dispatchEvent(h.pointer('pointerup', 100 + WIDTH, 100, 2));
+    h.win.dispatchEvent(h.pointer('pointercancel', 100, 100, 2)); // nor its cancel (review F2 of f2d39b4)
     expect(h.swiped).toEqual([]);
     h.win.dispatchEvent(h.pointer('pointermove', 100 + WIDTH / 4));
     h.win.dispatchEvent(h.pointer('pointermove', 100 + WIDTH / 2));
