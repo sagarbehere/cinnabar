@@ -27,7 +27,11 @@ const IDLE_MS = 2_000;
  * B-94: the steps that write every task, over IDLE_MS by Evolu's own write (about 1 ms a row, the import's rate; our
  * queries 0.7–1.7 s of it: B-85, D92), excused by name with their undo and redo, at scale only; their times still printed.
  */
-const WRITES_EVERY_TASK: ReadonlySet<BareCommandId> = new Set<BareCommandId>(['task.toggleComplete', 'task.delete', 'trash.empty']);
+const WRITES_EVERY_TASK: ReadonlySet<BareCommandId> = new Set<BareCommandId>([
+  'task.toggleComplete', 'task.delete', 'trash.empty',
+  // B-96 (the owner, 2026-11-02: left as they are, "Working…" turning its ring): about 9 s on a fresh page, as Complete
+  'task.markProcessed', 'task.inboxYes', 'task.inboxNo', 'task.inboxFollow', 'task.somedayYes', 'task.somedayNo', 'task.somedayFollow',
+]);
 
 /** From the page's start, every main-thread task over 50 ms (Chromium's `longtask`), for `longTasks` to read. */
 async function watchLongTasks(page: Page): Promise<void> {

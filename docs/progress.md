@@ -18,11 +18,10 @@ _Last updated: 2026-11-02, the seventy-sixth session (its end)._
 
 ## Next
 
-1. **B-96** (the owner's bar: massively inefficient): *Inbox*, *Someday*, their "as parent" and *Mark processed* on every task, 86–147 s to the queue's idle (28,861 queries in one job); B-85's way (`readAheadTx`, one read per `IN_CHUNK`). Then the sweep.
-2. **B-97**: first the phone baselines that record a clipped story (DetailPane, Toast's three, ViewEditor's first), then the px lengths, a component at a time.
-3. **R-348–R-350** (`docs/reviews/2026-11-02-scoped-review-2.md`), grouped; R-335 (measure the Trash drawn at 5,000); **B-92** (WebKit: no long-press menu just after a completion; suspect the row re-laid under the press).
-4. **Last, just before the owner's week (the owner, 2026-11-02): B-100**, Evolu 8.26.0 and ADR 185's check removed.
-5. **Before Phase 6:** R-324 (Q118: the repair schedule and the serial queue to core), Q113's words to core, B-19.
+1. **B-97**: first the phone baselines that record a clipped story (DetailPane, Toast's three, ViewEditor's first), then the px lengths, a component at a time.
+2. R-335 (measure the Trash drawn at 5,000); **B-92** (WebKit: no long-press menu just after a completion; suspect the row re-laid under the press).
+3. **Last, just before the owner's week (the owner, 2026-11-02): B-100**, Evolu 8.26.0 and ADR 185's check removed.
+4. **Before Phase 6:** R-324 (Q118: the repair schedule and the serial queue to core), Q113's words to core, B-19.
 - **Keep the Mac awake:** `caffeinate -dims` in the background at a session's start (the Mac sleeps after 1 minute; it stopped this session once). The owner was offered a `SessionStart` hook or an alias.
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
