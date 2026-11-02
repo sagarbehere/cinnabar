@@ -26,14 +26,14 @@ export interface Press {
  */
 export function longPressAsRightClick(timers: Timers, rightClick: (target: EventTarget, x: number, y: number) => void) {
   let held: { id: number; x: number; y: number; timer: unknown } | null = null;
-  let sent = false; // ours has fired, and the press is still down
+  let sent: number | null = null; // ours has fired, and this pointer's press is still down
   const cancel = () => {
     if (held) timers.clear(held.timer);
     held = null;
   };
   const end = () => {
     cancel();
-    sent = false;
+    sent = null;
   };
   return {
     down: (e: Press) => {
@@ -42,7 +42,7 @@ export function longPressAsRightClick(timers: Timers, rightClick: (target: Event
       const press = { target: e.target, x: e.clientX, y: e.clientY };
       held = { id: e.pointerId, x: press.x, y: press.y, timer: timers.set(() => {
         held = null;
-        sent = true;
+        sent = e.pointerId;
         rightClick(press.target, press.x, press.y);
       }, LONG_PRESS_MS) };
     },
@@ -52,11 +52,11 @@ export function longPressAsRightClick(timers: Timers, rightClick: (target: Event
       if (held && e.pointerId === held.id && movedPast(held, { x: e.clientX, y: e.clientY })) cancel(); // a drag or a scroll
     },
     up: (e: Pick<Press, 'pointerId'>) => {
-      if (!held || e.pointerId === held.id) end();
+      if (e.pointerId === (held?.id ?? sent)) end(); // after ours fired, its own pointer's lift too (review F2 of f6bf586)
     },
     // stopImmediatePropagation: a caller's handler can sit on the trigger's own element (the sidebar's `nav`), past stopPropagation's reach
     native: (e: Pick<Event, 'preventDefault' | 'stopImmediatePropagation'>) => {
-      if (sent) {
+      if (sent !== null) {
         e.preventDefault();
         e.stopImmediatePropagation();
       } else cancel();

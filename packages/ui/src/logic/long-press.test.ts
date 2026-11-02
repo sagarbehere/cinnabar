@@ -53,6 +53,12 @@ describe('a long-press acts as a right-click (R-206)', () => {
     press.up({ pointerId: 2 });
     t.fire();
     expect(sent).toHaveLength(1);
+    // fired and still held: another pointer's lift doesn't end it, so the browser's own right-click is still swallowed (review F2 of f6bf586)
+    press.up({ pointerId: 2 });
+    let swallowed = false;
+    press.native({ preventDefault: () => void (swallowed = true), stopImmediatePropagation: () => undefined });
+    expect(swallowed).toBe(true);
+    press.up({ pointerId: 1 });
   });
 
   it('[UI-50] the browser\'s own right-click after ours, while the press is held, reaches no caller, even one on the same element; after the lift it does (review F1 of 2730c1c and of 2130fce)', () => {

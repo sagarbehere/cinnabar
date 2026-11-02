@@ -18,7 +18,7 @@ _Last updated: 2026-11-02, the seventy-sixth session (its end)._
 
 ## Next
 
-1. **B-97**'s two steps left (`docs/backlog.md`): Settings' other phone panels pictured, then the px lengths; **B-101** (the owner's question: excuse the bulk steps' main-thread hitch and ceilings, or split the work).
+1. **B-97**'s last step (`docs/backlog.md`): the px lengths; **B-101** (the owner's question: excuse the bulk steps' main-thread hitch and ceilings, or split the work).
 2. **Last, just before the owner's week (the owner, 2026-11-02): B-100**, Evolu 8.26.0 and ADR 185's check removed.
 3. **Before Phase 6:** R-324 (Q118: the repair schedule and the serial queue to core), Q113's words to core, B-19.
 - **Keep the Mac awake:** `caffeinate -dims` in the background at a session's start (the Mac sleeps after 1 minute; it stopped this session once). The owner was offered a `SessionStart` hook or an alias.

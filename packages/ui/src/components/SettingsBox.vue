@@ -39,4 +39,17 @@ defineProps<{ title: string; grow?: boolean }>();
   font-size: var(--text-note);
   color: var(--mute);
 }
+
+/* B-97: on the phone the words beside the button kept a few to a line; the button goes under them, to the right */
+:root[data-arrangement='phone'] .settings-box {
+  flex-wrap: wrap;
+}
+
+:root[data-arrangement='phone'] .settings-box > :first-child {
+  flex: 1 1 100%;
+}
+
+:root[data-arrangement='phone'] .action {
+  margin-left: auto;
+}
 </style>

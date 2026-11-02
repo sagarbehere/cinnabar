@@ -152,5 +152,21 @@ const tags: SettingsTag[] = [
         </SettingsScreen>
       </ThemePair>
     </Variant>
+    <!-- B-97 (review note F5 of 51c6f6e): the phone's other sections and panels, each as the phone draws it -->
+    <Variant title="the phone: Data, 390px wide" :setup-app="phone">
+      <ThemePair width="390px" height="600px"><SettingsScreen section="data" phone-screen="section" :week-start="1" theme="system" :text-size="17" device-name="iPhone" /></ThemePair>
+    </Variant>
+    <Variant title="the phone: Sync through a relay, 390px wide" :setup-app="phone">
+      <ThemePair width="390px" height="800px"><SettingsScreen section="sync" phone-screen="section" :week-start="1" theme="system" :text-size="17" device-name="iPhone" relay="wss://sync.example.com" :sync="SYNC_SYNCED" :account-id="OWNER_ID" /></ThemePair>
+    </Variant>
+    <Variant title="the phone: Tags' list, 390px wide" :setup-app="phone">
+      <ThemePair width="390px" height="600px"><SettingsScreen section="tags" phone-screen="section" :week-start="1" theme="system" :text-size="17" device-name="iPhone" :tags="tags" :selected-tag="null" :tag-views="[]" :tag-error="null" /></ThemePair>
+    </Variant>
+    <Variant title="the phone: a tag's panel, 390px wide" :setup-app="phone">
+      <ThemePair width="390px" height="600px"><SettingsScreen section="tags" phone-screen="panel" :week-start="1" theme="system" :text-size="17" device-name="iPhone" :tags="tags" selected-tag="errands" :tag-views="['Errands', 'This weekend']" :tag-error="null" /></ThemePair>
+    </Variant>
+    <Variant title="the phone: a view's panel, 390px wide" :setup-app="phone">
+      <ThemePair width="390px" height="600px"><SettingsScreen section="views" phone-screen="panel" :week-start="1" theme="system" :text-size="17" device-name="iPhone" :views="views" selected-view-id="a" /></ThemePair>
+    </Variant>
   </Story>
 </template>

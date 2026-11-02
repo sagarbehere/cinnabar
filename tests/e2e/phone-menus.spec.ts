@@ -51,3 +51,12 @@ for (const size of [13, 24]) test(`@phone [UI-83] [UI-26] [UI-32] [UI-94] the lo
   await longPress(sidebar(page).getByRole('button', { name: /^Today/ }), viewMenu(page));
   expect(await smallTargets(page, { within: '[role=menu]', scroll: true })).toEqual({ small: [], unjudged: [] });
 });
+
+// [UI-50] B-92 (review note F1 of f6bf586): after a tap, WebKit sends a mouse's move while the finger is held; it cancelled the long-press.
+test('@phone [UI-50] B-92: a long-press right after a task is completed by its circle still opens the row’s menu', async ({ app: page }) => {
+  await row(page, 'Send invoice').getByRole('checkbox').tap();
+  await expect(page.getByRole('status', { name: 'Notifications' })).toContainText('Completed');
+  const menu = page.getByRole('menu');
+  await longPress(row(page, 'Raw SQL WHERE through Kysely'), menu);
+  await expect(menu.getByRole('menuitem', { name: 'Indent' })).toBeVisible();
+});
