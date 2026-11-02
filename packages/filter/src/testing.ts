@@ -38,9 +38,12 @@ const withIds = (p: Pick<FixtureProperty, 'key' | 'type' | 'options'>): FilterPr
   ...(p.options ? { options: p.options.map((label) => ({ id: fixtureOptionId(label), label })) } : {}),
 });
 
+/** The fixture's properties as the filter sees them, with readable ids: every package's tests' one list (R-338). */
+export const FIXTURE_FILTER_PROPERTIES: readonly FilterProperty[] = FIXTURE_PROPERTIES.map(withIds);
+
 /** The fixture's properties, plus types and awkward labels only filter's own tests need. */
 export const PROPERTIES: FilterProperty[] = [
-  ...FIXTURE_PROPERTIES.map(withIds),
+  ...FIXTURE_FILTER_PROPERTIES,
   withIds({ key: 'points', type: 'number' }),
   withIds({ key: 'billable', type: 'boolean' }),
   withIds({ key: 'link', type: 'url' }),

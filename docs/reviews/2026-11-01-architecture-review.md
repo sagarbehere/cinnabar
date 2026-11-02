@@ -57,6 +57,7 @@ They wrote 35 findings and 16 questions. Merged: **26 findings**, **12 questions
 - **Evidence:** `packages/ui/src/testing.ts:9` `EDITOR_CONTEXT` ("one for the tests and the story"); `packages/ui/src/logic/builder.test.ts:7-14` and `view-editor.test.ts:11-16` build their own, with other ids and options; `packages/filter/src/testing.ts:42-78` the catalogue-derived one (ADR 050); `packages/ui/src/logic/format.test.ts:46,60` use option id `p1` against R-103's `o-<label>`.
 - **Canonical:** filter's `FIXTURE_PROPERTIES` through `withIds`; `EDITOR_CONTEXT` derived from it with UTC's day start; the two local contexts and `format.test.ts`'s ids replaced.
 - **Guard:** the reviewer (item 7, "data made the way the app makes it"); too few hits for a signature (rule 11).
+- **Status:** done (the 76th session): `FIXTURE_FILTER_PROPERTIES` in filter's testing; `EDITOR_CONTEXT`, builder's and the view editor's contexts derived from it; format's ids by `fixtureOptionId`.
 
 ### Layering and boundaries
 
@@ -210,11 +211,13 @@ They wrote 35 findings and 16 questions. Merged: **26 findings**, **12 questions
 - **Evidence:** `scripts/review/guard.mjs:237` `WRITES_IN_CODE` matches `\bopen\(` and `\.write\(`: refuses `python3 -c "…json.load(open('scripts/arch/baseline.json'))"` and `node -e "process.stdout.write(readFileSync(…))"`; lets through `node --eval="…writeFileSync(…)"` (the joined form), a Python heredoc, `dd of=`, `git checkout <ref> -- baseline`. `guard.test.ts:62-83` has no interpreter read. The real protection is `arch:check` (`scripts/arch/check.ts:38-46`).
 - **Canonical:** the hook guards the file tools and shell redirections onto the baseline; raises are `arch:check`'s. Drop `codeWrites` for the baseline, or narrow it (no bare `open(`/`.write(`) and read joined `--eval=`.
 - **Guard:** the guard's tests, a row per form.
+- **Status:** done (the 76th session): no bare `open(` or `.write(`; the joined `--eval=` and `dd of=` read; a heredoc and a checkout named as `arch:check`'s; rows for each.
 
 #### R-337 B-66 names a test that never started a relay; the sync harness's 5 s deadline can't fire under the 5 s test timeout (B-65's cause)
 - **Severity:** minor (backlog accuracy). Reviewer T-3.
 - **Evidence:** B-66 names `packages/storage/src/evolu/sync-status.test.ts`, which never started a relay; the one that does without `takeErrors` is `tests/sync/sync-status.test.ts` (`:48, :62, :73`). `tests/sync/harness.ts:73` `settled(timeoutMs = 5000)` under the unit project's 5 s timeout (`vitest.config.ts:27`), with no sync test setting its own: "replicas didn't converge" can never show, which is B-65's bare "Test timed out in 5000ms". `sync-status.test.ts:15` waits up to 10 s.
 - **Canonical:** B-66's path corrected; B-65's entry names the deadline/timeout relation (the harness's deadline under the test's timeout, so a non-convergence names itself).
+- **Status:** done (the 76th session): B-66's path; `settled()`'s deadline 4 s (`SETTLE_MS`), under the 5 s timeout; B-65 says so.
 
 ### Records
 
@@ -223,6 +226,7 @@ They wrote 35 findings and 16 questions. Merged: **26 findings**, **12 questions
 - **Evidence:** `docs/reviews/2026-10-26-scoped-review-2.md:20, 29, 38, 47, 56, 65` still say open for R-281–R-286, all fixed (`dd7a7f0a`, `e90deee3`, `cfab4baf` with `09d2d24`, `774e2899`; `5cb1bbf9` says so): the only file the open-findings grep returns, wrongly. B-23 and B-79 in `docs/backlog.md` are one item (`theme-color` follows the system, not the app's theme). `docs/progress.md` lists B-29, closed in `47f7748d`. `infra/web/README.md`'s headers table leaves out `Permissions-Policy` (`scripts/lib/csp.ts:40`, ADR 171 decision 4), which Join's scanner needs ([SYNC-22]).
 - **Canonical:** each status names its commit; B-79 merged into B-23; progress loses B-29; the README's row names the permissions policy.
 - **Guard:** the reviewer (a fix's review gets its finding's text, ADR 170 decision 3).
+- **Status:** done (the 76th session): R-281–R-286 marked with their commits; B-79 merged into B-23; B-29 already gone from progress; the README names the permissions policy (and the opener policy).
 
 ## The 2026-10-20 review's Phase 5 findings
 

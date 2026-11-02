@@ -50,9 +50,9 @@ describe('view editor SQL tab and rules', () => {
   });
 
   it('[UI-41] a filter that doesn’t read shows its problem in the SQL box in the validator’s words, never an exception’s', () => {
-    const gone = { field: 'energy', op: 'eq' as const, value: 'high' }; // a property deleted since (a view that needs repair)
+    const gone = { field: 'mood', op: 'eq' as const, value: 'high' }; // a property deleted since (none of the fixture's) (a view that needs repair)
     expect(filterSql(gone, ctx)).toBe(validateFilter(gone, ctx)[0]?.message);
-    expect(filterSql(gone, ctx)).toBe('Unknown field "energy".');
+    expect(filterSql(gone, ctx)).toBe('Unknown field "mood".');
     expect(filterSql({ all: [] }, ctx)).toBe('1');
   });
 
@@ -73,12 +73,12 @@ describe('view editor SQL tab and rules', () => {
   });
 
   it('[PROP-18] a rule on a property that was deleted shows its value as “?”, never the option id it stored (ADR 098)', () => {
-    expect(ruleRow(ctx, { field: 'energy', action: 'set', value: 'o-high-stored-option-id' })).toEqual({ field: 'energy', action: 'set', value: '?' });
+    expect(ruleRow(ctx, { field: 'mood', action: 'set', value: 'o-high-stored-option-id' })).toEqual({ field: 'mood', action: 'set', value: '?' });
   });
 
   it('[PROP-18] the Text tab says why a filter doesn’t read, as it does for the text a view needing repair opens with (ADR 098)', () => {
     expect(filterTextProblem('open & priority = P1', ctx)).toBeNull();
-    expect(filterTextProblem('open & energy = ?', ctx)).toMatch(/energy/);
+    expect(filterTextProblem('open & mood = ?', ctx)).toMatch(/mood/);
   });
 
   it('[PROP-20] every entry point reads the same text to the same value: the codec, quick entry, the rule editor, the picker (R-02)', () => {

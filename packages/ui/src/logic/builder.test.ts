@@ -1,17 +1,9 @@
-import { asPropId, asPropKey } from '@cinnabar/filter';
-import { fixtureOptionId } from '@cinnabar/filter/testing';
+import { FIXTURE_FILTER_PROPERTIES, schema } from '@cinnabar/filter/testing';
 import { parseFilter, type SchemaContext } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { fromBuilder, opLabel, toBuilder, type BuilderCondition } from './builder';
 
-const ctx: SchemaContext = {
-  properties: [
-    { id: asPropId('p'), key: asPropKey('priority'), type: 'select', options: ['P1', 'P2', 'P3'].map((l) => ({ id: fixtureOptionId(l), label: l })) },
-    { id: asPropId('e'), key: asPropKey('estimate'), type: 'duration' },
-    { id: asPropId('w'), key: asPropKey('waiting_on'), type: 'text' },
-  ],
-  tasks: { idsByTitle: (t) => (t === 'Todo app' ? ['t1'] : []), titleOf: (id) => (id === 't1' ? 'Todo app' : undefined) },
-};
+const ctx: SchemaContext = { ...schema, properties: FIXTURE_FILTER_PROPERTIES }; // R-338: the fixture's, as the app makes them
 const parse = (text: string) => {
   const r = parseFilter(text, ctx);
   if (!r.ok) throw new Error(r.error.message);

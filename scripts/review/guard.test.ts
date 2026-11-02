@@ -46,7 +46,9 @@ describe('the agent guard (ADR 046)', () => {
   });
 
   it('refuses editing the baseline by hand, by any shell route', () => {
-    for (const c of [`echo {} > ${BASELINE}`, `sed -i '' s/1/0/ ${BASELINE}`, `rm ${BASELINE}`, `cp /tmp/x ${BASELINE}`, `mv /tmp/x ${BASELINE}`]) {
+    for (const c of [`echo {} > ${BASELINE}`, `sed -i '' s/1/0/ ${BASELINE}`, `rm ${BASELINE}`, `cp /tmp/x ${BASELINE}`, `mv /tmp/x ${BASELINE}`,
+      `node --eval="require('fs').writeFileSync('${BASELINE}', '{}')"`, `dd if=/tmp/x of=${BASELINE}`, // R-336: the joined flag, dd
+      `python3 -c "open('${BASELINE}', mode='a').write('{}')"`, `python3 -c "import pathlib; pathlib.Path('${BASELINE}').write_text('{}')"`]) {
       expect(refusal(c), c).toMatch(/baseline by hand/);
     }
   });
@@ -84,6 +86,10 @@ describe('the agent guard (ADR 046)', () => {
       'cp .git/hooks/pre-commit /tmp/x',
       'sh -c "npm run verify:fast"',
       `node -e "console.log(require('fs').readFileSync('${BASELINE}', 'utf8'))"`,
+      `python3 -c "import json; print(json.load(open('${BASELINE}'))['total'])"`, // R-336: reading it, by Python or Node
+      `python3 -c "print(open('${BASELINE}', 'r').read())"`,
+      `node -e "process.stdout.write(require('fs').readFileSync('${BASELINE}', 'utf8'))"`,
+      `node --eval="console.log(require('fs').readFileSync('${BASELINE}', 'utf8'))"`,
       'git commit -m "a -> b"',
       'git commit -mm', // a message "m"
       'find . -name pre-commit',

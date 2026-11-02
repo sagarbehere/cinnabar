@@ -10,6 +10,9 @@ import { openEvoluNode } from '../../packages/storage/src/evolu/node';
 import { SYNCED_TABLES } from '../../packages/core/src/tables';
 import { startTestRelay, type TestRelay } from './relay';
 
+/** How long `settled()` waits for the replicas to agree: under the unit project's 5 s test timeout, so a non-convergence names itself ("replicas didn't converge") rather than "Test timed out" (R-337, B-65). */
+const SETTLE_MS = 4_000;
+
 export interface Replicas {
   /** One core per device, by the name given (also its device label). */
   devices: Record<string, TestCore>;
@@ -70,7 +73,7 @@ async function createReplicas(names: readonly string[]): Promise<Replicas> {
     const found = relay.takeErrors();
     if (found.length) throw new Error(`The relay reported: ${found.join('; ')}`);
   };
-  const settled = async (timeoutMs = 5000) => {
+  const settled = async (timeoutMs = SETTLE_MS) => {
     const started = Date.now();
     const deadline = started + timeoutMs;
     for (;;) {

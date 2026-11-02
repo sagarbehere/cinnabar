@@ -1,19 +1,11 @@
-import { asPropId, asPropKey } from '@cinnabar/filter';
 import { NEW_VIEW, viewAsStored, type View } from '@cinnabar/core';
-import { fixtureOptionId } from '@cinnabar/filter/testing';
-import { dayStartIn } from '@cinnabar/core';
 import { formatFilter, type CompileContext } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import type { BuilderCondition } from './builder';
 import { canSave, changedFields, createViewEditor, draftAsView, draftOf, previewItems, previewMore, toViewInput, type RuleCheck, type ViewDraft } from './view-editor';
-import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
+import { EDITOR_CONTEXT } from '../testing';
 
-const ctx: CompileContext = {
-  properties: [{ id: asPropId('p'), key: asPropKey('priority'), type: 'select', options: ['P1', 'P2'].map((l) => ({ id: fixtureOptionId(l), label: l })) }],
-  today: FIXTURE_TODAY,
-  weekStart: 1,
-  dayStart: (d) => dayStartIn(d, 'UTC'),
-};
+const ctx = EDITOR_CONTEXT; // R-338
 const draft: ViewDraft = {
   name: 'Work',
   filter: { field: 'tags', op: 'has_any', value: ['work'] },

@@ -17,7 +17,7 @@ This review covers 2d127b5..c119138, 19 commits. They are: the fixes for R-274â€
 - **Steps:** move the `keys:` branch into the store's formatter. Provide `KEY_GLYPHS` (the `shown` getter) and add `useKeyGlyphs()` to `key-hints.ts`. Replace the two probes and the drag's two gates. Drop `formatKeys` from `drag.ts` and `App.vue` (Help's `KEY_NOTATION` keeps its own, ungated, by design). Keep `key-hints.test.ts`'s [UI-86] cases, moved to the store's formatter, and `drag.test.ts`'s.
 - **Spec/ADR:** none. ADR 173's amendment says where the gate is; update its list to the one formatter.
 - **Guard:** the `key-written-out` signature already covers `formatKeys`. Extend its allowed files so `drag.ts` can't format a key itself (the store and `key-hints.ts` only, Help's provider in App.vue with a reasoned exception). The probes are for the reviewer.
-- **Status:** open
+- **Status:** done (dd7a7f0a) (recorded by R-341)
 
 #### R-282 A button drawn as text is written three more times beside the new `.field-value`, two of them given B-70's press size by hand
 - **Severity:** minor (priority 1: a shared look whose class came in this range, with copies left beside it in the same file).
@@ -26,7 +26,7 @@ This review covers 2d127b5..c119138, 19 commits. They are: the fixes for R-274â€
 - **Steps:** add the variant. Move `.tag`, `.link` and JoinHint's `.link` onto it. Name the two lengths. Run `phone-task-screen.spec.ts`'s `smallTargets` and add the views screen's JoinHint to a phone test's check.
 - **Spec/ADR:** none.
 - **Guard:** none worth building now (no stylelint rule sees a reset block). This is for the reviewer.
-- **Status:** open
+- **Status:** done (e90deee3) (recorded by R-341)
 
 #### R-283 B-46's first note was fixed in this range, and the backlog still lists it
 - **Severity:** minor (backlog accuracy: the backlog is the one place for work not yet done, lesson 13).
@@ -35,7 +35,7 @@ This review covers 2d127b5..c119138, 19 commits. They are: the fixes for R-274â€
 - **Steps:** cut B-46 down to its `label[for]` note, citing ca1e88e for the first.
 - **Spec/ADR:** none.
 - **Guard:** for the reviewer. A fix that matches a backlog entry's words should name the entry. `deferralProblem` checks deferrals, not closures, and a new check would need the owner's yes (rule 11).
-- **Status:** open
+- **Status:** done (e90deee3) (recorded by R-341)
 
 #### R-284 The phone test of the toast's height writes the +'s tokens as numbers
 - **Severity:** minor (priority 4: repeated literals; priority 6).
@@ -44,7 +44,7 @@ This review covers 2d127b5..c119138, 19 commits. They are: the fixes for R-274â€
 - **Steps:** replace `overPlus` with the +'s top measured on the page, or with the box comparison. Keep the keyboard-inset half (`336px` is the test's own input, set at `:109`).
 - **Spec/ADR:** none.
 - **Guard:** for the reviewer (`e2e-wait-literal` covers waits only).
-- **Status:** open
+- **Status:** done (e90deee3) (recorded by R-341)
 
 #### R-285 Two places find "the selected item of a Settings list" by the same selector
 - **Severity:** minor (priority 1 for a UI concept: R-276's fix copied the owner's lookup instead of asking it).
@@ -53,7 +53,7 @@ This review covers 2d127b5..c119138, 19 commits. They are: the fixes for R-274â€
 - **Steps:** add the exposed method or the `part()` watch to SettingsList, and a ref to the header's BarBack. Replace the `at` selector chain. The R-276 phone test holds the behaviour.
 - **Spec/ADR:** none.
 - **Guard:** the existing phone test. The coupling itself is for the reviewer.
-- **Status:** open
+- **Status:** done (cfab4baf, 09d2d246) (recorded by R-341)
 
 #### R-286 The completion list's viewport following is twenty lines of window listeners in a component, a second subscription beside `followKeyboard`
 - **Severity:** minor (Â§2: a component's logic beyond a few lines goes to a tested `.ts` module).
@@ -62,4 +62,4 @@ This review covers 2d127b5..c119138, 19 commits. They are: the fixes for R-274â€
 - **Steps:** extract the listener set with its `ignore` element. Have `followKeyboard` call it. EntryField's watch becomes one call and its cleanup. Add unit tests with a fake window.
 - **Spec/ADR:** none.
 - **Guard:** the unit tests. The extraction is for the reviewer.
-- **Status:** open
+- **Status:** done (774e2899) (recorded by R-341)

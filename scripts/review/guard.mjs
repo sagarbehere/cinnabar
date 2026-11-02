@@ -267,17 +267,32 @@ function writtenPaths(words) {
     paths.push(...from.slice(0, Math.max(0, from.findIndex((w) => w.startsWith('-')))));
   }
   if ((name === 'sed' || name === 'perl') && words.some((w) => /^-[a-zA-Z]*i/.test(w))) paths.push(...args);
+  if (name === 'dd') paths.push(...words.filter((w) => w.startsWith('of=')).map((w) => w.slice('of='.length)));
   return paths;
 }
 
 /** Interpreters' inline code: `node -e`, `python3 -c`, … */
 const INLINE_CODE = { node: ['-e', '-p', '--eval', '--print'], python: ['-c'], python3: ['-c'], perl: ['-e', '-E'], ruby: ['-e'] };
-const WRITES_IN_CODE = /writeFile|appendFile|createWriteStream|copyFile|rename|unlink|rmSync|\bopen\(|write_text|\.write\(/;
-/** Inline code that names a file and writes something. */
+/**
+ * A write in inline code: Node's and Python's file writes, a Python `open` for writing (R-336: a bare `open(` or `.write(`
+ * refused reading the baseline, `json.load(open(…))`, `process.stdout.write(…)`).
+ */
+const WRITES_IN_CODE = /writeFile|writeSync|appendFile|createWriteStream|copyFile|rename|unlink|rmSync|\bopen\([^)]*,\s*(?:mode\s*=\s*)?['"][^'"]*[wax+]|write_text|write_bytes/;
+/**
+ * Inline code that names a file and writes something: after its flag (`-e code`) or joined to it (`--eval=code`). Code the
+ * shell can't see (a heredoc, a script file) and a checkout of the file from another commit are `arch:check`'s to refuse:
+ * it compares the baseline with the committed one (`scripts/arch/check.ts`), so this hook is a first catch, not the guard.
+ */
 function codeWrites(words, file) {
   const flags = INLINE_CODE[programName(words[0])];
   if (!flags) return false;
-  return words.some((w, i) => i > 0 && flags.includes(words[i - 1]) && file.test(w) && WRITES_IN_CODE.test(w));
+  const joined = flags.filter((f) => f.startsWith('--')).map((f) => `${f}=`);
+  const code = words.flatMap((w, i) => {
+    if (i > 0 && flags.includes(words[i - 1])) return [w];
+    const flag = joined.find((f) => w.startsWith(f));
+    return flag ? [w.slice(flag.length)] : [];
+  });
+  return code.some((c) => file.test(c) && WRITES_IN_CODE.test(c));
 }
 
 /** Why one simple command, run in `dir`, is refused, or null. */

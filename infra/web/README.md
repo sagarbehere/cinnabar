@@ -9,7 +9,7 @@ The web app is the same build as the desktop app's, served as static files over 
 | File | What it is |
 |---|---|
 | `index.html`, `assets/` | the app; files under `assets/` are named by their content and may be cached for good |
-| `_headers` | the headers for every response ([SYNC-22]): the Content-Security-Policy (`scripts/lib/csp.ts`), `nosniff`, no referrer, HSTS, long caching for `assets/`, and `no-cache` for the page, the manifest and `sw.js` |
+| `_headers` | the headers for every response ([SYNC-22]): the Content-Security-Policy (`scripts/lib/csp.ts`), `nosniff`, no referrer, the opener policy, the permissions policy (the camera for the app's own origin only: Join's scanner, ADR 171), HSTS, long caching for `assets/`, and `no-cache` for the page, the manifest and `sw.js` |
 | `manifest.webmanifest`, `icons/` | what installs it as an app ([UI-39]) |
 | `sw.js`, `workbox-*.js` | the service worker that keeps the app for offline launches; `sw.js` is revalidated on every load, `workbox-*.js` is named by its content |
 
