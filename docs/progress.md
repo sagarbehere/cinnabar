@@ -2,26 +2,27 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-02, the seventy-fifth session (its end)._
+_Last updated: 2026-11-02, the seventy-sixth session (its end)._
 
 ## Where we are
 
 | Phase (ADR 136) | State |
 |---|---|
 | 0–4 | Done; Phase 4's exit recorded 2026-10-22 (`docs/status.json` = `{"phase": 5}`). |
-| **5 — the iPhone** | **Started 2026-10-22.** Building done ([UI-91], [UI-27] built in the 73rd session; `phase:exit`'s spec part passes); the mid-phase review's ★ findings before the owner's week of daily use (the exit, `docs/phases.md`). |
+| **5 — the iPhone** | **Started 2026-10-22.** Building done; the mid-phase review's findings done but R-324 (before Phase 6), R-335 and B-97; the owner's week of daily use is the exit (`docs/phases.md`). |
 | 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D102); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the seventy-fifth session:** the owner's bar (2026-11-02: fix what is massively inefficient, not what is merely over 200 ms): **B-87** (*Move to…* on the phone 671 → under 126 ms: the lists of every task held raw), **R-342** (*Tags*, *Priority* on every task 450 → 40–67 ms: the held summary), **B-85**'s other steps (the Trash's walk quadratic on Evolu: *Delete* on every task 18 → 11 s, the rest Evolu's write, ~1 ms a row; **B-94** proposed: the sweep times only main-thread tasks); **D98** (eight workers: no faster in the full run, six kept); **R-346**, **R-331** (a far row chosen on the phone shown, even after its list was hidden; [UI-55]); **R-320**, **R-334** (**D99**: [DROP-08]'s blocking rules refused by core for every writer). Found: **B-95** (a burst typed as the row editor opens is reordered; D63's Enter). Full runs passed at b54ff70, e9012ce, 3e72133.
+**Done in the seventy-sixth session:** the mid-phase review's rest: R-325–R-327, R-329, R-330 (D100), R-332, R-333, R-336–R-341, R-323's snapshots (a `phone` visual project over every story; its lengths and clipped stories are **B-97**); **B-88** (a type change reads ahead), **B-93** (chip arrows under a finger), **B-95** (D101: a burst typed as a field opens keeps its order), the Join paste ([UI-23]), `bench` retired; **B-94** (the sweep times each step to the queue's idle: only **B-96** is over the 2 s bar). The owner's answers: Q113 (words), Q117 (hidden), Q118 (yes), Q120, OQ-18, OQ-19. The scoped review of c24b186..c0db94f: R-348–R-350, minor. Full run passed at fcb34de; at c0db94f one FLAKY (erase.spec:97, WebKit), fixed in 29f3c1f (3 of 3 alone).
 
 ## Next
 
-1. **The mid-phase review's rest** in its order of work: R-326, R-333 (the list's presses and lengths), R-323 (phone snapshots), R-325, R-336, R-337, R-338 (tooling), the minor ones (R-327, R-329, R-330, R-332, R-335, R-339, R-340, R-341) batched or to the backlog; then **B-88**; B-92 (WebKit: a long-press just after a completion opens no menu); B-93.
-2. **B-95** (a real bug, [CMD-28]): the design it proposes changes D63, so a decision under the delegation first.
-3. **B-94** (the owner's yes, 2026-11-02): `perf:sweep` also times each step from the pick to the queue's idle; its bar (the owner): 2 s at 10,000 tasks, the bulk writes over every task excused by name with Evolu's ~1 ms a row.
-- **The owner's answers (2026-11-02):** Q113 (the agent's drop rules as words), Q117 (the Logbook's + stays hidden), Q118 (yes: R-324 before Phase 6), Q120 (`bench` retired), OQ-18 (after Phase 7), OQ-19 (no export reminder); the pasted join code built ([UI-23]).
+1. **B-96** (the owner's bar: massively inefficient): *Inbox*, *Someday*, their "as parent" and *Mark processed* on every task, 86–147 s to the queue's idle (28,861 queries in one job); B-85's way (`readAheadTx`, one read per `IN_CHUNK`). Then the sweep.
+2. **B-97**: first the phone baselines that record a clipped story (DetailPane, Toast's three, ViewEditor's first), then the px lengths, a component at a time.
+3. **R-348–R-350** (`docs/reviews/2026-11-02-scoped-review-2.md`), grouped; R-335 (measure the Trash drawn at 5,000); **B-92** (WebKit: no long-press menu just after a completion; suspect the row re-laid under the press).
+4. **Before Phase 6:** R-324 (Q118: the repair schedule and the serial queue to core), Q113's words to core, B-19.
+- **Keep the Mac awake:** `caffeinate -dims` in the background at a session's start (the Mac sleeps after 1 minute; it stopped this session once). The owner was offered a `SessionStart` hook or an alias.
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
 
