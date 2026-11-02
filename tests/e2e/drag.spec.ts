@@ -40,8 +40,10 @@ test.describe('drag and drop', () => {
   test('[UI-18] a press the browser cancels (a touch scroll) starts no drag when the pointer moves later (R-205)', async ({ app: page }) => {
     const box = (await row(page, 'Headless Node client on VPS').locator('.title').boundingBox())!;
     await page.mouse.move(box.x + 20, box.y + box.height / 2);
+    // the browser cancels the press with its own pointer's id (R-351: another pointer's cancel ends nothing)
+    await page.evaluate(() => window.addEventListener('pointerdown', (e) => ((window as unknown as { pressed: number }).pressed = e.pointerId), { once: true, capture: true }));
     await page.mouse.down();
-    await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointercancel', { isPrimary: true })));
+    await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointercancel', { isPrimary: true, pointerId: (window as unknown as { pressed: number }).pressed })));
     await page.mouse.move(box.x + 30, box.y + box.height / 2 + 40, { steps: 3 });
     await expect(page.locator('.ghost')).toHaveCount(0);
     await page.mouse.up();
