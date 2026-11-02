@@ -103,7 +103,7 @@ export interface FieldInfo {
   inRules?: false;
   /** [CMD-37] Set by quick entry; `aliases` are the words that name it after `/` besides its label. */
   quick?: { aliases: readonly string[] };
-  /** [DATA-05] One of the task's own text columns a patch writes (`updateTaskTx`), each checked by `taskFieldProblem`. */
+  /** [DATA-05] One of the task's own text columns a patch writes (`updateTasksTx`), each checked by `taskFieldProblem`. */
   patched?: true;
   /** [CMD-29] Holds the time of the write that made the task (or a later one), so sorted newest first a new task comes first. */
   stampedNow?: true;
@@ -153,7 +153,7 @@ export const SETTINGS_FIELDS: readonly string[] = named((f) => 'inSettings' in f
 /** [DATA-31] The built-in fields that can be inherited down a branch. */
 export const INHERITABLE_FIELDS: readonly InheritableField[] = named((f) => 'inherit' in f);
 
-/** [DATA-05] The task's own text columns a patch writes (`updateTaskTx`), each checked by `taskFieldProblem`. */
+/** [DATA-05] The task's own text columns a patch writes (`updateTasksTx`), each checked by `taskFieldProblem`. */
 export type PatchedField = Extract<Builtin, { patched: true }>['name'];
 export const PATCHED_FIELDS: readonly PatchedField[] = named((f) => 'patched' in f);
 /** [UI-21] The built-ins the view editor's Builder offers. */

@@ -15,7 +15,7 @@ import type { Tx } from './tx';
 import { statusOf } from './status';
 import { groupBy } from './group-by';
 
-/** The task columns `updateTaskTx` writes (filter's `PATCHED_FIELDS`). */
+/** The task columns `updateTasksTx` writes (filter's `PATCHED_FIELDS`). */
 export type TaskPatch = Partial<Record<PatchedField, string | null>>;
 
 export interface NewTask extends TaskPatch {
@@ -187,6 +187,7 @@ export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, inp
   return id;
 }
 
+/** `updateTasksTx` on one task, its own fields alone: the tests' way to write a task's field in a step of their own. */
 export async function updateTaskTx(tx: Tx, ctx: CoreContext, id: string, patch: Omit<TaskPatch, 'status'>): Promise<void> {
   await updateTasksTx(tx, ctx, [id], patch, []);
 }
