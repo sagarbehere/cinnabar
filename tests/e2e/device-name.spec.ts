@@ -35,8 +35,11 @@ test.describe('this device’s name', () => {
 
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter'); // the row editor, its title selected ([UI-69])
+    const title = page.getByRole('tree').getByRole('combobox', { name: 'Title' });
+    await expect(title).toBeFocused(); // typed once it shows, as a person does: a burst typed while it opens is B-95's
     await page.keyboard.type('Renamed here');
     await page.keyboard.press('Enter');
+    await expect(title).toHaveCount(0);
     await page.keyboard.press('Space');
     await expect(taskPane(page).locator('.footer')).toHaveText(/updated by Studio/);
   });
