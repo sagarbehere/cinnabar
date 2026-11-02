@@ -132,8 +132,8 @@ They wrote 35 findings and 16 questions. Merged: **26 findings**, **12 questions
 - **Steps:** `liveTasks` beside `liveTask`; first in `changeTags`, `changeOption`, `setPropertyValue`, `updateTask`, `editTaskInRow`, `completeTasks`, `reopenTasks`, `deleteTasks`, and the moves (their per-task `liveTask` goes); tests with a trashed and a purged id.
 - **Spec/ADR:** "or isn't live" beside [AGENT-04].
 - **Guard:** a catalogue test: every exported task operation taking an id, given a trashed and a purged id, throws `CoreError` and writes nothing.
-
 - **Status:** done (f2f44dd and its review's fixes): `liveTasks` at every task operation's entry, a catalogue test of the module's exports, [AGENT-04] and [CMD-56]; the per-task `liveTask` left in the moves and `deleteBranchTx` (redundant now) and `updateSelection`'s extra read per task are B-85's.
+
 #### R-330 `openTaskTitles` says "in the outline's order"; it sorts by `order_key` across every parent
 - **Severity:** minor. Reviewer C-3.
 - **Evidence:** `packages/core/src/query.ts:336-343` `ORDER BY order_key, id` over all open tasks; `order_key` orders siblings only ([TREE-05]), so subtasks of different parents interleave. The [CMD-11] test (`commands/commands.test.ts:704-707`) uses top-level tasks only. Predates the range (`queryTasks`, `:317`), but 42b9e81's comment and test assert it.
