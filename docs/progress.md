@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-02, the seventy-fourth session._
+_Last updated: 2026-11-02, the seventy-fourth session (its end)._
 
 ## Where we are
 
@@ -14,13 +14,13 @@ _Last updated: 2026-11-02, the seventy-fourth session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D98); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the seventy-fourth session:** the full runs of f55e45d and b302f0d passed; **R-319** (core `selectionSummary`), **R-328**, **R-316** (D96: what a press means follows the finger, `touchFirst`), **R-322** (D97: [UI-90] narrowed, B-91); **B-85's Complete** (2.8 s → 284–480 ms, 39,395 → 101 queries); `perf:sweep` twice on a quiet Mac (D92).
+**Done in the seventy-fourth session:** the mid-phase review's ★ findings: **R-319** (core `selectionSummary`), **R-316** (D96: what a press means follows the finger, `touchFirst`, `byMouse`), **R-322** (D97, B-91), **R-328**; then **R-321** ([CMD-56]); **B-85's Complete and Tags** (Complete 2.8 s → ~290 ms); the **scoped review** (R-342–R-347; R-343–R-345, R-347 done); `perf:sweep` three times on a quiet Mac (D92). Full runs passed at c50a261, b302f0d, 363b40e.
 
 ## Next
 
-1. **A scoped review is due** (ADR 170): `docs/reviews/prompt.md`'s "Scoped review", with `perf:sweep`.
-2. **The owner's answer on the sweep's bar** (asked 2026-11-02): what is still over 200 ms at 4× slower is under 500 ms (*Tags*, *Priority* on every task selected ~440, *Empty trash* of 1,000+ ~430, *Delete* on every task ~240; D92): fix them, or excuse them. Then the 8-worker measurement, quiet.
-3. The rest of the review in its order of work (debt grouped by files; minor ones batched or to the backlog), then **B-88**; B-92 (WebKit's long-press after a completion).
+1. **The owner's answer on the sweep's bar** (asked 2026-11-02): the steps still over 200 ms at 4× slower are all under 500 ms (*Tags* and *Priority* pickers on every task selected ~460, *Empty trash* of 1,000+ ~450, *Delete* on every task 260–450, *Complete* on every task ~295; D92, B-85), but the phone's *Move to…* on one task is 669 ms (B-87, back): fix B-87 first; the rest as the owner answers (fix, or excuse in the sweep). A lead for the pickers: `loadEvery` re-reads `selectionSummary` though `state.summary` holds `every` for the same selection (R-342). Then the 8-worker measurement, quiet.
+2. **The scoped review's rest:** R-346 (B-89's "the pointer's row doesn't scroll" written three ways; with R-331).
+3. **The mid-phase review's rest** in its order of work: R-320 and R-334 (the view's save in core), R-326, R-331, R-333 (the list's presses and lengths), R-323 (phone snapshots), R-325, R-336, R-337, R-338 (tooling), the minor ones (R-327, R-329, R-330, R-332, R-335, R-339, R-340, R-341) batched or to the backlog; then **B-88**; B-92 (WebKit: a long-press just after a completion opens no menu); B-93.
 - **Proposed, waiting:** a pasted join code splits into phrase and relay ([UI-23]).
 - **The owner may want to check:** ADR 187 point 3 hides the + and *New task* in the Logbook, though `N` works there (Q117, R-339).
 
