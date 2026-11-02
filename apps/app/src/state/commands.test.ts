@@ -58,6 +58,15 @@ describe('the command runner (ADR 112)', () => {
     expect(store.typingAhead()).toBe(false); // nothing waits once they have run
   });
 
+  it('[CMD-28] B-95, D101 (review F2 of c045c61): an Enter behind a key the burst dropped is dropped too, so it chooses nothing unseen; a new burst starts afresh', async () => {
+    const typed: string[] = [];
+    const { store } = await inboxSelected(['Plan trip'], { typeAhead: async (what) => void typed.push('text' in what ? what.text : `[${what.press}]`) });
+    await Promise.all([store.runKey('Mod+N'), store.runKey('a', 'a'), store.runKey('ArrowDown'), store.runKey('Tab'), store.runKey('Enter')]);
+    expect(typed).toEqual(['a', '[ArrowDown]']); // Tab dropped, so the Enter after it too
+    await Promise.all([store.runKey('b', 'b'), store.runKey('Enter')]); // the entry row has the focus now: a new burst
+    expect(typed).toEqual(['a', '[ArrowDown]', 'b', '[Enter]']);
+  });
+
   it('[CMD-28] a key isn’t a shortcut while a text field has the focus, or while the row editor is open', async () => {
     let focused = false;
     const { store, core, ids } = await inboxSelected(['Plan trip'], { textFocused: () => focused });

@@ -45,6 +45,20 @@ describe('what a key queued behind one that opens a field does at its turn ([CMD
     expect(keyTurn(s, () => undefined, { keys: 'Escape', quickAtPress: 0, quickNow: 1 })).toBe('run');
   });
 
+  it('[CMD-28] B-95 (review F1–F3 of c045c61): a key pressed in a field is the field’s at its turn, never a shortcut; behind typed characters a picker’s ↓ and the entry row’s ⇧Enter act there', () => {
+    const quick = list({ quick: { focus: 1 } }); // the quick filter: no overlay, its field has the focus
+    const fromField = { fromField: true, quickAtPress: 1, quickNow: 1 };
+    expect(keyTurn(quick, () => undefined, { keys: 'x', text: 'x', ...fromField })).toEqual({ type: 'x' });
+    expect(keyTurn(quick, () => undefined, { keys: 'Backspace', ...fromField })).toEqual({ press: 'Backspace' });
+    expect(keyTurn(quick, () => undefined, { keys: 'Tab', ...fromField })).toBe('drop');
+    expect(keyTurn(quick, () => undefined, { keys: 'Escape', ...fromField })).toBe('run'); // Esc still closes what is innermost
+    const picker = list({ picker: { kind: 'palette' } as KeyTurnState['picker'] });
+    const behind = { afterTyped: true, quickAtPress: 0, quickNow: 0 };
+    expect(keyTurn(picker, () => undefined, { keys: 'ArrowDown', ...behind })).toEqual({ press: 'ArrowDown' });
+    expect(keyTurn(picker, () => undefined, { keys: 'ArrowDown', quickAtPress: 0, quickNow: 0 })).toBe('drop'); // none typed before it
+    expect(keyTurn(list({ entry: { parent: null } }), () => undefined, { keys: 'Shift+Enter', ...behind })).toEqual({ press: 'Shift+Enter' });
+  });
+
   it('[CMD-28] a key pressed while the filter was open, queued behind its close and a reopening F, is no shortcut either', () => {
     // The component's own focus key restarts at 1 when the filter reopens; the count of requests doesn't.
     expect(keyTurn(list({ quick: { focus: 1 } }), () => undefined, { keys: 'D', quickAtPress: 1, quickNow: 2 })).toBe('drop');

@@ -215,7 +215,6 @@
   --control-h-small: var(--hit-min);
   --control-h-dialog: var(--hit-min);
   --press-min: var(--hit-min);
-  --finger-only: flex;
   --quick-bar-h: var(--hit-min);
   --calendar-day-h: var(--hit-min);
   --calendar-nav: var(--hit-min);
@@ -224,6 +223,12 @@
   --text-field: max(var(--type-6), var(--field-text-min));
   --text-field-ui: max(var(--type-5), var(--field-text-min));
   --text-field-phrase: max(var(--type-4), var(--field-text-min));
+}
+
+/* [UI-21] B-93: a control only a finger needs, by the main pointer alone, not the window's width (review F6 of c045c61):
+   a narrow window under a mouse is the phone's arrangement, but its pointer can drag. */
+[data-pointer='coarse'] {
+  --finger-only: flex;
 }
 
 [data-theme='dark'] {

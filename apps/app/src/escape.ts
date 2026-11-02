@@ -24,10 +24,17 @@ export interface KeyTurnState extends EscState {
   quick: unknown;
 }
 
-/** The keys that, behind characters typed for a field, act in that field at their turn (B-95, D101). */
-const FIELD_KEYS_AHEAD = ['Enter', 'Backspace'] as const;
+/**
+ * The keys that, behind characters typed ahead, act in the field at their turn (B-95, D101): its own key handlers hear
+ * them (a picker's ↑ ↓, the entry row's ⇧Enter); Tab, ← → and the rest move the focus or the caret in ways not seen.
+ */
+const FIELD_KEYS_AHEAD = ['Enter', 'Shift+Enter', 'Backspace', 'Delete', 'ArrowUp', 'ArrowDown'] as const;
 export type FieldKeyAhead = (typeof FIELD_KEYS_AHEAD)[number];
 const isFieldKeyAhead = (keys: string): keys is FieldKeyAhead => (FIELD_KEYS_AHEAD as readonly string[]).includes(keys);
+
+/** A key typed for a field, at its turn: a character goes in; one of FIELD_KEYS_AHEAD acts there when `acts`; anything else is dropped. */
+const forField = (key: { keys: string; text?: string }, acts: boolean): KeyTurn =>
+  key.text !== undefined ? { type: key.text } : acts && isFieldKeyAhead(key.keys) ? { press: key.keys } : 'drop';
 
 /**
  * [CMD-28] What a queued key does at its turn: runs as a shortcut; goes into the field opened since it was pressed (a
@@ -39,19 +46,22 @@ export type KeyTurn = 'run' | 'drop' | { type: string } | { press: FieldKeyAhead
  * [CMD-28] What a key does at its turn. When an overlay that takes typed keys is open (a question, a picker, the row
  * editor, the entry row), it was typed for that: an Esc closes the innermost thing; a character (`text`) goes into
  * it when it is a field, not a question (B-58, D63); behind characters typed for it (`afterTyped`), Enter and ⌫ act in
- * that field (B-95, D101); anything else is dropped. Likewise for the quick filter's field
+ * that field (B-95, D101); anything else is dropped. A key pressed in a field (`fromField`) goes to the field that
+ * has the focus at its turn, as one, whatever is open (B-95). Likewise for the quick filter's field
  * when the filter was opened or refocused after the key was pressed (`quickAtPress` and `quickNow`: the count of those
  * requests then and now, which never restarts), Esc aside. The filter stays open while the list is used, so a key
  * pressed after its field took the focus and left it runs as usual.
  */
-export function keyTurn(s: KeyTurnState, closeScreen: () => void, key: { keys: string; text?: string; afterTyped?: boolean; quickAtPress: number; quickNow: number }): KeyTurn {
+export function keyTurn(
+  s: KeyTurnState, closeScreen: () => void, key: { keys: string; text?: string; afterTyped?: boolean; fromField?: boolean; quickAtPress: number; quickNow: number },
+): KeyTurn {
   const typedFor = typingOverlay(s);
   if (typedFor) {
     if (key.keys === ESCAPE) closeInnermost(s, closeScreen);
-    if (key.keys === ESCAPE || !typedFor.field) return 'drop';
-    if (key.text !== undefined) return { type: key.text };
-    return key.afterTyped && isFieldKeyAhead(key.keys) ? { press: key.keys } : 'drop';
+    return key.keys === ESCAPE || !typedFor.field ? 'drop' : forField(key, key.afterTyped === true);
   }
+  // B-95 (review F1 of c045c61): a key pressed in a field (the quick filter's, a pane's) is the field's, never a shortcut
+  if (key.fromField && key.keys !== ESCAPE) return forField(key, true);
   if (!s.quick || key.quickNow === key.quickAtPress || key.keys === ESCAPE) return 'run';
   return key.text === undefined ? 'drop' : { type: key.text };
 }

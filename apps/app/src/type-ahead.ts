@@ -32,23 +32,27 @@ let replaying = false;
 
 /**
  * Types `text` into the text field that has the focus, or takes it within `waitMs`, at its caret, as the browser
- * types (its `input` event, its undo); or acts there by `press` (B-95, D101): ⌫ deletes before the caret, Enter does
- * what the field's Enter does (its own key handlers hear it). With no field by then, the key is dropped ([CMD-28]).
+ * types (its `input` event, its undo); or acts there by `press` (B-95, D101): the field's own key handlers hear it
+ * (Enter saves, ↑ ↓ move a picker's choice), and ⌫ or Delete no handler took deletes. With no field by then, the key is
+ * dropped ([CMD-28]).
  */
 export const typeAhead = (doc: Document, waitMs: number) => async (what: { text: string } | { press: FieldKeyAhead }): Promise<void> => {
   const field = await fieldWithFocus(doc, waitMs);
   if (!field) return;
   // `execCommand` is deprecated but the one way to type into any focused field as the browser does (its input event, its undo), in Chromium and WebKit alike
-  if ('text' in what) doc.execCommand('insertText', false, what.text);
-  else if (what.press === 'Backspace') doc.execCommand('delete');
-  else {
-    replaying = true;
-    try {
-      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
-    } finally {
-      replaying = false;
-    }
+  if ('text' in what) return void doc.execCommand('insertText', false, what.text);
+  const shift = what.press.startsWith('Shift+');
+  const key = shift ? what.press.slice('Shift+'.length) : what.press;
+  const press = new KeyboardEvent('keydown', { key, shiftKey: shift, bubbles: true, cancelable: true });
+  replaying = true;
+  try {
+    field.dispatchEvent(press); // the field's own handlers first (review F5 of c045c61: ⌫ keeping what was recognised as text)
+  } finally {
+    replaying = false;
   }
+  if (press.defaultPrevented) return;
+  if (key === 'Backspace') doc.execCommand('delete'); // a dispatched key does no editing of its own
+  else if (key === 'Delete') doc.execCommand('forwardDelete');
 };
 
 /**
@@ -79,9 +83,9 @@ export function waitForField(
  */
 export function waitBehindTyped(
   press: { keys: string | null; typed: string | null },
-  store: { typingAhead: () => boolean; runKey: (keys: string, text?: string) => Promise<void>; showProblem: (error: unknown, id: string) => void } | null,
+  store: { typingAhead: () => boolean; runKey: (keys: string, text?: string, o?: { fromField?: boolean }) => Promise<void>; showProblem: (error: unknown, id: string) => void } | null,
 ): boolean {
   if (!press.keys || !store || replaying || !store.typingAhead()) return false;
-  store.runKey(press.keys, press.typed ?? undefined).catch((error: unknown) => store.showProblem(error, 'A key'));
+  store.runKey(press.keys, press.typed ?? undefined, { fromField: true }).catch((error: unknown) => store.showProblem(error, 'A key'));
   return true;
 }

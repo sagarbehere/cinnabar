@@ -233,7 +233,8 @@ export function createCommands(d: CommandDeps) {
   const run = <K extends CommandId>(id: K, ...[args, target = now()]: RunRest<K>): Promise<void> =>
     d.enqueue(() => runNow(id, { ...(args === undefined ? {} : { args }), target } as RunHow<K>), id); // `args` is typed by `RunRest`, which TypeScript can't relate to `RunHow`
 
-  let typedWaiting = 0; // characters typed ahead for a field, still waiting their turn
+  let typedWaiting = 0; // characters typed ahead, still waiting their turn (a field's, or shortcuts if none opens)
+  let burstDropped = false; // a key behind typed characters was dropped in this burst
   /** [CMD-28] B-95: whether characters typed ahead for a field wait their turn; a key pressed in that field meanwhile waits behind them. */
   const typingAhead = (): boolean => typedWaiting > 0;
 
@@ -242,14 +243,20 @@ export function createCommands(d: CommandDeps) {
    * earlier keys left behind (a queued ↓ changes what Enter means). `text`: the character it types, which goes
    * into a field a key before it opened ([CMD-28], B-58).
    */
-  function runKey(keys: string, text?: string): Promise<void> {
+  function runKey(keys: string, text?: string, o: { fromField?: boolean } = {}): Promise<void> {
     const quickAtPress = above().quickFocus(); // the quick filter's field as this key was pressed
     const afterTyped = typedWaiting > 0; // B-95: behind characters typed ahead for a field
     if (text !== undefined) typedWaiting++;
     return d.enqueue(() => {
       if (text !== undefined) typedWaiting--;
-      const turn = keyTurn(state, d.closeScreen, { keys, quickAtPress, quickNow: above().quickFocus(), afterTyped, ...(text === undefined ? {} : { text }) });
-      if (turn === 'drop') return undefined;
+      if (!afterTyped) burstDropped = false; // a burst starts
+      const turn = keyTurn(state, d.closeScreen, { keys, quickAtPress, quickNow: above().quickFocus(), afterTyped, ...o, ...(text === undefined ? {} : { text }) });
+      if (turn === 'drop') {
+        if (afterTyped) burstDropped = true;
+        return undefined;
+      }
+      // D101 (review F2 of c045c61): an Enter behind a key the burst dropped (a Tab, a ←) chooses nothing the person didn't see
+      if (turn !== 'run' && 'press' in turn && burstDropped && /Enter$/.test(turn.press)) return undefined;
       if (turn !== 'run') return d.typeAhead('type' in turn ? { text: turn.type } : turn); // [CMD-28] typed for a field that opened first
       const target = now(); // ADR 055: a key acts on what the keys and clicks before it left
       const command = d.registry.commandForKeys(keys, context(target), screenTakes(shownScreen(state, d.paneShown), keys)); // [CMD-51] [UI-83]
