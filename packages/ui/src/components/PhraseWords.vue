@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// [UI-23] [UI-80] A recovery phrase as its numbered words, four to a row: where sync is set up, and in Add a device.
+// [UI-23] [UI-80] A recovery phrase as its numbered words, four to a row (three on the phone): where sync is set up, and in Add a device.
 // The numbers stay out of a selection, so copying the words copies what Join reads (ADR 149).
 import { computed } from 'vue';
 

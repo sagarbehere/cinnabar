@@ -171,6 +171,7 @@ watch(() => props.selected, async (id) => {
   }
 
   .row .actions {
+    order: 1; /* after the date, which follows them in the row */
     flex-basis: 100%;
     justify-content: flex-end;
     padding-bottom: 8px;

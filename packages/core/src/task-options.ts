@@ -2,7 +2,7 @@
 // adding and removing different options of one task at once both keep their edits (ADR 084 decision 6,
 // ADR 087 decision 6). The only module that reads or writes the table, besides the `tasks_v` projection
 // and the export.
-import type { PropId } from '@cinnabar/filter';
+import type { PropId, PropertyType } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { taskOptionId, taskPropId } from './ids';
@@ -132,7 +132,7 @@ export async function deleteOptionRows(tx: Tx, ctx: CoreContext, propertyId: Pro
  * (another type, or a value that didn't convert: undefined). `writeInForm`, a type change's read-ahead and
  * `setPropertyValueTx` all write by it (R-349).
  */
-export function optionRowsOf(type: string, next: unknown): readonly string[] | null {
+export function optionRowsOf(type: PropertyType, next: unknown): readonly string[] | null {
   if (type !== 'multi_select' || next === undefined) return null;
   return Array.isArray(next) ? (next as string[]) : [];
 }

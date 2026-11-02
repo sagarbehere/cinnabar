@@ -167,6 +167,7 @@ They wrote 35 findings and 16 questions. Merged: **26 findings**, **12 questions
 - **Evidence:** `TrashScreen.vue:66` draws every row, each a `CommandButton` per command (`:78`); the task list is virtual ([UI-29]). After *Select all* → *Delete* of separate tasks the Trash can hold thousands. Not measured.
 - **Canonical:** measure opening the Trash at 5,000 rows in WebKit (B-85's large-Trash sweep context times its commands, not its drawing); over the speed bar, the list's virtualizer.
 - **Guard:** a `perf:browser` case, if slow.
+- **Status:** measured, under the bar: closed (2026-11-02, the 77th session: opening a Trash of 5,000 deleted tasks, every row drawn, 451–462 ms in WebKit and 351–405 ms in Chromium, unslowed, on the built app; the owner's bar is about 500 ms; no virtualizer)
 
 #### R-340 `onFault`'s comment describes ADR 053's watchdog, which ADR 177 removed
 - **Severity:** minor. Reviewer A-3.

@@ -143,7 +143,7 @@ const hint = useKeyHint(); // [UI-61]
 
 /* B-97: too narrow for the field and its words on one line (the phone, 390px: the × went past the bar's end and the
    field was squeezed to a few letters): the field takes the first line beside its icon, and what it reports (the note,
-   Syntax, the count, Save as view, the ×) the second. */
+   Syntax, the count, Save as view, the ×) the lines below. */
 @container quick (width < 560px) {
   .bar {
     flex-wrap: wrap;
