@@ -42,6 +42,7 @@
   --shade: #1d1c1a;
   --toast: var(--shade);
   --toast-ink: #fbfaf7;
+  --toast-ring: rgb(251 250 247 / 30%); /* [UI-92] the track of Working…'s ring, on the toast's pill: its ink, faint */
   --scrim: color-mix(in srgb, var(--shade) 18%, transparent);
   --qr-dark: #000; /* [UI-80] a QR code is dark on light in both themes: readers need it */
   --qr-light: #fff;

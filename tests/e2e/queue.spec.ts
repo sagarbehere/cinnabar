@@ -171,6 +171,24 @@ test('[UI-92] [CMD-47] a job slower than a second shows "Working…", holds the 
   }
 });
 
+// [UI-92] the owner, 2026-11-02: a change to thousands of tasks takes seconds; a turning ring says the app hasn't hung.
+test('[UI-92] "Working…" has a ring beside it that turns, and stands still when the device asks for reduced motion', async ({ app: page }) => {
+  const ring = busyNotice(page).locator('[aria-hidden="true"]');
+  for (const [motion, turns] of [['no-preference', true], ['reduce', false]] as const) {
+    await page.emulateMedia({ reducedMotion: motion });
+    await holdQueue(page);
+    await page.keyboard.press(`${mod}+3`);
+    await expect(busyNotice(page)).toHaveText(BUSY_TEXT.working);
+    await expect(ring).toBeVisible();
+    expect(await ring.evaluate((e) => getComputedStyle(e).animationName !== 'none'), motion).toBe(turns);
+    await releaseQueue(page);
+    await queueIdle(page);
+    await expect(ring).toHaveCount(0);
+    await page.keyboard.press(`${mod}+4`);
+    await queueIdle(page);
+  }
+});
+
 // [CMD-28] B-58 (D63): a fast typist's title, typed while the key that opens the entry row still waits its turn.
 test('[CMD-28] [CMD-47] N and a title typed while the queue is busy: every letter lands in the entry row, none runs on the list', async ({ keyboardOnly: page }) => {
   await row(page, 'Send invoice').waitFor();

@@ -7,6 +7,7 @@ import { computed, watch } from 'vue';
 import type { ToastHold } from '../logic/toast';
 import { useToastPlace } from '../logic/toast-host';
 import CommandButton from './CommandButton.vue';
+import WorkingRing from './WorkingRing.vue';
 
 /** `undoVersion`: an Undo toast's history version; its Undo runs `edit.undo` for that version only (ADR 101). */
 defineProps<{ message?: string | undefined; undoVersion?: number | undefined; busy?: string | undefined }>();
@@ -25,7 +26,7 @@ watch(host, () => {
   <Teleport :to="host ?? 'body'" :disabled="!host">
   <div class="stack" :class="{ 'in-sheet': !!host }">
     <div role="status" aria-live="polite" aria-label="Progress">
-      <div v-if="busy" class="toast busy">{{ busy }}</div>
+      <div v-if="busy" class="toast busy"><WorkingRing class="ring" />{{ busy }}</div>
     </div>
     <div role="status" aria-live="polite" aria-label="Notifications">
       <div
@@ -48,9 +49,12 @@ watch(host, () => {
 <style scoped>
 .stack {
   position: fixed;
-  left: 50%;
+
+  /* centred by both insets, not left 50% and a shift back: that left the toast half the screen to wrap in (B-97) */
+  inset-inline: var(--toast-gap);
   bottom: calc(var(--toast-gap) + var(--screen-bottom)); /* [UI-88] above the home indicator, or the on-screen keyboard while it is up; on the phone above the + */
-  transform: translateX(-50%);
+  width: fit-content;
+  margin-inline: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -62,7 +66,6 @@ watch(host, () => {
 /* [UI-88] in a modal that hosts it, above its contents: in its flow, so it covers nothing of it */
 .stack.in-sheet {
   position: static;
-  transform: none;
 }
 
 .stack.in-sheet:has(.toast) {
@@ -83,7 +86,14 @@ watch(host, () => {
 }
 
 .busy {
+  gap: 10px;
   pointer-events: none;
+}
+
+/* [UI-92] the ring in the toast's own ink */
+.ring {
+  --ring-track: var(--toast-ring);
+  --ring-head: var(--toast-ink);
 }
 
 .action {
