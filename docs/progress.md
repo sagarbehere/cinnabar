@@ -12,7 +12,7 @@ _Last updated: 2026-11-02, the seventy-fourth session._
 | **5 — the iPhone** | **Started 2026-10-22.** Building done ([UI-91], [UI-27] built in the 73rd session; `phase:exit`'s spec part passes); the mid-phase review's ★ findings before the owner's week of daily use (the exit, `docs/phases.md`). |
 | 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D97); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D98); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
 **Done in the seventy-fourth session:** the full run of f55e45d passed (at c50a261); **R-319** (1508bd9, 2bfb260: core `selectionSummary`; the pane, the bar, the pickers and *Complete* judge every selected task; the runner's `after`); **R-328** (4cb55c4: *Reload to update* asks over the editor); **D96** (Q109: the arrangement decides the layout, the finger what a press means); **`perf:sweep` with B-85's contexts**, quiet Mac (D92: *Complete* on every task selected 2.8 s).
 
