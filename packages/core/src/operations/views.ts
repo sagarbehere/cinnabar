@@ -9,7 +9,7 @@ import { liveTask } from '../tasks';
 import { seedKeys } from '../ordering';
 import type { Schema } from '../query';
 import type { Tx } from '../tx';
-import { BUILTIN_VIEWS, builtinSeedOf, builtinViewRow, fixedFilter, getView, NEW_VIEW, viewInputOf, filled, type View, type ViewPatch, nextSidebarGroupOrder, viewAsStored, nextViewOrder, seedSettings, viewProblems, viewRepairPatch, type ViewInput } from '../views';
+import { BUILTIN_VIEWS, builtinSeedOf, builtinViewRow, fixedFilter, getView, NEW_VIEW, viewInputOf, filled, savesRules, type View, type ViewPatch, nextSidebarGroupOrder, viewAsStored, nextViewOrder, seedSettings, viewProblems, viewRepairPatch, type ViewInput } from '../views';
 import { builtinViewId } from '../ids';
 import { blockingRuleProblem } from '../rule-check';
 
@@ -100,7 +100,7 @@ export async function updateView(tx: Tx, ctx: CoreContext, schema: Schema, input
   const patch: ViewPatch = { ...viewRepairPatch(stored), ...input.view };
   const merged: ViewInput = { ...viewInputOf(stored), ...patch }; // checked as it will be stored
   checkView(schema, merged);
-  if (patch.filter !== undefined || patch.drop_rules !== undefined) await checkRules(ctx, schema, viewAsStored(merged, stored)); // D99: not a rename's
+  if (savesRules(patch)) await checkRules(ctx, schema, viewAsStored(merged, stored)); // D99: not a rename's
   await tx.update('view', id, {
     ...namedColumns(merged, patch),
     ...(patch.icon !== undefined ? { icon: patch.icon } : {}),

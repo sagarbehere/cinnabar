@@ -75,6 +75,7 @@ export function viewRuleCheck(ctx: CoreContext, schema: Schema, view: View, samp
  * of a write itself (`createView`, `updateView`), on the sample tasks as they are now.
  */
 export async function blockingRuleProblem(ctx: CoreContext, schema: Schema, view: View): Promise<string | null> {
+  if (!view.drop_rules.length) return null; // no rules written: nothing can block (Pin as view), no samples read
   const check = viewRuleCheck(ctx, schema, view, await dropRuleSamples(ctx, schema));
   return check.blocking ? (check.problems[0] ?? null) : null;
 }

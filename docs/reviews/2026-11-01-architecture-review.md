@@ -247,7 +247,7 @@ Checked against the code and `git log`: every entry the reviewers checked is ope
 ## Open questions
 
 - **Q109** (R-316) On an iPad under a finger, in the desktop arrangement, which of the phone's touch meanings apply: (a) the selection mode ([UI-85]); (b) Indent, Outdent, Move up, Move down in the row's long-press menu ([UI-26]); (c) a tap opens the task ([UI-84]), or a double tap as now; (d) a tap in the entry row's text places the caret (OQ-26 a); (e) the swipe; and should a finger press in the desktop arrangement drag, or scroll? Reviewers recommend (a), (b), (d), a finger press scrolling, and (c), (e) only if the iPad check wants them.
-- **Q110** (R-320) Does [DROP-08]'s blocking check bind every writer (the agent's `create_view`/`update_view`, an import), or only the editor's Save? Recommended: every writer, refused in core.
+- **Q110** (R-320; answered by D99: every save that writes a view's filter or rules, in core; not a rename, not an import) Does [DROP-08]'s blocking check bind every writer (the agent's `create_view`/`update_view`, an import), or only the editor's Save? Recommended: every writer, refused in core.
 - **Q111** (R-317; answered by D94: it stays under its parent) A task and its subtask both dropped on a view whose rule sets the parent: does the subtask stay under its parent (ADR 081 decision 5, as *Move to…* a task does), or take the rule and land under X ([DROP-11]'s "each task individually", as now)?
 - **Q112** (R-330) *Move to…*'s list: tree order, or by title?
 - **Q113** Phase 6: do `create_view`/`update_view` take drop rules as stored JSON or as words? If words, `ruleFromRow` and `ruleValueText` (`packages/ui/src/logic/editor.ts:56-105`) move to core with them.

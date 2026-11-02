@@ -2,7 +2,7 @@
 // text and the rule rows, made once per opening. The component binds to it and the store reads it,
 // so nothing keeps a copy: whether there are changes ([UI-67]) and the draft as it would be saved
 // are worked out here.
-import { asChanged, groupingOf, NEW_VIEW, sameJson, ruleActions, ruleFields, sortingOf, sortsSubtasks as sortSortsSubtasks, type Changed, type ChipsMode, type SortField, type DropAction, type DropRule, type GroupBy, type View, type ViewInput, type ViewPatch, type ViewRuleCheck, type ViewSort, viewAsStored, viewShapeProblem } from '@cinnabar/core';
+import { asChanged, groupingOf, NEW_VIEW, sameJson, ruleActions, ruleFields, sortingOf, sortsSubtasks as sortSortsSubtasks, type Changed, type ChipsMode, type SortField, type DropAction, type DropRule, type GroupBy, type View, type ViewInput, type ViewPatch, type ViewRuleCheck, type ViewSort, savesRules, viewAsStored, viewShapeProblem } from '@cinnabar/core';
 import { formatFilter, parseFilter, type Filter, type Op, type SchemaContext } from '@cinnabar/filter';
 import { computed, reactive } from 'vue';
 import { fromBuilder, newCondition, toBuilder, type BuilderCondition, type BuilderGroup, type BuilderModel } from './builder';
@@ -253,7 +253,10 @@ export type ViewEditorSession = ReturnType<typeof createViewEditor>;
 
 /**
  * [DROP-08] Whether Save may store the draft: it has a name, it reads, and the rules written for it work
- * (`check.blocking`). The Save button and the store's `saveView` both ask it.
+ * (`check.blocking`) when the save writes the filter or the rules (core's `savesRules`, D99: a rename of a view
+ * whose rules stopped fitting since saves). The Save button and the store's `saveView` both ask it.
  */
-export const canSave = (e: ViewEditorSession, check: RuleCheck | null): boolean =>
-  viewShapeProblem({ name: e.state.draft.name }) === null && e.validDraft.value !== null && !check?.blocking;
+export function canSave(e: ViewEditorSession, check: RuleCheck | null): boolean {
+  const draft = e.validDraft.value;
+  return viewShapeProblem({ name: e.state.draft.name }) === null && draft !== null && !(check?.blocking && savesRules(draftChanges(e.opened, draft)));
+}

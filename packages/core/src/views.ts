@@ -307,9 +307,10 @@ export const filled = (v: ViewInput) => ({
  */
 export function viewAsStored(input: ViewInput, base: View = UNSTORED): View {
   const f = filled(input);
-  const own = { icon: input.icon, layout_opts: input.layout_opts, pinned: input.pinned, sidebar_group_id: input.sidebar_group_id };
+  const own = { icon: input.icon, pinned: input.pinned, sidebar_group_id: input.sidebar_group_id };
   const given = Object.fromEntries(Object.entries(own).filter(([, v]) => v !== undefined));
-  return { ...base, ...given, ...f, id: base.id, name: input.name, filter: input.filter, layout: NEW_VIEW.layout, layout_opts: input.layout_opts ?? base.layout_opts };
+  const { unreadable: _repaired, ...stored } = base; // the write repairs what was unreadable
+  return { ...stored, ...given, ...f, id: base.id, name: input.name.trim(), filter: input.filter, layout: NEW_VIEW.layout, layout_opts: input.layout_opts ?? base.layout_opts };
 }
 /** What a view not stored yet has where its input says nothing: no id, place or icon; `NEW_VIEW`'s layout options. */
 const UNSTORED: View = {
@@ -317,4 +318,7 @@ const UNSTORED: View = {
   group_by: NEW_VIEW.group_by, hierarchy_mode: NEW_VIEW.hierarchy_mode, chips: NEW_VIEW.chips, chip_props: NEW_VIEW.chip_props, drop_rules: NEW_VIEW.drop_rules,
   pinned: NEW_VIEW.pinned, sidebar_group_id: null, order_key: '', is_builtin: false,
 };
+
+/** [DROP-08] D99: whether a save writes what the rule check reads (the filter or the rules): only then may it be refused for them. */
+export const savesRules = (patch: Partial<Pick<ViewInput, 'filter' | 'drop_rules'>>): boolean => patch.filter !== undefined || patch.drop_rules !== undefined;
 

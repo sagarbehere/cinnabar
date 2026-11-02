@@ -95,6 +95,8 @@ describe('[DROP-08] D99 (R-320): rules that block are refused by the write itsel
     await t.task({ title: 'sql notes' });
     await expect(runOp(t, updateView, { id, view: asChanged({ drop_rules: blocking.drop_rules }) })).rejects.toThrow('“sql notes”');
     await writtenElsewhere(t, 'view', id, { drop_rules: JSON.stringify(blocking.drop_rules) }); // another device's rules, before the task
+    // an edit of the filter alone is checked too, against the rules stored (review F2 of c79a19a)
+    await expect(runOp(t, updateView, { id, view: asChanged({ filter: { not: { field: 'title', op: 'contains', value: 'notes' } } as const }) })).rejects.toThrow('“sql notes”');
     await runOp(t, updateView, { id, view: asChanged({ name: 'Without SQL' }) });
     expect((await getView(t.ctx, id)).name).toBe('Without SQL');
   });

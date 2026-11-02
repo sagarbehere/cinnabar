@@ -220,7 +220,9 @@ describe('[DROP-08] what Save may store', () => {
   });
 
   it('[DROP-08] not while the rules you wrote fail, the name is blank or a rule doesn’t read', () => {
-    expect(canSave(open(), check(true))).toBe(false);
+    const ruled = open();
+    ruled.setRuleValue(ruled.state.rules[0]!, 'home'); // a save that writes the rules
+    expect(canSave(ruled, check(true))).toBe(false);
     const unnamed = open();
     unnamed.setName('  ');
     expect(canSave(unnamed, check(false))).toBe(false);
@@ -228,6 +230,12 @@ describe('[DROP-08] what Save may store', () => {
     unread.setRuleValue(unread.state.rules[0]!, '');
     expect(unread.validDraft.value).toBeNull();
     expect(canSave(unread, check(false))).toBe(false);
+  });
+
+  it('[DROP-08] D99: a save that leaves the filter and the rules alone isn’t refused for rules that stopped fitting since (review F1 of c79a19a)', () => {
+    const renamed = open();
+    renamed.setName('Work stuff');
+    expect(canSave(renamed, check(true))).toBe(true);
   });
 });
 
