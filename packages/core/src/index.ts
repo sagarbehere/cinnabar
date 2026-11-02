@@ -69,7 +69,7 @@ export { readLocal, updateLocal, writeLocal, type LocalValue } from './local-val
 export { UPDATE_READY, type UpdateState } from './updates';
 export { askToKeepOnOpen, KEEP_TITLE, keepWords, takeAskToKeep, type KeepState, type KeepWords } from './keeping';
 export { ERASE_BOX, ERASE_HELD, eraseOffersExport, eraseQuestion } from './erasing';
-export { ADD_DEVICE_WARNING, addDeviceTypeText, heldTaskCount, joinPlan, joinReplacesText, joinText, JOIN_HINT, JOIN_TEXT_COPIED, PHRASE_COPIED, PHRASE_WARNING, readJoinText, SCAN_FAILED, SCAN_HINT, SCAN_UNAVAILABLE } from './account';
+export { ADD_DEVICE_WARNING, addDeviceTypeText, heldTaskCount, joinFields, JOIN_PASTE_NOTE, JOIN_PHRASE_PLACEHOLDER, joinPlan, joinReplacesText, joinText, JOIN_HINT, JOIN_TEXT_COPIED, PHRASE_COPIED, PHRASE_WARNING, readJoinText, SCAN_FAILED, SCAN_HINT, SCAN_UNAVAILABLE } from './account';
 export { OWNER_ID_COPIED, OWNER_ID_NOTE, REMOVE_SYNC_QUESTION, SYNC_REMOVED, syncShown, syncTitle, type SyncShown, type SyncTone } from './sync-status';
 export { parseDateInput } from './dates';
 export { exportData, exportFileName, type ExportFile } from './export';

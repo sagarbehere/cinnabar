@@ -5,7 +5,7 @@ import { mod } from './support/keys';
 import { queueIdle } from './support/queue';
 import { joinAccount, openSyncSetup } from './support/sync';
 import { settings, toast } from './support/landmarks';
-import { joinText, SCAN_FAILED, SCAN_UNAVAILABLE } from '../../packages/core/src/account';
+import { JOIN_PASTE_NOTE, joinText, SCAN_FAILED, SCAN_UNAVAILABLE } from '../../packages/core/src/account';
 import { qrModules } from '../../packages/ui/src/logic/qr';
 
 // [UI-23] Setting sync up (ADR 139), by keyboard alone, on a new install. The relay is a port on this machine
@@ -64,6 +64,24 @@ test.describe('setting sync up', () => {
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
     await expect(hint(page)).toBeHidden();
+  });
+
+  test('[UI-23] the text copied from Add a device, pasted into either field, fills both: its words and its relay (the owner, 2026-11-02)', async ({ app: page }) => {
+    const relay = 'wss://sync.example.com';
+    await openSyncSetup(page);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    const phrase = dialog(page).getByRole('textbox', { name: 'Recovery phrase' });
+    const relayField = dialog(page).getByRole('textbox', { name: 'Relay' });
+    await expect(dialog(page).getByText(JOIN_PASTE_NOTE)).toBeVisible();
+    for (const field of [relayField, phrase]) {
+      await phrase.fill('');
+      await relayField.fill('');
+      await field.focus();
+      await page.keyboard.insertText(joinText(OTHER_ACCOUNT, relay)); // a paste, as the browser types it
+      await expect(phrase).toHaveValue(OTHER_ACCOUNT);
+      await expect(relayField).toHaveValue(relay);
+    }
   });
 
   test('[UI-23] Scan the code: a code from Add a device fills the phrase and the relay, and Join stays the person’s click; a camera refused says so (ADR 171)', async ({ app: page }) => {

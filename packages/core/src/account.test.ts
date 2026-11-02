@@ -1,6 +1,6 @@
 // [UI-23] Setting sync up and joining (ADR 139, ADR 140): what joining checks first, and what it says.
 import { describe, expect, it } from 'vitest';
-import { heldTaskCount, joinPlan, joinReplacesText, joinText, normalizePhrase, readJoinText } from './account';
+import { heldTaskCount, joinFields, joinPlan, joinReplacesText, joinText, normalizePhrase, readJoinText } from './account';
 import { purgeTask } from './operations/trash';
 import { inTx } from './tx';
 import { deleteTaskTx } from './tasks';
@@ -55,6 +55,13 @@ describe('the text an Add a device code holds (ADR 146)', () => {
     for (const other of [words, 'https://example.com/?relay=x&phrase=y', 'cinnabar-join:2?relay=x&phrase=y', 'cinnabar-join:1?relay=wss%3A%2F%2Fx', 'cinnabar-join:1?phrase=a+b']) {
       expect(readJoinText(other)).toBeNull();
     }
+  });
+
+  it('[UI-23] a code’s text pasted into either Join field fills both, its words and its relay; typing stays as typed (the owner, 2026-11-02)', () => {
+    const code = joinText(words, 'wss://sync.example.com');
+    expect(joinFields({ phrase: code, relay: 'wss://typed.example.com' }, 'phrase')).toEqual({ phrase: words, relay: 'wss://sync.example.com' });
+    expect(joinFields({ phrase: '', relay: code }, 'relay')).toEqual({ phrase: words, relay: 'wss://sync.example.com' });
+    expect(joinFields({ phrase: 'apple ban', relay: 'wss://sync.exa' }, 'relay')).toEqual({ phrase: 'apple ban', relay: 'wss://sync.exa' });
   });
 
   it('[UI-23] [UI-80] joining takes a code’s text in the phrase field, with its relay in place of the field’s', () => {

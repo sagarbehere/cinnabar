@@ -3,7 +3,7 @@
 // page's main action and Esc goes back a page (closing from the first), through its declared keys; the store decides
 // the pages and runs the commands, and holds the error a page shows. The drafts are this dialog's own.
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
-import { joinReplacesText, PHRASE_WARNING, readJoinText, SCAN_FAILED, SCAN_HINT, SCAN_UNAVAILABLE, SYNC_DIALOG_KEYS } from '@cinnabar/core';
+import { joinFields, JOIN_PASTE_NOTE, JOIN_PHRASE_PLACEHOLDER, joinReplacesText, PHRASE_WARNING, readJoinText, SCAN_FAILED, SCAN_HINT, SCAN_UNAVAILABLE, SYNC_DIALOG_KEYS } from '@cinnabar/core';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useCommand, useKeyText, withKey } from '../logic/key-hints';
 import { bindKeys, enterRunsDefault, useKeymap } from '../logic/keymap';
@@ -74,6 +74,10 @@ function scanWords(end: Exclude<ScanEnd, 'stopped' | { read: string }>): string 
   if ('failed' in end) return SCAN_FAILED;
   if ('unavailable' in end) return SCAN_UNAVAILABLE;
   return end satisfies never;
+}
+/** [UI-23] A copied *Add a device* code pasted (or typed) into either field fills both, so the page shows what *Join* will use. */
+function split(edited: 'phrase' | 'relay') {
+  ({ phrase: typedPhrase.value, relay: relay.value } = joinFields({ phrase: typedPhrase.value, relay: relay.value }, edited));
 }
 const stopScan = () => scanning.value?.stop();
 onBeforeUnmount(stopScan);
@@ -171,9 +175,10 @@ watch(() => props.page, async (page) => {
           <button v-if="camera" type="button" class="button button-small sd-scan-button" @click="startScan">Scan the code</button>
           <DialogNote v-if="scanProblem" tone="info">{{ scanProblem }}</DialogNote>
           <label class="sd-label" for="sd-phrase">Recovery phrase</label>
-          <textarea id="sd-phrase" ref="phraseField" v-model="typedPhrase" class="sd-field form-control sd-words" placeholder="Its words, separated by spaces" spellcheck="false" autocomplete="off" />
+          <textarea id="sd-phrase" ref="phraseField" v-model="typedPhrase" class="sd-field form-control sd-words" :placeholder="JOIN_PHRASE_PLACEHOLDER" spellcheck="false" autocomplete="off" @input="split('phrase')" />
           <label class="sd-label sd-gap" for="sd-join-relay">Relay</label>
-          <input id="sd-join-relay" v-model="relay" class="sd-field form-control" placeholder="wss://sync.example.com" spellcheck="false" autocomplete="off" />
+          <input id="sd-join-relay" v-model="relay" class="sd-field form-control" placeholder="wss://sync.example.com" spellcheck="false" autocomplete="off" @input="split('relay')" />
+          <p class="sd-note">{{ JOIN_PASTE_NOTE }}</p>
           <DialogNote v-if="replaces" tone="info">{{ joinReplacesText(tasks) }}</DialogNote>
         </template>
 

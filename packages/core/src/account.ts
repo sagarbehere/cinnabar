@@ -41,6 +41,20 @@ export function readJoinText(text: string): { phrase: string; relay: string } | 
   return phrase && relay ? { phrase, relay } : null;
 }
 
+/** [UI-23] Under Join's fields: where a copied code goes (the owner, 2026-11-02). */
+export const JOIN_PASTE_NOTE = 'Paste the text copied from Add a device into either field, or type the words and the relay.';
+/** [UI-23] Join's phrase field, empty. */
+export const JOIN_PHRASE_PLACEHOLDER = 'Its words, or the copied text';
+
+/**
+ * [UI-23] The two Join fields after one of them changed (`edited`): an *Add a device* code's text in either is split, its
+ * words into the phrase and its relay into the relay, so the page shows what *Join* will use; anything else stays as typed.
+ */
+export function joinFields(fields: { phrase: string; relay: string }, edited: 'phrase' | 'relay'): { phrase: string; relay: string } {
+  const read = readJoinText(fields[edited]);
+  return read ?? fields;
+}
+
 /** [UI-23] ADR 171: the words beside the camera's picture while Join's scanner looks for a code. */
 export const SCAN_HINT = 'Point the camera at the code on your other device: Settings → Sync → Add a device.';
 
