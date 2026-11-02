@@ -623,3 +623,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Then the full run at eight (e9012ce):** passed, 6.8 min, as at six; its end-to-end step 318 s (330 at six), but `test:evolu` 119 s (44) and the snapshots 122 s (69), which run beside it, slowed as much.
 - **Picked:** six, as before (`playwright.config.ts`); `E2E_WORKERS` still overrides it (2 on the VPS).
 - **Why:** eight is faster alone but buys nothing in the full run, where the steps beside it share the cores; six keeps more room from ten's starved WebKit. Worth measuring again only if the full run's steps stop running side by side.
+
+## D99. Q110 (R-320): who [DROP-08]'s blocking check binds
+
+- **Question:** does [DROP-08]'s blocking check bind every writer (the agent's `create_view`/`update_view`, an import), or only the editor's Save?
+- **Picked:** every save that writes a view's filter or rules, refused in core (`createView`, `updateView`), so the editor and the agent alike; not a save of the view's other fields (a rename, a sort), and not an import.
+- **Why:** the review's recommendation, and lesson 6's first form (one writer checks). A save that leaves the filter and rules alone is held to nothing they decide: the sample tasks change, and a rename mustn't be refused for rules that stopped fitting since. An import restores what was stored (§4 rule 3: stored values are read tolerantly), and refusing one would lose an account.
+

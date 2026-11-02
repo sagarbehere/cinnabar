@@ -1,5 +1,5 @@
 import { asPropId, asPropKey } from '@cinnabar/filter';
-import { NEW_VIEW, type View } from '@cinnabar/core';
+import { NEW_VIEW, viewAsStored, type View } from '@cinnabar/core';
 import { fixtureOptionId } from '@cinnabar/filter/testing';
 import { dayStartIn } from '@cinnabar/core';
 import { formatFilter, type CompileContext } from '@cinnabar/filter';
@@ -178,18 +178,19 @@ describe('the draft and what Save stores (R-68)', () => {
   } as View;
 
   it('[UI-21] a view round-trips: every column the editor shows comes back as it was stored', () => {
-    const input = toViewInput(draftOf(stored), stored);
+    const input = toViewInput(draftOf(stored));
     expect(input).toEqual({
       name: stored.name, filter: stored.filter, sort: stored.sort, group_by: stored.group_by, hierarchy_mode: stored.hierarchy_mode, chips: stored.chips,
-      chip_props: stored.chip_props, drop_rules: stored.drop_rules, layout: 'list', layout_opts: stored.layout_opts, pinned: stored.pinned,
+      chip_props: stored.chip_props, drop_rules: stored.drop_rules, pinned: stored.pinned,
     });
     expect(draftAsView(draftOf(stored), stored)).toEqual(stored);
   });
 
   it('[UI-21] [PROP-14] a new view’s draft starts from core’s defaults, the ones a write fills in', () => {
-    const { name, ...rest } = toViewInput(draftOf(undefined), undefined);
+    const { name, ...rest } = viewAsStored(toViewInput(draftOf(undefined)));
     expect(name).toBe('');
-    expect(rest).toEqual({ ...NEW_VIEW });
+    const { filter, sort, group_by, hierarchy_mode, chips, chip_props, drop_rules, layout, layout_opts, pinned } = rest;
+    expect({ filter, sort, group_by, hierarchy_mode, chips, chip_props, drop_rules, layout, layout_opts, pinned }).toEqual({ ...NEW_VIEW });
   });
 });
 

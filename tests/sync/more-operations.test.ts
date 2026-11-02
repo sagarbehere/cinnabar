@@ -146,7 +146,7 @@ describe('views and groups', () => {
     await seedThenRepair(mac.ctx, { created: true });
     const id = builtinViewId(mac.ctx, 'today');
     const seeded = await getView(mac.ctx, id);
-    await runOp(mac, updateView, { id, view: asChanged<ViewPatch>({ filter: { field: 'title', op: 'contains', value: 'x' } }) });
+    await runOp(mac, updateView, { id, view: asChanged<ViewPatch>({ filter: { field: 'status', op: 'eq', value: 'open' } }) }); // one Today's rules still make a new task match (D99)
     await sync.settled();
     await sync.concurrently(async () => {
       await inTx(mac.ctx, (tx) => resetView(tx, mac.ctx, { id }));

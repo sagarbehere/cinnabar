@@ -2,7 +2,7 @@
 // text and the rule rows, made once per opening. The component binds to it and the store reads it,
 // so nothing keeps a copy: whether there are changes ([UI-67]) and the draft as it would be saved
 // are worked out here.
-import { asChanged, groupingOf, NEW_VIEW, sameJson, ruleActions, ruleFields, sortingOf, sortsSubtasks as sortSortsSubtasks, type Changed, type ChipsMode, type SortField, type DropAction, type DropRule, type GroupBy, type View, type ViewInput, type ViewPatch, type ViewRuleCheck, type ViewSort, viewShapeProblem } from '@cinnabar/core';
+import { asChanged, groupingOf, NEW_VIEW, sameJson, ruleActions, ruleFields, sortingOf, sortsSubtasks as sortSortsSubtasks, type Changed, type ChipsMode, type SortField, type DropAction, type DropRule, type GroupBy, type View, type ViewInput, type ViewPatch, type ViewRuleCheck, type ViewSort, viewAsStored, viewShapeProblem } from '@cinnabar/core';
 import { formatFilter, parseFilter, type Filter, type Op, type SchemaContext } from '@cinnabar/filter';
 import { computed, reactive } from 'vue';
 import { fromBuilder, newCondition, toBuilder, type BuilderCondition, type BuilderGroup, type BuilderModel } from './builder';
@@ -39,10 +39,10 @@ export function draftOf(v: View | undefined): ViewDraft {
   };
 }
 
-/** [UI-21] What Save stores for a draft: the view's input, keeping the stored view's layout options (R-68). */
-export const toViewInput = (draft: ViewDraft, base: View | undefined): ViewInput => ({
+/** [UI-21] What Save of a new view sends: the draft's fields; core's write fills what they leave out (R-68, R-334). */
+export const toViewInput = (draft: ViewDraft): ViewInput => ({
   name: draft.name, filter: draft.filter, sort: draft.sort, group_by: draft.group_by, hierarchy_mode: draft.hierarchy_mode, chips: draft.chips, chip_props: draft.chip_props,
-  drop_rules: draft.drop_rules, layout: NEW_VIEW.layout, layout_opts: base?.layout_opts ?? NEW_VIEW.layout_opts, pinned: draft.pinned,
+  drop_rules: draft.drop_rules, pinned: draft.pinned,
 });
 
 /**
@@ -62,13 +62,8 @@ function draftChanges(opened: ViewDraft, draft: ViewDraft): Partial<ViewDraft> {
   return out as Partial<ViewDraft>;
 }
 
-/** [DROP-08] [UI-21] The draft as the view Save would store, for the rule checks and the preview (R-68). */
-export const draftAsView = (draft: ViewDraft, base: View | undefined): View => ({
-  id: base?.id ?? '(draft)', name: draft.name || 'this view', icon: base?.icon ?? null, color: null, filter: draft.filter, layout: NEW_VIEW.layout,
-  layout_opts: base?.layout_opts ?? NEW_VIEW.layout_opts, sort: draft.sort, group_by: draft.group_by,
-  hierarchy_mode: draft.hierarchy_mode, chips: draft.chips, chip_props: draft.chip_props, drop_rules: draft.drop_rules, pinned: draft.pinned,
-  sidebar_group_id: base?.sidebar_group_id ?? null, order_key: base?.order_key ?? '', is_builtin: base?.is_builtin ?? false,
-});
+/** [DROP-08] [UI-21] The draft as the view Save would store, for the rule checks: core's `viewAsStored` (R-334); unnamed yet, "this view". */
+export const draftAsView = (draft: ViewDraft, base: View | undefined): View => ({ ...viewAsStored(toViewInput(draft), base), name: draft.name || 'this view' });
 
 /** [UI-21] A row of the live preview. */
 export interface PreviewRow {

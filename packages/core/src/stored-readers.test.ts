@@ -162,6 +162,7 @@ const EXEMPT: Readonly<Record<string, string>> = {
   importProblem: 'a check of a file being imported, not of a stored value',
   importProblems: 'a check of a file being imported: it asks the checks above of each row',
   dropRuleProblems: 'the view editor’s check of rules against sample tasks; nothing it checks is stored',
+  blockingRuleProblem: 'D99: rules checked against the sample tasks as they are now, which change; a stored view whose rules block is read as any view, the editor showing the warning',
   sqlGrammarProblem: 'part of raw SQL’s check (`checkReadOnlySql`), which `viewProblems` asks of a stored filter (view.filter)',
 };
 

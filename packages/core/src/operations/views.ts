@@ -9,8 +9,9 @@ import { liveTask } from '../tasks';
 import { seedKeys } from '../ordering';
 import type { Schema } from '../query';
 import type { Tx } from '../tx';
-import { BUILTIN_VIEWS, builtinSeedOf, builtinViewRow, fixedFilter, getView, NEW_VIEW, viewInputOf, type ViewPatch, nextSidebarGroupOrder, nextViewOrder, seedSettings, viewProblems, viewRepairPatch, type ViewInput } from '../views';
+import { BUILTIN_VIEWS, builtinSeedOf, builtinViewRow, fixedFilter, getView, NEW_VIEW, viewInputOf, filled, type View, type ViewPatch, nextSidebarGroupOrder, viewAsStored, nextViewOrder, seedSettings, viewProblems, viewRepairPatch, type ViewInput } from '../views';
 import { builtinViewId } from '../ids';
+import { blockingRuleProblem } from '../rule-check';
 
 /**
  * What a view's name and layout need, or null ([VIEW-06], [VIEW-07]): every write of a view asks it, and
@@ -27,12 +28,6 @@ export function viewShapeProblem(v: { name: string; layout?: string | undefined 
 /** What a sidebar group's name needs, or null: for creating one and for an import ([EXP-09]). */
 export const groupNameProblem = (name: string): string | null => (name.trim() ? null : 'A group needs a name.');
 
-/** A view input's display settings, what it leaves out taken from `NEW_VIEW` (R-68: the one place a write applies the defaults). */
-const filled = (v: ViewInput) => ({
-  layout_opts: v.layout_opts ?? NEW_VIEW.layout_opts, sort: v.sort ?? NEW_VIEW.sort, group_by: v.group_by ?? NEW_VIEW.group_by,
-  hierarchy_mode: v.hierarchy_mode ?? NEW_VIEW.hierarchy_mode, chips: v.chips ?? NEW_VIEW.chips, chip_props: v.chip_props ?? NEW_VIEW.chip_props,
-  drop_rules: v.drop_rules ?? NEW_VIEW.drop_rules,
-});
 
 function checkView(schema: Schema, v: ViewInput): void {
   const shape = viewShapeProblem(v);
@@ -41,6 +36,13 @@ function checkView(schema: Schema, v: ViewInput): void {
   const problems = viewProblems(schema, { filter: v.filter, sort: f.sort, group_by: f.group_by, chips: f.chips, chip_props: f.chip_props, drop_rules: f.drop_rules });
   if (problems.length) throw new CoreError(problems[0] as string);
 }
+
+/** [DROP-08] D99: a write of a view's filter or rules is refused when they block (the editor's warning), for every writer. */
+async function checkRules(ctx: CoreContext, schema: Schema, view: View): Promise<void> {
+  const problem = await blockingRuleProblem(ctx, schema, view);
+  if (problem) throw new CoreError(problem);
+}
+
 
 /** The display columns a view's input sets, as stored ([VIEW-05]–[VIEW-07]); [PROP-14] new views use the default chips. */
 const viewColumns = (v: ViewInput) => {
@@ -65,6 +67,7 @@ const viewColumns = (v: ViewInput) => {
  */
 export async function createView(tx: Tx, ctx: CoreContext, schema: Schema, input: ViewInput & { pinned: boolean }): Promise<string> {
   checkView(schema, input);
+  await checkRules(ctx, schema, viewAsStored(input));
   const id = ctx.ids();
   return tx.insert('view', {
     ...viewColumns(input),
@@ -97,6 +100,7 @@ export async function updateView(tx: Tx, ctx: CoreContext, schema: Schema, input
   const patch: ViewPatch = { ...viewRepairPatch(stored), ...input.view };
   const merged: ViewInput = { ...viewInputOf(stored), ...patch }; // checked as it will be stored
   checkView(schema, merged);
+  if (patch.filter !== undefined || patch.drop_rules !== undefined) await checkRules(ctx, schema, viewAsStored(merged, stored)); // D99: not a rename's
   await tx.update('view', id, {
     ...namedColumns(merged, patch),
     ...(patch.icon !== undefined ? { icon: patch.icon } : {}),

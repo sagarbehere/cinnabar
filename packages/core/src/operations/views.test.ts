@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx } from '../tx';
 import { createTestCore, runOp, writtenElsewhere, type TestCore } from '../testing';
-import { seedNewAccount, getView, viewNeedsRepair } from '../views';
+import { seedNewAccount, getView, loadViews, viewNeedsRepair } from '../views';
 import { builtinViewId } from '../ids';
 import { createSidebarGroup, createView, setViewPinned, updateView } from './views';
 import { asChanged } from '../changed';
@@ -78,3 +78,25 @@ describe('what saving a view repairs, decided at the write (R-147, ADR 126, Q74)
     expect((await getView(t.ctx, today)).sort).toEqual(repaired);
   });
 });
+
+describe('[DROP-08] D99 (R-320): rules that block are refused by the write itself, for every writer', () => {
+  const sqlOnly = { field: 'title', op: 'contains', value: 'sql' } as const;
+  const blocking = { name: 'No SQL', filter: { not: sqlOnly }, drop_rules: [{ field: 'tags', action: 'add' as const, value: 'x' }], pinned: true };
+
+  it('[DROP-08] a new view whose rules a sample task fails is refused, and nothing is written', async () => {
+    await t.task({ title: 'sql notes' }); // a rule can't change a title: this task can't be made to match
+    const views = (await loadViews(t.ctx)).length;
+    await expect(runOp(t, createView, blocking)).rejects.toThrow('“sql notes”');
+    expect(await loadViews(t.ctx)).toHaveLength(views);
+  });
+
+  it('[DROP-08] an edit that writes such rules is refused; a rename of a view whose rules block since is not', async () => {
+    const id = await runOp(t, createView, { name: 'No SQL', filter: { not: sqlOnly }, pinned: true }); // no rules yet: nothing to check
+    await t.task({ title: 'sql notes' });
+    await expect(runOp(t, updateView, { id, view: asChanged({ drop_rules: blocking.drop_rules }) })).rejects.toThrow('“sql notes”');
+    await writtenElsewhere(t, 'view', id, { drop_rules: JSON.stringify(blocking.drop_rules) }); // another device's rules, before the task
+    await runOp(t, updateView, { id, view: asChanged({ name: 'Without SQL' }) });
+    expect((await getView(t.ctx, id)).name).toBe('Without SQL');
+  });
+});
+

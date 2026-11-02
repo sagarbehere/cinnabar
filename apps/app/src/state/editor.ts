@@ -170,7 +170,7 @@ export function createEditor(d: EditorDeps) {
     const draft = ed?.session.validDraft.value;
     if (!ed || !draft || !canSave(ed.session, ed.check)) return; // [DROP-08] the button's rule, for every way to save
     // ADR 126: an existing view gets what this editor changed; `updateView` adds what saving repairs, from the view as stored.
-    const args = ed.viewId ? { id: ed.viewId, view: changedFields(ed.session.opened, draft) } : { view: toViewInput(draft, undefined) };
+    const args = ed.viewId ? { id: ed.viewId, view: changedFields(ed.session.opened, draft) } : { view: toViewInput(draft) };
     await d.runThenNow('view.save', args, {
       field: (problem) => (ed.error = problem),
       after: async () => {

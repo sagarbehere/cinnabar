@@ -293,3 +293,28 @@ export async function loadSidebarGroups(ctx: CoreContext): Promise<SidebarGroupR
 
 /** [UI-96] ADR 187 point 3: whether a view offers *New task* by the floating + or the header's button: all but the Logbook. */
 export const offersNewTask = (ctx: CoreContext, viewId: string): boolean => viewId !== builtinViewId(ctx, 'logbook');
+
+/** A view input's display settings, what it leaves out taken from `NEW_VIEW` (R-68: the one place a write applies the defaults). */
+export const filled = (v: ViewInput) => ({
+  layout_opts: v.layout_opts ?? NEW_VIEW.layout_opts, sort: v.sort ?? NEW_VIEW.sort, group_by: v.group_by ?? NEW_VIEW.group_by,
+  hierarchy_mode: v.hierarchy_mode ?? NEW_VIEW.hierarchy_mode, chips: v.chips ?? NEW_VIEW.chips, chip_props: v.chip_props ?? NEW_VIEW.chip_props,
+  drop_rules: v.drop_rules ?? NEW_VIEW.drop_rules,
+});
+
+/**
+ * [DROP-08] [UI-21] The view a write of `input` stores, over `base` (the stored view, for an edit), its defaults as
+ * `filled` applies them: what the editor's rule check and preview look at (§2: a preview asks what the write does; R-334).
+ */
+export function viewAsStored(input: ViewInput, base: View = UNSTORED): View {
+  const f = filled(input);
+  const own = { icon: input.icon, layout_opts: input.layout_opts, pinned: input.pinned, sidebar_group_id: input.sidebar_group_id };
+  const given = Object.fromEntries(Object.entries(own).filter(([, v]) => v !== undefined));
+  return { ...base, ...given, ...f, id: base.id, name: input.name, filter: input.filter, layout: NEW_VIEW.layout, layout_opts: input.layout_opts ?? base.layout_opts };
+}
+/** What a view not stored yet has where its input says nothing: no id, place or icon; `NEW_VIEW`'s layout options. */
+const UNSTORED: View = {
+  id: '(new)', name: '', icon: null, color: null, filter: NEW_VIEW.filter, layout: NEW_VIEW.layout, layout_opts: NEW_VIEW.layout_opts, sort: NEW_VIEW.sort,
+  group_by: NEW_VIEW.group_by, hierarchy_mode: NEW_VIEW.hierarchy_mode, chips: NEW_VIEW.chips, chip_props: NEW_VIEW.chip_props, drop_rules: NEW_VIEW.drop_rules,
+  pinned: NEW_VIEW.pinned, sidebar_group_id: null, order_key: '', is_builtin: false,
+};
+

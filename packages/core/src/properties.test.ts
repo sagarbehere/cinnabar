@@ -240,11 +240,11 @@ describe('rename migration', () => {
     await inTx(t.ctx, async (tx) => {
       viewId = await createView(tx, t.ctx, s, { pinned: true, 
         name: 'Quick wins',
-        filter: await parse(t, 'open & estimate < 1h & priority >= P2'),
+        filter: await parse(t, 'open & estimate < 1h'), // its rule makes a new task match it (D99)
         sort: { kind: 'fields', fields: [{ field: 'estimate', dir: 'asc' }], subtasks: false },
         group_by: null,
         chip_props: ['estimate', 'priority'],
-        drop_rules: [{ field: 'estimate', action: 'set_if_empty', value: 15 }],
+        drop_rules: [{ field: 'estimate', action: 'set', value: 15 }],
       });
     });
     await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id, key: 'effort', confirmed: true })));
@@ -253,7 +253,7 @@ describe('rename migration', () => {
     expect(v).toMatchObject({
       sort: { kind: 'fields', fields: [{ field: 'effort', dir: 'asc' }], subtasks: false }, // "Sort subtasks too" stays off (R-72)
       chip_props: ['effort', 'priority'],
-      drop_rules: [{ field: 'effort', action: 'set_if_empty', value: 15 }],
+      drop_rules: [{ field: 'effort', action: 'set', value: 15 }],
     });
     expect(JSON.stringify(v.filter)).toContain('"field":"effort"');
     expect((await getTask(t.ctx, await t.schema(), a))!.effort).toBe(30);

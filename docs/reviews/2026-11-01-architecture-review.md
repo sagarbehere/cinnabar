@@ -68,6 +68,7 @@ They wrote 35 findings and 16 questions. Merged: **26 findings**, **12 questions
 - **Spec/ADR:** [DROP-08] says "Editor validation"; Q110's answer says who else refuses.
 - **Guard:** the core test; the agent's tool tests reuse it.
 - **Lesson:** 6, in its first form (one writer checks).
+- **Status:** done (the 75th session): Q110 answered by D99 (every save that writes a view's filter or rules; not a rename, not an import); `blockingRuleProblem` (rule-check.ts) refused by `createView` and `updateView`; [DROP-08] says so; views.test.ts.
 
 #### R-324 The repair schedule and the serial queue live only in the app; Phase 6's replica would copy them
 - **Severity:** debt (Phase 6). Reviewer S-4, with C's note.
@@ -151,6 +152,7 @@ They wrote 35 findings and 16 questions. Merged: **26 findings**, **12 questions
 - **Evidence:** `packages/ui/src/logic/view-editor.ts:43-46` fills `layout`/`layout_opts` from `base ?? NEW_VIEW`; its one product caller passes no `base` (`apps/app/src/state/editor.ts:173`), only `view-editor.test.ts:181` does; core's `filled`/`viewColumns` (`operations/views.ts:30-35, 51`) are "the one place a write applies the defaults" (R-68); `draftAsView` (`:66-71`) assembles a whole view beside core's.
 - **Canonical:** core's `filled` alone; `toViewInput` sends the draft's fields; the rule check's view from a core function (§2: a preview calls the write's function).
 - **Guard:** the reviewer (knip doesn't see a test-only parameter).
+- **Status:** done (the 75th session): `toViewInput` sends the draft's fields; `draftAsView` is core's `viewAsStored` (the write's own defaults, `filled`), which the write's rule check uses too.
 
 #### R-335 The Trash draws every deleted branch with its buttons, unvirtualized (suspicion)
 - **Severity:** minor. Reviewer U-8.
