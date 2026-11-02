@@ -4,7 +4,7 @@ import { parseFilter } from '@cinnabar/filter';
 import { propertyByKey } from '../query';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx } from '../tx';
-import { addMockProperties, childTitles, createTestCore, liveTasks, optionId, readTask, storedRows, type TestCore, runOp, writtenElsewhere } from '../testing';
+import { addMockProperties, childTitles, countQueries, createTestCore, liveTasks, optionId, readTask, storedRows, type TestCore, runOp, writtenElsewhere } from '../testing';
 import { asChanged } from '../changed';
 import { taskTagId } from '../ids';
 import type { ChangeSet } from '../tx';
@@ -452,5 +452,50 @@ describe('a selection that holds a task and one of its subtasks (R-317)', () => 
     await runOp(t, deleteTasks, { ids: [gone] });
     await expect(runOp(t, deleteTasks, { ids: [a, gone] })).rejects.toThrow('That task doesn’t exist.');
     expect((await readTask(t, a)).status).toBe('open');
+  });
+});
+
+describe('B-85: completing and reopening a selection read it together, not a query per task (ADR 186)', () => {
+  /** The queries `op` makes on `n` selected tasks, each with an open subtask. */
+  async function queriesFor(n: number, op: (t: TestCore, ids: string[]) => Promise<unknown>) {
+    const t = createTestCore();
+    const ids: string[] = [];
+    for (let i = 0; i < n; i++) {
+      const id = await t.task({ title: `Step ${i}` });
+      await t.task({ title: `Sub ${i}`, parentId: id });
+      ids.push(id);
+    }
+    return countQueries(t, () => op(t, ids));
+  }
+  const cases: [string, (t: TestCore, ids: string[]) => Promise<unknown>][] = [
+    ['[TREE-11] Complete, asking', (t, ids) => runOp(t, completeTasks, { ids })],
+    ['[TREE-11] Complete all', (t, ids) => runOp(t, completeTasks, { ids, subtasks: 'all' })],
+    ['[CMD-26] Reopen', async (t, ids) => { await runOp(t, completeTasks, { ids, subtasks: 'only-this' }); return inTx(t.ctx, (tx) => reopenTasks(tx, t.ctx, { ids })); }],
+  ];
+  for (const [name, op] of cases) {
+    it(`${name}: 3 tasks or 200, the same queries (D92: 39,395 queries for Complete on every task selected)`, async () => {
+      expect(await queriesFor(200, op)).toBe(await queriesFor(3, op)); // within one IN_CHUNK (500)
+    });
+  }
+
+  it('[TREE-11] [DATA-07] Complete all writes one completed_at for the whole step, and reopening clears it', async () => {
+    const t = createTestCore();
+    const a = await t.task({ title: 'a' });
+    const sub = await t.task({ title: 'sub', parentId: a });
+    const b = await t.task({ title: 'b' });
+    await runOp(t, completeTasks, { ids: [a, b], subtasks: 'all' });
+    const at = await Promise.all([a, sub, b].map(async (id) => (await readTask(t, id)).completed_at));
+    expect(new Set(at).size).toBe(1);
+    expect(at[0]).not.toBeNull();
+    await inTx(t.ctx, (tx) => reopenTasks(tx, t.ctx, { ids: [a, b] }));
+    expect([(await readTask(t, a)).completed_at, (await readTask(t, b)).status, (await readTask(t, sub)).status]).toEqual([null, 'open', 'done']);
+  });
+
+  it('[CMD-26] reopening a task gone is refused, nothing written', async () => {
+    const t = createTestCore();
+    const a = await t.task({ title: 'a' });
+    await runOp(t, completeTasks, { ids: [a] });
+    await expect(inTx(t.ctx, (tx) => reopenTasks(tx, t.ctx, { ids: [a, 'gone'] }))).rejects.toThrow('That task doesn’t exist.');
+    expect((await readTask(t, a)).status).toBe('done');
   });
 });

@@ -12,7 +12,7 @@ import { changedOwnValues, inheritedLists, ownValues } from '../own-values';
 import { previewRowEdit, type RowEdit } from '../row-edit';
 import { knownOptions } from '../values';
 import {
-  completeTaskTx, createTaskTx, deleteBranchTx, liveTask, liveTasks, moveTaskTx, normalizeTagOrThrow, completionQuestion, planListDrop, reopenTaskTx, setFlagTx,
+  createTaskTx, deleteBranchTx, liveTask, liveTaskStates, liveTasks, moveTaskTx, normalizeTagOrThrow, completionQuestion, planListDrop, setFlagTx, setStatusesTx,
   setPropertyValueTx, setTagsTx, tagsOf, updateTaskTx, type CompletionChoice, type DropPlacement, type NewTask, type SubtaskChoice, type TaskPatch,
 } from '../tasks';
 export type { CompletionChoice, SubtaskChoice } from '../tasks';
@@ -75,22 +75,24 @@ export type Completed =
  * subtasks (not among `ids`) and `subtasks` isn't given, nothing is written and the result names
  * them: the app asks (ADR 044), the agent chooses ([AGENT-11], Q34). [TREE-12] Never completes a parent.
  */
-export async function completeTasks(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[]; subtasks?: SubtaskChoice | undefined }): Promise<Completed> {
-  const rows = await Promise.all(input.ids.map((id) => getTask(ctx, schema, id)));
-  const open = rows.flatMap((t) => (t?.status === 'open' ? [{ id: t.id, title: t.title }] : []));
+export async function completeTasks(tx: Tx, ctx: CoreContext, _schema: Schema, input: { ids: readonly string[]; subtasks?: SubtaskChoice | undefined }): Promise<Completed> {
+  // B-85: the selection read once, its walk below once, its rows read ahead: queries per `IN_CHUNK`, not per task
+  const open = (await liveTaskStates(ctx, input.ids)).filter((t) => t.status === 'open').map((t) => ({ id: t.id, title: t.title }));
   const question = await completionQuestion(ctx, open, input.ids);
   if (question && input.subtasks === undefined) return { needsChoice: question };
   const subtasks = input.subtasks ?? 'only-this';
-  // R-317: each task written once. With "all", the open subtasks the question named (none of them selected), not each
-  // task's own walk, which reaches a selected subtask of a selected task a second time (ADR 157 refuses that write).
+  // R-317: each task written once, with one `completed_at` for the step. With "all", the open subtasks the question named
+  // (none of them selected), not each task's own walk, which reaches a selected subtask of a selected task a second time.
   const below = subtasks === 'all' ? (question?.openSubtasks ?? []) : [];
-  for (const id of [...open.map((t) => t.id), ...below]) await completeTaskTx(tx, ctx, id);
+  await setStatusesTx(tx, ctx, [...open.map((t) => t.id), ...below], 'done');
   return { completed: open.map((t) => t.id), subtasks: below };
 }
 
-/** Reopens the tasks; reopening never asks about subtasks ([TREE-11]). */
+/** Reopens the tasks; reopening never asks about subtasks ([TREE-11]). A task gone is refused, as `liveTask` words it. */
 export async function reopenTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[] }): Promise<void> {
-  for (const id of input.ids) await reopenTaskTx(tx, ctx, id);
+  const tasks = await liveTaskStates(ctx, input.ids);
+  if (tasks.length < new Set(input.ids).size) throw new CoreError('That task doesn’t exist.');
+  await setStatusesTx(tx, ctx, tasks.filter((t) => t.status !== 'open').map((t) => t.id), 'open');
 }
 
 /**

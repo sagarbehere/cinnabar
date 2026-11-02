@@ -9,7 +9,7 @@ import { changedOwnValues, ownValues, type OwnValues } from './own-values';
 import { decodeTaskRow, findPropertyByKey, getTask, tasksViewFor, withTasksViewOf, type DecodedTask, type Schema } from './query';
 import { afterRules, parentAfter } from './rule-changes';
 import {
-  addTagTx, completeTaskTx, createTaskTx, moveTaskTx, completionQuestion, removeTagTx, reopenTaskTx, setFlagTx, setPropertyTx, updateTaskTx,
+  addTagTx, completeTaskTx, createTaskTx, moveTaskTx, completionQuestion, removeTagTx, reopenTaskTx, setFlagTx, setPropertyTx, setStatusesTx, updateTaskTx,
   type CompletionChoice, type NewTask, type SubtaskChoice, type TaskPatch,
 } from './tasks';
 import type { SettledFlags } from './move-flags';
@@ -162,7 +162,7 @@ export async function applyViewToTasksTx(
   }
   // [TREE-11] With "all", the open subtasks the question named, each once: a task's own walk would reach a dropped
   // subtask of a dropped task a second time (R-317; ADR 157 refuses that write).
-  if (input.subtasks === 'all') for (const id of choice?.openSubtasks ?? []) await completeTaskTx(tx, ctx, id);
+  if (input.subtasks === 'all') await setStatusesTx(tx, ctx, choice?.openSubtasks ?? [], 'done'); // B-85: read together
   return results;
 }
 

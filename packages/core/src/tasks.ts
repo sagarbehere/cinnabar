@@ -105,6 +105,27 @@ export async function liveTasks(ctx: CoreContext, ids: readonly string[]): Promi
   if (found.length < asked.length) throw new CoreError('That task doesn’t exist.');
 }
 
+/**
+ * B-85: the live tasks among `ids`, in the order asked, each with its title and status read as every reader reads them
+ * (R-219, ADR 113): one query per `IN_CHUNK`, however many. A task gone is left out.
+ */
+export async function liveTaskStates(ctx: CoreContext, ids: readonly string[]): Promise<{ id: string; title: string; status: Status }[]> {
+  const rows = await inChunks([...new Set(ids)], (chunk, marks) => ctx.storage.query<{ id: string; title: SqlValue; status: SqlValue }>({ sql: `SELECT id, title, status FROM task WHERE id IN (${marks}) AND ${taskIs('live')}`, params: chunk }));
+  const byId = new Map(rows.map((r) => [r.id, { id: r.id, title: storedTitle(r.title), status: statusOf(r.status) }]));
+  return [...new Set(ids)].flatMap((id) => { const t = byId.get(id); return t ? [t] : []; });
+}
+
+/**
+ * B-85: `ids` (live, as their caller read them) made `status`, `completed_at` with it ([DATA-07]: one time for all of them
+ * when done, none when open), their rows read in one query per `IN_CHUNK` first (B-86), not each alone: completing or
+ * reopening a selection.
+ */
+export async function setStatusesTx(tx: Tx, ctx: CoreContext, ids: readonly string[], status: Status): Promise<void> {
+  await readAheadTx(tx, ctx, 'task', ids);
+  const completedAt = status === 'open' ? null : ctx.clock.now();
+  for (const id of ids) await tx.update('task', id, { status, completed_at: completedAt });
+}
+
 /** A live task's stored row, its title, status and parent read as every reader reads them (R-162, R-219). */
 type LiveTask = Row & { title: string; status: Status; parent_id: string | null };
 
@@ -266,8 +287,14 @@ export interface CompletionChoice {
  */
 export async function completionQuestion(ctx: CoreContext, completing: readonly { id: string; title: string }[], chosen: readonly string[]): Promise<CompletionChoice | undefined> {
   const among = new Set(chosen);
-  const below = [...new Set((await Promise.all(completing.map((t) => openDescendantIds(ctx, t.id)))).flat())].filter((id) => !among.has(id));
+  const below = (await openBelowAll(ctx, completing.map((t) => t.id))).filter((id) => !among.has(id));
   return below.length ? { tasks: [...completing], openSubtasks: below } : undefined;
+}
+
+/** B-85: the open tasks below any of `ids`, each once: one walk per `IN_CHUNK` roots, not one per task (`open_below`, R-61). */
+async function openBelowAll(ctx: CoreContext, ids: readonly string[]): Promise<string[]> {
+  const rows = await inChunks(ids, (chunk, marks) => ctx.storage.query<{ id: string }>({ sql: `WITH RECURSIVE ${openBelowCte(`id IN (${marks})`)} SELECT DISTINCT id FROM open_below`, params: chunk }));
+  return [...new Set(rows.map((r) => r.id))];
 }
 
 /** Open tasks below this one, at every level: what completing it asks about ([TREE-11]); `open_below`'s walk (R-61). */
