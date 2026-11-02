@@ -1,4 +1,4 @@
-// [UI-85] ADR 173 decision 4, D80: the phone's selection mode, in the store.
+// [UI-85] ADR 173 decision 4, D80: the selection mode, in the store, here in the phone's arrangement (D96: under a finger too, `menus.test.ts`).
 import { describe, expect, it } from 'vitest';
 import { writtenElsewhere } from '@cinnabar/core/testing';
 import { inboxWith, memoryHistory } from './testing';

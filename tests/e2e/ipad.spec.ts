@@ -186,9 +186,9 @@ test('[UI-85] [UI-26] R-316, D96: an iPad with no keys finds the re-nesting move
   await row(page, 'Call electrician').tap();
   await expect(bar.getByText(/selected$/)).toHaveText('2 tasks selected');
   // the bar at the bottom of the list's column, clear of the sidebar (review F2 of da621b1)
-  const [barBox, listBox] = [await bar.boundingBox(), await page.getByRole('tree').boundingBox()];
-  expect(barBox!.x).toBeGreaterThanOrEqual(listBox!.x - 1);
-  expect(barBox!.x + barBox!.width).toBeLessThanOrEqual(listBox!.x + listBox!.width + 1);
+  const [barBox, column] = [(await bar.boundingBox())!, (await page.getByRole('main').boundingBox())!];
+  expect([barBox.x, barBox.x + barBox.width]).toEqual([column.x, column.x + column.width]); // across the column, not the sidebar
+  expect(Math.abs(barBox.y + barBox.height - (column.y + column.height))).toBeLessThan(2); // at its bottom (review F1 of 6726dcc)
   await bar.getByRole('button', { name: 'Complete' }).tap();
   await expect(toast(page)).toContainText('Completed 2 tasks');
   await expect(bar).toBeHidden(); // Complete ends the mode

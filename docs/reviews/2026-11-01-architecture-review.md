@@ -97,7 +97,7 @@ They wrote 35 findings and 16 questions. Merged: **26 findings**, **12 questions
 - **Guard:** the `finger` field (a type); `touch-paths.test.ts` asking its three groups for the coarse desktop arrangement too (built from the registry).
 - **Lesson:** 7 (a second path around the rule), across devices.
 
-- **Status:** done under D96 (da621b1 and its review's fixes): `finger` in the state and context, `touchFirst`, the press by `pointerType` (`byMouse`), the bar in the column, *Done* in the header; left by D96 for the owner's iPad check: a tap opening a task, the swipe; the chips' order under a finger is B-93; a long-press after a completion in WebKit, B-92.
+- **Status:** done under D96 (da621b1 and its review's fixes): `finger` in the state and context, `touchFirst`, the press by `pointerType` (`byMouse`), the bar in the column, *Done* in the header; left by D96 for the owner's iPad check: a tap opening a task, the swipe; the chips' order under a finger is B-93; a long-press after a completion in WebKit, B-92; a finger's press scrolling, not dragging, is proved by `row-press.test.ts` alone (an e2e scroll by touch isn't one Playwright makes).
 #### R-327 Folding acts on the view open when its job runs, not the one the tap was on
 - **Severity:** minor (§3's queue row). Reviewer A-2.
 - **Evidence:** `apps/app/src/state/folding.ts:28` (`const view = state.viewId`), `:32-33`; `foldAll` (`:43-54`) mixes the pinned `t.selection` with the live `d.listRows` (`:46`) and `d.navigable` (`:52`); `Target` pins `view` and `drawn` (`apps/app/src/target.ts:12-14`). A chevron or *Collapse all* queued behind a slow view switch folds the next view.

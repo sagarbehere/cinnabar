@@ -11,7 +11,7 @@ defineProps<{
   items: readonly (MenuItem & { id: K })[];
   /** Nothing is selected: the items can't be pressed. */
   none: boolean;
-  /** D96: in the desktop's arrangement, at the bottom of the list's column (it is drawn in the list), not across the window. */
+  /** D96: in the desktop's arrangement, at the bottom of the list's column (`AppShell`'s main), not across the window. */
   inColumn?: boolean | undefined;
 }>();
 const emit = defineEmits<{ command: [id: K] }>();
@@ -44,7 +44,7 @@ const emit = defineEmits<{ command: [id: K] }>();
 }
 
 .selection-bar.in-column {
-  position: sticky;
+  position: absolute; /* in the list's column (`AppShell`'s main), as the floating + is, never over a task's pane */
 }
 
 .count {
