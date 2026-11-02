@@ -7,6 +7,15 @@ import { computed, markRaw, watch, type ComputedRef, type ShallowRef } from 'vue
 import type { Runner } from '../runner';
 import type { AppState } from './app-state';
 
+/**
+ * R-342: the summary held for exactly these ids (read for `of`), else undefined, so a reader for another target (a row's
+ * menu, a pane's rows) reads its own. As fresh as the list: every refresh reads it again before the modules after it.
+ */
+export function summaryFor(state: Pick<AppState, 'summary'>, ids: readonly string[]): AppState['summary'] | undefined {
+  const held = state.summary;
+  return held && held.of.length === ids.length && held.of.every((id, i) => id === ids[i]) ? held : undefined;
+}
+
 export interface SelectionDeps {
   state: AppState;
   core: CoreContext;

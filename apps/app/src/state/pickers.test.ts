@@ -136,6 +136,19 @@ describe('the pickers (ADR 112)', () => {
     expect(store.pickerProps()!.items.find((i) => i.label === 'P1')).toMatchObject({ checked: false });
   });
 
+  it('[CMD-25] [CMD-34] R-342: the tag picker for the selection takes the selection’s summary, reading only the tag list; for another task, that task’s own', async () => {
+    let queries = 0;
+    const { store, ids } = await inboxWith(['Plan trip', 'Book train'], { onStorage: (event) => void (event === 'query' && queries++) });
+    await store.run('task.setTags', { add: ['travel'] }, store.on([ids[0]!]));
+    await selectTasks(store, [ids[0]!]);
+    queries = 0;
+    await store.run('task.setTags');
+    expect([queries, [...(store.state.pickerEvery?.tags ?? [])]]).toEqual([1, ['travel']]); // the tag list alone ([CMD-34]); the checks are the summary's
+    store.closePicker();
+    await store.run('task.setTags', undefined, store.on([ids[1]!])); // a row's menu on the other task
+    expect([...(store.state.pickerEvery?.tags ?? [])]).toEqual([]);
+  });
+
   it('[CMD-07] [PROP-23] a value picked in P’s picker goes to the property the picker shows, even when P moves meanwhile (ADR 138)', async () => {
     const t = await inboxWith(['Plan trip']);
     await t.store.run('property.create', { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }] });

@@ -9,6 +9,7 @@ import { listFirst, type LeaveTo } from '../screen-keys';
 import type { Target } from '../target';
 import type { AppState, PickerKind } from './app-state';
 import type { OnRefresh } from './loading';
+import { summaryFor } from './selection';
 
 /** R-161: what each picker's items pick (`PickValue`'s kinds); its builder lists only these, and its pick reads only these. */
 type Kinds<K extends PickValue['kind']> = Extract<PickValue, { kind: K }>;
@@ -258,10 +259,14 @@ export function createPickers(d: PickerDeps) {
     }
     else if (kind === 'tags' || kind === 'property-value') await loadEvery(target);
   }
-  /** [CMD-25] [CMD-34] R-319: what every task it acts on has, read from storage, not from the rows the list has loaded. */
+  /**
+   * [CMD-25] [CMD-34] R-319: what every task it acts on has, read from storage, not from the rows the list has loaded;
+   * R-342: the selection's summary when it was read for these tasks (10,000 of them decoded again was about 310 ms of
+   * the picker's opening at 4 times slower).
+   */
   async function loadEvery(target: Target) {
     const s = d.schema.value;
-    if (s) state.pickerEvery = markRaw((await selectionSummary(d.core, s, target.selection)).every);
+    if (s) state.pickerEvery = markRaw((summaryFor(state, target.selection) ?? (await selectionSummary(d.core, s, target.selection))).every);
   }
 
   /**
