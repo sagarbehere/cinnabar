@@ -196,7 +196,7 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- this device's ([UI-40], [UI-81]), Settings ([UI-22], [UI-58], [PROP-03]), sync ([UI-23])
 
   const keeping = createKeeping({ state, post, keeping: o.keeping, localState: o.localState });
-  const updates = createUpdates({ state, post, updates: o.updates });
+  const updates = createUpdates({ state, post, updates: o.updates, leaveEditor });
   const settings = createSettings({
     state, core, schema: () => schema.value, showScreen, post, run, runThen, enqueue, listCursor, jumpKey,
     tags: { load: loadTags, move: moveTag }, readKeeping: keeping.read, onRefresh, leaveEditor,
