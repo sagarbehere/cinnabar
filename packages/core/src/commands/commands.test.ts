@@ -900,3 +900,17 @@ describe('a surface’s list of commands (B-36)', () => {
     expect(offeredOf([], ['view.edit'])).toEqual([]);
   });
 });
+
+describe('[CMD-56] R-321: a command on a selection holding a task deleted meanwhile', () => {
+  it('[CMD-56] Complete, Tags and Move to… change nothing and say so', async () => {
+    const [a, b] = [await t.task({ title: 'Plan trip' }), await t.task({ title: 'Call mum' })];
+    await writtenElsewhere(t, 'task', b, { isDeleted: 1, deleted_at: '2026-09-27T10:00:00.000Z' }); // in the Trash, on another device
+    for (const attempt of [
+      () => run('task.toggleComplete', undefined, { selection: [a, b] }),
+      () => run('task.setTags', { add: ['work'] } as never, { selection: [a, b] }),
+      () => run('task.moveTo', { view: builtinViewId(t.ctx, 'someday') }, { selection: [a, b] }),
+    ]) await expect(attempt()).rejects.toThrow('That task doesn’t exist.');
+    expect([(await readTask(t, a)).status, (await readTask(t, a)).tags, (await readTask(t, a)).someday]).toEqual(['open', [], false]);
+  });
+});
+

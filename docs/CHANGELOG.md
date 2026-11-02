@@ -162,6 +162,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- A command on several tasks, one of which was deleted on another device a moment before, now changes nothing and says *That task doesn’t exist.* (once the list catches up, it runs on the others); before, some commands still changed that task in the Trash. Adding or removing a tag on thousands of tasks at once is much faster.
 - After *Select all*, the pane for several tasks, the selection bar's *Complete*/*Reopen* and the tag and option pickers' checkmarks judged the selection by the tasks in view only: they now take every task selected.
 - *Complete* on many tasks at once (10,000 after *Select all*) took seconds; it is now a fraction of a second.
 - *Reload to update* with unsaved changes in the view editor reloaded at once; it now asks first, as every other way out does.

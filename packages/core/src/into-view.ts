@@ -139,9 +139,10 @@ export async function applyViewToTasksTx(
   const scoped = withTasksViewOf(ctx, schema, taskIds);
   const rows = await ctx.storage.query({ sql: `${scoped.sql} SELECT * FROM tasks_v`, params: scoped.params });
   const byId = new Map(rows.map((r) => [r.id as string, decodeTaskRow(r, schema)]));
-  const plans = taskIds.map((taskId) => {
+  // R-321: `moveToView`, the one caller, has refused a task that isn't live, so each is read here
+  const plans = taskIds.flatMap((taskId) => {
     const row = byId.get(taskId);
-    return { taskId, row, plan: row ? planViewRules(schema, view, row, matching.has(taskId)) : undefined };
+    return row ? [{ taskId, row, plan: planViewRules(schema, view, row, matching.has(taskId)) }] : [];
   });
   // The question, unless "only these" was chosen: then nothing below is written, and it needn't be read (review F3 of d6abfbe).
   const choice = input.subtasks === 'only-this' ? undefined : await completionChoice(ctx, plans, taskIds);
@@ -150,9 +151,8 @@ export async function applyViewToTasksTx(
   // tops take a rule that sets the parent.
   const tops = new Set(await movingBlock(ctx, taskIds));
   const results: ViewApplyResult[] = [];
-  for (const { taskId, row, plan } of plans) {
-    if (!row || !plan) results.push({ taskId, outcome: 'failed', changes: [], message: 'That task doesn’t exist.' });
-    else if (!plan.ok) results.push({ taskId, outcome: 'failed', changes: [], message: plan.reason });
+  for (const { taskId, plan } of plans) {
+    if (!plan.ok) results.push({ taskId, outcome: 'failed', changes: [], message: plan.reason });
     else if (plan.alreadyMatches) results.push({ taskId, outcome: 'already', changes: [], message: `Already in ${view.name}` });
     else {
       const changes = tops.has(taskId) ? plan.changes : plan.changes.filter((c) => c.field !== 'parent_id');
