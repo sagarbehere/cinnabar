@@ -65,7 +65,7 @@
 }
 
 .segmented > button {
-  height: max(28px, var(--press-min)); /* [UI-32] a finger's press under one */
+  height: max(var(--segment-h), var(--press-min)); /* [UI-32] a finger's press under one */
   padding: 0 14px;
   border: 0;
   border-radius: var(--radius-control);
@@ -144,7 +144,7 @@
 
 /* A tab in a screen's navigation: Settings' sections, Help's pages (ADR 132). Each sets its padding. */
 .nav-tab {
-  height: max(32px, var(--press-min)); /* [UI-32] a finger's press under one (L3) */
+  height: max(var(--nav-tab-h), var(--press-min)); /* [UI-32] a finger's press under one (L3) */
   border: 0;
   border-radius: var(--radius-control);
   background: none;
@@ -459,8 +459,8 @@ button.button-danger {
    region. The one way; Reka's VisuallyHidden also sets aria-hidden, which would silence it. */
 .visually-hidden {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: var(--hairline);
+  height: var(--hairline);
   margin: -1px;
   padding: 0;
   border-width: 0;

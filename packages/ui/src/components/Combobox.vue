@@ -124,7 +124,7 @@ defineExpose({ pick: choose });
 .popover.pk-popover {
   display: flex; /* [UI-88] K1: its combobox shrinks to the room Reka leaves it within what is shown, the list scrolling */
   flex-direction: column;
-  width: 280px;
+  width: var(--combobox-w);
   max-height: var(--shown-h); /* what is shown: it moves within it (`prioritize-position`, `sticky`) */
   padding: 0;
   overflow: hidden;
@@ -142,7 +142,7 @@ defineExpose({ pick: choose });
 
 .pk-input {
   flex: 1;
-  height: 48px;
+  height: var(--combobox-input-h);
   border: 0;
   outline: none;
   background: none;
@@ -181,7 +181,7 @@ defineExpose({ pick: choose });
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 36px;
+  height: var(--combobox-item-h);
   padding: 0 10px;
   font-size: var(--text-ui);
   cursor: pointer;
@@ -193,7 +193,7 @@ defineExpose({ pick: choose });
 }
 
 .pk-check {
-  width: 14px;
+  width: var(--combobox-check);
   display: flex;
   color: var(--acc);
 }

@@ -92,7 +92,7 @@ const ClosedWhenEmpty = defineComponent(() => {
 <style>
 /* Not scoped: the menu is teleported to <body>. Classes are prefixed cm-. */
 .cm-menu {
-  min-width: 200px;
+  min-width: var(--menu-min-w);
   max-height: min(var(--reka-context-menu-content-available-height), var(--shown-h)); /* [UI-88] B-81: within what is shown, scrolling */
   overflow-y: auto;
   font-size: var(--text-menu);
@@ -103,7 +103,7 @@ const ClosedWhenEmpty = defineComponent(() => {
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  height: 30px;
+  height: var(--menu-item-h);
   padding: 0 10px;
   cursor: default;
   outline: none;
@@ -115,7 +115,7 @@ const ClosedWhenEmpty = defineComponent(() => {
 }
 
 .cm-separator {
-  height: 1px;
+  height: var(--hairline);
   margin: 4px 6px;
   background: var(--line);
 }

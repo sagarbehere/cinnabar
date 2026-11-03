@@ -47,7 +47,7 @@ const tooltip = computed(() => [props.keys ? withKey(props.name, props.keys) : n
   align-items: center;
   gap: 10px;
   width: 100%;
-  height: max(32px, var(--press-min)); /* [UI-32] a finger's press under one (L3, B-78) */
+  height: max(var(--sidebar-link-h), var(--press-min)); /* [UI-32] a finger's press under one (L3, B-78) */
   padding: 0 10px;
   border: 0;
   border-radius: var(--radius-control);
@@ -95,8 +95,8 @@ const tooltip = computed(() => [props.keys ? withKey(props.name, props.keys) : n
 }
 
 .repair {
-  width: 7px;
-  height: 7px;
+  width: var(--status-dot);
+  height: var(--status-dot);
   border-radius: 50%;
   background: var(--red);
 }

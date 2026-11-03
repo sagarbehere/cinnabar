@@ -76,7 +76,7 @@ watch(host, () => {
   display: flex;
   align-items: center;
   gap: 16px;
-  max-width: 640px;
+  max-width: var(--toast-max-w);
   padding: 12px 20px;
   border-radius: var(--radius-pill);
   background: var(--toast);

@@ -17,8 +17,8 @@ defineProps<{ expanded: boolean; label: string; row: string }>();
 
 <style scoped>
 .chevron {
-  width: 16px;
-  height: 16px;
+  width: var(--chevron-box);
+  height: var(--chevron-box);
   align-items: center;
   justify-content: center;
   padding: 0;

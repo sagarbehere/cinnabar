@@ -32,11 +32,7 @@
   },
   "stylelint/declaration-property-unit-allowed-list": {
     "packages/ui/src/components/AddDeviceDialog.vue": 2,
-    "packages/ui/src/components/Chip.vue": 1,
-    "packages/ui/src/components/Combobox.vue": 4,
     "packages/ui/src/components/ConditionRow.vue": 1,
-    "packages/ui/src/components/ContextMenu.vue": 3,
-    "packages/ui/src/components/DisclosureChevron.vue": 2,
     "packages/ui/src/components/DragOverlay.vue": 5,
     "packages/ui/src/components/FieldRow.vue": 2,
     "packages/ui/src/components/FilterPill.vue": 2,
@@ -48,21 +44,16 @@
     "packages/ui/src/components/SettingsPanel.vue": 1,
     "packages/ui/src/components/SettingsScreen.vue": 3,
     "packages/ui/src/components/Sidebar.vue": 1,
-    "packages/ui/src/components/SidebarLink.vue": 3,
-    "packages/ui/src/components/Switch.vue": 4,
     "packages/ui/src/components/SyncDialog.vue": 1,
-    "packages/ui/src/components/SyncDot.vue": 2,
     "packages/ui/src/components/TaskList.vue": 3,
     "packages/ui/src/components/TaskRow.vue": 3,
-    "packages/ui/src/components/Toast.vue": 1,
     "packages/ui/src/components/ViewEditor.vue": 5,
     "packages/ui/src/components/ViewLayout.vue": 2,
     "packages/ui/src/components/ViewNotice.vue": 1,
     "packages/ui/src/stories/AppShell.story.vue": 2,
     "packages/ui/src/stories/Combobox.story.vue": 1,
     "packages/ui/src/stories/ContextMenu.story.vue": 2,
-    "packages/ui/src/stories/ViewEditor.story.vue": 2,
-    "packages/ui/src/styles/app.css": 4
+    "packages/ui/src/stories/ViewEditor.story.vue": 2
   },
   "stylelint/declaration-property-value-keyword-no-deprecated": {
     "packages/ui/src/components/ViewEditor.vue": 1

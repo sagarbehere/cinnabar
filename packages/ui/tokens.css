@@ -185,6 +185,25 @@
   --linger-ring: round(16px * var(--icon-scale), 1px); /* [UI-17] [UI-94] the linger ring, scaled as an icon is */
   --completion-min-width: 220px; /* [CMD-43] the completion list; its widest is the room `listPlacement` keeps (R-123) */
   --completion-max-width: 320px;
+
+  /* B-97, ADR 172 decision 4: the lengths components drew in pixels, each named by its role, at the values drawn */
+  --hairline: 1px; /* a menu's separator; a visually hidden element's box */
+  --status-dot: 7px; /* [UI-76] the sync dot; a view's needs-repair dot */
+  --chevron-box: 16px; /* a task row's disclosure chevron, its press drawn around it */
+  --segment-h: 28px; /* a segmented control's button, under a mouse */
+  --nav-tab-h: 32px; /* a tab of a screen's tab bar, under a mouse */
+  --sidebar-link-h: 32px; /* [UI-03] a sidebar link, under a mouse */
+  --switch-w: 40px; /* a switch's track */
+  --switch-h: 22px;
+  --switch-knob: 16px;
+  --chip-count-min: 16px; /* a chip's count, so counts line up */
+  --menu-min-w: 200px; /* [UI-50] a right-click menu, at least */
+  --menu-item-h: 30px; /* …and its item */
+  --toast-max-w: 640px; /* [UI-88] a toast, at most */
+  --combobox-w: 280px; /* a combobox's popover */
+  --combobox-input-h: 48px; /* …its text box */
+  --combobox-item-h: 36px; /* …an item */
+  --combobox-check: 14px; /* …an item's tick's cell */
 }
 
 /* [UI-88] The iPhone check's L1: iOS 27 hazes an iPhone's installed app's top below the status bar, whatever

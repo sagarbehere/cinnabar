@@ -15,8 +15,8 @@ defineProps<{ tone: SyncTone }>();
 <style scoped>
 .sync-dot {
   flex: none;
-  width: 7px;
-  height: 7px;
+  width: var(--status-dot);
+  height: var(--status-dot);
   box-sizing: border-box;
   border-radius: 50%;
   color: var(--mute);

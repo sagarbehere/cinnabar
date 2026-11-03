@@ -30,7 +30,7 @@ const { run } = useCommand(); // [UI-66] ADR 164: a tag chip runs tag.show itsel
 
 <style scoped>
 .count {
-  min-width: 16px;
+  min-width: var(--chip-count-min);
   font-size: var(--text-chip);
   font-variant-numeric: tabular-nums;
   text-align: right;
