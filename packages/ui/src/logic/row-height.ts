@@ -10,3 +10,13 @@ export function rowHeight<E extends Element>(el: E, entry: ResizeObserverEntry |
   const index = list.indexFromElement(el);
   return list.itemSizeCache.get(list.options.getItemKey(index)) ?? list.options.estimateSize(index);
 }
+
+/**
+ * R-261 [UI-87] The virtualizer's guesses at a row's height, taken from `next` (the tokens as drawn now): whether they
+ * changed, so the heights measured before must go. The same sizes keep them: a list shown again (B-116) is where it was.
+ */
+export function rowEstimates(estimated: { task: number; heading: number }, next: { task: number; heading: number }): boolean {
+  if (estimated.task === next.task && estimated.heading === next.heading) return false;
+  Object.assign(estimated, next);
+  return true;
+}

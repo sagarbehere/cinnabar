@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { palette } from './support/entry';
-import { screenTitle as title, toast, viewEditor } from './support/landmarks';
+import { screenTitle as title, sidebar, toast, viewEditor } from './support/landmarks';
 import { smallTargets } from './support/phone';
 import { queueIdle } from './support/queue';
 import { row, taskPane } from './support/rows';
@@ -127,4 +127,35 @@ test('@phone [UI-76] [UI-24] a view’s bar shows the sync status beside “⋯�
   await status.tap();
   await expect(title(page)).toHaveText('Sync');
   await expect(page.getByText('Sync is off', { exact: true })).toBeVisible();
+});
+
+/** Ten frames pass: the list shown again has measured, drawn and moved, if it was going to. */
+const framesPass = (page: Page) => page.evaluate(() => new Promise<void>((done) => {
+  let left = 10;
+  const frame = () => (--left ? requestAnimationFrame(frame) : done());
+  requestAnimationFrame(frame);
+}));
+
+test('@phone [UI-87] B-116: a view’s list shown again, by forward or by its link, is where it was scrolled', async ({ app: page }) => {
+  const scroller = page.locator('.scroller').filter({ has: page.getByRole('tree') });
+  /** The scroll, and the first row in view with how far its top is above the list's. */
+  const place = () => scroller.evaluate((el) => {
+    const top = el.getBoundingClientRect().top;
+    const first = [...el.querySelectorAll<HTMLElement>('[role=treeitem]')].find((r) => r.getBoundingClientRect().bottom > top + 1);
+    return { scrolled: Math.round(el.scrollTop), first: first?.id, at: Math.round((first?.getBoundingClientRect().top ?? 0) - top) };
+  });
+  await scroller.evaluate((el) => (el.scrollTop = 200)); // mid-list, rows of wrapped titles and chips above
+  await expect.poll(async () => (await place()).scrolled).toBe(200);
+  const left = await place();
+  await page.goBack(); // the views screen
+  await expect(sidebar(page)).toBeVisible();
+  await page.goForward();
+  await expect(page.getByRole('tree')).toBeVisible();
+  await framesPass(page);
+  expect(await place()).toEqual(left);
+  await page.goBack();
+  await sidebar(page).getByRole('button', { name: /^Today/ }).tap(); // the view open, by its link
+  await expect(page.getByRole('tree')).toBeVisible();
+  await framesPass(page);
+  expect(await place()).toEqual(left);
 });

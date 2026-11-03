@@ -3,7 +3,7 @@
 // points aria-activedescendant at the active row; keys are handled by the command registry.
 import type { BareCommandId } from '@cinnabar/core';
 import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/vue-virtual';
-import { rowHeight } from '../logic/row-height';
+import { rowEstimates, rowHeight } from '../logic/row-height';
 import { chosenByPointer } from '../logic/chosen-by-pointer';
 import { listRevealer } from '../logic/keep-in-view';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
@@ -158,8 +158,9 @@ const virtualizer = useVirtualizer(
 const rowProbe = ref<HTMLElement>();
 const rowSize = new ResizeObserver(() => {
   if (!rowProbe.value?.getClientRects().length) return; // P3: hidden (a screen over it on the phone: the views screen, a task's), nothing changed size
-  Object.assign(estimated, { task: tokenPx('--row-h'), heading: tokenPx('--heading-h') });
-  virtualizer.value.measure();
+  // [UI-87] B-116: shown again with the same sizes, the heights measured stay: dropped, the rows above the scroll took
+  // their guesses, and the list moved (two rows down, on the owner's iPhone, after the views screen)
+  if (rowEstimates(estimated, { task: tokenPx('--row-h'), heading: tokenPx('--heading-h') })) virtualizer.value.measure();
   revealer.shown(); // R-331: a row chosen, not yet seen in view (hidden meanwhile), and the person hasn't moved the list since
 });
 onMounted(() => rowProbe.value && rowSize.observe(rowProbe.value));
