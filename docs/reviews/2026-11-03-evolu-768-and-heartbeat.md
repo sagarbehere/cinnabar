@@ -1,4 +1,4 @@
-# Two notes for Evolu (drafts, not posted)
+# Two notes for Evolu (posted 2026-11-03: evoluhq/evolu#774, and a comment on #768, issuecomment-6597573220)
 
 Drafted 2026-11-03 (the 78th session). The owner's choice: the #768 comment waits for the sleep test (after the deploy of
 Evolu 8.26.0, B-100); the heartbeat request is an issue of its own, since #768 is closed as fixed. Post the issue first, so

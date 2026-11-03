@@ -18,19 +18,17 @@ _Last updated: 2026-11-03, the seventy-eighth session (its end)._
 
 ## Next
 
-1. **B-106** (the sleep test's *Working…* for 30+ s in the Mac app after a wake): with the owner's console capture; before the #768 comment.
-2. **B-105** (the owner asked): `npm run deploy:relay`, one command for a relay update.
-3. **The scoped review** (due: 9+ product commits since 9a517a9) with `npm run perf:sweep` alone first (`docs/reviews/prompt.md`, ADR 170); then its findings.
-4. **B-104** (Indent, Outdent, a drop on the top level, one task at a time): measure first.
-5. **Phase 6's start:** R-324 (Q118), Q113's words to core, B-19.
-- `caffeinate -dims` in the background at a session's start (stop it for a sleep test).
+1. **B-105** (the owner asked): `npm run deploy:relay`, one command for a relay update.
+2. **The scoped review** (due: 9+ product commits since 9a517a9) with `npm run perf:sweep` alone first (`docs/reviews/prompt.md`, ADR 170); then its findings.
+3. **B-104** (Indent, Outdent, a drop on the top level, one task at a time): measure first.
+4. **Phase 6's start:** R-324 (Q118), Q113's words to core, B-19.
+- `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week.
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
 
 ## Waiting on the owner
 
-- **Deploy Evolu 8.26.0** (pushed, full run passed at d6bbadb): the relay on the VPS and the web app, either order (the same protocol, 1); rebuild the Mac app. Then the **sleep test** (ADR 189): the Mac asleep a few minutes, on the same Wi-Fi and once changing networks; the dot leaves *Synced* and syncs again within about 30 s (Evolu's console at debug level logs `transportReplaced` and its rule). If not, ADR 185's check comes back.
-- **Then post to Evolu** (`docs/reviews/2026-11-03-evolu-768-and-heartbeat.md`): the heartbeat-time issue first, then the #768 comment with the sleep results; and, with the owner's yes, the bulk-write question (`docs/reviews/2026-11-03-b102-evolu-question.md`).
+- **Done by the owner (2026-11-03):** Evolu 8.26.0 deployed (relay, web app, Mac app), the sleep tests passed (`docs/reviews/2026-11-03-evolu-768-and-heartbeat.md`), posted to Evolu: #774 (the heartbeat's time) and a comment on #768. The bulk-write question (`docs/reviews/2026-11-03-b102-evolu-question.md`) waits for the owner's yes.
 - **Then the owner's week** (Phase 5's exit): on the iPhone, erase the example tasks and join the real account. The README's idle check (two devices idle 10 minutes, then an edit on each).
 - **The storage-pressure check's (2)** (`docs/phases.md`): on the iPhone with sync on, one edit online and one in airplane mode, the app deleted and added again, *Join*: all back but the airplane-mode edit. (1) and (3) are done.
 - **The iPhone:** F1 and the slider (I3) confirmed (2026-11-01); left: the iPad (Safari): K1 and W2 confirmed (2026-11-01), W1 to confirm again (1100px, 72nd session), W3 and the finger sizes; D96's choices on the iPad held in the hand (does a double tap open a task? is a swipe missed? *Select*, the bar in the list's column and *Done* in the header; does the + alone raise the keyboard?) and with a trackpad attached (does the app take it as a mouse, as `arrangement.ts` says, or keep the finger's meanings, as [UI-96] says?); *Export* opening the share sheet on the real account ([UI-91], phases.md); ADR 187 (the + on the iPad, the made task shown on the iPhone) and ADR 188 (⇧← ⇧→, the "⋯"); auto-protect ([UI-40]) (`docs/reviews/2026-10-31-iphone-check.md`).
