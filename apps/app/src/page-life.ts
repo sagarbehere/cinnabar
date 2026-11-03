@@ -14,8 +14,6 @@ export interface PageLife {
   shown: () => boolean;
   onShown: (listener: () => void) => void;
   onHidden: (listener: () => void) => void;
-  /** [SYNC-24] The browser says it is back online (ADR 185). */
-  onOnline: (listener: () => void) => void;
   /** This window's id, for this page's life. */
   window: string;
   /** The ids of the app's windows open now on this device, this one among them. */
@@ -45,15 +43,10 @@ export function createPageLife({ doc, win, locks, newId }: PageEvents): PageLife
     for (const listener of shown) listener();
   });
   win.addEventListener('pagehide', hide); // swiped closed: after a hidden already, so its listeners run twice and keep the same
-  const online: (() => void)[] = [];
-  win.addEventListener('online', () => {
-    for (const listener of online) listener();
-  });
   return {
     shown: () => doc.visibilityState === 'visible',
     onShown: (listener) => void shown.push(listener),
     onHidden: (listener) => void hidden.push(listener),
-    onOnline: (listener) => void online.push(listener),
     window: id,
     openWindows: async () => new Set(((await locks.query()).held ?? []).flatMap((l) => (l.name?.startsWith(WINDOW_LOCK) ? [l.name.slice(WINDOW_LOCK.length)] : []))),
   };

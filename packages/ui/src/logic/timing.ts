@@ -80,8 +80,6 @@ export const PAINT_WAIT_MS = 1_000;
  */
 export const PICTURE_WAIT_MS = 150;
 
-/** [SYNC-24] ADR 185: how often a shown app asks for a sync check, so a connection that died without closing is found. */
-export const SYNC_CHECK_MS = 5 * 60_000;
 
 /** Timers that can be injected: the browser's in the app, fake ones in tests. */
 export interface Timers {

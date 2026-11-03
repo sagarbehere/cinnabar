@@ -31,11 +31,6 @@ export interface OpenedEvolu extends EvoluStorage {
    * syncs once the device's relay is read ([SYNC-04]). Returns how to stop.
    */
   syncThrough: (relay: string) => () => void;
-  /**
-   * [SYNC-24] ADR 185: asks for a round through this account's routes now (Evolu's `requestSync`): a request the relay
-   * answers at once on a live connection, and one Evolu rebuilds the connection for when it waits unanswered.
-   */
-  checkSync: () => void;
   /** [UI-77] This account's id, which the relay sees as its owner id ([SYNC-15]); not `ownerId`, which names Evolu's column (ADR 057). */
   accountId: string;
   /** [UI-76] Calls `listener` with this account's sync status now and whenever it changes. Returns how to stop. */
@@ -44,7 +39,7 @@ export interface OpenedEvolu extends EvoluStorage {
   databaseName: string;
   /**
    * Closes the database and the run behind it, and stops hearing the window's shared stores (a test that opens one
-   * closes it). From its start `syncThrough`, `checkSync` and `watchSyncStatus` do nothing: the window's timers and its
+   * closes it). From its start `syncThrough` and `watchSyncStatus` do nothing: the window's timers and its
    * sync state outlive the database (R-296, R-305).
    */
   dispose: () => Promise<void>;
@@ -87,7 +82,6 @@ export async function openEvolu(run: Evolu.DisposableRun<EvoluDeps>, o: OpenEvol
     accountId: appOwner.id,
     databaseName: evolu.name,
     syncThrough: (relay) => (closing ? () => undefined : evolu.useOwner(appOwner, [evoluTransport(relay, appOwner.id)])),
-    checkSync: () => void (closing || evolu.requestSync(appOwner.id)),
     watchSyncStatus: (listener) => {
       if (closing) return () => undefined;
       const { syncState } = run.deps;

@@ -49,7 +49,7 @@ afterAll(() => dispose()); // R-118
 describe('Evolu adapter', () => {
   it('[SYNC-15] passes transports explicitly: [] when it opens, never the default relay; the device’s relay names the owner', () => {
     const owner = createAppOwner(createOwnerSecret({ randomBytes: createRandomBytes() })).id;
-    expect(evoluTransport('wss://sync.example.com', owner)).toEqual({ type: 'WebSocket', url: `wss://sync.example.com?ownerId=${owner}` });
+    expect(evoluTransport('wss://sync.example.com', owner)).toEqual({ type: 'WebSocket', url: `wss://sync.example.com/?ownerId=${owner}` });
     // R-118: one opener sets them, and both platforms open through it.
     expect(readFileSync(join(REPO_ROOT, 'packages/storage/src/evolu/open.ts'), 'utf8')).toMatch(/transports: \[\],/); // opened local-only; synced through `syncThrough`
     for (const platform of ['web', 'node']) expect(readFileSync(join(REPO_ROOT, `packages/storage/src/evolu/${platform}.ts`), 'utf8')).toMatch(/return openEvolu\(|=>\s*openEvolu\(/);

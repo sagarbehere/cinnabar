@@ -40,7 +40,7 @@ describe('the relay proxy (ADR 162, review F2 of b15cac8)', () => {
     expect(relay.open()).toBe(0);
   });
 
-  it('[SYNC-24] a stall keeps the connection open but passes nothing on it, either way; a new connection passes (ADR 185)', async () => {
+  it('[SYNC-24] a stall keeps the connection open but passes nothing on it, either way; a new connection passes (ADR 189)', async () => {
     const echo = new WebSocketServer({ port: 0, host: '127.0.0.1' });
     echo.on('connection', (ws) => ws.on('message', (data, binary) => ws.send(data, { binary })));
     await new Promise((resolve) => echo.once('listening', resolve));

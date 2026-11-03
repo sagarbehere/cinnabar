@@ -25,6 +25,7 @@ describe('a write SQLite fails to store, on Evolu (R-141)', () => {
       faults: { onFault: (f) => void faults.push(f), onError: (e) => void errors.push(e) },
     });
     const { adapter } = opened;
+    await adapter.mutate([task(adapter.createId(), 'first')]); // Evolu 8.26 starts the database at its first use: a disk full then refuses it (B-31's test)
     const lost = adapter.createId();
     failing = true;
     const rejected = adapter.mutate([task(lost, 'lost')]);
@@ -46,6 +47,7 @@ describe('a write SQLite fails to store, on Evolu (R-141)', () => {
       failWrites: () => (failNext ? ((failNext = false), true) : false), // the next write statement fails, once
     });
     const { adapter } = opened;
+    await adapter.mutate([task(adapter.createId(), 'first')]); // the database started, as above
     const [lost, kept] = [adapter.createId(), adapter.createId()];
     failNext = true;
     const a = adapter.mutate([task(lost, 'lost')]);

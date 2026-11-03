@@ -14,6 +14,8 @@ describe('opening Evolu', () => {
     const inFile = await openEvoluNode({ appName: 'lasting-file', dir: testDir('lasting'), isolated: true }); // its own shared worker, so its own folder
     onTestFinished(inFile.dispose);
     expect(inFile.lastingStorage).toBe(true);
+    // Evolu 8.26 opens the database at its first use: a read now, so its file isn't made after the folder is removed (ADR 163)
+    await inFile.adapter.query({ sql: 'SELECT 1 AS n', params: [] });
   });
 
   it('refuses a shared instance on a file in another folder than the shared worker’s, where its database would not go (ADR 163)', async () => {
@@ -33,7 +35,7 @@ describe('opening Evolu', () => {
     expect(isRecoveryPhrase([...zeros, 'art'].join(' ').toUpperCase())).toBe(false); // core's `normalizePhrase` makes the kept form
   });
 
-  it('[SYNC-24] [UI-76] a database closed hears no more of the window’s sync state, and what the window asks of it does nothing (R-296, R-305)', async () => {
+  it('[UI-76] a database closed hears no more of the window’s sync state, and what the window asks of it does nothing (R-296, R-305)', async () => {
     const deps = createNodeEvoluDeps(tmpdir(), { isolated: true }); // a window's (`openEvoluWeb`): it outlives the database
     onTestFinished(() => deps[Symbol.dispose]());
     const live = new Set<() => void>(); // the listeners on the window's sync state
@@ -52,7 +54,6 @@ describe('opening Evolu', () => {
 
     await opened.dispose();
     expect(live.size).toBe(0);
-    opened.checkSync(); // the window's sync checks, on its timer, until the reload
     opened.syncThrough('ws://127.0.0.1:9')();
     opened.watchSyncStatus((status) => statuses.push(status));
     expect([live.size, statuses.length]).toEqual([0, 1]);

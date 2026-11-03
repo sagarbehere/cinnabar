@@ -9,11 +9,12 @@ import {
 } from '@evolu/common';
 import {
   createEvoluDeps as createCommonEvoluDeps, initSharedWorker, startDbWorker,
-  type CreateDbWorker, type DbWorker, type DbWorkerInit, type EvoluDeps, type SharedWorker, type SharedWorkerInput,
+  type CreateDbWorker, type DbWorker, type DbWorkerInit, type DeleteDatabaseFiles, type EvoluDeps, type SharedWorker, type SharedWorkerInput,
   type SharedWorkerOutput,
 } from '@evolu/common/local-first';
 import { createNodeJsSqliteDriver } from '@evolu/nodejs';
-import { join } from 'node:path';
+import { rmSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { openEvolu, type OpenEvoluOptions, type OpenedEvolu } from './open';
 import { prepareEvoluPlatform } from './platform';
 
@@ -41,6 +42,22 @@ function failingWrites(driver: SqliteDriver, failWrites: () => boolean): SqliteD
     [Symbol.dispose]: () => driver[Symbol.dispose](),
   };
 }
+
+/** A file on disk persists; Evolu says NotPersisted for memory only. */
+const getDevicePersistence = () => Promise.resolve('Persisted' as const);
+
+/**
+ * Evolu 8.26's `DeleteDatabaseFiles` in Node: the file `@evolu/nodejs` opens for `name` (`<dir>/<name>.db`, resolved as
+ * it resolves it) and its journal; one that doesn't exist counts as deleted. A failure is Evolu's `UnknownError`.
+ */
+const deleteNodeDatabaseFiles = (dir: string): DeleteDatabaseFiles => (name) => () => {
+  try {
+    for (const suffix of ['.db', '.db-journal']) rmSync(resolve(`${join(dir, name)}${suffix}`), { force: true });
+    return Promise.resolve(Evolu.ok());
+  } catch (error) {
+    return Promise.resolve(Evolu.err(Evolu.createUnknownError(error)));
+  }
+};
 
 /**
  * @evolu/nodejs's driver with its files in `dir` (it names `<name>.db` in the working directory), and `failWrites`. A file
@@ -84,7 +101,8 @@ export function createNodeEvoluDeps(dir: string, o: { isolated?: boolean; failWr
       createMessagePort,
       createWebSocket,
       createSqliteDriver: createNodeSqliteDriver(dir, o.failWrites),
-      getDevicePersistence: () => Promise.resolve('Persisted' as const), // a file on disk; Evolu says NotPersisted for memory only
+      deleteDatabaseFiles: deleteNodeDatabaseFiles(dir),
+      getDevicePersistence,
       lockManager,
       randomBytes: Evolu.createRandomBytes(),
       ...(o.reportDefect ? { reportDefect: o.reportDefect } : {}),
@@ -111,7 +129,7 @@ export function createNodeEvoluDeps(dir: string, o: { isolated?: boolean; failWr
       });
     });
   }
-  return createCommonEvoluDeps({ createDbWorker, createBroadcastChannel: broadcastChannel, createMessageChannel, lockManager, reloadApp: () => {}, sharedWorker });
+  return createCommonEvoluDeps({ createDbWorker, createBroadcastChannel: broadcastChannel, createMessageChannel, getDevicePersistence, lockManager, reloadApp: () => {}, sharedWorker });
 }
 
 export interface OpenEvoluNodeOptions extends OpenEvoluOptions {

@@ -1,4 +1,4 @@
-import { createId, createUnknownError, Millis, NonNegativeInt, testCreateDeps, testName } from '@evolu/common';
+import { createId, createUnknownError, Millis, NonNegativeInt, RelayUrl, testCreateDeps, testName } from '@evolu/common';
 import { testAppOwner, type PendingSyncRoute, type SyncConnection, type SyncRoute, type SyncState, type SyncTransportId } from '@evolu/common/local-first';
 import { describe, expect, it } from 'vitest';
 import { readSyncStatus } from './sync-status';
@@ -10,7 +10,7 @@ const backup = createId<'SyncTransport'>(deps);
 const at = (ms: number) => Millis.orThrow(ms);
 
 const stateOf = (connections: readonly SyncConnection[], routes: readonly SyncRoute[]): SyncState => ({
-  transports: connections.map((connection, i) => ({ type: 'WebSocket', id: i === 0 ? primary : backup, label: 'wss://relay.example', connection })),
+  transports: connections.map((connection, i) => ({ type: 'WebSocket', id: i === 0 ? primary : backup, label: RelayUrl.orThrow('wss://relay.example/'), connection })),
   tenants: [{ type: 'Active', name: testName, owners: [{ type: 'Writable', ownerId: testAppOwner.id, routes }] }],
 });
 const pending = (transportId: SyncTransportId, completeAt: number | null = null): PendingSyncRoute => ({

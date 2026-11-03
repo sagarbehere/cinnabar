@@ -78,6 +78,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
+- Sync notices a connection that died without closing (a Mac asleep, a network changed) by itself, with the sync engine's own pings, so the app no longer asks the relay every five minutes. The relay must be updated too (Evolu 8.26.0).
 - The view editor's "When a task is added or dropped here" now sits right after the filter, with the other settings, instead of under the live preview (on the phone, after the filter instead of at the bottom).
 - On the phone, a toast stays 3 seconds (6 on the desktop), and 3 more after you stop touching it.
 - On an iPad (or any screen used with a finger), the desktop's layout keeps its sidebar and panes, but what a finger presses is a finger's size: rows and their checkbox and chevron, buttons, fields, the calendar's days and the quick filter's bar are at least 44px, and fields' text at least 16px, so iOS doesn't zoom in. A trackpad or mouse brings the desktop's sizes back.

@@ -186,10 +186,11 @@
 | [182](182-a-long-command-says-what-it-does.md) | A long command says what it does: "Importing N tasks…" while an import runs | accepted |
 | [183](183-a-refresh-reloads-only-the-rows-in-view.md) | A refresh reloads only the rows in view | accepted |
 | [184](184-text-size.md) | Text size: a setting per device, and larger text by default | accepted |
-| [185](185-sync-liveness.md) | Sync notices a dead connection: a sync check when shown, online and every 5 minutes; "synced" from the relay's last answer | accepted |
+| [185](185-sync-liveness.md) | Sync notices a dead connection: a sync check when shown, online and every 5 minutes; "synced" from the relay's last answer | decisions 1, 4 superseded by 189 |
 | [186](186-checks-for-hidden-slow-work.md) | Checks for hidden slow work: a reviewer item, per-action ceilings, 1,000 against 10,000, and a sweep at 10,000 | accepted |
 | [187](187-a-new-task-always-within-reach.md) | A new task always within reach, and seen once made: the floating + on touch, *New task* in the view's header with a mouse | accepted |
 | [188](188-collapse-all-and-a-view-menu-on-the-desktop.md) | Collapse all and expand all, kept per view; the desktop's view menu; the drop rules beside the filter | accepted |
+| [189](189-evolu-notices-a-dead-connection.md) | Evolu notices a dead connection; the app's sync check goes (supersedes 185's decisions 1 and 4) | accepted |
 
 ## Rules
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// The Cinnabar sync relay (ADR 135): Evolu's relay entry point (apps/relay at @evolu/nodejs@4.3.4, its `createRelay` unchanged in 4.4.3, MIT,
-// github.com/evoluhq/evolu) with our owner gate. Wiring only: the settings and the gate are settings.ts, tested.
+// The Cinnabar sync relay (ADR 135): Evolu's relay entry point (apps/relay at @evolu/nodejs@4.3.4; in 4.6.0 `createRelay` also
+// pings every connection and sends a frame after each, `pingInterval` left at its 30 s: ADR 189; MIT, github.com/evoluhq/evolu)
+// with our owner gate. Wiring only: the settings and the gate are settings.ts, tested.
 // Run by `cinnabar-relay.service` from its state directory, where the relay keeps its SQLite database.
 // A client connects to ws(s)://host?ownerId=<id> (`createOwnerWebSocketTransport`; Evolu's own entry point's comment
 // says a path, which is out of date): 400 without an id, 401 for an owner not listed, before anything is read, each a
