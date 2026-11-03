@@ -13,13 +13,13 @@ defineProps<{ label: string }>();
 .field {
   display: flex;
   align-items: center;
-  min-height: 38px;
+  min-height: var(--field-row-min-h);
   border-bottom: 1px solid var(--line);
   font-size: var(--text-ui);
 }
 
 .label {
-  width: 104px;
+  width: var(--field-label-w);
   flex-shrink: 0;
   color: var(--mute);
 }

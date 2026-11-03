@@ -231,8 +231,8 @@ const hint = useKeyHint(); // [UI-61]
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: var(--view-glyph);
+  height: var(--view-glyph);
   border: 1px solid var(--line);
   border-radius: var(--radius-row);
   color: var(--ok);
@@ -360,7 +360,7 @@ const hint = useKeyHint(); // [UI-61]
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 40px;
+  min-height: var(--preview-row-min-h);
   border-bottom: 1px solid var(--line);
   font-size: var(--text-ui);
 }
@@ -370,8 +370,8 @@ const hint = useKeyHint(); // [UI-61]
 }
 
 .circle {
-  width: 16px;
-  height: 16px;
+  width: var(--circle);
+  height: var(--circle);
   flex-shrink: 0;
   border: 1.5px solid var(--mute);
   border-radius: 50%;

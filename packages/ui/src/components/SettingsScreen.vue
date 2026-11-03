@@ -366,7 +366,7 @@ function onTheme(e: Event) {
 }
 
 .panel {
-  max-width: 640px;
+  max-width: var(--settings-page-w);
   padding: 16px 40px;
 }
 
@@ -375,7 +375,7 @@ function onTheme(e: Event) {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 48px;
+  min-height: var(--settings-row-min-h);
   border-bottom: 1px solid var(--line);
   font-size: var(--text-body);
 }
@@ -430,7 +430,7 @@ function onTheme(e: Event) {
 }
 
 .name {
-  width: 240px;
+  width: var(--settings-name-w);
   cursor: text;
 }
 

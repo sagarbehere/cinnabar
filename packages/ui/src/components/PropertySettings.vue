@@ -360,7 +360,7 @@ function onType(e: Event) {
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 46px;
+  height: var(--option-row-h);
   border-bottom: 1px solid var(--line);
 }
 
@@ -394,8 +394,8 @@ function onType(e: Event) {
 
 .dot::after {
   content: '';
-  width: 16px;
-  height: 16px;
+  width: var(--swatch);
+  height: var(--swatch);
   border-radius: 50%;
   background: var(--dot);
 }

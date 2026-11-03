@@ -43,6 +43,12 @@ export default {
       rules: { 'declaration-property-value-allowed-list': null, 'declaration-property-unit-allowed-list': null },
     },
     {
+      // B-97, D102: a story's frame is its snapshot's canvas, sized as `ThemePair`'s width and height props size theirs, not a
+      // size the app draws; the components inside it take their lengths from tokens like everywhere else.
+      files: ['packages/ui/src/stories/**/*.vue'],
+      rules: { 'declaration-property-unit-allowed-list': null },
+    },
+    {
       // Tailwind's reset, kept as shipped (R-32, ADR 109, the owner's choice): its fallbacks name system fonts and sizes.
       files: ['packages/ui/src/styles/reset.css'],
       rules: { 'declaration-property-value-allowed-list': null, 'declaration-property-unit-allowed-list': null },

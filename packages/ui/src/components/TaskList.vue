@@ -522,7 +522,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
 .drop-line {
   position: absolute;
   right: 12px;
-  height: 2px;
+  height: var(--drop-line);
   background: var(--acc);
   pointer-events: none;
 }
@@ -532,8 +532,8 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
   position: absolute;
   left: -6px;
   top: -4px;
-  width: 6px;
-  height: 6px;
+  width: var(--drop-dot);
+  height: var(--drop-dot);
   border: 2px solid var(--acc);
   border-radius: 50%;
   background: var(--bg);

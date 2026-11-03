@@ -272,7 +272,7 @@ watch(() => props.page, async (page) => {
 }
 
 .sd-words {
-  height: 76px;
+  height: var(--phrase-box-h);
   padding: 8px 12px;
   resize: none;
   font-family: var(--font-mono);

@@ -75,7 +75,7 @@ const emit = defineEmits<{ page: [page: HelpPageKey] }>();
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 180px;
+  min-width: var(--help-nav-min-w);
   padding-top: 16px;
 }
 
@@ -86,7 +86,7 @@ const emit = defineEmits<{ page: [page: HelpPageKey] }>();
 
 .page {
   flex: 1;
-  max-width: 640px;
+  max-width: var(--help-page-w);
   overflow-y: auto;
   padding-bottom: 32px;
 }

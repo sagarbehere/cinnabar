@@ -158,7 +158,7 @@ function onContextMenu(e: MouseEvent) {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: max(34px, var(--press-min)); /* [UI-32] a finger's press under one (L3, B-78) */
+  height: max(var(--quick-find-h), var(--press-min)); /* [UI-32] a finger's press under one (L3, B-78) */
   padding: 0 10px;
   margin-bottom: 14px;
   border: 1px solid var(--line);

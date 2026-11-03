@@ -36,7 +36,7 @@ const words = computed(() => props.phrase.split(' '));
   user-select: none; /* [UI-80] ADR 149: a selection copies the words, not their numbers */
   /* stylelint-disable-next-line property-no-vendor-prefix -- WebKit (Safari, the Mac app's webview) still ignores the unprefixed one: the [UI-80] selection test fails there without it */
   -webkit-user-select: none;
-  width: 18px;
+  width: var(--phrase-number-w);
   margin-right: 6px;
   font-size: var(--text-hint);
   color: var(--mute);

@@ -25,7 +25,7 @@ defineProps<{ message: string; icon: IconName; actions: readonly BareCommandId[]
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 40px;
+  min-height: var(--notice-min-h);
   margin: 4px 36px 8px 22px;
   padding: 4px 10px 4px 14px;
   border-radius: var(--radius-row);

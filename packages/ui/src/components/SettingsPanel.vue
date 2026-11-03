@@ -19,7 +19,7 @@ const part = useSettingsPart();
 .settings-panel {
   flex: 1;
   min-width: 0;
-  max-width: 760px;
+  max-width: var(--settings-panel-w);
   box-sizing: border-box;
   padding: 8px 40px 32px;
   display: flex;

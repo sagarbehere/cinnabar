@@ -291,7 +291,7 @@ usePressOutside(() => props.editing && !!props.quick, (el) => !!editor.value?.co
 /* The title never gets squeezed below a readable width; when space runs out, the chips wrap. */
 .title {
   flex: 0 1 auto;
-  min-width: min(10em, 50%);
+  min-width: var(--row-title-min);
   padding-block: calc((var(--row-h) - 1lh) / 2);
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -313,7 +313,7 @@ usePressOutside(() => props.editing && !!props.quick, (el) => !!editor.value?.co
   display: flex;
   flex: 1;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--row-body-gap);
   min-width: 0;
 }
 
@@ -335,7 +335,7 @@ usePressOutside(() => props.editing && !!props.quick, (el) => !!editor.value?.co
 .chips {
   display: flex;
   flex-shrink: 0;
-  max-width: calc(100% - min(10em, 50%) - 10px);
+  max-width: calc(100% - var(--row-title-min) - var(--row-body-gap));
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;

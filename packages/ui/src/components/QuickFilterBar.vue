@@ -89,7 +89,7 @@ const hint = useKeyHint(); // [UI-61]
 
 .field {
   flex: 1;
-  min-width: 60px;
+  min-width: var(--quick-field-min-w);
   height: 100%;
   padding: 0;
   border: 0;

@@ -95,8 +95,8 @@ const toggleLabel = computed(() => (props.page === 'words' ? 'Show the code' : '
 
 .add-device-code {
   display: block;
-  width: 232px;
-  height: 232px;
+  width: var(--qr-size);
+  height: var(--qr-size);
   margin: 4px auto 0;
   border-radius: var(--radius-control);
 }

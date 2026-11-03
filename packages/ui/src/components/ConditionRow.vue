@@ -42,7 +42,7 @@ const typed = (ev: Event) => (ev.target as HTMLInputElement).value;
 
 <style scoped>
 .value {
-  width: 160px;
+  width: var(--condition-value-w);
 }
 
 .kind {

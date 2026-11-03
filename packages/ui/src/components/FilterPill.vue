@@ -17,8 +17,8 @@ defineProps<{ summary: string }>();
   display: flex;
   align-items: center;
   gap: 8px;
-  height: max(30px, var(--press-min)); /* [UI-32] a finger's press under one (B-78) */
-  max-width: 420px;
+  height: max(var(--pill-h), var(--press-min)); /* [UI-32] a finger's press under one (B-78) */
+  max-width: var(--pill-max-w);
   padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);

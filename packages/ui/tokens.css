@@ -204,6 +204,38 @@
   --combobox-input-h: 48px; /* …its text box */
   --combobox-item-h: 36px; /* …an item */
   --combobox-check: 14px; /* …an item's tick's cell */
+  --quick-find-h: 34px; /* [UI-03] Quick find, under a mouse */
+  --pill-h: 30px; /* the view's filter pill, under a mouse */
+  --pill-max-w: 420px;
+  --quick-field-min-w: 60px; /* [UI-59] a field in the quick filter's bar, at least */
+  --notice-min-h: 40px; /* a view's notice: its task done, in the Trash */
+  --row-title-min: min(10em, 50%); /* a task row's title, at least, before its chips wrap */
+  --row-body-gap: 10px; /* the gap between a task row's title and its chips */
+  --drop-line: 2px; /* a drop's line between rows */
+  --drop-dot: 6px; /* …and the ring at its start */
+  --ghost-max-w: 480px; /* the dragged row, at most */
+  --ghost-h: 40px;
+  --circle: 16px; /* a task's circle drawn small: the dragged row's, the view editor's preview's */
+  --callout-w: 320px; /* the drag's callout */
+  --field-row-min-h: 38px; /* [UI-05] a field in a task's details */
+  --field-label-w: 104px; /* …its label */
+  --help-nav-min-w: 180px; /* Help's list of pages */
+  --help-page-w: 640px; /* …a page, at most */
+  --settings-page-w: 640px; /* a Settings screen's panel, at most */
+  --settings-panel-w: 760px; /* a Settings section's panel, at most */
+  --settings-row-min-h: 48px; /* a Settings screen's row */
+  --settings-name-w: 240px; /* …its name's field */
+  --settings-item-h: 40px; /* an item in a Settings section's list */
+  --option-row-h: 46px; /* [PROP-19] a property's option in Settings → Properties */
+  --swatch: 16px; /* …its colour */
+  --qr-size: 232px; /* [UI-80] Add a device's QR code */
+  --phrase-number-w: 18px; /* [UI-80] a phrase word's number */
+  --phrase-box-h: 76px; /* [UI-23] the box the phrase is typed into */
+  --view-glyph: 44px; /* [UI-21] the view editor's icon */
+  --preview-row-min-h: 40px; /* …a row of its preview */
+  --layout-field-min-h: 44px; /* a field of a view's layout options */
+  --layout-label-w: 130px; /* …its label */
+  --condition-value-w: 160px; /* a filter condition's value */
 }
 
 /* [UI-88] The iPhone check's L1: iOS 27 hazes an iPhone's installed app's top below the status bar, whatever

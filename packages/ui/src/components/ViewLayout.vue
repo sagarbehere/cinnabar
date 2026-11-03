@@ -77,12 +77,12 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
   display: flex;
   align-items: center;
   gap: 16px;
-  min-height: 44px;
+  min-height: var(--layout-field-min-h);
   font-size: var(--text-ui);
 }
 
 .field > span:first-child {
-  width: 130px;
+  width: var(--layout-label-w);
   flex-shrink: 0;
   color: var(--mute);
 }

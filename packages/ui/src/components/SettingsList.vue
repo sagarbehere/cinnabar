@@ -57,7 +57,7 @@ watch(part, async (now, was) => {
   justify-content: space-between;
   gap: 8px;
   width: 100%;
-  height: 40px;
+  height: var(--settings-item-h);
   min-height: var(--press-min); /* [UI-32] a finger's press under one */
   padding: 0 12px;
   border: 0;

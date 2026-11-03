@@ -47,8 +47,8 @@ defineProps<{
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: 480px;
-  height: 40px;
+  max-width: var(--ghost-max-w);
+  height: var(--ghost-h);
   padding: 0 16px;
   border: 1px solid var(--line);
   border-radius: var(--radius-row);
@@ -60,8 +60,8 @@ defineProps<{
 }
 
 .circle {
-  width: 16px;
-  height: 16px;
+  width: var(--circle);
+  height: var(--circle);
   flex-shrink: 0;
   border: 1.5px solid var(--mute);
   border-radius: 50%;
@@ -89,7 +89,7 @@ defineProps<{
   display: flex;
   flex-direction: column;
   gap: 4px;
-  width: 320px;
+  width: var(--callout-w);
   padding: 12px 16px;
   border: 1px solid var(--line);
   border-radius: var(--radius-row);
