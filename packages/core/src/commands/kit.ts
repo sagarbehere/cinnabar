@@ -4,6 +4,7 @@ import { CoreError } from '../context';
 import type { BareCommandId, CommandArgs, CommandId } from './args';
 import type { View } from '../views';
 import type { Command, CommandContext, RunContext } from './registry';
+import { quotedTitle } from '../title-text';
 
 /**
  * Registers a command, its arguments those `CommandArgs` names for its id (ADR 138); [CMD-31] one that can't run
@@ -18,8 +19,8 @@ export const hasSelection = (ctx: CommandContext) => ctx.selection.length > 0;
 /** [UI-74] [CMD-51] The screen shows a list for ↑ ↓ to move in. */
 export const hasList = (ctx: CommandContext) => ctx.list !== false;
 
-/** [CMD-30] An undo label (and so its toast) that names the task: New task “Buy milk”. */
-export const named = (what: string, title: string) => `${what} “${title}”`;
+/** [CMD-30] An undo label (and so its toast) that names the task: New task “Buy milk”, its title as text names it (B-109). */
+export const named = (what: string, title: string) => `${what} ${quotedTitle(title)}`;
 
 export const ui = (ctx: CommandContext) => {
   if (!ctx.ui) throw new CoreError('This command needs the app’s user interface.');

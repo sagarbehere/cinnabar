@@ -16,6 +16,7 @@ import { propertyDefProblem } from './properties';
 import { settingProblem } from '../settings';
 import { groupNameProblem, viewShapeProblem } from './views';
 import { readViewJson, VIEW_JSON_COLUMNS } from '../views';
+import { quotedTitle } from '../title-text';
 
 /** How many problems the message names; the rest are counted. */
 const NAMED = 3;
@@ -52,15 +53,15 @@ const orderKeyProblems = (row: Row): string[] => {
 /** One table's checks: each problem, said of the row it belongs to. */
 const CHECKS: Partial<Record<TableName, (row: Row, file: FileView) => string[]>> = {
   task: (row) => [...PATCHED_FIELDS.flatMap((f) => taskFieldProblem(f, (row[f] as string | null | undefined) ?? null) ?? []), ...(row.created_at == null ? ['It has no creation time.'] : []), ...orderKeyProblems(row)]
-    .map((p) => `Task “${storedTitle(row.title)}”: ${p}`), // [DATA-35] every task records when it was made
-  task_tag: (row, file) => [storedTagProblem(String(row.tag ?? ''))].flatMap((p) => (p ? [`Tag “${String(row.tag)}” on “${file.title(row.task_id)}”: ${p}`] : [])),
+    .map((p) => `Task ${quotedTitle(storedTitle(row.title))}: ${p}`), // [DATA-35] every task records when it was made
+  task_tag: (row, file) => [storedTagProblem(String(row.tag ?? ''))].flatMap((p) => (p ? [`Tag “${String(row.tag)}” on ${quotedTitle(file.title(row.task_id))}: ${p}`] : [])),
   task_prop: (row, file) => {
     const read = readJson(row, 'value');
     const p = file.property(row.property_id);
     const problem = 'problem' in read ? read.problem : p && read.value !== null ? importedValueProblem(p, read.value) : null;
-    return problem ? [`A value on “${file.title(row.task_id)}”: ${problem}`] : [];
+    return problem ? [`A value on ${quotedTitle(file.title(row.task_id))}: ${problem}`] : [];
   },
-  task_option: (row, file) => (typeof row.option_id === 'string' && row.option_id ? [] : [`An option on “${file.title(row.task_id)}”: It names no option.`]),
+  task_option: (row, file) => (typeof row.option_id === 'string' && row.option_id ? [] : [`An option on ${quotedTitle(file.title(row.task_id))}: It names no option.`]),
   property_def: (row) => {
     const options = row.options == null ? { value: [] } : readOptions(String(row.options));
     if ('problem' in options) return [`Property “${String(row.name)}”: ${options.problem}`];
@@ -120,7 +121,7 @@ export function importProblems(
 function nestedTooDeep(tree: { before: readonly TreeTask[]; after: readonly TreeTask[] }): string[] {
   const titles = new Map(tree.after.map((t) => [t.id, t.title]));
   const already = new Set(tooDeep(tree.before));
-  return tooDeep(tree.after).filter((id) => !already.has(id)).map((id) => `Task “${titles.get(id) ?? ''}”: ${TOO_DEEP}`);
+  return tooDeep(tree.after).filter((id) => !already.has(id)).map((id) => `Task ${quotedTitle(titles.get(id) ?? '')}: ${TOO_DEEP}`);
 }
 
 /** [EXP-09] Each row of `table` whose id the file lists more than once, live or deleted: an import writes a row once (ADR 157). */
@@ -128,16 +129,16 @@ function listedTwice(file: ExportFile, table: TableName, titles: ReadonlyMap<str
   const seen = new Set<string>();
   const twice = new Set<string>();
   for (const r of (file.tables[table] ?? []) as Row[]) (seen.has(String(r.id)) ? twice : seen).add(String(r.id));
-  return [...twice].map((id) => `${table === 'task' ? `Task “${titles.get(id) ?? ''}”` : `A row of ${table} (${id})`}: It is listed twice in the file.`);
+  return [...twice].map((id) => `${table === 'task' ? `Task ${quotedTitle(titles.get(id) ?? '')}` : `A row of ${table} (${id})`}: It is listed twice in the file.`);
 }
 
 /** How a refusal names a row kept one per key by its id's formula (R-248): a task's value, tag or option, or a setting. */
 const NAMED_ROW: Partial<Record<TableName, (r: Row, view: FileView) => string>> = {
-  task_prop: (r, v) => `Task “${v.title(r.task_id)}”: its value of “${v.property(r.property_id)?.name ?? 'a property'}”`,
-  task_tag: (r, v) => `Task “${v.title(r.task_id)}”: the tag #${String(r.tag)}`,
+  task_prop: (r, v) => `Task ${quotedTitle(v.title(r.task_id))}: its value of “${v.property(r.property_id)?.name ?? 'a property'}”`,
+  task_tag: (r, v) => `Task ${quotedTitle(v.title(r.task_id))}: the tag #${String(r.tag)}`,
   task_option: (r, v) => {
     const p = v.property(r.property_id);
-    return `Task “${v.title(r.task_id)}”: the option “${p?.options.find((o) => o.id === r.option_id)?.label ?? String(r.option_id)}” of “${p?.name ?? 'a property'}”`;
+    return `Task ${quotedTitle(v.title(r.task_id))}: the option “${p?.options.find((o) => o.id === r.option_id)?.label ?? String(r.option_id)}” of “${p?.name ?? 'a property'}”`;
   },
   setting: (r) => `Setting “${String(r.key)}”`,
 };

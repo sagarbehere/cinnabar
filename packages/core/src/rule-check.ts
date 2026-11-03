@@ -8,6 +8,7 @@ import { queryTasks, type DecodedTask, type Schema } from './query';
 import { statusIs } from './status';
 import { branchesOf } from './view-branch';
 import type { View } from './views';
+import { quotedTitle } from './title-text';
 
 /** [DROP-08] How many tasks the editor checks a view's rules against. */
 const RULE_SAMPLES = 20;
@@ -31,7 +32,7 @@ export function dropRuleProblems(ctx: CoreContext, schema: Schema, view: View, s
   for (const row of [blankTaskRow(ctx), ...samples.filter((r) => !outside.has(r.id))]) {
     const plan = dropPreview(schema, view, row);
     if (!plan.ok) {
-      problems.push(`${row.title ? `“${row.title}”` : 'A new task'}: ${plan.reason}`);
+      problems.push(`${row.title ? quotedTitle(row.title) : 'A new task'}: ${plan.reason}`);
       if (row.title === '') break; // no rules at all: one message is enough
     }
   }

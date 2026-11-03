@@ -171,6 +171,7 @@ export async function childTitles(t: TestCore, parentId: string | null): Promise
 /** The one live task with this title. */
 export async function taskByTitle(t: TestCore, title: string): Promise<DecodedTask> {
   const found = (await liveTasks(t)).filter((r) => r.title === title);
+  // arch-exception(hand-quoted-title): a developer's error names the test's task in full, to find it
   if (found.length !== 1) throw new Error(`${found.length} live tasks titled “${title}”`);
   return found[0]!;
 }

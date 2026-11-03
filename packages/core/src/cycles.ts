@@ -7,6 +7,7 @@ import { taskPositionKey } from './ordering';
 import { plural } from './plural';
 import { storedTitle } from './query';
 import { inTx } from './tx';
+import { quotedTitle } from './title-text';
 
 export interface CycleRepair {
   cycle: string[];
@@ -52,8 +53,8 @@ export async function repairCycles(ctx: CoreContext): Promise<CycleRepair[]> {
 /** [TREE-09] The toast for the repairs one pass made (ADR 086). */
 export function cycleRepairText(repairs: readonly CycleRepair[]): string {
   const [only] = repairs;
-  if (repairs.length === 1 && only) return `Moved “${only.title}” to the top level to fix a conflict between devices.`;
-  return `Moved ${plural(repairs.length, 'task', 'tasks')} to the top level to fix conflicts between devices: ${repairs.map((r) => `“${r.title}”`).join(', ')}.`;
+  if (repairs.length === 1 && only) return `Moved ${quotedTitle(only.title)} to the top level to fix a conflict between devices.`;
+  return `Moved ${plural(repairs.length, 'task', 'tasks')} to the top level to fix conflicts between devices: ${repairs.map((r) => quotedTitle(r.title)).join(', ')}.`;
 }
 
 /** Each cycle once, as the ids along it (starting anywhere). */

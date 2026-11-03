@@ -27,7 +27,7 @@ test('@phone [UI-26] a swipe right completes the row’s task with its toast; le
   await expect(row(page, 'Call electrician').getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
   await expect(toast(page)).toBeEmpty();
   await swipe(page, row(page, 'Call electrician'), 0.45);
-  await expect(toast(page)).toContainText('Completed “Call electrician about the inverter”');
+  await expect(toast(page)).toContainText('Completed “Call electrician about the…”');
   // the completed row lingers, then leaves ([UI-46]): the rows below it move up, and a swipe measured before that moved
   // ends on another row (the full run's FLAKY of 2435d44)
   await expect(row(page, 'Call electrician')).toHaveCount(0, { timeout: LINGER_MS + 5_000 });

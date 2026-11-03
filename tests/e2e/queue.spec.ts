@@ -103,7 +103,7 @@ test.describe('pinned targets, with the queue held as a slow write would hold it
     await row(page, 'Call electrician about the inverter').getByRole('checkbox').click();
     await row(page, 'Send invoice').click();
     await releaseQueue(page);
-    await expect(toast(page)).toContainText('Completed “Call electrician about the inverter”');
+    await expect(toast(page)).toContainText('Completed “Call electrician about the…”');
     await expect(row(page, 'Send invoice')).toBeVisible();
   });
 });

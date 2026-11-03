@@ -11,7 +11,7 @@ const drop = (outcomes: ('changed' | 'already' | 'failed')[], message?: string) 
 });
 
 describe('the toast for a command (ADR 061)', () => {
-  it('[DROP-09] a drop lists what changed, dates as the caller shows them, titles and option labels by name', () => {
+  it('[DROP-09] [CMD-30] a drop lists what changed, dates as the caller shows them, titles (quoted, B-109) and option labels by name', () => {
     expect(dropChangesText([
       { field: 'do_date', action: 'set', value: '2026-09-28' },
       { field: 'deadline', action: 'set', value: '2026-10-04' },
@@ -19,7 +19,7 @@ describe('the toast for a command (ADR 061)', () => {
       { field: 'parent_id', action: 'set', value: 'p' },
       { field: 'priority', action: 'set', value: 'o1' },
       { field: 'status', action: 'set', value: 'open' },
-    ], words)).toBe('do → <2026-09-28> · deadline → <2026-10-04> · −#someday · moved under Todo app · priority → P1 · status → open');
+    ], words)).toBe('do → <2026-09-28> · deadline → <2026-10-04> · −#someday · moved under “Todo app” · priority → P1 · status → open');
   });
 
   it('[DROP-09] one task changed: what changed, with Undo; several: how many moved; none: why not, without Undo', () => {

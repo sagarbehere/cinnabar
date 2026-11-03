@@ -164,6 +164,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- A toast, a question or a notice that names a task with a long title shows its first words ("Completed “Plan the quarterly offsite…”"), not the whole title, which filled the toast on the phone.
 - On the iPhone, a swipe from the right edge on the views screen brings back the view you just left; before, it showed the view for a moment and went back to the views screen.
 - A tap or a click outside an open menu (a long-press or right-click on a task, a view's "⋯") only closes it: before, a tap on another task's circle also completed that task, and one on a task opened it.
 - *Move to…* a task, or dragging thousands of selected tasks onto one, takes seconds: 2,000 tasks took 38 s, now about 1; 10,000 about 11 s. The same for *Move to…* a task's own view.

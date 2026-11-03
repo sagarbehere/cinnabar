@@ -661,6 +661,16 @@ describe('task commands', () => {
     ]);
   });
 
+  it('[CMD-30] [CMD-23] a toast names a long title by its first words, so what follows it stays (B-109): Delete, Complete', async () => {
+    const parent = await t.task({ title: 'Plan the quarterly offsite with the whole team in Lisbon' });
+    await t.task({ title: 'Book flights', parentId: parent });
+    const deleted = await run('task.delete', undefined, { selection: [parent] });
+    expect(deleted).toEqual([{ type: 'undoable', label: 'Deleted “Plan the quarterly offsite…” and 1 subtask' }]); // tasks.ts' own quote, before B-109
+    await run('edit.undo');
+    const completed = await run('task.toggleComplete', { subtasks: 'all' }, { selection: [parent] });
+    expect(completed.filter((e) => (e as { type: string }).type === 'undoable')).toEqual([{ type: 'undoable', label: 'Completed “Plan the quarterly offsite…” and 1 subtask' }]);
+  });
+
   it('[CMD-23] delete removes the selected tasks and their subtasks in one step, and the toast says what went', async () => {
     const parent = await t.task({ title: 'Plan trip' });
     const child = await t.task({ title: 'Book flights', parentId: parent });

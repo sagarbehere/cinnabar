@@ -392,6 +392,11 @@ export const SIGNATURES: Signature[] = [
   },
   { id: 'literal-property-key', pattern: /['"]priority['"]/, scope: PRODUCT, allowed: ['packages/core/src/property-for-p.ts'], owner: 'propertyForP (packages/core/src/property-for-p.ts): the property P sets (Q18), its read-time default the one place a key is named' },
   {
+    // [CMD-30] B-109 (the owner, 2026-11-03): a task's title quoted by hand in text, full length, where quotedTitle cuts it.
+    id: 'hand-quoted-title', pattern: /“\$\{[^}]*\btitle/, scope: PRODUCT, allowed: ['packages/core/src/title-text.ts'],
+    owner: 'quotedTitle in packages/core/src/title-text.ts (named() in commands/kit.ts calls it)',
+  },
+  {
     // [DATA-09] ADR 091: this device's label is read from its LocalState (deviceLabel), the reserved ones are named in app-info.ts;
     // a label written out (quoted, or as a device's value) would sign writes with a name nobody chose.
     id: 'literal-device-label', pattern: /(?<!=)['"](?:hermes|repair|mac-studio)['"]|\bdevice\s*:\s*(['"`])[^'"`]*\1\s*[,}]/, scope: PRODUCT, allowed: ['packages/core/src/app-info.ts'],

@@ -18,6 +18,7 @@ import { hasSelection, named, notEditing, ui, viewCommand, type Add } from './ki
 import { completeSubtasksQuestion, reopensAll } from './task-words';
 import { liveTaskStates } from '../tasks';
 import { undoable } from './undoable';
+import { quotedTitle } from '../title-text';
 
 
 /**
@@ -257,7 +258,7 @@ export function addNotesAndDeleteCommands(add: Add): void {
       let gone = { deleted: [] as string[], subtasks: 0 };
       const label = () => {
         const [top] = gone.deleted;
-        const what = gone.deleted.length === 1 && top ? `“${schema.filter.tasks?.titleOf(top) ?? 'task'}”` : plural(gone.deleted.length, 'task', 'tasks');
+        const what = gone.deleted.length === 1 && top ? quotedTitle(schema.filter.tasks?.titleOf(top) ?? 'task') : plural(gone.deleted.length, 'task', 'tasks');
         return `Deleted ${what}${gone.subtasks ? ` and ${plural(gone.subtasks, 'subtask', 'subtasks')}` : ''}`;
       };
       await undoable(ctx, label, async (tx) => void (gone = await deleteTasks(tx, ctx.core, schema, { ids: ctx.selection })));

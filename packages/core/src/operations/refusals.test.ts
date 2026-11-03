@@ -20,7 +20,9 @@ const code = (f: string) => read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^
 
 /** The longest fixed part of a string or template literal's body: what a test's expected text quotes. */
 const fixedPart = (body: string) => body.split(/\$\{[^}]*\}/).reduce((a, b) => (b.trim().length > a.length ? b.trim() : a), '');
-const literals = (text: string) => [...text.matchAll(/(['`])((?:\\.|(?!\1)[^\n])*)\1/g)].map((m) => fixedPart(m[2] ?? ''));
+/** A title named through `quotedTitle` (B-109) reads as the quote it opens: `A value on ${quotedTitle(…)}` is the label `A value on “`. */
+const opened = (body: string) => body.replace(/\$\{quotedTitle\(/g, '“${quotedTitle(');
+const literals = (text: string) => [...text.matchAll(/(['`])((?:\\.|(?!\1)[^\n])*)\1/g)].map((m) => fixedPart(opened(m[2] ?? '')));
 /** A fixed part without the quote marks and punctuation a template leaves around it (`”: It names no option.`). */
 const trimmed = (t: string) => t.replace(/^[^\p{L}]+/u, '');
 /**

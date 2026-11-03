@@ -13,7 +13,7 @@ test.describe('toasts', () => {
     await row(page, 'Send invoice').getByRole('checkbox').click();
     await expect(toast(page)).toContainText('Completed “Send invoice”');
     await row(page, 'Call electrician about the inverter').getByRole('checkbox').click();
-    await expect(toast(page)).toContainText('Completed “Call electrician about the inverter”');
+    await expect(toast(page)).toContainText('Completed “Call electrician about the…”');
     await page.keyboard.press(`${mod}+z`); // undoes the second
     await expect(row(page, 'Call electrician about the inverter')).toBeVisible();
     await expect(toast(page)).toBeEmpty(); // no Undo left that would reopen "Send invoice"
@@ -32,7 +32,7 @@ test.describe('toasts', () => {
   test('[UI-72] a click on Undo after a ⌘Z still waiting in the queue undoes nothing more', async ({ app: page }) => {
     await row(page, 'Send invoice').getByRole('checkbox').click();
     await row(page, 'Call electrician about the inverter').getByRole('checkbox').click();
-    await expect(toast(page)).toContainText('Completed “Call electrician about the inverter”');
+    await expect(toast(page)).toContainText('Completed “Call electrician about the…”');
     await holdQueue(page);
     await page.keyboard.press(`${mod}+z`); // waits behind the hold
     await toast(page).getByRole('button', { name: 'Undo' }).click(); // the toast still shows: its job queues after ⌘Z
@@ -74,7 +74,7 @@ test.describe('toasts', () => {
     await toast(page).getByRole('button', { name: 'Undo' }).hover();
     await queueIdle(page); // the completion's refresh runs on real time: let it end before jumping the fake clock, or its busy timers fire ([UI-92])
     await page.clock.runFor(60_000);
-    await expect(toast(page)).toContainText('Completed “Call electrician about the inverter”');
+    await expect(toast(page)).toContainText('Completed “Call electrician about the…”');
     await page.mouse.move(0, 0);
     await page.clock.runFor(5_900);
     await expect(toast(page)).not.toBeEmpty(); // a fresh 6 s from leaving

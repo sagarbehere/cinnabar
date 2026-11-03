@@ -2,6 +2,7 @@
 // says about it.
 import { filterLeaves, isUnder, type Filter } from '@cinnabar/filter';
 import type { Schema, TaskState } from './query';
+import { quotedTitle } from './title-text';
 
 /** The tasks whose branches a filter names with `under:`. */
 export const branchesOf = (f: Filter): string[] => filterLeaves(f).flatMap((l) => (isUnder(l) ? [l.under] : []));
@@ -25,7 +26,7 @@ export function viewBranch(schema: Schema, view: { filter: Filter }): { id: stri
  */
 export function branchStatusText(b: { state: Exclude<TaskState, 'open'>; title: string }): string {
   if (b.state === 'gone') return 'The task this view showed was deleted forever';
-  return `“${b.title}” ${b.state === 'done' ? 'is done' : 'is in the Trash'}`;
+  return `${quotedTitle(b.title)} ${b.state === 'done' ? 'is done' : 'is in the Trash'}`;
 }
 
 /** [VIEW-17] [PROP-12] The notice above the list, and the problem of a view whose task was deleted forever: the sentence, ended. */

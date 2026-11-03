@@ -22,7 +22,7 @@ test.describe('completing', () => {
     const task = row(page, 'Call electrician about the inverter');
     await task.getByRole('checkbox').click();
     await expect(task).toHaveCount(0); // no countdown, no strikethrough
-    await expect(toast(page)).toContainText('Completed “Call electrician about the inverter”');
+    await expect(toast(page)).toContainText('Completed “Call electrician about the…”');
     await toast(page).getByRole('button', { name: 'Undo' }).click();
     await expect(task).toBeVisible();
     await expect(task.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
@@ -44,7 +44,7 @@ test.describe('completing', () => {
     await page.waitForTimeout(pastClickGuard());
     await box.click();
     await expect(box).toHaveAttribute('aria-checked', 'false');
-    await expect(toast(page)).toContainText('Reopened “Call electrician about the inverter”');
+    await expect(toast(page)).toContainText('Reopened “Call electrician about the…”');
 
     await page.keyboard.press(`${mod}+6`); // Logbook: reopening takes a task out at once
     const done = page.locator('[role=treeitem]:not(.dimmed)').first(); // a done task, not a parent shown for context
@@ -60,7 +60,7 @@ test.describe('completing', () => {
     await editOut(page, 'Call electrician about the inverter');
     await page.keyboard.press('x');
     await expect(row(page, 'Call electrician about the inverter')).toHaveCount(0);
-    await expect(toast(page)).toContainText('Completed “Call electrician about the inverter”');
+    await expect(toast(page)).toContainText('Completed “Call electrician about the…”');
   });
 
   test('[UI-46] a done task edited out of a view that lists done tasks lingers like any other, not struck through', async ({ page }) => {
@@ -110,7 +110,7 @@ test.describe('completing', () => {
     await expect(first).toHaveCount(0);
     await queueIdle(page); // an ignored click queued nothing
     await expect(below.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
-    await expect(toast(page)).toContainText('Completed “Call electrician about the inverter”'); // only that one
+    await expect(toast(page)).toContainText('Completed “Call electrician about the…”'); // only that one
     // A deliberate click a moment later works as usual.
     await page.waitForTimeout(pastClickGuard());
     await below.getByRole('checkbox').click();

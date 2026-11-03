@@ -7,6 +7,7 @@ import { plural } from '../plural';
 import { readAheadTx } from '../chunks';
 import { descendantIds, storedTitle } from '../query';
 import { inTx } from '../tx';
+import { quotedTitle } from '../title-text';
 
 export interface OrphanRepair {
   /** The live task whose parent is deleted: moved to the Trash, with its live subtasks. */
@@ -48,6 +49,6 @@ export async function repairOrphans(ctx: CoreContext): Promise<OrphanRepair[]> {
 /** [TREE-18] The toast for the tasks a pass moved to the Trash with their deleted parents (ADR 087). */
 export function orphanRepairText(repairs: readonly OrphanRepair[]): string {
   const [only] = repairs;
-  if (repairs.length === 1 && only) return `“${only.title}” was added to “${only.parentTitle}” on another device after it was deleted. It’s in the Trash with it.`;
+  if (repairs.length === 1 && only) return `${quotedTitle(only.title)} was added to ${quotedTitle(only.parentTitle)} on another device after it was deleted. It’s in the Trash with it.`;
   return `${plural(repairs.length, 'task was', 'tasks were')} added on another device to tasks that had been deleted. They’re in the Trash with them.`;
 }

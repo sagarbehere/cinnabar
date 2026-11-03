@@ -6,6 +6,7 @@ import type { RulePlan } from '../drop-rules';
 import { importToastText } from '../export';
 import { plural } from '../plural';
 import type { CommandEvent } from './registry';
+import { quotedTitle } from '../title-text';
 
 /** How the caller shows what the words name. */
 export interface ToastWords {
@@ -23,7 +24,7 @@ export interface CommandToast {
 
 /** A change that sets a value: "do → Sun 27 Sep", "priority → P1", "moved under Todo app". */
 function describeSet(c: Extract<Change, { action: 'set' }>, field: string, words: ToastWords): string {
-  if (c.field === 'parent_id') return `moved under ${words.titleOf(String(c.value)) ?? 'a task'}`;
+  if (c.field === 'parent_id') return `moved under ${quotedTitle(words.titleOf(String(c.value)) ?? 'a task')}`;
   const value = isIsoDate(c.value) ? words.formatDate(c.value) : (words.valueText(c.field, c.value) ?? String(c.value));
   return `${field} → ${value}`;
 }

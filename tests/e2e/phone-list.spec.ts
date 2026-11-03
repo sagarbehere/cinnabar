@@ -48,7 +48,7 @@ test('@phone [UI-24] [UI-32] [UI-07] [CMD-15] a tap beside a row’s checkbox co
   await expect(parent).toHaveAttribute('aria-expanded', 'true');
   const task = row(page, 'Call electrician');
   await tapBeside(page, task.getByRole('checkbox'), 12); // between the checkbox and the title
-  await expect(toast(page)).toContainText('Completed “Call electrician about the inverter”'); // [CMD-33] it leaves at once
+  await expect(toast(page)).toContainText('Completed “Call electrician about the…”'); // [CMD-33] it leaves at once
   await expect(task).toHaveCount(0);
   await more(page).tap();
   await expect(menu(page).getByRole('menuitem', { name: /Redo/ })).toHaveCount(0);

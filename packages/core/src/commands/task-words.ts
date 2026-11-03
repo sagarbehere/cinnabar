@@ -2,6 +2,7 @@
 // counts the selection. Here rather than in each screen, so the phone and the agent say the same.
 import type { CompletionChoice } from '../tasks';
 import { plural } from '../plural';
+import { quotedTitle } from '../title-text';
 
 /** [TREE-11] The question's words: its title, the question, and its two answers besides Cancel. */
 export interface SubtasksQuestion {
@@ -22,7 +23,7 @@ export function completeSubtasksQuestion(choice: CompletionChoice): SubtasksQues
   const subtasks = plural(choice.openSubtasks.length, 'open subtask', 'open subtasks');
   const asked = { title: 'Complete subtasks?', all: 'Complete all' };
   const [one, ...others] = choice.tasks;
-  if (one && !others.length) return { ...asked, message: `Complete “${one.title}” and its ${subtasks}?`, only: 'Only this one' };
+  if (one && !others.length) return { ...asked, message: `Complete ${quotedTitle(one.title)} and its ${subtasks}?`, only: 'Only this one' };
   return { ...asked, message: `Complete ${plural(choice.tasks.length, 'task', 'tasks')} and their ${subtasks}?`, only: 'Only these' };
 }
 

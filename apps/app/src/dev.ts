@@ -117,6 +117,7 @@ export function exposeTestReads(core: CoreContext): void {
   const storedTask = async (title: string): Promise<StoredTask | null> => {
     const schema = await loadSchema(core);
     const rows = (await queryTasks(core, schema)).filter((r) => r.title === title);
+    // arch-exception(hand-quoted-title): a developer's error names the test's task in full, to find it
     if (rows.length > 1) throw new Error(`${rows.length} live tasks titled “${title}”`);
     const r = rows[0];
     if (!r) return null;
