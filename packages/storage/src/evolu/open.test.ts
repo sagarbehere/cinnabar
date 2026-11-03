@@ -35,7 +35,7 @@ describe('opening Evolu', () => {
     expect(isRecoveryPhrase([...zeros, 'art'].join(' ').toUpperCase())).toBe(false); // core's `normalizePhrase` makes the kept form
   });
 
-  it('[UI-76] a database closed hears no more of the window’s sync state, and what the window asks of it does nothing (R-296, R-305)', async () => {
+  it('[SYNC-24] [UI-76] a database closed hears no more of the window’s sync state, and what the window asks of it does nothing (R-296, R-305)', async () => {
     const deps = createNodeEvoluDeps(tmpdir(), { isolated: true }); // a window's (`openEvoluWeb`): it outlives the database
     onTestFinished(() => deps[Symbol.dispose]());
     const live = new Set<() => void>(); // the listeners on the window's sync state
@@ -54,6 +54,7 @@ describe('opening Evolu', () => {
 
     await opened.dispose();
     expect(live.size).toBe(0);
+    opened.checkSync(); // the window's check when shown, until the reload (review 1 of ef9e6ce)
     opened.syncThrough('ws://127.0.0.1:9')();
     opened.watchSyncStatus((status) => statuses.push(status));
     expect([live.size, statuses.length]).toEqual([0, 1]);

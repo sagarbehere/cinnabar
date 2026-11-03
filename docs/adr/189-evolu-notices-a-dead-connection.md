@@ -1,4 +1,4 @@
-# 189. Evolu notices a dead connection; the app's sync check goes
+# 189. Evolu notices a dead connection; the app checks only when shown
 
 - Status: accepted (by owner's delegation, 2026-10-20; the choice by the owner, 2026-11-02, in conversation, recorded in B-100: upgrade to Evolu's answer to #768 and remove ADR 185's check; decision 2 amended by the owner, 2026-11-03, in conversation: keep the check when shown, review F2 of b12ced5). Supersedes ADR 185's decisions 1 and 4; its decisions 2 and 3 stand.
 - Date: 2026-11-03
@@ -10,7 +10,7 @@ ADR 185 added a sync check because Evolu's worker sent nothing while idle, so a 
 ## Decision
 
 1. **Evolu 8.26.0** for the app (`@evolu/common` 8.26.0, `@evolu/web` 3.7.0, `@evolu/nodejs` 4.6.0) and for the relay (`infra/relay`). The relay keeps Evolu's default `pingInterval` (30 seconds). Cloudflare's tunnel keeps an idle WebSocket for about 100 seconds, so a frame every 30 seconds keeps it open.
-2. **A sync check only when shown:** the app asks for a sync round (`checkSync`) when it is shown again (opened from the background, unhidden, a Mac woken), never on a timer or when the browser comes back online. `SYNC_CHECK_MS` and the online listener go. The check stays because Evolu's heartbeat keeps a connection alive without counting as an answer: a route's `lastReceivedAt` moves only with a real message, so with no request a quiet, healthy device read "Synced 2h ago" (review F2 of b12ced5). Checking when shown keeps the time fresh whenever someone looks. ADR 185's decisions 1 and 4 are replaced by this. If Evolu exposes the heartbeat's time (asked: `docs/reviews/2026-11-03-evolu-768-and-heartbeat.md`), the check can go.
+2. **A sync check only when shown:** the app asks for a sync round (`checkSync`) when it is shown again (opened from the background, its window unhidden), never on a timer or when the browser comes back online. A Mac woken with the window on screen isn't "shown again": Evolu's new connection after the sleep makes its own round. `SYNC_CHECK_MS` and the online listener go. The check stays because Evolu's heartbeat keeps a connection alive without counting as an answer: a route's `lastReceivedAt` moves only with a real message, so with no request a quiet, healthy device read "Synced 2h ago" (review F2 of b12ced5). Checking when shown keeps the time fresh when the app comes back into view; a window left on screen on a quiet account still shows its time growing ("Synced 2h ago"), which the owner accepted over a timer. ADR 185's decisions 1 and 4 are replaced by this. If Evolu exposes the heartbeat's time (asked: `docs/reviews/2026-11-03-evolu-768-and-heartbeat.md`), the check can go.
 3. ADR 185's decision 2 stays: a route with a request out reads *Syncing*, never *Synced*. Its decision 3 stays too: "Synced 5m ago" counts from the relay's last answer, which on a quiet device is the last check, made when the app was last shown.
 
 ## Consequences
@@ -28,4 +28,4 @@ ADR 185 added a sync check because Evolu's worker sent nothing while idle, so a 
 
 ## Sync impact
 
-None on stored data: the same sync protocol, one fewer request kind from the app.
+None on stored data: the same sync protocol; the app's request is the same kind, only rarer (when shown, not every 5 minutes).

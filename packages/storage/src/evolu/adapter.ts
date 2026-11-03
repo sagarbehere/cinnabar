@@ -16,7 +16,7 @@ const randomBytes = Evolu.createRandomBytes();
 /**
  * [SYNC-15] The device's relay as an Evolu transport, naming the account's owner id, by which a relay admits it ([SYNC-20]).
  * Evolu 8.26 takes a relay URL in its canonical spelling (`RelayUrlFromString`: "wss://host" is "wss://host/"); core's
- * reader passes only an address with no query, fragment or user (`relayProblem`), which Evolu's rule refuses too.
+ * reader passes only an address Evolu's rule takes (`relayProblem`: no query, fragment or user, and the engine's host, port and path rule, `engineTakes`).
  */
 export const evoluTransport = (relay: string, ownerId: Evolu.OwnerId): Evolu.OwnerWebSocketTransport =>
   Evolu.createOwnerWebSocketTransport({ url: Evolu.RelayUrlFromString.orThrow(relay), ownerId });
