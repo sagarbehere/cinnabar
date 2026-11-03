@@ -5,7 +5,8 @@ import { propertyByKey } from '../query';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx } from '../tx';
 import { addMockProperties, childTitles, countQueries, createTestCore, liveTasks, optionId, OTHER_DEVICE, readTask, storedRows, type TestCore, runOp, writtenElsewhere } from '../testing';
-import { addTagTx } from '../tasks';
+import { addTagTx, removeTagTx } from '../tasks';
+import { renameTag } from './tags';
 import { asChanged } from '../changed';
 import { taskTagId } from '../ids';
 import type { ChangeSet } from '../tx';
@@ -15,7 +16,7 @@ import {
   changeOption, changeTags, completeTasks, createTask, deleteTasks, editTaskInRow, moveTasks, moveToView, reopenTasks, setPropertyValue, updateTask, updateTasks,
   type Completed, type CreateTask, type CreatedTask, type ListChange, type SubtaskChoice, type TaskUpdate,
 } from './tasks';
-import { createProperty, renamePropertyKey } from './properties';
+import { createProperty, renamePropertyKey, updateProperty } from './properties';
 import { maintenance } from '../maintenance';
 import { createView, pinTaskAsView } from './views';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -508,6 +509,24 @@ describe('B-85: completing, reopening and tagging a selection read it together, 
     });
   }
 
+  it('[CMD-25] [DATA-31] review F2 of 63e44a5: an option added on subtasks that inherit the property\'s options: 3 or 200, the same queries', async () => {
+    const queries = async (n: number) => {
+      const t = createTestCore();
+      await addMockProperties(t);
+      const before = await t.schema();
+      await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, before, { id: propertyByKey(before, 'context', { flagged: false }).id, edit: { inherited: true } }));
+      const s = await t.schema();
+      const subs: string[] = [];
+      for (let i = 0; i < n; i++) {
+        const parent = await t.task({ title: `Step ${i}`, props: { context: [optionId(s, 'context', 'Phone'), optionId(s, 'context', 'Laptop')] } });
+        subs.push(await t.task({ title: `Sub ${i}`, parentId: parent }));
+      }
+      const id = propertyByKey(s, 'context', { flagged: false }).id;
+      return countQueries(t, () => inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: subs, id, add: [optionId(s, 'context', 'Errand')] })));
+    };
+    expect(await queries(200)).toBe(await queries(3));
+  });
+
   it('[DATA-09] B-98: a Clear, a tags clear and a tag added sign only the tasks they change, never one left as it was', async () => {
     const t = createTestCore();
     await addMockProperties(t);
@@ -527,6 +546,14 @@ describe('B-85: completing, reopening and tagging a selection read it together, 
     await writtenElsewhere(t, 'task', bare, {});
     await inTx(t.ctx, (tx) => addTagTx(tx, t.ctx, bare, 'home')); // it has it already
     expect([await signer(held), await signer(bare)], 'step 3').toEqual([t.ctx.device, OTHER_DEVICE]);
+    await writtenElsewhere(t, 'task', held, {});
+    await inTx(t.ctx, (tx) => removeTagTx(tx, t.ctx, held, 'never')); // a removal's own row is written, and signed (review F3 of 63e44a5)
+    expect(await signer(held), 'a removal').toBe(t.ctx.device);
+    await inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids: [held], add: ['work'] })); // `held`: work and home
+    await writtenElsewhere(t, 'task', held, {});
+    await inTx(t.ctx, async (tx) => { await renameTag(tx, t.ctx, { from: 'work', to: 'home', merge: true }); }); // `held` has both: a merge
+    expect((await readTask(t, held)).tags, 'merged').toEqual(['home']);
+    expect(await signer(held), 'a merge signs (review F1 of 63e44a5)').toBe(t.ctx.device);
   });
 
   it('[TREE-11] [DATA-07] Complete all writes one completed_at for the whole step, and reopening clears it', async () => {

@@ -27,8 +27,9 @@ export async function renameTag(tx: Tx, ctx: CoreContext, input: { from: string;
   const ids = await tasksWithTag(ctx, input.from);
   await readAhead(tx, ctx, ids, [input.from, next]);
   for (const id of ids) {
-    await addTagTx(tx, ctx, id, next); // [DATA-38] checked there; it signs the task
+    await addTagTx(tx, ctx, id, next, { touch: false }); // [DATA-38] checked there; a task that has it already gains nothing (a merge)
     await removeTagRowTx(tx, ctx, id, input.from);
+    await tx.touch('task', id); // [DATA-09] the old tag's row went, so the task changed (review F1 of 63e44a5)
   }
   return { renamed: true };
 }

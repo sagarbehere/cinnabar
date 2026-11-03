@@ -260,11 +260,12 @@ export async function changeOption(tx: Tx, ctx: CoreContext, schema: Schema, inp
   await liveTasks(ctx, ids); // R-321: refused, not skipped, before anything is written
   // [DATA-12] A pick keeps only the options the property still has: an unknown one is replaced (ADR 087).
   const lists = await shownLists(ctx, schema, p, ids);
-  // B-98: the tasks' rows and the property's, read per `IN_CHUNK` and handed to each task's write, not read per task;
-  // the rows the change can make are its added or toggled option's
+  // B-98: the tasks' rows and the property's, read per `IN_CHUNK` and handed to each task's write, not read per task.
+  // The rows the change can make: the list it starts from, which holds what the task inherits (review F2 of 63e44a5:
+  // an inherited option becomes its own row), and its added or toggled option.
   const made = [...(change.add ?? []), ...(change.toggle !== undefined ? [change.toggle] : [])];
   await readAheadTx(tx, ctx, 'task', ids);
-  const read = await readPropertyRowsTx(tx, ctx, p.id, lists.map(([taskId]) => ({ taskId, options: made })));
+  const read = await readPropertyRowsTx(tx, ctx, p.id, lists.map(([taskId, list]) => ({ taskId, options: [...new Set([...list, ...made])] })));
   await changeLists(lists, change as ListChange, (taskId, value) => setPropertyValueTx(tx, ctx, { property: p, taskId, value, read }));
 }
 
