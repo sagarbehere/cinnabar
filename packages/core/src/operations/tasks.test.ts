@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx } from '../tx';
 import { addMockProperties, childTitles, countQueries, createTestCore, liveTasks, optionId, OTHER_DEVICE, readTask, storedRows, type TestCore, runOp, writtenElsewhere } from '../testing';
 import { addTagTx, removeTagTx } from '../tasks';
+import { MAX_DEPTH, TOO_DEEP } from '../tree';
+import { setInherited } from './settings';
 import { renameTag } from './tags';
 import { asChanged } from '../changed';
 import { taskTagId } from '../ids';
@@ -564,6 +566,39 @@ describe('B-85: completing, reopening and tagging a selection read it together, 
       return countQueries(t, () => inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: subs, id, add: [optionId(s, 'context', 'Errand')] })));
     };
     expect(await queries(200)).toBe(await queries(3));
+  });
+
+  it('[TREE-02] [TREE-03] review F3 of 2d10899: a block mixing a child of the parent with a task moving in keeps its order; one too deep refuses it all', async () => {
+    const t = createTestCore();
+    const p = await t.task({ title: 'P' });
+    await t.task({ title: 'x', parentId: p });
+    const y = await t.task({ title: 'y', parentId: p });
+    const z = await t.task({ title: 'z' });
+    await inTx(t.ctx, (tx) => moveTasks(tx, t.ctx, { ids: [y, z], parent: p }));
+    expect(await childTitles(t, p)).toEqual(['x', 'y', 'z']);
+    // a later member's branch would pass MAX_DEPTH under `inner` (depth 1): the whole block refused, nothing written
+    const inner = await t.task({ title: 'inner', parentId: p });
+    const fine = await t.task({ title: 'fine' });
+    let deep = await t.task({ title: 'deep' });
+    const top = deep;
+    for (let i = 0; i < MAX_DEPTH - 1; i++) deep = await t.task({ title: `level ${i}`, parentId: deep });
+    await expect(inTx(t.ctx, (tx) => moveTasks(tx, t.ctx, { ids: [fine, top], parent: inner }))).rejects.toThrow(TOO_DEEP);
+    expect([(await readTask(t, fine)).parent_id, (await readTask(t, top)).parent_id]).toEqual([null, null]);
+  });
+
+  it('[DROP-01] [TREE-15] review F1 of 2d10899: tasks a view moves under one parent keep the step\'s order, whatever values their rules decide', async () => {
+    const t = createTestCore();
+    await seedNewAccount(t.ctx);
+    await inTx(t.ctx, (tx) => setInherited(tx, t.ctx, { field: 'inbox', inherited: false })); // so B's rules decide its Inbox, A's and C's don't
+    const trip = await t.task({ title: 'Trip' });
+    const ids = [await t.task({ title: 'A', inbox: true }), await t.task({ title: 'B', inbox: false }), await t.task({ title: 'C', inbox: true })];
+    const s = await t.schema();
+    const r = parseFilter('under:"Trip" & inbox', s.filter);
+    if (!r.ok) throw new Error(r.error.message);
+    let viewId = '';
+    await inTx(t.ctx, async (tx) => void (viewId = await createView(tx, t.ctx, s, { pinned: true, name: 'Trip inbox', filter: r.filter })));
+    await runOp(t, moveToView, { ids, viewId });
+    expect(await childTitles(t, trip)).toEqual(['A', 'B', 'C']);
   });
 
   it('[DATA-09] B-98: a Clear, a tags clear and a tag added sign only the tasks they change, never one left as it was', async () => {

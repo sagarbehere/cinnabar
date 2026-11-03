@@ -97,10 +97,10 @@ export async function reopenTasks(tx: Tx, ctx: CoreContext, input: { ids: readon
 }
 
 /**
- * Moves the tasks under `parent` (null: the top level), each to `position` (last when not given)
- * ([TREE-02]–[TREE-04]); `moveTaskTx` refuses a move into the task's own subtree ([TREE-03]). Several tasks
- * move as one block, each placed after the one before (`siblingsOf` lays the step's own writes over the stored
- * rows, ADR 081).
+ * Moves the tasks under `parent` (null: the top level), the block at `position` (last when not given)
+ * ([TREE-02]–[TREE-04]); `moveTasksTx` refuses a move into a task's own subtree ([TREE-03]) or too deep, for any of
+ * them, before anything is written. The block keeps its drawn order, each after the one before (ADR 081), checked and
+ * keyed together (B-103; review F5 of 2d10899).
  */
 export async function moveTasks(
   tx: Tx, ctx: CoreContext, input: { ids: readonly string[]; parent: string | null; position?: Position | undefined; drawn?: readonly DrawnRow[] | undefined },

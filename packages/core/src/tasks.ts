@@ -321,20 +321,22 @@ export async function setPropertyValuesTx(tx: Tx, ctx: CoreContext, w: { propert
  * once with the move (ADR 157); it returns them (null: no new parent, nothing rebased).
  */
 export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, to: { parent: string | null; position?: Position; flags?: SettledFlags }): Promise<SettledFlags | null> {
-  return (await moveTasksTx(tx, ctx, [id], to)).get(id) ?? null;
+  return (await moveTasksTx(tx, ctx, [id], { parent: to.parent, position: to.position, flags: () => to.flags })).get(id) ?? null;
 }
 
 /**
  * `moveTaskTx` for `ids` moved together, in their order, under one parent at `to.position` (a block, ADR 081): each checked,
  * rebased and keyed as `moveTaskTx` does one, but read once for the block (B-103: one at a time, about 10 queries a task,
- * Move to… a task on 2,000 took 38 s). Each task's flags written, by id (null: no new parent).
+ * Move to… a task on 2,000 took 38 s). `flags`: the values a step settled for each task, laid over what [TREE-15] leaves.
+ * Each task's flags written, by id (null: no new parent).
  */
 export async function moveTasksTx(
-  tx: Tx, ctx: CoreContext, ids: readonly string[], to: { parent: string | null; position?: Position | undefined; flags?: SettledFlags | undefined },
+  tx: Tx, ctx: CoreContext, ids: readonly string[],
+  to: { parent: string | null; position?: Position | undefined; flags?: ((id: string) => SettledFlags | undefined) | undefined },
 ): Promise<Map<string, SettledFlags | null>> {
   const { parent: parentId, position = 'last' } = to;
   const rows = new Map((await liveRowsAheadTx(tx, ctx, parentId === null ? ids : [...ids, parentId])).map((r) => [String(r.id), r]));
-  const from = (id: string) => (rows.get(id)?.parent_id as string | null | undefined) ?? null;
+  const from = (id: string) => textOrNull(rows.get(id)?.parent_id); // as `liveTask` reads it (review F4 of 2d10899)
   if (parentId !== null) {
     if (ids.includes(parentId) || (await descendantsOfAll(ctx, ids)).includes(parentId)) {
       throw new CoreError('A task can’t be moved into its own subtree.');
@@ -344,7 +346,7 @@ export async function moveTasksTx(
   }
   const keys = await blockPositionKeys(tx, ctx, { parent: parentId, position, ids });
   const rebased = await rebasedFlagsOf(ctx, ids.filter((id) => from(id) !== parentId), parentId);
-  const settled = new Map([...rebased].map(([id, flags]) => [id, settledOver(flags, to.flags)]));
+  const settled = new Map([...rebased].map(([id, flags]) => [id, settledOver(flags, to.flags?.(id))]));
   await readAheadTx(tx, ctx, 'task_prop', [...settled].flatMap(([id, flags]) => flags.props.map(([p]) => taskPropId(ctx, id, p))));
   const out = new Map<string, SettledFlags | null>();
   for (const [i, id] of ids.entries()) {

@@ -18,6 +18,7 @@ import { movingBlock } from './ordering';
 import { MAX_DEPTH } from './tree';
 import type { Tx } from './tx';
 import { inChunks, readAheadTx } from './chunks';
+import { groupBy } from './group-by';
 import { taskPropId, taskTagId } from './ids';
 import { viewBranch } from './view-branch';
 import { viewNeedsRepair, type View } from './views';
@@ -91,21 +92,16 @@ async function finishChangesTx(
 }
 
 /**
- * B-103: the moves a step's rules make, the tasks going under one parent with the same decided values moved together, in
- * the step's order, each appended after the one before as a task's own move appends it last ([INV-11]): one `moveTasksTx`
- * a block, not a move a task. What each move wrote, by task.
+ * B-103: the moves a step's rules make, the tasks going under one parent moved together in the step's order, each appended
+ * after the one before as a task's own move appends it last ([INV-11]), each with the values its rules decided: one
+ * `moveTasksTx` a parent, not a move a task (review F1 of 2d10899: grouped by their values too, they lost that order).
+ * What each move wrote, by task.
  */
 async function moveInBlocksTx(tx: Tx, ctx: CoreContext, planned: readonly ReturnType<typeof planChanges>[]): Promise<Map<string, SettledFlags | null>> {
-  const blocks = new Map<string, { parent: string | null; flags: SettledFlags; ids: string[] }>();
-  for (const p of planned) {
-    if (p.next.parent === undefined) continue;
-    const key = JSON.stringify([p.next.parent, p.decided.task, [...p.decided.props]]);
-    const block = blocks.get(key) ?? { parent: p.next.parent, flags: p.decided, ids: [] };
-    block.ids.push(p.row.id);
-    blocks.set(key, block);
-  }
+  const blocks = groupBy(planned.filter((p) => p.next.parent !== undefined), (p) => p.next.parent as string | null, (p) => p.row.id);
+  const decided = new Map(planned.map((p) => [p.row.id, p.decided]));
   const written = new Map<string, SettledFlags | null>();
-  for (const b of blocks.values()) for (const [id, w] of await moveTasksTx(tx, ctx, b.ids, { parent: b.parent, flags: b.flags })) written.set(id, w);
+  for (const [parent, ids] of blocks) for (const [id, w] of await moveTasksTx(tx, ctx, ids, { parent, flags: (task) => decided.get(task) })) written.set(id, w);
   return written;
 }
 
