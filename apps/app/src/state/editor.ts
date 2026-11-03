@@ -66,6 +66,7 @@ function editorPreview(d: EditorDeps) {
       count: outline.count,
       rows: shown.map((i) => {
         const r = rows.get(i.id);
+        // the preview's line is the values as text: a built-in's chip (the notes icon, ADR 190) has none, so it isn't listed
         const meta = r ? rowChips(r, { today: state.today, chipProps }).filter((c) => c.kind === 'prop' || c.kind === 'due').map((c) => c.text).join(' · ') : '';
         return { id: i.id, title: r?.title ?? '…', depth: i.depth, context: i.dimmed, meta: i.dimmed ? '' : meta };
       }),

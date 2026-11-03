@@ -21,4 +21,3 @@ export async function builtinChips(ctx: CoreContext): Promise<BuiltinChip[]> {
   const byDefault = new Map((await builtinChipDefaults(ctx)).map((d) => [d.field, d.byDefault]));
   return CHIP_FIELDS.map((f) => ({ key: f.name, name: f.label, type: f.type, show_as_chip: byDefault.get(f.name) ?? f.chip.byDefault, builtin: f.chip.look }));
 }
-

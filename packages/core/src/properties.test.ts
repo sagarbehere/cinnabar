@@ -408,6 +408,19 @@ describe('chips', () => {
     expect(viewChips(await getView(t.ctx, b), s.properties, s.builtinChips)).toEqual([]);
   });
 
+  it('[PROP-14] ADR 190: a view may choose Notes among its chips: saved, read back and shown, and no problem (review F2 of 82d00c3)', async () => {
+    const { t } = await setup();
+    const s = await t.schema();
+    let id = '';
+    await inTx(t.ctx, async (tx) => {
+      id = await createView(tx, t.ctx, s, { pinned: true, name: 'With notes', filter: { all: [] }, chips: 'chosen', chip_props: ['estimate', 'notes'] });
+    });
+    const view = await getView(t.ctx, id);
+    expect(view.chip_props).toEqual(['estimate', 'notes']);
+    expect(viewProblems(s, view)).toEqual([]);
+    expect(keys(viewChips(view, s.properties, s.builtinChips))).toEqual(['estimate', 'notes']);
+  });
+
   it('[PROP-14] [PROP-06] a view on the default chips: its kept list needs no repair and isn’t a use, but follows a rename', async () => {
     const { t } = await setup();
     const id = await runOp(t, createView, { pinned: true, name: 'Kept', filter: { all: [] }, chips: 'default', chip_props: ['energy', 'estimate'] });
