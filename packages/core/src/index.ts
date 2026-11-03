@@ -77,6 +77,7 @@ export { importingText } from './commands/import'; // [EXP-10] the import dialog
 export { displayOutline, type Outline, type OutlineItem } from './display';
 export { FILTER_HELP, FILTER_HELP_NOTES, type HelpSection } from './filter-help';
 export { plural } from './plural';
+export { quotedTitle } from './title-text';
 export { isLiveTask } from './query';
 export { allProperties, type DecodedTask, FLAGGED_KEY_TEXT, findProperty, findPropertyByKey, loadSchema, paletteTasks, type PropertyDef, queryTasks, type Schema } from './query';
 export { NO_TITLE_TEXT, parseQuickEntry, type QuickEntry, type QuickField, quickFields, type QuickSpan, type QuickValues } from './quick-entry';

@@ -1,5 +1,5 @@
 // Views and built-in seeds (docs/spec/views.md); a task into a view is `into-view.ts`.
-import { builtinField, findField, isFilter, isRecord, MATCH_ALL, parseFilter, validateFilter, type Filter } from '@cinnabar/filter';
+import { builtinField, findField, isChipField, isFilter, isRecord, MATCH_ALL, parseFilter, validateFilter, type Filter } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { builtinViewId } from './ids';
@@ -246,6 +246,8 @@ export function viewProblems(schema: Schema, view: Pick<View, 'filter' | 'sort' 
   const problems = (view.unreadable ?? []).map((c) => unreadableText(VIEW_JSON_WORDS[c])); // ADR 124 decision 6
   problems.push(...validateFilter(view.filter, schema.filter).map((i) => i.message));
   for (const r of settingsFields(view)) if (!known(r)) problems.push(`Unknown field "${r}".`);
+  // [PROP-14] R-361: a chosen built-in that can't be a chip draws nothing (`viewChips`): said, as `setBuiltinChip` refuses it
+  if (view.chips === 'chosen') for (const k of view.chip_props) if (builtinField(k) && !isChipField(k)) problems.push(`${k} can’t be a chip.`);
   // [PROP-22] A key the app now reserves: say which, so the fix (a rename) is clear. A built-in field's name means the built-in (Q65).
   const reserved = (key: string) => findPropertyByKey({ properties: schema.flagged }, key, { flagged: false }) !== undefined; // the flagged list is the one searched
   for (const f of new Set(viewFields(view))) if (!builtinField(f) && reserved(f)) problems.push(`Uses “${f}”, a key the app now reserves: rename it in Settings → Properties.`);

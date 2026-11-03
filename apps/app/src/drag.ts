@@ -1,6 +1,6 @@
 // Dragging tasks ([UI-18], [UI-19]): onto other rows to move them, onto a sidebar view to make them
 // match it ([DROP-01]). The dragged tasks are decided in the drag's first job, from the selection then (ADR 055).
-import { DRAG_KEYS, dropPreview, dropPreviewText, isDropTarget, ordersByHand, type CoreContext, type Schema, type View, type DecodedTask } from '@cinnabar/core';
+import { DRAG_KEYS, dropPreview, quotedTitle, dropPreviewText, isDropTarget, ordersByHand, type CoreContext, type Schema, type View, type DecodedTask } from '@cinnabar/core';
 import { draggedSubtree, GHOST_OFFSET, listDropAt, taskOfKey, type ListRow, type RowData } from '@cinnabar/ui/logic';
 import type { DragPoint, DragState } from './state/app-state';
 import type { JobRun, Runner } from './runner';
@@ -137,7 +137,7 @@ function dragHint(d: DragDeps, over: DragState['over']) {
   const parentTitle = over.drop.parentId ? (d.schema()?.filter.tasks?.titleOf(over.drop.parentId) ?? '') : null;
   return [
     { text: over.drop.parentId ? 'Nest under' : 'Move to the top level' },
-    ...(parentTitle ? [{ text: parentTitle, strong: true, joined: true }] : []),
+    ...(parentTitle ? [{ text: quotedTitle(parentTitle), strong: true, joined: true }] : []), // [CMD-30] R-362: quoted and cut, as every text names a task
     { text: !ordersByHand(d.view()) ? 'this view is sorted, so only the parent changes' : 'move left or right to change depth' },
     ...(d.keyGlyphs()
       // arch-exception(command-id-list): the commands whose keys the hint shows ([UI-19]), not behaviour keyed by id

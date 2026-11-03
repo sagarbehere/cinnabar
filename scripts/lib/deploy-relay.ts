@@ -4,8 +4,11 @@
  * check what answers. No server, address or account is named here: the command is given them (the repo is for anyone).
  */
 import { DEFAULT_PORT } from '../../infra/relay/settings';
-import type { EvoluVersion } from '../../infra/relay/version';
-import { relayVersionUrl } from './deploy-web';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pinnedEvolu, type EvoluVersion } from '../../infra/relay/version';
+import { relayCheck, relayVersionUrl } from './deploy-web';
+import { REPO_ROOT } from './paths';
 
 export interface RelayDeployArgs {
   /** `<user>@<server>`, as ssh and rsync take it. */
@@ -64,15 +67,18 @@ export function serverCheck(port: number, tries = 15): string {
 
 /**
  * What the public `/version` says against what was deployed: the relay must run the @evolu/common `infra/relay` pins (a
- * different one means the service runs an older install), and should speak the app's protocol (ADR 153).
+ * different one means the service runs an older install); against the app, `relayCheck`'s verdict (R-363), a protocol
+ * the app doesn't speak stopping this deploy (ADR 153).
  */
 export function relayVersionCheck(o: { deployed: string; app: EvoluVersion; answered: EvoluVersion }): { ok: boolean; text: string } {
   const { deployed, app, answered } = o;
   if (answered.evolu !== deployed) return { ok: false, text: `The relay answers @evolu/common ${answered.evolu}, but ${deployed} was deployed: the service didn't restart on the new install (its log, above).` };
-  if (answered.protocol !== app.protocol) return { ok: false, text: `The relay speaks Evolu protocol ${answered.protocol}, the app ${app.protocol} (@evolu/common ${app.evolu}): they won't sync until both match.` };
-  const same = answered.evolu === app.evolu ? `, as the app` : `; the app runs ${app.evolu}, the same protocol`;
-  return { ok: true, text: `The relay runs @evolu/common ${answered.evolu} (protocol ${answered.protocol})${same}.` };
+  const verdict = relayCheck(app, { version: answered });
+  return { ok: verdict.level !== 'warning', text: verdict.text };
 }
+
+/** The @evolu/common version `infra/relay` pins: what a relay deploy installs. */
+export const relayEvoluPin = (): string => pinnedEvolu(JSON.parse(readFileSync(join(REPO_ROOT, 'infra/relay/package.json'), 'utf8')) as { dependencies: Record<string, string> });
 
 /** What ssh runs on the server: `script` under `sh`, single-quoted (it holds no single quote of its own). */
 export function serverCommand(script: string): string {

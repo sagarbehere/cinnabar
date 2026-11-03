@@ -81,7 +81,7 @@ The backlog was read first. B-115 (many-parent Indent and Outdent) and B-102 (th
   - `entry-placement.spec.ts:43-51` waits for steady frames (a different wait, which can stay). `support/perf.ts` measures with frames rather than waiting on them.
 - **Canonical approach:** `framesPass(page, 2)` in both tests.
 - **Guard:** a lint `no-restricted-syntax` entry for `requestAnimationFrame` inside `page.evaluate` in `tests/e2e/*.spec.ts`. Failing that, the reviewer item: a test's frame wait is `framesPass`.
-- **Status:** open
+- **Status:** fixed (`framesPass(page, 2)` in both tests)
 
 #### R-360 ADR 190 made Notes a default chip, but the view editor still says the default chips are "the properties", and the Settings label is written twice in one file
 - **Severity:** minor.
@@ -92,7 +92,7 @@ The backlog was read first. B-115 (many-parent Indent and Outdent) and B-102 (th
   - ChipChooser's note says what the chips are: "The fields set to “Show as a chip by default” in Settings → Properties", or names Notes and the properties.
   - `PropertySettings.vue:202` uses `{{ CHIP_TEXT }}`.
 - **Guard:** none worth a gate. The reviewer item for ADR 190's rest: the words that list the default chips.
-- **Status:** open
+- **Status:** fixed (ChipChooser says "the fields"; `CHIP_TEXT` used twice)
 
 #### R-361 Which keys a view's chosen chips may name is decided twice: `viewChips` takes a property or a chip-able built-in, but `viewProblems` accepts any known field
 - **Severity:** minor (priority 5: a rule enforced in one path and not the other).
@@ -102,7 +102,7 @@ The backlog was read first. B-115 (many-parent Indent and Outdent) and B-102 (th
   - Before ADR 190 no built-in was a chip, and `notes` was one of these silent keys. B-112 widened `viewChips` but not the check.
 - **Canonical approach:** one predicate, "a key a row can show as a chip" (a property's key, or `isChipField`), in `view-chips.ts`. `viewChips` filters by it, and `viewProblems` reports a chosen chip that fails it ("Status can't be a chip."), as `setBuiltinChip` (`operations/settings.ts:29`) already refuses one.
 - **Guard:** a `views.test.ts` case built from the catalogue: every built-in not in `CHIP_FIELDS` named as a chosen chip gives a problem, and every one in it gives none.
-- **Status:** open
+- **Status:** fixed (`viewProblems` says a chosen non-chip built-in, as `setBuiltinChip`; [PROP-14])
 
 #### R-362 B-109's rule (a task named in text is quoted and cut) misses the drag hint, which ADR 191 now draws at the phone's width
 - **Severity:** minor. This is a judgement on scope: the hint's title is a bold span, not a quoted sentence, so B-109's signature can't see it.
@@ -113,7 +113,7 @@ The backlog was read first. B-115 (many-parent Indent and Outdent) and B-102 (th
   - bab4cd5's sweep searched only the `“${…title` form.
 - **Canonical approach:** `parentTitle` goes through `quotedTitle` (or a cut without the quotes, from the same owner, if the bold span stands in for them), so every text that names a task has one length rule.
 - **Guard:** none beyond the owners row for `quotedTitle`. A signature can't tell a title from other strong text.
-- **Status:** open
+- **Status:** fixed (the drag hint quotes and cuts the title, `quotedTitle`)
 
 #### R-363 B-114 is done but still in the backlog, and the two deploy scripts check a relay's version in two ways
 - **Severity:** minor. These are two small items, grouped because each is a single edit.
@@ -126,4 +126,4 @@ The backlog was read first. B-115 (many-parent Indent and Outdent) and B-102 (th
   - Remove B-114 from the backlog. The iPhone check stays in `progress.md`'s "Try on the iPhone".
   - `relayVersionCheck` keeps only what is its own (the deployed pin against the answer) and takes the protocol verdict from `relayCheck`. A `relayEvoluPins()` reader goes beside `appEvoluVersion`.
 - **Guard:** none for the backlog: `docs:check` could fail when an id in a commit's `feat(B-nn)` subject is still a backlog entry, but that is a new gate and needs the owner's yes (rule 11). For the scripts, jscpd at its current threshold doesn't see two short functions, so the reviewer.
-- **Status:** open
+- **Status:** fixed (B-114 out of the backlog; `relayVersionCheck` takes `relayCheck`'s verdict; `relayEvoluPin`)

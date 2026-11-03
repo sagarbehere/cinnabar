@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ref } from 'vue';
 import { readTask } from '@cinnabar/core/testing';
+import { quotedTitle } from '@cinnabar/core';
 import { inboxWith, type TestStore } from './state/testing';
 
 type Store = TestStore['store'];
@@ -170,5 +171,19 @@ describe('a finger’s drag on the phone (ADR 191)', () => {
     expect(store.state.selecting).toBe(true);
     expect((await readTask(core, ids[2]!)).parent_id).toBe(ids[0]);
     expect((await readTask(core, ids[1]!)).parent_id).toBeNull();
+  });
+});
+
+describe('the drag’s hint names a task as text does ([CMD-30])', () => {
+  it('[UI-18] [CMD-30] R-362: the new parent’s title is quoted and cut, as a toast names a task', async () => {
+    const long = 'Plan the whole trip to the coast, with every booking';
+    const { store, ids } = await inboxWith([long, 'Pack']);
+    await store.rowsInView(ids);
+    store.startDrag(ids[1]!, 0, 0);
+    store.dragOver(20, 0, { gap: 1, hovered: 0, indent: 20 }); // one level in, below the long one: nested under it
+    await store.idle();
+    expect(store.dragView.value!.hint.map((h) => h.text)).toContain(quotedTitle(long));
+    expect(quotedTitle(long)).not.toBe(`“${long}”`); // cut
+    store.cancelDrag();
   });
 });

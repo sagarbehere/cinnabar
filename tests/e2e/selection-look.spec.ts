@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { row, taskPane as pane } from './support/rows';
-import { pastDoubleClick } from './support/timing';
+import { framesPass, pastDoubleClick } from './support/timing';
 import { queueIdle } from './support/queue';
 
 /** A computed style of the row's selection highlight (its ::before layer). */
@@ -91,7 +91,7 @@ test.describe('how a selection looks and behaves with the mouse', () => {
     await page.mouse.click(cut.x, cut.y, { button: 'right' });
     await expect(page.getByRole('menu')).toBeVisible();
     await queueIdle(page); // the right-click's selection has run
-    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))); // and the frames the list aims a scroll in
+    await framesPass(page, 2); // and the frames the list aims a scroll in
     expect(await cut.scrollTop()).toBe(cut.was); // while the menu is open: closing it gives the focus back, which scrolls
     await page.keyboard.press('Escape'); // the open menu hides the list from roles
     await expect(row(page, cut.title)).toHaveAttribute('aria-selected', 'true');

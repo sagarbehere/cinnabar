@@ -101,7 +101,10 @@ export function relayAnswer(url: URL, status: number, body: string): RelayAnswer
   return version ? { version } : { problem: `${url.href} answered something other than a version` };
 }
 
-/** What the deploy says about the relay: a warning when the build speaks another protocol (the deploy goes on, ADR 153). */
+/**
+ * What a deploy says about the relay against the app: a warning when they speak different protocols (the web app's deploy
+ * goes on, ADR 153; the relay's stops: `relayVersionCheck`). The one wording for both deploys (R-363).
+ */
 export function relayCheck(build: EvoluVersion, relay: RelayAnswer): { level: 'ok' | 'note' | 'warning'; text: string } {
   if (relay === null) return { level: 'note', text: 'Not checked against a relay: name it with --relay wss://<host> (ADR 153).' };
   if ('problem' in relay) return { level: 'note', text: `Not checked against the relay: ${relay.problem}` };
@@ -109,11 +112,11 @@ export function relayCheck(build: EvoluVersion, relay: RelayAnswer): { level: 'o
   if (version.protocol !== build.protocol) {
     return {
       level: 'warning',
-      text: `The relay speaks Evolu protocol ${version.protocol} (@evolu/common ${version.evolu}); this build speaks ${build.protocol} (@evolu/common ${build.evolu}). The web app won't sync with it until both match: update the relay too (infra/relay/README.md, Upgrading Evolu).`,
+      text: `The relay speaks Evolu protocol ${version.protocol} (@evolu/common ${version.evolu}); the app speaks ${build.protocol} (@evolu/common ${build.evolu}). They won't sync until both match: update whichever is behind (infra/relay/README.md, Upgrading Evolu).`,
     };
   }
-  if (version.evolu !== build.evolu) return { level: 'note', text: `The relay runs @evolu/common ${version.evolu}, this build ${build.evolu}: the same protocol (${build.protocol}), so they sync.` };
-  return { level: 'ok', text: `The relay speaks this build's Evolu protocol (${build.protocol}, @evolu/common ${build.evolu}).` };
+  if (version.evolu !== build.evolu) return { level: 'note', text: `The relay runs @evolu/common ${version.evolu}, the app ${build.evolu}: the same protocol (${build.protocol}), so they sync.` };
+  return { level: 'ok', text: `The relay speaks the app's Evolu protocol (${build.protocol}, @evolu/common ${build.evolu}).` };
 }
 
 /** [SYNC-23] The relay's answer to `/version` at `url`, or why there is none (unreachable, refused, not a version). */

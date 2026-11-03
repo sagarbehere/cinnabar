@@ -52,7 +52,7 @@ describe('the web app’s deploy (ADR 147 decision 1)', () => {
     expect(relayCheck(build, { version: build }).level).toBe('ok');
     const other = relayCheck(build, { version: { protocol: 2, evolu: '9.0.0' } });
     expect(other.level).toBe('warning');
-    expect(other.text).toMatch(/protocol 2 .*this build speaks 1.*won't sync/);
+    expect(other.text).toMatch(/protocol 2 .*the app speaks 1.*won't sync/);
     expect(relayCheck(build, { version: { protocol: 1, evolu: '8.24.0' } })).toMatchObject({ level: 'note', text: expect.stringMatching(/same protocol \(1\), so they sync/) });
     expect(relayCheck(build, { problem: 'refused' })).toEqual({ level: 'note', text: 'Not checked against the relay: refused' });
     expect(relayCheck(build, null).text).toMatch(/Not checked against a relay: name it with --relay/);

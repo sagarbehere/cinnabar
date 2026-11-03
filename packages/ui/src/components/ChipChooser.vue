@@ -84,7 +84,7 @@ useFieldKeys('field', () => root.value, bindKeys(CHIP_KEYS, {
         <span v-for="p in defaultOptions" :key="p.key" class="pill-chip muted">{{ p.name }}</span>
         <span v-if="!defaultOptions.length" class="mute">None yet.</span>
       </div>
-      <p class="mute">The properties set to “Show as a chip by default” in Settings → Properties.</p>
+      <p class="mute">The fields set to “Show as a chip by default” in Settings → Properties.</p>
     </div>
     <div v-else class="chip-list pills">
       <span v-if="chosenOptions.length" role="list" aria-label="Chips, in row order" class="pills">

@@ -5,11 +5,8 @@
  *   /version checked against what was deployed and the app's protocol. Refuses a tree that isn't committed and pushed.
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { appEvoluVersion, askRelay, deployProblem, deployState } from './lib/deploy-web';
-import { pinnedEvolu } from '../infra/relay/version';
-import { relayDeployArgs, relaySteps, relayVersionCheck, serverCheck, serverCommand } from './lib/deploy-relay';
+import { relayDeployArgs, relayEvoluPin, relaySteps, relayVersionCheck, serverCheck, serverCommand } from './lib/deploy-relay';
 import { REPO_ROOT } from './lib/paths';
 
 const args = relayDeployArgs(process.argv.slice(2));
@@ -29,9 +26,8 @@ if (!args.versionUrl) {
 } else {
   const answer = await askRelay(args.versionUrl);
   if (!answer || 'problem' in answer) throw new Error(`deploy:relay: the public /version: ${answer?.problem ?? 'no answer'}`);
-  const pins = JSON.parse(readFileSync(join(REPO_ROOT, 'infra/relay/package.json'), 'utf8')) as { dependencies: Record<string, string> };
   const app = await appEvoluVersion();
-  const check = relayVersionCheck({ deployed: pinnedEvolu(pins), app, answered: answer.version });
+  const check = relayVersionCheck({ deployed: relayEvoluPin(), app, answered: answer.version });
   if (!check.ok) throw new Error(`deploy:relay: ${check.text}`);
   console.log(`deploy:relay: ${check.text}`);
 }

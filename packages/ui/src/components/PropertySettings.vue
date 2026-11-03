@@ -199,7 +199,7 @@ function onType(e: Event) {
 
       <label class="toggle">
         <input type="checkbox" :checked="selected.show_as_chip" @change="update(selected.id, { showAsChip: ($event.target as HTMLInputElement).checked })" />
-        Show as a chip by default
+        {{ CHIP_TEXT }}
       </label>
       <p class="note">{{ selected.chipNote }}</p>
       <label class="toggle">

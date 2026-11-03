@@ -2,6 +2,7 @@
 // builds it chooses this test alone (ADR 058).
 import type { Page } from '@playwright/test';
 import { EMPTY_APP, expect, test } from './support/fixtures';
+import { framesPass } from './support/timing';
 import { largeExport } from './support/dataset';
 import { importFile } from './support/import';
 import { mod } from './support/keys';
@@ -52,7 +53,7 @@ test.describe('scale', () => {
     await page.getByRole('button', { name: 'Views', exact: true }).click();
     await expect(sidebar(page)).toBeVisible();
     await expect(page.getByRole('treeitem')).toHaveCount(0);
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); // the frames the extra rows would be drawn in (review F3 of 11e14ae)
+    await framesPass(page, 2); // the frames the extra rows would be drawn in (review F3 of 11e14ae)
     expect(await page.evaluate(() => (window as unknown as { mostRows: number }).mostRows)).toBeLessThan(80);
     await sidebar(page).getByRole('button', { name: /^Anytime/ }).click(); // and back: a screenful again
     await expect(screenTitle(page)).toHaveText('Anytime');

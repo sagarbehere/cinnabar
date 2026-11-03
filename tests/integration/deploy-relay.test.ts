@@ -52,8 +52,8 @@ describe('a relay’s deploy (B-105)', () => {
 
   it('[SYNC-25] the public /version must be what was deployed and speak the app’s protocol', () => {
     const app = { protocol: 1, evolu: '8.26.0' };
-    expect(relayVersionCheck({ deployed: '8.26.0', app, answered: { protocol: 1, evolu: '8.26.0' } })).toEqual({ ok: true, text: 'The relay runs @evolu/common 8.26.0 (protocol 1), as the app.' });
-    expect(relayVersionCheck({ deployed: '8.26.1', app, answered: { protocol: 1, evolu: '8.26.1' } }).text).toBe('The relay runs @evolu/common 8.26.1 (protocol 1); the app runs 8.26.0, the same protocol.');
+    expect(relayVersionCheck({ deployed: '8.26.0', app, answered: { protocol: 1, evolu: '8.26.0' } })).toEqual({ ok: true, text: 'The relay speaks the app\'s Evolu protocol (1, @evolu/common 8.26.0).' });
+    expect(relayVersionCheck({ deployed: '8.26.1', app, answered: { protocol: 1, evolu: '8.26.1' } }).text).toBe('The relay runs @evolu/common 8.26.1, the app 8.26.0: the same protocol (1), so they sync.');
     expect(relayVersionCheck({ deployed: '8.26.0', app, answered: { protocol: 1, evolu: '8.24.1' } }).ok).toBe(false); // the old install still running
     expect(relayVersionCheck({ deployed: '9.0.0', app, answered: { protocol: 2, evolu: '9.0.0' } })).toMatchObject({ ok: false, text: expect.stringMatching(/won't sync/) });
   });

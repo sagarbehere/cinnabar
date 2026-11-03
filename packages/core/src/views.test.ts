@@ -11,6 +11,7 @@ import { addMockProperties, createTestCore, optionId, readTask, type TestCore, w
 import { dropRuleProblems } from './rule-check';
 import { revert } from './undo-rows';
 import { applyViewToTasksTx, createTaskInViewTx, isDropTarget, type ViewApplyResult } from './into-view';
+import { BUILTIN_FIELDS, isChipField } from '@cinnabar/filter';
 import { BUILTIN_VIEWS, seedNewAccount, getView, loadViews, viewNeedsRepair, viewProblems, viewRepairPatch, type View, type ViewInput, type ViewPatch, NEW_VIEW, offersNewTask, viewInputOf } from './views';
 import { builtinViewId } from './ids';
 import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, updateView, viewShapeProblem } from './operations/views';
@@ -349,6 +350,16 @@ describe('[VIEW-18] what a view may be grouped by', () => {
       const today = await builtin('today');
       await expect(inTx(t.ctx, (tx) => updateView(tx, t.ctx, s, { id: today.id, view: asChanged({ ...input, name: today.name }) }))).rejects.toThrow(NOT_ALLOWED);
     }
+  });
+
+  it('[PROP-14] R-361: a chosen chip naming a built-in field that can’t be a chip is a problem, said as setBuiltinChip refuses it; one that can be, none', async () => {
+    const upcoming = await builtin('upcoming');
+    const s = await t.schema();
+    for (const f of BUILTIN_FIELDS) {
+      const problems = viewProblems(s, { ...upcoming, chips: 'chosen', chip_props: [f.name] });
+      expect(problems, f.name).toEqual(isChipField(f.name) ? [] : [`${f.name} can’t be a chip.`]);
+    }
+    expect(viewProblems(s, { ...upcoming, chips: 'default', chip_props: ['status'] })).toEqual([]); // the kept list refers to nothing
   });
 
   it('[VIEW-18] a stored view grouped by anything else needs repair and reads as ungrouped', async () => {
