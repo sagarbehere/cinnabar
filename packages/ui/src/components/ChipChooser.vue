@@ -6,6 +6,7 @@ import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka
 import { computed, nextTick, ref, useId } from 'vue';
 import { useKeyGlyphs, useKeyHint } from '../logic/key-hints';
 import { useShownPadding } from '../logic/keyboard-inset';
+import { useDismissOnPressOutside } from '../logic/layer-dismiss';
 import { CHIP_KEYS, findPropertyByKey } from '@cinnabar/core';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
 import type { ViewEditorSession } from '../logic/view-editor';
@@ -30,6 +31,7 @@ const defaultKeys = computed(() => defaultOptions.value.map((p) => p.key));
 const chosenOptions = computed(() => s.draft.chip_props.map((key) => findPropertyByKey({ properties: props.chipOptions }, key, { flagged: false }) ?? { key, name: key, byDefault: false }));
 const addable = computed(() => props.chipOptions.filter((p) => !s.draft.chip_props.includes(p.key)).map((p) => ({ pick: p.key, label: p.name })));
 const adding = ref(false);
+useDismissOnPressOutside(() => adding.value, () => (adding.value = false)); // [UI-50] B-107: a press elsewhere only closes it
 const dragged = ref<string | null>(null);
 // [UI-86] a tooltip of keys alone: none while the glyphs are hidden
 const chipKeys = computed(() => (glyphs() ? `${hint('Move earlier', CHIP_KEYS.earlier)}, ${hint('later', CHIP_KEYS.later)}, ${hint('remove', CHIP_KEYS.remove)}` : undefined));

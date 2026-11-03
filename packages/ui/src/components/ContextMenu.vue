@@ -7,6 +7,7 @@ import { defineComponent, onBeforeUnmount, watchEffect } from 'vue';
 import { useShownPadding } from '../logic/keyboard-inset';
 import { useMenuKeys } from '../logic/keymap';
 import { longPressAsRightClick, sendRightClick } from '../logic/long-press';
+import { useDismissOnPressOutside } from '../logic/layer-dismiss';
 import { NEVER_MS, windowTimers } from '../logic/timing';
 import type { BareCommandId } from '@cinnabar/core';
 import type { MenuItem } from '../logic/menu';
@@ -63,12 +64,20 @@ const ClosedWhenEmpty = defineComponent(() => {
   });
   return () => null;
 });
+
+/** [UI-50] B-107: a press elsewhere only closes the menu; Reka's own close let the press's click through. */
+const DismissedOnPressOutside = defineComponent(() => {
+  const root = injectContextMenuRootContext();
+  useDismissOnPressOutside(() => root.open.value, () => root.onOpenChange(false));
+  return () => null;
+});
 </script>
 
 <template>
   <!-- Reka's own long-press never fires (NEVER_MS): ours sends the right-click instead (R-206). -->
   <ContextMenuRoot :press-open-delay="NEVER_MS" @update:open="toggled">
     <ClosedWhenEmpty />
+    <DismissedOnPressOutside />
     <ContextMenuTrigger
       as-child
       @pointerdown.capture="press.down" @pointermove.capture="press.move" @pointerup.capture="press.up" @pointercancel.capture="press.up"

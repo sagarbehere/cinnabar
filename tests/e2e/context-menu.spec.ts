@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { enterTasks, pickerOpen } from './support/entry';
+import { queueIdle } from './support/queue';
 import { row } from './support/rows';
 import { shownKeys } from './support/shown-keys';
 import { holdWhereNothingOpens, longPress, pressAndMove, pressThat } from './support/touch';
@@ -108,5 +109,17 @@ test.describe('right-click menu', () => {
     await page.keyboard.press('Escape');
     await expect(menu(page)).toHaveCount(0);
     await expect(row(page, 'Send invoice')).toBeVisible();
+  });
+
+  test('[UI-50] B-107: a click outside the menu, on another row’s circle, only closes it', async ({ app: page }) => {
+    const circle = await row(page, 'Call electrician').getByRole('checkbox').boundingBox(); // found before: an open menu hides the rest from the accessibility tree
+    if (!circle) throw new Error('Call electrician isn’t on screen');
+    await row(page, 'Send invoice').click({ button: 'right' });
+    await expect(menu(page)).toBeVisible();
+    await page.mouse.click(circle.x + circle.width / 2, circle.y + circle.height / 2);
+    await expect(menu(page)).toHaveCount(0);
+    await queueIdle(page); // what the click would have run has run
+    await expect(row(page, 'Call electrician').getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
+    await expect(toast(page)).not.toContainText('Completed');
   });
 });

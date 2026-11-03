@@ -1,10 +1,11 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { palette } from './support/entry';
-import { sidebar } from './support/landmarks';
+import { sidebar, toast } from './support/landmarks';
+import { queueIdle } from './support/queue';
 import { smallTargets } from './support/phone';
-import { row } from './support/rows';
-import { longPress } from './support/touch';
+import { row, taskPane } from './support/rows';
+import { longPress, tapAsIOSDelivers } from './support/touch';
 
 // [UI-83] [UI-26] ADR 173 decision 2, D77: on the phone a long-press opens a view's menu on the views screen (without
 // opening the view) and a row's menu on a view's list, with the drag's results; Back closes either first (B-67). The
@@ -59,4 +60,21 @@ test('@phone [UI-50] B-92: a long-press right after a task is completed by its c
   const menu = page.getByRole('menu');
   await longPress(row(page, 'Raw SQL WHERE through Kysely'), menu);
   await expect(menu.getByRole('menuitem', { name: 'Indent' })).toBeVisible();
+});
+
+// [UI-50] B-107: a finger's tap outside an open menu only closes it, as on iOS. On the owner's iPhone the tap reached
+// what it landed on (another row's circle completed it, the row opened its screen), though the open menu turns off the
+// page's pointer events; Playwright's WebKit hits nothing there, so the tap is sent to the row as the iPhone sent it.
+test('@phone [UI-50] a tap outside a long-press menu, on another row’s circle or the row, only closes the menu', async ({ app: page }) => {
+  for (const on of ['circle', 'row'] as const) {
+    const other = row(page, 'Send invoice');
+    const landed = await (on === 'circle' ? other.getByRole('checkbox') : other.locator('.title')).elementHandle(); // found before: an open menu hides the rest from the accessibility tree
+    await longPress(row(page, 'Call electrician'), rowMenu(page));
+    await tapAsIOSDelivers(landed);
+    await expect(rowMenu(page)).toBeHidden();
+    await queueIdle(page); // what the tap would have run has run
+    await expect(other.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
+    await expect(toast(page)).not.toContainText('Completed');
+    await expect(taskPane(page)).toBeHidden(); // no task's screen opened
+  }
 });

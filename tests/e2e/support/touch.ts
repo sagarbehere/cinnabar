@@ -1,5 +1,5 @@
 // [UI-50] R-206: a touch press as iOS sends it: pointer events only, never a `contextmenu`.
-import type { Locator } from '@playwright/test';
+import type { ElementHandle, Locator } from '@playwright/test';
 import { DRAG_START_PX, LONG_PRESS_MS } from '../../../packages/ui/src/logic/timing';
 
 /** Presses `target` with a finger, near its left edge. Returns the element held (an open menu hides the rest from the accessibility tree) and the event's fields. */
@@ -17,6 +17,16 @@ async function pressDown(target: Locator) {
 export async function tap(target: Locator): Promise<void> {
   const { held, at } = await pressDown(target);
   await held.dispatchEvent('pointerup', at);
+}
+
+/** B-107: a finger's tap as iOS delivers it to `target` whatever covers it or turns pointer events off: its pointer events, then the click. */
+export async function tapAsIOSDelivers(target: ElementHandle): Promise<void> {
+  const box = await target.boundingBox();
+  if (!box) throw new Error('the tapped element isn’t on screen');
+  const at = { pointerType: 'touch', isPrimary: true, pointerId: 7, button: 0, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2, bubbles: true };
+  await target.dispatchEvent('pointerdown', at);
+  await target.dispatchEvent('pointerup', at);
+  await target.dispatchEvent('click', { clientX: at.clientX, clientY: at.clientY, bubbles: true });
 }
 
 /** A long-press: held until `opens` shows, then let go. */
