@@ -147,7 +147,7 @@ const virtualizer = useVirtualizer(
     estimateSize: (i: number) => (shownRows.value[i]?.kind === 'heading' ? estimated.heading : estimated.task),
     overscan: 12,
     getItemKey: (i: number) => shownRows.value[i]?.key ?? i,
-    rangeExtractor: (range: Range) => withKept(defaultRangeExtractor(range), shownRows.value.findIndex((r) => r.key === press.held.value)), // ADR 191: a held row stays drawn
+    rangeExtractor: (range: Range) => withKept(defaultRangeExtractor(range), press.held.value === null ? -1 : shownRows.value.findIndex((r) => r.key === press.held.value)), // ADR 191: a held row stays drawn
     measureElement: rowHeight, // P3: a hidden list's rows keep their heights
   })),
 );

@@ -1,6 +1,6 @@
 # 173. The phone's input: a tap opens, a long-press is the menu, swipes, a selection mode, and a touch path for every command
 
-- Status: accepted (by owner, 2026-10-22, in conversation: Q93, Q94, Q95, Q102, Q104, Q105, Q106 and Q108 of `docs/reviews/2026-10-22-phase-5-decisions.md`, each as recommended); the details below the choices (a swipe's distance, the input mode's rule, the selection bar's items) accepted (by owner's delegation, 2026-10-20), D38
+- Status: accepted (by owner, 2026-10-22, in conversation: Q93, Q94, Q95, Q102, Q104, Q105, Q106 and Q108 of `docs/reviews/2026-10-22-phase-5-decisions.md`, each as recommended); the details below the choices (a swipe's distance, the input mode's rule, the selection bar's items) accepted (by owner's delegation, 2026-10-20), D38; amended by ADR 191 (a finger drags a row: decision 2)
 - Date: 2026-10-22
 
 ## Context
@@ -10,7 +10,7 @@ The desktop's input is a mouse and keys: a click selects, a second click on the 
 ## Decision
 
 1. **A tap on a row opens the task's screen** ([UI-84]); the checkbox completes; nothing is edited in the row on the phone (Q106). A tap doesn't select: selecting is the selection mode's.
-2. **A long-press opens the row's menu**, for the row pressed (R-206), and is never a drag: there is no drag on the phone in v1 (Q93). Every result a drag gives on the desktop is a command in that menu: *Move to…*, already in it, re-nests under a task or applies a view's rules as a drop on it does ([CMD-11], `moveToView`: Q103 is met by it, D39); on the phone the menu also has *Indent* and *Outdent*, and *Move up* and *Move down* in a manual sort ([CMD-09]).
+2. **A long-press opens the row's menu**, for the row pressed (R-206), and is never a drag: there is no drag on the phone in v1 (Q93). *Amended by ADR 191: a finger's hold lifts the row, a move then drags it, and a lift without moving opens the menu.* Every result a drag gives on the desktop is a command in that menu: *Move to…*, already in it, re-nests under a task or applies a view's rules as a drop on it does ([CMD-11], `moveToView`: Q103 is met by it, D39); on the phone the menu also has *Indent* and *Outdent*, and *Move up* and *Move down* in a manual sort ([CMD-09]).
 3. **Swipes** (Q102): a swipe right across at least a third of the row's width does what the row's checkbox does (completes an open task, reopens a done one), with the toast's Undo; a swipe left as far opens *Move to…* for that task. A shorter swipe springs back and does nothing, and so does any swipe in the selection mode. A swipe is never the only path: the checkbox and the menu do both.
 4. **Several tasks: a selection mode** (Q94). *Select* in the view's "⋯" menu (and the palette) enters it; a tap then adds or removes a task; a bar at the bottom offers *Complete*, *Move to…*, *Delete* and *More* (the pane for several, [UI-51]); *Done* or Back leaves it, and the selection goes. [UI-48] and [UI-74] are unchanged (`list-cursor.ts`).
 5. **Undo and Redo** are in the view's "⋯" menu on the phone (Q104), over the same stack ([CMD-15]); the toast is unchanged, but "while the pointer is over it" reads "while it is touched".

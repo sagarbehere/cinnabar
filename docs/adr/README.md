@@ -174,7 +174,7 @@
 | [170](170-reviews-during-the-phase.md) | Reviews during the phase: a scoped review every 6 units, findings by severity, a fix reviewed against its finding | accepted |
 | [171](171-scanning-the-add-a-device-code.md) | Scanning *Add a device*'s code: a scanner in the web app, behind a camera allowed for the app itself | accepted |
 | [172](172-the-phone-layout.md) | The phone layout: the same components, stacked as full screens by the shell | accepted |
-| [173](173-the-phones-input.md) | The phone's input: a tap opens, a long-press is the menu, swipes, a selection mode, a touch path for every command | accepted |
+| [173](173-the-phones-input.md) | The phone's input: a tap opens, a long-press is the menu, swipes, a selection mode, a touch path for every command | accepted; amended by 191 |
 | [174](174-the-phones-tests.md) | The phone's tests: a phone project for the tagged tests, phone-width snapshots, checks by hand at the exit | accepted |
 | [175](175-the-pages-lifecycle.md) | The page's lifecycle: what is typed survives the app being hidden or closed | accepted; amended by 177 |
 | [176](176-erasing-this-devices-data.md) | Erasing this device's data: Settings → Data starts this device over with a fresh, empty account | accepted |

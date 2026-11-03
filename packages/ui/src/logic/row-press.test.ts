@@ -14,13 +14,14 @@ function host(o: { phone?: boolean; finger?: boolean; selecting?: boolean; menuO
   const menus: [EventTarget, { x: number; y: number }][] = [];
   const toggled: string[] = [];
   let pressed: string | null = null;
+  const pressedAt: { id: string | null; x: number }[] = [];
   const press = createRowPress({
     win, timers, widthOf: () => WIDTH,
     phone: () => o.phone ?? true, finger: () => o.finger ?? false, selecting: () => o.selecting ?? false, menuOpen: () => o.menuOpen ?? false,
     swiped: (key, way) => void swiped.push([key, way]),
     menu: (target, at) => void menus.push([target, at]),
     toggle: (key) => void toggled.push(key),
-    intent: { press: (id) => ((pressed = id), id !== null), move: () => (pressed !== null && drags.push(pressed), pressed !== null), release: () => void (pressed = null) },
+    intent: { press: (id, at) => (pressedAt.push({ id, x: at.x }), (pressed = id), id !== null), move: () => (pressed !== null && drags.push(pressed), pressed !== null), release: () => void (pressed = null) },
   });
   const pointer = (type: string, x: number, y = 100, pointerId = 1) => Object.assign(new Event(type, { cancelable: true }), { clientX: x, clientY: y, isPrimary: true, button: 0, pointerId }) as unknown as PointerEvent;
   /** The press a row hears, not dispatched: its target answers `closest` (no control under it). */
@@ -45,7 +46,7 @@ function host(o: { phone?: boolean; finger?: boolean; selecting?: boolean; menuO
     win.dispatchEvent(click);
     return click.defaultPrevented;
   };
-  return { press, win, swiped, drags, menus, toggled, target, touchMoveStopped, swipeBy, clickSwallowed, pointer, downAt, fire: () => { const n = next; next = null; n?.fn(); }, pending: () => next?.ms ?? null };
+  return { press, win, pressedAt, swiped, drags, menus, toggled, target, touchMoveStopped, swipeBy, clickSwallowed, pointer, downAt, fire: () => { const n = next; next = null; n?.fn(); }, pending: () => next?.ms ?? null };
 }
 
 describe('a press on a row (ADR 173 decision 3)', () => {
@@ -186,6 +187,12 @@ describe('a finger lifts a row (ADR 191)', () => {
     expect(h.press.holdsOwn(press('mouse', inRow))).toBe(false);
     expect(h.press.holdsOwn(press('touch', h.target as unknown as EventTarget))).toBe(false); // a heading's
     expect(host({ phone: false, finger: false }).press.holdsOwn(press('touch', inRow))).toBe(false); // the desktop's, a mouse the main pointer
+  });
+
+  it('[UI-69] review F1 of b6bb2ac: under a finger in the desktop’s arrangement a press still marks where it went down, as one that may not drag, so a tap there may open the row editor', () => {
+    const h = host({ phone: false, finger: true });
+    h.press.down(h.downAt(140, 'touch'), 'a', 'a');
+    expect(h.pressedAt).toEqual([{ id: null, x: 140 }]);
   });
 
   it('[UI-85] in the selection mode a lifted row let go is toggled as a tap does, with no menu; moved, it drags', () => {

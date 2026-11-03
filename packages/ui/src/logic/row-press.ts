@@ -105,6 +105,17 @@ function swipeAt(s: Swiping, to: Point, menuOpen: boolean) {
   return offset === null || s.inert ? null : { key: s.key, offset };
 }
 
+/**
+ * What a press starts: on the phone a swipe (null for a press that isn't a primary one: false); elsewhere the click
+ * intent's mark of where it went down ([UI-69]: a click there may open the row editor), a mouse's that may drag; a
+ * finger's drags only once lifted (null), and another's that can't drag is nothing to follow (false).
+ */
+function startPress(d: RowPressDeps & PressHost, e: PointerEvent, row: { key: string; id: string }, finger: boolean): Swiping | null | false {
+  if (d.phone()) return e.isPrimary && e.button === 0 ? { key: row.key, tracker: rowSwipe(at(e), d.widthOf(e)), inert: d.selecting() } : false;
+  const draggable = !finger && mayDrag(e);
+  return d.intent.press(draggable ? row.id : null, at(e)) || finger ? null : false;
+}
+
 /** A press's moves, lift and cancel on the window (R-205: a touch scroll ends the press in pointercancel), heard or no longer. */
 function pressListeners(win: LiftHost['win'], on: Record<'pointermove' | 'pointerup' | 'pointercancel', (e: Event) => void>) {
   const each = Object.entries(on);
@@ -132,10 +143,9 @@ export function createRowPress(d: RowPressDeps & PressHost) {
   /** A primary press on a row: on the desktop a mouse's away from its controls; on the phone, or a finger's, anywhere on it. */
   function down(e: PointerEvent, key: string, id: string) {
     const finger = lifts(e);
-    if (d.phone()) {
-      if (!e.isPrimary || e.button !== 0) return;
-      swiping = { key, tracker: rowSwipe(at(e), d.widthOf(e)), inert: d.selecting() };
-    } else if (!finger && !d.intent.press(mayDrag(e) ? id : null, at(e))) return;
+    const started = startPress(d, e, { key, id }, finger);
+    if (started === false) return;
+    swiping = started;
     if (finger) hold = holdFrom(d.timers, e, key, (from) => lift(key, id, from));
     pointer = e.pointerId;
     listeners.add();
