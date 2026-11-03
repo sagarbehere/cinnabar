@@ -131,12 +131,26 @@ function grow() {
   el.style.height = `${el.scrollHeight}px`;
   scrollTop.value = el.scrollTop; // a shorter field may have scrolled; the caret is the person's to move, never read here
 }
+/**
+ * The field's width changed (a phone turned, a pane opened, a layout that came late): its text wraps anew. Only the width
+ * is followed, so the height `grow` sets doesn't call it again; and once the fonts have loaded, which may wrap differently
+ * (review F2 of 733c9e6).
+ */
+let width = -1;
+const widthWatch = new ResizeObserver(([entry]) => {
+  const w = entry?.contentRect.width ?? -1;
+  if (w === width) return;
+  width = w;
+  grow();
+});
 onMounted(() => {
   measure();
   grow();
-  if (wraps) window.addEventListener('resize', grow); // a phone turned: the text wraps anew
+  if (!wraps || !input.value) return;
+  widthWatch.observe(input.value);
+  void document.fonts.ready.then(grow);
 });
-onBeforeUnmount(() => window.removeEventListener('resize', grow));
+onBeforeUnmount(() => widthWatch.disconnect());
 watch(() => props.modelValue, () => (measure(), grow()), { flush: 'post' }); // after the text is drawn
 
 const summary = computed(() => {
@@ -525,6 +539,10 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
   overflow-y: auto;
   resize: none;
   scrollbar-width: none;
+}
+
+.wraps .qe-input::-webkit-scrollbar {
+  display: none; /* older WebKit, without `scrollbar-width` (review F3 of 733c9e6) */
 }
 
 .qe-input::placeholder {

@@ -185,3 +185,27 @@ test('[CMD-36] typed fast, Enter straight after the text creates the task with i
   await expect.poll(async () => (await storedTask(page, 'Water the plants'))?.do).toBe('2026-09-28');
   await expect.poll(async () => (await storedTask(page, 'Feed the cat'))?.someday).toBe(true); // decoded (ADR 071)
 });
+
+// [UI-68] B-111 (review F1 of 733c9e6): the entry row wraps a long title on the desktop too, its hint beside it, up to
+// four lines, then scrolls; Shift+Enter and Enter make the task as on one line.
+test('[UI-68] [CMD-27] a long title wraps in the entry row, up to four lines, then scrolls; Shift+Enter and Enter make it', async ({ app: page }) => {
+  const field = await newTask(page);
+  const oneLine = (await field.boundingBox())!.height;
+  const words = 'Plan the quarterly offsite with the whole team in Lisbon and book the venue, the flights and a dinner for everyone';
+  await page.keyboard.type(words);
+  const twoLines = (await field.boundingBox())!.height;
+  expect(twoLines).toBeGreaterThan(oneLine * 1.5);
+  expect(await field.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await expect(page.locator('.entry-hint')).toBeVisible(); // the keys' hint stays beside it
+  await page.keyboard.type(` ${words} ${words} ${words}`);
+  const capped = (await field.boundingBox())!.height;
+  expect(capped).toBeLessThan(oneLine * 5); // four lines at most
+  expect(await field.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true); // the rest scrolls
+  await page.keyboard.press('Shift+Enter');
+  await expect(row(page, 'Plan the quarterly offsite')).toBeVisible();
+  await expect(field).toHaveValue('');
+  expect((await field.boundingBox())!.height).toBeCloseTo(oneLine, 0); // back to one line
+  await page.keyboard.type(words);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('treeitem').filter({ hasText: 'Plan the quarterly offsite' })).toHaveCount(2); // row() is the first match
+});
