@@ -3,6 +3,7 @@ import { expect, test } from './support/fixtures';
 import { palette } from './support/entry';
 import { screenTitle as title, toast, viewEditor } from './support/landmarks';
 import { smallTargets } from './support/phone';
+import { queueIdle } from './support/queue';
 import { row, taskPane } from './support/rows';
 
 // [UI-24] D79: a view's screen on the phone: "⋯" holds the header's quick filter and view options, Undo and Redo, and the
@@ -104,4 +105,16 @@ test('@phone [UI-27] a deadline within the next 6 days shows as its weekday alon
   const chips = row(page, 'Renew car insurance').locator('.chips');
   await expect(chips).toContainText('Tue'); // 29 Sep, two days on
   await expect(chips).not.toContainText('29 Sep');
+});
+
+// [UI-87] B-108: iOS's swipe from the right edge is the browser's forward; on the views screen it brings back the view left.
+test('@phone [UI-87] forward on the views screen brings back the view Back left, and it stays', async ({ app: page }) => {
+  await expect(title(page)).toHaveText('Today');
+  await page.goBack(); // the views screen
+  await expect(page.getByRole('button', { name: /^Upcoming/ })).toBeVisible();
+  await page.goForward();
+  await expect(title(page)).toHaveText('Today');
+  await queueIdle(page); // the forward's job has run, and the history followed
+  await expect(title(page)).toHaveText('Today');
+  await expect(row(page, 'Send invoice')).toBeVisible();
 });

@@ -51,9 +51,32 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     await store.run('view.showViews');
     await settle();
     expect([store.phoneTop.value, history.depth()]).toEqual(['views', 0]);
-    history.forward(); // the browser's forward reopens nothing: what is open decides
+  });
+
+  it('[UI-87] B-108: the browser’s forward on the views screen brings back the view’s list Back left; one into anything else is undone', async () => {
+    const { store, history, settle } = await backStore();
+    await store.run('settings.open');
+    await settle();
+    expect(history.depth()).toBe(2);
+    await store.run('view.showViews');
     await settle();
     expect([store.phoneTop.value, history.depth()]).toEqual(['views', 0]);
+    history.forward(); // iOS's swipe from the right edge
+    await settle();
+    expect([store.phoneTop.value, store.state.screen, history.depth()]).toEqual(['main', 'list', 1]); // the list, not Settings
+    history.forward(); // into Settings, which Show views closed: undone, what is open decides
+    await settle();
+    expect([store.phoneTop.value, store.state.screen, history.depth()]).toEqual(['main', 'list', 1]);
+
+    await store.run('task.new', { title: 'Plan trip' });
+    await store.run('detail.open');
+    await settle();
+    history.back(); // the task's screen closed
+    await settle();
+    expect([store.phoneTop.value, history.depth()]).toEqual(['main', 1]);
+    history.forward(); // the task's screen isn't reopened
+    await settle();
+    expect([store.phoneTop.value, history.depth()]).toEqual(['main', 1]);
   });
 
   it('[UI-84] [UI-87] “‹” is Back through the history: the same path as the swipe', async () => {

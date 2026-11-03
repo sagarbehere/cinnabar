@@ -61,6 +61,62 @@ export interface BackDeps {
   taskShown: () => boolean;
 }
 
+/**
+ * [UI-87] D67: keeps the browser's entries at what is open (`want`, counted by `backDepth`), and turns the person's own
+ * moves through them (a swipe, the browser's buttons) into Back, once per entry gone back over, or a forward, in the queue.
+ */
+function followHistory(d: { host: HistoryHost; post: Runner['post']; want: () => number; back: () => Promise<void> | void; forward: () => void }) {
+  let entries = d.host.depth(); // a reload keeps the browser's entries: start from where it is
+  let waiting = false; // a `go` the browser hasn't answered yet
+  let owed = 0; // backs the person made (a swipe, the browser's button) not yet run
+
+  /** Brings the browser's entries to what is open: one pushed for each thing opened, gone back over for each closed another way. */
+  function syncHistory() {
+    if (waiting || owed > 0) return;
+    const want = d.want();
+    while (entries < want) d.host.push(++entries);
+    if (want < entries) {
+      waiting = true;
+      d.host.go(want - entries);
+    }
+  }
+
+  d.host.onPop((depth) => {
+    const went = entries - depth;
+    entries = depth;
+    if (waiting || went === 0) { // our own `go` answered: what is open decides again
+      waiting = false;
+      return syncHistory();
+    }
+    if (went < 0) { // the browser went forward: one step at most is taken, the rest undone once it has run
+      owed++;
+      return d.post(() => {
+        owed--;
+        try {
+          d.forward();
+        } finally {
+          syncHistory();
+        }
+      }, 'Forward');
+    }
+    owed += went;
+    for (let i = 0; i < went; i++) {
+      d.post(async () => {
+        owed--;
+        try {
+          await d.back();
+        } finally {
+          syncHistory(); // also when Back failed: its error is the queue's to report (review F4 of bd4ca3e)
+        }
+      }, 'Back');
+    }
+  });
+  watch(d.want, syncHistory);
+  syncHistory();
+  /** Whether an entry of the app's is there to go back over, the browser not still answering a `go`. */
+  return { canGoBack: () => entries > 0 && !waiting };
+}
+
 export function createBack(d: BackDeps) {
   const { state } = d;
 
@@ -80,51 +136,24 @@ export function createBack(d: BackDeps) {
     if (state.phoneBase === 'list') d.showViews();
   }
 
-  let entries = d.host.depth(); // a reload keeps the browser's entries: start from where it is
-  let waiting = false; // a `go` the browser hasn't answered yet
-  let owed = 0; // backs the person made (a swipe, the browser's button) not yet run
-
-  /** Brings the browser's entries to what is open: one pushed for each thing opened, gone back over for each closed another way. */
-  function syncHistory() {
-    if (waiting || owed > 0) return;
-    const want = backDepth(state);
-    while (entries < want) d.host.push(++entries);
-    if (want < entries) {
-      waiting = true;
-      d.host.go(want - entries);
-    }
+  /**
+   * [UI-87] B-108: the browser's forward (iOS's swipe from the right edge) on the views screen, nothing open, brings back
+   * the list of the view it shows as open, the one Back left; a forward into anything else Back closed is undone, since
+   * what is open decides the entries.
+   */
+  function forward() {
+    if (state.phone && state.phoneBase === 'views' && backDepth(state) === 0) state.phoneBase = 'list';
   }
 
-  d.host.onPop((depth) => {
-    const went = entries - depth;
-    entries = depth;
-    if (waiting || went <= 0) { // our own `go` answered, or the browser went forward: what is open decides again
-      waiting = false;
-      return syncHistory();
-    }
-    owed += went;
-    for (let i = 0; i < went; i++) {
-      d.post(async () => {
-        owed--;
-        try {
-          await back();
-        } finally {
-          syncHistory(); // also when Back failed: its error is the queue's to report (review F4 of bd4ca3e)
-        }
-      }, 'Back');
-    }
-  });
+  const history = followHistory({ host: d.host, post: d.post, want: () => backDepth(state), back, forward });
   // [UI-87] a menu's surface gone or become another while it was open (a sync removed the task or the view, the pane
   // closed or became another): the menu goes with it, whatever its component said or didn't as it went (review F1 of
   // bd4ca3e, F8 of 0e36e30, R-293). ContextMenu's own report on unmount stays, for its key layer.
   watch(() => (state.menu ? [state.menu, menuSurface(state, state.menu, d.taskShown())] as const : null), (now, before) => {
     if (now && before && now[0] === before[0] && now[1] !== before[1]) state.menu = null;
   });
-  watch(() => backDepth(state), syncHistory);
-  syncHistory();
-
   /** "‹" (`app.back`): back in the history, so it and the system's gestures are one path; with no entry of the app's to go back over, Back itself. */
-  const goBack = (): Promise<void> | void => (entries > 0 && !waiting ? d.host.go(-1) : back());
+  const goBack = (): Promise<void> | void => (history.canGoBack() ? d.host.go(-1) : back());
 
   /** [UI-87] D67, B-67: a menu opened or closed by its component; Back closes it through `state.menu`. */
   function menuShown(menu: NonNullable<AppState['menu']>, open: boolean) {
