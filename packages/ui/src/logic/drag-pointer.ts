@@ -34,8 +34,8 @@ export function createDragPointer(d: DragPointerDeps & LiftHost) {
     d.moved(last);
     edge.follow({ x: last.clientX, y: last.clientY });
   };
-  const drop = (e: Event) => void (pointer.owns(e) && end(true));
-  const cancel = (e: Event) => void (pointer.owns(e) && end(false));
+  const drop = (e: Event) => (pointer.owns(e) ? end(true) : undefined); // `end` reports its own failure (`failed`)
+  const cancel = (e: Event) => (pointer.owns(e) ? end(false) : undefined);
 
   function start(e: PointerEvent) {
     pointer.hold(e);
