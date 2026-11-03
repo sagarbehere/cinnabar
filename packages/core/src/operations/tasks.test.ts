@@ -498,6 +498,16 @@ describe('B-85: completing, reopening and tagging a selection read it together, 
       await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids, id, toggle: optionId(s, 'context', 'Laptop') }));
       return inTx(t.ctx, (tx) => setPropertyValue(tx, t.ctx, s, { ids, id, value: null }));
     }],
+    // B-99: Move to… a view read each task twice through tasks_v and its row again: 43,015 queries (527 s) at 10,000
+    ['[DROP-01] [DROP-11] Move to… Someday', async (t, ids) => {
+      await seedNewAccount(t.ctx);
+      return runOp(t, moveToView, { ids, viewId: builtinViewId(t.ctx, 'someday') });
+    }],
+    ['[DROP-01] Move to… Someday, subtasks among them', async (t, ids) => {
+      await seedNewAccount(t.ctx);
+      const subs = (await storedRows(t, 'task')).flatMap((r) => (r.parent_id && ids.includes(String(r.parent_id)) ? [String(r.id)] : []));
+      return runOp(t, moveToView, { ids: subs, viewId: builtinViewId(t.ctx, 'someday') });
+    }],
     ['[AGENT-16] tags cleared', async (t, ids) => {
       await inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids, add: ['work', 'home'] }));
       return inTx(t.ctx, async (tx) => updateTasks(tx, t.ctx, await t.schema(), { ids, patch: { tags: null } }));

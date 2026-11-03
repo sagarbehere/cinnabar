@@ -16,6 +16,7 @@ import type { SettledFlags } from './move-flags';
 import { movingBlock } from './ordering';
 import { MAX_DEPTH } from './tree';
 import type { Tx } from './tx';
+import { inChunks, readAheadTx } from './chunks';
 import { viewBranch } from './view-branch';
 import { viewNeedsRepair, type View } from './views';
 
@@ -46,11 +47,22 @@ export async function matchingIds(ctx: CoreContext, schema: Schema, filter: Filt
  * from what the move left.
  */
 export async function applyChangesTx(tx: Tx, ctx: CoreContext, schema: Schema, input: { taskId: string; changes: readonly Change[] }): Promise<void> {
-  const { taskId, changes } = input;
-  const row = await getTask(ctx, schema, taskId);
+  const row = await getTask(ctx, schema, input.taskId);
   if (!row) throw new CoreError(NO_SUCH_TASK);
+  await applyChangesToRowTx(tx, ctx, schema, { row, changes: input.changes, passed: await passedDown(ctx, schema, parentAfter(input.changes, row.parent_id)) });
+}
+
+/**
+ * `applyChangesTx` on a task its caller has read (`row`, from `tasks_v` as stored), with what its parent after the
+ * changes passes down (`passed`, `passedDownAll`'s): a step over many tasks reads them together (B-99: two `tasks_v`
+ * reads a task made Move to… on 10,000 tasks take 527 s).
+ */
+async function applyChangesToRowTx(
+  tx: Tx, ctx: CoreContext, schema: Schema, input: { row: DecodedTask; changes: readonly Change[]; passed: Readonly<Record<string, unknown>> },
+): Promise<void> {
+  const { row, changes, passed } = input;
+  const taskId = row.id;
   const parentId = row.parent_id;
-  const passed = await passedDown(ctx, schema, parentAfter(changes, parentId));
   const next = afterRules({ own: ownValues(row, schema), parentId, shown: row }, changes, schema, passed);
   // The rules decide the yes/no values they name; the move decides the rest when it writes, and says what it wrote,
   // so the values written after it are the difference from what is there by then ([TREE-15], ADR 157, ADR 158).
@@ -149,13 +161,18 @@ export async function applyViewToTasksTx(
   // ADR 081 decision 5 (R-317, D94): a dropped task whose ancestor is dropped too keeps its place under it; only the
   // tops take a rule that sets the parent.
   const tops = new Set(await movingBlock(ctx, taskIds));
+  const changesOf = (taskId: string, changes: Change[]): Change[] => (tops.has(taskId) ? changes : changes.filter((c) => c.field !== 'parent_id'));
+  const writes = plans.flatMap((p) => (p.plan.ok && !p.plan.alreadyMatches ? [{ ...p, changes: changesOf(p.taskId, p.plan.changes) }] : []));
+  // B-99: the parents' passed-down values read together, as the tasks were above, not two `tasks_v` reads a task
+  const passed = await passedDownAll(ctx, schema, writes.map((w) => parentAfter(w.changes, w.row.parent_id)));
+  await readAheadTx(tx, ctx, 'task', writes.map((w) => w.taskId)); // and their rows, which each task's write reads (`liveRowsAheadTx`)
   const results: ViewApplyResult[] = [];
-  for (const { taskId, plan } of plans) {
+  for (const { taskId, row, plan } of plans) {
     if (!plan.ok) results.push({ taskId, outcome: 'failed', changes: [], message: plan.reason });
     else if (plan.alreadyMatches) results.push({ taskId, outcome: 'already', changes: [], message: `Already in ${view.name}` });
     else {
-      const changes = tops.has(taskId) ? plan.changes : plan.changes.filter((c) => c.field !== 'parent_id');
-      await applyChangesTx(tx, ctx, schema, { taskId, changes });
+      const changes = changesOf(taskId, plan.changes);
+      await applyChangesToRowTx(tx, ctx, schema, { row, changes, passed: passed.get(parentAfter(changes, row.parent_id)) ?? {} });
       results.push({ taskId, outcome: 'changed', changes });
     }
   }
@@ -210,14 +227,24 @@ export async function createTaskInViewTx(
  * `inheritedUnder`, the same rule (ADR 158).
  */
 async function passedDown(ctx: CoreContext, schema: Schema, parentId: string | null): Promise<Record<string, unknown>> {
-  if (parentId === null) return {};
-  const scoped = withTasksViewOf(ctx, schema, [parentId]);
-  const [row] = await ctx.storage.query({ sql: `${scoped.sql} SELECT * FROM tasks_v`, params: scoped.params });
-  if (!row) return {};
-  const parent = decodeTaskRow(row, schema);
-  // A child of a task in or below a loop, or past MAX_DEPTH, inherits nothing ([TREE-08]), as `inheritedUnder` says.
-  if (parent.ancestor_ids === undefined || parent.ancestor_ids.length >= MAX_DEPTH) return {};
-  return Object.fromEntries(inheritedFieldNames(schema).map((f) => [f, parent[f] ?? null]));
+  return (await passedDownAll(ctx, schema, [parentId])).get(parentId) ?? {};
+}
+
+/** `passedDown` of each of `parentIds`, read in one scoped `tasks_v` query per `IN_CHUNK` (B-99), by parent; none for the top level. */
+async function passedDownAll(ctx: CoreContext, schema: Schema, parentIds: readonly (string | null)[]): Promise<Map<string | null, Record<string, unknown>>> {
+  const ids = [...new Set(parentIds.filter((p): p is string => p !== null))];
+  const rows = await inChunks(ids, (chunk) => {
+    const scoped = withTasksViewOf(ctx, schema, chunk);
+    return ctx.storage.query({ sql: `${scoped.sql} SELECT * FROM tasks_v`, params: scoped.params });
+  });
+  const out = new Map<string | null, Record<string, unknown>>();
+  for (const row of rows) {
+    const parent = decodeTaskRow(row, schema);
+    // A child of a task in or below a loop, or past MAX_DEPTH, inherits nothing ([TREE-08]), as `inheritedUnder` says.
+    const inherits = parent.ancestor_ids !== undefined && parent.ancestor_ids.length < MAX_DEPTH;
+    out.set(parent.id, inherits ? Object.fromEntries(inheritedFieldNames(schema).map((f) => [f, parent[f] ?? null])) : {});
+  }
+  return out;
 }
 
 /**

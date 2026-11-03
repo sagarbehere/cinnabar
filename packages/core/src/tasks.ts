@@ -4,7 +4,7 @@ import { isIsoDate, literalProblem, normalizeTag, PATCHED_FIELDS, STATUS_VALUES,
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { taskPropId, taskTagId } from './ids';
-import { deleted, notDeleted, revived, taskIs, trashed } from './lifecycle';
+import { deleted, isLiveRow, notDeleted, revived, taskIs, trashed } from './lifecycle';
 import { appendKey, lastReadableKey, taskPositionKey, type Position } from './ordering';
 import { inChunks, readAheadTx } from './chunks';
 import { allProperties, descendantIds, openBelowCte, propertyByKey, storedTitle, textOrNull, type PropertyDef, type Schema } from './query';
@@ -146,12 +146,16 @@ export async function setStatusesTx(tx: Tx, ctx: CoreContext, ids: readonly stri
 /**
  * B-85, B-96: the stored rows of the live tasks `ids`, read in one query per `IN_CHUNK` and handed to the step (B-86),
  * so its writes to them read none alone; a task gone is refused, as `liveTask` words it, before anything is written.
+ * B-99: a row the step was handed already (`storedAhead`) isn't read again: a step that writes its tasks one at a time
+ * through here (Move to… on 10,000) reads them ahead once.
  */
 async function liveRowsAheadTx(tx: Tx, ctx: CoreContext, ids: readonly string[]): Promise<Row[]> {
   const asked = [...new Set(ids)];
-  const rows = await inChunks(asked, (chunk, marks) => ctx.storage.query({ sql: `SELECT * FROM task WHERE id IN (${marks}) AND ${taskIs('live')}`, params: chunk }));
+  const unread = asked.filter((id) => !tx.storedAhead('task', id));
+  const read = await inChunks(unread, (chunk, marks) => ctx.storage.query({ sql: `SELECT * FROM task WHERE id IN (${marks}) AND ${taskIs('live')}`, params: chunk }));
+  tx.readAhead('task', unread, read);
+  const rows = asked.flatMap((id) => { const row = tx.storedAhead('task', id); return row && isLiveRow('task', row) ? [row] : []; });
   if (rows.length < asked.length) throw new CoreError(NO_SUCH_TASK);
-  tx.readAhead('task', asked, rows);
   return rows;
 }
 

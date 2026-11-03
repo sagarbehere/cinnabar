@@ -79,6 +79,8 @@ export class Tx {
   private readonly forward: MutationOp[] = [];
   /** Original values of each touched row's columns, captured before the first write. */
   private readonly originals = new Map<string, { table: TableName; id: string; existed: boolean; values: Row }>();
+  /** The rows `readAhead` was handed, whole and as stored before this step, by `table:id` (`storedAhead`). */
+  private readonly ahead = new Map<string, Row>();
   /** Each written row's values so far, by table and id: what the rows will hold once this applies. */
   private readonly pending = new Map<TableName, Map<string, Row>>();
   /** The columns of each row (`table:id`) whose last write was a re-plan: a later write may replace it (ADR 157). */
@@ -216,7 +218,16 @@ export class Tx {
    */
   readAhead(table: TableName, ids: readonly string[], rows: readonly Row[]): void {
     const byId = new Map(rows.map((r) => [String(r.id), r]));
-    for (const id of ids) this.remember(table, id, byId.get(id), []);
+    for (const id of ids) {
+      const row = byId.get(id);
+      this.remember(table, id, row, []);
+      if (row) this.ahead.set(`${table}:${id}`, row);
+    }
+  }
+
+  /** A row `readAhead` was handed, as stored before this step (this step's writes aren't in it): a later read of it in the step needs no query (B-99). */
+  storedAhead(table: TableName, id: string): Row | undefined {
+    return this.ahead.get(`${table}:${id}`);
   }
 
   private async capture(table: TableName, id: string, columns: string[]) {
