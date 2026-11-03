@@ -42,6 +42,8 @@ const props = withDefaults(defineProps<{
   task: DetailTask; breadcrumb: string[]; properties: PropertyField[]; today: string;
   /** [UI-84] On the phone, the task's screen: "‹" and its "⋯" menu (`menu`, open while `menuOpen`). */
   phone?: boolean | undefined; menu?: readonly MenuItem[] | undefined; menuOpen?: boolean | undefined;
+  /** [UI-53] OQ-21: whether a task is still live (core's `isLiveTask`): text typed for one another device deleted is dropped, not saved. */
+  live: (id: string) => boolean;
 }>(), { phone: false, menu: undefined, menuOpen: undefined });
 const emit = defineEmits<{ 'edit-fields': []; command: [id: BareCommandId]; menu: [open: boolean] }>();
 // ADR 164: each field runs its command on the task it was typed for (ADR 055), whatever is selected by then.
@@ -54,7 +56,10 @@ const { run } = useCommand();
 const fieldDraft = (field: 'title' | 'notes') => useDraft({
   source: () => (field === 'title' ? props.task.title : props.task.notes ?? ''),
   key: () => props.task.id,
-  save: (text, id) => void (field === 'title' ? run('task.rename', { args: { title: text }, tasks: [id] }) : run('task.setNotes', { args: { notes: text }, tasks: [id] })), // ADR 164
+  save: (text, id) => {
+    if (!props.live(id)) return; // [UI-53] OQ-21: its task deleted on another device (the pane went with it): the text is dropped
+    void (field === 'title' ? run('task.rename', { args: { title: text }, tasks: [id] }) : run('task.setNotes', { args: { notes: text }, tasks: [id] })); // ADR 164
+  },
 });
 const title = fieldDraft('title');
 const notes = fieldDraft('notes');

@@ -1,6 +1,6 @@
 // The side pane (ADR 112): what it shows for one task ([UI-05], [UI-44]) or several ([UI-51]), whether it
 // shows anything ([CMD-50]), opening and closing it, and Filter syntax in its place ([UI-60]).
-import { followParentText, formatValue, inheritedFrom, localIsoDate, namesUnknownOption, ownValues, parentFlags, propertyForP, taskFooterText, type Clock, type Schema, type DecodedTask } from '@cinnabar/core';
+import { followParentText, formatValue, inheritedFrom, isLiveTask, localIsoDate, namesUnknownOption, ownValues, parentFlags, propertyForP, taskFooterText, type Clock, type Schema, type DecodedTask } from '@cinnabar/core';
 import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField } from '@cinnabar/filter';
 import { formatAgo, formatShortDate } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
@@ -43,6 +43,8 @@ function bulkPane(d: PaneDeps) {
 /** The detail pane for one task. */
 function detailPane(d: PaneDeps) {
   const { state } = d;
+  /** [UI-53] OQ-21: whether a task is still live, by the schema read last: the pane saves typed text only then (review F1 of be2359a). */
+  const live = (id: string): boolean => d.schema.value !== null && isLiveTask(d.schema.value, id);
   return computed(() => {
     const t = d.detailTask.value;
     const s = d.schema.value;
@@ -55,6 +57,7 @@ function detailPane(d: PaneDeps) {
       return from && (s.filter.tasks?.titleOf(from) ?? 'a parent task');
     };
     return {
+      live,
       task: {
         id: t.id, title: t.title, notes: t.notes, status: t.status, do_date: t.do_date,
         due_date: t.due_date, deadline: t.deadline, tags: [...t.tags],

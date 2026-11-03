@@ -123,6 +123,16 @@ export const FLAGGED_KEY_TEXT = 'The app now uses this key; give it a new one';
 export type TaskState = 'open' | 'done' | 'trash' | 'gone';
 
 /**
+ * [UI-53] OQ-21: whether a task is still live (open or done), not in the Trash or gone: a field typed in for it saves
+ * only then; one whose task another device deleted drops its text (review F1 of be2359a). A schema made without task
+ * states (a test's) can't tell, and says so as live.
+ */
+export const isLiveTask = (schema: Pick<Schema, 'taskState'>, id: string): boolean => {
+  const state = schema.taskState?.(id).state;
+  return state === undefined || state === 'open' || state === 'done';
+};
+
+/**
  * [DATA-39] [PROP-22] The properties the schema shows (the lowest id for a key, a valid key), and the flagged ones
  * apart: what every reader of "which properties exist" asks, `loadSchema` and a move's inherited values alike (R-73).
  */

@@ -23,7 +23,7 @@ const properties = [
 <template>
   <Story title="DetailPane" group="detail">
     <Variant title="task with properties">
-      <ThemePair height="760px"><DetailPane :task="task" :breadcrumb="['Todo app', 'Evolu spike']" :properties="properties" :today="FIXTURE_TODAY" style="height: 100%" /></ThemePair>
+      <ThemePair height="760px"><DetailPane :task="task" :live="() => true" :breadcrumb="['Todo app', 'Evolu spike']" :properties="properties" :today="FIXTURE_TODAY" style="height: 100%" /></ThemePair>
     </Variant>
   </Story>
 </template>

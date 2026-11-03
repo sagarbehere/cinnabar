@@ -427,6 +427,7 @@ function onDragMove(e: PointerEvent) {
       <DetailPane
         v-else-if="store.pane.value?.kind === 'detail'"
         :task="store.pane.value.detail.task"
+        :live="store.pane.value.detail.live"
         :breadcrumb="store.pane.value.detail.breadcrumb"
         :properties="store.pane.value.detail.properties"
         :today="store.state.today"

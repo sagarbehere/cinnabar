@@ -7,8 +7,8 @@ import { syncedChange } from './support/device';
 import { entryRow, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { queueIdle } from './support/queue';
-import { row } from './support/rows';
-import { screenTitle } from './support/landmarks';
+import { row, taskPane } from './support/rows';
+import { screenTitle, toast } from './support/landmarks';
 
 /** ⌘K opens the palette: the keys reach the list. */
 async function keysWork(page: Page) {
@@ -55,5 +55,21 @@ test('[UI-69] a row edited while another device deletes its task: the edit ends,
   await expect(page.getByRole('tree').getByRole('combobox', { name: 'Title' })).toBeFocused();
   await syncedChange(page, { title: 'Send invoice', values: { isDeleted: 1, deleted_at: new Date().toISOString() } });
   await expect(row(page, 'Send invoice')).toHaveCount(0);
+  await keysWork(page);
+});
+
+// [UI-53] OQ-21, review F1 of be2359a: notes typed in the pane while another device deletes the task: the pane goes and the
+// text is dropped (the task is in the Trash), as the row editor's is; no save is tried, so no error says the task is gone.
+test('[UI-53] notes typed in the pane while another device deletes the task: the pane goes, the text dropped, no error', async ({ page }) => {
+  await page.goto(APP);
+  await row(page, 'Send invoice').dblclick();
+  const notes = taskPane(page).getByRole('textbox', { name: 'Notes' });
+  await notes.click();
+  await notes.fill('Attach the timesheet');
+  await syncedChange(page, { title: 'Send invoice', values: { isDeleted: 1, deleted_at: new Date().toISOString() } });
+  await expect(taskPane(page)).toBeHidden();
+  await queueIdle(page);
+  await expect(page.getByText(/doesn’t exist/)).toHaveCount(0);
+  await expect(toast(page)).not.toContainText('notes');
   await keysWork(page);
 });
