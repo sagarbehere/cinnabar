@@ -2,7 +2,7 @@
 // [UI-03] 248px: Quick find, built-in views, user sidebar groups, then "New view", sync status ([UI-76]) and the
 // Help, Trash and Settings icons ([UI-62]). Only the views scroll.
 import type { BareCommandId, SyncShown } from '@cinnabar/core';
-import { syncTitle, trashCountText } from '@cinnabar/core';
+import { trashCountText } from '@cinnabar/core';
 import { useCommand } from '../logic/key-hints';
 import type { MenuItem } from '../logic/menu';
 import CommandButton from './CommandButton.vue';
@@ -10,7 +10,7 @@ import ContextMenu from './ContextMenu.vue';
 import type { IconName, ViewTone } from '../logic/icons';
 import Icon from './Icon.vue';
 import SidebarLink from './SidebarLink.vue';
-import SyncDot from './SyncDot.vue';
+import SyncStatus from './SyncStatus.vue';
 
 interface SidebarView {
   id: string;
@@ -117,11 +117,7 @@ function onContextMenu(e: MouseEvent) {
     <div class="footer">
       <CommandButton command="view.new" label="New view" class="new-view bare-button press-box"><Icon name="plus" :size="15" />New view</CommandButton>
       <div class="sync">
-        <!-- [UI-76] Its full words are its name and tooltip; the short ones also go to a live region that stays in place, so they're announced. -->
-        <CommandButton command="sync.status" :label="syncTitle(sync)" icon class="sync-status bare-button press-box">
-          <SyncDot :tone="sync.tone" /><span v-if="sync.short" class="sync-short">{{ sync.short }}</span>
-        </CommandButton>
-        <span class="visually-hidden" aria-live="polite">{{ sync.short ?? '' }}</span>
+        <SyncStatus :sync="sync" class="sidebar-sync" /><!-- [UI-76] -->
         <span class="icons">
           <CommandButton command="help.open" icon class="footer-icon bare-button press-box" :class="{ on: screen === 'help' }">
             <Icon name="help" :size="15" />
@@ -251,22 +247,7 @@ function onContextMenu(e: MouseEvent) {
   text-align: center;
 }
 
-.sync-status {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: var(--press-min); /* [UI-32] a finger's press under one (`.press-box`'s, which this rule would override); its words still shrink to it */
+.sidebar-sync {
   margin-left: -4px; /* the dot lines up with New view's icon; the padding makes it easy to hit */
-  padding: 4px;
-  border-radius: var(--radius-control);
-  font: inherit;
-  color: inherit;
-}
-
-.sync-short {
-  overflow: hidden;
-  color: var(--ink);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 </style>

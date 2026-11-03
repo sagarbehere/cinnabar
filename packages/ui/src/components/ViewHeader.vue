@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // [UI-04] View title in the display serif at 38px, a date subtitle, the filter pill, the quick filter ([UI-59]) and view options.
-// [UI-24] On the phone, a bar: "‹ Views" and "⋯", whose menu holds the quick filter and view options (D79).
-import type { BareCommandId } from '@cinnabar/core';
+// [UI-24] On the phone, a bar: "‹ Views" and "⋯", whose menu holds the quick filter and view options (D79), and the
+// sync status beside "⋯" ([UI-76], B-110): the sidebar's footer, where it is on the desktop, is under the list there.
+import type { BareCommandId, SyncShown } from '@cinnabar/core';
 import type { MenuItem } from '../logic/menu';
 import BarBack from './BarBack.vue';
 import BarMore from './BarMore.vue';
@@ -10,6 +11,7 @@ import FilterPill from './FilterPill.vue';
 import type { IconName, ViewTone } from '../logic/icons';
 import Icon from './Icon.vue';
 import ScreenHeader from './ScreenHeader.vue';
+import SyncStatus from './SyncStatus.vue';
 
 // `menuOpen` defaults to undefined, not false (Vue's reading of an omitted boolean): left out, the menu keeps its own state (B-69)
 withDefaults(defineProps<{
@@ -28,7 +30,9 @@ withDefaults(defineProps<{
   selecting?: boolean | undefined;
   /** [UI-96] With a mouse, *New task* beside the title (ADR 187). */
   newTask?: boolean | undefined;
-}>(), { tone: undefined, filled: false, selected: undefined, quickOn: false, back: false, menu: undefined, menuOpen: undefined, selecting: false, newTask: false });
+  /** [UI-76] B-110: the sync status, drawn in the phone's bar (with `back`). */
+  sync?: SyncShown | undefined;
+}>(), { tone: undefined, filled: false, selected: undefined, quickOn: false, back: false, menu: undefined, menuOpen: undefined, selecting: false, newTask: false, sync: undefined });
 const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }>();
 // [UI-61] Each button runs the command its tooltip names (ADR 101); "⋯" is the view's menu (ADR 188).
 </script>
@@ -37,8 +41,11 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
   <div class="view-header">
   <div v-if="back" class="bar">
     <BarBack command="view.showViews">Views</BarBack>
-    <CommandButton v-if="selecting" command="selection.done" label="Done" class="bar-button bare-button">Done</CommandButton>
-    <BarMore v-else-if="menu" label="View actions" :items="menu" :open="menuOpen" @toggled="(o) => emit('menu', o)" @command="(id) => emit('command', id)" />
+    <span class="bar-end">
+      <SyncStatus v-if="sync" :sync="sync" class="bar-sync" />
+      <CommandButton v-if="selecting" command="selection.done" label="Done" class="bar-button bare-button">Done</CommandButton>
+      <BarMore v-else-if="menu" label="View actions" :items="menu" :open="menuOpen" @toggled="(o) => emit('menu', o)" @command="(id) => emit('command', id)" />
+    </span>
   </div>
   <ScreenHeader :title="title" :icon="icon" :tone="tone" :filled="filled">
     <!-- [UI-96] ADR 187: beside the title, so the actions' width, and where they wrap, stay as they were -->
@@ -72,6 +79,17 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
 .bar {
   display: flex;
   justify-content: space-between;
+}
+
+.bar-end {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.bar-sync {
+  font-size: var(--text-hint);
+  color: var(--mute);
 }
 
 .new-task {

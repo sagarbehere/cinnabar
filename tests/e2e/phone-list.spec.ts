@@ -118,3 +118,13 @@ test('@phone [UI-87] forward on the views screen brings back the view Back left,
   await expect(title(page)).toHaveText('Today');
   await expect(row(page, 'Send invoice')).toBeVisible();
 });
+
+// [UI-76] [UI-24] B-110: on the phone the sidebar's footer is under the list, so a view's bar shows the sync status too.
+test('@phone [UI-76] [UI-24] a view’s bar shows the sync status beside “⋯”, a finger’s size; a tap opens Settings → Sync', async ({ app: page }) => {
+  const status = page.locator('.bar').getByRole('button', { name: 'Sync is off: this device keeps its data to itself.' });
+  await expect(status).toBeVisible();
+  expect(await smallTargets(page, { within: '.bar' })).toEqual({ small: [], unjudged: [] });
+  await status.tap();
+  await expect(title(page)).toHaveText('Sync');
+  await expect(page.getByText('Sync is off', { exact: true })).toBeVisible();
+});

@@ -337,7 +337,7 @@ function onDragMove(e: PointerEvent) {
       :filter-summary="store.header.value.summary"
       :selected="store.state.selection.length"
       :quick-on="store.state.quick !== null"
-      :menu="store.viewScreenMenu.value" :menu-open="store.state.menu === 'list'" :selecting="store.state.selecting"
+      :menu="store.viewScreenMenu.value" :menu-open="store.state.menu === 'list'" :selecting="store.state.selecting" :sync="store.sync.shown.value"
       @command="(id) => store!.run(id)" @menu="(open) => store!.menuShown('list', open)"
     />
     <ViewNotice
