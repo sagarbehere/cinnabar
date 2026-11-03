@@ -69,8 +69,9 @@ function propertiesPanel(d: SettingsDeps) {
   });
   /** Which built-in fields are inherited. */
   const builtinInherited = computed(() => Object.fromEntries(INHERITABLE_FIELDS.map((f) => [f, d.schema()?.inherited.includes(f) ?? false])));
+  const builtinChips = computed(() => Object.fromEntries((d.schema()?.builtinChips ?? []).map((c) => [c.key, c.show_as_chip]))); // [PROP-13] ADR 190
   const panel = propertySettings({ ...d, settings: d.state.settings, shownItemGone: () => shownItemGone(d.state) });
-  return { editableProperties, builtinInherited, panel };
+  return { editableProperties, builtinInherited, builtinChips, panel };
 }
 
 export function createSettings(d: SettingsDeps) {
@@ -134,7 +135,7 @@ export function createSettings(d: SettingsDeps) {
       openSettings: (section?: SettingsSection, focus?: 'device-name') => d.leaveEditor(() => open(section, focus)),
       openTextSize: () => void (state.textSizePanel = true), // [UI-94] over the screen it was opened on
     },
-    editableProperties: properties.editableProperties, builtinInherited: properties.builtinInherited,
+    editableProperties: properties.editableProperties, builtinInherited: properties.builtinInherited, builtinChips: properties.builtinChips,
     /** Inside a job: [PROP-03] a property just made is selected while Settings → Properties shows (`property-created`, ADR 127). */
     propertyCreated: async (id: PropId) => {
       if (state.screen !== 'settings' || state.settings.section !== 'properties') return;

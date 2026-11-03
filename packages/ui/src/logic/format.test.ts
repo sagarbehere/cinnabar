@@ -31,6 +31,17 @@ describe('chips', () => {
     expect(formatDue('2027-03-01', TODAY)).toBe('Due 1 Mar 2027');
   });
 
+  it('[PROP-13] [UI-08] ADR 190: the notes chip, in the view’s chip order, is an icon on a task whose notes hold more than white space', () => {
+    const notes: ChipProperty = { key: 'notes', name: 'Notes', builtin: 'icon' };
+    const priority: ChipProperty = { key: asPropKey('priority'), name: 'Priority', type: 'number' };
+    const chips = (task: Record<string, unknown>) => rowChips({ status: 'open', priority: 2, ...task }, { today: TODAY, chipProps: [notes, priority] });
+    expect(chips({ notes: 'Call before 10' })).toEqual([
+      { kind: 'builtin', text: '', tone: 'plain', icon: 'notes', label: 'Has notes' },
+      { kind: 'prop', text: '2', tone: 'plain' },
+    ]);
+    for (const empty of [null, undefined, '', '  \n ']) expect(chips({ notes: empty }).map((c) => c.kind)).toEqual(['prop']);
+  });
+
   it('[UI-10] the chip is the number of open tasks below, at all levels, and absent when none are open', () => {
     expect(rowChips({ open_descendant_count: 19 }, { today: TODAY, chipProps: [] })).toEqual([{ kind: 'open', text: '19', tone: 'plain', label: '19 open subtasks, at all levels' }]);
     expect(rowChips({ open_descendant_count: 1 }, { today: TODAY, chipProps: [] })[0]?.label).toBe('1 open subtask, at all levels');

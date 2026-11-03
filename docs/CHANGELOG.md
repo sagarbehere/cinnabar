@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- A task with notes shows a small notes icon among its chips ("Has notes"), in every view that uses the default chips. Settings → Properties' Notes row has a "chip" box to turn it off; a view that chooses its own chips can add it (or move or remove it) in its editor.
 - A long title typed for a new task (in the list's new-task row, or the phone's + sheet) wraps onto more lines, up to four, instead of scrolling sideways out of sight; a line break pasted into it becomes a space.
 - On the phone, the sync status's dot is also in each view's top bar, beside "⋯", with its words when something needs your attention (*Can't reach relay*, *Paused*); a tap opens Settings → Sync. Before, it was only on the views screen.
 - "Working…", shown while a change takes more than a second (a change to thousands of tasks at once), has a small turning ring beside it, so the app doesn't look stuck.

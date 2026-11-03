@@ -60,7 +60,7 @@ function editorPreview(d: EditorDeps) {
     const outline = await displayOutline(core, s, draft.filter, draft.hierarchy_mode, { sort: draft.sort });
     const shown = previewItems(outline.items);
     const rows = new Map((await queryTasks(core, s, { ids: shown.map((i) => i.id) })).map((r) => [r.id, r]));
-    const chipProps = viewChips(draft, s.properties);
+    const chipProps = viewChips(draft, s.properties, s.builtinChips);
     if (run !== previewRun || state.editor !== ed) return;
     ed.preview = {
       count: outline.count,
@@ -186,7 +186,7 @@ export function createEditor(d: EditorDeps) {
   });
 
   /** [UI-21] The properties the view editor offers as chips, the default ones marked (ADR 100). */
-  const chipOptions = computed(() => chipChoices(d.schema.value?.properties ?? []));
+  const chipOptions = computed(() => chipChoices(d.schema.value?.properties ?? [], d.schema.value?.builtinChips ?? []));
 
   /**
    * The commands' ways into the editor (`UiActions`): a view, or a new one; [UI-59] a new one from core's `savedQuickView`, with

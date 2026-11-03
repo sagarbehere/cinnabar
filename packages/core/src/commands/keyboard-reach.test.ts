@@ -13,6 +13,7 @@ const RUN_BY_A_SCREEN: Record<string, string> = {
   'tag.rename': 'Settings → Tags',
   'tag.delete': 'Settings → Tags',
   'settings.setInherited': 'Settings → Properties, "Inherited by subtasks"',
+  'settings.setBuiltinChip': 'Settings → Properties, a built-in row’s "chip" (ADR 190)',
   'property.setP': 'Settings → Properties, "Set with P"',
   'settings.setWeekStart': 'Settings → General',
   'sync.start': 'the sync dialog (Set up sync…, in the palette)',

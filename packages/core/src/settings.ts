@@ -1,7 +1,7 @@
 // Synced settings ([DATA-27]): preferences that change what filters mean on every device. Changing
 // one is an operation (`operations/settings.ts`, ADR 077).
 import { asPropId, type PropId } from '@cinnabar/filter';
-import { BUILTIN_FIELDS, DEFAULT_WEEK_START, INHERITABLE_FIELDS, type InheritableField } from '@cinnabar/filter';
+import { BUILTIN_FIELDS, CHIP_FIELDS, DEFAULT_WEEK_START, INHERITABLE_FIELDS, type ChipField, type InheritableField } from '@cinnabar/filter';
 import type { CoreContext } from './context';
 import { settingId } from './ids';
 import { notDeleted, revived } from './lifecycle';
@@ -23,15 +23,15 @@ interface SettingCodec<T extends string | number | boolean> {
 }
 const isDay = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 7;
 const yesNo = (needs: string): SettingCodec<boolean> => ({ read: (v) => (typeof v === 'boolean' ? v : undefined), needs });
-/** The settings with a key of their own; each built-in field's inherited row is `inheritedKey(field)`. */
+/** The settings with a key of their own; each built-in field's inherited row is `inheritedKey(field)`, its chip row `chipKey(field)`. */
 const SETTINGS = {
   [WEEK_START_SETTING]: { read: (v) => (isDay(v) ? v : undefined), needs: 'Week start is a day from 1 (Monday) to 7 (Sunday).' } satisfies SettingCodec<number>,
   // One naming no property this account has is no problem: `P` is then unbound, as after a deletion.
   [P_PROPERTY_SETTING]: { read: (v) => (typeof v === 'string' ? v : undefined), needs: 'The property set with P is named by its id.' } satisfies SettingCodec<string>,
 };
 type OwnKey = keyof typeof SETTINGS;
-/** A synced setting's key: one of `SETTINGS`, or a built-in field's inherited row. */
-export type SettingKey = OwnKey | ReturnType<typeof inheritedKey>;
+/** A synced setting's key: one of `SETTINGS`, or a built-in field's inherited row or chip row. */
+export type SettingKey = OwnKey | ReturnType<typeof inheritedKey> | ReturnType<typeof chipKey>;
 /** What a setting holds. */
 export type SettingValueOf<K extends SettingKey> = K extends OwnKey ? NonNullable<ReturnType<(typeof SETTINGS)[K]['read']>> : boolean;
 
@@ -39,7 +39,9 @@ export type SettingValueOf<K extends SettingKey> = K extends OwnKey ? NonNullabl
 function codecOf(key: string): SettingCodec<string | number | boolean> | undefined {
   if (Object.hasOwn(SETTINGS, key)) return SETTINGS[key as OwnKey];
   const field = INHERITABLE_FIELDS.find((f) => inheritedKey(f) === key);
-  return field ? yesNo(`Whether ${field} is inherited is yes or no.`) : undefined;
+  if (field) return yesNo(`Whether ${field} is inherited is yes or no.`);
+  const chip = CHIP_FIELDS.find((f) => chipKey(f.name) === key);
+  return chip ? yesNo(`Whether ${chip.name} is a default chip is yes or no.`) : undefined;
 }
 
 /**
@@ -99,13 +101,17 @@ export const DEFAULT_INHERITED = Object.fromEntries(
 export const inheritedKey = (field: InheritableField) => `inherited:${field}` as const;
 /** [DATA-31] The built-in fields inherited down a branch: each field's row, else its default. */
 export async function inheritedFields(ctx: CoreContext): Promise<InheritableField[]> {
-  const keys = INHERITABLE_FIELDS.map(inheritedKey);
+  const stored = await readSettings(ctx, INHERITABLE_FIELDS.map(inheritedKey));
+  return INHERITABLE_FIELDS.filter((f) => stored.get(inheritedKey(f)) ?? DEFAULT_INHERITED[f]);
+}
+
+/** Several settings' rows in one read: each as this version can use it (`usable`), by key; one never set is absent. */
+async function readSettings(ctx: CoreContext, keys: readonly string[]): Promise<Map<string, string | number | boolean | undefined>> {
   const rows = await ctx.storage.query<{ key: string; value: string | null }>({
     sql: `SELECT key, value FROM setting WHERE id IN (${keys.map(() => '?').join(', ')}) AND ${notDeleted()}`,
     params: keys.map((k) => settingId(ctx, k)),
   });
-  const stored = new Map(rows.map((r) => [r.key, usable(ctx, r.key, r.value)]));
-  return INHERITABLE_FIELDS.filter((f) => stored.get(inheritedKey(f)) ?? DEFAULT_INHERITED[f]);
+  return new Map(rows.map((r) => [r.key, usable(ctx, r.key, r.value)]));
 }
 
 /**
@@ -118,4 +124,15 @@ export async function inheritedFields(ctx: CoreContext): Promise<InheritableFiel
 export function settingProblem(key: string, value: unknown): string | null {
   const codec = codecOf(key);
   return codec && codec.read(value) === undefined ? codec.needs : null;
+}
+
+/** [PROP-13] ADR 190: a built-in field's "Show as a chip by default" row: one per field, as `inheritedKey`'s (ADR 084). */
+export const chipKey = (field: ChipField) => `chip:${field}` as const;
+/** [PROP-13] ADR 190: each chip-able built-in field and whether it is a default chip: its row, else the catalogue's default. */
+export async function builtinChipDefaults(ctx: CoreContext): Promise<{ field: ChipField; byDefault: boolean }[]> {
+  const stored = await readSettings(ctx, CHIP_FIELDS.map((f) => chipKey(f.name)));
+  return CHIP_FIELDS.map((f) => {
+    const own = stored.get(chipKey(f.name)); // a yes/no, its codec's
+    return { field: f.name, byDefault: typeof own === 'boolean' ? own : f.chip.byDefault };
+  });
 }

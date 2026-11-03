@@ -13,7 +13,7 @@ A task with notes looks the same in the list as one without (the owner's iPhone,
 2. **Its "Show as a chip by default" is a synced setting row per field**, `chip:<field>` (as `inherited:<field>`: one row per value, §4 rule 2). Unset means the catalogue's default. Settings → Properties shows the checkbox on Notes' row, with [PROP-13]'s note. A command sets it (`settings.setBuiltinChip`), undoable.
 3. **The chip lists take the field's key.** A view's chosen chips (`chip_props`) may hold `notes` beside property keys. `viewChips` resolves a key to a property or to a chip-able built-in, so the view editor's *+ Add* offers Notes, ⌥← ⌥→ and the finger's arrows move it, and × removes it, all as for a property. In the default chips, the built-ins marked come first, then the properties, in Settings order. A stored key that names neither is left out, as today (a tolerant reader, lesson 6).
 4. **How it looks:** a chip with a small notes icon and no text, on a task whose notes hold more than white space. Its tooltip and accessible name are "Has notes". It sits in the row's chip order where the view's chips go ([UI-08]). Under a finger it is shown, not pressed, as a row's tag chip is ([UI-66]).
-5. **What it reads:** the list's row query gains `has_notes` (`notes IS NOT NULL AND trim(notes) <> ''`), so no row loads its notes' text. It is computed in SQL beside the row's other columns and costs nothing measurable at 10,000 tasks (measured before the commit, as ADR 186 asks).
+5. **What it reads:** the row's own notes, which the list's rows already load (`tasks_v` holds every task column): no new column or query (as built; the first draft proposed a `has_notes` column, which turned out not needed).
 
 ## The owner's answers (2026-11-03)
 
@@ -29,7 +29,7 @@ A task with notes looks the same in the list as one without (the owner's iPhone,
 ## Where this lives (when built)
 
 - Spec: [PROP-13], [PROP-14], [UI-08], [UI-21] (the chooser), [PROP-04] (Notes' row in Settings).
-- `packages/filter/src/fields.ts` (the catalogue flag); `packages/core/src/view-chips.ts` (`viewChips`, `chipChoices`); `packages/core/src/settings.ts` (`chip:<field>`, beside `inheritedKey`); `packages/core/src/operations/settings.ts` (`setBuiltinChip`); the row query's `has_notes`; `Chip.vue` (an icon chip); `Icon.vue` (a notes icon, if none fits).
+- `packages/filter/src/fields.ts` (the catalogue flag); `packages/core/src/view-chips.ts` (`viewChips`, `chipChoices`); `packages/core/src/settings.ts` (`chip:<field>`, beside `inheritedKey`); `packages/core/src/operations/settings.ts` (`setBuiltinChip`); `rowChips` (`packages/ui/src/logic/format.ts`, the chip); `Chip.vue` (an icon chip); `Icon.vue` (`notes`, Lucide's StickyNote); Settings → Properties' built-in row (`PropertySettings.vue`, `builtinPropertyRows`).
 
 ## Sync impact
 

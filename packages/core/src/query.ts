@@ -1,4 +1,5 @@
 // Reading: property definitions, filter contexts and tasks_v queries.
+import { builtinChips, type BuiltinChip } from './builtin-chips';
 import {
   asPropId, asPropKey, compileFilter, hasRawSql, isRecord, type PropId, findField, FLAG_FIELDS, INHERITABLE_FIELDS, type InheritableField, keyProblem, MATCH_ALL, ownColumn, parentColumn, quoteIdent, rankColumn, STAMPED_FIELDS, tasksViewColumns, TEXT_STORED_FIELDS,
   type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type Status, type TaskRow, type TextStoredField, type FlagField, type StampedField,
@@ -104,6 +105,8 @@ export interface Schema {
   hidden: PropertyDef[];
   /** [DATA-31] Built-in fields inherited down a branch (properties carry their own flag). */
   inherited: readonly InheritableField[];
+  /** [PROP-13] ADR 190: the built-in fields a row can show as a chip, each saying whether it is a default chip. */
+  builtinChips: readonly BuiltinChip[];
   /** [PROP-23] Which property `P` sets, as stored; `propertyForP` reads it with `properties`. */
   pBinding: PBinding;
   filter: SchemaContext;
@@ -156,7 +159,7 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
   const inherited = await inheritedFields(ctx);
   const passed = await inheritedUnderOf(ctx, { live, ancestors, inherited, properties }); // ADR 158
   return {
-    properties, flagged, hidden, inherited, pBinding: await readPBinding(ctx), filter, compile, invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id), ...passed },
+    properties, flagged, hidden, inherited, builtinChips: await builtinChips(ctx), pBinding: await readPBinding(ctx), filter, compile, invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id), ...passed },
     taskState: (id) => states.get(id) ?? { state: 'gone', title: '' },
   };
 }

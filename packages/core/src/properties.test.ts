@@ -387,11 +387,11 @@ describe('chips', () => {
     const id = await runOp(t, createView, { pinned: true, name: 'All', filter: { all: [] } });
     const view = await getView(t.ctx, id);
     expect(view.chips).toBe('default');
-    expect(keys(viewChips(view, (await t.schema()).properties))).toEqual(['priority', 'estimate']);
+    expect(keys(viewChips(view, (await t.schema()).properties, (await t.schema()).builtinChips))).toEqual(['notes', 'priority', 'estimate']); // ADR 190: Notes, a default chip, first
     const before = await storedRows(t, 'view');
     const energy = propertyByKey(await t.schema(), 'energy', { flagged: true });
     await runOp(t, updateProperty, { id: energy.id, edit: { showAsChip: true } });
-    expect(keys(viewChips(await getView(t.ctx, id), (await t.schema()).properties))).toEqual(['priority', 'energy', 'estimate']); // Settings order
+    expect(keys(viewChips(await getView(t.ctx, id), (await t.schema()).properties, (await t.schema()).builtinChips))).toEqual(['notes', 'priority', 'energy', 'estimate']); // Settings order
     expect(await storedRows(t, 'view')).toEqual(before);
   });
 
@@ -404,8 +404,8 @@ describe('chips', () => {
       a = await createView(tx, t.ctx, s, { pinned: true, name: 'A', filter: { all: [] }, chips: 'chosen', chip_props: ['energy', 'priority'] });
       b = await createView(tx, t.ctx, s, { pinned: true, name: 'B', filter: { all: [] }, chips: 'chosen', chip_props: [] });
     });
-    expect(keys(viewChips(await getView(t.ctx, a), s.properties))).toEqual(['energy', 'priority']);
-    expect(viewChips(await getView(t.ctx, b), s.properties)).toEqual([]);
+    expect(keys(viewChips(await getView(t.ctx, a), s.properties, s.builtinChips))).toEqual(['energy', 'priority']);
+    expect(viewChips(await getView(t.ctx, b), s.properties, s.builtinChips)).toEqual([]);
   });
 
   it('[PROP-14] [PROP-06] a view on the default chips: its kept list needs no repair and isn’t a use, but follows a rename', async () => {

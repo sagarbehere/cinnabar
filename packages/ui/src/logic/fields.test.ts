@@ -15,9 +15,9 @@ describe('pane and Settings names (ADR 068)', () => {
     expect(paneText({ name: 'Priority' })).toEqual({ row: 'Priority', title: 'Priority', empty: 'Add priority', mixed: 'Mixed' });
   });
 
-  it('[PROP-04] [PROP-17] Settings → Properties lists the built-ins with their type, and the inheritable ones by field', () => {
+  it('[PROP-04] [PROP-17] [PROP-13] Settings → Properties lists the built-ins with their type, the inheritable ones by field, and the chip-able (ADR 190)', () => {
     expect(builtinPropertyRows()).toEqual([
-      { name: 'Title', typeText: 'text' }, { name: 'Notes', typeText: 'long text' }, { name: 'Status', typeText: 'open / done' },
+      { name: 'Title', typeText: 'text' }, { name: 'Notes', typeText: 'long text', chip: 'notes' }, { name: 'Status', typeText: 'open / done' },
       { name: 'Do date', typeText: 'date', field: 'do_date' }, { name: 'Due date', typeText: 'date', field: 'due_date' },
       { name: 'Deadline', typeText: 'date', field: 'deadline' }, { name: 'Tags', typeText: 'tags' },
       { name: 'Inbox', typeText: 'yes / no', field: 'inbox' }, { name: 'Someday', typeText: 'yes / no', field: 'someday' },

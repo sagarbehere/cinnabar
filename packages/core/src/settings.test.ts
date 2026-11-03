@@ -4,7 +4,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { loadSchema, queryTasks } from './query';
 import { DEFAULT_INHERITED, inheritedFields, inheritedKey, P_PROPERTY_SETTING, readSetting, setSettingTx, settingProblem, UNBOUND, weekStart, WEEK_START_SETTING, type SettingKey } from './settings';
-import { setInherited, setPProperty, setWeekStart } from './operations/settings';
+import { setBuiltinChip, setInherited, setPProperty, setWeekStart } from './operations/settings';
 import { renamePropertyKey, deleteProperty } from './operations/properties';
 import { propertyForP } from './property-for-p';
 import { inTx } from './tx';
@@ -32,6 +32,17 @@ describe('settings', () => {
     expect(await inheritedFields(t.ctx)).toEqual(['do_date', 'due_date', 'inbox', 'someday']);
     const ids = (await storedRows(t, 'setting')).map((r) => r.id).sort();
     expect(ids).toEqual(['inherited:do_date', 'inherited:deadline'].map((k) => settingId(t.ctx, k)).sort());
+  });
+
+  it('[PROP-13] a built-in field’s default chip is its own row (ADR 190); with none, the catalogue’s default: Notes on', async () => {
+    const t = createTestCore();
+    const shown = async () => (await t.schema()).builtinChips.map((c) => [c.key, c.show_as_chip]);
+    expect(await shown()).toEqual([['notes', true]]);
+    await inTx(t.ctx, (tx) => setBuiltinChip(tx, t.ctx, { field: 'notes', chip: false }));
+    expect(await shown()).toEqual([['notes', false]]);
+    expect((await storedRows(t, 'setting')).map((r) => r.id)).toEqual([settingId(t.ctx, 'chip:notes')]);
+    await expect(inTx(t.ctx, (tx) => setBuiltinChip(tx, t.ctx, { field: 'title', chip: true }))).rejects.toThrow('title can’t be a chip.');
+    await expect(inTx(t.ctx, (tx) => setBuiltinChip(tx, t.ctx, { field: 'toString', chip: true }))).rejects.toThrow('toString can’t be a chip.'); // a prototype key (R-149)
   });
 
   it('[DATA-27] week start is a synced setting that filters use; its row id comes from the key', async () => {

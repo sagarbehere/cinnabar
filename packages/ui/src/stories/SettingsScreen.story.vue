@@ -61,7 +61,7 @@ const tags: SettingsTag[] = [
       <ThemePair width="1200px" height="820px">
         <SettingsScreen section="properties" :week-start="1" theme="system" :text-size="17" device-name="Mac">
           <template #properties>
-            <PropertySettings :properties="properties" :selected-id="asPropId('p')" :usage="usage" :preview="null" :builtin-inherited="{ inbox: true, someday: true, do_date: false, due_date: true, deadline: true }" />
+            <PropertySettings :properties="properties" :selected-id="asPropId('p')" :usage="usage" :preview="null" :builtin-chips="{ notes: true }" :builtin-inherited="{ inbox: true, someday: true, do_date: false, due_date: true, deadline: true }" />
           </template>
         </SettingsScreen>
       </ThemePair>
@@ -147,7 +147,7 @@ const tags: SettingsTag[] = [
       <ThemePair width="390px" height="900px">
         <SettingsScreen section="properties" phone-screen="panel" :week-start="1" theme="system" :text-size="17" device-name="iPhone">
           <template #properties>
-            <PropertySettings :properties="properties" :selected-id="asPropId('p')" :usage="usage" :preview="null" :builtin-inherited="{ inbox: true, someday: true, do_date: false, due_date: true, deadline: true }" />
+            <PropertySettings :properties="properties" :selected-id="asPropId('p')" :usage="usage" :preview="null" :builtin-chips="{ notes: true }" :builtin-inherited="{ inbox: true, someday: true, do_date: false, due_date: true, deadline: true }" />
           </template>
         </SettingsScreen>
       </ThemePair>

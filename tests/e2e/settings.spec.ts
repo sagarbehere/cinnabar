@@ -165,7 +165,7 @@ test.describe('settings', () => {
     const list = screen.getByRole('navigation', { name: 'Properties' });
     // [PROP-19] Yours first, then the built-in fields, as in Settings → Views.
     await expect(list.locator('.section')).toHaveText(['Yours', 'Built-in']);
-    await expect(list.getByText('Built-in fields can’t be renamed, retyped or deleted. A ticked ↳: inherited by subtasks.')).toBeVisible(); // [UI-86] the rows' tooltips, as text
+    await expect(list.getByText('Built-in fields can’t be renamed, retyped or deleted. A ticked ↳: inherited by subtasks. A ticked chip: shown as a chip in every view that uses the default chips.')).toBeVisible(); // [UI-86] the rows' tooltips, as text
     expect(await list.evaluate((nav) => {
       const children = [...nav.children];
       const index = (text: string) => children.findIndex((c) => c.textContent?.includes(text));

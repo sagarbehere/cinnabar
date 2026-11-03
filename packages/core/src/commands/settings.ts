@@ -1,5 +1,5 @@
 // Settings' commands ([UI-22], [PROP-17], [PROP-23], [CMD-48], [CMD-49], [CMD-54], [UI-23]): opening it, the synced settings, this device's name, theme and text size, and Settings → Sync's.
-import { setInherited, setPProperty, setWeekStart } from '../operations/settings';
+import { setBuiltinChip, setInherited, setPProperty, setWeekStart } from '../operations/settings';
 import { propertyById } from '../query';
 import { device, goes, stays, ui, uiCommand, type Add } from './kit';
 import { addSyncCommands } from './sync';
@@ -15,6 +15,13 @@ export function addSettingsCommands(add: Add): void {
     palette: false,
     // [PROP-17] Built-in fields; properties use property.update.
     run: (ctx, { field, inherited }) => undoable(ctx, 'Inherited by subtasks', (tx) => setInherited(tx, ctx.core, { field, inherited })),
+  });
+  add({
+    id: 'settings.setBuiltinChip',
+    title: 'Show as a chip by default',
+    palette: false,
+    // [PROP-13] ADR 190: a built-in field (Notes); properties use property.update.
+    run: (ctx, { field, chip }) => undoable(ctx, 'Show as a chip by default', (tx) => setBuiltinChip(tx, ctx.core, { field, chip })),
   });
   add({
     id: 'property.setP',

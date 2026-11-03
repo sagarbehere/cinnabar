@@ -7,21 +7,25 @@ const props = [
   { key: asPropKey('estimate'), show_as_chip: false },
   { key: asPropKey('energy'), show_as_chip: true },
 ];
+const notes = [{ key: 'notes' as const, show_as_chip: true }];
 const keys = (ps: readonly { key: string }[]) => ps.map((p) => p.key);
 
 describe('which chips a view shows (ADR 100)', () => {
-  it('[PROP-13] the default chips are the marked properties, in Settings order', () => {
-    expect(keys(viewChips({ chips: 'default', chip_props: ['estimate'] }, props))).toEqual(['priority', 'energy']);
+  it('[PROP-13] the default chips are the marked built-ins (ADR 190), then the marked properties, in Settings order', () => {
+    expect(keys(viewChips({ chips: 'default', chip_props: ['estimate'] }, props, []))).toEqual(['priority', 'energy']);
+    expect(keys(viewChips({ chips: 'default', chip_props: [] }, props, notes))).toEqual(['notes', 'priority', 'energy']);
+    expect(keys(viewChips({ chips: 'default', chip_props: [] }, props, [{ key: 'notes', show_as_chip: false }]))).toEqual(['priority', 'energy']);
   });
 
   it('[PROP-14] chosen chips are the view’s list, in its order; a key the schema no longer has is left out', () => {
-    expect(keys(viewChips({ chips: 'chosen', chip_props: ['energy', 'gone', 'estimate'] }, props))).toEqual(['energy', 'estimate']);
-    expect(viewChips({ chips: 'chosen', chip_props: [] }, props)).toEqual([]);
+    expect(keys(viewChips({ chips: 'chosen', chip_props: ['energy', 'gone', 'estimate'] }, props, notes))).toEqual(['energy', 'estimate']);
+    expect(viewChips({ chips: 'chosen', chip_props: [] }, props, notes)).toEqual([]);
+    expect(keys(viewChips({ chips: 'chosen', chip_props: ['estimate', 'notes'] }, props, [{ key: 'notes', show_as_chip: false }]))).toEqual(['estimate', 'notes']); // ADR 190: chosen whatever its default
   });
 
-  it('[UI-21] the editor’s choices say which properties are default chips, in Settings order', () => {
-    expect(chipChoices(props.map((p) => ({ ...p, name: p.key.toUpperCase() })))).toEqual([
-      { key: 'priority', name: 'PRIORITY', byDefault: true }, { key: 'estimate', name: 'ESTIMATE', byDefault: false }, { key: 'energy', name: 'ENERGY', byDefault: true },
+  it('[UI-21] the editor’s choices say which are default chips: the built-ins (ADR 190), then the properties in Settings order', () => {
+    expect(chipChoices(props.map((p) => ({ ...p, name: p.key.toUpperCase() })), [{ key: 'notes', name: 'Notes', show_as_chip: true }])).toEqual([
+      { key: 'notes', name: 'Notes', byDefault: true }, { key: 'priority', name: 'PRIORITY', byDefault: true }, { key: 'estimate', name: 'ESTIMATE', byDefault: false }, { key: 'energy', name: 'ENERGY', byDefault: true },
     ]);
   });
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { setInherited, setPProperty } from '../../packages/core/src/operations/settings';
+import { setBuiltinChip, setInherited, setPProperty } from '../../packages/core/src/operations/settings';
 import { propertyForP } from '../../packages/core/src/property-for-p';
 import { inheritedFields } from '../../packages/core/src/settings';
 import { inTx } from '../../packages/core/src/tx';
@@ -20,6 +20,19 @@ describe('inherited fields under sync', () => {
       await inTx(phone.ctx, (tx) => setInherited(tx, phone.ctx, { field: 'deadline', inherited: false }));
     });
     for (const t of [mac, phone]) expect(await inheritedFields(t.ctx)).toEqual(['do_date', 'due_date', 'inbox', 'someday']);
+  });
+});
+
+describe('a built-in field’s chip under sync (ADR 190)', () => {
+  it('[PROP-13] two devices switch Notes’ default chip at once: one row, the later write winning, the same on both', async () => {
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
+    await sync.concurrently(async () => {
+      await inTx(mac.ctx, (tx) => setBuiltinChip(tx, mac.ctx, { field: 'notes', chip: false }));
+      await inTx(phone.ctx, (tx) => setBuiltinChip(tx, phone.ctx, { field: 'notes', chip: true }));
+    });
+    const shown = await Promise.all([mac, phone].map(async (t) => (await t.schema()).builtinChips.map((c) => [c.key, c.show_as_chip])));
+    expect(shown[0]).toEqual(shown[1]); // one row: both read the same value
   });
 });
 

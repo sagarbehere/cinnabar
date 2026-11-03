@@ -120,7 +120,7 @@ function rowCache(d: LoadingDeps) {
   const chipProps = computed(() => {
     const s = d.schema.value;
     const v = d.view.value;
-    return s && v ? viewChips(v, s.properties) : []; // [PROP-14] ADR 100
+    return s && v ? viewChips(v, s.properties, s.builtinChips) : []; // [PROP-14] ADR 100, ADR 190
   });
   const rowData = computed(() => {
     const out = new Map<string, RowData>();

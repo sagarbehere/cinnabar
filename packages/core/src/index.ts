@@ -121,6 +121,7 @@ export { viewShapeProblem } from './operations/views';
 export { savesRules, viewAsStored } from './views';
 export { ordersByHand, sortingOf, type SortField, sortsSubtasks, type ViewSort } from './sorting';
 export { branchNoticeText, branchStatusText, viewBranch } from './view-branch';
+export { type BuiltinChip } from './builtin-chips';
 export { chipChoices, chipDefaultNote, type ChipsMode, viewChips } from './view-chips';
 export {
   type DropAction,

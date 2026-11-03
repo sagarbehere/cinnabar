@@ -1,6 +1,6 @@
 // ADR 138: each command's arguments, by its id: the one list `add`, the registry's `run` and the app's `run`
 // are typed from. `undefined` among them: the command can run without (a key, the palette, a menu; [CMD-31]).
-import type { FlagField, InheritableField, PropId } from '@cinnabar/filter';
+import type { ChipField, FlagField, InheritableField, PropId } from '@cinnabar/filter';
 import type { Changed } from '../changed';
 import type { NewProperty, PropertyEdit } from '../operations/properties';
 import type { PropertyDef } from '../query';
@@ -95,6 +95,7 @@ export interface CommandArgs {
   'tag.delete': { tag: string };
   'settings.open': undefined;
   'settings.setInherited': { field: InheritableField; inherited: boolean };
+  'settings.setBuiltinChip': { field: ChipField; chip: boolean };
   'property.setP': { id: PropId; on: boolean };
   'settings.setWeekStart': { day: number };
   'settings.setTheme': { theme: ThemePreference } | undefined;

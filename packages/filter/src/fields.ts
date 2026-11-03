@@ -93,6 +93,8 @@ export interface FieldInfo {
   settable: boolean;
   /** [DATA-31] Carried down a branch when switched on; `byDefault` is ADR 020's default ([PROP-17]). */
   inherit?: { byDefault: boolean };
+  /** [PROP-13] ADR 190: a row can show it as a chip, drawn as `look`; `byDefault`: one of the default chips until set otherwise. */
+  chip?: { byDefault: boolean; look: 'icon' };
   /** [UI-21] Left out of the view editor's Builder (a filter's text can still name it). Absent: offered. */
   inBuilder?: false;
   /** [PROP-04] Shown among Settings → Properties' built-in rows, in the catalogue's order. Absent: not shown. */
@@ -113,7 +115,7 @@ export interface FieldInfo {
 /** The built-in fields, the one list every other is derived from (R-01). */
 const CATALOGUE = [
   { name: 'title', inSettings: true, alias: 'title', label: 'Title', shortLabel: 'Title', word: 'title', type: 'text', settable: false, sortRank: 4, patched: true },
-  { name: 'notes', inSettings: true, alias: 'notes', label: 'Notes', shortLabel: 'Notes', word: 'notes', type: 'long_text', settable: false, patched: true },
+  { name: 'notes', inSettings: true, alias: 'notes', label: 'Notes', shortLabel: 'Notes', word: 'notes', type: 'long_text', settable: false, patched: true, chip: { byDefault: true, look: 'icon' } }, // ADR 190
   { name: 'status', inSettings: true, alias: 'status', label: 'Status', shortLabel: 'Status', word: 'status', type: 'status', settable: true, sortRank: 5, patched: true },
   { name: 'completed_at', alias: 'completed', label: 'Completed', shortLabel: 'Completed', word: 'completed', type: 'timestamp', settable: false, sortRank: 8 },
   { name: 'do_date', inSettings: true, alias: 'do', label: 'Do date', shortLabel: 'Do date', word: 'do', type: 'date', settable: true, inherit: { byDefault: false }, sortRank: 1, quick: { aliases: ['do'] }, patched: true },
@@ -140,6 +142,8 @@ export type DateField = Extract<Builtin, { type: 'date' }>['name'];
 /** The built-in yes/no fields, read in filters by their name alone ([DATA-28], [DATA-30]). */
 export type FlagField = Extract<Builtin, { type: 'boolean' }>['name'];
 export type InheritableField = Extract<Builtin, { inherit: object }>['name'];
+/** [PROP-13] ADR 190: the built-in fields a row can show as a chip. */
+export type ChipField = Extract<Builtin, { chip: object }>['name'];
 
 const named = <T extends string>(match: (f: Builtin) => boolean) => CATALOGUE.filter(match).map((f) => f.name as T);
 export const DATE_FIELDS: readonly DateField[] = named((f) => f.type === 'date');
@@ -152,6 +156,9 @@ export const TEXT_STORED_FIELDS: readonly TextStoredField[] = named((f) => (TEXT
 export const SETTINGS_FIELDS: readonly string[] = named((f) => 'inSettings' in f);
 /** [DATA-31] The built-in fields that can be inherited down a branch. */
 export const INHERITABLE_FIELDS: readonly InheritableField[] = named((f) => 'inherit' in f);
+/** [PROP-13] ADR 190: the built-in fields a row can show as a chip, with their catalogue entries. */
+type ChipBuiltin = Extract<Builtin, { chip: object }>;
+export const CHIP_FIELDS: readonly ChipBuiltin[] = CATALOGUE.flatMap((f) => ('chip' in f ? [f] : []));
 
 /** [DATA-05] The task's own text columns a patch writes (`updateTasksTx`), each checked by `taskFieldProblem`. */
 export type PatchedField = Extract<Builtin, { patched: true }>['name'];
@@ -173,6 +180,8 @@ export const isDateField = (name: string): name is DateField => (DATE_FIELDS as 
 export const isFlagField = (name: string): name is FlagField => (FLAG_FIELDS as readonly string[]).includes(name);
 /** [DATA-31] Whether `name` is a built-in field that can be inherited: by the catalogue's own list, never `in` (a prototype key isn't one, R-149). */
 export const isInheritableField = (name: string): name is InheritableField => (INHERITABLE_FIELDS as readonly string[]).includes(name);
+/** [PROP-13] ADR 190: whether `name` is a built-in field a row can show as a chip (the catalogue's list, never `in`). */
+export const isChipField = (name: string): name is ChipField => CHIP_FIELDS.some((f) => f.name === name);
 
 export const STATUS_VALUES = ['open', 'done'] as const; // ADR 024: no cancelled
 /** [DATA-06] A task's status as read: a stored value other than `done` reads as `open` (core's `status.ts`, ADR 113). */

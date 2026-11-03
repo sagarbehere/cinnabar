@@ -20,6 +20,7 @@ const ON_A_PHONE_CONTROL: Record<string, string> = {
   'tag.rename': 'Settings → Tags, its panel ([UI-87], [UI-65])',
   'tag.delete': 'Settings → Tags, its panel ([UI-87], [UI-65])',
   'settings.setInherited': 'Settings, its section ([UI-87])',
+  'settings.setBuiltinChip': 'Settings, its section ([UI-87])',
   'settings.setWeekStart': 'Settings → General ([UI-87])',
   'property.setP': 'Settings → Properties, its panel ([UI-87], [PROP-19])',
   'property.create': 'Settings → Properties: New property ([UI-87], [PROP-19])',

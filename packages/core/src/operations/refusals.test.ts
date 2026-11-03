@@ -66,6 +66,7 @@ const RULES: Record<string, string> = {
   'change those first.': 'PROP-26',
   'needs “convert values”.': 'PROP-09',
   'can’t be inherited.': 'DATA-31',
+  'can’t be a chip.': 'PROP-13',
   'Only a property with a valid key can be set with P.': 'PROP-23',
   'isn’t a field': 'AGENT-12',
   'A task can’t be dropped onto itself.': 'TREE-03',

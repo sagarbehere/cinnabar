@@ -1,6 +1,7 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
-import { addDays, formatFilter, shortWeekday, weekday, WEEKDAY_NAMES, type DateField, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
-import { dueState, formatValue, groupLabel, holdsOwn, needsRepairText, isOverdue, namesUnknownOption, localIsoDate, localTimeOfDay, plural, type DecodedTask, type GroupBy, type OwnValues, type PropertyDef } from '@cinnabar/core';
+import { addDays, formatFilter, shortWeekday, weekday, WEEKDAY_NAMES, type ChipField, type DateField, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
+import { dueState, formatValue, groupLabel, holdsOwn, needsRepairText, isOverdue, namesUnknownOption, localIsoDate, localTimeOfDay, plural, type BuiltinChip, type DecodedTask, type GroupBy, type OwnValues, type PropertyDef } from '@cinnabar/core';
+import type { IconName } from './icons';
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MONTHS = MONTH_NAMES.map((m) => m.slice(0, 3));
@@ -62,7 +63,7 @@ export function formatDue(date: string, today: string): string {
 /** [UI-66] A tag link's tooltip, on a row's chip and in the detail pane: "Show tasks tagged #work". */
 export const tagLinkTitle = (tag: string): string => `Show tasks tagged #${tag}`;
 
-type ChipKind = 'overdue' | 'open' | 'tag' | 'prop' | 'due' | 'deadline';
+type ChipKind = 'overdue' | 'open' | 'tag' | 'prop' | 'builtin' | 'due' | 'deadline';
 export interface Chip {
   kind: ChipKind;
   text: string;
@@ -74,10 +75,20 @@ export interface Chip {
   label?: string;
   /** [UI-66] A tag chip's tag, without the `#`: clicking the chip shows its tasks. */
   tag?: string;
+  /** [PROP-13] ADR 190: a built-in field's chip is this icon alone, `label` its words ("Has notes"). */
+  icon?: IconName;
 }
 
-/** What a chip needs of a property: core's definition, in part (R-07). */
-export type ChipProperty = Pick<PropertyDef, 'key' | 'name' | 'type'> & { options?: readonly SelectOption[] };
+/** What a chip needs of a property: core's definition, in part (R-07); or of a built-in field a row shows as a chip (ADR 190). */
+export type ChipProperty = (Pick<PropertyDef, 'key' | 'name' | 'type'> & { options?: readonly SelectOption[]; builtin?: undefined }) | Pick<BuiltinChip, 'key' | 'name' | 'builtin'>;
+
+/** [PROP-13] ADR 190: the icon each built-in field's chip is drawn as (its type holds every chip-able field to one). */
+const BUILTIN_CHIP_ICONS: Record<ChipField, IconName> = { notes: 'notes' };
+
+/** [PROP-13] ADR 190: a built-in field's chip, on a task whose field holds more than white space: its icon, "Has notes". */
+function builtinChip(p: Pick<BuiltinChip, 'key' | 'name'>, value: unknown): Chip | null {
+  return typeof value === 'string' && value.trim() ? { kind: 'builtin', text: '', tone: 'plain', icon: BUILTIN_CHIP_ICONS[p.key], label: `Has ${p.name.toLowerCase()}` } : null;
+}
 
 export interface RowChipOptions {
   today: string;
@@ -95,6 +106,13 @@ export const dateLook = (field: DateField, value: string, today: string): { star
 /** What a row's chips read: a decoded task (R-162), or any part of one. */
 type ChipSource = Record<string, unknown> & Partial<Pick<DecodedTask, DateField | 'tags' | 'open_descendant_count'>>;
 
+/** [PROP-14] One of the view's chips on a row: a built-in field's icon (ADR 190), or a property's value ([UI-75]); none when it holds nothing. */
+function viewChip(task: ChipSource, p: ChipProperty, inherited: (field: string) => Pick<Chip, 'inherited'>): Chip | null {
+  if (p.builtin) return builtinChip(p, task[p.key]);
+  const text = formatValue(p, task[p.key], 'chip');
+  return text ? { kind: 'prop', text, tone: namesUnknownOption(p, task[p.key]) ? 'muted' : 'plain', ...inherited(p.key) } : null;
+}
+
 /** The chips of one row, in spec order ([UI-08]–[UI-12], [VIEW-10]). */
 export function rowChips(task: ChipSource, o: RowChipOptions): Chip[] {
   const chips: Chip[] = [];
@@ -110,10 +128,7 @@ export function rowChips(task: ChipSource, o: RowChipOptions): Chip[] {
 
   // [UI-44] A value the task inherits (it has none of its own) is shown muted.
   const inherited = (field: string) => (o.own && !holdsOwn(o.own, field) ? { inherited: true } : {});
-  for (const p of o.chipProps) {
-    const text = formatValue(p, task[p.key], 'chip'); // [UI-75]
-    if (text) chips.push({ kind: 'prop', text, tone: namesUnknownOption(p, task[p.key]) ? 'muted' : 'plain', ...inherited(p.key) });
-  }
+  chips.push(...o.chipProps.flatMap((p) => viewChip(task, p, inherited) ?? []));
   const due = task.due_date;
   if (due) {
     chips.push({ kind: 'due', text: formatDue(due, o.today), tone: dueState(due, o.today) === 'overdue' ? 'red' : 'plain', ...inherited('due_date') });

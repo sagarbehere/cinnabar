@@ -26,7 +26,9 @@ const BUILTIN = builtinPropertyRows();
 const LOCKED_TEXT = 'Built-in fields can’t be renamed, retyped or deleted';
 /** [PROP-17] What a ticked ↳ means: the built-in row's tooltip, the note under "Built-in" and a property's label (R-302). */
 const INHERITED_TEXT = 'Inherited by subtasks';
-const BUILTIN_NOTE = `${LOCKED_TEXT}. A ticked ↳: ${INHERITED_TEXT.toLowerCase()}.`;
+/** [PROP-13] ADR 190: what a ticked chip box on a built-in row means. */
+const CHIP_TEXT = 'Show as a chip by default';
+const BUILTIN_NOTE = `${LOCKED_TEXT}. A ticked ↳: ${INHERITED_TEXT.toLowerCase()}. A ticked chip: shown as a chip in every view that uses the default chips.`;
 /** [PROP-25] The type menu: every property type by its one name (Q52). */
 const TYPES = PROPERTY_TYPES.map((t) => [t, typeLabel(t)] as const);
 
@@ -42,6 +44,8 @@ const props = defineProps<{
   keyConfirm?: { id: PropId; newKey: string; text: string } | null;
   /** [PROP-17] Which built-in fields are inherited by subtasks. */
   builtinInherited?: Readonly<Record<string, boolean>> | undefined;
+  /** [PROP-13] ADR 190: which built-in fields are default chips. */
+  builtinChips?: Readonly<Record<string, boolean>> | undefined;
 }>();
 const emit = defineEmits<{
   select: [id: PropId];
@@ -125,6 +129,12 @@ function onType(e: Event) {
             type="checkbox" :checked="builtinInherited?.[b.field] ?? false" :aria-label="`${b.name} ${INHERITED_TEXT.toLowerCase()}`"
             @change="run('settings.setInherited', { args: { field: b.field, inherited: ($event.target as HTMLInputElement).checked } })"
           />↳
+        </label>
+        <label v-if="b.chip" class="inherit" :title="CHIP_TEXT">
+          <input
+            type="checkbox" :checked="builtinChips?.[b.chip] ?? false" :aria-label="`${b.name}: ${CHIP_TEXT.toLowerCase()}`"
+            @change="run('settings.setBuiltinChip', { args: { field: b.chip, chip: ($event.target as HTMLInputElement).checked } })"
+          />chip
         </label>
       </SettingsItem>
     </SettingsList>

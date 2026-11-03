@@ -25,10 +25,18 @@ const { run } = useCommand(); // [UI-66] ADR 164: a tag chip runs tag.show itsel
   <span v-else-if="chip.kind === 'deadline'" class="deadline" :class="{ red: chip.tone === 'red', inherited: chip.inherited }" :title="chipTitle(chip)">
     <Icon name="flag" :size="12" :stroke="2" />{{ chip.text }}
   </span>
+  <!-- [PROP-13] ADR 190: a built-in field's chip is its icon alone; its words ("Has notes") are its tooltip and name -->
+  <span v-else-if="chip.kind === 'builtin' && chip.icon" class="icon-chip" role="img" :title="chip.label" :aria-label="chip.label"><Icon :name="chip.icon" :size="13" /></span>
   <span v-else class="chip" :class="{ red: chip.tone === 'red', muted: chip.tone === 'muted', inherited: chip.inherited }" :title="chipTitle(chip)">{{ chip.text }}</span>
 </template>
 
 <style scoped>
+.icon-chip {
+  display: inline-flex;
+  align-items: center;
+  color: var(--mute);
+}
+
 .count {
   min-width: var(--chip-count-min);
   font-size: var(--text-chip);

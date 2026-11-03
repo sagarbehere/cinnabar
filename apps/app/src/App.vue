@@ -303,6 +303,7 @@ function onDragMove(e: PointerEvent) {
           :key-error="store.state.settings.keyError"
           :key-confirm="store.state.settings.keyConfirm"
           :builtin-inherited="store.settings.builtinInherited.value"
+          :builtin-chips="store.settings.builtinChips.value"
           @select="(id) => store!.settings.actions.select(id)"
           @rename="(id, n) => store!.settings.actions.rename(id, n)"
           @rename-confirm="(id, n) => store!.settings.actions.rename(id, n, true)"
