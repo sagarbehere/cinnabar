@@ -100,8 +100,14 @@ export class Tx {
    */
   written(table: TableName): ReadonlyMap<string, { values: Row; created: boolean }> {
     const out = new Map<string, { values: Row; created: boolean }>();
-    for (const [id, values] of this.pending.get(table) ?? []) out.set(id, { values, created: this.originals.get(`${table}:${id}`)?.existed === false });
+    for (const id of this.pending.get(table)?.keys() ?? []) out.set(id, this.writtenRow(table, id)!);
     return out;
+  }
+
+  /** `written`'s entry for one row, without copying the table's: a per-row read over a long step (B-98: 4 s at 10,000 tasks). */
+  writtenRow(table: TableName, id: string): { values: Row; created: boolean } | undefined {
+    const values = this.pending.get(table)?.get(id);
+    return values && { values, created: this.originals.get(`${table}:${id}`)?.existed === false };
   }
 
   /**
@@ -131,6 +137,11 @@ export class Tx {
 
   get isEmpty() {
     return this.forward.length === 0;
+  }
+
+  /** How many writes this step has made that change a row (one that changes nothing isn't made): a counter, read before and after a task's writes to know whether to sign it ([DATA-09]). */
+  get writes(): number {
+    return this.forward.length;
   }
 
   /** Inserts a row with a new (or given) id and returns the id. */

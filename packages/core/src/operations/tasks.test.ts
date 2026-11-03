@@ -4,7 +4,8 @@ import { parseFilter } from '@cinnabar/filter';
 import { propertyByKey } from '../query';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx } from '../tx';
-import { addMockProperties, childTitles, countQueries, createTestCore, liveTasks, optionId, readTask, storedRows, type TestCore, runOp, writtenElsewhere } from '../testing';
+import { addMockProperties, childTitles, countQueries, createTestCore, liveTasks, optionId, OTHER_DEVICE, readTask, storedRows, type TestCore, runOp, writtenElsewhere } from '../testing';
+import { addTagTx } from '../tasks';
 import { asChanged } from '../changed';
 import { taskTagId } from '../ids';
 import type { ChangeSet } from '../tx';
@@ -487,12 +488,46 @@ describe('B-85: completing, reopening and tagging a selection read it together, 
       await addMockProperties(t); // the same queries however many tasks
       return inTx(t.ctx, async (tx) => updateTasks(tx, t.ctx, await t.schema(), { ids, patch: { someday: null, props: { waiting_on: 'Sam' } } }));
     }],
+    // B-98: a multi-select's options, added and then cleared, and tags cleared, on every task: 22,017 queries (58 s) at 10,000
+    ['[CMD-25] [PROP-20] a multi-select added to, toggled, then cleared', async (t, ids) => {
+      await addMockProperties(t);
+      const s = await t.schema();
+      const id = propertyByKey(s, 'context', { flagged: false }).id;
+      await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids, id, add: [optionId(s, 'context', 'Phone')] }));
+      await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids, id, toggle: optionId(s, 'context', 'Laptop') }));
+      return inTx(t.ctx, (tx) => setPropertyValue(tx, t.ctx, s, { ids, id, value: null }));
+    }],
+    ['[AGENT-16] tags cleared', async (t, ids) => {
+      await inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids, add: ['work', 'home'] }));
+      return inTx(t.ctx, async (tx) => updateTasks(tx, t.ctx, await t.schema(), { ids, patch: { tags: null } }));
+    }],
   ];
   for (const [name, op] of cases) {
     it(`${name}: 3 tasks or 200, the same queries (D92: 39,395 queries for Complete on every task selected)`, async () => {
       expect(await queriesFor(200, op)).toBe(await queriesFor(3, op)); // within one IN_CHUNK (500)
     });
   }
+
+  it('[DATA-09] B-98: a Clear, a tags clear and a tag added sign only the tasks they change, never one left as it was', async () => {
+    const t = createTestCore();
+    await addMockProperties(t);
+    const s = await t.schema();
+    const context = propertyByKey(s, 'context', { flagged: false }).id;
+    const [held, bare] = [await t.task({ title: 'held', props: { context: [optionId(s, 'context', 'Phone')] }, tags: ['work'] }), await t.task({ title: 'bare' })];
+    const signer = async (id: string) => (await storedRows(t, 'task', { id }))[0]?.updated_by;
+    await writtenElsewhere(t, [held, bare].map((id) => ({ table: 'task' as const, id, values: {} }))); // last signed by another device
+    await inTx(t.ctx, (tx) => setPropertyValue(tx, t.ctx, s, { ids: [held, bare], id: context, value: null }));
+    expect([await signer(held), await signer(bare)], 'step 1').toEqual([t.ctx.device, OTHER_DEVICE]);
+    await writtenElsewhere(t, 'task', held, {});
+    await inTx(t.ctx, (tx) => updateTasks(tx, t.ctx, s, { ids: [held, bare], patch: { tags: null } }));
+    expect([await signer(held), await signer(bare)], 'step 2').toEqual([t.ctx.device, OTHER_DEVICE]);
+    await writtenElsewhere(t, 'task', held, {});
+    await inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids: [held], add: ['home'] }));
+    await inTx(t.ctx, (tx) => addTagTx(tx, t.ctx, bare, 'home'));
+    await writtenElsewhere(t, 'task', bare, {});
+    await inTx(t.ctx, (tx) => addTagTx(tx, t.ctx, bare, 'home')); // it has it already
+    expect([await signer(held), await signer(bare)], 'step 3').toEqual([t.ctx.device, OTHER_DEVICE]);
+  });
 
   it('[TREE-11] [DATA-07] Complete all writes one completed_at for the whole step, and reopening clears it', async () => {
     const t = createTestCore();

@@ -1,10 +1,10 @@
 // Measures the two budgeted paths on the large dataset ([UI-36], [UI-37]).
 import { parseFilter } from '../../packages/filter/src/index';
 import { displayOutline, loadDisplayRows } from '../../packages/core/src/display';
-import { descendantsOfAll, loadSchema, queryOutline, queryTasks } from '../../packages/core/src/query';
+import { descendantsOfAll, loadSchema, propertyByKey, queryOutline, queryTasks } from '../../packages/core/src/query';
 import { exportData } from '../../packages/core/src/export';
 import { importData } from '../../packages/core/src/operations/import';
-import { deleteTasks } from '../../packages/core/src/operations/tasks';
+import { deleteTasks, setPropertyValue } from '../../packages/core/src/operations/tasks';
 import { listTrash } from '../../packages/core/src/tasks';
 import { inTx } from '../../packages/core/src/tx';
 import { seedNewAccount, getView } from '../../packages/core/src/views';
@@ -23,6 +23,8 @@ export interface PerfResult {
   /** Worst (over keystrokes) median ms to re-query while typing: parse + compile + outline query. */
   filterRequery: number;
   todayCount: number;
+  /** ms for one step over every task: a multi-select's Clear (B-98), timed once, as the step writes. */
+  selectionClear: number;
 }
 
 
@@ -64,8 +66,15 @@ export async function measure({ tasks = 10_000, runs = 15 } = {}): Promise<PerfR
       }),
     );
   }
+  // B-98: a step over every task selected, a multi-select's Clear: a read per task, or a scan of the step's writes per
+  // task, made it grow with the square of the selection (58 s at 10,000 in the browser)
+  const context = propertyByKey(schema, 'context', { flagged: false }).id;
+  const all = (await storage.query<{ id: string }>({ sql: 'SELECT id FROM task WHERE isDeleted IS NOT 1 AND purged_at IS NULL', params: [] })).map((r) => r.id);
+  const cleared = performance.now();
+  await inTx(ctx, (tx) => setPropertyValue(tx, ctx, schema, { ids: all, id: context, value: null }));
+  const selectionClear = performance.now() - cleared;
   storage.close();
-  return { tasks, deepest, openView, loadSchema: loadSchemaMs, filterRequery: Math.max(...perKeystroke), todayCount };
+  return { tasks, deepest, openView, loadSchema: loadSchemaMs, filterRequery: Math.max(...perKeystroke), todayCount, selectionClear };
 }
 
 /** What `measureOnEvolu` times, each a first read (Evolu answers a repeated query from what it loaded). */

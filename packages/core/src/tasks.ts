@@ -10,7 +10,7 @@ import { inChunks, readAheadTx } from './chunks';
 import { allProperties, descendantIds, openBelowCte, propertyByKey, storedTitle, textOrNull, type PropertyDef, type Schema } from './query';
 import { flagColumn, rebasedFlags, settledOver, writtenFlags, type SettledFlags } from './move-flags';
 import { depthProblem, walkDown } from './tree';
-import { optionRowsOf, writeOptionRows } from './task-options';
+import { optionRowsOf, readPropertyRowsTx, writeOptionRows, type PropertyRows } from './task-options';
 import type { Tx } from './tx';
 import { statusOf } from './status';
 import { groupBy } from './group-by';
@@ -203,17 +203,27 @@ export async function updateTasksTx(tx: Tx, ctx: CoreContext, ids: readonly stri
   for (const row of rows) await tx.update('task', String(row.id), values);
 }
 
+/**
+ * [DATA-09] Signs the task when the step's writes since `before` (`tx.writes`) changed a row: a task whose tags or values
+ * a write left as they were isn't signed (B-98: a Clear on every task selected signed the 8,000 that held no value).
+ */
+async function signIfChanged(tx: Tx, taskId: string, before: number): Promise<void> {
+  if (tx.writes > before) await tx.touch('task', taskId);
+}
+
 export async function addTagTx(tx: Tx, ctx: CoreContext, taskId: string, tag: string, o = { touch: true }): Promise<void> {
   const t = normalizeTagOrThrow(tag);
   const problem = tagProblem(t); // [DATA-38] one word
   if (problem) throw new CoreError(`A tag can’t contain ${problem}.`);
+  const before = tx.writes;
   await tx.upsert('task_tag', taskTagId(ctx, taskId, t), { task_id: taskId, tag: t, ...revived('task_tag') });
-  if (o.touch) await tx.touch('task', taskId);
+  if (o.touch) await signIfChanged(tx, taskId, before);
 }
 
 export async function removeTagTx(tx: Tx, ctx: CoreContext, taskId: string, tag: string): Promise<void> {
+  const before = tx.writes;
   await removeTagRowTx(tx, ctx, taskId, normalizeTagOrThrow(tag));
-  await tx.touch('task', taskId);
+  await signIfChanged(tx, taskId, before);
 }
 
 /** [DATA-24] A task's row for `tag` (already normalised), deleted: the one way a tag row goes (R-84). The caller signs the task. */
@@ -239,13 +249,14 @@ export async function tagsOfAll(ctx: CoreContext, ids: readonly string[]): Promi
   return groupBy(rows, (r) => r.task_id, (r) => r.tag);
 }
 
-/** A task's tag rows taken from `from` (what it holds, as read) to `to`: only the rows that differ are written, and the task signed. */
+/** A task's tag rows taken from `from` (what it holds, as read) to `to`: only the rows that differ are written, and the task signed when one is. */
 export async function writeTagsTx(tx: Tx, ctx: CoreContext, w: { taskId: string; from: readonly string[]; to: readonly string[] }): Promise<void> {
   const next = new Set(w.to.map(normalizeTagOrThrow));
   const current = new Set(w.from);
+  const before = tx.writes;
   for (const t of next) if (!current.has(t)) await addTagTx(tx, ctx, w.taskId, t, { touch: false });
   for (const t of current) if (!next.has(t)) await removeTagRowTx(tx, ctx, w.taskId, t);
-  await tx.touch('task', w.taskId);
+  await signIfChanged(tx, w.taskId, before);
 }
 
 /**
@@ -276,23 +287,28 @@ export async function setPropertyTx(
 }
 
 /** [DATA-20]–[DATA-22] [DATA-40] A task's own value of the property, checked against its type; by the property itself (ADR 125 decision 5). */
-export async function setPropertyValueTx(tx: Tx, ctx: CoreContext, w: { property: PropertyDef; taskId: string; value: unknown; touch?: boolean }): Promise<void> {
+export async function setPropertyValueTx(
+  tx: Tx, ctx: CoreContext, w: { property: PropertyDef; taskId: string; value: unknown; touch?: boolean; read?: PropertyRows | undefined },
+): Promise<void> {
   const { property: p, taskId, value } = w;
   const encoded = encodePropertyValue(p, value);
   const rows = optionRowsOf(p.type, value); // [DATA-40] a multi-select as one row per chosen option (ADR 087)
-  if (rows) await writeOptionRows(tx, ctx, { taskId, propertyId: p.id, options: rows });
+  const before = tx.writes;
+  if (rows) await writeOptionRows(tx, ctx, { taskId, propertyId: p.id, options: rows, read: w.read }); // `read`: a step over many tasks (B-98)
   else await tx.upsert('task_prop', taskPropId(ctx, taskId, p.id), { task_id: taskId, property_id: p.id, value: encoded, ...revived('task_prop') });
-  if (w.touch !== false) await tx.touch('task', taskId);
+  if (w.touch !== false) await signIfChanged(tx, taskId, before);
 }
 
 /**
- * B-96: `setPropertyValueTx` on every live task of `ids`, the tasks' rows and a plain value's rows read together (a
- * multi-select's own rows are still read per task: B-98); a task gone is refused before anything is written.
+ * B-96: `setPropertyValueTx` on every live task of `ids`, the tasks' rows and the value's rows read together (B-98: a
+ * multi-select's own rows too, as `readPropertyRowsTx` reads them); a task gone is refused before anything is written.
  */
 export async function setPropertyValuesTx(tx: Tx, ctx: CoreContext, w: { property: PropertyDef; ids: readonly string[]; value: unknown }): Promise<void> {
   const rows = await liveRowsAheadTx(tx, ctx, w.ids);
-  if (!optionRowsOf(w.property.type, w.value)) await readAheadTx(tx, ctx, 'task_prop', rows.map((r) => taskPropId(ctx, String(r.id), w.property.id)));
-  for (const row of rows) await setPropertyValueTx(tx, ctx, { property: w.property, taskId: String(row.id), value: w.value });
+  const options = optionRowsOf(w.property.type, w.value);
+  const read = options ? await readPropertyRowsTx(tx, ctx, w.property.id, rows.map((r) => ({ taskId: String(r.id), options }))) : undefined;
+  if (!options) await readAheadTx(tx, ctx, 'task_prop', rows.map((r) => taskPropId(ctx, String(r.id), w.property.id)));
+  for (const row of rows) await setPropertyValueTx(tx, ctx, { property: w.property, taskId: String(row.id), value: w.value, read });
 }
 
 /**

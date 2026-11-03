@@ -7,7 +7,7 @@ import { FLAG_FIELDS, isDateField, isFlagField, PATCHED_FIELDS, type Change, typ
 import type { Changed } from '../changed';
 import { CoreError, type CoreContext } from '../context';
 import { descendantsOfAll, findPropertyByKey, getTask, propertyById, propertyByKey, queryTasks, type PropertyDef, type Schema } from '../query';
-import { optionLists } from '../task-options';
+import { optionLists, readPropertyRowsTx } from '../task-options';
 import { taskTagId } from '../ids';
 import { changedOwnValues, inheritedLists, ownValues } from '../own-values';
 import { previewRowEdit, type RowEdit } from '../row-edit';
@@ -212,6 +212,16 @@ async function changeLists(lists: readonly (readonly [string, string[]])[], chan
 const normalizedTags = (change: ListChange): ListChange =>
   change.toggle !== undefined ? { toggle: normalizeTagOrThrow(change.toggle) } : { add: change.add?.map(normalizeTagOrThrow), remove: change.remove?.map(normalizeTagOrThrow) };
 
+/**
+ * [AGENT-16] Every tag of the tasks removed (`tags: null`, ADR 129): the rows each holds here, as stored (review F2 of
+ * effcfc5), read per `IN_CHUNK` with the rows it deletes (B-98), not per task. The tasks' own rows are read ahead already.
+ */
+async function clearTags(tx: Tx, ctx: CoreContext, ids: readonly string[]): Promise<void> {
+  const held = await tagsOfAll(ctx, ids);
+  await readAheadTx(tx, ctx, 'task_tag', ids.flatMap((id) => (held.get(id) ?? []).map((tag) => taskTagId(ctx, id, tag))));
+  for (const id of ids) await writeTagsTx(tx, ctx, { taskId: id, from: held.get(id) ?? [], to: [] });
+}
+
 /** Changes the tags of the tasks ([CMD-25], [CMD-34], R6 of ADR 077). Tags are rows, one per tag ([DATA-24]). */
 export async function changeTags(tx: Tx, ctx: CoreContext, input: { ids: readonly string[] } & ListChange): Promise<void> {
   const { ids, ...raw } = input;
@@ -250,7 +260,12 @@ export async function changeOption(tx: Tx, ctx: CoreContext, schema: Schema, inp
   await liveTasks(ctx, ids); // R-321: refused, not skipped, before anything is written
   // [DATA-12] A pick keeps only the options the property still has: an unknown one is replaced (ADR 087).
   const lists = await shownLists(ctx, schema, p, ids);
-  await changeLists(lists, change as ListChange, (taskId, value) => setPropertyValueTx(tx, ctx, { property: p, taskId, value }));
+  // B-98: the tasks' rows and the property's, read per `IN_CHUNK` and handed to each task's write, not read per task;
+  // the rows the change can make are its added or toggled option's
+  const made = [...(change.add ?? []), ...(change.toggle !== undefined ? [change.toggle] : [])];
+  await readAheadTx(tx, ctx, 'task', ids);
+  const read = await readPropertyRowsTx(tx, ctx, p.id, lists.map(([taskId]) => ({ taskId, options: made })));
+  await changeLists(lists, change as ListChange, (taskId, value) => setPropertyValueTx(tx, ctx, { property: p, taskId, value, read }));
 }
 
 /**
@@ -308,7 +323,7 @@ export async function updateTasks(tx: Tx, ctx: CoreContext, schema: Schema, inpu
   // [AGENT-16] Lists by delta, through the operations the app's commands call (ADR 129).
   // Each list's whole delta at once: a remove applied after its add, as a second write, read the list without the add and undid it (R-126).
   for (const [p, d] of u.options) await changeOption(tx, ctx, schema, { ids, id: p.id, add: d.add, remove: d.remove });
-  if (u.tags === null) for (const id of ids) await setTagsTx(tx, ctx, id, []); // the rows the task has here, as stored (ADR 129; review F2 of effcfc5)
+  if (u.tags === null) await clearTags(tx, ctx, ids);
   else if (u.tags) await changeTags(tx, ctx, { ids, add: u.tags.add, remove: u.tags.remove });
 }
 

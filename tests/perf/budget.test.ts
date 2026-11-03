@@ -38,8 +38,8 @@ describe('performance budget (10,000 tasks, depth 8)', () => {
 
 describe('growth with the list (ADR 186)', () => {
   // A ratio of two times on one machine, so it holds on any: a path that scans the list once per task grows ~100 times.
-  it('[UI-36] [UI-37] from 1,000 tasks to 10,000, opening a view, re-querying a filter and loading the schema each grow at most 25 times', () => {
-    for (const path of ['openView', 'filterRequery', 'loadSchema'] as const) expect(result[path] / small[path], path).toBeLessThan(GROWTH);
+  it('[UI-36] [UI-37] [PROP-20] from 1,000 tasks to 10,000, opening a view, re-querying a filter, loading the schema and a Clear on every task each grow at most 25 times', () => {
+    for (const path of ['openView', 'filterRequery', 'loadSchema', 'selectionClear'] as const) expect(result[path] / small[path], path).toBeLessThan(GROWTH);
   });
   // B-85: on Evolu's tables, where the Trash's walk, comparing each child with its parent's row joined by id, grew 13
   // times from 1,000 tasks to 4,000 (under 2 since); 8 is twice linear, and a first read each, as Evolu keeps what it

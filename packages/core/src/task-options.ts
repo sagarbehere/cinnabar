@@ -9,7 +9,7 @@ import { taskOptionId, taskPropId } from './ids';
 import { deleted, isLiveRow, notDeleted, revived } from './lifecycle';
 import type { Tx } from './tx';
 import { groupBy } from './group-by';
-import { readAheadTx } from './chunks';
+import { inChunks, readAheadTx, rowsWithIds } from './chunks';
 
 /** One property of one task; `read`, the property's rows read once for a step that writes many tasks' (B-88). */
 interface Slot {
@@ -29,15 +29,17 @@ export interface PropertyRows {
 }
 
 /**
- * B-88: a property's `task_option` and `task_prop` rows, read in two queries for a step that writes many tasks' values
- * (a type change), and read ahead in it: the rows it may write, each task's `task_prop` row and a row per option it is
- * given (`slots`), then need no query of their own. Not one per task: a property set on 5,000 tasks was some 15,000 queries.
+ * B-88: the slots' tasks' `task_option` and `task_prop` rows for a property, read in two queries per `IN_CHUNK` for a step
+ * that writes many tasks' values (a type change; B-98: a selection's Clear, add or toggle), and read ahead in it: the rows
+ * it may write, each task's `task_prop` row and a row per option it is given (`slots`), then need no query of their own.
+ * Not one per task: a property set on 5,000 tasks was some 15,000 queries, a Clear on 10,000 selected 22,017 (58 s).
  */
 export async function readPropertyRowsTx(
   tx: Tx, ctx: CoreContext, propertyId: PropId, slots: readonly { taskId: string; options: readonly string[] }[],
 ): Promise<PropertyRows> {
-  const optionRows = await ctx.storage.query<Row>({ sql: 'SELECT * FROM task_option WHERE property_id = ?', params: [propertyId] });
-  const propRows = await ctx.storage.query<Row>({ sql: 'SELECT * FROM task_prop WHERE property_id = ?', params: [propertyId] });
+  const tasks = [...new Set(slots.map((s) => s.taskId))];
+  const optionRows = await inChunks(tasks, (chunk, marks) => ctx.storage.query<Row>({ sql: `SELECT * FROM task_option WHERE property_id = ? AND task_id IN (${marks})`, params: [propertyId, ...chunk] }));
+  const propRows = await rowsWithIds(ctx, 'task_prop', tasks.map((t) => taskPropId(ctx, t, propertyId)));
   const props = new Map(propRows.map((r) => [String(r.id), r]));
   tx.readAhead('task_option', [...optionRows.map((r) => String(r.id)), ...slots.flatMap((s) => s.options.map((o) => taskOptionId(ctx, s.taskId, propertyId, o)))], optionRows);
   tx.readAhead('task_prop', [...props.keys(), ...slots.map((s) => taskPropId(ctx, s.taskId, propertyId))], propRows);
@@ -53,13 +55,12 @@ async function liveOptions(tx: Tx, ctx: CoreContext, s: Slot): Promise<Set<strin
   const stored: readonly Row[] = s.read
     ? (s.read.options.get(s.taskId) ?? [])
     : await ctx.storage.query<Row>({ sql: 'SELECT id, option_id, isDeleted FROM task_option WHERE task_id = ? AND property_id = ?', params: [s.taskId, s.propertyId] });
-  const written = tx.written('task_option');
   const live = new Set<string>();
-  for (const r of stored) if (isLiveRow('task_option', { ...r, ...written.get(String(r.id))?.values })) live.add(String(r.option_id));
-  // Rows this step made for the slot: with the rows read once, only those planned (not every row written, for every task)
+  for (const r of stored) if (isLiveRow('task_option', { ...r, ...tx.writtenRow('task_option', String(r.id))?.values })) live.add(String(r.option_id));
+  // Rows this step made for the slot: with the rows read once, only those planned, row by row (not every row written, for every task: B-98)
   const made = s.read
-    ? (s.read.planned.get(s.taskId) ?? []).flatMap((o) => { const w = written.get(taskOptionId(ctx, s.taskId, s.propertyId, o)); return w ? [w] : []; })
-    : [...written.values()].filter((w) => w.values.task_id === s.taskId && w.values.property_id === s.propertyId);
+    ? (s.read.planned.get(s.taskId) ?? []).flatMap((o) => { const w = tx.writtenRow('task_option', taskOptionId(ctx, s.taskId, s.propertyId, o)); return w ? [w] : []; })
+    : [...tx.written('task_option').values()].filter((w) => w.values.task_id === s.taskId && w.values.property_id === s.propertyId);
   for (const { values, created } of made) if (created && isLiveRow('task_option', values)) live.add(String(values.option_id));
   return live;
 }
@@ -97,7 +98,7 @@ async function writeRows(tx: Tx, ctx: CoreContext, s: Slot & { options: readonly
 async function clearPropValue(tx: Tx, ctx: CoreContext, s: Slot): Promise<void> {
   const id = taskPropId(ctx, s.taskId, s.propertyId);
   const [stored] = s.read ? [s.read.props.get(id) as { value: string | null } | undefined] : await ctx.storage.query<{ value: string | null }>({ sql: 'SELECT value FROM task_prop WHERE id = ?', params: [id] });
-  const written = tx.written('task_prop').get(id)?.values;
+  const written = tx.writtenRow('task_prop', id)?.values;
   const value = written && 'value' in written ? written.value : stored?.value;
   if (value != null) await tx.update('task_prop', id, { value: null });
 }
