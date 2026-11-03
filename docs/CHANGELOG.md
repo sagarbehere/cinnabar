@@ -163,6 +163,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- *Move to…* a task, or dragging thousands of selected tasks onto one, takes seconds: 2,000 tasks took 38 s, now about 1; 10,000 about 11 s. The same for *Move to…* a task's own view.
 - *Move to…* a view such as Someday, or a drop on one, with thousands of tasks selected takes seconds: on 10,000 it took nearly nine minutes, now about 13 seconds.
 - Clearing a multi-select property (such as Context) on thousands of selected tasks at once takes seconds, not a minute (58 s on 10,000, now about 5), and adding or toggling one of its options on them is quicker too. Such a change, or adding a tag a task already has, no longer marks the tasks it left as they were as changed by this device.
 - On an iPad or iPhone, a long-press on a task opens its menu again after a tap: once something had been tapped (a task's circle, a row), Safari's own pointer movement cancelled every later long-press.

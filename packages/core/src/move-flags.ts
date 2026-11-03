@@ -85,3 +85,11 @@ export async function rebasedFlags(ctx: CoreContext, id: string, parentId: strin
   for (const p of props) propValues.push([p, parentId === null ? await inheritedValue(ctx, id, storedPropValue(p, 't')) : null]);
   return { task, props: propValues };
 }
+
+/** `rebasedFlags` of each of `ids` (B-103): under a parent every one takes the branch's values, the same, read once; at the top level each its own. */
+export async function rebasedFlagsOf(ctx: CoreContext, ids: readonly string[], parentId: string | null): Promise<Map<string, Awaited<ReturnType<typeof rebasedFlags>>>> {
+  const out = new Map<string, Awaited<ReturnType<typeof rebasedFlags>>>();
+  const under = parentId !== null && ids[0] !== undefined ? await rebasedFlags(ctx, ids[0], parentId) : null;
+  for (const id of ids) out.set(id, under ?? (await rebasedFlags(ctx, id, parentId)));
+  return out;
+}

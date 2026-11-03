@@ -5,11 +5,11 @@ import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { taskPropId, taskTagId } from './ids';
 import { deleted, isLiveRow, notDeleted, revived, taskIs, trashed } from './lifecycle';
-import { appendKey, lastReadableKey, taskPositionKey, type Position } from './ordering';
+import { appendKey, blockPositionKeys, lastReadableKey, taskPositionKey, type Position } from './ordering';
 import { inChunks, readAheadTx } from './chunks';
-import { allProperties, descendantIds, openBelowCte, propertyByKey, storedTitle, textOrNull, type PropertyDef, type Schema } from './query';
-import { flagColumn, rebasedFlags, settledOver, writtenFlags, type SettledFlags } from './move-flags';
-import { depthProblem, walkDown } from './tree';
+import { allProperties, descendantIds, descendantsOfAll, openBelowCte, propertyByKey, storedTitle, textOrNull, type PropertyDef, type Schema } from './query';
+import { flagColumn, rebasedFlagsOf, settledOver, writtenFlags, type SettledFlags } from './move-flags';
+import { blockDepthProblem, depthProblem, walkDown } from './tree';
 import { optionRowsOf, readPropertyRowsTx, writeOptionRows, type PropertyRows } from './task-options';
 import type { Tx } from './tx';
 import { statusOf } from './status';
@@ -321,23 +321,41 @@ export async function setPropertyValuesTx(tx: Tx, ctx: CoreContext, w: { propert
  * once with the move (ADR 157); it returns them (null: no new parent, nothing rebased).
  */
 export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, to: { parent: string | null; position?: Position; flags?: SettledFlags }): Promise<SettledFlags | null> {
+  return (await moveTasksTx(tx, ctx, [id], to)).get(id) ?? null;
+}
+
+/**
+ * `moveTaskTx` for `ids` moved together, in their order, under one parent at `to.position` (a block, ADR 081): each checked,
+ * rebased and keyed as `moveTaskTx` does one, but read once for the block (B-103: one at a time, about 10 queries a task,
+ * Move to… a task on 2,000 took 38 s). Each task's flags written, by id (null: no new parent).
+ */
+export async function moveTasksTx(
+  tx: Tx, ctx: CoreContext, ids: readonly string[], to: { parent: string | null; position?: Position | undefined; flags?: SettledFlags | undefined },
+): Promise<Map<string, SettledFlags | null>> {
   const { parent: parentId, position = 'last' } = to;
-  const current = await liveTask(ctx, id);
+  const rows = new Map((await liveRowsAheadTx(tx, ctx, parentId === null ? ids : [...ids, parentId])).map((r) => [String(r.id), r]));
+  const from = (id: string) => (rows.get(id)?.parent_id as string | null | undefined) ?? null;
   if (parentId !== null) {
-    await liveTask(ctx, parentId);
-    if (parentId === id || (await descendantIds(ctx, id)).includes(parentId)) {
+    if (ids.includes(parentId) || (await descendantsOfAll(ctx, ids)).includes(parentId)) {
       throw new CoreError('A task can’t be moved into its own subtree.');
     }
-    const tooDeep = await depthProblem(ctx, parentId, { id, from: current.parent_id });
+    const tooDeep = await blockDepthProblem(ctx, parentId, ids.map((id) => ({ id, from: from(id) })));
     if (tooDeep) throw new CoreError(tooDeep);
   }
-  const moved = current.parent_id !== parentId;
-  const flags = moved ? settledOver(await rebasedFlags(ctx, id, parentId), to.flags) : null;
-  await tx.update('task', id, { parent_id: parentId, order_key: await taskPositionKey(tx, ctx, { parent: parentId, position, id }), ...flags?.task });
-  for (const [propertyId, value] of flags?.props ?? []) {
-    await tx.upsert('task_prop', taskPropId(ctx, id, propertyId), { task_id: id, property_id: propertyId, value, ...revived('task_prop') });
+  const keys = await blockPositionKeys(tx, ctx, { parent: parentId, position, ids });
+  const rebased = await rebasedFlagsOf(ctx, ids.filter((id) => from(id) !== parentId), parentId);
+  const settled = new Map([...rebased].map(([id, flags]) => [id, settledOver(flags, to.flags)]));
+  await readAheadTx(tx, ctx, 'task_prop', [...settled].flatMap(([id, flags]) => flags.props.map(([p]) => taskPropId(ctx, id, p))));
+  const out = new Map<string, SettledFlags | null>();
+  for (const [i, id] of ids.entries()) {
+    const flags = settled.get(id) ?? null;
+    await tx.update('task', id, { parent_id: parentId, order_key: keys[i] as string, ...flags?.task });
+    for (const [propertyId, value] of flags?.props ?? []) {
+      await tx.upsert('task_prop', taskPropId(ctx, id, propertyId), { task_id: id, property_id: propertyId, value, ...revived('task_prop') });
+    }
+    out.set(id, flags && writtenFlags(flags));
   }
-  return flags && writtenFlags(flags);
+  return out;
 }
 
 /** [TREE-11] What happens to the open subtasks of the tasks being completed. */

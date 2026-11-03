@@ -14,7 +14,7 @@ import { previewRowEdit, type RowEdit } from '../row-edit';
 import { knownOptions } from '../values';
 import {
   createTaskTx, deleteBranchTx, liveTask, liveTaskStates, liveTasks, moveTaskTx, normalizeTagOrThrow, completionQuestion, planListDrop, setStatusesTx,
-  setPropertyValueTx, setPropertyValuesTx, setTagsTx, tagsOfAll, updateTasksTx, writeTagsTx, type CompletionChoice, type DropPlacement, type NewTask, type SubtaskChoice, type TaskPatch,
+  moveTasksTx, setPropertyValueTx, setPropertyValuesTx, setTagsTx, tagsOfAll, updateTasksTx, writeTagsTx, type CompletionChoice, type DropPlacement, type NewTask, type SubtaskChoice, type TaskPatch,
 } from '../tasks';
 export type { CompletionChoice, SubtaskChoice } from '../tasks';
 import { movingBlock, siblingsOf, type Position } from '../ordering';
@@ -105,11 +105,8 @@ export async function reopenTasks(tx: Tx, ctx: CoreContext, input: { ids: readon
 export async function moveTasks(
   tx: Tx, ctx: CoreContext, input: { ids: readonly string[]; parent: string | null; position?: Position | undefined; drawn?: readonly DrawnRow[] | undefined },
 ): Promise<void> {
-  let at: Position = input.position ?? 'last';
-  for (const id of await movingBlock(ctx, input.ids, input.drawn)) {
-    await moveTaskTx(tx, ctx, id, { parent: input.parent, position: at });
-    at = { after: id }; // the block keeps its order (ADR 081)
-  }
+  // the block keeps its order (ADR 081), checked and keyed together (B-103)
+  await moveTasksTx(tx, ctx, await movingBlock(ctx, input.ids, input.drawn), { parent: input.parent, position: input.position });
 }
 
 /**

@@ -11,6 +11,7 @@
 import type { CoreContext } from './context';
 import { groupBy } from './group-by';
 import { taskIs } from './lifecycle';
+import { inChunks } from './chunks';
 
 /** The longest parent chain a walk follows; a deeper one is cut off, like a cycle ([TREE-08]), and a move, a new subtask or an import refuses to make one ([TREE-01]). */
 export const MAX_DEPTH = 256;
@@ -104,25 +105,35 @@ async function tasksAbove(ctx: CoreContext, id: string): Promise<number | null> 
  * move up, is never refused, and a parent in a loop sync made is the repair's ([TREE-09]).
  */
 export async function depthProblem(ctx: CoreContext, parentId: string, moving: { id: string; from: string | null } | null): Promise<string | null> {
-  if (moving && moving.from === parentId) return null;
+  if (moving) return blockDepthProblem(ctx, parentId, [moving]);
+  const above = await tasksAbove(ctx, parentId);
+  return above !== null && MAX_DEPTH - above - 1 < 0 ? TOO_DEEP : null;
+}
+
+/**
+ * `depthProblem` for tasks moved under `parentId` together (B-103): the parent's depth read once, each old parent's once,
+ * and the branches that would go deeper walked together, one query per `IN_CHUNK`, not three queries a task.
+ */
+export async function blockDepthProblem(ctx: CoreContext, parentId: string, moving: readonly { id: string; from: string | null }[]): Promise<string | null> {
+  const rest = moving.filter((m) => m.from !== parentId);
+  if (!rest.length) return null;
   const above = await tasksAbove(ctx, parentId);
   if (above === null) return null;
-  if (moving) {
-    const now = moving.from === null ? -1 : await tasksAbove(ctx, moving.from);
-    if (now === null || above <= now) return null; // no deeper than it is
-  }
-  const room = MAX_DEPTH - above - 1; // how far below the moved task the branch may reach
+  const nowOf = new Map<string | null, number | null>([[null, -1]]);
+  for (const m of rest) if (!nowOf.has(m.from)) nowOf.set(m.from, await tasksAbove(ctx, m.from as string));
+  const deeper = rest.filter((m) => { const now = nowOf.get(m.from) ?? null; return now !== null && above > now; }).map((m) => m.id); // the others go no deeper than they are
+  if (!deeper.length) return null;
+  const room = MAX_DEPTH - above - 1; // how far below a moved task its branch may reach
   if (room < 0) return TOO_DEEP;
-  if (moving === null) return null;
-  const [down] = await ctx.storage.query<{ h: number }>({
+  const heights = await inChunks(deeper, (chunk, marks) => ctx.storage.query<{ h: number | null }>({
     sql: `WITH RECURSIVE down(id, depth, path) AS (
-            SELECT ?, 0, '/' || ? || '/'
+            SELECT id, 0, '/' || id || '/' FROM task WHERE id IN (${marks})
             UNION ALL SELECT c.id, d.depth + 1, d.path || c.id || '/' FROM down d JOIN task c ON c.parent_id = d.id
               WHERE ${taskIs('live', 'c')} AND instr(d.path, '/' || c.id || '/') = 0 AND d.depth <= ?)
           SELECT MAX(depth) AS h FROM down`,
-    params: [moving.id, moving.id, room],
-  });
-  return (down?.h ?? 0) > room ? TOO_DEEP : null;
+    params: [...chunk, room],
+  }));
+  return heights.some((r) => (r.h ?? 0) > room) ? TOO_DEEP : null;
 }
 
 /**

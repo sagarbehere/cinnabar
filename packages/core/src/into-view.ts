@@ -1,7 +1,7 @@
 // A task into a view ([DROP-01]–[DROP-07], [DROP-10], [DROP-11], [CMD-10]): whether a view can take one, and
 // the writers that make it match: a drop or "Move to…", and a task created there. Both write what `afterRules`
 // makes of the rules, after the move a rule makes (ADR 158).
-import { DATE_FIELDS, FLAG_FIELDS, compileFilter, type Change, type Filter, type PropId, type TaskRow } from '@cinnabar/filter';
+import { DATE_FIELDS, FLAG_FIELDS, compileFilter, normalizeTag, type Change, type Filter, type PropId, type TaskRow } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from './context';
 import { blankTaskRow, newTaskPlan, planViewRules } from './drop-rules';
 import { inheritedFieldNames } from './inherited-fields';
@@ -10,7 +10,7 @@ import { decodeTaskRow, findPropertyByKey, getTask, propertyByKey, tasksViewFor,
 import { optionRowsOf, readPropertyRowsTx, type PropertyRows } from './task-options';
 import { afterRules, parentAfter } from './rule-changes';
 import {
-  addTagTx, completeTaskTx, createTaskTx, moveTaskTx, completionQuestion, removeTagTx, reopenTaskTx, NO_SUCH_TASK, setPropertyTx, setStatusesTx, updateTasksTx,
+  addTagTx, completeTaskTx, createTaskTx, moveTaskTx, moveTasksTx, completionQuestion, removeTagTx, reopenTaskTx, NO_SUCH_TASK, setPropertyTx, setStatusesTx, updateTasksTx,
   type CompletionChoice, type NewTask, type SubtaskChoice, type TaskPatch,
 } from './tasks';
 import type { SettledFlags } from './move-flags';
@@ -61,21 +61,52 @@ export async function applyChangesTx(tx: Tx, ctx: CoreContext, schema: Schema, i
  * a step over many tasks reads them together (B-99: two `tasks_v` reads a task made Move to… on 10,000 tasks take 527 s).
  */
 async function applyChangesToRowTx(
-  tx: Tx, ctx: CoreContext, schema: Schema,
-  input: { row: DecodedTask; changes: readonly Change[]; passed: Readonly<Record<string, unknown>>; reads?: ReadonlyMap<PropId, PropertyRows> },
+  tx: Tx, ctx: CoreContext, schema: Schema, input: { row: DecodedTask; changes: readonly Change[]; passed: Readonly<Record<string, unknown>> },
 ): Promise<void> {
+  const planned = planChanges(schema, input);
+  const written = planned.next.parent === undefined ? null : await moveTaskTx(tx, ctx, planned.row.id, { parent: planned.next.parent, flags: planned.decided }); // appended last ([INV-11])
+  await finishChangesTx(tx, ctx, schema, { planned, written });
+}
+
+/** What the rules make of one task (`afterRules`), and the yes/no values they decide, for the move to write. */
+function planChanges(schema: Schema, input: { row: DecodedTask; changes: readonly Change[]; passed: Readonly<Record<string, unknown>> }) {
   const { row, changes, passed } = input;
-  const taskId = row.id;
-  const parentId = row.parent_id;
-  const next = afterRules({ own: ownValues(row, schema), parentId, shown: row }, changes, schema, passed);
+  const next = afterRules({ own: ownValues(row, schema), parentId: row.parent_id, shown: row }, changes, schema, passed);
   // The rules decide the yes/no values they name; the move decides the rest when it writes, and says what it wrote,
   // so the values written after it are the difference from what is there by then ([TREE-15], ADR 157, ADR 158).
   const flags = ruledFlags(schema, changes);
-  const written = next.parent === undefined ? null : await moveTaskTx(tx, ctx, taskId, { parent: next.parent, flags: flags.decided(next.own) }); // appended last ([INV-11])
+  return { row, next, flags, decided: flags.decided(next.own) };
+}
+
+/** A planned task's writes after its move (`written`, what the move wrote; null when it didn't move): its own values, then its status. */
+async function finishChangesTx(
+  tx: Tx, ctx: CoreContext, schema: Schema,
+  w: { planned: ReturnType<typeof planChanges>; written: SettledFlags | null; reads?: ReadonlyMap<PropId, PropertyRows> | undefined },
+): Promise<void> {
+  const { planned: { row, next, flags }, written, reads } = w;
   const was = flags.after(ownValues(row, schema), written);
   const { status, ...rest } = next.fields;
-  await writeOwn(tx, ctx, schema, { taskId, was, now: flags.keep(next.own, was), fields: rest, reads: input.reads });
+  await writeOwn(tx, ctx, schema, { taskId: row.id, was, now: flags.keep(next.own, was), fields: rest, reads });
   await writeStatus(tx, ctx, row, status);
+}
+
+/**
+ * B-103: the moves a step's rules make, the tasks going under one parent with the same decided values moved together, in
+ * the step's order, each appended after the one before as a task's own move appends it last ([INV-11]): one `moveTasksTx`
+ * a block, not a move a task. What each move wrote, by task.
+ */
+async function moveInBlocksTx(tx: Tx, ctx: CoreContext, planned: readonly ReturnType<typeof planChanges>[]): Promise<Map<string, SettledFlags | null>> {
+  const blocks = new Map<string, { parent: string | null; flags: SettledFlags; ids: string[] }>();
+  for (const p of planned) {
+    if (p.next.parent === undefined) continue;
+    const key = JSON.stringify([p.next.parent, p.decided.task, [...p.decided.props]]);
+    const block = blocks.get(key) ?? { parent: p.next.parent, flags: p.decided, ids: [] };
+    block.ids.push(p.row.id);
+    blocks.set(key, block);
+  }
+  const written = new Map<string, SettledFlags | null>();
+  for (const b of blocks.values()) for (const [id, w] of await moveTasksTx(tx, ctx, b.ids, { parent: b.parent, flags: b.flags })) written.set(id, w);
+  return written;
 }
 
 /**
@@ -177,16 +208,14 @@ export async function applyViewToTasksTx(
   const passed = await passedDownAll(ctx, schema, writes.map((w) => parentAfter(w.changes, w.row.parent_id)));
   await readAheadTx(tx, ctx, 'task', writes.map((w) => w.taskId)); // and their rows, which each task's write reads (`liveRowsAheadTx`)
   const reads = await readOwnRowsAheadTx(tx, ctx, schema, writes);
-  const results: ViewApplyResult[] = [];
-  for (const { taskId, row, plan } of plans) {
-    if (!plan.ok) results.push({ taskId, outcome: 'failed', changes: [], message: plan.reason });
-    else if (plan.alreadyMatches) results.push({ taskId, outcome: 'already', changes: [], message: `Already in ${view.name}` });
-    else {
-      const changes = changesOf(taskId, plan.changes);
-      await applyChangesToRowTx(tx, ctx, schema, { row, changes, passed: passed.get(parentAfter(changes, row.parent_id)) ?? {}, reads });
-      results.push({ taskId, outcome: 'changed', changes });
-    }
-  }
+  const planned = writes.map((w) => planChanges(schema, { row: w.row, changes: w.changes, passed: passed.get(parentAfter(w.changes, w.row.parent_id)) ?? {} }));
+  const moved = await moveInBlocksTx(tx, ctx, planned); // B-103
+  for (const p of planned) await finishChangesTx(tx, ctx, schema, { planned: p, written: moved.get(p.row.id) ?? null, reads });
+  const results: ViewApplyResult[] = plans.map(({ taskId, plan }) => {
+    if (!plan.ok) return { taskId, outcome: 'failed', changes: [], message: plan.reason };
+    if (plan.alreadyMatches) return { taskId, outcome: 'already', changes: [], message: `Already in ${view.name}` };
+    return { taskId, outcome: 'changed', changes: changesOf(taskId, plan.changes) };
+  });
   // [TREE-11] With "all", the open subtasks the question named, each once: a task's own walk would reach a dropped
   // subtask of a dropped task a second time (R-317; ADR 157 refuses that write).
   if (input.subtasks === 'all') await setStatusesTx(tx, ctx, choice?.openSubtasks ?? [], 'done'); // B-85: read together
@@ -202,7 +231,7 @@ async function readOwnRowsAheadTx(
   tx: Tx, ctx: CoreContext, schema: Schema, writes: readonly { taskId: string; row: DecodedTask; changes: readonly Change[] }[],
 ): Promise<Map<PropId, PropertyRows>> {
   const named = (w: (typeof writes)[number], field: string) => w.changes.flatMap((c) => (c.field === field && 'value' in c && typeof c.value === 'string' ? [c.value] : []));
-  await readAheadTx(tx, ctx, 'task_tag', writes.flatMap((w) => [...new Set([...w.row.tags, ...named(w, 'tags')])].map((tag) => taskTagId(ctx, w.taskId, tag))));
+  await readAheadTx(tx, ctx, 'task_tag', writes.flatMap((w) => [...new Set([...w.row.tags, ...named(w, 'tags')])].map((tag) => taskTagId(ctx, w.taskId, normalizeTag(tag))))); // as `addTagTx` stores it (review note N1 of 3f2214f)
   const properties = [...new Set(writes.flatMap((w) => w.changes.map((c) => c.field)))].flatMap((f) => findPropertyByKey(schema, f, { flagged: false }) ?? []);
   const reads: Map<PropId, PropertyRows> = new Map();
   for (const p of properties) {

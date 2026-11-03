@@ -115,13 +115,23 @@ export interface TaskPlace {
  * key first gives the later twins new keys, in order, so the task lands between them (Q26).
  */
 export async function taskPositionKey(tx: Tx, ctx: CoreContext, place: TaskPlace): Promise<string> {
-  const sibs = (await siblingsOf(tx, ctx, place.parent)).filter((s) => s.id !== place.id);
+  const [key] = await blockPositionKeys(tx, ctx, { parent: place.parent, position: place.position, ids: [place.id] });
+  return key as string;
+}
+
+/**
+ * B-103: keys for `ids`, in their order, placed together at `position` among `parent`'s children, the siblings read once
+ * (the block's own left out): `taskPositionKey` for each after the one before, without a read of the siblings a task.
+ */
+export async function blockPositionKeys(tx: Tx, ctx: CoreContext, place: { parent: string | null; position: Position; ids: readonly string[] }): Promise<string[]> {
+  const moving = new Set(place.ids);
+  const sibs = (await siblingsOf(tx, ctx, place.parent)).filter((s) => !moving.has(s.id));
   const at = insertionIndex(sibs, place.position);
   // Q44: a neighbour whose key doesn't read counts as missing: the key is made between the readable ones around it.
-  const prev = lastReadableKey(sibs.slice(0, at).map((s) => s.order_key));
+  let prev = lastReadableKey(sibs.slice(0, at).map((s) => s.order_key));
   const next = readableKey(sibs.slice(at).find((s) => readableKey(s.order_key) !== null)?.order_key);
-  if (prev !== null && prev === next) return keyBetween(prev, await rekeyTwins(tx, ctx, sibs, at), place.id);
-  return keyBetween(prev, next, place.id);
+  const upper = prev !== null && prev === next ? await rekeyTwins(tx, ctx, sibs, at) : next;
+  return place.ids.map((id) => (prev = keyBetween(prev, upper, id)));
 }
 
 /**

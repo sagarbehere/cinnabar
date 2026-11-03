@@ -159,6 +159,7 @@ const EXEMPT: Readonly<Record<string, string>> = {
   relayProblem: 'the relay is kept on one device (LocalState): its readers are in `LOCAL_STATE`, asked below, and `readSync` has its own property test in relay.test.ts',
   labelProblem: 'the device label is kept on one device (LocalState): its reader is in `LOCAL_STATE`, asked below; a synced `updated_by` is only shown, as text',
   depthProblem: 'a chain deeper than MAX_DEPTH that sync stores is read as [TREE-08] says: tree.test.ts holds the schema’s ancestors equal to tasks_v’s past it',
+  blockDepthProblem: 'depthProblem for a block moved together (B-103), the same check: depthProblem’s reason',
   importProblem: 'a check of a file being imported, not of a stored value',
   importProblems: 'a check of a file being imported: it asks the checks above of each row',
   dropRuleProblems: 'the view editor’s check of rules against sample tasks; nothing it checks is stored',

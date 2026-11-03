@@ -524,6 +524,19 @@ describe('B-85: completing, reopening and tagging a selection read it together, 
       await inTx(t.ctx, async (tx) => void (viewId = await createView(tx, t.ctx, s, { pinned: true, name: 'Errands', filter: r.filter })));
       return runOp(t, moveToView, { ids, viewId });
     }],
+    // B-103: tasks moved under one parent, each checked, rebased and keyed alone: about 10 queries a task (38 s for 2,000)
+    ['[TREE-01] [CMD-07] Move to… a task', async (t, ids) => {
+      const into = await t.task({ title: 'Project' });
+      return inTx(t.ctx, (tx) => moveTasks(tx, t.ctx, { ids, parent: into }));
+    }],
+    ['[DROP-01] [VIEW-17] Move to… a task pinned as a view (each task moved under it)', async (t, ids) => {
+      await seedNewAccount(t.ctx);
+      const into = await t.task({ title: 'Project' });
+      const schema = await t.schema();
+      let viewId = '';
+      await inTx(t.ctx, async (tx) => { viewId = await pinTaskAsView(tx, t.ctx, schema, { taskId: into, groupId: null }); });
+      return runOp(t, moveToView, { ids, viewId });
+    }],
     ['[AGENT-16] tags cleared', async (t, ids) => {
       await inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids, add: ['work', 'home'] }));
       return inTx(t.ctx, async (tx) => updateTasks(tx, t.ctx, await t.schema(), { ids, patch: { tags: null } }));
