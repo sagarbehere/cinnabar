@@ -2,35 +2,34 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-03, the seventy-seventh session (its end)._
+_Last updated: 2026-11-03, the seventy-eighth session (its end)._
 
 ## Where we are
 
 | Phase (ADR 136) | State |
 |---|---|
 | 0–4 | Done; Phase 4's exit recorded 2026-10-22 (`docs/status.json` = `{"phase": 5}`). |
-| **5 — the iPhone** | **Started 2026-10-22.** Building done; the reviews' findings done but R-324 (Phase 6) and B-97's last step; the owner's week of daily use is the exit (`docs/phases.md`). |
+| **5 — the iPhone** | **Started 2026-10-22.** Building done; the reviews' findings done but R-324 (Phase 6); the owner's week of daily use is the exit (`docs/phases.md`). |
 | 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D102); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the seventy-seventh session** (`git log`): **B-96** (86–147 s to about 9 s, Evolu's own write; the owner: leave it, "Working…" now turns a ring); R-348–R-356; **B-97**'s first steps (the phone's snapshots were the desktop's; drawn as the phone, eight iPhone layout bugs fixed); **B-92**; R-335 (450 ms, under the bar). Full run passed at f6bf586.
+**Done in the seventy-eighth session** (`git log`): **B-97** (every px length a token; D102: a story's frame outside the rule); **B-102** (a bulk write's time is Evolu's worker in the browser, half of it its per-change time row: D92; questions for Evolu drafted); **B-98** (Clear on 10,000: 58 s to 5.4 s; a task unchanged isn't signed), **B-99** (Move to… a view: 527 s to 13 s), **B-103** (Move to… a task: 38 s to 1.3 s at 2,000), each with 3-vs-200 query tests; **B-100** (Evolu 8.26.0, ADR 189: Evolu replaces a dead connection; the app checks only when shown, the owner's choice; a relay Evolu refuses isn't taken). Full run passed at d6bbadb (B-100 and its review fixes, pushed).
 
 ## Next
 
-1. **B-97**'s last step: the 76 px lengths (`docs/backlog.md`), a component at a time, snapshots unchanged or named; then `arch:ratchet`.
-2. **B-102** (the owner, 2026-11-03): where a bulk write's ~9 s goes: profile Evolu's worker, one column against two, a bulk path; ask Evolu with the numbers if it stays ~1 ms a row.
-3. B-98 and B-99 (measure first: a multi-select's *Clear*, *Move to…* a view, on thousands selected); the small backlog items when their code is touched.
-4. **Last, just before the owner's week (the owner, 2026-11-02): B-100**, Evolu 8.26.0 for the app and the relay, ADR 185's check removed; the owner deploys and tests a Mac's sleep, then starts the week.
-5. **Phase 6's start:** R-324 (Q118), Q113's words to core, B-19.
-- **Keep the Mac awake:** `caffeinate -dims` in the background at a session's start (the Mac sleeps after 1 minute; it stopped this session once). The owner was offered a `SessionStart` hook or an alias.
+1. **The scoped review** (due: 9+ product commits since 9a517a9) with `npm run perf:sweep` alone first (`docs/reviews/prompt.md`, ADR 170); then its findings.
+2. **B-104** (Indent, Outdent, a drop on the top level, one task at a time): measure first.
+3. **Phase 6's start:** R-324 (Q118), Q113's words to core, B-19.
+- **Keep the Mac awake:** `caffeinate -dims` in the background at a session's start.
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
 
 ## Waiting on the owner
 
-- **Deployed by the owner (2026-11-01):** the relay and the web app on Evolu 8.24.1.
-- **Then the owner's week** (Phase 5's exit): on the iPhone, erase the example tasks and join the real account; the Mac app rebuilt on 8.24.1. The README's idle check (two devices idle 10 minutes, then an edit on each) once all run 8.24.1.
+- **Deploy Evolu 8.26.0** (pushed, full run passed at d6bbadb): the relay on the VPS and the web app, either order (the same protocol, 1); rebuild the Mac app. Then the **sleep test** (ADR 189): the Mac asleep a few minutes, on the same Wi-Fi and once changing networks; the dot leaves *Synced* and syncs again within about 30 s (Evolu's console at debug level logs `transportReplaced` and its rule). If not, ADR 185's check comes back.
+- **Then post to Evolu** (`docs/reviews/2026-11-03-evolu-768-and-heartbeat.md`): the heartbeat-time issue first, then the #768 comment with the sleep results; and, with the owner's yes, the bulk-write question (`docs/reviews/2026-11-03-b102-evolu-question.md`).
+- **Then the owner's week** (Phase 5's exit): on the iPhone, erase the example tasks and join the real account. The README's idle check (two devices idle 10 minutes, then an edit on each).
 - **The storage-pressure check's (2)** (`docs/phases.md`): on the iPhone with sync on, one edit online and one in airplane mode, the app deleted and added again, *Join*: all back but the airplane-mode edit. (1) and (3) are done.
 - **The iPhone:** F1 and the slider (I3) confirmed (2026-11-01); left: the iPad (Safari): K1 and W2 confirmed (2026-11-01), W1 to confirm again (1100px, 72nd session), W3 and the finger sizes; D96's choices on the iPad held in the hand (does a double tap open a task? is a swipe missed? *Select*, the bar in the list's column and *Done* in the header; does the + alone raise the keyboard?) and with a trackpad attached (does the app take it as a mouse, as `arrangement.ts` says, or keep the finger's meanings, as [UI-96] says?); *Export* opening the share sheet on the real account ([UI-91], phases.md); ADR 187 (the + on the iPad, the made task shown on the iPhone) and ADR 188 (⇧← ⇧→, the "⋯"); auto-protect ([UI-40]) (`docs/reviews/2026-10-31-iphone-check.md`).
 
