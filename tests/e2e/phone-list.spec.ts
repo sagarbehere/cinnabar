@@ -5,6 +5,7 @@ import { screenTitle as title, sidebar, toast, viewEditor } from './support/land
 import { smallTargets } from './support/phone';
 import { queueIdle } from './support/queue';
 import { row, taskPane } from './support/rows';
+import { framesPass } from './support/timing';
 
 // [UI-24] D79: a view's screen on the phone: "⋯" holds the header's quick filter and view options, Undo and Redo, and the
 // view's commands (the items are the store's, `menus.test.ts`: this proves the wiring); each row's chevron and checkbox
@@ -129,20 +130,18 @@ test('@phone [UI-76] [UI-24] a view’s bar shows the sync status beside “⋯�
   await expect(page.getByText('Sync is off', { exact: true })).toBeVisible();
 });
 
-/** Ten frames pass: the list shown again has measured, drawn and moved, if it was going to. */
-const framesPass = (page: Page) => page.evaluate(() => new Promise<void>((done) => {
-  let left = 10;
-  const frame = () => (--left ? requestAnimationFrame(frame) : done());
-  requestAnimationFrame(frame);
-}));
-
-test('@phone [UI-87] B-116: a view’s list shown again, by forward or by its link, is where it was scrolled', async ({ app: page }) => {
+test('@phone [UI-87] B-116: a view’s list shown again, by forward, by its link or by Back from a task’s screen, is where it was scrolled', async ({ app: page }) => {
   const scroller = page.locator('.scroller').filter({ has: page.getByRole('tree') });
   /** The scroll, and the first row in view with how far its top is above the list's. */
   const place = () => scroller.evaluate((el) => {
     const top = el.getBoundingClientRect().top;
     const first = [...el.querySelectorAll<HTMLElement>('[role=treeitem]')].find((r) => r.getBoundingClientRect().bottom > top + 1);
     return { scrolled: Math.round(el.scrollTop), first: first?.id, at: Math.round((first?.getBoundingClientRect().top ?? 0) - top) };
+  });
+  /** A row wholly in view: a tap on it scrolls nothing. */
+  const inView = () => scroller.evaluate((el) => {
+    const top = el.getBoundingClientRect().top;
+    return [...el.querySelectorAll<HTMLElement>('[role=treeitem]')].find((r) => r.getBoundingClientRect().top >= top)!.id;
   });
   await scroller.evaluate((el) => (el.scrollTop = 200)); // mid-list, rows of wrapped titles and chips above
   await expect.poll(async () => (await place()).scrolled).toBe(200);
@@ -156,6 +155,12 @@ test('@phone [UI-87] B-116: a view’s list shown again, by forward or by its li
   await page.goBack();
   await sidebar(page).getByRole('button', { name: /^Today/ }).tap(); // the view open, by its link
   await expect(page.getByRole('tree')).toBeVisible();
+  await framesPass(page);
+  expect(await place()).toEqual(left);
+  await page.locator(`#${await inView()}`).locator('.title').tap(); // its task's screen
+  await expect(taskPane(page)).toBeVisible();
+  await page.goBack();
+  await expect(taskPane(page)).toBeHidden();
   await framesPass(page);
   expect(await place()).toEqual(left);
 });

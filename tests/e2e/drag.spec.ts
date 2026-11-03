@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { mod } from './support/keys';
+import { framesPass } from './support/timing';
 import { row } from './support/rows';
 import { dropHint, screenTitle, sidebar } from './support/landmarks';
 
@@ -50,11 +51,7 @@ test.describe('drag and drop', () => {
     await expect.poll(scrolled).toBeGreaterThan(40); // frames scrolled it, with no move of the mouse
     await page.mouse.move(start.x + 20, list.y + list.height / 2, { steps: 2 });
     const held = await scrolled();
-    await page.evaluate(() => new Promise<void>((done) => { // ten frames pass: none scrolls now
-      let left = 10;
-      const frame = () => (--left ? requestAnimationFrame(frame) : done());
-      requestAnimationFrame(frame);
-    }));
+    await framesPass(page); // none scrolls now
     expect(await scrolled()).toBe(held);
     await page.keyboard.press('Escape');
     await page.mouse.up();
