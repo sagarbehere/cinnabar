@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-03, the seventy-ninth session._
+_Last updated: 2026-11-03, the eightieth session._
 
 ## Where we are
 
@@ -14,21 +14,20 @@ _Last updated: 2026-11-03, the seventy-ninth session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D104); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the seventy-ninth session** (`git log`; the owner's iPhone notes, agreed in conversation): **B-107** (a press outside a menu only closes it; `layer-dismiss.ts`); **B-108** (forward on the views screen; D67 amended); **B-109** (titles in text through `quotedTitle`, cut at 30 characters); **B-110** (the sync status in the phone's view bar, `SyncStatus.vue`); **B-111** (a new task's title wraps, up to four lines); **B-105** (`npm run deploy:relay`, [SYNC-25]); **B-112** (ADR 190: a notes chip, on by default); **B-113** (found building it: typed notes lost on the phone's Back; a draft now saves as its field goes). Full run passed at c159b30.
+**Done in the seventy-ninth session:** B-105, B-107–B-113 (`git log`). **The eightieth:** **B-114** (ADR 191: a finger holds a row to lift it, moves to drag, lets go for its menu; the list scrolls at its edges for the mouse too; `row-press.ts`, `long-press.ts`'s `holdToLift`, `edge-scroll.ts`). Full run passed at 689f1fb.
 
 ## Next
 
-1. **B-114** (ADR 191: a finger's drag, wanted before the week of use; auto-scroll new for the mouse too). Spec first ([UI-18], [UI-19], [UI-26], [UI-50], [UI-85]); then the iPhone check.
-2. **The scoped review** (due: 20+ product commits since 9a517a9) with `npm run perf:sweep` alone first (`docs/reviews/prompt.md`, ADR 170); then its findings.
-3. **B-104** (Indent, Outdent, a drop on the top level, one task at a time): measure first.
-4. **Phase 6's start:** R-324 (Q118), Q113's words to core, B-19.
+1. **The scoped review** (due: 20+ product commits since 9a517a9) with `npm run perf:sweep` alone first (`docs/reviews/prompt.md`, ADR 170); then its findings.
+2. **B-104** (Indent, Outdent, a drop on the top level, one task at a time): measure first.
+3. **Phase 6's start:** R-324 (Q118), Q113's words to core, B-19.
 - `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week.
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
 
 ## Waiting on the owner
 
-- **Try on the iPhone** (deploy the web app first): B-107's tap outside a menu (Playwright's WebKit couldn't reproduce the iPhone's tap reaching the row; the test sends it as the iPhone did), B-108's forward swipe, B-110's dot, B-111's wrapping sheet, B-112's notes chip, B-113 (notes typed, then a swipe back: kept). And the relay's next update with `npm run deploy:relay` (B-105, untried on the server).
+- **Try on the iPhone** (deploy the web app first): **B-114, a finger's drag** (Playwright only approximates iOS touch): a row held half a second lifts (a shadow), with no menu yet; moved, it drags, up and down and across to nest, and the list doesn't scroll under the finger meanwhile; held near the top or bottom edge, the list scrolls; let go without moving, the menu opens then; a quick swipe and a plain scroll as before; in *Select* mode a held row let go is ticked, no menu; a long drag in a long list (the row scrolled far from where it started) keeps following the finger. Also B-107's tap outside a menu (Playwright's WebKit couldn't reproduce the iPhone's tap reaching the row; the test sends it as the iPhone did), B-108's forward swipe, B-110's dot, B-111's wrapping sheet, B-112's notes chip, B-113 (notes typed, then a swipe back: kept). And the relay's next update with `npm run deploy:relay` (B-105, untried on the server).
 - **Done by the owner (2026-11-03):** Evolu 8.26.0 deployed (relay, web app, Mac app), the sleep tests passed (`docs/reviews/2026-11-03-evolu-768-and-heartbeat.md`), posted to Evolu: #774 (the heartbeat's time) and a comment on #768. The bulk-write question (`docs/reviews/2026-11-03-b102-evolu-question.md`) waits for the owner's yes.
 - **Then the owner's week** (Phase 5's exit): on the iPhone, erase the example tasks and join the real account. The README's idle check (two devices idle 10 minutes, then an edit on each).
 - **The storage-pressure check's (2)** (`docs/phases.md`): on the iPhone with sync on, one edit online and one in airplane mode, the app deleted and added again, *Join*: all back but the airplane-mode edit. (1) and (3) are done.
