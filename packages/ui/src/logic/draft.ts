@@ -71,7 +71,9 @@ export function useDraft<K>(o: DraftOptions<K>): Draft {
     typing.value = null;
     open.delete(save);
   };
-  if (getCurrentScope()) onScopeDispose(() => void open.delete(save)); // its component went: nothing of it is typed in any more
+  // [UI-53] B-113: its component went while typed in (Back closed its screen, with no blur first): what was typed is saved, as
+  // leaving the field saves it, and nothing of it is typed in any more
+  if (getCurrentScope()) onScopeDispose(() => (typing.value ? end() : undefined));
 
   return {
     text,

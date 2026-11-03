@@ -112,8 +112,24 @@ describe('a field’s draft (R-79)', () => {
   });
 });
 
+describe('a field that goes while typed in (B-113)', () => {
+  it('[UI-53] saves what was typed as it goes; nothing when nothing changed: not typed in, or put back with Esc', () => {
+    const saved: string[] = [];
+    const scope = effectScope();
+    const [typed, reset, idle] = scope.run(() => ['typed', 'reset', 'idle'].map((name) => useDraft({ source: () => 'Alpha', save: (text) => void saved.push(`${name}: ${text}`) })))!;
+    typed!.start();
+    typed!.text.value = 'Alpha, then Beta';
+    reset!.start();
+    reset!.text.value = 'not wanted';
+    reset!.reset(); // Esc
+    idle!.text.value = 'shown, never typed in';
+    scope.stop(); // the screen closed by Back, no blur first
+    expect(saved).toEqual(['typed: Alpha, then Beta']);
+  });
+});
+
 describe('the drafts being typed in (ADR 175)', () => {
-  it('[UI-90] the page hidden saves each draft being typed in, as a blur would, and typing goes on: what is typed after it saves too; one ended, or whose component went, is left alone', () => {
+  it('[UI-90] [UI-53] the page hidden saves each draft being typed in, as a blur would, and typing goes on: what is typed after it saves too; one ended is left alone, and one whose component went saved as it went (B-113)', () => {
     const saved: string[] = [];
     const scope = effectScope();
     const [notes, title, gone] = scope.run(() => ['notes', 'title', 'gone'].map((name) => useDraft({ source: () => '', save: (text) => void saved.push(`${name}: ${text}`) })))!;
@@ -122,16 +138,16 @@ describe('the drafts being typed in (ADR 175)', () => {
     for (const d of [notes!, title!, gone!, unmounted]) d.start();
     notes!.text.value = 'Call before noon';
     title!.text.value = 'Plan trip';
-    unmounted.text.value = 'never saved';
+    unmounted.text.value = 'saved as it went';
     title!.end(); // left its field first
-    other.stop(); // its component unmounted
+    other.stop(); // its component unmounted while typed in: saved then (B-113), and no longer open
     saveOpenDrafts();
-    expect(saved).toEqual(['title: Plan trip', 'notes: Call before noon']); // `gone` typed nothing new
+    expect(saved).toEqual(['title: Plan trip', 'unmounted: saved as it went', 'notes: Call before noon']); // `gone` typed nothing new
     notes!.text.value = 'Call before noon, then email'; // typed after the app came back: still typing
     notes!.end();
     expect(saved.at(-1)).toBe('notes: Call before noon, then email');
     saveOpenDrafts(); // nothing is being typed in now
-    expect(saved).toHaveLength(3);
+    expect(saved).toHaveLength(4);
     scope.stop();
   });
 });
