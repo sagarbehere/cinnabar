@@ -133,7 +133,7 @@ function grow() {
 }
 /**
  * The field's width changed (a phone turned, a pane opened, a layout that came late): its text wraps anew. Only the width
- * is followed, so the height `grow` sets doesn't call it again; and once the fonts have loaded, which may wrap differently
+ * is followed, so the height `grow` sets doesn't call it again; and whenever fonts finish loading, which may wrap differently
  * (review F2 of 733c9e6).
  */
 let width = -1;
@@ -148,9 +148,12 @@ onMounted(() => {
   grow();
   if (!wraps || !input.value) return;
   widthWatch.observe(input.value);
-  void document.fonts.ready.then(grow);
+  document.fonts.addEventListener('loadingdone', grow);
 });
-onBeforeUnmount(() => widthWatch.disconnect());
+onBeforeUnmount(() => {
+  widthWatch.disconnect();
+  document.fonts.removeEventListener('loadingdone', grow);
+});
 watch(() => props.modelValue, () => (measure(), grow()), { flush: 'post' }); // after the text is drawn
 
 const summary = computed(() => {
