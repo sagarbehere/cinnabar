@@ -393,6 +393,7 @@ const { startDrag, cancelDrag } = useListDrag(() => store.value, () => list.valu
         :properties="store.pane.value.bulk.properties"
         :all-done="store.pane.value.bulk.allDone"
         :ids="store.pane.value.bulk.ids"
+        :live="store.pane.value.bulk.live"
         :flags="store.pane.value.bulk.flags"
         :phone="store.state.phone"
       />

@@ -3,7 +3,7 @@ import { effectScope, nextTick, ref } from 'vue';
 import { saveOpenDrafts, useDraft } from './draft';
 
 /** A field over a store of texts by key, showing `key`'s; `saved` records each save. */
-function field(o: { save?: boolean; sameText?: (a: string, b: string) => boolean } = {}) {
+function field(o: { save?: boolean; sameText?: (a: string, b: string) => boolean; live?: (k: string) => boolean } = {}) {
   const stored = ref<Record<string, string>>({ a: 'Alpha', b: 'Beta' });
   const key = ref('a');
   const saved: [string, string][] = [];
@@ -12,6 +12,7 @@ function field(o: { save?: boolean; sameText?: (a: string, b: string) => boolean
     key: () => key.value,
     ...(o.save === false ? {} : { save: (text: string, k: string) => void saved.push([k, text]) }),
     ...(o.sameText ? { sameText: o.sameText } : {}),
+    ...(o.live ? { live: o.live } : {}),
   });
   return { stored, key, saved, draft };
 }
@@ -109,6 +110,25 @@ describe('a field’s draft (R-79)', () => {
     ids.value = ['c'];
     await nextTick();
     expect(saved).toEqual([['a', 'b']]);
+  });
+});
+
+describe('text typed for what is gone (OQ-21, R-358)', () => {
+  it('[UI-53] typed for a task another device deleted: dropped at the blur, at a new key, and when its component goes; what is still there saves', async () => {
+    const gone = new Set<string>();
+    const scope = effectScope();
+    const f = scope.run(() => field({ live: (k) => !gone.has(k) }))!;
+    f.draft.start();
+    f.draft.text.value = 'Typed for a';
+    gone.add('a');
+    f.draft.end(); // a blur
+    f.draft.start();
+    f.draft.text.value = 'Again';
+    f.key.value = 'b'; // the pane moves on
+    await nextTick();
+    f.draft.text.value = 'Typed for b';
+    scope.stop(); // its component goes while typed in (B-113)
+    expect(f.saved).toEqual([['b', 'Typed for b']]);
   });
 });
 

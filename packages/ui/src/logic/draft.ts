@@ -20,6 +20,11 @@ export interface DraftOptions<K> {
   sameKey?: (a: K, b: K) => boolean;
   /** While typed in, the text takes a new source that says the same (default: never; a name, by its trimmed text). */
   sameText?: (typed: string, stored: string) => boolean;
+  /**
+   * [UI-53] OQ-21, R-358: whether what the text was typed for is still there (default: always). When it isn't (a task
+   * another device deleted), what was typed is dropped, never saved: one rule for every field of a pane.
+   */
+  live?: (key: K) => boolean;
 }
 
 export interface Draft {
@@ -51,7 +56,7 @@ export function useDraft<K>(o: DraftOptions<K>): Draft {
 
   function save() {
     const t = typing.value;
-    if (!t || !o.save || text.value === t.was) return;
+    if (!t || !o.save || text.value === t.was || o.live?.(t.key) === false) return;
     if (o.save(text.value, t.key) !== false) t.was = text.value;
   }
 

@@ -29,6 +29,8 @@ const props = defineProps<{
   subject: readonly string[];
   /** [UI-51] Several tasks with different values: say "Mixed" instead of "Add …". */
   mixed?: boolean | undefined;
+  /** [UI-53] OQ-21, R-358: whether a task is still live: a value typed for tasks one of which another device deleted is dropped, not saved. */
+  live: (id: string) => boolean;
 }>();
 const emit = defineEmits<{ set: [value: unknown, subject: readonly string[]] }>();
 
@@ -44,6 +46,7 @@ const draft = useDraft({
   source: () => formatValue(props.field, props.field.value, 'edit') ?? '',
   key: () => props.subject,
   sameKey: (a, b) => a.join(' ') === b.join(' '),
+  live: (subject) => subject.every(props.live),
   save: (typed, subject) => {
     const v = typed.trim() === '' ? null : parseValue(props.field, typed);
     if (v === undefined) {

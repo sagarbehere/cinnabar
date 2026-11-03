@@ -29,6 +29,8 @@ defineProps<{
   count: number;
   /** The tasks shown: a property typed here is set on them (ADR 055). */
   ids: readonly string[];
+  /** [UI-53] OQ-21, R-358: whether a task is still live: a value typed for tasks one of which another device deleted is dropped. */
+  live: (id: string) => boolean;
   dates: readonly BulkDate[];
   tags: BulkTags;
   today: string;
@@ -69,6 +71,7 @@ const { run } = useCommand();
           :field="p.mixed ? { ...p, value: null, display: null } : p"
           :mixed="p.mixed"
           :subject="ids"
+          :live="live"
           @set="(v, typedFor) => run('task.setProperty', { args: { id: p.id, value: v }, tasks: typedFor })"
         />
       </FieldRow>

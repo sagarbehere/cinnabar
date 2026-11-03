@@ -16,9 +16,13 @@ export interface PaneDeps {
   allSelectedDone: ComputedRef<boolean>;
 }
 
+/** [UI-53] OQ-21: whether a task is still live, by the schema read last: a pane saves typed text only then (review F1 of be2359a, R-358). */
+const liveIn = (d: PaneDeps) => (id: string): boolean => d.schema.value !== null && isLiveTask(d.schema.value, id);
+
 /** [UI-51] The pane for several selected tasks: shared values, "Mixed" where they differ, from the selection's summary (R-319). */
 function bulkPane(d: PaneDeps) {
   const { state } = d;
+  const live = liveIn(d);
   return computed(() => {
     const sum = state.summary;
     const s = d.schema.value;
@@ -27,6 +31,7 @@ function bulkPane(d: PaneDeps) {
     return {
       count: state.selection.length,
       ids: [...state.selection],
+      live,
       allDone: d.allSelectedDone.value,
       dates: DATE_FIELDS.map((field) => ({ field, ...sum.dates[field] })),
       // [UI-51] ADR 151: each flag's own setting, shared or Mixed; following the parent names no value (each has its own).
@@ -43,8 +48,7 @@ function bulkPane(d: PaneDeps) {
 /** The detail pane for one task. */
 function detailPane(d: PaneDeps) {
   const { state } = d;
-  /** [UI-53] OQ-21: whether a task is still live, by the schema read last: the pane saves typed text only then (review F1 of be2359a). */
-  const live = (id: string): boolean => d.schema.value !== null && isLiveTask(d.schema.value, id);
+  const live = liveIn(d);
   return computed(() => {
     const t = d.detailTask.value;
     const s = d.schema.value;

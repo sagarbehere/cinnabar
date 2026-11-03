@@ -56,8 +56,8 @@ const { run } = useCommand();
 const fieldDraft = (field: 'title' | 'notes') => useDraft({
   source: () => (field === 'title' ? props.task.title : props.task.notes ?? ''),
   key: () => props.task.id,
+  live: props.live, // [UI-53] OQ-21: its task deleted on another device (the pane went with it): the text is dropped
   save: (text, id) => {
-    if (!props.live(id)) return; // [UI-53] OQ-21: its task deleted on another device (the pane went with it): the text is dropped
     void (field === 'title' ? run('task.rename', { args: { title: text }, tasks: [id] }) : run('task.setNotes', { args: { notes: text }, tasks: [id] })); // ADR 164
   },
 });
@@ -124,7 +124,7 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
     </div>
     <div class="fields">
       <FieldRow v-for="p in properties" :key="p.id" :label="p.name">
-        <PropertyEditor :field="p" :subject="[task.id]" @set="(v, typedFor) => run('task.setProperty', { args: { id: p.id, value: v }, tasks: typedFor })" />
+        <PropertyEditor :field="p" :subject="[task.id]" :live="live" @set="(v, typedFor) => run('task.setProperty', { args: { id: p.id, value: v }, tasks: typedFor })" />
       </FieldRow>
     </div>
 

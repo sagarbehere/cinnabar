@@ -71,7 +71,7 @@ The backlog was read first. B-115 (many-parent Indent and Outdent) and B-102 (th
   - `DetailPane` passes `props.live` to its title and notes drafts and to `PropertyEditor` as a prop, and `BulkPane` passes a check over every id. `PropertyEditor`'s draft drops the save when any task it was typed for has gone, as the row editor does.
   - Widen [UI-53]'s exception to "the detail pane (any field)".
 - **Guard:** a `draft.test.ts` case for `live` false on dispose (nothing saved), and the keys-unseen e2e test extended to a property value typed in the pane when the task is deleted elsewhere: no problem toast.
-- **Status:** open
+- **Status:** fixed (`useDraft`'s `live`: the detail pane's every field and the pane for several)
 
 #### R-359 `framesPass` is called "the one wait on frames", but two e2e tests still wait on frames inline
 - **Severity:** minor (priority 6). This is a half-fixed review F1 of 894031d.

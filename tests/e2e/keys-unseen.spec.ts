@@ -73,3 +73,17 @@ test('[UI-53] notes typed in the pane while another device deletes the task: the
   await expect(toast(page)).not.toContainText('Edit notes'); // no save was made
   await keysWork(page);
 });
+
+// R-358: the same for a property's value typed in the pane: the pane's every field drops it, not the title and notes alone.
+test('[UI-53] a property value typed in the pane while another device deletes the task: the pane goes, the value dropped, no error', async ({ page }) => {
+  await page.goto(APP);
+  await row(page, 'Send invoice').dblclick();
+  const estimate = taskPane(page).getByRole('textbox', { name: 'Estimate' });
+  await estimate.click();
+  await estimate.fill('45m');
+  await syncedChange(page, { title: 'Send invoice', values: { isDeleted: 1, deleted_at: new Date().toISOString() } });
+  await expect(taskPane(page)).toBeHidden();
+  await queueIdle(page);
+  await expect(page.getByText(/doesn’t exist/)).toHaveCount(0);
+  await keysWork(page);
+});
