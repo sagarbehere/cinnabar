@@ -22,6 +22,7 @@ _Last updated: 2026-11-03, the seventy-ninth session._
 2. **The scoped review** (due: 20+ product commits since 9a517a9) with `npm run perf:sweep` alone first (`docs/reviews/prompt.md`, ADR 170); then its findings.
 3. **B-104** (Indent, Outdent, a drop on the top level, one task at a time): measure first.
 4. **Phase 6's start:** R-324 (Q118), Q113's words to core, B-19.
+- **B-114** (a finger's drag to reorder and indent) waits on the owner's week of daily use.
 - `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week.
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
