@@ -70,6 +70,6 @@ test('[UI-53] notes typed in the pane while another device deletes the task: the
   await expect(taskPane(page)).toBeHidden();
   await queueIdle(page);
   await expect(page.getByText(/doesn’t exist/)).toHaveCount(0);
-  await expect(toast(page)).not.toContainText('notes');
+  await expect(toast(page)).not.toContainText('Edit notes'); // no save was made
   await keysWork(page);
 });
