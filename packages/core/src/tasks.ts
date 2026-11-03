@@ -284,10 +284,10 @@ function encodePropertyValue(p: PropertyDef, value: unknown): SqlValue {
 
 /** [DATA-20]–[DATA-22] one row per (task, property), addressed by the property's id; [DATA-40] a multi-select's options as rows. */
 export async function setPropertyTx(
-  tx: Tx, ctx: CoreContext, schema: Schema, taskId: string, key: string, value: unknown, o = { touch: true },
+  tx: Tx, ctx: CoreContext, schema: Schema, taskId: string, key: string, value: unknown, o: { touch?: boolean; read?: PropertyRows | undefined } = {},
 ): Promise<void> {
   const property = propertyByKey(schema, key, { flagged: false }); // a key typed: valid keys only (ADR 125)
-  await setPropertyValueTx(tx, ctx, { property, taskId, value, touch: o.touch });
+  await setPropertyValueTx(tx, ctx, { property, taskId, value, touch: o.touch !== false, read: o.read });
 }
 
 /** [DATA-20]–[DATA-22] [DATA-40] A task's own value of the property, checked against its type; by the property itself (ADR 125 decision 5). */

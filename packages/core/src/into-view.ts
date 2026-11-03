@@ -6,7 +6,8 @@ import { CoreError, type CoreContext } from './context';
 import { blankTaskRow, newTaskPlan, planViewRules } from './drop-rules';
 import { inheritedFieldNames } from './inherited-fields';
 import { changedOwnValues, ownValues, type OwnValues } from './own-values';
-import { decodeTaskRow, findPropertyByKey, getTask, tasksViewFor, withTasksViewOf, type DecodedTask, type Schema } from './query';
+import { decodeTaskRow, findPropertyByKey, getTask, propertyByKey, tasksViewFor, withTasksViewOf, type DecodedTask, type Schema } from './query';
+import { optionRowsOf, readPropertyRowsTx, type PropertyRows } from './task-options';
 import { afterRules, parentAfter } from './rule-changes';
 import {
   addTagTx, completeTaskTx, createTaskTx, moveTaskTx, completionQuestion, removeTagTx, reopenTaskTx, NO_SUCH_TASK, setPropertyTx, setStatusesTx, updateTasksTx,
@@ -17,6 +18,7 @@ import { movingBlock } from './ordering';
 import { MAX_DEPTH } from './tree';
 import type { Tx } from './tx';
 import { inChunks, readAheadTx } from './chunks';
+import { taskPropId, taskTagId } from './ids';
 import { viewBranch } from './view-branch';
 import { viewNeedsRepair, type View } from './views';
 
@@ -46,6 +48,7 @@ export async function matchingIds(ctx: CoreContext, schema: Schema, filter: Filt
  * writes the yes/no values the rules leave, once ([TREE-15], ADR 157, ADR 158); the rest is the difference
  * from what the move left.
  */
+// The one-task form, reading the task and its parent itself: the rules' tests drive one task's changes through it (review F2 of 54ba1b6).
 export async function applyChangesTx(tx: Tx, ctx: CoreContext, schema: Schema, input: { taskId: string; changes: readonly Change[] }): Promise<void> {
   const row = await getTask(ctx, schema, input.taskId);
   if (!row) throw new CoreError(NO_SUCH_TASK);
@@ -54,11 +57,12 @@ export async function applyChangesTx(tx: Tx, ctx: CoreContext, schema: Schema, i
 
 /**
  * `applyChangesTx` on a task its caller has read (`row`, from `tasks_v` as stored), with what its parent after the
- * changes passes down (`passed`, `passedDownAll`'s): a step over many tasks reads them together (B-99: two `tasks_v`
- * reads a task made Move to… on 10,000 tasks take 527 s).
+ * changes passes down (`passed`, `passedDownAll`'s) and a multi-select's rows read for the step (`reads`, by property):
+ * a step over many tasks reads them together (B-99: two `tasks_v` reads a task made Move to… on 10,000 tasks take 527 s).
  */
 async function applyChangesToRowTx(
-  tx: Tx, ctx: CoreContext, schema: Schema, input: { row: DecodedTask; changes: readonly Change[]; passed: Readonly<Record<string, unknown>> },
+  tx: Tx, ctx: CoreContext, schema: Schema,
+  input: { row: DecodedTask; changes: readonly Change[]; passed: Readonly<Record<string, unknown>>; reads?: ReadonlyMap<PropId, PropertyRows> },
 ): Promise<void> {
   const { row, changes, passed } = input;
   const taskId = row.id;
@@ -70,7 +74,7 @@ async function applyChangesToRowTx(
   const written = next.parent === undefined ? null : await moveTaskTx(tx, ctx, taskId, { parent: next.parent, flags: flags.decided(next.own) }); // appended last ([INV-11])
   const was = flags.after(ownValues(row, schema), written);
   const { status, ...rest } = next.fields;
-  await writeOwn(tx, ctx, schema, { taskId, was, now: flags.keep(next.own, was), fields: rest });
+  await writeOwn(tx, ctx, schema, { taskId, was, now: flags.keep(next.own, was), fields: rest, reads: input.reads });
   await writeStatus(tx, ctx, row, status);
 }
 
@@ -78,14 +82,20 @@ async function applyChangesToRowTx(
  * Writes a task's own values where `now` differs from `was`, each through its own writer, and the other fields
  * the rules set ([INV-25], [INV-26]: a cleared value inherits again; one writer of a flag, R-50).
  */
-async function writeOwn(tx: Tx, ctx: CoreContext, schema: Schema, w: { taskId: string; was: OwnValues; now: OwnValues; fields: Record<string, string | null> }): Promise<void> {
+async function writeOwn(
+  tx: Tx, ctx: CoreContext, schema: Schema,
+  w: { taskId: string; was: OwnValues; now: OwnValues; fields: Record<string, string | null>; reads?: ReadonlyMap<PropId, PropertyRows> | undefined },
+): Promise<void> {
   const { taskId } = w;
   const changes = changedOwnValues(w.was, w.now);
   const fields = { ...changes.dates, ...w.fields } as TaskPatch;
   if (changes.flags.length || Object.keys(fields).length) await updateTasksTx(tx, ctx, [taskId], fields, changes.flags);
   for (const t of changes.tags.add) await addTagTx(tx, ctx, taskId, t);
   for (const t of changes.tags.remove) await removeTagTx(tx, ctx, taskId, t);
-  for (const [key, value] of changes.props) await setPropertyTx(tx, ctx, schema, taskId, key, value); // a view's rules name it by key
+  for (const [key, value] of changes.props) {
+    const read = w.reads?.get(propertyByKey(schema, key, { flagged: false }).id);
+    await setPropertyTx(tx, ctx, schema, taskId, key, value, { read }); // a view's rules name it by key
+  }
 }
 
 /**
@@ -166,13 +176,14 @@ export async function applyViewToTasksTx(
   // B-99: the parents' passed-down values read together, as the tasks were above, not two `tasks_v` reads a task
   const passed = await passedDownAll(ctx, schema, writes.map((w) => parentAfter(w.changes, w.row.parent_id)));
   await readAheadTx(tx, ctx, 'task', writes.map((w) => w.taskId)); // and their rows, which each task's write reads (`liveRowsAheadTx`)
+  const reads = await readOwnRowsAheadTx(tx, ctx, schema, writes);
   const results: ViewApplyResult[] = [];
   for (const { taskId, row, plan } of plans) {
     if (!plan.ok) results.push({ taskId, outcome: 'failed', changes: [], message: plan.reason });
     else if (plan.alreadyMatches) results.push({ taskId, outcome: 'already', changes: [], message: `Already in ${view.name}` });
     else {
       const changes = changesOf(taskId, plan.changes);
-      await applyChangesToRowTx(tx, ctx, schema, { row, changes, passed: passed.get(parentAfter(changes, row.parent_id)) ?? {} });
+      await applyChangesToRowTx(tx, ctx, schema, { row, changes, passed: passed.get(parentAfter(changes, row.parent_id)) ?? {}, reads });
       results.push({ taskId, outcome: 'changed', changes });
     }
   }
@@ -180,6 +191,26 @@ export async function applyViewToTasksTx(
   // subtask of a dropped task a second time (R-317; ADR 157 refuses that write).
   if (input.subtasks === 'all') await setStatusesTx(tx, ctx, choice?.openSubtasks ?? [], 'done'); // B-85: read together
   return results;
+}
+
+/**
+ * Review F1 of 54ba1b6: the tag and value rows a step's writes can touch, read per `IN_CHUNK` and handed to it, not one
+ * query per tag or value a task: each task's tags and the ones its rules name (a cleared list removes them all, as Inbox's
+ * rules do), each value a rule names, and a multi-select's own option rows (returned by property, for its writes).
+ */
+async function readOwnRowsAheadTx(
+  tx: Tx, ctx: CoreContext, schema: Schema, writes: readonly { taskId: string; row: DecodedTask; changes: readonly Change[] }[],
+): Promise<Map<PropId, PropertyRows>> {
+  const named = (w: (typeof writes)[number], field: string) => w.changes.flatMap((c) => (c.field === field && 'value' in c && typeof c.value === 'string' ? [c.value] : []));
+  await readAheadTx(tx, ctx, 'task_tag', writes.flatMap((w) => [...new Set([...w.row.tags, ...named(w, 'tags')])].map((tag) => taskTagId(ctx, w.taskId, tag))));
+  const properties = [...new Set(writes.flatMap((w) => w.changes.map((c) => c.field)))].flatMap((f) => findPropertyByKey(schema, f, { flagged: false }) ?? []);
+  const reads: Map<PropId, PropertyRows> = new Map();
+  for (const p of properties) {
+    const slots = writes.map((w) => ({ taskId: w.taskId, options: [...new Set([...(optionRowsOf(p.type, w.row[p.key]) ?? []), ...named(w, p.key)])] }));
+    if (p.type === 'multi_select') reads.set(p.id, await readPropertyRowsTx(tx, ctx, p.id, slots));
+    else await readAheadTx(tx, ctx, 'task_prop', writes.map((w) => taskPropId(ctx, w.taskId, p.id)));
+  }
+  return reads;
 }
 
 /**

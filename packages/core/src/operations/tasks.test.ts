@@ -508,6 +508,22 @@ describe('B-85: completing, reopening and tagging a selection read it together, 
       const subs = (await storedRows(t, 'task')).flatMap((r) => (r.parent_id && ids.includes(String(r.parent_id)) ? [String(r.id)] : []));
       return runOp(t, moveToView, { ids: subs, viewId: builtinViewId(t.ctx, 'someday') });
     }],
+    // Review F1 of 54ba1b6: the tags and values a view's rules write, a query per tag or value a task before
+    ['[DROP-01] Move to… Inbox, the tasks tagged (its rules clear the tags)', async (t, ids) => {
+      await seedNewAccount(t.ctx);
+      await inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids, add: ['work', 'home'] }));
+      return runOp(t, moveToView, { ids, viewId: builtinViewId(t.ctx, 'inbox') });
+    }],
+    ['[DROP-01] Move to… a view of a tag and a multi-select option (its rules add them)', async (t, ids) => {
+      await seedNewAccount(t.ctx);
+      await addMockProperties(t);
+      const s = await t.schema();
+      const r = parseFilter('#errand & context has_any [Laptop]', s.filter);
+      if (!r.ok) throw new Error(r.error.message);
+      let viewId = '';
+      await inTx(t.ctx, async (tx) => void (viewId = await createView(tx, t.ctx, s, { pinned: true, name: 'Errands', filter: r.filter })));
+      return runOp(t, moveToView, { ids, viewId });
+    }],
     ['[AGENT-16] tags cleared', async (t, ids) => {
       await inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids, add: ['work', 'home'] }));
       return inTx(t.ctx, async (tx) => updateTasks(tx, t.ctx, await t.schema(), { ids, patch: { tags: null } }));
