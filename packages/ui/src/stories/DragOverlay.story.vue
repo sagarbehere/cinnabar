@@ -34,7 +34,7 @@ const drop = { targets: { inbox: true, today: true, anytime: true, deadlines: fa
       <ThemePair width="860px" height="200px">
         <DragOverlay
           :ghost="{ title: 'Headless Node client on VPS', chips: chips.sql, count: 2, x: 120, y: 40 }"
-          :hint="[{ text: 'Nest under' }, { text: 'iOS persistence test', strong: true, joined: true }, { text: 'move left or right to change depth' }, { text: 'Esc cancels' }]"
+          :hint="[{ text: 'Nest under' }, { text: '“iOS persistence test”', strong: true, joined: true }, { text: 'move left or right to change depth' }, { text: 'Esc cancels' }]"
         />
       </ThemePair>
     </Variant>
