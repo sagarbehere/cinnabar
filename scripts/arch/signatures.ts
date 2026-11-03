@@ -305,6 +305,12 @@ export const SIGNATURES: Signature[] = [
     id: 'hand-written-pointer-filter', pattern: /(?<!\bpointerId:\s*\w+)\.pointerId\b/, scope: PRODUCT, allowed: ['packages/ui/src/logic/press-kind.ts'],
     owner: 'ownPointer in packages/ui/src/logic/press-kind.ts (R-357)',
   },
+  {
+    // R-357 (review F1 of faad624): a pointer's move, lift or cancel heard with no pointer followed: the drag took WebKit's
+    // mouse events as the finger's. A file that hears them follows its pointer through `ownPointer`.
+    id: 'unfollowed-pointer-listener', pattern: /addEventListener\(\s*'pointer(?:move|up|cancel)'/, context: (lines) => !lines.some((l) => /\bownPointer\(/.test(l)),
+    scope: PRODUCT, allowed: [], owner: 'ownPointer in packages/ui/src/logic/press-kind.ts (R-357)',
+  },
   { id: 'iso-date-regex', pattern: /\\d\{4\}-\\d\{2\}-\\d\{2\}/, scope: PRODUCT, allowed: ['packages/filter/src/dates.ts'], owner: 'isIsoDate in packages/filter/src/dates.ts' },
   {
     id: 'hand-written-ordinal', pattern: /[<>]\s*[\w.$'"\])]+\s*\?\s*(?:-1(?!\d)|1\s*:\s*-1(?!\d))|^\s*\?\s*-1(?!\d)/, scope: PRODUCT, allowed: ['packages/filter/src/text-order.ts'],

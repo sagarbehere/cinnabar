@@ -23,8 +23,6 @@ export function ownPointer() {
     hold: (e: Pointered) => void (id = idOf(e) ?? null),
     /** Whether `e` is the followed pointer's (none is followed: no). */
     owns: (e: Pointered) => id !== null && idOf(e) === id,
-    /** Whether a pointer is followed. */
-    holding: () => id !== null,
     forget: () => void (id = null),
   };
 }

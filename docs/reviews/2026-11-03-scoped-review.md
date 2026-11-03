@@ -54,7 +54,7 @@ The backlog was read first. B-115 (many-parent Indent and Outdent) and B-102 (th
   - Then give the five copies one owner in `press-kind.ts`, for example `ownPointer()`: `{ hold(e), owns(e), forget() }`. Use it in `long-press.ts`, `row-press.ts` (the press and `heldRow`), `press-outside.ts`, `layer-dismiss.ts` and `drag-pointer.ts`.
   - Update `docs/owners.md` row 82 to name it.
 - **Guard:** a `drag-pointer.test.ts` case: a drag started by pointer 1, then pointer 2's move far away and pointer 2's lift. The drag must neither move nor end, and pointer 1's lift must drop it. Also add the shared helper and a signature, of the `tree-walk` kind, refusing `addEventListener('pointer(move|up|cancel)'` in `packages/ui/src/logic` outside files that import it.
-- **Status:** open
+- **Status:** fixed in faad624 (`ownPointer`; the drag follows its own pointer) and its review fixes (signature `unfollowed-pointer-listener`)
 
 #### R-358 B-113's review fix drops a pane's typed text for a deleted task only in the title and notes: a property value typed in the same pane still saves as the pane goes, and fails with "That task doesn't exist."
 - **Severity:** debt. This is a half-fixed review F1 of be2359a: the same class, one field over.

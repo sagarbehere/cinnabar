@@ -32,6 +32,7 @@ const CASES = {
   'lifecycle-read': { file: 'packages/core/src/query.ts', caught: "sql: 'SELECT id FROM task WHERE purged_at IS NULL'", passed: "sql: 'SELECT id, deleted_at FROM task'" },
   'hand-written-plural': { file: 'packages/ui/src/components/SelectionBar.vue', caught: "const s = n === 1 ? '' : 's';", passed: "const label = `${plural(n, 'task', 'tasks')} selected`;" },
   'hand-written-pointer-filter': { file: 'packages/ui/src/logic/press-outside.ts', caught: 'if (e.pointerId !== lifting) return;', passed: 'const down = (e: PointerEvent) => presses.down({ pointerId: e.pointerId, target: e.target as Element | null });' },
+  'unfollowed-pointer-listener': { file: 'packages/ui/src/logic/drag-pointer.ts', caught: "d.win.addEventListener('pointerup', drop);", passed: "d.win.addEventListener('pointerdown', stop, capture);" },
   'tree-walk': { file: 'packages/core/src/query.ts', caught: 'UNION SELECT t.id FROM task t JOIN sub ON t.parent_id = sub.id', passed: "sql: `WITH RECURSIVE ${walkDown('sub', 'SELECT id AS root, id FROM task WHERE id = ?', live)}" },
   'iso-date-regex': { file: 'packages/core/src/tasks.ts', caught: String.raw`return v !== null && !/^\d{4}-\d{2}-\d{2}$/.test(v) ? 'not a date' : null;`, passed: "return v !== null && !isIsoDate(v) ? 'not a date' : null;" },
   'hand-written-ordinal': { file: 'packages/core/src/tags.ts', caught: 'rows.sort((a, b) => (a.id < b.id ? -1 : 1));', passed: 'rows.sort((a, b) => ordinal(a.id, b.id));' },
