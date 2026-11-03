@@ -2,18 +2,19 @@
 // The task list: a virtualized ([UI-29]) ARIA tree ([UI-30]). The tree element keeps focus and
 // points aria-activedescendant at the active row; keys are handled by the command registry.
 import type { BareCommandId } from '@cinnabar/core';
-import { useVirtualizer } from '@tanstack/vue-virtual';
+import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/vue-virtual';
 import { rowHeight } from '../logic/row-height';
 import { chosenByPointer } from '../logic/chosen-by-pointer';
 import { listRevealer } from '../logic/keep-in-view';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
 import { domIdOfKey, taskOfKey, tasksInView, type EntryRow, type ListRow, type RowData } from '../logic/rows';
-import { createClickIntent } from '../logic/click-intent';
-import { useRowPress } from '../logic/row-press';
+import { withKept } from '../logic/row-press';
+import { useRowGestures } from '../logic/row-gestures';
+import { hitAt, scrollSurface } from '../logic/list-surface';
 import { SWIPE_COMMANDS } from '../logic/swipe';
 import { usePressOutside } from '../logic/press-outside';
 import { shareTyped } from '../logic/typed';
-import { LINGER_MS, windowTimers } from '../logic/timing';
+import { LINGER_MS } from '../logic/timing';
 import { useCommand, useKeyGlyphs, useKeyText } from '../logic/key-hints';
 import { bindKeys, enterRunsDefault, everyKey, keepsKeys, useFieldKeys, useKeymap } from '../logic/keymap';
 import type { MenuItem } from '../logic/menu';
@@ -123,6 +124,22 @@ const tree = ref<HTMLElement>();
 const tokenPx = (name: string, el?: HTMLElement) => parseFloat(getComputedStyle(el ?? document.documentElement).getPropertyValue(name));
 /** The virtualizer's first guess at a row's height, before it measures it: the tokens the rows are drawn with. */
 const estimated = { task: tokenPx('--row-h'), heading: tokenPx('--heading-h') };
+// [UI-55] [UI-69] [UI-18] What a press and a click on a row mean: `row-gestures.ts` (the click intent and the press).
+/** [UI-50] Whether the right-click menu is open: a press on the rows then starts no drag. */
+const menuHeld = ref(false);
+const { intent, press } = useRowGestures({
+  waitMs: props.doubleClickMs, selection: () => props.selection, editing: () => props.editingId !== null, menuOpen: () => menuHeld.value,
+  phone: () => !!props.phone, finger: () => !!props.finger, selecting: () => !!props.selecting, select: selectRow,
+  rename: (key) => run('task.rename', { tasks: [key] }), openPane: () => run('detail.open', {}), open: (key) => emit('open', key),
+  dragStart: (id, e) => emit('drag-start', id, e), swiped: (key, way) => run(SWIPE_COMMANDS[way], { row: key }),
+});
+useFieldKeys('field', () => tree.value, everyKey(() => (intent.cancelEdit(), false))); // any key cancels the row editor's wait, and goes on (ADR 102)
+watch(() => props.selection.join('|'), intent.cancelEdit);
+/** A row chosen by the pointer (a click, a tap, a lifted row let go in the selection mode): selected, and marked as the pointer's (B-89). */
+function selectRow(key: string, mode: 'replace' | 'extend' | 'toggle') {
+  pointer.mark(key);
+  emit('select', key, mode);
+}
 const virtualizer = useVirtualizer(
   computed(() => ({
     count: shownRows.value.length,
@@ -130,6 +147,7 @@ const virtualizer = useVirtualizer(
     estimateSize: (i: number) => (shownRows.value[i]?.kind === 'heading' ? estimated.heading : estimated.task),
     overscan: 12,
     getItemKey: (i: number) => shownRows.value[i]?.key ?? i,
+    rangeExtractor: (range: Range) => withKept(defaultRangeExtractor(range), shownRows.value.findIndex((r) => r.key === press.held.value)), // ADR 191: a held row stays drawn
     measureElement: rowHeight, // P3: a hidden list's rows keep their heights
   })),
 );
@@ -192,24 +210,6 @@ const editingKey = computed(() => {
   return props.rows.find((r) => r.kind === 'task' && r.id === id)?.key ?? null;
 });
 
-// [UI-55] [UI-69] [UI-18] What a press and a click on a row mean: `click-intent.ts` decides, on the window's timers.
-/** [UI-50] Whether the right-click menu is open: a press on the rows then starts no drag. */
-const menuHeld = ref(false);
-const intent = createClickIntent<PointerEvent>({
-  timers: windowTimers, waitMs: props.doubleClickMs,
-  selection: () => props.selection, editing: () => props.editingId !== null, menuOpen: () => menuHeld.value, taskOf: taskOfKey,
-  phone: () => !!props.phone, selecting: () => !!props.selecting,
-  select: (key, mode) => {
-    pointer.mark(key);
-    emit('select', key, mode);
-  },
-  rename: (key) => run('task.rename', { tasks: [key] }),
-  openPane: () => run('detail.open', {}),
-  open: (key) => emit('open', key),
-  dragStart: (id, e) => emit('drag-start', id, e),
-});
-useFieldKeys('field', () => tree.value, everyKey(() => (intent.cancelEdit(), false))); // any key cancels the row editor's wait, and goes on (ADR 102)
-watch(() => props.selection.join('|'), intent.cancelEdit);
 
 /** [UI-54] Whether the drawn row above / below is also selected (rows then join into one block). */
 const selectedAt = (i: number) => {
@@ -224,23 +224,14 @@ const onSelect = (key: string, e: MouseEvent) => {
 
 // ---------------------------------------------------------------- a press: a drag ([UI-18]), or on the phone a swipe ([UI-26])
 
-const press = useRowPress({ intent, phone: () => !!props.phone, selecting: () => !!props.selecting, menuOpen: () => menuHeld.value, swiped: (key, way) => run(SWIPE_COMMANDS[way], { row: key }) });
-onBeforeUnmount(intent.dispose); // the click waits ([UI-55], [UI-69])
 /** How far a row is drawn across by a swipe ([UI-26]). */
 const across = (r: ListRow | EntryRow) => (r.kind === 'task' && press.swipe.value?.key === r.key ? press.swipe.value.offset : 0);
 
-/** The gap (above which row) and the row under a point, in `rows` indexes. Null outside the list. */
-function hitTest(x: number, y: number): { gap: number; hovered: number } | null {
+/** [UI-18] The gap and the row under a point, for a drag (`list-surface.ts`). */
+const hitTest = (x: number, y: number) => {
   const box = tree.value?.getBoundingClientRect();
-  if (!box || x < box.left || x > box.right) return null;
-  const offset = y - box.top;
-  const measured = virtualizer.value.measurementsCache;
-  if (!measured.length) return { gap: 0, hovered: -1 };
-  let hovered = measured.findIndex((m) => offset >= m.start && offset < m.end);
-  if (hovered === -1) hovered = offset < 0 ? 0 : measured.length - 1;
-  const m = measured[hovered]!;
-  return { hovered, gap: offset > (m.start + m.end) / 2 ? hovered + 1 : hovered };
-}
+  return box ? hitAt(box, virtualizer.value.measurementsCache, x, y) : null;
+};
 const indentPx = () => tokenPx('--indent', tree.value);
 
 const lineTop = computed(() => {
@@ -351,7 +342,7 @@ function onTreeContextMenu(e: MouseEvent) {
   e.stopPropagation();
 }
 
-defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
+defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx, ...scrollSurface(() => scroller.value) }); // [UI-18] ADR 191: scrolled at its edges by a drag
 /** The entry row's hint's id, for its `aria-describedby` (one list, but never a fixed id). */
 const entryHintId = useId();
 /** [UI-52] Once there's a title to save; [UI-86] its keys alone, so not while the glyphs are hidden. */
@@ -361,7 +352,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
 <template>
   <div ref="scroller" class="scroller" :class="{ phone, finger }">
     <div ref="rowProbe" class="row-probe" aria-hidden="true" />
-    <ContextMenu label="Task actions" :items="menu ?? []" :open="menuOpen" @select="(id) => emit('command', id)" @toggled="(o) => ((menuHeld = o), emit('menu', o))">
+    <ContextMenu label="Task actions" :items="menu ?? []" :open="menuOpen" :holds-own="press.holdsOwn" @select="(id) => emit('command', id)" @toggled="(o) => ((menuHeld = o), emit('menu', o))">
     <div
       ref="tree"
       role="tree"
@@ -374,6 +365,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
       :style="{ height: `${virtualizer.getTotalSize()}px` }"
       @contextmenu.capture="onTreeContextMenu"
       @pointerdown="emit('pointer')"
+      @touchmove="press.touchMove"
     >
       <div
         v-for="r in rendered"
@@ -381,6 +373,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
         class="slot"
         :class="{
           placeholder: r.row.kind === 'task' && drag?.rows.has(r.row.id),
+          lifted: press.lifted.value === r.key,
           'new-parent': drag?.newParentId != null && rowIdOf(r.row) === drag.newParentId,
           'just-made': r.row.kind === 'task' && r.row.id === made?.id,
         }"
@@ -515,6 +508,14 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
   background: none;
 }
 
+/* [UI-18] ADR 191: a row a finger has lifted, raised over its neighbours until it drags or is let go. */
+.slot.lifted {
+  z-index: var(--layer-over);
+  border-radius: var(--radius-row);
+  background: var(--bg);
+  box-shadow: var(--shadow-drag);
+}
+
 .slot.new-parent > :deep(.row) {
   background: var(--acc-soft);
 }
@@ -621,7 +622,8 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
 }
 
 /* [UI-26] On the phone a press across a row is its swipe: the list keeps only the scroll along it; D96: under a finger
-   anywhere a press on a row scrolls (it never drags), so the browser keeps the same. */
+   anywhere a press on a row scrolls until the row lifts (ADR 191: the lifted press's moves are then kept from the
+   scroll by `row-press.ts`'s `touchMove`), so the browser keeps the same. */
 .tree.phone .slot,
 .scroller.finger .slot {
   touch-action: pan-y pinch-zoom;

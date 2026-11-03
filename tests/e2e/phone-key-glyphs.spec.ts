@@ -1,7 +1,7 @@
 import { expect, test } from './support/fixtures';
 import { openQuickAdd, palette, quickAddField, quickAddSheet } from './support/entry';
 import { sidebar } from './support/landmarks';
-import { longPress } from './support/touch';
+import { liftAndLetGo } from './support/touch';
 
 // [UI-86] ADR 173 decision 7, D78: no key glyphs on the phone until a key is pressed; a touch hides them again, and typing
 // in a field doesn't count as a key. The rule's cases are `key-hints.test.ts`, what the store draws `menus.test.ts`: this
@@ -21,7 +21,7 @@ test('@phone [UI-86] no glyphs before any input or after typing a title; a key b
   await expect(quickFind).toHaveText('Quick find'); // typing a title brought no glyphs back
   await sidebar(page).getByRole('button', { name: /^Inbox/ }).tap();
   const menu = page.getByRole('menu', { name: 'Task actions' });
-  await longPress(page.getByRole('treeitem').first(), menu);
+  await liftAndLetGo(page.getByRole('treeitem').first(), menu);
   await expect(menu.getByRole('menuitem', { name: /Delete task/ })).toHaveText('Delete task'); // no ⌫
   await page.goBack();
 

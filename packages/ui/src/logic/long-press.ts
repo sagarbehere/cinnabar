@@ -2,7 +2,7 @@
 // long-press, so the menu's own long-press (Reka's) would open it for whatever was selected before; this sends the pressed
 // element the `contextmenu` a right-click sends, at the press's point, so the caller's handler selects the row there (or
 // refuses it, outside the rows) and the menu opens as for a mouse.
-import { LONG_PRESS_MS, movedPast, type Timers } from './timing';
+import { LONG_PRESS_MS, movedPast, type Point, type Timers } from './timing';
 import { byMouse } from './press-kind';
 
 /** The parts of a pointer event a long-press reads. */
@@ -10,6 +10,7 @@ export interface Press {
   pointerId: number;
   pointerType: string;
   isPrimary: boolean;
+  button: number;
   clientX: number;
   clientY: number;
   target: EventTarget | null;
@@ -21,10 +22,12 @@ export interface Press {
  * after, it is swallowed, so a caller hears one right-click (review F1 of 2730c1c, F1 of 2130fce). A press that moves DRAG_START_PX is a
  * drag or a scroll, not a long-press: the list's own test (`movedPast`, `timing.ts`), so one press is never both.
  * Another pointer's events (WebKit's mouse after a tap, B-92) leave the press alone.
+ * `holdsOwn`: a press the trigger's content holds itself (ADR 191: a task row under a finger lifts, and opens the menu on its
+ * lift), which this leaves alone.
  * Not covered: a browser that sends its own right-click after the lift (a Windows touch screen or pen) gets a second one
  * through; swallowing it would need to tell it from a keyboard's right-click (Shift+F10), which must go through.
  */
-export function longPressAsRightClick(timers: Timers, rightClick: (target: EventTarget, x: number, y: number) => void) {
+export function longPressAsRightClick(timers: Timers, rightClick: (target: EventTarget, x: number, y: number) => void, holdsOwn: (e: Press) => boolean = () => false) {
   let held: { id: number; x: number; y: number; timer: unknown } | null = null;
   let sent: number | null = null; // ours has fired, and this pointer's press is still down
   const cancel = () => {
@@ -38,7 +41,7 @@ export function longPressAsRightClick(timers: Timers, rightClick: (target: Event
   return {
     down: (e: Press) => {
       end();
-      if (byMouse(e) || !e.isPrimary || !e.target) return;
+      if (byMouse(e) || !e.isPrimary || !e.target || holdsOwn(e)) return; // ADR 191: a task row under a finger lifts instead (`holdToLift`)
       const press = { target: e.target, x: e.clientX, y: e.clientY };
       held = { id: e.pointerId, x: press.x, y: press.y, timer: timers.set(() => {
         held = null;
@@ -69,4 +72,33 @@ export function longPressAsRightClick(timers: Timers, rightClick: (target: Event
 /** The `contextmenu` a right-click sends, at a point, on the pressed element. */
 export function sendRightClick(target: EventTarget, x: number, y: number): void {
   target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+}
+
+/**
+ * [UI-26] [UI-18] ADR 191: a finger's press on a task row, on the phone and wherever the main pointer is a finger. Held
+ * still LONG_PRESS_MS it lifts (`lifted`, drawn raised); a move past DRAG_START_PX before then gives way (a swipe or a
+ * scroll: the same `movedPast` as the swipe's, so one press is never both). What a lifted press becomes (a drag on a
+ * move, the menu or a tap on its lift) is the caller's: this owns the one timing, the hold.
+ */
+export function holdToLift(timers: Timers, from: Point, lifted: () => void) {
+  let stage: 'holding' | 'lifted' | 'over' = 'holding';
+  const timer = timers.set(() => {
+    stage = 'lifted';
+    lifted();
+  }, LONG_PRESS_MS);
+  return {
+    /** A move of the press: before the lift, one past DRAG_START_PX ends the hold. */
+    move(at: Point) {
+      if (stage === 'holding' && movedPast(from, at)) end();
+    },
+    isLifted: () => stage === 'lifted',
+    /** The press ends (let go, cancelled, or a drag took it): whether it was lifted. */
+    end,
+  };
+  function end(): boolean {
+    timers.clear(timer);
+    const was = stage === 'lifted';
+    stage = 'over';
+    return was;
+  }
 }

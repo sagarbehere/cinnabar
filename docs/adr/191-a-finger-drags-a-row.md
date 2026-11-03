@@ -23,10 +23,11 @@ Since the Phase 5 spec pass (Q93, ADR 173), a finger never drags: a finger's pre
 - Playwright's WebKit only approximates iOS's touch (B-107 showed a tap delivered differently), so the owner checks it on the iPhone: a hold lifts, a move drags with the list scrolling at the edges, a lift opens the menu, a swipe and a scroll as before.
 - Revisit if the owner's use shows the lift arriving too early while scrolling slowly (then a longer hold), or a grip handle (≡, dragging at once) wanted instead.
 
-## Where this lives (when built)
+## Where this lives
 
-- Spec: [UI-18], [UI-19] (the drag, by a finger too), [UI-26], [UI-50], [UI-85].
-- `packages/ui/src/logic/long-press.ts` (the lift and its outcomes), `row-press.ts` (a finger's press on a row), `drag-pointer.ts`; `apps/app/src/drag.ts`; auto-scroll in a new `packages/ui/src/logic/` module, with unit tests on injected timers and boxes.
+- Spec: [UI-18] (the drag, by a finger too; the scroll at the edges), [UI-19] (no view on the phone), [UI-26], [UI-50], [UI-85], [UI-32].
+- `packages/ui/src/logic/long-press.ts`: `holdToLift` (the hold, the one timing) and `longPressAsRightClick`'s `holdsOwn` (the menu's long-press leaves a lifting row alone). `row-press.ts`: a finger's press on a row (lifted, then a drag through the click intent's tracker, or let go: the menu, or a tap in the selection mode); `touchMove` keeps a lifted press's moves from the scroll; `held` and `withKept` keep the held row drawn by the virtual list (WebKit sends a touch's later events nowhere once its element goes). `edge-scroll.ts` (the scroll at the edges, on injected frames), driven by `drag-pointer.ts`; `TaskList.vue` (the raised row, `box`, `scrollBy`); `apps/app/src/drag.ts` (the phone's hint).
+- Tests: `long-press.test.ts`, `row-press.test.ts`, `edge-scroll.test.ts`, `drag-pointer.test.ts`, `apps/app/src/drag.test.ts`; end to end `tests/e2e/phone-drag.spec.ts`, `drag.spec.ts` (the scroll), and the lift's menu in `phone-menus.spec.ts`.
 
 ## Sync impact
 

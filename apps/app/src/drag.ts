@@ -10,7 +10,7 @@ import { toastWordsFor } from './toast-words';
 
 /** What the drag code reads from the store, and the entry points it runs through. */
 export interface DragDeps {
-  state: { drag: DragState | null; selection: readonly string[]; views: readonly View[]; rows: ReadonlyMap<string, DecodedTask>; today: string };
+  state: { drag: DragState | null; selection: readonly string[]; views: readonly View[]; rows: ReadonlyMap<string, DecodedTask>; today: string; phone: boolean };
   core: CoreContext;
   /** [UI-61] A key as shown, a command's or a `keys:…`: the store's one formatter, nothing while the glyphs are hidden ([UI-86]). */
   keyOf: (id: string) => string | undefined;
@@ -129,7 +129,11 @@ function dragHint(d: DragDeps, over: DragState['over']) {
   const key = (id: string) => d.keyOf(id) ?? '';
   // [CMD-07] the declared key, through the one formatter (ADR 165, R-281); [UI-86] none after a touch
   const cancels = d.keyGlyphs() ? [{ text: `${key(`keys:${DRAG_KEYS.cancel.keys[0]}`)} cancels` }] : [];
-  if (over?.kind !== 'list') return [{ text: 'Drop on a view to make the task match it' }, { text: 'faded views can’t infer a value' }, ...cancels];
+  if (over?.kind !== 'list') {
+    // [UI-19] ADR 191: the phone's views are a screen of their own, so no view takes a drop there
+    if (d.state.phone) return [{ text: 'Drop on the list to move the task' }, ...cancels];
+    return [{ text: 'Drop on a view to make the task match it' }, { text: 'faded views can’t infer a value' }, ...cancels];
+  }
   const parentTitle = over.drop.parentId ? (d.schema()?.filter.tasks?.titleOf(over.drop.parentId) ?? '') : null;
   return [
     { text: over.drop.parentId ? 'Nest under' : 'Move to the top level' },

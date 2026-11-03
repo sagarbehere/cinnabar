@@ -121,7 +121,7 @@ describe('the selection mode on the phone (D80)', () => {
     await settle();
     expect([store.state.phone, store.state.selecting, store.state.selection]).toEqual([false, false, []]);
   });
-  it('[UI-85] only a tap, a long-press or Select all changes the selection in the mode: ↓ ⇧↓, a row’s chevron and a task made keep what was chosen (R-287)', async () => {
+  it('[UI-85] only a tap, a right-click or Select all changes the selection in the mode: ↓ ⇧↓, a row’s chevron and a task made keep what was chosen (R-287)', async () => {
     const { store, ids, settle } = await phoneInbox(['Plan trip', 'Book hotel', 'Pack']);
     await store.run('selection.start');
     store.select(ids[0]!, 'toggle');

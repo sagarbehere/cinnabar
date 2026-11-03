@@ -49,7 +49,7 @@ const NOT_ON_THE_PHONE: Record<string, string> = {
   'view.jump.7': 'a key (Mod+7); a tap on the views screen opens a view ([UI-83])',
   'view.jump.8': 'a key (Mod+8); a tap on the views screen opens a view ([UI-83])',
   'view.jump.9': 'a key (Mod+9); a tap on the views screen opens a view ([UI-83])',
-  'task.dropOnTask': "the drag's own: no drag on the phone or by a finger, its results are the row menu's commands ([UI-26], D96)",
+  'task.dropOnTask': "the drag's own, a finger's too: a row held lifts, then drags ([UI-26], ADR 191); its results are also the row menu's commands",
 };
 
 const outOfPalette = () => createDefaultRegistry().all().filter((c) => c.palette === false).map((c) => c.id);

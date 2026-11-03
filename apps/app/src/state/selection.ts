@@ -106,7 +106,7 @@ export function createSelection(d: SelectionDeps) {
   const openRow = (idOrKey: string) => d.post(() => openTaskNow(idOrKey), 'Open the task');
   /**
    * [UI-50] A right-click selects the row, unless it's already part of the selection; queued like a click (ADR 055).
-   * [UI-85] In the selection mode a long-press adds the row to the selection, so its menu acts on what was chosen (R-287, D81).
+   * [UI-85] In the selection mode a right-click (a trackpad's) adds the row to the selection, so its menu acts on what was chosen (R-287, D81); a finger's held row let go is a tap there, with no menu (ADR 191).
    */
   const onRowContext = (key: string) => d.post(() => {
     if (!state.selection.includes(taskOfKey(key))) selectNow(key, state.selecting ? 'toggle' : 'replace');

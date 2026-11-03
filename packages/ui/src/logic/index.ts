@@ -4,6 +4,7 @@
 // module itself, and knip (`includeEntryExports`) counts a name here that nothing uses.
 export { CALLOUT_OFFSET, draggedSubtree, GHOST_OFFSET, listDropAt, type ListDrop } from './drag';
 export { useDragPointer } from './drag-pointer';
+export type { Box } from './edge-scroll';
 export { changeRow, type RuleRow } from './editor';
 export { typedValueItems } from './fields';
 export { formatAgo, formatDayDate, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, rowChips, viewSummary } from './format';

@@ -1,26 +1,37 @@
 // [UI-26] [UI-18] A row's press (`row-press.ts`), on a stand-in window and timers: Node's EventTarget and events.
 import { describe, expect, it } from 'vitest';
-import { createRowPress } from './row-press';
-import { LIFT_CLICK_MS } from './timing';
+import { createRowPress, withKept } from './row-press';
+import { DRAG_START_PX, LIFT_CLICK_MS, LONG_PRESS_MS } from './timing';
 
 const WIDTH = 390;
 
-function host(o: { phone?: boolean; selecting?: boolean; menuOpen?: boolean } = {}) {
+function host(o: { phone?: boolean; finger?: boolean; selecting?: boolean; menuOpen?: boolean } = {}) {
   const win = new EventTarget();
   let next: { fn: () => void; ms: number } | null = null;
   const timers = { set: (fn: () => void, ms: number) => ((next = { fn, ms }), next), clear: (h: unknown) => void (h === next && (next = null)) };
   const swiped: [string, string][] = [];
   const drags: string[] = [];
+  const menus: [EventTarget, { x: number; y: number }][] = [];
+  const toggled: string[] = [];
   let pressed: string | null = null;
   const press = createRowPress({
     win, timers, widthOf: () => WIDTH,
-    phone: () => o.phone ?? true, selecting: () => o.selecting ?? false, menuOpen: () => o.menuOpen ?? false,
+    phone: () => o.phone ?? true, finger: () => o.finger ?? false, selecting: () => o.selecting ?? false, menuOpen: () => o.menuOpen ?? false,
     swiped: (key, way) => void swiped.push([key, way]),
+    menu: (target, at) => void menus.push([target, at]),
+    toggle: (key) => void toggled.push(key),
     intent: { press: (id) => ((pressed = id), id !== null), move: () => (pressed !== null && drags.push(pressed), pressed !== null), release: () => void (pressed = null) },
   });
   const pointer = (type: string, x: number, y = 100, pointerId = 1) => Object.assign(new Event(type, { cancelable: true }), { clientX: x, clientY: y, isPrimary: true, button: 0, pointerId }) as unknown as PointerEvent;
   /** The press a row hears, not dispatched: its target answers `closest` (no control under it). */
-  const downAt = (x: number, pointerType = 'mouse') => ({ pointerId: 1, clientX: x, clientY: 100, isPrimary: true, button: 0, pointerType, target: { closest: () => null } }) as unknown as PointerEvent;
+  const target = { closest: () => null };
+  const downAt = (x: number, pointerType = 'mouse') => ({ pointerId: 1, clientX: x, clientY: 100, isPrimary: true, button: 0, pointerType, target }) as unknown as PointerEvent;
+  /** A touch's move on the list: whether the press kept it from the page's scroll. */
+  const touchMoveStopped = () => {
+    const move = new Event('touchmove', { cancelable: true });
+    press.touchMove(move);
+    return move.defaultPrevented;
+  };
   /** A press on row `key` at x = 100, moved across by `dx`, then let go. */
   const swipeBy = (dx: number, key = 'a') => {
     press.down(downAt(100), key, key);
@@ -34,11 +45,11 @@ function host(o: { phone?: boolean; selecting?: boolean; menuOpen?: boolean } = 
     win.dispatchEvent(click);
     return click.defaultPrevented;
   };
-  return { press, win, swiped, drags, swipeBy, clickSwallowed, pointer, downAt, fire: () => { const n = next; next = null; n?.fn(); }, pending: () => next?.ms ?? null };
+  return { press, win, swiped, drags, menus, toggled, target, touchMoveStopped, swipeBy, clickSwallowed, pointer, downAt, fire: () => { const n = next; next = null; n?.fn(); }, pending: () => next?.ms ?? null };
 }
 
 describe('a press on a row (ADR 173 decision 3)', () => {
-  it('[UI-26] R-316, D96: in the desktop’s arrangement a finger’s or a pen’s press never drags (it scrolls); a mouse’s or a trackpad’s does', () => {
+  it('[UI-26] R-316, D96: in the desktop’s arrangement with a mouse as the main pointer, a finger’s or a pen’s press never drags (it scrolls); a mouse’s or a trackpad’s does', () => {
     const h = host({ phone: false });
     h.press.down(h.downAt(100, 'touch'), 'a', 'a');
     h.win.dispatchEvent(h.pointer('pointermove', 100, 160));
@@ -103,5 +114,98 @@ describe('a press on a row (ADR 173 decision 3)', () => {
     h.press.down(h.downAt(100), 'a', 'a');
     h.win.dispatchEvent(h.pointer('pointermove', 300));
     expect([h.drags, h.swiped]).toEqual([['a'], []]);
+  });
+});
+
+describe('a finger lifts a row (ADR 191)', () => {
+  it('[UI-26] [UI-50] on the phone a finger held still lifts the row; let go without moving, the menu opens at the press’s point, and the lift’s click is no tap', () => {
+    const h = host();
+    h.press.down(h.downAt(100, 'touch'), 'a', 'a');
+    expect([h.pending(), h.press.lifted.value]).toEqual([LONG_PRESS_MS, null]);
+    h.fire();
+    expect([h.press.lifted.value, h.press.held.value, h.menus]).toEqual(['a', 'a', []]); // no menu while held: it opens at the lift, never to go again
+    h.win.dispatchEvent(h.pointer('pointerup', 101));
+    expect(h.menus).toEqual([[h.target, { x: 100, y: 100 }]]);
+    expect([h.press.lifted.value, h.press.held.value, h.drags, h.swiped]).toEqual([null, null, [], []]);
+    expect(h.clickSwallowed()).toBe(true);
+  });
+
+  it('[UI-18] once lifted, a move past DRAG_START_PX drags as the mouse’s does; the row stays held, its touch’s moves kept from the scroll, until its own pointer lets go', () => {
+    const h = host();
+    h.press.down(h.downAt(100, 'touch'), 'a', 'a');
+    expect(h.touchMoveStopped()).toBe(false); // before the lift: the list's scroll
+    h.fire();
+    expect(h.touchMoveStopped()).toBe(true);
+    h.win.dispatchEvent(h.pointer('pointermove', 100, 100 + DRAG_START_PX));
+    expect([h.drags, h.press.lifted.value, h.press.held.value]).toEqual([['a'], null, 'a']); // the drag's marks take over from the raised row
+    expect(h.touchMoveStopped()).toBe(true);
+    h.win.dispatchEvent(h.pointer('pointerup', 100, 300, 2)); // another pointer's lift: still held
+    expect(h.press.held.value).toBe('a');
+    h.win.dispatchEvent(h.pointer('pointerup', 100, 300));
+    expect([h.press.held.value, h.touchMoveStopped(), h.menus]).toEqual([null, false, []]); // the drag's drop is `drag-pointer.ts`'s: no menu
+  });
+
+  it('[UI-26] before the lift a move gives way (across, a swipe; along, a scroll) and nothing lifts after; a cancelled lifted press opens nothing', () => {
+    const along = host();
+    along.press.down(along.downAt(100, 'touch'), 'a', 'a');
+    along.win.dispatchEvent(along.pointer('pointermove', 100, 100 + DRAG_START_PX));
+    expect(along.pending()).toBeNull();
+    const across = host();
+    across.press.down(across.downAt(100, 'touch'), 'a', 'a');
+    across.win.dispatchEvent(across.pointer('pointermove', 100 + WIDTH / 2));
+    expect(across.pending()).toBeNull();
+    across.win.dispatchEvent(across.pointer('pointerup', 100 + WIDTH / 2));
+    expect(across.swiped).toEqual([['a', 'right']]);
+    const cancelled = host();
+    cancelled.press.down(cancelled.downAt(100, 'touch'), 'a', 'a');
+    cancelled.fire();
+    cancelled.win.dispatchEvent(cancelled.pointer('pointercancel', 100));
+    expect([cancelled.press.lifted.value, cancelled.press.held.value, cancelled.menus, cancelled.drags]).toEqual([null, null, [], []]);
+  });
+
+  it('[UI-26] D96: a mouse’s press never lifts, on the phone either; in the desktop’s arrangement a finger’s lifts only where the main pointer is a finger', () => {
+    const mouse = host();
+    mouse.press.down(mouse.downAt(100, 'mouse'), 'a', 'a');
+    expect(mouse.pending()).toBeNull();
+    const fingerMain = host({ phone: false, finger: true });
+    fingerMain.press.down(fingerMain.downAt(100, 'touch'), 'a', 'a');
+    expect(fingerMain.pending()).toBe(LONG_PRESS_MS);
+    fingerMain.fire();
+    fingerMain.win.dispatchEvent(fingerMain.pointer('pointermove', 100, 100 + 2 * DRAG_START_PX));
+    expect(fingerMain.drags).toEqual(['a']);
+    const mouseMain = host({ phone: false, finger: false });
+    mouseMain.press.down(mouseMain.downAt(100, 'touch'), 'a', 'a');
+    expect(mouseMain.pending()).toBeNull(); // its long-press is the menu's own (`long-press.ts`)
+  });
+
+  it('[UI-50] a finger’s press on a task row is the row’s to hold, so the menu’s long-press leaves it; a mouse’s, or one outside the rows, is the menu’s', () => {
+    const h = host();
+    const inRow = { closest: (q: string) => (q === '[role=treeitem]' ? {} : null) } as unknown as EventTarget;
+    const press = (pointerType: string, target: EventTarget) => ({ pointerId: 1, pointerType, isPrimary: true, button: 0, clientX: 0, clientY: 0, target });
+    expect(h.press.holdsOwn(press('touch', inRow))).toBe(true);
+    expect(h.press.holdsOwn(press('mouse', inRow))).toBe(false);
+    expect(h.press.holdsOwn(press('touch', h.target as unknown as EventTarget))).toBe(false); // a heading's
+    expect(host({ phone: false, finger: false }).press.holdsOwn(press('touch', inRow))).toBe(false); // the desktop's, a mouse the main pointer
+  });
+
+  it('[UI-85] in the selection mode a lifted row let go is toggled as a tap does, with no menu; moved, it drags', () => {
+    const h = host({ selecting: true });
+    h.press.down(h.downAt(100, 'touch'), 'a', 'a');
+    h.fire();
+    h.win.dispatchEvent(h.pointer('pointerup', 100));
+    expect([h.toggled, h.menus, h.clickSwallowed()]).toEqual([['a'], [], true]);
+    h.press.down(h.downAt(100, 'touch'), 'b', 'b');
+    h.fire();
+    h.win.dispatchEvent(h.pointer('pointermove', 100, 100 + DRAG_START_PX));
+    expect(h.drags).toEqual(['b']);
+  });
+});
+
+describe('a held row stays drawn (ADR 191)', () => {
+  it('[UI-18] the list draws a held row among the rows in view, in order, once; none held, or one in view, changes nothing', () => {
+    expect(withKept([10, 11, 12], 3)).toEqual([3, 10, 11, 12]);
+    expect(withKept([10, 11, 12], 40)).toEqual([10, 11, 12, 40]);
+    expect(withKept([10, 11, 12], 11)).toEqual([10, 11, 12]);
+    expect(withKept([10, 11, 12], -1)).toEqual([10, 11, 12]);
   });
 });

@@ -37,6 +37,29 @@ test.describe('drag and drop', () => {
     await expect(row(page, 'Headless Node client on VPS')).not.toHaveAttribute('aria-level', level!);
   });
 
+  test('[UI-18] ADR 191: a drag held at the list’s bottom edge scrolls the list by itself, the pointer still; held back in the middle, it stops', async ({ app: page }) => {
+    await page.setViewportSize({ width: 1100, height: 360 }); // a list longer than its screen
+    const scroller = page.locator('.scroller').filter({ has: page.getByRole('tree') });
+    const scrolled = () => scroller.evaluate((el) => el.scrollTop);
+    expect(await scrolled()).toBe(0);
+    const first = (await page.getByRole('treeitem').first().locator('.title').textContent())!; // on the screen, at the list's top
+    const start = await pickUp(page, first);
+    await expect(page.locator('.ghost')).toBeVisible();
+    const list = (await scroller.boundingBox())!;
+    await page.mouse.move(start.x + 20, list.y + list.height - 2, { steps: 4 });
+    await expect.poll(scrolled).toBeGreaterThan(40); // frames scrolled it, with no move of the mouse
+    await page.mouse.move(start.x + 20, list.y + list.height / 2, { steps: 2 });
+    const held = await scrolled();
+    await page.evaluate(() => new Promise<void>((done) => { // ten frames pass: none scrolls now
+      let left = 10;
+      const frame = () => (--left ? requestAnimationFrame(frame) : done());
+      requestAnimationFrame(frame);
+    }));
+    expect(await scrolled()).toBe(held);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+  });
+
   test('[UI-18] a press the browser cancels (a touch scroll) starts no drag when the pointer moves later (R-205)', async ({ app: page }) => {
     const box = (await row(page, 'Headless Node client on VPS').locator('.title').boundingBox())!;
     await page.mouse.move(box.x + 20, box.y + box.height / 2);

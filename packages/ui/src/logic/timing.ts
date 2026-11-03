@@ -20,6 +20,10 @@ export const SAME_SPOT_PX = 6;
  */
 export const DRAG_START_PX = 5;
 
+/** [UI-18] ADR 191: how near the list's top or bottom edge (in px) a drag scrolls it by itself, and how far a frame at most (at the edge or past it). */
+export const EDGE_SCROLL_ZONE_PX = 48;
+export const EDGE_SCROLL_MAX_PX = 14;
+
 /** A pointer's place on the screen, in the window's coordinates. */
 export interface Point {
   x: number;

@@ -1,4 +1,5 @@
-// [UI-50] R-206: a touch press as iOS sends it: pointer events only, never a `contextmenu`.
+// [UI-50] R-206: a touch press as iOS sends it: pointer events only, never a `contextmenu`. ADR 191: on the phone and
+// wherever the main pointer is a finger, a finger held on a task row lifts it (`liftRow`): moved, it drags; let go, its menu opens.
 import type { ElementHandle, Locator } from '@playwright/test';
 import { DRAG_START_PX, LONG_PRESS_MS } from '../../../packages/ui/src/logic/timing';
 
@@ -29,14 +30,14 @@ export async function tapAsIOSDelivers(target: ElementHandle): Promise<void> {
   await target.dispatchEvent('click', { clientX: at.clientX, clientY: at.clientY, bubbles: true });
 }
 
-/** A long-press: held until `opens` shows, then let go. */
+/** A long-press: held until `opens` shows, then let go (a task row under a finger lifts instead: `liftAndLetGo`). */
 export async function longPress(target: Locator, opens: Locator): Promise<void> {
   const { held, at } = await pressDown(target);
   await opens.waitFor();
   await held.dispatchEvent('pointerup', at);
 }
 
-/** A long-press on `target`, the finger then moved by `dy` once `opens` shows. Returns its lift: a drag ends there. */
+/** A long-press on `target` where the main pointer is a mouse, the finger then moved by `dy` once `opens` shows. Returns its lift: a drag ends there. */
 export async function pressAndMove(target: Locator, dy: number, opens: Locator): Promise<() => Promise<void>> {
   const { held, at } = await pressDown(target);
   await opens.waitFor();
@@ -59,4 +60,29 @@ export async function holdWhereNothingOpens(target: Locator): Promise<void> {
   const { held, at } = await pressDown(target);
   await target.page().waitForTimeout(LONG_PRESS_MS * 2);
   await held.dispatchEvent('pointerup', at);
+}
+
+/** ADR 191: a finger held on a task row until the row lifts. Returns its moves (to a point, in steps, as a finger goes) and its lift. */
+export async function liftRow(target: Locator) {
+  const { held, at } = await pressDown(target);
+  await target.page().locator('.slot.lifted').waitFor();
+  let now = at;
+  return {
+    async moveTo(to: { x?: number; y: number }, steps = 8) {
+      const from = now;
+      for (let step = 1; step <= steps; step++) {
+        now = { ...from, clientX: from.clientX + ((to.x ?? from.clientX) - from.clientX) * step / steps, clientY: from.clientY + (to.y - from.clientY) * step / steps };
+        await held.dispatchEvent('pointermove', now);
+      }
+    },
+    letGo: () => held.dispatchEvent('pointerup', now),
+  };
+}
+
+/** [UI-50] ADR 191: a task row under a finger, lifted and let go without moving: `opens` shows then, and not before. */
+export async function liftAndLetGo(target: Locator, opens: Locator): Promise<void> {
+  const press = await liftRow(target);
+  if (await opens.isVisible()) throw new Error('the menu showed while the row was held: it opens at the lift');
+  await press.letGo();
+  await opens.waitFor();
 }

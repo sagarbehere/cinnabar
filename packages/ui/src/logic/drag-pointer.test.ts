@@ -3,11 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { createDragPointer } from './drag-pointer';
 import { LIFT_CLICK_MS } from './timing';
 
-function host(o: { fails?: boolean } = {}) {
+function host(o: { fails?: boolean; listBottom?: number } = {}) {
   const win = new EventTarget();
   let next: { fn: () => void; ms: number } | null = null;
   const timers = { set: (fn: () => void, ms: number) => ((next = { fn, ms }), next), clear: (h: unknown) => void (h === next && (next = null)) };
   const log: string[] = [];
+  let frame: (() => void) | null = null;
   const failures: unknown[] = [];
   const drag = createDragPointer({
     win, timers,
@@ -15,14 +16,21 @@ function host(o: { fails?: boolean } = {}) {
     ended: (drop) => (log.push(drop ? 'drop' : 'cancel'), o.fails ? Promise.reject(new Error('no')) : Promise.resolve()),
     failed: (error) => void failures.push(error),
     dragging: (on) => void log.push(on ? 'dragging' : 'still'),
+    list: { box: () => (o.listBottom === undefined ? null : { top: 0, bottom: o.listBottom, left: 0, right: 400 }), scrollBy: () => true }, // the edges' speeds: `edge-scroll.test.ts`
+    frames: { next: (run) => ((frame = run), run), cancel: () => void (frame = null) },
   });
-  const pointer = (type: string, x = 0) => Object.assign(new Event(type, { cancelable: true }), { clientX: x, clientY: 0 }) as unknown as PointerEvent;
+  const pointer = (type: string, x = 0, y = 0) => Object.assign(new Event(type, { cancelable: true }), { clientX: x, clientY: y }) as unknown as PointerEvent;
+  const runFrame = () => {
+    const run = frame;
+    frame = null;
+    run?.();
+  };
   const clickSwallowed = () => {
     const click = new Event('click', { cancelable: true });
     win.dispatchEvent(click);
     return click.defaultPrevented;
   };
-  return { drag, win, log, failures, pointer, clickSwallowed, fire: () => { const n = next; next = null; n?.fn(); }, pending: () => next?.ms ?? null };
+  return { drag, win, log, failures, pointer, clickSwallowed, framePending: () => frame !== null, runFrame, fire: () => { const n = next; next = null; n?.fn(); }, pending: () => next?.ms ?? null };
 }
 
 describe('a drag’s pointer (R-326)', () => {
@@ -35,6 +43,20 @@ describe('a drag’s pointer (R-326)', () => {
     h.win.dispatchEvent(h.pointer('pointerup', 3));
     await Promise.resolve();
     expect(h.log).toEqual(['dragging', 'move 1', 'move 2', 'still', 'drop']);
+  });
+
+  it('[UI-18] ADR 191: held at the list’s bottom edge, each frame scrolls the list and moves the drag again at the pointer’s last point; its end stops the frames', async () => {
+    const h = host({ listBottom: 800 });
+    h.drag.start(h.pointer('pointerdown', 10, 400));
+    h.win.dispatchEvent(h.pointer('pointermove', 20, 800));
+    h.runFrame();
+    h.runFrame();
+    expect(h.log).toEqual(['dragging', 'move 10', 'move 20', 'move 20', 'move 20']);
+    h.win.dispatchEvent(h.pointer('pointerup', 20, 800));
+    await Promise.resolve();
+    expect(h.framePending()).toBe(false);
+    h.runFrame();
+    expect(h.log.slice(-2)).toEqual(['still', 'drop']);
   });
 
   it('[UI-18] a pointercancel or a key ends it without a drop', async () => {

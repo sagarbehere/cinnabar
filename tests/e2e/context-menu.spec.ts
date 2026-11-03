@@ -75,7 +75,7 @@ test.describe('right-click menu', () => {
     await expect(row(page, 'Send invoice')).toBeVisible();
   });
 
-  test('[UI-50] [UI-18] after a long-press opens the menu, the same finger moving drags nothing (a new press: click-intent.test.ts)', async ({ app: page }) => {
+  test('[UI-50] [UI-18] where the main pointer is a mouse, after a long-press opens the menu the same finger moving drags nothing (a new press: click-intent.test.ts)', async ({ app: page }) => {
     const lift = await pressAndMove(row(page, 'Send invoice'), DRAG_START_PX * 4, menu(page));
     await expect(page.locator('body.dragging')).toHaveCount(0); // (a drag ends at the lift: look before it)
     await lift();

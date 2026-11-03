@@ -143,3 +143,32 @@ describe('[UI-86] the drag’s hint after a touch (D78)', () => {
     store.cancelDrag();
   });
 });
+
+describe('a finger’s drag on the phone (ADR 191)', () => {
+  const phone = { arrangement: { phone: () => true, follow: () => undefined } };
+
+  it('[UI-19] off the list the hint says to drop on the list: the phone’s views are a screen of their own', async () => {
+    const { store, ids } = await inboxWith(['Plan trip', 'Call mum'], phone);
+    await store.rowsInView(ids);
+    store.startDrag(ids[1]!, 0, 0);
+    await store.idle();
+    expect(store.dragView.value!.hint.map((h) => h.text)).toEqual(['Drop on the list to move the task', 'Esc cancels']);
+    store.cancelDrag();
+  });
+
+  it('[UI-18] [UI-85] in the selection mode a drag of a row outside the selection moves that row alone and leaves the selection as it was', async () => {
+    const { store, core, ids } = await inboxWith(['Plan trip', 'Call mum', 'Pack'], phone);
+    await store.rowsInView(ids);
+    await store.run('selection.start');
+    store.select(ids[0]!, 'toggle');
+    await store.idle();
+    store.startDrag(ids[2]!, 0, 0); // Pack, not selected, dragged under Plan trip
+    store.dragOver(20, 0, { gap: 1, hovered: 0, indent: 20 });
+    await store.endDrag();
+    await store.idle();
+    expect(store.state.selection).toEqual([ids[0]]);
+    expect(store.state.selecting).toBe(true);
+    expect((await readTask(core, ids[2]!)).parent_id).toBe(ids[0]);
+    expect((await readTask(core, ids[1]!)).parent_id).toBeNull();
+  });
+});

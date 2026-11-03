@@ -2,7 +2,7 @@
 import { checkWhenShown } from './sync-check';
 import {
   AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, FatalMessage, WorkingDialog, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, helpKeysFor, KEY_GLYPHS, KEY_NOTATION, KEY_OF, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, SelectionBar, ShortcutsHelp, Sidebar, FloatingAdd, SyncDialog, TaskList, TextSizePanel, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
-  bindKeys, browserCamera, windowPainted, windowTimers, browserTextSizeHost, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, holdScope, holdWhileShown, inTaskList, isTextField, useDragPointer, taskShown, keepsKeys, KEY_SCOPES, keyString, provideToastHost, registryKeys, RUN_COMMAND, startTextSize, startTheme, typedCharacter, TYPE_AHEAD_WAIT_MS, MADE_MARK_MS,
+  bindKeys, browserCamera, windowPainted, windowTimers, browserTextSizeHost, browserThemeHost, createKeyScopes, holdScope, holdWhileShown, isTextField, taskShown, keepsKeys, KEY_SCOPES, keyString, provideToastHost, registryKeys, RUN_COMMAND, startTextSize, startTheme, typedCharacter, TYPE_AHEAD_WAIT_MS, MADE_MARK_MS,
 } from '@cinnabar/ui';
 import { BANNER_TEXT, busyShown, deviceLabel, DRAG_KEYS, FATAL_RELOADS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, keyPlatform, platformName, REMOVE_SYNC_QUESTION, selectedTasksText, UPDATE_READY } from '@cinnabar/core';
 import { FAULT_LOG } from './fault-log';
@@ -19,6 +19,7 @@ import type { AppUpdates } from './service-worker';
 import { browserEraseSignal, openStorage, syncAccount } from './storage';
 import { typingOverlayOpen, OVERLAYS } from './state/overlays';
 import { createAppStore, type AppStore } from './store';
+import { useListDrag } from './list-drag';
 import { watchToday } from './today';
 import type { PageLife } from './page-life';
 import { download, saveFile } from './download';
@@ -82,7 +83,7 @@ const focusList = async () => {
 // included: an Esc that closes a picker must not also close the pane behind it.
 const scopes = createKeyScopes((error) => store.value?.showProblem(error, 'A key')); // [UI-73] R-121
 provide(KEY_SCOPES, scopes);
-holdScope(scopes, { layer: 'drag', modal: true, inFields: true, run: bindKeys(DRAG_KEYS, { cancel: () => () => drag.end(false) }) }, () => !!store.value?.state.drag);
+holdScope(scopes, { layer: 'drag', modal: true, inFields: true, run: bindKeys(DRAG_KEYS, { cancel: () => () => cancelDrag() }) }, () => !!store.value?.state.drag);
 // [CMD-28] Every question and dialog, from the one list of overlays (R-146), on a layer below its component's own.
 for (const o of OVERLAYS) if (o.holds) holdScope(scopes, keepsKeys(o.holds), () => !!store.value && o.isOpen(store.value.state));
 // A picker holds the keys only while it is drawn; one with nothing to show (its property gone, or
@@ -185,36 +186,7 @@ const closeScreen = () => store.value?.closeScreen(); // queued (ADR 127): the l
 
 // ---------------------------------------------------------------- dragging ([UI-18], [UI-19])
 
-const drag = useDragPointer({
-  moved: onDragMove,
-  ended: async (drop) => {
-    const s = store.value;
-    if (!s) return;
-    if (!drop) return s.cancelDrag();
-    await s.endDrag();
-    await focusList();
-  },
-  failed: (error) => store.value?.showProblem(error, 'Drop'),
-});
-
-function startDrag(id: string, e: PointerEvent) {
-  store.value!.startDrag(id, e.clientX, e.clientY);
-  drag.start(e);
-}
-
-function onDragMove(e: PointerEvent) {
-  const s = store.value;
-  if (!s?.state.drag) return;
-  const el = document.elementFromPoint(e.clientX, e.clientY);
-  const link = el?.closest<HTMLElement>('[data-view-id]');
-  if (link) {
-    const box = link.getBoundingClientRect();
-    s.dragOver(e.clientX, e.clientY, { viewId: link.dataset.viewId!, x: box.right + CALLOUT_OFFSET.x, y: box.top + CALLOUT_OFFSET.y });
-    return;
-  }
-  const hit = inTaskList(el) ? list.value?.hitTest(e.clientX, e.clientY) : null;
-  s.dragOver(e.clientX, e.clientY, hit ? { ...hit, indent: list.value!.indentPx() } : null);
-}
+const { startDrag, cancelDrag } = useListDrag(() => store.value, () => list.value, focusList);
 
 </script>
 

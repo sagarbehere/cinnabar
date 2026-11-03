@@ -5,7 +5,7 @@ import { sidebar, toast } from './support/landmarks';
 import { queueIdle } from './support/queue';
 import { smallTargets } from './support/phone';
 import { row, taskPane } from './support/rows';
-import { longPress, tapAsIOSDelivers } from './support/touch';
+import { liftAndLetGo, longPress, tapAsIOSDelivers } from './support/touch';
 
 // [UI-83] [UI-26] ADR 173 decision 2, D77: on the phone a long-press opens a view's menu on the views screen (without
 // opening the view) and a row's menu on a view's list, with the drag's results; Back closes either first (B-67). The
@@ -29,12 +29,12 @@ test('@phone [UI-83] [UI-87] a long-press on a view opens its menu without openi
 });
 
 test('@phone [UI-26] [UI-87] a long-press on a row opens its menu with Indent and Outdent after Move to…; Back closes it, and Indent nests the row', async ({ app: page }) => {
-  await longPress(row(page, 'Call electrician'), rowMenu(page));
+  await liftAndLetGo(row(page, 'Call electrician'), rowMenu(page));
   await expect(rowMenu(page).getByRole('menuitem', { name: /Indent/ })).toBeVisible();
   await page.goBack();
   await expect(rowMenu(page)).toBeHidden();
   await expect(row(page, 'Call electrician')).toBeVisible(); // the list, still: Back closed the menu alone
-  await longPress(row(page, 'Call electrician'), rowMenu(page));
+  await liftAndLetGo(row(page, 'Call electrician'), rowMenu(page));
   await rowMenu(page).getByRole('menuitem', { name: /Indent/ }).tap();
   await expect(row(page, 'Call electrician')).toHaveAttribute('aria-level', '2');
 });
@@ -45,7 +45,7 @@ for (const size of [13, 24]) test(`@phone [UI-83] [UI-26] [UI-32] [UI-94] the lo
   await page.keyboard.press(size === 13 ? 'Home' : 'End');
   await page.keyboard.press('Enter');
   await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', `${size}px`);
-  await longPress(row(page, 'Send invoice'), rowMenu(page));
+  await liftAndLetGo(row(page, 'Send invoice'), rowMenu(page));
   expect(await smallTargets(page, { within: '[role=menu]', scroll: true })).toEqual({ small: [], unjudged: [] });
   await page.goBack();
   await page.getByRole('button', { name: /Views/ }).first().tap();
@@ -58,7 +58,7 @@ test('@phone [UI-50] B-92: a long-press right after a task is completed by its c
   await row(page, 'Send invoice').getByRole('checkbox').tap();
   await expect(page.getByRole('status', { name: 'Notifications' })).toContainText('Completed');
   const menu = page.getByRole('menu');
-  await longPress(row(page, 'Raw SQL WHERE through Kysely'), menu);
+  await liftAndLetGo(row(page, 'Raw SQL WHERE through Kysely'), menu);
   await expect(menu.getByRole('menuitem', { name: 'Indent' })).toBeVisible();
 });
 
@@ -69,7 +69,7 @@ test('@phone [UI-50] a tap outside a long-press menu, on another row’s circle 
   for (const on of ['circle', 'row'] as const) {
     const other = row(page, 'Send invoice');
     const landed = await (on === 'circle' ? other.getByRole('checkbox') : other.locator('.title')).elementHandle(); // found before: an open menu hides the rest from the accessibility tree
-    await longPress(row(page, 'Call electrician'), rowMenu(page));
+    await liftAndLetGo(row(page, 'Call electrician'), rowMenu(page));
     await tapAsIOSDelivers(landed);
     await expect(rowMenu(page)).toBeHidden();
     await queueIdle(page); // what the tap would have run has run

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { longPressAsRightClick, type Press } from './long-press';
+import { holdToLift, longPressAsRightClick, type Press } from './long-press';
 import { DRAG_START_PX, LONG_PRESS_MS } from './timing';
 
 /** Timers a test runs by hand. */
@@ -9,7 +9,7 @@ function fakeTimers() {
 }
 
 const row = {} as EventTarget;
-const touch = (x = 10, y = 10, more: Partial<Press> = {}): Press => ({ pointerId: 1, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, target: row, ...more });
+const touch = (x = 10, y = 10, more: Partial<Press> = {}): Press => ({ pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0, clientX: x, clientY: y, target: row, ...more });
 
 describe('a long-press acts as a right-click (R-206)', () => {
   it('[UI-50] a touch or pen press held LONG_PRESS_MS sends the pressed element a right-click at its point', () => {
@@ -75,5 +75,44 @@ describe('a long-press acts as a right-click (R-206)', () => {
     press.up({ pointerId: 1 });
     element.dispatchEvent(new Event('contextmenu', { cancelable: true })); // a right-click after the lift is the person's own
     expect(heard).toEqual(['ours', 'caller']);
+  });
+});
+
+describe('a finger’s hold lifts a row (ADR 191)', () => {
+  it('[UI-50] a press the trigger’s content holds itself (a task row under a finger) gets no right-click from here; others still do', () => {
+    const t = fakeTimers();
+    const sent: unknown[] = [];
+    const own = {} as EventTarget;
+    const press = longPressAsRightClick(t.timers, () => void sent.push(1), (e) => e.target === own);
+    press.down(touch(0, 0, { target: own }));
+    expect(t.pending()).toBeNull();
+    press.down(touch(0, 0));
+    t.fire();
+    expect(sent).toEqual([1]);
+  });
+
+  it('[UI-26] held still LONG_PRESS_MS it lifts, once; a move under DRAG_START_PX keeps the hold; the press’s end says whether it had lifted', () => {
+    const t = fakeTimers();
+    const lifts: number[] = [];
+    const hold = holdToLift(t.timers, { x: 0, y: 0 }, () => void lifts.push(1));
+    hold.move({ x: DRAG_START_PX - 1, y: 0 });
+    expect([t.pending(), hold.isLifted()]).toEqual([LONG_PRESS_MS, false]);
+    t.fire();
+    expect([lifts, hold.isLifted()]).toEqual([[1], true]);
+    hold.move({ x: 0, y: 3 * DRAG_START_PX }); // after the lift a move is the drag's, the caller's: still lifted
+    expect(hold.isLifted()).toBe(true);
+    expect([hold.end(), hold.isLifted(), hold.end()]).toEqual([true, false, false]);
+  });
+
+  it('[UI-26] a move past DRAG_START_PX before the lift, or the press’s end, gives way: nothing lifts after', () => {
+    for (const giveWay of [(h: ReturnType<typeof holdToLift>) => h.move({ x: 0, y: DRAG_START_PX }), (h: ReturnType<typeof holdToLift>) => void h.end()]) {
+      const t = fakeTimers();
+      const lifts: number[] = [];
+      const hold = holdToLift(t.timers, { x: 0, y: 0 }, () => void lifts.push(1));
+      giveWay(hold);
+      expect(t.pending()).toBeNull();
+      t.fire();
+      expect([lifts, hold.isLifted(), hold.end()]).toEqual([[], false, false]);
+    }
   });
 });

@@ -6,7 +6,7 @@ export const PHONE_PROJECT = 'phone';
 
 /** Stories the phone never shows, by title, each with its reason; one that names no story fails the run. */
 export const DESKTOP_ONLY: Readonly<Record<string, string>> = {
-  DragOverlay: 'the phone has no drag (Q93): a row moves by its menu or a swipe',
+  DragOverlay: 'its stories draw a drag over the sidebar\'s views, which the phone has none of (its views are a screen of their own, [UI-19]); a finger\'s drag there (ADR 191) is end to end, `phone-drag.spec.ts`',
   AppShell: 'the desktop\'s three panes side by side; the phone shows one part at a time (ADR 172), drawn by its screens\' stories',
 };
 

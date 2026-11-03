@@ -5,7 +5,7 @@ import { expect, test } from './support/fixtures';
 import { settings, sidebar, toast, viewEditor, editViewByMenu } from './support/landmarks';
 import { pastTheSides, smallTargets } from './support/phone';
 import { row, taskPane } from './support/rows';
-import { longPress } from './support/touch';
+import { liftAndLetGo } from './support/touch';
 import { entryRow } from './support/entry';
 
 test.use({ viewport: { width: 1024, height: 768 }, hasTouch: true });
@@ -177,7 +177,7 @@ test('[UI-85] [UI-26] [UI-50] R-316, D96, B-92: an iPad with no keys finds the r
   // B-92: after a tap (here a checkbox's Complete) WebKit sends a mouse's move while the finger is held; it cancelled the long-press
   await row(page, 'Send invoice').getByRole('checkbox').tap();
   await expect(toast(page)).toContainText('Completed');
-  await longPress(row(page, 'Raw SQL WHERE through Kysely'), menu);
+  await liftAndLetGo(row(page, 'Raw SQL WHERE through Kysely'), menu);
   await expect(menu.getByRole('menuitem', { name: 'Indent' })).toBeVisible(); // a drag's results, as on the phone
   await expect(menu.getByRole('menuitem', { name: 'Outdent' })).toBeVisible();
   await page.keyboard.press('Escape'); // the menu: a test's shortcut, not the path under test
