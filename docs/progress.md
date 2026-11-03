@@ -18,10 +18,11 @@ _Last updated: 2026-11-03, the seventy-eighth session (its end)._
 
 ## Next
 
-1. **B-105** (the owner asked): `npm run deploy:relay`, one command for a relay update.
-2. **The scoped review** (due: 9+ product commits since 9a517a9) with `npm run perf:sweep` alone first (`docs/reviews/prompt.md`, ADR 170); then its findings.
-3. **B-104** (Indent, Outdent, a drop on the top level, one task at a time): measure first.
-4. **Phase 6's start:** R-324 (Q118), Q113's words to core, B-19.
+1. **B-107** (the owner found it on the iPhone): a tap outside an open row menu also acts on what it lands on.
+2. **B-105** (the owner asked): `npm run deploy:relay`, one command for a relay update.
+3. **The scoped review** (due: 9+ product commits since 9a517a9) with `npm run perf:sweep` alone first (`docs/reviews/prompt.md`, ADR 170); then its findings.
+4. **B-104** (Indent, Outdent, a drop on the top level, one task at a time): measure first.
+5. **Phase 6's start:** R-324 (Q118), Q113's words to core, B-19.
 - `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week.
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
