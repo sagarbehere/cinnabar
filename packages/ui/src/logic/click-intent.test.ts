@@ -121,16 +121,16 @@ describe('a press on a row (R-154)', () => {
     expect(calls).toEqual([]);
   });
 
-  it('[UI-50] [UI-18] a press that opened the menu by a long-press drags nothing after; nor does a new press while the menu is open', () => {
+  it('[UI-50] [UI-18] a press that opened the menu by a long-press drags nothing after, nor does one moved while a menu is open (a new press reaches no row then: layer-dismiss.ts)', () => {
     const { intent, calls, state } = list();
     intent.press('a', at);
     state.menuOpen = true; // the long-press's right-click opened it, the finger still down
     expect(intent.move({ x: at.x, y: at.y + 3 * DRAG_START_PX }, 'same finger')).toBe(false);
     state.menuOpen = false;
     expect(intent.move({ x: at.x, y: at.y + 4 * DRAG_START_PX }, 'same finger, menu gone')).toBe(false); // that press has ended
+    intent.press('b', at);
     state.menuOpen = true;
-    expect(intent.press('b', at)).toBe(false);
-    expect(intent.move({ x: at.x, y: at.y + 3 * DRAG_START_PX }, 'new press')).toBe(false);
+    expect(intent.move({ x: at.x, y: at.y + 3 * DRAG_START_PX }, 'menu opened meanwhile')).toBe(false);
     state.menuOpen = false;
     expect(intent.press('b', at)).toBe(true); // once it has closed, a press may drag again
     expect(intent.move({ x: at.x, y: at.y + 3 * DRAG_START_PX }, 'after')).toBe(true);

@@ -426,6 +426,13 @@ export const SIGNATURES: Signature[] = [
     owner: 'ContextMenu.vue, with items from the store (R-26)',
   },
   {
+    // [UI-50] B-107 (review F1 of 23ea07e): a popover from the library's parts closes at a press outside and lets that
+    // press's click through to what is under it, unless it dismisses through useDismissOnPressOutside, as ContextMenu does.
+    id: 'popover-parts', pattern: /\bPopover(?:Root|Content|Trigger|Portal)\b/,
+    scope: COMPONENTS, allowed: ['packages/ui/src/components/ChipChooser.vue'],
+    owner: 'a popover that calls useDismissOnPressOutside (packages/ui/src/logic/layer-dismiss.ts), as ChipChooser.vue does',
+  },
+  {
     // [SYNC-18] [SYNC-22] A reka-ui part that adds a style element at run time, which the built app's policy
     // (`style-src 'self'`) refuses; the development server's allows it, so only the built app would show the fault
     // (review F3 of f309408). Its name in an import (one line or a line of a longer one) or a tag (either case), not prose.

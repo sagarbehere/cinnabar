@@ -24,6 +24,21 @@ test.describe('row chips', () => {
     await expect.poll(() => chipTexts(page, 'Raw SQL')).toContain('high');
   });
 
+  test('[UI-50] [UI-21] B-107: a click outside the chips’ + Add popover only closes it: the radio under the click stays as it was', async ({ app: page }) => {
+    await page.getByRole('button', { name: /^Today/ }).click();
+    await editViewByMenu(page);
+    const chips = viewEditor(page).getByRole('region', { name: 'Show on each row' });
+    await chips.getByRole('radio', { name: 'Chosen for this view' }).click();
+    const radio = await chips.getByRole('radio', { name: 'Default chips' }).boundingBox();
+    if (!radio) throw new Error('the Default chips radio isn’t on screen');
+    await chips.getByRole('button', { name: '+ Add' }).click();
+    const popover = page.getByRole('combobox', { name: 'Add a chip' });
+    await expect(popover).toBeVisible();
+    await page.mouse.click(radio.x + radio.width / 2, radio.y + radio.height / 2);
+    await expect(popover).toBeHidden();
+    await expect(chips.getByRole('radio', { name: 'Chosen for this view' })).toBeChecked();
+  });
+
   test('[UI-21] [PROP-14] by keyboard: choose the view’s own chips, add one, move it, remove one; the rows follow', async ({ app: page }) => {
     await page.getByRole('button', { name: /^Today/ }).click();
     await editViewByMenu(page);

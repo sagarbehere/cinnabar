@@ -56,10 +56,10 @@ function pressTracker<E>(d: Pick<ClickIntentDeps<E>, 'dragStart' | 'menuOpen'>, 
   return {
     /** Whether a click at `at` is where the last press went down: a click that ends a drag doesn't open the editor. */
     still: (at: Point) => !pressedAt || !movedPast(pressedAt, at),
-    /** A press on a row; `id` is its task when the press may become a drag, else null. Returns whether it may: never while the menu is open ([UI-50]). */
+    /** A press on a row; `id` is its task when the press may become a drag, else null. Returns whether it may. (A new press while a menu is open never reaches a row: `layer-dismiss.ts`, B-107.) */
     press(id: string | null, at: Point): boolean {
       pressedAt = at;
-      pressed = id === null || d.menuOpen() ? null : { id, at };
+      pressed = id === null ? null : { id, at };
       return pressed !== null;
     },
     /**

@@ -68,6 +68,7 @@ const CASES = {
   'hint-with-command': { file: 'apps/app/src/App.vue', caught: ":title=\"`New task (${store.keyOf('task.new')})`\"", passed: '<span>{{ keyOf(c.command) }}</span>' },
   'key-handler': { file: 'packages/ui/src/components/TitleInput.vue', caught: '<input @keydown="onKey" />', passed: '<input @keyup="syncCaret" />' },
   'menu-parts': { file: 'packages/ui/src/components/TaskRow.vue', caught: '<ContextMenuRoot @update:open="open">', passed: '<ContextMenu label="Task actions" :items="menu">' },
+  'popover-parts': { file: 'packages/ui/src/components/TextSizePanel.vue', caught: "import { PopoverContent, PopoverRoot } from 'reka-ui';", passed: '<ChipChooser :session="session" />' },
   'reka-style-element': { file: 'packages/ui/src/components/Combobox.vue', caught: "import { ComboboxContent, ComboboxViewport } from 'reka-ui';", passed: '<div class="pk-viewport" role="presentation">' },
   'switch-by-hand': { file: 'packages/ui/src/components/ViewEditor.vue', caught: '<input type="checkbox" role="switch" class="switch" />', passed: '<Switch :checked="on" label="Pin to sidebar" @change="pin" />' },
   'danger-by-hand': { file: 'packages/ui/src/components/TrashScreen.vue', caught: '<CommandButton command="task.delete" label="Delete tasks" class="action danger">', passed: '<CommandButton command="task.delete" label="Delete tasks" class="action">' },
