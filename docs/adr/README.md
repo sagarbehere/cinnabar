@@ -192,6 +192,7 @@
 | [188](188-collapse-all-and-a-view-menu-on-the-desktop.md) | Collapse all and expand all, kept per view; the desktop's view menu; the drop rules beside the filter | accepted |
 | [189](189-evolu-notices-a-dead-connection.md) | Evolu notices a dead connection; the app checks only when shown (supersedes 185's decisions 1 and 4) | accepted |
 | [190](190-notes-as-a-chip.md) | Notes as a chip: a built-in field a row can show | accepted |
+| [191](191-a-finger-drags-a-row.md) | A finger drags a row: hold to lift, move to drag, lift without moving for the menu (amends Q93, ADR 173) | accepted |
 
 ## Rules
 

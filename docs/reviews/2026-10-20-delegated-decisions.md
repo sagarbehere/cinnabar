@@ -651,3 +651,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** the last 7 pixel lengths `stylelint/declaration-property-unit-allowed-list` counted were in four stories (`AppShell`, `Combobox`, `ContextMenu`, `ViewEditor`): the frame a story draws its component in. Tokens, a relative unit, or the rule not applied to stories?
 - **Picked:** the rule doesn't apply to `packages/ui/src/stories/` (`stylelint.arch.config.js`, beside the reset's override); every other rule does.
 - **Why:** a frame is the snapshot's canvas, not a size the app draws, as `ThemePair`'s `width` and `height` props already are (the rule never saw those). Product tokens there would tie a test's canvas to the app's values, moving snapshots when a token changes for reasons of its own; relative units would size the canvas by the viewport, not by what the story needs. The components inside the frames take their lengths from tokens as everywhere.
+
+## D103. B-114, ADR 191 decisions 4 and 5: a finger's drag beside the swipe and the selection mode
+
+- **Question:** the owner settled the gesture (hold to lift, move to drag, a lift without a move opens the menu) and keeping the menu's moves. Left open: what a press that moves before the row lifts does, how a lifted press stays the page's, and what a lifted row does in the selection mode.
+- **Picked:** what came first wins: before the lift, a move across is the swipe and a move down or up the scroll, as today; once lifted, the press's `touchmove` is prevented so iOS doesn't scroll it away (`touch-action` changed mid-press doesn't hold on iOS). In the selection mode a lifted row drags what the mouse would (the selection when the row is in it, else the row), and a lift without a move toggles the row, with no menu. Each keeps an existing meaning in place and adds the drag only where nothing was.
+

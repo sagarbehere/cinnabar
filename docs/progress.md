@@ -12,17 +12,16 @@ _Last updated: 2026-11-03, the seventy-ninth session._
 | **5 — the iPhone** | **Started 2026-10-22.** Building done; the reviews' findings done but R-324 (Phase 6); the owner's week of daily use is the exit (`docs/phases.md`). |
 | 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D102); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D104); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the seventy-ninth session** (`git log`; the owner's iPhone notes, agreed in conversation): **B-107** (a press outside a menu only closes it; `layer-dismiss.ts`); **B-108** (forward on the views screen; D67 amended); **B-109** (titles in text through `quotedTitle`, cut at 30 characters); **B-110** (the sync status in the phone's view bar, `SyncStatus.vue`); **B-111** (a new task's title wraps, up to four lines); **B-105** (`npm run deploy:relay`, [SYNC-25]); **B-112** (ADR 190: a notes chip, on by default); **B-113** (found building it: typed notes lost on the phone's Back; a draft now saves as its field goes). Full run passed at 1efd70f; at 295eb9d all but arch:check (a floating promise, fixed in c48f54c).
+**Done in the seventy-ninth session** (`git log`; the owner's iPhone notes, agreed in conversation): **B-107** (a press outside a menu only closes it; `layer-dismiss.ts`); **B-108** (forward on the views screen; D67 amended); **B-109** (titles in text through `quotedTitle`, cut at 30 characters); **B-110** (the sync status in the phone's view bar, `SyncStatus.vue`); **B-111** (a new task's title wraps, up to four lines); **B-105** (`npm run deploy:relay`, [SYNC-25]); **B-112** (ADR 190: a notes chip, on by default); **B-113** (found building it: typed notes lost on the phone's Back; a draft now saves as its field goes). Full run passed at c159b30.
 
 ## Next
 
-1. **The full run** on the session's last product commit, if the session ended before it passed.
+1. **B-114** (ADR 191: a finger's drag, wanted before the week of use; auto-scroll new for the mouse too). Spec first ([UI-18], [UI-19], [UI-26], [UI-50], [UI-85]); then the iPhone check.
 2. **The scoped review** (due: 20+ product commits since 9a517a9) with `npm run perf:sweep` alone first (`docs/reviews/prompt.md`, ADR 170); then its findings.
 3. **B-104** (Indent, Outdent, a drop on the top level, one task at a time): measure first.
 4. **Phase 6's start:** R-324 (Q118), Q113's words to core, B-19.
-- **B-114** (a finger's drag to reorder and indent) waits on the owner's week of daily use.
 - `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week.
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
