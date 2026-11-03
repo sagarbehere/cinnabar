@@ -299,6 +299,12 @@ export const SIGNATURES: Signature[] = [
     scope: PRODUCT, allowed: ['packages/core/src/tree.ts', 'packages/core/src/tasks-view.ts'],
     owner: 'walkDown/walkUp in packages/core/src/tree.ts (R-09)',
   },
+  {
+    // R-351, R-357: a pointer's id read by hand to follow one press (five copies, and a drag that had none). `ownPointer` follows
+    // it; an event adapter may pass it on (`pointerId: e.pointerId`).
+    id: 'hand-written-pointer-filter', pattern: /(?<!\bpointerId:\s*\w+)\.pointerId\b/, scope: PRODUCT, allowed: ['packages/ui/src/logic/press-kind.ts'],
+    owner: 'ownPointer in packages/ui/src/logic/press-kind.ts (R-357)',
+  },
   { id: 'iso-date-regex', pattern: /\\d\{4\}-\\d\{2\}-\\d\{2\}/, scope: PRODUCT, allowed: ['packages/filter/src/dates.ts'], owner: 'isIsoDate in packages/filter/src/dates.ts' },
   {
     id: 'hand-written-ordinal', pattern: /[<>]\s*[\w.$'"\])]+\s*\?\s*(?:-1(?!\d)|1\s*:\s*-1(?!\d))|^\s*\?\s*-1(?!\d)/, scope: PRODUCT, allowed: ['packages/filter/src/text-order.ts'],

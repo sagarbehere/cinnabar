@@ -2,7 +2,7 @@
 // not a blur: iOS moves no focus at a tap on empty space, so a field there is never blurred. A touch press is a tap only
 // once it lifts: one that scrolls ends in `pointercancel` (R-205), and scrolling the list keeps the edit.
 import { onBeforeUnmount, watch } from 'vue';
-import { byMouse } from './press-kind';
+import { byMouse, ownPointer } from './press-kind';
 
 /** The parts of a pointer event the check reads; `target` as `closest` sees it. */
 export interface OutsidePress<E> {
@@ -18,26 +18,26 @@ export function pressedOutside<E extends { closest: (selector: string) => unknow
 
 /** A press outside, from the document's events: a mouse's ends the edit as it goes down; a finger's or a pen's when it lifts, not when it scrolls. */
 export function outsidePresses<E extends { closest: (selector: string) => unknown }>(inside: (el: E) => boolean, ended: () => void) {
-  let lifting: number | null = null; // a touch or pen press outside, still down: its pointer
-  // R-351 (B-92's class): only that pointer's lift or cancel ends it; WebKit sends a mouse's after a tap
+  // R-351 (B-92's class): a touch or pen press outside, still down: only its pointer's lift or cancel ends it; WebKit sends a mouse's after a tap
+  const lifting = ownPointer();
   return {
     down(e: OutsidePress<E>) {
-      lifting = null;
+      lifting.forget();
       if (!pressedOutside(e.target, inside)) return;
       if (byMouse(e)) ended();
-      else lifting = e.pointerId;
+      else lifting.hold(e);
     },
     up(e: Pick<OutsidePress<E>, 'pointerId'>) {
-      if (e.pointerId !== lifting) return;
-      lifting = null;
+      if (!lifting.owns(e)) return;
+      lifting.forget();
       ended();
     },
     cancel(e: Pick<OutsidePress<E>, 'pointerId'>) {
-      if (e.pointerId === lifting) lifting = null;
+      if (lifting.owns(e)) lifting.forget();
     },
     /** No press outside is held any more (the edit started or ended). */
     reset() {
-      lifting = null;
+      lifting.forget();
     },
   };
 }

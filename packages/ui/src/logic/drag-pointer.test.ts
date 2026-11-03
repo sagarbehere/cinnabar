@@ -19,7 +19,7 @@ function host(o: { fails?: boolean; listBottom?: number } = {}) {
     list: { box: () => (o.listBottom === undefined ? null : { top: 0, bottom: o.listBottom, left: 0, right: 400 }), scrollBy: () => true }, // the edges' speeds: `edge-scroll.test.ts`
     frames: { next: (run) => ((frame = run), run), cancel: () => void (frame = null) },
   });
-  const pointer = (type: string, x = 0, y = 0) => Object.assign(new Event(type, { cancelable: true }), { clientX: x, clientY: y }) as unknown as PointerEvent;
+  const pointer = (type: string, x = 0, y = 0, pointerId = 1) => Object.assign(new Event(type, { cancelable: true }), { clientX: x, clientY: y, pointerId }) as unknown as PointerEvent;
   const runFrame = () => {
     const run = frame;
     frame = null;
@@ -57,6 +57,20 @@ describe('a drag’s pointer (R-326)', () => {
     expect(h.framePending()).toBe(false);
     h.runFrame();
     expect(h.log.slice(-2)).toEqual(['still', 'drop']);
+  });
+
+  it('[UI-18] R-357: another pointer’s move, lift and cancel (WebKit’s mouse while a finger drags) neither move nor end the drag; its own lift drops it', async () => {
+    const h = host({ listBottom: 800 });
+    h.drag.start(h.pointer('pointerdown', 10, 400));
+    h.win.dispatchEvent(h.pointer('pointermove', 99, 800, 2)); // at the bottom edge: no scroll from it either
+    h.win.dispatchEvent(h.pointer('pointerup', 99, 800, 2));
+    h.win.dispatchEvent(h.pointer('pointercancel', 99, 800, 2));
+    h.runFrame(); // the start's own: at 400, not near an edge, so it scrolls nothing and moves nothing again
+    expect([h.log, h.framePending()]).toEqual([['dragging', 'move 10'], false]);
+    h.win.dispatchEvent(h.pointer('pointermove', 20, 400));
+    h.win.dispatchEvent(h.pointer('pointerup', 20, 400));
+    await Promise.resolve();
+    expect(h.log).toEqual(['dragging', 'move 10', 'move 20', 'still', 'drop']);
   });
 
   it('[UI-18] a pointercancel or a key ends it without a drop', async () => {

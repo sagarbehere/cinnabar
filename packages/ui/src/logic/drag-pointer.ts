@@ -4,6 +4,7 @@
 import { onBeforeUnmount } from 'vue';
 import { liftClickSwallower, type LiftHost } from './lift-click';
 import { windowTimers } from './timing';
+import { ownPointer } from './press-kind';
 import { edgeScroll, type EdgeScrollDeps, type Frames } from './edge-scroll';
 
 export interface DragPointerDeps {
@@ -25,15 +26,19 @@ export function createDragPointer(d: DragPointerDeps & LiftHost) {
   /** The pointer's last move: the list scrolled under it moves the drag again there. */
   let last: PointerEvent | null = null;
   const edge = edgeScroll({ ...d.list, frames: d.frames, moved: () => last && d.moved(last) });
+  /** R-357: the pointer that started the drag; another's move, lift or cancel (WebKit's mouse while a finger drags) is no part of it. */
+  const pointer = ownPointer();
   const move = (e: Event) => {
+    if (!pointer.owns(e)) return;
     last = e as PointerEvent;
     d.moved(last);
     edge.follow({ x: last.clientX, y: last.clientY });
   };
-  const drop = () => end(true);
-  const cancel = () => end(false);
+  const drop = (e: Event) => void (pointer.owns(e) && end(true));
+  const cancel = (e: Event) => void (pointer.owns(e) && end(false));
 
   function start(e: PointerEvent) {
+    pointer.hold(e);
     d.win.addEventListener('pointermove', move);
     d.win.addEventListener('pointerup', drop);
     d.win.addEventListener('pointercancel', cancel);
@@ -50,6 +55,7 @@ export function createDragPointer(d: DragPointerDeps & LiftHost) {
   function unlisten() {
     edge.stop();
     last = null;
+    pointer.forget();
     d.win.removeEventListener('pointermove', move);
     d.win.removeEventListener('pointerup', drop);
     d.win.removeEventListener('pointercancel', cancel);

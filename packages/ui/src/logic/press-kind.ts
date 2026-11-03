@@ -5,3 +5,26 @@
 
 /** The press is a mouse's (or a trackpad's), not a finger's or a pen's. */
 export const byMouse = (e: { pointerType: string }): boolean => e.pointerType === 'mouse';
+
+/** A pointer event, or what a tracker reads of one. */
+type Pointered = Event | { pointerId: number };
+/** The pointer an event came from: the one place it is read (signature `hand-written-pointer-filter`). */
+const idOf = (e: Pointered): number | undefined => (e as { pointerId?: number }).pointerId;
+
+/**
+ * R-351, R-357 (B-92's class): the one pointer a press, a hold or a drag follows. WebKit sends a mouse's move, lift and
+ * cancel at a tapped point while a finger is held: taken as the finger's, they cancelled a long-press, swiped a row, or
+ * could move and drop a finger's drag. Every tracker that hears the window's pointer events asks `owns` before acting.
+ */
+export function ownPointer() {
+  let id: number | null = null;
+  return {
+    /** Follows the pointer of `e` from now on. */
+    hold: (e: Pointered) => void (id = idOf(e) ?? null),
+    /** Whether `e` is the followed pointer's (none is followed: no). */
+    owns: (e: Pointered) => id !== null && idOf(e) === id,
+    /** Whether a pointer is followed. */
+    holding: () => id !== null,
+    forget: () => void (id = null),
+  };
+}

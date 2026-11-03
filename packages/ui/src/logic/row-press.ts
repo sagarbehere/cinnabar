@@ -8,7 +8,7 @@ import { holdToLift, type Press } from './long-press';
 import { rowSwipe, type SwipeWay } from './swipe';
 import { windowTimers, type Point } from './timing';
 import { liftClickSwallower, type LiftHost } from './lift-click';
-import { byMouse } from './press-kind';
+import { byMouse, ownPointer } from './press-kind';
 
 export interface RowPressDeps {
   /** The list's press tracker (`createClickIntent`): a press that may become a drag. */
@@ -71,19 +71,19 @@ function liftOutcome(d: RowPressDeps, swallow: { start: () => void }, raised: Ho
  */
 function heldRow(win: LiftHost['win']) {
   const key = shallowRef<string | null>(null);
-  let by: number | null = null;
-  const letGo = (e: Event) => void ((e as PointerEvent).pointerId === by && end());
+  const by = ownPointer();
+  const letGo = (e: Event) => void (by.owns(e) && end());
   function end() {
     key.value = null;
-    by = null;
+    by.forget();
     win.removeEventListener('pointerup', letGo);
     win.removeEventListener('pointercancel', letGo);
   }
   return {
     key,
-    hold(row: string, pointer: number | null) {
+    hold(row: string, pressed: PointerEvent) {
       key.value = row;
-      by = pointer;
+      by.hold(pressed);
       win.addEventListener('pointerup', letGo);
       win.addEventListener('pointercancel', letGo);
     },
@@ -135,8 +135,8 @@ export function createRowPress(d: RowPressDeps & PressHost) {
   let hold: Hold | null = null;
   const swallow = liftClickSwallower(d);
   /** R-351 (B-92's class): the pressing pointer; another's move, lift or cancel (WebKit's mouse after a tap) is no part of this press. */
-  let pointer: number | null = null;
-  const ours = (e: Event) => (e as PointerEvent).pointerId === pointer;
+  const pointer = ownPointer();
+  const ours = (e: Event) => pointer.owns(e);
   const lifts = liftsFor(d);
   const listeners = pressListeners(d.win, { pointermove: move, pointerup: up, pointercancel: cancel });
 
@@ -146,15 +146,15 @@ export function createRowPress(d: RowPressDeps & PressHost) {
     const started = startPress(d, e, { key, id }, finger);
     if (started === false) return;
     swiping = started;
-    if (finger) hold = holdFrom(d.timers, e, key, (from) => lift(key, id, from));
-    pointer = e.pointerId;
+    if (finger) hold = holdFrom(d.timers, e, key, (from) => lift(e, key, id, from));
+    pointer.hold(e);
     listeners.add();
   }
   /** ADR 191: held still, the row lifts: the press is no swipe now, and moved past DRAG_START_PX it drags. */
-  function lift(key: string, id: string, from: Point) {
+  function lift(pressed: PointerEvent, key: string, id: string, from: Point) {
     swiping = null;
     lifted.value = key;
-    held.hold(key, pointer);
+    held.hold(key, pressed);
     d.intent.press(id, from);
   }
   function move(e: Event) {
@@ -179,7 +179,7 @@ export function createRowPress(d: RowPressDeps & PressHost) {
   }
   /** The press ends, or a drag takes it: no swipe and no lift from it now (a lift's outcome is `up`'s). */
   function release() {
-    pointer = null;
+    pointer.forget();
     swiping = null;
     swipe.value = null;
     hold?.stage.end();

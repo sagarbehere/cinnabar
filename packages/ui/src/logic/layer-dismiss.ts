@@ -5,6 +5,7 @@
 import { onBeforeUnmount, watch } from 'vue';
 import { liftClickSwallower, type LiftHost } from './lift-click';
 import { windowTimers } from './timing';
+import { ownPointer } from './press-kind';
 
 /** The parts of a pointer event the check reads; `target` as `closest` sees it. */
 export interface LayerPress<E> {
@@ -24,20 +25,19 @@ const LAYER = '[data-dismissable-layer]';
  */
 export function dismissOnPressOutside<E extends { closest: (selector: string) => unknown }>(d: LiftHost & { close: () => void }) {
   const swallow = liftClickSwallower(d);
-  let lifting: number | null = null;
+  const lifting = ownPointer();
   const capture = { capture: true }; // the object form: Node's EventTarget (the tests' window) matches no boolean `true` on removal
-  const idOf = (e: Event) => (e as PointerEvent).pointerId; // heard only as pointerup and pointercancel
   const up = (e: Event) => {
-    if (idOf(e) !== lifting) return;
+    if (!lifting.owns(e)) return;
     e.stopPropagation();
     forget();
     swallow.start();
   };
   const cancel = (e: Event) => {
-    if (idOf(e) === lifting) forget();
+    if (lifting.owns(e)) forget();
   };
   function forget() {
-    lifting = null;
+    lifting.forget();
     d.win.removeEventListener('pointerup', up, capture);
     d.win.removeEventListener('pointercancel', cancel, capture);
   }
@@ -47,7 +47,7 @@ export function dismissOnPressOutside<E extends { closest: (selector: string) =>
       if (e.target === null || e.target.closest(LAYER) !== null) return;
       e.stopPropagation();
       forget();
-      lifting = e.pointerId;
+      lifting.hold(e);
       d.win.addEventListener('pointerup', up, capture); // heard after the layer has gone, so not tied to its being open
       d.win.addEventListener('pointercancel', cancel, capture);
       d.close();
