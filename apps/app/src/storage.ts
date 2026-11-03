@@ -32,11 +32,14 @@ export async function openStorage(onFault: (fault: StorageFault | null) => void,
 /**
  * [UI-78] [UI-79] This window's one connection to its relay, following `connectionFor` (ADR 167): opened, moved, or
  * closed when sync is paused or removed; the relay it already uses changes nothing. A dead connection is Evolu's to
- * notice ([SYNC-24], ADR 189).
+ * notice; [SYNC-24] `check` asks it for a round when the app is shown again (ADR 189 decision 2), only while it is open.
  */
-function syncConnection(opened: { syncThrough: (relay: string) => () => void }) {
+function syncConnection(opened: { syncThrough: (relay: string) => () => void; checkSync: () => void }) {
   let current: { relay: string; stop: () => void } | null = null;
   return {
+    check: () => {
+      if (current) opened.checkSync();
+    },
     follow: (relay: string | null) => {
       if (current?.relay === relay) return;
       current?.stop();

@@ -50,7 +50,7 @@ const getDevicePersistence = () => Promise.resolve('Persisted' as const);
  * Evolu 8.26's `DeleteDatabaseFiles` in Node: the file `@evolu/nodejs` opens for `name` (`<dir>/<name>.db`, resolved as
  * it resolves it) and its journal; one that doesn't exist counts as deleted. A failure is Evolu's `UnknownError`.
  */
-const deleteNodeDatabaseFiles = (dir: string): DeleteDatabaseFiles => (name) => () => {
+export const deleteNodeDatabaseFiles = (dir: string): DeleteDatabaseFiles => (name) => () => {
   try {
     for (const suffix of ['.db', '.db-journal']) rmSync(resolve(`${join(dir, name)}${suffix}`), { force: true });
     return Promise.resolve(Evolu.ok());

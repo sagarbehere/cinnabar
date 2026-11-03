@@ -1,0 +1,31 @@
+# Two notes for Evolu (drafts, not posted)
+
+Drafted 2026-11-03 (the 78th session). The owner's choice: the #768 comment waits for the sleep test (after the deploy of
+Evolu 8.26.0, B-100); the heartbeat request is an issue of its own, since #768 is closed as fixed. Post the issue first, so
+the comment can link it.
+
+## 1. A new issue: the heartbeat's time in the sync state
+
+**Title:** Expose the relay heartbeat's time in the sync state (or count it toward `lastReceivedAt`)
+
+Since 8.26.0 (#768) the relay sends an empty frame after each 30-second ping, and the worker uses it to replace a dead
+connection. Thanks again for that. The heartbeat doesn't update a route's `lastReceivedAt`, though, so a healthy but idle
+connection keeps the time of its last real exchange.
+
+We show "Synced 5m ago" from `lastReceivedAt`. Without a request of our own, a quiet device that is fine reads "Synced 2h
+ago", which looks stale. For now we send one `requestSync` whenever the app is shown again, so the time is fresh when
+someone looks.
+
+Could the sync state expose the last heartbeat's time per route, or could the heartbeat count toward `lastReceivedAt`?
+Then an app could tell "connected and quiet" from "stale" without sending a request of its own.
+
+## 2. The comment on #768, after the sleep test
+
+Thanks for the quick fix, and for explaining the rules so clearly.
+
+- The app is on `@evolu/common` 8.26.0 (`@evolu/web` 3.7.0), and our relay on `@evolu/nodejs` 4.6.0. The relay uses the default `pingInterval`. It sits behind a Cloudflare tunnel, which keeps an idle WebSocket open for about 100 seconds. The 5-minute `requestSync` timer is gone.
+- **A connection that dies while awake:** we have a test that puts a proxy between WebKit and a real relay and stalls it, with no close and nothing passing either way. With the workaround removed, the worker replaced the connection on its own and synced again after about 2 minutes, as the `Idle` rule says.
+- **Sleep, same network:** <result; the `transportReplaced` rule logged; time to sync again>
+- **Sleep, switching Wi-Fi:** <result; rule; time; any back-off delay once the network was back>
+
+We keep one `requestSync` when the app is shown again, for the "Synced" time only: <link to issue 1>.

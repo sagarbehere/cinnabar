@@ -80,7 +80,6 @@ export const PAINT_WAIT_MS = 1_000;
  */
 export const PICTURE_WAIT_MS = 150;
 
-
 /** Timers that can be injected: the browser's in the app, fake ones in tests. */
 export interface Timers {
   set: (fn: () => void, ms: number) => unknown;
@@ -121,12 +120,12 @@ export interface ShownLife {
 type OnShown = { onShown: 'always' } | { onShown: 'ifDue'; now: () => number };
 
 /**
- * R-306, ADR 185: runs `run` every `everyMs` while the page is shown, each run starting the wait again; none while it is
+ * R-306: runs `run` every `everyMs` while the page is shown, each run starting the wait again; none while it is
  * hidden (the timer stops). Shown again, it runs at once (`'always'`), or if `everyMs` has passed since the last run,
  * else after the rest of it (`'ifDue'`), so a shown page never waits longer between runs. Starting doesn't run it.
- * `runNow` runs it at once while shown, and does nothing while hidden. Returns `runNow` and how to stop.
+ * Returns how to stop.
  */
-export function whileShown(o: { timers: Timers; life: ShownLife; everyMs: number; run: () => void } & OnShown): { runNow: () => void; stop: () => void } {
+export function whileShown(o: { timers: Timers; life: ShownLife; everyMs: number; run: () => void } & OnShown): { stop: () => void } {
   const now = o.onShown === 'ifDue' ? o.now : () => 0;
   let last = now();
   let handle: unknown = null;
@@ -152,7 +151,7 @@ export function whileShown(o: { timers: Timers; life: ShownLife; everyMs: number
   });
   o.life.onHidden(clear);
   wait(o.everyMs);
-  return { runNow, stop: () => ((stopped = true), clear()) };
+  return { stop: () => ((stopped = true), clear()) };
 }
 
 /**

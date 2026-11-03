@@ -94,19 +94,17 @@ describe('a job run while the page is shown (R-306)', () => {
     expect(p.runs).toHaveLength(2);
   });
 
-  it('[DATA-03] `always`: shown again, or asked (back online), it runs at once and the wait starts over; asked while hidden, nothing', () => {
+  it('[DATA-03] `always`: shown again, it runs at once and the wait starts over; hidden, nothing runs', () => {
     const p = page('always', TODAY_CHECK_MS);
     p.advance(TODAY_CHECK_MS - 10);
     p.hide();
-    p.job.runNow();
+    p.advance(TODAY_CHECK_MS);
     expect(p.runs).toEqual([]); // the run comes when it is shown
     p.show();
     p.advance(TODAY_CHECK_MS - 1);
-    p.job.runNow();
-    p.advance(TODAY_CHECK_MS - 1);
-    expect(p.runs).toEqual([TODAY_CHECK_MS - 10, 2 * TODAY_CHECK_MS - 11]);
+    expect(p.runs).toEqual([2 * TODAY_CHECK_MS - 10]);
     p.advance(1);
-    expect(p.runs).toHaveLength(3);
+    expect(p.runs).toHaveLength(2);
   });
 
   it('[DATA-03] a page that opens hidden waits to be shown', () => {
@@ -131,13 +129,12 @@ describe('a job run while the page is shown (R-306)', () => {
     expect(p.runs).toEqual([UPDATE_CHECK_MS + 60_000, 2 * UPDATE_CHECK_MS + 60_000]);
   });
 
-  it('[UI-81] stopped, it runs no more, shown or asked', () => {
+  it('[UI-81] stopped, it runs no more, shown or not', () => {
     const p = page('ifDue', UPDATE_CHECK_MS);
     p.job.stop();
     p.advance(2 * UPDATE_CHECK_MS);
     p.hide();
     p.show();
-    p.job.runNow();
     expect(p.runs).toEqual([]);
   });
 });

@@ -9,6 +9,17 @@ import { THIS_MACHINE_HOSTS } from './relay-hosts';
 const THIS_MACHINE = new Set<string>(THIS_MACHINE_HOSTS);
 
 /**
+ * [SYNC-19] What the sync engine (Evolu 8.26's `RelayUrl`, B-100's review F1) takes of a relay's host, port and path: each
+ * part of the host 1 to 63 characters, 253 in all; not port 0; their characters. An address it refuses made the app throw
+ * at start-up, so the reader refuses it first; `tests/integration/relay-rule.test.ts` runs a list through both rules.
+ */
+function engineTakes(url: URL): boolean {
+  const labels = url.hostname.replace(/\.$/, '').split('.');
+  return labels.join('.').length <= 253 && labels.every((l) => l.length >= 1 && l.length <= 63) && url.port !== '0'
+    && /^(?:\[[\d:a-f]+\]|[\w!$&'()*+,.;=~-]+)$/u.test(url.hostname) && /^(?:[\w!$&'()*+,./:;=@~-]|%[\dA-Fa-f]{2})*$/u.test(url.pathname);
+}
+
+/**
  * [SYNC-19] Why `text` can't be this device's relay, or null: a `wss://` address (or `ws://` to this
  * machine), and no query, fragment, `=`, user or password, since the app adds the owner id as the query and the
  * relay reads it as what follows the first `=` (B-18).
@@ -23,6 +34,7 @@ export function relayProblem(text: string): string | null {
   if (url.protocol === 'ws:' && !THIS_MACHINE.has(url.hostname)) return 'A relay on another machine needs wss://, which is encrypted.';
   if (url.protocol !== 'wss:' && url.protocol !== 'ws:') return 'A relay’s address starts with wss://.';
   if (/[?#@=]/.test(text) || url.username || url.password) return 'A relay’s address has no ?, #, = or user name: the app adds what the relay needs.';
+  if (!engineTakes(url)) return 'A relay’s address has a host name, port or path the sync engine can’t use.';
   return null;
 }
 

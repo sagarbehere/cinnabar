@@ -10,6 +10,13 @@ describe('this device’s relay ([SYNC-19], ADR 137 decision 2)', () => {
     }
   });
 
+  it('[SYNC-19] refuses a host name, port or path the sync engine can\'t use: one made the app throw at start-up (review F1 of b12ced5)', () => {
+    for (const text of ['wss://sync.example.com:0', 'ws://localhost:0', 'wss://a..example.com', 'wss://.example.com', `wss://${'a'.repeat(64)}.example.com`, 'wss://sync.example.com/a|b', 'wss://sync.example.com/[x]', 'wss://sync.example.com/%zz', 'wss://sync.example.com/a%2']) {
+      expect(relayProblem(text), text).toMatch(/sync engine can’t use/);
+    }
+    expect(relayProblem(`wss://${'a'.repeat(63)}.example.com/relay%20one`)).toBeNull();
+  });
+
   it('[SYNC-19] refuses anything else, with the reason: no query, fragment or user, since the app adds the owner id (B-18)', () => {
     expect(relayProblem('sync.example.com')).toMatch(/wss:\/\/sync.example.com/);
     expect(relayProblem('https://sync.example.com')).toMatch(/starts with wss/);
