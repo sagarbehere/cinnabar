@@ -6,7 +6,7 @@ import { drawnNeighbour, type DrawnRow } from '../drawn';
 import { FLAG_FIELDS, isDateField, isFlagField, PATCHED_FIELDS, type Change, type FlagField, type PropId } from '@cinnabar/filter';
 import type { Changed } from '../changed';
 import { CoreError, type CoreContext } from '../context';
-import { descendantsOfAll, findPropertyByKey, getTask, propertyById, propertyByKey, queryTasks, type PropertyDef, type Schema } from '../query';
+import { findPropertyByKey, getTask, propertyById, propertyByKey, queryTasks, type PropertyDef, type Schema } from '../query';
 import { optionLists, readPropertyRowsTx } from '../task-options';
 import { taskTagId } from '../ids';
 import { changedOwnValues, inheritedLists, ownValues } from '../own-values';
@@ -18,6 +18,7 @@ import {
 } from '../tasks';
 export type { CompletionChoice, SubtaskChoice } from '../tasks';
 import { movingBlock, siblingsOf, type Position } from '../ordering';
+import { indentMoves, outdentMoves } from '../indent-moves';
 import type { Tx } from '../tx';
 import { readAheadTx } from '../chunks';
 import { applyViewToTasksTx, createTaskInViewTx, isDropTarget, newTaskValues, type ViewApplyResult } from '../into-view';
@@ -373,35 +374,20 @@ export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, in
 /**
  * [CMD-08] Indents the tasks as one block (ADR 081): each becomes the last child of the nearest task drawn above it at
  * its level that isn't moving, in its group (`drawn`, ADR 166); with no list (the agent), of the previous stored sibling.
- * Each is placed with the moves before it in view, so B and C indented under A stay in order.
+ * B and C indented under A stay in order. Planned first, moved a block per new parent (`indentMoves`, B-104).
  */
 export async function indentTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[]; drawn?: readonly DrawnRow[] | undefined }): Promise<void> {
-  const block = await movingBlock(ctx, input.ids, input.drawn);
-  // Not a moving task, nor one under it: a flat view can draw a subtask above its parent (review F1 of a15cb5f).
-  const moving = new Set([...block, ...(input.drawn ? await descendantsOfAll(ctx, block) : [])]);
-  for (const id of block) {
-    const above = input.drawn ? drawnNeighbour(input.drawn, id, -1, moving) : await previousSibling(tx, ctx, id);
-    if (above === null) throw new CoreError('There’s no task above to indent under.');
-    await moveTaskTx(tx, ctx, id, { parent: above });
-  }
-}
-
-/** The stored sibling just before the task, or null. */
-async function previousSibling(tx: Tx, ctx: CoreContext, id: string): Promise<string | null> {
-  const sibs = await siblingsOf(tx, ctx, (await liveTask(ctx, id)).parent_id);
-  return sibs[sibs.findIndex((s) => s.id === id) - 1]?.id ?? null;
+  const moves = await indentMoves(tx, ctx, await movingBlock(ctx, input.ids, input.drawn), input.drawn);
+  if (!moves) throw new CoreError('There’s no task above to indent under.');
+  for (const move of moves) await moveTasksTx(tx, ctx, move.ids, move);
 }
 
 /**
- * [CMD-08] Outdents the tasks as one block (ADR 081): each becomes a sibling of its parent, right
- * after it, in the drawn order (ADR 166). The last is placed first, so each lands right after the parent and the
- * ones placed later sit above it.
+ * [CMD-08] Outdents the tasks as one block (ADR 081): each becomes a sibling of its parent, right after it, in the drawn
+ * order (ADR 166). Planned first, moved a block per parent (`outdentMoves`, B-104).
  */
 export async function outdentTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[]; drawn?: readonly DrawnRow[] | undefined }): Promise<void> {
-  for (const id of (await movingBlock(ctx, input.ids, input.drawn)).reverse()) {
-    const parentId = (await liveTask(ctx, id)).parent_id;
-    if (parentId === null) throw new CoreError('The task is already at the top level.');
-    const parent = await liveTask(ctx, parentId);
-    await moveTaskTx(tx, ctx, id, { parent: parent.parent_id, position: { after: parentId } });
-  }
+  const moves = await outdentMoves(tx, ctx, await movingBlock(ctx, input.ids, input.drawn));
+  if (!moves) throw new CoreError('The task is already at the top level.');
+  for (const move of moves) await moveTasksTx(tx, ctx, move.ids, move);
 }

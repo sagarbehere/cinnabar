@@ -37,3 +37,23 @@ export function drawnNeighbour(drawn: readonly DrawnRow[], id: string, direction
   }
   return null;
 }
+
+/**
+ * [CMD-08] `drawnNeighbour` above for every task drawn, in one pass (B-104): the nearest task drawn above each one's first
+ * row at its depth that isn't `moving`, with no shallower row and no heading between; null when there is none. A walk
+ * back per task went over every moving row before it: Indent on 10,000 of a flat list never ended.
+ */
+export function drawnAboveAll(drawn: readonly DrawnRow[], moving: ReadonlySet<string>): Map<string, string | null> {
+  const above = new Map<string, string | null>();
+  const nearest: (string | undefined)[] = []; // by depth: the last task not moving there, since a shallower row or a heading
+  for (const r of drawn) {
+    if (r.kind === 'heading') {
+      nearest.length = 0;
+      continue;
+    }
+    nearest.length = Math.min(nearest.length, r.depth + 1); // a row ends the runs of every depth below its own
+    if (!above.has(r.id)) above.set(r.id, nearest[r.depth] ?? null);
+    if (!moving.has(r.id)) nearest[r.depth] = r.id;
+  }
+  return above;
+}

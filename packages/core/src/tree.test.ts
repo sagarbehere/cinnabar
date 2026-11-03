@@ -9,7 +9,7 @@ import { trashed } from './lifecycle';
 import { createTestCore, readTask, type TestCore, writtenElsewhere, runOp } from './testing';
 import { inTreeOrder, MAX_DEPTH, TOO_DEEP, tooDeep } from './tree';
 import { createTaskTx } from './tasks';
-import { indentTasks, outdentTasks } from './operations/tasks';
+import { indentTasks, moveTasks, outdentTasks } from './operations/tasks';
 
 // Walks of the stored tree (R-09): each ends on a parent cycle that sync made, before maintenance() repairs it.
 
@@ -159,6 +159,24 @@ describe('walking the task tree', () => {
       expect((await readTask(t, c))?.urgent).toBe(true);
       await inTx(t.ctx, async (tx) => void (await moveTaskTx(tx, t.ctx, c, { parent: null })));
       expect((await readTask(t, c))?.urgent).toBe(true);
+    });
+
+    it('B-104: several moved together, each judged by its own walk up: one in a synced cycle, one below it, two in sound branches', async () => {
+      const t = createTestCore();
+      const a = await t.task({ title: 'A', someday: true }); // in the loop: nothing below it takes it
+      const b = await t.task({ title: 'B', parentId: a });
+      await t.task({ title: 'C', parentId: b, someday: true });
+      const looped = await t.task({ title: 'L', parentId: b });
+      await writtenElsewhere(t, 'task', a, { parent_id: b }); // A ⇄ B: L below the loop, B's Someday-yes child C beside it
+      const p = await t.task({ title: 'P', someday: true });
+      const q = await t.task({ title: 'Q', parentId: p, someday: false });
+      const nearer = await t.task({ title: 'R', parentId: q });
+      const far = await t.task({ title: 'S', parentId: p });
+      const ids = [b, looped, nearer, far];
+      const before = await Promise.all(ids.map(async (id) => (await readTask(t, id))?.someday));
+      await inTx(t.ctx, (tx) => moveTasks(tx, t.ctx, { ids, parent: null }));
+      expect(await Promise.all(ids.map(async (id) => (await readTask(t, id))?.someday))).toEqual(before);
+      expect(before).toEqual([false, false, false, true]);
     });
 
     it('in a sound branch: its nearest ancestor’s value becomes its own', async () => {

@@ -149,7 +149,7 @@ export async function setStatusesTx(tx: Tx, ctx: CoreContext, ids: readonly stri
  * B-99: a row the step was handed already (`storedAhead`) isn't read again: a step that writes its tasks one at a time
  * through here (Move to… on 10,000) reads them ahead once.
  */
-async function liveRowsAheadTx(tx: Tx, ctx: CoreContext, ids: readonly string[]): Promise<Row[]> {
+export async function liveRowsAheadTx(tx: Tx, ctx: CoreContext, ids: readonly string[]): Promise<Row[]> {
   const asked = [...new Set(ids)];
   const unread = asked.filter((id) => !tx.storedAhead('task', id));
   const read = await inChunks(unread, (chunk, marks) => ctx.storage.query({ sql: `SELECT * FROM task WHERE id IN (${marks}) AND ${taskIs('live')}`, params: chunk }));

@@ -15,7 +15,7 @@ import type { ChangeSet } from '../tx';
 import { seedNewAccount } from '../views';
 import { builtinViewId } from '../ids';
 import {
-  changeOption, changeTags, completeTasks, createTask, deleteTasks, editTaskInRow, moveTasks, moveToView, reopenTasks, setPropertyValue, updateTask, updateTasks,
+  changeOption, changeTags, completeTasks, createTask, deleteTasks, dropTasks, editTaskInRow, indentTasks, moveTasks, moveToView, outdentTasks, reopenTasks, setPropertyValue, updateTask, updateTasks,
   type Completed, type CreateTask, type CreatedTask, type ListChange, type SubtaskChoice, type TaskUpdate,
 } from './tasks';
 import { createProperty, renamePropertyKey, updateProperty } from './properties';
@@ -538,6 +538,18 @@ describe('B-85: completing, reopening and tagging a selection read it together, 
       let viewId = '';
       await inTx(t.ctx, async (tx) => { viewId = await pinTaskAsView(tx, t.ctx, schema, { taskId: into, groupId: null }); });
       return runOp(t, moveToView, { ids, viewId });
+    }],
+    // B-104: Indent and Outdent one task at a time (8 queries a task: 13 s for 2,000 in the browser, 10,000 never ended); a block to the top level, a walk per task and flag
+    ['[CMD-08] Indent, with no list (the agent): every task but the first, under it', (t, ids) => inTx(t.ctx, (tx) => indentTasks(tx, t.ctx, { ids: ids.slice(1) }))],
+    ['[CMD-08] Indent, as the list draws them', (t, ids) => inTx(t.ctx, (tx) => indentTasks(tx, t.ctx, { ids: ids.slice(1), drawn: ids.map((id) => ({ kind: 'task', id, depth: 0 })) }))],
+    ['[CMD-08] Outdent, every subtask of one task', async (t, ids) => {
+      await inTx(t.ctx, (tx) => moveTasks(tx, t.ctx, { ids: ids.slice(1), parent: ids[0]! }));
+      return inTx(t.ctx, (tx) => outdentTasks(tx, t.ctx, { ids: ids.slice(1) }));
+    }],
+    ['[TREE-15] [DROP-11] a drop on the top level of subtasks of many tasks, their flags kept as their own', async (t, ids) => {
+      await inTx(t.ctx, async (tx) => updateTasks(tx, t.ctx, await t.schema(), { ids, patch: { someday: true } })); // inherited by each subtask
+      const subs = (await storedRows(t, 'task')).flatMap((r) => (r.parent_id && ids.includes(String(r.parent_id)) ? [String(r.id)] : []));
+      return inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: subs, target: ids[0]!, placement: 'after', view: undefined }));
     }],
     ['[AGENT-16] tags cleared', async (t, ids) => {
       await inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids, add: ['work', 'home'] }));
