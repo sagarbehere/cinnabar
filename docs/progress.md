@@ -14,12 +14,12 @@ _Last updated: 2026-11-03, the seventy-ninth session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D102); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the seventy-ninth session** (`git log`; the owner's iPhone notes, agreed in conversation): **B-107** (a press outside an open menu or popover only closes it: the mouse did it too; `layer-dismiss.ts`, signature `popover-parts`); **B-108** (a forward swipe on the views screen brings back the view left; D67 amended); **B-109** (every task title in text through `quotedTitle`, cut at 30 characters on a word; signature `hand-quoted-title`); **B-110** (the sync status in the phone's view bar, `SyncStatus.vue`); **B-111** (a new task's title wraps, up to four lines); **B-105** (`npm run deploy:relay`, [SYNC-25]); **ADR 190 proposed** (B-112, Notes as a chip: two points for the owner). Full run passed at 1efd70f.
+**Done in the seventy-ninth session** (`git log`; the owner's iPhone notes, agreed in conversation): **B-107** (a press outside a menu only closes it; `layer-dismiss.ts`); **B-108** (forward on the views screen; D67 amended); **B-109** (titles in text through `quotedTitle`, cut at 30 characters); **B-110** (the sync status in the phone's view bar, `SyncStatus.vue`); **B-111** (a new task's title wraps, up to four lines); **B-105** (`npm run deploy:relay`, [SYNC-25]); **B-112** (ADR 190: a notes chip, on by default); **B-113** (found building it: typed notes lost on the phone's Back; a draft now saves as its field goes). Full run passed at 1efd70f; at 295eb9d all but arch:check (a floating promise, fixed in c48f54c).
 
 ## Next
 
-1. **B-112** once the owner answers ADR 190's points A and B (where the notes chip sits; on by default), then build it.
-2. **The scoped review** (due: 15+ product commits since 9a517a9) with `npm run perf:sweep` alone first (`docs/reviews/prompt.md`, ADR 170); then its findings.
+1. **The full run** on the session's last product commit, if the session ended before it passed.
+2. **The scoped review** (due: 20+ product commits since 9a517a9) with `npm run perf:sweep` alone first (`docs/reviews/prompt.md`, ADR 170); then its findings.
 3. **B-104** (Indent, Outdent, a drop on the top level, one task at a time): measure first.
 4. **Phase 6's start:** R-324 (Q118), Q113's words to core, B-19.
 - `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week.
@@ -28,8 +28,7 @@ _Last updated: 2026-11-03, the seventy-ninth session._
 
 ## Waiting on the owner
 
-- **ADR 190** (B-112, Notes as a chip): points A (among the chips, recommended, or after the title) and B (on by default, recommended).
-- **Try on the iPhone** (deploy the web app first): B-107's tap outside a menu (Playwright's WebKit couldn't reproduce the iPhone's tap reaching the row; the test sends it as the iPhone did), B-108's forward swipe, B-110's dot, B-111's wrapping sheet. And the relay's next update with `npm run deploy:relay` (B-105, untried on the server).
+- **Try on the iPhone** (deploy the web app first): B-107's tap outside a menu (Playwright's WebKit couldn't reproduce the iPhone's tap reaching the row; the test sends it as the iPhone did), B-108's forward swipe, B-110's dot, B-111's wrapping sheet, B-112's notes chip, B-113 (notes typed, then a swipe back: kept). And the relay's next update with `npm run deploy:relay` (B-105, untried on the server).
 - **Done by the owner (2026-11-03):** Evolu 8.26.0 deployed (relay, web app, Mac app), the sleep tests passed (`docs/reviews/2026-11-03-evolu-768-and-heartbeat.md`), posted to Evolu: #774 (the heartbeat's time) and a comment on #768. The bulk-write question (`docs/reviews/2026-11-03-b102-evolu-question.md`) waits for the owner's yes.
 - **Then the owner's week** (Phase 5's exit): on the iPhone, erase the example tasks and join the real account. The README's idle check (two devices idle 10 minutes, then an edit on each).
 - **The storage-pressure check's (2)** (`docs/phases.md`): on the iPhone with sync on, one edit online and one in airplane mode, the app deleted and added again, *Join*: all back but the airplane-mode edit. (1) and (3) are done.
