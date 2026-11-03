@@ -18,8 +18,8 @@ _Last updated: 2026-11-03, the seventy-seventh session (its end)._
 
 ## Next
 
-1. **B-101, for the owner**: the sweep's bulk steps on every task make one main-thread task of 240–470 ms at 4× slower (60–120 ms unslowed) and *Complete*'s and *Delete*'s jobs pass ADR 186's ceilings: excuse them by name, as their idle times are (a guard loosened, rule 7), or split the work after a bulk write into frames. Ask; act on the answer.
-2. **B-97**'s last step: the 76 px lengths (`docs/backlog.md`), a component at a time, snapshots unchanged or named; then `arch:ratchet`.
+1. **B-97**'s last step: the 76 px lengths (`docs/backlog.md`), a component at a time, snapshots unchanged or named; then `arch:ratchet`.
+2. **B-102** (the owner, 2026-11-03): where a bulk write's ~9 s goes: profile Evolu's worker, one column against two, a bulk path; ask Evolu with the numbers if it stays ~1 ms a row.
 3. B-98 and B-99 (measure first: a multi-select's *Clear*, *Move to…* a view, on thousands selected); the small backlog items when their code is touched.
 4. **Last, just before the owner's week (the owner, 2026-11-02): B-100**, Evolu 8.26.0 for the app and the relay, ADR 185's check removed; the owner deploys and tests a Mac's sleep, then starts the week.
 5. **Phase 6's start:** R-324 (Q118), Q113's words to core, B-19.

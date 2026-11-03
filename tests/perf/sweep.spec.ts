@@ -5,7 +5,7 @@
 // palette's own search is timed once, apart.
 import type { Page } from '@playwright/test';
 import type { BareCommandId } from '../../packages/core/src/commands/args';
-import { EMPTY_APP, expect, test } from '../e2e/support/fixtures';
+import { CEILINGS_JUDGED_HERE, EMPTY_APP, expect, test } from '../e2e/support/fixtures';
 import { largeExport } from '../e2e/support/dataset';
 import { DRAWING_AFTER_IDLE_MS } from '../e2e/support/timing';
 import { offeredUndo, overTheList, paletteItems, runCommands, runToIdle, selectFirstInTrash, selectFirstOrNone, typeQuickFilter, type SweepStep } from '../e2e/support/perf';
@@ -26,6 +26,8 @@ const IDLE_MS = 2_000;
 /**
  * B-94: the steps that write every task, over IDLE_MS by Evolu's own write (about 1 ms a row, the import's rate; our
  * queries 0.7–1.7 s of it: B-85, D92), excused by name with their undo and redo, at scale only; their times still printed.
+ * B-101 (the owner, 2026-11-03: "excuse them by name"): their longest main-thread task (240–470 ms at 4 times slower,
+ * 60–120 ms unslowed) and their jobs' ceilings (101 and 202 queries: their reads per IN_CHUNK) are excused with them.
  */
 const WRITES_EVERY_TASK: ReadonlySet<BareCommandId> = new Set<BareCommandId>([
   'task.toggleComplete', 'task.delete', 'trash.empty',
@@ -173,11 +175,15 @@ const NOT_REACHED: Partial<Record<BareCommandId, readonly ('desktop' | 'phone')[
 
 test('ADR 186: every palette command at 10,000 tasks, Chromium 4 times slower: no main-thread task over 200 ms, none busy over 2 s (B-94)', async ({ page }) => {
   test.setTimeout(1_800_000);
+  // B-101: this test judges the ceilings itself, the steps that write every task excused by name: not the fixture again
+  test.info().annotations.push({ type: CEILINGS_JUDGED_HERE, description: 'perf:sweep (overCeilings, B-101)' });
   everyTaskDeleted = false; // each arrangement's run starts with every task
   await watchLongTasks(page);
   let running = 'the start';
+  let runningExcused = false; // B-101: a step that writes every task, or a set-up at scale (the Trash's deletes every task)
   const overCeilings: string[] = []; // ADR 186 decision 2's ceilings, named by the command that ran (the fixture fails on them too)
-  page.on('console', (m) => void (m.type() === 'error' && m.text().startsWith(CEILING_LOG) && overCeilings.push(`${running}: ${m.text()}`)));
+  const excusedCeilings: string[] = [];
+  page.on('console', (m) => void (m.type() === 'error' && m.text().startsWith(CEILING_LOG) && (runningExcused ? excusedCeilings : overCeilings).push(`${running}: ${m.text()}`)));
   await page.goto(EMPTY_APP);
   await expect(page.getByRole('tree')).toBeFocused(); // started, in either arrangement
   await importFile(page, await largeExport(TASKS));
@@ -198,6 +204,7 @@ test('ADR 186: every palette command at 10,000 tasks, Chromium 4 times slower: n
   const arrangement = test.info().project.name === 'sweep-phone' ? 'phone' : 'desktop';
   const offeredOn = new Map<string, Set<string>>();
   for (const context of CONTEXTS.filter((c) => !c.only || c.only === arrangement)) {
+    [running, runningExcused] = [`${context.on}: its set-up`, !!context.atScale];
     await context.setUp(page);
     const here = await offered(page);
     offeredOn.set(context.on, new Set(here.map((c) => c.id)));
@@ -205,10 +212,12 @@ test('ADR 186: every palette command at 10,000 tasks, Chromium 4 times slower: n
     for (const c of here) {
       if (done.has(c.id) && !again(c.id)) continue;
       done.add(c.id);
-      running = c.id;
+      [running, runningExcused] = [`${context.on}: its set-up`, !!context.atScale];
       await context.setUp(page);
+      const writesEvery = !!context.atScale && WRITES_EVERY_TASK.has(c.id);
+      [running, runningExcused] = [c.id, writesEvery];
       const t = await sweepOne(page, c.id);
-      const excused = context.atScale && WRITES_EVERY_TASK.has(c.id) ? { excused: true as const } : {};
+      const excused = writesEvery ? { excused: true as const } : {};
       results.push({ command: `${c.title} (${c.id})`, on: context.on, ...t.command, ...excused });
       if (t.undo) results.push({ command: `its undo: ${c.title}`, on: context.on, ...t.undo, ...excused });
       if (t.redo) results.push({ command: `its redo: ${c.title}`, on: context.on, ...t.redo, ...excused });
@@ -222,7 +231,8 @@ test('ADR 186: every palette command at 10,000 tasks, Chromium 4 times slower: n
   const busiest = results.filter((r) => r.idleMs !== undefined).sort((a, b) => b.idleMs! - a.idleMs!).slice(0, 15).map((r) => line(r.idleMs!, r));
   console.log(`perf:sweep (${test.info().project.name}): ${results.length} commands; the longest tasks:\n${longest.join('\n')}\nthe longest from the pick to the queue's idle (B-94):\n${busiest.join('\n')}`);
   expect(results.length, 'the palette offered commands').toBeGreaterThan(20);
+  if (excusedCeilings.length) console.log(`perf:sweep: jobs over their ceilings, excused (B-101: writes every task):\n  ${excusedCeilings.join('\n  ')}`);
   expect.soft(overCeilings, 'jobs over their ceilings, by the command run (and undone) when they ran').toEqual([]);
-  for (const r of results) expect.soft(r.longestMs, `${r.command}, on ${r.on}: its longest main-thread task`).toBeLessThanOrEqual(LONGEST_TASK_MS);
+  for (const r of results.filter((x) => !x.excused)) expect.soft(r.longestMs, `${r.command}, on ${r.on}: its longest main-thread task`).toBeLessThanOrEqual(LONGEST_TASK_MS);
   for (const r of results.filter((x) => x.idleMs !== undefined && !x.excused)) expect.soft(r.idleMs, `${r.command}, on ${r.on}: from the pick to the queue's idle (B-94)`).toBeLessThanOrEqual(IDLE_MS);
 });
