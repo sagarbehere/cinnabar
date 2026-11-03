@@ -3,11 +3,13 @@
  * What is live is always a reviewed, pushed commit of `main`: nothing uncommitted, and a HEAD its upstream has.
  * [SYNC-23] And whether the build speaks the relay's Evolu protocol (ADR 153).
  */
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { VERSION_PATH } from '../../infra/relay/refusals';
-import type { EvoluVersion } from '../../infra/relay/version';
+import { evoluVersion, type EvoluVersion } from '../../infra/relay/version';
+import { git, isAncestor } from './git';
 import { REPO_ROOT } from './paths';
 
 /**
@@ -18,6 +20,10 @@ export const appEvoluPath = (): string => createRequire(join(REPO_ROOT, 'package
 
 /** [SYNC-23] The Evolu protocol the app's build speaks. */
 export const appProtocol = async (): Promise<number> => ((await import(pathToFileURL(appEvoluPath()).href)) as { protocolVersion: number }).protocolVersion;
+
+/** [SYNC-23] The app's Evolu: the protocol its build speaks and the @evolu/common `packages/storage` pins. */
+export const appEvoluVersion = async (): Promise<EvoluVersion> =>
+  evoluVersion(JSON.parse(readFileSync(join(REPO_ROOT, 'packages/storage/package.json'), 'utf8')) as { dependencies: Record<string, string> }, await appProtocol());
 
 /** Wrangler, pinned exactly and run by `npx`: not a dependency of the repo (it brings a large runtime of its own). */
 export const WRANGLER = 'wrangler@4.147.0';
@@ -31,9 +37,15 @@ export interface DeployState {
   headPushed: boolean | null;
 }
 
-/** Why the web app can't be deployed from here, or null. */
-export function deployProblem(s: DeployState): string | null {
-  if (s.branch !== 'main') return `This is ${s.branch}: the web app is deployed from main only, as its production deployment.`;
+/** This checkout's state, as `deployProblem` reads it. */
+export function deployState(): DeployState {
+  const upstream = git(['rev-parse', '--abbrev-ref', '@{u}'], { allowFail: true });
+  return { branch: git(['rev-parse', '--abbrev-ref', 'HEAD']), status: git(['status', '--porcelain']), headPushed: upstream === null ? null : isAncestor('HEAD', '@{u}') };
+}
+
+/** Why `what` (the web app, a relay: B-105) can't be deployed from here, or null. */
+export function deployProblem(s: DeployState, what: 'the web app' | 'the relay'): string | null {
+  if (s.branch !== 'main') return `This is ${s.branch}: ${what} is deployed from main only, as its production deployment.`;
   if (s.status.trim()) return 'There are uncommitted changes: commit and push them first, so what is live is a reviewed commit.';
   if (s.headPushed === null) return 'This branch has no upstream: push it first.';
   if (!s.headPushed) return 'HEAD isn’t pushed: push it first, so what is live is a reviewed commit.';
@@ -102,4 +114,14 @@ export function relayCheck(build: EvoluVersion, relay: RelayAnswer): { level: 'o
   }
   if (version.evolu !== build.evolu) return { level: 'note', text: `The relay runs @evolu/common ${version.evolu}, this build ${build.evolu}: the same protocol (${build.protocol}), so they sync.` };
   return { level: 'ok', text: `The relay speaks this build's Evolu protocol (${build.protocol}, @evolu/common ${build.evolu}).` };
+}
+
+/** [SYNC-23] The relay's answer to `/version` at `url`, or why there is none (unreachable, refused, not a version). */
+export async function askRelay(url: URL): Promise<RelayAnswer> {
+  const reached = await fetch(url, { signal: AbortSignal.timeout(10_000) }).then(
+    (response) => ({ response }),
+    (e: unknown) => ({ problem: `${url.href}: ${e instanceof Error ? e.message : String(e)}` }),
+  );
+  if ('problem' in reached) return reached;
+  return relayAnswer(url, reached.response.status, await reached.response.text());
 }

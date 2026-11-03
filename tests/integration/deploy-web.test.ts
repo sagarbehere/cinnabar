@@ -7,12 +7,12 @@ import { REPO_ROOT } from '../../scripts/lib/paths';
 
 describe('the web app’s deploy (ADR 147 decision 1)', () => {
   it('[SYNC-14] deploys only a committed, pushed HEAD', () => {
-    expect(deployProblem({ branch: 'main', status: '', headPushed: true })).toBeNull();
-    expect(deployProblem({ branch: 'main', status: ' M apps/app/src/main.ts\n', headPushed: true })).toMatch(/uncommitted/);
-    expect(deployProblem({ branch: 'main', status: '?? notes.txt\n', headPushed: true })).toMatch(/uncommitted/); // untracked files too: the build could read them
-    expect(deployProblem({ branch: 'main', status: '', headPushed: false })).toMatch(/isn’t pushed/);
-    expect(deployProblem({ branch: 'main', status: '', headPushed: null })).toMatch(/no upstream/);
-    expect(deployProblem({ branch: 'try-banner', status: '', headPushed: true })).toMatch(/from main only/); // pushed elsewhere is not production
+    expect(deployProblem({ branch: 'main', status: '', headPushed: true }, 'the web app')).toBeNull();
+    expect(deployProblem({ branch: 'main', status: ' M apps/app/src/main.ts\n', headPushed: true }, 'the web app')).toMatch(/uncommitted/);
+    expect(deployProblem({ branch: 'main', status: '?? notes.txt\n', headPushed: true }, 'the web app')).toMatch(/uncommitted/); // untracked files too: the build could read them
+    expect(deployProblem({ branch: 'main', status: '', headPushed: false }, 'the web app')).toMatch(/isn’t pushed/);
+    expect(deployProblem({ branch: 'main', status: '', headPushed: null }, 'the web app')).toMatch(/no upstream/);
+    expect(deployProblem({ branch: 'try-banner', status: '', headPushed: true }, 'the web app')).toMatch(/from main only/); // pushed elsewhere is not production
   });
 
   it('[SYNC-14] the project is named on every deploy; Wrangler is pinned exactly and makes a production deployment of main', () => {

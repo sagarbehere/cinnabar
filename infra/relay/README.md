@@ -11,13 +11,17 @@ Cinnabar's devices sync through an [Evolu](https://evolu.dev) relay, which store
 
 ## Install or update
 
-Needs bash 4 or later, `curl`, `xz-utils` and `rsync` on the server. Nothing is compiled: `@evolu/nodejs` carries its SQLite addon (Evolu's SQLite core) prebuilt in its package, for Linux with glibc 2.28 or later or with musl, on x64 and arm64 (and macOS 13.5 or later), checked by the lockfile's hash like every other file. From a checkout of this repo:
+Needs bash 4 or later, `curl`, `xz-utils` and `rsync` on the server. Nothing is compiled: `@evolu/nodejs` carries its SQLite addon (Evolu's SQLite core) prebuilt in its package, for Linux with glibc 2.28 or later or with musl, on x64 and arm64 (and macOS 13.5 or later), checked by the lockfile's hash like every other file. From a checkout of this repo, on `main`, committed and pushed, one command installs or updates it ([SYNC-25]):
 ```sh
-rsync -a --delete --exclude /node --exclude /app infra/relay/ <you>@<server>:cinnabar-relay/
-ssh <you>@<server> 'bash ~/cinnabar-relay/stage.sh'            # as you: Node checked by its pinned hash, packages by the lockfile's
-ssh -t <you>@<server> 'sudo bash ~/cinnabar-relay/install.sh'  # the one root step; idempotent
+npm run deploy:relay -- <you>@<server> --relay wss://<public address>   # --port <n> if CINNABAR_RELAY_PORT isn't 4000
 ```
-`install.sh` creates the user, copies what `stage.sh` staged into `/opt`, writes the settings file if there is none (admitting no owner), and starts the service. Run both again to update.
+It runs these three steps, which can also be run by hand, then shows the relay's last log lines, waits for the server's own `/health` and reads its `/version`, and with `--relay` checks the public `/version` runs the `@evolu/common` pinned here and speaks the app's protocol:
+```sh
+rsync -a --delete --exclude /node --exclude /app --exclude /node_modules infra/relay/ <you>@<server>:cinnabar-relay/
+ssh <you>@<server> 'bash ~/cinnabar-relay/stage.sh'            # as you: Node checked by its pinned hash, packages by the lockfile's
+ssh -t <you>@<server> 'sudo bash ~/cinnabar-relay/install.sh'  # the one root step (one password); idempotent
+```
+`install.sh` creates the user, copies what `stage.sh` staged into `/opt`, writes the settings file if there is none (admitting no owner), and starts the service. Run them again to update. (The copy leaves out this checkout's own `node_modules`: `stage.sh` installs the server's.)
 
 The relay must speak the same Evolu protocol as the app: `package.json` here pins the app's `@evolu/common` and the `@evolu/nodejs` whose range takes it, and a test holds the two together. An Evolu upgrade of the app changes them in the same commit (`npm install --package-lock-only` here, then `npm ci` here: the sync tests run on this install, ADR 162).
 

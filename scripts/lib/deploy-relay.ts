@@ -1,0 +1,72 @@
+/**
+ * B-105: a relay's update from a checkout, one command (`npm run deploy:relay`), the README's steps in order: copy
+ * `infra/relay` to the server, stage it as you (`stage.sh`), install it as root (`install.sh`, the one sudo prompt), then
+ * check what answers. No server, address or account is named here: the command is given them (the repo is for anyone).
+ */
+import { DEFAULT_PORT } from '../../infra/relay/settings';
+import type { EvoluVersion } from '../../infra/relay/version';
+import { relayVersionUrl } from './deploy-web';
+
+export interface RelayDeployArgs {
+  /** `<user>@<server>`, as ssh and rsync take it. */
+  target: string;
+  /** The relay's public `/version`, from `--relay wss://<host>`; null when not named. */
+  versionUrl: URL | null;
+  /** The relay's port on the server (`CINNABAR_RELAY_PORT`), for the server's own checks. */
+  port: number;
+}
+
+const USAGE = 'npm run deploy:relay -- <user>@<server> [--relay wss://<public address>] [--port <n>]';
+
+/** The command's arguments, or why they don't read. */
+export function relayDeployArgs(argv: readonly string[]): RelayDeployArgs {
+  const rest = [...argv];
+  const take = (flag: string) => {
+    const i = rest.indexOf(flag);
+    if (i < 0) return undefined;
+    const value = rest[i + 1];
+    if (!value || value.startsWith('-')) throw new Error(`${flag} needs a value: ${USAGE}`);
+    rest.splice(i, 2);
+    return value;
+  };
+  const versionUrl = relayVersionUrl(argv);
+  take('--relay');
+  const portText = take('--port');
+  const port = portText === undefined ? DEFAULT_PORT : Number(portText);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`--port: not a port: ${portText}`);
+  const [target, ...extra] = rest;
+  if (!target || !/^[^@\s]+@[^@\s:]+$/.test(target) || extra.length) throw new Error(`Name the server as <user>@<server>: ${USAGE}`);
+  return { target, versionUrl, port };
+}
+
+/** The remote folder the relay is copied to, staged from and installed from (the README's). */
+export const REMOTE_DIR = 'cinnabar-relay';
+
+/** Each step's command and arguments, in order: the README's three, as given. */
+export function relaySteps(target: string): { label: string; command: string; args: string[] }[] {
+  return [
+    { label: 'copy', command: 'rsync', args: ['-a', '--delete', '--exclude', '/node', '--exclude', '/app', '--exclude', '/node_modules', 'infra/relay/', `${target}:${REMOTE_DIR}/`] },
+    { label: 'stage', command: 'ssh', args: [target, `bash ~/${REMOTE_DIR}/stage.sh`] },
+    // -t: sudo asks for the password on the terminal; the log read in the same session, so sudo asks once
+    { label: 'install', command: 'ssh', args: ['-t', target, `sudo bash ~/${REMOTE_DIR}/install.sh && sudo journalctl -u cinnabar-relay -n 20 --no-pager`] },
+  ];
+}
+
+/** The server's own checks, run there once the service is up: `/health` (waiting up to `tries` seconds for it), then `/version`. */
+export function serverCheck(port: number, tries = 15): string {
+  const base = `http://127.0.0.1:${port}`;
+  const wait = `ok=; for i in $(seq ${tries}); do curl -sf ${base}/health && ok=1 && break; sleep 1; done`;
+  return `${wait}; [ -n "$ok" ] || { echo "no answer from ${base}/health after ${tries} s: see the log above" >&2; exit 1; }; echo; curl -sf ${base}/version`;
+}
+
+/**
+ * What the public `/version` says against what was deployed: the relay must run the @evolu/common `infra/relay` pins (a
+ * different one means the service runs an older install), and should speak the app's protocol (ADR 153).
+ */
+export function relayVersionCheck(o: { deployed: string; app: EvoluVersion; answered: EvoluVersion }): { ok: boolean; text: string } {
+  const { deployed, app, answered } = o;
+  if (answered.evolu !== deployed) return { ok: false, text: `The relay answers @evolu/common ${answered.evolu}, but ${deployed} was deployed: the service didn't restart on the new install (its log, above).` };
+  if (answered.protocol !== app.protocol) return { ok: false, text: `The relay speaks Evolu protocol ${answered.protocol}, the app ${app.protocol} (@evolu/common ${app.evolu}): they won't sync until both match.` };
+  const same = answered.evolu === app.evolu ? `, as the app` : `; the app runs ${app.evolu}, the same protocol`;
+  return { ok: true, text: `The relay runs @evolu/common ${answered.evolu} (protocol ${answered.protocol})${same}.` };
+}

@@ -39,6 +39,7 @@
     "test:report": "tsx scripts/test-report.ts",
     "icons": "tsx scripts/icons.ts",
     "deploy:web": "tsx scripts/deploy-web.ts",
+    "deploy:relay": "tsx scripts/deploy-relay.ts",
     "gen": "tsx scripts/gen.ts",
     "gen:check": "tsx scripts/gen.ts --check",
     "schema:snapshot": "tsx -e \"import { SCHEMA } from './packages/storage/src/schema'; import { writeFileSync } from 'node:fs'; writeFileSync('packages/storage/src/schema.snapshot.json', JSON.stringify(SCHEMA, null, 2) + '\\n');\"",
