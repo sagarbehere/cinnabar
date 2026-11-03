@@ -14,13 +14,12 @@ _Last updated: 2026-11-03, the eightieth session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D104); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the seventy-ninth session:** B-105, B-107–B-113 (`git log`). **The eightieth:** **B-114** (ADR 191: a finger holds a row to lift it, moves to drag, lets go for its menu; the list scrolls at its edges for the mouse too; `row-press.ts`, `long-press.ts`'s `holdToLift`, `edge-scroll.ts`). Full run passed at 689f1fb.
+**Done in the eightieth session** (`git log`): **B-114** (ADR 191: a finger holds a row to lift it, moves to drag, lets go for its menu; the list scrolls at its edges for the mouse too; `row-press.ts`, `long-press.ts`'s `holdToLift`, `edge-scroll.ts`). Full run passed at 689f1fb. **B-104** (Indent and Outdent planned first and moved a block per parent, `indent-moves.ts`; a flat 10,000 indents in 2.2 s on WebKit, from never ending; B-115 the many-parent rest).
 
 ## Next
 
 1. **The scoped review** (due: 20+ product commits since 9a517a9) with `npm run perf:sweep` alone first (`docs/reviews/prompt.md`, ADR 170); then its findings.
-2. **B-104** (Indent, Outdent, a drop on the top level, one task at a time): measure first.
-3. **Phase 6's start:** R-324 (Q118), Q113's words to core, B-19.
+2. **Phase 6's start:** R-324 (Q118), Q113's words to core, B-19.
 - `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week.
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
