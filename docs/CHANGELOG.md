@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- A long title typed for a new task (in the list's new-task row, or the phone's + sheet) wraps onto more lines, up to four, instead of scrolling sideways out of sight; a line break pasted into it becomes a space.
 - On the phone, the sync status's dot is also in each view's top bar, beside "⋯", with its words when something needs your attention (*Can't reach relay*, *Paused*); a tap opens Settings → Sync. Before, it was only on the views screen.
 - "Working…", shown while a change takes more than a second (a change to thousands of tasks at once), has a small turning ring beside it, so the app doesn't look stuck.
 - On an iPad held in the hand (no keyboard or trackpad), *Select* in a view's "⋯" (or ⌘K) starts choosing several tasks, as on the phone: a tap adds a task or takes it out, the bar at the bottom of the list says how many and offers *Complete*, *Move to…*, *Delete* and *More*, and *Done* in the header ends it. A long-press on a task's row offers *Indent*, *Outdent*, *Move up* and *Move down*, and a finger's press on a row scrolls the list instead of starting a drag (a mouse or trackpad still drags). In the list's new-task row a tap only moves the caret, each recognised part having its own *Keep as text*, as in the phone's sheet.

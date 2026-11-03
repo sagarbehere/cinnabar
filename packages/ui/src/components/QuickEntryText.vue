@@ -33,5 +33,7 @@ const pieces = computed(() => tintPieces(props.text, props.spans, props.anchor ?
 .qe-anchor {
   display: inline-block;
   width: 0;
+  height: 1lh; /* B-111: a line tall, so the completion list goes under (or above) the word's own line */
+  vertical-align: top;
 }
 </style>

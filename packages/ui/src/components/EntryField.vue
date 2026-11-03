@@ -4,12 +4,15 @@
 // lists. The tints are drawn by a mirror of the text behind the input, whose own text is transparent.
 // [UI-70] [CMD-44] Editing a task in its row (ADR 040): the saved title stays text, and the task's own
 // fields are tints after the text, reached with ArrowRight and removed with Backspace or Delete.
+// [UI-68] B-111: a new task's text wraps (a textarea, its mirror wrapping alike), growing to four lines, then scrolling;
+// the row editor's stays one line, its tints after it.
 import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, parseQuickEntry, TO_FIELDS_KEYS, previewRowEdit, type PropertyDef, type QuickEntry } from '@cinnabar/core';
-import { computed, nextTick, onMounted, ref, useId, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import { clearOf, completionAt, followKept, quickSummary, rowEditOf, rowEditTitle, type CompletionList, type CompletionRow, type KeptPart, type OwnTint, type RowOwn } from '../logic/quick-entry';
 import { bindKeys, chooseKeys, everyKey, firstOf, useFieldKeys } from '../logic/keymap';
 import { followShown, shownFrom, useShownPadding } from '../logic/keyboard-inset';
 import { LIST_MAX_HEIGHT, listPlacement } from '../logic/list-placement';
+import { oneLine } from '../logic/one-line';
 import QuickEntrySummary from './QuickEntrySummary.vue';
 import QuickEntryText from './QuickEntryText.vue';
 
@@ -42,9 +45,10 @@ const emit = defineEmits<{
   parsed: [q: QuickEntry];
 }>();
 
-const input = ref<HTMLInputElement | null>(null);
+const input = ref<HTMLInputElement | HTMLTextAreaElement | null>(null);
 const mirror = ref<HTMLElement | null>(null);
 const scroll = ref(0);
+const scrollTop = ref(0);
 const caret = ref(0);
 const uid = useId(); // one per field: the ids of its list, items, summary and own fields
 
@@ -67,6 +71,8 @@ const kept = computed(() => literal.value.filter((l) => !l.saved).map((l) => l.t
 // ---------------------------------------------------------------- the task's own fields ([UI-70])
 
 const editing = props.saved !== undefined;
+/** [UI-68] B-111: a new task's text wraps; the row editor's stays one line, its own fields after it. */
+const wraps = !editing;
 /** The own fields not removed yet. A refresh doesn't change them ([UI-53]). */
 const ownLeft = ref<OwnTint[]>([...(props.own?.tints ?? [])]);
 /** The highlighted tint (→ from the end of the text), or -1: the caret is in the text. */
@@ -117,8 +123,21 @@ const textWidth = ref<number | null>(null);
 function measure() {
   if (editing) textWidth.value = mirror.value ? mirror.value.scrollWidth + 2 : null;
 }
-onMounted(measure);
-watch(() => props.modelValue, measure, { flush: 'post' }); // after the text is drawn
+/** [UI-68] B-111: the wrapping field as tall as its text, up to its four lines (its CSS `max-height`), then scrolling. */
+function grow() {
+  const el = input.value;
+  if (!wraps || !el) return;
+  el.style.height = 'auto';
+  el.style.height = `${el.scrollHeight}px`;
+  scrollTop.value = el.scrollTop; // a shorter field may have scrolled; the caret is the person's to move, never read here
+}
+onMounted(() => {
+  measure();
+  grow();
+  if (wraps) window.addEventListener('resize', grow); // a phone turned: the text wraps anew
+});
+onBeforeUnmount(() => window.removeEventListener('resize', grow));
+watch(() => props.modelValue, () => (measure(), grow()), { flush: 'post' }); // after the text is drawn
 
 const summary = computed(() => {
   if (props.saved === undefined) return quickSummary(parsed.value, props.properties, props.today, kept.value);
@@ -188,16 +207,25 @@ watch(() => completion.value !== null, (open, _, onCleanup) => {
 watch([completion, scroll, viewportMoved, shown], async () => {
   if (!completion.value) return;
   await nextTick();
-  const anchor = mirror.value?.querySelector<HTMLElement>('.qe-anchor');
-  const row = input.value?.getBoundingClientRect();
-  if (!anchor || !row) return;
+  const anchor = mirror.value?.querySelector<HTMLElement>('.qe-anchor')?.getBoundingClientRect();
+  const el = input.value;
+  const field = el?.getBoundingClientRect();
+  if (!anchor || !el || !field) return;
   listPos.value = listPlacement({
-    anchorLeft: anchor.getBoundingClientRect().left,
-    row,
+    anchorLeft: anchor.left,
+    row: wraps ? wordLine(anchor, field, parseFloat(getComputedStyle(el).paddingTop)) : field,
     viewport: shownFrom(shown(), document.documentElement), // B-71: above the on-screen keyboard, below the top inset
     contentHeight: listEl.value?.scrollHeight,
   });
 }, { flush: 'post' });
+
+/**
+ * B-111: in wrapped text, the word's own line (the anchor is a line tall) with the field's padding where it meets the
+ * field's edge, so on one line it is the field, as before, and the list never covers the text.
+ */
+function wordLine(anchor: DOMRect, field: DOMRect, pad: number) {
+  return { top: Math.max(field.top, anchor.top - pad), bottom: Math.min(field.bottom, anchor.bottom + pad) };
+}
 
 async function choose(item: CompletionRow) {
   const c = completion.value;
@@ -219,10 +247,17 @@ function syncCaret() {
   if (!el) return;
   caret.value = el.selectionStart === el.selectionEnd ? (el.selectionStart ?? 0) : -1;
   scroll.value = el.scrollLeft;
+  scrollTop.value = el.scrollTop;
 }
 async function onInput(e: Event) {
   dismissed.value = false;
-  emit('update:modelValue', (e.target as HTMLInputElement).value);
+  const el = e.target as HTMLInputElement | HTMLTextAreaElement;
+  const flat = oneLine(el.value, el.selectionStart ?? el.value.length); // B-111: a title is one line
+  if (flat.text !== el.value) {
+    el.value = flat.text;
+    el.setSelectionRange(flat.caret, flat.caret);
+  }
+  emit('update:modelValue', flat.text);
   await nextTick();
   syncCaret();
 }
@@ -317,15 +352,17 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
 <template>
   <div class="qe">
     <div class="qe-line" @pointerdown="onLinePointer">
-<div class="qe-box" :style="editing && textWidth !== null ? { flex: '0 1 auto', width: `${textWidth}px` } : undefined">
+<div class="qe-box" :class="{ wraps }" :style="editing && textWidth !== null ? { flex: '0 1 auto', width: `${textWidth}px` } : undefined">
       <div class="qe-mirror" aria-hidden="true">
-        <div ref="mirror" class="qe-mirror-text" :style="{ transform: `translateX(${-scroll}px)` }">
+        <div ref="mirror" class="qe-mirror-text" :style="{ transform: `translate(${-scroll}px, ${-scrollTop}px)` }">
           <QuickEntryText :text="modelValue" :spans="parsed.spans" :anchor="completion?.start ?? null" />
         </div>
       </div>
-      <input
+      <component
+        :is="wraps ? 'textarea' : 'input'"
         ref="input"
         class="qe-input entry-input"
+        :rows="wraps ? 1 : undefined"
         :value="modelValue"
         :placeholder="placeholder"
         :aria-label="label"
@@ -462,6 +499,32 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
   caret-color: var(--ink);
   -webkit-user-select: text;
   user-select: text;
+}
+
+/* [UI-68] B-111: a new task's text wraps, the field and its mirror alike: the same width, line height and breaks, the
+   text at the top, its padding centring one line in a finger's press; four lines, then the field scrolls (no bar, which
+   would narrow the field and not its mirror). */
+.wraps .qe-mirror {
+  align-items: flex-start;
+}
+
+.wraps .qe-mirror-text,
+.wraps .qe-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding-block: var(--entry-pad-y);
+  line-height: var(--entry-line);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.wraps .qe-input {
+  min-height: 0;
+  max-height: var(--entry-max-h);
+  overflow-y: auto;
+  resize: none;
+  scrollbar-width: none;
 }
 
 .qe-input::placeholder {

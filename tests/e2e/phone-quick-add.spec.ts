@@ -161,3 +161,33 @@ test('@phone [UI-25] [CMD-43] the completion list follows its field when the key
   await expect.poll(async () => fieldAt - (await field.boundingBox())!.y).toBe(336); // the field went up with the sheet
   await expect.poll(beside).toBe(true); // and the list went with it
 });
+
+// [UI-68] [UI-25] B-111: a long title wraps in the sheet, the field growing with it and its tints drawn on the right line;
+// a line break pasted is a space, and the completion list hangs under the word's own line.
+test('@phone [UI-68] [UI-25] a long title wraps onto more lines as it is typed, its tints with it; a pasted line break is a space', async ({ app: page }) => {
+  const field = quickAddField(page);
+  await openQuickAdd(page);
+  const oneLine = (await field.boundingBox())!.height;
+  await page.keyboard.type('Plan the quarterly offsite with the whole team in Lisbon tomorrow');
+  const box = (await field.boundingBox())!;
+  expect(box.height).toBeGreaterThan(oneLine * 1.5); // more lines, the field taller
+  expect(await field.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true); // nothing scrolled out sideways
+  const tint = (await quickAddSheet(page).locator('.qe-tint', { hasText: 'tomorrow' }).boundingBox())!;
+  expect(tint.y).toBeGreaterThan(box.y + oneLine / 2); // the tint on a later line, where its word is
+  expect(tint.y + tint.height).toBeLessThanOrEqual(box.y + box.height);
+
+  await field.fill('');
+  await field.evaluate((el: HTMLTextAreaElement) => {
+    el.value = 'Buy milk\nand bread';
+    el.dispatchEvent(new Event('input', { bubbles: true })); // a paste's input event
+  });
+  await expect(field).toHaveValue('Buy milk and bread');
+
+  await page.keyboard.press('End');
+  await page.keyboard.type(' and eggs for the whole week #');
+  const list = page.getByRole('listbox');
+  await expect(list).toBeVisible();
+  const anchor = (await quickAddSheet(page).locator('.qe-anchor').boundingBox())!;
+  const listBox = (await list.boundingBox())!;
+  expect(listBox.y >= anchor.y + anchor.height || listBox.y + listBox.height <= anchor.y).toBe(true); // under or above the word's line, never over it
+});
