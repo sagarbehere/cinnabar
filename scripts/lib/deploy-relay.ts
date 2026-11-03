@@ -35,7 +35,7 @@ export function relayDeployArgs(argv: readonly string[]): RelayDeployArgs {
   const port = portText === undefined ? DEFAULT_PORT : Number(portText);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`--port: not a port: ${portText}`);
   const [target, ...extra] = rest;
-  if (!target || !/^[^@\s]+@[^@\s:]+$/.test(target) || extra.length) throw new Error(`Name the server as <user>@<server>: ${USAGE}`);
+  if (!target || !/^[^-@\s][^@\s]*@[^@\s:]+$/.test(target) || extra.length) throw new Error(`Name the server as <user>@<server>: ${USAGE}`); // never a leading -, which ssh and rsync read as an option
   return { target, versionUrl, port };
 }
 
@@ -52,7 +52,10 @@ export function relaySteps(target: string): { label: string; command: string; ar
   ];
 }
 
-/** The server's own checks, run there once the service is up: `/health` (waiting up to `tries` seconds for it), then `/version`. */
+/**
+ * The server's own checks, run there once the service is up: `/health` (waiting up to `tries` seconds for it), then
+ * `/version`. A POSIX script, run as `sh -c` (`serverCommand`) whatever the user's login shell is (fish, csh).
+ */
 export function serverCheck(port: number, tries = 15): string {
   const base = `http://127.0.0.1:${port}`;
   const wait = `ok=; for i in $(seq ${tries}); do curl -sf ${base}/health && ok=1 && break; sleep 1; done`;
@@ -69,4 +72,10 @@ export function relayVersionCheck(o: { deployed: string; app: EvoluVersion; answ
   if (answered.protocol !== app.protocol) return { ok: false, text: `The relay speaks Evolu protocol ${answered.protocol}, the app ${app.protocol} (@evolu/common ${app.evolu}): they won't sync until both match.` };
   const same = answered.evolu === app.evolu ? `, as the app` : `; the app runs ${app.evolu}, the same protocol`;
   return { ok: true, text: `The relay runs @evolu/common ${answered.evolu} (protocol ${answered.protocol})${same}.` };
+}
+
+/** What ssh runs on the server: `script` under `sh`, single-quoted (it holds no single quote of its own). */
+export function serverCommand(script: string): string {
+  if (script.includes("'")) throw new Error('a server script with a single quote would end its quoting');
+  return `sh -c '${script}'`;
 }

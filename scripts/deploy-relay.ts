@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { appEvoluVersion, askRelay, deployProblem, deployState } from './lib/deploy-web';
 import { pinnedEvolu } from '../infra/relay/version';
-import { relayDeployArgs, relaySteps, relayVersionCheck, serverCheck } from './lib/deploy-relay';
+import { relayDeployArgs, relaySteps, relayVersionCheck, serverCheck, serverCommand } from './lib/deploy-relay';
 import { REPO_ROOT } from './lib/paths';
 
 const args = relayDeployArgs(process.argv.slice(2));
@@ -21,7 +21,7 @@ for (const step of relaySteps(args.target)) {
   execFileSync(step.command, step.args, { cwd: REPO_ROOT, stdio: 'inherit' }); // the repository's infra/relay (R-225)
 }
 console.log('deploy:relay: the server’s own /health and /version');
-execFileSync('ssh', [args.target, serverCheck(args.port)], { stdio: 'inherit' });
+execFileSync('ssh', [args.target, serverCommand(serverCheck(args.port))], { stdio: 'inherit' });
 console.log();
 
 if (!args.versionUrl) {
