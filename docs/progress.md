@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-03, the seventy-eighth session (its end)._
+_Last updated: 2026-11-03, the seventy-ninth session._
 
 ## Where we are
 
@@ -14,22 +14,22 @@ _Last updated: 2026-11-03, the seventy-eighth session (its end)._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D102); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the seventy-eighth session** (`git log`): **B-97** (every px length a token; D102: a story's frame outside the rule); **B-102** (a bulk write's time is Evolu's worker in the browser, half of it its per-change time row: D92; questions for Evolu drafted); **B-98** (Clear on 10,000: 58 s to 5.4 s; a task unchanged isn't signed), **B-99** (Move to… a view: 527 s to 13 s), **B-103** (Move to… a task: 38 s to 1.3 s at 2,000), each with 3-vs-200 query tests; **B-100** (Evolu 8.26.0, ADR 189: Evolu replaces a dead connection; the app checks only when shown, the owner's choice; a relay Evolu refuses isn't taken). Full run passed at d6bbadb (B-100 and its review fixes, pushed).
+**Done in the seventy-ninth session** (`git log`; the owner's iPhone notes, agreed in conversation): **B-107** (a press outside an open menu or popover only closes it: the mouse did it too; `layer-dismiss.ts`, signature `popover-parts`); **B-108** (a forward swipe on the views screen brings back the view left; D67 amended); **B-109** (every task title in text through `quotedTitle`, cut at 30 characters on a word; signature `hand-quoted-title`); **B-110** (the sync status in the phone's view bar, `SyncStatus.vue`); **B-111** (a new task's title wraps, up to four lines); **B-105** (`npm run deploy:relay`, [SYNC-25]); **ADR 190 proposed** (B-112, Notes as a chip: two points for the owner). Full run passed at 1efd70f.
 
 ## Next
 
-1. **B-107** (the owner found it on the iPhone): a tap outside an open row menu also acts on what it lands on.
-2. **The owner's iPhone notes (2026-11-03), agreed in conversation:** B-108 (a forward swipe shows the view left), B-109 (a toast's title cut short, every quoted title through one owner), B-110 (the sync dot on the phone's view bar), B-111 (the entry wraps), B-112 (Notes as a chip, an ADR first), in that order.
-3. **B-105** (the owner asked): `npm run deploy:relay`, one command for a relay update.
-4. **The scoped review** (due: 9+ product commits since 9a517a9) with `npm run perf:sweep` alone first (`docs/reviews/prompt.md`, ADR 170); then its findings.
-5. **B-104** (Indent, Outdent, a drop on the top level, one task at a time): measure first.
-6. **Phase 6's start:** R-324 (Q118), Q113's words to core, B-19.
+1. **B-112** once the owner answers ADR 190's points A and B (where the notes chip sits; on by default), then build it.
+2. **The scoped review** (due: 15+ product commits since 9a517a9) with `npm run perf:sweep` alone first (`docs/reviews/prompt.md`, ADR 170); then its findings.
+3. **B-104** (Indent, Outdent, a drop on the top level, one task at a time): measure first.
+4. **Phase 6's start:** R-324 (Q118), Q113's words to core, B-19.
 - `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week.
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
 
 ## Waiting on the owner
 
+- **ADR 190** (B-112, Notes as a chip): points A (among the chips, recommended, or after the title) and B (on by default, recommended).
+- **Try on the iPhone** (deploy the web app first): B-107's tap outside a menu (Playwright's WebKit couldn't reproduce the iPhone's tap reaching the row; the test sends it as the iPhone did), B-108's forward swipe, B-110's dot, B-111's wrapping sheet. And the relay's next update with `npm run deploy:relay` (B-105, untried on the server).
 - **Done by the owner (2026-11-03):** Evolu 8.26.0 deployed (relay, web app, Mac app), the sleep tests passed (`docs/reviews/2026-11-03-evolu-768-and-heartbeat.md`), posted to Evolu: #774 (the heartbeat's time) and a comment on #768. The bulk-write question (`docs/reviews/2026-11-03-b102-evolu-question.md`) waits for the owner's yes.
 - **Then the owner's week** (Phase 5's exit): on the iPhone, erase the example tasks and join the real account. The README's idle check (two devices idle 10 minutes, then an edit on each).
 - **The storage-pressure check's (2)** (`docs/phases.md`): on the iPhone with sync on, one edit online and one in airplane mode, the app deleted and added again, *Join*: all back but the airplane-mode edit. (1) and (3) are done.
