@@ -25,7 +25,9 @@ Thanks for the quick fix, and for explaining the rules so clearly.
 
 - The app is on `@evolu/common` 8.26.0 (`@evolu/web` 3.7.0), and our relay on `@evolu/nodejs` 4.6.0. The relay uses the default `pingInterval`. It sits behind a Cloudflare tunnel, which keeps an idle WebSocket open for about 100 seconds. The 5-minute `requestSync` timer is gone.
 - **A connection that dies while awake:** we have a test that puts a proxy between WebKit and a real relay and stalls it, with no close and nothing passing either way. With the workaround removed, the worker replaced the connection on its own and synced again after about 2 minutes, as the `Idle` rule says.
-- **Sleep, same network:** <result; the `transportReplaced` rule logged; time to sync again>
-- **Sleep, switching Wi-Fi:** <result; rule; time; any back-off delay once the network was back>
+- **Sleep, same network** (the Mac app, a WKWebView, 4½ and about 5 minutes asleep, `pmset` showing no dark wake): it synced by itself both times. The first time the dot went *Syncing*, then *Can't reach the relay*, and the change made meanwhile on another device arrived a little over 30 s after waking. The console showed two `WebSocket … failed: The network connection was lost`. The second time it was there at once. A Firefox tab on the same Mac had it at once both times. Our guess for the first: macOS keeps TCP keepalive active through sleep, so on the same network the dead socket looked open until your sleep check ran. A reconnect on wake (request 2) would have saved those ~30 s. We didn't have the console at debug level, so we can't name the rule.
+- **Sleep, switching Wi-Fi** (6½ minutes asleep, the hotspot it slept on turned off): the change arrived as soon as it woke, on the home network. The dot stayed *Syncing* about 18 s, likely our one request on becoming visible waiting on the old connection, then went green.
+
+So it works for us. Thanks again!
 
 We keep one `requestSync` when the app is shown again, for the "Synced" time only: <link to issue 1>.
