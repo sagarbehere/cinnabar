@@ -20,6 +20,7 @@ describe('the toast for a command (ADR 061)', () => {
       { field: 'priority', action: 'set', value: 'o1' },
       { field: 'status', action: 'set', value: 'open' },
     ], words)).toBe('do → <2026-09-28> · deadline → <2026-10-04> · −#someday · moved under “Todo app” · priority → P1 · status → open');
+    expect(dropChangesText([{ field: 'parent_id', action: 'set', value: 'gone' }], { ...words, titleOf: () => undefined })).toBe('moved under a task'); // no title: words, unquoted (review F1 of bab4cd5)
   });
 
   it('[DROP-09] one task changed: what changed, with Undo; several: how many moved; none: why not, without Undo', () => {

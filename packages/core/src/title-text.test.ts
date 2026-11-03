@@ -18,5 +18,6 @@ describe('a title named in text (B-109)', () => {
     expect(quotedTitle('x'.repeat(50))).toBe(`“${'x'.repeat(TITLE_IN_TEXT)}…”`);
     expect(quotedTitle(`Re ${'y'.repeat(40)}`)).toBe(`“Re ${'y'.repeat(TITLE_IN_TEXT - 3)}…”`);
     expect(quotedTitle('🎉'.repeat(40))).toBe(`“${'🎉'.repeat(TITLE_IN_TEXT)}…”`);
+    expect(quotedTitle(`${'🎉'.repeat(16)} ${'y'.repeat(30)}`)).toBe(`“${'🎉'.repeat(16)}…”`); // the space counted in characters, not code units (review F3 of bab4cd5)
   });
 });

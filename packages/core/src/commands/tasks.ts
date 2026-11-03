@@ -258,7 +258,8 @@ export function addNotesAndDeleteCommands(add: Add): void {
       let gone = { deleted: [] as string[], subtasks: 0 };
       const label = () => {
         const [top] = gone.deleted;
-        const what = gone.deleted.length === 1 && top ? quotedTitle(schema.filter.tasks?.titleOf(top) ?? 'task') : plural(gone.deleted.length, 'task', 'tasks');
+        const title = gone.deleted.length === 1 && top ? schema.filter.tasks?.titleOf(top) : undefined;
+        const what = title === undefined ? plural(gone.deleted.length, 'task', 'tasks') : quotedTitle(title); // a title, or how many: never a word quoted as one (review F1 of bab4cd5)
         return `Deleted ${what}${gone.subtasks ? ` and ${plural(gone.subtasks, 'subtask', 'subtasks')}` : ''}`;
       };
       await undoable(ctx, label, async (tx) => void (gone = await deleteTasks(tx, ctx.core, schema, { ids: ctx.selection })));

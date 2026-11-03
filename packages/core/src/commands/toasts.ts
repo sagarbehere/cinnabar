@@ -22,9 +22,12 @@ export interface CommandToast {
   undo: boolean;
 }
 
-/** A change that sets a value: "do → Sun 27 Sep", "priority → P1", "moved under Todo app". */
+/** A change that sets a value: "do → Sun 27 Sep", "priority → P1", "moved under “Todo app”". */
 function describeSet(c: Extract<Change, { action: 'set' }>, field: string, words: ToastWords): string {
-  if (c.field === 'parent_id') return `moved under ${quotedTitle(words.titleOf(String(c.value)) ?? 'a task')}`;
+  if (c.field === 'parent_id') {
+    const title = words.titleOf(String(c.value));
+    return `moved under ${title === undefined ? 'a task' : quotedTitle(title)}`; // never a word quoted as a title (review F1 of bab4cd5)
+  }
   const value = isIsoDate(c.value) ? words.formatDate(c.value) : (words.valueText(c.field, c.value) ?? String(c.value));
   return `${field} → ${value}`;
 }
