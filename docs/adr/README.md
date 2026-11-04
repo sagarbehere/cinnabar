@@ -37,7 +37,7 @@
 | [033](033-trash-for-deleted-tasks.md) | Deleted tasks go to a Trash; "Delete forever" hides them for good; Help gets its own screen | accepted; amended by 090 |
 | [034](034-no-sql-tab.md) | No SQL tab in the view editor; raw SQL lives in the text filter, with relative dates | accepted |
 | [035](035-times-of-day-and-timezones.md) | Dates can carry a time of day (floating for do, fixed for due and deadline); a synced home timezone | accepted; amended by 069, amended by 128 |
-| [036](036-completing-is-instant.md) | Completing or reopening a task is instant; the countdown is only for edits | accepted; amended by 044 |
+| [036](036-completing-is-instant.md) | Completing or reopening a task is instant; the countdown is only for edits | accepted; amended by 044; amended by 192 |
 | [037](037-old-migrations-removed.md) | The one-time migrations from development builds are removed before Phase 4 | accepted |
 | [038](038-tags-typed-several-at-once-and-managed.md) | Tags: typed several at once, completed from existing ones, managed in Settings | accepted; amended by 077; amended by 090 |
 | [039](039-quick-entry.md) | Quick entry: tags, dates and properties typed or dictated with the title | accepted; amended by 040 |
@@ -193,6 +193,7 @@
 | [189](189-evolu-notices-a-dead-connection.md) | Evolu notices a dead connection; the app checks only when shown (supersedes 185's decisions 1 and 4) | accepted |
 | [190](190-notes-as-a-chip.md) | Notes as a chip: a built-in field a row can show | accepted |
 | [191](191-a-finger-drags-a-row.md) | A finger drags a row: hold to lift, move to drag, lift without moving for the menu (amends Q93, ADR 173) | accepted |
+| [192](192-a-completed-task-lingers-briefly.md) | A completed task stays ticked for 2 seconds before it leaves; the phone's toast is 2 seconds | accepted |
 
 ## Rules
 

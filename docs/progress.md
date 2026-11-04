@@ -14,11 +14,12 @@ _Last updated: 2026-11-03, the eightieth session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D104); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the eightieth session** (`git log`): **B-114** (ADR 191: a finger holds a row to lift it, moves to drag, lets go for its menu; the list scrolls at its edges). **B-104** (Indent and Outdent a block per parent, `indent-moves.ts`; B-115 the rest). **B-116** (a list shown again keeps its scroll: no re-measure unless sizes change). **The scoped review** (`docs/reviews/2026-11-03-scoped-review.md`, up to b2d072b; `perf:sweep` passed): R-357–R-363 all fixed (`ownPointer`, `useDraft`'s `live`). Full run passed at cdf04c5.
+**Done in the eightieth session** (`git log`): B-114 (ADR 191, a finger's drag; the edge scroll), B-104 (B-115 the rest), B-116 (a list keeps its scroll), the scoped review of b2d072b (R-357–R-363 fixed). Full run passed at cdf04c5.
 
 ## Next
 
-1. **Phase 6's start:** R-324 (Q118), Q113's words to core, B-19.
+1. **ADR 192** (accepted 2026-11-04: a completed or reopened task stays ticked 2 s, no ring, then leaves; everywhere, the selection moving on at once; the phone's toast 2 s). Spec first ([CMD-33], [UI-17], [UI-72]); the linger owner (`state/linger.ts`) gains a completion's kind; then the iPhone check.
+2. **Phase 6's start:** R-324 (Q118), Q113's words to core, B-19.
 - `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week.
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
