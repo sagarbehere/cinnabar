@@ -5,10 +5,22 @@ import { computed } from 'vue';
 import CommandButton from './CommandButton.vue';
 
 const props = defineProps<{ subtitle: string; selected?: number | undefined; selecting?: boolean | undefined }>();
-/** [UI-24] Where the phone's line wraps, the count's number stays with its word ("11 tasks", never "11 / tasks"). */
-const text = computed(() => props.subtitle.replace(/ (?=\S+$)/, '\u00a0'));
+/**
+ * [UI-24] Where the phone's line wraps, the count ("11 tasks", after [UI-04]'s last " · ") stays on one line: a span of
+ * its own that doesn't wrap, the text as given (review F1, F3 of f06a92a).
+ */
+const parts = computed(() => {
+  const at = props.subtitle.lastIndexOf(' · ');
+  return at < 0 ? { lead: '', count: props.subtitle } : { lead: props.subtitle.slice(0, at + 3), count: props.subtitle.slice(at + 3) };
+});
 </script>
 
 <template>
-  {{ text }}<template v-if="(selected ?? 0) > 1 && !selecting"> · <CommandButton command="detail.open" label="Open details" class="text-button selected">{{ selected }} selected</CommandButton></template>
+  {{ parts.lead }}<span class="count">{{ parts.count }}</span><template v-if="(selected ?? 0) > 1 && !selecting"> · <CommandButton command="detail.open" label="Open details" class="text-button selected">{{ selected }} selected</CommandButton></template>
 </template>
+
+<style scoped>
+.count {
+  white-space: nowrap;
+}
+</style>

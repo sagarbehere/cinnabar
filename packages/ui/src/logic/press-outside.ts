@@ -2,6 +2,7 @@
 // not a blur: iOS moves no focus at a tap on empty space, so a field there is never blurred. A touch press is a tap only
 // once it lifts: one that scrolls ends in `pointercancel` (R-205), and scrolling the list keeps the edit.
 import { onBeforeUnmount, watch } from 'vue';
+import { useDismissOnPressOutside } from './layer-dismiss';
 import { byMouse, ownPointer } from './press-kind';
 
 /** The parts of a pointer event the check reads; `target` as `closest` sees it. */
@@ -65,4 +66,14 @@ export function usePressOutside(active: () => boolean, inside: (el: Element) => 
     listen(on);
   }, { immediate: true });
   onBeforeUnmount(() => listen(false));
+}
+
+/**
+ * [CMD-27] [UI-25] B-118: a press outside the new task's entry ends it. In the list it goes on to what it landed on
+ * ([CMD-44]: a click on another row saves, then selects that row); the phone's sheet covers the list, so there a tap
+ * only closes it, as outside a menu ([UI-50], B-107): the sheet is a layer itself, its completion list teleported.
+ */
+export function useEntryPressOutside(open: () => boolean, phone: () => boolean, ended: () => void): void {
+  usePressOutside(() => open() && !phone(), (el) => el.closest('.entry') !== null, ended);
+  useDismissOnPressOutside(() => open() && phone(), ended, inCompletionList);
 }
