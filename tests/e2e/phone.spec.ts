@@ -1,7 +1,7 @@
 import { expect, openApp, test } from './support/fixtures';
 import { smallTargets } from './support/phone';
 import { row, taskPane } from './support/rows';
-import { screenTitle, settings, sidebar } from './support/landmarks';
+import { screenTitle, settings, sidebar, viewsBack } from './support/landmarks';
 import { openSyncSetup } from './support/sync';
 import { palette } from './support/entry';
 
@@ -12,13 +12,13 @@ test('@phone [UI-84] the app opens at a phone’s size, and a tap on a row opens
   await expect(taskPane(page).getByRole('textbox', { name: 'Title' })).toHaveValue('Send invoice');
 });
 
-// [UI-83] [UI-24] ADR 172: the stack's base. The app opens on the last view's list; "‹ Views" shows the views screen, full
+// [UI-83] [UI-24] ADR 172: the stack's base. The app opens on the last view's list; "‹" shows the views screen, full
 // screen, the list under it; a tap on a view goes forward to its list. The desktop is the other projects'.
-test('@phone [UI-83] [UI-24] the views screen and a view’s list, one at a time: ‹ Views goes back, a view goes forward', async ({ app: page }) => {
+test('@phone [UI-83] [UI-24] the views screen and a view’s list, one at a time: ‹ goes back, a view goes forward', async ({ app: page }) => {
   const views = sidebar(page);
   await expect(screenTitle(page)).toBeVisible();
   await expect(views).toBeHidden(); // the list on top
-  await page.getByRole('button', { name: /Views/ }).first().tap();
+  await viewsBack(page).tap();
   await expect(views).toBeVisible();
   await expect(screenTitle(page)).toBeHidden();
   const box = await views.boundingBox();
@@ -28,7 +28,7 @@ test('@phone [UI-83] [UI-24] the views screen and a view’s list, one at a time
   await expect(views).toBeHidden();
   await expect(page.getByRole('tree')).toBeFocused(); // its keys go to the list
   // R-262: the same view again, so nothing but the views screen giving way brings the list back: it takes the keys too
-  await page.getByRole('button', { name: /Views/ }).first().tap();
+  await viewsBack(page).tap();
   await views.getByRole('button', { name: /^Anytime/ }).tap();
   await expect(views).toBeHidden();
   await expect(page.getByRole('tree')).toBeFocused();
@@ -58,12 +58,15 @@ test('@phone [UI-87] [UI-84] the browser’s back closes a task’s screen, then
   await expect(screenTitle(page)).toBeHidden();
 });
 
-// [UI-24] ADR 172 decision 4: the phone's sizes, measured as drawn at the default text size, 17px ([UI-94]): 46px, 16px
-// and 36px at a 15px title, scaled to a row at least 52px tall, 18px a level, the title at 41px.
-test('@phone [UI-24] [UI-94] the phone’s sizes: rows, the indent and the title, at the default text size', async ({ app: page }) => {
+// [UI-24] ADR 172 decision 4, ADR 193: the phone's sizes, measured as drawn at the default text size, 17px ([UI-94]): 46px,
+// 16px, 21px and 36px at a 15px title, scaled to a row at least 52px tall, 18px a level, a view's name in its bar at 24px and
+// a screen's title (Settings') at 41px.
+test('@phone [UI-24] [UI-94] the phone’s sizes: rows, the indent, a view’s name and a screen’s title, at the default text size', async ({ app: page }) => {
   const indent = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--indent').trim());
-  const title = await screenTitle(page).evaluate((el) => getComputedStyle(el).fontSize);
-  expect([indent, title]).toEqual(['18px', '41px']);
+  const name = await screenTitle(page).evaluate((el) => getComputedStyle(el).fontSize);
+  const screen = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--text-screen-title').trim());
+  const px = await page.evaluate((v) => { const d = document.createElement('div'); d.style.fontSize = v; document.body.append(d); const s = getComputedStyle(d).fontSize; d.remove(); return s; }, screen);
+  expect([indent, name, px]).toEqual(['18px', '24px', '41px']);
   const box = await row(page, 'Send invoice').boundingBox();
   expect(box?.height).toBeGreaterThanOrEqual(52);
 });
@@ -142,7 +145,7 @@ test('@phone [UI-94] [UI-87] at 24px the views screen, a view’s list and a tas
   await expect(taskPane(page)).toBeVisible();
   expect(await fits(), 'a task’s screen').toBe(true);
   await page.goBack();
-  await page.getByRole('button', { name: /Views/ }).first().tap();
+  await viewsBack(page).tap();
   await expect(sidebar(page)).toBeVisible();
   expect(await fits(), 'the views screen').toBe(true);
 });

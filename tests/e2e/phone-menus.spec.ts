@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { palette } from './support/entry';
-import { sidebar, toast } from './support/landmarks';
+import { sidebar, toast, viewsBack } from './support/landmarks';
 import { queueIdle } from './support/queue';
 import { smallTargets } from './support/phone';
 import { row, taskPane } from './support/rows';
@@ -15,7 +15,7 @@ const viewMenu = (page: Page) => page.getByRole('menu', { name: 'View actions' }
 const rowMenu = (page: Page) => page.getByRole('menu', { name: 'Task actions' });
 
 test('@phone [UI-83] [UI-87] a long-press on a view opens its menu without opening it; Back closes the menu, and its item acts on the view pressed', async ({ app: page }) => {
-  await page.getByRole('button', { name: /Views/ }).first().tap(); // "‹ Views": the views screen
+  await viewsBack(page).tap(); // "‹": the views screen
   const views = sidebar(page);
   await longPress(views.getByRole('button', { name: /^Today/ }), viewMenu(page));
   await expect(viewMenu(page).getByRole('menuitem')).toHaveText([/Edit view…/, /Reset view to default/, /Unpin from sidebar/, /Delete view/]);
@@ -48,7 +48,7 @@ for (const size of [13, 24]) test(`@phone [UI-83] [UI-26] [UI-32] [UI-94] the lo
   await liftAndLetGo(row(page, 'Send invoice'), rowMenu(page));
   expect(await smallTargets(page, { within: '[role=menu]', scroll: true })).toEqual({ small: [], unjudged: [] });
   await page.goBack();
-  await page.getByRole('button', { name: /Views/ }).first().tap();
+  await viewsBack(page).tap();
   await longPress(sidebar(page).getByRole('button', { name: /^Today/ }), viewMenu(page));
   expect(await smallTargets(page, { within: '[role=menu]', scroll: true })).toEqual({ small: [], unjudged: [] });
 });

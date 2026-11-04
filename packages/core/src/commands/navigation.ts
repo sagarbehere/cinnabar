@@ -22,7 +22,7 @@ export function addPaneCommands(add: Add): void {
   add(onlyWhen((ctx) => ctx.pane === true, uiCommand('pane.close', 'Close side pane', undefined, (ctx) => ui(ctx).closePane()))); // [CMD-50] the panes' ×: the pane only
   // [UI-87] ADR 172 decision 3, D67: Back, the "‹" of a task's screen: the innermost thing open closes, where it is
   add(onlyWhen((ctx) => ctx.phone === true, stays(uiCommand('app.back', 'Back', undefined, (ctx) => ui(ctx).back()))));
-  // [UI-83] [UI-87] ADR 172: on the phone, back from a view's list to the views screen (its header's "‹ Views")
+  // [UI-83] [UI-87] ADR 172: on the phone, back from a view's list to the views screen (its header's "‹", ADR 193)
   add(onlyWhen((ctx) => ctx.phone === true, goes(uiCommand('view.showViews', 'Show views', undefined, (ctx) => ui(ctx).showViews())))); // it leaves the list and any screen: an editor with changes asks first ([UI-67])
 }
 

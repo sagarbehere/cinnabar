@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { Screen } from '../../apps/app/src/screen-keys';
 import { expect, test } from './support/fixtures';
-import { sidebar } from './support/landmarks';
+import { sidebar, viewsBack } from './support/landmarks';
 import { pastTheSides, smallTargets } from './support/phone';
 
 // [UI-32] L3 of the iPhone check: the views screen was the desktop's sidebar at the desktop's sizes (links 32px, the
@@ -9,7 +9,7 @@ import { pastTheSides, smallTargets } from './support/phone';
 // judged here or names the test that judges it: the table is typed by the app's own `Screen`, so a new screen doesn't
 // compile until it says how it is judged.
 type Judged = { open: (page: Page) => Promise<void>; within: string } | { judgedIn: string };
-const views = (page: Page) => page.getByRole('button', { name: 'Views', exact: true }).tap();
+const views = (page: Page) => viewsBack(page).tap();
 const SCREENS = {
   views: { open: views, within: 'aside[aria-label=Views]' },
   list: { judgedIn: 'phone-list.spec.ts' },

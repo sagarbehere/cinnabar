@@ -116,4 +116,12 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
     expect(summary).toBe('zone = north');
     expect(store.header.value?.summary).toMatch(/^Needs repair: /); // the header's pill says what needs repair
   });
+
+  it('[UI-24] [VIEW-04] ADR 193: the header gives the phone, which has no pill, why a view needs repair; a sound view has none', async () => {
+    const { store, core } = await northView({ open: true });
+    expect(store.header.value?.problem).toBeUndefined();
+    await store.run('property.delete', { id: await propertyIdOf(core, 'zone') });
+    expect(store.header.value?.problem).toMatch(/^Needs repair: /);
+    expect(store.header.value?.problem).toBe(store.header.value?.summary); // the pill's words, from the one function
+  });
 });

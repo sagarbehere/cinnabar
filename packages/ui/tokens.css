@@ -124,10 +124,11 @@
   --type-5: round(14px * var(--title-scale), 1px);
   --type-6: round(15px * var(--title-scale), 1px);
   --type-7: round(18px * var(--title-scale), 1px);
-  --type-8: round(26px * var(--title-scale), 1px);
-  --type-9: round(34px * var(--title-scale), 1px);
-  --type-10: round(36px * var(--title-scale), 1px); /* [UI-24] the phone's screen title (the mock's) */
-  --type-11: round(38px * var(--title-scale), 1px);
+  --type-8: round(21px * var(--title-scale), 1px); /* [UI-24] ADR 193: a view's name in the phone's bar */
+  --type-9: round(26px * var(--title-scale), 1px);
+  --type-10: round(34px * var(--title-scale), 1px);
+  --type-11: round(36px * var(--title-scale), 1px); /* [UI-24] the phone's screen title (the mock's) */
+  --type-12: round(38px * var(--title-scale), 1px);
   --round-1: 3px;
   --round-2: 4px;
   --round-3: 8px;
@@ -152,9 +153,10 @@
   --text-ui: var(--type-5); /* controls, the sidebar's links, toasts (a field: --text-field-ui) */
   --text-body: var(--type-6); /* the page's text: task titles, list items (a field: --text-field) */
   --text-heading: var(--type-7); /* a group's heading in the task list */
-  --text-pane-title: var(--type-8); /* a side pane's title ([UI-05] 26px) */
-  --text-panel-title: var(--type-9); /* a Settings panel's title, the view editor's name */
-  --text-screen-title: var(--type-11); /* a screen's title ([UI-04] 38px; 36px on the phone, [UI-24]) */
+  --text-bar-title: var(--type-8); /* [UI-24] ADR 193: a view's name in the phone's bar (24px at the default text size) */
+  --text-pane-title: var(--type-9); /* a side pane's title ([UI-05] 26px) */
+  --text-panel-title: var(--type-10); /* a Settings panel's title, the view editor's name */
+  --text-screen-title: var(--type-12); /* a screen's title ([UI-04] 38px; 36px on the phone, [UI-24]) */
 
   /* Radii by role, each a step (ADR 111). A circle is 50%. */
   --radius-join: var(--round-1); /* [UI-54] where two selected rows meet */
@@ -255,7 +257,7 @@
 /* [UI-24] ADR 172 decision 4: the phone's arrangement (the root marked by `apps/app/src/arrangement.ts`) takes the phone's layout. */
 [data-arrangement='phone'] {
   --indent: var(--indent-phone);
-  --text-screen-title: var(--type-10);
+  --text-screen-title: var(--type-11);
   --toast-gap: var(--fab-room);
 }
 

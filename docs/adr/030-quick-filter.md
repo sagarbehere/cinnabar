@@ -1,6 +1,6 @@
 # 030. A quick filter narrows the open view; the filter pill only shows the filter
 
-- Status: accepted (by owner, 2026-09-29), with option B
+- Status: accepted (by owner, 2026-09-29), with option B; amended by ADR 193 (no filter pill on the phone)
 - Date: 2026-09-29
 
 ## Context

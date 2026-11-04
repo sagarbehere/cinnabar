@@ -2,7 +2,7 @@
 // their counts and keys ([UI-04], [CMD-45], [VIEW-15], [VIEW-17], [PROP-12]).
 import type { CommandId } from '@cinnabar/core';
 import {
-  branchNoticeText, offeredOf, offersNewTask, touchFirst, branchStatusText, builtinViewId, groupingOf, jumpNumber, sidebarOrder, taskCountText, viewBranch, viewProblems,
+  branchNoticeText, offeredOf, offersNewTask, touchFirst, branchStatusText, builtinViewId, groupingOf, jumpNumber, needsRepairText, sidebarOrder, taskCountText, viewBranch, viewProblems,
   type CoreContext, type Schema, type View, type ViewLayout,
 } from '@cinnabar/core';
 import { formatHeaderDate, viewSummary, type IconName } from '@cinnabar/ui/logic';
@@ -104,7 +104,9 @@ export function createChrome(d: ChromeDeps) {
     const style = v.is_builtin ? BUILTIN_STYLE[builtinKey(v.id) ?? ''] : undefined;
     // [UI-04] The date, then how many tasks the view matches (as in the sidebar).
     const subtitle = `${formatHeaderDate(state.today)} · ${countText.value}`;
-    return { title: v.name, icon: viewIcon(v.icon), tone: style?.tone, filled: style?.filled, subtitle, summary: viewSummary(viewProblems(s, v)[0], v.filter, s.filter, groupingOf(v)), newTask: newTaskControl(v.id) };
+    const problem = viewProblems(s, v)[0];
+    // [UI-24] ADR 193: the phone, which shows no pill, says a view needs repair in the date line's place (`problem`)
+    return { title: v.name, icon: viewIcon(v.icon), tone: style?.tone, filled: style?.filled, subtitle, summary: viewSummary(problem, v.filter, s.filter, groupingOf(v)), problem: problem === undefined ? undefined : needsRepairText(problem), newTask: newTaskControl(v.id) };
   });
 
   return { sidebar: sidebarOf(d, builtinKey), viewNotice, countText, header };

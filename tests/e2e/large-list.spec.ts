@@ -7,7 +7,7 @@ import { largeExport } from './support/dataset';
 import { importFile } from './support/import';
 import { mod } from './support/keys';
 import { listRowCount } from './support/rows';
-import { screenTitle, sidebar } from './support/landmarks';
+import { screenTitle, sidebar, viewsBack } from './support/landmarks';
 import { palette, pickerOpen, quickAddField, quickAddSheet } from './support/entry';
 import { row, taskTitleAt } from './support/rows';
 
@@ -50,7 +50,7 @@ test.describe('scale', () => {
       w.mostRows = 0;
       new MutationObserver(() => void (w.mostRows = Math.max(w.mostRows, document.querySelectorAll('[role=treeitem]').length))).observe(document.body, { childList: true, subtree: true });
     });
-    await page.getByRole('button', { name: 'Views', exact: true }).click();
+    await viewsBack(page).click();
     await expect(sidebar(page)).toBeVisible();
     await expect(page.getByRole('treeitem')).toHaveCount(0);
     await framesPass(page, 2); // the frames the extra rows would be drawn in (review F3 of 11e14ae)

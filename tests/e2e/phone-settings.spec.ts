@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { palette } from './support/entry';
-import { screenTitle, settings, sidebar, viewEditor } from './support/landmarks';
+import { screenTitle, settings, sidebar, viewEditor, viewsBack } from './support/landmarks';
 import { smallTargets } from './support/phone';
 import { row } from './support/rows';
 
@@ -14,7 +14,7 @@ const section = (page: Page, name: string) => sections(page).getByRole('button',
 const title = (page: Page) => screenTitle(settings(page));
 
 test('@phone [UI-87] Settings’ sections, a section and an item’s panel, one screen at a time; Back goes down them one by one, and the view editor comes back to its view', async ({ app: page }) => {
-  await page.getByRole('button', { name: /Views/ }).first().tap();
+  await viewsBack(page).tap();
   await sidebar(page).getByRole('button', { name: 'Settings' }).tap();
   await expect(title(page)).toHaveText('Settings');
   await expect(sections(page).getByRole('button')).toHaveText([/^General/, /^Views/, /^Properties/, /^Tags/, /^Data/, /^Sync/]);
@@ -88,7 +88,7 @@ for (const size of [13, 24]) test(`@phone [UI-87] [UI-32] [UI-94] every Settings
 });
 
 test('@phone [UI-87] by keyboard, a Settings screen that comes up takes the focus: a deeper one at its “‹”, going back at what it showed (R-276)', async ({ app: page }) => {
-  await page.getByRole('button', { name: /Views/ }).first().tap();
+  await viewsBack(page).tap();
   await sidebar(page).getByRole('button', { name: 'Settings' }).tap();
   await section(page, 'Views').focus();
   await page.keyboard.press('Enter');
@@ -122,7 +122,7 @@ test('@phone [UI-91] Export hands its file to the share sheet where the browser 
       share: async (data?: ShareData) => void w.sharedFiles.push(...(data?.files ?? []).map((f) => `${f.name} ${f.type}`)),
     });
   });
-  await page.getByRole('button', { name: /Views/ }).first().tap();
+  await viewsBack(page).tap();
   await sidebar(page).getByRole('button', { name: 'Settings' }).tap();
   await section(page, 'Data').tap();
   await settings(page).getByRole('button', { name: 'Export all data as JSON' }).tap();

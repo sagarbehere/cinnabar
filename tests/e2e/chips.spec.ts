@@ -3,7 +3,7 @@ import { syncedChange } from './support/device';
 import { expect, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
-import { screenTitle, settings, sidebar, viewEditor, editViewByMenu } from './support/landmarks';
+import { screenTitle, settings, sidebar, viewEditor, editViewByMenu, viewsBack } from './support/landmarks';
 
 const chipTexts = (page: Parameters<typeof row>[0], title: string) => row(page, title).locator('.chip').allTextContents();
 
@@ -94,7 +94,7 @@ test.describe('row chips', () => {
   });
 
   test('@phone [UI-21] B-93: under a finger, which has no drag nor ⌥← ⌥→, a chip moves by its arrows', async ({ app: page }) => {
-    await page.getByRole('button', { name: 'Views', exact: true }).tap();
+    await viewsBack(page).tap();
     await sidebar(page).getByRole('button', { name: 'New view' }).tap();
     const chips = page.getByRole('region', { name: 'Show on each row' });
     await chips.getByRole('radio', { name: 'Chosen for this view' }).tap();

@@ -31,7 +31,7 @@
 | [027](027-agent-facing-names-use-cinnabar.md) | The MCP server and the agent's system user are named after the app | accepted; last point superseded by 029 |
 | [028](028-task-created-at-column.md) | Tasks keep their own creation time, so an import restores it | accepted |
 | [029](029-identifiers-renamed-to-cinnabar.md) | The permanent identifiers are renamed to Cinnabar, once, before sync | accepted; amended by 091 |
-| [030](030-quick-filter.md) | A quick filter narrows the open view; the filter pill only shows the filter | accepted |
+| [030](030-quick-filter.md) | A quick filter narrows the open view; the filter pill only shows the filter | accepted; amended by 193 |
 | [031](031-no-this-week-view.md) | No built-in This week view | accepted; its migration replaced by 032; amended by 090 |
 | [032](032-built-in-views-can-be-deleted.md) | Built-in views can be unpinned and deleted; retired ones become yours | accepted; amended by 083 |
 | [033](033-trash-for-deleted-tasks.md) | Deleted tasks go to a Trash; "Delete forever" hides them for good; Help gets its own screen | accepted; amended by 090 |
@@ -173,7 +173,7 @@
 | [169](169-a-loop-in-the-trash-is-repaired.md) | A loop in the Trash is repaired as a live one is (the chaos test) | accepted |
 | [170](170-reviews-during-the-phase.md) | Reviews during the phase: a scoped review every 6 units, findings by severity, a fix reviewed against its finding | accepted |
 | [171](171-scanning-the-add-a-device-code.md) | Scanning *Add a device*'s code: a scanner in the web app, behind a camera allowed for the app itself | accepted |
-| [172](172-the-phone-layout.md) | The phone layout: the same components, stacked as full screens by the shell | accepted |
+| [172](172-the-phone-layout.md) | The phone layout: the same components, stacked as full screens by the shell | accepted; amended by 193 |
 | [173](173-the-phones-input.md) | The phone's input: a tap opens, a long-press is the menu, swipes, a selection mode, a touch path for every command | accepted; amended by 191 |
 | [174](174-the-phones-tests.md) | The phone's tests: a phone project for the tagged tests, phone-width snapshots, checks by hand at the exit | accepted |
 | [175](175-the-pages-lifecycle.md) | The page's lifecycle: what is typed survives the app being hidden or closed | accepted; amended by 177 |
@@ -194,6 +194,7 @@
 | [190](190-notes-as-a-chip.md) | Notes as a chip: a built-in field a row can show | accepted |
 | [191](191-a-finger-drags-a-row.md) | A finger drags a row: hold to lift, move to drag, lift without moving for the menu (amends Q93, ADR 173) | accepted |
 | [192](192-a-completed-task-lingers-briefly.md) | A completed task stays ticked for 2 seconds before it leaves; the phone's toast is 2 seconds | accepted |
+| [193](193-the-phone-view-header-is-one-bar.md) | The phone's view header is one bar and a date line, without the filter pill | accepted |
 
 ## Rules
 

@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { entryOpen, quickAddSheet } from './support/entry';
-import { screenTitle, sidebar } from './support/landmarks';
+import { screenTitle, sidebar, viewsBack } from './support/landmarks';
 import { row, taskPane } from './support/rows';
 
 const header = (page: Page) => page.locator('.view-header');
@@ -47,7 +47,7 @@ test.describe('an iPad', () => {
 
 test('@phone [UI-96] [UI-24] the floating + is on a view’s list, and not in the Logbook', async ({ app: page }) => {
   await expect(plus(page)).toBeVisible();
-  await page.getByRole('button', { name: 'Views', exact: true }).tap();
+  await viewsBack(page).tap();
   await sidebar(page).getByRole('button', { name: /^Logbook/ }).tap();
   await expect(screenTitle(page)).toHaveText('Logbook');
   await expect(plus(page)).toHaveCount(0);

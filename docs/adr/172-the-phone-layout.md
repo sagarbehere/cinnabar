@@ -1,6 +1,6 @@
 # 172. The phone layout: the same components, stacked as full screens by the shell
 
-- Status: accepted (by owner, 2026-10-22, in conversation: Q91 option 1 and Part 2's table of `docs/reviews/2026-10-22-phase-5-decisions.md`, "every recommendation here is accepted"); the details below the choice (the width, the stack's history, the tokens' values, the size rule) accepted (by owner's delegation, 2026-10-20), D38, D41
+- Status: accepted (by owner, 2026-10-22, in conversation: Q91 option 1 and Part 2's table of `docs/reviews/2026-10-22-phase-5-decisions.md`, "every recommendation here is accepted"); the details below the choice (the width, the stack's history, the tokens' values, the size rule) accepted (by owner's delegation, 2026-10-20), D38, D41; amended by ADR 193 (the view's header: one bar and a date line, no filter pill)
 - Date: 2026-10-22
 
 ## Context

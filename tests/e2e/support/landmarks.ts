@@ -28,6 +28,9 @@ export const busyNotice = (page: Scope) => page.getByRole('status', { name: 'Pro
 /** The open screen's title: the view's name, Settings, Help, the Trash. */
 export const screenTitle = (page: Scope) => page.getByRole('heading', { level: 1 });
 
+/** [UI-24] ADR 193: a view's "‹" on the phone, back to the views screen: named by its command, *Show views*. */
+export const viewsBack = (page: Scope) => page.getByRole('button', { name: 'Show views', exact: true });
+
 /**
  * The open screen's title found by its tag: while a menu is open the rest of the page is hidden from
  * assistive tech, so `screenTitle` can't find it (the sidebar's right-click menu, [UI-57]).

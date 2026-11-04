@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
+import { viewsBack } from './support/landmarks';
 import { palette } from './support/entry';
 import { row } from './support/rows';
 import { openSyncSetup } from './support/sync';
@@ -93,7 +94,7 @@ test('@phone [UI-94] the text size slider drags under a finger in its sheet: its
 
 // [UI-94] The icons follow the text size too (the owner, 2026-10-31): as drawn at the default, larger at 24px.
 test('@phone [UI-94] the views screen’s icons grow with the text size, as drawn at the default', async ({ app: page }) => {
-  await page.getByRole('button', { name: 'Views', exact: true }).tap();
+  await viewsBack(page).tap();
   const settingsIcon = page.getByRole('button', { name: /^Settings/ }).locator('svg.icon');
   const width = async () => (await settingsIcon.boundingBox())!.width;
   const drawn = Number(await settingsIcon.getAttribute('width'));
@@ -110,7 +111,7 @@ test('@phone [UI-88] the room under the top inset of an iPhone’s installed app
   await page.evaluate(() => document.documentElement.toggleAttribute('data-hazed-top', true)); // as `markHazedTop` marks an installed app
   await expect(page.locator('#app')).toHaveCSS('padding-top', '20px');
   const top = async (l: Locator) => (await l.boundingBox())!.y;
-  expect(await top(page.getByRole('button', { name: 'Views', exact: true }))).toBeGreaterThanOrEqual(20);
+  expect(await top(viewsBack(page))).toBeGreaterThanOrEqual(20);
   await row(page, 'Send invoice').locator('.title').tap();
   const back = page.getByRole('complementary', { name: 'Task details' }).getByRole('button', { name: 'Back' });
   await expect(back).toBeVisible();
