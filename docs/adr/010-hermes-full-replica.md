@@ -1,6 +1,6 @@
 # 010. Hermes runs as a full replica on the VPS
 
-- Status: accepted (by owner, 2026-09-27); amended by ADR 196 (proposed: one agent program for any MCP client, each installation its own device)
+- Status: accepted (by owner, 2026-09-27); amended by ADR 196 (one agent program for any MCP client, each installation its own device)
 - Date: 2026-09-27
 
 Seeded from IMPLEMENTATION_BRIEF §2; accepted by the owner on 2026-09-27.

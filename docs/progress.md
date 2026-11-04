@@ -9,27 +9,32 @@ _Last updated: 2026-11-04, the eighty-second session._
 | Phase (ADR 136) | State |
 |---|---|
 | 0–4 | Done; Phase 4's exit recorded 2026-10-22 (`docs/status.json` = `{"phase": 5}`). |
-| **5 — the iPhone** | **Started 2026-10-22.** Building done; the reviews' findings done but R-324 (Phase 6); the owner's week of daily use is the exit (`docs/phases.md`). |
-| 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
+| **5 — the iPhone** | **Started 2026-10-22.** Building, reviews and every check by hand done (the last, 2026-11-04). **The owner's week of daily use started 2026-11-04**: it is the exit (`docs/phases.md`). |
+| **6 — the agent** | **Decided, not started** (ADR 196, accepted 2026-11-04): one `apps/agent` for any MCP client (Hermes on the VPS, Claude Code and Claude desktop on the Mac). **Don't start building until the owner says so.** |
+| 7 — recurrence and notifications | Not started. |
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D104); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the eighty-second session** (`git log`): ADR 194 built ("Up to date since", Evolu 8.27.1 in the app and the relay, no sync request when shown; deployed by the owner, the relay by `deploy:relay`, B-105's first real run); the review notes unit (d787abc); ADR 195 (*Mark processed* only for a task in the Inbox); the scoped review 2026-11-04 (sweep passed) and its R-364–R-366, done. The owner's iPhone checks all passed but B-119, which the owner lets be. Full run at 39fa3aa: one FLAKY (`change-signal.test`, a replica settle past 4 s under load), fixed for every replica test in e24bd6b and rerun alone (`tests/sync`, 81 × 3).
+**Done in the eighty-second session** (`git log`): ADR 194 ("Up to date since", Evolu 8.27.1, deployed; the relay by `deploy:relay`), ADR 195 (*Mark processed* for Inbox tasks only), ADR 196 accepted (not built); the scoped review 2026-11-04 and R-364–R-366; a FLAKY replica settle fixed (e24bd6b). Last full run: 39fa3aa.
 
 ## Next
 
-1. **Evolu #777** (B-102, posted 2026-11-04; #774 closed with our follow-up): watch for the maintainer's answer, and measure what they ask.
-2. **Phase 6's start:** R-324 (Q118), Q113's words to core, B-19. A scoped review is next due 6 product commits after 39fa3aa.
+1. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102, the bulk-write question, posted 2026-11-04) and measure what the maintainer asks. #774 is closed.
+2. **Phase 6, when the owner says go** (ADR 196; spec `docs/spec/agent-api.md`, [SYNC-09], [SYNC-13], [DATA-42]). In order:
+   - **Spec first,** per ADR 196: [AGENT-01] (clients reach the machine's service over localhost HTTP), [AGENT-06] (each installation's label, `agent:<name>`), [SYNC-13] (any installation's files), a new [AGENT-NN] (one replica per machine, a service: launchd / systemd), [DATA-09]'s reserved `agent:` prefix; `AGENT_DEVICE` goes from `app-info.ts`.
+   - **What the agent must share, moved to core first:** R-324 (Q118: the repair schedule and the serial queue, from `apps/app/src/changes.ts` and `runner.ts`; an ADR first), Q113 (drop rules as words: `ruleFromRow`, `ruleValueText` from `packages/ui/src/logic/editor.ts`), B-19 (`changedFields`, `rowEditOf`); [DATA-42]'s home time zone (a synced setting, Settings → General).
+   - **Then `apps/agent`:** a replica plus an MCP server over localhost HTTP, the tools of [AGENT-03], the audit log ([AGENT-07], [SYNC-09]), `docs/generated/agent-tools.md` ([AGENT-08]), its README's Linux and Mac service installs (no owner names; the owner's in `docs/runbooks.md`).
+   - **Kept apart from the week** (ADR 196 decision 6): built and tested on throwaway accounts and the test relay only; changes to code the owner's devices run are reviewed but **not deployed until the week ends**; the agent joins the real account only after it. Exit: the chaos test with the agent; Hermes and Claude Code run `run_view` (Today), `create_task`, `move_task` ([AGENT-09]).
+3. A scoped review is due 6 product commits after 39fa3aa (with `npm run perf:sweep`).
 - `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week.
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
 
 ## Waiting on the owner
 
-- **Tried on the iPhone (2026-11-04, all as they should):** ADR 192, 193, 194, B-108, B-110, B-111, B-112, B-113, B-114's finger drag (lift, drag, nest, edge scroll, the menu at a still let-go, a long drag), B-116, B-118; the relay's one-command update (B-105) and the web app on Evolu 8.27.1. B-119 (in *Select* mode a held row, let go, is neither selected nor opens a menu): the owner lets it be.
-- **Then the owner's week** (Phase 5's exit): on the iPhone, erase the example tasks and join the real account. The README's idle check (two devices idle 10 minutes, then an edit on each).
-- **Passed 2026-11-04 on the iPhone:** the storage-pressure check's (2) (so all three are done), *Export*'s share sheet and *Save to Files* on the real account ([UI-91]), the data after a force-quit. On the iPad: ADR 187 and ADR 188 work; D96 kept as built (a trackpad drags as a mouse), the owner, 2026-11-04.
-- **The iPad and the rest of the iPhone check** (`docs/reviews/2026-10-31-iphone-check.md`): **all done**, the last (W1 at 1100px, W3, the finger sizes, auto-protect [UI-40]) passed 2026-11-04.
+- **The week** (Phase 5's exit, started 2026-11-04): on the iPhone, erase the example tasks and *Join* the real account; daily use on the Mac, the browser and the iPhone, without data loss; the README's idle check (two devices idle 10 minutes, then an edit on each). Then record the exit (`npm run phase:exit`, `docs/status.json`).
+- **The go for Phase 6** (above).
+- **Everything else by hand is done** (2026-11-04): ADR 187, 188, 192–194; B-105, B-108, B-110–B-114, B-116, B-118; the storage-pressure check (all three), *Export* on the real account, the data after a force-quit; the iPad's W1, W3, finger sizes, auto-protect; D96 kept as built. B-119 left by the owner.
 
 ## Also due
 
