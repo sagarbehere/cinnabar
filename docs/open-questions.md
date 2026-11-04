@@ -35,7 +35,7 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 - Status: resolved (2026-09-27, owner approved)
 - Raised: 2026-09-27 (brief §19.6).
-- Resolution: AGPL-3.0 for the app, MIT for `packages/filter`.
+- Resolution: AGPL-3.0 for the app, MIT for `packages/filter`. Amended 2026-11-04 by ADR 197: the app's AGPL gains an App Store exception (`LICENSE-APP-STORE-EXCEPTION.md`).
 
 ## OQ-06 Xcode requirement
 

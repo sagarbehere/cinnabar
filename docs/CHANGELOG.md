@@ -83,6 +83,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
+- The license: the app stays AGPL-3.0, with an added permission to distribute it through an app store such as Apple's (`LICENSE-APP-STORE-EXCEPTION.md`). `packages/filter` stays MIT.
 - *Mark processed* is offered only for tasks in the Inbox: a task's right-click or long-press menu, the palette and `E` leave it out for a task already out of the Inbox, where it did nothing.
 - The sync status's tooltip and Settings → Sync now say "Synced. Up to date since 09:14." ("Tue 09:14" earlier this week, "28 Oct 09:14" before), which stays true however long the connection is quiet, instead of "Synced 2h ago", which grew while all was well. *Can't reach the relay* says since when. *Syncing* and the problems no longer add "Last synced …". The app no longer asks the relay for a sync each time it is shown again. Evolu 8.27.1 notices a dead connection within about 5 seconds of waking. Update the relay with the app.
 - The web app looks for a new version each time you switch back to it, not only every 15 minutes, so the *Reload* banner shows on the iPhone soon after a deploy without closing the app first.

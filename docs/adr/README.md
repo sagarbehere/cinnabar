@@ -198,6 +198,7 @@
 | [194](194-up-to-date-since.md) | The sync status says "Up to date since", from Evolu 8.27.1; no sync request when shown | accepted |
 | [195](195-mark-processed-for-inbox-tasks.md) | *Mark processed* is offered only for a selection holding a task in the Inbox | accepted |
 | [196](196-one-agent-for-any-mcp-client.md) | One agent program for any MCP client: Hermes on the VPS, Claude Code and Claude on the Mac | accepted |
+| [197](197-agpl-with-an-app-store-exception.md) | AGPL-3.0 with an App Store exception | accepted |
 
 ## Rules
 

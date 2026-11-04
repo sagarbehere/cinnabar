@@ -51,5 +51,5 @@ Windows and Android come later or never; the web app is live (ADR 147). Don't bu
 | 3 | Week start | **Monday — confirmed by owner** |
 | 4 | Completing a parent with open children | **Complete all subtasks by default — confirmed** |
 | 5 | Inbox definition | **`open & inbox & no do`, where `inbox` is an explicit field inherited down a branch; Someday likewise — confirmed (ADR 019, ADR 020; supersedes `no parent & no do & no tags`)** |
-| 6 | License | **AGPL-3.0 for the app, MIT for `packages/filter` — confirmed** |
+| 6 | License | **AGPL-3.0 for the app, with an App Store exception (ADR 197), MIT for `packages/filter` — confirmed** |
 | 7 | Per-property merge (`props` JSON vs `task_prop` table) | **Decided:** `task_prop` table (ADR 014, OQ-09) |
