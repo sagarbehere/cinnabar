@@ -3,7 +3,8 @@ import { queueIdle } from './support/queue';
 import { openQuickAdd, palette, quickAddField, quickAddSheet } from './support/entry';
 import { smallTargets } from './support/phone';
 import { TOAST_PHONE_MS } from '../../packages/ui/src/logic/timing';
-import { row } from './support/rows';
+import { row, taskPane } from './support/rows';
+import { tapAsIOSDelivers } from './support/touch';
 
 // [UI-25] ADR 172, D75: on the phone the entry row is a sheet, opened by the floating +, by N and by New subtask. Its
 // text, keys and placement are the entry row's ([CMD-27]–[CMD-43]), tested there; this proves the sheet's own parts.
@@ -46,6 +47,21 @@ test('@phone [UI-25] the floating + opens the sheet: a tap in the text places th
   await expect(row(page, 'Call mum tomorrow')).toBeVisible();
   await expect(row(page, 'Buy milk')).toBeVisible(); // Enter on Add another made it
   await expect(row(page, 'Buy bread')).toBeVisible();
+});
+
+// [UI-25] B-118: a finger's tap outside the sheet only closes it, as outside a menu (B-107). On the owner's iPhone the sheet
+// closed at the tap's lift, and the click iOS sent then reached the row under where the sheet had been: its screen opened.
+test('@phone [UI-25] a tap outside the sheet, on a row or its circle, only closes it: no screen opens, nothing completes', async ({ app: page }) => {
+  for (const on of ['row', 'circle'] as const) {
+    const other = row(page, 'Send invoice');
+    const landed = await (on === 'circle' ? other.getByRole('checkbox') : other.locator('.title')).elementHandle(); // found before: the open sheet hides the rest from the accessibility tree
+    await openQuickAdd(page);
+    await tapAsIOSDelivers(landed!);
+    await expect(quickAddSheet(page)).toBeHidden();
+    await queueIdle(page); // what the tap would have run has run
+    await expect(other.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
+    await expect(taskPane(page)).toBeHidden(); // no task's screen opened
+  }
 });
 
 test('@phone [UI-25] [CMD-43] a completion chosen in the sheet goes into the text, and the sheet stays (review F1 of 6f2a6ff)', async ({ app: page }) => {
@@ -120,7 +136,7 @@ test('@phone [UI-88] [UI-25] Add another’s toast shows in the sheet, its Undo 
   expect(toastBox!.y + toastBox!.height).toBeLessThanOrEqual(plusBox!.y); // above the +, never over it
 });
 
-test('@phone [UI-72] [UI-88] a hold on a toast in the sheet ends when the sheet closes: 3 s later it goes (review F2 of a6e72ff)', async ({ page }) => {
+test('@phone [UI-72] [UI-88] a hold on a toast in the sheet ends when the sheet closes: 2 s later it goes (review F2 of a6e72ff)', async ({ page }) => {
   await page.clock.install(); // the phone's 3 s on Playwright's clock
   await page.goto(APP);
   await expect(page.getByRole('treeitem').first()).toBeVisible();

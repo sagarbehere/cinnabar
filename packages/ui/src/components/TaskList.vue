@@ -12,6 +12,7 @@ import { withKept } from '../logic/row-press';
 import { useRowGestures } from '../logic/row-gestures';
 import { hitAt, scrollSurface } from '../logic/list-surface';
 import { SWIPE_COMMANDS } from '../logic/swipe';
+import { useDismissOnPressOutside } from '../logic/layer-dismiss';
 import { usePressOutside } from '../logic/press-outside';
 import { shareTyped } from '../logic/typed';
 import { LINGER_MS } from '../logic/timing';
@@ -330,11 +331,16 @@ function finishEntry(task: { title: string; values: QuickValues } | null) {
   emit('entry-end', task?.title ?? '', task?.values);
 }
 /** A click outside the entry row ends the entry, keeping a typed title. */
-usePressOutside(() => props.entry !== null && props.entry !== undefined, (el) => el.closest('.entry, .quick-add') !== null, () => {
+function endEntryOutside() {
   const task = entryTask();
   entryText.value = '';
   emit('entry-end', task?.title ?? '', task?.values);
-});
+}
+const entryOpen = () => props.entry !== null && props.entry !== undefined;
+// In the list, the press goes on to what it landed on ([CMD-44]: a click on another row saves, then selects that row).
+usePressOutside(() => entryOpen() && !props.phone, (el) => el.closest('.entry') !== null, endEntryOutside);
+// [UI-25] B-118: the phone's sheet covers the list: a tap outside it only closes it, as outside a menu ([UI-50], B-107).
+useDismissOnPressOutside(() => entryOpen() && props.phone, endEntryOutside, (el) => el.closest('.quick-add, .qe-list') !== null);
 
 // [UI-50] Only a right-click on a task row opens the menu; elsewhere in the list nothing opens.
 function onTreeContextMenu(e: MouseEvent) {

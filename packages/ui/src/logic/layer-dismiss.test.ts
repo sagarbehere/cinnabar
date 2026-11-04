@@ -8,12 +8,12 @@ import { LIFT_CLICK_MS } from './timing';
 const el = (inLayer: boolean) => ({ closest: (selector: string) => (inLayer && selector === '[data-dismissable-layer]' ? {} : null) });
 type El = ReturnType<typeof el>;
 
-function host() {
+function host(inside?: (el: El) => boolean) {
   const win = new EventTarget();
   let next: { fn: () => void; ms: number } | null = null;
   const timers = { set: (fn: () => void, ms: number) => ((next = { fn, ms }), next), clear: (h: unknown) => void (h === next && (next = null)) };
   let closed = 0;
-  const presses = dismissOnPressOutside<El>({ win, timers, close: () => void closed++ });
+  const presses = dismissOnPressOutside<El>({ win, timers, close: () => void closed++, ...(inside ? { inside } : {}) });
   const stopped: number[] = [];
   const down = (pointerId: number, inLayer = false): LayerPress<El> => ({ pointerId, target: el(inLayer), stopPropagation: () => void stopped.push(pointerId) });
   /** A window event of the pointer's: whether it went no further. */
@@ -43,6 +43,18 @@ describe('a press outside an open layer (B-107)', () => {
     expect(h.stopped).toEqual([]);
     expect(h.send('pointerup').stopped).toBe(false);
     expect(h.send('click').stopped).toBe(false);
+  });
+
+  it('[UI-25] B-118: what the owner names as inside (the phone\'s sheet, its completion list) is the layer\'s own too; the rest still only closes it', () => {
+    const sheet = { closest: (selector: string) => (selector === '.quick-add' ? {} : null) };
+    const h = host((e) => e.closest('.quick-add') !== null);
+    h.presses.down({ pointerId: 1, target: sheet, stopPropagation: () => void h.stopped.push(1) });
+    expect([h.closed(), h.stopped]).toEqual([0, []]);
+    expect(h.send('click').stopped).toBe(false);
+    h.presses.down(h.down(2)); // a row under where the sheet was
+    expect([h.closed(), h.stopped]).toEqual([1, [2]]);
+    expect(h.send('pointerup', 2).stopped).toBe(true);
+    expect(h.send('click').stopped).toBe(true);
   });
 
   it('[UI-50] R-351: only that pointer’s lift ends the press; another’s (WebKit’s mouse after a tap) goes through', () => {
