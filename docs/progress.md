@@ -14,12 +14,12 @@ _Last updated: 2026-11-04, the eighty-first session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D104); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the eighty-first session** (`git log`): ADR 192 built (d09243f, review fixes 7e0e017): a completed or reopened task stays 2 s, ticked, no ring, then leaves; the selection moves on at once; the phone's toast 2 s.
+**Done in the eighty-first session** (`git log`): ADR 192 (a completed task stays 2 s, ticked; the phone's toast 2 s); B-118 (a tap outside the phone's + sheet only closes it); ADR 193 (the phone's view header: one bar and a date line, no pill); a virtual list shown again redraws at its scroll (fc8407d); a FLAKY test's wait (d911c6f).
 
 ## Next
 
-1. **A scoped review** is due (6 product commits since b2d072b, ADR 170), with `npm run perf:sweep` (ADR 186).
-   Before it, a small unit: review note F1 of 7e0e017 (a unit test in `linger.test.ts` that `?linger=`'s time sets a completion's stay too), and the unused `max-lines-per-function` exception on `createAppState` (`app-state.ts`, lint's warning since bfd6b58).
+1. **A small unit:** review notes F1 of 7e0e017 (a unit test that `?linger=` sets a completion's stay), F2 and F3 of fc8407d (the virtualizer's offset ignored while hidden, at `observeElementOffset`; the header's date and count as two fields, not split at " · "), and `createAppState`'s unused `max-lines-per-function` exception.
+   Then **a scoped review** (due: well past 6 product commits since b2d072b, ADR 170) with `npm run perf:sweep` (ADR 186).
 2. **Phase 6's start:** R-324 (Q118), Q113's words to core, B-19.
 - `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week.
 
@@ -27,7 +27,7 @@ _Last updated: 2026-11-04, the eighty-first session._
 
 ## Waiting on the owner
 
-- **Try on the iPhone** (deploy the web app first): **ADR 192** (complete a task by its checkbox and by a swipe: it stays ticked about 2 s, the toast goes about then; X X X on the iPad's keyboard runs down the list); **B-116** (a list scrolled, then the views screen and back: where it was); **B-114, a finger's drag** (Playwright only approximates iOS touch): a row held half a second lifts (a shadow), with no menu yet; moved, it drags, up and down and across to nest, and the list doesn't scroll under the finger meanwhile; held near the top or bottom edge, the list scrolls; let go without moving, the menu opens then; a quick swipe and a plain scroll as before; in *Select* mode a held row let go is ticked, no menu; a long drag in a long list (the row scrolled far from where it started) keeps following the finger. Also B-107's tap outside a menu (Playwright's WebKit couldn't reproduce the iPhone's tap reaching the row; the test sends it as the iPhone did), B-108's forward swipe, B-110's dot, B-111's wrapping sheet, B-112's notes chip, B-113 (notes typed, then a swipe back: kept). And the relay's next update with `npm run deploy:relay` (B-105, untried on the server).
+- **Try on the iPhone** (deploy the web app first): **ADR 193** (the view's header: "‹", the name and the date line; the first task near the top; a long name cut short); **B-118** (open +, then tap a task: only the sheet closes); **ADR 192** (complete a task by its checkbox and by a swipe: it stays ticked about 2 s, the toast goes about then; X X X on the iPad's keyboard runs down the list); **B-116** (a list scrolled, then the views screen and back: where it was); **B-114, a finger's drag** (Playwright only approximates iOS touch: the list of checks in `git show b6bb2ac7`'s message): hold half a second to lift, move to drag and nest, the edge scroll, let go still for the menu, *Select* mode, a long drag. Also B-107's tap outside a menu, B-108's forward swipe, B-110's dot, B-111's wrapping sheet, B-112's notes chip, B-113 (notes typed, then a swipe back: kept). And the relay's next update with `npm run deploy:relay` (B-105, untried on the server).
 - **The bulk-write question** (`docs/reviews/2026-11-03-b102-evolu-question.md`) waits for the owner's yes (Evolu 8.26.0 deployed 2026-11-03).
 - **Then the owner's week** (Phase 5's exit): on the iPhone, erase the example tasks and join the real account. The README's idle check (two devices idle 10 minutes, then an edit on each).
 - **The storage-pressure check's (2)** (`docs/phases.md`): on the iPhone with sync on, one edit online and one in airplane mode, the app deleted and added again, *Join*: all back but the airplane-mode edit. (1) and (3) are done.
