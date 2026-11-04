@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-03, the eightieth session._
+_Last updated: 2026-11-04, the eighty-first session._
 
 ## Where we are
 
@@ -14,11 +14,12 @@ _Last updated: 2026-11-03, the eightieth session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D104); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the eightieth session** (`git log`): B-114 (ADR 191, a finger's drag; the edge scroll), B-104 (B-115 the rest), B-116 (a list keeps its scroll), the scoped review of b2d072b (R-357–R-363 fixed). Full run passed at cdf04c5.
+**Done in the eighty-first session** (`git log`): ADR 192 built (d09243f, review fixes 7e0e017): a completed or reopened task stays 2 s, ticked, no ring, then leaves; the selection moves on at once; the phone's toast 2 s.
 
 ## Next
 
-1. **ADR 192** (accepted 2026-11-04: a completed or reopened task stays ticked 2 s, no ring, then leaves; everywhere, the selection moving on at once; the phone's toast 2 s). Spec first ([CMD-33], [UI-17], [UI-72]); the linger owner (`state/linger.ts`) gains a completion's kind; then the iPhone check.
+1. **A scoped review** is due (6 product commits since b2d072b, ADR 170), with `npm run perf:sweep` (ADR 186).
+   Before it, a small unit: review note F1 of 7e0e017 (a unit test in `linger.test.ts` that `?linger=`'s time sets a completion's stay too), and the unused `max-lines-per-function` exception on `createAppState` (`app-state.ts`, lint's warning since bfd6b58).
 2. **Phase 6's start:** R-324 (Q118), Q113's words to core, B-19.
 - `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week.
 
@@ -26,8 +27,8 @@ _Last updated: 2026-11-03, the eightieth session._
 
 ## Waiting on the owner
 
-- **Try on the iPhone** (deploy the web app first): **B-116** (a list scrolled, then the views screen and back: where it was); **B-114, a finger's drag** (Playwright only approximates iOS touch): a row held half a second lifts (a shadow), with no menu yet; moved, it drags, up and down and across to nest, and the list doesn't scroll under the finger meanwhile; held near the top or bottom edge, the list scrolls; let go without moving, the menu opens then; a quick swipe and a plain scroll as before; in *Select* mode a held row let go is ticked, no menu; a long drag in a long list (the row scrolled far from where it started) keeps following the finger. Also B-107's tap outside a menu (Playwright's WebKit couldn't reproduce the iPhone's tap reaching the row; the test sends it as the iPhone did), B-108's forward swipe, B-110's dot, B-111's wrapping sheet, B-112's notes chip, B-113 (notes typed, then a swipe back: kept). And the relay's next update with `npm run deploy:relay` (B-105, untried on the server).
-- **Done by the owner (2026-11-03):** Evolu 8.26.0 deployed (relay, web app, Mac app), the sleep tests passed (`docs/reviews/2026-11-03-evolu-768-and-heartbeat.md`), posted to Evolu: #774 (the heartbeat's time) and a comment on #768. The bulk-write question (`docs/reviews/2026-11-03-b102-evolu-question.md`) waits for the owner's yes.
+- **Try on the iPhone** (deploy the web app first): **ADR 192** (complete a task by its checkbox and by a swipe: it stays ticked about 2 s, the toast goes about then; X X X on the iPad's keyboard runs down the list); **B-116** (a list scrolled, then the views screen and back: where it was); **B-114, a finger's drag** (Playwright only approximates iOS touch): a row held half a second lifts (a shadow), with no menu yet; moved, it drags, up and down and across to nest, and the list doesn't scroll under the finger meanwhile; held near the top or bottom edge, the list scrolls; let go without moving, the menu opens then; a quick swipe and a plain scroll as before; in *Select* mode a held row let go is ticked, no menu; a long drag in a long list (the row scrolled far from where it started) keeps following the finger. Also B-107's tap outside a menu (Playwright's WebKit couldn't reproduce the iPhone's tap reaching the row; the test sends it as the iPhone did), B-108's forward swipe, B-110's dot, B-111's wrapping sheet, B-112's notes chip, B-113 (notes typed, then a swipe back: kept). And the relay's next update with `npm run deploy:relay` (B-105, untried on the server).
+- **The bulk-write question** (`docs/reviews/2026-11-03-b102-evolu-question.md`) waits for the owner's yes (Evolu 8.26.0 deployed 2026-11-03).
 - **Then the owner's week** (Phase 5's exit): on the iPhone, erase the example tasks and join the real account. The README's idle check (two devices idle 10 minutes, then an edit on each).
 - **The storage-pressure check's (2)** (`docs/phases.md`): on the iPhone with sync on, one edit online and one in airplane mode, the app deleted and added again, *Join*: all back but the airplane-mode edit. (1) and (3) are done.
 - **The iPhone:** F1 and the slider (I3) confirmed (2026-11-01); left: the iPad (Safari): K1 and W2 confirmed (2026-11-01), W1 to confirm again (1100px, 72nd session), W3 and the finger sizes; D96's choices on the iPad held in the hand (does a double tap open a task? is a swipe missed? *Select*, the bar in the list's column and *Done* in the header; does the + alone raise the keyboard?) and with a trackpad attached (does the app take it as a mouse, as `arrangement.ts` says, or keep the finger's meanings, as [UI-96] says?); *Export* opening the share sheet on the real account ([UI-91], phases.md); ADR 187 (the + on the iPad, the made task shown on the iPhone) and ADR 188 (⇧← ⇧→, the "⋯"); auto-protect ([UI-40]) (`docs/reviews/2026-10-31-iphone-check.md`).
