@@ -254,8 +254,9 @@ export async function createAppStore(o: AppOptions) {
     pickerProps, contextMenu, onRowContext, viewMenu, runViewMenu, taskScreenMenu, viewScreenMenu, selectionBar, runSelectionBar, menuShown, onViewContext, weekStart: weekStartNow, quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
     showProblem, cursorShown: (on: boolean) => void (state.showCursor = on), endRename: rowEditor.endRename, closePicker: () => void (state.picker = null), editorSession, editOwn: rowEditor.editOwn, answerAsk, viewNotice, openFromSidebar, editorLeave, saveView, trashRows, trashCommands, trashActions,
-    // R-160: what only tests read, apart (signature store-testing-in-product): the open view, the click guard, the editor opened as a job.
-    testing: { view, justShifted, navigable, openViewEditor: (...a: Parameters<typeof openViewEditor>) => enqueue(() => openViewEditor(...a), 'Open the view editor') },
+    // R-160: what only tests read, apart (signature store-testing-in-product): the open view, the click guard, the editor opened as a job,
+    // and the undo history's version (R-364: the sweep's, as a toast's Undo records it, ADR 060).
+    testing: { view, justShifted, navigable, undoVersion: () => undo.version, openViewEditor: (...a: Parameters<typeof openViewEditor>) => enqueue(() => openViewEditor(...a), 'Open the view editor') },
     ...queuedScreens({ enqueue, closeScreen: () => closeScreenAtItsTurn(state, closeScreen), openSettings: settings.open, openHelp }), ...deviceShown(o),
     // Settings: its actions, Settings → Views' rows and highlight, Tags' actions, Properties' list and selection (R-86).
     settings: {

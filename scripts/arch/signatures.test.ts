@@ -22,6 +22,7 @@ const CASES = {
   'clock-zone': { file: 'packages/core/src/tasks.ts', caught: 'const ms = Date.parse(task.completed_at);', passed: 'const day = localIsoDate(now, ctx.clock.timeZone);' },
   'locale-compare': { file: 'packages/core/src/tags.ts', caught: 'names.sort((a, b) => a.localeCompare(b));', passed: 'names.sort(ordinal);' },
   'clock-now': { file: 'apps/app/src/state/loading.ts', caught: 'rowLeftAt = Date.now(); // [CMD-33] a row left this view’s list', passed: 'rowLeftAt = timerNow(); // [CMD-33] a row left this view’s list' },
+  'hand-written-hidden-check': { file: 'packages/ui/src/components/TaskList.vue', caught: '  if (!rowProbe.value?.getClientRects().length) return;', passed: '  if (!isDrawn(rowProbe.value)) return;' },
   'clock-new-date': { file: 'packages/core/src/operations/trash.ts', caught: 'const purgedAt = new Date().toISOString();', passed: 'const purgedAt = ctx.clock.now();' },
   'builtin-field-list': { file: 'packages/core/src/placement.ts', caught: "for (const f of ['do_date', 'due_date', 'deadline'] as const) {", passed: 'for (const f of DATE_FIELDS) out.push(builtinName(f));' },
   'sql-tokeniser': { file: 'packages/ui/src/logic/editor.ts', caught: "if (ch === \"'\" || ch === '\"') {", passed: "const quote = \"'\";" },

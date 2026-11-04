@@ -57,7 +57,7 @@ Every device writes independently; Evolu merges column by column, the later writ
 - **A command:** spec ID → the core operation, by id, with unit tests → `add({…})` in `packages/core/src/commands/defaults.ts` with `when` for several selected tasks → a control runs it by id → one end-to-end test by keyboard.
 - **A setting:** synced (`setSettingTx`, one row per value) or `LocalState`; the default worked out when read; a command to change it; one reader in core.
 - **A property type or value format:** the codec (`parseValue`/`formatValue`), `literalProblem`, the field catalogue, the grammar with round-trip tests, the type change's effect on values and views.
-- **A screen or pane:** a state module; `Pane.vue`, the shared menus and questions; keys through the registry or a scope; a story; an end-to-end test. On the phone a screen under another stays mounted, hidden (`AppShell.vue`'s `v-show`), where every size reads 0: a size observer there ignores a hidden element (`row-height.ts`).
+- **A screen or pane:** a state module; `Pane.vue`, the shared menus and questions; keys through the registry or a scope; a story; an end-to-end test. On the phone a screen under another stays mounted, hidden (`AppShell.vue`'s `v-show`), where every size reads 0: a size observer there ignores a hidden element (`isDrawn`, `row-height.ts`).
 - **A bug:** reproduce it; name its class; sweep every instance; fix all; guard it; a test that fails with the fix reverted.
 
 ## 6. Guard rails

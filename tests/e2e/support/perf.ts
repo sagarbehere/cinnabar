@@ -80,8 +80,8 @@ export const runToIdle = (page: Page, step: SweepStep): Promise<number> => withH
   return performance.now() - started;
 }, step);
 
-/** The undo the toast offers now (its version), if any. */
-export const offeredUndo = (page: Page): Promise<number | undefined> => withHooks(page, (h) => h.__cinnabar.state.toast?.undoVersion);
+/** R-364: the undo history's version now; a command that records an undo step moves it on, however long its toast lasts. */
+export const undoVersion = (page: Page): Promise<number> => withHooks(page, (h) => h.__cinnabar.testing.undoVersion());
 
 /** Runs commands by id, one after another, then waits for the queue: a context's set-up. */
 export const runCommands = (page: Page, ids: readonly ('edit.undo' | 'selection.all' | 'selection.start' | 'task.delete' | 'trash.open' | 'view.quickFilter')[]): Promise<void> =>

@@ -8,7 +8,7 @@ import type { BareCommandId } from '../../packages/core/src/commands/args';
 import { CEILINGS_JUDGED_HERE, EMPTY_APP, expect, test } from '../e2e/support/fixtures';
 import { largeExport } from '../e2e/support/dataset';
 import { DRAWING_AFTER_IDLE_MS } from '../e2e/support/timing';
-import { offeredUndo, overTheList, paletteItems, runCommands, runToIdle, selectFirstInTrash, selectFirstOrNone, typeQuickFilter, type SweepStep } from '../e2e/support/perf';
+import { overTheList, paletteItems, runCommands, runToIdle, selectFirstInTrash, selectFirstOrNone, typeQuickFilter, type SweepStep, undoVersion } from '../e2e/support/perf';
 import { importFile } from '../e2e/support/import';
 import { mod } from '../e2e/support/keys';
 import { pickerOpen } from '../e2e/support/entry';
@@ -83,17 +83,16 @@ async function timed(page: Page, step: SweepStep): Promise<Timed> {
 }
 
 /**
- * Runs `id` as the palette's Enter does; then, when it offers an Undo (its toast's, not one already showing: the
- * import's would undo every task), its undo and its redo, each timed, and undoes it again, so the next command finds
- * the list as this one did. The palette's own Undo and Redo are these (`TIMED_WITH_EACH`).
+ * Runs `id` as the palette's Enter does; then, when it recorded an undo step (the history's version moved on: not its
+ * toast, which on the phone can be gone before the queue is idle, R-364), its undo and its redo, each timed, and
+ * undoes it again, so the next command finds the list as this one did. The palette's own Undo and Redo are these (`TIMED_WITH_EACH`).
  */
 async function sweepOne(page: Page, id: BareCommandId): Promise<{ command: Timed; undo?: Timed; redo?: Timed }> {
   await page.keyboard.press(`${mod}+k`);
   await pickerOpen(page, 'Command palette');
-  const before = await offeredUndo(page);
+  const before = await undoVersion(page);
   const command = await timed(page, { kind: 'command', id });
-  const offered = await offeredUndo(page);
-  if (offered === undefined || offered === before) return { command };
+  if ((await undoVersion(page)) === before) return { command };
   const undo = await timed(page, { kind: 'undo' });
   const redo = await timed(page, { kind: 'redo' });
   await runCommands(page, ['edit.undo']);

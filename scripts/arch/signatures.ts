@@ -232,6 +232,8 @@ export const SIGNATURES: Signature[] = [
   // §3, ADR 134: text compares in plain character order, as SQLite does; `localeCompare` orders by the host's locale.
   { id: 'locale-compare', pattern: /\.localeCompare\(/, scope: PRODUCT, allowed: [], owner: 'ordinal(a, b) in packages/filter/src/text-order.ts (R-60)' },
   { id: 'clock-now', pattern: /\bDate\.now\(\)/, scope: PRODUCT, allowed: ['packages/core/src/clock.ts', 'packages/ui/src/logic/timing.ts'], owner: 'ctx.clock (core Clock) or a timing.ts helper' },
+  // R-365 [UI-87]: whether an element is drawn (a phone screen under another reads every size as 0) has one test.
+  { id: 'hand-written-hidden-check', pattern: /\.getClientRects\(\)\.length/, scope: PRODUCT, allowed: ['packages/ui/src/logic/row-height.ts'], owner: 'isDrawn in packages/ui/src/logic/row-height.ts' },
   {
     id: 'clock-new-date', pattern: /\bnew Date\(/, scope: PRODUCT,
     allowed: ['packages/core/src/clock.ts', 'packages/core/src/dates.ts', 'packages/filter/src/dates.ts', 'packages/ui/src/logic/format.ts', 'packages/ui/src/logic/timing.ts'],

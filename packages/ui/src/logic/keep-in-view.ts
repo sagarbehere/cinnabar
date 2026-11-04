@@ -1,4 +1,5 @@
 import { domIdOfKey } from './rows';
+import { isDrawn } from './row-height';
 
 /** What `keepInView` reads and does: the row, if drawn; the box it is shown in; a scroll to it by its place; the next frame. */
 export interface InViewHost {
@@ -98,7 +99,7 @@ export function listRevealer(o: { scroller: () => HTMLElement | undefined; keys:
       if (i >= 0) o.scrollToIndex(i);
     },
     nextFrame: (run) => requestAnimationFrame(run),
-    shown: () => !!o.scroller()?.getClientRects().length,
+    shown: () => isDrawn(o.scroller()),
   });
   return { ...revealer, reveal: (key: string, row?: () => Element | null) => (listen(), revealer.reveal(key, row)) };
 }

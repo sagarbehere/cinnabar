@@ -4,9 +4,15 @@
 // in one go, a second or two on the main thread as the views screen came (2 s in Chromium at 2× throttle).
 import { measureElement, type Virtualizer } from '@tanstack/vue-virtual';
 
+/**
+ * [UI-87] Whether an element is drawn: on the phone a screen under another stays mounted, hidden, and every size it reads
+ * is 0 (architecture §5). The one test of it (R-365): a row's height, the row probe, the list's offset and its reveal ask it.
+ */
+export const isDrawn = (el: Element | null | undefined): boolean => !!el && el.getClientRects().length > 0;
+
 /** A drawn row's measured height; a row not drawn (inside a hidden list) keeps the height it had, or its estimate. */
 export function rowHeight<E extends Element>(el: E, entry: ResizeObserverEntry | undefined, list: Virtualizer<HTMLElement, E>): number {
-  if (el.getClientRects().length > 0) return measureElement(el, entry, list);
+  if (isDrawn(el)) return measureElement(el, entry, list);
   const index = list.indexFromElement(el);
   return list.itemSizeCache.get(list.options.getItemKey(index)) ?? list.options.estimateSize(index);
 }

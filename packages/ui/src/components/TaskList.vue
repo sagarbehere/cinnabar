@@ -3,7 +3,7 @@
 // points aria-activedescendant at the active row; keys are handled by the command registry.
 import type { BareCommandId } from '@cinnabar/core';
 import { defaultRangeExtractor, observeElementOffset, useVirtualizer, type Range, type VirtualizerOptions } from '@tanstack/vue-virtual';
-import { rowEstimates, rowHeight } from '../logic/row-height';
+import { isDrawn, rowEstimates, rowHeight } from '../logic/row-height';
 import { chosenByPointer } from '../logic/chosen-by-pointer';
 import { listRevealer } from '../logic/keep-in-view';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
@@ -141,7 +141,7 @@ function selectRow(key: string, mode: 'replace' | 'extend' | 'toggle') {
   emit('select', key, mode);
 }
 // [UI-87] R-331: the offset only while shown: hidden, it reads 0, which TanStack's settling timer took after a scroll (Quick find, then Back).
-const shownOffset: VirtualizerOptions<HTMLElement, Element>['observeElementOffset'] = (v, cb) => observeElementOffset(v, (at, moving) => void (scroller.value?.getClientRects().length && cb(at, moving)));
+const shownOffset: VirtualizerOptions<HTMLElement, Element>['observeElementOffset'] = (v, cb) => observeElementOffset(v, (at, moving) => void (isDrawn(scroller.value) && cb(at, moving)));
 const virtualizer = useVirtualizer(
   computed(() => ({
     count: shownRows.value.length,
@@ -160,7 +160,7 @@ const virtualizer = useVirtualizer(
  */
 const rowProbe = ref<HTMLElement>();
 const rowSize = new ResizeObserver(() => {
-  if (!rowProbe.value?.getClientRects().length) return; // P3: hidden (a screen over it on the phone: the views screen, a task's), nothing changed size
+  if (!isDrawn(rowProbe.value)) return; // P3: hidden (a screen over it on the phone: the views screen, a task's), nothing changed size
   // [UI-87] B-116: shown again with the same sizes, the heights measured stay: dropped, the rows above the scroll took
   // their guesses, and the list moved (two rows down, on the owner's iPhone, after the views screen)
   if (rowEstimates(estimated, { task: tokenPx('--row-h'), heading: tokenPx('--heading-h') })) virtualizer.value.measure();
