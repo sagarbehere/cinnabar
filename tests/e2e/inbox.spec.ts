@@ -112,6 +112,7 @@ test.describe('Inbox and leaving a view', () => {
   test('[UI-46] moving a task to another view removes it at once', async ({ page }) => {
     await open(page);
     await page.keyboard.press(`${mod}+1`);
+    await expect(screenTitle(page)).toHaveText('Inbox'); // its row, not the last view's: the switch is queued, and ends that one's selection
     await row(page, 'Buy printer paper').click();
     await page.keyboard.press('m');
     await pickerOpen(page, 'Move to…');

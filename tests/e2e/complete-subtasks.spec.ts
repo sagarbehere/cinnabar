@@ -81,6 +81,7 @@ test.describe('a view of a finished branch (ADR 044)', () => {
     await expect(link).not.toHaveClass(/finished/);
 
     await page.keyboard.press(`${mod}+2`);
+    await expect(screenTitle(page)).toHaveText('Today'); // its row, not the last view's: the switch is queued, and ends that one's selection
     await row(page, 'Evolu spike').click();
     await page.keyboard.press('Backspace');
     await sidebar(page).getByRole('button', { name: /^Trash/ }).click();

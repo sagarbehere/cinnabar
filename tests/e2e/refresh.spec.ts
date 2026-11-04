@@ -7,7 +7,7 @@ import { syncedChange } from './support/device';
 import { entryOpen, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane as pane } from './support/rows';
-import { settings, viewEditor } from './support/landmarks';
+import { settings, viewEditor, screenTitle } from './support/landmarks';
 
 
 /** A synced change to the very task being edited (another device sets its time of day). */
@@ -34,6 +34,7 @@ test.describe('a refresh while in the middle of something', () => {
 
   test('[UI-53] a text property being typed in the pane', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+7`);
+    await expect(screenTitle(page)).toHaveText('All tasks'); // its row, not the last view's: the switch is queued, and ends that one's selection
     await row(page, 'File receipts').dblclick();
     const waiting = pane(page).getByRole('textbox', { name: 'Waiting on' });
     await waiting.click();

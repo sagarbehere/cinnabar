@@ -24,6 +24,7 @@ test.describe('counts (ADR 023)', () => {
 
     // When the view shows fewer of them, the label says how many it shows; the number stays.
     await page.keyboard.press(`${mod}+2`); // Today
+    await expect(screenTitle(page)).toHaveText('Today'); // its row, not the last view's: the switch is queued, and ends that one's selection
     await row(page, 'Force-quit and reopen').click();
     await page.keyboard.press('d');
     await pickerOpen(page, 'Do date');

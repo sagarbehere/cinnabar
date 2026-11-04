@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
+import { screenTitle } from './support/landmarks';
 import { pickerOpen } from './support/entry';
 import { syncedChange } from './support/device';
 import { mod } from './support/keys';
@@ -57,6 +58,7 @@ test.describe('date picker calendar', () => {
 
   test('[UI-47] the calendar starts on the current date, and clicking a day picks it', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+3`); // Upcoming
+    await expect(screenTitle(page)).toHaveText('Upcoming'); // its row, not the last view's: the switch is queued, and ends that one's selection
     await row(page, 'Service the water purifier').click(); // do date Wed 30 Sep
     await page.keyboard.press('d');
     await pickerOpen(page, 'Do date');

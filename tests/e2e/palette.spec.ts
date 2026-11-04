@@ -71,6 +71,7 @@ test.describe('a picker’s tasks changed on another device', () => {
 
   test('[CMD-11] "Move to…" shows a task renamed elsewhere while it is open', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+7`);
+    await expect(screenTitle(page)).toHaveText('All tasks'); // its row, not the last view's: the switch is queued, and ends that one's selection
     await row(page, 'Clean up photo library').click();
     await page.keyboard.press('m');
     await pickerOpen(page, 'Move to…');
