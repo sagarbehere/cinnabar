@@ -2,6 +2,7 @@
 // timers: Node's EventTarget and events.
 import { describe, expect, it } from 'vitest';
 import { dismissOnPressOutside, type LayerPress } from './layer-dismiss';
+import { inCompletionList } from './press-outside';
 import { LIFT_CLICK_MS } from './timing';
 
 // An element as the check reads it: inside an open layer or not.
@@ -45,10 +46,10 @@ describe('a press outside an open layer (B-107)', () => {
     expect(h.send('click').stopped).toBe(false);
   });
 
-  it('[UI-25] B-118: what the owner names as inside (the phone\'s sheet, its completion list) is the layer\'s own too; the rest still only closes it', () => {
-    const sheet = { closest: (selector: string) => (selector === '.quick-add' ? {} : null) };
-    const h = host((e) => e.closest('.quick-add') !== null);
-    h.presses.down({ pointerId: 1, target: sheet, stopPropagation: () => void h.stopped.push(1) });
+  it('[UI-25] B-118: what the owner names as inside (the sheet\'s completion list, outside every layer) is the layer\'s own too; the rest still only closes it', () => {
+    const list = { closest: (selector: string) => (selector === '.qe-list' ? {} : null) };
+    const h = host(inCompletionList);
+    h.presses.down({ pointerId: 1, target: list, stopPropagation: () => void h.stopped.push(1) });
     expect([h.closed(), h.stopped]).toEqual([0, []]);
     expect(h.send('click').stopped).toBe(false);
     h.presses.down(h.down(2)); // a row under where the sheet was

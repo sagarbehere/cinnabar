@@ -11,9 +11,12 @@ export interface OutsidePress<E> {
   target: E | null;
 }
 
-/** Whether a press on `target` is outside: neither in the edit (`inside`) nor on its completion list, which is teleported to the body. */
+/** [CMD-43] Whether `el` is in an edit's completion list: the edit's own, though teleported to the body (B-118: the one answer). */
+export const inCompletionList = (el: { closest: (selector: string) => unknown }): boolean => el.closest('.qe-list') !== null;
+
+/** Whether a press on `target` is outside: neither in the edit (`inside`) nor on its completion list. */
 export function pressedOutside<E extends { closest: (selector: string) => unknown }>(target: E | null, inside: (el: E) => boolean): boolean {
-  return target !== null && !inside(target) && target.closest('.qe-list') === null;
+  return target !== null && !inside(target) && !inCompletionList(target);
 }
 
 /** A press outside, from the document's events: a mouse's ends the edit as it goes down; a finger's or a pen's when it lifts, not when it scrolls. */

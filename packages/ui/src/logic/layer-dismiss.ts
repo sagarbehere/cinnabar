@@ -62,7 +62,7 @@ export function dismissOnPressOutside<E extends { closest: (selector: string) =>
 
 /**
  * While `open` holds, a press outside the layer runs `close` and goes no further. `inside`: what else counts as the
- * layer's (B-118: the phone's sheet, whose dialog takes no press outside, and its completion list, teleported to the body).
+ * layer's, outside every open layer (B-118: the phone's sheet's completion list, teleported to the body).
  */
 export function useDismissOnPressOutside(open: () => boolean, close: () => void, inside?: (el: Element) => boolean): void {
   const presses = dismissOnPressOutside<Element>({ win: window, timers: windowTimers, close, ...(inside ? { inside } : {}) });
