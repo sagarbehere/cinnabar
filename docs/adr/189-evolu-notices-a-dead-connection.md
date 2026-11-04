@@ -1,6 +1,6 @@
 # 189. Evolu notices a dead connection; the app checks only when shown
 
-- Status: accepted (by owner's delegation, 2026-10-20; the choice by the owner, 2026-11-02, in conversation, recorded in B-100: upgrade to Evolu's answer to #768 and remove ADR 185's check; decision 2 amended by the owner, 2026-11-03, in conversation: keep the check when shown, review F2 of b12ced5). Supersedes ADR 185's decisions 1 and 4; its decisions 2 and 3 stand.
+- Status: accepted (by owner's delegation, 2026-10-20; the choice by the owner, 2026-11-02, in conversation, recorded in B-100: upgrade to Evolu's answer to #768 and remove ADR 185's check; decision 2 amended by the owner, 2026-11-03, in conversation: keep the check when shown, review F2 of b12ced5). Supersedes ADR 185's decisions 1 and 4; its decisions 2 and 3 stand.; amended by ADR 194 (decision 2, proposed: no sync request when shown)
 - Date: 2026-11-03
 
 ## Context

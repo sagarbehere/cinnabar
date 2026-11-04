@@ -1,6 +1,6 @@
 # 185. Sync notices a dead connection: a sync check when shown, online and every 5 minutes; "synced" from the relay's last answer
 
-- Status: decisions 1 and 4 superseded by ADR 189 (2026-11-03: Evolu's worker notices a dead connection itself); decisions 2 and 3 accepted (by owner's delegation, 2026-10-20; the direction by the owner, 2026-10-31, in conversation: detect a dead connection on wake, when shown and online, rebuild it, no green while changes wait unanswered, "last synced" from the last exchange; the interval and the brief *Syncing* of a check are D89)
+- Status: decisions 1 and 4 superseded by ADR 189 (2026-11-03: Evolu's worker notices a dead connection itself); decisions 2 and 3 accepted (by owner's delegation, 2026-10-20; the direction by the owner, 2026-10-31, in conversation: detect a dead connection on wake, when shown and online, rebuild it, no green while changes wait unanswered, "last synced" from the last exchange; the interval and the brief *Syncing* of a check are D89); amended by ADR 194 (decision 3, proposed: "Up to date since")
 - Date: 2026-10-31
 
 ## Context
