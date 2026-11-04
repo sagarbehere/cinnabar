@@ -18,7 +18,7 @@ _Last updated: 2026-11-04, the eighty-second session._
 
 ## Next
 
-1. **Evolu #774:** the owner's iPhone sleep tests passed on 8.27.1; ask the owner whether to post a short comment saying so (draft it, post only on their yes).
+1. **Evolu #777** (B-102, posted 2026-11-04; #774 closed with our follow-up): watch for the maintainer's answer, and measure what they ask.
 2. **Phase 6's start:** R-324 (Q118), Q113's words to core, B-19. A scoped review is next due 6 product commits after 39fa3aa.
 - `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week.
 
@@ -27,7 +27,6 @@ _Last updated: 2026-11-04, the eighty-second session._
 ## Waiting on the owner
 
 - **Tried on the iPhone (2026-11-04, all as they should):** ADR 192, 193, 194, B-108, B-110, B-111, B-112, B-113, B-114's finger drag (lift, drag, nest, edge scroll, the menu at a still let-go, a long drag), B-116, B-118; the relay's one-command update (B-105) and the web app on Evolu 8.27.1. B-119 (in *Select* mode a held row, let go, is neither selected nor opens a menu): the owner lets it be.
-- **The bulk-write question** (`docs/reviews/2026-11-03-b102-evolu-question.md`) waits for the owner's yes (Evolu 8.26.0 deployed 2026-11-03).
 - **Then the owner's week** (Phase 5's exit): on the iPhone, erase the example tasks and join the real account. The README's idle check (two devices idle 10 minutes, then an edit on each).
 - **The storage-pressure check's (2)** (`docs/phases.md`): on the iPhone with sync on, one edit online and one in airplane mode, the app deleted and added again, *Join*: all back but the airplane-mode edit. (1) and (3) are done.
 - **The iPad and the rest of the iPhone check** (`docs/reviews/2026-10-31-iphone-check.md`): W1 again (1100px), W3, the finger sizes; D96's choices held in the hand and with a trackpad (mouse, as `arrangement.ts` says, or finger, as [UI-96]?); *Export*'s share sheet on the real account ([UI-91]); ADR 187, ADR 188; auto-protect ([UI-40]). Done: F1, I3, K1, W2 (2026-11-01), B-107 (2026-11-04).

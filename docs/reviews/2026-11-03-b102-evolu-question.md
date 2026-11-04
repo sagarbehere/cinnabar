@@ -1,12 +1,14 @@
-# B-102: a question for Evolu (draft, not posted: waits for the owner's yes)
+# B-102: a question for Evolu (posted 2026-11-04 as evoluhq/evolu#777, with the owner's yes)
 
-Measured 2026-11-03 (the 78th session) with a probe that patched the built DbWorker in the test browser only (its copy in the session's scratch, not kept). To post on github.com/evoluhq/evolu once the owner agrees.
+Measured 2026-11-03 (the 78th session) with a probe that patched the built DbWorker in the test browser only (its copy in the session's scratch, not kept); the problem's own figures (8 s, 15–17 s) are the 2026-11-04 perf:sweep on 8.27.1. As posted:
 
-**Title:** A batch of row updates costs ~0.33 ms a row in the browser: half of it the per-change time row
+**Title:** Changing one field on many rows at once takes seconds in the browser; about half of it is the per-change time row
 
-Hi! A follow-up with numbers, as on #768. Our todo app updates every task selected in one batch (one `update` per row, one microtask). At 10,000 tasks, one batch changing **one column** takes **3.2 s** in Chromium (built app, `@evolu/common` 8.24.1, encrypted OPFS file of 86 MB, 327,000 history rows), against **0.33 s** in Node on a plain file. The main thread is idle throughout; it is all the DbWorker.
+Hi! A follow-up with numbers, as on #768.
 
-Timing each statement inside the worker for that batch (10,000 rows, one column each):
+**The problem:** in our todo app, selecting all tasks and marking them done, or moving them all out of the Inbox, takes seconds before the app is ready again. At 10,000 tasks it's about 8 s for *Complete* and 15–17 s for setting a flag, measured from the tap until the queue is idle (built app, Chromium throttled to about a phone's speed). It changes one or two columns per row. We expected that to take well under a second, as the same batch does in Node: 0.33 s on a plain file. The app stays responsive meanwhile, because the main thread is idle, but nothing new can be saved until the DbWorker finishes, and one change on thousands of rows feels stuck.
+
+**Where the time goes:** each selected row is one `update`, all in one microtask. At 10,000 rows, one batch changing **one column** takes **3.2 s** of DbWorker time in Chromium unthrottled (`@evolu/common` 8.24.1, encrypted OPFS file of 86 MB, 327,000 history rows). Timing each statement inside the worker for that batch:
 
 | statement | runs | time |
 |---|---|---|
@@ -16,7 +18,7 @@ Timing each statement inside the worker for that batch (10,000 rows, one column 
 | `with existingTimestamp … insert … on conflict do update` | 10,000 | 343 ms |
 | `evolu_skiplist_insert` | 10,000 | 100 ms |
 
-So the time row each change stores (`applyColumnChange`'s `isTimeColumn` branch: a history insert and four seeks to recompute `createdAt`/`updatedAt`) is about half of a one-column update's cost; it's unchanged in 8.26.0. A V8 profile of the same batch puts 1.85 s of 3.8 s in the SAH pool's `read`/`write` (the 16 MB page cache misses on the history's indexes; every page encrypted and journalled).
+So the time row each change stores (`applyColumnChange`'s `isTimeColumn` branch: a history insert and four seeks to recompute `createdAt`/`updatedAt`) is about half of a one-column update's cost. We measured on 8.24.1; we're on 8.27.1 now, and that path is unchanged there. A V8 profile of the same batch puts 1.85 s of 3.8 s in the SAH pool's `read`/`write` (the 16 MB page cache misses on the history's indexes; every page encrypted and journalled).
 
 Settings we tried by patching the worker (crash-safe ones only matter to us, the rest just to size the costs):
 
