@@ -13,6 +13,7 @@ import type { IconName, ViewTone } from '../logic/icons';
 import Icon from './Icon.vue';
 import ScreenHeader from './ScreenHeader.vue';
 import SyncStatus from './SyncStatus.vue';
+import ViewSubtitle from './ViewSubtitle.vue';
 
 // `menuOpen` defaults to undefined, not false (Vue's reading of an omitted boolean): left out, the menu keeps its own state (B-69)
 withDefaults(defineProps<{
@@ -42,41 +43,38 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
 
 <template>
   <div class="view-header">
-  <div v-if="back" class="bar">
-    <BarBack command="view.showViews" icon />
-    <span class="bar-title">
-      <span class="glyph" :class="`tone-${tone ?? 'mute'}`"><Icon :name="icon" :size="20" :filled="filled" :stroke="1.5" /></span>
-      <h1 class="screen-title bar-name">{{ title }}</h1>
-    </span>
+  <!-- [UI-24] ADR 193: one grid, so the line starts under the name whatever the text size makes "‹" and the glyph (review F3 of 92ccb28) -->
+  <div v-if="back" class="phone-head">
+    <BarBack command="view.showViews" icon class="head-back" />
+    <span class="glyph" :class="`tone-${tone ?? 'mute'}`"><Icon :name="icon" :size="20" :filled="filled" :stroke="1.5" /></span>
+    <h1 class="screen-title bar-name">{{ title }}</h1>
     <span class="bar-end">
       <SyncStatus v-if="sync" :sync="sync" class="bar-sync" />
       <CommandButton v-if="selecting" command="selection.done" label="Done" class="bar-button bare-button">Done</CommandButton>
       <BarMore v-else-if="menu" label="View actions" :items="menu" :open="menuOpen" @toggled="(o) => emit('menu', o)" @command="(id) => emit('command', id)" />
     </span>
+    <p class="phone-line" :class="{ problem }">
+      <template v-if="problem">{{ problem }}</template>
+      <ViewSubtitle v-else :subtitle="subtitle" :selected="selected" :selecting="selecting" />
+    </p>
   </div>
-  <p v-if="back" class="phone-line" :class="{ problem }">
-    <template v-if="problem">{{ problem }}</template>
-    <template v-else>{{ subtitle }}<template v-if="(selected ?? 0) > 1 && !selecting"> · <CommandButton command="detail.open" label="Open details" class="text-button selected">{{ selected }} selected</CommandButton></template></template>
-  </p>
   <ScreenHeader v-else :title="title" :icon="icon" :tone="tone" :filled="filled">
     <!-- [UI-96] ADR 187: beside the title, so the actions' width, and where they wrap, stay as they were -->
     <template #beside-title>
       <CommandButton v-if="newTask" v-slot="{ label }" command="task.new" class="new-task bare-button press-box"><Icon name="plus" :size="15" />{{ label }}</CommandButton>
     </template>
     <template #subtitle>
-      {{ subtitle }}<template v-if="(selected ?? 0) > 1 && !selecting"> · <CommandButton command="detail.open" label="Open details" class="text-button selected">{{ selected }} selected</CommandButton></template>
+      <ViewSubtitle :subtitle="subtitle" :selected="selected" :selecting="selecting" />
     </template>
     <!-- When the list is narrow, these wrap onto their own line under the title ([UI-04]). -->
     <template #actions>
       <FilterPill :summary="filterSummary" />
-      <template v-if="!(back && menu)">
-        <CommandButton command="view.quickFilter" icon class="header-button bare-button press-box" :class="{ on: quickOn }" :aria-pressed="quickOn ? 'true' : 'false'">
-          <Icon name="list-filter" :size="17" />
-        </CommandButton>
-        <!-- [UI-85] D96: in the selection mode "⋯" gives way to Done in the desktop's arrangement too (an iPad, no keys: review F4 of da621b1) -->
-        <CommandButton v-if="selecting" command="selection.done" label="Done" class="text-button">Done</CommandButton>
-        <BarMore v-else-if="menu" look="header-button header-more press-box" label="View actions" :items="menu" :open="menuOpen" @toggled="(o) => emit('menu', o)" @command="(id) => emit('command', id)" />
-      </template>
+      <CommandButton command="view.quickFilter" icon class="header-button bare-button press-box" :class="{ on: quickOn }" :aria-pressed="quickOn ? 'true' : 'false'">
+        <Icon name="list-filter" :size="17" />
+      </CommandButton>
+      <!-- [UI-85] D96: in the selection mode "⋯" gives way to Done in the desktop's arrangement too (an iPad, no keys: review F4 of da621b1) -->
+      <CommandButton v-if="selecting" command="selection.done" label="Done" class="text-button">Done</CommandButton>
+      <BarMore v-else-if="menu" look="header-button header-more press-box" label="View actions" :items="menu" :open="menuOpen" @toggled="(o) => emit('menu', o)" @command="(id) => emit('command', id)" />
     </template>
   </ScreenHeader>
   </div>
@@ -87,21 +85,26 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
   display: contents; /* the header's parts stay the list column's own */
 }
 
-.bar {
-  display: flex;
-  justify-content: space-between;
+/* [UI-24] ADR 193: "‹", the view's icon, its name (cut short when long) and the end on one row; the line under the name */
+.phone-head {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-areas: 'back glyph name end' '. . line line';
+  align-items: center;
+  column-gap: 8px;
 }
 
-/* [UI-24] ADR 193: the view's icon and name in the bar, between "‹" and the end; cut short when long */
-.bar-title {
-  flex: 1;
-  min-width: 0;
+.head-back {
+  grid-area: back;
+}
+
+.glyph {
+  grid-area: glyph;
   display: flex;
-  align-items: center;
-  gap: 8px;
 }
 
 .bar-name {
+  grid-area: name;
   margin: 0;
   min-width: 0;
   overflow: hidden;
@@ -111,28 +114,20 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
   text-overflow: ellipsis;
 }
 
-.glyph {
-  display: flex;
-  flex-shrink: 0;
-}
-
-/* [UI-24] the date and count under the name (the bar's "‹" and the gap before the name: the chevron's press area) */
 .phone-line {
+  grid-area: line;
   margin: 0;
-  padding: 0 16px 8px calc(var(--hit-min) + 28px);
+  padding: 0 16px 8px 0;
   font-size: var(--text-ui);
-  color: var(--mute);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: var(--mute); /* it wraps, never cutting the count short at a large text size */
 }
 
 .phone-line.problem {
   color: var(--red);
-  white-space: normal;
 }
 
 .bar-end {
+  grid-area: end;
   display: flex;
   align-items: center;
   min-width: 0;

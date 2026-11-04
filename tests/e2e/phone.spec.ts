@@ -64,11 +64,11 @@ test('@phone [UI-87] [UI-84] the browser’s back closes a task’s screen, then
 test('@phone [UI-24] [UI-94] the phone’s sizes: rows, the indent, a view’s name and a screen’s title, at the default text size', async ({ app: page }) => {
   const indent = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--indent').trim());
   const name = await screenTitle(page).evaluate((el) => getComputedStyle(el).fontSize);
-  const screen = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--text-screen-title').trim());
-  const px = await page.evaluate((v) => { const d = document.createElement('div'); d.style.fontSize = v; document.body.append(d); const s = getComputedStyle(d).fontSize; d.remove(); return s; }, screen);
-  expect([indent, name, px]).toEqual(['18px', '24px', '41px']);
   const box = await row(page, 'Send invoice').boundingBox();
   expect(box?.height).toBeGreaterThanOrEqual(52);
+  await page.keyboard.press('Meta+,'); // Settings: a screen's title, drawn (review F5 of 92ccb28)
+  const screen = await screenTitle(settings(page)).evaluate((el) => getComputedStyle(el).fontSize);
+  expect([indent, name, screen]).toEqual(['18px', '24px', '41px']);
 });
 
 // [UI-32] Text in a field is at least 16px on the phone, or iOS zooms in when the field takes the focus, and a field is
