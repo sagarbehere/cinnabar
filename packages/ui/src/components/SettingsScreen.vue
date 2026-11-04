@@ -286,7 +286,7 @@ function onTheme(e: Event) {
             <span>Status</span>
             <span class="value"><SyncDot v-if="sync" :tone="sync.tone" />{{ sync?.words }}</span>
           </div>
-          <p v-if="sync?.lastSynced || sync?.hint" class="note">{{ [sync.lastSynced, sync.hint].filter(Boolean).join(' ') }}</p>
+          <p v-if="sync?.upToDate || sync?.hint" class="note">{{ [sync.upToDate, sync.hint].filter(Boolean).join(' ') }}</p>
           <div class="row"><span>Relay</span><code class="relay">{{ relay }}</code></div>
           <p class="note">This device syncs through it. Each device keeps its own relay.</p>
           <div class="row">

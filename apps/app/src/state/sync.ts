@@ -97,7 +97,7 @@ export function createSync(d: SyncDeps) {
     if (state.sync.relay === null) state.sync.holdsTasks = (await heldTaskCount(d.core)) > 0;
   }
 
-  const { shown } = createSyncStatus({ state, watch: d.account.watchSyncStatus, ...(d.lostGraceMs ? { lostGraceMs: d.lostGraceMs } : {}) });
+  const { shown } = createSyncStatus({ state, watch: d.account.watchSyncStatus, timeZone: () => d.core.clock.timeZone, ...(d.lostGraceMs ? { lostGraceMs: d.lostGraceMs } : {}) });
   d.onRefresh(reload); // [UI-23] the empty list's hint
   d.localState.onChange(() => d.post(follow, 'Follow this device’s sync')); // ADR 167
   return { actions, ui, device, phrase: d.account.phrase, accountId: d.account.accountId, shown, deviceCode };

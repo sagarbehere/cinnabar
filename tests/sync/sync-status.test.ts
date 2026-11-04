@@ -44,18 +44,29 @@ async function watched(name: string) {
 }
 
 describe('the sync status of a real replica', () => {
-  it('[UI-76] none before it syncs; synced through a relay, with when; lost once the relay goes, still saying when', async () => {
+  it('[UI-76] [SYNC-24] none before it syncs; synced, up to date since it last became so, which an edit moves on; lost since the relay went (ADR 194)', async () => {
     relay = await startTestRelay();
     const { opened, seen, reaches } = await watched('relay');
     expect(seen[0]).toEqual({ state: 'none' });
     const before = Date.now();
     opened.syncThrough(relay.url);
-    const synced = await reaches('synced');
-    expect(synced.state === 'synced' && synced.syncedAt).toBeGreaterThanOrEqual(before);
+    const sinceOf = (s: SyncStatus | undefined) => (s?.state === 'synced' ? s.upToDateSince : null);
+    const first = sinceOf(await reaches('synced'))!;
+    expect(first).toBeGreaterThanOrEqual(before);
+    await new Promise((resolve) => setTimeout(resolve, QUIET_MS));
+    expect(sinceOf(seen.at(-1))).toBe(first); // quiet: still up to date since then, no request needed
+    const edited = Date.now();
+    await coreOn(opened.adapter, { device: 'relay' }).task({ title: 'Sent to the relay' });
+    const deadline = Date.now() + WAIT_MS;
+    while ((sinceOf(seen.at(-1)) ?? 0) < edited) {
+      if (Date.now() > deadline) throw new Error(`no newer synced status within ${WAIT_MS} ms: ${JSON.stringify(seen)}`);
+      await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+    }
+    const gone = Date.now();
     await relay.close();
     relay = undefined;
     const lost = await reaches('lost');
-    expect(lost).toMatchObject({ state: 'lost', syncedAt: synced.state === 'synced' ? synced.syncedAt : null });
+    expect(lost.state === 'lost' && lost.since).toBeGreaterThanOrEqual(gone);
   });
 
   it('[UI-78] [UI-79] closing the connection stops syncing: nothing syncs the owner until it starts again', async () => {
@@ -97,6 +108,6 @@ describe('the sync status of a real replica', () => {
     await new Promise<void>((done) => refusing?.listen(0, '127.0.0.1', () => done()));
     const { opened, reaches } = await watched('refused');
     opened.syncThrough(`ws://127.0.0.1:${(refusing.address() as AddressInfo).port}`);
-    expect(await reaches('lost')).toMatchObject({ syncedAt: null });
+    expect(await reaches('lost')).toMatchObject({ state: 'lost' });
   });
 });

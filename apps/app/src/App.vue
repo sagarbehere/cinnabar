@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { checkWhenShown } from './sync-check';
 import {
   AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, FatalMessage, WorkingDialog, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, helpKeysFor, KEY_GLYPHS, KEY_NOTATION, KEY_OF, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, SelectionBar, ShortcutsHelp, Sidebar, FloatingAdd, SyncDialog, TaskList, TextSizePanel, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
   bindKeys, browserCamera, windowPainted, windowTimers, browserTextSizeHost, browserThemeHost, createKeyScopes, holdScope, holdWhileShown, isTextField, taskShown, keepsKeys, KEY_SCOPES, keyString, provideToastHost, registryKeys, RUN_COMMAND, startTextSize, startTheme, typedCharacter, TYPE_AHEAD_WAIT_MS, MADE_MARK_MS,
@@ -148,7 +147,6 @@ onMounted(async () => {
     exposeTestReads(store.value.core);
     props.life.onHidden(store.value.pageHidden); // [UI-90] ADR 175: drafts saved, text not yet saved kept
     props.life.onShown(store.value.pageShown);
-    checkWhenShown({ life: props.life, check: opened.connection.check }); // [SYNC-24] ADR 189: a fresh "Synced" time when looked at
     window.addEventListener('keydown', onFieldKey, { capture: true });
     window.addEventListener('keydown', onKey);
     document.addEventListener('focusin', onFocusMoved); // [UI-17] a text field taking or losing the focus pauses or restarts a countdown

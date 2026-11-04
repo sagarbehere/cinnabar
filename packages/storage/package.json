@@ -18,7 +18,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@evolu/common": "8.26.0",
+    "@evolu/common": "8.27.1",
     "@evolu/nodejs": "4.6.0",
     "@evolu/web": "3.7.0",
     "better-sqlite3": "12.11.1"

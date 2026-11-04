@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CoreError, readSync, TEXT_SIZES } from '@cinnabar/core';
+import { fixedClock } from '@cinnabar/core/testing';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { startTextSize, startTheme } from '@cinnabar/ui/logic';
 import { createTestStore, testAccount } from './testing';
@@ -87,25 +89,31 @@ describe('the sync dialog (ADR 139)', () => {
 describe('the sync status (ADR 143)', () => {
   afterEach(() => vi.useRealTimers());
 
-  it('[UI-76] follows what storage reports; a lost connection shows only once its 5 seconds have passed, and times move on', async () => {
-    vi.useFakeTimers({ now: 10_000_000 });
-    const { store, account } = await dialogStore({ relay: 'wss://sync.example.com' });
+  it('[UI-76] follows what storage reports; a lost connection shows only once its 5 seconds have passed; a time follows the day (ADR 194)', async () => {
+    vi.useFakeTimers({ now: Date.parse(`${FIXTURE_TODAY}T09:20:00.000Z`) });
+    let day = FIXTURE_TODAY; // a Sunday, in the fixed clock's zone (UTC)
+    let newDay = (): void => undefined;
+    const account = testAccount({ relay: 'wss://sync.example.com' });
+    const localState = createMemoryLocalState({ sync: { relay: 'wss://sync.example.com', paused: false } });
+    const { store } = await createTestStore({ account, localState, clock: { ...fixedClock(day), today: () => day }, watchDay: (f) => (newDay = f) });
     const shown = () => store.sync.shown.value;
     expect(shown()).toMatchObject({ tone: 'syncing', short: null }); // a relay, and nothing reported yet
-    account.report({ state: 'synced', syncedAt: Date.now() });
-    expect(shown().words).toBe('Synced just now');
-    vi.advanceTimersByTime(2 * 60_000);
-    expect(shown().words).toBe('Synced 2m ago');
+    account.report({ state: 'synced', upToDateSince: Date.parse(`${FIXTURE_TODAY}T09:14:00.000Z`) });
+    expect(shown()).toMatchObject({ words: 'Synced.', upToDate: 'Up to date since 09:14.' });
+    day = '2026-09-28';
+    newDay();
+    await store.idle();
+    expect(shown().upToDate).toBe('Up to date since Sun 09:14.');
 
-    account.report({ state: 'lost', since: Date.now(), syncedAt: Date.now() - 2 * 60_000 });
-    expect(shown()).toMatchObject({ tone: 'syncing', short: null });
+    account.report({ state: 'lost', since: Date.now() });
+    expect(shown()).toMatchObject({ tone: 'syncing', short: null, upToDate: null });
     vi.advanceTimersByTime(5_000);
-    expect(shown()).toMatchObject({ tone: 'attention', short: 'Can’t reach relay', lastSynced: 'Last synced 2m ago.' });
+    expect(shown()).toMatchObject({ tone: 'attention', short: 'Can’t reach relay', words: 'Can’t reach the relay since Sun 09:20, or it refused this account.' });
   });
 
   it('[UI-76] local only while this device has no relay, whatever storage says', async () => {
     const { store, account } = await dialogStore();
-    for (const status of [{ state: 'none' }, { state: 'synced', syncedAt: 0 }, { state: 'lost', since: 0, syncedAt: null }] as const) {
+    for (const status of [{ state: 'none' }, { state: 'synced', upToDateSince: 0 }, { state: 'lost', since: 0 }] as const) {
       account.report(status);
       expect(store.sync.shown.value).toMatchObject({ tone: 'off', short: null });
     }

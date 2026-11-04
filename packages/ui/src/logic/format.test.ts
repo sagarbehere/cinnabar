@@ -1,7 +1,7 @@
 import { addDays, asPropKey } from '@cinnabar/filter';
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
-import { chipTitle, dateLook, filterSummary, viewSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, formatShortDate, rowChips, formatDeletedAt, type ChipProperty } from './format';
+import { chipTitle, dateLook, filterSummary, viewSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, formatShortDate, rowChips, formatDeletedAt, formatStatusTime, type ChipProperty } from './format';
 import { FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
 
 const TODAY = FIXTURE_TODAY; // Sunday
@@ -122,6 +122,19 @@ describe('filter pill', () => {
     const broken = { field: 'energy', op: 'eq' as const, value: 'x' };
     expect(viewSummary('Unknown field "energy".', broken, { properties: [] }, null)).toBe('Needs repair: Unknown field "energy".');
     expect(viewSummary(undefined, { all: [] }, { properties: [] }, null)).toBe('all tasks');
+  });
+});
+
+describe('formatStatusTime', () => {
+  const at = (iso: string) => Date.parse(iso);
+  it('[UI-76] a clock time today, with the weekday within six days, else the date; in the clock’s zone', () => {
+    expect(formatStatusTime(at('2026-10-30T09:14:00.000Z'), '2026-10-30', 'UTC')).toBe('09:14');
+    expect(formatStatusTime(at('2026-10-27T09:14:00.000Z'), '2026-10-30', 'UTC')).toBe('Tue 09:14');
+    expect(formatStatusTime(at('2026-10-24T23:59:00.000Z'), '2026-10-30', 'UTC')).toBe('Sat 23:59'); // six days back
+    expect(formatStatusTime(at('2026-10-23T09:14:00.000Z'), '2026-10-30', 'UTC')).toBe('23 Oct 09:14'); // seven
+    expect(formatStatusTime(at('2025-12-30T09:14:00.000Z'), '2026-10-30', 'UTC')).toBe('30 Dec 2025 09:14');
+    expect(formatStatusTime(at('2026-10-29T20:00:00.000Z'), '2026-10-30', 'Asia/Kolkata')).toBe('01:30'); // already today there
+    expect(formatStatusTime(at('2026-10-31T08:00:00.000Z'), '2026-10-30', 'UTC')).toBe('31 Oct 08:00'); // a clock set back: a day ahead
   });
 });
 

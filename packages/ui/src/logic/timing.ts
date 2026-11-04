@@ -110,9 +110,6 @@ export const PREVIEW_DEBOUNCE_MS = 120;
 /** [EXP-01] How long a download's object URL is kept after its click, so the browser has started reading it. */
 export const DOWNLOAD_URL_MS = 1_000;
 
-/** [UI-76] How often the sync status's times ("Synced 5m ago") are read again. */
-export const SYNC_TICK_MS = 60_000;
-
 /** [UI-81] How often a visible window looks for a new version; it looks too each time it is shown again (ADR 147 decision 5). */
 export const UPDATE_CHECK_MS = 15 * 60_000;
 

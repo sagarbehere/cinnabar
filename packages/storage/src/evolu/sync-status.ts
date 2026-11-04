@@ -11,48 +11,46 @@ const PROBLEMS: Partial<Record<SyncRouteError['type'], SyncProblem>> = {
   UnknownError: 'device-storage', // this device couldn't store what the relay sent, e.g. a full disk
 };
 
-const latest = (times: readonly (number | null)[]): number | null =>
-  times.reduce<number | null>((max, t) => (t !== null && (max === null || t > max) ? t : max), null);
+type Relays = ReturnType<typeof syncStateToRelaySyncStates>;
 
-/** Every connection is lost: since the last of them went. */
-function lostSince(relays: ReturnType<typeof syncStateToRelaySyncStates>, syncedAt: number | null): SyncStatus {
+/** Every connection is lost: since the last of them went (after a sleep, when it was replaced after waking). */
+function lostSince(relays: Relays): SyncStatus {
   const lost = relays.flatMap(({ transport: { connection } }) => (connection.type === 'Disconnected' ? [connection.disconnectedAt] : []));
-  return { state: 'lost', since: Math.max(...lost), syncedAt };
+  return { state: 'lost', since: Math.max(...lost) };
 }
 
 /**
- * [UI-76] ADR 185: when a relay last answered: the last frame received through a route (a failure's excepted, which
- * synced nothing), else the last complete round; not only the last complete round, which a quiet account rarely makes.
+ * [UI-76] ADR 194: up to date since the newest `completeAt` of the routes that are complete, which a quiet connection
+ * keeps true; Evolu reads *Synced* only while one is.
  */
-const answeredAt = ({ route }: ReturnType<typeof syncStateToRelaySyncStates>[number]): number | null =>
-  latest([route.completeAt, route.type === 'Pending' && route.failure !== null ? null : route.lastReceivedAt]);
+const upToDateSince = (relays: Relays): number =>
+  Math.max(...relays.flatMap(({ route }) => (route.type === 'Complete' ? [route.completeAt] : [])));
 
 /**
  * [UI-76] This owner's status in the database `name`, from a snapshot of Evolu's sync state (null before the first):
- * Evolu's own reading (`syncStateToOwnerSyncStatus`), with when a relay last answered for it (`answeredAt`), when every
- * connection is lost, since when (the last to go), and whether its error stopped syncing or only skipped a change.
+ * Evolu's own reading (`syncStateToOwnerSyncStatus`), with since when it is up to date while synced, since when every
+ * connection is lost, and whether its error stopped syncing or only skipped a change.
  */
 export function readSyncStatus(...[state, name, ownerId]: Parameters<typeof syncStateToOwnerSyncStatus>): SyncStatus {
   const status = syncStateToOwnerSyncStatus(state, name, ownerId);
   const relays = syncStateToRelaySyncStates(state, name, ownerId);
-  const syncedAt = latest(relays.map(answeredAt));
   switch (status.type) {
     case 'NoRelays':
       return { state: 'none' };
     case 'Syncing':
-      return { state: 'syncing', syncedAt };
+      return { state: 'syncing' };
     case 'Synced':
-      return { state: 'synced', syncedAt };
-    case 'Offline':
-      return lostSince(relays, syncedAt);
+      return { state: 'synced', upToDateSince: upToDateSince(relays) };
+    case 'Disconnected':
+      return lostSince(relays);
     case 'Error': {
       // Evolu's error is the newest failure, or with none, the newest change skipped while the rest syncs. A skip
       // stays while a connection is lost (it recurs every round), so then the lost connection is what's true.
       if (relays.some(({ route }) => route.type === 'Pending' && route.failure !== null)) {
-        return { state: 'failed', problem: PROBLEMS[status.error.type] ?? 'other', detail: status.error.type, syncedAt };
+        return { state: 'failed', problem: PROBLEMS[status.error.type] ?? 'other', detail: status.error.type };
       }
-      if (relays.every(({ transport }) => transport.connection.type === 'Disconnected')) return lostSince(relays, syncedAt);
-      return { state: 'skipped', detail: status.error.type, syncedAt };
+      if (relays.every(({ transport }) => transport.connection.type === 'Disconnected')) return lostSince(relays);
+      return { state: 'skipped', detail: status.error.type };
     }
   }
 }

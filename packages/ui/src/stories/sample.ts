@@ -23,19 +23,19 @@ export const chips = sampleChips(false);
 export const phoneChips = sampleChips(true);
 
 /** [UI-76] The sync status of a device with no relay, as core words it. */
-export const SYNC_LOCAL = syncShown({ relay: null, paused: false, status: { state: 'none' }, now: 0, ago: String });
+export const SYNC_LOCAL = syncShown({ relay: null, paused: false, status: { state: 'none' }, now: 0, timeOf: String });
 
-/** [UI-76] [UI-77] A device whose relay is out of reach, last synced two hours ago. */
-export const SYNC_LOST = syncShown({ relay: 'wss://sync.example.com', paused: false, status: { state: 'lost', since: 0, syncedAt: 0 }, now: 60_000, ago: () => '2h ago' });
+/** [UI-76] [UI-77] A device whose relay is out of reach since 09:14. */
+export const SYNC_LOST = syncShown({ relay: 'wss://sync.example.com', paused: false, status: { state: 'lost', since: 0 }, now: 60_000, timeOf: () => '09:14' });
 
 /** [UI-76] A device exchanging changes. */
-export const SYNC_SYNCING = syncShown({ relay: 'wss://sync.example.com', paused: false, status: { state: 'syncing', syncedAt: null }, now: 0, ago: () => '5m ago' });
+export const SYNC_SYNCING = syncShown({ relay: 'wss://sync.example.com', paused: false, status: { state: 'syncing' }, now: 0, timeOf: () => '09:14' });
 
 /** [UI-76] A device in sync. */
-export const SYNC_SYNCED = syncShown({ relay: 'wss://sync.example.com', paused: false, status: { state: 'synced', syncedAt: 0 }, now: 0, ago: () => '5m ago' });
+export const SYNC_SYNCED = syncShown({ relay: 'wss://sync.example.com', paused: false, status: { state: 'synced', upToDateSince: 0 }, now: 0, timeOf: () => '09:14' });
 
 /** [UI-77] An owner id as Evolu makes one. */
 export const OWNER_ID = 'bZz9p1fH3m-4XaQc2kR0Lw';
 
 /** [UI-78] A device whose sync is paused. */
-export const SYNC_PAUSED = syncShown({ relay: 'wss://sync.example.com', paused: true, status: { state: 'none' }, now: 0, ago: String });
+export const SYNC_PAUSED = syncShown({ relay: 'wss://sync.example.com', paused: true, status: { state: 'none' }, now: 0, timeOf: String });

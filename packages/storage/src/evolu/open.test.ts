@@ -54,7 +54,6 @@ describe('opening Evolu', () => {
 
     await opened.dispose();
     expect(live.size).toBe(0);
-    opened.checkSync(); // the window's check when shown, until the reload (review 1 of ef9e6ce)
     opened.syncThrough('ws://127.0.0.1:9')();
     opened.watchSyncStatus((status) => statuses.push(status));
     expect([live.size, statuses.length]).toEqual([0, 1]);

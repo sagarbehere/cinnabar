@@ -38,7 +38,7 @@ export function formatHeaderDate(today: string): string {
 
 const msOf = (t: string | number) => (typeof t === 'number' ? t : Date.parse(t));
 
-/** [UI-05] [UI-76] How long ago an instant was (ISO, or ms), from now: "just now", "5m ago", "2h ago", "3d ago". */
+/** [UI-05] How long ago an instant was (ISO, or ms), from now: "just now", "5m ago", "2h ago", "3d ago". */
 export function formatAgo(instant: string | number, now: string | number): string {
   const mins = Math.max(0, Math.round((msOf(now) - msOf(instant)) / 60000));
   if (mins < 1) return 'just now';
@@ -157,6 +157,17 @@ export function filterSummary(filter: Filter, schema: SchemaContext, groupBy: Gr
   const pretty = formatFilter(filter, schema, { symbols: true }) || 'all tasks'; // ADR 119: token by token
   const group = groupBy === null ? '' : ` · by ${groupLabel(groupBy).toLowerCase()}`;
   return pretty + group;
+}
+
+/**
+ * [UI-76] A sync status's time (ADR 194 decision 4), in the clock's zone: "09:14" today, "Tue 09:14" within the last six
+ * days, "28 Oct 09:14" before that (and a day ahead of today, which a clock set back makes), with the year when not this one.
+ */
+export function formatStatusTime(ms: number, today: string, timeZone: string): string {
+  const iso = new Date(ms).toISOString();
+  const [date, time] = [localIsoDate(iso, timeZone), localTimeOfDay(iso, timeZone)];
+  if (date === today) return time;
+  return date < today && date >= addDays(today, -6) ? `${shortWeekday(date)} ${time}` : `${formatShortDate(date, today)} ${time}`;
 }
 
 /**

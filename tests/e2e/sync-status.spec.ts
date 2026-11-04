@@ -41,10 +41,10 @@ test.describe('the sync status', () => {
 
       await syncThroughRelay(page);
 
-      const lost = status(page, /^Can’t reach the relay, or it refused this account\./);
+      const lost = status(page, /^Can’t reach the relay since [\w ]*\d\d:\d\d, or it refused this account\.$/); // [UI-76] since when, a clock time (ADR 194), with its date here: `?today=` moves the day, not the engine's clock
       await expect(lost).toBeVisible({ timeout: pastLostGrace(LOST_GRACE) });
       await expect(lost).toHaveText('Can’t reach relay');
-      await expect(settings(page).getByText('Can’t reach the relay, or it refused this account.')).toBeVisible();
+      await expect(settings(page).getByText(/^Can’t reach the relay since [\w ]*\d\d:\d\d, or it refused this account\.$/)).toBeVisible();
       await expect(settings(page).getByText('Check the relay’s address, and that its list of owners includes this account’s owner id.')).toBeVisible();
 
       const ownerId = settings(page).getByText(/^[\w-]{22}$/);
