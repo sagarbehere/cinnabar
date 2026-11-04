@@ -113,7 +113,7 @@ export const DOWNLOAD_URL_MS = 1_000;
 /** [UI-76] How often the sync status's times ("Synced 5m ago") are read again. */
 export const SYNC_TICK_MS = 60_000;
 
-/** [UI-81] How often a visible window looks for a new version, and the least time between two looks (ADR 147 decision 5). */
+/** [UI-81] How often a visible window looks for a new version; it looks too each time it is shown again (ADR 147 decision 5). */
 export const UPDATE_CHECK_MS = 15 * 60_000;
 
 /** [DATA-03] How often the app asks the clock whether today has changed (ADR 073). */
@@ -128,8 +128,8 @@ export interface ShownLife {
 
 /**
  * R-306: runs `run` every `everyMs` while the page is shown, each run starting the wait again; none while it is
- * hidden (the timer stops). Shown again, it runs at once (the sync check; the update check too since 2026-11-04,
- * [UI-81]). Starting doesn't run it. Returns how to stop.
+ * hidden (the timer stops). Shown again, it runs at once. Starting doesn't run it. Its jobs: today's check
+ * ([DATA-03]) and the update check ([UI-81]). Returns how to stop.
  */
 export function whileShown(o: { timers: Timers; life: ShownLife; everyMs: number; run: () => void }): { stop: () => void } {
   let handle: unknown = null;
