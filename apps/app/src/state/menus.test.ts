@@ -35,6 +35,23 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     expect(shown(store.contextMenu.value)).toEqual([['Move to…', 'M', false], ['Mark processed', 'E', false], ['Delete 2 tasks', '⌫', true]]);
   });
 
+  it('[UI-50] [CMD-18] ADR 195: Mark processed only for a task in the Inbox by its field: not in All tasks for one that isn’t, there for one that is', async () => {
+    const { store, core, faults } = await createTestStore();
+    const filed = await core.task({ title: 'Renew passport', inbox: false }); // filed: out of the Inbox
+    const captured = await core.task({ title: 'Call plumber', inbox: true, do_date: '2026-09-30' }); // captured, then given a date
+    await jumpTo(store, 'All tasks');
+    await store.rowsInView([filed, captured]); // the list draws them: their rows are loaded
+    const labels = async (id: string) => {
+      store.onRowContext(id);
+      await store.idle();
+      return store.contextMenu.value.map((i) => i.label);
+    };
+    expect(await labels(filed)).toEqual(['New subtask', 'Move to…', 'Pin as view', 'Delete task']);
+    expect(await labels(captured)).toContain('Mark processed');
+    expect(await labels(await core.task({ title: 'Not drawn yet' }))).toContain('Mark processed'); // not loaded: unknown, offered
+    expect(faults).toEqual([]);
+  });
+
   it('[UI-57] a built-in view: Edit view…, Reset view to default, Unpin from sidebar, then Delete view', async () => {
     const { store } = await createTestStore();
     await store.run('view.jump.1');

@@ -1,6 +1,6 @@
 # 151. Inbox and Someday for several tasks; "As parent" says what the parent gives; flags in the palette and the menu
 
-- Status: **accepted (by owner, 2026-10-19, in conversation)**: found taking a pinned branch out of the Inbox; the bulk pane gets Inbox and Someday rows as menus, of three rendered (menus as the single pane's; three buttons; a value opening a picker); *Mark processed* also in the right-click menu, of three (the menu; a bulk-pane button, then dropped by the owner since the Inbox row does it; nowhere else); palette commands, a value per command with "Inbox: no" beside *Mark processed*, of three (without "Inbox: no"; two commands opening a picker); and the "As parent" label fixed
+- Status: **accepted (by owner, 2026-10-19, in conversation)**: found taking a pinned branch out of the Inbox; the bulk pane gets Inbox and Someday rows as menus, of three rendered (menus as the single pane's; three buttons; a value opening a picker); *Mark processed* also in the right-click menu, of three (the menu; a bulk-pane button, then dropped by the owner since the Inbox row does it; nowhere else); palette commands, a value per command with "Inbox: no" beside *Mark processed*, of three (without "Inbox: no"; two commands opening a picker); and the "As parent" label fixed; amended by ADR 195 (decision 3: *Mark processed* offered only for a selection holding a task in the Inbox)
 - Date: 2026-10-19
 
 ## Context

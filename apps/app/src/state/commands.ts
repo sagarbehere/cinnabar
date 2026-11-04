@@ -3,7 +3,7 @@
 // [CMD-51]), a form's (ADR 053).
 import type { PropId } from '@cinnabar/filter';
 import {
-  exportFileName, loadSchema, NOTHING_LOADED, toastFor, viewBranch,
+  exportFileName, loadSchema, NOTHING_LOADED, selectionInInbox, toastFor, viewBranch,
   type ArgsFor, type ArgsOf, type CommandId, type CommandContext, type CommandEvent, type CommandRegistry, type CoreContext, type DeviceActions, type DrawnRow, type Schema, type UiActions, type UndoStack, type View,
 } from '@cinnabar/core';
 import { taskOfKey, type createToasts } from '@cinnabar/ui/logic';
@@ -108,6 +108,7 @@ function targets(d: CommandDeps, above: Above) {
   const context = (t: Target): CommandContext => {
     const branch = t.view && d.schema.value ? viewBranch(d.schema.value, t.view) : null; // [VIEW-17]
     const shown = shownScreen(state, d.paneShown);
+    const inbox = selectionInInbox(t.selection, (id) => state.rows.get(id)); // [CMD-18] ADR 195: from the rows loaded
     return {
       core: d.core,
       undo: d.undo,
@@ -121,6 +122,7 @@ function targets(d: CommandDeps, above: Above) {
       phone: state.phone, // [UI-83] ADR 172
       finger: state.finger, // R-316, D96
       selecting: state.selecting, // [UI-85]
+      ...(inbox === undefined ? {} : { inboxSelected: inbox }),
       listShown: listShown(state, shown, d.paneShown), // [UI-85]
       syncing: state.sync.relay !== null, // [UI-23]
       syncPaused: state.sync.paused, // [UI-78]

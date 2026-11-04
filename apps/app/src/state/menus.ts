@@ -53,12 +53,14 @@ export function createMenus(d: MenuDeps) {
     return offeredOf(d.commandsOn(d.now()), ['task.indent', 'task.outdent', 'task.moveUp', 'task.moveDown']).map((id) => menuItem(id));
   }
 
+  /** [UI-50] [CMD-18] ADR 151, ADR 195: Mark processed, beside Move to…, where the registry offers it (a task in the Inbox). */
+  const processed = (): MenuItem[] => offeredOf(d.commandsOn(d.now()), ['task.markProcessed']).map((id) => menuItem(id));
+
   /** [UI-50] The task list's menu, for the selection. */
   const contextMenu = computed(() => {
     const n = d.state.selection.length;
-    // [UI-50] [CMD-18] ADR 151: Mark processed, beside Move to…
-    if (n > 1) return [menuItem('task.moveTo'), ...phoneMoves(), menuItem('task.markProcessed'), menuItem('task.delete', deleteTasksTitle(n), true)];
-    if (n === 1) return [menuItem('task.newSubtask'), menuItem('task.moveTo'), ...phoneMoves(), menuItem('task.markProcessed'), menuItem('task.pinAsView'), menuItem('task.delete', undefined, true)];
+    if (n > 1) return [menuItem('task.moveTo'), ...phoneMoves(), ...processed(), menuItem('task.delete', deleteTasksTitle(n), true)];
+    if (n === 1) return [menuItem('task.newSubtask'), menuItem('task.moveTo'), ...phoneMoves(), ...processed(), menuItem('task.pinAsView'), menuItem('task.delete', undefined, true)];
     return [];
   });
 

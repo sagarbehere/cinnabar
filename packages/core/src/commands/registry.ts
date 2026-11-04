@@ -170,6 +170,11 @@ export interface CommandContext {
   phone?: boolean;
   /** R-316, D96: the main pointer is a finger (a phone, an iPad held in the hand). */
   finger?: boolean;
+  /**
+   * [CMD-18] ADR 195: whether a selected task's effective `inbox` is yes (`selectionInInbox`); absent when it isn't known
+   * (a selected task not loaded, or no list: the agent).
+   */
+  inboxSelected?: boolean;
   /** [UI-85] On the phone or under a finger, the selection mode is on: a tap selects. */
   selecting?: boolean;
   /** [UI-85] The view's task list is the screen shown, with nothing over it (Settings, the Trash, a task's screen, a pane). */

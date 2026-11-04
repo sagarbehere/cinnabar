@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { NOTHING_LOADED } from '../property-for-p';
 import { commandContext, readTask, testCore } from '../testing';
 import { createDefaultRegistry } from './defaults';
+import { selectionInInbox } from './flags';
 import type { CommandContext } from './registry';
 
 describe('Inbox and Someday from the palette', () => {
@@ -26,5 +27,26 @@ describe('Inbox and Someday from the palette', () => {
     await registry.run('task.inboxNo', ctx, undefined); // as Mark processed
     expect((await readTask(t, pack)).inbox__own).toBe(false);
     expect(ctx.undo.canUndo).toBe(true);
+  });
+
+  it('[CMD-18] ADR 195: Mark processed is offered while a selected task is in the Inbox by its field, or when that isn’t known; Inbox: no always', async () => {
+    const t = await testCore();
+    const registry = createDefaultRegistry();
+    const { ctx } = commandContext(t, { selection: [await t.task({ title: 'Call' })] });
+    const offered = (inboxSelected?: boolean) =>
+      registry.forPalette(inboxSelected === undefined ? ctx : { ...ctx, inboxSelected }).map((c) => c.id).filter((id) => id === 'task.markProcessed' || id === 'task.inboxNo');
+    expect(offered(true)).toEqual(['task.markProcessed', 'task.inboxNo']);
+    expect(offered(false)).toEqual(['task.inboxNo']);
+    expect(offered()).toEqual(['task.markProcessed', 'task.inboxNo']); // unknown: the agent, or a task not loaded
+  });
+
+  it('[CMD-18] ADR 195: the selection is in the Inbox when one task’s effective inbox is yes; not, when every one is loaded and none is; else unknown', () => {
+    const rows = new Map([['a', { inbox: false }], ['b', { inbox: true }], ['c', { inbox: false }]]);
+    const rowOf = (id: string) => rows.get(id);
+    expect(selectionInInbox(['a', 'b'], rowOf)).toBe(true);
+    expect(selectionInInbox(['a', 'c'], rowOf)).toBe(false);
+    expect(selectionInInbox(['a', 'gone'], rowOf)).toBeUndefined(); // not loaded
+    expect(selectionInInbox(['gone', 'b'], rowOf)).toBe(true); // one known in the Inbox is enough
+    expect(selectionInInbox([], rowOf)).toBe(false);
   });
 });

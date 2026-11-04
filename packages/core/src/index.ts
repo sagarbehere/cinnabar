@@ -4,6 +4,7 @@
 export type { ArgsFor, ArgsOf, ArgsThen, BareCommandId, CommandArgs, CommandId, CompleteAgain } from './commands/args';
 export { asChanged, type Changed } from './changed'; // arch-exception(changed-brand): the package's export, which makes none
 export { createDefaultRegistry } from './commands/defaults';
+export { selectionInInbox } from './commands/flags';
 export type { DrawnRow } from './drawn';
 export { JUMP_NUMBERS } from './commands/navigation';
 export { DATE_FIELD_COMMANDS, moveToTargets } from './commands/tasks';

@@ -11,13 +11,27 @@ const PALETTE_FLAGS = [
 ] as const satisfies readonly (readonly [string, FlagField, boolean | null])[];
 const VALUE_WORDS = { true: 'yes', false: 'no', null: 'as parent' } as const;
 
+/**
+ * [CMD-18] ADR 195: whether a selected task is in the Inbox by its field (its effective `inbox`, [DATA-31]), from the
+ * rows loaded (`rowOf`): yes when one is, no when every one isn't, unknown (undefined) when one isn't loaded.
+ */
+export function selectionInInbox(selection: readonly string[], rowOf: (id: string) => { inbox: boolean } | undefined): boolean | undefined {
+  let unknown = false;
+  for (const id of selection) {
+    const row = rowOf(id);
+    if (row?.inbox) return true;
+    if (!row) unknown = true;
+  }
+  return unknown ? undefined : false;
+}
+
 export function addFlagCommands(add: Add): void {
   add({
     id: 'task.markProcessed',
     lingers: true,
     title: 'Mark processed',
     keys: [{ keys: 'E', when: notEditing }],
-    when: hasSelection,
+    when: (ctx) => hasSelection(ctx) && ctx.inboxSelected !== false, // ADR 195: only where it would take a task out
     // [CMD-18] Its own inbox → no; subtasks that don't set their own follow ([DATA-31]).
     run: (ctx) => updateSelection(ctx, 'Mark processed', { inbox: false }),
   });

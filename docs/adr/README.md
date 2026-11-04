@@ -152,7 +152,7 @@
 | [148](148-keeping-data-in-the-browser.md) | Keeping data in the browser: asked for when sync starts, and from Settings → Data | accepted; amended by 168, and 2026-10-31 (the installed app on iOS asks at launch) |
 | [149](149-copying-the-join-text.md) | Add a device copies the code's text; a selection of the words copies only the words | accepted |
 | [150](150-the-version-line.md) | Settings → General shows the build's version: its commit date and short hash | accepted |
-| [151](151-flags-for-several-tasks.md) | Inbox and Someday for several tasks; "As parent" says what the parent gives; flags in the palette and the menu | accepted |
+| [151](151-flags-for-several-tasks.md) | Inbox and Someday for several tasks; "As parent" says what the parent gives; flags in the palette and the menu | accepted; amended by 195 |
 | [152](152-deleting-from-the-relay.md) | Deleting an account's data from the relay: how, and when | proposed (deferred) |
 | [153](153-one-evolu-protocol-across-the-running-copies.md) | One Evolu protocol across the running relay and apps | accepted |
 | [154](154-a-stable-signature-for-mac-debug-builds.md) | A stable signature for the Mac app's debug builds | accepted |
@@ -196,6 +196,7 @@
 | [192](192-a-completed-task-lingers-briefly.md) | A completed task stays ticked for 2 seconds before it leaves; the phone's toast is 2 seconds | accepted |
 | [193](193-the-phone-view-header-is-one-bar.md) | The phone's view header is one bar and a date line, without the filter pill | accepted |
 | [194](194-up-to-date-since.md) | The sync status says "Up to date since", from Evolu 8.27.1; no sync request when shown | accepted |
+| [195](195-mark-processed-for-inbox-tasks.md) | *Mark processed* is offered only for a selection holding a task in the Inbox | accepted |
 
 ## Rules
 
