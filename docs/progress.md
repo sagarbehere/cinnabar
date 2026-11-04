@@ -28,8 +28,8 @@ _Last updated: 2026-11-04, the eighty-second session._
 
 - **Tried on the iPhone (2026-11-04, all as they should):** ADR 192, 193, 194, B-108, B-110, B-111, B-112, B-113, B-114's finger drag (lift, drag, nest, edge scroll, the menu at a still let-go, a long drag), B-116, B-118; the relay's one-command update (B-105) and the web app on Evolu 8.27.1. B-119 (in *Select* mode a held row, let go, is neither selected nor opens a menu): the owner lets it be.
 - **Then the owner's week** (Phase 5's exit): on the iPhone, erase the example tasks and join the real account. The README's idle check (two devices idle 10 minutes, then an edit on each).
-- **Passed 2026-11-04 on the iPhone:** the storage-pressure check's (2) (so all three are done), *Export*'s share sheet and *Save to Files* on the real account ([UI-91]), the data after a force-quit.
-- **The iPad and the rest of the iPhone check** (`docs/reviews/2026-10-31-iphone-check.md`): W1 again (1100px), W3, the finger sizes; D96's choices held in the hand and with a trackpad (mouse, as `arrangement.ts` says, or finger, as [UI-96]?); ADR 187, ADR 188; auto-protect ([UI-40]). Done: F1, I3, K1, W2 (2026-11-01), B-107 (2026-11-04).
+- **Passed 2026-11-04 on the iPhone:** the storage-pressure check's (2) (so all three are done), *Export*'s share sheet and *Save to Files* on the real account ([UI-91]), the data after a force-quit. On the iPad: ADR 187 and ADR 188 work; D96 kept as built (a trackpad drags as a mouse), the owner, 2026-11-04.
+- **The iPad and the rest of the iPhone check** (`docs/reviews/2026-10-31-iphone-check.md`): **all done**, the last (W1 at 1100px, W3, the finger sizes, auto-protect [UI-40]) passed 2026-11-04.
 
 ## Also due
 
