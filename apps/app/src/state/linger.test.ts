@@ -134,6 +134,25 @@ describe('tasks that stop matching the open view (ADR 112)', () => {
     expect(faults).toEqual([]);
   });
 
+  it('[CMD-33] [UI-17] a test’s `?linger=` sets a completion’s stay, longer or shorter than COMPLETE_LINGER_MS, as it sets a countdown (R-311)', async () => {
+    for (const lingerMs of [COMPLETE_LINGER_MS * 3, COMPLETE_LINGER_MS / 2]) {
+      const { store, ids, faults } = await inboxWith(['Plan trip', 'Pack'], { timings: { lingerMs } });
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const [a, b] = ids as [string, string];
+      await store.rowsInView(ids);
+      await store.run('task.toggleComplete', undefined, store.on([a]));
+      await store.idle();
+      vi.advanceTimersByTime(lingerMs - 1);
+      await store.idle();
+      expect(shown(store)).toEqual(ids); // still there, past COMPLETE_LINGER_MS when the test's stay is longer
+      vi.advanceTimersByTime(1);
+      await store.idle();
+      expect(shown(store)).toEqual([b]);
+      expect(faults).toEqual([]);
+      vi.useRealTimers();
+    }
+  });
+
   it('[CMD-33] a task with open subtasks lingers only once completed, with the subtasks completed too', async () => {
     const { store, core } = await createTestStore();
     await store.run('view.jump.1');

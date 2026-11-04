@@ -304,7 +304,7 @@ const { startDrag, cancelDrag } = useListDrag(() => store.value, () => list.valu
       :icon="store.header.value.icon"
       :tone="store.header.value.tone"
       :filled="store.header.value.filled" :back="store.state.phone" :new-task="store.header.value.newTask === 'header'"
-      :subtitle="store.header.value.subtitle"
+      :date="store.header.value.date" :count="store.header.value.count"
       :filter-summary="store.header.value.summary" :problem="store.header.value.problem"
       :selected="store.state.selection.length"
       :quick-on="store.state.quick !== null"

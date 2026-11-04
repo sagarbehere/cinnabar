@@ -16,9 +16,9 @@ const phone = () => document.documentElement.setAttribute('data-arrangement', 'p
   <Story title="PhoneBar" group="list">
     <Variant title="a view's and a task's screen's, 390px wide" :setup-app="phone">
       <ThemePair width="390px">
-        <ViewHeader title="Today" icon="star" tone="star" :filled="true" subtitle="Sunday, 27 September" filter-summary="do ≤ today · open" :back="true" :menu="viewMenu" :sync="SYNC_SYNCED" />
-        <ViewHeader title="Today" icon="star" tone="star" :filled="true" subtitle="Sunday, 27 September" filter-summary="do ≤ today · open" :back="true" :menu="viewMenu" :sync="SYNC_LOST" />
-        <ViewHeader title="Errands and phone calls this week" icon="list" subtitle="Sunday, 27 September · 0 tasks" filter-summary="Needs repair: Unknown field “energy”." problem="Needs repair: Unknown field “energy”." :back="true" :menu="viewMenu" :sync="SYNC_SYNCED" />
+        <ViewHeader title="Today" icon="star" tone="star" :filled="true" date="Sunday, 27 September" filter-summary="do ≤ today · open" :back="true" :menu="viewMenu" :sync="SYNC_SYNCED" />
+        <ViewHeader title="Today" icon="star" tone="star" :filled="true" date="Sunday, 27 September" filter-summary="do ≤ today · open" :back="true" :menu="viewMenu" :sync="SYNC_LOST" />
+        <ViewHeader title="Errands and phone calls this week" icon="list" date="Sunday, 27 September" count="0 tasks" filter-summary="Needs repair: Unknown field “energy”." problem="Needs repair: Unknown field “energy”." :back="true" :menu="viewMenu" :sync="SYNC_SYNCED" />
         <PaneHeader close-label="Close" :phone="true" :menu="menu"><span>Send invoice</span></PaneHeader>
       </ThemePair>
     </Variant>

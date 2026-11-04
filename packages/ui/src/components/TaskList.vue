@@ -2,7 +2,7 @@
 // The task list: a virtualized ([UI-29]) ARIA tree ([UI-30]). The tree element keeps focus and
 // points aria-activedescendant at the active row; keys are handled by the command registry.
 import type { BareCommandId } from '@cinnabar/core';
-import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/vue-virtual';
+import { defaultRangeExtractor, observeElementOffset, useVirtualizer, type Range, type VirtualizerOptions } from '@tanstack/vue-virtual';
 import { rowEstimates, rowHeight } from '../logic/row-height';
 import { chosenByPointer } from '../logic/chosen-by-pointer';
 import { listRevealer } from '../logic/keep-in-view';
@@ -140,6 +140,8 @@ function selectRow(key: string, mode: 'replace' | 'extend' | 'toggle') {
   pointer.mark(key);
   emit('select', key, mode);
 }
+// [UI-87] R-331: the offset only while shown: hidden, it reads 0, which TanStack's settling timer took after a scroll (Quick find, then Back).
+const shownOffset: VirtualizerOptions<HTMLElement, Element>['observeElementOffset'] = (v, cb) => observeElementOffset(v, (at, moving) => void (scroller.value?.getClientRects().length && cb(at, moving)));
 const virtualizer = useVirtualizer(
   computed(() => ({
     count: shownRows.value.length,
@@ -149,6 +151,7 @@ const virtualizer = useVirtualizer(
     getItemKey: (i: number) => shownRows.value[i]?.key ?? i,
     rangeExtractor: (range: Range) => withKept(defaultRangeExtractor(range), press.held.value === null ? -1 : shownRows.value.findIndex((r) => r.key === press.held.value)), // ADR 191: a held row stays drawn
     measureElement: rowHeight, // P3: a hidden list's rows keep their heights
+    observeElementOffset: shownOffset,
   })),
 );
 /**
@@ -161,10 +164,6 @@ const rowSize = new ResizeObserver(() => {
   // [UI-87] B-116: shown again with the same sizes, the heights measured stay: dropped, the rows above the scroll took
   // their guesses, and the list moved (two rows down, on the owner's iPhone, after the views screen)
   if (rowEstimates(estimated, { task: tokenPx('--row-h'), heading: tokenPx('--heading-h') })) virtualizer.value.measure();
-  // [UI-87] Shown again, the list has its scroll back with no scroll event, and the virtualizer may hold 0: its settling
-  // timer read the offset after a screen hid the list (a hidden element reads 0). Its own listener reads it again, so the
-  // rows drawn are the ones in view (found by ADR 193's shorter phone header: a task chosen in Quick find, then Back).
-  scroller.value?.dispatchEvent(new Event('scroll'));
   revealer.shown(); // R-331: a row chosen, not yet seen in view (hidden meanwhile), and the person hasn't moved the list since
 });
 onMounted(() => rowProbe.value && rowSize.observe(rowProbe.value));

@@ -39,7 +39,7 @@ describe('the list first (ADR 181)', () => {
     const { store } = await createTestStore({ answersLater: true }); // as Evolu's worker answers: the next job can't end within the start's
     expect(store.state.views.length).toBeGreaterThan(0);
     expect(store.state.counts).toEqual({});
-    expect(store.header.value?.subtitle).toMatch(/· 0 tasks$/); // the list's own count meanwhile
+    expect(store.header.value?.count).toBe('0 tasks'); // the list's own count meanwhile
     await store.idle();
     expect(Object.keys(store.state.counts).length).toBeGreaterThan(0);
   });

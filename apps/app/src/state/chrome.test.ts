@@ -20,9 +20,9 @@ async function pinnedTrip() {
 describe('the sidebar, the header and the notice (ADR 112)', () => {
   it('[UI-04] [VIEW-15] the header: the view’s name, look, the date and its count', async () => {
     const { store } = await inboxWith(['Plan trip', 'Call mum']);
-    expect(store.header.value).toMatchObject({ title: 'Inbox', tone: 'acc', filled: undefined, subtitle: 'Sunday, 27 September · 2 tasks' });
+    expect(store.header.value).toMatchObject({ title: 'Inbox', tone: 'acc', filled: undefined, date: 'Sunday, 27 September', count: '2 tasks' });
     await store.run('view.jump.2');
-    expect(store.header.value).toMatchObject({ title: 'Today', tone: 'star', filled: true, subtitle: 'Sunday, 27 September · 0 tasks' });
+    expect(store.header.value).toMatchObject({ title: 'Today', tone: 'star', filled: true, date: 'Sunday, 27 September', count: '0 tasks' });
   });
 
   it('[UI-96] R-329: the header says which control offers New task: its own with a mouse, the + under a finger but not while selecting, none in the Logbook', async () => {
