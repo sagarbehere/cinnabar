@@ -126,18 +126,12 @@ export interface ShownLife {
   onHidden: (listener: () => void) => void;
 }
 
-/** When `whileShown` runs its job as the page is shown again: at once, or only once `everyMs` has passed since the last run (on `now`). */
-type OnShown = { onShown: 'always' } | { onShown: 'ifDue'; now: () => number };
-
 /**
  * R-306: runs `run` every `everyMs` while the page is shown, each run starting the wait again; none while it is
- * hidden (the timer stops). Shown again, it runs at once (`'always'`), or if `everyMs` has passed since the last run,
- * else after the rest of it (`'ifDue'`), so a shown page never waits longer between runs. Starting doesn't run it.
- * Returns how to stop.
+ * hidden (the timer stops). Shown again, it runs at once (the sync check; the update check too since 2026-11-04,
+ * [UI-81]). Starting doesn't run it. Returns how to stop.
  */
-export function whileShown(o: { timers: Timers; life: ShownLife; everyMs: number; run: () => void } & OnShown): { stop: () => void } {
-  const now = o.onShown === 'ifDue' ? o.now : () => 0;
-  let last = now();
+export function whileShown(o: { timers: Timers; life: ShownLife; everyMs: number; run: () => void }): { stop: () => void } {
   let handle: unknown = null;
   let stopped = false;
   const clear = () => {
@@ -150,15 +144,10 @@ export function whileShown(o: { timers: Timers; life: ShownLife; everyMs: number
   };
   function runNow() {
     if (stopped || !o.life.shown()) return;
-    last = now();
     o.run();
     wait(o.everyMs);
   }
-  o.life.onShown(() => {
-    const left = o.onShown === 'always' ? 0 : last + o.everyMs - now();
-    if (left <= 0) runNow();
-    else wait(left);
-  });
+  o.life.onShown(runNow);
   o.life.onHidden(clear);
   wait(o.everyMs);
   return { stop: () => ((stopped = true), clear()) };
@@ -177,7 +166,7 @@ export function createTodayTick(o: { timers: Timers; life: ShownLife; day: () =>
     last = day;
     o.changed(day);
   };
-  const ticks = whileShown({ timers: o.timers, life: o.life, everyMs: TODAY_CHECK_MS, run: check, onShown: 'always' });
+  const ticks = whileShown({ timers: o.timers, life: o.life, everyMs: TODAY_CHECK_MS, run: check });
   return { check, stop: ticks.stop };
 }
 

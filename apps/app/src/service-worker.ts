@@ -2,9 +2,9 @@
 // [UI-39] The service worker (ADR 147 decision 2), registered only in a browser: the desktop app loads its files
 // from itself, and Vite's development server has none (vite-plugin-pwa's register is a no-op there). [UI-81] A new
 // version waits for the person (decisions 5, 6): `onWaiting` says one has installed, `apply` hands over and reloads;
-// an open window looks for one every 15 minutes while visible, and when shown again if that long has passed (ADR 147
-// decision 5; `whileShown`, R-306).
-import { timerNow, UPDATE_CHECK_MS, whileShown, windowTimers, type ShownLife } from '@cinnabar/ui/logic';
+// an open window looks for one every 15 minutes while visible, and each time it is shown again (ADR 147 decision 5, as
+// amended 2026-11-04; `whileShown`, R-306).
+import { UPDATE_CHECK_MS, whileShown, windowTimers, type ShownLife } from '@cinnabar/ui/logic';
 import { registerSW } from 'virtual:pwa-register';
 import { logRaw } from './errors';
 
@@ -34,7 +34,7 @@ export function startServiceWorker(isTauri: boolean, page: PageHost): AppUpdates
     onNeedReload: () => undefined, // the hand-over reloads (`handOver`); vite-plugin-pwa's own would reload a second time
     onRegisteredSW: (_url, registered) => {
       registration = registered;
-      if (registered) whileShown({ timers: windowTimers, life: page, everyMs: UPDATE_CHECK_MS, run: () => lookAgain(registered), onShown: 'ifDue', now: timerNow }); // registering looked
+      if (registered) whileShown({ timers: windowTimers, life: page, everyMs: UPDATE_CHECK_MS, run: () => lookAgain(registered) }); // registering looked
     },
     // A failed registration leaves the app working online, as before it had one; the console says why.
     onRegisterError: (error: unknown) => logRaw('service worker registration failed', error),

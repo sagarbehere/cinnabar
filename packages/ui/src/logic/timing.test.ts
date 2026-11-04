@@ -67,13 +67,13 @@ describe('the today tick (ADR 073)', () => {
 
 describe('a job run while the page is shown (R-306)', () => {
   /** A page the test shows and hides, a clock, and the timers it runs (`fakeTimers`), with a job that notes when it ran. */
-  function page(onShown: 'always' | 'ifDue', everyMs: number, shown = true) {
+  function page(everyMs: number, shown = true) {
     const timers = fakeTimers();
     let now = 0;
     const runs: number[] = [];
     const life = shownPage(shown);
     const base = { timers, life, everyMs, run: () => void runs.push(now) };
-    const job = onShown === 'always' ? whileShown({ ...base, onShown }) : whileShown({ ...base, onShown, now: () => now });
+    const job = whileShown(base);
     return {
       job, runs,
       advance: (ms: number) => ((now += ms), timers.advance(ms)),
@@ -83,7 +83,7 @@ describe('a job run while the page is shown (R-306)', () => {
   }
 
   it('[DATA-03] [UI-81] every N while shown, the start not running it, each run starting the wait again; none while hidden', () => {
-    const p = page('always', TODAY_CHECK_MS);
+    const p = page(TODAY_CHECK_MS);
     p.advance(TODAY_CHECK_MS - 1);
     expect(p.runs).toEqual([]);
     p.advance(1);
@@ -94,8 +94,8 @@ describe('a job run while the page is shown (R-306)', () => {
     expect(p.runs).toHaveLength(2);
   });
 
-  it('[DATA-03] `always`: shown again, it runs at once and the wait starts over; hidden, nothing runs', () => {
-    const p = page('always', TODAY_CHECK_MS);
+  it('[DATA-03] shown again, it runs at once and the wait starts over; hidden, nothing runs', () => {
+    const p = page(TODAY_CHECK_MS);
     p.advance(TODAY_CHECK_MS - 10);
     p.hide();
     p.advance(TODAY_CHECK_MS);
@@ -108,29 +108,26 @@ describe('a job run while the page is shown (R-306)', () => {
   });
 
   it('[DATA-03] a page that opens hidden waits to be shown', () => {
-    const p = page('always', TODAY_CHECK_MS, false);
+    const p = page(TODAY_CHECK_MS, false);
     p.advance(10 * TODAY_CHECK_MS);
     expect(p.runs).toEqual([]);
     p.show();
     expect(p.runs).toEqual([10 * TODAY_CHECK_MS]);
   });
 
-  it('[UI-81] `ifDue`: shown again, it runs if N has passed since the last run, else waits out the rest, never longer', () => {
-    const p = page('ifDue', UPDATE_CHECK_MS);
-    p.hide();
-    p.advance(UPDATE_CHECK_MS + 60_000); // hidden through the first
-    p.show();
-    expect(p.runs).toEqual([UPDATE_CHECK_MS + 60_000]);
+  it('[UI-81] the update check: shown again, it looks at once, a minute after the last look too (the owner, 2026-11-04)', () => {
+    const p = page(UPDATE_CHECK_MS);
+    p.advance(UPDATE_CHECK_MS); // the first look, while shown
     p.advance(60_000);
     p.hide();
-    p.show(); // a minute after the run: not due
-    expect(p.runs).toHaveLength(1);
-    p.advance(UPDATE_CHECK_MS - 60_000); // the rest of the 15 minutes
-    expect(p.runs).toEqual([UPDATE_CHECK_MS + 60_000, 2 * UPDATE_CHECK_MS + 60_000]);
+    p.show(); // back to the app a minute later: it looks again
+    expect(p.runs).toEqual([UPDATE_CHECK_MS, UPDATE_CHECK_MS + 60_000]);
+    p.advance(UPDATE_CHECK_MS); // and the wait starts over from there
+    expect(p.runs).toEqual([UPDATE_CHECK_MS, UPDATE_CHECK_MS + 60_000, 2 * UPDATE_CHECK_MS + 60_000]);
   });
 
   it('[UI-81] stopped, it runs no more, shown or not', () => {
-    const p = page('ifDue', UPDATE_CHECK_MS);
+    const p = page(UPDATE_CHECK_MS);
     p.job.stop();
     p.advance(2 * UPDATE_CHECK_MS);
     p.hide();
