@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-04, the eighty-first session._
+_Last updated: 2026-11-04, the eighty-second session._
 
 ## Where we are
 
@@ -14,14 +14,12 @@ _Last updated: 2026-11-04, the eighty-first session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D104); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the eighty-first session** (`git log`): ADR 192 (completion stays 2 s), B-118 (+ sheet tap-outside), ADR 193 (phone header), a virtual list's stale scroll (fc8407d), the update check on each show ([UI-81]); [UI-26] notes iOS 26 takes the right swipe (the owner keeps it); Evolu #774 answered, our reply posted; ADR 194 proposed. Full run passed at 7f51a75.
+**Done in the eighty-second session** (`git log`): ADR 194 built ("Up to date since", Evolu 8.27.1 in the app and the relay, no sync request when shown; deployed by the owner, the relay by `deploy:relay`, B-105's first real run); the review notes unit (d787abc); ADR 195 (*Mark processed* only for a task in the Inbox); the scoped review 2026-11-04 (sweep passed) and its R-364–R-366, done. The owner's iPhone checks all passed but B-119, which the owner lets be.
 
 ## Next
 
-1. **ADR 194** (proposed: "Up to date since", Evolu 8.27.1, no request when shown): ask the owner to accept (the clock-time form, dropping "Last synced"), then build it; deploy the relay and web app together; the owner's sleep tests again, reported on Evolu #774.
-2. **A small unit:** review notes F1 of 7e0e017 (a unit test that `?linger=` sets a completion's stay), F2 and F3 of fc8407d (the virtualizer's offset ignored while hidden, at `observeElementOffset`; the header's date and count as two fields, not split at " · "), and `createAppState`'s unused `max-lines-per-function` exception.
-   Then **a scoped review** (due: well past 6 product commits since b2d072b, ADR 170) with `npm run perf:sweep` (ADR 186).
-3. **Phase 6's start:** R-324 (Q118), Q113's words to core, B-19.
+1. **Evolu #774:** the owner's iPhone sleep tests passed on 8.27.1; ask the owner whether to post a short comment saying so (draft it, post only on their yes).
+2. **Phase 6's start:** R-324 (Q118), Q113's words to core, B-19. A scoped review is next due 6 product commits after 39fa3aa.
 - `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week.
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).

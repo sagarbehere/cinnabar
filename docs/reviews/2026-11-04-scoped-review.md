@@ -49,7 +49,7 @@ The backlog was read first. B-28 (unused-directive reports from the fast lints),
   - The `edit.undo` and `edit.redo` runs go by the history too. `runCommands(page, ['edit.undo'])` already does.
   - `offeredUndo` then goes. Its comment's reason ("its toast's, not one already showing: the import's would undo every task") is met by comparing versions before and after.
 - **Guard:** the history-based check is the guard: no toast time can hide an undo. To keep it from regressing, add a soft check that a command which moved the history has an undo entry in `results`, derived from the run, not listed.
-- **Status:** open
+- **Status:** done, 2026-11-04 (1a4077e, 39fa3aa): the history's version decides and runs the timed undo; `expect.soft` that each timed undo and redo moved it; the phone sweep rerun alone times the bulk undos for real (125 steps, 12.1 min)
 
 #### R-365 "Is the list hidden?" is now written four times as `getClientRects().length`, one of them added in the range, while the architecture's recipe names `row-height.ts` as the place that knows
 - **Severity:** minor (priority 1).
@@ -65,7 +65,7 @@ The backlog was read first. B-28 (unused-directive reports from the fast lints),
   - `rowHeight`, `listRevealer`'s `shown`, the row probe and `shownOffset` call it.
   - Owners row 76 names it, and §5's sentence points to it.
 - **Guard:** a signature `hand-written-hidden-check` (`getClientRects\(\)\.length` outside `row-height.ts`). Its caught case is TaskList's form and its passed case is the predicate itself.
-- **Status:** open
+- **Status:** done, 2026-11-04 (1a4077e, 39fa3aa): `isDrawn` in row-height.ts, used by all four and by `widthWatcher` (EntryField's); signature `hand-written-hidden-check`; owners row 76, §5
 
 #### R-366 `createAppState`'s `max-lines-per-function` exception gives its reason as "61 lines", but the function is 65, and the fast lint's "unused" report on it isn't in B-28
 - **Severity:** minor (priority 4: a comment that no longer describes the code; §7, the reviewer must agree with each exception's reason).
@@ -78,4 +78,4 @@ The backlog was read first. B-28 (unused-directive reports from the fast lints),
   - Correct the reason to the measured count (65), or split the literal if 65 no longer passes the "small overrun" judgement.
   - Add `app-state.ts:100` to B-28's list of directives the fast lints call unused.
 - **Guard:** none worth a gate. The reviewer checks an exception's stated measure against the rule's output.
-- **Status:** open
+- **Status:** done, 2026-11-04 (1a4077e): the reason says 65 lines, kept (the literal would otherwise be built in two places); B-28 lists it
