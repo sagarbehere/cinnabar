@@ -14,7 +14,7 @@ _Last updated: 2026-11-04, the eighty-second session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D104); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the eighty-second session** (`git log`): ADR 194 built ("Up to date since", Evolu 8.27.1 in the app and the relay, no sync request when shown; deployed by the owner, the relay by `deploy:relay`, B-105's first real run); the review notes unit (d787abc); ADR 195 (*Mark processed* only for a task in the Inbox); the scoped review 2026-11-04 (sweep passed) and its R-364–R-366, done. The owner's iPhone checks all passed but B-119, which the owner lets be.
+**Done in the eighty-second session** (`git log`): ADR 194 built ("Up to date since", Evolu 8.27.1 in the app and the relay, no sync request when shown; deployed by the owner, the relay by `deploy:relay`, B-105's first real run); the review notes unit (d787abc); ADR 195 (*Mark processed* only for a task in the Inbox); the scoped review 2026-11-04 (sweep passed) and its R-364–R-366, done. The owner's iPhone checks all passed but B-119, which the owner lets be. Full run at 39fa3aa: one FLAKY (`change-signal.test`, a replica settle past 4 s under load), fixed for every replica test in e24bd6b and rerun alone (`tests/sync`, 81 × 3).
 
 ## Next
 
