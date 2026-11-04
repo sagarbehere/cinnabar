@@ -13,6 +13,7 @@ import { bindKeys, chooseKeys, everyKey, firstOf, useFieldKeys } from '../logic/
 import { followShown, shownFrom, useShownPadding } from '../logic/keyboard-inset';
 import { LIST_MAX_HEIGHT, listPlacement } from '../logic/list-placement';
 import { oneLine } from '../logic/one-line';
+import { widthWatcher } from '../logic/row-height';
 import QuickEntrySummary from './QuickEntrySummary.vue';
 import QuickEntryText from './QuickEntryText.vue';
 
@@ -136,13 +137,7 @@ function grow() {
  * is followed, so the height `grow` sets doesn't call it again; and whenever fonts finish loading, which may wrap differently
  * (review F2 of 733c9e6).
  */
-let width = -1;
-const widthWatch = new ResizeObserver(([entry]) => {
-  const w = entry?.contentRect.width ?? -1;
-  if (w === width) return;
-  width = w;
-  grow();
-});
+const widthWatch = widthWatcher(grow);
 onMounted(() => {
   measure();
   grow();

@@ -10,6 +10,19 @@ import { measureElement, type Virtualizer } from '@tanstack/vue-virtual';
  */
 export const isDrawn = (el: Element | null | undefined): boolean => !!el && el.getClientRects().length > 0;
 
+/**
+ * An observer that calls `changed` when a drawn element's width changes, not its height (a field that grows to its text
+ * would call itself again). Hidden, it keeps the width it had ([UI-87]; review F3 of 1a4077e).
+ */
+export function widthWatcher(changed: () => void): ResizeObserver {
+  let width = -1;
+  return new ResizeObserver(([entry]) => {
+    if (!entry || !isDrawn(entry.target) || entry.contentRect.width === width) return;
+    width = entry.contentRect.width;
+    changed();
+  });
+}
+
 /** A drawn row's measured height; a row not drawn (inside a hidden list) keeps the height it had, or its estimate. */
 export function rowHeight<E extends Element>(el: E, entry: ResizeObserverEntry | undefined, list: Virtualizer<HTMLElement, E>): number {
   if (isDrawn(el)) return measureElement(el, entry, list);

@@ -67,14 +67,14 @@ export const selectFirstOrNone = (page: Page, first: boolean): Promise<void> => 
 export const paletteItems = (page: Page): Promise<{ id: BareCommandId; title: string }[]> => withHooks(page, (h) =>
   (h.__cinnabar.pickerProps()?.items ?? []).flatMap((i) => ('pick' in i && i.pick.kind === 'command' ? [{ id: i.pick.id, title: i.label }] : [])));
 
-/** What the sweep runs: a command as the palette's Enter runs it, or the undo (its toast's) or redo after it. */
+/** What the sweep runs: a command as the palette's Enter runs it, or the undo (as a toast's Undo runs it) or redo after it. */
 export type SweepStep = { kind: 'command'; id: BareCommandId } | { kind: 'undo' } | { kind: 'redo' };
 
 /** B-94: runs `step` and waits for the queue to be idle (what it queued after it too); the time between, in the page. */
 export const runToIdle = (page: Page, step: SweepStep): Promise<number> => withHooks(page, async (h, s) => {
   const started = performance.now();
   if (s.kind === 'command') await h.__cinnabar.onPick(s); // its turn in the queue, as Enter's
-  else if (s.kind === 'undo') await h.__cinnabar.run('edit.undo', { version: h.__cinnabar.state.toast?.undoVersion as number }); // its toast's Undo
+  else if (s.kind === 'undo') await h.__cinnabar.run('edit.undo', { version: h.__cinnabar.testing.undoVersion() }); // as a toast's Undo, for the history now: the phone's toast may be gone (R-364)
   else await h.__cinnabar.run('edit.redo');
   await h.__cinnabar.idle();
   return performance.now() - started;

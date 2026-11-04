@@ -92,9 +92,13 @@ async function sweepOne(page: Page, id: BareCommandId): Promise<{ command: Timed
   await pickerOpen(page, 'Command palette');
   const before = await undoVersion(page);
   const command = await timed(page, { kind: 'command', id });
-  if ((await undoVersion(page)) === before) return { command };
+  const done = await undoVersion(page);
+  if (done === before) return { command };
   const undo = await timed(page, { kind: 'undo' });
+  const undone = await undoVersion(page);
+  expect.soft(undone, `${id}: its timed undo undid it (R-364)`).not.toBe(done);
   const redo = await timed(page, { kind: 'redo' });
+  expect.soft(await undoVersion(page), `${id}: its timed redo redid it (R-364)`).not.toBe(undone);
   await runCommands(page, ['edit.undo']);
   return { command, undo, redo };
 }
