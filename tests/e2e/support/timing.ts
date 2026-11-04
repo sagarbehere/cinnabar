@@ -33,8 +33,9 @@ export const LONG_LINGER = 60_000;
 export const pastCountdown = (ms: number) => ms + scaledMs(5_000);
 
 /**
- * [CMD-33] ADR 192: how long a test waits for a completed task to leave: its time, unshortened (a test that shortens the
- * countdowns with `?linger=` shortens it too, never lengthens it), then an expect's usual wait.
+ * [CMD-33] ADR 192: how long a test that sets no `?linger=` waits for a completed task to leave (one that sets it waits
+ * `pastCountdown` of its own: the hook sets a completion's time too). A check made while it stays opens the app with
+ * `WATCHED_LINGER` or `LONG_LINGER` (R-311): the 2 s isn't scaled on a slow machine.
  */
 export const pastCompleteLinger = () => pastCountdown(COMPLETE_LINGER_MS);
 

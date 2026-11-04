@@ -7,7 +7,7 @@ export const LINGER_MS = 5_000;
 
 /**
  * [CMD-33] ADR 192: how long a task completed or reopened out of the view stays, ticked (or not), with no ring, before
- * it leaves. The dev-only `?linger=` hook shortens it too, never lengthens it.
+ * it leaves. The dev-only `?linger=` hook sets it too, as it sets the countdown.
  */
 export const COMPLETE_LINGER_MS = 2_000;
 

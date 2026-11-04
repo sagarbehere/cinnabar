@@ -4,7 +4,7 @@ import { expect, openApp, test } from './support/fixtures';
 import { entryOpen, filterBy, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
-import { WATCHED_LINGER } from './support/timing';
+import { pastCountdown, WATCHED_LINGER } from './support/timing';
 import { screenTitle, settings, sidebar, viewEditor, viewSubtitle, editViewByMenu } from './support/landmarks';
 
 
@@ -56,7 +56,7 @@ test('[PROP-18] with a view that needs repair, the list, counts and leaving a vi
 
   await page.keyboard.press(`${mod}+4`);
   await expect(screenTitle(page)).toHaveText('Anytime');
-  // The list still updates: a new task appears, and completing one removes it ([CMD-33]).
+  // The list still updates: a new task appears, and completing one removes it after a moment ([CMD-33]).
   await page.keyboard.press(`${mod}+n`);
   await entryOpen(page);
   await page.keyboard.type('Brand new task');
@@ -64,7 +64,7 @@ test('[PROP-18] with a view that needs repair, the list, counts and leaving a vi
   await page.keyboard.press('Escape');
   await expect(row(page, 'Brand new task')).toBeVisible();
   await row(page, 'Brand new task').getByRole('checkbox').click();
-  await expect(row(page, 'Brand new task')).toHaveCount(0);
+  await expect(row(page, 'Brand new task')).toHaveCount(0, { timeout: pastCountdown(WATCHED_LINGER) }); // ADR 192: after its stay, set by `?linger=`
 
   // Leaving the view still lingers, with the pane open, and no error.
   const task = row(page, 'Clean up photo library');

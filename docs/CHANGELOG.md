@@ -84,10 +84,9 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 
 ### Changed
 - A task completed out of the view (or reopened in the Logbook) now stays in place for 2 seconds, ticked, then leaves, as in most to-do apps, instead of vanishing at once; the selection moves to the next task straight away, so pressing X X X still completes a run of tasks without waiting. *Undo*, or a click on its checkbox, within those 2 seconds keeps it. Everywhere: the checkbox, the phone's swipe, X, the menus, the palette and the bar for several.
-- On the phone, a toast stays 2 seconds (was 3), so it goes with a completed task's row.
 - Sync notices a connection that died without closing (a Mac asleep, a network changed) by itself, with the sync engine's own pings, so the app no longer asks the relay every five minutes. The relay must be updated too (Evolu 8.26.0).
 - The view editor's "When a task is added or dropped here" now sits right after the filter, with the other settings, instead of under the live preview (on the phone, after the filter instead of at the bottom).
-- On the phone, a toast stays 3 seconds (6 on the desktop), and 3 more after you stop touching it.
+- On the phone, a toast stays 2 seconds (6 on the desktop), and 2 more after you stop touching it, so it goes with a completed task's row.
 - On an iPad (or any screen used with a finger), the desktop's layout keeps its sidebar and panes, but what a finger presses is a finger's size: rows and their checkbox and chevron, buttons, fields, the calendar's days and the quick filter's bar are at least 44px, and fields' text at least 16px, so iOS doesn't zoom in. A trackpad or mouse brings the desktop's sizes back.
 - *Pin as view* into a new group is now two changes: Undo (or the toast's) takes the view away and keeps the new group; a second Undo removes the group.
 - On the phone, while choosing several, only a tap or a long-press changes what is chosen: a long-press on a task not yet chosen adds it and its menu acts on all of them; ↑ ↓ and a new task move the cursor only; picking a task in ⌘K ends the choosing and opens it. The bar's *Complete* says *Reopen* when every chosen task is done, and cancelling *Move to…*'s picker or *Complete*'s question keeps the choice.

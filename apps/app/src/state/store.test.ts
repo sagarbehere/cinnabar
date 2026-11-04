@@ -15,9 +15,17 @@ describe('the whole store in Vitest (ADR 112)', () => {
     await store.idle(); // the refresh the change posted
     expect(store.state.outline.map((i) => i.id)).toEqual([id]);
 
-    await store.run('task.toggleComplete', undefined, store.on([id]));
-    expect(store.state.toast?.message).toBe('Completed “Buy milk”');
-    await vi.waitFor(() => expect(store.state.outline).toEqual([]), { timeout: COMPLETE_LINGER_MS * 3 }); // ADR 192
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      await store.run('task.toggleComplete', undefined, store.on([id]));
+      expect(store.state.toast?.message).toBe('Completed “Buy milk”');
+      await vi.waitFor(() => expect(store.state.lingering.get(id)?.startedAt).not.toBeNull()); // ADR 192: it stays a moment
+      vi.advanceTimersByTime(COMPLETE_LINGER_MS);
+      await store.idle();
+      expect(store.state.outline).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
     expect((await readTask(core, id)).status).toBe('done');
     expect(faults).toEqual([]);
   });

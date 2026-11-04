@@ -3,7 +3,7 @@ import { expect, openApp, test } from './support/fixtures';
 import { enterTasks, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
-import { LONG_LINGER, pastCompleteLinger, pastCountdown, scaledMs, SHORT_LINGER, WATCHED_LINGER } from './support/timing';
+import { LONG_LINGER, pastCountdown, scaledMs, SHORT_LINGER, WATCHED_LINGER } from './support/timing';
 import { screenTitle, viewEditor } from './support/landmarks';
 
 const LINGER = SHORT_LINGER;
@@ -46,7 +46,8 @@ test.describe('Inbox and leaving a view', () => {
   });
 
   test('[CMD-33] X completes a task, which stays a moment, ticked; the next is selected at once, so X X X runs down the list', async ({ page }) => {
-    await open(page);
+    await openApp(page, { linger: WATCHED }); // its checks run while the tasks stay (R-311)
+    await expect(page.getByRole('treeitem').first()).toBeVisible();
     await row(page, 'Call electrician about the inverter').click();
     const selected = page.getByRole('treeitem', { selected: true });
     const done: string[] = [];
@@ -66,7 +67,7 @@ test.describe('Inbox and leaving a view', () => {
     // ADR 192: the last one is still there, ticked, with no countdown ring
     await expect(row(page, done[2]!).getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('.countdown')).toHaveCount(0);
-    for (const t of done) await expect(row(page, t)).toHaveCount(0, { timeout: pastCompleteLinger() });
+    for (const t of done) await expect(row(page, t)).toHaveCount(0, { timeout: pastCountdown(WATCHED) });
   });
 
   test('[UI-17] the countdown pauses while the task is being edited and restarts after', async ({ page }) => {

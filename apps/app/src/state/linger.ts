@@ -65,7 +65,7 @@ export interface LingeringDeps {
   showToast: (message: string) => void;
   post: Runner['post'];
   textFocused: () => boolean;
-  /** [UI-17] How long a countdown runs, when an end-to-end test shortens it; else `LINGER_MS`. */
+  /** [UI-17] [CMD-33] How long a countdown, and a completion's stay, runs when an end-to-end test sets it (`?linger=`); else `LINGER_MS`, `COMPLETE_LINGER_MS`. */
   lingerMs: number | undefined;
 }
 
@@ -158,7 +158,7 @@ function leavingTasks(d: LingeringDeps, stop: (id: string) => void) {
 /** [UI-17] [UI-42] [UI-46] Tasks that stop matching the open view: which start to leave, their countdowns, and when they go. */
 export function createLingering(d: LingeringDeps) {
   const lingerMs = d.lingerMs ?? LINGER_MS; // [UI-17] one definition, in @cinnabar/ui
-  const completeMs = Math.min(lingerMs, COMPLETE_LINGER_MS); // [CMD-33] ADR 192: the test hook shortens it, never lengthens it
+  const completeMs = d.lingerMs ?? COMPLETE_LINGER_MS; // [CMD-33] ADR 192; a test's `?linger=` sets it too, so its checks fit inside it (R-311)
   const { state } = d;
   function expireLinger(entry: Linger) {
     if (entry.kind === 'countdown' && !entry.announced) d.showToast(addedToText(entry.destination));
