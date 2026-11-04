@@ -54,7 +54,7 @@ describe('the sync status of a real replica', () => {
     const first = sinceOf(await reaches('synced'))!;
     expect(first).toBeGreaterThanOrEqual(before);
     await new Promise((resolve) => setTimeout(resolve, QUIET_MS));
-    expect(sinceOf(seen.at(-1))).toBe(first); // quiet: still up to date since then, no request needed
+    expect(sinceOf(seen.at(-1))).toBe(first); // quiet: still up to date since then. A heartbeat comes only every 30 s: that a later frame doesn't move it is storage's unit test (review F2 of a874692)
     const edited = Date.now();
     await coreOn(opened.adapter, { device: 'relay' }).task({ title: 'Sent to the relay' });
     const deadline = Date.now() + WAIT_MS;
