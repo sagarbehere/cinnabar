@@ -21,7 +21,7 @@ Hiding it by the open view would key a behaviour to one view ("nothing in code r
 
 - `packages/core/src/commands/flags.ts`: `selectionInInbox`, and *Mark processed*'s `when`; `CommandContext.inboxSelected` in `registry.ts`.
 - `apps/app/src/state/commands.ts`: the context's `inboxSelected`, from `state.rows`; `apps/app/src/state/menus.ts`: the item through `offeredOf`.
-- Spec: [CMD-18], [UI-50]. Tests: core's flags test (the rule, each of yes, no and unknown), the app's menu test, one end-to-end test (the item in the Inbox's menu, not in Anytime's).
+- Spec: [CMD-18], [UI-50]. Tests: core's flags test (the rule, each of yes, no and unknown), the app's menu test (a filed task, one captured then dated, one not loaded), and end to end the item in an Inbox task's menu (`flags.spec`) and not in a filed task's (`context-menu.spec`).
 
 ## Sync impact
 
