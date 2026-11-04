@@ -154,7 +154,7 @@ export function addStructureCommands(add: Add): void {
 export function addCompleteAndMoveCommands(add: Add): void {
   add({
     id: 'task.toggleComplete',
-    lingers: false,
+    lingers: 'completion', // [CMD-33] ADR 192
     title: 'Complete / reopen',
     keys: [{ keys: 'X', when: notEditing }, { keys: 'Mod+.' }],
     when: hasSelection,

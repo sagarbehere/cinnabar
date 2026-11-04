@@ -6,6 +6,12 @@
 export const LINGER_MS = 5_000;
 
 /**
+ * [CMD-33] ADR 192: how long a task completed or reopened out of the view stays, ticked (or not), with no ring, before
+ * it leaves. The dev-only `?linger=` hook shortens it too, never lengthens it.
+ */
+export const COMPLETE_LINGER_MS = 2_000;
+
+/**
  * [CMD-33] After a row leaves the list, clicks on a checkbox are ignored this long: the row below
  * has just slid under the pointer, and a quick double-click must not complete it too.
  */
@@ -70,8 +76,8 @@ export const SCAN_CAMERA_IDEAL_PX = 1280;
 
 /** [UI-72] How long a toast stays, and how long it stays again once the pointer and focus have left it (Q9, ADR 060). */
 export const TOAST_MS = 6_000;
-/** [UI-72] The same on the phone, where a toast is large (ADR 060's amendment, the owner, 2026-10-31). */
-export const TOAST_PHONE_MS = 3_000;
+/** [UI-72] The same on the phone, where a toast is large (ADR 060's amendment, the owner, 2026-10-31; 2 s since ADR 192). */
+export const TOAST_PHONE_MS = 2_000;
 
 /** [UI-25] ADR 187 point 4: how long the task the phone's sheet made is ringed once the sheet closes. */
 export const MADE_MARK_MS = 1_500;

@@ -35,12 +35,24 @@ export type PickerKind =
   | 'palette' | DateField | 'tags' | 'move' | 'property' | 'property-value'
   | 'pin-group' | 'show-tag' | 'theme';
 
-/** [UI-17] A task that stopped matching the view, kept in place until its countdown ends. */
-export interface Linger {
+/**
+ * [UI-17] A task that stopped matching the view, kept in place until its countdown ends: `countdown`, created or edited
+ * out of it, marked with where it went and a ring; `completion`, completed or reopened out of it, drawn as it is now,
+ * for a shorter time, and passed over by the selection ([CMD-33], ADR 192).
+ */
+export type Linger = CountdownLinger | (LingerTimes & { kind: 'completion' });
+
+/** [UI-17] [UI-42] [UI-46] A task created or edited out of the view. */
+interface CountdownLinger extends LingerTimes {
+  kind: 'countdown';
   /** [UI-42] Where it went, e.g. "Upcoming · Tue 29 Sep". */
   destination: string;
   /** Whether a toast already explained it (then none when the countdown ends). */
   announced?: boolean;
+}
+
+/** What every kind of linger holds. */
+interface LingerTimes {
   /** When the running countdown started; null while paused (being edited). */
   startedAt: number | null;
   /** [UI-17] The date group it was drawn in when it started to leave, so it stays in place. */

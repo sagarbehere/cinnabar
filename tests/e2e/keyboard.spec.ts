@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
+import { pastCompleteLinger } from './support/timing';
 import { enterTasks, entryOpen, entryRow, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { queueIdle } from './support/queue';
@@ -48,9 +49,9 @@ test.describe('keyboard only', () => {
     await page.keyboard.press('Enter');
     await expect(row(page, 'Collect screenshots').locator('.chip', { hasText: 'P2' })).toBeVisible();
 
-    // Complete with X: it leaves the view at once ([CMD-33]).
+    // Complete with X: it leaves the view after a moment ([CMD-33], ADR 192).
     await page.keyboard.press('x');
-    await expect(row(page, 'Collect screenshots')).toHaveCount(0);
+    await expect(row(page, 'Collect screenshots')).toHaveCount(0, { timeout: pastCompleteLinger() });
 
     // Undo brings it back to open.
     await page.keyboard.press(`${mod}+z`);

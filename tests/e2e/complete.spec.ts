@@ -4,7 +4,7 @@ import { filterBy, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { queueIdle } from './support/queue';
 import { row } from './support/rows';
-import { pastClickGuard, LONG_LINGER } from './support/timing';
+import { pastClickGuard, pastCompleteLinger, LONG_LINGER } from './support/timing';
 import { screenTitle, toast } from './support/landmarks';
 
 
@@ -18,11 +18,14 @@ async function editOut(page: Page, title: string) {
 }
 
 test.describe('completing', () => {
-  test('[CMD-33] completing removes the task at once, with a named Undo toast; Undo brings it back', async ({ app: page }) => {
+  test('[CMD-33] completing keeps the task a moment, ticked, with no ring or destination, and a named Undo toast at once; then it leaves; Undo brings it back', async ({ app: page }) => {
     const task = row(page, 'Call electrician about the inverter');
     await task.getByRole('checkbox').click();
-    await expect(task).toHaveCount(0); // no countdown, no strikethrough
     await expect(toast(page)).toContainText('Completed “Call electrician about the…”');
+    await expect(task.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true'); // ADR 192: still there, ticked
+    await expect(task).not.toHaveClass(/leaving/); // not dimmed, no "→ …"
+    await expect(task.locator('.countdown')).toHaveCount(0);
+    await expect(task).toHaveCount(0, { timeout: pastCompleteLinger() });
     await toast(page).getByRole('button', { name: 'Undo' }).click();
     await expect(task).toBeVisible();
     await expect(task.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
@@ -33,7 +36,7 @@ test.describe('completing', () => {
     await expect(toast(page)).toContainText(/Completed “Evolu spike” and \d+ subtasks/);
   });
 
-  test('[CMD-33] a view that still lists done tasks keeps the task, checked; reopening is instant too', async ({ app: page }) => {
+  test('[CMD-33] a view that still lists done tasks keeps the task, checked; one reopened in the Logbook stays a moment, unticked, then leaves', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+7`); // All tasks
     await expect(screenTitle(page)).toHaveText('All tasks');
     const task = row(page, 'Call electrician about the inverter');
@@ -46,20 +49,24 @@ test.describe('completing', () => {
     await expect(box).toHaveAttribute('aria-checked', 'false');
     await expect(toast(page)).toContainText('Reopened “Call electrician about the…”');
 
-    await page.keyboard.press(`${mod}+6`); // Logbook: reopening takes a task out at once
+    await page.keyboard.press(`${mod}+6`); // Logbook: reopening takes a task out, after a moment
     const done = page.locator('[role=treeitem]:not(.dimmed)').first(); // a done task, not a parent shown for context
     await expect(done.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true'); // the Logbook's list has loaded
     const title = await done.locator('.title').innerText();
     await done.getByRole('checkbox').click();
-    await expect(row(page, title)).toHaveCount(0);
+    await expect(row(page, title).getByRole('checkbox')).toHaveAttribute('aria-checked', 'false'); // ADR 192: it stays a moment
+    await expect(row(page, title)).toHaveCount(0, { timeout: pastCompleteLinger() });
   });
 
-  test('[CMD-33] completing a task whose countdown is running ends it: the task leaves at once', async ({ page }) => {
+  test('[CMD-33] completing a task whose countdown is running ends the countdown: the task stays a moment, ticked, then leaves', async ({ page }) => {
     await openApp(page, { linger: LONG_LINGER });
     await expect(page.getByRole('treeitem').first()).toBeVisible();
     await editOut(page, 'Call electrician about the inverter');
+    const task = row(page, 'Call electrician about the inverter');
     await page.keyboard.press('x');
-    await expect(row(page, 'Call electrician about the inverter')).toHaveCount(0);
+    await expect(task.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
+    await expect(task).not.toHaveClass(/leaving/); // its ring and "→ …" gone
+    await expect(task).toHaveCount(0, { timeout: pastCompleteLinger() }); // not the 60 s countdown's
     await expect(toast(page)).toContainText('Completed “Call electrician about the…”');
   });
 

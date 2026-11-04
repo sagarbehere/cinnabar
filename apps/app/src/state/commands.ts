@@ -18,6 +18,7 @@ import { onRows, pinTarget, type Target } from '../target';
 import { toastWordsFor } from '../toast-words';
 import type { AppState } from './app-state';
 import type { EntryRow } from './entry';
+import type { Watched } from './linger';
 
 /**
  * R-112: the schema a command reads, as core's contract promises: the current one. The last refresh's
@@ -53,9 +54,9 @@ export interface CommandDeps {
   closeScreen: () => void;
   /** [UI-46] [UI-42] Lingering: which tasks a command may edit out of the view, and what follows. */
   lingering: {
-    lingers: (id: string, args: unknown) => boolean;
-    matchedInView: () => string[];
-    lingerIfLeft: (matchedBefore: string[]) => Promise<void>;
+    /** Before a command runs on `tasks`: the tasks it may take out of the view, and how they linger. */
+    watch: (id: string, args: unknown, tasks: readonly string[]) => Watched | null;
+    lingerIfLeft: (watched: Watched) => Promise<void>;
     lingerIfElsewhere: (id: string, note?: string) => Promise<void>;
   };
   openView: (id: string) => Promise<void>;
@@ -184,14 +185,14 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext, above: 
   async function runNowCreated<K extends CommandId>(id: K, how: RunHow<K>): Promise<Created | undefined> {
     const { args, target } = how;
     if (listFirst(state.screen, d.registry.get(id), how.by ?? 'control')) d.closeScreen(); // [CMD-51] a command for the list shows it first
-    const matchedBefore = d.lingering.lingers(id, args) ? d.lingering.matchedInView() : [];
+    const watched = d.lingering.watch(id, args, target.selection);
     const viewBefore = state.viewId;
     state.working = d.registry.workingText(id, ...([args] as ArgsOf<K>)) ?? null; // [EXP-10] ADR 182: from its turn until it ends
     try {
       const before = d.undo.version; // not nextUndo: two commands in a row can share a label
       const events = await d.registry.run(id, context(target), ...([args] as ArgsOf<K>)); // `how.args` is typed by `RunHow<K>`, which TypeScript can't relate to `ArgsOf<K>`
       showEvents(events);
-      if (matchedBefore.length && state.viewId === viewBefore && d.undo.version !== before) await d.lingering.lingerIfLeft(matchedBefore); // [UI-46]
+      if (watched?.ids.length && state.viewId === viewBefore && d.undo.version !== before) await d.lingering.lingerIfLeft(watched); // [UI-46] [CMD-33]
       const created = createdOf(events);
       if (created?.kind === 'task' && how.entry) above().followCreated(created.id, how.entry); // [CMD-29] before the refresh draws the new row
       await d.changes.catchUp(); // ADR 057: the command's own write was signalled before it resolved

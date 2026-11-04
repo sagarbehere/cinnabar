@@ -61,7 +61,8 @@ function outlineLoader(d: LoadingDeps) {
   );
   const listRows = computed<ListRow[]>(() => (listPending.value ? [] : outlineRows.value)); // [UI-95] none of the last view's
   const keysOf = (rows: readonly ListRow[]) => rows.flatMap((r) => (r.kind === 'task' ? [r.key] : [])); // row keys ([FILT-14])
-  const navigable = computed(() => keysOf(listRows.value));
+  /** [CMD-33] ADR 192: a task completed out of the view stays drawn, but the selection passes over it, as if it had left. */
+  const navigable = computed(() => keysOf(listRows.value.filter((r) => r.kind !== 'task' || state.lingering.get(r.id)?.kind !== 'completion')));
 
   async function loadOutline() {
     const s = d.schema.value;
@@ -83,7 +84,8 @@ function outlineLoader(d: LoadingDeps) {
   /** The outline read for `viewId` becomes what the list shows; the selection and the click guard follow what left. */
   function showOutline(outline: Outline, viewId: string) {
     // [UI-48] what the list drew from: the last view's rows while this one's were read, so a selection of one of them
-    // follows it out (the open view deleted: `settleView`; review F1 of 93f9fad)
+    // follows it out (the open view deleted: `settleView`; review F1 of 93f9fad); [CMD-33] a task just completed out of
+    // the view among them, which `navigable` now passes over
     const before = keysOf(outlineRows.value);
     const was = state.outlineView === viewId ? state.outline.map((i) => i.id) : []; // switching views isn't rows leaving
     state.outline = markRaw(outline.items); // B-87: raw (app-state.ts)

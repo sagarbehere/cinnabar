@@ -1,10 +1,13 @@
 import { propertyIdOf, writtenElsewhere } from '@cinnabar/core/testing';
-import { describe, expect, it } from 'vitest';
+import { COMPLETE_LINGER_MS } from '@cinnabar/ui/logic';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { watch } from 'vue';
 import { createTestStore, inboxWith, northView } from './testing';
 
 
 describe('loading what the list shows (ADR 112)', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('[UI-95] a view opened never draws the last view’s rows while its own are read, nor says it is empty', async () => {
     const { store, ids, faults } = await inboxWith(['Plan trip', 'Pack'], { answersLater: true });
     const inbox = store.state.viewId;
@@ -50,7 +53,7 @@ describe('loading what the list shows (ADR 112)', () => {
     expect(faults).toEqual([]);
   });
 
-  it('[UI-48] [CMD-33] a selected task completed out of the list: the pane closes, and the row that took its place becomes the selection', async () => {
+  it('[UI-48] [CMD-33] a selected task completed out of the list: the pane closes, and the row below becomes the selection at once, while it stays; ↑ passes over it', async () => {
     const { store, ids, faults } = await inboxWith(['Plan trip', 'Book hotel', 'Pack']);
     const shown = store.state.outline.map((i) => i.id);
     const middle = shown[1]!;
@@ -60,9 +63,10 @@ describe('loading what the list shows (ADR 112)', () => {
     expect(store.state.detailOpen).toBe(true);
 
     await store.run('task.toggleComplete', undefined, store.on([middle]));
-    expect(store.state.outline.map((i) => i.id)).toEqual(shown.filter((id) => id !== middle));
+    expect(store.state.outline.map((i) => i.id)).toEqual(shown); // it stays, ADR 192
     expect(store.state.selection).toEqual([shown[2]]); // the next row
     expect(store.state.detailOpen).toBe(false);
+    expect(store.testing.navigable.value).toEqual([shown[0], shown[2]]);
     expect(ids).toContain(middle);
     expect(faults).toEqual([]);
   });
@@ -81,12 +85,16 @@ describe('loading what the list shows (ADR 112)', () => {
     expect(store.state.rows.has(b)).toBe(true);
   });
 
-  it('[CMD-33] a row leaving the open view starts the click guard; switching views does not', async () => {
+  it('[CMD-33] a row leaving the open view starts the click guard, a completed task\'s when its time ends; switching views does not', async () => {
     const { store, ids } = await inboxWith(['Plan trip']);
     await store.run('view.jump.2');
     expect(store.testing.justShifted()).toBe(false); // the Inbox's rows weren't this view's
     await store.run('view.jump.1');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     await store.run('task.toggleComplete', undefined, store.on(ids));
+    expect(store.testing.justShifted()).toBe(false); // ADR 192: it stays, so nothing has slid up yet
+    vi.advanceTimersByTime(COMPLETE_LINGER_MS);
+    await store.idle();
     expect(store.testing.justShifted()).toBe(true);
   });
 

@@ -138,7 +138,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- tasks that stop matching ([UI-17], [UI-42]), the selection, the side pane
 
-  const { lingerMs, lingerIfElsewhere, lingerIfLeft, stopAll: stopCountdowns, lingers, matchedInView, syncLingerTimers } = createLingering({
+  const { lingerMs, lingerIfElsewhere, lingerIfLeft, stopAll: stopCountdowns, watch: watchLeaving, syncLingerTimers } = createLingering({
     state, core, schema, view, registry, shownFilter, loadOutline, sidebarViews, showToast: (m) => toasts.show(m), post, textFocused: o.textFocused, lingerMs: o.timings?.lingerMs, onRefresh,
   });
   const { settleSummary, keyFor, selectNow, openTaskNow, select, openRow, onRowContext, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, detailTask, allSelectedDone } = createSelection({
@@ -153,7 +153,7 @@ export async function createAppStore(o: AppOptions) {
 
   const { now, on, context, run, runKey, typingAhead, runNow, runNowCreated, runThen, runThenNow, idle, answerAsk, connect, viewCommands, commandsOn } = createCommands({
     state, core, registry, undo, schema, view, listRows, enqueue, changes, toasts, problemOf, download: o.download, textFocused: o.textFocused, typeAhead: o.typeAhead, paneShown, closeScreen,
-    lingering: { lingers, matchedInView, lingerIfLeft, lingerIfElsewhere }, openView, selectNow, stopSelecting, loadRows, setExpanded,
+    lingering: { watch: watchLeaving, lingerIfLeft, lingerIfElsewhere }, openView, selectNow, stopSelecting, loadRows, setExpanded,
   });
 
   // ---------------------------------------------------------------- what runs commands: tags, editing, entry, menus, the view editor, the quick filter, pickers

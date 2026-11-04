@@ -1,11 +1,12 @@
 import { childTitles, fixedClock, openTestCore, readTask } from '@cinnabar/core/testing';
 import { StorageWriteError } from '@cinnabar/storage/adapter';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { COMPLETE_LINGER_MS } from '@cinnabar/ui/logic';
 import { createTestStore } from './testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 describe('the whole store in Vitest (ADR 112)', () => {
-  it('[CMD-45] [CMD-33] opens over the test core and runs commands: ⌘1 opens the Inbox; completing a task takes it out at once', async () => {
+  it('[CMD-45] [CMD-33] opens over the test core and runs commands: ⌘1 opens the Inbox; completing a task says so at once, and it leaves', async () => {
     const { store, core, faults } = await createTestStore();
     await store.run('view.jump.1');
     expect(store.testing.view.value?.name).toBe('Inbox');
@@ -15,9 +16,8 @@ describe('the whole store in Vitest (ADR 112)', () => {
     expect(store.state.outline.map((i) => i.id)).toEqual([id]);
 
     await store.run('task.toggleComplete', undefined, store.on([id]));
-    await store.idle();
-    expect(store.state.outline).toEqual([]);
     expect(store.state.toast?.message).toBe('Completed “Buy milk”');
+    await vi.waitFor(() => expect(store.state.outline).toEqual([]), { timeout: COMPLETE_LINGER_MS * 3 }); // ADR 192
     expect((await readTask(core, id)).status).toBe('done');
     expect(faults).toEqual([]);
   });

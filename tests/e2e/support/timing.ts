@@ -1,4 +1,4 @@
-import { CLICK_GUARD_MS, DOUBLE_CLICK_MS } from '../../../packages/ui/src/logic/timing';
+import { CLICK_GUARD_MS, COMPLETE_LINGER_MS, DOUBLE_CLICK_MS } from '../../../packages/ui/src/logic/timing';
 import type { Page } from '@playwright/test';
 import { slowMachine } from './server';
 
@@ -31,6 +31,12 @@ export const LONG_LINGER = 60_000;
  * the task goes at once says so with its own bound.
  */
 export const pastCountdown = (ms: number) => ms + scaledMs(5_000);
+
+/**
+ * [CMD-33] ADR 192: how long a test waits for a completed task to leave: its time, unshortened (a test that shortens the
+ * countdowns with `?linger=` shortens it too, never lengthens it), then an expect's usual wait.
+ */
+export const pastCompleteLinger = () => pastCountdown(COMPLETE_LINGER_MS);
 
 /** [UI-55] [UI-69] A test-only wait for a second click (`?dblclick=`), scaled on a slow machine like the countdowns. */
 export const doubleClickMs = (ms: number) => scaledMs(ms);

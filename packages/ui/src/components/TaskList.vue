@@ -43,8 +43,8 @@ const props = withDefaults(defineProps<{
   editOwn?: RowOwn | undefined;
   /** [UI-90] The task being edited: the text its editor opens with, kept while the app was hidden (ADR 175). */
   editText?: string | undefined;
-  /** [UI-17] Tasks that stopped matching during this visit, with their countdowns. */
-  lingering: ReadonlyMap<string, { destination: string; startedAt: number | null }>;
+  /** [UI-17] Tasks that stopped matching during this visit, with their countdowns; [CMD-33] a completion's is drawn as its task is now. */
+  lingering: ReadonlyMap<string, { kind: 'countdown'; destination: string; startedAt: number | null } | { kind: 'completion' }>;
   /** How long a countdown lasts. */
   lingerMs?: number | undefined;
   /** [UI-25] ADR 187 point 4: the task the phone's sheet just made, ringed for `ms`. */
@@ -243,7 +243,7 @@ const lineTop = computed(() => {
 });
 const lingerOf = (id: string) => {
   const l = props.lingering.get(id);
-  return l ? { ...l, durationMs: props.lingerMs ?? LINGER_MS } : undefined;
+  return l?.kind === 'countdown' ? { destination: l.destination, startedAt: l.startedAt, durationMs: props.lingerMs ?? LINGER_MS } : undefined; // [CMD-33] no mark, no ring
 };
 const rowIdOf = (r: ListRow | EntryRow) => (r.kind === 'task' ? r.id : r.kind === 'heading' ? r.taskId : undefined);
 

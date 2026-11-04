@@ -221,8 +221,11 @@ export interface Command<Args = undefined> {
    * command from the Trash or Help first goes back to.
    */
   screen?: 'stays' | 'goes';
-  /** [UI-46] Whether a task it edits lingers when it stops matching the view (ADR 064); every `task.*` command declares it. */
-  lingers?: boolean | ((args: Args) => boolean);
+  /**
+   * [UI-46] Whether a task it edits lingers when it stops matching the view (ADR 064); every `task.*` command declares
+   * it. `'completion'`: it stays briefly, as it is, without a countdown ([CMD-33], ADR 192).
+   */
+  lingers?: boolean | 'completion' | ((args: Args) => boolean);
   /** [EXP-10] ADR 182: what a dialog says while it runs, from its arguments: a command slow enough that a person must see it started (an import). */
   working?: (args: Args) => WorkingText;
   /** It deletes something (ADR 104): a control that runs it looks destructive (`CommandButton`, `ConfirmButton`). */

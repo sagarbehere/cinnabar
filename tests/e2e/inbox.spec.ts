@@ -3,7 +3,7 @@ import { expect, openApp, test } from './support/fixtures';
 import { enterTasks, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
-import { LONG_LINGER, pastCountdown, scaledMs, SHORT_LINGER, WATCHED_LINGER } from './support/timing';
+import { LONG_LINGER, pastCompleteLinger, pastCountdown, scaledMs, SHORT_LINGER, WATCHED_LINGER } from './support/timing';
 import { screenTitle, viewEditor } from './support/landmarks';
 
 const LINGER = SHORT_LINGER;
@@ -45,24 +45,28 @@ test.describe('Inbox and leaving a view', () => {
     await expect(row(page, 'Book flights')).toBeVisible();
   });
 
-  test('[CMD-33] X completes and removes a task at once; the next is selected, so X X X runs down the list', async ({ page }) => {
+  test('[CMD-33] X completes a task, which stays a moment, ticked; the next is selected at once, so X X X runs down the list', async ({ page }) => {
     await open(page);
     await row(page, 'Call electrician about the inverter').click();
     const selected = page.getByRole('treeitem', { selected: true });
+    const done: string[] = [];
     for (let i = 0; i < 3; i++) {
       const t = await selected.locator('.title').innerText();
       await page.keyboard.press('x');
       const asked = await Promise.race([ // [TREE-11] a task with open subtasks asks first
         page.getByRole('alertdialog').waitFor().then(() => true),
-        // (By the DOM: while the dialog is open the list is hidden from role queries, so a role query would find the row gone.)
-        page.locator('[role=treeitem]').filter({ hasText: t }).first().waitFor({ state: 'detached' }).then(() => false),
+        // (By the DOM: while the dialog is open the list is hidden from role queries.)
+        page.locator('[role=treeitem][aria-selected=true] .title').filter({ hasNotText: t }).first().waitFor().then(() => false),
       ]);
       if (asked) await page.keyboard.press('Enter');
-      await expect(row(page, t)).toHaveCount(0); // gone at once: no countdown to wait for
-      await expect(page.locator('.countdown')).toHaveCount(0);
-      await expect(selected).toHaveCount(1); // [UI-48] the next task is selected, ready for the next X
+      await expect(selected).toHaveCount(1); // [UI-48] the next task is selected at once, ready for the next X
       await expect(selected.locator('.title')).not.toHaveText(t);
+      done.push(t);
     }
+    // ADR 192: the last one is still there, ticked, with no countdown ring
+    await expect(row(page, done[2]!).getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('.countdown')).toHaveCount(0);
+    for (const t of done) await expect(row(page, t)).toHaveCount(0, { timeout: pastCompleteLinger() });
   });
 
   test('[UI-17] the countdown pauses while the task is being edited and restarts after', async ({ page }) => {

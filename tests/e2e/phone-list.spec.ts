@@ -5,7 +5,7 @@ import { screenTitle as title, sidebar, toast, viewEditor } from './support/land
 import { smallTargets } from './support/phone';
 import { queueIdle } from './support/queue';
 import { row, taskPane } from './support/rows';
-import { framesPass } from './support/timing';
+import { framesPass, pastCompleteLinger } from './support/timing';
 
 // [UI-24] D79: a view's screen on the phone: "⋯" holds the header's quick filter and view options, Undo and Redo, and the
 // view's commands (the items are the store's, `menus.test.ts`: this proves the wiring); each row's chevron and checkbox
@@ -49,8 +49,8 @@ test('@phone [UI-24] [UI-32] [UI-07] [CMD-15] a tap beside a row’s checkbox co
   await expect(parent).toHaveAttribute('aria-expanded', 'true');
   const task = row(page, 'Call electrician');
   await tapBeside(page, task.getByRole('checkbox'), 12); // between the checkbox and the title
-  await expect(toast(page)).toContainText('Completed “Call electrician about the…”'); // [CMD-33] it leaves at once
-  await expect(task).toHaveCount(0);
+  await expect(toast(page)).toContainText('Completed “Call electrician about the…”'); // [CMD-33] at once
+  await expect(task).toHaveCount(0, { timeout: pastCompleteLinger() }); // after a moment, ADR 192
   await more(page).tap();
   await expect(menu(page).getByRole('menuitem', { name: /Redo/ })).toHaveCount(0);
   await menu(page).getByRole('menuitem', { name: /Undo/ }).tap();

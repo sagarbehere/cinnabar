@@ -1,4 +1,5 @@
 import { APP, expect, test } from './support/fixtures';
+import { pastCompleteLinger } from './support/timing';
 import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row } from './support/rows';
@@ -33,7 +34,7 @@ test.describe('counts (ADR 023)', () => {
     await expect(count.getByText(`${n} open subtasks, at all levels · ${n - 1} in this view`, { exact: true })).toBeAttached();
   });
 
-  test('[UI-04] [CMD-33] the header counts the view\'s tasks; completed subtasks don\'t appear, and a completed task leaves at once', async ({ page }) => {
+  test('[UI-04] [CMD-33] the header counts the view\'s tasks; completed subtasks don\'t appear, and a completed task stops counting at once, then leaves', async ({ page }) => {
     await page.goto(APP);
     await expect(page.getByRole('treeitem').first()).toBeVisible();
     const sidebarToday = sidebar(page).getByRole('button', { name: /^Today/ });
@@ -45,7 +46,7 @@ test.describe('counts (ADR 023)', () => {
 
     await row(page, 'Call electrician about the inverter').getByRole('checkbox').click();
     await expect(subtitle).toContainText(`· ${sidebarCount - 1} tasks`); // it stops counting at once
-    await expect(row(page, 'Call electrician about the inverter')).toHaveCount(0);
+    await expect(row(page, 'Call electrician about the inverter')).toHaveCount(0, { timeout: pastCompleteLinger() }); // ADR 192
     await expect(page.getByText(/Show \d+ completed/)).toHaveCount(0); // it leaves; nothing collects it
   });
 });
