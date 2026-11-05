@@ -53,7 +53,7 @@ export const FILTER_HELP: readonly HelpSection[] = [
     heading: 'Tags and properties',
     rows: [
       { codes: ['#calls', 'no tags'], meaning: 'A tag, or none' },
-      { codes: ['priority = P1'], meaning: 'A property by name (`P1` alone isn’t a filter)' },
+      { codes: ['priority = P1'], meaning: 'A property by its key (`P1` alone isn’t a filter)' },
       { codes: ['estimate < 1h 30m', 'estimate >= 45m'], meaning: 'Durations: `45m`, `2h`, `1h 30m`; not words' },
     ],
   },
@@ -87,7 +87,7 @@ export const FILTER_HELP: readonly HelpSection[] = [
 export const FILTER_HELP_NOTES: readonly string[] = [
   '`open`, `done`, `inbox` and `someday` are filters on their own, so in the quick filter they don’t search titles: use `title contains "open"`.',
   'Put a title with spaces in quotes: `under:"Home office"`.',
-  'Properties are used by name: `priority`, `estimate`, or any property you add in Settings → Properties.',
+  'Properties are used by their key, which Settings → Properties shows as “Key in filters”: `priority`, `estimate`, or `waiting_on` for a property named Waiting on.',
   '`<=` and `≤` mean the same; so do `>=` and `≥`.',
   'In the view editor, “Show SQL” under the Text tab shows any filter as SQL, a good start for your own `sql:"…"`.',
 ];

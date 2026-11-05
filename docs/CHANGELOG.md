@@ -175,6 +175,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- Help → Filter syntax said properties are used in a filter by name; they are used by their key, which Settings → Properties shows as “Key in filters” (`waiting_on` for a property named Waiting on).
 - On the phone, a tap outside the new-task sheet (opened by the +) only closes it, as outside a menu: before, a tap on a task also opened that task's screen, and one on its circle completed it.
 - On the phone, a view's list scrolled partway down is where you left it when you come back to it from the views screen (by a swipe or by tapping the view); before, it moved down by a row or two, more in a long list.
 - *Indent* and *Outdent* on thousands of tasks at once that sit side by side under one task or the top level (say, every task of a list imported from another app) took many seconds, or never finished at 10,000; they now take about two seconds in an iPhone-like browser. Thousands spread under as many different tasks are as slow as before. Moving many subtasks to the top level at once is faster too.
