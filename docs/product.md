@@ -40,7 +40,6 @@ Windows and Android come later or never; the web app is live (ADR 147). Don't bu
 - Board and Calendar layouts (the data model supports them; only List ships in v1).
 - Attachments, rich-text notes (plain text or Markdown only), time tracking.
 - Import from other apps. JSON export/import of our own format **is** in scope.
-- Property inheritance from parent to children.
 
 ## Open decisions
 
@@ -50,6 +49,6 @@ Windows and Android come later or never; the web app is live (ADR 147). Don't bu
 | 2 | macOS code signing | Unsigned (Gatekeeper override on first launch) until decision 1 |
 | 3 | Week start | **Monday — confirmed by owner** |
 | 4 | Completing a parent with open children | **Complete all subtasks by default — confirmed** |
-| 5 | Inbox definition | **`open & inbox & no do`, where `inbox` is an explicit field inherited down a branch; Someday likewise — confirmed (ADR 019, ADR 020; supersedes `no parent & no do & no tags`)** |
+| 5 | Inbox definition | **`open & inbox & no do & no tags & !someday`, where `inbox` is an explicit field inherited down a branch; Someday likewise — confirmed (ADR 019, ADR 020; supersedes `no parent & no do & no tags`; the built-in view's filter is [views.md](spec/views.md)'s seed table)** |
 | 6 | License | **AGPL-3.0 for the app, with an App Store exception (ADR 197), MIT for `packages/filter` — confirmed** |
 | 7 | Per-property merge (`props` JSON vs `task_prop` table) | **Decided:** `task_prop` table (ADR 014, OQ-09) |
