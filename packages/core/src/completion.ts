@@ -1,7 +1,7 @@
 // [CMD-43] Completion while typing a task (ADR 075, move 3): which fields, tags, options and dates are
 // offered for the word at the caret, and in what order; Enter takes the first. ui draws the list, keeps
 // the first 12, and words the hints.
-import { addDays, shortWeekday, startOfNextWeek } from '@cinnabar/filter';
+import { addDays, boxItemAt, findField, formatConditionValue, shortWeekday, startOfNextWeek, type FieldInfo, type SchemaContext, type SelectOption } from '@cinnabar/filter';
 import type { PropertyDef } from './query';
 import { quickFields, type QuickField } from './quick-entry';
 import { tagChoices } from './tags';
@@ -37,10 +37,18 @@ export interface CompletionContext {
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** [CMD-34] The existing tags a word matches, best first, as the tag picker ranks them; none for several words or a word that can't be a tag. */
+function tagMatches(query: string, tags: readonly string[]): { tags: string[]; create?: string } {
+  const choices = tagChoices(query, tags);
+  return choices.kind === 'tags' ? choices : { tags: [] }; // the picker says why; completion offers nothing
+}
+
+/** A select's options whose label holds the typed text, in their order. */
+const optionMatches = (query: string, options: readonly SelectOption[]) => options.filter((o) => o.label.toLowerCase().includes(query.toLowerCase()));
+
 /** [CMD-34] Tags for a word, as the tag picker offers them: existing ones best match first, then "Create #…". */
 function tagItems(query: string, tags: readonly string[], prefix: string): CompletionItem[] {
-  const choices = tagChoices(query, tags);
-  if (choices.kind !== 'tags') return []; // several words or a word that can't be a tag: the picker says so; completion offers nothing
+  const choices = tagMatches(query, tags);
   const item = (t: string, label = `#${t}`): CompletionItem => ({ kind: 'tag', id: `tag:${t}`, label, insert: `${prefix}${t} ` });
   return [...choices.tags.map((t) => item(t)), ...(choices.create ? [item(choices.create, `Create #${choices.create}`)] : [])];
 }
@@ -79,7 +87,7 @@ function valueItems(word: string, before: string, fields: readonly QuickField[],
   const q = word.toLowerCase();
   if (f.kind === 'tags') return tagItems(word.replace(/^#/, ''), ctx.tags, '');
   if (f.kind === 'date' && ctx.dates) return dateItems(q, ctx.dates.today, ctx.dates.weekStart);
-  return (f.property?.options ?? []).filter((o) => o.label.toLowerCase().includes(q)).map((o) => ({ kind: 'option', id: `option:${o.id}`, label: o.label, insert: `${o.label} ` }));
+  return optionMatches(q, f.property?.options ?? []).map((o) => ({ kind: 'option', id: `option:${o.id}`, label: o.label, insert: `${o.label} ` }));
 }
 
 /**
@@ -95,4 +103,42 @@ export function completionItems(text: string, caret: number, ctx: CompletionCont
     : word.startsWith('/') ? fieldItems(word.slice(1).toLowerCase(), fields)
       : valueItems(word, text.slice(0, start).toLowerCase(), fields, ctx);
   return items?.length ? { start, end: caret, items } : null;
+}
+
+/** A value box of the view editor: its field, and whether it holds a list ("is one of" and its kin, `LIST_OPS`) or one value. */
+export interface ValueBox {
+  field: string;
+  list: boolean;
+}
+
+/** [UI-97] The item being typed: in a list, the last before the cursor (`boxItemAt`), else the whole text; the cursor at its end. */
+function typedItem(box: ValueBox, text: string, caret: number): { start: number; word: string } | null {
+  const rest = text.slice(caret);
+  if ((box.list ? rest.split(',')[0] : rest)?.trim()) return null; // the cursor inside an item
+  const start = box.list ? boxItemAt(text, caret) : text.search(/\S|$/);
+  const word = start === null ? '' : text.slice(start, caret).trimEnd();
+  return start === null || !word || word.startsWith('"') ? null : { start, word };
+}
+
+/** [UI-97] What matches a typed item, each with the text that replaces it (`written`). */
+function boxItems(field: FieldInfo, word: string, tags: readonly string[], written: (value: string) => string): CompletionItem[] {
+  if (field.type === 'tags') return tagMatches(word.replace(/^#/, ''), tags).tags.map((t) => ({ kind: 'tag', id: `tag:${t}`, label: `#${t}`, insert: written(t) }));
+  return optionMatches(word, field.property?.options ?? []).map((o) => ({ kind: 'option', id: `option:${o.id}`, label: o.label, insert: written(o.id) }));
+}
+
+/**
+ * [UI-97] ADR 198: what a value box for tags or options offers for the item being typed, and what replaces it when taken
+ * (written as the box writes a value, `formatConditionValue`). Null when there is nothing to offer: another field, the
+ * cursor inside an item, an empty item or one that starts with a quote, no match. Existing tags only, never "Create":
+ * a new tag is typed and kept as typed.
+ */
+export function valueBoxCompletion(box: ValueBox, text: string, caret: number, ctx: { schema: SchemaContext; tags: readonly string[] }): Completion | null {
+  const field = findField(ctx.schema, box.field);
+  const listed = field && (field.type === 'tags' || field.type === 'select' || field.type === 'multi_select');
+  const item = listed ? typedItem(box, text, caret) : null;
+  if (!field || !item) return null;
+  const written = (value: string) => formatConditionValue({ field: field.name, op: box.list ? 'in' : 'eq', value: box.list ? [value] : value }, ctx.schema);
+  const others = box.list ? new Set((text.slice(0, item.start) + text.slice(caret)).split(',').map((t) => t.trim().toLowerCase())) : new Set<string>();
+  const items = boxItems(field, item.word, ctx.tags, written).filter((i) => !others.has(i.insert.toLowerCase())); // not one already in the box
+  return items.length ? { start: item.start, end: caret, items } : null;
 }

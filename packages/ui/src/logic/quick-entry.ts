@@ -1,6 +1,6 @@
 // [UI-68] [CMD-43] Quick entry in the entry row: the summary line and the completion lists.
-import { asChanged, completionItems, NO_TITLE_TEXT, formatValue, inheritedLists, ownValues, quickFields, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit } from '@cinnabar/core';
-import { builtinName, DATE_FIELDS, FLAG_FIELDS, typeLabel, type TaskRow } from '@cinnabar/filter';
+import { asChanged, completionItems, NO_TITLE_TEXT, formatValue, inheritedLists, ownValues, quickFields, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit, type ValueBox, valueBoxCompletion } from '@cinnabar/core';
+import { builtinName, DATE_FIELDS, FLAG_FIELDS, typeLabel, type SchemaContext, type TaskRow } from '@cinnabar/filter';
 import { formatDayDate } from './format';
 
 const capitalised = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -130,6 +130,12 @@ export function completionAt(
     return { id: i.id, label: i.label, insert: i.insert, ...(h ? { hint: h } : {}), ...(i.group ? { group: i.group } : {}) };
   });
   return { start: c.start, end: c.end, items };
+}
+
+/** [UI-97] ADR 198: what a view editor's value box offers for the item being typed, as list rows (the first 12). */
+export function valueBoxCompletionAt(box: ValueBox, text: string, caret: number, lists: { schema: SchemaContext; tags: readonly string[] }): CompletionList | null {
+  const c = valueBoxCompletion(box, text, caret, lists);
+  return c && { start: c.start, end: c.end, items: c.items.slice(0, LIMIT).map((i) => ({ id: i.id, label: i.label, insert: i.insert })) };
 }
 
 /** [UI-70] One of the task's own fields, shown as a tint in the row editor. */

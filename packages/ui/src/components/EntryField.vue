@@ -8,13 +8,14 @@
 // the row editor's stays one line, its tints after it.
 import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, parseQuickEntry, TO_FIELDS_KEYS, previewRowEdit, type PropertyDef, type QuickEntry } from '@cinnabar/core';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
-import { clearOf, completionAt, followKept, quickSummary, rowEditOf, rowEditTitle, type CompletionList, type CompletionRow, type KeptPart, type OwnTint, type RowOwn } from '../logic/quick-entry';
+import { clearOf, completionAt, followKept, quickSummary, rowEditOf, rowEditTitle, type CompletionList as Completions, type CompletionRow, type KeptPart, type OwnTint, type RowOwn } from '../logic/quick-entry';
 import { bindKeys, chooseKeys, everyKey, firstOf, useFieldKeys } from '../logic/keymap';
 import { followShown, shownFrom, useShownPadding } from '../logic/keyboard-inset';
 import { LIST_MAX_HEIGHT, listPlacement } from '../logic/list-placement';
 import { oneLine } from '../logic/one-line';
 import { widthWatcher } from '../logic/row-height';
 import QuickEntrySummary from './QuickEntrySummary.vue';
+import CompletionList from './CompletionList.vue';
 import QuickEntryText from './QuickEntryText.vue';
 
 const props = defineProps<{
@@ -184,7 +185,7 @@ const keepable = computed(() => (props.touch ? parsed.value.spans.filter((s) => 
 
 const dismissed = ref(false);
 const active = ref(0);
-const completion = computed<CompletionList | null>(() => {
+const completion = computed<Completions | null>(() => {
   if (dismissed.value || ownAt.value >= 0) return null;
   return completionAt(props.modelValue, caret.value, props.properties, props.tags, { today: props.today, weekStart: props.weekStart });
 });
@@ -202,7 +203,8 @@ watch(() => completion.value?.items.map((i) => i.id).join('|'), () => {
   active.value = 0;
   reveals.value++;
 });
-const listEl = ref<HTMLElement | null>(null);
+const list = ref<{ el: HTMLElement | null } | null>(null);
+const listEl = computed(() => list.value?.el ?? null);
 const listPos = ref({ left: 0, top: 0, maxHeight: LIST_MAX_HEIGHT });
 /**
  * R-275: while the list is open, the visual viewport moving (the keyboard opening or closing, iOS scrolling to the field)
@@ -415,33 +417,17 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
     <div v-if="keepable.length" class="qe-keep">
       <button v-for="s in keepable" :key="s.start" type="button" class="button button-small" @click="keepTapped(s)">Keep “{{ s.text }}” as text</button>
     </div>
-    <Teleport to="body">
-      <div
-        v-if="completion"
-        :id="`${uid}-list`"
-        class="qe-list popover"
-        role="listbox"
-        :aria-label="label"
-        ref="listEl"
-        :style="{ left: `${listPos.left}px`, top: `${listPos.top}px`, maxHeight: `${listPos.maxHeight}px` }"
-        @mousedown.prevent
-      >
-        <template v-for="(item, i) in completion.items" :key="item.id">
-          <div v-if="item.group" class="qe-group section-label" role="presentation">{{ item.group }}</div>
-          <div
-            :id="`${uid}-item-${i}`"
-            class="qe-item list-item"
-            :class="{ on: i === active }"
-            role="option"
-            :aria-selected="i === active"
-            @mousemove="active = i"
-            @click="choose(item)"
-          >
-            {{ item.label }}<span v-if="item.hint" class="list-hint">{{ item.hint }}</span>
-          </div>
-        </template>
-      </div>
-    </Teleport>
+    <CompletionList
+      v-if="completion"
+      ref="list"
+      :id="`${uid}-list`"
+      :label="label"
+      :items="completion.items"
+      :active="active"
+      :position="listPos"
+      @hover="(i) => (active = i)"
+      @choose="choose"
+    />
   </div>
 </template>
 
@@ -573,31 +559,5 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
 .qe-own-tint.gone {
   text-decoration: line-through;
   opacity: 0.6;
-}
-
-</style>
-
-<style>
-/* [CMD-43] The completion list. Not scoped: it is teleported to <body>. */
-.qe-list.popover { /* both classes: it outranks `.popover`'s layer by its selector, not by load order */
-  position: fixed;
-  z-index: var(--layer-dialog-popover); /* [UI-25] over the quick-add sheet, its field's own (review F1 of 6f2a6ff) */
-  pointer-events: auto; /* a modal dialog sets none on the body, where the list is */
-  min-width: var(--completion-min-width);
-  max-width: var(--completion-max-width);
-  overflow-y: auto;
-  font-size: var(--text-ui);
-}
-
-.qe-item {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 6px 10px;
-  cursor: default;
-}
-
-.qe-group {
-  padding: 8px 10px 4px;
 }
 </style>

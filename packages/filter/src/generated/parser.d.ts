@@ -15,4 +15,4 @@ export class SyntaxError extends Error {
 export function parse(input: string, options?: { startRule?: 'Start' }): RawNode;
 /** ADR 119: the view editor's value box. */
 export function parse(input: string, options: { startRule: 'BoxValue' }): RawValue;
-export function parse(input: string, options: { startRule: 'BoxItems' }): { kind: 'string' | 'word'; v: string }[];
+export function parse(input: string, options: { startRule: 'BoxItems' }): { kind: 'string' | 'word'; v: string; from: number }[];

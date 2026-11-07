@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { tasksViewColumns } from './fields';
 import { formatFilter } from './format';
-import { parseFilter } from './parse';
+import { boxItemAt, parseFilter } from './parse';
 import { schema } from './testing';
 import { checkReadOnlySql, validateFilter } from './validate';
 
@@ -183,5 +183,18 @@ describe('raw SQL fragments', () => {
     for (const [sql, message] of cases) expect(checkReadOnlySql(sql, tasksViewColumns(schema)), sql).toMatch(message);
     const r = parseFilter('sql:"1; DROP TABLE task"', schema);
     expect(!r.ok && r.error.message).toMatch(/single expression/);
+  });
+});
+
+describe('boxItemAt', () => {
+  it('[UI-97] the start of the list item being typed, read with the box grammar; none in a quote or after a bare comma', () => {
+    expect(boxItemAt('ho', 2)).toBe(0);
+    expect(boxItemAt('work,  ho', 9)).toBe(7);
+    expect(boxItemAt('work, ho', 4)).toBe(0); // the caret in the first item
+    expect(boxItemAt('"a, b", ho', 10)).toBe(8); // a comma inside quotes separates nothing
+    expect(boxItemAt('"a, b"', 6)).toBeNull(); // a quoted item
+    expect(boxItemAt('work, "ho', 9)).toBe(6); // an unfinished quote reads as a word that starts with one
+    expect(boxItemAt('work, ', 6)).toBeNull(); // nothing after the comma
+    expect(boxItemAt('', 0)).toBeNull();
   });
 });

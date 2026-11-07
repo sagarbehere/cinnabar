@@ -102,7 +102,7 @@ export {
 export { findOption, formatNumber, formatYesNo, literalProblem, normalizeTag, parseNumber, parseYesNo, tagProblem } from './literals';
 export { formatConditionValue, formatFilter } from './format';
 export { applyChanges, type Change, type InvertContext, invertFilter } from './invert';
-export { parseFilter, readConditionValue } from './parse';
+export { boxItemAt, parseFilter, readConditionValue } from './parse';
 export { renameSqlKey, scanSql, sqlNamesKey } from './sql';
 export { ordinal } from './text-order';
 export { checkReadOnlySql, validateFilter } from './validate';

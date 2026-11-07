@@ -30,9 +30,10 @@ BoxItems
 Blank
   = [ \t\r\n]*
 
+// `from`: where the item starts in the box, for completion ([UI-97]).
 BoxItem
-  = s:String { return { kind: 'string', v: s }; }
-  / t:$[^,]+ { return { kind: 'word', v: t.trim() }; }
+  = s:String { return { kind: 'string', v: s, from: location().start.offset }; }
+  / t:$[^,]+ { return { kind: 'word', v: t.trim(), from: location().start.offset }; }
 
 Or
   = head:And tail:(_ "|" _ @And)* { return tail.length ? { type: 'or', items: [head, ...tail] } : head; }

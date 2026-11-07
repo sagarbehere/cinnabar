@@ -25,6 +25,8 @@ const props = defineProps<{
   compile: CompileContext;
   preview: { count: number; rows: readonly PreviewRow[] } | null;
   check: RuleCheck | null;
+  /** [UI-97] Existing tags, which a value box for tags offers as they are typed. */
+  tags: readonly string[];
   /** Properties that can be shown as row chips; `byDefault`: one of the default chips (core's `defaultChips`). */
   chipOptions: { key: string; name: string; byDefault: boolean }[];
   /** A save that was refused. */
@@ -116,13 +118,13 @@ const hint = useKeyHint(); // [UI-61]
                   <button type="button" class="bare-button press-box x" aria-label="Remove group" @click="e.removeItem(i)"><Icon name="close" :size="14" /></button>
                 </div>
                 <template v-for="(c, j) in item.items" :key="j">
-                  <ConditionRow :item="c" :ctx="ctx" @field="e.setField" @op="e.setOp" @value="e.setValue" @remove="e.removeItem(j, item)" />
+                  <ConditionRow :item="c" :ctx="ctx" :tags="tags" @field="e.setField" @op="e.setOp" @value="e.setValue" @remove="e.removeItem(j, item)" />
                   <div v-if="errorAt([i, j])" class="err" role="alert">{{ errorAt([i, j]) }}</div>
                 </template>
                 <button type="button" class="text-button add-button" @click="e.addCondition(item)">+ Add condition</button>
               </div>
               <template v-else>
-                <ConditionRow :item="item" :ctx="ctx" @field="e.setField" @op="e.setOp" @value="e.setValue" @remove="e.removeItem(i)" />
+                <ConditionRow :item="item" :ctx="ctx" :tags="tags" @field="e.setField" @op="e.setOp" @value="e.setValue" @remove="e.removeItem(i)" />
                 <div v-if="errorAt([i])" class="err" role="alert">{{ errorAt([i]) }}</div>
               </template>
             </template>
@@ -150,7 +152,7 @@ const hint = useKeyHint(); // [UI-61]
         </section>
 
         <!-- [UI-21] The drop rules follow the filter they are first worked out from (ADR 188 point 4). -->
-        <DropRulesEditor class="card" :session="session" :ctx="ctx" :check="check" />
+        <DropRulesEditor class="card" :session="session" :ctx="ctx" :tags="tags" :check="check" />
 
         <div class="columns">
           <ViewLayout :session="session" :ctx="ctx" />

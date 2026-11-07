@@ -199,6 +199,7 @@
 | [195](195-mark-processed-for-inbox-tasks.md) | *Mark processed* is offered only for a selection holding a task in the Inbox | accepted |
 | [196](196-one-agent-for-any-mcp-client.md) | One agent program for any MCP client: Hermes on the VPS, Claude Code and Claude on the Mac | accepted |
 | [197](197-agpl-with-an-app-store-exception.md) | AGPL-3.0 with an App Store exception | accepted |
+| [198](198-value-boxes-suggest-tags-and-options.md) | The view editor's value boxes suggest tags and options as you type | accepted |
 
 ## Rules
 

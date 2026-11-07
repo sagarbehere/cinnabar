@@ -469,8 +469,8 @@ button.button-danger {
   white-space: nowrap;
 }
 
-/* A popover's surface (ADR 111, ADR 132): the right-click menu (ContextMenu), the entry row's completion
-   list (EntryField) and the view editor's "+ Add" (the combobox's popover) float over the page alike; each
+/* A popover's surface (ADR 111, ADR 132): the right-click menu (ContextMenu), the completion
+   list (CompletionList: the entry's and the value boxes') and the view editor's "+ Add" (the combobox's popover) float over the page alike; each
    sets its own width, place, padding and text size. */
 .popover {
   padding: 4px;

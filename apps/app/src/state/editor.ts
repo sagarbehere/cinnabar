@@ -31,6 +31,8 @@ export interface EditorDeps {
   openView: (id: string) => Promise<void>;
   /** [UI-73] Reports a problem as a toast, for a job's name. */
   showProblem: (error: unknown, job: string) => void;
+  /** [UI-97] The existing tags, which the value boxes offer. */
+  loadTags: () => Promise<void>;
 }
 
 type OpenEditor = NonNullable<AppState['editor']>;
@@ -151,7 +153,7 @@ export function createEditor(d: EditorDeps) {
     const s = d.schema.value;
     if (!s) return;
     const v = viewId ? state.views.find((x) => x.id === viewId) : undefined;
-    await preview.loadSamples(s);
+    await Promise.all([preview.loadSamples(s), d.loadTags()]); // [UI-97] the existing tags, for the value boxes
     d.showScreen('editor'); // [CMD-51] what belongs to the list goes, as for every screen (Q49)
     const session = markRaw(createViewEditor(o.draft ?? draftOf(v), () => d.schema.value?.filter ?? s.filter, v && viewNeedsRepair(s, v) ? 'text' : o.tab, draftOf(v))); // a view that needs repair opens on its text (ADR 098)
     state.editor = { viewId: v?.id ?? null, session, preview: null, check: null, error: null, key: ++editorKey, ...(o.returnTo ? { returnTo: o.returnTo } : {}) };

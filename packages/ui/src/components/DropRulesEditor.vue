@@ -7,14 +7,14 @@ import { computed } from 'vue';
 import { fieldLabel } from '../logic/editor';
 import type { RuleCheck, ViewEditorSession } from '../logic/view-editor';
 import Icon from './Icon.vue';
+import ValueBox from './ValueBox.vue';
 
-const props = defineProps<{ session: ViewEditorSession; ctx: SchemaContext; check: RuleCheck | null }>();
+const props = defineProps<{ session: ViewEditorSession; ctx: SchemaContext; tags: readonly string[]; check: RuleCheck | null }>();
 const e = props.session;
 const s = e.state;
 const { ruleError } = e;
 
 const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
-const typed = (ev: Event) => (ev.target as HTMLInputElement).value;
 const RULE_FIELDS = computed(() => ruleFields(props.ctx));
 const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === field)?.label ?? fieldLabel(props.ctx, field);
 </script>
@@ -37,7 +37,16 @@ const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === fi
       <select :value="r.action" class="form-control" aria-label="Rule action" @change="e.setRuleAction(r, selected($event) as DropAction)">
         <option v-for="a in ruleActions(e.ruleType(r.field))" :key="a" :value="a">{{ ruleActionLabel(a) }}</option>
       </select>
-      <input v-if="r.action !== 'clear'" :value="r.value" class="form-control" @input="e.setRuleValue(r, typed($event))" aria-label="Rule value" placeholder="today, end_of_week…" />
+      <ValueBox
+        v-if="r.action !== 'clear'"
+        :model-value="r.value"
+        :box="{ field: r.field, list: false }"
+        :schema="ctx"
+        :tags="tags"
+        label="Rule value"
+        placeholder="today, end_of_week…"
+        @update:model-value="(text) => e.setRuleValue(r, text)"
+      />
       <span class="tag yours">yours</span>
       <button type="button" class="bare-button press-box x" aria-label="Remove rule" @click="e.removeRule(i)"><Icon name="close" :size="14" /></button>
     </div>
@@ -96,7 +105,8 @@ const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === fi
   font-size: var(--text-ui);
 }
 
-.rule .form-control {
+/* `:deep`: a rule's value box is ValueBox's text box (two roots: the box and its list), which this scope can't mark. */
+.rule :deep(.form-control) {
   padding: 0 6px;
   min-width: 0;
   width: 100%;
@@ -145,7 +155,7 @@ const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === fi
     grid-area: action;
   }
 
-  .rule > :nth-child(3):not(.tag) {
+  .rule > :deep(:nth-child(3):not(.tag)) {
     grid-area: value;
   }
 

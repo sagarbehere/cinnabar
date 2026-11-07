@@ -1,0 +1,75 @@
+<script setup lang="ts">
+// [CMD-43] [UI-97] The one completion list (ADR 198 decision 5): a listbox under a text box, teleported to <body>, its
+// items' ids `${id}-item-${i}` for the box's aria-activedescendant. Its owner places it, keeps the highlighted item,
+// and takes the keys; this draws it, and says when the pointer moves over an item or picks one.
+import { ref } from 'vue';
+import type { CompletionRow } from '../logic/quick-entry';
+
+defineProps<{
+  /** The list's id; each item's is `${id}-item-${i}`. */
+  id: string;
+  label: string;
+  items: readonly CompletionRow[];
+  /** The highlighted item, or -1 for none. */
+  active: number;
+  position: { left: number; top: number; maxHeight: number };
+}>();
+const emit = defineEmits<{ hover: [index: number]; choose: [item: CompletionRow] }>();
+
+const el = ref<HTMLElement | null>(null);
+defineExpose({ el });
+</script>
+
+<template>
+  <Teleport to="body">
+    <div
+      :id="id"
+      ref="el"
+      class="qe-list popover"
+      role="listbox"
+      :aria-label="label"
+      :style="{ left: `${position.left}px`, top: `${position.top}px`, maxHeight: `${position.maxHeight}px` }"
+      @mousedown.prevent
+    >
+      <template v-for="(item, i) in items" :key="item.id">
+        <div v-if="item.group" class="qe-group section-label" role="presentation">{{ item.group }}</div>
+        <div
+          :id="`${id}-item-${i}`"
+          class="qe-item list-item"
+          :class="{ on: i === active }"
+          role="option"
+          :aria-selected="i === active"
+          @mousemove="emit('hover', i)"
+          @click="emit('choose', item)"
+        >
+          {{ item.label }}<span v-if="item.hint" class="list-hint">{{ item.hint }}</span>
+        </div>
+      </template>
+    </div>
+  </Teleport>
+</template>
+
+<style>
+/* [CMD-43] The completion list. Not scoped: it is teleported to <body>. */
+.qe-list.popover { /* both classes: it outranks `.popover`'s layer by its selector, not by load order */
+  position: fixed;
+  z-index: var(--layer-dialog-popover); /* [UI-25] over the quick-add sheet, its field's own (review F1 of 6f2a6ff) */
+  pointer-events: auto; /* a modal dialog sets none on the body, where the list is */
+  min-width: var(--completion-min-width);
+  max-width: var(--completion-max-width);
+  overflow-y: auto;
+  font-size: var(--text-ui);
+}
+
+.qe-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 10px;
+  cursor: default;
+}
+
+.qe-group {
+  padding: 8px 10px 4px;
+}
+</style>

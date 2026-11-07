@@ -37,29 +37,30 @@ const onText = session(draft, 'text');
 const leaving = session(draft);
 const setTheme = (theme: string) => document.documentElement.setAttribute('data-theme', theme);
 const chipOptions = [{ key: 'priority', name: 'Priority', byDefault: true }, { key: 'estimate', name: 'Estimate', byDefault: false }, { key: 'energy', name: 'Energy', byDefault: false }];
+const tags = ['calls', 'home', 'work'];
 </script>
 
 <template>
   <Story title="ViewEditor" group="editor">
     <Variant title="builder with rules and preview">
       <ThemePair width="1400px" height="1000px">
-        <ViewEditor mode="edit" :session="editing" :ctx="compile" :compile="compile" :preview="{ count: 14, rows }" :check="ok" :chip-options="chipOptions" />
+        <ViewEditor mode="edit" :session="editing" :ctx="compile" :compile="compile" :preview="{ count: 14, rows }" :check="ok" :chip-options="chipOptions" :tags="tags" />
       </ThemePair>
     </Variant>
     <Variant title="blocking rule warning">
       <ThemePair width="1400px" height="1000px">
-        <ViewEditor mode="new" :session="creating" :ctx="compile" :compile="compile" :preview="{ count: 4, rows }" :check="bad" :chip-options="chipOptions" />
+        <ViewEditor mode="new" :session="creating" :ctx="compile" :compile="compile" :preview="{ count: 4, rows }" :check="bad" :chip-options="chipOptions" :tags="tags" />
       </ThemePair>
     </Variant>
     <Variant title="Text tab">
       <ThemePair width="1400px" height="1000px">
-        <ViewEditor mode="edit" :session="onText" :ctx="compile" :compile="compile" :preview="{ count: 14, rows }" :check="ok" :chip-options="chipOptions" />
+        <ViewEditor mode="edit" :session="onText" :ctx="compile" :compile="compile" :preview="{ count: 14, rows }" :check="ok" :chip-options="chipOptions" :tags="tags" />
       </ThemePair>
     </Variant>
     <!-- [UI-67] The question is a modal over the editor (ADR 105), so one theme, as ConfirmDialog's story draws both. -->
     <Variant title="a sidebar view clicked with unsaved changes" :setup-app="() => setTheme('light')">
       <div style="width: min(1400px, 100%); height: 1000px">
-        <ViewEditor mode="edit" :session="leaving" :ctx="compile" :compile="compile" :preview="{ count: 14, rows }" :check="ok" :chip-options="chipOptions" :leaving="draft.name" />
+        <ViewEditor mode="edit" :session="leaving" :ctx="compile" :compile="compile" :preview="{ count: 14, rows }" :check="ok" :chip-options="chipOptions" :tags="tags" :leaving="draft.name" />
       </div>
     </Variant>
   </Story>

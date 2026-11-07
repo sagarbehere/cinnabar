@@ -659,3 +659,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** the owner settled the gesture (hold to lift, move to drag, a lift without a move opens the menu) and keeping the menu's moves. Left open: what a press that moves before the row lifts does, how a lifted press stays the page's, and what a lifted row does in the selection mode.
 - **Picked:** what came first wins: before the lift, a move across is the swipe and a move down or up the scroll, as today; once lifted, the press's `touchmove` is prevented so iOS doesn't scroll it away (`touch-action` changed mid-press doesn't hold on iOS). In the selection mode a lifted row drags what the mouse would (the selection when the row is in it, else the row), and a lift without a move toggles the row, with no menu. Each keeps an existing meaning in place and adds the drag only where nothing was.
 
+
+## D104. ADR 198 decision 3: a value box's suggestions and a new tag
+
+- **Question:** the owner accepted suggestions in the view editor's value boxes, with "Enter takes the first" as proposed, then asked that new tags can still be entered there. Taking the first on Enter would turn a new tag `wor` into an existing `work`.
+- **Picked:** nothing is highlighted until ↓, ↑ or the pointer moves into the list; Enter and Tab take only a highlighted item and otherwise act as without a list; no "Create" item. The task entry's list ([CMD-43]) keeps taking the first: there the typed `#word` is read as a tag either way.
+- **Why:** the owner's requirement wins over the convenience of Enter-takes-first; one more key (↓) to take a suggestion is cheap, a silently replaced tag is not.

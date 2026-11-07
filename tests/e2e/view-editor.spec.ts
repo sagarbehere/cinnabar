@@ -69,7 +69,7 @@ test.describe('view editor', () => {
     await text.fill('do > today & open & #work');
     await editor.getByRole('tab', { name: 'Builder' }).click();
     await expect(asText).toContainText('#work');
-    await expect(editor.getByRole('textbox', { name: 'Value', exact: true }).last()).toHaveValue('work');
+    await expect(editor.getByRole('combobox', { name: 'Value', exact: true }).last()).toHaveValue('work');
 
     // A bad value blocks saving and points at its row.
     await editor.getByRole('tab', { name: 'Text' }).click();
@@ -146,13 +146,69 @@ test.describe('view editor', () => {
     await expect(ruleCheck(rules)).toContainText('don’t make the task match');
     await expect(editor.getByRole('button', { name: 'Save view' })).toBeDisabled();
     await rules.getByRole('combobox', { name: 'Rule action' }).selectOption('add');
-    await rules.getByRole('textbox', { name: 'Rule value' }).fill('deep');
+    await rules.getByRole('combobox', { name: 'Rule value' }).fill('deep');
     await expect(ruleCheck(rules)).toContainText('will match');
 
     await page.keyboard.press(`${mod}+Enter`);
     await expect(editor).toBeHidden();
     await expect(screenTitle(page)).toHaveText('Deep work');
     await expect(sidebar(page).getByText('Deep work')).toBeVisible();
+  });
+
+  test('[UI-97] a value box for tags or options offers matches as you type; Enter keeps a new tag as typed', async ({ app: page }) => {
+    await page.getByRole('button', { name: /^Upcoming/ }).click();
+    await editViewByMenu(page);
+    const editor = viewEditor(page);
+    const values = editor.getByRole('combobox', { name: 'Value', exact: true });
+    const suggestions = page.getByRole('listbox', { name: 'Value', exact: true });
+
+    await editor.getByRole('button', { name: '+ Add condition' }).last().click();
+    await editor.getByRole('combobox', { name: 'Field', exact: true }).last().selectOption('tags');
+    await editor.getByRole('combobox', { name: 'Operator' }).last().selectOption('has_any');
+    const tags = values.last();
+    await tags.fill('');
+    await tags.pressSequentially('ho');
+    await expect(suggestions.getByRole('option')).toHaveText(['#home']);
+    await expect(suggestions.getByRole('option', { selected: true })).toHaveCount(0); // nothing highlighted
+    await page.keyboard.press('Escape'); // closes the list, not the editor
+    await expect(suggestions).toBeHidden();
+    await expect(editor).toBeVisible();
+    await tags.pressSequentially('m');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(tags).toHaveValue('home');
+    await tags.pressSequentially(', s');
+    await expect(suggestions.getByRole('option')).toHaveText(['#spike', '#sync', '#calls', '#vps']); // starting with s first, then holding it
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(tags).toHaveValue('home, sync');
+    await tags.pressSequentially(', brandnew'); // a new tag: nothing to offer, kept as typed
+    await expect(suggestions).toBeHidden();
+    await page.keyboard.press('Enter');
+    await expect(tags).toHaveValue('home, sync, brandnew');
+    await expect(editor.getByRole('region', { name: 'As text' })).toContainText('brandnew');
+
+    // A select's options.
+    await editor.getByRole('button', { name: '+ Add condition' }).last().click();
+    await editor.getByRole('combobox', { name: 'Field', exact: true }).last().selectOption('priority');
+    await editor.getByRole('combobox', { name: 'Operator' }).last().selectOption('in');
+    await values.last().fill('');
+    await values.last().pressSequentially('p');
+    await expect(suggestions.getByRole('option')).toHaveText(['P1', 'P2', 'P3', 'P4']);
+    await suggestions.getByRole('option', { name: 'P2' }).click();
+    await expect(values.last()).toHaveValue('P2');
+
+    // A rule's value box offers tags too.
+    const rules = editor.getByRole('region', { name: 'Drop rules' });
+    await rules.getByRole('button', { name: '+ Add rule' }).click();
+    await rules.getByRole('combobox', { name: 'Rule field' }).last().selectOption('tags');
+    await rules.getByRole('combobox', { name: 'Rule action' }).last().selectOption('add');
+    await rules.getByRole('combobox', { name: 'Rule value' }).last().pressSequentially('cal');
+    await expect(page.getByRole('listbox', { name: 'Rule value' }).getByRole('option')).toHaveText(['#calls']);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(rules.getByRole('combobox', { name: 'Rule value' }).last()).toHaveValue('calls');
   });
 
   test('[DROP-08] a pinned task’s view: the inferred rule names the parent by title and fits its box', async ({ app: page }) => {

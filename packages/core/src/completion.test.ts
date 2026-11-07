@@ -1,6 +1,6 @@
 import { addDays } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
-import { completionItems, type CompletionContext } from './completion';
+import { completionItems, type CompletionContext, valueBoxCompletion } from './completion';
 import { parseQuickEntry } from './quick-entry';
 import { rankTags } from './tags';
 import { fixtureDefs } from './testing';
@@ -60,5 +60,51 @@ describe('completionItems', () => {
         }
       }
     }
+  });
+});
+
+describe('valueBoxCompletion', () => {
+  const box = { schema: { properties }, tags };
+  const offer = (field: string, list: boolean, text: string, caret = text.length) => {
+    const c = valueBoxCompletion({ field, list }, text, caret, box);
+    return c && { start: c.start, end: c.end, items: c.items.map((i) => `${i.label}|${i.insert}`) };
+  };
+  const take = (field: string, list: boolean, text: string, pick = 0) => {
+    const c = valueBoxCompletion({ field, list }, text, text.length, box);
+    const item = c?.items[pick];
+    return c && item ? text.slice(0, c.start) + item.insert + text.slice(c.end) : null;
+  };
+
+  it('[UI-97] tags: existing ones the item matches, ranked as the tag picker ranks them, never Create', () => {
+    expect(offer('tags', true, 'wor')).toEqual({ start: 0, end: 3, items: ['#work|work', '#homework|homework'] });
+    expect(offer('tags', true, '#ho')?.items).toEqual(['#home|home', '#homework|homework']); // a leading # ignored
+    expect(offer('tags', true, 'newtag')).toBeNull(); // a new tag: nothing offered, the typed text stands
+    expect(offer('tags', true, 'a&b')).toBeNull(); // can't be a tag
+    expect(offer('tags', false, 'cal')?.items).toEqual(['#calls|calls']); // "contains": one value
+  });
+
+  it('[UI-97] a list: the item after the last comma before the cursor, at its end; items already in the box not offered', () => {
+    expect(offer('tags', true, 'work, ho')).toEqual({ start: 6, end: 8, items: ['#home|home', '#homework|homework'] });
+    expect(offer('tags', true, 'home, ho')?.items).toEqual(['#homework|homework']);
+    expect(take('tags', true, 'calls, wo')).toBe('calls, work');
+    expect(offer('tags', true, 'wo, calls', 2)).toEqual({ start: 0, end: 2, items: ['#work|work', '#homework|homework'] }); // the cursor at an item's end
+    expect(offer('tags', true, 'work, calls', 2)).toBeNull(); // the cursor inside an item
+    expect(offer('tags', true, 'work, ')).toBeNull(); // an empty item
+    expect(offer('tags', true, '"a, b", ho')?.start).toBe(8); // a comma inside quotes doesn't start an item
+    expect(offer('tags', true, '"ho')).toBeNull(); // an item that starts with a quote
+  });
+
+  it('[UI-97] options: those whose label holds the text, in their order, written as the box writes them', () => {
+    expect(offer('priority', true, 'p')?.items).toEqual(['P1|P1', 'P2|P2', 'P3|P3', 'P4|P4']);
+    expect(offer('energy', false, 'HI')?.items).toEqual(['high|high']); // any case
+    expect(take('priority', true, 'P1, p', 1)).toBe('P1, P3'); // P1 is in the box already
+    expect(offer('priority', true, 'x')).toBeNull();
+  });
+
+  it('[UI-97] other fields offer nothing', () => {
+    expect(offer('estimate', false, '1h')).toBeNull();
+    expect(offer('title', false, 'wor')).toBeNull();
+    expect(offer('do_date', false, 'tod')).toBeNull();
+    expect(offer('no_such_field', false, 'wor')).toBeNull();
   });
 });

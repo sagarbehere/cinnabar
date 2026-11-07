@@ -73,7 +73,7 @@ export function readConditionValue(ctx: SchemaContext, fieldName: string, op: Op
   let value: Value;
   try {
     const raw: RawValue = LIST_OPS.includes(op)
-      ? { kind: 'list', items: peggyParse(text, { startRule: 'BoxItems' }).map((item) => (item.kind === 'string' ? item : typed(item.v))) }
+      ? { kind: 'list', items: peggyParse(text, { startRule: 'BoxItems' }).map((item): RawValue => (item.kind === 'string' ? { kind: 'string', v: item.v } : typed(item.v))) }
       : typed(text);
     value = resolveValue(raw, field, op, NO_LOC);
   } catch (e) {
@@ -81,6 +81,23 @@ export function readConditionValue(ctx: SchemaContext, fieldName: string, op: Op
     throw e;
   }
   return checkedCondition(ctx, { field: field.name, op, value });
+}
+
+/**
+ * [UI-97] Where the item being typed in a value box's list starts: the last of the items before the caret, read with the
+ * box's own grammar. Null when the text before the caret isn't a list's items (an unfinished quote, a comma with nothing
+ * after it) or its last item is quoted.
+ */
+export function boxItemAt(text: string, caret: number): number | null {
+  let items;
+  try {
+    items = peggyParse(text.slice(0, caret), { startRule: 'BoxItems' });
+  } catch (e) {
+    if (e instanceof PeggySyntaxError) return null; // not a list's items up to the caret: no item being typed
+    throw e;
+  }
+  const last = items.at(-1);
+  return last?.kind === 'word' ? last.from : null;
 }
 
 function checkedCondition(ctx: SchemaContext, condition: Condition): ConditionValueResult {

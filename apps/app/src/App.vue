@@ -227,6 +227,7 @@ const { startDrag, cancelDrag } = useListDrag(() => store.value, () => list.valu
       :preview="store.state.editor.preview"
       :check="store.state.editor.check"
       :chip-options="store.chipOptions.value"
+      :tags="store.tagNames.value"
       :error="store.state.editor.error"
       :leaving="store.state.editor.leaving ? store.state.editor.session.openedName : null"
       @stay="store.editorLeave.stay()"

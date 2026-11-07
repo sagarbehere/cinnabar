@@ -173,7 +173,7 @@ export async function createAppStore(o: AppOptions) {
   });
   // [UI-20] [UI-21] [UI-67] (`state/editor.ts`)
   const { leaveEditor, openFromSidebar, onViewContext, editorLeave, openViewEditor, saveView, chipOptions, editorSession, ui: editorUi } = createEditor({
-    state, core, schema, enqueue, runThenNow, closeScreen, showScreen, toList, openView, showProblem, onRefresh,
+    state, core, schema, enqueue, runThenNow, closeScreen, showScreen, toList, openView, showProblem, onRefresh, loadTags,
   });
   const { showViews, phoneTop, goBack, menuShown } = createPhoneStack({ state, toList, arrangement: o.arrangement, pointer: o.pointer, paneShown, back: { host: o.history, post, closeScreen, afterClose, leaveEditor, taskShown: () => pane.value?.kind === 'detail' } }); // [UI-83] [UI-87] ADR 172
   // [UI-59] [UI-66] ADR 030 (`state/quick-filter.ts`)
@@ -266,7 +266,7 @@ export async function createAppStore(o: AppOptions) {
     erase: { actions: erase.actions, question: erase.question }, pageHidden: typing.pageHidden, pageShown: typing.pageShown, // [UI-93]; [UI-90] ADR 175, from `page-life`
     phoneTop, // [UI-83] ADR 172
     sync: { actions: sync.actions, phrase: sync.phrase, accountId: sync.accountId, shown: sync.shown, deviceCode: sync.deviceCode }, // [UI-23] [UI-76] [UI-77] [UI-80]
-    chipOptions, shortcutGroups, titleOf, keyOf, dangerOf, lingerMs, doubleClickMs: o.timings?.doubleClickMs, dragView,
+    chipOptions, tagNames, shortcutGroups, titleOf, keyOf, dangerOf, lingerMs, doubleClickMs: o.timings?.doubleClickMs, dragView,
     ...dragControls(drag),
   };
 }

@@ -82,7 +82,7 @@ export { quotedTitle } from './title-text';
 export { isLiveTask } from './query';
 export { allProperties, type DecodedTask, FLAGGED_KEY_TEXT, findProperty, findPropertyByKey, loadSchema, paletteTasks, type PropertyDef, queryTasks, type Schema } from './query';
 export { NO_TITLE_TEXT, parseQuickEntry, type QuickEntry, type QuickField, quickFields, type QuickSpan, type QuickValues } from './quick-entry';
-export { type CompletionItem, completionItems } from './completion';
+export { type CompletionItem, completionItems, type ValueBox, valueBoxCompletion } from './completion';
 export { previewRowEdit, type RowEdit } from './row-edit';
 export { followParentText, holdsOwn, inheritedFrom, inheritedLists, ownValues, parentFlags, type OwnValues } from './own-values';
 export { selectionSummary, type SelectionSummary } from './selection-summary';
