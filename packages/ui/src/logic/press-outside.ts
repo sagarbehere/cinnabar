@@ -1,4 +1,5 @@
-// [CMD-27] [CMD-44] "Clicking elsewhere" ends an edit in the list: the entry row, the row editor. It is heard as a press,
+// [CMD-27] [CMD-44] "Clicking elsewhere" ends an edit in the list: the entry row, the row editor; and closes a view editor's
+// value box's completion list ([UI-97], R-371). It is heard as a press,
 // not a blur: iOS moves no focus at a tap on empty space, so a field there is never blurred. A touch press is a tap only
 // once it lifts: one that scrolls ends in `pointercancel` (R-205), and scrolling the list keeps the edit.
 import { onBeforeUnmount, watch } from 'vue';

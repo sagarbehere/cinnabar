@@ -96,4 +96,6 @@ test('@phone [UI-97] a value box’s list of matches closes at a tap outside it 
   await expect(box).toBeFocused();
   await expect(matches).toBeHidden();
   await expect(box).toHaveValue('ho'); // what was typed stays
+  await box.tap(); // back in the box: the list again (review F1 of c18a507)
+  await expect(matches.getByRole('option')).toHaveText(['#home']);
 });

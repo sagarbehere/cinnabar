@@ -48,8 +48,11 @@ const { active, list, position, move, highlighted, take: choose } = useCompletio
   taken: () => (dismissed.value = true), // the list closes until the text changes again
   syncCaret,
 });
-/** R-371: a press outside the list and its box closes the list; iOS moves no focus at a tap on empty space, so no blur does. */
-usePressOutside(() => completion.value !== null, (el) => el === input.value, () => (dismissed.value = true));
+/**
+ * R-371: a press outside the list and its box closes the list, as a blur does (iOS moves no focus at a tap on empty
+ * space, so no blur comes): the caret is read again at a click, a tap or a key in the box, which opens it again.
+ */
+usePressOutside(() => completion.value !== null, (el) => el === input.value, () => (caret.value = -1));
 
 const take = () => {
   const item = highlighted();
