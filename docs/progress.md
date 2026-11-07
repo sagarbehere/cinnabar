@@ -20,7 +20,7 @@ _Last updated: 2026-11-07, the eighty-fourth session._
 
 ## Next
 
-1. **Before building, ADR 200's storage** (the owner, 2026-11-07): add a "Storage" section (exact new columns and types, groups, indexes with reasons, `tasks_v`'s new columns and comparisons as SQL, Evolu's schema and the snapshot); measure query plans and timings at 10,000 tasks on Evolu's file (the minute's re-query, the planner, Today); a fresh reviewer checks it against `packages/storage` and Evolu; columns are append-only, so get them right first.
+1. ~~ADR 200's storage~~ done: section E accepted 2026-11-07 (529bb0a, b9f4c65; review `docs/reviews/2026-11-07-adr-200-storage-review.md`). B-122 (Evolu's own id index) noted.
 2. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first): unit 0, the notification spike (decision 49), beside unit 1, times' foundation (columns, the group writer `dateGroup` and its brand, the local day, gaps, the instant's narrow repair, the deploy rule). Spec IDs move into `docs/spec/*` with the unit that builds them. Kept off the owner's devices until the week ends (ADR 199 decision 3).
 3. **The next scoped review** after 6 product commits since 346ca73 (3 so far) (`npm run test:report` says when).
 4. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102, the bulk-write question, posted 2026-11-04) and measure what the maintainer asks. #774 is closed.
