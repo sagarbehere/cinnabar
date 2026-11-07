@@ -9,6 +9,7 @@
 // `written()` over the stored rows plan from what the step wrote: siblings while a block moves
 // (`siblingsOf`, ADR 081), and a task's options (`liveOptions`, `clearPropValue` in `task-options.ts`),
 // so a second plan for them that differs from the first is a write the check sees.
+import { DATE_FIELDS, DATE_GROUPS } from '@cinnabar/filter';
 import { isSigned } from './tables';
 import type { MutationOp, Row, SqlValue, TableName } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
@@ -28,9 +29,14 @@ export interface RowChange {
 
 /**
  * Columns that move together (`docs/architecture.md` §4 rule 6): a task's lifecycle, its completion,
- * its place. A write that changes one writes the group as given; undo compares the group (ADR 084).
+ * its place, each date group, a series' rule and count, a copy's identity. A write that changes one writes the group as given; undo compares the group (ADR 084).
  */
-export const COLUMN_GROUPS: readonly (readonly string[])[] = [['isDeleted', 'deleted_at', 'purged_at', CREATION_UNDONE], ['status', 'completed_at'], ['parent_id', 'order_key']];
+export const COLUMN_GROUPS: readonly (readonly string[])[] = [
+  ['isDeleted', 'deleted_at', 'purged_at', CREATION_UNDONE], ['status', 'completed_at'], ['parent_id', 'order_key'],
+  // [DATA-45] ADR 200 decision 52: each date group, a series' rule and count, and a done copy's identity
+  ...DATE_FIELDS.map((f) => [f, ...Object.values(DATE_GROUPS[f])]),
+  ['recurrence', 'repeat_done'], ['repeat_of', 'repeat_date', 'copy_of'],
+];
 
 /** Bookkeeping: who wrote last. Written only along with a change ([DATA-09]), never compared. */
 export const BOOKKEEPING = 'updated_by';

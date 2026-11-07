@@ -95,7 +95,7 @@ describe('task fields', () => {
 
   it('[DATA-10] do_time is optional and HH:MM', async () => {
     const t = await testCore();
-    const id = await t.task({ title: 'x', do_time: '17:30' });
+    const id = await t.task({ title: 'x', do_date: FIXTURE_TODAY, do_time: '17:30' });
     expect((await row(t, id)).do_time).toBe('17:30');
     expect((await row(t, await t.task({ title: 'y' }))).do_time).toBeNull();
     await expect(t.task({ title: 'z', do_time: '5pm' })).rejects.toThrow(/HH:MM/);

@@ -176,7 +176,7 @@ describe('tasks_v', () => {
     expect((await storedRows(t, 'task')).find((r) => r.id === id('soon'))).toMatchObject({ do_date: 'soon', do_time: '9:00' });
   });
 
-  it('[DATA-43] the projection keeps exactly the dates and times the write checks take (isIsoDate, HH:MM), near misses included (review F4)', async () => {
+  it('[DATA-43] [DATA-45] the projection keeps exactly the dates and times the write checks take (isIsoDate, HH:MM), near misses included (review F4); a time only with its date', async () => {
     const digits = (n: number) => fc.integer({ min: 0, max: 10 ** n - 1 }).map((v) => String(v).padStart(n, '0'));
     const date = fc.oneof(
       fc.tuple(digits(4), digits(2), digits(2)).map(([y, m, d]) => `${y}-${m}-${d}`), // any month and day, 0000–9999
@@ -188,7 +188,7 @@ describe('tasks_v', () => {
     await fc.assert(fc.asyncProperty(date, time, async (d, tm) => {
       await writtenElsewhere(t, [{ table: 'task', id: id('one'), values: { do_date: d, do_time: tm } }]);
       const row = (await byTitle()).one;
-      expect([row?.do_date, row?.do_time]).toEqual([isIsoDate(d) ? d : null, literalProblem('time', tm) === null ? tm : null]);
+      expect([row?.do_date, row?.do_time]).toEqual([isIsoDate(d) ? d : null, isIsoDate(d) && literalProblem('time', tm) === null ? tm : null]);
     }), { numRuns: 300 });
   }, PROPERTY_ON_STORAGE_MS);
 

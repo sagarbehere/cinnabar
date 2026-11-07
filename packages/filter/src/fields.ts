@@ -209,8 +209,32 @@ export const parentFromColumn = (name: string): string => `${name}__pfrom`;
 /** [FILT-03] The column of `tasks_v` with a select's option rank (R-59). */
 export const rankColumn = (name: string): string => `${name}__rank`;
 
+/**
+ * [DATA-45] Each built-in date's group (ADR 200 section E): its time of day, and for a fixed time its zone and instant. The
+ * group moves together; its follower (the do time, or a fixed time's instant) is carried down a branch with the date.
+ */
+export const DATE_GROUPS = {
+  do_date: { time: 'do_time' },
+  due_date: { time: 'due_time', zone: 'due_zone', at: 'due_at' },
+  deadline: { time: 'deadline_time', zone: 'deadline_zone', at: 'deadline_at' },
+} as const satisfies Record<DateField, { time: string; zone?: string; at?: string }>;
+export type DateGroupColumns = (typeof DATE_GROUPS)[DateField];
+/** [DATA-45] The column that follows a date down a branch: the floating do time, or a fixed time's instant. */
+export const followerOf = (f: DateField): string => {
+  const g: DateGroupColumns = DATE_GROUPS[f];
+  return 'at' in g ? g.at : g.time;
+};
+/** [DATA-45] `tasks_v`'s columns of the date groups that no filter names as a field: each effective, and the task's own. */
+const DATE_GROUP_COLUMNS: readonly string[] = [...Object.values(DATE_GROUPS).flatMap((g: DateGroupColumns): string[] => ('at' in g ? [g.time, g.zone, g.at] : [])), ...DATE_FIELDS.map(followerOf)];
+
+/** [DATA-45] A series' count and a done copy's columns (ADR 200 decision 50). */
+const REPEAT_COLUMNS = ['repeat_done', 'repeat_of', 'repeat_date', 'copy_of'];
+
 /** `tasks_v`'s columns that no filter names as a field ([DATA-14], [DATA-16]). */
-const OTHER_COLUMNS = ['id', 'order_key', 'recurrence', 'deleted_at', 'purged_at', 'creation_undone', 'root_id', 'ancestor_ids', 'is_leaf'];
+const OTHER_COLUMNS = [
+  'id', 'order_key', 'recurrence', 'deleted_at', 'purged_at', 'creation_undone', 'root_id', 'ancestor_ids', 'is_leaf',
+  ...new Set(DATE_GROUP_COLUMNS.flatMap((c) => [c, ownColumn(c)]).filter((c) => c !== 'do_time')), ...REPEAT_COLUMNS,
+];
 
 /**
  * Every built-in column of `tasks_v` (ADR 069): the fields, the others, the inheritable fields'

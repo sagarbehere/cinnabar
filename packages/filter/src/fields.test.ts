@@ -59,11 +59,11 @@ describe('the built-in field catalogue', () => {
     for (const name of [...TASKS_V_COLUMNS, ...ROW_FIELDS, ...KEYWORDS, ...BUILTIN_FIELDS.map((f) => f.alias), 'now']) {
       expect(keyProblem(name), name).not.toBeNull();
     }
-    for (const key of ['deleted_at', 'purged_at', 'open_descendant_count', 'now', 'a__b', 'estimate__rank', 'due_time', 'deadline_at', 'do_where', 'Estimate', '1st', 'two words']) {
+    for (const key of ['deleted_at', 'purged_at', 'open_descendant_count', 'now', 'a__b', 'estimate__rank', 'due_time', 'due_soon', 'deadline_at', 'do_where', 'Estimate', '1st', 'two words']) {
       expect(keyProblem(key), key).not.toBeNull();
     }
     for (const key of ['estimate', 'waiting_on', 'priority', 'energy', 'doing', 'dues', 'is_deleted', 'a_b']) expect(keyProblem(key), key).toBeNull();
-    expect(keyProblem('due_time')).toBe('Keys starting with “due_” are kept for the app’s own date columns.');
+    expect(keyProblem('due_soon')).toBe('Keys starting with “due_” are kept for the app’s own date columns.');
   });
 });
 

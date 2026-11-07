@@ -2,8 +2,8 @@
 // It's plain SQL (common table expressions), so every adapter can run it. Core owns it (ADR 059):
 // it decides values (inheritance, depth, cycles); the storage's own columns come from `columns`.
 
-import type { InheritableField, PropId, PropKey } from '@cinnabar/filter';
-import { fromColumn, INHERITABLE_FIELDS, isDateField, isFlagField, ownColumn, parentColumn, parentFromColumn, quoteIdent, quoteLiteral, rankColumn } from '@cinnabar/filter';
+import type { DateField, DateGroupColumns, InheritableField, PropId, PropKey } from '@cinnabar/filter';
+import { DATE_FIELDS, DATE_GROUPS, followerOf, fromColumn, INHERITABLE_FIELDS, isDateField, isFlagField, ownColumn, parentColumn, parentFromColumn, quoteIdent, quoteLiteral, rankColumn } from '@cinnabar/filter';
 import type { StorageColumns } from '@cinnabar/storage/adapter';
 import { notDeleted, taskIs } from './lifecycle';
 import { inheritedFieldsOf } from './inherited-fields';
@@ -39,7 +39,28 @@ export const storedPropValue = (propertyId: PropId, a: string) =>
  */
 const storedDate = (column: string, a: string) =>
   `(CASE WHEN ${a}.${column} GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND ${a}.${column} >= '0100' AND date(${a}.${column}) = ${a}.${column} THEN ${a}.${column} END)`;
-const storedTime = (a: string) => `(CASE WHEN ${a}.do_time GLOB '[0-2][0-9]:[0-5][0-9]' AND ${a}.do_time < '24' THEN ${a}.do_time END)`;
+const isTimeSql = (v: string) => `${v} GLOB '[0-2][0-9]:[0-5][0-9]' AND ${v} < '24'`;
+
+type DateGroup = DateGroupColumns;
+const hasDateGroup = (f: string): f is DateField => isDateField(f);
+
+/**
+ * [DATA-50] A fixed time's instant on row `a` (ADR 200 decision 54), as core's `isInstant` and `instantFits` read it: with its
+ * date and time, a zone, exactly `toISOString()`'s form (a round trip; `strftime` keeps `T24:00`, hence the hour) and fitting:
+ * from 14 hours before its date and time read as UTC to 12 after, in whole seconds.
+ */
+const storedInstantSql = (v: { date: string; time: string; zone: string; at: string }): string =>
+  `(CASE WHEN ${isTimeSql(v.time)} AND typeof(${v.zone}) = 'text' AND ${v.zone} <> ''
+     AND typeof(${v.at}) = 'text' AND strftime('%Y-%m-%dT%H:%M:%fZ', ${v.at}) = ${v.at} AND substr(${v.at}, 12, 2) < '24'
+     AND unixepoch(${v.at}) - unixepoch(${v.date} || ' ' || ${v.time}) BETWEEN -50400 AND 43200 THEN ${v.at} END)`;
+
+/** [DATA-45] A date's follower on row `a`, read only with its date: the do time, or a fixed time's instant. */
+function storedFollower(f: DateField, a: string): string {
+  const g: DateGroup = DATE_GROUPS[f];
+  const date = storedDate(f, a);
+  if (!('at' in g)) return `(CASE WHEN ${date} IS NOT NULL AND ${isTimeSql(`${a}.${g.time}`)} THEN ${a}.${g.time} END)`;
+  return `(CASE WHEN ${date} IS NOT NULL THEN ${storedInstantSql({ date: `${a}.${f}`, time: `${a}.${g.time}`, zone: `${a}.${g.zone}`, at: `${a}.${g.at}` })} END)`;
+}
 /** An inheritable built-in's own stored value on row `a`, as read ([DATA-43]). */
 const ownBuiltin = (f: string, a: string) => (isDateField(f) ? storedDate(f, a) : `${a}.${f}`);
 
@@ -66,6 +87,8 @@ const ownValue = (p: PropertyColumn, a: string) => (p.type === 'multi_select' ? 
 interface Carried {
   name: string;
   own: (a: string) => string;
+  /** [DATA-45] The index of the date this value follows down a branch: it comes from the same task as that date (ADR 200 decision 15). */
+  follows?: number;
 }
 
 /**
@@ -74,10 +97,13 @@ interface Carried {
  */
 function carriedFields(properties: readonly PropertyColumn[], inherited: readonly InheritableField[]): Carried[] {
   const fields = inheritedFieldsOf({ inherited, properties });
-  return [
+  const carried: Carried[] = [
     ...fields.builtin.map((f) => ({ name: f, own: (a: string) => ownBuiltin(f, a) })),
     ...fields.properties.map((p) => ({ name: p.key, own: (a: string) => ownValue(p, a) })),
   ];
+  // A date's group inherits whole: its follower is carried beside it, never coalesced on its own.
+  const followers = fields.builtin.flatMap((f) => (hasDateGroup(f) ? [{ name: followerOf(f), own: (a: string) => storedFollower(f, a), follows: carried.findIndex((c) => c.name === f) }] : []));
+  return [...carried, ...followers];
 }
 
 /** The values a walk carries: each field's effective value and source, and a flag's parent's (ADR 151). */
@@ -91,10 +117,9 @@ function treeCte(carried: readonly Carried[]): string {
   const { flags, names } = carriedColumns(carried);
   const rootVals = [...carried.flatMap((c) => [c.own('r'), `CASE WHEN ${c.own('r')} IS NOT NULL THEN r.id END`]), ...flags.flatMap(() => ['NULL', 'NULL'])];
   const childVals = [
-    ...carried.flatMap((c, i) => [
-      `coalesce(${c.own('c')}, p.${col(i)})`,
-      `CASE WHEN ${c.own('c')} IS NOT NULL THEN c.id ELSE p.${src(i)} END`,
-    ]),
+    ...carried.flatMap((c, i) => c.follows !== undefined
+      ? [`CASE WHEN ${carried[c.follows]!.own('c')} IS NOT NULL THEN ${c.own('c')} ELSE p.${col(i)} END`, 'NULL'] // its date's own, or the parent's with it
+      : [`coalesce(${c.own('c')}, p.${col(i)})`, `CASE WHEN ${c.own('c')} IS NOT NULL THEN c.id ELSE p.${src(i)} END`]),
     // [UI-44] What following the parent gives: the parent's carried value and its source.
     ...flags.flatMap((i) => [`p.${col(i)}`, `p.${src(i)}`]),
   ];
@@ -122,10 +147,9 @@ function treeUpCte(carried: readonly Carried[], targets: string): string {
   const { flags, names } = carriedColumns(carried);
   const startVals = [...carried.flatMap((c) => [c.own('t'), `CASE WHEN ${c.own('t')} IS NOT NULL THEN t.id END`]), ...flags.flatMap(() => ['NULL', 'NULL'])];
   const stepVals = [
-    ...carried.flatMap((c, i) => [
-      `coalesce(u.${col(i)}, ${c.own('a')})`,
-      `CASE WHEN u.${col(i)} IS NULL AND ${c.own('a')} IS NOT NULL THEN a.id ELSE u.${src(i)} END`,
-    ]),
+    ...carried.flatMap((c, i) => c.follows !== undefined
+      ? [`CASE WHEN u.${col(c.follows)} IS NOT NULL THEN u.${col(i)} ELSE ${c.own('a')} END`, 'NULL'] // from the row its date came from
+      : [`coalesce(u.${col(i)}, ${c.own('a')})`, `CASE WHEN u.${col(i)} IS NULL AND ${c.own('a')} IS NOT NULL THEN a.id ELSE u.${src(i)} END`]),
     // [UI-44] The parent's carried value: the same walk, from the parent up.
     ...flags.flatMap((i) => [
       `coalesce(u.${pcol(i)}, ${carried[i]!.own('a')})`,
@@ -170,6 +194,35 @@ function builtinColumns(carriedIndex: ReadonlyMap<string, number>): string[] {
   });
 }
 
+/**
+ * [DATA-45] Each date's group (ADR 200 decision 54): the follower, effective and own (`do_time`, `due_at`, `deadline_at`), the
+ * effective one from the task its date comes from, else the task's own (a task in a parent cycle has no walk row); a fixed
+ * group's time and zone, effective (read on that task, only when a query selects them) and own.
+ */
+function dateGroupColumns(carriedIndex: ReadonlyMap<string, number>): string[] {
+  return DATE_FIELDS.flatMap((f) => {
+    const g: DateGroup = DATE_GROUPS[f];
+    const follower = followerOf(f);
+    const own = storedFollower(f, 't');
+    const [i, j] = [carriedIndex.get(f), carriedIndex.get(follower)];
+    const effective = i === undefined || j === undefined ? own : `CASE WHEN tr.${col(i)} IS NOT NULL THEN tr.${col(j)} ELSE ${own} END`;
+    const cols = [`${effective} AS ${follower}`, `${own} AS ${ownColumn(follower)}`];
+    if (!('at' in g)) return cols;
+    const source = i === undefined ? 't.id' : `CASE WHEN ${storedDate(f, 't')} IS NOT NULL THEN t.id ELSE tr.${src(i)} END`;
+    const onSource = (c: string) => `(SELECT CASE WHEN ${storedFollower(f, 's')} IS NOT NULL THEN s.${c} END FROM task s WHERE s.id = ${source})`;
+    const ownOf = (c: string) => `CASE WHEN ${own} IS NOT NULL THEN t.${c} END`;
+    return [...cols, `${onSource(g.time)} AS ${g.time}`, `${ownOf(g.time)} AS ${ownColumn(g.time)}`, `${onSource(g.zone)} AS ${g.zone}`, `${ownOf(g.zone)} AS ${ownColumn(g.zone)}`];
+  });
+}
+
+/** [DATA-45] A series' count and a done copy's columns, as read (ADR 200 decision 50): what isn't readable reads as none, a count as 0. */
+const repeatColumns = (): string[] => [
+  `CASE WHEN typeof(t.repeat_done) = 'integer' AND t.repeat_done >= 0 THEN t.repeat_done ELSE 0 END AS repeat_done`,
+  `CASE WHEN typeof(t.repeat_of) = 'text' THEN t.repeat_of END AS repeat_of`,
+  `${storedDate('repeat_date', 't')} AS repeat_date`,
+  `CASE WHEN typeof(t.copy_of) = 'text' THEN t.copy_of END AS copy_of`,
+];
+
 /** [DATA-15] One typed column per property (effective, `__own`, `__from`), plus `__rank` for selects. */
 function propertyColumns(properties: readonly PropertyColumn[], carriedIndex: ReadonlyMap<string, number>): string[] {
   return properties.flatMap((p) => {
@@ -212,7 +265,8 @@ export function tasksViewCtes(properties: readonly PropertyColumn[], o: { inheri
   const wanted = 'SELECT id FROM wanted';
   return `${o.forIds ? `wanted(id) AS (SELECT value FROM json_each(?)),${treeUpCte(carried, wanted)}` : treeCte(carried)},
 tasks_v AS (
-  SELECT t.id, t.parent_id, t.order_key, t.title, t.notes, ${readStatus('t')} AS status, t.completed_at, ${storedTime('t')} AS do_time,
+  SELECT t.id, t.parent_id, t.order_key, t.title, t.notes, ${readStatus('t')} AS status, t.completed_at,
+         ${[...dateGroupColumns(carriedIndex), ...repeatColumns()].join(',\n         ')},
          t.recurrence, t.created_by, t.updated_by, t.deleted_at, t.purged_at, t.creation_undone,
          ${builtinColumns(carriedIndex).join(',\n         ')},
          t.created_at AS created_at, coalesce(t.${changed}, t.${created}) AS updated_at,

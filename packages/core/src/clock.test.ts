@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { clockOnDay, dayOf, dayStartIn, deviceClock, localIsoDate, localTimeOfDay, zonedClock, type Clock } from './clock';
+import { clockOnDay, dayOf, dayStartIn, deviceClock, instantFits, isInstant, isKnownZone, localIsoDate, localTimeOfDay, zonedClock, zonedInstant, type Clock } from './clock';
 import type { CoreOptions } from './context';
 
 describe('the clock (ADR 073)', () => {
@@ -97,5 +97,50 @@ describe('the device’s clock follows its zone (ADR 073 decision 10, Q90)', () 
 describe('a context’s clock (ADR 128)', () => {
   it('[DATA-03] a context is given its clock: there is no default to the host’s zone, which for the agent is the VPS’s', () => {
     expectTypeOf<Pick<CoreOptions, 'clock'>>().toEqualTypeOf<{ clock: Clock }>(); // required, so a caller that forgets it doesn't compile
+  });
+});
+
+describe('a time of day in a zone (ADR 200)', () => {
+  it('[DATA-49] names the instant of a date and time in the zone, whatever the host’s', () => {
+    expect(zonedInstant('2026-11-09', '17:00', 'UTC')).toBe('2026-11-09T17:00:00.000Z');
+    expect(zonedInstant('2026-11-09', '09:30', 'Asia/Kolkata')).toBe('2026-11-09T04:00:00.000Z');
+    expect(zonedInstant('2026-11-09', '23:30', 'America/Los_Angeles')).toBe('2026-11-10T07:30:00.000Z');
+  });
+
+  it('[DATA-49] a time in a spring-forward gap moves forward by the gap', () => {
+    expect(zonedInstant('2026-03-29', '02:30', 'Europe/Stockholm')).toBe('2026-03-29T01:30:00.000Z'); // shows 03:30
+    expect(localTimeOfDay(zonedInstant('2026-03-29', '02:30', 'Europe/Stockholm'), 'Europe/Stockholm')).toBe('03:30');
+    expect(zonedInstant('2026-03-08', '02:30', 'America/Los_Angeles')).toBe('2026-03-08T10:30:00.000Z'); // 03:30 PDT
+    expect(zonedInstant('2026-03-29', '03:00', 'Europe/Stockholm')).toBe('2026-03-29T01:00:00.000Z'); // just after: as it is
+    // Santiago skips midnight on 6 Sep 2026 (00:00 → 01:00): 00:30 is 01:30.
+    expect(localTimeOfDay(zonedInstant('2026-09-06', '00:30', 'America/Santiago'), 'America/Santiago')).toBe('01:30');
+  });
+
+  it('[DATA-49] a time that happens twice, at a fall-back, is the earlier', () => {
+    expect(zonedInstant('2026-10-25', '02:30', 'Europe/Stockholm')).toBe('2026-10-25T00:30:00.000Z'); // not 01:30Z
+    expect(zonedInstant('2026-11-01', '01:30', 'America/Los_Angeles')).toBe('2026-11-01T08:30:00.000Z'); // PDT, not PST
+    expect(zonedInstant('2026-10-25', '03:00', 'Europe/Stockholm')).toBe('2026-10-25T02:00:00.000Z'); // after: once
+  });
+
+  it('[DATA-50] an instant is read only in toISOString()’s form, exactly', () => {
+    expect(isInstant('2026-11-09T16:00:00.000Z')).toBe(true);
+    for (const v of ['2026-11-09T16:00:00Z', '2026-11-09 16:00:00.000Z', '2026-11-09T16:00:00.000+01:00', '2026-02-29T05:00:00.000Z',
+      '2026-11-09T24:00:00.000Z', '2026-11-09', '', 1_762_704_000_000, null, undefined]) expect(isInstant(v), String(v)).toBe(false);
+  });
+
+  it('[DATA-50] an instant fits its date and time from 14 hours before them, read as UTC, to 12 after', () => {
+    expect(instantFits(zonedInstant('2026-11-09', '17:00', 'Pacific/Kiritimati'), '2026-11-09', '17:00')).toBe(true); // +14
+    expect(instantFits(zonedInstant('2026-11-09', '17:00', 'Etc/GMT+12'), '2026-11-09', '17:00')).toBe(true); // −12
+    expect(instantFits('2026-11-09T03:00:00.000Z', '2026-11-09', '17:00')).toBe(true); // exactly −14 h
+    expect(instantFits('2026-11-09T02:59:59.000Z', '2026-11-09', '17:00')).toBe(false);
+    expect(instantFits('2026-11-10T05:00:00.999Z', '2026-11-09', '17:00')).toBe(true); // +12 h, the milliseconds dropped as SQL does
+    expect(instantFits('2026-11-10T05:00:01.000Z', '2026-11-09', '17:00')).toBe(false);
+    // An older build moved the date alone a day back: the instant no longer fits, so it reads as no time.
+    expect(instantFits(zonedInstant('2026-11-09', '17:00', 'Europe/Stockholm'), '2026-11-08', '17:00')).toBe(false);
+  });
+
+  it('[DATA-50] a zone is known only when the platform knows it', () => {
+    expect(isKnownZone('Europe/Stockholm')).toBe(true);
+    for (const z of ['Mars/Olympus', '', 'not a zone', 42, null]) expect(isKnownZone(z), String(z)).toBe(false);
   });
 });

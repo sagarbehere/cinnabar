@@ -36,6 +36,18 @@ export const SCHEMA: Readonly<Record<TableName, Readonly<Record<string, ColumnTy
     deleted_at: 'text', // [DATA-37] appended (ADR 033): when it went to the Trash
     purged_at: 'text', // [DATA-37] appended (ADR 033): when it was deleted forever
     creation_undone: 'boolean', // [EXP-05] appended (ADR 080 decision 7): a creation undone, which a merge import treats as missing
+    // [DATA-45] appended (ADR 200 section E): a fixed time's `HH:MM`, its zone, and its instant in `toISOString()`'s form
+    due_time: 'text',
+    due_zone: 'text',
+    due_at: 'text',
+    deadline_time: 'text',
+    deadline_zone: 'text',
+    deadline_at: 'text',
+    // [DATA-45] appended (ADR 200 section E): a series' count of occurrences done; a done copy's series, occurrence and subtask
+    repeat_done: 'integer',
+    repeat_of: 'text',
+    repeat_date: 'text',
+    copy_of: 'text',
   },
   task_prop: {
     task_id: 'text',

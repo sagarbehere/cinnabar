@@ -26,10 +26,15 @@ All synced tables live in the storage layer (`packages/storage`). `core` sees th
 | status | `open` \| `done` | |
 | completed_at | timestamp \| null | set when status leaves `open` |
 | do_date | `YYYY-MM-DD` \| null | "when I intend to do it". Floating local date |
-| do_time | `HH:MM` \| null | optional |
+| do_time | `HH:MM` \| null | optional; floating, like its date ([DATA-45]) |
 | due_date | date \| null | soft target |
 | deadline | date \| null | hard; shown in red |
-| recurrence | JSON \| null | RRULE + mode (see Recurrence). Phase 6 |
+| due_time, deadline_time | `HH:MM` \| null | a fixed time of day, with its zone and instant ([DATA-45]) |
+| due_zone, deadline_zone | text \| null | the IANA zone the time was set in ([DATA-45]) |
+| due_at, deadline_at | timestamp \| null | the time's instant, `toISOString()`'s form ([DATA-45], [DATA-50]) |
+| recurrence | JSON \| null | a series' rule: `{ "v": 1, "rule", "from", "anchor" }` (ADR 200 decision 19; see Recurrence). Phase 6 |
+| repeat_done | integer \| null | a series' occurrences completed or skipped (ADR 200 decision 19). Phase 6 |
+| repeat_of, repeat_date, copy_of | text \| null | on a done copy: its series' task id, the occurrence's anchor date, and for a subtask's copy the subtask's id (ADR 200 decision 25). Phase 6 |
 | created_at | timestamp | set at creation; its own column since [DATA-35] (ADR 028) |
 | updatedAt | timestamp | Evolu's own column, set by every change |
 | created_by, updated_by | text | device label ([DATA-09]), e.g. `Mac`, `iPhone`, `hermes` |
@@ -51,6 +56,9 @@ Custom property values live in the `task_prop` table and tags in the `task_tag` 
 - **[DATA-35]** `created_at` is an appended synced column on `task`, set when the task is created (ADR 028). `tasks_v.created_at` is that column (ADR 090: no tasks are older than it). (phase 3)
 - **[DATA-37]** `deleted_at` and `purged_at` are appended synced columns on `task` (ADR 033). Deleting a task sets `isDeleted` and `deleted_at`, one timestamp for the task and every subtask deleted with it ([TREE-13]); "Delete forever" sets `purged_at` ([TREE-17]). Undoing a task's creation sets all three at once, so the task is gone for good and never in the Trash ([CMD-15], ADR 080), and marks the row `creation_undone` (any table's row, written with its lifecycle columns; redo, and any write that brings the row back, clear it (ADR 089), and a merge import counts a marked row as missing, [EXP-05]). A task is live when not deleted, in the Trash when deleted and not purged, and gone for good when purged. Every change between these states writes all three columns together, so two devices changing it at once end in one state; a task whose columns disagree reads as gone for good when `purged_at` is set, whatever `isDeleted` says (ADR 082), and is then settled in that state, keeping its times and signed `repair`; a row in the Trash with no `deleted_at` is a mix too, given the time of the repair, before [TREE-18]'s repair copies a parent's time (ADR 090). A live task never has a parent in the Trash or gone for good: [TREE-18] repairs it. Nothing is ever erased from the history: Evolu has no per-row erasure. (phase 3)
 - **[DATA-10]** `do_time` is optional and, when set, is `HH:MM`.
+- **[DATA-45]** Times of day (ADR 200 decision 1, section E): `do_time` is floating like `do_date`; a due date or deadline may have a fixed time, stored as its `HH:MM` (`due_time`, `deadline_time`), the zone it was set in (`due_zone`, `deadline_zone`) and its instant (`due_at`, `deadline_at`), all appended columns. A time reads only with its date, so a time whose date is missing or unreadable reads as none ([DATA-43]). Each date group moves together (`do_date`, `do_time`; `due_date`, `due_time`, `due_zone`, `due_at`; `deadline` likewise), so a write that changes one column of a group writes the group as given and undo compares the group (§4 rule 6). (phase 6)
+- **[DATA-49]** A date and time of day name an instant in a zone; a time in a spring-forward gap moves forward by the gap, and one that happens twice at a fall-back is the earlier (ADR 200 decision 5), in one function of the clock. (phase 6)
+- **[DATA-50]** A stored instant reads only in `toISOString()`'s form, exactly, and only when it fits its date and time: from 14 hours before them, read as UTC, to 12 hours after (zone offsets run from −12 to +14 hours); one that doesn't fit (an older build wrote the date alone) reads as no time (ADR 200 decisions 6 and 54). A zone reads when the platform knows it. (phase 6)
 - **[DATA-43]** A stored `do_date`, `due_date` or `deadline` that isn't a real date in `YYYY-MM-DD` form, or a `do_time` that isn't `HH:MM` (only another device, another client or a newer version could store one; writes and imports refuse it), reads as not set wherever tasks are read, as [DATA-15] reads a property value that isn't JSON: the task shows no value of its own (an inherited one shows through), filters see it as empty, and the row is left as it is (OQ-25, the owner, 2026-10-18).
 - **[DATA-28]** `inbox` is a synced, inherited boolean column on `task` ([DATA-31]). It is a built-in filter field, written `inbox` and `!inbox` in text, and can be set by inversion ([INV-25]). (phase 3)
 - **[DATA-30]** `someday` is a synced, inherited boolean column on `task` ([DATA-31]), written `someday` and `!someday` in filters. It replaces the `#someday` tag (ADR 020). (phase 3)
@@ -174,7 +182,7 @@ Export is the backup story alongside the relay. Deleted tasks can be restored fr
 
 > ADR 200 (accepted 2026-11-07) replaces this section: a recurring task moves forward and the Logbook keeps a done copy. The IDs below are rewritten by the unit that builds them; until then ADR 200 is the source.
 
-`recurrence = { rrule: <RFC 5545 string>, mode: "fixed" | "after_completion", anchor: "do" | "due" | "deadline" }`, evaluated with `rrule` (rrule.js).
+`recurrence = { "v": 1, "rule": "FREQ=WEEKLY;WKST=MO;BYDAY=MO,WE", "from": "schedule" | "completion", "anchor": "do" | "due" | "deadline" }`, a whole value, with `repeat_done` beside it (ADR 200 decision 19); the engine is chosen by ADR 200's spike (decision 35).
 
 - **[DATA-17]** Completing a recurring task creates the next instance: a new task copying title, notes, tags, custom property values and the subtree template, with anchor dates shifted per the rule and mode. (phase 6)
 - **[DATA-18]** The completed instance stays in the Logbook unchanged. (phase 6)

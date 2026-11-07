@@ -51,6 +51,52 @@ export function dayStartIn(date: IsoDate, timeZone: string): string {
   return new Date(Math.max(first, second)).toISOString();
 }
 
+const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
+
+/**
+ * [DATA-49] The instant a date and time of day (`HH:MM`) name in a zone (ADR 200 decision 5). A time in a spring-forward
+ * gap moves forward by the gap; one that happens twice, at a fall-back, is the earlier (Temporal's `compatible`).
+ */
+export function zonedInstant(date: IsoDate, time: string, timeZone: string): string {
+  const local = Date.parse(`${date}T${time}:00.000Z`); // the wall-clock time wanted, read as UTC
+  const earlier = local - offset(local - DAY_MS, timeZone); // with the offset in force before any change that day
+  const later = local - offset(local + DAY_MS, timeZone); // and with the one after it
+  const shows = (ms: number) => wallClock(ms, timeZone) === local;
+  if (shows(earlier) && shows(later)) return new Date(Math.min(earlier, later)).toISOString();
+  if (shows(later)) return new Date(later).toISOString();
+  // Shown by the earlier offset alone, or by neither (a gap): the earlier offset, which lands after the jump.
+  return new Date(earlier).toISOString();
+}
+
+/** [DATA-50] Whether a stored value is an instant in `toISOString()`'s form, exactly (`2026-11-09T16:00:00.000Z`); a reader refuses any other. */
+export function isInstant(v: unknown): v is string {
+  if (typeof v !== 'string' || v.length !== 24) return false;
+  const ms = Date.parse(v);
+  return !Number.isNaN(ms) && new Date(ms).toISOString() === v;
+}
+
+/**
+ * [DATA-50] Whether an instant fits the date and time it was set with (ADR 200 decisions 6 and 54): from 14 hours before them,
+ * read as UTC, to 12 hours after, as zone offsets run from −12 to +14 hours. Whole seconds, as SQL's `unixepoch` compares.
+ */
+export function instantFits(at: string, date: IsoDate, time: string): boolean {
+  const seconds = Math.floor(Date.parse(at) / 1000) - Date.parse(`${date}T${time}:00.000Z`) / 1000;
+  return seconds >= -14 * (HOUR_MS / 1000) && seconds <= 12 * (HOUR_MS / 1000);
+}
+
+/** [DATA-50] Whether this device knows a time zone by its IANA name (a repair never computes an instant in one it doesn't). */
+export function isKnownZone(timeZone: unknown): timeZone is string {
+  if (typeof timeZone !== 'string' || timeZone === '') return false;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone });
+    return true;
+  } catch (e) {
+    if (e instanceof RangeError) return false; // the platform's word for a zone it doesn't know
+    throw e;
+  }
+}
+
 /** A clock in a time zone; `now` is the system's unless given. */
 export function zonedClock(timeZone: string, now: () => string = () => new Date().toISOString()): Clock {
   return { now, timeZone, today: () => localIsoDate(now(), timeZone), dayStart: (d) => dayStartIn(d, timeZone) };

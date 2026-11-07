@@ -18,7 +18,17 @@
     "created_at": "text",
     "deleted_at": "text",
     "purged_at": "text",
-    "creation_undone": "boolean"
+    "creation_undone": "boolean",
+    "due_time": "text",
+    "due_zone": "text",
+    "due_at": "text",
+    "deadline_time": "text",
+    "deadline_zone": "text",
+    "deadline_at": "text",
+    "repeat_done": "integer",
+    "repeat_of": "text",
+    "repeat_date": "text",
+    "copy_of": "text"
   },
   "task_prop": {
     "task_id": "text",
