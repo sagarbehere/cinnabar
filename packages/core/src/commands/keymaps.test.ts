@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as keymaps from './keymaps';
-import { COMPLETION_KEYS, SCOPED_KEYMAPS, ENTRY_ROW_KEYS, matchKey, QUESTION_KEYS, VIEW_EDITOR_KEYS, CALENDAR_KEYS, DRAG_KEYS, type Keymap } from './keymaps';
+import { COMPLETION_KEYS, SCOPED_KEYMAPS, ENTRY_ROW_KEYS, matchKey, QUESTION_KEYS, VALUE_BOX_KEYS, VIEW_EDITOR_KEYS, CALENDAR_KEYS, DRAG_KEYS, type Keymap } from './keymaps';
 import { keyModifiers, keyName } from './registry';
 
 describe('[CMD-07] the registry’s notation, read back', () => {
@@ -59,5 +59,15 @@ describe('[UI-60] every declared keymap is registered, so the sheet shows it (re
     const exported = Object.entries(keymaps).filter(([name]) => name.endsWith('_KEYS'));
     expect(exported.length).toBeGreaterThan(10);
     for (const [name, keymap] of exported) expect(Object.values(SCOPED_KEYMAPS), name).toContain(keymap);
+  });
+});
+
+describe('VALUE_BOX_KEYS', () => {
+  it('[UI-97] a value box’s list takes Enter and Tab without modifiers, so ⌘⏎ goes on to save the view ([CMD-51])', () => {
+    expect(matchKey(VALUE_BOX_KEYS, 'Enter')).toBe('take');
+    expect(matchKey(VALUE_BOX_KEYS, 'Tab')).toBe('takeTab');
+    expect(matchKey(VALUE_BOX_KEYS, 'Mod+Enter')).toBeUndefined();
+    expect(matchKey(VIEW_EDITOR_KEYS, 'Mod+Enter')).toBe('save');
+    expect(matchKey(VALUE_BOX_KEYS, 'Shift+Tab')).toBeUndefined(); // back a field, as without a list
   });
 });

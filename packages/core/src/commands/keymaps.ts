@@ -166,8 +166,8 @@ export const SYNC_SETTINGS_KEYS = {
 export const VALUE_BOX_KEYS = {
   next: { title: 'In a value box’s list of tags or options: next · previous', keys: ['ArrowDown'] },
   previous: { title: 'In a value box’s list of tags or options: next · previous', keys: ['ArrowUp'] },
-  take: { title: 'In a value box’s list: take the highlighted one (with none, Enter keeps what you typed)', keys: [ENTER] },
-  takeTab: { title: 'In a value box’s list: take the highlighted one (with none, Enter keeps what you typed)', keys: ['Tab'] },
+  take: { title: 'In a value box’s list: take the highlighted one (with none, Enter keeps what you typed, Tab moves on)', keys: [ENTER] },
+  takeTab: { title: 'In a value box’s list: take the highlighted one (with none, Enter keeps what you typed, Tab moves on)', keys: ['Tab'] },
   close: { title: 'In a value box’s list: close it', keys: [ESCAPE] },
 } as const satisfies Keymap;
 
