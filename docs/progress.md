@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-07, the eighty-third session._
+_Last updated: 2026-11-07, the eighty-fourth session._
 
 ## Where we are
 
@@ -15,11 +15,11 @@ _Last updated: 2026-11-07, the eighty-third session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D104); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the eighty-third session** (`git log`): docs matched to the app (cf06b37); Help names properties by key (fa54d11); ADR 198, value boxes suggest tags and options ([UI-97]; B-120 for the rest). The website: repo `cinnabar-website`. Last full run: 6b7c787.
+**Done in the eighty-fourth session** (`git log`): the scoped review of 2026-11-07 and its R-367–R-372, all done (e86daae–c9e2d7c); B-121 recorded (a question for the owner). The owner deployed the web app at c9e2d7c (fa54d11, ADR 198 and these fixes). Last full run: see the end of this session.
 
 ## Next
 
-1. **The scoped review is due** (6 product commits since 2026-11-04's): `npm run perf:sweep` alone, then `docs/reviews/prompt.md`'s "Scoped review".
+1. **The next scoped review** after 6 more product commits since c9e2d7c (`npm run test:report` says when).
 2. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102, the bulk-write question, posted 2026-11-04) and measure what the maintainer asks. #774 is closed.
 3. **Phase 6, when the owner says go** (ADR 196; spec `docs/spec/agent-api.md`, [SYNC-09], [SYNC-13], [DATA-42]). In order:
    - **Spec first,** per ADR 196: [AGENT-01] (clients reach the machine's service over localhost HTTP), [AGENT-06] (each installation's label, `agent:<name>`), [SYNC-13] (any installation's files), a new [AGENT-NN] (one replica per machine, a service: launchd / systemd), [DATA-09]'s reserved `agent:` prefix; `AGENT_DEVICE` goes from `app-info.ts`.
@@ -34,8 +34,8 @@ _Last updated: 2026-11-07, the eighty-third session._
 
 - **The week** (Phase 5's exit, started 2026-11-04): on the iPhone, erase the example tasks and *Join* the real account; daily use on the Mac, the browser and the iPhone, without data loss; the README's idle check (two devices idle 10 minutes, then an edit on each). Then record the exit (`npm run phase:exit`, `docs/status.json`).
 - **The go for Phase 6** (above).
-- **Deploy** the web app for fa54d11 and ADR 198 (`docs/runbooks.md`).
-- **Everything else by hand is done** (2026-11-04): ADR 187, 188, 192–194; B-105, B-108, B-110–B-114, B-116, B-118; the storage-pressure check (all three), *Export* on the real account, the data after a force-quit; the iPad's W1, W3, finger sizes, auto-protect; D96 kept as built. B-119 left by the owner.
+- **B-121:** a multi-select option whose label holds a comma can't be typed in the panes or survive *Convert values*: quote it as the view editor's box does, or refuse a comma in a label?
+- **Everything else by hand is done** (2026-11-04; the list: `git log` of 2cf6fe3, 0754a4f). B-119 left by the owner.
 
 ## Also due
 

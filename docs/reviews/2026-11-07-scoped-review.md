@@ -47,7 +47,7 @@ The backlog was read first. B-120 (the Text tab and the quick filter) and B-28 a
   - `packages/filter/src/parse.ts` exports them with their places (for example `boxItems(text): { v, kind, from, to }[] | null`, from `BoxItems` with `location()`). `boxItemAt` becomes the last of them before the caret, and "the cursor inside an item" is the caret inside one's `[from, to)`.
   - `valueBoxCompletion` decides "already in the box" by the value each item reads as, not by its text: for tags, `normalizeTag(v)`; for options, the option id the box resolves it to, as `readConditionValue` resolves it, so `id:"a"` and `Low` name the same option. `completion.ts` then has no `split(',')`.
 - **Guard:** unit tests of the two cases above (a quoted option with a comma, and a `#tag` already in the box), each failing on 346ca73. A signature isn't worth adding for one file.
-- **Status:** open
+- **Status:** done, 2026-11-07 (e86daae, 54c1681): `readBoxItems` in filter reads a list box (replacing `boxItemAt`); "already in the box" compares values; the typed item is read up to the cursor (review F1 of e86daae); B-121 for [PROP-20]'s own comma split
 
 #### R-368 ValueBox copies EntryField's completion-list machinery: the open list following what is shown, placing it, revealing the highlighted item on the key path, and putting the caret back after a take; only the markup moved into CompletionList
 - **Severity:** debt (priority 1 and 3; CLAUDE.md rule 1, "extend its owner, never copy it"). Two copies already, and B-120 (the Text tab, the quick filter) will need a third.
@@ -63,7 +63,7 @@ The backlog was read first. B-120 (the Text tab and the quick filter) and B-28 a
   - EntryField and ValueBox keep their keymaps and what they draw. `completionItemId`, `valueBoxCompletionAt` and `LIMIT` move with it out of `quick-entry.ts` (see R-372).
   - ADR 198 decision 5's sentence is amended to say what EntryField keeps: its anchor and its keys.
 - **Guard:** a signature `completion-list-follow`: `followShown\(window\.visualViewport` in `packages/ui/src` outside the composable. Its caught case is ValueBox's line and its passed case is the composable's.
-- **Status:** open
+- **Status:** done, 2026-11-07 (c18a507): `useCompletionList` in `packages/ui/src/logic/completion-list.ts`; ADR 198 decision 5 amended; signature `completion-list-follow`
 
 #### R-369 e24bd6b gave every replica test 30 s through the harness, but `tests/sync/sync-status.test.ts` opens real replicas through a relay without the harness and waits up to 10 s under the unit project's 5 s; the 30 s is written three times
 - **Severity:** minor (priority 1 and 3, lesson 1: the class fixed only where it was named).
@@ -76,7 +76,7 @@ The backlog was read first. B-120 (the Text tab and the quick filter) and B-28 a
   - A replica test's time is set by where the file is, not by what it imports. `vitest.config.ts` gives `tests/sync/**` (the unit project's share of it) the replica timeout, as it gives the evolu project its own, from one exported constant (for example `REPLICA_TEST_MS` in `scripts/lib/paths.ts` beside the globs, or a `tests/sync/timeouts.ts`).
   - The harness's `setConfig` goes. `SETTLE_MS` and `sync-status`'s `WAIT_MS` are derived from the constant, so each stays under it.
 - **Guard:** the project setting is the guard: a new file in `tests/sync` gets the timeout without remembering to import anything.
-- **Status:** open
+- **Status:** done, 2026-11-07 (c9e2d7c): `tests/sync/**` is the `sync` project with `REPLICA_TEST_MS` (scripts/lib/paths.ts), used by the evolu project and a slow machine too; the waits derived from it
 
 #### R-370 Since ADR 195, the sweep times *Mark processed* only where it excuses it: the large dataset has no task in the Inbox, so no unexcused context offers the command, and `notRun` can't tell
 - **Severity:** minor (priority 6: a guard that measures less than it reports, and nothing fails; R-364's class).
@@ -89,7 +89,7 @@ The backlog was read first. B-120 (the Text tab and the quick filter) and B-28 a
   - A context *a task in the Inbox* (the Inbox view, its first task selected) times the commands offered only there, judged.
   - So *Mark processed* is timed on one Inbox task with the limits, and at scale excused, as *Inbox: yes* is.
 - **Guard:** derived from the run: a soft check that every command in `WRITES_EVERY_TASK` also ran at least once in a context that doesn't excuse it, or is named with a reason, as `NOT_REACHED` names its own.
-- **Status:** open
+- **Status:** done, 2026-11-07 (c9e2d7c): a context *a task in the Inbox*; a soft check that each WRITES_EVERY_TASK command is also timed unexcused; the sweep rerun alone passed (desktop 125, phone 128, 24.2 min)
 
 #### R-371 Suspicion: on the phone the value box's list has no touch path to close it; it closes only on Esc, a take, or the box losing focus, and iOS moves no focus on a tap on empty space
 - **Severity:** minor (priority 5; CLAUDE.md's fixed point, ADR 173: every action has a touch path). This is a suspicion from the code. It was not tried on an iPhone, and the sweep and the e2e tests drive the desktop's keys.
@@ -99,7 +99,7 @@ The backlog was read first. B-120 (the Text tab and the quick filter) and B-28 a
   - [UI-97] names only Esc for closing the list. A phone has no Esc key, so on the phone the list stays over the editor's next rows until an item is taken or another field is tapped.
 - **Canonical approach:** close the list on a press outside it and its box. Use `useDismissOnPressOutside(() => completion open, () => (dismissed = true), (el) => el === input || inCompletionList(el))` while a finger is the pointer, as the entry's phone path does, and name the touch path in [UI-97]. Confirm the suspicion first on the iPhone, or in WebKit with `hasTouch` (a tap on the editor's empty space, then whether the listbox is still there).
 - **Guard:** an e2e test in the phone project: type `ho` into a tags box, tap empty space in the editor, and expect the listbox gone.
-- **Status:** open
+- **Status:** done, 2026-11-07 (c18a507, a94da6e): confirmed in the phone project, then fixed: a press outside closes the list as a blur does (`usePressOutside`), a tap back in opens it again; [UI-97] names it; a @phone test
 
 #### R-372 Three descriptions still say the completion list is the quick entry's alone: the `entry-field` key layer, owners row 78, and `quick-entry.ts`, which now also holds the value box's rows and the list's item ids
 - **Severity:** minor (priority 4: comments that no longer describe the code).
@@ -112,4 +112,4 @@ The backlog was read first. B-120 (the Text tab and the quick filter) and B-28 a
   - Owners row 78 names ValueBox beside EntryField, or the composable if R-368 lands first.
   - `completionItemId`, `valueBoxCompletionAt` and `LIMIT` move to a `logic/completion-list.ts` beside `CompletionList.vue` (with R-368), and owners row 34 names it.
 - **Guard:** none worth a gate. This is the reviewer's item, and R-368's move makes the file names say it.
-- **Status:** open
+- **Status:** done, 2026-11-07 (c18a507): the rows, ids and `valueBoxCompletionAt` in `completion-list.ts`; the `entry-field` layer's comment, CompletionList's and owners rows 34 and 78 name both boxes
