@@ -4,4 +4,4 @@
 
 Source: `apps/agent/src/tools.ts`
 
-Not generated yet: `apps/agent/src/tools.ts` does not exist (arrives in Phase 6).
+Not generated yet: `apps/agent/src/tools.ts` does not exist (arrives in Phase 8).

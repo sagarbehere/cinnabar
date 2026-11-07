@@ -72,7 +72,7 @@ export interface WriteOptions {
   replan?: boolean;
 }
 
-/** What an update of a row that isn't there says: an id from outside (Phase 6's agent) names nothing (Q66, ADR 084). */
+/** What an update of a row that isn't there says: an id from outside (Phase 8's agent) names nothing (Q66, ADR 084). */
 const NO_SUCH_ROW = 'That doesn’t exist.';
 
 export class Tx {

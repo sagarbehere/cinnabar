@@ -35,7 +35,7 @@ export const GENERATORS: Generator[] = [
     file: 'agent-tools.md',
     title: 'Agent (MCP) tools',
     source: 'apps/agent/src/tools.ts',
-    arrives: 'Phase 6',
+    arrives: 'Phase 8',
   },
 ];
 

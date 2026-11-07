@@ -137,7 +137,7 @@
 | [133](133-docs-check-holds-links-and-paths.md) | docs:check holds ADR back-links and the paths the docs name (Q64, R-89) | accepted (Q64 by owner; details by owner's delegation, D12); superseded by 134 |
 | [134](134-lean-steering.md) | Lean steering: a small reading set, checks over habits, and the class fixed in one unit | accepted; amended by 161, 170 |
 | [135](135-the-relay-on-the-vps.md) | The relay on the VPS: its own user, a systemd service, a tunnel, and only our owner | accepted; amended by 162 |
-| [136](136-phones-before-the-agent.md) | The phone before the agent; the web app on Cloudflare Pages | accepted; amended by 196 |
+| [136](136-phones-before-the-agent.md) | The phone before the agent; the web app on Cloudflare Pages | accepted; amended by 196; amended by 199 |
 | [137](137-sync-on-a-device.md) | Sync on a device: the account, the relay setting, adding a device, status, pausing and deleting | accepted; decision 3 amended by 139, decision 6 by 142 and 143, decision 5 by 146, decision 9 by 147, decisions 8 and 10 by 152 |
 | [138](138-typed-command-arguments-and-changed-patches.md) | Typed command arguments, then patches only a diff can make (`Changed<T>`) | accepted; amended 2026-10-20 (Q69) |
 | [139](139-sync-is-set-up-in-a-dialog.md) | Sync is set up in a dialog, not a first-launch flow | accepted; decision 3 amended by 140 |
@@ -197,9 +197,10 @@
 | [193](193-the-phone-view-header-is-one-bar.md) | The phone's view header is one bar and a date line, without the filter pill | accepted |
 | [194](194-up-to-date-since.md) | The sync status says "Up to date since", from Evolu 8.27.1; no sync request when shown | accepted |
 | [195](195-mark-processed-for-inbox-tasks.md) | *Mark processed* is offered only for a selection holding a task in the Inbox | accepted |
-| [196](196-one-agent-for-any-mcp-client.md) | One agent program for any MCP client: Hermes on the VPS, Claude Code and Claude on the Mac | accepted |
+| [196](196-one-agent-for-any-mcp-client.md) | One agent program for any MCP client: Hermes on the VPS, Claude Code and Claude on the Mac | accepted; amended by 199 |
 | [197](197-agpl-with-an-app-store-exception.md) | AGPL-3.0 with an App Store exception | accepted |
 | [198](198-value-boxes-suggest-tags-and-options.md) | The view editor's value boxes suggest tags and options as you type | accepted |
+| [199](199-recurrence-before-the-agent.md) | Times of day, recurrence and notifications (Phase 6) and a native iOS and iPadOS build (7) before the agent (8) | accepted |
 
 ## Rules
 

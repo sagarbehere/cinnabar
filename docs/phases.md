@@ -57,7 +57,7 @@ View editor (Builder / Text / SQL), Pin as view, sidebar groups, drag to re-nest
 
 ## Phase 4 — Sync on: the Mac and the browser
 
-The order of Phases 4–7 is ADR 136's. Enable sync: the relay as a per-device setting (OQ-24, its ADR first), onboarding ([UI-23]), the sync part of Settings (this device's name, the recovery phrase, the relay, and sync status; no device list, ADR 091). The relay runs on the VPS behind its Cloudflare tunnel (ADR 135, done). The web build is served by Cloudflare Pages at `app.<domain>` ([SYNC-14]), with the PWA basics ([UI-39], [UI-40]). The data guards in `docs/backlog.md` come before the first synced write; conflict and reparent-race integration tests. CI stays manual, no part of the exit (ADR 155).
+The order of Phases 4–5 is ADR 136's, of Phases 6–8 ADR 199's. Enable sync: the relay as a per-device setting (OQ-24, its ADR first), onboarding ([UI-23]), the sync part of Settings (this device's name, the recovery phrase, the relay, and sync status; no device list, ADR 091). The relay runs on the VPS behind its Cloudflare tunnel (ADR 135, done). The web build is served by Cloudflare Pages at `app.<domain>` ([SYNC-14]), with the PWA basics ([UI-39], [UI-40]). The data guards in `docs/backlog.md` come before the first synced write; conflict and reparent-race integration tests. CI stays manual, no part of the exit (ADR 155).
 **Exit:** the Mac app and the browser converge under a scripted chaos test (random offline periods, concurrent edits; ADR 156: the web app in WebKit stands in for the Mac app, which gets a check by hand); sync survives 10+ minutes idle ([SYNC-12], checked by hand). **Result (2026-10-22): passed.** `phase:exit` and `test:chaos` pass on a7ee6bb; the owner checked the Mac app and the web app, each taken offline while both edited, and the web → Mac idle sync by hand, on build 2b0fb64.
 
 ## Phase 5 — iPhone
@@ -66,14 +66,18 @@ The phone's screens, input and lifecycle ([UI-24]–[UI-27], [UI-32], [UI-83]–
 **The storage-pressure check** (the owner, 2026-10-31): iOS may delete a web app's data when the phone runs very low on space (ADR 016); filling a phone to make it do so isn't practical, so the check is of the outcomes. (1) The installed app's data is protected (Settings → Data, *Protect it*, [UI-40]): **passed 2026-10-31**, iOS granted it on asking. (2) A simulated eviction: with sync on, one edit online and one in airplane mode, the app deleted and added again, *Join* with the phrase: everything back but the airplane-mode edit (the owner's iPhone): **passed 2026-11-04**. (3) A write refused for lack of space shows [UI-73]'s storage banner and loses nothing silently: **automated 2026-11-01** (`storage-faults.spec.ts`: Chromium's quota shrunk under the database, so the write really fails, rather than the dev hook's fault; what was saved before stays, and after a reload with room the app saves again). Whether iOS honours the protection under real pressure is Apple's, and accepted untested.
 **Exit:** daily use on the owner's Mac, browser and iPhone for a week, without data loss; the phone project's tests pass (ADR 174); and the checks by hand on the owner's iPhone, in the installed app (ADR 174 decision 5): the soft keyboard opens on every field a control focuses (R-208); a long-press menu acts on the row pressed (R-206); *Join*'s scanner reads *Add a device*'s code (ADR 171); the data is there after a force-quit and after a week away; a Safari tab and the installed app keep separate data, and Settings → Data says so (Q97); views open within the phone's budget (Q100, set from the owner's measurement); *Export* (and *Export first*) opens the share sheet, and *Save to Files* writes the file, on the owner's real account, not a small one: iOS may refuse a share the long export's read outlasts, and then it downloads ([UI-91], D95). Android is not planned.
 
-## Phase 6 — The agent (Hermes, and any MCP client: ADR 196)
+## Phase 6 — Times of day, recurrence and notifications (ADR 199)
+
+The rest of ADR 035 (times on dates, `now` and hours in filters, time-aware overdue, a time in the pickers), then recurrence ([spec/data-model.md](spec/data-model.md)), then local notifications ([spec/ui.md](spec/ui.md)): real in the Mac app; in the web app, absent with a clear word, nothing else affected. Designed in full, the engine and the UI, critiqued and accepted by the owner before it is built. Built beside the owner's Phase 5 week on throwaway accounts, deployed only after it (ADR 199 decision 3). The first operation that writes `task.recurrence` classifies the column again in `tests/integration/json-columns.test.ts` (§4 rule 2, review F2 of 8e46d91).
+
+## Phase 7 — A native iOS and iPadOS build (ADR 199)
+
+The existing code wrapped as a native app for the iPhone and the iPad, bringing notifications there. First question for the owner: Xcode, against the standing decision of none, and ADR 016's PWA.
+
+## Phase 8 — The agent (Hermes, and any MCP client: ADR 196; Phase 8 since ADR 199)
 
 Build `apps/agent` with its MCP tools, audit log and systemd unit, running as a dedicated user (ADR 196: one program for any MCP client on its machine, a service per machine reached over localhost HTTP, each installation its own `agent:` label; built beside the owner's Phase 5 week, deployed and joined to the real account only after it) ([spec/agent-api.md](spec/agent-api.md), [SYNC-09], [SYNC-13]). The synced home time zone (ADR 035 decision 3, ADR 128, [DATA-42]): the agent works out "today" in it; times of day, fixed due and deadline times and `now` (ADR 035's other decisions) come later.
 **Exit:** the Mac, the phone and the agent converge under the chaos test. Hermes, and Claude Code on the Mac (ADR 196), can run `run_view` on Today's id (ADR 129), `create_task` and `move_task` end to end.
-
-## Phase 7 — Recurrence and notifications
-
-Recurrence ([spec/data-model.md](spec/data-model.md)) and local notifications ([spec/ui.md](spec/ui.md)). The first operation that writes `task.recurrence` classifies the column again in `tests/integration/json-columns.test.ts` (§4 rule 2, review F2 of 8e46d91).
 
 ## Quality gates
 

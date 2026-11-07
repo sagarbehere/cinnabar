@@ -1,5 +1,5 @@
 // Domain operations on tasks, addressed by id (ADR 077). Every rule about what a write does lives
-// here, so the app's commands and the agent's tools (Phase 6) get the same answer. Each runs
+// here, so the app's commands and the agent's tools (Phase 8) get the same answer. Each runs
 // inside the caller's transaction, so a command stays one undo step.
 import { ordersByHand, type Sorted } from '../sorting';
 import { drawnNeighbour, type DrawnRow } from '../drawn';

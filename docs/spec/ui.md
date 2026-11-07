@@ -156,10 +156,10 @@ The components are the `.vue` files in `packages/ui/src/components/`; `docs/owne
 - **[UI-31]** Keyboard focus is always visible. In the task list, the keyboard cursor (the outlined row that ↑ and ↓ move from) shows whenever the keyboard is being used on the list; a mouse click in the list hides it until the next key.
 - **[UI-33]** Text contrast is at least 4.5:1 in both themes.
 
-## Notifications (Phase 7, nice to have)
+## Notifications (Phase 6)
 
-- **[UI-34]** Local notifications only (`tauri-plugin-notification`), scheduled from `do_date + do_time` and from deadlines (morning of). (phase 7)
-- **[UI-35]** Notifications are rescheduled on app start and after sync. (phase 7)
+- **[UI-34]** Local notifications only (`tauri-plugin-notification`), scheduled from `do_date + do_time` and from deadlines (morning of). (phase 6)
+- **[UI-35]** Notifications are rescheduled on app start and after sync. (phase 6)
 
 - **[UI-38]** The iPhone PWA shows no notifications in v1: iOS web apps can't schedule local notifications, and there is no push server (ADR 016). The user-facing docs say so. (manual: confirm the user docs state it)
 

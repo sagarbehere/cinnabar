@@ -149,7 +149,7 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 ## OQ-18 A small local AI model for typed input
 
-- Status: deferred (by owner, 2026-11-02, in conversation): until after Phase 7, judged against what the Phase 6 agent leaves typed input lacking.
+- Status: deferred (by owner, 2026-11-02, in conversation): until after the agent's phase (Phase 8 since ADR 199), judged against what the agent leaves typed input lacking.
 - Raised: 2026-09-28, by the owner, while fixing typed-date quirks ([CMD-21]).
 - Notes: the idea is a small on-device model (for example a 0.5–3B open model in WebGPU, or Apple's on-device model through a native plugin) as a *fallback* for input the deterministic parsers reject: dates chrono can't read, and plain-language filters ("work tasks due this week" → filter text, checked by the filter parser). It would not replace chrono: the picker parses on every keystroke, and small models are unreliable at date arithmetic. Against it for now: a download of hundreds of MB to GB per device, a different runtime on the Mac app and the iPhone PWA, and overlap with the Hermes agent (Phase 6, ADR 136), which already brings a large model to the task tools. Decide after Hermes is in use.
 

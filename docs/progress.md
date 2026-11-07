@@ -10,8 +10,9 @@ _Last updated: 2026-11-07, the eighty-fourth session._
 |---|---|
 | 0–4 | Done; Phase 4's exit recorded 2026-10-22 (`docs/status.json` = `{"phase": 5}`). |
 | **5 — the iPhone** | **Started 2026-10-22.** Building, reviews and every check by hand done (the last, 2026-11-04). **The owner's week of daily use started 2026-11-04**: it is the exit (`docs/phases.md`). |
-| **6 — the agent** | **Decided, not started** (ADR 196, accepted 2026-11-04): one `apps/agent` for any MCP client (Hermes on the VPS, Claude Code and Claude desktop on the Mac). **Don't start building until the owner says so.** |
-| 7 — recurrence and notifications | Not started. |
+| **6 — times of day, recurrence, notifications** | **Designing** (ADR 199, 2026-11-07): the design in full (engine and UI), UI options shown to the owner, a critique by another agent, then the owner's acceptance; built on throwaway accounts, deployed after the week. |
+| 7 — a native iOS and iPadOS build | Not started (ADR 199; first: Xcode vs the standing decision). |
+| 8 — the agent | Decided, not started (ADR 196; its plan below). |
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D104); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
@@ -21,7 +22,7 @@ _Last updated: 2026-11-07, the eighty-fourth session._
 
 1. **The next scoped review** after 6 product commits since 346ca73 (3 so far) (`npm run test:report` says when).
 2. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102, the bulk-write question, posted 2026-11-04) and measure what the maintainer asks. #774 is closed.
-3. **Phase 6, when the owner says go** (ADR 196; spec `docs/spec/agent-api.md`, [SYNC-09], [SYNC-13], [DATA-42]). In order:
+3. **Phase 8, the agent, after Phase 7** (ADR 196; spec `docs/spec/agent-api.md`, [SYNC-09], [SYNC-13], [DATA-42]). In order:
    - **Spec first,** per ADR 196: [AGENT-01] (clients reach the machine's service over localhost HTTP), [AGENT-06] (each installation's label, `agent:<name>`), [SYNC-13] (any installation's files), a new [AGENT-NN] (one replica per machine, a service: launchd / systemd), [DATA-09]'s reserved `agent:` prefix; `AGENT_DEVICE` goes from `app-info.ts`.
    - **What the agent must share, moved to core first:** R-324 (Q118: the repair schedule and the serial queue, from `apps/app/src/changes.ts` and `runner.ts`; an ADR first), Q113 (drop rules as words: `ruleFromRow`, `ruleValueText` from `packages/ui/src/logic/editor.ts`), B-19 (`changedFields`, `rowEditOf`); [DATA-42]'s home time zone (a synced setting, Settings → General).
    - **Then `apps/agent`:** a replica plus an MCP server over localhost HTTP, the tools of [AGENT-03], the audit log ([AGENT-07], [SYNC-09]), `docs/generated/agent-tools.md` ([AGENT-08]), its README's Linux and Mac service installs (no owner names; the owner's in `docs/runbooks.md`).
@@ -33,7 +34,7 @@ _Last updated: 2026-11-07, the eighty-fourth session._
 ## Waiting on the owner
 
 - **The week** (Phase 5's exit, started 2026-11-04): on the iPhone, erase the example tasks and *Join* the real account; daily use on the Mac, the browser and the iPhone, without data loss; the README's idle check (two devices idle 10 minutes, then an edit on each). Then record the exit (`npm run phase:exit`, `docs/status.json`).
-- **The go for Phase 6** (above).
+- **Phase 6's design** (ADR 199): the UI options, then accepting the design after its critique.
 - **Everything else by hand is done** (2026-11-04; the list: `git log` of 2cf6fe3, 0754a4f). B-119 left by the owner.
 
 ## Also due

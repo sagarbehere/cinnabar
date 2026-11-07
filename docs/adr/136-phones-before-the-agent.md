@@ -1,6 +1,6 @@
 # 136. The phone before the agent; the web app on Cloudflare Pages
 
-- Status: **accepted (by owner, 2026-10-18, in conversation)**; amended by ADR 196 (Phase 6 may start before Phase 5's exit, kept off the owner's devices until the week ends)
+- Status: **accepted (by owner, 2026-10-18, in conversation)**; amended by ADR 196 (Phase 6 may start before Phase 5's exit, kept off the owner's devices until the week ends); amended by ADR 199 (Phase 6 is times of day, recurrence and notifications, 7 a native iOS and iPadOS build, 8 the agent)
 - Date: 2026-10-18
 - Amends: ADR 016 (the static host: Cloudflare Pages, not the VPS)
 

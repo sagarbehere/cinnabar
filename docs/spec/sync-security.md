@@ -35,7 +35,7 @@ Sync uses Evolu (ADR 004). All Phase 0 spike gates passed (ADR 014), so the fall
 Encryption, key derivation and the mnemonic are Evolu's.
 
 - **[SYNC-08]** The relay only ever receives ciphertext. (manual: inspect relay storage and traffic for plaintext task data)
-- **[SYNC-09]** The agent never logs decrypted task data. Its audit log records tool names, arguments and resulting ids only. (manual: review agent log output after an end-to-end run) (phase 6)
+- **[SYNC-09]** The agent never logs decrypted task data. Its audit log records tool names, arguments and resulting ids only. (manual: review agent log output after an end-to-end run) (phase 8)
 
 ## Relay
 
@@ -53,7 +53,7 @@ Encryption, key derivation and the mnemonic are Evolu's.
 
 ## Agent replica
 
-- **[SYNC-13]** The agent service runs a headless replica (Node LTS, native SQLite) using the owner's mnemonic, read from a file readable only by the dedicated system user `cinnabar-agent` (ADR 027). Its local SQLite database is not encrypted at rest, so its data directory is mode 0700 and owned by `cinnabar-agent` (ADR 014). Its device label is `hermes`. (manual: check file ownership and permissions on the VPS) (phase 6)
+- **[SYNC-13]** The agent service runs a headless replica (Node LTS, native SQLite) using the owner's mnemonic, read from a file readable only by the dedicated system user `cinnabar-agent` (ADR 027). Its local SQLite database is not encrypted at rest, so its data directory is mode 0700 and owned by `cinnabar-agent` (ADR 014). Its device label is `hermes`. (manual: check file ownership and permissions on the VPS) (phase 8)
 
 ## Fallback sync (only if Evolu fails a gate)
 

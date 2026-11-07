@@ -1,5 +1,5 @@
 // A StorageAdapter on Evolu (ADR 004, ADR 014). Platform-independent: it takes an Evolu instance
-// created by the platform's entry point (web: ./web.ts; Node: ./node.ts, the agent's in Phase 6).
+// created by the platform's entry point (web: ./web.ts; Node: ./node.ts, the agent's in Phase 8).
 import * as Evolu from '@evolu/common';
 import { kyselySql } from '@evolu/common';
 import type { Evolu as EvoluInstance } from '@evolu/common/local-first';
