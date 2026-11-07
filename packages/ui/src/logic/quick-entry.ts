@@ -1,6 +1,8 @@
-// [UI-68] [CMD-43] Quick entry in the entry row: the summary line and the completion lists.
-import { asChanged, completionItems, NO_TITLE_TEXT, formatValue, inheritedLists, ownValues, quickFields, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit, type ValueBox, valueBoxCompletion } from '@cinnabar/core';
-import { builtinName, DATE_FIELDS, FLAG_FIELDS, typeLabel, type SchemaContext, type TaskRow } from '@cinnabar/filter';
+// [UI-68] [CMD-43] Quick entry in the entry row: the summary line, the entry's completion list (drawn and kept by
+// `completion-list.ts`'s, as a value box's is), the row editor's own fields.
+import { asChanged, completionItems, NO_TITLE_TEXT, formatValue, inheritedLists, ownValues, quickFields, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit } from '@cinnabar/core';
+import { builtinName, DATE_FIELDS, FLAG_FIELDS, typeLabel, type TaskRow } from '@cinnabar/filter';
+import { COMPLETION_LIMIT, type CompletionList, type CompletionRow } from './completion-list';
 import { formatDayDate } from './format';
 
 const capitalised = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -82,27 +84,10 @@ export function tintPieces(text: string, spans: readonly Pick<QuickSpan, 'start'
   return out;
 }
 
-/** An item of a completion list. `insert` replaces the word being completed. */
-export interface CompletionRow {
-  id: string;
-  label: string;
-  /** Shown on the right: the field's kind. */
-  hint?: string;
-  insert: string;
-  /** Starts the "Your properties" group. */
-  group?: string;
-}
 
-export interface CompletionList {
-  /** The word being completed: [start, end) in the text. */
-  start: number;
-  end: number;
-  items: CompletionRow[];
-}
 
 /** [CMD-43] [PROP-25] A field's kind as completion shows it: a type's hint; a built-in flag, which `/` only sets, "yes". */
 const kindHint = (kind: QuickField['kind']) => (kind === 'yes' ? 'yes' : typeLabel(kind, 'hint'));
-const LIMIT = 12;
 
 /** [CMD-36] What quick entry needs from the app: the properties, existing tags, today and the week start. */
 export interface QuickContext {
@@ -125,20 +110,11 @@ export function completionAt(
   const c = completionItems(text, caret, { properties, tags, dates });
   if (!c) return null;
   const hint = (i: CompletionItem) => (i.kind === 'field' ? kindHint(i.field) : i.kind === 'date' && dates ? formatDayDate(i.date, dates.today) : undefined);
-  const items = c.items.slice(0, LIMIT).map((i): CompletionRow => {
+  const items = c.items.slice(0, COMPLETION_LIMIT).map((i): CompletionRow => {
     const h = hint(i);
     return { id: i.id, label: i.label, insert: i.insert, ...(h ? { hint: h } : {}), ...(i.group ? { group: i.group } : {}) };
   });
   return { start: c.start, end: c.end, items };
-}
-
-/** [CMD-43] [UI-97] A completion list item's id, for the text box's aria-activedescendant: CompletionList draws it so. */
-export const completionItemId = (listId: string, index: number) => `${listId}-item-${index}`;
-
-/** [UI-97] ADR 198: what a view editor's value box offers for the item being typed, as list rows (the first 12). */
-export function valueBoxCompletionAt(box: ValueBox, text: string, caret: number, lists: { schema: SchemaContext; tags: readonly string[] }): CompletionList | null {
-  const c = valueBoxCompletion(box, text, caret, lists);
-  return c && { start: c.start, end: c.end, items: c.items.slice(0, LIMIT).map((i) => ({ id: i.id, label: i.label, insert: i.insert })) };
 }
 
 /** [UI-70] One of the task's own fields, shown as a tint in the row editor. */

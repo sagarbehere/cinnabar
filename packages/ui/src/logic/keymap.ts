@@ -54,9 +54,9 @@ export const isTextField = (el: { tagName: string; isContentEditable?: boolean }
 
 
 /**
- * [CMD-28]'s order, innermost first: a scope's layer places it on the stack. `entry-field` is the
- * quick-entry text (its completion list and tints, [CMD-43], [UI-70]), inside the row editor or the
- * entry row; `field` is any other field that owns keys (the quick filter, the view editor's form), and the
+ * [CMD-28]'s order, innermost first: a scope's layer places it on the stack. `entry-field` is a text box
+ * with its own completion list: the quick-entry text (its list and tints, [CMD-43], [UI-70]), inside the
+ * row editor or the entry row, or a view editor's value box ([UI-97]), inside the editor's form; `field` is any other field that owns keys (the quick filter, the view editor's form), and the
  * quick-add sheet's hold below the entry's own keys, so a key on its buttons never reaches the list ([UI-25]).
  */
 const KEY_LAYERS = ['drag', 'dialog', 'question', 'picker', 'entry-field', 'row-editor', 'entry', 'field', 'screen'] as const;

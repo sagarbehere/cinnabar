@@ -1,11 +1,11 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { palette } from './support/entry';
-import { sidebar, toast, viewsBack } from './support/landmarks';
+import { sidebar, toast, viewEditor, viewsBack } from './support/landmarks';
 import { queueIdle } from './support/queue';
 import { smallTargets } from './support/phone';
 import { row, taskPane } from './support/rows';
-import { liftAndLetGo, longPress, tapAsIOSDelivers } from './support/touch';
+import { liftAndLetGo, longPress, tap, tapAsIOSDelivers } from './support/touch';
 
 // [UI-83] [UI-26] ADR 173 decision 2, D77: on the phone a long-press opens a view's menu on the views screen (without
 // opening the view) and a row's menu on a view's list, with the drag's results; Back closes either first (B-67). The
@@ -77,4 +77,23 @@ test('@phone [UI-50] a tap outside a long-press menu, on another row’s circle 
     await expect(toast(page)).not.toContainText('Completed');
     await expect(taskPane(page)).toBeHidden(); // no task's screen opened
   }
+});
+
+// R-371: iOS moves no focus at a tap on empty space, so the value box isn't blurred there; its list closes on the press.
+test('@phone [UI-97] a value box’s list of matches closes at a tap outside it and its box', async ({ app: page }) => {
+  await viewsBack(page).tap();
+  await sidebar(page).getByRole('button', { name: 'New view' }).tap();
+  const editor = viewEditor(page, 'new');
+  await editor.getByRole('button', { name: '+ Add condition' }).last().tap();
+  await editor.getByRole('combobox', { name: 'Field', exact: true }).last().selectOption('tags');
+  await editor.getByRole('combobox', { name: 'Operator' }).last().selectOption('has_any');
+  const box = editor.getByRole('combobox', { name: 'Value', exact: true }).last();
+  await box.fill('');
+  await box.pressSequentially('ho');
+  const matches = page.getByRole('listbox', { name: 'Value', exact: true });
+  await expect(matches.getByRole('option')).toHaveText(['#home']);
+  await tap(editor.getByText('Show tasks matching')); // words, no control: the focus stays in the box
+  await expect(box).toBeFocused();
+  await expect(matches).toBeHidden();
+  await expect(box).toHaveValue('ho'); // what was typed stays
 });

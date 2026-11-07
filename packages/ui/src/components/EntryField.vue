@@ -8,10 +8,9 @@
 // the row editor's stays one line, its tints after it.
 import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, parseQuickEntry, TO_FIELDS_KEYS, previewRowEdit, type PropertyDef, type QuickEntry } from '@cinnabar/core';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
-import { clearOf, completionAt, completionItemId, followKept, quickSummary, rowEditOf, rowEditTitle, type CompletionList as Completions, type CompletionRow, type KeptPart, type OwnTint, type RowOwn } from '../logic/quick-entry';
+import { clearOf, completionAt, followKept, quickSummary, rowEditOf, rowEditTitle, type KeptPart, type OwnTint, type RowOwn } from '../logic/quick-entry';
+import { completionItemId, useCompletionList, type CompletionList as Completions } from '../logic/completion-list';
 import { bindKeys, chooseKeys, everyKey, firstOf, useFieldKeys } from '../logic/keymap';
-import { followShown, shownFrom, useShownPadding } from '../logic/keyboard-inset';
-import { LIST_MAX_HEIGHT, listPlacement } from '../logic/list-placement';
 import { oneLine } from '../logic/one-line';
 import { widthWatcher } from '../logic/row-height';
 import QuickEntrySummary from './QuickEntrySummary.vue';
@@ -184,54 +183,29 @@ const keepable = computed(() => (props.touch ? parsed.value.spans.filter((s) => 
 // ---------------------------------------------------------------- completion ([CMD-43])
 
 const dismissed = ref(false);
-const active = ref(0);
 const completion = computed<Completions | null>(() => {
   if (dismissed.value || ownAt.value >= 0) return null;
   return completionAt(props.modelValue, caret.value, props.properties, props.tags, { today: props.today, weekStart: props.weekStart });
 });
-/**
- * The active item kept in sight as a key moves it or the list changes; never as the pointer moves it, under the pointer
- * already (B-89's class). Revealed on the key path, not by `chosenByPointer` as the task list and the Trash do: every
- * change of the active item is this field's own, so the paths that reveal are known here (R-346).
- */
-const reveals = ref(0);
-watch(reveals, async () => {
-  await nextTick();
-  document.getElementById(completionItemId(`${uid}-list`, active.value))?.scrollIntoView({ block: 'nearest' });
+const { active, list, position: listPos, move: moveActive, highlighted, take: choose } = useCompletionList({
+  listId: `${uid}-list`,
+  completion: () => completion.value,
+  input: () => input.value,
+  text: () => props.modelValue,
+  /** Under the word being completed (its line, in wrapped text). */
+  anchor: () => {
+    const anchor = mirror.value?.querySelector<HTMLElement>('.qe-anchor')?.getBoundingClientRect();
+    const el = input.value;
+    const field = el?.getBoundingClientRect();
+    if (!anchor || !el || !field) return null;
+    return { left: anchor.left, row: wraps ? wordLine(anchor, field, parseFloat(getComputedStyle(el).paddingTop)) : field };
+  },
+  moves: () => scroll.value,
+  startAt: 0, // Enter takes the first
+  rest: (after) => after.replace(/^ /, ''), // the insert ends with a space already
+  write: (text) => emit('update:modelValue', text),
+  syncCaret,
 });
-watch(() => completion.value?.items.map((i) => i.id).join('|'), () => {
-  active.value = 0;
-  reveals.value++;
-});
-const list = ref<{ el: HTMLElement | null } | null>(null);
-const listEl = computed(() => list.value?.el ?? null);
-const listPos = ref({ left: 0, top: 0, maxHeight: LIST_MAX_HEIGHT });
-/**
- * R-275: while the list is open, the visual viewport moving (the keyboard opening or closing, iOS scrolling to the field)
- * places it again, and so does anything around the field scrolling (the phone's sheet, taller than its room), but the list's own.
- */
-const viewportMoved = ref(0);
-const shown = useShownPadding(); // [UI-88] R-303: the placed popovers' reading of what is shown, below the top inset
-watch(() => completion.value !== null, (open, _, onCleanup) => {
-  if (!open) return;
-  const ignore = (target: EventTarget | null) => !!listEl.value?.contains(target as Node); // the list's own scroll
-  onCleanup(followShown(window.visualViewport, () => viewportMoved.value++, { win: window, ignore }));
-}, { immediate: true });
-/** Under the word being completed; above the row when there's more room there (`listPlacement`). */
-watch([completion, scroll, viewportMoved, shown], async () => {
-  if (!completion.value) return;
-  await nextTick();
-  const anchor = mirror.value?.querySelector<HTMLElement>('.qe-anchor')?.getBoundingClientRect();
-  const el = input.value;
-  const field = el?.getBoundingClientRect();
-  if (!anchor || !el || !field) return;
-  listPos.value = listPlacement({
-    anchorLeft: anchor.left,
-    row: wraps ? wordLine(anchor, field, parseFloat(getComputedStyle(el).paddingTop)) : field,
-    viewport: shownFrom(shown(), document.documentElement), // B-71: above the on-screen keyboard, below the top inset
-    contentHeight: listEl.value?.scrollHeight,
-  });
-}, { flush: 'post' });
 
 /**
  * B-111: in wrapped text, the word's own line (the anchor is a line tall) with the field's padding where it meets the
@@ -239,19 +213,6 @@ watch([completion, scroll, viewportMoved, shown], async () => {
  */
 function wordLine(anchor: DOMRect, field: DOMRect, pad: number) {
   return { top: Math.max(field.top, anchor.top - pad), bottom: Math.min(field.bottom, anchor.bottom + pad) };
-}
-
-async function choose(item: CompletionRow) {
-  const c = completion.value;
-  if (!c) return;
-  const text = props.modelValue;
-  const next = text.slice(0, c.start) + item.insert + text.slice(c.end).replace(/^ /, '');
-  const at = c.start + item.insert.length;
-  emit('update:modelValue', next);
-  await nextTick();
-  input.value?.focus(); // a tap may have taken it
-  input.value?.setSelectionRange(at, at);
-  syncCaret();
 }
 
 // ---------------------------------------------------------------- events
@@ -308,13 +269,8 @@ const toFieldKeys = bindKeys(TO_FIELDS_KEYS, {
 });
 /** [CMD-43] The completion list's keys, while it is open. */
 const take = () => () => {
-  const item = completion.value?.items[active.value];
+  const item = highlighted();
   return item ? choose(item) : undefined; // the dispatcher reports a failure after the press (R-121)
-};
-const moveActive = (by: number) => {
-  const n = completion.value?.items.length ?? 1;
-  active.value = (active.value + by + n) % n;
-  reveals.value++;
 };
 const completionKeys = bindKeys(COMPLETION_KEYS, {
   next: () => () => moveActive(1),
