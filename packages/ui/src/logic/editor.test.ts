@@ -98,6 +98,14 @@ describe('view editor SQL tab and rules', () => {
     }
   });
 
+  it('[PROP-20] [DROP-06] B-121, review F1 of cfd06fb: a rule adding an option whose label holds a comma is shown as its label and read back', () => {
+    const level = { id: asPropId('m'), key: asPropKey('level'), name: 'Level', type: 'multi_select' as const, options: [{ id: 'o-lr', label: 'Low, really' }] };
+    const rctx = { properties: [level] };
+    const rule = { field: 'level', action: 'add' as const, value: 'o-lr' };
+    expect(ruleRow(rctx, rule).value).toBe('Low, really');
+    expect(ruleFromRow(rctx, ruleRow(rctx, rule))).toEqual({ ok: true, rule });
+  });
+
   it('[UI-13] a duration rule shows as 1h 30m, and reads back (ADR 071)', () => {
     const row = ruleRow(ctx, { field: 'estimate', action: 'set', value: 90 });
     expect(row.value).toBe('1h 30m');

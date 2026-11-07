@@ -1,6 +1,6 @@
 // [DATA-41] A value of a property's old type, written by a device that hadn't yet seen the type change
 // (ADR 088 decision 1): finished as the type change would have finished it.
-import { formatNumber, formatYesNo, literalProblem, ordinal } from '@cinnabar/filter';
+import { formatBoxList, formatNumber, formatYesNo, literalProblem, ordinal } from '@cinnabar/filter';
 import type { CoreContext } from '../context';
 import { notDeleted } from '../lifecycle';
 import { parsedJson } from '../json';
@@ -49,7 +49,7 @@ function textForm(p: PropertyDef, v: unknown): string | undefined {
   if (typeof v === 'boolean') return formatYesNo(v);
   if (Array.isArray(v)) {
     const parts = v.map((x) => textForm(p, x));
-    return parts.every((x) => x !== undefined) ? parts.join(', ') : undefined;
+    return parts.every((x) => x !== undefined) ? formatBoxList(parts) : undefined; // as the type change writes it (B-121, review F2 of cfd06fb)
   }
   return undefined;
 }

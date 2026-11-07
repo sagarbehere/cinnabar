@@ -12,16 +12,16 @@ import { readTask, storedRows, testCore, type TestCore, runOp } from '../testing
 
 type Type = PropertyDef['type'];
 
-/** A property `f` of type `from` with options A and B, a task, the type changed to `to`, then `late` written with the old schema. */
-async function race(from: Type, to: Type, late: (opt: (label: string) => string) => unknown, before?: (opt: (label: string) => string) => unknown) {
+/** A property `f` of type `from` with options A and B (or `labels`), a task, the type changed to `to`, then `late` written with the old schema (none: the type change alone). */
+async function race(from: Type, to: Type, late: ((opt: (label: string) => string) => unknown) | null, before?: (opt: (label: string) => string) => unknown, labels = ['A', 'B']) {
   const t = await testCore();
-  await runOp(t, createProperty, { key: 'f', name: 'F', type: from, options: [{ label: 'A' }, { label: 'B' }] });
+  await runOp(t, createProperty, { key: 'f', name: 'F', type: from, options: labels.map((label) => ({ label })) });
   const old = await t.schema();
   const p = old.properties[0]!;
   const opt = (label: string) => p.options.find((o) => o.label === label)!.id;
   const task = await t.task({ title: 'Plan trip', ...(before ? { props: { f: before(opt) } } : {}) });
   await inTx(t.ctx, async (tx) => void (await changePropertyType(tx, t.ctx, old, { id: p.id, type: to, convert: true })));
-  await inTx(t.ctx, (tx) => setPropertyTx(tx, t.ctx, old, task, 'f', late(opt)));
+  if (late) await inTx(t.ctx, (tx) => setPropertyTx(tx, t.ctx, old, task, 'f', late(opt)));
   return { t, task, p, opt };
 }
 
@@ -77,6 +77,15 @@ describe('a value of an old type is finished as the type change would have finis
     expect([await shown(rows.t, rows.task), await shown(option.t, option.task), await shown(number.t, number.task), await shown(tiny.t, tiny.task), await shown(flag.t, flag.task)])
       .toEqual(['A, B', 'B', '5', '0.0000001', 'yes']);
     expect(await liveRows(rows.t, rows.task)).toEqual([]);
+  });
+
+  it('[DATA-41] [PROP-15] B-121, review F2 of cfd06fb: to text, a label with a comma is quoted, as the type change itself writes it', async () => {
+    const labels = ['A', 'Low, really'];
+    const late = await race('multi_select', 'text', (o) => [o('A'), o('Low, really')], undefined, labels);
+    await maintenance(late.t.ctx);
+    const changed = await race('multi_select', 'text', null, (o) => [o('A'), o('Low, really')], labels); // the type change converts it
+    expect(await shown(late.t, late.task)).toBe('A, "Low, really"');
+    expect(await shown(changed.t, changed.task)).toBe('A, "Low, really"');
   });
 
   it('[DATA-41] [PROP-10] text that doesn’t read as the new type is set aside, never shown as it', async () => {

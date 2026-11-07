@@ -98,11 +98,14 @@ export interface BoxItem {
 }
 
 /** [UI-20] [PROP-20] A list's items as a box holds them (`formatBoxList` writes it): a quoted item as written inside its quotes, another trimmed. Null when the text isn't a list's items. */
-export function readBoxList(text: string): string[] | null {
+export const readBoxList = (text: string): string[] | null => boxItemsOf(text)?.map((item) => item.v) ?? null;
+
+/** The box grammar's items, or null when the text isn't a list's items (an unfinished quote, a comma with nothing after it). */
+function boxItemsOf(text: string): RawBoxItem[] | null {
   try {
-    return peggyParse(text, { startRule: 'BoxItems' }).map((item) => item.v);
+    return peggyParse(text, { startRule: 'BoxItems' });
   } catch (e) {
-    if (e instanceof PeggySyntaxError) return null; // an unfinished quote, a comma with nothing after it
+    if (e instanceof PeggySyntaxError) return null;
     throw e;
   }
 }
@@ -114,14 +117,8 @@ export function readBoxList(text: string): string[] | null {
  */
 export function readBoxItems(ctx: SchemaContext, fieldName: string, text: string): BoxItem[] | null {
   const field = findField(ctx, fieldName);
-  let items: RawBoxItem[];
-  try {
-    items = peggyParse(text, { startRule: 'BoxItems' });
-  } catch (e) {
-    if (e instanceof PeggySyntaxError) return null; // not a list's items: no item to read
-    throw e;
-  }
-  if (!field) return null;
+  const items = boxItemsOf(text);
+  if (!field || !items) return null;
   const typed = typedItem(boxValue(field));
   return items.map((item) => ({ from: item.from, to: item.to, quoted: item.kind === 'string', value: itemValue(typed, item, field) }));
 }

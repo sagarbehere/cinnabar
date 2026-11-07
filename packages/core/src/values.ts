@@ -51,7 +51,7 @@ const TEXT_TYPES: readonly string[] = ['text', 'long_text', 'url'];
 /** Text read as a value of `p`'s type: undefined when it isn't one. Text types keep what was typed; others are trimmed. Empty text is the caller's (it clears). */
 export const parseValue = (p: Typed, text: string): unknown => READ[p.type]?.(TEXT_TYPES.includes(p.type) ? text : text.trim(), p.options ?? []);
 
-type Writer = (v: unknown, p: Typed & { name?: string | undefined }, chip: boolean) => string | null;
+type Writer = (v: unknown, p: Typed & { name?: string | undefined }, style: 'text' | 'chip' | 'edit') => string | null;
 /** [DATA-12] What a value naming an option the property no longer has shows as (ADR 087 decision 5). */
 const UNKNOWN_OPTION = 'Unknown option';
 const knows = (p: Typed, id: unknown) => p.options?.some((o) => o.id === id) ?? false;
@@ -69,27 +69,27 @@ export const knownOptions = (p: Typed, list: readonly string[]): string[] => lis
 /** One writer per type ([UI-13], [PROP-21], [UI-75]); anything else is shown as it is. */
 const WRITE: Record<string, Writer> = {
   select: (v, p) => label(p, v),
-  // A list of option ids; one id alone (a rule adds or removes one option) reads as a list of one. Written as a box holds a
-  // list, so it reads back (B-121: a label with a comma quoted); a chip shows the labels as they are.
-  multi_select: (v, p, chip) => {
+  // A list of option ids; one id alone (a rule adds or removes one option) reads as a list of one. Typed back ('edit': a
+  // pane, *Convert values*) it is written as a box holds a list (B-121: a label with a comma quoted); shown, as labels.
+  multi_select: (v, p, style) => {
     const labels = (Array.isArray(v) ? v : [v]).map((id) => label(p, id));
-    return chip ? labels.join(', ') : formatBoxList(labels);
+    return style === 'edit' ? formatBoxList(labels) : labels.join(', ');
   },
   duration: (v) => formatDuration(Number(v)),
   number: (v) => (typeof v === 'number' ? formatNumber(v) : String(v)), // a stored value of another type is shown as it is
-  boolean: (v, p, chip) => (chip ? (v === true ? (p.name ?? null) : null) : formatYesNo(v === true)),
+  boolean: (v, p, style) => (style === 'chip' ? (v === true ? (p.name ?? null) : null) : formatYesNo(v === true)),
 };
 
 /**
- * A value of `p` as text: `text` everywhere text is written (converting values, rules, summaries: `1h 30m`,
- * option labels, yes/no); `chip` for a row's chip (nothing when empty, a yes/no's name when yes); `edit`
- * for a field being typed into ('' when empty).
+ * A value of `p` as text: `text` everywhere text is shown (rules, toasts, summaries: `1h 30m`, option labels,
+ * yes/no); `chip` for a row's chip (nothing when empty, a yes/no's name when yes); `edit` for text read back:
+ * a field being typed into ('' when empty) and converting values ([PROP-15]), a multi-select quoted as a box's list.
  */
 export function formatValue(p: Typed & { name?: string | undefined }, v: unknown, style: 'text' | 'chip' | 'edit' = 'text'): string | null {
   const empty = v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0);
   if (empty) return style === 'chip' ? null : '';
   const write = WRITE[p.type];
-  return write ? write(v, p, style === 'chip') : String(v); // a writer may answer null (a chip for no)
+  return write ? write(v, p, style) : String(v); // a writer may answer null (a chip for no)
 }
 
 /**
