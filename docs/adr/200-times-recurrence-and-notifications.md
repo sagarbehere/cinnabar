@@ -1,6 +1,6 @@
 # 200. Phase 6's design: times of day, recurring tasks and notifications
 
-- Status: **accepted (by owner, 2026-11-07, in conversation: "accept")**, after three critiques the same day (`docs/reviews/2026-11-07-phase-6-design-critique.md`, `…-critique-2.md`, `…-critique-3.md`); every question answered by the owner ("All recommended", plus a 12/24-hour setting, a morning summary for due dates and times on date properties of their own)
+- Status: **accepted (by owner, 2026-11-07, in conversation: "accept")**; section E (Storage) proposed 2026-11-07, awaiting the owner; after three critiques the same day (`docs/reviews/2026-11-07-phase-6-design-critique.md`, `…-critique-2.md`, `…-critique-3.md`); every question answered by the owner ("All recommended", plus a 12/24-hour setting, a morning summary for due dates and times on date properties of their own)
 - Date: 2026-11-07
 - Builds on: ADR 035 (times of day and time zones, accepted), ADR 157 (one write per column per step), ADR 199 (Phase 6's scope)
 - Amends (once accepted): [DATA-07], [DATA-10], [DATA-15], [DATA-17]–[DATA-19], [DATA-26], [DATA-27], [DATA-31], [DATA-37], [DATA-41], [DATA-43], [TREE-17], [UI-08], [UI-12], [UI-17], [UI-34], [UI-35], [UI-48], [CMD-21], [CMD-26], [CMD-33], [CMD-38], [FILT-09], [FILT-19], [EXP-09], [PROP-15], [PROP-20], [AGENT-11]; `docs/architecture.md` §4 rule 5 (decision 25's id); the data model's "Recurrence" section and `recurrence` column description (replaced); ADR 157 decision 1 (the step-end writer of completions, decision 26)
@@ -90,6 +90,81 @@ History of this design: the first draft made each occurrence a new task (C-01: a
 47. **A click** opens the app with the task selected; a task done or deleted since: "That task is done" / "…deleted"; an occurrence already completed elsewhere: "Already completed · next Wed 11 Nov".
 48. **Missed reminders** (Q-G): with the fallback's timers, those missed under an hour ago are shown as one ("3 reminders while away"), older ones dropped; with OS scheduling, macOS delivers missed ones itself.
 49. **The spike first, beside unit 1** (C-19): can the plugin schedule on macOS to fire while Cinnabar isn't running; cancel and list by id; survive a reboot and a rebuild or re-sign; does a click launch the app with the task's id; do hidden-window timers fire on time (App Nap) or must the fallback's live in Rust; does a zone change move them. It settles the scheduler: OS-scheduled for 7 days, or timers while the app runs with the app staying in the menu bar when its window closes (Q10).
+
+### E. Storage (proposed 2026-11-07, before unit 1: measured, then reviewed; the owner's yes pending)
+
+Columns are append-only ([DATA-23]), so names and types are fixed here before unit 1 writes any. Indexes and `tasks_v` aren't stored and can change later.
+
+50. **New `task` columns**, appended after `creation_undone` in this order (`SCHEMA`, `packages/storage/src/schema.ts`):
+
+    | Column | `SCHEMA` type | Holds | Read as unset when |
+    |---|---|---|---|
+    | `due_time` | `text` | `HH:MM`, 24-hour | not `HH:MM` with hour < 24, or the group's date or instant doesn't read |
+    | `due_zone` | `text` | an IANA zone name (`Europe/Stockholm`) | not non-empty text; core also needs a zone this device knows to edit or repeat from it |
+    | `due_at` | `text` | the instant, `toISOString()`'s form (`2026-11-09T16:00:00.000Z`) | not that form, or it doesn't fit (decision 6) |
+    | `deadline_time`, `deadline_zone`, `deadline_at` | `text` | as due's | as due's |
+    | `repeat_done` | `integer` | occurrences completed or skipped, ≥ 0 | not a SQLite integer ≥ 0: reads as 0 |
+    | `repeat_of` | `text` | on a copy, the series' live task id | not text |
+    | `repeat_date` | `text` | on a copy, the anchor's stored date of the occurrence | not a date ([DATA-43]'s reader) |
+    | `copy_of` | `text` | on a subtask's copy, the subtask's id | not text |
+
+    The deadline's date column stays `deadline` (not `deadline_date`), and the do time is the existing `do_time`; a floating do date has no zone or instant. `recurrence` exists (`json`, written only as null until now). Not columns: `time_format` (`"24h"` / `"12h"`) and `morning_time` (`HH:MM`) are `setting` rows, one value each; *Notify on this device* is `LocalState` (`notify`); a date property's time lives in its `task_prop.value` JSON (decision 16).
+51. **How Evolu stores and checks them** (read in `@evolu/common` 8.27.1): `text` becomes `nullOr(String)` and `integer` becomes `nullOr(Int)` in `EVOLU_SCHEMA`, but those types check nothing at run time. Evolu adds a new column as `ALTER TABLE … ADD COLUMN <name> any` on its `STRICT, WITHOUT ROWID` tables, so SQLite keeps each value with the type it was written in. A local write is checked only as a SQLite value (`DbChange`; the adapter calls `update` and `upsert` untyped), and received changes aren't checked at all. So the checks are ours: `checkMutation` (storable values), core's write checks, and readers that tolerate anything (§4 rule 3). On the wire, an instant in `toISOString()` form travels as Evolu's `DateIso`, 6 bytes, and is decoded back as `new Date(t).toISOString()`, the same string; a non-negative integer travels as a varint; times and zones as text. **An integer column works for `repeat_done`**: a JS integer written through Evolu is stored as a SQLite `integer` (checked in Node; the existing yes/no columns already rely on it in the browser). It is the schema's first `integer` column. One difference between the adapters: the stand-in declares `INTEGER`, whose affinity turns the text `'3'` into 3, where Evolu keeps `'3'` as text. So the reader accepts only an integer (`typeof(x) = 'integer' AND x >= 0` in SQL, `Number.isSafeInteger(x) && x >= 0` in core), and its reader tests use values both adapters keep as written (`-1`, `2.5`, `'x'`).
+52. **Column groups** (`COLUMN_GROUPS`, `tx.ts`; `Tx.changed` widens a group only over the columns the caller passes): `do_date, do_time`; `due_date, due_time, due_zone, due_at`; `deadline, deadline_time, deadline_zone, deadline_at`; `recurrence, repeat_done` (*setRepeat* and *Remove repeat* pass both; the advance passes `repeat_done` with the date groups and never `recurrence`, E-07); `repeat_of, repeat_date, copy_of` (written only by a copy's upsert, never changed after). The group writer (decision 2) always passes a date group whole, so a date-only edit rewrites the time, zone and instant it keeps; that is the point of the group.
+53. **No new index** (measured, decision 57). `due_at`, `deadline_at` or `do_date`: the planner's candidate query on `task` stays `SCAN task` with or without them (SQLite doesn't use them for its `OR` of ranges with no statistics, ADR 178 decision 2), at 1 ms in plain SQLite and 6 ms through Evolu. A filter runs over `tasks_v`, a CTE, where no index on `task` serves the condition. `repeat_of`: nothing looks rows up by it (a copy is found by its derived id, the series through `repeat_of`'s value by `id`). Revisit with a view of a series' history. Evolu drops an index no longer declared, so adding one later costs a release, not a migration. Seen while measuring: Evolu 8.27 makes its own `evolu_<table>_id` on every table, which duplicates ADR 178's `<table>_id` (B-122).
+54. **`tasks_v`** (`packages/core/src/tasks-view.ts`). A group's time reads only with its date, and a fixed time's only when its instant reads and fits:
+    ```sql
+    -- the do time on row a (floating): with its date
+    CASE WHEN <storedDate(do_date, a)> IS NOT NULL AND a.do_time GLOB '[0-2][0-9]:[0-5][0-9]' AND a.do_time < '24' THEN a.do_time END
+    -- a fixed group's instant on row a (due shown; deadline likewise)
+    CASE WHEN <storedDate(due_date, a)> IS NOT NULL AND a.due_time GLOB '[0-2][0-9]:[0-5][0-9]' AND a.due_time < '24'
+          AND typeof(a.due_zone) = 'text' AND a.due_zone <> ''
+          AND a.due_at GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9].[0-9][0-9][0-9]Z'
+          AND julianday(a.due_at) BETWEEN julianday(a.due_date || ' ' || a.due_time) - 14 / 24.0
+                                      AND julianday(a.due_date || ' ' || a.due_time) + 14 / 24.0
+     THEN a.due_at END
+    ```
+    **Inheritance carries a group whole** (decision 15): the time or instant is a value carried down the walk that follows its date, never coalesced on its own, so a subtask's own untimed date hides a parent's time:
+    ```sql
+    -- treeCte, a child c of p (the date carried at index i, its follower at j)
+    coalesce(<own date c>, p.e_i)                                   -- the date, as today
+    CASE WHEN <own date c> IS NOT NULL THEN <own at c> ELSE p.e_j END  -- the instant follows it
+    -- treeUpCte (B-51), a step from u up to a
+    CASE WHEN u.e_i IS NOT NULL THEN u.e_j ELSE <own at a> END
+    ```
+    **New columns:** `do_time` (now the effective time, which follows `do_date`; it was the own time read without its date) and `do_time__own`; `due_at`, `due_at__own`, `deadline_at`, `deadline_at__own` (effective and own instants); `due_time`, `due_zone`, `deadline_time`, `deadline_zone` (the task's own, only when its instant reads, for editing); `repeat_done` (as read, 0 when unreadable); `repeats` (`t.recurrence IS NOT NULL`: true whether or not the rule reads, decision 32); `repeat_of`, `repeat_date`, `copy_of` (as stored text). They join the filter's catalogue of `tasks_v` columns ([DATA-26], [FILT-18]). Sorting and grouping by a timed field's local day stay in core's JS (`sorting.ts`, `grouping.ts`), so SQL needs no local-day function.
+55. **Comparisons, as compiled** (decision 11; `T` an instant, `day(T)` its local day in the clock's zone, both computed in core and bound as parameters; `now` truncated to the minute):
+
+    | Filter | SQL |
+    |---|---|
+    | `due < T` (fixed) | `CASE WHEN due_at IS NOT NULL THEN due_at < :T ELSE due_date < :dayT END` |
+    | `due <= T`, `> T`, `>= T`, `= T` | the instant compared with `:T`; an untimed date compared with `:dayT` by the same operator, since `D < T` ⇔ `dayStart(D+1) ≤ T` ⇔ `D < day(T)`, and likewise for the rest (decision 11's intervals); `!=` its negation |
+    | `due = today` (a day; Today's `due <= today`) | `CASE WHEN due_at IS NOT NULL THEN due_at >= :dayStart AND due_at < :nextDayStart ELSE due_date = :today END` (`<=`: `due_at < :nextDayStart` / `due_date <= :today`): the bounds `dateBounds` already gives timestamps |
+    | `do < T` (floating) | `CASE WHEN do_time IS NOT NULL THEN do_date \|\| ' ' \|\| do_time < :localT ELSE do_date < :dayT END` (`:localT` = `YYYY-MM-DD HH:MM` of `T` in the clock's zone) |
+    | `due in next 3h` | `CASE WHEN due_at IS NOT NULL THEN due_at >= :T0 AND due_at < :T1 ELSE due_date BETWEEN :dayT0 AND :dayT1 END` (an untimed day overlapping the range); do as pairs `(:localT0, :localT1)` |
+    | `<key> …` (a date property) | the same forms over `"<key>"` and `"<key>__at"` |
+    | `repeats` | `repeats` (0 or 1, as the other flags) |
+
+    The comparisons live in one function in core used by the compiler and the reference evaluator, which agree. A raw SQL filter gets `:now` ([FILT-19]).
+56. **Date properties** (decision 16). The value read is the JSON as today (`storedPropValue`, `json_valid` first, so `json_type` can't fail); the date column covers both forms, and `__at` is a second column:
+    ```sql
+    CASE json_type(v) WHEN 'object' THEN json_extract(v, '$.date') WHEN 'text' THEN json_extract(v, '$') END  AS "<key>"
+    CASE WHEN json_type(v) = 'object' AND json_type(v, '$.at') = 'text' AND <the instant's form and fit, as above, over $.date, $.time, $.at> THEN json_extract(v, '$.at') END  AS "<key>__at"
+    ```
+    `v` is the effective value, carried whole (an inherited property's value is one JSON value, so its instant comes with it); `__own` likewise. `__at` is a new reserved suffix ([DATA-26] reserves `__`).
+57. **Measured** (2026-11-07, Node on the Mac; `seedLarge` 10,000 tasks imported into Evolu in memory; one in three given a due time, one in ten a deadline time, one in five a do time, one in twenty a repeat, one in twenty-five a `repeat_of`; a prototype of decisions 50 and 54; medians of five runs after a first, each a fresh query, so Evolu's cache doesn't answer it. Plans read with plain better-sqlite3 on Evolu's own `CREATE` statements and rows):
+
+    | Query | Through Evolu | Plain SQLite |
+    |---|---|---|
+    | the whole `tasks_v` walk: today's code / the prototype | 47 / 51 ms | |
+    | Today, with times (4,919 rows) | 51 ms | 42 ms |
+    | the minute's re-query: `open & due < now` / `do < now` / `due in next 3h` | 48 / 47 / 47 ms | 36 ms |
+    | a sidebar count of `open & due < now` | 43 ms | |
+    | the planner: candidates from `task` (own dates in the next 7 days: 639) | 6 ms | 1 ms (`SCAN task`) |
+    | the planner: their effective Someday (`tasks_v` of those ids, B-51) / the whole `tasks_v` | 21 / 46 ms | |
+
+    Times add about 4 ms to `tasks_v`; everything is well inside ADR 186's 200 ms, so the planner takes the two-step form and the minute's re-query needs no special path. The plan of a `now` filter is today's (`MATERIALIZE tree`; `SEARCH c USING INDEX task_parent`; a lookup by `task_id`); the new reads add no join. The indexes of decision 53 changed no plan and no timing.
+58. **The schema snapshot** (`packages/storage/src/schema.snapshot.json`, `npm run schema:snapshot`, which the append-only test compares against) gains the ten `task` columns of decision 50 in that order, with unit 1 (`repeat_*` and `copy_of` too, so they're settled now; nothing writes them before unit 7). No table is added.
 
 ## Settled by the owner (2026-11-07, "All recommended", with three changes)
 
