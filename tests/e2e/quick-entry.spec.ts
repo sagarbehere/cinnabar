@@ -85,6 +85,7 @@ test('[CMD-43] "/" opens the field menu, then the value list; the list takes Ent
   await expect(input).toHaveValue('Fix the gutter /Priority ');
   await expect(list(page).getByRole('option')).toHaveText(['P1', 'P2', 'P3', 'P4']);
   await page.keyboard.press('ArrowDown');
+  await expect(page.locator(`[id="${await input.getAttribute('aria-activedescendant')}"]`)).toHaveText('P2'); // the box names the highlighted option
   await page.keyboard.press('Enter'); // chooses; doesn't create
   await expect(input).toHaveValue('Fix the gutter /Priority P2 ');
   await expect(list(page)).toHaveCount(0);

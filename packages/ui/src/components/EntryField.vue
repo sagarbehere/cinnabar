@@ -8,7 +8,7 @@
 // the row editor's stays one line, its tints after it.
 import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, parseQuickEntry, TO_FIELDS_KEYS, previewRowEdit, type PropertyDef, type QuickEntry } from '@cinnabar/core';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
-import { clearOf, completionAt, followKept, quickSummary, rowEditOf, rowEditTitle, type CompletionList as Completions, type CompletionRow, type KeptPart, type OwnTint, type RowOwn } from '../logic/quick-entry';
+import { clearOf, completionAt, completionItemId, followKept, quickSummary, rowEditOf, rowEditTitle, type CompletionList as Completions, type CompletionRow, type KeptPart, type OwnTint, type RowOwn } from '../logic/quick-entry';
 import { bindKeys, chooseKeys, everyKey, firstOf, useFieldKeys } from '../logic/keymap';
 import { followShown, shownFrom, useShownPadding } from '../logic/keyboard-inset';
 import { LIST_MAX_HEIGHT, listPlacement } from '../logic/list-placement';
@@ -197,7 +197,7 @@ const completion = computed<Completions | null>(() => {
 const reveals = ref(0);
 watch(reveals, async () => {
   await nextTick();
-  document.getElementById(`${uid}-item-${active.value}`)?.scrollIntoView({ block: 'nearest' });
+  document.getElementById(completionItemId(`${uid}-list`, active.value))?.scrollIntoView({ block: 'nearest' });
 });
 watch(() => completion.value?.items.map((i) => i.id).join('|'), () => {
   active.value = 0;
@@ -385,7 +385,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
         aria-autocomplete="list"
         :aria-expanded="completion ? 'true' : 'false'"
         :aria-controls="completion ? `${uid}-list` : undefined"
-        :aria-activedescendant="completion ? `${uid}-item-${active}` : undefined"
+        :aria-activedescendant="completion ? completionItemId(`${uid}-list`, active) : undefined"
         :title="hovering ? 'Click to keep as text' : undefined"
         spellcheck="false"
         @input="onInput"

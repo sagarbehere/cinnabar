@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- In the view editor, a condition's value box offers your existing tags as you type, and for a select or multi-select property its options; so does a drop or add rule's value box. ↓ or ↑ moves into the list and Enter takes the highlighted one; with nothing highlighted, Enter keeps what you typed, so a new tag is entered as typed. ⌘⏎ still saves the view.
 - On the phone, and on an iPad held in the hand, a finger drags a task to reorder or indent it: hold a row still for half a second and it lifts (raised, with a shadow); move the finger to drag it, up and down among the rows, right or left to nest it or take it out, then let go. A row lifted and let go without moving opens its menu, as the long-press did. *Move to…*, *Indent*, *Outdent*, *Move up* and *Move down* stay in that menu.
 - While dragging a task, with a mouse or a finger, holding it near the top or bottom of the list scrolls the list, faster nearer the edge, so a task can be moved anywhere in a long list.
 - A task with notes shows a small notes icon among its chips ("Has notes"), in every view that uses the default chips. Settings → Properties' Notes row has a "chip" box to turn it off; a view that chooses its own chips can add it (or move or remove it) in its editor.

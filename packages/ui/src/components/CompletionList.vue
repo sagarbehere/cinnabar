@@ -1,12 +1,12 @@
 <script setup lang="ts">
 // [CMD-43] [UI-97] The one completion list (ADR 198 decision 5): a listbox under a text box, teleported to <body>, its
-// items' ids `${id}-item-${i}` for the box's aria-activedescendant. Its owner places it, keeps the highlighted item,
+// items' ids `completionItemId` for the box's aria-activedescendant. Its owner places it, keeps the highlighted item,
 // and takes the keys; this draws it, and says when the pointer moves over an item or picks one.
 import { ref } from 'vue';
-import type { CompletionRow } from '../logic/quick-entry';
+import { completionItemId, type CompletionRow } from '../logic/quick-entry';
 
 defineProps<{
-  /** The list's id; each item's is `${id}-item-${i}`. */
+  /** The list's id; each item's is `completionItemId(id, i)`. */
   id: string;
   label: string;
   items: readonly CompletionRow[];
@@ -34,7 +34,7 @@ defineExpose({ el });
       <template v-for="(item, i) in items" :key="item.id">
         <div v-if="item.group" class="qe-group section-label" role="presentation">{{ item.group }}</div>
         <div
-          :id="`${id}-item-${i}`"
+          :id="completionItemId(id, i)"
           class="qe-item list-item"
           :class="{ on: i === active }"
           role="option"

@@ -1,7 +1,7 @@
 // [UI-60] Help → Keyboard shortcuts: every key, grouped, built from the command registry and the keys
 // each scope declares (`keymaps.ts`, ADR 102 decision 6, P4), so it can't go stale.
 import {
-  CALENDAR_KEYS, CHIP_KEYS, COMPLETION_KEYS, DEVICE_NAME_KEYS, DRAG_KEYS, ENTRY_ROW_KEYS, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, PICKER_KEYS,
+  CALENDAR_KEYS, CHIP_KEYS, COMPLETION_KEYS, VALUE_BOX_KEYS, DEVICE_NAME_KEYS, DRAG_KEYS, ENTRY_ROW_KEYS, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, PICKER_KEYS,
   QUESTION_KEYS, QUICK_FILTER_KEYS, ROW_EDITOR_KEYS, SYNC_DIALOG_KEYS, SYNC_SETTINGS_KEYS, ADD_DEVICE_KEYS, TEXT_BOX_KEYS, TEXT_SIZE_KEYS, TO_FIELDS_KEYS, VIEW_EDITOR_KEYS, type Keymap,
 } from './keymaps';
 import type { LoadedProperties } from '../property-for-p';
@@ -35,7 +35,7 @@ export const SHEET_GROUPS: readonly (readonly [heading: string, places: readonly
   ['Creating', ['task.new', 'task.newBelow', 'task.newSubtask', ENTRY_ROW_KEYS, COMPLETION_KEYS, KEEP_TEXT_KEYS]],
   ['Changing tasks', [REST_OF_TASKS, DRAG_KEYS]],
   ['Editing a task in its row', [ROW_EDITOR_KEYS, TO_FIELDS_KEYS, FIELD_TINT_KEYS]],
-  ['In the view editor', [VIEW_EDITOR_KEYS]],
+  ['In the view editor', [VIEW_EDITOR_KEYS, VALUE_BOX_KEYS]],
   ['In a date picker', [CALENDAR_KEYS]],
   ['Choosing chips', [CHIP_KEYS]],
   ['In a list to pick from (pickers, the palette)', [PICKER_KEYS]],

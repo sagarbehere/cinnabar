@@ -1,4 +1,4 @@
-import { addDays } from '@cinnabar/filter';
+import { addDays, asPropId, asPropKey } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { completionItems, type CompletionContext, valueBoxCompletion } from './completion';
 import { parseQuickEntry } from './quick-entry';
@@ -99,6 +99,15 @@ describe('valueBoxCompletion', () => {
     expect(offer('energy', false, 'HI')?.items).toEqual(['high|high']); // any case
     expect(take('priority', true, 'P1, p', 1)).toBe('P1, P3'); // P1 is in the box already
     expect(offer('priority', true, 'x')).toBeNull();
+  });
+
+  it('[UI-97] a rule’s box writes an option by its label, and leaves out one whose label an earlier option has', () => {
+    const level = { id: asPropId('p-level'), key: asPropKey('level'), name: 'Level', type: 'select' as const, options: [{ id: 'a', label: 'Low' }, { id: 'b', label: 'Low' }, { id: 'c', label: 'Low, really' }] };
+    const lists = { schema: { properties: [level] }, tags };
+    const items = (box: { field: string; list: boolean; rule?: boolean }) => valueBoxCompletion(box, 'lo', 2, lists)?.items.map((i) => `${i.id}|${i.insert}`);
+    expect(items({ field: 'level', list: false, rule: true })).toEqual(['option:a|Low', 'option:c|Low, really']); // b can't be named in a rule
+    expect(items({ field: 'level', list: true })).toEqual(['option:a|id:"a"', 'option:b|id:"b"', 'option:c|"Low, really"']); // filter text names each
+    expect(valueBoxCompletion({ field: 'tags', list: false, rule: true }, 'wor', 3, lists)?.items.map((i) => i.insert)).toEqual(['work', 'homework']);
   });
 
   it('[UI-97] other fields offer nothing', () => {

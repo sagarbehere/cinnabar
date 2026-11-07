@@ -40,7 +40,7 @@ const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === fi
       <ValueBox
         v-if="r.action !== 'clear'"
         :model-value="r.value"
-        :box="{ field: r.field, list: false }"
+        :box="{ field: r.field, list: false, rule: true }"
         :schema="ctx"
         :tags="tags"
         label="Rule value"

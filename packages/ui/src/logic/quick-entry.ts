@@ -132,6 +132,9 @@ export function completionAt(
   return { start: c.start, end: c.end, items };
 }
 
+/** [CMD-43] [UI-97] A completion list item's id, for the text box's aria-activedescendant: CompletionList draws it so. */
+export const completionItemId = (listId: string, index: number) => `${listId}-item-${index}`;
+
 /** [UI-97] ADR 198: what a view editor's value box offers for the item being typed, as list rows (the first 12). */
 export function valueBoxCompletionAt(box: ValueBox, text: string, caret: number, lists: { schema: SchemaContext; tags: readonly string[] }): CompletionList | null {
   const c = valueBoxCompletion(box, text, caret, lists);

@@ -105,10 +105,14 @@ export function completionItems(text: string, caret: number, ctx: CompletionCont
   return items?.length ? { start, end: caret, items } : null;
 }
 
-/** A value box of the view editor: its field, and whether it holds a list ("is one of" and its kin, `LIST_OPS`) or one value. */
+/**
+ * A value box of the view editor: its field, whether it holds a list ("is one of" and its kin, `LIST_OPS`) or one value,
+ * and whether it is a rule's, which reads an option by its label alone ([PROP-20]) rather than as filter text does.
+ */
 export interface ValueBox {
   field: string;
   list: boolean;
+  rule?: boolean;
 }
 
 /** [UI-97] The item being typed: in a list, the last before the cursor (`boxItemAt`), else the whole text; the cursor at its end. */
@@ -126,6 +130,13 @@ function boxItems(field: FieldInfo, word: string, tags: readonly string[], writt
   return optionMatches(word, field.property?.options ?? []).map((o) => ({ kind: 'option', id: `option:${o.id}`, label: o.label, insert: written(o.id) }));
 }
 
+/** [UI-97] The options a rule's box can name: its label reads as the first option that has it (`findOption`), so a later one is left out. */
+const nameableOptions = (field: FieldInfo): FieldInfo => {
+  const options = field.property?.options ?? [];
+  const named = options.filter((o, i) => options.findIndex((x) => x.label === o.label) === i);
+  return field.property ? { ...field, property: { ...field.property, options: named } } : field;
+};
+
 /**
  * [UI-97] ADR 198: what a value box for tags or options offers for the item being typed, and what replaces it when taken
  * (written as the box writes a value, `formatConditionValue`). Null when there is nothing to offer: another field, the
@@ -137,8 +148,10 @@ export function valueBoxCompletion(box: ValueBox, text: string, caret: number, c
   const listed = field && (field.type === 'tags' || field.type === 'select' || field.type === 'multi_select');
   const item = listed ? typedItem(box, text, caret) : null;
   if (!field || !item) return null;
-  const written = (value: string) => formatConditionValue({ field: field.name, op: box.list ? 'in' : 'eq', value: box.list ? [value] : value }, ctx.schema);
+  const label = (value: string) => field.property?.options?.find((o) => o.id === value)?.label ?? value; // a rule's box: a tag as it is, an option by its label
+  const written = (value: string) => (box.rule ? label(value)
+    : formatConditionValue({ field: field.name, op: box.list ? 'in' : 'eq', value: box.list ? [value] : value }, ctx.schema));
   const others = box.list ? new Set((text.slice(0, item.start) + text.slice(caret)).split(',').map((t) => t.trim().toLowerCase())) : new Set<string>();
-  const items = boxItems(field, item.word, ctx.tags, written).filter((i) => !others.has(i.insert.toLowerCase())); // not one already in the box
+  const items = boxItems(box.rule ? nameableOptions(field) : field, item.word, ctx.tags, written).filter((i) => !others.has(i.insert.toLowerCase())); // not one already in the box
   return items.length ? { start: item.start, end: caret, items } : null;
 }

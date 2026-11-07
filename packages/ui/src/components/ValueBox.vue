@@ -2,13 +2,13 @@
 // [UI-97] ADR 198: a view editor's value box (a Builder condition's, a drop or add rule's). A text box like any other;
 // for tags or a select's options it offers what matches the item being typed. Nothing is highlighted until ↓ or ↑
 // moves into the list or the pointer is over it, so Enter and Tab keep what was typed (a new tag stays as typed).
-import { COMPLETION_KEYS, type ValueBox } from '@cinnabar/core';
+import { VALUE_BOX_KEYS, type ValueBox } from '@cinnabar/core';
 import type { SchemaContext } from '@cinnabar/filter';
 import { computed, nextTick, ref, useId, watch } from 'vue';
 import { followShown, shownFrom, useShownPadding } from '../logic/keyboard-inset';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
 import { LIST_MAX_HEIGHT, listPlacement } from '../logic/list-placement';
-import { valueBoxCompletionAt, type CompletionRow } from '../logic/quick-entry';
+import { completionItemId, valueBoxCompletionAt, type CompletionRow } from '../logic/quick-entry';
 import CompletionList from './CompletionList.vue';
 
 // The parent's class and attributes go to the text box: the list beside it makes two roots, which Vue gives none.
@@ -61,6 +61,7 @@ async function choose(item: CompletionRow) {
   const text = props.modelValue;
   const at = c.start + item.insert.length;
   emit('update:modelValue', text.slice(0, c.start) + item.insert + text.slice(c.end));
+  dismissed.value = true; // taken: the list closes until the text changes again
   await nextTick();
   input.value?.focus(); // a click may have taken it
   input.value?.setSelectionRange(at, at);
@@ -71,7 +72,7 @@ async function choose(item: CompletionRow) {
 const reveals = ref(0);
 watch(reveals, async () => {
   await nextTick();
-  document.getElementById(`${uid}-list-item-${active.value}`)?.scrollIntoView({ block: 'nearest' });
+  document.getElementById(completionItemId(`${uid}-list`, active.value))?.scrollIntoView({ block: 'nearest' });
 });
 const move = (by: number) => {
   const n = completion.value?.items.length ?? 0;
@@ -84,7 +85,7 @@ const take = () => {
   return item ? () => choose(item) : undefined; // none highlighted: the box's own Enter or Tab
 };
 const whileOpen = (run: () => unknown) => () => (completion.value ? run : undefined);
-useFieldKeys('entry-field', () => input.value, bindKeys(COMPLETION_KEYS, {
+useFieldKeys('entry-field', () => input.value, bindKeys(VALUE_BOX_KEYS, {
   next: whileOpen(() => move(1)),
   previous: whileOpen(() => move(-1)),
   take,
@@ -105,7 +106,7 @@ useFieldKeys('entry-field', () => input.value, bindKeys(COMPLETION_KEYS, {
     aria-autocomplete="list"
     :aria-expanded="completion ? 'true' : 'false'"
     :aria-controls="completion ? `${uid}-list` : undefined"
-    :aria-activedescendant="completion && active >= 0 ? `${uid}-list-item-${active}` : undefined"
+    :aria-activedescendant="completion && active >= 0 ? completionItemId(`${uid}-list`, active) : undefined"
     autocomplete="off"
     spellcheck="false"
     @input="onInput"

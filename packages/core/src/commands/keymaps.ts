@@ -159,6 +159,18 @@ export const SYNC_SETTINGS_KEYS = {
   copyOwnerId: { title: 'Settings → Sync: copy the owner id', keys: ['Mod+C'] },
 } as const satisfies Keymap;
 
+/**
+ * [UI-97] ADR 198: a view editor value box's list of tags or options. Nothing is highlighted until ↓ or ↑ moves into it;
+ * Enter and Tab take the highlighted one, without modifiers, so ⌘⏎ still saves the view ([CMD-51]).
+ */
+export const VALUE_BOX_KEYS = {
+  next: { title: 'In a value box’s list of tags or options: next · previous', keys: ['ArrowDown'] },
+  previous: { title: 'In a value box’s list of tags or options: next · previous', keys: ['ArrowUp'] },
+  take: { title: 'In a value box’s list: take the highlighted one (with none, Enter keeps what you typed)', keys: [ENTER] },
+  takeTab: { title: 'In a value box’s list: take the highlighted one (with none, Enter keeps what you typed)', keys: ['Tab'] },
+  close: { title: 'In a value box’s list: close it', keys: [ESCAPE] },
+} as const satisfies Keymap;
+
 /** [UI-19] While a task is dragged. */
 export const DRAG_KEYS = {
   cancel: { title: 'While dragging a task: cancel', keys: [ESCAPE] },
@@ -166,7 +178,7 @@ export const DRAG_KEYS = {
 
 /** Every declared keymap, by name: the shortcut sheet places each once, and only these can be bound (`ScopedKeymap`; tests check both). */
 export const SCOPED_KEYMAPS = {
-  ENTRY_ROW_KEYS, COMPLETION_KEYS, KEEP_TEXT_KEYS, ROW_EDITOR_KEYS, TO_FIELDS_KEYS, FIELD_TINT_KEYS, VIEW_EDITOR_KEYS,
+  ENTRY_ROW_KEYS, COMPLETION_KEYS, KEEP_TEXT_KEYS, ROW_EDITOR_KEYS, TO_FIELDS_KEYS, FIELD_TINT_KEYS, VIEW_EDITOR_KEYS, VALUE_BOX_KEYS,
   CALENDAR_KEYS, CHIP_KEYS, PICKER_KEYS, QUESTION_KEYS, QUICK_FILTER_KEYS, TEXT_BOX_KEYS, DEVICE_NAME_KEYS, SYNC_DIALOG_KEYS, SYNC_SETTINGS_KEYS, ADD_DEVICE_KEYS, TEXT_SIZE_KEYS, DRAG_KEYS,
 } as const;
 /** A keymap a component may bind: one listed in `SCOPED_KEYMAPS`, so the sheet shows it. */

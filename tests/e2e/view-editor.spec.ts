@@ -165,7 +165,7 @@ test.describe('view editor', () => {
     await editor.getByRole('button', { name: '+ Add condition' }).last().click();
     await editor.getByRole('combobox', { name: 'Field', exact: true }).last().selectOption('tags');
     await editor.getByRole('combobox', { name: 'Operator' }).last().selectOption('has_any');
-    const tags = values.last();
+    const tags = values.nth((await values.count()) - 1); // this condition's box, wherever later rows go
     await tags.fill('');
     await tags.pressSequentially('ho');
     await expect(suggestions.getByRole('option')).toHaveText(['#home']);
@@ -175,8 +175,10 @@ test.describe('view editor', () => {
     await expect(editor).toBeVisible();
     await tags.pressSequentially('m');
     await page.keyboard.press('ArrowDown');
+    await expect(page.locator(`[id="${await tags.getAttribute('aria-activedescendant')}"]`)).toHaveText('#home'); // the box names the highlighted option
     await page.keyboard.press('Enter');
     await expect(tags).toHaveValue('home');
+    await expect(suggestions).toBeHidden(); // a taken item closes the list
     await tags.pressSequentially(', s');
     await expect(suggestions.getByRole('option')).toHaveText(['#spike', '#sync', '#calls', '#vps']); // starting with s first, then holding it
     await page.keyboard.press('ArrowDown');
@@ -198,17 +200,27 @@ test.describe('view editor', () => {
     await expect(suggestions.getByRole('option')).toHaveText(['P1', 'P2', 'P3', 'P4']);
     await suggestions.getByRole('option', { name: 'P2' }).click();
     await expect(values.last()).toHaveValue('P2');
+    await expect(suggestions).toBeHidden();
 
     // A rule's value box offers tags too.
     const rules = editor.getByRole('region', { name: 'Drop rules' });
     await rules.getByRole('button', { name: '+ Add rule' }).click();
     await rules.getByRole('combobox', { name: 'Rule field' }).last().selectOption('tags');
     await rules.getByRole('combobox', { name: 'Rule action' }).last().selectOption('add');
-    await rules.getByRole('combobox', { name: 'Rule value' }).last().pressSequentially('cal');
-    await expect(page.getByRole('listbox', { name: 'Rule value' }).getByRole('option')).toHaveText(['#calls']);
+    await rules.getByRole('combobox', { name: 'Rule value' }).last().pressSequentially('hom');
+    await expect(page.getByRole('listbox', { name: 'Rule value' }).getByRole('option')).toHaveText(['#home']);
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
-    await expect(rules.getByRole('combobox', { name: 'Rule value' }).last()).toHaveValue('calls');
+    await expect(rules.getByRole('combobox', { name: 'Rule value' }).last()).toHaveValue('home'); // a tag the filter asks for, so the rules let it save
+
+    // ⌘⏎ saves the view even with an item highlighted: the list's keys take no modifiers.
+    await tags.focus();
+    await tags.press('End');
+    await tags.pressSequentially(', ca');
+    await page.keyboard.press('ArrowDown');
+    await expect(suggestions.getByRole('option', { selected: true })).toHaveText('#calls');
+    await page.keyboard.press(`${mod}+Enter`);
+    await expect(editor).toBeHidden();
   });
 
   test('[DROP-08] a pinned task’s view: the inferred rule names the parent by title and fits its box', async ({ app: page }) => {
