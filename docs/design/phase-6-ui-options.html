@@ -230,7 +230,7 @@
           <span class="s">9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span></div>
         <div class="timebox"><span class="lbl">Time</span><span class="ctl">09:30</span><span class="note">No time</span><span class="note" style="margin-left:auto">Kolkata</span></div>
       </div>
-      <div class="why">Type "mon 9:30", "fri 5pm" or "tomorrow at 9" in the line, or pick a day and type a time in the box. Times are 24-hour (Q2). The zone shows only for due and deadline (they're fixed to it).</div>
+      <div class="why">Type "mon 9:30", "fri 5pm" or "tomorrow at 9am" in the line, or pick a day and type a time in the box. Times are 24-hour by default; Settings → General has 12-hour (5:00 pm) as an option. The zone shows only for due and deadline (they're fixed to it).</div>
     </div>
     <div class="card rec">
       <h3>Quick entry: a date, a time and a repeat in one line</h3>
@@ -259,7 +259,7 @@
       <div class="pane">
         <div class="frow"><span class="k">This Mac</span><span class="v"><span class="switch"></span> Notify on this Mac<small>macOS asked once, when you turned this on.</small></span></div>
         <div class="frow"><span class="k">Reminds at</span><span class="v">A task's do time, due time and deadline time</span></div>
-        <div class="frow"><span class="k">Mornings</span><span class="v">Deadline mornings at <span class="ctl">09:00</span><small>A deadline's morning, with or without a time.</small></span></div>
+        <div class="frow"><span class="k">Mornings</span><span class="v">Morning summary at <span class="ctl">09:00</span><small>One notification listing the day's due dates and deadlines.</small></span></div>
         <div class="frow"><span class="k"></span><span class="v note">Each device with notifications on reminds you. Reminders show the task's title, which macOS keeps outside Cinnabar's encryption.</span></div>
       </div>
     </div>
@@ -267,13 +267,15 @@
       <h3>Settings → Notifications, web app</h3>
       <div class="pane">
         <div class="frow"><span class="k">This browser</span><span class="v">Reminders come from the Mac app.<small>A browser can't remind you while Cinnabar is closed.</small></span></div>
-        <div class="frow"><span class="k">Mornings</span><span class="v">Deadline mornings at <span class="ctl">09:00</span><small>Used by every device that reminds you.</small></span></div>
+        <div class="frow"><span class="k">Mornings</span><span class="v">Morning summary at <span class="ctl">09:00</span><small>Used by every device that reminds you.</small></span></div>
       </div>
       <div class="why">Degrading gracefully: the same section, words instead of a switch; the synced settings can still be changed here. No permission prompt, nothing else changes.</div>
     </div>
     <div class="card">
       <h3>The notification itself (macOS)</h3>
       <div class="pane"><b>Cinnabar</b><br>Standup<br><span class="note">Due 09:30</span></div>
+      <div style="height:10px"></div>
+      <div class="pane"><b>Cinnabar · Today</b><br>Pay rent (deadline), Send invoice (due) and 2 more</div>
       <div class="why">Click: the app opens with the task selected. (Buttons like Complete or Snooze aren't available on the Mac through Tauri; they come with the native phone app.)</div>
     </div>
   </div>
@@ -301,7 +303,7 @@
         <div class="frow"><span class="k">Do date</span><span class="v">Mon 9 Nov</span></div>
         <div class="frow"><span class="k">Repeat</span><span class="v">Every Mon and Wed<small>Next after this: Wed 11 Nov</small></span></div>
       </div></div>
-      <div class="why">The Repeat row is a tap target like the dates. Its "⋯" menu gains Skip this one when the task repeats.</div>
+      <div class="why">The Repeat row is a tap target like the dates. Its "⋯" menu gains Skip this one and Remove repeat when the task repeats.</div>
     </div>
   </div>
 </main>
