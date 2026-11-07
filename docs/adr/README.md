@@ -202,6 +202,7 @@
 | [198](198-value-boxes-suggest-tags-and-options.md) | The view editor's value boxes suggest tags and options as you type | accepted |
 | [199](199-recurrence-before-the-agent.md) | Times of day, recurrence and notifications (Phase 6) and a native iOS and iPadOS build (7) before the agent (8) | accepted |
 | [200](200-times-recurrence-and-notifications.md) | Phase 6's design: times of day, recurring tasks and notifications | accepted |
+| [201](201-date-chips-you-choose.md) | Do date, Due date and Deadline as chips you choose | proposed |
 
 ## Rules
 
