@@ -10,7 +10,7 @@ _Last updated: 2026-11-07, the eighty-fourth session._
 |---|---|
 | 0–4 | Done; Phase 4's exit recorded 2026-10-22 (`docs/status.json` = `{"phase": 5}`). |
 | **5 — the iPhone** | **Started 2026-10-22.** Building, reviews and every check by hand done (the last, 2026-11-04). **The owner's week of daily use started 2026-11-04**: it is the exit (`docs/phases.md`). |
-| **6 — times of day, recurrence, notifications** | **Designing** (ADR 199, 2026-11-07): the design in full (engine and UI), UI options shown to the owner, a critique by another agent, then the owner's acceptance; built on throwaway accounts, deployed after the week. |
+| **6 — times of day, recurrence, notifications** | **Designed and accepted** (ADR 199; ADR 200 accepted 2026-11-07 after three critiques; UI options `docs/design/phase-6-ui-options.html`). **Next: build**, ADR 200's build order, on throwaway accounts, nothing deployed until the week ends. |
 | 7 — a native iOS and iPadOS build | Not started (ADR 199; first: Xcode vs the standing decision). |
 | 8 — the agent | Decided, not started (ADR 196; its plan below). |
 
@@ -20,13 +20,10 @@ _Last updated: 2026-11-07, the eighty-fourth session._
 
 ## Next
 
-1. **The next scoped review** after 6 product commits since 346ca73 (3 so far) (`npm run test:report` says when).
-2. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102, the bulk-write question, posted 2026-11-04) and measure what the maintainer asks. #774 is closed.
-3. **Phase 8, the agent, after Phase 7** (ADR 196; spec `docs/spec/agent-api.md`, [SYNC-09], [SYNC-13], [DATA-42]). In order:
-   - **Spec first,** per ADR 196: [AGENT-01] (clients reach the machine's service over localhost HTTP), [AGENT-06] (each installation's label, `agent:<name>`), [SYNC-13] (any installation's files), a new [AGENT-NN] (one replica per machine, a service: launchd / systemd), [DATA-09]'s reserved `agent:` prefix; `AGENT_DEVICE` goes from `app-info.ts`.
-   - **What the agent must share, moved to core first:** R-324 (Q118: the repair schedule and the serial queue, from `apps/app/src/changes.ts` and `runner.ts`; an ADR first), Q113 (drop rules as words: `ruleFromRow`, `ruleValueText` from `packages/ui/src/logic/editor.ts`), B-19 (`changedFields`, `rowEditOf`); [DATA-42]'s home time zone (a synced setting, Settings → General).
-   - **Then `apps/agent`:** a replica plus an MCP server over localhost HTTP, the tools of [AGENT-03], the audit log ([AGENT-07], [SYNC-09]), `docs/generated/agent-tools.md` ([AGENT-08]), its README's Linux and Mac service installs (no owner names; the owner's in `docs/runbooks.md`).
-   - **Kept apart from the week** (ADR 196 decision 6): built and tested on throwaway accounts and the test relay only; changes to code the owner's devices run are reviewed but **not deployed until the week ends**; the agent joins the real account only after it. Exit: the chaos test with the agent; Hermes and Claude Code run `run_view` (Today), `create_task`, `move_task` ([AGENT-09]).
+1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first): unit 0, the notification spike (decision 49), beside unit 1, times' foundation (columns, the group writer `dateGroup` and its brand, the local day, gaps, the instant's narrow repair, the deploy rule). Spec IDs move into `docs/spec/*` with the unit that builds them. Kept off the owner's devices until the week ends (ADR 199 decision 3).
+2. **The next scoped review** after 6 product commits since 346ca73 (3 so far) (`npm run test:report` says when).
+3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102, the bulk-write question, posted 2026-11-04) and measure what the maintainer asks. #774 is closed.
+4. **Phase 8, the agent, after Phase 7** (ADR 196; spec `docs/spec/agent-api.md`): its step-by-step plan is in this file at 346ca73 (`git show 346ca73:docs/progress.md`): spec first, then what the agent must share moved to core (R-324, Q113, B-19, [DATA-42]), then `apps/agent`, kept apart from the owner's devices.
 - `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week.
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
@@ -34,7 +31,6 @@ _Last updated: 2026-11-07, the eighty-fourth session._
 ## Waiting on the owner
 
 - **The week** (Phase 5's exit, started 2026-11-04): on the iPhone, erase the example tasks and *Join* the real account; daily use on the Mac, the browser and the iPhone, without data loss; the README's idle check (two devices idle 10 minutes, then an edit on each). Then record the exit (`npm run phase:exit`, `docs/status.json`).
-- **Phase 6's design** (ADR 199): the UI options, then accepting the design after its critique.
 - **Everything else by hand is done** (2026-11-04; the list: `git log` of 2cf6fe3, 0754a4f). B-119 left by the owner.
 
 ## Also due
