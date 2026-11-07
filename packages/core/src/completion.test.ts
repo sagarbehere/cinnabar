@@ -94,6 +94,9 @@ describe('valueBoxCompletion', () => {
     expect(offer('tags', true, '"ho')).toBeNull(); // an item that starts with a quote
     expect(offer('tags', true, '#home, ho')?.items).toEqual(['#homework|homework']); // R-367: `#home` is home, in the box already
     expect(offer('tags', true, 'ho, Home', 2)?.items).toEqual(['#homework|homework']); // after the cursor too, in any case
+    for (const after of [', ', ',', ', work,', ', , work']) { // review F1 of e86daae: an unfinished rest doesn't stop the list
+      expect(offer('tags', true, `ho${after}`, 2)?.items, after).toEqual(['#home|home', '#homework|homework']);
+    }
   });
 
   it('[UI-97] options: those whose label holds the text, in their order, written as the box writes them', () => {

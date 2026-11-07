@@ -125,12 +125,17 @@ function typedItem(box: ValueBox, text: string, caret: number, schema: SchemaCon
   return found && word && !word.startsWith('"') ? { ...found, word } : null;
 }
 
-/** [UI-97] In a list box, the unquoted item the cursor is at the end of, and what the other items name. Null when the cursor is inside an item, between items, or the text isn't a list's items. */
+/**
+ * [UI-97] In a list box, the unquoted item the cursor is at the end of (read from the text up to the cursor, whatever
+ * follows it), and what the other items name (read from the whole text, or before the cursor while the rest isn't a
+ * list's items yet). Null when the cursor is inside an item, between items, or the text before it isn't a list's items.
+ */
 function itemAtCaret(box: ValueBox, text: string, caret: number, schema: SchemaContext): { start: number; others: Set<Literal> } | null {
-  const items = readBoxItems(schema, box.field, text);
-  const item = items?.find((i) => i.from <= caret && caret <= i.to);
-  if (!items || !item || item.quoted || text.slice(caret, item.to).trim()) return null; // the cursor inside an item, or none
-  return { start: item.from, others: new Set(items.flatMap((i) => (i === item || i.value === undefined ? [] : [i.value]))) };
+  const before = readBoxItems(schema, box.field, text.slice(0, caret));
+  const item = before?.at(-1);
+  if (!before || !item || item.quoted || !/^\s*(,|$)/.test(text.slice(caret))) return null; // an unquoted item runs to the next comma: the cursor inside one
+  const all = readBoxItems(schema, box.field, text) ?? before;
+  return { start: item.from, others: new Set(all.flatMap((i) => (i.from === item.from || i.value === undefined ? [] : [i.value]))) };
 }
 
 /** [UI-97] What matches a typed item, each with the text that replaces it (`written`). */
