@@ -15,11 +15,11 @@ _Last updated: 2026-11-07, the eighty-fourth session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D104); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the eighty-fourth session** (`git log`): the scoped review of 2026-11-07 and its R-367–R-372, all done (e86daae–c9e2d7c); B-121 (a label with a comma is quoted, the owner's choice) done. The owner deployed the web app at c9e2d7c (fa54d11, ADR 198 and these fixes). Last full run: see the end of this session.
+**Done in the eighty-fourth session** (`git log`): the scoped review of 2026-11-07 and its R-367–R-372, all done (e86daae–c9e2d7c); B-121 (a label with a comma is quoted, the owner's choice) done. The owner deployed the web app at c9e2d7c (fa54d11, ADR 198 and these fixes). B-121 built after: deploy it. Last full run: 3faafa2 (passed).
 
 ## Next
 
-1. **The next scoped review** after 6 more product commits since c9e2d7c (`npm run test:report` says when).
+1. **The next scoped review** after 6 product commits since 346ca73 (3 so far) (`npm run test:report` says when).
 2. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102, the bulk-write question, posted 2026-11-04) and measure what the maintainer asks. #774 is closed.
 3. **Phase 6, when the owner says go** (ADR 196; spec `docs/spec/agent-api.md`, [SYNC-09], [SYNC-13], [DATA-42]). In order:
    - **Spec first,** per ADR 196: [AGENT-01] (clients reach the machine's service over localhost HTTP), [AGENT-06] (each installation's label, `agent:<name>`), [SYNC-13] (any installation's files), a new [AGENT-NN] (one replica per machine, a service: launchd / systemd), [DATA-09]'s reserved `agent:` prefix; `AGENT_DEVICE` goes from `app-info.ts`.
