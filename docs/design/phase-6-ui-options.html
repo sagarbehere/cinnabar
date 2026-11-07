@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 6 UI options</title>
+<!-- ADR 200's UI options, drawn with the app's own tokens (no colour, size or radius written here). -->
+<link rel="stylesheet" href="../../packages/ui/tokens.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+<style>
+  body { margin: 0; background: var(--side); color: var(--ink); font-family: var(--font-body); font-size: var(--text-ui); line-height: 1.45; }
+  main { max-width: 1240px; margin: 0 auto; padding: 32px 24px 80px; }
+  h1 { font-family: var(--font-display); font-weight: 500; font-size: var(--text-screen-title); margin: 0 0 4px; }
+  h2 { font-family: var(--font-display); font-weight: 500; font-size: var(--text-heading); margin: 48px 0 6px; border-top: 1px solid var(--line); padding-top: 24px; }
+  h3 { font-size: var(--text-label); text-transform: uppercase; letter-spacing: .06em; color: var(--mute); margin: 0 0 10px; font-weight: 600; }
+  p.lead { color: var(--mute); max-width: 72ch; margin: 0 0 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; align-items: start; }
+  .card { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-box); padding: 18px; }
+  .card.rec { outline: 2px solid var(--acc); }
+  .tag { display: inline-block; font-size: var(--text-chip); padding: 1px 8px; border-radius: var(--radius-pill); background: var(--chip); color: var(--mute); margin-left: 6px; vertical-align: 2px; }
+  .card.rec .tag { background: var(--acc-soft); color: var(--acc); font-weight: 600; }
+  .why { color: var(--mute); font-size: var(--text-note); margin-top: 14px; }
+  .why b { color: var(--ink); font-weight: 600; }
+  /* a picker, as PickerDialog draws one */
+  .picker { background: var(--pane); border-radius: var(--radius-box); box-shadow: var(--shadow-popover); overflow: hidden; border: 1px solid var(--line); }
+  .picker .title { padding: 10px 14px 0; font-size: var(--text-hint); color: var(--mute); }
+  .picker input, .field { width: 100%; box-sizing: border-box; border: 0; border-bottom: 1px solid var(--line); background: transparent; font: inherit; font-size: var(--text-field); padding: 10px 14px; color: var(--ink); }
+  .picker input:focus { outline: none; }
+  .parsed { padding: 8px 14px; background: var(--acc-soft); font-size: var(--text-note); }
+  .parsed b { color: var(--acc); }
+  .parsed.bad { background: var(--chip); color: var(--mute); }
+  .item { display: flex; justify-content: space-between; gap: 12px; padding: 0 14px; min-height: var(--combobox-item-h); align-items: center; }
+  .item.on { background: var(--row-sel); }
+  .item .hint { color: var(--mute); font-size: var(--text-hint); }
+  .sep { border-top: 1px solid var(--line); margin: 4px 0; }
+  .item.quiet { color: var(--mute); }
+  /* the builder */
+  .form { padding: 12px 14px 14px; display: grid; gap: 10px; }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .lbl { width: 76px; color: var(--mute); font-size: var(--text-note); }
+  .ctl { border: 1px solid var(--line); border-radius: var(--radius-control); padding: 4px 8px; background: var(--bg); font-size: var(--text-note); }
+  .num { width: 34px; text-align: center; }
+  .days span { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: var(--radius-pill); border: 1px solid var(--line); font-size: var(--text-chip); margin-right: 2px; }
+  .days span.on { background: var(--acc); color: var(--bg); border-color: var(--acc); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius-control); overflow: hidden; font-size: var(--text-note); }
+  .seg span { padding: 4px 10px; }
+  .seg span.on { background: var(--acc-soft); color: var(--acc); font-weight: 600; }
+  .preview { font-size: var(--text-note); color: var(--mute); border-top: 1px solid var(--line); padding: 8px 14px; }
+  .preview b { color: var(--ink); font-weight: 500; }
+  .btns { display: flex; justify-content: flex-end; gap: 8px; padding: 0 14px 12px; }
+  .btn { border: 1px solid var(--line); border-radius: var(--radius-control); padding: 5px 12px; font-size: var(--text-note); background: var(--bg); }
+  .btn.pri { background: var(--acc); color: var(--bg); border-color: var(--acc); }
+  /* rows and chips, as TaskRow and Chip */
+  .list { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-box); }
+  .trow { display: flex; align-items: center; gap: 10px; padding: 0 14px; min-height: var(--row-h); border-bottom: 1px solid var(--line); }
+  .trow:last-child { border-bottom: 0; }
+  .trow.sel { background: var(--row-sel); }
+  .check { width: var(--check-size); height: var(--check-size); border: 1.5px solid var(--mute); border-radius: var(--radius-pill); flex: none; }
+  .ttl { flex: 1; font-size: var(--text-body); }
+  .chip { font-size: var(--text-chip); padding: 1px 8px; border-radius: var(--radius-pill); background: var(--chip); color: var(--mute); white-space: nowrap; }
+  .chip.red { color: var(--red); }
+  .chip.rep { padding: 1px 6px; }
+  /* the pane */
+  .pane { background: var(--pane); border: 1px solid var(--line); border-radius: var(--radius-box); padding: 16px 18px; }
+  .pane .ptitle { font-family: var(--font-display); font-size: var(--text-pane-title); margin-bottom: 12px; }
+  .frow { display: flex; gap: 10px; min-height: var(--field-row-min-h); align-items: baseline; padding-top: 6px; }
+  .frow .k { width: var(--field-label-w); color: var(--mute); font-size: var(--text-note); flex: none; }
+  .frow .v small { display: block; color: var(--mute); font-size: var(--text-hint); }
+  .toast { display: inline-flex; gap: 14px; align-items: center; background: var(--toast); color: var(--toast-ink); border-radius: var(--radius-pill); padding: 8px 16px; font-size: var(--text-note); }
+  .toast u { text-decoration: none; font-weight: 600; }
+  /* calendar */
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; padding: 8px 14px; font-size: var(--text-chip); text-align: center; }
+  .cal span { padding: 5px 0; border-radius: var(--radius-control); }
+  .cal .h { color: var(--mute); }
+  .cal .t { outline: 1.5px solid var(--acc); }
+  .cal .s { background: var(--acc); color: var(--bg); }
+  .timebox { display: flex; align-items: center; gap: 8px; padding: 8px 14px 12px; border-top: 1px solid var(--line); font-size: var(--text-note); }
+  .timebox .ctl { width: 70px; }
+  .note { font-size: var(--text-note); color: var(--mute); }
+  .switch { display: inline-block; width: var(--switch-w); height: var(--switch-h); border-radius: var(--radius-pill); background: var(--acc); vertical-align: middle; }
+  .switch.off { background: var(--line); }
+  .qe { border: 1px solid var(--line); border-radius: var(--radius-control); padding: 8px 12px; background: var(--bg); font-size: var(--text-body); }
+  .qe .tint { background: var(--acc-soft); border-radius: var(--radius-tint); padding: 0 2px; }
+  .sum { font-size: var(--text-note); color: var(--mute); padding: 6px 2px; }
+  .phone { width: 300px; border: 1px solid var(--line); border-radius: 28px; padding: 10px; background: var(--bg); box-shadow: var(--shadow-dialog); }
+  .sheet { border-radius: var(--radius-box) var(--radius-box) 0 0; background: var(--pane); border-top: 1px solid var(--line); margin-top: 120px; }
+  .grab { width: 36px; height: 4px; border-radius: var(--radius-pill); background: var(--line); margin: 8px auto; }
+  code { font-family: var(--font-mono); font-size: .92em; background: var(--chip); padding: 0 4px; border-radius: var(--radius-tint); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Phase 6 — UI options</h1>
+  <p class="lead">For ADR 200 (proposed). The sample task is <i>Water plants</i>; today is Sat 7 Nov 2026. The recommended option in each group is outlined. Each choice has a short "why" under it.</p>
+
+  <h2>1 · The repeat picker</h2>
+  <p class="lead">Opened by <b>Repeat…</b> (<code>R</code>) on the selected task, the pane's Repeat row, or the palette. Todoist is the reference for feel: you can type the rule.</p>
+  <div class="grid">
+    <div class="card">
+      <h3>A · Type it <span class="tag">Todoist-like</span></h3>
+      <div class="picker">
+        <div class="title">Repeat “Water plants”</div>
+        <input value="every mon, wed">
+        <div class="parsed"><b>Every Mon and Wed</b> · next Mon 9 Nov, Wed 11 Nov, Mon 16 Nov</div>
+        <div class="item quiet"><span>Try: every 2 weeks on tue · every month on the last fri · every 5 days after done</span></div>
+      </div>
+      <div class="why"><b>For:</b> fastest for anyone who knows the words; one line. <b>Against:</b> you must know the words; an unusual rule ("the 2nd Tuesday every 3 months") needs guessing; nothing to click on the phone.</div>
+    </div>
+
+    <div class="card">
+      <h3>B · Fill in a form <span class="tag">Things-like</span></h3>
+      <div class="picker">
+        <div class="title">Repeat “Water plants”</div>
+        <div class="form">
+          <div class="row"><span class="lbl">Every</span><span class="ctl num">1</span><span class="ctl">week ▾</span></div>
+          <div class="row days"><span class="lbl">On</span><span class="on">M</span><span>T</span><span class="on">W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+          <div class="row"><span class="lbl">Counted</span><span class="seg"><span class="on">on schedule</span><span>after done</span></span></div>
+          <div class="row"><span class="lbl">Ends</span><span class="ctl">never ▾</span></div>
+        </div>
+        <div class="preview">Next: <b>Mon 9 Nov</b>, Wed 11 Nov, Mon 16 Nov</div>
+        <div class="btns"><span class="btn">Cancel</span><span class="btn pri">Repeat</span></div>
+      </div>
+      <div class="why"><b>For:</b> everything is visible; no words to learn; good under a finger. <b>Against:</b> slow for the common case (four controls for "every Monday"); doesn't feel like the rest of Cinnabar, whose pickers you type into.</div>
+    </div>
+
+    <div class="card rec">
+      <h3>C · Type, pick or build <span class="tag">recommended</span></h3>
+      <div class="picker">
+        <div class="title">Repeat “Water plants”</div>
+        <input value="" placeholder="every mon, every 2 weeks on tue…">
+        <div class="item on"><span>Every day</span></div>
+        <div class="item"><span>Every weekday</span><span class="hint">Mon–Fri</span></div>
+        <div class="item"><span>Every week on Sat</span></div>
+        <div class="item"><span>Every month on the 7th</span></div>
+        <div class="item"><span>Every month on the first Sat</span></div>
+        <div class="item"><span>Every year on 7 Nov</span></div>
+        <div class="sep"></div>
+        <div class="item"><span>Custom…</span><span class="hint">any rule</span></div>
+        <div class="item quiet"><span>Skip this one</span></div>
+        <div class="item quiet"><span>Remove repeat</span></div>
+      </div>
+      <div class="why"><b>For:</b> the common case is one pick; typing works as in every other Cinnabar picker (same combobox, same keys); <i>Custom…</i> covers any rule "after a few more clicks", and writes its phrase back into the line, so it teaches the words. Suggestions come from the task's own date (it's a Saturday, the 7th). <b>Against:</b> two surfaces to build (list + builder).</div>
+    </div>
+  </div>
+
+  <div class="grid" style="margin-top:24px">
+    <div class="card rec">
+      <h3>C, while typing</h3>
+      <div class="picker">
+        <div class="title">Repeat “Water plants”</div>
+        <input value="every 2 weeks on tue">
+        <div class="parsed"><b>Every 2 weeks on Tue</b> · next Tue 10 Nov, Tue 24 Nov, Tue 8 Dec</div>
+        <div class="item on"><span>Every 2 weeks on Tue</span><span class="hint">⏎</span></div>
+        <div class="item"><span>Every 2 weeks on Tue, after done</span></div>
+        <div class="sep"></div>
+        <div class="item"><span>Custom…</span></div>
+      </div>
+      <div class="why">Read as you type, with the next three dates, so a mistake shows before Enter. Text that isn't a rule says so: <span class="chip">Not a repeat: try “every mon” or Custom…</span></div>
+    </div>
+    <div class="card rec">
+      <h3>C's Custom… — the builder</h3>
+      <div class="picker">
+        <div class="title">Custom repeat</div>
+        <input value="every 3 months on the 2nd tue, after done">
+        <div class="form">
+          <div class="row"><span class="lbl">Every</span><span class="ctl num">3</span><span class="ctl">months ▾</span></div>
+          <div class="row"><span class="lbl">On</span><span class="seg"><span>day 7</span><span class="on">the 2nd Tue</span><span>last day</span></span></div>
+          <div class="row"><span class="lbl">Counted</span><span class="seg"><span>on schedule</span><span class="on">after done</span></span></div>
+          <div class="row"><span class="lbl">Repeats</span><span class="seg"><span class="on">do date</span><span>deadline</span></span></div>
+          <div class="row"><span class="lbl">Ends</span><span class="ctl">after ▾</span><span class="ctl num">6</span><span class="note">times</span></div>
+        </div>
+        <div class="preview">After you complete it on Sat 7 Nov: <b>Tue 9 Feb</b>, then 3 months after each completion</div>
+        <div class="btns"><span class="btn">Back</span><span class="btn pri">Repeat</span></div>
+      </div>
+      <div class="why">Every control writes the phrase above it, and typing in the phrase sets the controls. "Repeats" only offers the dates the task has.</div>
+    </div>
+  </div>
+
+  <h2>2 · How a repeating task shows</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>In the list: ↻ chip (recommended) vs. the phrase</h3>
+      <div class="list">
+        <div class="trow sel"><span class="check"></span><span class="ttl">Water plants</span><span class="chip rep" title="Every Mon and Wed">↻</span></div>
+        <div class="trow"><span class="check"></span><span class="ttl">Pay rent</span><span class="chip rep">↻</span><span class="chip">Due Mon 1 Dec</span></div>
+        <div class="trow"><span class="check"></span><span class="ttl">Standup</span><span class="chip rep">↻</span><span class="chip">Due Mon 09:30</span></div>
+      </div>
+      <div style="height:12px"></div>
+      <div class="list">
+        <div class="trow"><span class="check"></span><span class="ttl">Water plants</span><span class="chip">↻ Mon, Wed</span></div>
+        <div class="trow"><span class="check"></span><span class="ttl">Pay rent</span><span class="chip">↻ Monthly</span><span class="chip">Due Mon 1 Dec</span></div>
+      </div>
+      <div class="why"><b>Recommended: the quiet ↻ alone</b> (top). Rows stay short, and the phrase is in the pane, the tooltip and the screen reader's name. The phrase on the row (bottom) is more to read on every row, and long rules don't fit.</div>
+    </div>
+
+    <div class="card rec">
+      <h3>In the pane: a Repeat row under the dates</h3>
+      <div class="pane">
+        <div class="ptitle">Standup</div>
+        <div class="frow"><span class="k">Do date</span><span class="v">Mon 9 Nov · 09:00</span></div>
+        <div class="frow"><span class="k">Due date</span><span class="v">Mon 9 Nov · 09:30<small>04:30 in London (set there)</small></span></div>
+        <div class="frow"><span class="k">Deadline</span><span class="v" style="color:var(--mute)">Add deadline</span></div>
+        <div class="frow"><span class="k">Repeat</span><span class="v">Every weekday<small>Next after this: Tue 10 Nov · from the do date</small></span></div>
+        <div class="frow"><span class="k">Inbox</span><span class="v">No</span></div>
+      </div>
+      <div class="why">One click on the row opens the repeat picker. The zone line only appears when a time was set in another zone (ADR 035).</div>
+    </div>
+
+    <div class="card rec">
+      <h3>Completing it</h3>
+      <div class="toast">Completed “Water plants” · next Wed 11 Nov <u>Undo</u></div>
+      <div style="height:10px"></div>
+      <div class="toast">Completed “Course” · that was the last one <u>Undo</u></div>
+      <div class="why">The next instance appears in its place in the list. Undo takes it back (unless you've changed it since).</div>
+    </div>
+  </div>
+
+  <h2>3 · Times of day</h2>
+  <div class="grid">
+    <div class="card rec">
+      <h3>The date picker gains a time box</h3>
+      <div class="picker">
+        <div class="title">Due date for “Standup”</div>
+        <input value="mon 9:30">
+        <div class="parsed"><b>Mon 9 Nov · 09:30</b></div>
+        <div class="cal"><span class="h">M</span><span class="h">T</span><span class="h">W</span><span class="h">T</span><span class="h">F</span><span class="h">S</span><span class="h">S</span>
+          <span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span class="t">7</span><span>8</span>
+          <span class="s">9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span></div>
+        <div class="timebox"><span class="lbl">Time</span><span class="ctl">09:30</span><span class="note">No time</span><span class="note" style="margin-left:auto">Kolkata</span></div>
+      </div>
+      <div class="why">Type "mon 9:30", "fri 5pm" or "tomorrow at 9" in the line, or pick a day and type a time in the box. Times are 24-hour (Q2). The zone shows only for due and deadline (they're fixed to it).</div>
+    </div>
+    <div class="card rec">
+      <h3>Quick entry: a date, a time and a repeat in one line</h3>
+      <div class="qe">Standup <span class="tint">due mon 9:30</span> <span class="tint">every weekday</span></div>
+      <div class="sum">Due Mon 9 Nov 09:30 · Repeats every weekday</div>
+      <div style="height:10px"></div>
+      <div class="qe">Water plants <span class="tint">every mon, wed</span></div>
+      <div class="sum">Do Mon 9 Nov · Repeats every Mon and Wed</div>
+      <div class="why">No date typed: the first occurrence becomes the do date. Backspace right after a read part keeps it as text, as today ([CMD-41]).</div>
+    </div>
+    <div class="card">
+      <h3>Rows with times</h3>
+      <div class="list">
+        <div class="trow"><span class="check"></span><span class="ttl">Standup</span><span class="chip">Due 09:30</span></div>
+        <div class="trow"><span class="check"></span><span class="ttl">Send invoice</span><span class="chip red">Due 08:00</span></div>
+        <div class="trow"><span class="check"></span><span class="ttl">Read paper</span></div>
+      </div>
+      <div class="why">In Today: timed tasks first, by time; a due time that has passed turns red at the next minute.</div>
+    </div>
+  </div>
+
+  <h2>4 · Notifications</h2>
+  <div class="grid">
+    <div class="card rec">
+      <h3>Settings → Notifications, Mac app</h3>
+      <div class="pane">
+        <div class="frow"><span class="k">This Mac</span><span class="v"><span class="switch"></span> Notify on this Mac<small>macOS asked once, when you turned this on.</small></span></div>
+        <div class="frow"><span class="k">Remind me</span><span class="v">At a task's do time, due time or deadline time</span></div>
+        <div class="frow"><span class="k">Deadlines</span><span class="v">Without a time: on the morning, at <span class="ctl">09:00</span></span></div>
+        <div class="frow"><span class="k">Due dates</span><span class="v"><span class="switch off"></span> Without a time: remind on the morning too (Q8)</span></div>
+      </div>
+    </div>
+    <div class="card rec">
+      <h3>Settings → Notifications, web app</h3>
+      <div class="pane">
+        <div class="frow"><span class="k">This browser</span><span class="v">Notifications come from the Mac app.<small>In a browser, Cinnabar can't remind you while it's closed. On the iPhone and iPad they arrive with the native app (Phase 7).</small></span></div>
+        <div class="frow"><span class="k">Remind me</span><span class="v" style="color:var(--mute)">At a task's do time… (set here, used by your Mac)</span></div>
+      </div>
+      <div class="why">Degrading gracefully: the same section, words instead of a switch; the synced settings can still be changed here. No permission prompt, nothing else changes.</div>
+    </div>
+    <div class="card">
+      <h3>The notification itself (macOS)</h3>
+      <div class="pane"><b>Cinnabar</b><br>Standup<br><span class="note">Due 09:30</span></div>
+      <div class="why">Click: the app opens with the task selected. (Buttons like Complete or Snooze aren't available on the Mac through Tauri; they come with the native phone app.)</div>
+    </div>
+  </div>
+
+  <h2>5 · On the phone</h2>
+  <div class="grid">
+    <div class="card rec">
+      <h3>Repeat picker as a sheet</h3>
+      <div class="phone"><div class="sheet"><div class="grab"></div>
+        <div class="picker" style="box-shadow:none;border:0">
+          <input placeholder="every mon…">
+          <div class="item"><span>Every day</span></div>
+          <div class="item"><span>Every weekday</span></div>
+          <div class="item"><span>Every week on Sat</span></div>
+          <div class="item"><span>Every month on the 7th</span></div>
+          <div class="item"><span>Every year on 7 Nov</span></div>
+          <div class="item"><span>Custom…</span></div>
+        </div></div></div>
+      <div class="why">The same picker, as every picker becomes a sheet on the phone. Custom… opens a second sheet with the builder, each control a finger's size.</div>
+    </div>
+    <div class="card">
+      <h3>Task screen</h3>
+      <div class="phone"><div class="pane" style="border:0">
+        <div class="ptitle">Water plants</div>
+        <div class="frow"><span class="k">Do date</span><span class="v">Mon 9 Nov</span></div>
+        <div class="frow"><span class="k">Repeat</span><span class="v">Every Mon and Wed<small>Next after this: Wed 11 Nov</small></span></div>
+      </div></div>
+      <div class="why">The Repeat row is a tap target like the dates. Its "⋯" menu gains Skip this one when the task repeats.</div>
+    </div>
+  </div>
+</main>
+</body>
+</html>
