@@ -172,6 +172,8 @@ Export is the backup story alongside the relay. Deleted tasks can be restored fr
 
 ## Recurrence (Phase 6)
 
+> ADR 200 (accepted 2026-11-07) replaces this section: a recurring task moves forward and the Logbook keeps a done copy. The IDs below are rewritten by the unit that builds them; until then ADR 200 is the source.
+
 `recurrence = { rrule: <RFC 5545 string>, mode: "fixed" | "after_completion", anchor: "do" | "due" | "deadline" }`, evaluated with `rrule` (rrule.js).
 
 - **[DATA-17]** Completing a recurring task creates the next instance: a new task copying title, notes, tags, custom property values and the subtree template, with anchor dates shifted per the rule and mode. (phase 6)

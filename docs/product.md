@@ -23,7 +23,7 @@ Windows and Android come later or never; the web app is live (ADR 147). Don't bu
 
 - Display name: **Cinnabar** (chosen 2026-09-28; the working name was CM Todo). It appears in exactly one place: `APP_DISPLAY_NAME` in `packages/core/src/app-info.ts`, which `tauri.conf.json` `productName` and window titles read at build time.
 - **Permanent** (renamed once, before sync, ADR 029): bundle identifier `com.codemastery.cinnabar` (decides macOS/iOS data and keychain locations and App Store identity), storage/database name `cinnabar`, export format `cinnabar-export` (import also accepts the earlier `codemastery-todos-export`).
-- Named after the app (ADR 027): MCP server name `cinnabar`, agent system user `cinnabar-agent`. Permanent too once the agent ships (Phase 6, ADR 136).
+- Named after the app (ADR 027): MCP server name `cinnabar`, agent system user `cinnabar-agent`. Permanent too once the agent ships (Phase 8, ADR 199).
 - Repo `cinnabar` (was `cm-todo`), packages `@cinnabar/*` (were `@cmtodo/*`); renamed 2026-09-28.
 
 ## Principles (tie-breakers)
