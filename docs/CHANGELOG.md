@@ -176,6 +176,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- A multi-select option whose name holds a comma ("Low, really") can be typed in the panes and the property picker, and survives *Convert values*: there, as in the view editor, such a name is written in quotes (`High, "Low, really"`). Chips show names as they are.
 - Help → Filter syntax said properties are used in a filter by name; they are used by their key, which Settings → Properties shows as “Key in filters” (`waiting_on` for a property named Waiting on).
 - On the phone, a tap outside the new-task sheet (opened by the +) only closes it, as outside a menu: before, a tap on a task also opened that task's screen, and one on its circle completed it.
 - On the phone, a view's list scrolled partway down is where you left it when you come back to it from the views screen (by a swipe or by tapping the view); before, it moved down by a row or two, more in a long list.

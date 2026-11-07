@@ -1,7 +1,7 @@
 // [PROP-15] [PROP-20] [PROP-21] [UI-13] [UI-75] The one value codec (R-02, ADR 071): text read as a value
 // of a property's type, and a value shown as text. Every place a value is typed or shown uses it: the panes,
 // the property picker, quick entry, the rule editor, converting values, the chips.
-import { findField, findOption, formatDuration, formatNumber, formatYesNo, isIsoDate, parseDuration, parseNumber, parseYesNo, type SchemaContext, type SelectOption } from '@cinnabar/filter';
+import { findField, findOption, formatBoxList, formatDuration, formatNumber, formatYesNo, isIsoDate, parseDuration, parseNumber, parseYesNo, readBoxList, type SchemaContext, type SelectOption } from '@cinnabar/filter';
 import type { PropertyDef } from './query';
 
 /** [PROP-20] The durations shown as examples wherever one is typed (the panes, the picker, a rule). */
@@ -40,9 +40,9 @@ const READ: Record<string, Reader> = {
   date: (t) => (isIsoDate(t) ? t : undefined),
   boolean: (t) => parseYesNo(t),
   select: (t, options) => option(options, t),
-  multi_select: (t, options) => {
-    const ids = t.split(',').filter((s) => s.trim()).map((s) => option(options, s));
-    return ids.every(Boolean) ? ids : undefined;
+  multi_select: (t, options) => { // B-121: a list as a box holds it, a label with a comma quoted ([UI-20])
+    const ids = readBoxList(t)?.filter((s) => s.trim()).map((s) => option(options, s));
+    return ids?.every(Boolean) ? ids : undefined;
   },
 };
 
@@ -69,8 +69,12 @@ export const knownOptions = (p: Typed, list: readonly string[]): string[] => lis
 /** One writer per type ([UI-13], [PROP-21], [UI-75]); anything else is shown as it is. */
 const WRITE: Record<string, Writer> = {
   select: (v, p) => label(p, v),
-  // A list of option ids; one id alone (a rule adds or removes one option) reads as a list of one.
-  multi_select: (v, p) => (Array.isArray(v) ? v : [v]).map((id) => label(p, id)).join(', '),
+  // A list of option ids; one id alone (a rule adds or removes one option) reads as a list of one. Written as a box holds a
+  // list, so it reads back (B-121: a label with a comma quoted); a chip shows the labels as they are.
+  multi_select: (v, p, chip) => {
+    const labels = (Array.isArray(v) ? v : [v]).map((id) => label(p, id));
+    return chip ? labels.join(', ') : formatBoxList(labels);
+  },
   duration: (v) => formatDuration(Number(v)),
   number: (v) => (typeof v === 'number' ? formatNumber(v) : String(v)), // a stored value of another type is shown as it is
   boolean: (v, p, chip) => (chip ? (v === true ? (p.name ?? null) : null) : formatYesNo(v === true)),

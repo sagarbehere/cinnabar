@@ -100,9 +100,9 @@ export {
   typeLabel,
 } from './fields';
 export { findOption, formatNumber, formatYesNo, literalProblem, normalizeTag, parseNumber, parseYesNo, tagProblem } from './literals';
-export { formatConditionValue, formatFilter } from './format';
+export { formatBoxList, formatConditionValue, formatFilter } from './format';
 export { applyChanges, type Change, type InvertContext, invertFilter } from './invert';
-export { parseFilter, readBoxItems, readConditionValue } from './parse';
+export { parseFilter, readBoxItems, readBoxList, readConditionValue } from './parse';
 export { renameSqlKey, scanSql, sqlNamesKey } from './sql';
 export { ordinal } from './text-order';
 export { checkReadOnlySql, validateFilter } from './validate';

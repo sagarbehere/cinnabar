@@ -97,6 +97,16 @@ export interface BoxItem {
   value: Literal | undefined;
 }
 
+/** [UI-20] [PROP-20] A list's items as a box holds them (`formatBoxList` writes it): a quoted item as written inside its quotes, another trimmed. Null when the text isn't a list's items. */
+export function readBoxList(text: string): string[] | null {
+  try {
+    return peggyParse(text, { startRule: 'BoxItems' }).map((item) => item.v);
+  } catch (e) {
+    if (e instanceof PeggySyntaxError) return null; // an unfinished quote, a comma with nothing after it
+    throw e;
+  }
+}
+
 /**
  * [UI-97] A value box's list, read with the box's own grammar (as `readConditionValue` reads it): each item's place and
  * value, a tag normalised and an option as its id. Null when the text isn't a list's items (an unfinished quote, a comma

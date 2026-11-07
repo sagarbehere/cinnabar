@@ -15,7 +15,7 @@ _Last updated: 2026-11-07, the eighty-fourth session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D104); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the eighty-fourth session** (`git log`): the scoped review of 2026-11-07 and its R-367–R-372, all done (e86daae–c9e2d7c); B-121 recorded (a question for the owner). The owner deployed the web app at c9e2d7c (fa54d11, ADR 198 and these fixes). Last full run: see the end of this session.
+**Done in the eighty-fourth session** (`git log`): the scoped review of 2026-11-07 and its R-367–R-372, all done (e86daae–c9e2d7c); B-121 (a label with a comma is quoted, the owner's choice) done. The owner deployed the web app at c9e2d7c (fa54d11, ADR 198 and these fixes). Last full run: see the end of this session.
 
 ## Next
 
@@ -34,7 +34,6 @@ _Last updated: 2026-11-07, the eighty-fourth session._
 
 - **The week** (Phase 5's exit, started 2026-11-04): on the iPhone, erase the example tasks and *Join* the real account; daily use on the Mac, the browser and the iPhone, without data loss; the README's idle check (two devices idle 10 minutes, then an edit on each). Then record the exit (`npm run phase:exit`, `docs/status.json`).
 - **The go for Phase 6** (above).
-- **B-121:** a multi-select option whose label holds a comma can't be typed in the panes or survive *Convert values*: quote it as the view editor's box does, or refuse a comma in a label?
 - **Everything else by hand is done** (2026-11-04; the list: `git log` of 2cf6fe3, 0754a4f). B-119 left by the owner.
 
 ## Also due

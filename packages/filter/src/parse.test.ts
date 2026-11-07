@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { tasksViewColumns } from './fields';
-import { formatFilter } from './format';
-import { parseFilter, readBoxItems } from './parse';
+import { formatBoxList, formatFilter } from './format';
+import { parseFilter, readBoxItems, readBoxList } from './parse';
 import { fixtureOptionId, schema } from './testing';
 import { checkReadOnlySql, validateFilter } from './validate';
 
@@ -183,6 +183,16 @@ describe('raw SQL fragments', () => {
     for (const [sql, message] of cases) expect(checkReadOnlySql(sql, tasksViewColumns(schema)), sql).toMatch(message);
     const r = parseFilter('sql:"1; DROP TABLE task"', schema);
     expect(!r.ok && r.error.message).toMatch(/single expression/);
+  });
+});
+
+describe('readBoxList and formatBoxList', () => {
+  it('[UI-20] [PROP-20] a list written as a box holds it reads back item for item, quoted where it must be', () => {
+    const lists = [['a'], ['a', 'b c'], ['Low, really', 'x'], ['"q"', ' padded ', ''], ['back\\slash', 'say "hi"']];
+    for (const items of lists) expect(readBoxList(formatBoxList(items)), formatBoxList(items)).toEqual(items);
+    expect(formatBoxList(['High', 'Low, really'])).toBe('High, "Low, really"');
+    expect(readBoxList(' a ,b ')).toEqual(['a', 'b']); // unquoted items trimmed
+    expect(readBoxList('a, ')).toBeNull();
   });
 });
 

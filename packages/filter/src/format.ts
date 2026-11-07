@@ -107,7 +107,7 @@ export function formatConditionValue(c: Condition, ctx: SchemaContext): string {
   const field = findField(ctx, c.field);
   if (!field || c.value === undefined || c.op === 'is_empty' || c.op === 'not_empty') return '';
   if (isRelValue(c.value)) return c.op === 'within' && typeof c.value.rel !== 'string' && !('offsetDays' in c.value.rel) ? range(c.value.rel) : relDate(c.value.rel as RelDate);
-  if (Array.isArray(c.value)) return c.value.map((v) => boxItem(boxLiteral(v, field))).join(', ');
+  if (Array.isArray(c.value)) return formatBoxList(c.value.map((v) => boxLiteral(v, field)));
   return boxLiteral(c.value, field);
 }
 
@@ -127,6 +127,9 @@ function optionLabel(id: Literal, field: FieldInfo): string | null {
   if (!option?.label) return null;
   return options.filter((o) => o.label.toLowerCase() === option.label.toLowerCase()).length === 1 ? option.label : null;
 }
+
+/** [UI-20] [PROP-20] A list as a box holds it: its items separated by commas, each quoted only where it wouldn't read back alone; `readBoxList` reads it. */
+export const formatBoxList = (items: readonly string[]): string => items.map(boxItem).join(', ');
 
 const boxItem = (text: string) => (text === '' || text.includes(',') || text.startsWith('"') || text.trim() !== text ? quote(text) : text);
 

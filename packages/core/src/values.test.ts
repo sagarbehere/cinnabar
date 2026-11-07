@@ -29,6 +29,18 @@ describe('the value codec', () => {
     expect(formatValue(def('multi_select'), 'o1')).toBe('High'); // review F1: one id, as a rule holds it
   });
 
+  it('[PROP-20] [PROP-15] B-121: a multi-select is a list as a box holds it, a label with a comma quoted; a chip shows labels as they are', () => {
+    const p = { type: 'multi_select', options: [...options, { id: 'o3', label: 'Low, really' }, { id: 'o4', label: '"Quoted"' }] };
+    for (const v of [['o3'], ['o1', 'o3'], ['o3', 'o4', 'o2']]) {
+      for (const style of ['text', 'edit'] as const) expect(parseValue(p, formatValue(p, v, style) ?? ''), `${style} ${v.join()}`).toEqual(v);
+    }
+    expect(formatValue(p, ['o1', 'o3'], 'edit')).toBe('High, "Low, really"');
+    expect(parseValue(p, '"low,  really", high')).toEqual(['o3', 'o1']); // quoted, then found as any label is: ignoring case and spacing
+    expect(parseValue(p, 'Low, really')).toBeUndefined(); // unquoted, two items: "Low" and "really", neither an option
+    expect(parseValue(p, '"Low, really')).toBeUndefined(); // an unfinished quote
+    expect(formatValue(p, ['o1', 'o3'], 'chip')).toBe('High, Low, really');
+  });
+
   it('[PROP-20] a typed number is the filter grammar’s form only: what reads as a number is what `points = …` filters on (Q70, R-130)', () => {
     for (const t of ['12', '-3', '2.5', '0', '007']) expect(parseValue(def('number'), t), t).toBe(Number(t));
     for (const t of ['.5', '1.', '+5', '1e3', '0x10', '0b101', '-', '1.2.3', 'Infinity']) expect(parseValue(def('number'), t), t).toBeUndefined();
