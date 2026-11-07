@@ -112,11 +112,18 @@ let everyTaskDeleted = false;
 /**
  * Where the palette is opened: a task selected, none, a quick filter applied, the Trash with a deleted task selected, the
  * phone's selecting; then, at scale (B-85), every task selected and a Trash of thousands. A context with `again` times
- * once more the commands it offers that the context `again` names offered too and *nothing selected* didn't: those
+ * once more the commands it offers that a context `again` names offered too and *nothing selected* didn't: those
  * that act on what is selected, derived from what the palette offers rather than listed.
  */
-const CONTEXTS: { on: string; only?: 'phone'; again?: string; atScale?: true; setUp: (page: Page) => Promise<void> }[] = [
+const CONTEXTS: { on: string; only?: 'phone'; again?: readonly string[]; atScale?: true; setUp: (page: Page) => Promise<void> }[] = [
   { on: 'a task', setUp: (page) => toAllTasks(page, true) },
+  {
+    on: 'a task in the Inbox', // R-370: ADR 195's *Mark processed* is offered only for a selection holding one; the large dataset has none
+    setUp: async (page) => {
+      await toAllTasks(page, true);
+      await runCommands(page, ['task.inboxYes']);
+    },
+  },
   { on: 'nothing selected', setUp: (page) => toAllTasks(page, false) },
   {
     on: 'a quick filter', // [UI-59] *Save quick filter* is offered only while one is applied
@@ -143,14 +150,14 @@ const CONTEXTS: { on: string; only?: 'phone'; again?: string; atScale?: true; se
     },
   },
   {
-    on: 'every task selected', again: 'a task', atScale: true, // B-85: Select all in All tasks, then what acts on a selection
+    on: 'every task selected', again: ['a task', 'a task in the Inbox'], atScale: true, // B-85: Select all in All tasks, then what acts on a selection
     setUp: async (page) => {
       await toAllTasks(page, false);
       await runCommands(page, ['selection.all']);
     },
   },
   {
-    on: 'the Trash after every task was deleted, a deleted branch selected', again: 'the Trash, a deleted task selected', atScale: true, // B-85: Empty trash, Restore at scale (one branch per top-level task, every task below them); last, as it deletes every task
+    on: 'the Trash after every task was deleted, a deleted branch selected', again: ['the Trash, a deleted task selected'], atScale: true, // B-85: Empty trash, Restore at scale (one branch per top-level task, every task below them); last, as it deletes every task
     setUp: async (page) => {
       await toAllTasks(page, false);
       await runCommands(page, everyTaskDeleted ? ['trash.open'] : ['selection.all', 'task.delete', 'trash.open']);
@@ -193,7 +200,7 @@ test('ADR 186: every palette command at 10,000 tasks, Chromium 4 times slower: n
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOWDOWN });
 
-  const results: { command: string; on: string; longestMs: number; idleMs?: number; excused?: true }[] = [];
+  const results: { id?: string; command: string; on: string; longestMs: number; idleMs?: number; excused?: true }[] = [];
   // The palette's own search over every task: one word typed.
   await toAllTasks(page, true);
   await page.keyboard.press(`${mod}+k`);
@@ -211,7 +218,7 @@ test('ADR 186: every palette command at 10,000 tasks, Chromium 4 times slower: n
     await context.setUp(page);
     const here = await offered(page);
     offeredOn.set(context.on, new Set(here.map((c) => c.id)));
-    const again = (id: string) => !!context.again && !!offeredOn.get(context.again)?.has(id) && !offeredOn.get('nothing selected')?.has(id) && !TIMED_WITH_EACH.has(id);
+    const again = (id: string) => !!context.again?.some((on) => offeredOn.get(on)?.has(id)) && !offeredOn.get('nothing selected')?.has(id) && !TIMED_WITH_EACH.has(id);
     for (const c of here) {
       if (done.has(c.id) && !again(c.id)) continue;
       done.add(c.id);
@@ -221,7 +228,7 @@ test('ADR 186: every palette command at 10,000 tasks, Chromium 4 times slower: n
       [running, runningExcused] = [c.id, writesEvery];
       const t = await sweepOne(page, c.id);
       const excused = writesEvery ? { excused: true as const } : {};
-      results.push({ command: `${c.title} (${c.id})`, on: context.on, ...t.command, ...excused });
+      results.push({ id: c.id, command: `${c.title} (${c.id})`, on: context.on, ...t.command, ...excused });
       if (t.undo) results.push({ command: `its undo: ${c.title}`, on: context.on, ...t.undo, ...excused });
       if (t.redo) results.push({ command: `its redo: ${c.title}`, on: context.on, ...t.redo, ...excused });
     }
@@ -229,6 +236,10 @@ test('ADR 186: every palette command at 10,000 tasks, Chromium 4 times slower: n
   // Every command the palette can list was run here, or isn't offered in this arrangement for a reason given.
   const notRun = createDefaultRegistry().paletteCommands().map((c) => c.id).filter((id) => !done.has(id) && !NOT_REACHED[id]?.includes(arrangement));
   expect.soft(notRun, 'palette commands neither swept nor excused (NOT_REACHED)').toEqual([]);
+  // R-370: a command excused at scale is also timed once where it is judged, or a regression on one task passes unseen.
+  const judged = new Set(results.filter((r) => !r.excused).map((r) => r.id));
+  const onlyExcused = [...WRITES_EVERY_TASK].filter((id) => done.has(id) && !judged.has(id));
+  expect.soft(onlyExcused, 'commands timed only where they are excused (WRITES_EVERY_TASK)').toEqual([]);
   const line = (ms: number, r: (typeof results)[number]) => `  ${ms} ms  ${r.command}, on ${r.on}${r.excused ? ' (excused: writes every task)' : ''}`;
   const longest = [...results].sort((a, b) => b.longestMs - a.longestMs).slice(0, 15).map((r) => line(r.longestMs, r));
   const busiest = results.filter((r) => r.idleMs !== undefined).sort((a, b) => b.idleMs! - a.idleMs!).slice(0, 15).map((r) => line(r.idleMs!, r));

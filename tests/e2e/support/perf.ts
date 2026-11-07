@@ -84,7 +84,7 @@ export const runToIdle = (page: Page, step: SweepStep): Promise<number> => withH
 export const undoVersion = (page: Page): Promise<number> => withHooks(page, (h) => h.__cinnabar.testing.undoVersion());
 
 /** Runs commands by id, one after another, then waits for the queue: a context's set-up. */
-export const runCommands = (page: Page, ids: readonly ('edit.undo' | 'selection.all' | 'selection.start' | 'task.delete' | 'trash.open' | 'view.quickFilter')[]): Promise<void> =>
+export const runCommands = (page: Page, ids: readonly ('edit.undo' | 'selection.all' | 'selection.start' | 'task.delete' | 'task.inboxYes' | 'trash.open' | 'view.quickFilter')[]): Promise<void> =>
   withHooks(page, async (h, all) => {
     for (const id of all) await h.__cinnabar.run(id);
     await h.__cinnabar.idle();

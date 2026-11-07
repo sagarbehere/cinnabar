@@ -1,6 +1,6 @@
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import { configDefaults, defineConfig } from 'vitest/config';
-import { CHAOS_TEST_GLOBS, PERF_TEST_GLOBS, UNIT_TEST_GLOBS } from './scripts/lib/paths';
+import { CHAOS_TEST_GLOBS, PERF_TEST_GLOBS, REPLICA_TEST_MS, SYNC_TEST_GLOBS, UNIT_TEST_GLOBS } from './scripts/lib/paths';
 import { slowMachine } from './tests/e2e/support/server';
 
 // ADR 049, decision 3 (Q60): every test file that opens a core with `await testCore(` runs a second time with the
@@ -24,12 +24,13 @@ export default defineConfig({
     setupFiles: ['tests/setup/close-evolu.ts'],
     globalSetup: ['tests/setup/run-folder.ts'], // ADR 163: the run's own temporary folder, empty at its end
     projects: [
-      { extends: true, test: { name: 'unit', include: UNIT_TEST_GLOBS, exclude: [...configDefaults.exclude, ...PERF_TEST_GLOBS, ...CHAOS_TEST_GLOBS] } },
+      { extends: true, test: { name: 'unit', include: UNIT_TEST_GLOBS, exclude: [...configDefaults.exclude, ...PERF_TEST_GLOBS, ...CHAOS_TEST_GLOBS, ...SYNC_TEST_GLOBS] } },
+      // R-369: replicas through a relay, with a replica's time wherever the file is, whatever it imports.
+      { extends: true, test: { name: 'sync', include: SYNC_TEST_GLOBS, testTimeout: REPLICA_TEST_MS } },
       // ADR 051: a time budget measured beside other tests measures the load, so it runs alone (`npm run test:perf`).
       { extends: true, test: { name: 'perf', include: PERF_TEST_GLOBS } },
-      // Opening an Evolu replica costs ~0.1 s, and [CMD-31] opens one per palette command (~100):
-      // over 5 s, though nothing hangs. A property test on storage passes its own (`PROPERTY_ON_STORAGE_MS`, R-312).
-      { extends: true, test: { name: 'evolu', include: ON_BOTH_ADAPTERS, env: { TEST_ADAPTER: 'evolu' }, testTimeout: 30_000 } },
+      // Every test opens Evolu replicas (`REPLICA_TEST_MS`). A property test on storage passes its own (`PROPERTY_ON_STORAGE_MS`, R-312).
+      { extends: true, test: { name: 'evolu', include: ON_BOTH_ADAPTERS, env: { TEST_ADAPTER: 'evolu' }, testTimeout: REPLICA_TEST_MS } },
       // ADR 156: Evolu replicas through a relay for a while, so with the Evolu tests in the full run; long alone (`npm run test:chaos`).
       { extends: true, test: { name: 'chaos', include: CHAOS_TEST_GLOBS } },
       ...Object.entries(ZONES).map(([name, TZ]) => ({ extends: true, test: { name: `tz-${name}`, include: ON_THREE_ZONES, env: { TZ } } })),
@@ -37,6 +38,6 @@ export default defineConfig({
     // On a slow machine (E2E_SLOW_MACHINE, set on the VPS; see playwright.config.ts) all test files
     // running in parallel on 4 shared CPUs pushed a test that takes under 1 s alone past the 5 s
     // default (the large-dataset check in tests/integration/fixture.test.ts).
-    ...(slowMachine() ? { testTimeout: 30_000 } : {}),
+    ...(slowMachine() ? { testTimeout: REPLICA_TEST_MS } : {}),
   },
 });

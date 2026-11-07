@@ -8,19 +8,11 @@ import type { Schema } from '../../packages/core/src/query';
 import { addMockProperties, coreOn, storedRows, testClock, type TestCore } from '../../packages/core/src/testing';
 import { openEvoluNode } from '../../packages/storage/src/evolu/node';
 import { SYNCED_TABLES } from '../../packages/core/src/tables';
-import { vi } from 'vitest';
+import { REPLICA_TEST_MS } from '../../scripts/lib/paths';
 import { startTestRelay, type TestRelay } from './relay';
 
-/**
- * A test of replicas has the time the Evolu project gives them (vitest.config.ts): under the full run's load a held
- * relay's round once took 4.3 s to settle, past the 4 s it had (change-signal.test, 2026-11-04, load average about 14).
- * Every file that imports the harness gets it (`setConfig` is per file).
- */
-const REPLICA_TEST_MS = 30_000;
-vi.setConfig({ testTimeout: REPLICA_TEST_MS });
-
-/** How long `settled()` waits for the replicas to agree: under the test's timeout, so a non-convergence names itself ("replicas didn't converge") rather than "Test timed out" (R-337, B-65). It returns as soon as they agree. */
-const SETTLE_MS = 25_000;
+/** How long `settled()` waits for the replicas to agree: under the test's timeout (`REPLICA_TEST_MS`, the `sync` project's), so a non-convergence names itself ("replicas didn't converge") rather than "Test timed out" (R-337, B-65). It returns as soon as they agree. */
+const SETTLE_MS = REPLICA_TEST_MS - 5_000;
 
 export interface Replicas {
   /** One core per device, by the name given (also its device label). */

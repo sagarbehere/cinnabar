@@ -112,6 +112,16 @@ export const specTestPaths = (cwd: string): string[] => fg.sync(TEST_GLOBS, { cw
 /** The unit tests Vitest runs (`vitest.config.ts`): every `.test.ts` of TEST_GLOBS, and the scripts' own. */
 export const UNIT_TEST_GLOBS = [...PACKAGE_TESTS, 'scripts/**/*.test.ts', 'tests/**/*.test.ts'];
 
+/** Tests of Evolu replicas, through a relay or in step (ADR 156's harness): their own project, `sync`, by where the file is (R-369). */
+export const SYNC_TEST_GLOBS = ['tests/sync/**/*.test.ts'];
+
+/**
+ * How long a test of replicas may take, in the `sync` and `evolu` projects and on a slow machine: under the full run's load
+ * a held relay's round once took 4.3 s to settle (change-signal.test, 2026-11-04, load average about 14), and [CMD-31]
+ * opens a replica per palette command (~100, ~0.1 s each). A wait inside such a test stays under it, so it names itself.
+ */
+export const REPLICA_TEST_MS = 30_000;
+
 /** The performance budget in Node ([UI-36], [UI-37]): left out of the unit tests, run alone by `npm run test:perf` in the full run (ADR 051); the browser's is PERF_BROWSER_GLOB. */
 export const PERF_TEST_GLOBS = ['tests/perf/**/*.test.ts'];
 
