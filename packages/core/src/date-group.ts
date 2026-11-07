@@ -96,6 +96,7 @@ export function dateGroupProblems(row: Row): string[] {
     const word = builtinField(field)?.word ?? field;
     if (!isTimeOfDay(time)) return 'at' in g ? [`${g.time} needs a time (HH:MM).`] : [];
     if (!isIsoDate(row[field])) return [`The ${word} time needs its date.`];
+    if ('at' in g && (row[g.zone] === null || row[g.zone] === undefined || row[g.zone] === '')) return [`The ${word} time needs its zone.`];
     if ('at' in g && !isKnownZone(row[g.zone])) return [`The ${word} time’s zone “${String(row[g.zone])}” isn’t one this app knows.`];
     return [];
   });

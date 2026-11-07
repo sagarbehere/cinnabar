@@ -79,7 +79,7 @@ describe('a date’s group on two replicas (ADR 200)', () => {
     await sync.maintainAll();
     const [mac, phone] = [await dueOn(sync.mac, id), await dueOn(sync.phone, id)];
     expect(mac.row).toEqual(phone.row);
-    expect(mac.read.time).not.toBeNull();
+    expect([['2026-11-09', '17:00'], ['2026-11-09', '08:00']]).toContainEqual([mac.read.date, mac.read.time]); // one writer's whole group
     expect(instantFits(String(mac.row.due_at), String(mac.row.due_date), String(mac.row.due_time))).toBe(true);
   });
 });
