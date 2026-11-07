@@ -198,7 +198,7 @@
       <div class="pane">
         <div class="ptitle">Standup</div>
         <div class="frow"><span class="k">Do date</span><span class="v">Mon 9 Nov · 09:00</span></div>
-        <div class="frow"><span class="k">Due date</span><span class="v">Mon 9 Nov · 09:30<small>04:30 in London (set there)</small></span></div>
+        <div class="frow"><span class="k">Due date</span><span class="v">Mon 9 Nov · 09:30<small>04:30 in London</small></span></div>
         <div class="frow"><span class="k">Deadline</span><span class="v" style="color:var(--mute)">Add deadline</span></div>
         <div class="frow"><span class="k">Repeat</span><span class="v">Every weekday<small>Next after this: Tue 10 Nov · from the do date</small></span></div>
         <div class="frow"><span class="k">Inbox</span><span class="v">No</span></div>
@@ -211,7 +211,9 @@
       <div class="toast">Completed “Water plants” · next Wed 11 Nov <u>Undo</u></div>
       <div style="height:10px"></div>
       <div class="toast">Completed “Course” · that was the last one <u>Undo</u></div>
-      <div class="why">The next instance appears in its place in the list. Undo takes it back (unless you've changed it since).</div>
+      <div style="height:10px"></div>
+      <div class="toast">Completed 3 tasks · 2 repeat <u>Undo</u></div>
+      <div class="why">The task stays the same task: its date moves to the next one, and a done copy goes to the Logbook (with ↻). Undo moves it back. X again while it lingers undoes it too.</div>
     </div>
   </div>
 
@@ -256,16 +258,16 @@
       <h3>Settings → Notifications, Mac app</h3>
       <div class="pane">
         <div class="frow"><span class="k">This Mac</span><span class="v"><span class="switch"></span> Notify on this Mac<small>macOS asked once, when you turned this on.</small></span></div>
-        <div class="frow"><span class="k">Remind me</span><span class="v">At a task's do time, due time or deadline time</span></div>
-        <div class="frow"><span class="k">Deadlines</span><span class="v">Without a time: on the morning, at <span class="ctl">09:00</span></span></div>
-        <div class="frow"><span class="k">Due dates</span><span class="v"><span class="switch off"></span> Without a time: remind on the morning too (Q8)</span></div>
+        <div class="frow"><span class="k">Reminds at</span><span class="v">A task's do time, due time and deadline time</span></div>
+        <div class="frow"><span class="k">Mornings</span><span class="v">Deadline mornings at <span class="ctl">09:00</span><small>A deadline's morning, with or without a time.</small></span></div>
+        <div class="frow"><span class="k"></span><span class="v note">Each device with notifications on reminds you. Reminders show the task's title, which macOS keeps outside Cinnabar's encryption.</span></div>
       </div>
     </div>
     <div class="card rec">
       <h3>Settings → Notifications, web app</h3>
       <div class="pane">
-        <div class="frow"><span class="k">This browser</span><span class="v">Notifications come from the Mac app.<small>In a browser, Cinnabar can't remind you while it's closed. On the iPhone and iPad they arrive with the native app (Phase 7).</small></span></div>
-        <div class="frow"><span class="k">Remind me</span><span class="v" style="color:var(--mute)">At a task's do time… (set here, used by your Mac)</span></div>
+        <div class="frow"><span class="k">This browser</span><span class="v">Reminders come from the Mac app.<small>A browser can't remind you while Cinnabar is closed.</small></span></div>
+        <div class="frow"><span class="k">Mornings</span><span class="v">Deadline mornings at <span class="ctl">09:00</span><small>Used by every device that reminds you.</small></span></div>
       </div>
       <div class="why">Degrading gracefully: the same section, words instead of a switch; the synced settings can still be changed here. No permission prompt, nothing else changes.</div>
     </div>

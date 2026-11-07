@@ -1,142 +1,141 @@
 # 200. Phase 6's design: times of day, recurring tasks and notifications
 
-- Status: **proposed** (2026-11-07; the UI options shown to the owner, a critique by another agent, then the owner's answers to "Questions for the owner" before it is accepted and built)
+- Status: **proposed** (2026-11-07; revised the same day after the critique `docs/reviews/2026-11-07-phase-6-design-critique.md`, C-01–C-38; accepted once the owner has answered "Questions for the owner")
 - Date: 2026-11-07
 - Builds on: ADR 035 (times of day and time zones, accepted), ADR 199 (Phase 6's scope)
-- Amends (once accepted): [DATA-17]–[DATA-19], [UI-34], [UI-35], [CMD-21], [CMD-38], [FILT-09]; ADR 035 decision 2's date properties (question Q1)
+- Amends (once accepted): [DATA-17]–[DATA-19], [DATA-31], [UI-34], [UI-35], [CMD-21], [CMD-33], [CMD-38], [FILT-09], [FILT-19], [EXP-09], [UI-12]; ADR 035 decision 2's date properties (Q1)
 
 ## Context
 
-ADR 199 makes Phase 6 the rest of ADR 035 (times of day), recurring tasks, and notifications: real in the Mac app, degrading gracefully in the web app. The owner wants the design known in full before building, the engine and the UI, critiqued, so that late questions get thoughtful answers now rather than hurried ones later. The owner's answers (2026-11-07): times of day first; recurring weekly on days, monthly and yearly, with a way to write any rule "with ease, even after a few more clicks"; Todoist's feel as the reference (typed phrases such as "every mon"); notifications built now.
+ADR 199 makes Phase 6 the rest of ADR 035 (times of day), recurring tasks, and notifications: real in the Mac app, degrading gracefully in the web app. The owner wants the design known in full before building, engine and UI, critiqued, so that late questions get thoughtful answers now. The owner (2026-11-07): times of day first; repeats weekly on days, monthly and yearly, with a way to write any rule "with ease, even after a few more clicks"; Todoist's feel as the reference; notifications built now.
 
-What exists (mapped 2026-11-07):
-- Dates are floating `YYYY-MM-DD` text ([DATA-02]); `do_time` exists (`HH:MM`, checked, read tolerantly, [DATA-10], [DATA-43]) but nothing in the UI sets or shows it; typed times are dropped (`parseDateInput`, `core/dates.ts:17`, [CMD-21]). One `Clock` gives now, today, the zone and the day's start (`core/clock.ts`); the date tests run under three zones.
-- `task.recurrence` is a synced JSON column, written only as null, carried by export unchecked, read by nothing.
-- One status writer, `setStatusesTx` (`core/tasks.ts:139`), behind every completion path (the command, a drop rule that sets status, completing a branch). One undo step can hold a completion and the tasks it creates; undo keeps a created task that was edited since or got a child (`undo-rows.ts:62-79`).
-- Ids derived from content (`ids.ts` formulas) let two offline devices make the *same* row, which sync then merges; task ids are random today.
-- The Mac app has no Tauri plugins; the web app registers a service worker for updates only; `isTauri` tells the builds apart.
-- Whether Tauri's notification plugin can schedule a notification on macOS to fire while the app isn't running is not documented (the official plugin's page lists no scheduling; a community plugin has a scheduling API whose macOS backend is unclear). Decision 18 makes it a spike before building.
+What exists (mapped 2026-11-07): dates are floating `YYYY-MM-DD` text ([DATA-02]); `do_time` exists but nothing sets or shows it, typed times are dropped ([CMD-21]); one `Clock` (`core/clock.ts`); `task.recurrence` is a JSON column written only as null; one status writer, `setStatusesTx`, behind every completion path; undo reverts what a step wrote and removes rows it created; `Tx.changed` widens a column group only over the columns its caller passes (`tx.ts:208`); Evolu merges column by column by timestamp, and one insert carries one timestamp for every column; the Mac app has no Tauri plugin; whether macOS can fire a notification scheduled by Tauri while the app isn't running is undocumented.
+
+The first draft made each occurrence a new task with an id derived from the completed one. The critique (C-01) showed that a later device's completion of the same occurrence rewrites that whole row, losing edits, reopening a done one or reviving a deleted one, and that undo then completing again ends the series (C-02). This revision uses Todoist's model instead.
 
 ## Decision
 
 ### A. Times of day (ADR 035, made concrete)
 
-1. **Columns** (append-only, [DATA-23]): `do_time` (exists); `due_time`, `due_zone`, `due_at`; `deadline_time`, `deadline_zone`, `deadline_at`. A field's date, time, zone and instant move together (`COLUMN_GROUPS`: `due_date, due_time, due_zone, due_at`; likewise deadline; `do_date, do_time`), so one device's date never meets another's time.
-2. **Do is floating, due and deadline fixed** (ADR 035 decision 2): a do time is wall-clock wherever you are; a due or deadline time keeps the zone it was set in, and its instant (UTC) is stored so SQL compares instants. Core computes the instant from date, time and zone (`Intl`), one function; a stored instant that disagrees with its date, time and zone (another device, an older tz database) is recomputed by a repair in `maintenance()`, lowest-id rule not needed (one row).
-3. **A time needs its date.** Clearing a date clears its time; setting a time on a field without a date sets the date to today. A date set by a command, rule or inheritance keeps the field's time (ADR 035 settled point 2).
-4. **Shown in the viewing device's zone**, as 24-hour `17:00` (Q2); the pane adds the original zone only when it differs ("17:00 · 12:30 in Kolkata"). Chips: `Due Fri 17:00`, deadline `Sat 3 Oct 17:00` (phone: `Sat 17:00`).
-5. **Typed times are kept** ([CMD-21] amended): `tomorrow 5pm`, `fri 13:00`, `5pm` (today), `at 9` in the date picker, quick entry and rules. A time without a date in quick entry's words keeps today's date only when it follows a date phrase or the word `at` (`at 5pm`); a bare `5pm` inside a title stays title text, as now (`timeBefore`).
-6. **The date picker gains a time box** under the calendar: typed (`9`, `9:30`, `5pm`, `17:00`), with "No time" to clear; the picker's typed line also reads a time (`fri 5pm`). On the phone, the same sheet.
-7. **Filters gain `now` and hours** ([FILT-09] amended): `deadline < now`, `due within next 3h`, `now+2h`. On a field with a time, `<`, `>`, `=` against `now` compare instants (fixed) or local wall-clock text (do, floating); against a day (`today`, `2026-11-09`) they compare the day only, as now.
-8. **Overdue is time-aware for fixed times**: a deadline or due time is overdue from the minute after it; a do time never makes a task overdue (a do date is when to start; its time orders and reminds). The list refreshes at the next such minute among the tasks it shows, besides midnight (one timer, `timing.ts`).
-9. **Ordering:** on the same day, timed tasks come before untimed ones, by time, wherever a view sorts by that date.
-10. **Inherited dates carry their time and zone** ([DATA-31]).
-11. **Date properties stay dates in Phase 6** (Q1): ADR 035 settled that they would be fixed like deadlines; building that doubles the filter work for little use. Recommended: later, if missed.
+1. **Columns** (append-only, [DATA-23]): `do_time` (exists); `due_time`, `due_zone`, `due_at`; `deadline_time`, `deadline_zone`, `deadline_at`. Groups (`COLUMN_GROUPS`): `do_date, do_time`; `due_date, due_time, due_zone, due_at`; likewise deadline.
+2. **One writer of a date group** (C-04): a core function beside the clock's owner builds a field's whole group (`dateGroup(field, date, time | null, clock)`: the zone is the clock's, the instant computed from date, time and zone); its result is a branded type (`DateGroup<F>`, like `Changed<T>`), the only thing a task patch accepts for a date column, so a lone date write doesn't compile; a signature catches a date column written outside it. A command or rule that "keeps the time" (ADR 035 settled point 2) reads the time and writes the whole group.
+3. **Do is floating; due and deadline fixed** (ADR 035 decision 2). Display and comparisons of a fixed time use its instant; date, time and zone are for editing and recurrence (C-03).
+4. **The day of a fixed time is the viewer's local day of its instant** (C-07): SQL compares the instant with the clock's day bounds (`clock.dayStart(d)`, `dayStart(d+1)`); the reference evaluator likewise; chips, groups, sorts and Today use that day. A floating do time keeps its stored date. One core function names a timed value's local day.
+5. **Times that don't exist or happen twice** (C-23): a time in a spring-forward gap moves forward by the gap (02:30 → 03:30); one that happens twice takes the earlier (Temporal's `compatible`), in one function in `clock.ts`, used by the group writer and the planner.
+6. **The instant is never "corrected"** (C-03): a repair fills an instant only when it is missing or doesn't read as one, and never for a zone this device doesn't know; a tz-rule change after a time was set keeps the instant it was set with until edited. Its text form is `toISOString()`'s; a reader refuses any other (C-11). A group whose instant doesn't fit its date and time (an old build wrote the date alone, C-04, C-12) reads as having no time.
+7. **A time needs its date** (C-27): clearing a date clears its group; setting a time where there's no date sets today's (in bulk, only on tasks without one); a fixed time already past today is overdue at once.
+8. **Shown** in the viewing device's zone, 24-hour `17:00` (Q2); the pane adds the set zone only when it differs: "09:30 · 04:30 in London". Chips: `Due Fri 17:00`, `Due 09:30` today, deadline `Sat 3 Oct 17:00` (phone: `Sat 17:00`).
+9. **Typed times** ([CMD-21], [CMD-38] amended; C-22): in the picker's line and quick entry, a time is `5pm`, `5:30pm`, `17:00`, `9:00` (am/pm or a colon; a bare `at 9` in quick entry stays title text, Q-H); in the picker's time box a bare hour reads too (`9` → 09:00, `9pm` → 21:00). Hour and minute are read from chrono's parsed components, never from its local `Date` (C-22). A time right after a date phrase belongs to it (`fri 5pm`), changing [CMD-38]'s "stays in the title".
+10. **The date picker gains a time box** under the calendar (typed; *No time* clears), the same on the phone's sheet; `DateArgs` gains `time` (C-24).
+11. **Filters gain `now`** ([FILT-09] amended, [FILT-22]; C-11): `now`, `now±Nh`, `now±Nm`, ranges `next Nh`, `last Nh`. `now` is truncated to the minute everywhere (filters, chips, the planner), so a deadline at 17:00 is past from 17:01 everywhere. An untimed date against `now` is its whole day: `deadline < now` once the day is over, `> now` from tomorrow, `within next 3h` when the range touches the day. Against a day (`today`, `2026-11-09`) a timed field compares its day (decision 4). Drops into a view whose filter names `now` aren't invertible (an [INV] row like [INV-15]); raw SQL gets `:now` ([FILT-19]).
+12. **Red when past** (C-26): a fixed due or deadline time turns its chip red from its minute ([UI-12]). The Overdue chip stays [UI-08]'s: a do date before today, whatever its time.
+13. **Refresh at the minute only where it matters** (C-21): a list whose filter names `now`, or that shows a timed fixed field, is refreshed at the next minute something can change (a shown time passing, or the next minute while the filter names `now`), besides midnight; one timer (`timing.ts`); measured at 10,000 tasks in the built app against ADR 186's 200 ms.
+14. **Ordering:** on the same day, timed before untimed, by time, wherever a view sorts by that date.
+15. **Inheritance** ([DATA-31] amended, C-09): a date group inherits whole (a field's time comes from where its date comes from).
+16. **Date properties stay dates in Phase 6** (Q1), reversing ADR 035 settled point 1 only if the owner agrees.
+17. **The zone used when setting a time** is the clock's (`ctx.clock`): the home time zone ([DATA-42]) isn't needed before the agent (C-25). A time set while travelling keeps that zone, also for its repeats (C-36; the pane's zone line shows it).
 
-### B. Recurring tasks
+### B. Recurring tasks: one task moves forward, a done copy keeps the history
 
-12. **What is stored** (`task.recurrence`, JSON, one whole value per task, edited only as a whole by the repeat picker: an owner-approved whole value under §4 rule 2, Q3):
-    `{ "v": 1, "rule": "FREQ=WEEKLY;BYDAY=MO,WE", "from": "schedule" | "completion", "anchor": "do" | "due" | "deadline", "n": 3 }`
-    `rule` is an RFC 5545 RRULE without DTSTART (FREQ DAILY/WEEKLY/MONTHLY/YEARLY, INTERVAL, BYDAY with ordinals such as `-1FR`, BYMONTHDAY with `-1`, BYMONTH, BYSETPOS, COUNT, UNTIL as a date); `n` counts the occurrences so far, for COUNT. One reader, tolerant: anything it can't read is "no repeat" for every rule that acts, and the pane says "This repeat can't be read" with *Remove repeat* ([DATA-43]'s pattern).
-13. **Dates, never instants, are what repeats.** The rule runs over floating dates (rrule.js with dates at UTC midnight and no zone: no daylight-saving drift); a time and a zone are carried unchanged to the next date, and a fixed instant recomputed in its own zone. So "every Monday 9:00" is 9:00 on every Monday, also across a clock change.
-14. **A recurring task needs its anchor date.** Setting a repeat on a task without that date sets it to the rule's first occurrence on or after today (the picker's preview says so). Clearing the anchor date asks nothing and keeps the repeat; completing then makes no next instance and the toast says why ("No do date to repeat from"), Q4.
-15. **Completing makes the next instance** ([DATA-17] amended), from the one status writer, so every completion path does it (the command, several selected, a drop into a done view, the agent later): for each recurring task that goes open → done whose parent isn't completed in the same step (a recurring subtask completed with its parent makes no instance of its own; the parent's next carries it, decision 17).
-    - **Next date:** *from schedule*: the rule started on the current anchor date, its first occurrence strictly after it, even if that is still past (one at a time, Q5); *from completion*: the rule started on the day of completing (local), its first occurrence strictly after that day. So `every 3 days after done`, completed Wed 11 Nov → Sat 14 Nov; `every month on the 1st after done`, completed 20 Nov → 1 Dec; `every 2 weeks on tue after done`, completed Wed 11 Nov → Tue 24 Nov (weeks counted from the completing day's week). A day a month lacks (the 31st) is skipped, as RFC 5545 says; the builder offers "the last day" for that.
-    - **The other dates keep their distance** from the anchor in days (a deadline 2 days after the do date stays 2 days after); times and zones are kept.
-    - **Copied:** title, notes, tags, own property values, own flags but Inbox (a next instance is never in the Inbox), parent, the repeat (`n` + 1). Not copied: status, completion, creation time (its own). Placed right after the completed one among its siblings.
-    - **None when the series ends** (COUNT or UNTIL): the toast says "That was the last one".
-16. **The next instance's id is derived from the completed one's** (`task_next:<id>`, a formula in `ids.ts`), and it is made only if no row has that id, live, deleted or purged. So completing, reopening and completing again never makes a second one; two devices completing the same instance offline make the same row, which sync merges (§4 rule 8: permanent once synced). From completion, two devices completing on different days could write different dates into the one row; the later write wins per column group, and a date group always moves whole (decision 1), so the result is one device's dates, never a mix (Q6).
-17. **Subtasks repeat with their parent:** the next instance copies the completed one's subtree (every subtask that isn't deleted, open again), ids derived the same way, order kept, dates shifted by the anchor's change in days; a subtask's own repeat is copied too.
-18. **Undo** of a completion removes the instances it made (one undo step), unless one was edited or got a subtask since (the existing rule). Reopening (not undo) leaves the next instance.
-19. **Skip and stop:** *Skip this one* moves the instance's dates to the next occurrence without completing it (counts toward COUNT; nothing in the Logbook); *Remove repeat* clears it; deleting an instance ends the series (the deleted one keeps its repeat, so *Restore* brings it back).
-20. **Filters:** a flag field `repeats` (`repeats`, `!repeats`), in the Builder and the field catalogue; the rule text isn't filterable.
-21. **Library:** `rrule` (rrule.js) in core, for occurrences only; parsing and wording are ours (decision 23), since its English (`fromText`/`toText`) is limited and can't be localised later. Its size is checked against the web build's budget before adding.
+18. **What a recurring task is** (C-01, Q-A): one task. Completing it doesn't make it done: its dates move to the next occurrence and it stays open; a **done copy** of the occurrence goes to the Logbook. Ids stay put (notifications, the agent); edits on any device stay on the one live row.
+19. **What is stored:** `task.recurrence`, JSON, one whole value edited only by the repeat picker (Q3): `{ "v": 1, "rule": "FREQ=WEEKLY;WKST=MO;BYDAY=MO,WE", "from": "schedule" | "completion", "anchor": "do" | "due" | "deadline" }`. A count of occurrences done or skipped is its own integer column, `repeat_done` (C-15), so completing never rewrites the rule. A done copy has `repeat_of` = the live task's id (a new text column, append-only), for the Logbook's ↻ and for tests naming a series (C-32).
+20. **A closed rule set** (C-14): the reader accepts exactly the rules the phrase grammar writes, and nothing else, which reads as "can't be read" (the pane: "This repeat can't be read" with *Remove repeat*; nothing acts on it). Every part is explicit, so nothing depends on where the series started: weekly has BYDAY; monthly BYMONTHDAY (`1`–`31`, `-1`) or BYDAY with an ordinal (`2TU`, `-1FR`); yearly BYMONTH and BYMONTHDAY; INTERVAL; `WKST` from the week start ([DATA-27]) when the rule is set; COUNT or UNTIL (a date), never both. COUNT is checked by our code against `repeat_done`, never handed to the engine. A rule with no occurrence within 10 years (`every year on 30 feb`) is refused by the writer and treated as ended by the reader.
+21. **Dates repeat; times and zones are carried** (decision 13 of the draft): occurrences are computed over floating dates (no zone), so 9:00 every Monday stays 9:00 across a clock change; a fixed time keeps its zone and its instant is rebuilt by the group writer.
+22. **The anchor** (C-10): the rule's `anchor` names a date field; by default do if the task has a do date, else due, else deadline, else do. The anchor must be the task's own date (C-09): setting a repeat on a task whose anchor is inherited writes it as its own; a task without it gets the rule's first occurrence on or after today. `from deadline` on a task without a deadline is refused ("This task has no deadline to repeat from"), as a deadline is never invented. Clearing the anchor date keeps the repeat, inert until a date is set; completing it then completes it as a plain task, and the toast says "No do date to repeat from" (Q4).
+23. **The next occurrence:**
+    - *From schedule*: the first occurrence after the anchor date **that is on or after today**; occurrences passed over count as skipped (`repeat_done`), and the toast says "(2 skipped)" (C-13, Q5 revised).
+    - *From completion*: the first occurrence after the day of completing (the clock's local day), counting INTERVAL from that day: `every 3 days after done`, completed Wed 11 Nov → Sat 14 Nov; `every month on the 1st after done`, completed 20 Nov → 1 Dec; `every 2 weeks on tue after done`, completed Wed 11 Nov → Tue 24 Nov (weeks counted from the completing day's week, by WKST).
+    - A day a month or year lacks (31st, 29 Feb) is skipped, as RFC 5545 says; the builder offers "the last day" and warns (Q-B).
+    - **The task's other own dates keep their distance** from the anchor in days; times and zones kept. Date properties are copied as they are (C-17).
+24. **Completing a recurring task** ([DATA-17]–[DATA-19] rewritten), in one step, for every completion path (C-06): the status writer doesn't write *done* on a task whose repeat reads; it records the completion in the step, and **one function at the step's end** (`advanceRecurringTx`, called by `inTx` before it commits, so no path can skip it) handles every recorded completion, with the whole step in view:
+    - it inserts the done copy (decision 25), from the task **as stored before the step** (C-17), so a drop rule's tags don't reach the series;
+    - it writes the task's date groups forward (decision 23) and adds to `repeat_done`;
+    - **the subtree resets** (C-05): the task's done subtasks are reopened in place (their own dates shifted by the anchor's change, recurring or not); open subtasks stay as they are, so *Complete only this* keeps open work under the series (Q-I resolved); the done copy holds done copies of the subtasks completed in this cycle;
+    - a recurring task completed together with a recurring ancestor in the same step is reset with that ancestor's subtree, not advanced on its own; a recurring subtask under a non-recurring parent completed with *all subtasks* advances on its own (C-06's "nearest recurring ancestor").
+    - When the series has ended (COUNT, UNTIL, or no occurrence), the task is completed as a plain task (status done, its repeat kept for *Restore*), and the toast says "That was the last one".
+25. **The done copy:** a task row with the occurrence's title, notes, tags, own property values, dates, `status = done`, `completed_at` the step's time, no repeat, `repeat_of` set, the same parent, placed just before the live task; done copies of the cycle's done subtasks under it. **Its id is derived from the occurrence** (`task_done:<task id>:<anchor date of the occurrence>`, a formula in `ids.ts`; subtasks `task_done:<subtask id>:<parent's occurrence date>`), so two devices completing the same occurrence make the same copy, which nobody edits: writing it twice with the same values is harmless. It is written whole and live even over a row with that id whose creation was undone or that was deleted (ADR 089's revival rule), so complete → undo → complete works (C-02).
+26. **Two devices** (the outcomes REC-07's two-replica tests pin, C-32):
+    - both complete the same occurrence (from schedule): the same dates, the same copy: one completion;
+    - from completion on different days: the later device's date group wins whole (it wrote every column of the group in one change), never a mix;
+    - A completes, B (offline) edits the title: the live task keeps B's title; the copy has the old one;
+    - A completes, B removes the repeat: the task is open, at the next occurrence, without a repeat; one copy;
+    - A completes, B deletes it: deleted (isDeleted wins as any edit), one copy in the Logbook;
+    - A skips, B completes: one copy; the dates are whichever group is later (one occurrence ahead either way);
+    - B completes an occurrence A already completed twice: B's later dates move the task back one occurrence, visibly; nothing is lost; completing it again makes the copy that already exists (the race accepted, Q6);
+    - undo on A after B synced its own completion of the same occurrence: A's undo reverts only what still holds A's values (the existing rule); the copy stays if B's write is the later.
+27. **Undo, the toggle and reopening** (C-08): undoing a recurring completion puts the dates, the subtree and `repeat_done` back and removes the copies (one undo step). `X` on a recurring task lingering from its own completion ([CMD-33]) undoes that completion, as `X` reopens a lingering plain task. Reopening a done copy (Logbook) makes it an ordinary open task; the series is untouched.
+28. **Skip and stop** (C-16): *Skip this one* moves the dates to the next occurrence without a copy (counts as skipped; from completion, counted from today); on the last occurrence it ends the series: the repeat is removed, the task stays, "That was the last one". *Remove repeat* clears it. Deleting the live task ends the series (its repeat kept for *Restore*); deleting a done copy ends nothing.
+29. **Filters:** a flag field `repeats` (`repeats`, `!repeats`), in the Builder; done copies don't repeat.
+30. **Import** (C-31): a repeat the reader can't read, a time without its date and an unknown zone are refused; an instant that doesn't fit is accepted (another tz database); an import writes rows, never advances a series.
+31. **The engine** (C-34): spiked before building it: rrule.js (last release 2023; an allowlist line in `.dependency-cruiser.cjs`) against a small engine of our own over the closed rule set, on the property tests' cases; the smaller correct one is chosen, recorded in this ADR.
+32. **Older builds** (C-12, Q-E): a device on a build before this phase completes a recurring task as a plain one (the series stops there) and writes dates alone (read as no time, decision 6). The deploy rule in `docs/runbooks.md`: set no repeat or time until every device runs the Phase 6 build; the README states the limit for anyone running Cinnabar.
 
-### C. The repeat UI (options rendered for the owner: see "UI options")
+### C. The repeat UI (rendered in `docs/design/phase-6-ui-options.html`)
 
-22. **One command, one picker:** `task.setRepeat` ("Repeat…", key `R` where the Trash's `R` doesn't apply, else `⇧R`: decided at build, Q7) opens the repeat picker for the selection; *Skip this one* and *Remove repeat* are palette commands and the picker's own rows. The pane has a **Repeat** row under the dates; several selected, the bulk pane's row sets one repeat for all.
-23. **The repeat picker (recommended: option C, "type, pick or build"):** a typed line on top, read as you type into a rule with its next three dates shown ("every mon, wed" → "Every Mon and Wed · next Mon 9 Nov, Wed 11 Nov, Mon 16 Nov"); under it, suggestions made from the task's anchor date (Every day, Every weekday, Every week on Sat, Every month on the 7th, Every month on the first Sat, Every year on 7 Nov), then *Custom…*, *Skip this one*, *Remove repeat*. *Custom…* opens the builder: every N days/weeks/months/years; weekdays to toggle; for months, day N, the Nth weekday or the last day; for years, month and day; ends never / after N times / on a date; from schedule or completion; which date repeats (only the dates the task has). The builder writes its rule into the typed line, so it teaches the phrases.
-24. **The phrases** (ours, in core, one parser and one writer, round-tripping): `every day`, `every 3 days`, `every weekday`, `every mon`, `every mon, wed and fri`, `every 2 weeks on tue`, `every month on the 1st`, `… on the 15th and last day`, `every month on the last fri`, `every 3 months on the 2nd tue`, `every year on 3 mar`, `every jan 1`, then `after done` (from completion), `until 31 dec`, `5 times`, `from deadline`. The writer produces the shortest phrase that reads back to the same rule; the pane and chips show it.
-25. **Quick entry and dates together:** `every mon` (or `/repeat every mon`) at the end of a new task's text sets the repeat; with no date given, the do date becomes the first occurrence. The summary line says "Repeats every Mon · from Mon 9 Nov".
-26. **Shown:** a quiet ↻ chip on a recurring open task's row (its tooltip and screen-reader name the phrase); the pane's Repeat row: "Every Mon and Wed", under it "Next after this: Wed 11 Nov" and "after completion" when so. Completing shows "Completed “Water plants” · next Mon 16 Nov" with Undo.
+33. **Commands** (C-24, C-35, ADR 173): `task.setRepeat` "Repeat…", key `R` in lists (the Trash's `R` applies only with a Trash row selected, `trash.ts:17`; if the key tests refuse one key in two contexts, `⇧R`); `task.skipOccurrence` "Skip this one" and `task.removeRepeat` "Remove repeat" in the palette (their keyboard path), the repeat picker's rows, and the phone's task menu "⋯" (their touch path). Operations: `setRepeat(ids, rule | null)`, `skipOccurrence(ids)`; `createTask` and `updateTasks` take times (core adds zone and instant) and `createTask` a repeat (the agent will need it).
+34. **The repeat picker, option C ("type, pick or build")**: a typed line read as you type into a rule, with its next three dates; suggestions from the task's anchor date, or today when it has none (Every day, Every weekday, Every week on Sat, Every month on the 7th, Every month on the first Sat, Every year on 7 Nov); *Custom…* opens the builder (every N days/weeks/months/years; weekdays; day N / Nth weekday / last day; month and day; ends never / after N / on a date; from schedule or completion; which own date repeats), which writes its phrase into the line and reads it back. *Skip this one*, *Remove repeat* below. Text that isn't a rule: "Not a repeat: try “every mon” or Custom…".
+35. **The phrases** (ours, in core: a grammar, a canonical writer, a round trip; C-14): `every day`, `every 3 days`, `every weekday`, `every mon`, `every mon, wed and fri`, `every 2 weeks on tue`, `every month on the 1st`, `every month on the 15th and last day`, `every month on the last fri`, `every 3 months on the 2nd tue`, `every year on 3 mar`; then `after done`, `until 31 dec` (the next 31 Dec), `5 times`, `from due`/`from deadline`. The canonical form (one per rule, like [FILT-05]) is what the pane, tooltips and the line show; the property test generates rules from the closed set and checks write → read → write.
+36. **Quick entry** ([CMD-38] amended, C-22): an `every …` piece is tried first and longest at the end of the text, so "Water plants every mon" sets the repeat and leaves the title "Water plants"; also `/repeat …`; in a row edit too ([CMD-44]). With no date given, the anchor gets the first occurrence. The summary line: "Repeats every Mon · from Mon 9 Nov".
+37. **Shown:** a quiet ↻ chip on a recurring task's row (its tooltip and screen-reader name are the phrase); on a done copy in the Logbook, ↻ too. The pane's Repeat row: the phrase, under it "Next after this: Wed 11 Nov", and "after completion" when so. The bulk pane: one row, "Mixed" when the tasks differ; setting it sets one repeat on each, each anchored on its own dates (C-10).
+38. **Completing:** one task: "Completed “Water plants” · next Wed 11 Nov" (Undo), with "(2 skipped)" when so; several, some recurring: "Completed 3 tasks · 2 repeat" (C-29). The row moves to its new date at once; where the view no longer shows it, it lingers as a leaving task does ([UI-46]), the cursor staying on it.
 
 ### D. Notifications
 
-27. **What reminds:** a do time; a due or deadline time; a deadline without a time on its morning, at 09:00 by default (a synced setting, `reminder_hour`); a due date without a time, none (Q8). Only open, live tasks, not Someday's. No per-task reminders in Phase 6 (Q9).
-28. **Where:** the Mac app shows them; each device has *Notify on this device* (device-only, off until turned on in Settings → Notifications, which asks macOS's permission then; never at start-up). The web app shows the same section with "Notifications come from the Mac app. In this browser, Cinnabar can't remind you while it's closed." (on the iPhone: "…the iPhone app, Phase 7"); no permission is asked, nothing else changes.
-29. **One planner in core, a scheduler per platform:** core's `upcomingReminders(now, horizon)` lists what to remind and when (the next 7 days, at most 60); the Mac app's scheduler compares that with what it scheduled and schedules or cancels the difference, after start-up, after each change (local or synced), at a new day and on waking. Clicking a notification opens the app with the task selected.
-30. **The spike first** (before building D): can a notification scheduled on macOS fire while Cinnabar isn't running? If yes, the scheduler hands the OS the next 7 days. If no, the scheduler keeps timers while the app runs, and the Mac app keeps running when its window is closed (Q10: a menu-bar icon, or the Dock); quitting it stops reminders, and Settings says so.
+39. **What reminds** (Q8, Q-C): a do time; a due time; a deadline time, and its morning too; a deadline without a time on its morning; a due date without a time, none. "Morning" is a synced setting, `reminder_hour` (default 09:00). Only open, live tasks not in Someday, from their own dates, never inherited ones (C-09: twenty subtasks inheriting a deadline make one reminder, the parent's), whatever their parent's state.
+40. **Settings → Notifications** (C-18), every setting with a command (ADR 173): *Notify on this device* (device-only, `LocalState`; off until turned on there, which asks macOS's permission then, never at start-up; `settings.setNotify`); *Morning reminders at* (synced, `reminder_hour`, `settings.setReminderHour`); the line "Each device with notifications on reminds you; reminders show the task's title, which macOS keeps outside Cinnabar's encryption" (C-37, C-38, Q-J). Permission off in System Settings: "macOS has notifications off for Cinnabar" with a link (reading it at start-up is a read).
+41. **The web app** (C-28): the same section; instead of the switch, "Reminders come from the Mac app; a browser can't remind you while Cinnabar is closed." The synced setting can be changed there. No permission asked, no phase or promise named, nothing else changes.
+42. **The planner** (core, `upcomingReminders(now, horizon)`; C-20): the next 7 days, at most 60, the earliest kept (Settings says so when it is full); re-planned after start-up, after changes (coalesced: once per refresh, not per synced row), at a new day, on waking, and at a change of time zone or clock. Floating do times become instants in the device's zone at planning, so travelling re-plans them. Stale reminders are expected: a Mac asleep fires one for a task completed elsewhere before it syncs.
+43. **Missed reminders** (Q-G): on waking, those under an hour old are shown as one ("3 reminders while away"); older ones are dropped.
+44. **A click** opens the app with the task selected; one done or deleted since says so in a toast (C-18).
+45. **The spike first, beside the first unit** (C-19): can the plugin schedule on macOS to fire while Cinnabar isn't running; cancel and list by id; survive a reboot and a rebuild or re-sign (ADR 154's signing); does a click launch the app with the task's id; do timers in a hidden window fire on time (App Nap), or must the fallback's timers live in Rust; does a zone change move them. The answer settles the scheduler: OS-scheduled for 7 days, or the fallback, timers while the app runs and the app staying in the menu bar when its window closes (Q10).
 
-## Spec draft (moved into `docs/spec/*` with this ADR's acceptance; IDs proposed)
+## Spec draft (moved into `docs/spec/*` on acceptance)
 
-**Times** (data-model.md, filters.md, ui.md, commands.md)
-- [DATA-45] The columns of decision 1, their groups, and [DATA-43]'s tolerant reading extended to them (a time without a date reads as no time; a zone that isn't an IANA zone, as the device's; an instant that disagrees, recomputed by repair).
-- [DATA-46] Floating do time; fixed due and deadline times with zone and instant; the instant's one writer in core.
-- [DATA-47] A time needs its date (decision 3).
-- [FILT-22] `now`, `now±Nh`/`Nm`, `next Nh` ranges; comparisons of decision 7, the reference evaluator agreeing with SQL across three zones.
-- [UI-98] Times shown 24-hour in the viewing device's zone; the pane's original zone when it differs; chip formats of decision 4.
-- [UI-99] Overdue for fixed times; the minute refresh (decision 8).
-- [UI-100] Timed before untimed on the same day (decision 9).
-- [CMD-21] amended: typed times kept (decision 5); [CMD-57] the date picker's time box (decision 6).
+New IDs in existing areas (C-28): **times** [DATA-45] columns and groups, [DATA-46] the group writer and floating/fixed, [DATA-47] a time needs its date, [DATA-48] the local day of a fixed time, [DATA-49] gaps and overlaps, [DATA-50] the instant's form and its narrow repair; [FILT-22] `now` and its comparisons, [FILT-23] untimed days against `now`; [UI-98] times shown, [UI-99] red from the minute, [UI-100] the minute refresh, [UI-101] timed first; [CMD-57] the picker's time box; [CMD-21], [CMD-38] amended. **Recurrence** (a section of data-model.md and commands.md): [DATA-17]–[DATA-19] rewritten (decision 24); [DATA-51] the stored shape, `repeat_done`, `repeat_of`; [DATA-52] the closed rule set; [DATA-53] the anchor; [DATA-54] next from schedule; [DATA-55] next from completion; [DATA-56] the step-end advance and its subtree; [DATA-57] the done copy and its id; [DATA-58] the two-device outcomes; [DATA-59] undo, the toggle, reopening; [DATA-60] skip, remove, delete; [DATA-61] older builds; [FILT-24] `repeats`; [EXP-11] import; [CMD-58] the commands and keys; [CMD-59] the phrases; [CMD-60] quick entry's `every`; [UI-102] the picker; [UI-103] chip, pane, bulk; [UI-104] the toast and linger. **Notifications**: [UI-34], [UI-35] replaced by [UI-105] what reminds, [UI-106] settings, [UI-107] the web app's words, [UI-108] the planner, [UI-109] missed reminders, [UI-110] the click.
 
-**Recurrence** (data-model.md, a new section in commands.md, ui.md)
-- [DATA-17] amended (decision 15), [DATA-18] unchanged, [DATA-19] unchanged.
-- [REC-01] The stored shape and its tolerant reader (decision 12).
-- [REC-02] Dates repeat, times and zones carried (decision 13).
-- [REC-03] The anchor date required, set from the rule when missing (decision 14).
-- [REC-04] Next date from schedule: the rule started on the anchor date, its first occurrence after it; a day a month lacks is skipped (decision 15).
-- [REC-05] Next date from completion: the rule started on the completing day, its first occurrence after it (decision 15's examples; the full table of cases is the unit test's).
-- [REC-06] Other dates keep their distance; what is copied and placed (decision 15).
-- [REC-07] The derived id and "only if no row has it" (decision 16), with its two-replica tests: same instance completed on two devices; completed, reopened, completed; completed on A while B edits the repeat.
-- [REC-08] Subtasks copied (decision 17).
-- [REC-09] Undo, reopen (decision 18). [REC-10] Skip, remove, delete (decision 19). [REC-11] The series' end (COUNT, UNTIL).
-- [REC-12] The `repeats` filter field (decision 20).
-- [REC-13] The phrases: grammar, the writer's shortest form, round trip (decision 24).
-- [REC-14] The repeat picker: typed line, suggestions, builder (decision 23). [REC-15] Quick entry's `every …` (decision 25). [REC-16] Shown: chip, pane, toast (decision 26). [REC-17] The commands, keys and touch paths (decision 22; ADR 173).
+## Build order (each a unit with its review; a full run after each risky one)
 
-**Notifications** (ui.md, [UI-34] and [UI-35] replaced)
-- [NOTE-01] What reminds and when (decision 27). [NOTE-02] Per device, asked in Settings, never at start-up (decision 28). [NOTE-03] The web app's words (decision 28). [NOTE-04] The planner and its re-planning moments (decision 29). [NOTE-05] Clicking opens the task. [NOTE-06] The Mac scheduler per the spike (decision 30).
-
-## Build order (each a unit with its review; the full run after each risky one)
-
-1. Times: columns, groups, the instant writer and its repair, readers, import checks, two-replica tests.
-2. Times: typed times, the picker's time box, chips, pane, ordering, overdue and the minute refresh.
-3. Times: `now` and hours in the filter language (compiler, evaluator, grammar doc).
-4. Recurrence engine: the shape and reader, rrule, next-instance creation in the status writer, ids, subtasks, undo, skip, two-replica and chaos tests.
-5. Recurrence phrases: parser and writer, round-trip property tests.
-6. Recurrence UI: picker (typed, suggestions, builder), pane row, chip, toast, quick entry, phone sheets.
-7. Notifications: the spike; the planner; settings; the Mac scheduler; the web app's words.
-8. The phase's exit (below).
-
-**Exit:** every Phase 6 spec ID tested; the chaos test with recurring tasks completed on several devices offline converges with one instance each; on the owner's Mac, a reminder arrives at a do time, a deadline's morning and a fixed time set in another zone; the owner uses repeats for a week.
-
-## UI options (rendered for the owner, 2026-11-07)
-
-Shown side by side in `docs/design/phase-6-ui-options.html`: (A) a typed phrase only, Todoist-like; (B) a form only (frequency, interval, days, ends); (C, recommended) type, pick or build: the typed line, suggestions from the task's date, *Custom…* opening the form, which writes the phrase back. Also: the pane's Repeat row, the ↻ chip, the completion toast, the date picker's time box, Settings → Notifications on the Mac and in the web app, and the phone's sheets.
+0. **Spikes, first:** the notification spike (decision 45), beside unit 1; the engine spike (decision 31), before unit 4.
+1. **Times' foundation:** columns and groups; the group writer and its type and signature; the local-day rule; gaps and overlaps; the instant's form and narrow repair; inheritance of whole groups; readers, import checks; two-replica tests (one writes a date alone, as an old build would). Full run.
+2. **Times you can see:** typed times, the picker's time box, chips, pane, ordering, red-from-the-minute, the minute refresh (measured), with `now`'s comparison function in core.
+3. **`now` in the filter language:** syntax, compiler, evaluator, inversion rows, `:now`, the grammar doc.
+4. **The phrases first:** grammar, canonical writer, closed rule set, property tests (the engine's contract).
+5. **Recurrence engine,** in four reviewed units: (a) the step-end advance at every completion path, the done copy and its id, `repeat_done`, the toast's words, a sweep of completion paths; (b) the subtree reset; (c) undo, the toggle, skip, remove; (d) the two-device outcomes of decision 26, the chaos test, completing 1,000 recurring tasks at once measured at 10,000 tasks. The deploy rule into `docs/runbooks.md` with (a).
+6. **Recurrence UI:** picker (typed, suggestions, builder), pane row, chip, bulk, quick entry, phone sheets.
+7. **Notifications:** the planner; settings; the Mac scheduler per the spike; the web app's words.
+8. **Exit:** every Phase 6 spec ID tested; the chaos test with recurring tasks completed on several devices offline converges to one live task and one copy per occurrence; on the owner's Mac a reminder arrives at a do time, a deadline's morning, and a fixed time set in another zone; the minute refresh and mass completion within their bars at 10,000 tasks; the owner uses repeats for a week.
 
 ## Questions for the owner (recommendations first)
 
+- **Q-A** A recurring task is one task whose dates move forward, with a done copy in the Logbook (recommended; the critique showed the per-occurrence model loses edits under sync)?
 - **Q1** Date properties stay dates in Phase 6 (recommended), or get times as ADR 035 settled?
-- **Q2** 24-hour times (`17:00`, recommended, matching "Sat 3 Oct"), or the device's 12/24-hour preference?
-- **Q3** Approve `recurrence` as a whole value (two devices editing one task's repeat at once: the later wins whole; recommended), as §4 rule 2 requires.
-- **Q4** Clearing a recurring task's anchor date keeps the repeat, inert until a date is set (recommended), or removes the repeat?
-- **Q5** From schedule, a late completion catches up one occurrence at a time (rent for March is still due, recommended), or jumps to the first occurrence on or after today (Todoist's `every`)?
-- **Q6** From completion, two devices completing the same instance offline on different days: one device's dates win whole (recommended), acceptable?
-- **Q7** The repeat key: `R` (if the Trash's `R` doesn't collide) or `⇧R`?
-- **Q8** A due date without a time doesn't remind (recommended), or reminds on its morning like a deadline?
-- **Q9** Per-task reminders ("remind me 1 hour before") later, not in Phase 6 (recommended)?
-- **Q10** If macOS can't schedule ahead (decision 30), keep the Mac app running in the menu bar when its window closes (recommended), or only remind while it is open?
+- **Q2** 24-hour times (`17:00`, recommended)?
+- **Q3** The repeat rule as one whole value per task, edited only by the picker; two devices editing one task's repeat at once: the later wins whole (recommended; §4 rule 2 needs your approval)?
+- **Q4** Clearing the anchor date keeps the repeat, inert until a date is set (recommended)?
+- **Q5** Completing a scheduled repeat late jumps to the next occurrence on or after today and says how many were skipped (recommended: habits are the common case), or catches up one at a time (rent)?
+- **Q6** Two devices completing different occurrences offline: the later device's dates win, visibly, nothing lost (recommended)?
+- **Q7** The repeat key `R` in lists (recommended), `⇧R` only if the key tests refuse?
+- **Q8** A due date without a time doesn't remind (recommended)?
+- **Q-C** A deadline with a time reminds at the time and on its morning (recommended)?
+- **Q9** No per-task reminders ("1 hour before") in Phase 6 (recommended)?
+- **Q10** If macOS can't schedule ahead, keep the Mac app in the menu bar when its window closes (recommended), or remind only while it is open?
+- **Q-B** "Every month on the 31st" and "every year on 29 Feb" skip the months or years without that day (recommended, the builder offering "the last day"), or move to the last day?
+- **Q-E** Older builds: a deploy rule, "no repeats or times until every device runs the Phase 6 build" (recommended)?
+- **Q-G** Missed reminders on waking: one summary for those under an hour old (recommended)?
+- **Q-H** In quick entry a time needs am/pm or a colon, so "Table at 4" stays a title (recommended)?
+- **Q-J** Reminders show the task's title (recommended), with Settings' note that macOS keeps it outside the encryption?
 
 ## Sync impact
 
-New write paths: the time columns (groups whole, instants by repair), the next instance (derived id, insert-if-absent), skip and set-repeat (one task's whole value). Each gets a two-replica test (§4 rule 10) and the chaos test covers recurring completion offline. Nothing writes at start-up but repairs; the scheduler writes nothing synced.
+New write paths, each with a two-replica test (§4 rule 10): the date groups (whole, by one writer; the instant filled, never corrected); the step-end advance (dates forward, the subtree reset, `repeat_done`, the done copy under an id derived from the occurrence, revived whole); skip; set and remove repeat. `recurrence` becomes a whole value (§4 rule 2, Q3); `repeat_done` one value per row. The outcomes of decision 26 are the tests' expectations. Nothing writes at start-up but the narrow instant repair; the scheduler writes nothing synced.
 
 ## Consequences
 
-- The largest phase since sync; the build order puts times first because every later part reads them.
-- A new dependency (`rrule`), and the Mac app's first Tauri plugin (notifications) with its capability.
-- The web app's code paths for notifications are words only; the native iOS build (Phase 7) reuses the planner.
+- The largest phase since sync; times come first because everything after reads them.
+- Done copies are new tasks in the Logbook: its counts and the export grow with completions, as they do today.
+- One dependency at most (the engine spike decides) and the Mac app's first Tauri plugin.
+- The agent (Phase 8) gets `setRepeat`, `skipOccurrence` and times in its tools from the operations above.
 
 ## Revisit if
 
-The spike shows macOS can't remind without the app running and the owner doesn't want it in the menu bar; or rrule.js's size or correctness falls short (then our own occurrence engine, the phrases' grammar being ours already).
+The notification spike leaves no way to remind with the app closed and the owner declines the menu bar; or a two-device outcome of decision 26 proves worse in use than stated.
