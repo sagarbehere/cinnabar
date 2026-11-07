@@ -9,6 +9,7 @@ import { repairLifecycleMixes } from './repairs/lifecycle-mixes';
 import { repairOldTypeValues } from './repairs/old-type-values';
 import { orphanRepairText, repairOrphans } from './repairs/orphans';
 import { repairStatuses } from './repairs/statuses';
+import { repairInstants } from './repairs/instants';
 
 /**
  * Every repair, in the order a pass runs them: the one list the report's shape, the empty report, a
@@ -27,6 +28,8 @@ const REPAIRS = {
   oldTypeValues: repairOldTypeValues,
   /** [DATA-06] Task rows with a status neither open nor done, written open as they read (no toast, ADR 113). */
   statuses: repairStatuses,
+  /** [DATA-50] Fixed times whose instant was missing or unreadable, filled in for a zone this device knows (no toast, ADR 200 decision 6). */
+  instants: repairInstants,
 } satisfies Record<string, (ctx: CoreContext) => Promise<readonly unknown[]>>;
 
 type RepairKind = keyof typeof REPAIRS;

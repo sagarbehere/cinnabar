@@ -19,6 +19,10 @@ How the owner's web app is served (ADR 147); the generic how-to is `infra/web/RE
 - **First looks:** the checks in `infra/web/README.md`; Pages' dashboard lists each deployment with its commit.
 - **Keep the zone's RUM off** (*Speed* → *Real User Measurements*): it injected Cloudflare's analytics beacon into the page, which the policy refuses (2026-10-19). With a browser's headers, `curl -s -H 'Accept: text/html' -A Mozilla https://app.cinnabar.app/ | grep cloudflareinsights` finds nothing.
 
+## Phase 6's deploy rule (ADR 200 decision 34)
+
+When Phase 6's build reaches the owner's devices (after the week of use, ADR 199 decision 3): deploy the web app and build the Mac app, then open Cinnabar on the Mac, in the browser and on the iPhone, reloading each when it offers the new version; only then set a time or a repeat. Until every device runs it, an older one completes a recurring task as a plain one and writes dates alone (read as no time; the zones at ±10 hours and beyond can't be caught: `infra/web/README.md`).
+
 ## The chaos tests (ADR 156)
 
 `npm run test:chaos`, by hand, on the Mac: the core chaos test long (twelve fixed seeds and one new one) and the browser chaos test (the built web app in WebKit and Chromium, cut off and reconnected at random while keys edit both; 3 minutes, `CHAOS_MINUTES` to change it). Run it at a phase exit, before and after an Evolu upgrade, and after a change to the sync code (`packages/storage/src/evolu/`, `apps/app/src/storage.ts`, `apps/app/src/state/sync.ts`, `tests/sync/relay*.ts`). A failing seed is a bug. The full run has the core test short (`npm run test:evolu`).

@@ -42,3 +42,7 @@ The policy's `connect-src` allows `wss:` to any host, so the app reaches whateve
 ## Updating
 
 Deploy again. A browser that has the app installs the new version in the background; a window that is open shows a banner until it is reloaded ([UI-81]).
+
+### Times of day and recurring tasks: every device first
+
+The build that brings times of day and recurring tasks (ADR 200) stores a task's time with its date, zone and instant. A device still on an older build changes only the date, so the time it leaves behind no longer fits and reads as no time, and it completes a recurring task as a plain one, ending the series. So set no time or repeat until every device of the account (each browser, each Mac app, each phone) runs that build: deploy it, then open the app on each device and reload when it says a new version is ready. One case the app can't detect: an older build that moves a date by one day backward at a zone offset of +12 to +14 hours, or forward at −10 to −12, leaves a time that still looks valid on the wrong day.

@@ -41,6 +41,10 @@ const storedDate = (column: string, a: string) =>
   `(CASE WHEN ${a}.${column} GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND ${a}.${column} >= '0100' AND date(${a}.${column}) = ${a}.${column} THEN ${a}.${column} END)`;
 const isTimeSql = (v: string) => `${v} GLOB '[0-2][0-9]:[0-5][0-9]' AND ${v} < '24'`;
 
+/** [DATA-50] Whether `v` holds an instant in `toISOString()`'s form, exactly, as core's `isInstant` reads it (a round trip; `strftime` keeps `T24:00`, hence the hour). */
+export const isInstantSql = (v: string): string =>
+  `(typeof(${v}) = 'text' AND strftime('%Y-%m-%dT%H:%M:%fZ', ${v}) = ${v} AND substr(${v}, 12, 2) < '24')`;
+
 /**
  * [DATA-50] A fixed time's instant on row `a` (ADR 200 decision 54), as core's `isInstant` and `instantFits` read it: with its
  * date and time, a zone, exactly `toISOString()`'s form (a round trip; `strftime` keeps `T24:00`, hence the hour) and fitting:
@@ -48,7 +52,7 @@ const isTimeSql = (v: string) => `${v} GLOB '[0-2][0-9]:[0-5][0-9]' AND ${v} < '
  */
 const storedInstantSql = (v: { date: string; time: string; zone: string; at: string }): string =>
   `(CASE WHEN ${isTimeSql(v.time)} AND typeof(${v.zone}) = 'text' AND ${v.zone} <> ''
-     AND typeof(${v.at}) = 'text' AND strftime('%Y-%m-%dT%H:%M:%fZ', ${v.at}) = ${v.at} AND substr(${v.at}, 12, 2) < '24'
+     AND ${isInstantSql(v.at)}
      AND unixepoch(${v.at}) - unixepoch(${v.date} || ' ' || ${v.time}) BETWEEN -50400 AND 43200 THEN ${v.at} END)`;
 
 /** [DATA-45] A date's follower on row `a`, read only with its date: the do time, or a fixed time's instant. */

@@ -55,6 +55,10 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     ['a property whose options aren’t a list of options (B-04)', (f) => void (first(f, 'property_def').options = '"low, high"'), 'Property “Est”: Its options aren’t readable.'],
     ['[DATA-44] a sidebar group with no name', (f) => void (first(f, 'sidebar_group').name = ' '), 'Sidebar group “ ”: A group needs a name.'],
     ['[DATA-10] a do time that isn’t one', (f) => void (first(f, 'task').do_time = '25:00'), 'Task “Plan trip”: The do time needs a time (HH:MM).'],
+    ['[EXP-11] a due time that isn’t one', (f) => void Object.assign(first(f, 'task'), { due_date: '2026-11-09', due_time: '5pm', due_zone: 'UTC' }), 'Task “Plan trip”: due_time needs a time (HH:MM).'],
+    ['[EXP-11] a do time without its date', (f) => void Object.assign(first(f, 'task'), { do_date: null, do_time: '09:30' }), 'Task “Plan trip”: The do time needs its date.'],
+    ['[EXP-11] a deadline time without its date', (f) => void Object.assign(first(f, 'task'), { deadline: null, deadline_time: '17:00', deadline_zone: 'UTC' }), 'Task “Plan trip”: The deadline time needs its date.'],
+    ['[EXP-11] a due time in a zone the app doesn’t know', (f) => void Object.assign(first(f, 'task'), { due_date: '2026-11-09', due_time: '17:00', due_zone: 'Mars/Olympus' }), 'Task “Plan trip”: The due time’s zone “Mars/Olympus” isn’t one this app knows.'],
     ['[DATA-31] an inherited field that isn’t yes or no', (f) => void (f.tables.setting as Row[]).push(onFormula('setting', { key: 'inherited:do_date', value: JSON.stringify('often'), isDeleted: 0 })), 'Setting “inherited:do_date”: Whether do_date is inherited is yes or no.'],
     ['[DATA-40] an option row that names no option', (f) => void (f.tables.task_option as Row[]).push(onFormula('task_option', { task_id: String(first(f, 'task').id), property_id: 'p', option_id: null, isDeleted: 0 })), 'An option on “Plan trip”: It names no option.'],
     ['a property whose options aren’t readable', (f) => void (first(f, 'property_def').options = '[{'), 'Property “Est”: Its options aren’t readable.'],
@@ -161,6 +165,13 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
   it('[EXP-09] a setting no reader knows goes through: a field a later version lets inherit', async () => {
     const f = await file();
     (f.tables.setting as Row[]).push(onFormula('setting', { key: 'inherited:mood', value: 'true', isDeleted: 0 }));
+    const { result } = await importing(f);
+    await expect(result).resolves.toBeDefined();
+  });
+
+  it('[EXP-11] a fixed time whose instant doesn’t fit, or has none, goes through: it reads as no time, or the repair fills it in', async () => {
+    const f = await file();
+    Object.assign(first(f, 'task'), { due_date: '2026-11-09', due_time: '17:00', due_zone: 'UTC', due_at: '2026-11-07T17:00:00.000Z', deadline: '2026-11-10', deadline_time: '08:00', deadline_zone: 'UTC', deadline_at: null });
     const { result } = await importing(f);
     await expect(result).resolves.toBeDefined();
   });

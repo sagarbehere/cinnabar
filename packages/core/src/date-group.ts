@@ -1,6 +1,6 @@
 // [DATA-46] [DATA-47] The one writer of a date's group (ADR 200 decision 2): a date with its time, and for a due date or a
 // deadline the zone and instant, built here and nowhere else, so a group is always written whole and consistent.
-import { DATE_FIELDS, DATE_GROUPS, isIsoDate, isTimeOfDay, type DateField, type DateGroupColumns, type IsoDate } from '@cinnabar/filter';
+import { builtinField, DATE_FIELDS, DATE_GROUPS, isIsoDate, isTimeOfDay, type DateField, type DateGroupColumns, type IsoDate } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import { instantFits, isInstant, isKnownZone, zonedInstant, type Clock } from './clock';
 
@@ -81,4 +81,22 @@ export function editedGroups(edits: DateEdits, own: Row | null, clock: Pick<Cloc
     Object.assign(out, time === undefined ? dateGroup(field, nextDate, stored.time, stored.zone) : dateGroup(field, nextDate, time, clock.timeZone));
   }
   return out;
+}
+
+/**
+ * [EXP-11] What an import refuses in a task row's date groups (ADR 200 decision 33): a time that isn't `HH:MM`, one without a
+ * date of its own to belong to, and a fixed time in a zone this device doesn't know. An instant that doesn't fit is taken (it
+ * reads as no time), and so is a missing or unreadable one (the repair fills it in). The do time's form is `taskFieldProblem`'s.
+ */
+export function dateGroupProblems(row: Row): string[] {
+  return DATE_FIELDS.flatMap((field) => {
+    const g: DateGroupColumns = DATE_GROUPS[field];
+    const time = row[g.time];
+    if (time === null || time === undefined) return [];
+    const word = builtinField(field)?.word ?? field;
+    if (!isTimeOfDay(time)) return 'at' in g ? [`${g.time} needs a time (HH:MM).`] : [];
+    if (!isIsoDate(row[field])) return [`The ${word} time needs its date.`];
+    if ('at' in g && !isKnownZone(row[g.zone])) return [`The ${word} time’s zone “${String(row[g.zone])}” isn’t one this app knows.`];
+    return [];
+  });
 }
