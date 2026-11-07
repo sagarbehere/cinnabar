@@ -14,7 +14,7 @@ _Last updated: 2026-11-07, the eighty-fourth session._
 | 7 — a native iOS and iPadOS build | Not started (ADR 199; first: Xcode vs the standing decision). |
 | 8 — the agent | Decided, not started (ADR 196; its plan below). |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D104); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D106); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
 **Done in the eighty-fourth session** (`git log`): the scoped review of 2026-11-07 and its R-367–R-372, all done (e86daae–c9e2d7c); B-121 (a label with a comma is quoted, the owner's choice) done. The owner deployed the web app at c9e2d7c (fa54d11, ADR 198 and these fixes). B-121 built after: deploy it. Last full run: 3faafa2 (passed).
 

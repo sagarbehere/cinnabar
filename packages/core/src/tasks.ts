@@ -63,11 +63,11 @@ export function taskFieldProblem(field: PatchedField, v: string | null): string 
 function validatePatch(patch: TaskPatch): { fields: Row; edits: DateEdits } {
   const fields: Row = {};
   const edits: Record<string, string | null> = {};
-  for (const field of [...PATCHED_FIELDS, ...TIME_FIELDS]) {
+  for (const field of new Set<string>([...PATCHED_FIELDS, ...TIME_FIELDS])) {
     const raw = (patch as Record<string, unknown>)[field];
     if (raw === undefined) continue;
     const v = typeof raw === 'string' ? raw : null;
-    const problem = isPatchedField(field) ? taskFieldProblem(field, v) : timeProblem(v);
+    const problem = isPatchedField(field) ? taskFieldProblem(field, v) : timeProblem(field, v);
     if (problem) throw new CoreError(problem);
     if (isDateField(field) || (TIME_FIELDS as readonly string[]).includes(field)) edits[field] = v;
     else fields[field] = field === 'title' ? (v as string).trim() : v;
@@ -76,7 +76,8 @@ function validatePatch(patch: TaskPatch): { fields: Row; edits: DateEdits } {
 }
 
 const isPatchedField = (f: string): f is PatchedField => (PATCHED_FIELDS as readonly string[]).includes(f);
-const timeProblem = (v: string | null): string | null => (v !== null && literalProblem('time', v) ? `A time needs ${literalProblem('time', v)}.` : null);
+/** A fixed time's check, worded as the do time's ([DATA-10]): `due_time needs a time (HH:MM).` */
+const timeProblem = (field: string, v: string | null): string | null => (v !== null && literalProblem('time', v) ? `${field} needs ${literalProblem('time', v)}.` : null);
 
 /** [DATA-45] Every date group empty: a new task's, before its edits. */
 const noDates = (): Row => Object.assign({}, ...DATE_FIELDS.map((f) => dateGroup(f, null, null, null)));

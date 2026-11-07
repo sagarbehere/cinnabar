@@ -2,6 +2,7 @@ import fc from 'fast-check';
 import type { Row } from '@cinnabar/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { instantFits, isInstant, zonedInstant } from './clock';
+import { ownGroupOf } from './date-group';
 import { queryTasks } from './query';
 import { liveTasks, PROPERTY_ON_STORAGE_MS, testCore, writtenElsewhere, type ElsewhereWrite, type TestCore } from './testing';
 
@@ -81,7 +82,11 @@ describe('a date’s group in tasks_v (ADR 200)', () => {
       const stored = typeof at === 'number' ? new Date(Date.parse(`${d}T${tm}:00.000Z`) + at).toISOString() : at;
       await writtenElsewhere(t, [{ table: 'task', id: id('one'), values: { due_date: d, due_time: tm, due_zone: ZONE, due_at: stored } }]);
       const reads = isInstant(stored) && instantFits(stored, d, tm);
-      expect((await byTitle()).one).toMatchObject({ due_at: reads ? stored : null, due_time: reads ? tm : null });
+      const row = (await byTitle()).one;
+      expect(row).toMatchObject({ due_at: reads ? stored : null, due_time: reads ? tm : null });
+      // core's own reader of a stored group agrees with the projection's (review F3 of cf0290b)
+      const own = ownGroupOf('due_date', { due_date: d, due_time: tm, due_zone: ZONE, due_at: stored });
+      expect([own.date, own.time, own.zone]).toEqual([row?.due_date__own, row?.due_time__own, row?.due_zone__own]);
     }), { numRuns: 200 });
   }, PROPERTY_ON_STORAGE_MS);
 

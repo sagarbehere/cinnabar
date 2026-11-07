@@ -91,6 +91,15 @@ const IANA_NAME = /^[A-Z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+)*$/;
 /** [DATA-50] Whether this device knows a time zone by its IANA name (a repair never computes an instant in one it doesn't). */
 export function isKnownZone(timeZone: unknown): timeZone is string {
   if (typeof timeZone !== 'string' || !IANA_NAME.test(timeZone)) return false;
+  let known = knownZones.get(timeZone);
+  if (known === undefined) knownZones.set(timeZone, (known = readsAsZone(timeZone)));
+  return known;
+}
+
+/** Each name `isKnownZone` was asked, and its answer: a formatter per call cost 270 ms over 10,000 tasks (review F5 of cf0290b). */
+const knownZones = new Map<string, boolean>();
+
+function readsAsZone(timeZone: string): boolean {
   try {
     // The platform reads a name in any case and gives back its own spelling: one it spells otherwise only by case isn't the name.
     const resolved = new Intl.DateTimeFormat('en-US', { timeZone }).resolvedOptions().timeZone;

@@ -665,3 +665,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** the owner accepted suggestions in the view editor's value boxes, with "Enter takes the first" as proposed, then asked that new tags can still be entered there. Taking the first on Enter would turn a new tag `wor` into an existing `work`.
 - **Picked:** nothing is highlighted until ↓, ↑ or the pointer moves into the list; Enter and Tab take only a highlighted item and otherwise act as without a list; no "Create" item. The task entry's list ([CMD-43]) keeps taking the first: there the typed `#word` is read as a tag either way.
 - **Why:** the owner's requirement wins over the convenience of Enter-takes-first; one more key (↓) to take a suggestion is cheap, a silently replaced tag is not.
+
+## D105. ADR 200 decision 2: a time kept by an edit when this device doesn't know its zone
+
+- **Question:** review F1 of cf0290b. A device that doesn't know a fixed time's zone writes the time and zone without an instant (for a device that knows the zone to fill in), but "the time kept is the time as read", and a time with no instant reads as none, so its next date-only edit dropped the time.
+- **Picked:** an edit keeps what reads and also a fixed time whose instant is missing or unreadable (the repair's case, decision 6); only an instant that doesn't fit (an older build moved the date alone) means no time. `tasks_v` still shows such a time as none until the repair.
+- **Why:** decision 6 already splits the two cases (repair a missing or unreadable instant, never correct one that doesn't fit); keeping the time on edit follows that split, and DATA-46 promised the time is kept for another device.

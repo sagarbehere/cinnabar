@@ -44,6 +44,20 @@ export function ownGroupOf(field: DateField, row: Row): OwnGroup {
   return reads ? { date, time, zone } : { date, time: null, zone: null };
 }
 
+/**
+ * [DATA-46] [DATA-50] The group an edit keeps (D105): what reads, and also a fixed time whose instant is missing or unreadable,
+ * the repair's case (a device that knows its zone fills it in), so a device that doesn't know the zone keeps the time
+ * through any number of edits. An instant that doesn't fit (an older build moved the date alone) means no time.
+ */
+function keptGroupOf(field: DateField, row: Row): OwnGroup {
+  const read = ownGroupOf(field, row);
+  const g: DateGroupColumns = DATE_GROUPS[field];
+  if (read.time !== null || read.date === null || !('at' in g)) return read;
+  const [time, zone] = [row[g.time], row[g.zone]];
+  const repairable = isTimeOfDay(time) && typeof zone === 'string' && zone !== '' && !isInstant(row[g.at]);
+  return repairable ? { date: read.date, time, zone } : read;
+}
+
 /** The time fields an edit may set alongside the dates: each date's time of day. */
 export type TimeField = DateGroupColumns['time'];
 const TIME_FIELD: Record<DateField, TimeField> = Object.fromEntries(DATE_FIELDS.map((f) => [f, DATE_GROUPS[f].time])) as Record<DateField, TimeField>;
@@ -62,7 +76,7 @@ export function editedGroups(edits: DateEdits, own: Row | null, clock: Pick<Cloc
   for (const field of DATE_FIELDS) {
     const [date, time] = [edits[field], edits[TIME_FIELD[field]]];
     if (date === undefined && time === undefined) continue;
-    const stored = own ? ownGroupOf(field, own) : { date: null, time: null, zone: null };
+    const stored = own ? keptGroupOf(field, own) : { date: null, time: null, zone: null };
     const nextDate = date !== undefined ? date : (stored.date ?? (time ? clock.today() : null));
     Object.assign(out, time === undefined ? dateGroup(field, nextDate, stored.time, stored.zone) : dateGroup(field, nextDate, time, clock.timeZone));
   }
