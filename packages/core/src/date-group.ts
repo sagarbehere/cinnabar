@@ -1,0 +1,70 @@
+// [DATA-46] [DATA-47] The one writer of a date's group (ADR 200 decision 2): a date with its time, and for a due date or a
+// deadline the zone and instant, built here and nowhere else, so a group is always written whole and consistent.
+import { DATE_FIELDS, DATE_GROUPS, isIsoDate, isTimeOfDay, type DateField, type DateGroupColumns, type IsoDate } from '@cinnabar/filter';
+import type { Row } from '@cinnabar/storage/adapter';
+import { instantFits, isInstant, isKnownZone, zonedInstant, type Clock } from './clock';
+
+declare const groupBrand: unique symbol;
+/** A date's group as written: every column of it, made only by `dateGroup` (the `date-group-write` signature). */
+export type DateGroup<F extends DateField> = Readonly<Row> & { readonly [groupBrand]: F };
+
+/**
+ * [DATA-46] A date's group, every column of it: no date clears the group ([DATA-47]); no time leaves the date alone; a fixed
+ * time gets `zone` and its instant, none when this device doesn't know the zone (a device that knows it fills it in:
+ * the instant's repair, [DATA-50]). A floating do time has no zone.
+ */
+export function dateGroup<F extends DateField>(field: F, date: IsoDate | null, time: string | null, zone: string | null): DateGroup<F> {
+  const g: DateGroupColumns = DATE_GROUPS[field];
+  const timed = date !== null && time !== null;
+  const out: Row = { [field]: date, [g.time]: timed ? time : null };
+  if ('at' in g) {
+    out[g.zone] = timed ? zone : null;
+    out[g.at] = timed && isKnownZone(zone) ? zonedInstant(date, time, zone) : null;
+  }
+  return out as DateGroup<F>;
+}
+
+/** A date's group as read from a stored row, as `tasks_v` reads the task's own ([DATA-43], [DATA-45], [DATA-50]). */
+export interface OwnGroup {
+  date: IsoDate | null;
+  /** Only with its date; a fixed time only when its instant reads and fits. */
+  time: string | null;
+  zone: string | null;
+}
+
+/** [DATA-45] The task's own group of `field` on a stored row, read tolerantly: what doesn't read is none. */
+export function ownGroupOf(field: DateField, row: Row): OwnGroup {
+  const g: DateGroupColumns = DATE_GROUPS[field];
+  const date = isIsoDate(row[field]) ? row[field] : null;
+  const time = row[g.time];
+  if (date === null || !isTimeOfDay(time)) return { date, time: null, zone: null };
+  if (!('at' in g)) return { date, time, zone: null };
+  const [zone, at] = [row[g.zone], row[g.at]];
+  const reads = typeof zone === 'string' && zone !== '' && isInstant(at) && instantFits(at, date, time);
+  return reads ? { date, time, zone } : { date, time: null, zone: null };
+}
+
+/** The time fields an edit may set alongside the dates: each date's time of day. */
+export type TimeField = DateGroupColumns['time'];
+const TIME_FIELD: Record<DateField, TimeField> = Object.fromEntries(DATE_FIELDS.map((f) => [f, DATE_GROUPS[f].time])) as Record<DateField, TimeField>;
+export const TIME_FIELDS: readonly TimeField[] = DATE_FIELDS.map((f) => TIME_FIELD[f]);
+
+/** Edits of dates and times as a patch states them: a date alone keeps the task's own time; a time is set now, in the clock's zone. */
+export type DateEdits = Partial<Record<DateField, IsoDate | null>> & Partial<Record<TimeField, string | null>>;
+
+/**
+ * [DATA-46] [DATA-47] The groups an edit writes on one task (`own`: its stored row; null for a new task), every column of each
+ * group it touches. A date alone keeps the time as read and its stored zone; a time typed or picked takes the clock's zone,
+ * on the task's own date, else today's; a cleared date clears its group.
+ */
+export function editedGroups(edits: DateEdits, own: Row | null, clock: Pick<Clock, 'today' | 'timeZone'>): Row {
+  const out: Row = {};
+  for (const field of DATE_FIELDS) {
+    const [date, time] = [edits[field], edits[TIME_FIELD[field]]];
+    if (date === undefined && time === undefined) continue;
+    const stored = own ? ownGroupOf(field, own) : { date: null, time: null, zone: null };
+    const nextDate = date !== undefined ? date : (stored.date ?? (time ? clock.today() : null));
+    Object.assign(out, time === undefined ? dateGroup(field, nextDate, stored.time, stored.zone) : dateGroup(field, nextDate, time, clock.timeZone));
+  }
+  return out;
+}

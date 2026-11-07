@@ -29,6 +29,7 @@ const CASES = {
   'sql-tokeniser': { file: 'packages/ui/src/logic/editor.ts', caught: "if (ch === \"'\" || ch === '\"') {", passed: "const quote = \"'\";" },
   'raw-sql-string-search': { file: 'packages/core/src/drop-rules.ts', caught: "const raw = JSON.stringify(view.filter).includes('\"sql\"');", passed: 'const raw = hasRawSql(view.filter);' },
   'order-key-generation': { file: 'packages/core/src/operations/tasks.ts', caught: 'const key = generateKeyBetween(prev?.order_key ?? null, null);', passed: 'const key = keyBetween(prev?.order_key ?? null, null, id);' },
+  'date-group-write': { file: 'packages/core/src/operations/tasks.ts', caught: "await tx.update('task', id, { due_date: d, due_at: at });", passed: 'const rows = query<{ id: string; due_at: string | null }>(q);' },
   'lifecycle-write': { file: 'packages/core/src/operations/trash.ts', caught: "await tx.update('task', t, { purged_at: at });", passed: 'const rows = query<{ id: string; deleted_at: string | null }>(q);' },
   'status-read': { file: 'packages/core/src/query.ts', caught: "sql: `SELECT id FROM task WHERE status = 'open'`", passed: "sql: `SELECT id FROM task WHERE ${statusIs('open', 'task')}`" },
   'lifecycle-read': { file: 'packages/core/src/query.ts', caught: "sql: 'SELECT id FROM task WHERE purged_at IS NULL'", passed: "sql: 'SELECT id, deleted_at FROM task'" },

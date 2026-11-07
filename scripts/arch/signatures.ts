@@ -274,6 +274,11 @@ export const SIGNATURES: Signature[] = [
     allowed: ['packages/core/src/lifecycle.ts', 'packages/core/src/tx.ts'], owner: 'trashed / purged / deleted / revived / removedForGood in packages/core/src/lifecycle.ts',
   },
   {
+    // [DATA-46] ADR 200 decision 2: a fixed time's zone and instant are written only by the group writer, with the rest of its group.
+    id: 'date-group-write', pattern: /\b(?:due|deadline)_(?:zone|at)\s*:(?!\s*(?:string|IsoDate)\b)/, scope: ['packages/core/src/**/*.ts', 'packages/ui/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'],
+    allowed: ['packages/core/src/date-group.ts'], owner: 'dateGroup / editedGroups in packages/core/src/date-group.ts (ADR 200)',
+  },
+  {
     id: 'status-read', pattern: /\bstatus\s*(?:=\s*'|<>|IS\b|(?:NOT\s+)?IN\s*\()/, scope: ['packages/core/src/**/*.ts', 'packages/storage/src/**/*.ts', 'apps/*/src/**/*.{ts,vue}'],
     allowed: ['packages/core/src/status.ts'], owner: 'statusIs / readStatus / strayStatus / statusOf in packages/core/src/status.ts (ADR 113)',
   },

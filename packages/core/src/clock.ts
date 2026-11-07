@@ -92,8 +92,9 @@ const IANA_NAME = /^[A-Z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+)*$/;
 export function isKnownZone(timeZone: unknown): timeZone is string {
   if (typeof timeZone !== 'string' || !IANA_NAME.test(timeZone)) return false;
   try {
-    new Intl.DateTimeFormat('en-US', { timeZone });
-    return true;
+    // The platform reads a name in any case and gives back its own spelling: one it spells otherwise only by case isn't the name.
+    const resolved = new Intl.DateTimeFormat('en-US', { timeZone }).resolvedOptions().timeZone;
+    return resolved === timeZone || resolved.toLowerCase() !== timeZone.toLowerCase(); // an alias (`Etc/UTC`) resolves to another name
   } catch (e) {
     if (e instanceof RangeError) return false; // the platform's word for a zone it doesn't know
     throw e;

@@ -52,7 +52,7 @@ export function findOption<T extends { label: string }>(options: readonly T[], l
 }
 
 /** A time of day, `HH:MM` ([DATA-02]). */
-const isTimeOfDay = (v: unknown): v is string => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+export const isTimeOfDay = (v: unknown): v is string => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 
 /** What a value of each type needs, as the end of "<field> needs …". */
 const NEEDS: Partial<Record<FieldType, string>> = {

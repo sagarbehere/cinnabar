@@ -141,7 +141,7 @@ describe('a time of day in a zone (ADR 200)', () => {
 
   it('[DATA-50] a zone is known only when the platform knows it', () => {
     expect(isKnownZone('Europe/Stockholm')).toBe(true);
-    for (const z of ['UTC', 'Etc/GMT+12', 'America/Argentina/Buenos_Aires']) expect(isKnownZone(z), z).toBe(true);
-    for (const z of ['Mars/Olympus', '', 'not a zone', '+01:00', 'utc', 'europe/stockholm', 42, null]) expect(isKnownZone(z), String(z)).toBe(false);
+    for (const z of ['UTC', 'Etc/UTC', 'Etc/GMT+12', 'Asia/Calcutta', 'America/Argentina/Buenos_Aires']) expect(isKnownZone(z), z).toBe(true);
+    for (const z of ['Mars/Olympus', '', 'not a zone', '+01:00', 'utc', 'europe/stockholm', 'EUROPE/STOCKHOLM', 'Europe/STOCKHOLM', 42, null]) expect(isKnownZone(z), String(z)).toBe(false);
   });
 });

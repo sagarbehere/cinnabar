@@ -1,6 +1,7 @@
 // Task mutations. Each writes into a Tx so a command can combine several into one undo step.
 import { ordersByHand, type Sorted } from './sorting';
-import { isIsoDate, literalProblem, normalizeTag, PATCHED_FIELDS, STATUS_VALUES, tagProblem, type FlagField, type PatchedField, type PropId, type Status } from '@cinnabar/filter';
+import { DATE_FIELDS, isDateField, isIsoDate, literalProblem, normalizeTag, PATCHED_FIELDS, STATUS_VALUES, tagProblem, type DateField, type FlagField, type PatchedField, type PropId, type Status } from '@cinnabar/filter';
+import { dateGroup, editedGroups, TIME_FIELDS, type DateEdits, type TimeField } from './date-group';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { taskPropId, taskTagId } from './ids';
@@ -15,8 +16,11 @@ import type { Tx } from './tx';
 import { statusOf } from './status';
 import { groupBy } from './group-by';
 
-/** The task columns `updateTasksTx` writes (filter's `PATCHED_FIELDS`). */
-export type TaskPatch = Partial<Record<PatchedField, string | null>>;
+/**
+ * What `updateTasksTx` writes: the task's own text columns (filter's `PATCHED_FIELDS`), and edits of its dates and times,
+ * which `editedGroups` turns into whole groups task by task ([DATA-46]).
+ */
+export type TaskPatch = Partial<Record<Exclude<PatchedField, DateField | TimeField>, string | null>> & DateEdits;
 
 export interface NewTask extends TaskPatch {
   title: string;
@@ -55,18 +59,27 @@ export function taskFieldProblem(field: PatchedField, v: string | null): string 
   }
 }
 
-function validatePatch(patch: TaskPatch): Row {
-  const out: Row = {};
-  for (const field of PATCHED_FIELDS) {
-    const raw = patch[field];
+/** A patch checked: its text columns as written, and its date and time edits ([DATA-46]). */
+function validatePatch(patch: TaskPatch): { fields: Row; edits: DateEdits } {
+  const fields: Row = {};
+  const edits: Record<string, string | null> = {};
+  for (const field of [...PATCHED_FIELDS, ...TIME_FIELDS]) {
+    const raw = (patch as Record<string, unknown>)[field];
     if (raw === undefined) continue;
     const v = typeof raw === 'string' ? raw : null;
-    const problem = taskFieldProblem(field, v);
+    const problem = isPatchedField(field) ? taskFieldProblem(field, v) : timeProblem(v);
     if (problem) throw new CoreError(problem);
-    out[field] = field === 'title' ? (v as string).trim() : v;
+    if (isDateField(field) || (TIME_FIELDS as readonly string[]).includes(field)) edits[field] = v;
+    else fields[field] = field === 'title' ? (v as string).trim() : v;
   }
-  return out;
+  return { fields, edits };
 }
+
+const isPatchedField = (f: string): f is PatchedField => (PATCHED_FIELDS as readonly string[]).includes(f);
+const timeProblem = (v: string | null): string | null => (v !== null && literalProblem('time', v) ? `A time needs ${literalProblem('time', v)}.` : null);
+
+/** [DATA-45] Every date group empty: a new task's, before its edits. */
+const noDates = (): Row => Object.assign({}, ...DATE_FIELDS.map((f) => dateGroup(f, null, null, null)));
 
 /**
  * What a stored tag needs, or null ([DATA-08], [DATA-38]): normalised, and one word. An import asks it
@@ -173,16 +186,17 @@ export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, inp
   if (parentId !== null) await liveTask(ctx, parentId);
   const tooDeep = parentId === null ? null : await depthProblem(ctx, parentId, null);
   if (tooDeep) throw new CoreError(tooDeep);
-  const fields = validatePatch({ status: 'open', ...input });
+  const { fields, edits } = validatePatch({ status: 'open', ...input });
   if (fields.status !== 'open') fields.completed_at = tx.time(); // the step's one time (review N1 of 3534c54)
   const id = ctx.ids();
   tx.insert('task', {
     parent_id: parentId,
     order_key: await taskPositionKey(tx, ctx, { parent: parentId, position: input.position ?? 'last', id }),
-    notes: null, do_date: null, do_time: null, due_date: null, deadline: null, completed_at: null, recurrence: null,
+    notes: null, ...noDates(), completed_at: null, recurrence: null,
     inbox: flagColumn(input.inbox),
     someday: flagColumn(input.someday),
     ...fields,
+    ...editedGroups(edits, null, ctx.clock), // [DATA-46] a time set on a new task takes the clock's zone
     created_at: tx.time(), // [DATA-35]; the step's time, as its completed_at (R-344)
     created_by: ctx.device,
   }, id);
@@ -200,11 +214,13 @@ export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, inp
  * task whose parent is gone (`restoreTask`, into the Inbox); each encodes a flag by `flagColumn` (R-355).
  */
 export async function updateTasksTx(tx: Tx, ctx: CoreContext, ids: readonly string[], patch: Omit<TaskPatch, 'status'>, flags: readonly (readonly [FlagField, boolean | null])[]): Promise<void> {
-  const values: Row = { ...validatePatch(patch) }; // checked before anything is read or written
+  const { fields, edits } = validatePatch(patch); // checked before anything is read or written
+  const values: Row = { ...fields };
   for (const [field, value] of flags) values[field] = flagColumn(value);
   const rows = await liveRowsAheadTx(tx, ctx, ids);
-  if (!Object.keys(values).length) return;
-  for (const row of rows) await tx.update('task', String(row.id), values);
+  if (!Object.keys(values).length && !Object.keys(edits).length) return;
+  // [DATA-46] Each task's groups from its own row: a date alone keeps that task's time and zone.
+  for (const row of rows) await tx.update('task', String(row.id), { ...values, ...editedGroups(edits, row, ctx.clock) });
 }
 
 /**
