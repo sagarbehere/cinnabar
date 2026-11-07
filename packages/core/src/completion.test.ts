@@ -92,6 +92,8 @@ describe('valueBoxCompletion', () => {
     expect(offer('tags', true, 'work, ')).toBeNull(); // an empty item
     expect(offer('tags', true, '"a, b", ho')?.start).toBe(8); // a comma inside quotes doesn't start an item
     expect(offer('tags', true, '"ho')).toBeNull(); // an item that starts with a quote
+    expect(offer('tags', true, '#home, ho')?.items).toEqual(['#homework|homework']); // R-367: `#home` is home, in the box already
+    expect(offer('tags', true, 'ho, Home', 2)?.items).toEqual(['#homework|homework']); // after the cursor too, in any case
   });
 
   it('[UI-97] options: those whose label holds the text, in their order, written as the box writes them', () => {
@@ -107,6 +109,9 @@ describe('valueBoxCompletion', () => {
     const items = (box: { field: string; list: boolean; rule?: boolean }) => valueBoxCompletion(box, 'lo', 2, lists)?.items.map((i) => `${i.id}|${i.insert}`);
     expect(items({ field: 'level', list: false, rule: true })).toEqual(['option:a|Low', 'option:c|Low, really']); // b can't be named in a rule
     expect(items({ field: 'level', list: true })).toEqual(['option:a|id:"a"', 'option:b|id:"b"', 'option:c|"Low, really"']); // filter text names each
+    const inBox = (text: string) => valueBoxCompletion({ field: 'level', list: true }, text, text.length, lists)?.items.map((i) => i.id) ?? null;
+    expect(inBox('"Low, really", lo')).toEqual(['option:a', 'option:b']); // R-367: a quoted item with a comma is one item, in the box already
+    expect(inBox('id:"a", lo')).toEqual(['option:b', 'option:c']); // an option named by its id
     expect(valueBoxCompletion({ field: 'tags', list: false, rule: true }, 'wor', 3, lists)?.items.map((i) => i.insert)).toEqual(['work', 'homework']);
   });
 

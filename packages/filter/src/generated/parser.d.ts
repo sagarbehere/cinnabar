@@ -15,4 +15,6 @@ export class SyntaxError extends Error {
 export function parse(input: string, options?: { startRule?: 'Start' }): RawNode;
 /** ADR 119: the view editor's value box. */
 export function parse(input: string, options: { startRule: 'BoxValue' }): RawValue;
-export function parse(input: string, options: { startRule: 'BoxItems' }): { kind: 'string' | 'word'; v: string; from: number }[];
+/** A value box's list item ([UI-97]): quoted or a word, and where it is in the box (`to` past any spaces before the next comma). */
+export interface RawBoxItem { kind: 'string' | 'word'; v: string; from: number; to: number }
+export function parse(input: string, options: { startRule: 'BoxItems' }): RawBoxItem[];

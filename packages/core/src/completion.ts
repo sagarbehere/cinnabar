@@ -1,7 +1,7 @@
 // [CMD-43] Completion while typing a task (ADR 075, move 3): which fields, tags, options and dates are
 // offered for the word at the caret, and in what order; Enter takes the first. ui draws the list, keeps
 // the first 12, and words the hints.
-import { addDays, boxItemAt, findField, formatConditionValue, shortWeekday, startOfNextWeek, type FieldInfo, type SchemaContext, type SelectOption } from '@cinnabar/filter';
+import { addDays, findField, formatConditionValue, readBoxItems, shortWeekday, type Literal, startOfNextWeek, type FieldInfo, type SchemaContext, type SelectOption } from '@cinnabar/filter';
 import type { PropertyDef } from './query';
 import { quickFields, type QuickField } from './quick-entry';
 import { tagChoices } from './tags';
@@ -115,13 +115,22 @@ export interface ValueBox {
   rule?: boolean;
 }
 
-/** [UI-97] The item being typed: in a list, the last before the cursor (`boxItemAt`), else the whole text; the cursor at its end. */
-function typedItem(box: ValueBox, text: string, caret: number): { start: number; word: string } | null {
-  const rest = text.slice(caret);
-  if ((box.list ? rest.split(',')[0] : rest)?.trim()) return null; // the cursor inside an item
-  const start = box.list ? boxItemAt(text, caret) : text.search(/\S|$/);
-  const word = start === null ? '' : text.slice(start, caret).trimEnd();
-  return start === null || !word || word.startsWith('"') ? null : { start, word };
+/**
+ * [UI-97] The item being typed, the cursor at its end, and the values the box's other items name: in a list, the item
+ * the cursor is in, read with the box's grammar (`readBoxItems`); else the whole text, with no others.
+ */
+function typedItem(box: ValueBox, text: string, caret: number, schema: SchemaContext): { start: number; word: string; others: Set<Literal> } | null {
+  const found = box.list ? itemAtCaret(box, text, caret, schema) : !text.slice(caret).trim() ? { start: text.search(/\S|$/), others: new Set<Literal>() } : null;
+  const word = found ? text.slice(found.start, caret).trimEnd() : '';
+  return found && word && !word.startsWith('"') ? { ...found, word } : null;
+}
+
+/** [UI-97] In a list box, the unquoted item the cursor is at the end of, and what the other items name. Null when the cursor is inside an item, between items, or the text isn't a list's items. */
+function itemAtCaret(box: ValueBox, text: string, caret: number, schema: SchemaContext): { start: number; others: Set<Literal> } | null {
+  const items = readBoxItems(schema, box.field, text);
+  const item = items?.find((i) => i.from <= caret && caret <= i.to);
+  if (!items || !item || item.quoted || text.slice(caret, item.to).trim()) return null; // the cursor inside an item, or none
+  return { start: item.from, others: new Set(items.flatMap((i) => (i === item || i.value === undefined ? [] : [i.value]))) };
 }
 
 /** [UI-97] What matches a typed item, each with the text that replaces it (`written`). */
@@ -130,12 +139,12 @@ function boxItems(field: FieldInfo, word: string, tags: readonly string[], writt
   return optionMatches(word, field.property?.options ?? []).map((o) => ({ kind: 'option', id: `option:${o.id}`, label: o.label, insert: written(o.id) }));
 }
 
+/** The field with only the options `keep` keeps. */
+const keepOptions = (field: FieldInfo, keep: (o: SelectOption, i: number, all: readonly SelectOption[]) => boolean): FieldInfo =>
+  field.property ? { ...field, property: { ...field.property, options: (field.property.options ?? []).filter(keep) } } : field;
+
 /** [UI-97] The options a rule's box can name: its label reads as the first option that has it (`findOption`), so a later one is left out. */
-const nameableOptions = (field: FieldInfo): FieldInfo => {
-  const options = field.property?.options ?? [];
-  const named = options.filter((o, i) => options.findIndex((x) => x.label === o.label) === i);
-  return field.property ? { ...field, property: { ...field.property, options: named } } : field;
-};
+const nameableOptions = (field: FieldInfo): FieldInfo => keepOptions(field, (o, i, all) => all.findIndex((x) => x.label === o.label) === i);
 
 /**
  * [UI-97] ADR 198: what a value box for tags or options offers for the item being typed, and what replaces it when taken
@@ -146,12 +155,12 @@ const nameableOptions = (field: FieldInfo): FieldInfo => {
 export function valueBoxCompletion(box: ValueBox, text: string, caret: number, ctx: { schema: SchemaContext; tags: readonly string[] }): Completion | null {
   const field = findField(ctx.schema, box.field);
   const listed = field && (field.type === 'tags' || field.type === 'select' || field.type === 'multi_select');
-  const item = listed ? typedItem(box, text, caret) : null;
+  const item = listed ? typedItem(box, text, caret, ctx.schema) : null;
   if (!field || !item) return null;
   const label = (value: string) => field.property?.options?.find((o) => o.id === value)?.label ?? value; // a rule's box: a tag as it is, an option by its label
   const written = (value: string) => (box.rule ? label(value)
     : formatConditionValue({ field: field.name, op: box.list ? 'in' : 'eq', value: box.list ? [value] : value }, ctx.schema));
-  const others = box.list ? new Set((text.slice(0, item.start) + text.slice(caret)).split(',').map((t) => t.trim().toLowerCase())) : new Set<string>();
-  const items = boxItems(box.rule ? nameableOptions(field) : field, item.word, ctx.tags, written).filter((i) => !others.has(i.insert.toLowerCase())); // not one already in the box
+  const offered = keepOptions(box.rule ? nameableOptions(field) : field, (o) => !item.others.has(o.id)); // not one already in the box
+  const items = boxItems(offered, item.word, ctx.tags.filter((t) => !item.others.has(t)), written);
   return items.length ? { start: item.start, end: caret, items } : null;
 }

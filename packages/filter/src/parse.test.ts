@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { tasksViewColumns } from './fields';
 import { formatFilter } from './format';
-import { boxItemAt, parseFilter } from './parse';
-import { schema } from './testing';
+import { parseFilter, readBoxItems } from './parse';
+import { fixtureOptionId, schema } from './testing';
 import { checkReadOnlySql, validateFilter } from './validate';
 
 const parse = (text: string) => {
@@ -186,15 +186,23 @@ describe('raw SQL fragments', () => {
   });
 });
 
-describe('boxItemAt', () => {
-  it('[UI-97] the start of the list item being typed, read with the box grammar; none in a quote or after a bare comma', () => {
-    expect(boxItemAt('ho', 2)).toBe(0);
-    expect(boxItemAt('work,  ho', 9)).toBe(7);
-    expect(boxItemAt('work, ho', 4)).toBe(0); // the caret in the first item
-    expect(boxItemAt('"a, b", ho', 10)).toBe(8); // a comma inside quotes separates nothing
-    expect(boxItemAt('"a, b"', 6)).toBeNull(); // a quoted item
-    expect(boxItemAt('work, "ho', 9)).toBe(6); // an unfinished quote reads as a word that starts with one
-    expect(boxItemAt('work, ', 6)).toBeNull(); // nothing after the comma
-    expect(boxItemAt('', 0)).toBeNull();
+describe('readBoxItems', () => {
+  const places = (text: string) => readBoxItems(schema, 'tags', text)?.map((i) => [i.from, i.to, i.quoted]) ?? null;
+  const values = (field: string, text: string) => readBoxItems(schema, field, text)?.map((i) => i.value) ?? null;
+
+  it('[UI-97] each item of a list box, where it is, read with the box grammar; none in an unfinished list', () => {
+    expect(places('ho')).toEqual([[0, 2, false]]);
+    expect(places('work,  ho')).toEqual([[0, 4, false], [7, 9, false]]);
+    expect(places('work , ho')).toEqual([[0, 5, false], [7, 9, false]]); // `to` past the spaces before the comma
+    expect(places('"a, b", ho')).toEqual([[0, 6, true], [8, 10, false]]); // a comma inside quotes separates nothing
+    expect(places('work, "ho')).toEqual([[0, 4, false], [6, 9, false]]); // an unfinished quote reads as a word that starts with one
+    expect(places('work, ')).toBeNull(); // nothing after the comma
+    expect(places('')).toEqual([]);
+  });
+
+  it('[UI-97] each item\'s value as the box reads it: a tag normalised, an option as its id, quoted or by id; undefined when it names none', () => {
+    expect(values('tags', '#Home, work')).toEqual(['home', 'work']);
+    expect(values('context', `"Laptop", id:"${fixtureOptionId('Phone')}", errand, Lap`)).toEqual([fixtureOptionId('Laptop'), fixtureOptionId('Phone'), fixtureOptionId('Errand'), undefined]);
+    expect(values('nope', 'a')).toBeNull();
   });
 });

@@ -324,8 +324,8 @@ function peg$parse(input, options) {
   function peg$f0(e) {    return e ?? { type: 'and', items: [] };  }
   function peg$f1(v) {    return v;  }
   function peg$f2(items) {    return items;  }
-  function peg$f3(s) {    return { kind: 'string', v: s, from: location().start.offset };  }
-  function peg$f4(t) {    return { kind: 'word', v: t.trim(), from: location().start.offset };  }
+  function peg$f3(s) {    return { kind: 'string', v: s, from: location().start.offset, to: location().end.offset };  }
+  function peg$f4(t) {    return { kind: 'word', v: t.trim(), from: location().start.offset, to: location().end.offset };  }
   function peg$f5(head, tail) {    return tail.length ? { type: 'or', items: [head, ...tail] } : head;  }
   function peg$f6(head, tail) {    return tail.length ? { type: 'and', items: [head, ...tail] } : head;  }
   function peg$f7(item) {    return { type: 'not', item };  }

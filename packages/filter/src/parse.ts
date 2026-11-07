@@ -1,7 +1,7 @@
 // Text → AST ([FILT-04], [FILT-07]). The generated parser yields a raw tree; names and values are
 // resolved here against the user's properties and tasks, then the result is normalized and validated.
 import { LIST_OPS, normalize, type Condition, type Filter, type Literal, type Op, type Value } from './ast';
-import { parse as peggyParse, SyntaxError as PeggySyntaxError, type PeggyLocation } from './generated/parser';
+import { parse as peggyParse, SyntaxError as PeggySyntaxError, type PeggyLocation, type RawBoxItem } from './generated/parser';
 import { findField, isTextType, STATUS_VALUES, type FieldInfo, type SchemaContext } from './fields';
 import type { RawNode, RawValue } from './raw';
 import { DURATION_NEEDS, parseDuration } from './durations';
@@ -66,14 +66,11 @@ export function readConditionValue(ctx: SchemaContext, fieldName: string, op: Op
   const field = findField(ctx, fieldName);
   if (!field) return { ok: false, error: `Unknown field "${fieldName}".` };
   if (op === 'is_empty' || op === 'not_empty') return checkedCondition(ctx, { field: field.name, op });
-  const typed = (item: string): RawValue =>
-    isTextType(field.type) ? { kind: 'string', v: item }
-      : WORD_TYPES.includes(field.type) && !item.startsWith('id:') ? { kind: 'word', v: item.trim() }
-        : peggyParse(item, { startRule: 'BoxValue' });
+  const typed = boxValue(field);
   let value: Value;
   try {
     const raw: RawValue = LIST_OPS.includes(op)
-      ? { kind: 'list', items: peggyParse(text, { startRule: 'BoxItems' }).map((item): RawValue => (item.kind === 'string' ? { kind: 'string', v: item.v } : typed(item.v))) }
+      ? { kind: 'list', items: peggyParse(text, { startRule: 'BoxItems' }).map(typedItem(typed)) }
       : typed(text);
     value = resolveValue(raw, field, op, NO_LOC);
   } catch (e) {
@@ -83,21 +80,50 @@ export function readConditionValue(ctx: SchemaContext, fieldName: string, op: Op
   return checkedCondition(ctx, { field: field.name, op, value });
 }
 
+/** ADR 119: one value as a value box holds it, typed by the field: a text as written, a word type's word, else the grammar's value. */
+const boxValue = (field: FieldInfo) => (item: string): RawValue =>
+  isTextType(field.type) ? { kind: 'string', v: item }
+    : WORD_TYPES.includes(field.type) && !item.startsWith('id:') ? { kind: 'word', v: item.trim() }
+      : peggyParse(item, { startRule: 'BoxValue' });
+
+/** A list box's item, as the grammar reads it, typed by the field: a quoted item is text. */
+const typedItem = (typed: (item: string) => RawValue) => (item: RawBoxItem): RawValue => (item.kind === 'string' ? { kind: 'string', v: item.v } : typed(item.v));
+
+/** [UI-97] One item of a value box's list: where it is (`to` past any spaces before the next comma), and the value it names, or undefined when it names none. */
+export interface BoxItem {
+  from: number;
+  to: number;
+  quoted: boolean;
+  value: Literal | undefined;
+}
+
 /**
- * [UI-97] Where the item being typed in a value box's list starts: the last of the items before the caret, read with the
- * box's own grammar. Null when the text before the caret isn't a list's items (an unfinished quote, a comma with nothing
- * after it) or its last item is quoted.
+ * [UI-97] A value box's list, read with the box's own grammar (as `readConditionValue` reads it): each item's place and
+ * value, a tag normalised and an option as its id. Null when the text isn't a list's items (an unfinished quote, a comma
+ * with nothing after it) or the field is unknown.
  */
-export function boxItemAt(text: string, caret: number): number | null {
-  let items;
+export function readBoxItems(ctx: SchemaContext, fieldName: string, text: string): BoxItem[] | null {
+  const field = findField(ctx, fieldName);
+  let items: RawBoxItem[];
   try {
-    items = peggyParse(text.slice(0, caret), { startRule: 'BoxItems' });
+    items = peggyParse(text, { startRule: 'BoxItems' });
   } catch (e) {
-    if (e instanceof PeggySyntaxError) return null; // not a list's items up to the caret: no item being typed
+    if (e instanceof PeggySyntaxError) return null; // not a list's items: no item to read
     throw e;
   }
-  const last = items.at(-1);
-  return last?.kind === 'word' ? last.from : null;
+  if (!field) return null;
+  const typed = typedItem(boxValue(field));
+  return items.map((item) => ({ from: item.from, to: item.to, quoted: item.kind === 'string', value: itemValue(typed, item, field) }));
+}
+
+function itemValue(typed: (item: RawBoxItem) => RawValue, item: RawBoxItem, field: FieldInfo): Literal | undefined {
+  try {
+    const value = resolveValue({ kind: 'list', items: [typed(item)] }, field, 'in', NO_LOC);
+    return Array.isArray(value) ? value[0] : undefined;
+  } catch (e) {
+    if (e instanceof ResolveError || e instanceof PeggySyntaxError) return undefined; // an item that names nothing yet, as one being typed
+    throw e;
+  }
 }
 
 function checkedCondition(ctx: SchemaContext, condition: Condition): ConditionValueResult {
