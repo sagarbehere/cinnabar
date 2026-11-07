@@ -85,9 +85,12 @@ export function instantFits(at: string, date: IsoDate, time: string): boolean {
   return seconds >= -14 * (HOUR_MS / 1000) && seconds <= 12 * (HOUR_MS / 1000);
 }
 
+/** An IANA zone name's form: `UTC`, `Europe/Stockholm`, `Etc/GMT+12`; never an offset (`+01:00`) or another case (`utc`). */
+const IANA_NAME = /^[A-Z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+)*$/;
+
 /** [DATA-50] Whether this device knows a time zone by its IANA name (a repair never computes an instant in one it doesn't). */
 export function isKnownZone(timeZone: unknown): timeZone is string {
-  if (typeof timeZone !== 'string' || timeZone === '') return false;
+  if (typeof timeZone !== 'string' || !IANA_NAME.test(timeZone)) return false;
   try {
     new Intl.DateTimeFormat('en-US', { timeZone });
     return true;

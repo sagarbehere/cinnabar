@@ -41,9 +41,6 @@ const storedDate = (column: string, a: string) =>
   `(CASE WHEN ${a}.${column} GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND ${a}.${column} >= '0100' AND date(${a}.${column}) = ${a}.${column} THEN ${a}.${column} END)`;
 const isTimeSql = (v: string) => `${v} GLOB '[0-2][0-9]:[0-5][0-9]' AND ${v} < '24'`;
 
-type DateGroup = DateGroupColumns;
-const hasDateGroup = (f: string): f is DateField => isDateField(f);
-
 /**
  * [DATA-50] A fixed time's instant on row `a` (ADR 200 decision 54), as core's `isInstant` and `instantFits` read it: with its
  * date and time, a zone, exactly `toISOString()`'s form (a round trip; `strftime` keeps `T24:00`, hence the hour) and fitting:
@@ -56,7 +53,7 @@ const storedInstantSql = (v: { date: string; time: string; zone: string; at: str
 
 /** [DATA-45] A date's follower on row `a`, read only with its date: the do time, or a fixed time's instant. */
 function storedFollower(f: DateField, a: string): string {
-  const g: DateGroup = DATE_GROUPS[f];
+  const g: DateGroupColumns = DATE_GROUPS[f];
   const date = storedDate(f, a);
   if (!('at' in g)) return `(CASE WHEN ${date} IS NOT NULL AND ${isTimeSql(`${a}.${g.time}`)} THEN ${a}.${g.time} END)`;
   return `(CASE WHEN ${date} IS NOT NULL THEN ${storedInstantSql({ date: `${a}.${f}`, time: `${a}.${g.time}`, zone: `${a}.${g.zone}`, at: `${a}.${g.at}` })} END)`;
@@ -101,8 +98,8 @@ function carriedFields(properties: readonly PropertyColumn[], inherited: readonl
     ...fields.builtin.map((f) => ({ name: f, own: (a: string) => ownBuiltin(f, a) })),
     ...fields.properties.map((p) => ({ name: p.key, own: (a: string) => ownValue(p, a) })),
   ];
-  // A date's group inherits whole: its follower is carried beside it, never coalesced on its own.
-  const followers = fields.builtin.flatMap((f) => (hasDateGroup(f) ? [{ name: followerOf(f), own: (a: string) => storedFollower(f, a), follows: carried.findIndex((c) => c.name === f) }] : []));
+  // A date's group inherits whole: its columns are carried beside it, never coalesced on their own.
+  const followers = fields.builtin.flatMap((f) => (isDateField(f) ? groupColumnsOf(f).map((g) => ({ ...g, follows: carried.findIndex((c) => c.name === f) })) : []));
   return [...carried, ...followers];
 }
 
@@ -195,24 +192,28 @@ function builtinColumns(carriedIndex: ReadonlyMap<string, number>): string[] {
 }
 
 /**
- * [DATA-45] Each date's group (ADR 200 decision 54): the follower, effective and own (`do_time`, `due_at`, `deadline_at`), the
- * effective one from the task its date comes from, else the task's own (a task in a parent cycle has no walk row); a fixed
- * group's time and zone, effective (read on that task, only when a query selects them) and own.
+ * [DATA-45] A date's group columns as read on row `a`, each only when the group reads (ADR 200 decision 54): the follower (the
+ * do time, or a fixed time's instant), then a fixed time's `HH:MM` and zone.
+ */
+function groupColumnsOf(f: DateField): { name: string; own: (a: string) => string }[] {
+  const g: DateGroupColumns = DATE_GROUPS[f];
+  const follower = { name: followerOf(f), own: (a: string) => storedFollower(f, a) };
+  if (!('at' in g)) return [follower];
+  const withIt = (c: string) => (a: string) => `CASE WHEN ${storedFollower(f, a)} IS NOT NULL THEN ${a}.${c} END`;
+  return [follower, { name: g.time, own: withIt(g.time) }, { name: g.zone, own: withIt(g.zone) }];
+}
+
+/**
+ * [DATA-45] Each date's group, effective and own: the effective from the walk, carried with its date (else the task's own:
+ * its date isn't inherited, or the task, in a parent cycle, has no walk row).
  */
 function dateGroupColumns(carriedIndex: ReadonlyMap<string, number>): string[] {
-  return DATE_FIELDS.flatMap((f) => {
-    const g: DateGroup = DATE_GROUPS[f];
-    const follower = followerOf(f);
-    const own = storedFollower(f, 't');
-    const [i, j] = [carriedIndex.get(f), carriedIndex.get(follower)];
+  return DATE_FIELDS.flatMap((f) => groupColumnsOf(f).flatMap((c) => {
+    const own = c.own('t');
+    const [i, j] = [carriedIndex.get(f), carriedIndex.get(c.name)];
     const effective = i === undefined || j === undefined ? own : `CASE WHEN tr.${col(i)} IS NOT NULL THEN tr.${col(j)} ELSE ${own} END`;
-    const cols = [`${effective} AS ${follower}`, `${own} AS ${ownColumn(follower)}`];
-    if (!('at' in g)) return cols;
-    const source = i === undefined ? 't.id' : `CASE WHEN ${storedDate(f, 't')} IS NOT NULL THEN t.id ELSE tr.${src(i)} END`;
-    const onSource = (c: string) => `(SELECT CASE WHEN ${storedFollower(f, 's')} IS NOT NULL THEN s.${c} END FROM task s WHERE s.id = ${source})`;
-    const ownOf = (c: string) => `CASE WHEN ${own} IS NOT NULL THEN t.${c} END`;
-    return [...cols, `${onSource(g.time)} AS ${g.time}`, `${ownOf(g.time)} AS ${ownColumn(g.time)}`, `${onSource(g.zone)} AS ${g.zone}`, `${ownOf(g.zone)} AS ${ownColumn(g.zone)}`];
-  });
+    return [`${effective} AS ${c.name}`, `${own} AS ${ownColumn(c.name)}`];
+  }));
 }
 
 /** [DATA-45] A series' count and a done copy's columns, as read (ADR 200 decision 50): what isn't readable reads as none, a count as 0. */
