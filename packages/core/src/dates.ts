@@ -20,6 +20,8 @@ export function parseDateInput(text: string, today: string, weekStart: number): 
 export interface TypedDate {
   date: string;
   time: string | null;
+  /** Whether the text named a day; a time typed alone (`5pm`) didn't, and `date` is then today ([DATA-47]). */
+  dated: boolean;
 }
 
 /**
@@ -31,7 +33,7 @@ export function parseDateTimeInput(text: string, today: string, weekStart: numbe
   if (CLEARS.has(t)) return null;
   const r = readDate(t, today, weekStart);
   if (!r || (r.time !== null && !r.timeWritten)) return undefined;
-  return { date: r.date, time: r.time };
+  return { date: r.date, time: r.time, dated: r.dated };
 }
 
 const CLEARS = new Set(['', 'none', 'clear', 'no date']);
@@ -43,7 +45,7 @@ const CLEARS = new Set(['', 'none', 'clear', 'no date']);
 export function parseDateTimePhrase(text: string, today: string, weekStart: number): TypedDate | undefined {
   const r = readDate(text.trim().toLowerCase(), today, weekStart);
   if (!r || (r.time !== null && (!r.timeWritten || !r.dated))) return undefined;
-  return { date: r.date, time: r.time };
+  return { date: r.date, time: r.time, dated: true };
 }
 
 /**
@@ -93,8 +95,8 @@ function timeOf(r: Parsed): Pick<ReadDate, 'time' | 'timeWritten'> {
   const time = `${pad(r.start.get('hour') ?? 0)}:${pad(r.start.get('minute') ?? 0)}`;
   return { time, timeWritten: TIME_WRITTEN.test(r.text) };
 }
-/** [CMD-21] Q-H: a time is written with am/pm or a colon (`5pm`, `5:30 pm`, `17:00`), or as noon or midnight; never a bare hour (`at 4`). */
-const TIME_WRITTEN = /\d(:\d{2}|\s*[ap]\.?m\b)|\b(noon|midnight)\b/;
+/** [CMD-21] Q-H: a time is written with am/pm or a colon (`5pm`, `5:30 pm`, `17:00`), or as noon; never a bare hour (`at 4`), nor "midnight", whose day is ambiguous (D106). */
+const TIME_WRITTEN = /\d(:\d{2}|\s*[ap]\.?m\b)|\bnoon\b/;
 
 /** [CMD-21] "next week" and "last week" (a time may follow) start on the week start, as the filter's `next_week` does (ADR 072). */
 function weekDate(read: string, today: string, weekStart: number): string | undefined {

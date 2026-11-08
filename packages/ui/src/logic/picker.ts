@@ -18,6 +18,7 @@ export type PickValue =
   | { kind: 'set'; text: string } // [PROP-20] [PROP-21] a value typed for a property, read by its type when picked
   | { kind: 'clear' }
   | { kind: 'date'; date: string; time?: string } // [UI-47]; [CMD-21] a time only when one was typed (Q-N)
+  | { kind: 'time'; time: string } // [CMD-21] [DATA-47] a time typed alone: each task keeps its date
   | { kind: 'tag'; tag: string } // [CMD-25] toggles one tag
   | { kind: 'add-tags'; tags: readonly string[] } // [CMD-34] several typed at once
   | { kind: 'theme'; theme: ThemePreference } // [CMD-49]

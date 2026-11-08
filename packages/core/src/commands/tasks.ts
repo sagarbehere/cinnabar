@@ -216,7 +216,8 @@ export function addDateAndTagCommands(add: Add): void {
       run: async (ctx, args) => {
         if (args === undefined) return ui(ctx).openPicker(field);
         const time = args.time === undefined ? {} : { [DATE_GROUPS[field].time]: args.time }; // Q-N: only when sent
-        await updateSelection(ctx, title, { [field]: args.date, ...time });
+        // [DATA-47] A time alone: the group writer gives today's date only to the tasks without one.
+        await updateSelection(ctx, title, 'date' in args ? { [field]: args.date, ...time } : time);
       },
     });
   }

@@ -13,7 +13,7 @@ import { summaryFor } from './selection';
 
 /** R-161: what each picker's items pick (`PickValue`'s kinds); its builder lists only these, and its pick reads only these. */
 type Kinds<K extends PickValue['kind']> = Extract<PickValue, { kind: K }>;
-type DatePick = Kinds<'date' | 'clear'>;
+type DatePick = Kinds<'date' | 'time' | 'clear'>;
 /** The pickers that list items (a date picker's are dates). */
 type ListPicker = Exclude<PickerKind, DateField>;
 interface PickOf {
@@ -59,6 +59,13 @@ export interface PickerDeps {
 
 type OpenPicker = NonNullable<AppState['picker']>;
 
+/** [UI-47] [CMD-21] What a date picked runs with: a clear, a date with its time only if one was typed (Q-N), or a time alone ([DATA-47]). */
+function datePickArgs(pick: DatePick): { date: string | null; time?: string } | { time: string } {
+  if (pick.kind === 'clear') return { date: null };
+  if (pick.kind === 'time') return { time: pick.time };
+  return { date: pick.date, ...(pick.time === undefined ? {} : { time: pick.time }) };
+}
+
 /** [UI-47] A date picker's items, typed dates and calendar. `time`: the time format a built-in date's picker shows a typed time in; null for a date property's, which drops it (until unit 4). */
 function datePicker(d: PickerDeps, title: string, value: unknown, o: { time: TimeFormat | null }) {
   const today = d.state.today;
@@ -79,6 +86,8 @@ function datePicker(d: PickerDeps, title: string, value: unknown, o: { time: Tim
     }
     const typed = parseDateTimeInput(q, today, weekStart);
     if (!typed) return [];
+    // [DATA-47] A time alone keeps each task's date (today's where it has none): "17:00 · the date stays".
+    if (!typed.dated && typed.time !== null) return [{ pick: { kind: 'time', time: typed.time }, label: formatTime(typed.time, o.time), hint: 'the date stays' }];
     const label = typed.time === null ? formatDayDate(typed.date, today) : `${formatDayDate(typed.date, today)} ${formatTime(typed.time, o.time)}`;
     return [{ pick: on(typed.date, typed.time ?? undefined), label, hint: q }];
   };
@@ -232,7 +241,7 @@ function pickHandlers(d: PickerDeps) {
     if (made?.kind === 'group') await d.runNow('task.pinAsView', { args: { groupId: made.id }, target: p.target });
   }, 'Pin as view in a new group');
   /** [UI-47] A date picked or cleared, on the field the picker sets. */
-  const datePick = (field: DateField, p: OpenPicker, pick: DatePick) => closing(() => d.run(DATE_FIELD_COMMANDS[field].command, pick.kind === 'clear' ? { date: null } : { date: pick.date, ...(pick.time === undefined ? {} : { time: pick.time }) }, p.target));
+  const datePick = (field: DateField, p: OpenPicker, pick: DatePick) => closing(() => d.run(DATE_FIELD_COMMANDS[field].command, datePickArgs(pick), p.target));
   const closing = (run: () => unknown) => {
     state.picker = null;
     return run();

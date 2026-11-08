@@ -8,26 +8,26 @@ describe('a date typed with a time (ADR 200 decision 9)', () => {
   it('[CMD-21] the picker keeps a time typed with the date, in either form, as typed; a time alone is today’s', () => {
     const today = FIXTURE_TODAY; // Sunday 27 September
     const read = (text: string) => parseDateTimeInput(text, today, MONDAY);
-    expect(read('fri 5pm')).toEqual({ date: '2026-10-02', time: '17:00' });
-    expect(read('tomorrow 5:30 pm')).toEqual({ date: '2026-09-28', time: '17:30' });
-    expect(read('oct 5 17:00')).toEqual({ date: '2026-10-05', time: '17:00' });
-    expect(read('5pm')).toEqual({ date: today, time: '17:00' });
-    expect(read('9am')).toEqual({ date: today, time: '09:00' }); // chrono alone would take tomorrow's 9 am
-    expect(read('9:00')).toEqual({ date: today, time: '09:00' });
-    expect(read('next week 5pm')).toEqual({ date: startOfNextWeek(today, MONDAY), time: '17:00' });
-    expect(read('tomorrow')).toEqual({ date: '2026-09-28', time: null });
+    expect(read('fri 5pm')).toEqual({ date: '2026-10-02', time: '17:00', dated: true });
+    expect(read('tomorrow 5:30 pm')).toEqual({ date: '2026-09-28', time: '17:30', dated: true });
+    expect(read('oct 5 17:00')).toEqual({ date: '2026-10-05', time: '17:00', dated: true });
+    expect(read('5pm')).toEqual({ date: today, time: '17:00', dated: false });
+    expect(read('9am')).toEqual({ date: today, time: '09:00', dated: false }); // chrono alone would take tomorrow's 9 am
+    expect(read('9:00')).toEqual({ date: today, time: '09:00', dated: false });
+    expect(read('next week 5pm')).toEqual({ date: startOfNextWeek(today, MONDAY), time: '17:00', dated: true });
+    expect(read('tomorrow')).toEqual({ date: '2026-09-28', time: null, dated: true });
     expect(read('clear')).toBeNull();
     // Q-H: a bare hour isn't a time, and all-or-nothing still holds.
     expect(read('tomorrow at 4')).toBeUndefined();
     expect(parseDateInput('tomorrow at 4', today, MONDAY)).toBeUndefined(); // a date property's picker reads the line alike, then drops the time
     expect(parseDateInput('tomorrow 5pm', today, MONDAY)).toBe('2026-09-28');
-    expect(read('fri noon')).toEqual({ date: '2026-10-02', time: '12:00' });
-    expect(read('midnight')).toEqual({ date: today, time: '00:00' }); // a time alone is today's, though chrono takes the next midnight
+    expect(read('fri noon')).toEqual({ date: '2026-10-02', time: '12:00', dated: true });
+    expect(read('midnight')).toBeUndefined(); // its day is ambiguous (D106): 12am or 0:00 with the day
     // Quick entry's reading names a day: a time alone, or a bare hour, isn't a date there ([CMD-38]).
-    expect(parseDateTimePhrase('fri 5pm', today, MONDAY)).toEqual({ date: '2026-10-02', time: '17:00' });
+    expect(parseDateTimePhrase('fri 5pm', today, MONDAY)).toEqual({ date: '2026-10-02', time: '17:00', dated: true });
     expect(parseDateTimePhrase('5pm', today, MONDAY)).toBeUndefined();
     expect(parseDateTimePhrase('fri at 4', today, MONDAY)).toBeUndefined();
-    expect(parseDateTimePhrase('fri', today, MONDAY)).toEqual({ date: '2026-10-02', time: null });
+    expect(parseDateTimePhrase('fri', today, MONDAY)).toEqual({ date: '2026-10-02', time: null, dated: true });
     expect(read('dentist 5pm')).toBeUndefined();
   });
 });

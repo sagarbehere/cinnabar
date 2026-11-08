@@ -97,7 +97,7 @@ function tokenize(text: string): Token[] {
 }
 
 
-const TIME = /^(\d{1,2}(:\d{2})?(am|pm|a\.m\.|p\.m\.)|\d{1,2}:\d{2}|noon|midnight)$/;
+const TIME = /^(\d{1,2}(:\d{2})?(am|pm|a\.m\.|p\.m\.)|\d{1,2}:\d{2}|noon)$/; // [CMD-21] not "midnight" (D106)
 const MERIDIEM = /^(am|pm|a\.m\.|p\.m\.)$/;
 const MAX_DATE_WORDS = 6;
 /** The most words a duration takes (`1 hour 30 minutes`). */

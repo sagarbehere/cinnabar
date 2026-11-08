@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { zonedInstant } from '../clock';
 import { commandContext, createTestCore, readTask, writtenElsewhere, type TestCore } from '../testing';
 import type { ArgsOf, ArgsThen, CommandId } from './args';
@@ -36,5 +37,13 @@ describe('a date picked with a time (ADR 200)', () => {
     expect(await readTask(t, id)).toMatchObject({ due_date: '2026-10-05', due_time: '08:00', due_zone: 'Asia/Kolkata', due_at: zonedInstant('2026-10-05', '08:00', 'Asia/Kolkata') });
     await run('task.setDueDate', { date: null }, { selection: [id] });
     expect(await readTask(t, id)).toMatchObject({ due_date: null, due_time: null, due_zone: null, due_at: null });
+  });
+
+  it('[CMD-21] [DATA-47] a time sent alone keeps each task’s date, and a task without one gets today’s (R-382)', async () => {
+    const dated = await t.task({ title: 'Pay rent', due_date: '2026-10-02' });
+    const undated = await t.task({ title: 'Call home' });
+    await run('task.setDueDate', { time: '17:00' }, { selection: [dated, undated] });
+    expect(await readTask(t, dated)).toMatchObject({ due_date: '2026-10-02', due_time: '17:00' });
+    expect(await readTask(t, undated)).toMatchObject({ due_date: FIXTURE_TODAY, due_time: '17:00' });
   });
 });

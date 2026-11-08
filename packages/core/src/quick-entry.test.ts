@@ -167,7 +167,7 @@ describe('the three stages (R-155)', () => {
     const marked = markers(s);
     expect(marked.map((m) => [m.i, m.j, m.field, m.value])).toEqual([[2, 3, 'tags', 'family'], [3, 4, 'urgent', true]]); // `/urgent tomorrow`: a yes/no takes yes or no
     const { end, counted } = endPieces(s, marked);
-    expect(end.map((p) => [p.i, p.j, p.field, p.value])).toEqual([[4, 5, 'do_date', { date: '2026-10-01', time: null }]]); // a built-in date's value is a typed date
+    expect(end.map((p) => [p.i, p.j, p.field, p.value])).toEqual([[4, 5, 'do_date', { date: '2026-10-01', time: null, dated: true }]]); // a built-in date's value is a typed date
     expect(counted.size).toBe(3);
     expect(assemble(s, { marked, end, counted })).toEqual(parse('call mum #family /urgent tomorrow'));
     expect(assemble(s, { marked, end, counted }).title).toBe('call mum');
