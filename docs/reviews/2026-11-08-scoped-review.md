@@ -131,7 +131,7 @@ The backlog was read first. B-120, B-122 and B-123 are not reported again.
   - Either build both in a unit 1d before the deploy, or move each to a named unit in `docs/progress.md:25` (the local day naturally goes with unit 2, its first reader) and in ADR 200's build order.
   - The disagreeing-tz test fits unit 1's repair. Two replicas, one with a stub `zonedInstant` an hour off. Each sets or repairs the same group. Both converge on one whole group whose instant fits, and the repair never runs twice.
 - **Guard:** none beyond the reviewer. The build order is prose, and this finding is the check that each listed item has a commit or a named home.
-- **Status:** open
+- **Status:** done: the two-replica test of two disagreeing zone rules added (`tests/sync/date-groups.test.ts`); the local day ([DATA-48]) moved to unit 2, its first readers, in ADR 200's build order and `docs/progress.md`
 
 #### R-378 "The repair's case" and the instant's fit window are each written in more than one place: `keptGroupOf`, `repairInstants`' JS filter and its SQL pre-filter; the window as `-14 * HOUR` / `12 * HOUR` in the clock and `-50400 AND 43200` in `tasks_v`
 - **Severity:** minor (priority 1 and 4: magic numbers, a predicate copied).

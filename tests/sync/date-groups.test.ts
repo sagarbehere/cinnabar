@@ -82,4 +82,23 @@ describe('a date’s group on two replicas (ADR 200)', () => {
     expect([['2026-11-09', '17:00'], ['2026-11-09', '08:00']]).toContainEqual([mac.read.date, mac.read.time]); // one writer's whole group
     expect(instantFits(String(mac.row.due_at), String(mac.row.due_date), String(mac.row.due_time))).toBe(true);
   });
+
+  it('[DATA-50] [SYNC-06] two devices whose zone rules disagree fill in the same missing instant an hour apart: one whole group wins, and no repair runs again', async () => {
+    sync = await twoReplicas();
+    const id = await timedTask();
+    await writtenElsewhere(sync.mac, [{ table: 'task', id, values: { due_at: null } }]); // as a device that didn't know the zone
+    await sync.settled();
+    sync.offline('iphone');
+    expect((await maintenance(sync.mac.ctx)).instants).toEqual([id]); // the Mac's rules
+    // The phone's platform reads the zone's rules an hour differently (an older tzdata), and repairs the same group whole.
+    const [phoneRow] = await storedRows(sync.phone, 'task', { id });
+    const theirs = new Date(Date.parse(String((await dueOn(sync.mac, id)).row.due_at)) + 3_600_000).toISOString();
+    await writtenElsewhere(sync.phone, [{ table: 'task', id, values: { due_date: phoneRow!.due_date ?? null, due_time: phoneRow!.due_time ?? null, due_zone: phoneRow!.due_zone ?? null, due_at: theirs } }]);
+    sync.online('iphone');
+    await sync.settled();
+    const [mac, phone] = [await dueOn(sync.mac, id), await dueOn(sync.phone, id)];
+    expect(mac.row).toEqual(phone.row);
+    expect(mac.read).toMatchObject({ date: '2026-11-09', time: '17:00' }); // one whole group, its instant fitting
+    for (const device of [sync.mac, sync.phone]) expect((await maintenance(device.ctx)).instants).toEqual([]); // a readable instant is never corrected
+  });
 });

@@ -179,8 +179,8 @@ Q-A one task moving forward with a done copy, no separate template; Q1 changed: 
 ## Build order (each a unit with its review; a full run after each risky one)
 
 0. **Spikes:** notifications (decision 49), beside unit 1; the engine (decision 35), before unit 7.
-1. **Times' foundation:** columns, groups, the group writer, its type and signature; the local day; gaps and overlaps; the instant's form, fit and repair; whole-group inheritance; readers, import checks; two-replica tests (a date written alone as an old build would; two disagreeing tz functions); the deploy rule into `docs/runbooks.md` and the README (E-15). Full run.
-2. **Times you see:** typed times, the time box, the 12/24-hour setting and `formatTime` in core, chips, pane, ordering, red from the minute, the chips' reactive minute (measured), `now`'s comparison function in core.
+1. **Times' foundation:** columns, groups, the group writer, its type and signature; gaps and overlaps; the instant's form, fit and repair; whole-group inheritance; readers, import checks; two-replica tests (a date written alone as an old build would; two disagreeing tz functions); the deploy rule into `docs/runbooks.md` and the README (E-15). Full run.
+2. **Times you see:** the local day of a fixed time ([DATA-48], moved from unit 1 to its first readers, R-377); typed times, the time box, the 12/24-hour setting and `formatTime` in core, chips, pane, ordering, red from the minute, the chips' reactive minute (measured), `now`'s comparison function in core.
 3. **`now` in the filter language:** syntax, compiler, evaluator, ranges, inversion rows, `:now`, grammar doc; the minute's re-query of lists and counts naming `now` (measured).
 4. **Date property times:** the JSON value, `tasks_v`, codec, editor, filters, readers, import.
 5. **The phrases:** grammar, canonical writer, closed rule set, property tests.
