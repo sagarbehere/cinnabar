@@ -206,7 +206,7 @@ The backlog was read first. B-120, B-122 and B-123 are not reported again.
     - or drop the export's indentation (`null, 2`), which [EXP-01] doesn't ask for. That cuts the file and the stringify. It is the owner's call, since the file's look changes: Q2 below.
   - Recurrence's columns (unit 7) will add more.
 - **Guard:** the sweep itself. It already times this step unexcused on both arrangements.
-- **Status:** open
+- **Status:** done: measured idle (the phone arrangement alone, 2026-11-08): Export's longest main-thread task 187 ms of 200; the file now written on one line, as the owner agreed (Q2), [EXP-01]
 
 ## Open questions for the owner
 

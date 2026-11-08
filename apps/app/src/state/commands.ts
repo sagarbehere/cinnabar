@@ -149,7 +149,7 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext, above: 
     const t = toastFor(events, toastWordsFor(state.today, d.schema.value));
     if (t) d.toasts.show(t.message, t.undo ? 'Undo' : undefined);
     const exported = events.find((e) => e.type === 'export');
-    if (exported?.type === 'export') d.download?.(exportFileName(state.today), JSON.stringify(exported.file, null, 2));
+    if (exported?.type === 'export') d.download?.(exportFileName(state.today), JSON.stringify(exported.file)); // [EXP-01] one line: indenting cost a tenth of the main thread at 10,000 tasks (R-381)
   }
 
   /** After a task or view was created: open the view, or show and select the task (not one typed in the entry row, [CMD-27]). */

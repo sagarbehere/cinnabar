@@ -167,7 +167,7 @@ Plain SQL common table expressions built from the current property definitions (
 
 ## Export and import
 
-- **[EXP-01]** Export writes all synced tables as JSON, versioned `{ "format": "cinnabar-export", "version": 1, ... }`. Import reads only that format (ADR 090). (phase 3)
+- **[EXP-01]** Export writes all synced tables as JSON, versioned `{ "format": "cinnabar-export", "version": 1, ... }`, on one line without indentation (the owner, 2026-11-08, R-381: an indented file's writing nearly reached [UI-36]'s main-thread limit at 10,000 tasks). Import reads only that format (ADR 090). (phase 3)
 - **[EXP-02]** Import into an empty account restores all rows, keeping ids and each task's creation time, its `created_at` (a task row without one is a problem, [EXP-09]). "Last updated" times become the import time. What the new account made for itself (built-in views, settings) is replaced by the file's rows, so edits to built-in views come back too. An account counts as empty when it has no tasks except deleted ones (in the Trash, or removed by undoing an import) (ADR 063). (phase 3)
 - **[EXP-03]** Import in merge mode into an existing account keeps ids. (phase 3)
 - **[EXP-04]** Export works fully offline. (phase 3)
