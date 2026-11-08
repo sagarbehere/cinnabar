@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-07, the eighty-fourth session._
+_Last updated: 2026-11-08, the eighty-fifth session._
 
 ## Where we are
 
@@ -16,17 +16,16 @@ _Last updated: 2026-11-07, the eighty-fourth session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D106); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the eighty-fourth session** (`git log`): the scoped review of 2026-11-07 and its R-367–R-372, all done (e86daae–c9e2d7c); B-121 (a label with a comma is quoted, the owner's choice) done, deployed 2026-11-08. Last full run: 3faafa2 (passed).
+**Done in the eighty-fifth session** (`git log` 529bb0a..HEAD): ADR 200 section E (storage) measured, reviewed, accepted; Phase 6 unit 1 (1a–1c) built, reviewed, deployed; ADR 201 (date chips you choose, B-123) and ADR 202 (delivered unit by unit; a rolling week) accepted; the scoped review of 2026-11-08 and its R-373–R-381 all done (R-381 in part: B-124); B-122, B-124 logged. Last full run: 7ccba02 (every test step passed; its docs:check failure fixed in cd8c112). The scoped review's count restarts at 1e8e17d.
 
 ## Next
 
-1. ~~ADR 200's storage~~ done: section E accepted 2026-11-07 (529bb0a, b9f4c65; review `docs/reviews/2026-11-07-adr-200-storage-review.md`). B-122 (Evolu's own id index) noted.
-2. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Unit 1 (times' foundation) built 2026-11-08 and deployed; the scoped review's R-373–R-380 fixed. Next: unit 0, the notification spike (decision 49), and unit 2, times you see: the local day of a fixed time ([DATA-48], R-377); a time sent only when the person changed it, so a date edit keeps a travelling task's zone (Q-N, review F2 of 39cbedc), with a test; ADR 201's date chips, the once-only rewrite by a mark per view. Spec IDs move into `docs/spec/*` with the unit that builds them. Each unit deploys when reviewed and a full run passed (ADR 202).
-   Still to build in Phase 6 beyond the build order's lines: the deploy rule names date-property times with unit 4 (decision 16); import's recurrence checks ([EXP-11]'s rest) with unit 7.
-3. **The next scoped review** after 6 product commits since 346ca73 (3 so far) (`npm run test:report` says when).
-4. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102, the bulk-write question, posted 2026-11-04) and measure what the maintainer asks. #774 is closed.
-5. **Phase 8, the agent, after Phase 7** (ADR 196; spec `docs/spec/agent-api.md`): its step-by-step plan is in this file at 346ca73 (`git show 346ca73:docs/progress.md`): spec first, then what the agent must share moved to core (R-324, Q113, B-19, [DATA-42]), then `apps/agent`, kept apart from the owner's devices.
-- `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week.
+1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Unit 1 (times' foundation) built 2026-11-08 and deployed. **Next: unit 0, the notification spike** (decision 49: Tauri's official plugin can't schedule on macOS; try `tauri-plugin-notifications`' native macOS mode or a small Rust wrapper; the owner closes the app and watches), **then unit 2**, times you see: the local day of a fixed time ([DATA-48], R-377); a time sent only when the person changed it, so a date edit keeps a travelling task's zone (Q-N, review F2 of 39cbedc), with a test; ADR 201's date chips, the once-only rewrite by a mark per view. Spec IDs move into `docs/spec/*` with the unit that builds them. Each unit deploys when reviewed and a full run passed (ADR 202).
+   Also: the deploy rule names property times with unit 4; import's recurrence checks with unit 7.
+2. **The next scoped review** after 6 product commits since 1e8e17d (`npm run test:report` says when). **B-124** (Export's main-thread task near 200 ms on the phone arrangement; profile it on an idle Mac) before recurrence grows the tables; the sweep may fail on it meanwhile.
+3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
+4. **Phase 8, the agent, after Phase 7** (ADR 196): its plan is in `git show 346ca73:docs/progress.md`.
+- `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week. Timings swing when another session loads the Mac: check `uptime` first.
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
 
