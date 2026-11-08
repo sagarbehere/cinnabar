@@ -1,3 +1,4 @@
+import { INHERITABLE_FIELDS } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { createProperty, updateProperty } from './operations/properties';
 import { propertyByKey, queryTasks } from './query';
@@ -18,6 +19,7 @@ describe('what a child of a task inherits (ADR 158)', () => {
     const x = await t.task({ title: 'X', inbox: true, due_date: '2026-10-01', props: { blocked: true, context: [laptop] } });
     const y = await t.task({ title: 'Y', parentId: x, inbox: false, someday: true, props: { blocked: false } });
     const z = await t.task({ title: 'Z', parentId: y });
+    await writtenElsewhere(t, 'task', y, { deadline: 'soon', due_date: '2026-11-31' }); // R-380: dates that aren't (sync can leave them): read as none, so X's show
     const a = await t.task({ title: 'A', parentId: x, deadline: '2026-10-09' });
     const b = await t.task({ title: 'B', parentId: a });
     const c = await t.task({ title: 'C', parentId: b });
@@ -34,7 +36,7 @@ describe('what a child of a task inherits (ADR 158)', () => {
     }
     const schema = await t.schema();
     const rows = new Map((await queryTasks(t.ctx, schema)).map((r) => [r.id, r]));
-    const FIELDS = ['inbox', 'someday', 'due_date', 'deadline', 'blocked', 'context'];
+    const FIELDS = [...INHERITABLE_FIELDS.filter((f) => schema.inherited.includes(f)), 'blocked', 'context'];
     for (const p of parents) {
       const shown = rows.get(children.get(p) as string) as Record<string, unknown>;
       const passed = schema.invert.inheritedUnder(p);
@@ -42,7 +44,7 @@ describe('what a child of a task inherits (ADR 158)', () => {
     }
     // Each case is really there: X passes its values down; the loop and the deepest level pass nothing.
     expect(schema.invert.inheritedUnder(x)).toMatchObject({ inbox: true, due_date: '2026-10-01', blocked: true, context: [laptop] });
-    expect(schema.invert.inheritedUnder(y)).toMatchObject({ inbox: false, someday: true, due_date: '2026-10-01', blocked: false });
+    expect(schema.invert.inheritedUnder(y)).toMatchObject({ inbox: false, someday: true, due_date: '2026-10-01', deadline: null, blocked: false });
     expect(schema.invert.inheritedUnder(c)).toMatchObject({ inbox: false, due_date: null, deadline: null });
     expect(schema.invert.inheritedUnder(levels[MAX_DEPTH - 1] as string)).toMatchObject({ inbox: true });
     expect(schema.invert.inheritedUnder(levels[MAX_DEPTH] as string)).toMatchObject({ inbox: false });

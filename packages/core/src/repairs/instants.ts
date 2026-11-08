@@ -1,6 +1,6 @@
 // [DATA-50] A fixed time whose instant is missing or unreadable (ADR 200 decision 6): written by a device that didn't know the
 // time's zone, or by another client. Every reader shows no time until it is filled in.
-import { DATE_GROUPS, type DateGroupColumns } from '@cinnabar/filter';
+import { DATE_GROUPS } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import { isKnownZone } from '../clock';
 import type { CoreContext } from '../context';
@@ -11,10 +11,7 @@ import { isInstantSql } from '../tasks-view';
 import { inTx } from '../tx';
 
 /** The fixed groups' columns. */
-const FIXED = FIXED_FIELDS.flatMap((field) => {
-  const g: DateGroupColumns = DATE_GROUPS[field];
-  return 'at' in g ? [{ field, ...g }] : [];
-});
+const FIXED = FIXED_FIELDS.map((field) => ({ field, ...DATE_GROUPS[field] }));
 
 /**
  * Fills in each such instant, in id order, signed `repair`, writing the whole group as read (so it wins or loses whole against

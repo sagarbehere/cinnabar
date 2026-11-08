@@ -1,6 +1,6 @@
 // Task mutations. Each writes into a Tx so a command can combine several into one undo step.
 import { ordersByHand, type Sorted } from './sorting';
-import { DATE_FIELDS, isDateField, isIsoDate, literalProblem, normalizeTag, PATCHED_FIELDS, STATUS_VALUES, tagProblem, type DateField, type FlagField, type PatchedField, type PropId, type Status } from '@cinnabar/filter';
+import { builtinField, DATE_FIELDS, DATE_GROUPS, isDateField, isIsoDate, literalProblem, normalizeTag, PATCHED_FIELDS, STATUS_VALUES, tagProblem, type DateField, type FlagField, type PatchedField, type PropId, type Status } from '@cinnabar/filter';
 import { dateGroup, editedGroups, TIME_FIELDS, type DateEdits, type TimeField } from './date-group';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
@@ -42,22 +42,20 @@ export interface NewTask extends TaskPatch {
  * What a task field's value needs, or null when it can hold it ([DATA-05], [DATA-10]): the one check of
  * each field, for every write and for an import ([EXP-09], ADR 088). `v` is the value as stored.
  */
-export function taskFieldProblem(field: PatchedField, v: string | null): string | null {
+export function taskFieldProblem(field: PatchedField | TimeField, v: string | null): string | null {
+  if (isDateField(field)) return v !== null && !isIsoDate(v) ? `${field} must be a date in YYYY-MM-DD form.` : null;
+  if (isTimeField(field)) return v !== null && literalProblem('time', v) ? `The ${timeWord(field)} time needs ${literalProblem('time', v)}.` : null;
   switch (field) {
     case 'title':
       return !v || !v.trim() ? 'A task needs a title.' : null;
     case 'status':
       return !v || !(STATUS_VALUES as readonly string[]).includes(v) ? 'Status must be open or done.' : null;
-    case 'do_date':
-    case 'due_date':
-    case 'deadline':
-      return v !== null && !isIsoDate(v) ? `${field} must be a date in YYYY-MM-DD form.` : null;
-    case 'do_time':
-      return v !== null && literalProblem('time', v) ? `The do time needs ${literalProblem('time', v)}.` : null;
     case 'notes':
       return null;
   }
 }
+
+const isTimeField = (f: string): f is TimeField => (TIME_FIELDS as readonly string[]).includes(f);
 
 /** A patch checked: its text columns as written, and its date and time edits ([DATA-46]). */
 function validatePatch(patch: TaskPatch): { fields: Row; edits: DateEdits } {
@@ -67,7 +65,7 @@ function validatePatch(patch: TaskPatch): { fields: Row; edits: DateEdits } {
     const raw = (patch as Record<string, unknown>)[field];
     if (raw === undefined) continue;
     const v = typeof raw === 'string' ? raw : null;
-    const problem = isPatchedField(field) ? taskFieldProblem(field, v) : timeProblem(field, v);
+    const problem = taskFieldProblem(field as PatchedField | TimeField, v);
     if (problem) throw new CoreError(problem);
     if (isDateField(field) || (TIME_FIELDS as readonly string[]).includes(field)) edits[field] = v;
     else fields[field] = field === 'title' ? (v as string).trim() : v;
@@ -75,9 +73,11 @@ function validatePatch(patch: TaskPatch): { fields: Row; edits: DateEdits } {
   return { fields, edits };
 }
 
-const isPatchedField = (f: string): f is PatchedField => (PATCHED_FIELDS as readonly string[]).includes(f);
-/** A fixed time's check, worded as the do time's ([DATA-10]): `due_time needs a time (HH:MM).` */
-const timeProblem = (field: string, v: string | null): string | null => (v !== null && literalProblem('time', v) ? `${field} needs ${literalProblem('time', v)}.` : null);
+/** The word of the date a time belongs to (`do`, `due`, `deadline`), from the catalogue. */
+const timeWord = (time: TimeField): string => {
+  const date = DATE_FIELDS.find((f) => DATE_GROUPS[f].time === time);
+  return (date && builtinField(date)?.word) ?? time;
+};
 
 /** [DATA-45] Every date group empty: a new task's, before its edits. */
 const noDates = (): Row => Object.assign({}, ...DATE_FIELDS.map((f) => dateGroup(f, null, null, null)));

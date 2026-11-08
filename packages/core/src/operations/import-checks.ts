@@ -3,7 +3,7 @@
 // refused whole, before anything is written. What readers tolerate (a view that needs repair, a value
 // naming an option another device removed, two properties with one key) isn't a problem here.
 import { PATCHED_FIELDS, propertyTypeProblem } from '@cinnabar/filter';
-import { dateGroupProblems } from '../date-group';
+import { dateGroupProblems, TIME_FIELDS } from '../date-group';
 import type { Row, TableName } from '@cinnabar/storage/adapter';
 import type { ExportFile } from '../export';
 import { isLiveRow } from '../lifecycle';
@@ -53,7 +53,7 @@ const orderKeyProblems = (row: Row): string[] => {
 
 /** One table's checks: each problem, said of the row it belongs to. */
 const CHECKS: Partial<Record<TableName, (row: Row, file: FileView) => string[]>> = {
-  task: (row) => [...PATCHED_FIELDS.flatMap((f) => taskFieldProblem(f, (row[f] as string | null | undefined) ?? null) ?? []), ...dateGroupProblems(row), ...(row.created_at == null ? ['It has no creation time.'] : []), ...orderKeyProblems(row)]
+  task: (row) => [...[...PATCHED_FIELDS, ...TIME_FIELDS.filter((f) => f !== 'do_time')].flatMap((f) => taskFieldProblem(f, (row[f] as string | null | undefined) ?? null) ?? []), ...dateGroupProblems(row), ...(row.created_at == null ? ['It has no creation time.'] : []), ...orderKeyProblems(row)]
     .map((p) => `Task ${quotedTitle(storedTitle(row.title))}: ${p}`), // [DATA-35] every task records when it was made
   task_tag: (row, file) => [storedTagProblem(String(row.tag ?? ''))].flatMap((p) => (p ? [`Tag “${String(row.tag)}” on ${quotedTitle(file.title(row.task_id))}: ${p}`] : [])),
   task_prop: (row, file) => {

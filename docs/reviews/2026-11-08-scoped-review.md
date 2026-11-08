@@ -95,7 +95,7 @@ The backlog was read first. B-120, B-122 and B-123 are not reported again.
 - **Guard:**
   - The import test's expected text for `due_time` and `deadline_time` changed to the word form.
   - A case in `tasks.test.ts` for a patch with a bad `due_time`.
-- **Status:** open
+- **Status:** done: `taskFieldProblem` checks every time's form, worded by its date ("The due time needs a time (HH:MM)."); `timeProblem` gone; `dateGroupProblems` keeps only the date and zone checks
 
 #### R-376 The `date-group-write` signature catches only `due_zone:`, `due_at:`, `deadline_zone:` and `deadline_at:` keys; a write of `due_date:` or `due_time:` beside the group writer passes, and `DateGroup`'s brand is required by nothing
 - **Severity:** debt (priority 4; lesson 8, a guard built for one form). §4 rule 6 names `date-group-write` as the guard of "each date group … its one writer, `dateGroup`". A date written alone leaves a stale instant, which reads as no time ([DATA-50]). That is the old-build bug ADR 200 decision 6 accepts from other builds, not from this one.
@@ -171,7 +171,7 @@ The backlog was read first. B-120, B-122 and B-123 are not reported again.
   - The property test draws the field from `DATE_FIELDS`, and the time, date and zone from generators that include near misses (`'24:00'`, `'9:30'`, `'2026-02-30'`, `''`, `' '`, a number).
   - The stored-reader entries are built from `DATE_GROUPS`: one per group column a check refuses.
 - **Guard:** the tests themselves, derived from the catalogue so that a new group is covered when it is added.
-- **Status:** open
+- **Status:** done: the property test compares `ownGroupOf` with `tasks_v`'s `__own` columns for every date group, near misses in each column; the reader entries built from `DATE_GROUPS` (deadline's too) and the do time without its date
 
 #### R-380 What a child of a task inherits is worked out twice, as ADR 158 intends, but the JS copy reads a date as stored while `tasks_v` reads it through `storedDate`; an unreadable own date stops one walk and not the other
 - **Severity:** minor (priority 1). The range rewrote `tasks_v`'s inheritance of dates (whole groups on both walks) and left its JS mirror and the test that "holds the two equal" on valid data only.
@@ -187,7 +187,7 @@ The backlog was read first. B-120, B-122 and B-123 are not reported again.
   - Better: `loadSchema`'s scan selects `storedDate(...) AS due_date` and so on, so the scan and the view share the SQL.
   - The test adds an unreadable parent date, and derives `FIELDS` from `INHERITABLE_FIELDS` plus the inherited properties.
 - **Guard:** the extended `inherited-under.test.ts` case, which fails on `1e8e17d`.
-- **Status:** open
+- **Status:** done: `inheritedUnderOf` reads an own date as `tasks_v` does (`isIsoDate`); its test adds unreadable dates and derives its fields from `INHERITABLE_FIELDS`
 
 #### R-381 *Export all data* went over the sweep's 200 ms on the phone once (224 ms), and the range made every exported task row carry ten more columns; its margin at 10,000 tasks is now thin
 - **Severity:** minor (ADR 186 decision 4: a command over is a finding). The rerun passed, and the failing run shared the Mac with another session's build, so the step over may be load. But the range adds measurable work to the step.

@@ -151,6 +151,12 @@ describe('a day’s start, by the one rule of a time in a zone (R-373)', () => {
   const startsTheDay = (date: string, zone: string) => {
     const start = dayStartIn(date, zone);
     expect(start, `${zone} ${date}`).toBe(zonedInstant(date, '00:00', zone));
+    if (localIsoDate(start, zone) !== date) {
+      // A day the zone skipped (Pacific/Apia 2011-12-30, review F1 of 2db40ea) never shows: it starts where the next day does.
+      const next = new Date(Date.parse(`${date}T00:00:00.000Z`) + 864e5).toISOString().slice(0, 10);
+      expect(start, `${zone} ${date}: a skipped day`).toBe(dayStartIn(next, zone));
+      return;
+    }
     expect(localIsoDate(start, zone), `${zone} ${date}: the start falls on the day`).toBe(date);
     expect(localIsoDate(new Date(Date.parse(start) - 1000).toISOString(), zone), `${zone} ${date}: a second before is the day before`).not.toBe(date);
   };
@@ -160,6 +166,7 @@ describe('a day’s start, by the one rule of a time in a zone (R-373)', () => {
     startsTheDay('2023-03-09', 'Antarctica/Casey');
     startsTheDay('1990-09-30', 'Africa/Tunis');
     startsTheDay('2026-09-06', 'America/Santiago'); // a skipped midnight: the day starts at the jump
+    startsTheDay('2011-12-30', 'Pacific/Apia'); // a skipped day
   });
 
   it('[DATA-49] [DATA-03] in every zone the platform knows, on any day from 1990 to 2030, the day starts at its first instant', () => {

@@ -4,8 +4,11 @@ import { builtinField, DATE_FIELDS, DATE_GROUPS, isIsoDate, isTimeOfDay, type Da
 import type { Row } from '@cinnabar/storage/adapter';
 import { instantFits, isInstant, isKnownZone, zonedInstant, type Clock } from './clock';
 
-/** [DATA-45] The fixed groups (a due date, a deadline): those with a zone and an instant. */
-export const FIXED_FIELDS: readonly DateField[] = DATE_FIELDS.filter((f) => 'at' in DATE_GROUPS[f]);
+/** [DATA-45] A date whose group is fixed: it has a zone and an instant. */
+export type FixedField = { [F in DateField]: 'at' extends keyof (typeof DATE_GROUPS)[F] ? F : never }[DateField];
+const isFixed = (f: DateField): f is FixedField => 'at' in DATE_GROUPS[f];
+/** [DATA-45] The fixed groups (a due date, a deadline). */
+export const FIXED_FIELDS: readonly FixedField[] = DATE_FIELDS.filter(isFixed);
 
 /**
  * [DATA-46] A date's group, every column of it: no date clears the group ([DATA-47]); no time leaves the date alone; a fixed
@@ -92,8 +95,8 @@ export function editedGroups(edits: DateEdits, own: Row | null, clock: Pick<Cloc
 
 /**
  * [EXP-11] What an import refuses in a task row's date groups (ADR 200 decision 33): a time that isn't `HH:MM`, one without a
- * date of its own to belong to, and a fixed time in a zone this device doesn't know. An instant that doesn't fit is taken (it
- * reads as no time), and so is a missing or unreadable one (the repair fills it in). The do time's form is `taskFieldProblem`'s.
+ * date of its own to belong to, and a fixed time with no zone or one this device doesn't know. An instant that doesn't fit is
+ * taken (it reads as no time), and so is a missing or unreadable one (the repair fills it in). A time's form is `taskFieldProblem`'s.
  */
 export function dateGroupProblems(row: Row): string[] {
   return DATE_FIELDS.flatMap((field) => {
@@ -101,7 +104,7 @@ export function dateGroupProblems(row: Row): string[] {
     const time = row[g.time];
     if (time === null || time === undefined) return [];
     const word = builtinField(field)?.word ?? field;
-    if (!isTimeOfDay(time)) return 'at' in g ? [`${g.time} needs a time (HH:MM).`] : [];
+    if (!isTimeOfDay(time)) return []; // its form is taskFieldProblem's
     if (!isIsoDate(row[field])) return [`The ${word} time needs its date.`];
     if ('at' in g && (row[g.zone] === null || row[g.zone] === undefined || row[g.zone] === '')) return [`The ${word} time needs its zone.`];
     if ('at' in g && !isKnownZone(row[g.zone])) return [`The ${word} time’s zone “${String(row[g.zone])}” isn’t one this app knows.`];

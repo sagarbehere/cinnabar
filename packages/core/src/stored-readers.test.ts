@@ -1,6 +1,8 @@
 import { globSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { isIsoDate, isRecord, literalProblem, type TaskRow } from '@cinnabar/filter';
+import { DATE_GROUPS, isIsoDate, isRecord, literalProblem, type TaskRow } from '@cinnabar/filter';
+import type { Row } from '@cinnabar/storage';
+import { FIXED_FIELDS } from './date-group';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -94,14 +96,25 @@ const STORED: Record<string, Entry> = {
   'task.due_date': taskField('due_date', notADate, notSet('due_date')),
   'task.deadline': taskField('deadline', notADate, notSet('deadline')),
   'task.do_time': taskField('do_time', fc.string().filter((s) => literalProblem('time', s) !== null), notSet('do_time')),
-  // [EXP-11] ADR 200: a fixed time not HH:MM, or without its date, reads as no time; one in an unknown zone shows its instant.
-  'task.due_time': { checks: ['dateGroupProblems'], refused: fc.oneof(fc.string().filter((s) => literalProblem('time', s) !== null), fc.constant('17:00')), store: async (t, v) => {
-    const id = await storedAs(t, { due_date: v === '17:00' ? null : '2026-11-09', due_time: v, due_zone: 'UTC', due_at: '2026-11-09T17:00:00.000Z' });
-    return (r) => expect(r.tasks.find((x) => x.id === id)).toMatchObject({ due_time: null, due_at: null });
-  } },
-  'task.due_zone': { checks: ['dateGroupProblems'], refused: fc.oneof(fc.string().filter((s) => s.trim() !== '' && !/^[A-Z]/.test(s)), fc.constant('Mars/Olympus')), store: async (t, v) => {
-    const id = await storedAs(t, { due_date: '2026-11-09', due_time: '17:00', due_zone: v, due_at: '2026-11-09T17:00:00.000Z' });
-    return (r) => expect(r.tasks.find((x) => x.id === id)).toMatchObject({ due_at: '2026-11-09T17:00:00.000Z', due_zone: v });
+  // [EXP-11] ADR 200, from the catalogue (R-379): each fixed group's time not HH:MM, or without its date, reads as no time; one
+  // in a zone the app doesn't know shows its instant.
+  ...Object.fromEntries(FIXED_FIELDS.flatMap((field) => {
+    const g = DATE_GROUPS[field];
+    const group = (v: Row) => ({ [field]: '2026-11-09', [g.time]: '17:00', [g.zone]: 'UTC', [g.at]: '2026-11-09T17:00:00.000Z', ...v });
+    const time: Entry = { checks: ['dateGroupProblems', 'taskFieldProblem'], refused: fc.oneof(fc.string().filter((s) => literalProblem('time', s) !== null), fc.constant('17:00')), store: async (t, v) => {
+      const id = await storedAs(t, group(v === '17:00' ? { [field]: null } : { [g.time]: v }));
+      return (r) => expect(r.tasks.find((x) => x.id === id)).toMatchObject({ [g.time]: null, [g.at]: null });
+    } };
+    const zone: Entry = { checks: ['dateGroupProblems'], refused: fc.oneof(fc.string().filter((s) => s.trim() !== '' && !/^[A-Z]/.test(s)), fc.constant('Mars/Olympus')), store: async (t, v) => {
+      const id = await storedAs(t, group({ [g.zone]: v }));
+      return (r) => expect(r.tasks.find((x) => x.id === id)).toMatchObject({ [g.at]: '2026-11-09T17:00:00.000Z', [g.zone]: v });
+    } };
+    return [[`task.${g.time}`, time], [`task.${g.zone}`, zone]];
+  })),
+  // The do time without its date reads as none (a do time's form: `task.do_time` above).
+  'task.do_time without its date': { checks: ['dateGroupProblems'], refused: fc.constant('09:30'), store: async (t, v) => {
+    const id = await storedAs(t, { do_date: null, do_time: v });
+    return (r) => expect(r.tasks.find((x) => x.id === id)).toMatchObject({ do_time: null });
   } },
   'task.order_key': { ...taskField('order_key', fc.oneof(fc.string(), fc.constant(null)), (task) => expect(task).toBeDefined()), checks: ['orderKeyProblem'] },
   'task_tag.tag': {

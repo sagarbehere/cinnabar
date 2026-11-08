@@ -1,3 +1,4 @@
+import { DATE_FIELDS, DATE_GROUPS, type DateGroupColumns } from '@cinnabar/filter';
 import fc from 'fast-check';
 import type { Row } from '@cinnabar/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -84,10 +85,23 @@ describe('a date’s group in tasks_v (ADR 200)', () => {
       const reads = isInstant(stored) && instantFits(stored, d, tm);
       const row = (await byTitle()).one;
       expect(row).toMatchObject({ due_at: reads ? stored : null, due_time: reads ? tm : null });
-      // core's own reader of a stored group agrees with the projection's (review F3 of cf0290b)
-      const own = ownGroupOf('due_date', { due_date: d, due_time: tm, due_zone: ZONE, due_at: stored });
-      expect([own.date, own.time, own.zone]).toEqual([row?.due_date__own, row?.due_time__own, row?.due_zone__own]);
     }), { numRuns: 200 });
+  }, PROPERTY_ON_STORAGE_MS);
+
+  it('[DATA-45] core’s reader of a stored group agrees with the projection’s, for every date group and near misses in each column (R-379)', async () => {
+    const date = fc.constantFrom('2026-11-09', '2026-03-29', '2026-02-30', 'soon', '', null);
+    const time = fc.constantFrom('00:00', '17:00', '23:59', '24:00', '9:30', '', null);
+    const zone = fc.constantFrom(ZONE, 'Mars/Olympus', '', ' ', null);
+    const at = fc.oneof(fc.constantFrom('2026-11-09T16:00:00.000Z', '2026-11-09T24:00:00.000Z', '2026-11-09 16:00', '', null), fc.integer({ min: -16, max: 14 }).map((h) => new Date(Date.parse('2026-11-09T17:00:00.000Z') + h * 3_600_000).toISOString()));
+    await writtenElsewhere(t, [task('one')]);
+    await fc.assert(fc.asyncProperty(fc.constantFrom(...DATE_FIELDS), date, time, zone, at, async (field, d, tm, z, stored) => {
+      const g: DateGroupColumns = DATE_GROUPS[field];
+      const values: Row = { [field]: d, [g.time]: tm, ...('at' in g ? { [g.zone]: z, [g.at]: stored } : {}) };
+      await writtenElsewhere(t, [{ table: 'task', id: id('one'), values }]);
+      const row = (await byTitle()).one as Record<string, unknown>;
+      const own = ownGroupOf(field, values);
+      expect([own.date, own.time, own.zone], JSON.stringify(values)).toEqual([row[`${field}__own`] ?? null, row[`${g.time}__own`], 'at' in g ? row[`${g.zone}__own`] : null]);
+    }), { numRuns: 300 });
   }, PROPERTY_ON_STORAGE_MS);
 
   it('[DATA-45] a series’ count and a copy’s columns read tolerantly: a count that isn’t an integer ≥ 0 reads as 0', async () => {

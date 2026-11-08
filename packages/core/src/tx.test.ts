@@ -289,6 +289,7 @@ describe('a date’s group is written whole (R-376, ADR 200 decision 2)', () => 
     for (const part of [{ due_date: '2026-11-10' }, { due_time: '17:00' }, { do_date: '2026-11-10' }, { deadline: '2026-11-10', deadline_time: '08:00' }]) {
       await expect(inTx(t.ctx, (tx) => tx.update('task', id, part)), JSON.stringify(part)).rejects.toThrow(/without the rest of its date group/);
       await expect(inTx(t.ctx, async (tx) => void tx.insert('task', { title: 'x', order_key: 'a0', ...part }))).rejects.toThrow(/date group/);
+      await expect(inTx(t.ctx, (tx) => tx.upsert('task', id, part))).rejects.toThrow(/date group/);
     }
     await inTx(t.ctx, (tx) => tx.update('task', id, { title: 'Send the invoice', ...whole }));
     const [row] = await storedRows(t, 'task', { id });

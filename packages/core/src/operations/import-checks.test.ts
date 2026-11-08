@@ -55,7 +55,7 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     ['a property whose options aren’t a list of options (B-04)', (f) => void (first(f, 'property_def').options = '"low, high"'), 'Property “Est”: Its options aren’t readable.'],
     ['[DATA-44] a sidebar group with no name', (f) => void (first(f, 'sidebar_group').name = ' '), 'Sidebar group “ ”: A group needs a name.'],
     ['[DATA-10] a do time that isn’t one', (f) => void (first(f, 'task').do_time = '25:00'), 'Task “Plan trip”: The do time needs a time (HH:MM).'],
-    ['[EXP-11] a due time that isn’t one', (f) => void Object.assign(first(f, 'task'), { due_date: '2026-11-09', due_time: '5pm', due_zone: 'UTC' }), 'Task “Plan trip”: due_time needs a time (HH:MM).'],
+    ['[EXP-11] a due time that isn’t one', (f) => void Object.assign(first(f, 'task'), { due_date: '2026-11-09', due_time: '5pm', due_zone: 'UTC' }), 'Task “Plan trip”: The due time needs a time (HH:MM).'],
     ['[EXP-11] a do time without its date', (f) => void Object.assign(first(f, 'task'), { do_date: null, do_time: '09:30' }), 'Task “Plan trip”: The do time needs its date.'],
     ['[EXP-11] a deadline time without its date', (f) => void Object.assign(first(f, 'task'), { deadline: null, deadline_time: '17:00', deadline_zone: 'UTC' }), 'Task “Plan trip”: The deadline time needs its date.'],
     ['[EXP-11] a due time with no zone', (f) => void Object.assign(first(f, 'task'), { due_date: '2026-11-09', due_time: '17:00', due_zone: null }), 'Task “Plan trip”: The due time needs its zone.'],

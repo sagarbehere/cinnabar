@@ -28,7 +28,7 @@ export interface RowChange {
 }
 
 /** [DATA-46] Each date group's columns, from the catalogue: a write names all of a group or none (ADR 200 decision 2). */
-const DATE_GROUP_COLUMNS = DATE_FIELDS.map((f) => [f, ...Object.values(DATE_GROUPS[f])]);
+const GROUPS_OF_A_DATE = DATE_FIELDS.map((f) => [f, ...Object.values(DATE_GROUPS[f])]);
 
 /**
  * Columns that move together (`docs/architecture.md` §4 rule 6): a task's lifecycle, its completion,
@@ -37,19 +37,20 @@ const DATE_GROUP_COLUMNS = DATE_FIELDS.map((f) => [f, ...Object.values(DATE_GROU
 export const COLUMN_GROUPS: readonly (readonly string[])[] = [
   ['isDeleted', 'deleted_at', 'purged_at', CREATION_UNDONE], ['status', 'completed_at'], ['parent_id', 'order_key'],
   // [DATA-45] ADR 200 decision 52: each date group, a series' rule and count, and a done copy's identity
-  ...DATE_GROUP_COLUMNS,
+  ...GROUPS_OF_A_DATE,
   ['recurrence', 'repeat_done'], ['repeat_of', 'repeat_date', 'copy_of'],
 ];
 
 
 /**
  * [DATA-46] R-376: a write that names part of a date group is refused, since it would leave the rest stale (a date without
- * the instant that fits it reads as no time). Every writer builds groups with `dateGroup`; an import writes whole rows
- * (`upsertKnown`) and undo writes the values it recorded (`revert`), so neither passes here.
+ * the instant that fits it reads as no time). Every writer builds groups with `dateGroup`. Undo writes the values it recorded
+ * (`revert`), whole groups by `COLUMN_GROUPS`; an import (`upsertKnown`) writes the columns its file's row holds, whole in
+ * every file the app exports (a hand-made file with part of a group leaves the rest, read as `tasks_v` reads it).
  */
 function refusePartialDateGroup(table: TableName, values: Row): void {
   if (table !== 'task') return;
-  for (const group of DATE_GROUP_COLUMNS) {
+  for (const group of GROUPS_OF_A_DATE) {
     const named = group.filter((c) => c in values);
     if (named.length && named.length < group.length) throw new Error(`A write named ${named.join(', ')} without the rest of its date group (${group.join(', ')}): build it with dateGroup (ADR 200).`);
   }

@@ -2,7 +2,7 @@
 // just put under it. It is `tasks_v`'s rule worked out in code over rows the schema reads anyway, as
 // `ancestorsOf` works out its ancestors: the nearest own value up a chain that reaches the top level, and
 // nothing in or below a loop or past MAX_DEPTH ([TREE-08]). A test holds the two equal.
-import { isFlagField, type InheritableField, type PropId } from '@cinnabar/filter';
+import { isDateField, isFlagField, isIsoDate, type InheritableField, type PropId } from '@cinnabar/filter';
 import type { SqlValue } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { inheritedFieldNames, inheritedFieldsOf } from './inherited-fields';
@@ -37,7 +37,9 @@ export async function inheritedUnderOf(
   const { builtin, properties: props } = inheritedFieldsOf(input);
   const own = new Map<string, ReadonlyMap<string, unknown>>(); // field → task → own value
   for (const f of builtin) {
-    own.set(f, new Map(input.live.flatMap((t) => (t[f] == null ? [] : [[String(t.id), isFlagField(f) ? t[f] === 1 : (t[f] as SqlValue)]]))));
+    // R-380: an own value as tasks_v reads it: a date that isn't one ([DATA-43]) is none, so the walk takes the ancestor's.
+    const readable = (v: unknown) => v != null && (!isDateField(f) || isIsoDate(v));
+    own.set(f, new Map(input.live.flatMap((t) => (!readable(t[f]) ? [] : [[String(t.id), isFlagField(f) ? t[f] === 1 : (t[f] as SqlValue)]]))));
   }
   for (const p of props) own.set(p.key, new Map((await storedValues(ctx, p, { liveTasks: true })).map((v) => [v.task, v.value])));
   const flags = new Set(inheritedFieldNames(input, { flags: true }));
