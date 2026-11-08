@@ -711,5 +711,6 @@ Asked and answered in conversation before the delegation (not repeated below): A
 ## D112. The sweep of 7114143: how often the device's zone is read (ADR 073 decision 10)
 
 - **Question:** decision 10 said `systemClock` "reads the zone each time it is asked". Each read built an `Intl.DateTimeFormat`, and 2d-1's selection summary read it per task and date: Select all at 10,000 tasks had a 902 ms main-thread task and every write on all tasks doubled (the sweep at 7114143). May the zone be held for a while?
+- **Options:** a formatter built at every read (as before, the cause); read once per run of code; a zone copied at the minute's tick or the day's (stale for up to a minute after the device moves, and a second owner of the zone); reading it once per loop at each caller (five callers, and the next loop would bring it back).
 - **Picked:** read once per run of synchronous code and afresh in the next (`oncePerRun`, a4cabf9): a change of the device's zone is still followed at the next run of code; within one synchronous loop it couldn't be seen to change anyway.
 - **Why:** the decision's purpose (today, the day start and the zone move together when the device travels) holds unchanged, and the sweep passes again (a4cabf9, 26.0 min).
