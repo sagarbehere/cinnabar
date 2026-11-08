@@ -3,10 +3,9 @@
 // inside the caller's transaction, so a command stays one undo step.
 import { ordersByHand, type Sorted } from '../sorting';
 import { drawnNeighbour, type DrawnRow } from '../drawn';
-import { FLAG_FIELDS, isDateField, isFlagField, PATCHED_FIELDS, type Change, type FlagField, type PropId } from '@cinnabar/filter';
+import { FLAG_FIELDS, isFlagField, type Change, type FlagField, type PropId } from '@cinnabar/filter';
 import type { Changed } from '../changed';
 import { CoreError, type CoreContext } from '../context';
-import { TIME_FIELDS } from '../date-group';
 import { findPropertyByKey, getTask, propertyById, propertyByKey, queryTasks, type PropertyDef, type Schema } from '../query';
 import { optionLists, readPropertyRowsTx } from '../task-options';
 import { taskTagId } from '../ids';
@@ -14,7 +13,7 @@ import { changedOwnValues, inheritedLists, ownValues } from '../own-values';
 import { previewRowEdit, type RowEdit } from '../row-edit';
 import { knownOptions } from '../values';
 import {
-  createTaskTx, deleteBranchTx, liveTask, liveTaskStates, liveTasks, moveTaskTx, normalizeTagOrThrow, completionQuestion, planListDrop, setStatusesTx,
+  CHECKED_TASK_FIELDS, createTaskTx, deleteBranchTx, liveTask, liveTaskStates, liveTasks, moveTaskTx, normalizeTagOrThrow, completionQuestion, planListDrop, setStatusesTx,
   moveTasksTx, setPropertyValueTx, setPropertyValuesTx, setTagsTx, tagsOfAll, updateTasksTx, writeTagsTx, type CompletionChoice, type DropPlacement, type NewTask, type SubtaskChoice, type TaskPatch,
 } from '../tasks';
 export type { CompletionChoice, SubtaskChoice } from '../tasks';
@@ -33,10 +32,10 @@ export interface CreateTask extends NewTask {
 }
 
 /** The fields a task input may name: a new task's (`CreateTask`), and an update's (`TaskUpdate`). */
-// [DATA-46] A date's time of day too (`TaskPatch`'s `DateEdits`): the group writer turns it into the group, task by task.
-const NEW_TASK_FIELDS: ReadonlySet<string> = new Set([...PATCHED_FIELDS, ...TIME_FIELDS, ...FLAG_FIELDS, 'parentId', 'position', 'tags', 'props', 'viewId', 'keepParent']);
+// [DATA-46] The fields a task edit names (`CHECKED_TASK_FIELDS`: a date's time of day too, which the group writer turns into the group).
+const NEW_TASK_FIELDS: ReadonlySet<string> = new Set([...CHECKED_TASK_FIELDS, ...FLAG_FIELDS, 'parentId', 'position', 'tags', 'props', 'viewId', 'keepParent']);
 // arch-exception(builtin-field-list): built from the catalogue's lists; 'tags' and 'props' are the patch's own keys, not a list of fields
-const UPDATE_FIELDS: ReadonlySet<string> = new Set([...PATCHED_FIELDS.filter((f) => f !== 'status'), ...TIME_FIELDS, ...FLAG_FIELDS, 'tags', 'props']);
+const UPDATE_FIELDS: ReadonlySet<string> = new Set([...CHECKED_TASK_FIELDS.filter((f) => f !== 'status'), ...FLAG_FIELDS, 'tags', 'props']);
 
 /** [AGENT-10] [AGENT-12] One check of a task input's fields: one it doesn't know is refused before anything is written (ADR 129). */
 function refuseUnknownFields(input: object, known: ReadonlySet<string>, what: string): void {
@@ -300,7 +299,7 @@ function listDelta(value: unknown, what: string): ListDelta {
   return d;
 }
 
-const isPatchField = (f: string): f is Exclude<keyof TaskPatch, 'status'> => f === 'title' || f === 'notes' || isDateField(f) || (TIME_FIELDS as readonly string[]).includes(f);
+const isPatchField = (f: string): f is Exclude<keyof TaskPatch, 'status'> => f !== 'status' && (CHECKED_TASK_FIELDS as readonly string[]).includes(f);
 
 /**
  * Changes one task's fields ([AGENT-12]). Completing goes through `completeTasks` and reopening

@@ -1,7 +1,7 @@
 // Task mutations. Each writes into a Tx so a command can combine several into one undo step.
 import { ordersByHand, type Sorted } from './sorting';
 import { builtinField, DATE_FIELDS, DATE_GROUPS, isDateField, isIsoDate, literalProblem, normalizeTag, PATCHED_FIELDS, STATUS_VALUES, tagProblem, type DateField, type FlagField, type PatchedField, type PropId, type Status } from '@cinnabar/filter';
-import { dateGroup, editedGroups, TIME_FIELDS, type DateEdits, type TimeField } from './date-group';
+import { dateGroup, editedGroups, isTimeField, TIME_FIELDS, type DateEdits, type TimeField } from './date-group';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { taskPropId, taskTagId } from './ids';
@@ -58,7 +58,6 @@ export function taskFieldProblem(field: PatchedField | TimeField, v: string | nu
 /** [EXP-09] Every task field `taskFieldProblem` checks, once each: a write's patch and an import ask it of these. */
 export const CHECKED_TASK_FIELDS: readonly (PatchedField | TimeField)[] = [...new Set<PatchedField | TimeField>([...PATCHED_FIELDS, ...TIME_FIELDS])];
 
-const isTimeField = (f: string): f is TimeField => (TIME_FIELDS as readonly string[]).includes(f);
 
 /** A patch checked: its text columns as written, and its date and time edits ([DATA-46]). */
 function validatePatch(patch: TaskPatch): { fields: Row; edits: DateEdits } {
@@ -70,7 +69,7 @@ function validatePatch(patch: TaskPatch): { fields: Row; edits: DateEdits } {
     const v = typeof raw === 'string' ? raw : null;
     const problem = taskFieldProblem(field as PatchedField | TimeField, v);
     if (problem) throw new CoreError(problem);
-    if (isDateField(field) || (TIME_FIELDS as readonly string[]).includes(field)) edits[field] = v;
+    if (isDateField(field) || isTimeField(field)) edits[field] = v;
     else fields[field] = field === 'title' ? (v as string).trim() : v;
   }
   return { fields, edits };

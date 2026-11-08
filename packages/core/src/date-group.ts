@@ -76,8 +76,9 @@ export function missingInstant(field: DateField, row: Row): { date: IsoDate; tim
 
 /** The time fields an edit may set alongside the dates: each date's time of day. */
 export type TimeField = DateGroupColumns['time'];
-const TIME_FIELD: Record<DateField, TimeField> = Object.fromEntries(DATE_FIELDS.map((f) => [f, DATE_GROUPS[f].time])) as Record<DateField, TimeField>;
-export const TIME_FIELDS: readonly TimeField[] = DATE_FIELDS.map((f) => TIME_FIELD[f]);
+export const TIME_FIELDS: readonly TimeField[] = DATE_FIELDS.map((f): TimeField => DATE_GROUPS[f].time);
+/** [DATA-45] Whether a field is a date's time of day: the one check (R-385). */
+export const isTimeField = (f: string): f is TimeField => (TIME_FIELDS as readonly string[]).includes(f);
 
 /** Edits of dates and times as a patch states them: a date alone keeps the task's own time; a time is set now, in the clock's zone. */
 export type DateEdits = Partial<Record<DateField, IsoDate | null>> & Partial<Record<TimeField, string | null>>;
@@ -90,7 +91,7 @@ export type DateEdits = Partial<Record<DateField, IsoDate | null>> & Partial<Rec
 export function editedGroups(edits: DateEdits, own: Row | null, clock: Pick<Clock, 'today' | 'timeZone'>): Row {
   const out: Row = {};
   for (const field of DATE_FIELDS) {
-    const [date, time] = [edits[field], edits[TIME_FIELD[field]]];
+    const [date, time] = [edits[field], edits[DATE_GROUPS[field].time]];
     if (date === undefined && time === undefined) continue;
     const stored = own ? keptGroupOf(field, own) : { date: null, time: null, zone: null };
     const nextDate = date !== undefined ? date : (stored.date ?? (time ? clock.today() : null));
