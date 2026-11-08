@@ -59,8 +59,8 @@ export interface PickerDeps {
 
 type OpenPicker = NonNullable<AppState['picker']>;
 
-/** [UI-47] A date picker's items, typed dates and calendar. */
-function datePicker(d: PickerDeps, title: string, value: unknown, o: { timeFormat?: TimeFormat } = {}) {
+/** [UI-47] A date picker's items, typed dates and calendar. `time`: the time format a built-in date's picker shows a typed time in; null for a date property's, which drops it (until unit 4). */
+function datePicker(d: PickerDeps, title: string, value: unknown, o: { time: TimeFormat | null }) {
   const today = d.state.today;
   const weekStart = d.weekStart.value;
   const on = (date: string, time?: string): DatePick => ({ kind: 'date', date, ...(time === undefined ? {} : { time }) });
@@ -73,13 +73,13 @@ function datePicker(d: PickerDeps, title: string, value: unknown, o: { timeForma
   const extra = (q: string): PickerItem<DatePick>[] => {
     if (!q.trim()) return [];
     // [CMD-21] A built-in date's picker (it has the time format) keeps a typed time; a date property's drops it, for now.
-    if (o.timeFormat === undefined) {
+    if (o.time === null) {
       const date = parseDateInput(q, today, weekStart);
       return date ? [{ pick: on(date), label: formatDayDate(date, today), hint: q }] : [];
     }
     const typed = parseDateTimeInput(q, today, weekStart);
     if (!typed) return [];
-    const label = typed.time === null ? formatDayDate(typed.date, today) : `${formatDayDate(typed.date, today)} ${formatTime(typed.time, o.timeFormat)}`;
+    const label = typed.time === null ? formatDayDate(typed.date, today) : `${formatDayDate(typed.date, today)} ${formatTime(typed.time, o.time)}`;
     return [{ pick: on(typed.date, typed.time ?? undefined), label, hint: q }];
   };
   return { title, placeholder: 'tmrw, next fri, oct 5…', items, extra, calendar: { value: typeof value === 'string' ? value : null, today, weekStart } };
@@ -138,7 +138,7 @@ function propertyValuePicker(d: PickerDeps, prop: PropertyDef, ids: readonly str
       items: [...prop.options.map((x) => ({ pick: { kind: 'option' as const, id: x.id }, label: x.label, checked: selected.has(x.id) })), { pick: { kind: 'clear' }, label: 'Clear' }] satisfies PickerItem<PickOf['property-value']>[],
     };
   }
-  if (prop.type === 'date') return datePicker(d, prop.name, d.oneTask(ids)?.[prop.key]);
+  if (prop.type === 'date') return datePicker(d, prop.name, d.oneTask(ids)?.[prop.key], { time: null });
   // [PROP-21] Yes, No, Clear; no free text (ADR 071).
   if (prop.type === 'boolean') return { title: prop.name, placeholder: prop.name, items: ['Yes', 'No', 'Clear'].map((l): PickerItem<PickOf['property-value']> => ({ pick: l === 'Clear' ? { kind: 'clear' } : { kind: 'set', text: l }, label: l })) };
   return {
@@ -154,7 +154,7 @@ function pickerProps(d: PickerDeps) {
   if (!p || !s) return null;
   const ids = p.target.selection; // ADR 055: the tasks the picker was opened for
   const kind = p.kind;
-  if (isDateField(kind)) return datePicker(d, builtinName(kind), d.oneTask(ids)?.[kind], { timeFormat: s.timeFormat });
+  if (isDateField(kind)) return datePicker(d, builtinName(kind), d.oneTask(ids)?.[kind], { time: s.timeFormat });
   switch (kind) {
     case 'pin-group': return pinGroupPicker(d);
     case 'palette': return palettePicker(d, p);

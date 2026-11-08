@@ -289,6 +289,15 @@ describe('changeTags, changeOption and updateTask (ADR 077 unit d)', () => {
     expect((await liveTasks(t)).map((r) => r.due_date)).toEqual(['2026-10-20']);
   });
 
+  it('[AGENT-10] [AGENT-12] [DATA-46] create and update take a date’s time with it, written through the group writer in the clock’s zone', async () => {
+    const s = await t.schema();
+    let id = '';
+    await inTx(t.ctx, async (tx) => void ({ id } = await createTask(tx, t.ctx, s, { title: 'Pay rent', due_date: '2026-10-20', due_time: '17:00' })));
+    expect(await readTask(t, id)).toMatchObject({ due_date: '2026-10-20', due_time: '17:00', due_zone: 'UTC', due_at: '2026-10-20T17:00:00.000Z' });
+    await inTx(t.ctx, (tx) => updateTask(tx, t.ctx, s, { id, patch: { deadline: '2026-10-21', deadline_time: '09:00' } }));
+    expect(await readTask(t, id)).toMatchObject({ deadline: '2026-10-21', deadline_time: '09:00', deadline_at: '2026-10-21T09:00:00.000Z' });
+  });
+
   it('[AGENT-16] updateTask changes tags and a multi-select by { add, remove }, through the app’s operations; a whole list is refused (ADR 129)', async () => {
     await addMockProperties(t); // `context`, a multi-select
     const s = await t.schema();

@@ -19,6 +19,9 @@ describe('a date typed with a time (ADR 200 decision 9)', () => {
     expect(read('clear')).toBeNull();
     // Q-H: a bare hour isn't a time, and all-or-nothing still holds.
     expect(read('tomorrow at 4')).toBeUndefined();
+    expect(parseDateInput('tomorrow at 4', today, MONDAY)).toBeUndefined(); // a date property's picker reads the line alike, then drops the time
+    expect(parseDateInput('tomorrow 5pm', today, MONDAY)).toBe('2026-09-28');
+    expect(read('fri noon')).toEqual({ date: '2026-10-02', time: '12:00' });
     expect(read('dentist 5pm')).toBeUndefined();
   });
 });

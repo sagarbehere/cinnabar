@@ -1,6 +1,7 @@
 // [CMD-36]–[CMD-40] Quick entry (ADR 039): tags, dates and properties typed or dictated with a new
 // task's title. Pure: text in, title + fields + spans out. One parser for every device.
 import { isDateField, findOption, isFlagField, normalizeTag, parseYesNo, QUICK_FIELDS, tagProblem, type QuickBuiltin } from '@cinnabar/filter';
+import type { TimeField } from './date-group';
 import { parseDatePhrase } from './dates';
 import { compareOrder } from './ordering';
 import type { PropertyDef } from './query';
@@ -32,15 +33,11 @@ export function quickFields(properties: readonly PropertyDef[]): QuickField[] {
   return [...BUILTINS, ...own.map((p): QuickField => ({ key: p.key, name: p.name, aliases: [p.key], kind: p.type, property: p }))];
 }
 
-/** What the text sets. */
-export interface QuickValues {
+/** What the text sets; [DATA-45] each date's time of day (`HH:MM`) only with its date. */
+export interface QuickValues extends Partial<Record<TimeField, string>> {
   do_date?: string;
   due_date?: string;
   deadline?: string;
-  /** [DATA-45] Each date's time of day (`HH:MM`), only with its date. */
-  do_time?: string;
-  due_time?: string;
-  deadline_time?: string;
   tags: string[];
   inbox?: boolean;
   someday?: boolean;

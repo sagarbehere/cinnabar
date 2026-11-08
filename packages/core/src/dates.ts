@@ -12,9 +12,8 @@ const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.ge
  * null to clear ("none", "clear", empty), undefined if not a date.
  */
 export function parseDateInput(text: string, today: string, weekStart: number): string | null | undefined {
-  const t = text.trim().toLowerCase();
-  if (CLEARS.has(t)) return null;
-  return readDate(t, today, weekStart)?.date;
+  const typed = parseDateTimeInput(text, today, weekStart);
+  return typed === null || typed === undefined ? typed : typed.date; // [CMD-21] a time typed is read as the picker reads it, then dropped
 }
 
 /** [CMD-21] A date with the time of day typed with it (`HH:MM`), or none (ADR 200 decision 9). */
@@ -81,8 +80,8 @@ function timeOf(r: Parsed): Pick<ReadDate, 'time' | 'timeWritten'> {
   const time = `${pad(r.start.get('hour') ?? 0)}:${pad(r.start.get('minute') ?? 0)}`;
   return { time, timeWritten: TIME_WRITTEN.test(r.text) };
 }
-/** [CMD-21] Q-H: a time is written with am/pm or a colon (`5pm`, `5:30 pm`, `17:00`), never a bare hour (`at 4`). */
-const TIME_WRITTEN = /\d(:\d{2}|\s*[ap]\.?m\b)/;
+/** [CMD-21] Q-H: a time is written with am/pm or a colon (`5pm`, `5:30 pm`, `17:00`), or as noon or midnight; never a bare hour (`at 4`). */
+const TIME_WRITTEN = /\d(:\d{2}|\s*[ap]\.?m\b)|\b(noon|midnight)\b/;
 
 /** [CMD-21] "next week" and "last week" (a time may follow) start on the week start, as the filter's `next_week` does (ADR 072). */
 function weekDate(read: string, today: string, weekStart: number): string | undefined {
