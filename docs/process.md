@@ -69,7 +69,7 @@ How to run, deploy and debug what lives outside the repo's tests: the sync relay
 
 ## Test health
 
-`npm run test:report`: verify:fast's median time per kind of choice (flagged when the last week is over 1.25× it), the full run's time and trend, tests that got slower, escapes, flaky tests, the slowest tests, review cost. The performance budgets, Node’s and the browser’s (`perf:browser`, ADR 178), run alone in the full run (ADR 051). `npm run perf:sweep` (ADR 186: every palette command at 10,000 tasks, Chromium 4× slower, both arrangements; a main-thread task over 200 ms fails) runs alone, not in the full run: with each scoped review (its line says so), before a deploy to a device, and after a risky unit. WebKit traces are kept for tests that got slower.
+`npm run test:report`: verify:fast's median time per kind of choice (flagged when the last week is over 1.25× it), the full run's time and trend, tests that got slower, escapes, flaky tests, the slowest tests, review cost. The performance budgets, Node’s and the browser’s (`perf:browser`, ADR 178), run alone in the full run (ADR 051). `npm run perf:sweep` (ADR 186: every palette command at 10,000 tasks, Chromium 4× slower, both arrangements; a main-thread task over 200 ms fails, but a command with its own limit by name: Export, 400 ms) runs alone, not in the full run: with each scoped review (its line says so), before a deploy to a device, and after a risky unit. WebKit traces are kept for tests that got slower.
 
 ## What this replaces
 
