@@ -38,7 +38,8 @@ const WRITES_EVERY_TASK: ReadonlySet<BareCommandId> = new Set<BareCommandId>([
 /**
  * A command whose longest main-thread task may pass LONGEST_TASK_MS, by name, with its own limit and why (the owner, 2026-11-08:
  * "not treat the 200ms as an absolutely strict rule"). Export reads and writes every row once, when asked: 187–233 ms at 4 times
- * slower and 10,000 tasks (R-381), which no one feels; its limit, about twice that, still fails a regression of B-48's kind.
+ * slower and 10,000 tasks (R-381), each under some load, which no one feels; its limit, 1.7 to 2 times that, still fails a regression
+ * of B-48's kind (tenfold), though not a mere doubling.
  */
 const OWN_LONGEST_TASK_MS: Partial<Record<BareCommandId, number>> = { 'data.export': 400 };
 
