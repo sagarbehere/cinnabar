@@ -106,6 +106,21 @@ describe('the pickers (ADR 112)', () => {
     expect(calendarDate(store)).toBe('2026-09-28');
   });
 
+  it('[CMD-21] [DATA-47] a time typed alone is offered as a time: picked, each task keeps its date and one without gets today’s (R-382)', async () => {
+    const { store, core, ids } = await travelInbox(['Plan trip', 'Call home']);
+    await selectTasks(store, [ids[0]!]);
+    await store.run('task.setDueDate', { date: '2026-10-02' });
+    await selectTasks(store, ids);
+    await store.run('task.setDueDate');
+    const props = store.pickerProps()!;
+    const extra = (q: string) => ('extra' in props ? props.extra?.(q) ?? [] : []);
+    expect(extra('5pm').map((i) => [pickOf(i), i.label])).toEqual([[{ kind: 'time', time: '17:00' }, '17:00']]);
+    expect(extra('midnight')).toEqual([]); // D106
+    await store.onPick({ kind: 'time', time: '17:00' });
+    expect(await readTask(core, ids[0]!)).toMatchObject({ due_date: '2026-10-02', due_time: '17:00' });
+    expect(await readTask(core, ids[1]!)).toMatchObject({ due_date: FIXTURE_TODAY, due_time: '17:00' });
+  });
+
   it('[CMD-25] [CMD-34] the tag picker for several tasks: a tag they all have is checked; a toggle keeps it open', async () => {
     const { store, core, ids } = await travelInbox(['Plan trip', 'Book train']);
     await selectTasks(store, ids);

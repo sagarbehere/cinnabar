@@ -26,7 +26,7 @@ export interface TypedDate {
 
 /**
  * [CMD-21] What a built-in date's picker reads: the date, with the time typed beside it (`fri 5pm`, `17:00`; a time alone is
- * today's); null to clear, undefined if not a date. A time needs am/pm or a colon (`at 4` is no date, Q-H).
+ * `dated: false`, its date today's, for a picker to send the time alone, [DATA-47]); null to clear, undefined if not a date. A time needs am/pm or a colon (`at 4` is no date, Q-H).
  */
 export function parseDateTimeInput(text: string, today: string, weekStart: number): TypedDate | null | undefined {
   const t = text.trim().toLowerCase();
@@ -80,13 +80,13 @@ function readDate(t: string, today: string, weekStart: number): ReadDate | undef
   const rest = `${input.slice(0, r.index)} ${input.slice(r.index + r.text.length)}`;
   if (rest.split(/[\s,.]+/).some((w) => w && !FILLER.has(w))) return undefined;
   const week = weekDate(r.text, today, weekStart);
-  return { date: week ?? dayOf(r, today), ...timeOf(r), dated: week !== undefined || DAY_PARTS.some((p) => r.start.isCertain(p)) };
+  return { date: week ?? dayRead(r, today), ...timeOf(r), dated: week !== undefined || DAY_PARTS.some((p) => r.start.isCertain(p)) };
 }
 
 type Parsed = ReturnType<typeof casual.parse>[number];
 
 /** [CMD-21] The date read; a time read alone (`9am`) is today's, where chrono would take the next 9 am. */
-const dayOf = (r: Parsed, today: string): string => (DAY_PARTS.some((p) => r.start.isCertain(p)) ? iso(r.start.date()) : today);
+const dayRead = (r: Parsed, today: string): string => (DAY_PARTS.some((p) => r.start.isCertain(p)) ? iso(r.start.date()) : today);
 const DAY_PARTS = ['day', 'weekday', 'month', 'year'] as const;
 
 /** [CMD-21] The time of day read, from chrono's parsed hour and minute, never its local `Date` (ADR 200 decision 9). */

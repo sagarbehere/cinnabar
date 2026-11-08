@@ -5,7 +5,7 @@ import { parseQuickEntry } from './quick-entry';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 describe('a date typed with a time (ADR 200 decision 9)', () => {
-  it('[CMD-21] the picker keeps a time typed with the date, in either form, as typed; a time alone is today’s', () => {
+  it('[CMD-21] the picker keeps a time typed with the date, in either form, as typed; a time alone names no day (today’s date, `dated: false`)', () => {
     const today = FIXTURE_TODAY; // Sunday 27 September
     const read = (text: string) => parseDateTimeInput(text, today, MONDAY);
     expect(read('fri 5pm')).toEqual({ date: '2026-10-02', time: '17:00', dated: true });

@@ -98,7 +98,7 @@ The backlog was read first. Nothing below is in it.
   - Until it is answered, consider leaving `midnight` out of `TIME_WRITTEN`, so it reads as no date rather than a wrong one.
   - Rename `dates.ts`'s helper (for example `readDay`).
 - **Guard:** `dates.test.ts` rows for "midnight" and "fri midnight", with the day decided.
-- **Status:** fixed in 7a67507 (D106: "midnight" isn't a written time; `dayOf` in dates.ts is local to it).
+- **Status:** fixed in 7a67507 (D106: "midnight" isn't a written time; dates.ts's `dayOf` is now `dayRead`).
 
 #### R-385 "Is a time field" and "the fields a task edit may name" are still written out by hand in several places, after 6028533's sweep of that very class (`isPatchField` naming `do_time` alone)
 - **Severity:** minor (priorities 1 and 4).
@@ -120,4 +120,4 @@ The backlog was read first. Nothing below is in it.
   - Core has one list of a task edit's fields, `CHECKED_TASK_FIELDS`, perhaps renamed `TASK_EDIT_FIELDS`. `NEW_TASK_FIELDS`, `UPDATE_FIELDS` and `isPatchField` derive from it (`isPatchField` = in it and not `status`).
   - `TIME_FIELD` goes in favour of `DATE_GROUPS[f].time`.
 - **Guard:** extend the `builtin-field-list` signature to catch `TIME_FIELDS as readonly string[]).includes` and a `=== 'title' || … === 'notes'` field list outside the catalogue, so the next copy fails the check.
-- **Status:** fixed in eb3cb6d (`isTimeField`, `CHECKED_TASK_FIELDS`).
+- **Status:** fixed in eb3cb6d (`isTimeField`, `CHECKED_TASK_FIELDS`). Guard by judgement, not a signature: what drifted were copies of a list, and with one list each there is no second form left for a pattern to tell apart from the owner's own (`as readonly string[]).includes` is idiomatic elsewhere); a new copy is the reviewer's item 1 (rule 11: no new gate without a measured failure it fixes).

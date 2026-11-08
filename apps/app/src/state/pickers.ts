@@ -86,8 +86,8 @@ function datePicker(d: PickerDeps, title: string, value: unknown, o: { time: Tim
     }
     const typed = parseDateTimeInput(q, today, weekStart);
     if (!typed) return [];
-    // [DATA-47] A time alone keeps each task's date (today's where it has none): "17:00 · the date stays".
-    if (!typed.dated && typed.time !== null) return [{ pick: { kind: 'time', time: typed.time }, label: formatTime(typed.time, o.time), hint: 'the date stays' }];
+    // [DATA-47] A time alone keeps each task's date (today's where it has none), as its hint says.
+    if (!typed.dated && typed.time !== null) return [{ pick: { kind: 'time', time: typed.time }, label: formatTime(typed.time, o.time), hint: 'each task keeps its date; one without gets today' }];
     const label = typed.time === null ? formatDayDate(typed.date, today) : `${formatDayDate(typed.date, today)} ${formatTime(typed.time, o.time)}`;
     return [{ pick: on(typed.date, typed.time ?? undefined), label, hint: q }];
   };
