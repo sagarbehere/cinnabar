@@ -16,7 +16,7 @@ _Last updated: 2026-11-07, the eighty-fourth session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D106); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the eighty-fourth session** (`git log`): the scoped review of 2026-11-07 and its R-367–R-372, all done (e86daae–c9e2d7c); B-121 (a label with a comma is quoted, the owner's choice) done. The owner deployed the web app at c9e2d7c (fa54d11, ADR 198 and these fixes). B-121 built after: deploy it. Last full run: 3faafa2 (passed).
+**Done in the eighty-fourth session** (`git log`): the scoped review of 2026-11-07 and its R-367–R-372, all done (e86daae–c9e2d7c); B-121 (a label with a comma is quoted, the owner's choice) done, deployed 2026-11-08. Last full run: 3faafa2 (passed).
 
 ## Next
 
@@ -32,7 +32,7 @@ _Last updated: 2026-11-07, the eighty-fourth session._
 
 ## Deploy log (ADR 202)
 
-- 2026-11-08: unit 1 of Phase 6 and B-121, at the commit after the scoped review (to fill in when deployed).
+- 2026-11-08: Phase 6's unit 1 and B-121, deployed by the owner from 7216a03 (product code of c73da0e, full run passed): web app, Mac app, iPhone.
 
 ## Waiting on the owner
 
