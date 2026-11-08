@@ -1,0 +1,34 @@
+// [UI-98] [DATA-48] How a date shows to the viewer: the one reader of a date's day and time for display (chips, panes,
+// a task's own fields), so every place shows a fixed time on the same day and at the same time (ADR 200 decision 8).
+import { DATE_GROUPS, isIsoDate, type DateField, type IsoDate } from '@cinnabar/filter';
+import { isKnownZone, localIsoDate, localTimeOfDay, viewedDay } from './clock';
+
+/** A date as shown: its day, its time of day (`HH:MM`, or none), and where a fixed time was set showing another wall clock. */
+export interface ShownDate {
+  day: IsoDate;
+  time: string | null;
+  /** D108: the zone a fixed time was set in, when there the instant is another day or time; null otherwise. */
+  elsewhere: { zone: string; day: IsoDate; time: string } | null;
+}
+
+/**
+ * [UI-98] [DATA-48] A date of a `tasks_v` row (its effective columns, as core reads them) for a viewer in `timeZone`: a fixed
+ * time on its instant's local day and time; a floating do time as stored; a date without a time (or a fixed one whose
+ * instant doesn't read) on its stored day. Null without a date.
+ */
+export function shownDate(row: Readonly<Record<string, unknown>>, field: DateField, timeZone: string): ShownDate | null {
+  const date = row[field];
+  if (typeof date !== 'string' || !isIsoDate(date)) return null;
+  const g = DATE_GROUPS[field];
+  if (!('at' in g)) {
+    const time = row[g.time];
+    return { day: date, time: typeof time === 'string' ? time : null, elsewhere: null };
+  }
+  const at = row[g.at];
+  if (typeof at !== 'string') return { day: date, time: null, elsewhere: null };
+  const [day, time] = [viewedDay(date, at, timeZone) as IsoDate, localTimeOfDay(at, timeZone)]; // the day sorts and groups use
+  const zone = row[g.zone];
+  if (!isKnownZone(zone) || zone === timeZone) return { day, time, elsewhere: null };
+  const there = { zone, day: localIsoDate(at, zone), time: localTimeOfDay(at, zone) };
+  return { day, time, elsewhere: there.day === day && there.time === time ? null : there };
+}

@@ -1,6 +1,6 @@
 // Loading what the list shows (ADR 112): the one refresh (ADR 057), the open view's outline and the
 // rows drawn from it, the selection following rows that left ([UI-48]), and the rows the list draws.
-import { builtinViewId, displayOutline, LAST_VIEW, readLocal, foldOf, isFolded, groupFieldOf, groupingOf, loadSchema, loadSidebarGroups, loadViews, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View, sortingOf, narrowed } from '@cinnabar/core';
+import { builtinViewId, displayOutline, LAST_VIEW, readLocal, foldOf, isFolded, groupFieldOf, groupingOf, loadSchema, loadSidebarGroups, loadViews, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View, sortingOf, narrowed, DEFAULT_TIME_FORMAT } from '@cinnabar/core';
 import type { Filter } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { buildRows, CLICK_GUARD_MS, followRows, rowChips, timerNow, type ListRow, type RowData } from '@cinnabar/ui/logic';
@@ -128,7 +128,7 @@ function rowCache(d: LoadingDeps) {
     const out = new Map<string, RowData>();
     const s = d.schema.value; // asked once, not per row (R-86)
     for (const [id, r] of state.rows) {
-      out.set(id, { title: r.title, status: r.status, chips: rowChips(r, { today: state.today, chipProps: chipProps.value, own: s ? ownValues(r, s) : undefined, shownBelow: state.shownBelow[id] ?? 0, phone: state.phone }) });
+      out.set(id, { title: r.title, status: r.status, chips: rowChips(r, { today: state.today, timeZone: d.clock.timeZone, timeFormat: s?.timeFormat ?? DEFAULT_TIME_FORMAT, chipProps: chipProps.value, own: s ? ownValues(r, s) : undefined, shownBelow: state.shownBelow[id] ?? 0, phone: state.phone }) });
     }
     return out;
   });

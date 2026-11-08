@@ -58,7 +58,7 @@ export { trashCountText, trashSubtasksText } from './commands/trash';
 export { discardChangesQuestion, needsRepairText } from './commands/view-words';
 export { dropPreviewText, toastFor, type ToastWords } from './commands/toasts';
 export { UndoStack } from './commands/undo';
-export { type Clock, clockOnDay, dayOf, dayStartIn, deviceClock, formatTime, localIsoDate, localTimeOfDay, systemClock, TIME_FORMATS, type TimeFormat } from './clock';
+export { type Clock, clockOnDay, dayOf, dayStartIn, deviceClock, DEFAULT_TIME_FORMAT, formatTime, localIsoDate, localTimeOfDay, systemClock, TIME_FORMATS, type TimeFormat } from './clock';
 export { type CoreContext, CoreError, createContext } from './context';
 export { builtinViewId } from './ids';
 export { maintenance, type MaintenanceReport, repairToast } from './maintenance';
@@ -74,6 +74,7 @@ export { askToKeepOnOpen, KEEP_TITLE, keepWords, takeAskToKeep, type KeepState, 
 export { ERASE_BOX, ERASE_HELD, eraseOffersExport, eraseQuestion } from './erasing';
 export { ADD_DEVICE_WARNING, addDeviceTypeText, heldTaskCount, joinFields, JOIN_PASTE_NOTE, JOIN_PHRASE_PLACEHOLDER, joinPlan, joinReplacesText, joinText, JOIN_HINT, JOIN_TEXT_COPIED, PHRASE_COPIED, PHRASE_WARNING, readJoinText, SCAN_FAILED, SCAN_HINT, SCAN_UNAVAILABLE } from './account';
 export { OWNER_ID_COPIED, OWNER_ID_NOTE, REMOVE_SYNC_QUESTION, SYNC_REMOVED, syncShown, syncTitle, type SyncShown, type SyncTone } from './sync-status';
+export { shownDate, type ShownDate } from './shown-date';
 export { parseDateInput, parseDateTimeInput, TIME_BOX_PROBLEM, timeBoxEdit, type TimeBoxEdit } from './dates';
 export { exportData, exportFileName, type ExportFile } from './export';
 export { importingText } from './commands/import'; // [EXP-10] the import dialog's words, for its story

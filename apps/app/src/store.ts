@@ -1,6 +1,6 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
-import { createContext, createDefaultRegistry, seedNewAccount, repairToast, type MaintenanceReport, maintenance, shortcutSheet, renameDevice, NOTHING_LOADED, DEVICE_LABEL, readFolds, readLocal, type Clock, type Schema, type DeviceActions, type UiActions, type KeyPlatform } from '@cinnabar/core';
+import { createContext, createDefaultRegistry, seedNewAccount, repairToast, type MaintenanceReport, maintenance, shortcutSheet, renameDevice, NOTHING_LOADED, DEVICE_LABEL, readFolds, readLocal, type Clock, type Schema, type DeviceActions, type UiActions, type KeyPlatform, DEFAULT_TIME_FORMAT, type TimeFormat } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
 import { StorageWriteError, type LocalState, type StorageFault } from '@cinnabar/storage/adapter';
 import {
@@ -106,7 +106,9 @@ function settingsOf(schema: ShallowRef<Schema | null>) {
     if (!schema.value) throw new Error(`The ${what} was read before the first refresh.`);
     return of(schema.value);
   });
-  return { weekStartNow: read('week start', (s) => s.compile.weekStart), timeFormat: read('time format', (s) => s.timeFormat) };
+  /** [UI-98] B-125: the time format where a time can show before the first refresh (the sync status): the default until then. */
+  const timeFormatOrDefault = (): TimeFormat => schema.value?.timeFormat ?? DEFAULT_TIME_FORMAT;
+  return { weekStartNow: read('week start', (s) => s.compile.weekStart), timeFormat: read('time format', (s) => s.timeFormat), timeFormatOrDefault };
 }
 
 export async function createAppStore(o: AppOptions) {
@@ -116,7 +118,7 @@ export async function createAppStore(o: AppOptions) {
   const undo = new TrackedUndoStack(); // [CMD-15] its availability followed by the views (`undo-history.ts`)
 
   const schema = shallowRef<Schema | null>(null);
-  const { weekStartNow, timeFormat } = settingsOf(schema);
+  const { weekStartNow, timeFormat, timeFormatOrDefault } = settingsOf(schema);
   /** A command's title as shown: worked out from what is loaded when it names a property ([PROP-23]). */
   const titleOf = (id: string): string => registry.titleOf(id, schema.value ?? NOTHING_LOADED);
   /** [UI-61] A key as shown (tooltips, menus, the palette, a `keys:…` written out), from the registry; nothing while the glyphs are hidden ([UI-86]): the one formatter (R-281). */
@@ -141,7 +143,7 @@ export async function createAppStore(o: AppOptions) {
     state, core, schema, view, clock: o.clock, localState: o.localState,
   });
   const tagNames = computed(() => state.tags.map((u) => u.tag));
-  const { showScreen, toList, afterClose, closeScreen, openTrash, openHelp, moveInTrash, trashRows, trashActions } = createScreens({ state, core, post, onRefresh });
+  const { showScreen, toList, afterClose, closeScreen, openTrash, openHelp, moveInTrash, trashRows, trashActions } = createScreens({ state, core, post, onRefresh, timeFormat: timeFormatOrDefault });
   // [SYNC-03] ADR 057: the storage's change signal is the one trigger for a refresh (`changes.ts`), subscribed at start.
   const changes = trackChanges({ post, refresh, maintenance: async () => showRepairs(await maintenance(core)) });
   /** [CMD-45] The views as the sidebar shows them, and a view's ⌘1–9 key; [UI-04] [VIEW-17] the sidebar, the list's header and the notice above it. */
@@ -214,7 +216,7 @@ export async function createAppStore(o: AppOptions) {
     state, core, schema: () => schema.value, showScreen, post, run, runThen, enqueue, listCursor, jumpKey,
     tags: { load: loadTags, move: moveTag }, readKeeping: keeping.read, onRefresh, leaveEditor,
   });
-  const sync = createSync({ state, core, post, run, runThen, localState: o.localState, account: o.account, toast: (text) => toasts.show(text), openSettings: settings.open, askToKeep: keeping.ask, onRefresh, ...(o.timings?.lostGraceMs ? { lostGraceMs: o.timings.lostGraceMs } : {}) });
+  const sync = createSync({ state, core, timeFormat: timeFormatOrDefault, post, run, runThen, localState: o.localState, account: o.account, toast: (text) => toasts.show(text), openSettings: settings.open, askToKeep: keeping.ask, onRefresh, ...(o.timings?.lostGraceMs ? { lostGraceMs: o.timings.lostGraceMs } : {}) });
   const erase = createErase({ state, core, post, run, account: o.account, shown: sync.shown }); // [UI-93] [CMD-53]
 
   /** [UI-60] Help → Keyboard shortcuts. */

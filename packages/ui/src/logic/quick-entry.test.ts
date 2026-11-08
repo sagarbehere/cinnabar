@@ -27,14 +27,20 @@ describe('the row editor’s tints', () => {
   };
 
   it('[UI-70] the task’s own fields in order, as quick entry writes them; not Inbox, not inherited values', () => {
-    expect(ownTints(own, properties, today).map((t) => t.label)).toEqual(
+    expect(ownTints(own, properties, today, '24h').map((t) => t.label)).toEqual(
       ['#calls', '#home', 'Fri 2 Oct', 'deadline Tue 6 Oct', 'someday', 'priority P1', 'context Laptop', 'urgent no'],
     );
-    expect(ownTints({ ...own, someday: false }, properties, today).map((t) => t.label)).not.toContain('someday');
+    expect(ownTints({ ...own, someday: false }, properties, today, '24h').map((t) => t.label)).not.toContain('someday');
+  });
+
+  it('[UI-70] [UI-98] an own date’s time follows it in the time format, as the row editor writes it back', () => {
+    const timed = { ...own, do_time: '09:30', deadline_time: '17:00' };
+    expect(ownTints(timed, properties, today, '24h').map((t) => t.label)).toEqual(expect.arrayContaining(['Fri 2 Oct 09:30', 'deadline Tue 6 Oct 17:00']));
+    expect(ownTints(timed, properties, today, '12h').map((t) => t.label)).toEqual(expect.arrayContaining(['Fri 2 Oct 9:30 am', 'deadline Tue 6 Oct 5:00 pm']));
   });
 
   it('[CMD-44] removed tints are the edit’s clear list: tags by value, other fields by key', () => {
-    const tints = ownTints(own, properties, today);
+    const tints = ownTints(own, properties, today, '24h');
     expect(clearOf(tints, tints)).toBeUndefined();
     expect(clearOf(tints, tints.filter((t) => !['tag:calls', 'deadline', 'context'].includes(t.id)))).toEqual({ tags: ['calls'], fields: ['deadline', 'context'] });
   });

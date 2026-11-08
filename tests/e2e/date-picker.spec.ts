@@ -56,7 +56,7 @@ test.describe('date picker calendar', () => {
     await expect(taskPane(page)).toContainText('Wed 11 Nov');
   });
 
-  test('[CMD-21] a time typed with the date is kept: the choice shows it, and the task holds it', async ({ keyboardOnly: page }) => {
+  test('[CMD-21] [UI-98] a time typed with the date is kept: the choice shows it, the task holds it, its chip and pane show it', async ({ keyboardOnly: page }) => {
     await page.keyboard.press('ArrowDown');
     await expect.poll(() => activeTitle(page)).toMatch(/^[^…]+$/);
     const title = String(await activeTitle(page));
@@ -68,6 +68,9 @@ test.describe('date picker calendar', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect.poll(async () => (await storedTask(page, title))?.times.due).toBe('17:00');
     expect((await storedTask(page, title))?.due).toBe('2026-10-02');
+    await expect(row(page, title)).toContainText('Due Fri 17:00'); // [UI-12] [UI-98] its chip shows the time
+    await page.keyboard.press('Space');
+    await expect(taskPane(page)).toContainText('Fri 2 Oct 17:00'); // and its pane
   });
 
   test('[CMD-57] [UI-47] the time box by keyboard: the line’s date and time, a bare hour alone, the time shown when it opens again, a pick held while it isn’t a time, and No time', async ({ keyboardOnly: page }) => {

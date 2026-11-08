@@ -1,8 +1,8 @@
 // The side pane (ADR 112): what it shows for one task ([UI-05], [UI-44]) or several ([UI-51]), whether it
 // shows anything ([CMD-50]), opening and closing it, and Filter syntax in its place ([UI-60]).
-import { followParentText, formatValue, inheritedFrom, isLiveTask, localIsoDate, namesUnknownOption, ownValues, parentFlags, propertyForP, taskFooterText, type Clock, type Schema, type DecodedTask } from '@cinnabar/core';
+import { followParentText, formatValue, inheritedFrom, isLiveTask, localIsoDate, namesUnknownOption, ownValues, parentFlags, propertyForP, shownDate, taskFooterText, type Clock, type Schema, type DecodedTask, type ShownDate } from '@cinnabar/core';
 import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField } from '@cinnabar/filter';
-import { formatAgo, formatShortDate } from '@cinnabar/ui/logic';
+import { formatAgo, formatShortDate, paneDate, type PaneDate } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { AppState } from './app-state';
 
@@ -15,6 +15,9 @@ export interface PaneDeps {
   /** [CMD-26] Whether Complete / reopen would reopen them (`selection.ts`). */
   allSelectedDone: ComputedRef<boolean>;
 }
+
+/** [UI-98] A date as a pane shows it, in the time format; none without one. */
+const paneDateOf = (d: PaneDeps, s: Schema, shown: ShownDate | null) => shown && paneDate(shown, d.state.today, s.timeFormat);
 
 /** [UI-53] OQ-21: whether a task is still live, by the schema read last: a pane saves typed text only then (review F1 of be2359a, R-358). */
 const liveIn = (d: PaneDeps) => (id: string): boolean => d.schema.value !== null && isLiveTask(d.schema.value, id);
@@ -33,7 +36,7 @@ function bulkPane(d: PaneDeps) {
       ids: [...state.selection],
       live,
       allDone: d.allSelectedDone.value,
-      dates: DATE_FIELDS.map((field) => ({ field, ...sum.dates[field] })),
+      dates: DATE_FIELDS.map((field) => ({ field, mixed: sum.dates[field].mixed, value: paneDateOf(d, s, sum.dates[field].value) })),
       // [UI-51] ADR 151: each flag's own setting, shared or Mixed; following the parent names no value (each has its own).
       flags: FLAG_FIELDS.map((field) => ({ field, mixed: sum.flags[field].mixed, own: sum.flags[field].value, follow: followParentText(null) })),
       tags: { mixed: sum.tags.mixed, text: tags?.length ? tags.map((t) => `#${t}`).join(' ') : null },
@@ -63,8 +66,8 @@ function detailPane(d: PaneDeps) {
     return {
       live,
       task: {
-        id: t.id, title: t.title, notes: t.notes, status: t.status, do_date: t.do_date,
-        due_date: t.due_date, deadline: t.deadline, tags: [...t.tags],
+        id: t.id, title: t.title, notes: t.notes, status: t.status, tags: [...t.tags],
+        dates: Object.fromEntries(DATE_FIELDS.map((f) => [f, paneDateOf(d, s, shownDate(t, f, d.clock.timeZone))])) as Record<DateField, PaneDate | null>,
         // [UI-05] the created date in the clock's zone
         footer: taskFooterText({
           created: formatShortDate(localIsoDate(t.created_at, d.clock.timeZone), state.today), updatedBy: t.updated_by ?? '', updatedAgo: formatAgo(t.updated_at, d.clock.now()),

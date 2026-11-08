@@ -81,7 +81,7 @@ The backlog was read first. Nothing below is in it.
 - **Guard:**
   - A signature (or `no-restricted-imports` in `packages/ui` and `apps/*`) refusing `localTimeOfDay` outside core's display function. `localTimeOfDay`'s `HH:MM` is the stored form, never text to show.
   - A unit test of both formatters in 12-hour.
-- **Status:** deferred to unit 2d, before unit 2 deploys (B-125).
+- **Status:** fixed with unit 2d-1 (B-125): both through `formatTime` in the time format.
 
 #### R-384 "midnight" typed alone reads as today 00:00, the start of today and already past, where chrono reads the coming midnight; which day midnight is on is neither specified nor tested; and `dayOf` is a third function of that name
 - **Severity:** minor (priority 5).

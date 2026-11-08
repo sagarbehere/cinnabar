@@ -1,6 +1,6 @@
 // The screens in the list's place (ADR 112): the Trash and Help (ADR 033), and closing a screen,
 // the view editor's included, back to the list or to Settings → Views ([UI-58]).
-import { listTrash, type CoreContext } from '@cinnabar/core';
+import { listTrash, type CoreContext, type TimeFormat } from '@cinnabar/core';
 import { formatDeletedAt, moveCursor, reconcile, type HelpPageKey } from '@cinnabar/ui/logic';
 import { computed, markRaw } from 'vue';
 import type { Runner } from '../runner';
@@ -14,6 +14,8 @@ export interface ScreenDeps {
   state: AppState;
   core: CoreContext;
   post: Runner['post'];
+  /** [UI-98] B-125: the time format the Trash's "Today 14:05" is shown in. */
+  timeFormat: () => TimeFormat;
 }
 
 export function createScreens(d: ScreenDeps) {
@@ -88,7 +90,7 @@ export function createScreens(d: ScreenDeps) {
 
   const trashRows = computed(() => {
     const zone = d.core.clock.timeZone; // the device's as it is now (ADR 073 decision 10), read once for the list
-    return state.trash.items.map((i) => ({ id: i.id, title: i.title, subtasks: i.subtasks, when: formatDeletedAt(i.deletedAt, state.today, zone) }));
+    return state.trash.items.map((i) => ({ id: i.id, title: i.title, subtasks: i.subtasks, when: formatDeletedAt(i.deletedAt, state.today, zone, d.timeFormat()) }));
   });
 
   /** A click on a Trash row selects it; its buttons and menu, and Empty trash, are CommandButtons (ADR 132). */

@@ -139,12 +139,17 @@ export interface OwnTint {
   value: unknown;
 }
 
-/** [UI-70] The own dates, written as quick entry reads them: a do date alone, the others after their word ("due Mon 5 Oct"). */
-function ownDateTints(own: OwnValues, today: string): OwnTint[] {
+/**
+ * [UI-70] The own dates, written as quick entry reads them: a do date alone, the others after their word ("due Mon 5 Oct"),
+ * with the own time as set ([UI-98]: "due Fri 2 Oct 17:00"), as the row editor writes it back (Q-N).
+ */
+function ownDateTints(own: OwnValues, today: string, format: TimeFormat): OwnTint[] {
   return DATE_FIELDS.flatMap((key): OwnTint[] => {
     const d = own[key];
     const word = key === 'do_date' ? '' : `${builtinName(key, 'word')} `;
-    return d ? [{ id: key, field: key, label: `${word}${formatDayDate(d, today)}`, name: builtinName(key), value: d }] : [];
+    const time = own[DATE_GROUPS[key].time];
+    const at = time === undefined || time === null ? '' : ` ${formatTime(time, format)}`;
+    return d ? [{ id: key, field: key, label: `${word}${formatDayDate(d, today)}${at}`, name: builtinName(key), value: d }] : [];
   });
 }
 
@@ -152,9 +157,9 @@ function ownDateTints(own: OwnValues, today: string): OwnTint[] {
  * [UI-70] The task's own fields (core's `ownValues`; not inherited, not Inbox, not an own "off"), in
  * order: tags, do date, due date, deadline, Someday, then properties in Settings order.
  */
-export function ownTints(own: OwnValues, properties: readonly PropertyDef[], today: string): OwnTint[] {
+export function ownTints(own: OwnValues, properties: readonly PropertyDef[], today: string, format: TimeFormat): OwnTint[] {
   const out: OwnTint[] = own.tags.map((tag) => ({ id: `tag:${tag}`, field: 'tags', label: `#${tag}`, name: builtinName('tags'), value: tag }));
-  out.push(...ownDateTints(own, today));
+  out.push(...ownDateTints(own, today, format));
   if (own.someday === true) out.push({ id: 'someday', field: 'someday', label: builtinName('someday', 'word'), name: builtinName('someday'), value: true });
   for (const f of quickFields(properties)) {
     const p = f.property;
@@ -174,9 +179,9 @@ export interface RowOwn {
 }
 
 /** [UI-70] The task opened in the row editor: its own values (core's `ownValues`) and their tints. */
-export function rowOwn(task: TaskRow, schema: Pick<Schema, 'properties'>, today: string): RowOwn {
+export function rowOwn(task: TaskRow, schema: Pick<Schema, 'properties' | 'timeFormat'>, today: string): RowOwn {
   const values = ownValues(task, schema);
-  return { values, inherited: inheritedLists(task, schema), tints: ownTints(values, schema.properties, today) };
+  return { values, inherited: inheritedLists(task, schema), tints: ownTints(values, schema.properties, today, schema.timeFormat) };
 }
 
 /** [CMD-44] The title a row edit keeps: the saved one while its words are unchanged, else the typed title (R-70's owner). */

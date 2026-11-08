@@ -1,6 +1,6 @@
 // [UI-23] The sync dialog (ADR 139): its pages, what each page's actions run, and the empty list's hint. Starting
 // and joining are commands (`sync.start`, `sync.join`), which call `ui` here; the checks and words are core's.
-import { connectionFor, heldTaskCount, joinText, JOIN_TEXT_COPIED, OWNER_ID_COPIED, PHRASE_COPIED, readSync, relayProblem, setRelay, setSyncPaused, SYNC_REMOVED } from '@cinnabar/core';
+import { connectionFor, heldTaskCount, joinText, JOIN_TEXT_COPIED, OWNER_ID_COPIED, PHRASE_COPIED, readSync, relayProblem, setRelay, setSyncPaused, SYNC_REMOVED, type TimeFormat } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, SyncStatus } from '@cinnabar/storage/adapter';
 import type { SyncPage } from '@cinnabar/ui/logic';
@@ -33,6 +33,8 @@ export interface SyncDeps extends Pick<SectionDeps, 'core' | 'post' | 'run' | 'r
   /** ADR 159: adds this module's step to the one refresh. */
   onRefresh: OnRefresh;
   state: AppState;
+  /** [UI-98] B-125: the time format the sync status's time is shown in. */
+  timeFormat: () => TimeFormat;
   localState: LocalState;
   account: SyncAccount;
   /** Settings → Sync, behind the dialog (inside a job). */
@@ -97,7 +99,7 @@ export function createSync(d: SyncDeps) {
     if (state.sync.relay === null) state.sync.holdsTasks = (await heldTaskCount(d.core)) > 0;
   }
 
-  const { shown } = createSyncStatus({ state, watch: d.account.watchSyncStatus, timeZone: () => d.core.clock.timeZone, ...(d.lostGraceMs ? { lostGraceMs: d.lostGraceMs } : {}) });
+  const { shown } = createSyncStatus({ state, watch: d.account.watchSyncStatus, timeZone: () => d.core.clock.timeZone, timeFormat: d.timeFormat, ...(d.lostGraceMs ? { lostGraceMs: d.lostGraceMs } : {}) });
   d.onRefresh(reload); // [UI-23] the empty list's hint
   d.localState.onChange(() => d.post(follow, 'Follow this device’s sync')); // ADR 167
   return { actions, ui, device, phrase: d.account.phrase, accountId: d.account.accountId, shown, deviceCode };

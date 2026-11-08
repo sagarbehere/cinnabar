@@ -1,6 +1,6 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
 import { addDays, formatFilter, shortWeekday, weekday, WEEKDAY_NAMES, type ChipField, type DateField, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
-import { dueState, formatValue, groupLabel, holdsOwn, needsRepairText, isOverdue, namesUnknownOption, localIsoDate, localTimeOfDay, plural, type BuiltinChip, type DecodedTask, type GroupBy, type OwnValues, type PropertyDef } from '@cinnabar/core';
+import { dueState, formatTime, formatValue, groupLabel, holdsOwn, needsRepairText, isOverdue, namesUnknownOption, localIsoDate, localTimeOfDay, plural, shownDate, type BuiltinChip, type DecodedTask, type GroupBy, type OwnValues, type PropertyDef, type ShownDate, type TimeFormat } from '@cinnabar/core';
 import type { IconName } from './icons';
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -29,6 +29,30 @@ export function formatShortDate(date: string, today: string): string {
 
 /** [UI-05] [UI-51] A date in a pane: "Today", else "Sat 3 Oct". */
 export const formatPaneDate = (date: string, today: string): string => (date === today ? 'Today' : formatDayDate(date, today));
+
+/** [UI-98] A date's text with its time in the time format, when it has one: "Fri 2 Oct 17:00". */
+const withTime = (text: string, time: string | null, format: TimeFormat) => (time === null ? text : `${text} ${formatTime(time, format)}`);
+
+/** [UI-98] D108: the place of a zone, its id's last part: `America/New_York` → "New York". */
+export const zonePlace = (zone: string): string => (zone.split('/').pop() ?? zone).replaceAll('_', ' ');
+
+/** A date as the panes show it ([UI-98]): its day as `formatPaneDate`, its time, and where it was set at another wall clock (D108). */
+export interface PaneDate {
+  /** The day it shows on (the do date's star and a deadline's red read it, `dateLook`). */
+  day: string;
+  text: string;
+  /** D108: the zone line under it, where a fixed time was set showing another wall clock ("17:00 in Kolkata"). */
+  elsewhere?: string;
+}
+
+/** [UI-98] D108: a date in a pane: "Today 09:30"; set elsewhere, its zone line "16:00 in London" ("Thu 23:30 in Los Angeles" on another day there). */
+export function paneDate(shown: ShownDate, today: string, format: TimeFormat): PaneDate {
+  const text = withTime(formatPaneDate(shown.day, today), shown.time, format);
+  const e = shown.elsewhere;
+  if (!e) return { day: shown.day, text };
+  const there = e.day === shown.day ? formatTime(e.time, format) : `${shortWeekday(e.day)} ${formatTime(e.time, format)}`;
+  return { day: shown.day, text, elsewhere: `${there} in ${zonePlace(e.zone)}` };
+}
 
 /** [UI-04] The list header's date: "Sunday, 27 September". */
 export function formatHeaderDate(today: string): string {
@@ -90,6 +114,9 @@ function builtinChip(p: Pick<BuiltinChip, 'key' | 'name'>, value: unknown): Chip
 
 export interface RowChipOptions {
   today: string;
+  /** [UI-98] [DATA-48] The viewer's zone (a fixed time's day and time) and the time format. */
+  timeZone: string;
+  timeFormat: TimeFormat;
   chipProps: readonly ChipProperty[];
   /** [UI-44] The task's own values (core's `ownValues`): a value it doesn't hold is shown muted. Absent: none is. */
   own?: OwnValues | undefined;
@@ -127,12 +154,17 @@ export function rowChips(task: ChipSource, o: RowChipOptions): Chip[] {
   // [UI-44] A value the task inherits (it has none of its own) is shown muted.
   const inherited = (field: string) => (o.own && !holdsOwn(o.own, field) ? { inherited: true } : {});
   chips.push(...o.chipProps.flatMap((p) => viewChip(task, p, inherited) ?? []));
-  const due = task.due_date;
+  const due = shownDate(task, 'due_date', o.timeZone); // [DATA-48] a fixed time on its local day
   if (due) {
-    chips.push({ kind: 'due', text: formatDue(due, o.today), tone: dueState(due, o.today) === 'overdue' ? 'red' : 'plain', ...inherited('due_date') });
+    // [UI-12] [UI-98] today's time stands for "Today": "Due 09:30"
+    const text = due.time !== null && due.day === o.today ? `Due ${formatTime(due.time, o.timeFormat)}` : withTime(formatDue(due.day, o.today), due.time, o.timeFormat);
+    chips.push({ kind: 'due', text, tone: dueState(due.day, o.today) === 'overdue' ? 'red' : 'plain', ...inherited('due_date') });
   }
-  const deadline = task.deadline;
-  if (deadline) chips.push({ kind: 'deadline', text: formatDeadline(deadline, o.today, o.phone), tone: dateLook('deadline', deadline, o.today).red ? 'red' : 'plain', ...inherited('deadline') });
+  const deadline = shownDate(task, 'deadline', o.timeZone);
+  if (deadline) {
+    const text = withTime(formatDeadline(deadline.day, o.today, o.phone), deadline.time, o.timeFormat); // [UI-11] [UI-27]
+    chips.push({ kind: 'deadline', text, tone: dateLook('deadline', deadline.day, o.today).red ? 'red' : 'plain', ...inherited('deadline') });
+  }
   return chips;
 }
 
@@ -161,9 +193,9 @@ export function filterSummary(filter: Filter, schema: SchemaContext, groupBy: Gr
  * [UI-76] A sync status's time (ADR 194 decision 4), in the clock's zone: "09:14" today, "Tue 09:14" within the last six
  * days, "28 Oct 09:14" before that (and a day ahead of today, which a clock set back makes), with the year when not this one.
  */
-export function formatStatusTime(ms: number, today: string, timeZone: string): string {
+export function formatStatusTime(ms: number, today: string, timeZone: string, format: TimeFormat): string {
   const iso = new Date(ms).toISOString();
-  const [date, time] = [localIsoDate(iso, timeZone), localTimeOfDay(iso, timeZone)];
+  const [date, time] = [localIsoDate(iso, timeZone), formatTime(localTimeOfDay(iso, timeZone), format)]; // B-125: [UI-98]
   if (date === today) return time;
   return date < today && date >= addDays(today, -6) ? `${shortWeekday(date)} ${time}` : `${formatShortDate(date, today)} ${time}`;
 }
@@ -172,8 +204,8 @@ export function formatStatusTime(ms: number, today: string, timeZone: string): s
  * [UI-63] When a task went to the Trash, in the clock's zone: "Today 14:05" or "Mon 28 Sep"; nothing for a row synced without
  * a time or with one that isn't (lesson 6), until the lifecycle repair gives it one (R-219).
  */
-export function formatDeletedAt(iso: string | null, today: string, timeZone: string): string {
+export function formatDeletedAt(iso: string | null, today: string, timeZone: string, format: TimeFormat): string {
   if (iso === null || Number.isNaN(Date.parse(iso))) return '';
   const date = localIsoDate(iso, timeZone);
-  return date === today ? `Today ${localTimeOfDay(iso, timeZone)}` : formatDayDate(date, today);
+  return date === today ? `Today ${formatTime(localTimeOfDay(iso, timeZone), format)}` : formatDayDate(date, today); // B-125: [UI-98]
 }

@@ -6,7 +6,7 @@ import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField, type Status }
 import { ref } from 'vue';
 import { useDraft } from '../logic/draft';
 import { paneText } from '../logic/fields';
-import { tagLinkTitle } from '../logic/format';
+import { tagLinkTitle, type PaneDate } from '../logic/format';
 import { useCommand } from '../logic/key-hints';
 import { useEnterKey } from '../logic/keymap';
 import type { MenuItem } from '../logic/menu';
@@ -26,9 +26,8 @@ interface DetailTask {
   title: string;
   notes: string | null;
   status: Status;
-  do_date: string | null;
-  due_date: string | null;
-  deadline: string | null;
+  /** [UI-98] Each date as the pane shows it (`paneDate`), or none. */
+  dates: Record<DateField, PaneDate | null>;
   tags: string[];
   footer: string;
   /** [UI-44] Values the task inherits, with the title of the task they come from. */
@@ -99,7 +98,7 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
     />
 
     <div class="fields">
-      <DateFieldRow v-for="f in DATE_FIELDS" :key="f" :field="f" :value="task[f]" :today="today" :from="task.inherited?.[f]" />
+      <DateFieldRow v-for="f in DATE_FIELDS" :key="f" :field="f" :value="task.dates[f]" :today="today" :from="task.inherited?.[f]" />
       <FieldRow v-for="f in (task.flags ? FLAG_FIELDS : [])" :key="f" :label="paneText(f).row">
         <FlagSelect v-if="task.flags" :field="f" :own="task.flags[f].own" :follow="task.flags[f].follow" @set="(v) => run('task.setFlag', { args: { field: f, value: v }, tasks: [task.id] })" />
         <InheritedFrom v-if="task.flags?.[f].own === null && task.flags[f].from" :name="task.flags[f].from" />

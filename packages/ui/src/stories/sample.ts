@@ -11,7 +11,7 @@ const chipProps: ChipProperty[] = FIXTURE_PROPERTIES.filter((p) => p.showAsChip)
 }));
 
 /** The chips of an open task with these values, in the desktop's arrangement or ([UI-27]) the phone's. */
-const chipsOf = (task: Record<string, unknown>, phone: boolean): Chip[] => rowChips({ status: 'open', ...task }, { today: FIXTURE_TODAY, chipProps, phone });
+const chipsOf = (task: Record<string, unknown>, phone: boolean): Chip[] => rowChips({ status: 'open', ...task }, { today: FIXTURE_TODAY, timeZone: 'UTC', timeFormat: '24h', chipProps, phone });
 
 /** The sample rows' chips, as each arrangement draws them. */
 const sampleChips = (phone: boolean) => ({

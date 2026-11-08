@@ -7,6 +7,7 @@ import { reopensAll } from './commands/task-words';
 import type { CoreContext } from './context';
 import { canonicalJson } from './json';
 import { ownValues } from './own-values';
+import { shownDate, type ShownDate } from './shown-date';
 import { decodeTaskRow, withTasksViewOf, type DecodedTask, type Schema } from './query';
 
 /** One field over the selection: `mixed` when the tasks differ (by value, whatever the key order: R-128), else the value they share. */
@@ -20,8 +21,8 @@ export interface SelectionSummary {
   ids: readonly string[];
   /** [CMD-26] None is open (Complete / reopen reopens them); false when there are none. */
   allDone: boolean;
-  /** [UI-51] Each date as the task has it (inherited included). */
-  dates: Record<DateField, Shared<string>>;
+  /** [UI-51] [UI-98] Each date as the viewer sees it (inherited included): its day and time (`shownDate`). */
+  dates: Record<DateField, Shared<ShownDate>>;
   /** [UI-51] ADR 151: each flag's own setting, true, false or not set. */
   flags: Record<FlagField, Shared<boolean>>;
   tags: Shared<readonly string[]>;
@@ -64,7 +65,7 @@ export async function selectionSummary(ctx: CoreContext, schema: Schema, ids: re
   return {
     ids: tasks.map((t) => t.id),
     allDone: tasks.length > 0 && reopensAll(tasks),
-    dates: Object.fromEntries(DATE_FIELDS.map((f) => [f, shared<string>(tasks, (t) => t[f])])) as Record<DateField, Shared<string>>,
+    dates: Object.fromEntries(DATE_FIELDS.map((f) => [f, shared<ShownDate>(tasks, (t) => shownDate(t, f, ctx.clock.timeZone))])) as Record<DateField, Shared<ShownDate>>,
     flags: Object.fromEntries(FLAG_FIELDS.map((f) => [f, shared<boolean>(tasks, (t) => ownValues(t, schema)[f])])) as Record<FlagField, Shared<boolean>>,
     tags: shared<readonly string[]>(tasks, (t) => t.tags),
     properties: Object.fromEntries(schema.properties.map((p) => [p.key, shared<unknown>(tasks, (t) => t[p.key])])),

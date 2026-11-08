@@ -3,15 +3,17 @@ import { asPropId } from '@cinnabar/filter';
 import type { PropertyField } from '../components/PropertyEditor.vue';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import BulkPane from '../components/BulkPane.vue';
+import { paneDate } from '../logic/format';
 import ThemePair from './ThemePair.vue';
 
 // [UI-51] Three tasks: today's do date, different due dates, the same deadline, one shared tag. Dates read as
 // in the single-task pane (R-34): "Today" with the star, a deadline in red.
 const today = FIXTURE_TODAY;
+const on = (day: string) => paneDate({ day, time: null, elsewhere: null }, today, '24h');
 const dates = [
-  { field: 'do_date', value: today, mixed: false },
+  { field: 'do_date', value: on(today), mixed: false },
   { field: 'due_date', value: null, mixed: true },
-  { field: 'deadline', value: '2026-10-03', mixed: false },
+  { field: 'deadline', value: on('2026-10-03'), mixed: false },
 ] as const;
 const tags = { text: '#admin', mixed: false };
 const properties = [

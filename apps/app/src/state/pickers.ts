@@ -1,6 +1,6 @@
 // The pickers (ADR 112): what each one lists, loaded when it opens and by the refresh while it is
 // open (R-11), and what a pick runs: the command its kind names, on the target it was opened for (ADR 055, ADR 064).
-import { DATE_FIELD_COMMANDS, DURATION_EXAMPLE, findProperty, formatTime, moveToTargets, ownValues, paletteTasks, parseDateInput, parseDateTimeInput, selectionSummary, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema, type DecodedTask, type SelectionSummary, type TimeFormat } from '@cinnabar/core';
+import { DATE_FIELD_COMMANDS, DURATION_EXAMPLE, findProperty, formatTime, moveToTargets, ownValues, shownDate, paletteTasks, parseDateInput, parseDateTimeInput, selectionSummary, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema, type DecodedTask, type SelectionSummary, type TimeFormat } from '@cinnabar/core';
 import { builtinName, DATE_GROUPS, isDateField, startOfNextWeek, typeLabel, type DateField, type PropId } from '@cinnabar/filter';
 import { formatDayDate, tagPickerItems, THEME_CHOICES, typedValueItems, type PickerItem, type PickValue, type ThemePreference } from '@cinnabar/ui/logic';
 import { markRaw, type ComputedRef, type ShallowRef } from 'vue';
@@ -165,7 +165,8 @@ function propertyValuePicker(d: PickerDeps, prop: PropertyDef, ids: readonly str
 function builtinDatePicker(d: PickerDeps, field: DateField, ids: readonly string[], s: Schema) {
   const one = d.oneTask(ids);
   const own = one ? ownValues(one, s)[DATE_GROUPS[field].time] : undefined;
-  return datePicker(d, builtinName(field), one?.[field], { time: { format: s.timeFormat, own: own ?? null } });
+  const day = one ? shownDate(one, field, d.core.clock.timeZone)?.day : undefined; // [DATA-48] a fixed time's local day, as its chip shows it
+  return datePicker(d, builtinName(field), day ?? null, { time: { format: s.timeFormat, own: own ?? null } });
 }
 
 /** What the open picker shows. */

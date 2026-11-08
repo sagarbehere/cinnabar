@@ -3,10 +3,16 @@ import { asPropId } from '@cinnabar/filter';
 import type { PropertyField } from '../components/PropertyEditor.vue';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import DetailPane from '../components/DetailPane.vue';
+import { paneDate } from '../logic/format';
 import ThemePair from './ThemePair.vue';
 
 const task = {
-  id: 'sql', title: 'Raw SQL WHERE through Kysely', status: 'open' as const, do_date: FIXTURE_TODAY, due_date: null, deadline: '2026-10-03',
+  id: 'sql', title: 'Raw SQL WHERE through Kysely', status: 'open' as const,
+  // [UI-98] a deadline set at 17:00 in London, seen from a zone an hour ahead (D108)
+  dates: {
+    do_date: paneDate({ day: FIXTURE_TODAY, time: null, elsewhere: null }, FIXTURE_TODAY, '24h'), due_date: null,
+    deadline: paneDate({ day: '2026-10-03', time: '18:00', elsewhere: { zone: 'Europe/London', day: '2026-10-03', time: '17:00' } }, FIXTURE_TODAY, '24h'),
+  },
   notes: 'Confirm a saved view can pass a read-only WHERE clause against tasks_v, and that the live query re-runs when a sync arrives.',
   tags: ['sync', 'spike'], footer: 'Created 25 Sep · updated by Hermes 2h ago',
   inherited: { deadline: 'Evolu spike' },

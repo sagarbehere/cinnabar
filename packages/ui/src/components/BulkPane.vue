@@ -4,6 +4,7 @@
 import { completeTasksTitle, completeVerb, deleteTasksTitle, selectedTasksText } from '@cinnabar/core';
 import type { DateField, FlagField } from '@cinnabar/filter';
 import { paneText } from '../logic/fields';
+import type { PaneDate } from '../logic/format';
 import { useCommand } from '../logic/key-hints';
 import CommandButton from './CommandButton.vue';
 import DateFieldRow from './DateFieldRow.vue';
@@ -16,7 +17,7 @@ import PropertyEditor, { type PropertyField } from './PropertyEditor.vue';
 /** A date the selected tasks share (or null when none has one), or "Mixed". */
 interface BulkDate {
   field: DateField;
-  value: string | null;
+  value: PaneDate | null;
   mixed: boolean;
 }
 /** Their tags as shown, or null when none has one, or "Mixed". */

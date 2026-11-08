@@ -19,14 +19,14 @@ describe('[UI-51] [CMD-26] a selection summed up from storage (R-319)', () => {
     const all = await summary(t, [a, b, c]);
     expect(all.ids).toEqual([a, b, c]);
     expect(all.tags).toEqual({ mixed: true, value: ['home', 'work'] });
-    expect(all.dates.due_date).toEqual({ mixed: true, value: '2026-11-05' });
+    expect(all.dates.due_date).toEqual({ mixed: true, value: { day: '2026-11-05', time: null, elsewhere: null } });
     expect(all.flags.someday.mixed).toBe(true);
     expect(all.properties.priority?.mixed).toBe(true);
     expect([...all.every.tags]).toEqual(['work']); // [CMD-34] checked only when every one has it
     expect([...(all.every.options.context ?? [])]).toEqual([laptop]); // [CMD-25]
     const two = await summary(t, [b, a]);
     expect(two.ids).toEqual([b, a]); // in the order asked
-    expect([two.dates.due_date, two.properties.priority, two.flags.someday]).toEqual([{ mixed: false, value: '2026-11-05' }, { mixed: false, value: p1 }, { mixed: false, value: null }]);
+    expect([two.dates.due_date, two.properties.priority, two.flags.someday]).toEqual([{ mixed: false, value: { day: '2026-11-05', time: null, elsewhere: null } }, { mixed: false, value: p1 }, { mixed: false, value: null }]);
   });
 
   it('[CMD-26] all done only when none is open, and not for nothing', async () => {

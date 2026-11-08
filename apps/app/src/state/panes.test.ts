@@ -46,7 +46,7 @@ describe('the side pane (ADR 112)', () => {
     await paneFor(store, train);
     expect(bulkShown(store)).toBeNull();
     const d = detailShown(store)!;
-    expect(d.task).toMatchObject({ id: train, title: 'Book train', notes: null, status: 'open', do_date: null, due_date: null, deadline: '2026-10-03', tags: ['travel'] });
+    expect(d.task).toMatchObject({ id: train, title: 'Book train', notes: null, status: 'open', dates: { do_date: null, due_date: null, deadline: { day: '2026-10-03', text: 'Sat 3 Oct' } }, tags: ['travel'] });
     expect(d.task.footer).toBe(`Created 27 Sep · ${updatedByText(core.ctx.device)} just now`); // the created date in the clock's zone
     expect(d.task.inherited).toEqual({ deadline: 'Trip' });
     expect(d.task.flags.someday).toEqual({ own: null, effective: true, from: 'Trip', follow: 'As parent (yes)' });
@@ -92,6 +92,25 @@ describe('the side pane (ADR 112)', () => {
     expect(detailShown(store)!.task.footer).toBe(`Created 26 Sep · ${updatedByText(core.ctx.device)} 2h ago`);
   });
 
+  it('[UI-98] D108: a pane shows a date’s time in the time format, the do time as set, a fixed time in the viewer’s zone with where it was set', async () => {
+    const { store, core } = await createTestStore({ clock: fixedClock(FIXTURE_TODAY, 'America/Los_Angeles') });
+    await jumpTo(store, 'All tasks');
+    const id = await core.task({ title: 'Standup' });
+    await store.idle();
+    await store.rowsInView([id]);
+    await store.run('settings.setTimeFormat', { format: '12h' });
+    await store.run('task.setDoDate', { date: '2026-10-01', time: '09:30' }, store.on([id]));
+    // set at 17:00 on a device in Kolkata: its whole group, as that device's write arrives
+    await writtenElsewhere(core, 'task', id, { due_date: '2026-10-02', due_time: '17:00', due_zone: 'Asia/Kolkata', due_at: '2026-10-02T11:30:00.000Z' });
+    await store.idle();
+    await paneFor(store, id);
+    expect(detailShown(store)!.task.dates).toEqual({
+      do_date: { day: '2026-10-01', text: 'Thu 1 Oct 9:30 am' },
+      due_date: { day: '2026-10-02', text: 'Fri 2 Oct 4:30 am', elsewhere: '5:00 pm in Kolkata' },
+      deadline: null,
+    });
+  });
+
   it('[UI-51] several tasks’ pane: shared values, Mixed where they differ, done only when all are', async () => {
     const { store, trip, train, hotel } = await tripTasks();
     await paneFor(store, train, hotel);
@@ -100,7 +119,7 @@ describe('the side pane (ADR 112)', () => {
     expect(b.count).toBe(2);
     expect(b.allDone).toBe(false);
     expect(b.dates.find((x) => x.field === 'do_date')).toEqual({ field: 'do_date', mixed: true, value: null }); // the first's
-    expect(b.dates.find((x) => x.field === 'deadline')).toEqual({ field: 'deadline', mixed: false, value: '2026-10-03' });
+    expect(b.dates.find((x) => x.field === 'deadline')).toEqual({ field: 'deadline', mixed: false, value: { day: '2026-10-03', text: 'Sat 3 Oct' } });
     expect(b.dates.find((x) => x.field === 'due_date')).toEqual({ field: 'due_date', mixed: false, value: null });
     expect(b.tags).toEqual({ mixed: true, text: '#travel' });
     expect(b.properties.find((p) => p.name === 'Priority')).toMatchObject({ mixed: true, display: 'P1', setWithP: true });
