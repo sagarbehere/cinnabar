@@ -35,6 +35,13 @@ const WRITES_EVERY_TASK: ReadonlySet<BareCommandId> = new Set<BareCommandId>([
   'task.markProcessed', 'task.inboxYes', 'task.inboxNo', 'task.inboxFollow', 'task.somedayYes', 'task.somedayNo', 'task.somedayFollow',
 ]);
 
+/**
+ * A command whose longest main-thread task may pass LONGEST_TASK_MS, by name, with its own limit and why (the owner, 2026-11-08:
+ * "not treat the 200ms as an absolutely strict rule"). Export reads and writes every row once, when asked: 187–233 ms at 4 times
+ * slower and 10,000 tasks (R-381), which no one feels; its limit, about twice that, still fails a regression of B-48's kind.
+ */
+const OWN_LONGEST_TASK_MS: Partial<Record<BareCommandId, number>> = { 'data.export': 400 };
+
 /** From the page's start, every main-thread task over 50 ms (Chromium's `longtask`), for `longTasks` to read. */
 async function watchLongTasks(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -247,6 +254,6 @@ test('ADR 186: every palette command at 10,000 tasks, Chromium 4 times slower: n
   expect(results.length, 'the palette offered commands').toBeGreaterThan(20);
   if (excusedCeilings.length) console.log(`perf:sweep: jobs over their ceilings, excused (B-101: writes every task):\n  ${excusedCeilings.join('\n  ')}`);
   expect.soft(overCeilings, 'jobs over their ceilings, by the command run (and undone) when they ran').toEqual([]);
-  for (const r of results.filter((x) => !x.excused)) expect.soft(r.longestMs, `${r.command}, on ${r.on}: its longest main-thread task`).toBeLessThanOrEqual(LONGEST_TASK_MS);
+  for (const r of results.filter((x) => !x.excused)) expect.soft(r.longestMs, `${r.command}, on ${r.on}: its longest main-thread task`).toBeLessThanOrEqual(OWN_LONGEST_TASK_MS[r.id as BareCommandId] ?? LONGEST_TASK_MS);
   for (const r of results.filter((x) => x.idleMs !== undefined && !x.excused)) expect.soft(r.idleMs, `${r.command}, on ${r.on}: from the pick to the queue's idle (B-94)`).toBeLessThanOrEqual(IDLE_MS);
 });

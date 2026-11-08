@@ -149,7 +149,7 @@ describe('the command runner (ADR 112)', () => {
     await store.run('data.export');
     expect(files.map((f) => f.name)).toEqual([expect.stringMatching(new RegExp(`^[a-z-]+-export-${FIXTURE_TODAY}\\.json$`))]);
     expect(JSON.parse(files[0]!.text)).toMatchObject({ tables: expect.any(Object) });
-    expect(files[0]!.text).not.toContain('\n'); // one line (R-381)
+    expect(files[0]!.text).toContain('\n  "'); // indented, for people to read (the owner, 2026-11-08)
   });
 
   it('[EXP-08] the import takes a file’s text: one that isn’t JSON is refused in core’s words (R-74)', async () => {
