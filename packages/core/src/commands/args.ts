@@ -16,8 +16,11 @@ import type { ThemePreference } from './theme';
  * which can carry nothing else.
  */
 export type RowSave = Changed<RowEdit> | { title: string; values?: never; clear?: never };
-/** Setting a date field: the date (null clears it), or none to open its picker. */
-type DateArgs = { date: string | null } | undefined;
+/**
+ * Setting a date field: the date (null clears it), or none to open its picker. [CMD-21] Its time only when the person typed or
+ * picked one (Q-N): a date alone keeps the task's own time and zone.
+ */
+type DateArgs = { date: string | null; time?: string | null } | undefined;
 /**
  * Setting a property picked in a pane or a picker, by its id (ADR 125 decision 5, ADR 138): a value or a toggled option;
  * the id alone opens its values' picker, none the properties'.

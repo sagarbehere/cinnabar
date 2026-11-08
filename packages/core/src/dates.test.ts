@@ -1,8 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, DEFAULT_WEEK_START as MONDAY, resolveRelRange, startOfNextWeek } from '@cinnabar/filter';
-import { parseDateInput, parseDatePhrase } from './dates';
+import { parseDateInput, parseDatePhrase, parseDateTimeInput } from './dates';
 import { parseQuickEntry } from './quick-entry';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
+
+describe('a date typed with a time (ADR 200 decision 9)', () => {
+  it('[CMD-21] the picker keeps a time typed with the date, in either form, as typed; a time alone is today’s', () => {
+    const today = FIXTURE_TODAY; // Sunday 27 September
+    const read = (text: string) => parseDateTimeInput(text, today, MONDAY);
+    expect(read('fri 5pm')).toEqual({ date: '2026-10-02', time: '17:00' });
+    expect(read('tomorrow 5:30 pm')).toEqual({ date: '2026-09-28', time: '17:30' });
+    expect(read('oct 5 17:00')).toEqual({ date: '2026-10-05', time: '17:00' });
+    expect(read('5pm')).toEqual({ date: today, time: '17:00' });
+    expect(read('9am')).toEqual({ date: today, time: '09:00' }); // chrono alone would take tomorrow's 9 am
+    expect(read('9:00')).toEqual({ date: today, time: '09:00' });
+    expect(read('next week 5pm')).toEqual({ date: startOfNextWeek(today, MONDAY), time: '17:00' });
+    expect(read('tomorrow')).toEqual({ date: '2026-09-28', time: null });
+    expect(read('clear')).toBeNull();
+    // Q-H: a bare hour isn't a time, and all-or-nothing still holds.
+    expect(read('tomorrow at 4')).toBeUndefined();
+    expect(read('dentist 5pm')).toBeUndefined();
+  });
+});
 
 describe('date input', () => {
   it('[CMD-14] the do-date picker understands natural language', () => {

@@ -4,6 +4,7 @@ import type { Row } from '@cinnabar/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { instantFits, isInstant, zonedInstant } from './clock';
 import { ownGroupOf } from './date-group';
+import { ownValues } from './own-values';
 import { queryTasks } from './query';
 import { liveTasks, PROPERTY_ON_STORAGE_MS, testCore, writtenElsewhere, type ElsewhereWrite, type TestCore } from './testing';
 
@@ -31,6 +32,8 @@ describe('a date’s group in tasks_v (ADR 200)', () => {
       due_time__own: '17:00', due_zone__own: ZONE, due_at__own: '2026-11-09T16:00:00.000Z', do_time: '09:30', do_time__own: '09:30',
       deadline_at: null, deadline_time: null,
     });
+    // What the task holds itself, as quick entry's values: each time with its date.
+    expect(ownValues((await byTitle()).a as never, await t.schema())).toMatchObject({ due_date: '2026-11-09', due_time: '17:00', do_date: '2026-11-08', do_time: '09:30' });
   });
 
   it('[DATA-45] a group inherits whole: a subtask’s own untimed date hides its parent’s time, on both walks (B-51)', async () => {

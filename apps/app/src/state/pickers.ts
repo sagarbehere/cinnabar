@@ -1,6 +1,6 @@
 // The pickers (ADR 112): what each one lists, loaded when it opens and by the refresh while it is
 // open (R-11), and what a pick runs: the command its kind names, on the target it was opened for (ADR 055, ADR 064).
-import { DATE_FIELD_COMMANDS, DURATION_EXAMPLE, findProperty, moveToTargets, paletteTasks, parseDateInput, selectionSummary, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema, type DecodedTask, type SelectionSummary } from '@cinnabar/core';
+import { DATE_FIELD_COMMANDS, DURATION_EXAMPLE, findProperty, formatTime, moveToTargets, paletteTasks, parseDateInput, parseDateTimeInput, selectionSummary, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema, type DecodedTask, type SelectionSummary, type TimeFormat } from '@cinnabar/core';
 import { builtinName, isDateField, startOfNextWeek, typeLabel, type DateField, type PropId } from '@cinnabar/filter';
 import { formatDayDate, tagPickerItems, THEME_CHOICES, typedValueItems, type PickerItem, type PickValue, type ThemePreference } from '@cinnabar/ui/logic';
 import { markRaw, type ComputedRef, type ShallowRef } from 'vue';
@@ -60,10 +60,10 @@ export interface PickerDeps {
 type OpenPicker = NonNullable<AppState['picker']>;
 
 /** [UI-47] A date picker's items, typed dates and calendar. */
-function datePicker(d: PickerDeps, title: string, value: unknown) {
+function datePicker(d: PickerDeps, title: string, value: unknown, o: { timeFormat?: TimeFormat } = {}) {
   const today = d.state.today;
   const weekStart = d.weekStart.value;
-  const on = (date: string): DatePick => ({ kind: 'date', date });
+  const on = (date: string, time?: string): DatePick => ({ kind: 'date', date, ...(time === undefined ? {} : { time }) });
   const items: PickerItem<DatePick>[] = [
     { pick: on(today), label: 'Today', hint: formatDayDate(today, today) },
     { pick: on(parseDateInput('tomorrow', today, weekStart) as string), label: 'Tomorrow' },
@@ -72,8 +72,15 @@ function datePicker(d: PickerDeps, title: string, value: unknown) {
   ];
   const extra = (q: string): PickerItem<DatePick>[] => {
     if (!q.trim()) return [];
-    const date = parseDateInput(q, today, weekStart);
-    return date ? [{ pick: on(date), label: formatDayDate(date, today), hint: q }] : [];
+    // [CMD-21] A built-in date's picker (it has the time format) keeps a typed time; a date property's drops it, for now.
+    if (o.timeFormat === undefined) {
+      const date = parseDateInput(q, today, weekStart);
+      return date ? [{ pick: on(date), label: formatDayDate(date, today), hint: q }] : [];
+    }
+    const typed = parseDateTimeInput(q, today, weekStart);
+    if (!typed) return [];
+    const label = typed.time === null ? formatDayDate(typed.date, today) : `${formatDayDate(typed.date, today)} ${formatTime(typed.time, o.timeFormat)}`;
+    return [{ pick: on(typed.date, typed.time ?? undefined), label, hint: q }];
   };
   return { title, placeholder: 'tmrw, next fri, oct 5…', items, extra, calendar: { value: typeof value === 'string' ? value : null, today, weekStart } };
 }
@@ -147,7 +154,7 @@ function pickerProps(d: PickerDeps) {
   if (!p || !s) return null;
   const ids = p.target.selection; // ADR 055: the tasks the picker was opened for
   const kind = p.kind;
-  if (isDateField(kind)) return datePicker(d, builtinName(kind), d.oneTask(ids)?.[kind]);
+  if (isDateField(kind)) return datePicker(d, builtinName(kind), d.oneTask(ids)?.[kind], { timeFormat: s.timeFormat });
   switch (kind) {
     case 'pin-group': return pinGroupPicker(d);
     case 'palette': return palettePicker(d, p);
@@ -225,7 +232,7 @@ function pickHandlers(d: PickerDeps) {
     if (made?.kind === 'group') await d.runNow('task.pinAsView', { args: { groupId: made.id }, target: p.target });
   }, 'Pin as view in a new group');
   /** [UI-47] A date picked or cleared, on the field the picker sets. */
-  const datePick = (field: DateField, p: OpenPicker, pick: DatePick) => closing(() => d.run(DATE_FIELD_COMMANDS[field].command, { date: pick.kind === 'clear' ? null : pick.date }, p.target));
+  const datePick = (field: DateField, p: OpenPicker, pick: DatePick) => closing(() => d.run(DATE_FIELD_COMMANDS[field].command, pick.kind === 'clear' ? { date: null } : { date: pick.date, ...(pick.time === undefined ? {} : { time: pick.time }) }, p.target));
   const closing = (run: () => unknown) => {
     state.picker = null;
     return run();

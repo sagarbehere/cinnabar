@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- A time typed with a date in the Do date, Due date or Deadline picker is kept: "fri 5pm", "tomorrow 9:30am", "oct 5 17:00"; a time alone ("5pm") is today's. A time needs am/pm or a colon. Typing only a date keeps the task's time.
 - Settings → General has *Time format*: *24-hour* (`17:00`, the default) or *12-hour* (`5:00 pm`), the same on every device. Times of day show in it.
 - In the view editor, a condition's value box offers your existing tags as you type, and for a select or multi-select property its options; so does a drop or add rule's value box. ↓ or ↑ moves into the list and Enter takes the highlighted one; with nothing highlighted, Enter keeps what you typed, so a new tag is entered as typed. ⌘⏎ still saves the view.
 - On the phone, and on an iPad held in the hand, a finger drags a task to reorder or indent it: hold a row still for half a second and it lifts (raised, with a shadow); move the finger to drag it, up and down among the rows, right or left to nest it or take it out, then let go. A row lifted and let go without moving opens its menu, as the long-press did. *Move to…*, *Indent*, *Outdent*, *Move up* and *Move down* stay in that menu.

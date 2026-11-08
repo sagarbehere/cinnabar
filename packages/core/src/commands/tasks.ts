@@ -1,6 +1,6 @@
 // The task commands ([CMD-07]): creating, editing in the row, the tree, completing, moving, dates, tags, notes,
 // deleting, pinning and dragging (R-155). `createDefaultRegistry` adds each group where the palette lists it.
-import { builtinName, DATE_FIELDS, type DateField } from '@cinnabar/filter';
+import { builtinName, DATE_FIELDS, DATE_GROUPS, type DateField } from '@cinnabar/filter';
 import { plural } from '../plural';
 import { ordersByHand } from '../sorting';
 import { isDropTarget } from '../into-view';
@@ -215,7 +215,8 @@ export function addDateAndTagCommands(add: Add): void {
       lingers: true,
       run: async (ctx, args) => {
         if (args === undefined) return ui(ctx).openPicker(field);
-        await updateSelection(ctx, title, { [field]: args.date });
+        const time = args.time === undefined ? {} : { [DATE_GROUPS[field].time]: args.time }; // Q-N: only when sent
+        await updateSelection(ctx, title, { [field]: args.date, ...time });
       },
     });
   }

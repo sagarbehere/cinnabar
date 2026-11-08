@@ -106,6 +106,8 @@ export interface StoredTask {
   tags: unknown;
   /** Property values set on the task itself, by key. */
   props: Record<string, unknown>;
+  /** [DATA-45] Each date's own time of day (`HH:MM`), or null. */
+  times: { do: unknown; due: unknown; deadline: unknown };
 }
 
 /**
@@ -122,7 +124,8 @@ export function exposeTestReads(core: CoreContext): void {
     const r = rows[0];
     if (!r) return null;
     const own = ownValues(r, schema);
-    return { do: own.do_date ?? null, due: own.due_date ?? null, deadline: own.deadline ?? null, someday: own.someday ?? null, tags: own.tags, props: own.props };
+    const times = { do: own.do_time ?? null, due: own.due_time ?? null, deadline: own.deadline_time ?? null };
+    return { do: own.do_date ?? null, due: own.due_date ?? null, deadline: own.deadline ?? null, someday: own.someday ?? null, tags: own.tags, props: own.props, times };
   };
   devWindow().__reads = { storedTask, synced: async () => (await exportData(core)).tables };
 }

@@ -13,9 +13,29 @@ const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.ge
  */
 export function parseDateInput(text: string, today: string, weekStart: number): string | null | undefined {
   const t = text.trim().toLowerCase();
-  if (t === '' || t === 'none' || t === 'clear' || t === 'no date') return null;
+  if (CLEARS.has(t)) return null;
   return readDate(t, today, weekStart)?.date;
 }
+
+/** [CMD-21] A date with the time of day typed with it (`HH:MM`), or none (ADR 200 decision 9). */
+export interface TypedDate {
+  date: string;
+  time: string | null;
+}
+
+/**
+ * [CMD-21] What a built-in date's picker reads: the date, with the time typed beside it (`fri 5pm`, `17:00`; a time alone is
+ * today's); null to clear, undefined if not a date. A time needs am/pm or a colon (`at 4` is no date, Q-H).
+ */
+export function parseDateTimeInput(text: string, today: string, weekStart: number): TypedDate | null | undefined {
+  const t = text.trim().toLowerCase();
+  if (CLEARS.has(t)) return null;
+  const r = readDate(t, today, weekStart);
+  if (!r || (r.time !== null && !r.timeWritten)) return undefined;
+  return { date: r.date, time: r.time };
+}
+
+const CLEARS = new Set(['', 'none', 'clear', 'no date']);
 
 /**
  * [CMD-39] A date phrase with no time in it, or undefined: "tomorrow" is a date, "tomorrow 5pm"
@@ -23,12 +43,19 @@ export function parseDateInput(text: string, today: string, weekStart: number): 
  */
 export function parseDatePhrase(text: string, today: string, weekStart: number): string | undefined {
   const r = readDate(text.trim().toLowerCase(), today, weekStart);
-  return r && !r.time ? r.date : undefined;
+  return r && r.time === null ? r.date : undefined;
 }
 
-function readDate(t: string, today: string, weekStart: number): { date: string; time: boolean } | undefined {
+/** A date as read; `time` its time of day when one was read, `timeWritten` whether it was written with am/pm or a colon. */
+interface ReadDate {
+  date: string;
+  time: string | null;
+  timeWritten: boolean;
+}
+
+function readDate(t: string, today: string, weekStart: number): ReadDate | undefined {
   if (t === '') return undefined;
-  if (isIsoDate(t as unknown)) return { date: t, time: false }; // as unknown: so a failed check doesn't narrow `t` to never
+  if (isIsoDate(t as unknown)) return { date: t, time: null, timeWritten: false }; // as unknown: so a failed check doesn't narrow `t` to never
   const [y, m, d] = today.split('-').map(Number) as [number, number, number];
   // [CMD-21] chrono reads "day after tomorrow" as just "tomorrow" unless it starts with "the".
   const input = t.replace(/^day (after tomorrow|before yesterday)\b/, 'the day $1');
@@ -39,8 +66,23 @@ function readDate(t: string, today: string, weekStart: number): { date: string; 
   // [CMD-21] All or nothing: every word chrono didn't read must be a filler word.
   const rest = `${input.slice(0, r.index)} ${input.slice(r.index + r.text.length)}`;
   if (rest.split(/[\s,.]+/).some((w) => w && !FILLER.has(w))) return undefined;
-  return { date: weekDate(r.text, today, weekStart) ?? iso(r.start.date()), time: r.start.isCertain('hour') };
+  return { date: weekDate(r.text, today, weekStart) ?? dayOf(r, today), ...timeOf(r) };
 }
+
+type Parsed = ReturnType<typeof casual.parse>[number];
+
+/** [CMD-21] The date read; a time read alone (`9am`) is today's, where chrono would take the next 9 am. */
+const dayOf = (r: Parsed, today: string): string => (DAY_PARTS.some((p) => r.start.isCertain(p)) ? iso(r.start.date()) : today);
+const DAY_PARTS = ['day', 'weekday', 'month', 'year'] as const;
+
+/** [CMD-21] The time of day read, from chrono's parsed hour and minute, never its local `Date` (ADR 200 decision 9). */
+function timeOf(r: Parsed): Pick<ReadDate, 'time' | 'timeWritten'> {
+  if (!r.start.isCertain('hour')) return { time: null, timeWritten: false };
+  const time = `${pad(r.start.get('hour') ?? 0)}:${pad(r.start.get('minute') ?? 0)}`;
+  return { time, timeWritten: TIME_WRITTEN.test(r.text) };
+}
+/** [CMD-21] Q-H: a time is written with am/pm or a colon (`5pm`, `5:30 pm`, `17:00`), never a bare hour (`at 4`). */
+const TIME_WRITTEN = /\d(:\d{2}|\s*[ap]\.?m\b)/;
 
 /** [CMD-21] "next week" and "last week" (a time may follow) start on the week start, as the filter's `next_week` does (ADR 072). */
 function weekDate(read: string, today: string, weekStart: number): string | undefined {

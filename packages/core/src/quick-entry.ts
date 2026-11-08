@@ -37,6 +37,10 @@ export interface QuickValues {
   do_date?: string;
   due_date?: string;
   deadline?: string;
+  /** [DATA-45] Each date's time of day (`HH:MM`), only with its date. */
+  do_time?: string;
+  due_time?: string;
+  deadline_time?: string;
   tags: string[];
   inbox?: boolean;
   someday?: boolean;

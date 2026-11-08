@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { screenTitle } from './support/landmarks';
 import { pickerOpen } from './support/entry';
-import { syncedChange } from './support/device';
+import { storedTask, syncedChange } from './support/device';
 import { mod } from './support/keys';
 import { activeTitle, row, taskPane } from './support/rows';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
@@ -54,6 +54,20 @@ test.describe('date picker calendar', () => {
     await expect(row(page, title)).toBeVisible();
     await page.keyboard.press('Space'); // the detail pane shows the new date
     await expect(taskPane(page)).toContainText('Wed 11 Nov');
+  });
+
+  test('[CMD-21] a time typed with the date is kept: the choice shows it, and the task holds it', async ({ keyboardOnly: page }) => {
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(() => activeTitle(page)).toMatch(/^[^…]+$/);
+    const title = String(await activeTitle(page));
+    await page.keyboard.press('Shift+D');
+    await pickerOpen(page, 'Due date');
+    await page.keyboard.type('fri 5pm'); // fixture date Sun 27 Sep 2026
+    await expect(page.getByRole('option', { name: /^Fri 2 Oct 17:00/ })).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect.poll(async () => (await storedTask(page, title))?.times.due).toBe('17:00');
+    expect((await storedTask(page, title))?.due).toBe('2026-10-02');
   });
 
   test('[UI-47] the calendar starts on the current date, and clicking a day picks it', async ({ app: page }) => {

@@ -1,7 +1,7 @@
 // [UI-44] [UI-70] A task's own values: what it holds itself, not what it inherits (ADR 075, move 2).
 // The one reader of tasks_v's own-value and source columns outside core's projection and decoding.
 import {
-  DATE_FIELDS, FLAG_FIELDS, fromColumn, INHERITABLE_FIELDS, isDateField, isFlagField, ownColumn, parentColumn, parentFromColumn, type FlagField,
+  DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, fromColumn, INHERITABLE_FIELDS, isDateField, isFlagField, ownColumn, parentColumn, parentFromColumn, type FlagField,
   type DateField, type InheritableField, type TaskRow,
 } from '@cinnabar/filter';
 import { sameJson } from './json';
@@ -22,6 +22,8 @@ export function ownValues(task: TaskRow & { tags?: readonly string[] }, schema: 
   for (const f of DATE_FIELDS) {
     const d = task[ownColumn(f)];
     if (typeof d === 'string' && d) own[f] = d;
+    const time = task[ownColumn(DATE_GROUPS[f].time)]; // [DATA-45] tasks_v reads it only with its date
+    if (typeof time === 'string') own[DATE_GROUPS[f].time] = time;
   }
   for (const f of FLAG_FIELDS) {
     const v = task[ownColumn(f)];
