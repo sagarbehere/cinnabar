@@ -206,7 +206,7 @@ The backlog was read first. B-120, B-122 and B-123 are not reported again.
     - or drop the export's indentation (`null, 2`), which [EXP-01] doesn't ask for. That cuts the file and the stringify. It is the owner's call, since the file's look changes: Q2 below.
   - Recurrence's columns (unit 7) will add more.
 - **Guard:** the sweep itself. It already times this step unexcused on both arrangements.
-- **Status:** done: measured idle (the phone arrangement alone, 2026-11-08): Export's longest main-thread task 187 ms of 200; the file now written on one line, as the owner agreed (Q2), [EXP-01]
+- **Status:** done in part, the rest B-124: the file is written on one line, as the owner agreed (Q2, [EXP-01]): a third smaller, its text made in 11 ms rather than 14 at 10,000 tasks in Node. But that isn't most of Export's main-thread task: the phone arrangement measured it at 187 ms before and 233 ms after, under a busy Mac (load 5–8), so the long task is mostly other work, to be profiled on an idle machine (B-124)
 
 ## Open questions for the owner
 
