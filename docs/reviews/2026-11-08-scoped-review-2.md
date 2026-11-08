@@ -60,7 +60,7 @@ The backlog was read first. Nothing below is in it.
   - two tasks, one due Friday and one with no date;
   - the time-only pick sets Friday 17:00 and today 17:00.
   - The `DateArgs` union is the type half of the guard.
-- **Status:** open
+- **Status:** fixed in 7a67507 (the picker sends a time alone; [CMD-21] says what [DATA-47] says).
 
 #### R-383 The Trash's "Today 14:05" and the sync status's "09:14" show times of day outside the new time format; [UI-98] says one formatter of core shows every time, and the CHANGELOG says times of day show in it
 - **Severity:** debt (priorities 1 and 5). The range built the setting and its one formatter but left two time displays beside it. With *12-hour* chosen, these two still show 24-hour.
@@ -81,7 +81,7 @@ The backlog was read first. Nothing below is in it.
 - **Guard:**
   - A signature (or `no-restricted-imports` in `packages/ui` and `apps/*`) refusing `localTimeOfDay` outside core's display function. `localTimeOfDay`'s `HH:MM` is the stored form, never text to show.
   - A unit test of both formatters in 12-hour.
-- **Status:** open
+- **Status:** deferred to unit 2d, before unit 2 deploys (B-125).
 
 #### R-384 "midnight" typed alone reads as today 00:00, the start of today and already past, where chrono reads the coming midnight; which day midnight is on is neither specified nor tested; and `dayOf` is a third function of that name
 - **Severity:** minor (priority 5).
@@ -98,7 +98,7 @@ The backlog was read first. Nothing below is in it.
   - Until it is answered, consider leaving `midnight` out of `TIME_WRITTEN`, so it reads as no date rather than a wrong one.
   - Rename `dates.ts`'s helper (for example `readDay`).
 - **Guard:** `dates.test.ts` rows for "midnight" and "fri midnight", with the day decided.
-- **Status:** open
+- **Status:** fixed in 7a67507 (D106: "midnight" isn't a written time; `dayOf` in dates.ts is local to it).
 
 #### R-385 "Is a time field" and "the fields a task edit may name" are still written out by hand in several places, after 6028533's sweep of that very class (`isPatchField` naming `do_time` alone)
 - **Severity:** minor (priorities 1 and 4).
@@ -120,4 +120,4 @@ The backlog was read first. Nothing below is in it.
   - Core has one list of a task edit's fields, `CHECKED_TASK_FIELDS`, perhaps renamed `TASK_EDIT_FIELDS`. `NEW_TASK_FIELDS`, `UPDATE_FIELDS` and `isPatchField` derive from it (`isPatchField` = in it and not `status`).
   - `TIME_FIELD` goes in favour of `DATE_GROUPS[f].time`.
 - **Guard:** extend the `builtin-field-list` signature to catch `TIME_FIELDS as readonly string[]).includes` and a `=== 'title' || … === 'notes'` field list outside the catalogue, so the next copy fails the check.
-- **Status:** open
+- **Status:** fixed in eb3cb6d (`isTimeField`, `CHECKED_TASK_FIELDS`).
