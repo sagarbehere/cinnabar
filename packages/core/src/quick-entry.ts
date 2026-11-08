@@ -2,7 +2,7 @@
 // task's title. Pure: text in, title + fields + spans out. One parser for every device.
 import { DATE_GROUPS, isDateField, findOption, isFlagField, normalizeTag, parseYesNo, QUICK_FIELDS, tagProblem, type QuickBuiltin } from '@cinnabar/filter';
 import { TIME_FIELDS, type TimeField } from './date-group';
-import { parseDatePhrase, parseDateTimePhrase, type TypedDate } from './dates';
+import { isWrittenTime, parseDatePhrase, parseDateTimePhrase, type TypedDate } from './dates';
 import { compareOrder } from './ordering';
 import type { PropertyDef } from './query';
 import type { NewTask } from './tasks';
@@ -90,15 +90,14 @@ function tokenize(text: string): Token[] {
   const re = /"[^"]*"|\S+/g;
   for (let m = re.exec(text); m; m = re.exec(text)) {
     const raw = m[0];
-    const trimmed = raw.startsWith('"') ? raw : raw.replace(/[.,]+$/, '');
+    // R-389: an "a.m." or "p.m." keeps its own dots (dictation writes them); any other word drops a trailing full stop or comma
+    const trimmed = raw.startsWith('"') ? raw : /[ap]\.m\.,*$/i.test(raw) ? raw.replace(/,+$/, '') : raw.replace(/[.,]+$/, '');
     out.push({ start: m.index, end: m.index + raw.length, word: trimmed.toLowerCase(), wordEnd: m.index + (trimmed || raw).length });
   }
   return out;
 }
 
 
-const TIME = /^(\d{1,2}(:\d{2})?(am|pm|a\.m\.|p\.m\.)|\d{1,2}:\d{2}|noon)$/; // [CMD-21] not "midnight" (D106)
-const MERIDIEM = /^(am|pm|a\.m\.|p\.m\.)$/;
 const MAX_DATE_WORDS = 6;
 /** The most words a duration takes (`1 hour 30 minutes`). */
 const DURATION_WORDS = 4;
@@ -285,21 +284,20 @@ function pieceEndingAt(s: Scan, marked: readonly Piece[], at: { stop: number; da
   return best;
 }
 
-/** [CMD-38] Tokens [i, stop) that are a time ("5pm", "5 pm", "at 9:30"): i, or undefined. */
+/** [CMD-38] Tokens [i, stop) that are a written time ("5pm", "5 pm", "at 9:30"), as `dates.ts` reads one (R-389): i, or undefined. */
 function timeBefore(s: Scan, marked: readonly Piece[], stop: number): number | undefined {
-  let i = stop - 1;
-  const last = s.tokens[i]?.word;
-  if (last === undefined) return undefined;
-  if (MERIDIEM.test(last) && /^\d{1,2}(:\d{2})?$/.test(s.tokens[i - 1]?.word ?? '')) i--;
-  else if (!TIME.test(last)) return undefined;
+  const written = (i: number) => i >= 0 && isWrittenTime(words(s, i, stop), s.ctx.today, s.ctx.weekStart);
+  let i = written(stop - 1) ? stop - 1 : written(stop - 2) ? stop - 2 : undefined; // "5pm"; "5 pm"
+  if (i === undefined) return undefined;
   if (s.tokens[i - 1]?.word === 'at') i--;
   return plain(s, marked, i, stop) ? i : undefined;
 }
 
-/** [CMD-38] A date ending where a time ending at `stop` starts: the time stays in the title. */
+/** [CMD-38] A date property's value ending where a time ending at `stop` starts: the time stays in the title (a built-in date takes it). */
 function dateBeforeTime(s: Scan, marked: readonly Piece[], stop: number): Piece | undefined {
   const time = timeBefore(s, marked, stop);
-  return time === undefined ? undefined : pieceEndingAt(s, marked, { stop: time, datesOnly: true });
+  const p = time === undefined ? undefined : pieceEndingAt(s, marked, { stop: time, datesOnly: true });
+  return p && !isDateField(p.field) ? p : undefined; // R-389: a built-in date followed by what it can't take stops the reading
 }
 
 /** [CMD-40] Whether a piece counts: a list field always; a single-valued one only the first time, from the right. */

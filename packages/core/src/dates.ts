@@ -39,6 +39,15 @@ export function parseDateTimeInput(text: string, today: string, weekStart: numbe
 const CLEARS = new Set(['', 'none', 'clear', 'no date']);
 
 /**
+ * [CMD-21] [CMD-38] R-389: whether text is a time alone, written as the picker's line reads one (am/pm, with or without
+ * dots, a colon, noon; never a bare hour or "midnight"). Quick entry asks this, so the two readers can't disagree.
+ */
+export function isWrittenTime(text: string, today: string, weekStart: number): boolean {
+  const typed = parseDateTimeInput(text, today, weekStart);
+  return !!typed && !typed.dated && typed.time !== null;
+}
+
+/**
  * [CMD-57] What the date picker's time box reads: a time alone as the line reads one ([CMD-21]), or a bare hour (`9` → 09:00,
  * which the line refuses, Q-H); null when it is empty; undefined when it isn't a time (a day named in it is the line's).
  */

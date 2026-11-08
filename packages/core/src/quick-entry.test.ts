@@ -111,6 +111,14 @@ describe('quick entry: words at the end', () => {
     // A new task gets each time with its date.
     expect(quickTaskFields(parse('Call mum due fri 5 pm').values)).toMatchObject({ due_date: '2026-10-02', due_time: '17:00' });
   });
+  it('[CMD-38] [CMD-21] R-389: quick entry reads a time as the picker’s line does, each written form; a built-in date followed by a time that can’t be stops the reading', () => {
+    // the forms dates.test.ts reads as a time alone, after a date
+    for (const [typed, time] of [['5pm', '17:00'], ['5 pm', '17:00'], ['5 p.m.', '17:00'], ['5a.m.', '05:00'], ['9:30', '09:30'], ['5:30 pm', '17:30'], ['noon', '12:00']] as const) {
+      expect(parse(`Call fri ${typed}`), typed).toMatchObject({ title: 'Call', values: { do_date: '2026-10-02', do_time: time } });
+    }
+    for (const no of ['25:00', '13pm', 'at 4', 'midnight']) expect(parse(`Call fri ${no}`), no).toMatchObject({ title: `Call fri ${no}`, values: { tags: [], props: {} } });
+    expect(parse('Dictated: call the bank fri 5 p.m.')).toMatchObject({ title: 'Dictated: call the bank', values: { do_date: '2026-10-02', do_time: '17:00' } });
+  });
 });
 
 describe('quick entry: values', () => {
