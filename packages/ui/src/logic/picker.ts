@@ -89,12 +89,19 @@ export function withTimeBox(pick: PickValue, edit: TimeBoxEdit): PickValue {
   return { ...pick, time: edit.time };
 }
 
+/** [CMD-57] A date picked waits while the time box doesn't read, so what was typed there isn't dropped unsaid (a pick with its own time, or a clear, doesn't). */
+export const waitsForBox = (pick: PickValue, edit: TimeBoxEdit): boolean => pick.kind === 'date' && pick.time === undefined && !edit.reads;
+
 /**
- * [CMD-57] Enter in the time box, or *No time* (an edit of `time: null`): the date typed in the line with the box's time, or
- * the time alone (each task keeps its date, [DATA-47]); null when there is nothing to send (the box doesn't read, or nothing changed).
+ * [CMD-57] Enter in the time box, or *No time* (an edit of `time: null`), on what the line typed (its top pick, or none): a date
+ * or a time alone with the box's time when it changed, else the line's own; a clear as typed; with nothing typed, the time alone
+ * (each task keeps its date, [DATA-47]). Null when there is nothing to send (the box doesn't read, or nothing typed or changed).
  */
-export function timeBoxPick(typed: { date: string } | null, edit: TimeBoxEdit): PickValue | null {
+export function timeBoxPick(line: PickValue | null, edit: TimeBoxEdit): PickValue | null {
   if (!edit.reads) return null;
-  if (typed) return { kind: 'date', date: typed.date, ...(edit.time === undefined ? {} : { time: edit.time }) };
-  return edit.time === undefined ? null : { kind: 'time', time: edit.time };
+  const time = edit.time;
+  if (line?.kind === 'clear') return line;
+  if (line?.kind === 'date') return time === undefined ? line : { kind: 'date', date: line.date, time };
+  if (line?.kind === 'time') return time === undefined ? line : { kind: 'time', time };
+  return time === undefined ? null : { kind: 'time', time };
 }

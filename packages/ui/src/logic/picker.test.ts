@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { itemKey, pickerGroups, pickerList, timeBoxPick, withTimeBox, type PickerItem } from './picker';
+import { itemKey, pickerGroups, pickerList, timeBoxPick, waitsForBox, withTimeBox, type PickerItem } from './picker';
 
 const items: PickerItem<string>[] = [
   { pick: 'a', label: 'Anytime', group: 'Views' },
@@ -56,12 +56,26 @@ describe('the date picker’s time box (ADR 200 decision 10)', () => {
     expect(withTimeBox({ ...fri, time: '17:00' }, { reads: true, time: '09:00' })).toEqual({ ...fri, time: '17:00' }); // `fri 5pm` keeps its own
     expect(withTimeBox({ kind: 'clear' }, { reads: true, time: '09:00' })).toEqual({ kind: 'clear' });
   });
-  it('[CMD-57] Enter in the box: the date typed in the line with the box’s time, else the time alone; nothing when unchanged or not a time', () => {
-    expect(timeBoxPick({ date: '2026-10-02' }, { reads: true, time: '09:00' })).toEqual({ ...fri, time: '09:00' });
-    expect(timeBoxPick({ date: '2026-10-02' }, { reads: true })).toEqual(fri);
+  it('[CMD-57] Enter in the box takes what the line typed, with the box’s time when it changed; nothing typed, the time alone (review F1 of 96571b5)', () => {
+    const fri5 = { ...fri, time: '17:00' };
+    expect(timeBoxPick(fri, { reads: true, time: '09:00' })).toEqual({ ...fri, time: '09:00' });
+    expect(timeBoxPick(fri, { reads: true })).toEqual(fri);
+    expect(timeBoxPick(fri5, { reads: true })).toEqual(fri5); // `fri 5pm` in the line, the box untouched: 17:00 kept
+    expect(timeBoxPick(fri5, { reads: true, time: '09:00' })).toEqual({ ...fri, time: '09:00' }); // the box changed: Enter there sets its time
+    expect(timeBoxPick(fri5, { reads: true, time: null })).toEqual({ ...fri, time: null }); // No time
+    expect(timeBoxPick({ kind: 'time', time: '17:00' }, { reads: true })).toEqual({ kind: 'time', time: '17:00' }); // `5pm` in the line
+    expect(timeBoxPick({ kind: 'time', time: '17:00' }, { reads: true, time: '09:00' })).toEqual({ kind: 'time', time: '09:00' });
+    expect(timeBoxPick({ kind: 'clear' }, { reads: true, time: '09:00' })).toEqual({ kind: 'clear' }); // `clear` typed: cleared, the group with it
     expect(timeBoxPick(null, { reads: true, time: '09:00' })).toEqual({ kind: 'time', time: '09:00' });
     expect(timeBoxPick(null, { reads: true, time: null })).toEqual({ kind: 'time', time: null }); // No time
     expect(timeBoxPick(null, { reads: true })).toBeNull();
-    expect(timeBoxPick({ date: '2026-10-02' }, { reads: false })).toBeNull();
+    expect(timeBoxPick(fri, { reads: false })).toBeNull();
+  });
+  it('[CMD-57] a date pick waits while the box isn’t a time; one with its own time, a time alone or a clear doesn’t (review F2 of 96571b5)', () => {
+    expect(waitsForBox(fri, { reads: false })).toBe(true);
+    expect(waitsForBox(fri, { reads: true })).toBe(false);
+    expect(waitsForBox({ ...fri, time: '17:00' }, { reads: false })).toBe(false);
+    expect(waitsForBox({ kind: 'time', time: '17:00' }, { reads: false })).toBe(false);
+    expect(waitsForBox({ kind: 'clear' }, { reads: false })).toBe(false);
   });
 });

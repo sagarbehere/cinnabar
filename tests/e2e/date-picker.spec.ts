@@ -70,18 +70,29 @@ test.describe('date picker calendar', () => {
     expect((await storedTask(page, title))?.due).toBe('2026-10-02');
   });
 
-  test('[CMD-57] [UI-47] the time box by keyboard: a bare hour with the typed date, the time shown when it opens again, a pick held while it isn’t a time, and No time', async ({ keyboardOnly: page }) => {
+  test('[CMD-57] [UI-47] the time box by keyboard: the line’s date and time, a bare hour alone, the time shown when it opens again, a pick held while it isn’t a time, and No time', async ({ keyboardOnly: page }) => {
     await page.keyboard.press('ArrowDown');
     await expect.poll(() => activeTitle(page)).toMatch(/^[^…]+$/);
     const title = String(await activeTitle(page));
     const box = page.getByRole('dialog').getByRole('textbox', { name: 'Time' });
     await page.keyboard.press('Shift+D');
     await pickerOpen(page, 'Due date');
-    await page.keyboard.type('fri'); // fixture date Sun 27 Sep 2026
+    await page.keyboard.type('fri 5pm'); // fixture date Sun 27 Sep 2026
     await page.keyboard.press('Tab'); // the calendar
     await page.keyboard.press('Tab'); // the time box
     await expect(box).toBeFocused();
-    await page.keyboard.type('9');
+    await page.keyboard.press('Enter'); // the box untouched: the line's date and time (review F1 of 96571b5)
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect.poll(async () => (await storedTask(page, title))?.times.due).toBe('17:00');
+    expect((await storedTask(page, title))?.due).toBe('2026-10-02');
+
+    await page.keyboard.press('Shift+D');
+    await pickerOpen(page, 'Due date');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(box).toHaveValue('17:00');
+    await page.keyboard.press(`${mod}+a`);
+    await page.keyboard.type('9'); // a bare hour, nothing in the line: the time alone, the date kept
     await page.keyboard.press('Enter');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect.poll(async () => (await storedTask(page, title))?.times.due).toBe('09:00');

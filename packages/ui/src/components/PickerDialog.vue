@@ -3,7 +3,7 @@
 // tag, move and property pickers and the command palette use it.
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { TIME_BOX_PROBLEM, timeBoxEdit, type TimeBoxEdit } from '@cinnabar/core';
-import { timeBoxPick, withTimeBox, type PickerItem, type PickValue } from '../logic/picker';
+import { pickerList, timeBoxPick, waitsForBox, withTimeBox, type PickerItem, type PickValue } from '../logic/picker';
 import { useToastHost } from '../logic/toast-host';
 import { computed, ref, watch } from 'vue';
 import Combobox from './Combobox.vue';
@@ -49,7 +49,7 @@ const suggested = computed(() => (query.value.trim() ? (props.extra(query.value)
 
 function onPick(value: PickValue) {
   // [CMD-57] A date picked while the time box doesn't read waits, so what was typed there isn't dropped unsaid.
-  if (props.timeBox && value.kind === 'date' && value.time === undefined && !boxEdit.value.reads) return holdForBox();
+  if (props.timeBox && waitsForBox(value, boxEdit.value)) return holdForBox();
   emit('pick', withTimeBox(value, boxEdit.value));
   if (!props.multi) open.value = false;
 }
@@ -68,7 +68,9 @@ function holdForBox() {
 /** Enter in the box, or *No time*: the date typed in the line with the box's time, or the time alone; nothing changed, it closes. */
 function setFromBox(edit: TimeBoxEdit) {
   if (!edit.reads) return holdForBox();
-  const pick = timeBoxPick(suggested.value === null ? null : { date: suggested.value }, edit);
+  // What Enter in the line would pick, once something is typed there (never the list's Today, which tops an empty line).
+  const top = query.value.trim() ? pickerList(props.items, query.value, { extra: props.extra, search: props.search, limit: props.limit })[0] : undefined;
+  const pick = timeBoxPick(top && 'pick' in top ? top.pick : null, edit);
   if (pick) emit('pick', pick);
   open.value = false;
 }
