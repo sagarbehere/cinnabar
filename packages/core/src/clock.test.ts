@@ -1,6 +1,6 @@
 import fc from 'fast-check';
-import { describe, expect, expectTypeOf, it } from 'vitest';
-import { oncePerTask, clockOnDay, dayOf, dayStartIn, deviceClock, formatTime, instantFits, isInstant, isKnownZone, localIsoDate, localTimeOfDay, viewedDay, zonedClock, zonedInstant, type Clock } from './clock';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { oncePerRun, clockOnDay, dayOf, dayStartIn, deviceClock, formatTime, instantFits, isInstant, isKnownZone, localIsoDate, localTimeOfDay, viewedDay, zonedClock, zonedInstant, type Clock } from './clock';
 import type { CoreOptions } from './context';
 
 describe('the clock (ADR 073)', () => {
@@ -194,16 +194,31 @@ describe('a day’s start, by the one rule of a time in a zone (R-373)', () => {
 });
 
 
-describe('a costly reading, once per task', () => {
+describe('a costly reading, once per run of code', () => {
   it('[DATA-03] the sweep of 7114143: read once in a run of synchronous code, then afresh after it, so a zone change is still followed (ADR 073)', async () => {
     let zone = 'Europe/Stockholm';
     let reads = 0;
-    const read = oncePerTask(() => { reads++; return zone; });
+    const read = oncePerRun(() => { reads++; return zone; });
     for (let i = 0; i < 1000; i++) expect(read()).toBe('Europe/Stockholm');
     expect(reads).toBe(1);
     zone = 'Asia/Kolkata';
     await Promise.resolve();
     expect(read()).toBe('Asia/Kolkata');
     expect(reads).toBe(2);
+  });
+  it('[DATA-03] review F1 of a4cabf9: the device’s clock builds one Intl.DateTimeFormat for its zone in a run, however often it is read', async () => {
+    const clock = deviceClock();
+    void clock.timeZone; // the zone held, if a read earlier in this run hasn't already
+    await Promise.resolve(); // a new run: the next read reads the host's zone afresh
+    const built = vi.spyOn(Intl, 'DateTimeFormat');
+    try {
+      for (let i = 0; i < 1000; i++) void clock.timeZone;
+      expect(built).toHaveBeenCalledTimes(1);
+      await Promise.resolve();
+      void clock.timeZone;
+      expect(built).toHaveBeenCalledTimes(2);
+    } finally {
+      built.mockRestore();
+    }
   });
 });
