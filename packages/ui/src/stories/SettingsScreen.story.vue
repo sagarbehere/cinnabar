@@ -48,12 +48,12 @@ const tags: SettingsTag[] = [
 <template>
   <Story title="SettingsScreen" group="settings">
     <Variant title="general">
-      <ThemePair width="900px" height="500px">
+      <ThemePair width="900px" height="560px">
         <SettingsScreen section="general" :week-start="1" time-format="24h" theme="system" :text-size="17" device-name="Mac" version="2026-10-19 · 4a56da2" />
       </ThemePair>
     </Variant>
     <Variant title="general, a name refused">
-      <ThemePair width="900px" height="530px">
+      <ThemePair width="900px" height="620px">
         <SettingsScreen section="general" :week-start="1" time-format="24h" theme="system" :text-size="17" device-name="Mac" device-error="“repair” is kept for the app’s own changes." />
       </ThemePair>
     </Variant>
