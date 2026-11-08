@@ -136,8 +136,26 @@ export function zonedClock(timeZone: string, now: () => string = () => new Date(
   return { now, timeZone, today: () => localIsoDate(now(), timeZone), dayStart: (d) => dayStartIn(d, timeZone) };
 }
 
-/** The host's time zone as it is now: a device that travels changes it while the app runs (Q90). */
-const hostZone = () => new Intl.DateTimeFormat().resolvedOptions().timeZone;
+/**
+ * A value read at most once per run of synchronous code, then again after it (a microtask clears it): for what is costly to
+ * read but may change between runs, such as the device's zone, which a per-row loop asks for every row.
+ */
+export function oncePerTask<T>(read: () => T): () => T {
+  let held: { value: T } | undefined;
+  return () => {
+    if (!held) {
+      held = { value: read() };
+      queueMicrotask(() => (held = undefined));
+    }
+    return held.value;
+  };
+}
+
+/**
+ * The host's time zone as it is now: a device that travels changes it while the app runs (Q90). Read once per run of code:
+ * each read builds an `Intl.DateTimeFormat` (the sweep of 7114143: Select all at 10,000 tasks read it 30,000 times).
+ */
+const hostZone = oncePerTask(() => new Intl.DateTimeFormat().resolvedOptions().timeZone);
 
 /**
  * [DATA-03] ADR 073 decision 10: a clock in the device's zone, read each time it is asked, so today, the day start

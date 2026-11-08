@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { clockOnDay, dayOf, dayStartIn, deviceClock, formatTime, instantFits, isInstant, isKnownZone, localIsoDate, localTimeOfDay, viewedDay, zonedClock, zonedInstant, type Clock } from './clock';
+import { oncePerTask, clockOnDay, dayOf, dayStartIn, deviceClock, formatTime, instantFits, isInstant, isKnownZone, localIsoDate, localTimeOfDay, viewedDay, zonedClock, zonedInstant, type Clock } from './clock';
 import type { CoreOptions } from './context';
 
 describe('the clock (ADR 073)', () => {
@@ -193,3 +193,17 @@ describe('a day’s start, by the one rule of a time in a zone (R-373)', () => {
   });
 });
 
+
+describe('a costly reading, once per task', () => {
+  it('[DATA-03] the sweep of 7114143: read once in a run of synchronous code, then afresh after it, so a zone change is still followed (ADR 073)', async () => {
+    let zone = 'Europe/Stockholm';
+    let reads = 0;
+    const read = oncePerTask(() => { reads++; return zone; });
+    for (let i = 0; i < 1000; i++) expect(read()).toBe('Europe/Stockholm');
+    expect(reads).toBe(1);
+    zone = 'Asia/Kolkata';
+    await Promise.resolve();
+    expect(read()).toBe('Asia/Kolkata');
+    expect(reads).toBe(2);
+  });
+});
