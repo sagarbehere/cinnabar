@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-08, the eighty-sixth session._
+_Last updated: 2026-11-08, the eighty-seventh session._
 
 ## Where we are
 
@@ -16,11 +16,11 @@ _Last updated: 2026-11-08, the eighty-sixth session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D112); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the eighty-sixth session** (`git log` 41bc210..HEAD): unit 0, the notification spike (decision 49: OS-scheduled, no menu bar); unit 2a ([DATA-48]), 2b (the time format, [UI-98]), 2c-1 (typed times in the picker), 2c-2 (times in quick entry and the row editor); the second scoped review of 2026-11-08 (R-382, R-384, R-385 fixed; R-383 is B-125, with 2d); D106. Last full run: c1962e1, passed. `perf:sweep` passed at 694cb08. The scoped review's count restarts at 694cb08.
+**Done in the eighty-seventh session** (`git log` 16663a1..HEAD): unit 2c-3, the picker's time box ([CMD-57], D107); the third scoped review of 2026-11-08 (R-386–R-390, all fixed; D109, D111), `perf:sweep` passed at 0316a50; unit 2d-1, a date's time shown on chips, panes and a task's own fields, through core's `shownDate` ([UI-98], [UI-11], [UI-12]; D108's zone line; D110: editors show the stored time with its zone named), B-125 (R-383) fixed; seven review passes, every finding fixed. Last full run: 1c6bfa6, passed. The scoped review's count restarts at 0316a50: 8 product commits since, so the next one is due now (most are fixes of the third).
 
 ## Next
 
-1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Unit 1 (times' foundation) built 2026-11-08 and deployed. Unit 0's spike done (decision 49: OS-scheduled). **Now: unit 2**, in parts deployed together (not deployed yet): 2a, 2b, 2c-1, 2c-2 built and pushed; **next 2c-3**, the picker's time box ([CMD-57]: typed, *No time* clears, a bare hour reads there, `9` → 09:00; the same on the phone's sheet; sends a time only when changed); then **2d**, display through `viewedDay` and `formatTime` (every date reader the 2a commit's sweep names; B-125), the pane's zone line, timed first, red from the minute, the reactive minute (measured); then **2e**, ADR 201's chips and the once-only rewrite. Then a full run and the deploy (`docs/runbooks.md`). Spec IDs move into `docs/spec/*` with the unit that builds them. Each unit deploys when reviewed and a full run passed (ADR 202).
+1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Unit 1 (times' foundation) built 2026-11-08 and deployed. Unit 0's spike done (decision 49: OS-scheduled). **Now: unit 2**, in parts deployed together (not deployed yet): 2a, 2b, 2c-1, 2c-2, 2c-3, 2d-1 built and pushed; **first the scoped review now due** (0316a50..HEAD, with `perf:sweep`); **then 2d-2**, timed first ([UI-101]: on the same day, timed before untimed, by time, in core's sort over `shownDate`'s day and time); **2d-3**, red from the minute after ([UI-99]) and the chips' reactive minute ([UI-100], measured at 10,000 tasks in the built app); then **2e**, ADR 201's chips and the once-only rewrite. Then a full run and the deploy (`docs/runbooks.md`). Spec IDs move into `docs/spec/*` with the unit that builds them. Each unit deploys when reviewed and a full run passed (ADR 202).
    Also: the deploy rule names property times with unit 4; import's recurrence checks with unit 7.
 2. **The next scoped review** after 6 product commits since 694cb08 (`npm run test:report` says when).
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
