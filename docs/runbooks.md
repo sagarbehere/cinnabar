@@ -24,7 +24,7 @@ How the owner's web app is served (ADR 147); the generic how-to is `infra/web/RE
 At the end of each unit, once its reviews are recorded and a full run passed on its last commit (units 6 and 7a also after a day on a throwaway account and the chaos test):
 1. **Export first:** on any device, Settings → Data → *Export*; keep the file.
 2. **The web app:** `npm run deploy:web -- --project cinnabar --relay wss://sync.cinnabar.app` from the Mac (the owner).
-3. **The Mac app:** quit Cinnabar; the session builds `apps/app/src-tauri/target/debug/bundle/macos/Cinnabar.app` at the deployed commit (`docs/progress.md`'s *Resuming* line, signed `Cinnabar Local Signing`); open that build (or copy it over the one in Applications).
+3. **The Mac app:** quit Cinnabar; the session builds Cinnabar.app (in the Tauri build's `target/debug/bundle/macos` folder under `apps/app/src-tauri`, which exists only after a build) at the deployed commit (`docs/progress.md`'s *Resuming* line, signed `Cinnabar Local Signing`); open that build (or copy it over the one in Applications).
 4. **The iPhone and every browser tab:** open Cinnabar; reload when it says a new version is ready (Settings shows the build).
 5. **Then** use what the unit brings. Until every device runs it, an older one completes a recurring task as a plain one and writes dates alone (read as no time; zones at ±10 hours and beyond can't be caught: `infra/web/README.md`).
 6. **The log:** `docs/progress.md`'s deploy log gets the date and commit.
