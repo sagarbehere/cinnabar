@@ -6,14 +6,14 @@ import type { Filter } from './ast';
 import { compileFilter, quoteIdent } from './compile';
 import { DEFAULT_WEEK_START } from './dates';
 import { evaluateFilter, type TaskRow } from './evaluate';
-import { BUILTIN_FIELDS, findField } from './fields';
+import { BUILTIN_FIELDS, findField, instantColumnOf } from './fields';
 import { ctx, PROPERTIES } from './testing';
 import { FIXTURE_TODAY } from './testing';
 
 // A stand-in `tasks_v` table with every column the test context knows about. The real projection
 // lives in packages/storage; the fixture-based compiler check is in tests/integration.
 const COLUMNS = [
-  'id', 'ancestor_ids', ...BUILTIN_FIELDS.map((f) => f.name),
+  'id', 'ancestor_ids', ...BUILTIN_FIELDS.map((f) => f.name), ...BUILTIN_FIELDS.flatMap((f) => instantColumnOf(f.name) ?? []),
   ...PROPERTIES.flatMap((p) => (p.type === 'select' ? [p.key, `${p.key}__rank`] : [p.key])),
 ];
 const JSON_COLUMNS = new Set(['tags', 'ancestor_ids', 'context']);
@@ -39,6 +39,8 @@ const ROWS: TaskRow[] = [
   { id: 't6', title: 'Raw SQL WHERE', status: 'open', ancestor_ids: ['t5', 't1'], parent_id: 't5', tags: ['sync', 'spike'], do_date: '2026-09-28', priority: 'o-p3', priority__rank: 2, estimate: 60, depth: 2 },
   { id: 't7', title: 'Call electrician', status: 'done', ancestor_ids: [], parent_id: null, tags: ['calls'], do_date: null, energy: 'o-high', energy__rank: 0, estimate: 15, depth: 0 },
   { id: 't8', title: 'Straße', status: 'done', ancestor_ids: [], parent_id: null, tags: null, energy: null, due_date: '2026-10-05', depth: 0 },
+  // [DATA-48] Fixed times whose instants fall on the next day in Tokyo, the test context's zone: 08:00 in Los Angeles.
+  { id: 't9', title: 'Timed', status: 'open', ancestor_ids: [], parent_id: null, tags: [], due_date: '2026-09-28', due_at: '2026-09-28T15:00:00.000Z', deadline: FIXTURE_TODAY, deadline_at: '2026-09-27T15:00:00.000Z', depth: 0 },
 ];
 
 beforeAll(() => {
@@ -93,14 +95,22 @@ describe('SQL compilation', () => {
 
   it('[FILT-16] empty values: comparisons never match them, neq/nin/has_none do', () => {
     expect(query({ field: 'energy', op: 'eq', value: 'o-high' })).toEqual(['t7']);
-    expect(query({ field: 'energy', op: 'neq', value: 'o-high' })).toEqual(['t1', 't5', 't6', 't8']);
+    expect(query({ field: 'energy', op: 'neq', value: 'o-high' })).toEqual(['t1', 't5', 't6', 't8', 't9']);
     expect(query({ field: 'priority', op: 'gte', value: 'o-p4' })).toEqual(['t1', 't5', 't6']);
     expect(query({ field: 'estimate', op: 'lt', value: 1000 })).toEqual(['t5', 't6', 't7']);
-    expect(query({ field: 'energy', op: 'nin', value: ['o-high'] })).toEqual(['t1', 't5', 't6', 't8']);
-    expect(query({ field: 'tags', op: 'has_none', value: ['work'] })).toEqual(['t5', 't6', 't7', 't8']);
-    expect(query({ field: 'tags', op: 'is_empty' })).toEqual(['t5', 't8']);
-    expect(query({ not: { field: 'energy', op: 'eq', value: 'o-high' } })).toEqual(['t1', 't5', 't6', 't8']);
-    expect(query({ field: 'deadline', op: 'neq', value: '2026-10-03' })).toEqual(['t1', 't6', 't7', 't8']);
+    expect(query({ field: 'energy', op: 'nin', value: ['o-high'] })).toEqual(['t1', 't5', 't6', 't8', 't9']);
+    expect(query({ field: 'tags', op: 'has_none', value: ['work'] })).toEqual(['t5', 't6', 't7', 't8', 't9']);
+    expect(query({ field: 'tags', op: 'is_empty' })).toEqual(['t5', 't8', 't9']);
+    expect(query({ not: { field: 'energy', op: 'eq', value: 'o-high' } })).toEqual(['t1', 't5', 't6', 't8', 't9']);
+    expect(query({ field: 'deadline', op: 'neq', value: '2026-10-03' })).toEqual(['t1', 't6', 't7', 't8', 't9']);
+  });
+
+  it('[DATA-48] a fixed time is on its instant’s day in the clock’s zone, by SQL and by the evaluator', () => {
+    const on = (field: string, day: string) => ({ field, op: 'eq', value: day }) as const;
+    for (const [filter, ids] of [[on('due_date', '2026-09-29'), ['t9']], [on('due_date', '2026-09-28'), []], [on('deadline', '2026-09-28'), ['t9']]] as const) {
+      expect(query(filter), JSON.stringify(filter)).toEqual(ids);
+      expect(ROWS.filter((r) => evaluateFilter(filter, r, ctx)).map((r) => r.id)).toEqual(ids);
+    }
   });
 
   it('[FILT-09] a timestamp’s day starts in the clock’s zone, never the host’s (ADR 073)', () => {

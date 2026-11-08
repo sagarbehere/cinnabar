@@ -2,9 +2,10 @@
 // just put under it. It is `tasks_v`'s rule worked out in code over rows the schema reads anyway, as
 // `ancestorsOf` works out its ancestors: the nearest own value up a chain that reaches the top level, and
 // nothing in or below a loop or past MAX_DEPTH ([TREE-08]). A test holds the two equal.
-import { isDateField, isFlagField, isIsoDate, type InheritableField, type PropId } from '@cinnabar/filter';
-import type { SqlValue } from '@cinnabar/storage/adapter';
+import { instantColumnOf, isDateField, isFlagField, isIsoDate, type InheritableField, type PropId } from '@cinnabar/filter';
+import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
+import { ownGroupOf } from './date-group';
 import { inheritedFieldNames, inheritedFieldsOf } from './inherited-fields';
 import { storedValues } from './stored-values';
 import { MAX_DEPTH } from './tree';
@@ -32,7 +33,7 @@ export interface InheritedUnder {
  */
 export async function inheritedUnderOf(
   ctx: CoreContext,
-  input: { live: readonly Record<string, unknown>[]; ancestors: ReadonlyMap<string, readonly string[]>; inherited: readonly InheritableField[]; properties: readonly InheritedProperty[] },
+  input: { live: readonly Row[]; ancestors: ReadonlyMap<string, readonly string[]>; inherited: readonly InheritableField[]; properties: readonly InheritedProperty[] },
 ): Promise<InheritedUnder> {
   const { builtin, properties: props } = inheritedFieldsOf(input);
   const own = new Map<string, ReadonlyMap<string, unknown>>(); // field → task → own value
@@ -40,6 +41,13 @@ export async function inheritedUnderOf(
     // R-380: an own value as tasks_v reads it: a date that isn't one ([DATA-43]) is none, so the walk takes the ancestor's.
     const readable = (v: unknown) => v != null && (!isDateField(f) || isIsoDate(v));
     own.set(f, new Map(input.live.flatMap((t) => (!readable(t[f]) ? [] : [[String(t.id), isFlagField(f) ? t[f] === 1 : (t[f] as SqlValue)]]))));
+  }
+  // [DATA-48] Each inherited fixed date's instant, from the task its date comes from: where its group reads ([DATA-50]).
+  const instants = new Map<string, ReadonlyMap<string, string>>(); // the date's field → task → instant
+  for (const f of builtin) {
+    const at = instantColumnOf(f);
+    if (at === undefined || !isDateField(f)) continue;
+    instants.set(f, new Map(input.live.flatMap((t) => (ownGroupOf(f, t).time === null ? [] : [[String(t.id), t[at] as string]]))));
   }
   for (const p of props) own.set(p.key, new Map((await storedValues(ctx, p, { liveTasks: true })).map((v) => [v.task, v.value])));
   const flags = new Set(inheritedFieldNames(input, { flags: true }));
@@ -51,10 +59,13 @@ export async function inheritedUnderOf(
     const above = input.ancestors.get(parentId);
     // The child's chain is the parent's and the parent: none when the parent's is cut off, or one too long.
     const chain = above && above.length < MAX_DEPTH ? [parentId, ...above] : [];
-    const passed = Object.fromEntries(fields.map((f) => {
+    const passed: Record<string, unknown> = {};
+    for (const f of fields) {
       const holder = chain.find((id) => own.get(f)?.has(id));
-      return [f, holder === undefined ? (flags.has(f) ? false : null) : own.get(f)?.get(holder)];
-    }));
+      passed[f] = holder === undefined ? (flags.has(f) ? false : null) : own.get(f)?.get(holder);
+      const at = instantColumnOf(f);
+      if (at !== undefined) passed[at] = holder === undefined ? null : (instants.get(f)?.get(holder) ?? null);
+    }
     memo.set(parentId, passed);
     return passed;
   };

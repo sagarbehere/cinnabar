@@ -36,6 +36,13 @@ const offset = (ms: number, timeZone: string) => wallClock(ms, timeZone) - Math.
 export const localIsoDate = (instant: string, timeZone: string): IsoDate =>
   new Date(wallClock(Date.parse(instant), timeZone)).toISOString().slice(0, 10);
 
+/**
+ * [DATA-48] The day a date is on for a viewer in `timeZone`: a fixed time's, the local day of its instant (`at`, as `tasks_v`
+ * reads it: null when it doesn't read); any other date, the date stored. Sorts, groups and chips ask this one function.
+ */
+export const viewedDay = (date: IsoDate | null, at: string | null, timeZone: string): IsoDate | null =>
+  at === null || date === null ? date : localIsoDate(at, timeZone);
+
 /** The time of day (`HH:MM`) an instant (ISO 8601) shows in a time zone. */
 export const localTimeOfDay = (instant: string, timeZone: string): string =>
   new Date(wallClock(Date.parse(instant), timeZone)).toISOString().slice(11, 16);

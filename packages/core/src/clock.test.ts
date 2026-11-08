@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { clockOnDay, dayOf, dayStartIn, deviceClock, instantFits, isInstant, isKnownZone, localIsoDate, localTimeOfDay, zonedClock, zonedInstant, type Clock } from './clock';
+import { clockOnDay, dayOf, dayStartIn, deviceClock, instantFits, isInstant, isKnownZone, localIsoDate, localTimeOfDay, viewedDay, zonedClock, zonedInstant, type Clock } from './clock';
 import type { CoreOptions } from './context';
 
 describe('the clock (ADR 073)', () => {
@@ -102,6 +102,15 @@ describe('a context’s clock (ADR 128)', () => {
 });
 
 describe('a time of day in a zone (ADR 200)', () => {
+  it('[DATA-48] a fixed time is on its instant’s local day for the viewer; any other date on its stored date', () => {
+    const at = zonedInstant('2026-11-10', '08:00', 'Asia/Kolkata'); // 02:30 UTC on the 10th
+    expect(viewedDay('2026-11-10', at, 'Asia/Kolkata')).toBe('2026-11-10');
+    expect(viewedDay('2026-11-10', at, 'America/Los_Angeles')).toBe('2026-11-09'); // 18:30 on the 9th
+    expect(viewedDay('2026-11-10', at, 'Pacific/Kiritimati')).toBe('2026-11-10');
+    expect(viewedDay('2026-11-10', null, 'America/Los_Angeles')).toBe('2026-11-10');
+    expect(viewedDay(null, null, 'America/Los_Angeles')).toBeNull();
+  });
+
   it('[DATA-49] names the instant of a date and time in the zone, whatever the host’s', () => {
     expect(zonedInstant('2026-11-09', '17:00', 'UTC')).toBe('2026-11-09T17:00:00.000Z');
     expect(zonedInstant('2026-11-09', '09:30', 'Asia/Kolkata')).toBe('2026-11-09T04:00:00.000Z');

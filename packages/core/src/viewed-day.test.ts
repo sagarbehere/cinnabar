@@ -1,0 +1,95 @@
+import { applyChanges, evaluateFilter, invertFilter, parseFilter, type Filter } from '@cinnabar/filter';
+import type { Row } from '@cinnabar/storage';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { zonedInstant } from './clock';
+import { queryOutlineMarked, type Schema } from './query';
+import { BUILTIN_VIEWS } from './views';
+import { fixedClock, liveTasks, testCore, writtenElsewhere, type ElsewhereWrite, type TestCore } from './testing';
+
+// [DATA-48] ADR 200 decision 4: a fixed time is on its instant's local day for the viewer, here in Los Angeles, and the
+// compiled SQL, the reference evaluator, a view's sort and groups, and the planner of drops all agree.
+
+const VIEWER = 'America/Los_Angeles';
+let t: TestCore;
+let schema: Schema;
+beforeEach(async () => {
+  t = await testCore({ clock: fixedClock('2026-11-09', VIEWER) });
+});
+
+const id = (name: string) => t.storage.idFromString(`viewed-day ${name}`);
+const task = (name: string, values: Row = {}): ElsewhereWrite => ({
+  table: 'task', id: id(name), values: { title: name, status: 'open', order_key: name === 'later' ? 'a1' : 'a0', parent_id: null, ...values },
+});
+const KOLKATA = 'Asia/Kolkata';
+const fixed = (date: string, time: string, at = zonedInstant(date, time, KOLKATA)): Row => ({ due_date: date, due_time: time, due_zone: KOLKATA, due_at: at });
+
+/** 08:00 in Kolkata on the 10th is 18:30 on the 9th in Los Angeles; an untimed 9th; a time whose instant doesn't fit (the 10th). */
+async function seed(): Promise<void> {
+  await writtenElsewhere(t, [
+    task('kolkata', fixed('2026-11-10', '08:00')),
+    task('plain', { due_date: '2026-11-09' }),
+    task('unfit', fixed('2026-11-10', '08:00', '2026-11-01T02:30:00.000Z')),
+    task('later', { deadline: '2026-11-10', deadline_time: '20:00', deadline_zone: VIEWER, deadline_at: zonedInstant('2026-11-10', '20:00', VIEWER) }),
+  ]);
+  schema = await t.schema();
+}
+
+const filterOf = (text: string): Filter => {
+  const r = parseFilter(text, schema.filter);
+  if (!r.ok) throw new Error(r.error.message);
+  return r.filter;
+};
+
+/** The titles a filter matches, by the compiled SQL and by the reference evaluator, which must agree. */
+async function matching(text: string): Promise<string[]> {
+  const filter = filterOf(text);
+  const rows = await queryOutlineMarked(t.ctx, schema, filter);
+  const bySql = (await liveTasks(t)).filter((r) => rows.some((x) => x.id === r.id && x.matched)).map((r) => r.title).sort();
+  const byEvaluator = (await liveTasks(t)).filter((r) => evaluateFilter(filter, r, schema.compile)).map((r) => r.title).sort();
+  expect(byEvaluator, text).toEqual(bySql);
+  return bySql;
+}
+
+describe('the day of a fixed time (ADR 200 decision 4)', () => {
+  it('[DATA-48] filters read a fixed time’s local day, by SQL and by the evaluator alike; an instant that doesn’t fit, its stored date', async () => {
+    await seed();
+    expect(await matching('due = today')).toEqual(['kolkata', 'plain']);
+    expect(await matching('due = tomorrow')).toEqual(['unfit']);
+    expect(await matching('due < tomorrow')).toEqual(['kolkata', 'plain']);
+    expect(await matching('due <= today')).toEqual(['kolkata', 'plain']);
+    expect(await matching('due > today')).toEqual(['unfit']);
+    expect(await matching('due >= tomorrow')).toEqual(['unfit']);
+    expect(await matching('due != today')).toEqual(['later', 'unfit']);
+    expect(await matching('due within next 1d')).toEqual(['kolkata', 'plain', 'unfit']);
+    expect(await matching('deadline = tomorrow')).toEqual(['later']); // a fixed time in the viewer's own zone keeps its date
+  });
+
+  it('[DATA-48] Today shows a fixed time due on the viewer’s today, though its date is tomorrow', async () => {
+    await seed();
+    const today = BUILTIN_VIEWS.find((v) => v.key === 'today');
+    expect(await matching(String(today?.filter))).toEqual(['kolkata', 'plain']);
+  });
+
+  it('[DATA-48] a view grouped or sorted by the date uses the local day', async () => {
+    await seed();
+    const rows = await queryOutlineMarked(t.ctx, schema, filterOf('has due'), { groupField: 'due_date', sortFields: ['due_date'] });
+    const byTitle = Object.fromEntries((await liveTasks(t)).map((r) => [r.id, r.title]));
+    expect(Object.fromEntries(rows.map((r) => [byTitle[r.id], [r.group_value, r.sort_values[0]]]))).toEqual({
+      kolkata: ['2026-11-09', '2026-11-09'], plain: ['2026-11-09', '2026-11-09'], unfit: ['2026-11-10', '2026-11-10'],
+    });
+  });
+
+  it('[DATA-48] the planner of drops reads a date it sets as untimed, and an inherited date with its instant', async () => {
+    await writtenElsewhere(t, [task('kolkata', fixed('2026-11-10', '08:00')), task('child', { parent_id: id('kolkata') }), task('loose')]);
+    schema = await t.schema();
+    const rows = Object.fromEntries((await liveTasks(t)).map((r) => [r.title, r]));
+    // What a child of the parent inherits carries the instant, so a task dropped under it is on the 9th here.
+    expect(schema.invert.inheritedUnder(id('kolkata'))).toMatchObject({ due_date: '2026-11-10', due_at: zonedInstant('2026-11-10', '08:00', KOLKATA) });
+    expect(evaluateFilter(filterOf('due = today'), rows.child as never, schema.compile)).toBe(true);
+    // A task moved under it takes the date with its instant.
+    const moved = applyChanges(rows.loose as never, [{ field: 'parent_id', action: 'set', value: id('kolkata') }], schema.invert);
+    expect(evaluateFilter(filterOf('due = today'), moved, schema.compile)).toBe(true);
+    // Into a view of the 10th: the plan sets the date, and its re-check reads it untimed, so the drop is planned.
+    expect(invertFilter(filterOf('due = tomorrow'), rows.kolkata as never, schema.invert)).toEqual({ ok: true, changes: [{ field: 'due_date', action: 'set', value: '2026-11-10' }] });
+  });
+});

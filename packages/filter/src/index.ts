@@ -96,6 +96,7 @@ export {
   DATE_GROUPS,
   type DateGroupColumns,
   followerOf,
+  instantColumnOf,
   TEXT_STORED_FIELDS,
   type TextStoredField,
   parentColumn,

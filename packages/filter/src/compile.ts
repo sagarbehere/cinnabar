@@ -1,8 +1,8 @@
 // AST → parameterized WHERE clause over tasks_v ([FILT-08], [FILT-09], [FILT-10], [FILT-16]).
 import { isAll, isAny, isCondition, isNot, isSql, isUnder, type Condition, type Filter, type Literal, type NamedRelDate } from './ast';
 import { resolveRelDate, type TimeContext } from './dates';
-import { findField, isMultiValue, isTextType, rankColumn, tasksViewColumns, type FieldInfo, type SchemaContext } from './fields';
-import { dateBounds, optionRank } from './resolve';
+import { findField, instantColumnOf, isMultiValue, isTextType, rankColumn, tasksViewColumns, type FieldInfo, type SchemaContext } from './fields';
+import { dateBounds, optionRank, type Bounds } from './resolve';
 import { scanSql } from './sql';
 import { checkReadOnlySql } from './validate';
 
@@ -106,13 +106,7 @@ function leaf(c: Condition, field: FieldInfo, ctx: CompileContext, bind: Bind): 
   }
 
   if (field.type === 'date' || field.type === 'timestamp') {
-    const b = dateBounds(c, field, ctx);
-    const parts = [
-      ...(b.lo !== undefined ? [`${col} >= ${bind(b.lo)}`] : []),
-      ...(b.hi !== undefined ? [`${col} < ${bind(b.hi)}`] : []),
-    ];
-    const inRange = `(${col} IS NOT NULL AND ${parts.join(' AND ')})`;
-    return c.op === 'neq' ? `(NOT ${inRange})` : inRange;
+    return dateSql(c, field, ctx, bind);
   }
 
   if (field.type === 'select' && ['lt', 'lte', 'gt', 'gte'].includes(c.op)) {
@@ -145,4 +139,20 @@ function leaf(c: Condition, field: FieldInfo, ctx: CompileContext, bind: Bind): 
     default:
       throw new Error(`"${c.op}" is not valid for ${field.alias}`);
   }
+}
+
+/** A date condition: the column within the condition's day bounds, `NOT` for `!=`. */
+function dateSql(c: Condition, field: FieldInfo, ctx: CompileContext, bind: Bind): string {
+  const col = quoteIdent(field.name);
+  const within = (column: string, b: Bounds) => [
+    `${column} IS NOT NULL`,
+    ...(b.lo !== undefined ? [`${column} >= ${bind(b.lo)}`] : []),
+    ...(b.hi !== undefined ? [`${column} < ${bind(b.hi)}`] : []),
+  ].join(' AND ');
+  const at = instantColumnOf(field.name);
+  // [DATA-48] A fixed time's day is its instant's in the clock's zone: the instant against the day bounds' instants.
+  const inRange = at === undefined
+    ? `(${within(col, dateBounds(c, field, ctx))})`
+    : `(CASE WHEN ${quoteIdent(at)} IS NOT NULL THEN (${within(quoteIdent(at), dateBounds(c, { ...field, type: 'timestamp' }, ctx))}) ELSE (${within(col, dateBounds(c, field, ctx))}) END)`;
+  return c.op === 'neq' ? `(NOT ${inRange})` : inRange;
 }

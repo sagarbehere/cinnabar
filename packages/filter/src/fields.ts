@@ -224,6 +224,15 @@ export const followerOf = (f: DateField): string => {
   const g: DateGroupColumns = DATE_GROUPS[f];
   return 'at' in g ? g.at : g.time;
 };
+/**
+ * [DATA-48] The `tasks_v` column with the instant of a field's fixed time (`due_at`, `deadline_at`), which decides the day the
+ * date is on where it reads; undefined for any other field (a do date is floating, a property's time comes with unit 4).
+ */
+export const instantColumnOf = (name: string): string | undefined => {
+  if (!isDateField(name)) return undefined;
+  const g: DateGroupColumns = DATE_GROUPS[name];
+  return 'at' in g ? g.at : undefined;
+};
 /** [DATA-45] `tasks_v`'s columns of the date groups that no filter names as a field: each effective, and the task's own. */
 const DATE_GROUP_COLUMNS: readonly string[] = [...Object.values(DATE_GROUPS).flatMap((g: DateGroupColumns): string[] => ('at' in g ? [g.time, g.zone, g.at] : [])), ...DATE_FIELDS.map(followerOf)];
 

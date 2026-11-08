@@ -1,11 +1,13 @@
 // Reading: property definitions, filter contexts and tasks_v queries.
 import { builtinChips, type BuiltinChip } from './builtin-chips';
 import {
-  asPropId, asPropKey, compileFilter, hasRawSql, isRecord, type PropId, findField, FLAG_FIELDS, INHERITABLE_FIELDS, type InheritableField, keyProblem, MATCH_ALL, ownColumn, parentColumn, quoteIdent, rankColumn, STAMPED_FIELDS, tasksViewColumns, TEXT_STORED_FIELDS,
+  asPropId, asPropKey, compileFilter, DATE_GROUPS, instantColumnOf, type IsoDate, hasRawSql, isRecord, type PropId, findField, FLAG_FIELDS, INHERITABLE_FIELDS, type InheritableField, keyProblem, MATCH_ALL, ownColumn, parentColumn, quoteIdent, rankColumn, STAMPED_FIELDS, tasksViewColumns, TEXT_STORED_FIELDS,
   type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type Status, type TaskRow, type TextStoredField, type FlagField, type StampedField,
 } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { inChunks } from './chunks';
+import { viewedDay } from './clock';
+import { FIXED_FIELDS } from './date-group';
 import { CoreError, type CoreContext } from './context';
 import { inheritedUnderOf } from './inherited-under';
 import { parsedJson, unreadableText } from './json';
@@ -150,7 +152,7 @@ export async function schemaProperties(ctx: CoreContext): Promise<Pick<Schema, '
 export async function loadSchema(ctx: CoreContext): Promise<Schema> {
   const { properties, flagged, hidden } = await schemaProperties(ctx);
   // One scan of every task row (R-09c): the states read every row; titles, ancestors and what each passes down the live ones.
-  const rows = await ctx.storage.query<TaskScan>({ sql: `SELECT id, title, parent_id, status, isDeleted, purged_at, ${INHERITABLE_FIELDS.join(', ')} FROM task`, params: [] });
+  const rows = await ctx.storage.query<TaskScan>({ sql: `SELECT id, title, parent_id, status, isDeleted, purged_at, ${[...INHERITABLE_FIELDS, ...FIXED_GROUP_COLUMNS].join(', ')} FROM task`, params: [] });
   const live = rows.filter((t) => lifecycleOf(t) === 'live');
   const titleOf = new Map(live.map((t) => [t.id, storedTitle(t.title)]));
   const byTitle = groupBy(live, (t) => titleOf.get(t.id) ?? '', (t) => t.id);
@@ -173,6 +175,12 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
     taskState: (id) => states.get(id) ?? { state: 'gone', title: '' },
   };
 }
+
+/** [DATA-48] The fixed groups' columns beside their dates, so the planner passes an inherited date's instant down with it. */
+const FIXED_GROUP_COLUMNS = FIXED_FIELDS.flatMap((f) => {
+  const g = DATE_GROUPS[f];
+  return [g.time, g.zone, g.at];
+});
 
 /** What `loadSchema` reads of each task row. */
 type TaskScan = { id: string; title: SqlValue; parent_id: string | null; status: string | null; isDeleted: number | null; purged_at: string | null } & Record<InheritableField, SqlValue>;
@@ -404,14 +412,21 @@ export async function queryOutlineMarked(
 ): Promise<(OutlineRow & { matched: boolean; group_value?: string | null; sort_values: SqlValue[] })[]> {
   const { groupField, sortFields = [], kept = [] } = o;
   const compiled = compileFilter(filter, schema.compile);
-  const group = groupField ? `, ${groupField} AS group_value` : '';
+  // [DATA-48] A date with a fixed time is grouped and sorted by its local day: its instant is read beside it (`dayOf`).
+  const instant = (name: string, as: string) => {
+    const at = instantColumnOf(name);
+    return at === undefined ? '' : `, ${quoteIdent(at)} AS ${as}`;
+  };
+  const group = groupField ? `, ${groupField} AS group_value${instant(groupField, 'group_at')}` : '';
   // Sort columns: a select sorts by its option order (its rank column).
   const sortCols = sortFields.map((f, i) => {
     const field = findField(schema.filter, f);
     if (!field) throw new CoreError(`Unknown sort field "${f}".`);
     const col = field.type === 'select' ? rankColumn(field.name) : field.name;
-    return `, ${quoteIdent(col)} AS s${i}`;
+    return `, ${quoteIdent(col)} AS s${i}${instant(field.name, `s${i}_at`)}`;
   }).join('');
+  const dayOf = (r: Row, value: string, at: string): SqlValue =>
+    typeof r[at] === 'string' ? viewedDay(r[value] as IsoDate, r[at] as string, ctx.clock.timeZone) : (r[value] ?? null);
   // `marked` is read three times, so SQLite builds it once; only the shown rows leave the database.
   const rows = await ctx.storage.query({
     sql: `${withTasksView(ctx, schema)},
@@ -425,8 +440,8 @@ SELECT * FROM marked
   return rows.map((r) => ({
     ...decodeOutlineRow(r),
     matched: r.matched === 1,
-    ...(groupField ? { group_value: (r.group_value as string | null) ?? null } : {}),
-    sort_values: sortFields.map((_, i) => r[`s${i}`] ?? null),
+    ...(groupField ? { group_value: dayOf(r, 'group_value', 'group_at') as string | null } : {}),
+    sort_values: sortFields.map((_, i) => dayOf(r, `s${i}`, `s${i}_at`)),
   }));
 }
 

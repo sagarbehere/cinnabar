@@ -4,8 +4,8 @@
   },
   "eslint/complexity": {
     "packages/core/src/properties.ts": 1,
-    "packages/filter/src/compile.ts": 17,
-    "packages/filter/src/evaluate.ts": 32,
+    "packages/filter/src/compile.ts": 14,
+    "packages/filter/src/evaluate.ts": 28,
     "packages/filter/src/invert.ts": 19,
     "packages/filter/src/parse.ts": 17,
     "packages/filter/src/validate.ts": 7,
@@ -18,8 +18,7 @@
     "packages/storage/src/evolu/sql-parts.ts": 1
   },
   "eslint/max-lines-per-function": {
-    "apps/app/src/store.ts": 58,
-    "packages/filter/src/compile.ts": 6
+    "apps/app/src/store.ts": 58
   },
   "eslint/max-params": {
     "packages/core/src/display.ts": 2,

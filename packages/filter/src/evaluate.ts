@@ -2,7 +2,7 @@
 // Used to check the compiler ([FILT-13]) and by the inverter ([INV-01], [INV-24]).
 import { isAll, isAny, isCondition, isNot, isSql, isUnder, type Condition, type Filter, type Literal } from './ast';
 import type { CompileContext } from './compile';
-import { findField, isMultiValue, isTextType, rankColumn, type FieldInfo, type Status } from './fields';
+import { findField, instantColumnOf, isMultiValue, isTextType, rankColumn, type FieldInfo, type Status } from './fields';
 import { asciiLower, dateBounds, optionRank } from './resolve';
 
 /**
@@ -56,10 +56,7 @@ function leaf(c: Condition, field: FieldInfo, row: TaskRow, ctx: CompileContext)
 
   if (field.type === 'date' || field.type === 'timestamp') {
     if (isEmptyValue(raw)) return c.op === 'neq';
-    const b = dateBounds(c, field, ctx);
-    const v = raw as string;
-    const inRange = (b.lo === undefined || v >= (b.lo as string)) && (b.hi === undefined || v < (b.hi as string));
-    return c.op === 'neq' ? !inRange : inRange;
+    return dateLeaf(c, field, row, ctx);
   }
 
   if (field.type === 'select' && ['lt', 'lte', 'gt', 'gte'].includes(c.op)) {
@@ -84,4 +81,17 @@ function leaf(c: Condition, field: FieldInfo, row: TaskRow, ctx: CompileContext)
     case 'contains': return !isEmptyValue(v) && asciiLower(String(v)).includes(asciiLower(String(c.value)));
     default: throw new Error(`"${c.op}" is not valid for ${field.alias}`);
   }
+}
+
+/** A date condition on a value that is set: within its day bounds, the opposite for `!=`. */
+function dateLeaf(c: Condition, field: FieldInfo, row: TaskRow, ctx: CompileContext): boolean {
+  const raw = row[field.name] as string;
+  // [DATA-48] A fixed time's day is its instant's in the clock's zone, as the compiler reads it.
+  const atColumn = instantColumnOf(field.name);
+  const at = atColumn === undefined ? null : row[atColumn];
+  const timed = typeof at === 'string';
+  const b = dateBounds(c, timed ? { ...field, type: 'timestamp' } : field, ctx);
+  const v = timed ? at : raw;
+  const inRange = (b.lo === undefined || v >= (b.lo as string)) && (b.hi === undefined || v < (b.hi as string));
+  return c.op === 'neq' ? !inRange : inRange;
 }

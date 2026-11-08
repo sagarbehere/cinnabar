@@ -6,7 +6,7 @@ import {
 import type { CompileContext } from './compile';
 import { resolveRelDate, resolveRelRange } from './dates';
 import { evaluateFilter, type TaskRow } from './evaluate';
-import { findField, fromColumn, isMultiValue, ownColumn, rankColumn, type FieldInfo } from './fields';
+import { findField, fromColumn, instantColumnOf, isMultiValue, ownColumn, rankColumn, type FieldInfo } from './fields';
 import { optionRank } from './resolve';
 
 /** One change to a task. Values are resolved (relative dates are already concrete dates). */
@@ -24,7 +24,8 @@ export interface InvertContext extends CompileContext {
   inheritedFields: readonly string[];
   /**
    * What a child of `parentId` inherits, by field: a yes/no field true or false, any other the value passed
-   * down or null (ADR 158). Only the fields of `inheritedFields`.
+   * down or null (ADR 158). Only the fields of `inheritedFields`, and each inherited date's instant
+   * (`instantColumnOf`) from the task its date comes from ([DATA-48]).
    */
   inheritedUnder: (parentId: string) => Readonly<Record<string, unknown>>;
 }
@@ -222,6 +223,7 @@ function applyOne(next: TaskRow, c: Change, ctx: InvertContext): boolean {
     next[c.field] = c.action === 'add' ? (items.includes(c.value) ? items : [...items, c.value].sort()) : items.filter((v) => v !== c.value);
   }
   if (field?.type === 'select') next[rankColumn(field.name)] = c.action === 'set' ? optionRank(field, c.value) : null;
+  untimed(next, c.field);
   return c.action === 'clear' || (multi && (next[c.field] as unknown[]).length === 0);
 }
 
@@ -234,6 +236,7 @@ function inheritAgain(next: TaskRow, name: string, ctx: InvertContext): void {
   const field = findField(ctx, name);
   const nothing = field?.type === 'boolean' ? false : field && isMultiValue(field.type) ? [] : null;
   [next[name], next[ownColumn(name)]] = [passed[name] ?? nothing, null];
+  inheritInstant(next, name, passed);
   if (field?.type === 'select') next[rankColumn(name)] = next[name] == null ? null : optionRank(field, next[name] as Literal);
 }
 
@@ -251,6 +254,7 @@ function moveTo(next: TaskRow, parent: string | null, ctx: InvertContext): void 
     const field = findField(ctx, name);
     if (field?.type === 'boolean') rebaseFlag(next, name, passed);
     else next[name] = next[ownColumn(name)] ?? passed?.[name] ?? null;
+    instantAfterMove(next, name, passed);
     if (field?.type === 'select') next[rankColumn(name)] = next[name] == null ? null : optionRank(field, next[name] as Literal);
   }
 }
@@ -262,4 +266,23 @@ function moveTo(next: TaskRow, parent: string | null, ctx: InvertContext): void 
 function rebaseFlag(next: TaskRow, name: string, passed: Readonly<Record<string, unknown>> | null): void {
   if (passed) [next[name], next[ownColumn(name)]] = [passed[name] ?? false, null];
   else next[ownColumn(name)] = next[fromColumn(name)] == null ? null : (next[name] ?? null);
+}
+
+/** [DATA-48] A date set or cleared by the plan is read as untimed: the plan sets days, and the write keeps a time's own zone. */
+function untimed(next: TaskRow, name: string): void {
+  const at = instantColumnOf(name);
+  if (at !== undefined) [next[at], next[ownColumn(at)]] = [null, null];
+}
+
+/** [DATA-48] A date the task no longer holds itself comes down with its instant. */
+function inheritInstant(next: TaskRow, name: string, passed: Readonly<Record<string, unknown>>): void {
+  const at = instantColumnOf(name);
+  if (at !== undefined) [next[at], next[ownColumn(at)]] = [passed[at] ?? null, null];
+}
+
+/** [DATA-48] After a move, a date's instant comes from wherever its date does: the task's own, else the new parent's. */
+function instantAfterMove(next: TaskRow, name: string, passed: Readonly<Record<string, unknown>> | null): void {
+  const at = instantColumnOf(name);
+  if (at === undefined) return;
+  next[at] = next[ownColumn(name)] != null ? (next[ownColumn(at)] ?? null) : (passed?.[at] ?? null);
 }
