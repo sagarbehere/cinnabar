@@ -38,14 +38,8 @@ export function parseDateTimeInput(text: string, today: string, weekStart: numbe
 
 const CLEARS = new Set(['', 'none', 'clear', 'no date']);
 
-/**
- * [CMD-21] [CMD-38] R-389: whether text is a time alone, written as the picker's line reads one (am/pm, with or without
- * dots, a colon, noon; never a bare hour or "midnight"). Quick entry asks this, so the two readers can't disagree.
- */
-export function isWrittenTime(text: string, today: string, weekStart: number): boolean {
-  const typed = parseDateTimeInput(text, today, weekStart);
-  return !!typed && !typed.dated && typed.time !== null;
-}
+/** [CMD-21] [DATA-47] A typed date that is a time alone (`5pm`): it names no day, so each task keeps its own date. */
+export const isTimeAlone = (typed: TypedDate): typed is TypedDate & { time: string } => !typed.dated && typed.time !== null;
 
 /**
  * [CMD-57] What the date picker's time box reads: a time alone as the line reads one ([CMD-21]), or a bare hour (`9` → 09:00,
@@ -55,7 +49,7 @@ export function parseTimeBox(text: string, today: string, weekStart: number): st
   const t = text.trim();
   if (t === '') return null;
   const typed = parseDateTimeInput(/^\d{1,2}$/.test(t) ? `${t}:00` : t, today, weekStart);
-  return typed && !typed.dated && typed.time !== null ? typed.time : undefined;
+  return typed && isTimeAlone(typed) ? typed.time : undefined;
 }
 
 /** [CMD-57] What the time box says while its text isn't a time and a pick waits. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, DEFAULT_WEEK_START as MONDAY, resolveRelRange, startOfNextWeek } from '@cinnabar/filter';
-import { parseDateInput, parseDatePhrase, parseDateTimeInput, parseDateTimePhrase, parseTimeBox, timeBoxEdit } from './dates';
+import { isTimeAlone, parseDateInput, parseDatePhrase, parseDateTimeInput, parseDateTimePhrase, parseTimeBox, timeBoxEdit } from './dates';
 import { parseQuickEntry } from './quick-entry';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
@@ -29,6 +29,12 @@ describe('a date typed with a time (ADR 200 decision 9)', () => {
     expect(parseDateTimePhrase('fri at 4', today, MONDAY)).toBeUndefined();
     expect(parseDateTimePhrase('fri', today, MONDAY)).toEqual({ date: '2026-10-02', time: null, dated: true });
     expect(read('dentist 5pm')).toBeUndefined();
+  });
+  it('[CMD-21] [DATA-47] a time alone, in each written form, dotted ones too (R-389), names no day', () => {
+    const today = FIXTURE_TODAY;
+    const alone = (text: string) => { const r = parseDateTimeInput(text, today, MONDAY); return !!r && isTimeAlone(r); };
+    for (const t of ['5pm', '5 pm', '5 p.m.', '5a.m.', '5:30 pm', '17:00', 'noon']) expect(alone(t), t).toBe(true);
+    for (const t of ['fri 5pm', '5', 'midnight', '25:00', 'tomorrow']) expect(alone(t), t).toBe(false);
   });
 });
 

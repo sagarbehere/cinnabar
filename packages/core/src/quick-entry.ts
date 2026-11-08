@@ -2,7 +2,7 @@
 // task's title. Pure: text in, title + fields + spans out. One parser for every device.
 import { DATE_GROUPS, isDateField, findOption, isFlagField, normalizeTag, parseYesNo, QUICK_FIELDS, tagProblem, type QuickBuiltin } from '@cinnabar/filter';
 import { TIME_FIELDS, type TimeField } from './date-group';
-import { isWrittenTime, parseDatePhrase, parseDateTimePhrase, type TypedDate } from './dates';
+import { parseDatePhrase, parseDateTimePhrase, type TypedDate } from './dates';
 import { compareOrder } from './ordering';
 import type { PropertyDef } from './query';
 import type { NewTask } from './tasks';
@@ -241,13 +241,12 @@ const plain = (s: Scan, marked: readonly Piece[], i: number, j: number) => {
 const pieceTo = (i: number, stop: number, field: string, value: unknown): Piece => ({ i, j: stop, field, value, counts: true });
 
 /** [CMD-38] The built-ins' words at token i that end exactly at `stop`: `inbox`, `someday`, `tag x`, `due …`, `deadline …`. */
-function wordPieces(s: Scan, i: number, at: { stop: number; datesOnly: boolean }): Piece[] {
-  const { stop, datesOnly } = at;
+function wordPieces(s: Scan, i: number, stop: number): Piece[] {
   const w = tokenAt(s, i).word;
   const read = (field: string) => readValue(s, builtin(field), { i: i + 1, stop, exact: true });
   const out: Piece[] = [];
-  if (!datesOnly && i === stop - 1 && isFlagField(w)) out.push(pieceTo(i, stop, w, true));
-  const tag = !datesOnly && w === 'tag' && i === stop - 2 ? read('tags') : undefined;
+  if (i === stop - 1 && isFlagField(w)) out.push(pieceTo(i, stop, w, true));
+  const tag = w === 'tag' && i === stop - 2 ? read('tags') : undefined;
   if (tag) out.push(pieceTo(i, stop, 'tags', tag.value));
   const field = w === 'due' ? 'due_date' : w === 'deadline' ? 'deadline' : undefined;
   const date = field && i + 1 < stop ? read(field) : undefined;
@@ -256,11 +255,10 @@ function wordPieces(s: Scan, i: number, at: { stop: number; datesOnly: boolean }
 }
 
 /** [CMD-38] A property named at token i with its value, and a date phrase (the do date), each ending exactly at `stop`. */
-function propertyAndDatePieces(s: Scan, i: number, at: { stop: number; datesOnly: boolean }): Piece[] {
-  const { stop, datesOnly } = at;
+function propertyAndDatePieces(s: Scan, i: number, stop: number): Piece[] {
   const out: Piece[] = [];
   for (const f of s.fields) {
-    if (!f.property || (datesOnly && f.kind !== 'date')) continue;
+    if (!f.property) continue;
     const parts = f.name.toLowerCase().trim().split(/\s+/);
     if (i + parts.length >= stop || words(s, i, i + parts.length) !== parts.join(' ')) continue;
     const r = readValue(s, f, { i: i + parts.length, stop, exact: true });
@@ -273,31 +271,15 @@ function propertyAndDatePieces(s: Scan, i: number, at: { stop: number; datesOnly
 }
 
 /** [CMD-38] The pieces a word at token i starts that end exactly at `stop`, in the order they are preferred. */
-const piecesFrom = (s: Scan, i: number, at: { stop: number; datesOnly: boolean }): Piece[] => [...wordPieces(s, i, at), ...propertyAndDatePieces(s, i, at)];
+const piecesFrom = (s: Scan, i: number, stop: number): Piece[] => [...wordPieces(s, i, stop), ...propertyAndDatePieces(s, i, stop)];
 
-/** [CMD-38] The longest piece ending exactly at `stop` that touches no marker; `datesOnly` after skipping a time. */
-function pieceEndingAt(s: Scan, marked: readonly Piece[], at: { stop: number; datesOnly: boolean }): Piece | undefined {
+/** [CMD-38] The longest piece ending exactly at `stop` that touches no marker. */
+function pieceEndingAt(s: Scan, marked: readonly Piece[], stop: number): Piece | undefined {
   let best: Piece | undefined;
-  for (let i = at.stop - 1; i >= 0 && at.stop - i <= MAX_DATE_WORDS + 4; i--) {
-    for (const p of piecesFrom(s, i, at)) if (plain(s, marked, p.i, p.j) && (!best || p.i < best.i)) best = p;
+  for (let i = stop - 1; i >= 0 && stop - i <= MAX_DATE_WORDS + 4; i--) {
+    for (const p of piecesFrom(s, i, stop)) if (plain(s, marked, p.i, p.j) && (!best || p.i < best.i)) best = p;
   }
   return best;
-}
-
-/** [CMD-38] Tokens [i, stop) that are a written time ("5pm", "5 pm", "at 9:30"), as `dates.ts` reads one (R-389): i, or undefined. */
-function timeBefore(s: Scan, marked: readonly Piece[], stop: number): number | undefined {
-  const written = (i: number) => i >= 0 && isWrittenTime(words(s, i, stop), s.ctx.today, s.ctx.weekStart);
-  let i = written(stop - 1) ? stop - 1 : written(stop - 2) ? stop - 2 : undefined; // "5pm"; "5 pm"
-  if (i === undefined) return undefined;
-  if (s.tokens[i - 1]?.word === 'at') i--;
-  return plain(s, marked, i, stop) ? i : undefined;
-}
-
-/** [CMD-38] A date property's value ending where a time ending at `stop` starts: the time stays in the title (a built-in date takes it). */
-function dateBeforeTime(s: Scan, marked: readonly Piece[], stop: number): Piece | undefined {
-  const time = timeBefore(s, marked, stop);
-  const p = time === undefined ? undefined : pieceEndingAt(s, marked, { stop: time, datesOnly: true });
-  return p && !isDateField(p.field) ? p : undefined; // R-389: a built-in date followed by what it can't take stops the reading
 }
 
 /** [CMD-40] Whether a piece counts: a list field always; a single-valued one only the first time, from the right. */
@@ -331,7 +313,7 @@ export function endPieces(s: Scan, marked: readonly Piece[]): { end: Piece[]; co
       stop = m.i;
       continue;
     }
-    const p = pieceEndingAt(s, marked, { stop, datesOnly: false }) ?? dateBeforeTime(s, marked, stop);
+    const p = pieceEndingAt(s, marked, stop); // D111: a time after a date is the built-in date's, never a property's
     if (!p || !accept(p)) break;
     counted.add(p);
     end.push(p);

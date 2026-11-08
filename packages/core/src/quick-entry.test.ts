@@ -119,6 +119,10 @@ describe('quick entry: words at the end', () => {
     for (const no of ['25:00', '13pm', 'at 4', 'midnight']) expect(parse(`Call fri ${no}`), no).toMatchObject({ title: `Call fri ${no}`, values: { tags: [], props: {} } });
     expect(parse('Dictated: call the bank fri 5 p.m.')).toMatchObject({ title: 'Dictated: call the bank', values: { do_date: '2026-10-02', do_time: '17:00' } });
   });
+  it('[CMD-38] D111: a date property’s value takes no time: after its marker the time stays in the title; at the end, the time and the date before it are the do date’s', () => {
+    expect(parse('Check roof /review fri 5pm')).toMatchObject({ title: 'Check roof 5pm', values: { props: { review: '2026-10-02' } } });
+    expect(parse('Check roof review fri 5pm')).toMatchObject({ title: 'Check roof review', values: { do_date: '2026-10-02', do_time: '17:00', props: {} } });
+  });
 });
 
 describe('quick entry: values', () => {

@@ -1,6 +1,6 @@
 // The pickers (ADR 112): what each one lists, loaded when it opens and by the refresh while it is
 // open (R-11), and what a pick runs: the command its kind names, on the target it was opened for (ADR 055, ADR 064).
-import { DATE_FIELD_COMMANDS, DURATION_EXAMPLE, findProperty, moveToTargets, ownTimeZoneElsewhere, ownValues, paletteTasks, parseDateInput, parseDateTimeInput, selectionSummary, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema, type DecodedTask, type SelectionSummary, type TimeFormat } from '@cinnabar/core';
+import { DATE_FIELD_COMMANDS, isTimeAlone, DURATION_EXAMPLE, findProperty, moveToTargets, ownTimeZoneElsewhere, ownValues, paletteTasks, parseDateInput, parseDateTimeInput, selectionSummary, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema, type DecodedTask, type SelectionSummary, type TimeFormat } from '@cinnabar/core';
 import { builtinName, DATE_GROUPS, isDateField, startOfNextWeek, typeLabel, type DateField, type PropId } from '@cinnabar/filter';
 import { formatDayDate, formatDayDateTime, formatTimeOfDay, tagPickerItems, THEME_CHOICES, typedValueItems, type PickerItem, type PickValue, type ThemePreference } from '@cinnabar/ui/logic';
 import { markRaw, type ComputedRef, type ShallowRef } from 'vue';
@@ -92,7 +92,7 @@ function datePicker(d: PickerDeps, title: string, value: unknown, o: { time: { f
     if (!typed) return [];
     // [DATA-47] A time alone keeps each task's date (today's where it has none), as its hint says.
     // R-388, D109: "its own date": a task whose date is inherited has none of its own, and gets today's
-    if (!typed.dated && typed.time !== null) return [{ pick: { kind: 'time', time: typed.time }, label: formatTimeOfDay(typed.time, o.time.format), hint: 'each task keeps its own date; one without gets today' }];
+    if (isTimeAlone(typed)) return [{ pick: { kind: 'time', time: typed.time }, label: formatTimeOfDay(typed.time, o.time.format), hint: 'each task keeps its own date; one without gets today' }];
     return [{ pick: on(typed.date, typed.time ?? undefined), label: formatDayDateTime(typed.date, typed.time, today, o.time.format), hint: q }];
   };
   return { title, placeholder: 'tmrw, next fri, oct 5…', items, extra, calendar: { value: typeof value === 'string' ? value : null, today, weekStart }, ...(o.time ? { timeBox: o.time.box } : {}) };
@@ -313,12 +313,12 @@ export function createPickers(d: PickerDeps) {
    * a return pressed while they load waits for them (`pickerLoading`, D87).
    */
   async function openPicker(kind: PickerKind, target: Target, how: { property?: PropId } = {}) {
+    const s = d.schema.value;
+    if (isDateField(kind) && !s) throw new Error('A date’s picker was opened before the first refresh.'); // its time box is read now (R-387), before any state changes
     state.pickerTasks = [];
     state.pickerViews = [];
     state.pickerEvery = null;
     state.pickerLoading = true;
-    const s = d.schema.value;
-    if (isDateField(kind) && !s) throw new Error('A date’s picker was opened before the first refresh.'); // its time box is read now (R-387)
     const timeBox = isDateField(kind) && s ? { timeBox: timeBoxAtOpening(d, kind, target.selection, s) } : {};
     state.picker = { kind, target, ...(how.property ? { property: how.property } : {}), ...timeBox };
     try {

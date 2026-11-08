@@ -18,8 +18,8 @@ import type { ThemePreference } from './theme';
 export type RowSave = Changed<RowEdit> | { title: string; values?: never; clear?: never };
 /**
  * Setting a date field: the date (null clears it), or none to open its picker. [CMD-21] Its time only when the person typed or
- * picked one (Q-N): a date alone keeps the task's own time and zone. A time alone keeps each task's date; one without a date gets
- * today's ([DATA-47]). [CMD-57] No time alone (`{ time: null }`, the time box's *No time*) clears each task's time and keeps its date.
+ * picked one (Q-N): a date alone keeps the task's own time and zone. A time alone keeps each task's own date; one without a date of its own
+ * gets today's ([DATA-47]). [CMD-57] No time alone (`{ time: null }`, the time box's *No time*) clears each task's time and keeps its date.
  */
 type DateArgs = { date: string | null; time?: string | null } | { time: string | null } | undefined;
 /**

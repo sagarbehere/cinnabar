@@ -117,7 +117,7 @@ describe('the pickers (ADR 112)', () => {
     await store.run('task.setDueDate');
     const props = store.pickerProps()!;
     const extra = (q: string) => ('extra' in props ? props.extra?.(q) ?? [] : []);
-    expect(extra('5pm').map((i) => [pickOf(i), i.label])).toEqual([[{ kind: 'time', time: '17:00' }, '17:00']]);
+    expect(extra('5pm').map((i) => [pickOf(i), i.label, i.hint])).toEqual([[{ kind: 'time', time: '17:00' }, '17:00', 'each task keeps its own date; one without gets today']]); // D109's words
     expect(extra('midnight')).toEqual([]); // D106
     await store.onPick({ kind: 'time', time: '17:00' });
     expect(await readTask(core, ids[0]!)).toMatchObject({ due_date: '2026-10-02', due_time: '17:00' });
