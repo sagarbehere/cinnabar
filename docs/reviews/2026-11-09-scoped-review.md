@@ -87,7 +87,7 @@ The backlog was read first. Nothing below is in it.
 
   Then point decision 10 and the status line at D112.
 - **Guard:** none beyond the reviewer item already in `docs/reviews/commit-review.md` (an ADR's status names how it was accepted).
-- **Status:** open
+- **Status:** fixed: D112 in the delegated decisions; ADR 073 decision 10 and its status line cite it.
 
 #### R-394 R-389's guard is two hand-written lists of time forms, which already differ, not one list both readers read
 - **Severity:** minor (priority 4; CLAUDE.md rule 4: "Lists a guard checks are derived from the catalogue, not written by hand"). R-389 asked for rows "built from the same list of forms `dates.test.ts` reads, so the two readers can't disagree".
