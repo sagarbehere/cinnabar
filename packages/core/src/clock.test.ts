@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { clockOnDay, dayOf, dayStartIn, deviceClock, instantFits, isInstant, isKnownZone, localIsoDate, localTimeOfDay, viewedDay, zonedClock, zonedInstant, type Clock } from './clock';
+import { clockOnDay, dayOf, dayStartIn, deviceClock, formatTime, instantFits, isInstant, isKnownZone, localIsoDate, localTimeOfDay, viewedDay, zonedClock, zonedInstant, type Clock } from './clock';
 import type { CoreOptions } from './context';
 
 describe('the clock (ADR 073)', () => {
@@ -102,6 +102,14 @@ describe('a context’s clock (ADR 128)', () => {
 });
 
 describe('a time of day in a zone (ADR 200)', () => {
+  it('[UI-98] a time shows 24-hour as stored, or 12-hour with am and pm; midnight and noon are 12', () => {
+    const cases = [['00:15', '12:15 am'], ['09:30', '9:30 am'], ['12:00', '12:00 pm'], ['13:05', '1:05 pm'], ['17:00', '5:00 pm'], ['23:59', '11:59 pm']];
+    for (const [hhmm, twelve] of cases) {
+      expect(formatTime(hhmm as string, '24h')).toBe(hhmm);
+      expect(formatTime(hhmm as string, '12h')).toBe(twelve);
+    }
+  });
+
   it('[DATA-48] a fixed time is on its instant’s local day for the viewer; any other date on its stored date', () => {
     const at = zonedInstant('2026-11-10', '08:00', 'Asia/Kolkata'); // 02:30 UTC on the 10th
     expect(viewedDay('2026-11-10', at, 'Asia/Kolkata')).toBe('2026-11-10');

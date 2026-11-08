@@ -2,7 +2,7 @@
 // Settings: General ([UI-22]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]), Tags ([UI-65]), Data (export/import, erasing: [UI-93]) and Sync ([UI-23], [UI-77]). Only
 // preferences: Help and the Trash have their own screens (ADR 033). On the phone ([UI-87], D74) its screens stack: the
 // list of sections, a section, and a list's item over its list, each with "‹" (`app.back`) at the top left.
-import { DEVICE_NAME_KEYS, ERASE_BOX, KEEP_TITLE, OWNER_ID_NOTE, SYNC_SETTINGS_KEYS, type KeepWords, type SyncShown } from '@cinnabar/core';
+import { DEVICE_NAME_KEYS, ERASE_BOX, KEEP_TITLE, OWNER_ID_NOTE, SYNC_SETTINGS_KEYS, TIME_FORMATS, type KeepWords, type SyncShown, type TimeFormat } from '@cinnabar/core';
 import { WEEKDAY_NAMES } from '@cinnabar/filter';
 import { computed, nextTick, provide, ref, watch } from 'vue';
 import { useDraft } from '../logic/draft';
@@ -28,6 +28,8 @@ const IMPORTS: ['merge' | 'empty', string, string][] = [
   ['merge', 'Import and merge', 'Adds what’s missing and updates only rows that are newer in the file.'],
   ['empty', 'Import into an empty account', 'Only into an account without tasks. Restores everything as it was, ids and creation times included.'],
 ];
+/** [UI-98] The time format's choices as Settings names them. */
+const TIME_FORMAT_NAMES: Record<TimeFormat, string> = { '24h': '24-hour', '12h': '12-hour' };
 const fileInputs: Partial<Record<'merge' | 'empty', HTMLInputElement | null>> = {};
 
 const props = defineProps<{
@@ -35,6 +37,8 @@ const props = defineProps<{
   /** [UI-87] On the phone, which of its screens is on top; null on the desktop, which shows the tabs and a section. */
   phoneScreen?: SettingsPhoneScreen | null | undefined;
   weekStart: number;
+  /** [UI-98] Times shown 24- or 12-hour, on every device. */
+  timeFormat: TimeFormat;
   theme: ThemePreference;
   /** [UI-94] This device's text size, in pixels. */
   textSize: number;
@@ -195,6 +199,12 @@ function onTheme(e: Event) {
           </select>
         </label>
         <p class="note">Used by “this week”, “next week” and friends, on every device.</p>
+        <label class="row">
+          <span>Time format</span>
+          <select class="form-control" :value="timeFormat" aria-label="Time format" @change="run('settings.setTimeFormat', { args: { format: ($event.target as HTMLSelectElement).value as TimeFormat } })">
+            <option v-for="f in TIME_FORMATS" :key="f" :value="f">{{ TIME_FORMAT_NAMES[f] }}</option>
+          </select>
+        </label>
         <label class="row">
           <span>Theme</span>
           <select class="form-control" :value="theme" aria-label="Theme" @change="onTheme">

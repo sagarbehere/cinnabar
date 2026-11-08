@@ -43,6 +43,18 @@ export const localIsoDate = (instant: string, timeZone: string): IsoDate =>
 export const viewedDay = (date: IsoDate | null, at: string | null, timeZone: string): IsoDate | null =>
   at === null || date === null ? date : localIsoDate(at, timeZone);
 
+/** [UI-98] How times of day are shown: the synced setting `time_format`'s two values (ADR 200 decision 8). */
+export const TIME_FORMATS = ['24h', '12h'] as const;
+export type TimeFormat = (typeof TIME_FORMATS)[number];
+export const DEFAULT_TIME_FORMAT: TimeFormat = '24h';
+
+/** [UI-98] A time of day (`HH:MM`) as shown: `17:00` in 24-hour; `5:00 pm`, `12:15 am`, `12:00 pm` in 12-hour. The one formatter of times. */
+export function formatTime(hhmm: string, format: TimeFormat): string {
+  if (format === '24h') return hhmm;
+  const [h, m] = [Number(hhmm.slice(0, 2)), hhmm.slice(3, 5)];
+  return `${h % 12 === 0 ? 12 : h % 12}:${m} ${h < 12 ? 'am' : 'pm'}`;
+}
+
 /** The time of day (`HH:MM`) an instant (ISO 8601) shows in a time zone. */
 export const localTimeOfDay = (instant: string, timeZone: string): string =>
   new Date(wallClock(Date.parse(instant), timeZone)).toISOString().slice(11, 16);

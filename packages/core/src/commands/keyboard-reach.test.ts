@@ -16,6 +16,7 @@ const RUN_BY_A_SCREEN: Record<string, string> = {
   'settings.setBuiltinChip': 'Settings → Properties, a built-in row’s "chip" (ADR 190)',
   'property.setP': 'Settings → Properties, "Set with P"',
   'settings.setWeekStart': 'Settings → General',
+  'settings.setTimeFormat': 'Settings → General',
   'sync.start': 'the sync dialog (Set up sync…, in the palette)',
   'sync.join': 'the sync dialog (Set up sync…, in the palette)',
   'data.import': 'Settings → Data',

@@ -73,7 +73,7 @@ test.describe('Settings → Properties, changed on another device', () => {
 });
 
 test.describe('settings', () => {
-  test('[UI-22] [UI-82] week start, theme and the version', async ({ app: page }) => {
+  test('[UI-22] [UI-98] week start, the time format, theme and the version', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+,`);
     const screen = settings(page);
     await expect(page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'General' })).toHaveAttribute('aria-current', 'page');
@@ -81,6 +81,11 @@ test.describe('settings', () => {
     await expect(week).toHaveValue('1'); // Monday by default
     await week.selectOption('7');
     await expect(week).toHaveValue('7');
+    // [UI-98] 24-hour until chosen; the choice is kept as the synced setting.
+    const time = screen.getByRole('combobox', { name: 'Time format' });
+    await expect(time).toHaveValue('24h');
+    await time.selectOption({ label: '12-hour' });
+    await expect(time).toHaveValue('12h');
     await screen.getByRole('combobox', { name: 'Theme' }).selectOption('dark');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     // [UI-82] Version, last: the development server's build says so; a built app (the slow machine's) its commit (ADR 150).
@@ -89,6 +94,8 @@ test.describe('settings', () => {
     await page.keyboard.press('Escape');
     await expect(screen).toBeHidden();
     await expect(page.getByRole('tree')).toBeVisible();
+    await page.keyboard.press(`${mod}+,`); // read back from the setting, not the control's own state
+    await expect(settings(page).getByRole('combobox', { name: 'Time format' })).toHaveValue('12h');
   });
 
   test('[CMD-49] "Change theme…" in the palette picks the theme, and Settings shows the choice', async ({ app: page }) => {

@@ -22,6 +22,7 @@ const ON_A_PHONE_CONTROL: Record<string, string> = {
   'settings.setInherited': 'Settings, its section ([UI-87])',
   'settings.setBuiltinChip': 'Settings, its section ([UI-87])',
   'settings.setWeekStart': 'Settings → General ([UI-87])',
+  'settings.setTimeFormat': 'Settings → General ([UI-87])',
   'property.setP': 'Settings → Properties, its panel ([UI-87], [PROP-19])',
   'property.create': 'Settings → Properties: New property ([UI-87], [PROP-19])',
   'property.update': 'Settings → Properties, its panel ([UI-87], [PROP-19])',

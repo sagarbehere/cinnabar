@@ -4,11 +4,11 @@ import { exportData } from '../../packages/core/src/export';
 import { builtinViewId } from '../../packages/core/src/ids';
 import { seedThenRepair } from '../../packages/core/src/testing';
 import { importData } from '../../packages/core/src/operations/import';
-import { setPProperty, setWeekStart } from '../../packages/core/src/operations/settings';
+import { setPProperty, setTimeFormat, setWeekStart } from '../../packages/core/src/operations/settings';
 import { createTask, dropTasks, editTaskInRow, moveAmongSiblings, reopenTasks, updateTask, updateTasks } from '../../packages/core/src/operations/tasks';
 import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, setViewPinned, updateView } from '../../packages/core/src/operations/views';
 import { propertyForP } from '../../packages/core/src/property-for-p';
-import { weekStart } from '../../packages/core/src/settings';
+import { timeFormat, weekStart } from '../../packages/core/src/settings';
 import { inTx } from '../../packages/core/src/tx';
 import { addMockProperties, createTestCore, liveTasks, readTask, runOp, type TestCore } from '../../packages/core/src/testing';
 import { getView, loadSidebarGroups, loadViews, type ViewPatch } from '../../packages/core/src/views';
@@ -208,6 +208,16 @@ describe('settings', () => {
       await inTx(phone.ctx, (tx) => setWeekStart(tx, phone.ctx, { day: 6 }));
     });
     expect([6, 7]).toContain(await same((t) => weekStart(t.ctx)));
+  });
+
+  it('[SYNC-06] [UI-98] both devices change the time format at once: one value on both, one of the two', async () => {
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
+    await sync.concurrently(async () => {
+      await inTx(mac.ctx, (tx) => setTimeFormat(tx, mac.ctx, { format: '12h' }));
+      await inTx(phone.ctx, (tx) => setTimeFormat(tx, phone.ctx, { format: '24h' }));
+    });
+    expect(['12h', '24h']).toContain(await same((t) => timeFormat(t.ctx)));
   });
 
   it('[SYNC-06] [PROP-23] P moved to a property on one device while the other turns it off for another: one binding on both', async () => {

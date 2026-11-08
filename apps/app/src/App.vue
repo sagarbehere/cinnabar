@@ -240,6 +240,7 @@ const { startDrag, cancelDrag } = useListDrag(() => store.value, () => list.valu
       :section="store.state.settings.section"
       :phone-screen="store.state.phone ? store.state.settings.phoneScreen : null"
       :week-start="store.weekStart.value"
+      :time-format="store.timeFormat.value"
       :theme="store.themePreference.value"
       :text-size="store.textSize.value"
       :device-name="store.state.settings.device"

@@ -2,6 +2,7 @@
 // one is an operation (`operations/settings.ts`, ADR 077).
 import { asPropId, type PropId } from '@cinnabar/filter';
 import { BUILTIN_FIELDS, CHIP_FIELDS, DEFAULT_WEEK_START, INHERITABLE_FIELDS, type ChipField, type InheritableField } from '@cinnabar/filter';
+import { DEFAULT_TIME_FORMAT, TIME_FORMATS, type TimeFormat } from './clock';
 import type { CoreContext } from './context';
 import { settingId } from './ids';
 import { notDeleted, revived } from './lifecycle';
@@ -9,6 +10,8 @@ import type { Tx } from './tx';
 
 /** [DATA-27] The week start's setting key. */
 export const WEEK_START_SETTING = 'week_start';
+/** [UI-98] The time format's setting key (ADR 200 decision 8). */
+export const TIME_FORMAT_SETTING = 'time_format';
 /** [PROP-23] The synced setting naming the property `P` sets (ADR 108); its value is a property id, or `UNBOUND`. */
 export const P_PROPERTY_SETTING = 'p_property';
 
@@ -28,6 +31,7 @@ const SETTINGS = {
   [WEEK_START_SETTING]: { read: (v) => (isDay(v) ? v : undefined), needs: 'Week start is a day from 1 (Monday) to 7 (Sunday).' } satisfies SettingCodec<number>,
   // One naming no property this account has is no problem: `P` is then unbound, as after a deletion.
   [P_PROPERTY_SETTING]: { read: (v) => (typeof v === 'string' ? v : undefined), needs: 'The property set with P is named by its id.' } satisfies SettingCodec<string>,
+  [TIME_FORMAT_SETTING]: { read: (v) => (TIME_FORMATS.find((f) => f === v)), needs: 'The time format is 24h or 12h.' } satisfies SettingCodec<TimeFormat>,
 };
 type OwnKey = keyof typeof SETTINGS;
 /** A synced setting's key: one of `SETTINGS`, or a built-in field's inherited row or chip row. */
@@ -80,6 +84,11 @@ export async function setSettingTx<K extends SettingKey>(tx: Tx, ctx: CoreContex
 /** [DATA-27] 1 = Monday … 7 = Sunday; the synced value, else `DEFAULT_WEEK_START` (Monday). */
 export async function weekStart(ctx: CoreContext): Promise<number> {
   return (await readSetting(ctx, WEEK_START_SETTING)) ?? DEFAULT_WEEK_START;
+}
+
+/** [UI-98] 24- or 12-hour: the synced value, else `DEFAULT_TIME_FORMAT` (24-hour). */
+export async function timeFormat(ctx: CoreContext): Promise<TimeFormat> {
+  return (await readSetting(ctx, TIME_FORMAT_SETTING)) ?? DEFAULT_TIME_FORMAT;
 }
 
 /** [PROP-23] Stored when `P` is switched off: an explicit "no property", unlike never set. */

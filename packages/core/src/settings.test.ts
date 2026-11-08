@@ -3,8 +3,8 @@ import { INHERITABLE_FIELDS, parseFilter } from '@cinnabar/filter';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { loadSchema, queryTasks } from './query';
-import { DEFAULT_INHERITED, inheritedFields, inheritedKey, P_PROPERTY_SETTING, readSetting, setSettingTx, settingProblem, UNBOUND, weekStart, WEEK_START_SETTING, type SettingKey } from './settings';
-import { setBuiltinChip, setInherited, setPProperty, setWeekStart } from './operations/settings';
+import { DEFAULT_INHERITED, inheritedFields, inheritedKey, P_PROPERTY_SETTING, readSetting, setSettingTx, settingProblem, TIME_FORMAT_SETTING, timeFormat, UNBOUND, weekStart, WEEK_START_SETTING, type SettingKey } from './settings';
+import { setBuiltinChip, setInherited, setPProperty, setTimeFormat, setWeekStart } from './operations/settings';
 import { renamePropertyKey, deleteProperty } from './operations/properties';
 import { propertyForP } from './property-for-p';
 import { inTx } from './tx';
@@ -43,6 +43,15 @@ describe('settings', () => {
     expect((await storedRows(t, 'setting')).map((r) => r.id)).toEqual([settingId(t.ctx, 'chip:notes')]);
     await expect(inTx(t.ctx, (tx) => setBuiltinChip(tx, t.ctx, { field: 'title', chip: true }))).rejects.toThrow('title can’t be a chip.');
     await expect(inTx(t.ctx, (tx) => setBuiltinChip(tx, t.ctx, { field: 'toString', chip: true }))).rejects.toThrow('toString can’t be a chip.'); // a prototype key (R-149)
+  });
+
+  it('[UI-98] the time format is a synced setting, 24-hour until set; the schema reads it, and only the two forms are written', async () => {
+    const t = createTestCore();
+    expect((await t.schema()).timeFormat).toBe('24h');
+    await inTx(t.ctx, (tx) => setTimeFormat(tx, t.ctx, { format: '12h' }));
+    expect((await t.schema()).timeFormat).toBe('12h');
+    expect((await storedRows(t, 'setting')).map((r) => [r.id, r.value])).toEqual([[settingId(t.ctx, 'time_format'), '"12h"']]);
+    await expect(inTx(t.ctx, (tx) => setTimeFormat(tx, t.ctx, { format: '12 hour' }))).rejects.toThrow('The time format is 24h or 12h.');
   });
 
   it('[DATA-27] week start is a synced setting that filters use; its row id comes from the key', async () => {
@@ -121,6 +130,17 @@ describe('[PROP-23] the property P sets (ADR 108)', () => {
 describe('a synced setting this version can’t use (ADR 124, Q42, R-111)', () => {
   /** A setting row as sync, an import or a newer version could leave it: the stored text, as is. */
   const stored = (t: TestCore, key: string, value: string) => writtenElsewhere(t, 'setting', settingId(t.ctx, key), { key, value, isDeleted: 0 });
+
+  it('[UI-98] a time format other than "24h" or "12h" reads as 24-hour, and the row is left', async () => {
+    for (const value of ['"24"', '"12H"', '12', '{nope']) {
+      const t = createTestCore();
+      t.warnings.length = 0;
+      await stored(t, TIME_FORMAT_SETTING, value);
+      expect(await timeFormat(t.ctx), value).toBe('24h');
+      expect(t.warnings.join(), value).toMatch(/time_format/);
+      expect((await storedRows(t, 'setting'))[0]?.value, value).toBe(value);
+    }
+  });
 
   it('[DATA-27] a week start of 0, 8, "1" or text that isn’t JSON reads as Monday, and the row is left', async () => {
     for (const value of ['0', '8', '"1"', '{nope']) {

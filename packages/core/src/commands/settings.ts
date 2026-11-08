@@ -1,5 +1,5 @@
 // Settings' commands ([UI-22], [PROP-17], [PROP-23], [CMD-48], [CMD-49], [CMD-54], [UI-23]): opening it, the synced settings, this device's name, theme and text size, and Settings → Sync's.
-import { setBuiltinChip, setInherited, setPProperty, setWeekStart } from '../operations/settings';
+import { setBuiltinChip, setInherited, setPProperty, setTimeFormat, setWeekStart } from '../operations/settings';
 import { propertyById } from '../query';
 import { device, goes, stays, ui, uiCommand, type Add } from './kit';
 import { addSyncCommands } from './sync';
@@ -39,6 +39,12 @@ export function addSettingsCommands(add: Add): void {
     title: 'Set week start',
     palette: false,
     run: (ctx, { day }) => undoable(ctx, 'Week start', (tx) => setWeekStart(tx, ctx.core, { day })),
+  });
+  add({
+    id: 'settings.setTimeFormat',
+    title: 'Set time format',
+    palette: false,
+    run: (ctx, { format }) => undoable(ctx, 'Time format', (tx) => setTimeFormat(tx, ctx.core, { format })),
   });
   add({
     id: 'settings.setTheme',

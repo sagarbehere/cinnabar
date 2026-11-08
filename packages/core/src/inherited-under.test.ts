@@ -24,6 +24,7 @@ describe('what a child of a task inherits (ADR 158)', () => {
     // [DATA-48] A fixed time passes down with its date; an instant that doesn't fit its date and time ([DATA-50]) passes none.
     await writtenElsewhere(t, 'task', x, { due_time: '17:00', due_zone: 'Europe/Stockholm', due_at: zonedInstant('2026-10-01', '17:00', 'Europe/Stockholm') });
     await writtenElsewhere(t, 'task', z, { deadline: '2026-10-12', deadline_time: '09:00', deadline_zone: 'Asia/Kolkata', deadline_at: '2026-01-01T03:30:00.000Z' });
+    const w = await t.task({ title: 'W', parentId: x, due_date: '2026-10-05' }); // its own untimed date stops X's time
     const a = await t.task({ title: 'A', parentId: x, deadline: '2026-10-09' });
     const b = await t.task({ title: 'B', parentId: a });
     const c = await t.task({ title: 'C', parentId: b });
@@ -31,7 +32,7 @@ describe('what a child of a task inherits (ADR 158)', () => {
     let deep = await t.task({ title: 'Level 0', inbox: true });
     const levels = [deep];
     for (let i = 1; i <= MAX_DEPTH; i++) levels.push((deep = await t.task({ title: `Level ${i}`, parentId: deep })));
-    const parents = [x, y, z, a, b, c, levels[MAX_DEPTH - 1] as string, levels[MAX_DEPTH] as string];
+    const parents = [x, y, z, w, a, b, c, levels[MAX_DEPTH - 1] as string, levels[MAX_DEPTH] as string];
     const children = new Map<string, string>();
     for (const [i, p] of parents.entries()) {
       const child = t.storage.idFromString(`child ${i}`);
@@ -49,6 +50,7 @@ describe('what a child of a task inherits (ADR 158)', () => {
     // Each case is really there: X passes its values down; the loop and the deepest level pass nothing.
     expect(schema.invert.inheritedUnder(x)).toMatchObject({ inbox: true, due_date: '2026-10-01', due_at: '2026-10-01T15:00:00.000Z', blocked: true, context: [laptop] });
     expect(schema.invert.inheritedUnder(z)).toMatchObject({ deadline: '2026-10-12', deadline_at: null });
+    expect(schema.invert.inheritedUnder(w)).toMatchObject({ due_date: '2026-10-05', due_at: null });
     expect(schema.invert.inheritedUnder(y)).toMatchObject({ inbox: false, someday: true, due_date: '2026-10-01', deadline: null, blocked: false });
     expect(schema.invert.inheritedUnder(c)).toMatchObject({ inbox: false, due_date: null, deadline: null });
     expect(schema.invert.inheritedUnder(levels[MAX_DEPTH - 1] as string)).toMatchObject({ inbox: true });

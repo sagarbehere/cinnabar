@@ -6,14 +6,14 @@ import {
 } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { inChunks } from './chunks';
-import { viewedDay } from './clock';
+import { viewedDay, type TimeFormat } from './clock';
 import { FIXED_FIELDS, writtenInstant } from './date-group';
 import { CoreError, type CoreContext } from './context';
 import { inheritedUnderOf } from './inherited-under';
 import { parsedJson, unreadableText } from './json';
 import { lifecycleOf, notDeleted, taskIs } from './lifecycle';
 import { compareOrder } from './ordering';
-import { inheritedFields, readPBinding, weekStart, type PBinding } from './settings';
+import { inheritedFields, readPBinding, timeFormat, weekStart, type PBinding } from './settings';
 import { tasksViewCtes } from './tasks-view';
 import { ancestorsOf, inTreeOrder, walkDown } from './tree';
 import { statusIs, statusOf } from './status';
@@ -111,6 +111,8 @@ export interface Schema {
   builtinChips: readonly BuiltinChip[];
   /** [PROP-23] Which property `P` sets, as stored; `propertyForP` reads it with `properties`. */
   pBinding: PBinding;
+  /** [UI-98] Times shown 24- or 12-hour (`time_format`). */
+  timeFormat: TimeFormat;
   filter: SchemaContext;
   compile: CompileContext;
   invert: InvertContext;
@@ -171,7 +173,7 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
   const inherited = await inheritedFields(ctx);
   const passed = await inheritedUnderOf(ctx, { live, ancestors, inherited, properties }); // ADR 158
   return {
-    properties, flagged, hidden, inherited, builtinChips: await builtinChips(ctx), pBinding: await readPBinding(ctx), filter, compile, invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id), ...passed, instantIn: writtenInstant },
+    properties, flagged, hidden, inherited, builtinChips: await builtinChips(ctx), pBinding: await readPBinding(ctx), timeFormat: await timeFormat(ctx), filter, compile, invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id), ...passed, instantIn: writtenInstant },
     taskState: (id) => states.get(id) ?? { state: 'gone', title: '' },
   };
 }

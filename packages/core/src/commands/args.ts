@@ -2,6 +2,7 @@
 // are typed from. `undefined` among them: the command can run without (a key, the palette, a menu; [CMD-31]).
 import type { ChipField, FlagField, InheritableField, PropId } from '@cinnabar/filter';
 import type { Changed } from '../changed';
+import type { TimeFormat } from '../clock';
 import type { NewProperty, PropertyEdit } from '../operations/properties';
 import type { PropertyDef } from '../query';
 import type { QuickValues } from '../quick-entry';
@@ -98,6 +99,7 @@ export interface CommandArgs {
   'settings.setBuiltinChip': { field: ChipField; chip: boolean };
   'property.setP': { id: PropId; on: boolean };
   'settings.setWeekStart': { day: number };
+  'settings.setTimeFormat': { format: TimeFormat };
   'settings.setTheme': { theme: ThemePreference } | undefined;
   'settings.textSize': { size: number | null } | undefined;
   'settings.largerText': undefined;

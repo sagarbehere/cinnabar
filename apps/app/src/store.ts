@@ -7,7 +7,7 @@ import {
   SAME_SPOT_PX, taskShown, listCursor, BUSY_AFTER_MS, BUSY_LONG_MS, createToasts, windowTimers, keyOfFor,
   type DeviceValue, type ThemePreference,
 } from '@cinnabar/ui/logic';
-import { computed, readonly, shallowRef } from 'vue';
+import { computed, readonly, shallowRef, type ShallowRef } from 'vue';
 import { trackChanges, type ChangeTracker } from './changes';
 import { tagList } from './state/tag-list';
 import { TrackedUndoStack } from './state/undo-history';
@@ -97,6 +97,18 @@ export interface AppOptions {
   aroundJob?: AroundJob;
 }
 
+/**
+ * Synced settings as the schema read them in the last refresh, for the views to follow: no copy to go stale (R-11). The week's
+ * first day ([UI-47]); times 24- or 12-hour ([UI-98]).
+ */
+function settingsOf(schema: ShallowRef<Schema | null>) {
+  const read = <T>(what: string, of: (s: Schema) => T) => computed(() => {
+    if (!schema.value) throw new Error(`The ${what} was read before the first refresh.`);
+    return of(schema.value);
+  });
+  return { weekStartNow: read('week start', (s) => s.compile.weekStart), timeFormat: read('time format', (s) => s.timeFormat) };
+}
+
 export async function createAppStore(o: AppOptions) {
   // ADR 159: each module after everything it calls, so nothing reads or runs before it is built.
   const core = createContext({ storage: o.storage, device: o.device, clock: o.clock });
@@ -104,8 +116,7 @@ export async function createAppStore(o: AppOptions) {
   const undo = new TrackedUndoStack(); // [CMD-15] its availability followed by the views (`undo-history.ts`)
 
   const schema = shallowRef<Schema | null>(null);
-  /** The week's first day, as the schema read it in the last refresh: no copy to go stale (R-11, [UI-47]). */
-  const weekStartNow = computed(() => { if (!schema.value) throw new Error('The week start was read before the first refresh.'); return schema.value.compile.weekStart; });
+  const { weekStartNow, timeFormat } = settingsOf(schema);
   /** A command's title as shown: worked out from what is loaded when it names a property ([PROP-23]). */
   const titleOf = (id: string): string => registry.titleOf(id, schema.value ?? NOTHING_LOADED);
   /** [UI-61] A key as shown (tooltips, menus, the palette, a `keys:…` written out), from the registry; nothing while the glyphs are hidden ([UI-86]): the one formatter (R-281). */
@@ -251,7 +262,7 @@ export async function createAppStore(o: AppOptions) {
 
   return {
     state: readonly(state), core, schema: computed(() => schema.value), listRows, listPending, rowData, sidebar, header, run, on, runKey, typingAhead, takesKey: (keys: string) => takesKeyOn(registry, shownScreen(state, paneShown), keys, () => context(now())), shown: computed(() => shownScreen(state, paneShown)), idle, rowsInView, select, openRow,
-    pickerProps, contextMenu, onRowContext, viewMenu, runViewMenu, taskScreenMenu, viewScreenMenu, selectionBar, runSelectionBar, menuShown, onViewContext, weekStart: weekStartNow, quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
+    pickerProps, contextMenu, onRowContext, viewMenu, runViewMenu, taskScreenMenu, viewScreenMenu, selectionBar, runSelectionBar, menuShown, onViewContext, weekStart: weekStartNow, timeFormat, quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
     showProblem, cursorShown: (on: boolean) => void (state.showCursor = on), endRename: rowEditor.endRename, closePicker: () => void (state.picker = null), editorSession, editOwn: rowEditor.editOwn, answerAsk, viewNotice, openFromSidebar, editorLeave, saveView, trashRows, trashCommands, trashActions,
     // R-160: what only tests read, apart (signature store-testing-in-product): the open view, the click guard, the editor opened as a job,
