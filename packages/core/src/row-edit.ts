@@ -1,6 +1,6 @@
 // [CMD-44] [UI-70] Editing a task in its row (ADR 075, move 1): one rule for what Enter saves. The
 // row's summary shows `previewRowEdit`, and the operation `editTaskInRow` (`operations/tasks.ts`) writes what it gives,
-// so the two can't differ.
+// so the two can't differ: `operations/tasks.test.ts` reads each kind of date edit back against its preview (R-386).
 import { DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, type DateField } from '@cinnabar/filter';
 import type { OwnValues } from './own-values';
 import { findPropertyByKey, type PropertyDef } from './query';

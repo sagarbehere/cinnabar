@@ -125,7 +125,8 @@ export function changedOwnValues(was: OwnValues, now: OwnValues): OwnChanges {
     flags: FLAG_FIELDS.filter((f) => at(was, f) !== at(now, f)).map((f) => [f, at(now, f) as boolean | null]),
     dates: {
       ...Object.fromEntries(DATE_FIELDS.filter((f) => at(was, f) !== at(now, f)).map((f) => [f, at(now, f) as string | null])),
-      ...Object.fromEntries(TIME_FIELDS.filter((t) => at(now, t) !== null && at(was, t) !== at(now, t)).map((t) => [t, at(now, t) as string])),
+      // R-386: a time gone from `now` is cleared too (a removed tint, then a date typed); a date changed alone keeps its time in `now`
+      ...Object.fromEntries(TIME_FIELDS.filter((t) => at(was, t) !== at(now, t)).map((t) => [t, at(now, t) as string | null])),
     },
     tags: { add: now.tags.filter((t) => !was.tags.includes(t)), remove: was.tags.filter((t) => !now.tags.includes(t)) },
     props: keys.filter((k) => !sameJson(was.props[k] ?? null, now.props[k] ?? null)).map((k) => [k, now.props[k] ?? null]),

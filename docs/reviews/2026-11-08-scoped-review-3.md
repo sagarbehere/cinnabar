@@ -51,7 +51,7 @@ The backlog was read first. Nothing below is in it.
   - after each one, `ownValues` of the task read back equals `previewRowEdit(...).values` for its dates and times.
 
   That turns `row-edit.ts`'s claim into a check.
-- **Status:** open
+- **Status:** fixed: `changedOwnValues` sends every time that differs, a cleared one too; `operations/tasks.test.ts` reads each kind of date edit back against its preview.
 
 #### R-387 The time box's "changed" is measured against the task's time as it is now, not as the picker opened: after a synced change of that time, a pick sends the old time back, or drops the one typed
 - **Severity:** debt (priority 5; CLAUDE.md rule 5, `docs/lessons.md` 11). D107 and [CMD-57] say the box sends a time only when its reading changed since the picker opened (Q-N). Under a refresh, that doesn't hold.

@@ -22,6 +22,9 @@ import { createProperty, renamePropertyKey, updateProperty } from './properties'
 import { maintenance } from '../maintenance';
 import { createView, pinTaskAsView } from './views';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
+import { getTask } from '../query';
+import { inheritedLists, ownValues } from '../own-values';
+import { previewRowEdit, type RowEdit } from '../row-edit';
 
 let t: TestCore;
 beforeEach(async () => {
@@ -304,6 +307,27 @@ describe('changeTags, changeOption and updateTask (ADR 077 unit d)', () => {
     expect(await readTask(t, a)).toMatchObject({ due_date: '2026-10-02', due_time: '17:00', due_at: '2026-10-02T17:00:00.000Z' });
     await runOp(t, editTaskInRow, { id: a, edit: asChanged({ values: { tags: [], props: {}, due_date: '2026-10-05' } }) });
     expect(await readTask(t, a)).toMatchObject({ due_date: '2026-10-05', due_time: '17:00', due_at: '2026-10-05T17:00:00.000Z' });
+  });
+
+  it('[CMD-44] [DATA-47] R-386: what the row editor saves is what its line previewed, every kind of date edit, read back from the task', async () => {
+    const s = await t.schema();
+    const none = { tags: [], props: {} };
+    const edits: { name: string; edit: RowEdit }[] = [
+      { name: 'untouched', edit: { values: none } },
+      { name: 'a date typed alone', edit: { values: { ...none, due_date: '2026-10-05' } } },
+      { name: 'a date and a time typed', edit: { values: { ...none, due_date: '2026-10-06', due_time: '17:00' } } },
+      { name: 'the tint removed', edit: { clear: { fields: ['due_date'] } } },
+      { name: 'the tint removed and a date typed', edit: { values: { ...none, due_date: '2026-10-07' }, clear: { fields: ['due_date'] } } },
+    ];
+    for (const { name, edit } of edits) {
+      const a = await t.task({ title: `Pay rent (${name})` });
+      await runOp(t, editTaskInRow, { id: a, edit: asChanged({ values: { ...none, due_date: '2026-10-01', due_time: '09:00' } }) });
+      const before = (await getTask(t.ctx, s, a))!;
+      const previewed = previewRowEdit({ own: ownValues(before, s), inherited: inheritedLists(before, s) }, edit, s.properties).values;
+      await runOp(t, editTaskInRow, { id: a, edit: asChanged(edit) });
+      const after = ownValues((await getTask(t.ctx, s, a))!, s);
+      expect([after.due_date, after.due_time], name).toEqual([previewed.due_date, previewed.due_time]);
+    }
   });
 
   it('[AGENT-16] updateTask changes tags and a multi-select by { add, remove }, through the app’s operations; a whole list is refused (ADR 129)', async () => {
