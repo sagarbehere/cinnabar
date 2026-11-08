@@ -707,3 +707,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** [CMD-38] said "a time after a date property's value stays in the title and the date still counts". With the marker (`/review fri 5pm`) it does. Written at the end ("Check roof review fri 5pm"), the reading works back from the right, so "fri 5pm" is taken first as the do date with its time; the property reading the old `dateBeforeTime` offered was never reached, and nothing tested it. Which reading is meant?
 - **Picked:** the one [CMD-38]'s own rule gives, the longest piece from the right: the do date with its time; the marker form leaves the time in the title. The unreachable path is removed, and the spec states both forms.
 - **Why:** making the property win would need a second, special reading of the end of a line for one field type, until unit 4 gives date properties times, when the property takes its time anyway. Stating what the rule already does invents nothing.
+
+## D112. The sweep of 7114143: how often the device's zone is read (ADR 073 decision 10)
+
+- **Question:** decision 10 said `systemClock` "reads the zone each time it is asked". Each read built an `Intl.DateTimeFormat`, and 2d-1's selection summary read it per task and date: Select all at 10,000 tasks had a 902 ms main-thread task and every write on all tasks doubled (the sweep at 7114143). May the zone be held for a while?
+- **Picked:** read once per run of synchronous code and afresh in the next (`oncePerRun`, a4cabf9): a change of the device's zone is still followed at the next run of code; within one synchronous loop it couldn't be seen to change anyway.
+- **Why:** the decision's purpose (today, the day start and the zone move together when the device travels) holds unchanged, and the sweep passes again (a4cabf9, 26.0 min).

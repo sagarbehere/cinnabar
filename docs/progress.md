@@ -14,7 +14,7 @@ _Last updated: 2026-11-08, the eighty-seventh session._
 | 7 — a native iOS and iPadOS build | Not started (ADR 199; first: Xcode vs the standing decision). |
 | 8 — the agent | Decided, not started (ADR 196; its plan below). |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D112); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D113); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
 **Done in the eighty-seventh session** (`git log` 16663a1..HEAD): unit 2c-3, the picker's time box ([CMD-57], D107); the third scoped review of 2026-11-08 (R-386–R-390, all fixed; D109, D111), `perf:sweep` passed at 0316a50; unit 2d-1, a date's time shown on chips, panes and a task's own fields, through core's `shownDate` ([UI-98], [UI-11], [UI-12]; D108's zone line; D110: editors show the stored time with its zone named), B-125 (R-383) fixed; seven review passes, every finding fixed. Last full run: 1c6bfa6, passed. The scoped review's count restarts at 0316a50: 8 product commits since, so the next one is due now (most are fixes of the third).
 
