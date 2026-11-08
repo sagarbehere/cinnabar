@@ -38,6 +38,14 @@ export interface DragState {
   cancelled?: boolean;
 }
 
+/**
+ * The open picker: a built-in date's carries its time box as it opened (R-387, taken once), so one without it doesn't
+ * compile (R-392); a property's values go by its id (ADR 125 decision 5).
+ */
+type OpenPickerState =
+  | { kind: DateField; target: Target; property?: undefined; timeBox: PickerTimeBox }
+  | { kind: Exclude<PickerKind, DateField>; target: Target; property?: PropId; timeBox?: undefined };
+
 export type PickerKind =
   | 'palette' | DateField | 'tags' | 'move' | 'property' | 'property-value'
   | 'pin-group' | 'show-tag' | 'theme';
@@ -148,8 +156,7 @@ export function createAppState(o: AppStateStart) {
      * An open picker and the target it was opened for (what is picked acts on that, ADR 055); its kind names the
      * command a pick runs (ADR 064, ADR 138); the palette runs the command picked.
      */
-    // a property's values: by its id (ADR 125 decision 5); R-387: a built-in date's time box as it opened, taken once (`PickerTimeBox`)
-    picker: null as { kind: PickerKind; property?: PropId; target: Target; timeBox?: PickerTimeBox } | null,
+    picker: null as OpenPickerState | null,
     pickerTasks: [] as Raw<readonly Readonly<{ id: string; title: string }>[]>,
     /** [CMD-25] [CMD-34] R-319: the tags and options every task the picker was opened for has (`selectionSummary`'s `every`), shown checked. */
     pickerEvery: null as null | Raw<SelectionSummary['every']>,

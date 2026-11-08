@@ -8,7 +8,7 @@
 // the row editor's stays one line, its tints after it.
 import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, parseQuickEntry, TO_FIELDS_KEYS, previewRowEdit, type PropertyDef, type QuickEntry, type TimeFormat } from '@cinnabar/core';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
-import { clearOf, completionAt, followKept, quickSummary, rowEditOf, rowEditTitle, type KeptPart, type OwnTint, type RowOwn } from '../logic/quick-entry';
+import { clearOf, completionAt, keptZones, followKept, quickSummary, rowEditOf, rowEditTitle, type KeptPart, type OwnTint, type RowOwn } from '../logic/quick-entry';
 import { completionItemId, useCompletionList, type CompletionList as Completions } from '../logic/completion-list';
 import { bindKeys, chooseKeys, everyKey, firstOf, useFieldKeys } from '../logic/keymap';
 import { oneLine } from '../logic/one-line';
@@ -157,7 +157,8 @@ const summary = computed(() => {
   if (props.saved === undefined) return quickSummary(parsed.value, props.properties, props, kept.value);
   const q = parsed.value;
   const title = rowEditTitle({ saved: props.saved, draft: props.modelValue, parsed: q });
-  return quickSummary({ ...q, title, values: preview.value.values }, props.properties, props, kept.value, rowEdit.value !== null);
+  const when = { today: props.today, timeFormat: props.timeFormat, zones: keptZones(props.own, q.values) }; // R-391
+  return quickSummary({ ...q, title, values: preview.value.values }, props.properties, when, kept.value, rowEdit.value !== null);
 });
 const ownAnnouncement = computed(() => {
   const t = ownLeft.value[ownAt.value];

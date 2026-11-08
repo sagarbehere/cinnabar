@@ -1,8 +1,8 @@
-import { parseQuickEntry } from '@cinnabar/core';
+import { parseQuickEntry, previewRowEdit } from '@cinnabar/core';
 import { propertyDef as prop } from '@cinnabar/core/testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
-import { clearOf, completionAt, entryTaskOf, followKept, ownTints, quickSummary, rowEditOf, summaryLead, tintPieces, rowEditTitle } from './quick-entry';
+import { clearOf, completionAt, entryTaskOf, followKept, keptZones, ownTints, quickSummary, type RowOwn, rowEditOf, summaryLead, tintPieces, rowEditTitle } from './quick-entry';
 
 const properties = [
   prop('priority', 'Priority', 'select', ['P1', 'P2'], 'a'),
@@ -122,5 +122,19 @@ describe('a time in the summary (ADR 200)', () => {
     const parts = (timeFormat: '24h' | '12h') => quickSummary(q, [], { today: FIXTURE_TODAY, timeFormat }, [])?.parts.map((p) => p.value);
     expect(parts('24h')).toEqual(['Mon 28 Sep 17:00']);
     expect(parts('12h')).toEqual(['Mon 28 Sep 5:00 pm']);
+  });
+});
+
+describe('the row editor’s line for a time set elsewhere (R-391)', () => {
+  it('[UI-98] [CMD-44] D110: the line names the zone where the save keeps the own time, and not where a time is typed', () => {
+    const own: RowOwn = { values: { tags: [], props: {}, deadline: '2026-10-02', deadline_time: '02:00' }, inherited: {}, tints: [], zones: { deadline: 'Asia/Kolkata' } };
+    const line = (text: string) => {
+      const q = parseQuickEntry(text, { properties: [], today: FIXTURE_TODAY, weekStart: 1 });
+      const values = previewRowEdit({ own: own.values, inherited: {} }, { values: q.values }, []).values;
+      return quickSummary({ ...q, values }, [], { today: FIXTURE_TODAY, timeFormat: '24h', zones: keptZones(own, q.values) }, [], true)?.parts.map((p) => p.value);
+    };
+    expect(line('Renamed')).toEqual(['Fri 2 Oct 02:00 in Kolkata']); // untouched: kept as set
+    expect(line('Renamed deadline mon')).toEqual(['Mon 28 Sep 02:00 in Kolkata']); // a date alone keeps the time and its zone (Q-N)
+    expect(line('Renamed deadline mon 9:00')).toEqual(['Mon 28 Sep 09:00']); // typed: this device's
   });
 });

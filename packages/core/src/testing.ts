@@ -324,3 +324,12 @@ export async function seedThenRepair(ctx: CoreContext, o: { created: boolean }):
 
 /** A task's own fields written in a step of the test's own: `updateTasksTx` on one task, no flags (R-355: tests alone wrote this way). */
 export const updateTaskTx = (tx: Tx, ctx: CoreContext, id: string, patch: Omit<TaskPatch, 'status'>): Promise<void> => updateTasksTx(tx, ctx, [id], patch, []);
+
+/**
+ * [CMD-21] [CMD-38] R-394: the forms of a time written alone, with the time each reads as, and forms that aren't one: the
+ * picker's reader (`dates.test.ts`) and quick entry (`quick-entry.test.ts`) read this one list, so they can't drift apart.
+ */
+export const WRITTEN_TIMES: readonly (readonly [text: string, time: string])[] = [
+  ['5pm', '17:00'], ['5 pm', '17:00'], ['5 p.m.', '17:00'], ['5a.m.', '05:00'], ['9:30', '09:30'], ['17:00', '17:00'], ['5:30 pm', '17:30'], ['noon', '12:00'],
+];
+export const NOT_TIMES: readonly string[] = ['25:00', '13pm', 'at 4', '5', 'midnight'];

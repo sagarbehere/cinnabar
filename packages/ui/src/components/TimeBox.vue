@@ -3,7 +3,7 @@
 // (`timeBoxEdit`); what a pick sends with it is the picker dialog's (`withTimeBox`, `timeBoxPick`).
 import { TIME_BOX_KEYS } from '@cinnabar/core';
 import { useId, useTemplateRef } from 'vue';
-import { zonePlace } from '../logic/format';
+import { inZone } from '../logic/format';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
 
 defineProps<{
@@ -38,7 +38,7 @@ defineExpose({ focus: () => box.value?.focus() });
       :aria-invalid="problem ? 'true' : undefined"
       :aria-describedby="problem ? problemId : undefined"
     />
-    <span v-if="zone" class="tb-zone">in {{ zonePlace(zone) }}</span>
+    <span v-if="zone" class="tb-zone">{{ inZone(zone) }}</span>
     <button ref="none" type="button" class="tb-none text-button" @click="emit('noTime')">No time</button>
     <p v-if="problem" :id="problemId" class="tb-problem" role="status">{{ problem }}</p>
   </div>

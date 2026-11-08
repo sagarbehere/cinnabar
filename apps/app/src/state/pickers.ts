@@ -171,10 +171,12 @@ function timeBoxAtOpening(d: PickerDeps, field: DateField, ids: readonly string[
   return { opened: own ? formatTimeOfDay(own, s.timeFormat) : '', ...(zone ? { zone } : {}) };
 }
 
+/** R-392: an open picker that is a built-in date's, with its time box. */
+const isDatePicker = (p: OpenPicker): p is Extract<OpenPicker, { kind: DateField }> => isDateField(p.kind);
+
 /** [UI-47] [CMD-57] A built-in date's picker: what it edits, as stored (D110): the calendar on the task's date, the box as it opened. */
-function builtinDatePicker(d: PickerDeps, field: DateField, p: OpenPicker, s: Schema) {
-  if (!p.timeBox) throw new Error('A date’s picker opens with its time box (R-387).'); // `openPicker` reads it, or refuses
-  return datePicker(d, builtinName(field), d.oneTask(p.target.selection)?.[field], { time: { format: s.timeFormat, box: p.timeBox } });
+function builtinDatePicker(d: PickerDeps, p: Extract<OpenPicker, { kind: DateField }>, s: Schema) {
+  return datePicker(d, builtinName(p.kind), d.oneTask(p.target.selection)?.[p.kind], { time: { format: s.timeFormat, box: p.timeBox } });
 }
 
 /** What the open picker shows. */
@@ -184,7 +186,7 @@ function pickerProps(d: PickerDeps) {
   if (!p || !s) return null;
   const ids = p.target.selection; // ADR 055: the tasks the picker was opened for
   const kind = p.kind;
-  if (isDateField(kind)) return builtinDatePicker(d, kind, p, s);
+  if (isDatePicker(p)) return builtinDatePicker(d, p, s);
   switch (kind) {
     case 'pin-group': return pinGroupPicker(d);
     case 'palette': return palettePicker(d, p);
@@ -314,13 +316,16 @@ export function createPickers(d: PickerDeps) {
    */
   async function openPicker(kind: PickerKind, target: Target, how: { property?: PropId } = {}) {
     const s = d.schema.value;
-    if (isDateField(kind) && !s) throw new Error('A date’s picker was opened before the first refresh.'); // its time box is read now (R-387), before any state changes
+    let picker: OpenPicker;
+    if (isDateField(kind)) {
+      if (!s) throw new Error('A date’s picker was opened before the first refresh.'); // its time box is read now (R-387), before any state changes
+      picker = { kind, target, timeBox: timeBoxAtOpening(d, kind, target.selection, s) };
+    } else picker = { kind, target, ...(how.property ? { property: how.property } : {}) };
     state.pickerTasks = [];
     state.pickerViews = [];
     state.pickerEvery = null;
     state.pickerLoading = true;
-    const timeBox = isDateField(kind) && s ? { timeBox: timeBoxAtOpening(d, kind, target.selection, s) } : {};
-    state.picker = { kind, target, ...(how.property ? { property: how.property } : {}), ...timeBox };
+    state.picker = picker;
     try {
       await loadPickerLists(kind, target);
       if (kind === 'tags' || kind === 'show-tag') await d.loadTags(); // [CMD-34] [CMD-35]
@@ -337,7 +342,7 @@ export function createPickers(d: PickerDeps) {
     const p = state.picker;
     const s = d.schema.value;
     if (!p || !s) return;
-    if (isDateField(p.kind)) return pick_.datePick(p.kind, p, value as DatePick);
+    if (isDatePicker(p)) return pick_.datePick(p.kind, p, value as DatePick);
     // The one join: an item of the open picker's list was made with that picker's kinds (`byPicker` is typed by them).
     return (pick_.byPicker[p.kind] as (p: OpenPicker, pick: PickValue, schema: Schema) => unknown)(p, value, s);
   }

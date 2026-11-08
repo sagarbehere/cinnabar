@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assemble, endPieces, markers, NO_TITLE_TEXT, parseQuickEntry, quickFields, quickTaskFields, scan, type QuickEntryContext } from './quick-entry';
-import { fixtureDefs, propertyDef } from './testing';
+import { fixtureDefs, NOT_TIMES, propertyDef, WRITTEN_TIMES } from './testing';
 
 // The fixture's properties, with a two-word option for Context, and one field of each other type.
 const properties = fixtureDefs(
@@ -113,10 +113,10 @@ describe('quick entry: words at the end', () => {
   });
   it('[CMD-38] [CMD-21] R-389: quick entry reads a time as the picker’s line does, each written form; a built-in date followed by a time that can’t be stops the reading', () => {
     // the forms dates.test.ts reads as a time alone, after a date
-    for (const [typed, time] of [['5pm', '17:00'], ['5 pm', '17:00'], ['5 p.m.', '17:00'], ['5a.m.', '05:00'], ['9:30', '09:30'], ['5:30 pm', '17:30'], ['noon', '12:00']] as const) {
+    for (const [typed, time] of WRITTEN_TIMES) {
       expect(parse(`Call fri ${typed}`), typed).toMatchObject({ title: 'Call', values: { do_date: '2026-10-02', do_time: time } });
     }
-    for (const no of ['25:00', '13pm', 'at 4', 'midnight']) expect(parse(`Call fri ${no}`), no).toMatchObject({ title: `Call fri ${no}`, values: { tags: [], props: {} } });
+    for (const no of NOT_TIMES) expect(parse(`Call fri ${no}`), no).toMatchObject({ title: `Call fri ${no}`, values: { tags: [], props: {} } });
     expect(parse('Dictated: call the bank fri 5 p.m.')).toMatchObject({ title: 'Dictated: call the bank', values: { do_date: '2026-10-02', do_time: '17:00' } });
   });
   it('[CMD-38] D111: a date property’s value takes no time: after its marker the time stays in the title; at the end, the time and the date before it are the do date’s', () => {

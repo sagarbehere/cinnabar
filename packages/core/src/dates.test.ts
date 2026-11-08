@@ -3,6 +3,7 @@ import { addDays, DEFAULT_WEEK_START as MONDAY, resolveRelRange, startOfNextWeek
 import { isTimeAlone, parseDateInput, parseDatePhrase, parseDateTimeInput, parseDateTimePhrase, parseTimeBox, timeBoxEdit } from './dates';
 import { parseQuickEntry } from './quick-entry';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
+import { NOT_TIMES, WRITTEN_TIMES } from './testing';
 
 describe('a date typed with a time (ADR 200 decision 9)', () => {
   it('[CMD-21] the picker keeps a time typed with the date, in either form, as typed; a time alone names no day (today’s date, `dated: false`)', () => {
@@ -33,8 +34,8 @@ describe('a date typed with a time (ADR 200 decision 9)', () => {
   it('[CMD-21] [DATA-47] a time alone, in each written form, dotted ones too (R-389), names no day', () => {
     const today = FIXTURE_TODAY;
     const alone = (text: string) => { const r = parseDateTimeInput(text, today, MONDAY); return !!r && isTimeAlone(r); };
-    for (const t of ['5pm', '5 pm', '5 p.m.', '5a.m.', '5:30 pm', '17:00', 'noon']) expect(alone(t), t).toBe(true);
-    for (const t of ['fri 5pm', '5', 'midnight', '25:00', 'tomorrow']) expect(alone(t), t).toBe(false);
+    for (const [t, time] of WRITTEN_TIMES) expect([alone(t), parseDateTimeInput(t, today, MONDAY)?.time], t).toEqual([true, time]);
+    for (const t of [...NOT_TIMES, 'fri 5pm', 'tomorrow']) expect(alone(t), t).toBe(false);
   });
 });
 

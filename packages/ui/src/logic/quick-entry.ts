@@ -3,7 +3,7 @@
 import { asChanged, completionItems, ownTimeZoneElsewhere, NO_TITLE_TEXT, formatValue, inheritedLists, ownValues, quickFields, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit, type TimeFormat } from '@cinnabar/core';
 import { builtinName, DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, typeLabel, type DateField, type TaskRow } from '@cinnabar/filter';
 import { COMPLETION_LIMIT, type CompletionList, type CompletionRow } from './completion-list';
-import { formatDayDate, formatDayDateTime, zonePlace } from './format';
+import { formatDayDate, formatDayDateTime, inZone } from './format';
 
 const capitalised = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -20,7 +20,8 @@ function builtinParts(v: QuickValues, when: SummaryWhen): SummaryPart[] {
     const d = v[f];
     if (!d) return [];
     const time = v[DATE_GROUPS[f].time]; // [CMD-38] "Do Mon 28 Sep 17:00"
-    const value = formatDayDateTime(d, time, when.today, when.timeFormat);
+    const zone = time ? when.zones?.[f] : undefined; // R-391: an own time kept is its zone's
+    const value = formatDayDateTime(d, time, when.today, when.timeFormat) + (zone ? ` ${inZone(zone)}` : '');
     return [{ label: capitalised(builtinName(f, 'word')), value, kind: 'field' }];
   });
   const flags = FLAG_FIELDS.filter((f) => v[f]).map((f): SummaryPart => ({ value: builtinName(f), kind: 'field' }));
@@ -36,8 +37,8 @@ export interface QuickSummary {
   parts: SummaryPart[];
 }
 
-/** What the summary's dates are shown against: today, and the time format ([UI-98]). */
-export type SummaryWhen = Pick<QuickContext, 'today' | 'timeFormat'>;
+/** What the summary's dates are shown against: today, the time format ([UI-98]), and (R-391) the zones of own times a row edit keeps (`keptZones`). */
+export type SummaryWhen = Pick<QuickContext, 'today' | 'timeFormat'> & { zones?: Partial<Record<DateField, string>> | undefined };
 
 /**
  * [UI-68] What Enter will create: null when nothing is recognised or kept as text; `title` ''
@@ -158,7 +159,7 @@ function ownDateTints(own: OwnValues, at: TintsAt): OwnTint[] {
     const word = key === 'do_date' ? '' : `${builtinName(key, 'word')} `;
     const time = own[DATE_GROUPS[key].time];
     const zone = at.zones?.[key];
-    const where = time !== undefined && time !== null && zone ? ` in ${zonePlace(zone)}` : '';
+    const where = time !== undefined && time !== null && zone ? ` ${inZone(zone)}` : '';
     return d ? [{ id: key, field: key, label: `${word}${formatDayDateTime(d, time, today, format)}${where}`, name: builtinName(key), value: d }] : [];
   });
 }
@@ -186,7 +187,13 @@ export interface RowOwn {
   values: OwnValues;
   inherited: Readonly<Record<string, readonly unknown[]>>;
   tints: readonly OwnTint[];
+  /** D110: where each own fixed time was set, when not this device's zone. */
+  zones: Partial<Record<DateField, string>>;
 }
+
+/** [UI-98] R-391: the zones the row edit keeps: an own time not typed again stays in the zone it was set in; one typed is this device's. */
+export const keptZones = (own: RowOwn | undefined, typed: QuickValues): Partial<Record<DateField, string>> =>
+  Object.fromEntries(Object.entries(own?.zones ?? {}).filter(([f]) => typed[DATE_GROUPS[f as DateField].time] === undefined));
 
 /** D110: where each own fixed time was set, by field, when it isn't this device's zone. */
 const ownZones = (task: TaskRow, timeZone: string): Partial<Record<DateField, string>> =>
@@ -195,7 +202,8 @@ const ownZones = (task: TaskRow, timeZone: string): Partial<Record<DateField, st
 /** [UI-70] The task opened in the row editor: its own values (core's `ownValues`) and their tints. */
 export function rowOwn(task: TaskRow, schema: Pick<Schema, 'properties' | 'timeFormat'>, o: { today: string; timeZone: string }): RowOwn {
   const values = ownValues(task, schema);
-  return { values, inherited: inheritedLists(task, schema), tints: ownTints(values, schema.properties, { today: o.today, format: schema.timeFormat, zones: ownZones(task, o.timeZone) }) };
+  const zones = ownZones(task, o.timeZone);
+  return { values, inherited: inheritedLists(task, schema), tints: ownTints(values, schema.properties, { today: o.today, format: schema.timeFormat, zones }), zones };
 }
 
 /** [CMD-44] The title a row edit keeps: the saved one while its words are unchanged, else the typed title (R-70's owner). */

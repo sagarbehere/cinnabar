@@ -42,6 +42,9 @@ export const formatDayDateTime = (date: string, time: string | null | undefined,
 /** [UI-98] D108: the place of a zone, its id's last part: `America/New_York` → "New York". */
 export const zonePlace = (zone: string): string => (zone.split('/').pop() ?? zone).replaceAll('_', ' ');
 
+/** [UI-98] D108, D110, R-391: where a time was set, as every place names it: "in Kolkata". */
+export const inZone = (zone: string): string => `in ${zonePlace(zone)}`;
+
 /** A date as the panes show it ([UI-98]): its day as `formatPaneDate`, its time, and where it was set at another wall clock (D108). */
 export interface PaneDate {
   /** The day it shows on (the do date's star and a deadline's red read it, `dateLook`). */
@@ -57,7 +60,7 @@ export function paneDate(shown: ShownDate, today: string, format: TimeFormat): P
   const e = shown.elsewhere;
   if (!e) return { day: shown.day, text };
   const there = e.day === shown.day ? formatTime(e.time, format) : `${shortWeekday(e.day)} ${formatTime(e.time, format)}`;
-  return { day: shown.day, text, elsewhere: `${there} in ${zonePlace(e.zone)}` };
+  return { day: shown.day, text, elsewhere: `${there} ${inZone(e.zone)}` };
 }
 
 /** [UI-04] The list header's date: "Sunday, 27 September". */

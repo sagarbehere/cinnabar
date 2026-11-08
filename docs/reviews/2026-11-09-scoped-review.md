@@ -58,7 +58,7 @@ The backlog was read first. Nothing below is in it.
   - A time typed with the date is this device's, so it is shown unnamed.
   - One ui `format.ts` function, for example `inZone(zone)` → "in Kolkata", serves the tint, the summary line, the time box and the pane's zone line.
 - **Guard:** a `quick-entry.test.ts` case over `previewRowEdit` and `quickSummary` with a Kolkata deadline, in three forms: untouched with the title changed, a date typed alone, and a date and time typed. The line names Kolkata in the first two and not in the third.
-- **Status:** open
+- **Status:** fixed: the row's line names the zone where the save keeps an own time (`keptZones`), not where a time is typed; one `inZone` serves the tint, the line, the time box and the pane's zone line; `quick-entry.test.ts` (ui) has the three forms.
 
 #### R-392 A date's picker state has an optional `timeBox` that a runtime throw says is always there; the type can say it
 - **Severity:** minor (priority 4: a type over a check; CLAUDE.md rule 6, no defensive checks for things that can't happen).
@@ -71,7 +71,7 @@ The backlog was read first. Nothing below is in it.
   - `openPicker` builds the date arm with its box, and the throw at `:176` goes.
   - The refusal before the first refresh (`:317`) stays, because a schema can be missing there.
 - **Guard:** the type. A date picker without `timeBox` doesn't compile.
-- **Status:** open
+- **Status:** fixed: the picker state is a union by kind (`OpenPickerState`): a built-in date's carries its time box, so one without doesn't compile; the throw is gone.
 
 #### R-393 ADR 073 decision 10 was amended "by the owner's delegation" with no entry in the delegated decisions' log, and its status line doesn't record the amendment
 - **Severity:** minor (process; CLAUDE.md rule 9). The owner reviews what was decided under the delegation from `docs/reviews/2026-10-20-delegated-decisions.md`. Every other amendment made under it cites a D-number, for example ADR 200 decision 8 (D108, D110) and ADRs 052, 148 and 168.
@@ -100,4 +100,4 @@ The backlog was read first. Nothing below is in it.
   - One exported list of written forms with their times, and one of forms that aren't times, in core's testing helpers (`packages/core/src/testing.ts`, or a `time-forms.ts` beside `dates.test.ts`).
   - `dates.test.ts` reads each one through `parseDateTimeInput`/`isTimeAlone`, and `quick-entry.test.ts` reads each one after `Call fri`.
 - **Guard:** the shared list itself.
-- **Status:** open
+- **Status:** fixed: `WRITTEN_TIMES` and `NOT_TIMES` in core's `testing.ts`, read by `dates.test.ts` and `quick-entry.test.ts`.
