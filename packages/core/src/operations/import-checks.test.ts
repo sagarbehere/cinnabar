@@ -41,7 +41,7 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
   const CASES: [string, (f: ExportFile) => void, string][] = [
     ['[DATA-05] an empty title', (f) => void (first(f, 'task').title = ''), 'Task “”: A task needs a title.'],
     ['a status that isn’t one', (f) => void (first(f, 'task').status = 'bogus'), 'Task “Plan trip”: Status must be open or done.'],
-    ['a date that isn’t one', (f) => void (first(f, 'task').do_date = 'tomorrow'), 'Task “Plan trip”: do_date must be a date in YYYY-MM-DD form.'],
+    ['a date that isn’t one', (f) => void (first(f, 'task').do_date = 'tomorrow'), 'Task “Plan trip”: The do date needs a date (YYYY-MM-DD).'],
     ['[DATA-38] a two-word tag', (f) => void (first(f, 'task_tag').tag = 'deep work'), 'Tag “deep work” on “Plan trip”: A tag can’t contain a space.'],
     ['[DATA-08] a tag not stored lowercase', (f) => void (first(f, 'task_tag').tag = 'Work'), 'Tag “Work” on “Plan trip”: A tag is stored lowercase, without “#” (“work”).'],
     ['[DATA-12] a value of the wrong type', (f) => void (first(f, 'task_prop').value = JSON.stringify('abc')), 'A value on “Plan trip”: Est needs a number.'],
@@ -56,6 +56,7 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     ['[DATA-44] a sidebar group with no name', (f) => void (first(f, 'sidebar_group').name = ' '), 'Sidebar group “ ”: A group needs a name.'],
     ['[DATA-10] a do time that isn’t one', (f) => void (first(f, 'task').do_time = '25:00'), 'Task “Plan trip”: The do time needs a time (HH:MM).'],
     ['[EXP-11] a due time that isn’t one', (f) => void Object.assign(first(f, 'task'), { due_date: '2026-11-09', due_time: '5pm', due_zone: 'UTC' }), 'Task “Plan trip”: The due time needs a time (HH:MM).'],
+    ['[EXP-11] a deadline time that isn’t one', (f) => void Object.assign(first(f, 'task'), { deadline: '2026-11-09', deadline_time: '25:00', deadline_zone: 'UTC' }), 'Task “Plan trip”: The deadline time needs a time (HH:MM).'],
     ['[EXP-11] a do time without its date', (f) => void Object.assign(first(f, 'task'), { do_date: null, do_time: '09:30' }), 'Task “Plan trip”: The do time needs its date.'],
     ['[EXP-11] a deadline time without its date', (f) => void Object.assign(first(f, 'task'), { deadline: null, deadline_time: '17:00', deadline_zone: 'UTC' }), 'Task “Plan trip”: The deadline time needs its date.'],
     ['[EXP-11] a due time with no zone', (f) => void Object.assign(first(f, 'task'), { due_date: '2026-11-09', due_time: '17:00', due_zone: null }), 'Task “Plan trip”: The due time needs its zone.'],

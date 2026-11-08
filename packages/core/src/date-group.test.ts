@@ -90,6 +90,7 @@ describe('the task writers through the group writer (ADR 200)', () => {
     const t = await core();
     const created = await t.task({ title: 'x', due_date: '2026-11-09', due_time: '17:00' }, { asLeft: true }); // createTaskTx: the operations take times with unit 2
     expect(await readTask(t, created)).toMatchObject({ due_time: '17:00', due_zone: AWAY, due_at: zonedInstant('2026-11-09', '17:00', AWAY) });
+    await expect(update(t, [created], { deadline_time: '17:60' })).rejects.toThrow('The deadline time needs a time (HH:MM).'); // on update too (R-375)
     await update(t, [created], { due_date: null });
     expect(await readTask(t, created)).toMatchObject({ due_date: null, due_time: null, due_zone: null, due_at: null });
     await expect(t.task({ title: 'y', due_time: '5pm' }, { asLeft: true })).rejects.toThrow('The due time needs a time (HH:MM).'); // R-375: worded by its date, as the do time's

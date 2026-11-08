@@ -43,7 +43,7 @@ export interface NewTask extends TaskPatch {
  * each field, for every write and for an import ([EXP-09], ADR 088). `v` is the value as stored.
  */
 export function taskFieldProblem(field: PatchedField | TimeField, v: string | null): string | null {
-  if (isDateField(field)) return v !== null && !isIsoDate(v) ? `${field} must be a date in YYYY-MM-DD form.` : null;
+  if (isDateField(field)) return v !== null && !isIsoDate(v) ? `The ${dateName(field)} needs a date (YYYY-MM-DD).` : null;
   if (isTimeField(field)) return v !== null && literalProblem('time', v) ? `The ${timeWord(field)} time needs ${literalProblem('time', v)}.` : null;
   switch (field) {
     case 'title':
@@ -55,13 +55,16 @@ export function taskFieldProblem(field: PatchedField | TimeField, v: string | nu
   }
 }
 
+/** [EXP-09] Every task field `taskFieldProblem` checks, once each: a write's patch and an import ask it of these. */
+export const CHECKED_TASK_FIELDS: readonly (PatchedField | TimeField)[] = [...new Set<PatchedField | TimeField>([...PATCHED_FIELDS, ...TIME_FIELDS])];
+
 const isTimeField = (f: string): f is TimeField => (TIME_FIELDS as readonly string[]).includes(f);
 
 /** A patch checked: its text columns as written, and its date and time edits ([DATA-46]). */
 function validatePatch(patch: TaskPatch): { fields: Row; edits: DateEdits } {
   const fields: Row = {};
   const edits: Record<string, string | null> = {};
-  for (const field of new Set<string>([...PATCHED_FIELDS, ...TIME_FIELDS])) {
+  for (const field of CHECKED_TASK_FIELDS) {
     const raw = (patch as Record<string, unknown>)[field];
     if (raw === undefined) continue;
     const v = typeof raw === 'string' ? raw : null;
@@ -72,6 +75,9 @@ function validatePatch(patch: TaskPatch): { fields: Row; edits: DateEdits } {
   }
   return { fields, edits };
 }
+
+/** A date's name in running text (`do date`, `due date`, `deadline`), from the catalogue. */
+const dateName = (field: DateField): string => builtinField(field)?.label.toLowerCase() ?? field;
 
 /** The word of the date a time belongs to (`do`, `due`, `deadline`), from the catalogue. */
 const timeWord = (time: TimeField): string => {

@@ -89,8 +89,9 @@ describe('a date’s group in tasks_v (ADR 200)', () => {
   }, PROPERTY_ON_STORAGE_MS);
 
   it('[DATA-45] core’s reader of a stored group agrees with the projection’s, for every date group and near misses in each column (R-379)', async () => {
-    const date = fc.constantFrom('2026-11-09', '2026-03-29', '2026-02-30', 'soon', '', null);
-    const time = fc.constantFrom('00:00', '17:00', '23:59', '24:00', '9:30', '', null);
+    // Numbers too (sync stores any value; review F2 of e5042c5), but not as a zone: the stand-in's TEXT affinity turns one into text, which Evolu keeps a number.
+    const date = fc.constantFrom('2026-11-09', '2026-03-29', '2026-02-30', '0099-12-31', '0100-01-01', 'soon', '', null, 20261109);
+    const time = fc.constantFrom('00:00', '17:00', '23:59', '24:00', '9:30', '', null, 1700);
     const zone = fc.constantFrom(ZONE, 'Mars/Olympus', '', ' ', null);
     const at = fc.oneof(fc.constantFrom('2026-11-09T16:00:00.000Z', '2026-11-09T24:00:00.000Z', '2026-11-09 16:00', '', null), fc.integer({ min: -16, max: 14 }).map((h) => new Date(Date.parse('2026-11-09T17:00:00.000Z') + h * 3_600_000).toISOString()));
     await writtenElsewhere(t, [task('one')]);
