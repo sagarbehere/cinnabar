@@ -19,9 +19,15 @@ How the owner's web app is served (ADR 147); the generic how-to is `infra/web/RE
 - **First looks:** the checks in `infra/web/README.md`; Pages' dashboard lists each deployment with its commit.
 - **Keep the zone's RUM off** (*Speed* → *Real User Measurements*): it injected Cloudflare's analytics beacon into the page, which the policy refuses (2026-10-19). With a browser's headers, `curl -s -H 'Accept: text/html' -A Mozilla https://app.cinnabar.app/ | grep cloudflareinsights` finds nothing.
 
-## Phase 6's deploy rule (ADR 200 decision 34)
+## Deploying a Phase 6 unit (ADR 202, ADR 200 decision 34)
 
-When Phase 6's build reaches the owner's devices (after the week of use, ADR 199 decision 3): deploy the web app and build the Mac app, then open Cinnabar on the Mac, in the browser and on the iPhone, reloading each when it offers the new version; only then set a time or a repeat. Until every device runs it, an older one completes a recurring task as a plain one and writes dates alone (read as no time; the zones at ±10 hours and beyond can't be caught: `infra/web/README.md`).
+At the end of each unit, once its reviews are recorded and a full run passed on its last commit (units 6 and 7a also after a day on a throwaway account and the chaos test):
+1. **Export first:** on any device, Settings → Data → *Export*; keep the file.
+2. **The web app:** `npm run deploy:web -- --project cinnabar --relay wss://sync.cinnabar.app` from the Mac (the owner).
+3. **The Mac app:** quit Cinnabar; the session builds `apps/app/src-tauri/target/debug/bundle/macos/Cinnabar.app` at the deployed commit (`docs/progress.md`'s *Resuming* line, signed `Cinnabar Local Signing`); open that build (or copy it over the one in Applications).
+4. **The iPhone and every browser tab:** open Cinnabar; reload when it says a new version is ready (Settings shows the build).
+5. **Then** use what the unit brings. Until every device runs it, an older one completes a recurring task as a plain one and writes dates alone (read as no time; zones at ±10 hours and beyond can't be caught: `infra/web/README.md`).
+6. **The log:** `docs/progress.md`'s deploy log gets the date and commit.
 
 ## The chaos tests (ADR 156)
 

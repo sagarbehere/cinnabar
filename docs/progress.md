@@ -9,8 +9,8 @@ _Last updated: 2026-11-07, the eighty-fourth session._
 | Phase (ADR 136) | State |
 |---|---|
 | 0–4 | Done; Phase 4's exit recorded 2026-10-22 (`docs/status.json` = `{"phase": 5}`). |
-| **5 — the iPhone** | **Started 2026-10-22.** Building, reviews and every check by hand done (the last, 2026-11-04). **The owner's week of daily use started 2026-11-04**: it is the exit (`docs/phases.md`). |
-| **6 — times of day, recurrence, notifications** | **Designed and accepted** (ADR 199; ADR 200 accepted 2026-11-07 after three critiques; UI options `docs/design/phase-6-ui-options.html`). **Next: build**, ADR 200's build order, on throwaway accounts, nothing deployed until the week ends. |
+| **5 — the iPhone** | **Started 2026-10-22.** Building, reviews and every check by hand done (the last, 2026-11-04). **The owner's rolling week of daily use** (started 2026-11-04; any 7 days in a row across builds, ADR 202) is the exit (`docs/phases.md`). |
+| **6 — times of day, recurrence, notifications** | **Building** (ADR 200; its storage, section E, accepted 2026-11-08). Unit 1 done (1a–1c). **Delivered unit by unit** (ADR 202): each unit deploys to the owner's devices once reviewed and a full run passed (`docs/runbooks.md`). |
 | 7 — a native iOS and iPadOS build | Not started (ADR 199; first: Xcode vs the standing decision). |
 | 8 — the agent | Decided, not started (ADR 196; its plan below). |
 
@@ -29,6 +29,10 @@ _Last updated: 2026-11-07, the eighty-fourth session._
 - `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week.
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
+
+## Deploy log (ADR 202)
+
+- 2026-11-08: unit 1 of Phase 6 and B-121, at the commit after the scoped review (to fill in when deployed).
 
 ## Waiting on the owner
 
