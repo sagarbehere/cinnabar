@@ -79,7 +79,7 @@ The backlog was read first. B-120, B-122 and B-123 are not reported again.
 - **Guard:**
   - Two-replica tests on the sync harness (§4 rule 10, lesson 11). One: a device joins with an empty database, runs `maintenance()`, then receives an old chosen list; the list ends up with both dates. Two: the flag or marker arrives before the views.
   - The second-start test (`apps/app/src/state/second-start.test.ts`) extended to a joined device's first start.
-- **Status:** open
+- **Status:** done (design): the owner chose a mark per view, 2026-11-08; ADR 201 decision 2 rewritten; built with unit 2
 
 #### R-375 A time's form is checked three times, with three wordings: `taskFieldProblem`'s do time, `validatePatch`'s `timeProblem` and `dateGroupProblems`; the last two show the person a column name ("due_time needs a time (HH:MM).")
 - **Severity:** minor (priority 1 and 4: names that disagree across layers, a repeated literal).
@@ -210,5 +210,5 @@ The backlog was read first. B-120, B-122 and B-123 are not reported again.
 
 ## Open questions for the owner
 
-- **Q1 (R-374).** ADR 201's once-only rewrite: should the flag become a marker per view (`chips_dates_added:<viewId>`, written with any view the new build creates or edits), so that a device that joins, or views that sync in late, can't skip the rewrite? Or should ADR 201 say how a device with nothing to rewrite behaves, with that race accepted?
-- **Q2 (R-381).** If the export's main-thread time is confirmed at the margin, may the export file be written without indentation (smaller, faster to write, still the same JSON), or should it stay indented and the work be split instead?
+- **Q1 (R-374), answered 2026-11-08: a marker per view** (ADR 201 decision 2 rewritten). ADR 201's once-only rewrite: should the flag become a marker per view (`chips_dates_added:<viewId>`, written with any view the new build creates or edits), so that a device that joins, or views that sync in late, can't skip the rewrite? Or should ADR 201 say how a device with nothing to rewrite behaves, with that race accepted?
+- **Q2 (R-381), answered 2026-11-08: no indentation**, if an idle measurement confirms the margin. If the export's main-thread time is confirmed at the margin, may the export file be written without indentation (smaller, faster to write, still the same JSON), or should it stay indented and the work be split instead?
