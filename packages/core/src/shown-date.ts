@@ -1,5 +1,6 @@
-// [UI-98] [DATA-48] How a date shows to the viewer: the one reader of a date's day and time for display (chips, panes,
-// a task's own fields), so every place shows a fixed time on the same day and at the same time (ADR 200 decision 8).
+// [UI-98] [DATA-48] How a date shows to the viewer: the one reader of a date's day and time for display (chips, panes),
+// so every place shows a fixed time on the same day and at the same time (ADR 200 decision 8). Editors (the picker, a
+// task's own fields in its row) show the stored date and time instead, naming the zone (`ownTimeZoneElsewhere`, D110).
 import { DATE_GROUPS, isIsoDate, ownColumn, type DateField, type IsoDate } from '@cinnabar/filter';
 import { isKnownZone, localIsoDate, localTimeOfDay, viewedDay } from './clock';
 

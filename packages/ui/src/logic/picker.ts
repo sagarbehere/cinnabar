@@ -105,3 +105,6 @@ export function timeBoxPick(line: PickValue | null, edit: TimeBoxEdit): PickValu
   if (line?.kind === 'time') return time === undefined ? line : { kind: 'time', time };
   return time === undefined ? null : { kind: 'time', time };
 }
+
+/** [CMD-57] D110, review F2 of 99a015a: the zone the box names, only while it reads as it opened (a time typed is this device's). */
+export const timeBoxZone = (edit: TimeBoxEdit, zone: string | undefined): string | null => (edit.reads && edit.time === undefined ? (zone ?? null) : null);

@@ -9,6 +9,7 @@ import { CoreError, type CoreContext } from '../context';
 import { findPropertyByKey, getTask, propertyById, propertyByKey, queryTasks, type PropertyDef, type Schema } from '../query';
 import { optionLists, readPropertyRowsTx } from '../task-options';
 import { taskTagId } from '../ids';
+import { TIME_FIELDS } from '../date-group';
 import { changedOwnValues, inheritedLists, ownValues } from '../own-values';
 import { previewRowEdit, type RowEdit } from '../row-edit';
 import { knownOptions } from '../values';
@@ -363,7 +364,9 @@ export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, in
   const own = ownValues(task, schema);
   const next = previewRowEdit({ own, inherited: inheritedLists(task, schema) }, edit, schema.properties).values;
   const changes = changedOwnValues(own, next);
-  await updateTasksTx(tx, ctx, [id], { ...(edit.title !== undefined ? { title: edit.title } : {}), ...changes.dates }, changes.flags); // ADR 126: only a title the person changed
+  // Review F1 of 99a015a: a time typed is sent even when its text is the stored one, so it is written in this device's zone ([DATA-46], D110)
+  const typed = Object.fromEntries(TIME_FIELDS.flatMap((f) => (edit.values?.[f] !== undefined && next[f] === edit.values[f] ? [[f, next[f]]] : [])));
+  await updateTasksTx(tx, ctx, [id], { ...(edit.title !== undefined ? { title: edit.title } : {}), ...changes.dates, ...typed }, changes.flags); // ADR 126: only a title the person changed
   if (changes.tags.add.length || changes.tags.remove.length) await setTagsTx(tx, ctx, id, next.tags);
   for (const [key, value] of changes.props) {
     // A typed key that names no property (renamed by sync while the row was open) is left out, as before (ADR 125 decision 2).

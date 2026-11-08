@@ -330,6 +330,34 @@ describe('changeTags, changeOption and updateTask (ADR 077 unit d)', () => {
     }
   });
 
+  it('[CMD-44] [DATA-46] review F1 of 99a015a: a time typed in the row is written in this device’s zone, even when its text is the stored one (D110)', async () => {
+    const none = { tags: [], props: {} };
+    for (const edit of [{ values: { ...none, due_date: '2026-10-05', due_time: '09:00' } }, { values: { ...none, due_date: '2026-10-01', due_time: '09:00' }, clear: { fields: ['due_date'] } }]) {
+      const a = await t.task({ title: 'Standup' });
+      await writtenElsewhere(t, 'task', a, { due_date: '2026-10-01', due_time: '09:00', due_zone: 'Asia/Kolkata', due_at: '2026-10-01T03:30:00.000Z' }); // set on a device in Kolkata
+      await runOp(t, editTaskInRow, { id: a, edit: asChanged(edit) });
+      const date = edit.values.due_date;
+      expect(await readTask(t, a), JSON.stringify(edit)).toMatchObject({ due_date: date, due_time: '09:00', due_zone: 'UTC', due_at: `${date}T09:00:00.000Z` });
+    }
+  });
+
+  it('[DROP-01] [DATA-46] review F6 of 99a015a: a drop whose rule sets a date keeps the task’s own time; one whose rule clears it clears the group', async () => {
+    const s = await t.schema();
+    const viewOf = async (name: string, text: string) => {
+      const r = parseFilter(text, s.filter);
+      if (!r.ok) throw new Error(r.error.message);
+      let id = '';
+      await inTx(t.ctx, async (tx) => void (id = await createView(tx, t.ctx, s, { pinned: true, name, filter: r.filter })));
+      return id;
+    };
+    const a = await t.task({ title: 'Pay rent' });
+    await runOp(t, editTaskInRow, { id: a, edit: asChanged({ values: { tags: [], props: {}, due_date: '2026-10-01', due_time: '09:00' } }) });
+    await runOp(t, moveToView, { ids: [a], viewId: await viewOf('Due on the 5th', 'due = 2026-10-05') });
+    expect(await readTask(t, a)).toMatchObject({ due_date: '2026-10-05', due_time: '09:00', due_at: '2026-10-05T09:00:00.000Z' });
+    await runOp(t, moveToView, { ids: [a], viewId: await viewOf('No due', 'no due') });
+    expect(await readTask(t, a)).toMatchObject({ due_date: null, due_time: null, due_zone: null, due_at: null });
+  });
+
   it('[AGENT-16] updateTask changes tags and a multi-select by { add, remove }, through the app’s operations; a whole list is refused (ADR 129)', async () => {
     await addMockProperties(t); // `context`, a multi-select
     const s = await t.schema();

@@ -3,7 +3,7 @@
 // tag, move and property pickers and the command palette use it.
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { TIME_BOX_PROBLEM, timeBoxEdit, type TimeBoxEdit } from '@cinnabar/core';
-import { pickerList, timeBoxPick, waitsForBox, withTimeBox, type PickerItem, type PickValue } from '../logic/picker';
+import { pickerList, timeBoxPick, timeBoxZone, waitsForBox, withTimeBox, type PickerItem, type PickValue } from '../logic/picker';
 import { useToastHost } from '../logic/toast-host';
 import { computed, ref, watch } from 'vue';
 import Combobox from './Combobox.vue';
@@ -113,7 +113,7 @@ useToastHost(() => toasts.value, () => props.multi && props.phone);
             :suggested="suggested"
             @pick="(v: string) => combobox?.pick({ kind: 'date', date: v })"
           />
-          <TimeBox v-if="calendar && timeBox" ref="boxField" v-model="boxText" :problem="boxProblem" :zone="timeBox.zone ?? null" @set="setFromBox(boxEdit)" @no-time="noTime" />
+          <TimeBox v-if="calendar && timeBox" ref="boxField" v-model="boxText" :problem="boxProblem" :zone="timeBoxZone(boxEdit, timeBox.zone)" @set="setFromBox(boxEdit)" @no-time="noTime" />
         </Combobox>
       </DialogContent>
     </DialogPortal>

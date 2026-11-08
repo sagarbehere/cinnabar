@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { itemKey, pickerGroups, pickerList, timeBoxPick, waitsForBox, withTimeBox, type PickerItem } from './picker';
+import { itemKey, pickerGroups, pickerList, timeBoxPick, timeBoxZone, waitsForBox, withTimeBox, type PickerItem } from './picker';
 
 const items: PickerItem<string>[] = [
   { pick: 'a', label: 'Anytime', group: 'Views' },
@@ -77,5 +77,12 @@ describe('the date picker’s time box (ADR 200 decision 10)', () => {
     expect(waitsForBox({ ...fri, time: '17:00' }, { reads: false })).toBe(false);
     expect(waitsForBox({ kind: 'time', time: '17:00' }, { reads: false })).toBe(false);
     expect(waitsForBox({ kind: 'clear' }, { reads: false })).toBe(false);
+  });
+  it('[CMD-57] D110: the box names the zone its time was set in only while it reads as it opened (review F2 of 99a015a)', () => {
+    expect(timeBoxZone({ reads: true }, 'Asia/Kolkata')).toBe('Asia/Kolkata');
+    expect(timeBoxZone({ reads: true, time: '09:00' }, 'Asia/Kolkata')).toBeNull(); // typed: set in this device's zone
+    expect(timeBoxZone({ reads: true, time: null }, 'Asia/Kolkata')).toBeNull();
+    expect(timeBoxZone({ reads: false }, 'Asia/Kolkata')).toBeNull();
+    expect(timeBoxZone({ reads: true }, undefined)).toBeNull();
   });
 });
