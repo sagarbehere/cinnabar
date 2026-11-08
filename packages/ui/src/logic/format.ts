@@ -1,6 +1,6 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
 import { addDays, formatFilter, shortWeekday, weekday, WEEKDAY_NAMES, type ChipField, type DateField, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
-import { dueState, formatTime, formatValue, groupLabel, holdsOwn, needsRepairText, isOverdue, namesUnknownOption, localIsoDate, localTimeOfDay, plural, shownDate, type BuiltinChip, type DecodedTask, type GroupBy, type OwnValues, type PropertyDef, type ShownDate, type TimeFormat } from '@cinnabar/core';
+import { dueState, formatTime, formatValue, groupLabel, holdsOwn, needsRepairText, isOverdue, namesUnknownOption, localIsoDate, formatInstantTime, plural, shownDate, type BuiltinChip, type DecodedTask, type GroupBy, type OwnValues, type PropertyDef, type ShownDate, type TimeFormat } from '@cinnabar/core';
 import type { IconName } from './icons';
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -195,7 +195,7 @@ export function filterSummary(filter: Filter, schema: SchemaContext, groupBy: Gr
  */
 export function formatStatusTime(ms: number, today: string, timeZone: string, format: TimeFormat): string {
   const iso = new Date(ms).toISOString();
-  const [date, time] = [localIsoDate(iso, timeZone), formatTime(localTimeOfDay(iso, timeZone), format)]; // B-125: [UI-98]
+  const [date, time] = [localIsoDate(iso, timeZone), formatInstantTime(iso, timeZone, format)]; // B-125: [UI-98]
   if (date === today) return time;
   return date < today && date >= addDays(today, -6) ? `${shortWeekday(date)} ${time}` : `${formatShortDate(date, today)} ${time}`;
 }
@@ -207,5 +207,5 @@ export function formatStatusTime(ms: number, today: string, timeZone: string, fo
 export function formatDeletedAt(iso: string | null, today: string, timeZone: string, format: TimeFormat): string {
   if (iso === null || Number.isNaN(Date.parse(iso))) return '';
   const date = localIsoDate(iso, timeZone);
-  return date === today ? `Today ${formatTime(localTimeOfDay(iso, timeZone), format)}` : formatDayDate(date, today); // B-125: [UI-98]
+  return date === today ? `Today ${formatInstantTime(iso, timeZone, format)}` : formatDayDate(date, today); // B-125: [UI-98]
 }

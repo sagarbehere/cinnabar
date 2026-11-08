@@ -30,7 +30,7 @@ const props = withDefaults(
     /** [UI-47] A date picker: show a month calendar under the list. Item values are `YYYY-MM-DD`. */
     calendar?: { value: string | null; today: string; weekStart: number } | undefined;
     /** [CMD-57] A built-in date's picker: a time box under the calendar, opening with this text (the task's own time, in the time format). */
-    timeBox?: { opened: string } | undefined;
+    timeBox?: { opened: string; zone?: string } | undefined;
     /** [UI-88] D87: its lists are still loading (it is drawn first): a return waits for them. */
     loading?: boolean;
   }>(),
@@ -113,7 +113,7 @@ useToastHost(() => toasts.value, () => props.multi && props.phone);
             :suggested="suggested"
             @pick="(v: string) => combobox?.pick({ kind: 'date', date: v })"
           />
-          <TimeBox v-if="calendar && timeBox" ref="boxField" v-model="boxText" :problem="boxProblem" @set="setFromBox(boxEdit)" @no-time="noTime" />
+          <TimeBox v-if="calendar && timeBox" ref="boxField" v-model="boxText" :problem="boxProblem" :zone="timeBox.zone ?? null" @set="setFromBox(boxEdit)" @no-time="noTime" />
         </Combobox>
       </DialogContent>
     </DialogPortal>

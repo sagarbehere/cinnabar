@@ -1,6 +1,6 @@
 // [UI-98] [DATA-48] How a date shows to the viewer: the one reader of a date's day and time for display (chips, panes,
 // a task's own fields), so every place shows a fixed time on the same day and at the same time (ADR 200 decision 8).
-import { DATE_GROUPS, isIsoDate, type DateField, type IsoDate } from '@cinnabar/filter';
+import { DATE_GROUPS, isIsoDate, ownColumn, type DateField, type IsoDate } from '@cinnabar/filter';
 import { isKnownZone, localIsoDate, localTimeOfDay, viewedDay } from './clock';
 
 /** A date as shown: its day, its time of day (`HH:MM`, or none), and where a fixed time was set showing another wall clock. */
@@ -31,4 +31,16 @@ export function shownDate(row: Readonly<Record<string, unknown>>, field: DateFie
   if (!isKnownZone(zone) || zone === timeZone) return { day, time, elsewhere: null };
   const there = { zone, day: localIsoDate(at, zone), time: localTimeOfDay(at, zone) };
   return { day, time, elsewhere: there.day === day && there.time === time ? null : there };
+}
+
+/**
+ * [UI-98] D110: where a task's own fixed time was set, when that isn't the viewer's zone: an editor (the picker's time box,
+ * the row's own fields) shows the date and time as stored, which are that zone's, so it names the zone beside them.
+ * Null for a floating do time, no own time, the viewer's zone, or a zone this device doesn't know.
+ */
+export function ownTimeZoneElsewhere(row: Readonly<Record<string, unknown>>, field: DateField, timeZone: string): string | null {
+  const g = DATE_GROUPS[field];
+  if (!('at' in g) || typeof row[ownColumn(g.time)] !== 'string') return null;
+  const zone = row[ownColumn(g.zone)];
+  return isKnownZone(zone) && zone !== timeZone ? zone : null;
 }

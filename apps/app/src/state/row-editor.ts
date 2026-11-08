@@ -16,6 +16,8 @@ export interface RowEditorDeps {
   schema: ShallowRef<Schema | null>;
   /** [CMD-43] The tag list, for completing `#`. */
   loadTags: () => Promise<void>;
+  /** D110: this device's zone, so an own fixed time set elsewhere names its zone. */
+  timeZone: () => string;
 }
 
 export function createRowEditor(d: RowEditorDeps) {
@@ -23,7 +25,7 @@ export function createRowEditor(d: RowEditorDeps) {
   /** [UI-69] Opens the row editor on `id` (null: none), with the task's own fields as tints ([UI-70]); `text` in place of its title ([UI-90]). */
   async function startRename(id: string | null, text?: string) {
     const row = id ? state.rows.get(id) : undefined;
-    state.editOwn = row && d.schema.value ? rowOwn(row, d.schema.value, state.today) : undefined;
+    state.editOwn = row && d.schema.value ? rowOwn(row, d.schema.value, { today: state.today, timeZone: d.timeZone() }) : undefined;
     state.editText = text;
     state.editingId = id;
     await d.loadTags();

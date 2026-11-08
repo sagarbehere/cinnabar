@@ -174,7 +174,7 @@ export async function createAppStore(o: AppOptions) {
   /** [UI-65] The one tag list (R-11), and Settings → Tags. */
   const { load: loadTags, move: moveTag, actions: tagActions } = tagList({ core, state, post, run, runThen, listCursor, onRefresh });
   /** [UI-69] The row editor (`state/row-editor.ts`). */
-  const rowEditor = createRowEditor({ state, schema, loadTags });
+  const rowEditor = createRowEditor({ state, schema, loadTags, timeZone: () => core.clock.timeZone });
   // [CMD-27] [UI-52] (`state/entry.ts`)
   const { entryRow, quickEntry, entry, startEntry, reopenEntry, followCreated } = createEntry({
     state, listRows, view, schema, tagNames, weekStart: weekStartNow, timeFormat, keyFor, setExpanded, enqueue, runNow, on, loadTags, post, selectNow, timers: windowTimers,

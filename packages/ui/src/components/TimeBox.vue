@@ -3,11 +3,14 @@
 // (`timeBoxEdit`); what a pick sends with it is the picker dialog's (`withTimeBox`, `timeBoxPick`).
 import { TIME_BOX_KEYS } from '@cinnabar/core';
 import { useId, useTemplateRef } from 'vue';
+import { zonePlace } from '../logic/format';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
 
 defineProps<{
   /** Why a pick waits: the text isn't a time; none while it reads or nothing was tried. */
   problem: string | null;
+  /** D110: the zone the task's own time was set in, when it isn't this device's: the box's time is that zone's. */
+  zone: string | null;
 }>();
 const emit = defineEmits<{ set: []; noTime: [] }>();
 const text = defineModel<string>({ required: true });
@@ -35,6 +38,7 @@ defineExpose({ focus: () => box.value?.focus() });
       :aria-invalid="problem ? 'true' : undefined"
       :aria-describedby="problem ? problemId : undefined"
     />
+    <span v-if="zone" class="tb-zone">in {{ zonePlace(zone) }}</span>
     <button ref="none" type="button" class="tb-none text-button" @click="emit('noTime')">No time</button>
     <p v-if="problem" :id="problemId" class="tb-problem" role="status">{{ problem }}</p>
   </div>
@@ -64,6 +68,10 @@ defineExpose({ focus: () => box.value?.focus() });
 .tb-none {
   min-width: var(--press-min); /* [UI-32] a finger's press, its words centred in it */
   text-align: center;
+}
+
+.tb-zone {
+  color: var(--mute);
 }
 
 .tb-problem {

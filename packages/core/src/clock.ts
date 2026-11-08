@@ -55,9 +55,12 @@ export function formatTime(hhmm: string, format: TimeFormat): string {
   return `${h % 12 === 0 ? 12 : h % 12}:${m} ${h < 12 ? 'am' : 'pm'}`;
 }
 
-/** The time of day (`HH:MM`) an instant (ISO 8601) shows in a time zone. */
+/** The time of day (`HH:MM`) an instant (ISO 8601) shows in a time zone. Core's alone (R-383): what is shown goes through `formatInstantTime`. */
 export const localTimeOfDay = (instant: string, timeZone: string): string =>
   new Date(wallClock(Date.parse(instant), timeZone)).toISOString().slice(11, 16);
+
+/** [UI-98] An instant's time of day as shown in a time zone, in the time format: the one way ui shows one (R-383). */
+export const formatInstantTime = (instant: string, timeZone: string, format: TimeFormat): string => formatTime(localTimeOfDay(instant, timeZone), format);
 
 /**
  * The instant (ISO 8601 UTC) at which a date starts in a time zone: its midnight, by `zonedInstant`'s rule (R-373): the earlier

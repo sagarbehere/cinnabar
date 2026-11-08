@@ -142,6 +142,17 @@ describe('the pickers (ADR 112)', () => {
     expect(timeBoxOf(store)).toEqual({ opened: '' });
   });
 
+  it('[CMD-57] [UI-47] D110: a time set in another zone opens as stored, its zone named; the calendar on its stored date', async () => {
+    const { store, core, ids } = await travelInbox(['Standup']);
+    await selectTasks(store, [ids[0]!]);
+    await writtenElsewhere(core, 'task', ids[0]!, { due_date: '2026-10-02', due_time: '02:00', due_zone: 'Asia/Kolkata', due_at: '2026-10-01T20:30:00.000Z' });
+    await store.idle();
+    await store.rowsInView([ids[0]!]);
+    await store.run('task.setDueDate');
+    expect(timeBoxOf(store)).toEqual({ opened: '02:00', zone: 'Asia/Kolkata' }); // the viewer is in UTC
+    expect(calendarDate(store)).toBe('2026-10-02'); // Kolkata's date, though 20:30 on the 1st here
+  });
+
   it('[CMD-25] [CMD-34] the tag picker for several tasks: a tag they all have is checked; a toggle keeps it open', async () => {
     const { store, core, ids } = await travelInbox(['Plan trip', 'Book train']);
     await selectTasks(store, ids);

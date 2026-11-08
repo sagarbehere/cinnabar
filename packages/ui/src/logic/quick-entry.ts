@@ -1,9 +1,9 @@
 // [UI-68] [CMD-43] Quick entry in the entry row: the summary line, the entry's completion list (drawn and kept by
 // `completion-list.ts`'s, as a value box's is), the row editor's own fields.
-import { asChanged, completionItems, NO_TITLE_TEXT, formatTime, formatValue, inheritedLists, ownValues, quickFields, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit, type TimeFormat } from '@cinnabar/core';
-import { builtinName, DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, typeLabel, type TaskRow } from '@cinnabar/filter';
+import { asChanged, completionItems, ownTimeZoneElsewhere, NO_TITLE_TEXT, formatTime, formatValue, inheritedLists, ownValues, quickFields, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit, type TimeFormat } from '@cinnabar/core';
+import { builtinName, DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, typeLabel, type DateField, type TaskRow } from '@cinnabar/filter';
 import { COMPLETION_LIMIT, type CompletionList, type CompletionRow } from './completion-list';
-import { formatDayDate } from './format';
+import { formatDayDate, zonePlace } from './format';
 
 const capitalised = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -139,17 +139,27 @@ export interface OwnTint {
   value: unknown;
 }
 
+/** How a task's own fields are written in its row: today, the time format, and (D110) where an own fixed time was set when not here. */
+export interface TintsAt {
+  today: string;
+  format: TimeFormat;
+  zones?: Partial<Record<DateField, string>>;
+}
+
 /**
  * [UI-70] The own dates, written as quick entry reads them: a do date alone, the others after their word ("due Mon 5 Oct"),
- * with the own time as set ([UI-98]: "due Fri 2 Oct 17:00"), as the row editor writes it back (Q-N).
+ * with the own time as set ([UI-98]: "due Fri 2 Oct 17:00"), as the row editor writes it back (Q-N); D110: a fixed time set
+ * in another zone names it ("deadline Fri 2 Oct 02:00 in Kolkata"), since its date and time are that zone's.
  */
-function ownDateTints(own: OwnValues, today: string, format: TimeFormat): OwnTint[] {
+function ownDateTints(own: OwnValues, at: TintsAt): OwnTint[] {
+  const { today, format } = at;
   return DATE_FIELDS.flatMap((key): OwnTint[] => {
     const d = own[key];
     const word = key === 'do_date' ? '' : `${builtinName(key, 'word')} `;
     const time = own[DATE_GROUPS[key].time];
-    const at = time === undefined || time === null ? '' : ` ${formatTime(time, format)}`;
-    return d ? [{ id: key, field: key, label: `${word}${formatDayDate(d, today)}${at}`, name: builtinName(key), value: d }] : [];
+    const zone = at.zones?.[key];
+    const when = time === undefined || time === null ? '' : ` ${formatTime(time, format)}${zone ? ` in ${zonePlace(zone)}` : ''}`;
+    return d ? [{ id: key, field: key, label: `${word}${formatDayDate(d, today)}${when}`, name: builtinName(key), value: d }] : [];
   });
 }
 
@@ -157,9 +167,9 @@ function ownDateTints(own: OwnValues, today: string, format: TimeFormat): OwnTin
  * [UI-70] The task's own fields (core's `ownValues`; not inherited, not Inbox, not an own "off"), in
  * order: tags, do date, due date, deadline, Someday, then properties in Settings order.
  */
-export function ownTints(own: OwnValues, properties: readonly PropertyDef[], today: string, format: TimeFormat): OwnTint[] {
+export function ownTints(own: OwnValues, properties: readonly PropertyDef[], at: TintsAt): OwnTint[] {
   const out: OwnTint[] = own.tags.map((tag) => ({ id: `tag:${tag}`, field: 'tags', label: `#${tag}`, name: builtinName('tags'), value: tag }));
-  out.push(...ownDateTints(own, today, format));
+  out.push(...ownDateTints(own, at));
   if (own.someday === true) out.push({ id: 'someday', field: 'someday', label: builtinName('someday', 'word'), name: builtinName('someday'), value: true });
   for (const f of quickFields(properties)) {
     const p = f.property;
@@ -178,10 +188,14 @@ export interface RowOwn {
   tints: readonly OwnTint[];
 }
 
+/** D110: where each own fixed time was set, by field, when it isn't this device's zone. */
+const ownZones = (task: TaskRow, timeZone: string): Partial<Record<DateField, string>> =>
+  Object.fromEntries(DATE_FIELDS.flatMap((f) => { const z = ownTimeZoneElsewhere(task, f, timeZone); return z ? [[f, z]] : []; }));
+
 /** [UI-70] The task opened in the row editor: its own values (core's `ownValues`) and their tints. */
-export function rowOwn(task: TaskRow, schema: Pick<Schema, 'properties' | 'timeFormat'>, today: string): RowOwn {
+export function rowOwn(task: TaskRow, schema: Pick<Schema, 'properties' | 'timeFormat'>, o: { today: string; timeZone: string }): RowOwn {
   const values = ownValues(task, schema);
-  return { values, inherited: inheritedLists(task, schema), tints: ownTints(values, schema.properties, today, schema.timeFormat) };
+  return { values, inherited: inheritedLists(task, schema), tints: ownTints(values, schema.properties, { today: o.today, format: schema.timeFormat, zones: ownZones(task, o.timeZone) }) };
 }
 
 /** [CMD-44] The title a row edit keeps: the saved one while its words are unchanged, else the typed title (R-70's owner). */
