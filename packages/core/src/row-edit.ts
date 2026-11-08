@@ -35,7 +35,7 @@ export interface RowValues {
   inherited: Readonly<Record<string, readonly unknown[]>>;
 }
 
-/** [CMD-44] [DATA-46] A date's time after the edit: one typed with it; else the task's own, while its date stays (Q-N); none once cleared. */
+/** [CMD-44] [DATA-46] A date's time after the edit: one typed with it; else the task's own, kept with the date or a date typed alone (Q-N); none once cleared. */
 function keptTime(f: DateField, o: { own: OwnValues; typed: QuickValues; had: string | undefined }): string | undefined {
   const t = DATE_GROUPS[f].time;
   if (o.typed[f] && o.typed[t]) return o.typed[t];

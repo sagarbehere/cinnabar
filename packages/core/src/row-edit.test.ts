@@ -3,7 +3,7 @@ import { fixtureOptionId } from '@cinnabar/filter/testing';
 import fc from 'fast-check';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { QuickValues } from './quick-entry';
-import { ownValues } from './own-values';
+import { changedOwnValues, ownValues } from './own-values';
 import { updateProperty } from './operations/properties';
 import { changeOption, editTaskInRow } from './operations/tasks';
 import { createView } from './operations/views';
@@ -19,6 +19,19 @@ describe('previewRowEdit', () => {
     tags: ['calls', 'home'], do_date: '2026-10-02', deadline: '2026-10-06', someday: true,
     props: { priority: fixtureOptionId('P1'), context: [fixtureOptionId('Laptop')], urgent: false },
   };
+
+  it('[CMD-44] [DATA-46] a time typed with its date is the time; a date retyped alone keeps the own time (Q-N); a cleared date has none', () => {
+    const timed = { tags: [], props: {}, due_date: '2026-10-01', due_time: '09:00' };
+    const preview = (edit: Parameters<typeof previewRowEdit>[1]) => previewRowEdit({ own: timed, inherited: {} }, edit, []).values;
+    expect(preview({ values: { tags: [], props: {}, due_date: '2026-10-02', due_time: '17:00' } })).toMatchObject({ due_date: '2026-10-02', due_time: '17:00' });
+    expect(preview({ values: { tags: [], props: {}, due_date: '2026-10-05' } })).toMatchObject({ due_date: '2026-10-05', due_time: '09:00' });
+    expect(preview({ values: { tags: [], props: {} } })).toMatchObject({ due_date: '2026-10-01', due_time: '09:00' }); // untouched
+    const cleared = preview({ clear: { tags: [], fields: ['due_date'] } });
+    expect([cleared.due_date, cleared.due_time]).toEqual([undefined, undefined]);
+    // What it previews is what the save writes: a typed time, never one kept.
+    expect(changedOwnValues(timed, preview({ values: { tags: [], props: {}, due_date: '2026-10-05' } })).dates).toEqual({ due_date: '2026-10-05' });
+    expect(changedOwnValues(timed, preview({ values: { tags: [], props: {}, due_date: '2026-10-02', due_time: '17:00' } })).dates).toEqual({ due_date: '2026-10-02', due_time: '17:00' });
+  });
 
   it('[CMD-44] a typed value replaces its field; tags and multi-select options add up', () => {
     const preview = previewRowEdit({ own, inherited: {} }, { values: { tags: ['work'], do_date: '2026-10-01', props: { context: [fixtureOptionId('Phone')] } } }, []);
