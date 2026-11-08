@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assemble, endPieces, markers, NO_TITLE_TEXT, parseQuickEntry, quickFields, scan, type QuickEntryContext } from './quick-entry';
+import { assemble, endPieces, markers, NO_TITLE_TEXT, parseQuickEntry, quickFields, quickTaskFields, scan, type QuickEntryContext } from './quick-entry';
 import { fixtureDefs, propertyDef } from './testing';
 
 // The fixture's properties, with a two-word option for Context, and one field of each other type.
@@ -98,12 +98,18 @@ describe('quick entry: words at the end', () => {
     expect(parse('Buy milk.').title).toBe('Buy milk.');
     expect(parse('Ring Ravi PRIORITY p2,').values.props).toEqual({ priority: 'o-p2' });
   });
-  it('[CMD-38] a time after a date stays in the title; a time alone sets nothing', () => {
-    expect(parse('Call mum tomorrow 5pm')).toMatchObject({ title: 'Call mum 5pm', values: { do_date: '2026-10-01' } });
-    expect(parse('Call mum fri at 9:30')).toMatchObject({ title: 'Call mum at 9:30', values: { do_date: '2026-10-02' } });
-    expect(parse('Call mum due fri 5 pm')).toMatchObject({ title: 'Call mum 5 pm', values: { due_date: '2026-10-02' } });
+  it('[CMD-38] a written time right after a do date, due date or deadline is its time; a bare hour stays in the title; a time alone sets nothing', () => {
+    expect(parse('Call mum tomorrow 5pm')).toMatchObject({ title: 'Call mum', values: { do_date: '2026-10-01', do_time: '17:00' } });
+    expect(parse('Call mum fri at 9:30')).toMatchObject({ title: 'Call mum', values: { do_date: '2026-10-02', do_time: '09:30' } });
+    expect(parse('Call mum due fri 5 pm')).toMatchObject({ title: 'Call mum', values: { due_date: '2026-10-02', due_time: '17:00' } });
+    expect(parse('File taxes deadline oct 5 17:00')).toMatchObject({ title: 'File taxes', values: { deadline: '2026-10-05', deadline_time: '17:00' } });
+    expect(parse('Call mum /due fri noon #home')).toMatchObject({ title: 'Call mum', values: { due_date: '2026-10-02', due_time: '12:00', tags: ['home'] } });
+    // A bare hour isn't a time, so the reading stops there ([CMD-38]): the whole entry is the title.
+    expect(parse('Call mum tomorrow at 4')).toMatchObject({ title: 'Call mum tomorrow at 4', values: { tags: [], props: {} } });
     expect(parse('Call at 5pm')).toMatchObject({ title: 'Call at 5pm', values: { tags: [], props: {} } });
-    expect(parse('Standup tomorrow 5pm #work').values.do_date).toBe('2026-10-01');
+    expect(parse('Standup tomorrow 5pm #work').values).toMatchObject({ do_date: '2026-10-01', do_time: '17:00' });
+    // A new task gets each time with its date.
+    expect(quickTaskFields(parse('Call mum due fri 5 pm').values)).toMatchObject({ due_date: '2026-10-02', due_time: '17:00' });
   });
 });
 
@@ -161,7 +167,7 @@ describe('the three stages (R-155)', () => {
     const marked = markers(s);
     expect(marked.map((m) => [m.i, m.j, m.field, m.value])).toEqual([[2, 3, 'tags', 'family'], [3, 4, 'urgent', true]]); // `/urgent tomorrow`: a yes/no takes yes or no
     const { end, counted } = endPieces(s, marked);
-    expect(end.map((p) => [p.i, p.j, p.field, p.value])).toEqual([[4, 5, 'do_date', '2026-10-01']]);
+    expect(end.map((p) => [p.i, p.j, p.field, p.value])).toEqual([[4, 5, 'do_date', { date: '2026-10-01', time: null }]]); // a built-in date's value is a typed date
     expect(counted.size).toBe(3);
     expect(assemble(s, { marked, end, counted })).toEqual(parse('call mum #family /urgent tomorrow'));
     expect(assemble(s, { marked, end, counted }).title).toBe('call mum');

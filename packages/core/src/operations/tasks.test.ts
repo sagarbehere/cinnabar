@@ -298,6 +298,14 @@ describe('changeTags, changeOption and updateTask (ADR 077 unit d)', () => {
     expect(await readTask(t, id)).toMatchObject({ deadline: '2026-10-21', deadline_time: '09:00', deadline_at: '2026-10-21T09:00:00.000Z' });
   });
 
+  it('[CMD-44] [DATA-46] a time typed in the row editor is written with its date; a date alone keeps it', async () => {
+    const a = await t.task({ title: 'Call the bank' });
+    await runOp(t, editTaskInRow, { id: a, edit: asChanged({ values: { tags: [], props: {}, due_date: '2026-10-02', due_time: '17:00' } }) });
+    expect(await readTask(t, a)).toMatchObject({ due_date: '2026-10-02', due_time: '17:00', due_at: '2026-10-02T17:00:00.000Z' });
+    await runOp(t, editTaskInRow, { id: a, edit: asChanged({ values: { tags: [], props: {}, due_date: '2026-10-05' } }) });
+    expect(await readTask(t, a)).toMatchObject({ due_date: '2026-10-05', due_time: '17:00', due_at: '2026-10-05T17:00:00.000Z' });
+  });
+
   it('[AGENT-16] updateTask changes tags and a multi-select by { add, remove }, through the app’s operations; a whole list is refused (ADR 129)', async () => {
     await addMockProperties(t); // `context`, a multi-select
     const s = await t.schema();

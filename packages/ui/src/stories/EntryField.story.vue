@@ -16,20 +16,20 @@ const today = '2026-09-30';
 <template>
   <Story title="EntryField" group="list">
     <Variant title="fields recognised">
-      <ThemePair width="760px"><EntryField model-value="Call mum about the insurance #calls tomorrow due fri" label="New task title" :properties="properties" :tags="['calls']" :today="today" :week-start="1" /></ThemePair>
+      <ThemePair width="760px"><EntryField model-value="Call mum about the insurance #calls tomorrow due fri" label="New task title" :properties="properties" :tags="['calls']" :today="today" :week-start="1" time-format="24h" /></ThemePair>
     </Variant>
     <Variant title="dictated">
-      <ThemePair width="760px"><EntryField model-value="Fix the gutter estimate 1 hour priority P1 tag home deadline October 15." label="New task title" :properties="properties" :tags="[]" :today="today" :week-start="1" /></ThemePair>
+      <ThemePair width="760px"><EntryField model-value="Fix the gutter estimate 1 hour priority P1 tag home deadline October 15." label="New task title" :properties="properties" :tags="[]" :today="today" :week-start="1" time-format="24h" /></ThemePair>
     </Variant>
     <Variant title="needs a title">
-      <ThemePair width="760px"><EntryField model-value="#calls tomorrow" label="New task title" :properties="properties" :tags="['calls']" :today="today" :week-start="1" /></ThemePair>
+      <ThemePair width="760px"><EntryField model-value="#calls tomorrow" label="New task title" :properties="properties" :tags="['calls']" :today="today" :week-start="1" time-format="24h" /></ThemePair>
     </Variant>
     <Variant title="plain title">
-      <ThemePair width="760px"><EntryField model-value="Buy milk" label="New task title" :properties="properties" :tags="[]" :today="today" :week-start="1" /></ThemePair>
+      <ThemePair width="760px"><EntryField model-value="Buy milk" label="New task title" :properties="properties" :tags="[]" :today="today" :week-start="1" time-format="24h" /></ThemePair>
     </Variant>
     <!-- [UI-25] OQ-26 (a): the quick-add sheet's field, each recognised part with its own Keep as text -->
     <Variant title="on touch, 390px wide">
-      <ThemePair width="390px"><EntryField model-value="Call mum tomorrow #calls" label="New task title" :properties="properties" :tags="['calls']" :today="today" :week-start="1" touch /></ThemePair>
+      <ThemePair width="390px"><EntryField model-value="Call mum tomorrow #calls" label="New task title" :properties="properties" :tags="['calls']" :today="today" :week-start="1" time-format="24h" touch /></ThemePair>
     </Variant>
   </Story>
 </template>

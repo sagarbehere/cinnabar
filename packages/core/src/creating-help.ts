@@ -11,7 +11,7 @@ export const CREATING_HELP_INTRO = 'Type a task’s tags, dates and properties i
 
 /**
  * Quick entry. Each code is checked as typed after a title (`Task <code>`): it must be read in full,
- * leaving just the title. `check: 'time'` rows keep their time in the title; rows without codes are prose.
+ * leaving just the title. Rows without codes are prose.
  */
 export const CREATING_HELP_ENTRY: HelpSection = {
   heading: 'Quick entry',
@@ -24,7 +24,7 @@ export const CREATING_HELP_ENTRY: HelpSection = {
     // arch-exception(builtin-field-list): Help's example text, typed by people, not a list of fields
     { codes: ['tag home', 'someday', 'inbox'], meaning: 'At the end: a tag, Someday, the Inbox. Words at the end suit dictation; a full stop is ignored.' },
     { codes: [], meaning: 'Click a blue part to keep it as plain text (“Pay rent for May”). {keys:Backspace} right after it does the same.' },
-    { codes: ['Call mum tomorrow 5pm'], meaning: 'A time stays in the title for now; the date still counts.', check: 'time' },
+    { codes: ['tomorrow 5pm', 'due fri 9:30am'], meaning: 'A time right after a date is its time, written with am/pm or a colon.' },
   ],
 };
 
@@ -56,7 +56,7 @@ export const CREATING_HELP_VALUES: readonly ValueHelpRow[] = [
   {
     kind: 'date', label: typeLabel('date'),
     works: '`today` · `tmrw` · `fri` · `next fri` · `oct 5` · `5 oct` · `in 3 days` · `day after tomorrow` · `last fri` · `2026-10-05`',
-    doesnt: 'Times (`5pm`), repeats (`every monday`). A weekday means the next one.',
+    doesnt: 'A time alone (`5pm`) or a bare hour (`at 4`); repeats (`every monday`). A weekday means the next one.',
   },
   {
     kind: 'duration', label: typeLabel('duration'),

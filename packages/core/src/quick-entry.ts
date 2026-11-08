@@ -1,8 +1,8 @@
 // [CMD-36]–[CMD-40] Quick entry (ADR 039): tags, dates and properties typed or dictated with a new
 // task's title. Pure: text in, title + fields + spans out. One parser for every device.
-import { isDateField, findOption, isFlagField, normalizeTag, parseYesNo, QUICK_FIELDS, tagProblem, type QuickBuiltin } from '@cinnabar/filter';
-import type { TimeField } from './date-group';
-import { parseDatePhrase } from './dates';
+import { DATE_GROUPS, isDateField, findOption, isFlagField, normalizeTag, parseYesNo, QUICK_FIELDS, tagProblem, type QuickBuiltin } from '@cinnabar/filter';
+import { TIME_FIELDS, type TimeField } from './date-group';
+import { parseDatePhrase, parseDateTimePhrase, type TypedDate } from './dates';
 import { compareOrder } from './ordering';
 import type { PropertyDef } from './query';
 import type { NewTask } from './tasks';
@@ -145,6 +145,14 @@ function textValue(s: Scan, i: number): string | undefined {
   return unquote(raw) ?? (raw.startsWith('"') ? undefined : raw);
 }
 
+/**
+ * [CMD-38] [CMD-39] A date field's value: a built-in date's, the date with a time written right after it (`fri 5pm`, ADR 200
+ * decision 9) as a `TypedDate`; a date property's, the date alone (its time stays text until date properties have times).
+ */
+function readDateValue(s: Scan, key: string, phrase: string): TypedDate | string | undefined {
+  return isDateField(key) ? parseDateTimePhrase(phrase, s.ctx.today, s.ctx.weekStart) : parseDatePhrase(phrase, s.ctx.today, s.ctx.weekStart);
+}
+
 /** [CMD-39] The value of a field in tokens from `at.i`, ending before `at.stop`; `at.exact`: must end there. */
 function readValue(s: Scan, f: QuickField, at: { i: number; stop: number; exact: boolean }): Read | undefined {
   const { i } = at;
@@ -152,8 +160,8 @@ function readValue(s: Scan, f: QuickField, at: { i: number; stop: number; exact:
     case 'date':
       return tryLengths(at, MAX_DATE_WORDS, (n) => {
         const phrase = words(s, i, i + n);
-        // A time right after the date stays text ([CMD-38]); "due" as filler would read `due due fri`.
-        return /^(due|deadline)\b/.test(phrase) ? undefined : parseDatePhrase(phrase, s.ctx.today, s.ctx.weekStart);
+        // "due" as filler would read `due due fri`.
+        return /^(due|deadline)\b/.test(phrase) ? undefined : readDateValue(s, f.key, phrase);
       });
     case 'tags':
       return tryLengths(at, 1, () => {
@@ -260,7 +268,7 @@ function propertyAndDatePieces(s: Scan, i: number, at: { stop: number; datesOnly
     if (r) out.push(pieceTo(i, stop, f.key, r.value));
   }
   const w = tokenAt(s, i).word;
-  const d = stop - i <= MAX_DATE_WORDS && w !== 'due' && w !== 'deadline' ? parseDatePhrase(words(s, i, stop), s.ctx.today, s.ctx.weekStart) : undefined;
+  const d = stop - i <= MAX_DATE_WORDS && w !== 'due' && w !== 'deadline' ? readDateValue(s, 'do_date', words(s, i, stop)) : undefined;
   if (d) out.push(pieceTo(i, stop, 'do_date', d));
   return out;
 }
@@ -339,7 +347,11 @@ export function endPieces(s: Scan, marked: readonly Piece[]): { end: Piece[]; co
 function setValue(s: Scan, values: QuickValues, p: Piece): void {
   if (p.field === 'tags') {
     if (!values.tags.includes(p.value as string)) values.tags.push(p.value as string);
-  } else if (isDateField(p.field)) values[p.field] = p.value as string;
+  } else if (isDateField(p.field)) {
+    const { date, time } = p.value as TypedDate; // a built-in date's value ([CMD-38])
+    values[p.field] = date;
+    if (time !== null) values[DATE_GROUPS[p.field].time] = time;
+  }
   else if (isFlagField(p.field)) values[p.field] = true;
   else if (s.fields.find((x) => x.key === p.field)?.kind === 'multi_select') {
     const had = (values.props[p.field] as string[] | undefined) ?? [];
@@ -383,6 +395,7 @@ export function quickTaskFields(v: QuickValues | undefined): Omit<NewTask, 'titl
     ...(v.do_date ? { do_date: v.do_date } : {}),
     ...(v.due_date ? { due_date: v.due_date } : {}),
     ...(v.deadline ? { deadline: v.deadline } : {}),
+    ...Object.fromEntries(TIME_FIELDS.flatMap((f) => (v[f] ? [[f, v[f]]] : []))), // [DATA-45] each with its date, above
     ...(v.inbox ? { inbox: true } : {}),
     ...(v.someday ? { someday: true } : {}),
     ...(v.tags.length ? { tags: v.tags } : {}),

@@ -26,7 +26,7 @@ const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [p
     </Variant>
     <Variant title="creating tasks">
       <ThemePair width="1100px" height="1700px">
-        <HelpScreen page="creating"><CreatingTasksHelp today="2026-10-01" :week-start="1" /></HelpScreen>
+        <HelpScreen page="creating"><CreatingTasksHelp today="2026-10-01" :week-start="1" time-format="24h" /></HelpScreen>
       </ThemePair>
     </Variant>
   </Story>

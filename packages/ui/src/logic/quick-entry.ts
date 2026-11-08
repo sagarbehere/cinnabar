@@ -1,7 +1,7 @@
 // [UI-68] [CMD-43] Quick entry in the entry row: the summary line, the entry's completion list (drawn and kept by
 // `completion-list.ts`'s, as a value box's is), the row editor's own fields.
-import { asChanged, completionItems, NO_TITLE_TEXT, formatValue, inheritedLists, ownValues, quickFields, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit } from '@cinnabar/core';
-import { builtinName, DATE_FIELDS, FLAG_FIELDS, typeLabel, type TaskRow } from '@cinnabar/filter';
+import { asChanged, completionItems, NO_TITLE_TEXT, formatTime, formatValue, inheritedLists, ownValues, quickFields, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit, type TimeFormat } from '@cinnabar/core';
+import { builtinName, DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, typeLabel, type TaskRow } from '@cinnabar/filter';
 import { COMPLETION_LIMIT, type CompletionList, type CompletionRow } from './completion-list';
 import { formatDayDate } from './format';
 
@@ -15,10 +15,13 @@ interface SummaryPart {
 }
 
 /** [UI-68] The built-ins' parts: "Do Mon 28 Sep · Due Fri 2 Oct" (each date by its word, ADR 068), tags, Inbox, Someday. */
-function builtinParts(v: QuickValues, today: string): SummaryPart[] {
+function builtinParts(v: QuickValues, when: SummaryWhen): SummaryPart[] {
   const dates = DATE_FIELDS.flatMap((f): SummaryPart[] => {
     const d = v[f];
-    return d ? [{ label: capitalised(builtinName(f, 'word')), value: formatDayDate(d, today), kind: 'field' }] : [];
+    if (!d) return [];
+    const time = v[DATE_GROUPS[f].time]; // [CMD-38] "Do Mon 28 Sep 17:00"
+    const value = formatDayDate(d, when.today) + (time ? ` ${formatTime(time, when.timeFormat)}` : '');
+    return [{ label: capitalised(builtinName(f, 'word')), value, kind: 'field' }];
   });
   const flags = FLAG_FIELDS.filter((f) => v[f]).map((f): SummaryPart => ({ value: builtinName(f), kind: 'field' }));
   return [...dates, ...v.tags.map((t): SummaryPart => ({ value: `#${t}`, kind: 'tag' })), ...flags];
@@ -33,17 +36,20 @@ export interface QuickSummary {
   parts: SummaryPart[];
 }
 
+/** What the summary's dates are shown against: today, and the time format ([UI-98]). */
+export type SummaryWhen = Pick<QuickContext, 'today' | 'timeFormat'>;
+
 /**
  * [UI-68] What Enter will create: null when nothing is recognised or kept as text; `title` ''
  * means "Needs a title". Order: dates, tags, Inbox and Someday, then properties in Settings order.
  */
 export function quickSummary(
-  q: QuickEntry, properties: readonly PropertyDef[], today: string, kept: readonly string[], changed = false,
+  q: QuickEntry, properties: readonly PropertyDef[], when: SummaryWhen, kept: readonly string[], changed = false,
 ): QuickSummary | null {
   if (!changed && !q.spans.some((s) => s.counts) && kept.length === 0) return null;
   const v = q.values;
   const parts: SummaryPart[] = [];
-  parts.push(...builtinParts(v, today));
+  parts.push(...builtinParts(v, when));
   for (const f of quickFields(properties)) {
     if (!f.property || !(f.key in v.props)) continue;
     const value = v.props[f.key];
@@ -89,7 +95,7 @@ export function tintPieces(text: string, spans: readonly Pick<QuickSpan, 'start'
 /** [CMD-43] [PROP-25] A field's kind as completion shows it: a type's hint; a built-in flag, which `/` only sets, "yes". */
 const kindHint = (kind: QuickField['kind']) => (kind === 'yes' ? 'yes' : typeLabel(kind, 'hint'));
 
-/** [CMD-36] What quick entry needs from the app: the properties, existing tags, today and the week start. */
+/** [CMD-36] What quick entry needs from the app: the properties, existing tags, today, the week start and the time format. */
 export interface QuickContext {
   properties: readonly PropertyDef[];
   tags: readonly string[];
@@ -97,6 +103,8 @@ export interface QuickContext {
   today: string;
   /** [DATA-27] 1 = Monday … 7 = Sunday. */
   weekStart: number;
+  /** [UI-98] How a time typed with a date is shown in the summary. */
+  timeFormat: TimeFormat;
 }
 type Dates = Pick<QuickContext, 'today' | 'weekStart'>;
 

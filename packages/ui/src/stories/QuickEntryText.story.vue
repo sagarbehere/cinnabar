@@ -10,7 +10,7 @@ import ThemePair from './ThemePair.vue';
 const today = '2026-09-30';
 const read = (text: string) => {
   const q = parseQuickEntry(text, { properties: [], today, weekStart: 1 });
-  return { text, q, summary: quickSummary(q, [], today, [], true) };
+  return { text, q, summary: quickSummary(q, [], { today, timeFormat: '24h' }, [], true) };
 };
 const created = read('Call mum about the insurance #calls tomorrow due next fri');
 const untitled = read('#calls tomorrow');

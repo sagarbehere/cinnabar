@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, DEFAULT_WEEK_START as MONDAY, resolveRelRange, startOfNextWeek } from '@cinnabar/filter';
-import { parseDateInput, parseDatePhrase, parseDateTimeInput } from './dates';
+import { parseDateInput, parseDatePhrase, parseDateTimeInput, parseDateTimePhrase } from './dates';
 import { parseQuickEntry } from './quick-entry';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
@@ -22,6 +22,12 @@ describe('a date typed with a time (ADR 200 decision 9)', () => {
     expect(parseDateInput('tomorrow at 4', today, MONDAY)).toBeUndefined(); // a date property's picker reads the line alike, then drops the time
     expect(parseDateInput('tomorrow 5pm', today, MONDAY)).toBe('2026-09-28');
     expect(read('fri noon')).toEqual({ date: '2026-10-02', time: '12:00' });
+    expect(read('midnight')).toEqual({ date: today, time: '00:00' }); // a time alone is today's, though chrono takes the next midnight
+    // Quick entry's reading names a day: a time alone, or a bare hour, isn't a date there ([CMD-38]).
+    expect(parseDateTimePhrase('fri 5pm', today, MONDAY)).toEqual({ date: '2026-10-02', time: '17:00' });
+    expect(parseDateTimePhrase('5pm', today, MONDAY)).toBeUndefined();
+    expect(parseDateTimePhrase('fri at 4', today, MONDAY)).toBeUndefined();
+    expect(parseDateTimePhrase('fri', today, MONDAY)).toEqual({ date: '2026-10-02', time: null });
     expect(read('dentist 5pm')).toBeUndefined();
   });
 });

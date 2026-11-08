@@ -6,7 +6,7 @@
 // fields are tints after the text, reached with ArrowRight and removed with Backspace or Delete.
 // [UI-68] B-111: a new task's text wraps (a textarea, its mirror wrapping alike), growing to four lines, then scrolling;
 // the row editor's stays one line, its tints after it.
-import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, parseQuickEntry, TO_FIELDS_KEYS, previewRowEdit, type PropertyDef, type QuickEntry } from '@cinnabar/core';
+import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, parseQuickEntry, TO_FIELDS_KEYS, previewRowEdit, type PropertyDef, type QuickEntry, type TimeFormat } from '@cinnabar/core';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import { clearOf, completionAt, followKept, quickSummary, rowEditOf, rowEditTitle, type KeptPart, type OwnTint, type RowOwn } from '../logic/quick-entry';
 import { completionItemId, useCompletionList, type CompletionList as Completions } from '../logic/completion-list';
@@ -28,6 +28,8 @@ const props = defineProps<{
   today: string;
   /** [DATA-27] 1 = Monday … 7 = Sunday: where "next week" starts. */
   weekStart: number;
+  /** [UI-98] How a time typed with a date is shown. */
+  timeFormat: TimeFormat;
   /** More ids for the input's aria-describedby (e.g. a key hint). */
   describedBy?: string | undefined;
   /** [CMD-44] Editing a task: its saved title, which is never read for fields while its words are unchanged. */
@@ -152,10 +154,10 @@ onBeforeUnmount(() => {
 watch(() => props.modelValue, () => (measure(), grow()), { flush: 'post' }); // after the text is drawn
 
 const summary = computed(() => {
-  if (props.saved === undefined) return quickSummary(parsed.value, props.properties, props.today, kept.value);
+  if (props.saved === undefined) return quickSummary(parsed.value, props.properties, props, kept.value);
   const q = parsed.value;
   const title = rowEditTitle({ saved: props.saved, draft: props.modelValue, parsed: q });
-  return quickSummary({ ...q, title, values: preview.value.values }, props.properties, props.today, kept.value, rowEdit.value !== null);
+  return quickSummary({ ...q, title, values: preview.value.values }, props.properties, props, kept.value, rowEdit.value !== null);
 });
 const ownAnnouncement = computed(() => {
   const t = ownLeft.value[ownAt.value];

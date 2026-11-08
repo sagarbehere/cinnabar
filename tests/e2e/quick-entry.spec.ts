@@ -39,6 +39,16 @@ test('[CMD-38] [CMD-39] words at the end, as dictated, set properties; the full 
   expect(t?.props).toHaveProperty('priority');
 });
 
+test('[CMD-38] [UI-98] a time right after a date is its time: tinted with it, shown in the line, and kept', async ({ app: page }) => {
+  await newTask(page);
+  await page.keyboard.type('Call the bank tomorrow 5pm due fri 9:30am');
+  await expect(tints(page)).toHaveText(['tomorrow 5pm', 'due fri 9:30am']);
+  await expect(summary(page)).toHaveText('Creates “Call the bank” · Do Mon 28 Sep 17:00 · Due Fri 2 Oct 09:30');
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await storedTask(page, 'Call the bank'))?.times).toEqual({ do: '17:00', due: '09:30', deadline: null });
+  expect(await storedTask(page, 'Call the bank')).toMatchObject({ do: '2026-09-28', due: '2026-10-02' });
+});
+
 test('[CMD-36] with nothing left for the title, Enter creates nothing and the line says so', async ({ app: page }) => {
   const input = await newTask(page);
   await page.keyboard.type('#calls tomorrow');

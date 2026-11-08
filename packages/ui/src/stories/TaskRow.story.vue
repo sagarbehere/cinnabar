@@ -11,7 +11,7 @@ const own = { values: { tags: ['admin'], do_date: FIXTURE_TODAY, due_date: '2026
   { id: 'do_date', field: 'do_date', label: 'Sun 27 Sep', name: 'Do date', value: FIXTURE_TODAY },
   { id: 'due_date', field: 'due_date', label: 'due Wed 30 Sep', name: 'Due date', value: '2026-09-30' },
 ] };
-const quick = { properties: [], tags: ['admin'], today: FIXTURE_TODAY, weekStart: 1 };
+const quick = { properties: [], tags: ['admin'], today: FIXTURE_TODAY, weekStart: 1, timeFormat: '24h' as const };
 const base = { chips: [], hasChildren: false, expanded: true, selected: false, active: false, editing: false, dimmed: false, depth: 0, status: 'open' as const };
 </script>
 

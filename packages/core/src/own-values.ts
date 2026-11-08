@@ -2,8 +2,9 @@
 // The one reader of tasks_v's own-value and source columns outside core's projection and decoding.
 import {
   DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, fromColumn, INHERITABLE_FIELDS, isDateField, isFlagField, ownColumn, parentColumn, parentFromColumn, type FlagField,
-  type DateField, type InheritableField, type TaskRow,
+  type InheritableField, type TaskRow,
 } from '@cinnabar/filter';
+import { TIME_FIELDS, type DateEdits } from './date-group';
 import { sameJson } from './json';
 import type { Schema } from './query';
 import type { QuickValues } from './quick-entry';
@@ -105,7 +106,8 @@ export function followParentText(parent: { value: boolean; from?: string } | nul
 /** What a writer of a task's own values writes: each field where `now` differs from `was` (R-128). */
 export interface OwnChanges {
   flags: [FlagField, boolean | null][];
-  dates: Partial<Record<DateField, string | null>>;
+  /** Each date changed; [CMD-44] a time only where `now` has one that differs, so a date changed alone keeps its time (Q-N). */
+  dates: DateEdits;
   tags: { add: string[]; remove: string[] };
   /** By key; null clears the task's own value. */
   props: [string, unknown][];
@@ -121,7 +123,10 @@ export function changedOwnValues(was: OwnValues, now: OwnValues): OwnChanges {
   const keys = [...new Set([...Object.keys(was.props), ...Object.keys(now.props)])];
   return {
     flags: FLAG_FIELDS.filter((f) => at(was, f) !== at(now, f)).map((f) => [f, at(now, f) as boolean | null]),
-    dates: Object.fromEntries(DATE_FIELDS.filter((f) => at(was, f) !== at(now, f)).map((f) => [f, at(now, f) as string | null])),
+    dates: {
+      ...Object.fromEntries(DATE_FIELDS.filter((f) => at(was, f) !== at(now, f)).map((f) => [f, at(now, f) as string | null])),
+      ...Object.fromEntries(TIME_FIELDS.filter((t) => at(now, t) !== null && at(was, t) !== at(now, t)).map((t) => [t, at(now, t) as string])),
+    },
     tags: { add: now.tags.filter((t) => !was.tags.includes(t)), remove: was.tags.filter((t) => !now.tags.includes(t)) },
     props: keys.filter((k) => !sameJson(was.props[k] ?? null, now.props[k] ?? null)).map((k) => [k, now.props[k] ?? null]),
   };

@@ -91,4 +91,10 @@ describe('what a writer of own values writes (R-128, ADR 126 decision 4)', () =>
       props: [['energy', null]],
     });
   });
+
+  it('[CMD-44] [DATA-46] a time typed with a date is written; a date changed alone keeps the time it had (Q-N)', () => {
+    const was = { tags: [], props: {}, due_date: '2026-10-01', due_time: '09:00', do_date: '2026-10-01', do_time: '08:00' };
+    const now = { tags: [], props: {}, due_date: '2026-10-02', due_time: '17:00', do_date: '2026-10-03' };
+    expect(changedOwnValues(was, now).dates).toEqual({ due_date: '2026-10-02', due_time: '17:00', do_date: '2026-10-03' });
+  });
 });

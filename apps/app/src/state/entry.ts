@@ -18,6 +18,8 @@ export interface EntryDeps {
   /** The tag list's names ([CMD-43]). */
   tagNames: ComputedRef<string[]>;
   weekStart: ComputedRef<Schema['compile']['weekStart']>;
+  /** [UI-98] */
+  timeFormat: ComputedRef<Schema['timeFormat']>;
   keyFor: (idOrKey: string) => string;
   /** [CMD-19] Opens a collapsed parent at once; the promise is its write on this device. */
   setExpanded: (id: string, expanded: boolean) => Promise<void>;
@@ -253,7 +255,7 @@ export function createEntry(d: EntryDeps) {
   }
 
   /** [CMD-36] What the entry row's quick entry needs. */
-  const quickEntry = computed(() => ({ properties: d.schema.value?.properties ?? [], tags: d.tagNames.value, today: state.today, weekStart: d.weekStart.value }));
+  const quickEntry = computed(() => ({ properties: d.schema.value?.properties ?? [], tags: d.tagNames.value, today: state.today, weekStart: d.weekStart.value, timeFormat: d.timeFormat.value }));
 
   return { entryRow, quickEntry, entry: entryKeys(d, place), startEntry, reopenEntry, followCreated };
 }

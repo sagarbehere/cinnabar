@@ -37,8 +37,18 @@ export function parseDateTimeInput(text: string, today: string, weekStart: numbe
 const CLEARS = new Set(['', 'none', 'clear', 'no date']);
 
 /**
+ * [CMD-38] [CMD-39] Quick entry's reading of a built-in date: a phrase that names a day, with a time written beside it or none
+ * (`fri 5pm`, `tomorrow`); a time alone (`5pm`) or a bare hour (`fri at 4`) isn't one.
+ */
+export function parseDateTimePhrase(text: string, today: string, weekStart: number): TypedDate | undefined {
+  const r = readDate(text.trim().toLowerCase(), today, weekStart);
+  if (!r || (r.time !== null && (!r.timeWritten || !r.dated))) return undefined;
+  return { date: r.date, time: r.time };
+}
+
+/**
  * [CMD-39] A date phrase with no time in it, or undefined: "tomorrow" is a date, "tomorrow 5pm"
- * isn't (quick entry keeps the time as title text, [CMD-38]).
+ * isn't (a date property's value in quick entry, until date properties have times).
  */
 export function parseDatePhrase(text: string, today: string, weekStart: number): string | undefined {
   const r = readDate(text.trim().toLowerCase(), today, weekStart);
@@ -50,11 +60,13 @@ interface ReadDate {
   date: string;
   time: string | null;
   timeWritten: boolean;
+  /** Whether the phrase names a day, not only a time. */
+  dated: boolean;
 }
 
 function readDate(t: string, today: string, weekStart: number): ReadDate | undefined {
   if (t === '') return undefined;
-  if (isIsoDate(t as unknown)) return { date: t, time: null, timeWritten: false }; // as unknown: so a failed check doesn't narrow `t` to never
+  if (isIsoDate(t as unknown)) return { date: t, time: null, timeWritten: false, dated: true }; // as unknown: so a failed check doesn't narrow `t` to never
   const [y, m, d] = today.split('-').map(Number) as [number, number, number];
   // [CMD-21] chrono reads "day after tomorrow" as just "tomorrow" unless it starts with "the".
   const input = t.replace(/^day (after tomorrow|before yesterday)\b/, 'the day $1');
@@ -65,7 +77,8 @@ function readDate(t: string, today: string, weekStart: number): ReadDate | undef
   // [CMD-21] All or nothing: every word chrono didn't read must be a filler word.
   const rest = `${input.slice(0, r.index)} ${input.slice(r.index + r.text.length)}`;
   if (rest.split(/[\s,.]+/).some((w) => w && !FILLER.has(w))) return undefined;
-  return { date: weekDate(r.text, today, weekStart) ?? dayOf(r, today), ...timeOf(r) };
+  const week = weekDate(r.text, today, weekStart);
+  return { date: week ?? dayOf(r, today), ...timeOf(r), dated: week !== undefined || DAY_PARTS.some((p) => r.start.isCertain(p)) };
 }
 
 type Parsed = ReturnType<typeof casual.parse>[number];

@@ -1,7 +1,7 @@
 // [CMD-44] [UI-70] Editing a task in its row (ADR 075, move 1): one rule for what Enter saves. The
 // row's summary shows `previewRowEdit`, and the operation `editTaskInRow` (`operations/tasks.ts`) writes what it gives,
 // so the two can't differ.
-import { DATE_FIELDS, FLAG_FIELDS } from '@cinnabar/filter';
+import { DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, type DateField } from '@cinnabar/filter';
 import type { OwnValues } from './own-values';
 import { findPropertyByKey, type PropertyDef } from './query';
 import type { QuickValues } from './quick-entry';
@@ -35,6 +35,13 @@ export interface RowValues {
   inherited: Readonly<Record<string, readonly unknown[]>>;
 }
 
+/** [CMD-44] [DATA-46] A date's time after the edit: one typed with it; else the task's own, while its date stays (Q-N); none once cleared. */
+function keptTime(f: DateField, o: { own: OwnValues; typed: QuickValues; had: string | undefined }): string | undefined {
+  const t = DATE_GROUPS[f].time;
+  if (o.typed[f] && o.typed[t]) return o.typed[t];
+  return o.had ? o.own[t] : undefined;
+}
+
 /** Dates and flags: a typed value replaces the own one; a flag is typed only as on, and can be own off. */
 function previewBuiltins(own: OwnValues, typed: QuickValues, cleared: ReadonlySet<string>, out: RowEditPreview & { replaced: Set<string> }) {
   for (const f of DATE_FIELDS) {
@@ -42,6 +49,8 @@ function previewBuiltins(own: OwnValues, typed: QuickValues, cleared: ReadonlySe
     const next = typed[f] || had;
     if (next) out.values[f] = next;
     if (typed[f] && had) out.replaced.add(f);
+    const time = keptTime(f, { own, typed, had });
+    if (time) out.values[DATE_GROUPS[f].time] = time;
   }
   for (const f of FLAG_FIELDS) {
     const had = cleared.has(f) ? undefined : own[f];

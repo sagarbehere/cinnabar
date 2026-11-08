@@ -285,7 +285,7 @@ const { startDrag, cancelDrag } = useListDrag(() => store.value, () => list.valu
       </template>
     </SettingsScreen>
     <HelpScreen v-else-if="store.state.screen === 'help'" :page="store.state.helpPage" @page="(k) => store!.openHelp(k)">
-      <CreatingTasksHelp v-if="store.state.helpPage === 'creating'" :today="store.state.today" :week-start="store.weekStart.value" />
+      <CreatingTasksHelp v-if="store.state.helpPage === 'creating'" :today="store.state.today" :week-start="store.weekStart.value" :time-format="store.timeFormat.value" />
       <FilterSyntaxHelp v-else-if="store.state.helpPage === 'syntax'" :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES" />
       <ShortcutsHelp v-else :groups="store.shortcutGroups.value" />
     </HelpScreen>

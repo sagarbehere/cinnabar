@@ -34,14 +34,9 @@ describe('Help → Creating tasks', () => {
   it('[UI-71] every quick entry example is read in full, as the page says', () => {
     for (const row of CREATING_HELP_ENTRY.rows) {
       for (const code of row.codes) {
-        const q = read(row.check === 'time' ? code : `Task ${code}`); // a time example is a whole entry
-        if (row.check === 'time') {
-          expect(q.title, code).toBe('Call mum 5pm'); // the time stays in the title
-          expect(q.values.do_date, code).toBe('2026-10-02'); // the date still counts
-        } else {
-          expect(q.title, code).toBe('Task');
-          expect(q.spans.every((s) => s.counts), code).toBe(true);
-        }
+        const q = read(`Task ${code}`);
+        expect(q.title, code).toBe('Task');
+        expect(q.spans.every((s) => s.counts), code).toBe(true);
       }
     }
   });

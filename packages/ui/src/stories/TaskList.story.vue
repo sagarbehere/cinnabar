@@ -6,7 +6,7 @@ import type { ListRow, RowData } from '../logic/rows';
 import ThemePair from './ThemePair.vue';
 import { chips, phoneChips } from './sample';
 
-const quick = { properties: [], tags: [], today: FIXTURE_TODAY, weekStart: 1 };
+const quick = { properties: [], tags: [], today: FIXTURE_TODAY, weekStart: 1, timeFormat: '24h' as const };
 /** [UI-94] ADR 184 decision 7: the phone's arrangement at the largest text size. */
 const phoneAt24 = () => {
   document.documentElement.setAttribute('data-arrangement', 'phone');
