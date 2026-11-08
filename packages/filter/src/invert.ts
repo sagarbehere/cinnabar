@@ -4,9 +4,9 @@ import {
   type Condition, type Filter, type Literal, type Op,
 } from './ast';
 import type { CompileContext } from './compile';
-import { resolveRelDate, resolveRelRange } from './dates';
+import { resolveRelDate, resolveRelRange, type IsoDate } from './dates';
 import { evaluateFilter, type TaskRow } from './evaluate';
-import { findField, fromColumn, instantColumnOf, isMultiValue, ownColumn, rankColumn, type FieldInfo } from './fields';
+import { DATE_GROUPS, findField, fromColumn, instantColumnOf, isDateField, isMultiValue, ownColumn, rankColumn, type DateField, type DateGroupColumns, type FieldInfo } from './fields';
 import { optionRank } from './resolve';
 
 /** One change to a task. Values are resolved (relative dates are already concrete dates). */
@@ -28,6 +28,11 @@ export interface InvertContext extends CompileContext {
    * (`instantColumnOf`) from the task its date comes from ([DATA-48]).
    */
   inheritedUnder: (parentId: string) => Readonly<Record<string, unknown>>;
+  /**
+   * [DATA-46] [DATA-48] The instant a write of a fixed date keeps with the task's own time and zone: the group writer's, so the
+   * plan reads a date it sets on the day the write will put it; null when this device doesn't know the zone.
+   */
+  instantIn: (field: DateField, date: IsoDate, time: string, zone: string) => string | null;
 }
 
 class Uninvertible extends Error {}
@@ -223,7 +228,7 @@ function applyOne(next: TaskRow, c: Change, ctx: InvertContext): boolean {
     next[c.field] = c.action === 'add' ? (items.includes(c.value) ? items : [...items, c.value].sort()) : items.filter((v) => v !== c.value);
   }
   if (field?.type === 'select') next[rankColumn(field.name)] = c.action === 'set' ? optionRank(field, c.value) : null;
-  untimed(next, c.field);
+  plannedInstant(next, c, ctx);
   return c.action === 'clear' || (multi && (next[c.field] as unknown[]).length === 0);
 }
 
@@ -268,10 +273,18 @@ function rebaseFlag(next: TaskRow, name: string, passed: Readonly<Record<string,
   else next[ownColumn(name)] = next[fromColumn(name)] == null ? null : (next[name] ?? null);
 }
 
-/** [DATA-48] A date set or cleared by the plan is read as untimed: the plan sets days, and the write keeps a time's own zone. */
-function untimed(next: TaskRow, name: string): void {
-  const at = instantColumnOf(name);
-  if (at !== undefined) [next[at], next[ownColumn(at)]] = [null, null];
+/**
+ * [DATA-48] [DATA-46] A date the plan sets keeps the task's own time and zone, as the write does, so its instant is the one the
+ * write will store (`instantIn`); a date cleared, or one without a time of its own, has none.
+ */
+function plannedInstant(next: TaskRow, c: Change, ctx: InvertContext): void {
+  if (!isDateField(c.field)) return;
+  const g: DateGroupColumns = DATE_GROUPS[c.field];
+  if (!('at' in g)) return;
+  const [time, zone] = [next[ownColumn(g.time)], next[ownColumn(g.zone)]];
+  const kept = c.action === 'set' && typeof c.value === 'string' && typeof time === 'string' && typeof zone === 'string';
+  const instant = kept ? ctx.instantIn(c.field, c.value as IsoDate, time, zone) : null;
+  [next[g.at], next[ownColumn(g.at)]] = [instant, instant];
 }
 
 /** [DATA-48] A date the task no longer holds itself comes down with its instant. */

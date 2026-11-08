@@ -7,7 +7,7 @@ import {
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { inChunks } from './chunks';
 import { viewedDay } from './clock';
-import { FIXED_FIELDS } from './date-group';
+import { FIXED_FIELDS, writtenInstant } from './date-group';
 import { CoreError, type CoreContext } from './context';
 import { inheritedUnderOf } from './inherited-under';
 import { parsedJson, unreadableText } from './json';
@@ -171,7 +171,7 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
   const inherited = await inheritedFields(ctx);
   const passed = await inheritedUnderOf(ctx, { live, ancestors, inherited, properties }); // ADR 158
   return {
-    properties, flagged, hidden, inherited, builtinChips: await builtinChips(ctx), pBinding: await readPBinding(ctx), filter, compile, invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id), ...passed },
+    properties, flagged, hidden, inherited, builtinChips: await builtinChips(ctx), pBinding: await readPBinding(ctx), filter, compile, invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id), ...passed, instantIn: writtenInstant },
     taskState: (id) => states.get(id) ?? { state: 'gone', title: '' },
   };
 }
@@ -412,7 +412,7 @@ export async function queryOutlineMarked(
 ): Promise<(OutlineRow & { matched: boolean; group_value?: string | null; sort_values: SqlValue[] })[]> {
   const { groupField, sortFields = [], kept = [] } = o;
   const compiled = compileFilter(filter, schema.compile);
-  // [DATA-48] A date with a fixed time is grouped and sorted by its local day: its instant is read beside it (`dayOf`).
+  // [DATA-48] A date with a fixed time is grouped and sorted by its local day: its instant is read beside it (`shownDay`).
   const instant = (name: string, as: string) => {
     const at = instantColumnOf(name);
     return at === undefined ? '' : `, ${quoteIdent(at)} AS ${as}`;
@@ -425,7 +425,7 @@ export async function queryOutlineMarked(
     const col = field.type === 'select' ? rankColumn(field.name) : field.name;
     return `, ${quoteIdent(col)} AS s${i}${instant(field.name, `s${i}_at`)}`;
   }).join('');
-  const dayOf = (r: Row, value: string, at: string): SqlValue =>
+  const shownDay = (r: Row, value: string, at: string): SqlValue =>
     typeof r[at] === 'string' ? viewedDay(r[value] as IsoDate, r[at] as string, ctx.clock.timeZone) : (r[value] ?? null);
   // `marked` is read three times, so SQLite builds it once; only the shown rows leave the database.
   const rows = await ctx.storage.query({
@@ -440,8 +440,8 @@ SELECT * FROM marked
   return rows.map((r) => ({
     ...decodeOutlineRow(r),
     matched: r.matched === 1,
-    ...(groupField ? { group_value: dayOf(r, 'group_value', 'group_at') as string | null } : {}),
-    sort_values: sortFields.map((_, i) => dayOf(r, `s${i}`, `s${i}_at`)),
+    ...(groupField ? { group_value: shownDay(r, 'group_value', 'group_at') as string | null } : {}),
+    sort_values: sortFields.map((_, i) => shownDay(r, `s${i}`, `s${i}_at`)),
   }));
 }
 

@@ -26,6 +26,12 @@ export function dateGroup(field: DateField, date: IsoDate | null, time: string |
   return out;
 }
 
+/** [DATA-46] The instant the group writer stores for a fixed date with a time and zone kept: none in a zone this device doesn't know. */
+export const writtenInstant = (field: DateField, date: IsoDate, time: string, zone: string): string | null => {
+  const g: DateGroupColumns = DATE_GROUPS[field];
+  return 'at' in g ? (dateGroup(field, date, time, zone)[g.at] as string | null) : null;
+};
+
 /** A date's group as read from a stored row, as `tasks_v` reads the task's own ([DATA-43], [DATA-45], [DATA-50]). */
 export interface OwnGroup {
   date: IsoDate | null;

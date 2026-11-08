@@ -92,4 +92,5 @@ const PASSED: Record<string, Record<string, unknown>> = {
 export const invertCtx: InvertContext = {
   ...ctx, ancestorIdsOf: (id) => ANCESTORS[id], inheritedFields: INHERITED,
   inheritedUnder: (id) => PASSED[id] ?? { inbox: false, someday: false, due_date: null, deadline: null },
+  instantIn: () => null, // the filter's rows have no time of their own to keep; core's tests plan fixed times ([DATA-48])
 };

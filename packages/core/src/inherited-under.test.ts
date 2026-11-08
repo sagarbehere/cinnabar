@@ -1,5 +1,6 @@
 import { INHERITABLE_FIELDS } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
+import { zonedInstant } from './clock';
 import { createProperty, updateProperty } from './operations/properties';
 import { propertyByKey, queryTasks } from './query';
 import { addMockProperties, createTestCore, optionId, runOp, writtenElsewhere } from './testing';
@@ -20,6 +21,9 @@ describe('what a child of a task inherits (ADR 158)', () => {
     const y = await t.task({ title: 'Y', parentId: x, inbox: false, someday: true, props: { blocked: false } });
     const z = await t.task({ title: 'Z', parentId: y });
     await writtenElsewhere(t, 'task', y, { deadline: 'soon', due_date: '2026-11-31' }); // R-380: dates that aren't (sync can leave them): read as none, so X's show
+    // [DATA-48] A fixed time passes down with its date; an instant that doesn't fit its date and time ([DATA-50]) passes none.
+    await writtenElsewhere(t, 'task', x, { due_time: '17:00', due_zone: 'Europe/Stockholm', due_at: zonedInstant('2026-10-01', '17:00', 'Europe/Stockholm') });
+    await writtenElsewhere(t, 'task', z, { deadline: '2026-10-12', deadline_time: '09:00', deadline_zone: 'Asia/Kolkata', deadline_at: '2026-01-01T03:30:00.000Z' });
     const a = await t.task({ title: 'A', parentId: x, deadline: '2026-10-09' });
     const b = await t.task({ title: 'B', parentId: a });
     const c = await t.task({ title: 'C', parentId: b });
@@ -36,14 +40,15 @@ describe('what a child of a task inherits (ADR 158)', () => {
     }
     const schema = await t.schema();
     const rows = new Map((await queryTasks(t.ctx, schema)).map((r) => [r.id, r]));
-    const FIELDS = [...INHERITABLE_FIELDS.filter((f) => schema.inherited.includes(f)), 'blocked', 'context'];
+    const FIELDS = [...INHERITABLE_FIELDS.filter((f) => schema.inherited.includes(f)), 'blocked', 'context', 'due_at', 'deadline_at'];
     for (const p of parents) {
       const shown = rows.get(children.get(p) as string) as Record<string, unknown>;
       const passed = schema.invert.inheritedUnder(p);
       expect(Object.fromEntries(FIELDS.map((f) => [f, passed[f]])), `under ${String(rows.get(p)?.title)}`).toEqual(Object.fromEntries(FIELDS.map((f) => [f, shown[f] ?? null])));
     }
     // Each case is really there: X passes its values down; the loop and the deepest level pass nothing.
-    expect(schema.invert.inheritedUnder(x)).toMatchObject({ inbox: true, due_date: '2026-10-01', blocked: true, context: [laptop] });
+    expect(schema.invert.inheritedUnder(x)).toMatchObject({ inbox: true, due_date: '2026-10-01', due_at: '2026-10-01T15:00:00.000Z', blocked: true, context: [laptop] });
+    expect(schema.invert.inheritedUnder(z)).toMatchObject({ deadline: '2026-10-12', deadline_at: null });
     expect(schema.invert.inheritedUnder(y)).toMatchObject({ inbox: false, someday: true, due_date: '2026-10-01', deadline: null, blocked: false });
     expect(schema.invert.inheritedUnder(c)).toMatchObject({ inbox: false, due_date: null, deadline: null });
     expect(schema.invert.inheritedUnder(levels[MAX_DEPTH - 1] as string)).toMatchObject({ inbox: true });

@@ -79,17 +79,24 @@ describe('the day of a fixed time (ADR 200 decision 4)', () => {
     });
   });
 
-  it('[DATA-48] the planner of drops reads a date it sets as untimed, and an inherited date with its instant', async () => {
-    await writtenElsewhere(t, [task('kolkata', fixed('2026-11-10', '08:00')), task('child', { parent_id: id('kolkata') }), task('loose')]);
+  it('[DATA-48] the planner of drops puts a date it sets on the day the write will, and passes an inherited date down with its instant', async () => {
+    const local = (date: string, time: string): Row => ({ due_date: date, due_time: time, due_zone: VIEWER, due_at: zonedInstant(date, time, VIEWER) });
+    await writtenElsewhere(t, [
+      task('kolkata', fixed('2026-11-10', '08:00')), task('child', { parent_id: id('kolkata') }), task('loose'), task('here', local('2026-11-08', '20:00')),
+    ]);
     schema = await t.schema();
     const rows = Object.fromEntries((await liveTasks(t)).map((r) => [r.title, r]));
-    // What a child of the parent inherits carries the instant, so a task dropped under it is on the 9th here.
+    // What a child of the parent inherits carries the instant, so a task under it, or moved under it, is on the 9th here.
     expect(schema.invert.inheritedUnder(id('kolkata'))).toMatchObject({ due_date: '2026-11-10', due_at: zonedInstant('2026-11-10', '08:00', KOLKATA) });
     expect(evaluateFilter(filterOf('due = today'), rows.child as never, schema.compile)).toBe(true);
-    // A task moved under it takes the date with its instant.
     const moved = applyChanges(rows.loose as never, [{ field: 'parent_id', action: 'set', value: id('kolkata') }], schema.invert);
     expect(evaluateFilter(filterOf('due = today'), moved, schema.compile)).toBe(true);
-    // Into a view of the 10th: the plan sets the date, and its re-check reads it untimed, so the drop is planned.
-    expect(invertFilter(filterOf('due = tomorrow'), rows.kolkata as never, schema.invert)).toEqual({ ok: true, changes: [{ field: 'due_date', action: 'set', value: '2026-11-10' }] });
+    // A date set keeps the task's own time and zone ([DATA-46]): 20:00 here on the 10th is the 10th, so the drop lands; 08:00 in
+    // Kolkata on the 10th stays the 9th here, so the plan can't put it in a view of the 10th, and says so rather than misplacing it.
+    expect(invertFilter(filterOf('due = tomorrow'), rows.here as never, schema.invert)).toEqual({ ok: true, changes: [{ field: 'due_date', action: 'set', value: '2026-11-10' }] });
+    expect(invertFilter(filterOf('due = tomorrow'), rows.kolkata as never, schema.invert)).toMatchObject({ ok: false });
+    // A date cleared shows the parent's again, with its instant (ADR 158).
+    const cleared = applyChanges(rows.child as never, [{ field: 'due_date', action: 'clear' }], schema.invert);
+    expect(cleared).toMatchObject({ due_date: '2026-11-10', due_at: zonedInstant('2026-11-10', '08:00', KOLKATA), due_at__own: null });
   });
 });
