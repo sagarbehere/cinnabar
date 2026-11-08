@@ -1,4 +1,5 @@
 import { readAheadTx } from './chunks';
+import { dateGroup } from './date-group';
 import { propertyByKey } from './query';
 import { describe, expect, it, vi } from 'vitest';
 import { changeOption } from './operations/tasks';
@@ -277,5 +278,20 @@ describe('one write per value in a step (ADR 157)', () => {
       await tx.update('task', id, { order_key: 'b3' });
     });
     await expect(firm).rejects.toThrow('One step wrote task.order_key');
+  });
+});
+
+describe('a date’s group is written whole (R-376, ADR 200 decision 2)', () => {
+  it('[DATA-46] a write naming part of a date group is refused, whichever way it writes; the whole group, or none of it, goes through', async () => {
+    const t = createTestCore();
+    const id = await t.task({ title: 'Send invoice' });
+    const whole = dateGroup('due_date', '2026-11-09', '17:00', 'Europe/Stockholm');
+    for (const part of [{ due_date: '2026-11-10' }, { due_time: '17:00' }, { do_date: '2026-11-10' }, { deadline: '2026-11-10', deadline_time: '08:00' }]) {
+      await expect(inTx(t.ctx, (tx) => tx.update('task', id, part)), JSON.stringify(part)).rejects.toThrow(/without the rest of its date group/);
+      await expect(inTx(t.ctx, async (tx) => void tx.insert('task', { title: 'x', order_key: 'a0', ...part }))).rejects.toThrow(/date group/);
+    }
+    await inTx(t.ctx, (tx) => tx.update('task', id, { title: 'Send the invoice', ...whole }));
+    const [row] = await storedRows(t, 'task', { id });
+    expect(row).toMatchObject({ title: 'Send the invoice', ...whole });
   });
 });

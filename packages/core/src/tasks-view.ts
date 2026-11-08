@@ -2,6 +2,7 @@
 // It's plain SQL (common table expressions), so every adapter can run it. Core owns it (ADR 059):
 // it decides values (inheritance, depth, cycles); the storage's own columns come from `columns`.
 
+import { FIT_AFTER_S, FIT_BEFORE_S } from './clock';
 import type { DateField, DateGroupColumns, InheritableField, PropId, PropKey } from '@cinnabar/filter';
 import { DATE_FIELDS, DATE_GROUPS, followerOf, fromColumn, INHERITABLE_FIELDS, isDateField, isFlagField, ownColumn, parentColumn, parentFromColumn, quoteIdent, quoteLiteral, rankColumn } from '@cinnabar/filter';
 import type { StorageColumns } from '@cinnabar/storage/adapter';
@@ -53,7 +54,7 @@ export const isInstantSql = (v: string): string =>
 const storedInstantSql = (v: { date: string; time: string; zone: string; at: string }): string =>
   `(CASE WHEN ${isTimeSql(v.time)} AND typeof(${v.zone}) = 'text' AND ${v.zone} <> ''
      AND ${isInstantSql(v.at)}
-     AND unixepoch(${v.at}) - unixepoch(${v.date} || ' ' || ${v.time}) BETWEEN -50400 AND 43200 THEN ${v.at} END)`;
+     AND unixepoch(${v.at}) - unixepoch(${v.date} || ' ' || ${v.time}) BETWEEN -${FIT_BEFORE_S} AND ${FIT_AFTER_S} THEN ${v.at} END)`;
 
 /** [DATA-45] A date's follower on row `a`, read only with its date: the do time, or a fixed time's instant. */
 function storedFollower(f: DateField, a: string): string {

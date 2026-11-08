@@ -40,16 +40,11 @@ export const localIsoDate = (instant: string, timeZone: string): IsoDate =>
 export const localTimeOfDay = (instant: string, timeZone: string): string =>
   new Date(wallClock(Date.parse(instant), timeZone)).toISOString().slice(11, 16);
 
-/** The instant (ISO 8601 UTC) at which a date starts in a time zone. */
-export function dayStartIn(date: IsoDate, timeZone: string): string {
-  const midnight = Date.parse(`${date}T00:00:00.000Z`); // the wall-clock time wanted, read as UTC
-  const first = midnight - offset(midnight, timeZone);
-  const second = midnight - offset(first, timeZone); // again, for a day whose offset changes near midnight
-  if (wallClock(second, timeZone) === midnight) return new Date(second).toISOString();
-  if (wallClock(first, timeZone) === midnight) return new Date(first).toISOString();
-  // A zone whose clocks skip midnight (00:00 → 01:00) has no 00:00 that day: it starts at the jump.
-  return new Date(Math.max(first, second)).toISOString();
-}
+/**
+ * The instant (ISO 8601 UTC) at which a date starts in a time zone: its midnight, by `zonedInstant`'s rule (R-373): the earlier
+ * of a midnight that happens twice; in a zone whose clocks skip midnight (00:00 → 01:00), the jump.
+ */
+export const dayStartIn = (date: IsoDate, timeZone: string): string => zonedInstant(date, '00:00', timeZone);
 
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
@@ -82,8 +77,12 @@ export function isInstant(v: unknown): v is string {
  */
 export function instantFits(at: string, date: IsoDate, time: string): boolean {
   const seconds = Math.floor(Date.parse(at) / 1000) - Date.parse(`${date}T${time}:00.000Z`) / 1000;
-  return seconds >= -14 * (HOUR_MS / 1000) && seconds <= 12 * (HOUR_MS / 1000);
+  return seconds >= -FIT_BEFORE_S && seconds <= FIT_AFTER_S;
 }
+
+/** [DATA-50] The fit's window in seconds: an instant from 14 hours before its date and time, read as UTC, to 12 after (SQL's copy reads these). */
+export const FIT_BEFORE_S = (14 * HOUR_MS) / 1000;
+export const FIT_AFTER_S = (12 * HOUR_MS) / 1000;
 
 /** An IANA zone name's form: `UTC`, `Europe/Stockholm`, `Etc/GMT+12`; never an offset (`+01:00`) or another case (`utc`). */
 const IANA_NAME = /^[A-Z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+)*$/;

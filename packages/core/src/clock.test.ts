@@ -1,3 +1,4 @@
+import fc from 'fast-check';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { clockOnDay, dayOf, dayStartIn, deviceClock, instantFits, isInstant, isKnownZone, localIsoDate, localTimeOfDay, zonedClock, zonedInstant, type Clock } from './clock';
 import type { CoreOptions } from './context';
@@ -145,3 +146,26 @@ describe('a time of day in a zone (ADR 200)', () => {
     for (const z of ['Mars/Olympus', '', 'not a zone', '+01:00', 'utc', 'europe/stockholm', 'EUROPE/STOCKHOLM', 'Europe/STOCKHOLM', 42, null]) expect(isKnownZone(z), String(z)).toBe(false);
   });
 });
+
+describe('a day’s start, by the one rule of a time in a zone (R-373)', () => {
+  const startsTheDay = (date: string, zone: string) => {
+    const start = dayStartIn(date, zone);
+    expect(start, `${zone} ${date}`).toBe(zonedInstant(date, '00:00', zone));
+    expect(localIsoDate(start, zone), `${zone} ${date}: the start falls on the day`).toBe(date);
+    expect(localIsoDate(new Date(Date.parse(start) - 1000).toISOString(), zone), `${zone} ${date}: a second before is the day before`).not.toBe(date);
+  };
+
+  it('[DATA-49] [DATA-03] a midnight that happens twice starts the day at the earlier, so no instant of the day falls before its start', () => {
+    startsTheDay('1995-09-15', 'Asia/Amman'); // the review's: 22:00Z before, though 21:30Z already reads as 15 Sep
+    startsTheDay('2023-03-09', 'Antarctica/Casey');
+    startsTheDay('1990-09-30', 'Africa/Tunis');
+    startsTheDay('2026-09-06', 'America/Santiago'); // a skipped midnight: the day starts at the jump
+  });
+
+  it('[DATA-49] [DATA-03] in every zone the platform knows, on any day from 1990 to 2030, the day starts at its first instant', () => {
+    const zones = Intl.supportedValuesOf('timeZone');
+    const day = fc.integer({ min: Date.UTC(1990, 0, 1) / 864e5, max: Date.UTC(2030, 11, 31) / 864e5 }).map((d) => new Date(d * 864e5).toISOString().slice(0, 10));
+    fc.assert(fc.property(fc.constantFrom(...zones), day, (zone, date) => startsTheDay(date, zone)), { numRuns: 3000 });
+  });
+});
+

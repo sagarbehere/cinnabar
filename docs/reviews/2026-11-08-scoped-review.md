@@ -58,7 +58,7 @@ The backlog was read first. B-120, B-122 and B-123 are not reported again.
 - **Guard:**
   - A unit test that fails on `1e8e17d`: `dayStartIn` equals `zonedInstant(…, '00:00', …)` and agrees with `localIsoDate` at its edges, on the zones and days above (Amman 1995-09-15, Casey 2023-03-09) and on a spring-forward midnight.
   - Better: a property test over `Intl.supportedValuesOf('timeZone')` and one transition day per zone, so the equality is held, not just sampled.
-- **Status:** open
+- **Status:** done: `dayStartIn` is `zonedInstant(date, '00:00')`; the review's midnights and a property test over every zone (`clock.test.ts`)
 
 #### R-374 ADR 201's once-only rewrite is keyed on one account-wide flag, but `maintenance()` runs at start-up before the first sync; the ADR doesn't say whether an account with nothing to rewrite writes the flag, and either way a device that joins can stop the rewrite for views it hasn't received yet
 - **Severity:** debt, ★ before unit 2 builds it (priority 5; CLAUDE.md rule 5, raised with the owner before any code). Its races section states only two races. This is a third, and it hides Due and Deadline on old views: display only, but exactly what the rewrite exists to prevent.
@@ -115,7 +115,7 @@ The backlog was read first. B-120, B-122 and B-123 are not reported again.
   - Either way, drop the brand if nothing requires it.
   - If the regex stays, widen it to every group column that is written: `(?:do|due|deadline)_(?:time|zone|at)` and the computed-key forms. Lesson 8 asks for the forms listed first.
 - **Guard:** the `Tx` check's own unit test (a `due_date` written alone is refused), or a type test (`// @ts-expect-error` on a bare `due_date` in a task update).
-- **Status:** open
+- **Status:** done: `Tx` refuses a write naming part of a date group (`refusePartialDateGroup`, from `DATE_GROUPS`; its test in `tx.test.ts`); the brand dropped
 
 #### R-377 Unit 1 is recorded done and deploys now (ADR 202), but two items of its build order are neither built nor moved to a later unit: the local day of a fixed time ([DATA-48]) and the two-replica test of two disagreeing tz functions
 - **Severity:** debt (priority 5; lesson 13, work left without a home).
@@ -151,7 +151,7 @@ The backlog was read first. B-120, B-122 and B-123 are not reported again.
   - `FIXED_FIELDS` (the groups with `at`) is exported once from `date-group.ts`, or from filter beside `DATE_GROUPS`.
   - The clock exports `FIT_BEFORE_S` and `FIT_AFTER_S`, and `storedInstantSql` interpolates them.
 - **Guard:** the existing property test, once the SQL takes the clock's constants. No signature is worth it for two files.
-- **Status:** open
+- **Status:** done: `missingInstant` and `FIXED_FIELDS` in `date-group.ts`, used by the edit and the repair; the fit window `FIT_BEFORE_S`/`FIT_AFTER_S` in the clock, read by `tasks_v`
 
 #### R-379 The tests that hold core's reader of a group to `tasks_v`'s vary only the instant, and the reader tests cover the due group only, by hand
 - **Severity:** minor (priority 6; lesson 6, "per value, not per table"; CLAUDE.md rule 4, lists derived from the catalogue).

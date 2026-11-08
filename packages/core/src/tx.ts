@@ -27,6 +27,9 @@ export interface RowChange {
   original: Row;
 }
 
+/** [DATA-46] Each date group's columns, from the catalogue: a write names all of a group or none (ADR 200 decision 2). */
+const DATE_GROUP_COLUMNS = DATE_FIELDS.map((f) => [f, ...Object.values(DATE_GROUPS[f])]);
+
 /**
  * Columns that move together (`docs/architecture.md` §4 rule 6): a task's lifecycle, its completion,
  * its place, each date group, a series' rule and count, a copy's identity. A write that changes one writes the group as given; undo compares the group (ADR 084).
@@ -34,9 +37,23 @@ export interface RowChange {
 export const COLUMN_GROUPS: readonly (readonly string[])[] = [
   ['isDeleted', 'deleted_at', 'purged_at', CREATION_UNDONE], ['status', 'completed_at'], ['parent_id', 'order_key'],
   // [DATA-45] ADR 200 decision 52: each date group, a series' rule and count, and a done copy's identity
-  ...DATE_FIELDS.map((f) => [f, ...Object.values(DATE_GROUPS[f])]),
+  ...DATE_GROUP_COLUMNS,
   ['recurrence', 'repeat_done'], ['repeat_of', 'repeat_date', 'copy_of'],
 ];
+
+
+/**
+ * [DATA-46] R-376: a write that names part of a date group is refused, since it would leave the rest stale (a date without
+ * the instant that fits it reads as no time). Every writer builds groups with `dateGroup`; an import writes whole rows
+ * (`upsertKnown`) and undo writes the values it recorded (`revert`), so neither passes here.
+ */
+function refusePartialDateGroup(table: TableName, values: Row): void {
+  if (table !== 'task') return;
+  for (const group of DATE_GROUP_COLUMNS) {
+    const named = group.filter((c) => c in values);
+    if (named.length && named.length < group.length) throw new Error(`A write named ${named.join(', ')} without the rest of its date group (${group.join(', ')}): build it with dateGroup (ADR 200).`);
+  }
+}
 
 /** Bookkeeping: who wrote last. Written only along with a change ([DATA-09]), never compared. */
 export const BOOKKEEPING = 'updated_by';
@@ -154,6 +171,7 @@ export class Tx {
 
   /** Inserts a row with a new (or given) id and returns the id. */
   insert(table: TableName, values: Row, id = this.ctx.ids()): string {
+    refusePartialDateGroup(table, values);
     const key = `${table}:${id}`;
     if (!this.originals.has(key)) this.originals.set(key, { table, id, existed: false, values: {} });
     this.write({ type: 'upsert', table, id, values: { ...this.signed(table, values), isDeleted: 0 } });
@@ -165,6 +183,7 @@ export class Tx {
    * refused, since storage would make a partial row of it (Q66, ADR 084); a write that may create uses `upsert`.
    */
   async update(table: TableName, id: string, values: Row, o: WriteOptions = {}): Promise<void> {
+    refusePartialDateGroup(table, values);
     await this.capture(table, id, Object.keys(values));
     if (!this.originals.get(`${table}:${id}`)?.existed && !this.pending.get(table)?.has(id)) throw new CoreError(NO_SUCH_ROW);
     this.write({ type: 'update', table, id, values: this.changed(table, id, this.signed(table, values)) }, o);
@@ -177,6 +196,7 @@ export class Tx {
 
   /** Inserts or updates a row whose id is deterministic ([DATA-21], [DATA-25]). */
   async upsert(table: TableName, id: string, values: Row): Promise<void> {
+    refusePartialDateGroup(table, values);
     await this.capture(table, id, [...Object.keys(values), 'isDeleted']);
     this.write({ type: 'upsert', table, id, values: this.changed(table, id, this.signed(table, values)) });
   }

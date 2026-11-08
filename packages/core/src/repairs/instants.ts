@@ -1,19 +1,19 @@
 // [DATA-50] A fixed time whose instant is missing or unreadable (ADR 200 decision 6): written by a device that didn't know the
 // time's zone, or by another client. Every reader shows no time until it is filled in.
-import { DATE_FIELDS, DATE_GROUPS, isIsoDate, isTimeOfDay, type DateField, type DateGroupColumns } from '@cinnabar/filter';
+import { DATE_GROUPS, type DateGroupColumns } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
-import { isInstant, isKnownZone } from '../clock';
+import { isKnownZone } from '../clock';
 import type { CoreContext } from '../context';
 import { readAheadTx } from '../chunks';
-import { dateGroup } from '../date-group';
+import { dateGroup, FIXED_FIELDS, missingInstant } from '../date-group';
 import { plural } from '../plural';
 import { isInstantSql } from '../tasks-view';
 import { inTx } from '../tx';
 
-/** The fixed groups: due and deadline, with their columns. */
-const FIXED = DATE_FIELDS.flatMap((f) => {
-  const g: DateGroupColumns = DATE_GROUPS[f];
-  return 'at' in g ? [{ field: f as DateField, ...g }] : [];
+/** The fixed groups' columns. */
+const FIXED = FIXED_FIELDS.flatMap((field) => {
+  const g: DateGroupColumns = DATE_GROUPS[field];
+  return 'at' in g ? [{ field, ...g }] : [];
 });
 
 /**
@@ -28,9 +28,8 @@ export async function repairInstants(ctx: CoreContext): Promise<string[]> {
   const rows = await ctx.storage.query<Row & { id: string }>({ sql: `SELECT id, ${columns.join(', ')} FROM task WHERE ${missing} ORDER BY id`, params: [] });
   const writes = rows.flatMap((row) => {
     const groups = FIXED.flatMap((g) => {
-      const [date, time, zone] = [row[g.field], row[g.time], row[g.zone]];
-      const repairable = isIsoDate(date) && isTimeOfDay(time) && isKnownZone(zone) && !isInstant(row[g.at]);
-      return repairable ? [dateGroup(g.field, date, time, zone)] : [];
+      const missing = missingInstant(g.field, row);
+      return missing && isKnownZone(missing.zone) ? [dateGroup(g.field, missing.date, missing.time, missing.zone)] : [];
     });
     return groups.length ? [{ id: row.id, values: Object.assign({}, ...groups) as Row }] : [];
   });

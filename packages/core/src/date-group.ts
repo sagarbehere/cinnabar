@@ -4,16 +4,15 @@ import { builtinField, DATE_FIELDS, DATE_GROUPS, isIsoDate, isTimeOfDay, type Da
 import type { Row } from '@cinnabar/storage/adapter';
 import { instantFits, isInstant, isKnownZone, zonedInstant, type Clock } from './clock';
 
-declare const groupBrand: unique symbol;
-/** A date's group as written: every column of it, made only by `dateGroup` (the `date-group-write` signature). */
-export type DateGroup<F extends DateField> = Readonly<Row> & { readonly [groupBrand]: F };
+/** [DATA-45] The fixed groups (a due date, a deadline): those with a zone and an instant. */
+export const FIXED_FIELDS: readonly DateField[] = DATE_FIELDS.filter((f) => 'at' in DATE_GROUPS[f]);
 
 /**
  * [DATA-46] A date's group, every column of it: no date clears the group ([DATA-47]); no time leaves the date alone; a fixed
  * time gets `zone` and its instant, none when this device doesn't know the zone (a device that knows it fills it in:
  * the instant's repair, [DATA-50]). A floating do time has no zone.
  */
-export function dateGroup<F extends DateField>(field: F, date: IsoDate | null, time: string | null, zone: string | null): DateGroup<F> {
+export function dateGroup(field: DateField, date: IsoDate | null, time: string | null, zone: string | null): Row {
   const g: DateGroupColumns = DATE_GROUPS[field];
   const timed = date !== null && time !== null;
   const out: Row = { [field]: date, [g.time]: timed ? time : null };
@@ -21,7 +20,7 @@ export function dateGroup<F extends DateField>(field: F, date: IsoDate | null, t
     out[g.zone] = timed ? zone : null;
     out[g.at] = timed && isKnownZone(zone) ? zonedInstant(date, time, zone) : null;
   }
-  return out as DateGroup<F>;
+  return out;
 }
 
 /** A date's group as read from a stored row, as `tasks_v` reads the task's own ([DATA-43], [DATA-45], [DATA-50]). */
@@ -51,11 +50,19 @@ export function ownGroupOf(field: DateField, row: Row): OwnGroup {
  */
 function keptGroupOf(field: DateField, row: Row): OwnGroup {
   const read = ownGroupOf(field, row);
+  return read.time === null ? (missingInstant(field, row) ?? read) : read;
+}
+
+/**
+ * [DATA-50] "The repair's case" (R-378): a fixed group whose date, time and zone read but whose instant is missing or
+ * unreadable, as its date, time and zone; else null. An edit keeps it ([DATA-46]); the repair fills it in when it knows the zone.
+ */
+export function missingInstant(field: DateField, row: Row): { date: IsoDate; time: string; zone: string } | null {
   const g: DateGroupColumns = DATE_GROUPS[field];
-  if (read.time !== null || read.date === null || !('at' in g)) return read;
-  const [time, zone] = [row[g.time], row[g.zone]];
-  const repairable = isTimeOfDay(time) && typeof zone === 'string' && zone !== '' && !isInstant(row[g.at]);
-  return repairable ? { date: read.date, time, zone } : read;
+  if (!('at' in g)) return null;
+  const [date, time, zone] = [row[field], row[g.time], row[g.zone]];
+  const readable = isIsoDate(date) && isTimeOfDay(time) && typeof zone === 'string' && zone !== '';
+  return readable && !isInstant(row[g.at]) ? { date, time, zone } : null;
 }
 
 /** The time fields an edit may set alongside the dates: each date's time of day. */
