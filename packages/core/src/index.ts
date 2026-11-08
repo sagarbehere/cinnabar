@@ -12,6 +12,7 @@ export {
   type AnswerLetter,
   type BoundId,
   CALENDAR_KEYS,
+  TIME_BOX_KEYS,
   CHIP_KEYS,
   COMPLETION_KEYS,
   VALUE_BOX_KEYS,
@@ -73,7 +74,7 @@ export { askToKeepOnOpen, KEEP_TITLE, keepWords, takeAskToKeep, type KeepState, 
 export { ERASE_BOX, ERASE_HELD, eraseOffersExport, eraseQuestion } from './erasing';
 export { ADD_DEVICE_WARNING, addDeviceTypeText, heldTaskCount, joinFields, JOIN_PASTE_NOTE, JOIN_PHRASE_PLACEHOLDER, joinPlan, joinReplacesText, joinText, JOIN_HINT, JOIN_TEXT_COPIED, PHRASE_COPIED, PHRASE_WARNING, readJoinText, SCAN_FAILED, SCAN_HINT, SCAN_UNAVAILABLE } from './account';
 export { OWNER_ID_COPIED, OWNER_ID_NOTE, REMOVE_SYNC_QUESTION, SYNC_REMOVED, syncShown, syncTitle, type SyncShown, type SyncTone } from './sync-status';
-export { parseDateInput, parseDateTimeInput } from './dates';
+export { parseDateInput, parseDateTimeInput, TIME_BOX_PROBLEM, timeBoxEdit, type TimeBoxEdit } from './dates';
 export { exportData, exportFileName, type ExportFile } from './export';
 export { importingText } from './commands/import'; // [EXP-10] the import dialog's words, for its story
 export { displayOutline, type Outline, type OutlineItem } from './display';

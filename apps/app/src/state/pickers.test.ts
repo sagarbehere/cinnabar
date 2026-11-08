@@ -23,6 +23,9 @@ const pickOf = (i: PickerItem<PickValue> | undefined) => (i && 'pick' in i ? i.p
 /** [UI-47] The open date picker's calendar: the date it opens on. */
 const calendarDate = (store: Store) => (store.pickerProps() as { calendar?: { value: string | null } } | null)?.calendar?.value;
 
+/** [CMD-57] The open date picker's time box: the text it opens with. */
+const timeBoxOf = (store: Store) => (store.pickerProps() as { timeBox?: { opened: string } } | null)?.timeBox;
+
 describe('the pickers (ADR 112)', () => {
   it('[CMD-31] [UI-61] the palette: commands with their keys; views with their ⌘ number and tasks only once typed', async () => {
     const { store, ids } = await travelInbox(['Plan trip']);
@@ -119,6 +122,24 @@ describe('the pickers (ADR 112)', () => {
     await store.onPick({ kind: 'time', time: '17:00' });
     expect(await readTask(core, ids[0]!)).toMatchObject({ due_date: '2026-10-02', due_time: '17:00' });
     expect(await readTask(core, ids[1]!)).toMatchObject({ due_date: FIXTURE_TODAY, due_time: '17:00' });
+  });
+
+  it('[CMD-57] the time box opens with the one task’s own time in the time format, empty for several; No time alone clears each time and keeps each date', async () => {
+    const { store, core, ids } = await travelInbox(['Standup', 'Call home']);
+    await store.run('settings.setTimeFormat', { format: '12h' });
+    await selectTasks(store, [ids[0]!]);
+    await store.run('task.setDueDate', { date: '2026-10-02', time: '17:00' });
+    await store.run('task.setDueDate');
+    expect(timeBoxOf(store)).toEqual({ opened: '5:00 pm' });
+    await store.onPick({ kind: 'time', time: null });
+    expect(store.state.picker).toBeNull();
+    expect(await readTask(core, ids[0]!)).toMatchObject({ due_date: '2026-10-02', due_time: null });
+    await store.run('task.setDoDate');
+    expect(timeBoxOf(store)).toEqual({ opened: '' }); // no time of its own
+    store.closePicker();
+    await selectTasks(store, ids);
+    await store.run('task.setDueDate');
+    expect(timeBoxOf(store)).toEqual({ opened: '' });
   });
 
   it('[CMD-25] [CMD-34] the tag picker for several tasks: a tag they all have is checked; a toggle keeps it open', async () => {
@@ -252,6 +273,7 @@ describe('the pickers (ADR 112)', () => {
     await store.run('task.setProperty');
     await store.onPick({ kind: 'property', id: leave });
     expect(calendarDate(store)).toBe('2026-10-02');
+    expect(timeBoxOf(store)).toBeUndefined(); // [CMD-57] a date property has no time box until its values have times
   });
 
   it('[VIEW-05] Pin as view: a new group is offered only for a name no group has; picking it pins the task’s view there', async () => {

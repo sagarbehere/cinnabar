@@ -46,4 +46,15 @@ describe('a date picked with a time (ADR 200)', () => {
     expect(await readTask(t, dated)).toMatchObject({ due_date: '2026-10-02', due_time: '17:00' });
     expect(await readTask(t, undated)).toMatchObject({ due_date: FIXTURE_TODAY, due_time: '17:00' });
   });
+
+  it('[CMD-57] [DATA-47] no time sent alone clears each task’s time and keeps its date; a task without a date stays without', async () => {
+    const timed = await t.task({ title: 'Standup' });
+    const undated = await t.task({ title: 'Call home' });
+    await run('task.setDueDate', { date: '2026-10-02', time: '09:30' }, { selection: [timed] });
+    await run('task.setDoDate', { date: '2026-10-01', time: '08:00' }, { selection: [timed] });
+    await run('task.setDueDate', { time: null }, { selection: [timed, undated] });
+    await run('task.setDoDate', { time: null }, { selection: [timed] });
+    expect(await readTask(t, timed)).toMatchObject({ due_date: '2026-10-02', due_time: null, due_zone: null, due_at: null, do_date: '2026-10-01', do_time: null });
+    expect(await readTask(t, undated)).toMatchObject({ due_date: null, due_time: null });
+  });
 });

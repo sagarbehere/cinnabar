@@ -84,7 +84,8 @@ defineExpose({ pick: choose });
 </script>
 
 <template>
-  <ComboboxRoot ref="root" class="pk-root" :open="true" :ignore-filter="true" :reset-search-term-on-select="false" :model-value="null" @update:model-value="onSelect">
+  <!-- Its field is ours to empty (a multi-pick's `choose`): Reka's reset a moment after a pick would wipe the line a held pick keeps ([CMD-57]). -->
+  <ComboboxRoot ref="root" class="pk-root" :open="true" :ignore-filter="true" :reset-search-term-on-select="false" :reset-search-term-on-blur="false" :model-value="null" @update:model-value="onSelect">
     <!-- Above the field, inside the root for the same reason as the default slot below: a picker's toasts ([UI-88]) -->
     <slot name="before" />
     <div class="pk-input-row">

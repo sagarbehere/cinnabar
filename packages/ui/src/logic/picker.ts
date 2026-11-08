@@ -1,5 +1,5 @@
 // What a picker lists (PickerDialog): one item shape for every list built in ui logic and the store (R-07).
-import type { BareCommandId } from '@cinnabar/core';
+import type { BareCommandId, TimeBoxEdit } from '@cinnabar/core';
 import type { PropId } from '@cinnabar/filter';
 import type { ThemePreference } from './theme';
 
@@ -17,8 +17,8 @@ export type PickValue =
   | { kind: 'option'; id: string } // a select's option
   | { kind: 'set'; text: string } // [PROP-20] [PROP-21] a value typed for a property, read by its type when picked
   | { kind: 'clear' }
-  | { kind: 'date'; date: string; time?: string } // [UI-47]; [CMD-21] a time only when one was typed (Q-N)
-  | { kind: 'time'; time: string } // [CMD-21] [DATA-47] a time typed alone: each task keeps its date
+  | { kind: 'date'; date: string; time?: string | null } // [UI-47]; [CMD-21] [CMD-57] a time (or none) only when typed or changed in the box (Q-N)
+  | { kind: 'time'; time: string | null } // [CMD-21] [DATA-47] a time typed alone, or [CMD-57] *No time*: each task keeps its date
   | { kind: 'tag'; tag: string } // [CMD-25] toggles one tag
   | { kind: 'add-tags'; tags: readonly string[] } // [CMD-34] several typed at once
   | { kind: 'theme'; theme: ThemePreference } // [CMD-49]
@@ -81,4 +81,20 @@ export function pickerGroups<V>(list: readonly PickerItem<V>[]): { name: string;
     else out.push({ name, items: [item] });
   }
   return out;
+}
+
+/** [CMD-57] A date pick with the time box's time: only when the box changed, and only where the pick has no time of its own (`fri 5pm` keeps 17:00). */
+export function withTimeBox(pick: PickValue, edit: TimeBoxEdit): PickValue {
+  if (pick.kind !== 'date' || pick.time !== undefined || !edit.reads || edit.time === undefined) return pick;
+  return { ...pick, time: edit.time };
+}
+
+/**
+ * [CMD-57] Enter in the time box, or *No time* (an edit of `time: null`): the date typed in the line with the box's time, or
+ * the time alone (each task keeps its date, [DATA-47]); null when there is nothing to send (the box doesn't read, or nothing changed).
+ */
+export function timeBoxPick(typed: { date: string } | null, edit: TimeBoxEdit): PickValue | null {
+  if (!edit.reads) return null;
+  if (typed) return { kind: 'date', date: typed.date, ...(edit.time === undefined ? {} : { time: edit.time }) };
+  return edit.time === undefined ? null : { kind: 'time', time: edit.time };
 }

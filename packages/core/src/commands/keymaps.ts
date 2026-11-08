@@ -86,6 +86,11 @@ export const CALENDAR_KEYS = {
   pick: { title: 'Pick the day', keys: [ENTER, 'Space'], handledBy: 'library' },
 } as const satisfies Keymap;
 
+/** [CMD-57] A built-in date's picker: its time box and *No time* (Enter there clears the time, never a click: CMD-06's keyboard). */
+export const TIME_BOX_KEYS = {
+  set: { title: 'In the time box: set the time (with the date typed above, if any); on No time, clear it', keys: [ENTER], match: 'any' },
+} as const satisfies Keymap;
+
 /** [PROP-13] ADR 100: the view editor's chosen chips, with one focused. */
 export const CHIP_KEYS = {
   earlier: { title: 'Move the chip earlier · later', keys: ['Alt+ArrowLeft'], match: 'any' },
@@ -179,7 +184,7 @@ export const DRAG_KEYS = {
 /** Every declared keymap, by name: the shortcut sheet places each once, and only these can be bound (`ScopedKeymap`; tests check both). */
 export const SCOPED_KEYMAPS = {
   ENTRY_ROW_KEYS, COMPLETION_KEYS, KEEP_TEXT_KEYS, ROW_EDITOR_KEYS, TO_FIELDS_KEYS, FIELD_TINT_KEYS, VIEW_EDITOR_KEYS, VALUE_BOX_KEYS,
-  CALENDAR_KEYS, CHIP_KEYS, PICKER_KEYS, QUESTION_KEYS, QUICK_FILTER_KEYS, TEXT_BOX_KEYS, DEVICE_NAME_KEYS, SYNC_DIALOG_KEYS, SYNC_SETTINGS_KEYS, ADD_DEVICE_KEYS, TEXT_SIZE_KEYS, DRAG_KEYS,
+  CALENDAR_KEYS, TIME_BOX_KEYS, CHIP_KEYS, PICKER_KEYS, QUESTION_KEYS, QUICK_FILTER_KEYS, TEXT_BOX_KEYS, DEVICE_NAME_KEYS, SYNC_DIALOG_KEYS, SYNC_SETTINGS_KEYS, ADD_DEVICE_KEYS, TEXT_SIZE_KEYS, DRAG_KEYS,
 } as const;
 /** A keymap a component may bind: one listed in `SCOPED_KEYMAPS`, so the sheet shows it. */
 export type ScopedKeymap = (typeof SCOPED_KEYMAPS)[keyof typeof SCOPED_KEYMAPS];

@@ -14,7 +14,7 @@ _Last updated: 2026-11-08, the eighty-sixth session._
 | 7 — a native iOS and iPadOS build | Not started (ADR 199; first: Xcode vs the standing decision). |
 | 8 — the agent | Decided, not started (ADR 196; its plan below). |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D107); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D108); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
 **Done in the eighty-sixth session** (`git log` 41bc210..HEAD): unit 0, the notification spike (decision 49: OS-scheduled, no menu bar); unit 2a ([DATA-48]), 2b (the time format, [UI-98]), 2c-1 (typed times in the picker), 2c-2 (times in quick entry and the row editor); the second scoped review of 2026-11-08 (R-382, R-384, R-385 fixed; R-383 is B-125, with 2d); D106. Last full run: c1962e1, passed. `perf:sweep` passed at 694cb08. The scoped review's count restarts at 694cb08.
 

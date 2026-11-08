@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { itemKey, pickerGroups, pickerList, type PickerItem } from './picker';
+import { itemKey, pickerGroups, pickerList, timeBoxPick, withTimeBox, type PickerItem } from './picker';
 
 const items: PickerItem<string>[] = [
   { pick: 'a', label: 'Anytime', group: 'Views' },
@@ -44,5 +44,24 @@ describe('a picker item’s pick (R-161)', () => {
     expect(itemKey(date)).not.toBe(itemKey({ pick: { kind: 'date', date: '2026-09-29' }, label: 'Tomorrow' })); // two picks, two keys
     expect(itemKey(note)).not.toBe(itemKey(date));
     expect(pickerList([date, note], '', { limit: 50 })).toEqual([date, note]);
+  });
+});
+
+describe('the date picker’s time box (ADR 200 decision 10)', () => {
+  const fri = { kind: 'date', date: '2026-10-02' } as const;
+  it('[CMD-57] a date picked takes the box’s time only when the box changed, and only where the line typed no time of its own', () => {
+    expect(withTimeBox(fri, { reads: true })).toEqual(fri); // Q-N: unchanged, nothing sent
+    expect(withTimeBox(fri, { reads: true, time: '09:00' })).toEqual({ ...fri, time: '09:00' });
+    expect(withTimeBox(fri, { reads: true, time: null })).toEqual({ ...fri, time: null }); // emptied: cleared
+    expect(withTimeBox({ ...fri, time: '17:00' }, { reads: true, time: '09:00' })).toEqual({ ...fri, time: '17:00' }); // `fri 5pm` keeps its own
+    expect(withTimeBox({ kind: 'clear' }, { reads: true, time: '09:00' })).toEqual({ kind: 'clear' });
+  });
+  it('[CMD-57] Enter in the box: the date typed in the line with the box’s time, else the time alone; nothing when unchanged or not a time', () => {
+    expect(timeBoxPick({ date: '2026-10-02' }, { reads: true, time: '09:00' })).toEqual({ ...fri, time: '09:00' });
+    expect(timeBoxPick({ date: '2026-10-02' }, { reads: true })).toEqual(fri);
+    expect(timeBoxPick(null, { reads: true, time: '09:00' })).toEqual({ kind: 'time', time: '09:00' });
+    expect(timeBoxPick(null, { reads: true, time: null })).toEqual({ kind: 'time', time: null }); // No time
+    expect(timeBoxPick(null, { reads: true })).toBeNull();
+    expect(timeBoxPick({ date: '2026-10-02' }, { reads: false })).toBeNull();
   });
 });

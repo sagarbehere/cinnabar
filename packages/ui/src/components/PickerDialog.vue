@@ -2,11 +2,13 @@
 // A keyboard-first picker ([CMD-13]): the shared combobox in a modal dialog. Esc closes it. The date,
 // tag, move and property pickers and the command palette use it.
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
-import type { PickerItem, PickValue } from '../logic/picker';
+import { TIME_BOX_PROBLEM, timeBoxEdit, type TimeBoxEdit } from '@cinnabar/core';
+import { timeBoxPick, withTimeBox, type PickerItem, type PickValue } from '../logic/picker';
 import { useToastHost } from '../logic/toast-host';
 import { computed, ref, watch } from 'vue';
 import Combobox from './Combobox.vue';
 import DatePicker from './DatePicker.vue';
+import TimeBox from './TimeBox.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -27,10 +29,12 @@ const props = withDefaults(
     initialQuery?: string;
     /** [UI-47] A date picker: show a month calendar under the list. Item values are `YYYY-MM-DD`. */
     calendar?: { value: string | null; today: string; weekStart: number } | undefined;
+    /** [CMD-57] A built-in date's picker: a time box under the calendar, opening with this text (the task's own time, in the time format). */
+    timeBox?: { opened: string } | undefined;
     /** [UI-88] D87: its lists are still loading (it is drawn first): a return waits for them. */
     loading?: boolean;
   }>(),
-  { extra: () => [], search: undefined, multi: false, phone: false, limit: 50, initialQuery: '', calendar: undefined, loading: false },
+  { extra: () => [], search: undefined, multi: false, phone: false, limit: 50, initialQuery: '', calendar: undefined, timeBox: undefined, loading: false },
 );
 const emit = defineEmits<{ pick: [value: PickValue]; close: [] }>();
 
@@ -44,8 +48,33 @@ const dateOf = (i: PickerItem) => ('pick' in i && i.pick.kind === 'date' ? i.pic
 const suggested = computed(() => (query.value.trim() ? (props.extra(query.value).map(dateOf).find((d) => d !== null) ?? null) : null));
 
 function onPick(value: PickValue) {
-  emit('pick', value);
+  // [CMD-57] A date picked while the time box doesn't read waits, so what was typed there isn't dropped unsaid.
+  if (props.timeBox && value.kind === 'date' && value.time === undefined && !boxEdit.value.reads) return holdForBox();
+  emit('pick', withTimeBox(value, boxEdit.value));
   if (!props.multi) open.value = false;
+}
+
+// [CMD-57] The time box: its text, what it reads against its opening, and whether a pick has waited on it.
+const boxText = ref(props.timeBox?.opened ?? '');
+const boxTried = ref(false);
+watch(boxText, () => (boxTried.value = false));
+const boxEdit = computed((): TimeBoxEdit => (props.timeBox && props.calendar ? timeBoxEdit(boxText.value, props.timeBox.opened, props.calendar.today, props.calendar.weekStart) : { reads: true }));
+const boxProblem = computed(() => (boxTried.value && !boxEdit.value.reads ? TIME_BOX_PROBLEM : null));
+const boxField = ref<{ focus: () => void }>();
+function holdForBox() {
+  boxTried.value = true;
+  boxField.value?.focus();
+}
+/** Enter in the box, or *No time*: the date typed in the line with the box's time, or the time alone; nothing changed, it closes. */
+function setFromBox(edit: TimeBoxEdit) {
+  if (!edit.reads) return holdForBox();
+  const pick = timeBoxPick(suggested.value === null ? null : { date: suggested.value }, edit);
+  if (pick) emit('pick', pick);
+  open.value = false;
+}
+function noTime() {
+  boxText.value = '';
+  setFromBox({ reads: true, time: null });
 }
 const combobox = ref<{ pick: (value: PickValue) => void }>();
 /** [UI-88] D76: on the phone a picker that stays open after a pick hosts the toasts its picks make. */
@@ -82,6 +111,7 @@ useToastHost(() => toasts.value, () => props.multi && props.phone);
             :suggested="suggested"
             @pick="(v: string) => combobox?.pick({ kind: 'date', date: v })"
           />
+          <TimeBox v-if="calendar && timeBox" ref="boxField" v-model="boxText" :problem="boxProblem" @set="setFromBox(boxEdit)" @no-time="noTime" />
         </Combobox>
       </DialogContent>
     </DialogPortal>

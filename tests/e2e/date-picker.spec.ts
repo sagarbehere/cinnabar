@@ -70,6 +70,59 @@ test.describe('date picker calendar', () => {
     expect((await storedTask(page, title))?.due).toBe('2026-10-02');
   });
 
+  test('[CMD-57] [UI-47] the time box by keyboard: a bare hour with the typed date, the time shown when it opens again, a pick held while it isn’t a time, and No time', async ({ keyboardOnly: page }) => {
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(() => activeTitle(page)).toMatch(/^[^…]+$/);
+    const title = String(await activeTitle(page));
+    const box = page.getByRole('dialog').getByRole('textbox', { name: 'Time' });
+    await page.keyboard.press('Shift+D');
+    await pickerOpen(page, 'Due date');
+    await page.keyboard.type('fri'); // fixture date Sun 27 Sep 2026
+    await page.keyboard.press('Tab'); // the calendar
+    await page.keyboard.press('Tab'); // the time box
+    await expect(box).toBeFocused();
+    await page.keyboard.type('9');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect.poll(async () => (await storedTask(page, title))?.times.due).toBe('09:00');
+    expect((await storedTask(page, title))?.due).toBe('2026-10-02');
+
+    await page.keyboard.press('Shift+D');
+    await pickerOpen(page, 'Due date');
+    await expect(box).toHaveValue('09:00');
+    await page.keyboard.type('mon');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press(`${mod}+a`);
+    await page.keyboard.type('soon');
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.getByRole('combobox', { name: 'Due date' })).toBeFocused();
+    await page.keyboard.press('Enter'); // the line's Monday waits: the box isn't a time
+    await expect(page.getByRole('dialog').getByText('Not a time: try 9, 17:30 or 5pm')).toBeVisible();
+    await expect(box).toBeFocused();
+    await expect(page.getByRole('combobox', { name: 'Due date' })).toHaveValue('mon');
+    await page.keyboard.press('Tab'); // No time: Monday's date without a time, as the line typed it
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'No time' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect.poll(async () => (await storedTask(page, title))?.due).toBe('2026-09-28');
+    expect((await storedTask(page, title))?.times.due).toBeNull();
+  });
+
+  test('@phone [CMD-57] the time box in the phone’s sheet: tapped, a time typed and return set it, the date kept', async ({ app: page }) => {
+    await page.keyboard.press('Meta+3'); // Upcoming
+    await row(page, 'Service the water purifier').tap(); // do date Wed 30 Sep
+    await page.keyboard.press('d');
+    const box = page.getByRole('dialog').getByRole('textbox', { name: 'Time' });
+    await box.tap();
+    await page.keyboard.type('9pm');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect.poll(async () => (await storedTask(page, 'Service the water purifier'))?.times.do).toBe('21:00');
+    expect((await storedTask(page, 'Service the water purifier'))?.do).toBe('2026-09-30');
+  });
+
   test('[UI-47] the calendar starts on the current date, and clicking a day picks it', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+3`); // Upcoming
     await expect(screenTitle(page)).toHaveText('Upcoming'); // its row, not the last view's: the switch is queued, and ends that one's selection

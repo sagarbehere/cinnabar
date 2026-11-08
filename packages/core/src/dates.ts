@@ -39,6 +39,30 @@ export function parseDateTimeInput(text: string, today: string, weekStart: numbe
 const CLEARS = new Set(['', 'none', 'clear', 'no date']);
 
 /**
+ * [CMD-57] What the date picker's time box reads: a time alone as the line reads one ([CMD-21]), or a bare hour (`9` → 09:00,
+ * which the line refuses, Q-H); null when it is empty; undefined when it isn't a time (a day named in it is the line's).
+ */
+export function parseTimeBox(text: string, today: string, weekStart: number): string | null | undefined {
+  const t = text.trim();
+  if (t === '') return null;
+  const typed = parseDateTimeInput(/^\d{1,2}$/.test(t) ? `${t}:00` : t, today, weekStart);
+  return typed && !typed.dated && typed.time !== null ? typed.time : undefined;
+}
+
+/** [CMD-57] What the time box says while its text isn't a time and a pick waits. */
+export const TIME_BOX_PROBLEM = 'Not a time: try 9, 17:30 or 5pm';
+
+/** [CMD-57] The time box against its reading when the picker opened: not a time; unchanged (nothing to send, Q-N); or a time or none to send. */
+export type TimeBoxEdit = { reads: false } | { reads: true; time?: string | null };
+
+/** [CMD-57] The box's edit: `opened` is the text it opened with, so a time shown as `5:00 pm` for 17:00 reads as unchanged. */
+export function timeBoxEdit(text: string, opened: string, today: string, weekStart: number): TimeBoxEdit {
+  const now = parseTimeBox(text, today, weekStart);
+  if (now === undefined) return { reads: false };
+  return now === parseTimeBox(opened, today, weekStart) ? { reads: true } : { reads: true, time: now };
+}
+
+/**
  * [CMD-38] [CMD-39] Quick entry's reading of a built-in date: a phrase that names a day, with a time written beside it or none
  * (`fri 5pm`, `tomorrow`); a time alone (`5pm`) or a bare hour (`fri at 4`) isn't one.
  */

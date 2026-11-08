@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, DEFAULT_WEEK_START as MONDAY, resolveRelRange, startOfNextWeek } from '@cinnabar/filter';
-import { parseDateInput, parseDatePhrase, parseDateTimeInput, parseDateTimePhrase } from './dates';
+import { parseDateInput, parseDatePhrase, parseDateTimeInput, parseDateTimePhrase, parseTimeBox, timeBoxEdit } from './dates';
 import { parseQuickEntry } from './quick-entry';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
@@ -29,6 +29,34 @@ describe('a date typed with a time (ADR 200 decision 9)', () => {
     expect(parseDateTimePhrase('fri at 4', today, MONDAY)).toBeUndefined();
     expect(parseDateTimePhrase('fri', today, MONDAY)).toEqual({ date: '2026-10-02', time: null, dated: true });
     expect(read('dentist 5pm')).toBeUndefined();
+  });
+});
+
+describe('the date picker’s time box (ADR 200 decision 10)', () => {
+  const box = (text: string) => parseTimeBox(text, FIXTURE_TODAY, MONDAY);
+  it('[CMD-57] reads a time alone in either form, and a bare hour; empty is no time; a day or other words are not a time', () => {
+    expect(box('9')).toBe('09:00');
+    expect(box('17')).toBe('17:00');
+    expect(box('0')).toBe('00:00');
+    expect(box('9pm')).toBe('21:00');
+    expect(box('9:30')).toBe('09:30');
+    expect(box('5:30 pm')).toBe('17:30');
+    expect(box('12am')).toBe('00:00');
+    expect(box(' noon ')).toBe('12:00');
+    expect(box('')).toBeNull();
+    expect(box('  ')).toBeNull();
+    for (const no of ['24', '25', '9:75', 'fri 5pm', 'tomorrow', 'midnight', 'none', 'soon', '123']) expect(box(no), no).toBeUndefined();
+  });
+  it('[CMD-57] Q-N: changed means its reading changed since it opened, so the time shown in 12-hour form is unchanged', () => {
+    const edit = (text: string, opened: string) => timeBoxEdit(text, opened, FIXTURE_TODAY, MONDAY);
+    expect(edit('5:00 pm', '5:00 pm')).toEqual({ reads: true });
+    expect(edit('17:00', '5:00 pm')).toEqual({ reads: true });
+    expect(edit('17', '17:00')).toEqual({ reads: true });
+    expect(edit('9', '17:00')).toEqual({ reads: true, time: '09:00' });
+    expect(edit('', '17:00')).toEqual({ reads: true, time: null }); // emptied: the time is cleared
+    expect(edit('', '')).toEqual({ reads: true }); // several tasks' box opens empty: left so, nothing is sent
+    expect(edit('9', '')).toEqual({ reads: true, time: '09:00' });
+    expect(edit('soon', '17:00')).toEqual({ reads: false });
   });
 });
 

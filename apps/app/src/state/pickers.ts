@@ -1,7 +1,7 @@
 // The pickers (ADR 112): what each one lists, loaded when it opens and by the refresh while it is
 // open (R-11), and what a pick runs: the command its kind names, on the target it was opened for (ADR 055, ADR 064).
-import { DATE_FIELD_COMMANDS, DURATION_EXAMPLE, findProperty, formatTime, moveToTargets, paletteTasks, parseDateInput, parseDateTimeInput, selectionSummary, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema, type DecodedTask, type SelectionSummary, type TimeFormat } from '@cinnabar/core';
-import { builtinName, isDateField, startOfNextWeek, typeLabel, type DateField, type PropId } from '@cinnabar/filter';
+import { DATE_FIELD_COMMANDS, DURATION_EXAMPLE, findProperty, formatTime, moveToTargets, ownValues, paletteTasks, parseDateInput, parseDateTimeInput, selectionSummary, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema, type DecodedTask, type SelectionSummary, type TimeFormat } from '@cinnabar/core';
+import { builtinName, DATE_GROUPS, isDateField, startOfNextWeek, typeLabel, type DateField, type PropId } from '@cinnabar/filter';
 import { formatDayDate, tagPickerItems, THEME_CHOICES, typedValueItems, type PickerItem, type PickValue, type ThemePreference } from '@cinnabar/ui/logic';
 import { markRaw, type ComputedRef, type ShallowRef } from 'vue';
 import type { QueueRun, JobRun, JobRunCreated, Runner } from '../runner';
@@ -59,15 +59,19 @@ export interface PickerDeps {
 
 type OpenPicker = NonNullable<AppState['picker']>;
 
-/** [UI-47] [CMD-21] What a date picked runs with: a clear, a date with its time only if one was typed (Q-N), or a time alone ([DATA-47]). */
-function datePickArgs(pick: DatePick): { date: string | null; time?: string } | { time: string } {
+/** [UI-47] [CMD-21] What a date picked runs with: a clear, a date with its time only if one was typed or changed (Q-N, [CMD-57]), or a time (or none) alone ([DATA-47]). */
+function datePickArgs(pick: DatePick): { date: string | null; time?: string | null } | { time: string | null } {
   if (pick.kind === 'clear') return { date: null };
   if (pick.kind === 'time') return { time: pick.time };
   return { date: pick.date, ...(pick.time === undefined ? {} : { time: pick.time }) };
 }
 
-/** [UI-47] A date picker's items, typed dates and calendar. `time`: the time format a built-in date's picker shows a typed time in; null for a date property's, which drops it (until unit 4). */
-function datePicker(d: PickerDeps, title: string, value: unknown, o: { time: TimeFormat | null }) {
+/**
+ * [UI-47] A date picker's items, typed dates and calendar. `time`: for a built-in date's picker, the time format it shows a typed
+ * time in and the time its box opens with ([CMD-57]: the one task's own, none for several); null for a date property's, which
+ * drops a time (until unit 4).
+ */
+function datePicker(d: PickerDeps, title: string, value: unknown, o: { time: { format: TimeFormat; own: string | null } | null }) {
   const today = d.state.today;
   const weekStart = d.weekStart.value;
   const on = (date: string, time?: string): DatePick => ({ kind: 'date', date, ...(time === undefined ? {} : { time }) });
@@ -87,11 +91,12 @@ function datePicker(d: PickerDeps, title: string, value: unknown, o: { time: Tim
     const typed = parseDateTimeInput(q, today, weekStart);
     if (!typed) return [];
     // [DATA-47] A time alone keeps each task's date (today's where it has none), as its hint says.
-    if (!typed.dated && typed.time !== null) return [{ pick: { kind: 'time', time: typed.time }, label: formatTime(typed.time, o.time), hint: 'each task keeps its date; one without gets today' }];
-    const label = typed.time === null ? formatDayDate(typed.date, today) : `${formatDayDate(typed.date, today)} ${formatTime(typed.time, o.time)}`;
+    if (!typed.dated && typed.time !== null) return [{ pick: { kind: 'time', time: typed.time }, label: formatTime(typed.time, o.time.format), hint: 'each task keeps its date; one without gets today' }];
+    const label = typed.time === null ? formatDayDate(typed.date, today) : `${formatDayDate(typed.date, today)} ${formatTime(typed.time, o.time.format)}`;
     return [{ pick: on(typed.date, typed.time ?? undefined), label, hint: q }];
   };
-  return { title, placeholder: 'tmrw, next fri, oct 5…', items, extra, calendar: { value: typeof value === 'string' ? value : null, today, weekStart } };
+  const timeBox = o.time && { opened: o.time.own === null ? '' : formatTime(o.time.own, o.time.format) };
+  return { title, placeholder: 'tmrw, next fri, oct 5…', items, extra, calendar: { value: typeof value === 'string' ? value : null, today, weekStart }, ...(timeBox ? { timeBox } : {}) };
 }
 
 /** [CMD-31] Commands that run as they are; views and tasks once something typed matches them. */
@@ -156,6 +161,13 @@ function propertyValuePicker(d: PickerDeps, prop: PropertyDef, ids: readonly str
   };
 }
 
+/** [UI-47] [CMD-57] A built-in date's picker: its time box opens with the one task's own time. */
+function builtinDatePicker(d: PickerDeps, field: DateField, ids: readonly string[], s: Schema) {
+  const one = d.oneTask(ids);
+  const own = one ? ownValues(one, s)[DATE_GROUPS[field].time] : undefined;
+  return datePicker(d, builtinName(field), one?.[field], { time: { format: s.timeFormat, own: own ?? null } });
+}
+
 /** What the open picker shows. */
 function pickerProps(d: PickerDeps) {
   const p = d.state.picker;
@@ -163,7 +175,7 @@ function pickerProps(d: PickerDeps) {
   if (!p || !s) return null;
   const ids = p.target.selection; // ADR 055: the tasks the picker was opened for
   const kind = p.kind;
-  if (isDateField(kind)) return datePicker(d, builtinName(kind), d.oneTask(ids)?.[kind], { time: s.timeFormat });
+  if (isDateField(kind)) return builtinDatePicker(d, kind, ids, s);
   switch (kind) {
     case 'pin-group': return pinGroupPicker(d);
     case 'palette': return palettePicker(d, p);

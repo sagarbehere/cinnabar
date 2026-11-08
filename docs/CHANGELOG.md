@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- The Do date, Due date and Deadline pickers have a *Time* box under the calendar, on the phone too. It shows the task's own time; type `9`, `9pm`, `17:30` or `5:30 pm` and press return to set it (with a date typed above, that date too; otherwise each task keeps its date, and one without gets today's), or pick a day and the changed time goes with it. *No time* clears the time and keeps the date. Picking a day without touching the box keeps the task's time.
 - In the new-task row (and when editing a task's row), a time right after a date is its time: "Call the bank tomorrow 5pm", "due fri 9:30am", "deadline oct 5 17:00". The line under the row shows it ("Do Mon 28 Sep 17:00"). A bare hour ("at 4") is still title text.
 - A time typed with a date in the Do date, Due date or Deadline picker is kept: "fri 5pm", "tomorrow 9:30am", "oct 5 17:00". A time alone ("5pm") sets only the time: each task keeps its date, and one without a date gets today's. A time needs am/pm or a colon (or "noon"). Typing only a date keeps the task's time.
 - Settings → General has *Time format*: *24-hour* (`17:00`, the default) or *12-hour* (`5:00 pm`), the same on every device. Times of day show in it.
