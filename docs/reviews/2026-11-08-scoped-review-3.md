@@ -112,7 +112,7 @@ The backlog was read first. Nothing below is in it.
   - The tokenizer keeps an abbreviation's own dots (`p.m.`), or the reader is asked with the raw text, so the dictated form reads.
   - `dateBeforeTime` runs only for a date property's value, which [CMD-38] says keeps its time as text. A built-in date followed by something that isn't a time stops the reading, as a bare hour does.
 - **Guard:** `quick-entry.test.ts` rows for "Call fri 5 p.m.", "Call fri 5a.m." and "Call fri 25:00", built from the same list of forms `dates.test.ts` reads, so the two readers can't disagree.
-- **Status:** fixed: `dates.ts`'s `isWrittenTime` is quick entry's test of a time (its `TIME` and `MERIDIEM` gone); the tokenizer keeps `a.m.`/`p.m.`'s dots; `dateBeforeTime` serves a date property's value only, so a built-in date followed by "25:00" stops the reading; `quick-entry.test.ts` reads each form.
+- **Status:** fixed: `dates.ts`'s `isWrittenTime` is quick entry's test of a time (its `TIME` and `MERIDIEM` gone); the tokenizer keeps `a.m.`/`p.m.`'s dots; `dateBeforeTime` serves a date property's value only, so a built-in date followed by "25:00" stops the reading; `quick-entry.test.ts` reads each form. Then (87620c1, review F1 of ea1c07d): `dateBeforeTime` could never be reached and is gone, and with it `isWrittenTime`; a time alone is `isTimeAlone`, and a time after a date property's value is as D111 says.
 
 #### R-390 A date with its time is put together by hand in two places, both outside ui's `format.ts`, where ADR 200 decision 8 puts the caller of `formatTime`; unit 2d will add more
 - **Severity:** minor (priorities 1 and 5).
