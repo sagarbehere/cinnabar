@@ -153,6 +153,18 @@ describe('the pickers (ADR 112)', () => {
     expect(calendarDate(store)).toBe('2026-10-02'); // Kolkata's date, though 20:30 on the 1st here
   });
 
+  it('[CMD-57] R-387: the box keeps the reading it opened with when a synced change refreshes the task, so "changed" means changed here', async () => {
+    const { store, core, ids } = await travelInbox(['Standup']);
+    await selectTasks(store, [ids[0]!]);
+    await store.run('task.setDueDate', { date: '2026-10-02', time: '17:00' });
+    await store.run('task.setDueDate');
+    expect(timeBoxOf(store)).toEqual({ opened: '17:00' });
+    await writtenElsewhere(core, 'task', ids[0]!, { due_date: '2026-10-02', due_time: '18:00', due_zone: 'UTC', due_at: '2026-10-02T18:00:00.000Z' });
+    await store.idle(); // the refresh reads the task again while the picker is open (R-11)
+    expect((await readTask(core, ids[0]!)).due_time).toBe('18:00');
+    expect(timeBoxOf(store)).toEqual({ opened: '17:00' }); // what the box showed, and compares with: a day picked sends no time
+  });
+
   it('[CMD-25] [CMD-34] the tag picker for several tasks: a tag they all have is checked; a toggle keeps it open', async () => {
     const { store, core, ids } = await travelInbox(['Plan trip', 'Book train']);
     await selectTasks(store, ids);

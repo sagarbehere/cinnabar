@@ -30,8 +30,14 @@ export function formatShortDate(date: string, today: string): string {
 /** [UI-05] [UI-51] A date in a pane: "Today", else "Sat 3 Oct". */
 export const formatPaneDate = (date: string, today: string): string => (date === today ? 'Today' : formatDayDate(date, today));
 
+/** [UI-98] R-390: a time of day as shown, in the time format: ui's one caller of core's `formatTime` (the lint rule's). */
+export const formatTimeOfDay = (time: string, format: TimeFormat): string => formatTime(time, format);
+
 /** [UI-98] A date's text with its time in the time format, when it has one: "Fri 2 Oct 17:00". */
-const withTime = (text: string, time: string | null, format: TimeFormat) => (time === null ? text : `${text} ${formatTime(time, format)}`);
+const withTime = (text: string, time: string | null | undefined, format: TimeFormat) => (time === null || time === undefined ? text : `${text} ${formatTime(time, format)}`);
+
+/** [UI-98] R-390: a date with its time, when it has one, as typed dates are shown: "Fri 2 Oct 17:00". */
+export const formatDayDateTime = (date: string, time: string | null | undefined, today: string, format: TimeFormat): string => withTime(formatDayDate(date, today), time, format);
 
 /** [UI-98] D108: the place of a zone, its id's last part: `America/New_York` → "New York". */
 export const zonePlace = (zone: string): string => (zone.split('/').pop() ?? zone).replaceAll('_', ' ');

@@ -1,9 +1,9 @@
 // [UI-68] [CMD-43] Quick entry in the entry row: the summary line, the entry's completion list (drawn and kept by
 // `completion-list.ts`'s, as a value box's is), the row editor's own fields.
-import { asChanged, completionItems, ownTimeZoneElsewhere, NO_TITLE_TEXT, formatTime, formatValue, inheritedLists, ownValues, quickFields, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit, type TimeFormat } from '@cinnabar/core';
+import { asChanged, completionItems, ownTimeZoneElsewhere, NO_TITLE_TEXT, formatValue, inheritedLists, ownValues, quickFields, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit, type TimeFormat } from '@cinnabar/core';
 import { builtinName, DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, typeLabel, type DateField, type TaskRow } from '@cinnabar/filter';
 import { COMPLETION_LIMIT, type CompletionList, type CompletionRow } from './completion-list';
-import { formatDayDate, zonePlace } from './format';
+import { formatDayDate, formatDayDateTime, zonePlace } from './format';
 
 const capitalised = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -20,7 +20,7 @@ function builtinParts(v: QuickValues, when: SummaryWhen): SummaryPart[] {
     const d = v[f];
     if (!d) return [];
     const time = v[DATE_GROUPS[f].time]; // [CMD-38] "Do Mon 28 Sep 17:00"
-    const value = formatDayDate(d, when.today) + (time ? ` ${formatTime(time, when.timeFormat)}` : '');
+    const value = formatDayDateTime(d, time, when.today, when.timeFormat);
     return [{ label: capitalised(builtinName(f, 'word')), value, kind: 'field' }];
   });
   const flags = FLAG_FIELDS.filter((f) => v[f]).map((f): SummaryPart => ({ value: builtinName(f), kind: 'field' }));
@@ -158,8 +158,8 @@ function ownDateTints(own: OwnValues, at: TintsAt): OwnTint[] {
     const word = key === 'do_date' ? '' : `${builtinName(key, 'word')} `;
     const time = own[DATE_GROUPS[key].time];
     const zone = at.zones?.[key];
-    const when = time === undefined || time === null ? '' : ` ${formatTime(time, format)}${zone ? ` in ${zonePlace(zone)}` : ''}`;
-    return d ? [{ id: key, field: key, label: `${word}${formatDayDate(d, today)}${when}`, name: builtinName(key), value: d }] : [];
+    const where = time !== undefined && time !== null && zone ? ` in ${zonePlace(zone)}` : '';
+    return d ? [{ id: key, field: key, label: `${word}${formatDayDateTime(d, time, today, format)}${where}`, name: builtinName(key), value: d }] : [];
   });
 }
 

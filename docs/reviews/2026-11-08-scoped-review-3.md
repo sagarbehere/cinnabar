@@ -70,7 +70,7 @@ The backlog was read first. Nothing below is in it.
 - **Guard:**
   - A `pickers.test.ts` case of the real sequence: open the Due date picker on a timed task; change its time elsewhere (`writtenElsewhere`); refresh; pick a calendar day. The task keeps the synced time.
   - The same case with the box typed and then changed elsewhere: the typed time is sent.
-- **Status:** open
+- **Status:** fixed: the box's opening is read once into the picker's state (`PickerTimeBox`); `pickers.test.ts` keeps it across a synced change.
 
 #### R-388 A task whose date is inherited: the picker's calendar marks the inherited date while the time box opens empty, and the time-alone item's hint says "each task keeps its date", but the task gets today's
 - **Severity:** minor (priority 5). The picker's two halves read the task differently, and its hint names a rule that doesn't apply.
@@ -86,7 +86,7 @@ The backlog was read first. Nothing below is in it.
     - or the rule stays, and the picker says so: the hint names "one without a date of its own gets today".
   - Either way, the calendar and the box read the same values (both shown, or the calendar's mark distinguishes an inherited date).
 - **Guard:** a `pickers.test.ts` case with a subtask under a parent due Friday 17:00: what the box opens with, and what a time picked alone writes, as decided.
-- **Status:** open
+- **Status:** answered by D109 (the rule stays); the hint says "each task keeps its own date; one without gets today".
 
 #### R-389 What a written time is lives in two regexes, quick entry's `TIME` and `MERIDIEM` and the reader's `TIME_WRITTEN`; their `a.m.` and `p.m.` forms can never match after the tokenizer, so "Call fri 5 p.m." reads nothing, and an impossible time keeps the date while a bare hour drops it
 - **Severity:** minor (priorities 1, 4 and 5).
@@ -126,7 +126,7 @@ The backlog was read first. Nothing below is in it.
   - ui `format.ts` gets one function for a date with its time, for example `formatDayDateTime(date, time | null, today, format)`. The summary line, the picker's items and 2d's readers call it, and so does the box's opening text (`formatTime` alone, through `format.ts`).
   - Do it with 2d and B-125, the same files.
 - **Guard:** the `locale-date-format` signature, or a `no-restricted-imports` of `formatTime` in `apps/*` and ui outside `logic/format.ts`, so a new display reaches it only through `format.ts`.
-- **Status:** open
+- **Status:** fixed: ui's `format.ts` has `formatTimeOfDay` and `formatDayDateTime`, the picker's items, the summary line and the tints use them; a lint rule refuses `formatTime` and `formatInstantTime` from core elsewhere in ui and the app.
 
 ### Open question
 

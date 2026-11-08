@@ -61,6 +61,15 @@ export default tseslint.config(
     rules: { 'no-restricted-imports': ['error', PLATFORM_IMPORTS] },
   },
   {
+    // [UI-98] R-390: a time of day is shown through ui's format.ts (`formatTimeOfDay`, `formatDayDateTime`, the chips and
+    // panes), its one caller of core's formatters, so a date and its time are joined in one place.
+    files: ['apps/*/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}'],
+    ignores: ['packages/ui/src/logic/format.ts', ...TEST_FILES],
+    rules: {
+      'no-restricted-imports': ['error', { paths: [{ name: '@cinnabar/core', importNames: ['formatTime', 'formatInstantTime'], message: 'Show a time through ui’s format.ts (formatTimeOfDay, formatDayDateTime), R-390.' }] }],
+    },
+  },
+  {
     // ADR 159: the store builds each module after everything it calls; a lambda reaching one built later is refused.
     files: ['apps/app/src/store.ts'],
     rules: { '@typescript-eslint/no-use-before-define': ['error', { variables: true, functions: false, classes: true, typedefs: false }] },

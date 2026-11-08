@@ -11,6 +11,13 @@ import { reactive, type Raw } from 'vue';
 import type { LeaveTo, Screen } from '../screen-keys';
 import type { Target } from '../target';
 
+/** [CMD-57] R-387: a built-in date's time box as the picker opened, read once then, so a synced change can't move what "changed" compares with. */
+export interface PickerTimeBox {
+  opened: string;
+  /** D110: the zone the task's own time was set in, when not this device's. */
+  zone?: string;
+}
+
 /** Where the pointer is during a drag: over a sidebar view (its link's box), over the list (gap and row), or elsewhere. */
 export type DragPoint = { viewId: string; x: number; y: number } | { gap: number; hovered: number; indent: number } | null;
 
@@ -141,7 +148,8 @@ export function createAppState(o: AppStateStart) {
      * An open picker and the target it was opened for (what is picked acts on that, ADR 055); its kind names the
      * command a pick runs (ADR 064, ADR 138); the palette runs the command picked.
      */
-    picker: null as { kind: PickerKind; property?: PropId; target: Target } | null, // a property's values: by its id (ADR 125 decision 5)
+    // a property's values: by its id (ADR 125 decision 5); R-387: a built-in date's time box as it opened, taken once (`PickerTimeBox`)
+    picker: null as { kind: PickerKind; property?: PropId; target: Target; timeBox?: PickerTimeBox } | null,
     pickerTasks: [] as Raw<readonly Readonly<{ id: string; title: string }>[]>,
     /** [CMD-25] [CMD-34] R-319: the tags and options every task the picker was opened for has (`selectionSummary`'s `every`), shown checked. */
     pickerEvery: null as null | Raw<SelectionSummary['every']>,
