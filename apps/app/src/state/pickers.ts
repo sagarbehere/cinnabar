@@ -173,8 +173,8 @@ function timeBoxAtOpening(d: PickerDeps, field: DateField, ids: readonly string[
 
 /** [UI-47] [CMD-57] A built-in date's picker: what it edits, as stored (D110): the calendar on the task's date, the box as it opened. */
 function builtinDatePicker(d: PickerDeps, field: DateField, p: OpenPicker, s: Schema) {
-  const box = p.timeBox ?? timeBoxAtOpening(d, field, p.target.selection, s);
-  return datePicker(d, builtinName(field), d.oneTask(p.target.selection)?.[field], { time: { format: s.timeFormat, box } });
+  if (!p.timeBox) throw new Error('A date’s picker opens with its time box (R-387).'); // `openPicker` reads it, or refuses
+  return datePicker(d, builtinName(field), d.oneTask(p.target.selection)?.[field], { time: { format: s.timeFormat, box: p.timeBox } });
 }
 
 /** What the open picker shows. */
@@ -318,7 +318,8 @@ export function createPickers(d: PickerDeps) {
     state.pickerEvery = null;
     state.pickerLoading = true;
     const s = d.schema.value;
-    const timeBox = isDateField(kind) && s ? { timeBox: timeBoxAtOpening(d, kind, target.selection, s) } : {}; // R-387
+    if (isDateField(kind) && !s) throw new Error('A date’s picker was opened before the first refresh.'); // its time box is read now (R-387)
+    const timeBox = isDateField(kind) && s ? { timeBox: timeBoxAtOpening(d, kind, target.selection, s) } : {};
     state.picker = { kind, target, ...(how.property ? { property: how.property } : {}), ...timeBox };
     try {
       await loadPickerLists(kind, target);

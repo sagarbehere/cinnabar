@@ -106,7 +106,7 @@ export function followParentText(parent: { value: boolean; from?: string } | nul
 /** What a writer of a task's own values writes: each field where `now` differs from `was` (R-128). */
 export interface OwnChanges {
   flags: [FlagField, boolean | null][];
-  /** Each date changed; [CMD-44] a time only where `now` has one that differs, so a date changed alone keeps its time (Q-N). */
+  /** Each date and time that differs, a time gone from `now` as null (R-386); a date changed alone keeps its time, which `now` carries (Q-N). A row edit adds the times typed even when unchanged (`editTaskInRow`, D110). */
   dates: DateEdits;
   tags: { add: string[]; remove: string[] };
   /** By key; null clears the task's own value. */

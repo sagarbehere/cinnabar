@@ -165,6 +165,19 @@ describe('the pickers (ADR 112)', () => {
     expect(timeBoxOf(store)).toEqual({ opened: '17:00' }); // what the box showed, and compares with: a day picked sends no time
   });
 
+  it('[CMD-57] [DATA-47] R-388, D109: a task whose due date is inherited opens an empty box, and a time picked alone gives it today’s date', async () => {
+    const { store, core, ids } = await travelInbox(['Trip']);
+    await selectTasks(store, [ids[0]!]);
+    await store.run('task.setDueDate', { date: '2026-10-02', time: '17:00' });
+    const sub = await core.task({ title: 'Book train', parentId: ids[0]! });
+    await store.idle();
+    await selectTasks(store, [sub]);
+    await store.run('task.setDueDate');
+    expect([timeBoxOf(store), calendarDate(store)]).toEqual([{ opened: '' }, '2026-10-02']); // the calendar marks the date it shows
+    await store.onPick({ kind: 'time', time: '09:00' });
+    expect(await readTask(core, sub)).toMatchObject({ due_date: FIXTURE_TODAY, due_time: '09:00' }); // no date of its own: today's
+  });
+
   it('[CMD-25] [CMD-34] the tag picker for several tasks: a tag they all have is checked; a toggle keeps it open', async () => {
     const { store, core, ids } = await travelInbox(['Plan trip', 'Book train']);
     await selectTasks(store, ids);

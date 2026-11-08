@@ -18,7 +18,7 @@ export type PickValue =
   | { kind: 'set'; text: string } // [PROP-20] [PROP-21] a value typed for a property, read by its type when picked
   | { kind: 'clear' }
   | { kind: 'date'; date: string; time?: string | null } // [UI-47]; [CMD-21] [CMD-57] a time (or none) only when typed or changed in the box (Q-N)
-  | { kind: 'time'; time: string | null } // [CMD-21] [DATA-47] a time typed alone, or [CMD-57] *No time*: each task keeps its date
+  | { kind: 'time'; time: string | null } // [CMD-21] [DATA-47] a time typed alone, or [CMD-57] *No time*: each task keeps its own date
   | { kind: 'tag'; tag: string } // [CMD-25] toggles one tag
   | { kind: 'add-tags'; tags: readonly string[] } // [CMD-34] several typed at once
   | { kind: 'theme'; theme: ThemePreference } // [CMD-49]
@@ -95,7 +95,7 @@ export const waitsForBox = (pick: PickValue, edit: TimeBoxEdit): boolean => pick
 /**
  * [CMD-57] Enter in the time box, or *No time* (an edit of `time: null`), on what the line typed (its top pick, or none): a date
  * or a time alone with the box's time when it changed, else the line's own; a clear as typed; with nothing typed, the time alone
- * (each task keeps its date, [DATA-47]). Null when there is nothing to send (the box doesn't read, or nothing typed or changed).
+ * (each task keeps its own date, [DATA-47]). Null when there is nothing to send (the box doesn't read, or nothing typed or changed).
  */
 export function timeBoxPick(line: PickValue | null, edit: TimeBoxEdit): PickValue | null {
   if (!edit.reads) return null;
