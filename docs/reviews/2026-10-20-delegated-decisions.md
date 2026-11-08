@@ -671,3 +671,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** review F1 of cf0290b. A device that doesn't know a fixed time's zone writes the time and zone without an instant (for a device that knows the zone to fill in), but "the time kept is the time as read", and a time with no instant reads as none, so its next date-only edit dropped the time.
 - **Picked:** an edit keeps what reads and also a fixed time whose instant is missing or unreadable (the repair's case, decision 6); only an instant that doesn't fit (an older build moved the date alone) means no time. `tasks_v` still shows such a time as none until the repair.
 - **Why:** decision 6 already splits the two cases (repair a missing or unreadable instant, never correct one that doesn't fit); keeping the time on edit follows that split, and DATA-46 promised the time is kept for another device.
+
+## D106. ADR 200 decision 9: "midnight" typed as a time
+
+- **Question:** R-384 of `docs/reviews/2026-11-08-scoped-review-2.md`. Review F1 of 6028533 led to `noon` and `midnight` being read as written times. "midnight" alone read as today's 00:00, the start of a day already begun, where a person usually means the coming one; which day it names wasn't specified.
+- **Picked:** `midnight` isn't a written time (it stays title text in quick entry and is no date in a picker); `noon` stays. `12am` and `0:00` name 00:00 with the day stated beside them.
+- **Why:** ADR 200 decision 9 lists `5pm`, `5:30pm`, `17:00`, `9:00`; "midnight" is the one word whose day is ambiguous, and leaving it out invents no rule. Noon has no such ambiguity.
