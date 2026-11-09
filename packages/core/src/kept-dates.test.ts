@@ -3,8 +3,11 @@ import { asChanged } from './changed';
 import { builtinViewId, settingId } from './ids';
 import { maintenance } from './maintenance';
 import { createView, updateView } from './operations/views';
+import { renamePropertyKey } from './operations/properties';
+import { propertyByKey } from './query';
+import { inTx } from './tx';
 import { chipDatesKey, viewsWithChipDates } from './settings';
-import { createTestCore, runOp, storedRows, writtenElsewhere, type TestCore } from './testing';
+import { addMockProperties, createTestCore, runOp, storedRows, writtenElsewhere, type TestCore } from './testing';
 import { getView, loadViews, seedNewAccount } from './views';
 
 // [PROP-28] ADR 201 decision 2, as amended: a chosen list from before the dates were chips reads with Due date and Deadline;
@@ -56,6 +59,15 @@ describe('the dates kept on chosen lists (ADR 201 decision 2)', () => {
     const made = await runOp(t, createView, { name: 'Calls', filter: { all: [] }, chips: 'chosen', chip_props: ['notes'], pinned: true });
     expect(await marked(made)).toBe(true);
     expect((await getView(t.ctx, made)).chip_props).toEqual(['notes']);
+  });
+
+  it('[PROP-28] review F1 of 0087342: a property rename rewrites the list as stored, without the dates it reads with, and marks nothing', async () => {
+    await addMockProperties(t);
+    const today = await olderChosen('today', ['estimate', 'notes']);
+    const s = await t.schema();
+    await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id, key: 'effort', confirmed: true })));
+    expect([await stored(today), await marked(today)]).toEqual([JSON.stringify(['effort', 'notes']), false]);
+    expect((await getView(t.ctx, today)).chip_props).toEqual(['effort', 'notes', 'due_date', 'deadline']);
   });
 
   it('[PROP-28] a view on the default chips reads its kept list as stored; an unreadable list gets nothing appended', async () => {

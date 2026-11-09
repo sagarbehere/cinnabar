@@ -18,7 +18,7 @@ import { clearOptionRows, deleteOptionRows, optionRowsOf, readPropertyRowsTx, wr
 import { nextPropertyOrder } from '../tasks';
 import type { Tx } from '../tx';
 import { mapFilterFields } from '../view-fields';
-import { loadViews } from '../views';
+import { loadStoredViews } from '../views';
 
 export interface NewProperty {
   key: string;
@@ -116,7 +116,7 @@ export async function renamePropertyKey(tx: Tx, ctx: CoreContext, schema: Schema
  */
 async function renameKeyInViews(tx: Tx, ctx: CoreContext, oldKey: string, newKey: string): Promise<void> {
   const rename = (field: string) => (field === oldKey ? newKey : field);
-  for (const v of await loadViews(ctx)) {
+  for (const v of await loadStoredViews(ctx)) { // [PROP-28] as stored: the kept dates are only read
     const sort = sortingOf(v); // R-72: one this version can't read reads as manual, so it is kept as stored
     const grouped = storedGroupField(v.group_by); // any text, a grouping this version can't use too
     const next: Record<string, unknown> = {

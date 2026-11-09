@@ -229,9 +229,18 @@ async function withKeptDates(ctx: CoreContext, views: View[]): Promise<View[]> {
   return views.map((v) => (chosen.includes(v) && !marked.has(v.id) ? { ...v, chip_props: kept(v) } : v));
 }
 
-export async function loadViews(ctx: CoreContext): Promise<View[]> {
+/**
+ * [PROP-28] The live views as stored, without the kept dates read in: for a writer that changes a stored value in place (a
+ * property rename), which must not write what is only read (review F1 of 0087342). Everything else reads `loadViews`.
+ */
+export async function loadStoredViews(ctx: CoreContext): Promise<View[]> {
   const rows = await ctx.storage.query({ sql: `SELECT * FROM view WHERE ${notDeleted()} ORDER BY order_key, id`, params: [] });
-  return withKeptDates(ctx, rows.map(decodeView));
+  return rows.map(decodeView);
+}
+
+/** The live views as read ([PROP-28]: a chosen list from before ADR 201 with its kept dates). */
+export async function loadViews(ctx: CoreContext): Promise<View[]> {
+  return withKeptDates(ctx, await loadStoredViews(ctx));
 }
 
 export async function getView(ctx: CoreContext, id: string): Promise<View> {
