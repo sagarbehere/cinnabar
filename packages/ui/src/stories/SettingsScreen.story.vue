@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { chipDefaultNote, keepWords } from '@cinnabar/core';
-import { asPropId, asPropKey } from '@cinnabar/filter';
+import { asPropId, asPropKey, CHIP_FIELDS } from '@cinnabar/filter';
 import PropertySettings from '../components/PropertySettings.vue';
 import type { EditableProperty, SettingsViewGroup } from '../logic/screens';
 import SettingsScreen from '../components/SettingsScreen.vue';
@@ -10,6 +10,8 @@ import { storyKey } from './menu-items';
 import { OWNER_ID, SYNC_LOST, SYNC_PAUSED, SYNC_SYNCED } from './sample';
 
 // [PROP-13] Two views choose their own chips.
+/** The built-in chips' boxes as a new account has them (ADR 190, ADR 201): Notes, Due date and Deadline ticked, Do date not. */
+const CHIP_DEFAULTS = Object.fromEntries(CHIP_FIELDS.map((f) => [f.name, f.chip.byDefault]));
 const note = (name: string, on: boolean) => chipDefaultNote({ name, show_as_chip: on }, ['Deep work', 'Errands']);
 const properties: EditableProperty[] = [
   { id: asPropId('p'), key: asPropKey('priority'), name: 'Priority', type: 'select', show_as_chip: true, chipNote: note('Priority', true), inherited: false, setWithP: true, options: [
@@ -61,7 +63,7 @@ const tags: SettingsTag[] = [
       <ThemePair width="1200px" height="820px">
         <SettingsScreen section="properties" :week-start="1" time-format="24h" theme="system" :text-size="17" device-name="Mac">
           <template #properties>
-            <PropertySettings :properties="properties" :selected-id="asPropId('p')" :usage="usage" :preview="null" :builtin-chips="{ notes: true }" :builtin-inherited="{ inbox: true, someday: true, do_date: false, due_date: true, deadline: true }" />
+            <PropertySettings :properties="properties" :selected-id="asPropId('p')" :usage="usage" :preview="null" :builtin-chips="CHIP_DEFAULTS" :builtin-inherited="{ inbox: true, someday: true, do_date: false, due_date: true, deadline: true }" />
           </template>
         </SettingsScreen>
       </ThemePair>
@@ -72,7 +74,7 @@ const tags: SettingsTag[] = [
           <template #properties>
             <PropertySettings
               :properties="properties" :selected-id="asPropId('w')" :usage="{ tasks: 3, views: [], optionCounts: {} }"
-              :preview="{ type: 'number', values: 3, failures: 2, safe: false, rawSql: null }" :builtin-chips="{ notes: true }"
+              :preview="{ type: 'number', values: 3, failures: 2, safe: false, rawSql: null }" :builtin-chips="CHIP_DEFAULTS"
             />
           </template>
         </SettingsScreen>
@@ -147,7 +149,7 @@ const tags: SettingsTag[] = [
       <ThemePair width="390px" height="900px">
         <SettingsScreen section="properties" phone-screen="panel" :week-start="1" time-format="24h" theme="system" :text-size="17" device-name="iPhone">
           <template #properties>
-            <PropertySettings :properties="properties" :selected-id="asPropId('p')" :usage="usage" :preview="null" :builtin-chips="{ notes: true }" :builtin-inherited="{ inbox: true, someday: true, do_date: false, due_date: true, deadline: true }" />
+            <PropertySettings :properties="properties" :selected-id="asPropId('p')" :usage="usage" :preview="null" :builtin-chips="CHIP_DEFAULTS" :builtin-inherited="{ inbox: true, someday: true, do_date: false, due_date: true, deadline: true }" />
           </template>
         </SettingsScreen>
       </ThemePair>
