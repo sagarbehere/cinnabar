@@ -130,8 +130,8 @@ describe('the row editor’s line for a time set elsewhere (R-391)', () => {
     const own: RowOwn = { values: { tags: [], props: {}, deadline: '2026-10-02', deadline_time: '02:00' }, inherited: {}, tints: [], zones: { deadline: 'Asia/Kolkata' } };
     const line = (text: string) => {
       const q = parseQuickEntry(text, { properties: [], today: FIXTURE_TODAY, weekStart: 1 });
-      const values = previewRowEdit({ own: own.values, inherited: {} }, { values: q.values }, []).values;
-      return quickSummary({ ...q, values }, [], { today: FIXTURE_TODAY, timeFormat: '24h', zones: keptZones(own, q.values) }, [], true)?.parts.map((p) => p.value);
+      const { values, ownTimes } = previewRowEdit({ own: own.values, inherited: {} }, { values: q.values }, []);
+      return quickSummary({ ...q, values }, [], { today: FIXTURE_TODAY, timeFormat: '24h', zones: keptZones(own, ownTimes) }, [], true)?.parts.map((p) => p.value);
     };
     expect(line('Renamed')).toEqual(['Fri 2 Oct 02:00 in Kolkata']); // untouched: kept as set
     expect(line('Renamed deadline mon')).toEqual(['Mon 28 Sep 02:00 in Kolkata']); // a date alone keeps the time and its zone (Q-N)

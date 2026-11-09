@@ -25,7 +25,11 @@ export interface RowEditPreview {
   values: QuickValues;
   /** The own fields a typed value replaces (never tags or a multi-select, whose values add up). */
   replaced: ReadonlySet<string>;
+  /** [UI-98] The dates whose time after Enter is the task's own, kept (D110: shown in the zone it was set in), not one typed. */
+  ownTimes: ReadonlySet<DateField>;
 }
+
+type PreviewOut = RowEditPreview & { replaced: Set<string>; ownTimes: Set<DateField> };
 
 type Edit = Pick<RowEdit, 'values' | 'clear'>;
 
@@ -36,21 +40,25 @@ export interface RowValues {
 }
 
 /** [CMD-44] [DATA-46] A date's time after the edit: one typed with it; else the task's own, kept with the date or a date typed alone (Q-N); none once cleared. */
-function keptTime(f: DateField, o: { own: OwnValues; typed: QuickValues; had: string | undefined }): string | undefined {
+function keptTime(f: DateField, o: { own: OwnValues; typed: QuickValues; had: string | undefined }): { time: string; own: boolean } | undefined {
   const t = DATE_GROUPS[f].time;
-  if (o.typed[f] && o.typed[t]) return o.typed[t];
-  return o.had ? o.own[t] : undefined;
+  const typed = o.typed[f] && o.typed[t];
+  if (typed) return { time: typed, own: false };
+  const own = o.had && o.own[t];
+  return own ? { time: own, own: true } : undefined;
 }
 
 /** Dates and flags: a typed value replaces the own one; a flag is typed only as on, and can be own off. */
-function previewBuiltins(own: OwnValues, typed: QuickValues, cleared: ReadonlySet<string>, out: RowEditPreview & { replaced: Set<string> }) {
+function previewBuiltins(own: OwnValues, typed: QuickValues, cleared: ReadonlySet<string>, out: PreviewOut) {
   for (const f of DATE_FIELDS) {
     const had = cleared.has(f) ? undefined : own[f];
     const next = typed[f] || had;
     if (next) out.values[f] = next;
     if (typed[f] && had) out.replaced.add(f);
-    const time = keptTime(f, { own, typed, had });
-    if (time) out.values[DATE_GROUPS[f].time] = time;
+    const kept = keptTime(f, { own, typed, had });
+    if (!kept) continue;
+    out.values[DATE_GROUPS[f].time] = kept.time;
+    if (kept.own) out.ownTimes.add(f);
   }
   for (const f of FLAG_FIELDS) {
     const had = cleared.has(f) ? undefined : own[f];
@@ -65,7 +73,7 @@ function previewBuiltins(own: OwnValues, typed: QuickValues, cleared: ReadonlySe
  * task shows, its own options or else the inherited ones (ADR 084), less any option the property no
  * longer has, which the pick replaces ([DATA-12], ADR 087).
  */
-function previewProps(row: RowValues & { properties: readonly PropertyDef[] }, typed: QuickValues, cleared: ReadonlySet<string>, out: RowEditPreview & { replaced: Set<string> }) {
+function previewProps(row: RowValues & { properties: readonly PropertyDef[] }, typed: QuickValues, cleared: ReadonlySet<string>, out: PreviewOut) {
   const { own, inherited } = row;
   for (const key of new Set([...Object.keys(own.props), ...Object.keys(typed.props)])) {
     const had = cleared.has(key) ? undefined : own.props[key];
@@ -94,7 +102,7 @@ export function previewRowEdit(row: RowValues, edit: Edit, properties: readonly 
   const typed = edit.values ?? { tags: [], props: {} };
   const cleared = new Set(edit.clear?.fields ?? []);
   const dropped = new Set(edit.clear?.tags ?? []);
-  const out = { values: { tags: own.tags.filter((t) => !dropped.has(t)), props: {} } as QuickValues, replaced: new Set<string>() };
+  const out: PreviewOut = { values: { tags: own.tags.filter((t) => !dropped.has(t)), props: {} } as QuickValues, replaced: new Set(), ownTimes: new Set() };
   for (const tag of typed.tags) if (!out.values.tags.includes(tag)) out.values.tags.push(tag);
   previewBuiltins(own, typed, cleared, out);
   previewProps({ ...row, properties }, typed, cleared, out);

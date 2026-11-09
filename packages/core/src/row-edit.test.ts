@@ -33,6 +33,15 @@ describe('previewRowEdit', () => {
     expect(changedOwnValues(timed, preview({ values: { tags: [], props: {}, due_date: '2026-10-02', due_time: '17:00' } })).dates).toEqual({ due_date: '2026-10-02', due_time: '17:00' });
   });
 
+  it('[UI-98] [CMD-44] it names the dates whose time is the own one kept, not one typed (the zone the row shows follows it, R-391)', () => {
+    const timed = { tags: [], props: {}, due_date: '2026-10-01', due_time: '09:00', deadline: '2026-10-03' };
+    const kept = (edit: Parameters<typeof previewRowEdit>[1]) => [...previewRowEdit({ own: timed, inherited: {} }, edit, []).ownTimes];
+    expect(kept({ values: { tags: [], props: {} } })).toEqual(['due_date']); // untouched; the deadline has no time
+    expect(kept({ values: { tags: [], props: {}, due_date: '2026-10-05' } })).toEqual(['due_date']); // a date alone keeps it (Q-N)
+    expect(kept({ values: { tags: [], props: {}, due_date: '2026-10-02', due_time: '17:00' } })).toEqual([]); // typed
+    expect(kept({ clear: { tags: [], fields: ['due_date'] } })).toEqual([]); // cleared
+  });
+
   it('[CMD-44] a typed value replaces its field; tags and multi-select options add up', () => {
     const preview = previewRowEdit({ own, inherited: {} }, { values: { tags: ['work'], do_date: '2026-10-01', props: { context: [fixtureOptionId('Phone')] } } }, []);
     expect(preview.values).toEqual({

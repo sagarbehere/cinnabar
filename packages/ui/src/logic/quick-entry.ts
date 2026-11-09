@@ -191,9 +191,9 @@ export interface RowOwn {
   zones: Partial<Record<DateField, string>>;
 }
 
-/** [UI-98] R-391: the zones the row edit keeps: an own time not typed again stays in the zone it was set in; one typed is this device's. */
-export const keptZones = (own: RowOwn | undefined, typed: QuickValues): Partial<Record<DateField, string>> =>
-  Object.fromEntries(Object.entries(own?.zones ?? {}).filter(([f]) => typed[DATE_GROUPS[f as DateField].time] === undefined));
+/** [UI-98] R-391: the zones the row edit keeps: an own time core's preview keeps (`ownTimes`) stays in the zone it was set in; one typed is this device's. */
+export const keptZones = (own: RowOwn | undefined, ownTimes: ReadonlySet<DateField>): Partial<Record<DateField, string>> =>
+  Object.fromEntries(Object.entries(own?.zones ?? {}).filter(([f]) => ownTimes.has(f as DateField)));
 
 /** D110: where each own fixed time was set, by field, when it isn't this device's zone. */
 const ownZones = (task: TaskRow, timeZone: string): Partial<Record<DateField, string>> =>

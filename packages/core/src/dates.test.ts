@@ -53,6 +53,9 @@ describe('the date picker’s time box (ADR 200 decision 10)', () => {
     expect(box('')).toBeNull();
     expect(box('  ')).toBeNull();
     for (const no of ['24', '25', '9:75', 'fri 5pm', 'tomorrow', 'midnight', 'none', 'soon', '123']) expect(box(no), no).toBeUndefined();
+    // Every form the line reads as a time alone, the box reads too; and what it refuses, but the bare hour the box takes (Q-H).
+    for (const [t, time] of WRITTEN_TIMES) expect(box(t), t).toBe(time);
+    for (const no of NOT_TIMES.filter((t) => t !== '5')) expect(box(no), no).toBeUndefined();
   });
   it('[CMD-57] Q-N: changed means its reading changed since it opened, so the time shown in 12-hour form is unchanged', () => {
     const edit = (text: string, opened: string) => timeBoxEdit(text, opened, FIXTURE_TODAY, MONDAY);

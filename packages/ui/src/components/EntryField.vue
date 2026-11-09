@@ -157,7 +157,7 @@ const summary = computed(() => {
   if (props.saved === undefined) return quickSummary(parsed.value, props.properties, props, kept.value);
   const q = parsed.value;
   const title = rowEditTitle({ saved: props.saved, draft: props.modelValue, parsed: q });
-  const when = { today: props.today, timeFormat: props.timeFormat, zones: keptZones(props.own, q.values) }; // R-391
+  const when = { today: props.today, timeFormat: props.timeFormat, zones: keptZones(props.own, preview.value.ownTimes) }; // R-391
   return quickSummary({ ...q, title, values: preview.value.values }, props.properties, when, kept.value, rowEdit.value !== null);
 });
 const ownAnnouncement = computed(() => {
