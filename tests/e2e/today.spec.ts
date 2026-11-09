@@ -52,6 +52,7 @@ test.describe('today', () => {
     await page.keyboard.press('Enter');
     const task = row(page, 'Pay the plumber');
     await expect(task).toBeVisible();
+    await expect(page.getByRole('tree')).toBeFocused(); // the list has the keys back, so F opens the quick filter (it was pressed into the closing entry row once)
     await filterBy(page, 'due < now');
     await expect(row(page, 'Send invoice')).toHaveCount(0); // the filter is applied: no due date, not listed
     await expect(task).toHaveCount(0);
