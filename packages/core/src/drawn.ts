@@ -20,9 +20,6 @@ export function drawnTimedAll(drawn: readonly DrawnRow[]): Set<string> {
   return timed;
 }
 
-/** [VIEW-20] [CMD-09] Whether `id` is drawn first in the "At a time" section (one task; for several, `drawnTimedAll`). */
-export const drawnTimed = (drawn: readonly DrawnRow[], id: string): boolean => drawnTimedAll(drawn).has(id);
-
 /** Where each task is first drawn. */
 function firstRows(drawn: readonly DrawnRow[]): Map<string, number> {
   const at = new Map<string, number>();

@@ -13,44 +13,50 @@ const rows: ListRow[] = [
   task('call', 0),
 ];
 const dragged = draggedSubtree(rows, ['headless']);
-const at = (gap: number, depth: number, byHand = true, hovered = gap) => listDropAt(rows, { gap, hovered, depth, byHand, dragged });
+const at = (gap: number, depth: number, byHand = true, hovered = gap) => listDropAt(rows, { gap, hovered, depth, byHand, dragged, ids: new Set(['headless']) });
 
 describe('drag to re-nest', () => {
   it('[UI-18] the drop line after "Simulate storage pressure" nests under "iOS persistence test" as its new parent', () => {
-    expect(at(6, 2)).toEqual({ targetId: 'pressure', placement: 'after', parentId: 'ios', line: { index: 6, depth: 2 } });
+    expect(at(6, 2)).toEqual({ targetId: 'pressure', placement: 'after', parentId: 'ios', line: { index: 6, depth: 2 }, siblings: true });
     // Moving left changes the depth: a sibling of iOS (parent Evolu spike), then of Evolu spike.
     expect(at(6, 1)).toMatchObject({ targetId: 'relay', placement: 'before', parentId: 'evolu' });
     expect(at(6, 0)).toEqual(at(6, 1)); // Relay (depth 1) is below the gap: shallower isn't possible, so it clamps
     // Moving right under a leaf makes it the first child.
-    expect(at(6, 3)).toEqual({ targetId: 'pressure', placement: 'inside', parentId: 'pressure', line: { index: 6, depth: 3 } });
+    expect(at(6, 3)).toEqual({ targetId: 'pressure', placement: 'inside', parentId: 'pressure', line: { index: 6, depth: 3 }, siblings: true });
   });
 
   it('[UI-18] the dragged task and its subtree are not drop targets', () => {
     expect(draggedSubtree(rows, ['ios'])).toEqual(new Set(['ios', 'quit', 'pressure']));
     const d = draggedSubtree(rows, ['ios']);
-    expect(listDropAt(rows, { gap: 5, hovered: 5, depth: 3, byHand: true, dragged: d })).toMatchObject({ targetId: 'sql', placement: 'inside' });
+    expect(listDropAt(rows, { gap: 5, hovered: 5, depth: 3, byHand: true, dragged: d, ids: new Set(d) })).toMatchObject({ targetId: 'sql', placement: 'inside' });
     // After the last row of a group: back out to the root heading's level.
     expect(at(8, -1)).toMatchObject({ targetId: 'home', placement: 'before', parentId: null });
     expect(at(8, 0)).toMatchObject({ targetId: 'evolu', placement: 'after', parentId: 'app' });
   });
 
   it('[TREE-06] with a non-manual sort the drop only means "child of" the hovered row', () => {
-    expect(at(3, 0, false, 2)).toEqual({ targetId: 'sql', placement: 'inside', parentId: 'sql', line: { index: 3, depth: 2 } });
+    expect(at(3, 0, false, 2)).toEqual({ targetId: 'sql', placement: 'inside', parentId: 'sql', line: { index: 3, depth: 2 }, siblings: 'sorted' });
     expect(at(1, 0, false, 0)).toMatchObject({ targetId: 'app', placement: 'inside' }); // onto a root heading
   });
 });
 
 describe('a drop and the "At a time" section ([VIEW-20], ADR 203)', () => {
   const timedRow = (id: string): ListRow => ({ kind: 'task', key: `${id}@times`, id, depth: 0, item: item(id, 0), hasChildren: false, expanded: true, timed: true });
-  const withSection: ListRow[] = [{ kind: 'heading', key: 'h:times', title: 'At a time' }, timedRow('dentist'), timedRow('standup'), task('evolu', 0), task('sql', 1), task('call', 0)];
-  const drop = (gap: number, hovered: number, depth: number, moving: readonly string[]) => listDropAt(withSection, { gap, hovered, depth, byHand: true, dragged: draggedSubtree(withSection, [...moving]) });
+  // the section, then the tree: "standup" drawn again under "evolu" (as context of a match below it)
+  const withSection: ListRow[] = [{ kind: 'heading', key: 'h:times', title: 'At a time' }, timedRow('dentist'), timedRow('standup'), task('evolu', 0), task('standup', 1), task('sql', 2), task('call', 0)];
+  const drop = (gap: number, hovered: number, depth: number, moving: readonly string[]) =>
+    listDropAt(withSection, { gap, hovered, depth, byHand: true, dragged: draggedSubtree(withSection, [...moving]), ids: new Set(moving) });
 
-  it('[TREE-06] [VIEW-20] a task of the section dragged, or a drop over or above a section row, only changes the parent: child of the row under the pointer', () => {
-    expect(drop(4, 3, 0, ['dentist'])).toMatchObject({ targetId: 'evolu', placement: 'inside', parentId: 'evolu' }); // dragged from the section, onto a task below
-    expect(drop(2, 2, 0, ['call'])).toMatchObject({ targetId: 'standup', placement: 'inside', parentId: 'standup' }); // between two section rows
+  it('[TREE-06] [VIEW-20] a section task dragged, or a drop on a section row or on either side of one, only changes the parent, saying why', () => {
+    expect(drop(4, 3, 0, ['dentist'])).toMatchObject({ targetId: 'evolu', placement: 'inside', parentId: 'evolu', siblings: 'by time' }); // dragged from the section
+    expect(drop(2, 2, 0, ['call'])).toMatchObject({ targetId: 'standup', placement: 'inside', siblings: 'by time' }); // between two section rows
+    expect(drop(3, 3, 0, ['call'])).toMatchObject({ targetId: 'evolu', placement: 'inside', siblings: 'by time' }); // just below the section
   });
 
-  it('[TREE-06] a task below the section moves among its siblings as before', () => {
-    expect(drop(5, 5, 0, ['sql'])).toMatchObject({ targetId: 'call', placement: 'before', parentId: null });
+  it('[TREE-06] review D1, D6 of a5218e7: below the section, siblings as before, beside a section task’s own tree row too, and a parent dragged with one in its subtree', () => {
+    expect(drop(6, 6, 0, ['sql'])).toMatchObject({ targetId: 'call', placement: 'before', parentId: null, siblings: true });
+    expect(drop(4, 4, 1, ['call'])).toMatchObject({ targetId: 'standup', placement: 'before', parentId: 'evolu', siblings: true }); // before its tree row
+    expect(drop(6, 6, 0, ['evolu'])).toMatchObject({ targetId: 'call', placement: 'before', siblings: true }); // "standup" is in its subtree, not picked up
+    expect(listDropAt(withSection, { gap: 3, hovered: 3, depth: 0, byHand: false, dragged: new Set(['call']), ids: new Set(['call']) })).toMatchObject({ siblings: 'sorted' });
   });
 });

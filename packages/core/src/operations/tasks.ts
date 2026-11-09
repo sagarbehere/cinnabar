@@ -114,16 +114,17 @@ export async function moveTasks(
 
 /**
  * [TREE-06] [CMD-08] Drops the tasks before, after or inside the target, as one block in tree order;
- * where the view's sort isn't manual, or a task of the "At a time" section is dropped or dropped beside, only inside (ADR 081, [VIEW-20]).
+ * where the view's sort isn't manual, or a task of the "At a time" section is dropped, only inside (ADR 081, [VIEW-20]).
  */
 export async function dropTasks(
   tx: Tx, ctx: CoreContext, input: { ids: readonly string[]; target: string; placement: DropPlacement; view: Sorted | undefined; drawn?: readonly DrawnRow[] | undefined },
 ): Promise<void> {
   if (input.ids.includes(input.target)) throw new CoreError('A task can’t be dropped onto itself.');
-  // [TREE-06] [VIEW-20] A task drawn in the "At a time" section is placed by its time: dropped or dropped beside, only the parent changes.
-  const drawn = input.drawn;
-  const timedIds = drawn ? drawnTimedAll(drawn) : new Set<string>(); // one pass (review N2 of e5399a9)
-  const byTime = [input.target, ...input.ids].some((id) => timedIds.has(id));
+  // [TREE-06] [VIEW-20] A task drawn in the "At a time" section is placed by its time: dropped, only its parent changes. Where it lands
+  // beside one is the drop line's (ui's `listDropAt`), which places nothing between section rows; the target may be a section
+  // task's own row in the tree, where a sibling may land (review D1 of a5218e7: one rule, not two).
+  const timedIds = input.drawn ? drawnTimedAll(input.drawn) : new Set<string>(); // one pass (review N2 of e5399a9)
+  const byTime = input.ids.some((id) => timedIds.has(id));
   const plan = await planListDrop(ctx, input.target, byTime ? 'inside' : input.placement, input.view);
   await moveTasks(tx, ctx, { ids: input.ids, parent: plan.parentId, position: plan.position, drawn: input.drawn });
 }

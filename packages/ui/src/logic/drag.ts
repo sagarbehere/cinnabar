@@ -15,6 +15,8 @@ export interface ListDrop {
   line: { index: number; depth: number };
   /** The task that becomes the parent (null: top level). */
   parentId: string | null;
+  /** [TREE-06] [VIEW-20] Whether a drop here may land between siblings (else only the parent changes), and if not, why: the drag's hint says it. */
+  siblings: true | 'sorted' | 'by time';
 }
 
 interface Slot {
@@ -71,15 +73,19 @@ function parentOf(list: Slot[], at: number): string | null {
   return null;
 }
 
-/**
- * [TREE-06] [VIEW-20] Whether a drop here may land between siblings: the view orders them by hand, and no task of the "At a
- * time" section, placed by its time, is dragged, hovered or below the gap (then only the parent changes).
- */
-function siblingsByHand(rows: readonly ListRow[], o: { gap: number; hovered: number; byHand: boolean; dragged: ReadonlySet<string> }): boolean {
-  const timed = (r: ListRow | undefined) => r?.kind === 'task' && r.timed === true;
-  return o.byHand && !timed(rows[o.hovered]) && !timed(rows[o.gap]) && !rows.some((r) => r.kind === 'task' && r.timed === true && o.dragged.has(r.id));
-}
+/** [VIEW-20] A row of the "At a time" section: drawn by its time, not its place. */
+const timedRow = (r: ListRow | undefined): boolean => r?.kind === 'task' && r.timed === true;
 
+/**
+ * [TREE-06] [VIEW-20] Whether a drop here may land between siblings: the view orders them by hand ('sorted' when not), and no
+ * task of the "At a time" section is dragged (`ids`, the tasks picked up), nor drawn under the pointer or on either side of the
+ * gap ('by time': only the parent changes). The one rule: core's write follows the placement this gives (`dropTasks`).
+ */
+function siblingsHere(rows: readonly ListRow[], o: { gap: number; hovered: number; byHand: boolean; ids: ReadonlySet<string> }): ListDrop['siblings'] {
+  if (!o.byHand) return 'sorted';
+  const near = [rows[o.hovered], rows[o.gap], rows[o.gap - 1]].some(timedRow);
+  return near || rows.some((r) => timedRow(r) && r.kind === 'task' && o.ids.has(r.id)) ? 'by time' : true;
+}
 
 /**
  * [UI-18] A manual-sort drop into the gap above `rows[gap]`, as deep as the pointer asks within
@@ -87,15 +93,16 @@ function siblingsByHand(rows: readonly ListRow[], o: { gap: number; hovered: num
  * pointer" (`hovered`) is possible.
  */
 export function listDropAt(
-  rows: readonly ListRow[], o: { gap: number; hovered: number; depth: number; byHand: boolean; dragged: ReadonlySet<string> },
+  rows: readonly ListRow[], o: { gap: number; hovered: number; depth: number; byHand: boolean; dragged: ReadonlySet<string>; ids: ReadonlySet<string> },
 ): ListDrop | null {
   const list = slots(rows, o.dragged);
-  if (!siblingsByHand(rows, o)) {
+  const siblings = siblingsHere(rows, o);
+  if (siblings !== true) {
     const at = list.findIndex((s) => s.index === o.hovered);
     const target = list[at];
     if (!target?.id) return null;
     const next = list[at + 1];
-    return { targetId: target.id, placement: 'inside', parentId: target.id, line: { index: next?.index ?? rows.length, depth: target.depth + 1 } };
+    return { targetId: target.id, placement: 'inside', parentId: target.id, line: { index: next?.index ?? rows.length, depth: target.depth + 1 }, siblings };
   }
   const belowAt = list.findIndex((s) => s.index >= o.gap);
   const aboveAt = belowAt === -1 ? list.length - 1 : belowAt - 1;
@@ -107,12 +114,18 @@ export function listDropAt(
   const depth = Math.max(min, Math.min(max, o.depth));
   const line = { index: below?.index ?? rows.length, depth };
 
-  if (below?.id && depth === below.depth) return { targetId: below.id, placement: 'before', parentId: parentOf(list, belowAt), line };
-  if (above?.id && depth === above.depth + 1) return { targetId: above.id, placement: 'inside', parentId: above.id, line };
+  if (below?.id && depth === below.depth) return { targetId: below.id, placement: 'before', parentId: parentOf(list, belowAt), line, siblings };
+  if (above?.id && depth === above.depth + 1) return { targetId: above.id, placement: 'inside', parentId: above.id, line, siblings };
+  return afterSibling(rows, list, aboveAt, line);
+}
+
+/** [UI-18] A drop after the nearest task above the gap at the line's depth, in its parent; none past a shallower row or a section row. */
+function afterSibling(rows: readonly ListRow[], list: Slot[], aboveAt: number, line: ListDrop['line']): ListDrop | null {
   for (let i = aboveAt; i >= 0; i--) {
     const s = list[i] as Slot;
-    if (s.depth === depth) return s.id ? { targetId: s.id, placement: 'after', parentId: parentOf(list, i), line } : null;
-    if (s.depth < depth) break;
+    if (timedRow(rows[s.index])) return null; // [VIEW-20] a sibling drawn by its time has no place to land after
+    if (s.depth === line.depth) return s.id ? { targetId: s.id, placement: 'after', parentId: parentOf(list, i), line, siblings: true } : null;
+    if (s.depth < line.depth) break;
   }
   return null;
 }

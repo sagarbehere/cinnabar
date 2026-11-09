@@ -42,10 +42,7 @@ function entryPlace(d: EntryDeps) {
   const rowOf = (id: string | null) => {
     if (!id) return -1;
     const key = d.keyFor(id);
-    const i = listRows.value.findIndex((r) => r.kind === 'task' && r.key === key);
-    const row = listRows.value[i];
-    // [VIEW-20] review N4 of e5399a9: a row of the "At a time" section is drawn by its time, not where a task after it goes: its tree row, if drawn
-    return row?.kind === 'task' && row.timed ? listRows.value.findIndex((r) => r.kind === 'task' && r.id === id && !r.timed) : i;
+    return listRows.value.findIndex((r) => r.kind === 'task' && r.key === key);
   };
   /** The index of the last row in a row's subtree. */
   function subtreeEnd(i: number): number {
@@ -72,9 +69,15 @@ function entryPlace(d: EntryDeps) {
     return at(lastKey, (rows.find((r) => r.key === lastKey) as { depth?: number } | undefined)?.depth ?? 0);
   }
 
-  /** [CMD-22] Right after a task: at the end of its subtree, at its depth. */
+  /**
+   * [CMD-22] Right after a task: at the end of its subtree, at its depth. [VIEW-20] After a task of the "At a time" section, drawn by
+   * its time: after its own row in the tree when that is drawn, where the new task goes; else right below its section row, which
+   * draws no subtree (review D3 of a5218e7).
+   */
   function afterTask(e: EntryRow, rows: readonly ListRow[], after: string) {
-    const i = rowOf(after);
+    const drawnAt = rowOf(after);
+    const own = rows[drawnAt]?.kind === 'task' && (rows[drawnAt] as { timed?: true }).timed ? rows.findIndex((r) => r.kind === 'task' && r.id === after && !r.timed) : -1;
+    const i = own === -1 ? drawnAt : own;
     const row = rows[i];
     return row?.kind === 'task' ? at(rows[subtreeEnd(i)]?.key ?? null, row.depth) : fallback(e, rows);
   }
@@ -142,7 +145,8 @@ function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>) {
         for (let j = above ? -1 : rows.findIndex((r) => r.key === at.anchorKey); j >= 0; j--) {
           const r = rows[j];
           if (r?.kind !== 'task') break; // a date heading: nothing above in this group
-          if (r.timed) break; // [VIEW-20] a row of the "At a time" section is drawn by its time, not its place
+          // [VIEW-20] a row of the "At a time" section is drawn by its time: only the task the new one follows takes it (its next sibling)
+          if (r.timed && !(typeof state.entry.place === 'object' && state.entry.place.after === r.id)) break;
           if (r.depth < at.depth) break;
           if (r.depth === at.depth) {
             above = r.id;

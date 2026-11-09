@@ -6,7 +6,7 @@ import { displayOutline } from './display';
 import { createDefaultRegistry } from './commands/defaults';
 import { dropTasks, indentTasks } from './operations/tasks';
 import { inTx } from './tx';
-import { drawnAboveAll, drawnNeighbour, drawnTimed, type DrawnRow } from './drawn';
+import { drawnAboveAll, drawnNeighbour, drawnTimedAll, type DrawnRow } from './drawn';
 import { sortingOf, sortProblems } from './sorting';
 import { fixedClock, liveTasks, testCore, writtenElsewhere, type ElsewhereWrite, type TestCore } from './testing';
 import { sectionTime } from './time-section';
@@ -137,15 +137,18 @@ describe('times first in a view sorted by hand (ADR 203)', () => {
     expect([parentOf.get('X'), parentOf.get('T')]).toEqual([id('S'), id('S')]);
   });
 
-  it('[VIEW-20] [TREE-06] a drop of a section task, or before or after one, is a drop inside: only the parent changes, whatever the caller placed', async () => {
+  it('[VIEW-20] [TREE-06] review D1 of a5218e7: a section task dropped only changes its parent; another task dropped beside a section task’s own row in the tree lands there as placed', async () => {
     await writtenElsewhere(t, [task('timed', 'a0', { do_date: TODAY, do_time: '09:00' }), task('plain', 'a1'), task('other', 'a2')]);
-    const drawn: DrawnRow[] = [{ kind: 'heading' }, { kind: 'task', id: id('timed'), depth: 0, timed: true }, { kind: 'task', id: id('plain'), depth: 0 }, { kind: 'task', id: id('other'), depth: 0 }];
+    // the section, then the tree: "timed" also drawn there, as context of a match below it would draw it
+    const drawn: DrawnRow[] = [{ kind: 'heading' }, { kind: 'task', id: id('timed'), depth: 0, timed: true }, { kind: 'task', id: id('timed'), depth: 0 }, { kind: 'task', id: id('plain'), depth: 0 }, { kind: 'task', id: id('other'), depth: 0 }];
     const view = { sort: { kind: 'manual', times: 'asc' } };
-    const parentOf = async (title: string) => new Map((await liveTasks(t)).map((r) => [r.title, r.parent_id])).get(title);
-    await inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: [id('other')], target: id('timed'), placement: 'after', view, drawn }));
-    expect(await parentOf('other')).toBe(id('timed'));
+    const placed = async () => (await liveTasks(t)).map((r) => [r.title, r.parent_id === null ? null : r.parent_id === id('plain') ? 'plain' : 'timed', r.order_key]);
+    await inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: [id('other')], target: id('timed'), placement: 'before', view, drawn }));
+    const before = new Map((await placed()).map(([title, parent, key]) => [title, { parent, key }]));
+    expect(before.get('other')?.parent).toBeNull(); // a sibling, before "timed" in the tree
+    expect(String(before.get('other')?.key) < String(before.get('timed')?.key)).toBe(true);
     await inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: [id('timed')], target: id('plain'), placement: 'before', view, drawn }));
-    expect(await parentOf('timed')).toBe(id('plain'));
+    expect(new Map((await placed()).map(([title, parent]) => [title, parent])).get('timed')).toBe('plain'); // dragged from the section: inside
   });
 
   it('[VIEW-20] [CMD-09] ⌥↑ ⌥↓ aren’t offered for a task drawn in the section; for one below it, they are', () => {
@@ -160,7 +163,7 @@ describe('times first in a view sorted by hand (ADR 203)', () => {
       { kind: 'heading' }, { kind: 'task', id: 'a', depth: 0, timed: true }, { kind: 'task', id: 'b', depth: 0, timed: true },
       { kind: 'task', id: 'c', depth: 0 }, { kind: 'task', id: 'd', depth: 0 },
     ];
-    expect([drawnTimed(drawn, 'a'), drawnTimed(drawn, 'c')]).toEqual([true, false]);
+    expect([...drawnTimedAll([...drawn, { kind: 'task', id: 'a', depth: 1 }])]).toEqual(['a', 'b']); // by the first row each is drawn at
     expect([drawnNeighbour(drawn, 'b', -1, new Set()), drawnNeighbour(drawn, 'a', 1, new Set())]).toEqual([null, null]);
     expect([drawnNeighbour(drawn, 'c', -1, new Set()), drawnNeighbour(drawn, 'd', -1, new Set())]).toEqual([null, 'c']);
     expect(Object.fromEntries(drawnAboveAll(drawn, new Set()))).toEqual({ a: null, b: null, c: null, d: 'c' });

@@ -87,7 +87,7 @@ function overAt(d: DragDeps, drag: DragState, x: number, target: DragPoint): Dra
   if ('viewId' in target) return !drag.decided || drag.targets[target.viewId]?.ok ? { kind: 'view', ...target } : null; // undecided: the decision rechecks it
   const drop = listDropAt(d.listRows(), {
     gap: target.gap, hovered: target.hovered, depth: drag.originDepth + Math.round((x - drag.startX) / target.indent),
-    byHand: ordersByHand(d.view()), dragged: drag.rows, // [TREE-06] R-234: the one answer
+    byHand: ordersByHand(d.view()), dragged: drag.rows, ids: new Set(drag.ids), // [TREE-06] R-234: the one answer; [VIEW-20] the tasks picked up
   });
   return drop ? { kind: 'list', drop } : null;
 }
@@ -138,7 +138,7 @@ function dragHint(d: DragDeps, over: DragState['over']) {
   return [
     { text: over.drop.parentId ? 'Nest under' : 'Move to the top level' },
     ...(parentTitle ? [{ text: quotedTitle(parentTitle), strong: true, joined: true }] : []), // [CMD-30] R-362: quoted and cut, as every text names a task
-    { text: !ordersByHand(d.view()) ? 'this view is sorted, so only the parent changes' : 'move left or right to change depth' },
+    { text: over.drop.siblings === 'sorted' ? 'this view is sorted, so only the parent changes' : over.drop.siblings === 'by time' ? 'a task at a time is placed by its time, so only the parent changes' : 'move left or right to change depth' }, // [TREE-06] [VIEW-20]
     ...(d.keyGlyphs()
       // arch-exception(command-id-list): the commands whose keys the hint shows ([UI-19]), not behaviour keyed by id
       ? [{ text: `keyboard: ${['task.indent', 'task.outdent', 'task.moveUp', 'task.moveDown'].map(key).join(' ')}` }]
