@@ -1,14 +1,12 @@
 // [FILT-22] [FILT-23] `now` in a filter (ADR 200 decision 11): what a condition naming it compares each form of a date
 // with, worked out once here for the compiler and the reference evaluator, which therefore agree ([FILT-13]).
 import { filterLeaves, isCondition, isHourRange, isRelNow, isRelRange, isRelValue, isSql, movesWithNow, type Condition, type Filter, type HourRange, type Op } from './ast';
-import { addClockMinutes, addDays, instantOf, type IsoDate, type TimeContext } from './dates';
+import { addClockMinutes, addDays, instantOf, MINUTE_MS, minuteStart, type IsoDate, type TimeContext } from './dates';
 import { DATE_GROUPS, isDateField, type DateGroupColumns, type FieldInfo } from './fields';
 import { scanSql } from './sql';
 
-const MINUTE_MS = 60_000;
-
 /** [FILT-09] [FILT-22] `now` truncated to the minute, moved by `minutes`, as epoch ms. */
-const nowMs = (time: Pick<TimeContext, 'now'>, minutes = 0): number => Math.floor(time.now / MINUTE_MS) * MINUTE_MS + minutes * MINUTE_MS;
+const nowMs = (time: Pick<TimeContext, 'now'>, minutes = 0): number => minuteStart(time.now) + minutes * MINUTE_MS;
 
 /** [FILT-09] [FILT-22] `now`, truncated to the minute, moved by `minutes`: an instant in the stored form ([DATA-50]). */
 export const nowInstant = (time: Pick<TimeContext, 'now'>, minutes = 0): string => instantOf(nowMs(time, minutes));

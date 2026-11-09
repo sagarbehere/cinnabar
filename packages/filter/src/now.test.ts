@@ -181,6 +181,15 @@ describe('now in a filter (ADR 200 decision 11)', () => {
     expect(error('due within next 87840h')).toBeNull();
   });
 
+  it('[FILT-22] [PROP-12] R-403: a stored span or shift with two keys is no span: the view needs repair, not each reader taking another key', () => {
+    for (const rel of [{ nextHours: 3, pastDays: 2 }, { pastDays: 2, nextHours: 0.5 }]) {
+      expect(validateFilter({ field: 'due_date', op: 'within', value: { rel } } as Filter, schema), JSON.stringify(rel)).toEqual([{ message: expect.stringMatching(/needs a range/) }]);
+    }
+    for (const rel of [{ offsetDays: 1, nowMinutes: 5 }, { nowMinutes: 5, offsetDays: 1 }]) {
+      expect(validateFilter({ field: 'due_date', op: 'lt', value: { rel } } as Filter, schema), JSON.stringify(rel)).toEqual([{ message: expect.stringMatching(/needs a date/) }]);
+    }
+  });
+
   it('[FILT-19] raw SQL may use :now, the instant now in the stored form; another name is refused', () => {
     expect(compileFilter({ sql: 'due_at < :now' }, ctx).params).toEqual([at(0, '10:30')]);
     expect(validateFilter({ sql: 'due_at < :now' }, schema)).toEqual([]);

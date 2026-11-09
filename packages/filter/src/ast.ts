@@ -36,7 +36,7 @@ export type NamedRelDate = (typeof NAMED_REL_DATES)[number];
 export type RelDate = NamedRelDate | { offsetDays: number };
 /** A relative date a stored value may hold: a named one, or a whole number of days from today. */
 export const isRelDate = (rel: unknown): rel is RelDate =>
-  (NAMED_REL_DATES as readonly unknown[]).includes(rel) || (isRecord(rel) && Number.isInteger(rel.offsetDays));
+  (NAMED_REL_DATES as readonly unknown[]).includes(rel) || (oneKey(rel, ['offsetDays']) && Number.isInteger((rel as { offsetDays: unknown }).offsetDays));
 
 export const NAMED_REL_RANGES = ['this_week', 'next_week', 'this_month'] as const;
 type NamedRelRange = (typeof NAMED_REL_RANGES)[number];
@@ -48,7 +48,7 @@ export type DayRange = Exclude<RelRange, HourRange>;
 /** [FILT-22] `now`, or now moved by a whole number of minutes (`now+3h` is 180, `now-30m` is -30). */
 export type RelNow = 'now' | { nowMinutes: number };
 /** A `now` a stored value may hold. */
-export const isRelNow = (rel: unknown): rel is RelNow => rel === 'now' || (isRecord(rel) && Number.isInteger(rel.nowMinutes) && Object.keys(rel).length === 1);
+export const isRelNow = (rel: unknown): rel is RelNow => rel === 'now' || (oneKey(rel, ['nowMinutes']) && Number.isInteger((rel as { nowMinutes: unknown }).nowMinutes));
 /** [FILT-22] A span of hours from now (`next 3h`, `past 3h`), not of days. */
 export const isHourRange = (rel: RelRange): rel is HourRange => typeof rel === 'object' && ('nextHours' in rel || 'pastHours' in rel);
 
@@ -65,6 +65,16 @@ const OP_SET = {
   has_any: true, has_all: true, has_none: true, is_empty: true, not_empty: true, within: true,
 } as const satisfies Record<Op, true>;
 const OPS: readonly string[] = Object.keys(OP_SET);
+/**
+ * R-403: whether a stored relative value is an object with exactly one key, one of `keys`: the one reading of its kind
+ * every reader shares (a span with two keys would be validated, shown and run as different spans).
+ */
+const oneKey = (v: unknown, keys: readonly string[]): boolean => {
+  if (!isRecord(v)) return false;
+  const own = Object.keys(v);
+  return own.length === 1 && keys.includes(own[0] as string);
+};
+
 /** A JSON object (not an array): what a stored shape's reader asks first. */
 export const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isLiteral = (v: unknown): v is Literal => typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v));
@@ -121,9 +131,10 @@ export const isRelValue = (v: Value | undefined): v is { rel: RelDate | RelRange
   isRecord(v) && 'rel' in v;
 
 export const isRelRange = (rel: RelDate | RelRange | RelNow): rel is RelRange =>
-  typeof rel === 'string'
-    ? (NAMED_REL_RANGES as readonly string[]).includes(rel)
-    : 'nextDays' in rel || 'pastDays' in rel || 'nextHours' in rel || 'pastHours' in rel;
+  typeof rel === 'string' ? (NAMED_REL_RANGES as readonly string[]).includes(rel) : oneKey(rel, RANGE_KEYS);
+
+/** R-403: the keys a stored span may have, one of them alone: two would be read by each reader as another. */
+const RANGE_KEYS = ['nextDays', 'pastDays', 'nextHours', 'pastHours'];
 
 /** [FILT-22] Whether a condition's value moves with `now`: `now`, `now±N`, or a span of hours. */
 export const movesWithNow = (v: Value | undefined): boolean =>

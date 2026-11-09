@@ -37,6 +37,15 @@ const toUtc = (d: IsoDate) => {
 };
 const fromUtc = (d: Date): IsoDate => d.toISOString().slice(0, 10);
 
+/** A minute, in milliseconds: minutes are whole in every zone. */
+export const MINUTE_MS = 60_000;
+
+/**
+ * [FILT-09] [UI-100] The start of the minute an instant (epoch ms) falls in: 09:30:40 → 09:30. The one rule of "now, to
+ * the minute" (ADR 200 decision 11): a filter's now, and core's minute for chips, the reactive minute and the planner.
+ */
+export const minuteStart = (ms: number): number => Math.floor(ms / MINUTE_MS) * MINUTE_MS;
+
 /** [FILT-22] [DATA-50] An instant (epoch ms) in the stored form: `2026-11-09T16:00:00.000Z`. */
 export const instantOf = (ms: number): string => new Date(ms).toISOString();
 

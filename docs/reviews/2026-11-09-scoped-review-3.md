@@ -59,7 +59,7 @@ Checked and sound, not findings:
   - `nowMs` uses it, and core's `minuteStart`/`nextMinuteStart` re-export it or are built on it.
   - `filterTime` could then pass `now` already truncated, but the filter must still truncate whatever context it is given.
 - **Guard:** the reuse, plus one `clock.test.ts` case. For any instant, `nowInstant({ now: ms })` must equal `new Date(minuteStart(ms)).toISOString()`, and `minuteAfter(i)` must be `minuteStart` + one minute. Then a change to either side fails it.
-- **Status:** open
+- **Status:** fixed: one `minuteStart` (filter's `dates.ts`, with `MINUTE_MS`), which filter's `nowMs` and core's `clock.ts` (re-exported: the chips, the reactive minute) both use.
 
 #### R-402 ADR 200 doesn't describe what unit 3 built: decision 11 lacks D120, decision 55 puts the comparisons and their parameters in core, and decision 54's column note still names `viewedDay`
 - **Severity:** minor (priority 5: an accepted ADR and the spec or code disagree; R-396 and R-397 are the precedent).
@@ -76,7 +76,7 @@ Checked and sound, not findings:
   - In decision 55, say the comparisons live in filter's `now.ts` (`nowTests`, `nowForms`), which the compiler and the evaluator share, with the clock's readings from core's `filterTime`.
   - In decision 54's note, replace `viewedDay` with `shownDate` (R-395).
 - **Guard:** a reviewer item; the commit review's "ADR and owners map name what was built" covers it. No check can tell a decision's prose from the code.
-- **Status:** open
+- **Status:** fixed: decision 11 names D120 and D121; decision 55 says the comparisons and `day(T)` are worked out in filter's `now.ts` from the clock core gives (`filterTime`); decision 54's note names `shownDate`, not `viewedDay`.
 
 #### R-403 A range object with two keys passes the validator by one key, is written by the formatter from another, and is compiled from a third: the editor shows `past 2d` while the list runs `next 3h`
 - **Severity:** minor (priority 4; lesson 6, since sync and import store anything; lesson 8, since a reader written for one form).
@@ -99,7 +99,7 @@ Checked and sound, not findings:
   - One reader of a relative value's kind in `ast.ts`, for example `relKind(rel): 'named' | 'nextDays' | 'pastDays' | 'nextHours' | 'pastHours' | 'now' | 'offsetDays' | null`, taking an object only when it has exactly one key.
   - `isRelRange`, `isHourRange`, `isRelDate`, `rangeOk`, `range`, `resolveRelRange` and `spanTests` all switch on it. Then a two-key object is a validation problem (the view needs repair), as a `{ nowMinutes, x }` already is.
 - **Guard:** a `validate.test.ts` case over two-key range objects (each pair of the four keys) expecting a problem. Better, a property over the `arbitraries.ts` filters with a junk key added to a `rel`: if `validateFilter` accepts it, `compileFilter(parse(format(f)))` must equal `compileFilter(f)`, so what the editor shows is what the list runs.
-- **Status:** open
+- **Status:** fixed: `oneKey` (ast.ts): a stored span, shift or `now` is read as one only with exactly one key, so a two-key value fails validation (the view needs repair, [PROP-12]); now.test.ts's R-403 test (it passed validation before).
 
 #### R-404 [FILT-22] doesn't state the limits the validator enforces on `now` and on spans of hours, or that `next 0h` is refused while `next 0d` is taken
 - **Severity:** minor (priority 5: the code does something the spec doesn't describe).
@@ -111,7 +111,7 @@ Checked and sound, not findings:
   - Add one sentence to [FILT-22]: `now` may be moved by at most ten years; a span of hours is from 1 hour to ten years (`next 0h` would hold nothing, unlike `next 0d`, which is today); anything else is a validation error shown in the editor ([FILT-17]).
   - If ten years was the author's choice rather than the owner's, log it as a D-number under the delegation.
 - **Guard:** the existing `now.test.ts` case, once it names a spec line that states the rule (spec:check ties the ID to it).
-- **Status:** open
+- **Status:** fixed: [FILT-22] states both limits (ten years; a span of 1 hour at least, `next 0h` refused, `next 0d` taken), chosen under the delegation: D121.
 
 #### R-405 The [UI-100] perf measurement of the minute's re-query can pass with no re-query at all: nothing checks that the list was read again at the minute it times
 - **Severity:** minor (priority 6; lesson 9: "its data never reached the branch").
@@ -130,4 +130,4 @@ Checked and sound, not findings:
   - Apply the filter before the chip tick, while the clock is still before `redFrom`. The measured minute is then the one at which the `LARGE_DUE_MINUTE` tasks join `due < now`.
   - Assert that `listRowCount(page, 'Today')` after the minute is greater than `listed` before it, as the chips half asserts more red chips. The tick and the re-query are then measured on the same minute, which is also the realistic case.
 - **Guard:** the assertion itself. Taking out the `watchMinute` line in `store.ts` must make the test fail (lesson 9's check, done once while writing it).
-- **Status:** open
+- **Status:** fixed: the re-query's measurement is its own test, applying `open & due < now` before the minute and asserting the rows rise at it (608 → 1,455; 134 ms Chromium, 116 ms WebKit).

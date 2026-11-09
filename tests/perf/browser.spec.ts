@@ -3,6 +3,7 @@
 // from its cache, so only a first open, or one after a change, costs), a completion, and a start. Alone, one worker
 // (`npm run perf:browser`, ADR 051, ADR 178): measured beside other tests, it measures the load.
 import { arch, platform } from 'node:os';
+import type { Page } from '@playwright/test';
 import { EMPTY_APP, expect, test } from '../e2e/support/fixtures';
 import { largeExport } from '../e2e/support/dataset';
 import { flickThroughList, timedViewOpen, watchListLaidOut } from '../e2e/support/perf';
@@ -133,14 +134,17 @@ test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a complet
 
 /** ADR 200 decision 13 (ADR 186's bar): a minute's tick, from the minute to its chips redrawn. */
 const TICK_BUDGET_MS = 200;
+/** The minute after the seed's most common due time today: its chips turn red, and its tasks join `due < now`. */
+const PAST_FROM = Date.parse(LARGE_DUE_MINUTE) + 60_000;
 
-test('[UI-100] at 10,000 tasks, a minute’s tick in Today turns the chips due at the minute before red, and a list naming now is read again, each within 200 ms', async ({ page }, info) => {
-  test.skip(!onAppleSilicon, 'the browser budget is defined for an M-series Mac (docs/spec/ui.md [UI-100])');
-  test.setTimeout(300_000);
+/**
+ * Today at 10,000 tasks on the browser's clock, which the app's follows (APP_OWN_CLOCK's way): ten minutes before PAST_FROM, so
+ * the set-up stays before it, `narrow` typed into the quick filter; then up to two seconds before the minute, a minute at a time
+ * with the queue idle after each, as time passes (today.spec.ts).
+ */
+async function todayBeforeTheMinute(page: Page, narrow?: string): Promise<void> {
   const file = await largeExport(10_000);
-  const redFrom = Date.parse(LARGE_DUE_MINUTE) + 60_000; // the minute after the seed's most common due time today
-  // The browser's clock, which the app's follows (APP_OWN_CLOCK's way): ten minutes before, so the set-up stays before it.
-  await page.clock.install({ time: new Date(redFrom - 10 * 60_000) });
+  await page.clock.install({ time: new Date(PAST_FROM - 10 * 60_000) });
   await page.addInitScript(() => {
     const w = window as unknown as { longTasks: number[] };
     w.longTasks = [];
@@ -152,45 +156,50 @@ test('[UI-100] at 10,000 tasks, a minute’s tick in Today turns the chips due a
   await page.keyboard.press('Escape');
   await page.keyboard.press(`${mod}+2`);
   await expect(screenTitle(page)).toHaveText('Today');
+  if (narrow) await filterBy(page, narrow);
   await queueIdle(page);
-
-  // Up to two seconds before the minute, a minute at a time with the queue idle after each, as time passes (today.spec.ts).
-  for (let now = await page.evaluate(() => Date.now()); now < redFrom - 2_000; now = await page.evaluate(() => Date.now())) {
-    await page.clock.runFor(Math.min(60_000, redFrom - 2_000 - now));
+  for (let now = await page.evaluate(() => Date.now()); now < PAST_FROM - 2_000; now = await page.evaluate(() => Date.now())) {
+    await page.clock.runFor(Math.min(60_000, PAST_FROM - 2_000 - now));
     await queueIdle(page);
   }
-  const red = page.getByRole('treeitem').locator('.chip.red');
-  const redBefore = await red.count();
+}
+
+/** Past the minute: its timer, its job and the frames that draw what it changed; how long it took, and its longest main-thread task. */
+async function pastTheMinute(page: Page): Promise<{ ms: number; longestTaskMs: number }> {
   await page.evaluate(() => void (window as unknown as { longTasks: number[] }).longTasks.splice(0));
   const t = performance.now();
-  await page.clock.runFor(4_000); // past the minute: its timer, the chips' recolouring, and the frames that draw it
+  await page.clock.runFor(4_000);
+  await queueIdle(page);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  const tickMs = performance.now() - t;
-  const longestTaskMs = await page.evaluate(() => Math.max(0, ...(window as unknown as { longTasks: number[] }).longTasks));
+  const ms = performance.now() - t;
+  return { ms, longestTaskMs: await page.evaluate(() => Math.max(0, ...(window as unknown as { longTasks: number[] }).longTasks)) };
+}
+
+test('[UI-100] at 10,000 tasks, a minute’s tick in Today turns the chips due at the minute before red, within 200 ms', async ({ page }, info) => {
+  test.skip(!onAppleSilicon, 'the browser budget is defined for an M-series Mac (docs/spec/ui.md [UI-100])');
+  test.setTimeout(300_000);
+  await todayBeforeTheMinute(page);
+  const red = page.getByRole('treeitem').locator('.chip.red');
+  const redBefore = await red.count();
+  const { ms: tickMs, longestTaskMs } = await pastTheMinute(page);
   const redAfter = await red.count();
 
   console.log(`perf (browser, the minute): ${JSON.stringify({ browser: info.project.name, tickMs: Math.round(tickMs), longestTaskMs: Math.round(longestTaskMs), redBefore, redAfter })}`);
   expect(redAfter, 'chips in view turned red at the minute').toBeGreaterThan(redBefore);
   expect.soft(tickMs, 'a minute’s tick, to its chips drawn').toBeLessThan(TICK_BUDGET_MS);
   expect.soft(longestTaskMs, 'a minute’s tick: its longest main-thread task (Chromium)').toBeLessThan(TICK_BUDGET_MS);
+});
 
-  // [FILT-22] The same list narrowed to what is past its time: at the next minute it is read again, then drawn.
-  await filterBy(page, 'open & due < now');
-  await queueIdle(page);
-  const listed = await listRowCount(page, 'Today');
-  for (let now = await page.evaluate(() => Date.now()); now < redFrom + 58_000; now = await page.evaluate(() => Date.now())) {
-    await page.clock.runFor(Math.min(60_000, redFrom + 58_000 - now));
-    await queueIdle(page);
-  }
-  await page.evaluate(() => void (window as unknown as { longTasks: number[] }).longTasks.splice(0));
-  const r = performance.now();
-  await page.clock.runFor(4_000); // past the next minute: its job reads the list again
-  await queueIdle(page);
-  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-  const requeryMs = performance.now() - r;
-  const requeryTaskMs = await page.evaluate(() => Math.max(0, ...(window as unknown as { longTasks: number[] }).longTasks));
-  console.log(`perf (browser, the minute's re-query): ${JSON.stringify({ browser: info.project.name, requeryMs: Math.round(requeryMs), longestTaskMs: Math.round(requeryTaskMs), listed })}`);
-  expect(listed, 'tasks past their time listed').toBeGreaterThan(0);
+test('[UI-100] [FILT-22] at 10,000 tasks, a list naming now is read again at the minute: the tasks due at the minute before join it, drawn within 200 ms', async ({ page }, info) => {
+  test.skip(!onAppleSilicon, 'the browser budget is defined for an M-series Mac (docs/spec/ui.md [UI-100])');
+  test.setTimeout(300_000);
+  await todayBeforeTheMinute(page, 'open & due < now'); // Today narrowed to what is past its time
+  const before = await listRowCount(page, 'Today');
+  const { ms: requeryMs, longestTaskMs } = await pastTheMinute(page);
+  const after = await listRowCount(page, 'Today');
+
+  console.log(`perf (browser, the minute's re-query): ${JSON.stringify({ browser: info.project.name, requeryMs: Math.round(requeryMs), longestTaskMs: Math.round(longestTaskMs), before, after })}`);
+  expect(after, 'the tasks due at the minute before joined the list at the minute (R-405)').toBeGreaterThan(before);
   expect.soft(requeryMs, 'a minute’s re-query of a list naming now, to its rows drawn').toBeLessThan(TICK_BUDGET_MS);
-  expect.soft(requeryTaskMs, 'the re-query: its longest main-thread task (Chromium)').toBeLessThan(TICK_BUDGET_MS);
+  expect.soft(longestTaskMs, 'the re-query: its longest main-thread task (Chromium)').toBeLessThan(TICK_BUDGET_MS);
 });

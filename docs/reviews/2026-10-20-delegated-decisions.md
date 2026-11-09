@@ -770,3 +770,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** leave it empty for that hour; the span's real ends, shown in the zone after the change (the same empty span); a span never shorter on the clock than its hours: its end away from now moved out to now's time plus (`next`) or less (`past`) its hours on the clock, when that is further.
 - **Picked:** never shorter than its hours on the clock.
 - **Why:** a do time is a time on the clock, not an instant (ADR 035), so a span of an hour should take an hour of the clock; at a fall-back `next 1h` at 01:30 takes 01:30–02:30, at a spring-forward the real end, which is later on the clock (01:30 + 1h reads 03:30), so nothing in the hour is lost either way. The end at now stays: `past 1h` never takes a time after now. The instants (fixed times) keep the real span.
+
+## D121 — how far `now` and a span of hours may reach ([FILT-22], R-404, 2026-11-09)
+
+- **Question:** the validator limits `now±N` and `next`/`past` hours; the owner set no limit. What are they?
+- **Options:** none (a typed `now+99999999h` has no date at all, and the compiler throws on it); a limit in hours or years; spans from 0 hours, as `next 0d` is taken.
+- **Picked:** ten years either way, for both; a span of hours at least 1 hour.
+- **Why:** past ten years an instant can leave the range a date holds, and no list means one; a limit refused in the editor beats a query that throws. `next 0d` means today, a whole day; `next 0h` would mean the empty span from now to now, which matches nothing, so it is refused rather than kept as a filter that silently shows nothing.

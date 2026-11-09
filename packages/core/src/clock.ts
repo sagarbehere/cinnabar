@@ -1,7 +1,7 @@
 // [DATA-03] The clock (ADR 073): the only source of now, today, the time zone and the instant a day
 // starts. Everything else gets time from it, so a clock for another zone (the agent's home zone,
 // ADR 035) changes every reader at once, and nothing reads the host's zone behind its back.
-import type { IsoDate, TimeContext } from '@cinnabar/filter';
+import { MINUTE_MS, minuteStart, type IsoDate, type TimeContext } from '@cinnabar/filter';
 
 export interface Clock {
   /** Current instant, ISO 8601 UTC. */
@@ -69,11 +69,10 @@ export const filterTime = (clock: Clock): Omit<TimeContext, 'weekStart'> => ({
   localDateTime: (instant: string) => localDayTime(instant, clock.timeZone).join(' '),
 });
 
-const MINUTE_MS = 60_000;
 /** [UI-100] An instant (ISO 8601) as epoch ms: the clock's now for the reactive minute. */
 export const instantMs = (instant: string): number => Date.parse(instant);
-/** [UI-100] The start of the minute an instant (epoch ms) falls in: 09:30:40 → 09:30. Minutes are whole in every zone. */
-export const minuteStart = (ms: number): number => Math.floor(ms / MINUTE_MS) * MINUTE_MS;
+/** [UI-100] R-401: the start of an instant's minute (epoch ms) is filter's, the one rule a filter's now reads too. */
+export { minuteStart };
 /** [UI-99] [UI-100] The start of the minute after an instant's (epoch ms): 09:30:40 → 09:31. */
 export const nextMinuteStart = (ms: number): number => minuteStart(ms) + MINUTE_MS;
 /** [UI-99] The start of the minute after an instant's (ISO 8601), as epoch ms: 09:30 → 09:31. */
