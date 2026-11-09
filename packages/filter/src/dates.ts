@@ -40,6 +40,14 @@ const fromUtc = (d: Date): IsoDate => d.toISOString().slice(0, 10);
 /** [FILT-22] [DATA-50] An instant (epoch ms) in the stored form: `2026-11-09T16:00:00.000Z`. */
 export const instantOf = (ms: number): string => new Date(ms).toISOString();
 
+/** [FILT-23] D120: a date and time of day on the clock (`YYYY-MM-DD HH:MM`) moved by `minutes` of the clock, no zone in it. */
+export function addClockMinutes(local: string, minutes: number): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(local);
+  if (!m) throw new Error(`invalid local time ${local}`);
+  const ms = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]) + minutes);
+  return new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
+}
+
 export const addDays = (d: IsoDate, n: number): IsoDate => {
   const x = toUtc(d);
   x.setUTCDate(x.getUTCDate() + n);

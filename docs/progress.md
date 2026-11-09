@@ -14,7 +14,7 @@ _Last updated: 2026-11-09, the ninetieth session._
 | 7 — a native iOS and iPadOS build | Not started (ADR 199; first: Xcode vs the standing decision). |
 | 8 — the agent | Decided, not started (ADR 196; its plan below). |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D120); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D121); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
 **Done in the ninetieth session** (`git log` ef8e1a1..HEAD, all pushed): the FLAKY [UI-55] R-331 test was the test's race (e6216f4): `anytimeAt2000`'s row poll passed on the list open before Anytime (1,082 rows), so it chose a task Anytime doesn't hold; the row helpers now name their view (30 of 30 under load, 9 of 30 failed before). Review 15's note: one import a module, 67 pairs in 40 files, ESLint `import-x/no-duplicates` with `prefer-inline` (59fdd7b, 8869b34 after review F1). **Full run on 8869b34 passed** (7.0 min, no FLAKY). Unit 2 deployed by the owner from 8869b34. Flaky under load before: `[FILT-13]` (fixture.test.ts), a relay-refused sync test.
 

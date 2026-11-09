@@ -257,9 +257,9 @@ export const TASKS_V_COLUMNS: ReadonlySet<string> = new Set([
 /** Fields core adds to task rows after the query ([UI-10]). */
 export const ROW_FIELDS: readonly string[] = ['open_descendant_count'];
 
-/** [DATA-26] Names a key may not take: the columns, the fields core adds, the text names, the keywords, and `now` (ADR 035). */
+/** [DATA-26] Names a key may not take: the columns, the fields core adds, the text names, the keywords (`now` among them, ADR 035). */
 const RESERVED_NAMES: ReadonlySet<string> = new Set([
-  ...TASKS_V_COLUMNS, ...ROW_FIELDS, ...BUILTIN_FIELDS.map((f) => f.alias), ...KEYWORDS, 'now',
+  ...TASKS_V_COLUMNS, ...ROW_FIELDS, ...BUILTIN_FIELDS.map((f) => f.alias), ...KEYWORDS,
 ]);
 
 /** [DATA-26] The prefixes kept for ADR 035's date columns. */

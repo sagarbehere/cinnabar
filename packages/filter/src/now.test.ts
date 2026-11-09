@@ -1,4 +1,5 @@
 import Database from 'better-sqlite3';
+import fc from 'fast-check';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Filter } from './ast';
 import { compileFilter, quoteIdent, type CompileContext } from './compile';
@@ -18,6 +19,17 @@ const at = (n: number, hhmm: string) => new Date(Date.parse(`${day(n)}T${hhmm}:0
 /** The context at another time of day in Tokyo, `n` days from the fixture's today. */
 const atTokyo = (n: number, hhmm: string): CompileContext => ({ ...ctx, now: Date.parse(at(n, hhmm)) });
 
+/** A clock in New York, whose clocks change ([DATA-49]): its day starts and local times by Intl, as core's clock reads them. */
+const nyParts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+const nyLocal = (instant: string) => {
+  const p = Object.fromEntries(nyParts.formatToParts(Date.parse(instant)).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
+};
+const NEW_YORK: CompileContext = {
+  ...ctx, localDateTime: nyLocal,
+  dayStart: (d) => [4, 5].map((h) => new Date(Date.parse(`${d}T0${h}:00:00.000Z`)).toISOString()).find((i) => nyLocal(i) === `${d} 00:00`) as string,
+};
+
 const COLUMNS = ['id', 'status', 'due_date', 'due_at', 'do_date', 'do_time', 'deadline', 'deadline_at', 'completed_at', 'created_at'];
 const ROWS: TaskRow[] = [
   { id: 'a', status: 'open', due_date: day(0), due_at: at(0, '10:29') }, // a fixed time: 10:29
@@ -30,16 +42,28 @@ const ROWS: TaskRow[] = [
   { id: 'h', status: 'open', do_date: day(0), do_time: '10:30' },
   { id: 'i', status: 'open', do_date: day(0) },
   { id: 'j', status: 'done', completed_at: at(0, '09:00') },
+  { id: 'm', status: 'done', completed_at: at(0, '10:30').replace(':00.000Z', ':10.000Z') }, // 10 seconds into now's minute
   { id: 'k', status: 'open', do_date: day(1), do_time: '00:30' }, // after midnight
   { id: 'z', status: 'open' }, // no dates at all
 ];
 
-let db: Database.Database;
-beforeAll(() => {
-  db = new Database(':memory:');
+/** A stand-in `tasks_v` holding `rows`. */
+function tableOf(rows: readonly TaskRow[]): Database.Database {
+  const db = new Database(':memory:');
   db.exec(`CREATE TABLE tasks_v (${COLUMNS.map(quoteIdent).join(', ')})`);
-  for (const r of ROWS) db.prepare(`INSERT INTO tasks_v VALUES (${COLUMNS.map(() => '?').join(', ')})`).run(...COLUMNS.map((c) => r[c] ?? null));
-});
+  for (const r of rows) db.prepare(`INSERT INTO tasks_v VALUES (${COLUMNS.map(() => '?').join(', ')})`).run(...COLUMNS.map((c) => r[c] ?? null));
+  return db;
+}
+let db: Database.Database;
+beforeAll(() => void (db = tableOf(ROWS)));
+
+/** The ids a filter matches among `rows` (in `table`) at the context's moment: the compiled SQL's, checked against the reference evaluator's ([FILT-13]). */
+function agreed(table: Database.Database, rows: readonly TaskRow[], f: Filter, time: CompileContext): string[] {
+  const { sql, params } = compileFilter(f, time);
+  const compiled = (table.prepare(`SELECT id FROM tasks_v WHERE ${sql} ORDER BY id`).all(...params) as { id: string }[]).map((r) => r.id);
+  expect(compiled, JSON.stringify(f)).toEqual(rows.filter((r) => evaluateFilter(f, r, time)).map((r) => r.id).sort());
+  return compiled;
+}
 
 const filter = (text: string): Filter => {
   const r = parseFilter(text, schema);
@@ -47,13 +71,7 @@ const filter = (text: string): Filter => {
   return r.filter;
 };
 /** The tasks a filter matches at the context's moment: the compiled SQL's, checked against the reference evaluator's ([FILT-13]). */
-function matches(text: string, time: CompileContext = ctx): string[] {
-  const f = filter(text);
-  const { sql, params } = compileFilter(f, time);
-  const compiled = (db.prepare(`SELECT id FROM tasks_v WHERE ${sql} ORDER BY id`).all(...params) as { id: string }[]).map((r) => r.id);
-  expect(compiled, text).toEqual(ROWS.filter((r) => evaluateFilter(f, r, time)).map((r) => r.id));
-  return compiled;
-}
+const matches = (text: string, time: CompileContext = ctx): string[] => agreed(db, ROWS, filter(text), time);
 
 describe('now in a filter (ADR 200 decision 11)', () => {
   it('[FILT-22] [FILT-09] a fixed time compares by its instant, now truncated to the minute: due < now from the minute after its time', () => {
@@ -75,10 +93,12 @@ describe('now in a filter (ADR 200 decision 11)', () => {
     expect(compileFilter(filter('do < now'), ctx).params).toContain(`${day(0)} 10:30`); // no instant worked out in SQL
   });
 
-  it('[FILT-22] a timestamp compares by its instant; an empty value matches only !=', () => {
-    expect(matches('completed < now')).toEqual(['j']);
+  it('[FILT-22] a timestamp compares by its instant, cut to its minute as now is; an empty value matches only !=', () => {
+    expect(matches('completed < now')).toEqual(['j']); // not 10:30:10, in now's minute
+    expect(matches('completed = now')).toEqual(['m']);
     expect(matches('completed within past 3h')).toEqual(['j']); // 07:30 to 10:30
-    expect(matches('due != now')).toEqual(['a', 'c', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'z']);
+    expect(matches('completed within next 3h')).toEqual(['m']);
+    expect(matches('due != now')).toEqual(['a', 'c', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'm', 'z']);
   });
 
   it('[FILT-23] an untimed date is its whole day: <= and >= now all day, < now once it has ended, > now before it begins', () => {
@@ -101,6 +121,33 @@ describe('now in a filter (ADR 200 decision 11)', () => {
   it('[FILT-23] a floating do time is compared with a span’s ends as dates and times of day: across midnight too', () => {
     expect(matches('do within next 3h', atTokyo(0, '23:00'))).toEqual(['i', 'k']); // 23:00 to 02:00: 00:30 tomorrow
     expect(matches('do within next 3h', atTokyo(0, '21:00'))).toEqual(['i']);
+  });
+
+  it('[FILT-23] D120: at a change of the clocks, a span on a floating do time is never shorter on the clock than its hours', () => {
+    // New York: the clocks go back at 02:00 EDT on 1 November 2026 (01:30 happens twice) and forward at 02:00 EST on 8 March.
+    const rows: TaskRow[] = ['2026-11-01 01:30', '2026-11-01 01:45', '2026-11-01 02:15', '2026-11-01 02:45', '2026-03-08 03:00', '2026-03-08 03:45', '2026-11-01 00:45']
+      .map((local, i) => ({ id: `n${i}`, status: 'open', do_date: local.slice(0, 10), do_time: local.slice(11) }));
+    const table = tableOf(rows);
+    expect(agreed(table, rows, filter('do within next 1h'), { ...NEW_YORK, now: Date.parse('2026-11-01T05:30:00.000Z') })).toEqual(['n0', 'n1', 'n2']); // 01:30 EDT: to 02:30
+    expect(agreed(table, rows, filter('do within past 1h'), { ...NEW_YORK, now: Date.parse('2026-11-01T06:30:00.000Z') })).toEqual(['n6']); // 01:30 EST: from 00:30 to now's 01:30, not after it
+    expect(agreed(table, rows, filter('do within next 1h'), { ...NEW_YORK, now: Date.parse('2026-03-08T06:30:00.000Z') })).toEqual(['n4']); // 01:30 EST: to 03:30 EDT
+  });
+
+  it('[FILT-13] [FILT-22] [FILT-23] at any moment, SQL and the reference evaluator agree on every condition on now', () => {
+    const NOW_OPS = ['eq', 'neq', 'lt', 'lte', 'gt', 'gte'] as const;
+    const field = fc.constantFrom('due_date', 'do_date', 'deadline', 'completed_at');
+    const onNow = fc.oneof(
+      fc.tuple(field, fc.constantFrom(...NOW_OPS), fc.integer({ min: -3000, max: 3000 })).map(([f, op, nowMinutes]): Filter => ({ field: f, op, value: { rel: nowMinutes ? { nowMinutes } : 'now' } })),
+      fc.tuple(field, fc.boolean(), fc.integer({ min: 1, max: 48 })).map(([f, next, h]): Filter => ({ field: f, op: 'within', value: { rel: next ? { nextHours: h } : { pastHours: h } } })),
+    );
+    const dst: TaskRow[] = ['2026-11-01 00:59', '2026-11-01 01:30', '2026-11-01 02:00', '2026-03-08 01:59', '2026-03-08 03:00']
+      .map((local, i) => ({ id: `n${i}`, status: 'open', do_date: local.slice(0, 10), do_time: local.slice(11), due_date: local.slice(0, 10) }));
+    const dstTable = tableOf(dst);
+    const minutes = (from: string, span: number) => fc.integer({ min: 0, max: span }).map((m) => Date.parse(from) + m * 60_000 + (m % 7) * 1_000);
+    fc.assert(fc.property(onNow, minutes(at(-2, '00:00'), 5 * 1440), (f, now) => void agreed(db, ROWS, f, { ...ctx, now })), { numRuns: 400 });
+    for (const from of ['2026-11-01T03:00:00.000Z', '2026-03-08T05:00:00.000Z']) {
+      fc.assert(fc.property(onNow, minutes(from, 300), (f, now) => void agreed(dstTable, dst, f, { ...NEW_YORK, now })), { numRuns: 200 });
+    }
   });
 
   it('[FILT-22] the text: now, now+3h, now-90m and the spans read back as written; a text "now" is quoted', () => {

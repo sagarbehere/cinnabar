@@ -1,7 +1,7 @@
 // [FILT-22] [FILT-23] `now` in a filter (ADR 200 decision 11): what a condition naming it compares each form of a date
 // with, worked out once here for the compiler and the reference evaluator, which therefore agree ([FILT-13]).
-import { filterLeaves, isCondition, isHourRange, isRelNow, isRelRange, isRelValue, isSql, movesWithNow, type Condition, type Filter, type Op } from './ast';
-import { addDays, instantOf, type IsoDate, type TimeContext } from './dates';
+import { filterLeaves, isCondition, isHourRange, isRelNow, isRelRange, isRelValue, isSql, movesWithNow, type Condition, type Filter, type HourRange, type Op } from './ast';
+import { addClockMinutes, addDays, instantOf, type IsoDate, type TimeContext } from './dates';
 import { DATE_GROUPS, isDateField, type DateGroupColumns, type FieldInfo } from './fields';
 import { scanSql } from './sql';
 
@@ -12,6 +12,9 @@ const nowMs = (time: Pick<TimeContext, 'now'>, minutes = 0): number => Math.floo
 
 /** [FILT-09] [FILT-22] `now`, truncated to the minute, moved by `minutes`: an instant in the stored form ([DATA-50]). */
 export const nowInstant = (time: Pick<TimeContext, 'now'>, minutes = 0): string => instantOf(nowMs(time, minutes));
+
+/** [FILT-22] An instant in the stored form cut to its minute (`2026-11-09T16:00`): how an instant compares with now. */
+const minuteText = (instant: string): string => instant.slice(0, 16);
 
 /** A comparison of a value, as text, with a bound by an operator, or with a half-open span `[lo, hi)`. */
 export type NowTest = { op: Extract<Op, 'eq' | 'neq' | 'lt' | 'lte' | 'gt' | 'gte'>; v: string } | { op: 'span'; lo: string; hi: string };
@@ -40,14 +43,24 @@ export function nowTests(c: Condition, time: TimeContext): NowTests {
   if (isRelNow(v.rel)) {
     if (c.op !== 'eq' && c.op !== 'neq' && c.op !== 'lt' && c.op !== 'lte' && c.op !== 'gt' && c.op !== 'gte') throw new Error(`"${c.op}" can't compare with now.`);
     const t = nowInstant(time, v.rel === 'now' ? 0 : v.rel.nowMinutes);
-    return { instant: { op: c.op, v: t }, local: { op: c.op, v: time.localDateTime(t) }, day: { op: c.op, v: day(t) } };
+    return { instant: { op: c.op, v: minuteText(t) }, local: { op: c.op, v: time.localDateTime(t) }, day: { op: c.op, v: day(t) } };
   }
   if (c.op !== 'within' || !isRelRange(v.rel) || !isHourRange(v.rel)) throw new Error('A span from now needs "within", as in due within next 3h.');
-  const [from, to] = 'nextHours' in v.rel ? [nowMs(time), nowMs(time, v.rel.nextHours * 60)] : [nowMs(time, -v.rel.pastHours * 60), nowMs(time)];
+  return spanTests(v.rel, time, day);
+}
+
+/** [FILT-22] [FILT-23] The tests of a span of hours from now: half-open, each form's ends worked out from its two instants. */
+function spanTests(rel: HourRange, time: TimeContext, day: (instant: string) => IsoDate): NowTests {
+  const next = 'nextHours' in rel;
+  const minutes = (next ? rel.nextHours : rel.pastHours) * 60;
+  const [from, to] = next ? [nowMs(time), nowMs(time, minutes)] : [nowMs(time, -minutes), nowMs(time)];
   const [t0, t1, lastMoment] = [instantOf(from), instantOf(to), instantOf(to - 1)];
+  // D120: on the clock, never shorter than its hours, its far end moved out from now (a fall-back's end reads now's time again)
+  const [l0, l1] = [time.localDateTime(t0), time.localDateTime(t1)];
+  const [far0, far1] = [addClockMinutes(l1, -minutes), addClockMinutes(l0, minutes)];
   return {
-    instant: { op: 'span', lo: t0, hi: t1 },
-    local: { op: 'span', lo: time.localDateTime(t0), hi: time.localDateTime(t1) },
+    instant: { op: 'span', lo: minuteText(t0), hi: minuteText(t1) },
+    local: next ? { op: 'span', lo: l0, hi: l1 > far1 ? l1 : far1 } : { op: 'span', lo: l0 < far0 ? l0 : far0, hi: l1 },
     day: { op: 'span', lo: day(t0), hi: addDays(day(lastMoment), 1) },
   };
 }
@@ -77,6 +90,13 @@ export interface NowForm {
   columns: readonly string[];
   test: keyof NowTests;
 }
+
+/** [FILT-22] A form's value as its test compares it: an instant by its minute, a floating date and time joined by a space. */
+export const formText = (f: NowForm, values: readonly string[]): string => (f.test === 'instant' ? minuteText(values.join('')) : values.join(' '));
+
+/** `formText` in SQL, over the form's columns as `quote` writes them. */
+export const formSql = (f: NowForm, quote: (column: string) => string): string =>
+  f.test === 'instant' ? `substr(${quote(f.columns[0] as string)}, 1, 16)` : f.columns.map(quote).join(" || ' ' || ");
 
 /**
  * [FILT-22] [FILT-23] The forms of a field's value, in the order they are tried: the first whose columns are all set

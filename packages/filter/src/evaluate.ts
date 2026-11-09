@@ -3,7 +3,7 @@
 import { isAll, isAny, isCondition, isNot, isSql, isUnder, movesWithNow, type Condition, type Filter, type Literal } from './ast';
 import type { CompileContext } from './compile';
 import { findField, instantColumnOf, isMultiValue, isTextType, rankColumn, type FieldInfo, type Status } from './fields';
-import { nowForms, nowTests, passes } from './now';
+import { formText, nowForms, nowTests, passes } from './now';
 import { asciiLower, dateBounds, optionRank } from './resolve';
 
 /**
@@ -86,7 +86,7 @@ function nowLeaf(c: Condition, field: FieldInfo, row: TaskRow, ctx: CompileConte
   const tests = nowTests(c, ctx);
   for (const f of nowForms(field)) {
     const values = f.columns.map((col) => row[col]);
-    if (values.every((v) => typeof v === 'string')) return passes(tests[f.test], values.join(' '));
+    if (values.every((v) => typeof v === 'string')) return passes(tests[f.test], formText(f, values as string[]));
   }
   return c.op === 'neq'; // [FILT-16] an empty value: only != matches
 }

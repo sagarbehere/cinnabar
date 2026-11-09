@@ -763,3 +763,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** the whole filter refused whenever it names `now`; a `now` condition the task doesn't meet refused, one it meets changing nothing ([INV-18]).
 - **Picked:** the condition, like [INV-15].
 - **Why:** the decision names [INV-15], a row about one condition; `now` has no value that would stay matching, which is a condition's problem, not the filter's (raw SQL is refused whole because the evaluator can't read it, and it can read `now`). Refusing the whole filter would refuse a drop into `open & due < now & #work` that only needs the tag, on a task already overdue.
+
+## D120 — a span of hours on a floating do time across a change of the clocks ([FILT-23], review ae01aae's F1, 2026-11-09)
+
+- **Question:** a floating do time is compared with a span's two ends as wall-clock times. At a fall-back (New York, 2026-11-01, 01:30 EDT), `next 1h` ends at 01:30 EST, which reads 01:30 again: the span is empty and matches no do time, not even 01:30's. What should it take?
+- **Options:** leave it empty for that hour; the span's real ends, shown in the zone after the change (the same empty span); a span never shorter on the clock than its hours: its end away from now moved out to now's time plus (`next`) or less (`past`) its hours on the clock, when that is further.
+- **Picked:** never shorter than its hours on the clock.
+- **Why:** a do time is a time on the clock, not an instant (ADR 035), so a span of an hour should take an hour of the clock; at a fall-back `next 1h` at 01:30 takes 01:30–02:30, at a spring-forward the real end, which is later on the clock (01:30 + 1h reads 03:30), so nothing in the hour is lost either way. The end at now stays: `past 1h` never takes a time after now. The instants (fixed times) keep the real span.

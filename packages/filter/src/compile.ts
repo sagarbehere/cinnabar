@@ -2,7 +2,7 @@
 import { isAll, isAny, isCondition, isNot, isSql, isUnder, movesWithNow, type Condition, type Filter, type Literal, type NamedRelDate } from './ast';
 import { resolveRelDate, type TimeContext } from './dates';
 import { findField, instantColumnOf, isMultiValue, isTextType, rankColumn, tasksViewColumns, type FieldInfo, type SchemaContext } from './fields';
-import { nowForms, nowInstant, nowTests, passesSql } from './now';
+import { formSql, nowForms, nowInstant, nowTests, passesSql } from './now';
 import { dateBounds, optionRank, type Bounds } from './resolve';
 import { scanSql } from './sql';
 import { checkReadOnlySql } from './validate';
@@ -148,7 +148,7 @@ function nowSql(c: Condition, field: FieldInfo, ctx: CompileContext, bind: Bind)
   const tests = nowTests(c, ctx);
   const branches = nowForms(field).map((f) => {
     const set = f.columns.map((col) => `${quoteIdent(col)} IS NOT NULL`).join(' AND ');
-    return `WHEN ${set} THEN ${passesSql(tests[f.test], f.columns.map(quoteIdent).join(" || ' ' || "), bind)}`;
+    return `WHEN ${set} THEN ${passesSql(tests[f.test], formSql(f, quoteIdent), bind)}`;
   });
   return `(CASE ${branches.join(' ')} ELSE ${c.op === 'neq' ? 1 : 0} END)`; // [FILT-16] an empty value: only != matches
 }
