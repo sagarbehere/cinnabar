@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-09, the eighty-ninth session._
+_Last updated: 2026-11-09, the ninetieth session._
 
 ## Where we are
 
@@ -16,13 +16,13 @@ _Last updated: 2026-11-09, the eighty-ninth session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D119); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the eighty-ninth session** (`git log` fa50ad7..HEAD): review 3's notes on a5bfa30; 2d-3's measurement (a minute's tick at 10,000 tasks: 33 ms); 2e, ADR 201's date chips ([PROP-28]: chosen lists *read* with Due and Deadline; ADR 201 decision 2 amended by the owner; D114); 2f, ADR 203 (accepted by the owner): "Times first", Today's "At a time" section ([VIEW-20]; D115–D118); perf:browser set up for the section; perf:sweep passed on bf7f549 (27.3 min); the fourth scoped review (`docs/reviews/2026-11-09-scoped-review-2.md`, R-395–R-400, fixed in 880ff85, 4f863f9). All pushed. Full run on 4f863f9: everything passed but one **FLAKY** e2e test, `tests/e2e/large-list.spec.ts:93` (chromium, [UI-55] R-331: after Back, no selected row found once; Anytime, not the new section). Flaky under load: `[FILT-13]` (fixture.test.ts, a 5 s timeout at load 50), a relay-refused sync test.
+**Done in the ninetieth session** (`git log` ef8e1a1..HEAD, all pushed): the FLAKY [UI-55] R-331 test was the test's race (e6216f4): `anytimeAt2000`'s row poll passed on the list open before Anytime (1,082 rows), so it chose a task Anytime doesn't hold; the row helpers now name their view (30 of 30 under load, 9 of 30 failed before). Review 15's note: one import a module, 67 pairs in 40 files, ESLint `import-x/no-duplicates` with `prefer-inline` (59fdd7b, 8869b34 after review F1). **Full run on 8869b34 passed** (7.0 min, no FLAKY). Unit 2 (the eighty-ninth session: ADR 201's date chips, ADR 203's "Times first", D114–D118) is ready to deploy. Flaky under load before: `[FILT-13]` (fixture.test.ts), a relay-refused sync test.
 
 ## Next
 
-1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Unit 1 deployed 2026-11-08. **Unit 2 is built, reviewed and pushed** (2a–2f), not deployed. **First:** fix the FLAKY [UI-55] test (above) and rerun it alone. **Then the deploy with the owner** (`docs/runbooks.md`): export first; after it the owner ticks *Times first* in Today's editor once (D115). Note of review 15 to fix in the next unit: `packages/core/src/sort-values.test.ts` imports from `./sort-values` twice. **Then unit 3** (ADR 200's build order).
+1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Unit 1 deployed 2026-11-08. **Unit 2 is built, reviewed, pushed and fully run** (8869b34), not deployed. **First: the deploy with the owner** (`docs/runbooks.md`; the Mac app built at 8869b34): export first; after it the owner ticks *Times first* in Today's editor once (D115). **Then unit 3** (ADR 200's build order).
    Also: the deploy rule names property times with unit 4; import's recurrence checks with unit 7. The visual tolerance (0.2 %) let 2e-1's Settings boxes pass unseen; the editor's Layout section has no snapshot.
-2. **The next scoped review** after 6 product commits since bf7f549.
+2. **The next scoped review** after 6 product commits since bf7f549 (4 so far: 880ff85, 4f863f9, 59fdd7b, 8869b34).
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
 4. **Phase 8, the agent, after Phase 7** (ADR 196): its plan is in `git show 346ca73:docs/progress.md`.
 - `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week. Timings swing when another session loads the Mac: check `uptime` first.
