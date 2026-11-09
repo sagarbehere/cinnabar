@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-08, the eighty-seventh session._
+_Last updated: 2026-11-09, the eighty-eighth session._
 
 ## Where we are
 
@@ -14,15 +14,15 @@ _Last updated: 2026-11-08, the eighty-seventh session._
 | 7 — a native iOS and iPadOS build | Not started (ADR 199; first: Xcode vs the standing decision). |
 | 8 — the agent | Decided, not started (ADR 196; its plan below). |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D113); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D114); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the eighty-seventh session** (`git log` 16663a1..HEAD): 2c-3, the time box ([CMD-57]); 2d-1, times shown through core's `shownDate` ([UI-98]; B-125); scoped reviews R-386–R-394, all fixed; a sweep regression of 2d-1 fixed (`oncePerRun`, D112). D107–D112 logged. Last full run: 5121eab, passed. Scoped review count restarts at a09da6a.
+**Done in the eighty-eighth session** (`git log` 5c844b9..HEAD): review 10's notes on 5121eab (`ownTimes`, `WRITTEN_TIMES` in the box's test); 2d-2, timed first ([UI-101]; `sort-values.ts`; spec IDs from 100 parse; D113, a descending sort reverses the days only); 2d-3, red from the minute after ([UI-99]) and the reactive minute ([UI-100]; `createMinute`, `Chip.vue` alone reads it). Last full run: see the deploy log's line below, or 5121eab if none. Scoped review count restarts at a09da6a (3 product commits since).
 
 ## Next
 
-1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Unit 1 (times' foundation) built 2026-11-08 and deployed. Unit 0's spike done (decision 49: OS-scheduled). **Now: unit 2**, in parts deployed together (not deployed yet): 2a, 2b, 2c-1, 2c-2, 2c-3, 2d-1 built and pushed; **first** two notes of review 10 (5121eab): `previewRowEdit` says which dates keep their own time and `keptZones` reads it (F1: one rule, not two), and `parseTimeBox`'s test reads `WRITTEN_TIMES` (F2); **then 2d-2**, timed first ([UI-101]: on the same day, timed before untimed, by time, in core's sort over `shownDate`'s day and time); **2d-3**, red from the minute after ([UI-99]) and the chips' reactive minute ([UI-100], measured at 10,000 tasks in the built app); then **2e**, ADR 201's chips and the once-only rewrite. Then a full run and the deploy (`docs/runbooks.md`). Spec IDs move into `docs/spec/*` with the unit that builds them. Each unit deploys when reviewed and a full run passed (ADR 202).
+1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Unit 1 (times' foundation) built 2026-11-08 and deployed. Unit 0's spike done (decision 49: OS-scheduled). **Now: unit 2**, in parts deployed together (not deployed yet): 2a–2c-3, 2d-1, 2d-2 and 2d-3 built and pushed; **first**, 2d-3's measurement (ADR 200 decision 13): give some of the large data set's tasks timed due dates (`packages/core/src/seed/large.ts`, some today), then time a minute's tick at 10,000 tasks in the built app (`tests/perf/browser.spec.ts`, Playwright's clock: `page.clock.install`, `runFor(60_000)`, as `tests/e2e/today.spec.ts` does) against ADR 186's 200 ms; by design only the due chips in view with a time today redraw. **Then 2e**, ADR 201's chips and the once-only rewrite. Then a full run and the deploy (`docs/runbooks.md`). Spec IDs move into `docs/spec/*` with the unit that builds them. Each unit deploys when reviewed and a full run passed (ADR 202).
    Also: the deploy rule names property times with unit 4; import's recurrence checks with unit 7.
-2. **The next scoped review** after 6 product commits since 694cb08 (`npm run test:report` says when).
+2. **The next scoped review** after 6 product commits since a09da6a (`npm run test:report` says when).
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
 4. **Phase 8, the agent, after Phase 7** (ADR 196): its plan is in `git show 346ca73:docs/progress.md`.
 - `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week. Timings swing when another session loads the Mac: check `uptime` first.
