@@ -1,20 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { fakeTimers } from '../testing';
+import { fakeTimers, shownPage } from '../testing';
 import { createTodayTick, TODAY_CHECK_MS, UPDATE_CHECK_MS, whileShown } from './timing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { dayOf, deviceClock } from '@cinnabar/core';
-
-/** A page the test shows and hides (`ShownLife`), shown to start with. */
-function shownPage(shown = true) {
-  const listeners = { shown: [] as (() => void)[], hidden: [] as (() => void)[] };
-  return {
-    shown: () => shown,
-    onShown: (l: () => void) => void listeners.shown.push(l),
-    onHidden: (l: () => void) => void listeners.hidden.push(l),
-    show: () => ((shown = true), listeners.shown.forEach((l) => l())),
-    hide: () => ((shown = false), listeners.hidden.forEach((l) => l())),
-  };
-}
 
 describe('the today tick (ADR 073)', () => {
   function setup() {

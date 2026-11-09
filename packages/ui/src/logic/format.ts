@@ -108,7 +108,13 @@ export interface Chip {
   tag?: string;
   /** [PROP-13] ADR 190: a built-in field's chip is this icon alone, `label` its words ("Has notes"). */
   icon?: IconName;
+  /** [UI-99] A due time today: red from this minute on (epoch ms, core's `dueState`), by the reactive minute ([UI-100]). */
+  redFrom?: number;
 }
+
+/** [UI-99] [UI-100] A chip's tone at `minute` (the clock's, epoch ms): red once a due time has passed, else its own. */
+export const chipTone = (chip: Pick<Chip, 'tone' | 'redFrom'>, minute: number): Chip['tone'] =>
+  chip.redFrom !== undefined && minute >= chip.redFrom ? 'red' : chip.tone;
 
 /** What a chip needs of a property: core's definition, in part (R-07); or of a built-in field a row shows as a chip (ADR 190). */
 export type ChipProperty = (Pick<PropertyDef, 'key' | 'name' | 'type'> & { options?: readonly SelectOption[]; builtin?: undefined }) | Pick<BuiltinChip, 'key' | 'name' | 'builtin'>;
@@ -147,6 +153,17 @@ function viewChip(task: ChipSource, p: ChipProperty, inherited: (field: string) 
   return text ? { kind: 'prop', text, tone: namesUnknownOption(p, task[p.key]) ? 'muted' : 'plain', ...inherited(p.key) } : null;
 }
 
+/** [UI-12] [UI-99] The due chip, on the local day of a fixed time ([DATA-48]); a due time today turns red at the minute after it. */
+function dueChip(task: ChipSource, o: RowChipOptions): Chip | null {
+  const due = shownDate(task, 'due_date', o.timeZone);
+  if (!due) return null;
+  // [UI-12] [UI-98] today's time stands for "Today": "Due 09:30"
+  const text = due.time !== null && due.day === o.today ? `Due ${formatTime(due.time, o.timeFormat)}` : withTime(formatDue(due.day, o.today), due.time, o.timeFormat);
+  const late = dueState(due, { today: o.today, at: task.due_at });
+  const redFrom = late.state === 'today' && late.overdueFrom !== undefined ? { redFrom: late.overdueFrom } : {};
+  return { kind: 'due', text, tone: late.state === 'overdue' ? 'red' : 'plain', ...redFrom };
+}
+
 /** The chips of one row, in spec order ([UI-08]–[UI-12], [VIEW-10]). */
 export function rowChips(task: ChipSource, o: RowChipOptions): Chip[] {
   const chips: Chip[] = [];
@@ -163,12 +180,8 @@ export function rowChips(task: ChipSource, o: RowChipOptions): Chip[] {
   // [UI-44] A value the task inherits (it has none of its own) is shown muted.
   const inherited = (field: string) => (o.own && !holdsOwn(o.own, field) ? { inherited: true } : {});
   chips.push(...o.chipProps.flatMap((p) => viewChip(task, p, inherited) ?? []));
-  const due = shownDate(task, 'due_date', o.timeZone); // [DATA-48] a fixed time on its local day
-  if (due) {
-    // [UI-12] [UI-98] today's time stands for "Today": "Due 09:30"
-    const text = due.time !== null && due.day === o.today ? `Due ${formatTime(due.time, o.timeFormat)}` : withTime(formatDue(due.day, o.today), due.time, o.timeFormat);
-    chips.push({ kind: 'due', text, tone: dueState(due.day, o.today) === 'overdue' ? 'red' : 'plain', ...inherited('due_date') });
-  }
+  const due = dueChip(task, o);
+  if (due) chips.push({ ...due, ...inherited('due_date') });
   const deadline = shownDate(task, 'deadline', o.timeZone);
   if (deadline) {
     const text = withTime(formatDeadline(deadline.day, o.today, o.phone), deadline.time, o.timeFormat); // [UI-11] [UI-27]

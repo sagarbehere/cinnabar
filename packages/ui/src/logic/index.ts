@@ -25,6 +25,7 @@ export { browserTextSizeHost, startTextSize } from './text-size';
 export { followShown, keyboardInset, SHOWN_PADDING, shownPadding, shownTop, type Listened, type ShownPadding } from './keyboard-inset';
 export { browserThemeHost, startTheme, THEME_CHOICES, type ThemePreference } from './theme';
 export { windowPainted } from './painted';
+export { createMinute, MINUTE } from './minute';
 export { BUSY_AFTER_MS, BUSY_LONG_MS, CLICK_GUARD_MS, createTodayTick, COMPLETE_LINGER_MS, DOWNLOAD_URL_MS, ERASE_RETRY_MS, ERASE_WAIT_MS, LINGER_MS, MADE_MARK_MS, TYPE_AHEAD_WAIT_MS, PREVIEW_DEBOUNCE_MS, SAME_SPOT_PX, timerNow, UPDATE_CHECK_MS, whileShown, windowTimers, type ShownLife, type Timers } from './timing';
 export { createToasts, type ToastState } from './toast';
 export { provideToastHost } from './toast-host';

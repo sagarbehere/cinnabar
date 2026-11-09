@@ -59,6 +59,18 @@ export function formatTime(hhmm: string, format: TimeFormat): string {
 export const localTimeOfDay = (instant: string, timeZone: string): string =>
   new Date(wallClock(Date.parse(instant), timeZone)).toISOString().slice(11, 16);
 
+/** [DATA-48] [UI-98] The day and time of day (`HH:MM`) an instant shows in a time zone, read from one wall clock (a timed date's per row). */
+export function localDayTime(instant: string, timeZone: string): [day: IsoDate, time: string] {
+  const iso = new Date(wallClock(Date.parse(instant), timeZone)).toISOString();
+  return [iso.slice(0, 10) as IsoDate, iso.slice(11, 16)];
+}
+
+const MINUTE_MS = 60_000;
+/** [UI-100] An instant (ISO 8601) as epoch ms: the clock's now for the reactive minute. */
+export const instantMs = (instant: string): number => Date.parse(instant);
+/** [UI-99] The start of the minute after an instant's (epoch ms): 09:30 → 09:31. */
+export const minuteAfter = (instant: string): number => Math.floor(Date.parse(instant) / MINUTE_MS) * MINUTE_MS + MINUTE_MS;
+
 /** [UI-98] An instant's time of day as shown in a time zone, in the time format: the one way ui shows one (R-383). */
 export const formatInstantTime = (instant: string, timeZone: string, format: TimeFormat): string => formatTime(localTimeOfDay(instant, timeZone), format);
 

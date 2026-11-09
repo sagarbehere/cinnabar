@@ -1,14 +1,19 @@
 <script setup lang="ts">
-import { chipTitle, type Chip } from '../logic/format';
+import { computed } from 'vue';
+import { chipTitle, chipTone, type Chip } from '../logic/format';
 import { useCommand } from '../logic/key-hints';
+import { useMinute } from '../logic/minute';
 import Icon from './Icon.vue';
 
-defineProps<{
+const props = defineProps<{
   chip: Chip;
   /** [UI-24] [UI-66] A tag drawn as text, not a link: a row's under a finger (the phone, D79; an iPad, B-78), where a tap on it is the row's. */
   plain?: boolean | undefined;
 }>();
 const { run } = useCommand(); // [UI-66] ADR 164: a tag chip runs tag.show itself
+const minute = useMinute();
+/** [UI-99] [UI-100] Only a chip that turns red at a minute reads the minute, so only it is redrawn as the minute moves. */
+const tone = computed(() => (props.chip.redFrom === undefined ? props.chip.tone : chipTone(props.chip, minute.value)));
 </script>
 
 <template>
@@ -27,7 +32,7 @@ const { run } = useCommand(); // [UI-66] ADR 164: a tag chip runs tag.show itsel
   </span>
   <!-- [PROP-13] ADR 190: a built-in field's chip is its icon alone; its words ("Has notes") are its tooltip and name -->
   <span v-else-if="chip.kind === 'builtin' && chip.icon" class="icon-chip" role="img" :title="chip.label" :aria-label="chip.label"><Icon :name="chip.icon" :size="13" /></span>
-  <span v-else class="chip" :class="{ red: chip.tone === 'red', muted: chip.tone === 'muted', inherited: chip.inherited }" :title="chipTitle(chip)">{{ chip.text }}</span>
+  <span v-else class="chip" :class="{ red: tone === 'red', muted: tone === 'muted', inherited: chip.inherited }" :title="chipTitle(chip)">{{ chip.text }}</span>
 </template>
 
 <style scoped>

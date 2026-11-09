@@ -51,6 +51,18 @@ export function fakeTimers() {
   };
 }
 
+/** A page the test shows and hides (`ShownLife`), shown to start with. */
+export function shownPage(shown = true) {
+  const listeners = { shown: [] as (() => void)[], hidden: [] as (() => void)[] };
+  return {
+    shown: () => shown,
+    onShown: (l: () => void) => void listeners.shown.push(l),
+    onHidden: (l: () => void) => void listeners.hidden.push(l),
+    show: () => ((shown = true), listeners.shown.forEach((l) => l())),
+    hide: () => ((shown = false), listeners.hidden.forEach((l) => l())),
+  };
+}
+
 /**
  * [UI-80] ADR 171: the app's code for `text` as a camera would see it: dark modules on a light ground, `scale` pixels each,
  * alone (the code's own size) or at `at` on a light picture `size` wide and high (as on another device's screen).

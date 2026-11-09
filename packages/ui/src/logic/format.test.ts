@@ -2,7 +2,7 @@ import { addDays, asPropKey } from '@cinnabar/filter';
 import { parseFilter } from '@cinnabar/filter';
 import type { TimeFormat } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
-import { chipTitle, dateLook, paneDate, zonePlace, filterSummary, viewSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, formatShortDate, rowChips, formatDeletedAt, formatStatusTime, type ChipProperty } from './format';
+import { chipTitle, chipTone, dateLook, paneDate, zonePlace, filterSummary, viewSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, formatShortDate, rowChips, formatDeletedAt, formatStatusTime, type ChipProperty } from './format';
 import { FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
 
 const TODAY = FIXTURE_TODAY; // Sunday
@@ -53,6 +53,17 @@ describe('chips', () => {
     // and 20:00 on Sunday in Los Angeles is already Monday in Kolkata: tomorrow there
     expect(text(fixed('due', TODAY, '20:00', 'America/Los_Angeles', '2026-09-28T03:00:00.000Z'), { timeZone: 'Asia/Kolkata' })).toEqual([['Due Tomorrow 08:30', 'plain']]);
     expect(text(fixed('due', '2026-09-26', '17:00'))).toEqual([['Due 26 Sep 17:00', 'red']]); // overdue by its day
+  });
+
+  it('[UI-99] [UI-100] a due time today is red from the minute after it, by the minute; another day’s, and a deadline’s, aren’t moved by it', () => {
+    const due = (date: string, time: string) => rowChips({ status: 'open', due_date: date, due_time: time, due_zone: 'UTC', due_at: `${date}T${time}:00.000Z` }, { ...VIEWER, today: TODAY, chipProps: [] })[0];
+    const chip = due(TODAY, '09:30');
+    expect(chip).toMatchObject({ tone: 'plain', redFrom: Date.parse(`${TODAY}T09:31:00.000Z`) });
+    if (!chip) throw new Error('no chip');
+    expect(chipTone(chip, Date.parse(`${TODAY}T09:30:00.000Z`))).toBe('plain'); // at its minute
+    expect(chipTone(chip, Date.parse(`${TODAY}T09:31:00.000Z`))).toBe('red'); // the minute after
+    expect(due('2026-09-28', '09:30')).not.toHaveProperty('redFrom'); // tomorrow's: the new day decides
+    expect(rowChips({ status: 'open', due_date: TODAY }, { ...VIEWER, today: TODAY, chipProps: [] })[0]).not.toHaveProperty('redFrom'); // untimed
   });
 
   it('[UI-98] D108: a pane shows a date’s time, and the wall clock where a fixed time was set when it differs', () => {

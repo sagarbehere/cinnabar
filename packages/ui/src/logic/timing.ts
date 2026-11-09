@@ -124,11 +124,12 @@ export interface ShownLife {
 }
 
 /**
- * R-306: runs `run` every `everyMs` while the page is shown, each run starting the wait again; none while it is
- * hidden (the timer stops). Shown again, it runs at once. Starting doesn't run it. Its jobs: today's check
- * ([DATA-03]) and the update check ([UI-81]). Returns how to stop.
+ * R-306: runs `run` every `everyMs` while the page is shown (a function: asked before each wait), each run starting the
+ * wait again; none while it is hidden (the timer stops). Shown again, it runs at once. Starting doesn't run it. Its jobs:
+ * today's check ([DATA-03]), the update check ([UI-81]) and the minute ([UI-100]). Returns how to stop.
  */
-export function whileShown(o: { timers: Timers; life: ShownLife; everyMs: number; run: () => void }): { stop: () => void } {
+export function whileShown(o: { timers: Timers; life: ShownLife; everyMs: number | (() => number); run: () => void }): { stop: () => void } {
+  const every = typeof o.everyMs === 'number' ? () => o.everyMs as number : o.everyMs;
   let handle: unknown = null;
   let stopped = false;
   const clear = () => {
@@ -142,11 +143,11 @@ export function whileShown(o: { timers: Timers; life: ShownLife; everyMs: number
   function runNow() {
     if (stopped || !o.life.shown()) return;
     o.run();
-    wait(o.everyMs);
+    wait(every());
   }
   o.life.onShown(runNow);
   o.life.onHidden(clear);
-  wait(o.everyMs);
+  wait(every());
   return { stop: () => ((stopped = true), clear()) };
 }
 

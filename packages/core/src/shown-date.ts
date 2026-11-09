@@ -2,7 +2,7 @@
 // so every place shows a fixed time on the same day and at the same time (ADR 200 decision 8). Editors (the picker, a
 // task's own fields in its row) show the stored date and time instead, naming the zone (`ownTimeZoneElsewhere`, D110).
 import { DATE_GROUPS, isIsoDate, ownColumn, type DateField, type IsoDate } from '@cinnabar/filter';
-import { isKnownZone, localIsoDate, localTimeOfDay, viewedDay } from './clock';
+import { isKnownZone, localDayTime } from './clock';
 
 /** A date as shown: its day, its time of day (`HH:MM`, or none), and where a fixed time was set showing another wall clock. */
 export interface ShownDate {
@@ -27,10 +27,11 @@ export function shownDate(row: Readonly<Record<string, unknown>>, field: DateFie
   }
   const at = row[g.at];
   if (typeof at !== 'string') return { day: date, time: null, elsewhere: null };
-  const [day, time] = [viewedDay(date, at, timeZone) as IsoDate, localTimeOfDay(at, timeZone)]; // the day sorts and groups use
+  const [day, time] = localDayTime(at, timeZone); // the day sorts and groups use (`viewedDay`'s), read once with the time
   const zone = row[g.zone];
   if (!isKnownZone(zone) || zone === timeZone) return { day, time, elsewhere: null };
-  const there = { zone, day: localIsoDate(at, zone), time: localTimeOfDay(at, zone) };
+  const [thereDay, thereTime] = localDayTime(at, zone);
+  const there = { zone, day: thereDay, time: thereTime };
   return { day, time, elsewhere: there.day === day && there.time === time ? null : there };
 }
 

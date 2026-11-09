@@ -26,4 +26,21 @@ test.describe('today', () => {
     }
     await expect(subtitle).toContainText('Monday, 28 September');
   });
+
+  test('[UI-99] [UI-100] a due time today turns its chip red at the minute after it, with no change to the data', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-09-27T09:29:30') }); // the browser's local time, as in the test above
+    await goToApp(page, APP_OWN_CLOCK);
+    await page.keyboard.press('n');
+    await page.keyboard.type('Pay the plumber due today 9:30');
+    await page.keyboard.press('Enter');
+    const chip = row(page, 'Pay the plumber').locator('.chip', { hasText: 'Due 09:30' });
+    await expect(chip).toBeVisible();
+    await expect(chip).not.toHaveClass(/red/);
+    await page.clock.runFor(60_000); // 09:30:30, its own minute
+    await queueIdle(page);
+    await expect(chip).not.toHaveClass(/red/);
+    await page.clock.runFor(60_000); // 09:31:30
+    await queueIdle(page);
+    await expect(chip).toHaveClass(/red/);
+  });
 });
