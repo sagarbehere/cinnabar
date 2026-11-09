@@ -58,7 +58,7 @@ export { trashCountText, trashSubtasksText } from './commands/trash';
 export { discardChangesQuestion, needsRepairText } from './commands/view-words';
 export { dropPreviewText, toastFor, type ToastWords } from './commands/toasts';
 export { UndoStack } from './commands/undo';
-export { type Clock, clockOnDay, dayOf, dayStartIn, deviceClock, instantMs, DEFAULT_TIME_FORMAT, formatInstantTime, formatTime, localIsoDate, systemClock, TIME_FORMATS, type TimeFormat } from './clock';
+export { type Clock, clockOnDay, dayOf, dayStartIn, deviceClock, instantMs, minuteStart, nextMinuteStart, DEFAULT_TIME_FORMAT, formatInstantTime, formatTime, localIsoDate, systemClock, TIME_FORMATS, type TimeFormat } from './clock';
 export { type CoreContext, CoreError, createContext } from './context';
 export { builtinViewId } from './ids';
 export { maintenance, type MaintenanceReport, repairToast } from './maintenance';

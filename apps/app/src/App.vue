@@ -65,7 +65,8 @@ provide(RUN_COMMAND, (command, how) => store.value?.runControl(command, how));
 provide(DANGER_OF, (id) => store.value?.dangerOf(id) ?? false);
 provide(TITLE_OF, (id) => store.value?.titleOf(id) ?? id);
 const clock = devClock(); // [DATA-03] the one source of now and today
-provide(MINUTE, createMinute({ timers: windowTimers, life: props.life, now: () => instantMs(clock.now()) }).minute); // [UI-100] a due chip turns red at its minute
+const minute = createMinute({ timers: windowTimers, life: props.life, now: () => instantMs(clock.now()) }); // [UI-100] a due chip turns red at its minute
+provide(MINUTE, minute.minute);
 provideToastHost(); // [UI-88] D76: a modal that stays open draws the toasts in it
 
 const reload = () => location.reload();
@@ -159,6 +160,7 @@ onMounted(async () => {
   }
 });
 onBeforeUnmount(() => {
+  minute.stop();
   window.removeEventListener('keydown', onFieldKey, { capture: true });
   window.removeEventListener('keydown', onKey);
   document.removeEventListener('focusin', onFocusMoved);

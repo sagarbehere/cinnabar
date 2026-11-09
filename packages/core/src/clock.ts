@@ -68,8 +68,12 @@ export function localDayTime(instant: string, timeZone: string): [day: IsoDate, 
 const MINUTE_MS = 60_000;
 /** [UI-100] An instant (ISO 8601) as epoch ms: the clock's now for the reactive minute. */
 export const instantMs = (instant: string): number => Date.parse(instant);
-/** [UI-99] The start of the minute after an instant's (epoch ms): 09:30 → 09:31. */
-export const minuteAfter = (instant: string): number => Math.floor(Date.parse(instant) / MINUTE_MS) * MINUTE_MS + MINUTE_MS;
+/** [UI-100] The start of the minute an instant (epoch ms) falls in: 09:30:40 → 09:30. Minutes are whole in every zone. */
+export const minuteStart = (ms: number): number => Math.floor(ms / MINUTE_MS) * MINUTE_MS;
+/** [UI-99] [UI-100] The start of the minute after an instant's (epoch ms): 09:30:40 → 09:31. */
+export const nextMinuteStart = (ms: number): number => minuteStart(ms) + MINUTE_MS;
+/** [UI-99] The start of the minute after an instant's (ISO 8601), as epoch ms: 09:30 → 09:31. */
+export const minuteAfter = (instant: string): number => nextMinuteStart(Date.parse(instant));
 
 /** [UI-98] An instant's time of day as shown in a time zone, in the time format: the one way ui shows one (R-383). */
 export const formatInstantTime = (instant: string, timeZone: string, format: TimeFormat): string => formatTime(localTimeOfDay(instant, timeZone), format);

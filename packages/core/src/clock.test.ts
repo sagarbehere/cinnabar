@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
-import { oncePerRun, clockOnDay, dayOf, dayStartIn, deviceClock, formatTime, instantFits, isInstant, isKnownZone, localIsoDate, localTimeOfDay, viewedDay, zonedClock, zonedInstant, type Clock } from './clock';
+import { oncePerRun, clockOnDay, dayOf, dayStartIn, deviceClock, formatTime, instantFits, isInstant, isKnownZone, localDayTime, localIsoDate, localTimeOfDay, minuteAfter, minuteStart, nextMinuteStart, viewedDay, zonedClock, zonedInstant, type Clock } from './clock';
 import type { CoreOptions } from './context';
 
 describe('the clock (ADR 073)', () => {
@@ -117,6 +117,29 @@ describe('a time of day in a zone (ADR 200)', () => {
     expect(viewedDay('2026-11-10', at, 'Pacific/Kiritimati')).toBe('2026-11-10');
     expect(viewedDay('2026-11-10', null, 'America/Los_Angeles')).toBe('2026-11-10');
     expect(viewedDay(null, null, 'America/Los_Angeles')).toBeNull();
+  });
+
+  it('[DATA-48] [UI-98] review F3 of a5bfa30: a fixed time’s day and time are the viewer’s, read together, across midnight and a zone’s offset', () => {
+    const at = zonedInstant('2026-11-10', '08:00', 'Asia/Kolkata'); // 02:30 UTC on the 10th
+    expect(localDayTime(at, 'Asia/Kolkata')).toEqual(['2026-11-10', '08:00']);
+    expect(localDayTime(at, 'America/Los_Angeles')).toEqual(['2026-11-09', '18:30']);
+    expect(localDayTime(at, 'Pacific/Kiritimati')).toEqual(['2026-11-10', '16:30']);
+    const zones = ['UTC', 'Asia/Kolkata', 'America/Los_Angeles', 'Pacific/Chatham', 'Australia/Lord_Howe'];
+    fc.assert(
+      fc.property(fc.integer({ min: Date.parse('1990-01-01T00:00:00Z'), max: Date.parse('2030-12-31T23:59:59Z') }), fc.constantFrom(...zones), (ms, zone) => {
+        const instant = new Date(ms).toISOString();
+        expect(localDayTime(instant, zone)).toEqual([viewedDay('2000-01-01', instant, zone), localTimeOfDay(instant, zone)]);
+      }),
+    );
+  });
+
+  it('[UI-99] [UI-100] a minute starts on the whole minute; the next starts 60 s later, and the one after an instant is the next', () => {
+    const at = (iso: string) => Date.parse(iso);
+    expect(minuteStart(at('2026-09-27T07:30:40.500Z'))).toBe(at('2026-09-27T07:30:00.000Z'));
+    expect(minuteStart(at('2026-09-27T07:30:00.000Z'))).toBe(at('2026-09-27T07:30:00.000Z'));
+    expect(nextMinuteStart(at('2026-09-27T07:30:00.000Z'))).toBe(at('2026-09-27T07:31:00.000Z'));
+    expect(nextMinuteStart(at('2026-09-27T23:59:59.999Z'))).toBe(at('2026-09-28T00:00:00.000Z'));
+    expect(minuteAfter('2026-09-27T07:30:00.000Z')).toBe(at('2026-09-27T07:31:00.000Z'));
   });
 
   it('[DATA-49] names the instant of a date and time in the zone, whatever the host’s', () => {
