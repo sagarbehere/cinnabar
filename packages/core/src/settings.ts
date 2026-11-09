@@ -137,11 +137,11 @@ export function settingProblem(key: string, value: unknown): string | null {
 }
 
 const CHIP_DATES_PREFIX = 'chips_dates_added:';
-/** [PROP-27] ADR 201 decision 2: a view's mark that its chosen chips had the dates added, or need none: one row per view (R-374). */
+/** [PROP-28] ADR 201 decision 2: a view's mark that its chosen list holds its dates as the person chose them: one row per view (R-374). */
 export const chipDatesKey = (viewId: string) => `${CHIP_DATES_PREFIX}${viewId}` as const;
-/** [PROP-27] Marks a view's chips as having the dates, in the step that creates the view or saves its chips (or adds them). */
+/** [PROP-28] Marks a view's list as read exactly, in the step that creates the view or saves its chips. */
 export const markChipDatesTx = (tx: Tx, ctx: CoreContext, viewId: string): Promise<void> => setSettingTx(tx, ctx, chipDatesKey(viewId), true);
-/** [PROP-27] Which of these views have their mark. */
+/** [PROP-28] Which of these views have their mark. */
 export async function viewsWithChipDates(ctx: CoreContext, viewIds: readonly string[]): Promise<Set<string>> {
   if (!viewIds.length) return new Set();
   const stored = await readSettings(ctx, viewIds.map(chipDatesKey));

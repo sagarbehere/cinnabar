@@ -79,7 +79,7 @@ export async function createView(tx: Tx, ctx: CoreContext, schema: Schema, input
     order_key: await nextViewOrder(ctx, id),
     is_builtin: 0,
   }, id);
-  await markChipDatesTx(tx, ctx, id); // [PROP-27] its list is this build's: never rewritten
+  await markChipDatesTx(tx, ctx, id); // [PROP-28] its list is this build's: read exactly
   return id;
 }
 
@@ -104,13 +104,15 @@ export async function updateView(tx: Tx, ctx: CoreContext, schema: Schema, input
   const merged: ViewInput = { ...viewInputOf(stored), ...patch }; // checked as it will be stored
   checkView(schema, merged);
   if (savesRules(patch)) await checkRules(ctx, schema, viewAsStored(merged, stored)); // D99: not a rename's
+  const savesChips = patch.chips !== undefined || patch.chip_props !== undefined;
   await tx.update('view', id, {
     ...namedColumns(merged, patch),
+    ...(savesChips ? { chip_props: JSON.stringify(merged.chip_props) } : {}), // [PROP-28] the list as read (with the kept dates), now marked
     ...(patch.icon !== undefined ? { icon: patch.icon } : {}),
     ...(patch.sidebar_group_id !== undefined ? { sidebar_group_id: patch.sidebar_group_id } : {}),
     ...(patch.pinned !== undefined ? { pinned: patch.pinned ? 1 : 0 } : {}),
   });
-  if (patch.chips !== undefined || patch.chip_props !== undefined) await markChipDatesTx(tx, ctx, id); // [PROP-27] a date removed here stays removed
+  if (savesChips) await markChipDatesTx(tx, ctx, id); // [PROP-28] a date removed here stays removed
 }
 
 /** [VIEW-02] Any view can be deleted, built-in ones too (ADR 032); "Restore built-in views" brings those back. */

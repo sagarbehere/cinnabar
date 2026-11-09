@@ -1,9 +1,10 @@
 // Views and built-in seeds (docs/spec/views.md); a task into a view is `into-view.ts`.
-import { builtinField, findField, isChipField, isFilter, isRecord, MATCH_ALL, parseFilter, validateFilter, type Filter } from '@cinnabar/filter';
+import { builtinField, findField, isChipField, isFilter, isRecord, MATCH_ALL, parseFilter, validateFilter, type ChipField, type Filter } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { builtinViewId } from './ids';
 import { notDeleted, revived } from './lifecycle';
+import { viewsWithChipDates } from './settings';
 import { ruleProblems, type DropRule } from './drop-rules';
 import { findPropertyByKey, type Schema } from './query';
 import { parsedJson, unreadableText } from './json';
@@ -210,15 +211,34 @@ function decodeView(r: Row): View {
   return unreadable.length ? { ...view, unreadable } : view;
 }
 
+/**
+ * [PROP-28] ADR 201 decision 2: the dates a row showed whatever its chips before ADR 201, by name (not the defaults, which may
+ * change): a chosen list without its mark reads with them.
+ */
+// arch-exception(builtin-field-list): a fact of the past, the dates every row showed before ADR 201 (review F4 of e39cbb6), not a catalogue list: deriving it from today's chip defaults would change it with them
+const KEPT_DATES = ['due_date', 'deadline'] as const satisfies readonly ChipField[];
+
+/**
+ * [PROP-28] Views as read: a chosen, readable list whose view has no mark (from before ADR 201) with the kept dates appended,
+ * each only if absent. Only a read: a save of the view's chips writes the list as read, with its mark (`updateView`).
+ */
+async function withKeptDates(ctx: CoreContext, views: View[]): Promise<View[]> {
+  const chosen = views.filter((v) => v.chips === 'chosen' && !v.unreadable?.includes('chip_props'));
+  const marked = await viewsWithChipDates(ctx, chosen.map((v) => v.id));
+  const kept = (v: View) => [...v.chip_props, ...KEPT_DATES.filter((k) => !v.chip_props.includes(k))];
+  return views.map((v) => (chosen.includes(v) && !marked.has(v.id) ? { ...v, chip_props: kept(v) } : v));
+}
+
 export async function loadViews(ctx: CoreContext): Promise<View[]> {
   const rows = await ctx.storage.query({ sql: `SELECT * FROM view WHERE ${notDeleted()} ORDER BY order_key, id`, params: [] });
-  return rows.map(decodeView);
+  return withKeptDates(ctx, rows.map(decodeView));
 }
 
 export async function getView(ctx: CoreContext, id: string): Promise<View> {
   const [row] = await ctx.storage.query({ sql: `SELECT * FROM view WHERE id = ? AND ${notDeleted()}`, params: [id] });
   if (!row) throw new CoreError('That view doesn’t exist.');
-  return decodeView(row);
+  const [view] = await withKeptDates(ctx, [decodeView(row)]);
+  return view as View; // one in, one out
 }
 
 // ---------------------------------------------------------------------------

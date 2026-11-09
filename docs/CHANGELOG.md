@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- The Do date, Due date and Deadline are chips you choose, as Notes is: Settings → Properties has a "chip" box on each (Due date and Deadline on, Do date off), and a view that chooses its own chips can add, move or remove them in its editor. The do date's chip reads like the due chip: "Do Today", "Do Fri 09:30". Views that already chose their own chips keep showing Due and Deadline.
 - A due date with a time turns red the minute after its time (due at 09:30, red from 09:31), not only once its day is over, even with the app left open.
 - In a view sorted by a date (Upcoming, or your own), tasks on the same day with a time come first, earliest first, then the ones without a time. A view sorted latest first still reads each day from its earliest time.
 - A date's time shows wherever the date does, in your time format: on the row's chips ("Due 09:30" today, "Due Fri 17:00", a deadline "Sat 3 Oct 17:00"), in the task's pane ("Fri 2 Oct 17:00"), and among a task's own fields when you edit its row. A due or deadline time shows at your local time, on your local day; in the pane, a time set in another zone adds a line saying what it is there ("17:00 in Kolkata"). Where you edit a date (its picker, the row's own fields), a time set in another zone shows as it was set, with the zone named ("02:00 in Kolkata"). The sync status's time and the Trash's "Today 14:05" follow the time format too.
