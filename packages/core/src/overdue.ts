@@ -16,7 +16,7 @@ export type DueState = { state: 'overdue' | 'later' } | { state: 'today'; overdu
  * it, overdue; after it, later; today, and with a fixed time (`at`, its instant), overdue from the minute after that
  * time (ADR 200 decision 12): due at 09:30, from 09:31.
  */
-export function dueState(due: Pick<DayTime, 'time'> & { day: string }, o: { today: string; at: unknown }): DueState {
+export function dueState(due: DayTime, o: { today: string; at: unknown }): DueState {
   if (due.day !== o.today) return { state: due.day < o.today ? 'overdue' : 'later' };
   if (due.time === null || typeof o.at !== 'string') return { state: 'today' };
   return { state: 'today', overdueFrom: minuteAfter(o.at) };

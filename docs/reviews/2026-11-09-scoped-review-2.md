@@ -61,7 +61,7 @@ Checked and sound, not findings:
 - **Guard:**
   - A `sort-values.test.ts` case over the real query (`queryOutlineMarked` with a `groupField` and the same sort field). It includes a row with a malformed `due_date` and a readable `due_at`, and checks that `group_value` equals the sort value's `day`, or that both are empty.
   - Once `viewedDay` has no caller, knip removes it.
-- **Status:** open
+- **Status:** fixed: a date's group is `shownDate`'s day (`groupValueOf` takes the field); `viewedDay` is gone; `sort-values.test.ts` holds the two readers alike on a date that isn't one (880ff85, and its review's F2).
 
 #### R-396 ADR 203 decision 5 says a drop beside a section row goes into that row's parent's place; [TREE-06] and the code make it a child of the row under the pointer, and no D-number records the reading
 - **Severity:** minor (priority 5; CLAUDE.md rule 9). An accepted ADR and the spec describe different behaviour.
@@ -74,7 +74,7 @@ Checked and sound, not findings:
   - If it is the code's reading, the most likely since it is [TREE-06]'s "child of" in a sorted view, log a D-number and amend decision 5's words with it.
   - If it is the ADR's, `siblingsHere`'s "by time" branch targets the hovered row's parent. Both `dropTasks` and the drag hint follow `ListDrop`.
 - **Guard:** the reviewer item already in `docs/reviews/commit-review.md` (a spec change that departs from an accepted ADR cites its decision).
-- **Status:** open
+- **Status:** fixed: ADR 203 decision 5 says a drop on or beside a section row makes the task a child of the row under the pointer, as [TREE-06] and the code do: D118.
 
 #### R-397 ADR 203's "Where this lives" names functions and files the build didn't use, and the owner map's row omits the section's ui and app halves
 - **Severity:** minor (priority 4: comments and docs that no longer describe the code).
@@ -91,7 +91,7 @@ Checked and sound, not findings:
   - Rewrite the ADR's "Where this lives" with what was built. Allowed: it is a pointer, not a decision.
   - Add `siblingsHere`/`listDropAt` (ui `logic/drag.ts`) and `entry.ts`'s `afterTask` to the owners row, with `drag.test.ts` and `entry.test.ts` as its guards.
 - **Guard:** a reviewer item, since no check can see a name that exists but is the wrong one. The commit review's "ADR and owners map name what was built" question covers it.
-- **Status:** open
+- **Status:** fixed: ADR 203's "Where this lives" names what was built; the owner map's row names the drop line, the entry row and their tests.
 
 #### R-398 "This task is drawn in the section" is decided four ways: core's `drawnTimedAll` (first row), ui's drag (any row) and two inline checks in the entry row, one through a cast the type doesn't need
 - **Severity:** minor (priorities 1 and 3). The forms agree today only because the section is drawn first.
@@ -106,7 +106,7 @@ Checked and sound, not findings:
   - `timedRow` stays for "is this row a section row" (the gap's neighbours), which is a different question.
   - `entry.ts:79` binds the row (`const r = rows[drawnAt]`) and narrows it, with no cast.
 - **Guard:** the reuse itself, plus a `drag.test.ts` case that reads `drawnTimedAll` on the same rows. Lesson 3's jscpd can't see a one-line predicate.
-- **Status:** open
+- **Status:** fixed: core's `drawnTimedAll` is the one answer; ui's drop line asks it; the entry row narrows without a cast.
 
 #### R-399 A date's day and time as shown has four shapes, and the section reads its sort values through a cast
 - **Severity:** minor (priority 4: one concept, several types; a cast where a type could say it).
@@ -121,7 +121,7 @@ Checked and sound, not findings:
   - `DaySortValue` is it, and `sectionTime` and `dueState` take it.
   - `sort-values.ts` exports its `isDay` guard (or a `dayValueOf(values, i): DayTime | null`), so `timeSection` narrows instead of casting.
 - **Guard:** the types. With the cast gone, `timeSection` fails to compile if the date sort value changes shape.
-- **Status:** open
+- **Status:** fixed: one `DayTime` (`shown-date.ts`) for a sort value, the section, `ShownDate` and `dueState`; `isDay` guards the section's read.
 
 #### R-400 A collapsed parent's subtask at a time today still shows in the "At a time" section; [VIEW-20] doesn't say so, and no test pins it
 - **Severity:** minor (priority 5: the code does something the spec doesn't describe).
@@ -135,4 +135,4 @@ Checked and sound, not findings:
   - Add one clause to [VIEW-20] ("collapsing a parent doesn't hide its tasks in the section").
   - If the owner wants the other reading, `timeSectionRows` skips a task with a collapsed ancestor, using `breadcrumbIds` against `o.collapsed`.
 - **Guard:** a `rows.test.ts` case naming [VIEW-20]: a section item under a collapsed ancestor, and the rows it gives.
-- **Status:** open
+- **Status:** fixed: D117: a collapsed parent doesn't hide its timed subtask from the section; [VIEW-20] says so; `rows.test.ts`.

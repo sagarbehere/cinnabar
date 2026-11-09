@@ -1,7 +1,6 @@
-import { drawnTimedAll } from '@cinnabar/core';
 // Where a dragged task lands in the list ([UI-18], [TREE-06]). Pure: the list gives the gap under
 // the pointer and the depth the pointer asks for; this picks the target and placement.
-import type { DropPlacement } from '@cinnabar/core';
+import { drawnTimedAll, type DropPlacement } from '@cinnabar/core';
 import type { ListRow } from './rows';
 
 /** [UI-18] Where the ghost sits from the pointer: right of it and above, so the pointer stays on the row under it. */

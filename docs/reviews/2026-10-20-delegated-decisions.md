@@ -749,3 +749,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** hide it with its parent's subtree; show it.
 - **Picked:** show it.
 - **Why:** the section is the day's agenda, drawn flat and apart from the tree; collapsing a branch folds the tree to tidy it, and hiding a 09:30 appointment because its project is folded would lose it from the one list meant to show it. The row's "↳" names its parent, so where it belongs stays visible.
+
+## D118 — a drop beside a row of the "At a time" section (ADR 203 decision 5, R-396, 2026-11-09)
+
+- **Question:** decision 5 as first written said a drop beside a section row goes "inside that row's parent's place"; [TREE-06] and the code make the dropped task a child of the row under the pointer.
+- **Options:** a child of the row's parent (beside the section task in the tree, at an unseen place among its siblings); a child of the row under the pointer, as every drop in a sorted view is.
+- **Picked:** a child of the row under the pointer.
+- **Why:** it is what the drop line shows and what a sorted view already does, so one rule serves both; a sibling placed "beside" a row drawn by its time would land at a place the list doesn't show. The owner was told this reading the same day ("dropping beside a section row means 'into' that row").

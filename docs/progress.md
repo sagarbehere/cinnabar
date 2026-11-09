@@ -14,7 +14,7 @@ _Last updated: 2026-11-09, the eighty-ninth session._
 | 7 — a native iOS and iPadOS build | Not started (ADR 199; first: Xcode vs the standing decision). |
 | 8 — the agent | Decided, not started (ADR 196; its plan below). |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D118); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D119); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
 **Done in the eighty-ninth session** (`git log` fa50ad7..HEAD): review 3's notes on a5bfa30; 2d-3's measurement (a minute's tick at 10,000 tasks: 33 ms); 2e, ADR 201's date chips ([PROP-28]: chosen lists *read* with Due and Deadline; ADR 201 decision 2 amended by the owner; D114); 2f, ADR 203 (accepted by the owner): "Times first" in a view sorted by hand, Today's "At a time" section ([VIEW-20]; D115, D116). Pushed up to ba97515; 2f (dad6576..) reviewed in four passes, the fifth running on 9b0fdb4. Last full run: ba97515, **failed** on one relay-refused sync test (passed 3 of 3 alone: flaky) and perf:browser's WebKit Today open (174 ms vs 150; every WebKit number 1.5–2× while the Mac's load was 14–29 from system processes): rerun on an idle Mac.
 

@@ -31,7 +31,7 @@ export function shownDate(row: Readonly<Record<string, unknown>>, field: DateFie
   }
   const at = row[g.at];
   if (typeof at !== 'string') return { day: date, time: null, elsewhere: null };
-  const [day, time] = localDayTime(at, timeZone); // the day sorts and groups use (`viewedDay`'s), read once with the time
+  const [day, time] = localDayTime(at, timeZone); // the day sorts, groups and the "At a time" section use (R-395), read once with the time
   const zone = row[g.zone];
   if (!isKnownZone(zone) || zone === timeZone) return { day, time, elsewhere: null };
   const [thereDay, thereTime] = localDayTime(at, zone);
