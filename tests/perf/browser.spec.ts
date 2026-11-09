@@ -50,7 +50,9 @@ test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a complet
   // asks about one with open subtasks, and the question alone is no completion).
   // Two times: until the list is laid out again (what a person waits for: the outline's identity changes, in the
   // page), and until the queue is idle (the rows in view, the counts and the repairs the change set off come after it).
-  const leaf = page.getByRole('treeitem').and(page.locator(':not([aria-expanded])')).first();
+  // [VIEW-20] Today opens on its "At a time" section, whose rows are flat (no chevron, whatever is below them): one there with no
+  // open subtasks (no count chip, [UI-10]), which lingers in place as it completes
+  const leaf = page.locator('[role=tree] [role=treeitem][id$="-in-times"]:not(:has(.count))').first();
   const title = (await leaf.locator('.title').textContent()) ?? '';
   await watchListLaidOut(page);
   const started = performance.now();
