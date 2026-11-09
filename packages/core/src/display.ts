@@ -24,6 +24,8 @@ export interface OutlineItem {
   groupValue?: string | null;
   /** [VIEW-20] Shown in the "At a time" section (ADR 203), flat, with `breadcrumbIds`: its time decides its place. */
   timed?: true;
+  /** [VIEW-20] The time it is shown at there (`HH:MM`), which a task leaving keeps ([UI-17], [CMD-33]: `LayoutOptions.lingeringTimes`). */
+  time?: string;
 }
 
 export interface LayoutOptions {
@@ -31,6 +33,8 @@ export interface LayoutOptions {
   lingering?: ReadonlySet<string>;
   /** [UI-17] The date group each leaving task was drawn in, so it stays in place (its own date may have changed). */
   lingeringGroups?: ReadonlyMap<string, string | null>;
+  /** [VIEW-20] [UI-17] [CMD-33] The time each leaving task was drawn at in the "At a time" section, so it stays there, in place. */
+  lingeringTimes?: ReadonlyMap<string, string>;
   /** Include each task's value of this field (for grouping by it). */
   groupField?: DateField;
   /** [VIEW-11] The view's sort, as read (`sortingOf`); `manual` (default) keeps sibling order. */
@@ -126,11 +130,11 @@ export async function displayOutline(ctx: CoreContext, schema: Schema, filter: F
   const matches = all.filter((r) => r.matched || lingering.has(r.id));
   const below = shownBelow(all.filter((r) => r.matched));
   if (times) {
-    const section = timeSection(matches, rowsById, ctx.clock.today() as IsoDate, times);
+    const section = timeSection(matches, rowsById, { today: ctx.clock.today() as IsoDate, dir: times, leaving: options.lingeringTimes ?? new Map() });
     if (section.length) {
       const inSection = new Set(section.map((i) => i.id));
       const rest = layoutRest(matches.filter((m) => !inSection.has(m.id)), rowsById, mode, options);
-      return { items: [...section, ...rest.items], count: rest.count + section.length, shownBelow: below };
+      return { items: [...section, ...rest.items], count: rest.count + section.filter((i) => !lingering.has(i.id)).length, shownBelow: below };
     }
   }
   return { ...layoutRest(matches, rowsById, mode, options), shownBelow: below };
@@ -142,10 +146,17 @@ const TIME_SECTION_FIELDS = ['do_date', 'due_date'] as const satisfies readonly 
 
 /**
  * [VIEW-20] ADR 203: the open matches at a time today of their own (D116), flat, by their time in `dir`, equal times in the tree's order, each
- * with its ancestors as the "↳" hint. Read from the sort values the query gave for do and due (`sortReader`, [DATA-48]).
+ * with its ancestors as the "↳" hint. Read from the sort values the query gave for do and due (`sortReader`, [DATA-48]). A task
+ * leaving that was drawn there (`leaving`, [UI-17], [CMD-33]) stays at the time it was drawn at, whatever it holds now.
  */
-function timeSection(matches: readonly (Sortable & { matched: boolean; owned: boolean[] })[], rowsById: ReadonlyMap<string, OutlineRow>, today: IsoDate, dir: SortField['dir']): OutlineItem[] {
+function timeSection(
+  matches: readonly (Sortable & { matched: boolean; owned: boolean[] })[], rowsById: ReadonlyMap<string, OutlineRow>,
+  o: { today: IsoDate; dir: SortField['dir']; leaving: ReadonlyMap<string, string> },
+): OutlineItem[] {
+  const { today, dir } = o;
   const timed = matches.flatMap((m) => {
+    const kept = o.leaving.get(m.id);
+    if (kept !== undefined) return [{ row: m, time: kept }];
     if (!m.matched || m.status !== 'open') return [];
     // D116: a date the task inherits puts its parent there, not it again: only its own count
     const [doDate, due] = TIME_SECTION_FIELDS.map((_, i) => (m.owned[i] ? (m.sort_values?.[i] as Parameters<typeof sectionTime>[0]) : null));
@@ -153,9 +164,12 @@ function timeSection(matches: readonly (Sortable & { matched: boolean; owned: bo
     return time === null ? [] : [{ row: m, time }];
   });
   if (!timed.length) return [];
-  const treePosition = new Map(inTreeOrder(matches.flatMap((m) => [m, ...(m.ancestor_ids ?? []).flatMap((a) => rowsById.get(a) ?? [])]), () => compareOrder).map(({ row }, i) => [row.id, i]));
+  // The tree's order, for equal times: each task and ancestor walked once (review F1 of dad6576: a copy per descendant grew as n²).
+  const tree = new Map<string, OutlineRow>();
+  for (const t of timed) for (const id of [t.row.id, ...(t.row.ancestor_ids ?? [])]) if (!tree.has(id)) tree.set(id, rowsById.get(id) ?? t.row);
+  const treePosition = new Map(inTreeOrder(tree.values(), () => compareOrder).map(({ row }, i) => [row.id, i]));
   timed.sort((a, b) => compareSectionTimes(a.time, b.time, dir) || (treePosition.get(a.row.id) ?? 0) - (treePosition.get(b.row.id) ?? 0));
-  return timed.map(({ row }) => ({ id: row.id, depth: 0, matched: true, dimmed: false, breadcrumbIds: [...(row.ancestor_ids ?? [])].reverse(), timed: true }));
+  return timed.map(({ row, time }) => ({ id: row.id, depth: 0, matched: true, dimmed: false, breadcrumbIds: [...(row.ancestor_ids ?? [])].reverse(), timed: true, time }));
 }
 
 /** Lays out the matches outside the "At a time" section (all of them, without one), as a view without it does. */

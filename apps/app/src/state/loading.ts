@@ -75,6 +75,7 @@ function outlineLoader(d: LoadingDeps) {
     const outline: Outline = await displayOutline(d.core, s, shownFilter(v), v.hierarchy_mode, { // grouping never changes it ([FILT-15])
       lingering: new Set(state.lingering.keys()),
       lingeringGroups: new Map([...state.lingering].flatMap(([id, l]) => (l.group !== undefined ? [[id, l.group] as const] : []))),
+      lingeringTimes: new Map([...state.lingering].flatMap(([id, l]) => (l.time !== undefined ? [[id, l.time] as const] : []))), // [VIEW-20]
       sort: sortingOf(v), // [VIEW-11] R-72
       ...(groupField ? { groupField } : {}),
     });

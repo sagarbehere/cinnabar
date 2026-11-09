@@ -7,7 +7,7 @@ import { queueIdle } from './support/queue';
 
 const sectionTitles = (page: Parameters<typeof row>[0]) => page.locator('[role=tree] [id$="-in-times"] .title').allTextContents();
 
-test('[VIEW-20] [CMD-09] Today: tasks at a time today come first under “At a time”, earliest first; by keyboard, Latest first turns them; ⌥↓ moves none of them', async ({ app: page }) => {
+test('[VIEW-20] [CMD-09] Today: tasks at a time today come first under “At a time”, earliest first; Latest first in the editor turns them; ⌥↓ moves none of them', async ({ app: page }) => {
   await page.keyboard.press(`${mod}+2`);
   await expect(screenTitle(page)).toHaveText('Today');
   for (const typed of ['See the dentist today 14:00', 'Standup due today 09:30']) {

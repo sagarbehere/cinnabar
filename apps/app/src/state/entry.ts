@@ -139,6 +139,7 @@ function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>) {
         for (let j = above ? -1 : rows.findIndex((r) => r.key === at.anchorKey); j >= 0; j--) {
           const r = rows[j];
           if (r?.kind !== 'task') break; // a date heading: nothing above in this group
+          if (r.timed && r.key !== at.anchorKey) break; // [VIEW-20] a row of the "At a time" section is drawn by its time, not its place
           if (r.depth < at.depth) break;
           if (r.depth === at.depth) {
             above = r.id;

@@ -144,10 +144,12 @@ function leavingTasks(d: LingeringDeps, stop: (id: string) => void) {
     if (!left.length) return;
     const destinations = kind === 'countdown' ? await destinationsOf(left) : () => '';
     const groupOf = new Map(state.outline.map((i) => [i.id, i.groupValue] as const)); // where it's drawn now
+    const timeOf = new Map(state.outline.flatMap((i) => (i.time !== undefined ? [[i.id, i.time] as const] : []))); // [VIEW-20] in the "At a time" section
     for (const id of left) {
       stop(id); // [CMD-33] a countdown that was running gives way
       const group = groupOf.get(id);
-      const times = { status: statuses.get(id) ?? 'open' /* gone meanwhile (another device): pruned as gone */, startedAt: null, ...(group !== undefined ? { group } : {}) };
+      const time = timeOf.get(id);
+      const times = { status: statuses.get(id) ?? 'open' /* gone meanwhile (another device): pruned as gone */, startedAt: null, ...(group !== undefined ? { group } : {}), ...(time !== undefined ? { time } : {}) };
       state.lingering.set(id, kind === 'countdown' ? { kind, destination: destinations(id), announced: true, ...times } : { kind, ...times });
     }
   }
