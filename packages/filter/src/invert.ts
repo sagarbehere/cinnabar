@@ -1,6 +1,6 @@
 // invert(filter, task) → the minimal change that makes the task match ([INV-01]–[INV-24]).
 import {
-  hasRawSql, isAll, isAny, isCondition, isNot, isRelRange, isRelValue, isUnder,
+  hasRawSql, isAll, isAny, isCondition, isNot, isRelNow, isRelRange, isRelValue, isUnder,
   type Condition, type Filter, type Literal, type Op,
 } from './ast';
 import type { CompileContext } from './compile';
@@ -174,6 +174,7 @@ function concrete(c: Condition, field: FieldInfo, ctx: InvertContext): Literal {
   const v = c.value;
   if (isRelValue(v)) {
     if (isRelRange(v.rel)) return fail('A range has no single value.');
+    if (isRelNow(v.rel)) return fail('Now moves, so no value keeps matching it; add an explicit rule.'); // [INV-27] D119: lt, gt, neq and spans fail before, as any range
     return resolveRelDate(v.rel, ctx);
   }
   if (v === undefined || Array.isArray(v)) return fail(`No single value for ${field.alias}.`);

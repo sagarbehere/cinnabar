@@ -191,7 +191,7 @@ export type Status = (typeof STATUS_VALUES)[number];
 export const KEYWORDS = [
   ...STATUS_VALUES, 'no', 'has', 'in', 'not', 'within', 'contains', 'has_any', 'has_all', 'has_none',
   'true', 'false', 'today', 'tomorrow', 'yesterday', 'start_of_week', 'end_of_week', 'start_of_month',
-  'end_of_month', 'this_week', 'next_week', 'this_month', 'next', 'past', 'under', 'under_or_self', 'sql', 'id', 'inbox', 'someday',
+  'end_of_month', 'this_week', 'next_week', 'this_month', 'next', 'past', 'now', 'under', 'under_or_self', 'sql', 'id', 'inbox', 'someday',
 ] as const;
 
 /** [DATA-31] The column of `tasks_v` with a field's or a property's own value (R-59). */

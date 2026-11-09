@@ -1,7 +1,7 @@
 // AST → canonical text ([FILT-05], [FILT-06]). parse(format(ast)) returns the same (normalized) AST.
 import {
-  isAll, isAny, isCondition, isNot, isRelValue, isSql, isUnder, normalize,
-  type Condition, type Filter, type Literal, type Op, type RelDate, type RelRange, type Value,
+  isAll, isAny, isCondition, isNot, isRelNow, isRelRange, isRelValue, isSql, isUnder, normalize,
+  type Condition, type Filter, type Literal, type Op, type RelDate, type RelNow, type RelRange, type Value,
 } from './ast';
 import { formatDuration } from './durations';
 import { formatNumber, formatYesNo, isTagWord } from './literals';
@@ -83,7 +83,7 @@ function written(c: Condition, name: string, val: () => string, symbols: boolean
 function value(v: Value | undefined, field: FieldInfo): string {
   if (v === undefined) throw new Error(`Missing value for ${field.alias}`);
   if (Array.isArray(v)) return `[${v.map((x) => literal(x, field)).join(', ')}]`;
-  if (isRelValue(v)) return relDate(v.rel as RelDate);
+  if (isRelValue(v)) return isRelNow(v.rel) ? relNow(v.rel) : relDate(v.rel as RelDate);
   return literal(v, field);
 }
 
@@ -106,7 +106,11 @@ function literal(v: Literal, field: FieldInfo): string {
 export function formatConditionValue(c: Condition, ctx: SchemaContext): string {
   const field = findField(ctx, c.field);
   if (!field || c.value === undefined || c.op === 'is_empty' || c.op === 'not_empty') return '';
-  if (isRelValue(c.value)) return c.op === 'within' && typeof c.value.rel !== 'string' && !('offsetDays' in c.value.rel) ? range(c.value.rel) : relDate(c.value.rel as RelDate);
+  if (isRelValue(c.value)) {
+    const { rel } = c.value;
+    if (isRelNow(rel)) return relNow(rel);
+    return c.op === 'within' && isRelRange(rel) && typeof rel !== 'string' ? range(rel) : relDate(rel as RelDate);
+  }
   if (Array.isArray(c.value)) return formatBoxList(c.value.map((v) => boxLiteral(v, field)));
   return boxLiteral(c.value, field);
 }
@@ -136,10 +140,18 @@ const boxItem = (text: string) => (text === '' || text.includes(',') || text.sta
 const relDate = (rel: RelDate) =>
   typeof rel === 'string' ? rel : `today${rel.offsetDays < 0 ? '-' : '+'}${Math.abs(rel.offsetDays)}d`;
 
-const range = (rel: Exclude<RelRange, string>) => ('nextDays' in rel ? `next ${rel.nextDays}d` : `past ${rel.pastDays}d`);
+const range = (rel: Exclude<RelRange, string>) =>
+  'nextDays' in rel ? `next ${rel.nextDays}d` : 'pastDays' in rel ? `past ${rel.pastDays}d` : 'nextHours' in rel ? `next ${rel.nextHours}h` : `past ${rel.pastHours}h`;
+
+/** [FILT-22] `now`, `now+3h`, `now-90m`: hours when they are whole. */
+const relNow = (rel: RelNow) => {
+  if (rel === 'now') return 'now';
+  const m = Math.abs(rel.nowMinutes);
+  return `now${rel.nowMinutes < 0 ? '-' : '+'}${m % 60 === 0 ? `${m / 60}h` : `${m}m`}`;
+};
 
 const WORD_RE = /^[^ \t\r\n()&|!#,[\]"=<>≤≥≠]+$/;
-const LOOKS_SPECIAL = /^(-?\d|today[+-]|id:)/;
+const LOOKS_SPECIAL = /^(-?\d|today[+-]|now[+-]|id:)/;
 
 /** A bare word when it would parse back as the same word, otherwise a quoted string. */
 function word(s: string): string {

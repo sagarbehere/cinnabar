@@ -27,7 +27,7 @@ export type Op =
 export const LIST_OPS: readonly Op[] = ['in', 'nin', 'has_any', 'has_all', 'has_none'];
 
 export type Literal = string | number | boolean;
-export type Value = Literal | Literal[] | { rel: RelDate | RelRange };
+export type Value = Literal | Literal[] | { rel: RelDate | RelRange | RelNow };
 
 export const NAMED_REL_DATES = [
   'today', 'tomorrow', 'yesterday', 'start_of_week', 'end_of_week', 'start_of_month', 'end_of_month',
@@ -40,7 +40,17 @@ export const isRelDate = (rel: unknown): rel is RelDate =>
 
 export const NAMED_REL_RANGES = ['this_week', 'next_week', 'this_month'] as const;
 type NamedRelRange = (typeof NAMED_REL_RANGES)[number];
-export type RelRange = NamedRelRange | { nextDays: number } | { pastDays: number };
+/** [FILT-22] `next 3h` and `past 3h` are spans of hours from now; `next 7d` and `past 7d` spans of days from today. */
+export type RelRange = NamedRelRange | { nextDays: number } | { pastDays: number } | HourRange;
+export type HourRange = { nextHours: number } | { pastHours: number };
+/** A span of days, resolved against today (`resolveRelRange`). */
+export type DayRange = Exclude<RelRange, HourRange>;
+/** [FILT-22] `now`, or now moved by a whole number of minutes (`now+3h` is 180, `now-30m` is -30). */
+export type RelNow = 'now' | { nowMinutes: number };
+/** A `now` a stored value may hold. */
+export const isRelNow = (rel: unknown): rel is RelNow => rel === 'now' || (isRecord(rel) && Number.isInteger(rel.nowMinutes) && Object.keys(rel).length === 1);
+/** [FILT-22] A span of hours from now (`next 3h`, `past 3h`), not of days. */
+export const isHourRange = (rel: RelRange): rel is HourRange => typeof rel === 'object' && ('nextHours' in rel || 'pastHours' in rel);
 
 export const isAll = (f: Filter): f is { all: Filter[] } => 'all' in f;
 export const isAny = (f: Filter): f is { any: Filter[] } => 'any' in f;
@@ -107,13 +117,21 @@ export function mapFilterLeaves(f: Filter, map: (leaf: FilterLeaf) => Filter): F
 /** Whether a raw SQL node appears anywhere in the filter ([INV-17]): a walk of the tree, never a text search (R-05). */
 export const hasRawSql = (f: Filter): boolean => filterLeaves(f).some(isSql);
 
-export const isRelValue = (v: Value | undefined): v is { rel: RelDate | RelRange } =>
+export const isRelValue = (v: Value | undefined): v is { rel: RelDate | RelRange | RelNow } =>
   isRecord(v) && 'rel' in v;
 
-export const isRelRange = (rel: RelDate | RelRange): rel is RelRange =>
+export const isRelRange = (rel: RelDate | RelRange | RelNow): rel is RelRange =>
   typeof rel === 'string'
     ? (NAMED_REL_RANGES as readonly string[]).includes(rel)
-    : 'nextDays' in rel || 'pastDays' in rel;
+    : 'nextDays' in rel || 'pastDays' in rel || 'nextHours' in rel || 'pastHours' in rel;
+
+/** [FILT-22] Whether a condition's value moves with `now`: `now`, `now±N`, or a span of hours. */
+export const movesWithNow = (v: Value | undefined): boolean =>
+  isRelValue(v) && (isRelNow(v.rel) || (isRelRange(v.rel) && isHourRange(v.rel)));
+
+/** [FILT-19] The parameters a raw SQL fragment may use: the named relative dates, and `:now` ([FILT-22]). */
+export const SQL_PARAM_NAMES = [...NAMED_REL_DATES, 'now'] as const;
+
 
 /**
  * Canonical shape: nested groups of the same kind are flattened, one-element groups are

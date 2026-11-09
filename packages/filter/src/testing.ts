@@ -77,8 +77,14 @@ export const schema: SchemaContext = {
 /** A day's start in Tokyo (UTC+9, no daylight saving): a clock zone unlike any host the tests run under (ADR 073). */
 const tokyoDayStart = (d: IsoDate): string => `${addDays(d, -1)}T15:00:00.000Z`;
 
-/** Sunday 27 September 2026, week starts Monday (the spec's reference date), days starting in Tokyo. */
-export const ctx: CompileContext = { ...schema, today: FIXTURE_TODAY, weekStart: 1, dayStart: tokyoDayStart };
+/** [FILT-22] An instant's date and time of day in Tokyo, `YYYY-MM-DD HH:MM`. */
+const tokyoDateTime = (instant: string): string => new Date(Date.parse(instant) + 9 * 3_600_000).toISOString().slice(0, 16).replace('T', ' ');
+
+/** [FILT-22] The fixture's now: 10:30 in Tokyo on its today (01:30 UTC). */
+const FIXTURE_NOW = Date.parse(`${FIXTURE_TODAY}T01:30:00.000Z`);
+
+/** Sunday 27 September 2026, week starts Monday (the spec's reference date), days starting in Tokyo, 10:30 there. */
+export const ctx: CompileContext = { ...schema, today: FIXTURE_TODAY, weekStart: 1, dayStart: tokyoDayStart, now: FIXTURE_NOW, localDateTime: tokyoDateTime };
 
 /** t5 "Evolu spike" is a child of t1 "Todo app"; t6 is a child of t5. */
 const ANCESTORS: Record<string, string[]> = { t1: [], t2: [], t5: ['t1'], t6: ['t5', 't1'] };

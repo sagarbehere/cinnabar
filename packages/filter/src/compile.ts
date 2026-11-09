@@ -1,7 +1,8 @@
 // AST → parameterized WHERE clause over tasks_v ([FILT-08], [FILT-09], [FILT-10], [FILT-16]).
-import { isAll, isAny, isCondition, isNot, isSql, isUnder, type Condition, type Filter, type Literal, type NamedRelDate } from './ast';
+import { isAll, isAny, isCondition, isNot, isSql, isUnder, movesWithNow, type Condition, type Filter, type Literal, type NamedRelDate } from './ast';
 import { resolveRelDate, type TimeContext } from './dates';
 import { findField, instantColumnOf, isMultiValue, isTextType, rankColumn, tasksViewColumns, type FieldInfo, type SchemaContext } from './fields';
+import { nowForms, nowInstant, nowTests, passesSql } from './now';
 import { dateBounds, optionRank, type Bounds } from './resolve';
 import { scanSql } from './sql';
 import { checkReadOnlySql } from './validate';
@@ -65,12 +66,13 @@ function compileNode(f: Filter, ctx: CompileContext, bind: Bind): string {
 }
 
 /**
- * [FILT-19] Replaces each named relative date (:today …) outside quotes with a bound parameter
- * holding that date, resolved now. The fragment was validated first, so every :name is known.
+ * [FILT-19] Replaces each named relative date (:today …) outside quotes with a bound parameter holding that date, and
+ * :now with the instant `now` ([FILT-22]), resolved now. The fragment was validated first, so every :name is known.
  */
 function bindDateNames(sql: string, time: TimeContext, bind: Bind): string {
+  const valueOf = (name: string) => (name === 'now' ? nowInstant(time) : resolveRelDate(name as NamedRelDate, time));
   return scanSql(sql)
-    .map((t) => (t.kind === 'param' && t.text.startsWith(':') ? bind(resolveRelDate(t.text.slice(1) as NamedRelDate, time)) : t.text))
+    .map((t) => (t.kind === 'param' && t.text.startsWith(':') ? bind(valueOf(t.text.slice(1))) : t.text))
     .join('');
 }
 
@@ -141,8 +143,19 @@ function leaf(c: Condition, field: FieldInfo, ctx: CompileContext, bind: Bind): 
   }
 }
 
-/** A date condition: the column within the condition's day bounds, `NOT` for `!=`. */
+/** [FILT-22] [FILT-23] A condition on now: the first form of the field's value that is set, against its test (`nowForms`, `nowTests`). */
+function nowSql(c: Condition, field: FieldInfo, ctx: CompileContext, bind: Bind): string {
+  const tests = nowTests(c, ctx);
+  const branches = nowForms(field).map((f) => {
+    const set = f.columns.map((col) => `${quoteIdent(col)} IS NOT NULL`).join(' AND ');
+    return `WHEN ${set} THEN ${passesSql(tests[f.test], f.columns.map(quoteIdent).join(" || ' ' || "), bind)}`;
+  });
+  return `(CASE ${branches.join(' ')} ELSE ${c.op === 'neq' ? 1 : 0} END)`; // [FILT-16] an empty value: only != matches
+}
+
+/** A date condition: the column within the condition's day bounds, `NOT` for `!=`; one on now, by `nowSql`. */
 function dateSql(c: Condition, field: FieldInfo, ctx: CompileContext, bind: Bind): string {
+  if (movesWithNow(c.value)) return nowSql(c, field, ctx, bind);
   const col = quoteIdent(field.name);
   const within = (column: string, b: Bounds) => [
     `${column} IS NOT NULL`,

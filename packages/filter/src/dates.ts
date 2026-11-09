@@ -1,5 +1,5 @@
 // Relative dates are resolved against a caller-supplied local "today" ([DATA-03], [FILT-02], [FILT-09]).
-import type { RelDate, RelRange } from './ast';
+import type { DayRange, RelDate } from './ast';
 
 export type IsoDate = string; // YYYY-MM-DD, a floating local date
 
@@ -10,6 +10,10 @@ export interface TimeContext {
   weekStart: number;
   /** The instant (ISO 8601 UTC) at which a date starts, from the caller's clock (ADR 073): filter never reads the host's zone. */
   dayStart: (date: IsoDate) => string;
+  /** [FILT-09] [FILT-22] The clock's instant when the filter runs, as epoch ms; filters read it truncated to the minute (`nowInstant`). */
+  now: number;
+  /** [FILT-22] The date and time of day an instant shows in the clock's zone, `YYYY-MM-DD HH:MM`: how a floating do time is compared. */
+  localDateTime: (instant: string) => string;
 }
 
 /** [DATA-27] The week start when the setting was never set: Monday. */
@@ -32,6 +36,9 @@ const toUtc = (d: IsoDate) => {
   return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
 };
 const fromUtc = (d: Date): IsoDate => d.toISOString().slice(0, 10);
+
+/** [FILT-22] [DATA-50] An instant (epoch ms) in the stored form: `2026-11-09T16:00:00.000Z`. */
+export const instantOf = (ms: number): string => new Date(ms).toISOString();
 
 export const addDays = (d: IsoDate, n: number): IsoDate => {
   const x = toUtc(d);
@@ -75,7 +82,7 @@ export function resolveRelDate(rel: RelDate, ctx: Pick<TimeContext, 'today' | 'w
 }
 
 /** Inclusive `[start, end]` range of local dates. */
-export function resolveRelRange(rel: RelRange, ctx: Pick<TimeContext, 'today' | 'weekStart'>): [IsoDate, IsoDate] {
+export function resolveRelRange(rel: DayRange, ctx: Pick<TimeContext, 'today' | 'weekStart'>): [IsoDate, IsoDate] {
   const { today, weekStart } = ctx;
   if (typeof rel === 'object') {
     return 'nextDays' in rel ? [today, addDays(today, rel.nextDays)] : [addDays(today, -rel.pastDays), today];

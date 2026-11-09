@@ -143,7 +143,7 @@ onMounted(async () => {
       updates: props.updates, // [UI-81]
       keeping: isTauri || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions, host), // [UI-40] ADR 148, ADR 168
       ...jobCeilings(opened.adapter, (then) => requestAnimationFrame(then)), localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, textSize, download: saveFile({ finger: pointer.finger, share: () => ('share' in navigator ? navigator : undefined), download }), onFault,
-      textFocused: () => isTextField(document.activeElement), keyGlyphs: keyGlyphs.shown, typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), arrangement: windowArrangement(window, document.documentElement), pointer, history: windowHistory(window), painted: windowPainted(window, props.life.shown, windowTimers), timings: devTimings(), watchDay: (newDay) => void (stopToday = watchToday(clock, newDay, props.life)), windows: { id: props.life.window, open: props.life.openWindows }, exposeQueue: exposeQueueHold,
+      textFocused: () => isTextField(document.activeElement), keyGlyphs: keyGlyphs.shown, typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), arrangement: windowArrangement(window, document.documentElement), pointer, history: windowHistory(window), painted: windowPainted(window, props.life.shown, windowTimers), timings: devTimings(), watchDay: (newDay) => void (stopToday = watchToday(clock, newDay, props.life)), watchMinute: (moved) => void watch(minute.minute, moved), windows: { id: props.life.window, open: props.life.openWindows }, exposeQueue: exposeQueueHold,
     });
     await opened.keep(); // ADR 083: the account is set up (seeded if new), so this device keeps it
     exposeStore(store.value);

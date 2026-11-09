@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
-import { dayStartIn } from '@cinnabar/core';
 import type { CompileContext } from '@cinnabar/filter';
 import ChipChooser from '../components/ChipChooser.vue';
 import { createViewEditor, type ViewDraft } from '../logic/view-editor';
 import ThemePair from './ThemePair.vue';
+import { EDITOR_CONTEXT } from '../testing';
 
 // [UI-21] [PROP-14] "Show on each row" (ADR 100): a view on the default chips, and one with its own.
-const ctx: CompileContext = { properties: [], today: FIXTURE_TODAY, weekStart: 1, dayStart: (d) => dayStartIn(d, 'UTC') };
+const ctx: CompileContext = { ...EDITOR_CONTEXT, properties: [] };
 const draft: ViewDraft = {
   name: 'Deep work', filter: { all: [] }, sort: { kind: 'manual' }, group_by: null, hierarchy_mode: 'context',
   chips: 'default', chip_props: [], drop_rules: [], pinned: true,

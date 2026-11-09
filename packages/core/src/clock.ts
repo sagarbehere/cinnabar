@@ -1,7 +1,7 @@
 // [DATA-03] The clock (ADR 073): the only source of now, today, the time zone and the instant a day
 // starts. Everything else gets time from it, so a clock for another zone (the agent's home zone,
 // ADR 035) changes every reader at once, and nothing reads the host's zone behind its back.
-import type { IsoDate } from '@cinnabar/filter';
+import type { IsoDate, TimeContext } from '@cinnabar/filter';
 
 export interface Clock {
   /** Current instant, ISO 8601 UTC. */
@@ -57,6 +57,17 @@ export function localDayTime(instant: string, timeZone: string): [day: IsoDate, 
   const iso = new Date(wallClock(Date.parse(instant), timeZone)).toISOString();
   return [iso.slice(0, 10) as IsoDate, iso.slice(11, 16)];
 }
+
+/**
+ * [FILT-09] [FILT-22] What a filter reads of a clock, at the moment it is asked: today, a day's start, now, and the date and
+ * time of day an instant shows in the clock's zone (`YYYY-MM-DD HH:MM`). The one way a filter gets its time (ADR 073).
+ */
+export const filterTime = (clock: Clock): Omit<TimeContext, 'weekStart'> => ({
+  today: clock.today(),
+  dayStart: clock.dayStart,
+  now: instantMs(clock.now()),
+  localDateTime: (instant: string) => localDayTime(instant, clock.timeZone).join(' '),
+});
 
 const MINUTE_MS = 60_000;
 /** [UI-100] An instant (ISO 8601) as epoch ms: the clock's now for the reactive minute. */

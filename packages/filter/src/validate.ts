@@ -1,7 +1,7 @@
 // Validation of a filter AST against the user's properties ([FILT-01], [FILT-11], [FILT-17]).
 import {
-  isAll, isAny, isCondition, isNot, isRelDate, isRelRange, isRelValue, isSql, isUnder, LIST_OPS, NAMED_REL_DATES,
-  type Condition, type Filter, type Literal, type Value,
+  isAll, isAny, isCondition, isNot, isRelDate, isRelNow, isRelRange, isRelValue, isSql, isUnder, LIST_OPS, SQL_PARAM_NAMES,
+  type Condition, type Filter, type Literal, type RelNow, type Value,
 } from './ast';
 import { findField, isMultiValue, OPS_BY_TYPE, tasksViewColumns, typeLabel, type FieldInfo, type SchemaContext } from './fields';
 import { literalProblem } from './literals';
@@ -52,7 +52,7 @@ function valueProblem(field: FieldInfo, op: Condition['op'], value: Value | unde
   if (value === undefined) return `"${op}" on ${field.alias} needs a value.`;
 
   if (op === 'within') {
-    return isRelValue(value) && isRelRange(value.rel) && rangeOk(value.rel) ? null : `"within" needs a range such as this_week or next 7d.`;
+    return isRelValue(value) && isRelRange(value.rel) && rangeOk(value.rel) ? null : `"within" needs a range such as this_week, next 7d or next 3h.`;
   }
   if (LIST_OPS.includes(op)) {
     if (!Array.isArray(value)) return `"${op}" needs a list.`;
@@ -63,21 +63,37 @@ function valueProblem(field: FieldInfo, op: Condition['op'], value: Value | unde
     return null;
   }
   if (Array.isArray(value)) return `"${op}" takes a single value.`;
-  if (isRelValue(value)) {
-    if (field.type !== 'date' && field.type !== 'timestamp') return `${field.alias} doesn't take relative dates.`;
-    if (isRelRange(value.rel)) return `Use "within" for ranges.`;
-    return isRelDate(value.rel) ? null : `${field.alias} needs a date (YYYY-MM-DD) or a relative date such as today or today+3d.`;
-  }
+  if (isRelValue(value)) return relProblem(field, op, value.rel);
   if (op === 'contains' && !isMultiValue(field.type)) {
     return typeof value === 'string' ? null : `"contains" needs text.`;
   }
   return elementProblem(field, value);
 }
 
+/** [FILT-22] How far from now a filter may reach, either way: ten years (a typed `now+99999999h` has no date at all). */
+const MAX_NOW_MINUTES = 10 * 366 * 24 * 60;
+const hoursOk = (n: number) => Number.isInteger(n) && n >= 1 && n * 60 <= MAX_NOW_MINUTES;
+
 const rangeOk = (rel: Exclude<Value, Literal | Literal[]>['rel']) =>
   typeof rel === 'string' ||
   ('nextDays' in rel && Number.isInteger(rel.nextDays) && rel.nextDays >= 0) ||
-  ('pastDays' in rel && Number.isInteger(rel.pastDays) && rel.pastDays >= 0);
+  ('pastDays' in rel && Number.isInteger(rel.pastDays) && rel.pastDays >= 0) ||
+  ('nextHours' in rel && hoursOk(rel.nextHours)) ||
+  ('pastHours' in rel && hoursOk(rel.pastHours));
+
+/** A relative value: a date or timestamp's, a single date or now ([FILT-22]), a range going with "within". */
+function relProblem(field: FieldInfo, op: Condition['op'], rel: Exclude<Value, Literal | Literal[]>['rel']): string | null {
+  if (field.type !== 'date' && field.type !== 'timestamp') return `${field.alias} doesn't take relative dates.`;
+  if (isRelRange(rel)) return `Use "within" for ranges.`;
+  if (isRelNow(rel)) return nowProblem(field, op, rel);
+  return isRelDate(rel) ? null : `${field.alias} needs a date (YYYY-MM-DD) or a relative date such as today or today+3d.`;
+}
+
+/** [FILT-22] `now` is compared by =, !=, <, <=, >, >=, at most ten years away. */
+function nowProblem(field: FieldInfo, op: Condition['op'], rel: RelNow): string | null {
+  if (!['eq', 'neq', 'lt', 'lte', 'gt', 'gte'].includes(op)) return `${field.alias} is compared with now by =, !=, <, <=, > or >=.`;
+  return rel === 'now' || Math.abs(rel.nowMinutes) <= MAX_NOW_MINUTES ? null : 'Now can be moved by at most ten years.';
+}
 
 function elementProblem(field: FieldInfo, v: Literal): string | null {
   if (field.type === 'parent') return `${field.alias} only supports "no" and "has".`;
@@ -103,12 +119,12 @@ function tokenProblem(t: SqlToken): string | null {
   if (t.text === ';') return 'The SQL fragment must be a single expression (no ";").';
   if (t.kind === 'name' && !t.quoted) return wordProblem(t.name.toLowerCase());
   if (t.kind !== 'param') return null;
-  // [FILT-19] The named relative dates (:today …) are the only parameters a fragment may use.
+  // [FILT-19] The named relative dates (:today …) and :now are the only parameters a fragment may use.
   if (!t.text.startsWith(':')) return 'Parameters are not allowed in the SQL fragment.';
   const name = t.text.slice(1);
-  return (NAMED_REL_DATES as readonly string[]).includes(name)
+  return (SQL_PARAM_NAMES as readonly string[]).includes(name)
     ? null
-    : `Unknown date ":${name}". Fragments can use ${NAMED_REL_DATES.map((n) => `:${n}`).join(', ')}.`;
+    : `Unknown date ":${name}". Fragments can use ${SQL_PARAM_NAMES.map((n) => `:${n}`).join(', ')}.`;
 }
 
 /** A bare word's problem: a write, or WITH. */

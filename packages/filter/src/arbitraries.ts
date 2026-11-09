@@ -15,7 +15,16 @@ const relRange = fc.oneof(
   fc.constantFrom(...NAMED_REL_RANGES),
   fc.integer({ min: 0, max: 400 }).map((nextDays) => ({ nextDays })),
   fc.integer({ min: 0, max: 400 }).map((pastDays) => ({ pastDays })),
+  fc.integer({ min: 1, max: 72 }).map((nextHours) => ({ nextHours })), // [FILT-22]
+  fc.integer({ min: 1, max: 72 }).map((pastHours) => ({ pastHours })),
 );
+/** [FILT-22] `now`, and now moved by minutes or whole hours, as far as three days either way. */
+const relNow = fc.oneof(
+  fc.constant('now' as const),
+  fc.integer({ min: -4320, max: 4320 }).map((nowMinutes) => ({ nowMinutes })),
+  fc.integer({ min: -72, max: 72 }).map((h) => ({ nowMinutes: h * 60 || 0 })),
+);
+const NOW_OPS: readonly Op[] = ['eq', 'neq', 'lt', 'lte', 'gt', 'gte'];
 // Any text, including quotes, backslashes, operators, keywords and non-ASCII.
 const text = fc.oneof(
   fc.string({ maxLength: 12 }),
@@ -65,7 +74,8 @@ function condition(field: FieldInfo): fc.Arbitrary<Condition> {
       return fc.array(element(field), { maxLength: 3 }).map((value) => ({ ...base, value }));
     }
     if ((field.type === 'date' || field.type === 'timestamp') && op !== 'contains') {
-      return fc.oneof(date, relDate.map((rel) => ({ rel }))).map((value) => ({ ...base, value }));
+      const rel = NOW_OPS.includes(op) ? fc.oneof(relDate, relNow) : relDate;
+      return fc.oneof(date, rel.map((r) => ({ rel: r }))).map((value) => ({ ...base, value }));
     }
     if (op === 'contains' && isTextType(field.type)) {
       return text.map((value) => ({ ...base, value }));

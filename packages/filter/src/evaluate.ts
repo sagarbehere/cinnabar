@@ -1,8 +1,9 @@
 // Reference evaluator: the same semantics as compile.ts, in plain TypeScript over one tasks_v row.
 // Used to check the compiler ([FILT-13]) and by the inverter ([INV-01], [INV-24]).
-import { isAll, isAny, isCondition, isNot, isSql, isUnder, type Condition, type Filter, type Literal } from './ast';
+import { isAll, isAny, isCondition, isNot, isSql, isUnder, movesWithNow, type Condition, type Filter, type Literal } from './ast';
 import type { CompileContext } from './compile';
 import { findField, instantColumnOf, isMultiValue, isTextType, rankColumn, type FieldInfo, type Status } from './fields';
+import { nowForms, nowTests, passes } from './now';
 import { asciiLower, dateBounds, optionRank } from './resolve';
 
 /**
@@ -54,10 +55,7 @@ function leaf(c: Condition, field: FieldInfo, row: TaskRow, ctx: CompileContext)
   if (c.op === 'is_empty') return empty;
   if (c.op === 'not_empty') return !empty;
 
-  if (field.type === 'date' || field.type === 'timestamp') {
-    if (isEmptyValue(raw)) return c.op === 'neq';
-    return dateLeaf(c, field, row, ctx);
-  }
+  if (field.type === 'date' || field.type === 'timestamp') return dateLeaf(c, field, row, ctx);
 
   if (field.type === 'select' && ['lt', 'lte', 'gt', 'gte'].includes(c.op)) {
     const rank = row[rankColumn(field.name)];
@@ -83,9 +81,21 @@ function leaf(c: Condition, field: FieldInfo, row: TaskRow, ctx: CompileContext)
   }
 }
 
-/** A date condition on a value that is set: within its day bounds, the opposite for `!=`. */
+/** [FILT-22] [FILT-23] A condition on now, as `compile.ts`'s `nowSql` reads it: the first form of the value that is set, against its test. */
+function nowLeaf(c: Condition, field: FieldInfo, row: TaskRow, ctx: CompileContext): boolean {
+  const tests = nowTests(c, ctx);
+  for (const f of nowForms(field)) {
+    const values = f.columns.map((col) => row[col]);
+    if (values.every((v) => typeof v === 'string')) return passes(tests[f.test], values.join(' '));
+  }
+  return c.op === 'neq'; // [FILT-16] an empty value: only != matches
+}
+
+/** A date condition: within its day bounds, the opposite for `!=` (an empty value matches only `!=`); one on now, by `nowLeaf`. */
 function dateLeaf(c: Condition, field: FieldInfo, row: TaskRow, ctx: CompileContext): boolean {
-  const raw = row[field.name] as string;
+  if (movesWithNow(c.value)) return nowLeaf(c, field, row, ctx);
+  const raw = row[field.name];
+  if (typeof raw !== 'string') return c.op === 'neq';
   // [DATA-48] A fixed time's day is its instant's in the clock's zone, as the compiler reads it.
   const atColumn = instantColumnOf(field.name);
   const at = atColumn === undefined ? null : row[atColumn];

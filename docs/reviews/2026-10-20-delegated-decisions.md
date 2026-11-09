@@ -756,3 +756,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** a child of the row's parent (beside the section task in the tree, at an unseen place among its siblings); a child of the row under the pointer, as every drop in a sorted view is.
 - **Picked:** a child of the row under the pointer.
 - **Why:** it is what the drop line shows and what a sorted view already does, so one rule serves both; a sibling placed "beside" a row drawn by its time would land at a place the list doesn't show.
+
+## D119 — a drop into a view whose filter names `now` (ADR 200 decision 11, [INV-27], 2026-11-09)
+
+- **Question:** decision 11 says drops into a view whose filter names `now` "aren't invertible (an [INV] row like [INV-15])". Is the whole filter uninvertible, as raw SQL makes it ([INV-17]), or only a `now` condition the task doesn't meet, as [INV-15]'s range is?
+- **Options:** the whole filter refused whenever it names `now`; a `now` condition the task doesn't meet refused, one it meets changing nothing ([INV-18]).
+- **Picked:** the condition, like [INV-15].
+- **Why:** the decision names [INV-15], a row about one condition; `now` has no value that would stay matching, which is a condition's problem, not the filter's (raw SQL is refused whole because the evaluator can't read it, and it can read `now`). Refusing the whole filter would refuse a drop into `open & due < now & #work` that only needs the tag, on a task already overdue.

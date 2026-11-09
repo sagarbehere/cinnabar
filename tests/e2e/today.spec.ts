@@ -43,4 +43,23 @@ test.describe('today', () => {
     await queueIdle(page);
     await expect(chip).toHaveClass(/red/);
   });
+
+  test('[UI-100] [FILT-22] a list filtered by now follows the minute: a task due at 09:30 joins “due < now” at 09:31', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-09-27T09:29:30') }); // the browser's local time, as above
+    await goToApp(page, APP_OWN_CLOCK);
+    await page.keyboard.press('n');
+    await page.keyboard.type('Pay the plumber due today 9:30');
+    await page.keyboard.press('Enter');
+    const task = row(page, 'Pay the plumber');
+    await expect(task).toBeVisible();
+    await filterBy(page, 'due < now');
+    await expect(row(page, 'Send invoice')).toHaveCount(0); // the filter is applied: no due date, not listed
+    await expect(task).toHaveCount(0);
+    await page.clock.runFor(60_000); // 09:30:30: due now, not yet before now
+    await queueIdle(page);
+    await expect(task).toHaveCount(0);
+    await page.clock.runFor(60_000); // 09:31:30
+    await queueIdle(page);
+    await expect(task).toBeVisible();
+  });
 });

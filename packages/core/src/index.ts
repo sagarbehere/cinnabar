@@ -58,7 +58,7 @@ export { trashCountText, trashSubtasksText } from './commands/trash';
 export { discardChangesQuestion, needsRepairText } from './commands/view-words';
 export { dropPreviewText, toastFor, type ToastWords } from './commands/toasts';
 export { UndoStack } from './commands/undo';
-export { type Clock, clockOnDay, dayOf, dayStartIn, deviceClock, instantMs, minuteStart, nextMinuteStart, DEFAULT_TIME_FORMAT, formatInstantTime, formatTime, localIsoDate, systemClock, TIME_FORMATS, type TimeFormat } from './clock';
+export { type Clock, clockOnDay, dayOf, deviceClock, filterTime, instantMs, minuteStart, nextMinuteStart, DEFAULT_TIME_FORMAT, formatInstantTime, formatTime, localIsoDate, systemClock, zonedClock, TIME_FORMATS, type TimeFormat } from './clock';
 export { type CoreContext, CoreError, createContext } from './context';
 export { builtinViewId } from './ids';
 export { maintenance, type MaintenanceReport, repairToast } from './maintenance';
@@ -83,7 +83,7 @@ export { FILTER_HELP, FILTER_HELP_NOTES, type HelpSection } from './filter-help'
 export { plural } from './plural';
 export { quotedTitle } from './title-text';
 export { isLiveTask } from './query';
-export { allProperties, type DecodedTask, FLAGGED_KEY_TEXT, findProperty, findPropertyByKey, loadSchema, paletteTasks, type PropertyDef, queryTasks, type Schema } from './query';
+export { allProperties, type DecodedTask, FLAGGED_KEY_TEXT, findProperty, findPropertyByKey, loadSchema, paletteTasks, type PropertyDef, queryTasks, type Schema, schemaAt } from './query';
 export { NO_TITLE_TEXT, parseQuickEntry, type QuickEntry, type QuickField, quickFields, type QuickSpan, type QuickValues } from './quick-entry';
 export { type CompletionItem, completionItems, type ValueBox, valueBoxCompletion } from './completion';
 export { previewRowEdit, type RowEdit } from './row-edit';

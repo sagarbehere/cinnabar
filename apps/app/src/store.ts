@@ -89,6 +89,8 @@ export interface AppOptions {
   timings?: { lingerMs?: number; doubleClickMs?: number; lostGraceMs?: number };
   /** [DATA-03] Calls `newDay` whenever the clock's date changes (`watchToday`, ADR 073); injected, as the store reads no `document` (ADR 112). */
   watchDay: (newDay: () => void) => void;
+  /** [UI-100] Calls `moved` at each minute while the page is shown, and as it is shown again (ui's `createMinute`); injected, as `watchDay`. */
+  watchMinute: (moved: () => void) => void;
   /** [UI-90] This window and the app's windows open now (`PageLife`), for the text each keeps while hidden. */
   windows: TypingDeps['windows'];
   /** Dev only: lets an end-to-end test hold the queue (`exposeQueueHold`, ADR 055); injected, as the store reads no `window` (ADR 112). */
@@ -139,7 +141,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- the list, the Trash, the sidebar (`state/loading.ts`, `state/screens.ts`, `state/chrome.ts`)
 
-  const { justShifted, shownFilter, listPending, listRows, navigable, loadOutline, loadRows, rowsInView, rowData, refresh, showList, countViews, onRefresh } = createLoading({
+  const { justShifted, shownFilter, listPending, listRows, navigable, loadOutline, loadRows, rowsInView, rowData, refresh, showList, countViews, minuteMoved, onRefresh } = createLoading({
     state, core, schema, view, clock: o.clock, localState: o.localState,
   });
   const tagNames = computed(() => state.tags.map((u) => u.tag));
@@ -260,7 +262,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- start-up: the queue's first job (ADR 159 decision 4)
 
-  const typing = await startUp(o, { core, state, post, enqueueOrThrow, changes, keeping, showList, countViews, refresh, updates, typing: { openView, reopenEntry, selectNow, startRename: rowEditor.startRename, loadRows, shown: (id) => taskShown(listRows.value, id) } });
+  const typing = await startUp(o, { core, state, post, enqueueOrThrow, changes, keeping, showList, countViews, refresh, minuteMoved, updates, typing: { openView, reopenEntry, selectNow, startRename: rowEditor.startRename, loadRows, shown: (id) => taskShown(listRows.value, id) } });
 
   return {
     state: readonly(state), core, schema: computed(() => schema.value), listRows, listPending, rowData, sidebar, header, run, on, runKey, typingAhead, takesKey: (keys: string) => takesKeyOn(registry, shownScreen(state, paneShown), keys, () => context(now())), shown: computed(() => shownScreen(state, paneShown)), idle, rowsInView, select, openRow,
@@ -331,14 +333,15 @@ function storeQueue(o: Pick<AppOptions, 'aroundJob' | 'onFault'>, state: AppStat
 }
 
 /** ADR 159 decision 4: the start: its job first in the queue, then what follows this device and the day; its error is App.vue's to show ([UI-73]). */
-async function startUp(o: Pick<AppOptions, 'newAccount' | 'storage' | 'localState' | 'theme' | 'textSize' | 'watchDay' | 'exposeQueue' | 'windows'>, d: Parameters<typeof startJob>[1] & { state: AppState;
-  enqueueOrThrow: Runner['enqueueOrThrow']; refresh: () => Promise<void>; updates: { listen: () => void };
+async function startUp(o: Pick<AppOptions, 'newAccount' | 'storage' | 'localState' | 'theme' | 'textSize' | 'watchDay' | 'watchMinute' | 'exposeQueue' | 'windows'>, d: Parameters<typeof startJob>[1] & { state: AppState;
+  enqueueOrThrow: Runner['enqueueOrThrow']; refresh: () => Promise<void>; minuteMoved: () => Promise<void>; updates: { listen: () => void };
   /** [UI-90] ADR 175: what the kept text needs to come back where it was. */
   typing: Omit<TypingDeps, 'state' | 'core' | 'localState' | 'post' | 'windows'>;
 }) {
   const started = d.enqueueOrThrow(startJob(o, d), 'Open the account');
   followDevice(o, d); // ADR 167: its name, theme and text size as another window gives them; sync's own module follows its value
   o.watchDay(() => d.post(d.refresh, 'Show the new day')); // [DATA-03] ADR 073: a new day refreshes everything that depends on it
+  o.watchMinute(() => d.post(d.minuteMoved, 'The minute')); // [UI-100] what names now follows the minute
   o.exposeQueue?.(d.post);
   d.updates.listen();
   await started;

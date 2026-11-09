@@ -6,6 +6,9 @@
 //   do in this_week & open & (#work | #vps | priority >= P2)
 //   under:"Todo app" & !done
 //   deadline within next 7d
+//   due < now & open
+//   due within next 3h
+//   do <= now+2h
 //   estimate < 60m & energy = high
 //   no do & no parent            # Inbox
 
@@ -91,6 +94,7 @@ Value
   / t:$([0-9][0-9] ":" [0-9][0-9]) !WordChar { return { kind: 'time', v: t }; }
   / d:Duration { return { kind: 'duration', text: d }; }
   / n:Number { return { kind: 'number', v: n }; }
+  / r:RelNow { return { kind: 'rel', rel: r }; }
   / r:RelDate { return { kind: 'rel', rel: r }; }
   / t:$(("true"i / "yes"i) !WordChar) { return { kind: 'bool', v: true, text: t }; } // [PROP-21] [FILT-21]
   / t:$(("false"i / "no"i) !WordChar) { return { kind: 'bool', v: false, text: t }; }
@@ -101,6 +105,11 @@ Duration
   = $(Int "h" (" "+ Int "m" / Int "m"?)? !WordChar)
   / $(Int "m" !WordChar)
 
+// [FILT-22] now, or now moved by whole hours or minutes: now+3h is 180 minutes, now-30m is -30 (0 - n: never -0).
+RelNow
+  = "now" sign:[+-] n:Int u:[hm] !WordChar { const m = u === 'h' ? n * 60 : n; return { nowMinutes: sign === '-' ? 0 - m : m }; }
+  / "now" !WordChar { return 'now'; }
+
 RelDate
   = "today" sign:[+-] n:Int "d" !WordChar { return { offsetDays: sign === '-' ? -n : n }; }
   / name:((@"today" !WordChar) / (@"tomorrow" !WordChar) / (@"yesterday" !WordChar) / (@"start_of_week" !WordChar) / (@"end_of_week" !WordChar) / (@"start_of_month" !WordChar) / (@"end_of_month" !WordChar)) { return name; }
@@ -109,6 +118,8 @@ Range
   = name:((@"this_week" !WordChar) / (@"next_week" !WordChar) / (@"this_month" !WordChar)) { return { kind: 'range', rel: name }; }
   / ("next" !WordChar) __ n:Int "d" !WordChar { return { kind: 'range', rel: { nextDays: n } }; }
   / ("past" !WordChar) __ n:Int "d" !WordChar { return { kind: 'range', rel: { pastDays: n } }; }
+  / ("next" !WordChar) __ n:Int "h" !WordChar { return { kind: 'range', rel: { nextHours: n } }; } // [FILT-22]
+  / ("past" !WordChar) __ n:Int "h" !WordChar { return { kind: 'range', rel: { pastHours: n } }; }
 
 StatusWord
   = v:$("open" / "done") !WordChar { return v; }

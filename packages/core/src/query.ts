@@ -6,7 +6,7 @@ import {
 } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { inChunks } from './chunks';
-import { type TimeFormat } from './clock';
+import { filterTime, type Clock, type TimeFormat } from './clock';
 import { groupColumns, groupValueOf, sortReader, type SortValue } from './sort-values';
 import { FIXED_FIELDS, writtenInstant } from './date-group';
 import { CoreError, type CoreContext } from './context';
@@ -152,6 +152,15 @@ export async function schemaProperties(ctx: CoreContext): Promise<Pick<Schema, '
   };
 }
 
+/**
+ * [FILT-22] [UI-100] The schema as of the clock's moment: what its filters read of the clock (`filterTime`) read again, the rest
+ * as loaded. The minute's job takes it, so a filter naming now reads this minute without the schema being loaded again.
+ */
+export function schemaAt(schema: Schema, clock: Clock): Schema {
+  const time = filterTime(clock);
+  return { ...schema, compile: { ...schema.compile, ...time }, invert: { ...schema.invert, ...time } };
+}
+
 export async function loadSchema(ctx: CoreContext): Promise<Schema> {
   const { properties, flagged, hidden } = await schemaProperties(ctx);
   // One scan of every task row (R-09c): the states read every row; titles, ancestors and what each passes down the live ones.
@@ -163,7 +172,7 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
     properties, // PropertyDef is a FilterProperty (R-07)
     tasks: { idsByTitle: (t) => byTitle.get(t) ?? [], titleOf: (id) => titleOf.get(id) },
   };
-  const compile: CompileContext = { ...filter, today: ctx.clock.today(), weekStart: await weekStart(ctx), dayStart: ctx.clock.dayStart };
+  const compile: CompileContext = { ...filter, weekStart: await weekStart(ctx), ...filterTime(ctx.clock) };
   const ancestors = ancestorsOf(live);
   const states = new Map(
     rows.map((t) => {

@@ -141,7 +141,7 @@ const hint = useKeyHint(); // [UI-61]
             <button type="button" class="text-button add-button show-sql" :aria-expanded="showSql ? 'true' : 'false'" @click="showSql = !showSql">{{ showSql ? 'Hide SQL' : 'Show SQL' }}</button>
             <template v-if="showSql">
               <pre class="code" aria-label="Compiled SQL">{{ compiledSql }}</pre>
-              <p class="note">The filter as SQL over tasks_v, with dates filled in as of today; “today” is worked out again each time the view is shown.</p>
+              <p class="note">The filter as SQL over tasks_v, with dates filled in as of today and now as of this minute; both are worked out again each time the view is shown.</p>
             </template>
           </template>
         </section>

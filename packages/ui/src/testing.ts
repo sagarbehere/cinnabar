@@ -1,16 +1,15 @@
 // Test support for ui's tests and stories (not exported from index.ts; test code, ADR 123).
-import { dayStartIn } from '@cinnabar/core';
+import { filterTime, zonedClock } from '@cinnabar/core';
 import type { CompileContext } from '@cinnabar/filter';
 import { FIXTURE_FILTER_PROPERTIES, FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { qrModules } from './logic/qr';
 import type { Picture } from './logic/qr-scan';
 
-/** A view editor's compile context: the fixture's properties (R-338), on the fixture's day, in UTC (R-100: one for the tests and the story). */
+/** A view editor's compile context: the fixture's properties (R-338), on the fixture's day at 09:00, in UTC (R-100: one for the tests and the stories). */
 export const EDITOR_CONTEXT: CompileContext = {
   properties: FIXTURE_FILTER_PROPERTIES,
-  today: FIXTURE_TODAY,
   weekStart: 1,
-  dayStart: (d) => dayStartIn(d, 'UTC'),
+  ...filterTime(zonedClock('UTC', () => `${FIXTURE_TODAY}T09:00:00.000Z`)),
 };
 
 // WCAG 2 contrast ratio between two sRGB hex colors ([UI-33]): the design tests check tokens.css with it.

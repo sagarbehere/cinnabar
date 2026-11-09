@@ -1,0 +1,97 @@
+// [FILT-22] [FILT-23] `now` in a filter (ADR 200 decision 11): what a condition naming it compares each form of a date
+// with, worked out once here for the compiler and the reference evaluator, which therefore agree ([FILT-13]).
+import { filterLeaves, isCondition, isHourRange, isRelNow, isRelRange, isRelValue, isSql, movesWithNow, type Condition, type Filter, type Op } from './ast';
+import { addDays, instantOf, type IsoDate, type TimeContext } from './dates';
+import { DATE_GROUPS, isDateField, type DateGroupColumns, type FieldInfo } from './fields';
+import { scanSql } from './sql';
+
+const MINUTE_MS = 60_000;
+
+/** [FILT-09] [FILT-22] `now` truncated to the minute, moved by `minutes`, as epoch ms. */
+const nowMs = (time: Pick<TimeContext, 'now'>, minutes = 0): number => Math.floor(time.now / MINUTE_MS) * MINUTE_MS + minutes * MINUTE_MS;
+
+/** [FILT-09] [FILT-22] `now`, truncated to the minute, moved by `minutes`: an instant in the stored form ([DATA-50]). */
+export const nowInstant = (time: Pick<TimeContext, 'now'>, minutes = 0): string => instantOf(nowMs(time, minutes));
+
+/** A comparison of a value, as text, with a bound by an operator, or with a half-open span `[lo, hi)`. */
+export type NowTest = { op: Extract<Op, 'eq' | 'neq' | 'lt' | 'lte' | 'gt' | 'gte'>; v: string } | { op: 'span'; lo: string; hi: string };
+
+/**
+ * The test for each form a date's value can take: an instant (a fixed time, a timestamp), a floating date and time
+ * (`YYYY-MM-DD HH:MM`, a do time) and an untimed day (`YYYY-MM-DD`).
+ */
+export interface NowTests {
+  instant: NowTest;
+  local: NowTest;
+  day: NowTest;
+}
+
+/**
+ * [FILT-22] [FILT-23] The tests of a condition whose value moves with now (`movesWithNow`). Against a moment `T`, each form
+ * keeps the condition's operator: an untimed day `D` against `T` is `D` against `T`'s day by the same operator, as its whole
+ * day `[start, next start)` makes it (`D < T` ⇔ its end ≤ T ⇔ `D < day(T)`, and likewise for the rest). Against a span
+ * `[T0, T1)`, an instant or a floating time falls in it, and a day overlaps it: from `T0`'s day to the day of `T1`'s last
+ * moment, so `next 3h` at 21:00 doesn't reach tomorrow.
+ */
+export function nowTests(c: Condition, time: TimeContext): NowTests {
+  const v = c.value;
+  if (!isRelValue(v)) throw new Error('A condition on now needs now or a span of hours.');
+  const day = (instant: string) => time.localDateTime(instant).slice(0, 10) as IsoDate;
+  if (isRelNow(v.rel)) {
+    if (c.op !== 'eq' && c.op !== 'neq' && c.op !== 'lt' && c.op !== 'lte' && c.op !== 'gt' && c.op !== 'gte') throw new Error(`"${c.op}" can't compare with now.`);
+    const t = nowInstant(time, v.rel === 'now' ? 0 : v.rel.nowMinutes);
+    return { instant: { op: c.op, v: t }, local: { op: c.op, v: time.localDateTime(t) }, day: { op: c.op, v: day(t) } };
+  }
+  if (c.op !== 'within' || !isRelRange(v.rel) || !isHourRange(v.rel)) throw new Error('A span from now needs "within", as in due within next 3h.');
+  const [from, to] = 'nextHours' in v.rel ? [nowMs(time), nowMs(time, v.rel.nextHours * 60)] : [nowMs(time, -v.rel.pastHours * 60), nowMs(time)];
+  const [t0, t1, lastMoment] = [instantOf(from), instantOf(to), instantOf(to - 1)];
+  return {
+    instant: { op: 'span', lo: t0, hi: t1 },
+    local: { op: 'span', lo: time.localDateTime(t0), hi: time.localDateTime(t1) },
+    day: { op: 'span', lo: day(t0), hi: addDays(day(lastMoment), 1) },
+  };
+}
+
+/** Whether `value` passes `t`: text compared as SQLite compares it. */
+export function passes(t: NowTest, value: string): boolean {
+  switch (t.op) {
+    case 'span': return value >= t.lo && value < t.hi;
+    case 'eq': return value === t.v;
+    case 'neq': return value !== t.v;
+    case 'lt': return value < t.v;
+    case 'lte': return value <= t.v;
+    case 'gt': return value > t.v;
+    case 'gte': return value >= t.v;
+  }
+}
+
+const SQL_OPS = { eq: '=', neq: '!=', lt: '<', lte: '<=', gt: '>', gte: '>=' } as const;
+
+/** `t` as SQL over the text expression `expr`, its bounds bound (`bind`). */
+export function passesSql(t: NowTest, expr: string, bind: (v: unknown) => string): string {
+  return t.op === 'span' ? `(${expr} >= ${bind(t.lo)} AND ${expr} < ${bind(t.hi)})` : `(${expr} ${SQL_OPS[t.op]} ${bind(t.v)})`;
+}
+
+/** One form a field's value can take on a row: the columns it reads (all set), joined by a space, and the test it takes. */
+export interface NowForm {
+  columns: readonly string[];
+  test: keyof NowTests;
+}
+
+/**
+ * [FILT-22] [FILT-23] The forms of a field's value, in the order they are tried: the first whose columns are all set
+ * decides, and none set is an empty value, which only `!=` matches ([FILT-16]). A timestamp is an instant; a due date or
+ * deadline its instant when it has a fixed time, else its day; a do date its date and floating time when it has a time,
+ * else its day; any other date (a date property, until unit 4) its day.
+ */
+export function nowForms(field: FieldInfo): readonly NowForm[] {
+  if (field.type === 'timestamp') return [{ columns: [field.name], test: 'instant' }];
+  const day: NowForm = { columns: [field.name], test: 'day' };
+  if (!isDateField(field.name)) return [day];
+  const g: DateGroupColumns = DATE_GROUPS[field.name];
+  return 'at' in g ? [{ columns: [g.at], test: 'instant' }, day] : [{ columns: [field.name, g.time], test: 'local' }, day];
+}
+
+/** [UI-100] Whether a filter names `now` anywhere ([FILT-22]): a condition whose value moves with it, or raw SQL using `:now` ([FILT-19]). */
+export const namesNow = (f: Filter): boolean =>
+  filterLeaves(f).some((leaf) => (isSql(leaf) ? scanSql(leaf.sql).some((t) => t.kind === 'param' && t.text === ':now') : isCondition(leaf) && movesWithNow(leaf.value)));

@@ -1,7 +1,7 @@
 // Loading what the list shows (ADR 112): the one refresh (ADR 057), the open view's outline and the
 // rows drawn from it, the selection following rows that left ([UI-48]), and the rows the list draws.
-import { builtinViewId, displayOutline, LAST_VIEW, readLocal, foldOf, isFolded, groupFieldOf, groupingOf, loadSchema, loadSidebarGroups, loadViews, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View, sortingOf, narrowed, DEFAULT_TIME_FORMAT } from '@cinnabar/core';
-import type { Filter } from '@cinnabar/filter';
+import { builtinViewId, displayOutline, LAST_VIEW, readLocal, foldOf, isFolded, groupFieldOf, groupingOf, loadSchema, loadSidebarGroups, loadViews, schemaAt, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View, sortingOf, narrowed, DEFAULT_TIME_FORMAT } from '@cinnabar/core';
+import { namesNow, type Filter } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { buildRows, CLICK_GUARD_MS, followRows, rowChips, timerNow, type ListRow, type RowData } from '@cinnabar/ui/logic';
 import { computed, markRaw, type ComputedRef, type ShallowRef } from 'vue';
@@ -190,11 +190,26 @@ export function createLoading(d: LoadingDeps) {
     state.counts = await viewCounts(d.core, s, state.views);
   }
 
+  /**
+   * [UI-100] [FILT-22] The minute moved (a job, ADR 159): the schema reads now as this minute (`schemaAt`), and the open list
+   * and the counts whose filter names now are read again; nothing else is (ADR 200 decision 13). The rows a list newly
+   * shows load as any do, through the range it draws (ADR 183).
+   */
+  async function minuteMoved(): Promise<void> {
+    const s = d.schema.value;
+    if (!s) return; // the start failed
+    d.schema.value = schemaAt(s, d.clock);
+    const v = d.view.value;
+    if (v && namesNow(outline.shownFilter(v))) await outline.loadOutline();
+    const moving = state.views.filter((x) => namesNow(x.filter));
+    if (moving.length) state.counts = { ...state.counts, ...(await viewCounts(d.core, d.schema.value, moving)) };
+  }
+
   /** ADR 057: the one refresh. Always inside a job (ADR 159), so none runs beside another. */
   async function refresh(): Promise<void> {
     await showList();
     await countViews(); // ADR 181: after the list, so it is drawn first
   }
 
-  return { ...outline, ...rows, refresh, showList, countViews, onRefresh };
+  return { ...outline, ...rows, refresh, showList, countViews, minuteMoved, onRefresh };
 }

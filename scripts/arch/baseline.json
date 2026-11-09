@@ -5,10 +5,10 @@
   "eslint/complexity": {
     "packages/core/src/properties.ts": 1,
     "packages/filter/src/compile.ts": 14,
-    "packages/filter/src/evaluate.ts": 28,
+    "packages/filter/src/evaluate.ts": 27,
     "packages/filter/src/invert.ts": 19,
     "packages/filter/src/parse.ts": 17,
-    "packages/filter/src/validate.ts": 7,
+    "packages/filter/src/validate.ts": 3,
     "packages/storage/src/evolu/sql-parts.ts": 4,
     "packages/ui/src/logic/drag.ts": 5,
     "packages/ui/src/logic/editor.ts": 4,
