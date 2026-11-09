@@ -130,4 +130,4 @@ Checked and sound, not findings:
   - Apply the filter before the chip tick, while the clock is still before `redFrom`. The measured minute is then the one at which the `LARGE_DUE_MINUTE` tasks join `due < now`.
   - Assert that `listRowCount(page, 'Today')` after the minute is greater than `listed` before it, as the chips half asserts more red chips. The tick and the re-query are then measured on the same minute, which is also the realistic case.
 - **Guard:** the assertion itself. Taking out the `watchMinute` line in `store.ts` must make the test fail (lesson 9's check, done once while writing it).
-- **Status:** fixed: the re-query's measurement is its own test, applying `open & due < now` before the minute and asserting the rows rise at it (608 → 1,455; 134 ms Chromium, 116 ms WebKit).
+- **Status:** fixed: the re-query's measurement is its own test, applying `open & due < now` before the minute and asserting the rows rise at it (608 → 1,455; 134 ms Chromium, 133 ms WebKit, after the two tests shared their timing).
