@@ -131,6 +131,7 @@ describe('now in a filter (ADR 200 decision 11)', () => {
     expect(agreed(table, rows, filter('do within next 1h'), { ...NEW_YORK, now: Date.parse('2026-11-01T05:30:00.000Z') })).toEqual(['n0', 'n1', 'n2']); // 01:30 EDT: to 02:30
     expect(agreed(table, rows, filter('do within past 1h'), { ...NEW_YORK, now: Date.parse('2026-11-01T06:30:00.000Z') })).toEqual(['n6']); // 01:30 EST: from 00:30 to now's 01:30, not after it
     expect(agreed(table, rows, filter('do within next 1h'), { ...NEW_YORK, now: Date.parse('2026-03-08T06:30:00.000Z') })).toEqual(['n4']); // 01:30 EST: to 03:30 EDT
+    expect(agreed(table, rows, filter('do within past 1h'), { ...NEW_YORK, now: Date.parse('2026-03-08T07:30:00.000Z') })).toEqual(['n4']); // 03:30 EDT: from 01:30 EST, the real start
   });
 
   it('[FILT-13] [FILT-22] [FILT-23] at any moment, SQL and the reference evaluator agree on every condition on now', () => {

@@ -56,7 +56,7 @@ describe('the built-in field catalogue', () => {
   });
 
   it('[DATA-26] a key may not be a column, a field core adds, a text name or keyword, contain "__", or take a reserved date prefix (ADR 069)', () => {
-    for (const name of [...TASKS_V_COLUMNS, ...ROW_FIELDS, ...KEYWORDS, ...BUILTIN_FIELDS.map((f) => f.alias), 'now']) {
+    for (const name of [...TASKS_V_COLUMNS, ...ROW_FIELDS, ...KEYWORDS, ...BUILTIN_FIELDS.map((f) => f.alias)]) {
       expect(keyProblem(name), name).not.toBeNull();
     }
     for (const key of ['deleted_at', 'purged_at', 'open_descendant_count', 'now', 'a__b', 'estimate__rank', 'due_time', 'due_soon', 'deadline_at', 'do_where', 'Estimate', '1st', 'two words']) {

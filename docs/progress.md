@@ -16,13 +16,13 @@ _Last updated: 2026-11-09, the ninetieth session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D121); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the ninetieth session** (`git log` ef8e1a1..HEAD, all pushed): the FLAKY [UI-55] R-331 test was the test's race (e6216f4): `anytimeAt2000`'s row poll passed on the list open before Anytime (1,082 rows), so it chose a task Anytime doesn't hold; the row helpers now name their view (30 of 30 under load, 9 of 30 failed before). Review 15's note: one import a module, 67 pairs in 40 files, ESLint `import-x/no-duplicates` with `prefer-inline` (59fdd7b, 8869b34 after review F1). **Full run on 8869b34 passed** (7.0 min, no FLAKY). Unit 2 deployed by the owner from 8869b34. Flaky under load before: `[FILT-13]` (fixture.test.ts), a relay-refused sync test.
+**Done in the ninetieth session** (`git log` ef8e1a1..HEAD, all pushed): the FLAKY [UI-55] R-331 test was the test's race (e6216f4): its row poll passed on the list before Anytime; the row helpers now name their view. Review 15's note: one import a module, guarded by ESLint (59fdd7b, 8869b34). **Full run on 8869b34 passed** (7.0 min, no FLAKY). Unit 2 deployed by the owner from 8869b34 (the owner ticked *Times first*). **Unit 3, `now` in filters** (ae01aae, 4f2e2d4 after review 3's F1–F4; D119, D120): [FILT-22], [FILT-23], `:now`, [INV-27], the minute's re-query ([UI-100], 117 ms at 10,000 tasks in both browsers); reviewed clean, pushed; full run on 4f2e2d4 passed but the Help snapshots, which its new rows grew (updated after); review 4's notes fixed.
 
 ## Next
 
-1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Unit 1 deployed 2026-11-08. Units 1 and 2 deployed (the deploy log below). **Next: unit 3** (ADR 200's build order).
+1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Units 1 and 2 deployed (the deploy log below); unit 3 built, reviewed and pushed (4f2e2d4). **Next:** the scoped review, due (perf:sweep first); deploy unit 3 with the owner (`docs/runbooks.md`; nothing for the owner to tick); **then unit 4**, date property times (ADR 200's build order).
    Also: the deploy rule names property times with unit 4; import's recurrence checks with unit 7. The visual tolerance (0.2 %) let 2e-1's Settings boxes pass unseen; the editor's Layout section has no snapshot.
-2. **The next scoped review** after 6 product commits since bf7f549 (4 so far: 880ff85, 4f863f9, 59fdd7b, 8869b34).
+2. **The next scoped review** after 6 product commits since bf7f549 (6 reached with ae01aae, 4f2e2d4: due now, with `npm run perf:sweep`).
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
 4. **Phase 8, the agent, after Phase 7** (ADR 196): its plan is in `git show 346ca73:docs/progress.md`.
 - `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week. Timings swing when another session loads the Mac: check `uptime` first.
