@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-09, the eighty-eighth session._
+_Last updated: 2026-11-09, the eighty-ninth session._
 
 ## Where we are
 
@@ -16,13 +16,13 @@ _Last updated: 2026-11-09, the eighty-eighth session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D117); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the eighty-eighth session** (`git log` 5c844b9..HEAD): review 10's notes; 2d-2, timed first ([UI-101], D113); 2d-3, red from the minute after ([UI-99]) and the reactive minute ([UI-100]). Last full run: b317233, passed (8.0 min). Scoped review count restarts at a09da6a (4 product commits since).
+**Done in the eighty-ninth session** (`git log` fa50ad7..HEAD): review 3's notes on a5bfa30; 2d-3's measurement (a minute's tick at 10,000 tasks: 33 ms); 2e, ADR 201's date chips ([PROP-28]: chosen lists *read* with Due and Deadline; ADR 201 decision 2 amended by the owner; D114); 2f, ADR 203 (accepted by the owner): "Times first" in a view sorted by hand, Today's "At a time" section ([VIEW-20]; D115, D116). Pushed up to ba97515; 2f (dad6576..) reviewed in four passes, the fifth running on 9b0fdb4. Last full run: ba97515, **failed** on one relay-refused sync test (passed 3 of 3 alone: flaky) and perf:browser's WebKit Today open (174 ms vs 150; every WebKit number 1.5–2× while the Mac's load was 14–29 from system processes): rerun on an idle Mac.
 
 ## Next
 
-1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Unit 1 (times' foundation) built 2026-11-08 and deployed. Unit 0's spike done (decision 49: OS-scheduled). **Now: unit 2**, in parts deployed together (not deployed yet): 2a–2c-3, 2d-1, 2d-2 and 2d-3 built and pushed; **first**, review 3's notes on a5bfa30: `minute.ts` asks core for a minute's start instead of its own (F2); a test of `localDayTime` (F3); keep `createMinute`'s stop or say why not (F4). **Then** 2d-3's measurement (ADR 200 decision 13): give some of the large data set's tasks timed due dates (`packages/core/src/seed/large.ts`, some today), then time a minute's tick at 10,000 tasks in the built app (`tests/perf/browser.spec.ts`, Playwright's clock as in `tests/e2e/today.spec.ts`) against ADR 186's 200 ms; by design only the due chips in view with a time today redraw. **Then 2e**, ADR 201's chips, chosen lists reading with the dates (decision 2 as amended 2026-11-09). Then a full run and the deploy (`docs/runbooks.md`). Spec IDs move into `docs/spec/*` with the unit that builds them. Each unit deploys when reviewed and a full run passed (ADR 202).
-   Also: the deploy rule names property times with unit 4; import's recurrence checks with unit 7.
-2. **The next scoped review** after 6 product commits since a09da6a (`npm run test:report` says when).
+1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Unit 1 deployed 2026-11-08. **Now: unit 2**, all parts built (2a–2f), not deployed. **First:** record review 11 of 9b0fdb4 (ADR 203's drops, the entry row) and fix what it finds; push. **Then**, on an idle Mac (`uptime`): the full run (`npm run verify:commit`), `perf:browser` alone (Today now has the section: check its open against [UI-36]'s 150 ms), `npm run perf:sweep` alone, and the scoped review (due: 15+ product commits since a09da6a; `docs/reviews/prompt.md`). **Then the deploy with the owner** (`docs/runbooks.md`): after it, the owner ticks *Times first* in Today's editor once (D115).
+   Also: the deploy rule names property times with unit 4; import's recurrence checks with unit 7. The visual tolerance (0.2 %) let 2e-1's Settings boxes pass unseen; the editor's Layout section has no snapshot.
+2. **The scoped review** is overdue (see 1).
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
 4. **Phase 8, the agent, after Phase 7** (ADR 196): its plan is in `git show 346ca73:docs/progress.md`.
 - `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week. Timings swing when another session loads the Mac: check `uptime` first.

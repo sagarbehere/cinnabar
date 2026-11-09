@@ -3,7 +3,7 @@ import { childTitles, taskByTitle } from '@cinnabar/core/testing';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { describe, expect, it } from 'vitest';
-import { inboxWith, memoryHistory, type TestStore } from './testing';
+import { createTestStore, inboxWith, memoryHistory, type TestStore } from './testing';
 
 /** A memory `LocalState` that counts its writes of `collapsed`. */
 function countingLocalState() {
@@ -236,5 +236,57 @@ describe('[UI-25] ADR 187 point 4: the task the phone’s sheet made, shown once
     await desktop.store.entry.end('Call mum');
     await desktop.store.idle();
     expect([desktop.store.state.selection, desktop.store.state.made]).toEqual([[desktop.ids[0]], null]);
+  });
+});
+
+describe('the entry row and the "At a time" section ([VIEW-20], ADR 203; review E1 of 9b0fdb4)', () => {
+  /** Today (times first, earliest first), with these tasks made, each at a time today unless given none; the rows drawn. */
+  async function today(tasks: readonly { title: string; time?: string; parent?: string }[]) {
+    const t = await createTestStore();
+    await t.store.run('view.jump.2'); // Today
+    const ids = new Map<string, string>();
+    for (const k of tasks) {
+      const id = await t.core.task({ title: k.title, do_date: t.core.ctx.clock.today(), ...(k.time ? { do_time: k.time } : {}), ...(k.parent ? { parentId: ids.get(k.parent) as string } : {}) });
+      ids.set(k.title, id);
+    }
+    await t.store.idle();
+    await t.store.rowsInView([...ids.values()]);
+    return { ...t, id: (title: string) => ids.get(title) as string, keys: () => t.store.listRows.value.flatMap((r) => (r.kind === 'task' ? [r.key] : [])) };
+  }
+  const pick = async (t: Awaited<ReturnType<typeof today>>, title: string) => {
+    t.store.select(t.id(title), 'replace');
+    await t.store.idle();
+  };
+
+  it('[VIEW-20] [CMD-22] N after a section task with no row in the tree: right below its section row, at the top level; the new task is its next sibling', async () => {
+    const t = await today([{ title: 'Standup', time: '09:30' }, { title: 'Lunch', time: '12:00' }]);
+    expect(t.keys()).toEqual([`${t.id('Standup')}@times`, `${t.id('Lunch')}@times`]);
+    await pick(t, 'Standup');
+    await t.store.run('task.newBelow');
+    expect(t.store.entryRow.value).toMatchObject({ anchorKey: `${t.id('Standup')}@times`, depth: 0 });
+    await t.store.entry.indent(); // Tab: under the task it follows, its next sibling's previous
+    expect(t.store.state.entry?.parent).toBe(t.id('Standup'));
+  });
+
+  it('[VIEW-20] [CMD-22] N after a section task drawn in the tree too: after its subtree there, where the new task goes', async () => {
+    const t = await today([{ title: 'Plan', time: '09:00' }, { title: 'Book rooms', parent: 'Plan' }]); // its subtask draws it below, dimmed
+    await pick(t, 'Plan');
+    await t.store.run('task.newBelow');
+    expect(t.store.entryRow.value).toMatchObject({ anchorKey: t.id('Book rooms'), depth: 0 });
+  });
+
+  it('[VIEW-20] [CMD-19] ⇧N on a section row: right below it, one level in; the new task is its subtask', async () => {
+    const t = await today([{ title: 'Standup', time: '09:30' }]);
+    await pick(t, 'Standup');
+    await t.store.run('task.newSubtask');
+    expect(t.store.entryRow.value).toMatchObject({ anchorKey: `${t.id('Standup')}@times`, depth: 1 });
+    expect(t.store.state.entry?.parent).toBe(t.id('Standup'));
+  });
+
+  it('[VIEW-20] [CMD-27] Tab stops at a section row the new task doesn’t follow: a new task at the list’s end isn’t nested under the latest time', async () => {
+    const t = await today([{ title: 'Standup', time: '09:30' }, { title: 'Lunch', time: '12:00' }]);
+    await t.store.run('task.new');
+    await t.store.entry.indent();
+    expect(t.store.state.entry?.parent).toBeNull();
   });
 });

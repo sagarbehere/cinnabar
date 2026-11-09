@@ -38,7 +38,7 @@ test('[VIEW-20] [CMD-33] Today: tasks at a time today come first under “At a t
   await expect.poll(() => sectionTitles(page)).toEqual(['See the dentist', 'Lunch']);
 });
 
-test('[VIEW-20] [CMD-19] [CMD-22] review D3 of a5218e7: N and ⇧N on a task of the section make its next sibling and its subtask in the tree', async ({ app: page }) => {
+test('[VIEW-20] [CMD-19] review D3 of a5218e7: ⇧N on a task of the section makes its subtask in the tree (the entry row’s cases: entry.test.ts)', async ({ app: page }) => {
   await page.keyboard.press(`${mod}+2`);
   await expect(screenTitle(page)).toHaveText('Today');
   await page.keyboard.press('n');
@@ -56,10 +56,4 @@ test('[VIEW-20] [CMD-19] [CMD-22] review D3 of a5218e7: N and ⇧N on a task of 
   const tree = page.locator('[role=tree] [role=treeitem]:not([id$="-in-times"])');
   await expect(tree.filter({ hasText: 'Bring the card' })).toHaveAttribute('aria-level', '2');
   await expect(tree.filter({ hasText: 'See the dentist' })).toHaveAttribute('aria-level', '1');
-  await page.locator('[role=tree] [id$="-in-times"]', { hasText: 'See the dentist' }).click();
-  await page.keyboard.press('n');
-  await page.keyboard.type('Pay at the desk');
-  await page.keyboard.press('Enter');
-  await queueIdle(page);
-  await expect(tree.filter({ hasText: 'Pay at the desk' })).toHaveAttribute('aria-level', '1'); // its next sibling, at the top level
 });
