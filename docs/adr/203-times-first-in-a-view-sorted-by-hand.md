@@ -14,19 +14,20 @@ Today is sorted by hand and grouped by top-level task, so [UI-101]'s "timed befo
 2. **Which tasks are at a time:** an open task the view matches whose do date or due date, as shown ([DATA-48]: a due time on its instant's local day, a do time as stored), is today and has a time. Its time there is the earlier of the two. A deadline's time doesn't count: a deadline is a limit, not an appointment.
 3. **Where they show:** first, in a section of their own headed "At a time", before the view's other rows (and before its groups by top-level task), by their time in the switch's direction, equal times in the tree's order. Each such task is shown there once, flat, with a muted line naming its parent ([FILT-15]'s "↳"), and not again among the rows below; a subtask of it that matches without a time of its own is shown below as usual, under its parent shown dimmed as context. A time that has passed keeps its place; its due chip turns red as [UI-99] says.
 4. **Everything else is as before:** the other rows keep the tree's order and the view's grouping, and move as they do now.
-5. **Moving a task at a time:** its time decides its place, so it moves only by its parent, as a task does in a sorted view ([TREE-06]): ⌥↑ ⌥↓ ([CMD-09]) aren't offered for it, a drag of it changes only its parent, and a drop beside a row of the section is a drop "inside" that row's parent's place, never between them. To move it in the section, change its time. Its stored order is untouched, so with its time removed it is back where it was among its siblings.
+5. **Moving a task at a time:** its time decides its place, so it moves only by its parent, as a task does in a sorted view ([TREE-06]): ⌥↑ ⌥↓ ([CMD-09]) aren't offered for it, a drag of it changes only its parent, and a drop on a row of the section or beside one makes the dropped task a child of the row under the pointer ([TREE-06]; as the owner was told on accepting: "into" that row), never a sibling between section rows (R-396). To move it in the section, change its time. Its stored order is untouched, so with its time removed it is back where it was among its siblings.
 6. **Nothing new is stored but the switch.** The section is worked out each time the list is laid out (core's `displayOutline`), from the same values a date sort reads (`sortReader`), so devices can't disagree about it and it writes nothing.
 7. **The time on its row** shows as the chips the view shows do: a due time on the due chip; a do time only if the view shows Do date's chip (ADR 201). No chip setting is overridden.
 
 ## Consequences
 
+- A task in the section shows there even under a collapsed parent (D117): collapse folds the tree, not the times.
 - Only a task's own do and due times count, not ones it inherits (D116): a parent due at 17:00 is listed there once, its subtasks below it as context.
 - An account made before this keeps its Today as stored (sorted by hand, without the switch): the switch is turned on in Today's editor, or by *Reset view to default* (D115).
 - Phone and desktop alike; the agent, which has no list, works in the stored order (`ordersByHand` without a view).
 
 ## Where this lives
 
-`packages/core/src/sorting.ts` (the sort's `times`, its reader; `ordersByHand` asked per task); `packages/core/src/display.ts` (the section, `timedFirst`); `packages/core/src/views.ts` (Today's seed); `packages/ui/src/logic/rows.ts` (the heading and the section's rows); the view editor's Display section; the move keys, the drag and the drop placement (`packages/core/src/tasks.ts`, `apps/app/src/drag.ts`).
+`packages/core/src/sorting.ts` (the sort's `times`, `timesFirst`); `packages/core/src/time-section.ts` (`sectionTime`, `compareSectionTimes`); `packages/core/src/display.ts` (the section's layout, `timeSection`); `packages/core/src/drawn.ts` (`drawnTimedAll`: a section row bounds the drawn-row moves); `packages/core/src/indent-moves.ts` and `operations/tasks.ts` (Indent and a drop of a section task); `packages/core/src/views.ts` (Today's seed); `packages/ui/src/logic/rows.ts` (the heading and the section's rows); `packages/ui/src/logic/drag.ts` (the drop line beside the section, `siblingsHere`); `apps/app/src/state/entry.ts` (the entry row after a section task); `apps/app/src/state/linger.ts` (a leaving task keeps its time); the view editor's Layout section (R-397).
 
 ## Sync impact
 

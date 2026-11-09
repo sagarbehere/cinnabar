@@ -742,3 +742,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** the dates as shown, inherited ones included (the whole branch listed at 17:00, flat); only the task's own do and due times.
 - **Picked:** only its own.
 - **Why:** the section is a list of appointments, and the appointment is the parent's: listing each subtask again at the same time repeats it as many times as the branch has tasks. The subtasks still show below, under the parent shown dimmed, as context mode shows any match.
+
+## D117 — a collapsed parent and the "At a time" section (ADR 203, R-400, 2026-11-09)
+
+- **Question:** a timed subtask of a parent collapsed below the section: does it still show in the section?
+- **Options:** hide it with its parent's subtree; show it.
+- **Picked:** show it.
+- **Why:** the section is the day's agenda, drawn flat and apart from the tree; collapsing a branch folds the tree to tidy it, and hiding a 09:30 appointment because its project is folded would lose it from the one list meant to show it. The row's "↳" names its parent, so where it belongs stays visible.

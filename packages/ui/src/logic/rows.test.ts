@@ -32,6 +32,12 @@ describe('list rows', () => {
     expect(buildRows([task('loose', 0)], { ...base, groupBy: { by: 'root' } }).some((r) => r.kind === 'heading')).toBe(false); // none at a time: no heading
   });
 
+  it('[VIEW-20] R-400, D117: a parent collapsed below the section doesn’t hide its subtask from the section; below, it hides as before', () => {
+    const items: OutlineItem[] = [{ ...task('call', 0), breadcrumbIds: ['home'], timed: true }, task('home', 0, false), task('call', 1)];
+    const rows = buildRows(items, { ...base, groupBy: { by: 'root' }, collapsed: new Set(['home']) });
+    expect(show(rows)).toEqual(['# At a time', 'call', 'home ▸']);
+  });
+
   it('hides collapsed subtrees', () => {
     expect(show(buildRows(items, { ...base, groupBy: { by: 'root' }, collapsed: new Set(['spike']) }))).toEqual(['loose', 'app ▾', '  spike ▸', 'home ▾', '  call']);
   });

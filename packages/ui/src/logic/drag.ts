@@ -1,3 +1,4 @@
+import { drawnTimedAll } from '@cinnabar/core';
 // Where a dragged task lands in the list ([UI-18], [TREE-06]). Pure: the list gives the gap under
 // the pointer and the depth the pointer asks for; this picks the target and placement.
 import type { DropPlacement } from '@cinnabar/core';
@@ -84,7 +85,9 @@ const timedRow = (r: ListRow | undefined): boolean => r?.kind === 'task' && r.ti
 function siblingsHere(rows: readonly ListRow[], o: { gap: number; hovered: number; byHand: boolean; ids: ReadonlySet<string> }): ListDrop['siblings'] {
   if (!o.byHand) return 'sorted';
   const near = [rows[o.hovered], rows[o.gap], rows[o.gap - 1]].some(timedRow);
-  return near || rows.some((r) => timedRow(r) && r.kind === 'task' && o.ids.has(r.id)) ? 'by time' : true;
+  if (near) return 'by time';
+  const inSection = drawnTimedAll(rows); // R-398: core's one answer to "drawn in the section"
+  return [...o.ids].some((id) => inSection.has(id)) ? 'by time' : true;
 }
 
 /**

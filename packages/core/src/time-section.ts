@@ -1,10 +1,11 @@
 // [VIEW-20] ADR 203: which tasks a view sorted by hand with "Times first" shows in its "At a time" section, and in what order.
 // The one rule: the layout (`displayOutline`) asks it, and the moves ask the rows it drew.
 import { ordinal, type IsoDate } from '@cinnabar/filter';
+import type { DayTime } from './shown-date';
 import type { SortField } from './sorting';
 
-/** A date as shown ([DATA-48]): its day and its time there, or none. */
-type Shown = { day: IsoDate; time: string | null } | null | undefined;
+/** A date as shown ([DATA-48]), or none. */
+type Shown = DayTime | null | undefined;
 
 /**
  * [VIEW-20] A task's time in the section: the earlier of its do and due times on `today` as shown, or null when neither date is

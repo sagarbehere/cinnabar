@@ -1,17 +1,12 @@
 // [VIEW-11] [UI-101] [DATA-48] What a view's field sort and date grouping read from each `tasks_v` row, and how sort values compare.
 // A built-in date sorts by the day and time it shows on (`shownDate`), so a sort, a group and a chip agree on a fixed time's day.
-import { DATE_GROUPS, findField, instantColumnOf, isDateField, ordinal, quoteIdent, rankColumn, type DateField, type IsoDate } from '@cinnabar/filter';
+import { DATE_GROUPS, findField, instantColumnOf, isDateField, ordinal, quoteIdent, rankColumn, type DateField } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
-import { viewedDay } from './clock';
 import { CoreError } from './context';
-import { shownDate } from './shown-date';
+import { shownDate, type DayTime } from './shown-date';
 
-/** A built-in date's sort value: the day it shows on and its time there, or none. */
-interface DaySortValue {
-  day: IsoDate;
-  time: string | null;
-}
-export type SortValue = SqlValue | DaySortValue;
+/** A sort value: a built-in date's day and time as shown (`DayTime`), or the column's value. */
+export type SortValue = SqlValue | DayTime;
 
 type FieldContext = Parameters<typeof findField>[0];
 
@@ -21,9 +16,11 @@ export function groupColumns(field: DateField): string {
   return `, ${quoteIdent(field)} AS group_value${at === undefined ? '' : `, ${quoteIdent(at)} AS group_at`}`;
 }
 
-/** [DATA-48] A row's group: a fixed time's local day, else the date as stored. */
-export const groupValueOf = (r: Row, timeZone: string): string | null =>
-  typeof r.group_at === 'string' ? viewedDay(r.group_value as IsoDate, r.group_at, timeZone) : ((r.group_value as string | null) ?? null);
+/** [DATA-48] A row's group: the day its date shows on (`shownDate`, as its sort and chip read it, R-395), else none. */
+export function groupValueOf(r: Row, field: DateField, timeZone: string): string | null {
+  const at = instantColumnOf(field);
+  return shownDate({ [field]: r.group_value, ...(at === undefined ? {} : { [at]: r.group_at }) }, field, timeZone)?.day ?? null;
+}
 
 /**
  * A view's sort fields as a query reads them: the columns, as `s<i>` (a select's option rank; a built-in date with its time,
@@ -50,7 +47,8 @@ export function sortReader(schema: FieldContext, sortFields: readonly string[]):
   return { columns, valuesOf };
 }
 
-const isDay = (v: SortValue): v is DaySortValue => typeof v === 'object' && v !== null;
+/** Whether a sort value is a built-in date's day and time (R-399: a guard, not a cast). */
+export const isDay = (v: SortValue | undefined): v is DayTime => typeof v === 'object' && v !== null;
 
 /**
  * [VIEW-11] [UI-101] Two values of one sort field: empty last; a built-in date by its day in the sort's direction, then on the

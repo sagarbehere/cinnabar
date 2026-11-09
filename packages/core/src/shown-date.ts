@@ -4,10 +4,14 @@
 import { DATE_GROUPS, isIsoDate, ownColumn, type DateField, type IsoDate } from '@cinnabar/filter';
 import { isKnownZone, localDayTime } from './clock';
 
-/** A date as shown: its day, its time of day (`HH:MM`, or none), and where a fixed time was set showing another wall clock. */
-export interface ShownDate {
+/** [DATA-48] A date's day and its time of day there (`HH:MM`, or none): what a sort, the "At a time" section and a chip read of it (R-399). */
+export interface DayTime {
   day: IsoDate;
   time: string | null;
+}
+
+/** A date as shown: its day, its time of day (`HH:MM`, or none), and where a fixed time was set showing another wall clock. */
+export interface ShownDate extends DayTime {
   /** D108: the zone a fixed time was set in, when there the instant is another day or time; null otherwise. */
   elsewhere: { zone: string; day: IsoDate; time: string } | null;
 }

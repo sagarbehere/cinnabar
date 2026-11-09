@@ -5,7 +5,7 @@ import { ordinal, type DateField, type Filter, type IsoDate } from '@cinnabar/fi
 import type { CoreContext } from './context';
 import { compareOrder } from './ordering';
 import { inTreeOrder } from './tree';
-import { compareSortValues, type SortValue } from './sort-values';
+import { compareSortValues, isDay, type SortValue } from './sort-values';
 import { queryOutlineMarked, queryTasks, type DecodedTask, type OutlineRow, type Schema } from './query';
 import { groupBy } from './group-by';
 
@@ -159,7 +159,10 @@ function timeSection(
     if (kept !== undefined) return [{ row: m, time: kept }];
     if (!m.matched || m.status !== 'open') return [];
     // D116: a date the task inherits puts its parent there, not it again: only its own count
-    const [doDate, due] = TIME_SECTION_FIELDS.map((_, i) => (m.owned[i] ? (m.sort_values?.[i] as Parameters<typeof sectionTime>[0]) : null));
+    const [doDate, due] = TIME_SECTION_FIELDS.map((_, i) => {
+      const v = m.sort_values?.[i];
+      return m.owned[i] && isDay(v) ? v : null;
+    });
     const time = sectionTime(doDate, due, today);
     return time === null ? [] : [{ row: m, time }];
   });

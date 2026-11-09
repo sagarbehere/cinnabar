@@ -76,7 +76,8 @@ function entryPlace(d: EntryDeps) {
    */
   function afterTask(e: EntryRow, rows: readonly ListRow[], after: string) {
     const drawnAt = rowOf(after);
-    const own = rows[drawnAt]?.kind === 'task' && (rows[drawnAt] as { timed?: true }).timed ? rows.findIndex((r) => r.kind === 'task' && r.id === after && !r.timed) : -1;
+    const drawn = rows[drawnAt];
+    const own = drawn?.kind === 'task' && drawn.timed ? rows.findIndex((r) => r.kind === 'task' && r.id === after && !r.timed) : -1;
     const i = own === -1 ? drawnAt : own;
     const row = rows[i];
     return row?.kind === 'task' ? at(rows[subtreeEnd(i)]?.key ?? null, row.depth) : fallback(e, rows);

@@ -434,7 +434,7 @@ SELECT * FROM marked
   return rows.map((r) => ({
     ...decodeOutlineRow(r),
     matched: r.matched === 1,
-    ...(groupField ? { group_value: groupValueOf(r, timeZone) } : {}),
+    ...(groupField ? { group_value: groupValueOf(r, groupField, timeZone) } : {}),
     sort_values: sort.valuesOf(r, timeZone),
     owned: owned.map((_, i) => r[`o${i}`] === 1),
   }));

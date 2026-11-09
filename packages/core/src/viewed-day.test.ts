@@ -65,6 +65,16 @@ describe('the day of a fixed time (ADR 200 decision 4)', () => {
     expect(await matching('deadline = tomorrow')).toEqual(['later']); // a fixed time in the viewer's own zone keeps its date
   });
 
+  it('[DATA-48] R-395: a stored date that isn’t one, with a time that reads, has no group and sorts last: the group, the sort and the chip read it alike', async () => {
+    await writtenElsewhere(t, [task('not a date', { ...fixed('2026-11-10', '08:00'), due_date: 'soon' }), task('a date', { due_date: '2026-11-09' })]);
+    schema = await t.schema();
+    const rows = await queryOutlineMarked(t.ctx, schema, filterOf(''), { groupField: 'due_date', sortFields: ['due_date'] });
+    const byTitle = new Map((await liveTasks(t)).map((r) => [r.id, r.title]));
+    const of = new Map(rows.map((r) => [byTitle.get(r.id), r]));
+    expect([of.get('not a date')?.group_value, of.get('not a date')?.sort_values]).toEqual([null, [null]]);
+    expect(of.get('a date')?.group_value).toBe('2026-11-09');
+  });
+
   it('[DATA-48] Today shows a fixed time due on the viewer’s today, though its date is tomorrow', async () => {
     await seed();
     const today = BUILTIN_VIEWS.find((v) => v.key === 'today');

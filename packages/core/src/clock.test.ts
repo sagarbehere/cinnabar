@@ -1,7 +1,8 @@
 import fc from 'fast-check';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
-import { oncePerRun, clockOnDay, dayOf, dayStartIn, deviceClock, formatTime, instantFits, isInstant, isKnownZone, localDayTime, localIsoDate, localTimeOfDay, minuteAfter, minuteStart, nextMinuteStart, viewedDay, zonedClock, zonedInstant, type Clock } from './clock';
+import { oncePerRun, clockOnDay, dayOf, dayStartIn, deviceClock, formatTime, instantFits, isInstant, isKnownZone, localDayTime, localIsoDate, localTimeOfDay, minuteAfter, minuteStart, nextMinuteStart, zonedClock, zonedInstant, type Clock } from './clock';
 import type { CoreOptions } from './context';
+import { shownDate } from './shown-date';
 
 describe('the clock (ADR 073)', () => {
   it('[DATA-03] runs under the time zone this test project asked for', () => {
@@ -110,13 +111,15 @@ describe('a time of day in a zone (ADR 200)', () => {
     }
   });
 
-  it('[DATA-48] a fixed time is on its instant’s local day for the viewer; any other date on its stored date', () => {
+  it('[DATA-48] a fixed time is on its instant’s local day for the viewer; any other date on its stored date (`shownDate`, R-395: the one reader)', () => {
     const at = zonedInstant('2026-11-10', '08:00', 'Asia/Kolkata'); // 02:30 UTC on the 10th
-    expect(viewedDay('2026-11-10', at, 'Asia/Kolkata')).toBe('2026-11-10');
-    expect(viewedDay('2026-11-10', at, 'America/Los_Angeles')).toBe('2026-11-09'); // 18:30 on the 9th
-    expect(viewedDay('2026-11-10', at, 'Pacific/Kiritimati')).toBe('2026-11-10');
-    expect(viewedDay('2026-11-10', null, 'America/Los_Angeles')).toBe('2026-11-10');
-    expect(viewedDay(null, null, 'America/Los_Angeles')).toBeNull();
+    const day = (row: Record<string, unknown>, zone: string) => shownDate(row, 'due_date', zone)?.day ?? null;
+    expect(day({ due_date: '2026-11-10', due_at: at }, 'Asia/Kolkata')).toBe('2026-11-10');
+    expect(day({ due_date: '2026-11-10', due_at: at }, 'America/Los_Angeles')).toBe('2026-11-09'); // 18:30 on the 9th
+    expect(day({ due_date: '2026-11-10', due_at: at }, 'Pacific/Kiritimati')).toBe('2026-11-10');
+    expect(day({ due_date: '2026-11-10', due_at: null }, 'America/Los_Angeles')).toBe('2026-11-10');
+    expect(day({ due_date: null, due_at: null }, 'America/Los_Angeles')).toBeNull();
+    expect(day({ due_date: 'soon', due_at: at }, 'America/Los_Angeles')).toBeNull(); // a date that isn't one: none, as its sort and group read it
   });
 
   it('[DATA-48] [UI-98] review F3 of a5bfa30: a fixed time’s day and time are the viewer’s, read together, across midnight and a zone’s offset', () => {
@@ -128,7 +131,7 @@ describe('a time of day in a zone (ADR 200)', () => {
     fc.assert(
       fc.property(fc.integer({ min: Date.parse('1990-01-01T00:00:00Z'), max: Date.parse('2030-12-31T23:59:59Z') }), fc.constantFrom(...zones), (ms, zone) => {
         const instant = new Date(ms).toISOString();
-        expect(localDayTime(instant, zone)).toEqual([viewedDay('2000-01-01', instant, zone), localTimeOfDay(instant, zone)]);
+        expect(localDayTime(instant, zone)).toEqual([localIsoDate(instant, zone), localTimeOfDay(instant, zone)]);
       }),
     );
   });
