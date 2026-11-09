@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { asChanged } from '../../packages/core/src/changed';
 import { exportData } from '../../packages/core/src/export';
 import { builtinViewId } from '../../packages/core/src/ids';
-import { seedThenRepair } from '../../packages/core/src/testing';
+import { seedThenRepair, addMockProperties, createTestCore, liveTasks, readTask, runOp, type TestCore } from '../../packages/core/src/testing';
 import { importData } from '../../packages/core/src/operations/import';
 import { setPProperty, setTimeFormat, setWeekStart } from '../../packages/core/src/operations/settings';
 import { createTask, dropTasks, editTaskInRow, moveAmongSiblings, reopenTasks, updateTask, updateTasks } from '../../packages/core/src/operations/tasks';
@@ -10,7 +10,6 @@ import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, r
 import { propertyForP } from '../../packages/core/src/property-for-p';
 import { timeFormat, weekStart } from '../../packages/core/src/settings';
 import { inTx } from '../../packages/core/src/tx';
-import { addMockProperties, createTestCore, liveTasks, readTask, runOp, type TestCore } from '../../packages/core/src/testing';
 import { getView, loadSidebarGroups, loadViews, type ViewPatch } from '../../packages/core/src/views';
 import { twoReplicas, type TwoReplicas } from './harness';
 

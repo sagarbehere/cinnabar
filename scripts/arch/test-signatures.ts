@@ -1,8 +1,7 @@
 // The ownership signatures over test code (ADR 046): end-to-end specs and helpers, tests' storage, command contexts,
 // temporary folders and the fixture's day. `signatures.ts` holds the rest and lists these with its own.
 import { CHAOS_DIR, E2E_CODE_GLOBS, PACKAGE_TESTS, TEST_CODE, TESTS_TS } from '../lib/paths';
-import { CHECKER, E2E_HELPERS, E2E_SPECS, EVERYTHING } from './scopes';
-import type { Signature } from './scopes';
+import { CHECKER, E2E_HELPERS, E2E_SPECS, EVERYTHING, type Signature } from './scopes';
 
 /** `e2e-wait-literal`: a number given to `waitForTimeout` (on its line or the next) or to a `setTimeout` sleep in a spec (R-14, review F1 of `b7dec10`). */
 function waitLiteral(lines: readonly string[], i: number): boolean {

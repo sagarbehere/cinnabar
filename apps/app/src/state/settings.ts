@@ -1,9 +1,8 @@
 // Settings ([UI-22], [UI-58], [PROP-03], [PROP-04], [UI-65]; ADR 112): opening it, each list's selection
 // and keys ([UI-74]), and what its panels' fields and buttons run. Settings → Properties is
 // `property-settings.ts`; the tag list, which more than Settings shows, is `tag-list.ts`, passed in.
-import type { PropId } from '@cinnabar/filter';
+import { type PropId, INHERITABLE_FIELDS } from '@cinnabar/filter';
 import { allProperties, builtinSeedOf, chipDefaultNote, groupingOf, propertyForP, viewPlaceText, viewProblems, viewSections, type Schema, type View } from '@cinnabar/core';
-import { INHERITABLE_FIELDS } from '@cinnabar/filter';
 import { viewSummary, type EditableProperty, type SettingsSection, type SettingsView, type SettingsViewGroup } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
 import { propertySettings } from './property-settings';

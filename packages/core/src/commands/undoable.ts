@@ -1,6 +1,5 @@
 // The one way a command changes data: a transaction recorded as one undo step ([CMD-15], [CMD-16]).
-import { inTx } from '../tx';
-import type { Tx } from '../tx';
+import { inTx, type Tx } from '../tx';
 import type { RunContext } from './registry';
 
 /**

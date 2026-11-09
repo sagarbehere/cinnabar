@@ -3,8 +3,7 @@
 // language (`#tag` stops at these characters); core wraps these to throw its own errors.
 import { isIsoDate } from './dates';
 import { DURATION_NEEDS } from './durations';
-import type { FieldType, SelectOption } from './fields';
-import { STATUS_VALUES } from './fields';
+import { type FieldType, type SelectOption, STATUS_VALUES } from './fields';
 
 /** [DATA-38] The characters a tag may not contain; the grammar's `TagChar` is the same set (a test checks). */
 const NOT_IN_TAG = /[\s,()&|!#[\]"]/;

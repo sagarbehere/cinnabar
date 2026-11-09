@@ -1,8 +1,7 @@
 // [UI-61] Key hints in tooltips: "Delete task (⌫)". The app provides the keys from the command
 // registry, so a hint can't disagree with the key that works. A control that runs a command is a
 // `CommandButton`, which reads its tooltip's key and runs its click from the one id (ADR 101).
-import type { CommandArgs, CommandId, KeyPlatform, ScopedKey } from '@cinnabar/core';
-import { formatKeys } from '@cinnabar/core';
+import { type CommandArgs, type CommandId, type KeyPlatform, type ScopedKey, formatKeys } from '@cinnabar/core';
 import { inject, type InjectionKey } from 'vue';
 
 /**

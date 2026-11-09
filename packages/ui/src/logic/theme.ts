@@ -1,6 +1,5 @@
 // [UI-02] The theme follows the system setting, with a manual override kept in local-only state (`startDeviceValue`).
-import { THEME } from '@cinnabar/core';
-import type { ThemePreference } from '@cinnabar/core';
+import { THEME, type ThemePreference } from '@cinnabar/core';
 import { startDeviceValue, type LocalStore } from './device-value';
 
 export type { ThemePreference };

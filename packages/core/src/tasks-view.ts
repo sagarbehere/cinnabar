@@ -3,8 +3,7 @@
 // it decides values (inheritance, depth, cycles); the storage's own columns come from `columns`.
 
 import { FIT_AFTER_S, FIT_BEFORE_S } from './clock';
-import type { DateField, DateGroupColumns, InheritableField, PropId, PropKey } from '@cinnabar/filter';
-import { DATE_FIELDS, DATE_GROUPS, followerOf, fromColumn, INHERITABLE_FIELDS, isDateField, isFlagField, ownColumn, parentColumn, parentFromColumn, quoteIdent, quoteLiteral, rankColumn } from '@cinnabar/filter';
+import { type DateField, type DateGroupColumns, type InheritableField, type PropId, type PropKey, DATE_FIELDS, DATE_GROUPS, followerOf, fromColumn, INHERITABLE_FIELDS, isDateField, isFlagField, ownColumn, parentColumn, parentFromColumn, quoteIdent, quoteLiteral, rankColumn } from '@cinnabar/filter';
 import type { StorageColumns } from '@cinnabar/storage/adapter';
 import { notDeleted, taskIs } from './lifecycle';
 import { inheritedFieldsOf } from './inherited-fields';

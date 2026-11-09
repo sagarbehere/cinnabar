@@ -3,7 +3,7 @@
 import { parseFilter } from '@cinnabar/filter';
 import { propertyByKey, getTask } from '../query';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { inTx } from '../tx';
+import { inTx, type ChangeSet } from '../tx';
 import { addMockProperties, childTitles, countQueries, createTestCore, liveTasks, optionId, OTHER_DEVICE, readTask, storedRows, type TestCore, runOp, writtenElsewhere } from '../testing';
 import { addTagTx, removeTagTx } from '../tasks';
 import { MAX_DEPTH, TOO_DEEP } from '../tree';
@@ -11,7 +11,6 @@ import { setInherited } from './settings';
 import { renameTag } from './tags';
 import { asChanged } from '../changed';
 import { taskTagId, builtinViewId } from '../ids';
-import type { ChangeSet } from '../tx';
 import { seedNewAccount } from '../views';
 import {
   changeOption, changeTags, completeTasks, createTask, deleteTasks, dropTasks, editTaskInRow, indentTasks, moveTasks, moveToView, outdentTasks, reopenTasks, setPropertyValue, updateTask, updateTasks,

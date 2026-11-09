@@ -1,6 +1,5 @@
 // Setting sync up through the Set up sync dialog ([UI-23], ADR 139), by keyboard: the steps a person takes.
-import type { Page } from '@playwright/test';
-import { expect } from '@playwright/test';
+import { type Page, expect } from '@playwright/test';
 import { palette } from './entry';
 
 const dialog = (page: Page) => page.getByRole('dialog');

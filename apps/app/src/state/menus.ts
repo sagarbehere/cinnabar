@@ -1,7 +1,6 @@
 // The right-click menus' items (R-26, ADR 112): each item is a command, shown with its title and its key
 // from the registry ([UI-61]); `ContextMenu.vue` draws them and runs the picked command.
-import type { BareCommandId, CommandId } from '@cinnabar/core';
-import { touchFirst, completeVerb, deleteTasksTitle, offeredOf } from '@cinnabar/core';
+import { type BareCommandId, type CommandId, touchFirst, completeVerb, deleteTasksTitle, offeredOf } from '@cinnabar/core';
 import { menuItemFor, type MenuItem } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
 import { viewTarget, type Target } from '../target';

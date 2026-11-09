@@ -1,11 +1,10 @@
 // Domain operations on properties, addressed by id (ADR 077). Each runs inside the caller's
 // transaction, so a command stays one undo step. The seed and the test core create properties
 // through `createProperty` too.
-import { asPropId, type PropId } from '@cinnabar/filter';
+import { asPropId, type PropId, builtinField, keyProblem, OPTION_COLORS, propertyTypeProblem, renameSqlKey, typeLabel } from '@cinnabar/filter';
 import { sameJson } from '../json';
 import { storedGroupField } from '../grouping';
 import { sortingOf } from '../sorting';
-import { builtinField, keyProblem, OPTION_COLORS, propertyTypeProblem, renameSqlKey, typeLabel } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from '../context';
 import { deleted, notDeleted, revived } from '../lifecycle';
 import { plural } from '../plural';

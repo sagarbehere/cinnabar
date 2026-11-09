@@ -1,8 +1,7 @@
-import { foldOf, isFolded } from '@cinnabar/core';
+import { foldOf, isFolded, asChanged, type Schema } from '@cinnabar/core';
 import { readTask, writtenElsewhere } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
-import { asChanged, type Schema } from '@cinnabar/core';
 import { currentSchema } from './commands';
 import { createTestStore, inboxWith, jumpCommand, type TestStore } from './testing';
 

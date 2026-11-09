@@ -1,8 +1,7 @@
 <script setup lang="ts">
 // [UI-03] 248px: Quick find, built-in views, user sidebar groups, then "New view", sync status ([UI-76]) and the
 // Help, Trash and Settings icons ([UI-62]). Only the views scroll.
-import type { BareCommandId, SyncShown } from '@cinnabar/core';
-import { trashCountText } from '@cinnabar/core';
+import { type BareCommandId, type SyncShown, trashCountText } from '@cinnabar/core';
 import { useCommand } from '../logic/key-hints';
 import type { MenuItem } from '../logic/menu';
 import CommandButton from './CommandButton.vue';

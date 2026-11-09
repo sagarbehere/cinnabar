@@ -35,9 +35,10 @@ export default tseslint.config(
     plugins: { 'import-x': importX },
     rules: {
       'import-x/no-extraneous-dependencies': 'error',
-      // one import a module (review 15's note: sort-values.test.ts imported ./sort-values twice; 49 such pairs in 23 files)
-      'import-x/no-duplicates': 'error',
-      '@typescript-eslint/consistent-type-imports': 'error',
+      // one import a module, types inline beside values (review 15's note: sort-values.test.ts imported ./sort-values
+      // twice; 67 such pairs in 40 files). Without prefer-inline the rule never compares `import type` with a value import.
+      'import-x/no-duplicates': ['error', { 'prefer-inline': true }],
+      '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }], // its fix agrees with the rule above
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true }],
       // ADR 138 (review F3, F10 of 240f63db): a method signature's parameters are checked both ways, which let an untyped
       // run(command: string, args: unknown) accept a typed one; a property's are checked one way (the owner, 2026-10-18).
