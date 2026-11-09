@@ -755,4 +755,4 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** decision 5 as first written said a drop beside a section row goes "inside that row's parent's place"; [TREE-06] and the code make the dropped task a child of the row under the pointer.
 - **Options:** a child of the row's parent (beside the section task in the tree, at an unseen place among its siblings); a child of the row under the pointer, as every drop in a sorted view is.
 - **Picked:** a child of the row under the pointer.
-- **Why:** it is what the drop line shows and what a sorted view already does, so one rule serves both; a sibling placed "beside" a row drawn by its time would land at a place the list doesn't show. The owner was told this reading the same day ("dropping beside a section row means 'into' that row").
+- **Why:** it is what the drop line shows and what a sorted view already does, so one rule serves both; a sibling placed "beside" a row drawn by its time would land at a place the list doesn't show.
