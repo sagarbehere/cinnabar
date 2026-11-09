@@ -10,6 +10,7 @@ import { repairOldTypeValues } from './repairs/old-type-values';
 import { orphanRepairText, repairOrphans } from './repairs/orphans';
 import { repairStatuses } from './repairs/statuses';
 import { repairInstants } from './repairs/instants';
+import { addDateChips } from './repairs/chip-dates';
 
 /**
  * Every repair, in the order a pass runs them: the one list the report's shape, the empty report, a
@@ -30,6 +31,8 @@ const REPAIRS = {
   statuses: repairStatuses,
   /** [DATA-50] Fixed times whose instant was missing or unreadable, filled in for a zone this device knows (no toast, ADR 200 decision 6). */
   instants: repairInstants,
+  /** [PROP-27] ADR 201: chosen chip lists from before the dates were chips, given Due date and Deadline once, by a mark per view (no toast). */
+  chipDates: addDateChips,
 } satisfies Record<string, (ctx: CoreContext) => Promise<readonly unknown[]>>;
 
 type RepairKind = keyof typeof REPAIRS;

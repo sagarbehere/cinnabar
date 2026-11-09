@@ -11,6 +11,7 @@ import type { Schema } from '../query';
 import type { Tx } from '../tx';
 import { BUILTIN_VIEWS, builtinSeedOf, builtinViewRow, fixedFilter, getView, NEW_VIEW, viewInputOf, filled, savesRules, type View, type ViewPatch, nextSidebarGroupOrder, viewAsStored, nextViewOrder, seedSettings, viewProblems, viewRepairPatch, type ViewInput } from '../views';
 import { builtinViewId } from '../ids';
+import { markChipDatesTx } from '../settings';
 import { blockingRuleProblem } from '../rule-check';
 
 /**
@@ -69,7 +70,7 @@ export async function createView(tx: Tx, ctx: CoreContext, schema: Schema, input
   checkView(schema, input);
   await checkRules(ctx, schema, viewAsStored(input));
   const id = ctx.ids();
-  return tx.insert('view', {
+  tx.insert('view', {
     ...viewColumns(input),
     icon: input.icon ?? null,
     color: null,
@@ -78,6 +79,8 @@ export async function createView(tx: Tx, ctx: CoreContext, schema: Schema, input
     order_key: await nextViewOrder(ctx, id),
     is_builtin: 0,
   }, id);
+  await markChipDatesTx(tx, ctx, id); // [PROP-27] its list is this build's: never rewritten
+  return id;
 }
 
 /**
@@ -107,6 +110,7 @@ export async function updateView(tx: Tx, ctx: CoreContext, schema: Schema, input
     ...(patch.sidebar_group_id !== undefined ? { sidebar_group_id: patch.sidebar_group_id } : {}),
     ...(patch.pinned !== undefined ? { pinned: patch.pinned ? 1 : 0 } : {}),
   });
+  if (patch.chips !== undefined || patch.chip_props !== undefined) await markChipDatesTx(tx, ctx, id); // [PROP-27] a date removed here stays removed
 }
 
 /** [VIEW-02] Any view can be deleted, built-in ones too (ADR 032); "Restore built-in views" brings those back. */

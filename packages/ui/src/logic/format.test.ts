@@ -2,7 +2,7 @@ import { addDays, asPropKey } from '@cinnabar/filter';
 import { parseFilter } from '@cinnabar/filter';
 import type { TimeFormat } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
-import { chipTitle, chipTone, dateLook, paneDate, zonePlace, filterSummary, viewSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, formatShortDate, rowChips, formatDeletedAt, formatStatusTime, type ChipProperty } from './format';
+import { chipTitle, chipTone, previewChipLine, dateLook, paneDate, zonePlace, filterSummary, viewSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, formatShortDate, rowChips, formatDeletedAt, formatStatusTime, type ChipProperty } from './format';
 import { FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
 
 const TODAY = FIXTURE_TODAY; // Sunday
@@ -135,6 +135,16 @@ describe('chips', () => {
       ['overdue', 'Overdue'], ['open', '2'], ['tag', '#vps'], ['deadline', 'Sat 3 Oct'], ['do', 'Do 24 Sep'], ['prop', 'P1'],
     ]);
     expect(rowChips(task, { ...VIEWER, today: TODAY, chipProps: [] }).map((c) => c.kind)).toEqual(['overdue', 'open', 'tag']); // none chosen: no dates either
+  });
+
+  it('[UI-21] the view editor’s preview line is the view’s chips that read as text, the dates among them; not the row’s own nor the notes icon', () => {
+    const task = { status: 'open', do_date: '2026-09-24', open_descendant_count: 2, tags: ['vps'], priority: fixtureOptionId('P1'), notes: 'x', due_date: '2026-09-30', deadline: '2026-10-03' };
+    const priority: ChipProperty = { key: asPropKey('priority'), name: 'Priority', type: 'select', options: [{ id: fixtureOptionId('P1'), label: 'P1' }] };
+    const notes: ChipProperty = { key: 'notes', name: 'Notes', builtin: 'icon' };
+    const line = (chipProps: ChipProperty[]) => previewChipLine(rowChips(task, { ...VIEWER, today: TODAY, chipProps }));
+    expect(line([notes, priority, DUE, DEADLINE])).toBe('P1 · Due Wed · Sat 3 Oct');
+    expect(line([DEADLINE, { key: 'do_date', name: 'Do date', builtin: 'date' }])).toBe('Sat 3 Oct · Do 24 Sep');
+    expect(line([])).toBe('');
   });
 
   it('[UI-08] D114: the do date’s chip is worded as the due chip, its time as stored, and never red', () => {

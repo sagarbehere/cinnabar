@@ -6,7 +6,7 @@ import {
   type DecodedTask,
 } from '@cinnabar/core';
 import { isIsoDate } from '@cinnabar/filter';
-import { canSave, changedFields, changeRow, createViewEditor, draftAsView, draftOf, toViewInput, formatPaneDate, PREVIEW_DEBOUNCE_MS, previewItems, rowChips, type EditorTab, type RuleCheck, type RuleRow, type ViewDraft } from '@cinnabar/ui/logic';
+import { canSave, changedFields, changeRow, createViewEditor, draftAsView, draftOf, toViewInput, formatPaneDate, PREVIEW_DEBOUNCE_MS, previewChipLine, previewItems, rowChips, type EditorTab, type RuleCheck, type RuleRow, type ViewDraft } from '@cinnabar/ui/logic';
 import { computed, markRaw, watch, type ShallowRef } from 'vue';
 import type { JobRunThen, Runner } from '../runner';
 import { listFirst, type LeaveTo } from '../screen-keys';
@@ -57,8 +57,6 @@ function editorPreview(d: EditorDeps) {
 
   let previewTimer: ReturnType<typeof setTimeout> | undefined;
   let previewRun = 0;
-  /** [UI-21] The chips the preview's line shows: the view's own (`chipProps`) that read as text. */
-  const PREVIEWED_CHIPS: ReadonlySet<string> = new Set(['prop', 'do', 'due', 'deadline']);
   /** [UI-21] The preview's rows: the first matches, each with its chips as one line. */
   async function showPreview(ed: OpenEditor, s: Schema, draft: ViewDraft, run: number) {
     const outline = await displayOutline(core, s, draft.filter, draft.hierarchy_mode, { sort: draft.sort });
@@ -70,8 +68,7 @@ function editorPreview(d: EditorDeps) {
       count: outline.count,
       rows: shown.map((i) => {
         const r = rows.get(i.id);
-        // the preview's line is the view's chips as text: its properties' values and its dates (ADR 201); the notes icon (ADR 190) has none
-        const meta = r ? rowChips(r, { today: state.today, timeZone: core.clock.timeZone, timeFormat: s.timeFormat, chipProps }).filter((c) => PREVIEWED_CHIPS.has(c.kind)).map((c) => c.text).join(' · ') : '';
+        const meta = r ? previewChipLine(rowChips(r, { today: state.today, timeZone: core.clock.timeZone, timeFormat: s.timeFormat, chipProps })) : '';
         return { id: i.id, title: r?.title ?? '…', depth: i.depth, context: i.dimmed, meta: i.dimmed ? '' : meta };
       }),
     };

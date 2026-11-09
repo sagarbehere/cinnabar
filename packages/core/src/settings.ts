@@ -34,8 +34,8 @@ const SETTINGS = {
   [TIME_FORMAT_SETTING]: { read: (v) => (TIME_FORMATS.find((f) => f === v)), needs: 'The time format is 24h or 12h.' } satisfies SettingCodec<TimeFormat>,
 };
 type OwnKey = keyof typeof SETTINGS;
-/** A synced setting's key: one of `SETTINGS`, or a built-in field's inherited row or chip row. */
-export type SettingKey = OwnKey | ReturnType<typeof inheritedKey> | ReturnType<typeof chipKey>;
+/** A synced setting's key: one of `SETTINGS`, a built-in field's inherited row or chip row, or a view's mark that its chips had the dates added. */
+export type SettingKey = OwnKey | ReturnType<typeof inheritedKey> | ReturnType<typeof chipKey> | ReturnType<typeof chipDatesKey>;
 /** What a setting holds. */
 export type SettingValueOf<K extends SettingKey> = K extends OwnKey ? NonNullable<ReturnType<(typeof SETTINGS)[K]['read']>> : boolean;
 
@@ -45,7 +45,8 @@ function codecOf(key: string): SettingCodec<string | number | boolean> | undefin
   const field = INHERITABLE_FIELDS.find((f) => inheritedKey(f) === key);
   if (field) return yesNo(`Whether ${field} is inherited is yes or no.`);
   const chip = CHIP_FIELDS.find((f) => chipKey(f.name) === key);
-  return chip ? yesNo(`Whether ${chip.name} is a default chip is yes or no.`) : undefined;
+  if (chip) return yesNo(`Whether ${chip.name} is a default chip is yes or no.`);
+  return key.startsWith(CHIP_DATES_PREFIX) ? yesNo('Whether a view’s chips had the dates added is yes or no.') : undefined;
 }
 
 /**
@@ -133,6 +134,18 @@ async function readSettings(ctx: CoreContext, keys: readonly string[]): Promise<
 export function settingProblem(key: string, value: unknown): string | null {
   const codec = codecOf(key);
   return codec && codec.read(value) === undefined ? codec.needs : null;
+}
+
+const CHIP_DATES_PREFIX = 'chips_dates_added:';
+/** [PROP-27] ADR 201 decision 2: a view's mark that its chosen chips had the dates added, or need none: one row per view (R-374). */
+export const chipDatesKey = (viewId: string) => `${CHIP_DATES_PREFIX}${viewId}` as const;
+/** [PROP-27] Marks a view's chips as having the dates, in the step that creates the view or saves its chips (or adds them). */
+export const markChipDatesTx = (tx: Tx, ctx: CoreContext, viewId: string): Promise<void> => setSettingTx(tx, ctx, chipDatesKey(viewId), true);
+/** [PROP-27] Which of these views have their mark. */
+export async function viewsWithChipDates(ctx: CoreContext, viewIds: readonly string[]): Promise<Set<string>> {
+  if (!viewIds.length) return new Set();
+  const stored = await readSettings(ctx, viewIds.map(chipDatesKey));
+  return new Set(viewIds.filter((id) => stored.get(chipDatesKey(id)) === true));
 }
 
 /** [PROP-13] ADR 190: a built-in field's "Show as a chip by default" row: one per field, as `inheritedKey`'s (ADR 084). */

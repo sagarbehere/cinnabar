@@ -115,6 +115,14 @@ export interface Chip {
   redFrom?: number;
 }
 
+/**
+ * [UI-21] Which chips the view editor's preview gives as its line of text: the view's own chips that read as text (its
+ * properties' values, its dates), not the notes icon nor the row's own (Overdue, the open count, tags). Every kind decided here.
+ */
+const IN_PREVIEW: Record<ChipKind, boolean> = { overdue: false, open: false, tag: false, prop: true, builtin: false, do: true, due: true, deadline: true };
+/** [UI-21] The preview's line of a row's chips: "P1 · Due Wed · Sat 3 Oct". */
+export const previewChipLine = (chips: readonly Pick<Chip, 'kind' | 'text'>[]): string => chips.filter((c) => IN_PREVIEW[c.kind]).map((c) => c.text).join(' · ');
+
 /** [UI-99] [UI-100] A chip's tone at `minute` (the clock's, epoch ms): red once a due time has passed, else its own. */
 export const chipTone = (chip: Pick<Chip, 'tone' | 'redFrom'>, minute: number): Chip['tone'] =>
   chip.redFrom !== undefined && minute >= chip.redFrom ? 'red' : chip.tone;

@@ -7,7 +7,7 @@ export { useDragPointer } from './drag-pointer';
 export type { Box } from './edge-scroll';
 export { changeRow, type RuleRow } from './editor';
 export { typedValueItems } from './fields';
-export { formatAgo, formatDayDate, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, formatDayDateTime, formatStatusTime, formatTimeOfDay, paneDate, rowChips, viewSummary, type PaneDate } from './format';
+export { formatAgo, formatDayDate, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, formatDayDateTime, formatStatusTime, formatTimeOfDay, paneDate, previewChipLine, rowChips, viewSummary, type PaneDate } from './format';
 export type { IconName, ViewTone } from './icons';
 export { DANGER_OF, glyphsAfter, helpKeysFor, KEY_GLYPHS, KEY_NOTATION, KEY_OF, keyOfFor, RUN_COMMAND, TITLE_OF, type ControlRun } from './key-hints';
 export { bindKeys, createKeyScopes, holdScope, holdWhileShown, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, typedCharacter, type KeyLayer } from './keymap';
