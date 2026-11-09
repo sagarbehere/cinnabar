@@ -728,3 +728,17 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** the pane's date ("Do Mon 9 Nov"); Due's wording ("Do Today", "Do Fri", "Do 12 Oct").
 - **Picked:** Due's wording, with the time as Due's chip adds it ("Do 09:30" today, as decision 4 says).
 - **Why:** the owner's own words are "worded like Due's chip", and decision 4's example is the session's date, a Monday, which Due's wording shows as "Today"; two date chips side by side read alike, and the chip stays short on the phone.
+
+## D115 — an existing account's Today and "Times first" (ADR 203, 2026-11-09)
+
+- **Question:** ADR 203 turns "Times first" on in Today's seed. An account made before it holds Today's sort as stored, without the switch. Should the new build turn it on there?
+- **Options:** a one-time write turning it on in every Today without it; reading Today's sort with the switch on when absent; leaving the stored sort as it is, turned on in Today's editor or by *Reset view to default*.
+- **Picked:** leave it as stored; the owner turns it on once in Today's editor.
+- **Why:** a one-time write at start-up is the exception ADR 201's amendment just removed for its races; a reader that treats Today specially would be view-specific behaviour, which [VIEW-01] forbids; and the one account it concerns is the owner's, for whom it is one tick, told at the deploy.
+
+## D116 — the "At a time" section takes a task's own times, not inherited ones (ADR 203, 2026-11-09)
+
+- **Question:** Due date is inherited by subtasks by default. With a parent due at 17:00 today, does every subtask inheriting that time go in the section too?
+- **Options:** the dates as shown, inherited ones included (the whole branch listed at 17:00, flat); only the task's own do and due times.
+- **Picked:** only its own.
+- **Why:** the section is a list of appointments, and the appointment is the parent's: listing each subtask again at the same time repeats it as many times as the branch has tasks. The subtasks still show below, under the parent shown dimmed, as context mode shows any match.

@@ -1,7 +1,7 @@
 // Reading: property definitions, filter contexts and tasks_v queries.
 import { builtinChips, type BuiltinChip } from './builtin-chips';
 import {
-  asPropId, asPropKey, compileFilter, DATE_GROUPS, hasRawSql, isRecord, type PropId, FLAG_FIELDS, INHERITABLE_FIELDS, type InheritableField, keyProblem, MATCH_ALL, ownColumn, parentColumn, STAMPED_FIELDS, tasksViewColumns, TEXT_STORED_FIELDS,
+  asPropId, asPropKey, compileFilter, DATE_GROUPS, fromColumn, quoteIdent, hasRawSql, isRecord, type PropId, FLAG_FIELDS, INHERITABLE_FIELDS, type InheritableField, keyProblem, MATCH_ALL, ownColumn, parentColumn, STAMPED_FIELDS, tasksViewColumns, TEXT_STORED_FIELDS,
   type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type Status, type TaskRow, type TextStoredField, type FlagField, type StampedField,
 } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
@@ -411,9 +411,11 @@ const decodeOutlineRow = (r: Row): OutlineRow => ({
  * over a large account carries only what it shows from the worker to the page.
  */
 export async function queryOutlineMarked(
-  ctx: CoreContext, schema: Schema, filter: Filter, o: { groupField?: DateField | undefined; sortFields?: readonly string[]; kept?: readonly string[] } = {},
-): Promise<(OutlineRow & { matched: boolean; group_value?: string | null; sort_values: SortValue[] })[]> {
-  const { groupField, sortFields = [], kept = [] } = o;
+  ctx: CoreContext, schema: Schema, filter: Filter, o: { groupField?: DateField | undefined; sortFields?: readonly string[]; kept?: readonly string[]; owned?: readonly DateField[] } = {},
+): Promise<(OutlineRow & { matched: boolean; group_value?: string | null; sort_values: SortValue[]; owned: boolean[] })[]> {
+  const { groupField, sortFields = [], kept = [], owned = [] } = o;
+  // [VIEW-20] D116: whether each of `owned` is the task's own (not inherited), for the "At a time" section.
+  const ownedColumns = owned.map((f, i) => `, (${quoteIdent(fromColumn(f))} = id) AS o${i}`).join('');
   const compiled = compileFilter(filter, schema.compile);
   // [DATA-48] [UI-101] A date with a fixed time is grouped and sorted by its local day, a built-in date by its time too.
   const group = groupField ? groupColumns(groupField) : '';
@@ -421,7 +423,7 @@ export async function queryOutlineMarked(
   // `marked` is read three times, so SQLite builds it once; only the shown rows leave the database.
   const rows = await ctx.storage.query({
     sql: `${withTasksView(ctx, schema)},
-marked AS MATERIALIZED (SELECT id, parent_id, order_key, status, depth, ancestor_ids, (${compiled.sql}) AS matched${group}${sort.columns} FROM tasks_v),
+marked AS MATERIALIZED (SELECT id, parent_id, order_key, status, depth, ancestor_ids, (${compiled.sql}) AS matched${group}${sort.columns}${ownedColumns} FROM tasks_v),
 shown(id) AS (SELECT id FROM marked WHERE matched OR id IN (SELECT value FROM json_each(?)))
 SELECT * FROM marked
  WHERE id IN (SELECT id FROM shown)
@@ -434,6 +436,7 @@ SELECT * FROM marked
     matched: r.matched === 1,
     ...(groupField ? { group_value: groupValueOf(r, timeZone) } : {}),
     sort_values: sort.valuesOf(r, timeZone),
+    owned: owned.map((_, i) => r[`o${i}`] === 1),
   }));
 }
 

@@ -3,6 +3,7 @@
 import { builtinName, DATE_FIELDS, DATE_GROUPS, type DateField } from '@cinnabar/filter';
 import { plural } from '../plural';
 import { ordersByHand } from '../sorting';
+import { drawnTimed } from '../drawn';
 import { isDropTarget } from '../into-view';
 import { getView, loadViews, type View } from '../views';
 import { createSidebarGroup, pinTaskAsView } from '../operations/views';
@@ -142,8 +143,8 @@ export function addStructureCommands(add: Add): void {
     ['task.moveDown', 'Move down among siblings', 'Alt+ArrowDown', 1],
   ] as const) {
     add(viewCommand({
-      // [CMD-09] A view sorted by hand, one task: offered only then; the operation refuses another sort itself.
-      id, title, keys: [{ keys }], when: (ctx) => ordersByHand(ctx.view) && ctx.selection.length === 1,
+      // [CMD-09] A view sorted by hand, one task not in its "At a time" section ([VIEW-20]): offered only then; the operation refuses another sort itself.
+      id, title, keys: [{ keys }], when: (ctx) => ordersByHand(ctx.view) && ctx.selection.length === 1 && !(ctx.drawn && drawnTimed(ctx.drawn, ctx.selection[0] as string)),
       lingers: true,
       run: (ctx) => undoable(ctx, title, (tx) => moveAmongSiblings(tx, ctx.core, { id: ctx.selection[0] as string, direction, view: ctx.view, drawn: ctx.drawn })),
     }));

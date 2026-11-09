@@ -1,0 +1,102 @@
+import { parseFilter, type Filter } from '@cinnabar/filter';
+import type { Row } from '@cinnabar/storage';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { zonedInstant } from './clock';
+import { displayOutline } from './display';
+import { drawnAboveAll, drawnNeighbour, drawnTimed, type DrawnRow } from './drawn';
+import { sortingOf, sortProblems } from './sorting';
+import { fixedClock, liveTasks, testCore, writtenElsewhere, type ElsewhereWrite, type TestCore } from './testing';
+import { sectionTime } from './time-section';
+
+// [VIEW-20] ADR 203: in a view sorted by hand with "Times first", the open matches at a time today of their own come first,
+// flat, by their time in the switch's direction; nothing is written for it.
+
+const TODAY = '2026-11-09';
+const VIEWER = 'America/Los_Angeles';
+let t: TestCore;
+beforeEach(async () => {
+  t = await testCore({ clock: fixedClock(TODAY, VIEWER) });
+});
+
+const id = (name: string) => t.storage.idFromString(`time-section ${name}`);
+const task = (name: string, order: string, values: Row = {}): ElsewhereWrite => ({
+  table: 'task', id: id(name), values: { title: name, status: 'open', order_key: order, parent_id: null, ...values },
+});
+const due = (date: string, time: string, zone = VIEWER): Row => ({ due_date: date, due_time: time, due_zone: zone, due_at: zonedInstant(date, time, zone) });
+const filterOf = (text: string): Filter => {
+  const r = parseFilter(text, { properties: [] });
+  if (!r.ok) throw new Error(r.error.message);
+  return r.filter;
+};
+
+async function layout(times: 'asc' | 'desc' | undefined, filter = 'open') {
+  const byTitle = new Map((await liveTasks(t)).map((r) => [r.id, r.title]));
+  const outline = await displayOutline(t.ctx, await t.schema(), filterOf(filter), 'context', { sort: times ? { kind: 'manual', times } : { kind: 'manual' } });
+  return { outline, rows: outline.items.map((i) => `${i.timed ? '@' : ''}${' '.repeat(i.depth)}${byTitle.get(i.id)}${i.dimmed ? ' (dimmed)' : ''}`) };
+}
+
+describe('times first in a view sorted by hand (ADR 203)', () => {
+  it('[VIEW-20] the tasks at a time today come first, by their time, earliest first or latest; equal times in the tree’s order; the rest as by hand', async () => {
+    await writtenElsewhere(t, [
+      task('untimed today', 'a0', { do_date: TODAY }),
+      task('do 14:00', 'a1', { do_date: TODAY, do_time: '14:00' }),
+      task('due 09:30', 'a2', due(TODAY, '09:30')),
+      task('both, do 16:00 due 08:00', 'a3', { do_date: TODAY, do_time: '16:00', ...due(TODAY, '08:00') }),
+      task('tomorrow 07:00', 'a4', { do_date: '2026-11-10', do_time: '07:00' }),
+      task('deadline 06:00', 'a5', { deadline: TODAY, deadline_time: '06:00', deadline_zone: VIEWER, deadline_at: zonedInstant(TODAY, '06:00', VIEWER) }),
+      task('also 09:30', 'a6', { do_date: TODAY, do_time: '09:30' }),
+      task('done 07:00', 'a7', { do_date: TODAY, do_time: '07:00', status: 'done', completed_at: '2026-11-09T10:00:00.000Z' }),
+    ]);
+    expect((await layout('asc', '')).rows).toEqual([
+      '@both, do 16:00 due 08:00', '@due 09:30', '@also 09:30', '@do 14:00', // the earlier of do and due; a tie in the tree's order
+      'untimed today', 'tomorrow 07:00', 'deadline 06:00', 'done 07:00', // a deadline's time, another day's, a done task's: not at a time
+    ]);
+    expect((await layout('desc', '')).rows.slice(0, 4)).toEqual(['@do 14:00', '@due 09:30', '@also 09:30', '@both, do 16:00 due 08:00']);
+    expect((await layout(undefined, '')).rows.filter((r) => r.startsWith('@'))).toEqual([]); // off: as by hand
+    expect((await layout('asc', '')).outline.count).toBe(8);
+  });
+
+  it('[VIEW-20] D116: a task at a time of its own is shown there once, with its parent’s hint; a subtask inheriting the time is not, and shows below under it, dimmed', async () => {
+    await writtenElsewhere(t, [
+      task('parent', 'a0', { ...due(TODAY, '17:00') }),
+      task('child', 'a0', { parent_id: id('parent') }), // inherits the due time (due is inherited by default)
+      task('timed child', 'a1', { parent_id: id('parent'), do_date: TODAY, do_time: '10:00' }),
+    ]);
+    const { outline, rows } = await layout('asc', 'open & (do <= today | due <= today)');
+    expect(rows).toEqual(['@timed child', '@parent', 'parent (dimmed)', ' child']);
+    expect(outline.items[0]?.breadcrumbIds).toEqual([id('parent')]);
+  });
+
+  it('[VIEW-20] a time today is read as shown ([DATA-48]): a fixed due time on its instant’s local day', async () => {
+    await writtenElsewhere(t, [
+      task('kolkata, 18:30 here', 'a0', due('2026-11-10', '08:00', 'Asia/Kolkata')), // the 9th in Los Angeles
+      task('kolkata, the 10th here too', 'a1', due('2026-11-10', '23:00', 'Asia/Kolkata')),
+    ]);
+    expect((await layout('asc')).rows).toEqual(['@kolkata, 18:30 here', 'kolkata, the 10th here too']);
+  });
+
+  it('[VIEW-20] the section’s time: the earlier of do and due today with a time, else none', () => {
+    const at = (day: string, time: string | null) => ({ day: day as typeof TODAY, time });
+    expect(sectionTime(at(TODAY, '16:00'), at(TODAY, '08:00'), TODAY)).toBe('08:00');
+    expect(sectionTime(at(TODAY, null), at('2026-11-10', '08:00'), TODAY)).toBeNull();
+    expect(sectionTime(null, undefined, TODAY)).toBeNull();
+  });
+
+  it('[VIEW-20] the switch is part of the sort: read as stored, a direction it doesn’t know needing repair as an unreadable sort', () => {
+    expect(sortingOf({ sort: { kind: 'manual', times: 'desc' } })).toEqual({ kind: 'manual', times: 'desc' });
+    expect(sortingOf({ sort: { kind: 'manual' } })).toEqual({ kind: 'manual' });
+    expect(sortingOf({ sort: { kind: 'manual', times: 'soon' } })).toEqual({ kind: 'manual' });
+    expect(sortProblems({ sort: { kind: 'manual', times: 'soon' } })).toHaveLength(1);
+  });
+
+  it('[VIEW-20] [CMD-09] [CMD-08] a section row moves by none of the drawn-row moves, and bounds them as a heading does', () => {
+    const drawn: DrawnRow[] = [
+      { kind: 'heading' }, { kind: 'task', id: 'a', depth: 0, timed: true }, { kind: 'task', id: 'b', depth: 0, timed: true },
+      { kind: 'task', id: 'c', depth: 0 }, { kind: 'task', id: 'd', depth: 0 },
+    ];
+    expect([drawnTimed(drawn, 'a'), drawnTimed(drawn, 'c')]).toEqual([true, false]);
+    expect([drawnNeighbour(drawn, 'b', -1, new Set()), drawnNeighbour(drawn, 'a', 1, new Set())]).toEqual([null, null]);
+    expect([drawnNeighbour(drawn, 'c', -1, new Set()), drawnNeighbour(drawn, 'd', -1, new Set())]).toEqual([null, 'c']);
+    expect(Object.fromEntries(drawnAboveAll(drawn, new Set()))).toEqual({ a: null, b: null, c: null, d: 'c' });
+  });
+});

@@ -22,6 +22,16 @@ describe('list rows', () => {
     expect(rows.find((r) => r.kind === 'task' && r.id === 'app')).toMatchObject({ kind: 'task', item: { dimmed: true } });
   });
 
+  it('[VIEW-20] the “At a time” section comes first under its heading, flat with its parent’s hint, keyed apart; the rest as before', () => {
+    const timed: OutlineItem[] = [{ ...task('call', 0), breadcrumbIds: ['home'], timed: true }, { ...task('loose', 0), timed: true }];
+    const rows = buildRows([...timed, task('app', 0, false), task('spike', 1), task('home', 0, false), task('call', 1)], { ...base, groupBy: { by: 'root' } });
+    expect(show(rows)).toEqual(['# At a time', 'call', 'loose', 'app ▾', '  spike', 'home ▾', '  call']);
+    expect(rows[1]).toMatchObject({ kind: 'task', key: 'call@times', parentTitle: 'Home', timed: true });
+    expect(rows.filter((r) => r.kind === 'task' && r.id === 'call').map((r) => r.key)).toEqual(['call@times', 'call']);
+    expect(domIdOfKey('call@times')).toBe('task-call-in-times');
+    expect(buildRows([task('loose', 0)], { ...base, groupBy: { by: 'root' } }).some((r) => r.kind === 'heading')).toBe(false); // none at a time: no heading
+  });
+
   it('hides collapsed subtrees', () => {
     expect(show(buildRows(items, { ...base, groupBy: { by: 'root' }, collapsed: new Set(['spike']) }))).toEqual(['loose', 'app ▾', '  spike ▸', 'home ▾', '  call']);
   });

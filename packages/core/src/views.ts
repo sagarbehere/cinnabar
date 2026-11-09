@@ -91,7 +91,7 @@ export const BUILTIN_VIEWS: readonly Seed[] = [
   // includes what's due or has a deadline today.
   { key: 'inbox', name: 'Inbox', icon: 'inbox', filter: 'open & inbox & no do & no tags & !someday', sort: INBOX_SORT, group_by: null, drop_rules: [] },
   {
-    key: 'today', name: 'Today', icon: 'star', filter: 'open & (do <= today | due <= today | deadline <= today)', sort: { kind: 'manual' }, group_by: { by: 'root' },
+    key: 'today', name: 'Today', icon: 'star', filter: 'open & (do <= today | due <= today | deadline <= today)', sort: { kind: 'manual', times: 'asc' }, group_by: { by: 'root' }, // [VIEW-20] times first
     drop_rules: [{ field: 'do_date', action: 'set', value: { rel: 'today' } }],
   },
   {

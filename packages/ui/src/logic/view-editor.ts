@@ -2,7 +2,7 @@
 // text and the rule rows, made once per opening. The component binds to it and the store reads it,
 // so nothing keeps a copy: whether there are changes ([UI-67]) and the draft as it would be saved
 // are worked out here.
-import { asChanged, groupingOf, NEW_VIEW, sameJson, ruleActions, ruleFields, sortingOf, sortsSubtasks as sortSortsSubtasks, type Changed, type ChipsMode, type SortField, type DropAction, type DropRule, type GroupBy, type View, type ViewInput, type ViewPatch, type ViewRuleCheck, type ViewSort, savesRules, viewAsStored, viewShapeProblem } from '@cinnabar/core';
+import { asChanged, groupingOf, NEW_VIEW, sameJson, ruleActions, ruleFields, sortingOf, sortsSubtasks as sortSortsSubtasks, timesFirst, type Changed, type ChipsMode, type SortField, type DropAction, type DropRule, type GroupBy, type View, type ViewInput, type ViewPatch, type ViewRuleCheck, type ViewSort, savesRules, viewAsStored, viewShapeProblem } from '@cinnabar/core';
 import { formatFilter, parseFilter, type Filter, type Op, type SchemaContext } from '@cinnabar/filter';
 import { computed, reactive } from 'vue';
 import { fromBuilder, newCondition, toBuilder, type BuilderCondition, type BuilderGroup, type BuilderModel } from './builder';
@@ -150,6 +150,8 @@ function displayEdits(s: EditorState) {
   return {
     sortFields: computed(sortFields),
     sortsSubtasks: computed(sortsSubtasks),
+    /** [VIEW-20] A view sorted by hand: its tasks at a time today first, in this direction, or not (ADR 203). */
+    timesFirst: computed(() => timesFirst(s.draft.sort)),
     setName: (name: string) => void (s.draft.name = name),
     setPinned: (pinned: boolean) => void (s.draft.pinned = pinned),
     setHierarchy: (mode: 'context' | 'flat') => void (s.draft.hierarchy_mode = mode),
@@ -165,6 +167,7 @@ function displayEdits(s: EditorState) {
       if (fields.length) setSorts(fields);
       else s.draft.sort = { kind: 'manual' };
     },
+    setTimesFirst: (dir: SortField['dir'] | undefined) => void (s.draft.sort = dir ? { kind: 'manual', times: dir } : { kind: 'manual' }),
     setSortsSubtasks: (on: boolean) => void (s.draft.sort = { kind: 'fields', fields: sortFields(), ...(on ? {} : { subtasks: false }) }),
     ...chipEdits(s),
   };

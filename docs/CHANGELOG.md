@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- Today puts the tasks you've set for a time today first, under "At a time", earliest first: a task with a do or due time today (its own, not one inherited from its parent), shown once, with its parent named under it. In a view's editor, a view sorted by hand has *Times first* (on for Today in a new account; in an existing one, tick it in Today's editor), with *Earliest first* or *Latest first*. A task's time decides its place there, so it moves by changing its time.
 - The Do date, Due date and Deadline are chips you choose, as Notes is: Settings → Properties has a "chip" box on each (Due date and Deadline on, Do date off), and a view that chooses its own chips can add, move or remove them in its editor. The do date's chip reads like the due chip: "Do Today", "Do Fri 09:30". Views that already chose their own chips keep showing Due and Deadline.
 - A due date with a time turns red the minute after its time (due at 09:30, red from 09:31), not only once its day is over, even with the app left open.
 - In a view sorted by a date (Upcoming, or your own), tasks on the same day with a time come first, earliest first, then the ones without a time. A view sorted latest first still reads each day from its earliest time.

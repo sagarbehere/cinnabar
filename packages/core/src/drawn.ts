@@ -2,8 +2,18 @@
 // them, indent goes under the task drawn above, and a move among siblings passes the one drawn next to it. The
 // app's rows (`ListRow`) are these as they are.
 
-/** A row of the list as drawn: a heading, which starts a group, or a task at its depth. */
-export type DrawnRow = { readonly kind: 'heading' } | { readonly kind: 'task'; readonly id: string; readonly depth: number };
+/**
+ * A row of the list as drawn: a heading, which starts a group, or a task at its depth; `timed`, in the "At a time" section
+ * ([VIEW-20]), where its time decides its place: such a row bounds the moves as a heading does, and moves by none of them.
+ */
+export type DrawnRow = { readonly kind: 'heading' } | { readonly kind: 'task'; readonly id: string; readonly depth: number; readonly timed?: boolean | undefined };
+
+/** [VIEW-20] [CMD-09] Whether `id` is drawn first in the "At a time" section: its time decides its place, so it moves by its parent only. */
+export function drawnTimed(drawn: readonly DrawnRow[], id: string): boolean {
+  const i = firstRows(drawn).get(id);
+  const row = i === undefined ? undefined : drawn[i];
+  return row?.kind === 'task' && row.timed === true;
+}
 
 /** Where each task is first drawn. */
 function firstRows(drawn: readonly DrawnRow[]): Map<string, number> {
@@ -23,16 +33,16 @@ export function drawnOrder(drawn: readonly DrawnRow[], ids: readonly string[]): 
 
 /**
  * [CMD-08] [CMD-09] The nearest task drawn above (-1) or below (1) `id`'s first row at its depth that isn't `moving`, with no
- * shallower row and no heading between (a heading starts a group); null when there is none. Above is where indent puts
+ * shallower row and no heading or section row between (a heading starts a group, [VIEW-20]); null when there is none. Above is where indent puts
  * a task; either is the neighbour a move among siblings passes.
  */
 export function drawnNeighbour(drawn: readonly DrawnRow[], id: string, direction: -1 | 1, moving: ReadonlySet<string>): string | null {
   const i = firstRows(drawn).get(id);
   const row = i === undefined ? undefined : drawn[i];
-  if (i === undefined || row?.kind !== 'task') return null;
+  if (i === undefined || row?.kind !== 'task' || row.timed) return null;
   for (let j = i + direction; j >= 0 && j < drawn.length; j += direction) {
     const r = drawn[j] as DrawnRow;
-    if (r.kind === 'heading' || r.depth < row.depth) return null;
+    if (r.kind === 'heading' || r.timed || r.depth < row.depth) return null;
     if (r.depth === row.depth && !moving.has(r.id)) return r.id;
   }
   return null;
@@ -47,7 +57,8 @@ export function drawnAboveAll(drawn: readonly DrawnRow[], moving: ReadonlySet<st
   const above = new Map<string, string | null>();
   const nearest: (string | undefined)[] = []; // by depth: the last task not moving there, since a shallower row or a heading
   for (const r of drawn) {
-    if (r.kind === 'heading') {
+    if (r.kind === 'heading' || r.timed) {
+      if (r.kind === 'task' && !above.has(r.id)) above.set(r.id, null); // [VIEW-20] a section row goes under none
       nearest.length = 0;
       continue;
     }

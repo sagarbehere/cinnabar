@@ -8,8 +8,11 @@ export interface SortField {
   dir: 'asc' | 'desc';
 }
 
-/** [VIEW-11] A sort a view may have; `subtasks: false` ("Sort subtasks too" off): the fields order only top-level tasks. */
-export type ViewSort = { kind: 'manual' } | { kind: 'fields'; fields: SortField[]; subtasks?: boolean };
+/**
+ * [VIEW-11] A sort a view may have; `subtasks: false` ("Sort subtasks too" off): the fields order only top-level tasks.
+ * [VIEW-20] By hand, `times`: the tasks at a time today first, in that direction (ADR 203); absent, off.
+ */
+export type ViewSort = { kind: 'manual'; times?: SortField['dir'] } | { kind: 'fields'; fields: SortField[]; subtasks?: boolean };
 /** What a stored view holds: whatever sync or an import wrote. Read it through `sortingOf`. */
 export type StoredSort = unknown;
 
@@ -27,7 +30,10 @@ const isSortField = (f: unknown): f is SortField =>
 function readSort(stored: StoredSort): ViewSort | null {
   if (typeof stored !== 'object' || stored === null) return null;
   const s = stored as Record<string, unknown>;
-  if (s.kind === 'manual') return MANUAL;
+  if (s.kind === 'manual') {
+    if (s.times === undefined) return MANUAL;
+    return s.times === 'asc' || s.times === 'desc' ? { kind: 'manual', times: s.times } : null; // [VIEW-20]
+  }
   if (s.kind !== 'fields' || !Array.isArray(s.fields) || !s.fields.every(isSortField) || (s.subtasks !== undefined && typeof s.subtasks !== 'boolean')) return null;
   return { kind: 'fields', fields: s.fields.map((f) => ({ field: f.field, dir: f.dir })), ...(s.subtasks === false ? { subtasks: false } : {}) };
 }
@@ -41,6 +47,9 @@ export const sortingOf = (view: Sorted): ViewSort => readSort(view.sort) ?? MANU
  * operations ask this one question (R-218, R-234).
  */
 export const ordersByHand = (view: Sorted | undefined): boolean => view === undefined || sortingOf(view).kind === 'manual';
+
+/** [VIEW-20] ADR 203: the direction a view sorted by hand puts its tasks at a time first in, or none (off, or another sort). */
+export const timesFirst = (sort: ViewSort): SortField['dir'] | undefined => (sort.kind === 'manual' ? sort.times : undefined);
 
 /** [VIEW-11] "Sort subtasks too": whether the fields order subtasks as well (on unless turned off; a manual sort orders nothing). */
 export const sortsSubtasks = (sort: ViewSort): boolean => sort.kind !== 'fields' || sort.subtasks !== false;

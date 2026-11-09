@@ -10,6 +10,8 @@ export type ListRow =
     kind: 'task'; key: string; id: string; depth: number; item: OutlineItem; hasChildren: boolean; expanded: boolean;
     /** [FILT-15] Flat mode: the parent's title, for the "↳" hint. */
     parentTitle?: string;
+    /** [VIEW-20] In the "At a time" section: its time decides its place (core's `DrawnRow`). */
+    timed?: true;
   };
 
 /** What the list shows of a loaded task row. */
@@ -55,9 +57,27 @@ export const domIdOfKey = (key: string) => {
  * Group by a date: a heading per the outline's group value (the only headings), each over its own rows.
  */
 export function buildRows(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
-  if (o.groupBy?.by === 'field') return groupByDate(items, o);
-  return treeRows(items, o, o.groupBy?.by === 'root');
+  const section = items.filter((i) => i.timed);
+  const rest = section.length ? items.filter((i) => !i.timed) : items;
+  const below = o.groupBy?.by === 'field' ? groupByDate(rest, o) : treeRows(rest, o, o.groupBy?.by === 'root');
+  return section.length ? [...timeSectionRows(section, o), ...below] : below;
 }
+
+/** [VIEW-20] The heading the "At a time" section is drawn under. */
+const TIME_SECTION_TITLE = 'At a time';
+
+/** [VIEW-20] The "At a time" section: its heading, then each task flat with its parent's "↳" hint, keyed apart from its other rows. */
+function timeSectionRows(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
+  return [
+    { kind: 'heading', key: 'h:times', title: TIME_SECTION_TITLE },
+    ...items.map((item): ListRow => {
+      const parentId = item.breadcrumbIds?.at(-1);
+      return { kind: 'task', key: rowKey(item.id, TIME_SECTION_KEY), id: item.id, depth: 0, item, hasChildren: false, expanded: true, timed: true, ...(parentId ? { parentTitle: o.titleOf(parentId) } : {}) };
+    }),
+  ];
+}
+/** [VIEW-20] The group part of a section row's key (`<task id>@times`): not a date, so never a date group's. */
+const TIME_SECTION_KEY = 'times';
 
 /** Task rows for an outline, honouring collapsed subtrees. */
 function treeRows(items: readonly OutlineItem[], o: RowOptions, byRoot: boolean, group?: string): ListRow[] {

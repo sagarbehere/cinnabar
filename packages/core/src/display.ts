@@ -1,6 +1,7 @@
 // How a view's matches are laid out ([FILT-14], [FILT-15]).
-import { sortsSubtasks, type ViewSort } from './sorting';
-import { ordinal, type DateField, type Filter } from '@cinnabar/filter';
+import { sortsSubtasks, timesFirst, type SortField, type ViewSort } from './sorting';
+import { compareSectionTimes, sectionTime } from './time-section';
+import { ordinal, type DateField, type Filter, type IsoDate } from '@cinnabar/filter';
 import type { CoreContext } from './context';
 import { compareOrder } from './ordering';
 import { inTreeOrder } from './tree';
@@ -21,6 +22,8 @@ export interface OutlineItem {
   breadcrumbIds?: string[];
   /** With LayoutOptions.groupField: the group the row is shown in (in context mode, an ancestor's group is its subtask's). */
   groupValue?: string | null;
+  /** [VIEW-20] Shown in the "At a time" section (ADR 203), flat, with `breadcrumbIds`: its time decides its place. */
+  timed?: true;
 }
 
 export interface LayoutOptions {
@@ -115,13 +118,49 @@ function layoutOutline(
 
 /** Lays out a view from one query: its matches, its lingering tasks and the ancestors context mode needs (B-51: only those leave the database). */
 export async function displayOutline(ctx: CoreContext, schema: Schema, filter: Filter, mode: 'context' | 'flat', options: LayoutOptions = {}): Promise<Outline> {
-  const sortFields = options.sort?.kind === 'fields' ? options.sort.fields.map((f) => f.field) : [];
+  const times = options.sort ? timesFirst(options.sort) : undefined;
+  const sortFields = options.sort?.kind === 'fields' ? options.sort.fields.map((f) => f.field) : times ? [...TIME_SECTION_FIELDS] : [];
   const lingering = options.lingering ?? new Set<string>();
-  const all = await queryOutlineMarked(ctx, schema, filter, { groupField: options.groupField, sortFields, kept: [...lingering] });
+  const all = await queryOutlineMarked(ctx, schema, filter, { groupField: options.groupField, sortFields, kept: [...lingering], owned: times ? TIME_SECTION_FIELDS : [] });
   const rowsById = new Map(all.map((r) => [r.id, r]));
   const matches = all.filter((r) => r.matched || lingering.has(r.id));
   const below = shownBelow(all.filter((r) => r.matched));
-  if (mode === 'context' && options.groupField) return { ...groupedContext(matches, rowsById, options), shownBelow: below };
+  if (times) {
+    const section = timeSection(matches, rowsById, ctx.clock.today() as IsoDate, times);
+    if (section.length) {
+      const inSection = new Set(section.map((i) => i.id));
+      const rest = layoutRest(matches.filter((m) => !inSection.has(m.id)), rowsById, mode, options);
+      return { items: [...section, ...rest.items], count: rest.count + section.length, shownBelow: below };
+    }
+  }
+  return { ...layoutRest(matches, rowsById, mode, options), shownBelow: below };
+}
+
+/** [VIEW-20] The fields whose shown day and time decide a task's place in the "At a time" section: do and due, its own (D116). */
+// arch-exception(builtin-field-list): ADR 203 decision 2 names these two (an appointment's dates; a deadline is a limit), no catalogue property
+const TIME_SECTION_FIELDS = ['do_date', 'due_date'] as const satisfies readonly DateField[];
+
+/**
+ * [VIEW-20] ADR 203: the open matches at a time today of their own (D116), flat, by their time in `dir`, equal times in the tree's order, each
+ * with its ancestors as the "↳" hint. Read from the sort values the query gave for do and due (`sortReader`, [DATA-48]).
+ */
+function timeSection(matches: readonly (Sortable & { matched: boolean; owned: boolean[] })[], rowsById: ReadonlyMap<string, OutlineRow>, today: IsoDate, dir: SortField['dir']): OutlineItem[] {
+  const timed = matches.flatMap((m) => {
+    if (!m.matched || m.status !== 'open') return [];
+    // D116: a date the task inherits puts its parent there, not it again: only its own count
+    const [doDate, due] = TIME_SECTION_FIELDS.map((_, i) => (m.owned[i] ? (m.sort_values?.[i] as Parameters<typeof sectionTime>[0]) : null));
+    const time = sectionTime(doDate, due, today);
+    return time === null ? [] : [{ row: m, time }];
+  });
+  if (!timed.length) return [];
+  const treePosition = new Map(inTreeOrder(matches.flatMap((m) => [m, ...(m.ancestor_ids ?? []).flatMap((a) => rowsById.get(a) ?? [])]), () => compareOrder).map(({ row }, i) => [row.id, i]));
+  timed.sort((a, b) => compareSectionTimes(a.time, b.time, dir) || (treePosition.get(a.row.id) ?? 0) - (treePosition.get(b.row.id) ?? 0));
+  return timed.map(({ row }) => ({ id: row.id, depth: 0, matched: true, dimmed: false, breadcrumbIds: [...(row.ancestor_ids ?? [])].reverse(), timed: true }));
+}
+
+/** Lays out the matches outside the "At a time" section (all of them, without one), as a view without it does. */
+function layoutRest(matches: readonly (OutlineRow & { matched: boolean; group_value?: string | null })[], rowsById: ReadonlyMap<string, OutlineRow & { group_value?: string | null }>, mode: 'context' | 'flat', options: LayoutOptions): Outline {
+  if (mode === 'context' && options.groupField) return groupedContext(matches, rowsById, options);
   const outline = layoutOutline(matches, rowsById, mode, options);
   if (options.groupField) {
     for (const item of outline.items) {
@@ -129,7 +168,7 @@ export async function displayOutline(ctx: CoreContext, schema: Schema, filter: F
     }
     outline.items.sort((a, b) => groupOrder(a.groupValue, b.groupValue)); // stable: the layout's order within a group
   }
-  return { ...outline, shownBelow: below };
+  return outline;
 }
 
 /**

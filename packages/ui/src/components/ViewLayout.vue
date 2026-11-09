@@ -10,7 +10,7 @@ import Icon from './Icon.vue';
 const props = defineProps<{ session: ViewEditorSession; ctx: SchemaContext }>();
 const e = props.session;
 const s = e.state;
-const { sortFields, sortsSubtasks } = e;
+const { sortFields, sortsSubtasks, timesFirst } = e;
 
 const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
 const GROUPS = groupOptions();
@@ -39,6 +39,17 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
       <span>Sort</span>
       <div class="sorts">
         <span v-if="!sortFields.length" class="mute">Manual</span>
+        <!-- [VIEW-20] ADR 203: by hand, the tasks at a time today first -->
+        <span v-if="!sortFields.length" class="times">
+          <label class="subtasks">
+            <input type="checkbox" :checked="timesFirst !== undefined" @change="e.setTimesFirst(($event.target as HTMLInputElement).checked ? 'asc' : undefined)" />
+            Times first
+          </label>
+          <select v-if="timesFirst" :value="timesFirst" class="form-control" aria-label="Times first order" @change="e.setTimesFirst(selected($event) as 'asc' | 'desc')">
+            <option value="asc">Earliest first</option>
+            <option value="desc">Latest first</option>
+          </select>
+        </span>
         <span v-for="(sort, i) in sortFields" :key="i" class="sort">
           <select :value="sort.field" class="form-control" :aria-label="`Sort ${i + 1}`" @change="e.setSort(i, { field: selected($event) })">
             <option v-for="f in SORT_FIELDS" :key="f.name" :value="f.name">{{ f.label }}</option>
@@ -111,6 +122,13 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
   min-height: var(--press-min); /* [UI-32] its checkbox pressed through its words, a finger's height under one */
   font-size: var(--text-note);
   color: var(--mute);
+}
+
+.times {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 .sorts {
