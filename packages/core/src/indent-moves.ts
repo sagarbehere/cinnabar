@@ -2,7 +2,7 @@
 // place worked out once, then the tasks that go the same way moved as one block (`moveTasksTx`, B-103). One task at a
 // time, each move read and keyed alone (about 8 queries a task), took 13 s for 2,000 and never ended for 10,000.
 import type { CoreContext } from './context';
-import { drawnAboveAll, drawnTimed, type DrawnRow } from './drawn';
+import { drawnAboveAll, drawnTimedAll, type DrawnRow } from './drawn';
 import { siblingsOf, type Position } from './ordering';
 import { descendantsOfAll, textOrNull } from './query';
 import { liveRowsAheadTx } from './tasks';
@@ -24,8 +24,11 @@ export interface BlockMove {
  */
 export async function indentMoves(tx: Tx, ctx: CoreContext, block: readonly string[], drawn: readonly DrawnRow[] | undefined): Promise<BlockMove[] | null> {
   // [VIEW-20] A task in the "At a time" section is drawn by its time, not its place: it goes under the sibling above it in the tree.
-  const timed = drawn ? block.filter((id) => drawnTimed(drawn, id)) : [];
-  const above = drawn ? new Map([...(await drawnAbove(ctx, block, drawn)), ...(timed.length ? await storedAbove(tx, ctx, timed) : [])]) : await storedAbove(tx, ctx, block);
+  // Every task of the block counts as moving in the tree's order too (review N1 of e5399a9), and one pass finds them (N2, B-104).
+  const timedIds = drawn ? drawnTimedAll(drawn) : new Set<string>();
+  const timed = block.filter((id) => timedIds.has(id));
+  const inTree = !drawn || timed.length ? await storedAbove(tx, ctx, block) : new Map<string, string | null>();
+  const above = drawn ? new Map([...(await drawnAbove(ctx, block, drawn)), ...timed.map((id) => [id, inTree.get(id) ?? null] as const)]) : inTree;
   const moves: BlockMove[] = [];
   for (const id of block) {
     const parent = above.get(id) ?? null;

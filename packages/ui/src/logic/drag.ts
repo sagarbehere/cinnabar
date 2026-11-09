@@ -72,6 +72,16 @@ function parentOf(list: Slot[], at: number): string | null {
 }
 
 /**
+ * [TREE-06] [VIEW-20] Whether a drop here may land between siblings: the view orders them by hand, and no task of the "At a
+ * time" section, placed by its time, is dragged, hovered or below the gap (then only the parent changes).
+ */
+function siblingsByHand(rows: readonly ListRow[], o: { gap: number; hovered: number; byHand: boolean; dragged: ReadonlySet<string> }): boolean {
+  const timed = (r: ListRow | undefined) => r?.kind === 'task' && r.timed === true;
+  return o.byHand && !timed(rows[o.hovered]) && !timed(rows[o.gap]) && !rows.some((r) => r.kind === 'task' && r.timed === true && o.dragged.has(r.id));
+}
+
+
+/**
  * [UI-18] A manual-sort drop into the gap above `rows[gap]`, as deep as the pointer asks within
  * what the neighbours allow. [TREE-06] With any other sort, only "child of the row under the
  * pointer" (`hovered`) is possible.
@@ -80,7 +90,7 @@ export function listDropAt(
   rows: readonly ListRow[], o: { gap: number; hovered: number; depth: number; byHand: boolean; dragged: ReadonlySet<string> },
 ): ListDrop | null {
   const list = slots(rows, o.dragged);
-  if (!o.byHand) {
+  if (!siblingsByHand(rows, o)) {
     const at = list.findIndex((s) => s.index === o.hovered);
     const target = list[at];
     if (!target?.id) return null;

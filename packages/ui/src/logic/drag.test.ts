@@ -39,3 +39,18 @@ describe('drag to re-nest', () => {
     expect(at(1, 0, false, 0)).toMatchObject({ targetId: 'app', placement: 'inside' }); // onto a root heading
   });
 });
+
+describe('a drop and the "At a time" section ([VIEW-20], ADR 203)', () => {
+  const timedRow = (id: string): ListRow => ({ kind: 'task', key: `${id}@times`, id, depth: 0, item: item(id, 0), hasChildren: false, expanded: true, timed: true });
+  const withSection: ListRow[] = [{ kind: 'heading', key: 'h:times', title: 'At a time' }, timedRow('dentist'), timedRow('standup'), task('evolu', 0), task('sql', 1), task('call', 0)];
+  const drop = (gap: number, hovered: number, depth: number, moving: readonly string[]) => listDropAt(withSection, { gap, hovered, depth, byHand: true, dragged: draggedSubtree(withSection, [...moving]) });
+
+  it('[TREE-06] [VIEW-20] a task of the section dragged, or a drop over or above a section row, only changes the parent: child of the row under the pointer', () => {
+    expect(drop(4, 3, 0, ['dentist'])).toMatchObject({ targetId: 'evolu', placement: 'inside', parentId: 'evolu' }); // dragged from the section, onto a task below
+    expect(drop(2, 2, 0, ['call'])).toMatchObject({ targetId: 'standup', placement: 'inside', parentId: 'standup' }); // between two section rows
+  });
+
+  it('[TREE-06] a task below the section moves among its siblings as before', () => {
+    expect(drop(5, 5, 0, ['sql'])).toMatchObject({ targetId: 'call', placement: 'before', parentId: null });
+  });
+});

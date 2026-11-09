@@ -8,12 +8,20 @@
  */
 export type DrawnRow = { readonly kind: 'heading' } | { readonly kind: 'task'; readonly id: string; readonly depth: number; readonly timed?: boolean | undefined };
 
-/** [VIEW-20] [CMD-09] Whether `id` is drawn first in the "At a time" section: its time decides its place, so it moves by its parent only. */
-export function drawnTimed(drawn: readonly DrawnRow[], id: string): boolean {
-  const i = firstRows(drawn).get(id);
-  const row = i === undefined ? undefined : drawn[i];
-  return row?.kind === 'task' && row.timed === true;
+/** [VIEW-20] The tasks drawn first in the "At a time" section, in one pass: their time decides their place, so they move by their parent only. */
+export function drawnTimedAll(drawn: readonly DrawnRow[]): Set<string> {
+  const seen = new Set<string>();
+  const timed = new Set<string>();
+  for (const r of drawn) {
+    if (r.kind !== 'task' || seen.has(r.id)) continue;
+    seen.add(r.id);
+    if (r.timed) timed.add(r.id);
+  }
+  return timed;
 }
+
+/** [VIEW-20] [CMD-09] Whether `id` is drawn first in the "At a time" section (one task; for several, `drawnTimedAll`). */
+export const drawnTimed = (drawn: readonly DrawnRow[], id: string): boolean => drawnTimedAll(drawn).has(id);
 
 /** Where each task is first drawn. */
 function firstRows(drawn: readonly DrawnRow[]): Map<string, number> {

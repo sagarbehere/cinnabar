@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { zonedInstant } from './clock';
 import { displayOutline } from './display';
 import { createDefaultRegistry } from './commands/defaults';
-import { indentTasks } from './operations/tasks';
+import { dropTasks, indentTasks } from './operations/tasks';
 import { inTx } from './tx';
 import { drawnAboveAll, drawnNeighbour, drawnTimed, type DrawnRow } from './drawn';
 import { sortingOf, sortProblems } from './sorting';
@@ -127,6 +127,25 @@ describe('times first in a view sorted by hand (ADR 203)', () => {
     expect(parentOf.get('timed')).toBe(id('earlier time')); // its sibling above in the tree (a1 before a2), which here is also drawn above
     await inTx(t.ctx, (tx) => indentTasks(tx, t.ctx, { ids: [id('earlier time')], drawn }));
     expect(new Map((await liveTasks(t)).map((r) => [r.title, r.parent_id])).get('earlier time')).toBe(id('first')); // drawn first in the section, but under “first” in the tree
+  });
+
+  it('[VIEW-20] [CMD-08] review N1 of e5399a9: indented with a task below it in the tree that is selected too, a section task goes under the task above both, not under the other', async () => {
+    await writtenElsewhere(t, [task('P', 'a0'), task('S', 'a0', { parent_id: id('P') }), task('X', 'a1', { parent_id: id('P') }), task('T', 'a2', { parent_id: id('P'), do_date: TODAY, do_time: '09:00' })]);
+    const drawn: DrawnRow[] = [{ kind: 'heading' }, { kind: 'task', id: id('T'), depth: 0, timed: true }, { kind: 'task', id: id('P'), depth: 0 }, { kind: 'task', id: id('S'), depth: 1 }, { kind: 'task', id: id('X'), depth: 1 }];
+    await inTx(t.ctx, (tx) => indentTasks(tx, t.ctx, { ids: [id('X'), id('T')], drawn }));
+    const parentOf = new Map((await liveTasks(t)).map((r) => [r.title, r.parent_id]));
+    expect([parentOf.get('X'), parentOf.get('T')]).toEqual([id('S'), id('S')]);
+  });
+
+  it('[VIEW-20] [TREE-06] a drop of a section task, or before or after one, is a drop inside: only the parent changes, whatever the caller placed', async () => {
+    await writtenElsewhere(t, [task('timed', 'a0', { do_date: TODAY, do_time: '09:00' }), task('plain', 'a1'), task('other', 'a2')]);
+    const drawn: DrawnRow[] = [{ kind: 'heading' }, { kind: 'task', id: id('timed'), depth: 0, timed: true }, { kind: 'task', id: id('plain'), depth: 0 }, { kind: 'task', id: id('other'), depth: 0 }];
+    const view = { sort: { kind: 'manual', times: 'asc' } };
+    const parentOf = async (title: string) => new Map((await liveTasks(t)).map((r) => [r.title, r.parent_id])).get(title);
+    await inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: [id('other')], target: id('timed'), placement: 'after', view, drawn }));
+    expect(await parentOf('other')).toBe(id('timed'));
+    await inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: [id('timed')], target: id('plain'), placement: 'before', view, drawn }));
+    expect(await parentOf('timed')).toBe(id('plain'));
   });
 
   it('[VIEW-20] [CMD-09] ⌥↑ ⌥↓ aren’t offered for a task drawn in the section; for one below it, they are', () => {

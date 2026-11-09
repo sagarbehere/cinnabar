@@ -42,7 +42,10 @@ function entryPlace(d: EntryDeps) {
   const rowOf = (id: string | null) => {
     if (!id) return -1;
     const key = d.keyFor(id);
-    return listRows.value.findIndex((r) => r.kind === 'task' && r.key === key);
+    const i = listRows.value.findIndex((r) => r.kind === 'task' && r.key === key);
+    const row = listRows.value[i];
+    // [VIEW-20] review N4 of e5399a9: a row of the "At a time" section is drawn by its time, not where a task after it goes: its tree row, if drawn
+    return row?.kind === 'task' && row.timed ? listRows.value.findIndex((r) => r.kind === 'task' && r.id === id && !r.timed) : i;
   };
   /** The index of the last row in a row's subtree. */
   function subtreeEnd(i: number): number {
@@ -139,7 +142,7 @@ function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>) {
         for (let j = above ? -1 : rows.findIndex((r) => r.key === at.anchorKey); j >= 0; j--) {
           const r = rows[j];
           if (r?.kind !== 'task') break; // a date heading: nothing above in this group
-          if (r.timed && r.key !== at.anchorKey) break; // [VIEW-20] a row of the "At a time" section is drawn by its time, not its place
+          if (r.timed) break; // [VIEW-20] a row of the "At a time" section is drawn by its time, not its place
           if (r.depth < at.depth) break;
           if (r.depth === at.depth) {
             above = r.id;

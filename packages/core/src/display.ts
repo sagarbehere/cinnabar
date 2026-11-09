@@ -166,7 +166,13 @@ function timeSection(
   if (!timed.length) return [];
   // The tree's order, for equal times: each task and ancestor walked once (review F1 of dad6576: a copy per descendant grew as n²).
   const tree = new Map<string, OutlineRow>();
-  for (const t of timed) for (const id of [t.row.id, ...(t.row.ancestor_ids ?? [])]) if (!tree.has(id)) tree.set(id, rowsById.get(id) ?? t.row);
+  for (const t of timed) {
+    tree.set(t.row.id, t.row);
+    for (const a of t.row.ancestor_ids ?? []) {
+      const row = rowsById.get(a); // every match's ancestors are in the query's rows
+      if (row) tree.set(a, row);
+    }
+  }
   const treePosition = new Map(inTreeOrder(tree.values(), () => compareOrder).map(({ row }, i) => [row.id, i]));
   timed.sort((a, b) => compareSectionTimes(a.time, b.time, dir) || (treePosition.get(a.row.id) ?? 0) - (treePosition.get(b.row.id) ?? 0));
   return timed.map(({ row, time }) => ({ id: row.id, depth: 0, matched: true, dimmed: false, breadcrumbIds: [...(row.ancestor_ids ?? [])].reverse(), timed: true, time }));
