@@ -20,6 +20,8 @@ export interface SeedTask {
   completedAt?: string;
   do?: string;
   due?: string;
+  /** The due date's time (`HH:MM`), fixed in the seed's zone (UTC). */
+  dueTime?: string;
   deadline?: string;
   tags?: readonly string[];
   /** Values by property key; select and multi-select values by option label. */
@@ -110,7 +112,7 @@ export function createSeeder(storage: StorageAdapter, dataset: string): Seeder {
       const ctx: CoreContext = { ...base, device: t.by ?? FIXTURE_DEVICE };
       const s = schema ?? (schema = await loadSchema(base));
       const input: NewTask = {
-        title: t.title, parentId: t.parent ? idOf(t.parent) : null, do_date: t.do ?? null, due_date: t.due ?? null, deadline: t.deadline ?? null,
+        title: t.title, parentId: t.parent ? idOf(t.parent) : null, do_date: t.do ?? null, due_date: t.due ?? null, ...(t.dueTime ? { due_time: t.dueTime } : {}), deadline: t.deadline ?? null,
         tags: t.tags ?? [], props: Object.fromEntries(Object.entries(t.props ?? {}).map(([k, v]) => [k, value(s, k, v)])),
         ...(t.inbox ? { inbox: true } : {}), ...(t.someday ? { someday: true } : {}),
       };

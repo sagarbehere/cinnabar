@@ -5,7 +5,7 @@ import { dayOf, type Clock } from '@cinnabar/core';
 import { createTodayTick, windowTimers } from '@cinnabar/ui/logic';
 import type { PageLife } from './page-life';
 
-/** Calls `newDay` when the clock's date or zone changes (ADR 073 decision 10); refreshing is the caller's (it posts a queued job). */
-export function watchToday(clock: Clock, newDay: () => void, life: Pick<PageLife, 'shown' | 'onShown' | 'onHidden'>): void {
-  createTodayTick({ timers: windowTimers, life, day: () => dayOf(clock), changed: newDay });
+/** Calls `newDay` when the clock's date or zone changes (ADR 073 decision 10); refreshing is the caller's (it posts a queued job). Returns its stop. */
+export function watchToday(clock: Clock, newDay: () => void, life: Pick<PageLife, 'shown' | 'onShown' | 'onHidden'>): () => void {
+  return createTodayTick({ timers: windowTimers, life, day: () => dayOf(clock), changed: newDay }).stop;
 }

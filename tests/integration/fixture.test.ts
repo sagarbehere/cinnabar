@@ -7,7 +7,7 @@ import { loadSchema, queryTasks, type Schema, type TaskQuery } from '../../packa
 import { seedNewAccount, getView } from '../../packages/core/src/views';
 import { builtinViewId } from '../../packages/core/src/ids';
 import { createTestCore, fixedClock, storedRows, writtenElsewhere } from '../../packages/core/src/testing';
-import { FIXTURE_TASKS, hasTasks, seedFixture, seedLarge, type Seeded } from '../../packages/core/src/seed';
+import { FIXTURE_TASKS, hasTasks, LARGE_DUE_MINUTE, seedFixture, seedLarge, type Seeded } from '../../packages/core/src/seed';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 import { groupBy } from '../../packages/core/src/group-by';
 
@@ -132,6 +132,18 @@ describe('test data', () => {
         for (let i = 0; i <= keys.length; i++) expect(() => keyBetween(keys[i - 1] ?? null, keys[i] ?? null, 'new-task'), `${name}: key at ${i}`).not.toThrow();
       }
     }
+  });
+
+  it('[UI-100] the large dataset gives some tasks a timed due date, about a fifth with their subtasks today, the most at the minute the tick is measured by', async () => {
+    const c = makeCtx(FIXTURE_TODAY);
+    await seedLarge(c.storage, { tasks: 2_000 });
+    const tasks = await queryTasks(c, await loadSchema(c)); // as views read them: a subtask inherits its parent's due date
+    const today = tasks.filter((t) => t.due_date === FIXTURE_TODAY && typeof t.due_at === 'string');
+    const atTheMinute = today.filter((t) => t.due_at === LARGE_DUE_MINUTE);
+    expect(today.length / tasks.length).toBeGreaterThan(0.1);
+    expect(today.length / tasks.length).toBeLessThan(0.3);
+    expect(atTheMinute.length).toBeGreaterThan(today.length / 3);
+    expect(tasks.some((t) => typeof t.due_at === 'string' && t.due_date !== FIXTURE_TODAY)).toBe(true); // timed on other days too
   });
 
   it('a seed task with an option the property doesn’t have is an error, not a stored label (review F2)', async () => {

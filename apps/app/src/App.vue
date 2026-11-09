@@ -67,6 +67,7 @@ provide(TITLE_OF, (id) => store.value?.titleOf(id) ?? id);
 const clock = devClock(); // [DATA-03] the one source of now and today
 const minute = createMinute({ timers: windowTimers, life: props.life, now: () => instantMs(clock.now()) }); // [UI-100] a due chip turns red at its minute
 provide(MINUTE, minute.minute);
+let stopToday = () => {}; // [DATA-03] the today tick's, once the store starts it (`watchDay`)
 provideToastHost(); // [UI-88] D76: a modal that stays open draws the toasts in it
 
 const reload = () => location.reload();
@@ -142,7 +143,7 @@ onMounted(async () => {
       updates: props.updates, // [UI-81]
       keeping: isTauri || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions, host), // [UI-40] ADR 148, ADR 168
       ...jobCeilings(opened.adapter, (then) => requestAnimationFrame(then)), localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, textSize, download: saveFile({ finger: pointer.finger, share: () => ('share' in navigator ? navigator : undefined), download }), onFault,
-      textFocused: () => isTextField(document.activeElement), keyGlyphs: keyGlyphs.shown, typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), arrangement: windowArrangement(window, document.documentElement), pointer, history: windowHistory(window), painted: windowPainted(window, props.life.shown, windowTimers), timings: devTimings(), watchDay: (newDay) => watchToday(clock, newDay, props.life), windows: { id: props.life.window, open: props.life.openWindows }, exposeQueue: exposeQueueHold,
+      textFocused: () => isTextField(document.activeElement), keyGlyphs: keyGlyphs.shown, typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), arrangement: windowArrangement(window, document.documentElement), pointer, history: windowHistory(window), painted: windowPainted(window, props.life.shown, windowTimers), timings: devTimings(), watchDay: (newDay) => void (stopToday = watchToday(clock, newDay, props.life)), windows: { id: props.life.window, open: props.life.openWindows }, exposeQueue: exposeQueueHold,
     });
     await opened.keep(); // ADR 083: the account is set up (seeded if new), so this device keeps it
     exposeStore(store.value);
@@ -161,6 +162,7 @@ onMounted(async () => {
 });
 onBeforeUnmount(() => {
   minute.stop();
+  stopToday();
   window.removeEventListener('keydown', onFieldKey, { capture: true });
   window.removeEventListener('keydown', onKey);
   document.removeEventListener('focusin', onFocusMoved);

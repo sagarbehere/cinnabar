@@ -12,6 +12,8 @@ import { entryRow } from '../e2e/support/entry';
 import { listRowCount, row } from '../e2e/support/rows';
 import { screenTitle } from '../e2e/support/landmarks';
 import { BANNER_TEXT } from '../../packages/core/src/problems';
+import { LARGE_DUE_MINUTE } from '../../packages/core/src/seed';
+import { mod } from '../e2e/support/keys';
 
 const onAppleSilicon = platform() === 'darwin' && arch() === 'arm64';
 /**
@@ -125,4 +127,48 @@ test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a complet
     expect.soft(settledMs ?? Infinity, 'a start, to its repairs and counts done').toBeLessThan(BUDGET.settled);
   }
   expect.soft(importMs, 'the import').toBeLessThan(BUDGET.import);
+});
+
+/** ADR 200 decision 13 (ADR 186's bar): a minute's tick, from the minute to its chips redrawn. */
+const TICK_BUDGET_MS = 200;
+
+test('[UI-100] at 10,000 tasks, a minute’s tick in Today turns the chips due at the minute before red, within 200 ms', async ({ page }, info) => {
+  test.skip(!onAppleSilicon, 'the browser budget is defined for an M-series Mac (docs/spec/ui.md [UI-100])');
+  test.setTimeout(300_000);
+  const file = await largeExport(10_000);
+  const redFrom = Date.parse(LARGE_DUE_MINUTE) + 60_000; // the minute after the seed's most common due time today
+  // The browser's clock, which the app's follows (APP_OWN_CLOCK's way): ten minutes before, so the set-up stays before it.
+  await page.clock.install({ time: new Date(redFrom - 10 * 60_000) });
+  await page.addInitScript(() => {
+    const w = window as unknown as { longTasks: number[] };
+    w.longTasks = [];
+    if (PerformanceObserver.supportedEntryTypes.includes('longtask')) new PerformanceObserver((l) => l.getEntries().forEach((e) => w.longTasks.push(e.duration))).observe({ type: 'longtask' });
+  });
+  await page.goto(EMPTY_APP);
+  await expect(page.getByRole('button', { name: 'Inbox' })).toBeVisible();
+  await importFile(page, file);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press(`${mod}+2`);
+  await expect(screenTitle(page)).toHaveText('Today');
+  await queueIdle(page);
+
+  // Up to two seconds before the minute, a minute at a time with the queue idle after each, as time passes (today.spec.ts).
+  for (let now = await page.evaluate(() => Date.now()); now < redFrom - 2_000; now = await page.evaluate(() => Date.now())) {
+    await page.clock.runFor(Math.min(60_000, redFrom - 2_000 - now));
+    await queueIdle(page);
+  }
+  const red = page.getByRole('treeitem').locator('.chip.red');
+  const redBefore = await red.count();
+  await page.evaluate(() => void (window as unknown as { longTasks: number[] }).longTasks.splice(0));
+  const t = performance.now();
+  await page.clock.runFor(4_000); // past the minute: its timer, the chips' recolouring, and the frames that draw it
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const tickMs = performance.now() - t;
+  const longestTaskMs = await page.evaluate(() => Math.max(0, ...(window as unknown as { longTasks: number[] }).longTasks));
+  const redAfter = await red.count();
+
+  console.log(`perf (browser, the minute): ${JSON.stringify({ browser: info.project.name, tickMs: Math.round(tickMs), longestTaskMs: Math.round(longestTaskMs), redBefore, redAfter })}`);
+  expect(redAfter, 'chips in view turned red at the minute').toBeGreaterThan(redBefore);
+  expect.soft(tickMs, 'a minute’s tick, to its chips drawn').toBeLessThan(TICK_BUDGET_MS);
+  expect.soft(longestTaskMs, 'a minute’s tick: its longest main-thread task (Chromium)').toBeLessThan(TICK_BUDGET_MS);
 });

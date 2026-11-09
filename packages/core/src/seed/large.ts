@@ -1,5 +1,5 @@
 // A large, seeded dataset for the performance budget ([UI-36], [UI-37]) and `?seed=large`: by default
-// 10,000 tasks, depth 8, built through core like the fixture (ADR 050). Deterministic: the same
+// 10,000 tasks, depth 8, a timed due date on some, built through core like the fixture (ADR 050). Deterministic: the same
 // options give the same rows.
 import { addDays } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -52,6 +52,23 @@ function randomProps(random: Random): Record<string, unknown> {
   return props;
 }
 
+/** [UI-100] The times a timed due date takes: half at the minute the tick's measurement turns red (`LARGE_DUE_MINUTE`). */
+const DUE_TIMES = ['09:30', '09:30', '09:30', '08:00', '12:15', '17:45'];
+/** [UI-100] The instant (the seed's zone, UTC) of the large dataset's most common due time today: at the minute after it, its chips turn red. */
+export const LARGE_DUE_MINUTE = `${FIXTURE_TODAY}T09:30:00.000Z`;
+
+/**
+ * [UI-100] A due date with a time on some tasks: 3 % due today, 3 % on their do date (or today); with their subtasks, which
+ * inherit it, about a fifth of the tasks are due today at a time. From a random sequence of its own, so every other value is the one the dataset gave before times (the perf numbers stay comparable).
+ */
+function randomDue(random: Random, doDate: string | undefined): Pick<SeedTask, 'due' | 'dueTime'> {
+  const draw = random();
+  const time = DUE_TIMES[Math.floor(random() * DUE_TIMES.length)] as string;
+  if (draw < 0.03) return { due: FIXTURE_TODAY, dueTime: time };
+  if (draw < 0.06) return { due: doDate ?? FIXTURE_TODAY, dueTime: time };
+  return {};
+}
+
 /** Task `i`: done or open, a do date within a month of today on most, a deadline on some, tags. */
 function randomTask(random: Random, i: number, parent: number | null): SeedTask {
   const pick = pickFrom(random);
@@ -71,13 +88,15 @@ function randomTask(random: Random, i: number, parent: number | null): SeedTask 
 export async function seedLarge(storage: StorageAdapter, o: LargeOptions = {}): Promise<Seeded & { deepest: number }> {
   const { tasks = 10_000, maxDepth = 8, seed = 42 } = o;
   const random = rng(seed);
+  const dueRandom = rng(seed + 1);
   const seeder = createSeeder(storage, 'large');
   await seeder.properties();
   const depthOf: number[] = [];
   for (let i = 0; i < tasks; i++) {
     const parent = pickParent(random, i, depthOf, maxDepth);
     depthOf.push(parent === null ? 0 : (depthOf[parent] ?? 0) + 1);
-    await seeder.task(randomTask(random, i, parent));
+    const task = randomTask(random, i, parent);
+    await seeder.task({ ...task, ...randomDue(dueRandom, task.do) });
   }
   return { idOf: seeder.idOf, nameOf: seeder.nameOf, deepest: Math.max(0, ...depthOf) };
 }
