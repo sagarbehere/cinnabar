@@ -6,10 +6,9 @@ import { framesPass } from './support/timing';
 import { largeExport } from './support/dataset';
 import { importFile } from './support/import';
 import { mod } from './support/keys';
-import { listRowCount } from './support/rows';
+import { listRowCount, row, taskTitleAt } from './support/rows';
 import { screenTitle, sidebar, viewsBack } from './support/landmarks';
 import { palette, pickerOpen, quickAddField, quickAddSheet } from './support/entry';
-import { row, taskTitleAt } from './support/rows';
 
 /** Anytime on the 2,000-task seed (979 rows, a few drawn): the list's whole height, as the virtualizer lays it out. */
 async function anytimeAt2000(page: Page): Promise<() => Promise<number>> {
@@ -18,7 +17,7 @@ async function anytimeAt2000(page: Page): Promise<() => Promise<number>> {
   await importFile(page, await largeExport(2000));
   await page.keyboard.press('Escape');
   await page.keyboard.press(`${mod}+4`);
-  await expect.poll(() => listRowCount(page), { timeout: 15_000 }).toBeGreaterThan(900);
+  await expect.poll(() => listRowCount(page, 'Anytime'), { timeout: 15_000 }).toBeGreaterThan(900);
   return () => page.locator('.scroller').evaluate((el) => el.scrollHeight);
 }
 
@@ -71,7 +70,7 @@ test.describe('scale', () => {
     await page.keyboard.press(`${mod}+4`);
     await expect(screenTitle(page)).toHaveText('Anytime');
     // The heading changes a moment before the new list loads: wait for the rows.
-    const total = () => listRowCount(page);
+    const total = () => listRowCount(page, 'Anytime');
     await expect.poll(total, { timeout: 15_000 }).toBeGreaterThan(900); // 979 rows in Anytime from the 2,000-task seed
     expect(await page.getByRole('treeitem').count()).toBeLessThan(80); // only about a screenful is in the DOM
   });
@@ -95,7 +94,7 @@ test.describe('scale', () => {
     await page.setViewportSize({ width: 393, height: 659 });
     await expect(page.locator('html')).toHaveAttribute('data-arrangement', 'phone');
     let title = '';
-    await expect.poll(async () => (title = await taskTitleAt(page, 0.9))).not.toBe(''); // past many screens of rows, once their titles are read
+    await expect.poll(async () => (title = await taskTitleAt(page, 'Anytime', 0.9))).not.toBe(''); // past many screens of rows, once their titles are read
     await page.keyboard.press(`${mod}+k`);
     await pickerOpen(page, 'Command palette');
     await page.keyboard.type(title);

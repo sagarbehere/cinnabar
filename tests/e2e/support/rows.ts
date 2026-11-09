@@ -14,14 +14,20 @@ export const activeTitle = (page: Page) =>
 /** The task details pane, whichever landmark role it has (Q12 makes it one). */
 export const taskPane = (page: Page) => page.getByRole('complementary', { name: 'Task details' }); // one pane landmark (Q12, ADR 068 decision 5)
 
-/** How many rows the list holds (drawn or not): the app's own count, through its dev-only handle. */
-export const listRowCount = (page: Page): Promise<number> =>
-  withHooks(page, (h) => h.__cinnabar.listRows.value.length);
+/**
+ * How many rows the list of the view named `view` holds (drawn or not), through the app's dev-only handle: 0 while
+ * another view is open, so a count is never the last view's in the moment before a key opens this one (the list after
+ * an import holds 1,082 rows of the 2,000-task seed, Anytime 979: a poll for 900 passed on it, and R-331's test chose a
+ * task Anytime doesn't hold). Once `view` is open, its rows are none until they are read ([UI-95]).
+ */
+export const listRowCount = (page: Page, view: string): Promise<number> =>
+  withHooks(page, (h, name) => (h.__cinnabar.testing.view.value?.name === name ? h.__cinnabar.listRows.value.length : 0), view);
 
-/** R-331: the title of the task `fraction` of the way down the list's task rows (drawn or not), as the palette lists it. */
-export const taskTitleAt = (page: Page, fraction: number): Promise<string> =>
-  withHooks(page, (h, f) => {
+/** R-331: the title of the task `fraction` of the way down the task rows (drawn or not) of the view named `view`, as the palette lists it; '' while another view is open. */
+export const taskTitleAt = (page: Page, view: string, fraction: number): Promise<string> =>
+  withHooks(page, (h, [name, f]) => {
+    if (h.__cinnabar.testing.view.value?.name !== name) return '';
     const tasks = h.__cinnabar.listRows.value.flatMap((r) => (r.kind === 'task' ? [r.id] : []));
     return h.__cinnabar.schema.value?.filter.tasks?.titleOf(tasks[Math.floor(tasks.length * f)] ?? '') ?? '';
-  }, fraction);
+  }, [view, fraction] as const);
 

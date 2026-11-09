@@ -44,7 +44,7 @@ test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a complet
     opens[name] = await open(key);
     await expect(screenTitle(page)).toHaveText(name);
   }
-  expect(await listRowCount(page)).toBeGreaterThan(0);
+  expect(await listRowCount(page, 'Today')).toBeGreaterThan(0); // the last of VIEWS opened
 
   // A completion in Today, until its refresh is done: of a task with no subtasks, which completes at once ([TREE-11]
   // asks about one with open subtasks, and the question alone is no completion).
