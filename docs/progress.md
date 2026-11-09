@@ -16,11 +16,11 @@ _Last updated: 2026-11-09, the ninetieth session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D119); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the ninetieth session** (`git log` ef8e1a1..HEAD, all pushed): the FLAKY [UI-55] R-331 test was the test's race (e6216f4): `anytimeAt2000`'s row poll passed on the list open before Anytime (1,082 rows), so it chose a task Anytime doesn't hold; the row helpers now name their view (30 of 30 under load, 9 of 30 failed before). Review 15's note: one import a module, 67 pairs in 40 files, ESLint `import-x/no-duplicates` with `prefer-inline` (59fdd7b, 8869b34 after review F1). **Full run on 8869b34 passed** (7.0 min, no FLAKY). Unit 2 (the eighty-ninth session: ADR 201's date chips, ADR 203's "Times first", D114–D118) is ready to deploy. Flaky under load before: `[FILT-13]` (fixture.test.ts), a relay-refused sync test.
+**Done in the ninetieth session** (`git log` ef8e1a1..HEAD, all pushed): the FLAKY [UI-55] R-331 test was the test's race (e6216f4): `anytimeAt2000`'s row poll passed on the list open before Anytime (1,082 rows), so it chose a task Anytime doesn't hold; the row helpers now name their view (30 of 30 under load, 9 of 30 failed before). Review 15's note: one import a module, 67 pairs in 40 files, ESLint `import-x/no-duplicates` with `prefer-inline` (59fdd7b, 8869b34 after review F1). **Full run on 8869b34 passed** (7.0 min, no FLAKY). Unit 2 deployed by the owner from 8869b34. Flaky under load before: `[FILT-13]` (fixture.test.ts), a relay-refused sync test.
 
 ## Next
 
-1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Unit 1 deployed 2026-11-08. **Unit 2 is built, reviewed, pushed and fully run** (8869b34), not deployed. **First: the deploy with the owner** (`docs/runbooks.md`; the Mac app built at 8869b34): export first; after it the owner ticks *Times first* in Today's editor once (D115). **Then unit 3** (ADR 200's build order).
+1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Unit 1 deployed 2026-11-08. Units 1 and 2 deployed (the deploy log below). **Next: unit 3** (ADR 200's build order).
    Also: the deploy rule names property times with unit 4; import's recurrence checks with unit 7. The visual tolerance (0.2 %) let 2e-1's Settings boxes pass unseen; the editor's Layout section has no snapshot.
 2. **The next scoped review** after 6 product commits since bf7f549 (4 so far: 880ff85, 4f863f9, 59fdd7b, 8869b34).
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
@@ -32,6 +32,7 @@ _Last updated: 2026-11-09, the ninetieth session._
 ## Deploy log (ADR 202)
 
 - 2026-11-08: Phase 6's unit 1 and B-121, deployed by the owner from 7216a03 (product code of c73da0e, full run passed): web app, Mac app, iPhone.
+- 2026-11-09: Phase 6's unit 2 (ADR 201's date chips, ADR 203's "Times first"), deployed by the owner from 8869b34 (full run passed): web app, Mac app, iPhone; *Times first* ticked in Today's editor (D115).
 
 ## Waiting on the owner
 
