@@ -93,8 +93,8 @@ export interface FieldInfo {
   settable: boolean;
   /** [DATA-31] Carried down a branch when switched on; `byDefault` is ADR 020's default ([PROP-17]). */
   inherit?: { byDefault: boolean };
-  /** [PROP-13] ADR 190: a row can show it as a chip, drawn as `look`; `byDefault`: one of the default chips until set otherwise. */
-  chip?: { byDefault: boolean; look: 'icon' };
+  /** [PROP-13] ADR 190, ADR 201: a row can show it as a chip, drawn as `look` (an icon, or the date); `byDefault`: one of the default chips until set otherwise. */
+  chip?: { byDefault: boolean; look: 'icon' | 'date' };
   /** [UI-21] Left out of the view editor's Builder (a filter's text can still name it). Absent: offered. */
   inBuilder?: false;
   /** [PROP-04] Shown among Settings → Properties' built-in rows, in the catalogue's order. Absent: not shown. */
@@ -118,10 +118,10 @@ const CATALOGUE = [
   { name: 'notes', inSettings: true, alias: 'notes', label: 'Notes', shortLabel: 'Notes', word: 'notes', type: 'long_text', settable: false, patched: true, chip: { byDefault: true, look: 'icon' } }, // ADR 190
   { name: 'status', inSettings: true, alias: 'status', label: 'Status', shortLabel: 'Status', word: 'status', type: 'status', settable: true, sortRank: 5, patched: true },
   { name: 'completed_at', alias: 'completed', label: 'Completed', shortLabel: 'Completed', word: 'completed', type: 'timestamp', settable: false, sortRank: 8 },
-  { name: 'do_date', inSettings: true, alias: 'do', label: 'Do date', shortLabel: 'Do date', word: 'do', type: 'date', settable: true, inherit: { byDefault: false }, sortRank: 1, quick: { aliases: ['do'] }, patched: true },
+  { name: 'do_date', inSettings: true, alias: 'do', label: 'Do date', shortLabel: 'Do date', word: 'do', type: 'date', settable: true, inherit: { byDefault: false }, sortRank: 1, quick: { aliases: ['do'] }, patched: true, chip: { byDefault: false, look: 'date' } }, // ADR 201
   { name: 'do_time', alias: 'do_time', label: 'Do time', shortLabel: 'Time', word: 'time', type: 'time', settable: true, inBuilder: false, inRules: false, patched: true },
-  { name: 'due_date', inSettings: true, alias: 'due', label: 'Due date', shortLabel: 'Due', word: 'due', type: 'date', settable: true, inherit: { byDefault: true }, sortRank: 2, quick: { aliases: ['due'] }, patched: true },
-  { name: 'deadline', inSettings: true, alias: 'deadline', label: 'Deadline', shortLabel: 'Deadline', word: 'deadline', type: 'date', settable: true, inherit: { byDefault: true }, sortRank: 3, quick: { aliases: [] }, patched: true },
+  { name: 'due_date', inSettings: true, alias: 'due', label: 'Due date', shortLabel: 'Due', word: 'due', type: 'date', settable: true, inherit: { byDefault: true }, sortRank: 2, quick: { aliases: ['due'] }, patched: true, chip: { byDefault: true, look: 'date' } }, // ADR 201
+  { name: 'deadline', inSettings: true, alias: 'deadline', label: 'Deadline', shortLabel: 'Deadline', word: 'deadline', type: 'date', settable: true, inherit: { byDefault: true }, sortRank: 3, quick: { aliases: [] }, patched: true, chip: { byDefault: true, look: 'date' } }, // ADR 201
   { name: 'tags', inSettings: true, alias: 'tags', label: 'Tags', shortLabel: 'Tags', word: 'tags', type: 'tags', settable: true, quick: { aliases: ['tag'] } },
   { name: 'inbox', inSettings: true, alias: 'inbox', label: 'Inbox', shortLabel: 'Inbox', word: 'inbox', type: 'boolean', settable: true, inherit: { byDefault: true }, quick: { aliases: [] } }, // [DATA-28]
   { name: 'someday', inSettings: true, alias: 'someday', label: 'Someday', shortLabel: 'Someday', word: 'someday', type: 'boolean', settable: true, inherit: { byDefault: true }, quick: { aliases: [] } }, // [DATA-30]

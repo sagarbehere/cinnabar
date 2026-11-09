@@ -26,6 +26,22 @@ test.describe('row chips', () => {
     await expect(hasNotes).toHaveCount(0);
   });
 
+  test('[PROP-13] [UI-08] ADR 201: the dates are chips you choose; by keyboard, Do date’s “chip” on and Due date’s off, and the rows follow', async ({ app: page }) => {
+    const texts = () => chipTexts(page, 'Pay property tax'); // due 30 Sep
+    await expect.poll(texts).toEqual(expect.arrayContaining([expect.stringMatching(/^Due /)]));
+    expect(await texts()).not.toEqual(expect.arrayContaining([expect.stringMatching(/^Do /)])); // Do is off by default
+    await page.keyboard.press(`${mod}+,`);
+    const screen = settings(page);
+    await screen.getByRole('button', { name: 'Properties' }).click();
+    await screen.getByRole('checkbox', { name: 'Do date: show as a chip by default' }).focus();
+    await page.keyboard.press('Space');
+    await screen.getByRole('checkbox', { name: 'Due date: show as a chip by default' }).focus();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('Escape');
+    await expect.poll(texts).toEqual(expect.arrayContaining([expect.stringMatching(/^Do /)]));
+    expect(await texts()).not.toEqual(expect.arrayContaining([expect.stringMatching(/^Due /)]));
+  });
+
   test('[PROP-13] a property made a default chip on another device shows at once in a new view, on the default chips', async ({ app: page }) => {
     // A new view (it used to copy the default chips when created, so a property marked later never showed).
     await page.getByRole('button', { name: 'New view' }).click();
@@ -67,23 +83,22 @@ test.describe('row chips', () => {
     await page.keyboard.press('ArrowDown'); // the radio group: "Chosen for this view"
     await expect(chips.getByRole('radio', { name: 'Chosen for this view' })).toBeChecked();
     const pills = chips.getByRole('listitem');
-    await expect(pills).toHaveText(['Notes', 'Priority', 'Estimate']); // it starts from the default chips, Notes first (ADR 190)
+    await expect(pills).toHaveText(['Notes', 'Priority', 'Estimate', 'Due date', 'Deadline']); // it starts from the default chips, Notes first (ADR 190), the dates last (ADR 201)
 
     await chips.getByRole('button', { name: '+ Add' }).focus();
     await page.keyboard.press('Enter');
     await page.keyboard.type('ener');
     await page.keyboard.press('Enter');
-    await expect(pills).toHaveText(['Notes', 'Priority', 'Estimate', 'Energy']);
+    await expect(pills).toHaveText(['Notes', 'Priority', 'Estimate', 'Due date', 'Deadline', 'Energy']);
 
     await expect(chips.getByRole('button', { name: 'Move Energy earlier' })).toBeHidden(); // a finger's way only (B-93)
     await chips.getByRole('listitem', { name: 'Energy' }).focus();
-    await page.keyboard.press('Alt+ArrowLeft');
-    await page.keyboard.press('Alt+ArrowLeft');
-    await expect(pills).toHaveText(['Notes', 'Energy', 'Priority', 'Estimate']);
+    for (let i = 0; i < 4; i++) await page.keyboard.press('Alt+ArrowLeft');
+    await expect(pills).toHaveText(['Notes', 'Energy', 'Priority', 'Estimate', 'Due date', 'Deadline']);
     await expect(chips.getByRole('listitem', { name: 'Energy' })).toBeFocused();
     await chips.getByRole('listitem', { name: 'Estimate' }).focus();
     await page.keyboard.press('Backspace');
-    await expect(pills).toHaveText(['Notes', 'Energy', 'Priority']);
+    await expect(pills).toHaveText(['Notes', 'Energy', 'Priority', 'Due date', 'Deadline']);
 
     await page.keyboard.press(`${mod}+Enter`);
     await expect(editor).toBeHidden();
@@ -99,11 +114,11 @@ test.describe('row chips', () => {
     const chips = page.getByRole('region', { name: 'Show on each row' });
     await chips.getByRole('radio', { name: 'Chosen for this view' }).tap();
     const pills = chips.getByRole('listitem');
-    await expect(pills).toHaveText(['Notes', 'Priority', 'Estimate']);
+    await expect(pills).toHaveText(['Notes', 'Priority', 'Estimate', 'Due date', 'Deadline']);
     await expect(chips.getByRole('button', { name: 'Move Notes earlier' })).toBeDisabled(); // the first goes no earlier
     await chips.getByRole('button', { name: 'Move Estimate earlier' }).tap();
-    await expect(pills).toHaveText(['Notes', 'Estimate', 'Priority']);
+    await expect(pills).toHaveText(['Notes', 'Estimate', 'Priority', 'Due date', 'Deadline']);
     await chips.getByRole('button', { name: 'Move Estimate later' }).tap();
-    await expect(pills).toHaveText(['Notes', 'Priority', 'Estimate']);
+    await expect(pills).toHaveText(['Notes', 'Priority', 'Estimate', 'Due date', 'Deadline']);
   });
 });

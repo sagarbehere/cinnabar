@@ -721,3 +721,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** reverse the whole order (each day's untimed tasks first, then its times latest first); reverse the days only, each day read timed first, earliest first; refuse a descending date sort.
 - **Picked:** the days only.
 - **Why:** decision 14 states the rule without a direction, and a day read as the clock runs (09:00, 17:00, then the rest) is the agenda the rule is for; a descending sort is asked for to see the latest days first, not a day backwards. ADR 035 decision 6 said the same, without direction.
+
+## D114 — the do date's chip: "Do Today" or "Do Mon 9 Nov" (ADR 201 decision 4, 2026-11-09)
+
+- **Question:** ADR 201's decision 4 shows the do date's chip as `Do Mon 9 Nov`, a pane's date; the owner's Q3 answer says "worded like Due's chip", which reads "Due Today", "Due Tomorrow", "Due Fri", "Due 12 Oct".
+- **Options:** the pane's date ("Do Mon 9 Nov"); Due's wording ("Do Today", "Do Fri", "Do 12 Oct").
+- **Picked:** Due's wording, with the time as Due's chip adds it ("Do 09:30" today, as decision 4 says).
+- **Why:** the owner's own words are "worded like Due's chip", and decision 4's example is the session's date, a Monday, which Due's wording shows as "Today"; two date chips side by side read alike, and the chip stays short on the phone.

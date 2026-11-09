@@ -17,6 +17,17 @@ describe('which chips a view shows (ADR 100)', () => {
     expect(keys(viewChips({ chips: 'default', chip_props: [] }, props, [{ key: 'notes', show_as_chip: false }]))).toEqual(['priority', 'energy']);
   });
 
+  it('[PROP-13] ADR 201: the dates marked come last among the default chips, Do, Due, Deadline; chosen, where the list puts them', () => {
+    const builtins = [
+      { key: 'notes' as const, show_as_chip: true, builtin: 'icon' as const },
+      { key: 'do_date' as const, show_as_chip: true, builtin: 'date' as const },
+      { key: 'due_date' as const, show_as_chip: true, builtin: 'date' as const },
+      { key: 'deadline' as const, show_as_chip: false, builtin: 'date' as const },
+    ];
+    expect(keys(viewChips({ chips: 'default', chip_props: [] }, props, builtins))).toEqual(['notes', 'priority', 'energy', 'do_date', 'due_date']);
+    expect(keys(viewChips({ chips: 'chosen', chip_props: ['deadline', 'priority', 'do_date'] }, props, builtins))).toEqual(['deadline', 'priority', 'do_date']);
+  });
+
   it('[PROP-14] chosen chips are the view’s list, in its order; a key the schema no longer has is left out', () => {
     expect(keys(viewChips({ chips: 'chosen', chip_props: ['energy', 'gone', 'estimate'] }, props, notes))).toEqual(['energy', 'estimate']);
     expect(viewChips({ chips: 'chosen', chip_props: [] }, props, notes)).toEqual([]);
@@ -24,8 +35,10 @@ describe('which chips a view shows (ADR 100)', () => {
   });
 
   it('[UI-21] the editor’s choices say which are default chips: the built-ins (ADR 190), then the properties in Settings order', () => {
-    expect(chipChoices(props.map((p) => ({ ...p, name: p.key.toUpperCase() })), [{ key: 'notes', name: 'Notes', show_as_chip: true }])).toEqual([
+    const builtins = [{ key: 'notes' as const, name: 'Notes', show_as_chip: true, builtin: 'icon' as const }, { key: 'due_date' as const, name: 'Due date', show_as_chip: true, builtin: 'date' as const }];
+    expect(chipChoices(props.map((p) => ({ ...p, name: p.key.toUpperCase() })), builtins)).toEqual([
       { key: 'notes', name: 'Notes', byDefault: true }, { key: 'priority', name: 'PRIORITY', byDefault: true }, { key: 'estimate', name: 'ESTIMATE', byDefault: false }, { key: 'energy', name: 'ENERGY', byDefault: true },
+      { key: 'due_date', name: 'Due date', byDefault: true }, // ADR 201: the dates last, as among the default chips
     ]);
   });
 

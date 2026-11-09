@@ -4,8 +4,8 @@ import type { BuiltinChip } from './builtin-chips';
 import { pluralForm } from './plural';
 import { findPropertyByKey, type PropertyDef } from './query';
 
-/** What the chip lists hold: a property, or a built-in field (ADR 190). */
-type ChipItem = { key: string; show_as_chip: boolean };
+/** What the chip lists hold: a property, or a built-in field (ADR 190), drawn as an icon or a date (`builtin`, ADR 201). */
+type ChipItem = { key: string; show_as_chip: boolean; builtin?: 'icon' | 'date' | undefined };
 
 export type ChipsMode = 'default' | 'chosen';
 
@@ -14,10 +14,14 @@ export const chipsModeOf = (stored: unknown): ChipsMode => (stored === 'chosen' 
 
 /**
  * [PROP-13] The default chips: the built-ins marked, then the properties marked "Show as a chip by default", in Settings
- * order (ADR 190 decision 3).
+ * order (ADR 190 decision 3); the dates last, in the catalogue's order, Do, Due, Deadline (ADR 201 decision 3).
  */
 const defaultChips = <P extends ChipItem, B extends ChipItem>(properties: readonly P[], builtins: readonly B[]): (P | B)[] =>
-  [...builtins, ...properties].filter((p) => p.show_as_chip);
+  chipOrder(properties, builtins).filter((p) => p.show_as_chip);
+
+/** [PROP-13] ADR 190, ADR 201 decision 3: the order of the chips on offer: the built-ins but the dates, the properties, then the dates. */
+const chipOrder = <P extends ChipItem, B extends ChipItem>(properties: readonly P[], builtins: readonly B[]): (P | B)[] =>
+  [...builtins.filter((b) => b.builtin !== 'date'), ...properties, ...builtins.filter((b) => b.builtin === 'date')];
 
 /**
  * [PROP-14] The chips a view's rows show, in order: properties and built-ins (ADR 190); a chosen key the schema no
@@ -32,9 +36,9 @@ export function viewChips<P extends ChipItem, B extends ChipItem>(
   return view.chip_props.flatMap((k) => builtins.find((b) => b.key === k) ?? findPropertyByKey({ properties }, k, { flagged: false }) ?? []); // the owner (R-236)
 }
 
-/** [UI-21] The chips the view editor offers: the built-ins, then the properties, each saying whether it is a default chip. */
-export const chipChoices = (properties: readonly Pick<PropertyDef, 'key' | 'name' | 'show_as_chip'>[], builtins: readonly Pick<BuiltinChip, 'key' | 'name' | 'show_as_chip'>[]): { key: string; name: string; byDefault: boolean }[] =>
-  [...builtins, ...properties].map((p) => ({ key: p.key, name: p.name, byDefault: p.show_as_chip }));
+/** [UI-21] The chips the view editor offers, in the default chips' order (`chipOrder`), each saying whether it is a default chip. */
+export const chipChoices = (properties: readonly Pick<PropertyDef, 'key' | 'name' | 'show_as_chip'>[], builtins: readonly Pick<BuiltinChip, 'key' | 'name' | 'show_as_chip' | 'builtin'>[]): { key: string; name: string; byDefault: boolean }[] =>
+  chipOrder(properties, builtins).map((p) => ({ key: p.key, name: p.name, byDefault: p.show_as_chip }));
 
 /** The views named in full before "and N more". */
 const NAMED_VIEWS = 4;
