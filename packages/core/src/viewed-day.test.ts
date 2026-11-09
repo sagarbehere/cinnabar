@@ -2,6 +2,7 @@ import { applyChanges, evaluateFilter, invertFilter, parseFilter, type Filter } 
 import type { Row } from '@cinnabar/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { zonedInstant } from './clock';
+import { displayOutline } from './display';
 import { queryOutlineMarked, type Schema } from './query';
 import { BUILTIN_VIEWS } from './views';
 import { fixedClock, liveTasks, testCore, writtenElsewhere, type ElsewhereWrite, type TestCore } from './testing';
@@ -75,8 +76,29 @@ describe('the day of a fixed time (ADR 200 decision 4)', () => {
     const rows = await queryOutlineMarked(t.ctx, schema, filterOf('has due'), { groupField: 'due_date', sortFields: ['due_date'] });
     const byTitle = Object.fromEntries((await liveTasks(t)).map((r) => [r.id, r.title]));
     expect(Object.fromEntries(rows.map((r) => [byTitle[r.id], [r.group_value, r.sort_values[0]]]))).toEqual({
-      kolkata: ['2026-11-09', '2026-11-09'], plain: ['2026-11-09', '2026-11-09'], unfit: ['2026-11-10', '2026-11-10'],
+      kolkata: ['2026-11-09', { day: '2026-11-09', time: '18:30' }], plain: ['2026-11-09', { day: '2026-11-09', time: null }], unfit: ['2026-11-10', { day: '2026-11-10', time: null }],
     });
+  });
+
+  it('[UI-101] [DATA-48] on the same day, timed before untimed, by the time shown; descending reverses the days only (D113)', async () => {
+    const local = (date: string, time: string): Row => ({ due_date: date, due_time: time, due_zone: VIEWER, due_at: zonedInstant(date, time, VIEWER) });
+    await writtenElsewhere(t, [
+      task('untimed 9th', { due_date: '2026-11-09', order_key: 'a0' }),
+      task('kolkata 18:30', { ...fixed('2026-11-10', '08:00'), order_key: 'a1' }), // the 9th here
+      task('9th 09:00', { ...local('2026-11-09', '09:00'), order_key: 'a2' }),
+      task('10th 07:00', { ...local('2026-11-10', '07:00'), order_key: 'a3' }),
+      task('untimed 10th', { due_date: '2026-11-10', order_key: 'a4' }),
+      task('do 08:00', { do_date: '2026-11-09', do_time: '08:00', order_key: 'a5' }),
+      task('do untimed', { do_date: '2026-11-09', order_key: 'a6' }),
+      task('do 07:30', { do_date: '2026-11-09', do_time: '07:30', order_key: 'a7' }),
+    ]);
+    schema = await t.schema();
+    const byTitle = Object.fromEntries((await liveTasks(t)).map((r) => [r.id, r.title]));
+    const order = async (field: string, dir: 'asc' | 'desc') =>
+      (await displayOutline(t.ctx, schema, filterOf(field === 'do_date' ? 'has do' : 'has due'), 'flat', { sort: { kind: 'fields', fields: [{ field, dir }] } })).items.map((i) => byTitle[i.id]);
+    expect(await order('due_date', 'asc')).toEqual(['9th 09:00', 'kolkata 18:30', 'untimed 9th', '10th 07:00', 'untimed 10th']);
+    expect(await order('due_date', 'desc')).toEqual(['10th 07:00', 'untimed 10th', '9th 09:00', 'kolkata 18:30', 'untimed 9th']);
+    expect(await order('do_date', 'asc')).toEqual(['do 07:30', 'do 08:00', 'do untimed']); // a do time floats: as stored
   });
 
   it('[DATA-48] the planner of drops puts a date it sets on the day the write will, and passes an inherited date down with its instant', async () => {

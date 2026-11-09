@@ -64,7 +64,7 @@ export function parseSpecIds(files: SourceFile[], errors: string[]): SpecId[] {
       if (!def) {
         const shape = ANY_DEF_SHAPE.exec(text);
         if (shape && /^\s*([-*]|\|)/.test(text)) {
-          errors.push(`${file.path}:${line}: malformed spec ID **[${shape[1]}]** (expected a known area and two digits)`);
+          errors.push(`${file.path}:${line}: malformed spec ID **[${shape[1]}]** (expected a known area and two digits, or three from 100)`);
         }
         return;
       }

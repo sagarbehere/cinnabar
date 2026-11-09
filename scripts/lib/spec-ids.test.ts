@@ -26,7 +26,8 @@ describe('spec areas and IDs (R-170)', () => {
     expect([...AREAS]).toEqual(specAreas(REPO_ROOT));
   });
 
-  it('an ID is one of this repo’s areas and two digits; a review finding or a backlog id is not', () => {
+  it('an ID is one of this repo’s areas and two digits, or three from 100; a review finding or a backlog id is not', () => {
     expect(specIdsIn('[DROP-04] and [UI-58], not [R-166], [B-09] or [DROP-4]')).toEqual(['DROP-04', 'UI-58']);
+    expect(specIdsIn('[UI-101] and [CMD-100], not [UI-007], [UI-1000] or [UI-0101]')).toEqual(['UI-101', 'CMD-100']);
   });
 });

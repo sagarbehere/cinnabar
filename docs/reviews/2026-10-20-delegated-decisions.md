@@ -714,3 +714,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** a formatter built at every read (as before, the cause); read once per run of code; a zone copied at the minute's tick or the day's (stale for up to a minute after the device moves, and a second owner of the zone); reading it once per loop at each caller (five callers, and the next loop would bring it back).
 - **Picked:** read once per run of synchronous code and afresh in the next (`oncePerRun`, a4cabf9): a change of the device's zone is still followed at the next run of code; within one synchronous loop it couldn't be seen to change anyway.
 - **Why:** the decision's purpose (today, the day start and the zone move together when the device travels) holds unchanged, and the sweep passes again (a4cabf9, 26.0 min).
+
+## D113. 2d-2: timed first under a descending sort (ADR 200 decision 14, [UI-101])
+
+- **Question:** decision 14 says "on the same day, timed before untimed, by time", and a view's sort on a date can be descending. Does descending reverse the day's times too?
+- **Options:** reverse the whole order (each day's untimed tasks first, then its times latest first); reverse the days only, each day read timed first, earliest first; refuse a descending date sort.
+- **Picked:** the days only.
+- **Why:** decision 14 states the rule without a direction, and a day read as the clock runs (09:00, 17:00, then the rest) is the agenda the rule is for; a descending sort is asked for to see the latest days first, not a day backwards. ADR 035 decision 6 said the same, without direction.

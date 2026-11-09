@@ -1,12 +1,13 @@
 // Reading: property definitions, filter contexts and tasks_v queries.
 import { builtinChips, type BuiltinChip } from './builtin-chips';
 import {
-  asPropId, asPropKey, compileFilter, DATE_GROUPS, instantColumnOf, type IsoDate, hasRawSql, isRecord, type PropId, findField, FLAG_FIELDS, INHERITABLE_FIELDS, type InheritableField, keyProblem, MATCH_ALL, ownColumn, parentColumn, quoteIdent, rankColumn, STAMPED_FIELDS, tasksViewColumns, TEXT_STORED_FIELDS,
+  asPropId, asPropKey, compileFilter, DATE_GROUPS, hasRawSql, isRecord, type PropId, FLAG_FIELDS, INHERITABLE_FIELDS, type InheritableField, keyProblem, MATCH_ALL, ownColumn, parentColumn, STAMPED_FIELDS, tasksViewColumns, TEXT_STORED_FIELDS,
   type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type Status, type TaskRow, type TextStoredField, type FlagField, type StampedField,
 } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { inChunks } from './chunks';
-import { viewedDay, type TimeFormat } from './clock';
+import { type TimeFormat } from './clock';
+import { groupColumns, groupValueOf, sortReader, type SortValue } from './sort-values';
 import { FIXED_FIELDS, writtenInstant } from './date-group';
 import { CoreError, type CoreContext } from './context';
 import { inheritedUnderOf } from './inherited-under';
@@ -411,39 +412,28 @@ const decodeOutlineRow = (r: Row): OutlineRow => ({
  */
 export async function queryOutlineMarked(
   ctx: CoreContext, schema: Schema, filter: Filter, o: { groupField?: DateField | undefined; sortFields?: readonly string[]; kept?: readonly string[] } = {},
-): Promise<(OutlineRow & { matched: boolean; group_value?: string | null; sort_values: SqlValue[] })[]> {
+): Promise<(OutlineRow & { matched: boolean; group_value?: string | null; sort_values: SortValue[] })[]> {
   const { groupField, sortFields = [], kept = [] } = o;
   const compiled = compileFilter(filter, schema.compile);
-  // [DATA-48] A date with a fixed time is grouped and sorted by its local day: its instant is read beside it (`shownDay`).
-  const instant = (name: string, as: string) => {
-    const at = instantColumnOf(name);
-    return at === undefined ? '' : `, ${quoteIdent(at)} AS ${as}`;
-  };
-  const group = groupField ? `, ${groupField} AS group_value${instant(groupField, 'group_at')}` : '';
-  // Sort columns: a select sorts by its option order (its rank column).
-  const sortCols = sortFields.map((f, i) => {
-    const field = findField(schema.filter, f);
-    if (!field) throw new CoreError(`Unknown sort field "${f}".`);
-    const col = field.type === 'select' ? rankColumn(field.name) : field.name;
-    return `, ${quoteIdent(col)} AS s${i}${instant(field.name, `s${i}_at`)}`;
-  }).join('');
-  const shownDay = (r: Row, value: string, at: string): SqlValue =>
-    typeof r[at] === 'string' ? viewedDay(r[value] as IsoDate, r[at] as string, ctx.clock.timeZone) : (r[value] ?? null);
+  // [DATA-48] [UI-101] A date with a fixed time is grouped and sorted by its local day, a built-in date by its time too.
+  const group = groupField ? groupColumns(groupField) : '';
+  const sort = sortReader(schema.filter, sortFields);
   // `marked` is read three times, so SQLite builds it once; only the shown rows leave the database.
   const rows = await ctx.storage.query({
     sql: `${withTasksView(ctx, schema)},
-marked AS MATERIALIZED (SELECT id, parent_id, order_key, status, depth, ancestor_ids, (${compiled.sql}) AS matched${group}${sortCols} FROM tasks_v),
+marked AS MATERIALIZED (SELECT id, parent_id, order_key, status, depth, ancestor_ids, (${compiled.sql}) AS matched${group}${sort.columns} FROM tasks_v),
 shown(id) AS (SELECT id FROM marked WHERE matched OR id IN (SELECT value FROM json_each(?)))
 SELECT * FROM marked
  WHERE id IN (SELECT id FROM shown)
     OR id IN (SELECT a.value FROM marked m JOIN shown s ON s.id = m.id, json_each(m.ancestor_ids) a)`,
     params: [...compiled.params, JSON.stringify(kept)],
   });
+  const { timeZone } = ctx.clock;
   return rows.map((r) => ({
     ...decodeOutlineRow(r),
     matched: r.matched === 1,
-    ...(groupField ? { group_value: shownDay(r, 'group_value', 'group_at') as string | null } : {}),
-    sort_values: sortFields.map((_, i) => shownDay(r, `s${i}`, `s${i}_at`)),
+    ...(groupField ? { group_value: groupValueOf(r, timeZone) } : {}),
+    sort_values: sort.valuesOf(r, timeZone),
   }));
 }
 

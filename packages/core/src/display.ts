@@ -1,10 +1,10 @@
 // How a view's matches are laid out ([FILT-14], [FILT-15]).
 import { sortsSubtasks, type ViewSort } from './sorting';
 import { ordinal, type DateField, type Filter } from '@cinnabar/filter';
-import type { SqlValue } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { compareOrder } from './ordering';
 import { inTreeOrder } from './tree';
+import { compareSortValues, type SortValue } from './sort-values';
 import { queryOutlineMarked, queryTasks, type DecodedTask, type OutlineRow, type Schema } from './query';
 import { groupBy } from './group-by';
 
@@ -34,19 +34,15 @@ export interface LayoutOptions {
   sort?: ViewSort;
 }
 
-type Sortable = OutlineRow & { sort_values?: SqlValue[] };
+type Sortable = OutlineRow & { sort_values?: SortValue[] };
 
-/** Compares by the sort's fields, empty values last; 0 on a tie ([VIEW-11]). */
+/** Compares by the sort's fields (`compareSortValues`: empty values last, a date's times first, [UI-101]); 0 on a tie ([VIEW-11]). */
 function byFields(sort: LayoutOptions['sort']): (a: Sortable, b: Sortable) => number {
   const fields = sort?.kind === 'fields' ? sort.fields : [];
   return (a, b) => {
     for (const [i, f] of fields.entries()) {
-      const x = a.sort_values?.[i] ?? null;
-      const y = b.sort_values?.[i] ?? null;
-      if (x === y) continue;
-      if (x === null) return 1;
-      if (y === null) return -1;
-      return ordinal(x, y) * (f.dir === 'desc' ? -1 : 1);
+      const c = compareSortValues(a.sort_values?.[i] ?? null, b.sort_values?.[i] ?? null, f.dir);
+      if (c !== 0) return c;
     }
     return 0;
   };
