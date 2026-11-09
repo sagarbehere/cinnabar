@@ -1,7 +1,7 @@
 // Domain operations on tasks, with no command and no UI (ADR 077): what the agent's tools (Phase 8)
 // and the app's commands both call.
 import { parseFilter } from '@cinnabar/filter';
-import { propertyByKey } from '../query';
+import { propertyByKey, getTask } from '../query';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx } from '../tx';
 import { addMockProperties, childTitles, countQueries, createTestCore, liveTasks, optionId, OTHER_DEVICE, readTask, storedRows, type TestCore, runOp, writtenElsewhere } from '../testing';
@@ -10,10 +10,9 @@ import { MAX_DEPTH, TOO_DEEP } from '../tree';
 import { setInherited } from './settings';
 import { renameTag } from './tags';
 import { asChanged } from '../changed';
-import { taskTagId } from '../ids';
+import { taskTagId, builtinViewId } from '../ids';
 import type { ChangeSet } from '../tx';
 import { seedNewAccount } from '../views';
-import { builtinViewId } from '../ids';
 import {
   changeOption, changeTags, completeTasks, createTask, deleteTasks, dropTasks, editTaskInRow, indentTasks, moveTasks, moveToView, outdentTasks, reopenTasks, setPropertyValue, updateTask, updateTasks,
   type Completed, type CreateTask, type CreatedTask, type ListChange, type SubtaskChoice, type TaskUpdate,
@@ -22,7 +21,6 @@ import { createProperty, renamePropertyKey, updateProperty } from './properties'
 import { maintenance } from '../maintenance';
 import { createView, pinTaskAsView } from './views';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
-import { getTask } from '../query';
 import { inheritedLists, ownValues } from '../own-values';
 import { previewRowEdit, type RowEdit } from '../row-edit';
 

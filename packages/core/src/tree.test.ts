@@ -4,11 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { movingBlock } from './ordering';
 import { descendantIds, descendantsOfAll, queryTasks } from './query';
 import { inTx } from './tx';
-import { deleteTaskTx, listTrash, moveTaskTx, trashedBranch } from './tasks';
+import { deleteTaskTx, listTrash, moveTaskTx, trashedBranch, createTaskTx } from './tasks';
 import { trashed } from './lifecycle';
 import { createTestCore, readTask, type TestCore, writtenElsewhere, runOp } from './testing';
 import { inTreeOrder, MAX_DEPTH, TOO_DEEP, tooDeep } from './tree';
-import { createTaskTx } from './tasks';
 import { indentTasks, moveTasks, outdentTasks } from './operations/tasks';
 
 // Walks of the stored tree (R-09): each ends on a parent cycle that sync made, before maintenance() repairs it.

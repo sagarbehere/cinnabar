@@ -1,10 +1,9 @@
 import { parseFilter } from '../../packages/filter/src/index';
 import { afterEach, describe, expect, it } from 'vitest';
 import { asChanged } from '../../packages/core/src/changed';
-import { seedThenRepair } from '../../packages/core/src/testing';
+import { seedThenRepair, storedRows, runOp, writtenElsewhere } from '../../packages/core/src/testing';
 import { deleteView, updateView } from '../../packages/core/src/operations/views';
 import { inTx } from '../../packages/core/src/tx';
-import { storedRows, runOp, writtenElsewhere } from '../../packages/core/src/testing';
 import { getView, viewInputOf } from '../../packages/core/src/views';
 import { builtinViewId } from '../../packages/core/src/ids';
 import { twoReplicas, type TwoReplicas } from './harness';

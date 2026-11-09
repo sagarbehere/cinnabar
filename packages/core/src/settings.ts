@@ -1,7 +1,6 @@
 // Synced settings ([DATA-27]): preferences that change what filters mean on every device. Changing
 // one is an operation (`operations/settings.ts`, ADR 077).
-import { asPropId, type PropId } from '@cinnabar/filter';
-import { BUILTIN_FIELDS, CHIP_FIELDS, DEFAULT_WEEK_START, INHERITABLE_FIELDS, type ChipField, type InheritableField } from '@cinnabar/filter';
+import { asPropId, BUILTIN_FIELDS, CHIP_FIELDS, DEFAULT_WEEK_START, INHERITABLE_FIELDS, type ChipField, type InheritableField, type PropId } from '@cinnabar/filter';
 import { DEFAULT_TIME_FORMAT, TIME_FORMATS, type TimeFormat } from './clock';
 import type { CoreContext } from './context';
 import { settingId } from './ids';

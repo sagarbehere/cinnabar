@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { zonedInstant } from './clock';
-import { groupValueOf, sortReader } from './sort-values';
-import { compareSortValues, type SortValue } from './sort-values';
+import { compareSortValues, groupValueOf, sortReader, type SortValue } from './sort-values';
 
 describe('comparing sort values ([VIEW-11], [UI-101])', () => {
   const sorted = (values: SortValue[], dir: 'asc' | 'desc') => [...values].sort((a, b) => compareSortValues(a, b, dir));

@@ -1,9 +1,8 @@
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { newPropertyNames, previewTypeChange, propertyUsage } from './properties';
-import { FLAGGED_KEY_TEXT, propertyByKey } from './query';
+import { FLAGGED_KEY_TEXT, propertyByKey, getTask, queryTasks } from './query';
 import { changePropertyType, createProperty, deleteProperty, renamePropertyKey, updateProperty } from './operations/properties';
-import { getTask, queryTasks } from './query';
 import { formatValue, parseValue } from './values';
 import { inTx } from './tx';
 import { addMockProperties, createTestCore, optionId, storedRows, type TestCore, writtenElsewhere, runOp, propertyIdOf } from './testing';

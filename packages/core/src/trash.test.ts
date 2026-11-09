@@ -1,7 +1,7 @@
 // The Trash (ADR 033): deleting, listing, restoring and deleting forever.
 import { describe, expect, it } from 'vitest';
 import { exportData } from './export';
-import { loadSchema, queryTasks } from './query';
+import { loadSchema, queryTasks, propertyByKey } from './query';
 import { siblingsOf } from './ordering';
 import { addTagTx, deleteTaskTx, listTrash, setPropertyTx } from './tasks';
 import { deleteTag, renameTag } from './operations/tags';
@@ -12,7 +12,6 @@ import { propertyUsage } from './properties';
 import { tagUsage } from './tags';
 import { Tx, inTx } from './tx';
 import { revert } from './undo-rows';
-import { propertyByKey } from './query';
 
 const live = async (t: TestCore) => (await queryTasks(t.ctx, await t.schema())).map((r) => r.title).sort();
 /** A task's stored lifecycle column (docs/architecture.md §4 rule 6), which reads don't all show. */

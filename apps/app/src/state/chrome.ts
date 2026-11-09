@@ -1,9 +1,8 @@
 // The sidebar, the list's header and the notice above it (ADR 112): what each shows of the views,
 // their counts and keys ([UI-04], [CMD-45], [VIEW-15], [VIEW-17], [PROP-12]).
-import type { CommandId } from '@cinnabar/core';
 import {
   branchNoticeText, offeredOf, offersNewTask, touchFirst, branchStatusText, builtinViewId, groupingOf, jumpNumber, needsRepairText, sidebarOrder, taskCountText, viewBranch, viewProblems,
-  type CoreContext, type Schema, type View, type ViewLayout,
+  type CommandId, type CoreContext, type Schema, type View, type ViewLayout,
 } from '@cinnabar/core';
 import { formatHeaderDate, viewSummary, type IconName } from '@cinnabar/ui/logic';
 import { computed, type ComputedRef, type ShallowRef } from 'vue';

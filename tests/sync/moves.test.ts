@@ -1,10 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { seedThenRepair } from '../../packages/core/src/testing';
+import { seedThenRepair, readTask, runOp } from '../../packages/core/src/testing';
 import { builtinViewId } from '../../packages/core/src/ids';
 import { indentTasks, moveToView, outdentTasks, updateTask } from '../../packages/core/src/operations/tasks';
 import { inTx } from '../../packages/core/src/tx';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
-import { readTask, runOp } from '../../packages/core/src/testing';
 import { twoReplicas, type TwoReplicas } from './harness';
 
 // [DROP-01] [CMD-08] Moving tasks into a view and indenting them, while another device edits the same

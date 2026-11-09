@@ -1,8 +1,7 @@
 // The app's shared state (ADR 112): one reactive object, made once by the store and passed to each state
 // module. Outside the store it is read-only (R-19): components change it through store actions and commands.
-import type { PropId } from '@cinnabar/filter';
 import type { BusyState, DecodedTask, CompleteAgain, SelectionSummary, EntryPlace, Folds, ViewFold, KeepState, UpdateState, OutlineItem, WorkingText, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
-import type { DateField, Filter, Status } from '@cinnabar/filter';
+import type { DateField, Filter, PropId, Status } from '@cinnabar/filter';
 import type {
   HelpPageKey, ListDrop, PreviewRow, PropertyUsageInfo, RowOwn, RuleCheck, SettingsPhoneScreen, SettingsSection, SyncPage, AddDevicePage, ToastState, TypePreview, ViewEditorSession,
 } from '@cinnabar/ui/logic';

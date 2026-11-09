@@ -1,8 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { seedThenRepair } from './testing';
+import { seedThenRepair, createTestCore, storedRows, writtenElsewhere, runOp } from './testing';
 import { maintenance, MAX_REPAIR_PASSES, NO_REPAIRS, repairToast, repeatPasses, type MaintenanceReport } from './maintenance';
 import { REPAIR_DEVICE } from './app-info';
-import { createTestCore, storedRows, writtenElsewhere, runOp } from './testing';
 import { getView, loadViews, seedNewAccount } from './views';
 import { createView } from './operations/views';
 

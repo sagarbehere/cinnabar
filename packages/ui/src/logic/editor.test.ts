@@ -1,5 +1,4 @@
-import { asPropId, asPropKey } from '@cinnabar/filter';
-import { compileFilter, parseFilter, readConditionValue, validateFilter } from '@cinnabar/filter';
+import { asPropId, asPropKey, compileFilter, parseFilter, readConditionValue, validateFilter } from '@cinnabar/filter';
 import { CREATING_HELP_VIEW, notAnOption, notAValueNote, parseQuickEntry, parseValue, ruleActionLabel, ruleFields } from '@cinnabar/core';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';

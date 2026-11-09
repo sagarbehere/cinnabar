@@ -1,5 +1,5 @@
 import { sortingOf } from './sorting';
-import { formatFilter, parseFilter, MATCH_ALL } from '@cinnabar/filter';
+import { formatFilter, parseFilter, MATCH_ALL, BUILTIN_FIELDS, isChipField } from '@cinnabar/filter';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { displayFilter } from './display';
 import { blankTaskRow, planViewRules } from './drop-rules';
@@ -11,7 +11,6 @@ import { addMockProperties, createTestCore, optionId, readTask, type TestCore, w
 import { dropRuleProblems } from './rule-check';
 import { revert } from './undo-rows';
 import { applyViewToTasksTx, createTaskInViewTx, isDropTarget, type ViewApplyResult } from './into-view';
-import { BUILTIN_FIELDS, isChipField } from '@cinnabar/filter';
 import { BUILTIN_VIEWS, seedNewAccount, getView, loadViews, viewNeedsRepair, viewProblems, viewRepairPatch, type View, type ViewInput, type ViewPatch, NEW_VIEW, offersNewTask, viewInputOf } from './views';
 import { builtinViewId } from './ids';
 import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, updateView, viewShapeProblem } from './operations/views';

@@ -7,8 +7,7 @@ import { compileFilter, quoteIdent } from './compile';
 import { DEFAULT_WEEK_START } from './dates';
 import { evaluateFilter, type TaskRow } from './evaluate';
 import { BUILTIN_FIELDS, findField, instantColumnOf } from './fields';
-import { ctx, PROPERTIES } from './testing';
-import { FIXTURE_TODAY } from './testing';
+import { ctx, PROPERTIES, FIXTURE_TODAY } from './testing';
 
 // A stand-in `tasks_v` table with every column the test context knows about. The real projection
 // lives in packages/storage; the fixture-based compiler check is in tests/integration.

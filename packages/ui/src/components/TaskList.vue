@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // The task list: a virtualized ([UI-29]) ARIA tree ([UI-30]). The tree element keeps focus and
 // points aria-activedescendant at the active row; keys are handled by the command registry.
-import type { BareCommandId } from '@cinnabar/core';
 import { defaultRangeExtractor, observeElementOffset, useVirtualizer, type Range, type VirtualizerOptions } from '@tanstack/vue-virtual';
 import { isDrawn, rowEstimates, rowHeight } from '../logic/row-height';
 import { chosenByPointer } from '../logic/chosen-by-pointer';
@@ -19,7 +18,7 @@ import { useCommand, useKeyGlyphs, useKeyText } from '../logic/key-hints';
 import { bindKeys, enterRunsDefault, everyKey, keepsKeys, useFieldKeys, useKeymap } from '../logic/keymap';
 import type { MenuItem } from '../logic/menu';
 import { entryTaskOf, type QuickContext, type RowOwn } from '../logic/quick-entry';
-import { ENTRY_ROW_KEYS, touchFirst, type Changed, type QuickEntry, type QuickValues, type RowEdit } from '@cinnabar/core';
+import { ENTRY_ROW_KEYS, touchFirst, type BareCommandId, type Changed, type QuickEntry, type QuickValues, type RowEdit } from '@cinnabar/core';
 import ContextMenu from './ContextMenu.vue';
 import EntryField from './EntryField.vue';
 import QuickAddSheet from './QuickAddSheet.vue';

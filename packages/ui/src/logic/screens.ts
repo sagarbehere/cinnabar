@@ -1,6 +1,5 @@
 // The shapes the Settings and Help screens are drawn from: the app builds them, the components bind them.
-import type { PropId, PropKey } from '@cinnabar/filter';
-import type { PropertyType } from '@cinnabar/filter';
+import type { PropertyType, PropId, PropKey } from '@cinnabar/filter';
 
 /** [UI-64] Settings' sections, in their tabs' order. */
 export type SettingsSection = 'general' | 'views' | 'properties' | 'tags' | 'data' | 'sync';

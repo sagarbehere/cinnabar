@@ -1,5 +1,4 @@
-import { asPropId } from '@cinnabar/filter';
-import { INHERITABLE_FIELDS, parseFilter } from '@cinnabar/filter';
+import { asPropId, INHERITABLE_FIELDS, parseFilter } from '@cinnabar/filter';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { loadSchema, queryTasks } from './query';

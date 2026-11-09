@@ -2,9 +2,8 @@ import { readFileSync } from 'node:fs';
 import { matchesGlob, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { gitLines } from '../../scripts/lib/git';
-import { PERF_TEST_GLOBS } from '../../scripts/lib/paths';
+import { PERF_TEST_GLOBS, REPO_ROOT } from '../../scripts/lib/paths';
 import { CALLS_TEST_CORE, ON_BOTH_ADAPTERS } from '../../vitest.config';
-import { REPO_ROOT } from '../../scripts/lib/paths';
 
 const read = (file: string) => readFileSync(join(REPO_ROOT, file), 'utf8');
 

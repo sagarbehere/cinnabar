@@ -35,6 +35,8 @@ export default tseslint.config(
     plugins: { 'import-x': importX },
     rules: {
       'import-x/no-extraneous-dependencies': 'error',
+      // one import a module (review 15's note: sort-values.test.ts imported ./sort-values twice; 49 such pairs in 23 files)
+      'import-x/no-duplicates': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true }],
       // ADR 138 (review F3, F10 of 240f63db): a method signature's parameters are checked both ways, which let an untyped

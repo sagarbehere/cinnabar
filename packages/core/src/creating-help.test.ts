@@ -3,11 +3,9 @@ import {
   CREATING_HELP_EDITING, CREATING_HELP_ENTRY, CREATING_HELP_VIEW, CREATING_HELP_EXAMPLE, CREATING_HELP_INTRO, CREATING_HELP_VALUES, helpCodes, type ValueKind,
 } from './creating-help';
 import { FILTER_HELP, FILTER_HELP_NOTES } from './filter-help';
-import { parseDuration } from '@cinnabar/filter';
+import { parseDuration, tagProblem, parseFilter } from '@cinnabar/filter';
 import { parseDatePhrase } from './dates';
 import { parseQuickEntry } from './quick-entry';
-import { tagProblem } from '@cinnabar/filter';
-import { parseFilter } from '@cinnabar/filter';
 import { createDefaultRegistry } from './commands/defaults';
 import { inTx } from './tx';
 import { addMockProperties, commandContext, createTestCore, fixtureDefs, optionId, propertyDef, taskByTitle } from './testing';

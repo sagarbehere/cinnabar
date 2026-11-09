@@ -3,8 +3,7 @@ import { hasRawSql, type Filter } from './ast';
 import type { TaskRow } from './evaluate';
 import { applyChanges, invertFilter } from './invert';
 import { parseFilter } from './parse';
-import { invertCtx, schema } from './testing';
-import { FIXTURE_TODAY } from './testing';
+import { invertCtx, schema, FIXTURE_TODAY } from './testing';
 
 // Today is FIXTURE_TODAY, Sunday 27 September; the week starts Monday (docs/spec/filters.md → Inversion).
 const task = (over: Partial<TaskRow> = {}): TaskRow => ({
