@@ -131,7 +131,7 @@ describe('a series’ subtasks when it moves forward', () => {
     expect(set.completions).toEqual([{ id: parent, outcome: 'done' }, { id: r, outcome: 'advanced', next: '2026-09-28', skipped: 0 }]);
   });
 
-  it('[DATA-56] [CMD-15] undo puts the subtasks back, done with their times and dates, and removes every copy', async () => {
+  it('[DATA-56] [DATA-60] [CMD-15] undo puts the subtasks back, done with their times and dates, and removes every copy', async () => {
     const s = await series('Weekly review');
     const done = await sub('Inbox zero', s, { due_date: '2026-09-30' });
     await complete([done]);

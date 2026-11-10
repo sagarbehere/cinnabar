@@ -85,7 +85,7 @@ describe('the done copy', () => {
     expect((await storedRows(t, 'task')).filter((r) => r.repeat_of !== null)).toEqual([]);
   });
 
-  it('[DATA-57] [CMD-15] undo removes the copy with its rows, and redo brings it back whole', async () => {
+  it('[DATA-57] [DATA-60] [CMD-15] undo removes the copy with its rows, and redo brings it back whole', async () => {
     const id = await daily({ title: 'Water plants', tags: ['home'] });
     const undo = new UndoStack();
     undo.push({ label: 'Complete', set: await complete(id) });
