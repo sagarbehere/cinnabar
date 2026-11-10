@@ -36,6 +36,15 @@ export const formatTimeOfDay = (time: string, format: TimeFormat): string => for
 /** [UI-98] A date's text with its time in the time format, when it has one: "Fri 2 Oct 17:00". */
 const withTime = (text: string, time: string | null | undefined, format: TimeFormat) => (time === null || time === undefined ? text : `${text} ${formatTime(time, format)}`);
 
+/**
+ * [PROP-27] [UI-98] A date property's value as its chip and the pane show it: the day it is on here (`2026-11-12`, as a date
+ * is shown), then its time in the time format; null without one.
+ */
+export function propertyDateText(task: Readonly<Record<string, unknown>>, key: string, timeZone: string, format: TimeFormat): string | null {
+  const shown = shownDate(task, { property: key }, timeZone);
+  return shown && withTime(shown.day, shown.time, format);
+}
+
 /** [UI-98] R-390: a date with its time, when it has one, as typed dates are shown: "Fri 2 Oct 17:00". */
 export const formatDayDateTime = (date: string, time: string | null | undefined, today: string, format: TimeFormat): string => withTime(formatDayDate(date, today), time, format);
 
@@ -184,7 +193,7 @@ function viewChip(task: ChipSource, p: ChipProperty, o: RowChipOptions, inherite
     const chip = BUILTIN_CHIPS[p.key](task, p, o);
     return chip && p.builtin === 'date' ? { ...chip, ...inherited(p.key) } : chip;
   }
-  const text = formatValue(p, task[p.key], 'chip');
+  const text = p.type === 'date' ? propertyDateText(task, p.key, o.timeZone, o.timeFormat) : formatValue(p, task[p.key], 'chip'); // [PROP-27]
   return text ? { kind: 'prop', text, tone: namesUnknownOption(p, task[p.key]) ? 'muted' : 'plain', ...inherited(p.key) } : null;
 }
 

@@ -1,8 +1,8 @@
 // [CMD-36]–[CMD-40] Quick entry (ADR 039): tags, dates and properties typed or dictated with a new
 // task's title. Pure: text in, title + fields + spans out. One parser for every device.
 import { DATE_GROUPS, isDateField, findOption, isFlagField, normalizeTag, parseYesNo, QUICK_FIELDS, tagProblem, type QuickBuiltin } from '@cinnabar/filter';
-import { TIME_FIELDS, type TimeField } from './date-group';
-import { parseDatePhrase, parseDateTimePhrase, type TypedDate } from './dates';
+import { dateEditValue, TIME_FIELDS, type TimeField } from './date-group';
+import { parseDateTimePhrase, type TypedDate } from './dates';
 import { compareOrder } from './ordering';
 import type { PropertyDef } from './query';
 import type { NewTask } from './tasks';
@@ -145,11 +145,11 @@ function textValue(s: Scan, i: number): string | undefined {
 }
 
 /**
- * [CMD-38] [CMD-39] A date field's value: a built-in date's, the date with a time written right after it (`fri 5pm`, ADR 200
- * decision 9) as a `TypedDate`; a date property's, the date alone (its time stays text until date properties have times).
+ * [CMD-38] [CMD-39] A date field's value: the date with a time written right after it (`fri 5pm`, ADR 200 decision 9) as a
+ * `TypedDate`, a built-in date's and a date property's alike ([PROP-27]).
  */
-function readDateValue(s: Scan, key: string, phrase: string): TypedDate | string | undefined {
-  return isDateField(key) ? parseDateTimePhrase(phrase, s.ctx.today, s.ctx.weekStart) : parseDatePhrase(phrase, s.ctx.today, s.ctx.weekStart);
+function readDateValue(s: Scan, phrase: string): TypedDate | undefined {
+  return parseDateTimePhrase(phrase, s.ctx.today, s.ctx.weekStart);
 }
 
 /** [CMD-39] The value of a field in tokens from `at.i`, ending before `at.stop`; `at.exact`: must end there. */
@@ -160,7 +160,7 @@ function readValue(s: Scan, f: QuickField, at: { i: number; stop: number; exact:
       return tryLengths(at, MAX_DATE_WORDS, (n) => {
         const phrase = words(s, i, i + n);
         // "due" as filler would read `due due fri`.
-        return /^(due|deadline)\b/.test(phrase) ? undefined : readDateValue(s, f.key, phrase);
+        return /^(due|deadline)\b/.test(phrase) ? undefined : readDateValue(s, phrase);
       });
     case 'tags':
       return tryLengths(at, 1, () => {
@@ -265,7 +265,7 @@ function propertyAndDatePieces(s: Scan, i: number, stop: number): Piece[] {
     if (r) out.push(pieceTo(i, stop, f.key, r.value));
   }
   const w = tokenAt(s, i).word;
-  const d = stop - i <= MAX_DATE_WORDS && w !== 'due' && w !== 'deadline' ? readDateValue(s, 'do_date', words(s, i, stop)) : undefined;
+  const d = stop - i <= MAX_DATE_WORDS && w !== 'due' && w !== 'deadline' ? readDateValue(s, words(s, i, stop)) : undefined;
   if (d) out.push(pieceTo(i, stop, 'do_date', d));
   return out;
 }
@@ -313,7 +313,7 @@ export function endPieces(s: Scan, marked: readonly Piece[]): { end: Piece[]; co
       stop = m.i;
       continue;
     }
-    const p = pieceEndingAt(s, marked, stop); // D111: a time after a date is the built-in date's, never a property's
+    const p = pieceEndingAt(s, marked, stop); // the longest piece: "review fri 5pm" is the property's date and time
     if (!p || !accept(p)) break;
     counted.add(p);
     end.push(p);
@@ -331,6 +331,9 @@ function setValue(s: Scan, values: QuickValues, p: Piece): void {
     const { date, time } = p.value as TypedDate; // a built-in date's value ([CMD-38])
     values[p.field] = date;
     if (time !== null) values[DATE_GROUPS[p.field].time] = time;
+  } else if (s.fields.find((x) => x.key === p.field)?.kind === 'date') {
+    const { date, time } = p.value as TypedDate; // [PROP-27] a date property's: a time typed is set in the clock's zone when written
+    values.props[p.field] = time === null ? date : dateEditValue({ date, time });
   }
   else if (isFlagField(p.field)) values[p.field] = true;
   else if (s.fields.find((x) => x.key === p.field)?.kind === 'multi_select') {

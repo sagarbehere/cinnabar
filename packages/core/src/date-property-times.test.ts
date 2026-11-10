@@ -2,14 +2,14 @@ import { applyChanges, evaluateFilter, invertFilter, parseFilter, type Filter, t
 import type { Row } from '@cinnabar/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { zonedInstant } from './clock';
-import { dateValue, dateValueGroup, editedDateValue, timedValueProblem, unknownZoneProblem } from './date-group';
+import { dateEditValue, dateValue, dateValueGroup, editedDateValue, timedValueProblem, unknownZoneProblem } from './date-group';
 import { taskPropId } from './ids';
 import { maintenance } from './maintenance';
 import { changePropertyType, createProperty, updateProperty } from './operations/properties';
 import { setPropertyValue } from './operations/tasks';
 import { queryOutlineMarked } from './query';
 import { compareSortValues } from './sort-values';
-import { dateEditValue, valueProblem } from './tasks';
+import { valueProblem } from './tasks';
 import { fixedClock, liveTasks, runOp, storedRows, testCore, writtenElsewhere, type TestCore } from './testing';
 
 // [PROP-27] ADR 200 decision 16: a date property's value with a time, fixed like a deadline's. The clock is in Stockholm,

@@ -309,7 +309,14 @@ describe('the pickers (ADR 112)', () => {
     await store.run('task.setProperty');
     await store.onPick({ kind: 'property', id: leave });
     expect(calendarDate(store)).toBe('2026-10-02');
-    expect(timeBoxOf(store)).toBeUndefined(); // [CMD-57] a date property has no time box until its values have times
+    expect(timeBoxOf(store)).toEqual({ opened: '' }); // [CMD-57] [PROP-27] a date property's picker has the time box: no own time yet
+    await store.onPick({ kind: 'time', time: '17:00' }); // a time alone keeps the task's own date
+    expect(await readTask(core, ids[0]!)).toMatchObject({ leave: '2026-10-02', leave__time: '17:00' });
+    await store.run('task.setProperty');
+    await store.onPick({ kind: 'property', id: leave });
+    expect(timeBoxOf(store)).toEqual({ opened: '17:00' });
+    await store.onPick({ kind: 'date', date: '2026-10-05' }); // a date alone keeps the time
+    expect(await readTask(core, ids[0]!)).toMatchObject({ leave: '2026-10-05', leave__time: '17:00' });
   });
 
   it('[VIEW-05] Pin as view: a new group is offered only for a name no group has; picking it pins the task’s view there', async () => {

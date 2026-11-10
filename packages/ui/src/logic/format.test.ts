@@ -58,6 +58,15 @@ describe('chips', () => {
     expect(text(fixed('due', '2026-09-26', '17:00'))).toEqual([['Due 26 Sep 17:00', 'red']]); // overdue by its day
   });
 
+  it('[PROP-27] [UI-98] a date property’s chip: its day here, then its time in the time format; untimed, its date', () => {
+    const review: ChipProperty = { key: asPropKey('review'), name: 'Review', type: 'date' };
+    const kolkata = { status: 'open', review: '2026-10-01', review__time: '02:00', review__zone: 'Asia/Kolkata', review__at: '2026-09-30T20:30:00.000Z' };
+    const text = (task: Record<string, unknown>, timeFormat: TimeFormat = '24h') => rowChips(task, { ...VIEWER, timeFormat, today: TODAY, chipProps: [review] }).map((c) => c.text);
+    expect(text(kolkata)).toEqual(['2026-09-30 20:30']); // 02:00 on the 1st in Kolkata is 20:30 on the 30th in UTC
+    expect(text(kolkata, '12h')).toEqual(['2026-09-30 8:30 pm']);
+    expect(text({ status: 'open', review: '2026-10-01' })).toEqual(['2026-10-01']);
+  });
+
   it('[UI-99] [UI-100] a due time today is red from the minute after it, by the minute; another day’s, and a deadline’s, aren’t moved by it', () => {
     const due = (date: string, time: string) => rowChips({ status: 'open', due_date: date, due_time: time, due_zone: 'UTC', due_at: `${date}T${time}:00.000Z` }, { ...VIEWER, today: TODAY, chipProps: DATES })[0];
     const chip = due(TODAY, '09:30');

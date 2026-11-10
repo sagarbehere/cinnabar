@@ -43,7 +43,9 @@ export interface DragState {
  */
 type OpenPickerState =
   | { kind: DateField; target: Target; property?: undefined; timeBox: PickerTimeBox }
-  | { kind: Exclude<PickerKind, DateField>; target: Target; property?: PropId; timeBox?: undefined };
+  // [CMD-57] [PROP-27] a date property's values carry its time box too, read as the picker opens
+  | { kind: 'property-value'; target: Target; property?: PropId; timeBox?: PickerTimeBox | undefined }
+  | { kind: Exclude<PickerKind, DateField | 'property-value'>; target: Target; property?: PropId; timeBox?: undefined };
 
 export type PickerKind =
   | 'palette' | DateField | 'tags' | 'move' | 'property' | 'property-value'

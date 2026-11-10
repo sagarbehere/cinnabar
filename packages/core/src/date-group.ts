@@ -104,6 +104,13 @@ export interface DateEdit {
   time?: string | null | undefined;
 }
 
+/** [PROP-27] An edit of a date property's value, set on each task from its own value (D123): `dateEditValue({ time: '17:00' })`. */
+export interface DateEditValue {
+  dateEdit: DateEdit;
+}
+export const dateEditValue = (dateEdit: DateEdit): DateEditValue => ({ dateEdit });
+export const isDateEditValue = (v: unknown): v is DateEditValue => typeof v === 'object' && v !== null && 'dateEdit' in v;
+
 /**
  * [DATA-46] [DATA-47] What an edit makes of a date's group as kept (`stored`), the rule for a task's dates and a date
  * property's alike: a date alone keeps the time and zone; a time typed or picked takes the clock's zone, on the stored

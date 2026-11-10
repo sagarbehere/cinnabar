@@ -2,7 +2,7 @@
 // shows anything ([CMD-50]), opening and closing it, and Filter syntax in its place ([UI-60]).
 import { followParentText, formatValue, inheritedFrom, isLiveTask, localIsoDate, namesUnknownOption, ownValues, parentFlags, propertyForP, shownDate, taskFooterText, type Clock, type Schema, type DecodedTask, type ShownDate } from '@cinnabar/core';
 import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField } from '@cinnabar/filter';
-import { formatAgo, formatShortDate, paneDate, type PaneDate } from '@cinnabar/ui/logic';
+import { formatAgo, formatShortDate, paneDate, propertyDateText, type PaneDate } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { AppState } from './app-state';
 
@@ -81,7 +81,7 @@ function detailPane(d: PaneDeps) {
         flags: Object.fromEntries(FLAG_FIELDS.map((f) => [f, { own: own[f] ?? null, effective: t[f] === true, from: sourceTitle(f), follow: followParentText(parents[f]) }])) as Record<FlagField, { own: boolean | null; effective: boolean; from?: string; follow: string }>,
       },
       breadcrumb: [...(t.ancestor_ids ?? [])].reverse().map((id) => s.filter.tasks?.titleOf(id) ?? ''),
-      properties: s.properties.map((p) => ({ id: p.id, name: p.name, type: p.type, value: t[p.key], display: formatValue(p, t[p.key], 'chip'), unknown: namesUnknownOption(p, t[p.key]), setWithP: p === propertyForP(s) })),
+      properties: s.properties.map((p) => ({ id: p.id, name: p.name, type: p.type, value: t[p.key], display: p.type === 'date' ? propertyDateText(t, p.key, d.clock.timeZone, s.timeFormat) : formatValue(p, t[p.key], 'chip'), unknown: namesUnknownOption(p, t[p.key]), setWithP: p === propertyForP(s) })),
     };
   });
 }

@@ -1,7 +1,7 @@
 // Task mutations. Each writes into a Tx so a command can combine several into one undo step.
 import { ordersByHand, type Sorted } from './sorting';
 import { builtinField, DATE_FIELDS, DATE_GROUPS, isDateField, isIsoDate, literalProblem, normalizeTag, PATCHED_FIELDS, STATUS_VALUES, tagProblem, type DateField, type FlagField, type PatchedField, type PropId, type Status } from '@cinnabar/filter';
-import { dateGroup, editedDateValue, editedGroups, isTimeField, timedValueProblem, TIME_FIELDS, type DateEdit, type DateEdits, type TimeField } from './date-group';
+import { dateGroup, editedDateValue, editedGroups, isDateEditValue, isTimeField, timedValueProblem, TIME_FIELDS, type DateEditValue, type DateEdits, type TimeField } from './date-group';
 import { parsedJson } from './json';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
@@ -328,13 +328,6 @@ export async function setPropertyValueTx(
   else await tx.upsert('task_prop', taskPropId(ctx, taskId, p.id), { task_id: taskId, property_id: p.id, value: encoded, ...revived('task_prop') });
   if (w.touch !== false) await signIfChanged(tx, taskId, before);
 }
-
-/** [PROP-27] An edit of a date property's value, set on each task from its own value (D123): `dateEditValue({ time: '17:00' })`. */
-export interface DateEditValue {
-  dateEdit: DateEdit;
-}
-export const dateEditValue = (dateEdit: DateEdit): DateEditValue => ({ dateEdit });
-const isDateEditValue = (v: unknown): v is DateEditValue => typeof v === 'object' && v !== null && 'dateEdit' in v;
 
 /**
  * [PROP-27] [DATA-46] D123: a date set on a date property (a date alone, as a pick, a rule or a drop sets it, or an edit)

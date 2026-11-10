@@ -1,6 +1,6 @@
 // [UI-68] [CMD-43] Quick entry in the entry row: the summary line, the entry's completion list (drawn and kept by
 // `completion-list.ts`'s, as a value box's is), the row editor's own fields.
-import { asChanged, completionItems, ownTimeZoneElsewhere, NO_TITLE_TEXT, formatValue, inheritedLists, ownValues, quickFields, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit, type TimeFormat } from '@cinnabar/core';
+import { asChanged, completionItems, isDateEditValue, ownTimeZoneElsewhere, NO_TITLE_TEXT, formatValue, inheritedLists, ownValues, quickFields, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit, type TimeFormat } from '@cinnabar/core';
 import { builtinName, DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, typeLabel, type DateField, type TaskRow } from '@cinnabar/filter';
 import { COMPLETION_LIMIT, type CompletionList, type CompletionRow } from './completion-list';
 import { formatDayDate, formatDayDateTime, inZone } from './format';
@@ -54,7 +54,8 @@ export function quickSummary(
   for (const f of quickFields(properties)) {
     if (!f.property || !(f.key in v.props)) continue;
     const value = v.props[f.key];
-    const text = formatValue(f.property, value); // [PROP-21] yes/no as yes/no
+    // [PROP-21] yes/no as yes/no; [PROP-27] a date property's typed time as a built-in date's: "Review Fri 2 Oct 17:00"
+    const text = isDateEditValue(value) ? formatDayDateTime(value.dateEdit.date ?? when.today, value.dateEdit.time, when.today, when.timeFormat) : formatValue(f.property, value);
     if (text) parts.push({ label: f.name, value: text, kind: 'field' });
   }
   for (const k of kept) parts.push({ value: `“${k}” kept as text`, kind: 'kept' });

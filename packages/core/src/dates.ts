@@ -75,15 +75,6 @@ export function parseDateTimePhrase(text: string, today: string, weekStart: numb
   return { date: r.date, time: r.time, dated: true };
 }
 
-/**
- * [CMD-39] A date phrase with no time in it, or undefined: "tomorrow" is a date, "tomorrow 5pm"
- * isn't (a date property's value in quick entry, until date properties have times).
- */
-export function parseDatePhrase(text: string, today: string, weekStart: number): string | undefined {
-  const r = readDate(text.trim().toLowerCase(), today, weekStart);
-  return r && r.time === null ? r.date : undefined;
-}
-
 /** A date as read; `time` its time of day when one was read, `timeWritten` whether it was written with am/pm or a colon. */
 interface ReadDate {
   date: string;

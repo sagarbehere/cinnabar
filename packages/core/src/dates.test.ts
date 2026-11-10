@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, DEFAULT_WEEK_START as MONDAY, resolveRelRange, startOfNextWeek } from '@cinnabar/filter';
-import { isTimeAlone, parseDateInput, parseDatePhrase, parseDateTimeInput, parseDateTimePhrase, parseTimeBox, timeBoxEdit } from './dates';
+import { isTimeAlone, parseDateInput, parseDateTimeInput, parseDateTimePhrase, parseTimeBox, timeBoxEdit } from './dates';
 import { parseQuickEntry } from './quick-entry';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { NOT_TIMES, WRITTEN_TIMES } from './testing';
@@ -125,7 +125,7 @@ describe('date input', () => {
         expect(parseDateInput('Next Week 5pm', today, weekStart), at).toBe(nextWeek); // a time is dropped
         expect(parseDateInput('last week', today, weekStart), at).toBe(addDays(thisWeek, -7));
         expect(parseQuickEntry('Plan due next week', { properties: [], today, weekStart }).values.due_date, at).toBe(nextWeek);
-        expect(parseDatePhrase('next week 5pm', today, weekStart), at).toBeUndefined(); // [CMD-39] a phrase with a time isn't a date
+        expect(parseDateTimePhrase('next week 5pm', today, weekStart), at).toMatchObject({ date: nextWeek, time: '17:00' }); // [CMD-39] a date and its time, any date's ([PROP-27])
       }
     }
   });

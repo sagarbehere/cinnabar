@@ -61,3 +61,9 @@ export function ownTimeZoneElsewhere(row: Readonly<Record<string, unknown>>, fie
   const zone = row[ownColumn(g.zone)];
   return isKnownZone(zone) && zone !== timeZone ? zone : null;
 }
+
+/** [CMD-57] The task's own time of a date (a built-in's or a date property's), `HH:MM` where it reads with its date; else null. */
+export function ownTimeOf(row: Readonly<Record<string, unknown>>, field: ShownField): string | null {
+  const time = row[ownColumn(columnsOf(field).time)];
+  return typeof time === 'string' ? time : null;
+}

@@ -1,7 +1,7 @@
 // The pickers (ADR 112): what each one lists, loaded when it opens and by the refresh while it is
 // open (R-11), and what a pick runs: the command its kind names, on the target it was opened for (ADR 055, ADR 064).
-import { DATE_FIELD_COMMANDS, isTimeAlone, DURATION_EXAMPLE, findProperty, moveToTargets, ownTimeZoneElsewhere, ownValues, paletteTasks, parseDateInput, parseDateTimeInput, selectionSummary, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema, type DecodedTask, type SelectionSummary, type TimeFormat } from '@cinnabar/core';
-import { builtinName, DATE_GROUPS, isDateField, startOfNextWeek, typeLabel, type DateField, type PropId } from '@cinnabar/filter';
+import { dateEditValue, DATE_FIELD_COMMANDS, isTimeAlone, ownTimeOf, type ShownField, DURATION_EXAMPLE, findProperty, moveToTargets, ownTimeZoneElsewhere, paletteTasks, parseDateInput, parseDateTimeInput, selectionSummary, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema, type DecodedTask, type SelectionSummary, type TimeFormat } from '@cinnabar/core';
+import { builtinName, isDateField, startOfNextWeek, typeLabel, type DateField, type PropId } from '@cinnabar/filter';
 import { formatDayDate, formatDayDateTime, formatTimeOfDay, tagPickerItems, THEME_CHOICES, typedValueItems, type PickerItem, type PickValue, type ThemePreference } from '@cinnabar/ui/logic';
 import { markRaw, type ComputedRef, type ShallowRef } from 'vue';
 import type { QueueRun, JobRun, JobRunCreated, Runner } from '../runner';
@@ -24,7 +24,7 @@ interface PickOf {
   'show-tag': Kinds<'tag'>;
   theme: Kinds<'theme'>;
   property: Kinds<'property'>;
-  'property-value': Kinds<'option' | 'set' | 'clear' | 'date'>;
+  'property-value': Kinds<'option' | 'set' | 'clear' | 'date' | 'time'>;
 }
 
 export interface PickerDeps {
@@ -67,11 +67,10 @@ function datePickArgs(pick: DatePick): { date: string | null; time?: string | nu
 }
 
 /**
- * [UI-47] A date picker's items, typed dates and calendar. `time`: for a built-in date's picker, the time format it shows a typed
- * time in and the time its box opens with ([CMD-57]: the one task's own, none for several); null for a date property's, which
- * drops a time (until unit 4).
+ * [UI-47] A date picker's items, typed dates and calendar. `time`: the time format it shows a typed time in and the time its box
+ * opens with ([CMD-57]: the one task's own, none for several), a built-in date's and a date property's alike ([PROP-27]).
  */
-function datePicker(d: PickerDeps, title: string, value: unknown, o: { time: { format: TimeFormat; box: PickerTimeBox } | null }) {
+function datePicker(d: PickerDeps, title: string, value: unknown, o: { time: { format: TimeFormat; box: PickerTimeBox } }) {
   const today = d.state.today;
   const weekStart = d.weekStart.value;
   const on = (date: string, time?: string): DatePick => ({ kind: 'date', date, ...(time === undefined ? {} : { time }) });
@@ -83,11 +82,6 @@ function datePicker(d: PickerDeps, title: string, value: unknown, o: { time: { f
   ];
   const extra = (q: string): PickerItem<DatePick>[] => {
     if (!q.trim()) return [];
-    // [CMD-21] A built-in date's picker (it has the time format) keeps a typed time; a date property's drops it, for now.
-    if (o.time === null) {
-      const date = parseDateInput(q, today, weekStart);
-      return date ? [{ pick: on(date), label: formatDayDate(date, today), hint: q }] : [];
-    }
     const typed = parseDateTimeInput(q, today, weekStart);
     if (!typed) return [];
     // [DATA-47] A time alone keeps each task's date (today's where it has none), as its hint says.
@@ -95,7 +89,7 @@ function datePicker(d: PickerDeps, title: string, value: unknown, o: { time: { f
     if (isTimeAlone(typed)) return [{ pick: { kind: 'time', time: typed.time }, label: formatTimeOfDay(typed.time, o.time.format), hint: 'each task keeps its own date; one without gets today' }];
     return [{ pick: on(typed.date, typed.time ?? undefined), label: formatDayDateTime(typed.date, typed.time, today, o.time.format), hint: q }];
   };
-  return { title, placeholder: 'tmrw, next fri, oct 5…', items, extra, calendar: { value: typeof value === 'string' ? value : null, today, weekStart }, ...(o.time ? { timeBox: o.time.box } : {}) };
+  return { title, placeholder: 'tmrw, next fri, oct 5…', items, extra, calendar: { value: typeof value === 'string' ? value : null, today, weekStart }, timeBox: o.time.box };
 }
 
 /** [CMD-31] Commands that run as they are; views and tasks once something typed matches them. */
@@ -141,8 +135,9 @@ function movePicker(d: PickerDeps) {
 /** [CMD-25] [CMD-34] What every task the open picker acts on has; nothing while it loads. */
 const everyOf = (d: PickerDeps): SelectionSummary['every'] => d.state.pickerEvery ?? { tags: new Set(), options: {} };
 
-/** A property's values for the tasks the picker was opened for. */
-function propertyValuePicker(d: PickerDeps, prop: PropertyDef, ids: readonly string[]) {
+/** A property's values for the tasks the picker was opened for; a date property's with the time box as it opened ([CMD-57]). */
+function propertyValuePicker(d: PickerDeps, prop: PropertyDef, o: { ids: readonly string[]; schema: Schema; box: PickerTimeBox | undefined }) {
+  const { ids, schema: s, box } = o;
   if (prop.type === 'select' || prop.type === 'multi_select') {
     // [CMD-25] Checked only when every selected task has it.
     const selected = everyOf(d).options[prop.key] ?? new Set<string>();
@@ -151,7 +146,7 @@ function propertyValuePicker(d: PickerDeps, prop: PropertyDef, ids: readonly str
       items: [...prop.options.map((x) => ({ pick: { kind: 'option' as const, id: x.id }, label: x.label, checked: selected.has(x.id) })), { pick: { kind: 'clear' }, label: 'Clear' }] satisfies PickerItem<PickOf['property-value']>[],
     };
   }
-  if (prop.type === 'date') return datePicker(d, prop.name, d.oneTask(ids)?.[prop.key], { time: null });
+  if (prop.type === 'date') return datePicker(d, prop.name, d.oneTask(ids)?.[prop.key], { time: { format: s.timeFormat, box: box ?? { opened: '' } } });
   // [PROP-21] Yes, No, Clear; no free text (ADR 071).
   if (prop.type === 'boolean') return { title: prop.name, placeholder: prop.name, items: ['Yes', 'No', 'Clear'].map((l): PickerItem<PickOf['property-value']> => ({ pick: l === 'Clear' ? { kind: 'clear' } : { kind: 'set', text: l }, label: l })) };
   return {
@@ -164,9 +159,9 @@ function propertyValuePicker(d: PickerDeps, prop: PropertyDef, ids: readonly str
  * [CMD-57] D110: a built-in date's time box when its picker opens: the one task's own time in the time format (empty for
  * several), and the zone that time was set in when it isn't this device's. Read once, at the opening (R-387).
  */
-function timeBoxAtOpening(d: PickerDeps, field: DateField, ids: readonly string[], s: Schema): PickerTimeBox {
+function timeBoxAtOpening(d: PickerDeps, field: ShownField, ids: readonly string[], s: Schema): PickerTimeBox {
   const one = d.oneTask(ids);
-  const own = one ? ownValues(one, s)[DATE_GROUPS[field].time] : undefined;
+  const own = one ? ownTimeOf(one, field) : null;
   const zone = one ? ownTimeZoneElsewhere(one, field, d.core.clock.timeZone) : null;
   return { opened: own ? formatTimeOfDay(own, s.timeFormat) : '', ...(zone ? { zone } : {}) };
 }
@@ -203,7 +198,7 @@ function pickerProps(d: PickerDeps) {
       return { title: 'Set a property', placeholder: 'Property', items: s.properties.map((x): PickerItem<PickOf['property']> => ({ pick: { kind: 'property', id: x.id }, label: x.name, hint: typeLabel(x.type, 'hint') })) }; // R-135: the type's word, not its stored name
     case 'property-value': {
       const prop = p.property && findProperty(s, p.property, { flagged: false, hidden: false });
-      return prop ? propertyValuePicker(d, prop, ids) : null;
+      return prop ? propertyValuePicker(d, prop, { ids, schema: s, box: p.timeBox }) : null;
     }
   }
 }
@@ -246,8 +241,7 @@ function pickHandlers(d: PickerDeps) {
     // arch-exception(command-wrapper-action): a picker's handler (what its pick runs), not a store action a control could run itself
     tags: (p, pick) => d.run('task.setTags', pick.kind === 'tag' ? { toggle: pick.tag } : { add: [...pick.tags] }, p.target), // [CMD-25] [CMD-34] for one task or several
     property: (p, pick, s) => {
-      const property = findProperty(s, pick.id, { flagged: false, hidden: false })?.id; // as the schema shows it now
-      state.picker = { kind: 'property-value', target: p.target, ...(property ? { property } : {}) };
+      state.picker = propertyValueState(d, p.target, findProperty(s, pick.id, { flagged: false, hidden: false }), s); // as the schema shows it now
     },
     'property-value': (p, pick, s) => {
       const prop = p.property && findProperty(s, p.property, { flagged: false, hidden: false });
@@ -273,12 +267,22 @@ function pickHandlers(d: PickerDeps) {
   return { byPicker, datePick };
 }
 
-/** [PROP-20] [PROP-21] The value a pick sets on a property, by its type's one reader; undefined when typed text isn't one. */
+/** [CMD-57] [PROP-27] A property's value picker, opened: a date property's with its time box, read now (R-387). */
+function propertyValueState(d: PickerDeps, target: Target, prop: PropertyDef | undefined, s: Schema): OpenPicker {
+  const timeBox = prop?.type === 'date' ? timeBoxAtOpening(d, { property: prop.key }, target.selection, s) : undefined;
+  return { kind: 'property-value', target, ...(prop ? { property: prop.id } : {}), ...(timeBox ? { timeBox } : {}) };
+}
+
+/**
+ * [PROP-20] [PROP-21] The value a pick sets on a property, by its type's one reader; undefined when typed text isn't one. A date
+ * picked alone keeps each task's own time; with a time, or a time alone, it is an edit each task's value is made from (D123).
+ */
 function valueOf(prop: PropertyDef, pick: PickOf['property-value']): unknown {
   switch (pick.kind) {
     case 'clear': return null;
     case 'option': return pick.id;
-    case 'date': return pick.date;
+    case 'date': return pick.time === undefined ? pick.date : dateEditValue({ date: pick.date, time: pick.time });
+    case 'time': return dateEditValue({ time: pick.time });
     case 'set': return parseValue(prop, pick.text);
   }
 }
@@ -320,7 +324,8 @@ export function createPickers(d: PickerDeps) {
     if (isDateField(kind)) {
       if (!s) throw new Error('A date’s picker was opened before the first refresh.'); // its time box is read now (R-387), before any state changes
       picker = { kind, target, timeBox: timeBoxAtOpening(d, kind, target.selection, s) };
-    } else picker = { kind, target, ...(how.property ? { property: how.property } : {}) };
+    } else if (kind === 'property-value' && s) picker = propertyValueState(d, target, findProperty(s, how.property ?? '', { flagged: false, hidden: false }), s);
+    else picker = { kind, target, ...(how.property ? { property: how.property } : {}) } as OpenPicker;
     state.pickerTasks = [];
     state.pickerViews = [];
     state.pickerEvery = null;

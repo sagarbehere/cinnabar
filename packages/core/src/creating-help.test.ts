@@ -4,7 +4,7 @@ import {
 } from './creating-help';
 import { FILTER_HELP, FILTER_HELP_NOTES } from './filter-help';
 import { parseDuration, tagProblem, parseFilter } from '@cinnabar/filter';
-import { parseDatePhrase } from './dates';
+import { parseDateTimePhrase } from './dates';
 import { parseQuickEntry } from './quick-entry';
 import { createDefaultRegistry } from './commands/defaults';
 import { inTx } from './tx';
@@ -19,7 +19,7 @@ const read = (text: string) => parseQuickEntry(text, { properties, today, weekSt
 
 /** Whether one example of a kind of value is accepted, through the reader the app uses for it. */
 const accepts: Record<ValueKind, (code: string) => boolean> = {
-  date: (c) => parseDatePhrase(c, today, 1) !== undefined,
+  date: (c) => parseDateTimePhrase(c, today, 1) !== undefined, // the reader of every date in quick entry ([CMD-39])
   duration: (c) => parseDuration(c) !== undefined,
   number: (c) => read(`Task /points ${c}`).values.props.points !== undefined,
   select: (c) => read(`Task /priority ${c}`).values.props.priority !== undefined,
