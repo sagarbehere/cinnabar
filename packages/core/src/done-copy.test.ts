@@ -4,7 +4,7 @@ import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { SCHEMA, type Row } from '@cinnabar/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { UndoStack } from './commands/undo';
-import { doneCopyId, taskOptionId, taskPropId } from './ids';
+import { doneCopyId, taskOptionId, taskPropId, taskTagId } from './ids';
 import { lifecycleOf } from './lifecycle';
 import { completeTasks, deleteTasks, updateTask, type TaskUpdate } from './operations/tasks';
 import { purgeTask } from './operations/trash';
@@ -98,11 +98,12 @@ describe('the done copy', () => {
     expect(await tagsOf(copyOf(id))).toEqual(['home']);
   });
 
-  it('[DATA-57] D-03: completing an occurrence whose copy an undo removed brings the copy back whole, with its rows', async () => {
+  it('[DATA-57] D-03: completing an occurrence whose copy an undo removed brings the copy back whole, with its rows and none other', async () => {
     const id = await daily({ title: 'Water plants', tags: ['home'] });
     const undo = new UndoStack();
     undo.push({ label: 'Complete', set: await complete(id) });
     await undo.undo(t.ctx);
+    await writtenElsewhere(t, 'task_tag', taskTagId(t.ctx, copyOf(id), 'stray'), { task_id: copyOf(id), tag: 'stray' }); // tagged on another device meanwhile (review F1)
     await complete(id); // the same occurrence again: the task went back with the undo
     const copy = (await stored(copyOf(id)))!;
     expect(copy).toMatchObject({ status: 'done', isDeleted: 0, deleted_at: null, purged_at: null, creation_undone: null });

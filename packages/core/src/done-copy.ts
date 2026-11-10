@@ -10,7 +10,7 @@ import { doneCopyId, formulaIdOf } from './ids';
 import { creationUndone, deleted, lifecycleOf, notDeleted, revivedCreation } from './lifecycle';
 import { blockPositionKeys } from './ordering';
 import { textOrNull } from './query';
-import { writableValues } from './tables';
+import { TASK_ROW_TABLES, writableValues } from './tables';
 import { BOOKKEEPING, type StepContext, type Tx } from './tx';
 
 /** The occurrence a move forward completed: the series' row as stored before the step, and the anchor's stored date. */
@@ -27,9 +27,6 @@ interface Copy {
   stored: Row | undefined;
 }
 
-/** [DATA-57] A task's own rows a copy takes as stored: its tags, its values (orphaned ones too) and its chosen options. */
-// arch-exception(task-option-table): the copy copies the option rows as stored, under its own formula ids; it reads and writes nothing of what an option means
-const OWN_ROWS = ['task_tag', 'task_prop', 'task_option'] as const;
 
 const isLive = (stored: Row | undefined): boolean => stored !== undefined && lifecycleOf(stored) === 'live';
 /** [DATA-57] A copy this device has in the Trash or deleted forever, not one whose creation an undo removed (D132). */
@@ -76,12 +73,12 @@ function copyRow(tx: Tx, ctx: CopyContext, { occurrence: { row, date } }: Copy, 
 
 /**
  * [DATA-57] Each copy's tags, values and options: the occurrence's live rows, under the copy, written alive (of two live
- * rows for one key, the lowest id's, as [DATA-15] reads them); a live copy's own rows the occurrence no longer holds are deleted (D132).
+ * rows for one key, the lowest id's, as [DATA-15] reads them); a stored copy's live rows the occurrence doesn't hold are deleted (D132).
  */
 async function writeOwnRowsTx(tx: Tx, ctx: CopyContext, copies: readonly Copy[]): Promise<void> {
   const copyOf = new Map(copies.map((c) => [String(c.occurrence.row.id), c.id]));
-  const owners = [...copyOf.keys(), ...copies.filter((c) => isLive(c.stored)).map((c) => c.id)];
-  for (const table of OWN_ROWS) {
+  const owners = [...copyOf.keys(), ...copies.filter((c) => c.stored !== undefined).map((c) => c.id)]; // a copy brought back loses strays too (review F1)
+  for (const table of TASK_ROW_TABLES) { // [DATA-57] its tags, values (orphaned ones too) and chosen options, as stored
     const rows = (await inChunks(owners, (chunk, marks) => ctx.storage.query({ sql: `SELECT * FROM ${table} WHERE task_id IN (${marks}) AND ${notDeleted()}`, params: chunk })))
       .sort((a, b) => ordinal(String(a.id), String(b.id)));
     const wanted = new Map<string, Row>();
@@ -89,7 +86,7 @@ async function writeOwnRowsTx(tx: Tx, ctx: CopyContext, copies: readonly Copy[])
       const copy = copyOf.get(String(r.task_id));
       if (copy === undefined) continue;
       const values: Row = { ...writableValues(ctx.storage, r), task_id: copy, ...revivedCreation(table) };
-      const id = formulaIdOf(ctx, table, values) as string; // every table of OWN_ROWS has a formula
+      const id = formulaIdOf(ctx, table, values) as string; // every table of a task's rows has a formula
       if (!wanted.has(id)) wanted.set(id, values);
     }
     const extra = rows.filter((r) => !copyOf.has(String(r.task_id)) && !wanted.has(String(r.id))).map((r) => String(r.id));

@@ -8,18 +8,20 @@ interface TableFacts {
   trash: boolean;
   /** [DATA-09] Its rows carry `updated_by`. */
   signed: boolean;
+  /** [DATA-57] Its rows belong to one task (`task_id`): a task's tags, values and options, which a done copy takes. */
+  ofTask: boolean;
 }
 
 /** Every synced table, in export and import order: a row comes after the rows it refers to ([EXP-01]). */
 const TABLES: Record<TableName, TableFacts> = {
-  property_def: { trash: false, signed: false },
-  sidebar_group: { trash: false, signed: false },
-  view: { trash: false, signed: false },
-  setting: { trash: false, signed: false },
-  task: { trash: true, signed: true },
-  task_tag: { trash: false, signed: false },
-  task_prop: { trash: false, signed: false },
-  task_option: { trash: false, signed: false },
+  property_def: { trash: false, signed: false, ofTask: false },
+  sidebar_group: { trash: false, signed: false, ofTask: false },
+  view: { trash: false, signed: false, ofTask: false },
+  setting: { trash: false, signed: false, ofTask: false },
+  task: { trash: true, signed: true, ofTask: false },
+  task_tag: { trash: false, signed: false, ofTask: true },
+  task_prop: { trash: false, signed: false, ofTask: true },
+  task_option: { trash: false, signed: false, ofTask: true },
 };
 
 /** [EXP-01] Every synced table, in the order an export writes and an import reads them. */
@@ -27,6 +29,9 @@ export const SYNCED_TABLES = Object.keys(TABLES) as readonly TableName[];
 
 /** [DATA-37] Whether the table's rows have a Trash. */
 export const hasTrash = (table: TableName): boolean => TABLES[table].trash;
+
+/** [DATA-57] The tables whose rows belong to one task: its tags, values and options. */
+export const TASK_ROW_TABLES = SYNCED_TABLES.filter((t) => TABLES[t].ofTask) as readonly Exclude<TableName, 'task'>[];
 
 /** [DATA-09] Whether the table's rows carry `updated_by`. */
 export const isSigned = (table: TableName): boolean => TABLES[table].signed;
