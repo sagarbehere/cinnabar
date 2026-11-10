@@ -16,13 +16,13 @@ _Last updated: 2026-11-10, the ninety-second session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D131); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the ninety-second session** (`git log` 1ea3b9b..HEAD, pushed): **unit 5, the repeat phrases** ([CMD-59], [DATA-52]; D126–D130): `repeat-rule.ts`, `repeat-phrase.ts`, property tests in `core/src/arbitraries.ts` (704ac70, 20ceaab, 20e56fa). Nothing writes `recurrence` yet: no deploy needed. **Full run on 7e645b4** passed but `perf:browser` at load 15, which passed alone at load 3 (under load WebKit once saw two jobs over ADR 186's row ceilings: watch).
+**Done in the ninety-second session** (1ea3b9b..HEAD, pushed): **unit 5, the repeat phrases** ([CMD-59], [DATA-52]; D126–D130; 704ac70, 20ceaab, 20e56fa); **the engine spike** (decision 35: our own, code in `docs/archive/`); **unit 6, the one writer of completions** ([DATA-58]; D131; 1f287bd, 6cc9e92 after review F1–F4, no change in behaviour; full run 8.1 min, passed). Load from another project (up to 49) failed `perf:browser` and timed out a relay test and [FILT-13]'s property once each; all passed alone.
 
 ## Next
 
-1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Units 1–4 deployed (the deploy log below); unit 5 (the phrases) built. Engine spike done (decision 35: our own; its code in `docs/archive/2026-11-10-repeat-engine-spike.md` for unit 7a). **Next: unit 6**, the one writer of completions alone (a full run after it).
-   Also: import's recurrence checks with unit 7; The visual tolerance (0.2 %) let 2e-1's Settings boxes pass unseen; the editor's Layout section has no snapshot.
-2. **The next scoped review** after 6 product commits since a8678d1 (4 so far, `test:report`).
+1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Units 1–4 deployed (the deploy log below); units 5 and 6 built. **Next: unit 7a**, the advance (`completionPlan`, the copy and its id, revival, `repeat_done`; the spike's engine); full run after. With the next touch, review 5's notes on 6cc9e92: N1 (the caller list's status form sees only `tx.`, and should name import and undo), N2 (`withoutComments` and regex literals).
+   Also: import's recurrence checks with unit 7; the visual tolerance (0.2 %) let 2e-1's Settings boxes pass unseen; the editor's Layout section has no snapshot.
+2. **The next scoped review** after 6 product commits since a8678d1 (5 so far).
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
 4. **Phase 8, the agent, after Phase 7** (ADR 196): its plan is in `git show 346ca73:docs/progress.md`.
 - `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week. Timings swing when another session loads the Mac: check `uptime` first.
