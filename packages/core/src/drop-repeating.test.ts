@@ -5,10 +5,10 @@ import type { Row } from '@cinnabar/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { UndoStack } from './commands/undo';
 import { doneCopyId } from './ids';
-import { moveToView } from './operations/tasks';
+import { deleteTasks, moveToView, updateTask } from './operations/tasks';
 import { createView } from './operations/views';
 import { liveRowsAheadTx } from './tasks';
-import { addMockProperties, createTestCore, optionId, propertyIdOf, repeatStored, storedRows, type TestCore } from './testing';
+import { addMockProperties, createTestCore, optionId, propertyIdOf, repeatStored, runOp, storedRows, type TestCore } from './testing';
 import { inTx, type CompletionHint } from './tx';
 import { fixedFilter, seedNewAccount } from './views';
 
@@ -100,6 +100,41 @@ describe('a drop that completes a recurring task', () => {
     expect(await stored(id)).toMatchObject({ status: 'open', do_date: '2026-09-20', repeat_done: 0 });
     expect(await tagsOf(copyOf(id))).toEqual([]);
     expect((await stored(copyOf(id)))!.creation_undone).toBe(1);
+  });
+
+  it('[DROP-13] [TREE-11] with all its subtasks: a plain task dropped, its recurring open child moving forward, and a dropped task under that one copied', async () => {
+    const plainParent = await t.task({ title: 'Garden' });
+    const r = await series('Water plants', { parentId: plainParent });
+    const x = await t.task({ title: 'Check the soil', parentId: r });
+    const target = await view('Done at home', 'done & #home');
+    const set = await drop([plainParent, x], target, 'all');
+    expect(set.completions).toEqual(expect.arrayContaining([{ id: plainParent, outcome: 'done' }, { id: x, outcome: 'copied' }, { id: r, outcome: 'advanced', next: FIXTURE_TODAY, skipped: 6 }]));
+    expect(await tagsOf(plainParent)).toEqual(['home']);
+    expect(await tagsOf(x)).toEqual([]);
+    expect(await tagsOf(copyOf(r, x))).toEqual(['home']);
+    expect(await stored(r)).toMatchObject({ status: 'open', do_date: FIXTURE_TODAY });
+  });
+
+  it('[DROP-13] [DATA-57] over a copy in the Trash: the series moves forward, the copy is left alone', async () => {
+    const id = await series('Water plants');
+    await drop([id], await view('Logbook too', 'done'));
+    await runOp(t, deleteTasks, { ids: [copyOf(id)] });
+    const left = await stored(copyOf(id));
+    await runOp(t, updateTask, { id, patch: { do_date: '2026-09-20' } }); // the same occurrence again
+    const set = await drop([id], await view('Done at home', 'done & #home'));
+    expect(set.completions).toEqual([{ id, outcome: 'advanced', next: FIXTURE_TODAY, skipped: 6 }]);
+    expect(await stored(copyOf(id))).toEqual(left);
+    expect(await tagsOf(copyOf(id))).toEqual([]);
+  });
+
+  it('[DROP-13] D132: a rule’s move of a live copy (that date completed again) moves it, keeping its creation', async () => {
+    const home = await t.task({ title: 'Home' });
+    const id = await series('Water plants');
+    await drop([id], await view('Logbook too', 'done'));
+    const first = (await stored(copyOf(id)))!;
+    await runOp(t, updateTask, { id, patch: { do_date: '2026-09-20' } }); // the same occurrence again
+    await drop([id], await view('Done at Home', { all: [fixedFilter('done'), { under: home }] }));
+    expect(await stored(copyOf(id))).toMatchObject({ parent_id: home, created_at: first.created_at, created_by: first.created_by, status: 'done' });
   });
 
   it('[DROP-13] D135: a completion planned otherwise than the step’s end finds it is refused, naming the task', async () => {

@@ -61,8 +61,8 @@ export function taskFieldProblem(field: PatchedField | TimeField, v: string | nu
 export const CHECKED_TASK_FIELDS: readonly (PatchedField | TimeField)[] = [...new Set<PatchedField | TimeField>([...PATCHED_FIELDS, ...TIME_FIELDS])];
 
 
-/** A patch checked: its text columns as written, and its date and time edits ([DATA-46]). */
-function validatePatch(patch: TaskPatch): { fields: Row; edits: DateEdits } {
+/** A patch checked: its text columns as written, and its date and time edits ([DATA-46]); [DROP-13] a drop's copy's too. */
+export function validatePatch(patch: TaskPatch): { fields: Row; edits: DateEdits } {
   const fields: Row = {};
   const edits: Record<string, string | null> = {};
   for (const field of CHECKED_TASK_FIELDS) {
@@ -104,6 +104,14 @@ export function storedTagProblem(tag: string): string | null {
 export function normalizeTagOrThrow(tag: string): string {
   const t = normalizeTag(tag);
   if (!t) throw new CoreError('A tag can’t be empty.');
+  return t;
+}
+
+/** [DATA-08] [DATA-38] A tag as every writer stores it: normalised, and one word, else refused; [DROP-13] a drop's copy's too. */
+export function checkedTag(tag: string): string {
+  const t = normalizeTagOrThrow(tag);
+  const problem = tagProblem(t);
+  if (problem) throw new CoreError(`A tag can’t contain ${problem}.`);
   return t;
 }
 
@@ -233,9 +241,7 @@ async function signIfChanged(tx: Tx, taskId: string, before: number): Promise<vo
 }
 
 export async function addTagTx(tx: Tx, ctx: CoreContext, taskId: string, tag: string, o = { touch: true }): Promise<void> {
-  const t = normalizeTagOrThrow(tag);
-  const problem = tagProblem(t); // [DATA-38] one word
-  if (problem) throw new CoreError(`A tag can’t contain ${problem}.`);
+  const t = checkedTag(tag); // [DATA-38] one word
   const before = tx.writes;
   await tx.upsert('task_tag', taskTagId(ctx, taskId, t), { task_id: taskId, tag: t, ...revived('task_tag') });
   if (o.touch) await signIfChanged(tx, taskId, before);

@@ -10,7 +10,7 @@ import { decodeTaskRow, findPropertyByKey, getTask, propertyByKey, tasksViewFor,
 import { optionRowsOf, readPropertyRowsTx, type PropertyRows } from './task-options';
 import { afterRules, parentAfter } from './rule-changes';
 import {
-  addTagTx, completeTaskTx, createTaskTx, liveRowsAheadTx, moveTaskTx, moveTasksTx, completionQuestion, ownValueTx, propertyWrite, removeTagTx, reopenTaskTx, NO_SUCH_TASK, setPropertyTx, setStatusesTx, updateTasksTx,
+  addTagTx, checkedTag, completeTaskTx, createTaskTx, validatePatch, liveRowsAheadTx, moveTaskTx, moveTasksTx, completionQuestion, ownValueTx, propertyWrite, removeTagTx, reopenTaskTx, NO_SUCH_TASK, setPropertyTx, setStatusesTx, updateTasksTx,
   type CompletionChoice, type NewTask, type SubtaskChoice, type TaskPatch,
 } from './tasks';
 import { flagColumn, type SettledFlags } from './move-flags';
@@ -256,8 +256,8 @@ async function copyEditsTx(tx: Tx, ctx: CoreContext, schema: Schema, { row, next
     props.push({ propertyId: property.id, ...propertyWrite(property, value, own, ctx.clock) });
   }
   return {
-    task: { ...editedGroups(changes.dates, stored, ctx.clock), ...Object.fromEntries(changes.flags.map(([f, v]) => [f, flagColumn(v)])) },
-    tags: { add: changes.tags.add.map(normalizeTag), remove: changes.tags.remove.map(normalizeTag) },
+    task: { ...editedGroups(validatePatch(changes.dates).edits, stored, ctx.clock), ...Object.fromEntries(changes.flags.map(([f, v]) => [f, flagColumn(v)])) }, // checked as every writer checks them (review F4 of ed0eca9)
+    tags: { add: changes.tags.add.map(checkedTag), remove: changes.tags.remove.map(normalizeTag) },
     props,
     ...(next.parent !== undefined ? { parent: next.parent } : {}),
   };

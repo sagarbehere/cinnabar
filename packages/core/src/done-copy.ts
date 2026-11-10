@@ -80,12 +80,14 @@ async function newPlaces(tx: Tx, ctx: CopyContext, copies: readonly Copy[]): Pro
 
 /**
  * [DATA-57] D132: the copy's row: every column of the occurrence's as stored (but its id and the storage's), done, without a
- * repeat, alive, signed by the step; its place and creation are a new copy's own, which a live copy keeps (no `orderKey`).
+ * repeat, alive, signed by the step; placed when given an `orderKey` (a new copy, or a rule's move, [DROP-13]); its creation a
+ * new copy's own, which a live copy keeps (review F1 of ed0eca9).
  */
-function copyRow(tx: Tx, ctx: CopyContext, { parent, occurrence: { row, series, sub }, edits }: Copy, orderKey: string | undefined): Row {
-  const placed: Row = { parent_id: parent, order_key: orderKey ?? null, created_at: tx.time(), created_by: ctx.device };
+function copyRow(tx: Tx, ctx: CopyContext, { parent, occurrence: { row, series, sub }, edits, stored }: Copy, orderKey: string | undefined): Row {
+  const placed: Row = { parent_id: parent, order_key: orderKey ?? null };
+  const created: Row = { created_at: tx.time(), created_by: ctx.device };
   const values: Row = {};
-  for (const [c, v] of Object.entries(writableValues(ctx.storage, row))) if (!(c in placed) && c !== BOOKKEEPING) values[c] = v;
+  for (const [c, v] of Object.entries(writableValues(ctx.storage, row))) if (!(c in placed) && !(c in created) && c !== BOOKKEEPING) values[c] = v;
   return {
     ...values,
     ...edits?.task, // [DROP-13] the dates and yes/no values a drop's rules gave it
@@ -93,6 +95,7 @@ function copyRow(tx: Tx, ctx: CopyContext, { parent, occurrence: { row, series, 
     recurrence: null, repeat_done: null, repeat_of: series.id, repeat_date: series.date, copy_of: sub ? String(row.id) : null,
     ...revivedCreation('task'),
     ...(orderKey === undefined ? {} : placed),
+    ...(isLive(stored) ? {} : created),
   };
 }
 
