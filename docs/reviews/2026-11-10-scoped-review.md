@@ -66,7 +66,7 @@ Checked and sound, not findings:
   - `inheritedUnderOf` asks `instantColumnOf` for each inherited field, built-in or property, instead of building `atOf`.
   - `groupColumns` and `groupValueOf` call `instantColumnOf`.
 - **Guard:** a signature: `propertyDateGroup(` and the `DATE_GROUPS[…] : propertyDateGroup` ternary outside filter's `fields.ts` and core's `tasks-view.ts`, the SQL projection that names the columns.
-- **Status:** open
+- **Status:** deferred to B-127 (affbc2e: a unit of its own on the date group code, with B-128)
 
 #### R-407 date-group.ts reads, keeps and writes a fixed time twice, once for a task's columns and once for a date property's value, each restating the same predicates
 - **Severity:** minor (priority 1).
@@ -88,7 +88,7 @@ Checked and sound, not findings:
   - `dateGroup` and `dateValue` both call `writtenInstant`.
   - `missingInstant` stays the repair's question, built on the shared parts.
 - **Guard:** a property test in `date-property-times.test.ts`. For any four parts (valid and junk, from the existing arbitraries), `ownGroupOf('due_date', row-with-them)` must equal `dateValueGroup(object-with-them)`, and the kept forms must be equal too. Then a change to one side alone fails.
-- **Status:** open
+- **Status:** deferred to B-128 (affbc2e, with B-127)
 
 #### R-408 The repeat phrase writes the app's "31 Dec 2026" date form itself, outside its owner, and an ISO date's parts are read by hand in four files
 - **Severity:** minor (priority 1; lesson 3).
@@ -109,7 +109,7 @@ Checked and sound, not findings:
 - **Guard:**
   - A signature: `.slice(5, 7)` or `.slice(8)` on a date, or `split('-').map(Number)`, outside filter's `dates.ts`.
   - One test in ui's `format.test.ts`: `formatRepeat`'s `until` text for a date in another year ends with `formatShortDate`'s text for that date. Then the two forms can't part.
-- **Status:** open
+- **Status:** fixed in affbc2e and 751f0eb (review F1, F4)
 
 #### R-409 The RFC weekday code and the ISO weekday number are converted by hand in three files, and the engine restates `inWeekOrder`'s offset
 - **Severity:** minor (priority 1).
@@ -123,7 +123,7 @@ Checked and sound, not findings:
   - All new in this range, across the three files of one concept. The engine and the writer must agree on a week's order for "every 2 weeks on Mon and Thu" to mean the same in the phrase, the stored rule and the dates.
 - **Canonical approach:** `repeat-rule.ts` exports `weekdayCode(isoDay): Weekday`, `isoDayOf(code): number` and `placeInWeek(code, weekStart): number`. `inWeekOrder` sorts by `placeInWeek`, the engine adds `placeInWeek` days to the period's first day, and the phrase reader and writer use the two conversions.
 - **Guard:** a signature: `WEEKDAYS.indexOf(` or `WEEKDAYS[` outside `repeat-rule.ts` and the test generators.
-- **Status:** open
+- **Status:** fixed in affbc2e and 751f0eb (review F4)
 
 #### R-410 `repeat_done` has two readers, tasks_v's SQL and core's `repeatDoneOf`, with no test holding them equal, and neither stored repeat value has a stored-readers entry
 - **Severity:** minor (priority 6; lesson 6).
@@ -139,7 +139,7 @@ Checked and sound, not findings:
   - The SQL reader states the same bounds: an integer from 0 to `Number.MAX_SAFE_INTEGER`.
   - Add stored-readers entries for `task.repeat_done` (negative, real, text, 2^53 + 1) and `task.recurrence` (junk JSON, `v: 2`, an RRULE another tool spelled), each read through `queryTasks` and through completing the task. These are also the entries the import checks of R-411 will name.
 - **Guard:** the stored-readers entries, asserting tasks_v's `repeat_done` equals `repeatDoneOf` of the stored value.
-- **Status:** open
+- **Status:** fixed in affbc2e
 
 #### R-411 Decision 33's import refusals for a repeat aren't built and aren't in the build order, and two review notes are deferred in progress.md, not the backlog
 - **Severity:** minor (priority 5; lesson 13; CLAUDE.md rule 10).
@@ -160,4 +160,4 @@ Checked and sound, not findings:
   - Move N1, N2 and the DST-anchor test to `docs/backlog.md` as B-entries with their sources, and take the progress line out.
   - N1 is one regex change (`/\.(update|insert|upsert|upsertKnown)\([^;]*\bstatus\b/`) and could simply be done.
 - **Guard:** the reviewer's item for rule 10 (deferred findings only in the backlog). No check can tell a deferral in prose.
-- **Status:** open
+- **Status:** fixed in affbc2e and 751f0eb (review F3, F5); N2 is B-129, the clock-change anchor B-130

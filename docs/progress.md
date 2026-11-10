@@ -14,15 +14,15 @@ _Last updated: 2026-11-10, the ninety-second session._
 | 7 — a native iOS and iPadOS build | Not started (ADR 199; first: Xcode vs the standing decision). |
 | 8 — the agent | Decided, not started (ADR 196; its plan below). |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D131); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D132); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the ninety-second session** (1ea3b9b..HEAD, pushed): **unit 5, the repeat phrases** ([CMD-59], [DATA-52]; D126–D130; 704ac70, 20ceaab, 20e56fa); **the engine spike** (decision 35: our own, code in `docs/archive/`); **unit 6, the one writer of completions** ([DATA-58]; D131; 1f287bd, 6cc9e92 after review F1–F4, no change in behaviour; full run 8.1 min, passed). Load from another project (up to 49) failed `perf:browser` and timed out a relay test and [FILT-13]'s property once each; all passed alone.
+**Done in the ninety-second session** (1ea3b9b..HEAD, pushed): units 5 (the phrases, D126–D130), the engine spike (ours), 6 (the one writer of completions, D131); **unit 7a-1, a recurring task moves forward** ([DATA-17], [DATA-51]–[DATA-55]; full run passed); the **scoped review** of a8678d1..696ced9: R-408–R-411 fixed (with the import's repeat checks), R-406, R-407 to B-127, B-128; `perf:sweep` passed on its rerun. Another project's load (up to 49) failed timings and two tests once; all passed alone.
 
 ## Next
 
-1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Units 1–4 deployed (the deploy log below); units 5 and 6 built. **Next: unit 7a**, the advance (`completionPlan`, the copy and its id, revival, `repeat_done`; the spike's engine); full run after.
+1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Units 1–4 deployed (the deploy log below); 5, 6 and 7a-1 built (nothing a person sees: no UI sets a repeat until unit 8). **Next: unit 7a-2, the done copy** (decision 25: `task_done:<repeat_of>:<repeat_date>`, [EXP-09]'s id check, every row upserted with `revivedCreation`, left alone over a copy in the Trash; [DATA-18], [DATA-57]); full run after. Then 7b, subtasks.
    Also: the visual tolerance (0.2 %) let 2e-1's Settings boxes pass unseen; the editor's Layout section has no snapshot.
-2. **The next scoped review** after 6 product commits since a8678d1 (5 so far).
+2. **The next scoped review** after 6 product commits since 696ced9.
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
 4. **Phase 8, the agent, after Phase 7** (ADR 196): its plan is in `git show 346ca73:docs/progress.md`.
 - `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week. Timings swing when another session loads the Mac: check `uptime` first.
