@@ -95,6 +95,24 @@ describe('completing a recurring task', () => {
     expect(task).toMatchObject({ due_date: '2026-09-26', due_time: '20:00', due_zone: zone });
   });
 
+  it('[DATA-54] COUNT: an occurrence left advances; skipped ones count toward it; none in ten years ends it', async () => {
+    const left = await recurring('FREQ=DAILY;COUNT=3', { title: 'Course', do_date: FIXTURE_TODAY }, { done: 1 }); // the 2nd of 3
+    expect((await complete(left)).set.completions).toEqual([{ id: left, outcome: 'advanced', next: '2026-09-28', skipped: 0 }]);
+    const late = await recurring('FREQ=DAILY;COUNT=3', { title: 'Course', do_date: '2026-09-25' }, { done: 1 }); // the 2nd done, the 3rd (26th) skipped: none left
+    expect((await complete(late)).set.completions).toEqual([{ id: late, outcome: 'done', ended: true }]);
+    const lateLeft = await recurring('FREQ=DAILY;COUNT=4', { title: 'Course', do_date: '2026-09-25' }, { done: 1 }); // the 26th skipped, the 4th (27th) left
+    expect((await complete(lateLeft)).set.completions).toEqual([{ id: lateLeft, outcome: 'advanced', next: FIXTURE_TODAY, skipped: 1 }]);
+    const far = await recurring('FREQ=YEARLY;INTERVAL=20;BYMONTH=9;BYMONTHDAY=27', { title: 'Reunion', do_date: FIXTURE_TODAY });
+    expect((await complete(far)).set.completions).toEqual([{ id: far, outcome: 'done', ended: true }]);
+  });
+
+  it('[DATA-53] [DATA-17] a deadline repeats too, and a date before the anchor keeps its distance behind it', async () => {
+    const id = await recurring('FREQ=WEEKLY;WKST=MO;BYDAY=FR', { title: 'Report', do_date: '2026-09-23', deadline: '2026-09-25' }, { anchor: 'deadline' });
+    const { set, task } = await complete(id);
+    expect(set.completions).toEqual([{ id, outcome: 'advanced', next: '2026-10-02', skipped: 0 }]);
+    expect(task).toMatchObject({ deadline: '2026-10-02', do_date: '2026-09-30' });
+  });
+
   it.each<[string, string, Parameters<TestCore['task']>[0], { done?: number; anchor?: string; recurrence?: string }]>([
     ['its count reached', 'FREQ=DAILY;COUNT=3', { title: 'Course', do_date: FIXTURE_TODAY }, { done: 2 }],
     ['past its end date', 'FREQ=DAILY;UNTIL=20260927', { title: 'Course', do_date: FIXTURE_TODAY }, {}],
