@@ -16,7 +16,7 @@ _Last updated: 2026-11-10, the ninety-second session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D131); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the ninety-second session** (`git log` 1ea3b9b..HEAD, pushed): **unit 5, the repeat phrases** ([CMD-59], [DATA-52]; D126–D130): `repeat-rule.ts` (the closed set, one writer, a reader of its exact text only), `repeat-phrase.ts` (lenient reader, one canonical phrase), property tests (`core/src/arbitraries.ts`); `listText`; short names in filter's `dates.ts` (704ac70, 20ceaab, 20e56fa). Nothing writes `recurrence` yet: no deploy needed.
+**Done in the ninety-second session** (`git log` 1ea3b9b..HEAD, pushed): **unit 5, the repeat phrases** ([CMD-59], [DATA-52]; D126–D130): `repeat-rule.ts`, `repeat-phrase.ts`, property tests in `core/src/arbitraries.ts` (704ac70, 20ceaab, 20e56fa). Nothing writes `recurrence` yet: no deploy needed. **Full run on 7e645b4** passed but `perf:browser` at load 15, which passed alone at load 3 (under load WebKit once saw two jobs over ADR 186's row ceilings: watch).
 
 ## Next
 
