@@ -98,9 +98,9 @@ export const formSql = (f: NowForm, quote: (column: string) => string): string =
 
 /**
  * [FILT-22] [FILT-23] The forms of a field's value, in the order they are tried: the first whose columns are all set
- * decides, and none set is an empty value, which only `!=` matches ([FILT-16]). A timestamp is an instant; a due date or
- * deadline its instant when it has a fixed time, else its day; a do date its date and floating time when it has a time,
- * else its day (a date property likewise, [PROP-27]); a do date its date and floating time when it has a time, else its day.
+ * decides, and none set is an empty value, which only `!=` matches ([FILT-16]). A timestamp is an instant; a due date, a
+ * deadline or a date property ([PROP-27]) its instant when it has a fixed time, else its day; a do date its date and floating
+ * time when it has a time, else its day.
  */
 export function nowForms(field: FieldInfo): readonly NowForm[] {
   if (field.type === 'timestamp') return [{ columns: [field.name], test: 'instant' }];

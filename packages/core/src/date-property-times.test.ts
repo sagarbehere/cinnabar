@@ -1,4 +1,4 @@
-import { evaluateFilter, parseFilter, type Filter, type PropId } from '@cinnabar/filter';
+import { applyChanges, evaluateFilter, invertFilter, parseFilter, type Filter, type PropId } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { zonedInstant } from './clock';
@@ -137,12 +137,34 @@ describe('a date property’s time (ADR 200 decision 16)', () => {
     expect(await storedValue(la)).toEqual(dateValue('2026-11-09', '23:30', HERE));
   });
 
-  it('[DATA-41] [PROP-27] the repair takes a timed value as the date type’s; text a date with a time, as the type change would', async () => {
-    const timed = await holding('timed', dateValue(TODAY, '17:00', HERE));
-    const late = await holding('late text', '2026-11-12 09:15'); // a text property's value written before the change
-    await maintenance(t.ctx);
-    expect(await storedValue(timed)).toEqual(dateValue(TODAY, '17:00', HERE));
-    expect(await storedValue(late)).toEqual(dateValue('2026-11-12', '09:15', HERE));
+  it('[DATA-41] [PROP-27] D125: the repair takes a timed value as the date type’s, and sets text with a time aside alike in any zone', async () => {
+    for (const zone of [HERE, LA]) {
+      t = await testCore({ clock: fixedClock(TODAY, zone) });
+      review = await runOp(t, createProperty, { key: 'review', name: 'Review', type: 'date' });
+      const timed = await holding('timed', dateValue(TODAY, '17:00', HERE));
+      const late = await holding('late text', '2026-11-12 09:15'); // a text property's value written before the change
+      await maintenance(t.ctx);
+      expect(await storedValue(timed), zone).toEqual(dateValue(TODAY, '17:00', HERE));
+      expect(await storedValue(late), zone).toBeNull();
+      const row = (await storedRows(t, 'task_prop')).find((r) => r.id === taskPropId(t.ctx, late, review));
+      expect(row?.orphaned, zone).toBe('"2026-11-12 09:15"');
+    }
+  });
+
+  it('[PROP-27] [DATA-48] the planner of drops keeps a property’s own time on a date it sets, and passes an inherited value’s instant down', async () => {
+    await runOp(t, updateProperty, { id: review, edit: { inherited: true } });
+    const parent = await holding('parent', dateValue('2026-11-09', '23:30', LA)); // 08:30 on the 10th here
+    const loose = await t.task({ title: 'loose' });
+    const here = await holding('here', dateValue('2026-11-09', '20:00', HERE));
+    const s = await t.schema();
+    const rows = Object.fromEntries((await liveTasks(t)).map((r) => [r.id, r]));
+    const filterOf = (text: string) => { const r = parseFilter(text, s.filter); if (!r.ok) throw new Error(r.error.message); return r.filter; };
+    expect(s.invert.inheritedUnder(parent)).toMatchObject({ review: '2026-11-09', review__at: at('2026-11-09', '23:30', LA) });
+    const moved = applyChanges(rows[loose] as never, [{ field: 'parent_id', action: 'set', value: parent }], s.invert);
+    expect(evaluateFilter(filterOf('review = today'), moved, s.compile)).toBe(true);
+    expect(invertFilter(filterOf('review = today'), rows[here] as never, s.invert)).toEqual({ ok: true, changes: [{ field: 'review', action: 'set', value: TODAY }] });
+    const planned = applyChanges(rows[here] as never, [{ field: 'review', action: 'set', value: TODAY }], s.invert);
+    expect(planned).toMatchObject({ review: TODAY, review__at: at(TODAY, '20:00') });
   });
 
   it('[PROP-27] [EXP-11] a write and an import refuse a timed value whose parts aren’t one, or whose zone is missing or unknown; an instant that doesn’t fit is taken', () => {
@@ -157,7 +179,7 @@ describe('a date property’s time (ADR 200 decision 16)', () => {
     expect(unknownZoneProblem({ ...ok, zone: 'Mars/Olympus' })).toBe('a zone this app knows, not “Mars/Olympus”');
     expect(unknownZoneProblem(ok)).toBeNull();
     expect(valueProblem(p, { ...ok, date: '2026-02-30' })).toMatch(/^Review needs a date \(YYYY-MM-DD\)/);
-    expect(valueProblem(p, { ...ok, repeat: true })).toMatch(/^Review needs a date \(YYYY-MM-DD\)/);
+    expect(valueProblem(p, { ...ok, repeat: true })).toBeNull(); // a newer build's key, kept as the reader keeps it
     expect(valueProblem(p, { ...ok, at: 5 })).toBe('Review needs its instant as text.');
     expect(timedValueProblem('2026-11-10')).toBeUndefined();
   });

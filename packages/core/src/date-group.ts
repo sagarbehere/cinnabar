@@ -171,15 +171,14 @@ export function editedDateValue(edit: DateEdit, own: unknown, clock: Pick<Clock,
 
 /**
  * [PROP-27] [EXP-11] What a write or an import refuses in a date property's value with a time: the parts it must have, a time
- * that isn't `HH:MM`, a zone missing; an instant that doesn't fit, or none, is taken (it reads as no time). A zone this device
+ * that isn't `HH:MM`, a zone missing (other keys, a newer build's, are kept, as the reader keeps them); an instant that doesn't fit, or none, is taken (it reads as no time). A zone this device
  * doesn't know is the import's to refuse (`unknownZoneProblem`): an edit keeps one (D123). Null for a value in that form that
  * passes, undefined for a value not in it (a date string's check is the filter's `literalProblem`).
  */
 export function timedValueProblem(v: unknown): string | null | undefined {
   const o = partsOf(v);
   if (!o) return undefined;
-  const extra = Object.keys(o).filter((k) => !['date', 'time', 'zone', 'at'].includes(k));
-  if (extra.length || !isIsoDate(o.date)) return 'a date (YYYY-MM-DD), with a time (HH:MM) and its zone';
+  if (!isIsoDate(o.date)) return 'a date (YYYY-MM-DD), with a time (HH:MM) and its zone';
   if (!isTimeOfDay(o.time)) return 'a time of day (HH:MM) with its date';
   if (typeof o.zone !== 'string' || o.zone === '') return 'its time’s zone';
   return o.at === undefined || typeof o.at === 'string' ? null : 'its instant as text';

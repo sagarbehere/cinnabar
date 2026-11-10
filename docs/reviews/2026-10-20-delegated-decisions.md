@@ -798,3 +798,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** as set (the stored date and time); the instant's local date and time here.
 - **Picked:** as set.
 - **Why:** it is what the editors show (D110) and what a value converted to text and back on the device that set it gives back unchanged; the viewer's reading would make the text depend on which device converted it.
+
+## D125 — the old-type repair and a date with a time in text ([DATA-41], [PROP-27], review F1 of bda69f0, 2026-11-10)
+
+- **Question:** a text value `2026-11-12 17:00` written into a date property by a device that hadn't seen the type change: the type change reads it in the clock's zone, but the repair runs on every device, each in its own zone, so two devices would write values hours apart.
+- **Options:** read it in the device's zone (not deterministic, against §4 rule 3); in UTC (deterministic, but a zone nobody set); its date alone (the time lost); set it aside in `orphaned`.
+- **Picked:** set it aside.
+- **Why:** the repair must give one answer everywhere, and setting aside keeps the text for the person to see and set again; the case needs an old device writing that exact form after a type change, which is rare.

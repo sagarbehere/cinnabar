@@ -60,18 +60,19 @@ function textForm(p: PropertyDef, v: unknown): string | undefined {
  * The value in `p`'s type, or undefined when its text form doesn't read as one that fits (so a repair
  * never writes a value the next pass would find again).
  */
-function converted(p: PropertyDef, v: unknown, zone: string): unknown {
+function converted(p: PropertyDef, v: unknown): unknown {
   // A list of option ids in a multi-select's `task_prop` row is its value in the wrong form: rows as it is, unknown options too (ADR 087 decision 5).
   if (p.type === 'multi_select' && Array.isArray(v) && v.every((x) => typeof x === 'string')) return v;
   const text = textForm(p, v);
   if (text === undefined || text === '') return undefined;
-  const value = parseValue(p, text, zone); // [PROP-15] a date with a time, in the clock's zone
+  // [PROP-27] D125: no zone, so a date with a time in text is set aside alike on every device (each would read it in its own zone)
+  const value = parseValue(p, text);
   return value === undefined || (Array.isArray(value) && value.length === 0) || !fits(p, value) ? undefined : value;
 }
 
 /** Writes a late value in `p`'s form, converted or set aside (`writeInForm`, as the type change writes). */
 async function finish(tx: Tx, ctx: CoreContext, p: PropertyDef, late: Late): Promise<OldTypeRepair> {
-  const next = converted(p, late.value, ctx.clock.timeZone);
+  const next = converted(p, late.value);
   await writeInForm(tx, ctx, { taskId: late.task, propertyId: p.id, type: p.type, next, original: late.value });
   return { task: late.task, property: p.key, outcome: next === undefined ? 'set aside' : 'converted' };
 }
