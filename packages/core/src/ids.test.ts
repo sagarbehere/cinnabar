@@ -34,6 +34,11 @@ describe('deterministic ids are permanent (R-55)', () => {
     expect(doneCopyId(t.ctx, 'task-1', FIXTURE_TODAY)).toBe('w6CXeUfhumGmCZatn5gwhw');
   });
 
+  it('[DATA-56] a subtask’s copy in an occurrence’s', async () => {
+    const t = await testCore();
+    expect(doneCopyId(t.ctx, 'task-1', FIXTURE_TODAY, 'task-2')).toBe('9jp6FDLFPzsbstgN0DcPvw');
+  });
+
   it('[VIEW-02] a built-in view', async () => {
     const t = await testCore();
     expect(builtinViewId(t.ctx, 'today')).toBe('dWZpXbYRuEMhi6eIOcEW1w');

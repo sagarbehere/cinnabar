@@ -21,9 +21,13 @@ import { CREATION_UNDONE, revivalOf } from './lifecycle';
 
 /**
  * [DATA-58] What the step's end did with a task whose completion the step recorded: done (`ended` when it was a series'
- * last occurrence, [DATA-54]), or moved forward to `next`, with the occurrences `skipped` ([DATA-17]).
+ * last occurrence, [DATA-54]), moved forward to `next`, with the occurrences `skipped` ([DATA-17]), or, a subtask completed
+ * with a series that moved forward, reset with it and copied ([DATA-56]).
  */
-export type Completion = { id: string; outcome: 'done'; ended?: true } | { id: string; outcome: 'advanced'; next: string; skipped: number };
+export type Completion =
+  | { id: string; outcome: 'done'; ended?: true }
+  | { id: string; outcome: 'advanced'; next: string; skipped: number }
+  | { id: string; outcome: 'copied' };
 
 /**
  * What a step runs against (`CoreContext` extends it): storage, the device that signs, the clock, new ids, and the one

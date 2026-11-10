@@ -107,7 +107,7 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     }
   });
 
-  it('[EXP-09] [DATA-57] a done copy is kept one per series and date: one under another id is refused, naming it; a task that isn’t a copy has no formula', async () => {
+  it('[EXP-09] [DATA-57] [DATA-56] a done copy is kept one per series and date: one under another id is refused, naming it; a subtask’s copy by its series, date and subtask; a task that isn’t a copy has no formula', async () => {
     const f = await file();
     const series = first(f, 'task');
     const copy = { ...series, status: 'done', repeat_of: String(series.id), repeat_date: '2026-09-20' };
@@ -116,6 +116,11 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     await expect((await importing(f)).result).rejects.toThrow(`The done copy “${String(series.title)}” of 2026-09-20 isn’t under the id this app gives it.`);
     tasks.pop();
     tasks.push(onFormula('task', copy));
+    const subCopy = { ...copy, copy_of: 'a-subtask', parent_id: String(tasks.at(-1)!.id) }; // [DATA-56] a subtask's copy: its own formula
+    tasks.push({ ...subCopy, id: 'not-its-id' });
+    await expect((await importing(f)).result).rejects.toThrow('isn’t under the id this app gives it.');
+    tasks.pop();
+    tasks.push(onFormula('task', subCopy));
     await (await importing(f)).result;
   });
 

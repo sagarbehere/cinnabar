@@ -6,8 +6,8 @@ import type { PropId } from '@cinnabar/filter';
 import type { Row, StorageAdapter, TableName } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 
-/** [DATA-57] The key of a done copy's id: its series and the occurrence's date. */
-const doneCopyKey = (seriesId: string, date: string) => `task_done:${seriesId}:${date}`;
+/** [DATA-57] [DATA-56] The key of a done copy's id: its series and the occurrence's date, and for a subtask's copy the subtask. */
+const doneCopyKey = (seriesId: string, date: string, of: string | null) => (of === null ? `task_done:${seriesId}:${date}` : `task_done_sub:${seriesId}:${date}:${of}`);
 
 /**
  * [EXP-09] R-248: the formulas a row of each table is kept one per key by, from the row's own columns. The app's id
@@ -19,9 +19,9 @@ const FORMULAS = {
   task_tag: (r: Row) => `task_tag:${String(r.task_id)}:${String(r.tag)}`,
   task_option: (r: Row) => `task_option:${String(r.task_id)}:${String(r.property_id)}:${String(r.option_id)}`,
   setting: (r: Row) => `setting:${String(r.key)}`,
-  // [DATA-57] a done copy: one per series and occurrence, by its `repeat_of` and `repeat_date` (ADR 200 decision 25); a
-  // task that isn't a copy has none
-  task: (r: Row) => (typeof r.repeat_of === 'string' && typeof r.copy_of !== 'string' ? doneCopyKey(r.repeat_of, String(r.repeat_date)) : undefined),
+  // [DATA-57] [DATA-56] a done copy: one per series and occurrence, by its `repeat_of` and `repeat_date`, and a subtask's
+  // per subtask, by its `copy_of` (ADR 200 decision 25); a task that isn't a copy has none
+  task: (r: Row) => (typeof r.repeat_of === 'string' ? doneCopyKey(r.repeat_of, String(r.repeat_date), typeof r.copy_of === 'string' ? r.copy_of : null) : undefined),
 } satisfies Partial<Record<TableName, (row: Row) => string | undefined>>;
 type FormulaTable = Exclude<keyof typeof FORMULAS, 'task'>;
 const rowId = (ctx: Pick<CoreContext, 'storage'>, table: FormulaTable, row: Row) => ctx.storage.idFromString(FORMULAS[table](row));
@@ -35,9 +35,9 @@ export function formulaIdOf(ctx: Pick<CoreContext, 'storage'>, table: TableName,
   return key === undefined ? undefined : ctx.storage.idFromString(key);
 }
 
-/** [DATA-57] The done copy of series `seriesId`'s occurrence on `date` (the anchor's stored date). */
-export const doneCopyId = (ctx: Pick<CoreContext, 'storage'>, seriesId: string, date: string) =>
-  ctx.storage.idFromString(doneCopyKey(seriesId, date));
+/** [DATA-57] The done copy of series `seriesId`'s occurrence on `date` (the anchor's stored date); [DATA-56] with `of`, subtask `of`'s copy in it. */
+export const doneCopyId = (ctx: Pick<CoreContext, 'storage'>, seriesId: string, date: string, of: string | null = null) =>
+  ctx.storage.idFromString(doneCopyKey(seriesId, date, of));
 
 /** [DATA-21] A task's value for one property: one row per (task, property). */
 export const taskPropId = (ctx: Pick<CoreContext, 'storage'>, taskId: string, propertyId: PropId) => rowId(ctx, 'task_prop', { task_id: taskId, property_id: propertyId });

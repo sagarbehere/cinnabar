@@ -8,8 +8,8 @@ import { inTx } from '../../packages/core/src/tx';
 import { readTask, repeatStored, runOp, storedRows, type TestCore } from '../../packages/core/src/testing';
 import { twoReplicas, type TwoReplicas } from './harness';
 
-// [DATA-17] [DATA-57] [DATA-58] ADR 200 decisions 25, 26 and 28: a recurring task's advance, its dates and count in one
-// update, and its done copy, on two replicas (the rest of decision 28's outcomes come with unit 7d).
+// [DATA-17] [DATA-56] [DATA-57] [DATA-58] ADR 200 decisions 24–26 and 28: a recurring task's advance, its dates and count in one
+// update, its subtasks and its done copies, on two replicas (the rest of decision 28's outcomes come with unit 7d).
 
 let sync: TwoReplicas;
 afterEach(() => sync?.close());
@@ -49,6 +49,25 @@ describe('a recurring task completed on two replicas (ADR 200 decision 28)', () 
     const copy = doneCopyId(sync.mac.ctx, id, FIXTURE_TODAY);
     for (const t of [sync.mac, sync.phone]) expect(await copiesOn(t, id)).toEqual([{ id: copy, status: 'done', tags: ['home'] }]); // [DATA-57] one copy
     expect(await rowOn(sync.mac, copy)).toEqual(await rowOn(sync.phone, copy));
+  });
+
+  it('[DATA-56] [SYNC-06] both complete the same occurrence with a done subtask: one copy of each, and the subtask reset alike', async () => {
+    sync = await twoReplicas();
+    const id = await daily();
+    const step = await sync.mac.task({ title: 'Check the soil', parentId: id });
+    await complete(sync.mac, step);
+    await sync.settled();
+    await sync.concurrently(async () => {
+      await complete(sync.mac, id);
+      await complete(sync.phone, id);
+    });
+    const [copy, subCopy] = [doneCopyId(sync.mac.ctx, id, FIXTURE_TODAY), doneCopyId(sync.mac.ctx, id, FIXTURE_TODAY, step)];
+    for (const t of [sync.mac, sync.phone]) {
+      expect(await rowOn(t, step)).toMatchObject({ status: 'open', completed_at: null });
+      expect(await rowOn(t, subCopy)).toMatchObject({ status: 'done', parent_id: copy, copy_of: step, isDeleted: 0 });
+      expect((await storedRows(t, 'task')).filter((r) => r.repeat_of === id && lifecycleOf(r) === 'live')).toHaveLength(2);
+    }
+    expect(await rowOn(sync.mac, subCopy)).toEqual(await rowOn(sync.phone, subCopy));
   });
 
   it('[DATA-57] [SYNC-06] D-03: one undoes its completion while the other completes the same occurrence later: one live copy, with its tags', async () => {

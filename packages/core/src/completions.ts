@@ -1,11 +1,13 @@
 // [DATA-58] The one writer of completions (ADR 200 decision 26): run by `inTx` at the end of every step that recorded
 // one (`tx.complete`), it sees the whole step and writes each completion once: a plain task is done; a recurring one
-// moves forward ([DATA-17]), leaving a done copy of the occurrence ([DATA-57]). Its subtasks come with unit 7b.
-import { addDays, DATE_FIELDS, daysBetween, type IsoDate } from '@cinnabar/filter';
+// moves forward ([DATA-17]), its done subtasks reset with it ([DATA-56]), leaving a done copy of the occurrence ([DATA-57]).
+import { addDays, DATE_FIELDS, daysBetween, type IsoDate, type Status } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import { isKnownZone, localIsoDate, type Clock } from './clock';
 import { editedGroups, ownGroupOf, type DateEdits } from './date-group';
 import { writeDoneCopiesTx } from './done-copy';
+import { seriesTreesTx, type SeriesTrees } from './series-subtasks';
+import { statusOf } from './status';
 import { CoreError } from './errors';
 import { storedTitle } from './query';
 import { ANCHOR_FIELD, readRecurrence, repeatDoneOf } from './recurrence';
@@ -16,7 +18,7 @@ import type { Completion, StepContext, Tx } from './tx';
 /** [DATA-58] What completing one task does: it is done (a series that has ended says so), or it moves forward. */
 type CompletionPlan =
   | { outcome: 'done'; ended?: true }
-  | { outcome: 'advanced'; values: Row; next: IsoDate; skipped: number; occurrence: IsoDate };
+  | { outcome: 'advanced'; values: Row; next: IsoDate; skipped: number; occurrence: IsoDate; step: number };
 
 const DONE: CompletionPlan = { outcome: 'done' };
 
@@ -43,39 +45,64 @@ function completionPlan(row: Row, clock: Pick<Clock, 'now' | 'today' | 'timeZone
   const count = repeat.rule.end?.kind === 'count' ? repeat.rule.end.count : null;
   if (next === null || (count !== null && done >= count)) return { outcome: 'done', ended: true };
   const step = daysBetween(anchor.date, next.date);
+  const values = { ...shiftedDates(row, step, clock), repeat_done: done };
+  return { outcome: 'advanced', values, next: next.date, skipped: next.skipped, occurrence: anchor.date, step };
+}
+
+/** [DATA-17] [DATA-56] The date groups of `row` with each own date moved `step` days, each group's time and zone kept. */
+function shiftedDates(row: Row, step: number, clock: Pick<Clock, 'now' | 'today' | 'timeZone'>): Row {
   const edits: DateEdits = {};
   for (const field of DATE_FIELDS) {
     const own: IsoDate | null = ownGroupOf(field, row).date;
     if (own !== null) edits[field] = addDays(own, step);
   }
-  const values = { ...editedGroups(edits, row, clock), repeat_done: done };
-  return { outcome: 'advanced', values, next: next.date, skipped: next.skipped, occurrence: anchor.date };
+  return editedGroups(edits, row, clock);
 }
 
-/** [DATA-58] The columns a plan writes, which the step mustn't have written itself (E-13). */
-const columnsOf = (plan: CompletionPlan): string[] => (plan.outcome === 'done' ? ['status', 'completed_at'] : Object.keys(plan.values));
+/** One task's write at the step's end: done, or reopened (a done subtask reset), and the dates and count it moves to. */
+interface EndWrite {
+  id: string;
+  row: Row;
+  status?: Status;
+  values: Row;
+}
+
+const NO_TREES: SeriesTrees = { advancing: new Set(), resets: new Map(), copies: [] };
 
 /**
  * [DATA-58] Writes every completion the step recorded, each task once, from its row as read ahead ([DATA-07]: a plain
- * completion's `completed_at` is the step's time), and a done copy of each occurrence moved past ([DATA-57]). A task
- * whose columns the step already wrote is refused, naming it, before anything is written (E-13, D131).
+ * completion's `completed_at` is the step's time): a task moves forward with its subtasks ([DATA-56]), and a done copy
+ * of each occurrence moved past is written ([DATA-57]). A task whose columns the step already wrote is refused, naming it,
+ * before anything is written (E-13, D131).
  */
 export async function writeCompletionsTx(tx: Tx, ctx: StepContext): Promise<readonly Completion[]> {
-  const plans = tx.completing.map((id) => {
-    const row = tx.storedAhead('task', id) as Row; // `tx.complete` refuses a task whose row wasn't read ahead
-    return { id, row, plan: completionPlan(row, ctx.clock) };
+  const plans = new Map(tx.completing.map((id) => [id, completionPlan(tx.storedAhead('task', id) as Row, ctx.clock)])); // `tx.complete` refuses a task whose row wasn't read ahead
+  const candidates = new Map([...plans].flatMap(([id, plan]) => (plan.outcome === 'advanced' ? [[id, plan.occurrence] as const] : [])));
+  const trees = candidates.size ? await seriesTreesTx(tx, ctx, candidates, new Set(plans.keys())) : NO_TREES;
+  const writes: EndWrite[] = [];
+  for (const [id, plan] of plans) {
+    const row = tx.storedAhead('task', id) as Row;
+    if (!trees.resets.has(id)) writes.push(plan.outcome === 'done' ? { id, row, status: 'done', values: {} } : { id, row, values: plan.values });
+  }
+  for (const [id, { row, series }] of trees.resets) {
+    const { step } = plans.get(series) as Extract<CompletionPlan, { outcome: 'advanced' }>; // a series moves forward by its plan
+    writes.push({ id, row, ...(statusOf(row.status) === 'done' ? { status: 'open' as const } : {}), values: shiftedDates(row, step, ctx.clock) });
+  }
+  for (const w of writes) refuseRewrite(tx, w);
+  for (const { id, status, values } of writes) { // [DATA-07] a status with its completed_at: the step's time, or none when reopened
+    if (status !== undefined || Object.keys(values).length) await tx.update('task', id, { ...(status ? { status, completed_at: status === 'done' ? tx.time() : null } : {}), ...values });
+  }
+  await writeDoneCopiesTx(tx, ctx, trees.copies);
+  return [...plans].map(([id, plan]): Completion => {
+    if (trees.resets.has(id)) return { id, outcome: 'copied' };
+    return plan.outcome === 'done' ? { id, outcome: 'done', ...(plan.ended ? { ended: true } : {}) } : { id, outcome: 'advanced', next: plan.next, skipped: plan.skipped };
   });
-  for (const { id, row, plan } of plans) {
-    const written = tx.writtenRow('task', id)?.values;
-    if (written && columnsOf(plan).some((c) => c in written)) {
-      throw new CoreError(`Couldn’t complete ${quotedTitle(storedTitle(row.title))}: this step already changed ${plan.outcome === 'done' ? 'whether it’s done' : 'its dates'}.`);
-    }
-  }
-  for (const { id, plan } of plans) {
-    if (plan.outcome === 'done') await tx.update('task', id, { status: 'done', completed_at: tx.time() });
-    else await tx.update('task', id, plan.values);
-  }
-  await writeDoneCopiesTx(tx, ctx, plans.flatMap(({ row, plan }) => (plan.outcome === 'advanced' ? [{ row, date: plan.occurrence }] : [])));
-  return plans.map(({ id, plan }): Completion =>
-    plan.outcome === 'done' ? { id, outcome: 'done', ...(plan.ended ? { ended: true } : {}) } : { id, outcome: 'advanced', next: plan.next, skipped: plan.skipped });
+}
+
+/** [DATA-58] E-13: a write whose columns the step already wrote is refused, naming the task, before anything is written. */
+function refuseRewrite(tx: Tx, { id, row, status, values }: EndWrite): void {
+  const written = tx.writtenRow('task', id)?.values;
+  const columns = [...(status ? ['status', 'completed_at'] : []), ...Object.keys(values)];
+  if (!written || !columns.some((c) => c in written)) return;
+  throw new CoreError(`Couldn’t complete ${quotedTitle(storedTitle(row.title))}: this step already changed ${status ? 'whether it’s done' : 'its dates'}.`);
 }

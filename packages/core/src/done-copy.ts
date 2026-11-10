@@ -1,7 +1,8 @@
 // [DATA-57] A recurring task's done copy (ADR 200 decision 25, D132): the occurrence a move forward completed, kept in
-// the Logbook under an id made from its series and date, so devices completing one occurrence write one copy. Written by
-// the one writer of completions (`completions.ts`), every row whole and alive, so a copy whose creation was undone comes
-// back (D-03); a copy this device has in the Trash, or deleted forever, is left alone.
+// the Logbook under an id made from its series and date, so devices completing one occurrence write one copy; [DATA-56]
+// its subtasks' copies under it (decision 24, D133). Written by the one writer of completions (`completions.ts`), every row
+// alive, so a copy whose creation was undone comes back (D-03); a copy this device has in the Trash, or deleted forever,
+// is left alone, and so is a subtask's copy under it.
 import { ordinal, type IsoDate } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import { inChunks, readAheadTx } from './chunks';
@@ -13,39 +14,55 @@ import { textOrNull } from './query';
 import { TASK_ROW_TABLES, writableValues } from './tables';
 import { BOOKKEEPING, type StepContext, type Tx } from './tx';
 
-/** The occurrence a move forward completed: the series' row as stored before the step, and the anchor's stored date. */
+/**
+ * What a copy is of: a task's row as stored before the step (the series', or one of its subtasks'), and the series'
+ * occurrence (its id, and the anchor's stored date); [DATA-56] for a subtask, the copy it goes under and its own
+ * `completed_at` when it was done before the step (null: the step's time).
+ */
 export interface Occurrence {
   row: Row;
-  date: IsoDate;
+  series: { id: string; date: IsoDate };
+  sub?: { under: string; completedAt: string | null };
 }
 
 type CopyContext = Pick<StepContext, 'storage' | 'device'>;
-/** A copy to write: its id, its occurrence, and its row as stored (none when there is none). */
+/** A copy to write: its id, where a new one goes, its occurrence, and its row as stored (none when there is none). */
 interface Copy {
   id: string;
+  parent: string | null;
   occurrence: Occurrence;
   stored: Row | undefined;
 }
 
+/** [DATA-57] [DATA-56] The id of `o`'s copy: the series' occurrence's, or a subtask's in it. */
+export const copyIdOf = (ctx: Pick<StepContext, 'storage'>, o: Occurrence): string => doneCopyId(ctx, o.series.id, o.series.date, o.sub ? String(o.row.id) : null);
 
 const isLive = (stored: Row | undefined): boolean => stored !== undefined && lifecycleOf(stored) === 'live';
 /** [DATA-57] A copy this device has in the Trash or deleted forever, not one whose creation an undo removed (D132). */
 const leftAlone = (stored: Row | undefined): boolean => stored !== undefined && lifecycleOf(stored) !== 'live' && !creationUndone(stored);
 
-/** [DATA-57] Writes the done copy of each occurrence, with its tags, values and options. */
+/**
+ * [DATA-57] [DATA-56] Writes the done copy of each occurrence, with its tags, values and options; `occurrences` lists a
+ * parent copy before the copies under it.
+ */
 export async function writeDoneCopiesTx(tx: Tx, ctx: CopyContext, occurrences: readonly Occurrence[]): Promise<void> {
   if (!occurrences.length) return;
-  const named = occurrences.map((occurrence) => ({ id: doneCopyId(ctx, String(occurrence.row.id), occurrence.date), occurrence }));
+  const named = occurrences.map((occurrence) => ({ id: copyIdOf(ctx, occurrence), parent: occurrence.sub?.under ?? textOrNull(occurrence.row.parent_id), occurrence }));
   await readAheadTx(tx, ctx, 'task', named.map((c) => c.id));
-  const copies = named.map((c): Copy => ({ ...c, stored: tx.storedAhead('task', c.id) })).filter((c) => !leftAlone(c.stored));
+  const skipped = new Set<string>();
+  const copies = named.map((c): Copy => ({ ...c, stored: tx.storedAhead('task', c.id) })).filter((c) => {
+    const skip = leftAlone(c.stored) || (c.occurrence.sub !== undefined && skipped.has(c.occurrence.sub.under)); // left alone with its parent copy (D133)
+    if (skip) skipped.add(c.id);
+    return !skip;
+  });
   const keys = await newPlaces(tx, ctx, copies.filter((c) => !isLive(c.stored)));
   for (const c of copies) await tx.upsert('task', c.id, copyRow(tx, ctx, c, keys.get(c.id)));
   await writeOwnRowsTx(tx, ctx, copies);
 }
 
-/** [DATA-57] Where each new copy goes: under its series' parent, after the last live child, in the order completed. */
+/** [DATA-57] [DATA-56] Where each new copy goes: under its parent, after the last live child, in the order given. */
 async function newPlaces(tx: Tx, ctx: CopyContext, copies: readonly Copy[]): Promise<Map<string, string>> {
-  const byParent = groupBy(copies, (c) => textOrNull(c.occurrence.row.parent_id), (c) => c.id);
+  const byParent = groupBy(copies, (c) => c.parent, (c) => c.id);
   const keys = new Map<string, string>();
   for (const [parent, ids] of byParent) {
     const placed = await blockPositionKeys(tx, ctx, { parent, position: 'last', ids });
@@ -58,14 +75,14 @@ async function newPlaces(tx: Tx, ctx: CopyContext, copies: readonly Copy[]): Pro
  * [DATA-57] D132: the copy's row: every column of the occurrence's as stored (but its id and the storage's), done, without a
  * repeat, alive, signed by the step; its place and creation are a new copy's own, which a live copy keeps (no `orderKey`).
  */
-function copyRow(tx: Tx, ctx: CopyContext, { occurrence: { row, date } }: Copy, orderKey: string | undefined): Row {
-  const placed: Row = { parent_id: textOrNull(row.parent_id), order_key: orderKey ?? null, created_at: tx.time(), created_by: ctx.device };
+function copyRow(tx: Tx, ctx: CopyContext, { parent, occurrence: { row, series, sub } }: Copy, orderKey: string | undefined): Row {
+  const placed: Row = { parent_id: parent, order_key: orderKey ?? null, created_at: tx.time(), created_by: ctx.device };
   const values: Row = {};
   for (const [c, v] of Object.entries(writableValues(ctx.storage, row))) if (!(c in placed) && c !== BOOKKEEPING) values[c] = v;
   return {
     ...values,
-    status: 'done', completed_at: tx.time(),
-    recurrence: null, repeat_done: null, repeat_of: String(row.id), repeat_date: date, copy_of: null,
+    status: 'done', completed_at: sub?.completedAt ?? tx.time(),
+    recurrence: null, repeat_done: null, repeat_of: series.id, repeat_date: series.date, copy_of: sub ? String(row.id) : null,
     ...revivedCreation('task'),
     ...(orderKey === undefined ? {} : placed),
   };
