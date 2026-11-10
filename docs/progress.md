@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-10, the ninety-first session._
+_Last updated: 2026-11-10, the ninety-second session._
 
 ## Where we are
 
@@ -16,13 +16,13 @@ _Last updated: 2026-11-10, the ninety-first session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D131); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the ninety-first session** (`git log` 453aff4..HEAD, all pushed): unit 3 recorded as deployed. **Unit 4, date property times** ([PROP-27]; D122–D125): 4a, core (bda69f0, de2f99e after review F1–F8: the old-type repair sets a timed text aside alike in every zone, D125), and 4b, the picker's time box, quick entry's time, chip and pane (c5e4eef, e674526 after review F1–F8); both reviews' follow-ups clean. **Full run on e674526 passed** (8.7 min, no FLAKY). B-126: the row editor and the bulk pane don't show a property's time yet. Three sync tests failed once under load 12 in a verify:fast, passing alone and since: watch.
+**Done in the ninety-second session** (`git log` 1ea3b9b..HEAD, pushed): **unit 5, the repeat phrases** ([CMD-59], [DATA-52]; D126–D130): `repeat-rule.ts` (the closed set, one writer, a reader of its exact text only), `repeat-phrase.ts` (lenient reader, one canonical phrase), property tests (`core/src/arbitraries.ts`); `listText`; short names in filter's `dates.ts` (704ac70, 20ceaab, 20e56fa). Nothing writes `recurrence` yet: no deploy needed.
 
 ## Next
 
-1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Units 1–4 deployed (the deploy log below); unit 4 deployed too. **Next: unit 5**, the phrases (ADR 200 decision 39).
+1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Units 1–4 deployed (the deploy log below); unit 5 (the phrases) built. **Next: the engine spike** (decision 35: rrule.js against our own over the closed set, on the property tests' rules from `arbitraries.ts`), **then unit 6**, the one writer of completions alone (a full run after it).
    Also: import's recurrence checks with unit 7; ADR 200 decision 16 to name D125 when next touched (review note). The visual tolerance (0.2 %) let 2e-1's Settings boxes pass unseen; the editor's Layout section has no snapshot.
-2. **The next scoped review** after 6 product commits since a8678d1 (3 so far, `test:report`).
+2. **The next scoped review** after 6 product commits since a8678d1 (4 so far, `test:report`).
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
 4. **Phase 8, the agent, after Phase 7** (ADR 196): its plan is in `git show 346ca73:docs/progress.md`.
 - `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week. Timings swing when another session loads the Mac: check `uptime` first.
