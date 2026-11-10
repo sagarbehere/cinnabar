@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-09, the ninetieth session._
+_Last updated: 2026-11-10, the ninety-first session._
 
 ## Where we are
 
@@ -16,13 +16,13 @@ _Last updated: 2026-11-09, the ninetieth session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D126); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the ninetieth session** (`git log` ef8e1a1..HEAD, all pushed): the FLAKY [UI-55] R-331 test was the test's race (e6216f4): its row poll passed on the list before Anytime; the row helpers now name their view. Review 15's note: one import a module, guarded by ESLint (59fdd7b, 8869b34). **Full run on 8869b34 passed** (7.0 min, no FLAKY). Unit 2 deployed by the owner from 8869b34 (the owner ticked *Times first*). **Unit 3, `now` in filters** (ae01aae, 4f2e2d4 after review 3's F1–F4; D119, D120): [FILT-22], [FILT-23], `:now`, [INV-27], the minute's re-query ([UI-100], 117 ms at 10,000 tasks in both browsers); reviewed, pushed. The third scoped review (`docs/reviews/2026-11-09-scoped-review-3.md`; perf:sweep passed): R-401–R-405, fixed in 07f1daf, 42de689 (D121). **Full run on 42de689 passed** but one FLAKY, the new minute e2e test, fixed in 7790aeb (60 of 60).
+**Done in the ninety-first session** (`git log` 453aff4..HEAD, all pushed): unit 3 recorded as deployed. **Unit 4, date property times** ([PROP-27]; D122–D125): 4a, core (bda69f0, de2f99e after review F1–F8: the old-type repair sets a timed text aside alike in every zone, D125), and 4b, the picker's time box, quick entry's time, chip and pane (c5e4eef, e674526 after review F1–F8); both reviews' follow-ups clean. **Full run on e674526 passed** (8.7 min, no FLAKY). B-126: the row editor and the bulk pane don't show a property's time yet. Three sync tests failed once under load 12 in a verify:fast, passing alone and since: watch.
 
 ## Next
 
-1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Units 1–3 deployed (the deploy log below). **Next: unit 4**, date property times.
-   Also: the deploy rule names property times with unit 4; import's recurrence checks with unit 7. The visual tolerance (0.2 %) let 2e-1's Settings boxes pass unseen; the editor's Layout section has no snapshot.
-2. **The next scoped review** after 6 product commits since a8678d1.
+1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Units 1–3 deployed (the deploy log below); unit 4 ready (e674526). **Next:** deploy unit 4 with the owner (`docs/runbooks.md`; rebuild the Mac app at HEAD; nothing to tick, and no time on a date property until every device runs it); **then unit 5**, the phrases (ADR 200 decision 39).
+   Also: import's recurrence checks with unit 7; ADR 200 decision 16 to name D125 when next touched (review note). The visual tolerance (0.2 %) let 2e-1's Settings boxes pass unseen; the editor's Layout section has no snapshot.
+2. **The next scoped review** after 6 product commits since a8678d1 (3 so far, `test:report`).
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
 4. **Phase 8, the agent, after Phase 7** (ADR 196): its plan is in `git show 346ca73:docs/progress.md`.
 - `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week. Timings swing when another session loads the Mac: check `uptime` first.
