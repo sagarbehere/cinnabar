@@ -14,15 +14,15 @@ _Last updated: 2026-11-10, the ninety-third session._
 | 7 — a native iOS and iPadOS build | Not started (ADR 199; first: Xcode vs the standing decision). |
 | 8 — the agent | Decided, not started (ADR 196; its plan below). |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D133); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D134); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
 **Done in the ninety-second session:** units 5, 6, 7a-1 and the scoped review of a8678d1..696ced9 (`git log`).
 
-**Done in the ninety-third session** (96bd273..HEAD, pushed): **unit 7a-2, the done copy** ([DATA-57], [DATA-18] rewritten, [EXP-09]'s id check; D132; `done-copy.ts`, `doneCopyId`, `TASK_ROW_TABLES`); reviewed (F1–F4 fixed, F5 to B-131); two-replica tests of one copy and its revival; full run passed on d6fa5a3 (8.1 min, no FLAKY).
+**Done in the ninety-third session** (96bd273..HEAD, pushed): **unit 7a-2, the done copy** ([DATA-57], [DATA-18] rewritten, [EXP-09]'s id check; D132; `done-copy.ts`, `doneCopyId`, `TASK_ROW_TABLES`); **unit 7b, a series' subtasks** reset and copied ([DATA-56]; D133; `series-subtasks.ts`); both reviewed and fixed (B-131 to 7d); full run passed on 0a69165 (8.4 min, no FLAKY).
 
 ## Next
 
-1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Units 1–4 deployed (the deploy log below); 5, 6 and 7a-1 built (nothing a person sees: no UI sets a repeat until unit 8). 7a-2 (the done copy) built. **Next: unit 7b, subtasks and their copies** (decision 24; `task_done_sub:` ids, `copy_of`; extend `writeDoneCopiesTx` and the `task` formula in `ids.ts`). Then 7c (undo, skip, remove, drops), 7d (decision 28's outcomes, B-131, the chaos test, 1,000 completions).
+1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Units 1–4 deployed (the deploy log below); 5, 6 and 7a-1 built (nothing a person sees: no UI sets a repeat until unit 8). 7a-2 (the done copy) and 7b (subtasks) built. **Next: unit 7c**: undo, skip, remove, drops (decision 27's `completionPlan` before writing, retiring 7a-1's refusal of a drop that dates and completes a recurring task; decisions 30, 31). Then 7d (decision 28's outcomes, B-131, the chaos test, 1,000 completions).
    Also: the visual tolerance (0.2 %) let 2e-1's Settings boxes pass unseen; the editor's Layout section has no snapshot.
 2. **The next scoped review** after 6 product commits since 696ced9.
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
