@@ -1,7 +1,7 @@
 // [CMD-59] The repeat phrases (ADR 200 decision 39; D126–D130): a lenient reader and the one canonical writer,
 // over the closed rule set of [DATA-52].
-import { MONTH_NAMES, WEEKDAY_NAMES, weekday, type IsoDate } from '@cinnabar/filter';
-import { parseDateInput } from './dates';
+import { monthNamed, SHORT_MONTH_NAMES, SHORT_WEEKDAY_NAMES, weekday, weekdayNamed, type IsoDate } from '@cinnabar/filter';
+import { parseDateTimeInput } from './dates';
 import { listText, plural } from './plural';
 import { dayInMonth, inMonthOrder, inWeekOrder, REPEAT_MAX, WEEKDAYS, type MonthlyOn, type Nth, type RepeatEnd, type RepeatRule, type Weekday } from './repeat-rule';
 
@@ -74,8 +74,9 @@ function endPiece(text: string, ctx: PhraseContext): Piece | 'unread' | undefine
   }
   m = /^(.*) until (.+)$/.exec(text); // the last `until`: the pieces after it were taken first
   if (!m) return undefined;
-  const date = parseDateInput(m[2] as string, ctx.today, ctx.weekStart); // [CMD-14] the next one on or after today (D127)
-  return typeof date === 'string' ? { rest: m[1] as string, kind: 'end', end: { kind: 'until', date } } : 'unread';
+  // [CMD-14] the next one on or after today (D127); a day, never a time (`until 5pm`, `until fri 5pm` aren't ends)
+  const typed = parseDateTimeInput(m[2] as string, ctx.today, ctx.weekStart);
+  return typed?.dated && typed.time === null ? { rest: m[1] as string, kind: 'end', end: { kind: 'until', date: typed.date } } : 'unread';
 }
 
 /** An interval or count as typed: 1 to 999. */
@@ -126,12 +127,11 @@ const nonEmpty = <T>(xs: T[]): readonly [T, ...T[]] => xs as unknown as readonly
 /** Items of a list as typed: `a, b and c`, `a, b, and c`, `a and b`. */
 const itemsOf = (text: string): string[] => text.split(/ ?, ?(?:and )?| and /);
 
-/** [CMD-59] Weekday names, short or whole. */
-const WEEKDAY_WORDS = new Map<string, Weekday>(WEEKDAY_NAMES.flatMap((n, i) => [[n.toLowerCase(), WEEKDAYS[i] as Weekday], [n.slice(0, 3).toLowerCase(), WEEKDAYS[i] as Weekday]]));
-const MONTH_WORDS = new Map<string, number>(MONTH_NAMES.flatMap((n, i) => [[n.toLowerCase(), i + 1], [n.slice(0, 3).toLowerCase(), i + 1]]));
+/** [CMD-59] A weekday named short or whole. */
+const weekdayOf = (word: string): Weekday | undefined => WEEKDAYS[(weekdayNamed(word) ?? 0) - 1];
 
 function weekdaysOf(text: string): Weekday[] | undefined {
-  const days = itemsOf(text).map((w) => WEEKDAY_WORDS.get(w));
+  const days = itemsOf(text).map((w) => weekdayOf(w));
   return days.every((d): d is Weekday => d !== undefined) ? days : undefined;
 }
 
@@ -148,7 +148,7 @@ function monthDayOf(text: string): number | undefined {
 /** [CMD-59] A monthly rule's `on …`: one ordinal weekday (`the 2nd tue`, `the last fri`), or days of the month (`the 1st and last day`). */
 function monthlyOn(text: string): MonthlyOn | undefined {
   const m = /^(\S+) (\S+)$/.exec(withoutThe(text));
-  const weekday = m && WEEKDAY_WORDS.get(m[2] as string);
+  const weekday = m && weekdayOf(m[2] as string);
   if (m && weekday) {
     const word = m[1] as string;
     const nth = ORDINAL_WORDS.get(word) ?? monthDayOf(word);
@@ -165,22 +165,22 @@ function monthlyOn(text: string): MonthlyOn | undefined {
 function yearlyOn(text: string): { month: number; day: number } | undefined {
   const t = withoutThe(text);
   const m = /^(\S+) (?:of )?([a-z]+)$/.exec(t);
-  const dayFirst = m && { day: monthDayOf(m[1] as string), month: MONTH_WORDS.get(m[2] as string) };
+  const dayFirst = m && { day: monthDayOf(m[1] as string), month: monthNamed(m[2] as string) };
   const n = /^([a-z]+) (\S+)$/.exec(t);
-  const monthFirst = n && { day: monthDayOf(n[2] as string), month: MONTH_WORDS.get(n[1] as string) };
+  const monthFirst = n && { day: monthDayOf(n[2] as string), month: monthNamed(n[1] as string) };
   const date = dayFirst?.day !== undefined && dayFirst.month !== undefined ? dayFirst : monthFirst;
   return date?.day !== undefined && date.month !== undefined && dayInMonth(date.month, date.day) ? { month: date.month, day: date.day } : undefined;
 }
 
 /** "1st", "2nd", "3rd", "11th", "22nd". */
-function ordinal(n: number): string {
+function nthText(n: number): string {
   const teen = n % 100 >= 11 && n % 100 <= 13;
   const suffix = teen ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th';
   return `${n}${suffix}`;
 }
 
-const dayName = (d: Weekday): string => (WEEKDAY_NAMES[WEEKDAYS.indexOf(d)] as string).slice(0, 3);
-const monthName = (m: number): string => (MONTH_NAMES[m - 1] as string).slice(0, 3);
+const dayName = (d: Weekday): string => SHORT_WEEKDAY_NAMES[WEEKDAYS.indexOf(d)] as string;
+const monthName = (m: number): string => SHORT_MONTH_NAMES[m - 1] as string;
 const every = (interval: number, unit: string): string => (interval === 1 ? `every ${unit}` : `every ${interval} ${unit}s`);
 
 /** [CMD-59] The one canonical phrase of a repeat (D128). */
@@ -208,8 +208,8 @@ function rulePhrase(rule: RepeatRule): string {
     }
     case 'monthly': {
       const on = rule.on.kind === 'weekday'
-        ? `${rule.on.nth === -1 ? 'last' : ordinal(rule.on.nth)} ${dayName(rule.on.weekday)}`
-        : listText(inMonthOrder(rule.on.days).map((d) => (d === -1 ? 'last day' : ordinal(d))));
+        ? `${rule.on.nth === -1 ? 'last' : nthText(rule.on.nth)} ${dayName(rule.on.weekday)}`
+        : listText(inMonthOrder(rule.on.days).map((d) => (d === -1 ? 'last day' : nthText(d))));
       return `${every(rule.interval, 'month')} on the ${on}`;
     }
     case 'yearly':

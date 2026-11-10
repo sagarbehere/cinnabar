@@ -1,9 +1,8 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
-import { addDays, formatFilter, MONTH_NAMES, shortWeekday, weekday, WEEKDAY_NAMES, type ChipField, type DateField, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
+import { addDays, formatFilter, MONTH_NAMES, SHORT_MONTH_NAMES, shortWeekday, weekday, WEEKDAY_NAMES, type ChipField, type DateField, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
 import { dueState, formatTime, formatValue, groupLabel, holdsOwn, needsRepairText, isOverdue, namesUnknownOption, localIsoDate, formatInstantTime, plural, shownDate, type BuiltinChip, type DecodedTask, type GroupBy, type OwnValues, type PropertyDef, type ShownDate, type TimeFormat } from '@cinnabar/core';
 import type { IconName } from './icons';
 
-const MONTHS = MONTH_NAMES.map((m) => m.slice(0, 3));
 /** The locale the date picker's calendar names months and weekdays in, as these formats do. */
 export const DATE_LOCALE = 'en-GB';
 
@@ -15,14 +14,14 @@ const parts = (d: string) => {
 /** "Sat 3 Oct", with the year when it isn't the current one. */
 export function formatDayDate(date: string, today: string): string {
   const d = parts(date);
-  const base = `${shortWeekday(date)} ${d.day} ${MONTHS[d.m - 1]}`;
+  const base = `${shortWeekday(date)} ${d.day} ${SHORT_MONTH_NAMES[d.m - 1]}`;
   return d.y === parts(today).y ? base : `${base} ${d.y}`;
 }
 
 /** "3 Oct", with the year when it isn't the current one. */
 export function formatShortDate(date: string, today: string): string {
   const d = parts(date);
-  const base = `${d.day} ${MONTHS[d.m - 1]}`;
+  const base = `${d.day} ${SHORT_MONTH_NAMES[d.m - 1]}`;
   return d.y === parts(today).y ? base : `${base} ${d.y}`;
 }
 

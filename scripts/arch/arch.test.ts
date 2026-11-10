@@ -543,9 +543,24 @@ describe('ownership signatures (ADR 046)', () => {
     const text = [
       "const DAYS = ['Mon', 'Tue', 'Wed'];",
       'const DAYS = WEEKDAY_NAMES.map((d) => d.slice(0, 3));',
-      "const day = shortWeekday(date); const head = `${WEEKDAY_NAMES[i]}, ${d}`;",
+      'const WORDS = new Map(WEEKDAY_NAMES.flatMap((n, i) => [[n.toLowerCase(), i]]));',
+      'const dayName = (d: Weekday): string => (WEEKDAY_NAMES[WEEKDAYS.indexOf(d)] as string).slice(0, 3);',
+      "const day = shortWeekday(date); const head = `${WEEKDAY_NAMES[i]}, ${d}`; const short = SHORT_WEEKDAY_NAMES[i]; const n = weekdayNamed(w);",
     ].join('\n');
-    expect(scanFile('packages/ui/src/logic/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('packages/ui/src/logic/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+    expect(scanFile('packages/filter/src/dates.ts', text, sig).hits).toEqual([]);
+  });
+
+  it('month names are written only in filter’s dates: a list, a map over them or a cut to three letters is caught (review F2 of 704ac70)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'month-names');
+    const text = [
+      "const MONTHS = ['Jan', 'Feb', 'Mar'];",
+      'const MONTHS = MONTH_NAMES.map((m) => m.slice(0, 3));',
+      'const WORDS = new Map(MONTH_NAMES.flatMap((n, i) => [[n.toLowerCase(), i + 1]]));',
+      'const monthName = (m: number): string => (MONTH_NAMES[m - 1] as string).slice(0, 3);',
+      'const long = `${MONTH_NAMES[d.m - 1]}`; const short = SHORT_MONTH_NAMES[d.m - 1]; const m = monthNamed(w);',
+    ].join('\n');
+    expect(scanFile('packages/ui/src/logic/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
     expect(scanFile('packages/filter/src/dates.ts', text, sig).hits).toEqual([]);
   });
 

@@ -41,6 +41,10 @@ export {
   weekday,
   WEEKDAY_NAMES,
   MONTH_NAMES,
+  monthNamed,
+  SHORT_MONTH_NAMES,
+  SHORT_WEEKDAY_NAMES,
+  weekdayNamed,
 } from './dates';
 export { namesNow } from './now';
 export { formatDuration, parseDuration } from './durations';

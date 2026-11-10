@@ -95,7 +95,7 @@ describe('repeat phrases', () => {
     'every year on 30 feb', 'every year on 31 apr', 'every year on mar', 'every year on 3 mar and 4 apr',
     'every day after done after done', 'every day until 31 dec 5 times', 'every day 5 times 6 times', 'every day from due from due',
     'every day until', 'every day until never', 'every day until none', 'every day until 30 feb', 'every day 0 times', 'every day 1000 times',
-    'every day from do', 'every day from tomorrow', 'every day and', 'water plants every day', 'every day.', 'every day after',
+    'every day from do', 'every day from tomorrow', 'every day until 5pm', 'every day until noon', 'every day until 17:00', 'every day until fri 5pm', 'every day and', 'water plants every day', 'every day.', 'every day after',
   ])('[CMD-59] “%s” isn’t a repeat', (text) => {
     expect(parseRepeat(text, ctx)).toBeUndefined();
   });

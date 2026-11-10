@@ -69,11 +69,26 @@ export const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Fri
 /** The months of the year, January first (shown in dates, and read and written in repeat phrases, [CMD-59]). */
 export const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
+/** "Mon", "Jan": the short names, as dates are shown and repeat phrases write them ([CMD-59]). */
+export const SHORT_WEEKDAY_NAMES = WEEKDAY_NAMES.map((n) => n.slice(0, 3));
+export const SHORT_MONTH_NAMES = MONTH_NAMES.map((n) => n.slice(0, 3));
+
+/** [CMD-59] A typed name, short or whole, in any case, as its number in `names` from 1 (`fri` → 5 of the weekdays), or undefined. */
+function numberOfName(word: string, names: readonly string[]): number | undefined {
+  const w = word.toLowerCase();
+  const i = names.findIndex((n) => n.toLowerCase() === w || n.slice(0, 3).toLowerCase() === w);
+  return i === -1 ? undefined : i + 1;
+}
+/** [CMD-59] A weekday named short or whole (`mon`, `Monday`): 1 = Monday … 7 = Sunday. */
+export const weekdayNamed = (word: string): number | undefined => numberOfName(word, WEEKDAY_NAMES);
+/** [CMD-59] A month named short or whole (`mar`, `March`): 1 to 12. */
+export const monthNamed = (word: string): number | undefined => numberOfName(word, MONTH_NAMES);
+
 /** ISO weekday, 1 = Monday … 7 = Sunday. */
 export const weekday = (d: IsoDate): number => ((toUtc(d).getUTCDay() + 6) % 7) + 1;
 
 /** "Sat": a date's weekday, short (shown, and typed: quick entry reads it). */
-export const shortWeekday = (d: IsoDate): string => (WEEKDAY_NAMES[weekday(d) - 1] as string).slice(0, 3);
+export const shortWeekday = (d: IsoDate): string => SHORT_WEEKDAY_NAMES[weekday(d) - 1] as string;
 
 export const startOfWeek = (d: IsoDate, weekStart: number): IsoDate => addDays(d, -((weekday(d) - weekStart + 7) % 7));
 export const endOfWeek = (d: IsoDate, weekStart: number): IsoDate => addDays(startOfWeek(d, weekStart), 6);

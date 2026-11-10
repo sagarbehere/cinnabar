@@ -343,12 +343,12 @@ export const SIGNATURES: Signature[] = [
     id: 'value-words', pattern: /15m, 1h 30m|such as 45m|['"`]Not (?:a (?:duration|number|value it can hold)|yes or no)\b|Enter a (?:number|duration)\b|\bis(?: not|n[’']t) an option of\b/, scope: PRODUCT, allowed: ['packages/core/src/values.ts', 'packages/filter/src/durations.ts'],
     owner: 'DURATION_EXAMPLE, notAValue, notAValueNote and notAnOption in packages/core/src/values.ts ([PROP-20])',
   },
-  { id: 'weekday-names', pattern: /['"](Mon|Sun)(day)?['"]\s*,\s*['"](Tue|Mon)(sday|day)?['"]|WEEKDAY_NAMES\.map\(/, scope: PRODUCT, allowed: ['packages/filter/src/dates.ts'], owner: 'WEEKDAY_NAMES in packages/filter/src/dates.ts' },
+  { id: 'weekday-names', pattern: /['"](Mon|Sun)(day)?['"]\s*,\s*['"](Tue|Mon)(sday|day)?['"]|WEEKDAY_NAMES\.(flatMap|map)\(|WEEKDAY_NAMES\b[^;\n]*\.slice\(/, scope: PRODUCT, allowed: ['packages/filter/src/dates.ts'], owner: 'WEEKDAY_NAMES, SHORT_WEEKDAY_NAMES, weekdayNamed in packages/filter/src/dates.ts' },
   {
     id: 'default-chips', pattern: /\.(filter|some|find|every)\(\(?\w+\)?\s*=>\s*!?\w+\.show_as_chip\b/, scope: PRODUCT, allowed: ['packages/core/src/view-chips.ts'],
     owner: 'defaultChips and viewChips in packages/core/src/view-chips.ts (ADR 100)',
   },
-  { id: 'month-names', pattern: /['"]Jan(uary)?['"]\s*,\s*['"]Feb/, scope: PRODUCT, allowed: ['packages/filter/src/dates.ts', 'packages/ui/src/logic/format.ts'], owner: 'month names in packages/ui/src/logic/format.ts' },
+  { id: 'month-names', pattern: /['"]Jan(uary)?['"]\s*,\s*['"]Feb|MONTH_NAMES\.(flatMap|map)\(|MONTH_NAMES\b[^;\n]*\.slice\(/, scope: PRODUCT, allowed: ['packages/filter/src/dates.ts'], owner: 'MONTH_NAMES, SHORT_MONTH_NAMES, monthNamed in packages/filter/src/dates.ts' },
   {
     id: 'evolu-system-column', pattern: /\b(ownerId|createdAt|updatedAt)\b/,
     scope: ['packages/core/src/**/*.{ts,vue}', 'packages/filter/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'], allowed: [],
