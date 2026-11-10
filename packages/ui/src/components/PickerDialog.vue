@@ -29,7 +29,7 @@ const props = withDefaults(
     initialQuery?: string;
     /** [UI-47] A date picker: show a month calendar under the list. Item values are `YYYY-MM-DD`. */
     calendar?: { value: string | null; today: string; weekStart: number } | undefined;
-    /** [CMD-57] A built-in date's picker: a time box under the calendar, opening with this text (the task's own time, in the time format). */
+    /** [CMD-57] A date's picker (a built-in date's or a date property's): a time box under the calendar, opening with this text (the task's own time, in the time format). */
     timeBox?: { opened: string; zone?: string } | undefined;
     /** [UI-88] D87: its lists are still loading (it is drawn first): a return waits for them. */
     loading?: boolean;

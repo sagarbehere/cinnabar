@@ -123,6 +123,15 @@ describe('a time in the summary (ADR 200)', () => {
     expect(parts('24h')).toEqual(['Mon 28 Sep 17:00']);
     expect(parts('12h')).toEqual(['Mon 28 Sep 5:00 pm']);
   });
+
+  it('[CMD-39] [PROP-27] a date property’s value shows as its chip does: its date, then its time in the time format', () => {
+    const review = [prop('review', 'Review', 'date')];
+    const parts = (text: string, timeFormat: '24h' | '12h' = '24h') =>
+      quickSummary(parseQuickEntry(text, { properties: review, today: FIXTURE_TODAY, weekStart: 1 }), review, { today: FIXTURE_TODAY, timeFormat }, [])?.parts.map((p) => [p.label, p.value]);
+    expect(parts('Check roof review fri 5pm')).toEqual([['Review', '2026-10-02 17:00']]);
+    expect(parts('Check roof review fri 5pm', '12h')).toEqual([['Review', '2026-10-02 5:00 pm']]);
+    expect(parts('Check roof review fri')).toEqual([['Review', '2026-10-02']]);
+  });
 });
 
 describe('the row editor’s line for a time set elsewhere (R-391)', () => {

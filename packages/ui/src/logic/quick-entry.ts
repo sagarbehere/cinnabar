@@ -3,7 +3,7 @@
 import { asChanged, completionItems, isDateEditValue, ownTimeZoneElsewhere, NO_TITLE_TEXT, formatValue, inheritedLists, ownValues, quickFields, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit, type TimeFormat } from '@cinnabar/core';
 import { builtinName, DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, typeLabel, type DateField, type TaskRow } from '@cinnabar/filter';
 import { COMPLETION_LIMIT, type CompletionList, type CompletionRow } from './completion-list';
-import { formatDayDate, formatDayDateTime, inZone } from './format';
+import { dateValueText, formatDayDate, formatDayDateTime, inZone } from './format';
 
 const capitalised = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -54,8 +54,8 @@ export function quickSummary(
   for (const f of quickFields(properties)) {
     if (!f.property || !(f.key in v.props)) continue;
     const value = v.props[f.key];
-    // [PROP-21] yes/no as yes/no; [PROP-27] a date property's typed time as a built-in date's: "Review Fri 2 Oct 17:00"
-    const text = isDateEditValue(value) ? formatDayDateTime(value.dateEdit.date ?? when.today, value.dateEdit.time, when.today, when.timeFormat) : formatValue(f.property, value);
+    // [PROP-21] yes/no as yes/no; [PROP-27] a date property's date, and its typed time, as its chip shows them: "Review 2026-10-02 17:00"
+    const text = isDateEditValue(value) && value.dateEdit.date ? dateValueText(value.dateEdit.date, value.dateEdit.time, when.timeFormat) : formatValue(f.property, value);
     if (text) parts.push({ label: f.name, value: text, kind: 'field' });
   }
   for (const k of kept) parts.push({ value: `“${k}” kept as text`, kind: 'kept' });

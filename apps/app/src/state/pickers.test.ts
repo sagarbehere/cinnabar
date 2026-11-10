@@ -277,6 +277,22 @@ describe('the pickers (ADR 112)', () => {
     expect(await readTask(core, ids[0]!)).toMatchObject({ region: 'north' });
   });
 
+  it('[CMD-57] [PROP-27] D110: a pane’s way into a date property’s picker has the time box too; a time set in another zone opens as stored, its zone named', async () => {
+    const { store, core, ids } = await travelInbox(['Standup']);
+    await store.run('property.create', { key: 'leave', name: 'Leave', type: 'date' });
+    const leave = await propertyIdOf(core, 'leave');
+    await selectTasks(store, [ids[0]!]);
+    // a value set in Kolkata, as a device there writes it: 02:00 on the 2nd there is 20:30 on the 1st here (UTC)
+    await store.run('task.setProperty', { id: leave, value: { date: '2026-10-02', time: '02:00', zone: 'Asia/Kolkata', at: '2026-10-01T20:30:00.000Z' } });
+    await store.idle();
+    await store.rowsInView([ids[0]!]);
+    await store.run('task.setProperty', { id: leave }); // a pane's field: the property named, its values at once
+    expect(timeBoxOf(store)).toEqual({ opened: '02:00', zone: 'Asia/Kolkata' });
+    expect(calendarDate(store)).toBe('2026-10-02'); // Kolkata's date, as stored
+    await store.onPick({ kind: 'date', date: '2026-10-05' }); // a date alone keeps the time and its zone
+    expect(await readTask(core, ids[0]!)).toMatchObject({ leave: '2026-10-05', leave__time: '02:00', leave__zone: 'Asia/Kolkata' });
+  });
+
   it('[PROP-21] [PROP-20] a property’s value: Yes, No and Clear for a yes/no; a typed duration that doesn’t read leaves the picker open', async () => {
     const { store, core, ids } = await travelInbox(['Plan trip']);
     await store.run('property.create', { key: 'booked', name: 'Booked', type: 'boolean' });

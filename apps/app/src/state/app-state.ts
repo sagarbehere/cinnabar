@@ -39,7 +39,7 @@ export interface DragState {
 
 /**
  * The open picker: a built-in date's carries its time box as it opened (R-387, taken once), so one without it doesn't
- * compile (R-392); a property's values go by its id (ADR 125 decision 5).
+ * compile (R-392); a property's values go by its id (ADR 125 decision 5), a date property's with its time box ([PROP-27]).
  */
 type OpenPickerState =
   | { kind: DateField; target: Target; property?: undefined; timeBox: PickerTimeBox }

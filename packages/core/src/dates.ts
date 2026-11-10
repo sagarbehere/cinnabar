@@ -25,7 +25,7 @@ export interface TypedDate {
 }
 
 /**
- * [CMD-21] What a built-in date's picker reads: the date, with the time typed beside it (`fri 5pm`, `17:00`; a time alone is
+ * [CMD-21] What a date's picker reads (a built-in date's or a date property's): the date, with the time typed beside it (`fri 5pm`, `17:00`; a time alone is
  * `dated: false`, its date today's, for a picker to send the time alone, [DATA-47]); null to clear, undefined if not a date. A time needs am/pm or a colon (`at 4` is no date, Q-H).
  */
 export function parseDateTimeInput(text: string, today: string, weekStart: number): TypedDate | null | undefined {

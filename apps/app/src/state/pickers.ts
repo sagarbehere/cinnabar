@@ -324,8 +324,10 @@ export function createPickers(d: PickerDeps) {
     if (isDateField(kind)) {
       if (!s) throw new Error('A date’s picker was opened before the first refresh.'); // its time box is read now (R-387), before any state changes
       picker = { kind, target, timeBox: timeBoxAtOpening(d, kind, target.selection, s) };
-    } else if (kind === 'property-value' && s) picker = propertyValueState(d, target, findProperty(s, how.property ?? '', { flagged: false, hidden: false }), s);
-    else picker = { kind, target, ...(how.property ? { property: how.property } : {}) } as OpenPicker;
+    } else if (kind === 'property-value') {
+      if (!s) throw new Error('A property’s picker was opened before the first refresh.'); // a date property's box is read now, as a date's
+      picker = propertyValueState(d, target, how.property === undefined ? undefined : findProperty(s, how.property, { flagged: false, hidden: false }), s);
+    } else picker = { kind, target };
     state.pickerTasks = [];
     state.pickerViews = [];
     state.pickerEvery = null;

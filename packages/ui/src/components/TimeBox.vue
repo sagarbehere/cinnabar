@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// [CMD-57] A built-in date's picker: its time box under the calendar, and *No time*. What it reads is core's
+// [CMD-57] A date's picker (a built-in date's or a date property's): its time box under the calendar, and *No time*. What it reads is core's
 // (`timeBoxEdit`); what a pick sends with it is the picker dialog's (`withTimeBox`, `timeBoxPick`).
 import { TIME_BOX_KEYS } from '@cinnabar/core';
 import { useId, useTemplateRef } from 'vue';

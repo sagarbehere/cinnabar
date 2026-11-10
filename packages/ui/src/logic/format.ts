@@ -40,9 +40,20 @@ const withTime = (text: string, time: string | null | undefined, format: TimeFor
  * [PROP-27] [UI-98] A date property's value as its chip and the pane show it: the day it is on here (`2026-11-12`, as a date
  * is shown), then its time in the time format; null without one.
  */
-export function propertyDateText(task: Readonly<Record<string, unknown>>, key: string, timeZone: string, format: TimeFormat): string | null {
+function propertyDateText(task: Readonly<Record<string, unknown>>, key: string, timeZone: string, format: TimeFormat): string | null {
   const shown = shownDate(task, { property: key }, timeZone);
-  return shown && withTime(shown.day, shown.time, format);
+  return shown && dateValueText(shown.day, shown.time, format);
+}
+
+/** [PROP-27] A date property's date and time as shown everywhere (the chip, the panes, quick entry's summary): `2026-11-12 17:00`. */
+export const dateValueText = (date: string, time: string | null | undefined, format: TimeFormat): string => withTime(date, time, format);
+
+/**
+ * [UI-75] [PROP-27] A property's value on a task as its chip and the panes show it: a date property's by `propertyDateText`, any
+ * other by the codec's chip form. Null when it holds none (a yes/no's no too).
+ */
+export function propertyValueText(task: Readonly<Record<string, unknown>>, p: Pick<PropertyDef, 'key' | 'name' | 'type'> & { options?: readonly SelectOption[] }, at: { timeZone: string; timeFormat: TimeFormat }): string | null {
+  return p.type === 'date' ? propertyDateText(task, p.key, at.timeZone, at.timeFormat) : formatValue(p, task[p.key], 'chip');
 }
 
 /** [UI-98] R-390: a date with its time, when it has one, as typed dates are shown: "Fri 2 Oct 17:00". */
@@ -193,7 +204,7 @@ function viewChip(task: ChipSource, p: ChipProperty, o: RowChipOptions, inherite
     const chip = BUILTIN_CHIPS[p.key](task, p, o);
     return chip && p.builtin === 'date' ? { ...chip, ...inherited(p.key) } : chip;
   }
-  const text = p.type === 'date' ? propertyDateText(task, p.key, o.timeZone, o.timeFormat) : formatValue(p, task[p.key], 'chip'); // [PROP-27]
+  const text = propertyValueText(task, p, o);
   return text ? { kind: 'prop', text, tone: namesUnknownOption(p, task[p.key]) ? 'muted' : 'plain', ...inherited(p.key) } : null;
 }
 

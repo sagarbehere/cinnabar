@@ -86,7 +86,7 @@ export const CALENDAR_KEYS = {
   pick: { title: 'Pick the day', keys: [ENTER, 'Space'], handledBy: 'library' },
 } as const satisfies Keymap;
 
-/** [CMD-57] A built-in date's picker: its time box and *No time* (Enter there clears the time, never a click: CMD-06's keyboard). */
+/** [CMD-57] A date's picker (a built-in date's or a date property's): its time box and *No time* (Enter there clears the time, never a click: CMD-06's keyboard). */
 export const TIME_BOX_KEYS = {
   set: { title: 'In the time box: set the time (with the date typed above, if any); on No time, clear it', keys: [ENTER], match: 'any' },
 } as const satisfies Keymap;
