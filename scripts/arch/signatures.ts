@@ -349,6 +349,10 @@ export const SIGNATURES: Signature[] = [
     owner: 'defaultChips and viewChips in packages/core/src/view-chips.ts (ADR 100)',
   },
   { id: 'month-names', pattern: /['"]Jan(uary)?['"]\s*,\s*['"]Feb|\bMONTH_NAMES\.(flatMap|map)\(|\bMONTH_NAMES\[[^\]]*\](\s+as\s+string)?\)?\.slice\(/, scope: PRODUCT, allowed: ['packages/filter/src/dates.ts'], owner: 'MONTH_NAMES, SHORT_MONTH_NAMES, monthNamed in packages/filter/src/dates.ts' },
+  // R-408: a date's year, month and day are read, and a date built from them, by filter's dates.ts alone.
+  { id: 'date-parts-by-hand', pattern: /split\('-'\)\.map\(Number\)|\.slice\(5,\s*7\)|Number\([^()]*\.slice\(8\)\)/, scope: PRODUCT, allowed: ['packages/filter/src/dates.ts'], owner: 'dateParts, isoDate, dayMonthText, shortDateText in packages/filter/src/dates.ts' },
+  // R-409: a weekday's RFC code and its ISO number are converted, and a week's order worked out, by repeat-rule.ts alone.
+  { id: 'weekday-code-by-hand', pattern: /\bWEEKDAYS(\.indexOf\(|\[)/, scope: PRODUCT, allowed: ['packages/core/src/repeat-rule.ts'], owner: 'isoDayOf, weekdayCode, placeInWeek in packages/core/src/repeat-rule.ts' },
   {
     id: 'evolu-system-column', pattern: /\b(ownerId|createdAt|updatedAt)\b/,
     scope: ['packages/core/src/**/*.{ts,vue}', 'packages/filter/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'], allowed: [],

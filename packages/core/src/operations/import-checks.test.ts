@@ -57,6 +57,8 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     ['[DATA-10] a do time that isn’t one', (f) => void (first(f, 'task').do_time = '25:00'), 'Task “Plan trip”: The do time needs a time (HH:MM).'],
     ['[EXP-11] a due time that isn’t one', (f) => void Object.assign(first(f, 'task'), { due_date: '2026-11-09', due_time: '5pm', due_zone: 'UTC' }), 'Task “Plan trip”: The due time needs a time (HH:MM).'],
     ['[EXP-11] a deadline time that isn’t one', (f) => void Object.assign(first(f, 'task'), { deadline: '2026-11-09', deadline_time: '25:00', deadline_zone: 'UTC' }), 'Task “Plan trip”: The deadline time needs a time (HH:MM).'],
+    ['[EXP-11] [DATA-51] a repeat that can’t be read', (f) => void Object.assign(first(f, 'task'), { recurrence: JSON.stringify({ v: 1, rule: 'FREQ=HOURLY', from: 'schedule', anchor: 'do' }) }), 'Task “Plan trip”: Its repeat can’t be read.'],
+    ['[EXP-11] [DATA-51] a count of repeats that isn’t a whole number', (f) => void Object.assign(first(f, 'task'), { recurrence: null, repeat_done: -1 }), 'Task “Plan trip”: Its count of repeats isn’t a whole number of 0 or more.'],
     ['[EXP-11] a do time without its date', (f) => void Object.assign(first(f, 'task'), { do_date: null, do_time: '09:30' }), 'Task “Plan trip”: The do time needs its date.'],
     ['[EXP-11] a deadline time without its date', (f) => void Object.assign(first(f, 'task'), { deadline: null, deadline_time: '17:00', deadline_zone: 'UTC' }), 'Task “Plan trip”: The deadline time needs its date.'],
     ['[EXP-11] a due time with no zone', (f) => void Object.assign(first(f, 'task'), { due_date: '2026-11-09', due_time: '17:00', due_zone: null }), 'Task “Plan trip”: The due time needs its zone.'],

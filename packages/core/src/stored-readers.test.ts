@@ -15,6 +15,7 @@ import { listTrash } from './tasks';
 import { tagUsage } from './tags';
 import { LOCAL_STATE } from './local-state';
 import { readLocal, writeLocal } from './local-value';
+import { readRecurrence, repeatDoneOf } from './recurrence';
 import { inTx } from './tx';
 import { addMockProperties, createTestCore, runOp, storedAs, writtenElsewhere, type TestCore } from './testing';
 import { loadSidebarGroups, loadViews, readViewJson, viewNeedsRepair, type ViewJsonColumn } from './views';
@@ -117,6 +118,35 @@ const STORED: Record<string, Entry> = {
     const id = await storedAs(t, { do_date: null, do_time: v });
     return (r) => expect(r.tasks.find((x) => x.id === id)).toMatchObject({ do_time: null });
   } },
+  // [DATA-51] R-410: a repeat that can't be read reads as such, and nothing acts on it; a count that isn't one reads as 0,
+  // in tasks_v as in `repeatDoneOf`, the writer's reader.
+  'task.recurrence': {
+    checks: ['repeatProblems'],
+    refused: fc.oneof(
+      fc.constantFrom('not json', '[1]', '7', JSON.stringify({ v: 2, rule: 'FREQ=DAILY', from: 'schedule', anchor: 'do' }), JSON.stringify({ v: 1, rule: 'RRULE:FREQ=DAILY;INTERVAL=1', from: 'schedule', anchor: 'do' })),
+      fc.dictionary(fc.string(), fc.jsonValue()).map((v) => JSON.stringify({ ...v, v: 1 })),
+    ),
+    store: async (t, recurrence) => {
+      const id = await storedAs(t, { recurrence, repeat_done: 0 });
+      return (r) => {
+        const task = r.tasks.find((x) => x.id === id);
+        expect(task).toMatchObject({ repeat_done: 0 });
+        expect(readRecurrence(task?.recurrence)).toBe('unreadable'); // nothing acts on it: completing it completes it plainly
+      };
+    },
+  },
+  'task.repeat_done': {
+    checks: ['repeatProblems'],
+    refused: fc.constantFrom('-1', '2.5', 'x', String(2 ** 53)),
+    store: async (t, v) => {
+      const stored = v === 'x' ? v : Number(v); // numbers as numbers (the stand-in's INTEGER affinity would turn a number's text into one)
+      const id = await storedAs(t, { recurrence: JSON.stringify({ v: 1, rule: 'FREQ=DAILY', from: 'schedule', anchor: 'do' }), repeat_done: stored });
+      return (r) => {
+        expect(r.tasks.find((x) => x.id === id)?.repeat_done).toBe(0);
+        expect(repeatDoneOf(stored)).toBe(0);
+      };
+    },
+  },
   'task.order_key': { ...taskField('order_key', fc.oneof(fc.string(), fc.constant(null)), (task) => expect(task).toBeDefined()), checks: ['orderKeyProblem'] },
   'task_tag.tag': {
     checks: ['storedTagProblem', 'tagProblem'],

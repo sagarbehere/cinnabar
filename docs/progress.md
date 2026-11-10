@@ -20,8 +20,8 @@ _Last updated: 2026-11-10, the ninety-second session._
 
 ## Next
 
-1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Units 1–4 deployed (the deploy log below); units 5 and 6 built. **Next: unit 7a**, the advance (`completionPlan`, the copy and its id, revival, `repeat_done`; the spike's engine); full run after. With the next touch, review 5's notes on 6cc9e92: N1 (the caller list's status form sees only `tx.`, and should name import and undo), N2 (`withoutComments` and regex literals).
-   Also: import's recurrence checks with unit 7; the visual tolerance (0.2 %) let 2e-1's Settings boxes pass unseen; the editor's Layout section has no snapshot.
+1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Units 1–4 deployed (the deploy log below); units 5 and 6 built. **Next: unit 7a**, the advance (`completionPlan`, the copy and its id, revival, `repeat_done`; the spike's engine); full run after.
+   Also: the visual tolerance (0.2 %) let 2e-1's Settings boxes pass unseen; the editor's Layout section has no snapshot.
 2. **The next scoped review** after 6 product commits since a8678d1 (5 so far).
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
 4. **Phase 8, the agent, after Phase 7** (ADR 196): its plan is in `git show 346ca73:docs/progress.md`.

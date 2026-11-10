@@ -1,11 +1,7 @@
 // [DATA-54] [DATA-55] The recurrence engine (ADR 200 decision 35's spike: our own, over the closed rule set of
 // [DATA-52]): occurrences over floating dates, period by period from a start date.
-import { addDays, monthLength, startOfWeek, weekday, type IsoDate } from '@cinnabar/filter';
-import { inMonthOrder, inWeekOrder, WEEKDAYS, type RepeatRule, type Weekday } from './repeat-rule';
-
-const pad = (n: number) => String(n).padStart(2, '0');
-const iso = (y: number, m: number, d: number): IsoDate => `${y}-${pad(m)}-${pad(d)}`;
-const isoWeekday = (d: Weekday) => WEEKDAYS.indexOf(d) + 1;
+import { addDays, dateParts, isoDate as iso, monthLength, startOfWeek, weekday, type IsoDate } from '@cinnabar/filter';
+import { inMonthOrder, inWeekOrder, isoDayOf, placeInWeek, type RepeatRule } from './repeat-rule';
 /** Ten years, the horizon past which a series has no occurrence (ADR 200 decision 20). */
 const TEN_YEARS_DAYS = 3653;
 
@@ -13,14 +9,14 @@ const TEN_YEARS_DAYS = 3653;
 function monthDays(rule: Extract<RepeatRule, { freq: 'monthly' }>, y: number, m: number): number[] {
   const len = monthLength(y, m);
   if (rule.on.kind === 'days') return [...new Set(inMonthOrder(rule.on.days).map((d) => (d === -1 ? len : d)).filter((d) => d <= len))].sort((a, b) => a - b);
-  const firstDay = 1 + ((isoWeekday(rule.on.weekday) - weekday(iso(y, m, 1)) + 7) % 7);
+  const firstDay = 1 + ((isoDayOf(rule.on.weekday) - weekday(iso(y, m, 1)) + 7) % 7);
   const day = rule.on.nth === -1 ? firstDay + 7 * Math.floor((len - firstDay) / 7) : firstDay + 7 * (rule.on.nth - 1);
   return day <= len ? [day] : [];
 }
 
 /** Each period's first day and its dates, ascending, period after period from `start`'s day, week, month or year. */
 function* periods(rule: RepeatRule, start: IsoDate): Generator<{ from: IsoDate; dates: IsoDate[] }> {
-  const [y, m] = start.split('-').map(Number) as [number, number];
+  const { y, m } = dateParts(start);
   for (let p = 0; ; p++) {
     switch (rule.freq) {
       case 'daily': {
@@ -29,8 +25,8 @@ function* periods(rule: RepeatRule, start: IsoDate): Generator<{ from: IsoDate; 
         break;
       }
       case 'weekly': {
-        const ws = addDays(startOfWeek(start, isoWeekday(rule.weekStart)), 7 * rule.interval * p);
-        yield { from: ws, dates: inWeekOrder(rule.days, rule.weekStart).map((d) => addDays(ws, (isoWeekday(d) - isoWeekday(rule.weekStart) + 7) % 7)) };
+        const ws = addDays(startOfWeek(start, isoDayOf(rule.weekStart)), 7 * rule.interval * p);
+        yield { from: ws, dates: inWeekOrder(rule.days, rule.weekStart).map((d) => addDays(ws, placeInWeek(d, rule.weekStart))) };
         break;
       }
       case 'monthly': {

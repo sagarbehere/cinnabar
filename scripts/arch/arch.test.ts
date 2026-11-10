@@ -552,6 +552,26 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/filter/src/dates.ts', text, sig).hits).toEqual([]);
   });
 
+  it('a date’s parts are read and a weekday’s code converted only by their owners, in every form (R-408, R-409)', () => {
+    const parts = SIGNATURES.filter((s) => s.id === 'date-parts-by-hand');
+    const partsText = [
+      "const [y, m, d] = today.split('-').map(Number) as [number, number, number];",
+      'const month = Number(day.slice(5, 7));',
+      'const dd = Number(day.slice(8));',
+      "const { y, m, day } = dateParts(start); const rest = id.slice(8); const code = 'keys:x'.slice(5, 9); const n = Number(text.slice(1));",
+    ].join('\n');
+    expect(scanFile('packages/core/src/x.ts', partsText, parts).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+    expect(scanFile('packages/filter/src/dates.ts', partsText, parts).hits).toEqual([]);
+    const codes = SIGNATURES.filter((s) => s.id === 'weekday-code-by-hand');
+    const codeText = [
+      'const iso = WEEKDAYS.indexOf(d) + 1;',
+      'const code = WEEKDAYS[n - 1];',
+      'const n = isoDayOf(code); const name = SHORT_WEEKDAY_NAMES[i]; const all = WEEKDAY_NAMES[i]; const w = WORKDAYS[0];',
+    ].join('\n');
+    expect(scanFile('packages/core/src/repeat-phrase.ts', codeText, codes).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('packages/core/src/repeat-rule.ts', codeText, codes).hits).toEqual([]);
+  });
+
   it('month names are written only in filter’s dates: a list, a map over them or a cut to three letters is caught (review F2 of 704ac70)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'month-names');
     const text = [

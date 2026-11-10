@@ -31,11 +31,16 @@ const MONTH_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 /** [DATA-52] Whether `day` is a day `month` (1 to 12) can have. */
 export const dayInMonth = (month: number, day: number): boolean => Number.isInteger(month) && month >= 1 && month <= 12 && Number.isInteger(day) && day >= 1 && day <= (MONTH_DAYS[month - 1] as number);
 
+/** R-409: a weekday's ISO number (1 = Monday … 7 = Sunday, as [DATA-27]'s week start counts) and its RFC 5545 code. */
+export const isoDayOf = (code: Weekday): number => WEEKDAYS.indexOf(code) + 1;
+/** The code of ISO weekday `isoDay` (1 to 7); undefined for any other number. */
+export const weekdayCode = (isoDay: number): Weekday | undefined => WEEKDAYS[isoDay - 1];
+/** How many days after `weekStart` weekday `code` falls in its week (0 to 6): a week's order, for the phrases and the engine alike. */
+export const placeInWeek = (code: Weekday, weekStart: Weekday): number => (isoDayOf(code) - isoDayOf(weekStart) + 7) % 7;
+
 /** Weekdays in week order from `weekStart`, each once. */
 export function inWeekOrder(days: readonly Weekday[], weekStart: Weekday): Weekday[] {
-  const from = WEEKDAYS.indexOf(weekStart);
-  const place = (d: Weekday) => (WEEKDAYS.indexOf(d) - from + 7) % 7;
-  return [...new Set(days)].sort((a, b) => place(a) - place(b));
+  return [...new Set(days)].sort((a, b) => placeInWeek(a, weekStart) - placeInWeek(b, weekStart));
 }
 
 /** Days of the month ascending, the last day (-1) last, each once. */

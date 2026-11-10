@@ -235,9 +235,12 @@ function dateGroupColumns(carriedIndex: ReadonlyMap<string, number>): string[] {
   }));
 }
 
-/** [DATA-45] A series' count and a done copy's columns, as read (ADR 200 decision 50): what isn't readable reads as none, a count as 0. */
+/**
+ * [DATA-45] [DATA-51] A series' count and a done copy's columns, as read (ADR 200 decision 50): what isn't readable reads as none,
+ * a count as 0 unless an integer from 0 to the largest safe one, as `repeatDoneOf` reads it (R-410).
+ */
 const repeatColumns = (): string[] => [
-  `CASE WHEN typeof(t.repeat_done) = 'integer' AND t.repeat_done >= 0 THEN t.repeat_done ELSE 0 END AS repeat_done`,
+  `CASE WHEN typeof(t.repeat_done) = 'integer' AND t.repeat_done BETWEEN 0 AND ${Number.MAX_SAFE_INTEGER} THEN t.repeat_done ELSE 0 END AS repeat_done`,
   `CASE WHEN typeof(t.repeat_of) = 'text' THEN t.repeat_of END AS repeat_of`,
   `${storedDate('repeat_date', 't')} AS repeat_date`,
   `CASE WHEN typeof(t.copy_of) = 'text' THEN t.copy_of END AS copy_of`,

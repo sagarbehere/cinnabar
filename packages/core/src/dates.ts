@@ -1,6 +1,6 @@
 // [CMD-14] [CMD-21] Natural-language dates ("tmrw", "next fri", "oct 5"), for the date pickers and
 // quick entry ([CMD-39]).
-import { addDays, isIsoDate, startOfNextWeek, startOfWeek } from '@cinnabar/filter';
+import { addDays, dateParts, isIsoDate, startOfNextWeek, startOfWeek } from '@cinnabar/filter';
 import { casual } from 'chrono-node';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -87,7 +87,7 @@ interface ReadDate {
 function readDate(t: string, today: string, weekStart: number): ReadDate | undefined {
   if (t === '') return undefined;
   if (isIsoDate(t as unknown)) return { date: t, time: null, timeWritten: false, dated: true }; // as unknown: so a failed check doesn't narrow `t` to never
-  const [y, m, d] = today.split('-').map(Number) as [number, number, number];
+  const { y, m, day: d } = dateParts(today);
   // [CMD-21] chrono reads "day after tomorrow" as just "tomorrow" unless it starts with "the".
   const input = t.replace(/^day (after tomorrow|before yesterday)\b/, 'the day $1');
   // [CMD-21] Next matching date, unless the input points back in time.

@@ -31,5 +31,19 @@ export function readRecurrence(stored: unknown): StoredRepeat | null | 'unreadab
   return rule && from && isAnchor(value.anchor) ? { rule, from, anchor: value.anchor } : 'unreadable';
 }
 
-/** [DATA-51] The occurrences a series has completed or skipped, as stored: 0 unless an integer of 0 or more. */
-export const repeatDoneOf = (stored: unknown): number => (typeof stored === 'number' && Number.isSafeInteger(stored) && stored >= 0 ? stored : 0);
+/** [DATA-51] Whether a stored count reads: an integer from 0 to the largest safe one (tasks_v reads it so too, R-410). */
+const isCount = (stored: unknown): stored is number => typeof stored === 'number' && Number.isSafeInteger(stored) && stored >= 0;
+
+/** [DATA-51] The occurrences a series has completed or skipped, as stored: 0 unless it reads. */
+export const repeatDoneOf = (stored: unknown): number => (isCount(stored) ? stored : 0);
+
+/**
+ * [EXP-11] ADR 200 decision 33: what an import refuses of a task's repeat, as its readers read it: a repeat that can't be
+ * read ([DATA-51], [DATA-52]), and a count that isn't an integer of 0 or more.
+ */
+export function repeatProblems(row: { recurrence?: unknown; repeat_done?: unknown }): string[] {
+  const out: string[] = [];
+  if (readRecurrence(row.recurrence ?? null) === 'unreadable') out.push('Its repeat can’t be read.');
+  if (row.repeat_done != null && !isCount(row.repeat_done)) out.push('Its count of repeats isn’t a whole number of 0 or more.');
+  return out;
+}

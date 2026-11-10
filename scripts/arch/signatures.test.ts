@@ -46,6 +46,8 @@ const CASES = {
   'weekday-names': { file: 'packages/ui/src/logic/calendar.ts', caught: "const DAYS = ['Mon', 'Tue', 'Wed'];", passed: 'const head = `${WEEKDAY_NAMES[i]}, ${d}`;' },
   'default-chips': { file: 'apps/app/src/state/chips.ts', caught: 'const keys = s.properties.filter((p) => p.show_as_chip).map((p) => p.key);', passed: 'const keys = defaultChips(s.properties).map((p) => p.key);' },
   'month-names': { file: 'packages/ui/src/logic/calendar.ts', caught: "const MONTHS = ['Jan', 'Feb', 'Mar'];", passed: 'const head = formatHeaderDate(state.today);' },
+  'date-parts-by-hand': { file: 'packages/core/src/repeat-phrase.ts', caught: "const dateText = (d: IsoDate): string => `${Number(d.slice(8))} ${d.slice(0, 4)}`;", passed: 'const { y, m, day } = dateParts(start);' },
+  'weekday-code-by-hand': { file: 'packages/core/src/repeat-engine.ts', caught: 'const isoWeekday = (d: Weekday) => WEEKDAYS.indexOf(d) + 1;', passed: 'const ws = addDays(startOfWeek(start, isoDayOf(rule.weekStart)), 7);' },
   'evolu-system-column': { file: 'packages/core/src/export.ts', caught: 'const stamp = (r: Row) => String(r.updatedAt ?? r.createdAt);', passed: 'const when = ctx.storage.columns.changed;' },
   'repair-outside-maintenance': { file: 'apps/app/src/state/loading.ts', caught: 'const fixed = await repairOrphans(d.core);', passed: 'const fixed = await maintenance(d.core);' },
   'hand-signed-write': { file: 'packages/core/src/tasks.ts', caught: "await tx.update('task', id, { title, updated_by: ctx.device });", passed: "await tx.touch('task', id);" },

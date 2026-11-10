@@ -1,29 +1,19 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
-import { addDays, formatFilter, MONTH_NAMES, SHORT_MONTH_NAMES, shortWeekday, weekday, WEEKDAY_NAMES, type ChipField, type DateField, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
+import { addDays, dateParts, formatFilter, MONTH_NAMES, shortDateText, shortWeekday, weekday, WEEKDAY_NAMES, type ChipField, type DateField, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
 import { dueState, formatTime, formatValue, groupLabel, holdsOwn, needsRepairText, isOverdue, namesUnknownOption, localIsoDate, formatInstantTime, plural, shownDate, type BuiltinChip, type DecodedTask, type GroupBy, type OwnValues, type PropertyDef, type ShownDate, type TimeFormat } from '@cinnabar/core';
 import type { IconName } from './icons';
 
 /** The locale the date picker's calendar names months and weekdays in, as these formats do. */
 export const DATE_LOCALE = 'en-GB';
 
-const parts = (d: string) => {
-  const [y, m, day] = d.split('-').map(Number) as [number, number, number];
-  return { y, m, day, weekday: weekday(d) - 1 }; // 0 = Monday, for WEEKDAY_NAMES
-};
+/** Whether `date` is in another year than `today`, so its text names the year. */
+const otherYear = (date: string, today: string): boolean => dateParts(date).y !== dateParts(today).y;
 
 /** "Sat 3 Oct", with the year when it isn't the current one. */
-export function formatDayDate(date: string, today: string): string {
-  const d = parts(date);
-  const base = `${shortWeekday(date)} ${d.day} ${SHORT_MONTH_NAMES[d.m - 1]}`;
-  return d.y === parts(today).y ? base : `${base} ${d.y}`;
-}
+export const formatDayDate = (date: string, today: string): string => `${shortWeekday(date)} ${shortDateText(date, otherYear(date, today))}`;
 
-/** "3 Oct", with the year when it isn't the current one. */
-export function formatShortDate(date: string, today: string): string {
-  const d = parts(date);
-  const base = `${d.day} ${SHORT_MONTH_NAMES[d.m - 1]}`;
-  return d.y === parts(today).y ? base : `${base} ${d.y}`;
-}
+/** "3 Oct", with the year when it isn't the current one (filter's `shortDateText`, which a repeat's end shares, R-408). */
+export const formatShortDate = (date: string, today: string): string => shortDateText(date, otherYear(date, today));
 
 /** [UI-05] [UI-51] A date in a pane: "Today", else "Sat 3 Oct". */
 export const formatPaneDate = (date: string, today: string): string => (date === today ? 'Today' : formatDayDate(date, today));
@@ -83,8 +73,8 @@ export function paneDate(shown: ShownDate, today: string, format: TimeFormat): P
 
 /** [UI-04] The list header's date: "Sunday, 27 September". */
 export function formatHeaderDate(today: string): string {
-  const d = parts(today);
-  return `${WEEKDAY_NAMES[d.weekday]}, ${d.day} ${MONTH_NAMES[d.m - 1]}`;
+  const d = dateParts(today);
+  return `${WEEKDAY_NAMES[weekday(today) - 1]}, ${d.day} ${MONTH_NAMES[d.m - 1]}`;
 }
 
 /** [UI-05] How long ago an instant (ISO) was, from now (ISO): "just now", "5m ago", "2h ago", "3d ago". */

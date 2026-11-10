@@ -57,6 +57,27 @@ export function addClockMinutes(local: string, minutes: number): string {
   return new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
 }
 
+/** A date's year, month (1 to 12) and day, as numbers (R-408: read here, nowhere else). */
+interface DateParts {
+  y: number;
+  m: number;
+  day: number;
+}
+export function dateParts(d: IsoDate): DateParts {
+  const [y, m, day] = d.split('-').map(Number) as [number, number, number];
+  return { y, m, day };
+}
+/** The date of year `y`, month `m` (1 to 12), day `day`. */
+export const isoDate = (y: number, m: number, day: number): IsoDate => `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+/** "3 Mar": a day and month as the app shows them ([UI-05]; a yearly repeat's day, [CMD-59]). */
+export const dayMonthText = (m: number, day: number): string => `${day} ${SHORT_MONTH_NAMES[m - 1] as string}`;
+/** "3 Oct", or "3 Oct 2027" with its year: the app's short date (ui's `formatShortDate`; a repeat's end, [CMD-59], R-408). */
+export function shortDateText(d: IsoDate, withYear: boolean): string {
+  const { y, m, day } = dateParts(d);
+  return withYear ? `${dayMonthText(m, day)} ${y}` : dayMonthText(m, day);
+}
+
 /** [DATA-17] The days from `a` to `b` (negative when `b` is earlier). */
 export const daysBetween = (a: IsoDate, b: IsoDate): number => Math.round((toUtc(b).getTime() - toUtc(a).getTime()) / 86_400_000);
 

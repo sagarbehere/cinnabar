@@ -42,9 +42,12 @@ export {
   WEEKDAY_NAMES,
   MONTH_NAMES,
   daysBetween,
+  dateParts,
+  dayMonthText,
+  isoDate,
+  shortDateText,
   monthLength,
   monthNamed,
-  SHORT_MONTH_NAMES,
   SHORT_WEEKDAY_NAMES,
   weekdayNamed,
 } from './dates';

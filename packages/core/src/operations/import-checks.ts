@@ -2,6 +2,7 @@
 // the check of the write that makes such a row, from that check's owner; a file with any problem is
 // refused whole, before anything is written. What readers tolerate (a view that needs repair, a value
 // naming an option another device removed, two properties with one key) isn't a problem here.
+import { repeatProblems } from '../recurrence';
 import { propertyTypeProblem } from '@cinnabar/filter';
 import { dateGroupProblems, unknownZoneProblem } from '../date-group';
 import type { Row, TableName } from '@cinnabar/storage/adapter';
@@ -55,7 +56,7 @@ const orderKeyProblems = (row: Row): string[] => {
 
 /** One table's checks: each problem, said of the row it belongs to. */
 const CHECKS: Partial<Record<TableName, (row: Row, file: FileView) => string[]>> = {
-  task: (row) => [...CHECKED_TASK_FIELDS.flatMap((f) => taskFieldProblem(f, (row[f] as string | null | undefined) ?? null) ?? []), ...dateGroupProblems(row), ...(row.created_at == null ? ['It has no creation time.'] : []), ...orderKeyProblems(row)]
+  task: (row) => [...CHECKED_TASK_FIELDS.flatMap((f) => taskFieldProblem(f, (row[f] as string | null | undefined) ?? null) ?? []), ...dateGroupProblems(row), ...repeatProblems(row), ...(row.created_at == null ? ['It has no creation time.'] : []), ...orderKeyProblems(row)]
     .map((p) => `Task ${quotedTitle(storedTitle(row.title))}: ${p}`), // [DATA-35] every task records when it was made
   task_tag: (row, file) => [storedTagProblem(String(row.tag ?? ''))].flatMap((p) => (p ? [`Tag “${String(row.tag)}” on ${quotedTitle(file.title(row.task_id))}: ${p}`] : [])),
   task_prop: (row, file) => {
