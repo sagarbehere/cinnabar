@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { UndoStack } from './commands/undo';
 import { doneCopyId } from './ids';
 import { lifecycleOf } from './lifecycle';
-import { completeTasks, deleteTasks, updateTask, type TaskUpdate } from './operations/tasks';
+import { completeTasks, deleteTasks, reopenTasks, updateTask, type TaskUpdate } from './operations/tasks';
 import { childTitles, createTestCore, repeatStored, runOp, storedRows, updateTaskTx, writtenElsewhere, type TestCore } from './testing';
 import { inTx } from './tx';
 import { seedNewAccount } from './views';
@@ -113,6 +113,20 @@ describe('a series’ subtasks when it moves forward', () => {
     expect((await stored(note))!.status).toBe('done');
     expect(set.forward.filter((op) => op.id === rCopy || op.id === note)).toEqual([]);
     expect(await stored(copy(s, rCopy))).toBeUndefined();
+  });
+
+  it('[DATA-56] [DATA-60] a reopened copy under a series, and a done task below it, stay history when the series moves forward', async () => {
+    const s = await series('Weekly review');
+    const r = await series('Water plants', { parentId: s });
+    await complete([r]);
+    const rCopy = doneCopyId(t.ctx, r, FIXTURE_TODAY);
+    await inTx(t.ctx, (tx) => reopenTasks(tx, t.ctx, { ids: [rCopy] })); // an ordinary open task now, but for its repeat_of
+    const below = await sub('Note on that day', rCopy);
+    await complete([below]);
+    const set = await complete([s]);
+    expect(set.forward.filter((op) => op.id === rCopy || op.id === below)).toEqual([]);
+    expect(await stored(below)).toMatchObject({ status: 'done' });
+    expect(await stored(copy(s, below))).toBeUndefined();
   });
 
   it('[DATA-56] a recurring subtask completed with its series moves by the series’ days, not its own rule, and isn’t counted', async () => {

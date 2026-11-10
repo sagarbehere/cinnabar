@@ -10,6 +10,7 @@ import { emptyTrash, purgeTask, restoreTask } from './operations/trash';
 import { addMockProperties, countQueries, createTestCore, storedRows, type TestCore, writtenElsewhere } from './testing';
 import { propertyUsage } from './properties';
 import { tagUsage } from './tags';
+import { TASK_ROW_TABLES } from './tables';
 import { Tx, inTx } from './tx';
 import { revert } from './undo-rows';
 
@@ -91,16 +92,22 @@ describe('trash', () => {
     expect(await live(t)).toEqual([]);
   });
 
-  it('[EXP-05] export keeps tasks in the Trash but leaves out those deleted forever, with their tags', async () => {
+  it('[EXP-05] export keeps tasks in the Trash but leaves out those deleted forever, with every row of theirs: tags, values, options', async () => {
     const t = createTestCore();
+    await addMockProperties(t);
     const { plan, other } = await tree(t);
-    await inTx(t.ctx, (tx) => addTagTx(tx, t.ctx, plan, 'travel'));
+    const schema = await t.schema();
+    await inTx(t.ctx, async (tx) => {
+      await addTagTx(tx, t.ctx, plan, 'travel');
+      await setPropertyTx(tx, t.ctx, schema, plan, 'waiting_on', 'Sam');
+      await setPropertyTx(tx, t.ctx, schema, plan, 'context', [propertyByKey(schema, 'context', { flagged: false }).options[0]!.id]);
+    });
     await del(t, plan);
     await del(t, other);
     await inTx(t.ctx, (tx) => purgeTask(tx, t.ctx, { id: plan }));
     const file = await exportData(t.ctx);
     expect(file.tables.task?.map((r) => r.title)).toEqual(['Other']);
-    expect(file.tables.task_tag).toEqual([]);
+    for (const table of TASK_ROW_TABLES) expect(file.tables[table], table).toEqual([]); // R-412: every table of a task's rows
   });
 });
 

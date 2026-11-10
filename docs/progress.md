@@ -22,7 +22,7 @@ _Last updated: 2026-11-10, the ninety-third session._
 
 ## Next
 
-1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Units 1–4 deployed (the deploy log below); 5, 6 and 7a-1 built (nothing a person sees: no UI sets a repeat until unit 8). 7a-2 (the done copy) and 7b (subtasks) built. **Next: unit 7c**: undo, skip, remove, drops (decision 27's `completionPlan` before writing, retiring 7a-1's refusal of a drop that dates and completes a recurring task; decisions 30, 31). Then 7d (decision 28's outcomes, B-131, the chaos test, 1,000 completions).
+1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Units 1–4 deployed (the deploy log below); 5, 6 and 7a-1 built (nothing a person sees: no UI sets a repeat until unit 8). 7a-2 (the done copy), 7b (subtasks) and 7c-1 (skip, remove; D134) built. **Next: unit 7c-2, drops** (decision 27: the rules folded into the copy before it is written, ADR 157; retires 7a-1's refusal). Then 7d (decision 28's outcomes, B-131, the chaos test, 1,000 completions).
    Also: the visual tolerance (0.2 %) let 2e-1's Settings boxes pass unseen; the editor's Layout section has no snapshot.
 2. **The next scoped review** after 6 product commits since 696ced9.
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
