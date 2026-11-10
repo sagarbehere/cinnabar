@@ -1,24 +1,40 @@
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 import { completeTasks, updateTask } from '../../packages/core/src/operations/tasks';
-import { readTask, runOp, storedRows, writtenElsewhere, type TestCore } from '../../packages/core/src/testing';
+import { UndoStack } from '../../packages/core/src/commands/undo';
+import { doneCopyId } from '../../packages/core/src/ids';
+import { lifecycleOf } from '../../packages/core/src/lifecycle';
+import { inTx } from '../../packages/core/src/tx';
+import { readTask, repeatStored, runOp, storedRows, type TestCore } from '../../packages/core/src/testing';
 import { twoReplicas, type TwoReplicas } from './harness';
 
-// [DATA-17] [DATA-58] ADR 200 decisions 26 and 28: a recurring task's advance, its dates and count in one update, on
-// two replicas (the done copy and the rest of decision 28's outcomes come with units 7a-2 and 7d).
+// [DATA-17] [DATA-57] [DATA-58] ADR 200 decisions 25, 26 and 28: a recurring task's advance, its dates and count in one
+// update, and its done copy, on two replicas (the rest of decision 28's outcomes come with unit 7d).
 
 let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
 /** A daily series on the Mac with its do date today (FIXTURE_TODAY, 27 Sep 2026), synced. */
 async function daily(): Promise<string> {
-  const id = await sync.mac.task({ title: 'Water plants', do_date: FIXTURE_TODAY }, { asLeft: true });
-  await writtenElsewhere(sync.mac, 'task', id, { recurrence: JSON.stringify({ v: 1, rule: 'FREQ=DAILY', from: 'schedule', anchor: 'do' }), repeat_done: 0 });
+  const id = await sync.mac.task({ title: 'Water plants', do_date: FIXTURE_TODAY, tags: ['home'] }, { asLeft: true });
+  await repeatStored(sync.mac, id, 'FREQ=DAILY');
   await sync.settled();
   return id;
 }
 const complete = (t: TestCore, id: string) => runOp(t, completeTasks, { ids: [id] });
 const rowOn = async (t: TestCore, id: string) => (await storedRows(t, 'task', { id }))[0];
+/** [DATA-57] The copies of series `id` on a replica, live ones by id, with their live tags. */
+async function copiesOn(t: TestCore, id: string) {
+  const copies = (await storedRows(t, 'task')).filter((r) => r.repeat_of === id && lifecycleOf(r) === 'live');
+  const tags = async (c: string) => (await storedRows(t, 'task_tag', { task_id: c })).filter((r) => r.isDeleted !== 1).map((r) => r.tag);
+  return Promise.all(copies.map(async (c) => ({ id: c.id, status: c.status, tags: await tags(String(c.id)) })));
+}
+/** The Mac completes the series and undoes it, as a person would (the undo stack). */
+async function completedAndUndone(id: string): Promise<void> {
+  const undo = new UndoStack();
+  undo.push({ label: 'Complete', set: await inTx(sync.mac.ctx, async (tx) => void (await completeTasks(tx, sync.mac.ctx, await sync.mac.schema(), { ids: [id] }))) });
+  await undo.undo(sync.mac.ctx);
+}
 
 describe('a recurring task completed on two replicas (ADR 200 decision 28)', () => {
   it('[DATA-17] [SYNC-06] both complete the same occurrence: they agree on one advance, the dates and count together', async () => {
@@ -30,6 +46,33 @@ describe('a recurring task completed on two replicas (ADR 200 decision 28)', () 
     });
     expect(await rowOn(sync.mac, id)).toEqual(await rowOn(sync.phone, id));
     expect(await readTask(sync.mac, id)).toMatchObject({ status: 'open', do_date: '2026-09-28', repeat_done: 1 });
+    const copy = doneCopyId(sync.mac.ctx, id, FIXTURE_TODAY);
+    for (const t of [sync.mac, sync.phone]) expect(await copiesOn(t, id)).toEqual([{ id: copy, status: 'done', tags: ['home'] }]); // [DATA-57] one copy
+    expect(await rowOn(sync.mac, copy)).toEqual(await rowOn(sync.phone, copy));
+  });
+
+  it('[DATA-57] [SYNC-06] D-03: one undoes its completion while the other completes the same occurrence later: one live copy, with its tags', async () => {
+    sync = await twoReplicas();
+    const id = await daily();
+    await sync.concurrently(async () => {
+      await completedAndUndone(id);
+      await complete(sync.phone, id);
+    });
+    for (const t of [sync.mac, sync.phone]) {
+      expect(await readTask(t, id)).toMatchObject({ do_date: '2026-09-28', repeat_done: 1 });
+      expect(await copiesOn(t, id)).toEqual([{ id: doneCopyId(t.ctx, id, FIXTURE_TODAY), status: 'done', tags: ['home'] }]);
+    }
+  });
+
+  it('[DATA-57] [SYNC-06] D-03: an undone completion synced, the other completes the same occurrence: the copy comes back on both', async () => {
+    sync = await twoReplicas();
+    const id = await daily();
+    await completedAndUndone(id);
+    await sync.settled();
+    expect(await copiesOn(sync.phone, id)).toEqual([]);
+    await complete(sync.phone, id);
+    await sync.settled();
+    for (const t of [sync.mac, sync.phone]) expect(await copiesOn(t, id)).toEqual([{ id: doneCopyId(t.ctx, id, FIXTURE_TODAY), status: 'done', tags: ['home'] }]);
   });
 
   it('[DATA-17] [SYNC-06] one completes after the other’s advance arrived: two occurrences, counted twice', async () => {
@@ -40,6 +83,7 @@ describe('a recurring task completed on two replicas (ADR 200 decision 28)', () 
     await complete(sync.phone, id);
     await sync.settled();
     for (const t of [sync.mac, sync.phone]) expect(await readTask(t, id)).toMatchObject({ status: 'open', do_date: '2026-09-29', repeat_done: 2 });
+    expect((await copiesOn(sync.mac, id)).map((c) => c.id).sort()).toEqual([doneCopyId(sync.mac.ctx, id, FIXTURE_TODAY), doneCopyId(sync.mac.ctx, id, '2026-09-28')].sort()); // one per occurrence
   });
 
   it('[DATA-17] [SYNC-06] one completes while the other edits the title: the series keeps the title and moves on', async () => {

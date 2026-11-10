@@ -231,6 +231,12 @@ export async function writtenElsewhere(t: Pick<TestCore, 'storage'>, rows: Table
   await t.storage.mutate(writes.map((w) => ({ type: 'upsert', table: w.table, id: w.id ?? t.storage.createId(), values: { ...signed(w.table), ...w.values } })));
 }
 
+/** [DATA-51] Gives task `id` a repeat, as one arrives from another device (nothing in core sets one before unit 8). */
+export async function repeatStored(t: Pick<TestCore, 'storage'>, id: string, rule: string, o: { from?: string; anchor?: string; done?: number } = {}): Promise<void> {
+  const recurrence = JSON.stringify({ v: 1, rule, from: o.from ?? 'schedule', anchor: o.anchor ?? 'do' });
+  await writtenElsewhere(t, 'task', id, { recurrence, repeat_done: o.done ?? 0 });
+}
+
 /** [ADR 120] A live task made through core, then left with `values` by another device or an older version. */
 export async function storedAs(t: TestCore, values: Row, o: ElsewhereOptions & { title?: string } = {}): Promise<string> {
   const id = await t.task({ title: o.title ?? 'Plan trip' });

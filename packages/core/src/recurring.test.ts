@@ -6,7 +6,7 @@ import { parseFilter } from '@cinnabar/filter';
 import { completeTasks, moveToView } from './operations/tasks';
 import { createView } from './operations/views';
 import { readRecurrence, repeatDoneOf } from './recurrence';
-import { createTestCore, readTask, writtenElsewhere, type TestCore } from './testing';
+import { createTestCore, readTask, repeatStored, writtenElsewhere, type TestCore } from './testing';
 import { inTx } from './tx';
 import { seedNewAccount } from './views';
 
@@ -19,8 +19,7 @@ beforeEach(async () => {
 /** A task with its own dates, given a repeat as one arrives from another device (nothing in core sets one before unit 8). */
 async function recurring(rule: string, dates: Parameters<TestCore['task']>[0], o: { from?: string; anchor?: string; done?: number } = {}) {
   const id = await t.task(dates);
-  const recurrence = JSON.stringify({ v: 1, rule, from: o.from ?? 'schedule', anchor: o.anchor ?? 'do' });
-  await writtenElsewhere(t, 'task', id, { recurrence, repeat_done: o.done ?? 0 });
+  await repeatStored(t, id, rule, o);
   return id;
 }
 async function complete(id: string) {

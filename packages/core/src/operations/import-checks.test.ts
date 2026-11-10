@@ -97,11 +97,26 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
       const f = await file();
       const task = String(first(f, 'task').id);
       const rows = (f.tables[table] ??= []) as Row[];
-      if (!rows.some((r) => r.isDeleted !== 1)) rows.push(onFormula(table, { task_id: task, property_id: 'p', option_id: 'x', isDeleted: 0 }));
-      rows.find((r) => r.isDeleted !== 1)!.id = 'not-its-id';
+      if (table === 'task') rows.push({ ...first(f, 'task'), id: 'not-its-id', status: 'done', repeat_of: task, repeat_date: '2026-09-20' }); // [DATA-57] only a done copy has one
+      else {
+        if (!rows.some((r) => r.isDeleted !== 1)) rows.push(onFormula(table, { task_id: task, property_id: 'p', option_id: 'x', isDeleted: 0 }));
+        rows.find((r) => r.isDeleted !== 1)!.id = 'not-its-id';
+      }
       const { result } = await importing(f);
       await expect(result, table).rejects.toThrow('isn’t under the id this app gives it.');
     }
+  });
+
+  it('[EXP-09] [DATA-57] a done copy is kept one per series and date: one under another id is refused, naming it; a task that isn’t a copy has no formula', async () => {
+    const f = await file();
+    const series = first(f, 'task');
+    const copy = { ...series, status: 'done', repeat_of: String(series.id), repeat_date: '2026-09-20' };
+    const tasks = f.tables.task as Row[];
+    tasks.push({ ...copy, id: 'not-its-id' });
+    await expect((await importing(f)).result).rejects.toThrow(`The done copy “${String(series.title)}” of 2026-09-20 isn’t under the id this app gives it.`);
+    tasks.pop();
+    tasks.push(onFormula('task', copy));
+    await (await importing(f)).result;
   });
 
   it('[EXP-09] [EXP-05] R-248: in a merge, a row for a key the account holds is that row, updated by id; a deleted row under another id is no problem', async () => {

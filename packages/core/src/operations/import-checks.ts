@@ -145,6 +145,7 @@ const NAMED_ROW: Partial<Record<TableName, (r: Row, view: FileView) => string>> 
     return `Task ${quotedTitle(v.title(r.task_id))}: the option “${p?.options.find((o) => o.id === r.option_id)?.label ?? String(r.option_id)}” of “${p?.name ?? 'a property'}”`;
   },
   setting: (r) => `Setting “${String(r.key)}”`,
+  task: (r) => `The done copy ${quotedTitle(storedTitle(r.title))} of ${String(r.repeat_date)}`, // [DATA-57]
 };
 
 /**

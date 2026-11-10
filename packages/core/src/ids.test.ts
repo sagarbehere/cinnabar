@@ -1,6 +1,7 @@
 import { asPropId } from '@cinnabar/filter';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
-import { builtinViewId, seedRowId, settingId, taskOptionId, taskPropId, taskTagId } from './ids';
+import { builtinViewId, doneCopyId, seedRowId, settingId, taskOptionId, taskPropId, taskTagId } from './ids';
 import { testCore } from './testing';
 
 // R-55, docs/architecture.md §4 rule 8: every formula is permanent once synced. These ids are written
@@ -26,6 +27,11 @@ describe('deterministic ids are permanent (R-55)', () => {
   it('[DATA-27] a synced setting', async () => {
     const t = await testCore();
     expect(settingId(t.ctx, 'week_start')).toBe('BxUlOXecWeI877seI3s-qg');
+  });
+
+  it('[DATA-57] a done copy of an occurrence', async () => {
+    const t = await testCore();
+    expect(doneCopyId(t.ctx, 'task-1', FIXTURE_TODAY)).toBe('w6CXeUfhumGmCZatn5gwhw');
   });
 
   it('[VIEW-02] a built-in view', async () => {

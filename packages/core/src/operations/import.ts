@@ -5,7 +5,7 @@ import { type Row, type TableName } from '@cinnabar/storage/adapter';
 import { EXPORT_FORMAT } from '../app-info';
 import { CoreError, type CoreContext } from '../context';
 import { type ExportFile, type ImportResult, notAnExport, unknownTables } from '../export';
-import { SYNCED_TABLES } from '../tables';
+import { SYNCED_TABLES, writableValues } from '../tables';
 import { creationUndone, isLiveRow, revivedCreation, taskIs } from '../lifecycle';
 import { rowsWithIds } from '../chunks';
 import { loadProperties } from '../query';
@@ -18,14 +18,6 @@ const stamp = (ctx: CoreContext, r: Row) => String(r[ctx.storage.columns.changed
 
 /** [EXP-06] How many rows of a table in the file are live (ADR 082). */
 const live = (table: TableName, rows: readonly Row[] = []) => rows.filter((r) => isLiveRow(table, r)).length;
-
-/** A file's row as the values to write: without the id and the columns the storage writes itself (ADR 057). */
-function importedValues(ctx: CoreContext, r: Row): Row {
-  const { managed } = ctx.storage.columns;
-  const values: Row = {};
-  for (const [k, v] of Object.entries(r)) if (k !== 'id' && !managed.includes(k)) values[k] = v;
-  return values;
-}
 
 type Mode = 'empty' | 'merge';
 type Tally = Pick<ImportResult, 'inserted' | 'updated' | 'skipped'>;
@@ -113,7 +105,7 @@ async function importTable(tx: Tx, ctx: CoreContext, part: { table: TableName; r
       tally.skipped++;
       continue;
     }
-    const values = importedValues(ctx, r);
+    const values = writableValues(ctx.storage, r);
     tx.upsertKnown(table, id, stored && !current ? { ...revivedCreation(table), ...values } : values, stored);
     if (current) tally.updated++;
     else tally.inserted++;

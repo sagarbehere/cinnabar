@@ -83,7 +83,7 @@ export const seedKeys = (n: number): string[] => generateNKeysBetween(null, null
  * stored siblings with the transaction's own task writes laid over them, so a task moved or created
  * earlier in the same step is seen where it went (ADR 081).
  */
-export async function siblingsOf(tx: Tx, ctx: CoreContext, parentId: string | null): Promise<Ordered[]> {
+export async function siblingsOf(tx: Tx, ctx: Pick<CoreContext, 'storage'>, parentId: string | null): Promise<Ordered[]> {
   const written = tx.written('task');
   const stored = await ctx.storage.query({
     sql: `SELECT id, parent_id, order_key, isDeleted, purged_at FROM task WHERE ${taskIs('live')} AND ${parentId === null ? 'parent_id IS NULL' : 'parent_id = ?'}`,
@@ -123,7 +123,7 @@ export async function taskPositionKey(tx: Tx, ctx: CoreContext, place: TaskPlace
  * B-103: keys for `ids`, in their order, placed together at `position` among `parent`'s children, the siblings read once
  * (the block's own left out): `taskPositionKey` for each after the one before, without a read of the siblings a task.
  */
-export async function blockPositionKeys(tx: Tx, ctx: CoreContext, place: { parent: string | null; position: Position; ids: readonly string[] }): Promise<string[]> {
+export async function blockPositionKeys(tx: Tx, ctx: Pick<CoreContext, 'storage'>, place: { parent: string | null; position: Position; ids: readonly string[] }): Promise<string[]> {
   const moving = new Set(place.ids);
   const sibs = (await siblingsOf(tx, ctx, place.parent)).filter((s) => !moving.has(s.id));
   const at = insertionIndex(sibs, place.position);
@@ -139,7 +139,7 @@ export async function blockPositionKeys(tx: Tx, ctx: CoreContext, place: { paren
  * next larger one, in their drawn order, and returns the first. A re-key writes `order_key` (and
  * `updated_by`), not `parent_id`: it isn't a move, and writing the parent again would undo a move another device made meanwhile.
  */
-async function rekeyTwins(tx: Tx, ctx: CoreContext, sibs: readonly Ordered[], at: number): Promise<string> {
+async function rekeyTwins(tx: Tx, ctx: Pick<CoreContext, 'storage'>, sibs: readonly Ordered[], at: number): Promise<string> {
   const twin = (sibs[at] as Ordered).order_key;
   let end = at;
   while (sibs[end]?.order_key === twin) end++;

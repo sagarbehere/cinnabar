@@ -6,6 +6,9 @@ import type { PropId } from '@cinnabar/filter';
 import type { Row, StorageAdapter, TableName } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 
+/** [DATA-57] The key of a done copy's id: its series and the occurrence's date. */
+const doneCopyKey = (seriesId: string, date: string) => `task_done:${seriesId}:${date}`;
+
 /**
  * [EXP-09] R-248: the formulas a row of each table is kept one per key by, from the row's own columns. The app's id
  * functions below write through them and the import checks each row against them (`formulaIdOf`), so the two can't
@@ -16,25 +19,34 @@ const FORMULAS = {
   task_tag: (r: Row) => `task_tag:${String(r.task_id)}:${String(r.tag)}`,
   task_option: (r: Row) => `task_option:${String(r.task_id)}:${String(r.property_id)}:${String(r.option_id)}`,
   setting: (r: Row) => `setting:${String(r.key)}`,
-} satisfies Partial<Record<TableName, (row: Row) => string>>;
-type FormulaTable = keyof typeof FORMULAS;
-const rowId = (ctx: CoreContext, table: FormulaTable, row: Row) => ctx.storage.idFromString(FORMULAS[table](row));
+  // [DATA-57] a done copy: one per series and occurrence, by its `repeat_of` and `repeat_date` (ADR 200 decision 25); a
+  // task that isn't a copy has none
+  task: (r: Row) => (typeof r.repeat_of === 'string' && typeof r.copy_of !== 'string' ? doneCopyKey(r.repeat_of, String(r.repeat_date)) : undefined),
+} satisfies Partial<Record<TableName, (row: Row) => string | undefined>>;
+type FormulaTable = Exclude<keyof typeof FORMULAS, 'task'>;
+const rowId = (ctx: Pick<CoreContext, 'storage'>, table: FormulaTable, row: Row) => ctx.storage.idFromString(FORMULAS[table](row));
 
-/** The tables whose rows `FORMULAS` keeps one per key. */
-export const ROW_FORMULAS: Partial<Record<TableName, (row: Row) => string>> = FORMULAS;
+/** The tables whose rows `FORMULAS` keeps one per key (a task, only a done copy). */
+export const ROW_FORMULAS: Partial<Record<TableName, (row: Row) => string | undefined>> = FORMULAS;
 
-/** The id `FORMULAS` gives a row of `table`; none for a table without a formula. */
-export const formulaIdOf = (ctx: CoreContext, table: TableName, row: Row): string | undefined =>
-  table in FORMULAS ? rowId(ctx, table as FormulaTable, row) : undefined;
+/** The id `FORMULAS` gives a row of `table`; none for a table without a formula, or a row it doesn't key (a task that isn't a copy). */
+export function formulaIdOf(ctx: Pick<CoreContext, 'storage'>, table: TableName, row: Row): string | undefined {
+  const key = ROW_FORMULAS[table]?.(row);
+  return key === undefined ? undefined : ctx.storage.idFromString(key);
+}
+
+/** [DATA-57] The done copy of series `seriesId`'s occurrence on `date` (the anchor's stored date). */
+export const doneCopyId = (ctx: Pick<CoreContext, 'storage'>, seriesId: string, date: string) =>
+  ctx.storage.idFromString(doneCopyKey(seriesId, date));
 
 /** [DATA-21] A task's value for one property: one row per (task, property). */
-export const taskPropId = (ctx: CoreContext, taskId: string, propertyId: PropId) => rowId(ctx, 'task_prop', { task_id: taskId, property_id: propertyId });
+export const taskPropId = (ctx: Pick<CoreContext, 'storage'>, taskId: string, propertyId: PropId) => rowId(ctx, 'task_prop', { task_id: taskId, property_id: propertyId });
 
 /** [DATA-25] One tag on a task: one row per (task, tag). */
-export const taskTagId = (ctx: CoreContext, taskId: string, tag: string) => rowId(ctx, 'task_tag', { task_id: taskId, tag });
+export const taskTagId = (ctx: Pick<CoreContext, 'storage'>, taskId: string, tag: string) => rowId(ctx, 'task_tag', { task_id: taskId, tag });
 
 /** [DATA-40] One chosen option of a multi-select on a task: one row per (task, property, option). */
-export const taskOptionId = (ctx: CoreContext, taskId: string, propertyId: PropId, optionId: string) =>
+export const taskOptionId = (ctx: Pick<CoreContext, 'storage'>, taskId: string, propertyId: PropId, optionId: string) =>
   // arch-exception(task-option-table): the id formula of the table's rows, which every writer of them uses; no read or write of what an option means
   rowId(ctx, 'task_option', { task_id: taskId, property_id: propertyId, option_id: optionId });
 
