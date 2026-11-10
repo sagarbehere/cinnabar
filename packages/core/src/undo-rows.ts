@@ -89,7 +89,7 @@ function undoValues(ctx: CoreContext, r: RowChange, at: string): Row {
 /** The change set holding only `rows` of `set`. */
 function only(set: ChangeSet, rows: readonly RowChange[]): ChangeSet {
   const keys = new Set(rows.map(keyOf));
-  return { forward: set.forward.filter((op) => keys.has(`${op.table}:${op.id}`)), rows: [...rows] };
+  return { forward: set.forward.filter((op) => keys.has(`${op.table}:${op.id}`)), rows: [...rows], completions: [] }; // [DATA-58] an undo or redo completes nothing
 }
 
 /**
@@ -139,7 +139,7 @@ export async function reapply(ctx: CoreContext, undone: readonly UndoneRow[]): P
     applied.push(r);
   }
   if (ops.length) await ctx.storage.mutate(ops);
-  return { applied: { forward: ops, rows: applied }, kept };
+  return { applied: { forward: ops, rows: applied, completions: [] }, kept };
 }
 
 /** [CMD-46] How many tasks the kept rows belong to (a tag or a value counts for its task), and whether other rows were kept too. */

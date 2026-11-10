@@ -12,7 +12,7 @@ describe('revert and reapply (ADR 080)', () => {
     const t = createTestCore();
     const tx = new Tx(t.ctx);
     const id = tx.insert('task', { title: 'Buy milk', status: 'open', order_key: 'a0', created_at: t.ctx.clock.now() });
-    const set = await tx.commit();
+    const set = await tx.commit([]);
     const undoneAt = t.ctx.clock.now(); // the test clock moves on every call: the undo's own time comes next
     await revert(t.ctx, set);
     const [row] = await storedRows(t, 'task', { id });
@@ -24,7 +24,7 @@ describe('revert and reapply (ADR 080)', () => {
     const t = createTestCore();
     const tx = new Tx(t.ctx);
     const id = tx.insert('task', { title: 'Buy milk', status: 'open', order_key: 'a0', created_at: t.ctx.clock.now() });
-    const set = await tx.commit();
+    const set = await tx.commit([]);
     const out = await revert(t.ctx, set);
     await reapply(t.ctx, out.undone);
     expect((await storedRows(t, 'task', { id }))[0]).toMatchObject({ title: 'Buy milk', isDeleted: 0, deleted_at: null, purged_at: null });
@@ -35,7 +35,7 @@ describe('revert and reapply (ADR 080)', () => {
     const id = t.storage.idFromString('tx trashed');
     const tx = new Tx(t.ctx);
     tx.upsertKnown('task', id, { title: 'Old', status: 'open', order_key: 'a0', isDeleted: 1, deleted_at: '2026-09-01T10:00:00.000Z', purged_at: null }, undefined);
-    const set = await tx.commit();
+    const set = await tx.commit([]);
     const out = await revert(t.ctx, set);
     await reapply(t.ctx, out.undone);
     expect((await storedRows(t, 'task', { id }))[0]).toMatchObject({ isDeleted: 1, deleted_at: '2026-09-01T10:00:00.000Z', purged_at: null });
@@ -45,7 +45,7 @@ describe('revert and reapply (ADR 080)', () => {
     const t = createTestCore();
     const tx = new Tx(t.ctx);
     const id = tx.insert('sidebar_group', { name: 'Work', order_key: 'a0' });
-    const set = await tx.commit();
+    const set = await tx.commit([]);
     const out = await revert(t.ctx, set);
     expect((await storedRows(t, 'sidebar_group', { id }))[0]).toMatchObject({ isDeleted: 1 });
     await reapply(t.ctx, out.undone);
@@ -97,7 +97,7 @@ describe('undo keeps what changed since (ADR 080 unit b)', () => {
     const [parent, child] = [t.storage.idFromString('undo trip'), t.storage.idFromString('undo flights')];
     made.upsertKnown('task', parent, { title: 'Trip', status: 'open', parent_id: null, order_key: 'a0', isDeleted: 0 }, undefined);
     made.upsertKnown('task', child, { title: 'Flights', status: 'open', parent_id: parent, order_key: 'a0', isDeleted: 0 }, undefined);
-    const set = await made.commit();
+    const set = await made.commit([]);
     const later = await t.task({ title: 'Visa', parentId: parent }); // made since, by anyone
     expect((await revert(t.ctx, set)).kept.map((r) => r.id)).toEqual([parent]);
     expect([(await readTask(t, parent)).title, (await storedRows(t, 'task', { id: child }))[0]?.purged_at]).toEqual(['Trip', expect.any(String)]);

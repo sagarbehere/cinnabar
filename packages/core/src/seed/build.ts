@@ -4,7 +4,8 @@
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import type { StorageAdapter } from '@cinnabar/storage/adapter';
 import { zonedClock } from '../clock';
-import { createContext, type CoreContext } from '../context';
+import type { CoreContext } from '../context';
+import { createContext } from '../wiring';
 import { seedRowId } from '../ids';
 import { findPropertyByKey, loadSchema, type Schema } from '../query';
 import { createProperty } from '../operations/properties';

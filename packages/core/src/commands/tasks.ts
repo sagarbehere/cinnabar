@@ -18,6 +18,7 @@ import type { CommandContext, RunContext } from './registry';
 import { hasSelection, named, notEditing, ui, viewCommand, type Add } from './kit';
 import { completeSubtasksQuestion, reopensAll } from './task-words';
 import { liveTaskStates } from '../tasks';
+import type { ChangeSet } from '../tx';
 import { undoable } from './undoable';
 import { quotedTitle } from '../title-text';
 
@@ -172,11 +173,15 @@ export function addCompleteAndMoveCommands(add: Add): void {
       }
       let done = { completed: [], subtasks: [] } as Completed; // set inside the transaction
       // [CMD-33] The toast names what happened: the task (and the open subtasks completed with it), or how many.
-      const label = () => {
-        if (!('completed' in done)) return '';
-        const [only] = done.completed;
-        if (done.completed.length !== 1 || only === undefined) return `Completed ${plural(done.completed.length, 'task', 'tasks')}`;
-        return `${named('Completed', titleOf(only))}${done.subtasks.length ? ` and ${plural(done.subtasks.length, 'subtask', 'subtasks')}` : ''}`;
+      // [DATA-58] What was completed is the step's: its end wrote it (E-01); a task not selected is a subtask completed with one.
+      const selected = new Set(ctx.selection);
+      const label = (set: ChangeSet) => {
+        const asked = set.completions.filter((c) => selected.has(c.id));
+        const [only] = asked;
+        if (!only) return '';
+        if (asked.length !== 1) return `Completed ${plural(asked.length, 'task', 'tasks')}`;
+        const subtasks = set.completions.length - asked.length;
+        return `${named('Completed', titleOf(only.id))}${subtasks ? ` and ${plural(subtasks, 'subtask', 'subtasks')}` : ''}`;
       };
       await undoable(ctx, label, async (tx) => void (done = await completeTasks(tx, ctx.core, schema, { ids: ctx.selection, subtasks: args?.subtasks })));
       if ('needsChoice' in done) {

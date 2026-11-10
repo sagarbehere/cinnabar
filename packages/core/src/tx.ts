@@ -9,12 +9,36 @@
 // `written()` over the stored rows plan from what the step wrote: siblings while a block moves
 // (`siblingsOf`, ADR 081), and a task's options (`liveOptions`, `clearPropValue` in `task-options.ts`),
 // so a second plan for them that differs from the first is a write the check sees.
+// [DATA-58] Completions aren't written by the operation that asks for them: it records them (`complete`), and the
+// context's one writer of completions writes them at the step's end, seeing the whole step (ADR 200 decision 26).
 import { DATE_FIELDS, DATE_GROUPS } from '@cinnabar/filter';
 import { isSigned } from './tables';
-import type { MutationOp, Row, SqlValue, TableName } from '@cinnabar/storage/adapter';
-import { CoreError, type CoreContext } from './context';
+import type { MutationOp, Row, SqlValue, StorageAdapter, TableName } from '@cinnabar/storage/adapter';
+import type { Clock } from './clock';
+import { CoreError } from './errors';
 import { canonicalJson } from './json';
 import { CREATION_UNDONE, revivalOf } from './lifecycle';
+
+/** [DATA-58] What the step's end did with a task whose completion the step recorded. */
+export interface Completion {
+  id: string;
+  outcome: 'done';
+}
+
+/**
+ * What a step runs against (`CoreContext` extends it): storage, the device that signs, the clock, new ids, and the one
+ * writer of completions, which `inTx` runs at the step's end. Required, so a context can't drop completions (E-08, D131).
+ */
+export interface StepContext {
+  storage: StorageAdapter;
+  /** Device label written to created_by / updated_by ([DATA-09]). */
+  device: string;
+  clock: Clock;
+  /** New row and option ids. */
+  ids: () => string;
+  /** [DATA-58] Writes every completion `tx` recorded, once each, and says what it did with each. */
+  writeCompletions: (tx: Tx) => Promise<readonly Completion[]>;
+}
 
 /** One row a command touched: whether it created it, what it left there, and what was there before. */
 export interface RowChange {
@@ -73,7 +97,7 @@ function canonicalText(text: string): string | null {
  * JSON column, whose values are the same when they parse the same, whatever their key order or spacing
  * (ADR 126: no caller compares JSON itself).
  */
-export function sameValue(at: { storage: Pick<CoreContext['storage'], 'isJson'>; table: TableName; column: string }, a: SqlValue | undefined, b: SqlValue | undefined): boolean {
+export function sameValue(at: { storage: Pick<StorageAdapter, 'isJson'>; table: TableName; column: string }, a: SqlValue | undefined, b: SqlValue | undefined): boolean {
   if ((a ?? null) === (b ?? null)) return true;
   if (typeof a !== 'string' || typeof b !== 'string' || !at.storage.isJson(at.table, at.column)) return false;
   const [x, y] = [canonicalText(a), canonicalText(b)];
@@ -85,6 +109,8 @@ export interface ChangeSet {
   forward: MutationOp[];
   /** The rows touched, in the order first touched. */
   rows: RowChange[];
+  /** [DATA-58] Each completion the step's end wrote, as recorded: a completion's toast reads it here (E-01). */
+  completions: readonly Completion[];
 }
 
 /** How a write may treat what this step already wrote (ADR 157). */
@@ -110,10 +136,27 @@ export class Tx {
   /** The columns of each row (`table:id`) whose last write was a re-plan: a later write may replace it (ADR 157). */
   private readonly provisional = new Map<string, Set<string>>();
 
+  /** [DATA-58] The tasks whose completion this step recorded, in order, each once. */
+  private readonly toComplete = new Set<string>();
+
   /** The step's one time (`time`), read from the clock once. */
   private at: string | undefined;
 
-  constructor(private readonly ctx: CoreContext) {}
+  constructor(private readonly ctx: StepContext) {}
+
+  /**
+   * [DATA-58] Records that the step completes task `id`, for the writer of completions at its end; its row must have been
+   * read ahead (`liveRowsAheadTx`), which the writer reads it from. Recorded twice, it is completed once.
+   */
+  complete(id: string): void {
+    if (!this.ahead.has(`task:${id}`)) throw new Error(`A completion of ${id} was recorded without its row read ahead (liveRowsAheadTx).`);
+    this.toComplete.add(id);
+  }
+
+  /** [DATA-58] The tasks whose completion the step recorded, in the order first recorded: the writer of completions' list. */
+  get completing(): readonly string[] {
+    return [...this.toComplete];
+  }
 
   /** R-317, B-85: the step's one time: every stamp it writes (a completion's `completed_at`) is the same, however many rows. */
   time(): string {
@@ -283,16 +326,23 @@ export class Tx {
     }));
   }
 
-  async commit(): Promise<ChangeSet> {
-    const set: ChangeSet = { forward: [...this.forward], rows: this.rows() };
+  async commit(completions: readonly Completion[]): Promise<ChangeSet> {
+    const set: ChangeSet = { forward: [...this.forward], rows: this.rows(), completions };
     if (set.forward.length) await this.ctx.storage.mutate(set.forward);
     return set;
   }
 }
 
-/** Runs `fn` in a transaction and commits it as one change set. */
-export async function inTx(ctx: CoreContext, fn: (tx: Tx) => Promise<void>): Promise<ChangeSet> {
+/**
+ * Runs `fn` in a transaction, then the writer of completions over what it recorded ([DATA-58]), and commits it as one
+ * change set. A recorded completion the writer didn't write fails the step (E-08).
+ */
+export async function inTx(ctx: StepContext, fn: (tx: Tx) => Promise<void>): Promise<ChangeSet> {
   const tx = new Tx(ctx);
   await fn(tx);
-  return tx.commit();
+  const completions = tx.completing.length ? await ctx.writeCompletions(tx) : [];
+  const written = new Set(completions.map((c) => c.id));
+  const unwritten = tx.completing.filter((id) => !written.has(id));
+  if (unwritten.length) throw new Error(`The step recorded completions nothing wrote: ${unwritten.join(', ')} (ADR 200 decision 26).`);
+  return tx.commit(completions);
 }

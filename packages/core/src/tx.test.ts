@@ -22,7 +22,7 @@ describe('Tx.upsertKnown (ADR 063)', () => {
     const tx = new Tx(t.ctx);
     tx.upsertKnown('setting', kept, { value: '7' }, current);
     tx.upsertKnown('setting', added, { key: 'theme', value: 'dark' }, undefined);
-    const set = await tx.commit();
+    const set = await tx.commit([]);
     expect(queries).not.toHaveBeenCalled();
     queries.mockRestore();
     expect((await storedRows(t, 'setting', { id: kept }))[0]).toMatchObject({ value: '7' });
@@ -124,14 +124,14 @@ describe('a write writes only what it changes (ADR 084)', () => {
     const { t, id } = await setup();
     const tx = new Tx(t.ctx);
     await tx.update('task', id, { title: 'A', notes: 'changed', updated_by: 'mac-studio' });
-    expect((await tx.commit()).forward.map((op) => op.values)).toEqual([{ notes: 'changed', updated_by: 'mac-studio' }]);
+    expect((await tx.commit([])).forward.map((op) => op.values)).toEqual([{ notes: 'changed', updated_by: 'mac-studio' }]);
   });
 
   it('[DATA-09] an update that changes nothing writes nothing, not even who wrote it, and is no part of the step', async () => {
     const { t, id } = await setup();
     const tx = new Tx(t.ctx);
     await tx.update('task', id, { title: 'A', notes: 'n', updated_by: 'mac-studio' });
-    const set = await tx.commit();
+    const set = await tx.commit([]);
     expect([set.forward, set.rows]).toEqual([[], []]);
   });
 
@@ -139,7 +139,7 @@ describe('a write writes only what it changes (ADR 084)', () => {
     const { t, id } = await setup();
     const tx = new Tx(t.ctx);
     await tx.update('task', id, { status: 'done', completed_at: '2026-09-27T10:00:00.000Z' });
-    expect((await tx.commit()).forward.map((op) => op.values)).toEqual([{ status: 'done', completed_at: '2026-09-27T10:00:00.000Z', updated_by: t.ctx.device }]); // signed by Tx (R-85)
+    expect((await tx.commit([])).forward.map((op) => op.values)).toEqual([{ status: 'done', completed_at: '2026-09-27T10:00:00.000Z', updated_by: t.ctx.device }]); // signed by Tx (R-85)
   });
 
   it('[DATA-09] Tx signs every write to a task with the context’s device, only along with a change; a write that names its signer keeps it; other tables aren’t signed (R-85)', async () => {
@@ -148,12 +148,12 @@ describe('a write writes only what it changes (ADR 084)', () => {
     await tx.update('task', id, { title: 'A' }); // what it holds: nothing to write, so nothing signed
     await tx.update('task', id, { notes: 'x' });
     const other = tx.insert('sidebar_group', { name: 'Work', order_key: 'a0' });
-    const { forward } = await tx.commit();
+    const { forward } = await tx.commit([]);
     expect(forward.map((op) => op.values)).toEqual([{ notes: 'x', updated_by: 'iPhone' }, { name: 'Work', order_key: 'a0', isDeleted: 0 }]);
     expect(forward.map((op) => ('id' in op ? op.id : null))).toEqual([id, other]);
     const undo = new Tx(t.ctx);
     await undo.update('task', id, { notes: null, updated_by: 'Mac' }); // as undo signs: its own value kept
-    expect((await undo.commit()).forward.map((op) => op.values)).toEqual([{ notes: null, updated_by: 'Mac' }]);
+    expect((await undo.commit([])).forward.map((op) => op.values)).toEqual([{ notes: null, updated_by: 'Mac' }]);
   });
 
 
@@ -161,7 +161,7 @@ describe('a write writes only what it changes (ADR 084)', () => {
     const { t, id } = await setup();
     const tx = new Tx(t.ctx);
     await tx.update('task', id, { updated_by: 'mac-studio' });
-    expect((await tx.commit()).forward.map((op) => op.values)).toEqual([{ updated_by: 'mac-studio' }]);
+    expect((await tx.commit([])).forward.map((op) => op.values)).toEqual([{ updated_by: 'mac-studio' }]);
   });
 
   it('[DATA-09] an upsert of a row that holds its values writes nothing; one that revives a deleted row writes the lifecycle whole', async () => {
@@ -170,10 +170,10 @@ describe('a write writes only what it changes (ADR 084)', () => {
     await writtenElsewhere(t, 'task', tag, { title: 'A', status: 'open', order_key: 'a0', isDeleted: 1, deleted_at: '2026-09-27T08:00:00.000Z', purged_at: null });
     const same = new Tx(t.ctx);
     await same.upsert('task', tag, { title: 'A', isDeleted: 1 });
-    expect((await same.commit()).forward).toEqual([]);
+    expect((await same.commit([])).forward).toEqual([]);
     const revive = new Tx(t.ctx);
     await revive.upsert('task', tag, { title: 'A', isDeleted: 0, deleted_at: null, purged_at: null });
-    expect((await revive.commit()).forward.map((op) => op.values)).toEqual([{ isDeleted: 0, deleted_at: null, purged_at: null, updated_by: t.ctx.device }]); // signed by Tx (R-85)
+    expect((await revive.commit([])).forward.map((op) => op.values)).toEqual([{ isDeleted: 0, deleted_at: null, purged_at: null, updated_by: t.ctx.device }]); // signed by Tx (R-85)
   });
 
   it('[DATA-09] upsertKnown compares with the row the caller read, as an import does', async () => {
@@ -183,7 +183,7 @@ describe('a write writes only what it changes (ADR 084)', () => {
     const [current] = await storedRows(t, 'setting', { id });
     const tx = new Tx(t.ctx);
     tx.upsertKnown('setting', id, { key: 'week_start', value: '7', isDeleted: 0 }, current);
-    expect((await tx.commit()).forward.map((op) => op.values)).toEqual([{ value: '7' }]);
+    expect((await tx.commit([])).forward.map((op) => op.values)).toEqual([{ value: '7' }]);
   });
 });
 
@@ -229,7 +229,7 @@ describe('JSON columns compared by value (ADR 126)', () => {
     await writtenElsewhere(t, 'view', id, { name: '{"b":1,"a":2}', filter: '{"value":"x","op":"contains","field":"title"}', isDeleted: 0 }); // as another writer could leave it
     const tx = new Tx(t.ctx);
     await tx.update('view', id, { filter: JSON.stringify({ field: 'title', op: 'contains', value: 'x' }), name: '{"a":2,"b":1}' });
-    const forward = (await tx.commit()).forward.map((op) => op.values);
+    const forward = (await tx.commit([])).forward.map((op) => op.values);
     expect(forward).toEqual([{ name: '{"a":2,"b":1}' }]); // the filter is the same value; a name is text, so it changed
   });
 });

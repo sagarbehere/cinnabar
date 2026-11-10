@@ -1,14 +1,15 @@
 // The one way a command changes data: a transaction recorded as one undo step ([CMD-15], [CMD-16]).
-import { inTx, type Tx } from '../tx';
+import { inTx, type ChangeSet, type Tx } from '../tx';
 import type { RunContext } from './registry';
 
 /**
- * Runs a transaction over the selection and records it as one undo step ([CMD-16]). `label` may be
- * worked out after the transaction ran, when it names what the work found (an import's counts).
+ * Runs a transaction over the selection and records it as one undo step ([CMD-16]). `label` may be worked out from
+ * the step once it ran: what its end did ([DATA-58]: a completion's toast reads `set.completions`, E-01), or what the
+ * work found (an import's counts).
  */
-export async function undoable(ctx: RunContext, label: string | (() => string), fn: (tx: Tx) => Promise<void>): Promise<void> {
+export async function undoable(ctx: RunContext, label: string | ((set: ChangeSet) => string), fn: (tx: Tx) => Promise<void>): Promise<void> {
   const set = await inTx(ctx.core, fn);
-  const text = typeof label === 'string' ? label : label();
+  const text = typeof label === 'string' ? label : label(set);
   ctx.undo.push({ label: text, set });
   if (set.forward.length) ctx.notify({ type: 'undoable', label: text });
 }

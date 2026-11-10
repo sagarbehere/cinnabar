@@ -120,7 +120,7 @@ describe('siblingsOf: positions see the step’s own writes (ADR 081)', () => {
     await moveTaskTx(tx, t.ctx, x, { parent: a, position: 'first' });
     expect((await siblingsOf(tx, t.ctx, a)).map((s) => s.id)).toEqual([x, id, b]);
     expect((await siblingsOf(tx, t.ctx, null)).map((s) => s.id)).toEqual([a]);
-    await tx.commit();
+    await tx.commit([]);
     expect(await childTitles(t, a)).toEqual(['X', 'new', 'B']);
   });
 });

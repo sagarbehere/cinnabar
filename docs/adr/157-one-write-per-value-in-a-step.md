@@ -14,6 +14,8 @@ R-126 lost a multi-select option on [AGENT-16]'s path: one step wrote the same v
 2. **A planned re-write is declared**: `tx.update(table, id, values, { replan: true })`. Its one user is `rekeyTwins`, which re-keys twin siblings in a block move (ADR 081 decision 3). A re-plan is provisional forward only: a later write may replace it (a twin the block places after the re-key: `[x, w]` dropped between twins `v` and `w`, where placing `x` re-keys `w` and `w`'s own move then places it, planned from `siblingsOf`' overlay), and the write that replaces it is firm again. A re-plan replaces no earlier, firm write: a task the block placed carries a key with its own id's suffix, so it isn't a twin when `rekeyTwins` runs (the review of the first build, F3; narrowed by the owner, 2026-10-20, in conversation).
 3. **`writeInForm` writes `task_prop` once**: clearing a value's option rows no longer clears the value it is about to write.
 
+4. *Amended by ADR 200 decision 26 (2026-11-10, unit 6, [DATA-58]):* completions are written once, at the step's end, by the one writer of completions, which sees the whole step; an operation records a completion (`tx.complete`) instead of writing it. A step that wrote a task's `status` or `completed_at` itself before the writer runs is refused with a `CoreError` naming the task (ADR 200, E-13), not decision 1's programming error: the writer, not the operation, decides those columns, and a second decision of them is refused before anything is written.
+
 ## Where this lives
 
 `packages/core/src/tx.ts` (`write`, the `replan` option, the header); `packages/core/src/ordering.ts` (`rekeyTwins`); `packages/core/src/task-options.ts`, `packages/core/src/operations/properties.ts` (`writeInForm`).

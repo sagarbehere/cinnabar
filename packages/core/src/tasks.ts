@@ -142,24 +142,17 @@ export async function liveTaskStates(ctx: CoreContext, ids: readonly string[]): 
 }
 
 /**
- * [DATA-07] `completed_at` for a task going from `from` to `to`: the step's time leaving open, none on reopening, and
- * unchanged (undefined) otherwise. The one rule, `setStatusesTx`'s (review F1 of 6a9b998; R-343).
- */
-function completedAtFor(from: Status, to: Status, tx: Tx): string | null | undefined {
-  if (to === from) return undefined;
-  if (to === 'open') return null;
-  return from === 'open' ? tx.time() : undefined;
-}
-
-/**
  * B-85: the live tasks `ids` made `status` ([DATA-07]: `completed_at` with it, one time for the step), each read once in a
  * query per `IN_CHUNK` and handed to the step (B-86), not each alone; a task already there is left as it is, and a task
- * gone is refused, as `liveTask` words it, before anything is written. Every completion and reopening writes through it.
+ * gone is refused, as `liveTask` words it, before anything is written. Every completion and reopening goes through it:
+ * [DATA-58] a completion is recorded for the step's end (`tx.complete`, written by `writeCompletionsTx`), a reopening
+ * written at once.
  */
 export async function setStatusesTx(tx: Tx, ctx: CoreContext, ids: readonly string[], status: Status): Promise<void> {
   for (const row of await liveRowsAheadTx(tx, ctx, ids)) {
-    const completedAt = completedAtFor(statusOf(row.status), status, tx);
-    if (completedAt !== undefined) await tx.update('task', String(row.id), { status, completed_at: completedAt });
+    if (statusOf(row.status) === status) continue;
+    if (status === 'done') tx.complete(String(row.id));
+    else await tx.update('task', String(row.id), { status, completed_at: null }); // [DATA-07] cleared on reopening
   }
 }
 
