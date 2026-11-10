@@ -2,6 +2,7 @@ import { globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { withoutComments } from '../../../../scripts/lib/comments';
 import { isTestCode } from '../../../../scripts/lib/paths';
 
 // R-177: every refusal of an operation is a rule the spec states. The catalogue is derived from the operations
@@ -16,7 +17,7 @@ const REPO = fileURLToPath(new URL('../../../..', import.meta.url));
 const OPERATIONS = globSync('packages/core/src/operations/*.ts', { cwd: REPO }).filter((f) => !isTestCode(f));
 const read = (f: string) => readFileSync(join(REPO, f), 'utf8');
 /** A source without its comments (a `//` inside a string is no comment in these files). */
-const code = (f: string) => read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+const code = (f: string) => withoutComments(read(f));
 
 /** The longest fixed part of a string or template literal's body: what a test's expected text quotes. */
 const fixedPart = (body: string) => body.split(/\$\{[^}]*\}/).reduce((a, b) => (b.trim().length > a.length ? b.trim() : a), '');

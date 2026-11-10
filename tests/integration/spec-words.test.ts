@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { gitLines } from '../../scripts/lib/git';
+import { withoutComments } from '../../scripts/lib/comments';
 import { isTestCode, REPO_ROOT } from '../../scripts/lib/paths';
 
 // R-156 (Q77 c): a sentence the spec words that reports a state is built in core, beside its state's owner, not
@@ -17,9 +18,8 @@ export function specSentences(markdown: string): string[] {
   return [...new Set(quoted.filter(isSentence))];
 }
 
-/** Code without its comments: a sentence named in a comment is no copy. */
-export const withoutComments = (code: string): string =>
-  code.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1').replace(/’/g, "'");
+/** Code without its comments (a sentence named in a comment is no copy), apostrophes read as one. */
+export const codeText = (code: string): string => withoutComments(code).replace(/’/g, "'");
 
 /** Each spec sentence found in a file, as `sentence → file`. */
 export function copiesOf(sentences: readonly string[], files: Readonly<Record<string, string>>): string[] {
@@ -41,7 +41,7 @@ const spec = gitLines(['ls-files', 'docs/spec/*.md'], { cwd: REPO_ROOT }).map((f
 const sources = Object.fromEntries(
   gitLines(['ls-files', 'packages/ui/src/components/*.vue', 'apps/*/src/*.ts', 'apps/*/src/*.vue'], { cwd: REPO_ROOT }) // git's `*` crosses `/`
     .filter((f) => !isTestCode(f))
-    .map((f) => [f, withoutComments(readFileSync(join(REPO_ROOT, f), 'utf8'))]),
+    .map((f) => [f, codeText(readFileSync(join(REPO_ROOT, f), 'utf8'))]),
 );
 
 describe('spec sentences outside core (R-156, Q77)', () => {
@@ -50,8 +50,8 @@ describe('spec sentences outside core (R-156, Q77)', () => {
       .toEqual(['Sync is off: this device keeps its data to itself.']);
     expect(specSentences('the toast "Renamed #wrk to #work · 7 tasks · Undo"')).toEqual(['Renamed #wrk to #work · 7 tasks · Undo']);
     expect(specSentences('“The app’s data isn’t kept.”')).toEqual(["The app's data isn't kept."]);
-    expect(copiesOf(['A new task already matches this view.'], { 'a.vue': withoutComments('<!-- A new task already matches this view. -->\n// A new task already matches this view.\n') })).toEqual([]);
-    expect(copiesOf(['A new task already matches this view.'], { 'a.vue': withoutComments("<p>A new task already matches this view.</p> // https://x\n") }))
+    expect(copiesOf(['A new task already matches this view.'], { 'a.vue': codeText('<!-- A new task already matches this view. -->\n// A new task already matches this view.\n') })).toEqual([]);
+    expect(copiesOf(['A new task already matches this view.'], { 'a.vue': codeText("<p>A new task already matches this view.</p> // https://x\n") }))
       .toEqual(['A new task already matches this view. → a.vue']);
   });
 
