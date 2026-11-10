@@ -16,7 +16,7 @@ import { quotedTitle } from './title-text';
 import type { Completion, StepContext, Tx } from './tx';
 
 /** [DATA-58] What completing one task does: it is done (a series that has ended says so), or it moves forward. */
-type CompletionPlan =
+export type CompletionPlan =
   | { outcome: 'done'; ended?: true }
   | { outcome: 'advanced'; values: Row; next: IsoDate; skipped: number; occurrence: IsoDate; step: number };
 
@@ -33,7 +33,7 @@ function anchorToday(zone: string | null, clock: Pick<Clock, 'now' | 'today'>): 
  * count reached, past its end, none within ten years) is done and has ended; otherwise it moves forward: its own dates
  * by the anchor's step in days, each group's time and zone kept, and `repeat_done` counted (one update, decision 26).
  */
-function completionPlan(row: Row, clock: Pick<Clock, 'now' | 'today' | 'timeZone'>): CompletionPlan {
+export function completionPlan(row: Row, clock: Pick<Clock, 'now' | 'today' | 'timeZone'>): CompletionPlan {
   const repeat = readRecurrence(row.recurrence);
   if (repeat === null || repeat === 'unreadable') return DONE;
   const anchor = ownGroupOf(ANCHOR_FIELD[repeat.anchor], row);

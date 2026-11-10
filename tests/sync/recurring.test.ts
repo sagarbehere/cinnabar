@@ -2,6 +2,7 @@ import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 import { completeTasks, updateTask } from '../../packages/core/src/operations/tasks';
 import { UndoStack } from '../../packages/core/src/commands/undo';
+import { removeRepeat, skipOccurrence } from '../../packages/core/src/operations/repeats';
 import { doneCopyId } from '../../packages/core/src/ids';
 import { lifecycleOf } from '../../packages/core/src/lifecycle';
 import { inTx } from '../../packages/core/src/tx';
@@ -113,5 +114,30 @@ describe('a recurring task completed on two replicas (ADR 200 decision 28)', () 
       await runOp(sync.phone, updateTask, { id, patch: { title: 'Water the plants' } });
     });
     for (const t of [sync.mac, sync.phone]) expect(await readTask(t, id)).toMatchObject({ title: 'Water the plants', do_date: '2026-09-28', repeat_done: 1 });
+  });
+  it('[DATA-61] [SYNC-06] one skips while the other completes: one copy, and one device’s dates, one occurrence ahead either way', async () => {
+    sync = await twoReplicas();
+    const id = await daily();
+    await sync.concurrently(async () => {
+      await inTx(sync.mac.ctx, (tx) => skipOccurrence(tx, sync.mac.ctx, { ids: [id] }).then(() => undefined));
+      await complete(sync.phone, id);
+    });
+    for (const t of [sync.mac, sync.phone]) {
+      expect(await readTask(t, id)).toMatchObject({ status: 'open', do_date: '2026-09-28', repeat_done: 1 });
+      expect((await copiesOn(t, id)).map((c) => c.id)).toEqual([doneCopyId(t.ctx, id, FIXTURE_TODAY)]);
+    }
+  });
+
+  it('[DATA-61] [SYNC-06] one completes while the other removes the repeat: open at the next occurrence without a repeat, and one copy', async () => {
+    sync = await twoReplicas();
+    const id = await daily();
+    await sync.concurrently(async () => {
+      await complete(sync.mac, id);
+      await inTx(sync.phone.ctx, (tx) => removeRepeat(tx, sync.phone.ctx, { ids: [id] }));
+    });
+    for (const t of [sync.mac, sync.phone]) {
+      expect(await rowOn(t, id)).toMatchObject({ status: 'open', do_date: '2026-09-28', recurrence: null });
+      expect(await copiesOn(t, id)).toHaveLength(1);
+    }
   });
 });

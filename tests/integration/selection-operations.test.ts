@@ -3,13 +3,15 @@
 // is the operations' own: a new operation whose source names `ids` fails here until it has a case or a reason.
 import { globSync } from 'node:fs';
 import { join } from 'node:path';
+import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 import { describe, expect, it } from 'vitest';
 import { isTestCode, REPO_ROOT } from '../../scripts/lib/paths';
 import type { CoreContext } from '../../packages/core/src/context';
 import { builtinViewId } from '../../packages/core/src/ids';
 import { propertyByKey } from '../../packages/core/src/query';
 import { inTx, type Tx } from '../../packages/core/src/tx';
-import { addMockProperties, createTestCore, runOp, type TestCore } from '../../packages/core/src/testing';
+import { addMockProperties, createTestCore, repeatStored, runOp, type TestCore } from '../../packages/core/src/testing';
+import { removeRepeat, skipOccurrence } from '../../packages/core/src/operations/repeats';
 import { seedNewAccount } from '../../packages/core/src/views';
 import { pinTaskAsView } from '../../packages/core/src/operations/views';
 import {
@@ -35,6 +37,15 @@ const CASES: Readonly<Record<string, (b: Branch) => Promise<unknown>>> = {
     await step(t, reopenTasks, { ids });
   },
   deleteTasks: ({ t, ids }) => runOp(t, deleteTasks, { ids }),
+  skipOccurrence: async ({ t, ids }) => { // [DATA-61] both repeat, each from its own do date
+    await inTx(t.ctx, async (tx) => updateTasks(tx, t.ctx, await t.schema(), { ids, patch: { do_date: FIXTURE_TODAY } }));
+    for (const id of ids) await repeatStored(t, id, 'FREQ=DAILY');
+    await step(t, skipOccurrence, { ids });
+  },
+  removeRepeat: async ({ t, ids }) => {
+    for (const id of ids) await repeatStored(t, id, 'FREQ=DAILY');
+    await step(t, removeRepeat, { ids });
+  },
   changeTags: ({ t, ids }) => step(t, changeTags, { ids, add: ['trip'] }),
   changeOption: async ({ t, ids }) => {
     const context = await property(t, 'context');
