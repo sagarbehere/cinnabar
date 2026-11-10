@@ -2,13 +2,10 @@
 // over the closed rule set of [DATA-52].
 import { monthNamed, SHORT_MONTH_NAMES, SHORT_WEEKDAY_NAMES, weekday, weekdayNamed, type IsoDate } from '@cinnabar/filter';
 import { parseDateTimeInput } from './dates';
+import type { RepeatAnchor, RepeatFrom } from './recurrence';
 import { listText, plural } from './plural';
 import { dayInMonth, inMonthOrder, inWeekOrder, REPEAT_MAX, WEEKDAYS, type MonthlyOn, type Nth, type RepeatEnd, type RepeatRule, type Weekday } from './repeat-rule';
 
-/** What the next occurrence counts from (ADR 200 decision 23): the schedule, or the day of completing (`after done`). */
-type RepeatFrom = 'schedule' | 'completion';
-/** The date that repeats (ADR 200 decision 22). */
-type RepeatAnchor = 'do' | 'due' | 'deadline';
 
 /** A repeat to write as a phrase; `anchor` null when the task's dates choose it ([CMD-59], D126). */
 export interface Repeat {

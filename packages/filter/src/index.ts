@@ -41,6 +41,8 @@ export {
   weekday,
   WEEKDAY_NAMES,
   MONTH_NAMES,
+  daysBetween,
+  monthLength,
   monthNamed,
   SHORT_MONTH_NAMES,
   SHORT_WEEKDAY_NAMES,

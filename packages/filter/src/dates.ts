@@ -57,6 +57,12 @@ export function addClockMinutes(local: string, minutes: number): string {
   return new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
 }
 
+/** [DATA-17] The days from `a` to `b` (negative when `b` is earlier). */
+export const daysBetween = (a: IsoDate, b: IsoDate): number => Math.round((toUtc(b).getTime() - toUtc(a).getTime()) / 86_400_000);
+
+/** [DATA-54] How many days month `m` (1 to 12) of year `y` has. */
+export const monthLength = (y: number, m: number): number => new Date(Date.UTC(y, m, 0)).getUTCDate();
+
 export const addDays = (d: IsoDate, n: number): IsoDate => {
   const x = toUtc(d);
   x.setUTCDate(x.getUTCDate() + n);

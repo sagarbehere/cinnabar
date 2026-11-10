@@ -19,11 +19,11 @@ import { CoreError } from './errors';
 import { canonicalJson } from './json';
 import { CREATION_UNDONE, revivalOf } from './lifecycle';
 
-/** [DATA-58] What the step's end did with a task whose completion the step recorded. */
-export interface Completion {
-  id: string;
-  outcome: 'done';
-}
+/**
+ * [DATA-58] What the step's end did with a task whose completion the step recorded: done (`ended` when it was a series'
+ * last occurrence, [DATA-54]), or moved forward to `next`, with the occurrences `skipped` ([DATA-17]).
+ */
+export type Completion = { id: string; outcome: 'done'; ended?: true } | { id: string; outcome: 'advanced'; next: string; skipped: number };
 
 /**
  * What a step runs against (`CoreContext` extends it): storage, the device that signs, the clock, new ids, and the one
@@ -36,8 +36,8 @@ export interface StepContext {
   clock: Clock;
   /** New row and option ids. */
   ids: () => string;
-  /** [DATA-58] Writes every completion `tx` recorded, once each, and says what it did with each. */
-  writeCompletions: (tx: Tx) => Promise<readonly Completion[]>;
+  /** [DATA-58] Writes every completion `tx` recorded, once each, by `ctx`'s clock, and says what it did with each. */
+  writeCompletions: (tx: Tx, ctx: StepContext) => Promise<readonly Completion[]>;
 }
 
 /** One row a command touched: whether it created it, what it left there, and what was there before. */
@@ -340,7 +340,7 @@ export class Tx {
 export async function inTx(ctx: StepContext, fn: (tx: Tx) => Promise<void>): Promise<ChangeSet> {
   const tx = new Tx(ctx);
   await fn(tx);
-  const completions = tx.completing.length ? await ctx.writeCompletions(tx) : [];
+  const completions = tx.completing.length ? await ctx.writeCompletions(tx, ctx) : [];
   const written = new Set(completions.map((c) => c.id));
   const unwritten = tx.completing.filter((id) => !written.has(id));
   if (unwritten.length) throw new Error(`The step recorded completions nothing wrote: ${unwritten.join(', ')} (ADR 200 decision 26).`);
