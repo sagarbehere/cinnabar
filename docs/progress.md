@@ -20,7 +20,7 @@ _Last updated: 2026-11-10, the ninety-first session._
 
 ## Next
 
-1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Units 1–3 deployed (the deploy log below); unit 4 ready (e674526). **Next:** deploy unit 4 with the owner (`docs/runbooks.md`; rebuild the Mac app at HEAD; nothing to tick, and no time on a date property until every device runs it); **then unit 5**, the phrases (ADR 200 decision 39).
+1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Units 1–4 deployed (the deploy log below); unit 4 deployed too. **Next: unit 5**, the phrases (ADR 200 decision 39).
    Also: import's recurrence checks with unit 7; ADR 200 decision 16 to name D125 when next touched (review note). The visual tolerance (0.2 %) let 2e-1's Settings boxes pass unseen; the editor's Layout section has no snapshot.
 2. **The next scoped review** after 6 product commits since a8678d1 (3 so far, `test:report`).
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
@@ -34,6 +34,7 @@ _Last updated: 2026-11-10, the ninety-first session._
 - 2026-11-08: Phase 6's unit 1 and B-121, deployed by the owner from 7216a03 (product code of c73da0e, full run passed): web app, Mac app, iPhone.
 - 2026-11-09: Phase 6's unit 2 (ADR 201's date chips, ADR 203's "Times first"), deployed by the owner from 8869b34 (full run passed): web app, Mac app, iPhone; *Times first* ticked in Today's editor (D115).
 - By 2026-11-10: Phase 6's unit 3 (`now` in filters, the minute's re-query; D119–D121, R-401–R-405), deployed by the owner from 7790aeb (full run passed): web app, Mac app, iPhone.
+- 2026-11-10: Phase 6's unit 4 (date property times, [PROP-27]; D122–D125), deployed by the owner from the product code of e674526 (full run passed): web app, Mac app, iPhone.
 
 ## Waiting on the owner
 
