@@ -67,7 +67,7 @@ Checked and sound, not findings:
   - The fix of the copy's list was applied where the review named it. The sweep didn't reach the export.
 - **Canonical approach:** `TASK_ROW_TABLES` is the one list. `EXPORTED` becomes `{ task: …, ...Object.fromEntries(TASK_ROW_TABLES.map((t) => [t, OF_A_TASK_NOT_GONE])) }`, the clause named once.
 - **Guard:** the catalogue test already pins `TASK_ROW_TABLES`. Deriving `EXPORTED` from it is the guard (CLAUDE.md rule 4: lists a guard checks are derived from the catalogue). Optionally, an export test that a purged task's rows of every `TASK_ROW_TABLES` table stay out, looping over the list.
-- **Status:** open
+- **Status:** fixed: `EXPORTED` built from `TASK_ROW_TABLES`.
 
 #### R-413 The caller list's "status column written" form doesn't see the done copy's status write, and its comment doesn't name it among the writes it can't see
 - **Severity:** minor (priority 6; lesson 8).
@@ -81,7 +81,7 @@ Checked and sound, not findings:
   - Lesson 8's case: a search built for one form (the column named inside the call) meets a second (the row built by a helper).
 - **Canonical approach:** add `packages/core/src/done-copy.ts` to the form's files, through a second alternative that sees a task row built with `status` as a key (`/\bstatus:\s*'done'/` in product code, or the form widened to object literals that hold `status` beside `completed_at`). If no regex can tell it, name `copyRow` in the comment's list of writes the form can't see.
 - **Guard:** the test's own "the forms see a call" case, extended with `copyRow`'s line as a case to catch.
-- **Status:** open
+- **Status:** fixed: a second form, "a task row built done" (`status: 'done', completed_at`), lists `done-copy.ts`, with its own let-through cases.
 
 #### R-414 A series moved on has two outcome types that name the same things differently: `Completion` and `Skipped`
 - **Severity:** minor (priority 4: names that disagree across layers; priority 1).
@@ -95,7 +95,7 @@ Checked and sound, not findings:
   - The skip predicate is exported from core (`skippable(row, clock)`, built on `completionPlan`), for the operation and unit 8's `when`.
   - This can wait for unit 8, which gives both their first reader, but it should be done there, not after.
 - **Guard:** the type. A toast helper typed on the shared variant can't take a shape that drifts.
-- **Status:** open
+- **Status:** deferred to B-132 (unit 8, where the toast and `when` read them).
 
 #### R-415 ADR 200 still names `setRepeat(ids, rule | null)` as the operation and unit 7(c) as one unit; D134's split and `removeRepeat` are recorded only in decision 31's note and the delegated decisions
 - **Severity:** minor (priority 5).
@@ -113,7 +113,7 @@ Checked and sound, not findings:
   - The build order's 7(c) split as D134 says: 7c-1 (undo, skip, remove) and 7c-2 (drops, decision 27, with the [S, P] drop).
   - Decision 26's note pointed at 7c-2.
 - **Guard:** the reviewer's item for spec and ADR agreement. No check can read an ADR's prose against a delegated decision.
-- **Status:** open
+- **Status:** fixed: decisions 26, 37, the build order and Consequences name 7c-1, 7c-2 and `removeRepeat`.
 
 ## Open question
 
@@ -123,3 +123,5 @@ Checked and sound, not findings:
   - So a reopened copy that the person moves under a live series is not reset or copied when the series next moves on, done or not, and nothing below it is either. An "ordinary" subtask would be.
   - The intended behaviour isn't stated. Is a reopened copy still history (then [DATA-60]'s "ordinary" needs that exception), or does reopening make it a plain subtask to the walk (then `isCopy` asks for `status = done` too, which changes what D133 protects)?
   - The case needs a person to reopen a copy and then indent it under its series, so it can wait for unit 8, where *Reopen* on a copy and its toast are built.
+
+**Answered** (by the author, from ADR 200 decision 24: "rows with `repeat_of` are never reset, copied or reopened by an advance"): the code is right; [DATA-60] now says a reopened copy keeps `repeat_of`, so it and everything below it is history a series' move forward never resets or copies.

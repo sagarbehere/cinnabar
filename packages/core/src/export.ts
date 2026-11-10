@@ -5,7 +5,7 @@ import { APP_DISPLAY_NAME, EXPORT_FORMAT } from './app-info';
 import { CoreError, type CoreContext } from './context';
 import { taskIs } from './lifecycle';
 import { listText, plural } from './plural';
-import { SYNCED_TABLES } from './tables';
+import { SYNCED_TABLES, TASK_ROW_TABLES } from './tables';
 
 export interface ExportFile {
   format: typeof EXPORT_FORMAT;
@@ -17,9 +17,7 @@ export interface ExportFile {
 /** [EXP-05] Tasks deleted forever ([DATA-37]) and their tags and values stay out of an export. */
 const EXPORTED: Partial<Record<TableName, string>> = {
   task: `WHERE NOT (${taskIs('gone')})`,
-  task_tag: `WHERE task_id NOT IN (SELECT id FROM task WHERE ${taskIs('gone')})`,
-  task_prop: `WHERE task_id NOT IN (SELECT id FROM task WHERE ${taskIs('gone')})`,
-  task_option: `WHERE task_id NOT IN (SELECT id FROM task WHERE ${taskIs('gone')})`,
+  ...Object.fromEntries(TASK_ROW_TABLES.map((t) => [t, `WHERE task_id NOT IN (SELECT id FROM task WHERE ${taskIs('gone')})`])), // R-412: every table of a task's rows
 };
 
 /** [EXP-01] The export file's name: its format and the day, `cinnabar-export-2026-09-27.json`. */

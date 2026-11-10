@@ -31,6 +31,9 @@ const FORMS: Record<string, { pattern: RegExp; files: string[] }> = {
     pattern: /\.(update|insert|upsert|upsertKnown)\([^;]*\bstatus\b/,
     files: ['packages/core/src/completions.ts', 'packages/core/src/repairs/statuses.ts', 'packages/core/src/tasks.ts'],
   },
+  // R-413: a task row built done with its completion time, for an `upsert` that names no column itself: a done copy's
+  // row ([DATA-57]), which also rewrites a live copy, or a reopened one, as done.
+  'a task row built done': { pattern: /\bstatus:\s*'done',\s*completed_at\b/, files: ['packages/core/src/done-copy.ts'] },
   // Review F3 of 1f287bd: an operation whose result names the tasks it completed (`Completed`, `ViewApplyResult`): a
   // toast worded from it would miss what the step's end did (E-01), so each caller is read when it is added.
   'a completing operation called, its result in hand': { pattern: /\b(completeTasks|moveToView|applyViewToTasksTx)\(/, files: ['packages/core/src/commands/tasks.ts', 'packages/core/src/into-view.ts', 'packages/core/src/operations/tasks.ts'] },
@@ -45,6 +48,8 @@ describe('the paths of a completion (ADR 200 decision 26)', () => {
   it('[DATA-58] the forms see a call, not a word in a comment about it', () => {
     expect(FORMS['a completion recorded']!.pattern.test('    if (status === \'done\') tx.complete(String(row.id));')).toBe(true);
     expect(FORMS['a completion recorded']!.pattern.test('step.complete(id);')).toBe(true);
+    expect(FORMS['a task row built done']!.pattern.test("    status: 'done', completed_at: sub?.completedAt ?? tx.time(),")).toBe(true);
+    expect(FORMS['a task row built done']!.pattern.test("{ id, row, status: 'done', values: {} }")).toBe(false);
     const status = FORMS['the status column written']!.pattern;
     for (const write of ["await tx.update('task', id, { status, completed_at: null });", "await step.update('task', id, { status: 'done' });", 'tx.update("task", id, { "status": "done" })', "await tx.upsert('task', id, { title, status: s });"]) expect(status.test(write), write).toBe(true);
     for (const fine of ['const { status } = row;', "await tx.update('task', id, { title });", "if (row.status === 'done') tx.touch('task', id);"]) expect(status.test(fine), fine).toBe(false);
