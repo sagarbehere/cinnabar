@@ -6,7 +6,7 @@ import { UndoStack } from './commands/undo';
 import { doneCopyId } from './ids';
 import { lifecycleOf } from './lifecycle';
 import { completeTasks, deleteTasks, updateTask, type TaskUpdate } from './operations/tasks';
-import { childTitles, createTestCore, repeatStored, runOp, storedRows, type TestCore } from './testing';
+import { childTitles, createTestCore, repeatStored, runOp, storedRows, updateTaskTx, writtenElsewhere, type TestCore } from './testing';
 import { inTx } from './tx';
 import { seedNewAccount } from './views';
 
@@ -30,6 +30,30 @@ const stored = async (id: string): Promise<Row | undefined> => (await storedRows
 const copy = (seriesId: string, of: string | null = null) => doneCopyId(t.ctx, seriesId, FIXTURE_TODAY, of);
 
 describe('a series’ subtasks when it moves forward', () => {
+  it('[DATA-56] [TREE-08] a series in a parent loop sync stored moves forward alone, with its copy; the task in the loop is left', async () => {
+    const s = await series('Weekly review');
+    const a = await sub('Inbox zero', s);
+    await complete([a]);
+    await writtenElsewhere(t, 'task', s, { parent_id: a }); // a loop the repair hasn't fixed yet
+    const set = await complete([s]);
+    expect(set.completions).toEqual([{ id: s, outcome: 'advanced', next: '2026-09-28', skipped: 0 }]);
+    expect(await stored(copy(s))).toMatchObject({ status: 'done', parent_id: a });
+    expect(await stored(a)).toMatchObject({ status: 'done' });
+    expect(await stored(copy(s, a))).toBeUndefined();
+  });
+
+  it('[DATA-58] [DATA-56] E-13: a step that already changed a subtask the series would reset is refused, naming it, and writes nothing', async () => {
+    const s = await series('Weekly review');
+    const a = await sub('Inbox zero', s, { due_date: '2026-09-30' });
+    await complete([a]);
+    const step = inTx(t.ctx, async (tx) => {
+      await updateTaskTx(tx, t.ctx, a, { due_date: '2026-10-05' });
+      await completeTasks(tx, t.ctx, await t.schema(), { ids: [s], subtasks: 'only-this' });
+    });
+    await expect(step).rejects.toThrow('Couldn’t complete “Inbox zero”: this step already changed whether it’s done.');
+    expect(await stored(s)).toMatchObject({ do_date: FIXTURE_TODAY, repeat_done: 0 });
+  });
+
   it('[DATA-56] a done subtask is reopened, its own dates moved with the series, and copied under the series’ copy with its own completion time; an open one is left', async () => {
     const s = await series('Weekly review');
     const done = await sub('Inbox zero', s, { due_date: '2026-09-30' });

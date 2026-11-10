@@ -67,7 +67,7 @@ interface EndWrite {
   values: Row;
 }
 
-const NO_TREES: SeriesTrees = { advancing: new Set(), resets: new Map(), copies: [] };
+const NO_TREES: SeriesTrees = { resets: new Map(), copies: [] };
 
 /**
  * [DATA-58] Writes every completion the step recorded, each task once, from its row as read ahead ([DATA-07]: a plain

@@ -13,10 +13,8 @@ import { statusOf } from './status';
 import { inTreeOrder, walkDown } from './tree';
 import type { StepContext, Tx } from './tx';
 
-/** What a step's moves forward do to the tree ([DATA-56]). */
+/** What a step's moves forward do to the tree ([DATA-56]): a candidate that isn't reset moves forward. */
 export interface SeriesTrees {
-  /** The tasks that move forward: each a series, under none that does. */
-  advancing: ReadonlySet<string>;
   /** Each subtask reset for its series' next occurrence: its row as stored, and the series. */
   resets: ReadonlyMap<string, { row: Row; series: string }>;
   /** Every copy to write, each series' and its subtasks', a parent copy before the copies under it. */
@@ -36,12 +34,10 @@ const isCopy = (row: Row): boolean => typeof row.repeat_of === 'string';
 export async function seriesTreesTx(tx: Tx, ctx: Pick<StepContext, 'storage'>, candidates: ReadonlyMap<string, IsoDate>, completing: ReadonlySet<string>): Promise<SeriesTrees> {
   const rows = await treeRowsTx(tx, ctx, [...candidates.keys()]);
   const under = new Map<string, Above>();
-  const advancing = new Set<string>();
   const resets = new Map<string, { row: Row; series: string }>();
   const copies: Occurrence[] = [];
   const advance = (id: string, row: Row) => {
     const occurrence: Occurrence = { row, series: { id, date: candidates.get(id) as IsoDate } };
-    advancing.add(id);
     copies.push(occurrence);
     under.set(id, { ...occurrence.series, copy: copyIdOf(ctx, occurrence) });
   };
@@ -60,7 +56,7 @@ export async function seriesTreesTx(tx: Tx, ctx: Pick<StepContext, 'storage'>, c
   }
   // A candidate in a parent loop sync stored and the repair hasn't fixed has no place in the outline ([TREE-08]): it moves forward alone.
   for (const id of candidates.keys()) if (!under.has(id)) advance(id, rows.get(id) as Row);
-  return { advancing, resets, copies };
+  return { resets, copies };
 }
 
 /** The candidates' rows (read ahead by `tx.complete`) and every live task below them, read in one walk per `IN_CHUNK` and handed to the step. */
