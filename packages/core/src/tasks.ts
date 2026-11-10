@@ -13,7 +13,8 @@ import { allProperties, descendantIds, descendantsOfAll, openBelowCte, propertyB
 import { flagColumn, rebasedFlagsOf, settledOver, writtenFlags, type SettledFlags } from './move-flags';
 import { blockDepthProblem, depthProblem, walkDown } from './tree';
 import { optionRowsOf, readPropertyRowsTx, writeOptionRows, type PropertyRows } from './task-options';
-import type { Tx } from './tx';
+import type { CompletionHint, Tx } from './tx';
+import type { Clock } from './clock';
 import { statusOf } from './status';
 import { groupBy } from './group-by';
 
@@ -313,28 +314,36 @@ export async function setPropertyValueTx(
   tx: Tx, ctx: CoreContext, w: { property: PropertyDef; taskId: string; value: unknown; touch?: boolean; read?: PropertyRows | undefined },
 ): Promise<void> {
   const { property: p, taskId } = w;
-  const value = p.type === 'date' && (typeof w.value === 'string' || isDateEditValue(w.value)) ? await editedDateValueTx(tx, ctx, { property: p, taskId, value: w.value }) : w.value;
-  const encoded = encodePropertyValue(p, value);
-  const rows = optionRowsOf(p.type, value); // [DATA-40] a multi-select as one row per chosen option (ADR 087)
+  const own = isDateEdit(p, w.value) ? await ownValueTx(tx, ctx, { property: p, taskId }) : undefined;
+  const { value: encoded, options: rows } = propertyWrite(p, w.value, own, ctx.clock);
   const before = tx.writes;
   if (rows) await writeOptionRows(tx, ctx, { taskId, propertyId: p.id, options: rows, read: w.read }); // `read`: a step over many tasks (B-98)
   else await tx.upsert('task_prop', taskPropId(ctx, taskId, p.id), { task_id: taskId, property_id: p.id, value: encoded, ...revived('task_prop') });
   if (w.touch !== false) await signIfChanged(tx, taskId, before);
 }
 
+/** [PROP-27] D123: a value that edits a date property's date (a date alone, as a pick, a rule or a drop sets it, or an edit). */
+const isDateEdit = (p: PropertyDef, value: unknown): value is string | DateEditValue => p.type === 'date' && (typeof value === 'string' || isDateEditValue(value));
+
 /**
- * [PROP-27] [DATA-46] D123: a date set on a date property (a date alone, as a pick, a rule or a drop sets it, or an edit)
- * made into the task's value from its own as read (this step's write of it first): a date alone keeps its time and zone.
+ * [DATA-20]–[DATA-22] [DATA-40] [DROP-13] A value of property `p` in the form it is stored in: its JSON (null: none), checked
+ * against the type, or a multi-select's options as rows (ADR 087); [PROP-27] D123 a date edit made into the value from the
+ * task's own (`own`, as read): a date alone keeps its time and zone. Every writer of a value asks it, and a drop's copy (D135).
  */
-async function editedDateValueTx(tx: Tx, ctx: CoreContext, w: { property: PropertyDef; taskId: string; value: string | DateEditValue }): Promise<unknown> {
-  const v = w.value;
-  if (typeof v === 'string' && !isIsoDate(v)) return v; // not a date: the write's check refuses it, as before
+export function propertyWrite(p: PropertyDef, value: unknown, own: unknown, clock: Pick<Clock, 'today' | 'timeZone'>): { value: SqlValue; options: readonly string[] | null } {
+  const v = isDateEdit(p, value) && !(typeof value === 'string' && !isIsoDate(value)) // not a date: the write's check refuses it, as before
+    ? editedDateValue(typeof value === 'string' ? { date: value } : value.dateEdit, own, clock)
+    : value;
+  return { value: encodePropertyValue(p, v), options: optionRowsOf(p.type, v) };
+}
+
+/** [PROP-27] D123: the task's own value of property `p` as read (this step's write of it first): what a date edit is made from. */
+export async function ownValueTx(tx: Tx, ctx: CoreContext, w: { property: PropertyDef; taskId: string }): Promise<unknown> {
   const id = taskPropId(ctx, w.taskId, w.property.id);
   const written = tx.writtenRow('task_prop', id)?.values;
   const row = written && 'value' in written ? written : (tx.storedAhead('task_prop', id) ?? (await ctx.storage.query({ sql: 'SELECT * FROM task_prop WHERE id = ?', params: [id] }))[0]);
   const live = row !== undefined && (written === row || isLiveRow('task_prop', row));
-  const own = live && typeof row.value === 'string' ? parsedJson(row.value)?.value : undefined;
-  return editedDateValue(typeof v === 'string' ? { date: v } : v.dateEdit, own, ctx.clock);
+  return live && typeof row.value === 'string' ? parsedJson(row.value)?.value : undefined;
 }
 
 /**
@@ -425,7 +434,10 @@ export async function openBelowAll(ctx: CoreContext, ids: readonly string[]): Pr
  * named, each once (R-317: a walk per task reached a selected subtask twice). [TREE-12] Completing the last open child
  * never completes its parent.
  */
-export const completeTaskTx = (tx: Tx, ctx: CoreContext, id: string): Promise<void> => setStatusesTx(tx, ctx, [id], 'done');
+export async function completeTaskTx(tx: Tx, ctx: CoreContext, id: string, hint?: CompletionHint): Promise<void> {
+  if (!hint) return setStatusesTx(tx, ctx, [id], 'done');
+  for (const row of await liveRowsAheadTx(tx, ctx, [id])) if (statusOf(row.status) !== 'done') tx.complete(id, hint); // [DROP-13] what a drop planned for it (D135)
+}
 
 export const reopenTaskTx = (tx: Tx, ctx: CoreContext, id: string): Promise<void> => setStatusesTx(tx, ctx, [id], 'open');
 

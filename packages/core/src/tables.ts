@@ -30,8 +30,12 @@ export const SYNCED_TABLES = Object.keys(TABLES) as readonly TableName[];
 /** [DATA-37] Whether the table's rows have a Trash. */
 export const hasTrash = (table: TableName): boolean => TABLES[table].trash;
 
+/** [DATA-57] A table of a task's own rows, by name: `tables.test.ts` holds it to `TASK_ROW_TABLES`. */
+// arch-exception(task-option-table): the names of a task's own tables, a type held to the catalogue by tables.test.ts; it reads and writes no option
+export type TaskRowTable = 'task_tag' | 'task_prop' | 'task_option';
+
 /** [DATA-57] The tables whose rows belong to one task: its tags, values and options. */
-export const TASK_ROW_TABLES = SYNCED_TABLES.filter((t) => TABLES[t].ofTask) as readonly Exclude<TableName, 'task'>[];
+export const TASK_ROW_TABLES = SYNCED_TABLES.filter((t) => TABLES[t].ofTask) as readonly TaskRowTable[];
 
 /** [DATA-09] Whether the table's rows carry `updated_by`. */
 export const isSigned = (table: TableName): boolean => TABLES[table].signed;

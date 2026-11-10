@@ -10,13 +10,16 @@ import { decodeTaskRow, findPropertyByKey, getTask, propertyByKey, tasksViewFor,
 import { optionRowsOf, readPropertyRowsTx, type PropertyRows } from './task-options';
 import { afterRules, parentAfter } from './rule-changes';
 import {
-  addTagTx, completeTaskTx, createTaskTx, moveTaskTx, moveTasksTx, completionQuestion, removeTagTx, reopenTaskTx, NO_SUCH_TASK, setPropertyTx, setStatusesTx, updateTasksTx,
+  addTagTx, completeTaskTx, createTaskTx, liveRowsAheadTx, moveTaskTx, moveTasksTx, completionQuestion, ownValueTx, propertyWrite, removeTagTx, reopenTaskTx, NO_SUCH_TASK, setPropertyTx, setStatusesTx, updateTasksTx,
   type CompletionChoice, type NewTask, type SubtaskChoice, type TaskPatch,
 } from './tasks';
-import type { SettledFlags } from './move-flags';
+import { flagColumn, type SettledFlags } from './move-flags';
 import { movingBlock } from './ordering';
 import { MAX_DEPTH } from './tree';
-import type { Tx } from './tx';
+import type { CopyEdits, Tx } from './tx';
+import type { Row } from '@cinnabar/storage/adapter';
+import { repeatingCompletionsTx } from './completions';
+import { editedGroups } from './date-group';
 import { inChunks, readAheadTx } from './chunks';
 import { groupBy } from './group-by';
 import { taskPropId, taskTagId } from './ids';
@@ -160,9 +163,9 @@ function ruledFlags(schema: Schema, changes: readonly Change[]) {
   };
 }
 
-/** [TREE-11] [CMD-26] A rule that completes or reopens goes through the completion writers (ADR 131). */
+/** [TREE-11] [CMD-26] A rule that completes or reopens goes through the completion writers (ADR 131); [DROP-13] a completion planned plain (D135). */
 async function writeStatus(tx: Tx, ctx: CoreContext, row: TaskRow, status: string | null | undefined): Promise<void> {
-  if (status === 'done' && row.status !== 'done') await completeTaskTx(tx, ctx, row.id);
+  if (status === 'done' && row.status !== 'done') await completeTaskTx(tx, ctx, row.id, { plain: true });
   else if (status === 'open' && row.status === 'done') await reopenTaskTx(tx, ctx, row.id);
 }
 
@@ -205,8 +208,13 @@ export async function applyViewToTasksTx(
   await readAheadTx(tx, ctx, 'task', writes.map((w) => w.taskId)); // and their rows, which each task's write reads (`liveRowsAheadTx`)
   const reads = await readOwnRowsAheadTx(tx, ctx, schema, writes);
   const planned = writes.map((w) => planChanges(schema, { row: w.row, changes: w.changes, passed: passed.get(parentAfter(w.changes, w.row.parent_id)) ?? {} }));
-  const moved = await moveInBlocksTx(tx, ctx, planned); // B-103
-  for (const p of planned) await finishChangesTx(tx, ctx, schema, { planned: p, written: moved.get(p.row.id) ?? null, reads });
+  // [DROP-13] D135: a task whose completion moves a series forward, or copies it under one, as the step's end will find it,
+  // gets nothing of its own: its rules' changes go to its done copy
+  const repeating = await repeatingDropsTx(tx, ctx, planned, input.subtasks === 'all' ? (choice?.openSubtasks ?? []) : []);
+  const own = planned.filter((p) => !repeating.has(p.row.id));
+  const moved = await moveInBlocksTx(tx, ctx, own); // B-103
+  for (const p of own) await finishChangesTx(tx, ctx, schema, { planned: p, written: moved.get(p.row.id) ?? null, reads });
+  for (const p of planned) if (repeating.has(p.row.id)) tx.complete(p.row.id, { copy: await copyEditsTx(tx, ctx, schema, p) });
   const results: ViewApplyResult[] = plans.map(({ taskId, plan }) => {
     if (!plan.ok) return { taskId, outcome: 'failed', changes: [], message: plan.reason };
     if (plan.alreadyMatches) return { taskId, outcome: 'already', changes: [], message: `Already in ${view.name}` };
@@ -216,6 +224,43 @@ export async function applyViewToTasksTx(
   // subtask of a dropped task a second time (R-317; ADR 157 refuses that write).
   if (input.subtasks === 'all') await setStatusesTx(tx, ctx, choice?.openSubtasks ?? [], 'done'); // B-85: read together
   return results;
+}
+
+/** Whether a task's rules complete it now: they set it done, and it is open. */
+const completesNow = (p: ReturnType<typeof planChanges>): boolean => p.next.fields.status === 'done' && p.row.status !== 'done';
+
+/**
+ * [DROP-13] Of the planned tasks, those whose rules complete them and whose completion moves a series forward or copies
+ * them under one, decided before anything is written as the step's end decides it, with `subtasks` (*all*'s open
+ * subtasks, completed with them) among what the step completes (decision 27).
+ */
+async function repeatingDropsTx(tx: Tx, ctx: CoreContext, planned: readonly ReturnType<typeof planChanges>[], subtasks: readonly string[]): Promise<Set<string>> {
+  const completing = [...planned.filter(completesNow).map((p) => p.row.id), ...subtasks];
+  if (!completing.length) return new Set();
+  await liveRowsAheadTx(tx, ctx, completing); // the rows the end of the step reads them from
+  return repeatingCompletionsTx(tx, ctx, completing);
+}
+
+/**
+ * [DROP-13] D135: what a task's rules change, in the form its done copy stores it: its date groups over its stored row,
+ * its yes/no columns, its tags to add and remove, and each changed value as every writer writes it (`propertyWrite`), with
+ * a rule's move. Nothing of it is written to the task itself.
+ */
+async function copyEditsTx(tx: Tx, ctx: CoreContext, schema: Schema, { row, next }: ReturnType<typeof planChanges>): Promise<CopyEdits> {
+  const changes = changedOwnValues(ownValues(row, schema), next.own);
+  const stored = tx.storedAhead('task', row.id) as Row; // read ahead with the drop's tasks
+  const props: CopyEdits['props'][number][] = [];
+  for (const [key, value] of changes.props) {
+    const property = propertyByKey(schema, key, { flagged: false }); // a view's rules name it by key
+    const own = property.type === 'date' ? await ownValueTx(tx, ctx, { property, taskId: row.id }) : undefined;
+    props.push({ propertyId: property.id, ...propertyWrite(property, value, own, ctx.clock) });
+  }
+  return {
+    task: { ...editedGroups(changes.dates, stored, ctx.clock), ...Object.fromEntries(changes.flags.map(([f, v]) => [f, flagColumn(v)])) },
+    tags: { add: changes.tags.add.map(normalizeTag), remove: changes.tags.remove.map(normalizeTag) },
+    props,
+    ...(next.parent !== undefined ? { parent: next.parent } : {}),
+  };
 }
 
 /**

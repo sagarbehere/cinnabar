@@ -29,6 +29,20 @@ export type Completion =
   | { id: string; outcome: 'advanced'; next: string; skipped: number }
   | { id: string; outcome: 'copied' };
 
+/** [DROP-13] A drop's changes to a task it completes, for the task's done copy, in stored form (ADR 200 decision 27, D135). */
+export interface CopyEdits {
+  /** The copy's own columns the rules change: its date groups, whole, and its yes/no columns. */
+  task: Row;
+  tags: { add: readonly string[]; remove: readonly string[] };
+  /** Each property the rules change: its value's JSON (null: none), or a multi-select's options. */
+  props: readonly { propertyId: string; value: SqlValue; options: readonly string[] | null }[];
+  /** A rule's move: the copy goes under this parent (null: the top level), last. */
+  parent?: string | null;
+}
+
+/** [DROP-13] What a drop planned for a completion before writing: a plain one, or a done copy with its edits (D135). */
+export type CompletionHint = { plain: true } | { copy: CopyEdits };
+
 /**
  * What a step runs against (`CoreContext` extends it): storage, the device that signs, the clock, new ids, and the one
  * writer of completions, which `inTx` runs at the step's end. Required, so a context can't drop completions (E-08, D131).
@@ -142,6 +156,8 @@ export class Tx {
 
   /** [DATA-58] The tasks whose completion this step recorded, in order, each once. */
   private readonly toComplete = new Set<string>();
+  /** [DROP-13] What a drop planned for a completion it recorded, by task. */
+  private readonly hints = new Map<string, CompletionHint>();
 
   /** The step's one time (`time`), read from the clock once. */
   private at: string | undefined;
@@ -150,11 +166,18 @@ export class Tx {
 
   /**
    * [DATA-58] Records that the step completes task `id`, for the writer of completions at its end; its row must have been
-   * read ahead (`liveRowsAheadTx`), which the writer reads it from. Recorded twice, it is completed once.
+   * read ahead (`liveRowsAheadTx`), which the writer reads it from. Recorded twice, it is completed once. A drop gives
+   * what it planned for it (`hint`, [DROP-13]), which the writer holds to.
    */
-  complete(id: string): void {
+  complete(id: string, hint?: CompletionHint): void {
     if (!this.ahead.has(`task:${id}`)) throw new Error(`A completion of ${id} was recorded without its row read ahead (liveRowsAheadTx).`);
     this.toComplete.add(id);
+    if (hint && !this.hints.has(id)) this.hints.set(id, hint);
+  }
+
+  /** [DROP-13] What a drop planned for task `id`'s completion; none when no drop planned it. */
+  hintOf(id: string): CompletionHint | undefined {
+    return this.hints.get(id);
   }
 
   /** [DATA-58] The tasks whose completion the step recorded, in the order first recorded: the writer of completions' list. */

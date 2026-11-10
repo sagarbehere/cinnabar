@@ -76,9 +76,8 @@ const NO_TREES: SeriesTrees = { resets: new Map(), copies: [] };
  * before anything is written (E-13, D131).
  */
 export async function writeCompletionsTx(tx: Tx, ctx: StepContext): Promise<readonly Completion[]> {
-  const plans = new Map(tx.completing.map((id) => [id, completionPlan(tx.storedAhead('task', id) as Row, ctx.clock)])); // `tx.complete` refuses a task whose row wasn't read ahead
-  const candidates = new Map([...plans].flatMap(([id, plan]) => (plan.outcome === 'advanced' ? [[id, plan.occurrence] as const] : [])));
-  const trees = candidates.size ? await seriesTreesTx(tx, ctx, candidates, new Set(plans.keys())) : NO_TREES;
+  const { plans, trees } = await plannedTx(tx, ctx, tx.completing);
+  for (const id of plans.keys()) refuseOtherPlan(tx, id, trees.resets.has(id) || plans.get(id)?.outcome === 'advanced');
   const writes: EndWrite[] = [];
   for (const [id, plan] of plans) {
     const row = tx.storedAhead('task', id) as Row;
@@ -97,6 +96,32 @@ export async function writeCompletionsTx(tx: Tx, ctx: StepContext): Promise<read
     if (trees.resets.has(id)) return { id, outcome: 'copied' };
     return plan.outcome === 'done' ? { id, outcome: 'done', ...(plan.ended ? { ended: true } : {}) } : { id, outcome: 'advanced', next: plan.next, skipped: plan.skipped };
   });
+}
+
+/**
+ * [DATA-58] [DATA-56] Each of `ids` (tasks completed in a step, their rows read ahead) as its completion plans it, and what
+ * the series among them moving forward do to the tree (`seriesTreesTx`).
+ */
+async function plannedTx(tx: Tx, ctx: StepContext, ids: readonly string[]): Promise<{ plans: Map<string, CompletionPlan>; trees: SeriesTrees }> {
+  const plans = new Map(ids.map((id) => [id, completionPlan(tx.storedAhead('task', id) as Row, ctx.clock)])); // `tx.complete` refuses a task whose row wasn't read ahead
+  const candidates = new Map([...plans].flatMap(([id, plan]) => (plan.outcome === 'advanced' ? [[id, plan.occurrence] as const] : [])));
+  return { plans, trees: candidates.size ? await seriesTreesTx(tx, ctx, candidates, new Set(ids)) : NO_TREES };
+}
+
+/**
+ * [DROP-13] Of `ids`, the tasks a step will complete (their rows read ahead), those whose completion moves a series
+ * forward or copies them under one, as the step's end will decide it: what a drop reads before it writes (decision 27).
+ */
+export async function repeatingCompletionsTx(tx: Tx, ctx: StepContext, ids: readonly string[]): Promise<Set<string>> {
+  const { plans, trees } = await plannedTx(tx, ctx, ids);
+  return new Set(ids.filter((id) => trees.resets.has(id) || plans.get(id)?.outcome === 'advanced'));
+}
+
+/** [DROP-13] A completion a drop planned otherwise than the step's end finds it (plain, or a copy: D135) is refused, naming the task. */
+function refuseOtherPlan(tx: Tx, id: string, repeating: boolean): void {
+  const hint = tx.hintOf(id);
+  if (!hint || ('copy' in hint) === repeating) return;
+  throw new CoreError(`Couldn’t complete ${quotedTitle(storedTitle((tx.storedAhead('task', id) as Row).title))}: this step planned it differently.`);
 }
 
 /** [DATA-58] E-13: a write whose columns the step already wrote is refused, naming the task, before anything is written. */

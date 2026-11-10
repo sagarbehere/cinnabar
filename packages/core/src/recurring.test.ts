@@ -2,9 +2,7 @@
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { zonedInstant } from './clock';
-import { parseFilter } from '@cinnabar/filter';
-import { completeTasks, moveToView } from './operations/tasks';
-import { createView } from './operations/views';
+import { completeTasks } from './operations/tasks';
 import { readRecurrence, repeatDoneOf } from './recurrence';
 import { createTestCore, readTask, repeatStored, writtenElsewhere, type TestCore } from './testing';
 import { inTx } from './tx';
@@ -131,16 +129,5 @@ describe('completing a recurring task', () => {
     const { set, task } = await complete(odd);
     expect(set.completions).toEqual([{ id: odd, outcome: 'done' }]);
     expect(task).toMatchObject({ status: 'done', do_date: FIXTURE_TODAY });
-  });
-
-  it('[DATA-58] a drop whose rules set its dates and complete it is refused, naming it, until a drop plans the copy (unit 7c)', async () => {
-    const r = parseFilter('done & do = today', { properties: [] });
-    if (!r.ok) throw new Error(r.error.message);
-    let view = '';
-    await inTx(t.ctx, async (tx) => void (view = await createView(tx, t.ctx, await t.schema(), { pinned: true, name: 'Done today', filter: r.filter })));
-    const id = await recurring('FREQ=DAILY', { title: 'Water plants', do_date: '2026-09-20' });
-    const drop = inTx(t.ctx, async (tx) => void (await moveToView(tx, t.ctx, await t.schema(), { ids: [id], viewId: view })));
-    await expect(drop).rejects.toThrow('Couldn’t complete “Water plants”: this step already changed its dates.');
-    expect(await readTask(t, id)).toMatchObject({ status: 'open', do_date: '2026-09-20' });
   });
 });

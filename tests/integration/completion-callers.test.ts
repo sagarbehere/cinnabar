@@ -17,9 +17,10 @@ const FORMS: Record<string, { pattern: RegExp; files: string[] }> = {
   },
   'one task completed or reopened': {
     pattern: /\b(completeTaskTx|reopenTaskTx)\(/,
-    files: ['packages/core/src/into-view.ts', 'packages/core/src/seed/build.ts'],
+    files: ['packages/core/src/into-view.ts', 'packages/core/src/seed/build.ts', 'packages/core/src/tasks.ts'], // tasks.ts: its declaration
   },
-  'a completion recorded': { pattern: /\.complete\(/, files: ['packages/core/src/tasks.ts'] },
+  // [DROP-13] D135: into-view.ts records a drop's completion of a task whose changes go to its done copy
+  'a completion recorded': { pattern: /\.complete\(/, files: ['packages/core/src/into-view.ts', 'packages/core/src/tasks.ts'] },
   'the recorded completions read': { pattern: /(?<!\.\.)\.completing\b/, files: ['packages/core/src/completions.ts', 'packages/core/src/tx.ts'] },
   'the writer of completions, wired or run': { pattern: /\bwriteCompletions(Tx)?\b/, files: ['packages/core/src/completions.ts', 'packages/core/src/tx.ts', 'packages/core/src/wiring.ts'] },
   'the step’s completions read': { pattern: /\.completions\b/, files: ['packages/core/src/commands/tasks.ts'] },

@@ -1,6 +1,8 @@
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 import { afterEach, describe, expect, it } from 'vitest';
-import { completeTasks, updateTask } from '../../packages/core/src/operations/tasks';
+import { completeTasks, moveToView, updateTask } from '../../packages/core/src/operations/tasks';
+import { createView } from '../../packages/core/src/operations/views';
+import { parseFilter } from '../../packages/filter/src';
 import { UndoStack } from '../../packages/core/src/commands/undo';
 import { removeRepeat, skipOccurrence } from '../../packages/core/src/operations/repeats';
 import { doneCopyId } from '../../packages/core/src/ids';
@@ -138,6 +140,22 @@ describe('a recurring task completed on two replicas (ADR 200 decision 28)', () 
     for (const t of [sync.mac, sync.phone]) {
       expect(await rowOn(t, id)).toMatchObject({ status: 'open', do_date: '2026-09-28', recurrence: null, repeat_done: null }); // the rule and count go together, the removal written later
       expect(await copiesOn(t, id)).toHaveLength(1);
+    }
+  });
+  it('[DROP-13] [SYNC-06] both drop the same occurrence on a view that tags it: one copy, tagged, and the series untagged', async () => {
+    sync = await twoReplicas();
+    const id = await daily();
+    const r = parseFilter('done & #errand', (await sync.mac.schema()).filter);
+    if (!r.ok) throw new Error(r.error.message);
+    const view = await runOp(sync.mac, createView, { pinned: true, name: 'Errands done', filter: r.filter });
+    await sync.settled();
+    await sync.concurrently(async () => {
+      await runOp(sync.mac, moveToView, { ids: [id], viewId: view });
+      await runOp(sync.phone, moveToView, { ids: [id], viewId: view });
+    });
+    for (const t of [sync.mac, sync.phone]) {
+      expect(await copiesOn(t, id)).toEqual([{ id: doneCopyId(t.ctx, id, FIXTURE_TODAY), status: 'done', tags: expect.arrayContaining(['home', 'errand']) as unknown }]);
+      expect((await readTask(t, id)).tags).toEqual(['home']);
     }
   });
 });

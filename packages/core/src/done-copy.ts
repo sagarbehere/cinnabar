@@ -11,8 +11,8 @@ import { doneCopyId, formulaIdOf } from './ids';
 import { creationUndone, deleted, lifecycleOf, notDeleted, revivedCreation } from './lifecycle';
 import { blockPositionKeys } from './ordering';
 import { textOrNull } from './query';
-import { TASK_ROW_TABLES, writableValues } from './tables';
-import { BOOKKEEPING, type StepContext, type Tx } from './tx';
+import { TASK_ROW_TABLES, writableValues, type TaskRowTable } from './tables';
+import { BOOKKEEPING, type CopyEdits, type StepContext, type Tx } from './tx';
 
 /**
  * What a copy is of: a task's row as stored before the step (the series', or one of its subtasks'), and the series'
@@ -32,6 +32,8 @@ interface Copy {
   parent: string | null;
   occurrence: Occurrence;
   stored: Row | undefined;
+  /** [DROP-13] A drop's changes to the occurrence, laid over its values and rows (D135). */
+  edits: CopyEdits | undefined;
 }
 
 /** [DATA-57] [DATA-56] The id of `o`'s copy: the series' occurrence's, or a subtask's in it. */
@@ -47,7 +49,12 @@ const leftAlone = (stored: Row | undefined): boolean => stored !== undefined && 
  */
 export async function writeDoneCopiesTx(tx: Tx, ctx: CopyContext, occurrences: readonly Occurrence[]): Promise<void> {
   if (!occurrences.length) return;
-  const named = occurrences.map((occurrence) => ({ id: copyIdOf(ctx, occurrence), parent: occurrence.sub?.under ?? textOrNull(occurrence.row.parent_id), occurrence }));
+  const named = occurrences.map((occurrence) => {
+    const hint = tx.hintOf(String(occurrence.row.id));
+    const edits = hint && 'copy' in hint ? hint.copy : undefined;
+    const parent = edits?.parent !== undefined ? edits.parent : (occurrence.sub?.under ?? textOrNull(occurrence.row.parent_id)); // [DROP-13] a rule's move
+    return { id: copyIdOf(ctx, occurrence), parent, occurrence, edits };
+  });
   await readAheadTx(tx, ctx, 'task', named.map((c) => c.id));
   const skipped = new Set<string>();
   const copies = named.map((c): Copy => ({ ...c, stored: tx.storedAhead('task', c.id) })).filter((c) => {
@@ -55,7 +62,7 @@ export async function writeDoneCopiesTx(tx: Tx, ctx: CopyContext, occurrences: r
     if (skip) skipped.add(c.id);
     return !skip;
   });
-  const keys = await newPlaces(tx, ctx, copies.filter((c) => !isLive(c.stored)));
+  const keys = await newPlaces(tx, ctx, copies.filter((c) => !isLive(c.stored) || c.edits?.parent !== undefined)); // a rule's move places a live copy too
   for (const c of copies) await tx.upsert('task', c.id, copyRow(tx, ctx, c, keys.get(c.id)));
   await writeOwnRowsTx(tx, ctx, copies);
 }
@@ -75,12 +82,13 @@ async function newPlaces(tx: Tx, ctx: CopyContext, copies: readonly Copy[]): Pro
  * [DATA-57] D132: the copy's row: every column of the occurrence's as stored (but its id and the storage's), done, without a
  * repeat, alive, signed by the step; its place and creation are a new copy's own, which a live copy keeps (no `orderKey`).
  */
-function copyRow(tx: Tx, ctx: CopyContext, { parent, occurrence: { row, series, sub } }: Copy, orderKey: string | undefined): Row {
+function copyRow(tx: Tx, ctx: CopyContext, { parent, occurrence: { row, series, sub }, edits }: Copy, orderKey: string | undefined): Row {
   const placed: Row = { parent_id: parent, order_key: orderKey ?? null, created_at: tx.time(), created_by: ctx.device };
   const values: Row = {};
   for (const [c, v] of Object.entries(writableValues(ctx.storage, row))) if (!(c in placed) && c !== BOOKKEEPING) values[c] = v;
   return {
     ...values,
+    ...edits?.task, // [DROP-13] the dates and yes/no values a drop's rules gave it
     status: 'done', completed_at: sub?.completedAt ?? tx.time(),
     recurrence: null, repeat_done: null, repeat_of: series.id, repeat_date: series.date, copy_of: sub ? String(row.id) : null,
     ...revivedCreation('task'),
@@ -94,6 +102,7 @@ function copyRow(tx: Tx, ctx: CopyContext, { parent, occurrence: { row, series, 
  */
 async function writeOwnRowsTx(tx: Tx, ctx: CopyContext, copies: readonly Copy[]): Promise<void> {
   const copyOf = new Map(copies.map((c) => [String(c.occurrence.row.id), c.id]));
+  const editsOf = new Map(copies.flatMap((c) => (c.edits ? [[c.id, c.edits] as const] : [])));
   const owners = [...copyOf.keys(), ...copies.filter((c) => c.stored !== undefined).map((c) => c.id)]; // a copy brought back loses strays too (review F1)
   for (const table of TASK_ROW_TABLES) { // [DATA-57] its tags, values (orphaned ones too) and chosen options, as stored
     const rows = (await inChunks(owners, (chunk, marks) => ctx.storage.query({ sql: `SELECT * FROM ${table} WHERE task_id IN (${marks}) AND ${notDeleted()}`, params: chunk })))
@@ -101,14 +110,29 @@ async function writeOwnRowsTx(tx: Tx, ctx: CopyContext, copies: readonly Copy[])
     const wanted = new Map<string, Row>();
     for (const r of rows) {
       const copy = copyOf.get(String(r.task_id));
-      if (copy === undefined) continue;
+      if (copy === undefined || editedOut(table, r, editsOf.get(copy))) continue;
       const values: Row = { ...writableValues(ctx.storage, r), task_id: copy, ...revivedCreation(table) };
       const id = formulaIdOf(ctx, table, values) as string; // every table of a task's rows has a formula
       if (!wanted.has(id)) wanted.set(id, values);
     }
+    for (const [copy, edits] of editsOf) for (const values of editedRows(table, copy, edits)) wanted.set(formulaIdOf(ctx, table, values) as string, values);
     const extra = rows.filter((r) => !copyOf.has(String(r.task_id)) && !wanted.has(String(r.id))).map((r) => String(r.id));
     await readAheadTx(tx, ctx, table, [...wanted.keys(), ...extra]);
     for (const [id, values] of wanted) await tx.upsert(table, id, values);
     for (const id of extra) await tx.update(table, id, deleted(table));
   }
+}
+
+/** [DROP-13] Whether a drop's rules take an occurrence's row off its copy: a tag they remove, a value of a property they change. */
+function editedOut(table: TaskRowTable, r: Row, edits: CopyEdits | undefined): boolean {
+  if (!edits) return false;
+  return table === 'task_tag' ? edits.tags.remove.includes(String(r.tag)) : edits.props.some((p) => p.propertyId === r.property_id);
+}
+
+/** [DROP-13] The rows a drop's rules add to a copy, of `table`: the tags they add, the values and options of the properties they change. */
+function editedRows(table: TaskRowTable, copy: string, edits: CopyEdits): Row[] {
+  const alive = revivedCreation(table);
+  if (table === 'task_tag') return edits.tags.add.map((tag) => ({ task_id: copy, tag, ...alive }));
+  if (table === 'task_prop') return edits.props.flatMap((p) => (p.options === null && p.value !== null ? [{ task_id: copy, property_id: p.propertyId, value: p.value, ...alive }] : []));
+  return edits.props.flatMap((p) => (p.options ?? []).map((option) => ({ task_id: copy, property_id: p.propertyId, option_id: option, ...alive })));
 }
