@@ -9,7 +9,8 @@ import { writeInForm } from '../operations/properties';
 import { optionLists } from '../task-options';
 import { inTx, type Tx } from '../tx';
 import { plural } from '../plural';
-import { parseValue } from '../values';
+import { formatValue, parseValue } from '../values';
+import { dateValueGroup, timedValueProblem } from '../date-group';
 
 /** One task's value that didn't fit its property's type, and what became of it. */
 export interface OldTypeRepair {
@@ -35,6 +36,7 @@ const label = (p: PropertyDef, v: unknown) => p.options.find((o) => o.id === v)?
  * the options on the property).
  */
 function fits(p: PropertyDef, v: unknown): boolean {
+  if (p.type === 'date' && timedValueProblem(v) === null) return true; // [PROP-27] a date with a time
   const one = (x: unknown) => (p.type === 'select' || p.type === 'multi_select'
     ? typeof x === 'string' && (label(p, x) !== undefined || parseValue({ type: 'select', options: p.options }, x) === undefined)
     : literalProblem(p.type, x, p.options) === null && label(p, x) === undefined);
@@ -46,6 +48,7 @@ function textForm(p: PropertyDef, v: unknown): string | undefined {
   if (typeof v === 'string') return label(p, v) ?? v;
   if (typeof v === 'number') return formatNumber(v);
   if (typeof v === 'boolean') return formatYesNo(v);
+  if (dateValueGroup(v).date !== null) return formatValue({ type: 'date' }, v, 'edit') ?? undefined; // [PROP-27] `YYYY-MM-DD HH:MM`, as set (D124)
   if (Array.isArray(v)) {
     const parts = v.map((x) => textForm(p, x));
     return parts.every((x) => x !== undefined) ? formatBoxList(parts) : undefined; // as the type change writes it (B-121, review F2 of cfd06fb)
@@ -57,18 +60,18 @@ function textForm(p: PropertyDef, v: unknown): string | undefined {
  * The value in `p`'s type, or undefined when its text form doesn't read as one that fits (so a repair
  * never writes a value the next pass would find again).
  */
-function converted(p: PropertyDef, v: unknown): unknown {
+function converted(p: PropertyDef, v: unknown, zone: string): unknown {
   // A list of option ids in a multi-select's `task_prop` row is its value in the wrong form: rows as it is, unknown options too (ADR 087 decision 5).
   if (p.type === 'multi_select' && Array.isArray(v) && v.every((x) => typeof x === 'string')) return v;
   const text = textForm(p, v);
   if (text === undefined || text === '') return undefined;
-  const value = parseValue(p, text);
+  const value = parseValue(p, text, zone); // [PROP-15] a date with a time, in the clock's zone
   return value === undefined || (Array.isArray(value) && value.length === 0) || !fits(p, value) ? undefined : value;
 }
 
 /** Writes a late value in `p`'s form, converted or set aside (`writeInForm`, as the type change writes). */
 async function finish(tx: Tx, ctx: CoreContext, p: PropertyDef, late: Late): Promise<OldTypeRepair> {
-  const next = converted(p, late.value);
+  const next = converted(p, late.value, ctx.clock.timeZone);
   await writeInForm(tx, ctx, { taskId: late.task, propertyId: p.id, type: p.type, next, original: late.value });
   return { task: late.task, property: p.key, outcome: next === undefined ? 'set aside' : 'converted' };
 }

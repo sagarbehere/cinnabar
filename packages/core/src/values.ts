@@ -1,7 +1,8 @@
 // [PROP-15] [PROP-20] [PROP-21] [UI-13] [UI-75] The one value codec (R-02, ADR 071): text read as a value
 // of a property's type, and a value shown as text. Every place a value is typed or shown uses it: the panes,
 // the property picker, quick entry, the rule editor, converting values, the chips.
-import { findField, findOption, formatBoxList, formatDuration, formatNumber, formatYesNo, isIsoDate, parseDuration, parseNumber, parseYesNo, readBoxList, type SchemaContext, type SelectOption } from '@cinnabar/filter';
+import { findField, findOption, formatBoxList, formatDuration, formatNumber, formatYesNo, isIsoDate, isTimeOfDay, parseDuration, parseNumber, parseYesNo, readBoxList, type SchemaContext, type SelectOption } from '@cinnabar/filter';
+import { dateValue, dateValueGroup } from './date-group';
 import type { PropertyDef } from './query';
 
 /** [PROP-20] The durations shown as examples wherever one is typed (the panes, the picker, a rule). */
@@ -28,7 +29,7 @@ export function notAValueNote(type: PropertyDef['type']): string {
 /** What the codec needs of a property: its type and, for selects, its options. */
 type Typed = { type: PropertyDef['type'] | string; options?: readonly SelectOption[] | undefined };
 
-type Reader = (t: string, options: readonly SelectOption[]) => unknown;
+type Reader = (t: string, options: readonly SelectOption[], zone: string | undefined) => unknown;
 const asText: Reader = (t) => t;
 const option = (options: readonly SelectOption[], s: string) => findOption(options, s)?.id;
 
@@ -37,7 +38,7 @@ const READ: Record<string, Reader> = {
   text: asText, long_text: asText, url: asText,
   number: (t) => parseNumber(t),
   duration: (t) => parseDuration(t),
-  date: (t) => (isIsoDate(t) ? t : undefined),
+  date: (t, _, zone) => (isIsoDate(t) ? t : timedDate(t, zone)),
   boolean: (t) => parseYesNo(t),
   select: (t, options) => option(options, t),
   multi_select: (t, options) => { // B-121: a list as a box holds it, a label with a comma quoted ([UI-20])
@@ -46,10 +47,19 @@ const READ: Record<string, Reader> = {
   },
 };
 
+/** [PROP-15] [PROP-27] A date property's text form with a time, `YYYY-MM-DD HH:MM`, read in `zone` (the clock's); none without one. */
+function timedDate(t: string, zone: string | undefined): unknown {
+  const [date, time, extra] = t.split(' ');
+  return zone !== undefined && extra === undefined && isIsoDate(date) && isTimeOfDay(time) ? (dateValue(date, time, zone) ?? undefined) : undefined;
+}
+
 const TEXT_TYPES: readonly string[] = ['text', 'long_text', 'url'];
 
-/** Text read as a value of `p`'s type: undefined when it isn't one. Text types keep what was typed; others are trimmed. Empty text is the caller's (it clears). */
-export const parseValue = (p: Typed, text: string): unknown => READ[p.type]?.(TEXT_TYPES.includes(p.type) ? text : text.trim(), p.options ?? []);
+/**
+ * Text read as a value of `p`'s type: undefined when it isn't one. Text types keep what was typed; others are trimmed. Empty text is
+ * the caller's (it clears). `zone`: the clock's, in which a date with a time ([PROP-15]'s text form) is read; without it, none is.
+ */
+export const parseValue = (p: Typed, text: string, zone?: string): unknown => READ[p.type]?.(TEXT_TYPES.includes(p.type) ? text : text.trim(), p.options ?? [], zone);
 
 type Writer = (v: unknown, p: Typed & { name?: string | undefined }, style: 'text' | 'chip' | 'edit') => string | null;
 /** [DATA-12] What a value naming an option the property no longer has shows as (ADR 087 decision 5). */
@@ -78,6 +88,11 @@ const WRITE: Record<string, Writer> = {
   duration: (v) => formatDuration(Number(v)),
   number: (v) => (typeof v === 'number' ? formatNumber(v) : String(v)), // a stored value of another type is shown as it is
   boolean: (v, p, style) => (style === 'chip' ? (v === true ? (p.name ?? null) : null) : formatYesNo(v === true)),
+  date: (v) => { // [PROP-15] [PROP-27] D124: a time as set, `YYYY-MM-DD HH:MM`; a stored value of another form as it is
+    if (typeof v === 'string') return v;
+    const g = dateValueGroup(v);
+    return g.date === null ? JSON.stringify(v) : g.time === null ? g.date : `${g.date} ${g.time}`;
+  },
 };
 
 /**

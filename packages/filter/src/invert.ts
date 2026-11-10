@@ -6,7 +6,7 @@ import {
 import type { CompileContext } from './compile';
 import { resolveRelDate, resolveRelRange, type IsoDate } from './dates';
 import { evaluateFilter, type TaskRow } from './evaluate';
-import { DATE_GROUPS, findField, fromColumn, instantColumnOf, isDateField, isMultiValue, ownColumn, rankColumn, type DateField, type DateGroupColumns, type FieldInfo } from './fields';
+import { dateGroupOf, findField, fromColumn, instantColumnOf, isMultiValue, ownColumn, rankColumn, type FieldInfo } from './fields';
 import { optionRank } from './resolve';
 
 /** One change to a task. Values are resolved (relative dates are already concrete dates). */
@@ -32,7 +32,7 @@ export interface InvertContext extends CompileContext {
    * [DATA-46] [DATA-48] The instant a write of a fixed date keeps with the task's own time and zone: the group writer's, so the
    * plan reads a date it sets on the day the write will put it; null when this device doesn't know the zone.
    */
-  instantIn: (field: DateField, date: IsoDate, time: string, zone: string) => string | null;
+  instantIn: (date: IsoDate, time: string, zone: string) => string | null;
 }
 
 class Uninvertible extends Error {}
@@ -229,7 +229,7 @@ function applyOne(next: TaskRow, c: Change, ctx: InvertContext): boolean {
     next[c.field] = c.action === 'add' ? (items.includes(c.value) ? items : [...items, c.value].sort()) : items.filter((v) => v !== c.value);
   }
   if (field?.type === 'select') next[rankColumn(field.name)] = c.action === 'set' ? optionRank(field, c.value) : null;
-  plannedInstant(next, c, ctx);
+  plannedInstant(next, c, field, ctx);
   return c.action === 'clear' || (multi && (next[c.field] as unknown[]).length === 0);
 }
 
@@ -242,7 +242,7 @@ function inheritAgain(next: TaskRow, name: string, ctx: InvertContext): void {
   const field = findField(ctx, name);
   const nothing = field?.type === 'boolean' ? false : field && isMultiValue(field.type) ? [] : null;
   [next[name], next[ownColumn(name)]] = [passed[name] ?? nothing, null];
-  inheritInstant(next, name, passed);
+  inheritInstant(next, field, passed);
   if (field?.type === 'select') next[rankColumn(name)] = next[name] == null ? null : optionRank(field, next[name] as Literal);
 }
 
@@ -260,7 +260,7 @@ function moveTo(next: TaskRow, parent: string | null, ctx: InvertContext): void 
     const field = findField(ctx, name);
     if (field?.type === 'boolean') rebaseFlag(next, name, passed);
     else next[name] = next[ownColumn(name)] ?? passed?.[name] ?? null;
-    instantAfterMove(next, name, passed);
+    instantAfterMove(next, field, passed);
     if (field?.type === 'select') next[rankColumn(name)] = next[name] == null ? null : optionRank(field, next[name] as Literal);
   }
 }
@@ -278,25 +278,24 @@ function rebaseFlag(next: TaskRow, name: string, passed: Readonly<Record<string,
  * [DATA-48] [DATA-46] A date the plan sets keeps the task's own time and zone, as the write does, so its instant is the one the
  * write will store (`instantIn`); a date cleared, or one without a time of its own, has none.
  */
-function plannedInstant(next: TaskRow, c: Change, ctx: InvertContext): void {
-  if (!isDateField(c.field)) return;
-  const g: DateGroupColumns = DATE_GROUPS[c.field];
-  if (!('at' in g)) return;
+function plannedInstant(next: TaskRow, c: Change, field: FieldInfo | undefined, ctx: InvertContext): void {
+  const g = field && dateGroupOf(field);
+  if (g?.at === undefined || g.zone === undefined) return;
   const [time, zone] = [next[ownColumn(g.time)], next[ownColumn(g.zone)]];
   const kept = c.action === 'set' && typeof c.value === 'string' && typeof time === 'string' && typeof zone === 'string';
-  const instant = kept ? ctx.instantIn(c.field, c.value as IsoDate, time, zone) : null;
+  const instant = kept ? ctx.instantIn(c.value as IsoDate, time, zone) : null;
   [next[g.at], next[ownColumn(g.at)]] = [instant, instant];
 }
 
 /** [DATA-48] A date the task no longer holds itself comes down with its instant. */
-function inheritInstant(next: TaskRow, name: string, passed: Readonly<Record<string, unknown>>): void {
-  const at = instantColumnOf(name);
+function inheritInstant(next: TaskRow, field: FieldInfo | undefined, passed: Readonly<Record<string, unknown>>): void {
+  const at = field && instantColumnOf(field);
   if (at !== undefined) [next[at], next[ownColumn(at)]] = [passed[at] ?? null, null];
 }
 
 /** [DATA-48] After a move, a date's instant comes from wherever its date does: the task's own, else the new parent's. */
-function instantAfterMove(next: TaskRow, name: string, passed: Readonly<Record<string, unknown>> | null): void {
-  const at = instantColumnOf(name);
-  if (at === undefined) return;
-  next[at] = next[ownColumn(name)] != null ? (next[ownColumn(at)] ?? null) : (passed?.[at] ?? null);
+function instantAfterMove(next: TaskRow, field: FieldInfo | undefined, passed: Readonly<Record<string, unknown>> | null): void {
+  const at = field && instantColumnOf(field);
+  if (at === undefined || field === undefined) return;
+  next[at] = next[ownColumn(field.name)] != null ? (next[ownColumn(at)] ?? null) : (passed?.[at] ?? null);
 }

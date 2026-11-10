@@ -777,3 +777,24 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** none (a typed `now+99999999h` has no date at all, and the compiler throws on it); a limit in hours or years; spans from 0 hours, as `next 0d` is taken.
 - **Picked:** ten years either way, for both; a span of hours at least 1 hour.
 - **Why:** past ten years an instant can leave the range a date holds, and no list means one; a limit refused in the editor beats a query that throws. `next 0d` means today, a whole day; `next 0h` would mean the empty span from now to now, which matches nothing, so it is refused rather than kept as a filter that silently shows nothing.
+
+## D122 — the `tasks_v` columns of a date property's time (ADR 200 decisions 16 and 56, [PROP-27], 2026-11-10)
+
+- **Question:** decision 56 gives a date property two columns, its date and `<key>__at` (with `<key>__at__own`). The built-in fixed dates also have their time and zone in `tasks_v`, which the chips, the pane's zone line, sorting and the editors read (`shownDate`, `ownTimeZoneElsewhere`). Where does a date property's time and zone come from?
+- **Options:** only the two columns, the time worked out from the instant in the viewer's zone and the zone read from the JSON in JS; `<key>__time`, `<key>__zone`, `<key>__at`, each with its `__own`, as a due date has, read from the carried value with decision 54's checks.
+- **Picked:** the three, each with its `__own`.
+- **Why:** a date property's group is then read like a deadline's by the same functions (one lookup of a date's group columns, for a built-in or a property), instead of a second reader of the JSON in JS that would have to agree with SQL's checks; the columns are computed only by a query that selects them, as every property column is (B-51). `__time`, `__zone` and `__at` join [DATA-26]'s reserved suffixes (keys can't hold `__` already).
+
+## D123 — setting a date property: a date alone, a time, a zone this device doesn't know ([PROP-27], 2026-11-10)
+
+- **Question:** decision 16 says a timed value is "written by the same group writer, fixed like deadlines". A property's value is set on many tasks at once with one value (`setPropertyValuesTx`), from the picker, a view's rules, a drop, quick entry. Does a date alone keep each task's own time, and what does a zone this device doesn't know do?
+- **Options:** a date replaces the value whole (the time lost wherever a rule or a drop sets the date); a date alone keeps each task's own time and zone as the task columns do ([DATA-46]), worked out task by task from each stored value as read. For an unknown zone: drop the time; keep time and zone with no instant and have a repair fill it in; keep time and zone with no instant, read as no time, with no repair.
+- **Picked:** task by task as [DATA-46], the same edits (`DateEdits`' shape: a date, a time, or both); an unknown zone kept with no instant, no repair.
+- **Why:** one rule for every date a person sets, so a drop into `review = today` keeps a review's 17:00 as it keeps a due time's (and the planner of drops, which already predicts that for due dates, predicts it for properties through the same lookup). An unknown zone arrives only from a device whose zone database knows a name this one doesn't (an import refuses it), so a repair would be code for a case that hardly happens; kept in the value, the time comes back as soon as a device that knows the zone edits it.
+
+## D124 — a timed date property's text form ([PROP-15], [PROP-27], 2026-11-10)
+
+- **Question:** decision 16 says the text form of a timed value is `YYYY-MM-DD HH:MM`, read back in the clock's zone. Which date and time, when the value was set in another zone: as set, or as the viewer's clock shows the instant?
+- **Options:** as set (the stored date and time); the instant's local date and time here.
+- **Picked:** as set.
+- **Why:** it is what the editors show (D110) and what a value converted to text and back on the device that set it gives back unchanged; the viewer's reading would make the text depend on which device converted it.

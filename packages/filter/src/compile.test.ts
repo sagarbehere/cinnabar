@@ -12,8 +12,8 @@ import { ctx, PROPERTIES, FIXTURE_TODAY } from './testing';
 // A stand-in `tasks_v` table with every column the test context knows about. The real projection
 // lives in packages/storage; the fixture-based compiler check is in tests/integration.
 const COLUMNS = [
-  'id', 'ancestor_ids', ...BUILTIN_FIELDS.map((f) => f.name), ...BUILTIN_FIELDS.flatMap((f) => instantColumnOf(f.name) ?? []),
-  ...PROPERTIES.flatMap((p) => (p.type === 'select' ? [p.key, `${p.key}__rank`] : [p.key])),
+  'id', 'ancestor_ids', ...BUILTIN_FIELDS.map((f) => f.name), ...BUILTIN_FIELDS.flatMap((f) => instantColumnOf(f) ?? []),
+  ...PROPERTIES.flatMap((p) => (p.type === 'select' ? [p.key, `${p.key}__rank`] : p.type === 'date' ? [p.key, `${p.key}__at`] : [p.key])),
 ];
 const JSON_COLUMNS = new Set(['tags', 'ancestor_ids', 'context']);
 

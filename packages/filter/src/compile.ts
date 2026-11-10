@@ -162,7 +162,7 @@ function dateSql(c: Condition, field: FieldInfo, ctx: CompileContext, bind: Bind
     ...(b.lo !== undefined ? [`${column} >= ${bind(b.lo)}`] : []),
     ...(b.hi !== undefined ? [`${column} < ${bind(b.hi)}`] : []),
   ].join(' AND ');
-  const at = instantColumnOf(field.name);
+  const at = instantColumnOf(field);
   // [DATA-48] A fixed time's day is its instant's in the clock's zone: the instant against the day bounds' instants.
   const inRange = at === undefined
     ? `(${within(col, dateBounds(c, field, ctx))})`

@@ -2,7 +2,7 @@
 // with, worked out once here for the compiler and the reference evaluator, which therefore agree ([FILT-13]).
 import { filterLeaves, isCondition, isHourRange, isRelNow, isRelRange, isRelValue, isSql, movesWithNow, type Condition, type Filter, type HourRange, type Op } from './ast';
 import { addClockMinutes, addDays, instantOf, MINUTE_MS, minuteStart, type IsoDate, type TimeContext } from './dates';
-import { DATE_GROUPS, isDateField, type DateGroupColumns, type FieldInfo } from './fields';
+import { dateGroupOf, type FieldInfo } from './fields';
 import { scanSql } from './sql';
 
 /** [FILT-09] [FILT-22] `now` truncated to the minute, moved by `minutes`, as epoch ms. */
@@ -100,14 +100,14 @@ export const formSql = (f: NowForm, quote: (column: string) => string): string =
  * [FILT-22] [FILT-23] The forms of a field's value, in the order they are tried: the first whose columns are all set
  * decides, and none set is an empty value, which only `!=` matches ([FILT-16]). A timestamp is an instant; a due date or
  * deadline its instant when it has a fixed time, else its day; a do date its date and floating time when it has a time,
- * else its day; any other date (a date property, until unit 4) its day.
+ * else its day (a date property likewise, [PROP-27]); a do date its date and floating time when it has a time, else its day.
  */
 export function nowForms(field: FieldInfo): readonly NowForm[] {
   if (field.type === 'timestamp') return [{ columns: [field.name], test: 'instant' }];
   const day: NowForm = { columns: [field.name], test: 'day' };
-  if (!isDateField(field.name)) return [day];
-  const g: DateGroupColumns = DATE_GROUPS[field.name];
-  return 'at' in g ? [{ columns: [g.at], test: 'instant' }, day] : [{ columns: [field.name, g.time], test: 'local' }, day];
+  const g = dateGroupOf(field);
+  if (g === undefined) return [day];
+  return g.at !== undefined ? [{ columns: [g.at], test: 'instant' }, day] : [{ columns: [field.name, g.time], test: 'local' }, day];
 }
 
 /** [UI-100] Whether a filter names `now` anywhere ([FILT-22]): a condition whose value moves with it, or raw SQL using `:now` ([FILT-19]). */

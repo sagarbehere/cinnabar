@@ -8,6 +8,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { taskOptionId, taskPropId, taskTagId } from './ids';
 import { createSidebarGroup, createView, pinTaskAsView } from './operations/views';
+import { createProperty } from './operations/properties';
 import { loadProperties, loadSchema, paletteTasks, queryTasks, readOptions } from './query';
 import { maintenance } from './maintenance';
 import { listTrash } from './tasks';
@@ -135,6 +136,34 @@ const STORED: Record<string, Entry> = {
       const id = await t.task({ title: 'Plan trip' });
       await writtenElsewhere(t, 'task_prop', taskPropId(t.ctx, id, p.id), { task_id: id, property_id: p.id, value, isDeleted: 0 });
       return (r) => expect(r.tasks.map((x) => x.id)).toContain(id);
+    },
+  },
+  // [PROP-27] A date property's value with a time a write refuses: its time doesn't read, its date (when one) does.
+  'task_prop.value of a date with a time': {
+    checks: ['timedValueProblem'],
+    refused: fc.oneof(
+      fc.record({ date: fc.constant('2026-11-09'), time: fc.string().filter((s) => literalProblem('time', s) !== null), zone: fc.constant('UTC'), at: fc.constant('2026-11-09T17:00:00.000Z') }),
+      fc.record({ date: fc.constant('2026-11-09'), time: fc.constant('17:00'), zone: fc.oneof(fc.constant(''), fc.integer(), fc.constant(null)), at: fc.constant('2026-11-09T17:00:00.000Z') }),
+      fc.record({ date: fc.oneof(fc.string(), fc.integer()), time: fc.constant('17:00'), zone: fc.constant('UTC'), at: fc.oneof(fc.integer(), fc.string()) }),
+      fc.dictionary(fc.string(), fc.jsonValue()),
+    ).map((v): Stored => JSON.stringify(v)),
+    store: async (t, value) => {
+      const p = await runOp(t, createProperty, { key: 'review', name: 'Review', type: 'date' });
+      const id = await t.task({ title: 'Plan trip' });
+      await writtenElsewhere(t, 'task_prop', taskPropId(t.ctx, id, p), { task_id: id, property_id: p, value, isDeleted: 0 });
+      return (r) => expect(r.tasks.find((x) => x.id === id)).toMatchObject({ review__time: null, review__at: null });
+    },
+  },
+  // [PROP-27] [EXP-11] One in a zone this app doesn't know: an import refuses it; read, it shows its instant, as a task's own time does.
+  'task_prop.value of a date in an unknown zone': {
+    checks: ['unknownZoneProblem'],
+    refused: fc.constantFrom('Mars/Olympus', 'utc', '+02:00'),
+    store: async (t, zone) => {
+      const p = await runOp(t, createProperty, { key: 'review', name: 'Review', type: 'date' });
+      const id = await t.task({ title: 'Plan trip' });
+      const value = { date: '2026-11-09', time: '17:00', zone: String(zone), at: '2026-11-09T17:00:00.000Z' };
+      await writtenElsewhere(t, 'task_prop', taskPropId(t.ctx, id, p), { task_id: id, property_id: p, value: JSON.stringify(value), isDeleted: 0 });
+      return (r) => expect(r.tasks.find((x) => x.id === id)).toMatchObject({ review: '2026-11-09', review__at: '2026-11-09T17:00:00.000Z', review__zone: zone });
     },
   },
   'task_option.option_id': {

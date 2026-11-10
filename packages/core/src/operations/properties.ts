@@ -179,7 +179,7 @@ export async function changePropertyType(
   const typeProblem = propertyTypeProblem(to);
   if (typeProblem) throw new CoreError(typeProblem);
   if (!isSafeTypeChange(p.type, to) && input.convert !== true) throw new CoreError(`Changing ${p.name} from ${typeLabel(p.type, 'hint')} to ${typeLabel(to, 'hint')} needs “convert values”.`); // R-135: the types' words
-  const plans = (await storedValues(ctx, p)).map((r) => ({ ...r, next: convertValue(p, to, r.value) }));
+  const plans = (await storedValues(ctx, p)).map((r) => ({ ...r, next: convertValue(p, to, r.value, ctx.clock.timeZone) }));
   const read = await readPropertyRowsTx(tx, ctx, p.id, plans.map((r) => ({ taskId: r.task, options: r.next === undefined ? [] : optionRowsOf(to, r.next) ?? [] }))); // B-88: the rows `writeInForm` will write
   for (const r of plans) await writeInForm(tx, ctx, { taskId: r.task, propertyId: p.id, type: to, next: r.next, original: r.value, read });
   const orphaned = plans.filter((r) => r.next === undefined).length;

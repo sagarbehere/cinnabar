@@ -70,9 +70,10 @@ const storedAlike = (from: string, to: string) => from === to || directChange(fr
 const losesOption = (p: PropertyDef, to: PropertyDef['type'], v: unknown) => namesUnknownOption(p, v) && !['select', 'multi_select'].includes(to);
 
 /** How one stored value becomes a value of the new type (undefined = fails). */
-export const convertValue = (p: PropertyDef, to: PropertyDef['type'], v: unknown): unknown => (losesOption(p, to, v) ? undefined : convertKnown(p, to, v));
+export const convertValue = (p: PropertyDef, to: PropertyDef['type'], v: unknown, zone: string): unknown => (losesOption(p, to, v) ? undefined : convertKnown(p, to, v, zone));
 
-function convertKnown(p: PropertyDef, to: PropertyDef['type'], v: unknown): unknown {
+/** `zone`: the clock's, in which a date with a time is read ([PROP-15], [PROP-27]). */
+function convertKnown(p: PropertyDef, to: PropertyDef['type'], v: unknown, zone: string): unknown {
   if (p.type === to || (['text', 'long_text'].includes(p.type) && ['text', 'long_text'].includes(to))) return v;
   if (p.type === 'select' && to === 'multi_select') return [v];
   if (p.type === 'multi_select' && to === 'select') {
@@ -81,7 +82,7 @@ function convertKnown(p: PropertyDef, to: PropertyDef['type'], v: unknown): unkn
   }
   if (p.type === 'number' && to === 'duration') return Number.isInteger(v) && (v as number) >= 0 ? v : undefined;
   if (p.type === 'duration' && to === 'number') return v;
-  return parseValue({ type: to, options: p.options }, formatValue(p, v, 'edit') as string); // [PROP-15] 'edit' is never null
+  return parseValue({ type: to, options: p.options }, formatValue(p, v, 'edit') as string, zone); // [PROP-15] 'edit' is never null
 }
 
 /**
@@ -93,7 +94,7 @@ export async function previewTypeChange(ctx: CoreContext, schema: Schema, id: Pr
   const { key } = p;
   if (p.type === to) return null;
   const rows = await storedValues(ctx, p);
-  const failures = rows.filter((r) => convertValue(p, to, r.value) === undefined).length;
+  const failures = rows.filter((r) => convertValue(p, to, r.value, ctx.clock.timeZone) === undefined).length;
   // [PROP-08] [PROP-09] When the stored form changes, views whose raw SQL reads the key may change meaning (N7).
   const rawSqlViews = storedAlike(p.type, to) ? [] : (await loadViews(ctx)).filter((v) => sqlUsesKey(v, key)).map((v) => v.name);
   const rawSql = rawSqlViews.length ? `${pluralForm(rawSqlViews.length, 'This view uses', 'These views use')} \`${key}\` in raw SQL and may need checking: ${rawSqlViews.join(', ')}.` : null;

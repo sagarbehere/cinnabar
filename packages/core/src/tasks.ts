@@ -1,7 +1,8 @@
 // Task mutations. Each writes into a Tx so a command can combine several into one undo step.
 import { ordersByHand, type Sorted } from './sorting';
 import { builtinField, DATE_FIELDS, DATE_GROUPS, isDateField, isIsoDate, literalProblem, normalizeTag, PATCHED_FIELDS, STATUS_VALUES, tagProblem, type DateField, type FlagField, type PatchedField, type PropId, type Status } from '@cinnabar/filter';
-import { dateGroup, editedGroups, isTimeField, TIME_FIELDS, type DateEdits, type TimeField } from './date-group';
+import { dateGroup, editedDateValue, editedGroups, isTimeField, timedValueProblem, TIME_FIELDS, type DateEdit, type DateEdits, type TimeField } from './date-group';
+import { parsedJson } from './json';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { taskPropId, taskTagId } from './ids';
@@ -293,6 +294,8 @@ export async function writeTagsTx(tx: Tx, ctx: CoreContext, w: { taskId: string;
 export function valueProblem(p: Pick<PropertyDef, 'name' | 'type' | 'options'>, value: unknown): string | null {
   const multi = p.type === 'multi_select';
   if (multi && !Array.isArray(value)) return `${p.name} needs a list of its options.`;
+  const timed = p.type === 'date' ? timedValueProblem(value) : undefined; // [PROP-27] a date with a time
+  if (timed !== undefined) return timed === null ? null : `${p.name} needs ${timed}.`;
   const problem = (multi ? (value as unknown[]) : [value]).map((v) => literalProblem(p.type, v, p.options)).find((x) => x !== null);
   return problem ? `${p.name} needs ${problem}.` : null;
 }
@@ -316,13 +319,36 @@ export async function setPropertyTx(
 export async function setPropertyValueTx(
   tx: Tx, ctx: CoreContext, w: { property: PropertyDef; taskId: string; value: unknown; touch?: boolean; read?: PropertyRows | undefined },
 ): Promise<void> {
-  const { property: p, taskId, value } = w;
+  const { property: p, taskId } = w;
+  const value = p.type === 'date' && (typeof w.value === 'string' || isDateEditValue(w.value)) ? await editedDateValueTx(tx, ctx, { property: p, taskId, value: w.value }) : w.value;
   const encoded = encodePropertyValue(p, value);
   const rows = optionRowsOf(p.type, value); // [DATA-40] a multi-select as one row per chosen option (ADR 087)
   const before = tx.writes;
   if (rows) await writeOptionRows(tx, ctx, { taskId, propertyId: p.id, options: rows, read: w.read }); // `read`: a step over many tasks (B-98)
   else await tx.upsert('task_prop', taskPropId(ctx, taskId, p.id), { task_id: taskId, property_id: p.id, value: encoded, ...revived('task_prop') });
   if (w.touch !== false) await signIfChanged(tx, taskId, before);
+}
+
+/** [PROP-27] An edit of a date property's value, set on each task from its own value (D123): `dateEditValue({ time: '17:00' })`. */
+export interface DateEditValue {
+  dateEdit: DateEdit;
+}
+export const dateEditValue = (dateEdit: DateEdit): DateEditValue => ({ dateEdit });
+const isDateEditValue = (v: unknown): v is DateEditValue => typeof v === 'object' && v !== null && 'dateEdit' in v;
+
+/**
+ * [PROP-27] [DATA-46] D123: a date set on a date property (a date alone, as a pick, a rule or a drop sets it, or an edit)
+ * made into the task's value from its own as read (this step's write of it first): a date alone keeps its time and zone.
+ */
+async function editedDateValueTx(tx: Tx, ctx: CoreContext, w: { property: PropertyDef; taskId: string; value: string | DateEditValue }): Promise<unknown> {
+  const v = w.value;
+  if (typeof v === 'string' && !isIsoDate(v)) return v; // not a date: the write's check refuses it, as before
+  const id = taskPropId(ctx, w.taskId, w.property.id);
+  const written = tx.writtenRow('task_prop', id)?.values;
+  const row = written && 'value' in written ? written : (tx.storedAhead('task_prop', id) ?? (await ctx.storage.query({ sql: 'SELECT * FROM task_prop WHERE id = ?', params: [id] }))[0]);
+  const live = row !== undefined && (written === row || isLiveRow('task_prop', row));
+  const own = live && typeof row.value === 'string' ? parsedJson(row.value)?.value : undefined;
+  return editedDateValue(typeof v === 'string' ? { date: v } : v.dateEdit, own, ctx.clock);
 }
 
 /**

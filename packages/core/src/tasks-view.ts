@@ -3,7 +3,7 @@
 // it decides values (inheritance, depth, cycles); the storage's own columns come from `columns`.
 
 import { FIT_AFTER_S, FIT_BEFORE_S } from './clock';
-import { type DateField, type DateGroupColumns, type InheritableField, type PropId, type PropKey, DATE_FIELDS, DATE_GROUPS, followerOf, fromColumn, INHERITABLE_FIELDS, isDateField, isFlagField, ownColumn, parentColumn, parentFromColumn, quoteIdent, quoteLiteral, rankColumn } from '@cinnabar/filter';
+import { type DateField, type DateGroupColumns, type InheritableField, type PropId, type PropKey, DATE_FIELDS, DATE_GROUPS, followerOf, fromColumn, INHERITABLE_FIELDS, isDateField, isFlagField, ownColumn, parentColumn, parentFromColumn, propertyDateGroup, quoteIdent, quoteLiteral, rankColumn } from '@cinnabar/filter';
 import type { StorageColumns } from '@cinnabar/storage/adapter';
 import { notDeleted, taskIs } from './lifecycle';
 import { inheritedFieldsOf } from './inherited-fields';
@@ -37,8 +37,8 @@ export const storedPropValue = (propertyId: PropId, a: string) =>
  * [DATA-43] A date field's or the do time's stored value on row `a`, only when it is one: a real date in `YYYY-MM-DD`
  * form (as `isIsoDate`, whose `Date.UTC` reads years before 0100 as 19xx), or `HH:MM`; else it reads as not set.
  */
-const storedDate = (column: string, a: string) =>
-  `(CASE WHEN ${a}.${column} GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND ${a}.${column} >= '0100' AND date(${a}.${column}) = ${a}.${column} THEN ${a}.${column} END)`;
+const isStoredDateSql = (v: string) => `${v} GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND ${v} >= '0100' AND date(${v}) = ${v}`;
+const storedDate = (column: string, a: string) => `(CASE WHEN ${isStoredDateSql(`${a}.${column}`)} THEN ${a}.${column} END)`;
 const isTimeSql = (v: string) => `${v} GLOB '[0-2][0-9]:[0-5][0-9]' AND ${v} < '24'`;
 
 /** [DATA-50] Whether `v` holds an instant in `toISOString()`'s form, exactly, as core's `isInstant` reads it (a round trip; `strftime` keeps `T24:00`, hence the hour). */
@@ -54,6 +54,21 @@ const storedInstantSql = (v: { date: string; time: string; zone: string; at: str
   `(CASE WHEN ${isTimeSql(v.time)} AND typeof(${v.zone}) = 'text' AND ${v.zone} <> ''
      AND ${isInstantSql(v.at)}
      AND unixepoch(${v.at}) - unixepoch(${v.date} || ' ' || ${v.time}) BETWEEN -${FIT_BEFORE_S} AND ${FIT_AFTER_S} THEN ${v.at} END)`;
+
+/** [PROP-27] A date property's value `v` (JSON text) as its date: the string, or a timed value's date (ADR 200 decision 56). */
+const propertyDateSql = (v: string) =>
+  `(CASE json_type(${v}) WHEN 'object' THEN (CASE json_type(${v}, '$.date') WHEN 'text' THEN json_extract(${v}, '$.date') END) WHEN 'text' THEN json_extract(${v}, '$') END)`;
+
+/**
+ * [PROP-27] [DATA-50] A date property's value `v` (JSON text) as its group (D122): its time, zone and instant, each only when the
+ * value reads as a fixed time's group does (a real date, then decision 54's checks over `$.time`, `$.zone`, `$.at`); else none.
+ */
+function propertyGroupSql(v: string): { time: string; zone: string; at: string } {
+  const x = (k: string) => `json_extract(${v}, '$.${k}')`;
+  const at = `(CASE WHEN json_type(${v}) = 'object' AND ${isStoredDateSql(x('date'))} THEN ${storedInstantSql({ date: x('date'), time: x('time'), zone: x('zone'), at: x('at') })} END)`;
+  const withIt = (k: string) => `(CASE WHEN ${at} IS NOT NULL THEN ${x(k)} END)`;
+  return { time: withIt('time'), zone: withIt('zone'), at };
+}
 
 /** [DATA-45] A date's follower on row `a`, read only with its date: the do time, or a fixed time's instant. */
 function storedFollower(f: DateField, a: string): string {
@@ -230,11 +245,12 @@ const repeatColumns = (): string[] => [
 
 /** [DATA-15] One typed column per property (effective, `__own`, `__from`), plus `__rank` for selects. */
 function propertyColumns(properties: readonly PropertyColumn[], carriedIndex: ReadonlyMap<string, number>): string[] {
-  return properties.flatMap((p) => {
+  return properties.flatMap((p, i) => {
     const k = carriedIndex.get(p.key);
-    const own = ownValue(p, 't'); // [DATA-40] a multi-select's rows; a scalar, read only by a query that selects it (B-51)
+    // [DATA-40] a multi-select's rows; a scalar, read only by a query that selects it (B-51); a date's from its row joined once (`dateJoins`)
+    const own = p.type === 'date' ? `${dateJoin(i)}.value` : ownValue(p, 't');
     const raw = k === undefined ? own : `coalesce(${own}, tr.${col(k)})`;
-    const read = (v: string) => (p.type === 'multi_select' ? v : `json_extract(${v}, '$')`);
+    const read = (v: string) => (p.type === 'multi_select' ? v : p.type === 'date' ? propertyDateSql(v) : `json_extract(${v}, '$')`);
     const cols = [
       `${p.type === 'boolean' ? `coalesce(${read(raw)}, 0)` : read(raw)} AS ${quoteIdent(p.key)}`, // [DATA-31] a yes/no is never empty
       `${read(own)} AS ${quoteIdent(ownColumn(p.key))}`,
@@ -245,8 +261,26 @@ function propertyColumns(properties: readonly PropertyColumn[], carriedIndex: Re
       const cases = (p.options ?? []).map((o, rank) => `WHEN ${quoteLiteral(o.id)} THEN ${rank}`).join(' ');
       cols.push(`${cases ? `CASE ${read(raw)} ${cases} ELSE NULL END` : 'NULL'} AS ${quoteIdent(rankColumn(p.key))}`);
     }
+    if (p.type === 'date') { // [PROP-27] D122: its time, zone and instant, effective (carried whole with the value) and its own
+      const [effective, owned, names] = [propertyGroupSql(raw), propertyGroupSql(own), propertyDateGroup(p.key)];
+      for (const c of ['time', 'zone', 'at'] as const) cols.push(`${effective[c]} AS ${quoteIdent(names[c])}`, `${owned[c]} AS ${quoteIdent(ownColumn(names[c]))}`);
+    }
     return cols;
   });
+}
+
+/** [PROP-27] The alias of a date property's own `task_prop` row in `tasks_v`'s projection, its `i`th property. */
+const dateJoin = (i: number) => `dv${i}`;
+
+/**
+ * [PROP-27] A date property's own value, joined once per task: its many columns (the date, time, zone and instant, each effective
+ * and own) read the one row instead of each looking it up (at 10,000 tasks, a third holding one, reading every column took 1.46 s that way,
+ * 0.47 s joined, and 0.41 s without the property; Node, 2026-11-10).
+ * The row is the one `storedPropValue` reads: live, JSON, the lowest id's.
+ */
+function dateJoins(properties: readonly PropertyColumn[]): string {
+  return properties.map((p, i) => (p.type !== 'date' ? '' : `
+    LEFT JOIN task_prop ${dateJoin(i)} ON ${dateJoin(i)}.id = (SELECT v.id FROM task_prop v WHERE v.task_id = t.id AND v.property_id = ${quoteLiteral(p.id)} AND ${notDeleted('v')} AND json_valid(v.value) ORDER BY v.id LIMIT 1)`)).join('');
 }
 
 /**
@@ -282,7 +316,7 @@ tasks_v AS (
          (SELECT count(*) FROM task c WHERE c.parent_id = t.id AND ${taskIs('live', 'c')} AND ${statusIs('open', 'c')}) AS open_child_count,
          NOT EXISTS (SELECT 1 FROM task c WHERE c.parent_id = t.id AND ${taskIs('live', 'c')}) AS is_leaf${props.length ? `,\n         ${props.join(',\n         ')}` : ''}
     FROM task t
-    LEFT JOIN tree tr ON tr.id = t.id
+    LEFT JOIN tree tr ON tr.id = t.id${dateJoins(properties)}
     WHERE ${taskIs('live', 't')}${o.forIds ? ` AND t.id IN (${wanted})` : ''}
 )`;
 }

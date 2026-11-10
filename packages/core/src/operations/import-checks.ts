@@ -3,7 +3,7 @@
 // refused whole, before anything is written. What readers tolerate (a view that needs repair, a value
 // naming an option another device removed, two properties with one key) isn't a problem here.
 import { propertyTypeProblem } from '@cinnabar/filter';
-import { dateGroupProblems } from '../date-group';
+import { dateGroupProblems, unknownZoneProblem } from '../date-group';
 import type { Row, TableName } from '@cinnabar/storage/adapter';
 import type { ExportFile } from '../export';
 import { isLiveRow } from '../lifecycle';
@@ -42,7 +42,9 @@ interface FileView {
  */
 function importedValueProblem(p: PropertyDef, value: unknown): string | null {
   const strings = (p.type === 'select' && typeof value === 'string') || (p.type === 'multi_select' && Array.isArray(value) && value.every((x) => typeof x === 'string'));
-  return strings ? null : valueProblem(p, value);
+  if (strings) return null;
+  const zone = p.type === 'date' ? unknownZoneProblem(value) : null; // [PROP-27] [EXP-11] as a task's own fixed time's
+  return zone ? `${p.name} needs ${zone}.` : valueProblem(p, value);
 }
 
 /** [TREE-05] [EXP-09] An ordered row's key, if it has one: one the library can't read is refused (Q44). */

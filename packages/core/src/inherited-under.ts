@@ -2,10 +2,10 @@
 // just put under it. It is `tasks_v`'s rule worked out in code over rows the schema reads anyway, as
 // `ancestorsOf` works out its ancestors: the nearest own value up a chain that reaches the top level, and
 // nothing in or below a loop or past MAX_DEPTH ([TREE-08]). A test holds the two equal.
-import { instantColumnOf, isDateField, isFlagField, isIsoDate, type InheritableField, type PropId } from '@cinnabar/filter';
+import { DATE_GROUPS, isDateField, isFlagField, isIsoDate, propertyDateGroup, type InheritableField, type PropId } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
-import { ownGroupOf } from './date-group';
+import { dateValueGroup, ownGroupOf, propertyDate } from './date-group';
 import { inheritedFieldNames, inheritedFieldsOf } from './inherited-fields';
 import { storedValues } from './stored-values';
 import { MAX_DEPTH } from './tree';
@@ -44,12 +44,25 @@ export async function inheritedUnderOf(
   }
   // [DATA-48] Each inherited fixed date's instant, from the task its date comes from: where its group reads ([DATA-50]).
   const instants = new Map<string, ReadonlyMap<string, string>>(); // the date's field → task → instant
+  const atOf = new Map<string, string>(); // a fixed date's field → its instant's column
   for (const f of builtin) {
-    const at = instantColumnOf(f);
-    if (at === undefined || !isDateField(f)) continue;
-    instants.set(f, new Map(input.live.flatMap((t) => (ownGroupOf(f, t).time === null ? [] : [[String(t.id), t[at] as string]]))));
+    if (!isDateField(f)) continue;
+    const g = DATE_GROUPS[f];
+    if (!('at' in g)) continue;
+    atOf.set(f, g.at);
+    instants.set(f, new Map(input.live.flatMap((t) => (ownGroupOf(f, t).time === null ? [] : [[String(t.id), t[g.at] as string]]))));
   }
-  for (const p of props) own.set(p.key, new Map((await storedValues(ctx, p, { liveTasks: true })).map((v) => [v.task, v.value])));
+  for (const p of props) {
+    const values = await storedValues(ctx, p, { liveTasks: true });
+    if (p.type !== 'date') {
+      own.set(p.key, new Map(values.map((v) => [v.task, v.value])));
+      continue;
+    }
+    // [PROP-27] A date property passes its date, and its instant where its time reads, as tasks_v reads the value it carries.
+    own.set(p.key, new Map(values.map((v) => [v.task, propertyDate(v.value)])));
+    atOf.set(p.key, propertyDateGroup(p.key).at);
+    instants.set(p.key, new Map(values.flatMap((v) => (dateValueGroup(v.value).time === null ? [] : [[v.task, (v.value as { at: string }).at]]))));
+  }
   const flags = new Set(inheritedFieldNames(input, { flags: true }));
   const fields = inheritedFieldNames(input);
   const memo = new Map<string, Readonly<Record<string, unknown>>>();
@@ -63,7 +76,7 @@ export async function inheritedUnderOf(
     for (const f of fields) {
       const holder = chain.find((id) => own.get(f)?.has(id));
       passed[f] = holder === undefined ? (flags.has(f) ? false : null) : own.get(f)?.get(holder);
-      const at = instantColumnOf(f);
+      const at = atOf.get(f);
       if (at !== undefined) passed[at] = holder === undefined ? null : (instants.get(f)?.get(holder) ?? null);
     }
     memo.set(parentId, passed);

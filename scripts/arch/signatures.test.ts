@@ -135,4 +135,9 @@ describe('every ownership signature catches one form and lets its nearest legiti
     expect(scanFile(file, caught, signature(id)).hits, caught).not.toEqual([]);
     expect(scanFile(file, passed, signature(id)).hits, passed).toEqual([]);
   });
+  it('date-group-write: also an instant made by hand, as a date property’s timed value would be ([PROP-27])', () => {
+    const caught = "const v = { date, time, zone, at: zonedInstant(date, time, zone) };";
+    expect(scanFile('packages/core/src/tasks.ts', caught, signature('date-group-write')).hits, caught).not.toEqual([]);
+    expect(scanFile('packages/core/src/tasks.ts', 'const v = dateValue(date, time, zone);', signature('date-group-write')).hits).toEqual([]);
+  });
 });

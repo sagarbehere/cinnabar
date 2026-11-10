@@ -30,7 +30,7 @@ const NEW_YORK: CompileContext = {
   dayStart: (d) => [4, 5].map((h) => new Date(Date.parse(`${d}T0${h}:00:00.000Z`)).toISOString()).find((i) => nyLocal(i) === `${d} 00:00`) as string,
 };
 
-const COLUMNS = ['id', 'status', 'due_date', 'due_at', 'do_date', 'do_time', 'deadline', 'deadline_at', 'completed_at', 'created_at'];
+const COLUMNS = ['id', 'status', 'due_date', 'due_at', 'do_date', 'do_time', 'deadline', 'deadline_at', 'completed_at', 'created_at', 'started', 'started__at'];
 const ROWS: TaskRow[] = [
   { id: 'a', status: 'open', due_date: day(0), due_at: at(0, '10:29') }, // a fixed time: 10:29
   { id: 'b', status: 'open', due_date: day(0), due_at: at(0, '10:30') },
@@ -45,6 +45,8 @@ const ROWS: TaskRow[] = [
   { id: 'm', status: 'done', completed_at: at(0, '10:30').replace(':00.000Z', ':10.000Z') }, // 10 seconds into now's minute
   { id: 'k', status: 'open', do_date: day(1), do_time: '00:30' }, // after midnight
   { id: 'z', status: 'open' }, // no dates at all
+  { id: 'p', status: 'open', started: day(0), started__at: at(0, '10:29') }, // [PROP-27] a date property with a time: fixed, like a due time
+  { id: 'q', status: 'open', started: day(0) }, // and one without
 ];
 
 /** A stand-in `tasks_v` holding `rows`. */
@@ -82,6 +84,13 @@ describe('now in a filter (ADR 200 decision 11)', () => {
     expect(nowInstant({ now: Date.parse(at(0, '10:30')) + 42_123 })).toBe(at(0, '10:30'));
   });
 
+  it('[FILT-22] [PROP-27] a date property with a time compares by its instant, as a due time does; without one, by its whole day', () => {
+    expect(matches('started < now')).toEqual(['p']);
+    expect(matches('started <= now')).toEqual(['p', 'q']);
+    expect(matches('started within next 3h')).toEqual(['q']);
+    expect(matches('started = today')).toEqual(['p', 'q']);
+  });
+
   it('[FILT-22] now moved by hours or minutes: now+3h is 13:30, now-1m is 10:29', () => {
     expect(matches('due < now+3h')).toEqual(['a', 'b', 'c', 'e']); // today's untimed day hasn't ended at 13:30
     expect(matches('due <= now-1m')).toEqual(['a', 'd', 'e']); // today's untimed day has begun
@@ -98,7 +107,7 @@ describe('now in a filter (ADR 200 decision 11)', () => {
     expect(matches('completed = now')).toEqual(['m']);
     expect(matches('completed within past 3h')).toEqual(['j']); // 07:30 to 10:30
     expect(matches('completed within next 3h')).toEqual(['m']);
-    expect(matches('due != now')).toEqual(['a', 'c', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'm', 'z']);
+    expect(matches('due != now')).toEqual(['a', 'c', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'm', 'p', 'q', 'z']);
   });
 
   it('[FILT-23] an untimed date is its whole day: <= and >= now all day, < now once it has ended, > now before it begins', () => {
@@ -136,7 +145,7 @@ describe('now in a filter (ADR 200 decision 11)', () => {
 
   it('[FILT-13] [FILT-22] [FILT-23] at any moment, SQL and the reference evaluator agree on every condition on now', () => {
     const NOW_OPS = ['eq', 'neq', 'lt', 'lte', 'gt', 'gte'] as const;
-    const field = fc.constantFrom('due_date', 'do_date', 'deadline', 'completed_at');
+    const field = fc.constantFrom('due_date', 'do_date', 'deadline', 'completed_at', 'started');
     const onNow = fc.oneof(
       fc.tuple(field, fc.constantFrom(...NOW_OPS), fc.integer({ min: -3000, max: 3000 })).map(([f, op, nowMinutes]): Filter => ({ field: f, op, value: { rel: nowMinutes ? { nowMinutes } : 'now' } })),
       fc.tuple(field, fc.boolean(), fc.integer({ min: 1, max: 48 })).map(([f, next, h]): Filter => ({ field: f, op: 'within', value: { rel: next ? { nextHours: h } : { pastHours: h } } })),

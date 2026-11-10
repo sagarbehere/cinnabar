@@ -97,7 +97,7 @@ function dateLeaf(c: Condition, field: FieldInfo, row: TaskRow, ctx: CompileCont
   const raw = row[field.name];
   if (typeof raw !== 'string') return c.op === 'neq';
   // [DATA-48] A fixed time's day is its instant's in the clock's zone, as the compiler reads it.
-  const atColumn = instantColumnOf(field.name);
+  const atColumn = instantColumnOf(field);
   const at = atColumn === undefined ? null : row[atColumn];
   const timed = typeof at === 'string';
   const b = dateBounds(c, timed ? { ...field, type: 'timestamp' } : field, ctx);

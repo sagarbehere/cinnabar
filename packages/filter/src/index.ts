@@ -100,7 +100,7 @@ export {
   DATE_GROUPS,
   type DateGroupColumns,
   followerOf,
-  instantColumnOf,
+  propertyDateGroup,
   TEXT_STORED_FIELDS,
   type TextStoredField,
   parentColumn,

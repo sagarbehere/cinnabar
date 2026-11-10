@@ -224,14 +224,25 @@ export const followerOf = (f: DateField): string => {
   const g: DateGroupColumns = DATE_GROUPS[f];
   return 'at' in g ? g.at : g.time;
 };
+/** [PROP-27] A date property's group in `tasks_v`, fixed like a deadline's (D122): its time, zone and instant, each with its `__own`. */
+export const propertyDateGroup = (key: string): { time: string; zone: string; at: string } => ({ time: `${key}__time`, zone: `${key}__zone`, at: `${key}__at` });
+
 /**
- * [DATA-48] The `tasks_v` column with the instant of a field's fixed time (`due_at`, `deadline_at`), which decides the day the
- * date is on where it reads; undefined for any other field (a do date is floating, a property's time comes with unit 4).
+ * [DATA-45] [PROP-27] The `tasks_v` columns of a date field's group: a built-in date's (`DATE_GROUPS`) or a date property's
+ * (`propertyDateGroup`); undefined for any other field. The one lookup every reader of a date's time goes through.
  */
-export const instantColumnOf = (name: string): string | undefined => {
-  if (!isDateField(name)) return undefined;
-  const g: DateGroupColumns = DATE_GROUPS[name];
-  return 'at' in g ? g.at : undefined;
+export function dateGroupOf(field: Pick<FieldInfo, 'name' | 'type' | 'property'>): { time: string; zone?: string; at?: string } | undefined {
+  if (isDateField(field.name)) return DATE_GROUPS[field.name];
+  return field.type === 'date' && field.property ? propertyDateGroup(field.name) : undefined;
+}
+
+/**
+ * [DATA-48] The `tasks_v` column with the instant of a field's fixed time (`due_at`, `deadline_at`, a date property's
+ * `<key>__at`), which decides the day the date is on where it reads; undefined for any other field (a do date is floating).
+ */
+export const instantColumnOf = (field: Pick<FieldInfo, 'name' | 'type' | 'property'>): string | undefined => {
+  const g = dateGroupOf(field);
+  return g && 'at' in g ? g.at : undefined;
 };
 /** [DATA-45] `tasks_v`'s columns of the date groups that no filter names as a field: each effective, and the task's own. */
 const DATE_GROUP_COLUMNS: readonly string[] = [...Object.values(DATE_GROUPS).flatMap((g: DateGroupColumns): string[] => ('at' in g ? [g.time, g.zone, g.at] : [])), ...DATE_FIELDS.map(followerOf)];
@@ -330,6 +341,8 @@ export function tasksViewColumns(ctx: SchemaContext): { columns: ReadonlySet<str
     ...TASKS_V_COLUMNS,
     // [DATA-31] every property's own value and its source.
     ...ctx.properties.flatMap((p) => [p.key, ownColumn(p.key), fromColumn(p.key), ...(p.type === 'select' ? [rankColumn(p.key)] : [])]),
+    // [PROP-27] a date property's time, zone and instant, each effective and its own (D122)
+    ...ctx.properties.filter((p) => p.type === 'date').flatMap((p) => Object.values(propertyDateGroup(p.key)).flatMap((c) => [c, ownColumn(c)])),
   ].map((c) => c.toLowerCase()));
   // ADR 094: the columns that always hold JSON (or nothing), the only ones a JSON function may read.
   const json = new Set(['tags', 'ancestor_ids', ...ctx.properties.filter((p) => p.type === 'multi_select').flatMap((p) => [p.key, ownColumn(p.key)])]);

@@ -1,9 +1,9 @@
 // [VIEW-11] [UI-101] [DATA-48] What a view's field sort and date grouping read from each `tasks_v` row, and how sort values compare.
 // A built-in date sorts by the day and time it shows on (`shownDate`), so a sort, a group and a chip agree on a fixed time's day.
-import { DATE_GROUPS, findField, instantColumnOf, isDateField, ordinal, quoteIdent, rankColumn, type DateField } from '@cinnabar/filter';
+import { DATE_GROUPS, findField, ordinal, propertyDateGroup, quoteIdent, rankColumn, type DateField } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError } from './context';
-import { shownDate, type DayTime } from './shown-date';
+import { shownDate, shownFieldOf, type DayTime } from './shown-date';
 
 /** A sort value: a built-in date's day and time as shown (`DayTime`), or the column's value. */
 export type SortValue = SqlValue | DayTime;
@@ -12,13 +12,14 @@ type FieldContext = Parameters<typeof findField>[0];
 
 /** The columns a grouping by a built-in date reads: its value and, for a fixed time, its instant. */
 export function groupColumns(field: DateField): string {
-  const at = instantColumnOf(field);
+  const g: { time: string; at?: string } = DATE_GROUPS[field];
+  const at = g.at;
   return `, ${quoteIdent(field)} AS group_value${at === undefined ? '' : `, ${quoteIdent(at)} AS group_at`}`;
 }
 
 /** [DATA-48] A row's group: the day its date shows on (`shownDate`, as its sort and chip read it, R-395), else none. */
 export function groupValueOf(r: Row, field: DateField, timeZone: string): string | null {
-  const at = instantColumnOf(field);
+  const { at }: { time: string; at?: string } = DATE_GROUPS[field];
   return shownDate({ [field]: r.group_value, ...(at === undefined ? {} : { [at]: r.group_at }) }, field, timeZone)?.day ?? null;
 }
 
@@ -32,16 +33,19 @@ export function sortReader(schema: FieldContext, sortFields: readonly string[]):
     if (!field) throw new CoreError(`Unknown sort field "${f}".`);
     return field;
   });
+  // [PROP-27] a date property sorts as a built-in date: by the day and time it shows on
+  const dates = fields.map((field) => shownFieldOf(field));
+  const groups = dates.map((d) => (d === undefined ? undefined : typeof d === 'string' ? DATE_GROUPS[d] : propertyDateGroup(d.property)));
   const columns = fields.map((field, i) => {
-    if (!isDateField(field.name)) return `, ${quoteIdent(field.type === 'select' ? rankColumn(field.name) : field.name)} AS s${i}`;
-    const g = DATE_GROUPS[field.name];
-    return `, ${quoteIdent(field.name)} AS s${i}, ${quoteIdent(g.time)} AS s${i}_time${'at' in g ? `, ${quoteIdent(g.at)} AS s${i}_at` : ''}`;
+    const g: { time: string; at?: string } | undefined = groups[i];
+    if (!g) return `, ${quoteIdent(field.type === 'select' ? rankColumn(field.name) : field.name)} AS s${i}`;
+    return `, ${quoteIdent(field.name)} AS s${i}, ${quoteIdent(g.time)} AS s${i}_time${g.at ? `, ${quoteIdent(g.at)} AS s${i}_at` : ''}`;
   }).join('');
   const valuesOf = (r: Row, timeZone: string): SortValue[] => fields.map(({ name }, i) => {
-    if (!isDateField(name)) return r[`s${i}`] ?? null;
-    const g: { time: string; at?: string } = DATE_GROUPS[name];
+    const [d, g]: [typeof dates[number], { time: string; at?: string } | undefined] = [dates[i], groups[i]];
+    if (!d || !g) return r[`s${i}`] ?? null;
     const row = { [name]: r[`s${i}`], [g.time]: r[`s${i}_time`], ...(g.at ? { [g.at]: r[`s${i}_at`] } : {}) };
-    const shown = shownDate(row, name, timeZone);
+    const shown = shownDate(row, d, timeZone);
     return shown && { day: shown.day, time: shown.time };
   });
   return { columns, valuesOf };

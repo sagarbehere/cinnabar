@@ -275,8 +275,9 @@ export const SIGNATURES: Signature[] = [
   },
   {
     // [DATA-46] ADR 200 decision 2: a fixed time's zone and instant are written only by the group writer, with the rest of its group.
-    id: 'date-group-write', pattern: /\b(?:due|deadline)_(?:zone|at)\s*:(?!\s*(?:string|IsoDate)\b)/, scope: ['packages/core/src/**/*.ts', 'packages/ui/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'],
-    allowed: ['packages/core/src/date-group.ts'], owner: 'dateGroup / editedGroups in packages/core/src/date-group.ts (ADR 200)',
+    // A due or deadline zone or instant written by hand, or an instant made by hand (a date property's timed value too, [PROP-27]).
+    id: 'date-group-write', pattern: /\b(?:due|deadline)_(?:zone|at)\s*:(?!\s*(?:string|IsoDate)\b)|\bzonedInstant\(/, scope: ['packages/core/src/**/*.ts', 'packages/ui/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'],
+    allowed: ['packages/core/src/date-group.ts', 'packages/core/src/clock.ts'], owner: 'dateGroup / editedGroups / dateValue in packages/core/src/date-group.ts (ADR 200)',
   },
   {
     id: 'status-read', pattern: /\bstatus\s*(?:=\s*'|<>|IS\b|(?:NOT\s+)?IN\s*\()/, scope: ['packages/core/src/**/*.ts', 'packages/storage/src/**/*.ts', 'apps/*/src/**/*.{ts,vue}'],
