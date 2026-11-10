@@ -20,8 +20,8 @@ _Last updated: 2026-11-10, the ninety-second session._
 
 ## Next
 
-1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Units 1–4 deployed (the deploy log below); unit 5 (the phrases) built. **Next: the engine spike** (decision 35: rrule.js against our own over the closed set, on the property tests' rules from `arbitraries.ts`), **then unit 6**, the one writer of completions alone (a full run after it).
-   Also: import's recurrence checks with unit 7; ADR 200 decision 16 to name D125 when next touched (review note). The visual tolerance (0.2 %) let 2e-1's Settings boxes pass unseen; the editor's Layout section has no snapshot.
+1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Units 1–4 deployed (the deploy log below); unit 5 (the phrases) built. Engine spike done (decision 35: our own; its code in `docs/archive/2026-11-10-repeat-engine-spike.md` for unit 7a). **Next: unit 6**, the one writer of completions alone (a full run after it).
+   Also: import's recurrence checks with unit 7; The visual tolerance (0.2 %) let 2e-1's Settings boxes pass unseen; the editor's Layout section has no snapshot.
 2. **The next scoped review** after 6 product commits since a8678d1 (4 so far, `test:report`).
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
 4. **Phase 8, the agent, after Phase 7** (ADR 196): its plan is in `git show 346ca73:docs/progress.md`.
