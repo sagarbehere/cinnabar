@@ -3,7 +3,7 @@ import type { Row, TableName } from '@cinnabar/storage/adapter';
 import { exportData, type ExportFile } from '../export';
 import { formulaIdOf, ROW_FORMULAS, settingId } from '../ids';
 import { inTx } from '../tx';
-import { createTestCore, liveTasks, storedRows, writtenElsewhere, runOp } from '../testing';
+import { createTestCore, liveTasks, readTask, storedRows, writtenElsewhere, runOp } from '../testing';
 import { importData } from './import';
 import { changePropertyType, createProperty } from './properties';
 import { setInherited, setWeekStart } from './settings';
@@ -178,6 +178,17 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     Object.assign(first(f, 'task'), { due_date: '2026-11-09', due_time: '17:00', due_zone: 'UTC', due_at: '2026-11-07T17:00:00.000Z', deadline: '2026-11-10', deadline_time: '08:00', deadline_zone: 'UTC', deadline_at: null });
     const { result } = await importing(f);
     await expect(result).resolves.toBeDefined();
+  });
+
+  it('[EXP-11] [DATA-51] a repeat that reads, with its count, goes through, and so does a task with no count; nothing moves forward', async () => {
+    const f = await file();
+    const recurrence = JSON.stringify({ v: 1, rule: 'FREQ=WEEKLY;WKST=MO;BYDAY=MO', from: 'schedule', anchor: 'do' });
+    Object.assign(first(f, 'task'), { do_date: '2026-09-07', recurrence, repeat_done: 3 });
+    const { t, result } = await importing(f);
+    await expect(result).resolves.toBeDefined();
+    expect(await readTask(t, String(first(f, 'task').id))).toMatchObject({ do_date: '2026-09-07', repeat_done: 3, status: 'open' });
+    Object.assign(first(f, 'task'), { recurrence: null, repeat_done: null });
+    await expect((await importing(f)).result).resolves.toBeDefined();
   });
 
   it('[EXP-09] the message counts the problems, names the first three, and says nothing was imported', () => {

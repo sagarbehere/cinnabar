@@ -46,7 +46,7 @@ describe('the paths of a completion (ADR 200 decision 26)', () => {
     expect(FORMS['a completion recorded']!.pattern.test('    if (status === \'done\') tx.complete(String(row.id));')).toBe(true);
     expect(FORMS['a completion recorded']!.pattern.test('step.complete(id);')).toBe(true);
     const status = FORMS['the status column written']!.pattern;
-    for (const write of ["await tx.update('task', id, { status, completed_at: null });", 'tx.update("task", id, { "status": "done" })', "await tx.upsert('task', id, { title, status: s });"]) expect(status.test(write), write).toBe(true);
+    for (const write of ["await tx.update('task', id, { status, completed_at: null });", "await step.update('task', id, { status: 'done' });", 'tx.update("task", id, { "status": "done" })', "await tx.upsert('task', id, { title, status: s });"]) expect(status.test(write), write).toBe(true);
     for (const fine of ['const { status } = row;', "await tx.update('task', id, { title });", "if (row.status === 'done') tx.touch('task', id);"]) expect(status.test(fine), fine).toBe(false);
     expect(FORMS['the step’s completions read']!.pattern.test('const asked = set.completions.filter((c) => selected.has(c.id));')).toBe(true);
     expect(withoutComments('/**\n * written by `writeCompletionsTx`, a reopening\n */\n  run(); // writeCompletions(tx)')).not.toMatch(FORMS['the writer of completions, wired or run']!.pattern);

@@ -1,10 +1,10 @@
 // [CMD-14] [CMD-21] Natural-language dates ("tmrw", "next fri", "oct 5"), for the date pickers and
 // quick entry ([CMD-39]).
-import { addDays, dateParts, isIsoDate, startOfNextWeek, startOfWeek } from '@cinnabar/filter';
+import { addDays, dateParts, isIsoDate, isoDate, startOfNextWeek, startOfWeek } from '@cinnabar/filter';
 import { casual } from 'chrono-node';
 
 const pad = (n: number) => String(n).padStart(2, '0');
-const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const iso = (d: Date) => isoDate(d.getFullYear(), d.getMonth() + 1, d.getDate()); // chrono's local date, its parts as read (R-408)
 
 /**
  * Parses what the user typed into a floating local date, relative to `today` (YYYY-MM-DD, the

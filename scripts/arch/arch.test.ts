@@ -558,17 +558,21 @@ describe('ownership signatures (ADR 046)', () => {
       "const [y, m, d] = today.split('-').map(Number) as [number, number, number];",
       'const month = Number(day.slice(5, 7));',
       'const dd = Number(day.slice(8));',
-      "const { y, m, day } = dateParts(start); const rest = id.slice(8); const code = 'keys:x'.slice(5, 9); const n = Number(text.slice(1));",
+      'const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;',
+      'const y = Number(d.slice(0, 4)); const d2 = parseInt(d.slice(8, 10), 10);',
+      'const year = +today.slice(0, 4);',
+      "const { y, m, day } = dateParts(start); const rest = id.slice(8); const code = 'keys:x'.slice(5, 9); const n = Number(text.slice(1)); const k = `${a}-${b}`;",
     ].join('\n');
-    expect(scanFile('packages/core/src/x.ts', partsText, parts).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+    expect(scanFile('packages/core/src/x.ts', partsText, parts).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(scanFile('packages/filter/src/dates.ts', partsText, parts).hits).toEqual([]);
     const codes = SIGNATURES.filter((s) => s.id === 'weekday-code-by-hand');
     const codeText = [
       'const iso = WEEKDAYS.indexOf(d) + 1;',
       'const code = WEEKDAYS[n - 1];',
+      'const i = WEEKDAYS.findIndex((w) => w === d); const last = WEEKDAYS.at(-1);',
       'const n = isoDayOf(code); const name = SHORT_WEEKDAY_NAMES[i]; const all = WEEKDAY_NAMES[i]; const w = WORKDAYS[0];',
     ].join('\n');
-    expect(scanFile('packages/core/src/repeat-phrase.ts', codeText, codes).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('packages/core/src/repeat-phrase.ts', codeText, codes).hits.map((h) => h.line)).toEqual([1, 2, 3]);
     expect(scanFile('packages/core/src/repeat-rule.ts', codeText, codes).hits).toEqual([]);
   });
 

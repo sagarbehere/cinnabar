@@ -1,6 +1,6 @@
 // [DATA-52] The closed rule set (ADR 200 decision 20; D129): the RRULEs the repeat phrases write ([CMD-59]),
 // one writer, and a reader that takes exactly what the writer writes.
-import { isIsoDate, type IsoDate } from '@cinnabar/filter';
+import { isIsoDate, isoDate, type IsoDate } from '@cinnabar/filter';
 
 /** RFC 5545's weekdays, Monday first: index + 1 is the ISO weekday ([DATA-27]'s week start counts so). */
 export const WEEKDAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'] as const;
@@ -128,7 +128,8 @@ function endOf(parts: Map<string, string>): RepeatEnd | undefined {
   const u = parts.get('UNTIL');
   if (c !== undefined) return u === undefined && count(c, REPEAT_MAX) !== undefined ? { kind: 'count', count: Number(c) } : undefined;
   if (u === undefined) return null;
-  const date = /^\d{8}$/.test(u) ? `${u.slice(0, 4)}-${u.slice(4, 6)}-${u.slice(6)}` : '';
+  const m = /^(\d{4})(\d{2})(\d{2})$/.exec(u); // RFC 5545's DATE form, YYYYMMDD
+  const date = m ? isoDate(Number(m[1]), Number(m[2]), Number(m[3])) : '';
   return isIsoDate(date) ? { kind: 'until', date } : undefined;
 }
 
