@@ -546,6 +546,7 @@ describe('ownership signatures (ADR 046)', () => {
       'const WORDS = new Map(WEEKDAY_NAMES.flatMap((n, i) => [[n.toLowerCase(), i]]));',
       'const dayName = (d: Weekday): string => (WEEKDAY_NAMES[WEEKDAYS.indexOf(d)] as string).slice(0, 3);',
       "const day = shortWeekday(date); const head = `${WEEKDAY_NAMES[i]}, ${d}`; const short = SHORT_WEEKDAY_NAMES[i]; const n = weekdayNamed(w);",
+      'const t = `${SHORT_WEEKDAY_NAMES[i]} ${WEEKDAY_NAMES[j]} ${text.slice(1)}`; const ws = SHORT_WEEKDAY_NAMES.map((n) => n.toLowerCase());',
     ].join('\n');
     expect(scanFile('packages/ui/src/logic/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
     expect(scanFile('packages/filter/src/dates.ts', text, sig).hits).toEqual([]);
@@ -559,6 +560,7 @@ describe('ownership signatures (ADR 046)', () => {
       'const WORDS = new Map(MONTH_NAMES.flatMap((n, i) => [[n.toLowerCase(), i + 1]]));',
       'const monthName = (m: number): string => (MONTH_NAMES[m - 1] as string).slice(0, 3);',
       'const long = `${MONTH_NAMES[d.m - 1]}`; const short = SHORT_MONTH_NAMES[d.m - 1]; const m = monthNamed(w);',
+      'const t = `${SHORT_MONTH_NAMES[m]} ${MONTH_NAMES[n]} ${text.slice(1)}`; const ms = SHORT_MONTH_NAMES.map((n) => n.toLowerCase());',
     ].join('\n');
     expect(scanFile('packages/ui/src/logic/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
     expect(scanFile('packages/filter/src/dates.ts', text, sig).hits).toEqual([]);
