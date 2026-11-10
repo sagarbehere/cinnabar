@@ -1,7 +1,7 @@
 // Which chips a view's rows show ([PROP-13], [PROP-14], ADR 100): the default chips, which follow the
 // properties' "Show as a chip by default" live, or the chips chosen for the view. The one place that decides.
 import type { BuiltinChip } from './builtin-chips';
-import { pluralForm } from './plural';
+import { listText, pluralForm } from './plural';
 import { findPropertyByKey, type PropertyDef } from './query';
 
 /** What the chip lists hold: a property, or a built-in field (ADR 190), drawn as an icon or a date (`builtin`, ADR 201). */
@@ -46,8 +46,7 @@ const NAMED_VIEWS = 4;
 /** "The Deep work and Errands views", "The Deep work, Errands, Calls and 4 more views". */
 function viewsPhrase(names: readonly string[]): string {
   const shown = names.length > NAMED_VIEWS ? [...names.slice(0, NAMED_VIEWS - 1), `${names.length - NAMED_VIEWS + 1} more`] : [...names];
-  const list = shown.length > 1 ? `${shown.slice(0, -1).join(', ')} and ${shown.at(-1)}` : (shown[0] as string);
-  return `The ${list} ${pluralForm(names.length, 'view', 'views')}`;
+  return `The ${listText(shown)} ${pluralForm(names.length, 'view', 'views')}`;
 }
 
 /**

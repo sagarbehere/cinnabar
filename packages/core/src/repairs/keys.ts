@@ -4,6 +4,7 @@ import type { CoreContext } from '../context';
 import { notDeleted } from '../lifecycle';
 import { inTx } from '../tx';
 import { groupBy } from '../group-by';
+import { listText } from '../plural';
 
 export interface KeyRepair {
   /** The key the lowest id kept. */
@@ -69,6 +70,6 @@ export function keyRepairText(repairs: readonly KeyRepair[]): string {
   return repairs.map((r) => {
     const keys = r.renamed.map((p) => `“${p.key}”`);
     if (keys.length === 1) return `Two devices each made a property “${r.key}”. One is now ${keys[0]}.`;
-    return `${keys.length + 1} devices each made a property “${r.key}”. The others are now ${keys.slice(0, -1).join(', ')} and ${keys.at(-1)}.`;
+    return `${keys.length + 1} devices each made a property “${r.key}”. The others are now ${listText(keys)}.`;
   }).join(' ');
 }

@@ -3,5 +3,9 @@
 /** The word for one or for many, without the number: `pluralForm(2, 'This view uses', 'These views use')`. */
 export const pluralForm = (n: number, one: string, many: string): string => (n === 1 ? one : many);
 
+/** Items joined as a sentence lists them: "a", "a and b", "a, b and c" (`word` "or" for a choice). */
+export const listText = (items: readonly string[], word: 'and' | 'or' = 'and'): string =>
+  items.length > 1 ? `${items.slice(0, -1).join(', ')} ${word} ${items.at(-1) as string}` : (items[0] ?? '');
+
 /** `n` with the word for one or for many: `plural(3, 'task', 'tasks')` is "3 tasks". */
 export const plural = (n: number, one: string, many: string): string => `${n} ${pluralForm(n, one, many)}`;

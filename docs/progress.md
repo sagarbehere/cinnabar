@@ -14,7 +14,7 @@ _Last updated: 2026-11-10, the ninety-first session._
 | 7 — a native iOS and iPadOS build | Not started (ADR 199; first: Xcode vs the standing decision). |
 | 8 — the agent | Decided, not started (ADR 196; its plan below). |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D126); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D131); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
 **Done in the ninety-first session** (`git log` 453aff4..HEAD, all pushed): unit 3 recorded as deployed. **Unit 4, date property times** ([PROP-27]; D122–D125): 4a, core (bda69f0, de2f99e after review F1–F8: the old-type repair sets a timed text aside alike in every zone, D125), and 4b, the picker's time box, quick entry's time, chip and pane (c5e4eef, e674526 after review F1–F8); both reviews' follow-ups clean. **Full run on e674526 passed** (8.7 min, no FLAKY). B-126: the row editor and the bulk pane don't show a property's time yet. Three sync tests failed once under load 12 in a verify:fast, passing alone and since: watch.
 

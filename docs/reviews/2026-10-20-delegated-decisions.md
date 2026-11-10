@@ -805,3 +805,38 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** read it in the device's zone (not deterministic, against §4 rule 3); in UTC (deterministic, but a zone nobody set); its date alone (the time lost); set it aside in `orphaned`.
 - **Picked:** set it aside.
 - **Why:** the repair must give one answer everywhere, and setting aside keeps the text for the person to see and set again; the case needs an old device writing that exact form after a type change, which is rare.
+
+## D126 — the date a phrase repeats from ([CMD-59], ADR 200 decisions 19, 22 and 39, 2026-11-10)
+
+- **Question:** a stored repeat always names its anchor (`do`, `due` or `deadline`); the phrases name only `from due` and `from deadline`. What does a phrase without either mean, and how is a stored `do` anchor written?
+- **Options:** no `from` means `do` (then "every mon" on a task with only a due date anchors a do date it doesn't have); no `from` means "chosen by the task when set", by decision 22's order, and a stored `do` is written without one; add `from do` to the phrases.
+- **Picked:** chosen by the task; `do` written without a `from`; no `from do`.
+- **Why:** decision 22 already says which date a task repeats from; the phrase only overrides it. The read phrase carries `anchor` as `due`, `deadline` or none, and the unit that sets a repeat (7) resolves none. A `do` series shown as "every Mon" is right, as `do` is the first choice.
+
+## D127 — the end of a repeat as typed and as written ([CMD-59], ADR 200 decision 39, 2026-11-10)
+
+- **Question:** decision 39 has `until 31 dec` ("the next one") and `5 times`. Which dates read, and how is an end written back, when "the next 31 Dec" changes with today?
+- **Options:** a fixed `<day> <month> [<year>]` reader of our own; the date picker's own reader ([CMD-14], which already reads "the next one"); written with or without its year.
+- **Picked:** the date picker's reader (so `until fri`, `until 2027-01-31`, `until dec 31` read too); written always with its year (`until 31 Dec 2026`); `1 time` to `999 times`.
+- **Why:** one reader of typed dates (owners), whose "next on or after today" is decision 39's meaning; a text without a year would read as another date next year, so the canonical form couldn't round-trip. An end before the first occurrence is the engine's check (decision 20's ten years), not the reader's.
+
+## D128 — the canonical phrase ([CMD-59], ADR 200 decision 39, 2026-11-10)
+
+- **Question:** decision 39 wants one canonical form per rule, shown in the pane, tooltips and the line; its examples are lower case (`every mon`), decisions 38, 40 and 41 show `Every week on Sat`, `every Mon`, `the first Sat`.
+- **Options:** lower case throughout; weekdays and months capitalised as the app's dates are (`Mon`, `3 Mar`); ordinals as words or numerals; `every Sat` or `every week on Sat`.
+- **Picked:** lower case but weekdays and months, short and capitalised (`every Mon, Wed and Fri`, `every year on 3 Mar`); numerals (`the 2nd Tue`, `the 1st`); `every Sat` for one week, `every 2 weeks on Tue` otherwise; Monday to Friday as `every weekday`; days in week order from the week start, month days ascending with the last day last; pieces in the order rule, `after done`, end, `from …`. The reader is lenient: whole names, `first`, `every week on sat`, `after completion`, any order of the pieces.
+- **Why:** the canonical text is shown, so it follows the app's own date forms (decision 40's "Repeats every Mon · from Mon 9 Nov"); numerals because decision 39's own list uses them and they line up with `15th` and `31st`; a lenient reader with one writer is [FILT-05]'s pattern. A screen that starts a sentence with it capitalises its first letter itself.
+
+## D129 — what the closed rule set's reader takes ([DATA-52], ADR 200 decision 20, 2026-11-10)
+
+- **Question:** decision 20 says the reader accepts exactly the rules the grammar writes. Exactly as text, or any RRULE that means one of them (parts in another order, `INTERVAL=1`, lower case)? And when is `WKST` written ("from the week start when set")?
+- **Options:** a parser that takes equivalent spellings; the text the writer writes for what was read, and nothing else. `WKST` on every weekly rule, or only where it changes an outcome (an interval over 1 with several days).
+- **Picked:** exactly the writer's text (`writeRule(readRule(t)) === t`); `WKST` on every weekly rule, from the week start setting when the repeat is set; `BYDAY` in week order from it; `INTERVAL` 2 to 999 and `COUNT` 1 to 999.
+- **Why:** only our writer writes `recurrence`, and an import that brings another spelling is refused (decision 33), so a strict reader costs nothing and makes "the closed set" a single check with no second grammar to keep in step. `WKST` on every weekly rule keeps the rule's form independent of its interval, so changing "every Tue" to "every 2 weeks on Tue" can't change its week start. The limits keep every number short; a rule with no occurrence within ten years (`every 20 years`, `every 999 weeks`) is the engine's refusal, as [DATA-52] says.
+
+## D130 — `every week`, `every month`, `every year` without a day ([CMD-59], ADR 200 decisions 20 and 38, 2026-11-10)
+
+- **Question:** decision 20 makes every part of a rule explicit (a weekly rule has `BYDAY`), but `every week` and `every month` are what people type. Refuse them, or fill the day in?
+- **Options:** refuse ("Not a repeat"); fill the day from a date the reading is given (the anchor's date, else today), as decision 38's suggestions are made.
+- **Picked:** fill it in: `every week` on that date's weekday, `every month` on its day of the month, `every year` on its day and month; the canonical form then names it (`every 2 weeks` read on a Tuesday is `every 2 weeks on Tue`).
+- **Why:** the stored rule stays explicit, as decision 20 requires, while the phrase people type first works; the line shows the canonical text and the next dates as it reads (decision 38), so the day chosen is seen before it is set.

@@ -40,6 +40,7 @@ export {
   type TimeContext,
   weekday,
   WEEKDAY_NAMES,
+  MONTH_NAMES,
 } from './dates';
 export { namesNow } from './now';
 export { formatDuration, parseDuration } from './durations';

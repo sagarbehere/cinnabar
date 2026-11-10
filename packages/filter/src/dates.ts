@@ -66,6 +66,9 @@ export const addDays = (d: IsoDate, n: number): IsoDate => {
 /** [DATA-27] The days of the week, Monday first (1 = Monday, as the week-start setting counts). */
 export const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
+/** The months of the year, January first (shown in dates, and read and written in repeat phrases, [CMD-59]). */
+export const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
 /** ISO weekday, 1 = Monday … 7 = Sunday. */
 export const weekday = (d: IsoDate): number => ((toUtc(d).getUTCDay() + 6) % 7) + 1;
 

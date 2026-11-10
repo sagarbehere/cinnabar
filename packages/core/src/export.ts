@@ -4,7 +4,7 @@ import { UnknownColumnError, type Row, type TableName } from '@cinnabar/storage/
 import { APP_DISPLAY_NAME, EXPORT_FORMAT } from './app-info';
 import { CoreError, type CoreContext } from './context';
 import { taskIs } from './lifecycle';
-import { plural } from './plural';
+import { listText, plural } from './plural';
 import { SYNCED_TABLES } from './tables';
 
 export interface ExportFile {
@@ -54,8 +54,7 @@ export function importToastText(r: ImportResult): string {
   const parts = [plural(r.counts.tasks, 'task', 'tasks')];
   if (r.counts.views) parts.push(plural(r.counts.views, 'view', 'views'));
   if (r.counts.properties) parts.push(plural(r.counts.properties, 'property', 'properties'));
-  const last = parts.pop()!;
-  return `Imported ${parts.length ? `${parts.join(', ')} and ${last}` : last}`;
+  return `Imported ${listText(parts)}`;
 }
 
 /**

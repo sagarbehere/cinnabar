@@ -1,5 +1,6 @@
 // How a view is grouped ([VIEW-18], ADR 074): by nothing, by top-level task, or by a built-in date.
 import { builtinName, DATE_FIELDS, isDateField, isRecord, type DateField } from '@cinnabar/filter';
+import { listText } from './plural';
 
 /** A grouping a view may have. */
 export type GroupBy = { by: 'root' } | { by: 'field'; field: DateField } | null;
@@ -14,7 +15,7 @@ interface Grouped {
 export const groupLabel = (g: NonNullable<GroupBy>): string => (g.by === 'root' ? 'Top-level task' : builtinName(g.field));
 
 const named = [{ by: 'root' } as const, ...DATE_FIELDS.map((field) => ({ by: 'field', field }) as const)].map((g) => groupLabel(g).toLowerCase());
-const GROUPING_PROBLEM = `Views can be grouped by ${named.slice(0, -1).join(', ')} or ${named.at(-1)}.`;
+const GROUPING_PROBLEM = `Views can be grouped by ${listText(named, 'or')}.`;
 
 /** A view's grouping, or none when it isn't one a view may have. */
 export function groupingOf(view: Grouped): GroupBy {

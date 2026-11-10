@@ -1,0 +1,156 @@
+// [DATA-52] The closed rule set (ADR 200 decision 20; D129): the RRULEs the repeat phrases write ([CMD-59]),
+// one writer, and a reader that takes exactly what the writer writes.
+import { isIsoDate, type IsoDate } from '@cinnabar/filter';
+
+/** RFC 5545's weekdays, Monday first: index + 1 is the ISO weekday ([DATA-27]'s week start counts so). */
+export const WEEKDAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'] as const;
+export type Weekday = (typeof WEEKDAYS)[number];
+
+/** A monthly rule's weekday: the 1st to the 5th of the month, or the last (-1). */
+export type Nth = 1 | 2 | 3 | 4 | 5 | -1;
+const NTHS: readonly Nth[] = [1, 2, 3, 4, 5, -1];
+
+/** How a series ends: never (null), after a number of occurrences, or on a date (the last day one may fall on). */
+export type RepeatEnd = null | { kind: 'count'; count: number } | { kind: 'until'; date: IsoDate };
+
+/** A monthly rule's days: days of the month (1 to 31, -1 the last), or one weekday with its ordinal. */
+export type MonthlyOn = { kind: 'days'; days: readonly [number, ...number[]] } | { kind: 'weekday'; nth: Nth; weekday: Weekday };
+
+/** [DATA-52] A rule of the closed set; `interval` 1 to 999 (`INTERVAL` is written only from 2). */
+export type RepeatRule =
+  | { freq: 'daily'; interval: number; end: RepeatEnd }
+  | { freq: 'weekly'; interval: number; weekStart: Weekday; days: readonly [Weekday, ...Weekday[]]; end: RepeatEnd }
+  | { freq: 'monthly'; interval: number; on: MonthlyOn; end: RepeatEnd }
+  | { freq: 'yearly'; interval: number; month: number; day: number; end: RepeatEnd };
+
+/** The largest interval and count (D129). */
+export const REPEAT_MAX = 999;
+
+/** The last day each month can have (February's 29th included). */
+const MONTH_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+/** [DATA-52] Whether `day` is a day `month` (1 to 12) can have. */
+export const dayInMonth = (month: number, day: number): boolean => Number.isInteger(month) && month >= 1 && month <= 12 && Number.isInteger(day) && day >= 1 && day <= (MONTH_DAYS[month - 1] as number);
+
+/** Weekdays in week order from `weekStart`, each once. */
+export function inWeekOrder(days: readonly Weekday[], weekStart: Weekday): Weekday[] {
+  const from = WEEKDAYS.indexOf(weekStart);
+  const place = (d: Weekday) => (WEEKDAYS.indexOf(d) - from + 7) % 7;
+  return [...new Set(days)].sort((a, b) => place(a) - place(b));
+}
+
+/** Days of the month ascending, the last day (-1) last, each once. */
+export function inMonthOrder(days: readonly number[]): number[] {
+  const place = (d: number) => (d === -1 ? 32 : d);
+  return [...new Set(days)].sort((a, b) => place(a) - place(b));
+}
+
+const FREQS = { daily: 'DAILY', weekly: 'WEEKLY', monthly: 'MONTHLY', yearly: 'YEARLY' } as const;
+
+/** [DATA-52] The one writer of a rule's text: its parts in the closed set's order, days in their order. */
+export function writeRule(rule: RepeatRule): string {
+  const parts = [`FREQ=${FREQS[rule.freq]}`];
+  if (rule.interval !== 1) parts.push(`INTERVAL=${rule.interval}`);
+  parts.push(...byParts(rule));
+  if (rule.end?.kind === 'count') parts.push(`COUNT=${rule.end.count}`);
+  if (rule.end?.kind === 'until') parts.push(`UNTIL=${rule.end.date.replaceAll('-', '')}`);
+  return parts.join(';');
+}
+
+function byParts(rule: RepeatRule): string[] {
+  switch (rule.freq) {
+    case 'daily':
+      return [];
+    case 'weekly':
+      return [`WKST=${rule.weekStart}`, `BYDAY=${inWeekOrder(rule.days, rule.weekStart).join(',')}`];
+    case 'monthly':
+      return [rule.on.kind === 'days' ? `BYMONTHDAY=${inMonthOrder(rule.on.days).join(',')}` : `BYDAY=${rule.on.nth}${rule.on.weekday}`];
+    case 'yearly':
+      return [`BYMONTH=${rule.month}`, `BYMONTHDAY=${rule.day}`];
+  }
+}
+
+/**
+ * [DATA-52] The rule a stored text holds, or undefined when it can't be read: only the text the writer writes for
+ * what it reads (D129), so another spelling of the same rule, a part out of order or any other part is refused.
+ */
+export function readRule(text: unknown): RepeatRule | undefined {
+  if (typeof text !== 'string') return undefined;
+  const parts = partsOf(text);
+  const rule = parts && ruleOf(parts);
+  return rule && writeRule(rule) === text ? rule : undefined;
+}
+
+/** `K=V` parts by key; undefined when one isn't of that form. A key twice is refused by the writer's comparison. */
+function partsOf(text: string): Map<string, string> | undefined {
+  const parts = new Map<string, string>();
+  for (const part of text.split(';')) {
+    const m = /^([A-Z]+)=(.+)$/.exec(part);
+    if (!m) return undefined;
+    parts.set(m[1] as string, m[2] as string);
+  }
+  return parts;
+}
+
+/** A whole number written without a sign or a leading zero, from 1 to `max`. */
+function count(text: string | undefined, max: number): number | undefined {
+  if (text === undefined || !/^[1-9]\d*$/.test(text)) return undefined;
+  const n = Number(text);
+  return n <= max ? n : undefined;
+}
+
+const isWeekday = (s: string | undefined): s is Weekday => (WEEKDAYS as readonly string[]).includes(s ?? '');
+
+function ruleOf(parts: Map<string, string>): RepeatRule | undefined {
+  const interval = parts.has('INTERVAL') ? count(parts.get('INTERVAL'), REPEAT_MAX) : 1;
+  const end = endOf(parts);
+  if (interval === undefined || end === undefined) return undefined;
+  switch (parts.get('FREQ')) {
+    case 'DAILY':
+      return { freq: 'daily', interval, end };
+    case 'WEEKLY':
+      return weeklyOf(parts, interval, end);
+    case 'MONTHLY':
+      return monthlyOf(parts, interval, end);
+    case 'YEARLY':
+      return yearlyOf(parts, interval, end);
+    default:
+      return undefined;
+  }
+}
+
+function endOf(parts: Map<string, string>): RepeatEnd | undefined {
+  const c = parts.get('COUNT');
+  const u = parts.get('UNTIL');
+  if (c !== undefined) return u === undefined && count(c, REPEAT_MAX) !== undefined ? { kind: 'count', count: Number(c) } : undefined;
+  if (u === undefined) return null;
+  const date = /^\d{8}$/.test(u) ? `${u.slice(0, 4)}-${u.slice(4, 6)}-${u.slice(6)}` : '';
+  return isIsoDate(date) ? { kind: 'until', date } : undefined;
+}
+
+function weeklyOf(parts: Map<string, string>, interval: number, end: RepeatEnd): RepeatRule | undefined {
+  const weekStart = parts.get('WKST');
+  const days = parts.get('BYDAY')?.split(',') ?? [];
+  if (!isWeekday(weekStart) || !days.every(isWeekday)) return undefined;
+  const [first, ...rest] = days;
+  return first === undefined ? undefined : { freq: 'weekly', interval, weekStart, days: [first, ...rest], end };
+}
+
+function monthlyOf(parts: Map<string, string>, interval: number, end: RepeatEnd): RepeatRule | undefined {
+  const byDay = parts.get('BYDAY');
+  if (byDay !== undefined) {
+    const m = /^(-1|[1-5])([A-Z]{2})$/.exec(byDay);
+    const nth = Number(m?.[1]) as Nth;
+    const weekday = m?.[2];
+    return NTHS.includes(nth) && isWeekday(weekday) ? { freq: 'monthly', interval, on: { kind: 'weekday', nth, weekday }, end } : undefined;
+  }
+  const days = parts.get('BYMONTHDAY')?.split(',').map((d) => (d === '-1' ? -1 : count(d, 31))) ?? [];
+  const [first, ...rest] = days;
+  if (first === undefined || !rest.every((d): d is number => d !== undefined)) return undefined;
+  return { freq: 'monthly', interval, on: { kind: 'days', days: [first, ...rest] }, end };
+}
+
+function yearlyOf(parts: Map<string, string>, interval: number, end: RepeatEnd): RepeatRule | undefined {
+  const month = count(parts.get('BYMONTH'), 12);
+  const day = count(parts.get('BYMONTHDAY'), 31);
+  return month !== undefined && day !== undefined && dayInMonth(month, day) ? { freq: 'yearly', interval, month, day, end } : undefined;
+}
