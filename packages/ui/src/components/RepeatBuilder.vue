@@ -4,7 +4,7 @@
 // on the phone ([UI-88]). Each row of choices or days is one Tab stop, Reka's toggle group moving within it by the
 // arrows (`REPEAT_BUILDER_KEYS`); what the controls make is the store's, through core's model.
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, ToggleGroupItem, ToggleGroupRoot } from 'reka-ui';
-import { isoDayOf, REPEAT_BUILDER_KEYS, weekFrom, type AnchorChoice, type RepeatControls, type RepeatWarning } from '@cinnabar/core';
+import { isoDayOf, NTH_CHOICES, REPEAT_BUILDER_KEYS, REPEAT_MAX, weekFrom, type AnchorChoice, type RepeatControls, type RepeatWarning } from '@cinnabar/core';
 import { MONTH_NAMES, WEEKDAY_NAMES } from '@cinnabar/filter';
 import { computed, ref } from 'vue';
 import { useKeyText, withKey } from '../logic/key-hints';
@@ -39,7 +39,6 @@ const number = (e: Event) => Number((e.target as HTMLInputElement | HTMLSelectEl
 /** The week's days from the week start (core's order): their codes and names. */
 const week = computed(() => weekFrom(props.weekStart).map((code) => ({ code, name: WEEKDAY_NAMES[isoDayOf(code) - 1] as string })));
 const FREQS = [['daily', 'day'], ['weekly', 'week'], ['monthly', 'month'], ['yearly', 'year']] as const;
-const NTHS = [[1, '1st'], [2, '2nd'], [3, '3rd'], [4, '4th'], [5, '5th'], [-1, 'Last']] as const;
 const MONTH_DAYS = [...Array.from({ length: 31 }, (_, i) => String(i + 1)), '-1'];
 const ENDS = [['never', 'never'], ['count', 'after'], ['until', 'on']] as const;
 const anchorValue = (a: AnchorChoice['anchor']) => a ?? 'own';
@@ -74,7 +73,7 @@ const escape = computed(() => keyText(REPEAT_BUILDER_KEYS.back));
         <div class="rb-form">
           <span class="rb-label">Every</span>
           <div class="rb-row">
-            <input class="rb-number form-control" type="number" inputmode="numeric" min="1" max="999" aria-label="Every" :value="controls.interval" @input="set({ interval: number($event) })" />
+            <input class="rb-number form-control" type="number" inputmode="numeric" min="1" :max="REPEAT_MAX" aria-label="Every" :value="controls.interval" @input="set({ interval: number($event) })" />
             <ToggleGroupRoot type="single" class="segmented" aria-label="Every" :model-value="controls.freq" @update:model-value="choose('freq')($event)">
               <ToggleGroupItem v-for="[value, label] in FREQS" :key="value" :value="value" :class="{ on: controls.freq === value }">{{ label }}</ToggleGroupItem>
             </ToggleGroupRoot>
@@ -98,7 +97,7 @@ const escape = computed(() => keyText(REPEAT_BUILDER_KEYS.back));
               </ToggleGroupRoot>
               <div v-else class="rb-row">
                 <select class="form-control" aria-label="Which" :value="controls.nth" @change="set({ nth: number($event) as RepeatControls['nth'] })">
-                  <option v-for="[n, label] in NTHS" :key="n" :value="n">{{ label }}</option>
+                  <option v-for="{ n, label } in NTH_CHOICES" :key="n" :value="n">{{ label }}</option>
                 </select>
                 <select class="form-control" aria-label="Weekday" :value="controls.weekday" @change="set({ weekday: ($event.target as HTMLSelectElement).value as RepeatControls['weekday'] })">
                   <option v-for="d in week" :key="d.code" :value="d.code">{{ d.name }}</option>
@@ -138,7 +137,7 @@ const escape = computed(() => keyText(REPEAT_BUILDER_KEYS.back));
                 <ToggleGroupItem v-for="[value, label] in ENDS" :key="value" :value="value" :class="{ on: controls.end === value }">{{ label }}</ToggleGroupItem>
               </ToggleGroupRoot>
               <template v-if="controls.end === 'count'">
-                <input class="rb-number form-control" type="number" inputmode="numeric" min="1" max="999" aria-label="Times" :value="controls.count" @input="set({ count: number($event) })" />
+                <input class="rb-number form-control" type="number" inputmode="numeric" min="1" :max="REPEAT_MAX" aria-label="Times" :value="controls.count" @input="set({ count: number($event) })" />
                 <span>times</span>
               </template>
             </div>

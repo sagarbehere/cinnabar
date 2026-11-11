@@ -63,6 +63,7 @@ const CASES = {
   'sql-literal-quote': { file: 'packages/core/src/query.ts', caught: "const sql = `WHERE property_id = '${id}'`;", passed: 'const sql = `WHERE property_id = ${quoteLiteral(id)}`;' },
   'literal-property-key': { file: 'apps/app/src/state/pickers.ts', caught: "const p = findPropertyByKey(schema, 'priority');", passed: 'const p = propertyForP(loaded);' },
   'literal-device-label': { file: 'apps/app/src/state/device.ts', caught: "if (label === 'hermes') say();", passed: 'const device = await deviceLabel(local, platformName(ua, 0));' },
+  'hand-written-recurrence': { file: 'packages/ui/src/stories/sample.ts', caught: `const MON = '{"v":1,"rule":"FREQ=WEEKLY;BYDAY=MO","from":"schedule","anchor":"do"}';`, passed: "const MON = recurrenceText('FREQ=WEEKLY;BYDAY=MO', 'schedule', 'do');" },
   'hand-quoted-title': { file: 'packages/core/src/cycles.ts', caught: 'return `Moved “${only.title}” to the top level.`;', passed: 'throw new CommandError(`“${commandTitle(command, ctx.loaded)}” isn’t available right now.`);' },
   'phrase-store': { file: 'apps/app/src/storage.ts', caught: "const mnemonic = localStorage.getItem('cinnabar:owner');", passed: "const theme = localStorage.getItem('cinnabar:theme');" },
   'page-life-listener': { file: 'apps/app/src/today.ts', caught: "document.addEventListener('visibilitychange', check);", passed: 'onShown(() => tick.check());' },

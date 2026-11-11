@@ -176,14 +176,15 @@ function yearlyOn(text: string): { month: number; day: number } | undefined {
   return date?.day !== undefined && date.month !== undefined && dayInMonth(date.month, date.day) ? { month: date.month, day: date.day } : undefined;
 }
 
-/** "1st", "2nd", "3rd", "11th", "22nd". */
-function nthText(n: number): string {
+/** "1st", "2nd", "3rd", "11th", "22nd": the phrase's ordinal, and the builder's (R-428). */
+export function nthText(n: number): string {
   const teen = n % 100 >= 11 && n % 100 <= 13;
   const suffix = teen ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th';
   return `${n}${suffix}`;
 }
 
-const dayName = (d: Weekday): string => SHORT_WEEKDAY_NAMES[isoDayOf(d) - 1] as string;
+/** A weekday's short name in a phrase and the builder ("Mon"). */
+export const dayName = (d: Weekday): string => SHORT_WEEKDAY_NAMES[isoDayOf(d) - 1] as string;
 const every = (interval: number, unit: string): string => (interval === 1 ? `every ${unit}` : `every ${interval} ${unit}s`);
 
 /** [CMD-59] The one canonical phrase of a repeat (D128). */

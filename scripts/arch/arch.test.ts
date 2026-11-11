@@ -136,7 +136,7 @@ describe('ownership signatures (ADR 046)', () => {
 
   it('look in core test files only for the suppression rules, storage, the command context, the fixture date, stacked and detached doc comments, test names, temporary folders and copying group-bys (R-243)', () => {
     const ids = signaturesFor('packages/core/src/x.test.ts', SIGNATURES).map((s) => s.id);
-    expect(ids.sort()).toEqual(['command-context-by-hand', 'detached-doc-comment', 'exception-without-reason', 'fixture-date-literal', 'quadratic-group', 'stacked-doc-comment', 'suppression-without-reason', 'temp-dir-by-hand', 'test-name-apostrophe', 'test-storage']);
+    expect(ids.sort()).toEqual(['command-context-by-hand', 'detached-doc-comment', 'exception-without-reason', 'fixture-date-literal', 'hand-written-recurrence', 'quadratic-group', 'stacked-doc-comment', 'suppression-without-reason', 'temp-dir-by-hand', 'test-name-apostrophe', 'test-storage']);
   });
 
   it('a list of command ids: two or more, one, or written `as const`; not a type indexed by an id (R-134)', () => {

@@ -1,5 +1,5 @@
 import { addDays, asPropKey, parseFilter } from '@cinnabar/filter';
-import type { TimeFormat } from '@cinnabar/core';
+import { recurrenceText, type TimeFormat } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
 import { chipTitle, chipTone, previewChipLine, dateLook, paneDate, zonePlace, filterSummary, viewSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, formatShortDate, rowChips, formatDeletedAt, formatStatusTime, type ChipProperty } from './format';
 import { FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
@@ -102,7 +102,7 @@ describe('chips', () => {
     const notes: ChipProperty = { key: 'notes', name: 'Notes', builtin: 'icon' };
     const repeats: ChipProperty = { key: 'repeats', name: 'Repeats', builtin: 'icon' };
     const chips = (task: Record<string, unknown>) => rowChips({ status: 'open', ...task }, { ...VIEWER, today: TODAY, chipProps: [notes, repeats] });
-    const recurrence = JSON.stringify({ v: 1, rule: 'FREQ=WEEKLY;WKST=MO;BYDAY=MO,WE', from: 'schedule', anchor: 'do' }); // as `recurrence` stores it
+    const recurrence = recurrenceText('FREQ=WEEKLY;WKST=MO;BYDAY=MO,WE', 'schedule', 'do'); // as `recurrence` stores it
     expect(chips({ notes: 'Fill the can', recurrence })).toEqual([
       { kind: 'builtin', text: '', tone: 'plain', icon: 'notes', label: 'Has notes' },
       { kind: 'builtin', text: '', tone: 'plain', icon: 'repeat', label: 'Repeats every Mon and Wed' },

@@ -1,6 +1,6 @@
 // Sample data for stories: rows' chips made as the app makes them, by `rowChips` from task records on the
 // fixture's day (R-108), so a change to a chip's wording shows in the snapshots.
-import { bulkRepeatRow, repeatRow, syncShown, type RepeatRow } from '@cinnabar/core';
+import { bulkRepeatRow, recurrenceText, repeatRow, syncShown, type RepeatRow } from '@cinnabar/core';
 import { asPropKey, CHIP_FIELDS } from '@cinnabar/filter';
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
 import { formatDayDate, rowChips, type Chip, type ChipProperty } from '../logic/format';
@@ -14,6 +14,9 @@ const chipProps: ChipProperty[] = [
   ...CHIP_FIELDS.filter((f) => f.chip.look === 'date' && f.chip.byDefault).map((f) => ({ key: f.name, name: f.label, builtin: f.chip.look })),
 ];
 
+/** [UI-103] A repeat as `recurrence` stores it ([DATA-51], its one writer): every Mon and Wed, from the do date. */
+const MON_WED = recurrenceText('FREQ=WEEKLY;WKST=MO;BYDAY=MO,WE', 'schedule', 'do');
+
 /** The chips of an open task with these values, in the desktop's arrangement or ([UI-27]) the phone's. */
 const chipsOf = (task: Record<string, unknown>, phone: boolean): Chip[] => rowChips({ status: 'open', ...task }, { today: FIXTURE_TODAY, timeZone: 'UTC', timeFormat: '24h', chipProps, phone });
 
@@ -23,15 +26,13 @@ const sampleChips = (phone: boolean) => ({
   sql: chipsOf({ tags: ['sync'], priority: fixtureOptionId('P1'), estimate: 60 }, phone),
   invoice: chipsOf({ do_date: '2026-09-25', priority: fixtureOptionId('P1'), due_date: '2026-09-30' }, phone),
   // [UI-103] ↻: a repeat as `recurrence` stores it ([DATA-51]), one another version wrote, and a done occurrence ([DATA-57])
-  repeating: chipsOf({ recurrence: '{"v":1,"rule":"FREQ=WEEKLY;WKST=MO;BYDAY=MO,WE","from":"schedule","anchor":"do"}', due_date: '2026-09-28' }, phone),
+  repeating: chipsOf({ recurrence: MON_WED, due_date: '2026-09-28' }, phone),
   unreadable: chipsOf({ recurrence: '{"v":2}' }, phone),
   occurrence: chipsOf({ status: 'done', repeat_of: 'water-plants', repeat_date: '2026-09-21' }, phone),
 }) satisfies Record<string, Chip[]>;
 export const chips = sampleChips(false);
 export const phoneChips = sampleChips(true);
 
-/** [UI-103] A repeat as `recurrence` stores it ([DATA-51]): every Mon and Wed, from the do date. */
-const MON_WED = '{"v":1,"rule":"FREQ=WEEKLY;WKST=MO;BYDAY=MO,WE","from":"schedule","anchor":"do"}';
 const paneRow = (task: Record<string, unknown>): RepeatRow =>
   repeatRow({ status: 'open', ...task }, { clock: { now: () => `${FIXTURE_TODAY}T09:00:00.000Z`, today: () => FIXTURE_TODAY }, formatDate: (d) => formatDayDate(d, FIXTURE_TODAY), seriesTitle: () => 'Water plants' });
 /** [UI-103] [UI-51] The panes' Repeat rows, worded as the app words them: each kind a row can be. */

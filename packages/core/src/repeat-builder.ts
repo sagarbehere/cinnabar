@@ -1,14 +1,14 @@
 // [UI-102] The repeat builder (ADR 204 decision 14): its controls, one per part of a phrase, made from a phrase or a
 // day and made back into the one canonical phrase ([CMD-59]) that *Repeat* sets, so the builder writes through the
 // same command and plan as the picker; the warnings a rule calls for; the dates it can follow.
-import { builtinName, dateParts, isoDate, monthLength, SHORT_WEEKDAY_NAMES, startOfWeek, weekday, WEEKDAY_NAMES, type IsoDate } from '@cinnabar/filter';
+import { builtinName, dateParts, isoDate, monthLength, startOfWeek, weekday, WEEKDAY_NAMES, type IsoDate } from '@cinnabar/filter';
 import { ANCHOR_FIELD, type RepeatFrom } from './recurrence';
 import { ownGroupOf } from './date-group';
 import { anchorDateOf, defaultAnchorOf, parseRepeatFor, type PlanContext } from './repeat-plan';
 import { currentRepeat } from './repeat-choices';
-import { formatRepeat, type TypedRepeat } from './repeat-phrase';
+import { dayName, formatRepeat, nthText, type TypedRepeat } from './repeat-phrase';
 import { nextOccurrence } from './repeat-engine';
-import { dayInMonth, inMonthOrder, isoDayOf, REPEAT_MAX, weekdayCode, type Nth, type RepeatEnd, type RepeatRule, type Weekday } from './repeat-rule';
+import { dayInMonth, inMonthOrder, REPEAT_MAX, weekdayCode, type Nth, type RepeatEnd, type RepeatRule, type Weekday } from './repeat-rule';
 import type { RepeatSubject } from './series-state';
 import { plural } from './plural';
 import { quotedTitle } from './title-text';
@@ -118,13 +118,14 @@ export function phraseOfControls(c: RepeatControls, weekStart: number): string |
   return 'problem' in repeat ? undefined : formatRepeat(repeat);
 }
 
+/** [UI-102] The builder's *Which* choices for a monthly weekday: the 1st to the 5th, and the last (R-428: the phrase's ordinals). */
+export const NTH_CHOICES: readonly { n: RepeatControls['nth']; label: string }[] = ([1, 2, 3, 4, 5, -1] as const).map((n) => ({ n, label: n === -1 ? 'Last' : nthText(n) }));
+
 /** [UI-102] A warning under the builder, and the change that answers it, if one does. */
 export interface RepeatWarning {
   text: string;
   fix?: { label: string; controls: RepeatControls };
 }
-
-const dayName = (code: Weekday): string => SHORT_WEEKDAY_NAMES[isoDayOf(code) - 1] as string;
 
 type Rule<F extends RepeatRule['freq']> = Extract<RepeatRule, { freq: F }>;
 
@@ -134,7 +135,7 @@ function shortMonths(rule: Rule<'monthly'>, c: RepeatControls): RepeatWarning[] 
   const short = Math.max(...rule.on.days);
   if (short <= 28) return [];
   const kept = c.monthDays.filter((d) => d <= 28 && d !== -1);
-  return [{ text: `Months without a ${short}${short === 31 ? 'st' : 'th'} are skipped.`, fix: { label: 'Use the last day instead', controls: { ...c, monthDays: [...kept, -1] } } }];
+  return [{ text: `Months without a ${nthText(short)} are skipped.`, fix: { label: 'Use the last day instead', controls: { ...c, monthDays: [...kept, -1] } } }];
 }
 
 /** A 5th weekday, which some months lack, answered by the last. */

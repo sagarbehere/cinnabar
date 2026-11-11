@@ -419,6 +419,13 @@ export const SIGNATURES: Signature[] = [
   },
   { id: 'literal-property-key', pattern: /['"]priority['"]/, scope: PRODUCT, allowed: ['packages/core/src/property-for-p.ts'], owner: 'propertyForP (packages/core/src/property-for-p.ts): the property P sets (Q18), its read-time default the one place a key is named' },
   {
+    // [DATA-51] R-419, R-427: a stored repeat written out by hand (its JSON's text, or the object it is made from) where its
+    // one writer builds it; five copies came back after a reviewer's item. The reader's own tests write raw forms on purpose.
+    id: 'hand-written-recurrence', pattern: /"v":\s*1,\s*"rule"|\bv:\s*1,\s*rule:/, scope: [...PRODUCT, TESTS_TS], includeTests: true,
+    allowed: ['packages/core/src/recurrence.ts', 'packages/core/src/recurring.test.ts', 'packages/core/src/stored-readers.test.ts'],
+    owner: 'recurrenceText/storedRecurrence in packages/core/src/recurrence.ts (in core tests, repeatStored in testing.ts)',
+  },
+  {
     // [CMD-30] B-109 (the owner, 2026-11-03): a task's title quoted by hand in text, full length, where quotedTitle cuts it.
     id: 'hand-quoted-title', pattern: /“\$\{[^}]*\btitle/, scope: PRODUCT, allowed: ['packages/core/src/title-text.ts'],
     owner: 'quotedTitle in packages/core/src/title-text.ts (named() in commands/kit.ts calls it)',
