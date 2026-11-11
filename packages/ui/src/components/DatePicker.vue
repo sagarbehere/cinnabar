@@ -23,6 +23,8 @@ const props = defineProps<{
   weekStart: number;
   /** A date typed in the text box ([CMD-14]): its month is shown and the day marked. */
   suggested?: string | null;
+  /** The key layer of what it is drawn in: a picker's, or a dialog's (the repeat builder's *Ends on*, [UI-102]), so its keys answer before its host's. */
+  layer?: 'picker' | 'dialog';
 }>();
 const emit = defineEmits<{ pick: [date: string] }>();
 
@@ -53,7 +55,7 @@ function moveFrom(to: (from: DateValue) => DateValue) {
   };
 }
 // The calendar's own keys (ADR 102, `CALENDAR_KEYS`), on the focused day: in its picker's layer, inside it.
-useFieldKeys('picker', () => root.value?.$el, bindKeys(CALENDAR_KEYS, {
+useFieldKeys(props.layer ?? 'picker', () => root.value?.$el, bindKeys(CALENDAR_KEYS, {
   previousMonth: () => moveFrom((d) => d.subtract({ months: 1 })),
   nextMonth: () => moveFrom((d) => d.add({ months: 1 })),
   weekStart: () => moveFrom((d) => parseDate(startOfWeek(d.toString(), props.weekStart))),

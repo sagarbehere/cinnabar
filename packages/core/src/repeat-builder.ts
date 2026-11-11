@@ -1,7 +1,7 @@
 // [UI-102] The repeat builder (ADR 204 decision 14): its controls, one per part of a phrase, made from a phrase or a
 // day and made back into the one canonical phrase ([CMD-59]) that *Repeat* sets, so the builder writes through the
 // same command and plan as the picker; the warnings a rule calls for; the dates it can follow.
-import { builtinName, dateParts, isoDate, SHORT_WEEKDAY_NAMES, startOfWeek, weekday, WEEKDAY_NAMES, type IsoDate } from '@cinnabar/filter';
+import { builtinName, dateParts, isoDate, monthLength, SHORT_WEEKDAY_NAMES, startOfWeek, weekday, WEEKDAY_NAMES, type IsoDate } from '@cinnabar/filter';
 import { ANCHOR_FIELD, type RepeatFrom } from './recurrence';
 import { ownGroupOf } from './date-group';
 import { anchorDateOf, defaultAnchorOf, parseRepeatFor, type PlanContext } from './repeat-plan';
@@ -48,7 +48,7 @@ export function controlsOn(day: IsoDate): RepeatControls {
   const nth = Math.ceil(date / 7);
   return {
     interval: 1, freq: 'weekly', weekDays: [code], monthBy: 'days', monthDays: [date], nth: (nth === 5 ? -1 : nth) as Nth, weekday: code, month: m, day: date,
-    from: 'schedule', anchor: null, end: 'never', count: 10, until: isoDate(y + 1, m, Math.min(date, 28)),
+    from: 'schedule', anchor: null, end: 'never', count: 10, until: isoDate(y + 1, m, Math.min(date, monthLength(y + 1, m))), // a year on (29 Feb: the 28th)
   };
 }
 

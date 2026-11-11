@@ -11,6 +11,7 @@ import type { QueueRun } from '../runner';
 import type { Target } from '../target';
 import type { AppState } from './app-state';
 import type { OnRefresh } from './loading';
+import { builderBack } from './overlays';
 
 export interface RepeatBuilderDeps {
   onRefresh: OnRefresh;
@@ -19,8 +20,6 @@ export interface RepeatBuilderDeps {
   schema: ShallowRef<Schema | null>;
   weekStart: ComputedRef<number>;
   run: QueueRun;
-  /** Back: the repeat picker again, for the same tasks. */
-  openPicker: (kind: 'repeat', target: Target) => Promise<void>;
 }
 
 export function createRepeatBuilder(d: RepeatBuilderDeps) {
@@ -73,12 +72,7 @@ export function createRepeatBuilder(d: RepeatBuilderDeps) {
   }
 
   /** *Back* (Esc): the picker again ([CMD-28]: the builder first, then the picker). */
-  function back() {
-    const b = state.repeatBuilder;
-    if (!b) return undefined;
-    state.repeatBuilder = null;
-    return d.openPicker('repeat', b.target);
-  }
+  const back = () => builderBack(state);
 
   d.onRefresh(async () => {
     const b = state.repeatBuilder;

@@ -96,6 +96,20 @@ describe('tasks that stop matching the open view (ADR 112)', () => {
     await vi.waitFor(() => expect(store.state.lingering.get(ids[0]!)?.startedAt).not.toBeNull());
   });
 
+  it('[UI-17] [UI-102] the countdown pauses while the repeat builder is open in the picker’s place (review F4 of 11bf749)', async () => {
+    const { store, ids } = await inboxWith(['Plan trip']);
+    await store.run('task.markProcessed', undefined, store.on(ids));
+    store.select(ids[0]!, 'replace');
+    await store.idle();
+    await store.run('task.setRepeat');
+    await store.onPick({ kind: 'custom-repeat', phrase: '' }); // the picker closes, the builder opens
+    expect(store.state.picker).toBeNull();
+    await vi.waitFor(() => expect(store.state.lingering.get(ids[0]!)?.startedAt).toBeNull());
+    store.repeatBuilder.back();
+    store.closePicker();
+    await vi.waitFor(() => expect(store.state.lingering.get(ids[0]!)?.startedAt).not.toBeNull());
+  });
+
   it('[CMD-33] [UI-17] a lingering task completed gives its countdown up for a completion\'s; matching again after an undo, it stops lingering', async () => {
     const { store, ids } = await inboxWith(['Plan trip', 'Book train']);
     await store.run('task.markProcessed', undefined, store.on(ids));

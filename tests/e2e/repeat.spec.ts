@@ -59,12 +59,12 @@ test('[UI-102] [CMD-28] the builder by keyboard: Custom… on what was typed, a 
   await page.keyboard.press('Enter');
   await expect(line).toBeFocused();
   for (let i = 0; i < 3; i++) await page.keyboard.press('Tab'); // the number, every, then the week's days: one stop
-  await expect(builder.getByRole('radio', { name: 'Tuesday' }).or(builder.getByRole('button', { name: 'Tuesday' }))).toBeFocused();
+  await expect(builder.getByRole('button', { name: 'Tuesday' })).toBeFocused();
   for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Space');
   await expect(line).toHaveValue('every 2 weeks on Tue and Fri');
   await expect(pickerSays(page)).toContainText('Every 2 weeks on Tue and Fri · Tue 29 Sep, Fri 2 Oct, Tue 13 Oct');
-  for (let i = 0; i < 4; i++) await page.keyboard.press('Tab'); // Counted, Ends, Back, Repeat
+  for (let i = 0; i < 5; i++) await page.keyboard.press('Tab'); // Counted, Repeats, Ends, Back, Repeat
   await expect(builder.getByRole('button', { name: /^Repeat/ })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(toast(page)).toContainText('Repeats every 2 weeks on Tue and Fri · do moved to Tue 29 Sep');
@@ -76,8 +76,27 @@ test('@phone [UI-102] [UI-89] the builder by touch: Custom…, a day tapped, Rep
   await palette(page, 'Repeat…');
   await page.getByRole('option', { name: 'Custom…' }).tap();
   const builder = page.getByRole('dialog', { name: /^Custom repeat for/ });
-  await builder.getByRole('button', { name: 'Wednesday' }).or(builder.getByRole('radio', { name: 'Wednesday' })).tap();
+  await builder.getByRole('button', { name: 'Wednesday' }).tap();
   await expect(builder.getByRole('textbox', { name: 'Repeat' })).toHaveValue(/and Wed|Wed and/);
   await builder.getByRole('button', { name: /^Repeat/ }).tap();
   await expect(toast(page)).toContainText('Repeats every');
+});
+
+test('[UI-102] [UI-47] the builder’s Ends on calendar takes its own keys: PageDown a month on, Enter the day (review F1 of 11bf749)', async ({ app: page }) => {
+  await page.keyboard.press(`${mod}+7`);
+  await row(page, TASK).click();
+  await page.keyboard.press('r');
+  await pickerOpen(page, `Repeat ${QUOTED}`);
+  await page.keyboard.type('every day');
+  await page.keyboard.press('ArrowDown'); // Custom…
+  await page.keyboard.press('Enter');
+  const builder = page.getByRole('dialog', { name: `Custom repeat for ${QUOTED}` });
+  await builder.getByRole('group', { name: 'Ends' }).getByRole('button', { name: 'on', exact: true }).click();
+  const heading = builder.locator('.dp-heading');
+  await expect(heading).toHaveText('September 2027'); // a year after the anchor's day
+  await page.keyboard.press('Tab'); // into the calendar, on its day
+  await page.keyboard.press('PageDown');
+  await expect(heading).toHaveText('October 2027');
+  await page.keyboard.press('Enter');
+  await expect(builder.getByRole('textbox', { name: 'Repeat' })).toHaveValue('every day until 27 Oct 2027');
 });

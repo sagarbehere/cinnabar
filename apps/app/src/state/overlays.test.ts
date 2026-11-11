@@ -17,7 +17,7 @@ const OPENERS: Record<string, (s: KeyTurnState) => void> = {
   'sync dialog': (s) => void (s.screen = 'settings', s.sync.dialog = { page: 'choose', tasks: 0, error: null }),
   'text size panel': (s) => void (s.screen = 'settings', s.textSizePanel = true),
   question: (s) => void (s.ask = { tasks: 2 }),
-  'repeat builder': (s) => void (s.repeatBuilder = { text: 'every mon' }), // [UI-102] in the picker's place
+  'repeat builder': (s) => void (s.repeatBuilder = { target: { selection: ['a'] }, subjects: [] }), // [UI-102] in the picker's place
   picker: (s) => void (s.screen = 'settings', s.picker = { kind: 'palette' }),
   screen: (s) => void (s.screen = 'settings'),
   'row editor': (s) => void (s.editingId = 'a'),

@@ -294,7 +294,7 @@ function valueOf(prop: PropertyDef, pick: PickOf['property-value']): unknown {
 
 export function createPickers(d: PickerDeps) {
   const { state } = d;
-  const builder = createRepeatBuilder({ ...d, openPicker: (kind, target) => openPicker(kind, target) }); // [UI-102]
+  const builder = createRepeatBuilder(d); // [UI-102]
   const pick_ = pickHandlers(d, builder.open);
 
   /** R-11 The tasks and views a picker lists ([CMD-31], [CMD-11]): loaded when it opens and by the refresh while it's open (ADR 057). */

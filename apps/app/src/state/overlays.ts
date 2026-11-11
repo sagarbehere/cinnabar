@@ -13,7 +13,9 @@ export interface OverlayState {
   textSizePanel: boolean;
   ask: unknown;
   picker: unknown;
-  repeatBuilder: unknown;
+  /** [UI-102] The repeat builder, in its picker's place: the tasks it was opened for, as read. */
+  repeatBuilder: { target: unknown; subjects: unknown } | null;
+  pickerRepeat?: unknown;
   editingId: string | null;
   /** [UI-90] The text the row editor opened with, while it is open. */
   editText?: string | undefined;
@@ -42,6 +44,18 @@ export interface Overlay {
   holds?: KeyLayer;
 }
 
+/**
+ * [UI-102] [CMD-28] The builder's *Back* (and Esc, queued or not): the repeat picker again in its place, for the same tasks
+ * as the builder read them, so nothing is read and nothing waits for the queue (review F3, F9 of 11bf749).
+ */
+export function builderBack(s: OverlayState): void {
+  const b = s.repeatBuilder;
+  if (!b) return;
+  s.pickerRepeat = b.subjects;
+  s.picker = { kind: 'repeat', target: b.target };
+  s.repeatBuilder = null;
+}
+
 /** A screen in the list's place: Back over the view editor asks first (`phone-history.ts`, [UI-67]). */
 export const SCREEN_OVERLAY: Overlay = { name: 'screen', isOpen: (s) => s.screen !== 'list', close: (_, closeScreen) => closeScreen(), takesTyped: false };
 
@@ -55,7 +69,7 @@ export const OVERLAYS: readonly Overlay[] = [
   { name: 'sync dialog', isOpen: (s) => s.sync.dialog !== null, close: (s) => void (s.sync.dialog = null), takesTyped: true, holds: 'question' }, // [UI-23]
   { name: 'text size panel', isOpen: (s) => s.textSizePanel, close: (s) => void (s.textSizePanel = false), takesTyped: true, holds: 'question' }, // [UI-94]
   { name: 'question', isOpen: (s) => !!s.ask, close: (s) => void (s.ask = null), takesTyped: true, holds: 'question' }, // [TREE-11] its Cancel
-  { name: 'repeat builder', isOpen: (s) => !!s.repeatBuilder, close: (s) => void (s.repeatBuilder = null), takesTyped: true, holds: 'question' }, // [UI-102] over where its picker was
+  { name: 'repeat builder', isOpen: (s) => !!s.repeatBuilder, close: builderBack, takesTyped: true, holds: 'question' }, // [UI-102] Esc goes back to its picker
   { name: 'picker', isOpen: (s) => !!s.picker, close: (s) => void (s.picker = null), takesTyped: true, field: true },
   // [CMD-32] the Trash; Help, Settings or the editor a queued key opened
   SCREEN_OVERLAY,

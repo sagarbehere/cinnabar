@@ -118,7 +118,7 @@ describe('the repeat builder (ADR 204 decision 14)', () => {
     await store.run('task.setRepeat');
     await store.onPick({ kind: 'custom-repeat', phrase: '' });
     expect(props(store.repeatBuilder).text).toBe('every Sun'); // the anchor's day
-    await store.repeatBuilder.back();
+    store.repeatBuilder.back();
     expect(store.state.repeatBuilder).toBeNull();
     expect(shown(store).title).toBe('Repeat “Water plants”');
   });

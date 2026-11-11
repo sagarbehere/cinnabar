@@ -7,6 +7,7 @@ export { createDefaultRegistry } from './commands/defaults';
 export { selectionInInbox } from './commands/flags';
 export { repeatSelected } from './commands/repeat-selected';
 export { subjectOfView, type RepeatSubject } from './series-state';
+export { isoDayOf, weekFrom } from './repeat-rule';
 export { anchorChoices, builderStart, builderTitle, controlsFor, phraseOfControls, repeatOfControls, repeatWarnings, type AnchorChoice, type RepeatControls, type RepeatWarning } from './repeat-builder';
 export type { PlanContext } from './repeat-plan';
 export { currentRepeat, repeatLabel, repeatPreview, repeatSuggestions, repeatTitle, skipHint } from './repeat-choices';

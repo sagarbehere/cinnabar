@@ -31,6 +31,8 @@ import { followKeyboard, shownRoom } from './keyboard';
 /** [UI-81] The service worker's new versions (`main.ts`); null in the desktop app. */
 const props = defineProps<{ updates: AppUpdates | null; life: PageLife }>();
 const store = shallowRef<AppStore | null>(null);
+/** [UI-102] The repeat builder as drawn, worked out once a render (its line reads every task it acts on). */
+const repeatBuilder = computed(() => store.value?.repeatBuilder.props() ?? null);
 /** [UI-92] [EXP-10] What slow work shows: the toasts' line, or a long command's dialog (core's `busyShown`). */
 const busy = computed(() => (store.value ? busyShown(store.value.state.busy, store.value.state.working) : {}));
 /** [UI-73] No database to use, or a storage error while running (ADR 052). */
@@ -454,8 +456,8 @@ const { startDrag, cancelDrag } = useListDrag(() => store.value, () => list.valu
     @cancel="store!.sync.actions.keepSyncing()"
   />
   <RepeatBuilder
-    v-if="store?.state.repeatBuilder && store.repeatBuilder.props()"
-    v-bind="store.repeatBuilder.props()!"
+    v-if="store && repeatBuilder"
+    v-bind="repeatBuilder"
     @controls="(c) => store!.repeatBuilder.setControls(c)"
     @text="(t) => store!.repeatBuilder.setText(t)"
     @submit="store!.repeatBuilder.submit()"

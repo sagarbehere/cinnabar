@@ -38,6 +38,9 @@ export const weekdayCode = (isoDay: number): Weekday | undefined => WEEKDAYS[iso
 /** How many days after `weekStart` weekday `code` falls in its week (0 to 6): a week's order, for the phrases and the engine alike. */
 export const placeInWeek = (code: Weekday, weekStart: Weekday): number => (isoDayOf(code) - isoDayOf(weekStart) + 7) % 7;
 
+/** [UI-102] The week's seven days in order from week start `weekStart` (an ISO weekday, [DATA-27]). */
+export const weekFrom = (weekStart: number): Weekday[] => inWeekOrder(WEEKDAYS, weekdayCode(weekStart) as Weekday);
+
 /** Weekdays in week order from `weekStart`, each once. */
 export function inWeekOrder(days: readonly Weekday[], weekStart: Weekday): Weekday[] {
   return [...new Set(days)].sort((a, b) => placeInWeek(a, weekStart) - placeInWeek(b, weekStart));

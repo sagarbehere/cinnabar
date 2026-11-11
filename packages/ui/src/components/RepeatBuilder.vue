@@ -4,7 +4,7 @@
 // on the phone ([UI-88]). Each row of choices or days is one Tab stop, Reka's toggle group moving within it by the
 // arrows (`REPEAT_BUILDER_KEYS`); what the controls make is the store's, through core's model.
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, ToggleGroupItem, ToggleGroupRoot } from 'reka-ui';
-import { REPEAT_BUILDER_KEYS, type AnchorChoice, type RepeatControls, type RepeatWarning } from '@cinnabar/core';
+import { isoDayOf, REPEAT_BUILDER_KEYS, weekFrom, type AnchorChoice, type RepeatControls, type RepeatWarning } from '@cinnabar/core';
 import { MONTH_NAMES, WEEKDAY_NAMES } from '@cinnabar/filter';
 import { computed, ref } from 'vue';
 import { useKeyText, withKey } from '../logic/key-hints';
@@ -36,17 +36,15 @@ const choose = <K extends keyof RepeatControls>(key: K) => (v: unknown) => {
 };
 const number = (e: Event) => Number((e.target as HTMLInputElement | HTMLSelectElement).value);
 
-const CODES = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'] as const;
-/** The week's days from the week start: their codes and names. */
-const week = computed(() => Array.from({ length: 7 }, (_, i) => {
-  const n = (props.weekStart - 1 + i) % 7;
-  return { code: CODES[n] as (typeof CODES)[number], name: WEEKDAY_NAMES[n] as string };
-}));
+/** The week's days from the week start (core's order): their codes and names. */
+const week = computed(() => weekFrom(props.weekStart).map((code) => ({ code, name: WEEKDAY_NAMES[isoDayOf(code) - 1] as string })));
 const FREQS = [['daily', 'day'], ['weekly', 'week'], ['monthly', 'month'], ['yearly', 'year']] as const;
 const NTHS = [[1, '1st'], [2, '2nd'], [3, '3rd'], [4, '4th'], [5, '5th'], [-1, 'Last']] as const;
 const MONTH_DAYS = [...Array.from({ length: 31 }, (_, i) => String(i + 1)), '-1'];
 const ENDS = [['never', 'never'], ['count', 'after'], ['until', 'on']] as const;
 const anchorValue = (a: AnchorChoice['anchor']) => a ?? 'own';
+/** The choice that is on: the date named, or the tasks' own when that date isn't offered (it is the one they follow anyway: "from due" on a task that follows its due date). */
+const anchorOn = (a: AnchorChoice) => a.anchor === props.controls.anchor || (a.anchor === null && !props.anchors.some((x) => x.anchor === props.controls.anchor));
 
 const content = ref<{ $el: HTMLElement }>();
 const repeatButton = ref<HTMLButtonElement>();
@@ -84,7 +82,7 @@ const escape = computed(() => keyText(REPEAT_BUILDER_KEYS.back));
 
           <template v-if="controls.freq === 'weekly'">
             <span class="rb-label">On</span>
-            <ToggleGroupRoot type="multiple" class="rb-days" aria-label="On" :model-value="[...controls.weekDays]" @update:model-value="set({ weekDays: CODES.filter((c) => ($event as string[]).includes(c)) })">
+            <ToggleGroupRoot type="multiple" class="rb-days" aria-label="On" :model-value="[...controls.weekDays]" @update:model-value="set({ weekDays: week.map((d) => d.code).filter((c) => ($event as string[]).includes(c)) })">
               <ToggleGroupItem v-for="d in week" :key="d.code" :value="d.code" class="rb-day" :aria-label="d.name">{{ d.name.charAt(0) }}</ToggleGroupItem>
             </ToggleGroupRoot>
           </template>
@@ -126,10 +124,10 @@ const escape = computed(() => keyText(REPEAT_BUILDER_KEYS.back));
             <ToggleGroupItem value="completion" :class="{ on: controls.from === 'completion' }">after done</ToggleGroupItem>
           </ToggleGroupRoot>
 
-          <template v-if="anchors.length > 1">
+          <template v-if="anchors.length">
             <span class="rb-label">Repeats</span>
-            <ToggleGroupRoot type="single" class="segmented" aria-label="Repeats" :model-value="anchorValue(controls.anchor)" @update:model-value="(v) => v && set({ anchor: anchors.find((a) => anchorValue(a.anchor) === v)?.anchor ?? null })">
-              <ToggleGroupItem v-for="a in anchors" :key="anchorValue(a.anchor)" :value="anchorValue(a.anchor)" :class="{ on: controls.anchor === a.anchor }">{{ a.label }}</ToggleGroupItem>
+            <ToggleGroupRoot type="single" class="segmented" aria-label="Repeats" :model-value="anchorValue(anchors.find(anchorOn)?.anchor ?? null)" @update:model-value="(v) => v && set({ anchor: anchors.find((a) => anchorValue(a.anchor) === v)?.anchor ?? null })">
+              <ToggleGroupItem v-for="a in anchors" :key="anchorValue(a.anchor)" :value="anchorValue(a.anchor)" :class="{ on: anchorOn(a) }">{{ a.label }}</ToggleGroupItem>
             </ToggleGroupRoot>
           </template>
 
@@ -144,7 +142,7 @@ const escape = computed(() => keyText(REPEAT_BUILDER_KEYS.back));
                 <span>times</span>
               </template>
             </div>
-            <DatePicker v-if="controls.end === 'until'" :value="controls.until" :today="today" :week-start="weekStart" @pick="(until: string) => set({ until })" />
+            <DatePicker v-if="controls.end === 'until'" layer="dialog" :value="controls.until" :today="today" :week-start="weekStart" @pick="(until: string) => set({ until })" />
           </div>
         </div>
 
