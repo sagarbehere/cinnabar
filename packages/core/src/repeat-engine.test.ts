@@ -71,6 +71,8 @@ describe('the recurrence engine', () => {
     expect(tenYearsAfter('2028-02-29')).toBe('2038-02-28');
     expect(after('FREQ=YEARLY;INTERVAL=10;BYMONTH=2;BYMONTHDAY=28', '2028-02-29', '2028-02-29')).toEqual({ date: '2038-02-28', skipped: 0 }); // from 29 Feb, the horizon is 28 Feb: that day is within it
     expect(after('FREQ=YEARLY;INTERVAL=10;BYMONTH=2;BYMONTHDAY=29', '2028-02-29', '2028-02-29')).toBeNull(); // 2038 has no 29 Feb; 2048's is past it
+    expect(after('FREQ=MONTHLY;INTERVAL=121;BYMONTHDAY=1', '2028-02-29', '2028-02-29')).toBeNull(); // 1 Mar 2038, the day after the horizon (review F1 of 3eb19bd)
+    expect(after('FREQ=MONTHLY;INTERVAL=120;BYMONTHDAY=28', '2028-02-29', '2028-02-29')).toEqual({ date: '2038-02-28', skipped: 0 }); // on it
   });
 
   it('[DATA-54] [DATA-55] the next occurrence is the first day the rule names after the start on or after the bound, the skipped those before it', () => {
