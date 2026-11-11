@@ -78,7 +78,8 @@ export function nextOccurrence(rule: RepeatRule, start: IsoDate, notBefore: IsoD
 /**
  * [DATA-53] A repeat's first occurrence (ADR 204 decision 4): the first day on or after `onOrAfter` that the rule's days
  * allow, found with the interval taken as 1, so the rule's interval then counts from that day's period (`nextOccurrence`
- * counts from its start's); null past `UNTIL` or beyond ten years of `onOrAfter`. It is the first toward `COUNT`.
+ * counts from its start's); null past `UNTIL` (the horizon of ten years only bounds the search: with its interval taken
+ * as 1, every rule of the closed set has a day within four years). It is the first toward `COUNT`.
  */
 export function firstOccurrence(rule: RepeatRule, onOrAfter: IsoDate): IsoDate | null {
   const horizon = tenYearsAfter(onOrAfter);

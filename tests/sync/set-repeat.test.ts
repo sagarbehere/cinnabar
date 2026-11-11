@@ -68,6 +68,18 @@ describe('setting a repeat on two replicas (ADR 204 decision 7)', () => {
     expect(await ruleOn(sync.mac, id)).toBe('FREQ=WEEKLY;WKST=MO;BYDAY=MO');
   });
 
+  it('[DATA-59] [SYNC-06] a repeat that moves nothing, set later than an edit of a date elsewhere, leaves that edit (review F1 of ac2b45f)', async () => {
+    sync = await twoReplicas();
+    const id = await synced({ title: 'Water plants', do_date: '2026-09-28', due_date: '2026-10-02' }); // a Monday: nothing moves
+    await sync.concurrently(async () => {
+      await runOp(sync.phone, updateTask, { id, patch: { due_date: '2026-10-09', due_time: '09:00' } });
+      await set(sync.mac, 'every mon', id); // later, but writes only the repeat and its count (Tx writes only what changed)
+    });
+    await same(id);
+    expect(await rowOn(sync.mac, id)).toMatchObject({ do_date: '2026-09-28', due_date: '2026-10-09', due_time: '09:00' });
+    expect(await ruleOn(sync.mac, id)).toBe('FREQ=WEEKLY;WKST=MO;BYDAY=MO');
+  });
+
   it('[DATA-59] [SYNC-06] a repeat set on three tasks against one deleted: the others repeat, the deleted one is in the Trash with it', async () => {
     sync = await twoReplicas();
     const ids = [await synced({ title: 'A' }), await synced({ title: 'B' }), await synced({ title: 'C' })];

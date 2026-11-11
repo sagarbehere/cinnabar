@@ -6,7 +6,7 @@ import type { Row } from '@cinnabar/storage/adapter';
 import type { Clock } from './clock';
 import { anchorToday, ownGroupOf, type OwnGroup } from './date-group';
 import { storedTitle } from './query';
-import { ANCHOR_FIELD, readRecurrence, type RepeatAnchor, type StoredRepeat } from './recurrence';
+import { ANCHOR_FIELD, readRecurrence, repeatDoneOf, type RepeatAnchor, type StoredRepeat } from './recurrence';
 import { firstOccurrence, nextOccurrence } from './repeat-engine';
 import { formatRepeat, parseRepeat, type TypedRepeat } from './repeat-phrase';
 import { writeRule, type RepeatRule } from './repeat-rule';
@@ -20,6 +20,8 @@ export interface RepeatSubject {
   own: Row;
   effective: Row;
   recurrence: unknown;
+  /** The occurrences done or skipped, as read ([DATA-51]). */
+  repeatDone: number;
 }
 
 const groupColumns = (f: DateField): string[] => [f, ...Object.values(DATE_GROUPS[f])];
@@ -33,7 +35,7 @@ export function subjectOfView(row: Readonly<Record<string, unknown>>): RepeatSub
     own[c] = text(row[ownColumn(c)]);
     effective[c] = text(row[c]);
   }
-  return { title: storedTitle(row.title), done: statusOf(row.status) === 'done', own, effective, recurrence: row.recurrence ?? null };
+  return { title: storedTitle(row.title), done: statusOf(row.status) === 'done', own, effective, recurrence: row.recurrence ?? null, repeatDone: repeatDoneOf(row.repeat_done) };
 }
 
 /** What the clock and the settings give a plan: today, and the week start ([DATA-27], 1 = Monday). */
@@ -91,16 +93,31 @@ function anchorOf(s: RepeatSubject, named: TypedRepeat['anchor']): RepeatAnchor 
 const countOf = (rule: RepeatRule): number | null => (rule.end?.kind === 'count' ? rule.end.count : null);
 const sameRepeat = (a: StoredRepeat, b: StoredRepeat): boolean => writeRule(a.rule) === writeRule(b.rule) && a.from === b.from && a.anchor === b.anchor;
 
-/** [DATA-53] The first three occurrences from `first` (after done, the next depends on the day of completing: the first alone). */
-function occurrencesFrom(repeat: StoredRepeat, first: IsoDate): IsoDate[] {
+/**
+ * [DATA-53] The first three occurrences from `first`, no more than `left` (the `COUNT` not yet used); after done, the next
+ * depends on the day of completing: the first alone.
+ */
+function occurrencesFrom(repeat: StoredRepeat, first: IsoDate, left: number): IsoDate[] {
   const out = [first];
-  while (repeat.from === 'schedule' && out.length < 3) {
+  while (repeat.from === 'schedule' && out.length < Math.min(3, left)) {
     const last = out[out.length - 1] as IsoDate;
     const next = nextOccurrence(repeat.rule, last, addDays(last, 1));
     if (next === null) break;
     out.push(next.date);
   }
   return out;
+}
+
+/**
+ * [DATA-53] Where the first occurrence is looked for: the anchor's date; on or after today too for a repeat on schedule set
+ * on a task that had none (Q9: an overdue task starts from today, while a changed repeat keeps its overdue date); today
+ * when the anchor has no date.
+ */
+function searchFrom(group: AnchorGroup, repeat: StoredRepeat, isNew: boolean, ctx: PlanContext): IsoDate {
+  if (group.date === null) return ctx.clock.today();
+  if (repeat.from !== 'schedule' || !isNew) return group.date;
+  const today = anchorToday(group.zone, ctx.clock);
+  return today > group.date ? today : group.date;
 }
 
 /**
@@ -118,11 +135,10 @@ export function repeatPlan(s: RepeatSubject, phrase: string, ctx: PlanContext): 
   const stored = readRecurrence(s.recurrence);
   const had = stored === 'unreadable' ? null : stored;
   if (had !== null && sameRepeat(had, repeat)) return { ok: true, same: true, repeat };
-  const lateFrom = group.date !== null && repeat.from === 'schedule' && had === null ? anchorToday(group.zone, ctx.clock) : null;
-  const onOrAfter = group.date === null ? today : lateFrom !== null && lateFrom > group.date ? lateFrom : group.date;
-  const first = firstOccurrence(repeat.rule, onOrAfter);
+  const first = firstOccurrence(repeat.rule, searchFrom(group, repeat, had === null, ctx));
   // with its interval taken as 1 a rule finds a day within four years (29 Feb), so only an end date leaves none
   if (first === null) return { ok: false, problem: `“${formatRepeat(repeat)}” ends before its first date.` };
   const keepCount = had !== null && countOf(had.rule) === countOf(repeat.rule);
-  return { ok: true, same: false, repeat, from: group, first, keepCount, occurrences: occurrencesFrom(repeat, first) };
+  const left = (countOf(repeat.rule) ?? Infinity) - (keepCount ? s.repeatDone : 0);
+  return { ok: true, same: false, repeat, from: group, first, keepCount, occurrences: occurrencesFrom(repeat, first, left) };
 }

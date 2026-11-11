@@ -116,6 +116,9 @@ describe('setting a repeat', () => {
     await complete(done);
     await expect(set('every mon', open, done)).rejects.toThrow('“Pay rent” is done: reopen it to repeat it.');
     expect(await stored(open)).toMatchObject({ recurrence: null });
+    const other = await t.task({ title: 'File taxes' });
+    await complete(other);
+    await expect(set('every mon', other, done)).rejects.toThrow('“File taxes” is done'); // the first asked (review F3 of ac2b45f)
     await expect(set('every blue moon', open)).rejects.toThrow('Not a repeat: try “every mon” or Custom…');
     await expect(set('every mon until 1 oct', open)).rejects.toThrow('“every Mon until 1 Oct 2026” ends before its first date.');
     const gone = await t.task({ title: 'Old' });
