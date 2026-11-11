@@ -37,7 +37,10 @@ test('[CMD-58] [UI-102] [UI-104] by keyboard: R, a phrase typed and what it woul
   await expect(page.getByRole('option', { name: 'Skip this one' })).toHaveCount(0); // nothing left to skip
   await page.keyboard.press('Escape');
   await page.keyboard.press(`${mod}+z`); // the removal undone: it repeats again
-  await palette(page, 'Skip this one');
+  await page.keyboard.press(`${mod}+k`);
+  await page.keyboard.type('Skip this one');
+  await expect(page.getByRole('option', { name: 'Skip this one' })).toBeVisible(); // offered once the undo's refresh has the row (the full run's FLAKY in WebKit)
+  await page.keyboard.press('Enter');
   await expect(toast(page)).toContainText('next Mon 12 Oct');
 });
 

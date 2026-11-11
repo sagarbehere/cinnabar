@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-11, the ninety-fifth session._
+_Last updated: 2026-11-11, the ninety-sixth session._
 
 ## Where we are
 
@@ -14,16 +14,15 @@ _Last updated: 2026-11-11, the ninety-fifth session._
 | 7 — a native iOS and iPadOS build | Not started (ADR 199; first: Xcode vs the standing decision). |
 | 8 — the agent | Decided, not started (ADR 196; its plan below). |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D137); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D139); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the ninety-fifth session** (346ccac..HEAD): ADR 204 (the repeat UI) designed, critiqued three times, accepted; **unit 8a (core) done** (8a-1 `setRepeat` [DATA-53]; 8a-2 `seriesState`, B-132; 8a-3 the `series` toast [UI-104], B-133, the undo handle). Scoped review R-416–R-421: R-417–R-421 fixed (d5b44a0); R-416 open for the owner.
+**Done in the ninety-sixth session** (f3e41cf..HEAD): **unit 8b** (ADR 204 decisions 10–14): 8b-1 the three commands, `repeatSelected`, their toasts (`undoableSeries`), the picker (D137); 8b-2 the builder, *Custom…* (D138); review 6's F1; B-135 (a picker's ↓ lost after typing) fixed. Every review finding fixed. Full run on e0e8823 (8.9 min): one FLAKY, the new `repeat.spec.ts:13` in WebKit (Enter before the undo's refresh offered *Skip this one*), fixed pin-point and rerun 4× alone; WebKit faults: 2.
 
 ## Next
 
-1. **Build Phase 6** (ADR 200's build order). 1–4 deployed; 5–7d built; **unit 8, the repeat UI, by ADR 204** (read it whole first; rendered in `docs/design/phase-6-unit-8-repeat-ui.html`): 8a (core) **done**. **Next: 8b** (picker, builder, the three commands with `repeatSelected` and their toasts), then 8c, 8d, 8e as ADR 204's build order and "As built" notes say (8e: full run, deploy).
+1. **Build Phase 6** (ADR 200's build order). 1–4 deployed; 5–7d built; **unit 8, the repeat UI, by ADR 204** (read it whole first, with its "As built" notes): 8a and 8b **done**. **Next: 8c** (shown: the `repeats` field, its ↻ chip, the pane's row, the bulk pane, the menus; decisions 15–18), then 8d (quick entry), 8e (the hold; full run, deploy).
    Also: the 0.2 % visual tolerance hid 2e-1's Settings boxes; the editor's Layout has no snapshot.
-   With 8b: review 6's note F1, `linger.ts`'s `statusesOf` to `decodedTasksOf` (export it).
-2. **The next scoped review** after 6 product commits since 06041bd (`docs/reviews/2026-11-11-scoped-review.md`). R-416 waits on the owner: should `perf:sweep` profile any step over its limit, to name the stray long task?
+2. **The next scoped review** after 6 product commits since 06041bd (5 so far) (`docs/reviews/2026-11-11-scoped-review.md`). R-416 waits on the owner: should `perf:sweep` profile any step over its limit, to name the stray long task?
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
 4. **Phase 8, the agent, after Phase 7** (ADR 196): its plan is in `git show 346ca73:docs/progress.md`.
 - `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week. Timings swing when another session loads the Mac: check `uptime` first.
