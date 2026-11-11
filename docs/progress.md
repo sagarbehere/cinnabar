@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-11, the ninety-sixth session._
+_Last updated: 2026-11-11, the ninety-seventh session._
 
 ## Where we are
 
@@ -14,13 +14,13 @@ _Last updated: 2026-11-11, the ninety-sixth session._
 | 7 — a native iOS and iPadOS build | Not started (ADR 199; first: Xcode vs the standing decision). |
 | 8 — the agent | Decided, not started (ADR 196; its plan below). |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D139); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D140); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the ninety-sixth session** (f3e41cf..HEAD): **unit 8b** (ADR 204 decisions 10–14): 8b-1 the three commands, `repeatSelected`, their toasts (`undoableSeries`), the picker (D137); 8b-2 the builder, *Custom…* (D138); review 6's F1; B-135 (a picker's ↓ lost after typing) fixed. Every review finding fixed. Full run on e0e8823 (8.9 min): one FLAKY, the new `repeat.spec.ts:13` in WebKit (Enter before the undo's refresh offered *Skip this one*), fixed pin-point and rerun 4× alone; WebKit faults: 2.
+**Done in the ninety-seventh session** (f3f7d20..HEAD): **unit 8c** (ADR 204 decisions 15–18, 20's last toasts; D139, split in three): 8c-1 the read-only `repeats` field ([FILT-24]; `FlagField` the settable yes/no fields) and its ↻ chip ([UI-103]); 8c-2 the pane's Repeat row, the bulk pane's, the menus, *Open its series* (`openTask`); 8c-3 reopening an occurrence and deleting a series say how the series stands. Every review finding fixed but F2 of 5edf8a2, deferred as B-136 (a drop's reopening).
 
 ## Next
 
-1. **Build Phase 6** (ADR 200's build order). 1–4 deployed; 5–7d built; **unit 8, the repeat UI, by ADR 204** (read it whole first, with its "As built" notes): 8a and 8b **done**. **Next: 8c** (shown: the `repeats` field, its ↻ chip, the pane's row, the bulk pane, the menus; decisions 15–18), then 8d (quick entry), 8e (the hold; full run, deploy).
+1. **Build Phase 6** (ADR 200's build order). 1–4 deployed; 5–7d built; **unit 8, the repeat UI, by ADR 204** (read it whole first, with its "As built" notes): 8a, 8b and 8c **done**. **Next: 8d** (quick entry: decision 19, the split of `quick-entry.ts`; `createTask`'s repeat), then 8e (the hold; full run, deploy).
    Also: the 0.2 % visual tolerance hid 2e-1's Settings boxes; the editor's Layout has no snapshot.
 2. **The next scoped review** after 6 product commits since 06041bd (3 so far) (`docs/reviews/2026-11-11-scoped-review.md`). R-416 waits on the owner: should `perf:sweep` profile any step over its limit, to name the stray long task?
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).

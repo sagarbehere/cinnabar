@@ -102,22 +102,22 @@ test.describe('row chips', () => {
     await page.keyboard.press('ArrowDown'); // the radio group: "Chosen for this view"
     await expect(chips.getByRole('radio', { name: 'Chosen for this view' })).toBeChecked();
     const pills = chips.getByRole('listitem');
-    await expect(pills).toHaveText(['Notes', 'Priority', 'Estimate', 'Due date', 'Deadline']); // it starts from the default chips, Notes first (ADR 190), the dates last (ADR 201)
+    await expect(pills).toHaveText(['Notes', 'Repeats', 'Priority', 'Estimate', 'Due date', 'Deadline']); // it starts from the default chips, Notes and Repeats first (ADR 190, ADR 204), the dates last (ADR 201)
 
     await chips.getByRole('button', { name: '+ Add' }).focus();
     await page.keyboard.press('Enter');
     await page.keyboard.type('ener');
     await page.keyboard.press('Enter');
-    await expect(pills).toHaveText(['Notes', 'Priority', 'Estimate', 'Due date', 'Deadline', 'Energy']);
+    await expect(pills).toHaveText(['Notes', 'Repeats', 'Priority', 'Estimate', 'Due date', 'Deadline', 'Energy']);
 
     await expect(chips.getByRole('button', { name: 'Move Energy earlier' })).toBeHidden(); // a finger's way only (B-93)
     await chips.getByRole('listitem', { name: 'Energy' }).focus();
     for (let i = 0; i < 4; i++) await page.keyboard.press('Alt+ArrowLeft');
-    await expect(pills).toHaveText(['Notes', 'Energy', 'Priority', 'Estimate', 'Due date', 'Deadline']);
+    await expect(pills).toHaveText(['Notes', 'Repeats', 'Energy', 'Priority', 'Estimate', 'Due date', 'Deadline']);
     await expect(chips.getByRole('listitem', { name: 'Energy' })).toBeFocused();
     await chips.getByRole('listitem', { name: 'Estimate' }).focus();
     await page.keyboard.press('Backspace');
-    await expect(pills).toHaveText(['Notes', 'Energy', 'Priority', 'Due date', 'Deadline']);
+    await expect(pills).toHaveText(['Notes', 'Repeats', 'Energy', 'Priority', 'Due date', 'Deadline']);
 
     await page.keyboard.press(`${mod}+Enter`);
     await expect(editor).toBeHidden();
@@ -133,11 +133,11 @@ test.describe('row chips', () => {
     const chips = page.getByRole('region', { name: 'Show on each row' });
     await chips.getByRole('radio', { name: 'Chosen for this view' }).tap();
     const pills = chips.getByRole('listitem');
-    await expect(pills).toHaveText(['Notes', 'Priority', 'Estimate', 'Due date', 'Deadline']);
+    await expect(pills).toHaveText(['Notes', 'Repeats', 'Priority', 'Estimate', 'Due date', 'Deadline']);
     await expect(chips.getByRole('button', { name: 'Move Notes earlier' })).toBeDisabled(); // the first goes no earlier
     await chips.getByRole('button', { name: 'Move Estimate earlier' }).tap();
-    await expect(pills).toHaveText(['Notes', 'Estimate', 'Priority', 'Due date', 'Deadline']);
+    await expect(pills).toHaveText(['Notes', 'Repeats', 'Estimate', 'Priority', 'Due date', 'Deadline']);
     await chips.getByRole('button', { name: 'Move Estimate later' }).tap();
-    await expect(pills).toHaveText(['Notes', 'Priority', 'Estimate', 'Due date', 'Deadline']);
+    await expect(pills).toHaveText(['Notes', 'Repeats', 'Priority', 'Estimate', 'Due date', 'Deadline']);
   });
 });
