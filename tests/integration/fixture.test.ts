@@ -6,7 +6,7 @@ import type { CoreContext } from '../../packages/core/src/context';
 import { loadSchema, queryTasks, type Schema, type TaskQuery } from '../../packages/core/src/query';
 import { seedNewAccount, getView } from '../../packages/core/src/views';
 import { builtinViewId } from '../../packages/core/src/ids';
-import { createTestCore, fixedClock, storedRows, writtenElsewhere } from '../../packages/core/src/testing';
+import { createTestCore, fixedClock, PROPERTY_ON_STORAGE_MS, storedRows, writtenElsewhere } from '../../packages/core/src/testing';
 import { FIXTURE_TASKS, hasTasks, LARGE_DUE_MINUTE, seedFixture, seedLarge, type Seeded } from '../../packages/core/src/seed';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 import { groupBy } from '../../packages/core/src/group-by';
@@ -59,7 +59,7 @@ describe('filters on the fixture', () => {
       }),
       { numRuns: 1500 },
     );
-  });
+  }, PROPERTY_ON_STORAGE_MS); // 1,500 queries: about 4.9 s alone, 7.5 s in the full runs of 2cf1c5e and fe27e6f (B-73)
 
   it('[DATA-03] "today" is the device’s local date, bound as a parameter, never computed in SQL', async () => {
     const r = parseFilter('open & do <= today', schema.filter);
