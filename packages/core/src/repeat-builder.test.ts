@@ -5,7 +5,7 @@ import { addDays } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { anchorChoices, builderStart, controlsFor, controlsOn, phraseOfControls, repeatOfControls, repeatWarnings, type RepeatControls } from './repeat-builder';
 import { repeatSuggestions } from './repeat-choices';
-import type { PlanContext } from './repeat-plan';
+import { defaultAnchorOf, type PlanContext } from './repeat-plan';
 import { weekFrom } from './repeat-rule';
 import type { RepeatSubject } from './series-state';
 import { repeatStored, repeatTestCore, type TestCore } from './testing';
@@ -128,8 +128,11 @@ describe('the dates it can follow', () => {
         const choices = anchorChoices(await subjects(...ids), anchor);
         const on = choices.filter((c) => c.on);
         expect(on, `${ids.join()} ${anchor}`).toHaveLength(1);
+        const followed = new Set((await subjects(...ids)).map(defaultAnchorOf)); // the date each follows with none named
+        const sameAsOwn = anchor !== null && followed.size === 1 && followed.has(anchor);
+        expect(on[0]!.anchor, `${ids.join()} ${anchor}`).toBe(sameAsOwn ? null : anchor); // review F1 of 5acfa74: the one on is the controls' anchor
         const written = phraseOfControls({ ...sunday(), anchor: on[0]!.anchor }, 1) as string;
-        expect(controlsFor(await subjects(...ids), written, plan)?.anchor ?? null, `${ids.join()} ${anchor}`).toBe(on[0]!.anchor); // what is on is what is written
+        expect(controlsFor(await subjects(...ids), written, plan)?.anchor ?? null, `${ids.join()} ${anchor}`).toBe(on[0]!.anchor); // and it is what is written
       }
     }
   });

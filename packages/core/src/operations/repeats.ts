@@ -13,7 +13,7 @@ import { datesMove, repeatPlan, type RepeatPlan } from '../repeat-plan';
 import { formatRepeat } from '../repeat-phrase';
 import { repeatSubjectsOf, skippable, subjectOfStored, type RepeatSubject } from '../series-state';
 import { weekStart } from '../settings';
-import { liveRowsAheadTx } from '../tasks';
+import { liveRowsAheadTx, NO_SUCH_TASK } from '../tasks';
 import { quotedTitle } from '../title-text';
 import type { Tx } from '../tx';
 
@@ -47,6 +47,7 @@ function setValues(row: Row, plan: SetPlan, clock: Pick<Clock, 'now' | 'today' |
 export async function setRepeat(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[]; phrase: string }): Promise<RepeatSet[]> {
   const rows = await liveRowsAheadTx(tx, ctx, input.ids); // refuses a task gone or in the Trash
   const [subjects, start] = await Promise.all([repeatSubjectsOf(ctx, schema, rows.map((r) => String(r.id))), weekStart(ctx)]);
+  if (subjects.length !== rows.length) throw new CoreError(NO_SUCH_TASK); // review F2 of 5acfa74: each plan is its own row's, never the next one's
   // in the order asked (the first refused is named, review F3 of ac2b45f), as the picker reads them (R-424); each read in this step with its row
   const plans = rows.map((row, i) => ({ row, id: String(row.id), plan: repeatPlan(subjects[i] as RepeatSubject, input.phrase, { clock: ctx.clock, weekStart: start }) }));
   const refused = plans.find((p) => !p.plan.ok);
