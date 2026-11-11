@@ -1,9 +1,9 @@
 # 204. The repeat UI (Phase 6, unit 8)
 
-- Status: **proposed** (2026-11-11), after three critique rounds (`docs/reviews/2026-11-11-adr-204-critique.md`, U-01–U-35; `…-critique-2.md`, V-01–V-28; `…-critique-3.md`, W-01–W-12, whose verdict: ready once W-01–W-12 are taken in); the owner's questions are at the end; rendered in `docs/design/phase-6-unit-8-repeat-ui.html`
+- Status: **accepted (by owner, 2026-11-11, in conversation: "all recommended": Q1–Q9 as recommended)**, after three critique rounds (`docs/reviews/2026-11-11-adr-204-critique.md`, U-01–U-35; `…-critique-2.md`, V-01–V-28; `…-critique-3.md`, W-01–W-12, whose verdict: ready once W-01–W-12 are taken in); the owner's questions and answers are at the end; rendered in `docs/design/phase-6-unit-8-repeat-ui.html`
 - Date: 2026-11-11
 - Builds on: ADR 200 (accepted; decisions 22, 29, 31, 32 and 37–42 are what this makes buildable), ADR 173 (a command, a keyboard path and a touch path for every action), ADR 190 and 201 (chips a view chooses), ADR 192 ([CMD-33]'s 2 seconds), D126–D135
-- Amends (once accepted): ADR 200 decision 22 (Q6: a missing named date gets the first occurrence, no refusal), decision 28 (Q7's race), decision 29 (Q4: no hold where the copy shows), decision 37 (`createTask` with a repeat), decision 40 (the summary's words), decision 42 (the subtask count); [DATA-53], [DATA-59], [CMD-06] (the held checkbox's keyboard path), [CMD-26], [CMD-33], [UI-17], [UI-48], [CMD-37], [CMD-38], [CMD-43], [CMD-44], [UI-68], [UI-70], [UI-71], [PROP-13], [UI-08], [UI-51], [UI-89], [DROP-09]; adds [CMD-58], [CMD-60], [FILT-24], [UI-102]–[UI-104]
+- Amends: ADR 200 decision 22 (Q6: a missing named date gets the first occurrence, no refusal), decision 28 (Q7's race), decision 29 (Q4: no hold where the copy shows), decision 37 (`createTask` with a repeat), decision 40 (the summary's words), decision 42 (the subtask count); [DATA-53], [DATA-59], [CMD-06] (the held checkbox's keyboard path), [CMD-26], [CMD-33], [UI-17], [UI-48], [CMD-37], [CMD-38], [CMD-43], [CMD-44], [UI-68], [UI-70], [UI-71], [PROP-13], [UI-08], [UI-51], [UI-89], [DROP-09]; adds [CMD-58], [CMD-60], [FILT-24], [UI-102]–[UI-104]
 
 ## Context
 
@@ -75,7 +75,7 @@ What exists (2026-11-11; file:line in the critiques): `parseRepeat(text, { today
 - **8d, quick entry:** decision 19, the split of `quick-entry.ts`; [CMD-60], [CMD-37], [CMD-38], [CMD-43], [CMD-44], [UI-68], [UI-70], [UI-71].
 - **8e, the hold:** decisions 21–25, `task.undoCompletion`; [CMD-06], [CMD-33], [UI-17], [UI-48], [CMD-26], [UI-89]. Full run, then the deploy: repeats can be set from here (every device on the Phase 6 build first, `docs/runbooks.md`).
 
-## Questions for the owner (recommendation first)
+## Questions for the owner (answered 2026-11-11: all as recommended, (a))
 
 - **Q1. A date the rule doesn't allow.** "Every Mon" set on a task due Sat 14 Nov: (a, recommended) the date moves to Mon 16 Nov, the picker saying so first (as Todoist); (b) it stays, Mondays following once it's completed.
 - **Q2. The builder's layout** (rendered): (a, recommended) a labelled form, one row per part; (b) a sentence of controls.

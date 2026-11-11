@@ -201,11 +201,11 @@
 | [197](197-agpl-with-an-app-store-exception.md) | AGPL-3.0 with an App Store exception | accepted |
 | [198](198-value-boxes-suggest-tags-and-options.md) | The view editor's value boxes suggest tags and options as you type | accepted |
 | [199](199-recurrence-before-the-agent.md) | Times of day, recurrence and notifications (Phase 6) and a native iOS and iPadOS build (7) before the agent (8) | accepted; amended by 202 |
-| [200](200-times-recurrence-and-notifications.md) | Phase 6's design: times of day, recurring tasks and notifications | accepted |
+| [200](200-times-recurrence-and-notifications.md) | Phase 6's design: times of day, recurring tasks and notifications | accepted; amended by 204 |
 | [201](201-date-chips-you-choose.md) | Do date, Due date and Deadline as chips you choose | accepted |
 | [202](202-phase-6-delivered-unit-by-unit.md) | Phase 6 delivered to the owner's devices unit by unit; Phase 5's exit a rolling week | accepted |
 | [203](203-times-first-in-a-view-sorted-by-hand.md) | Times first in a view sorted by hand | accepted |
-| [204](204-the-repeat-ui.md) | The repeat UI (Phase 6, unit 8) | proposed |
+| [204](204-the-repeat-ui.md) | The repeat UI (Phase 6, unit 8) | accepted |
 
 ## Rules
 
