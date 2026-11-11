@@ -4,7 +4,7 @@ import { deleteTasks, updateTask } from '../../packages/core/src/operations/task
 import { doneCopyId } from '../../packages/core/src/ids';
 import { lifecycleOf } from '../../packages/core/src/lifecycle';
 import { BOOKKEEPING } from '../../packages/core/src/tx';
-import { readTask, repeatStored, runOp, type TestCore } from '../../packages/core/src/testing';
+import { readTask, repeatStored, runOp, writtenElsewhere, type TestCore } from '../../packages/core/src/testing';
 import { twoReplicas, type TwoReplicas } from './harness';
 import { complete, completedOnStack, copiesOn, daily, rowOn } from './recurring-helpers';
 
@@ -177,6 +177,18 @@ describe('a recurring task on two devices, the later write winning (ADR 200 deci
     for (const t of [sync.mac, sync.phone]) expect(await readTask(t, copyOf(id, FIXTURE_TODAY))).toMatchObject({ title: 'Watered the plants', status: 'done' });
   });
 
+  it('[DATA-59] [SYNC-06] one edits a copy, the other’s later completion of that occurrence arrives: the completion wins, the edit lost', async () => {
+    sync = await twoReplicas();
+    const id = await daily(sync);
+    sync.offline('iphone');
+    await complete(sync.mac, id);
+    await runOp(sync.mac, updateTask, { id: copyOf(id, FIXTURE_TODAY), patch: { title: 'Watered the plants' } });
+    await complete(sync.phone, id);
+    sync.online('iphone');
+    await sync.settled();
+    for (const t of [sync.mac, sync.phone]) expect(await readTask(t, copyOf(id, FIXTURE_TODAY))).toMatchObject({ title: 'Water plants', status: 'done' });
+  });
+
   it('[DATA-59] [SYNC-06] one completes a subtask while the other’s advance reopens it: later, it stays done, and is copied at the next completion', async () => {
     sync = await twoReplicas();
     const id = await daily(sync);
@@ -194,5 +206,33 @@ describe('a recurring task on two devices, the later write winning (ADR 200 deci
       expect(await readTask(t, step)).toMatchObject({ status: 'open' });
       expect(await readTask(t, doneCopyId(t.ctx, id, '2026-09-28', step))).toMatchObject({ status: 'done', parent_id: copyOf(id, '2026-09-28') });
     }
+  });
+
+  it('[DATA-59] [SYNC-06] the advance reopens a subtask after the other completed it: later, it is open, its copy kept', async () => {
+    sync = await twoReplicas();
+    const id = await daily(sync);
+    const step = await sync.mac.task({ title: 'Check the soil', parentId: id });
+    await sync.settled();
+    await sync.concurrently(async () => {
+      await complete(sync.phone, step);
+      await complete(sync.mac, step);
+      await complete(sync.mac, id);
+    });
+    for (const t of [sync.mac, sync.phone]) {
+      expect(await readTask(t, step)).toMatchObject({ status: 'open' });
+      expect(await readTask(t, doneCopyId(t.ctx, id, FIXTURE_TODAY, step))).toMatchObject({ status: 'done' });
+    }
+  });
+
+  it('[DATA-59] [SYNC-06] decision 34: an older build completes the series while another device moves it forward: done at the next date, with a copy', async () => {
+    sync = await twoReplicas();
+    const id = await daily(sync);
+    await sync.concurrently(async () => {
+      await complete(sync.mac, id);
+      await writtenElsewhere(sync.phone, 'task', id, { status: 'done', completed_at: '2026-09-27T10:00:00.000Z' }, { device: sync.phone.ctx.device }); // as a build before ADR 200 completes any task
+    });
+    await sync.maintainAll();
+    expect(await seriesOnBoth(id)).toMatchObject({ status: 'done', do_date: '2026-09-28', repeat_done: 1 }); // the series ends there
+    expect(await copyIds(sync.mac, id)).toEqual([copyOf(id, FIXTURE_TODAY)]);
   });
 });
