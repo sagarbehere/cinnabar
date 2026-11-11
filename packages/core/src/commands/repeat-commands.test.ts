@@ -159,6 +159,17 @@ describe('the repeat commands’ steps and toasts (ADR 204 decision 20)', () => 
     expect(toast(await run('task.toggleComplete', undefined, await selected([copy.id, other])))?.message).toBe('Reopened 2 tasks · 1 still repeats');
   });
 
+  it('[UI-104] review F1 and F4 of 5edf8a2: a series that has ended no longer repeats: its copy reopened, or it deleted, says only what was done', async () => {
+    const id = await t.task({ title: 'Course', do_date: FIXTURE_TODAY });
+    await run('task.setRepeat', { phrase: 'every sun 2 times' }, await selected([id]));
+    await run('task.toggleComplete', undefined, await selected([id])); // the first: a copy, the series a week on
+    await run('task.toggleComplete', undefined, await selected([id])); // the last: completed as a plain task, its repeat kept
+    const copy = (await queryTasks(t.ctx, await t.schema())).find((r) => r.repeat_of === id);
+    if (!copy) throw new Error('no done occurrence');
+    expect(toast(await run('task.toggleComplete', undefined, await selected([copy.id])))?.message).toBe('Reopened “Course”');
+    expect(toast(await run('task.delete', undefined, { selection: [id] }))?.message).toBe('Deleted “Course”');
+  });
+
   it('[UI-104] deleting a task that repeats says it no longer repeats; one that doesn’t, what went', async () => {
     const id = await t.task({ title: 'Water plants', do_date: FIXTURE_TODAY });
     await repeatStored(t, id, 'FREQ=DAILY');

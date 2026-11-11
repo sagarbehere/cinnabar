@@ -546,6 +546,12 @@ describe('B-85: completing, reopening and tagging a selection read it together, 
     ['[CMD-25] [CMD-34] Tags, a toggle', (t, ids) => inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids, toggle: 'work' }))],
     ['[CMD-34] Tags, added', (t, ids) => inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids, add: ['work', 'home'] }))],
     ['[CMD-26] Reopen', async (t, ids) => { await runOp(t, completeTasks, { ids, subtasks: 'only-this' }); return inTx(t.ctx, async (tx) => void (await reopenTasks(tx, t.ctx, { ids }))); }],
+    // [UI-104] review F3 of 5edf8a2: done occurrences of one series reopened read the series once, not once each
+    ['[UI-104] Reopen done occurrences', async (t, ids) => {
+      const series = await t.task({ title: 'Water plants' });
+      await writtenElsewhere(t, ids.map((id) => ({ table: 'task' as const, id, values: { status: 'done', repeat_of: series, repeat_date: FIXTURE_TODAY } })));
+      return inTx(t.ctx, async (tx) => void (await reopenTasks(tx, t.ctx, { ids })));
+    }],
     // B-96: the flags on every task selected made 28,861 queries; a plain value along with them reads its rows together too
     ['[CMD-18] Mark processed', async (t, ids) => inTx(t.ctx, async (tx) => updateTasks(tx, t.ctx, await t.schema(), { ids, patch: { inbox: false } }))],
     ['[PROP-20] Priority on every task', async (t, ids) => {
