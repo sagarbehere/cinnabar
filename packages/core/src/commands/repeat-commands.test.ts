@@ -143,6 +143,36 @@ describe('the repeat commands’ steps and toasts (ADR 204 decision 20)', () => 
     expect(toast(both)?.message).toBe('Skipped 2 tasks · 1 no longer repeats');
   });
 
+  it('[UI-104] reopening a done occurrence says its series still repeats, and the series’ date; a plain reopening says what it did', async () => {
+    const id = await t.task({ title: 'Water plants', do_date: FIXTURE_TODAY });
+    await run('task.setRepeat', { phrase: 'every sun' }, await selected([id]));
+    await run('task.toggleComplete', undefined, await selected([id])); // the series moves on a week, a done copy left behind
+    const copy = (await queryTasks(t.ctx, await t.schema())).find((r) => r.repeat_of === id);
+    if (!copy) throw new Error('no done occurrence');
+    const reopened = await run('task.toggleComplete', undefined, await selected([copy.id]));
+    expect(label(reopened)).toEqual({ type: 'undoable', label: 'Reopened “Water plants”' });
+    expect(toast(reopened)?.message).toBe(`Reopened “Water plants” · it still repeats · next ${day(7)}`);
+    const plain = await t.task({ title: 'Plain', status: 'done' });
+    const other = await t.task({ title: 'Other', status: 'done' });
+    expect(toast(await run('task.toggleComplete', undefined, await selected([plain])))?.message).toBe('Reopened “Plain”'); // no series: the label alone
+    await run('task.toggleComplete', undefined, await selected([copy.id])); // done again
+    expect(toast(await run('task.toggleComplete', undefined, await selected([copy.id, other])))?.message).toBe('Reopened 2 tasks · 1 still repeats');
+  });
+
+  it('[UI-104] deleting a task that repeats says it no longer repeats; one that doesn’t, what went', async () => {
+    const id = await t.task({ title: 'Water plants', do_date: FIXTURE_TODAY });
+    await repeatStored(t, id, 'FREQ=DAILY');
+    const plain = await t.task({ title: 'Plain' });
+    expect(toast(await run('task.delete', undefined, { selection: [plain] }))?.message).toBe('Deleted “Plain”');
+    const events = await run('task.delete', undefined, { selection: [id] });
+    expect(label(events)).toEqual({ type: 'undoable', label: 'Deleted “Water plants”' });
+    expect(toast(events)?.message).toBe('Deleted “Water plants” · it no longer repeats');
+    const a = await t.task({ title: 'a' });
+    const b = await t.task({ title: 'b' });
+    await repeatStored(t, a, 'FREQ=DAILY');
+    expect(toast(await run('task.delete', undefined, { selection: [a, b] }))?.message).toBe('Deleted 2 tasks · 1 no longer repeats');
+  });
+
   it('[CMD-58] [UI-104] a removal: "Removed repeat"; the toast names the task, or how many', async () => {
     const id = await t.task({ title: 'Water plants', do_date: FIXTURE_TODAY });
     await repeatStored(t, id, 'FREQ=DAILY');

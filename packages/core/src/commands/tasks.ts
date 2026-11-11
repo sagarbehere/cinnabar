@@ -19,7 +19,7 @@ import { hasSelection, named, notEditing, ui, viewCommand, type Add } from './ki
 import { completedBy, completedText, completeSubtasksQuestion, reopensAll } from './task-words';
 import { liveTaskStates } from '../tasks';
 import type { ChangeSet } from '../tx';
-import { undoable } from './undoable';
+import { undoable, undoableSeries } from './undoable';
 import { quotedTitle } from '../title-text';
 
 
@@ -169,7 +169,8 @@ export function addCompleteAndMoveCommands(add: Add): void {
       if (reopensAll(tasks)) { // `liveTaskStates` refused a task gone, and the command needs a selection: never none
         const [only] = tasks;
         const label = tasks.length === 1 && only ? named('Reopened', only.title) : `Reopened ${plural(tasks.length, 'task', 'tasks')}`;
-        return undoable(ctx, label, (tx) => reopenTasks(tx, ctx.core, { ids: tasks.map((t) => t.id) }));
+        // [UI-104] a done occurrence reopened says its series still repeats, and its date
+        return void (await undoableSeries(ctx, async (tx) => ({ step: 'reopened' as const, label, reopened: await reopenTasks(tx, ctx.core, { ids: tasks.map((t) => t.id) }) }), (s) => s.label));
       }
       let done = { completed: [], subtasks: [] } as Completed; // set inside the transaction
       // [CMD-33] The toast names what happened: the task (and the open subtasks completed with it), or how many.
@@ -258,14 +259,18 @@ export function addNotesAndDeleteCommands(add: Add): void {
     // [CMD-23] One undo step; the toast names what went.
     run: async (ctx) => {
       const schema = await ctx.schema();
-      let gone = { deleted: [] as string[], subtasks: 0 };
+      let gone = { deleted: [] as string[], subtasks: 0, repeating: 0 };
       const label = () => {
         const [top] = gone.deleted;
         const title = gone.deleted.length === 1 && top ? schema.filter.tasks?.titleOf(top) : undefined;
         const what = title === undefined ? plural(gone.deleted.length, 'task', 'tasks') : quotedTitle(title); // a title, or how many: never a word quoted as one (review F1 of bab4cd5)
         return `Deleted ${what}${gone.subtasks ? ` and ${plural(gone.subtasks, 'subtask', 'subtasks')}` : ''}`;
       };
-      await undoable(ctx, label, async (tx) => void (gone = await deleteTasks(tx, ctx.core, schema, { ids: ctx.selection })));
+      // [UI-104] a series deleted says it no longer repeats
+      await undoableSeries(ctx, async (tx) => {
+        gone = await deleteTasks(tx, ctx.core, schema, { ids: ctx.selection });
+        return { step: 'deleted' as const, label: label(), deleted: gone.deleted.length, repeating: gone.repeating };
+      }, (s) => s.label);
     },
   });
 }

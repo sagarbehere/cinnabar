@@ -138,7 +138,7 @@ describe('completeTasks and reopenTasks (ADR 077, Q34)', () => {
   it('[TREE-11] reopening never asks', async () => {
     const { parent } = await trip();
     await complete([parent], 'all');
-    await inTx(t.ctx, (tx) => reopenTasks(tx, t.ctx, { ids: [parent] }));
+    await inTx(t.ctx, async (tx) => void (await reopenTasks(tx, t.ctx, { ids: [parent] })));
     expect(await status(parent)).toBe('open');
   });
 });
@@ -205,7 +205,7 @@ describe('moveTasks, moveToView and deleteTasks (ADR 077 unit c)', () => {
     const s = await t.schema();
     let gone: Awaited<ReturnType<typeof deleteTasks>> | undefined;
     await inTx(t.ctx, async (tx) => void (gone = await deleteTasks(tx, t.ctx, s, { ids: [flights, trip, other] })));
-    expect(gone).toEqual({ deleted: [trip, other], subtasks: 2 });
+    expect(gone).toEqual({ deleted: [trip, other], subtasks: 2, repeating: 0 });
     expect(await childTitles(t, null)).toEqual([]);
   });
 });
@@ -545,7 +545,7 @@ describe('B-85: completing, reopening and tagging a selection read it together, 
     ['[TREE-11] Complete all', (t, ids) => runOp(t, completeTasks, { ids, subtasks: 'all' })],
     ['[CMD-25] [CMD-34] Tags, a toggle', (t, ids) => inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids, toggle: 'work' }))],
     ['[CMD-34] Tags, added', (t, ids) => inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids, add: ['work', 'home'] }))],
-    ['[CMD-26] Reopen', async (t, ids) => { await runOp(t, completeTasks, { ids, subtasks: 'only-this' }); return inTx(t.ctx, (tx) => reopenTasks(tx, t.ctx, { ids })); }],
+    ['[CMD-26] Reopen', async (t, ids) => { await runOp(t, completeTasks, { ids, subtasks: 'only-this' }); return inTx(t.ctx, async (tx) => void (await reopenTasks(tx, t.ctx, { ids }))); }],
     // B-96: the flags on every task selected made 28,861 queries; a plain value along with them reads its rows together too
     ['[CMD-18] Mark processed', async (t, ids) => inTx(t.ctx, async (tx) => updateTasks(tx, t.ctx, await t.schema(), { ids, patch: { inbox: false } }))],
     ['[PROP-20] Priority on every task', async (t, ids) => {
@@ -725,7 +725,7 @@ describe('B-85: completing, reopening and tagging a selection read it together, 
     const at = await Promise.all([a, sub, b].map(async (id) => (await readTask(t, id)).completed_at));
     expect(new Set(at).size).toBe(1);
     expect(at[0]).not.toBeNull();
-    await inTx(t.ctx, (tx) => reopenTasks(tx, t.ctx, { ids: [a, b] }));
+    await inTx(t.ctx, async (tx) => void (await reopenTasks(tx, t.ctx, { ids: [a, b] })));
     expect([(await readTask(t, a)).completed_at, (await readTask(t, b)).status, (await readTask(t, sub)).status]).toEqual([null, 'open', 'done']);
   });
 
@@ -743,7 +743,7 @@ describe('B-85: completing, reopening and tagging a selection read it together, 
     const t = createTestCore();
     const a = await t.task({ title: 'a' });
     await runOp(t, completeTasks, { ids: [a] });
-    await expect(inTx(t.ctx, (tx) => reopenTasks(tx, t.ctx, { ids: [a, 'gone'] }))).rejects.toThrow('That task doesn’t exist.');
+    await expect(inTx(t.ctx, async (tx) => void (await reopenTasks(tx, t.ctx, { ids: [a, 'gone'] })))).rejects.toThrow('That task doesn’t exist.');
     expect((await readTask(t, a)).status).toBe('done');
   });
 });

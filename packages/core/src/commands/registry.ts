@@ -10,6 +10,7 @@ import type { ViewApplyResult } from '../into-view';
 import type { View } from '../views';
 import type { Completion } from '../tx';
 import type { RepeatRemoved, RepeatSet, Skipped } from '../operations/repeats';
+import type { Reopened } from '../reopened-series';
 import type { QuickViewStart } from '../quick-filter';
 import type { KeepState } from '../keeping';
 import type { UpdateState } from '../updates';
@@ -143,7 +144,11 @@ export type SeriesStep =
   | { step: 'completed'; asked: readonly Completion[]; others: number }
   | { step: 'skipped'; skipped: readonly Skipped[] }
   | { step: 'set'; typed: string; set: readonly RepeatSet[] }
-  | { step: 'removed'; removed: readonly RepeatRemoved[] };
+  | { step: 'removed'; removed: readonly RepeatRemoved[] }
+  /** [UI-104] Reopened tasks (`label`, the step's), some of them done occurrences of a series that still repeats, its date. */
+  | { step: 'reopened'; label: string; reopened: readonly Reopened[] }
+  /** [UI-104] Deleted tasks (`label`, the step's), `repeating` of them series, which no longer repeat while in the Trash. */
+  | { step: 'deleted'; label: string; deleted: number; repeating: number };
 
 /** What a command tells the app after it ran (for toasts and selection). */
 export type CommandEvent =

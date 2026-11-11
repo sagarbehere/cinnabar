@@ -14,7 +14,7 @@ import { changedOwnValues, inheritedLists, ownValues } from '../own-values';
 import { previewRowEdit, type RowEdit } from '../row-edit';
 import { knownOptions } from '../values';
 import {
-  CHECKED_TASK_FIELDS, createTaskTx, deleteBranchTx, liveTask, liveTaskStates, liveTasks, moveTaskTx, normalizeTagOrThrow, completionQuestion, planListDrop, setStatusesTx,
+  CHECKED_TASK_FIELDS, createTaskTx, deleteBranchTx, liveRowsAheadTx, liveTask, liveTaskStates, liveTasks, moveTaskTx, normalizeTagOrThrow, completionQuestion, planListDrop, setStatusesTx,
   moveTasksTx, setPropertyValueTx, setPropertyValuesTx, setTagsTx, tagsOfAll, updateTasksTx, writeTagsTx, type CompletionChoice, type DropPlacement, type NewTask, type SubtaskChoice, type TaskPatch,
 } from '../tasks';
 export type { CompletionChoice, SubtaskChoice } from '../tasks';
@@ -24,6 +24,8 @@ import type { Tx } from '../tx';
 import { readAheadTx } from '../chunks';
 import { applyViewToTasksTx, createTaskInViewTx, isDropTarget, newTaskValues, type ViewApplyResult } from '../into-view';
 import { getView } from '../views';
+import { reopenedSeries, type Reopened } from '../reopened-series';
+import { statusOf } from '../status';
 
 export interface CreateTask extends NewTask {
   /** The view the task is created in: its add rules fill the task in when it can take tasks ([CMD-10], [DROP-07]). */
@@ -94,9 +96,10 @@ export async function completeTasks(tx: Tx, ctx: CoreContext, _schema: Schema, i
 }
 
 /** Reopens the tasks; reopening never asks about subtasks ([TREE-11]). A task gone is refused, as `liveTask` words it. */
-export async function reopenTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[] }): Promise<void> {
-  const tasks = await liveTaskStates(ctx, input.ids); // a task gone is refused (R-321)
-  await setStatusesTx(tx, ctx, tasks.filter((t) => t.status !== 'open').map((t) => t.id), 'open');
+export async function reopenTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[] }): Promise<Reopened[]> {
+  const done = (await liveRowsAheadTx(tx, ctx, input.ids)).filter((row) => statusOf(row.status) !== 'open'); // a task gone is refused (R-321)
+  await setStatusesTx(tx, ctx, done.map((row) => String(row.id)), 'open');
+  return reopenedSeries(ctx, done); // [UI-104] a done occurrence's series, which still repeats
 }
 
 /**
@@ -164,11 +167,11 @@ export async function moveToView(
  * among `ids` goes with that ancestor, not on its own. Returns the tasks deleted at the top and how
  * many subtasks went with them.
  */
-export async function deleteTasks(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[] }): Promise<{ deleted: string[]; subtasks: number }> {
+export async function deleteTasks(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[] }): Promise<{ deleted: string[]; subtasks: number; repeating: number }> {
   // R-317: the tops from the stored rows, not the schema of the last refresh (sync may have moved one under another);
   // one `deleted_at` for the step, so a branch that overlaps another (a loop not yet repaired, a task below one, both
   // tops to `movingBlock`) writes the same value; a top an earlier branch took is no deletion of its own.
-  await liveTasks(ctx, input.ids);
+  const repeats = new Set((await liveRowsAheadTx(tx, ctx, input.ids)).flatMap((row) => (row.recurrence === null || row.recurrence === undefined ? [] : [String(row.id)])));
   const gone = new Set<string>();
   const deleted: string[] = [];
   for (const id of await movingBlock(ctx, input.ids)) {
@@ -176,7 +179,7 @@ export async function deleteTasks(tx: Tx, ctx: CoreContext, schema: Schema, inpu
     for (const t of await deleteBranchTx(tx, ctx, id)) gone.add(t); // one deleted_at for the step (`Tx.time()`)
     deleted.push(id);
   }
-  return { deleted, subtasks: gone.size - deleted.length };
+  return { deleted, subtasks: gone.size - deleted.length, repeating: deleted.filter((id) => repeats.has(id)).length }; // [UI-104] series that no longer repeat
 }
 
 /** [AGENT-16] A change to a list as a delta: what to add and what to remove, applied together (§4 rule 2). */

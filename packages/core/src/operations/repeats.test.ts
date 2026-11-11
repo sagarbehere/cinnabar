@@ -101,7 +101,7 @@ describe('deleting a series, reopening a copy', () => {
     await complete(id);
     const copy = doneCopyId(t.ctx, id, FIXTURE_TODAY);
     const before = await stored(id);
-    await inTx(t.ctx, (tx) => reopenTasks(tx, t.ctx, { ids: [copy] }));
+    await inTx(t.ctx, async (tx) => void (await reopenTasks(tx, t.ctx, { ids: [copy] })));
     expect(await stored(copy)).toMatchObject({ status: 'open', completed_at: null, repeat_of: id, recurrence: null });
     expect(await stored(id)).toEqual(before);
   });

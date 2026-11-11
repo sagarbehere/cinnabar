@@ -69,7 +69,7 @@ describe('tasks', () => {
     const id = await mac.task({ title: 'Plan trip', status: 'done' });
     await sync.settled();
     await sync.concurrently(async () => {
-      await inTx(mac.ctx, (tx) => reopenTasks(tx, mac.ctx, { ids: [id] }));
+      await inTx(mac.ctx, async (tx) => void (await reopenTasks(tx, mac.ctx, { ids: [id] })));
       await runOp(phone, updateTask, { id, patch: { title: 'Plan the trip' } });
     });
     expect(await same((t) => readTask(t, id))).toMatchObject({ title: 'Plan the trip', status: 'open', completed_at: null });

@@ -36,6 +36,12 @@ export async function undoableSeries<S extends Exclude<SeriesStep, { step: 'comp
   let step: S | undefined;
   const set = await inTx(ctx.core, async (tx) => void (step = await fn(tx)));
   const out = step as S; // set inside the transaction, which threw if `fn` did
-  if (recorded(ctx, label(out), set)) ctx.notify({ type: 'series', ...out });
+  if (recorded(ctx, label(out), set) && movesASeries(out)) ctx.notify({ type: 'series', ...out });
   return out;
+}
+
+/** [UI-104] Whether a step's outcome names a series: a reopening or a deletion only when one of its tasks is, or was, one. */
+function movesASeries(step: Exclude<SeriesStep, { step: 'completed' }>): boolean {
+  if (step.step === 'reopened') return step.reopened.some((r) => r.series !== null);
+  return step.step === 'deleted' ? step.repeating > 0 : true;
 }

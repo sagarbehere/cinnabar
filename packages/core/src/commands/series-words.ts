@@ -60,12 +60,29 @@ function setToast(e: Extract<SeriesStep, { step: 'set' }>, words: ToastWords): C
   return { message: `${plural(e.set.length, 'task', 'tasks')} repeat ${phrase}${tail}`, undo: true };
 }
 
+/**
+ * [UI-104] A done occurrence reopened: "Reopened “Water plants” · it still repeats · next Wed 18 Nov", its series' date;
+ * several, "Reopened 3 tasks · 2 still repeat".
+ */
+function reopenedToast(e: Extract<SeriesStep, { step: 'reopened' }>, words: ToastWords): string {
+  const series = e.reopened.flatMap((r) => (r.series ? [r.series] : []));
+  const [only] = series;
+  if (only && e.reopened.length === 1) return `${e.label} · it still repeats${only.next ? ` · next ${words.formatDate(only.next)}` : ''}`;
+  return `${e.label} · ${series.length} still ${series.length === 1 ? 'repeats' : 'repeat'}`;
+}
+
+/** [UI-104] A series deleted: "Deleted “Water plants” · it no longer repeats"; several, "Deleted 3 tasks · 2 no longer repeat". */
+const deletedToast = (e: Extract<SeriesStep, { step: 'deleted' }>): string =>
+  `${e.label} · ${e.deleted === 1 ? 'it no longer repeats' : plural(e.repeating, 'no longer repeats', 'no longer repeat')}`;
+
 /** [UI-104] The toast of a step that moved a series. */
 export function seriesToast(e: SeriesStep, words: ToastWords): CommandToast {
   switch (e.step) {
     case 'completed': return { message: completedToast(e, words), undo: true };
     case 'skipped': return { message: skippedToast(e.skipped, words), undo: true };
     case 'set': return setToast(e, words);
+    case 'reopened': return { message: reopenedToast(e, words), undo: true };
+    case 'deleted': return { message: deletedToast(e), undo: true };
     case 'removed': {
       const [only] = e.removed;
       return { message: only && e.removed.length === 1 ? `Removed the repeat of ${quotedTitle(only.title)}` : `Removed ${plural(e.removed.length, 'repeat', 'repeats')}`, undo: true };

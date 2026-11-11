@@ -120,7 +120,7 @@ describe('a series’ subtasks when it moves forward', () => {
     const r = await series('Water plants', { parentId: s });
     await complete([r]);
     const rCopy = doneCopyId(t.ctx, r, FIXTURE_TODAY);
-    await inTx(t.ctx, (tx) => reopenTasks(tx, t.ctx, { ids: [rCopy] })); // an ordinary open task now, but for its repeat_of
+    await inTx(t.ctx, async (tx) => void (await reopenTasks(tx, t.ctx, { ids: [rCopy] }))); // an ordinary open task now, but for its repeat_of
     const below = await sub('Note on that day', rCopy);
     await complete([below]);
     const set = await complete([s]);
