@@ -179,6 +179,14 @@ describe('leaving the Inbox through fields', () => {
     expect(await get(await newIn('logbook', 'Done already'))).toMatchObject({ status: 'done' }); // the Logbook holds tasks
   });
 
+  it('[FILT-24] [CMD-20] a view filtered by `repeats` can’t hold a new task: it goes to the Inbox, with no repeat', async () => {
+    const id = await runOp(t, createView, { pinned: true, name: 'Routines', filter: parseText('open & repeats') });
+    await run('task.new', { title: 'Water plants' }, { view: await getView(t.ctx, id) });
+    expect(await inInbox(lastCreated().id)).toBe(true);
+    expect(lastCreated().note).toBe('Added to Inbox: Routines can’t hold new tasks');
+    expect(await get(lastCreated().id)).toMatchObject({ recurrence: null });
+  });
+
   it('[CMD-20] [CMD-22] so does N on a top-level task there (it used to skip the Inbox)', async () => {
     const id = await runOp(t, createView, { pinned: true, name: 'Mentions the bank', filter: parseText('open & title contains "bank"') });
     const first = await t.task({ title: 'Pay the bank' });

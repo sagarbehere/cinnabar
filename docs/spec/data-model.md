@@ -164,7 +164,7 @@ Plain SQL common table expressions built from the current property definitions (
 
 - **[DATA-14]** `tasks_v` exposes every `task` column, plus `tags` as a JSON array of the task's non-deleted `task_tag` values, sorted, and each multi-select property as a JSON array of its live `task_option` values, in the order of the property's options ([DATA-40]).
 - **[DATA-15]** `tasks_v` exposes one typed column per non-deleted `property_def`, taken from its `task_prop` rows. For `select` properties it also exposes a sibling `<key>__rank` column holding the option's position, for ordering and comparison. A date property's column is its date, with or without a time, and `<key>__time`, `<key>__zone` and `<key>__at` its time, zone and instant where they read ([PROP-27]). A stored value that isn't JSON (written by another version or a bug; an import refuses one, [EXP-09]) reads as not set wherever values are read: the task shows no value of its own (an inherited one shows through), filters see it as empty, and the row is left as it is until the next write of that value replaces it (ADR 124). A task holding two live values of one property (only an import from before 2026-10-23 can have left two: an import now refuses them, [EXP-09]) shows the one with the lowest row id, wherever values are read (R-246), but for the repair of an old type's values, which reads both.
-- **[DATA-16]** `tasks_v` exposes `depth`, `root_id`, `ancestor_ids`, `child_count`, `open_child_count` and `is_leaf`, computed with a recursive CTE.
+- **[DATA-16]** `tasks_v` exposes `depth`, `root_id`, `ancestor_ids`, `child_count`, `open_child_count` and `is_leaf`, computed with a recursive CTE, and `repeats` ([FILT-24]: whether `recurrence` is set).
 
 ## Export and import
 

@@ -1,4 +1,4 @@
-// [PROP-13] ADR 190, ADR 201: the built-in fields a row can show as a chip (Notes and the dates), read for the schema. Apart from `view-chips.ts`,
+// [PROP-13] ADR 190, ADR 201, ADR 204: the built-in fields a row can show as a chip (Notes, Repeats and the dates), read for the schema. Apart from `view-chips.ts`,
 // which reads the schema's properties, so the schema's loader can import this without a cycle.
 import { CHIP_FIELDS, type ChipField } from '@cinnabar/filter';
 import type { CoreContext } from './context';
@@ -11,9 +11,9 @@ import { builtinChipDefaults } from './settings';
 export interface BuiltinChip {
   key: ChipField;
   name: string;
-  type: 'long_text' | 'date';
+  type: 'long_text' | 'date' | 'boolean';
   show_as_chip: boolean;
-  /** How it is drawn: an icon (Notes), or the date (ADR 201). */
+  /** How it is drawn: an icon (Notes, Repeats), or the date (ADR 201). */
   builtin: 'icon' | 'date';
 }
 

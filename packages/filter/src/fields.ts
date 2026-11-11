@@ -125,6 +125,7 @@ const CATALOGUE = [
   { name: 'tags', inSettings: true, alias: 'tags', label: 'Tags', shortLabel: 'Tags', word: 'tags', type: 'tags', settable: true, quick: { aliases: ['tag'] } },
   { name: 'inbox', inSettings: true, alias: 'inbox', label: 'Inbox', shortLabel: 'Inbox', word: 'inbox', type: 'boolean', settable: true, inherit: { byDefault: true }, quick: { aliases: [] } }, // [DATA-28]
   { name: 'someday', inSettings: true, alias: 'someday', label: 'Someday', shortLabel: 'Someday', word: 'someday', type: 'boolean', settable: true, inherit: { byDefault: true }, quick: { aliases: [] } }, // [DATA-30]
+  { name: 'repeats', inSettings: true, alias: 'repeats', label: 'Repeats', shortLabel: 'Repeats', word: 'repeats', type: 'boolean', settable: false, chip: { byDefault: true, look: 'icon' } }, // [FILT-24] ADR 204 decision 15: read-only
   { name: 'parent_id', alias: 'parent', label: 'Parent', shortLabel: 'Parent', word: 'parent', type: 'parent', settable: true, inBuilder: false, inRules: false },
   { name: 'created_at', alias: 'created', label: 'Created', shortLabel: 'Created', word: 'created', type: 'timestamp', settable: false, sortRank: 6, stampedNow: true },
   { name: 'updated_at', alias: 'updated', label: 'Updated', shortLabel: 'Updated', word: 'updated', type: 'timestamp', settable: false, sortRank: 7, stampedNow: true },
@@ -139,15 +140,18 @@ type Builtin = (typeof CATALOGUE)[number];
 export const BUILTIN_FIELDS: readonly FieldInfo[] = CATALOGUE;
 /** The built-in dates: do, due and deadline. */
 export type DateField = Extract<Builtin, { type: 'date' }>['name'];
-/** The built-in yes/no fields, read in filters by their name alone ([DATA-28], [DATA-30]). */
-export type FlagField = Extract<Builtin, { type: 'boolean' }>['name'];
+/** The built-in yes/no fields, read in filters by their name alone ([DATA-28], [DATA-30], [FILT-24]). */
+export type YesNoField = Extract<Builtin, { type: 'boolean' }>['name'];
+/** The built-in yes/no fields a person, a rule or quick entry sets (Inbox, Someday): the settable ones, never `repeats` ([FILT-24]). */
+export type FlagField = Extract<Builtin, { type: 'boolean'; settable: true }>['name'];
 export type InheritableField = Extract<Builtin, { inherit: object }>['name'];
 /** [PROP-13] ADR 190: the built-in fields a row can show as a chip. */
 export type ChipField = Extract<Builtin, { chip: object }>['name'];
 
 const named = <T extends string>(match: (f: Builtin) => boolean) => CATALOGUE.filter(match).map((f) => f.name as T);
 export const DATE_FIELDS: readonly DateField[] = named((f) => f.type === 'date');
-export const FLAG_FIELDS: readonly FlagField[] = named((f) => f.type === 'boolean');
+export const YES_NO_FIELDS: readonly YesNoField[] = named((f) => f.type === 'boolean');
+export const FLAG_FIELDS: readonly FlagField[] = named((f) => f.type === 'boolean' && f.settable);
 /** R-162: the built-in fields stored as text (a date, a time and a parent's id among them): a decoded task's text or null. */
 const TEXT_TYPES = ['text', 'long_text', 'date', 'time', 'timestamp', 'parent'] as const satisfies readonly FieldType[];
 export type TextStoredField = Extract<Builtin, { type: (typeof TEXT_TYPES)[number] }>['name'];

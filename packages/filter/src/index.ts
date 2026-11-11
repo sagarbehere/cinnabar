@@ -66,6 +66,8 @@ export {
   type FilterProperty,
   findField,
   FLAG_FIELDS,
+  YES_NO_FIELDS,
+  type YesNoField,
   type FlagField,
   fromColumn,
   INHERITABLE_FIELDS,

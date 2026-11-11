@@ -35,6 +35,7 @@ export const FILTER_HELP: readonly HelpSection[] = [
       { codes: ['open', 'done'], meaning: 'Open or done tasks' },
       // arch-exception(builtin-field-list): Help's example text, typed by people, not a list of fields
       { codes: ['inbox', 'someday'], meaning: 'In the Inbox, marked Someday' },
+      { codes: ['repeats', '!repeats'], meaning: 'Tasks with a repeat, or without' }, // [FILT-24]
     ],
   },
   {
@@ -89,7 +90,7 @@ export const FILTER_HELP: readonly HelpSection[] = [
 
 /** Pitfalls, with `code` in backticks. */
 export const FILTER_HELP_NOTES: readonly string[] = [
-  '`open`, `done`, `inbox` and `someday` are filters on their own, so in the quick filter they don’t search titles: use `title contains "open"`.',
+  '`open`, `done`, `inbox`, `someday` and `repeats` are filters on their own, so in the quick filter they don’t search titles: use `title contains "open"`.',
   'Put a title with spaces in quotes: `under:"Home office"`.',
   'Properties are used by their key, which Settings → Properties shows as “Key in filters”: `priority`, `estimate`, or `waiting_on` for a property named Waiting on.',
   '`<=` and `≤` mean the same; so do `>=` and `≥`.',

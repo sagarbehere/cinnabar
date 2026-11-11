@@ -26,6 +26,25 @@ test.describe('row chips', () => {
     await expect(hasNotes).toHaveCount(0);
   });
 
+  test('[UI-103] [PROP-13] ADR 204: a task given a repeat shows ↻, named by its repeat; Settings → Properties’ Repeats “chip” turns it off', async ({ app: page }) => {
+    const task = 'Call electrician about the inverter';
+    const shown = row(page, task).getByRole('img', { name: 'Repeats every Mon' });
+    await page.keyboard.press(`${mod}+7`); // All tasks: the task stays in view as its date moves
+    await row(page, task).click();
+    await expect(shown).toHaveCount(0);
+    await page.keyboard.press('r');
+    await page.keyboard.type('every mon');
+    await page.keyboard.press('Enter');
+    await expect(shown).toBeVisible();
+    await page.keyboard.press(`${mod}+,`);
+    const screen = settings(page);
+    await screen.getByRole('button', { name: 'Properties' }).click();
+    await screen.getByRole('checkbox', { name: 'Repeats: show as a chip by default' }).uncheck();
+    await page.keyboard.press('Escape');
+    await expect(row(page, task)).toBeVisible();
+    await expect(shown).toHaveCount(0);
+  });
+
   test('[PROP-13] [UI-08] ADR 201: the dates are chips you choose; by keyboard, Do date’s “chip” on and Due date’s off, and the rows follow', async ({ app: page }) => {
     const texts = () => chipTexts(page, 'Pay property tax'); // due 30 Sep
     await expect.poll(texts).toEqual(expect.arrayContaining([expect.stringMatching(/^Due /)]));

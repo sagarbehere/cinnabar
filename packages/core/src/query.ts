@@ -1,8 +1,8 @@
 // Reading: property definitions, filter contexts and tasks_v queries.
 import { builtinChips, type BuiltinChip } from './builtin-chips';
 import {
-  asPropId, asPropKey, compileFilter, DATE_GROUPS, fromColumn, quoteIdent, hasRawSql, isRecord, type PropId, FLAG_FIELDS, INHERITABLE_FIELDS, type InheritableField, keyProblem, MATCH_ALL, ownColumn, parentColumn, STAMPED_FIELDS, tasksViewColumns, TEXT_STORED_FIELDS,
-  type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type Status, type TaskRow, type TextStoredField, type FlagField, type StampedField,
+  asPropId, asPropKey, compileFilter, DATE_GROUPS, fromColumn, quoteIdent, hasRawSql, isRecord, type PropId, YES_NO_FIELDS, INHERITABLE_FIELDS, type InheritableField, keyProblem, MATCH_ALL, ownColumn, parentColumn, STAMPED_FIELDS, tasksViewColumns, TEXT_STORED_FIELDS,
+  type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type Status, type TaskRow, type TextStoredField, type YesNoField, type StampedField,
 } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { inChunks } from './chunks';
@@ -293,7 +293,7 @@ export type DecodedTask = TaskRow & Record<TextStoredField, string | null> & Rec
   title: string;
   tags: readonly string[];
   open_descendant_count?: number;
-} & Record<FlagField, boolean>;
+} & Record<YesNoField, boolean>;
 
 /** A stored text, or null when what is stored isn't text. */
 export const textOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
@@ -322,7 +322,7 @@ export function decodeTaskRow(row: Row, schema: Schema): DecodedTask {
   const tags: unknown = out.tags;
   out.tags = Array.isArray(tags) ? tags.filter((t): t is string => typeof t === 'string') : [];
   // [PROP-21] [DATA-31] Every yes/no is true or false (never empty); its own value true, false or not set (ADR 071, R-10).
-  for (const f of [...FLAG_FIELDS, ...schema.properties.filter((p) => p.type === 'boolean').map((p) => p.key)]) {
+  for (const f of [...YES_NO_FIELDS, ...schema.properties.filter((p) => p.type === 'boolean').map((p) => p.key)]) {
     if (f in row) out[f] = row[f] === 1;
     const own = row[ownColumn(f)];
     if (ownColumn(f) in row) out[ownColumn(f)] = own === null || own === undefined ? null : own === 1;

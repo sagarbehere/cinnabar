@@ -386,11 +386,11 @@ describe('chips', () => {
     const id = await runOp(t, createView, { pinned: true, name: 'All', filter: { all: [] } });
     const view = await getView(t.ctx, id);
     expect(view.chips).toBe('default');
-    expect(keys(viewChips(view, (await t.schema()).properties, (await t.schema()).builtinChips))).toEqual(['notes', 'priority', 'estimate', 'due_date', 'deadline']); // ADR 190: Notes, a default chip, first; ADR 201: Due and Deadline last
+    expect(keys(viewChips(view, (await t.schema()).properties, (await t.schema()).builtinChips))).toEqual(['notes', 'repeats', 'priority', 'estimate', 'due_date', 'deadline']); // ADR 190: Notes, a default chip, first; ADR 204: Repeats after it; ADR 201: Due and Deadline last
     const before = await storedRows(t, 'view');
     const energy = propertyByKey(await t.schema(), 'energy', { flagged: true });
     await runOp(t, updateProperty, { id: energy.id, edit: { showAsChip: true } });
-    expect(keys(viewChips(await getView(t.ctx, id), (await t.schema()).properties, (await t.schema()).builtinChips))).toEqual(['notes', 'priority', 'energy', 'estimate', 'due_date', 'deadline']); // Settings order
+    expect(keys(viewChips(await getView(t.ctx, id), (await t.schema()).properties, (await t.schema()).builtinChips))).toEqual(['notes', 'repeats', 'priority', 'energy', 'estimate', 'due_date', 'deadline']); // Settings order
     expect(await storedRows(t, 'view')).toEqual(before);
   });
 

@@ -52,5 +52,14 @@ const base = { chips: [], hasChildren: false, expanded: true, selected: false, a
         </div>
       </ThemePair>
     </Variant>
+    <Variant title="repeating, can't be read, a done occurrence [UI-103]">
+      <ThemePair width="720px">
+        <div style="container: list / inline-size">
+          <TaskRow v-bind="base" id="k" title="Water plants" :chips="chips.repeating" />
+          <TaskRow v-bind="base" id="l" title="Old import" :chips="chips.unreadable" />
+          <TaskRow v-bind="base" id="m" title="Water plants" status="done" :chips="chips.occurrence" />
+        </div>
+      </ThemePair>
+    </Variant>
   </Story>
 </template>

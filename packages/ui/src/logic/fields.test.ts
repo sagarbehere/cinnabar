@@ -21,6 +21,7 @@ describe('pane and Settings names (ADR 068)', () => {
       { name: 'Do date', typeText: 'date', field: 'do_date', chip: 'do_date' }, { name: 'Due date', typeText: 'date', field: 'due_date', chip: 'due_date' },
       { name: 'Deadline', typeText: 'date', field: 'deadline', chip: 'deadline' }, { name: 'Tags', typeText: 'tags' },
       { name: 'Inbox', typeText: 'yes / no', field: 'inbox' }, { name: 'Someday', typeText: 'yes / no', field: 'someday' },
+      { name: 'Repeats', typeText: 'yes / no', chip: 'repeats' }, // [FILT-24] read-only, not inheritable
     ]);
   });
 

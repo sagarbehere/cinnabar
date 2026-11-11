@@ -6,6 +6,7 @@ export { asChanged, type Changed } from './changed'; // arch-exception(changed-b
 export { createDefaultRegistry } from './commands/defaults';
 export { selectionInInbox } from './commands/flags';
 export { repeatSelected } from './commands/repeat-selected';
+export { repeatShown } from './repeat-shown';
 export { subjectOfView, type RepeatSubject } from './series-state';
 export { isoDayOf, weekFrom } from './repeat-rule';
 export { anchorChoices, builderStart, builderTitle, controlsFor, phraseOfControls, repeatOfControls, repeatWarnings, type AnchorChoice, type RepeatControls, type RepeatWarning } from './repeat-builder';

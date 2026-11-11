@@ -1,6 +1,6 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
 import { addDays, dateParts, formatFilter, MONTH_NAMES, shortDateText, shortWeekday, weekday, WEEKDAY_NAMES, type ChipField, type DateField, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
-import { dueState, formatTime, formatValue, groupLabel, holdsOwn, needsRepairText, isOverdue, namesUnknownOption, localIsoDate, formatInstantTime, plural, shownDate, type BuiltinChip, type DecodedTask, type GroupBy, type OwnValues, type PropertyDef, type ShownDate, type TimeFormat } from '@cinnabar/core';
+import { dueState, formatTime, formatValue, groupLabel, holdsOwn, needsRepairText, isOverdue, namesUnknownOption, localIsoDate, repeatShown, formatInstantTime, plural, shownDate, type BuiltinChip, type DecodedTask, type GroupBy, type OwnValues, type PropertyDef, type ShownDate, type TimeFormat } from '@cinnabar/core';
 import type { IconName } from './icons';
 
 /** The locale the date picker's calendar names months and weekdays in, as these formats do. */
@@ -143,6 +143,12 @@ function iconChip(icon: IconName, p: Pick<BuiltinChip, 'name'>, value: unknown):
   return typeof value === 'string' && value.trim() ? { kind: 'builtin', text: '', tone: 'plain', icon, label: `Has ${p.name.toLowerCase()}` } : null;
 }
 
+/** [UI-103] The ↻ chip, from the row (a done occurrence's `repeats` is no, yet it shows one): muted when the repeat can't be read. */
+function repeatChip(task: ChipSource): Chip | null {
+  const shown = repeatShown(task);
+  return shown && { kind: 'builtin', text: '', tone: shown.kind === 'unreadable' ? 'muted' : 'plain', icon: 'repeat', label: shown.label };
+}
+
 export interface RowChipOptions {
   today: string;
   /** [UI-98] [DATA-48] The viewer's zone (a fixed time's day and time) and the time format. */
@@ -181,6 +187,7 @@ function deadlineChip(task: ChipSource, o: RowChipOptions): Chip | null {
 /** [PROP-13] ADR 190, ADR 201: how each built-in field's chip is drawn (its type holds every chip-able field to one). */
 const BUILTIN_CHIPS: Record<ChipField, (task: ChipSource, p: Pick<BuiltinChip, 'name'>, o: RowChipOptions) => Chip | null> = {
   notes: (task, p) => iconChip('notes', p, task.notes),
+  repeats: (task) => repeatChip(task),
   do_date: (task, _, o) => doChip(task, o),
   due_date: (task, _, o) => dueChip(task, o),
   deadline: (task, _, o) => deadlineChip(task, o),

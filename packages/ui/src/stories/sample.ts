@@ -5,8 +5,9 @@ import { asPropKey, CHIP_FIELDS } from '@cinnabar/filter';
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
 import { rowChips, type Chip, type ChipProperty } from '../logic/format';
 
-/** The fixture's default chips ([PROP-14]: the properties shown as a chip by default), Priority and Estimate, then the dates on by default, Due and Deadline (ADR 201). */
+/** The fixture's default chips ([PROP-14]): the icons on by default, Notes and Repeats (ADR 190, ADR 204); the properties shown as a chip by default, Priority and Estimate; then the dates on by default, Due and Deadline (ADR 201). */
 const chipProps: ChipProperty[] = [
+  ...CHIP_FIELDS.filter((f) => f.chip.look === 'icon' && f.chip.byDefault).map((f) => ({ key: f.name, name: f.label, builtin: f.chip.look })),
   ...FIXTURE_PROPERTIES.filter((p) => p.showAsChip).map((p) => ({
     key: asPropKey(p.key), name: p.name, type: p.type, ...(p.options ? { options: p.options.map((label) => ({ id: fixtureOptionId(label), label })) } : {}),
   })),
@@ -21,6 +22,10 @@ const sampleChips = (phone: boolean) => ({
   spike: chipsOf({ open_descendant_count: 4, priority: fixtureOptionId('P1'), deadline: '2026-10-03' }, phone),
   sql: chipsOf({ tags: ['sync'], priority: fixtureOptionId('P1'), estimate: 60 }, phone),
   invoice: chipsOf({ do_date: '2026-09-25', priority: fixtureOptionId('P1'), due_date: '2026-09-30' }, phone),
+  // [UI-103] ↻: a repeat as `recurrence` stores it ([DATA-51]), one another version wrote, and a done occurrence ([DATA-57])
+  repeating: chipsOf({ recurrence: '{"v":1,"rule":"FREQ=WEEKLY;WKST=MO;BYDAY=MO,WE","from":"schedule","anchor":"do"}', due_date: '2026-09-28' }, phone),
+  unreadable: chipsOf({ recurrence: '{"v":2}' }, phone),
+  occurrence: chipsOf({ status: 'done', repeat_of: 'water-plants', repeat_date: '2026-09-21' }, phone),
 }) satisfies Record<string, Chip[]>;
 export const chips = sampleChips(false);
 export const phoneChips = sampleChips(true);

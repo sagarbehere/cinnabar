@@ -98,6 +98,20 @@ describe('chips', () => {
     for (const empty of [null, undefined, '', '  \n ']) expect(chips({ notes: empty }).map((c) => c.kind)).toEqual(['prop']);
   });
 
+  it('[UI-103] [UI-08] ADR 204: ↻, after Notes, says the repeat; muted when it can’t be read; on a done occurrence too', () => {
+    const notes: ChipProperty = { key: 'notes', name: 'Notes', builtin: 'icon' };
+    const repeats: ChipProperty = { key: 'repeats', name: 'Repeats', builtin: 'icon' };
+    const chips = (task: Record<string, unknown>) => rowChips({ status: 'open', ...task }, { ...VIEWER, today: TODAY, chipProps: [notes, repeats] });
+    const recurrence = JSON.stringify({ v: 1, rule: 'FREQ=WEEKLY;WKST=MO;BYDAY=MO,WE', from: 'schedule', anchor: 'do' }); // as `recurrence` stores it
+    expect(chips({ notes: 'Fill the can', recurrence })).toEqual([
+      { kind: 'builtin', text: '', tone: 'plain', icon: 'notes', label: 'Has notes' },
+      { kind: 'builtin', text: '', tone: 'plain', icon: 'repeat', label: 'Repeats every Mon and Wed' },
+    ]);
+    expect(chips({ recurrence: '{"v":2}' })).toEqual([{ kind: 'builtin', text: '', tone: 'muted', icon: 'repeat', label: 'Repeat can’t be read' }]);
+    expect(chips({ status: 'done', repeat_of: 't1', repeat_date: '2026-09-20', copy_of: null })).toEqual([{ kind: 'builtin', text: '', tone: 'plain', icon: 'repeat', label: 'Done occurrence of a repeating task' }]);
+    expect(chips({ recurrence: null })).toEqual([]);
+  });
+
   it('[UI-10] the chip is the number of open tasks below, at all levels, and absent when none are open', () => {
     expect(rowChips({ open_descendant_count: 19 }, { ...VIEWER, today: TODAY, chipProps: DATES })).toEqual([{ kind: 'open', text: '19', tone: 'plain', label: '19 open subtasks, at all levels' }]);
     expect(rowChips({ open_descendant_count: 1 }, { ...VIEWER, today: TODAY, chipProps: DATES })[0]?.label).toBe('1 open subtask, at all levels');

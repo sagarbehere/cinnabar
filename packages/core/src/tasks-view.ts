@@ -309,7 +309,7 @@ export function tasksViewCtes(properties: readonly PropertyColumn[], o: { inheri
 tasks_v AS (
   SELECT t.id, t.parent_id, t.order_key, t.title, t.notes, ${readStatus('t')} AS status, t.completed_at,
          ${[...dateGroupColumns(carriedIndex), ...repeatColumns()].join(',\n         ')},
-         t.recurrence, t.created_by, t.updated_by, t.deleted_at, t.purged_at, t.creation_undone,
+         t.recurrence, t.recurrence IS NOT NULL AS repeats, t.created_by, t.updated_by, t.deleted_at, t.purged_at, t.creation_undone,
          ${builtinColumns(carriedIndex).join(',\n         ')},
          t.created_at AS created_at, coalesce(t.${changed}, t.${created}) AS updated_at,
          (SELECT coalesce(json_group_array(tag), '[]') FROM (SELECT tag FROM task_tag

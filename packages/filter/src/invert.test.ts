@@ -155,9 +155,12 @@ describe('invert', () => {
     expect(inv(text('!(open & #x)'), task({ tags: ['x'] }))).toEqual(uninvertible(/"any" group/));
   });
 
-  it('[INV-22] only settable fields invert', () => {
+  it('[INV-22] [FILT-24] only settable fields invert', () => {
     expect(inv(text('title contains spike'))).toEqual(uninvertible(/title can’t be changed/));
     expect(inv(text('created >= today'))).toEqual(uninvertible(/created can’t be changed/));
+    expect(inv(text('repeats'))).toEqual(uninvertible(/repeats can’t be changed/)); // [FILT-24] read-only
+    expect(inv(text('!repeats'))).toEqual({ ok: true, changes: [] }); // already so: nothing to change
+    expect(inv(text('!repeats'), task({ repeats: true }))).toEqual(uninvertible(/repeats can’t be changed/));
     expect(inv(text('energy = high'))).toEqual({ ok: true, changes: [{ field: 'energy', action: 'set', value: 'o-high' }] });
     expect(inv(text('context has_any [Laptop]'))).toEqual({ ok: true, changes: [{ field: 'context', action: 'add', value: 'o-laptop' }] });
   });

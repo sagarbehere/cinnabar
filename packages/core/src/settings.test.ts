@@ -33,13 +33,13 @@ describe('settings', () => {
     expect(ids).toEqual(['inherited:do_date', 'inherited:deadline'].map((k) => settingId(t.ctx, k)).sort());
   });
 
-  it('[PROP-13] a built-in field’s default chip is its own row (ADR 190, ADR 201); with none, the catalogue’s default: Notes, Due and Deadline on, Do off', async () => {
+  it('[PROP-13] a built-in field’s default chip is its own row (ADR 190, ADR 201); with none, the catalogue’s default: Notes, Repeats, Due and Deadline on, Do off', async () => {
     const t = createTestCore();
     const shown = async () => (await t.schema()).builtinChips.map((c) => [c.key, c.show_as_chip, c.builtin]);
-    expect(await shown()).toEqual([['notes', true, 'icon'], ['do_date', false, 'date'], ['due_date', true, 'date'], ['deadline', true, 'date']]);
+    expect(await shown()).toEqual([['notes', true, 'icon'], ['do_date', false, 'date'], ['due_date', true, 'date'], ['deadline', true, 'date'], ['repeats', true, 'icon']]);
     await inTx(t.ctx, (tx) => setBuiltinChip(tx, t.ctx, { field: 'notes', chip: false }));
     await inTx(t.ctx, (tx) => setBuiltinChip(tx, t.ctx, { field: 'do_date', chip: true }));
-    expect(await shown()).toEqual([['notes', false, 'icon'], ['do_date', true, 'date'], ['due_date', true, 'date'], ['deadline', true, 'date']]);
+    expect(await shown()).toEqual([['notes', false, 'icon'], ['do_date', true, 'date'], ['due_date', true, 'date'], ['deadline', true, 'date'], ['repeats', true, 'icon']]);
     expect((await storedRows(t, 'setting')).map((r) => r.id).sort()).toEqual([settingId(t.ctx, 'chip:notes'), settingId(t.ctx, 'chip:do_date')].sort());
     await expect(inTx(t.ctx, (tx) => setBuiltinChip(tx, t.ctx, { field: 'title', chip: true }))).rejects.toThrow('title can’t be a chip.');
     await expect(inTx(t.ctx, (tx) => setBuiltinChip(tx, t.ctx, { field: 'toString', chip: true }))).rejects.toThrow('toString can’t be a chip.'); // a prototype key (R-149)

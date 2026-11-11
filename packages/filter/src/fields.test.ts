@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
   asPropId,
   asPropKey,
   BUILDER_FIELDS, BUILTIN_FIELDS, DATE_FIELDS, findField, FLAG_FIELDS, INHERITABLE_FIELDS, isDateField, isFlagField, isInheritableField, KEYWORDS, keyProblem, PATCHED_FIELDS, QUICK_FIELDS, ROW_FIELDS, RULE_FIELDS,
-  OPTION_COLORS, optionColor, PROPERTY_TYPES, SORT_FIELDS, STAMPED_FIELDS, TASKS_V_COLUMNS, typeLabel, type FieldType,
+  OPTION_COLORS, optionColor, PROPERTY_TYPES, SORT_FIELDS, STAMPED_FIELDS, TASKS_V_COLUMNS, typeLabel, YES_NO_FIELDS, type FieldType, type FlagField, type YesNoField,
 } from './fields';
 
 // R-01: the lists of built-in fields by kind are derived from the one catalogue.
@@ -12,7 +12,19 @@ describe('the built-in field catalogue', () => {
   it('[DATA-31] the dates, the yes/no fields and the inheritable fields', () => {
     expect(DATE_FIELDS).toEqual(['do_date', 'due_date', 'deadline']); // do_time is a time, not a date
     expect(FLAG_FIELDS).toEqual(['inbox', 'someday']); // [DATA-28], [DATA-30]
+    expect(YES_NO_FIELDS).toEqual(['inbox', 'someday', 'repeats']); // [FILT-24]
     expect(INHERITABLE_FIELDS).toEqual(['do_date', 'due_date', 'deadline', 'inbox', 'someday']);
+  });
+
+  it('[FILT-24] `repeats` is a read-only yes/no: filtered by, never set (no flag, no rule, no quick entry, no inversion)', () => {
+    expectTypeOf<FlagField>().toEqualTypeOf<'inbox' | 'someday'>(); // what `task.setFlag`, the panes and quick entry take
+    expectTypeOf<YesNoField>().toEqualTypeOf<'inbox' | 'someday' | 'repeats'>();
+    const repeats = BUILTIN_FIELDS.find((f) => f.name === 'repeats');
+    expect(repeats && { type: repeats.type, settable: repeats.settable, alias: repeats.alias }).toEqual({ type: 'boolean', settable: false, alias: 'repeats' });
+    expect(isFlagField('repeats')).toBe(false);
+    expect([RULE_FIELDS, QUICK_FIELDS].some((l) => l.some((f) => f.name === 'repeats'))).toBe(false);
+    expect(TASKS_V_COLUMNS.has('repeats')).toBe(true);
+    expect(keyProblem('repeats')).toBe('“repeats” is a name the app uses.');
   });
 
   it('[PROP-25] every type has a name and a hint; a custom property’s type is worded as a built-in’s (Q52)', () => {
@@ -24,7 +36,7 @@ describe('the built-in field catalogue', () => {
 
   it('[UI-21] [VIEW-11] [DROP-06] [CMD-37] [CMD-29] [DATA-05] every other list of built-ins comes from the catalogue too (R-119)', () => {
     const names = (fields: readonly { name: string }[]) => fields.map((f) => f.name);
-    expect(names(BUILDER_FIELDS)).toEqual(['title', 'notes', 'status', 'completed_at', 'do_date', 'due_date', 'deadline', 'tags', 'inbox', 'someday', 'created_at', 'updated_at', 'child_count']);
+    expect(names(BUILDER_FIELDS)).toEqual(['title', 'notes', 'status', 'completed_at', 'do_date', 'due_date', 'deadline', 'tags', 'inbox', 'someday', 'repeats', 'created_at', 'updated_at', 'child_count']);
     expect(names(SORT_FIELDS)).toEqual(['do_date', 'due_date', 'deadline', 'title', 'status', 'created_at', 'updated_at', 'completed_at']);
     expect(names(RULE_FIELDS)).toEqual(['status', 'do_date', 'due_date', 'deadline', 'tags', 'inbox', 'someday']);
     expect(QUICK_FIELDS.map((f) => [f.name, f.quick.aliases])).toEqual([['do_date', ['do']], ['due_date', ['due']], ['deadline', []], ['tags', ['tag']], ['inbox', []], ['someday', []]]);
