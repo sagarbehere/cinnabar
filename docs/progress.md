@@ -21,7 +21,8 @@ _Last updated: 2026-11-11, the ninety-fifth session._
 ## Next
 
 1. **Build Phase 6** (ADR 200's build order). 1–4 deployed; 5–7d built; **unit 8, the repeat UI, by ADR 204** (read it whole first; rendered in `docs/design/phase-6-unit-8-repeat-ui.html`): 8a (core) **done**. **Next: 8b** (picker, builder, the three commands with `repeatSelected` and their toasts), then 8c, 8d, 8e as ADR 204's build order and "As built" notes say (8e: full run, deploy).
-   Also: the visual tolerance (0.2 %) hid 2e-1's Settings boxes; the editor's Layout section has no snapshot.
+   Also: the 0.2 % visual tolerance hid 2e-1's Settings boxes; the editor's Layout has no snapshot.
+   With 8b: review 6's note F1, `linger.ts`'s `statusesOf` to `decodedTasksOf` (export it).
 2. **The next scoped review** after 6 product commits since 06041bd (`docs/reviews/2026-11-11-scoped-review.md`). R-416 waits on the owner: should `perf:sweep` profile any step over its limit, to name the stray long task?
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
 4. **Phase 8, the agent, after Phase 7** (ADR 196): its plan is in `git show 346ca73:docs/progress.md`.
