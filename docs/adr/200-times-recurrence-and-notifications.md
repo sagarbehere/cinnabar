@@ -60,6 +60,7 @@ History of this design: the first draft made each occurrence a new task (C-01: a
     - B completes an occurrence A already completed twice: B's later dates move the task back one occurrence, visibly; completing it again rewrites that copy (its `completed_at` and edits to it are the later device's, Q6);
     - A undoes after B's identical advance synced: `revert` sees its values still there, so the task goes back one occurrence and B's copy stays (its `completed_at` differs); completing again rewrites the copy;
     - A undoes; B completes offline; sync: one live copy (decision 25's revival);
+    - B completes an occurrence before A's undo of it arrives: A's undo is the later write and wins: the task goes back one occurrence and no copy stays (B-131; [DATA-59]);
     - A deletes or edits a copy; B's late completion of that occurrence arrives: the later write wins whole (stated, Q-M);
     - B completes a subtask while A's advance reopens it: the later write wins; if B's, it stays done into the new cycle and is copied at the next completion;
     - an older build completes while a Phase 6 build advances: done at the next date, with a copy; the series ends there (decision 34).
