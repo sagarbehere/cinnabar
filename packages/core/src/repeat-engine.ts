@@ -3,7 +3,7 @@
 import { addDays, dateParts, isoDate as iso, monthLength, startOfWeek, weekday, type IsoDate } from '@cinnabar/filter';
 import { inMonthOrder, inWeekOrder, isoDayOf, placeInWeek, type RepeatRule } from './repeat-rule';
 /** Ten years, the horizon past which a series has no occurrence (ADR 200 decision 20). */
-const TEN_YEARS_DAYS = 3653;
+export const TEN_YEARS_DAYS = 3653;
 
 /** The days of month (y, m) a monthly rule falls on, ascending: a day the month lacks is skipped (ADR 200 decision 23). */
 function monthDays(rule: Extract<RepeatRule, { freq: 'monthly' }>, y: number, m: number): number[] {
@@ -63,6 +63,7 @@ export function nextOccurrence(rule: RepeatRule, start: IsoDate, notBefore: IsoD
     if (from > horizon) return null;
     for (const d of dates) {
       if (d <= start) continue;
+      if (d > horizon) return null; // a period begun within the horizon can hold days past it (29 Feb 2036, from 1 Jan 2026)
       if (until !== null && d > until) return null;
       if (d >= notBefore) return { date: d, skipped };
       skipped++;

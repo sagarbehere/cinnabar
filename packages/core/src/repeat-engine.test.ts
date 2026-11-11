@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { addDays, daysBetween, monthLength, startOfWeek, weekday } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { ruleArb } from './arbitraries';
-import { nextOccurrence } from './repeat-engine';
+import { nextOccurrence, TEN_YEARS_DAYS } from './repeat-engine';
 import { readRule, WEEKDAYS, type RepeatRule } from './repeat-rule';
 
 const rule = (text: string) => readRule(text) as RepeatRule;
@@ -62,6 +62,8 @@ describe('the recurrence engine', () => {
     expect(after('FREQ=DAILY;UNTIL=20261112', '2026-11-12')).toBeNull();
     expect(after('FREQ=YEARLY;INTERVAL=4;BYMONTH=2;BYMONTHDAY=29', '2025-03-01')).toBeNull(); // 2029, 2033, …: never a leap year
     expect(after('FREQ=YEARLY;INTERVAL=20;BYMONTH=3;BYMONTHDAY=1', '2026-03-01')).toBeNull(); // the next is 20 years away
+    expect(after('FREQ=YEARLY;INTERVAL=5;BYMONTH=2;BYMONTHDAY=29', '2026-01-01')).toBeNull(); // 29 Feb 2036: in a year begun within ten years, but past them (the full run of fe27e6f)
+    expect(after('FREQ=YEARLY;INTERVAL=5;BYMONTH=2;BYMONTHDAY=29', '2026-03-01')).toEqual({ date: '2036-02-29', skipped: 0 }); // within ten years of 1 Mar 2026
   });
 
   it('[DATA-54] [DATA-55] the next occurrence is the first day the rule names after the start on or after the bound, the skipped those before it', () => {
@@ -71,8 +73,8 @@ describe('the recurrence engine', () => {
       fc.property(small, day, fc.integer({ min: -20, max: 200 }), (r, start, late) => {
         const notBefore = addDays(start, late);
         const got = nextOccurrence(r, start, notBefore);
-        // walk day by day, up to a horizon past which the oracle's answer is "none" for intervals this small
-        const limit = addDays(notBefore > start ? notBefore : start, 7 * 366);
+        // walk day by day, up to the ten years past the later date after which there is none ([DATA-54], decision 20)
+        const limit = addDays(notBefore > start ? notBefore : start, TEN_YEARS_DAYS);
         let skipped = 0;
         for (let d = addDays(start, 1); d <= limit; d = addDays(d, 1)) {
           if (!isOccurrence(r, start, d)) continue;
