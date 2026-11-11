@@ -68,6 +68,8 @@ describe('chaos: recurring tasks completed offline on three devices', () => {
 
       expect(copies.size, 'the run completed too few occurrences to test anything').toBeGreaterThan(SERIES);
       const rows = await storedRows(mac, 'task');
+      const repeating = rows.filter((row) => row.recurrence && lifecycleOf(row) === 'live').map((row) => row.id).sort();
+      expect(repeating, 'each series one live task, and no other repeats').toEqual([...series].sort());
       for (const id of series) {
         const task = await readTask(mac, id);
         expect(task.status, 'the series stays one open task').toBe('open');
