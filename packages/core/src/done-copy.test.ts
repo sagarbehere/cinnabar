@@ -145,7 +145,8 @@ describe('the done copy', () => {
     const id = await daily({ title: 'Water plants', props: { priority: optionId(schema, 'priority', 'P1') } });
     const priority = await propertyIdOf(t, 'priority');
     const p2 = JSON.stringify(optionId(schema, 'priority', 'P2'));
-    await writtenElsewhere(t, 'task_prop', '0-lower-id', { task_id: id, property_id: priority, value: p2 });
+    const lowest = '-'.repeat(22); // below any id the app makes: `-` is base64url's lowest character (a made id can start with one, below '0')
+    await writtenElsewhere(t, 'task_prop', lowest, { task_id: id, property_id: priority, value: p2 });
     await complete(id);
     expect((await storedRows(t, 'task_prop', { task_id: copyOf(id) })).map((r) => r.value)).toEqual([p2]);
   });
