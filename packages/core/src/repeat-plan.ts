@@ -63,6 +63,9 @@ function anchorOf(s: RepeatSubject, named: TypedRepeat['anchor']): RepeatAnchor 
   return own ?? ORDER.find((a) => ownGroupOf(ANCHOR_FIELD[a], s.effective).date !== null) ?? 'do';
 }
 
+/** [DATA-53] The date a repeat with no `from` would follow on `s`: its anchor's (decision 3), or today's when it has none. */
+export const anchorDateOf = (s: RepeatSubject, ctx: PlanContext): IsoDate => anchorGroup(s, anchorOf(s, null)).date ?? ctx.clock.today();
+
 const countOf = (rule: RepeatRule): number | null => (rule.end?.kind === 'count' ? rule.end.count : null);
 const sameRepeat = (a: StoredRepeat, b: StoredRepeat): boolean => writeRule(a.rule) === writeRule(b.rule) && a.from === b.from && a.anchor === b.anchor;
 

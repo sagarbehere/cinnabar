@@ -9,10 +9,12 @@ import type { ExportFile, ImportResult } from '../export';
 import type { ViewApplyResult } from '../into-view';
 import type { View } from '../views';
 import type { Completion } from '../tx';
+import type { RepeatRemoved, RepeatSet, Skipped } from '../operations/repeats';
 import type { QuickViewStart } from '../quick-filter';
 import type { KeepState } from '../keeping';
 import type { UpdateState } from '../updates';
 import type { SubtasksQuestion } from './task-words';
+import type { RepeatSelected } from './repeat-selected';
 import type { UndoStack } from './undo';
 import type { ArgsOf, BareCommandId, CommandId, CompleteAgain } from './args';
 import type { ThemePreference } from './theme';
@@ -51,7 +53,7 @@ export interface UiActions {
   /** [CMD-55] Collapse or expand every task in the open view (ADR 188). */
   foldAll: (mode: 'collapsed' | 'expanded') => void | Promise<void>;
   startRename: () => void | Promise<void>;
-  openPicker: (kind: DateField | 'tags' | 'property' | 'move' | 'show-tag' | 'theme', propertyId?: PropId) => void | Promise<void>;
+  openPicker: (kind: DateField | 'tags' | 'property' | 'move' | 'show-tag' | 'theme' | 'repeat', propertyId?: PropId) => void | Promise<void>;
   /** [UI-66] A tag's tasks: All tasks (or the open view) quick-filtered to it. */
   showTag: (tag: string) => void | Promise<void>;
   jumpToPinnedView: (index: number) => void | Promise<void>;
@@ -131,14 +133,24 @@ export interface DeviceActions {
   renameDevice: (label: string) => void | Promise<void>;
 }
 
+/**
+ * [UI-104] How a step moved its series, for its toast: completed (moved on, ended or inert: the completions of the tasks
+ * asked for, and how many others it completed with them); skipped; a repeat set from the phrase `typed` ([CMD-58]); removed.
+ */
+export type SeriesStep =
+  | { step: 'completed'; asked: readonly Completion[]; others: number }
+  | { step: 'skipped'; skipped: readonly Skipped[] }
+  | { step: 'set'; typed: string; set: readonly RepeatSet[] }
+  | { step: 'removed'; removed: readonly RepeatRemoved[] };
+
 /** What a command tells the app after it ran (for toasts and selection). */
 export type CommandEvent =
   | { type: 'undoable'; label: string }
   /** [CMD-46] An undo or redo that kept rows changed since. */
   | { type: 'kept'; step: 'undo' | 'redo'; label: string; applied: boolean; tasks: number; other: boolean }
   | { type: 'drop'; viewName: string; results: ViewApplyResult[] }
-  /** [UI-104] ADR 204 decision 20: a step that completed a series (moved on, ended or inert): the completions of the tasks asked for, and how many others it completed with them. */
-  | { type: 'series'; asked: readonly Completion[]; others: number }
+  /** [UI-104] ADR 204 decision 20: a step that moved a series, and how (`SeriesStep`). */
+  | ({ type: 'series' } & SeriesStep)
   /** R-140: what was made says what it is: a task (shown and selected; its note says where it went) or a view (opened). */
   | { type: 'created'; kind: 'task'; id: string; note?: string }
   | { type: 'created'; kind: 'view'; id: string }
@@ -178,6 +190,8 @@ export interface CommandContext {
    * (a selected task not loaded, or no list: the agent).
    */
   inboxSelected?: boolean;
+  /** [CMD-58] What the selected tasks hold that the repeat commands ask (`repeatSelected`); absent without a list (the agent). */
+  repeatSelected?: RepeatSelected;
   /** [UI-85] On the phone or under a finger, the selection mode is on: a tap selects. */
   selecting?: boolean;
   /** [UI-85] The view's task list is the screen shown, with nothing over it (Settings, the Trash, a task's screen, a pane). */

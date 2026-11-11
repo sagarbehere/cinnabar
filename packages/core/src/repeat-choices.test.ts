@@ -1,0 +1,102 @@
+// [UI-102] What the repeat picker offers and says (ADR 204 decisions 12 and 13), from the tasks as `tasks_v` reads them.
+import { addDays } from '@cinnabar/filter';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { decodedTasksOf } from './query';
+import { currentRepeat, repeatLabel, repeatPreview, repeatSuggestions, repeatTitle, skipHint } from './repeat-choices';
+import { formatRepeat } from './repeat-phrase';
+import { repeatPlan, type PlanContext } from './repeat-plan';
+import { subjectOfView, type RepeatSubject } from './series-state';
+import { repeatStored, testCore, type TestCore } from './testing';
+
+let t: TestCore;
+let plan: PlanContext;
+beforeEach(async () => {
+  t = await testCore(); // today is FIXTURE_TODAY, Sun 27 Sep 2026
+  plan = { clock: t.ctx.clock, weekStart: 1 };
+});
+const subjects = async (...ids: string[]): Promise<RepeatSubject[]> => (await decodedTasksOf(t.ctx, await t.schema(), ids)).map(subjectOfView);
+const on = (n: number) => addDays(FIXTURE_TODAY, n);
+const date = (d: string) => `<${d}>`;
+
+describe('the suggestions (ADR 204 decision 13)', () => {
+  it('[UI-102] from the date the repeat would follow: its weekday, its day of the month, its weekday of the month, its day of the year', async () => {
+    const sunday = await t.task({ title: 'Water plants', do_date: FIXTURE_TODAY });
+    expect(repeatSuggestions(await subjects(sunday), plan)).toEqual(['every day', 'every weekday', 'every Sun', 'every month on the 27th', 'every month on the 4th Sun', 'every year on 27 Sep']);
+    const due = await t.task({ title: 'Pay rent', due_date: on(3) }); // the anchor is its due date: Wed 30 Sep, the month's last day and its 5th Wednesday
+    expect(repeatSuggestions(await subjects(due), plan)).toEqual(['every day', 'every weekday', 'every Wed', 'every month on the last day', 'every month on the last Wed', 'every year on 30 Sep']);
+    const dateless = await t.task({ title: 'Someday' });
+    expect(repeatSuggestions(await subjects(dateless), plan)).toEqual(repeatSuggestions(await subjects(sunday), plan)); // today's
+    expect(repeatSuggestions(await subjects(sunday, due), plan)).toEqual(['every day', 'every weekday', 'every week', 'every month', 'every year']);
+  });
+
+  it('[UI-102] each is a phrase the write reads back as itself, so picking it sets what the row says', async () => {
+    for (const d of [0, 3, 5, 33]) {
+      const id = await t.task({ title: 'X', do_date: on(d) });
+      const [s] = await subjects(id);
+      for (const phrase of repeatSuggestions([s as RepeatSubject], plan)) {
+        const read = repeatPlan(s as RepeatSubject, phrase, plan);
+        expect(read.ok && formatRepeat(read.repeat), phrase).toBe(phrase);
+      }
+    }
+    expect(repeatLabel('every month on the 4th Sun')).toBe('Every month on the 4th Sun');
+    const x = await t.task({ title: 'X' });
+    expect(repeatTitle(await subjects(x))).toBe('Repeat “X”');
+    expect(repeatTitle(await subjects(x, await t.task({ title: 'Y' })))).toBe('Repeat 2 tasks');
+  });
+});
+
+describe('the current repeat and Skip this one’s hint', () => {
+  it('[UI-102] the repeat every task has, as shown; one that can’t be read; none when one has none or they differ', async () => {
+    const a = await t.task({ title: 'A', do_date: FIXTURE_TODAY });
+    const b = await t.task({ title: 'B', do_date: FIXTURE_TODAY });
+    const plain = await t.task({ title: 'C' });
+    const broken = await t.task({ title: 'D' });
+    for (const id of [a, b]) await repeatStored(t, id, 'FREQ=WEEKLY;WKST=MO;BYDAY=MO,WE');
+    await repeatStored(t, broken, 'FREQ=HOURLY');
+    expect(currentRepeat(await subjects(a, b))).toBe('every Mon and Wed');
+    expect(currentRepeat(await subjects(broken))).toBe('unreadable');
+    expect(currentRepeat(await subjects(a, plain))).toBeNull();
+    expect(currentRepeat(await subjects(plain))).toBeNull();
+    expect(skipHint(await subjects(a), plan, date)).toBe(`next ${date(on(1))}`); // Mon 28 Sep
+    expect(skipHint(await subjects(a, b), plan, date)).toBeUndefined();
+    expect(skipHint(await subjects(plain), plan, date)).toBeUndefined();
+  });
+});
+
+describe('the line above the list (ADR 204 decision 12)', () => {
+  it('[UI-102] one task: the phrase as shown and its next three dates, then the date it moves, or is set when it had none', async () => {
+    const id = await t.task({ title: 'Water plants', do_date: FIXTURE_TODAY });
+    expect(repeatPreview(await subjects(id), 'every 2 weeks on tue', plan, date)).toEqual({
+      reads: true,
+      label: 'Every 2 weeks on Tue',
+      lines: [`Every 2 weeks on Tue · ${date(on(2))}, ${date(on(16))}, ${date(on(30))}`, `Do date moves to ${date(on(2))}`],
+    });
+    expect(repeatPreview(await subjects(id), 'every 3 days after done', plan, date)).toEqual({ reads: true, label: 'Every 3 days after done', lines: [`Every 3 days after done · ${date(FIXTURE_TODAY)}, then every 3 days after each completion`] });
+    const dateless = await t.task({ title: 'Pay rent' });
+    expect(repeatPreview(await subjects(dateless), 'every month on the 1st from due', plan, date)?.lines[1]).toBe(`Due date set to ${date('2026-10-01')}`);
+    expect(repeatPreview(await subjects(id), '  ', plan, date)).toBeNull();
+  });
+
+  it('[UI-102] text that isn’t a repeat, and a phrase the write refuses: their words, muted', async () => {
+    const id = await t.task({ title: 'Course', do_date: FIXTURE_TODAY });
+    expect(repeatPreview(await subjects(id), 'whenever', plan, date)).toEqual({ reads: false, lines: ['Not a repeat: try “every mon” or Custom…'] });
+    expect(repeatPreview(await subjects(id), 'every mon until 1 sep 2026', plan, date)).toEqual({ reads: false, lines: ['“every Mon until 1 Sep 2026” ends before its first date.'] });
+    const done = await t.task({ title: 'Filed', status: 'done' });
+    expect(repeatPreview(await subjects(id, done), 'every day', plan, date)).toEqual({ reads: false, lines: ['“Filed” is done: reopen it to repeat it.'] });
+  });
+
+  it('[UI-102] several: the phrase when it gives each the same rule, else what was typed, each on its own day; how many dates move', async () => {
+    const sun = await t.task({ title: 'A', do_date: FIXTURE_TODAY });
+    const mon = await t.task({ title: 'B', do_date: on(1) });
+    expect(repeatPreview(await subjects(sun, mon), 'every mon', plan, date)).toEqual({ reads: true, label: 'Every Mon', lines: ['Every Mon', '2 tasks · 1 date moves'] });
+    expect(repeatPreview(await subjects(sun, mon), 'every  week', plan, date)).toEqual({ reads: true, label: 'every week', lines: ['every week · each on its own day', '2 tasks'] });
+    expect(repeatPreview(await subjects(sun, mon), 'every tue', plan, date)?.lines[1]).toBe('2 tasks · 2 dates move');
+  });
+
+  it('[UI-102] the repeat a task already has: said so', async () => {
+    const id = await t.task({ title: 'Water plants', do_date: on(1) });
+    await repeatStored(t, id, 'FREQ=WEEKLY;WKST=MO;BYDAY=MO');
+    expect(repeatPreview(await subjects(id), 'every monday', plan, date)).toEqual({ reads: true, label: 'Every Mon', lines: ['Already repeats every Mon'] });
+  });
+});

@@ -9,6 +9,7 @@ import { listFirst, type LeaveTo } from '../screen-keys';
 import type { Target } from '../target';
 import type { AppState, PickerKind, PickerTimeBox } from './app-state';
 import type { OnRefresh } from './loading';
+import { loadRepeatSubjects, pickRepeat, repeatPicker, type RepeatPick } from './repeat-picker';
 import { summaryFor } from './selection';
 
 /** R-161: what each picker's items pick (`PickValue`'s kinds); its builder lists only these, and its pick reads only these. */
@@ -25,6 +26,7 @@ interface PickOf {
   theme: Kinds<'theme'>;
   property: Kinds<'property'>;
   'property-value': Kinds<'option' | 'set' | 'clear' | 'date' | 'time'>;
+  repeat: RepeatPick;
 }
 
 export interface PickerDeps {
@@ -194,6 +196,7 @@ function pickerProps(d: PickerDeps) {
     case 'theme': // [CMD-49]
       return { title: 'Theme', placeholder: 'Theme', items: THEME_CHOICES.map((c): PickerItem<PickOf['theme']> => ({ pick: { kind: 'theme', theme: c.value }, label: c.label, checked: c.value === d.themePreference() })) };
     case 'move': return movePicker(d);
+    case 'repeat': return repeatPicker(d, p.target); // [UI-102]
     case 'property':
       return { title: 'Set a property', placeholder: 'Property', items: s.properties.map((x): PickerItem<PickOf['property']> => ({ pick: { kind: 'property', id: x.id }, label: x.name, hint: typeLabel(x.type, 'hint') })) }; // R-135: the type's word, not its stored name
     case 'property-value': {
@@ -251,6 +254,7 @@ function pickHandlers(d: PickerDeps) {
     move: (p, to) => closing(() => d.run('task.moveTo', to.kind === 'view' ? { view: to.id } : to.kind === 'top' ? { task: null } : { task: to.id }, p.target)),
     'show-tag': (p, pick) => closing(() => d.run('tag.show', { tag: pick.tag }, p.target)), // [CMD-35]
     theme: (p, pick) => closing(() => d.run('settings.setTheme', { theme: pick.theme }, p.target)), // [CMD-49]
+    repeat: (p, pick) => pickRepeat(d, p.target, pick), // [CMD-58]
   };
   /** [VIEW-05] B-39: a new group typed in Pin as view's picker: *New sidebar group* makes it, then the task's view is pinned there, in one job (two undo steps). */
   const pinInNewGroup = (p: OpenPicker, name: string) => d.enqueue(async () => {
@@ -301,6 +305,7 @@ export function createPickers(d: PickerDeps) {
       state.pickerViews = markRaw(views);
     }
     else if (kind === 'tags' || kind === 'property-value') await loadEvery(target);
+    else if (kind === 'repeat' && d.schema.value) await loadRepeatSubjects(d, target, d.schema.value); // [UI-102]
   }
   /**
    * [CMD-25] [CMD-34] R-319: what every task it acts on has, read from storage, not from the rows the list has loaded;
@@ -331,6 +336,7 @@ export function createPickers(d: PickerDeps) {
     state.pickerTasks = [];
     state.pickerViews = [];
     state.pickerEvery = null;
+    state.pickerRepeat = [];
     state.pickerLoading = true;
     state.picker = picker;
     try {

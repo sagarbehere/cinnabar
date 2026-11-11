@@ -1,6 +1,6 @@
 // The app's shared state (ADR 112): one reactive object, made once by the store and passed to each state
 // module. Outside the store it is read-only (R-19): components change it through store actions and commands.
-import type { BusyState, DecodedTask, CompleteAgain, SelectionSummary, EntryPlace, Folds, ViewFold, KeepState, UpdateState, OutlineItem, WorkingText, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
+import type { BusyState, DecodedTask, RepeatSubject, CompleteAgain, SelectionSummary, EntryPlace, Folds, ViewFold, KeepState, UpdateState, OutlineItem, WorkingText, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
 import type { DateField, Filter, PropId, Status } from '@cinnabar/filter';
 import type {
   HelpPageKey, ListDrop, PreviewRow, PropertyUsageInfo, RowOwn, RuleCheck, SettingsPhoneScreen, SettingsSection, SyncPage, AddDevicePage, ToastState, TypePreview, ViewEditorSession,
@@ -49,7 +49,7 @@ type OpenPickerState =
 
 export type PickerKind =
   | 'palette' | DateField | 'tags' | 'move' | 'property' | 'property-value'
-  | 'pin-group' | 'show-tag' | 'theme';
+  | 'pin-group' | 'show-tag' | 'theme' | 'repeat';
 
 /**
  * [UI-17] A task that stopped matching the view, kept in place until its countdown ends: `countdown`, created or edited
@@ -163,6 +163,8 @@ export function createAppState(o: AppStateStart) {
     pickerTasks: [] as Raw<readonly Readonly<{ id: string; title: string }>[]>,
     /** [CMD-25] [CMD-34] R-319: the tags and options every task the picker was opened for has (`selectionSummary`'s `every`), shown checked. */
     pickerEvery: null as null | Raw<SelectionSummary['every']>,
+    /** [UI-102] The tasks the repeat picker was opened for, as `tasks_v` reads them: what it suggests and previews from. */
+    pickerRepeat: [] as Raw<readonly RepeatSubject[]>,
     /** [UI-88] D87: the open picker's lists are still loading; a return pressed meanwhile waits for them (review F1 of 9ec6b09). */
     pickerLoading: false,
     pickerViews: [] as Raw<readonly Readonly<View>[]>,

@@ -1,0 +1,39 @@
+// [CMD-58] What the selected tasks hold that the repeat commands' `when` asks (ADR 204 decision 10), read from the rows
+// the list has loaded, as `selectionInInbox` reads the Inbox's.
+import { skippable, subjectOfView } from '../series-state';
+import { statusOf } from '../status';
+
+/**
+ * [CMD-58] What the selected tasks hold that the repeat commands' `when` asks, from the rows the list has loaded: whether
+ * every one can be skipped ([DATA-61]), one repeats, one is done. Each is unknown (undefined) while a selected row it could
+ * turn isn't loaded: offered then, the operation refusing with a name (ADR 204 decision 10, as `selectionInInbox`).
+ */
+export interface RepeatSelected {
+  skippable: boolean | undefined;
+  anyRepeat: boolean | undefined;
+  anyDone: boolean | undefined;
+}
+
+/** [CMD-58] `RepeatSelected` over the selection, `rowOf` giving a loaded `tasks_v` row (raw or decoded). */
+export function repeatSelected(selection: readonly string[], rowOf: (id: string) => Readonly<Record<string, unknown>> | undefined): RepeatSelected {
+  let unknown = false;
+  let anyDone = false;
+  let anyRepeat = false;
+  let allSkippable = true;
+  for (const id of selection) {
+    const row = rowOf(id);
+    if (!row) {
+      unknown = true;
+      continue;
+    }
+    const repeats = row.recurrence !== null && row.recurrence !== undefined;
+    anyDone ||= statusOf(row.status) === 'done';
+    anyRepeat ||= repeats;
+    allSkippable &&= repeats && skippable(subjectOfView(row)); // a subject only for a task that repeats: a selection of 10,000 stays cheap
+  }
+  return {
+    skippable: !allSkippable ? false : unknown ? undefined : true,
+    anyRepeat: anyRepeat ? true : unknown ? undefined : false,
+    anyDone: anyDone ? true : unknown ? undefined : false,
+  };
+}

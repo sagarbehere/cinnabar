@@ -5,25 +5,12 @@ import { builtinName, isIsoDate, type Change } from '@cinnabar/filter';
 import type { RulePlan } from '../drop-rules';
 import { importToastText } from '../export';
 import { plural } from '../plural';
-import { ANCHOR_FIELD } from '../recurrence';
-import type { Completion } from '../tx';
 import type { CommandEvent } from './registry';
-import { completedText } from './task-words';
+import { seriesToast } from './series-words';
+import type { CommandToast, ToastWords } from './toast-words';
+
+export type { CommandToast, ToastWords } from './toast-words';
 import { quotedTitle } from '../title-text';
-
-/** How the caller shows what the words name. */
-export interface ToastWords {
-  formatDate: (date: string) => string;
-  titleOf: (id: string) => string | undefined;
-  /** A field's value as the value codec writes it (`fieldValueText`: an option's label, `1h 30m`, yes/no; [PROP-20]); none for a field it doesn't know. */
-  valueText: (field: string, value: unknown) => string | undefined;
-}
-
-export interface CommandToast {
-  message: string;
-  /** Whether it offers Undo ([UI-72]). */
-  undo: boolean;
-}
 
 /** A change that sets a value: "do → Sun 27 Sep", "priority → P1", "moved under “Todo app”". */
 function describeSet(c: Extract<Change, { action: 'set' }>, field: string, words: ToastWords): string {
@@ -68,25 +55,6 @@ function dropToast(e: Extract<CommandEvent, { type: 'drop' }>, words: ToastWords
   return { message: failed?.message ?? `Already in ${e.viewName}`, undo: false };
 }
 
-/** [UI-104] What a completed series' toast adds: its next date (and those passed over), its last, or the date it lacks. */
-function seriesSuffix(c: Completion, words: ToastWords): string {
-  if (c.outcome === 'advanced') return ` · next ${words.formatDate(c.next)}${c.skipped ? ` (${c.skipped} skipped)` : ''}`;
-  if (c.outcome === 'ended') return ' · that was the last one';
-  if (c.outcome === 'inert') return ` · no ${builtinName(ANCHOR_FIELD[c.anchor]).toLowerCase()} of its own to repeat from`;
-  return '';
-}
-
-/**
- * [UI-104] ADR 204 decision 20: a step that completed a series. One task: "Completed “Water plants” · next Wed 18 Nov",
- * with the subtasks completed with it ("and 4 subtasks"); several: "Completed 3 tasks · 2 repeat".
- */
-function seriesToast(e: Extract<CommandEvent, { type: 'series' }>, words: ToastWords): CommandToast {
-  const [only] = e.asked;
-  const repeating = e.asked.filter((c) => c.outcome === 'advanced').length;
-  const after = only && e.asked.length === 1 ? seriesSuffix(only, words) : repeating ? ` · ${repeating} repeat` : '';
-  return { message: `${completedText(e.asked, e.others, words.titleOf)}${after}`, undo: true }; // R-417: the label's words, then the series
-}
-
 /**
  * [CMD-46] What an undo or redo that kept rows changed since says, after the step's label (which may
  * hold a title in quotes of its own): "Set due date: undone, except 1 task that changed since.", or
@@ -100,7 +68,7 @@ function keptText(e: Extract<CommandEvent, { type: 'kept' }>): string {
 }
 
 /**
- * The toast for a command's events, or null: an undo or redo that kept rows ([CMD-46]), a completed series ([UI-104]), a
+ * The toast for a command's events, or null: an undo or redo that kept rows ([CMD-46]), a step that moved a series ([UI-104]), a
  * drop's outcome, else a new task's note ([CMD-20]),
  * else the undo label ([CMD-30]), else the export or import message ([EXP-01], [EXP-06]).
  */

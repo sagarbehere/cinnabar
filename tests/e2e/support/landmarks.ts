@@ -10,6 +10,8 @@ export const sidebar = (page: Scope) => page.getByRole('complementary', { name: 
 
 /** [UI-72] The toast. */
 export const toast = (page: Scope) => page.getByRole('status', { name: 'Notifications' });
+/** [UI-102] A picker's line saying what the text typed would do. */
+export const pickerSays = (page: Scope) => page.getByRole('status', { name: 'What it reads as' });
 
 /** The working dialog's accessible name, for a page script that watches for it (R-252). */
 export const WORKING_DIALOG = 'Working';

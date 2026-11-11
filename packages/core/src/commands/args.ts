@@ -55,6 +55,9 @@ export interface CommandArgs {
   'task.setDueDate': DateArgs;
   'task.setDeadline': DateArgs;
   'task.setTags': { toggle: string } | { add: readonly string[] } | undefined; // never a whole list (R-174)
+  'task.setRepeat': { phrase: string } | undefined; // [CMD-58] a phrase read for each task ([DATA-53]); none opens the picker
+  'task.skipOccurrence': undefined;
+  'task.removeRepeat': undefined;
   'task.setPriority': undefined; // [CMD-07] opens its property's values; the pick sets them by id (`task.setProperty`)
   'task.setProperty': PropertyArgs;
   'task.setNotes': { notes: string };

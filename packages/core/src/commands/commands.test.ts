@@ -69,6 +69,7 @@ const KEYMAP: [string, string[]][] = [
   ['task.setDueDate', ['Shift+D']],
   ['task.setDeadline', ['Shift+L']],
   ['task.setTags', ['#']],
+  ['task.setRepeat', ['R']],
   ['task.setPriority', ['P']],
   ['task.setProperty', ['.']],
   ['view.editFilter', ['/']],
@@ -85,7 +86,7 @@ describe('registry', () => {
   it('[CMD-01] every keymap action is a registered command, and the palette is built from the registry', () => {
     for (const [id] of KEYMAP) expect(registry.get(id), id).toBeDefined();
     const everything = { ...ctx, selection: ['x'], view: { sort: { kind: 'manual' } } as View, trash: { selected: 'x' }, loaded: forP };
-    expect(registry.available(everything).map((c) => c.id)).toEqual(expect.arrayContaining(KEYMAP.map(([id]) => id).filter((id) => id !== 'edit.undo' && id !== 'edit.redo')));
+    expect(registry.available(everything).map((c) => c.id)).toEqual(expect.arrayContaining(KEYMAP.map(([id]) => id).filter((id) => id !== 'edit.undo' && id !== 'edit.redo' && id !== 'task.setRepeat'))); // R is Restore while the Trash is open ([CMD-58])
     expect(registry.get('task.delete')).toBeDefined(); // actions without a default key are still commands
   });
 

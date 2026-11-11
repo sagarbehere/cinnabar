@@ -33,8 +33,10 @@ const props = withDefaults(
     timeBox?: { opened: string; zone?: string } | undefined;
     /** [UI-88] D87: its lists are still loading (it is drawn first): a return waits for them. */
     loading?: boolean;
+    /** [UI-102] A line under the field saying what the text typed would do, in the accent tint; muted when it can't be picked. */
+    preview?: ((query: string) => { lines: readonly string[]; muted: boolean } | null) | undefined;
   }>(),
-  { extra: () => [], search: undefined, multi: false, phone: false, limit: 50, initialQuery: '', calendar: undefined, timeBox: undefined, loading: false },
+  { extra: () => [], search: undefined, multi: false, phone: false, limit: 50, initialQuery: '', calendar: undefined, timeBox: undefined, loading: false, preview: undefined },
 );
 const emit = defineEmits<{ pick: [value: PickValue]; close: [] }>();
 
@@ -78,6 +80,7 @@ function noTime() {
   boxText.value = '';
   setFromBox({ reads: true, time: null });
 }
+const shownPreview = computed(() => props.preview?.(query.value) ?? null);
 const combobox = ref<{ pick: (value: PickValue) => void }>();
 /** [UI-88] D76: on the phone a picker that stays open after a pick hosts the toasts its picks make. */
 const toasts = ref<HTMLElement>();
@@ -105,6 +108,11 @@ useToastHost(() => toasts.value, () => props.multi && props.phone);
           @escape="open = false"
         >
           <template #before><div ref="toasts" class="pk-toasts" /></template>
+          <template #after-field>
+            <div v-if="shownPreview" class="pk-preview" :class="{ muted: shownPreview.muted }" role="status" aria-label="What it reads as">
+              <div v-for="line in shownPreview.lines" :key="line">{{ line }}</div>
+            </div>
+          </template>
           <DatePicker
             v-if="calendar"
             :value="calendar.value"
@@ -125,6 +133,19 @@ useToastHost(() => toasts.value, () => props.multi && props.phone);
 
 .pk-toasts:has(.toast) {
   padding: 10px 10px 0;
+}
+
+.pk-preview {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--acc-soft);
+  color: var(--acc);
+  font-size: var(--text-note);
+}
+
+.pk-preview.muted {
+  background: none;
+  color: var(--mute);
 }
 
 .pk-dialog {

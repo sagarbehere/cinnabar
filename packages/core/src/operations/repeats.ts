@@ -10,14 +10,18 @@ import { CoreError } from '../errors';
 import { decodedTasksOf, storedTitle, type DecodedTask, type Schema } from '../query';
 import { ANCHOR_FIELD, repeatDoneOf, storedRecurrence, type RepeatAnchor, type SeriesMove } from '../recurrence';
 import { repeatPlan, type RepeatPlan } from '../repeat-plan';
+import { formatRepeat } from '../repeat-phrase';
 import { skippable, subjectOfStored, subjectOfView } from '../series-state';
 import { weekStart } from '../settings';
 import { liveRowsAheadTx } from '../tasks';
 import { quotedTitle } from '../title-text';
 import type { Tx } from '../tx';
 
-/** [DATA-53] What setting a repeat did to one task: set, its anchor's date (`moved` when it changed), or left as it was. */
-export type RepeatSet = { id: string; outcome: 'set'; anchor: RepeatAnchor; date: IsoDate; moved: boolean } | { id: string; outcome: 'same' };
+/**
+ * [DATA-53] What setting a repeat did to one task: set, its anchor's date (`moved` when it changed), or left as it was;
+ * `phrase`, the repeat it has now as it is shown ([CMD-59]), which its toast says ([UI-104]).
+ */
+export type RepeatSet = { id: string; phrase: string } & ({ outcome: 'set'; anchor: RepeatAnchor; date: IsoDate; moved: boolean } | { outcome: 'same' });
 
 type SetPlan = Extract<RepeatPlan, { same: false }>;
 
@@ -50,18 +54,26 @@ export async function setRepeat(tx: Tx, ctx: CoreContext, schema: Schema, input:
   if (refused && !refused.plan.ok) throw new CoreError(refused.plan.problem);
   const out: RepeatSet[] = [];
   for (const { row, id, plan } of plans) {
-    if (!plan.ok || plan.same) {
-      out.push({ id, outcome: 'same' });
+    if (!plan.ok) continue; // refused above: the step never gets here
+    const phrase = formatRepeat(plan.repeat);
+    if (plan.same) {
+      out.push({ id, phrase, outcome: 'same' });
       continue;
     }
     await tx.update('task', id, setValues(row, plan, ctx.clock));
-    out.push({ id, outcome: 'set', anchor: plan.repeat.anchor, date: plan.first, moved: plan.from.date !== plan.first });
+    out.push({ id, phrase, outcome: 'set', anchor: plan.repeat.anchor, date: plan.first, moved: plan.from.date !== plan.first });
   }
   return out;
 }
 
-/** [DATA-61] What a skip did to one task: moved to its next occurrence, or ended the series (its last occurrence). */
-export type Skipped = ({ id: string; outcome: 'skipped' } & SeriesMove) | { id: string; outcome: 'ended' };
+/** [DATA-61] What a skip did to one task (its title as stored, for the step's label): moved to its next occurrence, or ended the series (its last occurrence). */
+export type Skipped = { id: string; title: string } & (({ outcome: 'skipped' } & SeriesMove) | { outcome: 'ended' });
+
+/** [DATA-61] A task whose repeat was removed, and its title as stored. */
+export interface RepeatRemoved {
+  id: string;
+  title: string;
+}
 
 /** [DATA-61] A repeat removed: the rule and the count, together (`docs/architecture.md` §4 rule 6). */
 const NO_REPEAT = { recurrence: null, repeat_done: null };
@@ -76,19 +88,25 @@ export async function skipOccurrence(tx: Tx, ctx: CoreContext, input: { ids: rea
   const stuck = plans.find(({ row }) => !skippable(subjectOfStored(row))); // B-132: the commands' `when` asks the same
   if (stuck) throw new CoreError(`${quotedTitle(storedTitle(stuck.row.title))} has no repeat to skip.`);
   const out: Skipped[] = [];
-  for (const { id, plan } of plans) {
+  for (const { id, row, plan } of plans) {
+    const title = storedTitle(row.title);
     if (plan.outcome === 'advanced') {
       await tx.update('task', id, plan.values);
-      out.push({ id, outcome: 'skipped', next: plan.next, skipped: plan.skipped });
+      out.push({ id, title, outcome: 'skipped', next: plan.next, skipped: plan.skipped });
     } else {
       await tx.update('task', id, NO_REPEAT);
-      out.push({ id, outcome: 'ended' });
+      out.push({ id, title, outcome: 'ended' });
     }
   }
   return out;
 }
 
-/** [DATA-61] *Remove repeat*: the rule and the count cleared on each task of `ids` that has one (a task gone is refused). */
-export async function removeRepeat(tx: Tx, ctx: CoreContext, input: { ids: readonly string[] }): Promise<void> {
-  for (const row of await liveRowsAheadTx(tx, ctx, input.ids)) await tx.update('task', String(row.id), NO_REPEAT);
+/** [DATA-61] *Remove repeat*: the rule and the count cleared on each task of `ids` that has one (a task gone is refused); those it cleared. */
+export async function removeRepeat(tx: Tx, ctx: CoreContext, input: { ids: readonly string[] }): Promise<RepeatRemoved[]> {
+  const out: RepeatRemoved[] = [];
+  for (const row of await liveRowsAheadTx(tx, ctx, input.ids)) {
+    await tx.update('task', String(row.id), NO_REPEAT); // `Tx` writes only what differs: nothing on a task with none
+    if (row.recurrence !== null && row.recurrence !== undefined) out.push({ id: String(row.id), title: storedTitle(row.title) });
+  }
+  return out;
 }

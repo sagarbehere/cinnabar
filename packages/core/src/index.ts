@@ -5,6 +5,10 @@ export type { ArgsFor, ArgsOf, ArgsThen, BareCommandId, CommandArgs, CommandId, 
 export { asChanged, type Changed } from './changed'; // arch-exception(changed-brand): the package's export, which makes none
 export { createDefaultRegistry } from './commands/defaults';
 export { selectionInInbox } from './commands/flags';
+export { repeatSelected } from './commands/repeat-selected';
+export { subjectOfView, type RepeatSubject } from './series-state';
+export type { PlanContext } from './repeat-plan';
+export { currentRepeat, repeatLabel, repeatPreview, repeatSuggestions, repeatTitle, skipHint } from './repeat-choices';
 export { drawnTimedAll, type DrawnRow } from './drawn';
 export { JUMP_NUMBERS } from './commands/navigation';
 export { DATE_FIELD_COMMANDS, moveToTargets } from './commands/tasks';
@@ -84,7 +88,7 @@ export { FILTER_HELP, FILTER_HELP_NOTES, type HelpSection } from './filter-help'
 export { plural } from './plural';
 export { quotedTitle } from './title-text';
 export { isLiveTask } from './query';
-export { allProperties, type DecodedTask, FLAGGED_KEY_TEXT, findProperty, findPropertyByKey, loadSchema, paletteTasks, type PropertyDef, queryTasks, type Schema, schemaAt } from './query';
+export { allProperties, decodedTasksOf, type DecodedTask, FLAGGED_KEY_TEXT, findProperty, findPropertyByKey, loadSchema, paletteTasks, type PropertyDef, queryTasks, type Schema, schemaAt } from './query';
 export { NO_TITLE_TEXT, parseQuickEntry, type QuickEntry, type QuickField, quickFields, type QuickSpan, type QuickValues } from './quick-entry';
 export { type CompletionItem, completionItems, type ValueBox, valueBoxCompletion } from './completion';
 export { previewRowEdit, type RowEdit } from './row-edit';

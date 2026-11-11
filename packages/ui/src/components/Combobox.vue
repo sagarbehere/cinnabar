@@ -100,6 +100,8 @@ defineExpose({ pick: choose });
         :aria-label="label"
       />
     </div>
+    <!-- Under the field, over the list: what the typed text reads as ([UI-102]'s repeat picker). -->
+    <slot name="after-field" :query="query" />
     <ComboboxContent class="pk-content" :dismissable="false">
       <!-- Not reka's own viewport part: it adds a style element, which the policy refuses ([SYNC-18], [SYNC-22]; signature reka-style-element); its look is .pk-viewport's. -->
       <div class="pk-viewport" role="presentation">

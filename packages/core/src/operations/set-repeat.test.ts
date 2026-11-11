@@ -26,14 +26,14 @@ const ruleOf = async (id: string) => {
 describe('setting a repeat', () => {
   it('[DATA-53] the anchor moves to the first day the rule allows, the other own dates with it; the repeat and a count of 0 written', async () => {
     const id = await t.task({ title: 'Water plants', do_date: '2026-10-03', due_date: '2026-10-10' }); // a Saturday
-    expect(await set('every mon', id)).toEqual([{ id, outcome: 'set', anchor: 'do', date: '2026-10-05', moved: true }]);
+    expect(await set('every mon', id)).toEqual([{ id, phrase: 'every Mon', outcome: 'set', anchor: 'do', date: '2026-10-05', moved: true }]);
     expect(await stored(id)).toMatchObject({ do_date: '2026-10-05', due_date: '2026-10-12', repeat_done: 0 });
     expect(await ruleOf(id)).toEqual({ rule: 'FREQ=WEEKLY;WKST=MO;BYDAY=MO', from: 'schedule', anchor: 'do' });
   });
 
   it('[DATA-53] a date the rule allows stays; an interval counts from the first occurrence', async () => {
     const id = await t.task({ title: 'Water plants', do_date: '2026-10-05' });
-    expect(await set('every mon', id)).toEqual([{ id, outcome: 'set', anchor: 'do', date: '2026-10-05', moved: false }]);
+    expect(await set('every mon', id)).toEqual([{ id, phrase: 'every Mon', outcome: 'set', anchor: 'do', date: '2026-10-05', moved: false }]);
     const other = await t.task({ title: 'Review', do_date: '2026-10-03' });
     expect(await set('every 2 weeks on tue', other)).toMatchObject([{ date: '2026-10-06' }]); // then 20 Oct, not 13 Oct
     await complete(other);
@@ -102,7 +102,7 @@ describe('setting a repeat', () => {
     await complete(id);
     expect(await stored(id)).toMatchObject({ repeat_done: 1 });
     const before = await stored(id);
-    expect(await set('every day 5 times', id)).toEqual([{ id, outcome: 'same' }]);
+    expect(await set('every day 5 times', id)).toEqual([{ id, phrase: 'every day 5 times', outcome: 'same' }]);
     expect(await stored(id)).toEqual(before); // not written
     await set('every 2 days 5 times', id);
     expect(await stored(id)).toMatchObject({ repeat_done: 1 });

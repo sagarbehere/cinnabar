@@ -1,0 +1,148 @@
+// [CMD-58] [UI-104] The repeat's commands (ADR 204 decisions 10 and 20): when each is offered, its undo label, and the
+// toast its step says, from the outcome its operation returns.
+import { addDays } from '@cinnabar/filter';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { decodedTasksOf } from '../query';
+import { commandContext, readTask, repeatStored, testCore, type TestCore } from '../testing';
+import { seedNewAccount } from '../views';
+import type { ArgsOf, ArgsThen, CommandId } from './args';
+import { createDefaultRegistry } from './defaults';
+import type { CommandContext, CommandEvent } from './registry';
+import { repeatSelected } from './repeat-selected';
+import { toastFor, type ToastWords } from './toasts';
+
+let t: TestCore;
+let ctx: CommandContext;
+let calls: string[];
+const registry = createDefaultRegistry();
+beforeEach(async () => {
+  t = await testCore(); // today is FIXTURE_TODAY, Sun 27 Sep 2026
+  await seedNewAccount(t.ctx);
+  ({ ctx, calls } = commandContext(t));
+});
+const run = <K extends CommandId>(id: K, ...[args, over = {}]: ArgsThen<K, Partial<CommandContext>>) => registry.run(id, { ...ctx, ...over }, ...([args] as ArgsOf<K>));
+const words: ToastWords = { formatDate: (d) => `<${d}>`, titleOf: () => undefined, valueText: () => undefined };
+const day = (n: number) => `<${addDays(FIXTURE_TODAY, n)}>`;
+const toast = (events: readonly CommandEvent[]) => toastFor(events, words);
+const label = (events: readonly CommandEvent[]) => events.find((e) => e.type === 'undoable');
+
+/** The selection's `repeatSelected`, from its rows as the list loads them (`tasks_v`, decoded). */
+async function selected(ids: string[], loaded = ids): Promise<Partial<CommandContext>> {
+  const rows = new Map((await decodedTasksOf(t.ctx, await t.schema(), loaded)).map((r) => [r.id, r]));
+  return { selection: ids, repeatSelected: repeatSelected(ids, (id) => rows.get(id)) };
+}
+const offered = async (id: CommandId, over: Partial<CommandContext>) => registry.available({ ...ctx, ...over }).some((c) => c.id === id);
+
+describe('when the repeat commands are offered (ADR 204 decision 10)', () => {
+  it('[CMD-58] Repeat… (R) on open tasks, not on a done one, nor in the Trash, where R is Restore; with no phrase it opens the picker', async () => {
+    const open = await t.task({ title: 'Water plants', do_date: FIXTURE_TODAY });
+    const done = await t.task({ title: 'Filed', status: 'done' });
+    expect(registry.commandForKeys('R', { ...ctx, ...(await selected([open])) })?.id).toBe('task.setRepeat');
+    expect(registry.commandForKeys('R', { ...ctx, ...(await selected([open])), editing: true })).toBeUndefined();
+    expect(await offered('task.setRepeat', await selected([open, done]))).toBe(false);
+    expect(await offered('task.setRepeat', { ...(await selected([open])), trash: { selected: null } })).toBe(false);
+    expect(await offered('task.setRepeat', await selected([open, done], [open]))).toBe(true); // the done one not loaded: offered, core refuses it
+    await run('task.setRepeat', undefined, await selected([open]));
+    expect(calls).toEqual(['picker repeat']);
+  });
+
+  it('[CMD-58] Skip this one while every selected task can be skipped; Remove repeat while one repeats; unknown rows offer both', async () => {
+    const daily = await t.task({ title: 'Water plants', do_date: FIXTURE_TODAY });
+    await repeatStored(t, daily, 'FREQ=DAILY');
+    const inert = await t.task({ title: 'Haircut', due_date: FIXTURE_TODAY });
+    await repeatStored(t, inert, 'FREQ=DAILY'); // repeats from a do date it hasn't
+    const plain = await t.task({ title: 'Plain' });
+    expect(await offered('task.skipOccurrence', await selected([daily]))).toBe(true);
+    expect(await offered('task.skipOccurrence', await selected([daily, inert]))).toBe(false);
+    expect(await offered('task.skipOccurrence', await selected([daily, plain]))).toBe(false);
+    expect(await offered('task.removeRepeat', await selected([daily, plain]))).toBe(true);
+    expect(await offered('task.removeRepeat', await selected([plain]))).toBe(false);
+    expect(await offered('task.skipOccurrence', await selected([daily, plain], [daily]))).toBe(true);
+    expect(await offered('task.removeRepeat', await selected([plain, daily], [plain]))).toBe(true);
+    expect(await offered('task.removeRepeat', { selection: [plain] })).toBe(true); // no list (the agent): offered, refused by core
+    expect(await offered('task.skipOccurrence', { selection: [] })).toBe(false);
+  });
+
+  it('[CMD-58] repeatSelected: each answer known as soon as a loaded row settles it, unknown while one it could turn isn’t loaded', () => {
+    const rows: Record<string, Record<string, unknown>> = { done: { status: 'done', recurrence: null }, open: { status: 'open', recurrence: null } };
+    const of = (ids: string[]) => repeatSelected(ids, (id) => rows[id]);
+    expect(of(['done', 'gone'])).toEqual({ anyDone: true, anyRepeat: undefined, skippable: false });
+    expect(of(['open'])).toEqual({ anyDone: false, anyRepeat: false, skippable: false });
+    expect(of(['gone'])).toEqual({ anyDone: undefined, anyRepeat: undefined, skippable: undefined });
+  });
+});
+
+describe('the repeat commands’ steps and toasts (ADR 204 decision 20)', () => {
+  it('[CMD-58] [UI-104] a phrase set: one undo step, "Set repeat"; the toast names the date it gave, moved or not', async () => {
+    const id = await t.task({ title: 'Water plants', do_date: FIXTURE_TODAY }); // a Sunday
+    const events = await run('task.setRepeat', { phrase: 'every mon' }, { selection: [id] });
+    expect(label(events)).toEqual({ type: 'undoable', label: 'Set repeat' });
+    expect(toast(events)).toEqual({ message: `Repeats every Mon · do moved to ${day(1)}`, undo: true });
+    const sunday = await t.task({ title: 'Call mum', do_date: FIXTURE_TODAY });
+    expect(toast(await run('task.setRepeat', { phrase: 'every sun' }, { selection: [sunday] }))?.message).toBe(`Repeats every Sun · do ${day(0)}`);
+    expect(await readTask(t, id)).toMatchObject({ do_date: addDays(FIXTURE_TODAY, 1) });
+  });
+
+  it('[CMD-58] [UI-104] several: how many repeat, each on its own day when the phrase gives them different rules, how many dates moved, how many already did', async () => {
+    const a = await t.task({ title: 'A', do_date: FIXTURE_TODAY });
+    const b = await t.task({ title: 'B', do_date: addDays(FIXTURE_TODAY, 1) });
+    expect(toast(await run('task.setRepeat', { phrase: 'every mon' }, { selection: [a, b] }))?.message).toBe('2 tasks repeat every Mon · 1 date moved');
+    const c = await t.task({ title: 'C', do_date: addDays(FIXTURE_TODAY, 2) });
+    const e = await t.task({ title: 'E', do_date: addDays(FIXTURE_TODAY, 4) });
+    expect(toast(await run('task.setRepeat', { phrase: 'every  week' }, { selection: [c, e] }))?.message).toBe('2 tasks repeat every week, each on its own day'); // a Tuesday and a Thursday
+    const d = await t.task({ title: 'D', do_date: addDays(FIXTURE_TODAY, 3) });
+    expect(toast(await run('task.setRepeat', { phrase: 'every mon' }, { selection: [a, d] }))?.message).toBe('2 tasks repeat every Mon · 1 date moved · 1 already did');
+  });
+
+  it('[CMD-58] [UI-104] a phrase every task already has writes nothing and records no step: the toast says so, without Undo', async () => {
+    const id = await t.task({ title: 'Water plants', do_date: addDays(FIXTURE_TODAY, 1) });
+    await run('task.setRepeat', { phrase: 'every mon' }, { selection: [id] });
+    const steps = ctx.undo.version;
+    const again = await run('task.setRepeat', { phrase: 'every monday' }, { selection: [id] });
+    expect(label(again)).toBeUndefined();
+    expect(ctx.undo.version).toBe(steps);
+    expect(toast(again)).toEqual({ message: 'Already repeats every Mon', undo: false });
+    const other = await t.task({ title: 'Other', do_date: addDays(FIXTURE_TODAY, 1) });
+    await run('task.setRepeat', { phrase: 'every mon' }, { selection: [other] });
+    expect(toast(await run('task.setRepeat', { phrase: 'every mon' }, { selection: [id, other] }))).toEqual({ message: '2 tasks already repeat every Mon', undo: false });
+  });
+
+  it('[CMD-58] [UI-104] a skip: "Skipped “Water plants”" and its next date; its last occurrence ends the series; several, how many', async () => {
+    const id = await t.task({ title: 'Water plants', do_date: FIXTURE_TODAY });
+    await repeatStored(t, id, 'FREQ=DAILY');
+    const events = await run('task.skipOccurrence', undefined, { selection: [id] });
+    expect(label(events)).toEqual({ type: 'undoable', label: 'Skipped “Water plants”' });
+    expect(toast(events)?.message).toBe(`Skipped “Water plants” · next ${day(1)}`);
+    const course = await t.task({ title: 'Course', do_date: FIXTURE_TODAY });
+    await repeatStored(t, course, 'FREQ=DAILY;COUNT=2', { done: 1 });
+    expect(toast(await run('task.skipOccurrence', undefined, { selection: [course] }))?.message).toBe('“Course”: that was the last one; it no longer repeats');
+    const last = await t.task({ title: 'Last', do_date: FIXTURE_TODAY });
+    await repeatStored(t, last, 'FREQ=DAILY;COUNT=1');
+    const both = await run('task.skipOccurrence', undefined, { selection: [id, last] });
+    expect(label(both)).toEqual({ type: 'undoable', label: 'Skipped 2 tasks' });
+    expect(toast(both)?.message).toBe('Skipped 2 tasks · 1 no longer repeats');
+  });
+
+  it('[CMD-58] [UI-104] a removal: "Removed repeat"; the toast names the task, or how many', async () => {
+    const id = await t.task({ title: 'Water plants', do_date: FIXTURE_TODAY });
+    await repeatStored(t, id, 'FREQ=DAILY');
+    const plain = await t.task({ title: 'Plain' });
+    const events = await run('task.removeRepeat', undefined, { selection: [id, plain] });
+    expect(label(events)).toEqual({ type: 'undoable', label: 'Removed repeat' });
+    expect(toast(events)?.message).toBe('Removed the repeat of “Water plants”');
+    const a = await t.task({ title: 'A', do_date: FIXTURE_TODAY });
+    const b = await t.task({ title: 'B', do_date: FIXTURE_TODAY });
+    for (const x of [a, b]) await repeatStored(t, x, 'FREQ=DAILY');
+    const two = await run('task.removeRepeat', undefined, { selection: [a, b] });
+    expect(label(two)).toEqual({ type: 'undoable', label: 'Removed 2 repeats' });
+    expect(toast(two)?.message).toBe('Removed 2 repeats');
+    expect(await readTask(t, a)).toMatchObject({ recurrence: null });
+  });
+
+  it('[CMD-58] a refused set names the task and writes nothing', async () => {
+    const done = await t.task({ title: 'Filed', status: 'done' });
+    await expect(run('task.setRepeat', { phrase: 'every day' }, { selection: [done] })).rejects.toThrow('“Filed” is done: reopen it to repeat it.');
+    expect(ctx.undo.version).toBe(0);
+  });
+});

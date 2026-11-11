@@ -13,6 +13,7 @@ import {
   addCompleteAndMoveCommands, addDateAndTagCommands, addNewTaskCommands, addNotesAndDeleteCommands, addPinAndDragCommands, addRenameCommand, addStructureCommands,
 } from './tasks';
 import { addPropertyValueCommands } from './property-values';
+import { addRepeatCommands } from './repeats';
 import { addTrashAndHelp } from './trash';
 import { addViewCommands } from './views';
 
@@ -30,6 +31,7 @@ export function createDefaultRegistry(): CommandRegistry {
   addTreeKeys(add);
   addCompleteAndMoveCommands(add);
   addDateAndTagCommands(add);
+  addRepeatCommands(add); // [CMD-58]
   addPropertyValueCommands(add);
   addNotesAndDeleteCommands(add);
   addListCommands(add);

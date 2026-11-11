@@ -113,7 +113,7 @@ describe('a recurring task completed on two replicas (ADR 200 decision 28)', () 
     const id = await daily(sync);
     await sync.concurrently(async () => {
       await complete(sync.mac, id);
-      await inTx(sync.phone.ctx, (tx) => removeRepeat(tx, sync.phone.ctx, { ids: [id] }));
+      await inTx(sync.phone.ctx, async (tx) => void (await removeRepeat(tx, sync.phone.ctx, { ids: [id] })));
     });
     for (const t of [sync.mac, sync.phone]) {
       expect(await rowOn(t, id)).toMatchObject({ status: 'open', do_date: '2026-09-28', recurrence: null, repeat_done: null }); // the rule and count go together, the removal written later

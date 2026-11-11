@@ -22,7 +22,9 @@ export type PickValue =
   | { kind: 'tag'; tag: string } // [CMD-25] toggles one tag
   | { kind: 'add-tags'; tags: readonly string[] } // [CMD-34] several typed at once
   | { kind: 'theme'; theme: ThemePreference } // [CMD-49]
-  | { kind: 'property'; id: PropId };
+  | { kind: 'property'; id: PropId }
+  | { kind: 'repeat'; phrase: string } // [UI-102] a repeat phrase, read for each task when it is set ([CMD-58])
+  | { kind: 'keep-repeat' }; // [UI-102] the current repeat: closes the picker, writing nothing
 
 interface ItemLook {
   label: string;

@@ -30,19 +30,19 @@ const complete = (...ids: string[]) => runOp(t, completeTasks, { ids, subtasks: 
 describe('skipping an occurrence', () => {
   it('[DATA-61] moves the task to its next occurrence, counted as skipped, with no copy', async () => {
     const id = await series('FREQ=DAILY', { do_date: '2026-09-25', done: 2 });
-    expect(await skip(id)).toEqual([{ id, outcome: 'skipped', next: FIXTURE_TODAY, skipped: 1 }]); // the 26th passed over too
+    expect(await skip(id)).toEqual([{ id, title: 'Water plants', outcome: 'skipped', next: FIXTURE_TODAY, skipped: 1 }]); // the 26th passed over too
     expect(await stored(id)).toMatchObject({ status: 'open', do_date: FIXTURE_TODAY, repeat_done: 4 });
     expect(await copies()).toEqual([]);
   });
 
   it('[DATA-61] [DATA-55] after done, the next counts from today', async () => {
     const id = await series('FREQ=DAILY;INTERVAL=3', { do_date: '2026-09-20', from: 'completion' });
-    expect(await skip(id)).toEqual([{ id, outcome: 'skipped', next: '2026-09-30', skipped: 0 }]);
+    expect(await skip(id)).toEqual([{ id, title: 'Water plants', outcome: 'skipped', next: '2026-09-30', skipped: 0 }]);
   });
 
   it('[DATA-61] on the last occurrence it ends the series: the repeat removed, the task left as it is', async () => {
     const id = await series('FREQ=DAILY;COUNT=2', { done: 1 });
-    expect(await skip(id)).toEqual([{ id, outcome: 'ended' }]);
+    expect(await skip(id)).toEqual([{ id, title: 'Water plants', outcome: 'ended' }]);
     expect(await stored(id)).toMatchObject({ status: 'open', do_date: FIXTURE_TODAY, recurrence: null, repeat_done: null });
   });
 
@@ -73,9 +73,11 @@ describe('removing a repeat', () => {
   it('[DATA-61] clears the rule and the count together; a task without one is left unwritten', async () => {
     const id = await series('FREQ=DAILY', { done: 3 });
     const plain = await t.task({ title: 'Plain' });
-    const set = await inTx(t.ctx, (tx) => removeRepeat(tx, t.ctx, { ids: [id, plain] }));
+    let removed: Awaited<ReturnType<typeof removeRepeat>> = [];
+    const set = await inTx(t.ctx, async (tx) => void (removed = await removeRepeat(tx, t.ctx, { ids: [id, plain] })));
     expect(await stored(id)).toMatchObject({ recurrence: null, repeat_done: null, do_date: FIXTURE_TODAY });
     expect(set.forward.map((op) => op.id)).toEqual([id]);
+    expect(removed).toEqual([{ id, title: 'Water plants' }]); // those it removed, named for the toast ([UI-104])
   });
 });
 

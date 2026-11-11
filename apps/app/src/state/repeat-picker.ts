@@ -1,0 +1,74 @@
+// [UI-102] The repeat picker (ADR 204 decisions 12 and 13): what it lists and says for the tasks it was opened for, read
+// as `tasks_v` reads them when it opens and by the refresh while it is open (R-11), and what a pick runs ([CMD-58]).
+import { currentRepeat, decodedTasksOf, offeredOf, repeatLabel, repeatPreview, repeatSuggestions, repeatTitle, skipHint, subjectOfView, type CommandContext, type CommandRegistry, type CoreContext, type PlanContext, type Schema } from '@cinnabar/core';
+import { formatDayDate, type PickerItem, type PickValue } from '@cinnabar/ui/logic';
+import { markRaw, type ComputedRef } from 'vue';
+import type { QueueRun } from '../runner';
+import type { Target } from '../target';
+import type { AppState } from './app-state';
+
+/** What the repeat picker reads and runs: the part of the pickers' deps (`PickerDeps`) it needs. */
+interface PickerDeps {
+  state: AppState;
+  core: CoreContext;
+  weekStart: ComputedRef<number>;
+  registry: CommandRegistry;
+  context: (target: Target) => CommandContext;
+  titleOf: (id: string) => string;
+  run: QueueRun;
+}
+
+/** What the repeat picker's items pick (R-161). */
+export type RepeatPick = Extract<PickValue, { kind: 'repeat' | 'keep-repeat' | 'command' }>;
+type RepeatPickCommand = Extract<RepeatPick, { kind: 'command' }>['id'];
+
+/** [UI-102] The tasks it acts on, read now (R-11): what it suggests and previews from. */
+export async function loadRepeatSubjects(d: PickerDeps, target: Target, schema: Schema): Promise<void> {
+  d.state.pickerRepeat = markRaw((await decodedTasksOf(d.core, schema, target.selection)).map(subjectOfView));
+}
+
+/** [UI-102] The picker: its title, the list with the line empty or typed in, and the tinted line above it. */
+export function repeatPicker(d: PickerDeps, target: Target) {
+  const subjects = d.state.pickerRepeat;
+  const plan: PlanContext = { clock: d.core.clock, weekStart: d.weekStart.value };
+  const formatDate = (date: string) => formatDayDate(date, d.state.today);
+  const empty = (): PickerItem<RepeatPick>[] => {
+    const current = currentRepeat(subjects);
+    const currentRow: PickerItem<RepeatPick>[] = current === null ? []
+      : current === 'unreadable' ? [{ note: true, label: 'Repeat can’t be read' }]
+        : [{ pick: { kind: 'keep-repeat' }, label: repeatLabel(current), checked: true, hint: 'current' }];
+    const suggested = repeatSuggestions(subjects, plan).filter((p) => p !== current).map((phrase): PickerItem<RepeatPick> => ({ pick: { kind: 'repeat', phrase }, label: repeatLabel(phrase) }));
+    // then *Skip this one* (with its next date) and *Remove repeat*, each while its command is offered (B-36)
+    const ids = d.registry.available(d.context(target)).map((c) => c.id);
+    const row = (id: RepeatPickCommand, hint?: string): PickerItem<RepeatPick> => ({ pick: { kind: 'command', id }, label: d.titleOf(id), ...(hint ? { hint } : {}) });
+    const actions = [
+      ...offeredOf(ids, ['task.skipOccurrence']).map((id) => row(id, skipHint(subjects, plan, formatDate))),
+      ...offeredOf(ids, ['task.removeRepeat']).map((id) => row(id)),
+    ];
+    return [...currentRow, ...suggested, ...actions];
+  };
+  const preview = (q: string) => repeatPreview(subjects, q, plan, formatDate);
+  return {
+    title: repeatTitle(subjects),
+    placeholder: 'every mon, every 2 weeks, every month on the 1st…',
+    items: [],
+    // While something is typed, the phrase it reads as, highlighted: Enter sets it ([UI-102])
+    search: (q: string): PickerItem<RepeatPick>[] => {
+      if (!q.trim()) return empty();
+      const read = preview(q);
+      return read?.reads ? [{ pick: { kind: 'repeat', phrase: q }, label: read.label }] : [];
+    },
+    preview: (q: string) => {
+      const read = preview(q);
+      return read && { lines: read.lines, muted: !read.reads };
+    },
+  };
+}
+
+/** [CMD-58] A pick: the current repeat closes the picker, writing nothing (ADR 204 decision 13); a phrase sets it; Skip and Remove run. */
+export function pickRepeat(d: PickerDeps, target: Target, pick: RepeatPick): unknown {
+  d.state.picker = null;
+  if (pick.kind === 'keep-repeat') return undefined;
+  if (pick.kind === 'repeat') return d.run('task.setRepeat', { phrase: pick.phrase }, target);
+  return d.run(pick.id, undefined, target);
+}

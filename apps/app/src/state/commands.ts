@@ -3,7 +3,7 @@
 // [CMD-51]), a form's (ADR 053).
 import type { PropId } from '@cinnabar/filter';
 import {
-  exportFileName, loadSchema, NOTHING_LOADED, selectionInInbox, toastFor, viewBranch,
+  exportFileName, loadSchema, NOTHING_LOADED, repeatSelected, selectionInInbox, toastFor, viewBranch,
   type ArgsFor, type ArgsOf, type CommandId, type CommandContext, type CommandEvent, type CommandRegistry, type CoreContext, type DeviceActions, type DrawnRow, type Schema, type UiActions, type UndoStack, type View,
 } from '@cinnabar/core';
 import { taskOfKey, type createToasts } from '@cinnabar/ui/logic';
@@ -123,6 +123,7 @@ function targets(d: CommandDeps, above: Above) {
       finger: state.finger, // R-316, D96
       selecting: state.selecting, // [UI-85]
       ...(inbox === undefined ? {} : { inboxSelected: inbox }),
+      repeatSelected: repeatSelected(t.selection, (id) => state.rows.get(id)), // [CMD-58] from the rows loaded, as the Inbox's
       listShown: listShown(state, shown, d.paneShown), // [UI-85]
       syncing: state.sync.relay !== null, // [UI-23]
       syncPaused: state.sync.paused, // [UI-78]

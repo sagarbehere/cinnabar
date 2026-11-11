@@ -1,7 +1,7 @@
 // [UI-17] Tasks that stopped matching the view stay in place while a countdown runs: their state,
 // their timers, when a countdown ends early, and which tasks start to leave (ADR 112).
 
-import { addedToText, destinationsOf as taskDestinations, destinationText, matchingIds, queryTasks, viewNeedsRepair, type CommandRegistry, type CoreContext, type Destination, type Schema, type View } from '@cinnabar/core';
+import { addedToText, destinationsOf as taskDestinations, destinationText, matchingIds, decodedTasksOf, viewNeedsRepair, type CommandRegistry, type CoreContext, type Destination, type Schema, type View } from '@cinnabar/core';
 import type { Filter, Status } from '@cinnabar/filter';
 import { COMPLETE_LINGER_MS, formatDayDate, LINGER_MS, timerNow } from '@cinnabar/ui/logic';
 import { watch as vueWatch, type ComputedRef, type ShallowRef } from 'vue';
@@ -82,8 +82,8 @@ export interface Watched {
 function whereTasksWent(d: LingeringDeps) {
   /** Which of these tasks match a filter (in SQL, so lingering rows don't count as matches). */
   const matchingOf = async (filter: Filter, ids: readonly string[]): Promise<Set<string>> => (d.schema.value ? matchingIds(d.core, d.schema.value, filter, ids) : new Set());
-  /** [CMD-33] The tasks' statuses now (rows load lazily, so `state.rows` may not hold them). */
-  const statusesOf = async (s: Schema, ids: readonly string[]) => new Map((await queryTasks(d.core, s, { ids: [...ids] })).map((r) => [r.id, r.status]));
+  /** [CMD-33] The tasks' statuses now (rows load lazily, so `state.rows` may not hold them); no order needed (R-420, review 6's F1). */
+  const statusesOf = async (s: Schema, ids: readonly string[]) => new Map((await decodedTasksOf(d.core, s, ids)).map((r) => [r.id, r.status]));
 
   function placesOf(s: Schema, ids: readonly string[]): Promise<Map<string, Destination>> {
     return taskDestinations(d.core, s, ids, { views: d.sidebarViews.value.inOrder, from: d.view.value, narrowed: Boolean(d.state.quick?.applied) }); // [UI-42] sidebar order
