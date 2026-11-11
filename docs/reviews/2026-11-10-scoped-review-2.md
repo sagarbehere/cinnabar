@@ -95,7 +95,7 @@ Checked and sound, not findings:
   - The skip predicate is exported from core (`skippable(row, clock)`, built on `completionPlan`), for the operation and unit 8's `when`.
   - This can wait for unit 8, which gives both their first reader, but it should be done there, not after.
 - **Guard:** the type. A toast helper typed on the shared variant can't take a shape that drifts.
-- **Status:** deferred to B-132 (unit 8, where the toast and `when` read them).
+- **Status:** fixed in 61c89dc (B-132: `SeriesMove`, `ended` in both outcomes, the exported `skippable`; confirmed by the 2026-11-11 scoped review).
 
 #### R-415 ADR 200 still names `setRepeat(ids, rule | null)` as the operation and unit 7(c) as one unit; D134's split and `removeRepeat` are recorded only in decision 31's note and the delegated decisions
 - **Severity:** minor (priority 5).
