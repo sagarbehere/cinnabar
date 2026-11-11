@@ -8,7 +8,7 @@ import type { BareCommandId } from '../../packages/core/src/commands/args';
 import { CEILINGS_JUDGED_HERE, EMPTY_APP, expect, test } from '../e2e/support/fixtures';
 import { largeExport } from '../e2e/support/dataset';
 import { DRAWING_AFTER_IDLE_MS } from '../e2e/support/timing';
-import { overTheList, paletteItems, runCommands, runToIdle, selectFirstInTrash, selectFirstOrNone, typeQuickFilter, type SweepStep, undoVersion } from '../e2e/support/perf';
+import { doneOccurrence, overTheList, paletteItems, repeatSelection, runCommands, runToIdle, selectFirstInTrash, selectFirstOrNone, typeQuickFilter, type SweepStep, undoVersion } from '../e2e/support/perf';
 import { importFile } from '../e2e/support/import';
 import { mod } from '../e2e/support/keys';
 import { pickerOpen } from '../e2e/support/entry';
@@ -123,7 +123,7 @@ let everyTaskDeleted = false;
  * once more the commands it offers that a context `again` names offered too and *nothing selected* didn't: those
  * that act on what is selected, derived from what the palette offers rather than listed.
  */
-const CONTEXTS: { on: string; only?: 'phone'; again?: readonly string[]; atScale?: true; setUp: (page: Page) => Promise<void> }[] = [
+const CONTEXTS: { on: string; only?: 'phone'; again?: readonly string[]; atScale?: true; setUp: (page: Page) => Promise<void>; tearDown?: (page: Page) => Promise<void> }[] = [
   { on: 'a task', setUp: (page) => toAllTasks(page, true) },
   {
     on: 'a task in the Inbox', // R-370: ADR 195's *Mark processed* is offered only for a selection holding one; the large dataset has none
@@ -131,6 +131,25 @@ const CONTEXTS: { on: string; only?: 'phone'; again?: readonly string[]; atScale
       await toAllTasks(page, true);
       await runCommands(page, ['task.inboxYes']);
     },
+  },
+  {
+    on: 'a repeating task', // [CMD-58] *Skip this one* is offered only for a task with a repeat; the large dataset has none
+    setUp: async (page) => {
+      await toAllTasks(page, true);
+      await repeatSelection(page, 'every day'); // again, before each command: already so, nothing written
+    },
+    tearDown: async (page) => {
+      await toAllTasks(page, true);
+      await repeatSelection(page, null); // the contexts after it as they were
+    },
+  },
+  {
+    on: 'a done occurrence', // [UI-103] *Open its series* is offered only for one; the large dataset has none
+    setUp: async (page) => {
+      await toAllTasks(page, false);
+      await doneOccurrence(page, true);
+    },
+    tearDown: (page) => doneOccurrence(page, false), // every task open again for the contexts at scale
   },
   { on: 'nothing selected', setUp: (page) => toAllTasks(page, false) },
   {
@@ -240,6 +259,8 @@ test('ADR 186: every palette command at 10,000 tasks, Chromium 4 times slower: n
       if (t.undo) results.push({ command: `its undo: ${c.title}`, on: context.on, ...t.undo, ...excused });
       if (t.redo) results.push({ command: `its redo: ${c.title}`, on: context.on, ...t.redo, ...excused });
     }
+    [running, runningExcused] = [`${context.on}: its tear-down`, false];
+    await context.tearDown?.(page);
   }
   // Every command the palette can list was run here, or isn't offered in this arrangement for a reason given.
   const notRun = createDefaultRegistry().paletteCommands().map((c) => c.id).filter((id) => !done.has(id) && !NOT_REACHED[id]?.includes(arrangement));

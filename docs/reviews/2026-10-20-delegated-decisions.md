@@ -904,3 +904,24 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Picked:** two units: 8c-1 the field, [FILT-24], the chip and its words (`repeatShown`), Help's filter rows; 8c-2 the pane's row, the bulk pane, the menus, the phone's screen and `task.openSeries`; 8c-3 the two toasts (reopening a copy, deleting a series), whose operations must return their series first. *Open its series* opens the series as the palette opens a task (`openTask`), so it stays open where the view doesn't show it ([UI-48]); a done task's Repeat row offers no picker, since *Repeat…* isn't offered there (Q5). ↻ is `RotateCw`, the glyph the ADR names, apart from sync's two-arrowed `RefreshCw`. Repeats is listed in Settings → Properties after Someday ("yes / no", its "chip" box), which is where a built-in chip's default is set ([PROP-13]); in the catalogue after Someday, so it follows Notes among the chips. `FlagField` and `FLAG_FIELDS` are the settable yes/no fields (`YesNoField`, `YES_NO_FIELDS` all of them, which the row decoder reads), so every flag list leaves `repeats` out by its type, pinned by a type test.
 - **Why:** 8c-1 is a field and a drawing, 8c-2 the screens; each reviewed better alone, as 8b was. A derived type can't forget a new read-only yes/no; a hand list could.
 
+## D140 — a repeat that can't be read, in the reopen and delete toasts (R-426, [UI-104], 2026-11-11)
+
+- **Question:** the scoped review's R-426: deleting an open task whose repeat can't be read said "it no longer repeats", while reopening an occurrence of such a series said nothing of it. Does a repeat that can't be read count for these two toasts?
+- **Options:** count it for both (it is a stored repeat, and `repeats` is yes); count it for neither.
+- **Picked:** neither, as a completion treats it ([DATA-51]: nothing acts on a repeat that can't be read; `completionPlan` completes it as a plain task). "Still repeats" and "no longer repeats" are said only of a repeat that reads; `hasRepeat` (set, read or not) stays what the field, *Remove repeat* and `repeatSelected` ask.
+- **Why:** the toasts report how the series moves; a repeat nothing can act on moves nothing, and the two toasts then agree.
+
+## D141 — the builder opens on the picker's reading of a day (R-423, [UI-102], 2026-11-11)
+
+- **Question:** on a month's last day the picker suggests *Every month on the last day*, while *Custom…* opened on "every month on the 30th" with its own warning. Should the builder start where the picker's suggestion is?
+- **Options:** keep the date; start on *Last day* (and on a 5th weekday, the last one), as the suggestions do.
+- **Picked:** start where the suggestions are: one function (`dayParts`) says what a day gives a repeat, and both build from it.
+- **Why:** *Custom…* opens on the rule the picker would have suggested; one reading of a day, two callers.
+
+## D142 — the builder's *Repeats* row offers the date the phrase names (R-422, ADR 204 decision 14, Q6, 2026-11-11)
+
+- **Question:** "every mon from deadline" on a task with no deadline (Q6: the deadline gets the first occurrence) drew *do date* as chosen, while the phrase, the preview and the write used the deadline; pressing *do date* did nothing. Offer the named date, or drop it to the default when the builder opens?
+- **Options:** offer it; drop it.
+- **Picked:** offer it: core's `anchorChoices` always includes the date the controls name, and says which choice is on; the component draws what it is given.
+- **Why:** the row shows what will be written, and pressing another date changes it; dropping it would silently undo what was typed.
+

@@ -123,3 +123,25 @@ export const commandToIdle = (page: Page, id: BareCommandId): Promise<number> =>
   await h.__cinnabar.idle();
   return performance.now() - started;
 }, id);
+
+/** [CMD-58] Sets a repeat on the selection, as the picker's Enter does (`phrase`), or removes it (null): the sweep's repeating task. */
+export const repeatSelection = (page: Page, phrase: string | null): Promise<void> => withHooks(page, async (h, p) => {
+  if (p === null) await h.__cinnabar.run('task.removeRepeat');
+  else await h.__cinnabar.run('task.setRepeat', { phrase: p });
+  await h.__cinnabar.idle();
+}, phrase);
+
+/**
+ * [UI-103] A done occurrence as another device's step leaves one, selected alone, or (`made` false) the task as it was:
+ * the second task without subtasks made the done copy of the first (its live series), by `id` order (the large dataset's
+ * top-level tasks all have subtasks).
+ */
+export const doneOccurrence = (page: Page, made: boolean): Promise<void> => withHooks(page, async (h, on) => {
+  const { storage } = h.__cinnabar.core;
+  const [series, copy] = await storage.query<{ id: string }>({ sql: 'SELECT id FROM task t WHERE NOT EXISTS (SELECT 1 FROM task c WHERE c.parent_id = t.id) ORDER BY id LIMIT 2', params: [] });
+  const values = on ? { status: 'done', repeat_of: series!.id, repeat_date: '2026-09-20' } : { status: 'open', repeat_of: null, repeat_date: null };
+  await storage.mutate([{ type: 'update', table: 'task', id: copy!.id, values: { ...values, updated_by: 'other-device' } }]);
+  await h.__cinnabar.idle(); // the refresh the change posted
+  if (on) h.__cinnabar.select(copy!.id, 'replace');
+  await h.__cinnabar.idle();
+}, made);

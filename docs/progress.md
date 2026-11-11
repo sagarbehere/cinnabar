@@ -14,7 +14,7 @@ _Last updated: 2026-11-11, the ninety-seventh session._
 | 7 — a native iOS and iPadOS build | Not started (ADR 199; first: Xcode vs the standing decision). |
 | 8 — the agent | Decided, not started (ADR 196; its plan below). |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D140); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D143); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
 **Done in the ninety-seventh session** (f3f7d20..HEAD): **unit 8c** (ADR 204 decisions 15–18, 20's last toasts; D139, split in three): 8c-1 the read-only `repeats` field ([FILT-24]; `FlagField` the settable yes/no fields) and its ↻ chip ([UI-103]); 8c-2 the pane's Repeat row, the bulk pane's, the menus, *Open its series* (`openTask`); 8c-3 reopening an occurrence and deleting a series say how the series stands. Every review finding fixed but F2 of 5edf8a2, deferred as B-136 (a drop's reopening).
 
