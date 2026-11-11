@@ -59,7 +59,7 @@ describe('setting a repeat', () => {
     const due = await t.task({ title: 'Pay rent', due_date: '2026-10-01' });
     expect(await set('every month on the 1st', due)).toMatchObject([{ anchor: 'due', date: '2026-10-01', moved: false }]);
     const named = await t.task({ title: 'File taxes', do_date: '2026-10-03' });
-    expect(await set('every month on the 1st from deadline', named)).toMatchObject([{ anchor: 'deadline', date: '2026-10-01' }]);
+    expect(await set('every month on the 1st from deadline', named)).toMatchObject([{ anchor: 'deadline', date: '2026-10-01', moved: false }]); // set, not moved: it had none
     expect(await stored(named)).toMatchObject({ do_date: '2026-10-03', deadline: '2026-10-01' }); // the do date stays: the anchor had none
   });
 
