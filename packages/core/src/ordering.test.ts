@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { generateKeyBetween } from 'fractional-indexing';
 import { describe, expect, it } from 'vitest';
-import { appendKey, compareOrder, keyBetween, lastReadableKey, movingBlock, orderKeyProblem, readableKey, seedKeys, siblingsOf, taskPositionKey } from './ordering';
+import { appendKey, blockPositionKeys, blocksPositionKeys, compareOrder, keyBetween, lastReadableKey, movingBlock, orderKeyProblem, readableKey, seedKeys, siblingsOf, siblingsOfEach, taskPositionKey } from './ordering';
 import { moveTaskTx } from './tasks';
 import { createProperty } from './operations/properties';
 import { moveTasks } from './operations/tasks';
@@ -199,3 +199,49 @@ describe('a key the library can’t read (Q44, ADR 124)', () => {
   });
 });
 
+
+describe('several parents read together (ADR 200 decision 36)', () => {
+  it('[TREE-05] siblingsOfEach gives each parent what siblingsOf gives it, with the step’s own moves in, out and to the top level', async () => {
+    const t = await testCore();
+    const [a, b, c] = [await t.task({ title: 'A' }), await t.task({ title: 'B' }), await t.task({ title: 'C' })];
+    const [a1, a2, a3] = [await t.task({ title: 'a1', parentId: a }), await t.task({ title: 'a2', parentId: a }), await t.task({ title: 'a3', parentId: a })];
+    const [b1, c1] = [await t.task({ title: 'b1', parentId: b }), await t.task({ title: 'c1', parentId: c })];
+    await writtenElsewhere(t, 'task', a3, { isDeleted: 1, deleted_at: '2026-09-27T10:00:00.000Z' }); // in the Trash: no sibling
+    const tx = new Tx(t.ctx);
+    await moveTaskTx(tx, t.ctx, a1, { parent: b }); // from A into B
+    await moveTaskTx(tx, t.ctx, c1, { parent: a }); // from C, not asked for, into A
+    await moveTaskTx(tx, t.ctx, b1, { parent: null }); // from B to the top level
+    const parents = [a, null, b, 'no-such-task'];
+    const each = await siblingsOfEach(tx, t.ctx, parents);
+    expect([...each.keys()]).toEqual(parents);
+    for (const p of parents) expect(each.get(p), `under ${p}`).toEqual(await siblingsOf(tx, t.ctx, p));
+    expect(each.get(a)!.map((s) => s.id).sort()).toEqual([a2, c1].sort());
+  });
+
+  it('[TREE-05] blocksPositionKeys gives each block the keys, and the twins’ re-keys, that blockPositionKeys gives it alone', async () => {
+    const t = await testCore();
+    const [p, q] = [await t.task({ title: 'P' }), await t.task({ title: 'Q' })];
+    const twinsUnder = async (parent: string | null) => {
+      const ids = [await t.task({ title: 'x', ...(parent ? { parentId: parent } : {}) }), await t.task({ title: 'y', ...(parent ? { parentId: parent } : {}) })];
+      await writtenElsewhere(t, ids.map((id) => ({ table: 'task' as const, id, values: { order_key: 'a5' } }))); // twins, as two devices can make
+      return ids;
+    };
+    const under = new Map<string | null, string[]>();
+    for (const parent of [p, q, null]) {
+      const [first] = await twinsUnder(parent);
+      under.set(parent, [first!]);
+    }
+    const blocks = new Map([...under.keys()].map((parent) => [parent, [`new-${String(parent)}-1`, `new-${String(parent)}-2`]] as const));
+    const position = (parent: string | null) => ({ after: under.get(parent)![0]! }); // between the twins
+    for (const [parent, ids] of blocks) {
+      const together = new Tx(t.ctx);
+      const keys = await blocksPositionKeys(together, t.ctx, new Map([[parent, ids]]), position(parent));
+      const alone = new Tx(t.ctx);
+      expect(ids.map((id) => keys.get(id))).toEqual(await blockPositionKeys(alone, t.ctx, { parent, position: position(parent), ids }));
+      expect([...together.written('task')]).toEqual([...alone.written('task')]); // the same re-keys of the later twin
+    }
+    const all = new Tx(t.ctx);
+    const keys = await blocksPositionKeys(all, t.ctx, blocks, 'last');
+    for (const [parent, ids] of blocks) expect(ids.map((id) => keys.get(id))).toEqual(await blockPositionKeys(new Tx(t.ctx), t.ctx, { parent, position: 'last', ids }));
+  });
+});

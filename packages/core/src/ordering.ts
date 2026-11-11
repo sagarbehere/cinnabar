@@ -141,13 +141,13 @@ export async function blockPositionKeys(tx: Tx, ctx: Pick<CoreContext, 'storage'
 }
 
 /**
- * ADR 200 decision 36: `blockPositionKeys` for several blocks, each under its own parent (no two the same), every parent's
- * children read together (`siblingsOfEach`); the keys by id.
+ * ADR 200 decision 36: `blockPositionKeys` for several blocks, one under each parent (the map's key), all at `position`, every
+ * parent's children read together (`siblingsOfEach`); the keys by id.
  */
-export async function blocksPositionKeys(tx: Tx, ctx: Pick<CoreContext, 'storage'>, blocks: readonly { parent: string | null; position: Position; ids: readonly string[] }[]): Promise<Map<string, string>> {
-  const sibsOf = await siblingsOfEach(tx, ctx, blocks.map((b) => b.parent));
+export async function blocksPositionKeys(tx: Tx, ctx: Pick<CoreContext, 'storage'>, blocks: ReadonlyMap<string | null, readonly string[]>, position: Position): Promise<Map<string, string>> {
+  const sibsOf = await siblingsOfEach(tx, ctx, [...blocks.keys()]);
   const keys = new Map<string, string>();
-  for (const b of blocks) (await keysAmong(tx, ctx, sibsOf.get(b.parent) ?? [], b)).forEach((k, i) => keys.set(b.ids[i]!, k));
+  for (const [parent, ids] of blocks) (await keysAmong(tx, ctx, sibsOf.get(parent) ?? [], { position, ids })).forEach((k, i) => keys.set(ids[i]!, k));
   return keys;
 }
 

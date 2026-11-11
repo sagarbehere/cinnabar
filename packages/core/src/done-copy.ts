@@ -69,8 +69,7 @@ export async function writeDoneCopiesTx(tx: Tx, ctx: CopyContext, occurrences: r
 
 /** [DATA-57] [DATA-56] Where each new copy goes: under its parent, after the last live child, in the order given; every parent's children read together (decision 36). */
 function newPlaces(tx: Tx, ctx: CopyContext, copies: readonly Copy[]): Promise<Map<string, string>> {
-  const byParent = groupBy(copies, (c) => c.parent, (c) => c.id);
-  return blocksPositionKeys(tx, ctx, [...byParent].map(([parent, ids]) => ({ parent, position: 'last' as const, ids })));
+  return blocksPositionKeys(tx, ctx, groupBy(copies, (c) => c.parent, (c) => c.id), 'last');
 }
 
 /**
