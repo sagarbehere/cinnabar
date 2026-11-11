@@ -196,7 +196,7 @@ export async function createAppStore(o: AppOptions) {
     state, core, schema, enqueue, loadOutline, toList, openView,
   });
   // (`state/pickers.ts`)
-  const { openPicker, openFor, pickerProps, onPick } = createPickers({
+  const { openPicker, openFor, pickerProps, onPick, repeatBuilder } = createPickers({
     state, core, schema, weekStart: weekStartNow, tagNames, registry, context, titleOf, keyOf, jumpKey, themePreference: () => o.theme.value,
     loadTags, oneTask, enqueue, run, runNow, runNowCreated, leaveEditor, closeScreen, openView, loadRows, openTaskNow, onRefresh,
   });
@@ -266,7 +266,7 @@ export async function createAppStore(o: AppOptions) {
 
   return {
     state: readonly(state), core, schema: computed(() => schema.value), listRows, listPending, rowData, sidebar, header, run, on, runKey, typingAhead, takesKey: (keys: string) => takesKeyOn(registry, shownScreen(state, paneShown), keys, () => context(now())), shown: computed(() => shownScreen(state, paneShown)), idle, rowsInView, select, openRow,
-    pickerProps, contextMenu, onRowContext, viewMenu, runViewMenu, taskScreenMenu, viewScreenMenu, selectionBar, runSelectionBar, menuShown, onViewContext, weekStart: weekStartNow, timeFormat, quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
+    pickerProps, repeatBuilder, contextMenu, onRowContext, viewMenu, runViewMenu, taskScreenMenu, viewScreenMenu, selectionBar, runSelectionBar, menuShown, onViewContext, weekStart: weekStartNow, timeFormat, quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
     showProblem, cursorShown: (on: boolean) => void (state.showCursor = on), endRename: rowEditor.endRename, closePicker: () => void (state.picker = null), editorSession, editOwn: rowEditor.editOwn, answerAsk, viewNotice, openFromSidebar, editorLeave, saveView, trashRows, trashCommands, trashActions,
     // R-160: what only tests read, apart (signature store-testing-in-product): the open view, the click guard, the editor opened as a job,

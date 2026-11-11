@@ -10,7 +10,9 @@ import { tmpdir } from 'node:os';
 import { dayStartIn, type Clock } from './clock';
 import type { CoreContext } from './context';
 import { createContext } from './wiring';
-import { findPropertyByKey, getTask, loadSchema, propertyByKey, queryTasks, type DecodedTask, type PropertyDef, type Schema } from './query';
+import { decodedTasksOf, findPropertyByKey, getTask, loadSchema, propertyByKey, queryTasks, type DecodedTask, type PropertyDef, type Schema } from './query';
+import { subjectOfView, type RepeatSubject } from './series-state';
+import type { PlanContext } from './repeat-plan';
 import { compareOrder, seedKeys } from './ordering';
 import { createFixtureProperties, FIXTURE_DEVICE } from './seed/build';
 import { createTaskTx, updateTasksTx, type NewTask, type TaskPatch } from './tasks';
@@ -230,6 +232,15 @@ export async function writtenElsewhere(t: Pick<TestCore, 'storage'>, rows: Table
   const device = o?.device ?? OTHER_DEVICE;
   const signed = (table: TableName): Row => (isSigned(table) ? { [BOOKKEEPING]: device } : {}); // the catalogue's fact (R-58 review F1)
   await t.storage.mutate(writes.map((w) => ({ type: 'upsert', table: w.table, id: w.id ?? t.storage.createId(), values: { ...signed(w.table), ...w.values } })));
+}
+
+/**
+ * [UI-102] The repeat picker's and builder's tests: a core whose today is FIXTURE_TODAY (Sun 27 Sep 2026), the plan's
+ * context (the week from Monday), and tasks read as a repeat's subjects, as `tasks_v` reads them.
+ */
+export async function repeatTestCore(): Promise<{ t: TestCore; plan: PlanContext; subjects: (...ids: string[]) => Promise<RepeatSubject[]> }> {
+  const t = await testCore();
+  return { t, plan: { clock: t.ctx.clock, weekStart: 1 }, subjects: async (...ids) => (await decodedTasksOf(t.ctx, await t.schema(), ids)).map(subjectOfView) };
 }
 
 /** [DATA-51] Gives task `id` a repeat as another device stored it: its rule's text, read or not (setting one: `setRepeat`). */

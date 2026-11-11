@@ -159,6 +159,14 @@ export const TEXT_SIZE_KEYS = {
   close: { title: 'Close it', keys: [ESCAPE], match: 'any' },
 } as const satisfies Keymap;
 
+/** [UI-102] The repeat builder: a row of choices or days is one Tab stop, its arrows moving within it; Repeat; Back. */
+export const REPEAT_BUILDER_KEYS = {
+  choose: { title: 'Within a row of choices or days: previous · next', keys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], handledBy: 'library' },
+  toggle: { title: 'Choose it, or turn a day on or off', keys: ['Space'], handledBy: 'library' },
+  repeat: { title: 'Repeat: set it', keys: [ENTER], match: 'any' },
+  back: { title: 'Back to the repeat picker', keys: [ESCAPE], match: 'any' },
+} as const satisfies Keymap;
+
 /** [UI-77] Settings → Sync while this device syncs; ⌘C copies its text instead while some is selected. */
 export const SYNC_SETTINGS_KEYS = {
   copyOwnerId: { title: 'Settings → Sync: copy the owner id', keys: ['Mod+C'] },
@@ -184,7 +192,7 @@ export const DRAG_KEYS = {
 /** Every declared keymap, by name: the shortcut sheet places each once, and only these can be bound (`ScopedKeymap`; tests check both). */
 export const SCOPED_KEYMAPS = {
   ENTRY_ROW_KEYS, COMPLETION_KEYS, KEEP_TEXT_KEYS, ROW_EDITOR_KEYS, TO_FIELDS_KEYS, FIELD_TINT_KEYS, VIEW_EDITOR_KEYS, VALUE_BOX_KEYS,
-  CALENDAR_KEYS, TIME_BOX_KEYS, CHIP_KEYS, PICKER_KEYS, QUESTION_KEYS, QUICK_FILTER_KEYS, TEXT_BOX_KEYS, DEVICE_NAME_KEYS, SYNC_DIALOG_KEYS, SYNC_SETTINGS_KEYS, ADD_DEVICE_KEYS, TEXT_SIZE_KEYS, DRAG_KEYS,
+  CALENDAR_KEYS, TIME_BOX_KEYS, CHIP_KEYS, PICKER_KEYS, QUESTION_KEYS, QUICK_FILTER_KEYS, TEXT_BOX_KEYS, DEVICE_NAME_KEYS, SYNC_DIALOG_KEYS, SYNC_SETTINGS_KEYS, ADD_DEVICE_KEYS, TEXT_SIZE_KEYS, REPEAT_BUILDER_KEYS, DRAG_KEYS,
 } as const;
 /** A keymap a component may bind: one listed in `SCOPED_KEYMAPS`, so the sheet shows it. */
 export type ScopedKeymap = (typeof SCOPED_KEYMAPS)[keyof typeof SCOPED_KEYMAPS];

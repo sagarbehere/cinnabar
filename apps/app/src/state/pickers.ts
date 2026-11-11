@@ -9,6 +9,7 @@ import { listFirst, type LeaveTo } from '../screen-keys';
 import type { Target } from '../target';
 import type { AppState, PickerKind, PickerTimeBox } from './app-state';
 import type { OnRefresh } from './loading';
+import { createRepeatBuilder } from './repeat-builder';
 import { loadRepeatSubjects, pickRepeat, repeatPicker, type RepeatPick } from './repeat-picker';
 import { summaryFor } from './selection';
 
@@ -207,7 +208,7 @@ function pickerProps(d: PickerDeps) {
 }
 
 /** What a pick in each picker runs. */
-function pickHandlers(d: PickerDeps) {
+function pickHandlers(d: PickerDeps, custom: (target: Target, typed: string) => void) {
   const { state } = d;
 
   /** [CMD-51] The palette's pick, at its turn, on what it was opened for (ADR 055): the list's, so a screen in its place goes first. */
@@ -254,7 +255,7 @@ function pickHandlers(d: PickerDeps) {
     move: (p, to) => closing(() => d.run('task.moveTo', to.kind === 'view' ? { view: to.id } : to.kind === 'top' ? { task: null } : { task: to.id }, p.target)),
     'show-tag': (p, pick) => closing(() => d.run('tag.show', { tag: pick.tag }, p.target)), // [CMD-35]
     theme: (p, pick) => closing(() => d.run('settings.setTheme', { theme: pick.theme }, p.target)), // [CMD-49]
-    repeat: (p, pick) => pickRepeat(d, p.target, pick), // [CMD-58]
+    repeat: (p, pick) => pickRepeat(d, p.target, pick, custom), // [CMD-58]
   };
   /** [VIEW-05] B-39: a new group typed in Pin as view's picker: *New sidebar group* makes it, then the task's view is pinned there, in one job (two undo steps). */
   const pinInNewGroup = (p: OpenPicker, name: string) => d.enqueue(async () => {
@@ -293,7 +294,8 @@ function valueOf(prop: PropertyDef, pick: PickOf['property-value']): unknown {
 
 export function createPickers(d: PickerDeps) {
   const { state } = d;
-  const pick_ = pickHandlers(d);
+  const builder = createRepeatBuilder({ ...d, openPicker: (kind, target) => openPicker(kind, target) }); // [UI-102]
+  const pick_ = pickHandlers(d, builder.open);
 
   /** R-11 The tasks and views a picker lists ([CMD-31], [CMD-11]): loaded when it opens and by the refresh while it's open (ADR 057). */
   async function loadPickerLists(kind: PickerKind, target: Target) {
@@ -373,5 +375,5 @@ export function createPickers(d: PickerDeps) {
     const props = pickerProps(d);
     return props && { ...props, loading: state.pickerLoading };
   };
-  return { openPicker, openFor, pickerProps: shownPicker, onPick };
+  return { openPicker, openFor, pickerProps: shownPicker, onPick, repeatBuilder: builder };
 }

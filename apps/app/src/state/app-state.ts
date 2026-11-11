@@ -1,6 +1,6 @@
 // The app's shared state (ADR 112): one reactive object, made once by the store and passed to each state
 // module. Outside the store it is read-only (R-19): components change it through store actions and commands.
-import type { BusyState, DecodedTask, RepeatSubject, CompleteAgain, SelectionSummary, EntryPlace, Folds, ViewFold, KeepState, UpdateState, OutlineItem, WorkingText, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
+import type { BusyState, DecodedTask, RepeatControls, RepeatSubject, CompleteAgain, SelectionSummary, EntryPlace, Folds, ViewFold, KeepState, UpdateState, OutlineItem, WorkingText, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
 import type { DateField, Filter, PropId, Status } from '@cinnabar/filter';
 import type {
   HelpPageKey, ListDrop, PreviewRow, PropertyUsageInfo, RowOwn, RuleCheck, SettingsPhoneScreen, SettingsSection, SyncPage, AddDevicePage, ToastState, TypePreview, ViewEditorSession,
@@ -165,6 +165,8 @@ export function createAppState(o: AppStateStart) {
     pickerEvery: null as null | Raw<SelectionSummary['every']>,
     /** [UI-102] The tasks the repeat picker was opened for, as `tasks_v` reads them: what it suggests and previews from. */
     pickerRepeat: [] as Raw<readonly RepeatSubject[]>,
+    /** [UI-102] The repeat builder, open in the picker's place: the tasks it acts on (read as `tasks_v` reads them), its controls and phrase line. */
+    repeatBuilder: null as null | { target: Target; subjects: Raw<readonly RepeatSubject[]>; controls: RepeatControls; text: string },
     /** [UI-88] D87: the open picker's lists are still loading; a return pressed meanwhile waits for them (review F1 of 9ec6b09). */
     pickerLoading: false,
     pickerViews: [] as Raw<readonly Readonly<View>[]>,

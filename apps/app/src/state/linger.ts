@@ -190,12 +190,12 @@ export function createLingering(d: LingeringDeps) {
 
   /**
    * [UI-17] Countdowns pause only while the task is being edited: renamed, or selected while a
-   * picker is open or a text field has focus. They restart from full.
+   * picker (or the repeat builder, [UI-102]) is open or a text field has focus. They restart from full.
    */
   function syncLingerTimers() {
-    countdowns.sync((id) => state.editingId === id || (state.selection.includes(id) && (state.picker !== null || d.textFocused())));
+    countdowns.sync((id) => state.editingId === id || (state.selection.includes(id) && (state.picker !== null || state.repeatBuilder !== null || d.textFocused())));
   }
-  vueWatch(() => [[...state.lingering.entries()].map(([id, l]) => `${id}:${l.kind}:${l.status}`).join(), state.selection.join(), state.editingId, state.picker], syncLingerTimers, { flush: 'post' });
+  vueWatch(() => [[...state.lingering.entries()].map(([id, l]) => `${id}:${l.kind}:${l.status}`).join(), state.selection.join(), state.editingId, state.picker, state.repeatBuilder], syncLingerTimers, { flush: 'post' });
 
   const leaving = leavingTasks(d, countdowns.stop);
   d.onRefresh(leaving.pruneLingering); // [UI-17]

@@ -19,7 +19,7 @@ interface PickerDeps {
 }
 
 /** What the repeat picker's items pick (R-161). */
-export type RepeatPick = Extract<PickValue, { kind: 'repeat' | 'keep-repeat' | 'command' }>;
+export type RepeatPick = Extract<PickValue, { kind: 'repeat' | 'keep-repeat' | 'custom-repeat' | 'command' }>;
 type RepeatPickCommand = Extract<RepeatPick, { kind: 'command' }>['id'];
 
 const PLACEHOLDER = 'every mon, every 2 weeks, every month on the 1st…';
@@ -49,9 +49,11 @@ export function repeatPicker(d: PickerDeps, target: Target) {
       ...offeredOf(ids, ['task.skipOccurrence']).map((id) => row(id, skipHint(subjects, plan, formatDate))),
       ...offeredOf(ids, ['task.removeRepeat']).map((id) => row(id)),
     ];
-    return [...currentRow, ...suggested, ...actions];
+    return [...currentRow, ...suggested, custom(''), ...actions];
   };
   const preview = (q: string) => repeatPreview(subjects, q, plan, formatDate);
+  /** *Custom…*: the builder, on what was typed ([UI-102]). */
+  const custom = (phrase: string): PickerItem<RepeatPick> => ({ pick: { kind: 'custom-repeat', phrase }, label: 'Custom…', ...(phrase.trim() ? {} : { hint: 'any rule' }) });
   return {
     title: repeatTitle(subjects),
     placeholder: PLACEHOLDER,
@@ -60,7 +62,7 @@ export function repeatPicker(d: PickerDeps, target: Target) {
     search: (q: string): PickerItem<RepeatPick>[] => {
       if (!q.trim()) return empty();
       const read = preview(q);
-      return read?.reads ? [{ pick: { kind: 'repeat', phrase: q }, label: read.label }] : [];
+      return [...(read?.reads ? [{ pick: { kind: 'repeat' as const, phrase: q }, label: read.label }] : []), custom(q)];
     },
     preview: (q: string) => {
       const read = preview(q);
@@ -69,8 +71,9 @@ export function repeatPicker(d: PickerDeps, target: Target) {
   };
 }
 
-/** [CMD-58] A pick: the current repeat closes the picker, writing nothing (ADR 204 decision 13); a phrase sets it; Skip and Remove run. */
-export function pickRepeat(d: PickerDeps, target: Target, pick: RepeatPick): unknown {
+/** [CMD-58] A pick: the current repeat closes the picker, writing nothing (ADR 204 decision 13); a phrase sets it; *Custom…* opens the builder; Skip and Remove run. */
+export function pickRepeat(d: PickerDeps, target: Target, pick: RepeatPick, custom: (target: Target, typed: string) => void): unknown {
+  if (pick.kind === 'custom-repeat') return custom(target, pick.phrase); // the builder in its place
   d.state.picker = null;
   if (pick.kind === 'keep-repeat') return undefined;
   if (pick.kind === 'repeat') return d.run('task.setRepeat', { phrase: pick.phrase }, target);

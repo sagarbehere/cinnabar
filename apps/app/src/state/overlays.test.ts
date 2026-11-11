@@ -4,7 +4,7 @@ import { typingOverlayOpen, OVERLAYS } from './overlays';
 
 /** Nothing open over the list: the Inbox, one task selected. */
 const nothingOpen = (): KeyTurnState => ({
-  screen: 'list', editor: null, eraseAsk: false, textSizePanel: false, sync: { dialog: null, addDevice: null, removeAsk: false, relay: null }, ask: null, picker: null, editingId: null, entry: null,
+  screen: 'list', editor: null, eraseAsk: false, textSizePanel: false, repeatBuilder: null, sync: { dialog: null, addDevice: null, removeAsk: false, relay: null }, ask: null, picker: null, editingId: null, entry: null,
   detailOpen: false, helpPane: null, quick: null, selecting: false, selection: ['a'], anchor: 'a',
 });
 
@@ -17,6 +17,7 @@ const OPENERS: Record<string, (s: KeyTurnState) => void> = {
   'sync dialog': (s) => void (s.screen = 'settings', s.sync.dialog = { page: 'choose', tasks: 0, error: null }),
   'text size panel': (s) => void (s.screen = 'settings', s.textSizePanel = true),
   question: (s) => void (s.ask = { tasks: 2 }),
+  'repeat builder': (s) => void (s.repeatBuilder = { text: 'every mon' }), // [UI-102] in the picker's place
   picker: (s) => void (s.screen = 'settings', s.picker = { kind: 'palette' }),
   screen: (s) => void (s.screen = 'settings'),
   'row editor': (s) => void (s.editingId = 'a'),

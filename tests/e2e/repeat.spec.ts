@@ -21,7 +21,7 @@ test('[CMD-58] [UI-102] [UI-104] by keyboard: R, a phrase typed and what it woul
   const said = pickerSays(page);
   await expect(said).toContainText('Every Mon · Mon 28 Sep, Mon 5 Oct, Mon 12 Oct'); // before Enter: its dates
   await expect(said).toContainText('Do date moves to Mon 28 Sep');
-  await expect(page.getByRole('option')).toHaveText(['Every Mon']);
+  await expect(page.getByRole('option')).toHaveText(['Every Mon', 'Custom…']);
   await page.keyboard.press('Enter');
   await expect(toast(page)).toContainText('Repeats every Mon · do moved to Mon 28 Sep');
   expect((await storedTask(page, TASK))?.do).toBe('2026-09-28');
@@ -39,4 +39,45 @@ test('[CMD-58] [UI-102] [UI-104] by keyboard: R, a phrase typed and what it woul
   await page.keyboard.press(`${mod}+z`); // the removal undone: it repeats again
   await palette(page, 'Skip this one');
   await expect(toast(page)).toContainText('next Mon 12 Oct');
+});
+
+test('[UI-102] [CMD-28] the builder by keyboard: Custom… on what was typed, a day turned on in its row, Repeat; Esc goes back to the picker first', async ({ app: page }) => {
+  await page.keyboard.press(`${mod}+7`);
+  await row(page, TASK).click();
+  await page.keyboard.press('r');
+  await pickerOpen(page, `Repeat ${QUOTED}`);
+  await page.keyboard.type('every 2 weeks on tue');
+  await page.keyboard.press('ArrowDown'); // Custom…, under the phrase's row: in one burst with the typing (B-135)
+  await page.keyboard.press('Enter');
+  const builder = page.getByRole('dialog', { name: `Custom repeat for ${QUOTED}` });
+  const line = builder.getByRole('textbox', { name: 'Repeat' });
+  await expect(line).toHaveValue('every 2 weeks on Tue');
+  await page.keyboard.press('Escape'); // Back: the picker again
+  await pickerOpen(page, `Repeat ${QUOTED}`);
+  await page.keyboard.type('every 2 weeks on tue');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(line).toBeFocused();
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Tab'); // the number, every, then the week's days: one stop
+  await expect(builder.getByRole('radio', { name: 'Tuesday' }).or(builder.getByRole('button', { name: 'Tuesday' }))).toBeFocused();
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Space');
+  await expect(line).toHaveValue('every 2 weeks on Tue and Fri');
+  await expect(pickerSays(page)).toContainText('Every 2 weeks on Tue and Fri · Tue 29 Sep, Fri 2 Oct, Tue 13 Oct');
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Tab'); // Counted, Ends, Back, Repeat
+  await expect(builder.getByRole('button', { name: /^Repeat/ })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(toast(page)).toContainText('Repeats every 2 weeks on Tue and Fri · do moved to Tue 29 Sep');
+  await expect(builder).toBeHidden();
+});
+
+test('@phone [UI-102] [UI-89] the builder by touch: Custom…, a day tapped, Repeat', async ({ app: page }) => {
+  await row(page, 'Send invoice').tap();
+  await palette(page, 'Repeat…');
+  await page.getByRole('option', { name: 'Custom…' }).tap();
+  const builder = page.getByRole('dialog', { name: /^Custom repeat for/ });
+  await builder.getByRole('button', { name: 'Wednesday' }).or(builder.getByRole('radio', { name: 'Wednesday' })).tap();
+  await expect(builder.getByRole('textbox', { name: 'Repeat' })).toHaveValue(/and Wed|Wed and/);
+  await builder.getByRole('button', { name: /^Repeat/ }).tap();
+  await expect(toast(page)).toContainText('Repeats every');
 });

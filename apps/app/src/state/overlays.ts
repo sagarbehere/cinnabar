@@ -13,6 +13,7 @@ export interface OverlayState {
   textSizePanel: boolean;
   ask: unknown;
   picker: unknown;
+  repeatBuilder: unknown;
   editingId: string | null;
   /** [UI-90] The text the row editor opened with, while it is open. */
   editText?: string | undefined;
@@ -54,6 +55,7 @@ export const OVERLAYS: readonly Overlay[] = [
   { name: 'sync dialog', isOpen: (s) => s.sync.dialog !== null, close: (s) => void (s.sync.dialog = null), takesTyped: true, holds: 'question' }, // [UI-23]
   { name: 'text size panel', isOpen: (s) => s.textSizePanel, close: (s) => void (s.textSizePanel = false), takesTyped: true, holds: 'question' }, // [UI-94]
   { name: 'question', isOpen: (s) => !!s.ask, close: (s) => void (s.ask = null), takesTyped: true, holds: 'question' }, // [TREE-11] its Cancel
+  { name: 'repeat builder', isOpen: (s) => !!s.repeatBuilder, close: (s) => void (s.repeatBuilder = null), takesTyped: true, holds: 'question' }, // [UI-102] over where its picker was
   { name: 'picker', isOpen: (s) => !!s.picker, close: (s) => void (s.picker = null), takesTyped: true, field: true },
   // [CMD-32] the Trash; Help, Settings or the editor a queued key opened
   SCREEN_OVERLAY,

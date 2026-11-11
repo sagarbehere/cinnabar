@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { closeInnermost, keyTurn, typesAheadAtPress, type EscState, type KeyTurnState } from './escape';
 
-const closedDialogs = () => ({ editor: null, eraseAsk: false, textSizePanel: false, sync: { dialog: null, addDevice: null, removeAsk: false, relay: null } });
+const closedDialogs = () => ({ editor: null, eraseAsk: false, textSizePanel: false, repeatBuilder: null, sync: { dialog: null, addDevice: null, removeAsk: false, relay: null } });
 const open = (): EscState => ({ ...closedDialogs(), screen: 'list', ask: { tasks: 1 }, picker: { kind: 'tags' }, editingId: 'a', entry: { parent: null }, detailOpen: true, helpPane: 'syntax', selecting: false, selection: ['a'], anchor: 'a' });
 
 describe('what Esc closes ([CMD-28])', () => {

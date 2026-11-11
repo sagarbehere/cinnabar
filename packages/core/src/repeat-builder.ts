@@ -1,0 +1,188 @@
+// [UI-102] The repeat builder (ADR 204 decision 14): its controls, one per part of a phrase, made from a phrase or a
+// day and made back into the one canonical phrase ([CMD-59]) that *Repeat* sets, so the builder writes through the
+// same command and plan as the picker; the warnings a rule calls for; the dates it can follow.
+import { builtinName, dateParts, isoDate, SHORT_WEEKDAY_NAMES, startOfWeek, weekday, WEEKDAY_NAMES, type IsoDate } from '@cinnabar/filter';
+import { ANCHOR_FIELD, type RepeatFrom } from './recurrence';
+import { ownGroupOf } from './date-group';
+import { anchorDateOf, defaultAnchorOf, parseRepeatFor, type PlanContext } from './repeat-plan';
+import { currentRepeat } from './repeat-choices';
+import { formatRepeat, type TypedRepeat } from './repeat-phrase';
+import { nextOccurrence } from './repeat-engine';
+import { dayInMonth, inMonthOrder, isoDayOf, REPEAT_MAX, weekdayCode, type Nth, type RepeatEnd, type RepeatRule, type Weekday } from './repeat-rule';
+import type { RepeatSubject } from './series-state';
+import { plural } from './plural';
+import { quotedTitle } from './title-text';
+
+/** [UI-102] Every control of the builder, each kept while another frequency is shown (switching back finds it as it was). */
+export interface RepeatControls {
+  interval: number;
+  freq: RepeatRule['freq'];
+  /** A week's days, at least one. */
+  weekDays: readonly Weekday[];
+  monthBy: 'days' | 'weekday';
+  /** A month's days, 1 to 31 and -1 (the last day). */
+  monthDays: readonly number[];
+  nth: Nth;
+  weekday: Weekday;
+  /** A year's month (1 to 12) and day. */
+  month: number;
+  day: number;
+  from: RepeatFrom;
+  /** The date named (`from due`, `from deadline`), or none: the one the task's dates choose ([DATA-53]). */
+  anchor: TypedRepeat['anchor'];
+  end: 'never' | 'count' | 'until';
+  count: number;
+  until: IsoDate;
+}
+
+/** [UI-102] The builder's title: "Custom repeat for “Water plants”", "Custom repeat for 3 tasks". */
+export function builderTitle(subjects: readonly RepeatSubject[]): string {
+  const [only] = subjects;
+  return `Custom repeat for ${only && subjects.length === 1 ? quotedTitle(only.title) : plural(subjects.length, 'task', 'tasks')}`;
+}
+
+/** [UI-102] The controls as a day sets them: weekly on its weekday, its day of the month and its weekday of the month, its date in the year. */
+export function controlsOn(day: IsoDate): RepeatControls {
+  const { y, m, day: date } = dateParts(day);
+  const code = weekdayCode(weekday(day)) as Weekday;
+  const nth = Math.ceil(date / 7);
+  return {
+    interval: 1, freq: 'weekly', weekDays: [code], monthBy: 'days', monthDays: [date], nth: (nth === 5 ? -1 : nth) as Nth, weekday: code, month: m, day: date,
+    from: 'schedule', anchor: null, end: 'never', count: 10, until: isoDate(y + 1, m, Math.min(date, 28)),
+  };
+}
+
+/** [UI-102] The controls a phrase's repeat sets, over those `day` sets for the parts it doesn't name. */
+function controlsOf(repeat: TypedRepeat, day: IsoDate): RepeatControls {
+  const { rule } = repeat;
+  const base: RepeatControls = { ...controlsOn(day), interval: rule.interval, freq: rule.freq, from: repeat.from, anchor: repeat.anchor };
+  const ends = rule.end?.kind === 'count' ? { end: 'count' as const, count: rule.end.count } : rule.end?.kind === 'until' ? { end: 'until' as const, until: rule.end.date } : { end: 'never' as const };
+  const on = rule.freq === 'weekly' ? { weekDays: rule.days }
+    : rule.freq === 'monthly' ? (rule.on.kind === 'days' ? { monthBy: 'days' as const, monthDays: rule.on.days } : { monthBy: 'weekday' as const, nth: rule.on.nth, weekday: rule.on.weekday })
+      : rule.freq === 'yearly' ? { month: rule.month, day: rule.day } : {};
+  return { ...base, ...on, ...ends };
+}
+
+/** [UI-102] What the builder's phrase line, typed, sets: the controls of the phrase as the first task reads it ([DATA-53]), or none. */
+export function controlsFor(subjects: readonly RepeatSubject[], phrase: string, ctx: PlanContext): RepeatControls | undefined {
+  const [first] = subjects;
+  const typed = first && parseRepeatFor(first, phrase, ctx);
+  return first && typed ? controlsOf(typed, anchorDateOf(first, ctx)) : undefined;
+}
+
+/**
+ * [UI-102] The builder as it opens: on the phrase typed in the picker when it reads, else on the current repeat every task
+ * has, else on the date the repeat would follow (the first task's, or today's).
+ */
+export function builderStart(subjects: readonly RepeatSubject[], typed: string, ctx: PlanContext): { controls: RepeatControls; text: string } {
+  const current = currentRepeat(subjects);
+  for (const phrase of [typed, current === 'unreadable' ? null : current]) {
+    const controls = phrase ? controlsFor(subjects, phrase, ctx) : undefined;
+    if (controls) return { controls, text: phraseOfControls(controls, ctx.weekStart) ?? phrase ?? '' };
+  }
+  const [first] = subjects;
+  const controls = controlsOn(first ? anchorDateOf(first, ctx) : ctx.clock.today());
+  return { controls, text: phraseOfControls(controls, ctx.weekStart) ?? '' };
+}
+
+const inRange = (n: number) => Number.isInteger(n) && n >= 1 && n <= REPEAT_MAX;
+
+/** [UI-102] The rule the controls give (a refusal while one can't be made: no day, a number out of range), as a phrase reads it. */
+export function repeatOfControls(c: RepeatControls, weekStart: number): TypedRepeat | { problem: string } {
+  if (!inRange(c.interval)) return { problem: `Every takes a number from 1 to ${REPEAT_MAX}.` };
+  if (c.end === 'count' && !inRange(c.count)) return { problem: `After takes a number from 1 to ${REPEAT_MAX}.` };
+  const end: RepeatEnd = c.end === 'count' ? { kind: 'count', count: c.count } : c.end === 'until' ? { kind: 'until', date: c.until } : null;
+  const ruleOf = (): RepeatRule | string => {
+    const { interval } = c;
+    switch (c.freq) {
+      case 'daily': return { freq: 'daily', interval, end };
+      case 'weekly': {
+        const [first, ...rest] = c.weekDays;
+        return first ? { freq: 'weekly', interval, weekStart: weekdayCode(weekStart) as Weekday, days: [first, ...rest], end } : 'Pick at least one day.';
+      }
+      case 'monthly': {
+        if (c.monthBy === 'weekday') return { freq: 'monthly', interval, on: { kind: 'weekday', nth: c.nth, weekday: c.weekday }, end };
+        const [first, ...rest] = inMonthOrder(c.monthDays);
+        return first !== undefined ? { freq: 'monthly', interval, on: { kind: 'days', days: [first, ...rest] }, end } : 'Pick at least one day of the month.';
+      }
+      case 'yearly': return dayInMonth(c.month, c.day) ? { freq: 'yearly', interval, month: c.month, day: c.day, end } : 'That month has no such day.';
+    }
+  };
+  const rule = ruleOf();
+  return typeof rule === 'string' ? { problem: rule } : { rule, from: c.from, anchor: c.anchor };
+}
+
+/** [UI-102] The phrase the controls write on the phrase line, or none while they make no rule. */
+export function phraseOfControls(c: RepeatControls, weekStart: number): string | undefined {
+  const repeat = repeatOfControls(c, weekStart);
+  return 'problem' in repeat ? undefined : formatRepeat(repeat);
+}
+
+/** [UI-102] A warning under the builder, and the change that answers it, if one does. */
+export interface RepeatWarning {
+  text: string;
+  fix?: { label: string; controls: RepeatControls };
+}
+
+const dayName = (code: Weekday): string => SHORT_WEEKDAY_NAMES[isoDayOf(code) - 1] as string;
+
+type Rule<F extends RepeatRule['freq']> = Extract<RepeatRule, { freq: F }>;
+
+/** A day of the month some months lack (the 29th to the 31st), answered by the last day. */
+function shortMonths(rule: Rule<'monthly'>, c: RepeatControls): RepeatWarning[] {
+  if (rule.on.kind !== 'days') return [];
+  const short = Math.max(...rule.on.days);
+  if (short <= 28) return [];
+  const kept = c.monthDays.filter((d) => d <= 28 && d !== -1);
+  return [{ text: `Months without a ${short}${short === 31 ? 'st' : 'th'} are skipped.`, fix: { label: 'Use the last day instead', controls: { ...c, monthDays: [...kept, -1] } } }];
+}
+
+/** A 5th weekday, which some months lack, answered by the last. */
+function fifthWeekday(rule: Rule<'monthly'>, c: RepeatControls): RepeatWarning[] {
+  if (rule.on.kind !== 'weekday' || rule.on.nth !== 5) return [];
+  const name = dayName(rule.on.weekday);
+  return [{ text: `Months without a 5th ${name} are skipped.`, fix: { label: `Use the last ${name} instead`, controls: { ...c, nth: -1 } } }];
+}
+
+/** ADR 204 Q8: several weeks counted after done, whose next date, done today, falls in this very week. */
+function sameWeek(rule: Rule<'weekly'>, ctx: PlanContext): RepeatWarning[] {
+  if (rule.interval === 1) return [];
+  const today = ctx.clock.today();
+  const next = nextOccurrence(rule, today, today);
+  if (!next || startOfWeek(next.date, ctx.weekStart) !== startOfWeek(today, ctx.weekStart)) return [];
+  return [{ text: `Done on a ${WEEKDAY_NAMES[weekday(today) - 1]}, the next one is that week’s ${WEEKDAY_NAMES[weekday(next.date) - 1]}.` }];
+}
+
+/**
+ * [UI-102] What the rule calls for saying before it is set: a day of the month some months lack, 29 Feb, a 5th weekday,
+ * and a rule of several weeks counted after done whose next date, done today, falls in this week (ADR 204 Q8).
+ */
+export function repeatWarnings(c: RepeatControls, ctx: PlanContext): RepeatWarning[] {
+  const repeat = repeatOfControls(c, ctx.weekStart);
+  if ('problem' in repeat) return [];
+  const { rule } = repeat;
+  switch (rule.freq) {
+    case 'monthly': return [...shortMonths(rule, c), ...fifthWeekday(rule, c)];
+    case 'yearly': return rule.month === 2 && rule.day === 29 ? [{ text: 'Years without 29 Feb are skipped.' }] : [];
+    case 'weekly': return repeat.from === 'completion' ? sameWeek(rule, ctx) : [];
+    case 'daily': return [];
+  }
+}
+
+/** [UI-102] *Repeats*: a date the builder can follow, as `anchor` names it, and its words. */
+export interface AnchorChoice {
+  anchor: TypedRepeat['anchor'];
+  label: string;
+}
+
+/**
+ * [UI-102] The dates the builder offers to follow: the one each task follows when none is named (its field's name when
+ * every task's is the same, else "each one's date"), then the due date and the deadline when every task has one.
+ */
+export function anchorChoices(subjects: readonly RepeatSubject[]): AnchorChoice[] {
+  const defaults = new Set(subjects.map(defaultAnchorOf));
+  const [one] = defaults;
+  const own: AnchorChoice = { anchor: null, label: defaults.size === 1 && one ? builtinName(ANCHOR_FIELD[one]).toLowerCase() : 'each one’s date' };
+  const named = (['due', 'deadline'] as const).filter((a) => !(defaults.size === 1 && one === a) && subjects.every((s) => ownGroupOf(ANCHOR_FIELD[a], s.effective).date !== null));
+  return [own, ...named.map((a) => ({ anchor: a, label: builtinName(ANCHOR_FIELD[a]).toLowerCase() }))];
+}

@@ -47,6 +47,15 @@ for (const size of [13, 24]) test(`@phone [UI-88] [UI-32] [UI-94] every dialog i
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 
+  await page.keyboard.press('r'); // [UI-102] the repeat builder, by a month's days: its grid the widest
+  await page.keyboard.type('every month on the 31st');
+  await dialog.getByRole('option', { name: 'Custom…' }).tap();
+  await expect(dialog.getByRole('group', { name: 'Days of the month' })).toBeVisible();
+  await expectSheet(page, dialog, 'the repeat builder');
+  await page.keyboard.press('Escape'); // back to the picker
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+
   await openSyncSetup(page);
   await expectSheet(page, dialog, 'Set up sync');
   await page.keyboard.press('ArrowDown');

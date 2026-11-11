@@ -24,7 +24,8 @@ export type PickValue =
   | { kind: 'theme'; theme: ThemePreference } // [CMD-49]
   | { kind: 'property'; id: PropId }
   | { kind: 'repeat'; phrase: string } // [UI-102] a repeat phrase, read for each task when it is set ([CMD-58])
-  | { kind: 'keep-repeat' }; // [UI-102] the current repeat: closes the picker, writing nothing
+  | { kind: 'keep-repeat' } // [UI-102] the current repeat: closes the picker, writing nothing
+  | { kind: 'custom-repeat'; phrase: string }; // [UI-102] *Custom…*: the builder, on what was typed
 
 interface ItemLook {
   label: string;

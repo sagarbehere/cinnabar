@@ -24,6 +24,7 @@ export function createScreens(d: ScreenDeps) {
   /** What belongs to the list goes when a screen takes its place. */
   function leaveList() {
     state.picker = null;
+    state.repeatBuilder = null; // [UI-102] in the picker's place
     state.detailOpen = false;
     state.helpPane = null;
     state.editor = null;

@@ -79,6 +79,13 @@ export function phraseForAll(phrases: Iterable<string>, typed: string): { phrase
 /** [DATA-53] The date a repeat with no `from` would follow on `s`: its anchor's (decision 3), or today's when it has none. */
 export const anchorDateOf = (s: RepeatSubject, ctx: PlanContext): IsoDate => anchorGroup(s, anchorOf(s, null)).date ?? ctx.clock.today();
 
+/** [CMD-59] [DATA-53] A phrase as `s` reads it (decision 2): `every week` takes the day of the date it names, or would follow. */
+export const parseRepeatFor = (s: RepeatSubject, phrase: string, ctx: PlanContext): TypedRepeat | undefined =>
+  parseRepeat(phrase, { today: ctx.clock.today(), weekStart: ctx.weekStart, day: (named) => anchorGroup(s, anchorOf(s, named)).date ?? ctx.clock.today() });
+
+/** [DATA-53] The date a repeat with no `from` follows on `s`, by its field: do, due or deadline (decision 3). */
+export const defaultAnchorOf = (s: RepeatSubject): RepeatAnchor => anchorOf(s, null);
+
 const countOf = (rule: RepeatRule): number | null => (rule.end?.kind === 'count' ? rule.end.count : null);
 const sameRepeat = (a: StoredRepeat, b: StoredRepeat): boolean => writeRule(a.rule) === writeRule(b.rule) && a.from === b.from && a.anchor === b.anchor;
 
@@ -116,8 +123,7 @@ function searchFrom(group: AnchorGroup, repeat: StoredRepeat, isNew: boolean, ct
  */
 export function repeatPlan(s: RepeatSubject, phrase: string, ctx: PlanContext): RepeatPlan {
   if (s.done) return { ok: false, problem: `${quotedTitle(s.title)} is done: reopen it to repeat it.` };
-  const today = ctx.clock.today();
-  const typed = parseRepeat(phrase, { today, weekStart: ctx.weekStart, day: (named) => anchorGroup(s, anchorOf(s, named)).date ?? today });
+  const typed = parseRepeatFor(s, phrase, ctx);
   if (!typed) return { ok: false, problem: NOT_A_REPEAT };
   const repeat: StoredRepeat = { rule: typed.rule, from: typed.from, anchor: anchorOf(s, typed.anchor) };
   const group = anchorGroup(s, repeat.anchor);

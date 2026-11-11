@@ -7,6 +7,7 @@ export { createDefaultRegistry } from './commands/defaults';
 export { selectionInInbox } from './commands/flags';
 export { repeatSelected } from './commands/repeat-selected';
 export { subjectOfView, type RepeatSubject } from './series-state';
+export { anchorChoices, builderStart, builderTitle, controlsFor, phraseOfControls, repeatOfControls, repeatWarnings, type AnchorChoice, type RepeatControls, type RepeatWarning } from './repeat-builder';
 export type { PlanContext } from './repeat-plan';
 export { currentRepeat, repeatLabel, repeatPreview, repeatSuggestions, repeatTitle, skipHint } from './repeat-choices';
 export { drawnTimedAll, type DrawnRow } from './drawn';
@@ -32,7 +33,7 @@ export {
   ROW_EDITOR_KEYS,
   type ScopedKey,
   type ScopedKeymap,
-  SYNC_DIALOG_KEYS, SYNC_SETTINGS_KEYS, ADD_DEVICE_KEYS, TEXT_SIZE_KEYS,
+  SYNC_DIALOG_KEYS, SYNC_SETTINGS_KEYS, ADD_DEVICE_KEYS, TEXT_SIZE_KEYS, REPEAT_BUILDER_KEYS,
   TEXT_BOX_KEYS,
   TO_FIELDS_KEYS,
   VIEW_EDITOR_KEYS,

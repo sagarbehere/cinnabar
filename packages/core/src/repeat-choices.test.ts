@@ -2,20 +2,16 @@
 import { addDays } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { decodedTasksOf } from './query';
 import { currentRepeat, repeatLabel, repeatPreview, repeatSuggestions, repeatTitle, skipHint } from './repeat-choices';
 import { formatRepeat } from './repeat-phrase';
 import { repeatPlan, type PlanContext } from './repeat-plan';
-import { subjectOfView, type RepeatSubject } from './series-state';
-import { repeatStored, testCore, type TestCore } from './testing';
+import type { RepeatSubject } from './series-state';
+import { repeatStored, repeatTestCore, type TestCore } from './testing';
 
 let t: TestCore;
 let plan: PlanContext;
-beforeEach(async () => {
-  t = await testCore(); // today is FIXTURE_TODAY, Sun 27 Sep 2026
-  plan = { clock: t.ctx.clock, weekStart: 1 };
-});
-const subjects = async (...ids: string[]): Promise<RepeatSubject[]> => (await decodedTasksOf(t.ctx, await t.schema(), ids)).map(subjectOfView);
+let subjects: (...ids: string[]) => Promise<RepeatSubject[]>;
+beforeEach(async () => void ({ t, plan, subjects } = await repeatTestCore())); // today is Sun 27 Sep 2026
 const on = (n: number) => addDays(FIXTURE_TODAY, n);
 const date = (d: string) => `<${d}>`;
 
