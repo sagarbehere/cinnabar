@@ -22,6 +22,8 @@ interface PickerDeps {
 export type RepeatPick = Extract<PickValue, { kind: 'repeat' | 'keep-repeat' | 'command' }>;
 type RepeatPickCommand = Extract<RepeatPick, { kind: 'command' }>['id'];
 
+const PLACEHOLDER = 'every mon, every 2 weeks, every month on the 1st…';
+
 /** [UI-102] The tasks it acts on, read now (R-11): what it suggests and previews from. */
 export async function loadRepeatSubjects(d: PickerDeps, target: Target, schema: Schema): Promise<void> {
   d.state.pickerRepeat = markRaw((await decodedTasksOf(d.core, schema, target.selection)).map(subjectOfView));
@@ -30,6 +32,8 @@ export async function loadRepeatSubjects(d: PickerDeps, target: Target, schema: 
 /** [UI-102] The picker: its title, the list with the line empty or typed in, and the tinted line above it. */
 export function repeatPicker(d: PickerDeps, target: Target) {
   const subjects = d.state.pickerRepeat;
+  // While its tasks load (D87) it says nothing about them: no title of 0 tasks, no rows, no line (review F4 of 0ae67ff)
+  if (d.state.pickerLoading) return { title: d.titleOf('task.setRepeat'), placeholder: PLACEHOLDER, items: [], search: () => [], preview: () => null };
   const plan: PlanContext = { clock: d.core.clock, weekStart: d.weekStart.value };
   const formatDate = (date: string) => formatDayDate(date, d.state.today);
   const empty = (): PickerItem<RepeatPick>[] => {
@@ -50,7 +54,7 @@ export function repeatPicker(d: PickerDeps, target: Target) {
   const preview = (q: string) => repeatPreview(subjects, q, plan, formatDate);
   return {
     title: repeatTitle(subjects),
-    placeholder: 'every mon, every 2 weeks, every month on the 1st…',
+    placeholder: PLACEHOLDER,
     items: [],
     // While something is typed, the phrase it reads as, highlighted: Enter sets it ([UI-102])
     search: (q: string): PickerItem<RepeatPick>[] => {

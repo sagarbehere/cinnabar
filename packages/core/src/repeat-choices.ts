@@ -4,7 +4,7 @@
 import { addDays, builtinName, dateParts, weekday, type IsoDate } from '@cinnabar/filter';
 import { plural } from './plural';
 import { ANCHOR_FIELD, readRecurrence } from './recurrence';
-import { anchorDateOf, repeatPlan, type PlanContext, type RepeatPlan } from './repeat-plan';
+import { anchorDateOf, datesMove, phraseForAll, repeatPlan, type PlanContext, type RepeatPlan } from './repeat-plan';
 import { formatRepeat } from './repeat-phrase';
 import { weekdayCode, type Nth, type RepeatRule, type Weekday } from './repeat-rule';
 import { seriesState, type RepeatSubject } from './series-state';
@@ -95,8 +95,6 @@ function moveLine(plan: SetPlan, formatDate: (d: IsoDate) => string): string | u
   return plan.from.date === plan.first ? undefined : `${field} moves to ${formatDate(plan.first)}`;
 }
 
-const moves = (plan: SetPlan): boolean => plan.from.date !== plan.first;
-
 /**
  * [UI-102] What setting `phrase` on the tasks would do, before it is set: one task, the phrase as shown, its next dates and
  * the date it moves; several, the phrase (or what was typed, "each on its own day", when it gives them different rules) and
@@ -115,12 +113,10 @@ export function repeatPreview(subjects: readonly RepeatSubject[], phrase: string
     const move = moveLine(only, formatDate);
     return { reads: true, label, lines: [datesLine(only, formatDate), ...(move ? [move] : [])] };
   }
-  const phrases = new Set(ok.map((p) => formatRepeat(p.repeat)));
-  const [one] = phrases;
-  const typed = phrase.trim().replace(/\s+/g, ' ');
-  const label = phrases.size === 1 && one !== undefined ? repeatLabel(one) : typed;
-  const head = phrases.size === 1 ? label : `${typed} · each on its own day`;
-  const moved = ok.filter((p): p is SetPlan => !p.same && moves(p)).length;
+  const all = phraseForAll(ok.map((p) => formatRepeat(p.repeat)), phrase);
+  const label = repeatLabel(all.phrase);
+  const head = all.eachOwnDay ? `${label} · each on its own day` : label;
+  const moved = ok.filter((p): p is SetPlan => !p.same && datesMove(p)).length;
   const tail = moved ? ` · ${plural(moved, 'date moves', 'dates move')}` : '';
   return { reads: true, label, lines: [head, `${plural(ok.length, 'task', 'tasks')}${tail}`] };
 }

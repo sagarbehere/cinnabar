@@ -17,6 +17,24 @@ async function selectTasks(store: Store, ids: string[]) {
 }
 
 describe('the repeat picker (ADR 204 decisions 12 and 13)', () => {
+  it('[UI-102] while its tasks load it names none: the command’s title, no rows, no line (review F4 of 0ae67ff)', async () => {
+    let held: Promise<void> | null = null;
+    const { store, ids } = await inboxWith(['Water plants'], { onStorage: (event) => (event === 'query' ? held ?? undefined : undefined) });
+    await selectTasks(store, ids);
+    let release = () => {};
+    held = new Promise<void>((r) => (release = r));
+    const opened = store.run('task.setRepeat');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(shown(store).title).toBe('Repeat…');
+    expect(rows(store)).toEqual([]);
+    expect(shown(store).preview('every mon')).toBeNull();
+    held = null;
+    release();
+    await opened;
+    await store.idle();
+    expect(shown(store).title).toBe('Repeat “Water plants”');
+  });
+
   it('[UI-102] [CMD-58] R opens it for the selected task: the current repeat checked, the suggestions from its date, Skip with its next date, Remove', async () => {
     const { store, core, ids } = await inboxWith(['Water plants'], { task: { do_date: FIXTURE_TODAY } }); // Sun 27 Sep
     const [id] = ids as [string];

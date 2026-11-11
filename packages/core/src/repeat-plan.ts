@@ -63,6 +63,19 @@ function anchorOf(s: RepeatSubject, named: TypedRepeat['anchor']): RepeatAnchor 
   return own ?? ORDER.find((a) => ownGroupOf(ANCHOR_FIELD[a], s.effective).date !== null) ?? 'do';
 }
 
+/** [DATA-53] Whether a plan moves the anchor's date: it had one, and the first occurrence is another (a date it had none of is set, not moved). */
+export const datesMove = (plan: Extract<RepeatPlan, { ok: true; same: false }>): boolean => plan.from.date !== null && plan.from.date !== plan.first;
+
+/**
+ * [UI-102] [UI-104] The phrase several tasks get from what was typed: their one phrase as shown, or, when it gives them
+ * different rules (each on its own day, [DATA-53]), the text typed, its spaces made single.
+ */
+export function phraseForAll(phrases: Iterable<string>, typed: string): { phrase: string; eachOwnDay: boolean } {
+  const all = new Set(phrases);
+  const [one] = all;
+  return all.size === 1 && one !== undefined ? { phrase: one, eachOwnDay: false } : { phrase: typed.trim().replace(/\s+/g, ' '), eachOwnDay: true };
+}
+
 /** [DATA-53] The date a repeat with no `from` would follow on `s`: its anchor's (decision 3), or today's when it has none. */
 export const anchorDateOf = (s: RepeatSubject, ctx: PlanContext): IsoDate => anchorGroup(s, anchorOf(s, null)).date ?? ctx.clock.today();
 

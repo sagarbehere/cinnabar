@@ -90,7 +90,7 @@ describe('the line above the list (ADR 204 decision 12)', () => {
     const sun = await t.task({ title: 'A', do_date: FIXTURE_TODAY });
     const mon = await t.task({ title: 'B', do_date: on(1) });
     expect(repeatPreview(await subjects(sun, mon), 'every mon', plan, date)).toEqual({ reads: true, label: 'Every Mon', lines: ['Every Mon', '2 tasks · 1 date moves'] });
-    expect(repeatPreview(await subjects(sun, mon), 'every  week', plan, date)).toEqual({ reads: true, label: 'every week', lines: ['every week · each on its own day', '2 tasks'] });
+    expect(repeatPreview(await subjects(sun, mon), 'every  week', plan, date)).toEqual({ reads: true, label: 'Every week', lines: ['Every week · each on its own day', '2 tasks'] });
     expect(repeatPreview(await subjects(sun, mon), 'every tue', plan, date)?.lines[1]).toBe('2 tasks · 2 dates move');
   });
 

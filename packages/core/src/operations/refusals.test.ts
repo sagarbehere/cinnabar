@@ -64,6 +64,7 @@ const RULES: Record<string, string> = {
   // texts
   'This account already has tasks; use merge instead.': 'EXP-02',
   'has no repeat to skip.': 'DATA-61',
+  'has no repeat to remove.': 'DATA-61',
   'A property with key "': 'DATA-11',
   'change those first.': 'PROP-26',
   'needs “convert values”.': 'PROP-09',

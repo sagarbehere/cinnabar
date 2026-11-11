@@ -5,7 +5,8 @@ import { plural } from '../plural';
 import { ANCHOR_FIELD } from '../recurrence';
 import { quotedTitle } from '../title-text';
 import type { Completion } from '../tx';
-import type { RepeatSet, Skipped } from '../operations/repeats';
+import type { Skipped } from '../operations/repeats';
+import { phraseForAll } from '../repeat-plan';
 import type { SeriesStep } from './registry';
 import { completedText } from './task-words';
 import type { CommandToast, ToastWords } from './toast-words';
@@ -39,13 +40,6 @@ function skippedToast(skipped: readonly Skipped[], words: ToastWords): string {
   return `Skipped ${plural(skipped.length, 'task', 'tasks')}${ended ? ` · ${plural(ended, 'no longer repeats', 'no longer repeat')}` : ''}`;
 }
 
-/** The phrase the tasks now repeat: their one phrase, or what was typed, each on its own day. */
-function phraseOf(set: readonly RepeatSet[], typed: string): string {
-  const phrases = new Set(set.map((s) => s.phrase));
-  const [one] = phrases;
-  return phrases.size === 1 && one !== undefined ? one : `${typed.trim().replace(/\s+/g, ' ')}, each on its own day`;
-}
-
 /**
  * [UI-104] A repeat set. One: "Repeats every Mon · do Mon 16 Nov" ("· do moved to …"); several: "3 tasks repeat every Mon"
  * (" · 2 dates moved", " · 1 already did"); every task already so: "Already repeats every Mon", with no Undo.
@@ -53,7 +47,8 @@ function phraseOf(set: readonly RepeatSet[], typed: string): string {
 function setToast(e: Extract<SeriesStep, { step: 'set' }>, words: ToastWords): CommandToast {
   const written = e.set.filter((s) => s.outcome === 'set');
   const [only] = e.set;
-  const phrase = phraseOf(e.set, e.typed);
+  const all = phraseForAll(e.set.map((s) => s.phrase), e.typed);
+  const phrase = all.eachOwnDay ? `${all.phrase}, each on its own day` : all.phrase;
   if (!written.length) return { message: only && e.set.length === 1 ? `Already repeats ${phrase}` : `${plural(e.set.length, 'task', 'tasks')} already repeat ${phrase}`, undo: false };
   if (only?.outcome === 'set' && e.set.length === 1) {
     const field = builtinName(ANCHOR_FIELD[only.anchor], 'word');

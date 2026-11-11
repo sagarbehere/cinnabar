@@ -79,6 +79,11 @@ describe('removing a repeat', () => {
     expect(set.forward.map((op) => op.id)).toEqual([id]);
     expect(removed).toEqual([{ id, title: 'Water plants' }]); // those it removed, named for the toast ([UI-104])
   });
+
+  it('[DATA-61] none of the tasks has a repeat: refused, naming the first, nothing written', async () => {
+    const plain = await t.task({ title: 'Plain' });
+    await expect(inTx(t.ctx, async (tx) => void (await removeRepeat(tx, t.ctx, { ids: [plain] })))).rejects.toThrow('“Plain” has no repeat to remove.');
+  });
 });
 
 describe('deleting a series, reopening a copy', () => {

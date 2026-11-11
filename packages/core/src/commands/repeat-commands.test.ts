@@ -61,6 +61,7 @@ describe('when the repeat commands are offered (ADR 204 decision 10)', () => {
     expect(await offered('task.skipOccurrence', await selected([daily, plain], [daily]))).toBe(true);
     expect(await offered('task.removeRepeat', await selected([plain, daily], [plain]))).toBe(true);
     expect(await offered('task.removeRepeat', { selection: [plain] })).toBe(true); // no list (the agent): offered, refused by core
+    await expect(run('task.removeRepeat', undefined, { selection: [plain] })).rejects.toThrow('“Plain” has no repeat to remove.');
     expect(await offered('task.skipOccurrence', { selection: [] })).toBe(false);
   });
 
