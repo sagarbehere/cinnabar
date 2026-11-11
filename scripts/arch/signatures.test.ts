@@ -138,6 +138,12 @@ describe('every ownership signature catches one form and lets its nearest legiti
     expect(scanFile(file, caught, signature(id)).hits, caught).not.toEqual([]);
     expect(scanFile(file, passed, signature(id)).hits, passed).toEqual([]);
   });
+  it('hand-written-recurrence: also the object a stored repeat is made from, in a test file (R-427, lesson 8)', () => {
+    const caught = "const recurrence = JSON.stringify({ v: 1, rule: 'FREQ=DAILY', from: 'schedule', anchor: 'do' });";
+    expect(scanFile('packages/ui/src/logic/format.test.ts', caught, signature('hand-written-recurrence')).hits, caught).not.toEqual([]);
+    expect(scanFile('packages/ui/src/logic/format.test.ts', "const recurrence = recurrenceText('FREQ=DAILY', 'schedule', 'do');", signature('hand-written-recurrence')).hits).toEqual([]);
+  });
+
   it('date-group-write: also an instant made by hand, as a date property’s timed value would be ([PROP-27])', () => {
     const caught = "const v = { date, time, zone, at: zonedInstant(date, time, zone) };";
     expect(scanFile('packages/core/src/tasks.ts', caught, signature('date-group-write')).hits, caught).not.toEqual([]);
