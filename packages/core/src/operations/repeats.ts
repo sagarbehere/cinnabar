@@ -8,7 +8,7 @@ import type { CoreContext } from '../context';
 import { dateGroup, editedGroups, shiftedDates } from '../date-group';
 import { CoreError } from '../errors';
 import { decodedTasksOf, storedTitle, type DecodedTask, type Schema } from '../query';
-import { ANCHOR_FIELD, repeatDoneOf, storedRecurrence, type RepeatAnchor, type SeriesMove } from '../recurrence';
+import { ANCHOR_FIELD, hasRepeat, repeatDoneOf, storedRecurrence, type RepeatAnchor, type SeriesMove } from '../recurrence';
 import { datesMove, repeatPlan, type RepeatPlan } from '../repeat-plan';
 import { formatRepeat } from '../repeat-phrase';
 import { skippable, subjectOfStored, subjectOfView } from '../series-state';
@@ -107,7 +107,7 @@ export async function skipOccurrence(tx: Tx, ctx: CoreContext, input: { ids: rea
  */
 export async function removeRepeat(tx: Tx, ctx: CoreContext, input: { ids: readonly string[] }): Promise<RepeatRemoved[]> {
   const rows = await liveRowsAheadTx(tx, ctx, input.ids);
-  const repeating = rows.filter((row) => row.recurrence !== null && row.recurrence !== undefined);
+  const repeating = rows.filter((row) => hasRepeat(row.recurrence));
   const [first] = rows;
   if (!repeating.length && first) throw new CoreError(`${quotedTitle(storedTitle(first.title))} has no repeat to remove.`);
   for (const row of rows) await tx.update('task', String(row.id), NO_REPEAT); // `Tx` writes only what differs: nothing on a task with none

@@ -40,7 +40,30 @@ async function paneFor(store: Store, ...ids: string[]) {
   await store.run('detail.open');
 }
 
+/** Whether the palette offers `id` on what is selected now. */
+async function paletteOffers(store: Store, id: string) {
+  await store.run('palette.open');
+  const offered = store.pickerProps()!.items.some((i) => 'pick' in i && i.pick.kind === 'command' && i.pick.id === id);
+  store.closePicker();
+  return offered;
+}
+
 describe('the side pane (ADR 112)', () => {
+  it('[UI-103] [UI-51] R-425: the Repeat row opens the picker exactly when the palette offers Repeat…: a task, a done one, several with a done one', async () => {
+    const { store, trip, train, hotel } = await tripTasks();
+    await store.run('task.toggleComplete', undefined, store.on([train])); // done
+    const picks = () => detailShown(store)?.task.repeat?.picks ?? bulkShown(store)?.repeat?.picks;
+    for (const ids of [[hotel], [train], [trip, hotel], [hotel, train]]) {
+      await paneFor(store, ...ids);
+      expect(picks(), ids.join()).toBe(await paletteOffers(store, 'task.setRepeat'));
+    }
+    await paneFor(store, train);
+    expect(picks()).toBe(false); // a done task: Repeat… isn't offered ([CMD-58])
+    await paneFor(store, hotel);
+    expect(picks()).toBe(true);
+  });
+
+
   it('[UI-05] [UI-44] one task’s pane: its fields, where inherited values come from, its path and its properties', async () => {
     const { store, core, trip, train } = await tripTasks();
     await paneFor(store, train);

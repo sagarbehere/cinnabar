@@ -74,7 +74,7 @@ describe('a repeat as shown', () => {
       for (const r of all) live.set(r.id, r.title);
       const r = all.find((x) => x.title === title);
       if (!r) throw new Error(title);
-      return repeatRow(r, { clock: t.ctx.clock, formatDate: (d) => `<${d}>`, seriesTitle: (id) => live.get(id) });
+      return repeatRow(r, { clock: t.ctx.clock, formatDate: (d) => `<${d}>`, seriesTitle: (id) => live.get(id), picks: r.status !== 'done' }); // as the registry offers Repeat… ([CMD-58])
     };
     const blank = { empty: false, note: null, picks: true, unreadable: false, series: null };
     const water = await t.task({ title: 'Water plants', do_date: FIXTURE_TODAY });
@@ -114,11 +114,11 @@ describe('a repeat as shown', () => {
     expect(occurrenceSeries({ ...copy, copy_of: 'a-subtask' })).toBeUndefined();
   });
 
-  it('[UI-51] the several-tasks pane’s row: the shared repeat, None or Mixed; no picker while one is done', () => {
-    expect(bulkRepeatRow({ mixed: false, value: 'Every Mon' }, false)).toMatchObject({ text: 'Every Mon', empty: false, picks: true });
-    expect(bulkRepeatRow({ mixed: false, value: null }, false)).toMatchObject({ text: 'None', empty: true, picks: true });
-    expect(bulkRepeatRow({ mixed: true, value: 'Every Mon' }, false)).toMatchObject({ text: 'Mixed', empty: false, picks: true });
-    expect(bulkRepeatRow({ mixed: true, value: null }, true)).toMatchObject({ text: 'Mixed', picks: false });
+  it('[UI-51] the several-tasks pane’s row: the shared repeat, None or Mixed; the picker as offered', () => {
+    expect(bulkRepeatRow({ mixed: false, value: 'Every Mon' }, true)).toMatchObject({ text: 'Every Mon', empty: false, picks: true });
+    expect(bulkRepeatRow({ mixed: false, value: null }, true)).toMatchObject({ text: 'None', empty: true, picks: true });
+    expect(bulkRepeatRow({ mixed: true, value: 'Every Mon' }, true)).toMatchObject({ text: 'Mixed', empty: false, picks: true });
+    expect(bulkRepeatRow({ mixed: true, value: null }, false)).toMatchObject({ text: 'Mixed', picks: false }); // Repeat… not offered: a done one among them
   });
 
   it('[UI-51] [UI-103] several tasks: the repeat they share, Mixed, or none', async () => {
@@ -133,7 +133,5 @@ describe('a repeat as shown', () => {
     expect(await repeatOf(a, b)).toEqual({ mixed: false, value: 'Every day' });
     expect((await repeatOf(a, c)).mixed).toBe(true);
     await runOp(t, completeTasks, { ids: [c], subtasks: 'only-this' });
-    expect((await selectionSummary(t.ctx, await t.schema(), [a, c])).anyDone).toBe(true);
-    expect((await selectionSummary(t.ctx, await t.schema(), [a, b])).anyDone).toBe(false);
   });
 });

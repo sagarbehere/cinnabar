@@ -34,7 +34,7 @@ export const chips = sampleChips(false);
 export const phoneChips = sampleChips(true);
 
 const paneRow = (task: Record<string, unknown>): RepeatRow =>
-  repeatRow({ status: 'open', ...task }, { clock: { now: () => `${FIXTURE_TODAY}T09:00:00.000Z`, today: () => FIXTURE_TODAY }, formatDate: (d) => formatDayDate(d, FIXTURE_TODAY), seriesTitle: () => 'Water plants' });
+  repeatRow({ status: 'open', ...task }, { clock: { now: () => `${FIXTURE_TODAY}T09:00:00.000Z`, today: () => FIXTURE_TODAY }, formatDate: (d) => formatDayDate(d, FIXTURE_TODAY), seriesTitle: () => 'Water plants', picks: true });
 /** [UI-103] [UI-51] The panes' Repeat rows, worded as the app words them: each kind a row can be. */
 export const repeatRows = {
   none: paneRow({}),
@@ -42,7 +42,7 @@ export const repeatRows = {
   inert: paneRow({ recurrence: MON_WED }),
   unreadable: paneRow({ recurrence: '{"v":2}' }),
   occurrence: paneRow({ status: 'done', repeat_of: 'water-plants', repeat_date: '2026-09-21' }),
-  mixed: bulkRepeatRow({ mixed: true, value: 'Every Mon' }, false),
+  mixed: bulkRepeatRow({ mixed: true, value: 'Every Mon' }, true),
 } satisfies Record<string, RepeatRow>;
 
 /** [UI-76] The sync status of a device with no relay, as core words it. */

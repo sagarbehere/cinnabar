@@ -25,6 +25,7 @@ import { readAheadTx } from '../chunks';
 import { applyViewToTasksTx, createTaskInViewTx, isDropTarget, newTaskValues, type ViewApplyResult } from '../into-view';
 import { getView } from '../views';
 import { reopenedSeries, type Reopened } from '../reopened-series';
+import { stillRepeats } from '../recurrence';
 import { statusOf } from '../status';
 
 export interface CreateTask extends NewTask {
@@ -171,8 +172,7 @@ export async function deleteTasks(tx: Tx, ctx: CoreContext, schema: Schema, inpu
   // R-317: the tops from the stored rows, not the schema of the last refresh (sync may have moved one under another);
   // one `deleted_at` for the step, so a branch that overlaps another (a loop not yet repaired, a task below one, both
   // tops to `movingBlock`) writes the same value; a top an earlier branch took is no deletion of its own.
-  // [UI-104] an open task with a repeat: a done one has ended, or repeats only once reopened
-  const repeats = new Set((await liveRowsAheadTx(tx, ctx, input.ids)).flatMap((row) => (row.recurrence === null || row.recurrence === undefined || statusOf(row.status) === 'done' ? [] : [String(row.id)])));
+  const repeats = new Set((await liveRowsAheadTx(tx, ctx, input.ids)).flatMap((row) => (stillRepeats(row) ? [String(row.id)] : []))); // [UI-104] D140
   const gone = new Set<string>();
   const deleted: string[] = [];
   for (const id of await movingBlock(ctx, input.ids)) {

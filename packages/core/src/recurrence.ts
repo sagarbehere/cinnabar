@@ -3,6 +3,7 @@
 import { isRecord, type DateField, type IsoDate } from '@cinnabar/filter';
 import { parsedJson } from './json';
 import { readRule, writeRule, type RepeatRule } from './repeat-rule';
+import { statusOf } from './status';
 
 /** What the next occurrence counts from (ADR 200 decision 23): the schedule, or the day of completing (`after done`). */
 export type RepeatFrom = 'schedule' | 'completion';
@@ -20,6 +21,19 @@ export interface StoredRepeat {
   from: RepeatFrom;
   anchor: RepeatAnchor;
 }
+
+/** [DATA-51] [FILT-24] Whether a repeat is stored, one that reads or one that can't be read (R-426): what `repeats` says, and what *Remove repeat* removes. */
+export const hasRepeat = (stored: unknown): boolean => stored !== null && stored !== undefined;
+
+/**
+ * [UI-104] D140: whether a stored task still repeats as a toast says it: open (a done one has ended, or repeats only once
+ * reopened) and its repeat read (nothing acts on one that can't be read, [DATA-51]). Deleting it "no longer repeats";
+ * reopening its occurrence "still repeats".
+ */
+export const stillRepeats = (row: { status?: unknown; recurrence?: unknown }): boolean => {
+  const repeat = readRecurrence(row.recurrence);
+  return statusOf(row.status) === 'open' && repeat !== null && repeat !== 'unreadable';
+};
 
 /** [DATA-51] A stored `recurrence`: none (null), a repeat that reads, or one that can't be read, which nothing acts on. */
 export function readRecurrence(stored: unknown): StoredRepeat | null | 'unreadable' {

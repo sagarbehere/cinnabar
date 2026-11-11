@@ -20,6 +20,8 @@ export interface SelectionDeps {
   state: AppState;
   core: CoreContext;
   schema: ShallowRef<Schema | null>;
+  /** R-319: connects what runs at the end of every job (the store's runner). */
+  afterEveryJob: (after: () => Promise<void> | void) => void;
   /** A step of the one refresh (`loading.ts`'s `OnRefresh`, which imports this module). */
   onRefresh: (step: () => Promise<void>) => void;
   /** The row keys the list draws, in order ([FILT-14]: a parent can have one in several date groups). */
@@ -174,9 +176,10 @@ export function createSelection(d: SelectionDeps) {
   }
   /** R-319: at the end of every job (the runner's `after`), the selection read again if that job changed it, by whatever wrote it. */
   const settleSummary = () => (state.summary?.of === state.selection ? undefined : summarize());
+  d.afterEveryJob(settleSummary);
   d.onRefresh(summarize); // and at every refresh, since the tasks may have changed
   /** [CMD-26] Whether Complete / reopen would reopen what is selected (none open): the pane's and the bar's label. */
   const allSelectedDone = computed(() => state.selection.length > 0 && (state.summary?.allDone ?? false));
 
-  return { settleSummary, keyFor, selectNow, openTaskNow, openTask, select, openRow, onRowContext, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, detailTask, allSelectedDone };
+  return { keyFor, selectNow, openTaskNow, openTask, select, openRow, onRowContext, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, detailTask, allSelectedDone };
 }

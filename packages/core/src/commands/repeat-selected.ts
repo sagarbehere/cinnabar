@@ -1,5 +1,6 @@
 // [CMD-58] What the selected tasks hold that the repeat commands' `when` asks (ADR 204 decision 10), read from the rows
 // the list has loaded, as `selectionInInbox` reads the Inbox's.
+import { hasRepeat } from '../recurrence';
 import { occurrenceSeries } from '../repeat-shown';
 import { skippable, subjectOfView } from '../series-state';
 import { statusOf } from '../status';
@@ -37,7 +38,7 @@ export function repeatSelected(selection: readonly string[], rowOf: (id: string)
       unknown = true;
       continue;
     }
-    const repeats = row.recurrence !== null && row.recurrence !== undefined;
+    const repeats = hasRepeat(row.recurrence);
     anyDone ||= statusOf(row.status) === 'done';
     anyRepeat ||= repeats;
     allSkippable &&= repeats && skippable(subjectOfView(row)); // a subject only for a task that repeats: a selection of 10,000 stays cheap

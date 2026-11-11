@@ -4,7 +4,7 @@ import { addDays } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { decodedTasksOf, isLiveTask, queryTasks } from '../query';
-import { commandContext, readTask, repeatStored, testCore, type TestCore } from '../testing';
+import { commandContext, readTask, repeatStored, testCore, writtenElsewhere, type TestCore } from '../testing';
 import { seedNewAccount } from '../views';
 import type { ArgsOf, ArgsThen, CommandId } from './args';
 import { createDefaultRegistry } from './defaults';
@@ -182,6 +182,16 @@ describe('the repeat commands’ steps and toasts (ADR 204 decision 20)', () => 
     const b = await t.task({ title: 'b' });
     await repeatStored(t, a, 'FREQ=DAILY');
     expect(toast(await run('task.delete', undefined, { selection: [a, b] }))?.message).toBe('Deleted 2 tasks · 1 no longer repeats');
+  });
+
+  it('[UI-104] R-426, D140: a repeat that can’t be read names no series, deleted or its occurrence reopened; Remove repeat still removes it', async () => {
+    const odd = await t.task({ title: 'Old import' });
+    await repeatStored(t, odd, 'FREQ=FORTNIGHTLY');
+    const copy = await t.task({ title: 'Old copy', status: 'done' });
+    await writtenElsewhere(t, 'task', copy, { repeat_of: odd, repeat_date: FIXTURE_TODAY });
+    expect(toast(await run('task.toggleComplete', undefined, await selected([copy])))?.message).toBe('Reopened “Old copy”');
+    expect(await offered('task.removeRepeat', await selected([odd]))).toBe(true); // it is a stored repeat ([FILT-24])
+    expect(toast(await run('task.delete', undefined, { selection: [odd] }))?.message).toBe('Deleted “Old import”');
   });
 
   it('[CMD-58] [UI-104] a removal: "Removed repeat"; the toast names the task, or how many', async () => {

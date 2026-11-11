@@ -52,11 +52,11 @@ const row = (text: string, o: Partial<Omit<RepeatRow, 'text'>> = {}): RepeatRow 
   ({ text, empty: false, note: null, picks: true, unreadable: false, series: null, ...o });
 
 /**
- * [UI-51] The several-tasks pane's Repeat row: the repeat they share, "None", or "Mixed" (`selectionSummary`'s `repeat`); no
- * picker while one of them is done, where *Repeat…* isn't offered ([CMD-58]).
+ * [UI-51] The several-tasks pane's Repeat row: the repeat they share, "None", or "Mixed" (`selectionSummary`'s `repeat`);
+ * it opens the picker while *Repeat…* is offered for them (`picks`, the registry's answer, R-425).
  */
-export const bulkRepeatRow = (shared: { mixed: boolean; value: string | null }, anyDone: boolean): RepeatRow =>
-  shared.mixed ? row('Mixed', { picks: !anyDone }) : row(shared.value ?? 'None', { empty: shared.value === null, picks: !anyDone });
+export const bulkRepeatRow = (shared: { mixed: boolean; value: string | null }, picks: boolean): RepeatRow =>
+  shared.mixed ? row('Mixed', { picks }) : row(shared.value ?? 'None', { empty: shared.value === null, picks });
 
 /** [UI-51] [UI-103] A task's repeat as a pane names it: "Every Mon", "This repeat can’t be read", or null for none. */
 export function repeatText(task: ViewRow): string | null {
@@ -66,8 +66,11 @@ export function repeatText(task: ViewRow): string | null {
 
 const UNREADABLE = 'This repeat can’t be read';
 
-/** [UI-103] The Repeat row of a task's `tasks_v` row, its dates as `formatDate` shows them, a series' title from `seriesTitle` (undefined: not live). */
-export function repeatRow(task: ViewRow, o: { clock: Pick<Clock, 'now' | 'today'>; formatDate: (date: IsoDate) => string; seriesTitle: (id: string) => string | undefined }): RepeatRow {
+/**
+ * [UI-103] The Repeat row of a task's `tasks_v` row, its dates as `formatDate` shows them, a series' title from `seriesTitle`
+ * (undefined: not live); it opens the picker while *Repeat…* is offered for the task (`picks`, the registry's answer, R-425).
+ */
+export function repeatRow(task: ViewRow, o: { clock: Pick<Clock, 'now' | 'today'>; formatDate: (date: IsoDate) => string; seriesTitle: (id: string) => string | undefined; picks: boolean }): RepeatRow {
   const done = statusOf(task.status) === 'done';
   const series = occurrenceSeries(task);
   if (series !== undefined) {
@@ -75,11 +78,12 @@ export function repeatRow(task: ViewRow, o: { clock: Pick<Clock, 'now' | 'today'
     return row(title === undefined ? 'Done occurrence of a repeating task' : `Done occurrence of ${quotedTitle(title)}`, { picks: false, series: title === undefined ? null : series });
   }
   const state = seriesState(subjectOfView(task), o.clock);
-  if (state.kind === 'none') return done ? row('None', { empty: true, picks: false }) : row('Add repeat', { empty: true });
-  if (state.kind === 'unreadable') return row(UNREADABLE, { unreadable: true, picks: !done });
+  const { picks } = o;
+  if (state.kind === 'none') return row(done ? 'None' : 'Add repeat', { empty: true, picks });
+  if (state.kind === 'unreadable') return row(UNREADABLE, { unreadable: true, picks });
   const text = repeatLabel(formatRepeat(state.repeat));
-  if (done) return row(text, { picks: false, note: state.kind === 'last' ? 'Ended' : 'Done · repeats again if reopened' });
-  if (state.kind === 'last') return row(text, { note: 'This is the last one' });
-  if (state.kind === 'inert') return row(text, { note: `Set a ${builtinName(ANCHOR_FIELD[state.repeat.anchor]).toLowerCase()} of its own to repeat` });
-  return row(text, { note: `Next after this: ${o.formatDate(state.next)}` });
+  if (done) return row(text, { picks, note: state.kind === 'last' ? 'Ended' : 'Done · repeats again if reopened' });
+  if (state.kind === 'last') return row(text, { note: 'This is the last one', picks });
+  if (state.kind === 'inert') return row(text, { note: `Set a ${builtinName(ANCHOR_FIELD[state.repeat.anchor]).toLowerCase()} of its own to repeat`, picks });
+  return row(text, { note: `Next after this: ${o.formatDate(state.next)}`, picks });
 }

@@ -1,6 +1,6 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
-import { createContext, createDefaultRegistry, seedNewAccount, repairToast, type MaintenanceReport, maintenance, shortcutSheet, renameDevice, NOTHING_LOADED, DEVICE_LABEL, readFolds, readLocal, type Clock, type Schema, type DeviceActions, type UiActions, type KeyPlatform, DEFAULT_TIME_FORMAT, type TimeFormat } from '@cinnabar/core';
+import { createContext, createDefaultRegistry, seedNewAccount, repairToast, type MaintenanceReport, maintenance, shortcutSheet, renameDevice, NOTHING_LOADED, DEVICE_LABEL, readFolds, readLocal, type Clock, type CommandId, type Schema, type DeviceActions, type UiActions, type KeyPlatform, DEFAULT_TIME_FORMAT, type TimeFormat } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
 import { StorageWriteError, type LocalState, type StorageFault } from '@cinnabar/storage/adapter';
 import {
@@ -156,13 +156,12 @@ export async function createAppStore(o: AppOptions) {
   const { lingerMs, lingerIfElsewhere, lingerIfLeft, stopAll: stopCountdowns, watch: watchLeaving, syncLingerTimers } = createLingering({
     state, core, schema, view, registry, shownFilter, loadOutline, sidebarViews, showToast: (m) => toasts.show(m), post, textFocused: o.textFocused, lingerMs: o.timings?.lingerMs, onRefresh,
   });
-  const { settleSummary, keyFor, selectNow, openTask, select, openRow, onRowContext, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, detailTask, allSelectedDone } = createSelection({
-    state, core, schema, onRefresh, navigable, post, localState: o.localState, loadOutline, loadRows, stopCountdowns, painted: o.painted,
+  const { keyFor, selectNow, openTask, select, openRow, onRowContext, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, detailTask, allSelectedDone } = createSelection({
+    state, core, schema, onRefresh, afterEveryJob, navigable, post, localState: o.localState, loadOutline, loadRows, stopCountdowns, painted: o.painted,
   });
-  afterEveryJob(settleSummary); // R-319
   const { setExpanded, foldActions } = createFolding({ state, localState: o.localState, listRows, navigable }); // [CMD-55] (`state/folding.ts`)
   // [UI-51] [CMD-50] (`state/panes.ts`)
-  const { pane, paneShown, actions: paneActions } = createPanes({ state, schema, clock: o.clock, detailTask, allSelectedDone });
+  const { pane, paneShown, actions: paneActions } = createPanes({ state, schema, clock: o.clock, detailTask, allSelectedDone, offers: offersNow }); // R-425: `offersNow`, below the commands
 
   // ---------------------------------------------------------------- commands; what they reach above them is connected below (ADR 159 decision 2)
 
@@ -170,6 +169,8 @@ export async function createAppStore(o: AppOptions) {
     state, core, registry, undo, schema, view, listRows, enqueue, changes, toasts, problemOf, download: o.download, textFocused: o.textFocused, typeAhead: o.typeAhead, paneShown, closeScreen,
     lingering: { watch: watchLeaving, lingerIfLeft, lingerIfElsewhere }, openView, selectNow, stopSelecting, loadRows, setExpanded,
   });
+  /** [UI-103] R-425: whether the registry offers a command on what is selected now, as the palette and the menus ask it: the panes' Repeat row. */
+  function offersNow(id: CommandId): boolean { return commandsOn(now()).includes(id); }
 
   // ---------------------------------------------------------------- what runs commands: tags, editing, entry, menus, the view editor, the quick filter, pickers
 

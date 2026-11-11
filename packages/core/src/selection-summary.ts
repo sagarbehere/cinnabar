@@ -21,8 +21,6 @@ export interface SelectionSummary {
   ids: readonly string[];
   /** [CMD-26] None is open (Complete / reopen reopens them); false when there are none. */
   allDone: boolean;
-  /** [UI-51] [CMD-58] One is done: the bulk pane's Repeat row opens no picker ([UI-103]). */
-  anyDone: boolean;
   /** [UI-51] [UI-98] Each date as the viewer sees it (inherited included): its day and time (`shownDate`). */
   dates: Record<DateField, Shared<ShownDate>>;
   /** [UI-51] ADR 151: each flag's own setting, true, false or not set. */
@@ -61,7 +59,6 @@ export async function selectionSummary(ctx: CoreContext, schema: Schema, ids: re
   return {
     ids: tasks.map((t) => t.id),
     allDone: tasks.length > 0 && reopensAll(tasks),
-    anyDone: tasks.some((t) => t.status === 'done'),
     dates: Object.fromEntries(DATE_FIELDS.map((f) => [f, shared<ShownDate>(tasks, (t) => shownDate(t, f, ctx.clock.timeZone))])) as Record<DateField, Shared<ShownDate>>,
     flags: Object.fromEntries(FLAG_FIELDS.map((f) => [f, shared<boolean>(tasks, (t) => ownValues(t, schema)[f])])) as Record<FlagField, Shared<boolean>>,
     tags: shared<readonly string[]>(tasks, (t) => t.tags),
