@@ -249,16 +249,20 @@ export const withTasksView = (ctx: CoreContext, schema: Schema) =>
  * its cost is theirs, not the account's. The ids go as one JSON parameter (`params`, bound before any other), so a long
  * list meets no limit on parameters.
  */
-export const withTasksViewOf = (ctx: CoreContext, schema: Schema, ids: readonly string[]): { sql: string; params: SqlValue[] } => ({
+const withTasksViewOf = (ctx: CoreContext, schema: Schema, ids: readonly string[]): { sql: string; params: SqlValue[] } => ({
   sql: `WITH RECURSIVE ${tasksViewCtes(schema.properties, { inherited: schema.inherited, columns: ctx.storage.columns, forIds: true })}`,
   params: [JSON.stringify(ids)],
 });
 
-/** The live tasks among `ids` (those of them still live), decoded as every reader decodes them: one query per `IN_CHUNK`, no walk below them (B-85). */
+/**
+ * The live tasks among `ids` (those of them still live), decoded as every reader decodes them: `tasks_v` built for them
+ * alone (`withTasksViewOf` holds only those ids), one query per `IN_CHUNK`, no walk below them (B-85, B-99; R-420: the one
+ * reader of tasks by id).
+ */
 export const decodedTasksOf = (ctx: CoreContext, schema: Schema, ids: readonly string[]): Promise<DecodedTask[]> =>
-  inChunks(ids, async (chunk, marks) => {
+  inChunks(ids, async (chunk) => {
     const view = withTasksViewOf(ctx, schema, chunk);
-    const rows = await ctx.storage.query({ sql: `${view.sql} SELECT * FROM tasks_v WHERE id IN (${marks})`, params: [...view.params, ...chunk] });
+    const rows = await ctx.storage.query({ sql: `${view.sql} SELECT * FROM tasks_v`, params: view.params });
     return rows.map((r) => decodeTaskRow(r, schema));
   });
 

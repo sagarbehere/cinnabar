@@ -101,7 +101,7 @@ Checked and sound, not findings:
   - One function in `commands/task-words.ts`, `completedText(askedCount, others, title?)`, for "Completed “X” and N subtasks" / "Completed N tasks". The label calls it. `seriesToast` calls it and adds `seriesSuffix` (and " · N repeat").
   - The split into asked and others is made once, in `undoable`. Either the label function receives it, or the event carries the label's text and `seriesToast` appends to it.
 - **Guard:** a test in `series-toast.test.ts` that, for the same step, a series toast starts with the step's undo label. One function makes this hold by construction; the test keeps it from being split again.
-- **Status:** open.
+- **Status:** fixed (2026-11-11, "fix: the scoped review's R-417–R-421", one unit with its review).
 
 #### R-418 A drop's completion is recorded outside `setStatusesTx`, which says "every completion goes through it": `completeTaskTx`'s hint branch copies its done branch
 - **Severity:** minor (priority 1 and priority 4: a second copy of one rule, and a comment that no longer describes the code).
@@ -115,7 +115,7 @@ Checked and sound, not findings:
   - `setStatusesTx(tx, ctx, ids, status, hint?: (id) => CompletionHint | undefined)` stays the one recorder. `completeTaskTx` always delegates to it. `applyViewToTasksTx`'s repeating drops call it with their copy hints. `tx.complete` then has one caller.
   - The "a completion recorded" form narrows to `tasks.ts` alone.
 - **Guard:** the narrowed form in `completion-callers.test.ts`.
-- **Status:** open.
+- **Status:** fixed (2026-11-11, "fix: the scoped review's R-417–R-421", one unit with its review).
 
 #### R-419 `repeatStored`, the tests' way to give a task a repeat, builds `recurrence`'s JSON by hand beside its new writer `storedRecurrence`, under a comment that is no longer true; two new tests hand-write the same JSON again
 - **Severity:** minor (priority 6: test helpers building the same data differently; priority 4: a stale comment).
@@ -129,7 +129,7 @@ Checked and sound, not findings:
   - Its comment says what it is now: a repeat as another device's write leaves it.
   - The two tests call `repeatStored`, or take the subject's `recurrence` from `storedRecurrence`.
 - **Guard:** none beyond the helper. A signature against `JSON.stringify({ v: 1` outside `recurrence.ts` would be process for three lines, so this is a reviewer's item.
-- **Status:** open.
+- **Status:** fixed (2026-11-11, "fix: the scoped review's R-417–R-421", one unit with its review).
 
 #### R-420 Tasks decoded by id from `tasks_v` are read three ways; 8a-1 made `decodedTasksOf` the shared reader, and `applyViewToTasksTx` and `passedDownAll` still spell it by hand
 - **Severity:** minor (priority 1).
@@ -143,7 +143,7 @@ Checked and sound, not findings:
   - It drops the redundant `IN (…)` and chunking if `tasks-view.ts` confirms the scoping. It keeps chunking only if one JSON parameter of 10,000 ids is measured slower.
   - `applyViewToTasksTx` and `passedDownAll` call it.
 - **Guard:** the owner row (`docs/owners.md`, the queries' row) naming `decodedTasksOf`. A signature on `withTasksViewOf(` outside `query.ts` would catch a fourth copy.
-- **Status:** open.
+- **Status:** fixed (2026-11-11, "fix: the scoped review's R-417–R-421", one unit with its review).
 
 #### R-421 ADR 204 decision 25 names `UndoStack.remove(handle)`, which was built as `takeBack`; the owners' rows don't name the range's new owners of siblings and undo handles
 - **Severity:** minor (priority 5).
@@ -157,4 +157,4 @@ Checked and sound, not findings:
   - An as-built line on decision 25: `takeBack(handle)` reverts and removes the step.
   - The two owner rows name the new functions.
 - **Guard:** the reviewer's item for spec and ADR agreement. No check reads an ADR's prose against the code.
-- **Status:** open.
+- **Status:** fixed (2026-11-11, "fix: the scoped review's R-417–R-421", one unit with its review).

@@ -6,7 +6,7 @@ import { CoreError, type CoreContext } from './context';
 import { blankTaskRow, newTaskPlan, planViewRules } from './drop-rules';
 import { inheritedFieldNames } from './inherited-fields';
 import { changedOwnValues, ownValues, type OwnValues } from './own-values';
-import { decodeTaskRow, findPropertyByKey, getTask, propertyByKey, tasksViewFor, withTasksViewOf, type DecodedTask, type Schema } from './query';
+import { decodedTasksOf, findPropertyByKey, getTask, propertyByKey, tasksViewFor, type DecodedTask, type Schema } from './query';
 import { optionRowsOf, readPropertyRowsTx, type PropertyRows } from './task-options';
 import { afterRules, parentAfter } from './rule-changes';
 import {
@@ -20,7 +20,7 @@ import type { CopyEdits, Tx } from './tx';
 import type { Row } from '@cinnabar/storage/adapter';
 import { repeatingCompletionsTx } from './completions';
 import { editedGroups } from './date-group';
-import { inChunks, readAheadTx } from './chunks';
+import { readAheadTx } from './chunks';
 import { groupBy } from './group-by';
 import { taskPropId, taskTagId } from './ids';
 import { viewBranch } from './view-branch';
@@ -187,9 +187,7 @@ export async function applyViewToTasksTx(
 ): Promise<ViewApplyResult[] | { needsChoice: CompletionChoice }> {
   const { view, ids: taskIds } = input;
   const matching = await matchingIds(ctx, schema, view.filter, taskIds);
-  const scoped = withTasksViewOf(ctx, schema, taskIds);
-  const rows = await ctx.storage.query({ sql: `${scoped.sql} SELECT * FROM tasks_v`, params: scoped.params });
-  const byId = new Map(rows.map((r) => [r.id as string, decodeTaskRow(r, schema)]));
+  const byId = new Map((await decodedTasksOf(ctx, schema, taskIds)).map((t) => [t.id, t]));
   // R-321: `moveToView`, the one caller, has refused a task that isn't live, so each is read here
   const plans = taskIds.flatMap((taskId) => {
     const row = byId.get(taskId);
@@ -214,7 +212,7 @@ export async function applyViewToTasksTx(
   const own = planned.filter((p) => !repeating.has(p.row.id));
   const moved = await moveInBlocksTx(tx, ctx, own); // B-103
   for (const p of own) await finishChangesTx(tx, ctx, schema, { planned: p, written: moved.get(p.row.id) ?? null, reads });
-  for (const p of planned) if (repeating.has(p.row.id)) tx.complete(p.row.id, { copy: await copyEditsTx(tx, ctx, schema, p) });
+  for (const p of planned) if (repeating.has(p.row.id)) await completeTaskTx(tx, ctx, p.row.id, { copy: await copyEditsTx(tx, ctx, schema, p) });
   const results: ViewApplyResult[] = plans.map(({ taskId, plan }) => {
     if (!plan.ok) return { taskId, outcome: 'failed', changes: [], message: plan.reason };
     if (plan.alreadyMatches) return { taskId, outcome: 'already', changes: [], message: `Already in ${view.name}` };
@@ -334,13 +332,8 @@ async function passedDown(ctx: CoreContext, schema: Schema, parentId: string | n
 /** `passedDown` of each of `parentIds`, read in one scoped `tasks_v` query per `IN_CHUNK` (B-99), by parent; none for the top level. */
 async function passedDownAll(ctx: CoreContext, schema: Schema, parentIds: readonly (string | null)[]): Promise<Map<string | null, Record<string, unknown>>> {
   const ids = [...new Set(parentIds.filter((p): p is string => p !== null))];
-  const rows = await inChunks(ids, (chunk) => {
-    const scoped = withTasksViewOf(ctx, schema, chunk);
-    return ctx.storage.query({ sql: `${scoped.sql} SELECT * FROM tasks_v`, params: scoped.params });
-  });
   const out = new Map<string | null, Record<string, unknown>>();
-  for (const row of rows) {
-    const parent = decodeTaskRow(row, schema);
+  for (const parent of await decodedTasksOf(ctx, schema, ids)) {
     // A child of a task in or below a loop, or past MAX_DEPTH, inherits nothing ([TREE-08]), as `inheritedUnder` says.
     const inherits = parent.ancestor_ids !== undefined && parent.ancestor_ids.length < MAX_DEPTH;
     out.set(parent.id, inherits ? Object.fromEntries(inheritedFieldNames(schema).map((f) => [f, parent[f] ?? null])) : {});

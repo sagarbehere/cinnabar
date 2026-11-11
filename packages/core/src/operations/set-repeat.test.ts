@@ -4,7 +4,7 @@ import type { Row } from '@cinnabar/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { readRecurrence } from '../recurrence';
 import { writeRule } from '../repeat-rule';
-import { createTestCore, runOp, storedRows, writtenElsewhere, type TestCore } from '../testing';
+import { createTestCore, repeatStored, runOp, storedRows, writtenElsewhere, type TestCore } from '../testing';
 import { seedNewAccount } from '../views';
 import { setRepeat } from './repeats';
 import { completeTasks, deleteTasks } from './tasks';
@@ -51,7 +51,7 @@ describe('setting a repeat', () => {
 
   it('[DATA-53] changing a repeat keeps an overdue date overdue', async () => {
     const id = await t.task({ title: 'Water plants', do_date: '2026-09-20' });
-    await writtenElsewhere(t, 'task', id, { recurrence: JSON.stringify({ v: 1, rule: 'FREQ=WEEKLY;WKST=MO;BYDAY=SU', from: 'schedule', anchor: 'do' }), repeat_done: 0 });
+    await repeatStored(t, id, 'FREQ=WEEKLY;WKST=MO;BYDAY=SU');
     expect(await set('every mon', id)).toMatchObject([{ date: '2026-09-21' }]);
   });
 

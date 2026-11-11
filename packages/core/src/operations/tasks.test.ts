@@ -22,6 +22,7 @@ import { createView, pinTaskAsView } from './views';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { inheritedLists, ownValues } from '../own-values';
 import { previewRowEdit, type RowEdit } from '../row-edit';
+import { recurrenceText } from '../recurrence';
 
 let t: TestCore;
 beforeEach(async () => {
@@ -615,7 +616,7 @@ describe('B-85: completing, reopening and tagging a selection read it together, 
     // ADR 200 decision 36: a copy placed under its parent read that parent's children alone: 1,882 queries for 1,000 at 10,000
     ['[DATA-57] [DATA-56] Complete a recurring subtask of each task: a copy under each parent', async (t) => {
       const subs = (await storedRows(t, 'task')).flatMap((r) => (r.parent_id ? [String(r.id)] : []));
-      const recurrence = JSON.stringify({ v: 1, rule: 'FREQ=DAILY', from: 'schedule', anchor: 'do' });
+      const recurrence = recurrenceText('FREQ=DAILY', 'schedule', 'do');
       await writtenElsewhere(t, subs.map((id) => ({ table: 'task' as const, id, values: { do_date: FIXTURE_TODAY, recurrence, repeat_done: 0 } })));
       return runOp(t, completeTasks, { ids: subs });
     }],

@@ -8,6 +8,7 @@ import { plural } from '../plural';
 import { ANCHOR_FIELD } from '../recurrence';
 import type { Completion } from '../tx';
 import type { CommandEvent } from './registry';
+import { completedText } from './task-words';
 import { quotedTitle } from '../title-text';
 
 /** How the caller shows what the words name. */
@@ -81,13 +82,9 @@ function seriesSuffix(c: Completion, words: ToastWords): string {
  */
 function seriesToast(e: Extract<CommandEvent, { type: 'series' }>, words: ToastWords): CommandToast {
   const [only] = e.asked;
-  if (only && e.asked.length === 1) {
-    const title = words.titleOf(only.id);
-    const subtasks = e.others ? ` and ${plural(e.others, 'subtask', 'subtasks')}` : '';
-    return { message: `Completed ${title === undefined ? 'a task' : quotedTitle(title)}${subtasks}${seriesSuffix(only, words)}`, undo: true };
-  }
   const repeating = e.asked.filter((c) => c.outcome === 'advanced').length;
-  return { message: `Completed ${plural(e.asked.length, 'task', 'tasks')}${repeating ? ` · ${repeating} repeat` : ''}`, undo: true };
+  const after = only && e.asked.length === 1 ? seriesSuffix(only, words) : repeating ? ` · ${repeating} repeat` : '';
+  return { message: `${completedText(e.asked, e.others, words.titleOf)}${after}`, undo: true }; // R-417: the label's words, then the series
 }
 
 /**

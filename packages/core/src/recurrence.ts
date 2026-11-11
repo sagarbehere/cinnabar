@@ -38,7 +38,10 @@ export interface SeriesMove {
 }
 
 /** [DATA-51] A repeat as `recurrence` stores it, the one writer of the whole value (ADR 200 decision 19; set by [DATA-53]). */
-export const storedRecurrence = (repeat: StoredRepeat): string => JSON.stringify({ v: 1, rule: writeRule(repeat.rule), from: repeat.from, anchor: repeat.anchor });
+export const storedRecurrence = (repeat: StoredRepeat): string => recurrenceText(writeRule(repeat.rule), repeat.from, repeat.anchor);
+
+/** [DATA-51] The stored shape of `recurrence` around a rule's text, read or not (a test writes what another device might, R-419). */
+export const recurrenceText = (rule: string, from: string, anchor: string): string => JSON.stringify({ v: 1, rule, from, anchor });
 
 /** [DATA-51] Whether a stored count reads: an integer from 0 to the largest safe one (tasks_v reads it so too, R-410). */
 const isCount = (stored: unknown): stored is number => typeof stored === 'number' && Number.isSafeInteger(stored) && stored >= 0;

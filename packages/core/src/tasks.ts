@@ -157,10 +157,14 @@ export async function liveTaskStates(ctx: CoreContext, ids: readonly string[]): 
  * [DATA-58] a completion is recorded for the step's end (`tx.complete`, written by `writeCompletionsTx`), a reopening
  * written at once.
  */
-export async function setStatusesTx(tx: Tx, ctx: CoreContext, ids: readonly string[], status: Status): Promise<void> {
-  for (const row of await liveRowsAheadTx(tx, ctx, ids)) {
+export const setStatusesTx = (tx: Tx, ctx: CoreContext, ids: readonly string[], status: Status): Promise<void> => statusesTx(tx, ctx, { ids, status });
+
+/** `setStatusesTx`, a completion carrying what a drop planned for it ([DROP-13], D135; R-418: through here, as every other). */
+async function statusesTx(tx: Tx, ctx: CoreContext, w: { ids: readonly string[]; status: Status; hint?: CompletionHint | undefined }): Promise<void> {
+  const { status, hint } = w;
+  for (const row of await liveRowsAheadTx(tx, ctx, w.ids)) {
     if (statusOf(row.status) === status) continue;
-    if (status === 'done') tx.complete(String(row.id));
+    if (status === 'done') tx.complete(String(row.id), hint);
     else await tx.update('task', String(row.id), { status, completed_at: null }); // [DATA-07] cleared on reopening
   }
 }
@@ -440,10 +444,7 @@ export async function openBelowAll(ctx: CoreContext, ids: readonly string[]): Pr
  * named, each once (R-317: a walk per task reached a selected subtask twice). [TREE-12] Completing the last open child
  * never completes its parent.
  */
-export async function completeTaskTx(tx: Tx, ctx: CoreContext, id: string, hint?: CompletionHint): Promise<void> {
-  if (!hint) return setStatusesTx(tx, ctx, [id], 'done');
-  for (const row of await liveRowsAheadTx(tx, ctx, [id])) if (statusOf(row.status) !== 'done') tx.complete(id, hint); // [DROP-13] what a drop planned for it (D135)
-}
+export const completeTaskTx = (tx: Tx, ctx: CoreContext, id: string, hint?: CompletionHint): Promise<void> => statusesTx(tx, ctx, { ids: [id], status: 'done', hint }); // R-418
 
 export const reopenTaskTx = (tx: Tx, ctx: CoreContext, id: string): Promise<void> => setStatusesTx(tx, ctx, [id], 'open');
 

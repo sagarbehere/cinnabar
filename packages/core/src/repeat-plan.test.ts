@@ -1,5 +1,6 @@
 // [DATA-53] What a repeat set would do, before it is written: the preview's dates (ADR 204 decisions 4, 6 and 12).
 import { describe, expect, it } from 'vitest';
+import { recurrenceText } from './recurrence';
 import { repeatPlan } from './repeat-plan';
 import { subjectOfView } from './series-state';
 import { fixedClock } from './testing';
@@ -19,7 +20,7 @@ describe('a repeat’s preview', () => {
     expect(preview(task({ do: '2026-10-05' }), 'every mon')).toEqual(['2026-10-05', '2026-10-12', '2026-10-19']);
     expect(preview(task({ do: '2026-10-05' }), 'every mon 2 times')).toEqual(['2026-10-05', '2026-10-12']);
     expect(preview(task({ do: '2026-10-05' }), 'every mon after done')).toEqual(['2026-10-05']);
-    const twoOfThree = task({ do: '2026-10-05', recurrence: JSON.stringify({ v: 1, rule: 'FREQ=WEEKLY;WKST=MO;BYDAY=MO;COUNT=3', from: 'schedule', anchor: 'do' }), done: 2 });
+    const twoOfThree = task({ do: '2026-10-05', recurrence: recurrenceText('FREQ=WEEKLY;WKST=MO;BYDAY=MO;COUNT=3', 'schedule', 'do'), done: 2 });
     expect(preview(twoOfThree, 'every tue 3 times')).toEqual(['2026-10-06']); // the count kept: one left
     expect(preview(task({ do: '2026-10-05' }), 'every mon until 12 oct')).toEqual(['2026-10-05', '2026-10-12']);
   });

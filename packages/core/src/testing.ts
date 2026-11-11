@@ -22,6 +22,7 @@ import { UndoStack } from './commands/undo';
 import { NOTHING_LOADED } from './property-for-p';
 import { maintenance, type MaintenanceReport } from './maintenance';
 import { seedNewAccount } from './views';
+import { recurrenceText } from './recurrence';
 
 /** A clock frozen at 9:00 UTC on `today`, in `timeZone` (UTC unless given): the one frozen clock for tests (R-39, R-04). */
 export const fixedClock = (today: string = FIXTURE_TODAY, timeZone = 'UTC'): Clock =>
@@ -231,9 +232,9 @@ export async function writtenElsewhere(t: Pick<TestCore, 'storage'>, rows: Table
   await t.storage.mutate(writes.map((w) => ({ type: 'upsert', table: w.table, id: w.id ?? t.storage.createId(), values: { ...signed(w.table), ...w.values } })));
 }
 
-/** [DATA-51] Gives task `id` a repeat, as one arrives from another device (nothing in core sets one before unit 8). */
+/** [DATA-51] Gives task `id` a repeat as another device stored it: its rule's text, read or not (setting one: `setRepeat`). */
 export async function repeatStored(t: Pick<TestCore, 'storage'>, id: string, rule: string, o: { from?: string; anchor?: string; done?: number } = {}): Promise<void> {
-  const recurrence = JSON.stringify({ v: 1, rule, from: o.from ?? 'schedule', anchor: o.anchor ?? 'do' });
+  const recurrence = recurrenceText(rule, o.from ?? 'schedule', o.anchor ?? 'do');
   await writtenElsewhere(t, 'task', id, { recurrence, repeat_done: o.done ?? 0 });
 }
 

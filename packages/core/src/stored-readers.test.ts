@@ -15,7 +15,7 @@ import { listTrash } from './tasks';
 import { tagUsage } from './tags';
 import { LOCAL_STATE } from './local-state';
 import { readLocal, writeLocal } from './local-value';
-import { readRecurrence, repeatDoneOf } from './recurrence';
+import { readRecurrence, recurrenceText, repeatDoneOf } from './recurrence';
 import { inTx } from './tx';
 import { addMockProperties, createTestCore, runOp, storedAs, writtenElsewhere, type TestCore } from './testing';
 import { loadSidebarGroups, loadViews, readViewJson, viewNeedsRepair, type ViewJsonColumn } from './views';
@@ -140,7 +140,7 @@ const STORED: Record<string, Entry> = {
     refused: fc.constantFrom('-1', '2.5', 'x', String(2 ** 53)),
     store: async (t, v) => {
       const stored = v === 'x' ? v : Number(v); // numbers as numbers (the stand-in's INTEGER affinity would turn a number's text into one)
-      const id = await storedAs(t, { recurrence: JSON.stringify({ v: 1, rule: 'FREQ=DAILY', from: 'schedule', anchor: 'do' }), repeat_done: stored });
+      const id = await storedAs(t, { recurrence: recurrenceText('FREQ=DAILY', 'schedule', 'do'), repeat_done: stored });
       return (r) => {
         expect(r.tasks.find((x) => x.id === id)?.repeat_done).toBe(0);
         expect(repeatDoneOf(stored)).toBe(0);
