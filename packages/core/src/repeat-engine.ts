@@ -2,8 +2,11 @@
 // [DATA-52]): occurrences over floating dates, period by period from a start date.
 import { addDays, dateParts, isoDate as iso, monthLength, startOfWeek, weekday, type IsoDate } from '@cinnabar/filter';
 import { inMonthOrder, inWeekOrder, isoDayOf, placeInWeek, type RepeatRule } from './repeat-rule';
-/** Ten years, the horizon past which a series has no occurrence (ADR 200 decision 20). */
-export const TEN_YEARS_DAYS = 3653;
+/** [DATA-54] The horizon past which a series has no occurrence (ADR 200 decision 20): the same day ten years on, 28 Feb for 29 Feb. */
+export function tenYearsAfter(d: IsoDate): IsoDate {
+  const { y, m, day } = dateParts(d);
+  return iso(y + 10, m, Math.min(day, monthLength(y + 10, m)));
+}
 
 /** The days of month (y, m) a monthly rule falls on, ascending: a day the month lacks is skipped (ADR 200 decision 23). */
 function monthDays(rule: Extract<RepeatRule, { freq: 'monthly' }>, y: number, m: number): number[] {
@@ -56,7 +59,7 @@ export interface Next {
  * two. `COUNT` is the caller's, against `repeat_done` (ADR 200 decision 20).
  */
 export function nextOccurrence(rule: RepeatRule, start: IsoDate, notBefore: IsoDate): Next | null {
-  const horizon = addDays(notBefore > start ? notBefore : start, TEN_YEARS_DAYS);
+  const horizon = tenYearsAfter(notBefore > start ? notBefore : start);
   const until = rule.end?.kind === 'until' ? rule.end.date : null;
   let skipped = 0;
   for (const { from, dates } of periods(rule, start)) {
