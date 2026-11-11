@@ -8,7 +8,7 @@ import { SCHEMA } from '../../packages/storage/src/schema';
 // view's filter, sort, grouping, chips and drop rules whole, ADR 069), or edited by nothing yet. A new
 // JSON column fails here until it is classified; the unit that first edits an unwritten one classifies it again.
 const JSON_COLUMNS = {
-  'task.recurrence': { kind: 'unwritten', why: 'recurrence is Phase 6: a task is created with none, and nothing writes it' },
+  'task.recurrence': { kind: 'whole value', why: 'ADR 200 decision 19 (the owner’s Q3): a repeat, set whole by `setRepeat` ([DATA-53]) with its count in one group; never edited in parts' },
   'task_prop.value': { kind: 'one value per row', why: '[DATA-20] one row per task and property; a multi-select’s options are rows of task_option ([DATA-40])' },
   'task_prop.orphaned': { kind: 'one value per row', why: '[PROP-10] the one value a type change set aside, on its task and property’s row' },
   'property_def.options': { kind: 'whole value', why: 'ADR 084 decision 2: a property’s options, edited in its panel' },

@@ -3,7 +3,7 @@ import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { zonedInstant } from './clock';
 import { completeTasks } from './operations/tasks';
-import { readRecurrence, repeatDoneOf } from './recurrence';
+import { readRecurrence, recurrenceText, repeatDoneOf } from './recurrence';
 import { createTestCore, readTask, repeatStored, writtenElsewhere, type TestCore } from './testing';
 import { inTx } from './tx';
 import { seedNewAccount } from './views';
@@ -125,7 +125,7 @@ describe('completing a recurring task', () => {
     const inert = await recurring('FREQ=DAILY', { title: 'No do date', due_date: FIXTURE_TODAY }); // repeats from do, which it hasn't
     expect((await complete(inert)).set.completions).toEqual([{ id: inert, outcome: 'inert', anchor: 'do' }]); // done, saying why (B-132)
     const odd = await t.task({ title: 'Odd', do_date: FIXTURE_TODAY });
-    await writtenElsewhere(t, 'task', odd, { recurrence: '{"v":1,"rule":"FREQ=HOURLY","from":"schedule","anchor":"do"}', repeat_done: 0 });
+    await writtenElsewhere(t, 'task', odd, { recurrence: recurrenceText('FREQ=HOURLY', 'schedule', 'do'), repeat_done: 0 });
     const { set, task } = await complete(odd);
     expect(set.completions).toEqual([{ id: odd, outcome: 'done' }]);
     expect(task).toMatchObject({ status: 'done', do_date: FIXTURE_TODAY });

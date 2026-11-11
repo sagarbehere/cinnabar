@@ -6,7 +6,7 @@ import { drawnNeighbour, drawnTimedAll, type DrawnRow } from '../drawn';
 import { FLAG_FIELDS, isFlagField, type Change, type FlagField, type PropId } from '@cinnabar/filter';
 import type { Changed } from '../changed';
 import { CoreError, type CoreContext } from '../context';
-import { findPropertyByKey, getTask, propertyById, propertyByKey, queryTasks, type PropertyDef, type Schema } from '../query';
+import { findPropertyByKey, getTask, propertyById, propertyByKey, decodedTasksOf, type PropertyDef, type Schema } from '../query';
 import { optionLists, readPropertyRowsTx } from '../task-options';
 import { taskTagId } from '../ids';
 import { TIME_FIELDS } from '../date-group';
@@ -249,7 +249,7 @@ export const valueProperty = (schema: Schema, id: PropId) => propertyById(schema
 
 /** A multi-select's lists as the tasks show them: from `tasks_v`, or a hidden twin's own rows, which `tasks_v` doesn't show. */
 async function shownLists(ctx: CoreContext, schema: Schema, p: PropertyDef, ids: readonly string[]): Promise<(readonly [string, string[]])[]> {
-  const rows = await queryTasks(ctx, schema, { ids }); // the live tasks among them, either way
+  const rows = await decodedTasksOf(ctx, schema, ids); // the live tasks among them, either way (no order or open count needed)
   if (schema.hidden.includes(p)) {
     const own = await optionLists(ctx, p); // a twin's rows: few, and gone at the repair
     return rows.map((r) => [r.id, knownOptions(p, own.get(r.id) ?? [])] as const);

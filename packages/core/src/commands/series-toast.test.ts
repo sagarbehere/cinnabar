@@ -11,6 +11,7 @@ import { createDefaultRegistry } from './defaults';
 import type { CommandContext, CommandEvent } from './registry';
 import { toastFor, type ToastWords } from './toasts';
 import { UndoStack } from './undo';
+import { completedBy, completedText } from './task-words';
 import { completeTasks } from '../operations/tasks';
 import { inTx } from '../tx';
 
@@ -72,6 +73,23 @@ describe('the toast of a completed series (ADR 204 decision 20)', () => {
     const events = await run('task.moveTo', { view: builtinViewId(t.ctx, 'logbook') }, { selection: [id] });
     expect(toast(events)).toBe(`Completed “Water plants” · next ${day(1)}`);
     expect(await readTask(t, id)).toMatchObject({ status: 'open', do_date: addDays(FIXTURE_TODAY, 1) });
+  });
+});
+
+describe('one wording for a completion’s label and its toast (R-417)', () => {
+  it('[CMD-33] [UI-104] completedBy splits the step by the selection; completedText words it; a series toast starts with the step’s own label', async () => {
+    expect(completedText([{ id: 'a' }], 0, () => 'Plan trip')).toBe('Completed “Plan trip”');
+    expect(completedText([{ id: 'a' }], 4, () => 'Plan trip')).toBe('Completed “Plan trip” and 4 subtasks');
+    expect(completedText([{ id: 'a' }, { id: 'b' }, { id: 'c' }], 2, () => 'X')).toBe('Completed 3 tasks');
+    expect(completedText([{ id: 'a' }], 1, () => undefined)).toBe('Completed a task and 1 subtask');
+    const set = { forward: [], completions: [{ id: 'p', outcome: 'advanced', next: FIXTURE_TODAY, skipped: 0 }, { id: 's', outcome: 'copied' }] } as unknown as Parameters<typeof completedBy>[0];
+    expect(completedBy(set, ['p'])).toEqual({ asked: [{ id: 'p', outcome: 'advanced', next: FIXTURE_TODAY, skipped: 0 }], others: 1 });
+    const review = await task('Weekly review', { do_date: FIXTURE_TODAY });
+    await repeatStored(t, review, 'FREQ=DAILY');
+    await task('Inbox zero', { parentId: review });
+    const events = await run('task.toggleComplete', { subtasks: 'all' }, { selection: [review] });
+    const label = events.find((e) => e.type === 'undoable');
+    expect(label?.type === 'undoable' && toast(events)?.startsWith(`${label.label} · `)).toBe(true); // the toast is the label, then the series
   });
 });
 

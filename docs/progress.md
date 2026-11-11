@@ -16,13 +16,13 @@ _Last updated: 2026-11-11, the ninety-fifth session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D137); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the ninety-fifth session** (346ccac..HEAD): ADR 204 (the repeat UI) designed, critiqued three times, accepted; unit 8a-1 (`firstOccurrence`, `repeatPlan`, `setRepeat`, [DATA-53]). Before it, the ninety-fourth: unit 7d, a full run passed on d23c0fd.
+**Done in the ninety-fifth session** (346ccac..HEAD): ADR 204 (the repeat UI) designed, critiqued three times, accepted; **unit 8a (core) done** (8a-1 `setRepeat` [DATA-53]; 8a-2 `seriesState`, B-132; 8a-3 the `series` toast [UI-104], B-133, the undo handle). Scoped review R-416–R-421: R-417–R-421 fixed (d5b44a0); R-416 open for the owner.
 
 ## Next
 
-1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Units 1–4 deployed (the deploy log below); 5–7d built (the recurrence engine; nothing a person sees: no UI sets a repeat until unit 8). **Next: unit 8, the recurrence UI, by ADR 204** (accepted 2026-11-11, "all recommended", after three critiques; rendered in `docs/design/phase-6-unit-8-repeat-ui.html`): units 8a (core) → 8b (picker, builder, commands) → 8c (chip, pane, bulk) → 8d (quick entry) → 8e (the hold; full run; deploy). Read ADR 204 whole first.
+1. **Build Phase 6** (ADR 200's build order). 1–4 deployed; 5–7d built; **unit 8, the repeat UI, by ADR 204** (read it whole first; rendered in `docs/design/phase-6-unit-8-repeat-ui.html`): 8a (core) **done**. **Next: 8b** (picker, builder, the three commands with `repeatSelected` and their toasts), then 8c, 8d, 8e as ADR 204's build order and "As built" notes say (8e: full run, deploy).
    Also: the visual tolerance (0.2 %) hid 2e-1's Settings boxes; the editor's Layout section has no snapshot.
-2. **The next scoped review** after 6 product commits since c81e543 (4 so far).
+2. **The next scoped review** after 6 product commits since 06041bd (`docs/reviews/2026-11-11-scoped-review.md`). R-416 waits on the owner: should `perf:sweep` profile any step over its limit, to name the stray long task?
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
 4. **Phase 8, the agent, after Phase 7** (ADR 196): its plan is in `git show 346ca73:docs/progress.md`.
 - `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week. Timings swing when another session loads the Mac: check `uptime` first.

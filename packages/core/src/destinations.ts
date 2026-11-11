@@ -1,6 +1,6 @@
 // [UI-42] Where tasks that left a view went: the first other view, in sidebar order, each matches.
 import type { CoreContext } from './context';
-import { queryTasks, type Schema } from './query';
+import { decodedTasksOf, type Schema } from './query';
 import { matchingIds } from './into-view';
 import { viewNeedsRepair, type View } from './views';
 
@@ -27,7 +27,7 @@ export async function destinationsOf(ctx: CoreContext, schema: Schema, ids: read
     for (const id of await matchingIds(ctx, schema, q.from.filter, left)) out.set(id, { kind: 'quick' });
     left = left.filter((id) => !out.has(id));
   }
-  const doDates = new Map((await queryTasks(ctx, schema, { ids: left })).map((r) => [r.id, r.do_date]));
+  const doDates = new Map((await decodedTasksOf(ctx, schema, left)).map((r) => [r.id, r.do_date])); // no order or open count needed (review F2 of d5b44a0)
   for (const view of q.views) {
     if (!left.length) break;
     if (view.id === q.from?.id || viewNeedsRepair(schema, view)) continue;

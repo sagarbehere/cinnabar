@@ -257,7 +257,7 @@ const withTasksViewOf = (ctx: CoreContext, schema: Schema, ids: readonly string[
 /**
  * The live tasks among `ids` (those of them still live), decoded as every reader decodes them: `tasks_v` built for them
  * alone (`withTasksViewOf` holds only those ids), one query per `IN_CHUNK`, no walk below them (B-85, B-99; R-420: the one
- * reader of tasks by id).
+ * reader of tasks by id that needs neither their order nor their open subtasks; `queryTasks` with `ids` gives both).
  */
 export const decodedTasksOf = (ctx: CoreContext, schema: Schema, ids: readonly string[]): Promise<DecodedTask[]> =>
   inChunks(ids, async (chunk) => {
