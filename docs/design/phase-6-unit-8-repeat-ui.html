@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repeat UI options</title>
+<!-- ADR 204 (unit 8), the repeat UI, drawn with the app's own tokens (no colour, size or radius written here). -->
+<link rel="stylesheet" href="../../packages/ui/tokens.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+<style>
+  body { margin: 0; background: var(--side); color: var(--ink); font-family: var(--font-body); font-size: var(--text-ui); line-height: 1.45; }
+  main { max-width: 1240px; margin: 0 auto; padding: 32px 24px 80px; }
+  h1 { font-family: var(--font-display); font-weight: 500; font-size: var(--text-screen-title); margin: 0 0 4px; }
+  h2 { font-family: var(--font-display); font-weight: 500; font-size: var(--text-heading); margin: 48px 0 6px; border-top: 1px solid var(--line); padding-top: 24px; }
+  h3 { font-size: var(--text-label); text-transform: uppercase; letter-spacing: .06em; color: var(--mute); margin: 0 0 10px; font-weight: 600; }
+  p.lead { color: var(--mute); max-width: 72ch; margin: 0 0 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; align-items: start; }
+  .card { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-box); padding: 18px; }
+  .card.rec { outline: 2px solid var(--acc); }
+  .tag { display: inline-block; font-size: var(--text-chip); padding: 1px 8px; border-radius: var(--radius-pill); background: var(--chip); color: var(--mute); margin-left: 6px; vertical-align: 2px; }
+  .card.rec .tag { background: var(--acc-soft); color: var(--acc); font-weight: 600; }
+  .why { color: var(--mute); font-size: var(--text-note); margin-top: 14px; }
+  .why b { color: var(--ink); font-weight: 600; }
+  /* a picker, as PickerDialog draws one */
+  .picker { background: var(--pane); border-radius: var(--radius-box); box-shadow: var(--shadow-popover); overflow: hidden; border: 1px solid var(--line); }
+  .picker .title { padding: 10px 14px 0; font-size: var(--text-hint); color: var(--mute); }
+  .picker input, .field { width: 100%; box-sizing: border-box; border: 0; border-bottom: 1px solid var(--line); background: transparent; font: inherit; font-size: var(--text-field); padding: 10px 14px; color: var(--ink); }
+  .picker input:focus { outline: none; }
+  .parsed { padding: 8px 14px; background: var(--acc-soft); font-size: var(--text-note); }
+  .parsed b { color: var(--acc); }
+  .parsed.bad { background: var(--chip); color: var(--mute); }
+  .item { display: flex; justify-content: space-between; gap: 12px; padding: 0 14px; min-height: var(--combobox-item-h); align-items: center; }
+  .item.on { background: var(--row-sel); }
+  .item .hint { color: var(--mute); font-size: var(--text-hint); }
+  .sep { border-top: 1px solid var(--line); margin: 4px 0; }
+  .item.quiet { color: var(--mute); }
+  /* the builder */
+  .form { padding: 12px 14px 14px; display: grid; gap: 10px; }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .lbl { width: 76px; color: var(--mute); font-size: var(--text-note); }
+  .ctl { border: 1px solid var(--line); border-radius: var(--radius-control); padding: 4px 8px; background: var(--bg); font-size: var(--text-note); }
+  .num { width: 34px; text-align: center; }
+  .days span { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: var(--radius-pill); border: 1px solid var(--line); font-size: var(--text-chip); margin-right: 2px; }
+  .days span.on { background: var(--acc); color: var(--bg); border-color: var(--acc); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius-control); overflow: hidden; font-size: var(--text-note); }
+  .seg span { padding: 4px 10px; }
+  .seg span.on { background: var(--acc-soft); color: var(--acc); font-weight: 600; }
+  .preview { font-size: var(--text-note); color: var(--mute); border-top: 1px solid var(--line); padding: 8px 14px; }
+  .preview b { color: var(--ink); font-weight: 500; }
+  .btns { display: flex; justify-content: flex-end; gap: 8px; padding: 0 14px 12px; }
+  .btn { border: 1px solid var(--line); border-radius: var(--radius-control); padding: 5px 12px; font-size: var(--text-note); background: var(--bg); }
+  .btn.pri { background: var(--acc); color: var(--bg); border-color: var(--acc); }
+  /* rows and chips, as TaskRow and Chip */
+  .list { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-box); }
+  .trow { display: flex; align-items: center; gap: 10px; padding: 0 14px; min-height: var(--row-h); border-bottom: 1px solid var(--line); }
+  .trow:last-child { border-bottom: 0; }
+  .trow.sel { background: var(--row-sel); }
+  .check { width: var(--check-size); height: var(--check-size); border: 1.5px solid var(--mute); border-radius: var(--radius-pill); flex: none; }
+  .ttl { flex: 1; font-size: var(--text-body); }
+  .chip { font-size: var(--text-chip); padding: 1px 8px; border-radius: var(--radius-pill); background: var(--chip); color: var(--mute); white-space: nowrap; }
+  .chip.red { color: var(--red); }
+  .chip.rep { padding: 1px 6px; }
+  /* the pane */
+  .pane { background: var(--pane); border: 1px solid var(--line); border-radius: var(--radius-box); padding: 16px 18px; }
+  .pane .ptitle { font-family: var(--font-display); font-size: var(--text-pane-title); margin-bottom: 12px; }
+  .frow { display: flex; gap: 10px; min-height: var(--field-row-min-h); align-items: baseline; padding-top: 6px; }
+  .frow .k { width: var(--field-label-w); color: var(--mute); font-size: var(--text-note); flex: none; }
+  .frow .v small { display: block; color: var(--mute); font-size: var(--text-hint); }
+  .toast { display: inline-flex; gap: 14px; align-items: center; background: var(--toast); color: var(--toast-ink); border-radius: var(--radius-pill); padding: 8px 16px; font-size: var(--text-note); }
+  .toast u { text-decoration: none; font-weight: 600; }
+  /* calendar */
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; padding: 8px 14px; font-size: var(--text-chip); text-align: center; }
+  .cal span { padding: 5px 0; border-radius: var(--radius-control); }
+  .cal .h { color: var(--mute); }
+  .cal .t { outline: 1.5px solid var(--acc); }
+  .cal .s { background: var(--acc); color: var(--bg); }
+  .timebox { display: flex; align-items: center; gap: 8px; padding: 8px 14px 12px; border-top: 1px solid var(--line); font-size: var(--text-note); }
+  .timebox .ctl { width: 70px; }
+  .note { font-size: var(--text-note); color: var(--mute); }
+  .switch { display: inline-block; width: var(--switch-w); height: var(--switch-h); border-radius: var(--radius-pill); background: var(--acc); vertical-align: middle; }
+  .switch.off { background: var(--line); }
+  .qe { border: 1px solid var(--line); border-radius: var(--radius-control); padding: 8px 12px; background: var(--bg); font-size: var(--text-body); }
+  .qe .tint { background: var(--acc-soft); border-radius: var(--radius-tint); padding: 0 2px; }
+  .sum { font-size: var(--text-note); color: var(--mute); padding: 6px 2px; }
+  .phone { width: 300px; border: 1px solid var(--line); border-radius: 28px; padding: 10px; background: var(--bg); box-shadow: var(--shadow-dialog); }
+  .sheet { border-radius: var(--radius-box) var(--radius-box) 0 0; background: var(--pane); border-top: 1px solid var(--line); margin-top: 120px; }
+  .grab { width: 36px; height: 4px; border-radius: var(--radius-pill); background: var(--line); margin: 8px auto; }
+  code { font-family: var(--font-mono); font-size: .92em; background: var(--chip); padding: 0 4px; border-radius: var(--radius-tint); }
+  /* unit 8 additions, tokens only */
+  .q { display: inline-block; font-size: var(--text-chip); font-weight: 600; color: var(--acc); background: var(--acc-soft); border-radius: var(--radius-pill); padding: 1px 8px; margin-right: 6px; vertical-align: 2px; }
+  .check.on { background: var(--acc); border-color: var(--acc); }
+  .trow.held { opacity: 1; }
+  .trow.held .ttl { color: var(--mute); }
+  .mgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; font-size: var(--text-chip); text-align: center; }
+  .mgrid span { padding: 4px 0; border: 1px solid var(--line); border-radius: var(--radius-control); }
+  .mgrid span.on { background: var(--acc); color: var(--bg); border-color: var(--acc); }
+  .mgrid span.wide { grid-column: span 3; }
+  .warn { font-size: var(--text-note); color: var(--mute); padding: 6px 14px; border-top: 1px solid var(--line); }
+  .warn u { color: var(--acc); text-decoration: none; font-weight: 600; }
+  .sentence { padding: 14px; line-height: 2.4; font-size: var(--text-note); }
+  .frames { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .frames h3 { margin-top: 0; }
+  .menu { background: var(--pane); border: 1px solid var(--line); border-radius: var(--radius-box); box-shadow: var(--shadow-popover); padding: 4px 0; width: 220px; }
+  .menu .item { min-height: var(--combobox-item-h); }
+  table.words { border-collapse: collapse; width: 100%; font-size: var(--text-note); }
+  table.words td { border-top: 1px solid var(--line); padding: 8px 10px; vertical-align: top; }
+  table.words td:first-child { color: var(--mute); width: 30%; }
+  .link { color: var(--acc); }
+</style>
+</head>
+<body>
+<main>
+<h1>Phase 6, unit 8 — the repeat UI</h1>
+<p class="lead">For ADR 204 (proposed), which makes ADR 200's decisions 29 and 37–42 buildable. Today is <b>Wed 11 Nov 2026</b>; the sample task is <b>Water plants</b>: do date Sat 14 Nov where a repeat is being set, Mon 16 Nov (every Mon and Wed) where it already repeats. Recommended options are outlined. Questions Q1–Q9 are marked <span class="q">Q1</span>; everything else follows ADR 200's accepted sketch (option C), drawn in detail.</p>
+
+<h2>1 · The picker (R, the pane's Repeat row, the palette, the row's menu)</h2>
+<p class="lead">The same picker as every other: type, or pick. The tinted line reads what you type, with the next three dates, before Enter.</p>
+<div class="grid">
+  <div class="card">
+    <h3>A task that already repeats, empty line</h3>
+    <div class="picker">
+      <div class="title">Repeat “Water plants”</div>
+      <input placeholder="every mon, every 2 weeks on tue…">
+      <div class="item on"><span>Every Mon and Wed</span><span class="hint">✓ current</span></div>
+      <div class="sep"></div>
+      <div class="item"><span>Every day</span></div>
+      <div class="item"><span>Every weekday</span><span class="hint">Mon–Fri</span></div>
+      <div class="item"><span>Every Mon</span></div>
+      <div class="item"><span>Every month on the 16th</span></div>
+      <div class="item"><span>Every month on the 3rd Mon</span></div>
+      <div class="item"><span>Every year on 16 Nov</span></div>
+      <div class="item quiet"><span>Custom…</span><span class="hint">any rule</span></div>
+      <div class="sep"></div>
+      <div class="item"><span>Skip this one</span><span class="hint">next Wed 18 Nov</span></div>
+      <div class="item"><span>Remove repeat</span></div>
+    </div>
+    <p class="why">The current repeat first, checked: picking it writes nothing, so its count isn't reset. Its do date is Mon 16 Nov: the suggestions come from it (a Monday, the 16th, the 3rd Monday); each row is the phrase as it is shown everywhere. Skip and Remove only when it repeats.</p>
+  </div>
+  <div class="card">
+    <h3>While typing</h3>
+    <div class="picker">
+      <div class="title">Repeat “Water plants”</div>
+      <input value="every 2 weeks on tue">
+      <div class="parsed"><b>Every 2 weeks on Tue</b> · Tue 17 Nov, Tue 1 Dec, Tue 15 Dec<br>Do date moves to Tue 17 Nov</div>
+      <div class="item on"><span>Every 2 weeks on Tue</span><span class="hint">⏎</span></div>
+      <div class="item quiet"><span>Custom…</span><span class="hint">opens on this</span></div>
+    </div>
+    <p class="why">Enter takes the highlighted row: the read phrase is first. Custom… opens the builder set to what was typed.</p>
+  </div>
+  <div class="card">
+    <h3>Text that doesn't read, and a refusal</h3>
+    <div class="picker">
+      <div class="title">Repeat “Water plants”</div>
+      <input value="every other tuesday">
+      <div class="parsed bad">Not a repeat: try “every mon” or Custom…</div>
+      <div class="item quiet on"><span>Custom…</span></div>
+    </div>
+    <div style="height:14px"></div>
+    <div class="picker">
+      <div class="title">Repeat “Course”</div>
+      <input value="every mon until 1 nov">
+      <div class="parsed bad">“every Mon until 1 Nov 2026” ends before its first date.</div>
+      <div class="item quiet on"><span>Custom…</span></div>
+    </div>
+    <p class="why">Enter does nothing while the line is muted. The words are the ones the write refuses with (one function, in core).</p>
+  </div>
+</div>
+
+<h2><span class="q">Q1</span> A date the rule doesn't allow</h2>
+<p class="lead">“Every Mon” set on Water plants, whose do date is Sat 14 Nov.</p>
+<div class="grid">
+  <div class="card rec">
+    <h3>(a) The date moves onto the rule <span class="tag">recommended</span></h3>
+    <div class="picker">
+      <input value="every mon">
+      <div class="parsed"><b>Every Mon</b> · Mon 16 Nov, Mon 23 Nov, Mon 30 Nov<br>Do date moves to Mon 16 Nov</div>
+    </div>
+    <p class="why"><b>For:</b> the task is now on the days it says; the next three dates are the ones it will have. Todoist does this. The other own dates move by the same two days, times kept. <b>Against:</b> setting a repeat can change a date; the line says so before Enter.</p>
+  </div>
+  <div class="card">
+    <h3>(b) The date stays</h3>
+    <div class="picker">
+      <input value="every mon">
+      <div class="parsed"><b>Every Mon</b> · Sat 14 Nov, then Mon 16 Nov, Mon 23 Nov</div>
+    </div>
+    <p class="why"><b>For:</b> nothing but the repeat changes. <b>Against:</b> one odd occurrence on a Saturday that no rule names; the row says ↻ every Mon while due on a Saturday.</p>
+  </div>
+</div>
+
+<h2><span class="q">Q2</span> Custom… — the builder</h2>
+<p class="lead">A second dialog over the picker (a second sheet on the phone). The phrase line on top and the controls write each other. Tab moves, arrows and Space set, Enter repeats, Esc goes back.</p>
+<div class="grid">
+  <div class="card rec">
+    <h3>(a) A labelled form, weekly <span class="tag">recommended</span></h3>
+    <div class="picker">
+      <div class="title">Custom repeat for “Water plants”</div>
+      <input value="every 2 weeks on Mon and Thu">
+      <div class="form">
+        <div class="row"><span class="lbl">Every</span><span class="ctl num">2</span><span class="seg"><span>day</span><span class="on">week</span><span>month</span><span>year</span></span></div>
+        <div class="row days"><span class="lbl">On</span><span class="on">M</span><span>T</span><span>W</span><span class="on">T</span><span>F</span><span>S</span><span>S</span></div>
+        <div class="row"><span class="lbl">Counted</span><span class="seg"><span class="on">on schedule</span><span>after done</span></span></div>
+        <div class="row"><span class="lbl">Repeats</span><span class="seg"><span class="on">do date</span><span>due date</span></span></div>
+        <div class="row"><span class="lbl">Ends</span><span class="seg"><span class="on">never</span><span>after</span><span>on</span></span></div>
+      </div>
+      <div class="preview"><b>Mon 16 Nov</b>, Thu 19 Nov, Mon 30 Nov · do date moves to Mon 16 Nov</div>
+      <div class="btns"><span class="btn">Back</span><span class="btn pri">Repeat</span></div>
+    </div>
+    <p class="why">"Repeats" lists only the dates the task has (here no deadline). One row per part, the same order as the phrase.</p>
+  </div>
+  <div class="card">
+    <h3>(a) monthly, by day — with the warning</h3>
+    <div class="picker">
+      <div class="title">Custom repeat for “Pay rent”</div>
+      <input value="every month on the 15th and 31st">
+      <div class="form">
+        <div class="row"><span class="lbl">Every</span><span class="ctl num">1</span><span class="seg"><span>day</span><span>week</span><span class="on">month</span><span>year</span></span></div>
+        <div class="row"><span class="lbl">On</span><span class="seg"><span class="on">day of the month</span><span>weekday</span></span></div>
+        <div class="mgrid">
+          <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span>
+          <span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span>
+          <span class="on">15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span>
+          <span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span>27</span><span>28</span>
+          <span>29</span><span>30</span><span class="on">31</span><span class="wide">Last day</span>
+        </div>
+        <div class="row"><span class="lbl">Ends</span><span class="seg"><span>never</span><span class="on">after</span><span>on</span></span><span class="ctl num">12</span> times</div>
+      </div>
+      <div class="warn">The 31st is skipped in months without one. <u>Use the last day instead</u></div>
+      <div class="preview"><b>Tue 15 Dec</b>, Thu 31 Dec, Fri 15 Jan · due date moves to Tue 15 Dec</div>
+      <div class="btns"><span class="btn">Back</span><span class="btn pri">Repeat</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>(a) monthly by weekday · yearly</h3>
+    <div class="picker">
+      <div class="form">
+        <div class="row"><span class="lbl">Every</span><span class="ctl num">3</span><span class="seg"><span>day</span><span>week</span><span class="on">month</span><span>year</span></span></div>
+        <div class="row"><span class="lbl">On</span><span class="seg"><span>day of the month</span><span class="on">weekday</span></span></div>
+        <div class="row"><span class="lbl"></span><span class="ctl">2nd ▾</span><span class="ctl">Tue ▾</span></div>
+      </div>
+      <div class="preview"><b>Tue 8 Dec</b>, Tue 9 Mar, Tue 8 Jun</div>
+    </div>
+    <div style="height:14px"></div>
+    <div class="picker">
+      <div class="form">
+        <div class="row"><span class="lbl">Every</span><span class="ctl num">1</span><span class="seg"><span>day</span><span>week</span><span>month</span><span class="on">year</span></span></div>
+        <div class="row"><span class="lbl">On</span><span class="ctl">3 ▾</span><span class="ctl">March ▾</span></div>
+        <div class="row"><span class="lbl">Ends</span><span class="seg"><span>never</span><span>after</span><span class="on">on</span></span><span class="ctl">31 Dec 2030</span></div>
+      </div>
+      <div class="preview"><b>Wed 3 Mar 2027</b>, Fri 3 Mar 2028, Sat 3 Mar 2029</div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>(b) A sentence of controls</h3>
+    <div class="picker">
+      <div class="title">Custom repeat for “Water plants”</div>
+      <input value="every 2 weeks on Mon and Thu">
+      <div class="sentence">Every <span class="ctl num">2</span> <span class="ctl">weeks ▾</span> on <span class="days"><span class="on">M</span><span>T</span><span>W</span><span class="on">T</span><span>F</span><span>S</span><span>S</span></span>, counted <span class="ctl">on schedule ▾</span> from the <span class="ctl">do date ▾</span>, ending <span class="ctl">never ▾</span>.</div>
+      <div class="preview"><b>Mon 16 Nov</b>, Thu 19 Nov, Mon 30 Nov</div>
+      <div class="btns"><span class="btn">Back</span><span class="btn pri">Repeat</span></div>
+    </div>
+    <p class="why"><b>For:</b> reads like the phrase. <b>Against:</b> wraps unpredictably in a narrow sheet; menus (▾) where segments show every choice at once; harder under a finger.</p>
+  </div>
+</div>
+
+<h2><span class="q">Q3</span> How a repeating task shows in the list</h2>
+<div class="grid">
+  <div class="card rec">
+    <h3>(a) ↻ as a built-in chip a view can hide <span class="tag">recommended</span></h3>
+    <div class="list">
+      <div class="trow sel"><span class="check"></span><span class="ttl">Water plants</span><span class="chip rep" title="Repeats every Mon and Wed">↻</span><span class="chip">Mon 16 Nov</span></div>
+      <div class="trow"><span class="check"></span><span class="ttl">Standup</span><span class="chip rep">↻</span><span class="chip">Due Mon 09:30</span></div>
+      <div class="trow"><span class="check"></span><span class="ttl">Old import</span><span class="chip rep" style="opacity:.5" title="Repeat can’t be read">↻</span></div>
+    </div>
+    <div style="height:12px"></div>
+    <div class="pane" style="padding:10px 14px">
+      <div class="note" style="margin-bottom:6px">View settings → Chips</div>
+      <div class="frow"><span class="k">Notes</span><span class="v"><span class="switch"></span></span></div>
+      <div class="frow"><span class="k">Repeat</span><span class="v"><span class="switch"></span></span></div>
+      <div class="frow"><span class="k">Do date</span><span class="v"><span class="switch"></span></span></div>
+    </div>
+    <p class="why">Shown by default; a view (say Today) can turn it off like Notes. Tooltip and screen-reader name: the phrase. Muted when the repeat can't be read.</p>
+  </div>
+  <div class="card">
+    <h3>(b) ↻ always drawn</h3>
+    <div class="list">
+      <div class="trow"><span class="check"></span><span class="ttl">Water plants</span><span class="chip rep">↻</span><span class="chip">Sat 14 Nov</span></div>
+    </div>
+    <p class="why"><b>For:</b> one less setting. <b>Against:</b> the only chip a view can't choose (ADR 190, 201 made every other one a choice).</p>
+  </div>
+  <div class="card">
+    <h3>A done copy, in the Logbook</h3>
+    <div class="list">
+      <div class="trow"><span class="check on"></span><span class="ttl" style="color:var(--mute)">Water plants</span><span class="chip rep" title="Done occurrence of a repeating task">↻</span><span class="chip">Wed 11 Nov</span></div>
+    </div>
+  </div>
+</div>
+
+<h2>2 · The pane's Repeat row, by state</h2>
+<p class="lead">Under Deadline. A click (or Enter on the row) opens the picker. "Next after this" is the date completing it today gives — the same one the toast will say.</p>
+<div class="grid">
+  <div class="pane">
+    <div class="ptitle">Water plants</div>
+    <div class="frow"><span class="k">Do date</span><span class="v">Mon 16 Nov</span></div>
+    <div class="frow"><span class="k">Repeat</span><span class="v">Every Mon and Wed<small>Next after this: Wed 18 Nov</small></span></div>
+  </div>
+  <div class="pane">
+    <div class="ptitle">Pay rent</div>
+    <div class="frow"><span class="k">Due date</span><span class="v">Tue 1 Dec</span></div>
+    <div class="frow"><span class="k">Repeat</span><span class="v">Every month on the 1st from due<small>Next after this: Fri 1 Jan</small></span></div>
+  </div>
+  <div class="pane">
+    <div class="ptitle">Haircut</div>
+    <div class="frow"><span class="k">Do date</span><span class="v">Thu 12 Nov</span></div>
+    <div class="frow"><span class="k">Repeat</span><span class="v">Every 3 days after done<small>Next after this: Sat 14 Nov</small></span></div>
+  </div>
+  <div class="pane">
+    <div class="ptitle">Course</div>
+    <div class="frow"><span class="k">Do date</span><span class="v">Thu 12 Nov</span></div>
+    <div class="frow"><span class="k">Repeat</span><span class="v">Every Thu 6 times<small>This is the last one</small></span></div>
+  </div>
+  <div class="pane">
+    <div class="ptitle">Water plants</div>
+    <div class="frow"><span class="k">Do date</span><span class="v note">Add do date</span></div>
+    <div class="frow"><span class="k">Repeat</span><span class="v">Every Mon and Wed<small>Set a do date of its own to repeat</small></span></div>
+  </div>
+  <div class="pane">
+    <div class="ptitle">Old import</div>
+    <div class="frow"><span class="k">Repeat</span><span class="v">This repeat can’t be read<small><span class="link">Remove repeat</span></small></span></div>
+  </div>
+  <div class="pane">
+    <div class="ptitle">Water plants</div>
+    <div class="frow"><span class="k">Do date</span><span class="v">Wed 11 Nov</span></div>
+    <div class="frow"><span class="k">Repeat</span><span class="v">Done occurrence of <span class="link">“Water plants”</span></span></div>
+  </div>
+  <div class="pane">
+    <div class="ptitle">Inbox zero</div>
+    <div class="frow"><span class="k">Repeat</span><span class="v note">Add repeat</span></div>
+  </div>
+</div>
+
+<h2>3 · Several selected — the bulk pane</h2>
+<div class="grid">
+  <div class="pane">
+    <div class="ptitle">3 tasks</div>
+    <div class="frow"><span class="k">Do date</span><span class="v">Mixed</span></div>
+    <div class="frow"><span class="k">Repeat</span><span class="v">Mixed</span></div>
+    <div class="frow"><span class="k">Tags</span><span class="v">#home</span></div>
+  </div>
+  <div class="card">
+    <div class="picker">
+      <div class="title">Repeat 3 tasks</div>
+      <input value="every week">
+      <div class="parsed"><b>Every week</b> · each on its own day · 3 tasks, none moves</div>
+    </div>
+    <p class="why">Read per task: a bare <code>every week</code> gives each task its own weekday. Suggestions for several are the day-free ones.</p>
+  </div>
+</div>
+
+<h2>4 · Quick entry</h2>
+<div class="grid">
+  <div class="card">
+    <div class="qe">Water plants <span class="tint">every mon</span></div>
+    <div class="sum">Do Mon 16 Nov · Repeats every Mon</div>
+    <div style="height:10px"></div>
+    <div class="qe">Standup <span class="tint">due mon 9:30</span> <span class="tint">every weekday</span></div>
+    <div class="sum">Due Mon 16 Nov 09:30 · Repeats every weekday</div>
+    <div style="height:10px"></div>
+    <div class="qe">Pay rent <span class="tint">every month on the 1st from due</span></div>
+    <div class="sum">Due Tue 1 Dec · Repeats every month on the 1st from due <span class="q">Q6</span></div>
+    <div style="height:10px"></div>
+    <div class="qe">Read <span class="tint">every day until 31 dec</span></div>
+    <div class="sum">Do Wed 11 Nov · Repeats every day until 31 Dec 2026</div>
+    <div style="height:10px"></div>
+    <div class="qe">Call mum <span class="tint">every mon 5pm</span></div>
+    <div class="sum">Do Mon 16 Nov 17:00 · Repeats every Mon</div>
+    <p class="why">A repeat is tried before a date at each place from the end, longest first, so "until 31 dec" stays inside it. Backspace right after a tinted part keeps it as text, as today. <code>/repeat mon</code> works anywhere.</p>
+  </div>
+</div>
+
+<h2>5 · Toasts</h2>
+<table class="words">
+  <tr><td>complete one</td><td><span class="toast">Completed “Water plants” · next Wed 18 Nov <u>Undo</u></span></td></tr>
+  <tr><td>late (do date Mon 2 Nov), passing over two</td><td><span class="toast">Completed “Water plants” · next Wed 11 Nov (2 skipped) <u>Undo</u></span></td></tr>
+  <tr><td>the last</td><td><span class="toast">Completed “Course” · that was the last one <u>Undo</u></span></td></tr>
+  <tr><td>no own date to repeat from</td><td><span class="toast">Completed “Water plants” · no do date of its own to repeat from <u>Undo</u></span></td></tr>
+  <tr><td>with subtasks</td><td><span class="toast">Completed “Weekly review” and 4 subtasks · next Mon 16 Nov <u>Undo</u></span></td></tr>
+  <tr><td>several</td><td><span class="toast">Completed 3 tasks · 2 repeat <u>Undo</u></span></td></tr>
+  <tr><td>dropped on the Logbook</td><td><span class="toast">Completed “Water plants” · next Wed 18 Nov <u>Undo</u></span></td></tr>
+  <tr><td>skip</td><td><span class="toast">Skipped “Water plants” · next Wed 18 Nov <u>Undo</u></span></td></tr>
+  <tr><td>skip the last</td><td><span class="toast">“Course”: that was the last one; it no longer repeats <u>Undo</u></span></td></tr>
+  <tr><td>set</td><td><span class="toast">Repeats every Mon · do moved to Mon 16 Nov <u>Undo</u></span></td></tr>
+  <tr><td>set, the same repeat</td><td><span class="toast">Already repeats every Mon</span></td></tr>
+  <tr><td>set on several</td><td><span class="toast">3 tasks repeat every Mon · 2 dates moved <u>Undo</u></span></td></tr>
+  <tr><td>remove</td><td><span class="toast">Removed the repeat of “Water plants” <u>Undo</u></span></td></tr>
+  <tr><td>reopen a copy</td><td><span class="toast">Reopened “Water plants” · it still repeats · next Wed 18 Nov <u>Undo</u></span></td></tr>
+  <tr><td>delete the series</td><td><span class="toast">Deleted “Water plants” · it no longer repeats <u>Undo</u></span></td></tr>
+</table>
+
+<h2><span class="q">Q4</span> The 2-second hold where the done copy shows (the Logbook, a view listing done tasks)</h2>
+<p class="lead">Elsewhere (Today, a branch's list) the completed row is held 2 s as it was, checked, then drawn with its next date or leaves. A held row can't be selected or swiped; its checkbox takes the completion back.</p>
+<div class="grid">
+  <div class="card rec">
+    <h3>(a) No hold where the copy shows <span class="tag">recommended</span></h3>
+    <div class="list">
+      <div class="trow"><span class="check"></span><span class="ttl">Water plants</span><span class="chip rep">↻</span><span class="chip">Wed 18 Nov</span></div>
+      <div class="trow sel"><span class="check"></span><span class="ttl">Pay rent</span></div>
+      <div class="trow"><span class="check on"></span><span class="ttl" style="color:var(--mute)">Water plants</span><span class="chip rep">↻</span><span class="chip">Mon 16 Nov</span></div>
+    </div>
+    <p class="why">The copy is the checked row you see; the live task moves on at once. Nothing hidden, nothing shown twice.</p>
+  </div>
+  <div class="card">
+    <h3>(b) Hold the old row; the copy when the hold ends</h3>
+    <div class="frames">
+      <div><h3>0–2 s</h3><div class="list">
+        <div class="trow held"><span class="check on"></span><span class="ttl">Water plants</span><span class="chip rep">↻</span><span class="chip">Mon 16 Nov</span></div>
+        <div class="trow sel"><span class="check"></span><span class="ttl">Pay rent</span></div>
+      </div></div>
+      <div><h3>after</h3><div class="list">
+        <div class="trow"><span class="check"></span><span class="ttl">Water plants</span><span class="chip rep">↻</span><span class="chip">Wed 18 Nov</span></div>
+        <div class="trow sel"><span class="check"></span><span class="ttl">Pay rent</span></div>
+        <div class="trow"><span class="check on"></span><span class="ttl" style="color:var(--mute)">Water plants</span><span class="chip rep">↻</span><span class="chip">Mon 16 Nov</span></div>
+      </div></div>
+    </div>
+    <p class="why">Like every other view, but the copy has to be hidden for 2 s.</p>
+  </div>
+</div>
+
+<h2><span class="q">Q6</span> <span class="q">Q7</span> <span class="q">Q8</span> <span class="q">Q9</span> Four rules</h2>
+<div class="grid">
+  <div class="card"><h3>Q6 · “from due” with no due date</h3><div class="picker"><input value="every month on the 1st from due"><div class="parsed"><b>Every month on the 1st from due</b> · Tue 1 Dec, Fri 1 Jan, Mon 1 Feb<br>Due date set to Tue 1 Dec</div></div><p class="why">(a, recommended) the due date gets the first one, as a task with no date does. (b) refused: “Pay rent” has no due date to repeat from.</p></div>
+  <div class="card"><h3>Q7 · the count when the rule changes</h3><div class="pane"><div class="frow"><span class="k">Repeat</span><span class="v">Every Tue and Thu 10 times<small>Next after this: Tue 17 Nov</small></span></div></div><p class="why">"Every Thu 10 times" with 6 done; Tue added. (a, recommended) still 4 to go; (b) back to 10.</p></div>
+  <div class="card"><h3>Q8 · weekly “after done” in the same week</h3><div class="picker"><input value="every 5 weeks on thu after done"><div class="parsed"><b>Every 5 weeks on Thu after done</b> · next: tomorrow, Thu 12 Nov, then every 5 weeks after each completion</div><div class="warn">Done on a Wednesday, the next one is that week's Thursday.</div></div><p class="why">(a, recommended) keep ADR 200's reading and warn; (b) revisit it.</p></div>
+  <div class="card"><h3>Q9 · an overdue task</h3><div class="picker"><input value="every mon"><div class="parsed"><b>Every Mon</b> · Mon 16 Nov, Mon 23 Nov, Mon 30 Nov<br>Do date moves to Mon 16 Nov (was Sun 1 Nov)</div></div><p class="why">(a, recommended) the first Monday on or after today; (b) Mon 2 Nov, still overdue.</p></div>
+</div>
+
+<h2>6 · On the phone</h2>
+<div class="grid">
+  <div class="phone"><div class="sheet"><div class="grab"></div>
+    <div class="picker" style="border:0;box-shadow:none">
+      <div class="title">Repeat “Water plants”</div>
+      <input placeholder="every mon…">
+      <div class="item"><span>Every Mon and Wed</span><span class="hint">✓</span></div>
+      <div class="item"><span>Every day</span></div>
+      <div class="item"><span>Every weekday</span></div>
+      <div class="item"><span>Every Mon</span></div>
+      <div class="item quiet"><span>Custom…</span></div>
+      <div class="item"><span>Skip this one</span></div>
+      <div class="item"><span>Remove repeat</span></div>
+    </div></div></div>
+  <div class="phone"><div class="sheet" style="margin-top:40px"><div class="grab"></div>
+    <div class="picker" style="border:0;box-shadow:none">
+      <div class="title">Custom repeat</div>
+      <input value="every 2 weeks on Mon and Thu">
+      <div class="form">
+        <div class="row"><span class="lbl">Every</span><span class="ctl num">2</span><span class="seg"><span>day</span><span class="on">week</span><span>month</span><span>year</span></span></div>
+        <div class="row days"><span class="on">M</span><span>T</span><span>W</span><span class="on">T</span><span>F</span><span>S</span><span>S</span></div>
+        <div class="row"><span class="lbl">Counted</span><span class="seg"><span class="on">schedule</span><span>after done</span></span></div>
+        <div class="row"><span class="lbl">Ends</span><span class="seg"><span class="on">never</span><span>after</span><span>on</span></span></div>
+      </div>
+      <div class="preview"><b>Mon 16 Nov</b>, Thu 19 Nov, Mon 30 Nov</div>
+      <div class="btns"><span class="btn">Back</span><span class="btn pri">Repeat</span></div>
+    </div></div></div>
+  <div>
+    <div class="pane" style="width:280px">
+      <div class="ptitle">Water plants</div>
+      <div class="frow"><span class="k">Do date</span><span class="v">Mon 16 Nov</span></div>
+      <div class="frow"><span class="k">Repeat</span><span class="v">Every Mon and Wed<small>Next after this: Wed 18 Nov</small></span></div>
+    </div>
+    <div style="height:12px"></div>
+    <div class="menu">
+      <div class="item"><span>Repeat…</span></div>
+      <div class="item"><span>Skip this one</span></div>
+      <div class="item"><span>Remove repeat</span></div>
+      <div class="sep"></div>
+      <div class="item"><span>Move to…</span></div>
+      <div class="item"><span>Delete</span></div>
+    </div>
+    <p class="why">The task screen's ⋯ menu; the row's context menu on the desktop has the same three.</p>
+  </div>
+</div>
+
+<h2><span class="q">Q5</span> A done task</h2>
+<p class="lead">(a, recommended) <b>Repeat…</b> isn't offered for a done selection; it's refused: “Water plants” is done: reopen it to repeat it. (b) Allowed: the repeat waits until the task is reopened.</p>
+</main>
+</body>
+</html>

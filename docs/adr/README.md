@@ -205,6 +205,7 @@
 | [201](201-date-chips-you-choose.md) | Do date, Due date and Deadline as chips you choose | accepted |
 | [202](202-phase-6-delivered-unit-by-unit.md) | Phase 6 delivered to the owner's devices unit by unit; Phase 5's exit a rolling week | accepted |
 | [203](203-times-first-in-a-view-sorted-by-hand.md) | Times first in a view sorted by hand | accepted |
+| [204](204-the-repeat-ui.md) | The repeat UI (Phase 6, unit 8) | proposed |
 
 ## Rules
 
