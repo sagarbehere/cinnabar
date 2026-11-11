@@ -72,13 +72,39 @@ export class UndoStack {
     return this.changes;
   }
 
-  /** Records a completed command. A new command clears the redo stack ([CMD-17]). */
-  push(entry: UndoEntry): void {
-    if (entry.set.forward.length === 0) return;
+  /**
+   * Records a completed command. A new command clears the redo stack ([CMD-17]). Returns its handle (the entry itself,
+   * ADR 204 decision 22), or none for a step that wrote nothing and so isn't recorded.
+   */
+  push(entry: UndoEntry): UndoEntry | undefined {
+    if (entry.set.forward.length === 0) return undefined;
     this.done.push(entry);
     if (this.done.length > this.limit) this.done.shift();
     this.undone = [];
     this.count();
+    return entry;
+  }
+
+  /** [CMD-33] ADR 204 decision 22: whether the step `handle` names is still in the history (not undone, not dropped off its end). */
+  has(handle: UndoEntry): boolean {
+    return this.done.includes(handle);
+  }
+
+  /**
+   * [CMD-33] ADR 204 decision 25: takes back the step `handle` names, wherever it is in the history, as an undo of it
+   * would ([CMD-15]: rows changed since are kept), and removes it, the redo stack cleared; a step no longer in the
+   * history is left alone (undefined).
+   */
+  async takeBack(core: CoreContext, handle: UndoEntry): Promise<StepResult | undefined> {
+    const at = this.done.indexOf(handle);
+    if (at < 0) return undefined;
+    this.done.splice(at, 1);
+    this.undone = [];
+    try {
+      return resultOf(handle.label, await revert(core, handle.set));
+    } finally {
+      this.count(); // also when the write failed: the step is off the stack (R-288)
+    }
   }
 
   /**

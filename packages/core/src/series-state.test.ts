@@ -41,6 +41,7 @@ describe('a series as it stands', () => {
       const state = seriesState(view, t.ctx.clock);
       expect(state).toEqual(seriesState(stored, t.ctx.clock));
       expect(skippable(view)).toBe(skippable(stored));
+      expect(skippable(view)).toBe(!view.done && (state.kind === 'moves' || state.kind === 'last')); // one rule, two ways (review F2 of 61c89dc)
       const plan = completionPlan(row, t.ctx.clock);
       expect(plan.outcome).toBe({ none: 'done', unreadable: 'done', inert: 'inert', last: 'ended', moves: 'advanced' }[state.kind]);
       kinds.push(state.kind);

@@ -8,6 +8,7 @@ import type { Schema } from '../query';
 import type { ExportFile, ImportResult } from '../export';
 import type { ViewApplyResult } from '../into-view';
 import type { View } from '../views';
+import type { Completion } from '../tx';
 import type { QuickViewStart } from '../quick-filter';
 import type { KeepState } from '../keeping';
 import type { UpdateState } from '../updates';
@@ -136,6 +137,8 @@ export type CommandEvent =
   /** [CMD-46] An undo or redo that kept rows changed since. */
   | { type: 'kept'; step: 'undo' | 'redo'; label: string; applied: boolean; tasks: number; other: boolean }
   | { type: 'drop'; viewName: string; results: ViewApplyResult[] }
+  /** [UI-104] ADR 204 decision 20: a step that completed a series (moved on, ended or inert): the completions of the tasks asked for, and how many others it completed with them. */
+  | { type: 'series'; asked: readonly Completion[]; others: number }
   /** R-140: what was made says what it is: a task (shown and selected; its note says where it went) or a view (opened). */
   | { type: 'created'; kind: 'task'; id: string; note?: string }
   | { type: 'created'; kind: 'view'; id: string }

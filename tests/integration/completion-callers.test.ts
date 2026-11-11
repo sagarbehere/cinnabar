@@ -23,7 +23,7 @@ const FORMS: Record<string, { pattern: RegExp; files: string[] }> = {
   'a completion recorded': { pattern: /\.complete\(/, files: ['packages/core/src/into-view.ts', 'packages/core/src/tasks.ts'] },
   'the recorded completions read': { pattern: /(?<!\.\.)\.completing\b/, files: ['packages/core/src/completions.ts', 'packages/core/src/tx.ts'] },
   'the writer of completions, wired or run': { pattern: /\bwriteCompletions(Tx)?\b/, files: ['packages/core/src/completions.ts', 'packages/core/src/tx.ts', 'packages/core/src/wiring.ts'] },
-  'the step’s completions read': { pattern: /\.completions\b/, files: ['packages/core/src/commands/tasks.ts'] },
+  'the step’s completions read': { pattern: /\.completions\b/, files: ['packages/core/src/commands/tasks.ts', 'packages/core/src/commands/undoable.ts'] }, // the label; the series toast (ADR 204 decision 20)
   // Review F1 of 1f287bd: a task's status column written, in any form (a literal, a variable, the shorthand), by a step under
   // any name (review 5's N1). Not seen here: a new task's insert, which carries it in its fields (born done in a view that
   // completes, E-13); an import's `upsertKnown` of a file's row and undo's revert and reapply, which write a row's columns
