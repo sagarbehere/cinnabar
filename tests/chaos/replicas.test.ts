@@ -1,16 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { UndoStack } from '../../packages/core/src/commands/undo';
 import { CoreError } from '../../packages/core/src/context';
-import { findCycles } from '../../packages/core/src/cycles';
-import { lifecycleOf } from '../../packages/core/src/lifecycle';
 import { completeTasks, createTask, deleteTasks, changeTags, moveTasks, reopenTasks, updateTask } from '../../packages/core/src/operations/tasks';
 import { purgeTask, restoreTask } from '../../packages/core/src/operations/trash';
-import { SYNCED_TABLES } from '../../packages/core/src/tables';
 import { listTrash } from '../../packages/core/src/tasks';
-import { undoable } from '../../packages/core/src/commands/undoable';
-import type { Tx } from '../../packages/core/src/tx';
-import { addMockProperties, commandContext, liveTasks, storedRows, type TestCore } from '../../packages/core/src/testing';
+import { addMockProperties, liveTasks } from '../../packages/core/src/testing';
 import { replicas, type Replicas } from '../sync/harness';
+import { checkConverged, DEVICES, devicesOf, generator, LONG, rounds, SEEDS, step, type Device, type Random } from './kit';
 
 // The chaos test (ADR 156): three devices of one account go offline and online at random and make
 // random edits through core's operations, as the app's commands do; then, all online and repaired,
@@ -18,46 +13,10 @@ import { replicas, type Replicas } from '../sync/harness';
 // repair must write nothing (§4 rule 4). The seed makes the edits repeatable (the timing of
 // messages isn't). Short in the full run (`npm run test:evolu`); `npm run test:chaos` runs it long.
 
-const LONG = !!process.env.CHAOS_LONG;
-/** Fixed seeds, so a failure repeats; the long run adds one new seed per run, printed in its name. */
-const SEEDS = LONG ? [...Array.from({ length: 12 }, (_, i) => i + 1), Date.now() % 1_000_000] : [1, 2];
 const ROUNDS = LONG ? 120 : 30;
-const DEVICES = ['mac-studio', 'firefox', 'webkit'] as const;
-/** The chance in a round that a device goes offline, or comes back online. */
-const TOGGLE = 0.15;
-/** At most this long between rounds, so some messages arrive mid-way and some wait (ms). */
-const MAX_PAUSE_MS = 15;
-/** How long the replicas may take to converge once every device is online. */
-const SETTLE_MS = 30_000;
-
-/** mulberry32: a small seeded generator, so a seed repeats the same choices. */
-function generator(seed: number) {
-  let a = seed >>> 0;
-  const next = () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  const below = (n: number) => Math.floor(next() * n);
-  return { next, below, pick: <T>(items: readonly T[]): T | undefined => items[below(items.length)] };
-}
-type Random = ReturnType<typeof generator>;
-
-interface Device {
-  name: string;
-  core: TestCore;
-  undo: UndoStack;
-  online: boolean;
-}
 
 /** One random edit, as a command makes it: through an operation inside a transaction, kept for undo. */
 type Edit = (d: Device, r: Random) => Promise<void>;
-
-/** As `undoable` runs a command's transaction (R-197): the same function, its notification unheard. */
-const step = (d: Device, label: string, write: (tx: Tx) => Promise<unknown>): Promise<void> =>
-  undoable({ ...commandContext(d.core, { undo: d.undo }).ctx, notify: () => undefined }, label, async (tx) => void (await write(tx)));
 
 const ids = async (d: Device) => (await liveTasks(d.core)).map((t) => t.id);
 const one = async (d: Device, r: Random) => r.pick(await ids(d));
@@ -144,28 +103,6 @@ type Tally = Record<string, { ran: number; refused: number }>;
 const MIN_RUNS = 3;
 const neverSucceeded = (tally: Tally) => Object.entries(tally).filter(([name, k]) => name !== 'undo' && k.ran >= MIN_RUNS && k.refused === k.ran).map(([name, k]) => `${name} (${k.ran}×)`);
 
-/** Every stored row of every synced table (the catalogue's, R-198), as one text: what a write would change. */
-async function rowsText(t: TestCore): Promise<string> {
-  return JSON.stringify(await Promise.all(SYNCED_TABLES.map((table) => storedRows(t, table))));
-}
-
-/** `settled()` already holds every device to the same rows in every table; this adds what one device's rows must be. */
-async function checkConverged(sync: Replicas, devices: Device[]): Promise<void> {
-  await sync.settled(SETTLE_MS);
-  await sync.maintainAll(); // each repairs on its own (cycles, orphans, lifecycle mixes), then they sync
-  const repaired = await Promise.all(devices.map((d) => rowsText(d.core)));
-  await sync.maintainAll();
-  for (const [i, d] of devices.entries()) expect(await rowsText(d.core), `a second repair wrote something on ${d.name} (§4 rule 4)`).toBe(repaired[i]);
-  // ADR 169: every task not deleted for good, live or in the Trash; one deleted for good is read by nothing
-  const tasks = (await storedRows(devices[0]!.core, 'task')).filter((t) => lifecycleOf(t) !== 'gone');
-  expect(findCycles(new Map(tasks.map((t) => [t.id as string, t.parent_id as string | null])))).toEqual([]);
-  const live = await liveTasks(devices[0]!.core);
-  const liveIds = new Set(live.map((t) => t.id));
-  const underDeleted = live.filter((t) => typeof t.parent_id === 'string' && !liveIds.has(t.parent_id));
-  expect(underDeleted, 'a live task under a deleted parent ([TREE-18])').toEqual([]);
-  for (const d of devices.slice(1)) expect(await liveTasks(d.core), `${d.name} reads differently`).toEqual(live);
-}
-
 let sync: Replicas | undefined;
 afterEach(() => sync?.close());
 /** Every seed's tally summed: a rare kind (weight 1) can run under `MIN_RUNS` times in one seed (review F1 of 8ff3b40). */
@@ -185,21 +122,11 @@ describe('chaos: three devices, random offline periods and concurrent edits', ()
     it(`[SYNC-06] [TREE-10] [TREE-18] seed ${seed}: all converge to one sound tree`, { timeout: LONG ? 300_000 : 60_000 }, async () => {
       const s = (sync = await replicas(DEVICES));
       const r = generator(seed);
-      const devices: Device[] = DEVICES.map((name) => ({ name, core: s.devices[name]!, undo: new UndoStack(), online: true }));
+      const devices = devicesOf(s);
       await addMockProperties(devices[0]!.core);
       await s.settled();
       const tally: Tally = {};
-      for (let round = 0; round < ROUNDS; round++) {
-        for (const d of devices) {
-          if (r.next() < TOGGLE) {
-            (d.online ? s.offline : s.online)(d.name);
-            d.online = !d.online;
-          }
-          await randomEdit(d, r, tally);
-        }
-        await new Promise((resolve) => setTimeout(resolve, r.below(MAX_PAUSE_MS)));
-      }
-      for (const d of devices.filter((x) => !x.online)) s.online(d.name);
+      await rounds(s, devices, r, ROUNDS, (d) => randomEdit(d, r, tally));
       await checkConverged(s, devices);
       addTally(total, tally);
       seedsDone++;
