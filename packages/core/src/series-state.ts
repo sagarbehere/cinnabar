@@ -1,0 +1,76 @@
+// [DATA-51] [DATA-53] [DATA-54] [DATA-55] A task's repeat as it stands (ADR 204 decision 1): what completing it would do,
+// worked out once over its own dates, for the pane, the commands' `when`, the toast's preview and the write alike. A
+// subject is read from a `tasks_v` row (what the app holds; its inherited dates too) or from a stored row (what a step
+// writes from); `series-state.test.ts` holds the two readings equal.
+import { DATE_FIELDS, DATE_GROUPS, ownColumn, type DateField, type IsoDate } from '@cinnabar/filter';
+import type { Row } from '@cinnabar/storage/adapter';
+import type { Clock } from './clock';
+import { anchorToday, ownGroupOf } from './date-group';
+import { storedTitle } from './query';
+import { ANCHOR_FIELD, readRecurrence, repeatDoneOf, type SeriesMove, type StoredRepeat } from './recurrence';
+import { nextOccurrence } from './repeat-engine';
+import { statusOf } from './status';
+
+/** [DATA-53] What a repeat is resolved over: the task's own date groups and its effective (inherited) ones, as `tasks_v` reads them. */
+export interface RepeatSubject {
+  title: string;
+  done: boolean;
+  own: Row;
+  effective: Row;
+  recurrence: unknown;
+  /** The occurrences done or skipped, as read ([DATA-51]). */
+  repeatDone: number;
+}
+
+const groupColumns = (f: DateField): string[] => [f, ...Object.values(DATE_GROUPS[f])];
+
+/** [DATA-53] A task's subject from its `tasks_v` row (raw or decoded): each date group's own columns (`__own`) and effective ones. */
+export function subjectOfView(row: Readonly<Record<string, unknown>>): RepeatSubject {
+  const own: Row = {};
+  const effective: Row = {};
+  const text = (v: unknown) => (typeof v === 'string' ? v : null); // a group's columns are text; anything else reads as none
+  for (const c of DATE_FIELDS.flatMap(groupColumns)) {
+    own[c] = text(row[ownColumn(c)]);
+    effective[c] = text(row[c]);
+  }
+  return { title: storedTitle(row.title), done: statusOf(row.status) === 'done', own, effective, recurrence: row.recurrence ?? null, repeatDone: repeatDoneOf(row.repeat_done) };
+}
+
+/** [DATA-51] A task's subject from its stored row: a stored row knows no inheritance, so its effective dates are its own. */
+export function subjectOfStored(row: Row): RepeatSubject {
+  return { title: storedTitle(row.title), done: statusOf(row.status) === 'done', own: row, effective: row, recurrence: row.recurrence ?? null, repeatDone: repeatDoneOf(row.repeat_done) };
+}
+
+/**
+ * What a task's repeat is now: none, one that can't be read ([DATA-51]), inert (its anchor's own date missing, [DATA-53]),
+ * on its last occurrence (completing it ends the series, [DATA-54]), or moving on: the occurrence it is on, the next, those
+ * passed over, and the count it would then have.
+ */
+export type SeriesState =
+  | { kind: 'none' }
+  | { kind: 'unreadable' }
+  | { kind: 'inert'; repeat: StoredRepeat }
+  | { kind: 'last'; repeat: StoredRepeat }
+  | ({ kind: 'moves'; repeat: StoredRepeat; occurrence: IsoDate; count: number } & SeriesMove);
+
+/** [DATA-17] [DATA-51] [DATA-53]–[DATA-55] What a task's repeat is now: what completing it today would do (ADR 200 decisions 20–23). */
+export function seriesState(s: RepeatSubject, clock: Pick<Clock, 'now' | 'today'>): SeriesState {
+  const repeat = readRecurrence(s.recurrence);
+  if (repeat === null) return { kind: 'none' };
+  if (repeat === 'unreadable') return { kind: 'unreadable' };
+  const anchor = ownGroupOf(ANCHOR_FIELD[repeat.anchor], s.own);
+  if (anchor.date === null) return { kind: 'inert', repeat }; // [DATA-53] no own date to repeat from
+  const next = repeat.from === 'completion'
+    ? nextOccurrence(repeat.rule, clock.today(), clock.today()) // [DATA-55] counted from the day of completing
+    : nextOccurrence(repeat.rule, anchor.date, anchorToday(anchor.zone, clock)); // [DATA-54]
+  const count = s.repeatDone + 1 + (next?.skipped ?? 0);
+  const limit = repeat.rule.end?.kind === 'count' ? repeat.rule.end.count : null;
+  if (next === null || (limit !== null && count >= limit)) return { kind: 'last', repeat };
+  return { kind: 'moves', repeat, occurrence: anchor.date, next: next.date, skipped: next.skipped, count };
+}
+
+/** [DATA-61] Whether *Skip this one* applies (B-132): an open task whose repeat reads and has its anchor's own date (no clock needed). */
+export function skippable(s: RepeatSubject): boolean {
+  const repeat = readRecurrence(s.recurrence);
+  return !s.done && repeat !== null && repeat !== 'unreadable' && ownGroupOf(ANCHOR_FIELD[repeat.anchor], s.own).date !== null;
+}

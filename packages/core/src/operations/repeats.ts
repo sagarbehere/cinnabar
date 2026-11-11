@@ -8,10 +8,10 @@ import type { CoreContext } from '../context';
 import { dateGroup, editedGroups, shiftedDates } from '../date-group';
 import { CoreError } from '../errors';
 import { decodedTasksOf, storedTitle, type DecodedTask, type Schema } from '../query';
-import { ANCHOR_FIELD, repeatDoneOf, storedRecurrence, type RepeatAnchor } from '../recurrence';
-import { repeatPlan, subjectOfView, type RepeatPlan } from '../repeat-plan';
+import { ANCHOR_FIELD, repeatDoneOf, storedRecurrence, type RepeatAnchor, type SeriesMove } from '../recurrence';
+import { repeatPlan, type RepeatPlan } from '../repeat-plan';
+import { skippable, subjectOfStored, subjectOfView } from '../series-state';
 import { weekStart } from '../settings';
-import { statusOf } from '../status';
 import { liveRowsAheadTx } from '../tasks';
 import { quotedTitle } from '../title-text';
 import type { Tx } from '../tx';
@@ -61,7 +61,7 @@ export async function setRepeat(tx: Tx, ctx: CoreContext, schema: Schema, input:
 }
 
 /** [DATA-61] What a skip did to one task: moved to its next occurrence, or ended the series (its last occurrence). */
-export type Skipped = { id: string; outcome: 'skipped'; next: string; skipped: number } | { id: string; outcome: 'ended' };
+export type Skipped = ({ id: string; outcome: 'skipped' } & SeriesMove) | { id: string; outcome: 'ended' };
 
 /** [DATA-61] A repeat removed: the rule and the count, together (`docs/architecture.md` §4 rule 6). */
 const NO_REPEAT = { recurrence: null, repeat_done: null };
@@ -73,7 +73,7 @@ const NO_REPEAT = { recurrence: null, repeat_done: null };
  */
 export async function skipOccurrence(tx: Tx, ctx: CoreContext, input: { ids: readonly string[] }): Promise<Skipped[]> {
   const plans = (await liveRowsAheadTx(tx, ctx, input.ids)).map((row) => ({ id: String(row.id), row, plan: completionPlan(row, ctx.clock) }));
-  const stuck = plans.find(({ row, plan }) => statusOf(row.status) === 'done' || (plan.outcome === 'done' && !plan.ended));
+  const stuck = plans.find(({ row }) => !skippable(subjectOfStored(row))); // B-132: the commands' `when` asks the same
   if (stuck) throw new CoreError(`${quotedTitle(storedTitle(stuck.row.title))} has no repeat to skip.`);
   const out: Skipped[] = [];
   for (const { id, plan } of plans) {

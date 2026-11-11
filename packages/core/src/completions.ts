@@ -4,44 +4,45 @@
 import { daysBetween, type IsoDate, type Status } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import type { Clock } from './clock';
-import { anchorToday, ownGroupOf, shiftedDates } from './date-group';
+import { shiftedDates } from './date-group';
 import { writeDoneCopiesTx } from './done-copy';
 import { seriesTreesTx, type SeriesTrees } from './series-subtasks';
 import { statusOf } from './status';
 import { CoreError } from './errors';
 import { storedTitle } from './query';
-import { ANCHOR_FIELD, readRecurrence, repeatDoneOf } from './recurrence';
-import { nextOccurrence } from './repeat-engine';
+import type { RepeatAnchor, SeriesMove } from './recurrence';
+import { seriesState, subjectOfStored } from './series-state';
 import { quotedTitle } from './title-text';
 import type { Completion, StepContext, Tx } from './tx';
 
-/** [DATA-58] What completing one task does: it is done (a series that has ended says so), or it moves forward. */
+/** [DATA-58] What completing one task does: it is done (a plain task, or a series inert or on its last), or it moves forward. */
 export type CompletionPlan =
-  | { outcome: 'done'; ended?: true }
-  | { outcome: 'advanced'; values: Row; next: IsoDate; skipped: number; occurrence: IsoDate; step: number };
-
-const DONE: CompletionPlan = { outcome: 'done' };
+  | { outcome: 'done' | 'ended' }
+  | { outcome: 'inert'; anchor: RepeatAnchor }
+  | ({ outcome: 'advanced'; values: Row; occurrence: IsoDate; step: number } & SeriesMove);
 
 /**
- * [DATA-17] [DATA-51] [DATA-53]–[DATA-55] What completing the task on stored row `row` does: a task with no repeat, one
- * that can't be read, or one without its anchor's own date is done; a series whose next occurrence doesn't exist (its
- * count reached, past its end, none within ten years) is done and has ended; otherwise it moves forward: its own dates
- * by the anchor's step in days, each group's time and zone kept, and `repeat_done` counted (one update, decision 26).
+ * [DATA-17] [DATA-51] [DATA-53]–[DATA-55] What completing the task on stored row `row` does, as `seriesState` says: a task
+ * with no repeat, or one that can't be read, is done; one without its anchor's own date is done, inert; a series on its
+ * last occurrence is done and ends; otherwise it moves forward: its own dates by the anchor's step in days, each group's
+ * time and zone kept, and `repeat_done` counted (one update, ADR 200 decision 26).
  */
 export function completionPlan(row: Row, clock: Pick<Clock, 'now' | 'today' | 'timeZone'>): CompletionPlan {
-  const repeat = readRecurrence(row.recurrence);
-  if (repeat === null || repeat === 'unreadable') return DONE;
-  const anchor = ownGroupOf(ANCHOR_FIELD[repeat.anchor], row);
-  if (anchor.date === null) return DONE; // [DATA-53] inert: no own date to repeat from
-  const next = repeat.from === 'completion'
-    ? nextOccurrence(repeat.rule, clock.today(), clock.today()) // [DATA-55] counted from the day of completing
-    : nextOccurrence(repeat.rule, anchor.date, anchorToday(anchor.zone, clock)); // [DATA-54]
-  const done = repeatDoneOf(row.repeat_done) + 1 + (next?.skipped ?? 0);
-  const count = repeat.rule.end?.kind === 'count' ? repeat.rule.end.count : null;
-  if (next === null || (count !== null && done >= count)) return { outcome: 'done', ended: true };
-  const step = daysBetween(anchor.date, next.date);
-  const values = { ...shiftedDates(row, step, clock), repeat_done: done };
-  return { outcome: 'advanced', values, next: next.date, skipped: next.skipped, occurrence: anchor.date, step };
+  const state = seriesState(subjectOfStored(row), clock);
+  switch (state.kind) {
+    case 'none':
+    case 'unreadable':
+      return { outcome: 'done' };
+    case 'inert':
+      return { outcome: 'inert', anchor: state.repeat.anchor };
+    case 'last':
+      return { outcome: 'ended' };
+    case 'moves': {
+      const step = daysBetween(state.occurrence, state.next);
+      const values = { ...shiftedDates(row, step, clock), repeat_done: state.count };
+      return { outcome: 'advanced', values, next: state.next, skipped: state.skipped, occurrence: state.occurrence, step };
+    }
+  }
 }
 
 /** One task's write at the step's end: done, or reopened (a done subtask reset), and the dates and count it moves to. */
@@ -66,7 +67,7 @@ export async function writeCompletionsTx(tx: Tx, ctx: StepContext): Promise<read
   const writes: EndWrite[] = [];
   for (const [id, plan] of plans) {
     const row = tx.storedAhead('task', id) as Row;
-    if (!trees.resets.has(id)) writes.push(plan.outcome === 'done' ? { id, row, status: 'done', values: {} } : { id, row, values: plan.values });
+    if (!trees.resets.has(id)) writes.push(plan.outcome === 'advanced' ? { id, row, values: plan.values } : { id, row, status: 'done', values: {} });
   }
   for (const [id, { row, series }] of trees.resets) {
     const { step } = plans.get(series) as Extract<CompletionPlan, { outcome: 'advanced' }>; // a series moves forward by its plan
@@ -79,7 +80,8 @@ export async function writeCompletionsTx(tx: Tx, ctx: StepContext): Promise<read
   await writeDoneCopiesTx(tx, ctx, trees.copies);
   return [...plans].map(([id, plan]): Completion => {
     if (trees.resets.has(id)) return { id, outcome: 'copied' };
-    return plan.outcome === 'done' ? { id, outcome: 'done', ...(plan.ended ? { ended: true } : {}) } : { id, outcome: 'advanced', next: plan.next, skipped: plan.skipped };
+    if (plan.outcome === 'advanced') return { id, outcome: 'advanced', next: plan.next, skipped: plan.skipped };
+    return plan.outcome === 'inert' ? { id, outcome: 'inert', anchor: plan.anchor } : { id, outcome: plan.outcome };
   });
 }
 

@@ -18,16 +18,17 @@ import type { Clock } from './clock';
 import { CoreError } from './errors';
 import { canonicalJson } from './json';
 import { CREATION_UNDONE, revivalOf } from './lifecycle';
+import type { RepeatAnchor, SeriesMove } from './recurrence';
 
 /**
- * [DATA-58] What the step's end did with a task whose completion the step recorded: done (`ended` when it was a series'
- * last occurrence, [DATA-54]), moved forward to `next`, with the occurrences `skipped` ([DATA-17]), or, a subtask completed
- * with a series that moved forward, reset with it and copied ([DATA-56]).
+ * [DATA-58] What the step's end did with a task whose completion the step recorded: done; done as a series without its
+ * anchor's own date (`inert`, [DATA-53]) or on its last occurrence (`ended`, [DATA-54]); moved forward to `next`, with the
+ * occurrences `skipped` ([DATA-17]); or, a subtask completed with a series that moved forward, reset with it and copied ([DATA-56]).
  */
 export type Completion =
-  | { id: string; outcome: 'done'; ended?: true }
-  | { id: string; outcome: 'advanced'; next: string; skipped: number }
-  | { id: string; outcome: 'copied' };
+  | { id: string; outcome: 'done' | 'ended' | 'copied' }
+  | { id: string; outcome: 'inert'; anchor: RepeatAnchor }
+  | ({ id: string; outcome: 'advanced' } & SeriesMove);
 
 /** [DROP-13] A drop's changes to a task it completes, for the task's done copy, in stored form (ADR 200 decision 27, D135). */
 export interface CopyEdits {

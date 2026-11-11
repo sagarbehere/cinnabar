@@ -1,42 +1,15 @@
 // [DATA-53] Setting a repeat (ADR 204 decisions 2–6): what a phrase gives one task, worked out before anything is written,
 // over what `tasks_v` reads of the task (its own dates and those it inherits). `setRepeat` writes what it says; a preview
 // shows the same (docs/architecture.md §2: a preview of a write calls the function the write uses).
-import { addDays, DATE_FIELDS, DATE_GROUPS, ownColumn, type DateField, type IsoDate } from '@cinnabar/filter';
-import type { Row } from '@cinnabar/storage/adapter';
+import { addDays, type IsoDate } from '@cinnabar/filter';
 import type { Clock } from './clock';
 import { anchorToday, ownGroupOf, type OwnGroup } from './date-group';
-import { storedTitle } from './query';
-import { ANCHOR_FIELD, readRecurrence, repeatDoneOf, type RepeatAnchor, type StoredRepeat } from './recurrence';
+import { ANCHOR_FIELD, readRecurrence, type RepeatAnchor, type StoredRepeat } from './recurrence';
 import { firstOccurrence, nextOccurrence } from './repeat-engine';
 import { formatRepeat, parseRepeat, type TypedRepeat } from './repeat-phrase';
 import { writeRule, type RepeatRule } from './repeat-rule';
-import { statusOf } from './status';
+import type { RepeatSubject } from './series-state';
 import { quotedTitle } from './title-text';
-
-/** [DATA-53] What a repeat is resolved over: the task's own date groups and its effective (inherited) ones, as `tasks_v` reads them. */
-export interface RepeatSubject {
-  title: string;
-  done: boolean;
-  own: Row;
-  effective: Row;
-  recurrence: unknown;
-  /** The occurrences done or skipped, as read ([DATA-51]). */
-  repeatDone: number;
-}
-
-const groupColumns = (f: DateField): string[] => [f, ...Object.values(DATE_GROUPS[f])];
-
-/** [DATA-53] A task's subject from its `tasks_v` row (raw or decoded): each date group's own columns (`__own`) and effective ones. */
-export function subjectOfView(row: Readonly<Record<string, unknown>>): RepeatSubject {
-  const own: Row = {};
-  const effective: Row = {};
-  const text = (v: unknown) => (typeof v === 'string' ? v : null); // a group's columns are text; anything else reads as none
-  for (const c of DATE_FIELDS.flatMap(groupColumns)) {
-    own[c] = text(row[ownColumn(c)]);
-    effective[c] = text(row[c]);
-  }
-  return { title: storedTitle(row.title), done: statusOf(row.status) === 'done', own, effective, recurrence: row.recurrence ?? null, repeatDone: repeatDoneOf(row.repeat_done) };
-}
 
 /** What the clock and the settings give a plan: today, and the week start ([DATA-27], 1 = Monday). */
 export interface PlanContext {

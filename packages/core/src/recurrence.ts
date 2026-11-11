@@ -1,6 +1,6 @@
 // [DATA-51] [DATA-53] A task's repeat as stored (ADR 200 decision 19): `recurrence`, a whole JSON value, and
 // `repeat_done`, read tolerantly, as every stored value is (§4 rule 3): what doesn't read is "can't be read" or 0.
-import { isRecord, type DateField } from '@cinnabar/filter';
+import { isRecord, type DateField, type IsoDate } from '@cinnabar/filter';
 import { parsedJson } from './json';
 import { readRule, writeRule, type RepeatRule } from './repeat-rule';
 
@@ -29,6 +29,12 @@ export function readRecurrence(stored: unknown): StoredRepeat | null | 'unreadab
   const rule = readRule(value.rule);
   const from = FROMS.find((f) => f === value.from);
   return rule && from && isAnchor(value.anchor) ? { rule, from, anchor: value.anchor } : 'unreadable';
+}
+
+/** [DATA-58] [DATA-61] A series moved on, by a completion or a skip: its next date and the occurrences passed over (ADR 204 decision 8, B-132). */
+export interface SeriesMove {
+  next: IsoDate;
+  skipped: number;
 }
 
 /** [DATA-51] A repeat as `recurrence` stores it, the one writer of the whole value (ADR 200 decision 19; set by [DATA-53]). */

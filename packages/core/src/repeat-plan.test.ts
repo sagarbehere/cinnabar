@@ -1,6 +1,7 @@
 // [DATA-53] What a repeat set would do, before it is written: the preview's dates (ADR 204 decisions 4, 6 and 12).
 import { describe, expect, it } from 'vitest';
-import { repeatPlan, subjectOfView } from './repeat-plan';
+import { repeatPlan } from './repeat-plan';
+import { subjectOfView } from './series-state';
 import { fixedClock } from './testing';
 
 const clock = fixedClock(); // Sun 27 Sep 2026

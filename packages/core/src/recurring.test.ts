@@ -96,11 +96,11 @@ describe('completing a recurring task', () => {
     const left = await recurring('FREQ=DAILY;COUNT=3', { title: 'Course', do_date: FIXTURE_TODAY }, { done: 1 }); // the 2nd of 3
     expect((await complete(left)).set.completions).toEqual([{ id: left, outcome: 'advanced', next: '2026-09-28', skipped: 0 }]);
     const late = await recurring('FREQ=DAILY;COUNT=3', { title: 'Course', do_date: '2026-09-25' }, { done: 1 }); // the 2nd done, the 3rd (26th) skipped: none left
-    expect((await complete(late)).set.completions).toEqual([{ id: late, outcome: 'done', ended: true }]);
+    expect((await complete(late)).set.completions).toEqual([{ id: late, outcome: 'ended' }]);
     const lateLeft = await recurring('FREQ=DAILY;COUNT=4', { title: 'Course', do_date: '2026-09-25' }, { done: 1 }); // the 26th skipped, the 4th (27th) left
     expect((await complete(lateLeft)).set.completions).toEqual([{ id: lateLeft, outcome: 'advanced', next: FIXTURE_TODAY, skipped: 1 }]);
     const far = await recurring('FREQ=YEARLY;INTERVAL=20;BYMONTH=9;BYMONTHDAY=27', { title: 'Reunion', do_date: FIXTURE_TODAY });
-    expect((await complete(far)).set.completions).toEqual([{ id: far, outcome: 'done', ended: true }]);
+    expect((await complete(far)).set.completions).toEqual([{ id: far, outcome: 'ended' }]);
   });
 
   it('[DATA-53] [DATA-17] a deadline repeats too, and a date before the anchor keeps its distance behind it', async () => {
@@ -116,14 +116,14 @@ describe('completing a recurring task', () => {
   ])('[DATA-54] a series that has ended, %s, is completed as a plain task, its repeat kept', async (_, rule, dates, o) => {
     const id = await recurring(rule, dates, o);
     const { set, task } = await complete(id);
-    expect(set.completions).toEqual([{ id, outcome: 'done', ended: true }]);
+    expect(set.completions).toEqual([{ id, outcome: 'ended' }]);
     expect(task).toMatchObject({ status: 'done', do_date: FIXTURE_TODAY });
     expect(readRecurrence(task.recurrence)).toMatchObject({ anchor: 'do' }); // the repeat kept
   });
 
   it('[DATA-53] [DATA-51] without its anchor’s own date, or with a repeat that can’t be read, it is completed as a plain task', async () => {
     const inert = await recurring('FREQ=DAILY', { title: 'No do date', due_date: FIXTURE_TODAY }); // repeats from do, which it hasn't
-    expect((await complete(inert)).set.completions).toEqual([{ id: inert, outcome: 'done' }]);
+    expect((await complete(inert)).set.completions).toEqual([{ id: inert, outcome: 'inert', anchor: 'do' }]); // done, saying why (B-132)
     const odd = await t.task({ title: 'Odd', do_date: FIXTURE_TODAY });
     await writtenElsewhere(t, 'task', odd, { recurrence: '{"v":1,"rule":"FREQ=HOURLY","from":"schedule","anchor":"do"}', repeat_done: 0 });
     const { set, task } = await complete(odd);
