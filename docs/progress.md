@@ -16,13 +16,13 @@ _Last updated: 2026-11-11, the ninety-fourth session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D137); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the ninety-fourth session** (8c8e30d..HEAD, pushed): **unit 7d**: decision 28's outcomes as two-replica tests ([DATA-59], B-131 stated), the recurring chaos test (passed long), 1,000 completions measured (D136: core's reads per parent fixed; Evolu's write left). B-134 (indent under many parents). A FLAKY fixed ([DATA-15]'s test id).
+**Done in the ninety-fourth session** (8c8e30d..HEAD): **unit 7d**: decision 28's outcomes as two-replica tests ([DATA-59], B-131 stated), the recurring chaos test (passed long), 1,000 completions measured (D136: core's reads per parent fixed; Evolu's write left). B-134 (indent under many parents). A full run's property test caught the engine past its ten-year horizon: fixed ([DATA-54], ten calendar years). FLAKYs fixed ([DATA-15]'s id; B-73's FILT-13, gather). B-84 again. Full run passed on d23c0fd.
 
 ## Next
 
 1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Units 1–4 deployed (the deploy log below); 5–7d built (the recurrence engine; nothing a person sees: no UI sets a repeat until unit 8). **Next: unit 8, the recurrence UI** (decisions 37–42 and the hold, decision 29; `setRepeat(ids, rule)` by decision 22's anchor rules, D134; B-132, B-133). A phase-sized design: rendered UI options, fresh-agent critiques, the owner accepts (the "design critique before build" memory).
    Also: the visual tolerance (0.2 %) let 2e-1's Settings boxes pass unseen; the editor's Layout section has no snapshot.
-2. **The next scoped review** after 6 product commits since c81e543.
+2. **The next scoped review** after 6 product commits since c81e543 (4 so far).
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
 4. **Phase 8, the agent, after Phase 7** (ADR 196): its plan is in `git show 346ca73:docs/progress.md`.
 - `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week. Timings swing when another session loads the Mac: check `uptime` first.
