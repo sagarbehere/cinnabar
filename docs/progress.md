@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-10, the ninety-third session._
+_Last updated: 2026-11-11, the ninety-fourth session._
 
 ## Where we are
 
@@ -14,13 +14,13 @@ _Last updated: 2026-11-10, the ninety-third session._
 | 7 — a native iOS and iPadOS build | Not started (ADR 199; first: Xcode vs the standing decision). |
 | 8 — the agent | Decided, not started (ADR 196; its plan below). |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D136); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D137); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the ninety-third session** (96bd273..HEAD, pushed): units **7a-2, the done copy** ([DATA-57], D132), **7b, a series' subtasks** ([DATA-56], D133), **7c-1, skip and remove** ([DATA-60], [DATA-61], D134) and **7c-2, drops** ([DROP-13], D135: the rules folded into the copy); each reviewed and fixed (B-131 to 7d; B-132, B-133 to unit 8); the **scoped review** of 696ced9..c81e543 (R-412–R-415: fixed, or B-132); `perf:sweep` not a finding (*Priority* on a task over twice now: profile it if a third). Relay tests timed out three times under load (FLAKY, all passed alone). Full run passed on a44ef22 (7.5 min).
+**Done in the ninety-fourth session** (8c8e30d..HEAD, pushed): **unit 7d**: decision 28's outcomes as two-replica tests ([DATA-59], B-131 stated), the recurring chaos test (passed long), 1,000 completions measured (D136: core's reads per parent fixed; Evolu's write left). B-134 (indent under many parents). A FLAKY fixed ([DATA-15]'s test id).
 
 ## Next
 
-1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Units 1–4 deployed (the deploy log below); 5, 6 and 7a-1 built (nothing a person sees: no UI sets a repeat until unit 8). 7a-2, 7b, 7c-1, 7c-2 built. **Next: unit 7d** (decision 28's outcomes as two-replica tests, B-131, the chaos test, 1,000 completions measured), then unit 8, the UI (with B-132, B-133).
+1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Units 1–4 deployed (the deploy log below); 5–7d built (the recurrence engine; nothing a person sees: no UI sets a repeat until unit 8). **Next: unit 8, the recurrence UI** (decisions 37–42 and the hold, decision 29; `setRepeat(ids, rule)` by decision 22's anchor rules, D134; B-132, B-133). A phase-sized design: rendered UI options, fresh-agent critiques, the owner accepts (the "design critique before build" memory).
    Also: the visual tolerance (0.2 %) let 2e-1's Settings boxes pass unseen; the editor's Layout section has no snapshot.
 2. **The next scoped review** after 6 product commits since c81e543.
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
