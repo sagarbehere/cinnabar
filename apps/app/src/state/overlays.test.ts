@@ -69,3 +69,14 @@ describe('the overlays over the list ([CMD-28], R-146)', () => {
   });
 
 });
+
+describe('the repeat builder in Esc’s order (ADR 204 decision 14)', () => {
+  it('[CMD-28] [UI-102] an Esc, queued or not, takes the builder back to its picker, on the tasks it holds (review F3 of 06020fe)', () => {
+    const s = opened('repeat builder');
+    const builder = s.repeatBuilder;
+    closeInnermost(s, () => {});
+    expect(s.repeatBuilder).toBeNull();
+    expect(s.picker).toEqual({ kind: 'repeat', target: builder?.target });
+    expect(s.pickerRepeat).toBe(builder?.subjects);
+  });
+});

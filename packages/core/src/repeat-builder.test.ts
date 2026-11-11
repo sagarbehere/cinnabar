@@ -5,6 +5,7 @@ import { addDays } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { anchorChoices, builderStart, controlsFor, controlsOn, phraseOfControls, repeatOfControls, repeatWarnings, type RepeatControls } from './repeat-builder';
 import type { PlanContext } from './repeat-plan';
+import { weekFrom } from './repeat-rule';
 import type { RepeatSubject } from './series-state';
 import { repeatStored, repeatTestCore, type TestCore } from './testing';
 
@@ -36,6 +37,19 @@ describe('the controls and the phrase (ADR 204 decision 14)', () => {
     const weekly = controlsFor(await subjects(id), 'every 2 weeks on tue', plan) as RepeatControls;
     expect({ ...weekly, freq: 'monthly' as const }).toMatchObject({ monthDays: [27], nth: 4, weekday: 'SU' }); // kept from the day
     expect(controlsFor(await subjects(id), 'whenever', plan)).toBeUndefined();
+  });
+
+  it('[UI-102] Ends on starts a year after the day, the month’s last day when that year’s month is shorter (review F1 of 06020fe)', () => {
+    expect(controlsOn('2026-09-30').until).toBe('2027-09-30');
+    expect(controlsOn('2027-01-31').until).toBe('2028-01-31');
+    expect(controlsOn('2028-02-29').until).toBe('2029-02-28');
+    expect(controlsOn('2027-02-28').until).toBe('2028-02-28');
+  });
+
+  it('[UI-102] [DATA-27] the week’s days in order from its start', () => {
+    expect(weekFrom(1)).toEqual(['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']);
+    expect(weekFrom(7)).toEqual(['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA']);
+    expect(weekFrom(6)).toEqual(['SA', 'SU', 'MO', 'TU', 'WE', 'TH', 'FR']);
   });
 
   it('[UI-102] controls that make no rule say why: no day, a number out of range', () => {
