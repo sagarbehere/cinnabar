@@ -3,7 +3,7 @@
 // time, each move read and keyed alone (about 8 queries a task), took 13 s for 2,000 and never ended for 10,000.
 import type { CoreContext } from './context';
 import { drawnAboveAll, drawnTimedAll, type DrawnRow } from './drawn';
-import { siblingsOf, type Position } from './ordering';
+import { siblingsOfEach, type Position } from './ordering';
 import { descendantsOfAll, textOrNull } from './query';
 import { liveRowsAheadTx } from './tasks';
 import type { Tx } from './tx';
@@ -45,13 +45,14 @@ async function drawnAbove(ctx: CoreContext, block: readonly string[], drawn: rea
   return drawnAboveAll(drawn, new Set([...block, ...(await descendantsOfAll(ctx, block))]));
 }
 
-/** The stored sibling before each that isn't moving: the siblings read once per parent, as this step's writes leave them. */
+/** The stored sibling before each that isn't moving: every parent's siblings read together (`siblingsOfEach`), as this step's writes leave them. */
 async function storedAbove(tx: Tx, ctx: CoreContext, block: readonly string[]): Promise<Map<string, string | null>> {
   const moving = new Set(block);
   const above = new Map<string, string | null>();
-  for (const parent of new Set((await liveRowsAheadTx(tx, ctx, block)).map((r) => textOrNull(r.parent_id)))) {
+  const parents = new Set((await liveRowsAheadTx(tx, ctx, block)).map((r) => textOrNull(r.parent_id)));
+  for (const siblings of (await siblingsOfEach(tx, ctx, [...parents])).values()) {
     let before: string | null = null;
-    for (const s of await siblingsOf(tx, ctx, parent)) {
+    for (const s of siblings) {
       if (moving.has(s.id)) above.set(s.id, before);
       else before = s.id;
     }

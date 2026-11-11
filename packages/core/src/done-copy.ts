@@ -9,7 +9,7 @@ import { inChunks, readAheadTx } from './chunks';
 import { groupBy } from './group-by';
 import { doneCopyId, formulaIdOf } from './ids';
 import { creationUndone, deleted, lifecycleOf, notDeleted, revivedCreation } from './lifecycle';
-import { blockPositionKeys } from './ordering';
+import { blocksPositionKeys } from './ordering';
 import { textOrNull } from './query';
 import { TASK_ROW_TABLES, writableValues, type TaskRowTable } from './tables';
 import { BOOKKEEPING, type CopyEdits, type StepContext, type Tx } from './tx';
@@ -67,15 +67,10 @@ export async function writeDoneCopiesTx(tx: Tx, ctx: CopyContext, occurrences: r
   await writeOwnRowsTx(tx, ctx, copies);
 }
 
-/** [DATA-57] [DATA-56] Where each new copy goes: under its parent, after the last live child, in the order given. */
-async function newPlaces(tx: Tx, ctx: CopyContext, copies: readonly Copy[]): Promise<Map<string, string>> {
+/** [DATA-57] [DATA-56] Where each new copy goes: under its parent, after the last live child, in the order given; every parent's children read together (decision 36). */
+function newPlaces(tx: Tx, ctx: CopyContext, copies: readonly Copy[]): Promise<Map<string, string>> {
   const byParent = groupBy(copies, (c) => c.parent, (c) => c.id);
-  const keys = new Map<string, string>();
-  for (const [parent, ids] of byParent) {
-    const placed = await blockPositionKeys(tx, ctx, { parent, position: 'last', ids });
-    ids.forEach((id, i) => keys.set(id, placed[i] as string));
-  }
-  return keys;
+  return blocksPositionKeys(tx, ctx, [...byParent].map(([parent, ids]) => ({ parent, position: 'last' as const, ids })));
 }
 
 /**

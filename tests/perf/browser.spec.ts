@@ -5,8 +5,8 @@
 import { arch, platform } from 'node:os';
 import type { Page } from '@playwright/test';
 import { EMPTY_APP, expect, test } from '../e2e/support/fixtures';
-import { largeExport } from '../e2e/support/dataset';
-import { flickThroughList, timedViewOpen, watchListLaidOut } from '../e2e/support/perf';
+import { largeExport, PLAIN_WORD, REPEATING_WORD } from '../e2e/support/dataset';
+import { commandToIdle, doneCopies, flickThroughList, selectAllNarrowed, timedViewOpen, watchListLaidOut } from '../e2e/support/perf';
 import { importFile } from '../e2e/support/import';
 import { queueIdle } from '../e2e/support/queue';
 import { entryRow, filterBy } from '../e2e/support/entry';
@@ -202,4 +202,39 @@ test('[UI-100] [FILT-22] at 10,000 tasks, a list naming now is read again at the
   expect(after, 'the tasks due at the minute before joined the list at the minute (R-405)').toBeGreaterThan(before);
   expect.soft(requeryMs, 'a minute’s re-query of a list naming now, to its rows drawn').toBeLessThan(TICK_BUDGET_MS);
   expect.soft(longestTaskMs, 'the re-query: its longest main-thread task (Chromium)').toBeLessThan(TICK_BUDGET_MS);
+});
+
+/** ADR 200 decision 36: how many tasks of each kind are completed at once. */
+const AT_ONCE = 1_000;
+/**
+ * About twice what was measured on 2026-11-11 (Chromium 6.8 s, WebKit 1.1 s; plain ones 1.85 s and 0.5 s): Evolu's write, about
+ * 1.8 ms a row in Chromium, of 3,828 rows (the copies with their tags and values) against 1,000. Core's reads, per `IN_CHUNK`, are
+ * guarded by query count in `operations/tasks.test.ts` (a copy under each of many parents).
+ */
+const AT_ONCE_BUDGET_MS = 14_000;
+
+test('[DATA-17] [DATA-57] at 10,000 tasks, 1,000 recurring tasks completed at once beside 1,000 plain ones (ADR 200 decision 36)', async ({ page }, info) => {
+  test.skip(!onAppleSilicon, 'the browser budget is defined for an M-series Mac (docs/spec/ui.md [UI-36])');
+  test.setTimeout(600_000);
+  const file = await largeExport(10_000, { repeating: AT_ONCE });
+  await page.goto(EMPTY_APP);
+  await expect(page.getByRole('button', { name: 'Inbox' })).toBeVisible();
+  await importFile(page, file);
+  await page.keyboard.press('Escape');
+  await timedViewOpen(page, '7');
+  await expect(screenTitle(page)).toHaveText('All tasks');
+  await queueIdle(page);
+
+  const ms: Record<string, number> = {};
+  for (const [kind, word] of [['plain', PLAIN_WORD], ['repeating', REPEATING_WORD]] as const) {
+    await page.keyboard.press('f');
+    expect(await selectAllNarrowed(page, word), `the ${kind} tasks selected`).toBe(AT_ONCE);
+    ms[kind] = await commandToIdle(page, 'task.toggleComplete'); // X, to the queue idle
+    await page.keyboard.press('Escape'); // the quick filter closed
+    await queueIdle(page);
+  }
+  const copies = await doneCopies(page);
+  console.log(`perf (browser, ${AT_ONCE} completed at once): ${JSON.stringify({ browser: info.project.name, plainMs: Math.round(ms.plain!), repeatingMs: Math.round(ms.repeating!), copies })}`);
+  expect(copies, 'one copy per recurring task completed').toBe(AT_ONCE);
+  expect.soft(ms.repeating!, `${AT_ONCE} recurring tasks completed at once, to the queue idle`).toBeLessThan(AT_ONCE_BUDGET_MS);
 });

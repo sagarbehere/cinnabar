@@ -103,3 +103,23 @@ export const selectFirstInTrash = (page: Page): Promise<void> => withHooks(page,
   h.__cinnabar.trashActions.select(first);
   await h.__cinnabar.idle();
 });
+
+/** The open list narrowed by the open quick filter to `text`, then Select all; how many tasks are selected. */
+export const selectAllNarrowed = (page: Page, text: string): Promise<number> => withHooks(page, async (h, t) => {
+  await h.__cinnabar.quick.type(t);
+  await h.__cinnabar.idle();
+  await h.__cinnabar.run('selection.all');
+  await h.__cinnabar.idle();
+  return h.__cinnabar.state.selection.length;
+}, text);
+
+/** [DATA-57] How many done copies of a series are stored, live or not, counted in the page. */
+export const doneCopies = (page: Page): Promise<number> => withHooks(page, async (h) => ((await h.__reads.synced()).task ?? []).filter((t) => t.repeat_of).length);
+
+/** Runs command `id` on what is selected, as its key does, and times it to the queue idle. */
+export const commandToIdle = (page: Page, id: BareCommandId): Promise<number> => withHooks(page, async (h, c) => {
+  const started = performance.now();
+  await h.__cinnabar.run(c);
+  await h.__cinnabar.idle();
+  return performance.now() - started;
+}, id);

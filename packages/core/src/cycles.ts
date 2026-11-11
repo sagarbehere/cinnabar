@@ -3,7 +3,7 @@ import { ordinal } from '@cinnabar/filter';
 import type { SqlValue } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { taskIs } from './lifecycle';
-import { taskPositionKey } from './ordering';
+import { blockPositionKeys } from './ordering';
 import { plural } from './plural';
 import { storedTitle } from './query';
 import { inTx } from './tx';
@@ -42,8 +42,9 @@ export async function repairCycles(ctx: CoreContext): Promise<CycleRepair[]> {
     .sort((a, b) => ordinal(a.task, b.task));
   if (!repairs.length) return repairs;
   await inTx(ctx, async (tx) => {
-    for (const r of repairs) {
-      await tx.update('task', r.task, { parent_id: null, order_key: await taskPositionKey(tx, ctx, { parent: null, position: 'last', id: r.task }) });
+    const keys = await blockPositionKeys(tx, ctx, { parent: null, position: 'last', ids: repairs.map((r) => r.task) }); // the top level read once, the tasks last in this order
+    for (const [i, r] of repairs.entries()) {
+      await tx.update('task', r.task, { parent_id: null, order_key: keys[i]! });
       ctx.logger.warn(`Repaired a parent cycle (${r.cycle.join(' → ')}): moved ${r.task} to the top level.`, { cycle: r.cycle, task: r.task });
     }
   });
