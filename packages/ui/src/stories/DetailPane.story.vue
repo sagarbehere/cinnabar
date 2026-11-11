@@ -5,6 +5,7 @@ import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import DetailPane from '../components/DetailPane.vue';
 import { paneDate } from '../logic/format';
 import ThemePair from './ThemePair.vue';
+import { repeatRows } from './sample';
 
 const task = {
   id: 'sql', title: 'Raw SQL WHERE through Kysely', status: 'open' as const,
@@ -17,6 +18,7 @@ const task = {
   tags: ['sync', 'spike'], footer: 'Created 25 Sep · updated by Hermes 2h ago',
   inherited: { deadline: 'Evolu spike' },
   flags: { inbox: { own: null, effective: false, follow: 'Not set (no)' }, someday: { own: null, effective: false, follow: 'Not set (no)' } },
+  repeat: repeatRows.next,
 };
 const properties = [
   { id: asPropId('p-priority'), name: 'Priority', type: 'select', value: 'p1', display: 'P1', setWithP: true },

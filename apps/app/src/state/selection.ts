@@ -27,6 +27,8 @@ export interface SelectionDeps {
   post: Runner['post'];
   localState: LocalState;
   loadOutline: () => Promise<void>;
+  /** Loads these tasks' rows, in the view or not (`loading.ts`). */
+  loadRows: (ids: readonly string[]) => Promise<void>;
   /** [UI-17] Ends every countdown. */
   stopCountdowns: () => void;
   /** [UI-83] [UI-84] P2: once what the page shows now has been painted (`windowPainted`), before a phone screen comes over it. */
@@ -102,6 +104,11 @@ export function createSelection(d: SelectionDeps) {
     if (state.phone && !state.detailOpen) await d.painted();
     state.detailOpen = true;
   }
+  /** [CMD-31] [UI-103] A task opened as the palette opens one: loaded (the open view may not show it), then selected alone with its details. */
+  async function openTask(id: string) {
+    await d.loadRows([id]);
+    await openTaskNow(id);
+  }
   /** A row's double-click, queued like a click (ADR 055). */
   const openRow = (idOrKey: string) => d.post(() => openTaskNow(idOrKey), 'Open the task');
   /**
@@ -171,5 +178,5 @@ export function createSelection(d: SelectionDeps) {
   /** [CMD-26] Whether Complete / reopen would reopen what is selected (none open): the pane's and the bar's label. */
   const allSelectedDone = computed(() => state.selection.length > 0 && (state.summary?.allDone ?? false));
 
-  return { settleSummary, keyFor, selectNow, openTaskNow, select, openRow, onRowContext, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, detailTask, allSelectedDone };
+  return { settleSummary, keyFor, selectNow, openTaskNow, openTask, select, openRow, onRowContext, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, detailTask, allSelectedDone };
 }

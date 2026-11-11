@@ -58,6 +58,7 @@ export interface CommandArgs {
   'task.setRepeat': { phrase: string } | undefined; // [CMD-58] a phrase read for each task ([DATA-53]); none opens the picker
   'task.skipOccurrence': undefined;
   'task.removeRepeat': undefined;
+  'task.openSeries': undefined;
   'task.setPriority': undefined; // [CMD-07] opens its property's values; the pick sets them by id (`task.setProperty`)
   'task.setProperty': PropertyArgs;
   'task.setNotes': { notes: string };

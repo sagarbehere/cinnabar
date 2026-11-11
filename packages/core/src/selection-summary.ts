@@ -6,6 +6,7 @@ import { reopensAll } from './commands/task-words';
 import type { CoreContext } from './context';
 import { canonicalJson } from './json';
 import { ownValues } from './own-values';
+import { repeatText } from './repeat-shown';
 import { shownDate, type ShownDate } from './shown-date';
 import { decodedTasksOf, type DecodedTask, type Schema } from './query';
 
@@ -25,6 +26,8 @@ export interface SelectionSummary {
   /** [UI-51] ADR 151: each flag's own setting, true, false or not set. */
   flags: Record<FlagField, Shared<boolean>>;
   tags: Shared<readonly string[]>;
+  /** [UI-51] [UI-103] The repeat as each task's pane shows it ("Every Mon"), none, or one that can't be read: shared or Mixed. */
+  repeat: Shared<string>;
   /** [UI-51] Each property's value, by its key. */
   properties: Record<string, Shared<unknown>>;
   /** [CMD-25] [CMD-34] The tags every one has, and each select's or multi-select's options every one has (by key). */
@@ -59,6 +62,7 @@ export async function selectionSummary(ctx: CoreContext, schema: Schema, ids: re
     dates: Object.fromEntries(DATE_FIELDS.map((f) => [f, shared<ShownDate>(tasks, (t) => shownDate(t, f, ctx.clock.timeZone))])) as Record<DateField, Shared<ShownDate>>,
     flags: Object.fromEntries(FLAG_FIELDS.map((f) => [f, shared<boolean>(tasks, (t) => ownValues(t, schema)[f])])) as Record<FlagField, Shared<boolean>>,
     tags: shared<readonly string[]>(tasks, (t) => t.tags),
+    repeat: shared<string>(tasks, repeatText),
     properties: Object.fromEntries(schema.properties.map((p) => [p.key, shared<unknown>(tasks, (t) => t[p.key])])),
     every: {
       tags: inEvery(tasks, (t) => t.tags),

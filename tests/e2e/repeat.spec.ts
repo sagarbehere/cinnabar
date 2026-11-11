@@ -4,7 +4,7 @@ import { expect, test } from './support/fixtures';
 import { storedTask } from './support/device';
 import { palette, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
-import { row } from './support/rows';
+import { row, taskPane } from './support/rows';
 import { pickerSays, screenTitle, toast } from './support/landmarks';
 
 const TASK = 'Call electrician about the inverter'; // do Sun 27 Sep, today
@@ -102,4 +102,48 @@ test('[UI-102] [UI-47] the builder’s Ends on calendar takes its own keys: Page
   await expect(heading).toHaveText('October 2027');
   await page.keyboard.press('Enter');
   await expect(builder.getByRole('textbox', { name: 'Repeat' })).toHaveValue('every day until 27 Oct 2027');
+});
+
+test('[UI-103] [UI-50] [CMD-58] the pane’s Repeat row opens the picker and says what comes next; the row’s menu skips; a done occurrence’s pane opens its series', async ({ app: page }) => {
+  await page.keyboard.press(`${mod}+7`); // All tasks
+  await expect(screenTitle(page)).toHaveText('All tasks');
+  await row(page, TASK).dblclick();
+  const pane = taskPane(page);
+  await pane.getByRole('button', { name: 'Add repeat' }).click();
+  await pickerOpen(page, `Repeat ${QUOTED}`);
+  await page.keyboard.type('every mon');
+  await page.keyboard.press('Enter');
+  await expect(pane.getByRole('button', { name: 'Every Mon' })).toBeVisible();
+  await expect(pane).toContainText('Next after this: Mon 5 Oct'); // its do date moved to Mon 28 Sep
+  await row(page, TASK).click({ button: 'right' });
+  const menu = page.getByRole('menu', { name: 'Task actions' });
+  await expect(menu.getByRole('menuitem', { name: /Remove repeat/ })).toBeVisible();
+  await menu.getByRole('menuitem', { name: /Skip this one/ }).click();
+  await expect(toast(page)).toContainText(`Skipped ${QUOTED} · next Mon 5 Oct`);
+  await expect(pane).toContainText('Next after this: Mon 12 Oct');
+
+  await page.keyboard.press('x'); // completed: its done occurrence goes to the Logbook
+  await expect(toast(page)).toContainText('next Mon 12 Oct');
+  await page.keyboard.press(`${mod}+6`); // the Logbook
+  await expect(screenTitle(page)).toHaveText('Logbook');
+  await row(page, TASK).dblclick();
+  const series = pane.getByRole('button', { name: `Done occurrence of ${QUOTED}` });
+  await series.click();
+  await expect(pane.getByRole('button', { name: 'Every Mon' })).toBeVisible(); // the series, open though the Logbook doesn't show it
+  await expect(pane).toContainText('Next after this: Mon 19 Oct');
+});
+
+test('@phone [UI-103] [UI-84] [UI-89] the task’s screen: its Repeat row a tap target, its “⋯” with Skip this one and Remove repeat', async ({ app: page }) => {
+  await row(page, 'Send invoice').tap(); // [UI-84] its screen
+  const screen = taskPane(page);
+  await screen.getByRole('button', { name: 'Add repeat' }).tap();
+  await pickerOpen(page, 'Repeat “Send invoice”');
+  await page.keyboard.type('every mon');
+  await page.getByRole('option', { name: 'Every Mon' }).tap();
+  await expect(screen.getByRole('button', { name: 'Every Mon' })).toBeVisible();
+  await screen.getByRole('button', { name: 'Task actions' }).tap();
+  const menu = page.getByRole('menu', { name: 'Task actions' });
+  await expect(menu.getByRole('menuitem')).toHaveText([/New subtask/, /Move to/, /Skip this one/, /Remove repeat/, /Delete task/]);
+  await menu.getByRole('menuitem', { name: /Skip this one/ }).tap();
+  await expect(toast(page)).toContainText('Skipped “Send invoice” · next');
 });

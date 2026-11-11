@@ -55,9 +55,8 @@ export interface PickerDeps {
   leaveEditor: (go: LeaveTo) => Promise<void> | void;
   closeScreen: () => void;
   openView: (id: string) => Promise<void>;
-  loadRows: (ids: readonly string[]) => Promise<void>;
-  /** Selects a task alone and opens its detail pane (`selection.ts`, R-77). */
-  openTaskNow: (idOrKey: string) => Promise<void>;
+  /** [CMD-31] Loads a task and selects it alone with its detail pane (the store's, R-77). */
+  openTask: (id: string) => Promise<void>;
 }
 
 type OpenPicker = NonNullable<AppState['picker']>;
@@ -216,8 +215,7 @@ function pickHandlers(d: PickerDeps, custom: (target: Target, typed: string) => 
     if (pick.kind === 'command') return d.runNow(pick.id, { target, by: 'palette' });
     if (listFirst(state.screen, undefined, 'palette')) d.closeScreen();
     if (pick.kind === 'view') return d.openView(pick.id);
-    await d.loadRows([pick.id]);
-    await d.openTaskNow(pick.id);
+    await d.openTask(pick.id);
   }
 
   /**

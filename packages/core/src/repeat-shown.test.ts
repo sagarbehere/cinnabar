@@ -1,10 +1,11 @@
 import { addDays, parseFilter } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { completeTasks } from './operations/tasks';
+import { completeTasks, deleteTasks } from './operations/tasks';
 import { setRepeat } from './operations/repeats';
 import { queryTasks } from './query';
-import { repeatShown } from './repeat-shown';
+import { repeatRow, repeatShown } from './repeat-shown';
+import { selectionSummary } from './selection-summary';
 import { createTestCore, repeatStored, runOp, writtenElsewhere, type TestCore } from './testing';
 import { seedNewAccount } from './views';
 
@@ -64,5 +65,51 @@ describe('a repeat as shown', () => {
     const reopened = await t.task({ title: 'Water plants' });
     await writtenElsewhere(t, 'task', reopened, { repeat_of: 'series', repeat_date: addDays(FIXTURE_TODAY, -7) }); // open again
     expect(await shownOf('Water plants')).toBeNull();
+  });
+
+  it('[UI-103] the pane’s Repeat row: none, the repeat and its next, the last, inert, unreadable, done, and a done occurrence', async () => {
+    const live = new Map<string, string>();
+    const rowOf = async (title: string, filter?: string) => {
+      const all = await rows(filter);
+      for (const r of all) live.set(r.id, r.title);
+      const r = all.find((x) => x.title === title);
+      if (!r) throw new Error(title);
+      return repeatRow(r, { clock: t.ctx.clock, formatDate: (d) => `<${d}>`, seriesTitle: (id) => live.get(id) });
+    };
+    const blank = { empty: false, note: null, picks: true, unreadable: false, series: null };
+    const water = await t.task({ title: 'Water plants', do_date: FIXTURE_TODAY });
+    expect(await rowOf('Water plants')).toEqual({ ...blank, text: 'Add repeat', empty: true });
+    await runOp(t, setRepeat, { ids: [water], phrase: 'every sun' });
+    expect(await rowOf('Water plants')).toEqual({ ...blank, text: 'Every Sun', note: `Next after this: <${addDays(FIXTURE_TODAY, 7)}>` });
+    const course = await t.task({ title: 'Course', do_date: FIXTURE_TODAY });
+    await runOp(t, setRepeat, { ids: [course], phrase: 'every sun 1 times' });
+    expect(await rowOf('Course')).toMatchObject({ text: 'Every Sun 1 time', note: 'This is the last one' });
+    const rent = await t.task({ title: 'Pay rent', due_date: addDays(FIXTURE_TODAY, 4) });
+    await runOp(t, setRepeat, { ids: [rent], phrase: 'every month from due' });
+    await writtenElsewhere(t, 'task', rent, { due_date: null }); // its anchor's own date gone
+    expect(await rowOf('Pay rent')).toMatchObject({ text: 'Every month on the 1st from due', note: 'Set a due date of its own to repeat' });
+    const odd = await t.task({ title: 'Old import' });
+    await repeatStored(t, odd, 'FREQ=FORTNIGHTLY');
+    expect(await rowOf('Old import')).toEqual({ ...blank, text: 'This repeat can’t be read', unreadable: true });
+    await runOp(t, completeTasks, { ids: [course], subtasks: 'only-this' }); // its last: completed as a plain task, the repeat kept
+    expect(await rowOf('Course', 'done')).toMatchObject({ text: 'Every Sun 1 time', note: 'Ended', picks: false });
+    await runOp(t, completeTasks, { ids: [water], subtasks: 'only-this' });
+    expect(await rowOf('Water plants', 'done')).toEqual({ ...blank, text: 'Done occurrence of “Water plants”', picks: false, series: water });
+    await runOp(t, deleteTasks, { ids: [water] });
+    live.clear();
+    expect(await rowOf('Water plants', 'done')).toEqual({ ...blank, text: 'Done occurrence of a repeating task', picks: false });
+  });
+
+  it('[UI-51] [UI-103] several tasks: the repeat they share, Mixed, or none', async () => {
+    const a = await t.task({ title: 'a', do_date: FIXTURE_TODAY });
+    const b = await t.task({ title: 'b', do_date: addDays(FIXTURE_TODAY, 1) });
+    const c = await t.task({ title: 'c' });
+    const repeatOf = async (...ids: string[]) => (await selectionSummary(t.ctx, await t.schema(), ids)).repeat;
+    expect(await repeatOf(a, c)).toEqual({ mixed: false, value: null });
+    await runOp(t, setRepeat, { ids: [a, b], phrase: 'every week' }); // each on its own day: Sun and Mon
+    expect(await repeatOf(a, b)).toEqual({ mixed: true, value: 'Every Sun' });
+    await runOp(t, setRepeat, { ids: [a, b], phrase: 'every day' });
+    expect(await repeatOf(a, b)).toEqual({ mixed: false, value: 'Every day' });
+    expect((await repeatOf(a, c)).mixed).toBe(true);
   });
 });

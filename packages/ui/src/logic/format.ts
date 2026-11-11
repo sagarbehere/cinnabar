@@ -109,7 +109,7 @@ type ChipKind = 'overdue' | 'open' | 'tag' | 'prop' | 'builtin' | 'do' | 'due' |
 export interface Chip {
   kind: ChipKind;
   text: string;
-  /** Visual tone: accent (tags), red (deadline, overdue), muted (an option removed on another device, [DATA-12]), or plain. */
+  /** Visual tone: accent (tags), red (deadline, overdue), muted (an option removed on another device, [DATA-12]; a repeat that can't be read, [UI-103]), or plain. */
   tone: 'accent' | 'red' | 'muted' | 'plain';
   /** [UI-44] Inherited from an ancestor, shown muted. */
   inherited?: boolean;

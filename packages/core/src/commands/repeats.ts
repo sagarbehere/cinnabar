@@ -48,4 +48,15 @@ export function addRepeatCommands(add: Add): void {
       await undoableSeries(ctx, async (tx) => ({ step: 'removed' as const, removed: await removeRepeat(tx, ctx.core, { ids: ctx.selection }) }), (s) => label(s.removed.length));
     },
   });
+  add({
+    id: 'task.openSeries',
+    lingers: false, // it edits nothing
+    title: 'Open its series',
+    // [UI-103] a done occurrence's live series, opened as the palette opens a task ([CMD-31])
+    when: (ctx) => ctx.repeatSelected?.series !== undefined,
+    run: async (ctx) => {
+      const series = ctx.repeatSelected?.series;
+      if (series !== undefined) await ui(ctx).openTask(series);
+    },
+  });
 }

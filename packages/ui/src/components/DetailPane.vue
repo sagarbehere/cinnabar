@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // [UI-05] 408px, collapsible: breadcrumb, serif title (26px), notes, Do date/Due/Deadline/Tags,
 // Properties with "Edit fields", and a footer naming the last editor.
-import type { BareCommandId } from '@cinnabar/core';
+import type { BareCommandId, RepeatRow } from '@cinnabar/core';
 import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField, type Status } from '@cinnabar/filter';
 import { ref } from 'vue';
 import { useDraft } from '../logic/draft';
@@ -20,6 +20,7 @@ import InheritedFrom from './InheritedFrom.vue';
 import Pane from './Pane.vue';
 import PaneHeader from './PaneHeader.vue';
 import PropertyEditor, { type PropertyField } from './PropertyEditor.vue';
+import RepeatFieldRow from './RepeatFieldRow.vue';
 
 interface DetailTask {
   id: string;
@@ -34,6 +35,8 @@ interface DetailTask {
   inherited?: Partial<Record<DateField, string>> | undefined;
   /** [DATA-28], [DATA-30] Own and effective yes/no values, and where an inherited one comes from. */
   flags?: Record<FlagField, { own: boolean | null; effective: boolean; from?: string | undefined; follow: string }> | undefined;
+  /** [UI-103] The Repeat row, as core words it (`repeatRow`). */
+  repeat?: RepeatRow | undefined;
 }
 
 // `menuOpen` defaults to undefined, not false, as PaneHeader's and ContextMenu's `open` (review F1 of d50771a)
@@ -99,6 +102,7 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
 
     <div class="fields">
       <DateFieldRow v-for="f in DATE_FIELDS" :key="f" :field="f" :value="task.dates[f]" :today="today" :from="task.inherited?.[f]" />
+      <RepeatFieldRow v-if="task.repeat" :repeat="task.repeat" />
       <FieldRow v-for="f in (task.flags ? FLAG_FIELDS : [])" :key="f" :label="paneText(f).row">
         <FlagSelect v-if="task.flags" :field="f" :own="task.flags[f].own" :follow="task.flags[f].follow" @set="(v) => run('task.setFlag', { args: { field: f, value: v }, tasks: [task.id] })" />
         <InheritedFrom v-if="task.flags?.[f].own === null && task.flags[f].from" :name="task.flags[f].from" />

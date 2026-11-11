@@ -156,8 +156,8 @@ export async function createAppStore(o: AppOptions) {
   const { lingerMs, lingerIfElsewhere, lingerIfLeft, stopAll: stopCountdowns, watch: watchLeaving, syncLingerTimers } = createLingering({
     state, core, schema, view, registry, shownFilter, loadOutline, sidebarViews, showToast: (m) => toasts.show(m), post, textFocused: o.textFocused, lingerMs: o.timings?.lingerMs, onRefresh,
   });
-  const { settleSummary, keyFor, selectNow, openTaskNow, select, openRow, onRowContext, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, detailTask, allSelectedDone } = createSelection({
-    state, core, schema, onRefresh, navigable, post, localState: o.localState, loadOutline, stopCountdowns, painted: o.painted,
+  const { settleSummary, keyFor, selectNow, openTask, select, openRow, onRowContext, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, detailTask, allSelectedDone } = createSelection({
+    state, core, schema, onRefresh, navigable, post, localState: o.localState, loadOutline, loadRows, stopCountdowns, painted: o.painted,
   });
   afterEveryJob(settleSummary); // R-319
   const { setExpanded, foldActions } = createFolding({ state, localState: o.localState, listRows, navigable }); // [CMD-55] (`state/folding.ts`)
@@ -198,7 +198,7 @@ export async function createAppStore(o: AppOptions) {
   // (`state/pickers.ts`)
   const { openPicker, openFor, pickerProps, onPick, repeatBuilder } = createPickers({
     state, core, schema, weekStart: weekStartNow, tagNames, registry, context, titleOf, keyOf, jumpKey, themePreference: () => o.theme.value,
-    loadTags, oneTask, enqueue, run, runNow, runNowCreated, leaveEditor, closeScreen, openView, loadRows, openTaskNow, onRefresh,
+    loadTags, oneTask, enqueue, run, runNow, runNowCreated, leaveEditor, closeScreen, openView, openTask, onRefresh,
   });
 
   // ---------------------------------------------------------------- dragging ([UI-18], [UI-19]): drag.ts; controls
@@ -248,7 +248,7 @@ export async function createAppStore(o: AppOptions) {
     promptNewTask: (kind) => startEntry(kind, t.selection),
     ...editorUi,
     pickSidebarGroup: () => openPicker('pin-group', t),
-    showTag,
+    showTag, openTask, // [UI-66] [UI-103]
     askCompleteSubtasks: (question) => void (state.ask = { ...question, target: t }),
     confirmKeyTakeover: (question) => void (state.settings.keyConfirm = question),
     ...sync.ui, // [UI-23]

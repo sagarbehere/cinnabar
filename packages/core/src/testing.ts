@@ -298,6 +298,7 @@ function recordingUi(): { ui: UiActions; device: DeviceActions; calls: string[] 
     openTrash: () => void calls.push('trash'),
     openHelp: (p) => void calls.push(`help ${p ?? ''}`),
     showTag: (tag) => void calls.push(`tag ${tag}`),
+    openTask: (id) => void calls.push(`open ${id}`),
     askCompleteSubtasks: (q) => void calls.push(`ask ${q.message} / ${q.only}${q.again ? ` / again ${q.again.command} ${JSON.stringify(q.again.args)}` : ''}`),
     confirmKeyTakeover: (q) => void calls.push(`takeover ${q.newKey}: ${q.text}`),
     openSyncSetup: () => void calls.push('sync setup'),

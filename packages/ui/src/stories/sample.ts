@@ -1,9 +1,9 @@
 // Sample data for stories: rows' chips made as the app makes them, by `rowChips` from task records on the
 // fixture's day (R-108), so a change to a chip's wording shows in the snapshots.
-import { syncShown } from '@cinnabar/core';
+import { bulkRepeatRow, repeatRow, syncShown, type RepeatRow } from '@cinnabar/core';
 import { asPropKey, CHIP_FIELDS } from '@cinnabar/filter';
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
-import { rowChips, type Chip, type ChipProperty } from '../logic/format';
+import { formatDayDate, rowChips, type Chip, type ChipProperty } from '../logic/format';
 
 /** The fixture's default chips ([PROP-14]): the icons on by default, Notes and Repeats (ADR 190, ADR 204); the properties shown as a chip by default, Priority and Estimate; then the dates on by default, Due and Deadline (ADR 201). */
 const chipProps: ChipProperty[] = [
@@ -29,6 +29,20 @@ const sampleChips = (phone: boolean) => ({
 }) satisfies Record<string, Chip[]>;
 export const chips = sampleChips(false);
 export const phoneChips = sampleChips(true);
+
+/** [UI-103] A repeat as `recurrence` stores it ([DATA-51]): every Mon and Wed, from the do date. */
+const MON_WED = '{"v":1,"rule":"FREQ=WEEKLY;WKST=MO;BYDAY=MO,WE","from":"schedule","anchor":"do"}';
+const paneRow = (task: Record<string, unknown>): RepeatRow =>
+  repeatRow({ status: 'open', ...task }, { clock: { now: () => `${FIXTURE_TODAY}T09:00:00.000Z`, today: () => FIXTURE_TODAY }, formatDate: (d) => formatDayDate(d, FIXTURE_TODAY), seriesTitle: () => 'Water plants' });
+/** [UI-103] [UI-51] The panes' Repeat rows, worded as the app words them: each kind a row can be. */
+export const repeatRows = {
+  none: paneRow({}),
+  next: paneRow({ recurrence: MON_WED, do_date: '2026-09-28', do_date__own: '2026-09-28' }),
+  inert: paneRow({ recurrence: MON_WED }),
+  unreadable: paneRow({ recurrence: '{"v":2}' }),
+  occurrence: paneRow({ status: 'done', repeat_of: 'water-plants', repeat_date: '2026-09-21' }),
+  mixed: bulkRepeatRow({ mixed: true, value: 'Every Mon' }),
+} satisfies Record<string, RepeatRow>;
 
 /** [UI-76] The sync status of a device with no relay, as core words it. */
 export const SYNC_LOCAL = syncShown({ relay: null, paused: false, status: { state: 'none' }, now: 0, timeOf: String });

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // [UI-51] The detail pane for several selected tasks: the fields they can share, "Mixed" where
 // they differ, and actions for all of them. Choosing a value applies it to every one ([CMD-25]).
-import { completeTasksTitle, completeVerb, deleteTasksTitle, selectedTasksText } from '@cinnabar/core';
+import { type RepeatRow, completeTasksTitle, completeVerb, deleteTasksTitle, selectedTasksText } from '@cinnabar/core';
 import type { DateField, FlagField } from '@cinnabar/filter';
 import { paneText } from '../logic/fields';
 import type { PaneDate } from '../logic/format';
@@ -13,6 +13,7 @@ import FlagSelect from './FlagSelect.vue';
 import Pane from './Pane.vue';
 import PaneHeader from './PaneHeader.vue';
 import PropertyEditor, { type PropertyField } from './PropertyEditor.vue';
+import RepeatFieldRow from './RepeatFieldRow.vue';
 
 /** A date the selected tasks share (or null when none has one), or "Mixed". */
 interface BulkDate {
@@ -39,6 +40,8 @@ defineProps<{
   /** [UI-51] ADR 151: Inbox and Someday: their shared own setting, or Mixed; `follow` names the choice to inherit. */
   flags: readonly { field: FlagField; own: boolean | null; mixed: boolean; follow: string }[];
   allDone: boolean;
+  /** [UI-51] [UI-103] The repeat they share (`bulkRepeatRow`). */
+  repeat?: RepeatRow | undefined;
   /** [UI-84] On the phone, a screen with "‹". */
   phone?: boolean | undefined;
 }>();
@@ -55,6 +58,7 @@ const { run } = useCommand();
 
     <div class="fields">
       <DateFieldRow v-for="d in dates" :key="d.field" :field="d.field" :value="d.value" :mixed="d.mixed" :today="today" />
+      <RepeatFieldRow v-if="repeat" :repeat="repeat" />
       <FieldRow :label="paneText('tags').row">
         <CommandButton command="task.setTags" :label="paneText('tags').title" class="text-button field-value" :class="{ empty: !tags.text && !tags.mixed }">
           {{ tags.mixed ? paneText('tags').mixed : (tags.text ?? paneText('tags').empty) }}

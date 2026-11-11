@@ -5,6 +5,7 @@ import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import BulkPane from '../components/BulkPane.vue';
 import { paneDate } from '../logic/format';
 import ThemePair from './ThemePair.vue';
+import { repeatRows } from './sample';
 
 // [UI-51] Three tasks: today's do date, different due dates, the same deadline, one shared tag. Dates read as
 // in the single-task pane (R-34): "Today" with the star, a deadline in red.
@@ -30,7 +31,7 @@ const flags = [
 <template>
   <Story title="BulkPane" group="detail">
     <Variant title="three tasks selected">
-      <ThemePair height="620px"><BulkPane :count="3" :ids="['a', 'b', 'c']" :live="() => true" :dates="dates" :tags="tags" :today="today" :properties="properties" :flags="flags" :all-done="false" style="height: 100%" /></ThemePair>
+      <ThemePair height="620px"><BulkPane :count="3" :ids="['a', 'b', 'c']" :live="() => true" :dates="dates" :tags="tags" :today="today" :properties="properties" :flags="flags" :repeat="repeatRows.mixed" :all-done="false" style="height: 100%" /></ThemePair>
     </Variant>
   </Story>
 </template>

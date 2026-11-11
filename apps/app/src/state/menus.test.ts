@@ -8,13 +8,14 @@ const shown = (items: readonly { label: string; keys?: string | undefined; separ
 
 
 describe('the right-click menus (R-26, ADR 112)', () => {
-  it('[UI-50] [UI-61] [CMD-18] a task row: New subtask, Move to…, Mark processed, Pin as view, then Delete task, each with its key', async () => {
+  it('[UI-50] [UI-61] [CMD-18] [CMD-58] a task row: New subtask, Move to…, Repeat…, Mark processed, Pin as view, then Delete task, each with its key', async () => {
     const { store, ids, faults } = await inboxWith(['Plan trip']);
+    await store.rowsInView(ids); // drawn: Skip this one and Remove repeat are known not to apply
     store.onRowContext(ids[0]!);
     await store.idle();
     expect(store.state.selection).toEqual(ids);
     expect(shown(store.contextMenu.value)).toEqual([
-      ['New subtask', '⇧N', false], ['Move to…', 'M', false], ['Mark processed', 'E', false], ['Pin as view', null, false], ['Delete task', '⌫', true],
+      ['New subtask', '⇧N', false], ['Move to…', 'M', false], ['Repeat…', 'R', false], ['Mark processed', 'E', false], ['Pin as view', null, false], ['Delete task', '⌫', true],
     ]);
     expect(faults).toEqual([]);
   });
@@ -27,12 +28,13 @@ describe('the right-click menus (R-26, ADR 112)', () => {
 
   it('[UI-50] [CMD-18] inside a selection of several: the selection stays, and the menu offers Move to…, Mark processed and Delete N tasks', async () => {
     const { store, ids } = await inboxWith(['Plan trip', 'Book hotel']);
+    await store.rowsInView(ids);
     store.select(ids[0]!, 'replace');
     store.select(ids[1]!, 'toggle');
     store.onRowContext(ids[0]!);
     await store.idle();
     expect([...store.state.selection].sort()).toEqual([...ids].sort());
-    expect(shown(store.contextMenu.value)).toEqual([['Move to…', 'M', false], ['Mark processed', 'E', false], ['Delete 2 tasks', '⌫', true]]);
+    expect(shown(store.contextMenu.value)).toEqual([['Move to…', 'M', false], ['Repeat…', 'R', false], ['Mark processed', 'E', false], ['Delete 2 tasks', '⌫', true]]);
   });
 
   it('[UI-50] [CMD-18] ADR 195: Mark processed only for a task in the Inbox by its field: not in All tasks for one that isn’t, there for one that is', async () => {
@@ -46,7 +48,7 @@ describe('the right-click menus (R-26, ADR 112)', () => {
       await store.idle();
       return store.contextMenu.value.map((i) => i.label);
     };
-    expect(await labels(filed)).toEqual(['New subtask', 'Move to…', 'Pin as view', 'Delete task']);
+    expect(await labels(filed)).toEqual(['New subtask', 'Move to…', 'Repeat…', 'Pin as view', 'Delete task']);
     expect(await labels(captured)).toContain('Mark processed');
     expect(await labels(await core.task({ title: 'Not drawn yet' }))).toContain('Mark processed'); // not loaded: unknown, offered
     expect(faults).toEqual([]);
@@ -148,9 +150,10 @@ describe('the right-click menus (R-26, ADR 112)', () => {
 
   it('[UI-26] on the phone a row’s menu has a drag’s results after Move to…: Indent and Outdent, and Move up and Move down in a manual sort', async () => {
     const { store, ids } = await inboxWith(['Plan trip', 'Book hotel'], phone);
+    await store.rowsInView(ids);
     store.onRowContext(ids[1]!);
     await store.idle();
-    expect(store.contextMenu.value.map((i) => i.label)).toEqual(['New subtask', 'Move to…', 'Indent', 'Outdent', 'Mark processed', 'Pin as view', 'Delete task']);
+    expect(store.contextMenu.value.map((i) => i.label)).toEqual(['New subtask', 'Move to…', 'Repeat…', 'Indent', 'Outdent', 'Mark processed', 'Pin as view', 'Delete task']);
     await store.run('view.jump.4'); // Anytime, sorted by hand
     store.onRowContext(ids[1]!);
     await store.idle();
@@ -179,13 +182,14 @@ describe('[UI-86] key glyphs after a touch (ADR 173 decision 7, D78)', () => {
   it('[UI-86] [UI-61] while the glyphs are hidden the menu, the palette and the sidebar show no keys; a key brings them back to what is drawn', async () => {
     const glyphs = ref(false);
     const { store, ids } = await inboxWith(['Plan trip'], { keyGlyphs: () => glyphs.value });
+    await store.rowsInView(ids);
     store.onRowContext(ids[0]!);
     await store.idle();
-    expect(store.contextMenu.value.map((i) => i.keys)).toEqual([undefined, undefined, undefined, undefined, undefined]);
+    expect(store.contextMenu.value.map((i) => i.keys)).toEqual([undefined, undefined, undefined, undefined, undefined, undefined]);
     expect(store.sidebar.value.builtin.map((v) => v.keys).filter(Boolean)).toEqual([]);
     expect(store.keyOf('keys:Mod+Enter')).toBeUndefined();
     glyphs.value = true; // a key pressed: the computed menu follows, with no new command
-    expect(store.contextMenu.value.map((i) => i.keys)).toEqual(['⇧N', 'M', 'E', undefined, '⌫']);
+    expect(store.contextMenu.value.map((i) => i.keys)).toEqual(['⇧N', 'M', 'R', 'E', undefined, '⌫']);
     expect(store.sidebar.value.builtin[0]?.keys).toBe('⌘1');
     expect(store.keyOf('keys:Mod+Enter')).toBe('⌘⏎'); // a key written out, through the same formatter (R-281)
     glyphs.value = false;

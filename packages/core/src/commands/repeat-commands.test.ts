@@ -3,7 +3,7 @@
 import { addDays } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { decodedTasksOf } from '../query';
+import { decodedTasksOf, isLiveTask, queryTasks } from '../query';
 import { commandContext, readTask, repeatStored, testCore, type TestCore } from '../testing';
 import { seedNewAccount } from '../views';
 import type { ArgsOf, ArgsThen, CommandId } from './args';
@@ -29,8 +29,9 @@ const label = (events: readonly CommandEvent[]) => events.find((e) => e.type ===
 
 /** The selection's `repeatSelected`, from its rows as the list loads them (`tasks_v`, decoded). */
 async function selected(ids: string[], loaded = ids): Promise<Partial<CommandContext>> {
-  const rows = new Map((await decodedTasksOf(t.ctx, await t.schema(), loaded)).map((r) => [r.id, r]));
-  return { selection: ids, repeatSelected: repeatSelected(ids, (id) => rows.get(id)) };
+  const schema = await t.schema();
+  const rows = new Map((await decodedTasksOf(t.ctx, schema, loaded)).map((r) => [r.id, r]));
+  return { selection: ids, repeatSelected: repeatSelected(ids, (id) => rows.get(id), (id) => isLiveTask(schema, id)) };
 }
 const offered = async (id: CommandId, over: Partial<CommandContext>) => registry.available({ ...ctx, ...over }).some((c) => c.id === id);
 
@@ -67,10 +68,25 @@ describe('when the repeat commands are offered (ADR 204 decision 10)', () => {
 
   it('[CMD-58] repeatSelected: each answer known as soon as a loaded row settles it, unknown while one it could turn isn’t loaded', () => {
     const rows: Record<string, Record<string, unknown>> = { done: { status: 'done', recurrence: null }, open: { status: 'open', recurrence: null } };
-    const of = (ids: string[]) => repeatSelected(ids, (id) => rows[id]);
-    expect(of(['done', 'gone'])).toEqual({ anyDone: true, anyRepeat: undefined, skippable: false });
-    expect(of(['open'])).toEqual({ anyDone: false, anyRepeat: false, skippable: false });
-    expect(of(['gone'])).toEqual({ anyDone: undefined, anyRepeat: undefined, skippable: undefined });
+    const of = (ids: string[]) => repeatSelected(ids, (id) => rows[id], () => true);
+    expect(of(['done', 'gone'])).toEqual({ anyDone: true, anyRepeat: undefined, skippable: false, series: undefined });
+    expect(of(['open'])).toEqual({ anyDone: false, anyRepeat: false, skippable: false, series: undefined });
+    expect(of(['gone'])).toEqual({ anyDone: undefined, anyRepeat: undefined, skippable: undefined, series: undefined });
+  });
+
+  it('[UI-103] [CMD-58] Open its series: offered for one selected done occurrence while its series is live; it opens the series', async () => {
+    const id = await t.task({ title: 'Water plants', do_date: FIXTURE_TODAY });
+    await run('task.setRepeat', { phrase: 'every sun' }, await selected([id]));
+    await run('task.toggleComplete', undefined, await selected([id]));
+    const occurrence = (await queryTasks(t.ctx, await t.schema())).find((r) => r.repeat_of === id);
+    if (!occurrence) throw new Error('no done occurrence');
+    expect(await offered('task.openSeries', await selected([occurrence.id]))).toBe(true);
+    expect(await offered('task.openSeries', await selected([id]))).toBe(false); // the series itself
+    expect(await offered('task.openSeries', await selected([occurrence.id, id]))).toBe(false); // one occurrence alone
+    await run('task.openSeries', undefined, await selected([occurrence.id]));
+    expect(calls).toContain(`open ${id}`);
+    await run('task.delete', undefined, await selected([id]));
+    expect(await offered('task.openSeries', await selected([occurrence.id]))).toBe(false); // in the Trash: not live
   });
 });
 

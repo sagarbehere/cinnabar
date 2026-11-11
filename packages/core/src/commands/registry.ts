@@ -54,6 +54,8 @@ export interface UiActions {
   foldAll: (mode: 'collapsed' | 'expanded') => void | Promise<void>;
   startRename: () => void | Promise<void>;
   openPicker: (kind: DateField | 'tags' | 'property' | 'move' | 'show-tag' | 'theme' | 'repeat', propertyId?: PropId) => void | Promise<void>;
+  /** [CMD-31] [UI-103] Select a task alone and open its details, as the palette's pick does, also when the open view doesn't show it ([UI-48]). */
+  openTask: (id: string) => void | Promise<void>;
   /** [UI-66] A tag's tasks: All tasks (or the open view) quick-filtered to it. */
   showTag: (tag: string) => void | Promise<void>;
   jumpToPinnedView: (index: number) => void | Promise<void>;
