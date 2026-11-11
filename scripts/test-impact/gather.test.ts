@@ -24,6 +24,9 @@ describe('reading git diff -U0 (ADR 042)', () => {
   });
 });
 
+/** B-73: a walk of every spec's imports across the repo: about 0.9 s alone, 6–7 s beside verify:fast's other files under load (2026-11-11). */
+const REPO_WALK_MS = 30_000;
+
 describe('what the specs in this repo load in Node (ADR 058)', () => {
   it('reads the workspace exports and resolves every spec, through its helpers', async () => {
     const repo = REPO_ROOT;
@@ -34,7 +37,7 @@ describe('what the specs in this repo load in Node (ADR 058)', () => {
     // [UI-29] builds its dataset in Node: the stand-in is part of that spec, and only of specs that build data.
     expect(nodeLoads['tests/e2e/large-list.spec.ts']).toContain('packages/storage/src/sqlite-adapter.ts');
     expect(nodeLoads['tests/e2e/layout.spec.ts']).not.toContain('packages/storage/src/sqlite-adapter.ts');
-  });
+  }, REPO_WALK_MS);
 });
 
 describe('the specs the chooser knows (review F1 of 1c15825)', () => {
@@ -43,7 +46,7 @@ describe('the specs the chooser knows (review F1 of 1c15825)', () => {
     const specs = Object.keys(testFiles(repo).testSources).filter((f) => f.endsWith('.spec.ts')).sort();
     expect(specs.length).toBeGreaterThan(30);
     expect(specs).toEqual(gitLines(['ls-files', '--cached', '--others', '--exclude-standard', 'tests/e2e/**.spec.ts'], { cwd: repo }).sort());
-  });
+  }, REPO_WALK_MS);
 });
 
 describe('the map’s age (R-90, R-166)', () => {
