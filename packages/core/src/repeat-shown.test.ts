@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { completeTasks, deleteTasks } from './operations/tasks';
 import { setRepeat } from './operations/repeats';
 import { queryTasks } from './query';
-import { repeatRow, repeatShown } from './repeat-shown';
+import { bulkRepeatRow, occurrenceSeries, repeatRow, repeatShown } from './repeat-shown';
 import { selectionSummary } from './selection-summary';
 import { createTestCore, repeatStored, runOp, writtenElsewhere, type TestCore } from './testing';
 import { seedNewAccount } from './views';
@@ -93,11 +93,32 @@ describe('a repeat as shown', () => {
     expect(await rowOf('Old import')).toEqual({ ...blank, text: 'This repeat can’t be read', unreadable: true });
     await runOp(t, completeTasks, { ids: [course], subtasks: 'only-this' }); // its last: completed as a plain task, the repeat kept
     expect(await rowOf('Course', 'done')).toMatchObject({ text: 'Every Sun 1 time', note: 'Ended', picks: false });
+    const stopped = await t.task({ title: 'Stopped', do_date: FIXTURE_TODAY });
+    await runOp(t, setRepeat, { ids: [stopped], phrase: 'every sun' });
+    await writtenElsewhere(t, 'task', stopped, { status: 'done' }); // done on a device that didn't advance it: it would move on, reopened
+    expect(await rowOf('Stopped', 'done')).toMatchObject({ text: 'Every Sun', note: 'Done · repeats again if reopened', picks: false });
+    await t.task({ title: 'Filed', status: 'done' });
+    expect(await rowOf('Filed', 'done')).toEqual({ ...blank, text: 'None', empty: true, picks: false }); // no picker: Repeat… isn't offered
     await runOp(t, completeTasks, { ids: [water], subtasks: 'only-this' });
     expect(await rowOf('Water plants', 'done')).toEqual({ ...blank, text: 'Done occurrence of “Water plants”', picks: false, series: water });
     await runOp(t, deleteTasks, { ids: [water] });
     live.clear();
     expect(await rowOf('Water plants', 'done')).toEqual({ ...blank, text: 'Done occurrence of a repeating task', picks: false });
+  });
+
+  it('[UI-103] a done occurrence that took a repeat of its own (D133) shows that repeat, not its series', () => {
+    const copy = { status: 'done', repeat_of: 'series', copy_of: null };
+    expect(occurrenceSeries(copy)).toBe('series');
+    expect(occurrenceSeries({ ...copy, recurrence: '{"v":2}' })).toBeUndefined();
+    expect(occurrenceSeries({ ...copy, status: 'open' })).toBeUndefined();
+    expect(occurrenceSeries({ ...copy, copy_of: 'a-subtask' })).toBeUndefined();
+  });
+
+  it('[UI-51] the several-tasks pane’s row: the shared repeat, None or Mixed; no picker while one is done', () => {
+    expect(bulkRepeatRow({ mixed: false, value: 'Every Mon' }, false)).toMatchObject({ text: 'Every Mon', empty: false, picks: true });
+    expect(bulkRepeatRow({ mixed: false, value: null }, false)).toMatchObject({ text: 'None', empty: true, picks: true });
+    expect(bulkRepeatRow({ mixed: true, value: 'Every Mon' }, false)).toMatchObject({ text: 'Mixed', empty: false, picks: true });
+    expect(bulkRepeatRow({ mixed: true, value: null }, true)).toMatchObject({ text: 'Mixed', picks: false });
   });
 
   it('[UI-51] [UI-103] several tasks: the repeat they share, Mixed, or none', async () => {
@@ -111,5 +132,8 @@ describe('a repeat as shown', () => {
     await runOp(t, setRepeat, { ids: [a, b], phrase: 'every day' });
     expect(await repeatOf(a, b)).toEqual({ mixed: false, value: 'Every day' });
     expect((await repeatOf(a, c)).mixed).toBe(true);
+    await runOp(t, completeTasks, { ids: [c], subtasks: 'only-this' });
+    expect((await selectionSummary(t.ctx, await t.schema(), [a, c])).anyDone).toBe(true);
+    expect((await selectionSummary(t.ctx, await t.schema(), [a, b])).anyDone).toBe(false);
   });
 });

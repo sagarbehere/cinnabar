@@ -39,7 +39,7 @@ function bulkPane(d: PaneDeps) {
       dates: DATE_FIELDS.map((field) => ({ field, mixed: sum.dates[field].mixed, value: paneDateOf(d, s, sum.dates[field].value) })),
       // [UI-51] ADR 151: each flag's own setting, shared or Mixed; following the parent names no value (each has its own).
       flags: FLAG_FIELDS.map((field) => ({ field, mixed: sum.flags[field].mixed, own: sum.flags[field].value, follow: followParentText(null) })),
-      repeat: bulkRepeatRow(sum.repeat), // [UI-103]
+      repeat: bulkRepeatRow(sum.repeat, sum.anyDone), // [UI-103]
       tags: { mixed: sum.tags.mixed, text: tags?.length ? tags.map((t) => `#${t}`).join(' ') : null },
       properties: s.properties.map((p) => {
         const { mixed, value } = sum.properties[p.key] ?? { mixed: false, value: null };
@@ -81,7 +81,7 @@ function detailPane(d: PaneDeps) {
         // [UI-44] ADR 151: `follow` names what following the parent gives, also while the task holds its own value.
         flags: Object.fromEntries(FLAG_FIELDS.map((f) => [f, { own: own[f] ?? null, effective: t[f] === true, from: sourceTitle(f), follow: followParentText(parents[f]) }])) as Record<FlagField, { own: boolean | null; effective: boolean; from?: string; follow: string }>,
         // [UI-103] its dates as the pane's; a series' title while it is live
-        repeat: repeatRow(t, { clock: d.clock, formatDate: (day) => formatDayDate(day, state.today), seriesTitle: (id) => (isLiveTask(s, id) ? s.filter.tasks?.titleOf(id) ?? '' : undefined) }),
+        repeat: repeatRow(t, { clock: d.clock, formatDate: (day) => formatDayDate(day, state.today), seriesTitle: (id) => (live(id) ? s.filter.tasks?.titleOf(id) ?? '' : undefined) }),
       },
       breadcrumb: [...(t.ancestor_ids ?? [])].reverse().map((id) => s.filter.tasks?.titleOf(id) ?? ''),
       properties: s.properties.map((p) => ({ id: p.id, name: p.name, type: p.type, value: t[p.key], display: propertyValueText(t, p, { timeZone: d.clock.timeZone, timeFormat: s.timeFormat }), unknown: namesUnknownOption(p, t[p.key]), setWithP: p === propertyForP(s) })),

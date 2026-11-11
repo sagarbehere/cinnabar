@@ -14,8 +14,12 @@ import { quotedTitle } from './title-text';
 type ViewRow = Readonly<Record<string, unknown>>;
 
 /** [DATA-57] [UI-103] Whether a `tasks_v` row is a series' own done occurrence: done, made by its move (a subtask's copy names the subtask in `copy_of`). */
-export const isDoneOccurrence = (row: ViewRow): boolean =>
+const isDoneOccurrence = (row: ViewRow): boolean =>
   typeof row.repeat_of === 'string' && (row.copy_of === null || row.copy_of === undefined) && statusOf(row.status) === 'done';
+
+/** [UI-103] The series a done occurrence came from, when the row holds no repeat of its own (a reopened copy may take one, D133): its pane's link, *Open its series*. */
+export const occurrenceSeries = (row: ViewRow): string | undefined =>
+  isDoneOccurrence(row) && readRecurrence(row.recurrence) === null ? (row.repeat_of as string) : undefined;
 
 /** [UI-103] What a row's ↻ says: a repeat ("Repeats every Mon and Wed"), one that can't be read, or a done occurrence. */
 interface RepeatShown {
@@ -47,9 +51,12 @@ export interface RepeatRow {
 const row = (text: string, o: Partial<Omit<RepeatRow, 'text'>> = {}): RepeatRow =>
   ({ text, empty: false, note: null, picks: true, unreadable: false, series: null, ...o });
 
-/** [UI-51] The several-tasks pane's Repeat row: the repeat they share, "None", or "Mixed" (`selectionSummary`'s `repeat`). */
-export const bulkRepeatRow = (shared: { mixed: boolean; value: string | null }): RepeatRow =>
-  shared.mixed ? row('Mixed') : shared.value === null ? row('None', { empty: true }) : row(shared.value);
+/**
+ * [UI-51] The several-tasks pane's Repeat row: the repeat they share, "None", or "Mixed" (`selectionSummary`'s `repeat`); no
+ * picker while one of them is done, where *Repeat…* isn't offered ([CMD-58]).
+ */
+export const bulkRepeatRow = (shared: { mixed: boolean; value: string | null }, anyDone: boolean): RepeatRow =>
+  shared.mixed ? row('Mixed', { picks: !anyDone }) : row(shared.value ?? 'None', { empty: shared.value === null, picks: !anyDone });
 
 /** [UI-51] [UI-103] A task's repeat as a pane names it: "Every Mon", "This repeat can’t be read", or null for none. */
 export function repeatText(task: ViewRow): string | null {
@@ -62,12 +69,13 @@ const UNREADABLE = 'This repeat can’t be read';
 /** [UI-103] The Repeat row of a task's `tasks_v` row, its dates as `formatDate` shows them, a series' title from `seriesTitle` (undefined: not live). */
 export function repeatRow(task: ViewRow, o: { clock: Pick<Clock, 'now' | 'today'>; formatDate: (date: IsoDate) => string; seriesTitle: (id: string) => string | undefined }): RepeatRow {
   const done = statusOf(task.status) === 'done';
-  if (isDoneOccurrence(task) && readRecurrence(task.recurrence) === null) {
-    const title = o.seriesTitle(task.repeat_of as string);
-    return row(title === undefined ? 'Done occurrence of a repeating task' : `Done occurrence of ${quotedTitle(title)}`, { picks: false, series: title === undefined ? null : (task.repeat_of as string) });
+  const series = occurrenceSeries(task);
+  if (series !== undefined) {
+    const title = o.seriesTitle(series);
+    return row(title === undefined ? 'Done occurrence of a repeating task' : `Done occurrence of ${quotedTitle(title)}`, { picks: false, series: title === undefined ? null : series });
   }
   const state = seriesState(subjectOfView(task), o.clock);
-  if (state.kind === 'none') return row('Add repeat', { empty: true, picks: !done });
+  if (state.kind === 'none') return done ? row('None', { empty: true, picks: false }) : row('Add repeat', { empty: true });
   if (state.kind === 'unreadable') return row(UNREADABLE, { unreadable: true, picks: !done });
   const text = repeatLabel(formatRepeat(state.repeat));
   if (done) return row(text, { picks: false, note: state.kind === 'last' ? 'Ended' : 'Done · repeats again if reopened' });

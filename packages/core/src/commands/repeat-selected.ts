@@ -1,6 +1,6 @@
 // [CMD-58] What the selected tasks hold that the repeat commands' `when` asks (ADR 204 decision 10), read from the rows
 // the list has loaded, as `selectionInInbox` reads the Inbox's.
-import { isDoneOccurrence } from '../repeat-shown';
+import { occurrenceSeries } from '../repeat-shown';
 import { skippable, subjectOfView } from '../series-state';
 import { statusOf } from '../status';
 
@@ -21,7 +21,8 @@ export interface RepeatSelected {
 function seriesOf(selection: readonly string[], rowOf: (id: string) => Readonly<Record<string, unknown>> | undefined, live: (id: string) => boolean): string | undefined {
   const [id] = selection;
   const one = selection.length === 1 && id !== undefined ? rowOf(id) : undefined;
-  return one && isDoneOccurrence(one) && live(one.repeat_of as string) ? (one.repeat_of as string) : undefined;
+  const series = one && occurrenceSeries(one);
+  return series !== undefined && live(series) ? series : undefined;
 }
 
 /** [CMD-58] `RepeatSelected` over the selection, `rowOf` giving a loaded `tasks_v` row (raw or decoded). */

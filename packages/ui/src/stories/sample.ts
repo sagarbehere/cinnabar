@@ -41,7 +41,7 @@ export const repeatRows = {
   inert: paneRow({ recurrence: MON_WED }),
   unreadable: paneRow({ recurrence: '{"v":2}' }),
   occurrence: paneRow({ status: 'done', repeat_of: 'water-plants', repeat_date: '2026-09-21' }),
-  mixed: bulkRepeatRow({ mixed: true, value: 'Every Mon' }),
+  mixed: bulkRepeatRow({ mixed: true, value: 'Every Mon' }, false),
 } satisfies Record<string, RepeatRow>;
 
 /** [UI-76] The sync status of a device with no relay, as core words it. */
