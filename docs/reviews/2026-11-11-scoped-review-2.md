@@ -65,7 +65,7 @@ Checked and sound, not findings:
   - Core's `anchorChoices(subjects, named)` says which choice is on and always includes the date the controls name. The component draws what it is given and decides nothing.
   - Whether a named date the tasks lack is offered with words of its own, or the builder drops it to the default when it opens, is the owner's choice. That is an open question on decision 14 against Q6. The recommended answer is to offer it, so the row shows what will be written.
 - **Guard:** a test in `repeat-builder.test.ts`: for every `controls.anchor` over subjects with and without each date, exactly one choice is on, and it is the anchor `phraseOfControls` writes.
-- **Status:** open
+- **Status:** fixed in 5acfa74 (D142; review F1 of it, 44a215c)
 
 #### R-423 What a day gives a repeat is worked out twice, in the picker's suggestions and the builder's start, and the two already disagree on a month's last day
 - **Severity:** minor (priority 1).
@@ -77,7 +77,7 @@ Checked and sound, not findings:
     - *Custom…*, switched to *month*, gives "every month on the 30th" and its own warning, "Months without a 30th are skipped." with *Use the last day instead*.
 - **Canonical approach:** one function in core, the parts a day gives a repeat (`{ weekday, monthDay, nth, month, day }`, with the last day and the last weekday read as the suggestions read them). `suggestionsOn` and `controlsOn` both build from it. Whether the builder should start on the last day is the spec's to say ([UI-102] states it only for the suggestions). The recommendation is that it should, so *Custom…* opens on the rule the picker suggested.
 - **Guard:** a test that for days across a month (the 1st, the 29th to the 31st, a 5th weekday, the last day of February), the builder's monthly controls from `controlsOn` write the picker's monthly suggestions.
-- **Status:** open
+- **Status:** fixed in 5acfa74 (D141)
 
 #### R-424 The repeat picker and builder read their tasks in `tasks_v`'s order, not the selection's, so the preview can name a different "first refused" task than the write; the read is spelled three times
 - **Severity:** minor (priority 5: [UI-102] says the line shows "a phrase the write would refuse … its words"; priority 1).
@@ -96,7 +96,7 @@ Checked and sound, not findings:
   - `setRepeat` builds its plans from it.
   - The picker's load, the builder's refresh and `repeatTestCore` call it.
 - **Guard:** a test with two refused tasks selected in the order (b, a): `repeatPreview`'s line and `setRepeat`'s refusal name the same task.
-- **Status:** open
+- **Status:** fixed in 5acfa74 (review F2 of it, 44a215c)
 
 #### R-425 Whether the panes' Repeat row opens the picker is decided a second and third time beside *Repeat…*'s `when`, from a different reading of the selection
 - **Severity:** minor (priority 1 and 3: ADR 204 Q5's rule in three places; the menus and the picker use the registry instead).
@@ -111,7 +111,7 @@ Checked and sound, not findings:
   - `RepeatRow.picks` stops being decided from `status`, and `selectionSummary.anyDone` goes.
   - The done task's text ("Ended", "Done · repeats again if reopened") stays `repeatRow`'s, as it words a state.
 - **Guard:** a store test that for a done task, a done task in a selection of several, and an open one, the pane row's `picks` equals whether the palette offers *Repeat…*.
-- **Status:** open
+- **Status:** fixed in 31c16d8
 
 #### R-426 "This task repeats" is spelled five ways, and the deletion and reopening toasts disagree on a repeat that can't be read
 - **Severity:** minor (priority 1; priority 5 for the disagreement).
@@ -128,7 +128,7 @@ Checked and sound, not findings:
   - One predicate in `recurrence.ts` beside `readRecurrence`, `hasRepeat(stored)` (a value is set, read or not), for `repeatSelected`, `removeRepeat` and `deleteTasks`.
   - One rule for "a series that still repeats" read by both toasts. The open question for the owner: does a repeat that can't be read count for the two toasts? The recommended answer is no for both, as a completion treats it, which changes `deleteTasks`'s count.
 - **Guard:** a signature on `recurrence === null`, `recurrence !== null` and `recurrence === undefined` outside `recurrence.ts` (one form in product code today, listed by `git grep`), and a [UI-104] test of both toasts on an unreadable repeat.
-- **Status:** open
+- **Status:** fixed in 31c16d8 (D140)
 
 #### R-427 R-419's class is back: the range's new UI test and stories build `recurrence`'s JSON by hand, the same string twice in one file
 - **Severity:** minor (priority 6). R-419 closed it in core's tests, and its guard was a reviewer's item, which didn't hold across four reviewed units.
@@ -139,7 +139,7 @@ Checked and sound, not findings:
   - The deliberate copies are `recurring.test.ts:31-37` and `stored-readers.test.ts:126`, the reader's tests, which write raw and unreadable forms on purpose.
 - **Canonical approach:** export `recurrenceText` (pure) from core's index. The UI test and the stories build their value through it, once in `sample.ts`.
 - **Guard:** with five copies after a reviewer's item, a signature against a hand-written stored repeat, both forms (lesson 8): the string `"v":1,"rule"` and the object `v: 1, rule`. It applies outside `recurrence.ts`, and the reader's two tests are exempt with their reason.
-- **Status:** open
+- **Status:** fixed in b1982e2 (signature `hand-written-recurrence`; its tests, 27dc94c)
 
 #### R-428 The builder rewrites the phrase owner's words and the rule's limit: 999 twice, an ordinal suffix, a weekday's short name, the ordinal labels
 - **Severity:** minor (priority 4: repeated literals; priority 1).
@@ -152,7 +152,7 @@ Checked and sound, not findings:
   - `nthText` and `dayName` exported from `repeat-phrase.ts`, the warning and the builder's labels built through them.
   - `REPEAT_MAX` exported from core's index and bound to both inputs' `max`.
 - **Guard:** the reviewer's item. The repeated-literal checks don't see a number in a template attribute.
-- **Status:** open
+- **Status:** fixed in b1982e2
 
 #### R-429 The owners' row names `commands/repeats.ts` for `repeatSelected`, which lives in `commands/repeat-selected.ts`
 - **Severity:** minor (priority 5: an owner's statement a reader would follow to the wrong file).
@@ -161,4 +161,4 @@ Checked and sound, not findings:
   - `repeatSelected` is `packages/core/src/commands/repeat-selected.ts:29`.
 - **Canonical approach:** the row names both files: the commands in `commands/repeats.ts`, and `repeatSelected` in `commands/repeat-selected.ts`.
 - **Guard:** none beyond the reviewer. No check reads the owners' prose against the code.
-- **Status:** open
+- **Status:** fixed in 78790e3
