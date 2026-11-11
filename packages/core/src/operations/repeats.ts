@@ -1,13 +1,64 @@
-// [DATA-61] Operations on a task's repeat (ADR 200 decisions 31 and 37, D134): skipping an occurrence, and removing the
-// repeat. Each runs inside the caller's transaction, so a command stays one undo step. Setting a repeat comes with unit 8.
+// [DATA-53] [DATA-61] Operations on a task's repeat (ADR 200 decisions 31 and 37, D134; ADR 204 decisions 2–6): setting one,
+// skipping an occurrence, and removing it. Each runs inside the caller's transaction, so a command stays one undo step.
+import { daysBetween, type IsoDate } from '@cinnabar/filter';
+import type { Row } from '@cinnabar/storage/adapter';
+import type { Clock } from '../clock';
 import { completionPlan } from '../completions';
 import type { CoreContext } from '../context';
+import { dateGroup, editedGroups, shiftedDates } from '../date-group';
 import { CoreError } from '../errors';
-import { storedTitle } from '../query';
+import { decodedTasksOf, storedTitle, type Schema } from '../query';
+import { ANCHOR_FIELD, repeatDoneOf, storedRecurrence, type RepeatAnchor } from '../recurrence';
+import { repeatPlan, subjectOfView, type RepeatPlan } from '../repeat-plan';
+import { weekStart } from '../settings';
 import { statusOf } from '../status';
 import { liveRowsAheadTx } from '../tasks';
 import { quotedTitle } from '../title-text';
 import type { Tx } from '../tx';
+
+/** [DATA-53] What setting a repeat did to one task: set, its anchor's date (`moved` when it changed), or left as it was. */
+export type RepeatSet = { id: string; outcome: 'set'; anchor: RepeatAnchor; date: IsoDate; moved: boolean } | { id: string; outcome: 'same' };
+
+type SetPlan = Extract<RepeatPlan, { same: false }>;
+
+/**
+ * [DATA-53] The columns setting a repeat writes on the task stored as `row`, in one update: the repeat, its count (kept
+ * or 0) and the date groups: its own dates moved as far as the anchor (each group's time and zone kept); an inherited
+ * anchor written whole as its own; an anchor with no date given the first occurrence alone.
+ */
+function setValues(row: Row, plan: SetPlan, clock: Pick<Clock, 'now' | 'today' | 'timeZone'>): Row {
+  const field = ANCHOR_FIELD[plan.repeat.anchor];
+  const { from, first } = plan;
+  const groups = from.date === null
+    ? editedGroups({ [field]: first }, row, clock)
+    : { ...shiftedDates(row, daysBetween(from.date, first), clock), ...(from.inherited ? dateGroup(field, first, from.time, from.zone) : {}) };
+  return { ...groups, recurrence: storedRecurrence(plan.repeat), repeat_done: plan.keepCount ? repeatDoneOf(row.repeat_done) : 0 };
+}
+
+/**
+ * [DATA-53] *Repeat…*: the phrase set on each task of `ids`, read for each ([CMD-59], its anchor's date giving `every week`
+ * its day). A task whose repeat is already the one it gives isn't written; one that is done, gone, or given no repeat or
+ * no first occurrence refuses the step, naming the first, before anything is written.
+ */
+export async function setRepeat(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[]; phrase: string }): Promise<RepeatSet[]> {
+  const rows = await liveRowsAheadTx(tx, ctx, input.ids); // refuses a task gone or in the Trash
+  const [views, start] = await Promise.all([decodedTasksOf(ctx, schema, rows.map((r) => String(r.id))), weekStart(ctx)]);
+  const storedOf = new Map(rows.map((r) => [String(r.id), r]));
+  // each view row is one of `rows`: both read the live tasks of `ids` in this step
+  const plans = views.map((view) => ({ row: storedOf.get(view.id) as Row, id: view.id, plan: repeatPlan(subjectOfView(view), input.phrase, { clock: ctx.clock, weekStart: start }) }));
+  const refused = plans.find((p) => !p.plan.ok);
+  if (refused && !refused.plan.ok) throw new CoreError(refused.plan.problem);
+  const out: RepeatSet[] = [];
+  for (const { row, id, plan } of plans) {
+    if (!plan.ok || plan.same) {
+      out.push({ id, outcome: 'same' });
+      continue;
+    }
+    await tx.update('task', id, setValues(row, plan, ctx.clock));
+    out.push({ id, outcome: 'set', anchor: plan.repeat.anchor, date: plan.first, moved: plan.from.date !== plan.first });
+  }
+  return out;
+}
 
 /** [DATA-61] What a skip did to one task: moved to its next occurrence, or ended the series (its last occurrence). */
 export type Skipped = { id: string; outcome: 'skipped'; next: string; skipped: number } | { id: string; outcome: 'ended' };

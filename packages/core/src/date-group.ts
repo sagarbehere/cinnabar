@@ -1,8 +1,8 @@
 // [DATA-46] [DATA-47] The one writer of a date's group (ADR 200 decision 2): a date with its time, and for a due date or a
 // deadline the zone and instant, built here and nowhere else, so a group is always written whole and consistent.
-import { builtinField, DATE_FIELDS, DATE_GROUPS, isIsoDate, isTimeOfDay, type DateField, type DateGroupColumns, type IsoDate } from '@cinnabar/filter';
+import { addDays, builtinField, DATE_FIELDS, DATE_GROUPS, isIsoDate, isTimeOfDay, type DateField, type DateGroupColumns, type IsoDate } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
-import { instantFits, isInstant, isKnownZone, zonedInstant, type Clock } from './clock';
+import { instantFits, isInstant, isKnownZone, localIsoDate, zonedInstant, type Clock } from './clock';
 
 /** [DATA-45] A date whose group is fixed: it has a zone and an instant. */
 export type FixedField = { [F in DateField]: 'at' extends keyof (typeof DATE_GROUPS)[F] ? F : never }[DateField];
@@ -94,6 +94,21 @@ export function editedGroups(edits: DateEdits, own: Row | null, clock: Pick<Cloc
     Object.assign(out, dateGroup(field, next.date, next.time, next.zone));
   }
   return out;
+}
+
+/** [DATA-54] Today where a series' anchor was set: in its zone when it is a time set in one this device knows, else here. */
+export function anchorToday(zone: string | null, clock: Pick<Clock, 'now' | 'today'>): IsoDate {
+  return zone !== null && isKnownZone(zone) ? localIsoDate(clock.now(), zone) : clock.today();
+}
+
+/** [DATA-17] [DATA-53] [DATA-56] The date groups of `row` with each own date moved `step` days, each group's time and zone kept. */
+export function shiftedDates(row: Row, step: number, clock: Pick<Clock, 'now' | 'today' | 'timeZone'>): Row {
+  const edits: DateEdits = {};
+  for (const field of DATE_FIELDS) {
+    const own: IsoDate | null = ownGroupOf(field, row).date;
+    if (own !== null) edits[field] = addDays(own, step);
+  }
+  return editedGroups(edits, row, clock);
 }
 
 const NO_GROUP: OwnGroup = { date: null, time: null, zone: null };

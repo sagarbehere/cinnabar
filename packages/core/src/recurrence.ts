@@ -2,7 +2,7 @@
 // `repeat_done`, read tolerantly, as every stored value is (§4 rule 3): what doesn't read is "can't be read" or 0.
 import { isRecord, type DateField } from '@cinnabar/filter';
 import { parsedJson } from './json';
-import { readRule, type RepeatRule } from './repeat-rule';
+import { readRule, writeRule, type RepeatRule } from './repeat-rule';
 
 /** What the next occurrence counts from (ADR 200 decision 23): the schedule, or the day of completing (`after done`). */
 export type RepeatFrom = 'schedule' | 'completion';
@@ -30,6 +30,9 @@ export function readRecurrence(stored: unknown): StoredRepeat | null | 'unreadab
   const from = FROMS.find((f) => f === value.from);
   return rule && from && isAnchor(value.anchor) ? { rule, from, anchor: value.anchor } : 'unreadable';
 }
+
+/** [DATA-51] A repeat as `recurrence` stores it, the one writer of the whole value (ADR 200 decision 19; set by [DATA-53]). */
+export const storedRecurrence = (repeat: StoredRepeat): string => JSON.stringify({ v: 1, rule: writeRule(repeat.rule), from: repeat.from, anchor: repeat.anchor });
 
 /** [DATA-51] Whether a stored count reads: an integer from 0 to the largest safe one (tasks_v reads it so too, R-410). */
 const isCount = (stored: unknown): stored is number => typeof stored === 'number' && Number.isSafeInteger(stored) && stored >= 0;

@@ -2,13 +2,12 @@
 // have loaded: the bulk pane's shared values and "Mixed" ([UI-51]), the pane's and the bar's Complete or Reopen ([CMD-26]),
 // the tag and option pickers' checked items ([CMD-25], [CMD-34]).
 import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField } from '@cinnabar/filter';
-import { inChunks } from './chunks';
 import { reopensAll } from './commands/task-words';
 import type { CoreContext } from './context';
 import { canonicalJson } from './json';
 import { ownValues } from './own-values';
 import { shownDate, type ShownDate } from './shown-date';
-import { decodeTaskRow, withTasksViewOf, type DecodedTask, type Schema } from './query';
+import { decodedTasksOf, type DecodedTask, type Schema } from './query';
 
 /** One field over the selection: `mixed` when the tasks differ (by value, whatever the key order: R-128), else the value they share. */
 interface Shared<T> {
@@ -35,14 +34,6 @@ export interface SelectionSummary {
 /** A select's or multi-select's chosen options on one task. */
 const optionsOf = (value: unknown): readonly string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : typeof value === 'string' && value ? [value] : []);
 
-/** The live tasks among `ids`, decoded as every reader decodes them: one query per `IN_CHUNK`, no walk below them. */
-const decodedTasks = (ctx: CoreContext, schema: Schema, ids: readonly string[]): Promise<DecodedTask[]> =>
-  inChunks(ids, async (chunk, marks) => {
-    const view = withTasksViewOf(ctx, schema, chunk);
-    const rows = await ctx.storage.query({ sql: `${view.sql} SELECT * FROM tasks_v WHERE id IN (${marks})`, params: [...view.params, ...chunk] });
-    return rows.map((r) => decodeTaskRow(r, schema));
-  });
-
 /** One field over `tasks`. */
 function shared<T>(tasks: readonly DecodedTask[], valueOf: (t: DecodedTask) => T | null | undefined): Shared<T> {
   const [first] = tasks;
@@ -59,7 +50,7 @@ function inEvery(tasks: readonly DecodedTask[], valuesOf: (t: DecodedTask) => re
 /** R-319: the selection `ids` summed up from storage, every task of it, however many (B-85: one query per `IN_CHUNK`). */
 export async function selectionSummary(ctx: CoreContext, schema: Schema, ids: readonly string[]): Promise<SelectionSummary> {
   const asked = [...new Set(ids)];
-  const byId = new Map((await decodedTasks(ctx, schema, asked)).map((t) => [t.id, t]));
+  const byId = new Map((await decodedTasksOf(ctx, schema, asked)).map((t) => [t.id, t]));
   const tasks = asked.flatMap((id) => { const t = byId.get(id); return t ? [t] : []; });
   const choices = schema.properties.filter((p) => p.type === 'select' || p.type === 'multi_select');
   return {

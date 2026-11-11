@@ -254,6 +254,14 @@ export const withTasksViewOf = (ctx: CoreContext, schema: Schema, ids: readonly 
   params: [JSON.stringify(ids)],
 });
 
+/** The live tasks among `ids` (those of them still live), decoded as every reader decodes them: one query per `IN_CHUNK`, no walk below them (B-85). */
+export const decodedTasksOf = (ctx: CoreContext, schema: Schema, ids: readonly string[]): Promise<DecodedTask[]> =>
+  inChunks(ids, async (chunk, marks) => {
+    const view = withTasksViewOf(ctx, schema, chunk);
+    const rows = await ctx.storage.query({ sql: `${view.sql} SELECT * FROM tasks_v WHERE id IN (${marks})`, params: [...view.params, ...chunk] });
+    return rows.map((r) => decodeTaskRow(r, schema));
+  });
+
 /** `tasks_v` for a read, its parameters, and the condition (with its own) that keeps only the tasks read. */
 export interface TasksViewRead {
   sql: string;

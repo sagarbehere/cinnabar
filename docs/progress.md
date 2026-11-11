@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-11, the ninety-fourth session._
+_Last updated: 2026-11-11, the ninety-fifth session._
 
 ## Where we are
 
@@ -16,12 +16,12 @@ _Last updated: 2026-11-11, the ninety-fourth session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D137); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the ninety-fourth session** (8c8e30d..HEAD): **unit 7d**: decision 28's outcomes as two-replica tests ([DATA-59], B-131 stated), the recurring chaos test (passed long), 1,000 completions measured (D136: core's reads per parent fixed; Evolu's write left). B-134 (indent under many parents). A full run's property test caught the engine past its ten-year horizon: fixed ([DATA-54], ten calendar years). FLAKYs fixed ([DATA-15]'s id; B-73's FILT-13, gather). B-84 again. Full run passed on d23c0fd.
+**Done in the ninety-fifth session** (346ccac..HEAD): ADR 204 (the repeat UI) designed, critiqued three times, accepted; unit 8a-1 (`firstOccurrence`, `repeatPlan`, `setRepeat`, [DATA-53]). Before it, the ninety-fourth: unit 7d, a full run passed on d23c0fd.
 
 ## Next
 
-1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Units 1–4 deployed (the deploy log below); 5–7d built (the recurrence engine; nothing a person sees: no UI sets a repeat until unit 8). **Next: unit 8, the recurrence UI** (decisions 37–42 and the hold, decision 29; `setRepeat(ids, rule)` by decision 22's anchor rules, D134; B-132, B-133). A phase-sized design: rendered UI options, fresh-agent critiques, the owner accepts (the "design critique before build" memory).
-   Also: the visual tolerance (0.2 %) let 2e-1's Settings boxes pass unseen; the editor's Layout section has no snapshot.
+1. **Build Phase 6** (ADR 200's "Build order"; read ADR 200 whole first). Units 1–4 deployed (the deploy log below); 5–7d built (the recurrence engine; nothing a person sees: no UI sets a repeat until unit 8). **Next: unit 8, the recurrence UI, by ADR 204** (accepted 2026-11-11, "all recommended", after three critiques; rendered in `docs/design/phase-6-unit-8-repeat-ui.html`): units 8a (core) → 8b (picker, builder, commands) → 8c (chip, pane, bulk) → 8d (quick entry) → 8e (the hold; full run; deploy). Read ADR 204 whole first.
+   Also: the visual tolerance (0.2 %) hid 2e-1's Settings boxes; the editor's Layout section has no snapshot.
 2. **The next scoped review** after 6 product commits since c81e543 (4 so far).
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
 4. **Phase 8, the agent, after Phase 7** (ADR 196): its plan is in `git show 346ca73:docs/progress.md`.

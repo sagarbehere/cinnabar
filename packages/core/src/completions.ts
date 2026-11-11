@@ -1,10 +1,10 @@
 // [DATA-58] The one writer of completions (ADR 200 decision 26): run by `inTx` at the end of every step that recorded
 // one (`tx.complete`), it sees the whole step and writes each completion once: a plain task is done; a recurring one
 // moves forward ([DATA-17]), its done subtasks reset with it ([DATA-56]), leaving a done copy of the occurrence ([DATA-57]).
-import { addDays, DATE_FIELDS, daysBetween, type IsoDate, type Status } from '@cinnabar/filter';
+import { daysBetween, type IsoDate, type Status } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
-import { isKnownZone, localIsoDate, type Clock } from './clock';
-import { editedGroups, ownGroupOf, type DateEdits } from './date-group';
+import type { Clock } from './clock';
+import { anchorToday, ownGroupOf, shiftedDates } from './date-group';
 import { writeDoneCopiesTx } from './done-copy';
 import { seriesTreesTx, type SeriesTrees } from './series-subtasks';
 import { statusOf } from './status';
@@ -21,11 +21,6 @@ export type CompletionPlan =
   | { outcome: 'advanced'; values: Row; next: IsoDate; skipped: number; occurrence: IsoDate; step: number };
 
 const DONE: CompletionPlan = { outcome: 'done' };
-
-/** [DATA-54] Today where a series' anchor was set: in its zone when it is a time set in one this device knows, else here. */
-function anchorToday(zone: string | null, clock: Pick<Clock, 'now' | 'today'>): IsoDate {
-  return zone !== null && isKnownZone(zone) ? localIsoDate(clock.now(), zone) : clock.today();
-}
 
 /**
  * [DATA-17] [DATA-51] [DATA-53]–[DATA-55] What completing the task on stored row `row` does: a task with no repeat, one
@@ -47,16 +42,6 @@ export function completionPlan(row: Row, clock: Pick<Clock, 'now' | 'today' | 't
   const step = daysBetween(anchor.date, next.date);
   const values = { ...shiftedDates(row, step, clock), repeat_done: done };
   return { outcome: 'advanced', values, next: next.date, skipped: next.skipped, occurrence: anchor.date, step };
-}
-
-/** [DATA-17] [DATA-56] The date groups of `row` with each own date moved `step` days, each group's time and zone kept. */
-function shiftedDates(row: Row, step: number, clock: Pick<Clock, 'now' | 'today' | 'timeZone'>): Row {
-  const edits: DateEdits = {};
-  for (const field of DATE_FIELDS) {
-    const own: IsoDate | null = ownGroupOf(field, row).date;
-    if (own !== null) edits[field] = addDays(own, step);
-  }
-  return editedGroups(edits, row, clock);
 }
 
 /** One task's write at the step's end: done, or reopened (a done subtask reset), and the dates and count it moves to. */

@@ -19,17 +19,21 @@ export interface TypedRepeat extends Repeat {
   anchor: Exclude<RepeatAnchor, 'do'> | null;
 }
 
-/** What a phrase is read against: today and the week start ([DATA-27], 1 = Monday), and the date whose day `every week` takes (D130). */
+/**
+ * What a phrase is read against: today and the week start ([DATA-27], 1 = Monday), and the date whose day `every week` takes
+ * (D130), or how to find it from the date the phrase names to repeat (ADR 204 decision 2: the anchor's own date).
+ */
 export interface PhraseContext {
   today: IsoDate;
   weekStart: number;
-  day: IsoDate;
+  day: IsoDate | ((anchor: TypedRepeat['anchor']) => IsoDate);
 }
 
 /** [CMD-59] A typed phrase's repeat, or undefined when it isn't one. */
 export function parseRepeat(text: string, ctx: PhraseContext): TypedRepeat | undefined {
   const typed = piecesOf(text.trim().toLowerCase().replace(/\s+/g, ' '), ctx);
-  const rule = typed && typed.rest.startsWith('every ') ? ruleOf(typed.rest.slice('every '.length), typed.end, ctx) : undefined;
+  const day = typed && (typeof ctx.day === 'function' ? ctx.day(typed.anchor) : ctx.day);
+  const rule = typed && day && typed.rest.startsWith('every ') ? ruleOf(typed.rest.slice('every '.length), typed.end, { ...ctx, day }) : undefined;
   return typed && rule && { rule, from: typed.from, anchor: typed.anchor };
 }
 
@@ -84,7 +88,7 @@ function numberOf(text: string): number | undefined {
 
 const UNIT = /^(?:(\d+) )?(day|week|month|year)s?(?: on (.+))?$/;
 
-function ruleOf(body: string, end: RepeatEnd, ctx: PhraseContext): RepeatRule | undefined {
+function ruleOf(body: string, end: RepeatEnd, ctx: PhraseContext & { day: IsoDate }): RepeatRule | undefined {
   const weekStart = weekdayCode(ctx.weekStart) as Weekday; // [DATA-27] the setting's reader gives 1 to 7
   if (body === 'weekday') return { freq: 'weekly', interval: 1, weekStart, days: nonEmpty(inWeekOrder(WORKDAYS, weekStart)), end };
   const m = UNIT.exec(body);

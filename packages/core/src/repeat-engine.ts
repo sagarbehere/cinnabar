@@ -74,3 +74,20 @@ export function nextOccurrence(rule: RepeatRule, start: IsoDate, notBefore: IsoD
   }
   return null; // the generator never ends: the horizon returns first
 }
+
+/**
+ * [DATA-53] A repeat's first occurrence (ADR 204 decision 4): the first day on or after `onOrAfter` that the rule's days
+ * allow, found with the interval taken as 1, so the rule's interval then counts from that day's period (`nextOccurrence`
+ * counts from its start's); null past `UNTIL` or beyond ten years of `onOrAfter`. It is the first toward `COUNT`.
+ */
+export function firstOccurrence(rule: RepeatRule, onOrAfter: IsoDate): IsoDate | null {
+  const horizon = tenYearsAfter(onOrAfter);
+  const until = rule.end?.kind === 'until' ? rule.end.date : null;
+  for (const { from, dates } of periods({ ...rule, interval: 1 }, onOrAfter)) {
+    if (from > horizon) return null;
+    const d = dates.find((x) => x >= onOrAfter);
+    if (d === undefined) continue;
+    return d > horizon || (until !== null && d > until) ? null : d;
+  }
+  return null; // the generator never ends: the horizon returns first
+}

@@ -11,7 +11,7 @@ import { builtinViewId } from '../../packages/core/src/ids';
 import { propertyByKey } from '../../packages/core/src/query';
 import { inTx, type Tx } from '../../packages/core/src/tx';
 import { addMockProperties, createTestCore, repeatStored, runOp, type TestCore } from '../../packages/core/src/testing';
-import { removeRepeat, skipOccurrence } from '../../packages/core/src/operations/repeats';
+import { removeRepeat, setRepeat, skipOccurrence } from '../../packages/core/src/operations/repeats';
 import { seedNewAccount } from '../../packages/core/src/views';
 import { pinTaskAsView } from '../../packages/core/src/operations/views';
 import {
@@ -46,6 +46,7 @@ const CASES: Readonly<Record<string, (b: Branch) => Promise<unknown>>> = {
     for (const id of ids) await repeatStored(t, id, 'FREQ=DAILY');
     await step(t, removeRepeat, { ids });
   },
+  setRepeat: ({ t, ids }) => runOp(t, setRepeat, { ids, phrase: 'every day' }), // [DATA-53] each on its own dates, the subtask's own
   changeTags: ({ t, ids }) => step(t, changeTags, { ids, add: ['trip'] }),
   changeOption: async ({ t, ids }) => {
     const context = await property(t, 'context');

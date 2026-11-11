@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { addDays, daysBetween, monthLength, startOfWeek, weekday } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { ruleArb } from './arbitraries';
-import { nextOccurrence, tenYearsAfter } from './repeat-engine';
+import { firstOccurrence, nextOccurrence, tenYearsAfter } from './repeat-engine';
 import { readRule, WEEKDAYS, type RepeatRule } from './repeat-rule';
 
 const rule = (text: string) => readRule(text) as RepeatRule;
@@ -94,6 +94,38 @@ describe('the recurrence engine', () => {
           skipped++;
         }
         expect(got).toBeNull();
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  it('[DATA-53] the first occurrence: the first day on or after the date the rule allows, its interval counted from there', () => {
+    const first = (text: string, from: string) => firstOccurrence(rule(text), from);
+    expect(first('FREQ=WEEKLY;INTERVAL=2;WKST=MO;BYDAY=TU', '2026-11-14')).toBe('2026-11-17'); // ADR 204 decision 4
+    expect(nextOccurrence(rule('FREQ=WEEKLY;INTERVAL=2;WKST=MO;BYDAY=TU'), '2026-11-17', '2026-11-18')?.date).toBe('2026-12-01');
+    expect(first('FREQ=WEEKLY;WKST=MO;BYDAY=MO', '2026-11-16')).toBe('2026-11-16'); // the date itself when allowed
+    expect(first('FREQ=DAILY;INTERVAL=3', '2026-11-11')).toBe('2026-11-11');
+    expect(first('FREQ=YEARLY;INTERVAL=2;BYMONTH=2;BYMONTHDAY=29', '2027-03-01')).toBe('2028-02-29'); // not 2029
+    expect(nextOccurrence(rule('FREQ=YEARLY;INTERVAL=2;BYMONTH=2;BYMONTHDAY=29'), '2028-02-29', '2028-03-01')?.date).toBe('2032-02-29');
+    expect(first('FREQ=MONTHLY;BYMONTHDAY=31', '2026-11-14')).toBe('2026-12-31'); // November has no 31st
+    expect(first('FREQ=MONTHLY;INTERVAL=3;BYDAY=2TU', '2026-11-14')).toBe('2026-12-08');
+    expect(first('FREQ=MONTHLY;BYDAY=5FR', '2026-11-01')).toBe('2027-01-29'); // no 5th Friday in Nov or Dec 2026
+    expect(first('FREQ=WEEKLY;WKST=MO;BYDAY=MO;UNTIL=20261101', '2026-11-16')).toBeNull(); // ends before its first date
+    expect(first('FREQ=WEEKLY;WKST=MO;BYDAY=MO;COUNT=1', '2026-11-16')).toBe('2026-11-16'); // COUNT is the caller's
+  });
+
+  it('[DATA-53] no day the rule allows comes between the date and the first occurrence, and none is found past ten years or an end', () => {
+    const day = fc.date({ min: new Date('2020-01-01T00:00:00Z'), max: new Date('2032-12-31T00:00:00Z'), noInvalidDate: true }).map((d) => d.toISOString().slice(0, 10));
+    fc.assert(
+      fc.property(ruleArb, day, (r, from) => {
+        const got = firstOccurrence(r, from);
+        const allowed = (d: string) => isOccurrence({ ...r, interval: 1 } as RepeatRule, d, d); // its days, no interval
+        const limit = tenYearsAfter(from);
+        const until = r.end?.kind === 'until' ? r.end.date : null;
+        let d = from;
+        while (d <= limit && !allowed(d)) d = addDays(d, 1);
+        const expected = d <= limit && (until === null || d <= until) ? d : null;
+        expect(got).toBe(expected);
       }),
       { numRuns: 300 },
     );
