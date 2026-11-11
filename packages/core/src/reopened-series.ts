@@ -5,7 +5,7 @@ import type { Row } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { ownGroupOf } from './date-group';
 import { storedTitle } from './query';
-import { ANCHOR_FIELD, readRecurrence, stillRepeats } from './recurrence';
+import { ANCHOR_FIELD, stillRepeats } from './recurrence';
 import { occurrenceSeries } from './repeat-shown';
 import { inChunks } from './chunks';
 import { taskIs } from './lifecycle';
@@ -26,8 +26,8 @@ export async function reopenedSeries(ctx: CoreContext, rows: readonly Row[]): Pr
   const seriesIds = [...new Set(rows.flatMap((row) => occurrenceSeries(row) ?? []))];
   const found = await inChunks(seriesIds, (chunk, marks) => ctx.storage.query({ sql: `SELECT * FROM task WHERE id IN (${marks}) AND ${taskIs('live')}`, params: chunk }));
   const nextOf = new Map(found.flatMap((series) => {
-    const repeat = readRecurrence(series.recurrence);
-    return stillRepeats(series) && repeat && repeat !== 'unreadable' ? [[String(series.id), { next: ownGroupOf(ANCHOR_FIELD[repeat.anchor], series).date }] as const] : [];
+    const repeat = stillRepeats(series);
+    return repeat ? [[String(series.id), { next: ownGroupOf(ANCHOR_FIELD[repeat.anchor], series).date }] as const] : [];
   }));
   return rows.map((row) => {
     const id = occurrenceSeries(row);

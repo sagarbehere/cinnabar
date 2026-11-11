@@ -1,6 +1,6 @@
 // [UI-102] The repeat picker (ADR 204 decisions 12 and 13): what it lists and says for the tasks it was opened for, read
 // as `tasks_v` reads them when it opens and by the refresh while it is open (R-11), and what a pick runs ([CMD-58]).
-import { currentRepeat, decodedTasksOf, offeredOf, repeatLabel, repeatPreview, repeatSuggestions, repeatTitle, skipHint, subjectOfView, type CommandContext, type CommandRegistry, type CoreContext, type PlanContext, type Schema } from '@cinnabar/core';
+import { currentRepeat, offeredOf, repeatLabel, repeatPreview, repeatSuggestions, repeatTitle, repeatSubjectsOf, skipHint, type CommandContext, type CommandRegistry, type CoreContext, type PlanContext, type Schema } from '@cinnabar/core';
 import { formatDayDate, type PickerItem, type PickValue } from '@cinnabar/ui/logic';
 import { markRaw, type ComputedRef } from 'vue';
 import type { QueueRun } from '../runner';
@@ -26,7 +26,7 @@ const PLACEHOLDER = 'every mon, every 2 weeks, every month on the 1st…';
 
 /** [UI-102] The tasks it acts on, read now (R-11): what it suggests and previews from. */
 export async function loadRepeatSubjects(d: PickerDeps, target: Target, schema: Schema): Promise<void> {
-  d.state.pickerRepeat = markRaw((await decodedTasksOf(d.core, schema, target.selection)).map(subjectOfView));
+  d.state.pickerRepeat = markRaw(await repeatSubjectsOf(d.core, schema, target.selection)); // R-424: in the selection's order
 }
 
 /** [UI-102] The picker: its title, the list with the line empty or typed in, and the tinted line above it. */

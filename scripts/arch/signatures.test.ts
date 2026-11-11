@@ -139,6 +139,12 @@ describe('every ownership signature catches one form and lets its nearest legiti
     expect(scanFile(file, caught, signature(id)).hits, caught).not.toEqual([]);
     expect(scanFile(file, passed, signature(id)).hits, passed).toEqual([]);
   });
+  it('recurrence-null-check: also the comparison written the other way round (review F4 of 31c16d8)', () => {
+    const caught = 'if (null === row.recurrence) return;';
+    expect(scanFile('packages/core/src/operations/tasks.ts', caught, signature('recurrence-null-check')).hits, caught).not.toEqual([]);
+    expect(scanFile('packages/core/src/operations/tasks.ts', 'if (!hasRepeat(row.recurrence)) return;', signature('recurrence-null-check')).hits).toEqual([]);
+  });
+
   it('hand-written-recurrence: also the object a stored repeat is made from, in a test file (R-427, lesson 8)', () => {
     const caught = "const recurrence = JSON.stringify({ v: 1, rule: 'FREQ=DAILY', from: 'schedule', anchor: 'do' });";
     expect(scanFile('packages/ui/src/logic/format.test.ts', caught, signature('hand-written-recurrence')).hits, caught).not.toEqual([]);

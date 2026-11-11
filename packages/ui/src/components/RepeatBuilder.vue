@@ -42,8 +42,6 @@ const FREQS = [['daily', 'day'], ['weekly', 'week'], ['monthly', 'month'], ['yea
 const MONTH_DAYS = [...Array.from({ length: 31 }, (_, i) => String(i + 1)), '-1'];
 const ENDS = [['never', 'never'], ['count', 'after'], ['until', 'on']] as const;
 const anchorValue = (a: AnchorChoice['anchor']) => a ?? 'own';
-/** The choice that is on: the date named, or the tasks' own when that date isn't offered (it is the one they follow anyway: "from due" on a task that follows its due date). */
-const anchorOn = (a: AnchorChoice) => a.anchor === props.controls.anchor || (a.anchor === null && !props.anchors.some((x) => x.anchor === props.controls.anchor));
 
 const content = ref<{ $el: HTMLElement }>();
 const repeatButton = ref<HTMLButtonElement>();
@@ -125,8 +123,8 @@ const escape = computed(() => keyText(REPEAT_BUILDER_KEYS.back));
 
           <template v-if="anchors.length">
             <span class="rb-label">Repeats</span>
-            <ToggleGroupRoot type="single" class="segmented" aria-label="Repeats" :model-value="anchorValue(anchors.find(anchorOn)?.anchor ?? null)" @update:model-value="(v) => v && set({ anchor: anchors.find((a) => anchorValue(a.anchor) === v)?.anchor ?? null })">
-              <ToggleGroupItem v-for="a in anchors" :key="anchorValue(a.anchor)" :value="anchorValue(a.anchor)" :class="{ on: anchorOn(a) }">{{ a.label }}</ToggleGroupItem>
+            <ToggleGroupRoot type="single" class="segmented" aria-label="Repeats" :model-value="anchorValue(anchors.find((a) => a.on)?.anchor ?? null)" @update:model-value="(v) => v && set({ anchor: anchors.find((a) => anchorValue(a.anchor) === v)?.anchor ?? null })">
+              <ToggleGroupItem v-for="a in anchors" :key="anchorValue(a.anchor)" :value="anchorValue(a.anchor)" :class="{ on: a.on }">{{ a.label }}</ToggleGroupItem>
             </ToggleGroupRoot>
           </template>
 

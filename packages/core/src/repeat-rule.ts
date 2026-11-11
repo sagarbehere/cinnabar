@@ -1,6 +1,6 @@
 // [DATA-52] The closed rule set (ADR 200 decision 20; D129): the RRULEs the repeat phrases write ([CMD-59]),
 // one writer, and a reader that takes exactly what the writer writes.
-import { isIsoDate, isoDate, type IsoDate } from '@cinnabar/filter';
+import { addDays, dateParts, isIsoDate, isoDate, weekday, type IsoDate } from '@cinnabar/filter';
 
 /** RFC 5545's weekdays, Monday first: index + 1 is the ISO weekday ([DATA-27]'s week start counts so). */
 export const WEEKDAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'] as const;
@@ -162,4 +162,15 @@ function yearlyOf(parts: Map<string, string>, interval: number, end: RepeatEnd):
   const month = count(parts.get('BYMONTH'), 12);
   const day = count(parts.get('BYMONTHDAY'), 31);
   return month !== undefined && day !== undefined && dayInMonth(month, day) ? { freq: 'yearly', interval, month, day, end } : undefined;
+}
+
+/**
+ * [UI-102] R-423, D141: what a day gives a repeat, read once for the picker's suggestions and the builder's start: its
+ * weekday; its day of the month, the last day (-1) on a month's last; its weekday of the month, the last (-1) on a 5th; its
+ * month and day in the year.
+ */
+export function dayParts(day: IsoDate): { weekday: Weekday; monthDay: number; nth: Nth; month: number; day: number } {
+  const { m, day: date } = dateParts(day);
+  const nth = Math.ceil(date / 7);
+  return { weekday: weekdayCode(weekday(day)) as Weekday, monthDay: dateParts(addDays(day, 1)).day === 1 ? -1 : date, nth: (nth === 5 ? -1 : nth) as Nth, month: m, day: date };
 }

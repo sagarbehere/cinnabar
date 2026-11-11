@@ -10,8 +10,8 @@ import { tmpdir } from 'node:os';
 import { dayStartIn, type Clock } from './clock';
 import type { CoreContext } from './context';
 import { createContext } from './wiring';
-import { decodedTasksOf, findPropertyByKey, getTask, loadSchema, propertyByKey, queryTasks, type DecodedTask, type PropertyDef, type Schema } from './query';
-import { subjectOfView, type RepeatSubject } from './series-state';
+import { findPropertyByKey, getTask, loadSchema, propertyByKey, queryTasks, type DecodedTask, type PropertyDef, type Schema } from './query';
+import { repeatSubjectsOf, type RepeatSubject } from './series-state';
 import type { PlanContext } from './repeat-plan';
 import { compareOrder, seedKeys } from './ordering';
 import { createFixtureProperties, FIXTURE_DEVICE } from './seed/build';
@@ -240,7 +240,7 @@ export async function writtenElsewhere(t: Pick<TestCore, 'storage'>, rows: Table
  */
 export async function repeatTestCore(): Promise<{ t: TestCore; plan: PlanContext; subjects: (...ids: string[]) => Promise<RepeatSubject[]> }> {
   const t = await testCore();
-  return { t, plan: { clock: t.ctx.clock, weekStart: 1 }, subjects: async (...ids) => (await decodedTasksOf(t.ctx, await t.schema(), ids)).map(subjectOfView) };
+  return { t, plan: { clock: t.ctx.clock, weekStart: 1 }, subjects: async (...ids) => repeatSubjectsOf(t.ctx, await t.schema(), ids) };
 }
 
 /** [DATA-51] Gives task `id` a repeat as another device stored it: its rule's text, read or not (setting one: `setRepeat`). */

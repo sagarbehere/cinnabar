@@ -8,7 +8,7 @@ import { anchorDateOf, defaultAnchorOf, parseRepeatFor, type PlanContext } from 
 import { currentRepeat } from './repeat-choices';
 import { dayName, formatRepeat, nthText, type TypedRepeat } from './repeat-phrase';
 import { nextOccurrence } from './repeat-engine';
-import { dayInMonth, inMonthOrder, REPEAT_MAX, weekdayCode, type Nth, type RepeatEnd, type RepeatRule, type Weekday } from './repeat-rule';
+import { dayInMonth, dayParts, inMonthOrder, REPEAT_MAX, weekdayCode, type Nth, type RepeatEnd, type RepeatRule, type Weekday } from './repeat-rule';
 import type { RepeatSubject } from './series-state';
 import { plural } from './plural';
 import { quotedTitle } from './title-text';
@@ -41,13 +41,12 @@ export function builderTitle(subjects: readonly RepeatSubject[]): string {
   return `Custom repeat for ${only && subjects.length === 1 ? quotedTitle(only.title) : plural(subjects.length, 'task', 'tasks')}`;
 }
 
-/** [UI-102] The controls as a day sets them: weekly on its weekday, its day of the month and its weekday of the month, its date in the year. */
+/** [UI-102] The controls as a day sets them (`dayParts`, as the picker's suggestions): weekly on its weekday, its day of the month and its weekday of the month, its date in the year. */
 export function controlsOn(day: IsoDate): RepeatControls {
   const { y, m, day: date } = dateParts(day);
-  const code = weekdayCode(weekday(day)) as Weekday;
-  const nth = Math.ceil(date / 7);
+  const p = dayParts(day); // R-423, D141: as the picker's suggestions read the day (the last day, the last weekday)
   return {
-    interval: 1, freq: 'weekly', weekDays: [code], monthBy: 'days', monthDays: [date], nth: (nth === 5 ? -1 : nth) as Nth, weekday: code, month: m, day: date,
+    interval: 1, freq: 'weekly', weekDays: [p.weekday], monthBy: 'days', monthDays: [p.monthDay], nth: p.nth, weekday: p.weekday, month: p.month, day: p.day,
     from: 'schedule', anchor: null, end: 'never', count: 10, until: isoDate(y + 1, m, Math.min(date, monthLength(y + 1, m))), // a year on (29 Feb: the 28th)
   };
 }
@@ -174,16 +173,22 @@ export function repeatWarnings(c: RepeatControls, ctx: PlanContext): RepeatWarni
 export interface AnchorChoice {
   anchor: TypedRepeat['anchor'];
   label: string;
+  /** The choice the controls hold (R-422, D142): the one drawn as chosen. */
+  on: boolean;
 }
 
 /**
  * [UI-102] The dates the builder offers to follow: the one each task follows when none is named (its field's name when
- * every task's is the same, else "each one's date"), then the due date and the deadline when every task has one.
+ * every task's is the same, else "each one's date"), then the due date and the deadline when every task has one, and the
+ * date the controls name (`named`) whether the tasks have it or not (R-422, D142: Q6 gives it the first occurrence). Exactly
+ * one is `on`: the date named, or the tasks' own when none is named or the one named is what they follow anyway.
  */
-export function anchorChoices(subjects: readonly RepeatSubject[]): AnchorChoice[] {
+export function anchorChoices(subjects: readonly RepeatSubject[], named: TypedRepeat['anchor']): AnchorChoice[] {
   const defaults = new Set(subjects.map(defaultAnchorOf));
   const [one] = defaults;
-  const own: AnchorChoice = { anchor: null, label: defaults.size === 1 && one ? builtinName(ANCHOR_FIELD[one]).toLowerCase() : 'each one’s date' };
-  const named = (['due', 'deadline'] as const).filter((a) => !(defaults.size === 1 && one === a) && subjects.every((s) => ownGroupOf(ANCHOR_FIELD[a], s.effective).date !== null));
-  return [own, ...named.map((a) => ({ anchor: a, label: builtinName(ANCHOR_FIELD[a]).toLowerCase() }))];
+  const sameAsOwn = (a: NonNullable<TypedRepeat['anchor']>) => defaults.size === 1 && one === a;
+  const offered = (['due', 'deadline'] as const).filter((a) => !sameAsOwn(a) && (a === named || subjects.every((s) => ownGroupOf(ANCHOR_FIELD[a], s.effective).date !== null)));
+  const ownOn = named === null || sameAsOwn(named);
+  const own: AnchorChoice = { anchor: null, label: defaults.size === 1 && one ? builtinName(ANCHOR_FIELD[one]).toLowerCase() : 'each one’s date', on: ownOn };
+  return [own, ...offered.map((a) => ({ anchor: a, label: builtinName(ANCHOR_FIELD[a]).toLowerCase(), on: !ownOn && a === named }))];
 }

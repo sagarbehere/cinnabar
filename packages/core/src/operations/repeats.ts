@@ -7,11 +7,11 @@ import { completionPlan } from '../completions';
 import type { CoreContext } from '../context';
 import { dateGroup, editedGroups, shiftedDates } from '../date-group';
 import { CoreError } from '../errors';
-import { decodedTasksOf, storedTitle, type DecodedTask, type Schema } from '../query';
+import { storedTitle, type Schema } from '../query';
 import { ANCHOR_FIELD, hasRepeat, repeatDoneOf, storedRecurrence, type RepeatAnchor, type SeriesMove } from '../recurrence';
 import { datesMove, repeatPlan, type RepeatPlan } from '../repeat-plan';
 import { formatRepeat } from '../repeat-phrase';
-import { skippable, subjectOfStored, subjectOfView } from '../series-state';
+import { repeatSubjectsOf, skippable, subjectOfStored, type RepeatSubject } from '../series-state';
 import { weekStart } from '../settings';
 import { liveRowsAheadTx } from '../tasks';
 import { quotedTitle } from '../title-text';
@@ -46,10 +46,9 @@ function setValues(row: Row, plan: SetPlan, clock: Pick<Clock, 'now' | 'today' |
  */
 export async function setRepeat(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[]; phrase: string }): Promise<RepeatSet[]> {
   const rows = await liveRowsAheadTx(tx, ctx, input.ids); // refuses a task gone or in the Trash
-  const [views, start] = await Promise.all([decodedTasksOf(ctx, schema, rows.map((r) => String(r.id))), weekStart(ctx)]);
-  const viewOf = new Map(views.map((v) => [v.id, v]));
-  // in the order asked (the first refused is named, review F3 of ac2b45f); each row's view was read in this step with it
-  const plans = rows.map((row) => ({ row, id: String(row.id), plan: repeatPlan(subjectOfView(viewOf.get(String(row.id)) as DecodedTask), input.phrase, { clock: ctx.clock, weekStart: start }) }));
+  const [subjects, start] = await Promise.all([repeatSubjectsOf(ctx, schema, rows.map((r) => String(r.id))), weekStart(ctx)]);
+  // in the order asked (the first refused is named, review F3 of ac2b45f), as the picker reads them (R-424); each read in this step with its row
+  const plans = rows.map((row, i) => ({ row, id: String(row.id), plan: repeatPlan(subjects[i] as RepeatSubject, input.phrase, { clock: ctx.clock, weekStart: start }) }));
   const refused = plans.find((p) => !p.plan.ok);
   if (refused && !refused.plan.ok) throw new CoreError(refused.plan.problem);
   const out: RepeatSet[] = [];

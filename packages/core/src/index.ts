@@ -7,7 +7,7 @@ export { createDefaultRegistry } from './commands/defaults';
 export { selectionInInbox } from './commands/flags';
 export { repeatSelected } from './commands/repeat-selected';
 export { bulkRepeatRow, repeatRow, repeatShown, type RepeatRow } from './repeat-shown';
-export { subjectOfView, type RepeatSubject } from './series-state';
+export { repeatSubjectsOf, type RepeatSubject } from './series-state';
 export { isoDayOf, REPEAT_MAX, weekFrom } from './repeat-rule';
 export { recurrenceText } from './recurrence';
 export { anchorChoices, NTH_CHOICES, builderStart, builderTitle, controlsFor, phraseOfControls, repeatOfControls, repeatWarnings, type AnchorChoice, type RepeatControls, type RepeatWarning } from './repeat-builder';

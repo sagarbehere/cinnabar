@@ -2,7 +2,7 @@
 // and phrase line kept here, read through core's model (`repeat-builder.ts`), set by the same command as the picker's
 // phrases ([CMD-58]); *Back* returns to the picker. Its tasks are read again by the refresh while it is open (R-11).
 import {
-  anchorChoices, builderStart, builderTitle, controlsFor, decodedTasksOf, phraseOfControls, repeatOfControls, repeatPreview, repeatWarnings, subjectOfView,
+  anchorChoices, builderStart, builderTitle, controlsFor, phraseOfControls, repeatOfControls, repeatPreview, repeatSubjectsOf, repeatWarnings,
   type CoreContext, type PlanContext, type RepeatControls, type Schema,
 } from '@cinnabar/core';
 import { formatDayDate } from '@cinnabar/ui/logic';
@@ -57,7 +57,7 @@ export function createRepeatBuilder(d: RepeatBuilderDeps) {
     const made = repeatOfControls(b.controls, d.weekStart.value);
     const preview = repeatPreview(b.subjects, b.text, plan(), (date) => formatDayDate(date, state.today));
     return {
-      title: builderTitle(b.subjects), controls: b.controls, text: b.text, anchors: anchorChoices(b.subjects), weekStart: d.weekStart.value, today: state.today,
+      title: builderTitle(b.subjects), controls: b.controls, text: b.text, anchors: anchorChoices(b.subjects, b.controls.anchor), weekStart: d.weekStart.value, today: state.today,
       problem: 'problem' in made ? made.problem : null, preview, warnings: repeatWarnings(b.controls, plan()),
       ready: !('problem' in made) && preview?.reads === true,
     };
@@ -77,7 +77,7 @@ export function createRepeatBuilder(d: RepeatBuilderDeps) {
   d.onRefresh(async () => {
     const b = state.repeatBuilder;
     const s = d.schema.value;
-    if (b && s) b.subjects = markRaw((await decodedTasksOf(d.core, s, b.target.selection)).map(subjectOfView));
+    if (b && s) b.subjects = markRaw(await repeatSubjectsOf(d.core, s, b.target.selection)); // R-424
   });
   return { open, setControls, setText, props, submit, back };
 }

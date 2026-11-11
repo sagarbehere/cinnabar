@@ -1,12 +1,12 @@
 // [UI-102] What the repeat picker offers and says (ADR 204 decisions 12 and 13): the current repeat, the suggestions
 // from the date a repeat would follow, and the line that says what setting a phrase would do, worked out by the plan
 // the write follows (`repeatPlan`; docs/architecture.md §2: a preview of a write calls the function the write uses).
-import { addDays, builtinName, dateParts, weekday, type IsoDate } from '@cinnabar/filter';
+import { builtinName, type IsoDate } from '@cinnabar/filter';
 import { plural } from './plural';
 import { ANCHOR_FIELD, readRecurrence } from './recurrence';
 import { anchorDateOf, datesMove, phraseForAll, repeatPlan, type PlanContext, type RepeatPlan } from './repeat-plan';
 import { formatRepeat } from './repeat-phrase';
-import { weekdayCode, type Nth, type RepeatRule, type Weekday } from './repeat-rule';
+import { dayParts, weekdayCode, type RepeatRule, type Weekday } from './repeat-rule';
 import { seriesState, type RepeatSubject } from './series-state';
 import { quotedTitle } from './title-text';
 
@@ -37,18 +37,15 @@ const DAY_FREE = ['every day', 'every weekday', 'every week', 'every month', 'ev
  * its weekday, its day of the month (the last day on a month's last), its weekday of the month (the last on a 5th), its day of the year.
  */
 function suggestionsOn(day: IsoDate, weekStart: number): string[] {
-  const { m, day: date } = dateParts(day);
-  const code = weekdayCode(weekday(day)) as Weekday;
-  const lastDay = dateParts(addDays(day, 1)).day === 1;
-  const nth = Math.ceil(date / 7);
+  const p = dayParts(day);
   const end = null;
   return [
     'every day',
     'every weekday',
-    phraseOf({ freq: 'weekly', interval: 1, weekStart: weekdayCode(weekStart) as Weekday, days: [code], end }),
-    phraseOf({ freq: 'monthly', interval: 1, on: { kind: 'days', days: [lastDay ? -1 : date] }, end }),
-    phraseOf({ freq: 'monthly', interval: 1, on: { kind: 'weekday', nth: (nth === 5 ? -1 : nth) as Nth, weekday: code }, end }),
-    phraseOf({ freq: 'yearly', interval: 1, month: m, day: date, end }),
+    phraseOf({ freq: 'weekly', interval: 1, weekStart: weekdayCode(weekStart) as Weekday, days: [p.weekday], end }),
+    phraseOf({ freq: 'monthly', interval: 1, on: { kind: 'days', days: [p.monthDay] }, end }),
+    phraseOf({ freq: 'monthly', interval: 1, on: { kind: 'weekday', nth: p.nth, weekday: p.weekday }, end }),
+    phraseOf({ freq: 'yearly', interval: 1, month: p.month, day: p.day, end }),
   ];
 }
 

@@ -50,7 +50,7 @@ async function paletteOffers(store: Store, id: string) {
 
 describe('the side pane (ADR 112)', () => {
   it('[UI-103] [UI-51] R-425: the Repeat row opens the picker exactly when the palette offers Repeat…: a task, a done one, several with a done one', async () => {
-    const { store, trip, train, hotel } = await tripTasks();
+    const { store, core, trip, train, hotel } = await tripTasks();
     await store.run('task.toggleComplete', undefined, store.on([train])); // done
     const picks = () => detailShown(store)?.task.repeat?.picks ?? bulkShown(store)?.repeat?.picks;
     for (const ids of [[hotel], [train], [trip, hotel], [hotel, train]]) {
@@ -59,6 +59,11 @@ describe('the side pane (ADR 112)', () => {
     }
     await paneFor(store, train);
     expect(picks()).toBe(false); // a done task: Repeat… isn't offered ([CMD-58])
+    const unloaded = await core.task({ title: 'Filed', status: 'done' }); // the list hasn't loaded its row: unknown, offered (D137), where the old rule said no
+    await store.idle();
+    await paneFor(store, hotel, unloaded); // several: the pane reads them from storage, the commands from the rows loaded
+    expect(picks()).toBe(await paletteOffers(store, 'task.setRepeat'));
+    expect(picks()).toBe(true); // core refuses the done one by name, as the palette's would
     await paneFor(store, hotel);
     expect(picks()).toBe(true);
   });

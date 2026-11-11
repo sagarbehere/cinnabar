@@ -26,14 +26,14 @@ export interface StoredRepeat {
 export const hasRepeat = (stored: unknown): boolean => stored !== null && stored !== undefined;
 
 /**
- * [UI-104] D140: whether a stored task still repeats as a toast says it: open (a done one has ended, or repeats only once
- * reopened) and its repeat read (nothing acts on one that can't be read, [DATA-51]). Deleting it "no longer repeats";
- * reopening its occurrence "still repeats".
+ * [UI-104] D140: the repeat of a stored task that still repeats as a toast says it, or null: open (a done one has ended, or
+ * repeats only once reopened) and its repeat read (nothing acts on one that can't be read, [DATA-51]). Deleting it "no
+ * longer repeats"; reopening its occurrence "still repeats", on its anchor's date.
  */
-export const stillRepeats = (row: { status?: unknown; recurrence?: unknown }): boolean => {
+export function stillRepeats(row: { status?: unknown; recurrence?: unknown }): StoredRepeat | null {
   const repeat = readRecurrence(row.recurrence);
-  return statusOf(row.status) === 'open' && repeat !== null && repeat !== 'unreadable';
-};
+  return statusOf(row.status) === 'open' && repeat !== null && repeat !== 'unreadable' ? repeat : null;
+}
 
 /** [DATA-51] A stored `recurrence`: none (null), a repeat that reads, or one that can't be read, which nothing acts on. */
 export function readRecurrence(stored: unknown): StoredRepeat | null | 'unreadable' {

@@ -4,7 +4,7 @@
 // while it still shows ↻.
 import { builtinName, type IsoDate } from '@cinnabar/filter';
 import type { Clock } from './clock';
-import { ANCHOR_FIELD, readRecurrence } from './recurrence';
+import { ANCHOR_FIELD, hasRepeat, readRecurrence } from './recurrence';
 import { repeatLabel } from './repeat-choices';
 import { formatRepeat } from './repeat-phrase';
 import { seriesState, subjectOfView } from './series-state';
@@ -19,7 +19,7 @@ const isDoneOccurrence = (row: ViewRow): boolean =>
 
 /** [UI-103] The series a done occurrence came from, when the row holds no repeat of its own (a reopened copy may take one, D133): its pane's link, *Open its series*. */
 export const occurrenceSeries = (row: ViewRow): string | undefined =>
-  isDoneOccurrence(row) && readRecurrence(row.recurrence) === null ? (row.repeat_of as string) : undefined;
+  isDoneOccurrence(row) && !hasRepeat(row.recurrence) ? (row.repeat_of as string) : undefined;
 
 /** [UI-103] What a row's ↻ says: a repeat ("Repeats every Mon and Wed"), one that can't be read, or a done occurrence. */
 interface RepeatShown {

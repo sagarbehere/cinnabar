@@ -6,7 +6,8 @@ import { currentRepeat, repeatLabel, repeatPreview, repeatSuggestions, repeatTit
 import { formatRepeat } from './repeat-phrase';
 import { repeatPlan, type PlanContext } from './repeat-plan';
 import type { RepeatSubject } from './series-state';
-import { repeatStored, repeatTestCore, type TestCore } from './testing';
+import { setRepeat } from './operations/repeats';
+import { repeatStored, repeatTestCore, runOp, type TestCore } from './testing';
 
 let t: TestCore;
 let plan: PlanContext;
@@ -61,6 +62,15 @@ describe('the current repeat and Skip this one’s hint', () => {
 });
 
 describe('the line above the list (ADR 204 decision 12)', () => {
+  it('[UI-102] [DATA-53] R-424: two tasks refused, selected out of their stored order: the line names the one the write refuses', async () => {
+    const alpha = await t.task({ title: 'Alpha', status: 'done' });
+    const beta = await t.task({ title: 'Beta', status: 'done' });
+    const said = repeatPreview(await subjects(beta, alpha), 'every mon', plan, date);
+    expect(said?.lines).toEqual(['“Beta” is done: reopen it to repeat it.']);
+    await expect(runOp(t, setRepeat, { ids: [beta, alpha], phrase: 'every mon' })).rejects.toThrow('“Beta” is done: reopen it to repeat it.');
+  });
+
+
   it('[UI-102] one task: the phrase as shown and its next three dates, then the date it moves, or is set when it had none', async () => {
     const id = await t.task({ title: 'Water plants', do_date: FIXTURE_TODAY });
     expect(repeatPreview(await subjects(id), 'every 2 weeks on tue', plan, date)).toEqual({

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { addDays } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { anchorChoices, builderStart, controlsFor, controlsOn, phraseOfControls, repeatOfControls, repeatWarnings, type RepeatControls } from './repeat-builder';
+import { repeatSuggestions } from './repeat-choices';
 import type { PlanContext } from './repeat-plan';
 import { weekFrom } from './repeat-rule';
 import type { RepeatSubject } from './series-state';
@@ -17,6 +18,19 @@ const sunday = () => controlsOn(FIXTURE_TODAY);
 const phrase = (c: Partial<RepeatControls>) => phraseOfControls({ ...sunday(), ...c }, 1);
 
 describe('the controls and the phrase (ADR 204 decision 14)', () => {
+  it('[UI-102] R-423, D141: Custom… on a day opens on the picker’s monthly and yearly suggestions for it: the last day, the last weekday', async () => {
+    // the 1st, the 29th to the 31st, a month's last day that is its 5th weekday (Wed 30 Sep), February's last
+    for (const n of [4, 32, 63, 3, 34, 154]) {
+      const day = addDays(FIXTURE_TODAY, n);
+      const suggested = repeatSuggestions(await subjects(await t.task({ title: `On ${day}`, do_date: day })), plan);
+      const start = controlsOn(day);
+      for (const c of [{ freq: 'monthly', monthBy: 'days' }, { freq: 'monthly', monthBy: 'weekday' }, { freq: 'yearly' }] as const) {
+        expect(suggested, `${day} ${c.freq} ${'monthBy' in c ? c.monthBy : ''}`).toContain(phraseOfControls({ ...start, ...c }, 1));
+      }
+    }
+  });
+
+
   it('[UI-102] a day sets each frequency’s controls: weekly on its weekday, its day and weekday of the month, its date', () => {
     expect(phrase({})).toBe('every Sun');
     expect(phrase({ freq: 'daily', interval: 3 })).toBe('every 3 days');
@@ -98,8 +112,25 @@ describe('the dates it can follow', () => {
   it('[UI-102] [DATA-53] the one the tasks follow with none named, then the due date and deadline every task has', async () => {
     const both = await t.task({ title: 'A', do_date: FIXTURE_TODAY, due_date: FIXTURE_TODAY, deadline: FIXTURE_TODAY });
     const due = await t.task({ title: 'B', due_date: FIXTURE_TODAY });
-    expect(anchorChoices(await subjects(both))).toEqual([{ anchor: null, label: 'do date' }, { anchor: 'due', label: 'due date' }, { anchor: 'deadline', label: 'deadline' }]);
-    expect(anchorChoices(await subjects(due))).toEqual([{ anchor: null, label: 'due date' }]);
-    expect(anchorChoices(await subjects(both, due))).toEqual([{ anchor: null, label: 'each one’s date' }, { anchor: 'due', label: 'due date' }]);
+    expect(anchorChoices(await subjects(both), null)).toEqual([{ anchor: null, label: 'do date', on: true }, { anchor: 'due', label: 'due date', on: false }, { anchor: 'deadline', label: 'deadline', on: false }]);
+    expect(anchorChoices(await subjects(due), null)).toEqual([{ anchor: null, label: 'due date', on: true }]);
+    expect(anchorChoices(await subjects(due), 'due')).toEqual([{ anchor: null, label: 'due date', on: true }]); // from due on a task that follows its due date anyway
+    expect(anchorChoices(await subjects(both, due), null)).toEqual([{ anchor: null, label: 'each one’s date', on: true }, { anchor: 'due', label: 'due date', on: false }]);
+  });
+
+  it('[UI-102] R-422, D142: a date the phrase names that the task lacks is offered and on; for every anchor and task, exactly one is on, the one the phrase writes', async () => {
+    const doOnly = await t.task({ title: 'C', do_date: FIXTURE_TODAY });
+    expect(anchorChoices(await subjects(doOnly), 'deadline')).toEqual([{ anchor: null, label: 'do date', on: false }, { anchor: 'deadline', label: 'deadline', on: true }]); // every mon from deadline: the deadline gets its first date (Q6)
+    const both = await t.task({ title: 'A', do_date: FIXTURE_TODAY, due_date: FIXTURE_TODAY, deadline: FIXTURE_TODAY });
+    const due = await t.task({ title: 'B', due_date: FIXTURE_TODAY });
+    for (const ids of [[doOnly], [both], [due], [both, due], [doOnly, due]]) {
+      for (const anchor of [null, 'due', 'deadline'] as const) {
+        const choices = anchorChoices(await subjects(...ids), anchor);
+        const on = choices.filter((c) => c.on);
+        expect(on, `${ids.join()} ${anchor}`).toHaveLength(1);
+        const written = phraseOfControls({ ...sunday(), anchor: on[0]!.anchor }, 1) as string;
+        expect(controlsFor(await subjects(...ids), written, plan)?.anchor ?? null, `${ids.join()} ${anchor}`).toBe(on[0]!.anchor); // what is on is what is written
+      }
+    }
   });
 });

@@ -6,7 +6,8 @@ import { DATE_FIELDS, DATE_GROUPS, ownColumn, type DateField, type IsoDate } fro
 import type { Row } from '@cinnabar/storage/adapter';
 import type { Clock } from './clock';
 import { anchorToday, ownGroupOf } from './date-group';
-import { storedTitle } from './query';
+import type { CoreContext } from './context';
+import { decodedTasksOf, storedTitle, type Schema } from './query';
 import { ANCHOR_FIELD, readRecurrence, repeatDoneOf, type SeriesMove, type StoredRepeat } from './recurrence';
 import { nextOccurrence } from './repeat-engine';
 import { statusOf } from './status';
@@ -34,6 +35,15 @@ export function subjectOfView(row: Readonly<Record<string, unknown>>): RepeatSub
     effective[c] = text(row[c]);
   }
   return { title: storedTitle(row.title), done: statusOf(row.status) === 'done', own, effective, recurrence: row.recurrence ?? null, repeatDone: repeatDoneOf(row.repeat_done) };
+}
+
+/**
+ * [DATA-53] R-424: the subjects of the tasks `ids`, read from `tasks_v` in the order asked (a task gone left out): what the
+ * picker, the builder and the write plan over, so the first refused, and the first task's day, are the same task in each.
+ */
+export async function repeatSubjectsOf(ctx: CoreContext, schema: Schema, ids: readonly string[]): Promise<RepeatSubject[]> {
+  const byId = new Map((await decodedTasksOf(ctx, schema, ids)).map((t) => [t.id, t]));
+  return ids.flatMap((id) => { const t = byId.get(id); return t ? [subjectOfView(t)] : []; });
 }
 
 /** [DATA-51] A task's subject from its stored row: a stored row knows no inheritance, so its effective dates are its own. */
