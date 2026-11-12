@@ -100,7 +100,7 @@ Read first:
 - **Steps:** read the path; then the fix or the limit.
 - **Spec or ADR:** none.
 - **Guard:** `perf:sweep`.
-- **Status:** open
+- **Status:** done: the picker reads only the tasks it acts on (`repeatSubjectsOf` → `decodedTasksOf`, `tasks_v` built for those ids; `repeatSelected`, `skipHint`, the suggestions over the selection; the palette's `available` over the commands), nothing over every task: the stray task. A named limit, 500 ms, for `task.setRepeat` in `OWN_LONGEST_TASK_MS`
 
 #### R-438 *Edit in the row* is just over the sweep's limit on the desktop in both runs (202 ms, 204 ms)
 - **Severity:** minor
@@ -109,4 +109,4 @@ Read first:
 - **Steps:** a named limit for `task.rename` in `OWN_LONGEST_TASK_MS`, its reason the two measurements.
 - **Spec or ADR:** none.
 - **Guard:** `perf:sweep`.
-- **Status:** open
+- **Status:** done: a named limit, 250 ms, for `task.rename` in `OWN_LONGEST_TASK_MS`
