@@ -86,7 +86,6 @@ export interface Watched {
   drawn?: ReadonlyMap<string, HeldRows>;
 }
 
-
 /** [UI-42] Where tasks that left this view went, as the row's "→ …" shows it. */
 function whereTasksWent(d: LingeringDeps) {
   /** Which of these tasks match a filter (in SQL, so lingering rows don't count as matches). */

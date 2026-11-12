@@ -27,50 +27,51 @@ const completedStep = (events: readonly CommandEvent[]) => events.find((e): e is
 /** [CMD-61] Holding the tasks a completion moved forward, and ending their holds. */
 export function seriesHolding(d: SeriesHoldDeps) {
   const { state, matchingOf, stop } = d;
-/**
- * [CMD-61] ADR 204 decisions 21 and 23: each task the step moved forward is held, drawn as it was (`watched.drawn`), the
- * rows it completed checked; not where its done copy shows, which is then the checked row. Returns the tasks it moved.
- */
-async function holdSeries({ drawn }: { drawn?: ReadonlyMap<string, HeldRows> | undefined }, events: readonly CommandEvent[], v: View, s: Schema): Promise<Set<string>> {
-  const step = completedStep(events);
-  if (!step) return new Set();
-  const moved = step.asked.flatMap((c) => (c.outcome === 'advanced' ? [c] : []));
-  const copiesShown = await matchingOf(d.shownFilter(v), moved.map((c) => c.copy));
-  const completed = new Set([...step.asked.map((c) => c.id), ...step.others]);
-  const heldIds = moved.flatMap((c) => drawn?.get(c.id)?.items.map((i) => i.id) ?? []);
-  const after = await stampsOf(s, heldIds); // as the step left them: a change since is another device's
-  for (const c of moved) {
-    const held = drawn?.get(c.id);
-    if (!held || copiesShown.has(c.copy)) continue;
-    const rows = new Map(held.items.flatMap((i) => {
-      const row = state.rows.get(i.id);
-      return row ? [[i.id, completed.has(i.id) ? { ...toRaw(row), status: 'done' as const } : toRaw(row)] as const] : []; // a row not loaded is out of sight
-    }));
-    stop(c.id); // a countdown that was running gives way
-    state.lingering.set(c.id, { kind: 'series', status: 'open', startedAt: null, hold: markRaw({ handle: step.handle, held, rows, stamps: new Map(held.items.map((i) => [i.id, after.get(i.id) ?? ''])) }) });
+  /**
+   * [CMD-61] ADR 204 decisions 21 and 23: each task the step moved forward is held, drawn as it was (`watched.drawn`), the
+   * rows it completed checked; not where its done copy shows, which is then the checked row. Returns the tasks it moved
+   * and every row it holds: none of them lingers otherwise.
+   */
+  async function holdSeries({ drawn }: { drawn?: ReadonlyMap<string, HeldRows> | undefined }, events: readonly CommandEvent[], v: View, s: Schema): Promise<Set<string>> {
+    const step = completedStep(events);
+    if (!step) return new Set();
+    const moved = step.asked.flatMap((c) => (c.outcome === 'advanced' ? [c] : []));
+    const copiesShown = await matchingOf(d.shownFilter(v), moved.map((c) => c.copy));
+    const completed = new Set([...step.asked.map((c) => c.id), ...step.others]);
+    const heldIds = moved.flatMap((c) => drawn?.get(c.id)?.items.map((i) => i.id) ?? []);
+    const after = await stampsOf(s, heldIds); // as the step left them: a change since is another device's
+    for (const c of moved) {
+      const held = drawn?.get(c.id);
+      if (!held || copiesShown.has(c.copy)) continue;
+      const rows = new Map(held.items.flatMap((i) => {
+        const row = state.rows.get(i.id);
+        return row ? [[i.id, completed.has(i.id) ? { ...toRaw(row), status: 'done' as const } : toRaw(row)] as const] : []; // a row not loaded is out of sight
+      }));
+      stop(c.id); // a countdown that was running gives way
+      state.lingering.set(c.id, { kind: 'series', status: 'open', startedAt: null, hold: markRaw({ handle: step.handle, held, rows, stamps: new Map(held.items.map((i) => [i.id, after.get(i.id) ?? ''])) }) });
+    }
+    return new Set([...moved.map((c) => c.id), ...seriesHolds(state.lingering).flatMap(([, h]) => h.held.items.map((i) => i.id))]);
   }
-  return new Set(moved.map((c) => c.id));
-}
 
-/** [CMD-61] Each task's `updated_at` now (none: gone). */
-const stampsOf = async (s: Schema, ids: readonly string[]) => new Map((await decodedTasksOf(d.core, s, ids)).map((r) => [r.id, r.updated_at]));
+  /** [CMD-61] Each task's `updated_at` now (none: gone). */
+  const stampsOf = async (s: Schema, ids: readonly string[]) => new Map((await decodedTasksOf(d.core, s, ids)).map((r) => [r.id, r.updated_at]));
 
-/**
- * [CMD-61] ADR 204 decision 22: the holds whose step left this device's history (undone, taken back), or one of whose
- * rows changed since the step (another device), end, with every hold of that step. Whether any did.
- */
-async function endHolds(s: Schema): Promise<boolean> {
-  const holds = seriesHolds(state.lingering);
-  if (!holds.length) return false;
-  const now = await stampsOf(s, [...heldIdsOf(state.lingering)]);
-  const ended = new Set<UndoEntry>();
-  for (const [, h] of holds) {
-    if (!d.undo.has(h.handle) || [...h.stamps].some(([id, at]) => (now.get(id) ?? '') !== at)) ended.add(h.handle);
+  /**
+   * [CMD-61] ADR 204 decision 22: the holds whose step left this device's history (undone, taken back), or one of whose
+   * rows changed since the step (another device), end, with every hold of that step. Whether any did.
+   */
+  async function endHolds(s: Schema): Promise<boolean> {
+    const holds = seriesHolds(state.lingering);
+    if (!holds.length) return false;
+    const now = await stampsOf(s, [...heldIdsOf(state.lingering)]);
+    const ended = new Set<UndoEntry>();
+    for (const [, h] of holds) {
+      if (!d.undo.has(h.handle) || [...h.stamps].some(([id, at]) => (now.get(id) ?? '') !== at)) ended.add(h.handle);
+    }
+    const stopped = holds.filter(([, h]) => ended.has(h.handle)).map(([id]) => id);
+    stopped.forEach(stop);
+    return stopped.length > 0;
   }
-  const stopped = holds.filter(([, h]) => ended.has(h.handle)).map(([id]) => id);
-  stopped.forEach(stop);
-  return stopped.length > 0;
-}
 
   return { holdSeries, endHolds };
 }

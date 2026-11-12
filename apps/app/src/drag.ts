@@ -20,6 +20,8 @@ export interface DragDeps {
   view: () => View | undefined;
   listRows: () => ListRow[];
   navigable: () => string[];
+  /** [CMD-61] The rows held after a repeating task's completion: nothing drops on, beside or into them. */
+  held: () => ReadonlySet<string>;
   rowData: () => Map<string, RowData>;
   /** The decision of what a drag moves, and its drop, are jobs (ADR 055, R-153): they read the selection the clicks before them left. */
   post: Runner['post'];
@@ -89,7 +91,9 @@ function overAt(d: DragDeps, drag: DragState, x: number, target: DragPoint): Dra
     gap: target.gap, hovered: target.hovered, depth: drag.originDepth + Math.round((x - drag.startX) / target.indent),
     byHand: ordersByHand(d.view()), dragged: drag.rows, ids: new Set(drag.ids), // [TREE-06] R-234: the one answer; [VIEW-20] the tasks picked up
   });
-  return drop ? { kind: 'list', drop } : null;
+  if (!drop) return null;
+  const held = d.held(); // [CMD-61] a held row is inert: no drop beside it, nor into it
+  return held.has(drop.targetId) || (drop.parentId !== null && held.has(drop.parentId)) ? null : { kind: 'list', drop };
 }
 
 /** The pointer moved: over a sidebar view (its link's box), over the list (gap and row), or elsewhere. */

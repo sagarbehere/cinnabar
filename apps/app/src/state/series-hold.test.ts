@@ -1,0 +1,89 @@
+// [CMD-61] ADR 204 decisions 21–25: the hold after completing a repeating task, through the store, as the list draws it.
+import { readTask, repeatStored, testClock, writtenElsewhere } from '@cinnabar/core/testing';
+import { addDays } from '@cinnabar/filter';
+import { COMPLETE_LINGER_MS } from '@cinnabar/ui/logic';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createTestStore, type TestStore } from './testing';
+
+type Store = TestStore['store'];
+const shown = (store: Store) => store.state.outline.map((i) => i.id);
+const kinds = (store: Store) => [...store.state.lingering].map(([id, l]) => [id, l.kind]);
+
+/**
+ * Today with these tasks, do today, the first `repeating` of them repeating daily from it; their rows loaded as the list
+ * does. Its clock moves a second a write (`testClock`), so another device's write has an `updated_at` of its own.
+ */
+async function todayWith(titles: readonly string[], repeating: number) {
+  const t = await createTestStore({ clock: testClock() });
+  await t.store.run('view.jump.2'); // Today
+  const ids: string[] = [];
+  for (const title of titles) ids.push(await t.core.task({ title, do_date: t.store.state.today }));
+  for (const id of ids.slice(0, repeating)) await repeatStored(t.core, id, 'FREQ=DAILY');
+  await t.store.idle();
+  await t.store.rowsInView(ids);
+  return { ...t, ids };
+}
+
+describe('[CMD-61] a repeating task completed is held', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('[CMD-61] drawn as it was, where it was, with the subtask completed with it checked; neither selectable; both go after a completion’s time', async () => {
+    const { store, core, ids } = await todayWith(['Weekly review', 'Call mum'], 1);
+    const [review, mum] = ids as [string, string];
+    const inbox = await core.task({ title: 'Clear the inbox', parentId: review, do_date: store.state.today });
+    await store.idle();
+    await store.rowsInView([review, inbox, mum]);
+    expect(shown(store)).toEqual([review, inbox, mum]);
+    store.select(review, 'replace');
+    await store.idle();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await store.run('task.toggleComplete', { subtasks: 'all' }, store.on([review]));
+    await store.idle();
+    expect(kinds(store)).toEqual([[review, 'series']]);
+    expect(shown(store)).toEqual([review, inbox, mum]); // where they were, though both moved to tomorrow
+    expect([review, inbox].map((id) => store.rowData.value.get(id)?.status)).toEqual(['done', 'done']); // as drawn, checked
+    expect((await readTask(core, review)).do_date).toBe(addDays(store.state.today, 1)); // the task itself moved on
+    expect([...store.heldIds.value].sort()).toEqual([review, inbox].sort());
+    expect(store.state.selection).toEqual([mum]); // [UI-48] moved on at once, past the held subtask
+
+    vi.advanceTimersByTime(COMPLETE_LINGER_MS);
+    await store.idle();
+    expect(shown(store)).toEqual([mum]);
+  });
+
+  it('[CMD-61] two completed in one step hold together; the step’s own refresh doesn’t end them, another device’s change to one ends both', async () => {
+    const { store, core, ids } = await todayWith(['Water plants', 'Feed the cat'], 2);
+    await store.run('task.toggleComplete', undefined, store.on(ids));
+    await store.idle(); // the step's own refresh: its rows' `updated_at` as the step left them
+    expect(kinds(store)).toEqual(ids.map((id) => [id, 'series']));
+    await writtenElsewhere(core, 'task', ids[0]!, { notes: 'from the phone' });
+    await store.idle();
+    expect(store.state.lingering.size).toBe(0);
+    expect(shown(store)).toEqual([]); // drawn as they are now: tomorrow, out of Today
+  });
+
+  it('[CMD-61] a task whose countdown runs, completed, is held instead; Undo completion takes the step back and ends the hold', async () => {
+    const { store, core, ids } = await todayWith(['Water plants', 'Call mum'], 1);
+    const [water] = ids as [string, string];
+    await store.run('task.setDoDate', { date: addDays(store.state.today, 1) }, store.on([water])); // out of Today: a countdown
+    expect(kinds(store)).toEqual([[water, 'countdown']]);
+    await store.run('task.toggleComplete', undefined, store.on([water]));
+    expect(kinds(store)).toEqual([[water, 'series']]);
+    await store.run('task.undoCompletion', undefined, store.on([water])); // its checkbox
+    await store.idle();
+    expect(kinds(store).map(([, kind]) => kind)).not.toContain('series');
+    expect((await readTask(core, water)).do_date).toBe(addDays(store.state.today, 1)); // as it was before the completion
+  });
+
+  it('[CMD-61] [UI-18] nothing drops beside a held row, nor into it', async () => {
+    const { store, ids } = await todayWith(['Water plants', 'Call mum'], 1);
+    const [, mum] = ids as [string, string];
+    await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
+    store.startDrag(mum, 0, 0);
+    await store.idle();
+    store.dragOver(20, 0, { gap: 1, hovered: 0, indent: 20 }); // one level in, below the held row: into it
+    expect(store.state.drag?.over).toBeNull();
+    store.dragOver(0, 0, { gap: 0, hovered: 0, indent: 20 }); // above it, beside it
+    expect(store.state.drag?.over).toBeNull();
+  });
+});
