@@ -348,6 +348,7 @@ const { startDrag, cancelDrag } = useListDrag(() => store.value, () => list.valu
       :edit-own="store.editOwn.value"
       :edit-text="store.state.editText"
       :lingering="store.state.lingering"
+      :held="store.heldIds.value"
       :linger-ms="store.lingerMs"
       :made="store.state.made ? { id: store.state.made, ms: MADE_MARK_MS } : null"
       :double-click-ms="store.doubleClickMs"

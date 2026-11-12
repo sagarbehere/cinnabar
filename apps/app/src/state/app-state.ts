@@ -1,6 +1,6 @@
 // The app's shared state (ADR 112): one reactive object, made once by the store and passed to each state
 // module. Outside the store it is read-only (R-19): components change it through store actions and commands.
-import type { BusyState, DecodedTask, RepeatControls, RepeatSubject, CompleteAgain, SelectionSummary, EntryPlace, Folds, ViewFold, KeepState, UpdateState, OutlineItem, WorkingText, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
+import type { BusyState, DecodedTask, HeldRows, UndoEntry, RepeatControls, RepeatSubject, CompleteAgain, SelectionSummary, EntryPlace, Folds, ViewFold, KeepState, UpdateState, OutlineItem, WorkingText, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
 import type { DateField, Filter, PropId, Status } from '@cinnabar/filter';
 import type {
   HelpPageKey, ListDrop, PreviewRow, PropertyUsageInfo, RowOwn, RuleCheck, SettingsPhoneScreen, SettingsSection, SyncPage, AddDevicePage, ToastState, TypePreview, ViewEditorSession,
@@ -56,7 +56,28 @@ export type PickerKind =
  * out of it, marked with where it went and a ring; `completion`, completed or reopened out of it, drawn as it is now,
  * for a shorter time, and passed over by the selection ([CMD-33], ADR 192).
  */
-export type Linger = CountdownLinger | (LingerTimes & { kind: 'completion' });
+export type Linger = CountdownLinger | (LingerTimes & { kind: 'completion' }) | SeriesLinger;
+
+/**
+ * [CMD-61] A repeating task completed, moved forward: drawn as it was, checked, where it was (`withHeld`), while its step
+ * is in this device's history. Raw (B-87): the undo history knows its step by identity (`UndoStack.has`).
+ */
+interface SeriesLinger extends LingerTimes {
+  kind: 'series';
+  hold: Raw<SeriesHold>;
+}
+
+/** [CMD-61] What a held row draws and what ends it. */
+export interface SeriesHold {
+  /** The step it came from (`UndoStack.push`'s handle, on the `series` event). */
+  handle: UndoEntry;
+  /** The rows drawn of it, and where. */
+  held: HeldRows;
+  /** Their task rows as drawn, those the step completed checked: what the list draws for them (`rowData`). */
+  rows: ReadonlyMap<string, DecodedTask>;
+  /** Each held row's `updated_at` as the step left it; a change since (another device's) ends the hold. */
+  stamps: ReadonlyMap<string, string>;
+}
 
 /** [UI-17] [UI-42] [UI-46] A task created or edited out of the view. */
 interface CountdownLinger extends LingerTimes {

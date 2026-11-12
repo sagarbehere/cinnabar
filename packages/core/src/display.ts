@@ -210,21 +210,52 @@ function groupedContext(matches: readonly (OutlineRow & { group_value?: string |
   return { items, count: matches.filter((m) => !lingering.has(m.id)).length };
 }
 
-/** [CMD-61] A repeating task's held rows: what was drawn of it (it, then the rows below it) when it was completed, and at what index. */
+/**
+ * [CMD-61] A repeating task's held rows: what was drawn of it (it, then the rows below it) when it was completed, and where:
+ * `index`, how many of the rows drawn before it are rows the list still draws live (not held).
+ */
 export interface HeldRows {
   index: number;
   items: readonly OutlineItem[];
 }
 
 /**
- * [CMD-61] ADR 204 decision 21: the outline with each held task's rows as they were drawn, at the index they were drawn at,
- * and every live row of a held task left out while it is held (where it now matches, or as a parent's context). Placed in
- * the order they were drawn, so each lands where it was when the rows around it haven't changed.
+ * [CMD-61] ADR 204 decision 21: what is drawn of each of `ids` in `items` (the outline as drawn, `heldIds` its rows held
+ * already): its row where it matches, and the rows below it, deeper; a task drawn inside another's is part of that one.
+ * One pass, so a selection of every task costs the outline once.
+ */
+export function drawnBranches(items: readonly OutlineItem[], ids: ReadonlySet<string>, heldIds: ReadonlySet<string>): Map<string, HeldRows> {
+  const out = new Map<string, HeldRows>();
+  let live = 0;
+  let open: { depth: number; items: OutlineItem[] } | null = null;
+  for (const item of items) {
+    if (open && item.depth > open.depth) {
+      open.items.push(item);
+      continue;
+    }
+    open = null;
+    if (ids.has(item.id) && item.matched && !out.has(item.id)) {
+      const branch = { index: live, items: [item] };
+      out.set(item.id, branch);
+      open = { depth: item.depth, items: branch.items };
+    } else if (!heldIds.has(item.id)) live++;
+  }
+  return out;
+}
+
+/**
+ * [CMD-61] ADR 204 decision 21: the outline with each held task's rows as they were drawn, where they were, and every
+ * live row of a held task left out while it is held (where it now matches, or as a parent's context). Each goes after
+ * as many live rows as it was drawn after (`HeldRows.index`), so one that ends first doesn't move the others.
  */
 export function withHeld(items: readonly OutlineItem[], held: readonly HeldRows[]): OutlineItem[] {
   const heldIds = new Set(held.flatMap((h) => h.items.map((i) => i.id)));
   const out = items.filter((i) => !heldIds.has(i.id));
-  for (const h of [...held].sort((a, b) => a.index - b.index)) out.splice(Math.min(h.index, out.length), 0, ...h.items);
+  let inserted = 0;
+  for (const h of [...held].sort((a, b) => a.index - b.index)) {
+    out.splice(Math.min(h.index + inserted, out.length), 0, ...h.items);
+    inserted += h.items.length;
+  }
   return out;
 }
 

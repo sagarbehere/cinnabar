@@ -14,7 +14,7 @@ import { SCHEMA } from '../../../packages/storage/src/schema';
  * one `task_tag` row that holds it (`values: { isDeleted: 1 }` removes that tag from its task), and `value` (a task's
  * title and a property's key) that task's `task_prop` row for that property. A row of a table with a signer
  * (`updated_by`, only `task`) is signed by another device, `other-device`, unless `values` names `updated_by`
- * (ADR 120). Resolves once the app has refreshed, through the change signal alone (ADR 057). The one place
+ * (ADR 120). A title names a repeating task, not a done copy of it, which has its title too ([DATA-57]). Resolves once the app has refreshed, through the change signal alone (ADR 057). The one place
  * E2E tests write rows (ADR 049).
  */
 export async function syncedChange(page: Page, o: { title?: string; property?: string; setting?: string; tag?: string; value?: { title: string; property: string }; under?: string; values?: Row } = {}) {
@@ -26,7 +26,7 @@ export async function syncedChange(page: Page, o: { title?: string; property?: s
     const [table, column, name]: [TableName, string, string] = value ? ['task_prop', 'id', ''] : tag ? ['task_tag', 'tag', tag] : setting ? ['setting', 'key', setting] : property ? ['property_def', 'key', property] : ['task', 'title', title];
     const [row] = value
       ? await storage.query<{ id: string }>({ sql: 'SELECT tp.id FROM task_prop tp JOIN task t ON t.id = tp.task_id JOIN property_def p ON p.id = tp.property_id WHERE t.title = ? AND p.key = ?', params: [value.title, value.property] })
-      : await storage.query<{ id: string }>({ sql: `SELECT id FROM ${table} WHERE ${column} = ?`, params: [name] });
+      : await storage.query<{ id: string }>({ sql: `SELECT id FROM ${table} WHERE ${column} = ?${table === 'task' ? ' ORDER BY repeat_of IS NOT NULL' : ''}`, params: [name] }); // a title names a series before its done copies ([CMD-61])
     const [parent] = under === null ? [] : await storage.query<{ id: string }>({ sql: 'SELECT id FROM task WHERE title = ?', params: [under] });
     const signed = signers.includes(table) ? { updated_by: 'other-device' } : {};
     await storage.mutate([{ type: 'update', table, id: row!.id, values: { ...signed, ...(parent ? { parent_id: parent.id } : (values ?? { notes: `synced ${Date.now()}` })) } }]);

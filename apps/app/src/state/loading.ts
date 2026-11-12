@@ -1,11 +1,12 @@
 // Loading what the list shows (ADR 112): the one refresh (ADR 057), the open view's outline and the
 // rows drawn from it, the selection following rows that left ([UI-48]), and the rows the list draws.
-import { builtinViewId, displayOutline, LAST_VIEW, readLocal, foldOf, isFolded, groupFieldOf, groupingOf, loadSchema, loadSidebarGroups, loadViews, schemaAt, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View, sortingOf, narrowed, DEFAULT_TIME_FORMAT } from '@cinnabar/core';
+import { builtinViewId, displayOutline, withHeld, LAST_VIEW, readLocal, foldOf, isFolded, groupFieldOf, groupingOf, loadSchema, loadSidebarGroups, loadViews, schemaAt, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View, sortingOf, narrowed, DEFAULT_TIME_FORMAT } from '@cinnabar/core';
 import { namesNow, type Filter } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { buildRows, CLICK_GUARD_MS, followRows, rowChips, timerNow, type ListRow, type RowData } from '@cinnabar/ui/logic';
 import { computed, markRaw, type ComputedRef, type ShallowRef } from 'vue';
 import type { AppState } from './app-state';
+import { heldDataOf, heldIdsOf, heldRowsOf } from './held';
 import { selectIn } from './selection';
 
 export interface LoadingDeps {
@@ -61,8 +62,10 @@ function outlineLoader(d: LoadingDeps) {
   );
   const listRows = computed<ListRow[]>(() => (listPending.value ? [] : outlineRows.value)); // [UI-95] none of the last view's
   const keysOf = (rows: readonly ListRow[]) => rows.flatMap((r) => (r.kind === 'task' ? [r.key] : [])); // row keys ([FILT-14])
-  /** [CMD-33] ADR 192: a task completed out of the view stays drawn, but the selection passes over it, as if it had left. */
-  const navigable = computed(() => keysOf(listRows.value.filter((r) => r.kind !== 'task' || state.lingering.get(r.id)?.kind !== 'completion')));
+  /** [CMD-61] The rows held after a repeating task's completion: each held task's and those drawn below it. */
+  const heldIds = computed(() => heldIdsOf(state.lingering));
+  /** [CMD-33] ADR 192: a task completed out of the view stays drawn, but the selection passes over it, as if it had left; [CMD-61] a held row too. */
+  const navigable = computed(() => keysOf(listRows.value.filter((r) => r.kind !== 'task' || (state.lingering.get(r.id)?.kind !== 'completion' && !heldIds.value.has(r.id)))));
 
   async function loadOutline() {
     const s = d.schema.value;
@@ -79,7 +82,8 @@ function outlineLoader(d: LoadingDeps) {
       sort: sortingOf(v), // [VIEW-11] R-72
       ...(groupField ? { groupField } : {}),
     });
-    showOutline(outline, v.id);
+    const held = heldRowsOf(state.lingering); // [CMD-61] drawn where they were, their live rows left out
+    showOutline(held.length ? { ...outline, items: withHeld(outline.items, held) } : outline, v.id);
   }
 
   /** The outline read for `viewId` becomes what the list shows; the selection and the click guard follow what left. */
@@ -98,7 +102,7 @@ function outlineLoader(d: LoadingDeps) {
     followList(state, before, navigable.value);
   }
 
-  return { justShifted, shownFilter, listPending, listRows, navigable, loadOutline };
+  return { justShifted, shownFilter, listPending, listRows, navigable, heldIds, loadOutline };
 }
 
 /** The loaded task rows, and what the list draws of each. */
@@ -128,7 +132,9 @@ function rowCache(d: LoadingDeps) {
   const rowData = computed(() => {
     const out = new Map<string, RowData>();
     const s = d.schema.value; // asked once, not per row (R-86)
-    for (const [id, r] of state.rows) {
+    const held = heldDataOf(state.lingering); // [CMD-61] a held row is drawn as it was, not as it is now
+    for (const [id, live] of [...state.rows, ...[...held].filter(([id]) => !state.rows.has(id))]) {
+      const r = held.get(id) ?? live;
       out.set(id, { title: r.title, status: r.status, chips: rowChips(r, { today: state.today, timeZone: d.clock.timeZone, timeFormat: s?.timeFormat ?? DEFAULT_TIME_FORMAT, chipProps: chipProps.value, own: s ? ownValues(r, s) : undefined, shownBelow: state.shownBelow[id] ?? 0, phone: state.phone }) });
     }
     return out;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/* eslint-disable max-lines -- 502 of 500 since the held rows ([CMD-61]): a small overrun gets a reasoned exception, not a split (the owner, 2026-10-31); the next feature here splits the entry row's part out */
 // The task list: a virtualized ([UI-29]) ARIA tree ([UI-30]). The tree element keeps focus and
 // points aria-activedescendant at the active row; keys are handled by the command registry.
 import { defaultRangeExtractor, observeElementOffset, useVirtualizer, type Range, type VirtualizerOptions } from '@tanstack/vue-virtual';
@@ -43,7 +44,9 @@ const props = withDefaults(defineProps<{
   /** [UI-90] The task being edited: the text its editor opens with, kept while the app was hidden (ADR 175). */
   editText?: string | undefined;
   /** [UI-17] Tasks that stopped matching during this visit, with their countdowns; [CMD-33] a completion's is drawn as its task is now. */
-  lingering: ReadonlyMap<string, { kind: 'countdown'; destination: string; startedAt: number | null } | { kind: 'completion' }>;
+  lingering: ReadonlyMap<string, { kind: 'countdown'; destination: string; startedAt: number | null } | { kind: 'completion' } | { kind: 'series' }>;
+  /** [CMD-61] The rows held after a repeating task's completion: not selected, pressed, swiped or given the row menu; their checkbox takes the step back. */
+  held?: ReadonlySet<string> | undefined;
   /** How long a countdown lasts. */
   lingerMs?: number | undefined;
   /** [UI-25] ADR 187 point 4: the task the phone's sheet just made, ringed for `ms`. */
@@ -72,7 +75,7 @@ const props = withDefaults(defineProps<{
   /** [UI-87] B-67: false when its owner (the store's `menu`) has closed the row's menu, as Back does; left out, the menu keeps its own state. */
   menuOpen?: boolean | undefined;
 }>(), {
-  editOwn: undefined, editText: undefined, lingerMs: undefined, made: undefined, doubleClickMs: undefined, hideCursor: false, phone: false, finger: false, selecting: false, entry: undefined, menu: undefined, drag: undefined, menuOpen: undefined,
+  editOwn: undefined, editText: undefined, lingerMs: undefined, held: undefined, made: undefined, doubleClickMs: undefined, hideCursor: false, phone: false, finger: false, selecting: false, entry: undefined, menu: undefined, drag: undefined, menuOpen: undefined,
 });
 const emit = defineEmits<{
   /** A row was clicked: its key, since a parent can appear in several date groups ([FILT-14]). */
@@ -342,7 +345,8 @@ useEntryPressOutside(entryOpen, () => !!props.phone, endEntryOutside);
 
 // [UI-50] Only a right-click on a task row opens the menu; elsewhere in the list nothing opens.
 function onTreeContextMenu(e: MouseEvent) {
-  if ((e.target as HTMLElement).closest('[role=treeitem]')) return;
+  const row = (e.target as HTMLElement).closest('[role=treeitem]');
+  if (row && !row.hasAttribute('data-held')) return; // [CMD-61] a held row has no menu
   e.preventDefault();
   e.stopPropagation();
 }
@@ -385,8 +389,8 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
         :data-index="r.index"
         :ref="measure"
         :style="{ transform: `translate(${across(r.row)}px, ${r.start}px)`, '--made-ms': made ? `${made.ms}ms` : undefined }"
-        @pointerdown="r.row.kind === 'task' && press.down($event, r.row.key, r.row.id)"
-        @contextmenu="r.row.kind === 'task' && contextOn(r.row.key)"
+        @pointerdown="r.row.kind === 'task' && !held?.has(r.row.id) && press.down($event, r.row.key, r.row.id)"
+        @contextmenu="r.row.kind === 'task' && !held?.has(r.row.id) && contextOn(r.row.key)"
       >
         <div v-if="r.row.kind === 'heading'" role="presentation" class="heading">
           {{ r.row.title }}<span v-if="drag?.newParentId != null && r.row.taskId === drag.newParentId" class="badge">new parent</span>
@@ -429,6 +433,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
           :quick="quick"
           :dimmed="r.row.item.dimmed"
           :linger="lingerOf(r.row.id)"
+          :held="held?.has(r.row.id)"
           :badge="drag?.newParentId === r.row.id ? 'new parent' : undefined"
           :plain-tags="touchFirst({ phone, finger })"
           @select="(e: MouseEvent) => r.row.kind === 'task' && onSelect(r.row.key, e)"

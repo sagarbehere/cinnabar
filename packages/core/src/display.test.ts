@@ -1,6 +1,6 @@
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
-import { displayFilter, displayOutline, withHeld, type OutlineItem } from './display';
+import { displayFilter, displayOutline, drawnBranches, withHeld, type OutlineItem } from './display';
 import { queryOutlineMarked, queryTasks } from './query';
 import { inTx } from './tx';
 import { completeTaskTx } from './tasks';
@@ -218,19 +218,33 @@ describe('hierarchy display', () => {
 });
 
 describe('[CMD-61] held rows', () => {
-  const item = (id: string, depth = 0): OutlineItem => ({ id, depth, matched: true, dimmed: false });
+  const item = (id: string, depth = 0, matched = true): OutlineItem => ({ id, depth, matched, dimmed: !matched });
   const ids = (items: readonly OutlineItem[]) => items.map((i) => `${i.id}${i.depth ? `:${i.depth}` : ''}`);
 
   it('[CMD-61] a held task is drawn where it was, with the rows below it as drawn, and its live rows, moved on, are left out', () => {
-    // "water" moved forward and now sorts last, its subtask "pot" with it; held, both are drawn where they were
+    const drawn = [item('a'), item('water'), item('pot', 1), item('b'), item('c')];
+    const held = drawnBranches(drawn, new Set(['water']), new Set()).get('water');
+    expect(held && { index: held.index, items: ids(held.items) }).toEqual({ index: 1, items: ['water', 'pot:1'] });
+    // after the step "water" moved forward and sorts last, its subtask with it; held, both are drawn where they were
     const live = [item('a'), item('b'), item('c'), item('water'), item('pot', 1)];
-    const held = { index: 1, items: [item('water'), item('pot', 1)] };
-    expect(ids(withHeld(live, [held]))).toEqual(['a', 'water', 'pot:1', 'b', 'c']);
+    expect(ids(withHeld(live, held ? [held] : []))).toEqual(['a', 'water', 'pot:1', 'b', 'c']);
   });
 
-  it('[CMD-61] a held task that left the view is drawn where it was; several held in one step each land at their own index', () => {
-    const live = [item('a'), item('c'), item('e')];
-    expect(ids(withHeld(live, [{ index: 3, items: [item('d')] }, { index: 1, items: [item('b')] }]))).toEqual(['a', 'b', 'c', 'd', 'e']);
+  it('[CMD-61] several held in one step each land where they were; one that ends first moves none of the others', () => {
+    const drawn = [item('a'), item('b'), item('c'), item('d'), item('e')];
+    const branches = drawnBranches(drawn, new Set(['b', 'd']), new Set());
+    const [b, d] = [branches.get('b'), branches.get('d')];
+    expect([b?.index, d?.index]).toEqual([1, 2]); // the live rows before each: a; a and c
+    const live = [item('a'), item('c'), item('e')]; // both left the view
+    expect(ids(withHeld(live, [d!, b!]))).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(ids(withHeld(live, [d!]))).toEqual(['a', 'c', 'd', 'e']); // b's hold ended: d stays after c
+  });
+
+  it('[CMD-61] its index counts the live rows only: a row held already, and a task drawn inside another held one, aren’t counted or taken twice', () => {
+    const drawn = [item('a'), item('old'), item('s'), item('t', 1), item('c')];
+    const branches = drawnBranches(drawn, new Set(['s', 't', 'c']), new Set(['old']));
+    expect([...branches].map(([id, h]) => [id, h.index, ids(h.items)])).toEqual([['s', 1, ['s', 't:1']], ['c', 1, ['c']]]);
+    expect(drawnBranches([item('p', 0, false), item('s', 1)], new Set(['p']), new Set()).size).toBe(0); // only where it matches
   });
 
   it('[CMD-61] an index past the end, the rows around it having left meanwhile, draws it last; none held leaves the outline as it is', () => {

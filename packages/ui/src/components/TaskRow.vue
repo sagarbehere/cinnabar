@@ -47,6 +47,8 @@ const props = defineProps<{
   badge?: string | undefined;
   /** [UI-17], [UI-42] The task no longer matches the view and is about to leave it. */
   linger?: { destination: string; startedAt: number | null; durationMs: number } | undefined;
+  /** [CMD-61] Held after a repeating task's completion: inert, its checkbox taking back that step. */
+  held?: boolean | undefined;
   /** [UI-24] [UI-66] Its tag chips are text, not links: on the phone (D79) and wherever the main pointer is a finger (B-78), so a tap there is the row's. */
   plainTags?: boolean | undefined;
 }>();
@@ -125,14 +127,15 @@ usePressOutside(() => props.editing && !!props.quick, (el) => !!editor.value?.co
     :aria-selected="selected"
     :aria-expanded="hasChildren ? expanded : undefined"
     :style="{ paddingLeft: `calc(var(--row-pad) + ${depth} * var(--indent))` }"
-    @click="emit('select', $event)"
-    @dblclick="emit('open')"
+    :data-held="held || undefined"
+    @click="!held && emit('select', $event)"
+    @dblclick="!held && emit('open')"
   >
     <span class="gutter cell">
       <DisclosureChevron v-if="hasChildren" :expanded="expanded" :label="expanded ? 'Collapse' : 'Expand'" :row="id" />
     </span>
     <span v-if="parentTitle" class="sub-hint cell" :title="`Subtask of ${parentTitle}`" aria-hidden="true">↳</span>
-    <span class="box cell"><Checkbox :status="status" :label="`Complete ${title ?? 'task'}`" :row="id" guard :inert="selecting" /></span>
+    <span class="box cell"><Checkbox :status="status" :label="`Complete ${title ?? 'task'}`" :row="id" guard :inert="selecting" :held="held" /></span>
     <!-- [UI-56] The title and what follows it; in a narrow list the chips wrap under the title. -->
     <span class="body">
       <!-- Clicks inside the editor edit text; they don't select, open or drag the row. -->

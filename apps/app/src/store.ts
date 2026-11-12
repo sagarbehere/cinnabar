@@ -141,7 +141,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- the list, the Trash, the sidebar (`state/loading.ts`, `state/screens.ts`, `state/chrome.ts`)
 
-  const { justShifted, shownFilter, listPending, listRows, navigable, loadOutline, loadRows, rowsInView, rowData, refresh, showList, countViews, minuteMoved, onRefresh } = createLoading({
+  const { justShifted, shownFilter, listPending, listRows, navigable, heldIds, loadOutline, loadRows, rowsInView, rowData, refresh, showList, countViews, minuteMoved, onRefresh } = createLoading({
     state, core, schema, view, clock: o.clock, localState: o.localState,
   });
   const tagNames = computed(() => state.tags.map((u) => u.tag));
@@ -154,7 +154,7 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- tasks that stop matching ([UI-17], [UI-42]), the selection, the side pane
 
   const { lingerMs, lingerIfElsewhere, lingerIfLeft, stopAll: stopCountdowns, watch: watchLeaving, syncLingerTimers } = createLingering({
-    state, core, schema, view, registry, shownFilter, loadOutline, sidebarViews, showToast: (m) => toasts.show(m), post, textFocused: o.textFocused, lingerMs: o.timings?.lingerMs, onRefresh,
+    state, core, schema, view, registry, shownFilter, loadOutline, sidebarViews, showToast: (m) => toasts.show(m), post, textFocused: o.textFocused, lingerMs: o.timings?.lingerMs, onRefresh, undo,
   });
   const { keyFor, selectNow, openTask, select, openRow, onRowContext, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, detailTask, allSelectedDone } = createSelection({
     state, core, schema, onRefresh, afterEveryJob, navigable, post, localState: o.localState, loadOutline, loadRows, stopCountdowns, painted: o.painted,
@@ -266,7 +266,7 @@ export async function createAppStore(o: AppOptions) {
   const typing = await startUp(o, { core, state, post, enqueueOrThrow, changes, keeping, showList, countViews, refresh, minuteMoved, updates, typing: { openView, reopenEntry, selectNow, startRename: rowEditor.startRename, loadRows, shown: (id) => taskShown(listRows.value, id) } });
 
   return {
-    state: readonly(state), core, schema: computed(() => schema.value), listRows, listPending, rowData, sidebar, header, run, on, runKey, typingAhead, takesKey: (keys: string) => takesKeyOn(registry, shownScreen(state, paneShown), keys, () => context(now())), shown: computed(() => shownScreen(state, paneShown)), idle, rowsInView, select, openRow,
+    state: readonly(state), core, schema: computed(() => schema.value), listRows, listPending, rowData, heldIds, sidebar, header, run, on, runKey, typingAhead, takesKey: (keys: string) => takesKeyOn(registry, shownScreen(state, paneShown), keys, () => context(now())), shown: computed(() => shownScreen(state, paneShown)), idle, rowsInView, select, openRow,
     pickerProps, repeatBuilder, contextMenu, onRowContext, viewMenu, runViewMenu, taskScreenMenu, viewScreenMenu, selectionBar, runSelectionBar, menuShown, onViewContext, weekStart: weekStartNow, timeFormat, quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
     showProblem, cursorShown: (on: boolean) => void (state.showCursor = on), endRename: rowEditor.endRename, closePicker: () => void (state.picker = null), editorSession, editOwn: rowEditor.editOwn, answerAsk, viewNotice, openFromSidebar, editorLeave, saveView, trashRows, trashCommands, trashActions,

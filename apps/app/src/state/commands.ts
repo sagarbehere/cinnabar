@@ -11,6 +11,7 @@ import { StorageWriteError } from '@cinnabar/storage/adapter';
 import type { ComputedRef, ShallowRef } from 'vue';
 import type { ChangeTracker } from '../changes';
 import { keyTurn, type FieldKeyAhead } from '../escape';
+import { heldStepOf } from './held';
 import { shownScreen } from './phone-stack';
 import { commandJob, type CommandJob, type Created, type JobRun, type RunHow, type RunRest, type Runner } from '../runner';
 import { listFirst, screenTakes } from '../screen-keys';
@@ -56,7 +57,7 @@ export interface CommandDeps {
   lingering: {
     /** Before a command runs on `tasks`: the tasks it may take out of the view, and how they linger. */
     watch: (id: string, args: unknown, tasks: readonly string[]) => Watched | null;
-    lingerIfLeft: (watched: Watched) => Promise<void>;
+    lingerIfLeft: (watched: Watched, events: readonly CommandEvent[]) => Promise<void>;
     lingerIfElsewhere: (id: string, note?: string) => Promise<void>;
   };
   openView: (id: string) => Promise<void>;
@@ -104,6 +105,12 @@ function targets(d: CommandDeps, above: Above) {
   const on = (keys: readonly string[]): Target => onRows(now(), keys, taskOfKey);
   const isEditing = () => state.editingId !== null || d.textFocused();
 
+  /** [CMD-61] The step the one task acted on came from, when its row is held. */
+  const heldStepIn = (selection: readonly string[]) => {
+    const [only] = selection;
+    const heldStep = selection.length === 1 && only !== undefined ? heldStepOf(state.lingering, only) : undefined;
+    return heldStep ? { heldStep } : {};
+  };
   /** A command's context, from its pinned target only (ADR 055). */
   const context = (t: Target): CommandContext => {
     const branch = t.view && d.schema.value ? viewBranch(d.schema.value, t.view) : null; // [VIEW-17]
@@ -123,6 +130,7 @@ function targets(d: CommandDeps, above: Above) {
       finger: state.finger, // R-316, D96
       selecting: state.selecting, // [UI-85]
       ...(inbox === undefined ? {} : { inboxSelected: inbox }),
+      ...heldStepIn(t.selection), // [CMD-61] the held row's step: *Undo completion* takes it back
       repeatSelected: repeatSelected(t.selection, (id) => state.rows.get(id), (id) => d.schema.value !== null && isLiveTask(d.schema.value, id)), // [UI-103] the series, while live // [CMD-58] from the rows loaded, as the Inbox's
       listShown: listShown(state, shown, d.paneShown), // [UI-85]
       syncing: state.sync.relay !== null, // [UI-23]
@@ -195,7 +203,7 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext, above: 
       const before = d.undo.version; // not nextUndo: two commands in a row can share a label
       const events = await d.registry.run(id, context(target), ...([args] as ArgsOf<K>)); // `how.args` is typed by `RunHow<K>`, which TypeScript can't relate to `ArgsOf<K>`
       showEvents(events);
-      if (watched?.ids.length && state.viewId === viewBefore && d.undo.version !== before) await d.lingering.lingerIfLeft(watched); // [UI-46] [CMD-33]
+      if (watched?.ids.length && state.viewId === viewBefore && d.undo.version !== before) await d.lingering.lingerIfLeft(watched, events); // [UI-46] [CMD-33] [CMD-61]
       const created = createdOf(events);
       if (created?.kind === 'task' && how.entry) above().followCreated(created.id, how.entry); // [CMD-29] before the refresh draws the new row
       await d.changes.catchUp(); // ADR 057: the command's own write was signalled before it resolved

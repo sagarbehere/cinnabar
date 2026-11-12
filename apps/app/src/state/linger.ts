@@ -1,12 +1,14 @@
 // [UI-17] Tasks that stopped matching the view stay in place while a countdown runs: their state,
 // their timers, when a countdown ends early, and which tasks start to leave (ADR 112).
 
-import { addedToText, destinationsOf as taskDestinations, destinationText, matchingIds, decodedTasksOf, viewNeedsRepair, type CommandRegistry, type CoreContext, type Destination, type Schema, type View } from '@cinnabar/core';
+import { addedToText, destinationsOf as taskDestinations, destinationText, drawnBranches, matchingIds, decodedTasksOf, viewNeedsRepair, type CommandEvent, type CommandRegistry, type CoreContext, type Destination, type HeldRows, type Schema, type UndoEntry, type View } from '@cinnabar/core';
 import type { Filter, Status } from '@cinnabar/filter';
 import { COMPLETE_LINGER_MS, formatDayDate, LINGER_MS, timerNow } from '@cinnabar/ui/logic';
 import { watch as vueWatch, type ComputedRef, type ShallowRef } from 'vue';
 import type { Runner } from '../runner';
 import type { AppState, Linger } from './app-state';
+import { heldIdsOf } from './held';
+import { seriesHolding } from './series-hold';
 import type { OnRefresh } from './loading';
 
 /**
@@ -67,16 +69,23 @@ export interface LingeringDeps {
   textFocused: () => boolean;
   /** [UI-17] [CMD-33] How long a countdown, and a completion's stay, runs when an end-to-end test sets it (`?linger=`); else `LINGER_MS`, `COMPLETE_LINGER_MS`. */
   lingerMs: number | undefined;
+  /** [CMD-61] Whether a step is still in this device's undo history: a held row's hold ends when its step isn't. */
+  undo: { has: (handle: UndoEntry) => boolean };
 }
 
-/** [UI-46] [CMD-33] How a command's tasks linger when they stop matching. */
-export type LingerKind = Linger['kind'];
+/** [UI-46] [CMD-33] How a command's tasks linger when they stop matching ([CMD-61]'s hold follows from a completion's). */
+export type LingerKind = Exclude<Linger['kind'], 'series'>;
 
-/** The tasks a command may take out of the view, read before it runs, and how they linger if it does. */
+/**
+ * The tasks a command may take out of the view, read before it runs, and how they linger if it does; [CMD-61] for a
+ * completion, what is drawn of each repeating task it acts on, which a hold draws if it moves forward.
+ */
 export interface Watched {
   kind: LingerKind;
   ids: string[];
+  drawn?: ReadonlyMap<string, HeldRows>;
 }
+
 
 /** [UI-42] Where tasks that left this view went, as the row's "→ …" shows it. */
 function whereTasksWent(d: LingeringDeps) {
@@ -100,19 +109,22 @@ function whereTasksWent(d: LingeringDeps) {
 function leavingTasks(d: LingeringDeps, stop: (id: string) => void) {
   const { state } = d;
   const { matchingOf, statusesOf, destinationsOf } = whereTasksWent(d);
+  const { holdSeries, endHolds } = seriesHolding({ ...d, matchingOf, stop }); // [CMD-61]
 
   /**
    * Drops tasks that match again (reopened, undone, edited) or no longer exist, and, [CMD-33], those completed or
-   * reopened since they started to leave, by another device or an undo: they go at once, so the outline is drawn again.
+   * reopened since they started to leave, by another device or an undo: they go at once, so the outline is drawn again;
+   * [CMD-61] a held row by its own ends (`endHolds`).
    */
   async function pruneLingering() {
     const v = d.view.value;
     const s = d.schema.value;
     if (!state.lingering.size || !v || !s) return;
-    const ids = [...state.lingering.keys()];
+    const holdsEnded = await endHolds(s); // [CMD-61] a held row matching again, or not, stays: its own ends
+    const ids = [...state.lingering].flatMap(([id, l]) => (l.kind === 'series' ? [] : [id]));
     const changed = statusChanged(state.lingering, await statusesOf(s, ids));
     changed.forEach(stop);
-    if (changed.length) await d.loadOutline();
+    if (changed.length || holdsEnded) await d.loadOutline();
     if (viewNeedsRepair(s, v)) return; // [PROP-18]
     const matching = await matchingOf(d.shownFilter(v), ids);
     const present = new Set(state.outline.map((i) => i.id));
@@ -132,10 +144,13 @@ function leavingTasks(d: LingeringDeps, stop: (id: string) => void) {
    * [UI-46] Of the tasks that matched before an edit, those that no longer do stay, marked with where they went;
    * [CMD-33] after a completion, those it completed or reopened stay as they are now, a running countdown's among them.
    */
-  async function lingerIfLeft({ kind, ids }: Watched) {
+  async function lingerIfLeft(watched: Watched, events: readonly CommandEvent[]) {
     const v = d.view.value;
     const s = d.schema.value;
     if (!v || !s || viewNeedsRepair(s, v)) return; // [PROP-18]
+    const { kind } = watched;
+    const moved = kind === 'completion' ? await holdSeries(watched, events, v, s) : new Set<string>();
+    const ids = watched.ids.filter((id) => !moved.has(id)); // [CMD-61] a series moved forward is held, or moves at once
     const matching = await matchingOf(d.shownFilter(v), ids);
     const notMatching = ids.filter((id) => !matching.has(id));
     const statuses = await statusesOf(s, notMatching);
@@ -166,7 +181,7 @@ export function createLingering(d: LingeringDeps) {
     if (entry.kind === 'countdown' && !entry.announced) d.showToast(addedToText(entry.destination));
     d.post(() => d.loadOutline(), 'Show the list'); // ADR 053
   }
-  const countdowns = lingerTimers(state.lingering, { ms: (e) => (e.kind === 'completion' ? completeMs : lingerMs), now: timerNow, expired: expireLinger });
+  const countdowns = lingerTimers(state.lingering, { ms: (e) => (e.kind === 'countdown' ? lingerMs : completeMs), now: timerNow, expired: expireLinger }); // [CMD-61] a held row: a completion's time
 
   /** [UI-46] [CMD-33] How a task this command edits lingers when it stops matching, if it does: the command says (ADR 064). */
   function kindOf(id: string, args: unknown): LingerKind | null {
@@ -185,7 +200,10 @@ export function createLingering(d: LingeringDeps) {
     if (!kind) return null;
     const own = new Set(kind === 'completion' ? tasks : []);
     const ids = state.outline.filter((i) => (i.matched && !state.lingering.has(i.id)) || (kind === 'completion' && state.lingering.has(i.id)) || own.has(i.id)).map((i) => i.id);
-    return { kind, ids };
+    // [CMD-61] what is drawn of each repeating task completed, in case it moves forward: its rows as drawn, taken now
+    const repeating = new Set(tasks.filter((id) => state.rows.get(id)?.repeats === true));
+    const drawn = kind === 'completion' && repeating.size ? drawnBranches(state.outline, repeating, heldIdsOf(state.lingering)) : undefined;
+    return { kind, ids, ...(drawn?.size ? { drawn } : {}) };
   }
 
   /**

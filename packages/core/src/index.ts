@@ -65,7 +65,7 @@ export { deleteTagTitle, tagUsageText } from './commands/tags';
 export { trashCountText, trashSubtasksText } from './commands/trash';
 export { discardChangesQuestion, needsRepairText } from './commands/view-words';
 export { dropPreviewText, toastFor, type ToastWords } from './commands/toasts';
-export { UndoStack } from './commands/undo';
+export { type UndoEntry, UndoStack } from './commands/undo';
 export { type Clock, clockOnDay, dayOf, deviceClock, filterTime, instantMs, minuteStart, nextMinuteStart, DEFAULT_TIME_FORMAT, formatInstantTime, formatTime, localIsoDate, systemClock, zonedClock, TIME_FORMATS, type TimeFormat } from './clock';
 export { type CoreContext, CoreError } from './context';
 export { createContext } from './wiring';
@@ -87,7 +87,7 @@ export { ownTimeOf, ownTimeZoneElsewhere, shownDate, type ShownDate, type ShownF
 export { isTimeAlone, parseDateInput, parseDateTimeInput, TIME_BOX_PROBLEM, timeBoxEdit, type TimeBoxEdit } from './dates';
 export { exportData, exportFileName, type ExportFile } from './export';
 export { importingText } from './commands/import'; // [EXP-10] the import dialog's words, for its story
-export { displayOutline, type Outline, type OutlineItem } from './display';
+export { displayOutline, drawnBranches, type HeldRows, type Outline, type OutlineItem, withHeld } from './display';
 export { FILTER_HELP, FILTER_HELP_NOTES, type HelpSection } from './filter-help';
 export { plural } from './plural';
 export { quotedTitle } from './title-text';
