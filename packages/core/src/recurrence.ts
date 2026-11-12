@@ -25,6 +25,9 @@ export interface StoredRepeat {
 /** [DATA-51] [FILT-24] Whether a repeat is stored, one that reads or one that can't be read (R-426): what `repeats` says, and what *Remove repeat* removes. */
 export const hasRepeat = (stored: unknown): boolean => stored !== null && stored !== undefined;
 
+/** [CMD-60] Whether a row edit of `task` reads a typed repeat: not a done task's, as *Repeat…* isn't offered there ([CMD-58]; R-432); its write and the row editor ask this. */
+export const rowEditTakesRepeat = (task: { status?: unknown }): boolean => statusOf(task.status) !== 'done';
+
 /**
  * [UI-104] D140: the repeat of a stored task that still repeats as a toast says it, or null: open (a done one has ended, or
  * repeats only once reopened) and its repeat read (nothing acts on one that can't be read, [DATA-51]). Deleting it "no

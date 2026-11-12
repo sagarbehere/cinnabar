@@ -10,7 +10,6 @@ import type { Schema } from './query';
 import type { QuickValues } from './quick-entry';
 import { stillRepeats } from './recurrence';
 import { formatRepeat } from './repeat-phrase';
-import { statusOf } from './status';
 
 /**
  * A task's own values, in quick entry's shape: a field is absent where the task has no value of its
@@ -19,9 +18,6 @@ import { statusOf } from './status';
 export type OwnValues = QuickValues;
 
 const isSet = (v: unknown) => v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && v.length === 0);
-
-/** [CMD-60] Whether a row edit of `task` reads a typed repeat: not a done task's, as *Repeat…* isn't offered there ([CMD-58]; R-432). */
-export const rowEditTakesRepeat = (task: { status?: unknown }): boolean => statusOf(task.status) !== 'done';
 
 /** The task's own values (a `tasks_v` row, decoded by core). */
 export function ownValues(task: TaskRow & { tags?: readonly string[] }, schema: Pick<Schema, 'properties'>): OwnValues {

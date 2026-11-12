@@ -1,6 +1,6 @@
 // [CMD-60] [DATA-53] A repeat typed in quick entry (ADR 204 decisions 1, 9 and 19), set as `setRepeat` sets one over the
 // dates the task will have, in the same write as them: a new task's (those typed, the view's rules', what it inherits), in
-// its one insert (`createTaskTx`'s `repeatColumns`); a row edit's (the task's dates after the edit), in the edit's one
+// its one insert (`createTaskTx`'s `moreColumns`); a row edit's (the task's dates after the edit), in the edit's one
 // update (`updateTasksTx`'s `moreColumns`).
 import { DATE_FIELDS, DATE_GROUPS, type DateField, type IsoDate } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
@@ -8,7 +8,7 @@ import type { Clock } from './clock';
 import type { CoreContext } from './context';
 import { editedGroups, ownGroupOf } from './date-group';
 import { CoreError } from './errors';
-import { ANCHOR_FIELD } from './recurrence';
+import { ANCHOR_FIELD, rowEditTakesRepeat } from './recurrence';
 import { repeatColumns, repeatPlan, type NewRepeat, type PlanContext, type RepeatPlan } from './repeat-plan';
 import { formatRepeat } from './repeat-phrase';
 import { subjectOfPlanned } from './series-state';
@@ -73,7 +73,8 @@ export function rowRepeat(
   ctx: PlanContext & { clock: Pick<Clock, 'timeZone'> }, w: { title: string; row: Row | null; groups: Row; inherited: Readonly<Record<string, unknown>>; repeat: NewRepeat },
 ): Planned<{ columns: Row; phrase: string }> {
   const after: Row = { ...w.row, ...w.groups };
-  const subject = subjectOfPlanned({ title: w.title, done: false, typed: after, planned: after, inherited: w.inherited, stored: after });
+  // done as stored when it writes, so a task completed elsewhere while its row was open refuses the repeat ([DATA-53]; review F1 of f544c16)
+  const subject = subjectOfPlanned({ title: w.title, done: !rowEditTakesRepeat(w.row ?? {}), typed: after, planned: after, inherited: w.inherited, stored: after });
   const plan = repeatPlan(subject, w.repeat.phrase, ctx);
   if (!plan.ok) return plan;
   const phrase = formatRepeat(plan.repeat);

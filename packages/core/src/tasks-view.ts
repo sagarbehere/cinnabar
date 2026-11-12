@@ -239,7 +239,7 @@ function dateGroupColumns(carriedIndex: ReadonlyMap<string, number>): string[] {
  * [DATA-45] [DATA-51] A series' count and a done copy's columns, as read (ADR 200 decision 50): what isn't readable reads as none,
  * a count as 0 unless an integer from 0 to the largest safe one, as `repeatDoneOf` reads it (R-410).
  */
-const repeatColumns = (): string[] => [
+const repeatViewColumns = (): string[] => [
   `CASE WHEN typeof(t.repeat_done) = 'integer' AND t.repeat_done BETWEEN 0 AND ${Number.MAX_SAFE_INTEGER} THEN t.repeat_done ELSE 0 END AS repeat_done`,
   `CASE WHEN typeof(t.repeat_of) = 'text' THEN t.repeat_of END AS repeat_of`,
   `${storedDate('repeat_date', 't')} AS repeat_date`,
@@ -308,7 +308,7 @@ export function tasksViewCtes(properties: readonly PropertyColumn[], o: { inheri
   return `${o.forIds ? `wanted(id) AS (SELECT value FROM json_each(?)),${treeUpCte(carried, wanted)}` : treeCte(carried)},
 tasks_v AS (
   SELECT t.id, t.parent_id, t.order_key, t.title, t.notes, ${readStatus('t')} AS status, t.completed_at,
-         ${[...dateGroupColumns(carriedIndex), ...repeatColumns()].join(',\n         ')},
+         ${[...dateGroupColumns(carriedIndex), ...repeatViewColumns()].join(',\n         ')},
          t.recurrence, t.recurrence IS NOT NULL AS repeats, t.created_by, t.updated_by, t.deleted_at, t.purged_at, t.creation_undone,
          ${builtinColumns(carriedIndex).join(',\n         ')},
          t.created_at AS created_at, coalesce(t.${changed}, t.${created}) AS updated_at,

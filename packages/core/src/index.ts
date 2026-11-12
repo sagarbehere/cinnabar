@@ -96,7 +96,8 @@ export { allProperties, decodedTasksOf, type DecodedTask, FLAGGED_KEY_TEXT, find
 export { NO_TITLE_TEXT, parseQuickEntry, type QuickEntry, type QuickField, quickFields, REPEAT_FIELD, type QuickSpan, type QuickValues } from './quick-entry';
 export { type CompletionItem, completionItems, type ValueBox, valueBoxCompletion } from './completion';
 export { previewRowEdit, type RowEdit } from './row-edit';
-export { followParentText, holdsOwn, inheritedFrom, inheritedLists, ownValues, parentFlags, rowEditTakesRepeat, type OwnValues } from './own-values';
+export { followParentText, holdsOwn, inheritedFrom, inheritedLists, ownValues, parentFlags, type OwnValues } from './own-values';
+export { rowEditTakesRepeat } from './recurrence';
 export { selectionSummary, type SelectionSummary } from './selection-summary';
 export { dueState, isOverdue } from './overdue';
 export {

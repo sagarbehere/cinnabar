@@ -11,6 +11,7 @@ import { setRepeat } from './repeats';
 import { completeTasks, createTask, deleteTasks, editTaskInRow } from './tasks';
 import { asChanged } from '../changed';
 import { ownValues } from '../own-values';
+import { rowEditTakesRepeat } from '../recurrence';
 import { getTask, type DecodedTask } from '../query';
 import type { RowEdit } from '../row-edit';
 import { previewNewTaskRepeat, previewRowEditRepeat } from '../typed-tasks';
@@ -213,6 +214,15 @@ describe('a row edit’s repeat', () => {
     const id = await t.task({ title: 'Water plants', do_date: '2026-10-03' });
     await expect(edit(id, { title: 'Water the plants', values: typedIn('every mon until 1 sep 2026') })).rejects.toThrow('ends before its first date.');
     expect(await stored(id)).toMatchObject({ title: 'Water plants', do_date: '2026-10-03', recurrence: null });
+  });
+
+  it('[CMD-60] [DATA-53] a row edit typing a repeat on a task done meanwhile (completed elsewhere while the row was open) is refused: nothing written', async () => {
+    const id = await t.task({ title: 'Course', do_date: '2026-09-21' });
+    expect(rowEditTakesRepeat((await stored(id)))).toBe(true);
+    await complete(id);
+    expect(rowEditTakesRepeat((await stored(id)))).toBe(false); // the row editor's `noRepeat` reads the same rule (`rowOwn`)
+    await expect(edit(id, { values: typedIn('every mon') })).rejects.toThrow('“Course” is done: reopen it to repeat it.');
+    expect(await stored(id)).toMatchObject({ status: 'done', do_date: '2026-09-21', recurrence: null });
   });
 
   it('[CMD-60] [CMD-44] R-430: a date the edit removes reads as the one inherited, as *Repeat…* after the same edit reads it', async () => {
