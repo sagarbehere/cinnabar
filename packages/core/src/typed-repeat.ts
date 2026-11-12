@@ -2,17 +2,16 @@
 // dates the task will have, in the same write as them: a new task's (those typed, the view's rules', what it inherits), in
 // its one insert (`createTaskTx`'s `repeatColumns`); a row edit's (the task's dates after the edit), in the edit's one
 // update (`updateTasksTx`'s `moreColumns`).
-import { DATE_FIELDS, DATE_GROUPS, ownColumn, type DateField, type IsoDate } from '@cinnabar/filter';
+import { DATE_FIELDS, DATE_GROUPS, type DateField, type IsoDate } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import type { Clock } from './clock';
 import type { CoreContext } from './context';
 import { editedGroups } from './date-group';
 import { CoreError } from './errors';
-import { decodedTasksOf, type DecodedTask, type Schema } from './query';
 import { ANCHOR_FIELD } from './recurrence';
 import { repeatColumns, repeatPlan, type NewRepeat, type PlanContext, type RepeatPlan } from './repeat-plan';
 import { formatRepeat } from './repeat-phrase';
-import { subjectOfPlanned, subjectOfView } from './series-state';
+import { subjectOfPlanned } from './series-state';
 import { weekStart } from './settings';
 import type { NewTask } from './tasks';
 
@@ -21,20 +20,6 @@ export interface PlannedRepeat {
   plan: Extract<RepeatPlan, { ok: true; same: false }>;
   time: string | null;
   phrase: string;
-}
-
-/**
- * [DATA-53] The date groups a new task under `parentId` inherits, whole (date, time, zone): those of the dates `passed`
- * names (what the view's rules and the parent pass down, `passedDown`).
- */
-async function inheritedGroups(ctx: CoreContext, schema: Schema, parentId: string | null, passed: Readonly<Record<string, unknown>>): Promise<Record<string, unknown>> {
-  const [parent] = parentId === null ? [] : await decodedTasksOf(ctx, schema, [parentId]);
-  const out: Record<string, unknown> = {};
-  for (const f of DATE_FIELDS) {
-    if (!parent || passed[f] === undefined) continue;
-    for (const c of [f, ...Object.values(DATE_GROUPS[f])]) out[c] = parent[c] ?? null;
-  }
-  return out;
 }
 
 /** [CMD-60] A typed repeat planned, or the refusal its write would give ([DATA-53]). */
@@ -51,10 +36,9 @@ export function orRefuse<T>(p: Planned<T>): T {
  * dates typed (`typed`) choosing the anchor first (ADR 204 decision 9); or the refusal its write would give.
  */
 export async function newTaskRepeat(
-  ctx: CoreContext, schema: Schema, w: { typed: NewTask; values: NewTask; repeat: NewRepeat; passed: Readonly<Record<string, unknown>> },
+  ctx: CoreContext, w: { typed: NewTask; values: NewTask; repeat: NewRepeat; passed: Readonly<Record<string, unknown>> },
 ): Promise<Planned<PlannedRepeat>> {
-  const inherited = await inheritedGroups(ctx, schema, w.values.parentId ?? null, w.passed);
-  const subject = subjectOfPlanned({ title: w.values.title, done: w.values.status === 'done', typed: { ...w.typed }, planned: { ...w.values }, inherited });
+  const subject = subjectOfPlanned({ title: w.values.title, done: w.values.status === 'done', typed: { ...w.typed }, planned: { ...w.values }, inherited: w.passed });
   const plan = repeatPlan(subject, w.repeat.phrase, { clock: ctx.clock, weekStart: await weekStart(ctx) });
   if (!plan.ok) return plan;
   // a new task has no repeat stored, so its plan is never the same one
@@ -78,15 +62,17 @@ function typedTime(groups: Row, plan: Extract<RepeatPlan, { ok: true }>, time: s
 
 /**
  * [CMD-60] What a repeat typed in a row edit writes (`columns`, besides the edit's `groups`) and its phrase as shown: planned
- * over the task's dates after the edit (its `tasks_v` row with the edit's own groups laid over it, ADR 204 decision 1) and
- * set as `setRepeat` sets one; the same repeat typed with a time sets only the time. Or the refusal its write would give.
+ * over the task's dates after the edit, its own (the stored row with the edit's groups) else those its parent passes down
+ * (`passedDown`), as `tasks_v` will read them (ADR 204 decision 1, R-430), and set as `setRepeat` sets one; the same repeat
+ * typed with a time sets only the time. Or the refusal its write would give.
  */
-export function rowRepeat(ctx: PlanContext & { clock: Pick<Clock, 'timeZone'> }, w: { task: DecodedTask; row: Row; groups: Row; repeat: NewRepeat }): Planned<{ columns: Row; phrase: string }> {
-  const edited: Record<string, unknown> = { ...w.task };
-  for (const [c, v] of Object.entries(w.groups)) edited[ownColumn(c)] = edited[c] = v; // the edit's own groups, as tasks_v will read them
-  const plan = repeatPlan(subjectOfView(edited), w.repeat.phrase, ctx);
-  if (!plan.ok) return plan;
+export function rowRepeat(
+  ctx: PlanContext & { clock: Pick<Clock, 'timeZone'> }, w: { title: string; row: Row; groups: Row; inherited: Readonly<Record<string, unknown>>; repeat: NewRepeat },
+): Planned<{ columns: Row; phrase: string }> {
   const after: Row = { ...w.row, ...w.groups };
+  const subject = subjectOfPlanned({ title: w.title, done: false, typed: after, planned: after, inherited: w.inherited, stored: after });
+  const plan = repeatPlan(subject, w.repeat.phrase, ctx);
+  if (!plan.ok) return plan;
   const phrase = formatRepeat(plan.repeat);
   const columns = plan.same ? typedTime(after, plan, w.repeat.time, ctx.clock) : typedRepeatColumns(after, { plan, time: w.repeat.time, phrase }, ctx.clock);
   return { ok: true, value: { columns, phrase } };

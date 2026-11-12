@@ -1,7 +1,7 @@
 // A task into a view ([DROP-01]–[DROP-07], [DROP-10], [DROP-11], [CMD-10]): whether a view can take one, and
 // the writers that make it match: a drop or "Move to…", and a task created there. Both write what `afterRules`
 // makes of the rules, after the move a rule makes (ADR 158).
-import { DATE_FIELDS, FLAG_FIELDS, compileFilter, normalizeTag, type Change, type Filter, type PropId, type TaskRow } from '@cinnabar/filter';
+import { DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, compileFilter, isDateField, normalizeTag, type Change, type Filter, type PropId, type TaskRow } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from './context';
 import { blankTaskRow, newTaskPlan, planViewRules } from './drop-rules';
 import { inheritedFieldNames } from './inherited-fields';
@@ -338,7 +338,7 @@ export async function planNewTask(ctx: CoreContext, schema: Schema, w: { input: 
   const { repeat, ...typed } = w.input;
   const values = await newTaskValues(ctx, schema, typed, w.changes);
   if (!repeat) return { values };
-  return { values, repeat: await newTaskRepeat(ctx, schema, { typed, values, repeat, passed: await passedDown(ctx, schema, values.parentId ?? null) }) };
+  return { values, repeat: await newTaskRepeat(ctx, { typed, values, repeat, passed: await passedDown(ctx, schema, values.parentId ?? null) }) };
 }
 
 /**
@@ -346,7 +346,7 @@ export async function planNewTask(ctx: CoreContext, schema: Schema, w: { input: 
  * (`tasks_v`); nothing at the top level. The writers read it when they write; the planner has the schema's
  * `inheritedUnder`, the same rule (ADR 158).
  */
-async function passedDown(ctx: CoreContext, schema: Schema, parentId: string | null): Promise<Record<string, unknown>> {
+export async function passedDown(ctx: CoreContext, schema: Schema, parentId: string | null): Promise<Record<string, unknown>> {
   return (await passedDownAll(ctx, schema, [parentId])).get(parentId) ?? {};
 }
 
@@ -357,7 +357,9 @@ async function passedDownAll(ctx: CoreContext, schema: Schema, parentIds: readon
   for (const parent of await decodedTasksOf(ctx, schema, ids)) {
     // A child of a task in or below a loop, or past MAX_DEPTH, inherits nothing ([TREE-08]), as `inheritedUnder` says.
     const inherits = parent.ancestor_ids !== undefined && parent.ancestor_ids.length < MAX_DEPTH;
-    out.set(parent.id, inherits ? Object.fromEntries(inheritedFieldNames(schema).map((f) => [f, parent[f] ?? null])) : {});
+    // R-431: an inherited date comes whole, its time, zone and instant with it, as `tasks_v` carries it down
+    const columns = (f: string) => (isDateField(f) ? [f, ...Object.values(DATE_GROUPS[f])] : [f]);
+    out.set(parent.id, inherits ? Object.fromEntries(inheritedFieldNames(schema).flatMap(columns).map((c) => [c, parent[c] ?? null])) : {});
   }
   return out;
 }

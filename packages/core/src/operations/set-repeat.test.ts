@@ -214,6 +214,24 @@ describe('a row edit’s repeat', () => {
     expect(await stored(id)).toMatchObject({ title: 'Water plants', do_date: '2026-10-03', recurrence: null });
   });
 
+  it('[CMD-60] [CMD-44] R-430: a date the edit removes reads as the one inherited, as *Repeat…* after the same edit reads it', async () => {
+    const plan = async (viaRow: boolean) => {
+      const parent = await t.task({ title: 'Taxes', due_date: '2026-10-05' }); // a Monday
+      const id = await t.task({ title: 'Collect receipts', parentId: parent, due_date: '2026-10-02' });
+      if (viaRow) await edit(id, { values: typedIn('every week'), clear: { fields: ['due_date'] } });
+      else {
+        await edit(id, { clear: { fields: ['due_date'] } });
+        await set('every week', id);
+      }
+      return { row: await stored(id), rule: await ruleOf(id) };
+    };
+    const [row, picker] = [await plan(true), await plan(false)];
+    expect(row.rule).toEqual(picker.rule);
+    expect(row.rule).toMatchObject({ rule: 'FREQ=WEEKLY;WKST=MO;BYDAY=MO', anchor: 'due' });
+    expect(row.row).toMatchObject({ due_date: picker.row.due_date });
+    expect(row.row.due_date).toBe('2026-10-05');
+  });
+
   it('[CMD-60] [UI-70] a task’s own values hold its repeat as quick entry writes it; a done task’s, none, and its row edit reads a repeat as title text', async () => {
     const id = await t.task({ title: 'Water plants', do_date: '2026-10-03' });
     await set('every mon', id);

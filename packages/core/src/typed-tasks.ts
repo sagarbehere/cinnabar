@@ -5,7 +5,7 @@ import { DATE_FIELDS, type Change } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { editedGroups, TIME_FIELDS } from './date-group';
-import { isDropTarget, newTaskChanges, planNewTask, type NewTaskInput } from './into-view';
+import { isDropTarget, newTaskChanges, passedDown, planNewTask, type NewTaskInput } from './into-view';
 import { changedOwnValues, inheritedLists, ownValues } from './own-values';
 import { getTask, type DecodedTask, type Schema } from './query';
 import { quickTaskFields, type QuickValues } from './quick-entry';
@@ -83,7 +83,8 @@ export async function previewRowEditRepeat(ctx: CoreContext, schema: Schema, inp
   const { patch, repeat } = rowEditParts(schema, task, input.edit);
   if (!repeat) return null;
   const groups = editedGroups(validatePatch(patch).edits, row as Row, ctx.clock);
-  const planned = rowRepeat({ clock: ctx.clock, weekStart: await weekStart(ctx) }, { task, row: row as Row, groups, repeat });
+  const inherited = await passedDown(ctx, schema, task.parent_id ?? null); // R-430: what tasks_v will read for a date the edit removes
+  const planned = rowRepeat({ clock: ctx.clock, weekStart: await weekStart(ctx) }, { title: task.title, row: row as Row, groups, inherited, repeat });
   if (!planned.ok) return planned;
   const after: Row = { ...(row as Row), ...groups, ...planned.value.columns };
   return { ok: true, value: { phrase: planned.value.phrase, dates: previewDates(after) } };

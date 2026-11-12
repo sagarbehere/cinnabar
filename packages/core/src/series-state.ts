@@ -55,9 +55,9 @@ type Values = Readonly<Record<string, unknown>>;
 /**
  * [DATA-53] [CMD-60] A new task's subject from the values it will have (ADR 204 decisions 1 and 9): its own dates are those
  * typed, which choose the anchor first; its effective ones each date it gets, typed or from the view's rules (`planned`),
- * else the group it inherits (`inherited`, whole: time and zone too). It has no repeat yet.
+ * else the group it inherits (`inherited`, whole: time and zone too). A new task has no repeat; a row edit's task its stored one (`stored`, R-430).
  */
-export function subjectOfPlanned(p: { title: string; done: boolean; typed: Values; planned: Values; inherited: Values }): RepeatSubject {
+export function subjectOfPlanned(p: { title: string; done: boolean; typed: Values; planned: Values; inherited: Values; stored?: Values }): RepeatSubject {
   const own: Row = {};
   const effective: Row = {};
   for (const f of DATE_FIELDS) {
@@ -67,7 +67,7 @@ export function subjectOfPlanned(p: { title: string; done: boolean; typed: Value
       effective[c] = textOrNull(source[c]);
     }
   }
-  return { title: p.title, done: p.done, own, effective, recurrence: null, repeatDone: 0 };
+  return { title: p.title, done: p.done, own, effective, recurrence: p.stored?.recurrence ?? null, repeatDone: repeatDoneOf(p.stored?.repeat_done) };
 }
 
 /**

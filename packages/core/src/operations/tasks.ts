@@ -20,7 +20,7 @@ import { movingBlock, siblingsOf, type Position } from '../ordering';
 import { indentMoves, outdentMoves } from '../indent-moves';
 import type { Tx } from '../tx';
 import { readAheadTx } from '../chunks';
-import { applyViewToTasksTx, isDropTarget, makeNewTaskTx, type ViewApplyResult } from '../into-view';
+import { applyViewToTasksTx, isDropTarget, makeNewTaskTx, passedDown, type ViewApplyResult } from '../into-view';
 import { plannedTask, rowEditParts, type CreateTask } from '../typed-tasks';
 import { orRefuse, rowRepeat } from '../typed-repeat';
 import { weekStart } from '../settings';
@@ -369,8 +369,9 @@ export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, in
   let moreColumns: ((row: Row, groups: Row) => Row) | undefined;
   if (repeat === null) moreColumns = () => NO_REPEAT;
   else if (repeat) {
-    const plan = { clock: ctx.clock, weekStart: await weekStart(ctx) };
-    moreColumns = (row, groups) => orRefuse(rowRepeat(plan, { task, row, groups, repeat })).columns;
+    const [start, inherited] = await Promise.all([weekStart(ctx), passedDown(ctx, schema, task.parent_id ?? null)]); // R-430
+    const plan = { clock: ctx.clock, weekStart: start };
+    moreColumns = (row, groups) => orRefuse(rowRepeat(plan, { title: task.title, row, groups, inherited, repeat })).columns;
   }
   await updateTasksTx(tx, ctx, [id], { ...patch, moreColumns }, changes.flags);
   if (changes.tags.add.length || changes.tags.remove.length) await setTagsTx(tx, ctx, id, next.tags);
