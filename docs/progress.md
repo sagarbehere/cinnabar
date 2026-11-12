@@ -21,8 +21,7 @@ _Last updated: 2026-11-12, the ninety-eighth session._
 ## Next
 
 1. **Build Phase 6** (ADR 200's build order). 1–4 deployed; 5–7d built; **unit 8, the repeat UI, by ADR 204** (read it whole first, with its "As built" notes): 8a–8d **done**. **Next: 8e** (the hold: decisions 21–25, `task.undoCompletion`, an advance's `occurrence` and copy id; then a full run and the deploy).
-   Also: the 0.2 % visual tolerance hid 2e-1's Settings boxes; the editor's Layout has no snapshot.
-2. **The next scoped review** after 6 product commits since b2de7e7 (`docs/reviews/2026-11-11-scoped-review-2.md`, R-422–R-429, all fixed). R-416 waits on the owner: should `perf:sweep` profile any step over its limit, to name the stray long task?
+2. **Scoped review** of b2de7e7..ea7c373 (`docs/reviews/2026-11-12-scoped-review.md`): **R-430–R-438 open** (R-430, R-437 debt; the rest minor). Fix them before 8e. The next scoped review after 6 product commits since ea7c373. R-416 waits on the owner: should `perf:sweep` profile any step over its limit, to name the stray long task?
    Watch: `tests/sync/set-repeat.test.ts` timed out once in `verify:fast` at load 14–32 (passed 4× alone); keep verify:fast's logs.
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
 4. **Phase 8, the agent, after Phase 7** (ADR 196): its plan is in `git show 346ca73:docs/progress.md`.
