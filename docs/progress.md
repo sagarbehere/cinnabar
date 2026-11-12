@@ -16,16 +16,16 @@ _Last updated: 2026-11-12, the ninety-eighth session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D144); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the ninety-eighth session** (5b555b1..): **unit 8d** (D143): a repeat typed in quick entry ([CMD-60]) for a new task and in a row edit, the summary line's preview, Enter's refusal, Help's rows.
+**Done in the ninety-eighth session** (5b555b1..78710d3): **unit 8d** (D143): a repeat typed in quick entry ([CMD-60]) for a new task and in a row edit, the summary line's preview, Enter's refusal, Help's rows. **Scoped review** of b2de7e7..ea7c373: R-430–R-436 fixed (R-435's first half B-138); B-137. Full run on 78710d3: all passed but the perf budgets, at load 32; alone at load 4 they passed.
 
 ## Next
 
 1. **Build Phase 6** (ADR 200's build order). 1–4 deployed; 5–7d built; **unit 8, the repeat UI, by ADR 204** (read it whole first, with its "As built" notes): 8a–8d **done**. **Next: 8e** (the hold: decisions 21–25, `task.undoCompletion`, an advance's `occurrence` and copy id; then a full run and the deploy).
-2. **Scoped review** of b2de7e7..ea7c373 (`docs/reviews/2026-11-12-scoped-review.md`): **R-430–R-438 open** (R-430, R-437 debt; the rest minor). Fix them before 8e. The next scoped review after 6 product commits since ea7c373. R-416 waits on the owner: should `perf:sweep` profile any step over its limit, to name the stray long task?
-   Watch: `tests/sync/set-repeat.test.ts` timed out once in `verify:fast` at load 14–32 (passed 4× alone); keep verify:fast's logs.
+2. **Open from the scoped review** (`docs/reviews/2026-11-12-scoped-review.md`): **R-437** (debt: *Repeat…* ~400 ms in `perf:sweep`; profile it first) and **R-438** (*Edit in the row* 202–204 ms: a named limit or a fix). Fix them before 8e. Next scoped review: 6 product commits after ea7c373. R-416 waits on the owner (should `perf:sweep` profile a step over its limit?).
+   Watch: `tests/sync/set-repeat.test.ts` timed out once at load 14–32, none since; keep verify:fast's logs.
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
 4. **Phase 8, the agent, after Phase 7** (ADR 196): its plan is in `git show 346ca73:docs/progress.md`.
-- `caffeinate -dims` in the background at a session's start. B-106 is a watch item for the owner's week. Timings swing when another session loads the Mac: check `uptime` first.
+- `caffeinate -dims` at a session's start. B-106: a watch item for the owner's week. Check `uptime` before timings.
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
 
