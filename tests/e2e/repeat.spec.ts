@@ -178,3 +178,18 @@ test('[CMD-60] [UI-68] [UI-70] [CMD-44] typed with a new task: the line says the
   await expect(row(page, 'Water plants').getByRole('img', { name: 'Repeats every Mon' })).toHaveCount(0);
   expect(await storedTask(page, 'Water plants')).toMatchObject({ do: '2026-09-28' });
 });
+
+test('[CMD-60] [UI-68] [CMD-27] the line is worked out again where the row moves: Tab under a task with a due date repeats from it', async ({ app: page }) => {
+  await page.keyboard.press(`${mod}+7`); // All tasks
+  await expect(screenTitle(page)).toHaveText('All tasks');
+  await page.keyboard.press(`${mod}+N`);
+  await entryOpen(page);
+  await page.keyboard.type('Taxes due fri');
+  await page.keyboard.press('Shift+Enter'); // made; the next row on its level
+  await expect(row(page, 'Taxes')).toBeVisible();
+  const summary = page.locator('.qe-summary');
+  await page.keyboard.type('Collect receipts every week');
+  await expect(summary).toHaveText('Creates “Collect receipts” · Do Sun 27 Sep · Repeats every Sun'); // top level: from today
+  await page.keyboard.press('Tab'); // under Taxes, due Fri 2 Oct
+  await expect(summary).toHaveText('Creates “Collect receipts” · Due Fri 2 Oct · Repeats every Fri from due');
+});

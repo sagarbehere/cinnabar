@@ -194,7 +194,7 @@ export async function liveTaskOrNull(ctx: CoreContext, id: string): Promise<Live
   return row ? { ...row, title: storedTitle(row.title), status: statusOf(row.status), parent_id: textOrNull(row.parent_id) } : null;
 }
 
-/** A new task as `createTaskTx` writes it; `repeatColumns`, [CMD-60] the columns its repeat adds to its date groups (`newTaskRepeatColumns`). */
+/** A new task as `createTaskTx` writes it; `repeatColumns`, [CMD-60] the columns its repeat adds to its date groups (`typedRepeatColumns`). */
 type TaskInsert = NewTask & { repeatColumns?: (groups: Row) => Row };
 
 export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, input: TaskInsert): Promise<string> {

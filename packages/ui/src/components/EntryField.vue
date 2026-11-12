@@ -156,7 +156,7 @@ onBeforeUnmount(() => {
 watch(() => props.modelValue, () => (measure(), grow()), { flush: 'post' }); // after the text is drawn
 
 // [UI-68] [CMD-60] What a typed repeat will do, asked of core when what its plan reads changes (the repeat, the typed dates, the
-// removed tints), not at every keystroke; the last answer stays shown meanwhile, and an answer to older text is dropped (a counter).
+// removed tints; where the row is, which the app's previewer holds), not at every keystroke; the last answer stays shown meanwhile, and an answer to older text is dropped (a counter).
 const repeatAnswer = ref<TypedRepeatPreview | null | undefined>(undefined);
 const repeatAsk = computed(() => {
   const { values, title } = parsed.value;
@@ -165,7 +165,7 @@ const repeatAsk = computed(() => {
   return { key: JSON.stringify([dates, clearOf(props.own?.tints ?? [], ownLeft.value)]), title, values, clear: clearOf(props.own?.tints ?? [], ownLeft.value) };
 });
 let asked = 0;
-watch(() => repeatAsk.value?.key ?? null, async () => {
+watch([() => repeatAsk.value?.key ?? null, () => props.repeatPreview], async () => { // a new previewer: the entry row moved (Tab)
   const ask = ++asked;
   const typed = repeatAsk.value;
   const answer = typed && props.repeatPreview ? await props.repeatPreview({ title: typed.title, values: typed.values, clear: typed.clear, id: props.own?.id }) : null;

@@ -185,15 +185,14 @@ function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>) {
 
 /**
  * [UI-68] [UI-70] [CMD-60] What a typed repeat will do, as core plans the write: a row edit's (`id`), or the entry row's new
- * task, with the input its commands send (`entryTaskInput`: the row's parent, kept below a task).
+ * task, with the input its commands send (`entryTaskInput`) where the row is (`at`: its parent, kept below a task).
  */
-function entryRepeatPreview(d: EntryDeps): RepeatPreviewer {
+function entryRepeatPreview(d: EntryDeps, at: { parent: string | null; below: boolean }): RepeatPreviewer {
   return async ({ title, values, clear, id }) => {
     const schema = d.schema.value;
     if (!schema) return null;
     if (id !== undefined) return previewRowEditRepeat(d.core, schema, { id, edit: { values, clear } });
-    const e = d.state.entry;
-    const input = entryTaskInput({ title, values, ...(e?.parent ? { parentId: e.parent } : {}), below: typeof e?.place === 'object' }); // as its commands send it
+    const input = entryTaskInput({ title, values, ...(at.parent ? { parentId: at.parent } : {}), below: at.below }); // as its commands send it
     return previewNewTaskRepeat(d.core, schema, { ...input, viewId: d.view.value?.id });
   };
 }
@@ -280,8 +279,11 @@ export function createEntry(d: EntryDeps) {
     state.entry = { parent: p, place: placeFor(p, { after: created }), fallback: was ? { key: was.anchorKey, depth: was.depth } : null, previous: created };
   }
 
+  /** [CMD-60] The previewer for where the entry row is: a new one when Tab or ⇧Tab moves it, so the line is worked out again. */
+  const repeatPreview = computed(() => entryRepeatPreview(d, { parent: state.entry?.parent ?? null, below: typeof state.entry?.place === 'object' }));
+
   /** [CMD-36] What the entry row's quick entry needs. */
-  const quickEntry = computed(() => ({ properties: d.schema.value?.properties ?? [], tags: d.tagNames.value, today: state.today, weekStart: d.weekStart.value, timeFormat: d.timeFormat.value, repeatPreview: entryRepeatPreview(d) }));
+  const quickEntry = computed(() => ({ properties: d.schema.value?.properties ?? [], tags: d.tagNames.value, today: state.today, weekStart: d.weekStart.value, timeFormat: d.timeFormat.value, repeatPreview: repeatPreview.value }));
 
   return { entryRow, quickEntry, entry: entryKeys(d, place), startEntry, reopenEntry, followCreated };
 }
