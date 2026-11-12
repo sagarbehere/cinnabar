@@ -1,6 +1,6 @@
 // [UI-68] [CMD-43] Quick entry in the entry row: the summary line, the entry's completion list (drawn and kept by
 // `completion-list.ts`'s, as a value box's is), the row editor's own fields.
-import { asChanged, completionItems, isDateEditValue, ownTimeZoneElsewhere, NO_TITLE_TEXT, formatValue, inheritedLists, ownValues, quickFields, REPEAT_FIELD, repeatsText, type TypedRepeatPreview, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit, type TimeFormat } from '@cinnabar/core';
+import { asChanged, completionItems, isDateEditValue, ownTimeZoneElsewhere, NO_TITLE_TEXT, formatValue, inheritedLists, ownValues, quickFields, rowEditTakesRepeat, REPEAT_FIELD, repeatsText, type TypedRepeatPreview, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit, type TimeFormat } from '@cinnabar/core';
 import { builtinName, DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, typeLabel, type DateField, type TaskRow } from '@cinnabar/filter';
 import { COMPLETION_LIMIT, type CompletionList, type CompletionRow } from './completion-list';
 import { dateValueText, formatDayDate, formatDayDateTime, inZone } from './format';
@@ -232,7 +232,7 @@ const ownZones = (task: TaskRow, timeZone: string): Partial<Record<DateField, st
 export function rowOwn(task: TaskRow, schema: Pick<Schema, 'properties' | 'timeFormat'>, o: { today: string; timeZone: string }): RowOwn {
   const values = ownValues(task, schema);
   const zones = ownZones(task, o.timeZone);
-  return { values, inherited: inheritedLists(task, schema), tints: ownTints(values, schema.properties, { today: o.today, format: schema.timeFormat, zones }), zones, noRepeat: task.status === 'done', id: task.id };
+  return { values, inherited: inheritedLists(task, schema), tints: ownTints(values, schema.properties, { today: o.today, format: schema.timeFormat, zones }), zones, noRepeat: !rowEditTakesRepeat(task), id: task.id };
 }
 
 /** [CMD-44] The title a row edit keeps: the saved one while its words are unchanged, else the typed title (R-70's owner). */

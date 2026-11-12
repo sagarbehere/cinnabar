@@ -194,8 +194,14 @@ export async function liveTaskOrNull(ctx: CoreContext, id: string): Promise<Live
   return row ? { ...row, title: storedTitle(row.title), status: statusOf(row.status), parent_id: textOrNull(row.parent_id) } : null;
 }
 
-/** A new task as `createTaskTx` writes it; `repeatColumns`, [CMD-60] the columns its repeat adds to its date groups (`typedRepeatColumns`). */
-type TaskInsert = NewTask & { repeatColumns?: (groups: Row) => Row };
+/**
+ * [CMD-60] Columns a write adds in its one insert or update (ADR 157), from the stored row (none for a new task) and the date
+ * groups it writes: a typed repeat's (`typedRepeatColumns`, `rowRepeat`). Both task writers take it (R-433).
+ */
+export type MoreColumns = (row: Row | null, groups: Row) => Row;
+
+/** A new task as `createTaskTx` writes it, with the columns a typed repeat adds (`moreColumns`). */
+type TaskInsert = NewTask & { moreColumns?: MoreColumns | undefined };
 
 export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, input: TaskInsert): Promise<string> {
   const parentId = input.parentId ?? null;
@@ -213,7 +219,7 @@ export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, inp
     inbox: flagColumn(input.inbox),
     someday: flagColumn(input.someday),
     ...fields,
-    ...groups, ...input.repeatColumns?.(groups),
+    ...groups, ...input.moreColumns?.(null, groups),
     created_at: tx.time(), // [DATA-35]; the step's time, as its completed_at (R-344)
     created_by: ctx.device,
   }, id);
@@ -242,8 +248,8 @@ export async function updateTasksTx(tx: Tx, ctx: CoreContext, ids: readonly stri
   }
 }
 
-/** An update's patch; `moreColumns`, [CMD-60] the columns a row edit's repeat adds, from the stored row and the groups the patch writes, in the same update (ADR 157). */
-type TaskUpdatePatch = Omit<TaskPatch, 'status'> & { moreColumns?: ((row: Row, groups: Row) => Row) | undefined };
+/** An update's patch, with the columns a row edit's repeat adds (`moreColumns`). */
+type TaskUpdatePatch = Omit<TaskPatch, 'status'> & { moreColumns?: MoreColumns | undefined };
 
 /**
  * [DATA-09] Signs the task when the step's writes since `before` (`tx.writes`) changed a row: a task whose tags or values

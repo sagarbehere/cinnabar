@@ -14,6 +14,7 @@ import { ownValues } from '../own-values';
 import { getTask, type DecodedTask } from '../query';
 import type { RowEdit } from '../row-edit';
 import { previewNewTaskRepeat, previewRowEditRepeat } from '../typed-tasks';
+import { previewDates } from '../typed-repeat';
 
 let t: TestCore;
 beforeEach(async () => {
@@ -257,6 +258,11 @@ describe('what a typed repeat will do, before Enter', () => {
     const moved = { title: 'Water plants', ...quickTaskFields(values('every mon')), viewId: today };
     expect(await previewNewTaskRepeat(t.ctx, await t.schema(), moved)).toEqual({ ok: true, value: { phrase: 'every Mon', dates: { do_date: { date: '2026-09-28', time: null } } } });
     expect(await previewNewTaskRepeat(t.ctx, await t.schema(), { title: 'Plain' })).toBeNull();
+  });
+
+  it('[UI-68] [DATA-50] R-434: the dates are read as `tasks_v` reads a group: a fixed time whose instant is missing shows no time', () => {
+    expect(previewDates({ due_date: '2026-10-02', due_time: '09:00', due_zone: 'Europe/London', due_at: null })).toEqual({ due_date: { date: '2026-10-02', time: null } });
+    expect(previewDates({ do_date: '2026-10-02', do_time: '09:00' })).toEqual({ do_date: { date: '2026-10-02', time: '09:00' } });
   });
 
   it('[UI-68] [CMD-60] a refusal: its words, as the write would refuse', async () => {

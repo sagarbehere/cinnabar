@@ -13,7 +13,7 @@ import type { RowEdit } from '../row-edit';
 import { knownOptions } from '../values';
 import {
   CHECKED_TASK_FIELDS, deleteBranchTx, liveRowsAheadTx, liveTask, liveTaskStates, liveTasks, moveTaskTx, normalizeTagOrThrow, completionQuestion, planListDrop, setStatusesTx,
-  moveTasksTx, setPropertyValueTx, setPropertyValuesTx, setTagsTx, tagsOfAll, updateTasksTx, writeTagsTx, type CompletionChoice, type DropPlacement, type SubtaskChoice, type TaskPatch,
+  moveTasksTx, setPropertyValueTx, setPropertyValuesTx, setTagsTx, tagsOfAll, updateTasksTx, writeTagsTx, type CompletionChoice, type DropPlacement, type MoreColumns, type SubtaskChoice, type TaskPatch,
 } from '../tasks';
 export type { CompletionChoice, SubtaskChoice } from '../tasks';
 import { movingBlock, siblingsOf, type Position } from '../ordering';
@@ -24,7 +24,6 @@ import { applyViewToTasksTx, isDropTarget, makeNewTaskTx, passedDown, type ViewA
 import { plannedTask, rowEditParts, type CreateTask } from '../typed-tasks';
 import { orRefuse, rowRepeat } from '../typed-repeat';
 import { weekStart } from '../settings';
-import type { Row } from '@cinnabar/storage/adapter';
 import { getView } from '../views';
 import { reopenedSeries, type Reopened } from '../reopened-series';
 import { NO_REPEAT, stillRepeats } from '../recurrence';
@@ -366,7 +365,7 @@ export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, in
   if (!task) throw new CoreError('That task doesn’t exist.');
   const { next, changes, patch, repeat } = rowEditParts(schema, task, input.edit);
   // [CMD-60] the repeat typed, or removed, in the edit's one update (ADR 157)
-  let moreColumns: ((row: Row, groups: Row) => Row) | undefined;
+  let moreColumns: MoreColumns | undefined;
   if (repeat === null) moreColumns = () => NO_REPEAT;
   else if (repeat) {
     const [start, inherited] = await Promise.all([weekStart(ctx), passedDown(ctx, schema, task.parent_id ?? null)]); // R-430

@@ -82,16 +82,21 @@ watch(
   },
   { immediate: true },
 );
-/** [CMD-44] What Enter saves, or null when nothing changed; 'no title' when nothing is left for one. */
-// [CMD-60] a repeat the write would refuse is treated as a missing title: Enter saves nothing, a click elsewhere cancels
-const edit = (): Changed<RowEdit> | null | 'no title' => (field.value?.refused ? 'no title' : field.value?.rowEdit ?? null); // the summary line's own (R-70)
-/** Enter saves (or does nothing without a title); a click elsewhere saves or, without a title, cancels. */
+/**
+ * [CMD-44] What Enter saves, or null when nothing changed (the summary line's own, R-70); 'blocked' when there is nothing it
+ * may save: no title left, or [CMD-60] a repeat the write would refuse (R-435). The summary line says which.
+ */
+const edit = (): Changed<RowEdit> | null | 'blocked' => {
+  const e = field.value?.rowEdit ?? null;
+  return e === 'no title' || field.value?.refused ? 'blocked' : e;
+};
+/** Enter saves (or does nothing while blocked); a click elsewhere saves or, while blocked, cancels. */
 function finish(how: 'enter' | 'blur') {
   if (done) return;
   const e = edit();
-  if (e === 'no title' && how === 'enter') return; // the summary line says "Needs a title"
+  if (e === 'blocked' && how === 'enter') return; // the summary line says why: "Needs a title", or the repeat's refusal
   done = true;
-  if (e && e !== 'no title') emit('rename', e);
+  if (e && e !== 'blocked') emit('rename', e);
   else emit('cancel-rename');
 }
 /** [CMD-44] The row editor's keys (ADR 102, `ROW_EDITOR_KEYS`): Enter saves, Esc cancels it all. */

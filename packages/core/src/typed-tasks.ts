@@ -5,13 +5,13 @@ import { DATE_FIELDS, type Change } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { editedGroups, TIME_FIELDS } from './date-group';
-import { isDropTarget, newTaskChanges, passedDown, planNewTask, type NewTaskInput } from './into-view';
+import { isDropTarget, newTaskChanges, passedDown, planNewTask } from './into-view';
 import { changedOwnValues, inheritedLists, ownValues } from './own-values';
 import { getTask, type DecodedTask, type Schema } from './query';
 import { quickTaskFields, type QuickValues } from './quick-entry';
 import { previewRowEdit, type RowEdit } from './row-edit';
 import { liveTaskOrNull, validatePatch, type TaskPatch } from './tasks';
-import { typedRepeatColumns, previewDates, rowRepeat, type TypedRepeatPreview } from './typed-repeat';
+import { typedRepeatColumns, previewDates, rowRepeat, type NewTaskInput, type TypedRepeatPreview } from './typed-repeat';
 import { weekStart } from './settings';
 import { getView } from './views';
 

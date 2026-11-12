@@ -6,7 +6,7 @@ import { DATE_FIELDS, DATE_GROUPS, type DateField, type IsoDate } from '@cinnaba
 import type { Row } from '@cinnabar/storage/adapter';
 import type { Clock } from './clock';
 import type { CoreContext } from './context';
-import { editedGroups } from './date-group';
+import { editedGroups, ownGroupOf } from './date-group';
 import { CoreError } from './errors';
 import { ANCHOR_FIELD } from './recurrence';
 import { repeatColumns, repeatPlan, type NewRepeat, type PlanContext, type RepeatPlan } from './repeat-plan';
@@ -14,6 +14,9 @@ import { formatRepeat } from './repeat-phrase';
 import { subjectOfPlanned } from './series-state';
 import { weekStart } from './settings';
 import type { NewTask } from './tasks';
+
+/** A new task as asked for: its fields, and [CMD-60] a repeat typed with them. */
+export type NewTaskInput = NewTask & { repeat?: NewRepeat | undefined };
 
 /** [CMD-60] A typed repeat, planned (a new task's, a row edit's): what `repeatPlan` gives over its values, the time typed with it, and the repeat as shown. */
 export interface PlannedRepeat {
@@ -67,7 +70,7 @@ function typedTime(groups: Row, plan: Extract<RepeatPlan, { ok: true }>, time: s
  * typed with a time sets only the time. Or the refusal its write would give.
  */
 export function rowRepeat(
-  ctx: PlanContext & { clock: Pick<Clock, 'timeZone'> }, w: { title: string; row: Row; groups: Row; inherited: Readonly<Record<string, unknown>>; repeat: NewRepeat },
+  ctx: PlanContext & { clock: Pick<Clock, 'timeZone'> }, w: { title: string; row: Row | null; groups: Row; inherited: Readonly<Record<string, unknown>>; repeat: NewRepeat },
 ): Planned<{ columns: Row; phrase: string }> {
   const after: Row = { ...w.row, ...w.groups };
   const subject = subjectOfPlanned({ title: w.title, done: false, typed: after, planned: after, inherited: w.inherited, stored: after });
@@ -81,11 +84,10 @@ export function rowRepeat(
 /** [UI-68] [UI-70] [CMD-60] What a typed repeat will do, as the summary line says it: its phrase as shown and each date as it will be, or the refusal. */
 export type TypedRepeatPreview = Planned<{ phrase: string; dates: Partial<Record<DateField, { date: IsoDate; time: string | null }>> }>;
 
-/** [UI-68] The dates a write's groups hold (`groups`, the columns it writes), by field, for the summary. */
+/** [UI-68] The dates a write's groups hold (`groups`, the columns it writes), by field, read as `tasks_v` reads them, for the summary. */
 export function previewDates(groups: Row): Partial<Record<DateField, { date: IsoDate; time: string | null }>> {
   return Object.fromEntries(DATE_FIELDS.flatMap((f) => {
-    const date = groups[f];
-    const time = groups[DATE_GROUPS[f].time];
-    return typeof date === 'string' ? [[f, { date, time: typeof time === 'string' ? time : null }]] : [];
+    const { date, time } = ownGroupOf(f, groups); // as `tasks_v` reads the group: a fixed time only with an instant that fits (R-434)
+    return date === null ? [] : [[f, { date, time }]];
   }));
 }

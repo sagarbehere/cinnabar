@@ -11,13 +11,12 @@ import { optionRowsOf, readPropertyRowsTx, type PropertyRows } from './task-opti
 import { afterRules, parentAfter } from './rule-changes';
 import {
   addTagTx, checkedTag, completeTaskTx, createTaskTx, validatePatch, liveRowsAheadTx, moveTaskTx, moveTasksTx, completionQuestion, ownValueTx, propertyWrite, removeTagTx, reopenTaskTx, NO_SUCH_TASK, setPropertyTx, setStatusesTx, updateTasksTx,
-  type CompletionChoice, type NewTask, type SubtaskChoice, type TaskPatch,
+  type CompletionChoice, type MoreColumns, type NewTask, type SubtaskChoice, type TaskPatch,
 } from './tasks';
 import { flagColumn, type SettledFlags } from './move-flags';
 import { movingBlock } from './ordering';
 import { MAX_DEPTH } from './tree';
-import { newTaskRepeat, typedRepeatColumns, orRefuse, type Planned, type PlannedRepeat } from './typed-repeat';
-import type { NewRepeat } from './repeat-plan';
+import { newTaskRepeat, typedRepeatColumns, orRefuse, type NewTaskInput, type Planned, type PlannedRepeat } from './typed-repeat';
 import type { CopyEdits, Tx } from './tx';
 import type { Row } from '@cinnabar/storage/adapter';
 import { repeatingCompletionsTx } from './completions';
@@ -318,8 +317,6 @@ export async function newTaskChanges(ctx: CoreContext, schema: Schema, into: { v
     .filter((c) => c.field !== 'tags' || c.action !== 'remove' || !typedTags.has(c.value as string));
 }
 
-/** A new task as asked for: its fields, and [CMD-60] a repeat typed with them. */
-export type NewTaskInput = NewTask & { repeat?: NewRepeat | undefined };
 
 /**
  * Makes a new task with the values the view's `changes` give it ([DROP-01]), and [CMD-60] its repeat planned over them
@@ -329,8 +326,8 @@ export async function makeNewTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, w:
   const { values, repeat } = await planNewTask(ctx, schema, w);
   if (!repeat) return { id: await createTaskTx(tx, ctx, schema, values) };
   const planned = orRefuse(repeat);
-  const repeatColumns = (groups: Row) => typedRepeatColumns(groups, planned, ctx.clock);
-  return { id: await createTaskTx(tx, ctx, schema, { ...values, repeatColumns }), repeat: planned.phrase };
+  const moreColumns: MoreColumns = (_stored, groups) => typedRepeatColumns(groups, planned, ctx.clock);
+  return { id: await createTaskTx(tx, ctx, schema, { ...values, moreColumns }), repeat: planned.phrase };
 }
 
 /** A new task's values after the view's `changes` ([DROP-01]), and [CMD-60] its typed repeat planned over them, or the refusal. */

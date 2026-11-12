@@ -8,7 +8,7 @@ import { endPieces } from './quick-end-pieces';
 import { readRepeatValue } from './quick-repeat';
 import { isLiteral, readValue, scan, tokenAt, type Piece, type QuickEntryContext, type Scan } from './quick-scan';
 import type { NewRepeat } from './repeat-plan';
-import type { NewTask } from './tasks';
+import type { NewTaskInput } from './typed-repeat';
 
 export { quickFields, REPEAT_FIELD, type QuickEntryContext, type QuickField } from './quick-scan';
 
@@ -138,7 +138,7 @@ export function parseQuickEntry(text: string, ctx: QuickEntryContext): QuickEntr
 }
 
 /** [CMD-36] [CMD-60] What quick entry sets, as fields of a new task: its repeat too. */
-export function quickTaskFields(v: QuickValues | undefined): Omit<NewTask, 'title'> & { repeat?: NewRepeat } {
+export function quickTaskFields(v: QuickValues | undefined): Omit<NewTaskInput, 'title'> {
   if (!v) return {};
   return {
     ...(v.do_date ? { do_date: v.do_date } : {}),

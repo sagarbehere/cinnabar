@@ -8,7 +8,7 @@ import { TIME_FIELDS, type DateEdits } from './date-group';
 import { sameJson } from './json';
 import type { Schema } from './query';
 import type { QuickValues } from './quick-entry';
-import { readRecurrence } from './recurrence';
+import { stillRepeats } from './recurrence';
 import { formatRepeat } from './repeat-phrase';
 import { statusOf } from './status';
 
@@ -19,6 +19,9 @@ import { statusOf } from './status';
 export type OwnValues = QuickValues;
 
 const isSet = (v: unknown) => v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && v.length === 0);
+
+/** [CMD-60] Whether a row edit of `task` reads a typed repeat: not a done task's, as *Repeat…* isn't offered there ([CMD-58]; R-432). */
+export const rowEditTakesRepeat = (task: { status?: unknown }): boolean => statusOf(task.status) !== 'done';
 
 /** The task's own values (a `tasks_v` row, decoded by core). */
 export function ownValues(task: TaskRow & { tags?: readonly string[] }, schema: Pick<Schema, 'properties'>): OwnValues {
@@ -33,8 +36,8 @@ export function ownValues(task: TaskRow & { tags?: readonly string[] }, schema: 
     const v = task[ownColumn(f)];
     if (typeof v === 'boolean') own[f] = v;
   }
-  const repeat = statusOf(task.status) === 'done' ? null : readRecurrence(task.recurrence); // [UI-70] [CMD-60] not a done task's
-  if (repeat !== null && repeat !== 'unreadable') own.repeat = { phrase: formatRepeat(repeat), time: null };
+  const repeat = stillRepeats(task); // [UI-70] [CMD-60] an open task's that reads (R-432)
+  if (repeat) own.repeat = { phrase: formatRepeat(repeat), time: null };
   for (const p of schema.properties) {
     const v = task[ownColumn(p.key)]; // decoded by decodeTaskRow (R-10)
     if (isSet(v)) own.props[p.key] = v;

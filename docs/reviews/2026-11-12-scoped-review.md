@@ -36,7 +36,7 @@ Read first:
 - **Steps:** have `rowRepeat` take the inherited groups (read once by the caller, beside `getTask`, in `editTaskInRow` and `previewRowEditRepeat`), build the subject with `subjectOfPlanned`, and drop the hand-laid row. A test: the case above, its anchor, date and rule equal to a plain row edit removing the due followed by `setRepeat` `every week`; and the same with no parent (nothing inherited).
 - **Spec or ADR:** none: the code meets [CMD-60] and decision 1.
 - **Guard:** the test above, built from the real flow (row edit vs edit then *Repeat…*), in `set-repeat.test.ts`.
-- **Status:** open
+- **Status:** fixed in 1cd923e (with R-431)
 
 #### R-431 What a new task inherits is read twice: `passedDown` reads its parent's dates, then `inheritedGroups` reads the same parent again for the groups' other columns
 - **Severity:** minor
@@ -45,7 +45,7 @@ Read first:
 - **Steps:** add the group columns to `passedDownAll`'s record for each inherited date field; delete `inheritedGroups`; check `applyChangesToRowTx`'s callers ignore the extra columns (they read by field name).
 - **Spec or ADR:** none.
 - **Guard:** the owners' row names `passedDown` as the one reader of what a new task inherits; the existing test of a subtask's inherited anchor (`set-repeat.test.ts:175`) covers the move.
-- **Status:** open
+- **Status:** fixed in 1cd923e
 
 #### R-432 R-426's class is back: `ownValues` spells "still repeats" a sixth way, and the UI decides by status that a done task's row edit reads no repeat
 - **Severity:** minor
@@ -54,7 +54,7 @@ Read first:
 - **Steps:** use `stillRepeats` in `ownValues`; move `noRepeat`'s rule to core beside it; `rowOwn` reads it.
 - **Spec or ADR:** none.
 - **Guard:** widen `recurrence-null-check`'s owner list to say `stillRepeats` for "repeats and is open", and add a signature case for `readRecurrence(` beside a `'done'` status check outside `recurrence.ts`; a test in `set-repeat.test.ts:217`'s case that the row edit's `noRepeat` and the own tint come from one core answer.
-- **Status:** open
+- **Status:** fixed in the minor batch after 1cd923e (the next commit)
 
 #### R-433 The two writers take a repeat's columns through two hooks of different names and shapes, and `repeatColumns` names three different things
 - **Severity:** minor
@@ -63,7 +63,7 @@ Read first:
 - **Steps:** rename and reshape `TaskInsert`'s hook; rename the closure in `makeNewTaskTx`; type `quickTaskFields` by `NewTaskInput`.
 - **Spec or ADR:** none.
 - **Guard:** the types (one `MoreColumns` type both writers take).
-- **Status:** open
+- **Status:** fixed in the minor batch after 1cd923e (the next commit)
 
 #### R-434 The summary line's dates are read from the write's groups by hand, not as `tasks_v` reads a group
 - **Severity:** minor
@@ -72,7 +72,7 @@ Read first:
 - **Steps:** replace the hand reading; a case with a missing instant in `set-repeat.test.ts:249`'s preview test.
 - **Spec or ADR:** none.
 - **Guard:** the test; B-128's one reader, when it lands, covers this caller too.
-- **Status:** open
+- **Status:** fixed in the minor batch after 1cd923e (the next commit)
 
 #### R-435 The entry row's input is mapped from its place twice, for Enter's command and for the preview; and the row editor's `'no title'` now also means a refused repeat
 - **Severity:** minor
@@ -81,7 +81,7 @@ Read first:
 - **Steps:** extract the mapping from `submit`; the previewer calls it; rename `'no title'` and fix the two comments.
 - **Spec or ADR:** none.
 - **Guard:** reviewer item (the mapping's one caller each); a store test that the preview's input equals the input `submit` sends for each place.
-- **Status:** open
+- **Status:** the row editor's sentinel and comments fixed in the minor batch after 1cd923e (the next commit); the place mapped twice deferred to B-138 (a moment's difference under sync, the write right)
 
 #### R-436 `createTask`'s list of fields it accepts, which [AGENT-10] says the agent's `create_task` shares, now takes `repeat`, which ADR 204 keeps from the agent until Phase 8
 - **Severity:** minor
@@ -90,7 +90,7 @@ Read first:
 - **Steps:** a note in [AGENT-10] (or the backlog) that the tool's list must leave `repeat` out until Phase 8, or split the list now.
 - **Spec or ADR:** a line in [AGENT-10] either way.
 - **Guard:** a test of the agent tool's refusal list when the tool is built (Phase 8).
-- **Status:** open
+- **Status:** fixed in the minor batch after 1cd923e (the next commit)
 
 
 #### R-437 *Repeat…* opened from the palette has a main-thread task of about 400 ms at 10,000 tasks (Chromium 4× slower), twice the sweep's limit

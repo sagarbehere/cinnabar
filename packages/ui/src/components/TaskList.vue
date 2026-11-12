@@ -256,8 +256,7 @@ onBeforeUnmount(shareTyped('entry', () => entryText.value)); // [UI-90] kept if 
 /** [CMD-36] The entry row's text as quick entry reads it. */
 const entryParsed = shallowRef<QuickEntry | null>(null);
 const onParsed = (q: QuickEntry) => (entryParsed.value = q);
-/** What Enter creates: the title and fields, or null when nothing is left for the title. */
-// [CMD-60] a repeat the write would refuse, like a missing title, leaves nothing to create
+/** What Enter creates: the title and fields, or null when there is nothing it may create: no title left, or [CMD-60] a repeat the write would refuse (R-435). */
 const entryTask = () => (entryField.value?.refused ? null : entryTaskOf(entryParsed.value, entryText.value));
 /** [UI-25] The phone's sheet, which holds the entry there. */
 const sheet = ref<InstanceType<typeof QuickAddSheet>>();
@@ -315,7 +314,7 @@ useFieldKeys('entry', entryBox, bindKeys(ENTRY_ROW_KEYS, {
 useKeymap(keepsKeys('field'), () => !!props.phone && !!props.entry);
 function submitEntry(another: boolean) {
   const task = entryTask();
-  // [CMD-36] Text with nothing left for a title creates nothing; the summary line says why.
+  // [CMD-36] [CMD-60] Text with nothing left for a title, or a refused repeat, creates nothing; the summary line says why.
   if (entryText.value.trim() && !task) return;
   // ADR 026: Enter creates the task and finishes (`finishEntry` empties the row); Shift+Enter creates it and opens the next row.
   if (!task || !another) return finishEntry(task);
