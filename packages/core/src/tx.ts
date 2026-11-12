@@ -11,7 +11,7 @@
 // so a second plan for them that differs from the first is a write the check sees.
 // [DATA-58] Completions aren't written by the operation that asks for them: it records them (`complete`), and the
 // context's one writer of completions writes them at the step's end, seeing the whole step (ADR 200 decision 26).
-import { DATE_FIELDS, DATE_GROUPS } from '@cinnabar/filter';
+import { DATE_FIELDS, DATE_GROUPS, type IsoDate } from '@cinnabar/filter';
 import { isSigned } from './tables';
 import type { MutationOp, Row, SqlValue, StorageAdapter, TableName } from '@cinnabar/storage/adapter';
 import type { Clock } from './clock';
@@ -23,12 +23,13 @@ import type { RepeatAnchor, SeriesMove } from './recurrence';
 /**
  * [DATA-58] What the step's end did with a task whose completion the step recorded: done; done as a series without its
  * anchor's own date (`inert`, [DATA-53]) or on its last occurrence (`ended`, [DATA-54]); moved forward to `next`, with the
- * occurrences `skipped` ([DATA-17]); or, a subtask completed with a series that moved forward, reset with it and copied ([DATA-56]).
+ * occurrences `skipped` ([DATA-17]), the `occurrence` completed and its done `copy`'s id ([DATA-57], ADR 204 decision 8: what
+ * [CMD-61]'s hold asks); or, a subtask completed with a series that moved forward, reset with it and copied ([DATA-56]).
  */
 export type Completion =
   | { id: string; outcome: 'done' | 'ended' | 'copied' }
   | { id: string; outcome: 'inert'; anchor: RepeatAnchor }
-  | ({ id: string; outcome: 'advanced' } & SeriesMove);
+  | ({ id: string; outcome: 'advanced'; occurrence: IsoDate; copy: string } & SeriesMove);
 
 /** [DROP-13] A drop's changes to a task it completes, for the task's done copy, in stored form (ADR 200 decision 27, D135). */
 export interface CopyEdits {

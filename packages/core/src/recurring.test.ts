@@ -52,7 +52,7 @@ describe('completing a recurring task', () => {
   it('[DATA-17] [DATA-54] it moves to the next occurrence and stays open, its count counted, in one update', async () => {
     const id = await recurring('FREQ=DAILY', { title: 'Water plants', do_date: FIXTURE_TODAY });
     const { set, task } = await complete(id);
-    expect(set.completions).toEqual([{ id, outcome: 'advanced', next: '2026-09-28', skipped: 0 }]);
+    expect(set.completions).toEqual([expect.objectContaining({ id, outcome: 'advanced', next: '2026-09-28', skipped: 0 })]);
     expect(task).toMatchObject({ status: 'open', completed_at: null, do_date: '2026-09-28', repeat_done: 1 });
     expect(set.forward.filter((op) => op.id === id)).toHaveLength(1);
   });
@@ -60,7 +60,7 @@ describe('completing a recurring task', () => {
   it('[DATA-54] completed late, it jumps to the first occurrence on or after today, the ones passed over skipped', async () => {
     const id = await recurring('FREQ=WEEKLY;WKST=MO;BYDAY=MO', { title: 'Team notes', do_date: '2026-09-07' }, { done: 4 });
     const { set, task } = await complete(id);
-    expect(set.completions).toEqual([{ id, outcome: 'advanced', next: '2026-09-28', skipped: 2 }]);
+    expect(set.completions).toEqual([expect.objectContaining({ id, outcome: 'advanced', next: '2026-09-28', skipped: 2 })]);
     expect(task).toMatchObject({ do_date: '2026-09-28', repeat_done: 7 }); // 4, this one, and the 14th and 21st
   });
 
@@ -73,7 +73,7 @@ describe('completing a recurring task', () => {
   it('[DATA-55] after done, the next counts from the day of completing, and nothing is skipped', async () => {
     const id = await recurring('FREQ=DAILY;INTERVAL=3', { title: 'Stretch', do_date: '2026-09-20' }, { from: 'completion' });
     const { set, task } = await complete(id);
-    expect(set.completions).toEqual([{ id, outcome: 'advanced', next: '2026-09-30', skipped: 0 }]);
+    expect(set.completions).toEqual([expect.objectContaining({ id, outcome: 'advanced', next: '2026-09-30', skipped: 0 })]);
     expect(task).toMatchObject({ do_date: '2026-09-30', repeat_done: 1 });
   });
 
@@ -88,17 +88,17 @@ describe('completing a recurring task', () => {
     const id = await recurring('FREQ=DAILY', { title: 'Call home' }, { anchor: 'due' });
     await writtenElsewhere(t, 'task', id, { due_date: '2026-09-25', due_time: '20:00', due_zone: zone, due_at: zonedInstant('2026-09-25', '20:00', zone) });
     const { set, task } = await complete(id);
-    expect(set.completions).toEqual([{ id, outcome: 'advanced', next: '2026-09-26', skipped: 0 }]); // here it would be the 27th, one skipped
+    expect(set.completions).toEqual([expect.objectContaining({ id, outcome: 'advanced', next: '2026-09-26', skipped: 0 })]); // here it would be the 27th, one skipped
     expect(task).toMatchObject({ due_date: '2026-09-26', due_time: '20:00', due_zone: zone });
   });
 
   it('[DATA-54] COUNT: an occurrence left advances; skipped ones count toward it; none in ten years ends it', async () => {
     const left = await recurring('FREQ=DAILY;COUNT=3', { title: 'Course', do_date: FIXTURE_TODAY }, { done: 1 }); // the 2nd of 3
-    expect((await complete(left)).set.completions).toEqual([{ id: left, outcome: 'advanced', next: '2026-09-28', skipped: 0 }]);
+    expect((await complete(left)).set.completions).toEqual([expect.objectContaining({ id: left, outcome: 'advanced', next: '2026-09-28', skipped: 0 })]);
     const late = await recurring('FREQ=DAILY;COUNT=3', { title: 'Course', do_date: '2026-09-25' }, { done: 1 }); // the 2nd done, the 3rd (26th) skipped: none left
     expect((await complete(late)).set.completions).toEqual([{ id: late, outcome: 'ended' }]);
     const lateLeft = await recurring('FREQ=DAILY;COUNT=4', { title: 'Course', do_date: '2026-09-25' }, { done: 1 }); // the 26th skipped, the 4th (27th) left
-    expect((await complete(lateLeft)).set.completions).toEqual([{ id: lateLeft, outcome: 'advanced', next: FIXTURE_TODAY, skipped: 1 }]);
+    expect((await complete(lateLeft)).set.completions).toEqual([expect.objectContaining({ id: lateLeft, outcome: 'advanced', next: FIXTURE_TODAY, skipped: 1 })]);
     const far = await recurring('FREQ=YEARLY;INTERVAL=20;BYMONTH=9;BYMONTHDAY=27', { title: 'Reunion', do_date: FIXTURE_TODAY });
     expect((await complete(far)).set.completions).toEqual([{ id: far, outcome: 'ended' }]);
   });
@@ -106,7 +106,7 @@ describe('completing a recurring task', () => {
   it('[DATA-53] [DATA-17] a deadline repeats too, and a date before the anchor keeps its distance behind it', async () => {
     const id = await recurring('FREQ=WEEKLY;WKST=MO;BYDAY=FR', { title: 'Report', do_date: '2026-09-23', deadline: '2026-09-25' }, { anchor: 'deadline' });
     const { set, task } = await complete(id);
-    expect(set.completions).toEqual([{ id, outcome: 'advanced', next: '2026-10-02', skipped: 0 }]);
+    expect(set.completions).toEqual([expect.objectContaining({ id, outcome: 'advanced', next: '2026-10-02', skipped: 0 })]);
     expect(task).toMatchObject({ deadline: '2026-10-02', do_date: '2026-09-30' });
   });
 

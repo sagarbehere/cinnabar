@@ -36,7 +36,7 @@ describe('a series’ subtasks when it moves forward', () => {
     await complete([a]);
     await writtenElsewhere(t, 'task', s, { parent_id: a }); // a loop the repair hasn't fixed yet
     const set = await complete([s]);
-    expect(set.completions).toEqual([{ id: s, outcome: 'advanced', next: '2026-09-28', skipped: 0 }]);
+    expect(set.completions).toEqual([expect.objectContaining({ id: s, outcome: 'advanced', next: '2026-09-28', skipped: 0 })]);
     expect(await stored(copy(s))).toMatchObject({ status: 'done', parent_id: a });
     expect(await stored(a)).toMatchObject({ status: 'done' });
     expect(await stored(copy(s, a))).toBeUndefined();
@@ -62,7 +62,7 @@ describe('a series’ subtasks when it moves forward', () => {
     const doneAt = (await stored(done))!.completed_at;
     const set = await complete([s]);
 
-    expect(set.completions).toEqual([{ id: s, outcome: 'advanced', next: '2026-09-28', skipped: 0 }]);
+    expect(set.completions).toEqual([expect.objectContaining({ id: s, outcome: 'advanced', next: '2026-09-28', skipped: 0 })]);
     expect(await stored(done)).toMatchObject({ status: 'open', completed_at: null, due_date: '2026-10-01' });
     expect(await stored(copy(s, done))).toMatchObject({
       title: 'Inbox zero', status: 'done', completed_at: doneAt, due_date: '2026-09-30', parent_id: copy(s),
@@ -78,7 +78,7 @@ describe('a series’ subtasks when it moves forward', () => {
     const a = await sub('Inbox zero', s);
     const b = await sub('Plan next week', s);
     const set = await complete([s], 'all');
-    expect(set.completions).toEqual([{ id: s, outcome: 'advanced', next: '2026-09-28', skipped: 0 }, { id: a, outcome: 'copied' }, { id: b, outcome: 'copied' }]);
+    expect(set.completions).toEqual([expect.objectContaining({ id: s, outcome: 'advanced', next: '2026-09-28', skipped: 0 }), { id: a, outcome: 'copied' }, { id: b, outcome: 'copied' }]);
     expect(set.forward.filter((op) => op.table === 'task' && (op.id === a || op.id === b) && 'status' in op.values)).toEqual([]);
     expect(await childTitles(t, copy(s))).toEqual(['Inbox zero', 'Plan next week']);
     const seriesCopy = (await stored(copy(s)))!;
@@ -133,7 +133,7 @@ describe('a series’ subtasks when it moves forward', () => {
     const s = await series('Weekly review', { rule: 'FREQ=WEEKLY;WKST=MO;BYDAY=SU' });
     const r = await series('Water plants', { parentId: s });
     const set = await complete([s], 'all');
-    expect(set.completions).toEqual([{ id: s, outcome: 'advanced', next: '2026-10-04', skipped: 0 }, { id: r, outcome: 'copied' }]);
+    expect(set.completions).toEqual([expect.objectContaining({ id: s, outcome: 'advanced', next: '2026-10-04', skipped: 0 }), { id: r, outcome: 'copied' }]);
     expect(await stored(r)).toMatchObject({ status: 'open', do_date: '2026-10-04', repeat_done: 0 });
     expect(await stored(copy(s, r))).toMatchObject({ status: 'done', do_date: FIXTURE_TODAY, recurrence: null });
   });
@@ -142,7 +142,7 @@ describe('a series’ subtasks when it moves forward', () => {
     const parent = await t.task({ title: 'Garden' });
     const r = await series('Water plants', { parentId: parent });
     const set = await complete([parent], 'all');
-    expect(set.completions).toEqual([{ id: parent, outcome: 'done' }, { id: r, outcome: 'advanced', next: '2026-09-28', skipped: 0 }]);
+    expect(set.completions).toEqual([{ id: parent, outcome: 'done' }, expect.objectContaining({ id: r, outcome: 'advanced', next: '2026-09-28', skipped: 0 })]);
   });
 
   it('[DATA-56] [DATA-60] [CMD-15] undo puts the subtasks back, done with their times and dates, and removes every copy', async () => {

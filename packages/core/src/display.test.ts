@@ -1,6 +1,6 @@
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
-import { displayFilter, displayOutline } from './display';
+import { displayFilter, displayOutline, withHeld, type OutlineItem } from './display';
 import { queryOutlineMarked, queryTasks } from './query';
 import { inTx } from './tx';
 import { completeTaskTx } from './tasks';
@@ -214,5 +214,27 @@ describe('hierarchy display', () => {
     expect(item && { matched: item.matched, dimmed: item.dimmed, depth: item.depth }).toEqual({ matched: true, dimmed: false, depth: 1 }); // drawn as a match, not counted
     expect(Object.keys(item ?? {}).sort()).toEqual(Object.keys(stays.items.find((i) => i.task.title === 'Raw SQL WHERE') ?? {}).sort());
     expect(stays.count).toBe(2);
+  });
+});
+
+describe('[CMD-61] held rows', () => {
+  const item = (id: string, depth = 0): OutlineItem => ({ id, depth, matched: true, dimmed: false });
+  const ids = (items: readonly OutlineItem[]) => items.map((i) => `${i.id}${i.depth ? `:${i.depth}` : ''}`);
+
+  it('[CMD-61] a held task is drawn where it was, with the rows below it as drawn, and its live rows, moved on, are left out', () => {
+    // "water" moved forward and now sorts last, its subtask "pot" with it; held, both are drawn where they were
+    const live = [item('a'), item('b'), item('c'), item('water'), item('pot', 1)];
+    const held = { index: 1, items: [item('water'), item('pot', 1)] };
+    expect(ids(withHeld(live, [held]))).toEqual(['a', 'water', 'pot:1', 'b', 'c']);
+  });
+
+  it('[CMD-61] a held task that left the view is drawn where it was; several held in one step each land at their own index', () => {
+    const live = [item('a'), item('c'), item('e')];
+    expect(ids(withHeld(live, [{ index: 3, items: [item('d')] }, { index: 1, items: [item('b')] }]))).toEqual(['a', 'b', 'c', 'd', 'e']);
+  });
+
+  it('[CMD-61] an index past the end, the rows around it having left meanwhile, draws it last; none held leaves the outline as it is', () => {
+    expect(ids(withHeld([item('a')], [{ index: 5, items: [item('b')] }]))).toEqual(['a', 'b']);
+    expect(ids(withHeld([item('a'), item('b')], []))).toEqual(['a', 'b']);
   });
 });

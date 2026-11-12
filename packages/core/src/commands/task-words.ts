@@ -47,10 +47,10 @@ export const completeTasksTitle = (tasks: number, allDone: boolean): string => `
  * [CMD-33] [DATA-58] What a step completed, as its words name it: the completions of the tasks asked for (`selection`),
  * and how many others it completed with them (the open subtasks of "all"). One split for the label and the toast (R-417).
  */
-export function completedBy(set: ChangeSet, selection: readonly string[]): { asked: Completion[]; others: number } {
+export function completedBy(set: ChangeSet, selection: readonly string[]): { asked: Completion[]; others: string[] } {
   const selected = new Set(selection);
   const asked = set.completions.filter((c) => selected.has(c.id));
-  return { asked, others: set.completions.length - asked.length };
+  return { asked, others: set.completions.flatMap((c) => (selected.has(c.id) ? [] : [c.id])) };
 }
 
 /**

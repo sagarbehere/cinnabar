@@ -551,7 +551,7 @@ describe('task commands', () => {
       return typeof l === 'function' ? l(args) : l;
     };
     expect(['task.setDoDate', 'task.rename', 'task.setTags', 'task.indent'].map((id) => lingers(id))).toEqual([true, true, true, true]);
-    expect(['task.new', 'task.delete', 'task.pinAsView'].map((id) => lingers(id))).toEqual([false, false, false]);
+    expect(['task.new', 'task.delete', 'task.pinAsView', 'task.undoCompletion'].map((id) => lingers(id))).toEqual([false, false, false, false]);
     expect(lingers('task.toggleComplete')).toBe('completion'); // [CMD-33] ADR 192
     expect([lingers('task.moveTo', { task: 'p' }), lingers('task.moveTo', { view: 'v' })]).toEqual([true, false]);
   });

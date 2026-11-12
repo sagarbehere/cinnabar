@@ -6,6 +6,7 @@ import type { Row } from '@cinnabar/storage/adapter';
 import type { Clock } from './clock';
 import { shiftedDates } from './date-group';
 import { writeDoneCopiesTx } from './done-copy';
+import { doneCopyId } from './ids';
 import { seriesTreesTx, type SeriesTrees } from './series-subtasks';
 import { statusOf } from './status';
 import { CoreError } from './errors';
@@ -80,7 +81,7 @@ export async function writeCompletionsTx(tx: Tx, ctx: StepContext): Promise<read
   await writeDoneCopiesTx(tx, ctx, trees.copies);
   return [...plans].map(([id, plan]): Completion => {
     if (trees.resets.has(id)) return { id, outcome: 'copied' };
-    if (plan.outcome === 'advanced') return { id, outcome: 'advanced', next: plan.next, skipped: plan.skipped };
+    if (plan.outcome === 'advanced') return { id, outcome: 'advanced', next: plan.next, skipped: plan.skipped, occurrence: plan.occurrence, copy: doneCopyId(ctx, id, plan.occurrence) };
     return plan.outcome === 'inert' ? { id, outcome: 'inert', anchor: plan.anchor } : { id, outcome: plan.outcome };
   });
 }

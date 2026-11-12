@@ -28,7 +28,7 @@ function completedToast(e: Extract<SeriesStep, { step: 'completed' }>, words: To
   const [only] = e.asked;
   const repeating = e.asked.filter((c) => c.outcome === 'advanced').length;
   const after = only && e.asked.length === 1 ? completedSuffix(only, words) : repeating ? ` · ${repeating} repeat` : '';
-  return `${completedText(e.asked, e.others, words.titleOf)}${after}`; // R-417: the label's words, then the series
+  return `${completedText(e.asked, e.others.length, words.titleOf)}${after}`; // R-417: the label's words, then the series
 }
 
 /** [UI-104] A skip. One: "Skipped “Water plants” · next Wed 18 Nov", or its last; several: "Skipped 3 tasks · 1 no longer repeats". */

@@ -59,6 +59,7 @@ export interface CommandArgs {
   'task.skipOccurrence': undefined;
   'task.removeRepeat': undefined;
   'task.openSeries': undefined;
+  'task.undoCompletion': undefined; // [CMD-61] the held row's step, from the context
   'task.setPriority': undefined; // [CMD-07] opens its property's values; the pick sets them by id (`task.setProperty`)
   'task.setProperty': PropertyArgs;
   'task.setNotes': { notes: string };

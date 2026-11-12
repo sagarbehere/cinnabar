@@ -4,7 +4,7 @@ import { addDays } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { decodedTasksOf, isLiveTask, queryTasks } from '../query';
-import { commandContext, readTask, repeatStored, testCore, writtenElsewhere, type TestCore } from '../testing';
+import { commandContext, liveTasks, readTask, repeatStored, testCore, writtenElsewhere, type TestCore } from '../testing';
 import { seedNewAccount } from '../views';
 import type { ArgsOf, ArgsThen, CommandId } from './args';
 import { createDefaultRegistry } from './defaults';
@@ -214,5 +214,45 @@ describe('the repeat commands’ steps and toasts (ADR 204 decision 20)', () => 
     const done = await t.task({ title: 'Filed', status: 'done' });
     await expect(run('task.setRepeat', { phrase: 'every day' }, { selection: [done] })).rejects.toThrow('“Filed” is done: reopen it to repeat it.');
     expect(ctx.undo.version).toBe(0);
+  });
+});
+
+describe('[CMD-61] a held row’s step (ADR 204 decisions 8, 22 and 25)', () => {
+  /** Completes `id`, a series, and returns its step's `series` event. */
+  async function completed(id: string) {
+    const series = (await run('task.toggleComplete', undefined, await selected([id]))).find((e) => e.type === 'series');
+    if (series?.type !== 'series' || series.step !== 'completed') throw new Error('no series event');
+    return series;
+  }
+
+  it('[CMD-61] a series completed names its occurrence, its copy and the step’s handle; Undo completion takes back that step wherever it is in the history, while it is there', async () => {
+    const water = await t.task({ title: 'Water plants', do_date: FIXTURE_TODAY });
+    await repeatStored(t, water, 'FREQ=DAILY');
+    const other = await t.task({ title: 'Call mum' });
+    const { asked, handle } = await completed(water);
+    const [advanced] = asked;
+    expect(advanced).toMatchObject({ id: water, outcome: 'advanced', next: addDays(FIXTURE_TODAY, 1), occurrence: FIXTURE_TODAY });
+    const copy = advanced?.outcome === 'advanced' ? advanced.copy : '';
+    expect(await readTask(t, copy)).toMatchObject({ status: 'done', repeat_of: water });
+    await run('task.toggleComplete', undefined, await selected([other])); // a later step
+    expect(await offered('task.undoCompletion', { selection: [water] })).toBe(false); // no held row
+    const held = { selection: [water], heldStep: handle };
+    expect(await offered('task.undoCompletion', held)).toBe(true);
+    await run('task.undoCompletion', undefined, held);
+    expect(await readTask(t, water)).toMatchObject({ do_date: FIXTURE_TODAY, status: 'open' }); // as it was
+    expect((await liveTasks(t)).map((x) => x.id)).not.toContain(copy); // its copy's creation taken back
+    expect(await readTask(t, other)).toMatchObject({ status: 'done' }); // the later step stays, the latest in the history
+    expect([ctx.undo.has(handle), ctx.undo.nextUndo, ctx.undo.canRedo]).toEqual([false, 'Completed “Call mum”', false]);
+    expect(await offered('task.undoCompletion', held)).toBe(false); // the step is gone
+  });
+
+  it('[CMD-61] [CMD-46] what another device changed since is kept, and the step says so', async () => {
+    const water = await t.task({ title: 'Water plants', do_date: FIXTURE_TODAY });
+    await repeatStored(t, water, 'FREQ=DAILY');
+    const { handle } = await completed(water);
+    await writtenElsewhere(t, 'task', water, { do_date: addDays(FIXTURE_TODAY, 5) });
+    const events = await run('task.undoCompletion', undefined, { selection: [water], heldStep: handle });
+    expect(events).toEqual([expect.objectContaining({ type: 'kept', step: 'undo', tasks: 1 })]);
+    expect(await readTask(t, water)).toMatchObject({ do_date: addDays(FIXTURE_TODAY, 5) });
   });
 });

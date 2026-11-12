@@ -182,7 +182,7 @@ export function addCompleteAndMoveCommands(add: Add): void {
       // [DATA-58] What was completed is the step's: its end wrote it (E-01); a task not selected is a subtask completed with one.
       const label = (set: ChangeSet) => {
         const { asked, others } = completedBy(set, ctx.selection);
-        return asked.length ? completedText(asked, others, titleOf) : '';
+        return asked.length ? completedText(asked, others.length, titleOf) : '';
       };
       await undoable(ctx, label, async (tx) => void (done = await completeTasks(tx, ctx.core, schema, { ids: ctx.selection, subtasks: args?.subtasks })));
       if ('needsChoice' in done) {

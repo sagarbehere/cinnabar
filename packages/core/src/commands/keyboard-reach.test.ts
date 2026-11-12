@@ -25,6 +25,7 @@ const RUN_BY_A_SCREEN: Record<string, string> = {
   'property.rename': 'Settings → Properties',
   'property.changeType': 'Settings → Properties',
   'property.delete': 'Settings → Properties',
+  'task.undoCompletion': 'a held row’s checkbox ([CMD-61]); ADR 204 decision 11’s stated exception: by keyboard, ⌘Z takes back the latest step only',
 };
 
 describe('[CMD-06] every command is reachable by keyboard', () => {

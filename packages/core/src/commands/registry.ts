@@ -16,7 +16,7 @@ import type { KeepState } from '../keeping';
 import type { UpdateState } from '../updates';
 import type { SubtasksQuestion } from './task-words';
 import type { RepeatSelected } from './repeat-selected';
-import type { UndoStack } from './undo';
+import type { UndoEntry, UndoStack } from './undo';
 import type { ArgsOf, BareCommandId, CommandId, CompleteAgain } from './args';
 import type { ThemePreference } from './theme';
 import type { KeyPlatform } from '../device';
@@ -138,10 +138,11 @@ export interface DeviceActions {
 
 /**
  * [UI-104] How a step moved its series, for its toast: completed (moved on, ended or inert: the completions of the tasks
- * asked for, and how many others it completed with them); skipped; a repeat set from the phrase `typed` ([CMD-58]); removed.
+ * asked for, and the others it completed with them; [CMD-61] the step's undo `handle`, which the hold follows and
+ * *Undo completion* takes back); skipped; a repeat set from the phrase `typed` ([CMD-58]); removed.
  */
 export type SeriesStep =
-  | { step: 'completed'; asked: readonly Completion[]; others: number }
+  | { step: 'completed'; asked: readonly Completion[]; others: readonly string[]; handle: UndoEntry }
   | { step: 'skipped'; skipped: readonly Skipped[] }
   | { step: 'set'; typed: string; set: readonly RepeatSet[] }
   | { step: 'removed'; removed: readonly RepeatRemoved[] }
@@ -199,6 +200,8 @@ export interface CommandContext {
   inboxSelected?: boolean;
   /** [CMD-58] What the selected tasks hold that the repeat commands ask (`repeatSelected`); absent without a list (the agent). */
   repeatSelected?: RepeatSelected;
+  /** [CMD-61] The step a held row came from, when the one task acted on is held (its undo handle); absent otherwise and without a list (the agent). */
+  heldStep?: UndoEntry;
   /** [UI-85] On the phone or under a finger, the selection mode is on: a tap selects. */
   selecting?: boolean;
   /** [UI-85] The view's task list is the screen shown, with nothing over it (Settings, the Trash, a task's screen, a pane). */

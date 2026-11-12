@@ -210,6 +210,24 @@ function groupedContext(matches: readonly (OutlineRow & { group_value?: string |
   return { items, count: matches.filter((m) => !lingering.has(m.id)).length };
 }
 
+/** [CMD-61] A repeating task's held rows: what was drawn of it (it, then the rows below it) when it was completed, and at what index. */
+export interface HeldRows {
+  index: number;
+  items: readonly OutlineItem[];
+}
+
+/**
+ * [CMD-61] ADR 204 decision 21: the outline with each held task's rows as they were drawn, at the index they were drawn at,
+ * and every live row of a held task left out while it is held (where it now matches, or as a parent's context). Placed in
+ * the order they were drawn, so each lands where it was when the rows around it haven't changed.
+ */
+export function withHeld(items: readonly OutlineItem[], held: readonly HeldRows[]): OutlineItem[] {
+  const heldIds = new Set(held.flatMap((h) => h.items.map((i) => i.id)));
+  const out = items.filter((i) => !heldIds.has(i.id));
+  for (const h of [...held].sort((a, b) => a.index - b.index)) out.splice(Math.min(h.index, out.length), 0, ...h.items);
+  return out;
+}
+
 export interface DisplayItem extends OutlineItem {
   task: DecodedTask;
   /** Flat mode: ancestor titles, root first. */

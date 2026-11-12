@@ -83,7 +83,7 @@ describe('one wording for a completion’s label and its toast (R-417)', () => {
     expect(completedText([{ id: 'a' }, { id: 'b' }, { id: 'c' }], 2, () => 'X')).toBe('Completed 3 tasks');
     expect(completedText([{ id: 'a' }], 1, () => undefined)).toBe('Completed a task and 1 subtask');
     const set = { forward: [], completions: [{ id: 'p', outcome: 'advanced', next: FIXTURE_TODAY, skipped: 0 }, { id: 's', outcome: 'copied' }] } as unknown as Parameters<typeof completedBy>[0];
-    expect(completedBy(set, ['p'])).toEqual({ asked: [{ id: 'p', outcome: 'advanced', next: FIXTURE_TODAY, skipped: 0 }], others: 1 });
+    expect(completedBy(set, ['p'])).toEqual({ asked: [{ id: 'p', outcome: 'advanced', next: FIXTURE_TODAY, skipped: 0 }], others: ['s'] }); // [CMD-61] by id: the hold draws them checked
     const review = await task('Weekly review', { do_date: FIXTURE_TODAY });
     await repeatStored(t, review, 'FREQ=DAILY');
     await task('Inbox zero', { parentId: review });

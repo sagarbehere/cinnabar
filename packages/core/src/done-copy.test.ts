@@ -35,7 +35,7 @@ const tagsOf = async (taskId: string) => (await storedRows(t, 'task_tag', { task
 const SET_BY_THE_COPY = ['status', 'completed_at', 'created_at', 'created_by', 'updated_by', 'recurrence', 'repeat_done', 'repeat_of', 'repeat_date', 'copy_of', 'order_key', 'isDeleted', 'deleted_at', 'purged_at', 'creation_undone'];
 
 describe('the done copy', () => {
-  it('[DATA-57] [DATA-18] completing a recurring task leaves a done copy of the occurrence, appended under its parent; the outcome stays advanced', async () => {
+  it('[DATA-57] [DATA-18] [CMD-61] completing a recurring task leaves a done copy of the occurrence, appended under its parent; the outcome stays advanced, naming the occurrence and its copy', async () => {
     const home = await t.task({ title: 'Home' });
     await t.task({ title: 'Earlier', parentId: home });
     const schema = await t.schema();
@@ -50,7 +50,7 @@ describe('the done copy', () => {
     const before = (await stored(id))!;
     const set = await complete(id);
 
-    expect(set.completions).toEqual([{ id, outcome: 'advanced', next: '2026-09-28', skipped: 0 }]);
+    expect(set.completions).toEqual([{ id, outcome: 'advanced', next: '2026-09-28', skipped: 0, occurrence: FIXTURE_TODAY, copy: copyOf(id) }]); // [CMD-61] the occurrence and its copy, which the hold asks
     const copy = (await stored(copyOf(id)))!;
     expect(copy).toMatchObject({
       title: 'Water plants', notes: 'The ferns too', status: 'done', someday: 1, parent_id: home,
@@ -119,7 +119,7 @@ describe('the done copy', () => {
     await t.task({ title: 'Later', parentId: home });
     await edit(id, { do_date: FIXTURE_TODAY, title: 'Water the plants', tags: { add: ['garden'], remove: ['home'] } }); // the anchor moved back by hand
     const set = await complete(id);
-    expect(set.completions).toEqual([{ id, outcome: 'advanced', next: '2026-09-28', skipped: 0 }]);
+    expect(set.completions).toEqual([{ id, outcome: 'advanced', next: '2026-09-28', skipped: 0, occurrence: FIXTURE_TODAY, copy: copyOf(id) }]); // [CMD-61] the occurrence and its copy, which the hold asks
     const copy = (await stored(copyOf(id)))!;
     expect(copy).toMatchObject({ title: 'Water the plants', status: 'done', parent_id: home, order_key: first.order_key, created_at: first.created_at });
     expect(String(copy.completed_at) > String(first.completed_at)).toBe(true);
@@ -135,7 +135,7 @@ describe('the done copy', () => {
     const left = await stored(copyOf(id));
     await edit(id, { do_date: FIXTURE_TODAY, title: 'Water the plants' });
     const set = await complete(id);
-    expect(set.completions).toEqual([{ id, outcome: 'advanced', next: '2026-09-28', skipped: 0 }]);
+    expect(set.completions).toEqual([{ id, outcome: 'advanced', next: '2026-09-28', skipped: 0, occurrence: FIXTURE_TODAY, copy: copyOf(id) }]); // [CMD-61] the occurrence and its copy, which the hold asks
     expect(await stored(copyOf(id))).toEqual(left);
     expect(set.forward.filter((op) => op.table !== 'task' || op.id !== id)).toEqual([]);
   });

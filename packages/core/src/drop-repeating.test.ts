@@ -47,7 +47,7 @@ describe('a drop that completes a recurring task', () => {
     const target = await view('Done at home', `done & do = today & #home & !#garden & priority = P1 & someday`);
     const before = (await stored(id))!;
     const set = await drop([id], target);
-    expect(set.completions).toEqual([{ id, outcome: 'advanced', next: FIXTURE_TODAY, skipped: 6 }]);
+    expect(set.completions).toEqual([expect.objectContaining({ id, outcome: 'advanced', next: FIXTURE_TODAY, skipped: 6 })]);
     const live = (await stored(id))!;
     expect(live).toMatchObject({ status: 'open', do_date: FIXTURE_TODAY, someday: before.someday, repeat_done: 7 });
     expect(await tagsOf(id)).toEqual(['garden']);
@@ -75,7 +75,7 @@ describe('a drop that completes a recurring task', () => {
     const step = await t.task({ title: 'Inbox zero', parentId: parent });
     const target = await view('Done at home', 'done & #home');
     const set = await drop([step, parent], target);
-    expect(set.completions).toEqual([{ id: step, outcome: 'copied' }, { id: parent, outcome: 'advanced', next: FIXTURE_TODAY, skipped: 6 }]);
+    expect(set.completions).toEqual([{ id: step, outcome: 'copied' }, expect.objectContaining({ id: parent, outcome: 'advanced', next: FIXTURE_TODAY, skipped: 6 })]);
     expect(await tagsOf(step)).toEqual([]);
     expect(await tagsOf(copyOf(parent, step))).toEqual(['home']);
     expect(await tagsOf(copyOf(parent))).toEqual(['home']);
@@ -108,7 +108,7 @@ describe('a drop that completes a recurring task', () => {
     const x = await t.task({ title: 'Check the soil', parentId: r });
     const target = await view('Done at home', 'done & #home');
     const set = await drop([plainParent, x], target, 'all');
-    expect(set.completions).toEqual(expect.arrayContaining([{ id: plainParent, outcome: 'done' }, { id: x, outcome: 'copied' }, { id: r, outcome: 'advanced', next: FIXTURE_TODAY, skipped: 6 }]));
+    expect(set.completions).toEqual(expect.arrayContaining([{ id: plainParent, outcome: 'done' }, { id: x, outcome: 'copied' }, expect.objectContaining({ id: r, outcome: 'advanced', next: FIXTURE_TODAY, skipped: 6 })]));
     expect(await tagsOf(plainParent)).toEqual(['home']);
     expect(await tagsOf(x)).toEqual([]);
     expect(await tagsOf(copyOf(r, x))).toEqual(['home']);
@@ -122,7 +122,7 @@ describe('a drop that completes a recurring task', () => {
     const left = await stored(copyOf(id));
     await runOp(t, updateTask, { id, patch: { do_date: '2026-09-20' } }); // the same occurrence again
     const set = await drop([id], await view('Done at home', 'done & #home'));
-    expect(set.completions).toEqual([{ id, outcome: 'advanced', next: FIXTURE_TODAY, skipped: 6 }]);
+    expect(set.completions).toEqual([expect.objectContaining({ id, outcome: 'advanced', next: FIXTURE_TODAY, skipped: 6 })]);
     expect(await stored(copyOf(id))).toEqual(left);
     expect(await tagsOf(copyOf(id))).toEqual([]);
   });

@@ -1,7 +1,7 @@
-// Undo and redo ([CMD-15], [CMD-16], [CMD-46]): the undo history's commands.
+// Undo and redo ([CMD-15], [CMD-16], [CMD-46]), and taking back a held row's step ([CMD-61]): the undo history's commands.
 import type { Add } from './kit';
 import type { RunContext } from './registry';
-import type { StepResult } from './undo';
+import type { StepResult, UndoEntry } from './undo';
 
 /** [CMD-46] Tells the app when an undo or redo kept rows that changed since. */
 function reportKept(ctx: RunContext, step: 'undo' | 'redo', result: StepResult | undefined): void {
@@ -20,6 +20,16 @@ export function addHistoryCommands(add: Add): void {
       if (args && args.version !== ctx.undo.version) return;
       reportKept(ctx, 'undo', await ctx.undo.undo(ctx.core));
     },
+  });
+  // [CMD-61] ADR 204 decisions 11 and 25: a held row's checkbox takes back the step it came from, wherever it is in the
+  // history, and removes it; no key and not in the palette ([CMD-06]'s stated exception: ⌘Z takes back the latest step)
+  add({
+    id: 'task.undoCompletion',
+    title: 'Undo completion',
+    palette: false,
+    lingers: false, // its tasks are put back as they were, matching again
+    when: (ctx) => ctx.heldStep !== undefined && ctx.undo.has(ctx.heldStep),
+    run: async (ctx) => reportKept(ctx, 'undo', await ctx.undo.takeBack(ctx.core, ctx.heldStep as UndoEntry)), // `when` holds it
   });
   add({
     id: 'edit.redo',
