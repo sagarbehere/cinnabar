@@ -8,7 +8,11 @@ import { builtinViewId } from '../ids';
 import { parseQuickEntry, quickTaskFields } from '../quick-entry';
 import { seedNewAccount } from '../views';
 import { setRepeat } from './repeats';
-import { completeTasks, createTask, deleteTasks } from './tasks';
+import { completeTasks, createTask, deleteTasks, editTaskInRow } from './tasks';
+import { asChanged } from '../changed';
+import { ownValues } from '../own-values';
+import { getTask, type DecodedTask } from '../query';
+import type { RowEdit } from '../row-edit';
 
 let t: TestCore;
 beforeEach(async () => {
@@ -178,5 +182,45 @@ describe('a new task with a repeat', () => {
     const before = (await storedRows(t, 'task')).length;
     await expect(typed('Water plants every mon until 1 sep 2026')).rejects.toThrow('“every Mon until 1 Sep 2026” ends before its first date.');
     expect((await storedRows(t, 'task')).length).toBe(before);
+  });
+});
+
+// [CMD-60] [CMD-44] A row edit's repeat (ADR 204 decisions 1 and 19): set over the task's dates after the edit, in its one update.
+describe('a row edit’s repeat', () => {
+  const edit = (id: string, e: RowEdit) => runOp(t, editTaskInRow, { id, edit: asChanged(e) });
+  const typedIn = (text: string) => parseQuickEntry(text, { properties: [], today: FIXTURE_TODAY, weekStart: 1 }).values;
+
+  it('[CMD-60] [CMD-44] a repeat typed sets it over the dates the edit gives, in the same step as them', async () => {
+    const id = await t.task({ title: 'Water plants', do_date: '2026-10-03' });
+    await edit(id, { values: typedIn('sat every mon') }); // the edit moves the do date to Sat 3 Oct, the repeat to Mon 5 Oct
+    expect(await stored(id)).toMatchObject({ title: 'Water plants', do_date: '2026-10-05', repeat_done: 0 });
+    expect(await ruleOf(id)).toMatchObject({ rule: 'FREQ=WEEKLY;WKST=MO;BYDAY=MO', anchor: 'do' });
+  });
+
+  it('[CMD-60] [CMD-44] the same repeat typed with a time sets only the time; its tint removed removes the repeat', async () => {
+    const id = await t.task({ title: 'Call mum', do_date: '2026-09-28' });
+    await set('every mon', id);
+    await edit(id, { values: typedIn('every mon 5pm') });
+    expect(await stored(id)).toMatchObject({ do_date: '2026-09-28', do_time: '17:00' });
+    expect(await ruleOf(id)).toMatchObject({ rule: 'FREQ=WEEKLY;WKST=MO;BYDAY=MO' });
+    await edit(id, { clear: { fields: ['repeats'] } });
+    expect(await stored(id)).toMatchObject({ recurrence: null, repeat_done: null, do_date: '2026-09-28' });
+  });
+
+  it('[CMD-60] [DATA-53] a phrase the write refuses refuses the edit: nothing is written', async () => {
+    const id = await t.task({ title: 'Water plants', do_date: '2026-10-03' });
+    await expect(edit(id, { title: 'Water the plants', values: typedIn('every mon until 1 sep 2026') })).rejects.toThrow('ends before its first date.');
+    expect(await stored(id)).toMatchObject({ title: 'Water plants', do_date: '2026-10-03', recurrence: null });
+  });
+
+  it('[CMD-60] [UI-70] a task’s own values hold its repeat as quick entry writes it; a done task’s, none, and its row edit reads a repeat as title text', async () => {
+    const id = await t.task({ title: 'Water plants', do_date: '2026-10-03' });
+    await set('every mon', id);
+    const own = async () => ownValues((await getTask(t.ctx, await t.schema(), id)) as DecodedTask, await t.schema());
+    expect((await own()).repeat).toEqual({ phrase: 'every Mon', time: null });
+    const done = await t.task({ title: 'Course', status: 'done', do_date: '2026-09-21' });
+    await repeatStored(t, done, 'FREQ=WEEKLY;WKST=MO;BYDAY=MO');
+    expect(ownValues((await getTask(t.ctx, await t.schema(), done)) as DecodedTask, await t.schema()).repeat).toBeUndefined();
+    expect(parseQuickEntry('Water plants every mon', { properties: [], today: FIXTURE_TODAY, weekStart: 1, noRepeat: true }).values.repeat).toBeUndefined();
   });
 });

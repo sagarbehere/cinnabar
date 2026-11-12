@@ -63,7 +63,7 @@ if (props.saved) {
   for (const m of props.saved.matchAll(/\S+/g)) literal.value.push({ start: m.index, end: m.index + m[0].length, text: m[0], saved: true });
 }
 
-const parsed = computed(() => parseQuickEntry(props.modelValue, { properties: props.properties, today: props.today, weekStart: props.weekStart, literal: literal.value }));
+const parsed = computed(() => parseQuickEntry(props.modelValue, { properties: props.properties, today: props.today, weekStart: props.weekStart, literal: literal.value, noRepeat: props.own?.noRepeat }));
 watch(parsed, (q) => emit('parsed', q), { immediate: true });
 watch(() => props.modelValue, (now, was) => {
   literal.value = now === '' ? [] : followKept(literal.value, was ?? '', now);
@@ -188,7 +188,7 @@ const keepable = computed(() => (props.touch ? parsed.value.spans.filter((s) => 
 const dismissed = ref(false);
 const completion = computed<Completions | null>(() => {
   if (dismissed.value || ownAt.value >= 0) return null;
-  return completionAt(props.modelValue, caret.value, props.properties, props.tags, { today: props.today, weekStart: props.weekStart });
+  return completionAt(props.modelValue, caret.value, props.properties, props.tags, { today: props.today, weekStart: props.weekStart, noRepeat: props.own?.noRepeat });
 });
 const { active, list, position: listPos, move: moveActive, highlighted, take: choose } = useCompletionList({
   listId: `${uid}-list`,

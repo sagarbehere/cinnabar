@@ -189,12 +189,19 @@ describe('leaving the Inbox through fields', () => {
     expect(lastCreated().note).toBe('Added to Inbox: Mentions the bank can’t hold new tasks · Repeats every Mon');
   });
 
-  it('[FILT-24] [CMD-20] a view filtered by `repeats` can’t hold a new task: it goes to the Inbox, with no repeat', async () => {
+  it('[FILT-24] [CMD-20] [CMD-60] a view filtered by `repeats` can’t hold a new task: it goes to the Inbox, with no repeat', async () => {
     const id = await runOp(t, createView, { pinned: true, name: 'Routines', filter: parseText('open & repeats') });
     await run('task.new', { title: 'Water plants' }, { view: await getView(t.ctx, id) });
     expect(await inInbox(lastCreated().id)).toBe(true);
     expect(lastCreated().note).toBe('Added to Inbox: Routines can’t hold new tasks');
     expect(await get(lastCreated().id)).toMatchObject({ recurrence: null });
+    // [CMD-60] made with a repeat, it goes to the Inbox too, the toast saying so, and then shows in Routines as well
+    const values = parseQuickEntry('every mon', { properties: [], today: FIXTURE_TODAY, weekStart: 1 }).values;
+    await run('task.new', { title: 'Water plants', values }, { view: await getView(t.ctx, id) });
+    expect(lastCreated().note).toBe('Added to Inbox: Routines can’t hold new tasks · Repeats every Mon');
+    const routines = await queryTasks(t.ctx, await loadSchema(t.ctx), { filter: (await getView(t.ctx, id)).filter });
+    expect(routines.map((r) => r.id)).toContain(lastCreated().id);
+    expect(await get(lastCreated().id)).toMatchObject({ inbox: true, do_date: '2026-09-28' });
   });
 
   it('[CMD-20] [CMD-22] so does N on a top-level task there (it used to skip the Inbox)', async () => {

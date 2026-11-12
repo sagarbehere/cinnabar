@@ -4,7 +4,7 @@
 import { isTimeAlone, parseDateTimeInput } from './dates';
 import type { NewRepeat } from './repeat-plan';
 import { parseRepeat } from './repeat-phrase';
-import { tokenAt, tryLengths, type Piece, type Read, type ReadAt, type Scan } from './quick-scan';
+import { REPEAT_FIELD, tokenAt, tryLengths, type Piece, type Read, type ReadAt, type Scan } from './quick-scan';
 
 /** The most words a repeat piece takes, its time included ("every 2 weeks on mon, wed and fri after done until 31 dec 2026 from due at 5 p.m."). */
 export const REPEAT_WORDS = 30;
@@ -35,9 +35,9 @@ function repeatIn(s: Scan, i: number, j: number): NewRepeat | undefined {
 
 /** [CMD-60] A repeat piece from token i, starting with `every`, ending exactly at `stop`. */
 export function repeatPiece(s: Scan, i: number, stop: number): Piece | undefined {
-  if (tokenAt(s, i).word !== 'every' || stop - i > REPEAT_WORDS) return undefined;
+  if (s.ctx.noRepeat || tokenAt(s, i).word !== 'every' || stop - i > REPEAT_WORDS) return undefined;
   const value = repeatIn(s, i, stop);
-  return value && { i, j: stop, field: 'repeats', value, counts: true };
+  return value && { i, j: stop, field: REPEAT_FIELD, value, counts: true };
 }
 
 /** [CMD-37] [CMD-60] `/repeat`'s value: the longest phrase from `at.i` that reads, `every` optional. */

@@ -5,6 +5,7 @@ import { DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, type DateField } from '@cinnabar
 import type { OwnValues } from './own-values';
 import { findPropertyByKey, type PropertyDef } from './query';
 import type { QuickValues } from './quick-entry';
+import { REPEAT_FIELD } from './quick-scan';
 import { knownOptions } from './values';
 
 /** [CMD-44] What the row editor saves: the title, the typed fields, and the fields whose tints were removed. */
@@ -15,7 +16,7 @@ export interface RowEdit {
   clear?: {
     /** Tags removed. */
     tags?: readonly string[] | undefined;
-    /** `do_date`, `due_date`, `deadline`, `inbox`, `someday`, or a property's key. */
+    /** `do_date`, `due_date`, `deadline`, `inbox`, `someday`, `repeats`, or a property's key. */
     fields?: readonly string[] | undefined;
   } | undefined;
 }
@@ -68,6 +69,14 @@ function previewBuiltins(own: OwnValues, typed: QuickValues, cleared: ReadonlySe
   }
 }
 
+/** [CMD-60] The repeat: a typed one replaces the task's; a removed tint clears it. */
+function previewRepeat(own: OwnValues, typed: QuickValues, cleared: ReadonlySet<string>, out: PreviewOut) {
+  const had = cleared.has(REPEAT_FIELD) ? undefined : own.repeat;
+  const next = typed.repeat ?? had;
+  if (next) out.values.repeat = next;
+  if (typed.repeat && had) out.replaced.add(REPEAT_FIELD);
+}
+
 /**
  * Properties: a typed value replaces the own one; typed multi-select options are added to what the
  * task shows, its own options or else the inherited ones (ADR 084), less any option the property no
@@ -105,6 +114,7 @@ export function previewRowEdit(row: RowValues, edit: Edit, properties: readonly 
   const out: PreviewOut = { values: { tags: own.tags.filter((t) => !dropped.has(t)), props: {} } as QuickValues, replaced: new Set(), ownTimes: new Set() };
   for (const tag of typed.tags) if (!out.values.tags.includes(tag)) out.values.tags.push(tag);
   previewBuiltins(own, typed, cleared, out);
+  previewRepeat(own, typed, cleared, out);
   previewProps({ ...row, properties }, typed, cleared, out);
   return out;
 }

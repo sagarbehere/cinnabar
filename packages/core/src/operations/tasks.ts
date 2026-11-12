@@ -22,6 +22,7 @@ import { movingBlock, siblingsOf, type Position } from '../ordering';
 import { indentMoves, outdentMoves } from '../indent-moves';
 import type { Tx } from '../tx';
 import { readAheadTx } from '../chunks';
+import { editWithRepeatTx } from '../typed-repeat';
 import { applyViewToTasksTx, createTaskInViewTx, isDropTarget, makeNewTaskTx, type NewTaskInput, type ViewApplyResult } from '../into-view';
 import { getView } from '../views';
 import { reopenedSeries, type Reopened } from '../reopened-series';
@@ -377,7 +378,10 @@ export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, in
   const changes = changedOwnValues(own, next);
   // Review F1 of 99a015a: a time typed is sent even when its text is the stored one, so it is written in this device's zone ([DATA-46], D110)
   const typed = Object.fromEntries(TIME_FIELDS.flatMap((f) => (edit.values?.[f] !== undefined && next[f] === edit.values[f] ? [[f, next[f]]] : [])));
-  await updateTasksTx(tx, ctx, [id], { ...(edit.title !== undefined ? { title: edit.title } : {}), ...changes.dates, ...typed }, changes.flags); // ADR 126: only a title the person changed
+  const patch = { ...(edit.title !== undefined ? { title: edit.title } : {}), ...changes.dates, ...typed }; // ADR 126: only a title the person changed
+  const repeat = edit.values?.repeat ?? (own.repeat && !next.repeat ? null : undefined); // [CMD-60] typed, or its tint removed
+  if (repeat === undefined) await updateTasksTx(tx, ctx, [id], patch, changes.flags);
+  else await editWithRepeatTx(tx, ctx, { task, patch, flags: changes.flags, repeat }); // in the edit's one update (ADR 157)
   if (changes.tags.add.length || changes.tags.remove.length) await setTagsTx(tx, ctx, id, next.tags);
   for (const [key, value] of changes.props) {
     // A typed key that names no property (renamed by sync while the row was open) is left out, as before (ADR 125 decision 2).

@@ -33,6 +33,13 @@ describe('the row editor’s tints', () => {
     expect(ownTints({ ...own, someday: false }, properties, { today, format: '24h' }).map((t) => t.label)).not.toContain('someday');
   });
 
+  it('[UI-70] [CMD-60] [CMD-44] the task’s repeat is the last tint, as quick entry reads it; removed, the edit clears it', () => {
+    const repeating = { ...own, repeat: { phrase: 'every Mon', time: null } };
+    const tints = ownTints(repeating, properties, { today, format: '24h' });
+    expect(tints.at(-1)).toMatchObject({ id: 'repeats', field: 'repeats', label: 'every Mon', name: 'Repeats' });
+    expect(clearOf(tints, tints.slice(0, -1))).toEqual({ tags: [], fields: ['repeats'] });
+  });
+
   it('[UI-70] [UI-98] an own date’s time follows it in the time format, as the row editor writes it back', () => {
     const timed = { ...own, do_time: '09:30', deadline_time: '17:00' };
     expect(ownTints(timed, properties, { today, format: '24h' }).map((t) => t.label)).toEqual(expect.arrayContaining(['Fri 2 Oct 09:30', 'deadline Tue 6 Oct 17:00']));
@@ -136,7 +143,7 @@ describe('a time in the summary (ADR 200)', () => {
 
 describe('the row editor’s line for a time set elsewhere (R-391)', () => {
   it('[UI-98] [CMD-44] D110: the line names the zone where the save keeps the own time, and not where a time is typed', () => {
-    const own: RowOwn = { values: { tags: [], props: {}, deadline: '2026-10-02', deadline_time: '02:00' }, inherited: {}, tints: [], zones: { deadline: 'Asia/Kolkata' } };
+    const own: RowOwn = { values: { tags: [], props: {}, deadline: '2026-10-02', deadline_time: '02:00' }, inherited: {}, tints: [], zones: { deadline: 'Asia/Kolkata' }, noRepeat: false };
     const line = (text: string) => {
       const q = parseQuickEntry(text, { properties: [], today: FIXTURE_TODAY, weekStart: 1 });
       const { values, ownTimes } = previewRowEdit({ own: own.values, inherited: {} }, { values: q.values }, []);

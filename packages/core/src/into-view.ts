@@ -16,7 +16,7 @@ import {
 import { flagColumn, type SettledFlags } from './move-flags';
 import { movingBlock } from './ordering';
 import { MAX_DEPTH } from './tree';
-import { newTaskRepeat, newTaskRepeatColumns } from './new-task-repeat';
+import { newTaskRepeat, newTaskRepeatColumns } from './typed-repeat';
 import type { NewRepeat } from './repeat-plan';
 import type { CopyEdits, Tx } from './tx';
 import type { Row } from '@cinnabar/storage/adapter';

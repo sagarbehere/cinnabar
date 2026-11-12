@@ -86,6 +86,12 @@ describe('completion', () => {
     const all = completionItems('Call mum /repeat ', 17, { properties: [], tags: [], dates });
     expect(all?.items.map((i) => i.label)).toEqual(['Every day', 'Every weekday', 'Every Wed', 'Every month on the last day', 'Every month on the last Wed', 'Every year on 30 Sep']);
     expect(all?.items[2]?.insert).toBe('every Wed ');
+    for (const day of ['2026-10-31', '2027-02-28', '2026-10-29']) { // a month's last day, its 5th weekday, a 5th Thursday
+      for (const item of completionItems('Call mum /repeat ', 17, { properties: [], tags: [], dates: { today: day, weekStart: 1 } })?.items ?? []) {
+        const back = parseQuickEntry(`Call mum /repeat ${item.insert}`, { ...ctx, today: day }).values.repeat;
+        expect(back?.phrase, item.label).toBe(item.insert.trim()); // [CMD-43] a list only inserts text: it reads back as typed
+      }
+    }
     const narrowed = completionItems('Call mum /repeat wee', 20, { properties: [], tags: [], dates });
     expect(narrowed?.items.map((i) => i.label)).toEqual(['Every weekday']);
   });

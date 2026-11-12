@@ -1,6 +1,6 @@
 // [UI-68] [CMD-43] Quick entry in the entry row: the summary line, the entry's completion list (drawn and kept by
 // `completion-list.ts`'s, as a value box's is), the row editor's own fields.
-import { asChanged, completionItems, isDateEditValue, ownTimeZoneElsewhere, NO_TITLE_TEXT, formatValue, inheritedLists, ownValues, quickFields, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit, type TimeFormat } from '@cinnabar/core';
+import { asChanged, completionItems, isDateEditValue, ownTimeZoneElsewhere, NO_TITLE_TEXT, formatValue, inheritedLists, ownValues, quickFields, REPEAT_FIELD, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit, type TimeFormat } from '@cinnabar/core';
 import { builtinName, DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, typeLabel, type DateField, type TaskRow } from '@cinnabar/filter';
 import { COMPLETION_LIMIT, type CompletionList, type CompletionRow } from './completion-list';
 import { dateValueText, formatDayDate, formatDayDateTime, inZone } from './format';
@@ -108,7 +108,8 @@ export interface QuickContext {
   /** [UI-98] How a time typed with a date is shown in the summary. */
   timeFormat: TimeFormat;
 }
-type Dates = Pick<QuickContext, 'today' | 'weekStart'>;
+/** What `/` completes against: today and the week start ([CMD-43]), and whether a repeat is read ([CMD-60]: not in a done task's row edit). */
+type Dates = Pick<QuickContext, 'today' | 'weekStart'> & { noRepeat?: boolean | undefined };
 
 /**
  * [CMD-43] The completion list for the word the caret is at the end of, as core offers it
@@ -117,7 +118,7 @@ type Dates = Pick<QuickContext, 'today' | 'weekStart'>;
 export function completionAt(
   text: string, caret: number, properties: readonly PropertyDef[], tags: readonly string[], dates?: Dates,
 ): CompletionList | null {
-  const c = completionItems(text, caret, { properties, tags, dates });
+  const c = completionItems(text, caret, { properties, tags, dates, noRepeat: dates?.noRepeat });
   if (!c) return null;
   const hint = (i: CompletionItem) => (i.kind === 'field' ? kindHint(i.field) : i.kind === 'date' && dates ? formatDayDate(i.date, dates.today) : undefined);
   const items = c.items.slice(0, COMPLETION_LIMIT).map((i): CompletionRow => {
@@ -180,6 +181,8 @@ export function ownTints(own: OwnValues, properties: readonly PropertyDef[], at:
     const text = formatValue(p, value); // [PROP-21]
     if (text) out.push({ id: p.key, field: p.key, label: `${p.name.toLowerCase()} ${text}`, name: p.name, value });
   }
+  // [UI-70] [CMD-60] its repeat last, as quick entry reads it ("every Mon")
+  if (own.repeat) out.push({ id: REPEAT_FIELD, field: REPEAT_FIELD, label: own.repeat.phrase, name: builtinName(REPEAT_FIELD), value: own.repeat });
   return out;
 }
 
@@ -190,6 +193,8 @@ export interface RowOwn {
   tints: readonly OwnTint[];
   /** D110: where each own fixed time was set, when not this device's zone. */
   zones: Partial<Record<DateField, string>>;
+  /** [CMD-60] A done task: a repeat typed stays title text. */
+  noRepeat: boolean;
 }
 
 /** [UI-98] R-391: the zones the row edit keeps: an own time core's preview keeps (`ownTimes`) stays in the zone it was set in; one typed is this device's. */
@@ -204,7 +209,7 @@ const ownZones = (task: TaskRow, timeZone: string): Partial<Record<DateField, st
 export function rowOwn(task: TaskRow, schema: Pick<Schema, 'properties' | 'timeFormat'>, o: { today: string; timeZone: string }): RowOwn {
   const values = ownValues(task, schema);
   const zones = ownZones(task, o.timeZone);
-  return { values, inherited: inheritedLists(task, schema), tints: ownTints(values, schema.properties, { today: o.today, format: schema.timeFormat, zones }), zones };
+  return { values, inherited: inheritedLists(task, schema), tints: ownTints(values, schema.properties, { today: o.today, format: schema.timeFormat, zones }), zones, noRepeat: task.status === 'done' };
 }
 
 /** [CMD-44] The title a row edit keeps: the saved one while its words are unchanged, else the typed title (R-70's owner). */

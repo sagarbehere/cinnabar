@@ -25,6 +25,8 @@ const quickKind = (f: QuickBuiltin): QuickField['kind'] => ('kind' in f.quick ? 
 /** The built-ins quick entry sets, with its own words for them ([CMD-37]); names, words and kinds from the catalogue (ADR 068, R-119). */
 const BUILTINS: readonly QuickField[] = QUICK_FIELDS.map((f) => ({ key: f.name, name: f.label, aliases: f.quick.aliases, kind: quickKind(f) }));
 export const builtin = (key: string) => BUILTINS.find((f) => f.key === key) as QuickField;
+/** [CMD-60] The field a repeat is typed for: the catalogue's entry whose quick kind is `repeat` (`repeats`). */
+export const REPEAT_FIELD = (BUILTINS.find((f) => f.kind === 'repeat') as QuickField).key;
 
 /** [CMD-43] The fields in the `/` menu's order: built-ins, then properties in Settings order. */
 export function quickFields(properties: readonly PropertyDef[]): QuickField[] {
@@ -40,7 +42,13 @@ export interface QuickEntryContext {
   weekStart: number;
   /** [CMD-41] Parts kept as text: nothing overlapping them is recognised. */
   literal?: readonly { start: number; end: number }[];
+  /** [CMD-60] A done task's row edit: a repeat isn't read (it stays title text), as *Repeat…* isn't offered there ([CMD-58]). */
+  noRepeat?: boolean | undefined;
 }
+
+/** [CMD-43] [CMD-60] The fields quick entry reads for a text: without Repeats where a repeat isn't read (`noRepeat`). */
+export const fieldsFor = (properties: readonly PropertyDef[], noRepeat: boolean | undefined): QuickField[] =>
+  quickFields(properties).filter((f) => !(noRepeat && f.kind === 'repeat'));
 
 export interface Token {
   start: number;
@@ -161,4 +169,4 @@ export function readValue(s: Scan, f: QuickField, at: ReadAt): Read | undefined 
 }
 
 /** The text read into tokens, with the fields it can set: what each stage takes. */
-export const scan = (text: string, ctx: QuickEntryContext): Scan => ({ text, ctx, fields: quickFields(ctx.properties), tokens: tokenize(text) });
+export const scan = (text: string, ctx: QuickEntryContext): Scan => ({ text, ctx, fields: fieldsFor(ctx.properties, ctx.noRepeat), tokens: tokenize(text) });

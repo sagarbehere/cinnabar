@@ -51,6 +51,9 @@ export interface SeriesMove {
   skipped: number;
 }
 
+/** [DATA-61] A repeat removed: the rule and the count, together (`docs/architecture.md` §4 rule 6). */
+export const NO_REPEAT = { recurrence: null, repeat_done: null } as const;
+
 /** [DATA-51] A repeat as `recurrence` stores it, the one writer of the whole value (ADR 200 decision 19; set by [DATA-53]). */
 export const storedRecurrence = (repeat: StoredRepeat): string => recurrenceText(writeRule(repeat.rule), repeat.from, repeat.anchor);
 

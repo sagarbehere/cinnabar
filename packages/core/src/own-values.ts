@@ -8,6 +8,9 @@ import { TIME_FIELDS, type DateEdits } from './date-group';
 import { sameJson } from './json';
 import type { Schema } from './query';
 import type { QuickValues } from './quick-entry';
+import { readRecurrence } from './recurrence';
+import { formatRepeat } from './repeat-phrase';
+import { statusOf } from './status';
 
 /**
  * A task's own values, in quick entry's shape: a field is absent where the task has no value of its
@@ -30,6 +33,8 @@ export function ownValues(task: TaskRow & { tags?: readonly string[] }, schema: 
     const v = task[ownColumn(f)];
     if (typeof v === 'boolean') own[f] = v;
   }
+  const repeat = statusOf(task.status) === 'done' ? null : readRecurrence(task.recurrence); // [UI-70] [CMD-60] not a done task's
+  if (repeat !== null && repeat !== 'unreadable') own.repeat = { phrase: formatRepeat(repeat), time: null };
   for (const p of schema.properties) {
     const v = task[ownColumn(p.key)]; // decoded by decodeTaskRow (R-10)
     if (isSet(v)) own.props[p.key] = v;

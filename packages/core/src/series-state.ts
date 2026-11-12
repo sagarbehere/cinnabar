@@ -50,12 +50,13 @@ export function subjectOfStored(row: Row): RepeatSubject {
   return { title: storedTitle(row.title), done: statusOf(row.status) === 'done', own: row, effective: row, recurrence: row.recurrence ?? null, repeatDone: repeatDoneOf(row.repeat_done) };
 }
 
+type Values = Readonly<Record<string, unknown>>;
+
 /**
  * [DATA-53] [CMD-60] A new task's subject from the values it will have (ADR 204 decisions 1 and 9): its own dates are those
  * typed, which choose the anchor first; its effective ones each date it gets, typed or from the view's rules (`planned`),
  * else the group it inherits (`inherited`, whole: time and zone too). It has no repeat yet.
  */
-type Values = Readonly<Record<string, unknown>>;
 export function subjectOfPlanned(p: { title: string; done: boolean; typed: Values; planned: Values; inherited: Values }): RepeatSubject {
   const own: Row = {};
   const effective: Row = {};

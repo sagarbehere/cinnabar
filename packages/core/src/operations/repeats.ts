@@ -5,7 +5,7 @@ import { completionPlan } from '../completions';
 import type { CoreContext } from '../context';
 import { CoreError } from '../errors';
 import { storedTitle, type Schema } from '../query';
-import { hasRepeat, type RepeatAnchor, type SeriesMove } from '../recurrence';
+import { hasRepeat, NO_REPEAT, type RepeatAnchor, type SeriesMove } from '../recurrence';
 import { datesMove, repeatColumns, repeatPlan } from '../repeat-plan';
 import { formatRepeat } from '../repeat-phrase';
 import { repeatSubjectsOf, skippable, subjectOfStored, type RepeatSubject } from '../series-state';
@@ -56,8 +56,6 @@ export interface RepeatRemoved {
   title: string;
 }
 
-/** [DATA-61] A repeat removed: the rule and the count, together (`docs/architecture.md` §4 rule 6). */
-const NO_REPEAT = { recurrence: null, repeat_done: null };
 
 /**
  * [DATA-61] *Skip this one*: each open task of `ids` moves to its next occurrence as completing it would ([DATA-54],
