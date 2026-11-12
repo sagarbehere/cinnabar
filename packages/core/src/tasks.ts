@@ -230,15 +230,20 @@ export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, inp
  * the rest of a row: a new task's (`createTaskTx`), a move's settled ones (`moveTaskTx`, `settledOver`) and a restored
  * task whose parent is gone (`restoreTask`, into the Inbox); each encodes a flag by `flagColumn` (R-355).
  */
-export async function updateTasksTx(tx: Tx, ctx: CoreContext, ids: readonly string[], patch: Omit<TaskPatch, 'status'>, flags: readonly (readonly [FlagField, boolean | null])[]): Promise<void> {
+export async function updateTasksTx(tx: Tx, ctx: CoreContext, ids: readonly string[], patch: TaskUpdatePatch, flags: readonly (readonly [FlagField, boolean | null])[]): Promise<void> {
   const { fields, edits } = validatePatch(patch); // checked before anything is read or written
   const values: Row = { ...fields };
   for (const [field, value] of flags) values[field] = flagColumn(value);
   const rows = await liveRowsAheadTx(tx, ctx, ids);
-  if (!Object.keys(values).length && !Object.keys(edits).length) return;
-  // [DATA-46] Each task's groups from its own row: a date alone keeps that task's time and zone.
-  for (const row of rows) await tx.update('task', String(row.id), { ...values, ...editedGroups(edits, row, ctx.clock) });
+  if (!Object.keys(values).length && !Object.keys(edits).length && !patch.moreColumns) return;
+  for (const row of rows) {
+    const groups = editedGroups(edits, row, ctx.clock); // [DATA-46] each task's groups from its own row: a date alone keeps that task's time and zone
+    await tx.update('task', String(row.id), { ...values, ...groups, ...patch.moreColumns?.(row, groups) });
+  }
 }
+
+/** An update's patch; `moreColumns`, [CMD-60] the columns a row edit's repeat adds, from the stored row and the groups the patch writes, in the same update (ADR 157). */
+type TaskUpdatePatch = Omit<TaskPatch, 'status'> & { moreColumns?: ((row: Row, groups: Row) => Row) | undefined };
 
 /**
  * [DATA-09] Signs the task when the step's writes since `before` (`tx.writes`) changed a row: a task whose tags or values

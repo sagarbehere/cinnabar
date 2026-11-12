@@ -16,8 +16,9 @@ interface SummaryPart {
 }
 
 /**
- * [UI-68] The built-ins' parts: "Do Mon 28 Sep · Due Fri 2 Oct" (each date by its word, ADR 068), the repeat ([CMD-60]:
- * its dates as it moves them, then "Repeats every Mon", or the refusal its write would give), tags, Inbox, Someday.
+ * [UI-68] [UI-70] The built-ins' parts: "Do Mon 28 Sep · Due Fri 2 Oct" (each date by its word, ADR 068), the repeat ([CMD-60]:
+ * its dates as it moves them, then "Repeats every Mon", or the refusal its write would give; a row edit's kept repeat as it
+ * is), tags, Inbox, Someday.
  */
 function builtinParts(v: QuickValues, when: SummaryWhen): SummaryPart[] {
   const repeat = v.repeat ? when.repeat : undefined;
@@ -31,7 +32,9 @@ function builtinParts(v: QuickValues, when: SummaryWhen): SummaryPart[] {
     return [{ label: capitalised(builtinName(f, 'word')), value, kind: 'field' }];
   });
   const flags = FLAG_FIELDS.filter((f) => v[f]).map((f): SummaryPart => ({ value: builtinName(f), kind: 'field' }));
-  const repeats: SummaryPart[] = !repeat ? [] : repeat.ok ? [{ value: repeatsText(repeat.value.phrase), kind: 'field' }] : [{ value: repeat.problem, kind: 'problem' }];
+  // while core works an answer out, and for a row edit's kept repeat (core is asked only of one typed), the repeat as written
+  const repeats: SummaryPart[] = repeat ? [repeat.ok ? { value: repeatsText(repeat.value.phrase), kind: 'field' } : { value: repeat.problem, kind: 'problem' }]
+    : v.repeat ? [{ value: repeatsText(v.repeat.phrase), kind: 'field' }] : [];
   return [...dates, ...repeats, ...v.tags.map((t): SummaryPart => ({ value: `#${t}`, kind: 'tag' })), ...flags];
 }
 

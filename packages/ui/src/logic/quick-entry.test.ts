@@ -128,11 +128,22 @@ describe('a repeat in the summary (ADR 204 decision 19)', () => {
   const parts = (repeat: Parameters<typeof quickSummary>[2]['repeat']) =>
     quickSummary(q, [], { today: FIXTURE_TODAY, timeFormat: '24h', repeat }, [])?.parts.map((p) => [p.label ?? '', p.value, p.kind].join('|'));
 
-  it('[UI-68] [CMD-60] the dates as the repeat moves them, then the repeat, then tags; until core answers, the dates typed alone', () => {
+  it('[UI-68] [CMD-60] the dates as the repeat moves them, then the repeat, then tags; until core answers, the dates and the repeat as typed', () => {
     const moved = { ok: true as const, value: { phrase: 'every Mon', dates: { do_date: { date: '2026-10-05', time: '17:00' } } } };
     expect(parts(moved)).toEqual(['Do|Mon 5 Oct 17:00|field', '|Repeats every Mon|field', '|#home|tag']);
-    expect(parts(undefined)).toEqual(['Do|Sat 3 Oct|field', '|#home|tag']);
+    expect(parts(undefined)).toEqual(['Do|Sat 3 Oct|field', '|Repeats every mon|field', '|#home|tag']);
     expect(repeatRefused(q, moved)).toBe(false);
+  });
+
+  it('[UI-70] [CMD-60] a row edit lists the repeat the task keeps, as it is shown; a removed one isn’t listed', () => {
+    const own = { tags: [], props: {}, do_date: '2026-10-05', repeat: { phrase: 'every Mon', time: null } };
+    const edited = parseQuickEntry('tue', { properties: [], today: FIXTURE_TODAY, weekStart: 1 });
+    const saved = (clear?: { fields: string[] }) => {
+      const values = previewRowEdit({ own, inherited: {} }, { values: edited.values, ...(clear ? { clear } : {}) }, []).values;
+      return quickSummary({ ...edited, title: 'Water plants', values }, [], { today: FIXTURE_TODAY, timeFormat: '24h', repeat: null }, [], true)?.parts.map((p) => p.value);
+    };
+    expect(saved()).toEqual(['Tue 29 Sep', 'Repeats every Mon']);
+    expect(saved({ fields: ['repeats'] })).toEqual(['Tue 29 Sep']);
   });
 
   it('[UI-68] [CMD-60] a refusal: its words in the repeat’s place, muted, and Enter refuses', () => {

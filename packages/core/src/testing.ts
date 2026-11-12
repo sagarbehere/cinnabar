@@ -1,6 +1,6 @@
 // Test support for core (not exported from index.ts): an in-memory SQLite adapter with a fixed clock.
 import { isSigned } from './tables';
-import { asPropId, asPropKey, type PropId } from '@cinnabar/filter';
+import { asPropId, asPropKey, type Change, type PropId } from '@cinnabar/filter';
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
 import type { LocalState, Row, StorageAdapter, TableName } from '@cinnabar/storage/adapter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
@@ -23,7 +23,8 @@ import { TEXT_SIZES } from './commands/text-size';
 import { UndoStack } from './commands/undo';
 import { NOTHING_LOADED } from './property-for-p';
 import { maintenance, type MaintenanceReport } from './maintenance';
-import { seedNewAccount } from './views';
+import { seedNewAccount, type View } from './views';
+import { makeNewTaskTx, newTaskChanges, type NewTaskInput } from './into-view';
 import { readRecurrence, recurrenceText } from './recurrence';
 import { writeRule } from './repeat-rule';
 
@@ -248,6 +249,17 @@ export async function repeatTestCore(): Promise<{ t: TestCore; plan: PlanContext
 export async function repeatStored(t: Pick<TestCore, 'storage'>, id: string, rule: string, o: { from?: string; anchor?: string; done?: number } = {}): Promise<void> {
   const recurrence = recurrenceText(rule, o.from ?? 'schedule', o.anchor ?? 'do');
   await writtenElsewhere(t, 'task', id, { recurrence, repeat_done: o.done ?? 0 });
+}
+
+/** [CMD-10] [DROP-01] A task created in `view` (one not stored too), as `createTask` makes one in a view: the view's changes, then the task. */
+export async function createdInView(t: TestCore, view: View, task: NewTaskInput): Promise<{ id: string; changes: Change[] }> {
+  const s = await t.schema();
+  let made = { id: '', changes: [] as Change[] };
+  await inTx(t.ctx, async (tx) => {
+    const changes = await newTaskChanges(t.ctx, s, { view, task });
+    made = { id: (await makeNewTaskTx(tx, t.ctx, s, { input: task, changes })).id, changes };
+  });
+  return made;
 }
 
 /** [DATA-51] A task's stored repeat as its RRULE text, what it counts from and its anchor; undefined with none, or one that can't be read. */

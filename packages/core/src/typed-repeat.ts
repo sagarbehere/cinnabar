@@ -1,24 +1,23 @@
 // [CMD-60] [DATA-53] A repeat typed in quick entry (ADR 204 decisions 1, 9 and 19), set as `setRepeat` sets one over the
 // dates the task will have, in the same write as them: a new task's (those typed, the view's rules', what it inherits), in
-// its one insert; a row edit's (the task's dates after the edit), in the edit's one update.
-import { DATE_FIELDS, DATE_GROUPS, ownColumn, type DateField, type FlagField, type IsoDate } from '@cinnabar/filter';
+// its one insert (`createTaskTx`'s `repeatColumns`); a row edit's (the task's dates after the edit), in the edit's one
+// update (`updateTasksTx`'s `moreColumns`).
+import { DATE_FIELDS, DATE_GROUPS, ownColumn, type DateField, type IsoDate } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import type { Clock } from './clock';
 import type { CoreContext } from './context';
 import { editedGroups } from './date-group';
 import { CoreError } from './errors';
-import { flagColumn } from './move-flags';
 import { decodedTasksOf, type DecodedTask, type Schema } from './query';
-import { ANCHOR_FIELD, NO_REPEAT } from './recurrence';
-import { repeatColumns, repeatPlan, type NewRepeat, type RepeatPlan } from './repeat-plan';
+import { ANCHOR_FIELD } from './recurrence';
+import { repeatColumns, repeatPlan, type NewRepeat, type PlanContext, type RepeatPlan } from './repeat-plan';
 import { formatRepeat } from './repeat-phrase';
 import { subjectOfPlanned, subjectOfView } from './series-state';
 import { weekStart } from './settings';
-import { liveRowsAheadTx, validatePatch, type NewTask, type TaskPatch } from './tasks';
-import type { Tx } from './tx';
+import type { NewTask } from './tasks';
 
-/** [CMD-60] A new task's repeat, planned: what `repeatPlan` gives over its values, the time typed with it, and the repeat as shown. */
-export interface PlannedNewRepeat {
+/** [CMD-60] A typed repeat, planned (a new task's, a row edit's): what `repeatPlan` gives over its values, the time typed with it, and the repeat as shown. */
+export interface PlannedRepeat {
   plan: Extract<RepeatPlan, { ok: true; same: false }>;
   time: string | null;
   phrase: string;
@@ -53,13 +52,13 @@ export function orRefuse<T>(p: Planned<T>): T {
  */
 export async function newTaskRepeat(
   ctx: CoreContext, schema: Schema, w: { typed: NewTask; values: NewTask; repeat: NewRepeat; passed: Readonly<Record<string, unknown>> },
-): Promise<Planned<PlannedNewRepeat>> {
+): Promise<Planned<PlannedRepeat>> {
   const inherited = await inheritedGroups(ctx, schema, w.values.parentId ?? null, w.passed);
   const subject = subjectOfPlanned({ title: w.values.title, done: w.values.status === 'done', typed: { ...w.typed }, planned: { ...w.values }, inherited });
   const plan = repeatPlan(subject, w.repeat.phrase, { clock: ctx.clock, weekStart: await weekStart(ctx) });
   if (!plan.ok) return plan;
   // a new task has no repeat stored, so its plan is never the same one
-  const set = plan as PlannedNewRepeat['plan'];
+  const set = plan as PlannedRepeat['plan'];
   return { ok: true, value: { plan: set, time: w.repeat.time, phrase: formatRepeat(set.repeat) } };
 }
 
@@ -67,7 +66,7 @@ export async function newTaskRepeat(
  * [CMD-60] The columns a typed repeat adds to the task's date groups as they will be written (`groups`): `repeatColumns`, as
  * setting one writes them; then the time typed with the repeat on the date it repeats, in the clock's zone ([DATA-46]).
  */
-export function newTaskRepeatColumns(groups: Row, r: PlannedNewRepeat, clock: Pick<Clock, 'now' | 'today' | 'timeZone'>): Row {
+export function typedRepeatColumns(groups: Row, r: PlannedRepeat, clock: Pick<Clock, 'now' | 'today' | 'timeZone'>): Row {
   const columns = repeatColumns(groups, r.plan, clock);
   return { ...columns, ...typedTime({ ...groups, ...columns }, r.plan, r.time, clock) };
 }
@@ -78,33 +77,18 @@ function typedTime(groups: Row, plan: Extract<RepeatPlan, { ok: true }>, time: s
 }
 
 /**
- * [CMD-60] [CMD-44] A row edit's write, with its repeat: the edit's fields, flags and groups (`validatePatch`'s), and the
- * repeat typed (`rowRepeat`) or removed (`null`), in one update (ADR 157).
- */
-export async function editWithRepeatTx(
-  tx: Tx, ctx: CoreContext, w: { task: DecodedTask; patch: TaskPatch; flags: readonly (readonly [FlagField, boolean | null])[]; repeat: NewRepeat | null },
-): Promise<void> {
-  const [row] = await liveRowsAheadTx(tx, ctx, [w.task.id]);
-  const { fields, edits } = validatePatch(w.patch);
-  const groups = editedGroups(edits, row as Row, ctx.clock);
-  const flags = Object.fromEntries(w.flags.map(([f, v]) => [f, flagColumn(v)]));
-  const repeat = w.repeat === null ? NO_REPEAT : orRefuse(await rowRepeat(ctx, { task: w.task, row: row as Row, groups, repeat: w.repeat })).columns;
-  await tx.update('task', w.task.id, { ...fields, ...flags, ...groups, ...repeat });
-}
-
-/**
  * [CMD-60] What a repeat typed in a row edit writes (`columns`, besides the edit's `groups`) and its phrase as shown: planned
  * over the task's dates after the edit (its `tasks_v` row with the edit's own groups laid over it, ADR 204 decision 1) and
  * set as `setRepeat` sets one; the same repeat typed with a time sets only the time. Or the refusal its write would give.
  */
-export async function rowRepeat(ctx: CoreContext, w: { task: DecodedTask; row: Row; groups: Row; repeat: NewRepeat }): Promise<Planned<{ columns: Row; phrase: string }>> {
+export function rowRepeat(ctx: PlanContext & { clock: Pick<Clock, 'timeZone'> }, w: { task: DecodedTask; row: Row; groups: Row; repeat: NewRepeat }): Planned<{ columns: Row; phrase: string }> {
   const edited: Record<string, unknown> = { ...w.task };
   for (const [c, v] of Object.entries(w.groups)) edited[ownColumn(c)] = edited[c] = v; // the edit's own groups, as tasks_v will read them
-  const plan = repeatPlan(subjectOfView(edited), w.repeat.phrase, { clock: ctx.clock, weekStart: await weekStart(ctx) });
+  const plan = repeatPlan(subjectOfView(edited), w.repeat.phrase, ctx);
   if (!plan.ok) return plan;
   const after: Row = { ...w.row, ...w.groups };
   const phrase = formatRepeat(plan.repeat);
-  const columns = plan.same ? typedTime(after, plan, w.repeat.time, ctx.clock) : newTaskRepeatColumns(after, { plan, time: w.repeat.time, phrase }, ctx.clock);
+  const columns = plan.same ? typedTime(after, plan, w.repeat.time, ctx.clock) : typedRepeatColumns(after, { plan, time: w.repeat.time, phrase }, ctx.clock);
   return { ok: true, value: { columns, phrase } };
 }
 

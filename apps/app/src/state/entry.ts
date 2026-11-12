@@ -1,6 +1,6 @@
 // The entry row (ADR 112): where it is drawn, where its task will go ([CMD-29]), and its keys:
 // Enter, Tab, ⇧Tab and ending it ([CMD-27], [UI-52]).
-import { entryPlacement, previewNewTaskRepeat, previewRowEditRepeat, quickTaskFields, type CoreContext, type EntryPlace, type QuickValues, type Schema, type View } from '@cinnabar/core';
+import { entryPlacement, entryTaskInput, previewNewTaskRepeat, previewRowEditRepeat, type CoreContext, type EntryPlace, type QuickValues, type Schema, type View } from '@cinnabar/core';
 import { MADE_MARK_MS, taskShown, type ListRow, type RepeatPreviewer, type Timers } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { JobRun, Runner } from '../runner';
@@ -185,7 +185,7 @@ function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>) {
 
 /**
  * [UI-68] [UI-70] [CMD-60] What a typed repeat will do, as core plans the write: a row edit's (`id`), or the entry row's new
- * task, with the input its commands send (`task.new`, `task.newBelow`, `task.newSubtask`: the row's parent, kept below a task).
+ * task, with the input its commands send (`entryTaskInput`: the row's parent, kept below a task).
  */
 function entryRepeatPreview(d: EntryDeps): RepeatPreviewer {
   return async ({ title, values, clear, id }) => {
@@ -193,8 +193,8 @@ function entryRepeatPreview(d: EntryDeps): RepeatPreviewer {
     if (!schema) return null;
     if (id !== undefined) return previewRowEditRepeat(d.core, schema, { id, edit: { values, clear } });
     const e = d.state.entry;
-    const placed = e?.parent ? { parentId: e.parent } : {};
-    return previewNewTaskRepeat(d.core, schema, { title, ...quickTaskFields(values), ...placed, keepParent: typeof e?.place === 'object', viewId: d.view.value?.id });
+    const input = entryTaskInput({ title, values, ...(e?.parent ? { parentId: e.parent } : {}), below: typeof e?.place === 'object' }); // as its commands send it
+    return previewNewTaskRepeat(d.core, schema, { ...input, viewId: d.view.value?.id });
   };
 }
 

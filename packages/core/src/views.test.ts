@@ -7,10 +7,10 @@ import { groupFieldOf, groupingOf, type GroupBy } from './grouping';
 import { loadSchema, queryTasks } from './query';
 import { inTx } from './tx';
 import { completeTaskTx } from './tasks';
-import { addMockProperties, createTestCore, optionId, readTask, type TestCore, writtenElsewhere, runOp } from './testing';
+import { addMockProperties, createdInView, createTestCore, optionId, readTask, type TestCore, writtenElsewhere, runOp } from './testing';
 import { dropRuleProblems } from './rule-check';
 import { revert } from './undo-rows';
-import { applyViewToTasksTx, createTaskInViewTx, isDropTarget, type ViewApplyResult } from './into-view';
+import { applyViewToTasksTx, isDropTarget, type ViewApplyResult } from './into-view';
 import { BUILTIN_VIEWS, seedNewAccount, getView, loadViews, viewNeedsRepair, viewProblems, viewRepairPatch, type View, type ViewInput, type ViewPatch, NEW_VIEW, offersNewTask, viewInputOf } from './views';
 import { builtinViewId } from './ids';
 import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, updateView, viewShapeProblem } from './operations/views';
@@ -133,14 +133,10 @@ describe('built-in views', () => {
 describe('drop and add rules', () => {
   it('[DROP-01] drop, add-while-open and Move to… use the same rules', async () => {
     const thisWeek = weekView();
-    const schema = await t.schema();
-    // Drop / Move to…: applyViewToTasksTx; add: createTaskInViewTx. Both plan through planViewRules.
+    // Drop / Move to…: applyViewToTasksTx; add: newTaskChanges (`createdInView`). Both plan through planViewRules.
     const dropped = await t.task({ title: 'dropped' });
     const { results } = await drop(thisWeek, [dropped]);
-    let added: { id: string; changes: unknown[] } = { id: '', changes: [] };
-    await inTx(t.ctx, async (tx) => {
-      added = await createTaskInViewTx(tx, t.ctx, schema, { view: thisWeek, task: { title: 'added' } });
-    });
+    const added = await createdInView(t, thisWeek, { title: 'added' });
     expect(results[0]!.changes).toEqual([{ field: 'do_date', action: 'set', value: FIXTURE_TODAY }]);
     expect(added.changes).toEqual(results[0]!.changes);
     expect((await task(dropped)).do_date).toBe(FIXTURE_TODAY);
@@ -230,10 +226,7 @@ describe('drop and add rules', () => {
     const { results } = await drop(customView('#sql'), [id]);
     expect(results[0]).toMatchObject({ outcome: 'changed' });
     expect((await task(id)).tags).toEqual(['sql']);
-    let added = { id: '', changes: [] as unknown[] };
-    await inTx(t.ctx, async (tx) => {
-      added = await createTaskInViewTx(tx, t.ctx, schema, { view: customView('#sql'), task: { title: 'new' } });
-    });
+    const added = await createdInView(t, customView('#sql'), { title: 'new' });
     expect((await task(added.id)).tags).toEqual(['sql']);
     // A title rule can't be inferred, so explicit rules are checked against it, not skipped as raw SQL.
     const titled = customView('title contains "sql"', [{ field: 'tags', action: 'add', value: 'x' }]);

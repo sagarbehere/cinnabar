@@ -11,7 +11,8 @@ import {
   changeTags, completeTasks, createTask, deleteTasks, dropTasks, editTaskInRow, indentTasks, moveAmongSiblings, moveTasks, moveToView, outdentTasks, reopenTasks, type Completed, type CreateTask, type CreatedTask,
 } from '../operations/tasks';
 import { descendantsOfAll, getTask, openTaskTitles } from '../query';
-import { quickTaskFields, type QuickValues } from '../quick-entry';
+import type { QuickValues } from '../quick-entry';
+import { entryTaskInput } from '../typed-tasks';
 import type { RowSave } from './args';
 import { updateSelection } from './selection-update';
 import type { CommandContext, RunContext } from './registry';
@@ -69,7 +70,7 @@ export function addNewTaskCommands(add: Add): void {
   }
   /** `position`: first or last among the top-level tasks ([CMD-29]); last when not given. */
   const newTopLevel = (ctx: RunContext, title: string, position?: 'first' | 'last', values?: QuickValues) =>
-    newTask(ctx, 'New task', { title, ...quickTaskFields(values), ...(position ? { position } : {}) });
+    newTask(ctx, 'New task', { ...entryTaskInput({ title, values }), ...(position ? { position } : {}) });
   add({
     id: 'task.new',
     lingers: false,
@@ -89,7 +90,7 @@ export function addNewTaskCommands(add: Add): void {
       if (!one) return newTopLevel(ctx, args.title, undefined, args.values);
       const sibling = await getTask(ctx.core, await ctx.schema(), one);
       const parentId = sibling?.parent_id ?? null;
-      return newTask(ctx, 'New task', { title: args.title, ...quickTaskFields(args.values), parentId, position: { after: one }, keepParent: true });
+      return newTask(ctx, 'New task', { ...entryTaskInput({ title: args.title, values: args.values, parentId, below: true }), position: { after: one } });
     },
   });
   add({
@@ -101,7 +102,7 @@ export function addNewTaskCommands(add: Add): void {
     run: async (ctx, args) => {
       if (!args?.title) return ui(ctx).promptNewTask('subtask');
       // [CMD-19] The parent's first subtask unless told otherwise ([CMD-29]).
-      return newTask(ctx, 'New subtask', { title: args.title, ...quickTaskFields(args.values), parentId: ctx.selection[0] as string, position: args.position ?? 'first' });
+      return newTask(ctx, 'New subtask', { ...entryTaskInput({ title: args.title, values: args.values, parentId: ctx.selection[0] as string }), position: args.position ?? 'first' });
     },
   });
 }

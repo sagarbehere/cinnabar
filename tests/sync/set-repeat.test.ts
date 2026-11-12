@@ -1,7 +1,9 @@
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 import { setRepeat } from '../../packages/core/src/operations/repeats';
-import { completeTasks, deleteTasks, updateTask } from '../../packages/core/src/operations/tasks';
+import { completeTasks, createTask, deleteTasks, editTaskInRow, updateTask } from '../../packages/core/src/operations/tasks';
+import { asChanged } from '../../packages/core/src/changed';
+import { parseQuickEntry, quickTaskFields } from '../../packages/core/src/quick-entry';
 import { lifecycleOf } from '../../packages/core/src/lifecycle';
 import { readRecurrence } from '../../packages/core/src/recurrence';
 import { writeRule } from '../../packages/core/src/repeat-rule';
@@ -27,12 +29,18 @@ async function synced(values: Parameters<TestCore['task']>[0]): Promise<string> 
 }
 const same = async (id: string) => expect(await rowOn(sync.mac, id)).toEqual(await rowOn(sync.phone, id));
 
+/** [CMD-58] [CMD-60] [CMD-44] The ways a repeat is set: the picker's (`setRepeat`), and a row edit's, typed in the row (its one update). */
+const SETTERS: Record<string, (t: TestCore, phrase: string, id: string) => Promise<unknown>> = {
+  'the picker': (t, phrase, id) => set(t, phrase, id),
+  'a row edit': (t, phrase, id) => runOp(t, editTaskInRow, { id, edit: asChanged({ values: parseQuickEntry(phrase, { properties: [], today: FIXTURE_TODAY, weekStart: 1 }).values }) }),
+};
+
 describe('setting a repeat on two replicas (ADR 204 decision 7)', () => {
-  for (const setFirst of [true, false]) {
-    it(`[DATA-59] [SYNC-06] set against a plain completion (${setFirst ? 'set first' : 'completed first'}): done, with the repeat and its moved dates`, async () => {
+  for (const [how, setBy] of Object.entries(SETTERS)) for (const setFirst of [true, false]) {
+    it(`[DATA-59] [SYNC-06] [CMD-60] set by ${how} against a plain completion (${setFirst ? 'set first' : 'completed first'}): done, with the repeat and its moved dates`, async () => {
       sync = await twoReplicas();
       const id = await synced({ title: 'Water plants', do_date: '2026-10-03' });
-      const setIt = () => set(sync.mac, 'every mon', id);
+      const setIt = () => setBy(sync.mac, 'every mon', id);
       const completeIt = () => runOp(sync.phone, completeTasks, { ids: [id] }); // the phone sees no repeat: a plain completion
       await sync.concurrently(async () => {
         await (setFirst ? setIt() : completeIt());
@@ -56,11 +64,11 @@ describe('setting a repeat on two replicas (ADR 204 decision 7)', () => {
     expect(await ruleOn(sync.mac, id)).toBe('FREQ=WEEKLY;WKST=MO;BYDAY=TU');
   });
 
-  it('[DATA-59] [SYNC-06] a repeat that moves a date against a later edit of that date: the edit’s date, the repeat’s rule', async () => {
+  for (const [how, setBy] of Object.entries(SETTERS)) it(`[DATA-59] [SYNC-06] [CMD-60] a repeat set by ${how} that moves a date against a later edit of that date: the edit’s date, the repeat’s rule`, async () => {
     sync = await twoReplicas();
     const id = await synced({ title: 'Pay rent', due_date: '2026-10-03' });
     await sync.concurrently(async () => {
-      await set(sync.mac, 'every mon', id); // the due date to Mon 5 Oct
+      await setBy(sync.mac, 'every mon', id); // the due date to Mon 5 Oct
       await runOp(sync.phone, updateTask, { id, patch: { due_date: '2026-10-08' } }); // a Thursday, which the rule doesn't allow
     });
     await same(id);
@@ -105,5 +113,25 @@ describe('setting a repeat on two replicas (ADR 204 decision 7)', () => {
     await same(id);
     expect(await rowOn(sync.mac, id)).toMatchObject({ do_date: '2026-09-29', repeat_done: 1 });
     expect(await ruleOn(sync.mac, id)).toBe('FREQ=DAILY;INTERVAL=2;COUNT=5');
+  });
+});
+
+// [CMD-60] [CMD-44] ADR 204 decisions 1, 9 and 19: a repeat typed in quick entry, set in the same write as the task's dates.
+describe('a repeat typed in quick entry, on two replicas (§4 rule 10)', () => {
+  const typed = (text: string) => parseQuickEntry(text, { properties: [], today: FIXTURE_TODAY, weekStart: 1 }).values;
+
+  it('[CMD-60] [SYNC-06] a subtask made with a repeat from the due date it inherits, while the parent’s due date changes: its own, as planned', async () => {
+    sync = await twoReplicas();
+    const parent = await synced({ title: 'Taxes', due_date: '2026-10-09' }); // a Friday
+    let child = '';
+    await sync.concurrently(async () => {
+      child = (await runOp(sync.mac, createTask, { title: 'Collect receipts', ...quickTaskFields(typed('every week')), parentId: parent })).id;
+      await runOp(sync.phone, updateTask, { id: parent, patch: { due_date: '2026-10-16' } });
+    });
+    await same(child);
+    await same(parent);
+    expect(await rowOn(sync.mac, child)).toMatchObject({ due_date: '2026-10-09', repeat_done: 0 });
+    expect(await ruleOn(sync.mac, child)).toBe('FREQ=WEEKLY;WKST=MO;BYDAY=FR');
+    expect(await rowOn(sync.mac, parent)).toMatchObject({ due_date: '2026-10-16' });
   });
 });

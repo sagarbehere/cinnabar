@@ -22,10 +22,12 @@ import type { Tx } from '../tx';
 import { readAheadTx } from '../chunks';
 import { applyViewToTasksTx, isDropTarget, makeNewTaskTx, type ViewApplyResult } from '../into-view';
 import { plannedTask, rowEditParts, type CreateTask } from '../typed-tasks';
-import { editWithRepeatTx } from '../typed-repeat';
+import { orRefuse, rowRepeat } from '../typed-repeat';
+import { weekStart } from '../settings';
+import type { Row } from '@cinnabar/storage/adapter';
 import { getView } from '../views';
 import { reopenedSeries, type Reopened } from '../reopened-series';
-import { stillRepeats } from '../recurrence';
+import { NO_REPEAT, stillRepeats } from '../recurrence';
 import { statusOf } from '../status';
 
 export type { CreateTask } from '../typed-tasks';
@@ -363,8 +365,14 @@ export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, in
   const task = await getTask(ctx, schema, id);
   if (!task) throw new CoreError('That task doesn’t exist.');
   const { next, changes, patch, repeat } = rowEditParts(schema, task, input.edit);
-  if (repeat === undefined) await updateTasksTx(tx, ctx, [id], patch, changes.flags);
-  else await editWithRepeatTx(tx, ctx, { task, patch, flags: changes.flags, repeat });
+  // [CMD-60] the repeat typed, or removed, in the edit's one update (ADR 157)
+  let moreColumns: ((row: Row, groups: Row) => Row) | undefined;
+  if (repeat === null) moreColumns = () => NO_REPEAT;
+  else if (repeat) {
+    const plan = { clock: ctx.clock, weekStart: await weekStart(ctx) };
+    moreColumns = (row, groups) => orRefuse(rowRepeat(plan, { task, row, groups, repeat })).columns;
+  }
+  await updateTasksTx(tx, ctx, [id], { ...patch, moreColumns }, changes.flags);
   if (changes.tags.add.length || changes.tags.remove.length) await setTagsTx(tx, ctx, id, next.tags);
   for (const [key, value] of changes.props) {
     // A typed key that names no property (renamed by sync while the row was open) is left out, as before (ADR 125 decision 2).

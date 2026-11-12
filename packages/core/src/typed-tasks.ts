@@ -8,9 +8,11 @@ import { editedGroups, TIME_FIELDS } from './date-group';
 import { isDropTarget, newTaskChanges, planNewTask, type NewTaskInput } from './into-view';
 import { changedOwnValues, inheritedLists, ownValues } from './own-values';
 import { getTask, type DecodedTask, type Schema } from './query';
+import { quickTaskFields, type QuickValues } from './quick-entry';
 import { previewRowEdit, type RowEdit } from './row-edit';
 import { liveTaskOrNull, validatePatch, type TaskPatch } from './tasks';
-import { newTaskRepeatColumns, previewDates, rowRepeat, type TypedRepeatPreview } from './typed-repeat';
+import { typedRepeatColumns, previewDates, rowRepeat, type TypedRepeatPreview } from './typed-repeat';
+import { weekStart } from './settings';
 import { getView } from './views';
 
 export interface CreateTask extends NewTaskInput {
@@ -34,6 +36,15 @@ export async function plannedTask(ctx: CoreContext, schema: Schema, input: Creat
   return { input: topLevel ? { ...task, inbox: task.inbox ?? true } : task, changes: [], inboxInstead: view !== undefined && topLevel };
 }
 
+/**
+ * [CMD-27] [CMD-22] [CMD-19] [CMD-60] What the entry row's text creates, as `task.new`, `task.newBelow` and `task.newSubtask`
+ * send it and the summary line previews it: the title, the fields typed, under `parentId`; `below` (a task at this level, below
+ * one) keeps that parent over the view's rules. The view and the position are the caller's.
+ */
+export function entryTaskInput(o: { title: string; values?: QuickValues | undefined; parentId?: string | null; below?: boolean }): CreateTask {
+  return { title: o.title, ...quickTaskFields(o.values), ...(o.parentId !== undefined ? { parentId: o.parentId } : {}), ...(o.below ? { keepParent: true } : {}) };
+}
+
 /** The date columns of a task input (its dates and their times), alone: what `validatePatch` reads of them. */
 const datesOf = (input: TaskPatch): TaskPatch => Object.fromEntries([...DATE_FIELDS, ...TIME_FIELDS].flatMap((f) => (input[f] === undefined ? [] : [[f, input[f]]])));
 
@@ -47,7 +58,7 @@ export async function previewNewTaskRepeat(ctx: CoreContext, schema: Schema, inp
   const { repeat } = await planNewTask(ctx, schema, planned);
   if (!repeat?.ok) return repeat ?? null;
   const typed = editedGroups(validatePatch(datesOf(planned.input)).edits, null, ctx.clock);
-  return { ok: true, value: { phrase: repeat.value.phrase, dates: previewDates({ ...typed, ...newTaskRepeatColumns(typed, repeat.value, ctx.clock) }) } };
+  return { ok: true, value: { phrase: repeat.value.phrase, dates: previewDates({ ...typed, ...typedRepeatColumns(typed, repeat.value, ctx.clock) }) } };
 }
 
 /** [CMD-44] What a row edit writes, worked out once for the write and the preview: the task, its own values after, and the patch. */
@@ -72,7 +83,7 @@ export async function previewRowEditRepeat(ctx: CoreContext, schema: Schema, inp
   const { patch, repeat } = rowEditParts(schema, task, input.edit);
   if (!repeat) return null;
   const groups = editedGroups(validatePatch(patch).edits, row as Row, ctx.clock);
-  const planned = await rowRepeat(ctx, { task, row: row as Row, groups, repeat });
+  const planned = rowRepeat({ clock: ctx.clock, weekStart: await weekStart(ctx) }, { task, row: row as Row, groups, repeat });
   if (!planned.ok) return planned;
   const after: Row = { ...(row as Row), ...groups, ...planned.value.columns };
   return { ok: true, value: { phrase: planned.value.phrase, dates: previewDates(after) } };

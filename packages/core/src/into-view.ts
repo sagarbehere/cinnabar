@@ -16,7 +16,7 @@ import {
 import { flagColumn, type SettledFlags } from './move-flags';
 import { movingBlock } from './ordering';
 import { MAX_DEPTH } from './tree';
-import { newTaskRepeat, newTaskRepeatColumns, orRefuse, type Planned, type PlannedNewRepeat } from './typed-repeat';
+import { newTaskRepeat, typedRepeatColumns, orRefuse, type Planned, type PlannedRepeat } from './typed-repeat';
 import type { NewRepeat } from './repeat-plan';
 import type { CopyEdits, Tx } from './tx';
 import type { Row } from '@cinnabar/storage/adapter';
@@ -318,14 +318,6 @@ export async function newTaskChanges(ctx: CoreContext, schema: Schema, into: { v
     .filter((c) => c.field !== 'tags' || c.action !== 'remove' || !typedTags.has(c.value as string));
 }
 
-/** Creates a task in a view, given whole: its add rules' changes (`newTaskChanges`), then the task (`makeNewTaskTx`). */
-export async function createTaskInViewTx(
-  tx: Tx, ctx: CoreContext, schema: Schema, into: { view: View; task: NewTaskInput; keepParent?: boolean },
-): Promise<{ id: string; changes: Change[]; repeat?: string }> {
-  const changes = await newTaskChanges(ctx, schema, into);
-  return { ...(await makeNewTaskTx(tx, ctx, schema, { input: into.task, changes })), changes };
-}
-
 /** A new task as asked for: its fields, and [CMD-60] a repeat typed with them. */
 export type NewTaskInput = NewTask & { repeat?: NewRepeat | undefined };
 
@@ -337,12 +329,12 @@ export async function makeNewTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, w:
   const { values, repeat } = await planNewTask(ctx, schema, w);
   if (!repeat) return { id: await createTaskTx(tx, ctx, schema, values) };
   const planned = orRefuse(repeat);
-  const repeatColumns = (groups: Row) => newTaskRepeatColumns(groups, planned, ctx.clock);
+  const repeatColumns = (groups: Row) => typedRepeatColumns(groups, planned, ctx.clock);
   return { id: await createTaskTx(tx, ctx, schema, { ...values, repeatColumns }), repeat: planned.phrase };
 }
 
 /** A new task's values after the view's `changes` ([DROP-01]), and [CMD-60] its typed repeat planned over them, or the refusal. */
-export async function planNewTask(ctx: CoreContext, schema: Schema, w: { input: NewTaskInput; changes: readonly Change[] }): Promise<{ values: NewTask; repeat?: Planned<PlannedNewRepeat> }> {
+export async function planNewTask(ctx: CoreContext, schema: Schema, w: { input: NewTaskInput; changes: readonly Change[] }): Promise<{ values: NewTask; repeat?: Planned<PlannedRepeat> }> {
   const { repeat, ...typed } = w.input;
   const values = await newTaskValues(ctx, schema, typed, w.changes);
   if (!repeat) return { values };

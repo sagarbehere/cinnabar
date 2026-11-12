@@ -155,15 +155,22 @@ onBeforeUnmount(() => {
 });
 watch(() => props.modelValue, () => (measure(), grow()), { flush: 'post' }); // after the text is drawn
 
-// [UI-68] [CMD-60] What a typed repeat will do, asked of core as the text changes; an answer to older text is dropped (a counter, not a value).
+// [UI-68] [CMD-60] What a typed repeat will do, asked of core when what its plan reads changes (the repeat, the typed dates, the
+// removed tints), not at every keystroke; the last answer stays shown meanwhile, and an answer to older text is dropped (a counter).
 const repeatAnswer = ref<TypedRepeatPreview | null | undefined>(undefined);
+const repeatAsk = computed(() => {
+  const { values, title } = parsed.value;
+  if (!values.repeat) return null;
+  const dates = Object.fromEntries(Object.entries(values).filter(([k]) => k !== 'tags' && k !== 'props'));
+  return { key: JSON.stringify([dates, clearOf(props.own?.tints ?? [], ownLeft.value)]), title, values, clear: clearOf(props.own?.tints ?? [], ownLeft.value) };
+});
 let asked = 0;
-watch(() => (parsed.value.values.repeat ? { title: parsed.value.title, values: parsed.value.values, clear: clearOf(props.own?.tints ?? [], ownLeft.value) } : null), async (typed) => {
+watch(() => repeatAsk.value?.key ?? null, async () => {
   const ask = ++asked;
-  repeatAnswer.value = undefined;
-  const answer = typed && props.repeatPreview ? await props.repeatPreview({ ...typed, id: props.own?.id }) : null;
+  const typed = repeatAsk.value;
+  const answer = typed && props.repeatPreview ? await props.repeatPreview({ title: typed.title, values: typed.values, clear: typed.clear, id: props.own?.id }) : null;
   if (ask === asked) repeatAnswer.value = answer;
-}, { immediate: true, deep: true });
+}, { immediate: true });
 /** [CMD-60] Enter saves nothing while the summary shows a repeat the write would refuse. */
 const refused = computed(() => repeatRefused(parsed.value, repeatAnswer.value));
 
