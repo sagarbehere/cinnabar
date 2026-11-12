@@ -68,20 +68,20 @@ function keptText(e: Extract<CommandEvent, { type: 'kept' }>): string {
 }
 
 /**
- * The toast for a command's events, or null: an undo or redo that kept rows ([CMD-46]), a step that moved a series ([UI-104]), a
- * drop's outcome, else a new task's note ([CMD-20]),
- * else the undo label ([CMD-30]), else the export or import message ([EXP-01], [EXP-06]).
+ * The toast for a command's events, or null: an undo or redo that kept rows ([CMD-46]), a new task's note ([CMD-20], [CMD-60]),
+ * a step that moved a series ([UI-104]), a drop's outcome, else the undo label ([CMD-30]), else the export or import message
+ * ([EXP-01], [EXP-06]).
  */
 export function toastFor(events: readonly CommandEvent[], words: ToastWords): CommandToast | null {
   const of = <T extends CommandEvent['type']>(type: T) => events.find((e): e is Extract<CommandEvent, { type: T }> => e.type === type);
   const kept = of('kept');
   if (kept) return { message: keptText(kept), undo: false };
+  const note = events.find((e) => e.type === 'created' && e.kind === 'task' && e.note); // ADR 204 decision 20: before a series (its repeat is in it, [CMD-60])
+  if (note?.type === 'created' && note.kind === 'task' && note.note) return { message: note.note, undo: true };
   const series = of('series'); // ADR 204 decision 20: before the drop's words, whose changes went to the copy (B-133)
   if (series) return seriesToast(series, words);
   const drop = of('drop');
   if (drop) return dropToast(drop, words);
-  const note = events.find((e) => e.type === 'created' && e.kind === 'task' && e.note);
-  if (note?.type === 'created' && note.kind === 'task' && note.note) return { message: note.note, undo: true };
   const undoable = of('undoable');
   if (undoable) return { message: undoable.label, undo: true };
   if (of('export')) return { message: 'Exported all data', undo: false };

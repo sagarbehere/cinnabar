@@ -1,15 +1,22 @@
 // [DATA-53] Setting a repeat (ADR 204 decisions 2–6): what a phrase gives one task, worked out before anything is written,
 // over what `tasks_v` reads of the task (its own dates and those it inherits). `setRepeat` writes what it says; a preview
 // shows the same (docs/architecture.md §2: a preview of a write calls the function the write uses).
-import { addDays, type IsoDate } from '@cinnabar/filter';
+import { addDays, daysBetween, type IsoDate } from '@cinnabar/filter';
+import type { Row } from '@cinnabar/storage/adapter';
 import type { Clock } from './clock';
-import { anchorToday, ownGroupOf, type OwnGroup } from './date-group';
-import { ANCHOR_FIELD, readRecurrence, type RepeatAnchor, type StoredRepeat } from './recurrence';
+import { anchorToday, dateGroup, editedGroups, ownGroupOf, shiftedDates, type OwnGroup } from './date-group';
+import { ANCHOR_FIELD, readRecurrence, repeatDoneOf, storedRecurrence, type RepeatAnchor, type StoredRepeat } from './recurrence';
 import { firstOccurrence, nextOccurrence } from './repeat-engine';
 import { formatRepeat, parseRepeat, type TypedRepeat } from './repeat-phrase';
 import { writeRule, type RepeatRule } from './repeat-rule';
 import type { RepeatSubject } from './series-state';
 import { quotedTitle } from './title-text';
+
+/** [CMD-60] A repeat typed for a new task: the phrase as typed, and the time typed at its end, the time of the date it repeats. */
+export interface NewRepeat {
+  phrase: string;
+  time: string | null;
+}
 
 /** What the clock and the settings give a plan: today, and the week start ([DATA-27], 1 = Monday). */
 export interface PlanContext {
@@ -136,4 +143,18 @@ export function repeatPlan(s: RepeatSubject, phrase: string, ctx: PlanContext): 
   const keepCount = had !== null && countOf(had.rule) === countOf(repeat.rule);
   const left = (countOf(repeat.rule) ?? Infinity) - (keepCount ? s.repeatDone : 0);
   return { ok: true, same: false, repeat, from: group, first, keepCount, occurrences: occurrencesFrom(repeat, first, left) };
+}
+
+/**
+ * [DATA-53] The columns setting a repeat writes on the task stored as `row` (a new task: the groups it is made with), in one
+ * update: the repeat, its count (kept or 0) and the date groups: its own dates moved as far as the anchor (each group's time
+ * and zone kept); an inherited anchor written whole as its own; an anchor with no date given the first occurrence alone.
+ */
+export function repeatColumns(row: Row, plan: Extract<RepeatPlan, { same: false }>, clock: Pick<Clock, 'now' | 'today' | 'timeZone'>): Row {
+  const field = ANCHOR_FIELD[plan.repeat.anchor];
+  const { from, first } = plan;
+  const groups = from.date === null
+    ? editedGroups({ [field]: first }, row, clock)
+    : { ...shiftedDates(row, daysBetween(from.date, first), clock), ...(from.inherited ? dateGroup(field, first, from.time, from.zone) : {}) };
+  return { ...groups, recurrence: storedRecurrence(plan.repeat), repeat_done: plan.keepCount ? repeatDoneOf(row.repeat_done) : 0 };
 }

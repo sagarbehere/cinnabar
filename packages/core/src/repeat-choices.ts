@@ -35,8 +35,9 @@ const DAY_FREE = ['every day', 'every weekday', 'every week', 'every month', 'ev
 /**
  * [UI-102] The phrases suggested for a task whose repeat would follow `day` (ADR 204 decision 13): every day, every weekday,
  * its weekday, its day of the month (the last day on a month's last), its weekday of the month (the last on a 5th), its day of the year.
+ * [CMD-43] Quick entry's `/repeat` offers them from today.
  */
-function suggestionsOn(day: IsoDate, weekStart: number): string[] {
+export function suggestionsOn(day: IsoDate, weekStart: number): string[] {
   const p = dayParts(day);
   const end = null;
   return [

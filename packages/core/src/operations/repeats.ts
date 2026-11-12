@@ -1,15 +1,12 @@
 // [DATA-53] [DATA-61] Operations on a task's repeat (ADR 200 decisions 31 and 37, D134; ADR 204 decisions 2–6): setting one,
 // skipping an occurrence, and removing it. Each runs inside the caller's transaction, so a command stays one undo step.
-import { daysBetween, type IsoDate } from '@cinnabar/filter';
-import type { Row } from '@cinnabar/storage/adapter';
-import type { Clock } from '../clock';
+import type { IsoDate } from '@cinnabar/filter';
 import { completionPlan } from '../completions';
 import type { CoreContext } from '../context';
-import { dateGroup, editedGroups, shiftedDates } from '../date-group';
 import { CoreError } from '../errors';
 import { storedTitle, type Schema } from '../query';
-import { ANCHOR_FIELD, hasRepeat, repeatDoneOf, storedRecurrence, type RepeatAnchor, type SeriesMove } from '../recurrence';
-import { datesMove, repeatPlan, type RepeatPlan } from '../repeat-plan';
+import { hasRepeat, type RepeatAnchor, type SeriesMove } from '../recurrence';
+import { datesMove, repeatColumns, repeatPlan } from '../repeat-plan';
 import { formatRepeat } from '../repeat-phrase';
 import { repeatSubjectsOf, skippable, subjectOfStored, type RepeatSubject } from '../series-state';
 import { weekStart } from '../settings';
@@ -22,22 +19,6 @@ import type { Tx } from '../tx';
  * `phrase`, the repeat it has now as it is shown ([CMD-59]), which its toast says ([UI-104]).
  */
 export type RepeatSet = { id: string; phrase: string } & ({ outcome: 'set'; anchor: RepeatAnchor; date: IsoDate; moved: boolean } | { outcome: 'same' });
-
-type SetPlan = Extract<RepeatPlan, { same: false }>;
-
-/**
- * [DATA-53] The columns setting a repeat writes on the task stored as `row`, in one update: the repeat, its count (kept
- * or 0) and the date groups: its own dates moved as far as the anchor (each group's time and zone kept); an inherited
- * anchor written whole as its own; an anchor with no date given the first occurrence alone.
- */
-function setValues(row: Row, plan: SetPlan, clock: Pick<Clock, 'now' | 'today' | 'timeZone'>): Row {
-  const field = ANCHOR_FIELD[plan.repeat.anchor];
-  const { from, first } = plan;
-  const groups = from.date === null
-    ? editedGroups({ [field]: first }, row, clock)
-    : { ...shiftedDates(row, daysBetween(from.date, first), clock), ...(from.inherited ? dateGroup(field, first, from.time, from.zone) : {}) };
-  return { ...groups, recurrence: storedRecurrence(plan.repeat), repeat_done: plan.keepCount ? repeatDoneOf(row.repeat_done) : 0 };
-}
 
 /**
  * [DATA-53] *Repeat…*: the phrase set on each task of `ids`, read for each ([CMD-59], its anchor's date giving `every week`
@@ -60,7 +41,7 @@ export async function setRepeat(tx: Tx, ctx: CoreContext, schema: Schema, input:
       out.push({ id, phrase, outcome: 'same' });
       continue;
     }
-    await tx.update('task', id, setValues(row, plan, ctx.clock));
+    await tx.update('task', id, repeatColumns(row, plan, ctx.clock));
     out.push({ id, phrase, outcome: 'set', anchor: plan.repeat.anchor, date: plan.first, moved: datesMove(plan) });
   }
   return out;

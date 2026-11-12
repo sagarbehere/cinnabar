@@ -21,6 +21,7 @@ import { liveTaskStates } from '../tasks';
 import type { ChangeSet } from '../tx';
 import { undoable, undoableSeries } from './undoable';
 import { quotedTitle } from '../title-text';
+import { repeatsText } from '../repeat-phrase';
 
 
 /**
@@ -57,11 +58,14 @@ export function addNewTaskCommands(add: Add): void {
   async function newTask(ctx: RunContext, label: string, input: CreateTask) {
     const schema = await ctx.schema();
     let made: CreatedTask | undefined;
-    await undoable(ctx, named(label, input.title), async (tx) => {
+    const step = named(label, input.title);
+    await undoable(ctx, step, async (tx) => {
       made = await createTask(tx, ctx.core, schema, { ...input, viewId: ctx.view?.id });
     });
-    const { id, inboxInstead } = made as CreatedTask;
-    ctx.notify(inboxInstead ? { type: 'created', kind: 'task', id, note: `Added to Inbox: ${ctx.view?.name} can’t hold new tasks` } : { type: 'created', kind: 'task', id }); // [CMD-20]
+    const { id, inboxInstead, repeat } = made as CreatedTask;
+    const inbox = inboxInstead ? `Added to Inbox: ${ctx.view?.name} can’t hold new tasks` : undefined; // [CMD-20]
+    const note = repeat === undefined ? inbox : `${inbox ?? step} · ${repeatsText(repeat)}`; // [CMD-60] the note ends in its repeat
+    ctx.notify({ type: 'created', kind: 'task', id, ...(note === undefined ? {} : { note }) });
   }
   /** `position`: first or last among the top-level tasks ([CMD-29]); last when not given. */
   const newTopLevel = (ctx: RunContext, title: string, position?: 'first' | 'last', values?: QuickValues) =>

@@ -103,8 +103,8 @@ export interface FieldInfo {
   sortRank?: number;
   /** [DROP-06] Settable by inversion but not by a view's rule (ADR 076). Absent: a rule may set it when `settable`. */
   inRules?: false;
-  /** [CMD-37] Set by quick entry; `aliases` are the words that name it after `/` besides its label. */
-  quick?: { aliases: readonly string[] };
+  /** [CMD-37] Set by quick entry; `aliases` are the words that name it after `/` besides its label; `kind` `repeat`: its value is a repeat phrase ([CMD-60]). */
+  quick?: { aliases: readonly string[]; kind?: 'repeat' };
   /** [DATA-05] One of the task's own text columns a patch writes (`updateTasksTx`), each checked by `taskFieldProblem`. */
   patched?: true;
   /** [CMD-29] Holds the time of the write that made the task (or a later one), so sorted newest first a new task comes first. */
@@ -125,7 +125,7 @@ const CATALOGUE = [
   { name: 'tags', inSettings: true, alias: 'tags', label: 'Tags', shortLabel: 'Tags', word: 'tags', type: 'tags', settable: true, quick: { aliases: ['tag'] } },
   { name: 'inbox', inSettings: true, alias: 'inbox', label: 'Inbox', shortLabel: 'Inbox', word: 'inbox', type: 'boolean', settable: true, inherit: { byDefault: true }, quick: { aliases: [] } }, // [DATA-28]
   { name: 'someday', inSettings: true, alias: 'someday', label: 'Someday', shortLabel: 'Someday', word: 'someday', type: 'boolean', settable: true, inherit: { byDefault: true }, quick: { aliases: [] } }, // [DATA-30]
-  { name: 'repeats', inSettings: true, alias: 'repeats', label: 'Repeats', shortLabel: 'Repeats', word: 'repeats', type: 'boolean', settable: false, chip: { byDefault: true, look: 'icon' } }, // [FILT-24] ADR 204 decision 15: read-only
+  { name: 'repeats', inSettings: true, alias: 'repeats', label: 'Repeats', shortLabel: 'Repeats', word: 'repeats', type: 'boolean', settable: false, quick: { aliases: ['repeat'], kind: 'repeat' }, chip: { byDefault: true, look: 'icon' } }, // [FILT-24] ADR 204 decision 15: read-only; [CMD-60] `/repeat` reads a phrase
   { name: 'parent_id', alias: 'parent', label: 'Parent', shortLabel: 'Parent', word: 'parent', type: 'parent', settable: true, inBuilder: false, inRules: false },
   { name: 'created_at', alias: 'created', label: 'Created', shortLabel: 'Created', word: 'created', type: 'timestamp', settable: false, sortRank: 6, stampedNow: true },
   { name: 'updated_at', alias: 'updated', label: 'Updated', shortLabel: 'Updated', word: 'updated', type: 'timestamp', settable: false, sortRank: 7, stampedNow: true },

@@ -194,7 +194,10 @@ export async function liveTaskOrNull(ctx: CoreContext, id: string): Promise<Live
   return row ? { ...row, title: storedTitle(row.title), status: statusOf(row.status), parent_id: textOrNull(row.parent_id) } : null;
 }
 
-export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, input: NewTask): Promise<string> {
+/** A new task as `createTaskTx` writes it; `repeatColumns`, [CMD-60] the columns its repeat adds to its date groups (`newTaskRepeatColumns`). */
+type TaskInsert = NewTask & { repeatColumns?: (groups: Row) => Row };
+
+export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, input: TaskInsert): Promise<string> {
   const parentId = input.parentId ?? null;
   if (parentId !== null) await liveTask(ctx, parentId);
   const tooDeep = parentId === null ? null : await depthProblem(ctx, parentId, null);
@@ -202,6 +205,7 @@ export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, inp
   const { fields, edits } = validatePatch({ status: 'open', ...input });
   if (fields.status !== 'open') fields.completed_at = tx.time(); // the step's one time (review N1 of 3534c54)
   const id = ctx.ids();
+  const groups = editedGroups(edits, null, ctx.clock); // [DATA-46] a time set on a new task takes the clock's zone
   tx.insert('task', {
     parent_id: parentId,
     order_key: await taskPositionKey(tx, ctx, { parent: parentId, position: input.position ?? 'last', id }),
@@ -209,7 +213,7 @@ export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, inp
     inbox: flagColumn(input.inbox),
     someday: flagColumn(input.someday),
     ...fields,
-    ...editedGroups(edits, null, ctx.clock), // [DATA-46] a time set on a new task takes the clock's zone
+    ...groups, ...input.repeatColumns?.(groups),
     created_at: tx.time(), // [DATA-35]; the step's time, as its completed_at (R-344)
     created_by: ctx.device,
   }, id);

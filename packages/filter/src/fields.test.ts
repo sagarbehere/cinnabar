@@ -16,13 +16,14 @@ describe('the built-in field catalogue', () => {
     expect(INHERITABLE_FIELDS).toEqual(['do_date', 'due_date', 'deadline', 'inbox', 'someday']);
   });
 
-  it('[FILT-24] `repeats` is a read-only yes/no: filtered by, never set (no flag, no rule, no quick entry, no inversion)', () => {
+  it('[FILT-24] [CMD-60] `repeats` is a read-only yes/no: filtered by, never set as one (no flag, no rule, no inversion); quick entry reads a phrase for it', () => {
     expectTypeOf<FlagField>().toEqualTypeOf<'inbox' | 'someday'>(); // what `task.setFlag`, the panes and quick entry take
     expectTypeOf<YesNoField>().toEqualTypeOf<'inbox' | 'someday' | 'repeats'>();
     const repeats = BUILTIN_FIELDS.find((f) => f.name === 'repeats');
     expect(repeats && { type: repeats.type, settable: repeats.settable, alias: repeats.alias }).toEqual({ type: 'boolean', settable: false, alias: 'repeats' });
     expect(isFlagField('repeats')).toBe(false);
-    expect([RULE_FIELDS, QUICK_FIELDS].some((l) => l.some((f) => f.name === 'repeats'))).toBe(false);
+    expect(RULE_FIELDS.some((f) => f.name === 'repeats')).toBe(false);
+    expect(QUICK_FIELDS.find((f) => f.name === 'repeats')?.quick).toEqual({ aliases: ['repeat'], kind: 'repeat' }); // a phrase, never yes/no
     expect(TASKS_V_COLUMNS.has('repeats')).toBe(true);
     expect(keyProblem('repeats')).toBe('“repeats” is a name the app uses.');
   });
@@ -39,7 +40,7 @@ describe('the built-in field catalogue', () => {
     expect(names(BUILDER_FIELDS)).toEqual(['title', 'notes', 'status', 'completed_at', 'do_date', 'due_date', 'deadline', 'tags', 'inbox', 'someday', 'repeats', 'created_at', 'updated_at', 'child_count']);
     expect(names(SORT_FIELDS)).toEqual(['do_date', 'due_date', 'deadline', 'title', 'status', 'created_at', 'updated_at', 'completed_at']);
     expect(names(RULE_FIELDS)).toEqual(['status', 'do_date', 'due_date', 'deadline', 'tags', 'inbox', 'someday']);
-    expect(QUICK_FIELDS.map((f) => [f.name, f.quick.aliases])).toEqual([['do_date', ['do']], ['due_date', ['due']], ['deadline', []], ['tags', ['tag']], ['inbox', []], ['someday', []]]);
+    expect(QUICK_FIELDS.map((f) => [f.name, f.quick.aliases])).toEqual([['do_date', ['do']], ['due_date', ['due']], ['deadline', []], ['tags', ['tag']], ['inbox', []], ['someday', []], ['repeats', ['repeat']]]);
     expect(STAMPED_FIELDS).toEqual(['created_at', 'updated_at']);
     expect(PATCHED_FIELDS).toEqual(['title', 'notes', 'status', 'do_date', 'do_time', 'due_date', 'deadline']);
   });

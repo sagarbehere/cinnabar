@@ -94,8 +94,8 @@ export function tintPieces(text: string, spans: readonly Pick<QuickSpan, 'start'
 
 
 
-/** [CMD-43] [PROP-25] A field's kind as completion shows it: a type's hint; a built-in flag, which `/` only sets, "yes". */
-const kindHint = (kind: QuickField['kind']) => (kind === 'yes' ? 'yes' : typeLabel(kind, 'hint'));
+/** [CMD-43] [PROP-25] A field's kind as completion shows it: a type's hint; a built-in flag, which `/` only sets, "yes"; Repeats, "repeat" ([CMD-60]). */
+const kindHint = (kind: QuickField['kind']) => (kind === 'yes' || kind === 'repeat' ? kind : typeLabel(kind, 'hint'));
 
 /** [CMD-36] What quick entry needs from the app: the properties, existing tags, today, the week start and the time format. */
 export interface QuickContext {

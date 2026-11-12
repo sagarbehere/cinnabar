@@ -187,6 +187,9 @@ export function nthText(n: number): string {
 export const dayName = (d: Weekday): string => SHORT_WEEKDAY_NAMES[isoDayOf(d) - 1] as string;
 const every = (interval: number, unit: string): string => (interval === 1 ? `every ${unit}` : `every ${interval} ${unit}s`);
 
+/** [UI-103] [UI-104] [CMD-60] What a task's repeat is called wherever a sentence names it: "Repeats every Mon". */
+export const repeatsText = (phrase: string): string => `Repeats ${phrase}`;
+
 /** [CMD-59] The one canonical phrase of a repeat (D128). */
 export function formatRepeat(repeat: Repeat): string {
   const { rule } = repeat;

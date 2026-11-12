@@ -16,6 +16,8 @@ import {
 import { flagColumn, type SettledFlags } from './move-flags';
 import { movingBlock } from './ordering';
 import { MAX_DEPTH } from './tree';
+import { newTaskRepeat, newTaskRepeatColumns } from './new-task-repeat';
+import type { NewRepeat } from './repeat-plan';
 import type { CopyEdits, Tx } from './tx';
 import type { Row } from '@cinnabar/storage/adapter';
 import { repeatingCompletionsTx } from './completions';
@@ -298,8 +300,8 @@ async function completionChoice(
  * subtask keeps the parent it was created under ([CMD-19]).
  */
 export async function createTaskInViewTx(
-  tx: Tx, ctx: CoreContext, schema: Schema, into: { view: View; task: NewTask; keepParent?: boolean },
-): Promise<{ id: string; changes: Change[] }> {
+  tx: Tx, ctx: CoreContext, schema: Schema, into: { view: View; task: NewTaskInput; keepParent?: boolean },
+): Promise<{ id: string; changes: Change[]; repeat?: string }> {
   const { view, task: input } = into;
   const parentId = input.parentId ?? null;
   const blank: TaskRow = {
@@ -316,8 +318,23 @@ export async function createTaskInViewTx(
     .filter((c) => (parentId === null && !into.keepParent) || c.field !== 'parent_id')
     .filter((c) => c.field === 'tags' || c.field === 'parent_id' || !typed.has(c.field))
     .filter((c) => c.field !== 'tags' || c.action !== 'remove' || !typedTags.has(c.value as string));
-  const id = await createTaskTx(tx, ctx, schema, await newTaskValues(ctx, schema, input, changes));
-  return { id, changes };
+  return { ...(await makeNewTaskTx(tx, ctx, schema, { input, changes })), changes };
+}
+
+/** A new task as asked for: its fields, and [CMD-60] a repeat typed with them. */
+export type NewTaskInput = NewTask & { repeat?: NewRepeat | undefined };
+
+/**
+ * Makes a new task with the values the view's `changes` give it ([DROP-01]), and [CMD-60] its repeat planned over them
+ * (ADR 204 decision 9), in its one insert; `repeat`, the repeat it got as shown.
+ */
+export async function makeNewTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, w: { input: NewTaskInput; changes: readonly Change[] }): Promise<{ id: string; repeat?: string }> {
+  const { repeat, ...typed } = w.input;
+  const values = await newTaskValues(ctx, schema, typed, w.changes);
+  if (!repeat) return { id: await createTaskTx(tx, ctx, schema, values) };
+  const planned = await newTaskRepeat(ctx, schema, { typed, values, repeat, passed: await passedDown(ctx, schema, values.parentId ?? null) });
+  const repeatColumns = (groups: Row) => newTaskRepeatColumns(groups, planned, ctx.clock);
+  return { id: await createTaskTx(tx, ctx, schema, { ...values, repeatColumns }), repeat: planned.phrase };
 }
 
 /**
@@ -346,7 +363,7 @@ async function passedDownAll(ctx: CoreContext, schema: Schema, parentIds: readon
  * multi-select option adds to what the task would show where it ends up, as an added option does on every
  * path (ADR 084, ADR 158); a cleared list keeps the tags typed.
  */
-export async function newTaskValues(ctx: CoreContext, schema: Schema, input: NewTask, changes: readonly Change[]): Promise<NewTask> {
+async function newTaskValues(ctx: CoreContext, schema: Schema, input: NewTask, changes: readonly Change[]): Promise<NewTask> {
   const parentId = parentAfter(changes, input.parentId ?? null);
   const isList = (key: string) => findPropertyByKey(schema, key, { flagged: false })?.type === 'multi_select';
   const typed = Object.entries(input.props ?? {});

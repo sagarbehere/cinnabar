@@ -24,7 +24,8 @@ import { UndoStack } from './commands/undo';
 import { NOTHING_LOADED } from './property-for-p';
 import { maintenance, type MaintenanceReport } from './maintenance';
 import { seedNewAccount } from './views';
-import { recurrenceText } from './recurrence';
+import { readRecurrence, recurrenceText } from './recurrence';
+import { writeRule } from './repeat-rule';
 
 /** A clock frozen at 9:00 UTC on `today`, in `timeZone` (UTC unless given): the one frozen clock for tests (R-39, R-04). */
 export const fixedClock = (today: string = FIXTURE_TODAY, timeZone = 'UTC'): Clock =>
@@ -247,6 +248,13 @@ export async function repeatTestCore(): Promise<{ t: TestCore; plan: PlanContext
 export async function repeatStored(t: Pick<TestCore, 'storage'>, id: string, rule: string, o: { from?: string; anchor?: string; done?: number } = {}): Promise<void> {
   const recurrence = recurrenceText(rule, o.from ?? 'schedule', o.anchor ?? 'do');
   await writtenElsewhere(t, 'task', id, { recurrence, repeat_done: o.done ?? 0 });
+}
+
+/** [DATA-51] A task's stored repeat as its RRULE text, what it counts from and its anchor; undefined with none, or one that can't be read. */
+export async function storedRepeat(t: Pick<TestCore, 'storage'>, id: string): Promise<{ rule: string; from: string; anchor: string } | undefined> {
+  const [row] = await storedRows(t, 'task', { id });
+  const r = readRecurrence(row?.recurrence);
+  return r === null || r === 'unreadable' ? undefined : { rule: writeRule(r.rule), from: r.from, anchor: r.anchor };
 }
 
 /** [ADR 120] A live task made through core, then left with `values` by another device or an older version. */

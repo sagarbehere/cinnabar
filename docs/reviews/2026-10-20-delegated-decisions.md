@@ -925,3 +925,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Picked:** offer it: core's `anchorChoices` always includes the date the controls name, and says which choice is on; the component draws what it is given.
 - **Why:** the row shows what will be written, and pressing another date changes it; dropping it would silently undo what was typed.
 
+
+## D143 — quick entry's repeat: the split's base module, the piece's form, the toast's note (ADR 204 decisions 9, 19, 20; [CMD-60], 2026-11-12)
+
+- **Question:** decision 19 splits `quick-entry.ts` into `quick-end-pieces.ts` and `quick-repeat.ts`, but the stages read one another (the markers need a value reader, the end pieces need the markers' types, the parser needs both); and the ADR leaves open where a repeat piece may start, how long it may be, what `/repeat`'s completion inserts, and what a created task's toast says when it has a repeat but went nowhere unusual.
+- **Options:** (split) keep the shared reading in `quick-entry.ts` with a cycle, or a fourth module for it; (piece) any words, or only from `every`; (completion) the phrase lower case, or as shown; (note) "Repeats every Mon" alone, or after the undo label.
+- **Picked:** a fourth module, `quick-scan.ts` (tokens, fields, values), so the four import one way (dependency-cruiser refuses cycles); a repeat piece starts with `every`, at most 30 words (`REPEAT_WORDS`, its time included), which keeps the reading back cheap; completion inserts the phrase as shown (`every Thu `), which reads back the same; a new task's note is the undo label or the Inbox note, then " · Repeats every Mon" (`repeatsText`, the words the ↻ chip's tooltip and the set toast use).
+- **Why:** each is the smallest choice that fits the code: no cycle; the phrases all start with `every` ([CMD-59]); the canonical form is what the app shows everywhere; the toast keeps naming the task, as [CMD-30] does, and adds what the summary line promised.

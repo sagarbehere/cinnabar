@@ -15,7 +15,7 @@ describe('completionItems', () => {
   it('[CMD-43] after `/`: the fields by name or alias, built-ins first, then properties under one heading', () => {
     const items = completionItems('Plan /', 6, ctx)?.items ?? [];
     expect(items.map((i) => i.id)).toEqual([
-      'field:do_date', 'field:due_date', 'field:deadline', 'field:tags', 'field:inbox', 'field:someday',
+      'field:do_date', 'field:due_date', 'field:deadline', 'field:tags', 'field:inbox', 'field:someday', 'field:repeats',
       ...properties.map((p) => `field:${p.key}`),
     ]);
     expect(items.filter((i) => i.group).map((i) => `${i.id} ${i.group}`)).toEqual([`field:${properties[0]?.key} Your properties`]);

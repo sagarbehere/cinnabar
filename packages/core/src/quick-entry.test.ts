@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { assemble, endPieces, markers, NO_TITLE_TEXT, parseQuickEntry, quickFields, quickTaskFields, scan, type QuickEntryContext } from './quick-entry';
+import { assemble, markers, NO_TITLE_TEXT, parseQuickEntry, quickFields, quickTaskFields, type QuickEntryContext } from './quick-entry';
+import { endPieces } from './quick-end-pieces';
+import { scan } from './quick-scan';
 import { fixtureDefs, NOT_TIMES, propertyDef, WRITTEN_TIMES } from './testing';
 import { dateEditValue } from './date-group';
 
@@ -172,8 +174,8 @@ describe('quick entry: twice, kept as text', () => {
 describe('quick entry: fields', () => {
   it('[CMD-43] built-ins first, then properties in Settings order', () => {
     const names = quickFields([...properties].reverse()).map((f) => f.name);
-    expect(names.slice(0, 6)).toEqual(['Do date', 'Due date', 'Deadline', 'Tags', 'Inbox', 'Someday']);
-    expect(names.slice(6)).toEqual(['Priority', 'Energy', 'Estimate', 'Context', 'Waiting on', 'Urgent', 'Points', 'Review']);
+    expect(names.slice(0, 7)).toEqual(['Do date', 'Due date', 'Deadline', 'Tags', 'Inbox', 'Someday', 'Repeats']);
+    expect(names.slice(7)).toEqual(['Priority', 'Energy', 'Estimate', 'Context', 'Waiting on', 'Urgent', 'Points', 'Review']);
   });
 });
 

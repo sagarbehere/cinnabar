@@ -14,21 +14,21 @@ import { changedOwnValues, inheritedLists, ownValues } from '../own-values';
 import { previewRowEdit, type RowEdit } from '../row-edit';
 import { knownOptions } from '../values';
 import {
-  CHECKED_TASK_FIELDS, createTaskTx, deleteBranchTx, liveRowsAheadTx, liveTask, liveTaskStates, liveTasks, moveTaskTx, normalizeTagOrThrow, completionQuestion, planListDrop, setStatusesTx,
-  moveTasksTx, setPropertyValueTx, setPropertyValuesTx, setTagsTx, tagsOfAll, updateTasksTx, writeTagsTx, type CompletionChoice, type DropPlacement, type NewTask, type SubtaskChoice, type TaskPatch,
+  CHECKED_TASK_FIELDS, deleteBranchTx, liveRowsAheadTx, liveTask, liveTaskStates, liveTasks, moveTaskTx, normalizeTagOrThrow, completionQuestion, planListDrop, setStatusesTx,
+  moveTasksTx, setPropertyValueTx, setPropertyValuesTx, setTagsTx, tagsOfAll, updateTasksTx, writeTagsTx, type CompletionChoice, type DropPlacement, type SubtaskChoice, type TaskPatch,
 } from '../tasks';
 export type { CompletionChoice, SubtaskChoice } from '../tasks';
 import { movingBlock, siblingsOf, type Position } from '../ordering';
 import { indentMoves, outdentMoves } from '../indent-moves';
 import type { Tx } from '../tx';
 import { readAheadTx } from '../chunks';
-import { applyViewToTasksTx, createTaskInViewTx, isDropTarget, newTaskValues, type ViewApplyResult } from '../into-view';
+import { applyViewToTasksTx, createTaskInViewTx, isDropTarget, makeNewTaskTx, type NewTaskInput, type ViewApplyResult } from '../into-view';
 import { getView } from '../views';
 import { reopenedSeries, type Reopened } from '../reopened-series';
 import { stillRepeats } from '../recurrence';
 import { statusOf } from '../status';
 
-export interface CreateTask extends NewTask {
+export interface CreateTask extends NewTaskInput {
   /** The view the task is created in: its add rules fill the task in when it can take tasks ([CMD-10], [DROP-07]). */
   viewId?: string | undefined;
   /** [CMD-22] Keep `parentId` even when the view's rules would choose a parent (a task created below another). */
@@ -37,7 +37,7 @@ export interface CreateTask extends NewTask {
 
 /** The fields a task input may name: a new task's (`CreateTask`), and an update's (`TaskUpdate`). */
 // [DATA-46] The fields a task edit names (`CHECKED_TASK_FIELDS`: a date's time of day too, which the group writer turns into the group).
-const NEW_TASK_FIELDS: ReadonlySet<string> = new Set([...CHECKED_TASK_FIELDS, ...FLAG_FIELDS, 'parentId', 'position', 'tags', 'props', 'viewId', 'keepParent']);
+const NEW_TASK_FIELDS: ReadonlySet<string> = new Set([...CHECKED_TASK_FIELDS, ...FLAG_FIELDS, 'parentId', 'position', 'tags', 'props', 'repeat', 'viewId', 'keepParent']);
 // arch-exception(builtin-field-list): built from the catalogue's lists; 'tags' and 'props' are the patch's own keys, not a list of fields
 const UPDATE_FIELDS: ReadonlySet<string> = new Set([...CHECKED_TASK_FIELDS.filter((f) => f !== 'status'), ...FLAG_FIELDS, 'tags', 'props']);
 
@@ -53,6 +53,8 @@ export interface CreatedTask {
   changes: Change[];
   /** [CMD-20] The view couldn't hold tasks, so the task went to the Inbox instead. */
   inboxInstead: boolean;
+  /** [CMD-60] The repeat it was made with, as shown ([CMD-59]). */
+  repeat?: string | undefined;
 }
 
 /**
@@ -68,8 +70,8 @@ export async function createTask(tx: Tx, ctx: CoreContext, schema: Schema, input
     return { ...(await createTaskInViewTx(tx, ctx, schema, { view, task, keepParent: keepParent === true })), inboxInstead: false };
   }
   const topLevel = (task.parentId ?? null) === null;
-  const id = await createTaskTx(tx, ctx, schema, await newTaskValues(ctx, schema, topLevel ? { ...task, inbox: task.inbox ?? true } : task, [])); // [DATA-31] typed options add to what it inherits
-  return { id, changes: [], inboxInstead: view !== undefined && topLevel };
+  const made = await makeNewTaskTx(tx, ctx, schema, { input: topLevel ? { ...task, inbox: task.inbox ?? true } : task, changes: [] }); // [DATA-31] typed options add to what it inherits
+  return { ...made, changes: [], inboxInstead: view !== undefined && topLevel };
 }
 
 export type Completed =

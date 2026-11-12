@@ -6,7 +6,7 @@ import { builtinName, type IsoDate } from '@cinnabar/filter';
 import type { Clock } from './clock';
 import { ANCHOR_FIELD, hasRepeat, readRecurrence } from './recurrence';
 import { repeatLabel } from './repeat-choices';
-import { formatRepeat } from './repeat-phrase';
+import { formatRepeat, repeatsText } from './repeat-phrase';
 import { seriesState, subjectOfView } from './series-state';
 import { statusOf } from './status';
 import { quotedTitle } from './title-text';
@@ -31,7 +31,7 @@ interface RepeatShown {
 export function repeatShown(row: ViewRow): RepeatShown | null {
   const repeat = readRecurrence(row.recurrence);
   if (repeat === 'unreadable') return { kind: 'unreadable', label: 'Repeat can’t be read' };
-  if (repeat) return { kind: 'repeats', label: `Repeats ${formatRepeat(repeat)}` };
+  if (repeat) return { kind: 'repeats', label: repeatsText(formatRepeat(repeat)) };
   return isDoneOccurrence(row) ? { kind: 'occurrence', label: 'Done occurrence of a repeating task' } : null;
 }
 

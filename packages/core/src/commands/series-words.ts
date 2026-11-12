@@ -7,6 +7,7 @@ import { quotedTitle } from '../title-text';
 import type { Completion } from '../tx';
 import type { Skipped } from '../operations/repeats';
 import { phraseForAll } from '../repeat-plan';
+import { repeatsText } from '../repeat-phrase';
 import type { SeriesStep } from './registry';
 import { completedText } from './task-words';
 import type { CommandToast, ToastWords } from './toast-words';
@@ -52,7 +53,7 @@ function setToast(e: Extract<SeriesStep, { step: 'set' }>, words: ToastWords): C
   if (!written.length) return { message: only && e.set.length === 1 ? `Already repeats ${phrase}` : `${plural(e.set.length, 'task', 'tasks')} already repeat ${phrase}`, undo: false };
   if (only?.outcome === 'set' && e.set.length === 1) {
     const field = builtinName(ANCHOR_FIELD[only.anchor], 'word');
-    return { message: `Repeats ${phrase} · ${field}${only.moved ? ' moved to' : ''} ${words.formatDate(only.date)}`, undo: true };
+    return { message: `${repeatsText(phrase)} · ${field}${only.moved ? ' moved to' : ''} ${words.formatDate(only.date)}`, undo: true };
   }
   const moved = written.filter((s) => s.outcome === 'set' && s.moved).length;
   const already = e.set.length - written.length;

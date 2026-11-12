@@ -4,10 +4,11 @@
 import { addDays, findField, formatConditionValue, readBoxItems, shortWeekday, type Literal, startOfNextWeek, type FieldInfo, type SchemaContext, type SelectOption } from '@cinnabar/filter';
 import type { PropertyDef } from './query';
 import { quickFields, type QuickField } from './quick-entry';
+import { repeatLabel, suggestionsOn } from './repeat-choices';
 import { tagChoices } from './tags';
 
 export type CompletionItem = {
-  /** Unique in the list: `field:<key>`, `tag:<tag>`, `option:<id>`, `date:<words>`. */
+  /** Unique in the list: `field:<key>`, `tag:<tag>`, `option:<id>`, `date:<words>`, `repeat:<phrase>`. */
   id: string;
   label: string;
   /** What replaces the word. */
@@ -19,6 +20,7 @@ export type CompletionItem = {
   | { kind: 'tag' }
   | { kind: 'option' }
   | { kind: 'date'; date: string }
+  | { kind: 'repeat' }
 );
 
 export interface Completion {
@@ -79,14 +81,22 @@ function dateItems(query: string, today: string, weekStart: number): CompletionI
     .map(([label, words, date]) => ({ kind: 'date', date, id: `date:${words}`, label, insert: `${words} ` }));
 }
 
-/** The values offered after `/field ` for a field that has a list: tags, a select's options, dates. */
+/** [CMD-43] [CMD-60] A repeat's suggestions from today, as the repeat picker offers them for a task with no date ([UI-102]); narrowed by what's typed. */
+function repeatItems(query: string, dates: NonNullable<CompletionContext['dates']>): CompletionItem[] {
+  return suggestionsOn(dates.today, dates.weekStart)
+    .filter((phrase) => !query || phrase.toLowerCase().includes(query))
+    .map((phrase) => ({ kind: 'repeat', id: `repeat:${phrase}`, label: repeatLabel(phrase), insert: `${phrase} ` }));
+}
+
+/** The values offered after `/field ` for a field that has a list: tags, a select's options, dates, a repeat's suggestions. */
 function valueItems(word: string, before: string, fields: readonly QuickField[], ctx: CompletionContext): CompletionItem[] | null {
-  const listed = (x: QuickField) => x.kind === 'tags' || x.kind === 'select' || x.kind === 'multi_select' || (x.kind === 'date' && ctx.dates !== undefined);
+  const listed = (x: QuickField) => x.kind === 'tags' || x.kind === 'select' || x.kind === 'multi_select' || ((x.kind === 'date' || x.kind === 'repeat') && ctx.dates !== undefined);
   const f = fields.find((x) => listed(x) && [x.name, ...x.aliases].some((n) => new RegExp(`(^|\\s)/${escape(n.toLowerCase())} $`).test(before)));
   if (!f) return null;
   const q = word.toLowerCase();
   if (f.kind === 'tags') return tagItems(word.replace(/^#/, ''), ctx.tags, '');
   if (f.kind === 'date' && ctx.dates) return dateItems(q, ctx.dates.today, ctx.dates.weekStart);
+  if (f.kind === 'repeat' && ctx.dates) return repeatItems(q, ctx.dates);
   return optionMatches(q, f.property?.options ?? []).map((o) => ({ kind: 'option', id: `option:${o.id}`, label: o.label, insert: `${o.label} ` }));
 }
 

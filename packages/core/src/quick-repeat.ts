@@ -1,0 +1,44 @@
+// [CMD-60] A repeat typed in quick entry (ADR 204 decision 19): a repeat phrase ([CMD-59]) at the end of the text or after
+// `/repeat`, with the time of the date it repeats at its end ("every mon 5pm"). Only recognised here: the rule is worked out
+// when the task is made, over the dates it will have (`repeatPlan`, decision 9).
+import { isTimeAlone, parseDateTimeInput } from './dates';
+import type { NewRepeat } from './repeat-plan';
+import { parseRepeat } from './repeat-phrase';
+import { tokenAt, tryLengths, type Piece, type Read, type ReadAt, type Scan } from './quick-scan';
+
+/** The most words a repeat piece takes, its time included ("every 2 weeks on mon, wed and fri after done until 31 dec 2026 from due at 5 p.m."). */
+export const REPEAT_WORDS = 30;
+/** The most words a time at a repeat's end takes: `5pm`, `at 9:30`, `5 p.m.`, `at 5 p.m.`. */
+const TIME_WORDS = 3;
+
+/** Whether `phrase` reads as a repeat: recognised against today, as the day it would take is only known when the task is made. */
+const reads = (s: Scan, phrase: string) => parseRepeat(phrase, { today: s.ctx.today, weekStart: s.ctx.weekStart, day: s.ctx.today }) !== undefined;
+
+/** The text of tokens [i, j), commas inside it kept ("mon, wed and fri"), without the last one's full stop or comma. */
+const textOf = (s: Scan, i: number, j: number) => s.text.slice(tokenAt(s, i).start, tokenAt(s, j - 1).wordEnd).replace(/\s+/g, ' ');
+
+/**
+ * [CMD-60] The repeat in tokens [i, j): the phrase whole, or the phrase before a time at its end (a time [CMD-38] reads:
+ * `5pm`, `at 9:30`, never a bare hour); `every` put in front when `/repeat` leaves it out.
+ */
+function repeatIn(s: Scan, i: number, j: number): NewRepeat | undefined {
+  const lead = tokenAt(s, i).word === 'every' ? '' : 'every ';
+  const whole = lead + textOf(s, i, j);
+  if (reads(s, whole)) return { phrase: whole, time: null };
+  for (let n = 1; n <= TIME_WORDS && j - n > i; n++) {
+    const time = parseDateTimeInput(s.tokens.slice(j - n, j).map((t) => t.word).join(' '), s.ctx.today, s.ctx.weekStart);
+    const phrase = lead + textOf(s, i, j - n);
+    if (time && isTimeAlone(time) && reads(s, phrase)) return { phrase, time: time.time };
+  }
+  return undefined;
+}
+
+/** [CMD-60] A repeat piece from token i, starting with `every`, ending exactly at `stop`. */
+export function repeatPiece(s: Scan, i: number, stop: number): Piece | undefined {
+  if (tokenAt(s, i).word !== 'every' || stop - i > REPEAT_WORDS) return undefined;
+  const value = repeatIn(s, i, stop);
+  return value && { i, j: stop, field: 'repeats', value, counts: true };
+}
+
+/** [CMD-37] [CMD-60] `/repeat`'s value: the longest phrase from `at.i` that reads, `every` optional. */
+export const readRepeatValue = (s: Scan, at: ReadAt): Read | undefined => tryLengths(at, REPEAT_WORDS, (n) => repeatIn(s, at.i, at.i + n));

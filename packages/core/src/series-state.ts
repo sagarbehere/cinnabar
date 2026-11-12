@@ -7,7 +7,7 @@ import type { Row } from '@cinnabar/storage/adapter';
 import type { Clock } from './clock';
 import { anchorToday, ownGroupOf } from './date-group';
 import type { CoreContext } from './context';
-import { decodedTasksOf, storedTitle, type Schema } from './query';
+import { decodedTasksOf, storedTitle, textOrNull, type Schema } from './query';
 import { ANCHOR_FIELD, readRecurrence, repeatDoneOf, type SeriesMove, type StoredRepeat } from './recurrence';
 import { nextOccurrence } from './repeat-engine';
 import { statusOf } from './status';
@@ -29,10 +29,9 @@ const groupColumns = (f: DateField): string[] => [f, ...Object.values(DATE_GROUP
 export function subjectOfView(row: Readonly<Record<string, unknown>>): RepeatSubject {
   const own: Row = {};
   const effective: Row = {};
-  const text = (v: unknown) => (typeof v === 'string' ? v : null); // a group's columns are text; anything else reads as none
   for (const c of DATE_FIELDS.flatMap(groupColumns)) {
-    own[c] = text(row[ownColumn(c)]);
-    effective[c] = text(row[c]);
+    own[c] = textOrNull(row[ownColumn(c)]);
+    effective[c] = textOrNull(row[c]);
   }
   return { title: storedTitle(row.title), done: statusOf(row.status) === 'done', own, effective, recurrence: row.recurrence ?? null, repeatDone: repeatDoneOf(row.repeat_done) };
 }
@@ -49,6 +48,25 @@ export async function repeatSubjectsOf(ctx: CoreContext, schema: Schema, ids: re
 /** [DATA-51] A task's subject from its stored row: a stored row knows no inheritance, so its effective dates are its own. */
 export function subjectOfStored(row: Row): RepeatSubject {
   return { title: storedTitle(row.title), done: statusOf(row.status) === 'done', own: row, effective: row, recurrence: row.recurrence ?? null, repeatDone: repeatDoneOf(row.repeat_done) };
+}
+
+/**
+ * [DATA-53] [CMD-60] A new task's subject from the values it will have (ADR 204 decisions 1 and 9): its own dates are those
+ * typed, which choose the anchor first; its effective ones each date it gets, typed or from the view's rules (`planned`),
+ * else the group it inherits (`inherited`, whole: time and zone too). It has no repeat yet.
+ */
+type Values = Readonly<Record<string, unknown>>;
+export function subjectOfPlanned(p: { title: string; done: boolean; typed: Values; planned: Values; inherited: Values }): RepeatSubject {
+  const own: Row = {};
+  const effective: Row = {};
+  for (const f of DATE_FIELDS) {
+    const source = typeof p.planned[f] === 'string' ? p.planned : p.inherited;
+    for (const c of groupColumns(f)) {
+      own[c] = textOrNull(p.typed[c]);
+      effective[c] = textOrNull(source[c]);
+    }
+  }
+  return { title: p.title, done: p.done, own, effective, recurrence: null, repeatDone: 0 };
 }
 
 /**

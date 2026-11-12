@@ -14,7 +14,7 @@ _Last updated: 2026-11-11, the ninety-seventh session._
 | 7 — a native iOS and iPadOS build | Not started (ADR 199; first: Xcode vs the standing decision). |
 | 8 — the agent | Decided, not started (ADR 196; its plan below). |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D143); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D144); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
 **Done in the ninety-seventh session** (f3f7d20..HEAD): **unit 8c** (D139): the `repeats` field and ↻ chip, the panes' Repeat rows, the menus, *Open its series*, the reopen and delete toasts (B-136 deferred). **Scoped review** of 06041bd..b2de7e7: R-422–R-429 fixed (D140–D142); `perf:sweep` reaches the repeat commands.
 

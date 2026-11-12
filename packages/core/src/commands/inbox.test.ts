@@ -15,6 +15,7 @@ import { createDefaultRegistry } from './defaults';
 import type { CommandContext, CommandEvent } from './registry';
 import { createView } from '../operations/views';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
+import { parseQuickEntry } from '../quick-entry';
 
 let t: TestCore;
 let ctx: CommandContext;
@@ -177,6 +178,15 @@ describe('leaving the Inbox through fields', () => {
     expect(lastCreated().note).toBe('Added to Inbox: Mentions the bank can’t hold new tasks');
     expect(lastCreated().kind).toBe('task'); // R-140
     expect(await get(await newIn('logbook', 'Done already'))).toMatchObject({ status: 'done' }); // the Logbook holds tasks
+  });
+
+  it('[CMD-60] [CMD-20] a new task’s note ends in the repeat it was made with: after its label, or after the Inbox’s words', async () => {
+    const values = parseQuickEntry('Water plants every mon', { properties: [], today: FIXTURE_TODAY, weekStart: 1 }).values;
+    await run('task.new', { title: 'Water plants', values });
+    expect(lastCreated().note).toBe('New task “Water plants” · Repeats every Mon');
+    const id = await runOp(t, createView, { pinned: true, name: 'Mentions the bank', filter: parseText('open & title contains "bank"') });
+    await run('task.new', { title: 'Pay the bank', values }, { view: await getView(t.ctx, id) });
+    expect(lastCreated().note).toBe('Added to Inbox: Mentions the bank can’t hold new tasks · Repeats every Mon');
   });
 
   it('[FILT-24] [CMD-20] a view filtered by `repeats` can’t hold a new task: it goes to the Inbox, with no repeat', async () => {
