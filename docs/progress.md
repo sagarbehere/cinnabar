@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-11, the ninety-seventh session._
+_Last updated: 2026-11-12, the ninety-eighth session._
 
 ## Where we are
 
@@ -16,11 +16,11 @@ _Last updated: 2026-11-11, the ninety-seventh session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D144); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the ninety-seventh session** (f3f7d20..HEAD): **unit 8c** (D139): the `repeats` field and ↻ chip, the panes' Repeat rows, the menus, *Open its series*, the reopen and delete toasts (B-136 deferred). **Scoped review** of 06041bd..b2de7e7: R-422–R-429 fixed (D140–D142); `perf:sweep` reaches the repeat commands.
+**Done in the ninety-eighth session** (5b555b1..): **unit 8d** (D143): a repeat typed in quick entry ([CMD-60]) for a new task and in a row edit, the summary line's preview, Enter's refusal, Help's rows.
 
 ## Next
 
-1. **Build Phase 6** (ADR 200's build order). 1–4 deployed; 5–7d built; **unit 8, the repeat UI, by ADR 204** (read it whole first, with its "As built" notes): 8a, 8b and 8c **done**. **Next: 8d** (quick entry: decision 19, the split of `quick-entry.ts`; `createTask`'s repeat), then 8e (the hold; full run, deploy).
+1. **Build Phase 6** (ADR 200's build order). 1–4 deployed; 5–7d built; **unit 8, the repeat UI, by ADR 204** (read it whole first, with its "As built" notes): 8a–8d **done**. **Next: 8e** (the hold: decisions 21–25, `task.undoCompletion`, an advance's `occurrence` and copy id; then a full run and the deploy).
    Also: the 0.2 % visual tolerance hid 2e-1's Settings boxes; the editor's Layout has no snapshot.
 2. **The next scoped review** after 6 product commits since b2de7e7 (`docs/reviews/2026-11-11-scoped-review-2.md`, R-422–R-429, all fixed). R-416 waits on the owner: should `perf:sweep` profile any step over its limit, to name the stray long task?
    Watch: `tests/sync/set-repeat.test.ts` timed out once in `verify:fast` at load 14–32 (passed 4× alone); keep verify:fast's logs.

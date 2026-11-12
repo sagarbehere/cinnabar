@@ -57,7 +57,7 @@ export const CREATING_HELP_VALUES: readonly ValueHelpRow[] = [
   {
     kind: 'date', label: typeLabel('date'),
     works: '`today` · `tmrw` · `fri` · `next fri` · `oct 5` · `5 oct` · `in 3 days` · `day after tomorrow` · `last fri` · `2026-10-05`',
-    doesnt: 'A time alone (`5pm`) or a bare hour (`at 4`); repeats (`every monday`). A weekday means the next one.',
+    doesnt: 'A time alone (`5pm`) or a bare hour (`at 4`); a repeat (`every monday`) is no date: it goes at the end, or after `/repeat`. A weekday means the next one.',
   },
   {
     kind: 'duration', label: typeLabel('duration'),
