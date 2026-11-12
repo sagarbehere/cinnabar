@@ -1,7 +1,7 @@
 // The entry row (ADR 112): where it is drawn, where its task will go ([CMD-29]), and its keys:
 // Enter, Tab, ⇧Tab and ending it ([CMD-27], [UI-52]).
-import { entryPlacement, type EntryPlace, type QuickValues, type Schema, type View } from '@cinnabar/core';
-import { MADE_MARK_MS, taskShown, type ListRow, type Timers } from '@cinnabar/ui/logic';
+import { entryPlacement, previewNewTaskRepeat, previewRowEditRepeat, quickTaskFields, type CoreContext, type EntryPlace, type QuickValues, type Schema, type View } from '@cinnabar/core';
+import { MADE_MARK_MS, taskShown, type ListRow, type RepeatPreviewer, type Timers } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { JobRun, Runner } from '../runner';
 import type { Target } from '../target';
@@ -12,6 +12,8 @@ export type EntryRow = NonNullable<AppState['entry']>;
 
 export interface EntryDeps {
   state: AppState;
+  /** [CMD-60] What a typed repeat will do is asked of core. */
+  core: CoreContext;
   listRows: ComputedRef<ListRow[]>;
   view: ComputedRef<View | undefined>;
   schema: ShallowRef<Schema | null>;
@@ -181,6 +183,21 @@ function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>) {
   return entry;
 }
 
+/**
+ * [UI-68] [UI-70] [CMD-60] What a typed repeat will do, as core plans the write: a row edit's (`id`), or the entry row's new
+ * task, with the input its commands send (`task.new`, `task.newBelow`, `task.newSubtask`: the row's parent, kept below a task).
+ */
+function entryRepeatPreview(d: EntryDeps): RepeatPreviewer {
+  return async ({ title, values, clear, id }) => {
+    const schema = d.schema.value;
+    if (!schema) return null;
+    if (id !== undefined) return previewRowEditRepeat(d.core, schema, { id, edit: { values, clear } });
+    const e = d.state.entry;
+    const placed = e?.parent ? { parentId: e.parent } : {};
+    return previewNewTaskRepeat(d.core, schema, { title, ...quickTaskFields(values), ...placed, keepParent: typeof e?.place === 'object', viewId: d.view.value?.id });
+  };
+}
+
 export function createEntry(d: EntryDeps) {
   const { state } = d;
   const place = entryPlace(d);
@@ -264,7 +281,7 @@ export function createEntry(d: EntryDeps) {
   }
 
   /** [CMD-36] What the entry row's quick entry needs. */
-  const quickEntry = computed(() => ({ properties: d.schema.value?.properties ?? [], tags: d.tagNames.value, today: state.today, weekStart: d.weekStart.value, timeFormat: d.timeFormat.value }));
+  const quickEntry = computed(() => ({ properties: d.schema.value?.properties ?? [], tags: d.tagNames.value, today: state.today, weekStart: d.weekStart.value, timeFormat: d.timeFormat.value, repeatPreview: entryRepeatPreview(d) }));
 
   return { entryRow, quickEntry, entry: entryKeys(d, place), startEntry, reopenEntry, followCreated };
 }

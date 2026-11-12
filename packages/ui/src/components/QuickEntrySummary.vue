@@ -16,7 +16,7 @@ const lead = computed(() => summaryLead(props.editing === true));
   <div class="qe-summary">
     <template v-if="summary.title">{{ `${lead.verb} ` }}<span class="qe-k">“{{ summary.title }}”</span></template>
     <span v-else class="qe-k">{{ lead.noTitle }}</span>
-    <template v-for="(p, i) in summary.parts" :key="i">{{ ' · ' }}<span v-if="p.label">{{ `${p.label} ` }}</span><span :class="p.kind === 'tag' ? 'qe-tag' : p.kind === 'kept' ? '' : 'qe-k'">{{ p.value }}</span></template>
+    <template v-for="(p, i) in summary.parts" :key="i">{{ ' · ' }}<span v-if="p.label">{{ `${p.label} ` }}</span><span :class="p.kind === 'tag' ? 'qe-tag' : p.kind === 'kept' || p.kind === 'problem' ? '' : 'qe-k'">{{ p.value }}</span></template>
   </div>
 </template>
 

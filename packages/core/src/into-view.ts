@@ -16,7 +16,7 @@ import {
 import { flagColumn, type SettledFlags } from './move-flags';
 import { movingBlock } from './ordering';
 import { MAX_DEPTH } from './tree';
-import { newTaskRepeat, newTaskRepeatColumns } from './typed-repeat';
+import { newTaskRepeat, newTaskRepeatColumns, orRefuse, type Planned, type PlannedNewRepeat } from './typed-repeat';
 import type { NewRepeat } from './repeat-plan';
 import type { CopyEdits, Tx } from './tx';
 import type { Row } from '@cinnabar/storage/adapter';
@@ -296,12 +296,10 @@ async function completionChoice(
 }
 
 /**
- * Creates a task in a view: the view's add rules fill in its fields ([DROP-01], [CMD-10]). A new
- * subtask keeps the parent it was created under ([CMD-19]).
+ * What a new task gets in a view: the view's add rules' changes ([DROP-01], [CMD-10]), less those for fields the input
+ * sets ([CMD-42]); a new subtask keeps the parent it was created under ([CMD-19]).
  */
-export async function createTaskInViewTx(
-  tx: Tx, ctx: CoreContext, schema: Schema, into: { view: View; task: NewTaskInput; keepParent?: boolean },
-): Promise<{ id: string; changes: Change[]; repeat?: string }> {
+export async function newTaskChanges(ctx: CoreContext, schema: Schema, into: { view: View; task: NewTask; keepParent?: boolean }): Promise<Change[]> {
   const { view, task: input } = into;
   const parentId = input.parentId ?? null;
   const blank: TaskRow = {
@@ -314,11 +312,18 @@ export async function createTaskInViewTx(
   // [CMD-42] Fields the input sets (typed in quick entry) win over the view's rules; its tags stay.
   const typed = new Set<string>([...Object.keys(input).filter((k) => (input as unknown as Record<string, unknown>)[k] !== undefined), ...Object.keys(input.props ?? {})]);
   const typedTags = new Set(input.tags ?? []);
-  const changes = (plan.ok ? plan.changes : [])
+  return (plan.ok ? plan.changes : [])
     .filter((c) => (parentId === null && !into.keepParent) || c.field !== 'parent_id')
     .filter((c) => c.field === 'tags' || c.field === 'parent_id' || !typed.has(c.field))
     .filter((c) => c.field !== 'tags' || c.action !== 'remove' || !typedTags.has(c.value as string));
-  return { ...(await makeNewTaskTx(tx, ctx, schema, { input, changes })), changes };
+}
+
+/** Creates a task in a view, given whole: its add rules' changes (`newTaskChanges`), then the task (`makeNewTaskTx`). */
+export async function createTaskInViewTx(
+  tx: Tx, ctx: CoreContext, schema: Schema, into: { view: View; task: NewTaskInput; keepParent?: boolean },
+): Promise<{ id: string; changes: Change[]; repeat?: string }> {
+  const changes = await newTaskChanges(ctx, schema, into);
+  return { ...(await makeNewTaskTx(tx, ctx, schema, { input: into.task, changes })), changes };
 }
 
 /** A new task as asked for: its fields, and [CMD-60] a repeat typed with them. */
@@ -329,12 +334,19 @@ export type NewTaskInput = NewTask & { repeat?: NewRepeat | undefined };
  * (ADR 204 decision 9), in its one insert; `repeat`, the repeat it got as shown.
  */
 export async function makeNewTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, w: { input: NewTaskInput; changes: readonly Change[] }): Promise<{ id: string; repeat?: string }> {
-  const { repeat, ...typed } = w.input;
-  const values = await newTaskValues(ctx, schema, typed, w.changes);
+  const { values, repeat } = await planNewTask(ctx, schema, w);
   if (!repeat) return { id: await createTaskTx(tx, ctx, schema, values) };
-  const planned = await newTaskRepeat(ctx, schema, { typed, values, repeat, passed: await passedDown(ctx, schema, values.parentId ?? null) });
+  const planned = orRefuse(repeat);
   const repeatColumns = (groups: Row) => newTaskRepeatColumns(groups, planned, ctx.clock);
   return { id: await createTaskTx(tx, ctx, schema, { ...values, repeatColumns }), repeat: planned.phrase };
+}
+
+/** A new task's values after the view's `changes` ([DROP-01]), and [CMD-60] its typed repeat planned over them, or the refusal. */
+export async function planNewTask(ctx: CoreContext, schema: Schema, w: { input: NewTaskInput; changes: readonly Change[] }): Promise<{ values: NewTask; repeat?: Planned<PlannedNewRepeat> }> {
+  const { repeat, ...typed } = w.input;
+  const values = await newTaskValues(ctx, schema, typed, w.changes);
+  if (!repeat) return { values };
+  return { values, repeat: await newTaskRepeat(ctx, schema, { typed, values, repeat, passed: await passedDown(ctx, schema, values.parentId ?? null) }) };
 }
 
 /**

@@ -2,7 +2,7 @@
 // saying how the series moved, with Undo.
 import { expect, test } from './support/fixtures';
 import { storedTask } from './support/device';
-import { palette, pickerOpen } from './support/entry';
+import { entryOpen, palette, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
 import { pickerSays, screenTitle, toast } from './support/landmarks';
@@ -146,4 +146,35 @@ test('@phone [UI-103] [UI-84] [UI-89] the task’s screen: its Repeat row a tap 
   await expect(menu.getByRole('menuitem')).toHaveText([/New subtask/, /Move to/, /Skip this one/, /Remove repeat/, /Delete task/]);
   await menu.getByRole('menuitem', { name: /Skip this one/ }).tap();
   await expect(toast(page)).toContainText('Skipped “Send invoice” · next');
+});
+
+test('[CMD-60] [UI-68] [UI-70] [CMD-44] typed with a new task: the line says the repeat and its date, a refused one blocks Enter; in its row, its tint removed removes it', async ({ app: page }) => {
+  await page.keyboard.press(`${mod}+7`); // All tasks: the new task stays in view
+  await expect(screenTitle(page)).toHaveText('All tasks');
+  await page.keyboard.press(`${mod}+N`);
+  const input = await entryOpen(page);
+  const summary = page.locator('.qe-summary');
+  await page.keyboard.type('Water plants every mon until 1 sep 2026');
+  await expect(summary).toContainText('“every Mon until 1 Sep 2026” ends before its first date.');
+  await page.keyboard.press('Enter');
+  await expect(input).toHaveValue('Water plants every mon until 1 sep 2026'); // nothing made
+  await input.fill('Water plants every mon 5pm');
+  await expect(summary).toHaveText('Creates “Water plants” · Do Mon 28 Sep 17:00 · Repeats every Mon');
+  await page.keyboard.press('Enter');
+  await expect(toast(page)).toContainText('Repeats every Mon');
+  await expect.poll(() => storedTask(page, 'Water plants')).toMatchObject({ do: '2026-09-28', times: { do: '17:00' } });
+  await expect(row(page, 'Water plants').getByRole('img', { name: 'Repeats every Mon' })).toBeVisible();
+
+  await row(page, 'Water plants').locator('.title').click();
+  await page.keyboard.press('Enter');
+  const tints = page.locator('.qe-own-tint');
+  await expect(tints).toHaveText(['Mon 28 Sep 17:00', 'every Mon']);
+  await page.keyboard.press('ArrowRight'); // the selected title collapses to its end
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(tints.nth(1)).toHaveClass(/\bon\b/);
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Enter');
+  await expect(row(page, 'Water plants').getByRole('img', { name: 'Repeats every Mon' })).toHaveCount(0);
+  expect(await storedTask(page, 'Water plants')).toMatchObject({ do: '2026-09-28' });
 });

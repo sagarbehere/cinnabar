@@ -1,6 +1,6 @@
 // [UI-68] [CMD-43] Quick entry in the entry row: the summary line, the entry's completion list (drawn and kept by
 // `completion-list.ts`'s, as a value box's is), the row editor's own fields.
-import { asChanged, completionItems, isDateEditValue, ownTimeZoneElsewhere, NO_TITLE_TEXT, formatValue, inheritedLists, ownValues, quickFields, REPEAT_FIELD, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit, type TimeFormat } from '@cinnabar/core';
+import { asChanged, completionItems, isDateEditValue, ownTimeZoneElsewhere, NO_TITLE_TEXT, formatValue, inheritedLists, ownValues, quickFields, REPEAT_FIELD, repeatsText, type TypedRepeatPreview, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit, type TimeFormat } from '@cinnabar/core';
 import { builtinName, DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, typeLabel, type DateField, type TaskRow } from '@cinnabar/filter';
 import { COMPLETION_LIMIT, type CompletionList, type CompletionRow } from './completion-list';
 import { dateValueText, formatDayDate, formatDayDateTime, inZone } from './format';
@@ -11,21 +11,28 @@ const capitalised = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 interface SummaryPart {
   label?: string;
   value: string;
-  kind: 'field' | 'tag' | 'kept';
+  /** `problem`: [CMD-60] a repeat the write would refuse, in its words; Enter saves nothing while it is shown. */
+  kind: 'field' | 'tag' | 'kept' | 'problem';
 }
 
-/** [UI-68] The built-ins' parts: "Do Mon 28 Sep · Due Fri 2 Oct" (each date by its word, ADR 068), tags, Inbox, Someday. */
+/**
+ * [UI-68] The built-ins' parts: "Do Mon 28 Sep · Due Fri 2 Oct" (each date by its word, ADR 068), the repeat ([CMD-60]:
+ * its dates as it moves them, then "Repeats every Mon", or the refusal its write would give), tags, Inbox, Someday.
+ */
 function builtinParts(v: QuickValues, when: SummaryWhen): SummaryPart[] {
+  const repeat = v.repeat ? when.repeat : undefined;
+  const moved = repeat?.ok ? repeat.value.dates : {};
   const dates = DATE_FIELDS.flatMap((f): SummaryPart[] => {
-    const d = v[f];
+    const d = moved[f]?.date ?? v[f];
     if (!d) return [];
-    const time = v[DATE_GROUPS[f].time]; // [CMD-38] "Do Mon 28 Sep 17:00"
+    const time = moved[f] ? moved[f].time : v[DATE_GROUPS[f].time]; // [CMD-38] "Do Mon 28 Sep 17:00"
     const zone = time ? when.zones?.[f] : undefined; // R-391: an own time kept is its zone's
     const value = formatDayDateTime(d, time, when.today, when.timeFormat) + (zone ? ` ${inZone(zone)}` : '');
     return [{ label: capitalised(builtinName(f, 'word')), value, kind: 'field' }];
   });
   const flags = FLAG_FIELDS.filter((f) => v[f]).map((f): SummaryPart => ({ value: builtinName(f), kind: 'field' }));
-  return [...dates, ...v.tags.map((t): SummaryPart => ({ value: `#${t}`, kind: 'tag' })), ...flags];
+  const repeats: SummaryPart[] = !repeat ? [] : repeat.ok ? [{ value: repeatsText(repeat.value.phrase), kind: 'field' }] : [{ value: repeat.problem, kind: 'problem' }];
+  return [...dates, ...repeats, ...v.tags.map((t): SummaryPart => ({ value: `#${t}`, kind: 'tag' })), ...flags];
 }
 
 /** [UI-68] [CMD-44] How the summary line starts: the verb before the title, or core's words with no title left ([CMD-36]). */
@@ -37,8 +44,17 @@ export interface QuickSummary {
   parts: SummaryPart[];
 }
 
-/** What the summary's dates are shown against: today, the time format ([UI-98]), and (R-391) the zones of own times a row edit keeps (`keptZones`). */
-export type SummaryWhen = Pick<QuickContext, 'today' | 'timeFormat'> & { zones?: Partial<Record<DateField, string>> | undefined };
+/**
+ * What the summary's dates are shown against: today, the time format ([UI-98]), (R-391) the zones of own times a row edit
+ * keeps (`keptZones`), and [CMD-60] what a typed repeat will do, as core plans it (`repeatPreview`; undefined while it is worked out).
+ */
+export type SummaryWhen = Pick<QuickContext, 'today' | 'timeFormat'> & { zones?: Partial<Record<DateField, string>> | undefined; repeat?: TypedRepeatPreview | null | undefined };
+
+/** [UI-68] [CMD-60] Whether Enter must save nothing: a typed repeat the write would refuse, its words on the summary line. */
+export const repeatRefused = (q: QuickEntry, repeat: TypedRepeatPreview | null | undefined): boolean => q.values.repeat !== undefined && repeat?.ok === false;
+
+/** [UI-68] [UI-70] [CMD-60] What a typed repeat will do: a new task's (`id` none) or a row edit's, as core plans the write. */
+export type RepeatPreviewer = (typed: { title: string; values: QuickValues; clear?: RowEdit['clear'] | undefined; id?: string | undefined }) => Promise<TypedRepeatPreview | null>;
 
 /**
  * [UI-68] What Enter will create: null when nothing is recognised or kept as text; `title` ''
@@ -107,6 +123,8 @@ export interface QuickContext {
   weekStart: number;
   /** [UI-98] How a time typed with a date is shown in the summary. */
   timeFormat: TimeFormat;
+  /** [CMD-60] What a typed repeat will do, for the summary line; none: the summary leaves it out. */
+  repeatPreview?: RepeatPreviewer | undefined;
 }
 /** What `/` completes against: today and the week start ([CMD-43]), and whether a repeat is read ([CMD-60]: not in a done task's row edit). */
 type Dates = Pick<QuickContext, 'today' | 'weekStart'> & { noRepeat?: boolean | undefined };
@@ -195,6 +213,8 @@ export interface RowOwn {
   zones: Partial<Record<DateField, string>>;
   /** [CMD-60] A done task: a repeat typed stays title text. */
   noRepeat: boolean;
+  /** The task's id, for what a typed repeat will do (`RepeatPreviewer`). */
+  id: string;
 }
 
 /** [UI-98] R-391: the zones the row edit keeps: an own time core's preview keeps (`ownTimes`) stays in the zone it was set in; one typed is this device's. */
@@ -209,7 +229,7 @@ const ownZones = (task: TaskRow, timeZone: string): Partial<Record<DateField, st
 export function rowOwn(task: TaskRow, schema: Pick<Schema, 'properties' | 'timeFormat'>, o: { today: string; timeZone: string }): RowOwn {
   const values = ownValues(task, schema);
   const zones = ownZones(task, o.timeZone);
-  return { values, inherited: inheritedLists(task, schema), tints: ownTints(values, schema.properties, { today: o.today, format: schema.timeFormat, zones }), zones, noRepeat: task.status === 'done' };
+  return { values, inherited: inheritedLists(task, schema), tints: ownTints(values, schema.properties, { today: o.today, format: schema.timeFormat, zones }), zones, noRepeat: task.status === 'done', id: task.id };
 }
 
 /** [CMD-44] The title a row edit keeps: the saved one while its words are unchanged, else the typed title (R-70's owner). */

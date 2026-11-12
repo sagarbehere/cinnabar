@@ -29,7 +29,7 @@ const accepts: Record<ValueKind, (code: string) => boolean> = {
 };
 
 describe('Help → Creating tasks', () => {
-  it('[UI-71] every quick entry example is read in full, as the page says', () => {
+  it('[UI-71] [CMD-60] every quick entry example is read in full, as the page says', () => {
     for (const row of CREATING_HELP_ENTRY.rows) {
       for (const code of row.codes) {
         const q = read(`Task ${code}`);

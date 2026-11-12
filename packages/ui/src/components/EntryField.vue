@@ -6,9 +6,9 @@
 // fields are tints after the text, reached with ArrowRight and removed with Backspace or Delete.
 // [UI-68] B-111: a new task's text wraps (a textarea, its mirror wrapping alike), growing to four lines, then scrolling;
 // the row editor's stays one line, its tints after it.
-import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, parseQuickEntry, TO_FIELDS_KEYS, previewRowEdit, type PropertyDef, type QuickEntry, type TimeFormat } from '@cinnabar/core';
+import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, parseQuickEntry, TO_FIELDS_KEYS, previewRowEdit, type PropertyDef, type QuickEntry, type TimeFormat, type TypedRepeatPreview } from '@cinnabar/core';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
-import { clearOf, completionAt, keptZones, followKept, quickSummary, rowEditOf, rowEditTitle, type KeptPart, type OwnTint, type RowOwn } from '../logic/quick-entry';
+import { clearOf, completionAt, keptZones, followKept, quickSummary, repeatRefused, rowEditOf, rowEditTitle, type KeptPart, type OwnTint, type RepeatPreviewer, type RowOwn } from '../logic/quick-entry';
 import { completionItemId, useCompletionList, type CompletionList as Completions } from '../logic/completion-list';
 import { bindKeys, chooseKeys, everyKey, firstOf, useFieldKeys } from '../logic/keymap';
 import { oneLine } from '../logic/one-line';
@@ -30,6 +30,8 @@ const props = defineProps<{
   weekStart: number;
   /** [UI-98] How a time typed with a date is shown. */
   timeFormat: TimeFormat;
+  /** [CMD-60] What a typed repeat will do, as core plans the write: for the summary line, and Enter's refusal. */
+  repeatPreview?: RepeatPreviewer | undefined;
   /** More ids for the input's aria-describedby (e.g. a key hint). */
   describedBy?: string | undefined;
   /** [CMD-44] Editing a task: its saved title, which is never read for fields while its words are unchanged. */
@@ -153,11 +155,23 @@ onBeforeUnmount(() => {
 });
 watch(() => props.modelValue, () => (measure(), grow()), { flush: 'post' }); // after the text is drawn
 
+// [UI-68] [CMD-60] What a typed repeat will do, asked of core as the text changes; an answer to older text is dropped (a counter, not a value).
+const repeatAnswer = ref<TypedRepeatPreview | null | undefined>(undefined);
+let asked = 0;
+watch(() => (parsed.value.values.repeat ? { title: parsed.value.title, values: parsed.value.values, clear: clearOf(props.own?.tints ?? [], ownLeft.value) } : null), async (typed) => {
+  const ask = ++asked;
+  repeatAnswer.value = undefined;
+  const answer = typed && props.repeatPreview ? await props.repeatPreview({ ...typed, id: props.own?.id }) : null;
+  if (ask === asked) repeatAnswer.value = answer;
+}, { immediate: true, deep: true });
+/** [CMD-60] Enter saves nothing while the summary shows a repeat the write would refuse. */
+const refused = computed(() => repeatRefused(parsed.value, repeatAnswer.value));
+
 const summary = computed(() => {
-  if (props.saved === undefined) return quickSummary(parsed.value, props.properties, props, kept.value);
+  if (props.saved === undefined) return quickSummary(parsed.value, props.properties, { today: props.today, timeFormat: props.timeFormat, repeat: repeatAnswer.value }, kept.value);
   const q = parsed.value;
   const title = rowEditTitle({ saved: props.saved, draft: props.modelValue, parsed: q });
-  const when = { today: props.today, timeFormat: props.timeFormat, zones: keptZones(props.own, preview.value.ownTimes) }; // R-391
+  const when = { today: props.today, timeFormat: props.timeFormat, zones: keptZones(props.own, preview.value.ownTimes), repeat: repeatAnswer.value }; // R-391
   return quickSummary({ ...q, title, values: preview.value.values }, props.properties, when, kept.value, rowEdit.value !== null);
 });
 const ownAnnouncement = computed(() => {
@@ -319,7 +333,7 @@ const summaryId = `${uid}-summary`;
 const ownId = `${uid}-own`;
 const describedBy = computed(() => [props.describedBy, summary.value ? summaryId : undefined, editing && ownLeft.value.length ? ownId : undefined].filter(Boolean).join(' ') || undefined);
 
-defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.focus(), input.value?.select(), syncCaret()), parsed, rowEdit });
+defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.focus(), input.value?.select(), syncCaret()), parsed, rowEdit, refused });
 </script>
 
 <template>

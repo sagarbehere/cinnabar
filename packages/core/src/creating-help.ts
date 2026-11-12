@@ -25,6 +25,7 @@ export const CREATING_HELP_ENTRY: HelpSection = {
     { codes: ['tag home', 'someday', 'inbox'], meaning: 'At the end: a tag, Someday, the Inbox. Words at the end suit dictation; a full stop is ignored.' },
     { codes: [], meaning: 'Click a blue part to keep it as plain text (“Pay rent for May”). {keys:Backspace} right after it does the same.' },
     { codes: ['tomorrow 5pm', 'due fri 9:30am'], meaning: 'A time right after a date is its time, written with am/pm or a colon.' },
+    { codes: ['every mon', 'every weekday 9:30am', 'every month on the 1st from due', '/repeat 2 weeks on tue'], meaning: 'At the end, or after `/repeat`: a repeat. A time after it is the time it repeats at; the date moves to its first day, and the line under the row says so.' }, // [CMD-60]
   ],
 };
 
@@ -81,6 +82,7 @@ export const CREATING_HELP_EDITING: HelpSection = {
     { codes: [], meaning: 'Click a selected task’s title again, or press {keys:Enter}: the title opens for editing, with the task’s own fields after it.' },
     { codes: [], meaning: 'Type `#home` or `tomorrow`: read as in quick entry, and a typed value replaces the field’s. The title you had isn’t read.' },
     { codes: [], meaning: '{keys:ArrowRight} at the end of the title reaches the fields, and {keys:Backspace} removes one. Click a field to pick another value.' },
+    { codes: [], meaning: 'A task that repeats shows it last (`every Mon`): remove it to stop the repeat, or type another to change it.' }, // [CMD-60]
     { codes: [], meaning: '{keys:Enter} saves everything as one step you can undo; {keys:Escape} cancels.' },
   ],
 };

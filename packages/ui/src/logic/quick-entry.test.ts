@@ -2,7 +2,7 @@ import { parseQuickEntry, previewRowEdit } from '@cinnabar/core';
 import { propertyDef as prop } from '@cinnabar/core/testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
-import { clearOf, completionAt, entryTaskOf, followKept, keptZones, ownTints, quickSummary, type RowOwn, rowEditOf, summaryLead, tintPieces, rowEditTitle } from './quick-entry';
+import { clearOf, completionAt, entryTaskOf, followKept, keptZones, ownTints, quickSummary, repeatRefused, type RowOwn, rowEditOf, summaryLead, tintPieces, rowEditTitle } from './quick-entry';
 
 const properties = [
   prop('priority', 'Priority', 'select', ['P1', 'P2'], 'a'),
@@ -123,6 +123,26 @@ describe('the title a row edit keeps (R-159)', () => {
   });
 });
 
+describe('a repeat in the summary (ADR 204 decision 19)', () => {
+  const q = parseQuickEntry('Water plants sat every mon #home', { properties: [], today: FIXTURE_TODAY, weekStart: 1 });
+  const parts = (repeat: Parameters<typeof quickSummary>[2]['repeat']) =>
+    quickSummary(q, [], { today: FIXTURE_TODAY, timeFormat: '24h', repeat }, [])?.parts.map((p) => [p.label ?? '', p.value, p.kind].join('|'));
+
+  it('[UI-68] [CMD-60] the dates as the repeat moves them, then the repeat, then tags; until core answers, the dates typed alone', () => {
+    const moved = { ok: true as const, value: { phrase: 'every Mon', dates: { do_date: { date: '2026-10-05', time: '17:00' } } } };
+    expect(parts(moved)).toEqual(['Do|Mon 5 Oct 17:00|field', '|Repeats every Mon|field', '|#home|tag']);
+    expect(parts(undefined)).toEqual(['Do|Sat 3 Oct|field', '|#home|tag']);
+    expect(repeatRefused(q, moved)).toBe(false);
+  });
+
+  it('[UI-68] [CMD-60] a refusal: its words in the repeat’s place, muted, and Enter refuses', () => {
+    const refused = { ok: false as const, problem: '“every Mon until 1 Sep 2026” ends before its first date.' };
+    expect(parts(refused)).toEqual(['Do|Sat 3 Oct|field', '|“every Mon until 1 Sep 2026” ends before its first date.|problem', '|#home|tag']);
+    expect(repeatRefused(q, refused)).toBe(true);
+    expect(repeatRefused(parseQuickEntry('Water plants', { properties: [], today: FIXTURE_TODAY, weekStart: 1 }), refused)).toBe(false); // an answer to text gone
+  });
+});
+
 describe('a time in the summary (ADR 200)', () => {
   it('[CMD-38] [UI-98] a date’s time shows after it, in the time format', () => {
     const q = parseQuickEntry('Call the bank tomorrow 5pm', { properties: [], today: FIXTURE_TODAY, weekStart: 1 });
@@ -143,7 +163,7 @@ describe('a time in the summary (ADR 200)', () => {
 
 describe('the row editor’s line for a time set elsewhere (R-391)', () => {
   it('[UI-98] [CMD-44] D110: the line names the zone where the save keeps the own time, and not where a time is typed', () => {
-    const own: RowOwn = { values: { tags: [], props: {}, deadline: '2026-10-02', deadline_time: '02:00' }, inherited: {}, tints: [], zones: { deadline: 'Asia/Kolkata' }, noRepeat: false };
+    const own: RowOwn = { values: { tags: [], props: {}, deadline: '2026-10-02', deadline_time: '02:00' }, inherited: {}, tints: [], zones: { deadline: 'Asia/Kolkata' }, noRepeat: false, id: 't1' };
     const line = (text: string) => {
       const q = parseQuickEntry(text, { properties: [], today: FIXTURE_TODAY, weekStart: 1 });
       const { values, ownTimes } = previewRowEdit({ own: own.values, inherited: {} }, { values: q.values }, []);

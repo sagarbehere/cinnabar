@@ -83,7 +83,8 @@ watch(
   { immediate: true },
 );
 /** [CMD-44] What Enter saves, or null when nothing changed; 'no title' when nothing is left for one. */
-const edit = (): Changed<RowEdit> | null | 'no title' => field.value?.rowEdit ?? null; // the summary line's own (R-70)
+// [CMD-60] a repeat the write would refuse is treated as a missing title: Enter saves nothing, a click elsewhere cancels
+const edit = (): Changed<RowEdit> | null | 'no title' => (field.value?.refused ? 'no title' : field.value?.rowEdit ?? null); // the summary line's own (R-70)
 /** Enter saves (or does nothing without a title); a click elsewhere saves or, without a title, cancels. */
 function finish(how: 'enter' | 'blur') {
   if (done) return;

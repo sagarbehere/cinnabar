@@ -257,7 +257,8 @@ onBeforeUnmount(shareTyped('entry', () => entryText.value)); // [UI-90] kept if 
 const entryParsed = shallowRef<QuickEntry | null>(null);
 const onParsed = (q: QuickEntry) => (entryParsed.value = q);
 /** What Enter creates: the title and fields, or null when nothing is left for the title. */
-const entryTask = () => entryTaskOf(entryParsed.value, entryText.value);
+// [CMD-60] a repeat the write would refuse, like a missing title, leaves nothing to create
+const entryTask = () => (entryField.value?.refused ? null : entryTaskOf(entryParsed.value, entryText.value));
 /** [UI-25] The phone's sheet, which holds the entry there. */
 const sheet = ref<InstanceType<typeof QuickAddSheet>>();
 /** Where the entry is drawn: the sheet on the phone, else its row in the list. */

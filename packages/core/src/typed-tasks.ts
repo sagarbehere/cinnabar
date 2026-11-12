@@ -1,0 +1,79 @@
+// [CMD-36] [CMD-44] [CMD-60] What quick entry types becomes a write: a new task (`createTask`'s plan) and an edit in the
+// row (`editTaskInRow`'s parts), each with its repeat; and the previews of that repeat the summary line shows ([UI-68], [UI-70]),
+// worked out by the plan the write follows (docs/architecture.md §2: a preview of a write calls the function the write uses).
+import { DATE_FIELDS, type Change } from '@cinnabar/filter';
+import type { Row } from '@cinnabar/storage/adapter';
+import type { CoreContext } from './context';
+import { editedGroups, TIME_FIELDS } from './date-group';
+import { isDropTarget, newTaskChanges, planNewTask, type NewTaskInput } from './into-view';
+import { changedOwnValues, inheritedLists, ownValues } from './own-values';
+import { getTask, type DecodedTask, type Schema } from './query';
+import { previewRowEdit, type RowEdit } from './row-edit';
+import { liveTaskOrNull, validatePatch, type TaskPatch } from './tasks';
+import { newTaskRepeatColumns, previewDates, rowRepeat, type TypedRepeatPreview } from './typed-repeat';
+import { getView } from './views';
+
+export interface CreateTask extends NewTaskInput {
+  /** The view the task is created in: its add rules fill the task in when it can take tasks ([CMD-10], [DROP-07]). */
+  viewId?: string | undefined;
+  /** [CMD-22] Keep `parentId` even when the view's rules would choose a parent (a task created below another). */
+  keepParent?: boolean | undefined;
+}
+
+/**
+ * [VIEW-13] [CMD-10] [CMD-20] What `createTask` makes from its input: in a view that can take tasks, the input and the view's
+ * add rules' changes (a subtask keeps its parent); otherwise a top-level task goes to the Inbox, unless the input says
+ * `inbox: false` (`inboxInstead` when a view was asked for), and a subtask inherits from its parent.
+ */
+export async function plannedTask(ctx: CoreContext, schema: Schema, input: CreateTask): Promise<{ input: NewTaskInput; changes: Change[]; inboxInstead: boolean }> {
+  const { viewId, keepParent, ...task } = input;
+  const view = viewId === undefined ? undefined : await getView(ctx, viewId);
+  if (view && isDropTarget(ctx, schema, view)) return { input: task, changes: await newTaskChanges(ctx, schema, { view, task, keepParent: keepParent === true }), inboxInstead: false };
+  const topLevel = (task.parentId ?? null) === null;
+  // [DATA-31] typed options add to what it inherits
+  return { input: topLevel ? { ...task, inbox: task.inbox ?? true } : task, changes: [], inboxInstead: view !== undefined && topLevel };
+}
+
+/** The date columns of a task input (its dates and their times), alone: what `validatePatch` reads of them. */
+const datesOf = (input: TaskPatch): TaskPatch => Object.fromEntries([...DATE_FIELDS, ...TIME_FIELDS].flatMap((f) => (input[f] === undefined ? [] : [[f, input[f]]])));
+
+/**
+ * [UI-68] [CMD-60] What a new task's typed repeat will do, as `createTask` would plan it: its phrase as shown and the dates
+ * typed or moved (the anchor's too), or the refusal; null with no repeat typed.
+ */
+export async function previewNewTaskRepeat(ctx: CoreContext, schema: Schema, input: CreateTask): Promise<TypedRepeatPreview | null> {
+  if (!input.repeat) return null;
+  const planned = await plannedTask(ctx, schema, input);
+  const { repeat } = await planNewTask(ctx, schema, planned);
+  if (!repeat?.ok) return repeat ?? null;
+  const typed = editedGroups(validatePatch(datesOf(planned.input)).edits, null, ctx.clock);
+  return { ok: true, value: { phrase: repeat.value.phrase, dates: previewDates({ ...typed, ...newTaskRepeatColumns(typed, repeat.value, ctx.clock) }) } };
+}
+
+/** [CMD-44] What a row edit writes, worked out once for the write and the preview: the task, its own values after, and the patch. */
+export function rowEditParts(schema: Schema, task: DecodedTask, edit: RowEdit) {
+  const own = ownValues(task, schema);
+  const next = previewRowEdit({ own, inherited: inheritedLists(task, schema) }, edit, schema.properties).values;
+  const changes = changedOwnValues(own, next);
+  // Review F1 of 99a015a: a time typed is sent even when its text is the stored one, so it is written in this device's zone ([DATA-46], D110)
+  const typed = Object.fromEntries(TIME_FIELDS.flatMap((f) => (edit.values?.[f] !== undefined && next[f] === edit.values[f] ? [[f, next[f]]] : [])));
+  const patch: TaskPatch = { ...(edit.title !== undefined ? { title: edit.title } : {}), ...changes.dates, ...typed }; // ADR 126: only a title the person changed
+  const repeat = edit.values?.repeat ?? (own.repeat && !next.repeat ? null : undefined); // [CMD-60] typed, or its tint removed
+  return { next, changes, patch, repeat };
+}
+
+/**
+ * [UI-70] [CMD-60] What a repeat typed in a row edit will do, as `editTaskInRow` would plan it: its phrase as shown and the
+ * task's dates after the edit, or the refusal; null with no repeat typed.
+ */
+export async function previewRowEditRepeat(ctx: CoreContext, schema: Schema, input: { id: string; edit: RowEdit }): Promise<TypedRepeatPreview | null> {
+  const [task, row] = await Promise.all([getTask(ctx, schema, input.id), liveTaskOrNull(ctx, input.id)]);
+  if (!task || !row) return null; // gone while the row was open: the save says so
+  const { patch, repeat } = rowEditParts(schema, task, input.edit);
+  if (!repeat) return null;
+  const groups = editedGroups(validatePatch(patch).edits, row as Row, ctx.clock);
+  const planned = await rowRepeat(ctx, { task, row: row as Row, groups, repeat });
+  if (!planned.ok) return planned;
+  const after: Row = { ...(row as Row), ...groups, ...planned.value.columns };
+  return { ok: true, value: { phrase: planned.value.phrase, dates: previewDates(after) } };
+}

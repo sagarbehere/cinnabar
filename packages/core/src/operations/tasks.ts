@@ -9,9 +9,7 @@ import { CoreError, type CoreContext } from '../context';
 import { findPropertyByKey, getTask, propertyById, propertyByKey, decodedTasksOf, type PropertyDef, type Schema } from '../query';
 import { optionLists, readPropertyRowsTx } from '../task-options';
 import { taskTagId } from '../ids';
-import { TIME_FIELDS } from '../date-group';
-import { changedOwnValues, inheritedLists, ownValues } from '../own-values';
-import { previewRowEdit, type RowEdit } from '../row-edit';
+import type { RowEdit } from '../row-edit';
 import { knownOptions } from '../values';
 import {
   CHECKED_TASK_FIELDS, deleteBranchTx, liveRowsAheadTx, liveTask, liveTaskStates, liveTasks, moveTaskTx, normalizeTagOrThrow, completionQuestion, planListDrop, setStatusesTx,
@@ -22,19 +20,15 @@ import { movingBlock, siblingsOf, type Position } from '../ordering';
 import { indentMoves, outdentMoves } from '../indent-moves';
 import type { Tx } from '../tx';
 import { readAheadTx } from '../chunks';
+import { applyViewToTasksTx, isDropTarget, makeNewTaskTx, type ViewApplyResult } from '../into-view';
+import { plannedTask, rowEditParts, type CreateTask } from '../typed-tasks';
 import { editWithRepeatTx } from '../typed-repeat';
-import { applyViewToTasksTx, createTaskInViewTx, isDropTarget, makeNewTaskTx, type NewTaskInput, type ViewApplyResult } from '../into-view';
 import { getView } from '../views';
 import { reopenedSeries, type Reopened } from '../reopened-series';
 import { stillRepeats } from '../recurrence';
 import { statusOf } from '../status';
 
-export interface CreateTask extends NewTaskInput {
-  /** The view the task is created in: its add rules fill the task in when it can take tasks ([CMD-10], [DROP-07]). */
-  viewId?: string | undefined;
-  /** [CMD-22] Keep `parentId` even when the view's rules would choose a parent (a task created below another). */
-  keepParent?: boolean | undefined;
-}
+export type { CreateTask } from '../typed-tasks';
 
 /** The fields a task input may name: a new task's (`CreateTask`), and an update's (`TaskUpdate`). */
 // [DATA-46] The fields a task edit names (`CHECKED_TASK_FIELDS`: a date's time of day too, which the group writer turns into the group).
@@ -65,14 +59,8 @@ export interface CreatedTask {
  */
 export async function createTask(tx: Tx, ctx: CoreContext, schema: Schema, input: CreateTask): Promise<CreatedTask> {
   refuseUnknownFields(input, NEW_TASK_FIELDS, 'a new task can have'); // [AGENT-10] as an update refuses one (ADR 129)
-  const { viewId, keepParent, ...task } = input;
-  const view = viewId === undefined ? undefined : await getView(ctx, viewId);
-  if (view && isDropTarget(ctx, schema, view)) {
-    return { ...(await createTaskInViewTx(tx, ctx, schema, { view, task, keepParent: keepParent === true })), inboxInstead: false };
-  }
-  const topLevel = (task.parentId ?? null) === null;
-  const made = await makeNewTaskTx(tx, ctx, schema, { input: topLevel ? { ...task, inbox: task.inbox ?? true } : task, changes: [] }); // [DATA-31] typed options add to what it inherits
-  return { ...made, changes: [], inboxInstead: view !== undefined && topLevel };
+  const planned = await plannedTask(ctx, schema, input);
+  return { ...(await makeNewTaskTx(tx, ctx, schema, planned)), changes: planned.changes, inboxInstead: planned.inboxInstead };
 }
 
 export type Completed =
@@ -367,21 +355,16 @@ function readUpdate(schema: Schema, update: TaskUpdate) {
 
 /**
  * [CMD-44] Saves an edit made in the row: what `previewRowEdit` gives, writing only the fields that
- * change. A removed tint clears its field (Inbox and Someday inherit again, from an own on or off).
+ * change. A removed tint clears its field (Inbox and Someday inherit again, from an own on or off);
+ * [CMD-60] a repeat typed or removed is written in the edit's one update (ADR 157).
  */
 export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string; edit: Changed<RowEdit> }): Promise<void> {
-  const { id, edit } = input;
+  const { id } = input;
   const task = await getTask(ctx, schema, id);
   if (!task) throw new CoreError('That task doesn’t exist.');
-  const own = ownValues(task, schema);
-  const next = previewRowEdit({ own, inherited: inheritedLists(task, schema) }, edit, schema.properties).values;
-  const changes = changedOwnValues(own, next);
-  // Review F1 of 99a015a: a time typed is sent even when its text is the stored one, so it is written in this device's zone ([DATA-46], D110)
-  const typed = Object.fromEntries(TIME_FIELDS.flatMap((f) => (edit.values?.[f] !== undefined && next[f] === edit.values[f] ? [[f, next[f]]] : [])));
-  const patch = { ...(edit.title !== undefined ? { title: edit.title } : {}), ...changes.dates, ...typed }; // ADR 126: only a title the person changed
-  const repeat = edit.values?.repeat ?? (own.repeat && !next.repeat ? null : undefined); // [CMD-60] typed, or its tint removed
+  const { next, changes, patch, repeat } = rowEditParts(schema, task, input.edit);
   if (repeat === undefined) await updateTasksTx(tx, ctx, [id], patch, changes.flags);
-  else await editWithRepeatTx(tx, ctx, { task, patch, flags: changes.flags, repeat }); // in the edit's one update (ADR 157)
+  else await editWithRepeatTx(tx, ctx, { task, patch, flags: changes.flags, repeat });
   if (changes.tags.add.length || changes.tags.remove.length) await setTagsTx(tx, ctx, id, next.tags);
   for (const [key, value] of changes.props) {
     // A typed key that names no property (renamed by sync while the row was open) is left out, as before (ADR 125 decision 2).
