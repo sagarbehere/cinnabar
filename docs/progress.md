@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-12, the ninety-eighth session._
+_Last updated: 2026-11-12, the ninety-ninth session._
 
 ## Where we are
 
@@ -14,14 +14,14 @@ _Last updated: 2026-11-12, the ninety-eighth session._
 | 7 — a native iOS and iPadOS build | Not started (ADR 199; first: Xcode vs the standing decision). |
 | 8 — the agent | Decided, not started (ADR 196; its plan below). |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D144); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D145); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the ninety-eighth session** (5b555b1..78710d3): **unit 8d** (D143): a repeat typed in quick entry ([CMD-60]) for a new task and in a row edit, the summary line's preview, Enter's refusal, Help's rows. **Scoped review** of b2de7e7..ea7c373: R-430–R-436 fixed (R-435's first half B-138); B-137. Full run on 78710d3 passed (its perf budgets rerun alone, at load 4).
+**Done in the ninety-ninth session** (eeb5729..27f2207): **R-437, R-438** closed with named sweep limits (*Repeat…* reads only its tasks: the stray task). **Unit 8e** (D144): [CMD-61], the hold after completing a repeating task (8e-1 core: an advance's occurrence and copy, the step's handle, *Undo completion*, `withHeld`; 8e-2 the app: `series-hold.ts`, `held.ts`, the inert row, no drop on it); three review passes, every finding fixed. **8a–8e: ADR 204 is built.**
 
 ## Next
 
-1. **Build Phase 6** (ADR 200's build order). 1–4 deployed; 5–7d built; **unit 8, the repeat UI, by ADR 204** (read it whole first, with its "As built" notes): 8a–8d **done**. **Next: 8e** (the hold: decisions 21–25, `task.undoCompletion`, an advance's `occurrence` and copy id; then a full run and the deploy).
-2. **Open from the scoped review** (`docs/reviews/2026-11-12-scoped-review.md`): **R-437** (*Repeat…* ~400 ms at 4× slowdown, likely R-416's stray task: a short look for work over every task, else a named limit) and **R-438** (*Edit in the row* 202–204 ms: a named limit). No engineering for a number (owner, 2026-11-12). Next scoped review: 6 product commits after ea7c373. R-416 waits on the owner (should `perf:sweep` profile a step over its limit?).
+1. **Build Phase 6** (ADR 200's build order). 1–4 deployed; 5–8 built (unit 8, the repeat UI, ADR 204: 8a–8e done). **Next: the deploy of units 5–8** (`docs/runbooks.md`; every device on the Phase 6 build first: repeats can be set from here), the full run on 27f2207 passed (8.9 min, no FLAKY or ESCAPE); then ADR 200's next unit.
+2. **Next scoped review** (ADR 170) at 6 product commits after ea7c373: 4 so far (`test:report`); with it `perf:sweep`. R-416 waits on the owner (should `perf:sweep` profile a step over its limit?).
    Watch: `tests/sync/set-repeat.test.ts` timed out once at load 14–32, none since; keep verify:fast's logs.
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
 4. **Phase 8, the agent, after Phase 7** (ADR 196): its plan is in `git show 346ca73:docs/progress.md`.
