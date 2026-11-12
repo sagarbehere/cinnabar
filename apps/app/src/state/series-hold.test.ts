@@ -75,6 +75,21 @@ describe('[CMD-61] a repeating task completed is held', () => {
     expect((await readTask(core, water)).do_date).toBe(addDays(store.state.today, 1)); // as it was before the completion
   });
 
+  it('[CMD-61] [DATA-57] not where its done copy shows: the copy is the checked row, and the task moves at once', async () => {
+    const { store, ids } = await todayWith(['Water plants'], 1);
+    const [water] = ids as [string];
+    await store.run('view.jump.7'); // All tasks, which lists done tasks
+    await store.rowsInView([water]);
+    await store.run('task.toggleComplete', undefined, store.on([water]));
+    await store.idle();
+    expect(store.state.lingering.size).toBe(0); // nothing held, nothing lingering
+    expect(store.heldIds.value.size).toBe(0);
+    await store.rowsInView(shown(store)); // the copy's row too, as the list asks for it
+    const copy = shown(store).find((id) => id !== water);
+    expect(copy && store.rowData.value.get(copy)?.status).toBe('done');
+    expect(store.rowData.value.get(water)?.status).toBe('open'); // at its next date
+  });
+
   it('[CMD-61] [UI-18] nothing drops beside a held row, nor into it', async () => {
     const { store, ids } = await todayWith(['Water plants', 'Call mum'], 1);
     const [, mum] = ids as [string, string];
