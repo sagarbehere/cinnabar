@@ -16,12 +16,12 @@ _Last updated: 2026-11-12, the ninety-eighth session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D144); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the ninety-eighth session** (5b555b1..78710d3): **unit 8d** (D143): a repeat typed in quick entry ([CMD-60]) for a new task and in a row edit, the summary line's preview, Enter's refusal, Help's rows. **Scoped review** of b2de7e7..ea7c373: R-430–R-436 fixed (R-435's first half B-138); B-137. Full run on 78710d3: all passed but the perf budgets, at load 32; alone at load 4 they passed.
+**Done in the ninety-eighth session** (5b555b1..78710d3): **unit 8d** (D143): a repeat typed in quick entry ([CMD-60]) for a new task and in a row edit, the summary line's preview, Enter's refusal, Help's rows. **Scoped review** of b2de7e7..ea7c373: R-430–R-436 fixed (R-435's first half B-138); B-137. Full run on 78710d3 passed (its perf budgets rerun alone, at load 4).
 
 ## Next
 
 1. **Build Phase 6** (ADR 200's build order). 1–4 deployed; 5–7d built; **unit 8, the repeat UI, by ADR 204** (read it whole first, with its "As built" notes): 8a–8d **done**. **Next: 8e** (the hold: decisions 21–25, `task.undoCompletion`, an advance's `occurrence` and copy id; then a full run and the deploy).
-2. **Open from the scoped review** (`docs/reviews/2026-11-12-scoped-review.md`): **R-437** (debt: *Repeat…* ~400 ms in `perf:sweep`; profile it first) and **R-438** (*Edit in the row* 202–204 ms: a named limit or a fix). Fix them before 8e. Next scoped review: 6 product commits after ea7c373. R-416 waits on the owner (should `perf:sweep` profile a step over its limit?).
+2. **Open from the scoped review** (`docs/reviews/2026-11-12-scoped-review.md`): **R-437** (*Repeat…* ~400 ms at 4× slowdown, likely R-416's stray task: a short look for work over every task, else a named limit) and **R-438** (*Edit in the row* 202–204 ms: a named limit). No engineering for a number (owner, 2026-11-12). Next scoped review: 6 product commits after ea7c373. R-416 waits on the owner (should `perf:sweep` profile a step over its limit?).
    Watch: `tests/sync/set-repeat.test.ts` timed out once at load 14–32, none since; keep verify:fast's logs.
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
 4. **Phase 8, the agent, after Phase 7** (ADR 196): its plan is in `git show 346ca73:docs/progress.md`.

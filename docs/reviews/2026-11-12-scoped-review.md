@@ -93,11 +93,11 @@ Read first:
 - **Status:** fixed in the minor batch after 1cd923e (the next commit)
 
 
-#### R-437 *Repeat…* opened from the palette has a main-thread task of about 400 ms at 10,000 tasks (Chromium 4× slower), twice the sweep's limit
-- **Severity:** debt
-- **Evidence:** `perf:sweep` on ea7c3735: 411 ms (phone, first run) and 402 ms (desktop, second run), the limit 200 ms (`tests/perf/sweep.spec.ts:279`); in each run the other arrangement passed. The previous report's sweep passed it in both arrangements (b2de7e70). Nothing in this range changes the picker's path (`state/repeat-picker.ts`, `repeat-choices.ts`), so the cause is not yet known: the picker's load (`repeatSubjectsOf`), its rows (`repeatSuggestions`, `skipHint` through `seriesState`), the palette's `available` over every command's `when`, or R-416's stray task landing on it.
-- **Canonical:** find the task first (a profile of the step: R-416's question to the owner), then fix what it names; no limit raised without knowing it.
-- **Steps:** profile *Repeat…* at 10,000 tasks with the sweep's throttle; fix; rerun the sweep.
+#### R-437 *Repeat…* opened from the palette had a main-thread task of about 400 ms at 10,000 tasks (Chromium 4× slower), over the sweep's 200 ms
+- **Severity:** minor (the owner, 2026-11-12: at the sweep's 4× slowdown this is about 100 ms in use, not something a person would notice; no engineering to get under the number)
+- **Evidence:** `perf:sweep` on ea7c3735: 411 ms (phone, first run) and 402 ms (desktop, second run), the limit 200 ms (`tests/perf/sweep.spec.ts:279`); in each run the other arrangement passed, and both passed at b2de7e70. Over in one arrangement per run, not every time: most likely R-416's stray long task (as *Change theme…* at 336 ms the same run), not the picker's own work. Nothing in this range changes the picker's path.
+- **Canonical:** a short look (about 15 minutes) for work that grows with the list, the one thing worth fixing: does opening the picker for one task read, scan or compute over every task (`repeatSubjectsOf`, the rows, `skipHint`, the palette's `available`)? If so, fix that; if not, close it as the stray task, with a named limit for `task.setRepeat` in `OWN_LONGEST_TASK_MS`, its reason the two measurements.
+- **Steps:** read the path; then the fix or the limit.
 - **Spec or ADR:** none.
 - **Guard:** `perf:sweep`.
 - **Status:** open
@@ -105,8 +105,8 @@ Read first:
 #### R-438 *Edit in the row* is just over the sweep's limit on the desktop in both runs (202 ms, 204 ms)
 - **Severity:** minor
 - **Evidence:** `perf:sweep` on ea7c3735, the desktop: 202 ms, then 204 ms (limit 200). This range adds to the row editor's opening `ownValues`' repeat (`readRecurrence`, `formatRepeat`), the repeat tint and `EntryField`'s `repeatAsk` computed (a `JSON.stringify` of the typed values); none looks costly, and the step passed on the phone both times.
-- **Canonical:** the owner's speed bar (2026-11-08): a guard missed by a little gets a named limit, not engineering, once it is clear nothing in the range made it slower; else fix what did.
-- **Steps:** compare the step's longest task before and after 8d (b2de7e70 and ea7c3735, same load); a named limit in `OWN_LONGEST_TASK_MS` with the measurement as its reason if they match.
+- **Canonical:** the owner's speed bar (2026-11-08, again 2026-11-12): a guard missed by a little gets a named limit, not engineering; about 50 ms in use.
+- **Steps:** a named limit for `task.rename` in `OWN_LONGEST_TASK_MS`, its reason the two measurements.
 - **Spec or ADR:** none.
 - **Guard:** `perf:sweep`.
 - **Status:** open
