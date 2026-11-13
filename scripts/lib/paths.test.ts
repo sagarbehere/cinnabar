@@ -7,7 +7,7 @@ import { signaturesFor } from '../arch/scan';
 import { SIGNATURES } from '../arch/signatures';
 import { git } from './git';
 import { fullRunOutputs } from '../test-impact/paths';
-import { docsOnly, E2E_CODE_GLOBS, E2E_SPEC_GLOBS, isE2eSpec, REPO_ROOT, isSpecTest, PACKAGE_TESTS, specTestPaths, isCode, isTestCode, isTestFile, pathKind, TEST_CODE, TEST_CODE_PATTERN, STORY_PACKAGES, storiesCanSee, TEST_GLOBS, UNIT_TEST_GLOBS, type PathKind } from './paths';
+import { docsOnly, E2E_CODE_GLOBS, E2E_SPEC_GLOBS, REPO_ROOT, isSpecTest, PACKAGE_TESTS, specTestPaths, isCode, isTestCode, isTestFile, pathKind, TEST_CODE, TEST_CODE_PATTERN, TEST_GLOBS, UNIT_TEST_GLOBS, type PathKind } from './paths';
 
 describe('path kinds (ADR 046)', () => {
   it('product code: packages, apps, tokens, the app page and the Tauri shell', () => {
@@ -54,7 +54,6 @@ describe('path kinds (ADR 046)', () => {
     for (const spec of ['tests/perf/sweep.spec.ts', 'tests/perf/browser.spec.ts']) {
       expect(picomatch(E2E_SPEC_GLOBS)(spec), spec).toBe(true);
       expect(picomatch(E2E_CODE_GLOBS)(spec), spec).toBe(true);
-      expect(isE2eSpec(spec), `${spec}: never chosen to run beside the others`).toBe(false);
     }
     const eslint = readFileSync(join(REPO_ROOT, 'eslint.arch.config.js'), 'utf8');
     expect(eslint).toMatch(/files: E2E_CODE_GLOBS/);
@@ -80,24 +79,11 @@ describe('path kinds (ADR 046)', () => {
 
 });
 
-describe('what end-to-end tests a path can affect (ADR 048, decisions 4 and 5)', () => {
-  it('sorts paths into kinds', () => {
+describe('what a path is (ADR 048, Q23; ADR 205)', () => {
+  it('docs/spec is the spec, the rest of docs/ documentation, everything else other', () => {
     const cases: [string, PathKind][] = [
-      ['docs/progress.md', 'docs'], ['docs/spec/ui.md', 'spec'], ['docs/generated/fields.md', 'docs'],
-      ['tests/e2e/inbox.spec.ts', 'e2e-test'], ['tests/e2e/support/keys.ts', 'e2e-helper'], ['tests/e2e/support.ts', 'shared'], ['tests/e2e/helpers/keys.ts', 'shared'],
-      ['tests/visual/stories.spec.ts', 'visual-test'], ['packages/core/src/seed/fixture.ts', 'shared'], ['packages/filter/src/testing.ts', 'shared'],
-      ['tests/integration/fixture.test.ts', 'unit-test'], ['packages/core/src/tasks.test.ts', 'unit-test'], ['tests/perf/measure.ts', 'unit-test'], ['tests/sync/harness.ts', 'unit-test'], ['tests/setup/close-evolu.ts', 'unit-test'],
-      ['tests/chaos/replicas.test.ts', 'unit-test'], ['tests/chaos/browsers.spec.ts', 'unit-test'], ['tests/chaos/support.ts', 'unit-test'], // ADR 156: by hand or with test:evolu, never chosen as end-to-end
-      ['tests/perf/browser.spec.ts', 'unit-test'], ['playwright.perf.config.ts', 'unit-test'], ['playwright.sweep.config.ts', 'unit-test'], ['tests/perf/sweep.spec.ts', 'unit-test'], // ADR 178, ADR 186: only perf:browser and perf:sweep run them, never chosen as end-to-end
-      ['packages/ui/src/stories/Toast.story.vue', 'story'], ['packages/ui/src/components/X.story.vue', 'story'], ['packages/ui/histoire.config.ts', 'story'],
-      ['package.json', 'shared'], ['package-lock.json', 'shared'], ['packages/core/package.json', 'shared'], ['playwright.config.ts', 'shared'],
-      ['apps/app/vite.config.ts', 'shared'], ['apps/app/index.html', 'shared'], ['apps/app/public/icon.svg', 'shared'], ['tsconfig.base.json', 'shared'],
-      ['packages/ui/tokens.css', 'shared'], ['packages/ui/src/styles/app.css', 'shared'], ['packages/storage/src/schema.ts', 'shared'], ['.nvmrc', 'shared'],
-      ['apps/app/src/store.ts', 'app'], ['packages/ui/src/components/Toast.vue', 'app'], ['packages/filter/src/generated/parser.js', 'app'],
-      ['apps/app/src-tauri/tauri.conf.json', 'not-in-e2e'], ['apps/agent/src/main.ts', 'not-in-e2e'], ['infra/relay/x', 'not-in-e2e'],
-      ['scripts/verify-fast.ts', 'tooling'], ['.github/workflows/ci.yml', 'tooling'], ['lefthook.yml', 'tooling'], ['CLAUDE.md', 'tooling'], ['playwright.chaos.config.ts', 'tooling'],
-      ['packages/filter/src/grammar.peggy', 'tooling'], ['packages/storage/src/schema.snapshot.json', 'tooling'],
-      ['somewhere/new.thing', 'unknown'], ['apps/app/src/data.bin', 'unknown'],
+      ['docs/progress.md', 'docs'], ['docs/spec/ui.md', 'spec'], ['docs/generated/fields.md', 'docs'], ['docs/adr/205-x.md', 'docs'],
+      ['apps/app/src/store.ts', 'other'], ['tests/e2e/inbox.spec.ts', 'other'], ['CLAUDE.md', 'other'], ['packages/ui/tokens.css', 'other'], ['somewhere/docs/x.md', 'other'],
     ];
     for (const [p, kind] of cases) expect(pathKind(p), p).toBe(kind);
   });
@@ -109,32 +95,11 @@ describe('what end-to-end tests a path can affect (ADR 048, decisions 4 and 5)',
     expect(files.filter((p) => !include.some((glob) => matchesGlob(p, glob)))).toEqual([]);
   });
 
-  it('every file in the repo has a known kind, so only new kinds of file run everything', () => {
-    // Untracked files too (the owner, 2026-10-02): a new file shows up before its commit, not after it.
-    const unknown = git(['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: REPO_ROOT }).split('\n').filter(Boolean).filter((p) => pathKind(p) === 'unknown');
-    expect(unknown).toEqual([]);
-  });
-
-  it('git ignores everything a full run writes into its checkout, so the guard above never reads it (ADR 078 traces, 2026-10-12)', () => {
+  it('git ignores everything a full run writes into its checkout, so none of it reads as a change there (ADR 078 traces, 2026-10-12)', () => {
     const o = fullRunOutputs('2c2d8bf0123');
     for (const p of [o.log, o.stepLog('test:evolu'), o.e2eJson, o.visualJson, `${o.traces}/2c2d8bf/webkit-trash.spec.ts-41.zip`]) {
       expect(git(['check-ignore', '--no-index', p], { allowFail: true }), p).toBe(p);
     }
-  });
-
-  it('the stories can see ui, core and filter: the same list as the dependency rule ui-allowed-deps', () => {
-    expect(storiesCanSee('packages/core/src/commands/defaults.ts')).toBe(true);
-    expect(storiesCanSee('packages/filter/src/fields.ts')).toBe(true);
-    expect(storiesCanSee('packages/ui/tokens.css')).toBe(true);
-    expect(storiesCanSee('tests/visual/stories.spec.ts')).toBe(true);
-    expect(storiesCanSee('playwright.visual.config.ts')).toBe(true); // the snapshot run's own config
-    expect(pathKind('playwright.config.ts')).toBe('shared'); // the end-to-end config still runs everything
-    expect(storiesCanSee('apps/app/src/store.ts')).toBe(false);
-    expect(storiesCanSee('packages/storage/src/tasks-view.ts')).toBe(false);
-    expect(storiesCanSee('packages/core/src/tasks.test.ts')).toBe(false);
-    const cruiser = readFileSync(join(REPO_ROOT, '.dependency-cruiser.cjs'), 'utf8');
-    const rule = /name: 'ui-allowed-deps'[\s\S]*?to: \{ path: '\^packages\/\(\?!([^)]*)\)'/.exec(cruiser);
-    expect(rule?.[1]?.split('|').map((p) => p.replace(/\/$/, '')).sort()).toEqual([...STORY_PACKAGES].sort());
   });
 
   it('a change of only docs, and whether docs/spec is in it (ADR 048, Q23: one answer for both tiers)', () => {

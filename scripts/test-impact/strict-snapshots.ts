@@ -1,6 +1,6 @@
 // ADR 103: the snapshots of the stories that render a changed component are compared strictly, so a
-// change the default comparison lets through (pattern K: a pale tint, a small control) fails
-// `verify:fast`. Which stories render a component is read from their imports; the same walk checks
+// change the default comparison lets through (pattern K: a pale tint, a small control) fails the full run's
+// snapshots (ADR 205; `verify:fast` until then) and is rewritten by `npm run visual -- --update`. Which stories render a component is read from their imports; the same walk checks
 // that every component is drawn by some story ([UI-28], ADR 116).
 import { changesAgainstUpstream } from '../lib/git';
 import { readSources, STORIES } from '../lib/paths';
@@ -82,12 +82,15 @@ export function storyAndComponentFiles(repo: string): Map<string, string> {
   return new Map(readSources(repo, globs).filter((f) => f.path.endsWith('.vue')).map((f) => [f.path, f.content]));
 }
 
-/** ADR 103: the Histoire ids of the stories to compare strictly for the working tree in `repo`. */
-export function strictStories(repo: string): string[] {
-  const changed = changedComponents(changesAgainstUpstream(repo).map((c) => c.path)); // committed and not pushed too
+/** ADR 103: the Histoire ids of the stories in `repo` to compare strictly when `paths` changed: those rendering a changed component. */
+export function strictStoriesFor(paths: readonly string[], repo: string): string[] {
+  const changed = changedComponents(paths);
   if (!changed.length) return [];
   return storiesRendering(changed, storyAndComponentFiles(repo)).map(storyId);
 }
+
+/** ADR 103: the stories to compare strictly for the working tree in `repo`, against what is pushed (committed and not pushed too). */
+export const strictStories = (repo: string): string[] => strictStoriesFor(changesAgainstUpstream(repo).map((c) => c.path), repo);
 
 /**
  * ADR 110: what `npm run visual` adds to Playwright's arguments and environment. With `--update`, the

@@ -52,8 +52,6 @@ const E2E_CODE = `${E2E_DIR}/**/*.ts`;
  */
 export const E2E_SPEC_GLOBS = [E2E_SPEC_GLOB, PERF_BROWSER_GLOB];
 export const E2E_CODE_GLOBS = [E2E_CODE, PERF_BROWSER_GLOB];
-const inE2eSpecs = picomatch(E2E_SPEC_GLOB);
-export const isE2eSpec = (path: string): boolean => inE2eSpecs(path);
 
 /** The unit tests beside a package's or an app's code. */
 export const PACKAGE_TESTS = ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts'];
@@ -128,60 +126,13 @@ export const PERF_TEST_GLOBS = ['tests/perf/**/*.test.ts'];
 export const CHAOS_TEST_GLOBS = [`${CHAOS_DIR}/**/*.test.ts`];
 
 /**
- * What a path is, for deciding which end-to-end tests it can affect (ADR 048, decision 4):
- * - `docs`, `spec`: documentation (`docs/spec/` holds the rules);
- * - `e2e-test`: an end-to-end spec file; `visual-test`: the snapshot tests and their images;
- * - `e2e-helper`: an end-to-end helper module (`tests/e2e/support/`): the specs that load it run (ADR 058);
- * - `shared`: ground every end-to-end test stands on (dependencies, configs, other files under
- *   `tests/e2e/`, fixtures, the storage schema, any CSS): everything runs;
- * - `app`: code the web app runs; `story`: a story, seen only by the snapshots;
- * - `unit-test`: unit, integration, perf and chaos tests; `tooling`: scripts, hooks, CI, repo docs, the chaos test's config;
- * - `not-in-e2e`: product code the web app's end-to-end tests never load (the Tauri shell, other apps);
- * - `unknown`: nothing above, so everything runs.
+ * What a path is, for the plans that tell documentation apart (ADR 048, Q23; ADR 205): `spec` under `docs/spec/` (the
+ * rules, which unit tests and `spec:check` read), `docs` elsewhere under `docs/`, `other` for everything else. (The
+ * end-to-end chooser's finer kinds went with it, ADR 205.)
  */
-export type PathKind = 'docs' | 'spec' | 'e2e-test' | 'e2e-helper' | 'visual-test' | 'shared' | 'app' | 'story' | 'unit-test' | 'tooling' | 'not-in-e2e' | 'unknown';
+export type PathKind = 'docs' | 'spec' | 'other';
 
-/** First match wins. */
-const KINDS: readonly [RegExp, PathKind][] = [
-  [/^docs\/spec\//, 'spec'],
-  [/^docs\//, 'docs'],
-  [picomatch.makeRe(E2E_SPEC_GLOB), 'e2e-test'],
-  [picomatch.makeRe(E2E_HELPER_GLOB), 'e2e-helper'],
-  [/^tests\/e2e\//, 'shared'],
-  // The seed datasets and the shared fixture data: every end-to-end test runs on them (ADR 050).
-  [/^packages\/core\/src\/seed\/|^packages\/filter\/src\/testing\.ts$/, 'shared'],
-  // The snapshot tests, their images and their config: a change runs the snapshots (ADR 078: its output folder).
-  [/^tests\/visual\/|^playwright\.visual\.config\.ts$/, 'visual-test'],
-  // The chaos tests (ADR 156) too: no end-to-end test loads them, and the browser one runs by hand; the browser
-  // benchmark and its config (ADR 178), which only `perf:browser` runs.
-  [/^tests\/(integration|perf|sync|setup|chaos)\/|\.test\.ts$|^playwright\.(perf|sweep)\.config\.ts$/, 'unit-test'],
-  [/\.story\.vue$|^packages\/ui\/src\/stories\/|^packages\/ui\/histoire\.config\.ts$/, 'story'],
-  // Sources of generated files, and snapshots a unit test compares: judged by what they generate or by their test.
-  [/^packages\/filter\/src\/grammar\.peggy$|^packages\/storage\/src\/schema\.snapshot\.json$/, 'tooling'],
-  [/(^|\/)package(-lock)?\.json$|(^|\/)tsconfig[^/]*\.json$|^playwright\.config\.ts$|^\.(nvmrc|node-version|npmrc)$/, 'shared'],
-  [/^apps\/app\/(vite\.config\.ts|index\.html|public\/.+)$|^packages\/storage\/src\/(schema|evolu\/schema)\.ts$|\.css$/, 'shared'],
-  [/^(apps\/app|packages\/[^/]+)\/src\/.+\.(ts|vue|js)$/, 'app'],
-  [/^apps\/app\/src-tauri\/|^apps\/app\/icon\/|^apps\/(?!app\/)|^infra\//, 'not-in-e2e'], // icon/: the icon's sources; the app loads the PNGs in public/
-  [/^(scripts|\.github|\.claude)\/|^[^/]+\.(js|cjs|mjs|jsonc|yml|md)$|^[^/]+\.config\.d\.ts$|^vitest\.config\.ts$|^playwright\.chaos\.config\.ts$|^\.git(ignore|message)$|(^|\/)LICENSE$/, 'tooling'],
-];
-
-export function pathKind(path: string): PathKind {
-  return KINDS.find(([re]) => re.test(path))?.[1] ?? 'unknown';
-}
-
-/**
- * [ADR 048] The packages a story can import: the dependency rule `ui-allowed-deps` lets ui use only
- * core and filter, and `packages-never-import-apps` keeps apps out (a test checks the two agree).
- */
-export const STORY_PACKAGES = ['ui', 'core', 'filter'] as const;
-const STORY_REACH = new RegExp(`^packages/(${STORY_PACKAGES.join('|')})/`);
-
-/** Whether a change to this path can change what a snapshot shows (ADR 048, decision 5). */
-export function storiesCanSee(path: string): boolean {
-  const kind = pathKind(path);
-  if (kind === 'story' || kind === 'visual-test') return true;
-  return STORY_REACH.test(path) && kind !== 'unit-test' && kind !== 'tooling';
-}
+export const pathKind = (path: string): PathKind => (path.startsWith('docs/spec/') ? 'spec' : path.startsWith('docs/') ? 'docs' : 'other');
 
 /**
  * [ADR 048, Q23] Whether a change is only documentation, and whether `docs/spec` is in it (a unit

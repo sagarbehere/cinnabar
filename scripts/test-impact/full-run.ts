@@ -7,6 +7,7 @@ import { REPORT_DAYS } from '../lib/stats';
 import { flakyTests, hadFastRun, notStartedNote } from './analysis';
 import { testKey, type RunRecord, type TestResult } from './runlog';
 import { WEBKIT_TRACE_ENV } from './trace-env';
+import { STRICT_STORIES_ENV } from './strict-snapshots';
 
 /** The full run's own servers' ports (the app, the stories), beside `verify:fast`'s, so both can run at once. */
 export const FULL_RUN_PORTS = { e2e: 1520, visual: 4667 } as const;
@@ -25,11 +26,13 @@ export const browserNeeds = (steps: readonly string[]): { e2e: boolean; visual: 
 
 /**
  * The environment the full run adds to every step: the end-to-end tests against the built app (`E2E_BUILT`), a trace
- * of every WebKit test when they run (ADR 078), its own ports, and where the reports go.
+ * of every WebKit test when they run (ADR 078), the stories compared strictly when the snapshots run (`strict`: those
+ * rendering a component changed since the last passing run, ADR 103, ADR 205), its own ports, and where the reports go.
  */
-export function fullRunEnv(r: { steps: readonly string[]; e2eJson: string; visualJson: string }): Record<string, string> {
+export function fullRunEnv(r: { steps: readonly string[]; e2eJson: string; visualJson: string; strict?: readonly string[] }): Record<string, string> {
   return {
     E2E_BUILT: '1',
+    ...(r.steps.includes('visual') && r.strict?.length ? { [STRICT_STORIES_ENV]: r.strict.join(',') } : {}),
     ...(r.steps.includes('e2e') ? { [WEBKIT_TRACE_ENV]: '1' } : {}),
     E2E_PORT: String(FULL_RUN_PORTS.e2e),
     VISUAL_PORT: String(FULL_RUN_PORTS.visual),

@@ -89,8 +89,8 @@ export default defineConfig(({ command }) => ({
   // server's allows the inline styles it injects).
   server: { port: 1420, strictPort: true, allowedHosts: devHosts(process.env), headers: webHeaders('dev') },
   preview: { port: 4173, strictPort: true, headers: webHeaders() },
-  // The end-to-end build (build:e2e, NODE_ENV=development) keeps source maps: the coverage map maps
-  // the built code back to source lines with them (ADR 042).
+  // The end-to-end build (build:e2e, NODE_ENV=development) keeps source maps, so a failing test's stack and its trace
+  // name source lines (the coverage map that first needed them went with ADR 205).
   // [SYNC-18] [SYNC-22] Fonts are never inlined as `data:` URLs, which the policy's `font-src 'self'` refuses (in the
   // Mac app too); other small files keep Vite's default.
   build: {

@@ -10,7 +10,7 @@ export const runsLog = (): string => join(impactDir(), 'runs.jsonl');
 /**
  * What a full run writes into its own checkout (scripts/verify-commit.ts), relative to it: its log and each step's, its
  * reports, and the SLOWER tests' traces, kept as `traces/<commit>/<name>.zip` (ADR 078). Git must ignore
- * each, or the path-kind guard reads them as files of the repo (a test checks it).
+ * each, so none of it reads as a change of that checkout (a test checks it).
  */
 export const fullRunOutputs = (sha: string) => {
   const short = sha.slice(0, 7);

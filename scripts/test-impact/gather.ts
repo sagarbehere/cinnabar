@@ -1,9 +1,11 @@
-// What `verify:fast` plans from (ADR 205): the working tree as a git tree, and the paths changed since HEAD (staged or
-// not, new files included), less those whose content an earlier pass on this HEAD already tested (ADR 122).
+// What `verify:fast` plans from (ADR 205): the working tree as a git tree, and the paths still to test (`stillToTest`):
+// those changed since HEAD (staged or not, new files included), or, after a pass on this HEAD, those that differ from the
+// tree it passed (ADR 122).
 import { hostname } from 'node:os';
 import { join } from 'node:path';
 import { changedPaths, git, treeExists } from '../lib/git';
 import { lastPassedTree } from './analysis';
+import { stillToTest } from './fast-plan';
 import { readRuns } from './runlog';
 import { tempDir } from '../lib/temp-dir';
 
@@ -22,7 +24,7 @@ function workingTree(repo: string): string {
 export interface Gathered {
   head: string;
   tree: string;
-  /** The paths still to test (a rename as its delete and its add). */
+  /** The paths still to test (`stillToTest`; a rename as its delete and its add). */
   paths: string[];
   /** The tree of the pass on this HEAD these paths are counted from, and how many changed paths it left out; null when none. */
   passed: { tree: string; leftOut: number } | null;
@@ -35,8 +37,7 @@ export function gather(repo: string): Gathered {
   const tree = workingTree(repo);
   const sinceHead = changedPaths(head, tree, repo).map((c) => c.path);
   const passedTree = lastPassedTree(readRuns(), hostname(), head);
-  if (passedTree === null || !treeExists(passedTree, repo)) return { head, tree, paths: sinceHead, passed: null, passedMissing: passedTree };
-  const differing = new Set(changedPaths(passedTree, tree, repo).map((c) => c.path));
-  const paths = sinceHead.filter((p) => differing.has(p));
-  return { head, tree, paths, passed: { tree: passedTree, leftOut: sinceHead.length - paths.length }, passedMissing: null };
+  if (passedTree === null || !treeExists(passedTree, repo)) return { head, tree, paths: stillToTest(sinceHead, null), passed: null, passedMissing: passedTree };
+  const paths = stillToTest(sinceHead, changedPaths(passedTree, tree, repo).map((c) => c.path));
+  return { head, tree, paths, passed: { tree: passedTree, leftOut: sinceHead.filter((p) => !paths.includes(p)).length }, passedMissing: null };
 }

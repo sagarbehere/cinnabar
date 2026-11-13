@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { testDir } from '../../tests/setup/test-dir';
 import { browserNeeds, FULL_RUN_PORTS, fullRunEnv, fullRunReport, INSTALL_LOCKFILES, installNeeded, lockHash, mergeStepLogs, runStages, runStep, type TimedStep } from './full-run';
 import type { RunRecord, TestResult } from './runlog';
+import { STRICT_STORIES_ENV } from './strict-snapshots';
 import { WEBKIT_TRACE_ENV } from './trace-env';
 import { DEFAULT_PORTS } from '../../tests/e2e/support/server';
 
@@ -33,8 +34,11 @@ describe('the full run’s rules (R-165)', () => {
     expect(fullRunEnv({ steps: ['verify:quick', 'e2e', 'visual'], ...files })).toEqual({
       E2E_BUILT: '1', [WEBKIT_TRACE_ENV]: '1', E2E_PORT: '1520', VISUAL_PORT: '4667', E2E_JSON: '/v/e2e.json', VISUAL_JSON: '/v/visual.json',
     });
-    const docs = fullRunEnv({ steps: ['docs:check', 'test'], ...files });
-    expect(docs[WEBKIT_TRACE_ENV]).toBeUndefined();
+    const docs = fullRunEnv({ steps: ['docs:check', 'test'], ...files, strict: ['src-stories-a-story-vue'] });
+    expect([docs[WEBKIT_TRACE_ENV], docs[STRICT_STORIES_ENV]]).toEqual([undefined, undefined]);
+    // ADR 103 (review F2 of c9eba67): the stories rendering a changed component, compared strictly when the snapshots run
+    expect(fullRunEnv({ steps: ['visual'], ...files, strict: ['src-stories-a-story-vue', 'src-stories-b-story-vue'] })[STRICT_STORIES_ENV]).toBe('src-stories-a-story-vue,src-stories-b-story-vue');
+    expect(fullRunEnv({ steps: ['visual'], ...files, strict: [] })[STRICT_STORIES_ENV]).toBeUndefined();
     // verify:fast's servers are on the defaults (and offline.spec.ts's on the e2e port + 20): the two runs never share one.
     const fast = [DEFAULT_PORTS.e2e, DEFAULT_PORTS.e2e + 20, DEFAULT_PORTS.visual];
     for (const p of [FULL_RUN_PORTS.e2e, FULL_RUN_PORTS.e2e + 20, FULL_RUN_PORTS.visual]) expect(fast, String(p)).not.toContain(p);

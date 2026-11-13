@@ -30,6 +30,7 @@ import { faultNote, reportNames as faultReports, webkitFaultsBetween } from './t
 import { strayNote, strayTestProcesses } from './test-impact/strays';
 import { acquireFullRunLock } from './test-impact/tier-lock';
 import { keepTraces, pruneTraces, traceCost, tracesFromFile } from './test-impact/traces';
+import { strictStoriesFor } from './test-impact/strict-snapshots';
 import { REPO_ROOT, VISUAL_DIR } from './lib/paths';
 
 const here = REPO_ROOT;
@@ -80,7 +81,10 @@ const run = fullRunSteps(plan === 'unit' ? 'unit' : 'full', quickChecks);
 const browserProblem = browserNote(checkBrowsers(here, dir, browsersFor(browserNeeds(stepsOf(run.stages)))), dir);
 if (browserProblem) console.log(`verify:commit: ${browserProblem}`);
 const stages = browserProblem ? withoutBrowserSteps(run.stages) : run.stages;
-const env = { ...process.env, ...fullRunEnv({ steps: stepsOf(stages), e2eJson: json, visualJson }) };
+// ADR 103 (review F2 of c9eba67): the stories rendering a component changed since the last passing run (or in this commit, with none) compared strictly.
+const strict = strictStoriesFor(changedPaths(since ?? `${sha}^`, sha, here).map((c) => c.path), dir);
+if (strict.length) console.log(`verify:commit: snapshots compared strictly (a component they render changed, ADR 103): ${strict.join(', ')}`);
+const env = { ...process.env, ...fullRunEnv({ steps: stepsOf(stages), e2eJson: json, visualJson, strict }) };
 // R-191: each step timed, so the run's growth can be told apart by step. Each step writes to its own file, added to
 // the log when its stage ends, so steps side by side never interleave there.
 const stepLog = (step: string) => join(dir, outputs.stepLog(step));

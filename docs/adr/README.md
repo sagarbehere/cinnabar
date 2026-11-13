@@ -162,7 +162,7 @@
 | [158](158-a-move-in-a-plan-takes-the-new-branchs-values.md) | A move in a view's plan takes the new branch's values; a typed option adds to what a new task shows (R-171, R-172) | accepted |
 | [159](159-the-store-is-built-in-layers-and-starts-as-a-job.md) | The store is built in layers, and starts as the queue's first job (R-145, R-144) | accepted; amended by 181 |
 | [160](160-device-local-state-has-one-catalogue-of-readers.md) | Device-local state has one catalogue of readers; the relay and the pause are one value (R-142, R-181) | accepted; amended by 167 |
-| [161](161-the-full-run-records-the-coverage-map-when-it-ages.md) | The full run records the coverage map when it is ten commits old (R-194) | accepted; amended by 205 |
+| [161](161-the-full-run-records-the-coverage-map-when-it-ages.md) | The full run records the coverage map when it is ten commits old (R-194) | accepted; superseded by 205 |
 | [162](162-the-tests-run-on-the-relay-that-ships.md) | The sync and chaos tests run on the relay that ships (R-196) | accepted |
 | [163](163-a-test-run-owns-its-temporary-folder.md) | A test run owns its temporary folder, and a test's folder has one maker (B-33) | accepted |
 | [164](164-every-control-names-its-command.md) | Every control names its command: switches, selects and Settings' view buttons (R-148) | accepted |

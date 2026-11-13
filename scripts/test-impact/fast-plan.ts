@@ -22,3 +22,11 @@ export function fastPlan(paths: readonly string[]): FastPlan {
   if (docs === 'docs') return { mode: 'docs', steps: [...DOCS_CHECKS], reasons: ['only docs changed'] };
   return { mode: 'code', steps: ['verify:quick'], reasons: [paths.length ? `${paths.length} changed file(s) beyond docs` : 'nothing changed since HEAD'] };
 }
+
+/**
+ * [ADR 122, ADR 205] The paths a pass must still test: with an earlier pass of `verify:quick` on this HEAD, every path whose
+ * content differs from the tree it passed (`differing`), whatever HEAD holds (a file put back to HEAD's content, or a new
+ * file deleted, differs from what passed: review F1 of c9eba67); every other file is byte for byte what passed. With
+ * none, every path changed since HEAD.
+ */
+export const stillToTest = (sinceHead: readonly string[], differing: readonly string[] | null): string[] => [...(differing ?? sinceHead)];

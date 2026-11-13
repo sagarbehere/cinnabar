@@ -1040,3 +1040,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Picked:** `--without-full-run "<reason>"` (a flag without a reason refused), its reason in the Pages deployment's commit message (Pages' dashboard lists it); the full run's own `fullRunPlanFor` decides: a pass on the commit, or only docs (docs/spec too) since one; the run log is this machine's, where deploys run.
 - **Why:** a flag is seen in the command the owner runs; the deployment's own record keeps the reason beside what it shipped; the full run already treats a docs-only change after a pass as tested, so the deploy agrees with it rather than asking for a run that would run nothing.
 
+## D159 — ADR 103's strict snapshot comparison after `verify:fast`'s snapshots went (review F2 of c9eba67; ADR 205, 2026-11-14)
+
+- **Question:** ADR 103's guard (the owner's, in conversation) compared strictly, in `verify:fast`, the stories rendering a changed component; with no snapshot in `verify:fast` (Q122 (a)) it ran nowhere but `visual -- --update`.
+- **Options:** say the guard is lost and ask; carry it into the full run.
+- **Picked:** carried into the full run: its `visual` step compares strictly the stories rendering a component changed since the last passing full run (`fullRunPlanFor`'s `since`; the commit itself when none), set through `STRICT_STORIES_ENV` (`fullRunEnv`).
+- **Why:** the owner accepted the guard and Q122 moved the snapshots, not the guard; the full run is where snapshots run now, and before every deploy, so the guard keeps its effect with no new mechanism.
+

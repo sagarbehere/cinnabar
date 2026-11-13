@@ -41,6 +41,7 @@ Every unit that changes product code (`isCode`, `scripts/lib/paths.ts`) is revie
 
 | Check | What it holds | Where |
 |---|---|---|
+| Generated files | the generated parser and docs match their sources | `npm run gen:check` |
 | Types | every package, app, script and test (`tsc`, TS 7) | `npm run typecheck` |
 | ESLint | size limits (400 lines per `.ts`, 500 per `.vue`, 60 per function, 4 parameters, complexity 15, depth 4), `no-floating-promises` (full run), `method-signature-style: property` (a method's parameters are checked both ways, ADR 138), no empty `catch`, no `console` in product code, no `document`/`window` in app state | `eslint.arch.config.js` |
 | stylelint | colours, fonts, radii, sizes, shadows and layers only from `packages/ui/tokens.css` | `stylelint.arch.config.js` |

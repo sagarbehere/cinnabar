@@ -1,6 +1,6 @@
 # 161. The full run records the coverage map when it is ten commits old (R-194)
 
-- Status: **accepted (by owner, 2026-10-20, in conversation)**: Q86 of `docs/reviews/2026-10-20-decisions.md`, "measure first; if the cost is real, record when the map is ≥ 10 commits old", answered before the measurement it asked for, which is below; amended by ADR 205 (the map retired)
+- Status: **accepted (by owner, 2026-10-20, in conversation)**: Q86 of `docs/reviews/2026-10-20-decisions.md`, "measure first; if the cost is real, record when the map is ≥ 10 commits old", answered before the measurement it asked for, which is below; superseded by ADR 205 (the map and its recording retired)
 - Date: 2026-10-20
 - Amends: ADR 134 (`docs/process.md` step 8, which holds the mechanism ADR 042 decision 2 began: when the full run records the coverage map)
 
