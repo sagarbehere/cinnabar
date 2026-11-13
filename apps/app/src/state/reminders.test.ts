@@ -82,16 +82,18 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
   it('[UI-106] notifications turned off in System Settings while the app runs: Settings → Notifications shows it when it opens, and when the window comes back (the owner’s smoke test)', async () => {
     const { os, notifier } = testNotifier();
     const t = await createTestStore({ notifier });
+    await t.core.task({ title: 'Call', due_date: FIXTURE_TODAY, due_time: '15:00' });
     await t.store.run('settings.notifyOn');
     await t.store.idle();
     os.permission = 'denied'; // no change to any task, so no refresh plans again
     await t.store.openSettings('notifications');
     await t.store.idle();
     expect(t.store.state.notify.permission).toBe('denied');
+    os.held.clear(); // as if macOS had dropped them while refused
     os.permission = 'granted';
     t.store.recheckNotify();
     await t.store.idle();
-    expect(t.store.state.notify.permission).toBe('granted');
+    expect([t.store.state.notify.permission, shown(os)]).toEqual(['granted', [['Call', 'Due at 15:00']]]); // allowed again: planned at once (review F1 of 7651317)
   });
 
   it('[UI-108] after each change it plans again, handing macOS only what differs; on at the next start, it plans without asking', async () => {

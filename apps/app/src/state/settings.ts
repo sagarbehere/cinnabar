@@ -23,7 +23,7 @@ export interface SettingsDeps extends SectionDeps {
   jumpKey: (id: string) => string | undefined;
   /** [UI-40] Reads whether the browser keeps the data, for Settings → Data. */
   readKeeping: () => Promise<void>;
-  /** [UI-106] Reads the switch and what macOS says now, for Settings → Notifications. */
+  /** [UI-106] Reads the switch and what macOS says now, for Settings → Notifications, and plans as they allow. */
   readNotify: () => Promise<void>;
   /** The one tag list (R-11): Settings → Tags loads it and moves through it. */
   tags: { load: () => Promise<void>; move: (delta: number) => Promise<void> };
