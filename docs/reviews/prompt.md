@@ -55,15 +55,19 @@ The intended architecture is:
 6. **Tests as a mirror of the architecture.** Do tests pin implementation details instead
    of behaviour? Do several test helpers or fixtures build the same data differently?
    Does important core logic run only through end-to-end tests?
-7. **Readiness for Phase 5 (the iPhone, as the web app; ADR 016).** List the assumptions
-   that hold only on a desktop with a keyboard and a mouse:
-   - an action reachable only by a key, a hover, a right-click or a drag (the phone has
-     touch: [UI-24]–[UI-27], [UI-32]);
-   - layout, sizes or timings that assume a wide window or a fast machine;
-   - storage and lifetime: Safari's rules for a site's data, a page that is suspended or
-     killed in the background, a service worker update on the phone;
-   - anything still true only of one device under sync (identity by value, a
-     read-then-write of a value two devices edit) that Phase 4 left.
+7. **Readiness for Phase 6's exit and for Phase 7 (a native iOS and iPadOS build: Tauri
+   wrapping the existing code, with notifications on the phone; ADR 199).** The owner leans
+   to Xcode on the Mac and the $99 developer program with TestFlight. List the assumptions
+   that hold only in the Mac app or only in a browser:
+   - code that takes "Tauri" to mean macOS (a platform check, a plugin, a capability, a
+     build path, a signing step);
+   - macOS-only words, menus, keys and commands, and the PWA's update banner and service
+     worker, which an iOS app doesn't have;
+   - storage and lifetime: where the database lives, the Keychain and its access groups,
+     an app suspended or killed in the background, a cold launch from a notification;
+   - notifications: what the planner and scheduler assume about the platform (permission,
+     pending limits, a click's route);
+   - anything still true only of one device under sync that Phase 6 added.
 
 ## Scope
 The whole repo, including tests and `scripts/`, with the most attention on
