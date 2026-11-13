@@ -20,7 +20,7 @@ _Last updated: 2026-11-12, the ninety-ninth session._
 
 ## Next
 
-1. **Build Phase 6** (ADR 200's build order). 1–4 deployed; 5–8 built (unit 8, the repeat UI, ADR 204: 8a–8e done). **Next: the deploy of units 5–8** (`docs/runbooks.md`; every device on the Phase 6 build first: repeats can be set from here), the full run on 27f2207 passed (8.9 min, no FLAKY or ESCAPE); then ADR 200's next unit.
+1. **Build Phase 6** (ADR 200's build order). 1–8 deployed (5–8 on 2026-11-13). **Next: unit 9, notifications** (ADR 200 decisions 43–49, the spike's result in 49): its spec ([UI-105]–[UI-110]) first; then unit 10, the exit, with an architecture review (`docs/reviews/prompt.md`; the owner, 2026-11-13).
 2. **Next scoped review** (ADR 170) at 6 product commits after ea7c373: 4 so far (`test:report`); with it `perf:sweep`. R-416 waits on the owner (should `perf:sweep` profile a step over its limit?).
    Watch: `tests/sync/set-repeat.test.ts` timed out once at load 14–32, none since; keep verify:fast's logs.
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
@@ -31,10 +31,8 @@ _Last updated: 2026-11-12, the ninety-ninth session._
 
 ## Deploy log (ADR 202)
 
-- 2026-11-08: Phase 6's unit 1 and B-121, deployed by the owner from 7216a03 (product code of c73da0e, full run passed): web app, Mac app, iPhone.
-- 2026-11-09: Phase 6's unit 2 (ADR 201's date chips, ADR 203's "Times first"), deployed by the owner from 8869b34 (full run passed): web app, Mac app, iPhone; *Times first* ticked in Today's editor (D115).
-- By 2026-11-10: Phase 6's unit 3 (`now` in filters, the minute's re-query; D119–D121, R-401–R-405), deployed by the owner from 7790aeb (full run passed): web app, Mac app, iPhone.
-- 2026-11-10: Phase 6's unit 4 (date property times, [PROP-27]; D122–D125), deployed by the owner from the product code of e674526 (full run passed): web app, Mac app, iPhone.
+- 2026-11-08 to 2026-11-10: Phase 6's units 1–4 (times, chips, `now` in filters, date property times), each deployed by the owner after its full run: web app, Mac app, iPhone (`git log` of `docs/progress.md`).
+- 2026-11-13: Phase 6's units 5–8 (the phrases, the one writer of completions, the recurrence engine, the repeat UI: ADR 204; R-437, R-438), deployed by the owner from 779e328 (product code of 27f2207, full run passed): web app, Mac app. Repeats can be set from here.
 
 ## Waiting on the owner
 
