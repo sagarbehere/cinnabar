@@ -140,6 +140,8 @@ export function repeatPlan(s: RepeatSubject, phrase: string, ctx: PlanContext): 
   const first = firstOccurrence(repeat.rule, searchFrom(group, repeat, had === null, ctx));
   // with its interval taken as 1 a rule finds a day within four years (29 Feb), so only an end date leaves none
   if (first === null) return { ok: false, problem: `“${formatRepeat(repeat)}” ends before its first date.` };
+  // D152 (R-458): a repeat with no end whose second date is past the horizon would end at its first completion
+  if (repeat.rule.end === null && nextOccurrence(repeat.rule, first, addDays(first, 1)) === null) return { ok: false, problem: `“${formatRepeat(repeat)}” has no date in the ten years after its first.` };
   const keepCount = had !== null && countOf(had.rule) === countOf(repeat.rule);
   const left = (countOf(repeat.rule) ?? Infinity) - (keepCount ? s.repeatDone : 0);
   return { ok: true, same: false, repeat, from: group, first, keepCount, occurrences: occurrencesFrom(repeat, first, left) };

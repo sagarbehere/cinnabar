@@ -286,6 +286,13 @@ export const SIGNATURES: Signature[] = [
     allowed: ['packages/core/src/lifecycle.ts', 'packages/core/src/tx.ts'], owner: 'trashed / purged / deleted / revived / removedForGood in packages/core/src/lifecycle.ts',
   },
   {
+    // [DATA-58] R-461: a completion (`completed_at` given a time) is written by the step's end alone (`writeCompletionsTx`) and
+    // a done copy's row (`copyRow`); a task created done records no completion and takes a reasoned exception. The forms: a
+    // property `completed_at:` or an assignment `completed_at =` to anything but null; a type (`completed_at: string`) passes.
+    id: 'completion-write', pattern: /\bcompleted_at\s*[:=]\s*(?!\s|null\b|string\b)/, scope: ['packages/core/src/**/*.ts', 'apps/*/src/**/*.{ts,vue}'],
+    allowed: ['packages/core/src/completions.ts', 'packages/core/src/done-copy.ts'], owner: 'tx.complete, written by writeCompletionsTx in packages/core/src/completions.ts ([DATA-58])',
+  },
+  {
     // [DATA-46] ADR 200 decision 2: a fixed time's zone and instant are written only by the group writer, with the rest of its group.
     // A due or deadline zone or instant written by hand, or an instant made by hand (a date property's timed value too, [PROP-27]).
     id: 'date-group-write', pattern: /\b(?:due|deadline)_(?:zone|at)\s*:(?!\s*(?:string|IsoDate)\b)|\bzonedInstant\(/, scope: ['packages/core/src/**/*.ts', 'packages/ui/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'],

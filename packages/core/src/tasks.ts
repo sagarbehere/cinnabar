@@ -209,6 +209,7 @@ export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, inp
   const tooDeep = parentId === null ? null : await depthProblem(ctx, parentId, null);
   if (tooDeep) throw new CoreError(tooDeep);
   const { fields, edits } = validatePatch({ status: 'open', ...input });
+  // arch-exception(completion-write): a task created done isn't a completion ([DATA-58]): it records none, and a repeat set on it is refused ([DATA-53], `repeatPlan`)
   if (fields.status !== 'open') fields.completed_at = tx.time(); // the step's one time (review N1 of 3534c54)
   const id = ctx.ids();
   const groups = editedGroups(edits, null, ctx.clock); // [DATA-46] a time set on a new task takes the clock's zone

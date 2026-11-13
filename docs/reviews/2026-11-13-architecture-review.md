@@ -131,7 +131,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Evidence:** `packages/core/src/operations/tasks.ts:211-212`; §3's "Complete a task" row says not to; [DATA-58].
 - **Canonical:** state the exception: [DATA-58] "a task created done isn't a completion: it records none"; §3's row names `createTaskTx`.
 - **Guard:** a signature on a write of `status: 'done'`, allowed in `completions.ts` and `done-copy.ts`, with a reasoned exception in `createTaskTx`. **Lesson:** 7.
-- **Status:** open
+- **Status:** done (this unit): [DATA-58] says a task created done isn't a completion (it records none; a repeat set on it is refused); §3's row says so; signature `completion-write` (a `completed_at` given anything but null, outside `completions.ts` and `done-copy.ts`), with the reasoned exception in `createTaskTx`; a test that creating a task done records no completion.
 
 ### One canonical way per job
 
@@ -235,7 +235,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Canonical:** `repeatPlan` refuses a repeat with no end whose second occurrence is past the horizon, as it refuses one with no first date (D152).
 - **Spec:** a sentence in [DATA-53].
 - **Guard:** a property test over the closed rule set: every accepted rule with no end has a second occurrence.
-- **Status:** open
+- **Status:** done (this unit): `repeatPlan` refuses a repeat with no end whose second occurrence is past the horizon ("“every 11 years” has no date in the ten years after its first."), D152; [DATA-53] says so; the property test over the closed rule set (every accepted repeat with no end has a second occurrence) and the probe's phrases in `repeat-plan.test.ts`.
 
 #### R-459 `tasks_v` reads timestamps raw: one stored as a number makes the compiled SQL and the evaluator disagree; [FILT-22] widened it
 - **Severity:** minor (only sync or an import stores one; the drop planner runs the evaluator in production). Reviewer C-3; confirmed by probe.

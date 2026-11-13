@@ -1,5 +1,10 @@
 // [DATA-53] What a repeat set would do, before it is written: the preview's dates (ADR 204 decisions 4, 6 and 12).
+import { addDays } from '@cinnabar/filter';
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { ruleArb } from './arbitraries';
+import { nextOccurrence } from './repeat-engine';
+import { formatRepeat } from './repeat-phrase';
 import { recurrenceText } from './recurrence';
 import { repeatPlan } from './repeat-plan';
 import { subjectOfView } from './series-state';
@@ -25,3 +30,26 @@ describe('a repeat’s preview', () => {
     expect(preview(task({ do: '2026-10-05' }), 'every mon until 12 oct')).toEqual(['2026-10-05', '2026-10-12']);
   });
 });
+
+describe('a repeat that would end at its first completion (R-458, D152)', () => {
+  it('[DATA-53] one with no end and no second date in ten years is refused, naming why; an end date or a count may stop it sooner', () => {
+    for (const phrase of ['every 11 years', 'every 600 weeks on fri', 'every 999 months on the 1st']) {
+      expect(preview(task({ do: '2026-10-05' }), phrase), phrase).toMatchObject({ ok: false, problem: expect.stringMatching(/has no date in the ten years after its first\.$/) });
+    }
+    expect(preview(task({ do: '2026-10-05' }), 'every 10 years')).toHaveLength(3); // 2036 is within the horizon
+    expect(preview(task({ do: '2026-10-05' }), 'every 11 years 1 times')).toEqual(['2026-10-05']); // a count of one ends there by its own end
+  });
+
+  it('[DATA-53] over the closed rule set: every repeat with no end that is accepted has a second occurrence', () => {
+    fc.assert(
+      fc.property(ruleArb.filter((r) => r.end === null), (rule) => {
+        const phrase = formatRepeat({ rule, from: 'schedule', anchor: null });
+        const p = repeatPlan(task({ do: '2026-10-05' }), phrase, { clock, weekStart: rule.freq === 'weekly' ? ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'].indexOf(rule.weekStart) + 1 : 1 });
+        if (!p.ok || p.same) return;
+        expect(nextOccurrence(p.repeat.rule, p.first, addDays(p.first, 1)), phrase).not.toBeNull();
+      }),
+      { numRuns: 300 },
+    );
+  });
+});
+

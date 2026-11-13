@@ -4,7 +4,7 @@ import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { CoreContext } from './context';
 import { builtinViewId } from './ids';
-import { completeTasks, moveToView } from './operations/tasks';
+import { completeTasks, createTask, moveToView } from './operations/tasks';
 import { createView } from './operations/views';
 import { setStatusesTx } from './tasks';
 import { createTestCore, readTask, storedRows, type TestCore } from './testing';
@@ -24,6 +24,14 @@ const statusWrites = (set: { forward: readonly { table: string; id: string; valu
   set.forward.filter((op) => op.table === 'task' && op.id === id && 'status' in op.values).length;
 
 describe('the one writer of completions', () => {
+  it('[DATA-58] R-461: a task created done is no completion: the step records none, the row is done with the step’s time', async () => {
+    let id = '';
+    const schema = await t.schema();
+    const set = await inTx(t.ctx, async (tx) => void (id = (await createTask(tx, t.ctx, schema, { title: 'Filed taxes', status: 'done' })).id));
+    expect(set.completions).toEqual([]);
+    expect(await readTask(t, id)).toMatchObject({ status: 'done', completed_at: expect.any(String) });
+  });
+
   it('[DATA-58] a context can’t be made without the writer', () => {
     const { writeCompletions: _, ...withoutWriter } = t.ctx;
     // @ts-expect-error a step's context has the writer of completions, required (E-08)
