@@ -80,10 +80,20 @@ export function createReminders(d: RemindersDeps) {
     if (outcome.select) await d.openTask(outcome.select);
     if (outcome.say) d.toast(outcome.say);
   }, 'Open what the reminder names');
-  if (notifier) {
+  /**
+   * [UI-110] Listens for clicks once the start's refresh has loaded the schema (review F1 of 8e5abda): the plugin then hands
+   * over a click that launched the app, and its job queues after the start's, never before it.
+   */
+  let listening = false;
+  const listen = () => {
+    if (!notifier || listening) return;
+    listening = true;
     notifier.onClick(clicked).catch((error: unknown) => d.post(() => { throw error; }, 'Listen for reminders’ clicks')); // reported by the queue
-  }
+  };
 
-  d.onRefresh(plan); // [UI-108] once per refresh: after the start, each change, a new day, a change of zone
+  d.onRefresh(async () => {
+    listen();
+    await plan(); // [UI-108] once per refresh: after the start, each change, a new day, a change of zone
+  });
   return { setNotify, openSettings: async () => notifier?.openSettings() };
 }

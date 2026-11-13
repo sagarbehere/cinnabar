@@ -132,6 +132,18 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     expect(t.faults).toEqual([]);
   });
 
+  it('[UI-110] a click that launched the app, held by macOS until the app listens, opens its task once the app has started (review F1 of 8e5abda)', async () => {
+    const first = await createTestStore({ notifier: null });
+    const id = await first.core.task({ title: 'Call', due_date: TOMORROW, due_time: '15:00' });
+    await first.store.idle();
+    const { notifier } = testNotifier();
+    const held = { opens: JSON.stringify({ kind: 'task', taskId: id, kinds: ['due'], occurrence: null }) };
+    const coldLaunch = { ...notifier, onClick: async (clicked: (data: Record<string, unknown>) => void) => clicked(held) }; // handed over as soon as it listens
+    const t = await createTestStore({ notifier: coldLaunch, storage: first.core.storage });
+    await t.store.idle();
+    expect([t.store.state.selection, t.store.state.detailOpen]).toEqual([[id], true]);
+  });
+
   it('[UI-107] in a browser there is no switch: Settings shows the browser’s words, and the morning time can still be changed', async () => {
     const t = await createTestStore({ notifier: null });
     expect(t.store.notifyShown.value).toBeNull();
