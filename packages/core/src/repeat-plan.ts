@@ -124,6 +124,14 @@ function searchFrom(group: AnchorGroup, repeat: StoredRepeat, isNew: boolean, ct
 }
 
 /**
+ * [DATA-53] D152: the date after the first, as completing the task on its first date would find it: on schedule, the next
+ * after it ([DATA-54]); counted from completion, the next from that day ([DATA-55]), the same call (review F1 of 1178230).
+ * A repeat counted from completion and completed on another day may still find none: a 29 Feb every 4 years, completed
+ * in a year that isn't a leap year's multiple of 4 from it, finds none within the horizon (it ends there, as [DATA-54] says).
+ */
+const secondOccurrence = (repeat: StoredRepeat, first: IsoDate) => nextOccurrence(repeat.rule, first, first);
+
+/**
  * [DATA-53] What setting the repeat `phrase` reads as does to the task `s` (ADR 204 decisions 2–6): the anchor it repeats,
  * its first occurrence (on or after the anchor's date; on or after today too for a repeat on schedule set on a task that
  * had none, Q9, or when the anchor has no date), whether the count is kept; the same repeat as stored writes nothing.
@@ -141,7 +149,7 @@ export function repeatPlan(s: RepeatSubject, phrase: string, ctx: PlanContext): 
   // with its interval taken as 1 a rule finds a day within four years (29 Feb), so only an end date leaves none
   if (first === null) return { ok: false, problem: `“${formatRepeat(repeat)}” ends before its first date.` };
   // D152 (R-458): a repeat with no end whose second date is past the horizon would end at its first completion
-  if (repeat.rule.end === null && nextOccurrence(repeat.rule, first, addDays(first, 1)) === null) return { ok: false, problem: `“${formatRepeat(repeat)}” has no date in the ten years after its first.` };
+  if (repeat.rule.end === null && secondOccurrence(repeat, first) === null) return { ok: false, problem: `“${formatRepeat(repeat)}” has no date in the ten years after its first.` };
   const keepCount = had !== null && countOf(had.rule) === countOf(repeat.rule);
   const left = (countOf(repeat.rule) ?? Infinity) - (keepCount ? s.repeatDone : 0);
   return { ok: true, same: false, repeat, from: group, first, keepCount, occurrences: occurrencesFrom(repeat, first, left) };

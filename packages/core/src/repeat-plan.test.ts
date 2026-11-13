@@ -33,20 +33,21 @@ describe('a repeat’s preview', () => {
 
 describe('a repeat that would end at its first completion (R-458, D152)', () => {
   it('[DATA-53] one with no end and no second date in ten years is refused, naming why; an end date or a count may stop it sooner', () => {
-    for (const phrase of ['every 11 years', 'every 600 weeks on fri', 'every 999 months on the 1st']) {
+    for (const phrase of ['every 11 years', 'every 600 weeks on fri', 'every 999 months on the 1st', 'every 11 years after done', 'every 600 weeks on fri after done']) {
       expect(preview(task({ do: '2026-10-05' }), phrase), phrase).toMatchObject({ ok: false, problem: expect.stringMatching(/has no date in the ten years after its first\.$/) });
     }
     expect(preview(task({ do: '2026-10-05' }), 'every 10 years')).toHaveLength(3); // 2036 is within the horizon
     expect(preview(task({ do: '2026-10-05' }), 'every 11 years 1 times')).toEqual(['2026-10-05']); // a count of one ends there by its own end
   });
 
-  it('[DATA-53] over the closed rule set: every repeat with no end that is accepted has a second occurrence', () => {
+  it('[DATA-53] over the closed rule set, on schedule or counted from completion: every repeat with no end that is accepted has a second occurrence, completed on its first date', () => {
     fc.assert(
-      fc.property(ruleArb.filter((r) => r.end === null), (rule) => {
-        const phrase = formatRepeat({ rule, from: 'schedule', anchor: null });
+      fc.property(ruleArb.filter((r) => r.end === null), fc.constantFrom('schedule', 'completion'), (rule, from) => {
+        const phrase = formatRepeat({ rule, from, anchor: null });
         const p = repeatPlan(task({ do: '2026-10-05' }), phrase, { clock, weekStart: rule.freq === 'weekly' ? ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'].indexOf(rule.weekStart) + 1 : 1 });
         if (!p.ok || p.same) return;
-        expect(nextOccurrence(p.repeat.rule, p.first, addDays(p.first, 1)), phrase).not.toBeNull();
+        expect(nextOccurrence(p.repeat.rule, p.first, addDays(p.first, 1)), phrase).not.toBeNull(); // the next after it: the same date counted from it
+        expect(nextOccurrence(p.repeat.rule, p.first, p.first), phrase).not.toBeNull();
       }),
       { numRuns: 300 },
     );

@@ -289,6 +289,7 @@ export const SIGNATURES: Signature[] = [
     // [DATA-58] R-461: a completion (`completed_at` given a time) is written by the step's end alone (`writeCompletionsTx`) and
     // a done copy's row (`copyRow`); a task created done records no completion and takes a reasoned exception. The forms: a
     // property `completed_at:` or an assignment `completed_at =` to anything but null; a type (`completed_at: string`) passes.
+    // Blind spots (none in the code, review F3 of 1178230): a quoted key, a shorthand `{ completed_at }`; a comparison `=== x` reads as one.
     id: 'completion-write', pattern: /\bcompleted_at\s*[:=]\s*(?!\s|null\b|string\b)/, scope: ['packages/core/src/**/*.ts', 'apps/*/src/**/*.{ts,vue}'],
     allowed: ['packages/core/src/completions.ts', 'packages/core/src/done-copy.ts'], owner: 'tx.complete, written by writeCompletionsTx in packages/core/src/completions.ts ([DATA-58])',
   },
