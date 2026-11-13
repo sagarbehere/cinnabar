@@ -16,11 +16,11 @@ _Last updated: 2026-11-12, the ninety-ninth session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D145); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the ninety-ninth session** (eeb5729..27f2207): **R-437, R-438** closed with named sweep limits (*Repeat…* reads only its tasks: the stray task). **Unit 8e** (D144): [CMD-61], the hold after completing a repeating task (8e-1 core: an advance's occurrence and copy, the step's handle, *Undo completion*, `withHeld`; 8e-2 the app: `series-hold.ts`, `held.ts`, the inert row, no drop on it); three review passes, every finding fixed. **8a–8e: ADR 204 is built.**
+**Done in the ninety-ninth session** (eeb5729..): R-437, R-438 (named sweep limits); **unit 8e** (D144, [CMD-61], the hold): ADR 204 complete; deployed. The sync tests reach their relay by `[::1]` (another test's 127.0.0.1 server took its port: random 401/500s), with a check that every test server binds 127.0.0.1.
 
 ## Next
 
-1. **Build Phase 6** (ADR 200's build order). 1–8 deployed (5–8 on 2026-11-13). **Next: unit 9, notifications** (ADR 200 decisions 43–49, the spike's result in 49): its spec ([UI-105]–[UI-110]) first; then unit 10, the exit, with an architecture review (`docs/reviews/prompt.md`; the owner, 2026-11-13).
+1. **Build Phase 6** (ADR 200's build order). 1–8 deployed (5–8 on 2026-11-13). **Next: unit 9, notifications** (ADR 200 decisions 43–49, the spike's result in 49): its spec ([UI-105]–[UI-110]) first, with the points ADR 200 leaves open shown to the owner before building (the reminder's words; what a click on the morning summary opens; the plugin's version, the spike's an rc); then the planner, the settings, the Mac scheduler, the click, each reviewed; a full run; the owner's check on the Mac; then unit 10, the exit, with an architecture review (`docs/reviews/prompt.md`; the owner, 2026-11-13).
 2. **Next scoped review** (ADR 170) at 6 product commits after ea7c373: 4 so far (`test:report`); with it `perf:sweep`. R-416 waits on the owner (should `perf:sweep` profile a step over its limit?).
    Watch: `tests/sync/set-repeat.test.ts` timed out once at load 14–32, none since; keep verify:fast's logs.
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
@@ -31,7 +31,7 @@ _Last updated: 2026-11-12, the ninety-ninth session._
 
 ## Deploy log (ADR 202)
 
-- 2026-11-08 to 2026-11-10: Phase 6's units 1–4 (times, chips, `now` in filters, date property times), each deployed by the owner after its full run: web app, Mac app, iPhone (`git log` of `docs/progress.md`).
+- 2026-11-08 to 2026-11-10: Phase 6's units 1–4, each by the owner after its full run (web app, Mac app, iPhone): 1 from 7216a03, 2 from 8869b34, 3 from 7790aeb, 4 from e674526's product code.
 - 2026-11-13: Phase 6's units 5–8 (the phrases, the one writer of completions, the recurrence engine, the repeat UI: ADR 204; R-437, R-438), deployed by the owner from 779e328 (product code of 27f2207, full run passed): web app, Mac app. Repeats can be set from here.
 
 ## Waiting on the owner
