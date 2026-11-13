@@ -3,6 +3,7 @@ import type { AddressInfo, Socket } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 import { WebSocket, WebSocketServer } from 'ws';
 import { relayProxy, type RelayProxy } from './relay-proxy';
+import { relayUrlOf } from './relay';
 
 // The proxy in front of the test relay (ADR 162), against a stand-in relay that takes its time to accept.
 const UPGRADE_DELAY_MS = 150;
@@ -65,5 +66,23 @@ describe('the relay proxy (ADR 162, review F2 of b15cac8)', () => {
     expect(proxy.accepted()).toBe(2);
     for (const ws of [first, second]) ws.terminate();
     await new Promise((resolve) => echo.close(resolve));
+  });
+});
+
+describe('where the proxy reaches the test relay (2026-11-13)', () => {
+  it('a server bound to 127.0.0.1 on the relay’s port, as another test’s can be, doesn’t take the relay’s connections', async () => {
+    const answer = (who: string) => createServer((_q, r) => r.end(who));
+    const relayLike = answer('relay'); // every interface, as `createRelay` listens
+    await new Promise<void>((done) => relayLike.listen(0, () => done()));
+    const { port } = relayLike.address() as AddressInfo;
+    const other = answer('another test'); // macOS lets it bind the same port on 127.0.0.1, and it wins that address
+    // Linux refuses that bind (the collision can't happen there): what is checked then is the relay's answer alone
+    const collides = await new Promise<boolean>((done) => other.once('error', () => done(false)).listen(port, '127.0.0.1', () => done(true)));
+    try {
+      if (collides) expect(await (await fetch(`http://127.0.0.1:${port}/`)).text()).toBe('another test');
+      expect(await (await fetch(relayUrlOf(port).replace('ws:', 'http:'))).text()).toBe('relay');
+    } finally {
+      await Promise.all([relayLike, ...(collides ? [other] : [])].map((s) => new Promise((done) => s.close(done))));
+    }
   });
 });

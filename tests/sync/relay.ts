@@ -29,6 +29,14 @@ export interface TestRelay {
   close: () => Promise<void>;
 }
 
+/**
+ * Where the proxy reaches the relay, which listens on every interface (`createRelay` names no host). By IPv6's loopback,
+ * not `127.0.0.1`: on macOS a socket another test bound to `127.0.0.1` on the same port (a proxy, a server that refuses
+ * with 401) coexists with the relay's and takes every `127.0.0.1` connection, so the sync tests failed at random with
+ * another server's 401 or 500 (2026-11-13). No other IPv6 socket can hold the relay's port.
+ */
+export const relayUrlOf = (port: number): string => `ws://[::1]:${port}`;
+
 /** Relays started by this process: each its own name, since `createRelay` looks for `<name>.db` in the working directory to decide whether to make its tables. */
 let started = 0;
 
@@ -59,7 +67,7 @@ export async function startTestRelay(): Promise<TestRelay> {
   const result = await run(createRelay({ port: 0 as Port /* a free one */, name: Name.orThrow(`relay-${process.pid}-${++started}`), isOwnerAllowed: () => true, isOwnerWithinQuota: () => true }));
   if (!result.ok) throw new Error(`the test relay didn't start: ${JSON.stringify(result.error)}`);
   const relay = result.value;
-  const proxy = await relayProxy(`ws://127.0.0.1:${relay.port}`, (status, url) => errors.push(`relay: a connection refused with ${status} (${url}); the relay's last debug lines: ${recent.join(' | ') || 'none'}`));
+  const proxy = await relayProxy(relayUrlOf(relay.port), (status, url) => errors.push(`relay: a connection refused with ${status} (${url}); the relay's last debug lines: ${recent.join(' | ') || 'none'}`));
   return {
     url: proxy.url,
     hold: proxy.hold,
