@@ -20,7 +20,7 @@ _Last updated: 2026-11-13, the hundredth session._
 
 ## Next
 
-1. **Unit 9 (deployed by the owner 2026-11-13, before its full run): the full run, then the owner's check.** The full run waits for a low load (finzytrack's TLC model checker held 14 cores, load 40–95, 2026-11-13). The owner's check on the Mac (the signed debug build): turn on Settings → Notifications; a reminder at a do time with the app quit; the morning summary; a click on each (it opens the task; the summary opens Today); a task completed elsewhere then clicked ("Already completed · next …"). Then **unit 10, the exit**, with an architecture review (`docs/reviews/prompt.md`; the owner, 2026-11-13).
+1. **Unit 9 (deployed 2026-11-13; the owner's check passed: a reminder with the app quit, its click, the summary): the full run** at a low load (finzytrack's TLC model checker held the Mac, 2026-11-13). Then **unit 10, the exit** (ADR 200's build order): [DATA-19]'s test, [UI-109] manual; a fixed time set in another zone on the Mac; the owner's week of repeats (from 2026-11-13); an architecture review (`docs/reviews/prompt.md`); after Phase 5's exit is recorded.
 2. **The scoped review is due** (ADR 170: over 6 product commits after ea7c373), with `perf:sweep` at a low load. R-416 waits on the owner (should `perf:sweep` profile a step over its limit?).
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
 4. **Phase 8, the agent, after Phase 7** (ADR 196): its plan is in `git show 346ca73:docs/progress.md`.
@@ -33,6 +33,7 @@ _Last updated: 2026-11-13, the hundredth session._
 - 2026-11-08 to 2026-11-10: units 1–4 (`git log` of this file for their commits).
 - 2026-11-13: units 5–8 (recurrence, ADR 204), by the owner from 779e328, after their full run.
 - 2026-11-13: Phase 6's unit 9 (notifications: the planner, Settings → Notifications, the Mac scheduler, the click; the Mac app now macOS 13+), deployed by the owner from 7b518e1 (product code of 43d227f), web app and Mac app, **before its full run** (the load held it); the full run follows, and any fix deploys as usual.
+- 2026-11-13: the smoke test's fixes (a refusal shown live; a click opens Today), by the owner from 2fd92b4.
 
 ## Waiting on the owner
 
