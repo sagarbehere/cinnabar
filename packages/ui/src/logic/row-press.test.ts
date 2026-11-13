@@ -124,7 +124,7 @@ describe('a finger lifts a row (ADR 191)', () => {
     h.press.down(h.downAt(100, 'touch'), 'a', 'a');
     expect([h.pending(), h.press.lifted.value]).toEqual([LONG_PRESS_MS, null]);
     h.fire();
-    expect([h.press.lifted.value, h.press.underFinger.value, h.menus]).toEqual(['a', 'a', []]); // no menu while held: it opens at the lift, never to go again
+    expect([h.press.lifted.value, h.press.underFinger.value, h.menus]).toEqual(['a', 'a', []]); // no menu while under a finger: it opens at the lift, never to go again
     h.win.dispatchEvent(h.pointer('pointerup', 101));
     expect(h.menus).toEqual([[h.target, { x: 100, y: 100 }]]);
     expect([h.press.lifted.value, h.press.underFinger.value, h.drags, h.swiped]).toEqual([null, null, [], []]);
@@ -140,7 +140,7 @@ describe('a finger lifts a row (ADR 191)', () => {
     h.win.dispatchEvent(h.pointer('pointermove', 100, 100 + DRAG_START_PX));
     expect([h.drags, h.press.lifted.value, h.press.underFinger.value]).toEqual([['a'], null, 'a']); // the drag's marks take over from the raised row
     expect(h.touchMoveStopped()).toBe(true);
-    h.win.dispatchEvent(h.pointer('pointerup', 100, 300, 2)); // another pointer's lift: still held
+    h.win.dispatchEvent(h.pointer('pointerup', 100, 300, 2)); // another pointer's lift: still under a finger
     expect(h.press.underFinger.value).toBe('a');
     h.win.dispatchEvent(h.pointer('pointerup', 100, 300));
     expect([h.press.underFinger.value, h.touchMoveStopped(), h.menus]).toEqual([null, false, []]); // the drag's drop is `drag-pointer.ts`'s: no menu

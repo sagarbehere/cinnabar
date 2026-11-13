@@ -46,7 +46,7 @@ export function createToasts(o: { timers: Timers; version: () => number; phone: 
       replace(action ? { message, undoVersion: o.version() } : { message });
       countDown();
     },
-    /** The pointer or focus entered (`true`) or left the toast: held while either is in, a fresh 6 s once both are out. */
+    /** The pointer or focus entered (`true`) or left the toast: held while either is in, a fresh TOAST_MS (TOAST_PHONE_MS on the phone) once both are out. */
     hold(kind: ToastHold, on: boolean): void {
       if (on) holds.add(kind);
       else holds.delete(kind);

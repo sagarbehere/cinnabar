@@ -21,7 +21,7 @@ describe('toasts (ADR 060)', () => {
     expect(toasts.current).toBeNull();
   });
 
-  it('[UI-72] on the phone a toast stays 3 s, and 3 s more once a hold has ended (the owner, 2026-10-31)', () => {
+  it('[UI-72] on the phone a toast stays TOAST_PHONE_MS, and that long again once a hold has ended (the owner, 2026-10-31; ADR 192)', () => {
     const { timers, toasts } = setup(true);
     toasts.show('Exported all data');
     timers.advance(TOAST_PHONE_MS - 1);
