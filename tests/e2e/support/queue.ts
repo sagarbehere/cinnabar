@@ -13,7 +13,7 @@ export async function releaseQueue(page: Page) {
   await withHooks(page, (h) => h.__releaseQueue());
 }
 
-/** Resolves once the app's serial queue has run everything queued so far (the store's `idle()`, ADR 057). */
+/** Resolves once the app's serial queue is empty: everything queued so far, and what those jobs posted (the store's `idle()`, `Runner.settled`, ADR 057). */
 export async function queueIdle(page: Page) {
   await withHooks(page, (h) => h.__cinnabar.idle());
 }

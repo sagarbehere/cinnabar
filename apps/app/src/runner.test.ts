@@ -25,6 +25,28 @@ describe('the serial queue (ADR 053)', () => {
     expect(log).toEqual(['a', 'b']);
   });
 
+  it('[CMD-47] `settled` resolves once the queue is empty: after jobs posted by running jobs too, past a failed one; at once when nothing is queued (R-440, review F4 of c18cad5)', async () => {
+    const log: string[] = [];
+    const report = vi.fn();
+    const runner = createRunner({ report, busy: noBusy });
+    let done = false;
+    await runner.settled(); // nothing queued
+    runner.post(async () => {
+      await later(10, 'first', log);
+      runner.post(async () => {
+        await later(10, 'second', log);
+        runner.post(() => later(10, 'third', log));
+        throw new Error('boom'); // reported; what it posted still runs
+      });
+    });
+    const settling = runner.settled().then(() => void (done = true));
+    await vi.advanceTimersByTimeAsync(15);
+    expect([log, done]).toEqual([['first'], false]);
+    await vi.advanceTimersByTimeAsync(30);
+    await settling;
+    expect([log, done, report.mock.calls.length]).toEqual([['first', 'second', 'third'], true, 1]);
+  });
+
   it('[CMD-47] R-319: `after` runs at the end of every job, in its turn before the next, a failed one too; its failure is the job’s', async () => {
     const log: string[] = [];
     const report = vi.fn();

@@ -220,7 +220,7 @@ export async function createAppStore(o: AppOptions) {
   const { keeping, reminders, updates } = deviceParts(o, { state, core, post, schema, onRefresh, leaveEditor, openFromOutside, openView, openTask, showProblem, toast: (m) => toasts.show(m) });
   const settings = createSettings({
     state, core, schema: () => schema.value, showScreen, post, run, runThen, enqueue, listCursor, jumpKey,
-    tags: { load: loadTags, move: moveTag }, readKeeping: keeping.read, readNotify: reminders.plan, onRefresh, leaveEditor,
+    tags: { load: loadTags, move: moveTag }, readKeeping: keeping.read, readNotify: reminders.shown, onRefresh, leaveEditor,
   });
   const sync = createSync({ state, core, timeFormat: timeFormatOrDefault, post, run, runThen, localState: o.localState, account: o.account, toast: (text) => toasts.show(text), openSettings: settings.open, askToKeep: keeping.ask, onRefresh, ...(o.timings?.lostGraceMs ? { lostGraceMs: o.timings.lostGraceMs } : {}) });
   const erase = createErase({ state, core, post, run, account: o.account, shown: sync.shown }); // [UI-93] [CMD-53]

@@ -82,6 +82,18 @@ export const OVERLAYS: readonly Overlay[] = [
 ];
 
 
+/**
+ * [UI-110] [CMD-51] What goes before a view or task opens from outside the list (`openFromOutside`; R-441, review F2 of
+ * c18cad5): every question, dialog and picker over a screen or the list, closed as a queued Esc closes it, innermost
+ * first. The view editor's discard question is `leaveEditor`'s; what belongs to the list (the entry, the row editor, the
+ * panes, the selection mode) stays for the view that opens (B-144).
+ */
+export const ABOVE_THE_SCREEN: readonly Overlay[] = OVERLAYS.slice(0, OVERLAYS.indexOf(SCREEN_OVERLAY)).filter((o) => o.name !== 'discard question');
+
+export function closeAboveScreen(s: OverlayState, closeScreen: () => void): void {
+  for (const o of ABOVE_THE_SCREEN) if (o.isOpen(s)) o.close(s, closeScreen);
+}
+
 /** The innermost overlay open, if any. */
 export const innermost = (s: OverlayState): Overlay | undefined => OVERLAYS.find((o) => o.isOpen(s));
 

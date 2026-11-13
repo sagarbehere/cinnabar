@@ -43,7 +43,7 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     const t = await createTestStore({ notifier, localState });
     await t.core.task({ title: 'Pay rent', due_date: TOMORROW });
     await t.store.idle();
-    expect([os.asks, os.held.size, t.store.notifyShown.value]).toEqual([0, 0, { on: false, permission: 'prompt', full: false }]);
+    expect([os.asks, os.held.size, t.store.notifyShown.value]).toEqual([0, 0, { on: false, permission: null, full: false }]); // off: macOS isn't asked at a refresh (review F1 of c18cad5)
 
     await t.store.run('settings.notifyOn');
     await t.store.idle();
@@ -192,16 +192,20 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     expect(t.store.morningTime.value).toBe('07:30');
   });
 
-  it('[UI-108] a notifier that fails stops neither the start nor a refresh: the plan is a job of its own, and says so (R-440)', async () => {
+  it('[UI-108] a notifier that fails stops neither the start nor a refresh: the plan is a job of its own, and says so; off, a refresh asks the OS nothing (R-440, review F1 of c18cad5)', async () => {
     const { notifier } = testNotifier();
-    const failing: Notifier = { ...notifier, permission: async () => Promise.reject(new Error('plugin not available')), held: async () => Promise.reject(new Error('plugin not available')) };
+    let calls = 0;
+    const fail = async () => {
+      calls++;
+      throw new Error('plugin not available');
+    };
+    const failing: Notifier = { ...notifier, permission: fail, held: fail };
     const t = await createTestStore({ notifier: failing });
     await t.store.idle();
-    expect(t.store.state.toast?.message).toBe('Couldn’t finish “Plan reminders”.');
+    expect([t.store.state.toast?.message, calls]).toEqual(['Couldn’t finish “Plan reminders”.', 1]); // what an earlier run left, once
     await t.core.task({ title: 'Still listed', do_date: FIXTURE_TODAY });
     await t.store.idle();
-    const today = builtinViewId(t.core.ctx, 'today');
-    expect(t.store.state.counts[today]).toBeGreaterThan(0);
+    expect([t.store.state.counts[builtinViewId(t.core.ctx, 'today')], calls]).toEqual([1, 1]);
   });
 
   it('[UI-110] [UI-90] a reminder that launched the app opens its task in Today though text was kept in another view; the text comes back as the entry’s draft (R-442, D151)', async () => {

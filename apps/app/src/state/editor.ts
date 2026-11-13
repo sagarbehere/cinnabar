@@ -12,7 +12,7 @@ import type { JobRunThen, Runner } from '../runner';
 import { listFirst, type LeaveTo, type RunBy } from '../screen-keys';
 import type { AppState } from './app-state';
 import type { OnRefresh } from './loading';
-import { typingOverlayOpen } from './overlays';
+import { closeAboveScreen, typingOverlayOpen } from './overlays';
 
 export interface EditorDeps {
   /** ADR 159: adds this module's step to the one refresh. */
@@ -114,10 +114,11 @@ function editorLeaving(d: EditorDeps) {
 
   /**
    * [CMD-51] [UI-110] Inside a job: a view or a task opened from outside the list (a sidebar view, the palette's pick, a
-   * reminder's click; R-441): the view editor left first, asking about unsaved changes ([UI-67]), then a screen in the
-   * list's place closed (Settings, Help, the Trash), then `open`.
+   * reminder's click; R-441): the view editor left first, asking about unsaved changes ([UI-67]), then the questions,
+   * dialogs and pickers over it closed (`closeAboveScreen`), then a screen in the list's place, then `open`.
    */
   const openFromOutside = (open: () => Promise<void>, by: RunBy): Promise<void> | void => leaveEditor(async () => {
+    closeAboveScreen(state, d.closeScreen); // a question, dialog or picker a click from the OS came over (review F2 of c18cad5)
     if (listFirst(state.screen, undefined, by)) d.closeScreen(); // the editor has gone
     await open();
   });

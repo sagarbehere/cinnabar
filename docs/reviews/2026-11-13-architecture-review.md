@@ -116,7 +116,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Spec/ADR:** a line in architecture.md §3's "React to data changes" row: a device side effect is a job the refresh posts, never a step of it.
 - **Guard:** a store test with a notifier whose every method rejects: the account opens, a change refreshes the list and counts, one toast names the plan.
 - **Lesson:** 10, in spirit.
-- **Status:** done (this unit): the plan a job a refresh step posts, at most one waiting (`state/reminders.ts`); `Runner.settled` lets `idle()` wait for jobs other jobs post; architecture.md §3's row. The permission is still read at each plan while off (minor; with R-456).
+- **Status:** done (this unit): the plan a job a refresh step posts, at most one waiting (`state/reminders.ts`); `Runner.settled` lets `idle()` wait for jobs other jobs post; architecture.md §3's row. Off, a refresh's plan asks the OS nothing, withdrawing what an earlier run left once a run; Settings and the window coming back read the permission (`shown`; review F1 of c18cad5). Keeping's read in the start, the same class: B-145.
 
 #### R-455 R-324 and Q113, approved by the owner, are neither done nor in the backlog
 - **Severity:** debt (Phase 8). Reviewers S-5, C.
@@ -142,7 +142,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Spec/ADR:** [UI-110] states the editor-with-changes case: asked first.
 - **Guard:** a store test built from the `Screen` values and the overlays: from each, a click lands on the list with the task selected.
 - **Lesson:** 7: `clicked` is a raw `post`, not a command, so no list of entry points named it.
-- **Status:** done (this unit): `openFromOutside` in `editor.ts` (leave the editor, close a screen by `listFirst`, open), used by the sidebar, the palette's view and task picks and the click; a test from each screen and over the editor with changes. B-90 (commands over the editor) stays open, its own class.
+- **Status:** done (this unit): `openFromOutside` in `editor.ts` (leave the editor, close every question, dialog and picker over it with `closeAboveScreen` from `OVERLAYS` (review F2 of c18cad5), close a screen by `listFirst`, open), used by the sidebar, the palette's view and task picks and the click (`'outside'`); tests from each screen, over the editor with changes, and from the catalogue. B-90 (commands over the editor) stays open, now naming `openFromOutside`; a rename or entry left behind, B-144.
 
 #### R-442 ★ A cold-launch click is undone by the restore of kept text
 - **Severity:** debt (★: on iOS, a killed app launched by a notification is the common case). Reviewer A-3; confirmed by probe.
@@ -150,7 +150,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Canonical:** the start owns the order of what it brings back: the restore is queued before clicks are listened for, so the click wins (D151), the kept text coming back as the entry's draft. No path leaves `detailOpen` true with nothing selected.
 - **Steps:** `listen()` from `startUp` after posting the restore; the probe as a store test ([UI-110] × [UI-90]).
 - **Guard:** that test; `start-order.test.ts` pins only jobs the start queues itself, so it extends to jobs posted from inside it. **Lesson:** 10.
-- **Status:** done (this unit): the start listens for clicks after queueing the restore; the store test of a cold click with kept text.
+- **Status:** done (this unit): the start listens for clicks after queueing the restore; the store test of a cold click with kept text (it stands in for extending `start-order.test.ts`). A rename or an entry under a parent left behind by any view change, and `detailOpen` with nothing selected: B-144.
 
 #### R-470 Two ways to report an error outside a job
 - **Severity:** minor. Reviewer A-6.

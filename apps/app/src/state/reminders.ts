@@ -38,14 +38,23 @@ export function createReminders(d: RemindersDeps) {
   const { state, notifier } = d;
 
   /**
-   * Inside a job: the switch as kept (another window may have changed it), what the OS says now (Settings shows a refusal,
-   * [UI-106]), and, on and allowed, the plan handed to the OS, changing only what differs from what it holds ([UI-108]).
+   * Inside a job: the switch as kept (another window may have changed it); on, what the OS says now and, allowed, the plan
+   * handed to the OS, changing only what differs from what it holds ([UI-108]). Off, the OS is asked nothing at a refresh
+   * (review F1 of c18cad5): what an earlier run left is withdrawn once a run (R-439), and Settings and the window coming
+   * back read the permission themselves (`shown`).
    */
+  let leftoversWithdrawn = false;
   async function plan(): Promise<void> {
     const s = d.schema.value;
     if (!notifier || !s) return;
-    await read();
-    if (!state.notify.on) return withdraw(notifier, state); // off: nothing held, even what a process before this one left (R-439)
+    state.notify.on = (await readLocal(d.localState, NOTIFY)) ?? false;
+    if (!state.notify.on) {
+      state.notify.full = false;
+      if (leftoversWithdrawn) return;
+      leftoversWithdrawn = true;
+      return withdraw(notifier, state);
+    }
+    state.notify.permission = await notifier.permission();
     if (state.notify.permission !== 'granted') return void (state.notify.full = false); // review F3 of d3864f8: nothing planned, so not full
     const planned = await upcomingReminders(d.core, s);
     const changes = reminderChanges(await notifier.held(), planned);
@@ -55,14 +64,14 @@ export function createReminders(d: RemindersDeps) {
   }
 
   /**
-   * Inside a job: the switch as kept and what macOS says now, for Settings ([UI-106]); read before each plan, which also
-   * runs when Settings → Notifications opens and when the window comes back (from System Settings, say), so a refusal
+   * Inside a job: what macOS says now, for Settings ([UI-106]), then the plan: when Settings → Notifications opens and when
+   * the window comes back (from System Settings, say), so a refusal
    * made there while the app runs shows, and an allowance plans at once (the owner's smoke test, 2026-11-13; review F1 of 7651317).
    */
-  async function read(): Promise<void> {
+  async function shown(): Promise<void> {
     if (!notifier) return;
-    state.notify.on = (await readLocal(d.localState, NOTIFY)) ?? false;
     state.notify.permission = await notifier.permission();
+    await plan();
   }
 
   /** Inside a job: off, every reminder this device planned withdrawn ([UI-106]). */
@@ -106,7 +115,7 @@ export function createReminders(d: RemindersDeps) {
       await plan();
     }, 'Plan reminders');
   });
-  return { plan, listen, recheck: () => void (notifier && d.post(plan, 'Plan reminders as macOS allows them now')), setNotify, openSettings: async () => notifier?.openSettings() };
+  return { plan, shown, listen, recheck: () => void (notifier && d.post(shown, 'Plan reminders as macOS allows them now')), setNotify, openSettings: async () => notifier?.openSettings() };
 }
 
 /** [UI-110] A reminder's click: what it opens, in a job, once the start listens (`listen`). */
@@ -124,16 +133,14 @@ function clickListener(d: RemindersDeps): () => void {
     await d.openFromOutside(async () => {
       if (today) await d.openView(builtinViewId(d.core, 'today'));
       if (select) await d.openTask(select);
-    }, 'palette'); // [UI-110] "as choosing it in quick find does" (D153)
+    }, 'outside'); // [UI-110] "as choosing it in quick find does" (D153)
   }, 'Open what the reminder names');
   /**
-   * [UI-110] Listens for clicks, called once by the start after its job and the restore of kept text are queued (review F1
+   * [UI-110] Listens for clicks, called once, by the start, after its job and the restore of kept text are queued (review F1
    * of 8e5abda; R-442, D151): the plugin then hands over a click that launched the app, whose job opens its task last.
    */
-  let listening = false;
   const listen = () => {
-    if (!notifier || listening) return;
-    listening = true;
+    if (!notifier) return;
     notifier.onClick(clicked).catch((error: unknown) => d.showProblem(error, 'Listen for reminders’ clicks'));
   };
   return listen;

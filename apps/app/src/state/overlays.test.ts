@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { closeInnermost, keyTurn, type KeyTurnState } from '../escape';
-import { typingOverlayOpen, OVERLAYS } from './overlays';
+import { ABOVE_THE_SCREEN, closeAboveScreen, SCREEN_OVERLAY, typingOverlayOpen, OVERLAYS } from './overlays';
 
 /** Nothing open over the list: the Inbox, one task selected. */
 const nothingOpen = (): KeyTurnState => ({
@@ -78,5 +78,18 @@ describe('the repeat builder in Esc’s order (ADR 204 decision 14)', () => {
     expect(s.repeatBuilder).toBeNull();
     expect(s.picker).toEqual({ kind: 'repeat', target: builder?.target });
     expect(s.pickerRepeat).toBe(builder?.subjects);
+  });
+
+  it('[UI-110] [CMD-51] before a view or task opens from outside the list, every question, dialog and picker over it closes; what belongs to the list stays (R-441, review F2 of c18cad5)', () => {
+    const above = OVERLAYS.slice(0, OVERLAYS.indexOf(SCREEN_OVERLAY));
+    expect(above.filter((o) => !ABOVE_THE_SCREEN.includes(o)).map((o) => o.name)).toEqual(['discard question']); // `leaveEditor`'s
+    for (const o of ABOVE_THE_SCREEN) {
+      const s = opened(o.name);
+      closeAboveScreen(s, () => undefined);
+      expect(ABOVE_THE_SCREEN.filter((a) => a.isOpen(s)).map((a) => a.name), o.name).toEqual([]);
+    }
+    const list = { ...opened('entry row'), editingId: 'a', detailOpen: true };
+    closeAboveScreen(list, () => undefined);
+    expect([list.entry, list.editingId, list.detailOpen]).toEqual([{ parent: null }, 'a', true]);
   });
 });
