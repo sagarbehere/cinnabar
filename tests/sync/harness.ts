@@ -4,9 +4,9 @@
 import { tmpdir } from 'node:os';
 import { maintenance } from '../../packages/core/src/maintenance';
 import { relayProblem } from '../../packages/core/src/relay';
-import type { Clock } from '../../packages/core/src/clock';
+import { zonedInstant, type Clock } from '../../packages/core/src/clock';
 import type { Schema } from '../../packages/core/src/query';
-import { addMockProperties, coreOn, storedRows, testClock, type TestCore } from '../../packages/core/src/testing';
+import { addMockProperties, coreOn, fixedClock, storedRows, testClock, type TestCore } from '../../packages/core/src/testing';
 import { openEvoluNode } from '../../packages/storage/src/evolu/node';
 import { SYNCED_TABLES } from '../../packages/core/src/tables';
 import { REPLICA_TEST_MS } from '../../scripts/lib/paths';
@@ -43,6 +43,12 @@ const QUIET_MS = 100;
 async function snapshot(t: TestCore): Promise<string> {
   const tables = await Promise.all(SYNCED_TABLES.map(async (table) => [table, await storedRows(t, table)] as const));
   return JSON.stringify(tables.map(([table, rows]) => [table, rows.map(({ ownerId: _owner, ...row }) => row)]));
+}
+
+/** A device's clock on `day` in `zone`, its now moving a second at each read (as `testClock`'s), from 09:00 there (R-448). */
+export function clockOn(day: string, zone = 'UTC'): Clock {
+  let t = Date.parse(zonedInstant(day, '09:00', zone));
+  return { ...fixedClock(day, zone), now: () => new Date((t += 1000)).toISOString() };
 }
 
 /** Each device's own clock, by name, where a test needs devices on different days or in different zones (R-448); the rest share one. */

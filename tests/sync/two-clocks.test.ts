@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { zonedInstant, type Clock } from '../../packages/core/src/clock';
+import { zonedInstant } from '../../packages/core/src/clock';
 import { doneCopyId } from '../../packages/core/src/ids';
 import { updateTask } from '../../packages/core/src/operations/tasks';
-import { fixedClock, readTask, runOp } from '../../packages/core/src/testing';
+import { readTask, repeatStored, runOp } from '../../packages/core/src/testing';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
-import { twoReplicas, type TwoReplicas } from './harness';
+import { clockOn, twoReplicas, type TwoReplicas } from './harness';
 import { complete, copiesOn, daily, rowOn } from './recurring-helpers';
 
 // [DATA-46] [DATA-48] [DATA-57] [SYNC-06] ADR 200 decisions 2 and 28 with each device on its own clock (R-448 of the
@@ -12,12 +12,6 @@ import { complete, copiesOn, daily, rowOn } from './recurring-helpers';
 
 let sync: TwoReplicas;
 afterEach(() => sync?.close());
-
-/** A device's clock on `day` in `zone`, its now moving a second at each read (as `testClock`'s), from 09:00 there. */
-function clockOn(day: string, zone = 'UTC'): Clock {
-  let t = Date.parse(zonedInstant(day, '09:00', zone));
-  return { ...fixedClock(day, zone), now: () => new Date((t += 1000)).toISOString() };
-}
 
 describe('two devices on different days or in different zones (R-448)', () => {
   it('[DATA-57] [SYNC-06] decision 28: both complete the same occurrence on different days: one copy; the later device’s dates and count win, its "on or after today" giving another date', async () => {
@@ -53,5 +47,19 @@ describe('two devices on different days or in different zones (R-448)', () => {
     await sync.settled();
     expect(await rowOn(sync.mac, id)).toEqual(await rowOn(sync.phone, id));
     expect(await readTask(sync.mac, id)).toMatchObject({ due_date: '2026-11-09', due_time: '08:00', due_zone: 'Asia/Kolkata', due_at: zonedInstant('2026-11-09', '08:00', 'Asia/Kolkata') });
+  });
+
+  it('[DATA-46] [DATA-57] [SYNC-06] decision 2: a fixed time set in Berlin, completed on a phone in Kolkata (already the next day there): the next occurrence keeps Berlin’s time and zone, the copy the occurrence’s, on both', async () => {
+    sync = await twoReplicas({ macClock: clockOn(FIXTURE_TODAY, 'Europe/Berlin'), phoneClock: clockOn(FIXTURE_TODAY, 'Asia/Kolkata') });
+    const id = await sync.mac.task({ title: 'Call the bank' }, { asLeft: true });
+    await runOp(sync.mac, updateTask, { id, patch: { due_date: FIXTURE_TODAY, due_time: '23:30' } }); // 04:00 on the 28th in Kolkata
+    await repeatStored(sync.mac, id, 'FREQ=DAILY', { anchor: 'due' });
+    await sync.settled();
+    await complete(sync.phone, id);
+    await sync.settled();
+    expect(await rowOn(sync.mac, id)).toEqual(await rowOn(sync.phone, id));
+    expect(await readTask(sync.mac, id)).toMatchObject({ status: 'open', due_date: '2026-09-28', due_time: '23:30', due_zone: 'Europe/Berlin', due_at: zonedInstant('2026-09-28', '23:30', 'Europe/Berlin') });
+    const copy = doneCopyId(sync.mac.ctx, id, FIXTURE_TODAY);
+    expect(await readTask(sync.mac, copy)).toMatchObject({ status: 'done', due_date: FIXTURE_TODAY, due_time: '23:30', due_zone: 'Europe/Berlin', due_at: zonedInstant(FIXTURE_TODAY, '23:30', 'Europe/Berlin') });
   });
 });

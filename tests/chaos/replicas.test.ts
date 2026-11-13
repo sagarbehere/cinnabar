@@ -1,11 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { CoreError } from '../../packages/core/src/context';
 import { completeTasks, createTask, deleteTasks, changeTags, moveTasks, reopenTasks, updateTask } from '../../packages/core/src/operations/tasks';
 import { purgeTask, restoreTask } from '../../packages/core/src/operations/trash';
-import { listTrash } from '../../packages/core/src/tasks';
 import { addMockProperties, liveTasks } from '../../packages/core/src/testing';
 import { replicas, type Replicas } from '../sync/harness';
-import { checkConverged, DEVICES, devicesOf, generator, LONG, rounds, SEEDS, step, type Device, type Random } from './kit';
+import { checkConverged, DEVICES, devicesOf, generator, LONG, neverSucceeded, randomTime, rounds, seedTotals, SEEDS, step, tallied, trashed, undoLast, type Device, type Random, type Tally } from './kit';
 
 // The chaos test (ADR 156): three devices of one account go offline and online at random and make
 // random edits through core's operations, as the app's commands do; then, all online and repaired,
@@ -49,8 +47,10 @@ const EDITS: Record<string, Edit> = {
   date: async (d, r) => {
     const id = await one(d, r);
     const schema = await d.core.schema();
-    const doDate = r.next() < 0.3 ? null : `2026-11-${String(1 + r.below(28)).padStart(2, '0')}`;
-    if (id) await step(d, 'date', (tx) => updateTask(tx, d.core.ctx, schema, { id, patch: { do_date: doDate } }));
+    const day = `2026-11-${String(1 + r.below(28)).padStart(2, '0')}`;
+    // R-449: times too, so their instants (`repairInstants`) and their zones are raced: a date alone, a time alone, both, or cleared
+    const patch = r.pick([{ do_date: day }, { do_time: randomTime(r) }, { due_date: day, due_time: randomTime(r) }, { do_date: null }, { due_time: null }])!;
+    if (id) await step(d, 'date', (tx) => updateTask(tx, d.core.ctx, schema, { id, patch }));
   },
   tag: async (d, r) => {
     const id = await one(d, r);
@@ -69,14 +69,14 @@ const EDITS: Record<string, Edit> = {
     if (id) await step(d, 'delete', (tx) => deleteTasks(tx, d.core.ctx, schema, { ids: [id] }));
   },
   restore: async (d, r) => {
-    const item = r.pick(await listTrash(d.core.ctx));
-    if (item) await step(d, 'restore', (tx) => restoreTask(tx, d.core.ctx, { id: item.id }));
+    const id = await trashed(d, r);
+    if (id) await step(d, 'restore', (tx) => restoreTask(tx, d.core.ctx, { id }));
   },
   purge: async (d, r) => {
-    const item = r.pick(await listTrash(d.core.ctx));
-    if (item) await step(d, 'purge', (tx) => purgeTask(tx, d.core.ctx, { id: item.id }));
+    const id = await trashed(d, r);
+    if (id) await step(d, 'purge', (tx) => purgeTask(tx, d.core.ctx, { id }));
   },
-  undo: async (d) => void (d.undo.canUndo ? await d.undo.undo(d.core.ctx) : undefined),
+  undo: undoLast,
 };
 /** How often each edit is chosen: creating and editing more than deleting, so the tree grows. */
 const WEIGHTS: [keyof typeof EDITS, number][] = [
@@ -85,37 +85,15 @@ const WEIGHTS: [keyof typeof EDITS, number][] = [
 ];
 const WEIGHED = WEIGHTS.flatMap(([edit, n]) => Array<keyof typeof EDITS>(n).fill(edit));
 
-/** Runs one random edit; a refusal (`CoreError`: a move into its own branch, a row gone meanwhile) is an answer, counted. */
-async function randomEdit(d: Device, r: Random, tally: Tally): Promise<void> {
+/** Runs one random edit, counted in `tally`. */
+const randomEdit = (d: Device, r: Random, tally: Tally): Promise<void> => {
   const name = r.pick(WEIGHED)!;
-  const kind = (tally[name] ??= { ran: 0, refused: 0 });
-  kind.ran++;
-  try {
-    await EDITS[name]!(d, r);
-  } catch (e) {
-    if (!(e instanceof CoreError)) throw e;
-    kind.refused++;
-  }
-}
-/** How often each kind of edit ran, and how often it was refused. */
-type Tally = Record<string, { ran: number; refused: number }>;
-/** R-198: a kind run this often that never once succeeded refuses what it should take (undo aside: it may have nothing to undo). */
-const MIN_RUNS = 3;
-const neverSucceeded = (tally: Tally) => Object.entries(tally).filter(([name, k]) => name !== 'undo' && k.ran >= MIN_RUNS && k.refused === k.ran).map(([name, k]) => `${name} (${k.ran}×)`);
+  return tallied(tally, name, () => EDITS[name]!(d, r));
+};
 
 let sync: Replicas | undefined;
 afterEach(() => sync?.close());
-/** Every seed's tally summed: a rare kind (weight 1) can run under `MIN_RUNS` times in one seed (review F1 of 8ff3b40). */
-const total: Tally = {};
-/** How many seeds' runs reached their end: the sum means something only when all did (not under `-t`, nor after a failure). */
-let seedsDone = 0;
-const addTally = (into: Tally, from: Tally) => {
-  for (const [name, k] of Object.entries(from)) {
-    const sum = (into[name] ??= { ran: 0, refused: 0 });
-    sum.ran += k.ran;
-    sum.refused += k.refused;
-  }
-};
+const totals = seedTotals();
 
 describe('chaos: three devices, random offline periods and concurrent edits', () => {
   for (const seed of SEEDS) {
@@ -128,16 +106,11 @@ describe('chaos: three devices, random offline periods and concurrent edits', ()
       const tally: Tally = {};
       await rounds(s, devices, r, ROUNDS, (d) => randomEdit(d, r, tally));
       await checkConverged(s, devices);
-      addTally(total, tally);
-      seedsDone++;
+      totals.add(tally);
       expect(neverSucceeded(tally), 'kinds of edit refused every time they ran').toEqual([]);
       expect((await liveTasks(devices[0]!.core)).length, 'the run made too few tasks to test anything').toBeGreaterThan(5);
     });
   }
 
-  it('over every seed, each kind of edit ran, and none was refused every time it ran', (ctx) => {
-    if (seedsDone !== SEEDS.length) ctx.skip(`only ${seedsDone} of ${SEEDS.length} seeds ran to their end`);
-    expect(WEIGHTS.map(([edit]) => edit).filter((edit) => !total[edit]), 'kinds of edit that never ran').toEqual([]);
-    expect(neverSucceeded(total), 'kinds of edit refused every time they ran, over every seed').toEqual([]);
-  });
+  totals.itRanEveryKind(WEIGHTS.map(([edit]) => edit));
 });

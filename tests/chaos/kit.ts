@@ -1,10 +1,12 @@
-import { expect } from 'vitest';
+import { expect, it } from 'vitest';
 import { UndoStack } from '../../packages/core/src/commands/undo';
 import { undoable } from '../../packages/core/src/commands/undoable';
 import { findCycles } from '../../packages/core/src/cycles';
+import { listTrash } from '../../packages/core/src/tasks';
 import { lifecycleOf } from '../../packages/core/src/lifecycle';
 import { SYNCED_TABLES } from '../../packages/core/src/tables';
-import type { Tx } from '../../packages/core/src/tx';
+import { CoreError } from '../../packages/core/src/context';
+import type { ChangeSet, Tx } from '../../packages/core/src/tx';
 import { commandContext, liveTasks, storedRows, type TestCore } from '../../packages/core/src/testing';
 import type { Replicas } from '../sync/harness';
 
@@ -37,6 +39,10 @@ export function generator(seed: number) {
 }
 export type Random = ReturnType<typeof generator>;
 
+const pad = (n: number) => String(n).padStart(2, '0');
+/** A time of day on the quarter hour, as a person would set one. */
+export const randomTime = (r: Random): string => `${pad(r.below(24))}:${pad(15 * r.below(4))}`;
+
 export interface Device {
   name: string;
   core: TestCore;
@@ -48,8 +54,8 @@ export interface Device {
 export const devicesOf = (sync: Replicas): Device[] =>
   DEVICES.map((name) => ({ name, core: sync.devices[name]!, undo: new UndoStack(), online: true }));
 
-/** As `undoable` runs a command's transaction (R-197): the same function, its notification unheard. */
-export const step = (d: Device, label: string, write: (tx: Tx) => Promise<unknown>): Promise<void> =>
+/** As `undoable` runs a command's transaction (R-197): the same function, its notification unheard; `label` may read the step's changes. */
+export const step = (d: Device, label: string | ((set: ChangeSet) => string), write: (tx: Tx) => Promise<unknown>): Promise<void> =>
   undoable({ ...commandContext(d.core, { undo: d.undo }).ctx, notify: () => undefined }, label, async (tx) => void (await write(tx)));
 
 /** `rounds` rounds in which each device may go offline or online, then makes one `edit`, with a short pause between rounds; then all online. */
@@ -88,3 +94,52 @@ export async function checkConverged(sync: Replicas, devices: Device[]): Promise
   expect(underDeleted, 'a live task under a deleted parent ([TREE-18])').toEqual([]);
   for (const d of devices.slice(1)) expect(await liveTasks(d.core), `${d.name} reads differently`).toEqual(live);
 }
+
+/** How often each kind of edit ran, and how often it was refused. */
+export type Tally = Record<string, { ran: number; refused: number }>;
+
+/** Runs the edit `name`; a refusal (`CoreError`: a move into its own branch, a row gone meanwhile) is an answer, counted. */
+export async function tallied(tally: Tally, name: string, edit: () => Promise<void>): Promise<void> {
+  const kind = (tally[name] ??= { ran: 0, refused: 0 });
+  kind.ran++;
+  try {
+    await edit();
+  } catch (e) {
+    if (!(e instanceof CoreError)) throw e;
+    kind.refused++;
+  }
+}
+
+/** R-198: a kind run this often that never once succeeded refuses what it should take (undo aside: it may have nothing to undo). */
+const MIN_RUNS = 3;
+export const neverSucceeded = (tally: Tally) => Object.entries(tally).filter(([name, k]) => name !== 'undo' && k.ran >= MIN_RUNS && k.refused === k.ran).map(([name, k]) => `${name} (${k.ran}×)`);
+
+/** Every seed's tally summed: a rare kind (weight 1) can run under `MIN_RUNS` times in one seed (review F1 of 8ff3b40). */
+export function seedTotals() {
+  const total: Tally = {};
+  /** How many seeds' runs reached their end: the sum means something only when all did (not under `-t`, nor after a failure). */
+  let done = 0;
+  return {
+    add(from: Tally) {
+      for (const [name, k] of Object.entries(from)) {
+        const sum = (total[name] ??= { ran: 0, refused: 0 });
+        sum.ran += k.ran;
+        sum.refused += k.refused;
+      }
+      done++;
+    },
+    /** The test over every seed (skipped unless every seed ran to its end); `kinds`, every kind of edit the test may choose. */
+    itRanEveryKind(kinds: readonly string[]) {
+      it('over every seed, each kind of edit ran, and none was refused every time it ran', (ctx) => {
+        if (done !== SEEDS.length) return ctx.skip(`only ${done} of ${SEEDS.length} seeds ran to their end`);
+        expect(kinds.filter((k) => !total[k]), 'kinds of edit that never ran').toEqual([]);
+        expect(neverSucceeded(total), 'kinds of edit refused every time they ran, over every seed').toEqual([]);
+      });
+    },
+  };
+}
+
+/** The edit that undoes this device's last step, if it has one. */
+export const undoLast = async (d: Device): Promise<void> => void (d.undo.canUndo ? await d.undo.undo(d.core.ctx) : undefined);
+/** A branch in this device's Trash, picked at random: its top's id. */
+export const trashed = async (d: Device, r: Random): Promise<string | undefined> => r.pick(await listTrash(d.core.ctx))?.id;
