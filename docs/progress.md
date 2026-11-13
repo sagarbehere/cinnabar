@@ -17,21 +17,20 @@ _Last updated: 2026-11-13, the hundred-and-first session._
 
 ## Next
 
-**The architecture review of 2026-11-13** (`docs/reviews/2026-11-13-architecture-review.md`, at 005f6c1; it stands in for the scoped review due): R-439–R-476, Q121–Q132 for the owner, D148–D156 under the delegation. **Done in the 101st session** (005f6c1..4f6109d, each unit reviewed; the review's Status lines say how): R-439, R-440–R-442, R-444, R-447, R-448, R-453–R-457, R-462, R-470, R-476 (15); R-463 half (B-143). New: B-141–B-145.
-1. **The full run** at a low load (none since unit 9; finzytrack's java model checker held the Mac at load 10–40 all of 2026-11-13), then `perf:sweep` alone (its result to D92). The fixes above deploy after it.
+**The architecture review of 2026-11-13** (`docs/reviews/2026-11-13-architecture-review.md`, at 005f6c1; it stands in for the scoped review due): R-439–R-476, Q121–Q132 for the owner, D148–D156 under the delegation. **Done in the 101st session** (005f6c1..4f6109d, each unit reviewed; the review's Status lines say how): R-439, R-440–R-442, R-444, R-447, R-448, R-453–R-457, R-462, R-470, R-476 (15); R-463 half (B-143). New: B-141–B-145. Also, the owner's ask: [VIEW-21] *Show count in sidebar* per view (bf1daf2; no open finding's files; the next scoped review covers it).
+1. **The full run** at a low load (none since unit 9; covers [VIEW-21]; finzytrack's java checker held load 10–95 on 2026-11-13), then `perf:sweep` alone (its result to D92). The fixes above deploy after it.
 2. **R-449** (Phase 6's writes in the recurring chaos test: undo through `step`, set/remove repeat, copies deleted and restored, drops, times; its invariants in the finding), with note F1 of 4f6109d (a fixed-time anchor completed from another zone, on two clocks); then the rest grouped by files: R-452; R-458–R-461; R-465–R-469, R-471, R-475; R-464, R-472–R-474. **R-443** with Phase 7's first ADR. R-450 (Q121: keep the code, reword [DATA-59] and decision 28 bullet 4), R-445 (Q122: retire the e2e chooser), R-446 (Q123: the deploy refuses without a full run, an override with a reason).
 3. **Unit 10's rest:** the owner's checks (a fixed time set in another zone on the Mac; the week of repeats from 2026-11-13); `npm run phase:exit`.
 - **The owner answered Q121–Q132 as recommended** (2026-11-13; Q125 reworded: native first, the iOS PWA kept at a floor). Waiting on the owner: R-416; OQ-27.
-- **During the owner's week:** fix what the owner finds; watch **Evolu #777** (B-102).
+- **During the owner's week:** fix what the owner finds; watch **Evolu #777** (B-102) and the plugin's #406.
 - **Phase 7** starts with its ADR (Q125–Q132 as answered; R-443, the readiness list), a storage spike (Q127). **Phase 8**, the agent, after it (ADR 196; B-141, B-142).
-- `caffeinate -dims` at a session's start. Check `uptime` before timings.
+- `caffeinate -dims` at a start; `uptime` before timings.
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
 
 ## Deploy log (ADR 202)
 
-- 2026-11-08 to 2026-11-10: units 1–4 (`git log` of this file for their commits).
-- 2026-11-13: units 5–8 (recurrence, ADR 204), by the owner from 779e328, after their full run.
+- 2026-11-08 to 2026-11-13: units 1–8 (`git log` of this file), units 5–8 from 779e328 after their full run.
 - 2026-11-13: Phase 6's unit 9 (notifications: the planner, Settings → Notifications, the Mac scheduler, the click; the Mac app now macOS 13+), deployed by the owner from 7b518e1 (product code of 43d227f), web app and Mac app, **before its full run** (the load held it); the full run follows, and any fix deploys as usual.
 - 2026-11-13: the smoke test's fixes (a refusal shown live; a click opens Today), by the owner from 2fd92b4.
 
