@@ -172,7 +172,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('focusin', onFocusMoved);
   document.removeEventListener('focusout', onFocusMoved);
 });
-/** [UI-106] The window has the focus again: Settings → Notifications reads what macOS says now. */
+/** [UI-106] The window has the focus again, or the page is shown again (R-457): what macOS says now, read once if both come together (`recheck`). */
 const onWindowFocus = () => store.value?.recheckNotify();
 /** After the focus has settled: on `focusout` the next element doesn't have it yet. */
 const onFocusMoved = () => setTimeout(() => store.value?.focusMoved());

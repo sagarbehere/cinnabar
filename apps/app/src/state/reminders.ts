@@ -36,7 +36,6 @@ async function withdraw(n: Notifier, state: AppState): Promise<void> {
 
 export function createReminders(d: RemindersDeps) {
   const { state, notifier } = d;
-  const notifySectionShown = () => state.screen === 'settings' && state.settings.section === 'notifications';
 
   /**
    * Inside a job: the switch as kept (another window may have changed it); on, what the OS says now and, allowed, the plan
@@ -116,8 +115,7 @@ export function createReminders(d: RemindersDeps) {
       await plan();
     }, 'Plan reminders');
   });
-  /** The window back (from System Settings, say): what macOS says now, when on or Settings → Notifications shows it; else nothing to read (note F1 of 81ac982). */
-  const recheck = () => void (notifier && (state.notify.on || notifySectionShown()) && d.post(shown, 'Plan reminders as macOS allows them now'));
+  const recheck = rechecker(d, shown);
   return { plan, shown, listen, recheck, setNotify, openSettings: async () => notifier?.openSettings() };
 }
 
@@ -147,4 +145,23 @@ function clickListener(d: RemindersDeps): () => void {
     notifier.onClick(clicked).catch((error: unknown) => d.showProblem(error, 'Listen for reminders’ clicks'));
   };
   return listen;
+}
+
+/**
+ * The window back (from System Settings, say), or the page shown again (R-457): what macOS says now, when on or
+ * Settings → Notifications shows it; else nothing to read (note F1 of 81ac982). The page shown and the window's focus
+ * come together on the Mac: one read (note F5 of 759dd94).
+ */
+function rechecker(d: RemindersDeps, shown: () => Promise<void>): () => void {
+  const { state, notifier } = d;
+  const sectionShown = () => state.screen === 'settings' && state.settings.section === 'notifications';
+  let waiting = false;
+  return () => {
+    if (!notifier || waiting || !(state.notify.on || sectionShown())) return;
+    waiting = true;
+    d.post(async () => {
+      waiting = false;
+      await shown();
+    }, 'Plan reminders as macOS allows them now');
+  };
 }

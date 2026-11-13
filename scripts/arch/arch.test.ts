@@ -690,7 +690,7 @@ describe('ownership signatures (ADR 046)', () => {
       'onShown(() => tick.check());', // the owner's way: let through
       'const hidden = pageHidden();',
     ].join('\n');
-    expect(scanFile('apps/app/src/today.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(scanFile('apps/app/src/state/loading.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(signaturesFor('apps/app/src/page-life.ts', sig)).toEqual([]); // the owner's own file
   });
 

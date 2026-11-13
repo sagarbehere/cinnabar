@@ -8,7 +8,7 @@ import { logRaw } from './errors';
 
 const WINDOW_LOCK = `${STORAGE_NAME}:window:`;
 
-/** Who hears the page being hidden and shown (today's check, the new version's, the store). */
+/** Who hears the page being hidden and shown (the minute, the new version's check, the store). */
 export interface PageLife {
   /** Whether the page is shown now. */
   shown: () => boolean;

@@ -214,7 +214,8 @@ export function createLoading(d: LoadingDeps) {
   /**
    * [DATA-03] [UI-100] [UI-108] The minute's turn, the one clock tick (R-453, D156; ADR 073 decision 10 as amended): a new
    * day (its date or zone), or the clock moved other than by about a minute since the last turn (a wake, the clock set,
-   * the page shown after a while hidden), refreshes everything, the reminders' plan with it; else the minute moves.
+   * the page shown after a while hidden, or a turn held in the queue that long), refreshes everything, the reminders'
+   * plan with it; else the minute moves.
    */
   let seen = { day: dayOf(d.clock), at: instantMs(d.clock.now()) };
   async function minuteTurn(): Promise<void> {

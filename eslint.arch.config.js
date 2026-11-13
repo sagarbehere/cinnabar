@@ -47,7 +47,7 @@ const config = tseslint.config(
     ignores: [...NOT_TESTS, 'apps/app/src/errors.ts'],
     rules: { 'no-console': 'error' },
   },
-  // ADR 112: the app's state reads no `document` or `window`; what it needs from them is injected (`textFocused`, `watchDay`).
+  // ADR 112: the app's state reads no `document` or `window`; what it needs from them is injected (`textFocused`, `watchMinute`).
   {
     files: ['apps/app/src/state/**/*.ts', 'apps/app/src/store.ts'],
     rules: {
