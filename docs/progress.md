@@ -50,6 +50,6 @@ _Last updated: 2026-11-13, the hundredth session._
 - **Remote:** `origin` = `git@github.com:sagarbehere/cinnabar.git`, both machines on `main`.
 - **The owner's relay** admits the owner's account (owner id `m8uGUnw70HublRzygQ7dhw`). Others: add their owner ids to `CINNABAR_RELAY_OWNERS` (`docs/runbooks.md`).
 - **The web app:** deployed by the owner from the Mac (`docs/runbooks.md`; `infra/web/README.md`).
-- **Standing decisions:** npm, TypeScript 7; no Xcode or Docker Desktop; the iPhone as a PWA; CI manual (ADR 155); AGPL for the app with an App Store exception (ADR 197), MIT for `packages/filter`; leave `~/experiments/finzytrack` alone; say task / subtask / parent / branch, never "project".
+- **Standing decisions:** npm, TypeScript 7; Xcode 27.2 installed and active (the owner, 2026-11-13, ahead of Phase 7; its ADR records it), no Docker Desktop; the iPhone as a PWA; CI manual (ADR 155); AGPL for the app with an App Store exception (ADR 197), MIT for `packages/filter`; leave `~/experiments/finzytrack` alone; say task / subtask / parent / branch, never "project".
 
 Things to watch: `docs/archive/progress-2026-10.md`.
