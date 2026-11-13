@@ -75,7 +75,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Canonical:** core exports `pickWithTimeBox` and `timeBoxPick` beside `timeBoxEdit`, over a core `DatePick` type that ui's `PickValue` embeds.
 - **Guard:** the move (dependency-cruiser keeps it there); a reviewer item, as for B-19.
 - **Lesson:** 3 (an owner in the wrong layer).
-- **Status:** open
+- **Status:** done (this unit): core's `dates.ts` owns `DatePick` (a date, a time alone or *No time*, a clear) and `withTimeBox`, `waitsForBox`, `timeBoxPick`, `timeBoxZone` beside `timeBoxEdit`, generic over a picker's own pick type; ui's `PickValue` embeds `DatePick`; `PickerDialog.vue` runs core's; the tests moved to `dates.test.ts`. The reviewer item not added (rule 11: §2's test already asks it).
 
 #### R-453 Two tickers for "now": for up to a minute after midnight the schema's today runs ahead of `state.today`
 - **Severity:** debt. Reviewer A-5; by reading.
@@ -288,14 +288,14 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Evidence:** `packages/core/src/operations/tasks.test.ts:552` (a query-count guard over "copies" with no `completed_at`, no `copy_of`, ordinary ids, one shared `repeat_date`); `commands/repeat-commands.test.ts:191`; `repeat-shown.test.ts:63,66` (`repeat_of: 'series'`, naming no task); `tests/e2e/support/perf.ts:139-147` `doneOccurrence` (raw `storage.mutate`, around `syncedChange`; `status: 'done'` without `completed_at`, against §4 rule 6). The real shape: `done-copy.ts:85-90`, `doneCopyId`.
 - **Canonical:** one `doneCopyStored(t, series, date, o?)` in `testing.ts`, writing through `writtenElsewhere` the row `writeDoneCopiesTx` would; deliberate malformed copies say so; `doneOccurrence` completes through a command or writes through `syncedChange`.
 - **Guard:** a signature: `repeat_of:` in test files outside `testing.ts`, `done-copy.test.ts`, `stored-readers.test.ts`, `import-checks.test.ts` needs a reasoned exception. **Lesson:** 9.
-- **Status:** open
+- **Status:** done (this unit): `doneCopyStored(t, series, date, o)` in `testing.ts` stores the row the step's end writes (its id from its columns, done with its completion time, no repeat), tested; `repeat-commands.test.ts` and `repeat-shown.test.ts` use it (the latter with a real series, its subtask's copy under its copy, and the copy reopened); `tasks.test.ts`'s query count keeps its malformed copies with a reasoned exception; `perf.ts`'s `doneOccurrence` writes the completion time with the status (§4 rule 6), its ordinary id said to be on purpose. Signature `done-copy-by-hand` (a `writtenElsewhere`, `storedAs`, `mutate` or `upsert` naming `repeat_of:`; its blind spot named).
 
 #### R-472 `fixedClock(day, zone)` can give a `now` on another local day than `today`; six tests build clocks by hand
 - **Severity:** minor. Reviewer T-7; confirmed by probe.
 - **Evidence:** `packages/core/src/testing.ts:33-34` (`now` is 09:00 UTC); probe `clock.test.ts`: Honolulu and Pago Pago give `today` 27 Sep and `now` on the 26th locally. By hand: `apps/app/src/state/panes.test.ts:113`, `minute.test.ts:17`, `store.test.ts:90`, `sync.test.ts:98`, `packages/core/src/repeat-builder.test.ts:102`, `date-group.test.ts:13`.
 - **Canonical:** `fixedClock` sets `now` to 09:00 in its own zone (`zonedInstant`); any other moment uses `deviceClock`.
 - **Guard:** a test that `today()` is `localIsoDate(now(), zone)` for every zone the tests use.
-- **Status:** open
+- **Status:** done (this unit): `fixedClock(day, zone)`'s now is 09:00 in its own zone; a moving now is `zonedClock(zone, () => now)`, its today following it: the six hand-built clocks and two more (`store.test.ts`'s minute, `reminders.test.ts`'s jump) use one or the other, the day-change tests moving now rather than today alone; `clockOn` builds on `fixedClock`. Guard: `testing.test.ts` checks `today()` is `localIsoDate(now(), zone)` in every zone `Intl` knows.
 
 #### R-473 Signature `date-group-write` sees only literal keys; the group's own writer uses computed ones
 - **Severity:** minor. Reviewer T-8.

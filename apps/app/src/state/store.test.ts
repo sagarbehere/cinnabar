@@ -1,5 +1,5 @@
 import { childTitles, fixedClock, openTestCore, readTask } from '@cinnabar/core/testing';
-import { deviceClock } from '@cinnabar/core';
+import { deviceClock, zonedClock } from '@cinnabar/core';
 import { StorageWriteError } from '@cinnabar/storage/adapter';
 import { describe, expect, it, vi } from 'vitest';
 import { COMPLETE_LINGER_MS } from '@cinnabar/ui/logic';
@@ -86,12 +86,12 @@ describe('the whole store in Vitest (ADR 112)', () => {
   });
 
   it('[DATA-03] a new day, noticed at the minute\'s turn (R-453), refreshes the store to the clock\'s new today', async () => {
-    let day = FIXTURE_TODAY;
+    let now = `${FIXTURE_TODAY}T09:00:00.000Z`;
     let newDay = (): void => undefined;
-    const { store, faults } = await createTestStore({ clock: { ...fixedClock(day), today: () => day }, watchMinute: (f) => (newDay = f) });
+    const { store, faults } = await createTestStore({ clock: zonedClock('UTC', () => now), watchMinute: (f) => (newDay = f) });
     expect(store.state.today).toBe(FIXTURE_TODAY);
 
-    day = '2026-09-28';
+    now = '2026-09-28T09:00:00.000Z';
     newDay();
     await store.idle();
     expect(store.state.today).toBe('2026-09-28');
@@ -175,7 +175,7 @@ describe('the minute\'s turn (R-453, D156)', () => {
   it('[DATA-03] [UI-100] one tick: across midnight the list\'s today and the schema\'s agree at once; the clock jumping (a wake, the clock set) refreshes too', async () => {
     let at = `${FIXTURE_TODAY}T23:59:00.000Z`;
     let moved = (): void => undefined;
-    const clock = { ...fixedClock(FIXTURE_TODAY), now: () => at, today: () => at.slice(0, 10) };
+    const clock = zonedClock('UTC', () => at);
     const { store, faults } = await createTestStore({ clock, watchMinute: (f) => (moved = f) });
     await store.idle();
     at = '2026-09-28T00:00:00.000Z';

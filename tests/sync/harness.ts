@@ -4,7 +4,7 @@
 import { tmpdir } from 'node:os';
 import { maintenance } from '../../packages/core/src/maintenance';
 import { relayProblem } from '../../packages/core/src/relay';
-import { zonedInstant, type Clock } from '../../packages/core/src/clock';
+import type { Clock } from '../../packages/core/src/clock';
 import type { Schema } from '../../packages/core/src/query';
 import { addMockProperties, coreOn, fixedClock, storedRows, testClock, type TestCore } from '../../packages/core/src/testing';
 import { openEvoluNode } from '../../packages/storage/src/evolu/node';
@@ -47,7 +47,7 @@ async function snapshot(t: TestCore): Promise<string> {
 
 /** A device's clock on `day` in `zone`, its now moving a second at each read (as `testClock`'s), from 09:00 there (R-448). */
 export function clockOn(day: string, zone = 'UTC'): Clock {
-  let t = Date.parse(zonedInstant(day, '09:00', zone));
+  let t = Date.parse(fixedClock(day, zone).now());
   return { ...fixedClock(day, zone), now: () => new Date((t += 1000)).toISOString() };
 }
 

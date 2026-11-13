@@ -1,5 +1,5 @@
 // What a picker lists (PickerDialog): one item shape for every list built in ui logic and the store (R-07).
-import type { BareCommandId, TimeBoxEdit } from '@cinnabar/core';
+import type { BareCommandId, DatePick } from '@cinnabar/core';
 import type { PropId } from '@cinnabar/filter';
 import type { ThemePreference } from './theme';
 
@@ -16,9 +16,7 @@ export type PickValue =
   | { kind: 'new-group'; name: string }
   | { kind: 'option'; id: string } // a select's option
   | { kind: 'set'; text: string } // [PROP-20] [PROP-21] a value typed for a property, read by its type when picked
-  | { kind: 'clear' }
-  | { kind: 'date'; date: string; time?: string | null } // [UI-47]; [CMD-21] [CMD-57] a time (or none) only when typed or changed in the box (Q-N)
-  | { kind: 'time'; time: string | null } // [CMD-21] [DATA-47] a time typed alone, or [CMD-57] *No time*: each task keeps its own date
+  | DatePick // [UI-47] a date; [CMD-21] [CMD-57] a time alone or *No time*; a clear (what the time box acts on: core's, R-452)
   | { kind: 'tag'; tag: string } // [CMD-25] toggles one tag
   | { kind: 'add-tags'; tags: readonly string[] } // [CMD-34] several typed at once
   | { kind: 'theme'; theme: ThemePreference } // [CMD-49]
@@ -85,29 +83,3 @@ export function pickerGroups<V>(list: readonly PickerItem<V>[]): { name: string;
   }
   return out;
 }
-
-/** [CMD-57] A date pick with the time box's time: only when the box changed, and only where the pick has no time of its own (`fri 5pm` keeps 17:00). */
-export function withTimeBox(pick: PickValue, edit: TimeBoxEdit): PickValue {
-  if (pick.kind !== 'date' || pick.time !== undefined || !edit.reads || edit.time === undefined) return pick;
-  return { ...pick, time: edit.time };
-}
-
-/** [CMD-57] A date picked waits while the time box doesn't read, so what was typed there isn't dropped unsaid (a pick with its own time, or a clear, doesn't). */
-export const waitsForBox = (pick: PickValue, edit: TimeBoxEdit): boolean => pick.kind === 'date' && pick.time === undefined && !edit.reads;
-
-/**
- * [CMD-57] Enter in the time box, or *No time* (an edit of `time: null`), on what the line typed (its top pick, or none): a date
- * or a time alone with the box's time when it changed, else the line's own; a clear as typed; with nothing typed, the time alone
- * (each task keeps its own date, [DATA-47]). Null when there is nothing to send (the box doesn't read, or nothing typed or changed).
- */
-export function timeBoxPick(line: PickValue | null, edit: TimeBoxEdit): PickValue | null {
-  if (!edit.reads) return null;
-  const time = edit.time;
-  if (line?.kind === 'clear') return line;
-  if (line?.kind === 'date') return time === undefined ? line : { kind: 'date', date: line.date, time };
-  if (line?.kind === 'time') return time === undefined ? line : { kind: 'time', time };
-  return time === undefined ? null : { kind: 'time', time };
-}
-
-/** [CMD-57] D110, review F2 of 99a015a: the zone the box names, only while it reads as it opened (a time typed is this device's). */
-export const timeBoxZone = (edit: TimeBoxEdit, zone: string | undefined): string | null => (edit.reads && edit.time === undefined ? (zone ?? null) : null);

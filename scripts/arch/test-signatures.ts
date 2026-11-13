@@ -44,6 +44,15 @@ export const TEST_SIGNATURES: Signature[] = [
     owner: 'core reads, storedRows() for rules about rows, writtenElsewhere()/storedAs() for rows from elsewhere, in packages/core/src/testing.ts (ADR 049, ADR 120)', includeTests: true,
   },
   {
+    // R-451: a done copy a test stores is the row the step's end writes (`doneCopyStored`: its id from its columns, done with
+    // its completion time); a hand-written one drifted into five shapes, none the writer's. The forms: `writtenElsewhere`,
+    // `storedAs`, a `mutate` or an `upsert` naming `repeat_of:` on one line. Blind spot: the columns built on another line
+    // than the write (a values object passed in), and a raw row a reader's test hands to a pure function.
+    id: 'done-copy-by-hand', pattern: /\b(?:writtenElsewhere|storedAs|mutate|upsert)\b.*\brepeat_of:/, scope: [...PACKAGE_TESTS, TESTS_TS],
+    allowed: ['packages/core/src/testing.ts'], // a reader's or an import check's malformed copy takes a reasoned exception
+    owner: 'doneCopyStored(t, series, date, o) in packages/core/src/testing.ts, or completing the series', includeTests: true,
+  },
+  {
     // ADR 163 (B-33): a temporary folder has one maker, which removes it when disposed; a test's goes with the test or its file.
     // The forms: Node's `mkdtemp`, `mkdtempSync` and `mkdtempDisposable(Sync)`, called from `node:fs` or `node:fs/promises`.
     id: 'temp-dir-by-hand', pattern: /\bmkdtemp(?:Sync|Disposable|DisposableSync)?\s*\(/, scope: EVERYTHING,

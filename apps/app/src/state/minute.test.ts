@@ -1,4 +1,4 @@
-import { fixedClock } from '@cinnabar/core/testing';
+import { zonedClock } from '@cinnabar/core';
 import type { Filter } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { draftOf } from '@cinnabar/ui/logic';
@@ -14,7 +14,7 @@ async function storeAt(start: string) {
   const at = { now: start, queries: 0 };
   let moved = (): void => undefined;
   const { store, core, faults } = await createTestStore({
-    clock: { ...fixedClock(FIXTURE_TODAY), now: () => at.now },
+    clock: zonedClock('UTC', () => at.now),
     watchMinute: (m) => void (moved = m),
     onStorage: (e) => void (e === 'query' && at.queries++),
   });

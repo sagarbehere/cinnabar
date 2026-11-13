@@ -8,7 +8,7 @@ import { repeatSuggestions } from './repeat-choices';
 import { defaultAnchorOf, type PlanContext } from './repeat-plan';
 import { weekFrom } from './repeat-rule';
 import type { RepeatSubject } from './series-state';
-import { repeatStored, repeatTestCore, type TestCore } from './testing';
+import { fixedClock, repeatStored, repeatTestCore, type TestCore } from './testing';
 
 let subjects: (...ids: string[]) => Promise<RepeatSubject[]>;
 let plan: PlanContext;
@@ -99,7 +99,7 @@ describe('the warnings', () => {
   });
 
   it('[UI-102] ADR 204 Q8: several weeks after done, the next date in this week: said; one week, or on schedule, not', async () => {
-    const wednesday = { clock: { ...t.ctx.clock, today: () => '2026-11-11' }, weekStart: 1 };
+    const wednesday = { clock: fixedClock('2026-11-11'), weekStart: 1 };
     const rule = { ...sunday(), interval: 5, weekDays: ['TH'] as const, from: 'completion' as const };
     expect(repeatWarnings(rule, wednesday).map((w) => w.text)).toEqual(['Done on a Wednesday, the next one is that week’s Thursday.']);
     expect(repeatWarnings({ ...rule, interval: 1 }, wednesday)).toEqual([]);

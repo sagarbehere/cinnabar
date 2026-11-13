@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CoreError, readSync, TEXT_SIZES } from '@cinnabar/core';
-import { fixedClock } from '@cinnabar/core/testing';
+import { CoreError, readSync, TEXT_SIZES, zonedClock } from '@cinnabar/core';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { startTextSize, startTheme } from '@cinnabar/ui/logic';
@@ -91,16 +90,16 @@ describe('the sync status (ADR 143)', () => {
 
   it('[UI-76] follows what storage reports; a lost connection shows only once its 5 seconds have passed; a time follows the day (ADR 194)', async () => {
     vi.useFakeTimers({ now: Date.parse(`${FIXTURE_TODAY}T09:20:00.000Z`) });
-    let day = FIXTURE_TODAY; // a Sunday, in the fixed clock's zone (UTC)
+    let now = `${FIXTURE_TODAY}T09:20:00.000Z`; // a Sunday, in the clock's zone (UTC)
     let newDay = (): void => undefined;
     const account = testAccount({ relay: 'wss://sync.example.com' });
     const localState = createMemoryLocalState({ sync: { relay: 'wss://sync.example.com', paused: false } });
-    const { store } = await createTestStore({ account, localState, clock: { ...fixedClock(day), today: () => day }, watchMinute: (f) => (newDay = f) });
+    const { store } = await createTestStore({ account, localState, clock: zonedClock('UTC', () => now), watchMinute: (f) => (newDay = f) });
     const shown = () => store.sync.shown.value;
     expect(shown()).toMatchObject({ tone: 'syncing', short: null }); // a relay, and nothing reported yet
     account.report({ state: 'synced', upToDateSince: Date.parse(`${FIXTURE_TODAY}T09:14:00.000Z`) });
     expect(shown()).toMatchObject({ words: 'Synced.', upToDate: 'Up to date since 09:14.' });
-    day = '2026-09-28';
+    now = '2026-09-28T09:20:00.000Z';
     newDay();
     await store.idle();
     expect(shown().upToDate).toBe('Up to date since Sun 09:14.');

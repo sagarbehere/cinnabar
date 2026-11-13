@@ -10,7 +10,7 @@ import { inTx } from './tx';
 
 const HOME = 'Europe/Stockholm';
 const AWAY = 'Asia/Kolkata';
-const clock = { today: () => FIXTURE_TODAY, timeZone: AWAY };
+const clock = fixedClock(FIXTURE_TODAY, AWAY);
 const ownDue = (date: string, time: string, zone = HOME) => ({ due_date: date, due_time: time, due_zone: zone, due_at: zonedInstant(date, time, zone) });
 
 describe('a date’s group as written (ADR 200)', () => {

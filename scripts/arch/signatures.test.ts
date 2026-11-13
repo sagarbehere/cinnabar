@@ -99,6 +99,7 @@ const CASES = {
   'store-testing-in-product': { file: 'apps/app/src/App.vue', caught: ':view="store.testing.view.value"', passed: ':views="store.settings.views.value"' },
   'command-wrapper-action': { file: 'apps/app/src/state/settings.ts', caught: "    exportData: () => d.run('data.export'),", passed: "    deviceName: (label: string) => d.runThen('settings.renameDevice', { label }, { field: (problem) => (state.settings.deviceError = problem) })," },
   'temp-dir-by-hand': { file: 'scripts/lib/jsonl.test.ts', caught: "const dir = mkdtempSync(join(tmpdir(), 'jsonl-'));", passed: "const dir = testDir('jsonl');" },
+  'done-copy-by-hand': { file: 'packages/core/src/repeat-shown.test.ts', caught: "await writtenElsewhere(t, 'task', sub, { repeat_of: 'series', repeat_date: '2026-09-20' });", passed: "await doneCopyStored(t, series, week, { sub: step, parent: copy });" },
   'test-storage': { file: 'packages/core/src/tasks.test.ts', caught: "await t.storage.mutate([{ type: 'update', table: 'task', id, values: { parent_id } }]);", passed: "await writtenElsewhere(t, 'task', id, { parent_id });" },
   'fixture-date-literal': { file: 'packages/core/src/dates.test.ts', caught: "const today = '2026-09-27';", passed: "await storedAs(t, { completed_at: '2026-09-27T08:00:00.000Z' });" },
   'relative-path': { file: 'tests/integration/web-manifest.test.ts', caught: "const tokens = readFileSync('packages/ui/tokens.css', 'utf8');", passed: "const tokens = readFileSync(join(REPO_ROOT, 'packages/ui/tokens.css'), 'utf8');" },

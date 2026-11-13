@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { createTestCore, OTHER_DEVICE, storedAs, storedRows, writtenElsewhere } from './testing';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
+import { localIsoDate } from './clock';
+import { doneCopyId } from './ids';
+import { createTestCore, doneCopyStored, fixedClock, OTHER_DEVICE, readTask, storedAs, storedRows, writtenElsewhere } from './testing';
 
 // ADR 120: the one way tests write rows, as sync leaves them.
 
@@ -30,5 +33,31 @@ describe('writing rows from elsewhere', () => {
     const t = createTestCore();
     const id = await storedAs(t, { status: 'cancelled' }, { title: 'Book dentist' });
     expect((await storedRows(t, 'task', { id }))[0]).toMatchObject({ title: 'Book dentist', status: 'cancelled', updated_by: OTHER_DEVICE });
+  });
+});
+
+describe('the frozen clock (R-472)', () => {
+  it('its now is on its today in its own zone, in every zone the platform knows (Honolulu and Pago Pago were a day behind)', () => {
+    const wrong = Intl.supportedValuesOf('timeZone').filter((zone) => {
+      const c = fixedClock(FIXTURE_TODAY, zone);
+      return localIsoDate(c.now(), zone) !== c.today();
+    });
+    expect(wrong).toEqual([]);
+    expect(fixedClock().now()).toBe(`${FIXTURE_TODAY}T09:00:00.000Z`); // UTC, as every test without a zone had it
+  });
+});
+
+describe('a done copy stored as another device’s step leaves it (R-451)', () => {
+  it('[DATA-57] [DATA-56] under the id its columns make, done, without a repeat, readable as a task', async () => {
+    const t = createTestCore();
+    const series = await t.task({ title: 'Water plants' });
+    const step = await t.task({ title: 'Check the soil', parentId: series });
+    const copy = await doneCopyStored(t, series, '2026-09-20');
+    expect(copy).toBe(doneCopyId(t.ctx, series, '2026-09-20'));
+    expect(await readTask(t, copy)).toMatchObject({ title: 'Water plants', status: 'done', parent_id: null, repeat_of: series, repeat_date: '2026-09-20', copy_of: null, recurrence: null });
+    const sub = await doneCopyStored(t, series, '2026-09-20', { sub: step, parent: copy, values: { title: 'Check the soil' } });
+    expect(sub).toBe(doneCopyId(t.ctx, series, '2026-09-20', step));
+    expect(await readTask(t, sub)).toMatchObject({ parent_id: copy, copy_of: step, status: 'done' });
+    expect((await storedRows(t, 'task', { id: copy }))[0]).toMatchObject({ updated_by: OTHER_DEVICE, completed_at: expect.any(String) });
   });
 });

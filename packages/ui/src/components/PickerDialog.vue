@@ -2,8 +2,8 @@
 // A keyboard-first picker ([CMD-13]): the shared combobox in a modal dialog. Esc closes it. The date,
 // tag, move and property pickers and the command palette use it.
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
-import { TIME_BOX_PROBLEM, timeBoxEdit, type TimeBoxEdit } from '@cinnabar/core';
-import { pickerList, timeBoxPick, timeBoxZone, waitsForBox, withTimeBox, type PickerItem, type PickValue } from '../logic/picker';
+import { TIME_BOX_PROBLEM, timeBoxEdit, timeBoxPick, timeBoxZone, waitsForBox, withTimeBox, type TimeBoxEdit } from '@cinnabar/core';
+import { pickerList, type PickerItem, type PickValue } from '../logic/picker';
 import { useToastHost } from '../logic/toast-host';
 import { computed, ref, watch } from 'vue';
 import Combobox from './Combobox.vue';

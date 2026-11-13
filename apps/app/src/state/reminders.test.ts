@@ -1,5 +1,5 @@
-import { builtinViewId, clickData, NOTIFY, readLocal, writeLocal, type NotifyPermission, type Reminder, type Scheduled } from '@cinnabar/core';
-import { fixedClock, writtenElsewhere } from '@cinnabar/core/testing';
+import { builtinViewId, clickData, NOTIFY, zonedClock, readLocal, writeLocal, type NotifyPermission, type Reminder, type Scheduled } from '@cinnabar/core';
+import { writtenElsewhere } from '@cinnabar/core/testing';
 import { addDays } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
@@ -292,7 +292,7 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     const { os, notifier } = testNotifier();
     let at = `${FIXTURE_TODAY}T08:00:00.000Z`;
     let moved = (): void => undefined;
-    const t = await createTestStore({ notifier, clock: { ...fixedClock(FIXTURE_TODAY), now: () => at }, watchMinute: (f) => (moved = f) });
+    const t = await createTestStore({ notifier, clock: zonedClock('UTC', () => at), watchMinute: (f) => (moved = f) });
     await t.core.task({ title: 'Call', due_date: FIXTURE_TODAY, due_time: '10:00' });
     await t.store.run('settings.notifyOn');
     await t.store.idle();

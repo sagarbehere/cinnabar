@@ -1,4 +1,4 @@
-import { updatedByText } from '@cinnabar/core';
+import { updatedByText, zonedClock } from '@cinnabar/core';
 import { fixedClock, writtenElsewhere } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
 import { bulkShown, createTestStore, detailShown, jumpTo, type TestStore } from './testing';
@@ -110,7 +110,7 @@ describe('the side pane (ADR 112)', () => {
 
   it('[UI-05] the footer: the day it was created in the clock’s zone, and how long ago it changed', async () => {
     let now = '2026-09-27T09:00:00.000Z'; // 23:00 on the 26th in Honolulu
-    const { store, core } = await createTestStore({ clock: { ...fixedClock(FIXTURE_TODAY, 'Pacific/Honolulu'), now: () => now } });
+    const { store, core } = await createTestStore({ clock: zonedClock('Pacific/Honolulu', () => now) });
     await jumpTo(store, 'All tasks');
     const ids = [await core.task({ title: 'Plan trip' }), await core.task({ title: 'Call mum' })];
     await store.idle();

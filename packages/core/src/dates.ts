@@ -66,6 +66,42 @@ export function timeBoxEdit(text: string, opened: string, today: string, weekSta
 }
 
 /**
+ * [CMD-57] What a date picker sends that its time box acts on (R-452: decided here, not in ui): a date, with a time or none
+ * only when typed or changed in the box (Q-N); a time alone, or *No time* ([CMD-21] [DATA-47]: each task keeps its own
+ * date); a clear. A picker's own pick type embeds it.
+ */
+export type DatePick = { kind: 'date'; date: string; time?: string | null } | { kind: 'time'; time: string | null } | { kind: 'clear' };
+type DateOnly = { kind: 'date'; date: string; time?: string | null };
+const isDateOnly = (p: { kind: string }): p is DateOnly => p.kind === 'date';
+
+/** [CMD-57] A date pick with the time box's time: only when the box changed, and only where the pick has no time of its own (`fri 5pm` keeps 17:00). */
+export function withTimeBox<P extends { kind: string }>(pick: P, edit: TimeBoxEdit): P {
+  if (!isDateOnly(pick) || pick.time !== undefined || !edit.reads || edit.time === undefined) return pick;
+  return { ...pick, time: edit.time };
+}
+
+/** [CMD-57] A date picked waits while the time box doesn't read, so what was typed there isn't dropped unsaid (a pick with its own time, or a clear, doesn't). */
+export const waitsForBox = (pick: DatePick | { kind: string }, edit: TimeBoxEdit): boolean => isDateOnly(pick) && pick.time === undefined && !edit.reads;
+
+/**
+ * [CMD-57] Enter in the time box, or *No time* (an edit of `time: null`), on what the line typed (its top pick, or none): a date
+ * or a time alone with the box's time when it changed, else the line's own; a clear as typed; with nothing typed, the time alone
+ * (each task keeps its own date, [DATA-47]). Null when there is nothing to send (the box doesn't read, or nothing typed or
+ * changed). Another kind of pick on the line counts as nothing typed.
+ */
+export function timeBoxPick<P extends { kind: string }>(line: P | DatePick | null, edit: TimeBoxEdit): P | DatePick | null {
+  if (!edit.reads) return null;
+  const time = edit.time;
+  if (line?.kind === 'clear') return line;
+  if (line && isDateOnly(line)) return time === undefined ? line : { kind: 'date', date: line.date, time };
+  if (line?.kind === 'time') return time === undefined ? line : { kind: 'time', time };
+  return time === undefined ? null : { kind: 'time', time };
+}
+
+/** [CMD-57] D110, review F2 of 99a015a: the zone the box names, only while it reads as it opened (a time typed is this device's). */
+export const timeBoxZone = (edit: TimeBoxEdit, zone: string | undefined): string | null => (edit.reads && edit.time === undefined ? (zone ?? null) : null);
+
+/**
  * [CMD-38] [CMD-39] Quick entry's reading of a built-in date: a phrase that names a day, with a time written beside it or none
  * (`fri 5pm`, `tomorrow`); a time alone (`5pm`) or a bare hour (`fri at 4`) isn't one.
  */

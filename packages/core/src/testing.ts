@@ -7,13 +7,14 @@ import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { openEvoluNode } from '@cinnabar/storage/evolu/node';
 import { createSqliteAdapter, type SqliteAdapter } from '@cinnabar/storage/sqlite';
 import { tmpdir } from 'node:os';
-import { dayStartIn, type Clock } from './clock';
+import { dayStartIn, zonedInstant, type Clock } from './clock';
 import type { CoreContext } from './context';
 import { createContext } from './wiring';
 import { findPropertyByKey, getTask, loadSchema, propertyByKey, queryTasks, type DecodedTask, type PropertyDef, type Schema } from './query';
 import { repeatSubjectsOf, type RepeatSubject } from './series-state';
 import type { PlanContext } from './repeat-plan';
-import { compareOrder, seedKeys } from './ordering';
+import { appendKey, compareOrder, seedKeys } from './ordering';
+import { doneCopyId } from './ids';
 import { createFixtureProperties, FIXTURE_DEVICE } from './seed/build';
 import { createTaskTx, updateTasksTx, type NewTask, type TaskPatch } from './tasks';
 import { createTask } from './operations/tasks';
@@ -29,9 +30,12 @@ import type { NewTaskInput } from './typed-repeat';
 import { readRecurrence, recurrenceText } from './recurrence';
 import { writeRule } from './repeat-rule';
 
-/** A clock frozen at 9:00 UTC on `today`, in `timeZone` (UTC unless given): the one frozen clock for tests (R-39, R-04). */
+/**
+ * A clock frozen at 9:00 on `today` in `timeZone` (UTC unless given), so its now is on its today there (R-472): the one frozen
+ * clock for tests (R-39, R-04). A clock whose now moves is `zonedClock(zone, () => now)`, its today following its now.
+ */
 export const fixedClock = (today: string = FIXTURE_TODAY, timeZone = 'UTC'): Clock =>
-  ({ now: () => `${today}T09:00:00.000Z`, today: () => today, timeZone, dayStart: (d) => dayStartIn(d, timeZone) });
+  ({ now: () => zonedInstant(today, '09:00', timeZone), today: () => today, timeZone, dayStart: (d) => dayStartIn(d, timeZone) });
 
 /** `fixedClock()`'s day and instant (`FIXTURE_TODAY`, 9:00 UTC) to start with; each `now()` call advances one second. */
 export function testClock(start = Date.parse(fixedClock().now())): Clock {
@@ -250,6 +254,22 @@ export async function repeatTestCore(): Promise<{ t: TestCore; plan: PlanContext
 export async function repeatStored(t: Pick<TestCore, 'storage'>, id: string, rule: string, o: { from?: string; anchor?: string; done?: number } = {}): Promise<void> {
   const recurrence = recurrenceText(rule, o.from ?? 'schedule', o.anchor ?? 'do');
   await writtenElsewhere(t, 'task', id, { recurrence, repeat_done: o.done ?? 0 });
+}
+
+/**
+ * [DATA-57] [DATA-56] A done copy of `series`'s occurrence on `date` (a subtask's, with `sub`: its `copy_of`), as another
+ * device's step stored it: the row `writeDoneCopiesTx` writes (done, completed and created now, no repeat, its id made from
+ * its columns), under `parent` (the series' parent: none unless given), `values` over it (R-451). A copy built another
+ * way is a malformed one on purpose, and says so.
+ */
+export async function doneCopyStored(t: TestCore, series: string, date: string, o: { sub?: string; parent?: string | null; values?: Row } = {}): Promise<string> {
+  const id = doneCopyId(t.ctx, series, date, o.sub);
+  const at = t.ctx.clock.now();
+  await writtenElsewhere(t, 'task', id, {
+    title: 'Water plants', inbox: 0, parent_id: o.parent ?? null, order_key: appendKey(null, id), created_at: at, created_by: OTHER_DEVICE,
+    status: 'done', completed_at: at, recurrence: null, repeat_done: null, repeat_of: series, repeat_date: date, copy_of: o.sub ?? null, ...o.values,
+  });
+  return id;
 }
 
 /** [CMD-10] [DROP-01] A task created in `view` (one not stored too), as `createTask` makes one in a view: the view's changes, then the task. */

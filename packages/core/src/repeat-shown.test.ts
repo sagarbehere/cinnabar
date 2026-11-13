@@ -6,7 +6,7 @@ import { setRepeat } from './operations/repeats';
 import { queryTasks } from './query';
 import { bulkRepeatRow, occurrenceSeries, repeatRow, repeatShown } from './repeat-shown';
 import { selectionSummary } from './selection-summary';
-import { createTestCore, repeatStored, runOp, writtenElsewhere, type TestCore } from './testing';
+import { createTestCore, doneCopyStored, repeatStored, runOp, writtenElsewhere, type TestCore } from './testing';
 import { seedNewAccount } from './views';
 
 let t: TestCore;
@@ -59,11 +59,14 @@ describe('a repeat as shown', () => {
   });
 
   it('[UI-103] a subtask’s done copy and a reopened occurrence show no ↻', async () => {
-    const sub = await t.task({ title: 'Repot', status: 'done' });
-    await writtenElsewhere(t, 'task', sub, { repeat_of: 'series', repeat_date: addDays(FIXTURE_TODAY, -7), copy_of: 'a-subtask' }); // a subtask's copy
+    const series = await t.task({ title: 'Series', do_date: FIXTURE_TODAY });
+    const step = await t.task({ title: 'Step', parentId: series });
+    await repeatStored(t, series, 'FREQ=WEEKLY');
+    const week = addDays(FIXTURE_TODAY, -7);
+    const copy = await doneCopyStored(t, series, week);
+    await doneCopyStored(t, series, week, { sub: step, parent: copy, values: { title: 'Repot' } }); // a subtask's copy
     expect(await shownOf('Repot')).toBeNull();
-    const reopened = await t.task({ title: 'Water plants' });
-    await writtenElsewhere(t, 'task', reopened, { repeat_of: 'series', repeat_date: addDays(FIXTURE_TODAY, -7) }); // open again
+    await writtenElsewhere(t, 'task', copy, { status: 'open', completed_at: null }); // the occurrence open again ([DATA-60])
     expect(await shownOf('Water plants')).toBeNull();
   });
 

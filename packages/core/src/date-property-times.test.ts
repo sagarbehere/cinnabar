@@ -104,7 +104,7 @@ describe('a date property’s time (ADR 200 decision 16)', () => {
     expect(await matching('review = today')).toEqual(['la evening', 'later']);
     expect(await matching('review = yesterday')).toEqual(['untimed']);
     expect(await matching('review < now')).toEqual(['la evening', 'untimed']);
-    expect(await matching('review within next 8h')).toEqual(['later']);
+    expect(await matching('review within next 9h')).toEqual(['later']); // now is 09:00 here (R-472): 17:00 is 8 hours on
   });
 
   it('[PROP-27] [UI-101] a sort by a date property puts its times first on a day, earliest first, by the day they show on', async () => {

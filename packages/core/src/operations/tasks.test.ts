@@ -549,6 +549,7 @@ describe('B-85: completing, reopening and tagging a selection read it together, 
     // [UI-104] review F3 of 5edf8a2: done occurrences of one series reopened read the series once, not once each
     ['[UI-104] Reopen done occurrences', async (t, ids) => {
       const series = await t.task({ title: 'Water plants' });
+      // arch-exception(done-copy-by-hand): malformed on purpose: the selection's own tasks (each with a subtask, ordinary ids, one date) marked as copies, so the read counted is the reopening's over the same rows
       await writtenElsewhere(t, ids.map((id) => ({ table: 'task' as const, id, values: { status: 'done', repeat_of: series, repeat_date: FIXTURE_TODAY } })));
       return inTx(t.ctx, async (tx) => void (await reopenTasks(tx, t.ctx, { ids })));
     }],

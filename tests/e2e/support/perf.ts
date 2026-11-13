@@ -139,7 +139,8 @@ export const repeatSelection = (page: Page, phrase: string | null): Promise<void
 export const doneOccurrence = (page: Page, made: boolean): Promise<void> => withHooks(page, async (h, on) => {
   const { storage } = h.__cinnabar.core;
   const [series, copy] = await storage.query<{ id: string }>({ sql: 'SELECT id FROM task t WHERE NOT EXISTS (SELECT 1 FROM task c WHERE c.parent_id = t.id) ORDER BY id LIMIT 2', params: [] });
-  const values = on ? { status: 'done', repeat_of: series!.id, repeat_date: '2026-09-20' } : { status: 'open', repeat_of: null, repeat_date: null };
+  // R-451: status and its completion time move together (§4 rule 6); the copy keeps an ordinary id, malformed on purpose: a row of the large list, so the sweep times the list it was
+  const values = on ? { status: 'done', completed_at: new Date().toISOString(), repeat_of: series!.id, repeat_date: '2026-09-20' } : { status: 'open', completed_at: null, repeat_of: null, repeat_date: null };
   await storage.mutate([{ type: 'update', table: 'task', id: copy!.id, values: { ...values, updated_by: 'other-device' } }]);
   await h.__cinnabar.idle(); // the refresh the change posted
   if (on) h.__cinnabar.select(copy!.id, 'replace');
