@@ -280,8 +280,12 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     expect(asked).toBe(0);
     await t.store.openSettings('notifications');
     t.store.recheckNotify();
+    t.store.recheckNotify(); // the page shown and the window's focus, together on the Mac: one read (review F1 of f8ad0af)
     await t.store.idle();
     expect(asked).toBe(2); // the section opening, and the window back while it shows
+    t.store.recheckNotify();
+    await t.store.idle();
+    expect(asked).toBe(3); // a later return reads again
   });
 
   it('[UI-108] the clock jumping (a wake, the clock set) plans again at the minute\'s turn, with no change to any task (R-457, D156)', async () => {

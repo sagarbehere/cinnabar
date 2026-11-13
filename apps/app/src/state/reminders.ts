@@ -106,15 +106,8 @@ export function createReminders(d: RemindersDeps) {
    * [UI-108] Once per refresh (after the start, each change, a new day, a change of zone), the plan in a job of its own,
    * posted by the refresh: an OS that fails it fails that job alone, never the start or the list (R-440); one waits at most.
    */
-  let planWaiting = false;
-  d.onRefresh(() => {
-    if (!notifier || planWaiting) return;
-    planWaiting = true;
-    d.post(async () => {
-      planWaiting = false;
-      await plan();
-    }, 'Plan reminders');
-  });
+  const postPlan = oneWaiting(d.post, plan, 'Plan reminders');
+  d.onRefresh(() => void (notifier && postPlan()));
   const recheck = rechecker(d, shown);
   return { plan, shown, listen, recheck, setNotify, openSettings: async () => notifier?.openSettings() };
 }
@@ -155,13 +148,19 @@ function clickListener(d: RemindersDeps): () => void {
 function rechecker(d: RemindersDeps, shown: () => Promise<void>): () => void {
   const { state, notifier } = d;
   const sectionShown = () => state.screen === 'settings' && state.settings.section === 'notifications';
+  const postShown = oneWaiting(d.post, shown, 'Plan reminders as macOS allows them now');
+  return () => void (notifier && (state.notify.on || sectionShown()) && postShown());
+}
+
+/** Posts `job` unless one posted here is still waiting for its turn: so many calls in a row run it once (review F2 of f8ad0af). */
+function oneWaiting(post: RemindersDeps['post'], job: () => Promise<void>, name: string): () => void {
   let waiting = false;
   return () => {
-    if (!notifier || waiting || !(state.notify.on || sectionShown())) return;
+    if (waiting) return;
     waiting = true;
-    d.post(async () => {
+    post(async () => {
       waiting = false;
-      await shown();
-    }, 'Plan reminders as macOS allows them now');
+      await job();
+    }, name);
   };
 }
