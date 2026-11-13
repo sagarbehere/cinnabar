@@ -1,12 +1,15 @@
 // [UI-105] [UI-108] The planner (ADR 200 decisions 43 and 46): which reminders the next 7 days hold, and what each says.
 // Core's, so the Mac's scheduler, a later phone and the agent plan alike; the scheduler only hands them to the OS.
-import { addDays, followerOf, ordinal, ownColumn, type IsoDate } from '@cinnabar/filter';
+import { addDays, followerOf, isIsoDate, ordinal, ownColumn, type IsoDate } from '@cinnabar/filter';
 import { formatInstantTime, instantMs, localIsoDate, minuteStart, zonedInstant, type TimeFormat } from './clock';
 import type { CoreContext } from './context';
 import { taskIs } from './lifecycle';
 import { localValue } from './local-value';
 import { listText, plural } from './plural';
 import { decodedTasksOf, textOrNull, type DecodedTask, type Schema } from './query';
+import { stillRepeats } from './recurrence';
+import { parsedJson } from './json';
+import { doneCopyId } from './ids';
 import { statusIs } from './status';
 
 /** [UI-106] *Notify on this device*: kept on this device only, off until turned on there; a device's own, which a join carries (ADR 140). */
@@ -52,10 +55,12 @@ export interface ReminderTask {
   id: string;
   title: string;
   dates: Partial<Record<ReminderKind, OwnDate>>;
+  /** [UI-110] For a task that repeats, its occurrence: its anchor's date, which names that occurrence's done copy ([DATA-57]). */
+  occurrence: IsoDate | null;
 }
 
 /** [UI-110] What a click on a reminder opens: its task (with the kinds and instant it reminded of), or Today with the summary's first named task. */
-type ReminderOpens = { kind: 'task'; taskId: string; kinds: readonly ReminderKind[] } | { kind: 'today'; taskId: string | null };
+export type ReminderOpens = { kind: 'task'; taskId: string; kinds: readonly ReminderKind[]; occurrence: IsoDate | null } | { kind: 'today'; taskId: string | null };
 
 /** [UI-105] One notification as planned: when (an instant), its title and body, and what a click opens. */
 export interface Reminder {
@@ -102,7 +107,7 @@ function timedOf(t: ReminderTask, m: PlanMoment, end: number): Reminder[] {
     at,
     title: t.title,
     body: `${kindsText(kinds)} at ${formatInstantTime(at, m.timeZone, m.format)}`,
-    opens: { kind: 'task', taskId: t.id, kinds },
+    opens: { kind: 'task', taskId: t.id, kinds, occurrence: t.occurrence },
   }));
 }
 
@@ -190,14 +195,14 @@ export async function reminderTasks(ctx: CoreContext, schema: Schema): Promise<R
   const zone = ctx.clock.timeZone;
   return (await decodedTasksOf(ctx, schema, near.map((r) => r.id)))
     .filter((t) => t.status === 'open' && !t.someday)
-    .map((t) => ({
-      id: t.id,
-      title: t.title,
-      dates: Object.fromEntries(REMINDER_KINDS.flatMap((k) => {
+    .map((t) => {
+      const dates: ReminderTask['dates'] = Object.fromEntries(REMINDER_KINDS.flatMap((k) => {
         const d = ownDate(t, k, zone);
         return d ? [[k, d]] : [];
-      })),
-    }));
+      }));
+      const repeat = stillRepeats(t);
+      return { id: t.id, title: t.title, dates, occurrence: repeat ? dates[repeat.anchor]?.date ?? null : null };
+    });
 }
 
 /** [UI-108] This device's plan now: the tasks that may remind, the synced morning time and time format (the schema's), the clock's now and zone. */
@@ -237,4 +242,59 @@ export function reminderChanges(held: readonly Scheduled[], planned: readonly Re
     schedule.push({ id: next, key, reminder });
   }
   return { cancel, schedule };
+}
+
+/** [UI-110] What a click says when its task is gone or done since it was planned. */
+const CLICK_WORDS = { deleted: 'That task is deleted', done: 'That task is done' } as const;
+
+const isKind = (v: unknown): v is ReminderKind => REMINDER_KINDS.some((k) => k === v);
+const isIdOrNull = (v: unknown): v is string | null => v === null || (typeof v === 'string' && v !== '');
+
+/** [UI-110] What a reminder carries to its click, as text (the OS keeps a notification's data so); `readClick` reads it back. */
+export const clickData = (r: Reminder): Record<string, string> => ({ opens: JSON.stringify(r.opens) });
+
+/**
+ * [UI-110] What a click's data opens (`opens`, as the plan wrote it: the OS keeps a notification's data as text), or null when
+ * it doesn't read as that (left by another version of the app): the click then only brings the app forward (lesson 6).
+ */
+export function readClick(data: Readonly<Record<string, unknown>>): ReminderOpens | null {
+  const parsed: unknown = typeof data.opens === 'string' ? parsedJson(data.opens)?.value : null;
+  if (typeof parsed !== 'object' || parsed === null) return null;
+  const o = parsed as Record<string, unknown>;
+  if (o.kind === 'today') return isIdOrNull(o.taskId) ? { kind: 'today', taskId: o.taskId } : null;
+  return o.kind === 'task' ? taskOpens(o) : null;
+}
+
+/** [UI-110] A reminder's task, its kinds and occurrence as a click's data holds them, or null when any doesn't read. */
+function taskOpens(o: Record<string, unknown>): ReminderOpens | null {
+  const { taskId, kinds, occurrence } = o;
+  if (typeof taskId !== 'string' || taskId === '') return null;
+  if (!Array.isArray(kinds) || !kinds.length || !kinds.every(isKind)) return null;
+  if (occurrence !== null && !(typeof occurrence === 'string' && isIsoDate(occurrence))) return null;
+  return { kind: 'task', taskId, kinds, occurrence };
+}
+
+/** [UI-110] What a click does: open Today or not, the task to select (none), and what it says (nothing). */
+export interface ClickOutcome {
+  today: boolean;
+  select: string | null;
+  say: string | null;
+}
+
+/**
+ * [UI-110] A click on a reminder, as the tasks are now: its task selected; one deleted or done since, a sentence instead; an
+ * occurrence completed since (its done copy is there, [DATA-57]), the task selected with "Already completed · next …". On the
+ * morning summary, Today, with the first task it named selected while that task is open and live.
+ */
+export async function clickOutcome(ctx: CoreContext, schema: Schema, opens: ReminderOpens, formatDate: (date: IsoDate) => string): Promise<ClickOutcome> {
+  const [task] = opens.taskId ? await decodedTasksOf(ctx, schema, [opens.taskId]) : [];
+  if (opens.kind === 'today') return { today: true, select: task?.status === 'open' ? task.id : null, say: null };
+  if (!task) return { today: false, select: null, say: CLICK_WORDS.deleted };
+  if (task.status === 'done') return { today: false, select: null, say: CLICK_WORDS.done };
+  const repeat = stillRepeats(task);
+  if (!repeat || !opens.occurrence) return { today: false, select: task.id, say: null };
+  const [copy] = await decodedTasksOf(ctx, schema, [doneCopyId(ctx, task.id, opens.occurrence)]);
+  if (copy?.status !== 'done') return { today: false, select: task.id, say: null };
+  const next = ownDate(task, repeat.anchor, ctx.clock.timeZone)?.date;
+  return { today: false, select: task.id, say: next ? `Already completed · next ${formatDate(next)}` : 'Already completed' };
 }

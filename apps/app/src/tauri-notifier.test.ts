@@ -3,7 +3,7 @@ import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // macOS's notification centre as the plugin shows it: what it holds, by number, and its answer about permission.
-const os = vi.hoisted(() => ({ held: new Map<number, { title: string; extra: unknown; at: Date }>(), granted: null as boolean | null, answer: 'granted', opened: [] as string[] }));
+const os = vi.hoisted(() => ({ held: new Map<number, { title: string; extra: unknown; at: Date }>(), granted: null as boolean | null, answer: 'granted', opened: [] as string[], clicked: null as null | ((n: { id: number; data?: Record<string, string> }) => void) }));
 vi.mock('@choochmeque/tauri-plugin-notifications-api', () => ({
   isPermissionGranted: async () => os.granted,
   requestPermission: async () => os.answer,
@@ -11,11 +11,12 @@ vi.mock('@choochmeque/tauri-plugin-notifications-api', () => ({
   cancel: async (ids: number[]) => ids.forEach((id) => os.held.delete(id)),
   sendNotification: async (o: { id: number; title: string; extra: unknown; schedule: { at: { date: Date } } }) => void os.held.set(o.id, { title: o.title, extra: o.extra, at: o.schedule.at.date }),
   Schedule: { at: (date: Date) => ({ at: { date } }) },
+  onNotificationClicked: async (cb: (n: { id: number; data?: Record<string, string> }) => void) => void (os.clicked = cb),
 }));
 vi.mock('@tauri-apps/api/core', () => ({ invoke: async (command: string) => void os.opened.push(command) }));
 const { tauriNotifier } = await import('./tauri-notifier');
 
-const reminder = (title: string): Reminder => ({ at: '2026-11-17T08:00:00.000Z', title, body: 'Due at 09:00', opens: { kind: 'task', taskId: title, kinds: ['due'] } });
+const reminder = (title: string): Reminder => ({ at: '2026-11-17T08:00:00.000Z', title, body: 'Due at 09:00', opens: { kind: 'task', taskId: title, kinds: ['due'], occurrence: null } });
 
 describe('[UI-108] the Mac app’s notifier (D147)', () => {
   beforeEach(() => {
@@ -42,6 +43,14 @@ describe('[UI-108] the Mac app’s notifier (D147)', () => {
     expect(await n.held()).toEqual([{ id: 1, key: 'k1' }, { id: 2, key: 'k2' }]);
     await n.cancel([1]);
     expect([await n.held(), await readLocal(local, REMINDER_KEYS)]).toEqual([[{ id: 2, key: 'k2' }], { 2: 'k2' }]);
+  });
+
+  it('[UI-110] a click hands over the reminder’s data as macOS kept it; one with none, an empty record', async () => {
+    const got: unknown[] = [];
+    await tauriNotifier(createMemoryLocalState()).onClick((data) => got.push(data));
+    os.clicked?.({ id: 1, data: { opens: '{"kind":"today","taskId":null}' } });
+    os.clicked?.({ id: 2 });
+    expect(got).toEqual([{ opens: '{"kind":"today","taskId":null}' }, {}]);
   });
 
   it('[UI-108] what macOS holds is the truth: a number it no longer holds is gone, and one with no key kept reads as unwanted', async () => {

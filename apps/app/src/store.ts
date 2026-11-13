@@ -217,7 +217,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- this device's ([UI-40], [UI-81]), Settings ([UI-22], [UI-58], [PROP-03]), sync ([UI-23])
 
-  const { keeping, reminders, updates } = deviceParts(o, { state, core, post, schema, onRefresh, leaveEditor });
+  const { keeping, reminders, updates } = deviceParts(o, { state, core, post, schema, onRefresh, leaveEditor, openView, openTask, toast: (m) => toasts.show(m) });
   const settings = createSettings({
     state, core, schema: () => schema.value, showScreen, post, run, runThen, enqueue, listCursor, jumpKey,
     tags: { load: loadTags, move: moveTag }, readKeeping: keeping.read, onRefresh, leaveEditor,

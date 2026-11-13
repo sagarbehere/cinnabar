@@ -1,7 +1,8 @@
 // [UI-106] [UI-108] Reminders on this device (ADR 200 decisions 44 and 46): the switch, kept on this device only, the
 // OS's permission, and the plan handed to the OS after the start and after each refresh (a new day, a change of zone
 // and a change from sync all refresh). In a browser there is no notifier ([UI-107]), and nothing here runs.
-import { NOTIFY, readLocal, reminderChanges, upcomingReminders, writeLocal, type Schema } from '@cinnabar/core';
+import { builtinViewId, clickOutcome, NOTIFY, readClick, readLocal, reminderChanges, upcomingReminders, writeLocal, type Schema } from '@cinnabar/core';
+import { formatDayDate } from '@cinnabar/ui/logic';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import type { Ref } from 'vue';
 import type { Notifier } from '../notifier';
@@ -15,6 +16,10 @@ export interface RemindersDeps extends Pick<SectionDeps, 'core' | 'post'> {
   notifier: Notifier | null;
   localState: LocalState;
   onRefresh: OnRefresh;
+  /** [UI-110] What a click opens: a view, a task (loaded, then selected alone with its details), and what it says. */
+  openView: (id: string) => Promise<void>;
+  openTask: (id: string) => Promise<void>;
+  toast: (message: string) => void;
 }
 
 export function createReminders(d: RemindersDeps) {
@@ -64,6 +69,20 @@ export function createReminders(d: RemindersDeps) {
       (error: unknown) => d.post(() => { throw error; }, 'Ask macOS to allow notifications'), // reported by the queue, as any job's error
     );
   };
+
+  /** [UI-110] A click, in a job: what it opens as the tasks are now (core's `clickOutcome`); data that doesn't read opens nothing more than the app. */
+  const clicked = (data: Readonly<Record<string, unknown>>) => d.post(async () => {
+    const opens = readClick(data);
+    const s = d.schema.value;
+    if (!opens || !s) return;
+    const outcome = await clickOutcome(d.core, s, opens, (day) => formatDayDate(day, state.today));
+    if (outcome.today) await d.openView(builtinViewId(d.core, 'today'));
+    if (outcome.select) await d.openTask(outcome.select);
+    if (outcome.say) d.toast(outcome.say);
+  }, 'Open what the reminder names');
+  if (notifier) {
+    notifier.onClick(clicked).catch((error: unknown) => d.post(() => { throw error; }, 'Listen for reminders’ clicks')); // reported by the queue
+  }
 
   d.onRefresh(plan); // [UI-108] once per refresh: after the start, each change, a new day, a change of zone
   return { setNotify, openSettings: async () => notifier?.openSettings() };

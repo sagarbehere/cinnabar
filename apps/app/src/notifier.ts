@@ -18,4 +18,6 @@ export interface Notifier {
   cancel: (ids: readonly number[]) => Promise<void>;
   /** Opens System Settings' notifications, where a refusal is changed. */
   openSettings: () => Promise<void>;
+  /** [UI-110] Calls `clicked` with a clicked reminder's data; a click that launched the app is held until this listens. */
+  onClick: (clicked: (data: Readonly<Record<string, unknown>>) => void) => Promise<void>;
 }

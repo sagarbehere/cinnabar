@@ -1,4 +1,4 @@
-import { NOTIFY, readLocal, type Reminder, type Scheduled } from '@cinnabar/core';
+import { builtinViewId, clickData, NOTIFY, readLocal, type Reminder, type Scheduled } from '@cinnabar/core';
 import { writtenElsewhere } from '@cinnabar/core/testing';
 import { addDays } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -11,7 +11,7 @@ import { createTestStore } from './testing';
 
 /** A notifier as macOS would be: what it answers when asked, and what it holds. */
 function testNotifier(answer: NotifyPermission = 'granted') {
-  const os = { permission: 'prompt' as NotifyPermission, asks: 0, held: new Map<number, Scheduled & { reminder: Reminder }>(), calls: [] as string[] };
+  const os = { permission: 'prompt' as NotifyPermission, asks: 0, held: new Map<number, Scheduled & { reminder: Reminder }>(), calls: [] as string[], click: (_data: Record<string, unknown>) => undefined as void };
   const notifier: Notifier = {
     permission: async () => os.permission,
     ask: async () => {
@@ -28,6 +28,7 @@ function testNotifier(answer: NotifyPermission = 'granted') {
       for (const id of ids) os.held.delete(id);
     },
     openSettings: async () => void os.calls.push('settings'),
+    onClick: async (clicked) => void (os.click = clicked),
   };
   return { os, notifier };
 }
@@ -67,7 +68,8 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
   it('[UI-106] notifications turned off in System Settings while on: the next plan hands nothing over, and the plan is no longer full (review F1 of 7071c01)', async () => {
     const { os, notifier } = testNotifier();
     const t = await createTestStore({ notifier });
-    for (let i = 0; i < 61; i++) await t.core.task({ title: `T${i}`, do_date: TOMORROW, do_time: `${10 + Math.floor(i / 6)}:${(i % 6) * 10}`.replace(/:0$/, ':00') });
+    const pad = (n: number) => String(n).padStart(2, '0');
+    for (let i = 0; i < 61; i++) await t.core.task({ title: `T${i}`, do_date: TOMORROW, do_time: `${pad(10 + Math.floor(i / 6))}:${pad((i % 6) * 10)}` }); // review F1 of c55ab43: 10:00, 10:10, …
     await t.store.run('settings.notifyOn');
     await t.store.idle();
     expect(t.store.state.notify.full).toBe(true);
@@ -106,6 +108,28 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     await t.store.run('settings.setMorningTime', { time: '07:30' });
     await t.store.idle();
     expect([...os.held.values()].map((h) => h.reminder.at)).toEqual([`${TOMORROW}T07:30:00.000Z`]);
+  });
+
+  it('[UI-110] a click opens the app with the reminder’s task selected; one deleted since says so; the summary opens Today with its first named task', async () => {
+    const { os, notifier } = testNotifier();
+    const t = await createTestStore({ notifier });
+    const [call, rent] = [await t.core.task({ title: 'Call', due_date: TOMORROW, due_time: '15:00' }), await t.core.task({ title: 'Rent', due_date: TOMORROW })];
+    await t.store.run('settings.notifyOn');
+    await t.store.idle();
+    const data = (title: string) => clickData([...os.held.values()].find((h) => h.reminder.title === title)!.reminder);
+    os.click(data('Call'));
+    await t.store.idle();
+    expect([t.store.state.selection, t.store.state.detailOpen]).toEqual([[call], true]);
+    os.click(data('Today'));
+    await t.store.idle();
+    expect([t.store.state.viewId, t.store.state.selection]).toEqual([builtinViewId(t.core.ctx, 'today'), [call]]); // the first it named: timed first
+    await writtenElsewhere(t.core, 'task', rent, { isDeleted: 1, deleted_at: '2026-01-01T00:00:00.000Z' });
+    os.click({ opens: JSON.stringify({ kind: 'task', taskId: rent, kinds: ['due'], occurrence: null }) });
+    await t.store.idle();
+    expect(t.store.state.toast?.message).toBe('That task is deleted');
+    os.click({ opens: 'left by another version' }); // opens nothing more than the app
+    await t.store.idle();
+    expect(t.faults).toEqual([]);
   });
 
   it('[UI-107] in a browser there is no switch: Settings shows the browser’s words, and the morning time can still be changed', async () => {

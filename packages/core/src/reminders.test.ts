@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { zonedInstant } from './clock';
 import { completeTasks, deleteTasks } from './operations/tasks';
-import { planReminders, PLANNED_AT_MOST, reminderChanges, reminderKey, reminderTasks, upcomingReminders, type PlanMoment, type Reminder, type ReminderTask } from './reminders';
+import { clickOutcome, planReminders, PLANNED_AT_MOST, readClick, reminderChanges, reminderKey, reminderTasks, upcomingReminders, type PlanMoment, type Reminder, type ReminderOpens, type ReminderTask } from './reminders';
 import { DEFAULT_MORNING_TIME, MORNING_TIME_SETTING, morningTime, setSettingTx, settingProblem } from './settings';
 import { settingId } from './ids';
 import { createTestCore, fixedClock, repeatStored, writtenElsewhere } from './testing';
@@ -11,7 +11,7 @@ const DAY = '2026-11-16'; // a Monday
 const ZONE = 'Europe/Stockholm'; // UTC+1 in November
 const moment = (o: Partial<PlanMoment> = {}): PlanMoment => ({ now: `${DAY}T07:00:00.000Z`, timeZone: ZONE, morning: '09:00', format: '24h', ...o });
 const at = (date: string, time: string, zone = ZONE) => zonedInstant(date, time, zone);
-const task = (id: string, title: string, dates: ReminderTask['dates']): ReminderTask => ({ id, title, dates });
+const task = (id: string, title: string, dates: ReminderTask['dates']): ReminderTask => ({ id, title, dates, occurrence: null });
 const words = (r: Reminder) => [r.at, r.title, r.body];
 
 describe('[UI-105] what reminds, and what a reminder says', () => {
@@ -38,8 +38,8 @@ describe('[UI-105] what reminds, and what a reminder says', () => {
     ];
     const timed = planReminders(tasks, moment()).reminders.filter((r) => r.opens.kind === 'task');
     expect(timed.map((r) => [r.title, r.body, r.opens])).toEqual([
-      ['Rent', 'Due and deadline at 17:00', { kind: 'task', taskId: 'a', kinds: ['due', 'deadline'] }],
-      ['All three', 'Do, due and deadline at 17:00', { kind: 'task', taskId: 'b', kinds: ['do', 'due', 'deadline'] }],
+      ['Rent', 'Due and deadline at 17:00', { kind: 'task', taskId: 'a', kinds: ['due', 'deadline'], occurrence: null }],
+      ['All three', 'Do, due and deadline at 17:00', { kind: 'task', taskId: 'b', kinds: ['do', 'due', 'deadline'], occurrence: null }],
     ]);
   });
 
@@ -197,7 +197,7 @@ describe('[UI-105] [UI-108] the tasks that may remind, as stored', () => {
 });
 
 describe('[UI-108] the scheduler’s changes', () => {
-  const r = (title: string, time = '12:00'): Reminder => ({ at: at(DAY, time), title, body: `Do at ${time}`, opens: { kind: 'task', taskId: title, kinds: ['do'] } });
+  const r = (title: string, time = '12:00'): Reminder => ({ at: at(DAY, time), title, body: `Do at ${time}`, opens: { kind: 'task', taskId: title, kinds: ['do'], occurrence: null } });
 
   it('[UI-108] what the OS holds and is still planned is left; what isn’t is withdrawn; what is new is added under the lowest free number', () => {
     const [a, b, c] = [r('a'), r('b'), r('c')];
@@ -214,5 +214,52 @@ describe('[UI-108] the scheduler’s changes', () => {
     expect(reminderChanges(held, [a])).toEqual({ cancel: [], schedule: [] });
     expect(reminderChanges(held, [r('a', '12:30')]).cancel).toEqual([1]);
     expect(reminderChanges(held, [{ ...a, title: 'renamed' }])).toMatchObject({ cancel: [1], schedule: [{ id: 1 }] }); // withdrawn first, so its number is free
+  });
+});
+
+describe('[UI-110] a click', () => {
+  const clock = fixedClock(DAY, ZONE);
+  const date = (d: string) => `on ${d}`;
+  const open = (taskId: string, occurrence: string | null = null): ReminderOpens => ({ kind: 'task', taskId, kinds: ['do'], occurrence });
+
+  it('[UI-110] what a click’s data opens, as the plan wrote it; data that doesn’t read as that opens nothing', () => {
+    const opens = open('t1', DAY);
+    expect(readClick({ opens: JSON.stringify(opens) })).toEqual(opens);
+    expect(readClick({ opens: JSON.stringify({ kind: 'today', taskId: null }) })).toEqual({ kind: 'today', taskId: null });
+    for (const bad of [{}, { opens: 'not json' }, { opens: '{"kind":"task","taskId":"t","kinds":["soon"],"occurrence":null}' }, { opens: '{"kind":"task","taskId":"t","kinds":["do"],"occurrence":"tomorrow"}' }, { opens: '7' }]) {
+      expect(readClick(bad), JSON.stringify(bad)).toBeNull();
+    }
+  });
+
+  it('[UI-110] a reminder’s task is selected; one deleted since, or done since, says so instead', async () => {
+    const t = createTestCore({ clock });
+    const s = await t.schema();
+    const [kept, gone, done] = [await t.task({ title: 'Kept' }), await t.task({ title: 'Gone' }), await t.task({ title: 'Done' })];
+    await inTx(t.ctx, async (tx) => void (await deleteTasks(tx, t.ctx, s, { ids: [gone] })));
+    await inTx(t.ctx, async (tx) => void (await completeTasks(tx, t.ctx, s, { ids: [done] })));
+    expect(await clickOutcome(t.ctx, s, open(kept), date)).toEqual({ today: false, select: kept, say: null });
+    expect(await clickOutcome(t.ctx, s, open(gone), date)).toEqual({ today: false, select: null, say: 'That task is deleted' });
+    expect(await clickOutcome(t.ctx, s, open(done), date)).toEqual({ today: false, select: null, say: 'That task is done' });
+  });
+
+  it('[UI-110] an occurrence completed since (here or elsewhere): the task selected, and its next date said', async () => {
+    const t = createTestCore({ clock });
+    const id = await t.task({ title: 'Standup', do_date: DAY, do_time: '17:00' });
+    await repeatStored(t, id, 'FREQ=DAILY');
+    const [planned] = (await upcomingReminders(t.ctx, await t.schema())).reminders.filter((r) => r.opens.kind === 'task');
+    expect(planned!.opens).toEqual(open(id, DAY));
+    expect(await clickOutcome(t.ctx, await t.schema(), planned!.opens, date)).toEqual({ today: false, select: id, say: null }); // not yet completed
+    await inTx(t.ctx, async (tx) => void (await completeTasks(tx, t.ctx, await t.schema(), { ids: [id] })));
+    expect(await clickOutcome(t.ctx, await t.schema(), planned!.opens, date)).toEqual({ today: false, select: id, say: 'Already completed · next on 2026-11-17' });
+  });
+
+  it('[UI-110] the morning summary opens Today with its first named task selected; with that task gone, nothing selected and nothing said', async () => {
+    const t = createTestCore({ clock });
+    const s = await t.schema();
+    const id = await t.task({ title: 'Rent', due_date: DAY });
+    expect(await clickOutcome(t.ctx, s, { kind: 'today', taskId: id }, date)).toEqual({ today: true, select: id, say: null });
+    await inTx(t.ctx, async (tx) => void (await deleteTasks(tx, t.ctx, s, { ids: [id] })));
+    expect(await clickOutcome(t.ctx, s, { kind: 'today', taskId: id }, date)).toEqual({ today: true, select: null, say: null });
+    expect(await clickOutcome(t.ctx, s, { kind: 'today', taskId: null }, date)).toEqual({ today: true, select: null, say: null });
   });
 });
