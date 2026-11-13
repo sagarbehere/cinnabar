@@ -3,6 +3,7 @@ import type { AddressInfo, Socket } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 import { WebSocket, WebSocketServer } from 'ws';
 import { relayProxy, type RelayProxy } from './relay-proxy';
+import { gitLines } from '../../scripts/lib/git';
 import { relayUrlOf } from './relay';
 
 // The proxy in front of the test relay (ADR 162), against a stand-in relay that takes its time to accept.
@@ -73,7 +74,7 @@ describe('where the proxy reaches the test relay (2026-11-13)', () => {
   it('a server bound to 127.0.0.1 on the relay’s port, as another test’s can be, doesn’t take the relay’s connections', async () => {
     const answer = (who: string) => createServer((_q, r) => r.end(who));
     const relayLike = answer('relay'); // every interface, as `createRelay` listens
-    await new Promise<void>((done) => relayLike.listen(0, () => done()));
+    await new Promise<void>((done) => relayLike.listen(0, () => done())); // listens-everywhere: the relay's stand-in
     const { port } = relayLike.address() as AddressInfo;
     const other = answer('another test'); // macOS lets it bind the same port on 127.0.0.1, and it wins that address
     // Linux refuses that bind (the collision can't happen there): what is checked then is the relay's answer alone
@@ -84,5 +85,22 @@ describe('where the proxy reaches the test relay (2026-11-13)', () => {
     } finally {
       await Promise.all([relayLike, ...(collides ? [other] : [])].map((s) => new Promise((done) => s.close(done))));
     }
+  });
+});
+
+/** A test server's `listen` line binds `127.0.0.1` alone, or says why it listens everywhere (as the relay's stand-in does). */
+export const bindsLoopbackOnly = (line: string): boolean => line.includes("'127.0.0.1'") || line.includes('// listens-everywhere:');
+
+describe('every test server binds 127.0.0.1 alone, so [::1] reaches only the relay (review F1 of 5de4084)', () => {
+  it('what the check catches and lets through', () => {
+    expect(["server.listen(0, '127.0.0.1', resolve)", "other.listen(port, '127.0.0.1', () => done(true))", 'relayLike.listen(0, () => done()); // listens-everywhere: why'].map(bindsLoopbackOnly)).toEqual([true, true, true]);
+    expect(['server.listen(0)', "server.listen(0, 'localhost')", "server.listen(0, '::1', ok)", 'server.listen(0, () => done())'].map(bindsLoopbackOnly)).toEqual([false, false, false, false]);
+  });
+
+  it('each listen in tests/ binds 127.0.0.1, or says why not', () => {
+    const lines = gitLines(['grep', '-n', '-F', '.listen(', '--', 'tests']);
+    expect(lines.length).toBeGreaterThan(5); // the search finds them
+    const own = (l: string) => l.includes('bindsLoopbackOnly') || l.includes('gitLines('); // this check's examples and search
+    expect(lines.filter((l) => !own(l) && !bindsLoopbackOnly(l))).toEqual([]);
   });
 });

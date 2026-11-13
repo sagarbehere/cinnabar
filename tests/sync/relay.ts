@@ -33,7 +33,9 @@ export interface TestRelay {
  * Where the proxy reaches the relay, which listens on every interface (`createRelay` names no host). By IPv6's loopback,
  * not `127.0.0.1`: on macOS a socket another test bound to `127.0.0.1` on the same port (a proxy, a server that refuses
  * with 401) coexists with the relay's and takes every `127.0.0.1` connection, so the sync tests failed at random with
- * another server's 401 or 500 (2026-11-13). No other IPv6 socket can hold the relay's port.
+ * another server's 401 or 500 (2026-11-13). macOS would let a socket bound to `::1` coexist the same way, so this holds
+ * while every other test server binds `127.0.0.1` alone: `relay-proxy.test.ts` checks each `listen` in `tests/`.
+ * A host without IPv6 can't run the sync tests (they fail to connect, loudly).
  */
 export const relayUrlOf = (port: number): string => `ws://[::1]:${port}`;
 
