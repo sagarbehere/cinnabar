@@ -8,7 +8,7 @@ Every concept has one owner. Before writing code: find the concept here, search 
 
 | Concept | Owner | Entry points | Guard |
 |---|---|---|---|
-| Built-in fields: names, labels, kinds, inheritance, which lists they appear in | `packages/filter/src/fields.ts` | `BUILTIN_FIELDS` and its lists (`DATE_FIELDS`, `BUILDER_FIELDS`, …; `isInheritableField`), `builtinName`, `propertyField` | `builtin-field-list` |
+| Built-in fields: names, labels, kinds, inheritance, which lists they appear in | `packages/filter/src/fields.ts` | `BUILTIN_FIELDS` and its lists (`DATE_FIELDS`, `BUILDER_FIELDS`, …; `isInheritableField`), `builtinName`, `propertyField`; a date's word and its field (`DateWord`, `DATE_WORDS`, `DATE_FIELD_OF_WORD`, R-460) | `builtin-field-list` |
 | A property's id and its key, as distinct types (a key can't be passed for an id; a function that looks up by key takes typed text, `string`) | `packages/filter/src/fields.ts` | `PropId`, `PropKey`; made from a string only by `asPropId`/`asPropKey` where a property is decoded (`core/query.ts`) or created (`core/operations/properties.ts`); text a person types reaches one through `propertyByKey` | the types, `prop-brand` |
 | `tasks_v` columns, reserved names, property keys | `packages/filter/src/fields.ts` | `TASKS_V_COLUMNS`, `ownColumn`/`fromColumn`/`rankColumn`, `parentColumn`/`parentFromColumn` (a flag's parent's value, ADR 151), `RESERVED_NAMES`, `keyProblem` | projection test |
 | A type's name; a select option's colour | `packages/filter/src/fields.ts` | `typeLabel`, `OPTION_COLORS`, `optionColor` | `type-word-list` |

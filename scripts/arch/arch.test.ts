@@ -152,6 +152,18 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/core/src/x.test.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
   });
 
+  it('a date’s word mapped to its field by hand, in a record or a ternary; the catalogue’s map and a word alone pass (R-460)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'builtin-field-list');
+    const text = [
+      "const ANCHOR = { do: 'do_date', due: 'due_date', deadline: 'deadline' };",
+      "const field = kind === 'do' ? 'do_date' : kind === 'due' ? 'due_date' : 'deadline';",
+      "const field = w === 'deadline' ? 'deadline' : undefined;",
+      'const field = DATE_FIELD_OF_WORD[kind];',
+      "if (anchor === 'due') return;",
+    ].join('\n');
+    expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+  });
+
   it('a list of command ids: two or more, one, or written `as const`; not a type indexed by an id (R-134)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'command-id-list');
     const text = ["const ids = ['view.unpin', 'view.delete'];", "const ids = ['view.restoreTask' as const, 'view.delete'];", "const gone = ['view.delete'];", "const one = ['view.restoreTask' as const];",

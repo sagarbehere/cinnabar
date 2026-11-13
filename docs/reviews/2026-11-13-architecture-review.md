@@ -97,7 +97,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Evidence:** `packages/core/src/recurrence.ts:11,14` (`RepeatAnchor`, `ANCHOR_FIELD`); `reminders.ts:47-48,174` (`ReminderKind`, a ternary on the word); `quick-end-pieces.ts:24`; the catalogue's `alias` already pairs them (`filter/src/fields.ts:121-124`). `scripts/arch/signatures.ts:246-262` matches field names only.
 - **Canonical:** filter exports `DateWord`, `DATE_WORDS`, `dateFieldOfWord` from the catalogue; `RepeatAnchor` and `ReminderKind` become `DateWord`.
 - **Guard:** both forms added to the signature, each with a test case. **Lesson:** 8.
-- **Status:** open
+- **Status:** done (this unit): filter's catalogue exports `DateWord`, `DATE_WORDS`, `DATE_FIELD_OF_WORD`, `isDateWord`; `RepeatAnchor` and `ANCHOR_FIELD`, the reminders' kinds and their field, and quick entry's `due`/`deadline` read from them; `builtin-field-list` catches a date's word mapped to its field in a record or a ternary (tested).
 
 #### R-469 The repeat picker copies core's words; the app rebuilds the day formatter at five places
 - **Severity:** minor. Reviewers A-7, U-9.

@@ -30,6 +30,9 @@ const COMMON_WORD_FIELDS = new Set(['title', 'notes', 'status', 'tags', 'depth']
  * added later is guarded from its first line; less the ones above.
  */
 const FIELD = `(${BUILTIN_FIELDS.map((f) => f.name).filter((n) => !COMMON_WORD_FIELDS.has(n)).join('|')})`;
+/** R-460: the built-in dates' words and fields, from the catalogue. */
+const DATE_WORD = `(?:${BUILTIN_FIELDS.filter((f) => f.type === 'date').map((f) => f.alias).join('|')})`;
+const DATE_FIELD = `(?:${BUILTIN_FIELDS.filter((f) => f.type === 'date').map((f) => f.name).join('|')})`;
 /** The common words among the fields, for the forms that still mark a list of fields (R-159). */
 const COMMON = `(${[...COMMON_WORD_FIELDS].join('|')})`;
 
@@ -257,7 +260,8 @@ export const SIGNATURES: Signature[] = [
     // R-01, ADR 068: which built-in fields are dates, flags or inheritable, and what they're called, come from the catalogue.
     id: 'builtin-field-list',
     // A list, a union, a test of two by `||` or `&&`, a tuple's first item (`['do_date', ['do'], 'date']`), a label map,
-    // a labelled tuple (`['do_date', 'Do date']`), a list of tuples (`['do_date', 'do'], ['due_date', 'due']`).
+    // a labelled tuple (`['do_date', 'Do date']`), a list of tuples (`['do_date', 'do'], ['due_date', 'due']`), a date's word
+    // mapped to its field (R-460).
     pattern: new RegExp([
       `'${FIELD}'\\s*(,|\\|\\|?)\\s*'${FIELD}'`,
       `[!=]== '${FIELD}'\\s*(\\|\\||&&)\\s*[\\w.]+ [!=]== '${FIELD}'`,
@@ -268,6 +272,8 @@ export const SIGNATURES: Signature[] = [
       `'${COMMON}'\\s*,\\s*'${COMMON}'\\s*,\\s*'${COMMON}'`,
       `'${COMMON}'\\s*,\\s*\\.\\.\\.[A-Z]+_FIELDS\\b`,
       `\\.\\.\\.[A-Z]+_FIELDS\\s*,\\s*'${COMMON}'`,
+      // R-460: a date's word mapped to its field by hand: a record (`{ do: 'do_date'`) or a ternary (`=== 'due' ? 'due_date'`).
+      `(?:\\b|')${DATE_WORD}'?\\s*[:?]\\s*'${DATE_FIELD}'`,
     ].join('|')),
     scope: PRODUCT, allowed: ['packages/filter/src/fields.ts'],
     owner: 'the field catalogue in packages/filter/src/fields.ts (DATE_FIELDS, FLAG_FIELDS, INHERITABLE_FIELDS, builtinField(…).label)',

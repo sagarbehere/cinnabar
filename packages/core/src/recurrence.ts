@@ -1,17 +1,17 @@
 // [DATA-51] [DATA-53] A task's repeat as stored (ADR 200 decision 19): `recurrence`, a whole JSON value, and
 // `repeat_done`, read tolerantly, as every stored value is (§4 rule 3): what doesn't read is "can't be read" or 0.
-import { isRecord, type DateField, type IsoDate } from '@cinnabar/filter';
+import { DATE_FIELD_OF_WORD, isRecord, type DateField, type DateWord, type IsoDate } from '@cinnabar/filter';
 import { parsedJson } from './json';
 import { readRule, writeRule, type RepeatRule } from './repeat-rule';
 import { statusOf } from './status';
 
 /** What the next occurrence counts from (ADR 200 decision 23): the schedule, or the day of completing (`after done`). */
 export type RepeatFrom = 'schedule' | 'completion';
-/** The date that repeats (ADR 200 decision 22). */
-export type RepeatAnchor = 'do' | 'due' | 'deadline';
+/** The date that repeats (ADR 200 decision 22): a date's word, as the catalogue names it (R-460). */
+export type RepeatAnchor = DateWord;
 
 /** [DATA-53] The task's own date each anchor names. */
-export const ANCHOR_FIELD: Readonly<Record<RepeatAnchor, DateField>> = { do: 'do_date', due: 'due_date', deadline: 'deadline' };
+export const ANCHOR_FIELD: Readonly<Record<RepeatAnchor, DateField>> = DATE_FIELD_OF_WORD;
 const FROMS: readonly RepeatFrom[] = ['schedule', 'completion'];
 const isAnchor = (v: unknown): v is RepeatAnchor => typeof v === 'string' && Object.hasOwn(ANCHOR_FIELD, v);
 

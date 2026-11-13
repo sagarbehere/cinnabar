@@ -1,7 +1,7 @@
 // [UI-105] [UI-108] The planner (ADR 200 decisions 43 and 46): which reminders the next 7 days hold, and what each says.
 // Core's, so the Mac's scheduler, a later phone and the agent plan alike; the scheduler only hands them to the OS.
 import { APP_DISPLAY_NAME } from './app-info';
-import { addDays, followerOf, isIsoDate, ordinal, ownColumn, type IsoDate } from '@cinnabar/filter';
+import { addDays, DATE_FIELD_OF_WORD, DATE_WORDS, followerOf, isIsoDate, ordinal, ownColumn, type DateWord, type IsoDate } from '@cinnabar/filter';
 import { formatInstantTime, instantMs, localIsoDate, minuteStart, zonedInstant, type TimeFormat } from './clock';
 import type { CoreContext } from './context';
 import { taskIs } from './lifecycle';
@@ -65,9 +65,9 @@ const DAY_MS = 86_400_000;
 /** [UI-105] How many tasks the morning summary names before "and N more". */
 const SUMMARY_NAMES = 3;
 
-/** [UI-105] A time a task reminds at, in the order a reminder's words name them. */
-const REMINDER_KINDS = ['do', 'due', 'deadline'] as const;
-type ReminderKind = (typeof REMINDER_KINDS)[number];
+/** [UI-105] A time a task reminds at, in the order a reminder's words name them: a date's word, the catalogue's (R-460). */
+const REMINDER_KINDS = DATE_WORDS;
+type ReminderKind = DateWord;
 
 /** A date of a task's own as the planner reads it: the date, and its instant when it has a time (a floating do time's made in the device's zone). */
 interface OwnDate {
@@ -195,7 +195,7 @@ export function planReminders(tasks: readonly ReminderTask[], m: PlanMoment): Re
 
 /** A task's own date `kind` as read by `tasks_v` (only when it reads, [DATA-43], [DATA-50]); a do time made an instant in `timeZone`. */
 function ownDate(t: DecodedTask, kind: ReminderKind, timeZone: string): OwnDate | undefined {
-  const field = kind === 'do' ? 'do_date' : kind === 'due' ? 'due_date' : 'deadline';
+  const field = DATE_FIELD_OF_WORD[kind];
   const row = t as unknown as Record<string, unknown>; // tasks_v's own columns, read tolerantly here
   const date = textOrNull(row[ownColumn(field)]) as IsoDate | null; // tasks_v reads only a real date (`storedDate`)
   if (date === null) return undefined;

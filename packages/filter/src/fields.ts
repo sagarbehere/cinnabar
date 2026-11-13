@@ -150,6 +150,14 @@ export type ChipField = Extract<Builtin, { chip: object }>['name'];
 
 const named = <T extends string>(match: (f: Builtin) => boolean) => CATALOGUE.filter(match).map((f) => f.name as T);
 export const DATE_FIELDS: readonly DateField[] = named((f) => f.type === 'date');
+/** R-460: a built-in date's short word (`do`, `due`, `deadline`): its alias in a filter, the date a repeat names, a reminder's kind. */
+export type DateWord = Extract<Builtin, { type: 'date' }>['alias'];
+const DATE_ENTRIES = CATALOGUE.filter((f) => f.type === 'date').map((f) => [f.alias as DateWord, f.name as DateField] as const);
+/** The date words, in the catalogue's order (do, due, deadline). */
+export const DATE_WORDS: readonly DateWord[] = DATE_ENTRIES.map(([w]) => w);
+/** Each date word's field. */
+export const DATE_FIELD_OF_WORD: Readonly<Record<DateWord, DateField>> = Object.fromEntries(DATE_ENTRIES) as Record<DateWord, DateField>;
+export const isDateWord = (w: string): w is DateWord => (DATE_WORDS as readonly string[]).includes(w);
 export const YES_NO_FIELDS: readonly YesNoField[] = named((f) => f.type === 'boolean');
 export const FLAG_FIELDS: readonly FlagField[] = named((f) => f.type === 'boolean' && f.settable);
 /** R-162: the built-in fields stored as text (a date, a time and a parent's id among them): a decoded task's text or null. */
