@@ -124,10 +124,10 @@ describe('a finger lifts a row (ADR 191)', () => {
     h.press.down(h.downAt(100, 'touch'), 'a', 'a');
     expect([h.pending(), h.press.lifted.value]).toEqual([LONG_PRESS_MS, null]);
     h.fire();
-    expect([h.press.lifted.value, h.press.held.value, h.menus]).toEqual(['a', 'a', []]); // no menu while held: it opens at the lift, never to go again
+    expect([h.press.lifted.value, h.press.underFinger.value, h.menus]).toEqual(['a', 'a', []]); // no menu while held: it opens at the lift, never to go again
     h.win.dispatchEvent(h.pointer('pointerup', 101));
     expect(h.menus).toEqual([[h.target, { x: 100, y: 100 }]]);
-    expect([h.press.lifted.value, h.press.held.value, h.drags, h.swiped]).toEqual([null, null, [], []]);
+    expect([h.press.lifted.value, h.press.underFinger.value, h.drags, h.swiped]).toEqual([null, null, [], []]);
     expect(h.clickSwallowed()).toBe(true);
   });
 
@@ -138,12 +138,12 @@ describe('a finger lifts a row (ADR 191)', () => {
     h.fire();
     expect(h.touchMoveStopped()).toBe(true);
     h.win.dispatchEvent(h.pointer('pointermove', 100, 100 + DRAG_START_PX));
-    expect([h.drags, h.press.lifted.value, h.press.held.value]).toEqual([['a'], null, 'a']); // the drag's marks take over from the raised row
+    expect([h.drags, h.press.lifted.value, h.press.underFinger.value]).toEqual([['a'], null, 'a']); // the drag's marks take over from the raised row
     expect(h.touchMoveStopped()).toBe(true);
     h.win.dispatchEvent(h.pointer('pointerup', 100, 300, 2)); // another pointer's lift: still held
-    expect(h.press.held.value).toBe('a');
+    expect(h.press.underFinger.value).toBe('a');
     h.win.dispatchEvent(h.pointer('pointerup', 100, 300));
-    expect([h.press.held.value, h.touchMoveStopped(), h.menus]).toEqual([null, false, []]); // the drag's drop is `drag-pointer.ts`'s: no menu
+    expect([h.press.underFinger.value, h.touchMoveStopped(), h.menus]).toEqual([null, false, []]); // the drag's drop is `drag-pointer.ts`'s: no menu
   });
 
   it('[UI-26] before the lift a move gives way (across, a swipe; along, a scroll) and nothing lifts after; a cancelled lifted press opens nothing', () => {
@@ -161,7 +161,7 @@ describe('a finger lifts a row (ADR 191)', () => {
     cancelled.press.down(cancelled.downAt(100, 'touch'), 'a', 'a');
     cancelled.fire();
     cancelled.win.dispatchEvent(cancelled.pointer('pointercancel', 100));
-    expect([cancelled.press.lifted.value, cancelled.press.held.value, cancelled.menus, cancelled.drags]).toEqual([null, null, [], []]);
+    expect([cancelled.press.lifted.value, cancelled.press.underFinger.value, cancelled.menus, cancelled.drags]).toEqual([null, null, [], []]);
   });
 
   it('[UI-26] D96: a mouse’s press never lifts, on the phone either; in the desktop’s arrangement a finger’s lifts only where the main pointer is a finger', () => {

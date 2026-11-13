@@ -151,7 +151,7 @@ const virtualizer = useVirtualizer(
     estimateSize: (i: number) => (shownRows.value[i]?.kind === 'heading' ? estimated.heading : estimated.task),
     overscan: 12,
     getItemKey: (i: number) => shownRows.value[i]?.key ?? i,
-    rangeExtractor: (range: Range) => withKept(defaultRangeExtractor(range), press.held.value === null ? -1 : shownRows.value.findIndex((r) => r.key === press.held.value)), // ADR 191: a held row stays drawn
+    rangeExtractor: (range: Range) => withKept(defaultRangeExtractor(range), press.underFinger.value === null ? -1 : shownRows.value.findIndex((r) => r.key === press.underFinger.value)), // ADR 191: the row under a finger stays drawn (R-466: "held" is [CMD-61]'s)
     measureElement: rowHeight, // P3: a hidden list's rows keep their heights
     observeElementOffset: shownOffset,
   })),

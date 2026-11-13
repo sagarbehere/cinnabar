@@ -69,7 +69,7 @@ function liftOutcome(d: RowPressDeps, swallow: { start: () => void }, raised: Ho
  * iOS's scroll (decision 4: `touch-action` set after the press began can't): `touchMove`, bound on the list from the
  * start, so the browser knows the moves can be stopped.
  */
-function heldRow(win: LiftHost['win']) {
+function rowUnderFinger(win: LiftHost['win']) {
   const key = shallowRef<string | null>(null);
   const by = ownPointer();
   const letGo = (e: Event) => void (by.owns(e) && end());
@@ -130,7 +130,7 @@ export function createRowPress(d: RowPressDeps & PressHost) {
   const swipe = shallowRef<{ key: string; offset: number } | null>(null);
   /** [UI-26] ADR 191: the row a finger has lifted, drawn raised until it drags or is let go. */
   const lifted = shallowRef<string | null>(null);
-  const held = heldRow(d.win);
+  const finger = rowUnderFinger(d.win);
   let swiping: Swiping | null = null;
   let hold: Hold | null = null;
   const swallow = liftClickSwallower(d);
@@ -154,7 +154,7 @@ export function createRowPress(d: RowPressDeps & PressHost) {
   function lift(pressed: PointerEvent, key: string, id: string, from: Point) {
     swiping = null;
     lifted.value = key;
-    held.hold(key, pressed);
+    finger.hold(key, pressed);
     d.intent.press(id, from);
   }
   function move(e: Event) {
@@ -162,7 +162,7 @@ export function createRowPress(d: RowPressDeps & PressHost) {
     const p = e as PointerEvent;
     hold?.stage.move(at(p));
     if (!swiping) {
-      if (d.intent.move(at(p), p)) release(); // the drag has it now (`drag-pointer.ts`); `held` stays to its end
+      if (d.intent.move(at(p), p)) release(); // the drag has it now (`drag-pointer.ts`); `finger` stays to its end
       return;
     }
     swipe.value = swipeAt(swiping, at(p), d.menuOpen());
@@ -191,7 +191,7 @@ export function createRowPress(d: RowPressDeps & PressHost) {
 
   /** [UI-50] A press on a task row that lifts it, and opens the menu on its lift: the menu's own long-press leaves it alone (`ContextMenu`'s `holdsOwn`). */
   const holdsOwn = (e: Press) => lifts(e) && (e.target as Partial<Element> | null)?.closest?.('[role=treeitem]') != null;
-  return { down, swipe, lifted, held: held.key, touchMove: held.touchMove, holdsOwn, dispose: () => (release(), held.end(), swallow.stop()) };
+  return { down, swipe, lifted, underFinger: finger.key, touchMove: finger.touchMove, holdsOwn, dispose: () => (release(), finger.end(), swallow.stop()) };
 }
 
 /** The list's row press, on the window: ended when the list goes. */

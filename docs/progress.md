@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-13, the hundred-and-first session._
+_Last updated: 2026-11-14, the hundred-and-second session._
 
 ## Where we are
 
@@ -13,13 +13,14 @@ _Last updated: 2026-11-13, the hundred-and-first session._
 | 7 — a native iOS and iPadOS build | Not started (ADR 199). Xcode 27.2 installed 2026-11-13; the owner leans to the $99 program and TestFlight (his wife, then friends). |
 | 8 — the agent | Decided, not started (ADR 196; its plan below). |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D157); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D161); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
 ## Next
 
-**The architecture review of 2026-11-13** (`docs/reviews/2026-11-13-architecture-review.md`, at 005f6c1; it stands in for the scoped review due): R-439–R-476, Q121–Q132 for the owner, D148–D156 under the delegation. **Done in the 101st session** (005f6c1..4f6109d, each unit reviewed; the review's Status lines say how): R-439, R-440–R-442, R-444, R-447, R-448, R-453–R-457, R-462, R-470, R-476 (15); R-463 half (B-143). New: B-141–B-145. Also, the owner's ask: [VIEW-21] *Show count in sidebar* per view (bf1daf2; no open finding's files; the next scoped review covers it).
-1. **The full run** at a low load (none since unit 9; covers [VIEW-21]; finzytrack's java checker held load 10–95 on 2026-11-13), then `perf:sweep` alone (its result to D92). The fixes above deploy after it.
-2. **The rest of the review, grouped by files:** R-451; R-452; R-458–R-461; R-464–R-469, R-471, R-475; R-472–R-474. **R-443** with Phase 7's first ADR. Done in the 102nd session: R-449 (14f46c4), R-450 (7bccedd), R-445 and R-446 (ADR 205: no end-to-end test in `verify:fast`, the chooser retired; the deploy needs a passing full run or `--without-full-run "<reason>"`).
+**The architecture review of 2026-11-13** (`docs/reviews/2026-11-13-architecture-review.md`; each finding's Status line says what is done). The 101st session did 15 findings and [VIEW-21] (bf1daf2).
+**Done in the 102nd session** (531a936..HEAD, each unit reviewed, follow-ups until clean): R-449, R-450 (Q121), R-445 and R-446 (ADR 205, D157–D159: `verify:fast` runs no end-to-end, phone or snapshot test, the chooser and coverage map retired; ADR 103's strict snapshots in the full run; `npm run deploy:web` refuses a commit with no passing full run unless `--without-full-run "<reason>"`), R-451, R-452, R-458, R-459, R-460, R-461, R-472, R-466 (D160), R-475. New: B-146 (next B-147).
+1. **The full run** at a low load: none since unit 9 (it covers [VIEW-21] and everything above; finzytrack's java checker held load 10–30 all of 2026-11-13/14), then `perf:sweep` alone (its result to D92). The deploy now refuses without it (ADR 205).
+2. **The rest of the review:** R-465, R-467, R-468 (with B-138), R-469, R-471 (ui and app); R-473, R-474, R-464 (guards and tooling). **R-443** with Phase 7's first ADR.
 3. **Unit 10's rest:** the owner's checks (a fixed time set in another zone on the Mac; the week of repeats from 2026-11-13); `npm run phase:exit`.
 - **The owner answered Q121–Q132 as recommended** (2026-11-13; Q125 reworded: native first, the iOS PWA kept at a floor). Waiting on the owner: R-416; OQ-27.
 - **During the owner's week:** fix what the owner finds; watch **Evolu #777** (B-102) and the plugin's #406.

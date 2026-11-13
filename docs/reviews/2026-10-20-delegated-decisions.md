@@ -1047,3 +1047,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Picked:** carried into the full run: its `visual` step compares strictly the stories rendering a component changed since the last passing full run (`fullRunPlanFor`'s `since`; the commit itself when none), set through `STRICT_STORIES_ENV` (`fullRunEnv`); `npm run visual -- --update` adds the same base's changes to what is unpushed (`strictBase`, review F1 of af9f390), so it rewrites what the full run fails.
 - **Why:** the owner accepted the guard and Q122 moved the snapshots, not the guard; the full run is where snapshots run now, and before every deploy, so the guard keeps its effect with no new mechanism.
 
+## D160 — the word for ADR 191's row under a finger (R-466, 2026-11-14)
+
+- **Question:** R-466 asked for ADR 191's "held" row to become "lifted", `row-press.ts`'s own word; but `lifted` already names another signal there (the raised row, until it drags or is let go), while the held key stays through a drag.
+- **Options:** `lifted` (two meanings again); `underFinger`.
+- **Picked:** `underFinger` (and `rowUnderFinger` for its maker), leaving `lifted` as it is and "held" to [CMD-61].
+- **Why:** the finding's aim is one meaning per word in one component; reusing `lifted` would move the clash, not remove it.
+

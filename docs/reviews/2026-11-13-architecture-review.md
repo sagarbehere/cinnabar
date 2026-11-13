@@ -191,7 +191,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Severity:** minor. Reviewer U-5.
 - **Evidence:** `packages/ui/src/components/TaskList.vue:154` `press.held` is ADR 191's row under a finger (`logic/row-press.ts:72,133,194`); `TaskList.vue:48-49,392-393,436`, `TaskRow.vue:51,130`, `Checkbox.vue:20` and the app's `state/held.ts` are [CMD-61]'s series hold.
 - **Canonical:** "held" for [CMD-61]; ADR 191's becomes "lifted", `row-press.ts`'s own word. A rename with the type checker (lesson 12).
-- **Status:** open
+- **Status:** done (this unit): ADR 191's row under a finger is `underFinger` (`row-press.ts`'s `rowUnderFinger`), not `lifted`, which already names the raised row there (D160); "held" is [CMD-61]'s alone in `TaskList.vue`; renamed with the type checker.
 
 #### R-468 The entry row decides in a component what a repeat's plan reads
 - **Severity:** minor. Reviewer U-8.
@@ -204,7 +204,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Severity:** minor. Reviewer U-6.
 - **Evidence:** `packages/ui/src/logic/toast.ts:17`; `timing.ts:80` `TOAST_PHONE_MS = 2_000` (ADR 192); [UI-72].
 - **Canonical:** name the constant, not the number.
-- **Status:** open
+- **Status:** done (this unit): the comment names `TOAST_PHONE_MS` and `TOAST_MS`, not a number.
 
 ### Spec, ADR and code agreement
 
