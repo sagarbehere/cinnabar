@@ -64,6 +64,19 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     expect(os.calls).toEqual(['settings']);
   });
 
+  it('[UI-106] notifications turned off in System Settings while on: the next plan hands nothing over, and the plan is no longer full (review F1 of 7071c01)', async () => {
+    const { os, notifier } = testNotifier();
+    const t = await createTestStore({ notifier });
+    for (let i = 0; i < 61; i++) await t.core.task({ title: `T${i}`, do_date: TOMORROW, do_time: `${10 + Math.floor(i / 6)}:${(i % 6) * 10}`.replace(/:0$/, ':00') });
+    await t.store.run('settings.notifyOn');
+    await t.store.idle();
+    expect(t.store.state.notify.full).toBe(true);
+    os.permission = 'denied';
+    await t.core.task({ title: 'One more', due_date: TOMORROW }); // a change, so a refresh plans again
+    await t.store.idle();
+    expect([t.store.state.notify.full, t.store.state.notify.permission, os.held.size]).toEqual([false, 'denied', 60]);
+  });
+
   it('[UI-108] after each change it plans again, handing macOS only what differs; on at the next start, it plans without asking', async () => {
     const { os, notifier } = testNotifier();
     const localState = createMemoryLocalState();

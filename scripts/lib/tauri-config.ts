@@ -26,7 +26,9 @@ export const tauriConfig = () => ({
     active: true,
     targets: ['app', 'dmg'],
     category: 'Productivity',
-    // [UI-108] ADR 200 decision 49: tauri-plugin-notifications' Swift half needs macOS 11.
+    // [UI-108] ADR 200 decision 49: the oldest macOS the app is built for. Tauri hands it to the build as the deployment target,
+    // and tauri-plugin-notifications' Swift half compiles for it (its objects' minos 11.0, its APIs checked by Swift against it;
+    // review F2 of 7071c01); without it, the plugin's own default is 13.0. Not yet run on macOS 11 or 12.
     macOS: { minimumSystemVersion: '11.0' },
     icon: ['icons/32x32.png', 'icons/128x128.png', 'icons/128x128@2x.png', 'icons/icon.icns', 'icons/icon.ico'],
   },
