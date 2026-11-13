@@ -53,13 +53,6 @@ describe('[UI-105] what reminds, and what a reminder says', () => {
     ];
     expect(planReminders(tasks, moment()).reminders.map((r) => [r.title, r.body])).toEqual([['', 'Do at 10:00'], ['Just in', 'Do at 08:00']]);
   });
-
-  it('[UI-108] a time within SCHEDULE_LEAD_MS of now isn’t handed over, as the OS refuses one already past by the time it arrives (R-462)', () => {
-    const now = `${DAY}T07:00:00.000Z`;
-    const plus = (ms: number) => new Date(Date.parse(now) + ms).toISOString(); // arch-exception(clock-new-date): an instant worked out from the fixed now, not the host's clock
-    const tasks = [task('soon', 'Too soon', { due: { date: DAY, at: plus(SCHEDULE_LEAD_MS) } }), task('after', 'In time', { due: { date: DAY, at: plus(SCHEDULE_LEAD_MS + 60_000) } })];
-    expect(planReminders(tasks, moment({ now })).reminders.filter((r) => r.opens.kind === 'task').map((r) => r.title)).toEqual(['In time']);
-  });
 });
 
 describe('[UI-105] the morning summary', () => {
@@ -206,11 +199,12 @@ describe('[UI-105] [UI-108] the tasks that may remind, as stored', () => {
 
 describe('[UI-108] the scheduler’s changes', () => {
   const r = (title: string, time = '12:00'): Reminder => ({ at: at(DAY, time), title, body: `Do at ${time}`, opens: { kind: 'task', taskId: title, kinds: ['do'], occurrence: null } });
+  const plan = (reminders: Reminder[], now = moment().now) => ({ reminders, now });
 
   it('[UI-108] what the OS holds and is still planned is left; what isn’t is withdrawn; what is new is added under the lowest free number', () => {
     const [a, b, c] = [r('a'), r('b'), r('c')];
     const held = [{ id: 1, key: reminderKey(a) }, { id: 2, key: reminderKey(b) }, { id: 5, key: reminderKey(b) }];
-    expect(reminderChanges(held, [a, c, r('d')])).toEqual({
+    expect(reminderChanges(held, plan([a, c, r('d')]))).toEqual({
       cancel: [2, 5],
       schedule: [{ id: 2, key: reminderKey(c), reminder: c }, { id: 3, key: reminderKey(r('d')), reminder: r('d') }],
     });
@@ -219,9 +213,17 @@ describe('[UI-108] the scheduler’s changes', () => {
   it('[UI-108] a reminder whose time, words or task changed is replaced; the same plan again changes nothing', () => {
     const a = r('a');
     const held = [{ id: 1, key: reminderKey(a) }];
-    expect(reminderChanges(held, [a])).toEqual({ cancel: [], schedule: [] });
-    expect(reminderChanges(held, [r('a', '12:30')]).cancel).toEqual([1]);
-    expect(reminderChanges(held, [{ ...a, title: 'renamed' }])).toMatchObject({ cancel: [1], schedule: [{ id: 1 }] }); // withdrawn first, so its number is free
+    expect(reminderChanges(held, plan([a]))).toEqual({ cancel: [], schedule: [] });
+    expect(reminderChanges(held, plan([r('a', '12:30')])).cancel).toEqual([1]);
+    expect(reminderChanges(held, plan([{ ...a, title: 'renamed' }]))).toMatchObject({ cancel: [1], schedule: [{ id: 1 }] }); // withdrawn first, so its number is free
+  });
+
+  it('[UI-108] a new reminder within SCHEDULE_LEAD_MS of the plan’s now isn’t handed over, as the OS would refuse it as past; one the OS holds there stays till it fires (R-462, review F1 of 5123375)', () => {
+    const now = at(DAY, '11:59');
+    const soon = { ...r('soon'), at: new Date(Date.parse(now) + SCHEDULE_LEAD_MS).toISOString() }; // arch-exception(clock-new-date): an instant worked out from a fixed now
+    const held = { ...r('held'), at: soon.at };
+    expect(planReminders([task('s', 'soon', { do: { date: DAY, at: soon.at } })], moment({ now })).reminders.map((x) => x.title)).toEqual(['soon']); // still planned
+    expect(reminderChanges([{ id: 1, key: reminderKey(held) }], plan([held, soon, r('later')], now))).toEqual({ cancel: [], schedule: [{ id: 2, key: reminderKey(r('later')), reminder: r('later') }] });
   });
 });
 

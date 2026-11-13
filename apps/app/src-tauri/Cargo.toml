@@ -27,4 +27,7 @@ tauri = { version = "2.12.0", features = [] }
 keyring = { version = "3", features = ["apple-native"] }
 # [UI-108] ADR 200 decision 49: reminders scheduled with macOS's notification centre, which fires them with the app
 # closed. Pinned exactly at the version the spike proved (the owner, 2026-11-13); without notify-rust, so macOS's own.
+# Before a bump (R-439, review F2 of 5123375): its Swift `getPending` lists a request only if `toPendingNotification`
+# finds it in a map this process filled, so `tauri-notifier.ts` withdraws all at a run's first call (`startFresh`);
+# re-read both, drop `startFresh` if it now lists what the OS holds, and bump the JS package to the same version.
 tauri-plugin-notifications = { version = "=0.5.0-rc.16", default-features = false }

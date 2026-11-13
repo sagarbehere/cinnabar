@@ -38,8 +38,9 @@ export const NOTIFY_WORDS = {
 /** [UI-108] The most reminders planned at once: under the 64 pending Apple allows an app (decision 46; the spike kept 70). */
 export const PLANNED_AT_MOST = 60;
 /**
- * [UI-108] How soon after the plan's now a reminder may fall and still be handed over (R-462): the OS refuses one already
- * past, and the scheduler's calls (the list, withdrawals, one per reminder) take time after the plan is made.
+ * [UI-108] How soon after the plan's now a new reminder may fall and still be handed over (R-462): the OS refuses one
+ * already past, and the scheduler's calls (the list, withdrawals, one per reminder) take time after the plan is made.
+ * One the OS already holds stays planned until its time (review F1 of 5123375).
  */
 export const SCHEDULE_LEAD_MS = 5_000;
 /** [UI-108] How far ahead the planner looks, in days; a morning summary for each of them at most. */
@@ -81,6 +82,8 @@ export interface Reminder {
 export interface ReminderPlan {
   reminders: Reminder[];
   full: boolean;
+  /** The plan's now, from which `reminderChanges` hands over only what is far enough ahead (`SCHEDULE_LEAD_MS`). */
+  now: string;
 }
 
 /** What the planner reads of the moment and the device: now (an instant), the device's zone, the morning time and the time format. */
@@ -164,15 +167,14 @@ const taskOf = (r: Reminder): string => r.opens.taskId ?? '';
  */
 export function planReminders(tasks: readonly ReminderTask[], m: PlanMoment): ReminderPlan {
   const now = instantMs(m.now);
-  const from = now + SCHEDULE_LEAD_MS;
   const end = now + PLANNED_DAYS * DAY_MS;
   const today = localIsoDate(m.now, m.timeZone);
   const summaries = Array.from({ length: PLANNED_DAYS + 1 }, (_, i) => summaryOf(tasks, addDays(today, i), m))
-    .filter((r): r is Reminder => r !== null && instantMs(r.at) > from && instantMs(r.at) <= end)
+    .filter((r): r is Reminder => r !== null && instantMs(r.at) > now && instantMs(r.at) <= end)
     .slice(0, PLANNED_DAYS);
-  const timed = tasks.flatMap((t) => timedOf(t, m, from, end)).sort((a, b) => byTime(a, b) || ordinal(taskOf(a), taskOf(b)));
+  const timed = tasks.flatMap((t) => timedOf(t, m, now, end)).sort((a, b) => byTime(a, b) || ordinal(taskOf(a), taskOf(b)));
   const room = PLANNED_AT_MOST - summaries.length;
-  return { reminders: [...summaries, ...timed.slice(0, room)].sort(byTime), full: timed.length > room };
+  return { reminders: [...summaries, ...timed.slice(0, room)].sort(byTime), full: timed.length > room, now: m.now };
 }
 
 /** A task's own date `kind` as read by `tasks_v` (only when it reads, [DATA-43], [DATA-50]); a do time made an instant in `timeZone`. */
@@ -232,8 +234,9 @@ export interface Scheduled {
  * [UI-108] What the scheduler changes to go from what the OS holds to the plan: withdraw what is no longer planned (and a
  * second copy of one), add what is new, each under the lowest number not in use; the rest are left as they are.
  */
-export function reminderChanges(held: readonly Scheduled[], planned: readonly Reminder[]): { cancel: number[]; schedule: (Scheduled & { reminder: Reminder })[] } {
-  const wanted = new Map(planned.map((r) => [reminderKey(r), r]));
+export function reminderChanges(held: readonly Scheduled[], plan: Pick<ReminderPlan, 'reminders' | 'now'>): { cancel: number[]; schedule: (Scheduled & { reminder: Reminder })[] } {
+  const wanted = new Map(plan.reminders.map((r) => [reminderKey(r), r]));
+  const handOverFrom = instantMs(plan.now) + SCHEDULE_LEAD_MS;
   const kept = new Map<string, number>();
   const cancel: number[] = [];
   for (const h of held) {
@@ -244,7 +247,7 @@ export function reminderChanges(held: readonly Scheduled[], planned: readonly Re
   let next = 1;
   const schedule: (Scheduled & { reminder: Reminder })[] = [];
   for (const [key, reminder] of wanted) {
-    if (kept.has(key)) continue;
+    if (kept.has(key) || instantMs(reminder.at) <= handOverFrom) continue; // too soon to hand over (R-462)
     while (used.has(next)) next++;
     used.add(next);
     schedule.push({ id: next, key, reminder });

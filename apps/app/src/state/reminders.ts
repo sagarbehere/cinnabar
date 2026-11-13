@@ -43,7 +43,7 @@ export function createReminders(d: RemindersDeps) {
     if (!state.notify.on) return withdraw(notifier, state); // off: nothing held, even what a process before this one left (R-439)
     if (state.notify.permission !== 'granted') return void (state.notify.full = false); // review F3 of d3864f8: nothing planned, so not full
     const planned = await upcomingReminders(d.core, s);
-    const changes = reminderChanges(await notifier.held(), planned.reminders);
+    const changes = reminderChanges(await notifier.held(), planned);
     if (changes.cancel.length) await notifier.cancel(changes.cancel);
     if (changes.schedule.length) await notifier.schedule(changes.schedule);
     state.notify.full = planned.full;
