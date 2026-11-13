@@ -2,7 +2,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
   asPropId,
   asPropKey,
-  BUILDER_FIELDS, BUILTIN_FIELDS, DATE_FIELDS, findField, FLAG_FIELDS, INHERITABLE_FIELDS, isDateField, isFlagField, isInheritableField, KEYWORDS, keyProblem, PATCHED_FIELDS, QUICK_FIELDS, ROW_FIELDS, RULE_FIELDS,
+  BUILDER_FIELDS, BUILTIN_FIELDS, DATE_FIELD_OF_WORD, DATE_FIELDS, DATE_WORDS, isDateWord, findField, FLAG_FIELDS, INHERITABLE_FIELDS, isDateField, isFlagField, isInheritableField, KEYWORDS, keyProblem, PATCHED_FIELDS, QUICK_FIELDS, ROW_FIELDS, RULE_FIELDS,
   OPTION_COLORS, optionColor, PROPERTY_TYPES, SORT_FIELDS, STAMPED_FIELDS, TASKS_V_COLUMNS, typeLabel, YES_NO_FIELDS, type FieldType, type FlagField, type YesNoField,
 } from './fields';
 
@@ -11,6 +11,10 @@ import {
 describe('the built-in field catalogue', () => {
   it('[DATA-31] the dates, the yes/no fields and the inheritable fields', () => {
     expect(DATE_FIELDS).toEqual(['do_date', 'due_date', 'deadline']); // do_time is a time, not a date
+    // R-460: the words in this order: a reminder's words name them so ([UI-105]), and a repeat's anchor falls to the first own one ([DATA-53])
+    expect(DATE_WORDS).toEqual(['do', 'due', 'deadline']);
+    expect(DATE_FIELD_OF_WORD).toEqual({ do: 'do_date', due: 'due_date', deadline: 'deadline' });
+    expect(['do', 'deadline', 'do_date', 'time', 3, null].map(isDateWord)).toEqual([true, true, false, false, false, false]);
     expect(FLAG_FIELDS).toEqual(['inbox', 'someday']); // [DATA-28], [DATA-30]
     expect(YES_NO_FIELDS).toEqual(['inbox', 'someday', 'repeats']); // [FILT-24]
     expect(INHERITABLE_FIELDS).toEqual(['do_date', 'due_date', 'deadline', 'inbox', 'someday']);

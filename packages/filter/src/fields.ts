@@ -157,7 +157,7 @@ const DATE_ENTRIES = CATALOGUE.filter((f) => f.type === 'date').map((f) => [f.al
 export const DATE_WORDS: readonly DateWord[] = DATE_ENTRIES.map(([w]) => w);
 /** Each date word's field. */
 export const DATE_FIELD_OF_WORD: Readonly<Record<DateWord, DateField>> = Object.fromEntries(DATE_ENTRIES) as Record<DateWord, DateField>;
-export const isDateWord = (w: string): w is DateWord => (DATE_WORDS as readonly string[]).includes(w);
+export const isDateWord = (w: unknown): w is DateWord => (DATE_WORDS as readonly unknown[]).includes(w);
 export const YES_NO_FIELDS: readonly YesNoField[] = named((f) => f.type === 'boolean');
 export const FLAG_FIELDS: readonly FlagField[] = named((f) => f.type === 'boolean' && f.settable);
 /** R-162: the built-in fields stored as text (a date, a time and a parent's id among them): a decoded task's text or null. */

@@ -1,7 +1,7 @@
 // [UI-105] [UI-108] The planner (ADR 200 decisions 43 and 46): which reminders the next 7 days hold, and what each says.
 // Core's, so the Mac's scheduler, a later phone and the agent plan alike; the scheduler only hands them to the OS.
 import { APP_DISPLAY_NAME } from './app-info';
-import { addDays, DATE_FIELD_OF_WORD, DATE_WORDS, followerOf, isIsoDate, ordinal, ownColumn, type DateWord, type IsoDate } from '@cinnabar/filter';
+import { addDays, DATE_FIELD_OF_WORD, DATE_WORDS, isDateWord, followerOf, isIsoDate, ordinal, ownColumn, type DateWord, type IsoDate } from '@cinnabar/filter';
 import { formatInstantTime, instantMs, localIsoDate, minuteStart, zonedInstant, type TimeFormat } from './clock';
 import type { CoreContext } from './context';
 import { taskIs } from './lifecycle';
@@ -274,7 +274,7 @@ export function reminderChanges(held: readonly Scheduled[], plan: Pick<ReminderP
 /** [UI-110] What a click says when its task is gone or done since it was planned. */
 const CLICK_WORDS = { deleted: 'That task is deleted', done: 'That task is done' } as const;
 
-const isKind = (v: unknown): v is ReminderKind => REMINDER_KINDS.some((k) => k === v);
+const isKind = isDateWord;
 const isIdOrNull = (v: unknown): v is string | null => v === null || (typeof v === 'string' && v !== '');
 
 /** [UI-110] What a reminder carries to its click, as text (the OS keeps a notification's data so); `readClick` reads it back. */

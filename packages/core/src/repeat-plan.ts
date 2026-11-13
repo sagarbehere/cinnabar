@@ -1,7 +1,7 @@
 // [DATA-53] Setting a repeat (ADR 204 decisions 2–6): what a phrase gives one task, worked out before anything is written,
 // over what `tasks_v` reads of the task (its own dates and those it inherits). `setRepeat` writes what it says; a preview
 // shows the same (docs/architecture.md §2: a preview of a write calls the function the write uses).
-import { addDays, daysBetween, type IsoDate } from '@cinnabar/filter';
+import { addDays, DATE_WORDS, daysBetween, type IsoDate } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import type { Clock } from './clock';
 import { anchorToday, dateGroup, editedGroups, ownGroupOf, shiftedDates, type OwnGroup } from './date-group';
@@ -61,7 +61,7 @@ function anchorGroup(s: RepeatSubject, anchor: RepeatAnchor): AnchorGroup {
   return effective.date === null ? NONE : { ...effective, inherited: true };
 }
 
-const ORDER: readonly RepeatAnchor[] = ['do', 'due', 'deadline'];
+const ORDER: readonly RepeatAnchor[] = DATE_WORDS; // [DATA-53]'s order, the catalogue's (R-460)
 
 /** [DATA-53] The anchor: the date the phrase names, else the first own date (do, due, deadline), else the first inherited one, else do. */
 function anchorOf(s: RepeatSubject, named: TypedRepeat['anchor']): RepeatAnchor {

@@ -1,7 +1,7 @@
 // [CMD-36]–[CMD-40] Quick entry's reading of the text (ADR 039): its tokens, the fields it can set, and each field's value.
 // Every stage reads it: the markers and the result (`quick-entry.ts`), the words at the end (`quick-end-pieces.ts`), a
 // repeat (`quick-repeat.ts`).
-import { findOption, normalizeTag, parseYesNo, QUICK_FIELDS, tagProblem, type QuickBuiltin } from '@cinnabar/filter';
+import { findOption, isDateWord, normalizeTag, parseYesNo, QUICK_FIELDS, tagProblem, type QuickBuiltin } from '@cinnabar/filter';
 import { parseDateTimePhrase, type TypedDate } from './dates';
 import { compareOrder } from './ordering';
 import type { PropertyDef } from './query';
@@ -24,6 +24,12 @@ const quickKind = (f: QuickBuiltin): QuickField['kind'] => ('kind' in f.quick ? 
 
 /** The built-ins quick entry sets, with its own words for them ([CMD-37]); names, words and kinds from the catalogue (ADR 068, R-119). */
 const BUILTINS: readonly QuickField[] = QUICK_FIELDS.map((f) => ({ key: f.name, name: f.label, aliases: f.quick.aliases, kind: quickKind(f) }));
+/**
+ * [CMD-38] R-460: a word naming the date it sets (`due fri`, `deadline 3 oct`): a date's word but `do`, since the do date is
+ * written as a bare date phrase. Neither is read as a do date or as filler (`due due fri`).
+ */
+export const namesItsDate = (w: string): boolean => w !== 'do' && isDateWord(w);
+
 export const builtin = (key: string) => BUILTINS.find((f) => f.key === key) as QuickField;
 /** [CMD-60] The field a repeat is typed for: the catalogue's entry whose quick kind is `repeat` (`repeats`). */
 export const REPEAT_FIELD = (BUILTINS.find((f) => f.kind === 'repeat') as QuickField).key;
@@ -140,7 +146,7 @@ export function readValue(s: Scan, f: QuickField, at: ReadAt): Read | undefined 
       return tryLengths(at, MAX_DATE_WORDS, (n) => {
         const phrase = words(s, i, i + n);
         // "due" as filler would read `due due fri`.
-        return /^(due|deadline)\b/.test(phrase) ? undefined : readDateValue(s, phrase);
+        return namesItsDate(phrase.split(' ')[0] ?? '') ? undefined : readDateValue(s, phrase);
       });
     case 'tags':
       return tryLengths(at, 1, () => {

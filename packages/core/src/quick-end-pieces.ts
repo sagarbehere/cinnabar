@@ -2,7 +2,7 @@
 // a date, `due …`, a property, `tag …`, Inbox, Someday) through the markers there; then which markers further left count.
 import { DATE_FIELD_OF_WORD, isDateWord, isFlagField } from '@cinnabar/filter';
 import { repeatPiece, REPEAT_WORDS } from './quick-repeat';
-import { builtin, isLiteral, MAX_DATE_WORDS, readDateValue, readValue, tokenAt, words, type Piece, type Scan } from './quick-scan';
+import { builtin, isLiteral, MAX_DATE_WORDS, namesItsDate, readDateValue, readValue, tokenAt, words, type Piece, type Scan } from './quick-scan';
 
 /** Tokens [i, j) hold no marker and no part kept as text. */
 const plain = (s: Scan, marked: readonly Piece[], i: number, j: number) => {
@@ -21,7 +21,7 @@ function wordPieces(s: Scan, i: number, stop: number): Piece[] {
   if (i === stop - 1 && isFlagField(w)) out.push(pieceTo(i, stop, w, true));
   const tag = w === 'tag' && i === stop - 2 ? read('tags') : undefined;
   if (tag) out.push(pieceTo(i, stop, 'tags', tag.value));
-  const field = w !== 'do' && isDateWord(w) ? DATE_FIELD_OF_WORD[w] : undefined; // the do date is a date phrase's own (`propertyAndDatePieces`)
+  const field = namesItsDate(w) && isDateWord(w) ? DATE_FIELD_OF_WORD[w] : undefined;
   const date = field && i + 1 < stop ? read(field) : undefined;
   if (field && date) out.push(pieceTo(i, stop, field, date.value));
   return out;
@@ -38,7 +38,7 @@ function propertyAndDatePieces(s: Scan, i: number, stop: number): Piece[] {
     if (r) out.push(pieceTo(i, stop, f.key, r.value));
   }
   const w = tokenAt(s, i).word;
-  const d = stop - i <= MAX_DATE_WORDS && w !== 'due' && w !== 'deadline' ? readDateValue(s, words(s, i, stop)) : undefined;
+  const d = stop - i <= MAX_DATE_WORDS && !namesItsDate(w) ? readDateValue(s, words(s, i, stop)) : undefined;
   if (d) out.push(pieceTo(i, stop, 'do_date', d));
   return out;
 }
