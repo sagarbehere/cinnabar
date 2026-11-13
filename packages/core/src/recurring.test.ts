@@ -137,13 +137,17 @@ describe('[DATA-19] a series is one live task', () => {
   it('[DATA-19] setting a repeat writes no future occurrence, and each completion moves the one task forward: the only other rows are the done copies of dates passed', async () => {
     const id = await t.task({ title: 'Water the plants', do_date: FIXTURE_TODAY });
     await inTx(t.ctx, async (tx) => void (await setRepeat(tx, t.ctx, await t.schema(), { ids: [id], phrase: 'every day' })));
-    const carriesSeries = async () => (await storedRows(t, 'task')).filter((r) => !r.isDeleted && (r.id === id || r.repeat_of === id));
-    expect((await carriesSeries()).map((r) => r.id)).toEqual([id]);
-    for (let i = 0; i < 3; i++) await complete(id);
-    const rows = await carriesSeries();
-    const live = rows.filter((r) => r.status !== 'done');
-    expect(live.map((r) => r.id)).toEqual([id]); // one open task carries the series
-    const copies = rows.filter((r) => r.repeat_of === id).map((r) => r.repeat_date as string).sort();
+    const rows = async () => (await storedRows(t, 'task')).filter((r) => !r.isDeleted);
+    const open = async () => (await rows()).filter((r) => r.status !== 'done').map((r) => r.id);
+    expect(await open()).toEqual([id]); // no other open task, linked to the series or not (review F1 of 40d39f8)
+    for (let i = 0; i < 3; i++) {
+      await complete(id);
+      expect(await open()).toEqual([id]);
+    }
+    const all = await rows();
+    const live = all.filter((r) => r.status !== 'done');
+    expect(all.filter((r) => r.id !== id).every((r) => r.repeat_of === id && r.status === 'done')).toBe(true); // the rest: done copies
+    const copies = all.filter((r) => r.repeat_of === id).map((r) => r.repeat_date as string).sort();
     expect(copies).toHaveLength(3);
     expect(copies.every((date) => date < (live[0]!.do_date as string))).toBe(true); // none holds a later occurrence
   });

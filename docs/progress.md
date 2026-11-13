@@ -15,16 +15,14 @@ _Last updated: 2026-11-13, the hundred-and-first session._
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D157); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
-**Done in the hundredth session** (b484cb4..): perf:browser alone at load 3, all passed (bb409a7's misses were load). **Unit 9, notifications, built and reviewed** (9a 78eec7d planner and spec [UI-105]–[UI-110]; 9b d3864f8 Settings → Notifications; 9c 7071c01 the Mac scheduler, tauri-plugin-notifications =0.5.0-rc.16; 9d 8e5abda the click, 8b7af42 a cold-launch click's fix). The owner settled ADR 200's open points (decisions 43, 47, 49); D145–D147.
-
 ## Next
 
-**The architecture review of 2026-11-13 is written** (`docs/reviews/2026-11-13-architecture-review.md`, at 005f6c1, six reviewers; it stands in for the scoped review due): R-439–R-476, Q121–Q132 for the owner, D148–D156 under the delegation. Its order of work:
-1. **The full run** at a low load (unit 9 never had one), then `perf:sweep` alone (its result to D92).
-2. **R-439** ★ (reminders from an earlier launch can't be withdrawn: the plugin's `pending()` lists only this process's; D155) with R-462, R-463; **R-440, R-442, R-441, R-470** (the plan a job of its own; a cold click beats the restore; one way to open from outside the list) with B-90; **R-444, R-456, R-457, R-453**.
-3. **Unit 10, the exit** (R-447): [DATA-19]'s test, [UI-109] manual, Phase 6's exit in `phases.md`; R-454, R-450 (after Q121), R-476; the owner's checks (a fixed time set in another zone on the Mac; the week of repeats from 2026-11-13); `npm run phase:exit`.
-4. Then R-448, R-449 (two clocks, chaos), the rest grouped by files; R-445, R-446 after Q122, Q123.
-- **During the owner's week:** fix what the owner finds; watch **Evolu #777** (B-102). R-416 waits on the owner.
+**The architecture review of 2026-11-13** (`docs/reviews/2026-11-13-architecture-review.md`, at 005f6c1; it stands in for the scoped review due): R-439–R-476, Q121–Q132 for the owner, D148–D156 under the delegation. **Done in the 101st session** (005f6c1..40d39f8, each unit reviewed): R-439, R-462 (reminders from an earlier run withdrawn, D155), R-463 half (B-143); R-440, R-441, R-442, R-470 (the plan its own job; one `openFromOutside`; a cold click after the kept text; B-144, B-145); R-444, R-456 (the words from their owners, `notifyState`, D148; signature `literal-display-name`); R-447, R-454, R-476 (Phase 6's exit in `phases.md`; `spec-check --phase-exit` clean). R-324/Q113 to B-141, B-142.
+1. **The full run** at a low load (none since unit 9; finzytrack's java model checker held the Mac at load 10–40 all of 2026-11-13), then `perf:sweep` alone (its result to D92). The fixes above deploy after it.
+2. **R-453, R-457** (one ticker; a re-plan on a wake, a clock change, a new day; D156); **R-448, R-449** (two clocks in the sync harness; Phase 6's writes in the chaos test); then the rest grouped by files: R-452; R-458–R-461; R-465–R-469, R-471, R-475; R-464, R-472–R-474. **R-443** with Phase 7's first ADR. R-445, R-446, R-450 after Q122, Q123, Q121.
+3. **Unit 10's rest:** the owner's checks (a fixed time set in another zone on the Mac; the week of repeats from 2026-11-13); `npm run phase:exit`.
+- **Waiting on the owner:** Q121–Q132 (each with a recommendation in the report; Q124 asks to file the plugin's issue upstream); R-416; OQ-27.
+- **During the owner's week:** fix what the owner finds; watch **Evolu #777** (B-102).
 - **Phase 7** starts with its ADR (Q125–Q132; R-443, the readiness list), a storage spike (Q127). **Phase 8**, the agent, after it (ADR 196; B-141, B-142).
 - `caffeinate -dims` at a session's start. Check `uptime` before timings.
 
