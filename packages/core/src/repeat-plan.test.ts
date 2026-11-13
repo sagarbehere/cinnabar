@@ -1,13 +1,12 @@
 // [DATA-53] What a repeat set would do, before it is written: the preview's dates (ADR 204 decisions 4, 6 and 12).
-import { addDays } from '@cinnabar/filter';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { ruleArb } from './arbitraries';
-import { nextOccurrence } from './repeat-engine';
 import { formatRepeat } from './repeat-phrase';
 import { recurrenceText } from './recurrence';
 import { repeatPlan } from './repeat-plan';
-import { subjectOfView } from './series-state';
+import { writeRule } from './repeat-rule';
+import { seriesState, subjectOfView } from './series-state';
 import { fixedClock } from './testing';
 
 const clock = fixedClock(); // Sun 27 Sep 2026
@@ -37,6 +36,10 @@ describe('a repeat that would end at its first completion (R-458, D152)', () => 
       expect(preview(task({ do: '2026-10-05' }), phrase), phrase).toMatchObject({ ok: false, problem: expect.stringMatching(/has no date in the ten years after its first\.$/) });
     }
     expect(preview(task({ do: '2026-10-05' }), 'every 10 years')).toHaveLength(3); // 2036 is within the horizon
+    // what the refusal saves from: stored anyway (synced, imported), completed on its first date, it is its last
+    for (const [rule, from] of [['FREQ=YEARLY;INTERVAL=11;BYMONTH=10;BYMONTHDAY=5', 'schedule'], ['FREQ=YEARLY;INTERVAL=11;BYMONTH=10;BYMONTHDAY=5', 'completion']] as const) {
+      expect(seriesState(task({ do: '2026-10-05', recurrence: recurrenceText(rule, from, 'do') }), fixedClock('2026-10-05')).kind, `${rule} ${from}`).toBe('last');
+    }
     expect(preview(task({ do: '2026-10-05' }), 'every 11 years 1 times')).toEqual(['2026-10-05']); // a count of one ends there by its own end
   });
 
@@ -46,8 +49,9 @@ describe('a repeat that would end at its first completion (R-458, D152)', () => 
         const phrase = formatRepeat({ rule, from, anchor: null });
         const p = repeatPlan(task({ do: '2026-10-05' }), phrase, { clock, weekStart: rule.freq === 'weekly' ? ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'].indexOf(rule.weekStart) + 1 : 1 });
         if (!p.ok || p.same) return;
-        expect(nextOccurrence(p.repeat.rule, p.first, addDays(p.first, 1)), phrase).not.toBeNull(); // the next after it: the same date counted from it
-        expect(nextOccurrence(p.repeat.rule, p.first, p.first), phrase).not.toBeNull();
+        // completed on its first date, as completing it then would (seriesState, review F1 of 4b26d7c): it moves on, not its last
+        const stored = task({ do: p.first, recurrence: recurrenceText(writeRule(p.repeat.rule), p.repeat.from, p.repeat.anchor) });
+        expect(seriesState(stored, fixedClock(p.first)).kind, phrase).toBe('moves');
       }),
       { numRuns: 300 },
     );

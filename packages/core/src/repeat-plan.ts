@@ -126,8 +126,8 @@ function searchFrom(group: AnchorGroup, repeat: StoredRepeat, isNew: boolean, ct
 /**
  * [DATA-53] D152: the date after the first, as completing the task on its first date would find it: on schedule, the next
  * after it ([DATA-54]); counted from completion, the next from that day ([DATA-55]), the same call (review F1 of 1178230).
- * A repeat counted from completion and completed on another day may still find none: a 29 Feb every 4 years, completed
- * in a year that isn't a leap year's multiple of 4 from it, finds none within the horizon (it ends there, as [DATA-54] says).
+ * A repeat counted from completion and completed on another day may still find none: a 29 Feb every 4 years after done,
+ * completed on 1 Mar 2027, finds no date in the ten years (2031 and 2035 have no 29 Feb) and ends there, as [DATA-54] says.
  */
 const secondOccurrence = (repeat: StoredRepeat, first: IsoDate) => nextOccurrence(repeat.rule, first, first);
 
