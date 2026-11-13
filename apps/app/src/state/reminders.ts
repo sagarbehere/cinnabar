@@ -29,7 +29,7 @@ export function createReminders(d: RemindersDeps) {
     if (!notifier || !s) return;
     state.notify.on = (await readLocal(d.localState, NOTIFY)) ?? false;
     state.notify.permission = await notifier.permission();
-    if (!state.notify.on || state.notify.permission !== 'granted') return;
+    if (!state.notify.on || state.notify.permission !== 'granted') return void (state.notify.full = false); // review F3 of d3864f8: nothing planned, so not full
     const planned = await upcomingReminders(d.core, s);
     const changes = reminderChanges(await notifier.held(), planned.reminders);
     if (changes.cancel.length) await notifier.cancel(changes.cancel);

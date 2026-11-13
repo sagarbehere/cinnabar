@@ -84,6 +84,17 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     expect([os.asks, os.calls, again.store.state.notify.on]).toEqual([1, [], true]); // the same plan: nothing to change
   });
 
+  it('[UI-106] [UI-108] a new morning time plans the summaries again at it (review F4 of d3864f8)', async () => {
+    const { os, notifier } = testNotifier();
+    const t = await createTestStore({ notifier });
+    await t.core.task({ title: 'Pay rent', due_date: TOMORROW });
+    await t.store.run('settings.notifyOn');
+    await t.store.idle();
+    await t.store.run('settings.setMorningTime', { time: '07:30' });
+    await t.store.idle();
+    expect([...os.held.values()].map((h) => h.reminder.at)).toEqual([`${TOMORROW}T07:30:00.000Z`]);
+  });
+
   it('[UI-107] in a browser there is no switch: Settings shows the browser’s words, and the morning time can still be changed', async () => {
     const t = await createTestStore({ notifier: null });
     expect(t.store.notifyShown.value).toBeNull();

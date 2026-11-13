@@ -1,0 +1,45 @@
+// [UI-106] [UI-108] The Mac app's notifier (ADR 200 decision 49): reminders scheduled with macOS's notification centre
+// through tauri-plugin-notifications, which fires them with the app closed. The OS's pending list carries no data of
+// ours, so which reminder each number is (its key) is kept on this device beside it (`REMINDER_KEYS`, D147): the OS's
+// list says which numbers are still to come, the kept keys what each is; a number with no key reads as unwanted.
+import { readLocal, REMINDER_KEYS, updateLocal, type Reminder, type Scheduled } from '@cinnabar/core';
+import type { LocalState } from '@cinnabar/storage/adapter';
+import { cancel, isPermissionGranted, pending, requestPermission, Schedule, sendNotification } from '@choochmeque/tauri-plugin-notifications-api';
+import { invoke } from '@tauri-apps/api/core';
+import type { Notifier, NotifyPermission } from './notifier';
+
+/** What a reminder carries to its click ([UI-110]): text, as macOS keeps a notification's data. */
+const clickData = (r: Reminder): Record<string, string> => ({ opens: JSON.stringify(r.opens) });
+
+export function tauriNotifier(localState: LocalState): Notifier {
+  /** The kept keys, changed under the windows' lock (`updateLocal`). */
+  const keep = (change: (keys: Record<string, string>) => Record<string, string>) =>
+    updateLocal(localState, REMINDER_KEYS, (kept) => ({ keep: change({ ...kept }), answer: undefined }));
+  return {
+    // The plugin answers null while macOS hasn't asked yet.
+    permission: async (): Promise<NotifyPermission> => {
+      const granted: boolean | null = await isPermissionGranted();
+      return granted === null ? 'prompt' : granted ? 'granted' : 'denied';
+    },
+    ask: async (): Promise<NotifyPermission> => {
+      const answer = await requestPermission();
+      return answer === 'granted' ? 'granted' : answer === 'denied' ? 'denied' : 'prompt';
+    },
+    held: async (): Promise<Scheduled[]> => {
+      const keys = (await readLocal(localState, REMINDER_KEYS)) ?? {};
+      return (await pending()).map(({ id }) => ({ id, key: keys[String(id)] ?? '' }));
+    },
+    schedule: async (items) => {
+      for (const { id, reminder } of items) {
+        // arch-exception(clock-new-date): the plugin takes a Date; this is the planner's instant, never the host's clock
+        await sendNotification({ id, title: reminder.title, body: reminder.body, schedule: Schedule.at(new Date(reminder.at)), extra: clickData(reminder) });
+      }
+      await keep((keys) => ({ ...keys, ...Object.fromEntries(items.map((i) => [String(i.id), i.key])) }));
+    },
+    cancel: async (ids) => {
+      await cancel([...ids]);
+      await keep((keys) => Object.fromEntries(Object.entries(keys).filter(([id]) => !ids.includes(Number(id)))));
+    },
+    openSettings: () => invoke('open_notification_settings'), // lib.rs: System Settings' Notifications pane
+  };
+}

@@ -25,3 +25,6 @@ tauri = { version = "2.12.0", features = [] }
 # [SYNC-21] ADR 140: the recovery phrase in the macOS Keychain.
 [target.'cfg(target_os = "macos")'.dependencies]
 keyring = { version = "3", features = ["apple-native"] }
+# [UI-108] ADR 200 decision 49: reminders scheduled with macOS's notification centre, which fires them with the app
+# closed. Pinned exactly at the version the spike proved (the owner, 2026-11-13); without notify-rust, so macOS's own.
+tauri-plugin-notifications = { version = "=0.5.0-rc.16", default-features = false }

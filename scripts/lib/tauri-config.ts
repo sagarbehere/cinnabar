@@ -26,6 +26,8 @@ export const tauriConfig = () => ({
     active: true,
     targets: ['app', 'dmg'],
     category: 'Productivity',
+    // [UI-108] ADR 200 decision 49: tauri-plugin-notifications' Swift half needs macOS 11.
+    macOS: { minimumSystemVersion: '11.0' },
     icon: ['icons/32x32.png', 'icons/128x128.png', 'icons/128x128@2x.png', 'icons/icon.icns', 'icons/icon.ico'],
   },
 });

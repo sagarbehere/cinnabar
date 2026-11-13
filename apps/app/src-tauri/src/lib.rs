@@ -1,5 +1,6 @@
 // The desktop shell: one window hosting the web UI. All app logic lives in the TypeScript packages; the shell
-// adds only what a webview can't do: on macOS, keeping the account's recovery phrase in the Keychain ([SYNC-21], ADR 140).
+// adds only what a webview can't do: on macOS, keeping the account's recovery phrase in the Keychain ([SYNC-21], ADR 140),
+// and reminders scheduled with the notification centre ([UI-108], ADR 200 decision 49).
 #[cfg(target_os = "macos")]
 mod phrase {
   /// The Keychain item: the app's bundle identifier as its service, and one name per origin of the webview,
@@ -24,10 +25,23 @@ mod phrase {
   }
 }
 
+/// [UI-106] System Settings' Notifications pane, where a refusal is changed: its fixed address, opened by macOS's `open`.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+fn open_notification_settings() -> Result<(), String> {
+  let status = std::process::Command::new("open")
+    .arg("x-apple.systempreferences:com.apple.Notifications-Settings.extension")
+    .status()
+    .map_err(|e| e.to_string())?;
+  if status.success() { Ok(()) } else { Err(format!("open exited with {status}")) }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   let builder = tauri::Builder::default();
   #[cfg(target_os = "macos")]
-  let builder = builder.invoke_handler(tauri::generate_handler![phrase::read_phrase, phrase::keep_phrase]);
+  let builder = builder
+    .plugin(tauri_plugin_notifications::init())
+    .invoke_handler(tauri::generate_handler![phrase::read_phrase, phrase::keep_phrase, open_notification_settings]);
   builder.run(tauri::generate_context!()).expect("error while running the app");
 }

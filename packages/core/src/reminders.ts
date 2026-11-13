@@ -12,6 +12,16 @@ import { statusIs } from './status';
 /** [UI-106] *Notify on this device*: kept on this device only, off until turned on there; a device's own, which a join carries (ADR 140). */
 export const NOTIFY = localValue<boolean>('notify', 'device', (v) => (typeof v === 'boolean' ? v : undefined));
 
+/**
+ * [UI-108] D147: which reminder each number macOS holds is (its `reminderKey`), kept on this device beside the OS's own list,
+ * whose entries carry no data of ours; a device's own, as the OS's list is (a join carries it). Read as none when not a map
+ * of numbers to text.
+ */
+export const REMINDER_KEYS = localValue<Record<string, string>>('reminderKeys', 'device', (v) =>
+  typeof v === 'object' && v !== null && !Array.isArray(v) && Object.entries(v).every(([id, key]) => /^[1-9]\d*$/.test(id) && typeof key === 'string')
+    ? (v as Record<string, string>)
+    : undefined);
+
 /** [UI-106] [UI-107] Settings → Notifications' sentences, each reporting a state of this device or its plan. */
 export const NOTIFY_WORDS = {
   line: 'Each device with notifications on reminds you. Reminders show the task’s title, which macOS keeps outside Cinnabar’s encryption.',

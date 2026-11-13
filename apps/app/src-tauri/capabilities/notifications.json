@@ -1,0 +1,19 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "notifications",
+  "description": "[UI-108] reminders with macOS's notification centre (ADR 200 decision 49): only what the scheduler and the click use",
+  "platforms": ["macOS"],
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "notifications:allow-is-permission-granted",
+    "notifications:allow-request-permission",
+    "notifications:allow-notify",
+    "notifications:allow-get-pending",
+    "notifications:allow-cancel",
+    "notifications:allow-register-listener",
+    "notifications:allow-remove-listener",
+    "notifications:allow-set-click-listener-active"
+  ]
+}
