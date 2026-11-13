@@ -4,6 +4,7 @@ import { expect, test } from './support/fixtures';
 import { storedTask } from './support/device';
 import { entryOpen, palette, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
+import { queueIdle } from './support/queue';
 import { row, taskPane } from './support/rows';
 import { pickerSays, screenTitle, toast } from './support/landmarks';
 
@@ -37,9 +38,10 @@ test('[CMD-58] [UI-102] [UI-104] by keyboard: R, a phrase typed and what it woul
   await expect(page.getByRole('option', { name: 'Skip this one' })).toHaveCount(0); // nothing left to skip
   await page.keyboard.press('Escape');
   await page.keyboard.press(`${mod}+z`); // the removal undone: it repeats again
+  await queueIdle(page); // the undo and its refresh done: at load 40 they outlasted the expect's wait (FLAKY in the full run of bb409a7)
   await page.keyboard.press(`${mod}+k`);
   await page.keyboard.type('Skip this one');
-  await expect(page.getByRole('option', { name: 'Skip this one' })).toBeVisible(); // offered once the undo's refresh has the row (the full run's FLAKY in WebKit)
+  await expect(page.getByRole('option', { name: 'Skip this one' })).toBeVisible(); // the palette's list follows the row the refresh loaded
   await page.keyboard.press('Enter');
   await expect(toast(page)).toContainText('next Mon 12 Oct');
 });
