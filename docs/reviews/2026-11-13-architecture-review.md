@@ -67,7 +67,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Spec/ADR:** [UI-106], [UI-107] reworded when Q128 is answered; none now.
 - **Guard:** signature `literal-display-name`, its pattern built from `APP_DISPLAY_NAME` when it runs, over product code, allowed only in `app-info.ts` (rule 4); `command-labels.test.ts` extended: a `CommandButton` whose slot is literal text equals its command's title, or is an icon or a reasoned short form (`QuickFilterBar.vue:52`, `SettingsScreen.vue:225`).
 - **Lessons:** 8 (`command-labels.test.ts` reads only a written `label=`); the fixed point was a habit, not a check (rule 4).
-- **Status:** open
+- **Status:** done for now (this unit, D154): the words from `APP_DISPLAY_NAME` and `PLANNED_AT_MOST`; the button shows its command's title; signature `literal-display-name` (built from the name, not on a comment's line); `command-labels.test.ts` reads a written-out button text too (the title, its own `label`, or a short form the spec names). The words per OS wait on Q128.
 
 #### R-452 What Enter in the time box sends is decided in ui logic
 - **Severity:** debt. Reviewer U-3.
@@ -90,7 +90,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Evidence:** `SettingsScreen.vue:250` draws the switch on when `on && permission !== 'denied'`; `apps/app/src/state/reminders.ts:36` plans only when `on && permission === 'granted'`. With `on` and `prompt` (a reset in System Settings; a signature change, B-75) the switch is on, nothing is planned, nothing says why.
 - **Canonical:** one core `notifyState({on, permission}) → 'off' | 'on' | 'refused'`, `prompt` reading as off (D148); the planner gates on it, Settings draws it.
 - **Guard:** the type: the prop carries `notifyState`'s result.
-- **Status:** open
+- **Status:** done (this unit, D148): core `notifyState`; Settings draws it and the planner gates on it; the window back reads macOS only while on or the section shows (note F1 of 81ac982).
 
 #### R-460 The short date words are mapped to their fields by hand three times; `builtin-field-list` can't see these forms
 - **Severity:** minor. Reviewer C-4.

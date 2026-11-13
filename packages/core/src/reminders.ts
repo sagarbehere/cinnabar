@@ -1,5 +1,6 @@
 // [UI-105] [UI-108] The planner (ADR 200 decisions 43 and 46): which reminders the next 7 days hold, and what each says.
 // Core's, so the Mac's scheduler, a later phone and the agent plan alike; the scheduler only hands them to the OS.
+import { APP_DISPLAY_NAME } from './app-info';
 import { addDays, followerOf, isIsoDate, ordinal, ownColumn, type IsoDate } from '@cinnabar/filter';
 import { formatInstantTime, instantMs, localIsoDate, minuteStart, zonedInstant, type TimeFormat } from './clock';
 import type { CoreContext } from './context';
@@ -27,16 +28,31 @@ export const REMINDER_KEYS = localValue<Record<string, string>>('reminderKeys', 
     ? (v as Record<string, string>)
     : undefined);
 
-/** [UI-106] [UI-107] Settings → Notifications' sentences, each reporting a state of this device or its plan. */
-export const NOTIFY_WORDS = {
-  line: 'Each device with notifications on reminds you. Reminders show the task’s title, which macOS keeps outside Cinnabar’s encryption.',
-  refused: 'macOS has notifications off for Cinnabar',
-  full: 'Up to 60 reminders are planned at a time; the rest follow as these pass.',
-  browser: 'Reminders come from the Mac app. A browser can’t remind you while Cinnabar is closed.',
-} as const;
-
 /** [UI-108] The most reminders planned at once: under the 64 pending Apple allows an app (decision 46; the spike kept 70). */
 export const PLANNED_AT_MOST = 60;
+
+/** [UI-106] [UI-107] Settings → Notifications' sentences, each reporting a state of this device or its plan (D154: macOS's words until Phase 7 names each OS's, Q128). */
+export const NOTIFY_WORDS = {
+  line: `Each device with notifications on reminds you. Reminders show the task’s title, which macOS keeps outside ${APP_DISPLAY_NAME}’s encryption.`,
+  refused: `macOS has notifications off for ${APP_DISPLAY_NAME}`,
+  full: `Up to ${PLANNED_AT_MOST} reminders are planned at a time; the rest follow as these pass.`,
+  browser: `Reminders come from the Mac app. A browser can’t remind you while ${APP_DISPLAY_NAME} is closed.`,
+} as const;
+
+/** What the OS says of this app's notifications: allowed, refused (in its settings), or not asked yet. */
+export type NotifyPermission = 'granted' | 'denied' | 'prompt';
+/** [UI-106] What Settings → Notifications shows and the planner obeys (R-456, D148). */
+export type NotifyState = 'on' | 'off' | 'refused';
+
+/**
+ * [UI-106] [UI-108] Notifications on this device, from the switch kept here and the OS's answer (`null` not read yet):
+ * refused by the OS whatever the switch says; on only when also allowed; on with no answer from the OS (it forgot one: a
+ * reset, a new signature) reads as off, so a tap asks again (D148).
+ */
+export function notifyState(on: boolean, permission: NotifyPermission | null): NotifyState {
+  if (permission === 'denied') return 'refused';
+  return on && permission === 'granted' ? 'on' : 'off';
+}
 /**
  * [UI-108] How soon after the plan's now a new reminder may fall and still be handed over (R-462): the OS refuses one
  * already past, and the scheduler's calls (the list, withdrawals, one per reminder) take time after the plan is made.

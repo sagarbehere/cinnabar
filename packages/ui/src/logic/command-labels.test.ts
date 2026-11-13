@@ -51,4 +51,38 @@ describe('a CommandButton’s label', () => {
     }));
     expect(repeated).toEqual([]);
   });
+
+  /** Each CommandButton whose shown text is written out (no `{{ }}`, no tag inside): its command and that text (review of R-444). */
+  function writtenTexts(text: string): { command: string; shown: string; label?: string }[] {
+    return [...text.matchAll(/<CommandButton\b/g)].flatMap((m) => {
+      const start = m.index + m[0].length;
+      const attrs = attributesFrom(text, start);
+      const command = /(?:^|\s)command="([^"]+)"/.exec(attrs)?.[1];
+      const after = start + attrs.length + 1;
+      const shown = text.slice(after, text.indexOf('</CommandButton>', after)).trim();
+      const label = /(?:^|\s)label="([^"]+)"/.exec(attrs)?.[1];
+      return command && !attrs.trimEnd().endsWith('/') && shown && !/[{<]/.test(shown) ? [{ command, shown, ...(label ? { label } : {}) }] : [];
+    });
+  }
+
+  /** Shown words that are a short form of the title, by command and words: the spec's own word for the control, each with where. */
+  const SHORT_FORMS: Record<string, string> = {
+    'help.filterSyntax Syntax': 'the quick filter’s link to Help’s syntax page, beside its field ([UI-59])',
+    'settings.textSize aA': 'the text size control’s glyph ([UI-94])',
+    'data.erase Erase…': '[UI-93]’s word, in Settings → Data',
+    'sync.remove Remove sync…': '[UI-79]’s word, in Settings → Sync',
+    'app.update Reload': '[UI-81]’s word, in the update banner beside its sentence',
+    'selection.done Done': '[UI-85]’s word, in the selection mode’s header',
+  };
+
+  it('[UI-61] shows its command’s title (or its own written `label`, Q77) when its text is written out, or a short form with a reason (§3; R-444, where “Open System Settings” stood for “Open macOS notification settings”)', () => {
+    expect(writtenTexts('<CommandButton command="a.b" class="x">Open it</CommandButton>')).toEqual([{ command: 'a.b', shown: 'Open it' }]);
+    expect(writtenTexts('<CommandButton v-slot="{ label }" command="a.b">{{ label }}</CommandButton>')).toEqual([]);
+    const registry = createDefaultRegistry();
+    const other = DIRS.flatMap(vueFiles).flatMap((file) => writtenTexts(readFileSync(join(ROOT, file), 'utf8')).flatMap(({ command, shown, label }) => {
+      const c = registry.get(command as CommandId);
+      return c && commandTitle(c, NOTHING_LOADED) !== shown && shown !== label && !(`${command} ${shown}` in SHORT_FORMS) ? [`${file}: ${command} “${shown}”`] : [];
+    }));
+    expect(other).toEqual([]);
+  });
 });

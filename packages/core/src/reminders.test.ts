@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { zonedInstant } from './clock';
 import { completeTasks, deleteTasks } from './operations/tasks';
-import { clickOutcome, planReminders, PLANNED_AT_MOST, SCHEDULE_LEAD_MS, readClick, reminderChanges, reminderKey, reminderTasks, upcomingReminders, type PlanMoment, type Reminder, type ReminderOpens, type ReminderTask } from './reminders';
+import { clickOutcome, notifyState, planReminders, PLANNED_AT_MOST, SCHEDULE_LEAD_MS, readClick, reminderChanges, reminderKey, reminderTasks, upcomingReminders, type PlanMoment, type Reminder, type ReminderOpens, type ReminderTask } from './reminders';
 import { DEFAULT_MORNING_TIME, MORNING_TIME_SETTING, morningTime, setSettingTx, settingProblem } from './settings';
 import { settingId } from './ids';
 import { createTestCore, fixedClock, repeatStored, writtenElsewhere } from './testing';
@@ -282,5 +282,10 @@ describe('[UI-110] a click', () => {
     await inTx(t.ctx, async (tx) => void (await deleteTasks(tx, t.ctx, s, { ids: [id] })));
     expect(await clickOutcome(t.ctx, s, { kind: 'today', taskId: id }, date)).toEqual({ today: true, select: null, say: null });
     expect(await clickOutcome(t.ctx, s, { kind: 'today', taskId: null }, date)).toEqual({ today: true, select: null, say: null });
+  });
+
+  it('[UI-106] notifications on only when kept on and allowed; refused whatever the switch; kept on with no answer from the OS reads off (R-456, D148)', () => {
+    expect([notifyState(true, 'granted'), notifyState(false, 'granted'), notifyState(true, 'denied'), notifyState(false, 'denied'), notifyState(true, 'prompt'), notifyState(true, null)])
+      .toEqual(['on', 'off', 'refused', 'refused', 'off', 'off']);
   });
 });

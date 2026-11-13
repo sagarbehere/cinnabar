@@ -1,4 +1,4 @@
-import { builtinViewId, clickData, NOTIFY, readLocal, type Reminder, type Scheduled } from '@cinnabar/core';
+import { builtinViewId, clickData, NOTIFY, readLocal, writeLocal, type Reminder, type Scheduled } from '@cinnabar/core';
 import { writtenElsewhere } from '@cinnabar/core/testing';
 import { addDays } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -43,7 +43,7 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     const t = await createTestStore({ notifier, localState });
     await t.core.task({ title: 'Pay rent', due_date: TOMORROW });
     await t.store.idle();
-    expect([os.asks, os.held.size, t.store.notifyShown.value]).toEqual([0, 0, { on: false, permission: null, full: false }]); // off: macOS isn't asked at a refresh (review F1 of c18cad5)
+    expect([os.asks, os.held.size, t.store.notifyShown.value, t.store.state.notify.permission]).toEqual([0, 0, { state: 'off', full: false }, null]); // off: macOS isn't asked at a refresh (review F1 of c18cad5)
 
     await t.store.run('settings.notifyOn');
     await t.store.idle();
@@ -255,5 +255,32 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     expect([t.store.state.screen, t.store.state.editor?.leaving]).toEqual(['editor', expect.any(Function)]);
     await t.store.editorLeave.discard();
     expect([t.store.state.screen, t.store.state.selection]).toEqual(['list', [id]]);
+  });
+
+  it('[UI-106] on, but macOS has forgotten its answer for the app: the switch reads off, nothing is planned, and turning it on asks again (R-456, D148)', async () => {
+    const { os, notifier } = testNotifier();
+    const localState = createMemoryLocalState();
+    await writeLocal(localState, NOTIFY, true); // kept on by an earlier run
+    const t = await createTestStore({ notifier, localState });
+    await t.core.task({ title: 'Call', due_date: TOMORROW, due_time: '15:00' });
+    await t.store.idle();
+    expect([t.store.notifyShown.value, os.held.size, os.asks]).toEqual([{ state: 'off', full: false }, 0, 0]); // os.permission: 'prompt'
+    await t.store.run('settings.notifyOn');
+    await t.store.idle();
+    expect([t.store.notifyShown.value?.state, os.held.size, os.asks]).toEqual(['on', 2, 1]); // tomorrow's summary and the 15:00 reminder
+  });
+
+  it('[UI-106] the window back while notifications are off and Settings → Notifications isn’t shown asks macOS nothing (note F1 of 81ac982)', async () => {
+    const { notifier } = testNotifier();
+    let asked = 0;
+    const t = await createTestStore({ notifier: { ...notifier, permission: async () => (asked++, 'prompt') } });
+    await t.store.idle();
+    t.store.recheckNotify();
+    await t.store.idle();
+    expect(asked).toBe(0);
+    await t.store.openSettings('notifications');
+    t.store.recheckNotify();
+    await t.store.idle();
+    expect(asked).toBe(2); // the section opening, and the window back while it shows
   });
 });

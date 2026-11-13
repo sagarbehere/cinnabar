@@ -1,7 +1,7 @@
 // [UI-106] [UI-108] Reminders on this device (ADR 200 decisions 44 and 46): the switch, kept on this device only, the
 // OS's permission, and the plan handed to the OS after the start and after each refresh (a new day, a change of zone
 // and a change from sync all refresh). In a browser there is no notifier ([UI-107]), and nothing here runs.
-import { builtinViewId, clickOutcome, NOTIFY, readClick, readLocal, reminderChanges, upcomingReminders, writeLocal, type Schema } from '@cinnabar/core';
+import { builtinViewId, clickOutcome, NOTIFY, notifyState, readClick, readLocal, reminderChanges, upcomingReminders, writeLocal, type Schema } from '@cinnabar/core';
 import { formatDayDate } from '@cinnabar/ui/logic';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import type { Ref } from 'vue';
@@ -36,6 +36,7 @@ async function withdraw(n: Notifier, state: AppState): Promise<void> {
 
 export function createReminders(d: RemindersDeps) {
   const { state, notifier } = d;
+  const notifySectionShown = () => state.screen === 'settings' && state.settings.section === 'notifications';
 
   /**
    * Inside a job: the switch as kept (another window may have changed it); on, what the OS says now and, allowed, the plan
@@ -55,7 +56,7 @@ export function createReminders(d: RemindersDeps) {
       return withdraw(notifier, state);
     }
     state.notify.permission = await notifier.permission();
-    if (state.notify.permission !== 'granted') return void (state.notify.full = false); // review F3 of d3864f8: nothing planned, so not full
+    if (notifyState(state.notify.on, state.notify.permission) !== 'on') return void (state.notify.full = false); // review F3 of d3864f8: nothing planned, so not full; R-456
     const planned = await upcomingReminders(d.core, s);
     const changes = reminderChanges(await notifier.held(), planned);
     if (changes.cancel.length) await notifier.cancel(changes.cancel);
@@ -115,7 +116,9 @@ export function createReminders(d: RemindersDeps) {
       await plan();
     }, 'Plan reminders');
   });
-  return { plan, shown, listen, recheck: () => void (notifier && d.post(shown, 'Plan reminders as macOS allows them now')), setNotify, openSettings: async () => notifier?.openSettings() };
+  /** The window back (from System Settings, say): what macOS says now, when on or Settings → Notifications shows it; else nothing to read (note F1 of 81ac982). */
+  const recheck = () => void (notifier && (state.notify.on || notifySectionShown()) && d.post(shown, 'Plan reminders as macOS allows them now'));
+  return { plan, shown, listen, recheck, setNotify, openSettings: async () => notifier?.openSettings() };
 }
 
 /** [UI-110] A reminder's click: what it opens, in a job, once the start listens (`listen`). */

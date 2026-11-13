@@ -6,6 +6,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { BUILTIN_FIELDS } from '../../packages/filter/src/fields';
 import { isTestCode, REPO_ROOT, TEST_FILES, TESTS_TS } from '../lib/paths';
 import { CHECKER, COMPONENTS, EVERYTHING, PRODUCT, type Signature } from './scopes';
@@ -418,6 +419,13 @@ export const SIGNATURES: Signature[] = [
     // a label written out (quoted, or as a device's value) would sign writes with a name nobody chose.
     id: 'literal-device-label', pattern: /(?<!=)['"](?:hermes|repair|mac-studio)['"]|\bdevice\s*:\s*(['"`])[^'"`]*\1\s*[,}]/, scope: PRODUCT, allowed: ['packages/core/src/app-info.ts'],
     owner: 'deviceLabel/renameDevice in packages/core/src/device.ts; AGENT_DEVICE and REPAIR_DEVICE in packages/core/src/app-info.ts',
+  },
+  {
+    // CLAUDE.md's fixed point (R-444): the display name is written only in app-info.ts; a string or a template's text that
+    // writes it out is a second copy. Built from the name itself, so a rename keeps the check.
+    // Not on a comment's line; a string or template text on a line of code.
+    id: 'literal-display-name', pattern: new RegExp(`^(?!\\s*(?://|/?\\*)).*?(?:['"\`][^'"\`]*\\b${APP_DISPLAY_NAME}\\b|>[^<{]*\\b${APP_DISPLAY_NAME}\\b)`), scope: PRODUCT, allowed: ['packages/core/src/app-info.ts'],
+    owner: 'APP_DISPLAY_NAME in packages/core/src/app-info.ts',
   },
   {
     // [SYNC-21] ADR 140: the recovery phrase is read and kept in one place, which picks the Keychain or localStorage.

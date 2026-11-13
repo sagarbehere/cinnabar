@@ -1,9 +1,8 @@
 // [UI-106] [UI-108] The OS's half of reminders (ADR 200 decision 49): asking for permission, and the notifications it
 // holds for this app. Only the Mac app has one (`tauri-notifier.ts`); in a browser it is null ([UI-107]).
-import type { Reminder, Scheduled } from '@cinnabar/core';
+import type { NotifyPermission, Reminder, Scheduled } from '@cinnabar/core';
 
-/** What the OS says of this app's notifications: allowed, refused (in System Settings), or not asked yet. */
-export type NotifyPermission = 'granted' | 'denied' | 'prompt';
+export type { NotifyPermission } from '@cinnabar/core';
 
 export interface Notifier {
   /** The OS's answer now, asking nothing. */
