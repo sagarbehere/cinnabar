@@ -83,7 +83,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Canonical:** one ticker: the minute's tick checks `dayOf(clock)` and posts the day's refresh when it changed; `createTodayTick` and `TODAY_CHECK_MS` go. It also serves R-457's clock jump.
 - **Spec/ADR:** ADR 073 decision 10 amended.
 - **Guard:** a store test across midnight: one tick, and `state.today` equals the schema's today.
-- **Status:** open
+- **Status:** done (this unit, D156): one tick, the minute's turn (`minuteTurn` in `loading.ts`); `createTodayTick`, `TODAY_CHECK_MS`, `watchDay` and `today.ts` gone; ADR 073 decision 6 amended; a store test across midnight.
 
 #### R-456 Whether notifications are "on" is decided twice, and the two disagree when the OS has no answer for the app
 - **Severity:** minor. Reviewer U-2.
@@ -227,7 +227,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Evidence:** [UI-108] (`docs/spec/ui.md:171`) and decision 46 promise a re-plan on waking and when the clock changes; the app plans on a refresh (`apps/app/src/state/reminders.ts:104-107`) and a window focus (`App.vue:159,178`). The day tick compares only day and zone, and only while shown (`ui/src/logic/timing.ts:159-168`, `whileShown`): a clock change within a day, or a wake the same day, doesn't re-plan; a Mac app hidden for days doesn't roll its 7-day horizon. iOS returns from Settings as a page shown (`page-life.ts:41` `onShown`), not reliably a focus. `reminders.test.ts` has no case for a new day, a zone change or waking.
 - **Canonical:** with R-453's one ticker: a tick that finds the wall clock moved by more than a minute from its expectation (a wake, a clock change), or a new day, posts a plan (D156); the permission re-read on `onShown` as well as focus. A Mac app hidden but running ticks while hidden for this check only.
 - **Guard:** a store test per trigger.
-- **Status:** open
+- **Status:** done (this unit, D156): a jump of the clock (more than `CLOCK_JUMP_MS` between turns: a wake, the clock set, a page shown after a while) refreshes, and the refresh plans; the permission re-read on a page shown as well as a focus. Not built: ticking while the Mac app's page is hidden (a hidden window's refreshes from sync still plan; the 7-day horizon rolls at the next shown minute); D156's hidden tick dropped as more than it buys.
 
 #### R-458 A repeat whose interval reaches past ten years is accepted, then ends at its first completion
 - **Severity:** minor. Reviewer C-2; confirmed by probe.

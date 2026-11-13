@@ -95,7 +95,7 @@ describe('the sync status (ADR 143)', () => {
     let newDay = (): void => undefined;
     const account = testAccount({ relay: 'wss://sync.example.com' });
     const localState = createMemoryLocalState({ sync: { relay: 'wss://sync.example.com', paused: false } });
-    const { store } = await createTestStore({ account, localState, clock: { ...fixedClock(day), today: () => day }, watchDay: (f) => (newDay = f) });
+    const { store } = await createTestStore({ account, localState, clock: { ...fixedClock(day), today: () => day }, watchMinute: (f) => (newDay = f) });
     const shown = () => store.sync.shown.value;
     expect(shown()).toMatchObject({ tone: 'syncing', short: null }); // a relay, and nothing reported yet
     account.report({ state: 'synced', upToDateSince: Date.parse(`${FIXTURE_TODAY}T09:14:00.000Z`) });

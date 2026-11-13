@@ -113,8 +113,11 @@ export const DOWNLOAD_URL_MS = 1_000;
 /** [UI-81] How often a visible window looks for a new version; it looks too each time it is shown again (ADR 147 decision 5). */
 export const UPDATE_CHECK_MS = 15 * 60_000;
 
-/** [DATA-03] How often the app asks the clock whether today has changed (ADR 073). */
-export const TODAY_CHECK_MS = 60_000;
+/**
+ * [DATA-03] [UI-108] R-453, D156: how far the clock may move between two of the minute's turns before the app takes it
+ * for a wake, a clock set, or a page shown after a while hidden, and refreshes as at a new day.
+ */
+export const CLOCK_JUMP_MS = 2 * 60_000;
 
 /** What a job run while the page is shown reads of it (the app's `PageLife`): whether it is shown, and when that changes. */
 export interface ShownLife {
@@ -149,23 +152,6 @@ export function whileShown(o: { timers: Timers; life: ShownLife; everyMs: number
   o.life.onHidden(clear);
   wait(every());
   return { stop: () => ((stopped = true), clear()) };
-}
-
-/**
- * [DATA-03] ADR 073: today advances on its own. `check()` asks for the day (core's `dayOf`: the date and the zone,
- * decision 10), every `TODAY_CHECK_MS` while the page is shown and as it is shown again (`whileShown`, R-306);
- * `changed` runs only when it differs from the last one seen, so a refresh happens once a day, not once a minute.
- */
-export function createTodayTick(o: { timers: Timers; life: ShownLife; day: () => string; changed: (day: string) => void }) {
-  let last = o.day();
-  const check = () => {
-    const day = o.day();
-    if (day === last) return;
-    last = day;
-    o.changed(day);
-  };
-  const ticks = whileShown({ timers: o.timers, life: o.life, everyMs: TODAY_CHECK_MS, run: check });
-  return { check, stop: ticks.stop };
 }
 
 /** [CMD-53] ADR 176 (D57): how long an erase waits for every window to let go of the old database (Evolu's own wait for a held one). */

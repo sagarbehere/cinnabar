@@ -20,7 +20,6 @@ import { browserEraseSignal, openStorage, syncAccount } from './storage';
 import { typingOverlayOpen, OVERLAYS } from './state/overlays';
 import { createAppStore, type AppStore } from './store';
 import { useListDrag } from './list-drag';
-import { watchToday } from './today';
 import type { PageLife } from './page-life';
 import { download, saveFile } from './download';
 import { typeAhead, typesAhead, waitBehindTyped, waitForField } from './type-ahead';
@@ -70,7 +69,6 @@ provide(TITLE_OF, (id) => store.value?.titleOf(id) ?? id);
 const clock = devClock(); // [DATA-03] the one source of now and today
 const minute = createMinute({ timers: windowTimers, life: props.life, now: () => instantMs(clock.now()) }); // [UI-100] a due chip turns red at its minute
 provide(MINUTE, minute.minute);
-let stopToday = () => {}; // [DATA-03] the today tick's, once the store starts it (`watchDay`)
 provideToastHost(); // [UI-88] D76: a modal that stays open draws the toasts in it
 
 const reload = () => location.reload();
@@ -147,13 +145,14 @@ onMounted(async () => {
       keeping: isTauri || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions, host), // [UI-40] ADR 148, ADR 168
       notifier: isTauri ? tauriNotifier(opened.localState) : null, // [UI-106] [UI-108] macOS's notification centre; none in a browser ([UI-107])
       ...jobCeilings(opened.adapter, (then) => requestAnimationFrame(then)), localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, textSize, download: saveFile({ finger: pointer.finger, share: () => ('share' in navigator ? navigator : undefined), download }), onFault,
-      textFocused: () => isTextField(document.activeElement), keyGlyphs: keyGlyphs.shown, typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), arrangement: windowArrangement(window, document.documentElement), pointer, history: windowHistory(window), painted: windowPainted(window, props.life.shown, windowTimers), timings: devTimings(), watchDay: (newDay) => void (stopToday = watchToday(clock, newDay, props.life)), watchMinute: (moved) => void watch(minute.minute, moved), windows: { id: props.life.window, open: props.life.openWindows }, exposeQueue: exposeQueueHold,
+      textFocused: () => isTextField(document.activeElement), keyGlyphs: keyGlyphs.shown, typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), arrangement: windowArrangement(window, document.documentElement), pointer, history: windowHistory(window), painted: windowPainted(window, props.life.shown, windowTimers), timings: devTimings(), watchMinute: (moved) => void watch(minute.minute, moved), windows: { id: props.life.window, open: props.life.openWindows }, exposeQueue: exposeQueueHold,
     });
     await opened.keep(); // ADR 083: the account is set up (seeded if new), so this device keeps it
     exposeStore(store.value);
     exposeTestReads(store.value.core);
     props.life.onHidden(store.value.pageHidden); // [UI-90] ADR 175: drafts saved, text not yet saved kept
     props.life.onShown(store.value.pageShown);
+    props.life.onShown(onWindowFocus); // [UI-106] R-457: an app brought back (iOS returns from Settings as a page shown, not a focus)
     window.addEventListener('keydown', onFieldKey, { capture: true });
     window.addEventListener('keydown', onKey);
     window.addEventListener('focus', onWindowFocus); // [UI-106] back from System Settings: what macOS says now
@@ -167,7 +166,6 @@ onMounted(async () => {
 });
 onBeforeUnmount(() => {
   minute.stop();
-  stopToday();
   window.removeEventListener('keydown', onFieldKey, { capture: true });
   window.removeEventListener('keydown', onKey);
   window.removeEventListener('focus', onWindowFocus);

@@ -91,9 +91,7 @@ export interface AppOptions {
    * connection reads as syncing ([UI-76]; else LOST_GRACE_MS).
    */
   timings?: { lingerMs?: number; doubleClickMs?: number; lostGraceMs?: number };
-  /** [DATA-03] Calls `newDay` whenever the clock's date changes (`watchToday`, ADR 073); injected, as the store reads no `document` (ADR 112). */
-  watchDay: (newDay: () => void) => void;
-  /** [UI-100] Calls `moved` at each minute while the page is shown, and as it is shown again (ui's `createMinute`); injected, as `watchDay`. */
+  /** [UI-100] [DATA-03] Calls `moved` at each minute while the page is shown, and as it is shown again (ui's `createMinute`); injected, as the store reads no `document` (ADR 112). Each is the minute's turn: a new day and a jump of the clock are noticed there (R-453). */
   watchMinute: (moved: () => void) => void;
   /** [UI-90] This window and the app's windows open now (`PageLife`), for the text each keeps while hidden. */
   windows: TypingDeps['windows'];
@@ -145,7 +143,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- the list, the Trash, the sidebar (`state/loading.ts`, `state/screens.ts`, `state/chrome.ts`)
 
-  const { justShifted, shownFilter, listPending, listRows, navigable, heldIds, loadOutline, loadRows, rowsInView, rowData, refresh, showList, countViews, minuteMoved, onRefresh } = createLoading({
+  const { justShifted, shownFilter, listPending, listRows, navigable, heldIds, loadOutline, loadRows, rowsInView, rowData, refresh, showList, countViews, minuteTurn, onRefresh } = createLoading({
     state, core, schema, view, clock: o.clock, localState: o.localState,
   });
   const tagNames = computed(() => state.tags.map((u) => u.tag));
@@ -266,7 +264,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- start-up: the queue's first job (ADR 159 decision 4)
 
-  const typing = await startUp(o, { core, state, post, enqueueOrThrow, changes, keeping, showList, countViews, refresh, minuteMoved, updates, listenForClicks: reminders.listen, typing: { openView, reopenEntry, selectNow, startRename: rowEditor.startRename, loadRows, shown: (id) => taskShown(listRows.value, id) } });
+  const typing = await startUp(o, { core, state, post, enqueueOrThrow, changes, keeping, showList, countViews, refresh, minuteTurn, updates, listenForClicks: reminders.listen, typing: { openView, reopenEntry, selectNow, startRename: rowEditor.startRename, loadRows, shown: (id) => taskShown(listRows.value, id) } });
 
   return {
     state: readonly(state), core, schema: computed(() => schema.value), listRows, listPending, rowData, heldIds, sidebar, header, run, on, runKey, typingAhead, takesKey: (keys: string) => takesKeyOn(registry, shownScreen(state, paneShown), keys, () => context(now())), shown: computed(() => shownScreen(state, paneShown)), idle, rowsInView, select, openRow,
@@ -337,8 +335,8 @@ function storeQueue(o: Pick<AppOptions, 'aroundJob' | 'onFault'>, state: AppStat
 }
 
 /** ADR 159 decision 4: the start: its job first in the queue, then what follows this device and the day; its error is App.vue's to show ([UI-73]). */
-async function startUp(o: Pick<AppOptions, 'newAccount' | 'storage' | 'localState' | 'theme' | 'textSize' | 'watchDay' | 'watchMinute' | 'exposeQueue' | 'windows'>, d: Parameters<typeof startJob>[1] & { state: AppState;
-  enqueueOrThrow: Runner['enqueueOrThrow']; refresh: () => Promise<void>; minuteMoved: () => Promise<void>; updates: { listen: () => void };
+async function startUp(o: Pick<AppOptions, 'newAccount' | 'storage' | 'localState' | 'theme' | 'textSize' | 'watchMinute' | 'exposeQueue' | 'windows'>, d: Parameters<typeof startJob>[1] & { state: AppState;
+  enqueueOrThrow: Runner['enqueueOrThrow']; refresh: () => Promise<void>; minuteTurn: () => Promise<void>; updates: { listen: () => void };
   /** [UI-110] Listens for reminders' clicks; a click that launched the app is handed over then (R-442). */
   listenForClicks: () => void;
   /** [UI-90] ADR 175: what the kept text needs to come back where it was. */
@@ -346,8 +344,7 @@ async function startUp(o: Pick<AppOptions, 'newAccount' | 'storage' | 'localStat
 }) {
   const started = d.enqueueOrThrow(startJob(o, d), 'Open the account');
   followDevice(o, d); // ADR 167: its name, theme and text size as another window gives them; sync's own module follows its value
-  o.watchDay(() => d.post(d.refresh, 'Show the new day')); // [DATA-03] ADR 073: a new day refreshes everything that depends on it
-  o.watchMinute(() => d.post(d.minuteMoved, 'The minute')); // [UI-100] what names now follows the minute
+  o.watchMinute(() => d.post(d.minuteTurn, 'The minute')); // [UI-100] what names now follows the minute; [DATA-03] a new day, a wake or the clock set refreshes (R-453)
   o.exposeQueue?.(d.post);
   d.updates.listen();
   await started;

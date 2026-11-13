@@ -1,9 +1,9 @@
 // Loading what the list shows (ADR 112): the one refresh (ADR 057), the open view's outline and the
 // rows drawn from it, the selection following rows that left ([UI-48]), and the rows the list draws.
-import { builtinViewId, displayOutline, withHeld, LAST_VIEW, readLocal, foldOf, isFolded, groupFieldOf, groupingOf, loadSchema, loadSidebarGroups, loadViews, schemaAt, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View, sortingOf, narrowed, DEFAULT_TIME_FORMAT } from '@cinnabar/core';
+import { builtinViewId, dayOf, displayOutline, instantMs, withHeld, LAST_VIEW, readLocal, foldOf, isFolded, groupFieldOf, groupingOf, loadSchema, loadSidebarGroups, loadViews, schemaAt, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View, sortingOf, narrowed, DEFAULT_TIME_FORMAT } from '@cinnabar/core';
 import { namesNow, type Filter } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
-import { buildRows, CLICK_GUARD_MS, followRows, rowChips, timerNow, type ListRow, type RowData } from '@cinnabar/ui/logic';
+import { buildRows, CLICK_GUARD_MS, CLOCK_JUMP_MS, followRows, rowChips, timerNow, type ListRow, type RowData } from '@cinnabar/ui/logic';
 import { computed, markRaw, type ComputedRef, type ShallowRef } from 'vue';
 import type { AppState } from './app-state';
 import { heldDataOf, heldIdsOf, heldRowsOf } from './held';
@@ -211,11 +211,25 @@ export function createLoading(d: LoadingDeps) {
     if (moving.length) state.counts = { ...state.counts, ...(await viewCounts(d.core, d.schema.value, moving)) };
   }
 
+  /**
+   * [DATA-03] [UI-100] [UI-108] The minute's turn, the one clock tick (R-453, D156; ADR 073 decision 10 as amended): a new
+   * day (its date or zone), or the clock moved other than by about a minute since the last turn (a wake, the clock set,
+   * the page shown after a while hidden), refreshes everything, the reminders' plan with it; else the minute moves.
+   */
+  let seen = { day: dayOf(d.clock), at: instantMs(d.clock.now()) };
+  async function minuteTurn(): Promise<void> {
+    const now = { day: dayOf(d.clock), at: instantMs(d.clock.now()) };
+    const jumped = now.at < seen.at || now.at - seen.at > CLOCK_JUMP_MS;
+    const newDay = now.day !== seen.day;
+    seen = now;
+    return newDay || jumped ? refresh() : minuteMoved();
+  }
+
   /** ADR 057: the one refresh. Always inside a job (ADR 159), so none runs beside another. */
   async function refresh(): Promise<void> {
     await showList();
     await countViews(); // ADR 181: after the list, so it is drawn first
   }
 
-  return { ...outline, ...rows, refresh, showList, countViews, minuteMoved, onRefresh };
+  return { ...outline, ...rows, refresh, showList, countViews, minuteMoved, minuteTurn, onRefresh };
 }

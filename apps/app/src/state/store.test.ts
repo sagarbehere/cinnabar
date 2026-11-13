@@ -1,4 +1,5 @@
 import { childTitles, fixedClock, openTestCore, readTask } from '@cinnabar/core/testing';
+import { deviceClock } from '@cinnabar/core';
 import { StorageWriteError } from '@cinnabar/storage/adapter';
 import { describe, expect, it, vi } from 'vitest';
 import { COMPLETE_LINGER_MS } from '@cinnabar/ui/logic';
@@ -84,10 +85,10 @@ describe('the whole store in Vitest (ADR 112)', () => {
     expect(store.state.toast).toBeNull();
   });
 
-  it('[DATA-03] a new day, as the injected `watchDay` reports it, refreshes the store to the clock\'s new today', async () => {
+  it('[DATA-03] a new day, noticed at the minute\'s turn (R-453), refreshes the store to the clock\'s new today', async () => {
     let day = FIXTURE_TODAY;
     let newDay = (): void => undefined;
-    const { store, faults } = await createTestStore({ clock: { ...fixedClock(day), today: () => day }, watchDay: (f) => (newDay = f) });
+    const { store, faults } = await createTestStore({ clock: { ...fixedClock(day), today: () => day }, watchMinute: (f) => (newDay = f) });
     expect(store.state.today).toBe(FIXTURE_TODAY);
 
     day = '2026-09-28';
@@ -166,5 +167,37 @@ describe('the surface waits its turn (ADR 127 decision 3, R-78)', () => {
     await preview;
     expect(store.state.settings.preview).not.toBeNull();
     expect(faults).toEqual([]);
+  });
+});
+
+
+describe('the minute\'s turn (R-453, D156)', () => {
+  it('[DATA-03] [UI-100] one tick: across midnight the list\'s today and the schema\'s agree at once; the clock jumping (a wake, the clock set) refreshes too', async () => {
+    let at = `${FIXTURE_TODAY}T23:59:00.000Z`;
+    let moved = (): void => undefined;
+    const clock = { ...fixedClock(FIXTURE_TODAY), now: () => at, today: () => at.slice(0, 10) };
+    const { store, faults } = await createTestStore({ clock, watchMinute: (f) => (moved = f) });
+    await store.idle();
+    at = '2026-09-28T00:00:00.000Z';
+    moved();
+    await store.idle();
+    expect([store.state.today, store.schema.value?.compile.today]).toEqual(['2026-09-28', '2026-09-28']);
+    const views = store.state.views;
+    at = '2026-09-28T03:00:00.000Z'; // three hours on: a wake
+    moved();
+    await store.idle();
+    expect([store.state.views === views, faults]).toEqual([false, []]); // views read again: a refresh, not only the minute
+  });
+
+  it('[DATA-03] a change of the device\'s zone is a new day at the minute\'s turn, the date the same (ADR 073 decision 10)', async () => {
+    let zone = 'Europe/Berlin';
+    let moved = (): void => undefined;
+    const { store, faults } = await createTestStore({ clock: deviceClock(() => zone, () => `${FIXTURE_TODAY}T10:00:00.000Z`), watchMinute: (f) => (moved = f) });
+    await store.idle();
+    const views = store.state.views;
+    zone = 'Europe/Paris';
+    moved();
+    await store.idle();
+    expect([store.state.today, store.state.views === views, faults]).toEqual([FIXTURE_TODAY, false, []]); // refreshed, though the date is the same
   });
 });

@@ -1,5 +1,5 @@
 import { builtinViewId, clickData, NOTIFY, readLocal, writeLocal, type NotifyPermission, type Reminder, type Scheduled } from '@cinnabar/core';
-import { writtenElsewhere } from '@cinnabar/core/testing';
+import { fixedClock, writtenElsewhere } from '@cinnabar/core/testing';
 import { addDays } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
@@ -282,5 +282,20 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     t.store.recheckNotify();
     await t.store.idle();
     expect(asked).toBe(2); // the section opening, and the window back while it shows
+  });
+
+  it('[UI-108] the clock jumping (a wake, the clock set) plans again at the minute\'s turn, with no change to any task (R-457, D156)', async () => {
+    const { os, notifier } = testNotifier();
+    let at = `${FIXTURE_TODAY}T08:00:00.000Z`;
+    let moved = (): void => undefined;
+    const t = await createTestStore({ notifier, clock: { ...fixedClock(FIXTURE_TODAY), now: () => at }, watchMinute: (f) => (moved = f) });
+    await t.core.task({ title: 'Call', due_date: FIXTURE_TODAY, due_time: '10:00' });
+    await t.store.run('settings.notifyOn');
+    await t.store.idle();
+    expect(shown(os)).toContainEqual(['Call', 'Due at 10:00']);
+    at = `${FIXTURE_TODAY}T11:00:00.000Z`; // slept past it
+    moved();
+    await t.store.idle();
+    expect(shown(os)).not.toContainEqual(['Call', 'Due at 10:00']); // planned again from the new now
   });
 });
