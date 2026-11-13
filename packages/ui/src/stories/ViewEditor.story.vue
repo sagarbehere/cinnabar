@@ -26,7 +26,7 @@ const rows: PreviewRow[] = [
 const ok: RuleCheck = { inferred: [{ field: 'do_date', action: 'set', value: 'Today' }], alreadyMatches: false, problems: [], blocking: false, status: { tone: 'ok', text: 'A task changed by these rules will match this view.' } };
 const bad: RuleCheck = { inferred: [], alreadyMatches: false, problems: ['A new task: These rules don’t make the task match “This week”.'], blocking: true, status: { tone: 'blocking', text: 'A new task: These rules don’t make the task match “This week”.' } };
 // ADR 099: each variant binds to its own session, as each opening does (made once, not per render).
-const session = (d: ViewDraft, tab?: 'text', stored?: ViewDraft) => createViewEditor(d, () => compile, tab, stored ? { stored } : {});
+const session = (d: ViewDraft, tab?: 'text', stored?: ViewDraft) => createViewEditor(d, () => compile, tab, { ...(stored ? { stored } : {}), countByDefault: true }); // a person's view, as core would say
 const editing = session(draft);
 // A new view: the default chips; nothing stored yet, so its rules are a change Save would write, and the blocking rule
 // keeps Save disabled (D99), as the app opens one (`editor.ts`: stored as `draftOf` of no view).

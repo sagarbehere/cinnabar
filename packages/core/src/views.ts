@@ -121,10 +121,10 @@ export const builtinSeedOf = (ctx: CoreContext, id: string): Seed | undefined =>
 
 /**
  * [VIEW-21] Whether the sidebar shows a view's count when it has chosen nothing: a built-in view by its seed (Inbox and
- * Today), one a later version added not; every view a person makes.
+ * Today), one a later version added not; every view a person makes, one not made yet (`undefined`) too.
  */
-export const countsByDefault = (ctx: CoreContext, view: Pick<View, 'id' | 'is_builtin'>): boolean =>
-  view.is_builtin ? builtinSeedOf(ctx, view.id)?.counted === true : true;
+export const countsByDefault = (ctx: CoreContext, view: Pick<View, 'id' | 'is_builtin'> | undefined): boolean =>
+  view?.is_builtin ? builtinSeedOf(ctx, view.id)?.counted === true : true; // none: a view not made yet, a person's
 
 /** [VIEW-21] Whether the sidebar shows a view's count: its own choice (`layout_opts.count`; a value that isn't true or false is none), else `byDefault`. */
 export const showsCount = (layoutOpts: Readonly<Record<string, unknown>>, byDefault: boolean): boolean =>

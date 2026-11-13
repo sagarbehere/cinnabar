@@ -14,7 +14,7 @@ const JSON_COLUMNS = {
   'property_def.options': { kind: 'whole value', why: 'ADR 084 decision 2: a property’s options, edited in its panel' },
   'property_def.default_value': { kind: 'unwritten', why: 'nothing reads or edits it yet: a property is created with none (ADR 124 decision 7)' },
   'view.filter': { kind: 'whole value', why: 'ADR 084 decision 2: a view’s filter, edited in the view editor; a property’s rename rewrites it too (ADR 069)' },
-  'view.layout_opts': { kind: 'whole value', why: 'ADR 084 decision 2: a view’s settings (only the list layout exists, so none edits it yet)' },
+  'view.layout_opts': { kind: 'whole value', why: 'ADR 084 decision 2: a view’s display options, edited in the view editor ([VIEW-21] `count`), the later save winning' },
   'view.sort': { kind: 'whole value', why: 'ADR 084 decision 2: a view’s settings' },
   'view.group_by': { kind: 'whole value', why: 'ADR 084 decision 2: a view’s settings' },
   'view.chip_props': { kind: 'whole value', why: 'ADR 084 decision 2: a view’s settings ([PROP-14]: the choice of chips is its own column)' },

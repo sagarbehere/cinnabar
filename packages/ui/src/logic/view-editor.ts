@@ -225,10 +225,10 @@ function ruleEdits(s: EditorState, ctx: Ctx) {
 /**
  * One opening of the editor on `initial`; `ctx` is read at each use, so a refreshed schema applies. `o.stored`:
  * the stored view's draft, when the editor opens on a view with a draft of its own; Save compares with it (ADR 126);
- * `o.countByDefault`: core's `countsByDefault` for the view (a new one: on).
+ * `o.countByDefault`: core's `countsByDefault` for the view (asked of core, a new view's too: the ui holds no default).
  */
-export function createViewEditor(initial: ViewDraft, ctx: Ctx, tab: EditorTab = 'builder', o: { stored?: ViewDraft; countByDefault?: boolean } = {}) {
-  const { stored = initial, countByDefault = true } = o;
+export function createViewEditor(initial: ViewDraft, ctx: Ctx, tab: EditorTab = 'builder', o: { stored?: ViewDraft; countByDefault: boolean }) {
+  const { stored = initial, countByDefault } = o;
   const s = openState(initial, ctx, tab);
   const openedRules = copy(initial.drop_rules);
   const parsedRules = computed(() => s.rules.map((r) => ruleFromRow(ctx(), r)));

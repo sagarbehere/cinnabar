@@ -441,7 +441,7 @@ describe('[VIEW-21] whether the sidebar shows a view\'s count', () => {
     await seedNewAccount(t.ctx);
     const byKey = Object.fromEntries(await Promise.all(BUILTIN_VIEWS.map(async (b) => [b.key, countsByDefault(t.ctx, (await getView(t.ctx, builtinViewId(t.ctx, b.key)))!)] as const)));
     expect(byKey).toEqual({ inbox: true, today: true, upcoming: false, anytime: false, someday: false, logbook: false, all: false });
-    expect(countsByDefault(t.ctx, { id: 'v1', is_builtin: false })).toBe(true);
+    expect([countsByDefault(t.ctx, { id: 'v1', is_builtin: false }), countsByDefault(t.ctx, undefined)]).toEqual([true, true]); // a person's view, and one not made yet
     expect(countsByDefault(t.ctx, { id: 'a-later-version-s', is_builtin: true })).toBe(false);
     expect([showsCount({}, false), showsCount({ count: true }, false), showsCount({ count: false }, true), showsCount({ count: 'yes' }, true), showsCount({ count: 1 }, false)]).toEqual([false, true, false, true, false]);
     const someday = builtinViewId(t.ctx, 'someday');

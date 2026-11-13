@@ -6,6 +6,9 @@ import { canSave, changedFields, createViewEditor, draftAsView, draftOf, preview
 import { EDITOR_CONTEXT } from '../testing';
 
 const ctx = EDITOR_CONTEXT; // R-338
+/** [VIEW-21] A view whose count the sidebar shows unless chosen otherwise: what core says of a person's view. */
+const ON = { countByDefault: true };
+
 const draft: ViewDraft = {
   name: 'Work',
   filter: { field: 'tags', op: 'has_any', value: ['work'] },
@@ -18,7 +21,7 @@ const draft: ViewDraft = {
   pinned: true,
   layout_opts: {},
 };
-const open = (d: ViewDraft = draft, tab?: 'builder' | 'text') => createViewEditor(d, () => ctx, tab);
+const open = (d: ViewDraft = draft, tab?: 'builder' | 'text') => createViewEditor(d, () => ctx, tab, ON);
 const firstCondition = (e: ReturnType<typeof open>) => e.state.builder.items[0] as BuilderCondition;
 
 describe('the view editor’s session (ADR 099)', () => {
@@ -113,7 +116,7 @@ describe('the view editor’s session (ADR 099)', () => {
 
   it('[UI-20] reads the schema at each use, so a refreshed one applies', () => {
     let schema: CompileContext = { ...ctx, properties: [] };
-    const e = createViewEditor(draft, () => schema, 'text');
+    const e = createViewEditor(draft, () => schema, 'text', ON);
     e.setText('priority = P1');
     expect(e.filterError.value).not.toBeNull();
     schema = ctx; // the refresh brings the property
@@ -184,7 +187,7 @@ describe('the draft and what Save stores (R-68)', () => {
     expect(e.showsCount.value).toBe(false);
     e.setShowsCount(true);
     expect([e.showsCount.value, changedFields(e.opened, e.validDraft.value!)]).toEqual([true, { layout_opts: { ...stored.layout_opts, count: true } }]);
-    expect(createViewEditor(draftOf(undefined), () => EDITOR_CONTEXT).showsCount.value).toBe(true); // a new view: on
+    expect(createViewEditor(draftOf(undefined), () => EDITOR_CONTEXT, 'builder', ON).showsCount.value).toBe(true); // the default given, core's (`countsByDefault`)
   });
 
   it('[UI-21] [PROP-14] a new view’s draft starts from core’s defaults, the ones a write fills in', () => {
@@ -207,7 +210,7 @@ describe('what Save of an existing view sends (ADR 126)', () => {
     expect(changedFields(opened, { ...opened, name: 'Focus' })).toEqual({ name: 'Focus' });
   });
   it('[UI-21] the session keeps the draft it opened with', () => {
-    const session = createViewEditor(opened, () => ctx);
+    const session = createViewEditor(opened, () => ctx, 'builder', ON);
     expect(session.opened).toEqual(opened);
   });
 });

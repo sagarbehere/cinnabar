@@ -84,7 +84,7 @@ Types: `text`, `long_text`, `number`, `duration` (minutes), `date`, `boolean`, `
 
 `id, name, icon, color, filter (JSON AST), layout ("list"), layout_opts (JSON), sort (JSON), group_by (JSON|null), hierarchy_mode ("context" | "flat"), chips ("default" | "chosen", [PROP-14]), chip_props (JSON array of keys, the chosen chips), drop_rules (JSON), pinned (bool), sidebar_group_id (id|null), order_key, is_builtin (bool), creation_undone (bool, [EXP-05]), isDeleted`
 
-`layout_opts` for `list` once held `completed_children`; it is no longer used and stored values are ignored (ADR 023). Behaviour is specified in [views.md](views.md).
+`layout_opts` holds `count` (true or false: whether the sidebar shows the view's count, [VIEW-21]); for `list` it once held `completed_children`, no longer used and ignored (ADR 023); keys this version doesn't know are kept as stored. Behaviour is specified in [views.md](views.md).
 
 ## `task_prop`
 

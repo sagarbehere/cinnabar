@@ -162,7 +162,7 @@ export function createEditor(d: EditorDeps) {
     const v = viewId ? state.views.find((x) => x.id === viewId) : undefined;
     await Promise.all([preview.loadSamples(s), d.loadTags()]); // [UI-97] the existing tags, for the value boxes
     d.showScreen('editor'); // [CMD-51] what belongs to the list goes, as for every screen (Q49)
-    const session = markRaw(createViewEditor(o.draft ?? draftOf(v), () => d.schema.value?.filter ?? s.filter, v && viewNeedsRepair(s, v) ? 'text' : o.tab, { stored: draftOf(v), countByDefault: v ? countsByDefault(d.core, v) : true })); // a view that needs repair opens on its text (ADR 098); [VIEW-21] its count's default
+    const session = markRaw(createViewEditor(o.draft ?? draftOf(v), () => d.schema.value?.filter ?? s.filter, v && viewNeedsRepair(s, v) ? 'text' : o.tab, { stored: draftOf(v), countByDefault: countsByDefault(d.core, v) })); // a view that needs repair opens on its text (ADR 098); [VIEW-21] its count's default
     state.editor = { viewId: v?.id ?? null, session, preview: null, check: null, error: null, key: ++editorKey, ...(o.returnTo ? { returnTo: o.returnTo } : {}) };
   }
   // [DROP-08] [UI-21] The preview and the rule check follow the draft as Save would store it. Watched by its
