@@ -1,6 +1,6 @@
 // Synced settings ([DATA-27]): preferences that change what filters mean on every device. Changing
 // one is an operation (`operations/settings.ts`, ADR 077).
-import { asPropId, BUILTIN_FIELDS, CHIP_FIELDS, DEFAULT_WEEK_START, INHERITABLE_FIELDS, type ChipField, type InheritableField, type PropId } from '@cinnabar/filter';
+import { asPropId, BUILTIN_FIELDS, CHIP_FIELDS, DEFAULT_WEEK_START, INHERITABLE_FIELDS, isTimeOfDay, type ChipField, type InheritableField, type PropId } from '@cinnabar/filter';
 import { DEFAULT_TIME_FORMAT, TIME_FORMATS, type TimeFormat } from './clock';
 import type { CoreContext } from './context';
 import { settingId } from './ids';
@@ -11,6 +11,10 @@ import type { Tx } from './tx';
 export const WEEK_START_SETTING = 'week_start';
 /** [UI-98] The time format's setting key (ADR 200 decision 8). */
 export const TIME_FORMAT_SETTING = 'time_format';
+/** [UI-106] The morning summary's time of day, `HH:MM` (ADR 200 decision 44). */
+export const MORNING_TIME_SETTING = 'morning_time';
+/** [UI-106] The morning summary's time when never set. */
+export const DEFAULT_MORNING_TIME = '09:00';
 /** [PROP-23] The synced setting naming the property `P` sets (ADR 108); its value is a property id, or `UNBOUND`. */
 export const P_PROPERTY_SETTING = 'p_property';
 
@@ -31,6 +35,7 @@ const SETTINGS = {
   // One naming no property this account has is no problem: `P` is then unbound, as after a deletion.
   [P_PROPERTY_SETTING]: { read: (v) => (typeof v === 'string' ? v : undefined), needs: 'The property set with P is named by its id.' } satisfies SettingCodec<string>,
   [TIME_FORMAT_SETTING]: { read: (v) => (TIME_FORMATS.find((f) => f === v)), needs: 'The time format is 24h or 12h.' } satisfies SettingCodec<TimeFormat>,
+  [MORNING_TIME_SETTING]: { read: (v) => (isTimeOfDay(v) ? v : undefined), needs: 'The morning summary’s time is a time of day, HH:MM.' } satisfies SettingCodec<string>,
 };
 type OwnKey = keyof typeof SETTINGS;
 /** A synced setting's key: one of `SETTINGS`, a built-in field's inherited row or chip row, or a view's mark that its chips had the dates added. */
@@ -89,6 +94,11 @@ export async function weekStart(ctx: CoreContext): Promise<number> {
 /** [UI-98] 24- or 12-hour: the synced value, else `DEFAULT_TIME_FORMAT` (24-hour). */
 export async function timeFormat(ctx: CoreContext): Promise<TimeFormat> {
   return (await readSetting(ctx, TIME_FORMAT_SETTING)) ?? DEFAULT_TIME_FORMAT;
+}
+
+/** [UI-106] The morning summary's time (`HH:MM`): the synced value, else `DEFAULT_MORNING_TIME` (09:00). */
+export async function morningTime(ctx: CoreContext): Promise<string> {
+  return (await readSetting(ctx, MORNING_TIME_SETTING)) ?? DEFAULT_MORNING_TIME;
 }
 
 /** [PROP-23] Stored when `P` is switched off: an explicit "no property", unlike never set. */

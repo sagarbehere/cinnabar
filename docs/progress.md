@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-12, the ninety-ninth session._
+_Last updated: 2026-11-13, the hundredth session._
 
 ## Where we are
 
@@ -20,7 +20,7 @@ _Last updated: 2026-11-12, the ninety-ninth session._
 
 ## Next
 
-0. **First, at low load** (`uptime` under ~5): `npm run perf:browser` alone. The full run on bb409a7 passed all else (its FLAKY fixed in b158826, rerun alone) but went over two completion budgets (529/350 ms, 765/650 ms) and a job's query ceiling at load 19–46 (Spotlight); 27f2207, with the same product code, passed them.
+0. **perf:browser alone at load 3 (2026-11-13): all 8 passed** (completion 506/494 ms against 650, completing in a list 344/337 against 350, the minute 38 ms, 1,000 recurring completed 7.0 s Chromium / 1.2 s WebKit as 7d-3 measured): the full run of bb409a7's two budgets and a query ceiling were the load (19–46), not a regression.
 1. **Build Phase 6** (ADR 200's build order). 1–8 deployed (5–8 on 2026-11-13). **Next: unit 9, notifications** (ADR 200 decisions 43–49, the spike's result in 49): its spec ([UI-105]–[UI-110]) first, with the points ADR 200 leaves open shown to the owner before building (the reminder's words; what a click on the morning summary opens; the plugin's version, the spike's an rc); then the planner, the settings, the Mac scheduler, the click, each reviewed; a full run; the owner's check on the Mac; then unit 10, the exit, with an architecture review (`docs/reviews/prompt.md`; the owner, 2026-11-13).
 2. **Next scoped review** (ADR 170) at 6 product commits after ea7c373: 4 so far (`test:report`); with it `perf:sweep`. R-416 waits on the owner (should `perf:sweep` profile a step over its limit?).
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).

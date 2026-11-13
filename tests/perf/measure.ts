@@ -10,6 +10,7 @@ import { inTx } from '../../packages/core/src/tx';
 import { seedNewAccount, getView } from '../../packages/core/src/views';
 import { builtinViewId } from '../../packages/core/src/ids';
 import { seedLarge } from '../../packages/core/src/seed';
+import { upcomingReminders } from '../../packages/core/src/reminders';
 import { median } from '../../scripts/lib/stats';
 import { createTestCore, fixedClock, openTestCore } from '../../packages/core/src/testing';
 
@@ -25,6 +26,9 @@ export interface PerfResult {
   todayCount: number;
   /** ms for one step over every task: a multi-select's Clear (B-98), timed once, as the step writes. */
   selectionClear: number;
+  /** [UI-108] Median ms to plan the next 7 days' reminders, and how many it planned. */
+  planReminders: number;
+  planned: number;
 }
 
 
@@ -53,6 +57,8 @@ export async function measure({ tasks = 10_000, runs = 15 } = {}): Promise<PerfR
     await loadDisplayRows(ctx, schema, outline.items.slice(0, 60));
   });
   const loadSchemaMs = await time(Math.max(3, Math.floor(runs / 3)), () => loadSchema(ctx));
+  let planned = 0;
+  const planRemindersMs = await time(runs, async () => void (planned = (await upcomingReminders(ctx, schema)).reminders.length));
 
   // Typing a filter one character at a time; each prefix that parses re-queries.
   const typed = 'open & priority >= P2 & estimate < 60m & #work';
@@ -74,7 +80,7 @@ export async function measure({ tasks = 10_000, runs = 15 } = {}): Promise<PerfR
   await inTx(ctx, (tx) => setPropertyValue(tx, ctx, schema, { ids: all, id: context, value: null }));
   const selectionClear = performance.now() - cleared;
   storage.close();
-  return { tasks, deepest, openView, loadSchema: loadSchemaMs, filterRequery: Math.max(...perKeystroke), todayCount, selectionClear };
+  return { tasks, deepest, openView, loadSchema: loadSchemaMs, filterRequery: Math.max(...perKeystroke), todayCount, selectionClear, planReminders: planRemindersMs, planned };
 }
 
 /** What `measureOnEvolu` times, each a first read (Evolu answers a repeated query from what it loaded). */

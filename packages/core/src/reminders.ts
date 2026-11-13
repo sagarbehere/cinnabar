@@ -1,0 +1,186 @@
+// [UI-105] [UI-108] The planner (ADR 200 decisions 43 and 46): which reminders the next 7 days hold, and what each says.
+// Core's, so the Mac's scheduler, a later phone and the agent plan alike; the scheduler only hands them to the OS.
+import { addDays, followerOf, ordinal, ownColumn, type IsoDate } from '@cinnabar/filter';
+import { formatInstantTime, instantMs, localIsoDate, minuteStart, zonedInstant, type TimeFormat } from './clock';
+import type { CoreContext } from './context';
+import { taskIs } from './lifecycle';
+import { listText, plural } from './plural';
+import { decodedTasksOf, textOrNull, type DecodedTask, type Schema } from './query';
+import { morningTime, timeFormat } from './settings';
+import { statusIs } from './status';
+
+/** [UI-108] The most reminders planned at once: under the 64 pending Apple allows an app (decision 46; the spike kept 70). */
+export const PLANNED_AT_MOST = 60;
+/** [UI-108] How far ahead the planner looks, in days; a morning summary for each of them at most. */
+const PLANNED_DAYS = 7;
+const DAY_MS = 86_400_000;
+/** [UI-105] How many tasks the morning summary names before "and N more". */
+const SUMMARY_NAMES = 3;
+
+/** [UI-105] A time a task reminds at, in the order a reminder's words name them. */
+const REMINDER_KINDS = ['do', 'due', 'deadline'] as const;
+type ReminderKind = (typeof REMINDER_KINDS)[number];
+
+/** A date of a task's own as the planner reads it: the date, and its instant when it has a time (a floating do time's made in the device's zone). */
+interface OwnDate {
+  date: IsoDate;
+  at: string | null;
+}
+/** [UI-105] An open task, not in Someday, with its own dates (never inherited ones, [DATA-31]). */
+export interface ReminderTask {
+  id: string;
+  title: string;
+  dates: Partial<Record<ReminderKind, OwnDate>>;
+}
+
+/** [UI-110] What a click on a reminder opens: its task (with the kinds and instant it reminded of), or Today with the summary's first named task. */
+type ReminderOpens = { kind: 'task'; taskId: string; kinds: readonly ReminderKind[] } | { kind: 'today'; taskId: string | null };
+
+/** [UI-105] One notification as planned: when (an instant), its title and body, and what a click opens. */
+export interface Reminder {
+  at: string;
+  title: string;
+  body: string;
+  opens: ReminderOpens;
+}
+
+/** [UI-108] The reminders planned, by time, and whether timed ones were left out to keep within `PLANNED_AT_MOST`. */
+export interface ReminderPlan {
+  reminders: Reminder[];
+  full: boolean;
+}
+
+/** What the planner reads of the moment and the device: now (an instant), the device's zone, the morning time and the time format. */
+export interface PlanMoment {
+  now: string;
+  timeZone: string;
+  morning: string;
+  format: TimeFormat;
+}
+
+/** [UI-105] "Do", "Due and deadline", "Do, due and deadline": a reminder's kinds in words, capitalised. */
+function kindsText(kinds: readonly ReminderKind[]): string {
+  const text = listText(kinds);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** [UI-105] A task's timed reminders within (now, end]: one per minute, its kinds joined ("Due and deadline at 17:00"). */
+function timedOf(t: ReminderTask, m: PlanMoment, end: number): Reminder[] {
+  const byMinute = new Map<number, { at: string; kinds: ReminderKind[] }>();
+  for (const kind of REMINDER_KINDS) {
+    const at = t.dates[kind]?.at;
+    if (!at) continue;
+    const ms = instantMs(at);
+    if (ms <= instantMs(m.now) || ms > end) continue;
+    const minute = minuteStart(ms);
+    const held = byMinute.get(minute);
+    if (held) held.kinds.push(kind);
+    else byMinute.set(minute, { at, kinds: [kind] });
+  }
+  return [...byMinute.values()].map(({ at, kinds }) => ({
+    at,
+    title: t.title,
+    body: `${kindsText(kinds)} at ${formatInstantTime(at, m.timeZone, m.format)}`,
+    opens: { kind: 'task', taskId: t.id, kinds },
+  }));
+}
+
+/** The day a task's own date falls on for the viewer: a timed one's local day of its instant ([DATA-48]), else its date. */
+const dayOf = (d: OwnDate, timeZone: string): IsoDate => (d.at ? localIsoDate(d.at, timeZone) : d.date);
+
+/** [UI-105] One task in a day's summary: its kinds that day and, timed, its earliest instant that day (for the order). */
+interface SummaryItem {
+  task: ReminderTask;
+  kinds: ReminderKind[];
+  first: number | null;
+}
+
+/** [UI-105] The summary's order: timed first by time, then by title (`ordinal`), then id, so every device names the same three. */
+const summaryOrder = (a: SummaryItem, b: SummaryItem): number =>
+  (a.first ?? Infinity) - (b.first ?? Infinity) || ordinal(a.task.title, b.task.title) || ordinal(a.task.id, b.task.id);
+
+/** [UI-105] The morning summary of `day`, at the morning time, or null on a day no due date or deadline falls on. */
+function summaryOf(tasks: readonly ReminderTask[], day: IsoDate, m: PlanMoment): Reminder | null {
+  const items: SummaryItem[] = [];
+  for (const task of tasks) {
+    const kinds = (['due', 'deadline'] as const).filter((k) => {
+      const d = task.dates[k];
+      return d !== undefined && dayOf(d, m.timeZone) === day;
+    });
+    if (!kinds.length) continue;
+    const times = kinds.flatMap((k) => (task.dates[k]?.at ? [instantMs(task.dates[k].at)] : []));
+    items.push({ task, kinds, first: times.length ? Math.min(...times) : null });
+  }
+  if (!items.length) return null;
+  items.sort(summaryOrder);
+  const named = items.filter((i) => i.task.title !== '').slice(0, SUMMARY_NAMES); // [UI-105] an untitled task is counted, never named (D145)
+  const more = items.length - named.length;
+  const names = named.map((i) => `${i.task.title} (${listText(i.kinds)})`);
+  const body = !names.length ? plural(more, 'task', 'tasks') : listText(more ? [...names, `${more} more`] : names);
+  // arch-exception(date-group-write): the morning time read as this device's instant that day, to plan (decision 46); nothing written
+  return { at: zonedInstant(day, m.morning, m.timeZone), title: 'Today', body, opens: { kind: 'today', taskId: named[0]?.task.id ?? null } };
+}
+
+const byTime = (a: Reminder, b: Reminder): number => instantMs(a.at) - instantMs(b.at);
+/** The task a reminder names, for a stable order of reminders at the same instant. */
+const taskOf = (r: Reminder): string => r.opens.taskId ?? '';
+
+/**
+ * [UI-108] The reminders of the 7 days from now: the morning summaries first (at most 7), then the earliest timed reminders,
+ * up to `PLANNED_AT_MOST` in all; `full` when timed ones were left out. Pure: the tasks and the moment are given.
+ */
+export function planReminders(tasks: readonly ReminderTask[], m: PlanMoment): ReminderPlan {
+  const now = instantMs(m.now);
+  const end = now + PLANNED_DAYS * DAY_MS;
+  const today = localIsoDate(m.now, m.timeZone);
+  const summaries = Array.from({ length: PLANNED_DAYS + 1 }, (_, i) => summaryOf(tasks, addDays(today, i), m))
+    .filter((r): r is Reminder => r !== null && instantMs(r.at) > now && instantMs(r.at) <= end)
+    .slice(0, PLANNED_DAYS);
+  const timed = tasks.flatMap((t) => timedOf(t, m, end)).sort((a, b) => byTime(a, b) || ordinal(taskOf(a), taskOf(b)));
+  const room = PLANNED_AT_MOST - summaries.length;
+  return { reminders: [...summaries, ...timed.slice(0, room)].sort(byTime), full: timed.length > room };
+}
+
+/** A task's own date `kind` as read by `tasks_v` (only when it reads, [DATA-43], [DATA-50]); a do time made an instant in `timeZone`. */
+function ownDate(t: DecodedTask, kind: ReminderKind, timeZone: string): OwnDate | undefined {
+  const field = kind === 'do' ? 'do_date' : kind === 'due' ? 'due_date' : 'deadline';
+  const row = t as unknown as Record<string, unknown>; // tasks_v's own columns, read tolerantly here
+  const date = textOrNull(row[ownColumn(field)]) as IsoDate | null; // tasks_v reads only a real date (`storedDate`)
+  if (date === null) return undefined;
+  const follower = textOrNull(row[ownColumn(followerOf(field))]); // the do time, or a fixed time's instant, only when it reads
+  if (follower === null) return { date, at: null };
+  // arch-exception(date-group-write): a floating do time read as this device's instant, to plan (decision 46); nothing written
+  return { date, at: kind === 'do' ? zonedInstant(date, follower, timeZone) : follower };
+}
+
+/**
+ * [UI-105] The tasks that may remind in the planner's days: open, live, not in Someday (inherited included), with a date of
+ * their own near them. A cheap pass on `task` finds them (a day either side covers a fixed time's local day); `tasks_v`,
+ * built for those alone, reads their own dates and Someday as every reader does.
+ */
+export async function reminderTasks(ctx: CoreContext, schema: Schema): Promise<ReminderTask[]> {
+  const today = ctx.clock.today();
+  const range = [addDays(today, -1), addDays(today, PLANNED_DAYS + 1)];
+  const near = await ctx.storage.query<{ id: string }>({
+    sql: `SELECT id FROM task WHERE ${taskIs('live')} AND ${statusIs('open')}
+      AND ((do_time IS NOT NULL AND do_date BETWEEN ? AND ?) OR due_date BETWEEN ? AND ? OR deadline BETWEEN ? AND ?)`,
+    params: [...range, ...range, ...range],
+  });
+  const zone = ctx.clock.timeZone;
+  return (await decodedTasksOf(ctx, schema, near.map((r) => r.id)))
+    .filter((t) => t.status === 'open' && !t.someday)
+    .map((t) => ({
+      id: t.id,
+      title: t.title,
+      dates: Object.fromEntries(REMINDER_KINDS.flatMap((k) => {
+        const d = ownDate(t, k, zone);
+        return d ? [[k, d]] : [];
+      })),
+    }));
+}
+
+/** [UI-108] This device's plan now: the tasks that may remind, the synced morning time and time format, the clock's now and zone. */
+export async function upcomingReminders(ctx: CoreContext, schema: Schema): Promise<ReminderPlan> {
+  const [tasks, morning, format] = await Promise.all([reminderTasks(ctx, schema), morningTime(ctx), timeFormat(ctx)]);
+  return planReminders(tasks, { now: ctx.clock.now(), timeZone: ctx.clock.timeZone, morning, format });
+}

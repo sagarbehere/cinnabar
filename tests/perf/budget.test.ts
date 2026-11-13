@@ -34,12 +34,18 @@ describe('performance budget (10,000 tasks, depth 8)', () => {
   it.runIf(onAppleSilicon)('[UI-37] typing into the filter re-queries in under 50 ms', () => {
     expect(result.filterRequery).toBeLessThan(50);
   });
+
+  // ADR 200 decision 46 (E-21): ADR 186's 200 ms; 45 ms in Node on the Mac (2026-11-13), 769 dated tasks read, the plan full.
+  it.runIf(onAppleSilicon)('[UI-108] planning the next 7 days’ reminders takes under 200 ms, and fills the plan', () => {
+    expect(result.planReminders).toBeLessThan(200);
+    expect(result.planned).toBe(60);
+  });
 });
 
 describe('growth with the list (ADR 186)', () => {
   // A ratio of two times on one machine, so it holds on any: a path that scans the list once per task grows ~100 times.
-  it('[UI-36] [UI-37] [PROP-20] from 1,000 tasks to 10,000, opening a view, re-querying a filter, loading the schema and a Clear on every task each grow at most 25 times', () => {
-    for (const path of ['openView', 'filterRequery', 'loadSchema', 'selectionClear'] as const) expect(result[path] / small[path], path).toBeLessThan(GROWTH);
+  it('[UI-36] [UI-37] [PROP-20] [UI-108] from 1,000 tasks to 10,000, opening a view, re-querying a filter, loading the schema, a Clear on every task and planning reminders each grow at most 25 times', () => {
+    for (const path of ['openView', 'filterRequery', 'loadSchema', 'selectionClear', 'planReminders'] as const) expect(result[path] / small[path], path).toBeLessThan(GROWTH);
   });
   // B-85: on Evolu's tables, where the Trash's walk, comparing each child with its parent's row joined by id, grew 13
   // times from 1,000 tasks to 4,000 (under 2 since); 8 is twice linear, and a first read each, as Evolu keeps what it
