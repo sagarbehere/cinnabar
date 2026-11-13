@@ -124,7 +124,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Canonical:** two backlog entries for Phase 8's start (R-324 with its ADR first), and R-324's Status line pointing at it.
 - **Guard:** lesson 13's gate sees only `review-deferred:` lines; a finding re-planned in prose escaped it. A reviewer item: a review's open findings each end in a Status line.
 - **Lesson:** 13.
-- **Status:** open
+- **Status:** done (909845d): B-141 and B-142 at Phase 8's start; R-324's Status line in the 2026-11-01 report points at B-141.
 
 #### R-461 `createTaskTx` writes `status: 'done'` itself, beside the one writer of completions
 - **Severity:** minor (no wrong result: a task created done can't carry a repeat, `typed-repeat.ts:44`). Reviewer C-5.
