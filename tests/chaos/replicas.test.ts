@@ -1,9 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { checkConverged, devicesOf, generator, LONG, openReplicas, randomTime, rounds, seedTotals, SEEDS, step, tallied, trashed, undoLast, type Device, type Random, type Replicas, type Tally } from './kit';
 import { completeTasks, createTask, deleteTasks, changeTags, moveTasks, reopenTasks, updateTask } from '../../packages/core/src/operations/tasks';
 import { purgeTask, restoreTask } from '../../packages/core/src/operations/trash';
 import { addMockProperties, liveTasks } from '../../packages/core/src/testing';
-import { replicas, type Replicas } from '../sync/harness';
-import { checkConverged, DEVICES, devicesOf, generator, LONG, neverSucceeded, randomTime, rounds, seedTotals, SEEDS, step, tallied, trashed, undoLast, type Device, type Random, type Tally } from './kit';
 
 // The chaos test (ADR 156): three devices of one account go offline and online at random and make
 // random edits through core's operations, as the app's commands do; then, all online and repaired,
@@ -48,7 +47,7 @@ const EDITS: Record<string, Edit> = {
     const id = await one(d, r);
     const schema = await d.core.schema();
     const day = `2026-11-${String(1 + r.below(28)).padStart(2, '0')}`;
-    // R-449: times too, so their instants (`repairInstants`) and their zones are raced: a date alone, a time alone, both, or cleared
+    // R-449: times too, so their instants (`repairInstants`) and their zones (each device in its own) are raced: a date alone, a time alone, both, or cleared
     const patch = r.pick([{ do_date: day }, { do_time: randomTime(r) }, { due_date: day, due_time: randomTime(r) }, { do_date: null }, { due_time: null }])!;
     if (id) await step(d, 'date', (tx) => updateTask(tx, d.core.ctx, schema, { id, patch }));
   },
@@ -98,7 +97,7 @@ const totals = seedTotals();
 describe('chaos: three devices, random offline periods and concurrent edits', () => {
   for (const seed of SEEDS) {
     it(`[SYNC-06] [TREE-10] [TREE-18] seed ${seed}: all converge to one sound tree`, { timeout: LONG ? 300_000 : 60_000 }, async () => {
-      const s = (sync = await replicas(DEVICES));
+      const s = (sync = await openReplicas());
       const r = generator(seed);
       const devices = devicesOf(s);
       await addMockProperties(devices[0]!.core);
@@ -107,7 +106,6 @@ describe('chaos: three devices, random offline periods and concurrent edits', ()
       await rounds(s, devices, r, ROUNDS, (d) => randomEdit(d, r, tally));
       await checkConverged(s, devices);
       totals.add(tally);
-      expect(neverSucceeded(tally), 'kinds of edit refused every time they ran').toEqual([]);
       expect((await liveTasks(devices[0]!.core)).length, 'the run made too few tasks to test anything').toBeGreaterThan(5);
     });
   }

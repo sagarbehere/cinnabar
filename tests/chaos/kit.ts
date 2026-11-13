@@ -8,7 +8,8 @@ import { SYNCED_TABLES } from '../../packages/core/src/tables';
 import { CoreError } from '../../packages/core/src/context';
 import type { ChangeSet, Tx } from '../../packages/core/src/tx';
 import { commandContext, liveTasks, storedRows, type TestCore } from '../../packages/core/src/testing';
-import type { Replicas } from '../sync/harness';
+import { clockOn, replicas, type ReplicaOptions, type Replicas } from '../sync/harness';
+import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 
 // What the chaos tests share (ADR 156): a seeded generator, devices making steps as commands do and going offline
 // and online at random, and the check that every device, all online and repaired, holds the same sound tree.
@@ -16,7 +17,14 @@ import type { Replicas } from '../sync/harness';
 export const LONG = !!process.env.CHAOS_LONG;
 /** Fixed seeds, so a failure repeats; the long run adds one new seed per run, printed in its name. */
 export const SEEDS = LONG ? [...Array.from({ length: 12 }, (_, i) => i + 1), Date.now() % 1_000_000] : [1, 2];
-export const DEVICES = ['mac-studio', 'firefox', 'webkit'] as const;
+const DEVICES = ['mac-studio', 'firefox', 'webkit'] as const;
+/** Each device in its own zone, all on the fixture's day at 09:00 there (R-448, R-449): a time set on one is read and edited on another. */
+const ZONES: Record<(typeof DEVICES)[number], string> = { 'mac-studio': 'Europe/Berlin', firefox: 'Asia/Kolkata', webkit: 'America/New_York' };
+/** Fresh clocks for each run, so one run's reads never carry the next past its day. */
+const zonedDevices = (): ReplicaOptions => ({ clocks: Object.fromEntries(DEVICES.map((n) => [n, clockOn(FIXTURE_TODAY, ZONES[n])])) });
+/** The chaos tests' replicas: `DEVICES`, each in its own zone. */
+export type { Replicas };
+export const openReplicas = (): Promise<Replicas> => replicas(DEVICES, zonedDevices());
 /** The chance in a round that a device goes offline, or comes back online. */
 const TOGGLE = 0.15;
 /** At most this long between rounds, so some messages arrive mid-way and some wait (ms). */
@@ -112,7 +120,7 @@ export async function tallied(tally: Tally, name: string, edit: () => Promise<vo
 
 /** R-198: a kind run this often that never once succeeded refuses what it should take (undo aside: it may have nothing to undo). */
 const MIN_RUNS = 3;
-export const neverSucceeded = (tally: Tally) => Object.entries(tally).filter(([name, k]) => name !== 'undo' && k.ran >= MIN_RUNS && k.refused === k.ran).map(([name, k]) => `${name} (${k.ran}×)`);
+const neverSucceeded = (tally: Tally) => Object.entries(tally).filter(([name, k]) => name !== 'undo' && k.ran >= MIN_RUNS && k.refused === k.ran).map(([name, k]) => `${name} (${k.ran}×)`);
 
 /** Every seed's tally summed: a rare kind (weight 1) can run under `MIN_RUNS` times in one seed (review F1 of 8ff3b40). */
 export function seedTotals() {
@@ -120,7 +128,9 @@ export function seedTotals() {
   /** How many seeds' runs reached their end: the sum means something only when all did (not under `-t`, nor after a failure). */
   let done = 0;
   return {
+    /** Adds a seed's tally, and checks that no kind it ran often was refused every time. */
     add(from: Tally) {
+      expect(neverSucceeded(from), 'kinds of edit refused every time they ran').toEqual([]);
       for (const [name, k] of Object.entries(from)) {
         const sum = (total[name] ??= { ran: 0, refused: 0 });
         sum.ran += k.ran;

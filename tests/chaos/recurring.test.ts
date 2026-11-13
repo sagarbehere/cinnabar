@@ -9,8 +9,7 @@ import { restoreTask } from '../../packages/core/src/operations/trash';
 import { createView } from '../../packages/core/src/operations/views';
 import type { ChangeSet, Tx } from '../../packages/core/src/tx';
 import { repeatStored, runOp, storedRows } from '../../packages/core/src/testing';
-import { clockOn, replicas, type Replicas } from '../sync/harness';
-import { checkConverged, DEVICES, devicesOf, generator, LONG, neverSucceeded, randomTime, rounds, seedTotals, SEEDS, step, tallied, trashed, undoLast, type Device, type Random, type Tally } from './kit';
+import { checkConverged, devicesOf, generator, LONG, openReplicas, randomTime, rounds, seedTotals, SEEDS, step, tallied, trashed, undoLast, type Device, type Random, type Replicas, type Tally } from './kit';
 
 // [DATA-59] [DATA-60] The chaos test with recurring tasks (ADR 156, ADR 200 decision 28; R-449): three devices, each in
 // its own zone, go offline and online at random while they complete, skip, undo, drop and edit a few daily series and
@@ -20,8 +19,6 @@ import { checkConverged, DEVICES, devicesOf, generator, LONG, neverSucceeded, ra
 
 const ROUNDS = LONG ? 80 : 20;
 const SERIES = 3;
-/** Each device in its own zone, all on the fixture's day at 09:00 there (R-448): a fixed time is completed from another zone. */
-const ZONES: Record<(typeof DEVICES)[number], string> = { 'mac-studio': 'Europe/Berlin', firefox: 'Asia/Kolkata', webkit: 'America/New_York' };
 const PHRASES = ['every day', 'every 2 days', 'every Mon', 'every weekday'];
 
 interface World {
@@ -84,7 +81,7 @@ const totals = seedTotals();
 describe('chaos: recurring tasks completed offline on three devices', () => {
   for (const seed of SEEDS) {
     it(`[DATA-59] [DATA-60] [SYNC-06] seed ${seed}: only the series repeat, and every live copy is one a step wrote, done, under its own id`, { timeout: LONG ? 300_000 : 60_000 }, async () => {
-      const s = (sync = await replicas(DEVICES, { clocks: Object.fromEntries(DEVICES.map((n) => [n, clockOn(FIXTURE_TODAY, ZONES[n])])) }));
+      const s = (sync = await openReplicas());
       const r = generator(seed);
       const devices = devicesOf(s);
       const mac = devices[0]!.core;
@@ -106,7 +103,6 @@ describe('chaos: recurring tasks completed offline on three devices', () => {
       });
       await checkConverged(s, devices);
       totals.add(tally);
-      expect(neverSucceeded(tally), 'kinds of edit refused every time they ran').toEqual([]);
 
       expect(w.copies.size, 'the run completed too few occurrences to test anything').toBeGreaterThan(SERIES);
       const rows = await storedRows(mac, 'task');

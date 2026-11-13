@@ -94,6 +94,7 @@ describe('a recurring task completed on two replicas (ADR 200 decision 28)', () 
       await runOp(sync.phone, updateTask, { id, patch: { title: 'Water the plants' } });
     });
     for (const t of [sync.mac, sync.phone]) expect(await readTask(t, id)).toMatchObject({ title: 'Water the plants', do_date: '2026-09-28', repeat_done: 1 });
+    for (const t of [sync.mac, sync.phone]) expect(await readTask(t, doneCopyId(t.ctx, id, FIXTURE_TODAY)), 'the copy keeps the old title').toMatchObject({ title: 'Water plants', status: 'done' });
   });
   it('[DATA-61] [SYNC-06] one skips while the other completes: one copy, and one device’s dates, one occurrence ahead either way', async () => {
     sync = await twoReplicas();

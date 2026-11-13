@@ -1,10 +1,11 @@
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 import { deleteTasks, updateTask } from '../../packages/core/src/operations/tasks';
+import { setRepeat } from '../../packages/core/src/operations/repeats';
 import { doneCopyId } from '../../packages/core/src/ids';
 import { lifecycleOf } from '../../packages/core/src/lifecycle';
 import { BOOKKEEPING } from '../../packages/core/src/tx';
-import { readTask, repeatStored, runOp, writtenElsewhere, type TestCore } from '../../packages/core/src/testing';
+import { readTask, runOp, writtenElsewhere, type TestCore } from '../../packages/core/src/testing';
 import { twoReplicas, type TwoReplicas } from './harness';
 import { complete, completedOnStack, copiesOn, daily, rowOn } from './recurring-helpers';
 
@@ -15,6 +16,8 @@ let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
 const WEEKLY_SUNDAYS = 'FREQ=WEEKLY;WKST=MO;BYDAY=SU'; // 27 Sep 2026 is a Sunday
+/** Sets the repeat on `t` as a person would: by phrase, through the operation ([CMD-58]), which moves the dates it moves. */
+const setRule = (t: TestCore, id: string, phrase: string) => runOp(t, setRepeat, { ids: [id], phrase });
 const copyOf = (id: string, date: string) => doneCopyId(sync.mac.ctx, id, date);
 const copyIds = async (t: TestCore, id: string) => (await copiesOn(t, id)).map((c) => c.id).sort();
 /** Both replicas' series row, the same on each. */
@@ -44,28 +47,43 @@ describe('a recurring task on two devices, the later write winning (ADR 200 deci
       await complete(sync.mac, id);
     });
     expect(await seriesOnBoth(id)).toMatchObject({ do_date: '2026-09-28', repeat_done: 1 });
+    expect(await copyIds(sync.mac, id)).toEqual([copyOf(id, FIXTURE_TODAY)]);
   });
 
-  it('[DATA-59] [SYNC-06] one completes, the other then sets a different rule: its rule, the advance’s dates, the count from 0', async () => {
+  it('[DATA-59] [SYNC-06] one completes, the other then sets a rule that moves no date: its rule, the advance’s dates, the count from 0', async () => {
     sync = await twoReplicas();
     const id = await daily(sync);
     await sync.concurrently(async () => {
       await complete(sync.mac, id);
-      await repeatStored(sync.phone, id, WEEKLY_SUNDAYS);
+      await setRule(sync.phone, id, 'every Sun'); // read on Sunday the 27th: a Sunday, so no date moves
     });
     expect(await seriesOnBoth(id)).toMatchObject({ do_date: '2026-09-28', repeat_done: 0 });
     expect(JSON.parse(String((await rowOn(sync.mac, id))!.recurrence))).toMatchObject({ rule: WEEKLY_SUNDAYS });
+    expect(await copyIds(sync.mac, id)).toEqual([copyOf(id, FIXTURE_TODAY)]);
   });
 
-  it('[DATA-59] [SYNC-06] one sets a different rule, the other then completes: its rule, the advance’s dates and count', async () => {
+  it('[DATA-59] [SYNC-06] one completes, the other then sets a rule that moves the date: the later group wins whole, its rule, its date and the count from 0', async () => {
     sync = await twoReplicas();
     const id = await daily(sync);
     await sync.concurrently(async () => {
-      await repeatStored(sync.phone, id, WEEKLY_SUNDAYS);
+      await complete(sync.mac, id); // to Monday the 28th
+      await setRule(sync.phone, id, 'every Wed'); // read on Sunday the 27th: to Wednesday the 30th
+    });
+    expect(await seriesOnBoth(id)).toMatchObject({ status: 'open', do_date: '2026-09-30', repeat_done: 0 });
+    expect(JSON.parse(String((await rowOn(sync.mac, id))!.recurrence))).toMatchObject({ rule: 'FREQ=WEEKLY;WKST=MO;BYDAY=WE' });
+    expect(await copyIds(sync.mac, id)).toEqual([copyOf(id, FIXTURE_TODAY)]); // the occurrence completed still leaves its copy
+  });
+
+  it('[DATA-59] [SYNC-06] one sets a rule that moves the date, the other then completes: its rule, the advance’s dates and count', async () => {
+    sync = await twoReplicas();
+    const id = await daily(sync);
+    await sync.concurrently(async () => {
+      await setRule(sync.phone, id, 'every Wed');
       await complete(sync.mac, id);
     });
-    expect(await seriesOnBoth(id)).toMatchObject({ do_date: '2026-09-28', repeat_done: 1 }); // the new rule's COUNT starts part-used
-    expect(JSON.parse(String((await rowOn(sync.mac, id))!.recurrence))).toMatchObject({ rule: WEEKLY_SUNDAYS });
+    expect(await seriesOnBoth(id)).toMatchObject({ do_date: '2026-09-28', repeat_done: 1 }); // a Monday, until its next completion; the new rule's COUNT starts part-used
+    expect(JSON.parse(String((await rowOn(sync.mac, id))!.recurrence))).toMatchObject({ rule: 'FREQ=WEEKLY;WKST=MO;BYDAY=WE' });
+    expect(await copyIds(sync.mac, id)).toEqual([copyOf(id, FIXTURE_TODAY)]);
   });
 
   it('[DATA-59] [SYNC-06] one completes, the other then sets a due time: the due group stays where it was put, the anchor moves on', async () => {
@@ -83,11 +101,11 @@ describe('a recurring task on two devices, the later write winning (ADR 200 deci
     const id = await daily(sync);
     const undo = await completedOnStack(sync.mac, id);
     await sync.settled();
-    await repeatStored(sync.phone, id, WEEKLY_SUNDAYS);
+    await setRule(sync.phone, id, 'every Mon'); // read on Monday the 28th: no date moves
     await sync.settled();
     await undo.undo(sync.mac.ctx); // the rule and count are compared as one group, so the series row is kept
     await sync.settled();
-    expect(await seriesOnBoth(id)).toMatchObject({ do_date: '2026-09-28', repeat_done: 0 });
+    expect(await seriesOnBoth(id)).toMatchObject({ do_date: '2026-09-28', repeat_done: 1 }); // the count the phone read, kept by a rule with no COUNT ([DATA-53])
     for (const t of [sync.mac, sync.phone]) expect(await copiesOn(t, id)).toEqual([]);
   });
 

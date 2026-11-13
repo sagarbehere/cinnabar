@@ -51,7 +51,7 @@ History of this design: the first draft made each occurrence a new task (C-01: a
     - both complete the same occurrence: one copy; the later device's dates and count win (on different days, "on or after today" gives different dates);
     - A completes, B edits the title: the series keeps B's title, the copy has the old one;
     - A completes, B edits the anchor date or a time: the later group wins whole (B's edit lost, or the task one occurrence back);
-    - A completes, B sets a different rule: B's rule and A's dates; the count is A's if A's write is later (B's new COUNT starts part-used), else 0 (the race accepted, Q3);
+    - A completes, B sets a different rule: B's rule, and the later group wins whole: if B's write is later, the dates B's rule moves (A's where it moves none) and B's count (0, or the count B read when the rule kept it); if A's is later, A's dates and count (B's new COUNT starts part-used) (the race accepted, Q3; reworded to the code by the owner's answer to Q121, 2026-11-13, R-450);
     - A completes, B edits a date group other than the anchor's (a due time): if B's write is later, that group stays where B put it while the anchor moves on, so their distance changes;
     - A completes, B changes the rule, A undoes: `revert` compares the whole group, so the task stays advanced while the copy is removed: that occurrence leaves no copy;
     - A completes, B removes the repeat: open at the next occurrence without a repeat; one copy;
