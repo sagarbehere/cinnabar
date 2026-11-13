@@ -8,10 +8,9 @@ _Last updated: 2026-11-13, the hundredth session._
 
 | Phase (ADR 136) | State |
 |---|---|
-| 0–4 | Done; Phase 4's exit recorded 2026-10-22 (`docs/status.json` = `{"phase": 5}`). |
-| **5 — the iPhone** | **Started 2026-10-22.** Building, reviews and every check by hand done (the last, 2026-11-04). **The owner's rolling week of daily use** (started 2026-11-04; any 7 days in a row across builds, ADR 202) is the exit (`docs/phases.md`). |
-| **6 — times of day, recurrence, notifications** | **Building** (ADR 200; its storage, section E, accepted 2026-11-08). Unit 1 done (1a–1c). **Delivered unit by unit** (ADR 202): each unit deploys to the owner's devices once reviewed and a full run passed (`docs/runbooks.md`). |
-| 7 — a native iOS and iPadOS build | Not started (ADR 199; first: Xcode vs the standing decision). |
+| 0–5 | Done; Phase 5's exit recorded 2026-11-13 by the owner, its week of use merged into Phase 6's (`docs/status.json` = `{"phase": 6}`). |
+| **6 — times of day, recurrence, notifications** | **Building** (ADR 200). Units 1–9 built and deployed; unit 10, the exit, next. **Delivered unit by unit** (ADR 202): each unit deploys to the owner's devices once reviewed and a full run passed (`docs/runbooks.md`). |
+| 7 — a native iOS and iPadOS build | Not started (ADR 199). Xcode 27.2 installed 2026-11-13; the owner leans to the $99 program and TestFlight (his wife, then friends). |
 | 8 — the agent | Decided, not started (ADR 196; its plan below). |
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D145); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
@@ -20,7 +19,7 @@ _Last updated: 2026-11-13, the hundredth session._
 
 ## Next
 
-1. **Unit 9 (deployed 2026-11-13; the owner's check passed: a reminder with the app quit, its click, the summary): the full run** at a low load (finzytrack's TLC model checker held the Mac, 2026-11-13). Then **unit 10, the exit** (ADR 200's build order): [DATA-19]'s test, [UI-109] manual; a fixed time set in another zone on the Mac; the owner's week of repeats (from 2026-11-13); an architecture review (`docs/reviews/prompt.md`); after Phase 5's exit is recorded.
+1. **Unit 9 (deployed 2026-11-13; the owner's check passed: a reminder with the app quit, its click, the summary): the full run** at a low load (finzytrack's TLC model checker held the Mac, 2026-11-13). Then **unit 10, the exit** (ADR 200's build order): [DATA-19]'s test, [UI-109] manual; a fixed time set in another zone on the Mac; the owner's week of repeats (from 2026-11-13); an architecture review (`docs/reviews/prompt.md`).
 2. **The scoped review is due** (ADR 170: over 6 product commits after ea7c373), with `perf:sweep` at a low load. R-416 waits on the owner (should `perf:sweep` profile a step over its limit?).
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
 4. **Phase 8, the agent, after Phase 7** (ADR 196): its plan is in `git show 346ca73:docs/progress.md`.
@@ -37,8 +36,7 @@ _Last updated: 2026-11-13, the hundredth session._
 
 ## Waiting on the owner
 
-- **The week** (Phase 5's exit, started 2026-11-04): on the iPhone, erase the example tasks and *Join* the real account; daily use on the Mac, the browser and the iPhone, without data loss; the README's idle check (two devices idle 10 minutes, then an edit on each). Then record the exit (`npm run phase:exit`, `docs/status.json`).
-- **Everything else by hand is done** (2026-11-04; the list: `git log` of 2cf6fe3, 0754a4f). B-119 left by the owner.
+- **A week of daily use with repeats** (Phase 6's exit; Phase 5's week merged into it, 2026-11-13): the Mac, the browser and the iPhone, without data loss. Then the checks of unit 10 (a fixed time set in another zone on the Mac).
 
 ## Also due
 
