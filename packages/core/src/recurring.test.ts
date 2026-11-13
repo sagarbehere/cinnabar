@@ -2,9 +2,10 @@
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { zonedInstant } from './clock';
+import { setRepeat } from './operations/repeats';
 import { completeTasks } from './operations/tasks';
 import { readRecurrence, recurrenceText, repeatDoneOf } from './recurrence';
-import { createTestCore, readTask, repeatStored, writtenElsewhere, type TestCore } from './testing';
+import { createTestCore, readTask, repeatStored, storedRows, writtenElsewhere, type TestCore } from './testing';
 import { inTx } from './tx';
 import { seedNewAccount } from './views';
 
@@ -129,5 +130,21 @@ describe('completing a recurring task', () => {
     const { set, task } = await complete(odd);
     expect(set.completions).toEqual([{ id: odd, outcome: 'done' }]);
     expect(task).toMatchObject({ status: 'done', do_date: FIXTURE_TODAY });
+  });
+});
+
+describe('[DATA-19] a series is one live task', () => {
+  it('[DATA-19] setting a repeat writes no future occurrence, and each completion moves the one task forward: the only other rows are the done copies of dates passed', async () => {
+    const id = await t.task({ title: 'Water the plants', do_date: FIXTURE_TODAY });
+    await inTx(t.ctx, async (tx) => void (await setRepeat(tx, t.ctx, await t.schema(), { ids: [id], phrase: 'every day' })));
+    const carriesSeries = async () => (await storedRows(t, 'task')).filter((r) => !r.isDeleted && (r.id === id || r.repeat_of === id));
+    expect((await carriesSeries()).map((r) => r.id)).toEqual([id]);
+    for (let i = 0; i < 3; i++) await complete(id);
+    const rows = await carriesSeries();
+    const live = rows.filter((r) => r.status !== 'done');
+    expect(live.map((r) => r.id)).toEqual([id]); // one open task carries the series
+    const copies = rows.filter((r) => r.repeat_of === id).map((r) => r.repeat_date as string).sort();
+    expect(copies).toHaveLength(3);
+    expect(copies.every((date) => date < (live[0]!.do_date as string))).toBe(true); // none holds a later occurrence
   });
 });

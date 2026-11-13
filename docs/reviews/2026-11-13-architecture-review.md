@@ -213,14 +213,14 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Evidence:** 3 errors: [DATA-19] (`docs/spec/data-model.md:204`) has no test; [UI-109] (`ui.md:172`) neither test nor manual mark; the review gate (this report clears it). `docs/phases.md` has no exit line for Phase 6; unit 10's checks by hand live only in `progress.md`. [DATA-19] went unflagged because `scripts/spec-check.ts:43` dates the phase from the last commit to `status.json`, today: while it said 5, Phase 6's IDs counted as "later" (kept as designed: strictness follows `status.json`, said in `phases.md`).
 - **Canonical:** Phase 6's exit written into `phases.md` from ADR 200's unit 10; [DATA-19]'s test in `recurring.test.ts` (after `setRepeat` and after a completion, one live row carries the series, none holds a later occurrence); [UI-109] `(manual: …)` with the owner's check.
 - **Guard:** spec:check already.
-- **Status:** open
+- **Status:** done (this unit): [DATA-19]'s test (`recurring.test.ts`), [UI-109] manual, Phase 6's exit in `phases.md` (with the strictness note); `phase:exit`'s spec check finds nothing left. The owner's checks, the week, the full run and `perf:sweep` remain, as the exit line says.
 
 #### R-454 [EXP-11] says an import accepts what ADR 200 decision 33 and the code refuse
 - **Severity:** debt. Reviewer S-4.
 - **Evidence:** `docs/spec/data-model.md:181` lists "a repeat that can't be read" and "a count of repeats that isn't an integer of 0 or more" among what an import takes (affbc2e4); decision 33 refuses both, as does the code (`packages/core/src/operations/import-checks.ts:59`, tested at `import-checks.test.ts:61-62`). Decision 33's "`repeat_of` naming no task in the file is accepted" is in no spec ID.
 - **Canonical:** both clauses to the "refuses" list; the `repeat_of` sentence added. Docs only.
 - **Guard:** a reviewer item (no check can read a verb). **Lesson:** 12.
-- **Status:** open
+- **Status:** done (this unit): [EXP-11] reworded to what decision 33 and the code do.
 
 #### R-457 [UI-108]'s re-plan on waking and on a clock change isn't built; the permission is re-read on focus only
 - **Severity:** minor (partly a suspicion). Reviewers S-6, U-1, A-4, M-6.
@@ -338,7 +338,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
   - B-134 duplicates B-115 (merge the measured case); B-102's "Left:" clause is stale (#777 was posted 2026-11-04); B-41 and B-137 are one class (merge); B-45's premise holds in 0.2% of fast runs (moot under Q122's (a)); B-20 has grown (`repeat_of`, `repeat_date`, `copy_of`, the timestamps: R-459).
   - ADR 200's spec list (line 180) names "[DATA-62] older builds", never created (its content is in [DATA-59] and `infra/web/README.md`): amend the list.
   - OQ-27 (`open-questions.md:221`), "the owner's check on the iPad is due" since 2026-10-31: confirm or close.
-- **Status:** open
+- **Status:** done (this unit) but OQ-27 (the owner's check on the iPad, due since 2026-10-31: still the owner's to confirm): OQ-06, OQ-07 and `phases.md` say Xcode is installed; B-134 merged into B-115, B-137 into B-41; B-102's stale clause; ADR 200's spec list; B-20 left as it is (R-459 names its growth); B-139 already says `build.rs`.
 
 ## Readiness for Phase 7 (a native iOS and iPadOS build)
 

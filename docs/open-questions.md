@@ -42,12 +42,14 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 - Status: resolved (2026-09-27)
 - Raised: 2026-09-27.
 - Resolution: macOS builds need only the Xcode Command Line Tools (installed). Full Xcode would be needed only for a native iOS app; with the PWA decision (OQ-07, ADR 016) it is not needed at all.
+- Since (the owner, 2026-11-13): Xcode 27.2 is installed and the active developer directory, ahead of Phase 7's native iOS and iPadOS build (ADR 199); Phase 7's first ADR records it and supersedes this answer (R-476).
 
 ## OQ-07 iOS distribution cost
 
 - Status: resolved (2026-09-27, owner approved)
 - Raised: 2026-09-27 (brief §19.1).
 - Resolution: No developer account. The iPhone app is the web build installed as a PWA from Safari, served from the VPS behind a bypassed hostname. No reminders on iPhone in v1. Spike gate G3 is re-scoped to the PWA. See ADR 016.
+- Since (2026-11-13): Phase 7 (ADR 199) brings a native iOS and iPadOS build with reminders; the owner leans to the $99 program and TestFlight. Phase 7's first ADR decides it and supersedes this answer (Q125–Q131 of the 2026-11-13 review; R-476).
 
 ## OQ-08 Docker for spike gate G4
 
