@@ -5,7 +5,7 @@ import { builtinName, isDateField, startOfNextWeek, typeLabel, type DateField, t
 import { formatDayDate, formatDayDateTime, formatTimeOfDay, tagPickerItems, THEME_CHOICES, typedValueItems, type PickerItem, type PickValue, type ThemePreference } from '@cinnabar/ui/logic';
 import { markRaw, type ComputedRef, type ShallowRef } from 'vue';
 import type { QueueRun, JobRun, JobRunCreated, Runner } from '../runner';
-import { listFirst, type LeaveTo } from '../screen-keys';
+import type { LeaveTo, RunBy } from '../screen-keys';
 import type { Target } from '../target';
 import type { AppState, PickerKind, PickerTimeBox } from './app-state';
 import type { OnRefresh } from './loading';
@@ -53,7 +53,8 @@ export interface PickerDeps {
   runNow: JobRun;
   runNowCreated: JobRunCreated;
   leaveEditor: (go: LeaveTo) => Promise<void> | void;
-  closeScreen: () => void;
+  /** [CMD-51] Inside a job: a view or task opened from outside the list, the editor and a screen left first (`editor.ts`, R-441). */
+  openFromOutside: (open: () => Promise<void>, by: RunBy) => Promise<void> | void;
   openView: (id: string) => Promise<void>;
   /** [CMD-31] Loads a task and selects it alone with its detail pane (the store's, R-77). */
   openTask: (id: string) => Promise<void>;
@@ -210,12 +211,15 @@ function pickerProps(d: PickerDeps) {
 function pickHandlers(d: PickerDeps, custom: (target: Target, typed: string) => void) {
   const { state } = d;
 
-  /** [CMD-51] The palette's pick, at its turn, on what it was opened for (ADR 055): the list's, so a screen in its place goes first. */
-  async function palettePick(pick: PickOf['palette'], target: Target) {
-    if (pick.kind === 'command') return d.runNow(pick.id, { target, by: 'palette' });
-    if (listFirst(state.screen, undefined, 'palette')) d.closeScreen();
-    if (pick.kind === 'view') return d.openView(pick.id);
-    await d.openTask(pick.id);
+  /**
+   * [CMD-51] The palette's pick, at its turn, on what it was opened for (ADR 055): a command, the editor left first unless
+   * it stays; a view or a task, opened from outside the list (the editor, then a screen in its place, go first).
+   */
+  function palettePick(pick: PickOf['palette'], target: Target) {
+    if (pick.kind === 'view') return d.openFromOutside(() => d.openView(pick.id), 'palette');
+    if (pick.kind === 'task') return d.openFromOutside(() => d.openTask(pick.id), 'palette');
+    if (d.registry.get(pick.id)?.screen === 'stays') return d.runNow(pick.id, { target, by: 'palette' });
+    return d.leaveEditor(() => d.runNow(pick.id, { target, by: 'palette' }));
   }
 
   /**
@@ -238,7 +242,7 @@ function pickHandlers(d: PickerDeps, custom: (target: Target, typed: string) => 
   const byPicker: { [K in ListPicker]: (p: OpenPicker, pick: PickOf[K], schema: Schema) => unknown } = {
     palette: (p, pick) => {
       state.picker = null;
-      return d.enqueue(() => (pick.kind === 'command' && d.registry.get(pick.id)?.screen === 'stays' ? palettePick(pick, p.target) : d.leaveEditor(() => palettePick(pick, p.target))), `Palette ${pick.kind}`);
+      return d.enqueue(() => palettePick(pick, p.target), `Palette ${pick.kind}`);
     },
     // arch-exception(command-wrapper-action): a picker's handler (what its pick runs), not a store action a control could run itself
     tags: (p, pick) => d.run('task.setTags', pick.kind === 'tag' ? { toggle: pick.tag } : { add: [...pick.tags] }, p.target), // [CMD-25] [CMD-34] for one task or several

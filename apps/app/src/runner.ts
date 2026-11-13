@@ -28,6 +28,8 @@ export interface Runner {
    * ADR 159: runs `job` in its turn like any job, but its error is the caller's, not reported (the store's start-up).
    */
   enqueueOrThrow: <T>(job: () => T | Promise<T>, name: string) => Promise<T>;
+  /** Resolves once the queue is empty: every job queued so far, and every job those posted as they ran (R-440). */
+  settled: () => Promise<void>;
 }
 
 /** ADR 186 decision 2 (dev builds only, `jobCeilings` in `dev.ts`): runs each job in its turn, `name` its report's. */
@@ -82,6 +84,13 @@ export function createRunner(o: { report: (error: unknown, job: string) => void;
     enqueueOrThrow: (job, name) => inTurn(job, name, (error): never => {
       throw error;
     }),
+    async settled() {
+      for (;;) {
+        const seen = tail;
+        await seen;
+        if (seen === tail) return; // nothing was queued while it ran
+      }
+    },
   };
   return runner;
 }

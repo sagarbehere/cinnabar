@@ -3,6 +3,7 @@ import { writtenElsewhere } from '@cinnabar/core/testing';
 import { addDays } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
+import { shareTyped } from '@cinnabar/ui/logic';
 import { describe, expect, it } from 'vitest';
 import type { Notifier, NotifyPermission } from '../notifier';
 import { createTestStore } from './testing';
@@ -189,5 +190,66 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     await t.store.run('settings.setMorningTime', { time: '07:30' });
     await t.store.idle();
     expect(t.store.morningTime.value).toBe('07:30');
+  });
+
+  it('[UI-108] a notifier that fails stops neither the start nor a refresh: the plan is a job of its own, and says so (R-440)', async () => {
+    const { notifier } = testNotifier();
+    const failing: Notifier = { ...notifier, permission: async () => Promise.reject(new Error('plugin not available')), held: async () => Promise.reject(new Error('plugin not available')) };
+    const t = await createTestStore({ notifier: failing });
+    await t.store.idle();
+    expect(t.store.state.toast?.message).toBe('Couldn’t finish “Plan reminders”.');
+    await t.core.task({ title: 'Still listed', do_date: FIXTURE_TODAY });
+    await t.store.idle();
+    const today = builtinViewId(t.core.ctx, 'today');
+    expect(t.store.state.counts[today]).toBeGreaterThan(0);
+  });
+
+  it('[UI-110] [UI-90] a reminder that launched the app opens its task in Today though text was kept in another view; the text comes back as the entry’s draft (R-442, D151)', async () => {
+    const localState = createMemoryLocalState();
+    const first = await createTestStore({ notifier: null, localState });
+    const id = await first.core.task({ title: 'Call', due_date: FIXTURE_TODAY, due_time: '23:00' });
+    await first.store.idle();
+    await first.store.run('view.jump.1');
+    await first.store.run('task.new');
+    const stop = shareTyped('entry', () => 'Buy milk');
+    first.store.pageHidden();
+    await first.store.idle();
+    stop(); // the app ended while hidden
+    const held = { opens: JSON.stringify({ kind: 'task', taskId: id, kinds: ['due'], occurrence: null }) };
+    const { notifier } = testNotifier();
+    const t = await createTestStore({ notifier: { ...notifier, onClick: async (clicked) => clicked(held) }, localState, storage: first.core.storage, newAccount: false, device: first.core.ctx.device, clock: first.core.ctx.clock });
+    await t.store.idle();
+    expect([t.store.state.viewId, t.store.state.selection, t.store.state.detailOpen]).toEqual([builtinViewId(t.core.ctx, 'today'), [id], true]);
+    expect(t.store.state.entry).toMatchObject({ text: 'Buy milk' });
+  });
+
+  for (const screen of ['settings.open', 'trash.open', 'help.shortcuts', 'view.new'] as const) {
+    it(`[UI-110] a reminder clicked while ${screen} shows opens its task on the list, as quick find does (R-441, D153)`, async () => {
+      const { os, notifier } = testNotifier();
+      const t = await createTestStore({ notifier });
+      const id = await t.core.task({ title: 'Call', due_date: TOMORROW, due_time: '15:00' });
+      await t.store.run('settings.notifyOn');
+      await t.store.idle();
+      await t.store.run(screen);
+      await t.store.idle();
+      os.click(clickData([...os.held.values()].find((h) => h.reminder.title === 'Call')!.reminder));
+      await t.store.idle();
+      expect([t.store.state.screen, t.store.state.selection, t.store.state.detailOpen]).toEqual(['list', [id], true]);
+    });
+  }
+
+  it('[UI-110] [UI-67] a reminder clicked over the view editor with unsaved changes asks first; Discard then opens its task (R-441, D153)', async () => {
+    const { os, notifier } = testNotifier();
+    const t = await createTestStore({ notifier });
+    const id = await t.core.task({ title: 'Call', due_date: TOMORROW, due_time: '15:00' });
+    await t.store.run('settings.notifyOn');
+    await t.store.run('view.edit');
+    await t.store.idle();
+    t.store.editorSession.value!.setName('Capture');
+    os.click(clickData([...os.held.values()].find((h) => h.reminder.title === 'Call')!.reminder));
+    await t.store.idle();
+    expect([t.store.state.screen, t.store.state.editor?.leaving]).toEqual(['editor', expect.any(Function)]);
+    await t.store.editorLeave.discard();
+    expect([t.store.state.screen, t.store.state.selection]).toEqual(['list', [id]]);
   });
 });

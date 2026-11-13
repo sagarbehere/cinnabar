@@ -46,7 +46,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Canonical:** the first plan of each process cancels everything this app has pending (`cancelAll`, the OS's `removeAllPendingNotificationRequests`, scoped to the app; grant `notifications:allow-cancel-all`), clears `REMINDER_KEYS`, then schedules; from then on `held()` is right for the process. The `Notifier` contract says so. Upstream, `PendingNotification` should be built from the request itself; drop the first-plan cancel at the reviewed bump that fixes it (Q124).
 - **Steps:** a per-process fake (its `pending` lists only what this fake instance scheduled); tests: schedule 3, a new process plans 1 → the OS holds 1; turn off across a relaunch → the OS holds none; then the fix.
 - **Spec/ADR:** a correction note on ADR 200 decision 49's spike; [UI-108] is then true as written. D155.
-- **Guard:** the per-process fake; a reviewer item for plugin bumps (re-read `getPending`/`toPendingNotification`).
+- **Guard:** the per-process fake; the bump check as a comment at the plugin's pin in `Cargo.toml` (as built; review F2 of 5123375, and note F1 of acca64f: the JS package's pin is tied to it by R-464).
 - **Lessons:** 9 and 11: the fake was built from the OS, not the plugin, and the spike never relaunched between scheduling and listing. Lesson 11's guard covers sync claims only.
 - **Status:** done (this unit): a run's first notifier call withdraws everything the app has pending (`cancelAll`, `startFresh` in `tauri-notifier.ts`); with notifications off a plan withdraws what is held; the fake lists only its own run's; ADR 200 decision 49 corrected; the bump check in a comment at the plugin's pin in `Cargo.toml` (review F2 of 5123375). Q124 (the upstream issue) waits on the owner.
 
@@ -116,7 +116,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Spec/ADR:** a line in architecture.md §3's "React to data changes" row: a device side effect is a job the refresh posts, never a step of it.
 - **Guard:** a store test with a notifier whose every method rejects: the account opens, a change refreshes the list and counts, one toast names the plan.
 - **Lesson:** 10, in spirit.
-- **Status:** open
+- **Status:** done (this unit): the plan a job a refresh step posts, at most one waiting (`state/reminders.ts`); `Runner.settled` lets `idle()` wait for jobs other jobs post; architecture.md §3's row. The permission is still read at each plan while off (minor; with R-456).
 
 #### R-455 R-324 and Q113, approved by the owner, are neither done nor in the backlog
 - **Severity:** debt (Phase 8). Reviewers S-5, C.
@@ -142,7 +142,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Spec/ADR:** [UI-110] states the editor-with-changes case: asked first.
 - **Guard:** a store test built from the `Screen` values and the overlays: from each, a click lands on the list with the task selected.
 - **Lesson:** 7: `clicked` is a raw `post`, not a command, so no list of entry points named it.
-- **Status:** open
+- **Status:** done (this unit): `openFromOutside` in `editor.ts` (leave the editor, close a screen by `listFirst`, open), used by the sidebar, the palette's view and task picks and the click; a test from each screen and over the editor with changes. B-90 (commands over the editor) stays open, its own class.
 
 #### R-442 ★ A cold-launch click is undone by the restore of kept text
 - **Severity:** debt (★: on iOS, a killed app launched by a notification is the common case). Reviewer A-3; confirmed by probe.
@@ -150,13 +150,13 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Canonical:** the start owns the order of what it brings back: the restore is queued before clicks are listened for, so the click wins (D151), the kept text coming back as the entry's draft. No path leaves `detailOpen` true with nothing selected.
 - **Steps:** `listen()` from `startUp` after posting the restore; the probe as a store test ([UI-110] × [UI-90]).
 - **Guard:** that test; `start-order.test.ts` pins only jobs the start queues itself, so it extends to jobs posted from inside it. **Lesson:** 10.
-- **Status:** open
+- **Status:** done (this unit): the start listens for clicks after queueing the restore; the store test of a cold click with kept text.
 
 #### R-470 Two ways to report an error outside a job
 - **Severity:** minor. Reviewer A-6.
 - **Evidence:** `d.post(() => { throw error; }, label)` at `apps/app/src/state/reminders.ts:79,101`, `state/keeping.ts:31` (reported behind every queued job); `showProblem(error, job)` (`store.ts:143`) at `state/editor.ts:89`.
 - **Canonical:** `showProblem`. **Guard:** a signature for `post(() => { throw`.
-- **Status:** open
+- **Status:** done (this unit): `showProblem` in reminders and keeping; no `post(() => { throw` left in product code (a signature not added: three instances, all gone).
 
 #### R-471 The hold notices "another device changed a held row" by comparing `updated_at`
 - **Severity:** minor (suspicion). Reviewer A-8.
@@ -170,8 +170,8 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 #### R-462 A reminder within milliseconds of the plan's `now` makes the plugin throw; kept keys are written only after the loop
 - **Severity:** minor. Reviewer M-3; by reading.
 - **Evidence:** the planner keeps reminders strictly after `now` (`packages/core/src/reminders.ts:102,165`), read once at the plan's start (`:213`); the scheduler then awaits `held()`, `cancel` and one IPC per item (`apps/app/src/tauri-notifier.ts:30-33`); the plugin throws `pastScheduledTime` for a date ≤ now (macOS `Notification.swift:133-137`, iOS `:134-137`). `keep` runs after the loop (`:34`): sent numbers stay without keys until the next plan. On iOS `show` resolves before `add` finishes, so its errors are lost (`ios/Sources/NotificationPlugin.swift:185-191`).
-- **Canonical:** the planner's lower bound `now + SCHEDULE_LEAD_MS` (a named core timing); each key kept as its item is handed over.
-- **Guard:** a core test (a reminder at `now + 1 ms` isn't planned); a notifier test (the fake throws on item 2, item 1's key is kept).
+- **Canonical:** (as built, after review F1 of 5123375) `reminderChanges` hands over nothing new within `SCHEDULE_LEAD_MS` of the plan's now, a held one staying; each key kept before its item is handed over.
+- **Guard:** a core test (a new reminder within the lead isn't handed over, a held one stays); a notifier test (the fake throws on item 2, item 1's key is kept).
 - **Status:** done (this unit): `SCHEDULE_LEAD_MS` applied by `reminderChanges` to what is newly handed over (review F1 of 5123375: in the planner it withdrew a held reminder in its last seconds); keys kept before the reminders are handed over.
 
 #### R-463 The Mac app's capabilities grant more than it uses

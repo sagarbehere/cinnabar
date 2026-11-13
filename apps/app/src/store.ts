@@ -141,7 +141,7 @@ export async function createAppStore(o: AppOptions) {
   const showRepairs = (r: MaintenanceReport) => { const text = repairToast(r); if (text) toasts.show(text); }; // [TREE-09] ADR 086: the repairing device says so
   // [UI-73] What a failed command or list load says (ADR 052); never silent.
   const { problemOf, showProblem } = problemReporter({ titleOf, log: logRaw, show: (text) => toasts.show(text) });
-  const { enqueue, post, enqueueOrThrow, afterEveryJob } = storeQueue(o, state, (error, job) => toasts.show(problemOf(error, job)));
+  const { enqueue, post, enqueueOrThrow, settled, afterEveryJob } = storeQueue(o, state, (error, job) => toasts.show(problemOf(error, job)));
 
   // ---------------------------------------------------------------- the list, the Trash, the sidebar (`state/loading.ts`, `state/screens.ts`, `state/chrome.ts`)
 
@@ -170,7 +170,7 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- commands; what they reach above them is connected below (ADR 159 decision 2)
 
   const { now, on, context, run, runKey, typingAhead, runNow, runNowCreated, runThen, runThenNow, idle, answerAsk, connect, viewCommands, commandsOn } = createCommands({
-    state, core, registry, undo, schema, view, listRows, enqueue, changes, toasts, problemOf, download: o.download, textFocused: o.textFocused, typeAhead: o.typeAhead, paneShown, closeScreen,
+    state, core, registry, undo, schema, view, listRows, enqueue, settled, changes, toasts, problemOf, download: o.download, textFocused: o.textFocused, typeAhead: o.typeAhead, paneShown, closeScreen,
     lingering: { watch: watchLeaving, lingerIfLeft, lingerIfElsewhere }, openView, selectNow, stopSelecting, loadRows, setExpanded,
   });
   /** [UI-103] R-425: whether the registry offers a command on what is selected now, as the palette and the menus ask it: the panes' Repeat row. */
@@ -192,7 +192,7 @@ export async function createAppStore(o: AppOptions) {
     state, titleOf, keyOf, viewCommands, commandsOn, now, run, allSelectedDone: () => allSelectedDone.value,
   });
   // [UI-20] [UI-21] [UI-67] (`state/editor.ts`)
-  const { leaveEditor, openFromSidebar, onViewContext, editorLeave, openViewEditor, saveView, chipOptions, editorSession, ui: editorUi } = createEditor({
+  const { leaveEditor, openFromOutside, openFromSidebar, onViewContext, editorLeave, openViewEditor, saveView, chipOptions, editorSession, ui: editorUi } = createEditor({
     state, core, schema, enqueue, runThenNow, closeScreen, showScreen, toList, openView, showProblem, onRefresh, loadTags,
   });
   const { showViews, phoneTop, goBack, menuShown } = createPhoneStack({ state, toList, arrangement: o.arrangement, pointer: o.pointer, paneShown, back: { host: o.history, post, closeScreen, afterClose, leaveEditor, taskShown: () => pane.value?.kind === 'detail' } }); // [UI-83] [UI-87] ADR 172
@@ -203,7 +203,7 @@ export async function createAppStore(o: AppOptions) {
   // (`state/pickers.ts`)
   const { openPicker, openFor, pickerProps, onPick, repeatBuilder } = createPickers({
     state, core, schema, weekStart: weekStartNow, tagNames, registry, context, titleOf, keyOf, jumpKey, themePreference: () => o.theme.value,
-    loadTags, oneTask, enqueue, run, runNow, runNowCreated, leaveEditor, closeScreen, openView, openTask, onRefresh,
+    loadTags, oneTask, enqueue, run, runNow, runNowCreated, leaveEditor, openFromOutside, openView, openTask, onRefresh,
   });
 
   // ---------------------------------------------------------------- dragging ([UI-18], [UI-19]): drag.ts; controls
@@ -217,7 +217,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- this device's ([UI-40], [UI-81]), Settings ([UI-22], [UI-58], [PROP-03]), sync ([UI-23])
 
-  const { keeping, reminders, updates } = deviceParts(o, { state, core, post, schema, onRefresh, leaveEditor, openView, openTask, toast: (m) => toasts.show(m) });
+  const { keeping, reminders, updates } = deviceParts(o, { state, core, post, schema, onRefresh, leaveEditor, openFromOutside, openView, openTask, showProblem, toast: (m) => toasts.show(m) });
   const settings = createSettings({
     state, core, schema: () => schema.value, showScreen, post, run, runThen, enqueue, listCursor, jumpKey,
     tags: { load: loadTags, move: moveTag }, readKeeping: keeping.read, readNotify: reminders.plan, onRefresh, leaveEditor,
@@ -266,7 +266,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- start-up: the queue's first job (ADR 159 decision 4)
 
-  const typing = await startUp(o, { core, state, post, enqueueOrThrow, changes, keeping, showList, countViews, refresh, minuteMoved, updates, typing: { openView, reopenEntry, selectNow, startRename: rowEditor.startRename, loadRows, shown: (id) => taskShown(listRows.value, id) } });
+  const typing = await startUp(o, { core, state, post, enqueueOrThrow, changes, keeping, showList, countViews, refresh, minuteMoved, updates, listenForClicks: reminders.listen, typing: { openView, reopenEntry, selectNow, startRename: rowEditor.startRename, loadRows, shown: (id) => taskShown(listRows.value, id) } });
 
   return {
     state: readonly(state), core, schema: computed(() => schema.value), listRows, listPending, rowData, heldIds, sidebar, header, run, on, runKey, typingAhead, takesKey: (keys: string) => takesKeyOn(registry, shownScreen(state, paneShown), keys, () => context(now())), shown: computed(() => shownScreen(state, paneShown)), idle, rowsInView, select, openRow,
@@ -339,6 +339,8 @@ function storeQueue(o: Pick<AppOptions, 'aroundJob' | 'onFault'>, state: AppStat
 /** ADR 159 decision 4: the start: its job first in the queue, then what follows this device and the day; its error is App.vue's to show ([UI-73]). */
 async function startUp(o: Pick<AppOptions, 'newAccount' | 'storage' | 'localState' | 'theme' | 'textSize' | 'watchDay' | 'watchMinute' | 'exposeQueue' | 'windows'>, d: Parameters<typeof startJob>[1] & { state: AppState;
   enqueueOrThrow: Runner['enqueueOrThrow']; refresh: () => Promise<void>; minuteMoved: () => Promise<void>; updates: { listen: () => void };
+  /** [UI-110] Listens for reminders' clicks; a click that launched the app is handed over then (R-442). */
+  listenForClicks: () => void;
   /** [UI-90] ADR 175: what the kept text needs to come back where it was. */
   typing: Omit<TypingDeps, 'state' | 'core' | 'localState' | 'post' | 'windows'>;
 }) {
@@ -351,6 +353,7 @@ async function startUp(o: Pick<AppOptions, 'newAccount' | 'storage' | 'localStat
   await started;
   const typing = createTyping({ ...d.typing, state: d.state, core: d.core, localState: o.localState, post: d.post, windows: o.windows });
   typing.restore(); // [UI-90] what was typed when the app was last hidden, once the start has opened its view
+  d.listenForClicks(); // [UI-110] after the restore is queued, so a click that launched the app opens its task last (R-442, D151)
   return typing;
 }
 
@@ -373,7 +376,7 @@ function deviceShown(o: Pick<AppOptions, 'theme' | 'textSize'>) {
 function deviceParts(o: Pick<AppOptions, 'keeping' | 'notifier' | 'updates' | 'localState'>, d: Omit<Parameters<typeof createReminders>[0], 'notifier' | 'localState'> & { leaveEditor: Parameters<typeof createUpdates>[0]['leaveEditor'] }) {
   const { leaveEditor, ...shared } = d;
   return {
-    keeping: createKeeping({ state: d.state, post: d.post, keeping: o.keeping, localState: o.localState }),
+    keeping: createKeeping({ state: d.state, post: d.post, showProblem: d.showProblem, keeping: o.keeping, localState: o.localState }),
     reminders: createReminders({ ...shared, notifier: o.notifier, localState: o.localState }),
     updates: createUpdates({ state: d.state, post: d.post, updates: o.updates, leaveEditor }),
   };

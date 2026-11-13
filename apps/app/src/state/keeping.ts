@@ -12,6 +12,8 @@ export interface KeepingDeps extends Pick<SectionDeps, 'post'> {
   state: AppState;
   keeping: DataKeeping | null;
   localState: LocalState;
+  /** [UI-73] An error outside any job, toasted at once (R-470). */
+  showProblem: (error: unknown, job: string) => void;
 }
 
 export function createKeeping(d: KeepingDeps) {
@@ -28,7 +30,7 @@ export function createKeeping(d: KeepingDeps) {
     if (!keeping) return;
     keeping.ask().then(
       (answer) => d.post(() => void (state.keep = answer), 'Show whether the data is kept'),
-      (error: unknown) => d.post(() => { throw error; }, 'Ask the browser to keep the data'), // reported by the queue, as any job's error
+      (error: unknown) => d.showProblem(error, 'Ask the browser to keep the data'),
     );
   };
   /**

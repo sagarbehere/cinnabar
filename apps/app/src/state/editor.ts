@@ -9,7 +9,7 @@ import { isIsoDate } from '@cinnabar/filter';
 import { canSave, changedFields, changeRow, createViewEditor, draftAsView, draftOf, toViewInput, formatPaneDate, PREVIEW_DEBOUNCE_MS, previewChipLine, previewItems, rowChips, type EditorTab, type RuleCheck, type RuleRow, type ViewDraft } from '@cinnabar/ui/logic';
 import { computed, markRaw, watch, type ShallowRef } from 'vue';
 import type { JobRunThen, Runner } from '../runner';
-import { listFirst, type LeaveTo } from '../screen-keys';
+import { listFirst, type LeaveTo, type RunBy } from '../screen-keys';
 import type { AppState } from './app-state';
 import type { OnRefresh } from './loading';
 import { typingOverlayOpen } from './overlays';
@@ -112,11 +112,18 @@ function editorLeaving(d: EditorDeps) {
     return go();
   }
 
+  /**
+   * [CMD-51] [UI-110] Inside a job: a view or a task opened from outside the list (a sidebar view, the palette's pick, a
+   * reminder's click; R-441): the view editor left first, asking about unsaved changes ([UI-67]), then a screen in the
+   * list's place closed (Settings, Help, the Trash), then `open`.
+   */
+  const openFromOutside = (open: () => Promise<void>, by: RunBy): Promise<void> | void => leaveEditor(async () => {
+    if (listFirst(state.screen, undefined, by)) d.closeScreen(); // the editor has gone
+    await open();
+  });
+
   /** [UI-67] A view clicked in the sidebar: its list, in place of any open screen. */
-  const openFromSidebar = (id: string) => d.enqueue(() => leaveEditor(async () => { // ADR 053: a key pressed after it acts on the new view
-    if (listFirst(state.screen, undefined, 'sidebar')) d.closeScreen(); // [CMD-51] Settings, Help or the Trash (the editor has gone)
-    await d.openView(id);
-  }), 'Open the view');
+  const openFromSidebar = (id: string) => d.enqueue(() => openFromOutside(() => d.openView(id), 'sidebar'), 'Open the view'); // ADR 053: a key pressed after it acts on the new view
 
   /** [UI-67] The editor's answer to "Discard your changes?". */
   const editorLeave = {
@@ -136,7 +143,7 @@ function editorLeaving(d: EditorDeps) {
     if (state.phone) return void (state.menuView = id);
     return id !== state.viewId || state.screen !== 'list' ? openFromSidebar(id) : undefined;
   }
-  return { leaveEditor, openFromSidebar, onViewContext, editorLeave };
+  return { leaveEditor, openFromOutside, openFromSidebar, onViewContext, editorLeave };
 }
 
 export function createEditor(d: EditorDeps) {

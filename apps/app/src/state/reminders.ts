@@ -8,6 +8,7 @@ import type { Ref } from 'vue';
 import type { Notifier } from '../notifier';
 import type { SectionDeps } from '../runner';
 import type { AppState } from './app-state';
+import type { RunBy } from '../screen-keys';
 import type { OnRefresh } from './loading';
 
 export interface RemindersDeps extends Pick<SectionDeps, 'core' | 'post'> {
@@ -19,7 +20,11 @@ export interface RemindersDeps extends Pick<SectionDeps, 'core' | 'post'> {
   /** [UI-110] What a click opens: a view, a task (loaded, then selected alone with its details), and what it says. */
   openView: (id: string) => Promise<void>;
   openTask: (id: string) => Promise<void>;
+  /** [CMD-51] Inside a job: what a click opens, opened as the palette's pick is: the editor, then a screen, left first (R-441). */
+  openFromOutside: (open: () => Promise<void>, by: RunBy) => Promise<void> | void;
   toast: (message: string) => void;
+  /** [UI-73] An error outside any job, toasted at once (R-470). */
+  showProblem: (error: unknown, job: string) => void;
 }
 
 /** Inside a job: nothing planned, and every reminder the OS holds for this app withdrawn ([UI-106]). */
@@ -82,34 +87,54 @@ export function createReminders(d: RemindersDeps) {
         await writeLocal(d.localState, NOTIFY, true);
         await plan();
       }, 'Turn notifications on'),
-      (error: unknown) => d.post(() => { throw error; }, 'Ask macOS to allow notifications'), // reported by the queue, as any job's error
+      (error: unknown) => d.showProblem(error, 'Ask macOS to allow notifications'),
     );
   };
 
+  const listen = clickListener(d);
+
+  /**
+   * [UI-108] Once per refresh (after the start, each change, a new day, a change of zone), the plan in a job of its own,
+   * posted by the refresh: an OS that fails it fails that job alone, never the start or the list (R-440); one waits at most.
+   */
+  let planWaiting = false;
+  d.onRefresh(() => {
+    if (!notifier || planWaiting) return;
+    planWaiting = true;
+    d.post(async () => {
+      planWaiting = false;
+      await plan();
+    }, 'Plan reminders');
+  });
+  return { plan, listen, recheck: () => void (notifier && d.post(plan, 'Plan reminders as macOS allows them now')), setNotify, openSettings: async () => notifier?.openSettings() };
+}
+
+/** [UI-110] A reminder's click: what it opens, in a job, once the start listens (`listen`). */
+function clickListener(d: RemindersDeps): () => void {
+  const { state, notifier } = d;
   /** [UI-110] A click, in a job: what it opens as the tasks are now (core's `clickOutcome`); data that doesn't read opens nothing more than the app. */
   const clicked = (data: Readonly<Record<string, unknown>>) => d.post(async () => {
     const opens = readClick(data);
     const s = d.schema.value;
     if (!opens || !s) return;
     const outcome = await clickOutcome(d.core, s, opens, (day) => formatDayDate(day, state.today));
-    if (outcome.today) await d.openView(builtinViewId(d.core, 'today'));
-    if (outcome.select) await d.openTask(outcome.select);
     if (outcome.say) d.toast(outcome.say);
+    if (!outcome.today && !outcome.select) return;
+    const { today, select } = outcome;
+    await d.openFromOutside(async () => {
+      if (today) await d.openView(builtinViewId(d.core, 'today'));
+      if (select) await d.openTask(select);
+    }, 'palette'); // [UI-110] "as choosing it in quick find does" (D153)
   }, 'Open what the reminder names');
   /**
-   * [UI-110] Listens for clicks once the start's refresh has loaded the schema (review F1 of 8e5abda): the plugin then hands
-   * over a click that launched the app, and its job queues after the start's, never before it.
+   * [UI-110] Listens for clicks, called once by the start after its job and the restore of kept text are queued (review F1
+   * of 8e5abda; R-442, D151): the plugin then hands over a click that launched the app, whose job opens its task last.
    */
   let listening = false;
   const listen = () => {
     if (!notifier || listening) return;
     listening = true;
-    notifier.onClick(clicked).catch((error: unknown) => d.post(() => { throw error; }, 'Listen for reminders’ clicks')); // reported by the queue
+    notifier.onClick(clicked).catch((error: unknown) => d.showProblem(error, 'Listen for reminders’ clicks'));
   };
-
-  d.onRefresh(async () => {
-    listen();
-    await plan(); // [UI-108] once per refresh: after the start, each change, a new day, a change of zone
-  });
-  return { plan, recheck: () => void (notifier && d.post(plan, 'Plan reminders as macOS allows them now')), setNotify, openSettings: async () => notifier?.openSettings() };
+  return listen;
 }

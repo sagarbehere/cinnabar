@@ -39,6 +39,7 @@ export interface CommandDeps {
   /** [CMD-08] The list's rows as drawn (ADR 166). */
   listRows: ComputedRef<readonly DrawnRow[]>;
   enqueue: Runner['enqueue'];
+  settled: Runner['settled'];
   changes: Pick<ChangeTracker, 'catchUp' | 'upToDate'>;
   toasts: Pick<ReturnType<typeof createToasts>, 'show' | 'historyMoved'>;
   /** [UI-73] What a failed command says. */
@@ -284,8 +285,8 @@ export function createCommands(d: CommandDeps) {
   const runThen = <K extends CommandId>(id: K, args: ArgsFor<K>, o: Omit<CommandJob, 'run' | 'problem'>, target = now()): Promise<void> =>
     d.enqueue(() => runThenNow(id, args, o, target), id);
 
-  /** Resolves once every job queued so far has run (end-to-end tests wait for the refresh a change posted). */
-  const idle = (): Promise<void> => d.enqueue(() => undefined, 'Wait').then(() => undefined);
+  /** Resolves once every job queued so far has run, and those they posted (end-to-end tests wait for the refresh a change posted, and the plan it posts, R-440). */
+  const idle = (): Promise<void> => d.settled();
 
   /** [TREE-11] The answer to "Complete … and its open subtasks?": run the command again with it, or not. */
   function answerAsk(subtasks: 'all' | 'only-this' | null): Promise<void> {
