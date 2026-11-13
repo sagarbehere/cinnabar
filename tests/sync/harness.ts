@@ -4,6 +4,7 @@
 import { tmpdir } from 'node:os';
 import { maintenance } from '../../packages/core/src/maintenance';
 import { relayProblem } from '../../packages/core/src/relay';
+import type { Clock } from '../../packages/core/src/clock';
 import type { Schema } from '../../packages/core/src/query';
 import { addMockProperties, coreOn, storedRows, testClock, type TestCore } from '../../packages/core/src/testing';
 import { openEvoluNode } from '../../packages/storage/src/evolu/node';
@@ -44,7 +45,12 @@ async function snapshot(t: TestCore): Promise<string> {
   return JSON.stringify(tables.map(([table, rows]) => [table, rows.map(({ ownerId: _owner, ...row }) => row)]));
 }
 
-async function createReplicas(names: readonly string[]): Promise<Replicas> {
+/** Each device's own clock, by name, where a test needs devices on different days or in different zones (R-448); the rest share one. */
+export interface ReplicaOptions {
+  clocks?: Readonly<Record<string, Clock>>;
+}
+
+async function createReplicas(names: readonly string[], o: ReplicaOptions = {}): Promise<Replicas> {
   const relay = await startTestRelay();
   const problem = relayProblem(relay.url); // the address a device could have set ([SYNC-19], review F6)
   if (problem) throw new Error(`The test relay's address isn't one a device could set: ${problem}`);
@@ -66,7 +72,7 @@ async function createReplicas(names: readonly string[]): Promise<Replicas> {
     connections[name] = connection;
     opened.push(replica);
     mnemonic ??= replica.mnemonic;
-    devices[name] = coreOn(replica.adapter, { device: name }, clock);
+    devices[name] = coreOn(replica.adapter, { device: name }, o.clocks?.[name] ?? clock);
   }
 
   /** A relay error fails the test that caused it: at its next `settled()`, else at teardown (review F1). */
@@ -132,13 +138,13 @@ async function createReplicas(names: readonly string[]): Promise<Replicas> {
 }
 
 /** One account on as many devices as names given, each named by its label. */
-export const replicas = (names: readonly string[]): Promise<Replicas> => createReplicas(names);
+export const replicas = (names: readonly string[], o?: ReplicaOptions): Promise<Replicas> => createReplicas(names, o);
 
 /** The usual pair (R-109): one account on two devices, `mac` (`mac-studio`) and `phone` (`iphone`). */
 export type TwoReplicas = Replicas & { mac: TestCore; phone: TestCore };
 
-export async function twoReplicas(): Promise<TwoReplicas> {
-  const sync = await createReplicas(['mac-studio', 'iphone']);
+export async function twoReplicas(o: { macClock?: Clock; phoneClock?: Clock } = {}): Promise<TwoReplicas> {
+  const sync = await createReplicas(['mac-studio', 'iphone'], { clocks: { ...(o.macClock ? { 'mac-studio': o.macClock } : {}), ...(o.phoneClock ? { iphone: o.phoneClock } : {}) } });
   return Object.assign(sync, { mac: sync.devices['mac-studio'] as TestCore, phone: sync.devices.iphone as TestCore });
 }
 

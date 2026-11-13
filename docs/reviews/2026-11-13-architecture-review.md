@@ -267,7 +267,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Canonical:** `replicas(names, { clocks?: Record<name, Clock> })`; tests: one occurrence completed on two days; a device in another zone editing a fixed time's date, and setting a time; a floating anchor completed across a day boundary between zones (E-11).
 - **Guard:** the tests; a reviewer item: a two-device claim that depends on a device's day or zone has a test with two clocks.
 - **Lesson:** 11 (rule 10's coverage counts operations, not device differences).
-- **Status:** open
+- **Status:** done (this unit): `replicas`/`twoReplicas` take a clock per device; `tests/sync/two-clocks.test.ts`: decision 28's first bullet on different days (one copy; the later device's dates and count, the day passed over counted), and decision 2 across Berlin and Kolkata (a date moved keeps the time's zone; a time set takes its device's). E-11 (a floating anchor across a day boundary between zones) not added: the floating do date is the device's own day by design ([DATA-48]); no reviewer item added (rule 11).
 
 #### R-449 ★ The chaos tests leave out most of Phase 6's write paths
 - **Severity:** debt (★: decision 28's hardest outcomes never raced at random offline). Reviewer T-4.
