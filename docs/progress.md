@@ -20,9 +20,9 @@ _Last updated: 2026-11-12, the ninety-ninth session._
 
 ## Next
 
+0. **First, at low load** (`uptime` under ~5): `npm run perf:browser` alone. The full run on bb409a7 passed all else (its FLAKY fixed in b158826, rerun alone) but went over two completion budgets (529/350 ms, 765/650 ms) and a job's query ceiling at load 19–46 (Spotlight); 27f2207, with the same product code, passed them.
 1. **Build Phase 6** (ADR 200's build order). 1–8 deployed (5–8 on 2026-11-13). **Next: unit 9, notifications** (ADR 200 decisions 43–49, the spike's result in 49): its spec ([UI-105]–[UI-110]) first, with the points ADR 200 leaves open shown to the owner before building (the reminder's words; what a click on the morning summary opens; the plugin's version, the spike's an rc); then the planner, the settings, the Mac scheduler, the click, each reviewed; a full run; the owner's check on the Mac; then unit 10, the exit, with an architecture review (`docs/reviews/prompt.md`; the owner, 2026-11-13).
 2. **Next scoped review** (ADR 170) at 6 product commits after ea7c373: 4 so far (`test:report`); with it `perf:sweep`. R-416 waits on the owner (should `perf:sweep` profile a step over its limit?).
-   Watch: `tests/sync/set-repeat.test.ts` timed out once at load 14–32, none since; keep verify:fast's logs.
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
 4. **Phase 8, the agent, after Phase 7** (ADR 196): its plan is in `git show 346ca73:docs/progress.md`.
 - `caffeinate -dims` at a session's start. B-106: a watch item for the owner's week. Check `uptime` before timings.
@@ -41,7 +41,7 @@ _Last updated: 2026-11-12, the ninety-ninth session._
 
 ## Also due
 
-- **Small backlog items** (B-10, B-17's words, B-21, B-22, B-23, B-28) when their code is touched.
+- Small backlog items (B-10, B-17, B-21–B-23, B-28) when their code is touched.
 
 ## Resuming on a machine
 
