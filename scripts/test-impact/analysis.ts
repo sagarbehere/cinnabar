@@ -1,26 +1,10 @@
 // ADR 042: the checks the background run makes after a full run, and the report's numbers.
-// Escapes (A): a test that failed in the full run although `verify:fast` didn't choose it.
-// Flaky tests (C): a test that failed and passed on the same code.
-import { ranInFastRun } from './phone';
+// Flaky tests (C): a test that failed and passed on the same code. (Escapes, A, went with the chooser: ADR 205.)
 import { docsOnly } from '../lib/paths';
 import { daysBefore, median, REPORT_DAYS } from '../lib/stats';
 import { BROWSER_STEPS } from './browsers';
-import { RECORD_MAP_AT } from './paths';
 import { testKey, type RunRecord, type TestResult } from './runlog';
 import { groupBy } from '../../packages/core/src/group-by';
-
-export interface EscapeCheck {
-  /** No fast run tested this commit's code (committed without `verify:fast`, or edited after it). */
-  noFastRun: boolean;
-  /** Failed tests the fast run didn't choose. */
-  escapes: TestResult[];
-  /** Chosen tests that failed only in WebKit, which the fast tier doesn't run. */
-  webkitOnly: TestResult[];
-  /** [ADR 048] The snapshots failed, and the fast run didn't run them: a snapshot escape. */
-  visual: boolean;
-}
-
-const fileOf = (id: string) => id.replace(/:\d+$/, '');
 
 /**
  * [ADR 070] A test that "failed" in 0 ms never started (its browser didn't launch, 7ebef9a): a setup
@@ -35,22 +19,8 @@ export function notStartedNote(results: readonly TestResult[]): string | null {
   return `not counted: ${n} test result${n === 1 ? '' : 's'} that failed before starting (a setup fault, ADR 070). If the browsers launched in that run, Playwright may be recording 0 ms for tests that ran: check before trusting the report.`;
 }
 
-export function checkEscapes(full: RunRecord, runs: readonly RunRecord[]): EscapeCheck {
-  const fast = [...runs].reverse().find((r) => r.tier === 'fast' && r.tree === full.tree && r.at <= full.at);
-  const failed = full.results.filter((r) => r.status === 'failed' && !neverStarted(r));
-  if (!fast) return { noFastRun: true, escapes: [], webkitOnly: [], visual: false };
-  const chose = (id: string) =>
-    fast.mode === 'all' || !!fast.chosen?.tests.includes(id) || !!fast.chosen?.files.includes(fileOf(id));
-  const ran = (r: TestResult) => ranInFastRun(r.project, fast.ranPhone === true, () => chose(r.id));
-  const chromiumFailed = new Set(failed.filter((r) => r.project === 'chromium').map((r) => r.id));
-  const escapes = failed.filter((r) => !ran(r) && (r.project === 'chromium' || !chromiumFailed.has(r.id)));
-  const webkitOnly = failed.filter((r) => chose(r.id) && r.project === 'webkit' && !chromiumFailed.has(r.id)); // the phone project's run in verify:fast (ADR 174)
-  // One entry per test, whichever browser it failed in.
-  const unique = (xs: TestResult[]) => [...new Map(xs.map((x) => [x.id, x])).values()];
-  // [ADR 121] A whole-suite choice leaves the snapshots to the full run on purpose: that is no escape.
-  const visual = full.failedSteps.includes('visual') && fast.ranVisual === false && fast.mode !== 'all';
-  return { noFastRun: false, escapes: unique(escapes), webkitOnly: unique(webkitOnly), visual };
-}
+/** [ADR 054] Whether a `verify:fast` run tested this full run's code (the same tree) before it: a commit made without one is reported. */
+export const hadFastRun = (full: RunRecord, runs: readonly RunRecord[]): boolean => runs.some((r) => r.tier === 'fast' && r.tree === full.tree && r.at <= full.at);
 
 export interface Flaky {
   id: string;
@@ -186,23 +156,21 @@ export function scriptSteps(script: string): string[] {
 export const WRITES_PROBES: readonly string[] = ['test'];
 
 /**
- * [ADR 048, ADR 051] The full run's plan (`quickChecks`: `verify:quick`'s steps, `scriptSteps` of its script), whether it
- * records coverage, and how its record is marked. A full plan: every quick check side by side, but `WRITES_PROBES`;
+ * [ADR 048, ADR 051] The full run's plan (`quickChecks`: `verify:quick`'s steps, `scriptSteps` of its script), and how
+ * its record is marked. A full plan: every quick check side by side, but `WRITES_PROBES`;
  * then the end-to-end tests, with those, Evolu's tests and then the snapshots beside them (measured, 2026-11-01: all
  * three at once pushed an Evolu test past its timeout); then the performance budgets, alone, last. A docs plan: its
- * checks side by side, then `WRITES_PROBES`. [ADR 161] A full plan records the map when it is at least `RECORD_MAP_AT`
- * commits old, or there is none to age (`mapAge` null: no map, or one off this branch).
+ * checks side by side, then `WRITES_PROBES`.
  */
-export function fullRunSteps(plan: 'unit' | 'full', mapAge: number | null, quickChecks: readonly string[]): { stages: Stages; recordCoverage: boolean; mode?: 'docs' } {
+export function fullRunSteps(plan: 'unit' | 'full', quickChecks: readonly string[]): { stages: Stages; mode?: 'docs' } {
   const apart = (steps: readonly string[]) => [steps.filter((s) => !WRITES_PROBES.includes(s)), steps.filter((s) => WRITES_PROBES.includes(s))] as const;
   if (plan === 'unit') {
     const [checks, writers] = apart([...DOCS_CHECKS, ...SPEC_STEPS]);
-    return { stages: [checks.map((s) => [s]), [writers]], recordCoverage: false, mode: 'docs' };
+    return { stages: [checks.map((s) => [s]), [writers]], mode: 'docs' };
   }
   const [checks, writers] = apart(quickChecks);
   return {
     stages: [checks.map((s) => [s]), [['e2e'], [...writers, 'test:evolu', 'visual']], [['test:perf', 'perf:browser']]],
-    recordCoverage: mapAge === null || mapAge >= RECORD_MAP_AT,
   };
 }
 
@@ -232,14 +200,12 @@ export const passedOn = (runs: readonly RunRecord[], tree: string): boolean =>
   runs.some((r) => r.tree === tree && r.failedSteps.length === 0);
 
 /**
- * [ADR 122] The tree of this machine's newest passed verify:fast that chose from the same map's commit,
- * or null: what it tested needn't be chosen again while those files keep that content. Only a run that
- * ran its own choice counts (`some`, or `none` when nothing needed an end-to-end test): one that left
- * the whole suite to the full run (`all`, ADR 121), or ran the docs checks alone, tested no app code
- * (review F1 of 448b139).
+ * [ADR 122] The tree of this machine's newest passed verify:fast of code (`verify:quick`) on the same HEAD, or null: what
+ * it tested needn't be tested again while those files keep that content. A run of the docs checks alone tested no code
+ * (review F1 of 448b139); runs before ADR 205 recorded the map's commit, not HEAD, and their modes, so they never match.
  */
-export function lastPassedTree(runs: readonly RunRecord[], machine: string, base: string): string | null {
-  const passed = runs.filter((r) => r.tier === 'fast' && r.machine === machine && r.commit === base && r.failedSteps.length === 0 && (r.mode === 'some' || r.mode === 'none'));
+export function lastPassedTree(runs: readonly RunRecord[], machine: string, head: string): string | null {
+  const passed = runs.filter((r) => r.tier === 'fast' && r.machine === machine && r.commit === head && r.failedSteps.length === 0 && r.mode === 'code');
   return passed.length ? (passed[passed.length - 1] as RunRecord).tree : null;
 }
 
@@ -314,13 +280,11 @@ export function tierSummary(rs: readonly RunRecord[]): { runs: number; median: n
   return { runs: rs.length, median: median(seconds), recent: median(seconds.slice(-PERIOD_ENDS)), earliest: median(seconds.slice(0, PERIOD_ENDS)), failed: rs.filter((r) => r.failedSteps.length).length };
 }
 
-/** [ADR 042] How verify:fast chose: its runs per kind of choice, and the suite's average share (%) when it chose some. */
-export function choiceShare(fast: readonly RunRecord[]): { modes: [string, number][]; share: number } {
+/** verify:fast's runs per kind (`code`, `docs`; before ADR 205, the chooser's `all`, `some`, `none`), most first. */
+export function fastModes(fast: readonly RunRecord[]): [string, number][] {
   const modes = new Map<string, number>();
   for (const r of fast) modes.set(r.mode ?? '?', (modes.get(r.mode ?? '?') ?? 0) + 1);
-  const some = fast.filter((r) => r.mode === 'some' && r.total);
-  const share = some.length ? Math.round((100 * some.reduce((a, r) => a + (r.chosenCount ?? 0) / (r.total ?? 1), 0)) / some.length) : 0;
-  return { modes: [...modes], share };
+  return [...modes].sort((x, y) => y[1] - x[1]);
 }
 
 /** The tests a run holds, each in each browser once. */

@@ -11,8 +11,7 @@
     "packages/filter/src/validate.ts": 3,
     "packages/storage/src/evolu/sql-parts.ts": 4,
     "packages/ui/src/logic/drag.ts": 5,
-    "packages/ui/src/logic/editor.ts": 4,
-    "scripts/test-impact/gather.ts": 2
+    "packages/ui/src/logic/editor.ts": 4
   },
   "eslint/max-depth": {
     "packages/storage/src/evolu/sql-parts.ts": 1

@@ -10,10 +10,9 @@
  * <VERIFY_DIR>/verify-<sha>.log.
  *
  * It runs the steps of `npm run verify` in stages, some side by side (`fullRunSteps`: the quick checks, then the
- * end-to-end tests beside Evolu's and the snapshots, then the performance budgets alone), and names each that failed (ADR 048). It also records the coverage map for choosing tests
- * (TEST_IMPACT_RECORD), kept only when the end-to-end step passed, logs the run, and reports escapes
- * (failed tests or snapshots `verify:fast` didn't run), flaky tests and tests that got slower
- * (ADR 045: the full run has no total time budget).
+ * end-to-end tests beside Evolu's and the snapshots, then the performance budgets alone), and names each that failed (ADR 048). It logs
+ * the run, which a deploy reads (ADR 205), and reports flaky tests and tests that got slower (ADR 045: the full run has
+ * no total time budget). The end-to-end, phone and snapshot tests run only here (ADR 205).
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -24,16 +23,14 @@ import { changedPaths, git, isAncestor } from './lib/git';
 import { fullRunPlanFor, fullRunSteps, passedFullRuns, fullRunFailures, scriptSteps, slowerTests, stepsOf, withoutBrowserSteps } from './test-impact/analysis';
 import { inWebKit } from './test-impact/phone';
 import { browserNote, browsersFor, checkBrowsers } from './test-impact/browsers';
-import { browserNeeds, fullRunEnv, fullRunReport, INSTALL_LOCKFILES, installNeeded, lockHash, mapDecision, mergeStepLogs, runStages, runStep } from './test-impact/full-run';
-import { fullRunOutputs, RECORD_MAP_AT, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
-import { discardMap, promoteMap } from './test-impact/record';
+import { browserNeeds, fullRunEnv, fullRunReport, INSTALL_LOCKFILES, installNeeded, lockHash, mergeStepLogs, runStages, runStep } from './test-impact/full-run';
+import { fullRunOutputs, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { appendRun, readRuns, resultsFromFile, type RunRecord } from './test-impact/runlog';
 import { faultNote, reportNames as faultReports, webkitFaultsBetween } from './test-impact/environment';
 import { strayNote, strayTestProcesses } from './test-impact/strays';
 import { acquireFullRunLock } from './test-impact/tier-lock';
 import { keepTraces, pruneTraces, traceCost, tracesFromFile } from './test-impact/traces';
 import { REPO_ROOT, VISUAL_DIR } from './lib/paths';
-import { mapAge, readMap } from './test-impact/gather';
 
 const here = REPO_ROOT;
 const sha = git(['rev-parse', `${process.argv[2] ?? 'HEAD'}^{commit}`], { cwd: here });
@@ -77,17 +74,13 @@ const json = join(dir, outputs.e2eJson);
 rmSync(json, { force: true });
 const visualJson = join(dir, outputs.visualJson);
 rmSync(visualJson, { force: true });
-// ADR 161: the map is recorded again once it is RECORD_MAP_AT commits old (recording costs Chromium about 40% of its time).
-const recorded = readMap();
-const age = recorded ? mapAge(here, recorded.commit, sha) : null;
 const quickChecks = scriptSteps(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).scripts['verify:quick']);
-const run = fullRunSteps(plan === 'unit' ? 'unit' : 'full', age, quickChecks);
-if (plan !== 'unit' && !run.recordCoverage) console.log(`verify:commit: the coverage map is ${age} commits old: kept, not recorded (again from ${RECORD_MAP_AT}, ADR 161)`);
+const run = fullRunSteps(plan === 'unit' ? 'unit' : 'full', quickChecks);
 // ADR 067: the checkout's own Playwright launches the browsers first; without them, only the steps that need none run.
-const browserProblem = browserNote(checkBrowsers(here, dir, browsersFor('full', browserNeeds(stepsOf(run.stages)))), dir);
+const browserProblem = browserNote(checkBrowsers(here, dir, browsersFor(browserNeeds(stepsOf(run.stages)))), dir);
 if (browserProblem) console.log(`verify:commit: ${browserProblem}`);
 const stages = browserProblem ? withoutBrowserSteps(run.stages) : run.stages;
-const env = { ...process.env, ...fullRunEnv({ steps: stepsOf(stages), recordCoverage: run.recordCoverage, e2eJson: json, visualJson }) };
+const env = { ...process.env, ...fullRunEnv({ steps: stepsOf(stages), e2eJson: json, visualJson }) };
 // R-191: each step timed, so the run's growth can be told apart by step. Each step writes to its own file, added to
 // the log when its stage ends, so steps side by side never interleave there.
 const stepLog = (step: string) => join(dir, outputs.stepLog(step));
@@ -104,11 +97,8 @@ const passed = stepNames.length === 0;
 console.log(`verify:commit: ${sha.slice(0, 7)} ${passed ? 'PASSED' : `FAILED (${stepNames.join(', ')})`} in ${minutes} min`);
 const strayLine = strayNote(strays);
 if (strayLine) console.log(`verify:commit: ${strayLine}`);
-const map = mapDecision({ failedSteps, browsersFailed: browserProblem !== null, recordCoverage: run.recordCoverage });
-if (map === 'discard') discardMap();
-else if (map === 'promote') console.log(promoteMap() ? 'verify:commit: coverage map updated' : 'verify:commit: no new coverage map was recorded, so the old one stays (see the log)');
 
-// ADR 042: log the run, then look for escapes (A), flaky tests (C) and, ADR 045, tests that got slower (E).
+// ADR 042: log the run, then look for flaky tests (C) and, ADR 045, tests that got slower (E).
 const record: RunRecord = {
   at: new Date().toISOString(), machine: hostname(), tier: 'full', tree: git(['rev-parse', `${sha}^{tree}`], { cwd: dir }), commit: sha,
   ...(run.mode ? { mode: run.mode } : {}), seconds, steps: timed.map(({ name, seconds: s }) => ({ name, seconds: s })), results, failedSteps: stepNames,

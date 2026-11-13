@@ -11,7 +11,7 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   failOnFlakyTests: false,
-  globalSetup: './tests/setup/run-folder.ts', // the run's temporary folder (ADR 163), without the coverage map's recording
+  globalSetup: './tests/setup/run-folder.ts', // the run's temporary folder (ADR 163)
   use: { ...base.use, trace: 'retain-on-failure' },
   projects: (base.projects ?? []).filter((p) => p.name === 'webkit'),
 });

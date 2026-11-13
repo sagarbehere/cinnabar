@@ -15,7 +15,7 @@ How to run, update and debug the sync relay that serves the owner's devices (ADR
 
 How the owner's web app is served (ADR 147); the generic how-to is `infra/web/README.md`.
 - **Where:** the Pages project `cinnabar`, in the Cloudflare account that holds the `cinnabar.app` zone (and the relay's tunnel); custom domain `app.cinnabar.app`. Its origin never changes ([SYNC-14]).
-- **Deploys:** only by the owner, from the Mac, after the unit's push: `npm run deploy:web -- --project cinnabar --relay wss://sync.cinnabar.app` (it warns if the build speaks another Evolu protocol than the relay, ADR 153; Wrangler signed in with `npx wrangler@4.147.0 login`). A session prepares the step and gives it to the owner.
+- **Deploys:** only by the owner, from the Mac, after the unit's push: `npm run deploy:web -- --project cinnabar --relay wss://sync.cinnabar.app` (it warns if the build speaks another Evolu protocol than the relay, ADR 153, and refuses a commit with no passing full run unless given `--without-full-run "<reason>"`, ADR 205; Wrangler signed in with `npx wrangler@4.147.0 login`). A session prepares the step and gives it to the owner.
 - **First looks:** the checks in `infra/web/README.md`; Pages' dashboard lists each deployment with its commit.
 - **Keep the zone's RUM off** (*Speed* → *Real User Measurements*): it injected Cloudflare's analytics beacon into the page, which the policy refuses (2026-10-19). With a browser's headers, `curl -s -H 'Accept: text/html' -A Mozilla https://app.cinnabar.app/ | grep cloudflareinsights` finds nothing.
 
@@ -23,7 +23,7 @@ How the owner's web app is served (ADR 147); the generic how-to is `infra/web/RE
 
 At the end of each unit, once its reviews are recorded and a full run passed on its last commit (units 6 and 7a also after a day on a throwaway account and the chaos test):
 1. **Export first:** on any device, Settings → Data → *Export*; keep the file.
-2. **The web app:** `npm run deploy:web -- --project cinnabar --relay wss://sync.cinnabar.app` from the Mac (the owner).
+2. **The web app:** `npm run deploy:web -- --project cinnabar --relay wss://sync.cinnabar.app` from the Mac (the owner); it refuses a commit with no passing full run (ADR 205), so the Mac app below, built from the same commit, is covered too.
 3. **The Mac app:** quit Cinnabar; the session builds Cinnabar.app (in the Tauri build's `target/debug/bundle/macos` folder under `apps/app/src-tauri`, which exists only after a build) at the deployed commit (`docs/progress.md`'s *Resuming* line, signed `Cinnabar Local Signing`); open that build (or copy it over the one in Applications).
 4. **The iPhone and every browser tab:** open Cinnabar; reload when it says a new version is ready (Settings shows the build).
 5. **Then** use what the unit brings. Until every device runs it, an older one completes a recurring task as a plain one and writes dates alone (read as no time; zones at ±10 hours and beyond can't be caught: `infra/web/README.md`), and (from unit 2, ADR 201) reads a view whose chips a newer device saved with dates in them as needing repair and refuses to save it; (from unit 4, [PROP-27]) its repair of old types' values sets a date property's value with a time aside in `orphaned`, so give a date property no time until every device runs unit 4.

@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { testDir } from '../../tests/setup/test-dir';
-import { browserNeeds, FULL_RUN_PORTS, fullRunEnv, fullRunReport, INSTALL_LOCKFILES, installNeeded, lockHash, mapDecision, mergeStepLogs, runStages, runStep, type TimedStep } from './full-run';
+import { browserNeeds, FULL_RUN_PORTS, fullRunEnv, fullRunReport, INSTALL_LOCKFILES, installNeeded, lockHash, mergeStepLogs, runStages, runStep, type TimedStep } from './full-run';
 import type { RunRecord, TestResult } from './runlog';
 import { WEBKIT_TRACE_ENV } from './trace-env';
 import { DEFAULT_PORTS } from '../../tests/e2e/support/server';
@@ -28,36 +28,26 @@ describe('the full run’s rules (R-165)', () => {
     expect(browserNeeds(['verify:quick', 'test:perf'])).toEqual({ e2e: false, visual: false });
   });
 
-  it('its steps’ environment: the built app, its own ports, the reports; coverage and WebKit traces only when they apply', () => {
+  it('its steps’ environment: the built app, its own ports, the reports; WebKit traces only when the end-to-end tests run', () => {
     const files = { e2eJson: '/v/e2e.json', visualJson: '/v/visual.json' };
-    expect(fullRunEnv({ steps: ['verify:quick', 'e2e', 'visual'], recordCoverage: true, ...files })).toEqual({
-      E2E_BUILT: '1', TEST_IMPACT_RECORD: '1', [WEBKIT_TRACE_ENV]: '1', E2E_PORT: '1520', VISUAL_PORT: '4667', E2E_JSON: '/v/e2e.json', VISUAL_JSON: '/v/visual.json',
+    expect(fullRunEnv({ steps: ['verify:quick', 'e2e', 'visual'], ...files })).toEqual({
+      E2E_BUILT: '1', [WEBKIT_TRACE_ENV]: '1', E2E_PORT: '1520', VISUAL_PORT: '4667', E2E_JSON: '/v/e2e.json', VISUAL_JSON: '/v/visual.json',
     });
-    const docs = fullRunEnv({ steps: ['docs:check', 'test'], recordCoverage: false, ...files });
-    expect([docs.TEST_IMPACT_RECORD, docs[WEBKIT_TRACE_ENV]]).toEqual([undefined, undefined]);
+    const docs = fullRunEnv({ steps: ['docs:check', 'test'], ...files });
+    expect(docs[WEBKIT_TRACE_ENV]).toBeUndefined();
     // verify:fast's servers are on the defaults (and offline.spec.ts's on the e2e port + 20): the two runs never share one.
     const fast = [DEFAULT_PORTS.e2e, DEFAULT_PORTS.e2e + 20, DEFAULT_PORTS.visual];
     for (const p of [FULL_RUN_PORTS.e2e, FULL_RUN_PORTS.e2e + 20, FULL_RUN_PORTS.visual]) expect(fast, String(p)).not.toContain(p);
   });
 
-  it('[ADR 048] the coverage map: a failed end-to-end step or no browsers keeps the old one; otherwise a recorded one replaces it', () => {
-    expect(mapDecision({ failedSteps: ['e2e'], browsersFailed: false, recordCoverage: true })).toBe('discard');
-    expect(mapDecision({ failedSteps: [], browsersFailed: true, recordCoverage: true })).toBe('discard');
-    expect(mapDecision({ failedSteps: ['visual'], browsersFailed: false, recordCoverage: true })).toBe('promote');
-    expect(mapDecision({ failedSteps: [], browsersFailed: false, recordCoverage: false })).toBe('none');
-  });
-
-  it('reports escapes, a snapshot escape, WebKit-only failures and both kinds of flaky test, each once', () => {
-    const fast = run({ tier: 'fast', at: '2026-10-01T09:00:00Z', mode: 'some', ranVisual: false, chosen: { tests: ['tests/e2e/a.spec.ts:5'], files: [] } });
+  it('reports both kinds of flaky test, each once, and no escapes: verify:fast chooses no end-to-end test (ADR 205)', () => {
+    const fast = run({ tier: 'fast', at: '2026-10-01T09:00:00Z', mode: 'code' });
     const earlier = run({ at: '2026-09-30T10:00:00Z', results: [res('tests/e2e/a.spec.ts:5', 'passed', 'webkit')] });
     const full = run({
       results: [res('tests/e2e/b.spec.ts:9', 'failed'), res('tests/e2e/a.spec.ts:5', 'failed', 'webkit'), res('tests/e2e/c.spec.ts:3', 'flaky')],
       failedSteps: ['e2e', 'visual'],
     });
     expect(fullRunReport(full, [res('tests/visual/s.spec.ts:1', 'flaky')], [earlier, fast], now)).toEqual([
-      'ESCAPE: tests/e2e/b.spec.ts:9 (chromium) “tests/e2e/b.spec.ts:9” failed but verify:fast didn’t choose it. Fix the chooser (scripts/test-impact/choose.ts) and add a test for it.',
-      'ESCAPE: the snapshots failed, but verify:fast didn’t run them. Fix storiesCanSee (scripts/lib/paths.ts) or the chooser, and add a test for it.',
-      'WebKit only: tests/e2e/a.spec.ts:5 “tests/e2e/a.spec.ts:5” failed in WebKit, which verify:fast doesn’t run.',
       'FLAKY: tests/e2e/c.spec.ts:3 (chromium) “tests/e2e/c.spec.ts:3” failed, then passed on its retry.',
       'FLAKY: tests/visual/s.spec.ts:1 (chromium) “tests/visual/s.spec.ts:1” failed, then passed on its retry.',
       'FLAKY: tests/e2e/a.spec.ts:5 (webkit) “tests/e2e/a.spec.ts:5” has failed and passed on the same code (1× in 30 days).',

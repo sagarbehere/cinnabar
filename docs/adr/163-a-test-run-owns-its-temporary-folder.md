@@ -30,4 +30,4 @@ A check that only names our prefixes misses the next tool's debris and confuses 
 
 ## Where this lives
 
-`scripts/lib/temp-dir.ts` (`tempDir`, `startTestRun`), `tests/setup/test-dir.ts`; `tests/setup/run-folder.ts` (Vitest's global setup), `scripts/test-impact/global-setup.ts` (Playwright's); the configs; signature `temp-dir-by-hand`; `apps/app/vite.config.ts`.
+`scripts/lib/temp-dir.ts` (`tempDir`, `startTestRun`), `tests/setup/test-dir.ts`; `tests/setup/run-folder.ts` (the global setup of Vitest and every Playwright config; Playwright's own file went with the coverage map, ADR 205); the configs; signature `temp-dir-by-hand`; `apps/app/vite.config.ts`.

@@ -40,8 +40,7 @@ export default defineConfig({
   retries: 1,
   failOnFlakyTests: true,
   reporter: [[process.env.CI ? 'github' : 'list'], ...(process.env.E2E_JSON ? [['json', { outputFile: process.env.E2E_JSON }] as ['json', { outputFile: string }]] : [])],
-  // ADR 042: records the coverage map when TEST_IMPACT_RECORD=1.
-  globalSetup: './scripts/test-impact/global-setup.ts',
+  globalSetup: './tests/setup/run-folder.ts', // the run's own temporary folder (ADR 163)
   // [UI-39] The built app registers a service worker; only the offline test lets it run (its own build), so every
   // other test loads the app from the server, as before.
   use: { baseURL: url, viewport: { width: 1440, height: 900 }, trace: 'retain-on-failure', serviceWorkers: 'block' },

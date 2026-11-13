@@ -1,6 +1,6 @@
-// ADR 067: before its end-to-end steps, each tier launches the browsers it is about to use, with the
+// ADR 067: before its end-to-end steps, the full run launches the browsers it is about to use, with the
 // Playwright of the checkout under test, so a missing browser is one clear failure, not a run of
-// ESCAPEs (the full run of 7ebef9a, 2026-10-10).
+// failed tests (the full run of 7ebef9a, 2026-10-10).
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 
@@ -15,11 +15,8 @@ export interface Launch {
 /** The steps that need a browser; the full run leaves them out when one doesn't launch. */
 export const BROWSER_STEPS: readonly string[] = ['perf:browser', 'e2e', 'visual'];
 
-/**
- * The browsers a tier is about to use. `verify:fast` runs its chosen end-to-end tests in Chromium (ADR 042) and the
- * phone project's in WebKit (ADR 174); the full run in Chromium and WebKit; the snapshots in Chromium.
- */
-export function browsersFor(tier: 'fast' | 'full', will: { e2e: boolean; visual: boolean }): Browser[] {
+/** The browsers the full run is about to use: the end-to-end tests in Chromium and WebKit (the phone's too, ADR 174), the snapshots in Chromium. */
+export function browsersFor(will: { e2e: boolean; visual: boolean }): Browser[] {
   if (will.e2e) return ['chromium', 'webkit'];
   return will.visual ? ['chromium'] : [];
 }
@@ -48,11 +45,11 @@ export function checkBrowsers(repo: string, checkout: string, browsers: readonly
   return parseLaunches(browsers, r);
 }
 
-/** What a tier prints when a browser didn't launch, or null when every one did. */
+/** What the full run prints when a browser didn't launch, or null when every one did. */
 export function browserNote(launches: readonly Launch[], checkout: string): string | null {
   const failed = launches.filter((l) => l.error !== undefined);
   if (failed.length === 0) return null;
   const which = failed.map((l) => `${l.browser} (${l.error})`).join('; ');
   return `Playwright’s browsers didn’t launch: ${which}. Run \`npx playwright install chromium webkit\` in ${checkout}. ` +
-    'The end-to-end tests and snapshots didn’t run, so there is no escape, flaky or SLOWER analysis (ADR 067).';
+    'The end-to-end tests and snapshots didn’t run, so there is no flaky or SLOWER analysis (ADR 067).';
 }

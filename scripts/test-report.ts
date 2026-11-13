@@ -1,16 +1,15 @@
 /**
  * npm run test:report    how the tests are doing (ADR 042, mechanisms B to E)
  *
- * From the run log: time per tier and its trend (the fast tier against its budget when it chose some
- * tests, ADR 045), how much `verify:fast` chose, escapes, commits without a fast run, flaky tests,
- * tests that got slower, the slowest tests of the last full run and the coverage map's age.
+ * From the run log: time per tier and its trend (ADR 045, ADR 122), verify:fast's runs by kind, commits without a fast
+ * run, flaky tests, tests that got slower and the slowest tests of the last full run. End-to-end, phone and snapshot
+ * tests run only in the full run (ADR 205).
  * The end-of-session summary quotes it (mechanism D).
  */
 import { architectureReport } from './arch/report';
 import { daysBefore, REPORT_DAYS } from './lib/stats';
-import { checkEscapes, choiceShare, e2eCost, endToEndRuns, fastTrends, lastFullPerMachine, PERIOD_ENDS, SLOWER_TREND, flakyTests, notStartedNote, slowerTests, slowest, stepTrends, testCount, tierSummary } from './test-impact/analysis';
-import { mapAge, readMap } from './test-impact/gather';
-import { MAX_MAP_AGE, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
+import { e2eCost, endToEndRuns, fastModes, fastTrends, hadFastRun, lastFullPerMachine, PERIOD_ENDS, SLOWER_TREND, flakyTests, notStartedNote, slowerTests, slowest, stepTrends, testCount, tierSummary } from './test-impact/analysis';
+import { SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { readRuns, type RunRecord } from './test-impact/runlog';
 import { REPO_ROOT as repo } from './lib/paths';
 
@@ -36,8 +35,7 @@ for (const tier of ['fast', 'full'] as const) {
       const recent = t.recent === null ? 'too few runs in the last week' : `last week ${fmt(t.recent)}`;
       lines.push(`  ${t.mode}: ${t.runs} runs, median ${fmt(t.median)}, ${recent}${t.slower ? ` — SLOWER (over ${SLOWER_TREND}× the median): look at what changed` : ''}`);
     }
-    const { modes, share } = choiceShare(rs);
-    lines.push(`  choices: ${modes.map(([m, n]) => `${m} ${n}`).join(', ')}; when choosing, ${share}% of the suite on average`);
+    lines.push(`  by kind: ${fastModes(rs).map(([m, n]) => `${m} ${n}`).join(', ')} (\`all\`, \`some\`, \`none\`: the chooser's, before ADR 205); no end-to-end test runs here (ADR 205)`);
   } else {
     const last = rs[rs.length - 1] as RunRecord;
     const count = testCount(last);
@@ -55,19 +53,7 @@ for (const tier of ['fast', 'full'] as const) {
   }
 }
 
-lines.push('', 'Escapes (A): failed in a full run, not chosen by verify:fast');
-let escapes = 0;
-let unverified = 0;
-for (const full of recent.filter((r) => r.tier === 'full')) {
-  const e = checkEscapes(full, runs);
-  if (e.noFastRun) unverified++;
-  for (const x of e.escapes) {
-    escapes++;
-    lines.push(`  ${full.at.slice(0, 10)} ${full.commit.slice(0, 7)} ${x.id} “${x.title}”`);
-  }
-}
-if (!escapes) lines.push('  none');
-lines.push(`Commits without a verify:fast run: ${unverified}`);
+lines.push('', `Commits without a verify:fast run: ${recent.filter((r) => r.tier === 'full' && !hadFastRun(r, runs)).length}`);
 
 const flaky = flakyTests(runs, new Date(), days);
 lines.push('', 'Flaky tests (C): failed and passed on the same code');
@@ -93,12 +79,5 @@ const slow = slowest(lastFull);
 if (!slow.length) lines.push('  no full run yet');
 for (const t of slow) lines.push(`  ${(t.duration / 1000).toFixed(1)} s  ${t.id} (${t.project}) “${t.title}”`);
 
-const map = readMap();
-lines.push('');
-if (!map) lines.push('Coverage map: none yet (run npm run verify:commit)');
-else {
-  const age = mapAge(repo, map.commit) ?? 'not an ancestor of HEAD';
-  lines.push(`Coverage map: ${map.tests.length} tests, recorded ${map.recordedAt.slice(0, 16).replace('T', ' ')} on ${map.machine} at ${map.commit.slice(0, 7)}, ${age} commits old (limit ${MAX_MAP_AGE})`);
-}
 lines.push('', ...architectureReport(repo, new Date().toISOString().slice(0, 10)));
 console.log(lines.join('\n'));

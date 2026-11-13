@@ -4,15 +4,13 @@ import { browserNote, browsersFor, parseLaunches } from './browsers';
 import { REPO_ROOT } from '../lib/paths';
 import { testDir } from '../../tests/setup/test-dir';
 
-// ADR 067: the tiers launch their browsers before their end-to-end steps.
+// ADR 067: the full run launches its browsers before its end-to-end steps.
 
 describe('the browser check before end-to-end steps (ADR 067)', () => {
-  it('a tier checks the browsers it is about to use, and none when it runs no end-to-end test or snapshot', () => {
-    expect(browsersFor('fast', { e2e: true, visual: true })).toEqual(['chromium', 'webkit']); // ADR 174: the phone project
-    expect(browsersFor('fast', { e2e: false, visual: true })).toEqual(['chromium']);
-    expect(browsersFor('fast', { e2e: false, visual: false })).toEqual([]);
-    expect(browsersFor('full', { e2e: true, visual: true })).toEqual(['chromium', 'webkit']);
-    expect(browsersFor('full', { e2e: false, visual: false })).toEqual([]); // the docs plan
+  it('the full run checks the browsers it is about to use, and none when it runs no end-to-end test or snapshot', () => {
+    expect(browsersFor({ e2e: true, visual: true })).toEqual(['chromium', 'webkit']); // ADR 174: the phone project too
+    expect(browsersFor({ e2e: false, visual: true })).toEqual(['chromium']);
+    expect(browsersFor({ e2e: false, visual: false })).toEqual([]); // the docs plan
   });
 
   it('reads the check’s launches from its last line', () => {
@@ -36,7 +34,7 @@ describe('the browser check before end-to-end steps (ADR 067)', () => {
     expect(browserNote([], '/repo')).toBeNull();
     expect(browserNote([{ browser: 'chromium', error: 'Executable doesn’t exist at /x' }, { browser: 'webkit' }], '/repo')).toBe(
       'Playwright’s browsers didn’t launch: chromium (Executable doesn’t exist at /x). Run `npx playwright install chromium webkit` in /repo. ' +
-      'The end-to-end tests and snapshots didn’t run, so there is no escape, flaky or SLOWER analysis (ADR 067).',
+      'The end-to-end tests and snapshots didn’t run, so there is no flaky or SLOWER analysis (ADR 067).',
     );
   });
 

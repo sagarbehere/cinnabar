@@ -1,6 +1,6 @@
 # 062. The chooser's removed-text rule takes only words a person could see, matched as words
 
-- Status: accepted (by owner, 2026-10-10, in conversation: the proposal in the guidance log's 2026-10-10 entry, as worded there); superseded by ADR 134 (the process is in `docs/process.md`)
+- Status: accepted (by owner, 2026-10-10, in conversation: the proposal in the guidance log's 2026-10-10 entry, as worded there); superseded by ADR 134 (the process is in `docs/process.md`); amended by ADR 205 (the chooser's text route retired)
 - Date: 2026-10-10
 - Amends: ADR 042 decision 2 (which removed text chooses tests, and how it is matched)
 

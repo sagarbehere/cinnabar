@@ -319,7 +319,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Spec/ADR:** a process change: the owner's yes (rule 11); `process.md` steps 6 and 8 and its table.
 - **Guard:** an `analysis.test.ts` case (an `all` run then a failing full run reads as not run); `test:report` prints the share of fast runs that ran end-to-end tests.
 - **Lessons:** 15 and 11: the report showed "choices: all 2293" for weeks; nothing compared it with `process.md`.
-- **Status:** open
+- **Status:** done (this unit, ADR 205, Q122 (a)): `verify:fast` runs the checks and the unit tests only (`fastPlan`); the chooser, the coverage map and its recording retired (D157); no escapes: a full run reports a commit no `verify:fast` tested, flaky and slower tests; `test:report` prints the fast runs by kind and says no end-to-end test runs there; `process.md` steps 6 and 8, the report line and CLAUDE.md reworded. The guard asked (an `all` run then a failing full run reads as not run) is moot with no choice; B-45 closed.
 
 #### R-446 ★ ADR 202's full run before a deploy has no guard, `process.md` says otherwise, and unit 9 shipped with no end-to-end test run on it
 - **Severity:** debt (★). Reviewers T-2, S-3.
@@ -327,7 +327,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Canonical:** ADR 202 stands: the deploy refuses a commit unless it, or the last commit before it that changed more than docs, has a passing full run; an explicit `--without-full-run "<reason>"` records the owner's choice (Q123). `process.md` reworded to the ADR. Unit 9's full run is next in any case.
 - **Guard:** a pure function over the run records in `scripts/lib/deploy-web.ts`, tested (a pass, a fail, none, a docs-only commit after a pass); the deploy's input takes its `FullRunPassed` or the override.
 - **Lesson:** rule 4: the rule lived in an ADR and a runbook, and `process.md` drifted.
-- **Status:** open
+- **Status:** done (this unit, ADR 205, Q123): `npm run deploy:web` refuses a commit without a passing full run on it, or on the last commit before it that changed more than docs (`deployGate`, the full run's own `fullRunPlanFor`), unless `--without-full-run "<reason>"`, kept in the deployment's message (D158); `wranglerArgs` takes the gate; [SYNC-14], `process.md` step 8 and the runbook reworded to ADR 202.
 
 ### Records
 

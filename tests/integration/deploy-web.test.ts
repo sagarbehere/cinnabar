@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { appEvoluPath, appProtocol, deployProblem, projectArg, readEvoluVersion, relayAnswer, relayCheck, relayVersionUrl, WRANGLER, wranglerArgs } from '../../scripts/lib/deploy-web';
+import { appEvoluPath, appProtocol, deployGate, deployProblem, overrideArg, projectArg, readEvoluVersion, relayAnswer, relayCheck, relayVersionUrl, WRANGLER, wranglerArgs } from '../../scripts/lib/deploy-web';
 import { REPO_ROOT } from '../../scripts/lib/paths';
 
 describe('the web app’s deploy (ADR 147 decision 1)', () => {
@@ -19,9 +19,29 @@ describe('the web app’s deploy (ADR 147 decision 1)', () => {
     expect(projectArg(['--project', 'web-app'])).toBe('web-app');
     expect([projectArg([]), projectArg(['--project']), projectArg(['--project', '--other'])]).toEqual([null, null, null]);
     expect(WRANGLER).toMatch(/^wrangler@\d+\.\d+\.\d+$/);
-    const args = wranglerArgs({ project: 'web-app', dir: 'apps/app/dist', commit: 'abc123', message: 'feat: x' });
+    const args = wranglerArgs({ project: 'web-app', dir: 'apps/app/dist', commit: 'abc123', message: 'feat: x', gate: { kind: 'full-run', commit: 'abc123' } });
     expect(args.slice(0, 5)).toEqual(['--yes', WRANGLER, 'pages', 'deploy', 'apps/app/dist']);
     expect(args.join(' ')).toContain('--project-name web-app --branch main --commit-hash abc123');
+    expect(args[args.indexOf('--commit-message') + 1]).toBe('feat: x');
+  });
+
+  it('[SYNC-14] ADR 205: only a commit whose full run passed, or the last before it that changed more than docs; else the owner’s override, with a reason the deployment keeps', () => {
+    const run = (commit: string, failedSteps: string[] = []) => ({ at: '2026-11-13T10:00:00Z', machine: 'mac', tier: 'full' as const, tree: `t-${commit}`, commit, seconds: 1, results: [], failedSteps });
+    const since: Record<string, string[]> = { code: ['packages/core/src/tasks.ts'], docs: ['docs/progress.md'], spec: ['docs/spec/ui.md', 'docs/progress.md'] };
+    const git = (base: keyof typeof since) => ({ isAncestor: () => true, pathsSince: () => since[base]! });
+    expect(deployGate('h', [run('h')], git('code'), null)).toEqual({ kind: 'full-run', commit: 'h' }); // a pass on it
+    expect(deployGate('h', [run('p')], git('docs'), null)).toEqual({ kind: 'full-run', commit: 'p' }); // only docs since a pass
+    expect(deployGate('h', [run('p')], git('spec'), null)).toEqual({ kind: 'full-run', commit: 'p' }); // the spec too: no build changes
+    expect(deployGate('h', [run('p')], git('code'), null)).toMatchObject({ problem: expect.stringMatching(/No full run passed on h.*--without-full-run/) }); // code since the pass
+    expect(deployGate('h', [run('h', ['e2e'])], git('code'), null)).toMatchObject({ problem: expect.any(String) }); // a failed run
+    expect(deployGate('h', [], git('code'), null)).toMatchObject({ problem: expect.any(String) }); // none
+    expect(deployGate('h', [], git('code'), 'the load held the run')).toEqual({ kind: 'override', reason: 'the load held the run' });
+    expect(overrideArg(['--project', 'web-app'])).toBeNull();
+    expect(overrideArg(['--without-full-run', 'the load held the run'])).toBe('the load held the run');
+    expect(() => overrideArg(['--without-full-run'])).toThrow(/Say why/);
+    expect(() => overrideArg(['--without-full-run', '--project', 'x'])).toThrow(/Say why/);
+    const args = wranglerArgs({ project: 'web-app', dir: 'apps/app/dist', commit: 'h', message: 'feat: x', gate: { kind: 'override', reason: 'the load held the run' } });
+    expect(args[args.indexOf('--commit-message') + 1]).toBe('feat: x [deployed without a full run: the load held the run]');
   });
 
   it('[SYNC-14] every Wrangler the docs tell the owner to run is the pinned one', () => {

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkEscapes, choiceShare, e2eCost, lastFullPerMachine, testCount, tierSummary, fastTrends, stepTrends, fullRunPlanFor, lastPassedTree, endToEndRuns, flakyTests, fullRunPlan, fullRunSteps, scriptSteps, stepsOf, WRITES_PROBES, notStartedNote, passedFullRuns, passedOn, fullRunFailures, slowerTests, stepName, withoutBrowserSteps } from './analysis';
+import { e2eCost, fastModes, hadFastRun, lastFullPerMachine, testCount, tierSummary, fastTrends, stepTrends, fullRunPlanFor, lastPassedTree, endToEndRuns, flakyTests, fullRunPlan, fullRunSteps, scriptSteps, stepsOf, WRITES_PROBES, notStartedNote, passedFullRuns, passedOn, fullRunFailures, slowerTests, stepName, withoutBrowserSteps } from './analysis';
 import type { RunRecord, TestResult } from './runlog';
 import { join } from 'node:path';
 import { REPO_ROOT } from '../lib/paths';
@@ -9,28 +9,16 @@ const res = (id: string, status: TestResult['status'], project = 'chromium'): Te
 const run = (r: Partial<RunRecord>): RunRecord =>
   ({ at: '2026-10-01T10:00:00Z', machine: 'mac', tier: 'full', tree: 't1', commit: 'c1', seconds: 60, results: [], failedSteps: [], ...r });
 
-describe('escapes and flaky tests (ADR 042, A and C)', () => {
-  const fast = run({ tier: 'fast', at: '2026-10-01T09:00:00Z', mode: 'some', chosen: { tests: ['tests/e2e/a.spec.ts:5'], files: ['tests/e2e/b.spec.ts'] } });
-
-  it('a failed test the fast run didn’t choose is an escape; chosen ones failing only in WebKit are reported apart', () => {
-    const full = run({ results: [res('tests/e2e/a.spec.ts:5', 'failed', 'webkit'), res('tests/e2e/b.spec.ts:9', 'failed'), res('tests/e2e/c.spec.ts:3', 'failed'), res('tests/e2e/c.spec.ts:3', 'failed', 'webkit')] });
-    const e = checkEscapes(full, [fast]);
-    expect(e.noFastRun).toBe(false);
-    expect(e.escapes.map((x) => x.id)).toEqual(['tests/e2e/c.spec.ts:3']);
-    expect(e.webkitOnly.map((x) => x.id)).toEqual(['tests/e2e/a.spec.ts:5']);
+describe('flaky tests and the fast run of a commit (ADR 042, C; ADR 205)', () => {
+  it('a full run on a tree no verify:fast tested before it is noted; a fast run of another tree, or a later one, doesn’t count', () => {
+    const full = run({});
+    expect(hadFastRun(full, [run({ tier: 'fast', at: '2026-10-01T09:00:00Z', mode: 'code' })])).toBe(true);
+    expect(hadFastRun(full, [run({ tier: 'fast', at: '2026-10-01T09:00:00Z', tree: 'other' })])).toBe(false);
+    expect(hadFastRun(full, [run({ tier: 'fast', at: '2026-10-01T11:00:00Z' })])).toBe(false);
   });
 
-  it('ADR 174: a phone test failing ran in a fast run that ran the phone project, so it is neither an escape nor WebKit only; with no phone run it is an escape', () => {
-    const full = run({ results: [res('tests/e2e/d.spec.ts:4', 'failed', 'phone')] });
-    const ranPhone = checkEscapes(full, [{ ...fast, ranPhone: true }]);
-    expect(ranPhone.escapes).toEqual([]);
-    expect(ranPhone.webkitOnly).toEqual([]);
-    expect(checkEscapes(full, [fast]).escapes.map((x) => x.id)).toEqual(['tests/e2e/d.spec.ts:4']);
-  });
-
-  it('a test that failed in 0 ms never started: not an escape, and not flaky (ADR 070)', () => {
+  it('a test that failed in 0 ms never started: not flaky (ADR 070)', () => {
     const notRun = { ...res('tests/e2e/c.spec.ts:3', 'failed'), duration: 0 };
-    expect(checkEscapes(run({ results: [notRun] }), [fast]).escapes).toEqual([]);
     const later = run({ at: '2026-10-01T11:00:00Z', results: [res('tests/e2e/c.spec.ts:3', 'passed')] });
     expect(flakyTests([run({ results: [notRun] }), later], new Date('2026-10-02T00:00:00Z'))).toEqual([]);
     expect(flakyTests([run({ results: [res('tests/e2e/c.spec.ts:3', 'failed')] }), later], new Date('2026-10-02T00:00:00Z'))).toHaveLength(1); // a real failure still counts
@@ -43,26 +31,8 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
     expect(notStartedNote([notRun, notRun])).toMatch(/^not counted: 2 test results that failed before starting/);
   });
 
-  it('a snapshot failure on code whose fast run skipped the snapshots is a snapshot escape (ADR 048)', () => {
-    const full = run({ failedSteps: ['visual'] });
-    expect(checkEscapes(full, [{ ...fast, ranVisual: false }]).visual).toBe(true);
-    expect(checkEscapes(full, [{ ...fast, ranVisual: true }]).visual).toBe(false);
-    expect(checkEscapes(run({ failedSteps: ['e2e'] }), [{ ...fast, ranVisual: false }]).visual).toBe(false);
-    // ADR 121: a whole-suite choice leaves the end-to-end tests and the snapshots to the full run, so their failures there aren't escapes.
-    const whole = { ...fast, mode: 'all' as const, chosen: { tests: [], files: [] }, ranVisual: false };
-    expect(checkEscapes(full, [whole]).visual).toBe(false);
-    expect(checkEscapes(run({ results: [res('tests/e2e/c.spec.ts:3', 'failed')] }), [whole]).escapes).toEqual([]);
-  });
-
-  it('a fast run that ran everything has no escapes; a commit nobody fast-ran is noted', () => {
-    const full = run({ results: [res('tests/e2e/c.spec.ts:3', 'failed')] });
-    expect(checkEscapes(full, [{ ...fast, mode: 'all' }]).escapes).toEqual([]);
-    expect(checkEscapes(full, [{ ...fast, tree: 'other' }]).noFastRun).toBe(true);
-  });
-
-  it('a flaky result (failed, then passed on its retry) is never an escape, and counts as flaky at once (ADR 048, Q35)', () => {
+  it('a flaky result (failed, then passed on its retry) counts as flaky at once (ADR 048, Q35)', () => {
     const full = run({ results: [res('tests/e2e/c.spec.ts:3', 'flaky')] });
-    expect(checkEscapes(full, [fast]).escapes).toEqual([]);
     expect(flakyTests([full], new Date('2026-10-02T00:00:00Z')).map((f) => [f.id, f.failures])).toEqual([['tests/e2e/c.spec.ts:3', 1]]);
   });
 
@@ -71,23 +41,20 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
     expect(stepName('e2e', [res('a', 'failed'), res('b', 'flaky')])).toBe('e2e');
     expect(stepName('visual', [res('s', 'flaky')])).toBe('visual (flaky)');
     expect(stepName('verify:quick', [])).toBe('verify:quick');
-    // A flaky snapshot run is no snapshot escape: that needs the plain `visual` step.
-    expect(checkEscapes(run({ failedSteps: ['visual (flaky)'] }), [{ ...fast, ranVisual: false }]).visual).toBe(false);
   });
 
   const QUICK = ['typecheck', 'lint', 'test'];
 
   it('the full run in stages (the owner, 2026-10-31): the quick checks side by side; the end-to-end tests beside Evolu’s and then the snapshots; the performance budgets alone, last (ADR 051); for docs/spec only the unit tests and checks, recorded as docs (ADR 048, Q23)', () => {
-    expect(fullRunSteps('full', null, QUICK)).toEqual({
+    expect(fullRunSteps('full', QUICK)).toEqual({
       stages: [[['typecheck'], ['lint']], [['e2e'], ['test', 'test:evolu', 'visual']], [['test:perf', 'perf:browser']]],
-      recordCoverage: true,
     });
-    expect(fullRunSteps('unit', null, QUICK)).toEqual({ stages: [[['docs:check'], ['spec:check'], ['arch:spec']], [['test']]], recordCoverage: false, mode: 'docs' }); // R-101
+    expect(fullRunSteps('unit', QUICK)).toEqual({ stages: [[['docs:check'], ['spec:check'], ['arch:spec']], [['test']]], mode: 'docs' }); // R-101
   });
 
   it('the unit tests, which write import probes into the source folders, never run beside a check that reads them (review F2 of 93f9fad)', () => {
     for (const plan of ['full', 'unit'] as const) {
-      for (const stage of fullRunSteps(plan, null, ['lint', 'lint:deps', 'arch:check', 'test', 'docs:check']).stages) {
+      for (const stage of fullRunSteps(plan, ['lint', 'lint:deps', 'arch:check', 'test', 'docs:check']).stages) {
         const steps = stage.flat();
         if (steps.some((s) => WRITES_PROBES.includes(s))) expect(steps.filter((s) => ['lint', 'lint:deps', 'arch:check', 'arch:spec'].includes(s)), plan).toEqual([]);
       }
@@ -100,16 +67,10 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
     expect(() => scriptSteps('npm run lint -- --fix')).toThrow(/--fix/);
   });
 
-  it('[ADR 161] the full run records the coverage map once it is 10 commits old (half MAX_MAP_AGE), or when there is none to age', () => {
-    expect([0, 9, 10, 25].map((age) => fullRunSteps('full', age, QUICK).recordCoverage)).toEqual([false, false, true, true]);
-    expect(fullRunSteps('full', null, QUICK).recordCoverage).toBe(true); // no map, or one off this branch
-    expect(fullRunSteps('unit', 15, QUICK).recordCoverage).toBe(false);
-  });
-
   it('without browsers, the full run keeps every step that needs none, and drops a lane or stage left empty (ADR 067)', () => {
-    expect(withoutBrowserSteps(fullRunSteps('full', null, QUICK).stages)).toEqual([[['typecheck'], ['lint']], [['test', 'test:evolu']], [['test:perf']]]);
+    expect(withoutBrowserSteps(fullRunSteps('full', QUICK).stages)).toEqual([[['typecheck'], ['lint']], [['test', 'test:evolu']], [['test:perf']]]);
     expect(withoutBrowserSteps([[['e2e']], [['test']]])).toEqual([[['test']]]);
-    expect(withoutBrowserSteps(fullRunSteps('unit', null, QUICK).stages)).toEqual(fullRunSteps('unit', null, QUICK).stages);
+    expect(withoutBrowserSteps(fullRunSteps('unit', QUICK).stages)).toEqual(fullRunSteps('unit', QUICK).stages);
   });
 
   it('the full run’s failures: `browsers` first when they didn’t launch, then each step, flaky ones named so (ADR 067, ADR 048)', () => {
@@ -134,7 +95,7 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
     const scripts: Record<string, string> = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')).scripts;
     const quick = scriptSteps(scripts['verify:quick'] as string);
     const verify = scriptSteps(scripts.verify as string).flatMap((s) => (s === 'verify:quick' ? quick : [s]));
-    const full = stepsOf(fullRunSteps('full', null, quick).stages);
+    const full = stepsOf(fullRunSteps('full', quick).stages);
     expect([...verify].sort()).toEqual([...full].sort());
     expect(verify.slice(-2)).toEqual(full.slice(-2));
   });
@@ -214,18 +175,18 @@ describe('verify:fast’s time per kind of choice (ADR 122)', () => {
 });
 
 describe('the last pass verify:fast can build on (ADR 122)', () => {
-  it('is this machine’s newest passed fast run against the same map’s commit that ran its own choice', () => {
+  it('is this machine’s newest passed fast run of code on the same HEAD; a docs run, a failed one, another machine’s or one before ADR 205 isn’t', () => {
     const runs = [
-      run({ tier: 'fast', tree: 'old', commit: 'm1', mode: 'some' }),
-      run({ tier: 'fast', tree: 'mine', commit: 'm2', mode: 'some' }),
-      run({ tier: 'fast', tree: 'failed', commit: 'm2', mode: 'some', failedSteps: ['e2e'] }),
-      run({ tier: 'fast', tree: 'vps', commit: 'm2', mode: 'none', machine: 'vps' }),
-      run({ tier: 'fast', tree: 'deferred', commit: 'm2', mode: 'all' }), // the whole suite left to the full run: tested no app code
-      run({ tier: 'fast', tree: 'docs', commit: 'm2', mode: 'docs' }),
-      run({ tier: 'full', tree: 'full', commit: 'm2' }),
+      run({ tier: 'fast', tree: 'old', commit: 'h1', mode: 'code' }),
+      run({ tier: 'fast', tree: 'mine', commit: 'h2', mode: 'code' }),
+      run({ tier: 'fast', tree: 'failed', commit: 'h2', mode: 'code', failedSteps: ['verify:quick'] }),
+      run({ tier: 'fast', tree: 'vps', commit: 'h2', mode: 'code', machine: 'vps' }),
+      run({ tier: 'fast', tree: 'chooser', commit: 'h2', mode: 'some' }), // before ADR 205: `commit` was the map's
+      run({ tier: 'fast', tree: 'docs', commit: 'h2', mode: 'docs' }),
+      run({ tier: 'full', tree: 'full', commit: 'h2' }),
     ];
-    expect(lastPassedTree(runs, 'mac', 'm2')).toBe('mine');
-    expect(lastPassedTree(runs, 'mac', 'm3')).toBeNull(); // a new map: nothing to build on
+    expect(lastPassedTree(runs, 'mac', 'h2')).toBe('mine');
+    expect(lastPassedTree(runs, 'mac', 'h3')).toBeNull(); // a new commit: nothing to build on
   });
 });
 
@@ -251,10 +212,9 @@ describe('the report’s arithmetic (R-165: out of test-report.ts)', () => {
     expect(tierSummary(rs)).toEqual({ runs: 7, median: 40, recent: 50, earliest: 30, failed: 1 });
   });
 
-  it('verify:fast’s choices by kind, and its average share of the suite when it chose some', () => {
-    const fast = (mode: NonNullable<RunRecord['mode']>, chosenCount?: number) => run({ tier: 'fast', mode, ...(chosenCount === undefined ? {} : { chosenCount, total: 100 }) });
-    expect(choiceShare([fast('all'), fast('some', 10), fast('some', 30), fast('docs')])).toEqual({ modes: [['all', 1], ['some', 2], ['docs', 1]], share: 20 });
-    expect(choiceShare([fast('all')]).share).toBe(0);
+  it('verify:fast’s runs by kind, most first', () => {
+    const fast = (mode: NonNullable<RunRecord['mode']>) => run({ tier: 'fast', mode });
+    expect(fastModes([fast('all'), fast('code'), fast('code'), fast('docs')])).toEqual([['code', 2], ['all', 1], ['docs', 1]]);
   });
 
   it('a run’s tests count each test in each browser once', () => {

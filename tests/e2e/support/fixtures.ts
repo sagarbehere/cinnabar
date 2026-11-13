@@ -3,7 +3,6 @@ import { expect, test as playwright, type Page } from '@playwright/test';
 import { CEILING_LOG, DEV_HOOK_FAULT, ERROR_LOG, FAULT_LOG } from '../../../apps/app/src/fault-log';
 import { FIXTURE_TODAY } from '../../../packages/filter/src/testing';
 import { queueIdle } from './queue';
-import { newWorkerCoverage, recordTest, recording, recordWorker, type WorkerCoverage } from '../../../scripts/test-impact/record';
 
 /** B-101: a test that judges ADR 186's ceilings itself (the sweep, which excuses some steps by name) names this annotation. */
 export const CEILINGS_JUDGED_HERE = 'ceilings judged here';
@@ -32,27 +31,12 @@ export function watchForFaults(page: Page, ceilingsJudgedHere: () => boolean = (
   };
 }
 
-/**
- * ADR 042: in a recording run (TEST_IMPACT_RECORD=1, the background full run), each Chromium test's
- * page records which source lines ran, for choosing tests later. Otherwise the page is untouched.
- */
-const base = playwright.extend<{ page: Page }, { impactLines: WorkerCoverage }>({
-  // eslint-disable-next-line no-empty-pattern -- Playwright needs the empty pattern for a fixture without dependencies
-  impactLines: [async ({}, use, workerInfo) => {
-    const worker = newWorkerCoverage();
-    await use(worker);
-    if (recording()) recordWorker(worker, workerInfo.workerIndex);
-  }, { scope: 'worker' }],
-  page: async ({ page, browserName, impactLines }, use, testInfo) => {
-    const record = recording() && browserName === 'chromium';
-    if (record) await page.coverage.startJSCoverage({ resetOnNavigation: false });
+/** Every test's page fails the test on what `watchForFaults` saw. */
+const base = playwright.extend<{ page: Page }>({
+  page: async ({ page }, use, testInfo) => {
     const checkPage = watchForFaults(page, () => testInfo.annotations.some((a) => a.type === CEILINGS_JUDGED_HERE));
     await use(page);
     checkPage();
-    if (record) {
-      const entries = await page.coverage.stopJSCoverage();
-      await recordTest(entries, { file: testInfo.file, line: testInfo.line, title: testInfo.titlePath.slice(1).join(' › ') }, impactLines);
-    }
   },
 });
 

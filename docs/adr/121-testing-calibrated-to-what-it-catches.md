@@ -1,6 +1,6 @@
 # 121. Testing calibrated to what it catches: no second whole suite before a commit, a full run per batch, a second review only after a code fix
 
-- Status: **accepted (by owner, 2026-10-16, in conversation)**: decisions 1–4 as proposed, each asked with its question; the owner kept ADR 065 as it is (every finding of the newest review is done before the next periodic review), so this ADR doesn't change it.; superseded by ADR 134 (the process is in `docs/process.md`) Decision 2 amended 2026-10-20 (by owner, in conversation: about every 6 units).
+- Status: **accepted (by owner, 2026-10-16, in conversation)**: decisions 1–4 as proposed, each asked with its question; the owner kept ADR 065 as it is (every finding of the newest review is done before the next periodic review), so this ADR doesn't change it.; superseded by ADR 134 (the process is in `docs/process.md`) Decision 2 amended 2026-10-20 (by owner, in conversation: about every 6 units).; amended by ADR 205 (verify:fast runs no end-to-end test at all)
 - Date: 2026-10-16
 - Amends: ADR 042 (what runs before a commit, and when the full run runs), ADR 047 (when a review needs a second pass)
 

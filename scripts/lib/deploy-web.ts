@@ -1,6 +1,7 @@
 /**
  * [SYNC-14] The web app's deploy to Cloudflare Pages (ADR 147 decision 1): what must hold before it, and the upload.
- * What is live is always a reviewed, pushed commit of `main`: nothing uncommitted, and a HEAD its upstream has.
+ * What is live is always a reviewed, pushed commit of `main`: nothing uncommitted, and a HEAD its upstream has, whose
+ * full run passed, unless the owner overrides that with a reason (ADR 202, ADR 205).
  * [SYNC-23] And whether the build speaks the relay's Evolu protocol (ADR 153).
  */
 import { readFileSync } from 'node:fs';
@@ -9,8 +10,10 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { VERSION_PATH } from '../../infra/relay/refusals';
 import { evoluVersion, type EvoluVersion } from '../../infra/relay/version';
-import { git, isAncestor } from './git';
+import { changedPaths, git, isAncestor } from './git';
 import { REPO_ROOT } from './paths';
+import { fullRunPlanFor, passedFullRuns } from '../test-impact/analysis';
+import { readRuns, type RunRecord } from '../test-impact/runlog';
 
 /**
  * [SYNC-23] Where the app's @evolu/common is: as `packages/storage` resolves it, never `infra/relay`'s own install, which
@@ -52,6 +55,40 @@ export function deployProblem(s: DeployState, what: 'the web app' | 'the relay')
   return null;
 }
 
+/**
+ * [SYNC-14] ADR 205: what lets a commit deploy. A full run passed on it, or on the last commit before it that changed
+ * more than docs (`commit`); or the owner's override, with its reason. The upload takes one (`wranglerArgs`), so no
+ * deploy is made without asking.
+ */
+export type DeployGate = { kind: 'full-run'; commit: string } | { kind: 'override'; reason: string };
+
+/** The reason from `--without-full-run "<reason>"`; null when it isn't given. A flag without a reason is refused. */
+export function overrideArg(argv: readonly string[]): string | null {
+  const i = argv.indexOf('--without-full-run');
+  if (i < 0) return null;
+  const reason = argv[i + 1]?.trim();
+  if (!reason || reason.startsWith('--')) throw new Error('Say why the deploy goes without a full run: --without-full-run "<reason>".');
+  return reason;
+}
+
+/**
+ * [SYNC-14] The gate for deploying `sha`, from the full runs logged on this machine, or why there is none. The run's own
+ * rule decides (`fullRunPlanFor`): nothing left to run, or only docs (docs/spec too: they change no build), since a run
+ * that passed. An override deploys whatever the runs say.
+ */
+export function deployGate(sha: string, runs: readonly RunRecord[], git: { isAncestor: (a: string) => boolean; pathsSince: (a: string) => string[] }, override: string | null): DeployGate | { problem: string } {
+  if (override !== null) return { kind: 'override', reason: override };
+  const { plan, since } = fullRunPlanFor(sha, passedFullRuns(runs), git);
+  if (plan !== 'full' && since !== null) return { kind: 'full-run', commit: since };
+  return { problem: `No full run passed on ${sha.slice(0, 7)} or on a commit before it that only docs changed since: run \`npm run verify:commit\` and deploy once it passes, or say why not with --without-full-run "<reason>" (ADR 205).` };
+}
+
+/** This checkout's gate for HEAD, from this machine's run log. */
+export function headDeployGate(argv: readonly string[]): DeployGate | { problem: string } {
+  const sha = git(['rev-parse', 'HEAD']);
+  return deployGate(sha, readRuns(), { isAncestor: (a) => isAncestor(a, sha), pathsSince: (a) => changedPaths(a, sha).map((c) => c.path) }, overrideArg(argv));
+}
+
 /** The project name from `--project <name>`, which every deploy names (none is written in the repo). */
 export function projectArg(argv: readonly string[]): string | null {
   const i = argv.indexOf('--project');
@@ -59,9 +96,10 @@ export function projectArg(argv: readonly string[]): string | null {
   return name && !name.startsWith('-') ? name : null;
 }
 
-/** Wrangler's arguments: a production deployment of branch `main`, named by the commit. */
-export function wranglerArgs(o: { project: string; dir: string; commit: string; message: string }): string[] {
-  return ['--yes', WRANGLER, 'pages', 'deploy', o.dir, '--project-name', o.project, '--branch', 'main', '--commit-hash', o.commit, '--commit-message', o.message, '--commit-dirty=false'];
+/** Wrangler's arguments: a production deployment of branch `main`, named by the commit; an override's reason in its message, so Pages keeps it. */
+export function wranglerArgs(o: { project: string; dir: string; commit: string; message: string; gate: DeployGate }): string[] {
+  const message = o.gate.kind === 'override' ? `${o.message} [deployed without a full run: ${o.gate.reason}]` : o.message;
+  return ['--yes', WRANGLER, 'pages', 'deploy', o.dir, '--project-name', o.project, '--branch', 'main', '--commit-hash', o.commit, '--commit-message', message, '--commit-dirty=false'];
 }
 
 /** Where a relay's version is read, from `--relay <address>` (its `wss://` or `https://` form); null when none is named. */

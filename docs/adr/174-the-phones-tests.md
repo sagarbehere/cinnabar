@@ -1,6 +1,6 @@
 # 174. The phone's tests: a phone project for the tagged tests, phone-width snapshots, and checks by hand at the exit
 
-- Status: accepted (by owner, 2026-10-22, in conversation: Q92 option 2 of `docs/reviews/2026-10-22-phase-5-decisions.md`, with the checks by hand at the exit); the details below the choice (the tag, the device, the chooser's rule, the list of checks) accepted (by owner's delegation, 2026-10-20), D38; decision 4 amended 2026-10-22 (review F1 of 899297f: the map can't see phone tests), D42
+- Status: accepted (by owner, 2026-10-22, in conversation: Q92 option 2 of `docs/reviews/2026-10-22-phase-5-decisions.md`, with the checks by hand at the exit); the details below the choice (the tag, the device, the chooser's rule, the list of checks) accepted (by owner's delegation, 2026-10-20), D38; decision 4 amended 2026-10-22 (review F1 of 899297f: the map can't see phone tests), D42; amended by ADR 205 (decision 4: no phone tests in verify:fast)
 - Date: 2026-10-22
 
 ## Context

@@ -1025,3 +1025,18 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Picked:** built: the one minute ticker (R-453) posts a plan when the wall clock has moved more than a minute from what it expected (a wake, a clock change) or the day changed, and keeps ticking for this check while the Mac app is hidden; the permission is re-read on a page shown as well as a focus.
 - **Why:** the plugin turns each time into a span from now, so a clock change shifts every pending reminder; the check is a comparison in a tick that already runs.
 - **Amended (2026-11-13, building R-457; review F2 of 759dd94):** no tick while the page is hidden. The minute's tick runs only while shown (`whileShown`, R-306) and notices a wake, a clock set or a zone change at its next turn, the page shown again included; a second timer path for a hidden Mac window would be the only one in the app, for a case the next shown minute catches. The cost, accepted: a zone or clock change while the Mac app's window is hidden (minimised, or behind a full-screen app) leaves the reminders the OS holds shifted, as spans planned before it, until the window is shown; a sync change arriving meanwhile plans them again. [UI-108] says so.
+
+## D157 — the chooser and the coverage map retired with the end-to-end step of `verify:fast` (R-445; ADR 205, 2026-11-13)
+
+- **Question:** the owner chose Q122 (a): no end-to-end test in `verify:fast`. Whether the coverage map and the chooser stay (for a later chooser) or go.
+- **Options:** keep the map recorded and the chooser's code, unused; retire both, keeping `verify:fast`'s docs-only rule and its "already passed" skip.
+- **Picked:** retire both (`choose.ts`, `record.ts`, `coverage.ts`, `syntax.ts`, `imports.ts`, the fixture's JS coverage, the map in the report); `verify:fast` keeps the docs-only plan and ADR 122's skip, now keyed by HEAD; the run log keeps old records, their modes named as the chooser's.
+- **Why:** unused code and a recording that costs Chromium ~40% of a full run every 10 commits buy nothing; a chooser, if ever wanted again (Q122's (b)), would be redesigned and measured first, and git keeps the old one.
+
+## D158 — the deploy's override and what counts as a passing full run (R-446; ADR 205, [SYNC-14], 2026-11-13)
+
+- **Question:** Q123 said the deploy refuses a commit with no passing full run unless overridden with a reason. The override's form, where its reason is kept, and whether a docs commit after a pass needs a run of its own.
+- **Options:** an environment variable or a flag; the reason printed only, or kept in the deployment; any later commit needs its own run, or the full run's own rule (only docs since a pass needs none).
+- **Picked:** `--without-full-run "<reason>"` (a flag without a reason refused), its reason in the Pages deployment's commit message (Pages' dashboard lists it); the full run's own `fullRunPlanFor` decides: a pass on the commit, or only docs (docs/spec too) since one; the run log is this machine's, where deploys run.
+- **Why:** a flag is seen in the command the owner runs; the deployment's own record keeps the reason beside what it shipped; the full run already treats a docs-only change after a pass as tested, so the deploy agrees with it rather than asking for a run that would run nothing.
+

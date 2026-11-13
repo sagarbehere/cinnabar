@@ -21,12 +21,13 @@ export interface RunRecord {
   at: string;
   machine: string;
   tier: 'fast' | 'full';
-  /** The git tree tested: a commit with this tree is the same code (escapes match on it). */
+  /** The git tree tested: a commit with this tree is the same code (the commit gate matches on it). */
   tree: string;
-  /** The commit (full runs) or the map's commit the choice was made against (fast runs). */
+  /** The commit tested (full runs) or HEAD (fast runs; before ADR 205, the coverage map's commit). */
   commit: string;
-  mode?: 'docs' | 'none' | 'some' | 'all';
-  /** Fast runs: what was chosen. */
+  /** Fast runs: `code` or `docs` (ADR 205; before it, the chooser's `none`, `some`, `all`); full runs: `docs` for a docs plan. */
+  mode?: 'docs' | 'code' | 'none' | 'some' | 'all';
+  /** Fast runs before ADR 205: what the chooser chose. */
   chosen?: { tests: string[]; files: string[] };
   chosenCount?: number;
   total?: number;
@@ -39,9 +40,9 @@ export interface RunRecord {
   results: TestResult[];
   /** Steps that failed, by name (`lint`, `test`, `e2e`, `visual`; `verify:quick` in runs before the stages). */
   failedSteps: string[];
-  /** Fast runs: whether the snapshots ran (ADR 048: a snapshot failure they skipped is an escape). */
+  /** Fast runs before ADR 205: whether the snapshots ran.  */
   ranVisual?: boolean;
-  /** ADR 174: it ran the phone project's tests, all of them. */
+  /** Fast runs before ADR 205: whether it ran the phone project's tests (ADR 174). */
   ranPhone?: boolean;
   reasons?: string[];
 }
