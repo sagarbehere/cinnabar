@@ -961,3 +961,66 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** (keys) work each key out again from the title, body and time macOS lists, or keep the keys on this device beside its list; (permissions) the default set, or those used; (link) a new opener plugin, or a command of the app's own.
 - **Picked:** the keys kept on this device (`REMINDER_KEYS`, a device's own local value, changed under the windows' lock), read against macOS's pending list: a number macOS no longer holds is gone, a number with no key kept is withdrawn; the nine permissions the scheduler and the click use, in a capability for macOS alone; `open_notification_settings` in `lib.rs`, running macOS's `open` on the pane's fixed address.
 - **Why:** a time macOS lists comes back in its own form and a title can repeat, so a key worked out again could replace what didn't change or keep what did; macOS's list stays the truth for what is still to come; least privilege for a plugin new to the app; one fixed address needs no plugin.
+
+## D148 — notifications kept on while the OS has no answer for the app (R-456; [UI-106], 2026-11-13)
+
+- **Question:** the switch reads on when notifications are on and macOS isn't refusing; the planner plans only when macOS allows. With the setting on and macOS's answer forgotten (a reset, a new signature, B-75) the switch is on and nothing is planned, silently.
+- **Options:** (a) the switch reads off, and a tap asks again; (b) on, with a line "Notifications need allowing again".
+- **Picked:** (a), through one core `notifyState` the planner and Settings both read.
+- **Why:** it needs no new words, the tap that turns it on is already the one that asks, and the switch never claims what isn't happening.
+
+## D149 — a date property's fixed time set in another zone, in the pane (R-465; [PROP-27], [UI-98], 2026-11-13)
+
+- **Question:** a deadline set at 17:00 in Kolkata shows "in Kolkata" beneath it in the pane (D108); a date property's fixed time doesn't.
+- **Options:** the zone line for date properties too, or built-in dates only.
+- **Picked:** the zone line for date properties' fixed times, in the pane's row; the chip keeps one line.
+- **Why:** [PROP-27] says such a time is "fixed like a deadline's", and [UI-98] gives the zone line to the panes' date rows without exception.
+
+## D150 — where the repeat builder's focus starts under a finger (R-467; [UI-102], 2026-11-13)
+
+- **Question:** the builder focuses its phrase line on open; on the iPhone that likely raises the keyboard over its toggles, *Ends* and *Repeat*.
+- **Options:** the phrase line everywhere; the form under a finger and the phrase line with keys.
+- **Picked:** the form under a finger (`pointer.finger`), the phrase line with keys; the phone test asserts no text field has the focus.
+- **Why:** the builder is a form of choices first; the other sheets where nothing need be typed choose their own focus; a finger taps the line when it wants to type.
+
+## D151 — a reminder clicked at a cold launch against text kept from the last run (R-442; [UI-110], [UI-90], 2026-11-13)
+
+- **Question:** a cold launch both opens a clicked reminder's task and restores the entry's kept text in its view; today the restore runs last and undoes the click.
+- **Options:** (a) the click wins: its task opens; the kept text comes back as the entry's draft without switching the view; (b) the kept text wins, the click selecting the task only if that view shows it.
+- **Picked:** (a): the restore is queued before clicks are listened for.
+- **Why:** the click is the person's latest act and [UI-110] promises the task opens; [UI-90] promises the text survives, which a draft keeps.
+
+## D152 — a repeat with no second date within the horizon (R-458; [DATA-53], [DATA-54], ADR 204 decision 5, 2026-11-13)
+
+- **Question:** "every 11 years" or "every 3 years on 29 feb" is accepted and ends at its first completion, the engine finding nothing past ten years.
+- **Options:** refuse it ("has no second date in the next ten years"), or allow it with a builder warning.
+- **Picked:** refused in `repeatPlan`, like a repeat with no first date; a repeat with an end is unaffected.
+- **Why:** a repeat that quietly becomes a one-off is worse than a clear no, and the refusal is the same kind [DATA-53] already makes.
+
+## D153 — a reminder's click from a screen or the view editor (R-441; [UI-110], [UI-67], 2026-11-13)
+
+- **Question:** a warm click opens its task behind Settings, Help, the Trash or the view editor, skipping [UI-67]'s question.
+- **Options:** the click's own path closing what it finds; one action shared with the palette.
+- **Picked:** one "open from outside the list" action (leave the editor, asking about changes; close a screen; open the view or task), used by the palette, the click and B-90's path.
+- **Why:** [UI-110] says "as choosing it in quick find does"; one path, so the agent and a phone's deep link get it too.
+
+## D154 — the notification words until Phase 7 (R-444; [UI-106], [UI-107], 2026-11-13)
+
+- **Question:** the words name macOS and write the display name by hand; Phase 7's words per platform wait on Q128.
+- **Options:** neutral words now; macOS's words now with the name from `APP_DISPLAY_NAME`.
+- **Picked:** macOS's words, the name from `APP_DISPLAY_NAME`, the 60 from `PLANNED_AT_MOST`, the button showing its command's title.
+- **Why:** only the Mac reminds today, so its words are right; the fixed point is fixed now and the guard added; Q128 decides the rest with the iOS build.
+
+## D155 — the scheduler's first plan in each process (R-439; ADR 200 decision 49, [UI-106], [UI-108], 2026-11-13)
+
+- **Question:** the plugin's pending list holds only what this process scheduled, so after a relaunch earlier reminders can't be seen or withdrawn.
+- **Options:** cancel everything this app has pending at each process's first plan; keep the numbers in local state and cancel them by number; wait for an upstream fix.
+- **Picked:** the first plan of each process cancels all of this app's pending reminders and clears `REMINDER_KEYS`, then schedules; dropped at a reviewed plugin bump that lists what the OS holds.
+- **Why:** it is exact whatever an earlier process left (a number kept locally misses one an older build scheduled), costs one call per launch, and the plan rebuilds everything at once anyway.
+
+## D156 — re-planning on waking and on a clock change (R-457, R-453; [UI-108], ADR 200 decision 46, 2026-11-13)
+
+- **Question:** [UI-108] promises a re-plan on waking and when the clock changes; the app re-plans on a refresh and a focus only, and its day tick runs only while shown.
+- **Options:** reword [UI-108] to what is built; build the triggers.
+- **Picked:** built: the one minute ticker (R-453) posts a plan when the wall clock has moved more than a minute from what it expected (a wake, a clock change) or the day changed, and keeps ticking for this check while the Mac app is hidden; the permission is re-read on a page shown as well as a focus.
+- **Why:** the plugin turns each time into a span from now, so a clock change shifts every pending reminder; the check is a comparison in a tick that already runs.

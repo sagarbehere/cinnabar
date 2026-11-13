@@ -78,6 +78,7 @@ They wrote 35 findings and 16 questions. Merged: **26 findings**, **12 questions
 - **Canonical:** the schedule in core over a `post`-like seam (`scheduleRepairs({ post, maintenance, onRepaired })`); the runner's chain in a module both apps take; the app keeps its busy notice and targets.
 - **Steps:** Q118; move them with their tests; the agent wires the same, with its own second-start test.
 - **Spec/ADR:** an ADR at Phase 6's start. **Guard:** the moved tests; ADR 053's signature follows the file.
+- **Status:** open: B-141 (at Phase 8's start; R-455 of `2026-11-13-architecture-review.md`).
 
 #### R-329 Which new-task control shows is decided twice in App.vue
 - **Severity:** minor. Reviewer A-7.
