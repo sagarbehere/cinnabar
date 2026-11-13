@@ -2,7 +2,6 @@
 // holds for this app. Only the Mac app has one (`tauri-notifier.ts`); in a browser it is null ([UI-107]).
 import type { NotifyPermission, Reminder, Scheduled } from '@cinnabar/core';
 
-
 export interface Notifier {
   /** The OS's answer now, asking nothing. */
   permission: () => Promise<NotifyPermission>;

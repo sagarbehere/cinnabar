@@ -142,7 +142,7 @@ describe('every ownership signature catches one form and lets its nearest legiti
   });
   it('literal-display-name: also a template\'s text on a line of its own, and a tag\'s text; never a comment\'s line (review F1 of 6257803, lesson 8)', () => {
     const check = (file: string, line: string) => scanFile(file, line, signature('literal-display-name')).hits;
-    for (const caught of ['  Welcome to Cinnabar', '<span>About Cinnabar</span>', '      keeps outside Cinnabar’s encryption.`,', "{{ 'Cinnabar' }}"]) expect(check('packages/ui/src/components/About.vue', caught), caught).not.toEqual([]);
+    for (const caught of ['  Welcome to Cinnabar', '  Cinnabar keeps your data', '  Cinnabar.', '  {{ count }} tasks in Cinnabar', '  Sync (Cinnabar) keeps', '<span>About Cinnabar</span>', '      keeps outside Cinnabar’s encryption.`,', "{{ 'Cinnabar' }}"]) expect(check('packages/ui/src/components/About.vue', caught), caught).not.toEqual([]);
     for (const passed of ['  // [UI-106] Settings → Notifications\' link when macOS has notifications off for Cinnabar.', ' * which Cinnabar keeps', '<!-- Cinnabar -->', 'const name = APP_DISPLAY_NAME;', "import { x } from '@cinnabar/core';"]) expect(check('packages/ui/src/components/About.vue', passed), passed).toEqual([]);
   });
 

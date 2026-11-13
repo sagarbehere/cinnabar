@@ -223,12 +223,12 @@ function isFileHeader(lines: readonly string[], end: number): boolean {
 
 /**
  * literal-display-name's pattern (R-444; review F1 of 6257803): the name, escaped, in a string, in a template's text after
- * a tag on its line, or in a line of bare words (a template's text on a line of its own, a template literal's continued
- * line); never on a comment's line.
+ * a tag on its line, or in a line of bare words (a template's text on a line of its own, `{{ }}` and brackets in it, a
+ * template literal's continued line, the name first or later); never on a comment's line (review F1 of 76ba018).
  */
 function displayNamePattern(name: string): RegExp {
   const n = `\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`;
-  return new RegExp(`^(?!\\s*(?://|/?\\*|<!--))(?:.*?(?:['"\`][^'"\`]*${n}|>[^<{]*${n})|\\s*[^\\s<>{}=;:()'"\`@/*-][^<>{}=;()'"\`]*${n})`);
+  return new RegExp(`^(?!\\s*(?://|/?\\*|<!--))(?:.*?(?:['"\`][^'"\`]*${n}|>[^<{]*${n})|\\s*(?=[^\\s<>{}=;:()'"\`@/*-]|\\{\\{)(?:[^<>{};=()'"\`]|\\}\\}|\\{\\{|[()])*${n})`);
 }
 
 export const SIGNATURES: Signature[] = [

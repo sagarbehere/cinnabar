@@ -59,8 +59,8 @@ describe('a CommandButton’s label', () => {
       const attrs = attributesFrom(text, start);
       const command = /(?:^|\s)command="([^"]+)"/.exec(attrs)?.[1];
       const after = start + attrs.length + 1;
-      // an icon beside the words, and a plain span around them, aren't the words (review F2 of 6257803)
-      const shown = text.slice(after, text.indexOf('</CommandButton>', after)).replace(/<Icon\b[^>]*\/>/g, '').replace(/<\/?span\b[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+      // an icon beside the words, a span around them, and a span holding only `{{ keys }}` aren't the words (review F2 of 6257803, F4 of 76ba018)
+      const shown = text.slice(after, text.indexOf('</CommandButton>', after)).replace(/<Icon\b[^>]*\/>/g, '').replace(/<span\b[^>]*>\s*\{\{[^}]*\}\}\s*<\/span>/g, '').replace(/<\/?span\b[^>]*>/g, '').replace(/\s+/g, ' ').trim();
       const label = /(?:^|\s)label="([^"]+)"/.exec(attrs)?.[1];
       return command && !attrs.trimEnd().endsWith('/') && shown && !/[{<]/.test(shown) ? [{ command, shown, ...(label ? { label } : {}) }] : [];
     });
