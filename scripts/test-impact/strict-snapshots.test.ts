@@ -1,8 +1,9 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { git } from '../lib/git';
-import { changedComponents, componentsNoStoryDraws, STRICT_STORIES_ENV, storiesRendering, storyId, strictBase, strictStories, visualRun, vueImports } from './strict-snapshots';
+import { changedPaths, git } from '../lib/git';
+import { appendRun } from './runlog';
+import { changedComponents, componentsNoStoryDraws, STRICT_STORIES_ENV, storiesRendering, storyId, strictBase, strictBaseIn, strictStories, strictStoriesFor, visualRun, vueImports } from './strict-snapshots';
 import { testDir } from '../../tests/setup/test-dir';
 
 const C = 'packages/ui/src/components';
@@ -92,6 +93,36 @@ describe('ADR 103: the stories compared strictly', () => {
     expect(strictBase('passed', 'parent', 'sha')).toBe('passed');
     expect(strictBase(null, 'parent', 'sha')).toBe('parent');
     expect(strictBase(null, null, 'sha')).toBe('sha'); // a first commit: nothing before it to compare with
+  });
+
+  it('D159 (review F1 of 7e069e7): with a passing full run before a pushed component change, --update compares strictly what the full run does; a first commit with none, nothing', () => {
+    vi.stubEnv('TEST_IMPACT_DIR', testDir('strict-base-runs'));
+    const repo = testDir('strict-base');
+    const write = (path: string, text: string) => {
+      mkdirSync(join(repo, path, '..'), { recursive: true });
+      writeFileSync(join(repo, path), text);
+    };
+    const commit = (m: string) => {
+      git(['add', '.'], { cwd: repo });
+      git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', m], { cwd: repo });
+      return git(['rev-parse', 'HEAD'], { cwd: repo });
+    };
+    write(`${S}/List.story.vue`, "import List from '../components/List.vue';");
+    write(`${C}/List.vue`, '<template />');
+    git(['init', '-q'], { cwd: repo });
+    const first = commit('base');
+    expect(strictBaseIn(repo, first)).toBe(first); // no parent, no run: nothing before it
+    appendRun({ at: '2026-11-14T00:00:00Z', machine: 'mac', tier: 'full', tree: 't', commit: first, seconds: 1, results: [], failedSteps: [] });
+    write(`${C}/List.vue`, '<template><b /></template>');
+    commit('a component changed');
+    write('docs/notes.md', 'x');
+    const head = commit('docs');
+    git(['branch', 'pushed'], { cwd: repo });
+    git(['branch', '--set-upstream-to=pushed'], { cwd: repo }); // all of it pushed: nothing unpushed to compare
+    expect(strictBaseIn(repo, head)).toBe(first); // the passing run, not the parent
+    const fullRuns = strictStoriesFor(changedPaths(strictBaseIn(repo, head), head, repo).map((c) => c.path), repo);
+    expect(fullRuns).toEqual(['src-stories-list-story-vue']);
+    expect(strictStories(repo)).toEqual(fullRuns);
   });
 
   it('ADR 110: `--update` compares the changed components’ stories strictly, so a change past the bound is rewritten; without it nothing is added', () => {
