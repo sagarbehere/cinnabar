@@ -13,7 +13,7 @@ import { valueProblem } from './tasks';
 import { fixedClock, liveTasks, runOp, storedRows, testCore, writtenElsewhere, type TestCore } from './testing';
 
 // [PROP-27] ADR 200 decision 16: a date property's value with a time, fixed like a deadline's. The clock is in Stockholm,
-// at 10:00 there on Tuesday 10 November 2026.
+// at 09:00 there on Tuesday 10 November 2026.
 const HERE = 'Europe/Stockholm';
 const LA = 'America/Los_Angeles';
 const TODAY = '2026-11-10';

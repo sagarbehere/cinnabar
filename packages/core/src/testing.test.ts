@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { localIsoDate } from './clock';
 import { doneCopyId } from './ids';
-import { createTestCore, doneCopyStored, fixedClock, OTHER_DEVICE, readTask, storedAs, storedRows, writtenElsewhere } from './testing';
+import { completeTasks } from './operations/tasks';
+import { createTestCore, doneCopyStored, fixedClock, OTHER_DEVICE, readTask, repeatStored, runOp, storedAs, storedRows, writtenElsewhere } from './testing';
 
 // ADR 120: the one way tests write rows, as sync leaves them.
 
@@ -48,16 +49,28 @@ describe('the frozen clock (R-472)', () => {
 });
 
 describe('a done copy stored as another device’s step leaves it (R-451)', () => {
-  it('[DATA-57] [DATA-56] under the id its columns make, done, without a repeat, readable as a task', async () => {
+  it('[DATA-57] [DATA-56] under the id its columns make, done, without a repeat, the series’ own columns kept, readable as a task', async () => {
     const t = createTestCore();
-    const series = await t.task({ title: 'Water plants' });
+    const series = await t.task({ title: 'Plan the garden', notes: 'seeds first', someday: true });
     const step = await t.task({ title: 'Check the soil', parentId: series });
     const copy = await doneCopyStored(t, series, '2026-09-20');
     expect(copy).toBe(doneCopyId(t.ctx, series, '2026-09-20'));
-    expect(await readTask(t, copy)).toMatchObject({ title: 'Water plants', status: 'done', parent_id: null, repeat_of: series, repeat_date: '2026-09-20', copy_of: null, recurrence: null });
-    const sub = await doneCopyStored(t, series, '2026-09-20', { sub: step, parent: copy, values: { title: 'Check the soil' } });
+    expect(await readTask(t, copy)).toMatchObject({ title: 'Plan the garden', notes: 'seeds first', status: 'done', parent_id: null, repeat_of: series, repeat_date: '2026-09-20', copy_of: null, recurrence: null });
+    const sub = await doneCopyStored(t, series, '2026-09-20', { sub: step, parent: copy });
     expect(sub).toBe(doneCopyId(t.ctx, series, '2026-09-20', step));
-    expect(await readTask(t, sub)).toMatchObject({ parent_id: copy, copy_of: step, status: 'done' });
+    expect(await readTask(t, sub)).toMatchObject({ title: 'Check the soil', parent_id: copy, copy_of: step, status: 'done' });
     expect((await storedRows(t, 'task', { id: copy }))[0]).toMatchObject({ updated_by: OTHER_DEVICE, completed_at: expect.any(String) });
+  });
+
+  it('[DATA-57] its columns are the ones the real writer gives a copy of the same series (but its dates, the occurrence’s)', async () => {
+    const t = createTestCore();
+    const series = await t.task({ title: 'Water plants', notes: 'the ferns too', someday: true, do_date: FIXTURE_TODAY }, { asLeft: true });
+    await repeatStored(t, series, 'FREQ=DAILY');
+    await runOp(t, completeTasks, { ids: [series] });
+    const written = (await storedRows(t, 'task', { id: doneCopyId(t.ctx, series, FIXTURE_TODAY) }))[0]!;
+    const stored = (await storedRows(t, 'task', { id: await doneCopyStored(t, series, '2026-09-20') }))[0]!;
+    const DIFFER = new Set(['id', 'order_key', 'created_at', 'created_by', 'updated_by', 'completed_at', 'repeat_date', 'do_date', 'createdAt', 'updatedAt']);
+    const shape = (row: Record<string, unknown>) => Object.fromEntries(Object.entries(row).filter(([c]) => !DIFFER.has(c)));
+    expect(shape(stored)).toEqual(shape(written));
   });
 });

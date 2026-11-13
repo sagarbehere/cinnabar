@@ -1,5 +1,5 @@
 // Test support for core (not exported from index.ts): an in-memory SQLite adapter with a fixed clock.
-import { isSigned } from './tables';
+import { isSigned, writableValues } from './tables';
 import { asPropId, asPropKey, type Change, type PropId } from '@cinnabar/filter';
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
 import type { LocalState, Row, StorageAdapter, TableName } from '@cinnabar/storage/adapter';
@@ -258,15 +258,20 @@ export async function repeatStored(t: Pick<TestCore, 'storage'>, id: string, rul
 
 /**
  * [DATA-57] [DATA-56] A done copy of `series`'s occurrence on `date` (a subtask's, with `sub`: its `copy_of`), as another
- * device's step stored it: the row `writeDoneCopiesTx` writes (done, completed and created now, no repeat, its id made from
- * its columns), under `parent` (the series' parent: none unless given), `values` over it (R-451). A copy built another
- * way is a malformed one on purpose, and says so.
+ * device's step stored it: `copyRow`'s row (`done-copy.ts`): every writable column of the series' (or the subtask's) stored
+ * row as it is now, then done, completed and created now, without a repeat, its id made from its columns, under the series'
+ * own parent or `parent` (R-451; review F1 of dc50eb3); `values` over it. Its tags and values aren't copied. A copy built
+ * another way is a malformed one on purpose, and says so.
  */
 export async function doneCopyStored(t: TestCore, series: string, date: string, o: { sub?: string; parent?: string | null; values?: Row } = {}): Promise<string> {
   const id = doneCopyId(t.ctx, series, date, o.sub);
+  const [source] = await storedRows(t, 'task', { id: o.sub ?? series });
+  if (!source) throw new Error(`doneCopyStored: no task ${o.sub ?? series}`);
+  const [seriesRow] = o.sub ? await storedRows(t, 'task', { id: series }) : [source];
   const at = t.ctx.clock.now();
+  const { [BOOKKEEPING]: _signer, ...columns } = writableValues(t.storage, source);
   await writtenElsewhere(t, 'task', id, {
-    title: 'Water plants', inbox: 0, parent_id: o.parent ?? null, order_key: appendKey(null, id), created_at: at, created_by: OTHER_DEVICE,
+    ...columns, parent_id: o.parent !== undefined ? o.parent : (seriesRow?.parent_id ?? null), order_key: appendKey(null, id), created_at: at, created_by: OTHER_DEVICE,
     status: 'done', completed_at: at, recurrence: null, repeat_done: null, repeat_of: series, repeat_date: date, copy_of: o.sub ?? null, ...o.values,
   });
   return id;

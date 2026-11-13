@@ -1,4 +1,5 @@
 import { addDays } from '@cinnabar/filter';
+import { zonedClock } from '@cinnabar/core';
 import { seedFixture } from '@cinnabar/core/seed';
 import type { StorageAdapter } from '@cinnabar/storage/adapter';
 import { describe, expect, it } from 'vitest';
@@ -24,7 +25,8 @@ describe('nothing writes synced data at start-up or on refresh (docs/architectur
     const { storage, writes } = watchingWrites(first.core.storage);
     let newDay = (): void => undefined;
     let day = first.core.ctx.clock.today();
-    const again = await createTestStore({ storage, newAccount: false, device: first.core.ctx.device, clock: { ...first.core.ctx.clock, today: () => day }, watchMinute: (f) => (newDay = f) });
+    let now = `${day}T09:00:00.000Z`;
+    const again = await createTestStore({ storage, newAccount: false, device: first.core.ctx.device, clock: zonedClock('UTC', () => now), watchMinute: (f) => (newDay = f) });
     await again.store.idle();
     for (const command of ['view.jump.1', 'view.jump.2', 'view.jump.3', 'trash.open', 'settings.open', 'help.open', 'view.jump.1'] as const) {
       await again.store.run(command);
@@ -32,6 +34,7 @@ describe('nothing writes synced data at start-up or on refresh (docs/architectur
     }
     const views = again.store.state.views;
     day = addDays(day, 1);
+    now = `${day}T09:00:00.000Z`; // R-472: the day turns with the clock's now, not its today alone
     newDay(); // [DATA-03] the minute's turn finds a new day, and refreshes everything (review F1 of 759dd94)
     await again.store.idle();
     expect([again.store.state.today, again.store.state.views === views]).toEqual([day, false]); // a refresh ran

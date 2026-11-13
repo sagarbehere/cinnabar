@@ -140,7 +140,7 @@ describe('[UI-108] [DATA-49] a change of the clocks within the 7 days', () => {
 });
 
 describe('[UI-105] [UI-108] the tasks that may remind, as stored', () => {
-  const clock = fixedClock(DAY, ZONE); // now 09:00 UTC, 10:00 here
+  const clock = fixedClock(DAY, ZONE); // now 09:00 here (R-472)
   const t0 = () => createTestCore({ clock });
 
   it('[UI-105] open tasks with dates of their own; not done ones, ones in the Trash or in Someday (inherited too), nor a date a subtask inherits', async () => {

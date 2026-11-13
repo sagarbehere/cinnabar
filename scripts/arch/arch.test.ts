@@ -139,6 +139,19 @@ describe('ownership signatures (ADR 046)', () => {
     expect(ids.sort()).toEqual(['command-context-by-hand', 'detached-doc-comment', 'done-copy-by-hand', 'exception-without-reason', 'fixture-date-literal', 'hand-written-recurrence', 'quadratic-group', 'stacked-doc-comment', 'suppression-without-reason', 'temp-dir-by-hand', 'test-name-apostrophe', 'test-storage']);
   });
 
+  it('a done copy written by hand: a row or rows from elsewhere, a storedAs, a mutate or an upsert naming repeat_of; a read or a row for a pure function passes (R-451, review F5 of dc50eb3)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'done-copy-by-hand');
+    const text = [
+      "await writtenElsewhere(t, 'task', id, { repeat_of: s, repeat_date: d });",
+      "await writtenElsewhere(t, ids.map((id) => ({ table: 'task' as const, id, values: { status: 'done', repeat_of: s } })));",
+      "await storedAs(t, { status: 'done', repeat_of: s });",
+      "await t.storage.mutate([{ type: 'upsert', table: 'task', id, values: { repeat_of: s } }]);",
+      "expect(row).toMatchObject({ repeat_of: s });",
+      "expect(chips({ status: 'done', repeat_of: 't1' })).toEqual([]);",
+    ].join('\n');
+    expect(scanFile('packages/core/src/x.test.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+  });
+
   it('a list of command ids: two or more, one, or written `as const`; not a type indexed by an id (R-134)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'command-id-list');
     const text = ["const ids = ['view.unpin', 'view.delete'];", "const ids = ['view.restoreTask' as const, 'view.delete'];", "const gone = ['view.delete'];", "const one = ['view.restoreTask' as const];",

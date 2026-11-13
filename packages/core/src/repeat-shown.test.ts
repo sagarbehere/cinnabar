@@ -59,15 +59,17 @@ describe('a repeat as shown', () => {
   });
 
   it('[UI-103] a subtask’s done copy and a reopened occurrence show no ↻', async () => {
-    const series = await t.task({ title: 'Series', do_date: FIXTURE_TODAY });
-    const step = await t.task({ title: 'Step', parentId: series });
-    await repeatStored(t, series, 'FREQ=WEEKLY');
+    const series = await t.task({ title: 'Water plants', do_date: FIXTURE_TODAY });
+    const step = await t.task({ title: 'Repot', parentId: series });
+    await repeatStored(t, series, 'FREQ=WEEKLY;WKST=MO;BYDAY=SU');
     const week = addDays(FIXTURE_TODAY, -7);
     const copy = await doneCopyStored(t, series, week);
-    await doneCopyStored(t, series, week, { sub: step, parent: copy, values: { title: 'Repot' } }); // a subtask's copy
-    expect(await shownOf('Repot')).toBeNull();
+    const stepCopy = await doneCopyStored(t, series, week, { sub: step, parent: copy }); // a subtask's copy, titled as the subtask
+    const shownOfId = async (id: string) => repeatShown((await rows()).find((r) => r.id === id)!);
+    expect(await shownOfId(stepCopy)).toBeNull();
     await writtenElsewhere(t, 'task', copy, { status: 'open', completed_at: null }); // the occurrence open again ([DATA-60])
-    expect(await shownOf('Water plants')).toBeNull();
+    expect(await shownOfId(copy)).toBeNull();
+    expect(await shownOfId(series)).toMatchObject({ kind: 'repeats' }); // the series itself still shows it
   });
 
   it('[UI-103] the pane’s Repeat row: none, the repeat and its next, the last, inert, unreadable, done, and a done occurrence', async () => {
