@@ -244,10 +244,17 @@ export async function loadViews(ctx: CoreContext): Promise<View[]> {
 }
 
 export async function getView(ctx: CoreContext, id: string): Promise<View> {
+  const view = await findView(ctx, id);
+  if (!view) throw new CoreError('That view doesn’t exist.');
+  return view;
+}
+
+/** A live view by id, or undefined when there is none (deleted, or not yet synced here): for a reader that goes on without it. */
+export async function findView(ctx: CoreContext, id: string): Promise<View | undefined> {
   const [row] = await ctx.storage.query({ sql: `SELECT * FROM view WHERE id = ? AND ${notDeleted()}`, params: [id] });
-  if (!row) throw new CoreError('That view doesn’t exist.');
+  if (!row) return undefined;
   const [view] = await withKeptDates(ctx, [decodeView(row)]);
-  return view as View; // one in, one out
+  return view; // one in, one out
 }
 
 // ---------------------------------------------------------------------------

@@ -9,7 +9,9 @@ import { listText, plural } from './plural';
 import { decodedTasksOf, textOrNull, type DecodedTask, type Schema } from './query';
 import { stillRepeats } from './recurrence';
 import { parsedJson } from './json';
-import { doneCopyId } from './ids';
+import { builtinViewId, doneCopyId } from './ids';
+import { matchingIds } from './into-view';
+import { findView, viewNeedsRepair } from './views';
 import { statusIs } from './status';
 
 /** [UI-106] *Notify on this device*: kept on this device only, off until turned on there; a device's own, which a join carries (ADR 140). */
@@ -282,7 +284,7 @@ export interface ClickOutcome {
 }
 
 /**
- * [UI-110] A click on a reminder, as the tasks are now: its task selected; one deleted or done since, a sentence instead; an
+ * [UI-110] A click on a reminder, as the tasks are now: its task selected, in Today when Today lists it; one deleted or done since, a sentence instead; an
  * occurrence completed since (its done copy is there, [DATA-57]), the task selected with "Already completed · next …". On the
  * morning summary, Today, with the first task it named selected while that task is open and live.
  */
@@ -291,10 +293,22 @@ export async function clickOutcome(ctx: CoreContext, schema: Schema, opens: Remi
   if (opens.kind === 'today') return { today: true, select: task?.status === 'open' ? task.id : null, say: null };
   if (!task) return { today: false, select: null, say: CLICK_WORDS.deleted };
   if (task.status === 'done') return { today: false, select: null, say: CLICK_WORDS.done };
+  return { today: await todayLists(ctx, schema, task.id), select: task.id, say: await completedSince(ctx, schema, task, { occurrence: opens.occurrence, formatDate }) };
+}
+
+/** [UI-110] Whether Today lists the task now; no when Today isn't there or needs repair (§3: checked before its query). */
+async function todayLists(ctx: CoreContext, schema: Schema, id: string): Promise<boolean> {
+  const today = await findView(ctx, builtinViewId(ctx, 'today'));
+  return today !== undefined && !viewNeedsRepair(schema, today) && (await matchingIds(ctx, schema, today.filter, [id])).has(id);
+}
+
+/** [UI-110] "Already completed · next …" when the occurrence a reminder named has its done copy ([DATA-57]), else null. */
+async function completedSince(ctx: CoreContext, schema: Schema, task: DecodedTask, o: { occurrence: IsoDate | null; formatDate: (date: IsoDate) => string }): Promise<string | null> {
+  const { occurrence, formatDate } = o;
   const repeat = stillRepeats(task);
-  if (!repeat || !opens.occurrence) return { today: false, select: task.id, say: null };
-  const [copy] = await decodedTasksOf(ctx, schema, [doneCopyId(ctx, task.id, opens.occurrence)]);
-  if (copy?.status !== 'done') return { today: false, select: task.id, say: null };
+  if (!repeat || !occurrence) return null;
+  const [copy] = await decodedTasksOf(ctx, schema, [doneCopyId(ctx, task.id, occurrence)]);
+  if (copy?.status !== 'done') return null;
   const next = ownDate(task, repeat.anchor, ctx.clock.timeZone)?.date;
-  return { today: false, select: task.id, say: next ? `Already completed · next ${formatDate(next)}` : 'Already completed' };
+  return next ? `Already completed · next ${formatDate(next)}` : 'Already completed';
 }

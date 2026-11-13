@@ -6,6 +6,7 @@ import { DEFAULT_MORNING_TIME, MORNING_TIME_SETTING, morningTime, setSettingTx, 
 import { settingId } from './ids';
 import { createTestCore, fixedClock, repeatStored, writtenElsewhere } from './testing';
 import { inTx } from './tx';
+import { seedNewAccount } from './views';
 
 const DAY = '2026-11-16'; // a Monday
 const ZONE = 'Europe/Stockholm'; // UTC+1 in November
@@ -251,6 +252,17 @@ describe('[UI-110] a click', () => {
     expect(await clickOutcome(t.ctx, await t.schema(), planned!.opens, date)).toEqual({ today: false, select: id, say: null }); // not yet completed
     await inTx(t.ctx, async (tx) => void (await completeTasks(tx, t.ctx, await t.schema(), { ids: [id] })));
     expect(await clickOutcome(t.ctx, await t.schema(), planned!.opens, date)).toEqual({ today: false, select: id, say: 'Already completed · next on 2026-11-17' });
+  });
+
+  it('[UI-110] a reminder’s task opens in Today when Today lists it; else over the open view; with no Today (not yet synced here), over the open view too', async () => {
+    const t = createTestCore({ clock });
+    const listed = await t.task({ title: 'Do today', do_date: DAY, do_time: '17:00' });
+    expect((await clickOutcome(t.ctx, await t.schema(), open(listed), date)).today).toBe(false); // no views in this account yet
+    await seedNewAccount(t.ctx);
+    const s = await t.schema();
+    const later = await t.task({ title: 'Next week', do_date: '2026-11-23', do_time: '09:00' });
+    expect(await clickOutcome(t.ctx, s, open(listed), date)).toEqual({ today: true, select: listed, say: null });
+    expect(await clickOutcome(t.ctx, s, open(later), date)).toEqual({ today: false, select: later, say: null });
   });
 
   it('[UI-110] the morning summary opens Today with its first named task selected; with that task gone, nothing selected and nothing said', async () => {

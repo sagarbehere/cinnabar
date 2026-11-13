@@ -161,6 +161,19 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     expect([t.store.state.selection, t.store.state.detailOpen]).toEqual([[id], true]);
   });
 
+  it('[UI-110] a click on a task that has left the open view (the Inbox) opens Today, where it is listed, with it selected (the owner’s check, 2026-11-13)', async () => {
+    const localState = createMemoryLocalState();
+    const first = await createTestStore({ notifier: null, localState });
+    await first.store.run('view.jump.1'); // the Inbox, kept as the last view
+    const id = await first.core.task({ title: 'Blog image', do_date: FIXTURE_TODAY, do_time: '16:36', inbox: false });
+    await first.store.idle();
+    const { notifier } = testNotifier();
+    const held = { opens: JSON.stringify({ kind: 'task', taskId: id, kinds: ['do'], occurrence: null }) };
+    const t = await createTestStore({ notifier: { ...notifier, onClick: async (clicked) => clicked(held) }, storage: first.core.storage, localState });
+    await t.store.idle();
+    expect([t.store.state.viewId, t.store.state.selection, t.store.state.detailOpen]).toEqual([builtinViewId(t.core.ctx, 'today'), [id], true]);
+  });
+
   it('[UI-107] in a browser there is no switch: Settings shows the browser’s words, and the morning time can still be changed', async () => {
     const t = await createTestStore({ notifier: null });
     expect(t.store.notifyShown.value).toBeNull();
