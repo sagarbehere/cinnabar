@@ -80,6 +80,8 @@ export interface Seed {
   sort: ViewSort;
   group_by: GroupBy;
   drop_rules: DropRule[];
+  /** [VIEW-21] The sidebar shows its count unless the view chooses otherwise: Inbox and Today. */
+  counted?: true;
 }
 
 /** [VIEW-08] The Inbox: newest captures first; subtasks keep the order they were written in. */
@@ -89,9 +91,9 @@ const byDoDate: ViewSort = { kind: 'fields', fields: [{ field: 'do_date', dir: '
 export const BUILTIN_VIEWS: readonly Seed[] = [
   // ADR 019, ADR 020: Inbox, Anytime and Someday are plain filters on inherited fields; Today
   // includes what's due or has a deadline today.
-  { key: 'inbox', name: 'Inbox', icon: 'inbox', filter: 'open & inbox & no do & no tags & !someday', sort: INBOX_SORT, group_by: null, drop_rules: [] },
+  { key: 'inbox', name: 'Inbox', icon: 'inbox', filter: 'open & inbox & no do & no tags & !someday', sort: INBOX_SORT, group_by: null, drop_rules: [], counted: true },
   {
-    key: 'today', name: 'Today', icon: 'star', filter: 'open & (do <= today | due <= today | deadline <= today)', sort: { kind: 'manual', times: 'asc' }, group_by: { by: 'root' }, // [VIEW-20] times first
+    key: 'today', name: 'Today', icon: 'star', counted: true, filter: 'open & (do <= today | due <= today | deadline <= today)', sort: { kind: 'manual', times: 'asc' }, group_by: { by: 'root' }, // [VIEW-20] times first
     drop_rules: [{ field: 'do_date', action: 'set', value: { rel: 'today' } }],
   },
   {
@@ -116,6 +118,17 @@ export const BUILTIN_VIEWS: readonly Seed[] = [
 
 /** [VIEW-02] The built-in view this version knows by `id`, or none (a view of a later version's, or not a built-in one): what Reset asks. */
 export const builtinSeedOf = (ctx: CoreContext, id: string): Seed | undefined => BUILTIN_VIEWS.find((s) => builtinViewId(ctx, s.key) === id);
+
+/**
+ * [VIEW-21] Whether the sidebar shows a view's count when it has chosen nothing: a built-in view by its seed (Inbox and
+ * Today), one a later version added not; every view a person makes.
+ */
+export const countsByDefault = (ctx: CoreContext, view: Pick<View, 'id' | 'is_builtin'>): boolean =>
+  view.is_builtin ? builtinSeedOf(ctx, view.id)?.counted === true : true;
+
+/** [VIEW-21] Whether the sidebar shows a view's count: its own choice (`layout_opts.count`; a value that isn't true or false is none), else `byDefault`. */
+export const showsCount = (layoutOpts: Readonly<Record<string, unknown>>, byDefault: boolean): boolean =>
+  typeof layoutOpts.count === 'boolean' ? layoutOpts.count : byDefault;
 
 /** A filter written in core's code (a built-in view's, "Pin as view"'s `open`), which names no property and must read. */
 export function fixedFilter(text: string): Filter {

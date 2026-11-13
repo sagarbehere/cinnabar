@@ -1,3 +1,4 @@
+import { builtinViewId } from '@cinnabar/core';
 import { propertyIdOf } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
 import { inboxWith, northView, type TestStore } from './testing';
@@ -54,6 +55,23 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
     const { store } = await pinnedTrip();
     expect(builtin(store, 'Inbox')).toMatchObject({ tone: 'acc', count: 2, keys: '⌘1', repairNote: undefined });
     expect(builtin(store, 'Upcoming')).toMatchObject({ tone: 'red', count: undefined, keys: '⌘3' });
+  });
+
+  it('[VIEW-21] a view\'s *Show count in sidebar*, saved in the editor, puts its count in the sidebar or takes it out', async () => {
+    const { store, core } = await pinnedTrip();
+    await core.task({ title: 'Learn the cello', someday: true });
+    await store.idle();
+    expect(builtin(store, 'Someday')).toMatchObject({ count: undefined });
+    await store.testing.openViewEditor(builtinViewId(core.ctx, 'someday'));
+    store.editorSession.value!.setShowsCount(true);
+    await store.saveView();
+    await store.idle();
+    expect(builtin(store, 'Someday')).toMatchObject({ count: 1 });
+    await store.testing.openViewEditor(builtinViewId(core.ctx, 'inbox'));
+    store.editorSession.value!.setShowsCount(false);
+    await store.saveView();
+    await store.idle();
+    expect(builtin(store, 'Inbox')).toMatchObject({ count: undefined });
   });
 
   it('[VIEW-05] [VIEW-17] a saved view: its count (a task’s view: its open subtasks, none here) and key, in Saved views or its group; a finished task’s view says so', async () => {

@@ -8,13 +8,13 @@ const VIEW_ICONS: readonly IconName[] = ['inbox', 'star', 'calendar', 'layers', 
 /** A view's icon from its stored name; a name the app doesn't draw (or none) shows the filter icon. */
 export const viewIcon = (stored: string | null): IconName => VIEW_ICONS.find((i) => i === stored) ?? 'filter';
 
-/** A built-in view's look, by its key ([VIEW-01]); `counted`: the sidebar shows its count ([VIEW-15]). */
-export const BUILTIN_STYLE: Readonly<Record<string, { tone: ViewTone; filled?: boolean; counted: boolean }>> = {
-  inbox: { tone: 'acc', counted: true },
-  today: { tone: 'star', filled: true, counted: true },
-  upcoming: { tone: 'red', counted: false },
-  anytime: { tone: 'anytime', counted: false },
-  someday: { tone: 'someday', counted: false },
-  logbook: { tone: 'logbook', counted: false },
-  all: { tone: 'mute', counted: false }, // [VIEW-15]
+/** A built-in view's look, by its key ([VIEW-01]); whether the sidebar shows its count is the view's own ([VIEW-21], core's `showsCount`). */
+export const BUILTIN_STYLE: Readonly<Record<string, { tone: ViewTone; filled?: boolean }>> = {
+  inbox: { tone: 'acc' },
+  today: { tone: 'star', filled: true },
+  upcoming: { tone: 'red' },
+  anytime: { tone: 'anytime' },
+  someday: { tone: 'someday' },
+  logbook: { tone: 'logbook' },
+  all: { tone: 'mute' }, // [VIEW-15]
 };

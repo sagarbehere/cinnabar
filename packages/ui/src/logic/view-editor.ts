@@ -2,7 +2,7 @@
 // text and the rule rows, made once per opening. The component binds to it and the store reads it,
 // so nothing keeps a copy: whether there are changes ([UI-67]) and the draft as it would be saved
 // are worked out here.
-import { asChanged, groupingOf, NEW_VIEW, sameJson, ruleActions, ruleFields, sortingOf, sortsSubtasks as sortSortsSubtasks, timesFirst, type Changed, type ChipsMode, type SortField, type DropAction, type DropRule, type GroupBy, type View, type ViewInput, type ViewPatch, type ViewRuleCheck, type ViewSort, savesRules, viewAsStored, viewShapeProblem } from '@cinnabar/core';
+import { asChanged, groupingOf, NEW_VIEW, sameJson, showsCount, ruleActions, ruleFields, sortingOf, sortsSubtasks as sortSortsSubtasks, timesFirst, type Changed, type ChipsMode, type SortField, type DropAction, type DropRule, type GroupBy, type View, type ViewInput, type ViewPatch, type ViewRuleCheck, type ViewSort, savesRules, viewAsStored, viewShapeProblem } from '@cinnabar/core';
 import { formatFilter, parseFilter, type Filter, type Op, type SchemaContext } from '@cinnabar/filter';
 import { computed, reactive } from 'vue';
 import { fromBuilder, newCondition, toBuilder, type BuilderCondition, type BuilderGroup, type BuilderModel } from './builder';
@@ -24,6 +24,8 @@ export interface ViewDraft {
   chip_props: string[];
   drop_rules: DropRule[];
   pinned: boolean;
+  /** [VIEW-21] The view's display options as stored (its choice of a sidebar count, `count`). */
+  layout_opts: Record<string, unknown>;
 }
 export type EditorTab = 'builder' | 'text';
 
@@ -31,18 +33,18 @@ export type EditorTab = 'builder' | 'text';
 export function draftOf(v: View | undefined): ViewDraft {
   if (!v) {
     const n = NEW_VIEW;
-    return { name: '', filter: structuredClone(n.filter), sort: structuredClone(n.sort), group_by: n.group_by, hierarchy_mode: n.hierarchy_mode, drop_rules: [...n.drop_rules], pinned: n.pinned, chips: n.chips, chip_props: [...n.chip_props] };
+    return { name: '', filter: structuredClone(n.filter), sort: structuredClone(n.sort), group_by: n.group_by, hierarchy_mode: n.hierarchy_mode, drop_rules: [...n.drop_rules], pinned: n.pinned, chips: n.chips, chip_props: [...n.chip_props], layout_opts: { ...n.layout_opts } };
   }
   return {
     name: v.name, filter: v.filter, sort: sortingOf(v), group_by: groupingOf(v), hierarchy_mode: v.hierarchy_mode, chips: v.chips, chip_props: [...v.chip_props],
-    drop_rules: v.drop_rules as DropRule[], pinned: v.pinned,
+    drop_rules: v.drop_rules as DropRule[], pinned: v.pinned, layout_opts: { ...v.layout_opts },
   };
 }
 
 /** [UI-21] What Save of a new view sends: the draft's fields; core's write fills what they leave out (R-68, R-334). */
 export const toViewInput = (draft: ViewDraft): ViewInput => ({
   name: draft.name, filter: draft.filter, sort: draft.sort, group_by: draft.group_by, hierarchy_mode: draft.hierarchy_mode, chips: draft.chips, chip_props: draft.chip_props,
-  drop_rules: draft.drop_rules, pinned: draft.pinned,
+  drop_rules: draft.drop_rules, pinned: draft.pinned, layout_opts: draft.layout_opts,
 });
 
 /**
@@ -141,8 +143,8 @@ function filterEdits(s: EditorState, ctx: Ctx) {
   };
 }
 
-/** [UI-21] Name, layout, sort and chips. */
-function displayEdits(s: EditorState) {
+/** [UI-21] Name, layout, sort and chips; `countByDefault`: whether this view shows its sidebar count with no choice of its own ([VIEW-21]). */
+function displayEdits(s: EditorState, countByDefault: boolean) {
   const sortFields = (): SortField[] => (s.draft.sort.kind === 'fields' ? s.draft.sort.fields : []);
   /** [VIEW-11] "Sort subtasks too" (on unless turned off), kept across edits to the sort fields. */
   const sortsSubtasks = () => sortSortsSubtasks(s.draft.sort);
@@ -155,6 +157,9 @@ function displayEdits(s: EditorState) {
     setName: (name: string) => void (s.draft.name = name),
     setPinned: (pinned: boolean) => void (s.draft.pinned = pinned),
     setHierarchy: (mode: 'context' | 'flat') => void (s.draft.hierarchy_mode = mode),
+    /** [VIEW-21] *Show count in sidebar*: the view's choice, else its default (core's `showsCount`). */
+    showsCount: computed(() => showsCount(s.draft.layout_opts, countByDefault)),
+    setShowsCount: (on: boolean) => void (s.draft.layout_opts = { ...s.draft.layout_opts, count: on }),
     setGroup: (option: string) => void (s.draft.group_by = groupingOfOption(option)),
     addSort(fields: readonly { name: string }[]) {
       const used = new Set(sortFields().map((f) => f.field));
@@ -218,10 +223,12 @@ function ruleEdits(s: EditorState, ctx: Ctx) {
 }
 
 /**
- * One opening of the editor on `initial`; `ctx` is read at each use, so a refreshed schema applies. `stored`:
- * the stored view's draft, when the editor opens on a view with a draft of its own; Save compares with it (ADR 126).
+ * One opening of the editor on `initial`; `ctx` is read at each use, so a refreshed schema applies. `o.stored`:
+ * the stored view's draft, when the editor opens on a view with a draft of its own; Save compares with it (ADR 126);
+ * `o.countByDefault`: core's `countsByDefault` for the view (a new one: on).
  */
-export function createViewEditor(initial: ViewDraft, ctx: Ctx, tab: EditorTab = 'builder', stored: ViewDraft = initial) {
+export function createViewEditor(initial: ViewDraft, ctx: Ctx, tab: EditorTab = 'builder', o: { stored?: ViewDraft; countByDefault?: boolean } = {}) {
+  const { stored = initial, countByDefault = true } = o;
   const s = openState(initial, ctx, tab);
   const openedRules = copy(initial.drop_rules);
   const parsedRules = computed(() => s.rules.map((r) => ruleFromRow(ctx(), r)));
@@ -247,7 +254,7 @@ export function createViewEditor(initial: ViewDraft, ctx: Ctx, tab: EditorTab = 
     /** The draft as Save would store it; null while the filter or a rule doesn't read. */
     validDraft: computed(() => (filterError.value || ruleError.value ? null : copy(current.value))),
     ...filterEdits(s, ctx),
-    ...displayEdits(s),
+    ...displayEdits(s, countByDefault),
     ...ruleEdits(s, ctx),
   };
 }

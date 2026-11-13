@@ -15,7 +15,7 @@ const draft: ViewDraft = {
   sort: { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }, { field: 'priority', dir: 'desc' }] },
   group_by: { by: 'root' }, hierarchy_mode: 'context', chips: 'chosen', chip_props: ['priority', 'estimate'],
   drop_rules: [{ field: 'deadline', action: 'set_if_empty', value: { rel: 'end_of_week' } }, { field: 'tags', action: 'add', value: 'work' }],
-  pinned: true,
+  pinned: true, layout_opts: {},
 };
 const rows: PreviewRow[] = [
   { id: 'a', title: 'Todo app', depth: 0, context: true, meta: '' },
@@ -26,7 +26,7 @@ const rows: PreviewRow[] = [
 const ok: RuleCheck = { inferred: [{ field: 'do_date', action: 'set', value: 'Today' }], alreadyMatches: false, problems: [], blocking: false, status: { tone: 'ok', text: 'A task changed by these rules will match this view.' } };
 const bad: RuleCheck = { inferred: [], alreadyMatches: false, problems: ['A new task: These rules don’t make the task match “This week”.'], blocking: true, status: { tone: 'blocking', text: 'A new task: These rules don’t make the task match “This week”.' } };
 // ADR 099: each variant binds to its own session, as each opening does (made once, not per render).
-const session = (d: ViewDraft, tab?: 'text', stored?: ViewDraft) => createViewEditor(d, () => compile, tab, stored);
+const session = (d: ViewDraft, tab?: 'text', stored?: ViewDraft) => createViewEditor(d, () => compile, tab, stored ? { stored } : {});
 const editing = session(draft);
 // A new view: the default chips; nothing stored yet, so its rules are a change Save would write, and the blocking rule
 // keeps Save disabled (D99), as the app opens one (`editor.ts`: stored as `draftOf` of no view).

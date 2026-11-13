@@ -10,7 +10,7 @@ import Icon from './Icon.vue';
 const props = defineProps<{ session: ViewEditorSession; ctx: SchemaContext }>();
 const e = props.session;
 const s = e.state;
-const { sortFields, sortsSubtasks, timesFirst } = e;
+const { sortFields, sortsSubtasks, timesFirst, showsCount } = e;
 
 const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
 const GROUPS = groupOptions();
@@ -71,6 +71,14 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
         <option value="flat">Flat list</option>
       </select>
     </label>
+    <!-- [VIEW-21] in the controls' column, its words saying where -->
+    <div class="field">
+      <span aria-hidden="true" />
+      <label class="subtasks">
+        <input type="checkbox" :checked="showsCount" @change="e.setShowsCount(($event.target as HTMLInputElement).checked)" />
+        Show count in sidebar
+      </label>
+    </div>
   </section>
 </template>
 

@@ -16,6 +16,7 @@ const draft: ViewDraft = {
   chip_props: [],
   drop_rules: [{ field: 'tags', action: 'add', value: 'work' }],
   pinned: true,
+  layout_opts: {},
 };
 const open = (d: ViewDraft = draft, tab?: 'builder' | 'text') => createViewEditor(d, () => ctx, tab);
 const firstCondition = (e: ReturnType<typeof open>) => e.state.builder.items[0] as BuilderCondition;
@@ -173,9 +174,17 @@ describe('the draft and what Save stores (R-68)', () => {
     const input = toViewInput(draftOf(stored));
     expect(input).toEqual({
       name: stored.name, filter: stored.filter, sort: stored.sort, group_by: stored.group_by, hierarchy_mode: stored.hierarchy_mode, chips: stored.chips,
-      chip_props: stored.chip_props, drop_rules: stored.drop_rules, pinned: stored.pinned,
+      chip_props: stored.chip_props, drop_rules: stored.drop_rules, pinned: stored.pinned, layout_opts: stored.layout_opts, // [VIEW-21] its count's choice among them
     });
     expect(draftAsView(draftOf(stored), stored)).toEqual(stored);
+  });
+
+  it('[VIEW-21] shows the view\'s default until chosen; choosing writes `layout_opts.count` alone, and only when it changed', () => {
+    const e = createViewEditor(draftOf(stored), () => EDITOR_CONTEXT, 'builder', { countByDefault: false });
+    expect(e.showsCount.value).toBe(false);
+    e.setShowsCount(true);
+    expect([e.showsCount.value, changedFields(e.opened, e.validDraft.value!)]).toEqual([true, { layout_opts: { ...stored.layout_opts, count: true } }]);
+    expect(createViewEditor(draftOf(undefined), () => EDITOR_CONTEXT).showsCount.value).toBe(true); // a new view: on
   });
 
   it('[UI-21] [PROP-14] a new view’s draft starts from core’s defaults, the ones a write fills in', () => {

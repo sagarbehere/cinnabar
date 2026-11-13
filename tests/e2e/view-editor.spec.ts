@@ -38,6 +38,23 @@ test.describe('view editor', () => {
     await expect(views.getByRole('button', { name: /^Upcoming/ })).toBeVisible();
   });
 
+  test('[VIEW-21] the editor\'s "Show count in sidebar" puts a built-in view\'s count in the sidebar on Save', async ({ app: page }) => {
+    const views = sidebar(page);
+    const editor = viewEditor(page);
+    const upcoming = views.getByRole('button', { name: /^Upcoming/ });
+    await upcoming.click();
+    await expect(upcoming.locator('.count')).toHaveCount(0); // off for Upcoming by default
+    await editViewByMenu(page);
+    const show = editor.getByRole('checkbox', { name: 'Show count in sidebar' });
+    await expect(show).not.toBeChecked();
+    await show.focus();
+    await page.keyboard.press('Space');
+    await expect(show).toBeChecked();
+    await page.keyboard.press(`${mod}+Enter`);
+    await expect(editor).toHaveCount(0);
+    await expect(upcoming.locator('.count')).toHaveText(/^\d+$/);
+  });
+
   test('[UI-20] [UI-21] the view options button opens the editor; Builder and Text edit the same filter; saving applies it', async ({ app: page }) => {
     await page.getByRole('button', { name: /^Upcoming/ }).click();
     await editViewByMenu(page);

@@ -11,7 +11,7 @@ import { addMockProperties, createdInView, createTestCore, optionId, readTask, t
 import { dropRuleProblems } from './rule-check';
 import { revert } from './undo-rows';
 import { applyViewToTasksTx, isDropTarget, type ViewApplyResult } from './into-view';
-import { BUILTIN_VIEWS, seedNewAccount, getView, loadViews, viewNeedsRepair, viewProblems, viewRepairPatch, type View, type ViewInput, type ViewPatch, NEW_VIEW, offersNewTask, viewInputOf } from './views';
+import { BUILTIN_VIEWS, countsByDefault, seedNewAccount, showsCount, getView, loadViews, viewNeedsRepair, viewProblems, viewRepairPatch, type View, type ViewInput, type ViewPatch, NEW_VIEW, offersNewTask, viewInputOf } from './views';
 import { builtinViewId } from './ids';
 import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, updateView, viewShapeProblem } from './operations/views';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -432,5 +432,22 @@ describe('[UI-96] where New task is offered', () => {
     const offered = BUILTIN_VIEWS.map((v) => [v.key, offersNewTask(t.ctx, builtinViewId(t.ctx, v.key))]);
     expect(offered.filter(([, o]) => !o)).toEqual([['logbook', false]]);
     expect(offersNewTask(t.ctx, 'a-saved-view-id')).toBe(true);
+  });
+});
+
+describe('[VIEW-21] whether the sidebar shows a view\'s count', () => {
+  it('[VIEW-21] with no choice: Inbox and Today yes, the other built-ins no, a view a person made yes; a choice wins; one that isn\'t true or false is none; Reset clears it', async () => {
+    const t = createTestCore();
+    await seedNewAccount(t.ctx);
+    const byKey = Object.fromEntries(await Promise.all(BUILTIN_VIEWS.map(async (b) => [b.key, countsByDefault(t.ctx, (await getView(t.ctx, builtinViewId(t.ctx, b.key)))!)] as const)));
+    expect(byKey).toEqual({ inbox: true, today: true, upcoming: false, anytime: false, someday: false, logbook: false, all: false });
+    expect(countsByDefault(t.ctx, { id: 'v1', is_builtin: false })).toBe(true);
+    expect(countsByDefault(t.ctx, { id: 'a-later-version-s', is_builtin: true })).toBe(false);
+    expect([showsCount({}, false), showsCount({ count: true }, false), showsCount({ count: false }, true), showsCount({ count: 'yes' }, true), showsCount({ count: 1 }, false)]).toEqual([false, true, false, true, false]);
+    const someday = builtinViewId(t.ctx, 'someday');
+    await runOp(t, updateView, { id: someday, view: asChanged({ layout_opts: { count: true } }) });
+    expect(showsCount((await getView(t.ctx, someday))!.layout_opts, false)).toBe(true);
+    await inTx(t.ctx, (tx) => resetView(tx, t.ctx, { id: someday }));
+    expect((await getView(t.ctx, someday))!.layout_opts).toEqual({});
   });
 });

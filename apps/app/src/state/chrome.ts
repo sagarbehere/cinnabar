@@ -1,7 +1,7 @@
 // The sidebar, the list's header and the notice above it (ADR 112): what each shows of the views,
 // their counts and keys ([UI-04], [CMD-45], [VIEW-15], [VIEW-17], [PROP-12]).
 import {
-  branchNoticeText, offeredOf, offersNewTask, touchFirst, branchStatusText, builtinViewId, groupingOf, jumpNumber, needsRepairText, sidebarOrder, taskCountText, viewBranch, viewProblems,
+  branchNoticeText, countsByDefault, offeredOf, showsCount, offersNewTask, touchFirst, branchStatusText, builtinViewId, groupingOf, jumpNumber, needsRepairText, sidebarOrder, taskCountText, viewBranch, viewProblems,
   type CommandId, type CoreContext, type Schema, type View, type ViewLayout,
 } from '@cinnabar/core';
 import { formatHeaderDate, viewSummary, type IconName } from '@cinnabar/ui/logic';
@@ -32,14 +32,16 @@ function sidebarOf(d: ChromeDeps, builtinKey: (id: string) => string | undefined
     const s = d.schema.value;
     const repairNote = (v: View) => (s ? viewProblems(s, v)[0] : undefined); // [PROP-12] why it needs repair, if it does
     const { builtin, sections } = d.sidebarViews.value; // [CMD-45] [VIEW-16] pinned views, built-ins included
+    /** [VIEW-21] Its count, when the view shows it in the sidebar (its own choice, else core's default for it). */
+    const countOf = (v: View) => (showsCount(v.layout_opts, countsByDefault(d.core, v)) ? state.counts[v.id] : undefined);
     const builtinEntry = (v: View) => {
       const style = BUILTIN_STYLE[builtinKey(v.id) ?? ''];
-      return { id: v.id, name: v.name, icon: viewIcon(v.icon), tone: style?.tone, filled: style?.filled, count: style?.counted ? state.counts[v.id] : undefined, keys: d.jumpKey(v.id), repairNote: repairNote(v) };
+      return { id: v.id, name: v.name, icon: viewIcon(v.icon), tone: style?.tone, filled: style?.filled, count: countOf(v), keys: d.jumpKey(v.id), repairNote: repairNote(v) };
     };
     const entry = (v: View) => {
       const b = s ? viewBranch(s, v) : null; // [VIEW-17]
       return {
-        id: v.id, name: v.name, icon: viewIcon(v.icon), count: state.counts[v.id],
+        id: v.id, name: v.name, icon: viewIcon(v.icon), count: countOf(v),
         repairNote: repairNote(v),
         ...(b?.state === 'done' || b?.state === 'trash' ? { finished: { state: b.state, text: branchStatusText({ state: b.state, title: b.title }) } } : {}),
         keys: d.jumpKey(v.id),

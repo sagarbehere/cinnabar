@@ -9,7 +9,7 @@ import { EDITOR_CONTEXT } from '../testing';
 const ctx: CompileContext = { ...EDITOR_CONTEXT, properties: [] };
 const draft: ViewDraft = {
   name: 'Deep work', filter: { all: [] }, sort: { kind: 'manual' }, group_by: null, hierarchy_mode: 'context',
-  chips: 'default', chip_props: [], drop_rules: [], pinned: true,
+  chips: 'default', chip_props: [], drop_rules: [], pinned: true, layout_opts: {},
 };
 const options = [
   { key: 'priority', name: 'Priority', byDefault: true },
