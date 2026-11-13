@@ -20,7 +20,7 @@ _Last updated: 2026-11-13, the hundredth session._
 
 ## Next
 
-1. **Unit 9: the full run, then the owner's check, then the deploy.** The full run waits for a low load (finzytrack's TLC model checker held 14 cores, load 40–95, 2026-11-13). The owner's check on the Mac (the signed debug build): turn on Settings → Notifications; a reminder at a do time with the app quit; the morning summary; a click on each (it opens the task; the summary opens Today); a task completed elsewhere then clicked ("Already completed · next …"). Then the deploy (`docs/runbooks.md`; the Mac app now needs macOS 13). Then **unit 10, the exit**, with an architecture review (`docs/reviews/prompt.md`; the owner, 2026-11-13).
+1. **Unit 9 (deployed by the owner 2026-11-13, before its full run): the full run, then the owner's check.** The full run waits for a low load (finzytrack's TLC model checker held 14 cores, load 40–95, 2026-11-13). The owner's check on the Mac (the signed debug build): turn on Settings → Notifications; a reminder at a do time with the app quit; the morning summary; a click on each (it opens the task; the summary opens Today); a task completed elsewhere then clicked ("Already completed · next …"). Then **unit 10, the exit**, with an architecture review (`docs/reviews/prompt.md`; the owner, 2026-11-13).
 2. **The scoped review is due** (ADR 170: over 6 product commits after ea7c373), with `perf:sweep` at a low load. R-416 waits on the owner (should `perf:sweep` profile a step over its limit?).
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
 4. **Phase 8, the agent, after Phase 7** (ADR 196): its plan is in `git show 346ca73:docs/progress.md`.
@@ -30,8 +30,9 @@ _Last updated: 2026-11-13, the hundredth session._
 
 ## Deploy log (ADR 202)
 
-- 2026-11-08 to 2026-11-10: Phase 6's units 1–4, each by the owner after its full run (web app, Mac app, iPhone): 1 from 7216a03, 2 from 8869b34, 3 from 7790aeb, 4 from e674526's product code.
-- 2026-11-13: Phase 6's units 5–8 (the phrases, the one writer of completions, the recurrence engine, the repeat UI: ADR 204; R-437, R-438), deployed by the owner from 779e328 (product code of 27f2207, full run passed): web app, Mac app. Repeats can be set from here.
+- 2026-11-08 to 2026-11-10: units 1–4 (`git log` of this file for their commits).
+- 2026-11-13: units 5–8 (recurrence, ADR 204), by the owner from 779e328, after their full run.
+- 2026-11-13: Phase 6's unit 9 (notifications: the planner, Settings → Notifications, the Mac scheduler, the click; the Mac app now macOS 13+), deployed by the owner from 7b518e1 (product code of 43d227f), web app and Mac app, **before its full run** (the load held it); the full run follows, and any fix deploys as usual.
 
 ## Waiting on the owner
 
