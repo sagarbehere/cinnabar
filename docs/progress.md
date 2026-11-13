@@ -20,7 +20,7 @@ _Last updated: 2026-11-13, the hundredth session._
 
 ## Next
 
-1. **Unit 9: the full run, then the owner's check, then the deploy.** The full run waits for a low load (finzytrack's TLC model checker held 14 cores, load 40–95, 2026-11-13). The owner's check on the Mac (the signed debug build): turn on Settings → Notifications; a reminder at a do time with the app quit; the morning summary; a click on each (it opens the task; the summary opens Today); a task completed elsewhere then clicked ("Already completed · next …"). Then the deploy (`docs/runbooks.md`; the Mac app now needs macOS 11). Then **unit 10, the exit**, with an architecture review (`docs/reviews/prompt.md`; the owner, 2026-11-13).
+1. **Unit 9: the full run, then the owner's check, then the deploy.** The full run waits for a low load (finzytrack's TLC model checker held 14 cores, load 40–95, 2026-11-13). The owner's check on the Mac (the signed debug build): turn on Settings → Notifications; a reminder at a do time with the app quit; the morning summary; a click on each (it opens the task; the summary opens Today); a task completed elsewhere then clicked ("Already completed · next …"). Then the deploy (`docs/runbooks.md`; the Mac app now needs macOS 13). Then **unit 10, the exit**, with an architecture review (`docs/reviews/prompt.md`; the owner, 2026-11-13).
 2. **The scoped review is due** (ADR 170: over 6 product commits after ea7c373), with `perf:sweep` at a low load. R-416 waits on the owner (should `perf:sweep` profile a step over its limit?).
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
 4. **Phase 8, the agent, after Phase 7** (ADR 196): its plan is in `git show 346ca73:docs/progress.md`.
