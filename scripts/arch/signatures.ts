@@ -221,6 +221,16 @@ function isFileHeader(lines: readonly string[], end: number): boolean {
   return first >= 0 && (lines[first] as string).trim().startsWith('/**') && lines.slice(first, end).every((l) => !l.includes('*/'));
 }
 
+/**
+ * literal-display-name's pattern (R-444; review F1 of 6257803): the name, escaped, in a string, in a template's text after
+ * a tag on its line, or in a line of bare words (a template's text on a line of its own, a template literal's continued
+ * line); never on a comment's line.
+ */
+function displayNamePattern(name: string): RegExp {
+  const n = `\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`;
+  return new RegExp(`^(?!\\s*(?://|/?\\*|<!--))(?:.*?(?:['"\`][^'"\`]*${n}|>[^<{]*${n})|\\s*[^\\s<>{}=;:()'"\`@/*-][^<>{}=;()'"\`]*${n})`);
+}
+
 export const SIGNATURES: Signature[] = [
   { id: 'locale-date-format', pattern: /\.toLocale(Date|Time)?String\(/, scope: PRODUCT, allowed: [], owner: 'the date formatters in packages/ui/src/logic/format.ts' },
   // ADR 053: one serial queue. A promise chain reassigned to itself (`queue = queue.then(…)`) is a second one.
@@ -423,8 +433,7 @@ export const SIGNATURES: Signature[] = [
   {
     // CLAUDE.md's fixed point (R-444): the display name is written only in app-info.ts; a string or a template's text that
     // writes it out is a second copy. Built from the name itself, so a rename keeps the check.
-    // Not on a comment's line; a string or template text on a line of code.
-    id: 'literal-display-name', pattern: new RegExp(`^(?!\\s*(?://|/?\\*)).*?(?:['"\`][^'"\`]*\\b${APP_DISPLAY_NAME}\\b|>[^<{]*\\b${APP_DISPLAY_NAME}\\b)`), scope: PRODUCT, allowed: ['packages/core/src/app-info.ts'],
+    id: 'literal-display-name', pattern: displayNamePattern(APP_DISPLAY_NAME), scope: PRODUCT, allowed: ['packages/core/src/app-info.ts'],
     owner: 'APP_DISPLAY_NAME in packages/core/src/app-info.ts',
   },
   {

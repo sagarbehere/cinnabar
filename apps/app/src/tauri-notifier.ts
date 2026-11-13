@@ -5,11 +5,11 @@
 // The plugin at 0.5.0-rc.16 lists only what this process scheduled (its `getPending` keeps a request only if its
 // in-memory map, filled by `show`, holds it), so a process starts by withdrawing everything this app has pending
 // (R-439, D155): from then on its list is the whole truth. Drop that at a plugin bump that lists what the OS holds.
-import { clickData, readLocal, REMINDER_KEYS, updateLocal, type Scheduled } from '@cinnabar/core';
+import { clickData, readLocal, REMINDER_KEYS, updateLocal, type NotifyPermission, type Scheduled } from '@cinnabar/core';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { cancel, cancelAll, isPermissionGranted, onNotificationClicked, pending, requestPermission, Schedule, sendNotification } from '@choochmeque/tauri-plugin-notifications-api';
 import { invoke } from '@tauri-apps/api/core';
-import type { Notifier, NotifyPermission } from './notifier';
+import type { Notifier } from './notifier';
 
 export function tauriNotifier(localState: LocalState): Notifier {
   /** The kept keys, changed under the windows' lock (`updateLocal`). */

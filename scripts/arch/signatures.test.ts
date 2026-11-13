@@ -140,6 +140,12 @@ describe('every ownership signature catches one form and lets its nearest legiti
     expect(scanFile(file, caught, signature(id)).hits, caught).not.toEqual([]);
     expect(scanFile(file, passed, signature(id)).hits, passed).toEqual([]);
   });
+  it('literal-display-name: also a template\'s text on a line of its own, and a tag\'s text; never a comment\'s line (review F1 of 6257803, lesson 8)', () => {
+    const check = (file: string, line: string) => scanFile(file, line, signature('literal-display-name')).hits;
+    for (const caught of ['  Welcome to Cinnabar', '<span>About Cinnabar</span>', '      keeps outside Cinnabar’s encryption.`,', "{{ 'Cinnabar' }}"]) expect(check('packages/ui/src/components/About.vue', caught), caught).not.toEqual([]);
+    for (const passed of ['  // [UI-106] Settings → Notifications\' link when macOS has notifications off for Cinnabar.', ' * which Cinnabar keeps', '<!-- Cinnabar -->', 'const name = APP_DISPLAY_NAME;', "import { x } from '@cinnabar/core';"]) expect(check('packages/ui/src/components/About.vue', passed), passed).toEqual([]);
+  });
+
   it('recurrence-null-check: also the comparison written the other way round (review F4 of 31c16d8)', () => {
     const caught = 'if (null === row.recurrence) return;';
     expect(scanFile('packages/core/src/operations/tasks.ts', caught, signature('recurrence-null-check')).hits, caught).not.toEqual([]);

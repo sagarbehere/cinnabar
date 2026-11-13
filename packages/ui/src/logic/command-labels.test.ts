@@ -59,7 +59,8 @@ describe('a CommandButton’s label', () => {
       const attrs = attributesFrom(text, start);
       const command = /(?:^|\s)command="([^"]+)"/.exec(attrs)?.[1];
       const after = start + attrs.length + 1;
-      const shown = text.slice(after, text.indexOf('</CommandButton>', after)).trim();
+      // an icon beside the words, and a plain span around them, aren't the words (review F2 of 6257803)
+      const shown = text.slice(after, text.indexOf('</CommandButton>', after)).replace(/<Icon\b[^>]*\/>/g, '').replace(/<\/?span\b[^>]*>/g, '').replace(/\s+/g, ' ').trim();
       const label = /(?:^|\s)label="([^"]+)"/.exec(attrs)?.[1];
       return command && !attrs.trimEnd().endsWith('/') && shown && !/[{<]/.test(shown) ? [{ command, shown, ...(label ? { label } : {}) }] : [];
     });
@@ -78,11 +79,15 @@ describe('a CommandButton’s label', () => {
   it('[UI-61] shows its command’s title (or its own written `label`, Q77) when its text is written out, or a short form with a reason (§3; R-444, where “Open System Settings” stood for “Open macOS notification settings”)', () => {
     expect(writtenTexts('<CommandButton command="a.b" class="x">Open it</CommandButton>')).toEqual([{ command: 'a.b', shown: 'Open it' }]);
     expect(writtenTexts('<CommandButton v-slot="{ label }" command="a.b">{{ label }}</CommandButton>')).toEqual([]);
+    expect(writtenTexts('<CommandButton command="a.b"><Icon name="plus" /> <span class="t">New view</span></CommandButton>')).toEqual([{ command: 'a.b', shown: 'New view' }]);
     const registry = createDefaultRegistry();
+    const used = new Set<string>();
     const other = DIRS.flatMap(vueFiles).flatMap((file) => writtenTexts(readFileSync(join(ROOT, file), 'utf8')).flatMap(({ command, shown, label }) => {
       const c = registry.get(command as CommandId);
+      if (`${command} ${shown}` in SHORT_FORMS) used.add(`${command} ${shown}`);
       return c && commandTitle(c, NOTHING_LOADED) !== shown && shown !== label && !(`${command} ${shown}` in SHORT_FORMS) ? [`${file}: ${command} “${shown}”`] : [];
     }));
     expect(other).toEqual([]);
+    expect(Object.keys(SHORT_FORMS).filter((k) => !used.has(k))).toEqual([]); // a short form whose button has gone leaves the list
   });
 });

@@ -1,11 +1,11 @@
-import { builtinViewId, clickData, NOTIFY, readLocal, writeLocal, type Reminder, type Scheduled } from '@cinnabar/core';
+import { builtinViewId, clickData, NOTIFY, readLocal, writeLocal, type NotifyPermission, type Reminder, type Scheduled } from '@cinnabar/core';
 import { writtenElsewhere } from '@cinnabar/core/testing';
 import { addDays } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { shareTyped } from '@cinnabar/ui/logic';
 import { describe, expect, it } from 'vitest';
-import type { Notifier, NotifyPermission } from '../notifier';
+import type { Notifier } from '../notifier';
 import { createTestStore } from './testing';
 
 // [UI-106] [UI-108] Reminders on this device: the switch, macOS's answer, and the plan handed to it.
