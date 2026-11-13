@@ -20,7 +20,7 @@ _Last updated: 2026-11-13, the hundredth session._
 ## Next
 
 1. **Unit 9 (deployed 2026-11-13; the owner's check passed: a reminder with the app quit, its click, the summary): the full run** at a low load (finzytrack's TLC model checker held the Mac, 2026-11-13). Then **unit 10, the exit** (ADR 200's build order): [DATA-19]'s test, [UI-109] manual; a fixed time set in another zone on the Mac; the owner's week of repeats (from 2026-11-13); an architecture review (`docs/reviews/prompt.md`).
-2. **The scoped review is due** (ADR 170: over 6 product commits after ea7c373), with `perf:sweep` at a low load. R-416 waits on the owner (should `perf:sweep` profile a step over its limit?).
+2. **Next: a full architecture review** (the owner, 2026-11-13; the last was 2026-11-01, before Phase 6), in a fresh session, standing in for the scoped review due (ADR 170); `perf:sweep` with it at a low load. R-416 waits on the owner.
 3. **During the owner's week:** fix what the owner finds (deploy fixes as usual); watch **Evolu #777** (B-102).
 4. **Phase 8, the agent, after Phase 7** (ADR 196): its plan is in `git show 346ca73:docs/progress.md`.
 - `caffeinate -dims` at a session's start. B-106: a watch item for the owner's week. Check `uptime` before timings.
