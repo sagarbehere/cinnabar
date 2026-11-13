@@ -3,7 +3,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { loadSchema, queryTasks } from './query';
 import { chipKey, OWN_SETTING_KEYS, DEFAULT_INHERITED, inheritedFields, inheritedKey, P_PROPERTY_SETTING, readSetting, setSettingTx, settingProblem, TIME_FORMAT_SETTING, timeFormat, UNBOUND, weekStart, WEEK_START_SETTING, type SettingKey } from './settings';
-import { setBuiltinChip, setInherited, setPProperty, setTimeFormat, setWeekStart } from './operations/settings';
+import { setBuiltinChip, setInherited, setMorningTime, setPProperty, setTimeFormat, setWeekStart } from './operations/settings';
 import { renamePropertyKey, deleteProperty } from './operations/properties';
 import { propertyForP } from './property-for-p';
 import { inTx } from './tx';
@@ -52,6 +52,15 @@ describe('settings', () => {
     expect((await t.schema()).timeFormat).toBe('12h');
     expect((await storedRows(t, 'setting')).map((r) => [r.id, r.value])).toEqual([[settingId(t.ctx, 'time_format'), '"12h"']]);
     await expect(inTx(t.ctx, (tx) => setTimeFormat(tx, t.ctx, { format: '12 hour' }))).rejects.toThrow('The time format is 24h or 12h.');
+  });
+
+  it('[UI-106] the morning summary’s time is a synced setting, 09:00 until set; the schema reads it, and only a time of day is written', async () => {
+    const t = createTestCore();
+    expect((await t.schema()).morningTime).toBe('09:00');
+    await inTx(t.ctx, (tx) => setMorningTime(tx, t.ctx, { time: '07:30' }));
+    expect((await t.schema()).morningTime).toBe('07:30');
+    expect((await storedRows(t, 'setting')).map((r) => [r.id, r.value])).toEqual([[settingId(t.ctx, 'morning_time'), '"07:30"']]);
+    await expect(inTx(t.ctx, (tx) => setMorningTime(tx, t.ctx, { time: '7:30am' }))).rejects.toThrow('The morning summary’s time is a time of day, HH:MM.');
   });
 
   it('[DATA-27] week start is a synced setting that filters use; its row id comes from the key', async () => {

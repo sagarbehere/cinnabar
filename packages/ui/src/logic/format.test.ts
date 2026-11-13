@@ -1,7 +1,7 @@
 import { addDays, asPropKey, parseFilter } from '@cinnabar/filter';
 import { recurrenceText, type TimeFormat } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
-import { chipTitle, chipTone, previewChipLine, dateLook, paneDate, zonePlace, filterSummary, viewSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, formatShortDate, rowChips, formatDeletedAt, formatStatusTime, type ChipProperty } from './format';
+import { chipTitle, chipTone, previewChipLine, quarterHourChoices, dateLook, paneDate, zonePlace, filterSummary, viewSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, formatShortDate, rowChips, formatDeletedAt, formatStatusTime, type ChipProperty } from './format';
 import { FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
 
 const TODAY = FIXTURE_TODAY; // Sunday
@@ -297,5 +297,15 @@ describe('one look and one name (R-159)', () => {
     const r = parseFilter('open', { properties: [] });
     if (!r.ok) throw new Error('the filter reads');
     expect(filterSummary(r.filter, { properties: [] }, { by: 'field', field: 'due_date' })).toBe('open · by due date');
+  });
+});
+
+describe('[UI-106] the morning time’s choices', () => {
+  it('[UI-106] every quarter of an hour in the time format, and the stored time in its place when it is another', () => {
+    const c = quarterHourChoices('09:00', '24h');
+    expect([c.length, c[0], c[37]]).toEqual([96, { value: '00:00', label: '00:00' }, { value: '09:15', label: '09:15' }]);
+    expect(quarterHourChoices('09:00', '12h')[36]).toEqual({ value: '09:00', label: '9:00 am' });
+    const odd = quarterHourChoices('07:10', '24h');
+    expect([odd.length, odd[29]]).toEqual([97, { value: '07:10', label: '07:10' }]);
   });
 });

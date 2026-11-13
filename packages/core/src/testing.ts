@@ -332,6 +332,8 @@ function recordingUi(): { ui: UiActions; device: DeviceActions; calls: string[] 
   };
   const device: DeviceActions = {
     renameDevice: (label) => void calls.push(`device ${label}`),
+    setNotify: (on) => void calls.push(`notify ${on}`),
+    openNotifySettings: () => void calls.push('notify settings'),
     setTheme: (theme) => void calls.push(`theme ${theme}`),
     textSize: () => textSize,
     setTextSize: (size) => void (calls.push(`text size ${size}`), (textSize = size ?? TEXT_SIZES.default)),

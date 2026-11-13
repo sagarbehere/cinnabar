@@ -21,6 +21,13 @@ export const formatPaneDate = (date: string, today: string): string => (date ===
 /** [UI-98] R-390: a time of day as shown, in the time format: ui's one caller of core's `formatTime` (the lint rule's). */
 export const formatTimeOfDay = (time: string, format: TimeFormat): string => formatTime(time, format);
 
+/** [UI-106] D146: the morning time's choices, every quarter of an hour and the stored time when it is another, each shown in the time format. */
+export function quarterHourChoices(current: string, format: TimeFormat): { value: string; label: string }[] {
+  const quarters = Array.from({ length: 96 }, (_, i) => `${String(Math.floor(i / 4)).padStart(2, '0')}:${String((i % 4) * 15).padStart(2, '0')}`);
+  const times = quarters.includes(current) ? quarters : [...quarters, current].sort();
+  return times.map((t) => ({ value: t, label: formatTime(t, format) }));
+}
+
 /** [UI-98] A date's text with its time in the time format, when it has one: "Fri 2 Oct 17:00". */
 const withTime = (text: string, time: string | null | undefined, format: TimeFormat) => (time === null || time === undefined ? text : `${text} ${formatTime(time, format)}`);
 

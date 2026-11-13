@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { zonedInstant } from './clock';
 import { completeTasks, deleteTasks } from './operations/tasks';
-import { planReminders, PLANNED_AT_MOST, reminderTasks, upcomingReminders, type PlanMoment, type Reminder, type ReminderTask } from './reminders';
+import { planReminders, PLANNED_AT_MOST, reminderChanges, reminderKey, reminderTasks, upcomingReminders, type PlanMoment, type Reminder, type ReminderTask } from './reminders';
 import { DEFAULT_MORNING_TIME, MORNING_TIME_SETTING, morningTime, setSettingTx, settingProblem } from './settings';
 import { settingId } from './ids';
 import { createTestCore, fixedClock, repeatStored, writtenElsewhere } from './testing';
@@ -189,9 +189,30 @@ describe('[UI-105] [UI-108] the tasks that may remind, as stored', () => {
     expect(await morningTime(t.ctx)).toBe(DEFAULT_MORNING_TIME);
     expect((await upcomingReminders(t.ctx, s)).reminders.map((r) => r.at)).toEqual([at('2026-11-17', '09:00')]);
     await inTx(t.ctx, (tx) => setSettingTx(tx, t.ctx, MORNING_TIME_SETTING, '07:15'));
-    expect((await upcomingReminders(t.ctx, s)).reminders.map((r) => r.at)).toEqual([at('2026-11-17', '07:15')]);
+    expect((await upcomingReminders(t.ctx, await t.schema())).reminders.map((r) => r.at)).toEqual([at('2026-11-17', '07:15')]);
     expect(settingProblem(MORNING_TIME_SETTING, '7:15')).toBe('The morning summary’s time is a time of day, HH:MM.');
     await writtenElsewhere(t, 'setting', settingId(t.ctx, MORNING_TIME_SETTING), { key: MORNING_TIME_SETTING, value: '"25:00"' });
     expect(await morningTime(t.ctx)).toBe(DEFAULT_MORNING_TIME);
+  });
+});
+
+describe('[UI-108] the scheduler’s changes', () => {
+  const r = (title: string, time = '12:00'): Reminder => ({ at: at(DAY, time), title, body: `Do at ${time}`, opens: { kind: 'task', taskId: title, kinds: ['do'] } });
+
+  it('[UI-108] what the OS holds and is still planned is left; what isn’t is withdrawn; what is new is added under the lowest free number', () => {
+    const [a, b, c] = [r('a'), r('b'), r('c')];
+    const held = [{ id: 1, key: reminderKey(a) }, { id: 2, key: reminderKey(b) }, { id: 5, key: reminderKey(b) }];
+    expect(reminderChanges(held, [a, c, r('d')])).toEqual({
+      cancel: [2, 5],
+      schedule: [{ id: 2, key: reminderKey(c), reminder: c }, { id: 3, key: reminderKey(r('d')), reminder: r('d') }],
+    });
+  });
+
+  it('[UI-108] a reminder whose time, words or task changed is replaced; the same plan again changes nothing', () => {
+    const a = r('a');
+    const held = [{ id: 1, key: reminderKey(a) }];
+    expect(reminderChanges(held, [a])).toEqual({ cancel: [], schedule: [] });
+    expect(reminderChanges(held, [r('a', '12:30')]).cancel).toEqual([1]);
+    expect(reminderChanges(held, [{ ...a, title: 'renamed' }])).toMatchObject({ cancel: [1], schedule: [{ id: 1 }] }); // withdrawn first, so its number is free
   });
 });

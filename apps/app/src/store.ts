@@ -39,6 +39,8 @@ import type { DataKeeping } from './keep-data';
 import type { AppUpdates } from './service-worker';
 import { createUpdates } from './state/updates';
 import { createKeeping } from './state/keeping';
+import { createReminders } from './state/reminders';
+import type { Notifier } from './notifier';
 import { createSync, type SyncAccount } from './state/sync';
 import { createErase } from './state/erase';
 import type { HistoryHost } from './state/phone-history';
@@ -63,6 +65,8 @@ export interface AppOptions {
   account: SyncAccount & { relay: string | null; paused: boolean };
   /** [UI-40] The browser's half of keeping the data (`keep-data.ts`); null in the desktop app, or where nothing lasts. */
   keeping: DataKeeping | null;
+  /** [UI-106] [UI-108] The OS's half of reminders (`notifier.ts`): the Mac app's; null in a browser ([UI-107]). */
+  notifier: Notifier | null;
   /** [UI-81] The service worker's new versions (`service-worker.ts`); null in the desktop app. */
   updates: AppUpdates | null;
   /** [UI-73] A write storage reported failed (`StorageWriteError`, Q72): the banner. Required, so none is dropped (R-340). */
@@ -101,7 +105,7 @@ export interface AppOptions {
 
 /**
  * Synced settings as the schema read them in the last refresh, for the views to follow: no copy to go stale (R-11). The week's
- * first day ([UI-47]); times 24- or 12-hour ([UI-98]).
+ * first day ([UI-47]); times 24- or 12-hour ([UI-98]); the morning summary's time ([UI-106]).
  */
 function settingsOf(schema: ShallowRef<Schema | null>) {
   const read = <T>(what: string, of: (s: Schema) => T) => computed(() => {
@@ -110,7 +114,7 @@ function settingsOf(schema: ShallowRef<Schema | null>) {
   });
   /** [UI-98] B-125: the time format where a time can show before the first refresh (the sync status): the default until then. */
   const timeFormatOrDefault = (): TimeFormat => schema.value?.timeFormat ?? DEFAULT_TIME_FORMAT;
-  return { weekStartNow: read('week start', (s) => s.compile.weekStart), timeFormat: read('time format', (s) => s.timeFormat), timeFormatOrDefault };
+  return { weekStartNow: read('week start', (s) => s.compile.weekStart), timeFormat: read('time format', (s) => s.timeFormat), morningTime: read('morning time', (s) => s.morningTime), timeFormatOrDefault };
 }
 
 export async function createAppStore(o: AppOptions) {
@@ -120,7 +124,7 @@ export async function createAppStore(o: AppOptions) {
   const undo = new TrackedUndoStack(); // [CMD-15] its availability followed by the views (`undo-history.ts`)
 
   const schema = shallowRef<Schema | null>(null);
-  const { weekStartNow, timeFormat, timeFormatOrDefault } = settingsOf(schema);
+  const { weekStartNow, timeFormat, morningTime, timeFormatOrDefault } = settingsOf(schema);
   /** A command's title as shown: worked out from what is loaded when it names a property ([PROP-23]). */
   const titleOf = (id: string): string => registry.titleOf(id, schema.value ?? NOTHING_LOADED);
   /** [UI-61] A key as shown (tooltips, menus, the palette, a `keys:…` written out), from the registry; nothing while the glyphs are hidden ([UI-86]): the one formatter (R-281). */
@@ -213,8 +217,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- this device's ([UI-40], [UI-81]), Settings ([UI-22], [UI-58], [PROP-03]), sync ([UI-23])
 
-  const keeping = createKeeping({ state, post, keeping: o.keeping, localState: o.localState });
-  const updates = createUpdates({ state, post, updates: o.updates, leaveEditor });
+  const { keeping, reminders, updates } = deviceParts(o, { state, core, post, schema, onRefresh, leaveEditor });
   const settings = createSettings({
     state, core, schema: () => schema.value, showScreen, post, run, runThen, enqueue, listCursor, jumpKey,
     tags: { load: loadTags, move: moveTag }, readKeeping: keeping.read, onRefresh, leaveEditor,
@@ -257,7 +260,7 @@ export async function createAppStore(o: AppOptions) {
     ...settings.ui, // [UI-22] [UI-94]
     showViews, back: goBack, // [UI-83] [UI-87]
   });
-  const device = deviceActions(o, { label: async (label) => void (state.settings.device = await renameDevice(o.localState, core, label)), sync: sync.device, erase: erase.device, keep: keeping.ask, updates: updates.device });
+  const device = deviceActions(o, { label: async (label) => void (state.settings.device = await renameDevice(o.localState, core, label)), sync: sync.device, erase: erase.device, keep: keeping.ask, notify: reminders, updates: updates.device });
   // [UI-74] ↑ ↓ reach a Settings list; [UI-87] on the phone only on the list's own screen (review F3 of 8e79ece)
   connect({ ui: uiFor, device, propertyCreated: settings.propertyCreated, settingsList: () => settings.cursors[state.settings.section] !== undefined && (!state.phone || state.settings.phoneScreen === 'section'), quickFocus, followCreated });
 
@@ -267,7 +270,7 @@ export async function createAppStore(o: AppOptions) {
 
   return {
     state: readonly(state), core, schema: computed(() => schema.value), listRows, listPending, rowData, heldIds, sidebar, header, run, on, runKey, typingAhead, takesKey: (keys: string) => takesKeyOn(registry, shownScreen(state, paneShown), keys, () => context(now())), shown: computed(() => shownScreen(state, paneShown)), idle, rowsInView, select, openRow,
-    pickerProps, repeatBuilder, contextMenu, onRowContext, viewMenu, runViewMenu, taskScreenMenu, viewScreenMenu, selectionBar, runSelectionBar, menuShown, onViewContext, weekStart: weekStartNow, timeFormat, quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
+    pickerProps, repeatBuilder, contextMenu, onRowContext, viewMenu, runViewMenu, taskScreenMenu, viewScreenMenu, selectionBar, runSelectionBar, menuShown, onViewContext, weekStart: weekStartNow, timeFormat, morningTime, notifyShown: computed(() => (o.notifier ? state.notify : null)), quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
     showProblem, cursorShown: (on: boolean) => void (state.showCursor = on), endRename: rowEditor.endRename, closePicker: () => void (state.picker = null), editorSession, editOwn: rowEditor.editOwn, answerAsk, viewNotice, openFromSidebar, editorLeave, saveView, trashRows, trashCommands, trashActions,
     // R-160: what only tests read, apart (signature store-testing-in-product): the open view, the click guard, the editor opened as a job,
@@ -366,9 +369,19 @@ function deviceShown(o: Pick<AppOptions, 'theme' | 'textSize'>) {
   return { themePreference: computed(() => o.theme.value), textSize: computed(() => o.textSize.value), textSizeChosen: computed(() => o.textSize.chosen) };
 }
 
-/** R-143: what only this device's app does for a command: its label, its theme ([CMD-49]) and text size ([CMD-54]), sync ([UI-23]), erasing ([CMD-53]), keeping the data ([UI-40]) and updates ([UI-81]). */
-function deviceActions(o: Pick<AppOptions, 'theme' | 'textSize'>, d: { label: DeviceActions['renameDevice']; sync: Pick<DeviceActions, 'startSync' | 'joinAccount' | 'pauseSync' | 'removeSync'>; erase: Pick<DeviceActions, 'eraseData'>; keep: DeviceActions['protectData']; updates: Pick<DeviceActions, 'reloadToUpdate' | 'hideUpdate'> }): DeviceActions {
-  return { renameDevice: d.label, setTheme: (theme) => o.theme.set(theme), textSize: () => o.textSize.value, setTextSize: (size) => o.textSize.set(size), ...d.sync, ...d.erase, protectData: d.keep, ...d.updates };
+/** This device's own parts: keeping the data in a browser ([UI-40]), reminders ([UI-106], [UI-108]) and updates ([UI-81]). */
+function deviceParts(o: Pick<AppOptions, 'keeping' | 'notifier' | 'updates' | 'localState'>, d: Omit<Parameters<typeof createReminders>[0], 'notifier' | 'localState'> & { leaveEditor: Parameters<typeof createUpdates>[0]['leaveEditor'] }) {
+  const { leaveEditor, ...shared } = d;
+  return {
+    keeping: createKeeping({ state: d.state, post: d.post, keeping: o.keeping, localState: o.localState }),
+    reminders: createReminders({ ...shared, notifier: o.notifier, localState: o.localState }),
+    updates: createUpdates({ state: d.state, post: d.post, updates: o.updates, leaveEditor }),
+  };
+}
+
+/** R-143: what only this device's app does for a command: its label, its theme ([CMD-49]) and text size ([CMD-54]), sync ([UI-23]), erasing ([CMD-53]), keeping the data ([UI-40]), notifications ([UI-106]) and updates ([UI-81]). */
+function deviceActions(o: Pick<AppOptions, 'theme' | 'textSize'>, d: { label: DeviceActions['renameDevice']; sync: Pick<DeviceActions, 'startSync' | 'joinAccount' | 'pauseSync' | 'removeSync'>; erase: Pick<DeviceActions, 'eraseData'>; keep: DeviceActions['protectData']; notify: { setNotify: DeviceActions['setNotify']; openSettings: DeviceActions['openNotifySettings'] }; updates: Pick<DeviceActions, 'reloadToUpdate' | 'hideUpdate'> }): DeviceActions {
+  return { renameDevice: d.label, setNotify: d.notify.setNotify, openNotifySettings: d.notify.openSettings, setTheme: (theme) => o.theme.set(theme), textSize: () => o.textSize.value, setTextSize: (size) => o.textSize.set(size), ...d.sync, ...d.erase, protectData: d.keep, ...d.updates };
 }
 
 /**

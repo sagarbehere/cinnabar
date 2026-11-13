@@ -8,12 +8,13 @@ import { ASK_TO_KEEP } from './keeping';
 import { COLLAPSED, VIEW_FOLDS } from './folds';
 import { localValue, readLocal, writeLocal, type LocalValue } from './local-value';
 import { OLD_PAUSED, OLD_RELAY, SYNC } from './relay';
+import { NOTIFY } from './reminders';
 import { TYPING } from './typing';
 
 /** [VIEW-02] The view last open in this account, on this device. */
 export const LAST_VIEW = localValue<string>('lastView', 'account', (v) => (typeof v === 'string' ? v : undefined));
 
-export const LOCAL_STATE: readonly LocalValue<unknown>[] = [SYNC, OLD_RELAY, OLD_PAUSED, DEVICE_LABEL, THEME, TEXT_SIZE, ASK_TO_KEEP, COLLAPSED, VIEW_FOLDS, LAST_VIEW, TYPING];
+export const LOCAL_STATE: readonly LocalValue<unknown>[] = [SYNC, OLD_RELAY, OLD_PAUSED, DEVICE_LABEL, THEME, TEXT_SIZE, ASK_TO_KEEP, COLLAPSED, VIEW_FOLDS, LAST_VIEW, TYPING, NOTIFY];
 
 /** [UI-23] What is this device's rather than its account's: its name, theme and text size, which a join carries (ADR 140). */
 const DEVICE_STATE = LOCAL_STATE.filter((value) => value.scope === 'device');

@@ -1,0 +1,70 @@
+// [UI-106] [UI-108] Reminders on this device (ADR 200 decisions 44 and 46): the switch, kept on this device only, the
+// OS's permission, and the plan handed to the OS after the start and after each refresh (a new day, a change of zone
+// and a change from sync all refresh). In a browser there is no notifier ([UI-107]), and nothing here runs.
+import { NOTIFY, readLocal, reminderChanges, upcomingReminders, writeLocal, type Schema } from '@cinnabar/core';
+import type { LocalState } from '@cinnabar/storage/adapter';
+import type { Ref } from 'vue';
+import type { Notifier } from '../notifier';
+import type { SectionDeps } from '../runner';
+import type { AppState } from './app-state';
+import type { OnRefresh } from './loading';
+
+export interface RemindersDeps extends Pick<SectionDeps, 'core' | 'post'> {
+  state: AppState;
+  schema: Ref<Schema | null>;
+  notifier: Notifier | null;
+  localState: LocalState;
+  onRefresh: OnRefresh;
+}
+
+export function createReminders(d: RemindersDeps) {
+  const { state, notifier } = d;
+
+  /**
+   * Inside a job: the switch as kept (another window may have changed it), what the OS says now (Settings shows a refusal,
+   * [UI-106]), and, on and allowed, the plan handed to the OS, changing only what differs from what it holds ([UI-108]).
+   */
+  async function plan(): Promise<void> {
+    const s = d.schema.value;
+    if (!notifier || !s) return;
+    state.notify.on = (await readLocal(d.localState, NOTIFY)) ?? false;
+    state.notify.permission = await notifier.permission();
+    if (!state.notify.on || state.notify.permission !== 'granted') return;
+    const planned = await upcomingReminders(d.core, s);
+    const changes = reminderChanges(await notifier.held(), planned.reminders);
+    if (changes.cancel.length) await notifier.cancel(changes.cancel);
+    if (changes.schedule.length) await notifier.schedule(changes.schedule);
+    state.notify.full = planned.full;
+  }
+
+  /** Inside a job: off, every reminder this device planned withdrawn ([UI-106]). */
+  async function turnOff(): Promise<void> {
+    if (!notifier) return;
+    await writeLocal(d.localState, NOTIFY, false);
+    state.notify.on = false;
+    state.notify.full = false;
+    const held = await notifier.held();
+    if (held.length) await notifier.cancel(held.map((h) => h.id));
+  }
+
+  /**
+   * [UI-106] The switch. Turning it on asks macOS outside the queue, as its dialog waits for the person (ADR 177, as
+   * keeping's ask); the answer is kept, and the plan made, in a job of its own. Refused, it stays off and says so.
+   */
+  const setNotify = (on: boolean): void => {
+    if (!notifier) return;
+    if (!on) return d.post(turnOff, 'Turn notifications off');
+    notifier.ask().then(
+      (permission) => d.post(async () => {
+        state.notify.permission = permission;
+        if (permission !== 'granted') return;
+        await writeLocal(d.localState, NOTIFY, true);
+        await plan();
+      }, 'Turn notifications on'),
+      (error: unknown) => d.post(() => { throw error; }, 'Ask macOS to allow notifications'), // reported by the queue, as any job's error
+    );
+  };
+
+  d.onRefresh(plan); // [UI-108] once per refresh: after the start, each change, a new day, a change of zone
+  return { setNotify, openSettings: async () => notifier?.openSettings() };
+}

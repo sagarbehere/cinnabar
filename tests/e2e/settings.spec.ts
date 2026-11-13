@@ -98,6 +98,23 @@ test.describe('settings', () => {
     await expect(settings(page).getByRole('combobox', { name: 'Time format' })).toHaveValue('12h');
   });
 
+  test('[UI-107] [UI-106] in a browser, Notifications says reminders come from the Mac app, and the morning summary’s time is kept in the time format', async ({ app: page }) => {
+    await page.keyboard.press(`${mod}+,`);
+    const screen = settings(page);
+    await screen.getByRole('combobox', { name: 'Time format' }).selectOption('12h');
+    await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'Notifications' }).click();
+    await expect(screen.getByText('Reminders come from the Mac app. A browser can’t remind you while Cinnabar is closed.')).toBeVisible();
+    await expect(screen.getByRole('switch', { name: 'Notify on this device' })).toHaveCount(0);
+    const morning = screen.getByRole('combobox', { name: 'Morning summary at' });
+    await expect(morning).toHaveValue('09:00');
+    await morning.selectOption({ label: '9:15 am' }); // every quarter of an hour, in the time format (D146)
+    await expect(morning).toHaveValue('09:15');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press(`${mod}+,`); // read back from the setting
+    await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'Notifications' }).click();
+    await expect(settings(page).getByRole('combobox', { name: 'Morning summary at' })).toHaveValue('09:15');
+  });
+
   test('[CMD-49] "Change theme…" in the palette picks the theme, and Settings shows the choice', async ({ app: page }) => {
     await palette(page, 'Change theme');
     await pickerOpen(page, 'Theme');

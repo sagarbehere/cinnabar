@@ -947,3 +947,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** (no title) a stand-in word ("Untitled"), or the body alone; in the summary, named by a stand-in or counted in "N more"; (full) a count of what was left out, or a sentence that the rest follow.
 - **Picked:** a reminder with the body alone (macOS shows the app's name above it); in the summary such a task is counted, never named; "Up to 60 reminders are planned at a time; the rest follow as these pass."
 - **Why:** the app names no untitled task anywhere with a word of its own (an empty row is empty), and a stand-in would be a new word to translate and to keep in step; the count left out changes at every plan and says nothing a person can act on, while the sentence says why a far reminder isn't listed yet and that nothing is lost.
+
+## D146 — Settings → Notifications: the morning time's control, the switch's commands, the section's place (ADR 200 decision 44; [UI-106], 2026-11-13)
+
+- **Question:** decision 44 names *Morning summary at* and *Notify on this device* without their controls; the time is shown in the time format ([UI-98]).
+- **Options:** (time) a native time field, the picker's time box ([CMD-57]), or a list of times; (switch) one command with an argument, or two as Sync's (`sync.resume`/`sync.pause`); (place) a section of its own, or rows in General.
+- **Picked:** a list of every quarter of an hour (and the stored time when another device or an import set one off it), each in the time format; `settings.notifyOn`/`settings.notifyOff` under a `CommandSwitch`, with `settings.notifySettings` for the link, none in the palette; a section *Notifications* after General.
+- **Why:** a native time field follows the system's 12/24-hour, not the setting, and the time box is a typing field made for a task's dates; a list is a keyboard path and a finger's on the phone; two commands are ADR 164's switch; a palette entry in a browser would turn on nothing ([UI-107]); the spec names Settings → Notifications.

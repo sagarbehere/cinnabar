@@ -2,7 +2,7 @@
 import type { PropertyType, PropId, PropKey } from '@cinnabar/filter';
 
 /** [UI-64] Settings' sections, in their tabs' order. */
-export type SettingsSection = 'general' | 'views' | 'properties' | 'tags' | 'data' | 'sync';
+export type SettingsSection = 'general' | 'notifications' | 'views' | 'properties' | 'tags' | 'data' | 'sync';
 /** [UI-87] Settings' screens on the phone (D74), each over the one before: its sections, one section, a list's item over it (R-279). */
 const SETTINGS_PHONE_SCREENS = ['sections', 'section', 'panel'] as const;
 /** [UI-87] Which of Settings' screens is on top on the phone. */

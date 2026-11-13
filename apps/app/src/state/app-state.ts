@@ -9,6 +9,7 @@ import type { SyncStatus } from '@cinnabar/storage/adapter';
 import { reactive, type Raw } from 'vue';
 import type { LeaveTo, Screen } from '../screen-keys';
 import type { Target } from '../target';
+import type { NotifyPermission } from '../notifier';
 
 /** [CMD-57] R-387: a built-in date's time box as the picker opened, read once then, so a synced change can't move what "changed" compares with. */
 export interface PickerTimeBox {
@@ -242,6 +243,8 @@ export function createAppState(o: AppStateStart) {
     ask: null as null | (SubtasksQuestion & { again?: CompleteAgain; target: Target }),
     /** [UI-81] A new version of the web app waits: the banner shows, or × hid it until the next launch; null otherwise. */
     update: null as UpdateState | null,
+    /** [UI-106] [UI-108] Notifications on this device (the Mac app's): the switch, what the OS says, and whether the plan is full. */
+    notify: { on: false, permission: null as NotifyPermission | null, full: false },
     /** [UI-40] In a browser that can store data: whether it keeps it for good (ADR 148); null in the desktop app. */
     keep: null as KeepState | null,
     ...phoneState(o.phone, o.finger),

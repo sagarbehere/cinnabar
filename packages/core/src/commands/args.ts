@@ -109,6 +109,10 @@ export interface CommandArgs {
   'property.setP': { id: PropId; on: boolean };
   'settings.setWeekStart': { day: number };
   'settings.setTimeFormat': { format: TimeFormat };
+  'settings.setMorningTime': { time: string };
+  'settings.notifyOn': undefined;
+  'settings.notifyOff': undefined;
+  'settings.notifySettings': undefined;
   'settings.setTheme': { theme: ThemePreference } | undefined;
   'settings.textSize': { size: number | null } | undefined;
   'settings.largerText': undefined;

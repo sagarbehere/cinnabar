@@ -78,6 +78,7 @@ export { carryDeviceState, LAST_VIEW } from './local-state';
 export { changedFold, foldOf, isFolded, keepFold, readFolds, VIEW_FOLDS, type FoldChange, type FoldMode, type Folds, type ViewFold } from './folds';
 export { keepTyping, takeKeptTyping, type KeptTyping } from './typing';
 export { readLocal, updateLocal, writeLocal, type LocalValue } from './local-value';
+export { NOTIFY, NOTIFY_WORDS, reminderChanges, upcomingReminders, type Reminder, type Scheduled } from './reminders';
 export { UPDATE_READY, type UpdateState } from './updates';
 export { askToKeepOnOpen, KEEP_TITLE, keepWords, takeAskToKeep, type KeepState, type KeepWords } from './keeping';
 export { ERASE_BOX, ERASE_HELD, eraseOffersExport, eraseQuestion } from './erasing';

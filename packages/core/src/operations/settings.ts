@@ -5,7 +5,7 @@ import { CoreError, type CoreContext } from '../context';
 import { propertyForP } from '../property-for-p';
 import { findProperty, type Schema } from '../query';
 import type { TimeFormat } from '../clock';
-import { chipKey, inheritedKey, P_PROPERTY_SETTING, setSettingTx, settingProblem, TIME_FORMAT_SETTING, UNBOUND, WEEK_START_SETTING } from '../settings';
+import { chipKey, inheritedKey, MORNING_TIME_SETTING, P_PROPERTY_SETTING, setSettingTx, settingProblem, TIME_FORMAT_SETTING, UNBOUND, WEEK_START_SETTING } from '../settings';
 import type { Tx } from '../tx';
 
 /** [DATA-27] The first day of the week: 1 = Monday … 7 = Sunday. */
@@ -20,6 +20,13 @@ export async function setTimeFormat(tx: Tx, ctx: CoreContext, input: { format: s
   const problem = settingProblem(TIME_FORMAT_SETTING, input.format); // the agent and an import send any text
   if (problem) throw new CoreError(problem);
   await setSettingTx(tx, ctx, TIME_FORMAT_SETTING, input.format as TimeFormat);
+}
+
+/** [UI-106] The morning summary's time of day (`HH:MM`), on every device. */
+export async function setMorningTime(tx: Tx, ctx: CoreContext, input: { time: string }): Promise<void> {
+  const problem = settingProblem(MORNING_TIME_SETTING, input.time); // the agent and an import send any text
+  if (problem) throw new CoreError(problem);
+  await setSettingTx(tx, ctx, MORNING_TIME_SETTING, input.time);
 }
 
 /** [PROP-17] [DATA-31] Whether subtasks inherit a built-in field: that field's own row (ADR 084). */

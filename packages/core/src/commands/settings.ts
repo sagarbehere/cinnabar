@@ -2,6 +2,7 @@
 import { setBuiltinChip, setInherited, setPProperty, setTimeFormat, setWeekStart } from '../operations/settings';
 import { propertyById } from '../query';
 import { device, goes, stays, ui, uiCommand, type Add } from './kit';
+import { addNotifyCommands } from './notify';
 import { addSyncCommands } from './sync';
 import { textSizeAfter, textSizeIn } from './text-size';
 import { addUpdateCommands } from './update';
@@ -46,6 +47,7 @@ export function addSettingsCommands(add: Add): void {
     palette: false,
     run: (ctx, { format }) => undoable(ctx, 'Time format', (tx) => setTimeFormat(tx, ctx.core, { format })),
   });
+  addNotifyCommands(add); // [UI-106] Settings → Notifications
   add({
     id: 'settings.setTheme',
     title: 'Change theme…',

@@ -18,7 +18,7 @@
     "packages/storage/src/evolu/sql-parts.ts": 1
   },
   "eslint/max-lines-per-function": {
-    "apps/app/src/store.ts": 58
+    "apps/app/src/store.ts": 57
   },
   "eslint/max-params": {
     "packages/core/src/display.ts": 2,

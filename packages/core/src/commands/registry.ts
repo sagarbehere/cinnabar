@@ -126,6 +126,10 @@ export interface DeviceActions {
   reloadToUpdate: () => void | Promise<void>;
   /** [UI-81] Hide the update banner until the app next launches. */
   hideUpdate: () => void | Promise<void>;
+  /** [UI-106] Notifications on this device, or off: on asks macOS first, and stays off when it refuses. */
+  setNotify: (on: boolean) => void | Promise<void>;
+  /** [UI-106] Open System Settings' notifications, where a refusal is changed. */
+  openNotifySettings: () => void | Promise<void>;
   /** [CMD-49] Set this device's theme. */
   setTheme: (theme: ThemePreference) => void | Promise<void>;
   /** [UI-94] This device's text size now, in pixels (the default when none is chosen). */

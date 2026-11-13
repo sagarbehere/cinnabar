@@ -4,10 +4,21 @@ import { addDays, followerOf, ordinal, ownColumn, type IsoDate } from '@cinnabar
 import { formatInstantTime, instantMs, localIsoDate, minuteStart, zonedInstant, type TimeFormat } from './clock';
 import type { CoreContext } from './context';
 import { taskIs } from './lifecycle';
+import { localValue } from './local-value';
 import { listText, plural } from './plural';
 import { decodedTasksOf, textOrNull, type DecodedTask, type Schema } from './query';
-import { morningTime, timeFormat } from './settings';
 import { statusIs } from './status';
+
+/** [UI-106] *Notify on this device*: kept on this device only, off until turned on there; a device's own, which a join carries (ADR 140). */
+export const NOTIFY = localValue<boolean>('notify', 'device', (v) => (typeof v === 'boolean' ? v : undefined));
+
+/** [UI-106] [UI-107] Settings → Notifications' sentences, each reporting a state of this device or its plan. */
+export const NOTIFY_WORDS = {
+  line: 'Each device with notifications on reminds you. Reminders show the task’s title, which macOS keeps outside Cinnabar’s encryption.',
+  refused: 'macOS has notifications off for Cinnabar',
+  full: 'Up to 60 reminders are planned at a time; the rest follow as these pass.',
+  browser: 'Reminders come from the Mac app. A browser can’t remind you while Cinnabar is closed.',
+} as const;
 
 /** [UI-108] The most reminders planned at once: under the 64 pending Apple allows an app (decision 46; the spike kept 70). */
 export const PLANNED_AT_MOST = 60;
@@ -179,8 +190,41 @@ export async function reminderTasks(ctx: CoreContext, schema: Schema): Promise<R
     }));
 }
 
-/** [UI-108] This device's plan now: the tasks that may remind, the synced morning time and time format, the clock's now and zone. */
+/** [UI-108] This device's plan now: the tasks that may remind, the synced morning time and time format (the schema's), the clock's now and zone. */
 export async function upcomingReminders(ctx: CoreContext, schema: Schema): Promise<ReminderPlan> {
-  const [tasks, morning, format] = await Promise.all([reminderTasks(ctx, schema), morningTime(ctx), timeFormat(ctx)]);
-  return planReminders(tasks, { now: ctx.clock.now(), timeZone: ctx.clock.timeZone, morning, format });
+  const tasks = await reminderTasks(ctx, schema);
+  return planReminders(tasks, { now: ctx.clock.now(), timeZone: ctx.clock.timeZone, morning: schema.morningTime, format: schema.timeFormat });
+}
+
+/** [UI-108] A reminder's identity for the scheduler: everything it shows and does, so a change of any of it replaces it. */
+export const reminderKey = (r: Reminder): string => JSON.stringify([r.at, r.title, r.body, r.opens]);
+
+/** [UI-108] A reminder as the OS holds it: its number (the plugin's ids are 32-bit integers, decision 49) and its key. */
+export interface Scheduled {
+  id: number;
+  key: string;
+}
+
+/**
+ * [UI-108] What the scheduler changes to go from what the OS holds to the plan: withdraw what is no longer planned (and a
+ * second copy of one), add what is new, each under the lowest number not in use; the rest are left as they are.
+ */
+export function reminderChanges(held: readonly Scheduled[], planned: readonly Reminder[]): { cancel: number[]; schedule: (Scheduled & { reminder: Reminder })[] } {
+  const wanted = new Map(planned.map((r) => [reminderKey(r), r]));
+  const kept = new Map<string, number>();
+  const cancel: number[] = [];
+  for (const h of held) {
+    if (wanted.has(h.key) && !kept.has(h.key)) kept.set(h.key, h.id);
+    else cancel.push(h.id);
+  }
+  const used = new Set(kept.values());
+  let next = 1;
+  const schedule: (Scheduled & { reminder: Reminder })[] = [];
+  for (const [key, reminder] of wanted) {
+    if (kept.has(key)) continue;
+    while (used.has(next)) next++;
+    used.add(next);
+    schedule.push({ id: next, key, reminder });
+  }
+  return { cancel, schedule };
 }

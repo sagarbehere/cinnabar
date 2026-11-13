@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// Settings: General ([UI-22]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]), Tags ([UI-65]), Data (export/import, erasing: [UI-93]) and Sync ([UI-23], [UI-77]). Only
+// Settings: General ([UI-22]), Notifications ([UI-106], [UI-107]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]), Tags ([UI-65]), Data (export/import, erasing: [UI-93]) and Sync ([UI-23], [UI-77]). Only
 // preferences: Help and the Trash have their own screens (ADR 033). On the phone ([UI-87], D74) its screens stack: the
 // list of sections, a section, and a list's item over its list, each with "‹" (`app.back`) at the top left.
-import { DEVICE_NAME_KEYS, ERASE_BOX, KEEP_TITLE, OWNER_ID_NOTE, SYNC_SETTINGS_KEYS, TIME_FORMATS, type KeepWords, type SyncShown, type TimeFormat } from '@cinnabar/core';
+import { DEVICE_NAME_KEYS, ERASE_BOX, KEEP_TITLE, NOTIFY_WORDS, OWNER_ID_NOTE, SYNC_SETTINGS_KEYS, TIME_FORMATS, type KeepWords, type SyncShown, type TimeFormat } from '@cinnabar/core';
 import { WEEKDAY_NAMES } from '@cinnabar/filter';
 import { computed, nextTick, provide, ref, watch } from 'vue';
 import { useDraft } from '../logic/draft';
@@ -10,6 +10,7 @@ import { useCommand, useKeyText, withKey } from '../logic/key-hints';
 import { bindKeys, isTextField, useFieldKeys, useKeymap } from '../logic/keymap';
 import { THEME_CHOICES, type ThemePreference } from '../logic/theme';
 import { textSizeText } from '../logic/text-size';
+import { quarterHourChoices } from '../logic/format';
 import { SETTINGS_PART, type SettingsPart } from '../logic/settings-part';
 import BarBack from './BarBack.vue';
 import CommandButton from './CommandButton.vue';
@@ -21,7 +22,7 @@ import TagSettings, { type SettingsTag } from './TagSettings.vue';
 import ViewSettings from './ViewSettings.vue';
 import { settingsScreensUnder, settingsScreenUnder, type SettingsPhoneScreen, type SettingsSection, type SettingsViewGroup } from '../logic/screens';
 
-const SECTIONS: [SettingsSection, string][] = [['general', 'General'], ['views', 'Views'], ['properties', 'Properties'], ['tags', 'Tags'], ['data', 'Data'], ['sync', 'Sync']];
+const SECTIONS: [SettingsSection, string][] = [['general', 'General'], ['notifications', 'Notifications'], ['views', 'Views'], ['properties', 'Properties'], ['tags', 'Tags'], ['data', 'Data'], ['sync', 'Sync']];
 
 /** The two ways to import, each with a button that opens a file chooser. */
 const IMPORTS: ['merge' | 'empty', string, string][] = [
@@ -39,6 +40,10 @@ const props = defineProps<{
   weekStart: number;
   /** [UI-98] Times shown 24- or 12-hour, on every device. */
   timeFormat: TimeFormat;
+  /** [UI-106] The morning summary's time, `HH:MM`, on every device. */
+  morningTime: string;
+  /** [UI-106] This device's notifications: the switch, what macOS says, whether the plan is full; null in a browser ([UI-107]). */
+  notify: { on: boolean; permission: 'granted' | 'denied' | 'prompt' | null; full: boolean } | null;
   theme: ThemePreference;
   /** [UI-94] This device's text size, in pixels. */
   textSize: number;
@@ -235,6 +240,29 @@ function onTheme(e: Event) {
           <span>Version</span>
           <span class="value version">{{ version }}</span>
         </div>
+      </div>
+
+      <!-- [UI-106] [UI-107] the switch in the Mac app, the browser's words instead; the morning time everywhere -->
+      <div v-else-if="section === 'notifications'" class="panel">
+        <template v-if="notify">
+          <div class="row">
+            <span>Notify on this device</span>
+            <CommandSwitch :checked="notify.on && notify.permission !== 'denied'" label="Notify on this device" on="settings.notifyOn" off="settings.notifyOff" />
+          </div>
+          <p v-if="notify.permission === 'denied'" class="note error" role="status">
+            {{ NOTIFY_WORDS.refused }} <CommandButton command="settings.notifySettings" class="button">Open System Settings</CommandButton>
+          </p>
+          <p class="note">{{ NOTIFY_WORDS.line }}</p>
+        </template>
+        <p v-else class="note">{{ NOTIFY_WORDS.browser }}</p>
+        <label class="row">
+          <span>Morning summary at</span>
+          <select class="form-control" :value="morningTime" aria-label="Morning summary at" @change="run('settings.setMorningTime', { args: { time: ($event.target as HTMLSelectElement).value } })">
+            <option v-for="t in quarterHourChoices(morningTime, timeFormat)" :key="t.value" :value="t.value">{{ t.label }}</option>
+          </select>
+        </label>
+        <p class="note">On every device.</p>
+        <p v-if="notify?.on && notify.full" class="note">{{ NOTIFY_WORDS.full }}</p>
       </div>
 
       <ViewSettings
