@@ -1,8 +1,8 @@
-import { asPropId, INHERITABLE_FIELDS, parseFilter } from '@cinnabar/filter';
+import { asPropId, CHIP_FIELDS, INHERITABLE_FIELDS, parseFilter } from '@cinnabar/filter';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { loadSchema, queryTasks } from './query';
-import { DEFAULT_INHERITED, inheritedFields, inheritedKey, P_PROPERTY_SETTING, readSetting, setSettingTx, settingProblem, TIME_FORMAT_SETTING, timeFormat, UNBOUND, weekStart, WEEK_START_SETTING, type SettingKey } from './settings';
+import { chipKey, OWN_SETTING_KEYS, DEFAULT_INHERITED, inheritedFields, inheritedKey, P_PROPERTY_SETTING, readSetting, setSettingTx, settingProblem, TIME_FORMAT_SETTING, timeFormat, UNBOUND, weekStart, WEEK_START_SETTING, type SettingKey } from './settings';
 import { setBuiltinChip, setInherited, setPProperty, setTimeFormat, setWeekStart } from './operations/settings';
 import { renamePropertyKey, deleteProperty } from './operations/properties';
 import { propertyForP } from './property-for-p';
@@ -180,9 +180,9 @@ describe('a synced setting this version can’t use (ADR 124, Q42, R-111)', () =
     expect(await readSetting(t.ctx, P_PROPERTY_SETTING)).toBeUndefined();
   });
 
-  it('[DATA-27] [DATA-31] [PROP-23] whatever a setting row holds, its reader never throws, and reads only what the write check lets through (B-04)', async () => {
-    const keys: SettingKey[] = [WEEK_START_SETTING, P_PROPERTY_SETTING, ...INHERITABLE_FIELDS.map(inheritedKey)];
-    const text = fc.oneof(fc.string(), fc.jsonValue().map((v) => JSON.stringify(v)), fc.constantFrom('1', '7', 'true', '"p1"', '""'));
+  it('[DATA-27] [DATA-31] [PROP-23] [UI-98] [UI-106] whatever a setting row holds, its reader never throws, and reads only what the write check lets through (B-04)', async () => {
+    const keys: SettingKey[] = [...OWN_SETTING_KEYS, ...INHERITABLE_FIELDS.map(inheritedKey), ...CHIP_FIELDS.map((f) => chipKey(f.name))]; // review F1 of 78eec7d: from the catalogue
+    const text = fc.oneof(fc.string(), fc.jsonValue().map((v) => JSON.stringify(v)), fc.constantFrom('1', '7', 'true', '"p1"', '""', '"12h"', '"07:15"', '"24:00"'));
     await fc.assert(fc.asyncProperty(fc.constantFrom(...keys), text, async (key, value) => {
       const t = createTestCore();
       await stored(t, key, value);

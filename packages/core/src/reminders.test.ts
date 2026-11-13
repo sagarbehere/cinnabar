@@ -4,7 +4,7 @@ import { completeTasks, deleteTasks } from './operations/tasks';
 import { planReminders, PLANNED_AT_MOST, reminderTasks, upcomingReminders, type PlanMoment, type Reminder, type ReminderTask } from './reminders';
 import { DEFAULT_MORNING_TIME, MORNING_TIME_SETTING, morningTime, setSettingTx, settingProblem } from './settings';
 import { settingId } from './ids';
-import { createTestCore, fixedClock, writtenElsewhere } from './testing';
+import { createTestCore, fixedClock, repeatStored, writtenElsewhere } from './testing';
 import { inTx } from './tx';
 
 const DAY = '2026-11-16'; // a Monday
@@ -122,6 +122,22 @@ describe('[UI-108] the planner', () => {
   });
 });
 
+describe('[UI-108] [DATA-49] a change of the clocks within the 7 days', () => {
+  it('[UI-108] [DATA-49] across the end of summer time, the summary and a floating do time keep their time of day; a fixed time keeps its instant', () => {
+    // Stockholm leaves summer time at 03:00 on Sunday 25 October 2026: 09:00 is 07:00 UTC before, 08:00 UTC after.
+    const m = moment({ now: '2026-10-23T05:00:00.000Z' });
+    const due = task('a', 'Rent', { due: { date: '2026-10-26', at: null } });
+    const plants = task('b', 'Plants', { do: { date: '2026-10-26', at: at('2026-10-26', '09:30') } });
+    const call = task('c', 'Call', { due: { date: '2026-10-26', at: '2026-10-26T08:30:00.000Z' } });
+    const plan = planReminders([due, plants, call], m).reminders;
+    expect(plan.map((r) => [r.at, r.title, r.body])).toEqual([
+      ['2026-10-26T08:00:00.000Z', 'Today', 'Call (due) and Rent (due)'],
+      ['2026-10-26T08:30:00.000Z', 'Plants', 'Do at 09:30'],
+      ['2026-10-26T08:30:00.000Z', 'Call', 'Due at 09:30'],
+    ]);
+  });
+});
+
 describe('[UI-105] [UI-108] the tasks that may remind, as stored', () => {
   const clock = fixedClock(DAY, ZONE); // now 09:00 UTC, 10:00 here
   const t0 = () => createTestCore({ clock });
@@ -154,6 +170,16 @@ describe('[UI-105] [UI-108] the tasks that may remind, as stored', () => {
     const read = new Map((await reminderTasks(t.ctx, s)).map((r) => [r.id, r.dates]));
     expect(read.get(id)).toEqual({ do: { date: DAY, at: at(DAY, '17:30') }, due: { date: DAY, at: at(DAY, '18:00') } });
     expect(read.get(other)).toEqual({ due: { date: DAY, at: null } });
+  });
+
+  it('[UI-105] a recurring task reminds for its current occurrence: completed, its next date’s time, not the one done', async () => {
+    const t = t0();
+    const s = await t.schema();
+    const id = await t.task({ title: 'Standup', do_date: DAY, do_time: '17:00' });
+    await repeatStored(t, id, 'FREQ=DAILY');
+    await inTx(t.ctx, async (tx) => void (await completeTasks(tx, t.ctx, s, { ids: [id] })));
+    const plan = await upcomingReminders(t.ctx, await t.schema());
+    expect(plan.reminders.filter((r) => r.opens.taskId === id).map((r) => r.at)[0]).toBe(at('2026-11-17', '17:00'));
   });
 
   it('[UI-106] [UI-108] the plan reads the synced morning time (09:00 when never set or not a time) and time format', async () => {

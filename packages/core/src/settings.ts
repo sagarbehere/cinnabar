@@ -38,6 +38,8 @@ const SETTINGS = {
   [MORNING_TIME_SETTING]: { read: (v) => (isTimeOfDay(v) ? v : undefined), needs: 'The morning summary’s time is a time of day, HH:MM.' } satisfies SettingCodec<string>,
 };
 type OwnKey = keyof typeof SETTINGS;
+/** The settings with a key of their own, from the catalogue (a test of every reader reads them, B-04). */
+export const OWN_SETTING_KEYS = Object.keys(SETTINGS) as OwnKey[]; // the catalogue's own keys
 /** A synced setting's key: one of `SETTINGS`, a built-in field's inherited row or chip row, or a view's mark that its chips had the dates added. */
 export type SettingKey = OwnKey | ReturnType<typeof inheritedKey> | ReturnType<typeof chipKey> | ReturnType<typeof chipDatesKey>;
 /** What a setting holds. */
