@@ -1044,6 +1044,6 @@ Asked and answered in conversation before the delegation (not repeated below): A
 
 - **Question:** ADR 103's guard (the owner's, in conversation) compared strictly, in `verify:fast`, the stories rendering a changed component; with no snapshot in `verify:fast` (Q122 (a)) it ran nowhere but `visual -- --update`.
 - **Options:** say the guard is lost and ask; carry it into the full run.
-- **Picked:** carried into the full run: its `visual` step compares strictly the stories rendering a component changed since the last passing full run (`fullRunPlanFor`'s `since`; the commit itself when none), set through `STRICT_STORIES_ENV` (`fullRunEnv`).
+- **Picked:** carried into the full run: its `visual` step compares strictly the stories rendering a component changed since the last passing full run (`fullRunPlanFor`'s `since`; the commit itself when none), set through `STRICT_STORIES_ENV` (`fullRunEnv`); `npm run visual -- --update` adds the same base's changes to what is unpushed (`strictBase`, review F1 of af9f390), so it rewrites what the full run fails.
 - **Why:** the owner accepted the guard and Q122 moved the snapshots, not the guard; the full run is where snapshots run now, and before every deploy, so the guard keeps its effect with no new mechanism.
 

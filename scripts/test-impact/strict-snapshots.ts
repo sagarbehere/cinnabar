@@ -2,7 +2,9 @@
 // change the default comparison lets through (pattern K: a pale tint, a small control) fails the full run's
 // snapshots (ADR 205; `verify:fast` until then) and is rewritten by `npm run visual -- --update`. Which stories render a component is read from their imports; the same walk checks
 // that every component is drawn by some story ([UI-28], ADR 116).
-import { changesAgainstUpstream } from '../lib/git';
+import { changedPaths, changesAgainstUpstream, commitExists, git, isAncestor } from '../lib/git';
+import { fullRunPlanFor, passedFullRuns } from './analysis';
+import { readRuns } from './runlog';
 import { readSources, STORIES } from '../lib/paths';
 
 /** The environment variable naming the strict stories (Histoire ids, comma-separated). */
@@ -89,8 +91,30 @@ export function strictStoriesFor(paths: readonly string[], repo: string): string
   return storiesRendering(changed, storyAndComponentFiles(repo)).map(storyId);
 }
 
-/** ADR 103: the stories to compare strictly for the working tree in `repo`, against what is pushed (committed and not pushed too). */
-export const strictStories = (repo: string): string[] => strictStoriesFor(changesAgainstUpstream(repo).map((c) => c.path), repo);
+/**
+ * ADR 103, D159: where the strict comparison's changes are counted from for commit `sha`: the last passing full run before
+ * it (`since`, as `fullRunPlanFor` finds it), else the commit's parent, else (a first commit) the commit itself. The full
+ * run and `visual -- --update` both count from it, so the pictures the full run compares strictly are the ones `--update`
+ * rewrites (review F1 of af9f390).
+ */
+export const strictBase = (since: string | null, parent: string | null, sha: string): string => since ?? parent ?? sha;
+
+/** [D159] The base for `sha` in `repo`, from this machine's run log. */
+export function strictBaseIn(repo: string, sha: string): string {
+  const { since } = fullRunPlanFor(sha, passedFullRuns(readRuns()), { isAncestor: (a) => isAncestor(a, sha, repo), pathsSince: (a) => changedPaths(a, sha, repo).map((c) => c.path) });
+  return strictBase(since, commitExists(`${sha}^`, repo) ? `${sha}^` : null, sha);
+}
+
+/**
+ * ADR 103, ADR 110: the stories to compare strictly for the working tree in `repo` (`visual -- --update`): those rendering a
+ * component changed against what is pushed (committed or not), and since the last passing full run (`strictBaseIn`), so it
+ * rewrites every picture the full run compares strictly.
+ */
+export function strictStories(repo: string): string[] {
+  const head = git(['rev-parse', 'HEAD'], { cwd: repo });
+  const paths = new Set([...changesAgainstUpstream(repo), ...changedPaths(strictBaseIn(repo, head), head, repo)].map((c) => c.path));
+  return strictStoriesFor([...paths], repo);
+}
 
 /**
  * ADR 110: what `npm run visual` adds to Playwright's arguments and environment. With `--update`, the

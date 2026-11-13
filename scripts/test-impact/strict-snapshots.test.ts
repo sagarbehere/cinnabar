@@ -1,11 +1,12 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { git } from '../lib/git';
-import { changedComponents, componentsNoStoryDraws, STRICT_STORIES_ENV, storiesRendering, storyId, strictStories, visualRun, vueImports } from './strict-snapshots';
+import { changedComponents, componentsNoStoryDraws, STRICT_STORIES_ENV, storiesRendering, storyId, strictBase, strictStories, visualRun, vueImports } from './strict-snapshots';
 import { testDir } from '../../tests/setup/test-dir';
 
 const C = 'packages/ui/src/components';
+afterEach(() => void vi.unstubAllEnvs());
 const S = 'packages/ui/src/stories';
 
 describe('ADR 116: the components no story draws ([UI-28]’s check, run on the repo in tests/integration/stories.test.ts)', () => {
@@ -58,6 +59,7 @@ describe('ADR 103: the stories compared strictly', () => {
   });
 
   it('strictStories reads a repo: changed and new components since the last push, committed or not, in folders too (review F2 of 56c7099; ADR 110 amended)', () => {
+    vi.stubEnv('TEST_IMPACT_DIR', testDir('strict-snapshots-runs')); // no full run on record: this machine's log stays out of it
     const repo = testDir('strict-snapshots');
     const write = (path: string, text: string) => {
       mkdirSync(join(repo, path, '..'), { recursive: true });
@@ -84,6 +86,12 @@ describe('ADR 103: the stories compared strictly', () => {
     git(['add', '.'], { cwd: repo });
     git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'not pushed'], { cwd: repo });
     expect(strictStories(repo)).toEqual(['src-stories-new-story-vue']);
+  });
+
+  it('D159 (review F1 of af9f390): the full run and `--update` count changes from one base: the last passing full run, else the parent, else the commit', () => {
+    expect(strictBase('passed', 'parent', 'sha')).toBe('passed');
+    expect(strictBase(null, 'parent', 'sha')).toBe('parent');
+    expect(strictBase(null, null, 'sha')).toBe('sha'); // a first commit: nothing before it to compare with
   });
 
   it('ADR 110: `--update` compares the changed components’ stories strictly, so a change past the bound is rewritten; without it nothing is added', () => {

@@ -10,7 +10,7 @@ interface StoryIndex {
 // The story list is read when the tests are collected, from the last Histoire build.
 // arch-exception(relative-path): the build its config's preview server serves, named as that config names it (`.histoire/dist`)
 const index = JSON.parse(readFileSync('.histoire/dist/histoire.json', 'utf8')) as StoryIndex;
-// ADR 103: the stories that render a component the change touches, compared strictly (verify:fast names them).
+// ADR 103: the stories that render a component the change touches, compared strictly (the full run and `visual -- --update` name them).
 const strict = new Set((process.env[STRICT_STORIES_ENV] ?? '').split(',').filter(Boolean));
 
 // R-323: a desktop-only entry that names no story is stale, and would hide a new story of that name from the phone.
