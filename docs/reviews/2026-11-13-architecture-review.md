@@ -243,7 +243,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Canonical:** `tasks_v` reads a timestamp only when it is text (`completed_at` and `deleted_at` through `isInstantSql`); the evaluator unchanged.
 - **Spec:** a sentence in [DATA-43]. **Guard:** a `stored-readers.test.ts` entry for the timestamps, derived from `SCHEMA` (B-20's class).
 - **Lesson:** 6: its guard is keyed on write checks, and timestamps have none.
-- **Status:** open
+- **Status:** done (this unit): `tasks_v` reads `completed_at` and `deleted_at` only when they hold an instant (`isInstantSql`; `TASK_TIMESTAMPS`), so a number (Evolu keeps one as `12345.0`) reads as not set; [DATA-43] says so; `timestamps-read.test.ts`, on both adapters, holds the compiled filter and the evaluator to one answer for `completed < now`, `<= now-1m`, `< today` (failing with the view's raw read). `created_at` left as stored: a stamped field every reader reads as text ('' otherwise), which the canonical left out. The guard is that test over `TASK_TIMESTAMPS` rather than a `stored-readers.test.ts` entry (timestamps have no write check to key one on).
 
 #### R-465 A date property's fixed time shows no zone line in the pane
 - **Severity:** minor. Reviewer U-4.

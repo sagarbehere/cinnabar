@@ -46,6 +46,15 @@ export const isInstantSql = (v: string): string =>
   `(typeof(${v}) = 'text' AND strftime('%Y-%m-%dT%H:%M:%fZ', ${v}) = ${v} AND substr(${v}, 12, 2) < '24')`;
 
 /**
+ * [DATA-43] R-459: a task's completion and deletion times, read only when they hold an instant (`isInstantSql`): a number
+ * another device or client stored (Evolu keeps it as `12345.0`) reads as not set, so the compiled filter and the evaluator
+ * agree on `completed < now` and the like. Every write stores `toISOString()`'s form. The creation time is a stamped
+ * field, read as text by every reader ('' when it isn't, `decodeTaskRow`), and left as stored.
+ */
+export const TASK_TIMESTAMPS = ['completed_at', 'deleted_at'] as const;
+const textTimestamp = (column: (typeof TASK_TIMESTAMPS)[number]) => `(CASE WHEN ${isInstantSql(`t.${column}`)} THEN t.${column} END) AS ${column}`;
+
+/**
  * [DATA-50] A fixed time's instant on row `a` (ADR 200 decision 54), as core's `isInstant` and `instantFits` read it: with its
  * date and time, a zone, exactly `toISOString()`'s form (a round trip; `strftime` keeps `T24:00`, hence the hour) and fitting:
  * from 14 hours before its date and time read as UTC to 12 after, in whole seconds.
@@ -307,9 +316,9 @@ export function tasksViewCtes(properties: readonly PropertyColumn[], o: { inheri
   const wanted = 'SELECT id FROM wanted';
   return `${o.forIds ? `wanted(id) AS (SELECT value FROM json_each(?)),${treeUpCte(carried, wanted)}` : treeCte(carried)},
 tasks_v AS (
-  SELECT t.id, t.parent_id, t.order_key, t.title, t.notes, ${readStatus('t')} AS status, t.completed_at,
+  SELECT t.id, t.parent_id, t.order_key, t.title, t.notes, ${readStatus('t')} AS status, ${textTimestamp('completed_at')},
          ${[...dateGroupColumns(carriedIndex), ...repeatViewColumns()].join(',\n         ')},
-         t.recurrence, t.recurrence IS NOT NULL AS repeats, t.created_by, t.updated_by, t.deleted_at, t.purged_at, t.creation_undone,
+         t.recurrence, t.recurrence IS NOT NULL AS repeats, t.created_by, t.updated_by, ${textTimestamp('deleted_at')}, t.purged_at, t.creation_undone,
          ${builtinColumns(carriedIndex).join(',\n         ')},
          t.created_at AS created_at, coalesce(t.${changed}, t.${created}) AS updated_at,
          (SELECT coalesce(json_group_array(tag), '[]') FROM (SELECT tag FROM task_tag
