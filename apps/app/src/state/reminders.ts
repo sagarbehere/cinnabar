@@ -32,14 +32,24 @@ export function createReminders(d: RemindersDeps) {
   async function plan(): Promise<void> {
     const s = d.schema.value;
     if (!notifier || !s) return;
-    state.notify.on = (await readLocal(d.localState, NOTIFY)) ?? false;
-    state.notify.permission = await notifier.permission();
+    await read();
     if (!state.notify.on || state.notify.permission !== 'granted') return void (state.notify.full = false); // review F3 of d3864f8: nothing planned, so not full
     const planned = await upcomingReminders(d.core, s);
     const changes = reminderChanges(await notifier.held(), planned.reminders);
     if (changes.cancel.length) await notifier.cancel(changes.cancel);
     if (changes.schedule.length) await notifier.schedule(changes.schedule);
     state.notify.full = planned.full;
+  }
+
+  /**
+   * Inside a job: the switch as kept and what macOS says now, for Settings ([UI-106]): read when Settings → Notifications
+   * opens and when the window comes back (from System Settings, say), as well as before each plan; a refusal made in
+   * System Settings while the app runs shows then (the owner's smoke test, 2026-11-13).
+   */
+  async function read(): Promise<void> {
+    if (!notifier) return;
+    state.notify.on = (await readLocal(d.localState, NOTIFY)) ?? false;
+    state.notify.permission = await notifier.permission();
   }
 
   /** Inside a job: off, every reminder this device planned withdrawn ([UI-106]). */
@@ -95,5 +105,5 @@ export function createReminders(d: RemindersDeps) {
     listen();
     await plan(); // [UI-108] once per refresh: after the start, each change, a new day, a change of zone
   });
-  return { setNotify, openSettings: async () => notifier?.openSettings() };
+  return { read, recheck: () => void (notifier && d.post(read, 'Read whether macOS allows notifications')), setNotify, openSettings: async () => notifier?.openSettings() };
 }

@@ -156,6 +156,7 @@ onMounted(async () => {
     props.life.onShown(store.value.pageShown);
     window.addEventListener('keydown', onFieldKey, { capture: true });
     window.addEventListener('keydown', onKey);
+    window.addEventListener('focus', onWindowFocus); // [UI-106] back from System Settings: what macOS says now
     document.addEventListener('focusin', onFocusMoved); // [UI-17] a text field taking or losing the focus pauses or restarts a countdown
     document.addEventListener('focusout', onFocusMoved);
     await focusList();
@@ -169,9 +170,12 @@ onBeforeUnmount(() => {
   stopToday();
   window.removeEventListener('keydown', onFieldKey, { capture: true });
   window.removeEventListener('keydown', onKey);
+  window.removeEventListener('focus', onWindowFocus);
   document.removeEventListener('focusin', onFocusMoved);
   document.removeEventListener('focusout', onFocusMoved);
 });
+/** [UI-106] The window has the focus again: Settings → Notifications reads what macOS says now. */
+const onWindowFocus = () => store.value?.recheckNotify();
 /** After the focus has settled: on `focusout` the next element doesn't have it yet. */
 const onFocusMoved = () => setTimeout(() => store.value?.focusMoved());
 

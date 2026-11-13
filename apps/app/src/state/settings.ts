@@ -23,6 +23,8 @@ export interface SettingsDeps extends SectionDeps {
   jumpKey: (id: string) => string | undefined;
   /** [UI-40] Reads whether the browser keeps the data, for Settings → Data. */
   readKeeping: () => Promise<void>;
+  /** [UI-106] Reads the switch and what macOS says now, for Settings → Notifications. */
+  readNotify: () => Promise<void>;
   /** The one tag list (R-11): Settings → Tags loads it and moves through it. */
   tags: { load: () => Promise<void>; move: (delta: number) => Promise<void> };
   /** [UI-67] Leaves the view editor first (asking about its changes), then runs `then`. */
@@ -93,6 +95,7 @@ export function createSettings(d: SettingsDeps) {
       await d.tags.load();
     }
     if (section === 'data') await d.readKeeping(); // [UI-40] what the browser says now
+    if (section === 'notifications') await d.readNotify(); // [UI-106] what macOS says now
   }
 
   /** ADR 057: what the open section shows, again, as a step of the refresh (the tag list adds its own). */

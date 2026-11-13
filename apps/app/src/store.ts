@@ -220,7 +220,7 @@ export async function createAppStore(o: AppOptions) {
   const { keeping, reminders, updates } = deviceParts(o, { state, core, post, schema, onRefresh, leaveEditor, openView, openTask, toast: (m) => toasts.show(m) });
   const settings = createSettings({
     state, core, schema: () => schema.value, showScreen, post, run, runThen, enqueue, listCursor, jumpKey,
-    tags: { load: loadTags, move: moveTag }, readKeeping: keeping.read, onRefresh, leaveEditor,
+    tags: { load: loadTags, move: moveTag }, readKeeping: keeping.read, readNotify: reminders.read, onRefresh, leaveEditor,
   });
   const sync = createSync({ state, core, timeFormat: timeFormatOrDefault, post, run, runThen, localState: o.localState, account: o.account, toast: (text) => toasts.show(text), openSettings: settings.open, askToKeep: keeping.ask, onRefresh, ...(o.timings?.lostGraceMs ? { lostGraceMs: o.timings.lostGraceMs } : {}) });
   const erase = createErase({ state, core, post, run, account: o.account, shown: sync.shown }); // [UI-93] [CMD-53]
@@ -282,7 +282,7 @@ export async function createAppStore(o: AppOptions) {
       actions: settings.actions, views: settings.settingsViews, selectView: settings.selectView, tagActions: { ...tagActions, select: settings.opensPanel(tagActions.select) }, keep: keeping.shown,
       editableProperties: settings.editableProperties, builtinInherited: settings.builtinInherited, builtinChips: settings.builtinChips,
     },
-    erase: { actions: erase.actions, question: erase.question }, pageHidden: typing.pageHidden, pageShown: typing.pageShown, // [UI-93]; [UI-90] ADR 175, from `page-life`
+    erase: { actions: erase.actions, question: erase.question }, pageHidden: typing.pageHidden, recheckNotify: reminders.recheck, pageShown: typing.pageShown, // [UI-93]; [UI-90] ADR 175, from `page-life`
     phoneTop, // [UI-83] ADR 172
     sync: { actions: sync.actions, phrase: sync.phrase, accountId: sync.accountId, shown: sync.shown, deviceCode: sync.deviceCode }, // [UI-23] [UI-76] [UI-77] [UI-80]
     chipOptions, tagNames, shortcutGroups, titleOf, keyOf, dangerOf, lingerMs, doubleClickMs: o.timings?.doubleClickMs, dragView,

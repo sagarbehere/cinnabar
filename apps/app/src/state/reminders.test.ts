@@ -79,6 +79,21 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     expect([t.store.state.notify.full, t.store.state.notify.permission, os.held.size]).toEqual([false, 'denied', 60]);
   });
 
+  it('[UI-106] notifications turned off in System Settings while the app runs: Settings → Notifications shows it when it opens, and when the window comes back (the owner’s smoke test)', async () => {
+    const { os, notifier } = testNotifier();
+    const t = await createTestStore({ notifier });
+    await t.store.run('settings.notifyOn');
+    await t.store.idle();
+    os.permission = 'denied'; // no change to any task, so no refresh plans again
+    await t.store.openSettings('notifications');
+    await t.store.idle();
+    expect(t.store.state.notify.permission).toBe('denied');
+    os.permission = 'granted';
+    t.store.recheckNotify();
+    await t.store.idle();
+    expect(t.store.state.notify.permission).toBe('granted');
+  });
+
   it('[UI-108] after each change it plans again, handing macOS only what differs; on at the next start, it plans without asking', async () => {
     const { os, notifier } = testNotifier();
     const localState = createMemoryLocalState();
