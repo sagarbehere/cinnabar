@@ -48,7 +48,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Spec/ADR:** a correction note on ADR 200 decision 49's spike; [UI-108] is then true as written. D155.
 - **Guard:** the per-process fake; the bump check as a comment at the plugin's pin in `Cargo.toml` (as built; review F2 of 5123375, and note F1 of acca64f: the JS package's pin is tied to it by R-464).
 - **Lessons:** 9 and 11: the fake was built from the OS, not the plugin, and the spike never relaunched between scheduling and listing. Lesson 11's guard covers sync claims only.
-- **Status:** done (this unit): a run's first notifier call withdraws everything the app has pending (`cancelAll`, `startFresh` in `tauri-notifier.ts`); with notifications off a plan withdraws what is held; the fake lists only its own run's; ADR 200 decision 49 corrected; the bump check in a comment at the plugin's pin in `Cargo.toml` (review F2 of 5123375). Q124 (the upstream issue) waits on the owner.
+- **Status:** done (this unit): a run's first notifier call withdraws everything the app has pending (`cancelAll`, `startFresh` in `tauri-notifier.ts`); with notifications off a plan withdraws what is held; the fake lists only its own run's; ADR 200 decision 49 corrected; the bump check in a comment at the plugin's pin in `Cargo.toml` (review F2 of 5123375). Q124: filed upstream as Choochmeque/tauri-plugin-notifications#406 (2026-11-13).
 
 #### R-443 ★ "The Mac app" is decided four ways; an iOS build would fail every plan, keep the phrase outside the Keychain and lose the scanner
 - **Severity:** structural (★ Phase 7). Reviewers M-2, A-4, S-1, T-10, U-9.
