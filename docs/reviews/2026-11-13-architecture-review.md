@@ -48,7 +48,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Spec/ADR:** a correction note on ADR 200 decision 49's spike; [UI-108] is then true as written. D155.
 - **Guard:** the per-process fake; a reviewer item for plugin bumps (re-read `getPending`/`toPendingNotification`).
 - **Lessons:** 9 and 11: the fake was built from the OS, not the plugin, and the spike never relaunched between scheduling and listing. Lesson 11's guard covers sync claims only.
-- **Status:** open
+- **Status:** done (this unit): a run's first notifier call withdraws everything the app has pending (`cancelAll`, `startFresh` in `tauri-notifier.ts`); with notifications off a plan withdraws what is held; the fake lists only its own run's; ADR 200 decision 49 corrected. Q124 (the upstream issue) waits on the owner.
 
 #### R-443 ★ "The Mac app" is decided four ways; an iOS build would fail every plan, keep the phrase outside the Keychain and lose the scanner
 - **Severity:** structural (★ Phase 7). Reviewers M-2, A-4, S-1, T-10, U-9.
@@ -172,14 +172,14 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Evidence:** the planner keeps reminders strictly after `now` (`packages/core/src/reminders.ts:102,165`), read once at the plan's start (`:213`); the scheduler then awaits `held()`, `cancel` and one IPC per item (`apps/app/src/tauri-notifier.ts:30-33`); the plugin throws `pastScheduledTime` for a date ≤ now (macOS `Notification.swift:133-137`, iOS `:134-137`). `keep` runs after the loop (`:34`): sent numbers stay without keys until the next plan. On iOS `show` resolves before `add` finishes, so its errors are lost (`ios/Sources/NotificationPlugin.swift:185-191`).
 - **Canonical:** the planner's lower bound `now + SCHEDULE_LEAD_MS` (a named core timing); each key kept as its item is handed over.
 - **Guard:** a core test (a reminder at `now + 1 ms` isn't planned); a notifier test (the fake throws on item 2, item 1's key is kept).
-- **Status:** open
+- **Status:** done (this unit): `SCHEDULE_LEAD_MS` in the planner; keys kept before the reminders are handed over.
 
 #### R-463 The Mac app's capabilities grant more than it uses
 - **Severity:** minor. Reviewer M-4.
 - **Evidence:** `apps/app/src-tauri/capabilities/default.json:9` `core:default` (window, webview, menu, tray, path, image, resources, app, event); no JS uses them (the only Tauri imports are `invoke` and the plugin's JS). `notifications.json:18` `allow-remove-listener`, never called (`tauri-notifier.ts:42`).
 - **Canonical:** drop both; R-439 adds `allow-cancel-all`.
 - **Guard:** a test that the granted `notifications:allow-*` match the plugin functions `tauri-notifier.ts` imports, both ways, on every platform built (R-443).
-- **Status:** open
+- **Status:** half done (this unit): `allow-remove-listener` dropped, `allow-cancel-all` granted, `tests/integration/tauri-permissions.test.ts` derives the list from the plugin's JS. `core:default` waits for a build of the app at a low load, to see nothing it holds is used (window dragging, events).
 
 #### R-464 Nothing keeps the plugin's Rust and JS halves in step; the plugin needs a newer Rust than the app declares
 - **Severity:** minor. Reviewer M-5.

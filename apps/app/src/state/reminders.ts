@@ -22,6 +22,13 @@ export interface RemindersDeps extends Pick<SectionDeps, 'core' | 'post'> {
   toast: (message: string) => void;
 }
 
+/** Inside a job: nothing planned, and every reminder the OS holds for this app withdrawn ([UI-106]). */
+async function withdraw(n: Notifier, state: AppState): Promise<void> {
+  state.notify.full = false;
+  const held = await n.held();
+  if (held.length) await n.cancel(held.map((h) => h.id));
+}
+
 export function createReminders(d: RemindersDeps) {
   const { state, notifier } = d;
 
@@ -33,7 +40,8 @@ export function createReminders(d: RemindersDeps) {
     const s = d.schema.value;
     if (!notifier || !s) return;
     await read();
-    if (!state.notify.on || state.notify.permission !== 'granted') return void (state.notify.full = false); // review F3 of d3864f8: nothing planned, so not full
+    if (!state.notify.on) return withdraw(notifier, state); // off: nothing held, even what a process before this one left (R-439)
+    if (state.notify.permission !== 'granted') return void (state.notify.full = false); // review F3 of d3864f8: nothing planned, so not full
     const planned = await upcomingReminders(d.core, s);
     const changes = reminderChanges(await notifier.held(), planned.reminders);
     if (changes.cancel.length) await notifier.cancel(changes.cancel);
@@ -57,9 +65,7 @@ export function createReminders(d: RemindersDeps) {
     if (!notifier) return;
     await writeLocal(d.localState, NOTIFY, false);
     state.notify.on = false;
-    state.notify.full = false;
-    const held = await notifier.held();
-    if (held.length) await notifier.cancel(held.map((h) => h.id));
+    await withdraw(notifier, state);
   }
 
   /**

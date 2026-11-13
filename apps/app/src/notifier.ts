@@ -10,7 +10,10 @@ export interface Notifier {
   permission: () => Promise<NotifyPermission>;
   /** Asks the person (macOS's own dialog, the first time); what they answered. */
   ask: () => Promise<NotifyPermission>;
-  /** This app's notifications the OS holds, still to come, with their keys (`reminderKey`). */
+  /**
+   * This app's notifications the OS holds, still to come, with their keys (`reminderKey`): all of them, whatever process
+   * scheduled them. A notifier that can list only its own process's withdraws the rest at its first call (R-439).
+   */
   held: () => Promise<Scheduled[]>;
   /** Hands the OS these reminders, each under its number and key. */
   schedule: (items: readonly (Scheduled & { reminder: Reminder })[]) => Promise<void>;

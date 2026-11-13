@@ -54,6 +54,15 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     expect([os.held.size, await readLocal(localState, NOTIFY), t.store.state.notify.on]).toEqual([0, false, false]);
   });
 
+  it('[UI-106] with notifications off, a start leaves macOS holding nothing of this app’s, even what an earlier run left (R-439)', async () => {
+    const { os, notifier } = testNotifier();
+    const left: Reminder = { at: `${TOMORROW}T08:00:00.000Z`, title: 'Left behind', body: 'Due at 09:00', opens: { kind: 'today', taskId: null } };
+    os.held.set(4, { id: 4, key: 'k4', reminder: left }); // turned off in a run whose plugin couldn't list it
+    const t = await createTestStore({ notifier });
+    await t.store.idle();
+    expect([os.held.size, os.asks, t.store.state.notify.on]).toEqual([0, 0, false]);
+  });
+
   it('[UI-106] refused by macOS, it stays off and says so; the link opens System Settings', async () => {
     const { os, notifier } = testNotifier('denied');
     const localState = createMemoryLocalState();

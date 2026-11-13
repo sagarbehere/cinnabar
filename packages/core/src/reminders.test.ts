@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { zonedInstant } from './clock';
 import { completeTasks, deleteTasks } from './operations/tasks';
-import { clickOutcome, planReminders, PLANNED_AT_MOST, readClick, reminderChanges, reminderKey, reminderTasks, upcomingReminders, type PlanMoment, type Reminder, type ReminderOpens, type ReminderTask } from './reminders';
+import { clickOutcome, planReminders, PLANNED_AT_MOST, SCHEDULE_LEAD_MS, readClick, reminderChanges, reminderKey, reminderTasks, upcomingReminders, type PlanMoment, type Reminder, type ReminderOpens, type ReminderTask } from './reminders';
 import { DEFAULT_MORNING_TIME, MORNING_TIME_SETTING, morningTime, setSettingTx, settingProblem } from './settings';
 import { settingId } from './ids';
 import { createTestCore, fixedClock, repeatStored, writtenElsewhere } from './testing';
@@ -52,6 +52,13 @@ describe('[UI-105] what reminds, and what a reminder says', () => {
       task('none', '', { do: { date: DAY, at: at(DAY, '10:00') } }),
     ];
     expect(planReminders(tasks, moment()).reminders.map((r) => [r.title, r.body])).toEqual([['', 'Do at 10:00'], ['Just in', 'Do at 08:00']]);
+  });
+
+  it('[UI-108] a time within SCHEDULE_LEAD_MS of now isn’t handed over, as the OS refuses one already past by the time it arrives (R-462)', () => {
+    const now = `${DAY}T07:00:00.000Z`;
+    const plus = (ms: number) => new Date(Date.parse(now) + ms).toISOString(); // arch-exception(clock-new-date): an instant worked out from the fixed now, not the host's clock
+    const tasks = [task('soon', 'Too soon', { due: { date: DAY, at: plus(SCHEDULE_LEAD_MS) } }), task('after', 'In time', { due: { date: DAY, at: plus(SCHEDULE_LEAD_MS + 60_000) } })];
+    expect(planReminders(tasks, moment({ now })).reminders.filter((r) => r.opens.kind === 'task').map((r) => r.title)).toEqual(['In time']);
   });
 });
 

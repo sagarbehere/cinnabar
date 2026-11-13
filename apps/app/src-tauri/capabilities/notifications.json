@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "notifications",
-  "description": "[UI-108] reminders with macOS's notification centre (ADR 200 decision 49): only what the scheduler and the click use",
+  "description": "[UI-108] reminders with macOS's notification centre (ADR 200 decision 49): only what the scheduler and the click use (tests/integration/tauri-permissions.test.ts)",
   "platforms": ["macOS"],
   "windows": [
     "main"
@@ -12,8 +12,8 @@
     "notifications:allow-notify",
     "notifications:allow-get-pending",
     "notifications:allow-cancel",
+    "notifications:allow-cancel-all",
     "notifications:allow-register-listener",
-    "notifications:allow-remove-listener",
     "notifications:allow-set-click-listener-active"
   ]
 }

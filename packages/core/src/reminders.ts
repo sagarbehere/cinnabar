@@ -37,6 +37,11 @@ export const NOTIFY_WORDS = {
 
 /** [UI-108] The most reminders planned at once: under the 64 pending Apple allows an app (decision 46; the spike kept 70). */
 export const PLANNED_AT_MOST = 60;
+/**
+ * [UI-108] How soon after the plan's now a reminder may fall and still be handed over (R-462): the OS refuses one already
+ * past, and the scheduler's calls (the list, withdrawals, one per reminder) take time after the plan is made.
+ */
+export const SCHEDULE_LEAD_MS = 5_000;
 /** [UI-108] How far ahead the planner looks, in days; a morning summary for each of them at most. */
 const PLANNED_DAYS = 7;
 const DAY_MS = 86_400_000;
@@ -92,14 +97,14 @@ function kindsText(kinds: readonly ReminderKind[]): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** [UI-105] A task's timed reminders within (now, end]: one per minute, its kinds joined ("Due and deadline at 17:00"). */
-function timedOf(t: ReminderTask, m: PlanMoment, end: number): Reminder[] {
+/** [UI-105] A task's timed reminders within (from, end]: one per minute, its kinds joined ("Due and deadline at 17:00"). */
+function timedOf(t: ReminderTask, m: PlanMoment, from: number, end: number): Reminder[] {
   const byMinute = new Map<number, { at: string; kinds: ReminderKind[] }>();
   for (const kind of REMINDER_KINDS) {
     const at = t.dates[kind]?.at;
     if (!at) continue;
     const ms = instantMs(at);
-    if (ms <= instantMs(m.now) || ms > end) continue;
+    if (ms <= from || ms > end) continue;
     const minute = minuteStart(ms);
     const held = byMinute.get(minute);
     if (held) held.kinds.push(kind);
@@ -159,12 +164,13 @@ const taskOf = (r: Reminder): string => r.opens.taskId ?? '';
  */
 export function planReminders(tasks: readonly ReminderTask[], m: PlanMoment): ReminderPlan {
   const now = instantMs(m.now);
+  const from = now + SCHEDULE_LEAD_MS;
   const end = now + PLANNED_DAYS * DAY_MS;
   const today = localIsoDate(m.now, m.timeZone);
   const summaries = Array.from({ length: PLANNED_DAYS + 1 }, (_, i) => summaryOf(tasks, addDays(today, i), m))
-    .filter((r): r is Reminder => r !== null && instantMs(r.at) > now && instantMs(r.at) <= end)
+    .filter((r): r is Reminder => r !== null && instantMs(r.at) > from && instantMs(r.at) <= end)
     .slice(0, PLANNED_DAYS);
-  const timed = tasks.flatMap((t) => timedOf(t, m, end)).sort((a, b) => byTime(a, b) || ordinal(taskOf(a), taskOf(b)));
+  const timed = tasks.flatMap((t) => timedOf(t, m, from, end)).sort((a, b) => byTime(a, b) || ordinal(taskOf(a), taskOf(b)));
   const room = PLANNED_AT_MOST - summaries.length;
   return { reminders: [...summaries, ...timed.slice(0, room)].sort(byTime), full: timed.length > room };
 }
