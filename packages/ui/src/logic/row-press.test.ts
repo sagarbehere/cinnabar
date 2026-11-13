@@ -131,7 +131,7 @@ describe('a finger lifts a row (ADR 191)', () => {
     expect(h.clickSwallowed()).toBe(true);
   });
 
-  it('[UI-18] once lifted, a move past DRAG_START_PX drags as the mouse’s does; the row stays held, its touch’s moves kept from the scroll, until its own pointer lets go', () => {
+  it('[UI-18] once lifted, a move past DRAG_START_PX drags as the mouse’s does; the row stays under the finger, its touch’s moves kept from the scroll, until its own pointer lets go', () => {
     const h = host();
     h.press.down(h.downAt(100, 'touch'), 'a', 'a');
     expect(h.touchMoveStopped()).toBe(false); // before the lift: the list's scroll
@@ -208,8 +208,8 @@ describe('a finger lifts a row (ADR 191)', () => {
   });
 });
 
-describe('a held row stays drawn (ADR 191)', () => {
-  it('[UI-18] the list draws a held row among the rows in view, in order, once; none held, or one in view, changes nothing', () => {
+describe('a row under a finger stays drawn (ADR 191)', () => {
+  it('[UI-18] the list draws the row under a finger among the rows in view, in order, once; none, or one in view, changes nothing', () => {
     expect(withKept([10, 11, 12], 3)).toEqual([3, 10, 11, 12]);
     expect(withKept([10, 11, 12], 40)).toEqual([10, 11, 12, 40]);
     expect(withKept([10, 11, 12], 11)).toEqual([10, 11, 12]);
