@@ -243,7 +243,29 @@ describe('the entry row (ADR 112)', () => {
     await store.run('task.newBelow'); // N on the dimmed task: below it is outside the view
     expect(store.state.entry?.parent).toBe(trip);
     await store.entry.end('');
+    await store.idle();
     expect(await shownTitles(store)).toEqual([]); // drawn only for the row: gone with it
+  });
+
+  it('[CMD-29] only the view’s own parent is kept drawn for the row: a parent Tab chose leaving moves the row out; Back or Esc takes a parent drawn only for the row (review F1, F2 of 3ca6efd)', async () => {
+    const { store, core, trip, pack } = await belowPack(); // the Inbox, the row below Pack
+    await store.entry.indent(); // Tab: under Pack
+    expect(store.state.entry?.parent).toBe(pack);
+    await writtenElsewhere(core, 'task', pack, { status: 'done' }); // another device completes it
+    await store.idle();
+    expect(store.state.entry?.parent).toBe(trip); // out to the level still drawn, not kept under a done task
+    await store.entry.end('');
+    const pinned = await inboxStore();
+    const errand = await pinned.core.task({ title: 'Errands', inbox: true });
+    await pinned.store.idle();
+    pinned.store.select(errand, 'replace');
+    await pinned.store.idle();
+    await pinned.store.run('task.pinAsView', { groupId: null });
+    await pinned.store.run('task.new');
+    expect(await shownTitles(pinned.store)).toEqual(['Errands']);
+    await pinned.store.run('detail.close'); // Esc, as the keys run it
+    await pinned.store.idle();
+    expect([pinned.store.state.entry, await shownTitles(pinned.store)]).toEqual([null, []]);
   });
 
   it('[CMD-29] [VIEW-18] in Upcoming, ⌘N opens the row in the group its rule gives the task (tomorrow), where Enter puts it; a group not drawn yet, where it will be', async () => {

@@ -1,8 +1,8 @@
 // The entry row (ADR 112): where it is drawn, where its task will go ([CMD-29]), and its keys:
 // Enter, Tab, ⇧Tab and ending it ([CMD-27], [UI-52]).
-import { entryPlacement, groupOrder, newTaskInputAt, newTaskPlace, previewNewTaskRepeat, previewRowEditRepeat, type CoreContext, type EntryPlace, type NewTaskAt, type NewTaskPlace, type QuickValues, type Schema, type View } from '@cinnabar/core';
+import { entryPlacement, groupOrder, newTaskInputAt, newTaskPlace, previewNewTaskRepeat, previewRowEditRepeat, type CoreContext, type EntryPlace, type NewTaskAt, type QuickValues, type Schema, type View } from '@cinnabar/core';
 import { MADE_MARK_MS, taskShown, type ListRow, type RepeatPreviewer, type Timers } from '@cinnabar/ui/logic';
-import { computed, shallowRef, watch, type ComputedRef, type ShallowRef } from 'vue';
+import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { JobRun, Runner } from '../runner';
 import type { Target } from '../target';
 import type { AppState } from './app-state';
@@ -135,12 +135,8 @@ function entryPlace(d: EntryDeps, group: () => string | undefined) {
 function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>, top: () => string | null) {
   const { state, listRows } = d;
   const { placeFor, parentOf, entryRow } = place;
-  /** Inside a job: the entry row is over; a parent drawn only for it (an empty pinned view, [CMD-29]) goes with it. */
-  async function endNow() {
-    const parent = state.entry?.parent ?? null;
-    state.entry = null;
-    if (parent !== null && onlyContext(state.outline, parent)) await d.loadOutline();
-  }
+  /** Inside a job: the entry row is over. */
+  const endNow = () => void (state.entry = null);
   const entry = {
     /**
      * Enter with a title: create it where the row is; the next row opens where the next one will go.
@@ -271,18 +267,18 @@ function whereEntryOpens(kind: 'task' | 'below' | 'subtask', one: string | null,
  * that task; null: the top level), read as the row opens, so the row opens where Enter puts its task and ⇧Tab goes no
  * further out.
  */
-function newTaskLevel(d: Pick<EntryDeps, 'core' | 'schema' | 'view'>) {
-  const place = shallowRef<NewTaskPlace>({ parent: null }); // a ref: where the row is drawn follows it
+function newTaskLevel(d: Pick<EntryDeps, 'core' | 'schema' | 'view' | 'state'>) {
+  const { state } = d;
   return {
     async read() {
       const s = d.schema.value;
       const v = d.view.value;
-      place.value = s && v ? await newTaskPlace(d.core, s, v) : { parent: null };
-      return place.value.parent;
+      state.landing = s && v ? await newTaskPlace(d.core, s, v) : { parent: null }; // state: where the row is drawn, and the outline's context, follow it
+      return state.landing.parent;
     },
-    top: () => place.value.parent,
+    top: () => state.landing.parent,
     /** [VIEW-18] The day of the date group a new top-level task lands in; absent in a view not grouped by a date. */
-    group: () => place.value.group,
+    group: () => state.landing.group,
   };
 }
 
@@ -311,6 +307,14 @@ export function createEntry(d: EntryDeps) {
       state.made = id;
       d.timers.set(() => { if (state.made === id) state.made = null; }, MADE_MARK_MS);
     }, 'Show the new task');
+  }, { flush: 'sync' });
+
+  /**
+   * [CMD-29] The view's parent drawn only for the row (an empty pinned view) goes once the row leaves it, however it ends
+   * (Enter, Esc, Back, a screen opening; review F2 of 3ca6efd): the outline read again in a job.
+   */
+  watch(() => state.entry?.parent ?? null, (now, was) => {
+    if (was !== null && now !== was && onlyContext(state.outline, was)) d.post(d.loadOutline, 'Read the list');
   }, { flush: 'sync' });
 
   /**

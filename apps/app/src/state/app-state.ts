@@ -1,6 +1,6 @@
 // The app's shared state (ADR 112): one reactive object, made once by the store and passed to each state
 // module. Outside the store it is read-only (R-19): components change it through store actions and commands.
-import type { BusyState, DecodedTask, NotifyPermission, HeldRows, UndoEntry, RepeatControls, RepeatSubject, CompleteAgain, SelectionSummary, EntryPlace, Folds, ViewFold, KeepState, UpdateState, OutlineItem, WorkingText, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
+import type { BusyState, DecodedTask, NotifyPermission, HeldRows, UndoEntry, RepeatControls, RepeatSubject, CompleteAgain, SelectionSummary, EntryPlace, NewTaskPlace, Folds, ViewFold, KeepState, UpdateState, OutlineItem, WorkingText, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
 import type { DateField, Filter, PropId, Status } from '@cinnabar/filter';
 import type {
   HelpPageKey, ListDrop, PreviewRow, PropertyUsageInfo, RowOwn, RuleCheck, SettingsPhoneScreen, SettingsSection, SyncPage, AddDevicePage, ToastState, TypePreview, ViewEditorSession,
@@ -215,6 +215,8 @@ export function createAppState(o: AppStateStart) {
       /** [UI-90] The text it opens with, kept while the app was hidden (ADR 175). */
       text?: string;
     },
+    /** [CMD-29] Where a new top-level task lands in the open view (core's `newTaskPlace`), read as the entry row opens: its level's parent and date group. */
+    landing: { parent: null } as NewTaskPlace,
     today: o.today,
     screen: 'list' as Screen,
     /** [UI-60] The Help screen's page. */
