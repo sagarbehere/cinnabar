@@ -77,7 +77,7 @@ Read first:
 - **Steps:** move `oneWaiting` into `runner.ts` with its test (`runner.test.ts`: three calls before the turn run the job once; a call during the job posts another); `changes.ts`' `changed` and the two reminders' posts use it.
 - **Spec or ADR:** none.
 - **Guard:** the owners' row names it; a signature for a `waiting = true` followed by a `post(` outside `runner.ts`.
-- **Status:** open
+- **Status:** done (this unit): `oneWaiting` moved to `runner.ts` beside `post`, with its test (`runner.test.ts`: three calls before the turn run the job once, a call during it posts another); the refresh's catch-up (`changes.ts`) and the reminders' plan and recheck use it. Guard: signature `hand-made-one-waiting` (a flag set true, a `post(` on the next two lines); the service worker's and the phone history's flags are other facts and pass; owners' row names it.
 
 #### R-482 "This run has withdrawn what earlier runs left" is kept twice: the notifier's `fresh` and the reminders' `leftoversWithdrawn`
 - **Severity:** minor
@@ -86,7 +86,7 @@ Read first:
 - **Steps:** add the method to `Notifier`; call it from `plan`'s first run; drop `fresh`/`startFresh` from the three methods and `withdraw`'s use at off; `tauri-notifier.test.ts` and `reminders.test.ts` keep their cases (a leftover withdrawn with the switch off and on; an off refresh after that asks the OS nothing).
 - **Spec or ADR:** none.
 - **Guard:** the interface (a notifier without the method doesn't compile).
-- **Status:** open
+- **Status:** done (this unit): `Notifier.startRun` withdraws what earlier runs left; the reminders call it once a run before their first call that lists, schedules or withdraws (the first plan, or turning off), once even if it fails, so an off switch's refreshes still ask nothing; the Tauri notifier's `fresh`/`startFresh` and the reminders' `leftoversWithdrawn` are gone. Tests: `tauri-notifier.test.ts` (a new run lists nothing of the last run's until `startRun` withdraws it all), `reminders.test.ts` (with the switch off, a start withdraws the leftovers once over several refreshes; a next start hands the same plan over anew). Also the review note of 9e95fed: `property.setP`'s undo label from `SET_WITH_P_TEXT`.
 
 #### R-483 The built-in field panel's two boxes write out the titles of the commands they run, in ui, beside core's copies; the title check reads only `CommandButton`
 - **Severity:** minor

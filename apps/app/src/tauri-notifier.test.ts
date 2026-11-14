@@ -71,19 +71,16 @@ describe('[UI-108] the Mac app’s notifier (D147)', () => {
     expect(await n.held()).toEqual([{ id: 2, key: '' }]);
   });
 
-  it('[UI-106] [UI-108] a new run of the app sees what earlier runs scheduled, which the plugin can’t list: its first look withdraws them all, so turning off or a smaller plan leaves none behind (R-439, D155)', async () => {
+  it('[UI-106] [UI-108] a new run of the app sees what earlier runs scheduled, which the plugin can’t list: `startRun` withdraws them all with their keys, so turning off or a smaller plan leaves none behind (R-439, D155, R-482)', async () => {
     const local = createMemoryLocalState();
     await tauriNotifier(local).schedule([1, 2, 3].map((id) => ({ id, key: `k${id}`, reminder: reminder(`T${id}`) })));
     os.ours.clear(); // the app quits and starts again
     const next = tauriNotifier(local);
+    expect([await next.held(), os.held.size]).toEqual([[], 3]); // what the plugin can list: none of them
+    await next.startRun();
     expect([await next.held(), os.held.size, await readLocal(local, REMINDER_KEYS)]).toEqual([[], 0, {}]);
     await next.schedule([{ id: 1, key: 'k1', reminder: reminder('T1') }]);
     expect([await next.held(), [...os.held.keys()]]).toEqual([[{ id: 1, key: 'k1' }], [1]]); // listed now, and not withdrawn again
-    os.ours.clear();
-    os.held.set(9, { title: 'an earlier run’s', extra: {}, at: new Date('2026-11-17T08:00:00.000Z') });
-    const third = tauriNotifier(local);
-    await third.schedule([{ id: 1, key: 'k1', reminder: reminder('T1') }]); // scheduling first clears too
-    expect([await third.held(), [...os.held.keys()]]).toEqual([[{ id: 1, key: 'k1' }], [1]]);
   });
 
   it('[UI-108] a reminder macOS refuses partway leaves those already handed over with their keys (R-462)', async () => {

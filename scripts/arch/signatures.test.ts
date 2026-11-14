@@ -18,6 +18,7 @@ interface Case {
 
 const CASES = {
   'locale-date-format': { file: 'apps/app/src/state/panes.ts', caught: "created: new Date(t.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),", passed: 'created: formatShortDate(localIsoDate(String(t.created_at), d.clock.timeZone), state.today),' },
+  'hand-made-one-waiting': { file: 'apps/app/src/changes.ts', caught: '  const changed = () => {\n    if (waiting) return;\n    waiting = true;\n    o.post(async () => {\n      waiting = false;', passed: '  if (want !== entries) {\n      waiting = true;\n      d.host.go(want - entries);\n    }' },
   'hand-made-queue': { file: 'apps/app/src/store.ts', caught: 'queue = queue.then(() => runNow(id));', passed: 'await runner.enqueue(() => runNow(id), id);' },
   'clock-zone': { file: 'packages/core/src/tasks.ts', caught: 'const ms = Date.parse(task.completed_at);', passed: 'const day = localIsoDate(now, ctx.clock.timeZone);' },
   'locale-compare': { file: 'packages/core/src/tags.ts', caught: 'names.sort((a, b) => a.localeCompare(b));', passed: 'names.sort(ordinal);' },

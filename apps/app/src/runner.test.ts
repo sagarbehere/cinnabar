@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StorageWriteError } from '@cinnabar/storage/adapter';
-import { commandJob, createRunner } from './runner';
+import { commandJob, createRunner, oneWaiting } from './runner';
 
 const later = (ms: number, value: string, log: string[]) =>
   new Promise<string>((resolve) => setTimeout(() => {
@@ -45,6 +45,26 @@ describe('the serial queue (ADR 053)', () => {
     await vi.advanceTimersByTimeAsync(30);
     await settling;
     expect([log, done, report.mock.calls.length]).toEqual([['first', 'second', 'third'], true, 1]);
+  });
+
+  it('[CMD-47] `oneWaiting`: calls before its job’s turn run it once; a call during the job posts another (R-481)', async () => {
+    const log: string[] = [];
+    const runner = createRunner({ report: vi.fn(), busy: noBusy });
+    let runs = 0;
+    let poke: () => void = () => undefined;
+    const job = async () => {
+      runs++;
+      if (runs === 1) poke(); // during the first run: waits for a turn of its own
+      await later(10, `run ${runs}`, log);
+    };
+    poke = oneWaiting((j, name) => runner.post(j, name), job, 'a job');
+    runner.post(() => later(10, 'before', log)); // holds the queue, so the next three calls wait
+    poke();
+    poke();
+    poke();
+    await vi.advanceTimersByTimeAsync(100);
+    await runner.settled();
+    expect(log).toEqual(['before', 'run 1', 'run 2']);
   });
 
   it('[CMD-47] R-319: `after` runs at the end of every job, in its turn before the next, a failed one too; its failure is the job’s', async () => {

@@ -39,7 +39,7 @@ export function addSettingsCommands(add: Add): void {
     run: async (ctx, { id, on }) => {
       const schema = await ctx.schema();
       const p = propertyById(schema, id);
-      await undoable(ctx, on ? `Set with P: ${p.name}` : 'P unbound', (tx) => setPProperty(tx, ctx.core, schema, { id: p.id, on }));
+      await undoable(ctx, on ? `${SET_WITH_P_TEXT}: ${p.name}` : 'P unbound', (tx) => setPProperty(tx, ctx.core, schema, { id: p.id, on }));
     },
   });
   add({

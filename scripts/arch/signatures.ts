@@ -8,7 +8,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { BUILTIN_FIELDS } from '../../packages/filter/src/fields';
-import { isTestCode, REPO_ROOT, TEST_FILES, TESTS_TS } from '../lib/paths';
+import { isTestCode, REPO_ROOT, TESTS_TS } from '../lib/paths';
 import { CHECKER, COMPONENTS, EVERYTHING, PRODUCT, type Signature } from './scopes';
 import { COMMAND_SIGNATURES } from './command-signatures';
 import { TEST_SIGNATURES } from './test-signatures';
@@ -236,8 +236,6 @@ function displayNamePattern(name: string): RegExp {
 
 export const SIGNATURES: Signature[] = [
   { id: 'locale-date-format', pattern: /\.toLocale(Date|Time)?String\(/, scope: PRODUCT, allowed: [], owner: 'the date formatters in packages/ui/src/logic/format.ts' },
-  // ADR 053: one serial queue. A promise chain reassigned to itself (`queue = queue.then(…)`) is a second one.
-  { id: 'hand-made-queue', pattern: /(?<![\w$.])([A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*)*)\s*=\s*\1\.then\(/, scope: PRODUCT, allowed: ['apps/app/src/runner.ts'], owner: 'enqueue() in apps/app/src/runner.ts (ADR 053)' },
   {
     // ADR 134 (R-04): an instant read, or a time zone asked of the host, outside the Clock and the date formatters.
     id: 'clock-zone', pattern: /\bIntl\.DateTimeFormat\b|\bDate\.parse\(|\.getTimezoneOffset\(/, scope: PRODUCT,
@@ -586,11 +584,6 @@ export const SIGNATURES: Signature[] = [
   { id: 'test-key-by-hand', pattern: /\$\{[\w.]*project\w*\}\|\$\{/i, scope: ['scripts/**/*.ts'], allowed: ['scripts/test-impact/runlog.ts', ...CHECKER], owner: 'testKey in scripts/test-impact/runlog.ts (R-166)' },
   // R-98: `--name-only` names only a rename's new path and quotes some paths; the helpers read `--name-status --no-renames -z`.
   { id: 'name-only-outside-lib', pattern: /['"`]--name-only['"`]/, scope: ['scripts/**/*.{ts,mjs}'], allowed: ['scripts/lib/git.ts', ...CHECKER], owner: 'changedPaths / commitPaths / changesAgainstHead in scripts/lib/git.ts (R-98)' },
-  {
-    // ADR 085: `it('doesn't …')` doesn't parse, so the type checker reports it some lines away and ESLint can't read the file.
-    id: 'test-name-apostrophe', pattern: /\b(?:describe|it|test)(?:\.\w+)*\(\s*'(?:[^'\\\n]|\\.)*'\s*[A-Za-z]/, scope: TEST_FILES, allowed: CHECKER, includeTests: true,
-    owner: 'the typographic ’ (or double quotes) in a test name: a straight apostrophe ends the single-quoted name early',
-  },
   {
     id: 'stacked-doc-comment', pattern: /^\s*\/\*\*(?![*/])/, context: afterDocComment, scope: EVERYTHING, allowed: [], includeTests: true,
     owner: 'one doc comment per declaration: merge them, or move the code that came between them',

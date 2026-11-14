@@ -5,7 +5,7 @@ import { builtinViewId, clickOutcome, NOTIFY, notifyState, readClick, readLocal,
 import type { LocalState } from '@cinnabar/storage/adapter';
 import type { Ref } from 'vue';
 import type { Notifier } from '../notifier';
-import type { SectionDeps } from '../runner';
+import { oneWaiting, type SectionDeps } from '../runner';
 import type { AppState } from './app-state';
 import type { RunBy } from '../screen-keys';
 import type { OnRefresh } from './loading';
@@ -37,22 +37,28 @@ export function createReminders(d: RemindersDeps) {
   const { state, notifier } = d;
 
   /**
+   * Inside a job, before this run first lists, schedules or withdraws: what earlier runs left withdrawn, once (R-439, R-482).
+   * Once even if the OS fails it, which its job reports: an off switch's refreshes then ask the OS nothing (review F1 of c18cad5).
+   */
+  let started = false;
+  async function startRun(n: Notifier): Promise<void> {
+    if (started) return;
+    started = true;
+    await n.startRun();
+  }
+
+  /**
    * Inside a job: the switch as kept (another window may have changed it); on, what the OS says now and, allowed, the plan
    * handed to the OS, changing only what differs from what it holds ([UI-108]). Off, the OS is asked nothing at a refresh
-   * (review F1 of c18cad5): what an earlier run left is withdrawn once a run (R-439), and Settings and the window coming
+   * (review F1 of c18cad5) but, once a run, to withdraw what earlier runs left (`startRun`); Settings and the window coming
    * back read the permission themselves (`shown`).
    */
-  let leftoversWithdrawn = false;
   async function plan(): Promise<void> {
     const s = d.schema.value;
     if (!notifier || !s) return;
+    await startRun(notifier);
     state.notify.on = (await readLocal(d.localState, NOTIFY)) ?? false;
-    if (!state.notify.on) {
-      state.notify.full = false;
-      if (leftoversWithdrawn) return;
-      leftoversWithdrawn = true;
-      return withdraw(notifier, state);
-    }
+    if (!state.notify.on) return void (state.notify.full = false);
     state.notify.permission = await notifier.permission();
     if (notifyState(state.notify.on, state.notify.permission) !== 'on') return void (state.notify.full = false); // review F3 of d3864f8: nothing planned, so not full; R-456
     const planned = await upcomingReminders(d.core, s);
@@ -78,6 +84,7 @@ export function createReminders(d: RemindersDeps) {
     if (!notifier) return;
     await writeLocal(d.localState, NOTIFY, false);
     state.notify.on = false;
+    await startRun(notifier);
     await withdraw(notifier, state);
   }
 
@@ -149,17 +156,4 @@ function rechecker(d: RemindersDeps, shown: () => Promise<void>): () => void {
   const sectionShown = () => state.screen === 'settings' && state.settings.section === 'notifications';
   const postShown = oneWaiting(d.post, shown, 'Plan reminders as macOS allows them now');
   return () => void (notifier && (state.notify.on || sectionShown()) && postShown());
-}
-
-/** Posts `job` unless one posted here is still waiting for its turn: so many calls in a row run it once (review F2 of f8ad0af). */
-function oneWaiting(post: RemindersDeps['post'], job: () => Promise<void>, name: string): () => void {
-  let waiting = false;
-  return () => {
-    if (waiting) return;
-    waiting = true;
-    post(async () => {
-      waiting = false;
-      await job();
-    }, name);
-  };
 }

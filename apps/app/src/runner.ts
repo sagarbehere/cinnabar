@@ -95,6 +95,22 @@ export function createRunner(o: { report: (error: unknown, job: string) => void;
   return runner;
 }
 
+/**
+ * Posts `job` unless one posted through this is still waiting for its turn: so many calls in a row run it once, and a call
+ * during the job posts another (R-481: the refresh's catch-up, the reminders' plan and recheck; review F2 of f8ad0af).
+ */
+export function oneWaiting(post: (job: () => Promise<void>, name: string) => void, job: () => Promise<void>, name: string): () => void {
+  let waiting = false;
+  return () => {
+    if (waiting) return;
+    waiting = true;
+    post(async () => {
+      waiting = false;
+      await job();
+    }, name);
+  };
+}
+
 /** A command and what follows it, as one job (ADR 053); see `commandJob`. */
 export interface CommandJob {
   /** Runs the command; with `field`, it rethrows its error instead of toasting it. */

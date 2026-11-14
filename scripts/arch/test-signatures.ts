@@ -1,6 +1,6 @@
 // The ownership signatures over test code (ADR 046): end-to-end specs and helpers, tests' storage, command contexts,
-// temporary folders and the fixture's day. `signatures.ts` holds the rest and lists these with its own.
-import { CHAOS_DIR, E2E_CODE_GLOBS, PACKAGE_TESTS, TEST_CODE, TESTS_TS } from '../lib/paths';
+// temporary folders, the fixture's day and a test's name. `signatures.ts` holds the rest and lists these with its own.
+import { CHAOS_DIR, E2E_CODE_GLOBS, PACKAGE_TESTS, TEST_CODE, TEST_FILES, TESTS_TS } from '../lib/paths';
 import { CHECKER, E2E_HELPERS, E2E_SPECS, EVERYTHING, type Signature } from './scopes';
 
 /** `e2e-wait-literal`: a number given to `waitForTimeout` (on its line or the next) or to a `setTimeout` sleep in a spec (R-14, review F1 of `b7dec10`). */
@@ -10,6 +10,11 @@ function waitLiteral(lines: readonly string[], i: number): boolean {
 }
 
 export const TEST_SIGNATURES: Signature[] = [
+  {
+    // ADR 085: `it('doesn't …')` doesn't parse, so the type checker reports it some lines away and ESLint can't read the file.
+    id: 'test-name-apostrophe', pattern: /\b(?:describe|it|test)(?:\.\w+)*\(\s*'(?:[^'\\\n]|\\.)*'\s*[A-Za-z]/, scope: TEST_FILES, allowed: CHECKER, includeTests: true,
+    owner: 'the typographic ’ (or double quotes) in a test name: a straight apostrophe ends the single-quoted name early',
+  },
   { id: 'e2e-wait-literal', pattern: /\bwaitForTimeout\(\s*(?:\d|$)|\bsetTimeout\(.*,\s*[1-9][\d_]*\s*\)/, context: waitLiteral, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'an intent-named wait in tests/e2e/support/timing.ts, or waiting for a condition' },
   { id: 'e2e-platform', pattern: /process\.platform/, scope: [...E2E_CODE_GLOBS, `${CHAOS_DIR}/**/*.ts`], allowed: ['tests/e2e/support/platform.ts'], owner: 'HOST_KEYS and hostUserAgent in tests/e2e/support/platform.ts (the browsers\' platform, R-138); mod, shownKeys' },
   // R-193: the app's URL with its dev hooks is built once, by openApp; forms in the corpus: `${APP}&…`, a hook with its value.

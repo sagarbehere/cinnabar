@@ -12,8 +12,12 @@ import { createTestStore } from './testing';
 
 /** A notifier as macOS would be: what it answers when asked, and what it holds. */
 function testNotifier(answer: NotifyPermission = 'granted') {
-  const os = { permission: 'prompt' as NotifyPermission, asks: 0, held: new Map<number, Scheduled & { reminder: Reminder }>(), calls: [] as string[], click: (_data: Record<string, unknown>) => undefined as void };
+  const os = { permission: 'prompt' as NotifyPermission, asks: 0, starts: 0, held: new Map<number, Scheduled & { reminder: Reminder }>(), calls: [] as string[], click: (_data: Record<string, unknown>) => undefined as void };
   const notifier: Notifier = {
+    startRun: async () => {
+      os.starts++;
+      os.held.clear(); // what earlier runs left
+    },
     permission: async () => os.permission,
     ask: async () => {
       os.asks++;
@@ -61,7 +65,10 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     os.held.set(4, { id: 4, key: 'k4', reminder: left }); // turned off in a run whose plugin couldn't list it
     const t = await createTestStore({ notifier });
     await t.store.idle();
-    expect([os.held.size, os.asks, t.store.state.notify.on]).toEqual([0, 0, false]);
+    expect([os.held.size, os.asks, t.store.state.notify.on, os.starts]).toEqual([0, 0, false, 1]);
+    await t.store.run('view.jump.2'); // more refreshes: the leftovers' withdrawal is once a run (R-482)
+    await t.store.idle();
+    expect([os.starts, os.calls]).toEqual([1, []]);
   });
 
   it('[UI-106] refused by macOS, it stays off and says so; the link opens System Settings', async () => {
@@ -123,7 +130,7 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     os.calls.length = 0;
     const again = await createTestStore({ notifier, localState, storage: t.core.storage });
     await again.store.idle();
-    expect([os.asks, os.calls, again.store.state.notify.on]).toEqual([1, [], true]); // the same plan: nothing to change
+    expect([os.asks, os.calls, again.store.state.notify.on]).toEqual([1, ['schedule 1,2'], true]); // what the last run left withdrawn, then the same plan handed over anew (R-439, R-482)
   });
 
   it('[UI-106] [UI-108] a new morning time plans the summaries again at it (review F4 of d3864f8)', async () => {
@@ -199,7 +206,7 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
       calls++;
       throw new Error('plugin not available');
     };
-    const failing: Notifier = { ...notifier, permission: fail, held: fail };
+    const failing: Notifier = { ...notifier, startRun: fail, permission: fail, held: fail };
     const t = await createTestStore({ notifier: failing });
     await t.store.idle();
     expect([t.store.state.toast?.message, calls]).toEqual(['Couldn’t finish “Plan reminders”.', 1]); // what an earlier run left, once

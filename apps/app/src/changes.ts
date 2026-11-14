@@ -2,6 +2,7 @@
 // write is signalled before its `mutate` resolves, so the job that made it catches up at its end, and a
 // key queued behind it sees the new list. A change from elsewhere (sync) posts a job of its own, which
 // first runs the repairs (`maintenance`, never inside a refresh), then catches up if nothing has yet.
+import { oneWaiting } from './runner';
 
 export interface ChangeTracker {
   /** For the adapter's `onChange`: counts the change, and posts a catch-up job unless one is waiting. */
@@ -26,7 +27,6 @@ export function trackChanges(o: {
   let refreshedAt = 0;
   /** The count the last finished refresh started at: what it loaded holds every change up to it. */
   let shownAt = 0;
-  let waiting = false;
   const catchUp = async () => {
     if (count === refreshedAt) return;
     const was = refreshedAt;
@@ -40,15 +40,13 @@ export function trackChanges(o: {
       throw e;
     }
   };
+  const showChanges = oneWaiting(o.post, async () => {
+    await o.maintenance();
+    await catchUp();
+  }, 'Show the changes');
   const changed = () => {
     count++;
-    if (waiting) return;
-    waiting = true;
-    o.post(async () => {
-      waiting = false;
-      await o.maintenance();
-      await catchUp();
-    }, 'Show the changes');
+    showChanges();
   };
   return {
     changed,
