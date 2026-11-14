@@ -17,13 +17,13 @@ _Last updated: 2026-11-14, the hundred-and-third session._
 
 ## Next
 
-**The architecture review of 2026-11-13** (`docs/reviews/2026-11-13-architecture-review.md`; each finding's Status line says what is done). The 101st session did 15 findings and [VIEW-21] (bf1daf2).
-**Done in the 102nd session:** R-449–R-452, R-445/R-446 (ADR 205, D157–D159), R-458–R-461, R-472, R-466 (D160), R-475.
+**The architecture review of 2026-11-13** (`docs/reviews/2026-11-13-architecture-review.md`): 36 of 38 done (each Status line says so).
 **Done in the 103rd session** (e128435..HEAD, each unit reviewed until clean): R-469, R-467, R-465, R-473, R-474 (D162), R-471 (D161), R-464, R-468 with B-138. New: B-147 (next B-149; B-148 dropped, the owner's speed bar). The review's ui, app and tooling findings are all done.
-1. **The full run**: none since unit 9 (it covers [VIEW-21] and everything since 005f6c1); then `perf:sweep` alone (its result to D92). The deploy refuses without it (ADR 205). Finzytrack's java checker held load 10–130 until about 12:00 on 2026-11-14.
-2. **R-443** and the readiness list with Phase 7's first ADR.
-3. **Unit 10's rest:** the owner's checks (a fixed time set in another zone on the Mac; the week of repeats from 2026-11-13); `npm run phase:exit`.
-- **The owner answered Q121–Q132 as recommended** (2026-11-13; Q125 reworded: native first, the iOS PWA kept at a floor). R-416 answered yes (2026-11-14: the sweep keeps a step's profile over its limit). Waiting on the owner: OQ-27, the owner's check on the 13" iPad Pro.
+Also: R-416; the speed budgets at about twice what is measured (the owner: only gross slowness counts; ADR 186 amended); ADR 206 (a built-in field opens in Settings → Properties' panel).
+**Phase 6's exit, on my side, done (2026-11-14):** the full run passed on d492091; `perf:sweep` passed at load about 4 (D92); `test:chaos` passed (28 tests, the recurring one among them); `npm run phase:exit` passes.
+1. **The owner's side of the exit:** a deploy from d492091 or later (the full run allows it); the check of a fixed time set in another zone on the Mac (the steps: the 103rd session's conversation, Due at 17:00, the Mac's zone to Tokyo, back); the week of repeats from 2026-11-13 (2026-11-20 at the earliest). Then the owner records the exit.
+2. **R-443** and the readiness list with Phase 7's first ADR; R-463's second half (B-143) at a build of the Mac app.
+- **The owner answered Q121–Q132 as recommended** (2026-11-13; Q125 reworded: native first, the iOS PWA kept at a floor). Waiting on the owner: OQ-27, the owner's check on the 13" iPad Pro.
 - **During the owner's week:** fix what the owner finds; watch **Evolu #777** (B-102) and the plugin's #406.
 - **Phase 7** starts with its ADR (Q125–Q132 as answered; R-443, the readiness list), a storage spike (Q127). **Phase 8**, the agent, after it (ADR 196; B-141, B-142).
 - `caffeinate -dims` at a start; `uptime` before timings.
