@@ -1,6 +1,6 @@
 # 171. Scanning *Add a device*'s code: a scanner in the web app, behind a camera allowed for the app itself
 
-- Status: accepted (by owner, 2026-10-22, in conversation: Q96 option 1, "a scanner in the app", then "go ahead with R-206 first, then the scanner"; to be tried in the installed app, and taken out if its camera fails there); the details below the choice accepted (by owner's delegation, 2026-10-20), D33
+- Status: accepted (by owner, 2026-10-22, in conversation: Q96 option 1, "a scanner in the app", then "go ahead with R-206 first, then the scanner"; to be tried in the installed app, and taken out if its camera fails there); the details below the choice accepted (by owner's delegation, 2026-10-20), D33; amended by ADR 207 (proposed: the scanner in the iOS app)
 - Date: 2026-10-22
 - Amends: ADR 147 (decision 2's `Permissions-Policy`: the camera for the app's own origin), ADR 146 (decision 3: the phone scans the code with Join's scanner in Phase 5; decision 5: jsQR, a dependency of `packages/ui` that ships, loaded only when Join scans), ADR 141 (the decoder ships)
 

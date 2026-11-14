@@ -1,6 +1,6 @@
 # 199. Times of day, recurrence and notifications before the agent; a native iOS and iPadOS build before the agent too
 
-- Status: accepted (by owner, 2026-11-07, in conversation); amended by ADR 202 (decision 3: Phase 6 delivered unit by unit)
+- Status: accepted (by owner, 2026-11-07, in conversation); amended by ADR 202 (decision 3: Phase 6 delivered unit by unit); amended by ADR 207 (proposed: Phase 7's first question answered)
 - Date: 2026-11-07
 - Amends: ADR 136 (the order of its Phases 6 and 7), ADR 196 (its phase: the agent is Phase 8; its rule of building beside the owner's week now applies to Phase 6's work)
 
