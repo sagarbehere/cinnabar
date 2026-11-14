@@ -44,7 +44,7 @@ export function jobCosts(o: { ceilings: JobCost; frame: (then: () => void) => vo
       const made = queries - from.queries;
       o.frame(() => o.frame(() => {
         const cost = { queries: made, rows: rows - from.rows };
-        if ((cost.queries > o.ceilings.queries && !(name in QUERIES_GROW_WITH_INPUT)) || cost.rows > o.ceilings.rows) o.over(name, cost);
+        if ((cost.queries > o.ceilings.queries && !Object.hasOwn(QUERIES_GROW_WITH_INPUT, name)) || cost.rows > o.ceilings.rows) o.over(name, cost);
       }));
     }
   };

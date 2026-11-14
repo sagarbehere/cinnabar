@@ -44,6 +44,10 @@ describe('the per-job ceilings (ADR 186 decision 2)', () => {
     f.next();
     f.next();
     expect(over).toEqual([['data.import', { queries: 0, rows: 4 }]]);
+    await costs.around('constructor', async () => { for (let i = 0; i < 3; i++) costs.query(); }); // a name an object inherits is no exception
+    f.next();
+    f.next();
+    expect(over.at(-1)).toEqual(['constructor', { queries: 3, rows: 0 }]);
   });
 
   it('charges the queries until the job ends, and a failed job too', async () => {
