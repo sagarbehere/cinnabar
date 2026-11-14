@@ -21,7 +21,7 @@ _Last updated: 2026-11-14, the hundred-and-third session._
 **Done in the 103rd session** (e128435..HEAD, each unit reviewed until clean): R-469, R-467, R-465, R-473, R-474 (D162), R-471 (D161), R-464, R-468 with B-138. New: B-147 (next B-149; B-148 dropped, the owner's speed bar). The review's ui, app and tooling findings are all done.
 Also: R-416; the speed budgets at about twice what is measured (the owner: only gross slowness counts; ADR 186 amended); ADR 206 (a built-in field opens in Settings → Properties' panel).
 **Phase 6's exit, on my side, done (2026-11-14):** the full run passed on d492091; `perf:sweep` passed at load about 4 (D92); `test:chaos` passed (28 tests, the recurring one among them); `npm run phase:exit` passes.
-1. **The owner's side of the exit:** a deploy from d492091 or later (the full run allows it); the check of a fixed time set in another zone on the Mac (the steps: the 103rd session's conversation, Due at 17:00, the Mac's zone to Tokyo, back); the week of repeats from 2026-11-13 (2026-11-20 at the earliest). Then the owner records the exit.
+1. **The owner's side of the exit:** deployed from d492091 or later, web and Mac app (2026-11-14); **the Mac's check of a fixed time set in another zone passed 2026-11-14** (by computer use, the owner present: Due 17:00 in Kolkata shown 20:30 in Tokyo with "17:00 in Kolkata" under it; the do time floating; a date changed alone kept the zone; a time typed in Tokyo dropped the line; back home "18:00 in Tokyo"); left: the week of repeats from 2026-11-13 (2026-11-20 at the earliest). Then the owner records the exit.
 2. **R-443** and the readiness list with Phase 7's first ADR; R-463's second half (B-143) at a build of the Mac app.
 - **The owner answered Q121–Q132 as recommended** (2026-11-13; Q125 reworded: native first, the iOS PWA kept at a floor). Waiting on the owner: OQ-27, the owner's check on the 13" iPad Pro.
 - **During the owner's week:** fix what the owner finds; watch **Evolu #777** (B-102) and the plugin's #406.
@@ -38,7 +38,7 @@ Also: R-416; the speed budgets at about twice what is measured (the owner: only 
 
 ## Waiting on the owner
 
-- **A week of daily use with repeats** (Phase 6's exit; Phase 5's week merged into it, 2026-11-13): the Mac, the browser and the iPhone, without data loss. Then the checks of unit 10 (a fixed time set in another zone on the Mac).
+- **A week of daily use with repeats** (Phase 6's exit; Phase 5's week merged into it, 2026-11-13): the Mac, the browser and the iPhone, without data loss (2026-11-20 at the earliest); then the owner records the exit. Unit 10's Mac checks passed (2026-11-13, 2026-11-14).
 
 ## Also due
 
