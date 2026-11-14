@@ -57,7 +57,7 @@ describe('who may import test helpers (R-99)', () => {
     expect(await probe('packages/core/src/.cruise-probe.test.ts', './testing')).toEqual([]);
     expect(await probe('apps/app/src/.cruise-probe/testing.ts', '../../../../packages/core/src/testing')).toEqual([]); // a helper's
     expect(await probe('apps/app/src/.cruise-probe/state.ts', '../../../../packages/core/src/testing')).toEqual(['test-helpers-only-in-tests: packages/core/src/testing.ts']);
-  });
+  }, 30_000); // five runs of dependency-cruiser: 6.5 s at a full run's load timed out at 5 s (2026-11-14, twice), as the test below
 });
 
 describe('who may import a script (D11)', () => {
