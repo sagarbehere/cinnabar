@@ -23,7 +23,7 @@ _Last updated: 2026-11-14, the hundred-and-third session._
 1. **The full run**: none since unit 9 (it covers [VIEW-21] and everything since 005f6c1); then `perf:sweep` alone (its result to D92). The deploy refuses without it (ADR 205). Finzytrack's java checker held load 10–130 until about 12:00 on 2026-11-14.
 2. **R-443** and the readiness list with Phase 7's first ADR.
 3. **Unit 10's rest:** the owner's checks (a fixed time set in another zone on the Mac; the week of repeats from 2026-11-13); `npm run phase:exit`.
-- **The owner answered Q121–Q132 as recommended** (2026-11-13; Q125 reworded: native first, the iOS PWA kept at a floor). Waiting on the owner: R-416; OQ-27.
+- **The owner answered Q121–Q132 as recommended** (2026-11-13; Q125 reworded: native first, the iOS PWA kept at a floor). R-416 answered yes (2026-11-14: the sweep keeps a step's profile over its limit). Waiting on the owner: OQ-27, the owner's check on the 13" iPad Pro.
 - **During the owner's week:** fix what the owner finds; watch **Evolu #777** (B-102) and the plugin's #406.
 - **Phase 7** starts with its ADR (Q125–Q132 as answered; R-443, the readiness list), a storage spike (Q127). **Phase 8**, the agent, after it (ADR 196; B-141, B-142).
 - `caffeinate -dims` at a start; `uptime` before timings.

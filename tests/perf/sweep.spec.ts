@@ -3,7 +3,8 @@
 // phone's arrangements; a main-thread task over 200 ms fails, named by the command. Alone, one worker (ADR 051): measured
 // beside other tests, it measures the load. Each command runs as the palette's Enter on it runs it (`onPick`), so the
 // palette's own search is timed once, apart.
-import type { Page } from '@playwright/test';
+import { writeFileSync } from 'node:fs';
+import type { CDPSession, Page } from '@playwright/test';
 import type { BareCommandId } from '../../packages/core/src/commands/args';
 import { CEILINGS_JUDGED_HERE, EMPTY_APP, expect, test } from '../e2e/support/fixtures';
 import { largeExport } from '../e2e/support/dataset';
@@ -87,14 +88,31 @@ async function offered(page: Page): Promise<{ id: BareCommandId; title: string }
   return items;
 }
 
-/** A step's two times: its longest main-thread task, until the queue is idle and its drawing done; and B-94's, from the pick to the queue's idle. */
-interface Timed { longestMs: number; idleMs: number }
+/**
+ * R-416 (the owner, 2026-11-14): each step is sampled by Chromium's profiler, coarsely, so it barely costs at 4 times slower,
+ * and the profile of a step over its limit is kept beside the report, so a stray long task names its own stack.
+ */
+const PROFILE_SAMPLE_US = 10_000;
+let profiler: CDPSession | null = null; // once the sweep's set-up is done
+
+/** A step's two times: its longest main-thread task, until the queue is idle and its drawing done; and B-94's, from the pick to the queue's idle. Its profile, for `keepProfile`. */
+interface Timed { longestMs: number; idleMs: number; profile?: unknown }
 
 async function timed(page: Page, step: SweepStep): Promise<Timed> {
   await longTasks(page); // what came before is not this step's
+  await profiler?.send('Profiler.start');
   const idleMs = Math.round(await runToIdle(page, step));
   await page.waitForTimeout(DRAWING_AFTER_IDLE_MS); // the frames after the queue, where its drawing runs
-  return { longestMs: Math.round(Math.max(0, ...(await longTasks(page)))), idleMs };
+  const profile = profiler ? (await profiler.send('Profiler.stop')).profile : undefined;
+  return { longestMs: Math.round(Math.max(0, ...(await longTasks(page)))), idleMs, ...(profile ? { profile } : {}) };
+}
+
+/** R-416: a step over `limit` keeps its profile as a `.cpuprofile` (Chrome's Performance panel opens it), named in the report. */
+function keepProfile(t: Timed, limit: number, name: string): string | null {
+  if (t.longestMs <= limit || t.profile === undefined) return null;
+  const file = test.info().outputPath(`${name.replace(/[^\w.-]+/g, '-')}.cpuprofile`);
+  writeFileSync(file, JSON.stringify(t.profile));
+  return file;
 }
 
 /**
@@ -233,6 +251,9 @@ test('ADR 186: every palette command at 10,000 tasks, Chromium 4 times slower: n
   await importFile(page, await largeExport(TASKS));
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOWDOWN });
+  await cdp.send('Profiler.enable');
+  await cdp.send('Profiler.setSamplingInterval', { interval: PROFILE_SAMPLE_US });
+  profiler = cdp;
 
   const results: { id?: string; command: string; on: string; longestMs: number; idleMs?: number; excused?: true }[] = [];
   // The palette's own search over every task: one word typed.
@@ -247,6 +268,7 @@ test('ADR 186: every palette command at 10,000 tasks, Chromium 4 times slower: n
   const done = new Set<string>(TIMED_WITH_EACH);
   const arrangement = test.info().project.name === 'sweep-phone' ? 'phone' : 'desktop';
   const offeredOn = new Map<string, Set<string>>();
+  const profiles: string[] = []; // R-416: each step over its limit, its profile
   for (const context of CONTEXTS.filter((c) => !c.only || c.only === arrangement)) {
     [running, runningExcused] = [`${context.on}: its set-up`, !!context.atScale];
     await context.setUp(page);
@@ -262,9 +284,13 @@ test('ADR 186: every palette command at 10,000 tasks, Chromium 4 times slower: n
       [running, runningExcused] = [c.id, writesEvery];
       const t = await sweepOne(page, c.id);
       const excused = writesEvery ? { excused: true as const } : {};
-      results.push({ id: c.id, command: `${c.title} (${c.id})`, on: context.on, ...t.command, ...excused });
-      if (t.undo) results.push({ command: `its undo: ${c.title}`, on: context.on, ...t.undo, ...excused });
-      if (t.redo) results.push({ command: `its redo: ${c.title}`, on: context.on, ...t.redo, ...excused });
+      const limit = writesEvery ? Infinity : (OWN_LONGEST_TASK_MS[c.id] ?? LONGEST_TASK_MS);
+      const kept = [keepProfile(t.command, limit, `${arrangement} ${context.on} ${c.id}`), t.undo && keepProfile(t.undo, writesEvery ? Infinity : LONGEST_TASK_MS, `${arrangement} ${context.on} ${c.id} undo`), t.redo && keepProfile(t.redo, writesEvery ? Infinity : LONGEST_TASK_MS, `${arrangement} ${context.on} ${c.id} redo`)];
+      profiles.push(...kept.filter((f): f is string => !!f));
+      const { profile: _c, ...command } = t.command;
+      results.push({ id: c.id, command: `${c.title} (${c.id})`, on: context.on, ...command, ...excused });
+      if (t.undo) results.push({ command: `its undo: ${c.title}`, on: context.on, longestMs: t.undo.longestMs, idleMs: t.undo.idleMs, ...excused });
+      if (t.redo) results.push({ command: `its redo: ${c.title}`, on: context.on, longestMs: t.redo.longestMs, idleMs: t.redo.idleMs, ...excused });
     }
     [running, runningExcused] = [`${context.on}: its tear-down`, false];
     await context.tearDown?.(page);
@@ -281,6 +307,7 @@ test('ADR 186: every palette command at 10,000 tasks, Chromium 4 times slower: n
   const busiest = results.filter((r) => r.idleMs !== undefined).sort((a, b) => b.idleMs! - a.idleMs!).slice(0, 15).map((r) => line(r.idleMs!, r));
   console.log(`perf:sweep (${test.info().project.name}): ${results.length} commands; the longest tasks:\n${longest.join('\n')}\nthe longest from the pick to the queue's idle (B-94):\n${busiest.join('\n')}`);
   expect(results.length, 'the palette offered commands').toBeGreaterThan(20);
+  if (profiles.length) console.log(`perf:sweep: the profiles of the steps over their limits (R-416; open in Chrome's Performance panel):\n  ${profiles.join('\n  ')}`);
   if (excusedCeilings.length) console.log(`perf:sweep: jobs over their ceilings, excused (B-101: writes every task):\n  ${excusedCeilings.join('\n  ')}`);
   expect.soft(overCeilings, 'jobs over their ceilings, by the command run (and undone) when they ran').toEqual([]);
   for (const r of results.filter((x) => !x.excused)) expect.soft(r.longestMs, `${r.command}, on ${r.on}: its longest main-thread task`).toBeLessThanOrEqual(OWN_LONGEST_TASK_MS[r.id as BareCommandId] ?? LONGEST_TASK_MS);

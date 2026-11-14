@@ -87,7 +87,7 @@ Checked and sound, not findings:
   - If it names a read or a recomputation over the list that opening a picker needn't do, remove it.
   - If it is the picker's own draw at 4 times slower and no worse, give *Priority* a named limit in `OWN_LONGEST_TASK_MS`, with the measured times and the reason, as `data.export` has (the owner, 2026-11-08). That needs the owner's yes, since it is a guard's limit.
 - **Guard:** the sweep itself, with *Priority*'s limit named if it gets one.
-- **Status:** open: profiled, and the long task is not in its path (above). What the stray task is, the sweep can't yet say; the owner is asked whether the sweep should record a profile of any step over its limit, so the next one names it.
+- **Status:** done (103rd session): profiled, and the long task is not in its path (above). The owner answered yes (2026-11-14): the sweep keeps the profile of any step over its limit (ADR 186's amendment), so the next stray names its own stack.
 
 #### R-417 "Completed “X” and N subtasks" is worded twice: in the Complete command's label and in the series toast, each splitting the step's completions into asked and others itself
 - **Severity:** minor (priority 1: the same wording and the same count in two places; lesson 1).
