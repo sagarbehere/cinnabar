@@ -39,7 +39,7 @@ export function seriesHolding(d: SeriesHoldDeps) {
     const copiesShown = await matchingOf(d.shownFilter(v), moved.map((c) => c.copy));
     const completed = new Set([...step.asked.map((c) => c.id), ...step.others]);
     const heldIds = moved.flatMap((c) => drawn?.get(c.id)?.items.map((i) => i.id) ?? []);
-    const after = await stampsOf(s, heldIds); // as the step left them: a change since is another device's
+    const after = await stampsOf(s, heldIds); // as the step left them: a change since, another device's or a later command's here, ends the hold (D161)
     for (const c of moved) {
       const held = drawn?.get(c.id);
       if (!held || copiesShown.has(c.copy)) continue;

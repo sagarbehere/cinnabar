@@ -75,7 +75,7 @@ export interface SeriesHold {
   held: HeldRows;
   /** Their task rows as drawn, those the step completed checked: what the list draws for them (`rowData`). */
   rows: ReadonlyMap<string, DecodedTask>;
-  /** Each held row's `updated_at` as the step left it; a change since (another device's) ends the hold. */
+  /** Each held row's `updated_at` as the step left it; a change since (another device's, or a later command here, D161) ends the hold. */
   stamps: ReadonlyMap<string, string>;
 }
 
