@@ -112,6 +112,9 @@ export function isInstant(v: unknown): v is string {
   return !Number.isNaN(ms) && new Date(ms).toISOString() === v;
 }
 
+/** [DATA-43] A stored timestamp as a reader takes it: the instant, or null for none or one that isn't (R-459, R-479). */
+export const instantOrNull = (v: unknown): string | null => (isInstant(v) ? v : null);
+
 /**
  * [DATA-50] Whether an instant fits the date and time it was set with (ADR 200 decisions 6 and 54): from 14 hours before them,
  * read as UTC, to 12 hours after, as zone offsets run from −12 to +14 hours. Whole seconds, as SQL's `unixepoch` compares.

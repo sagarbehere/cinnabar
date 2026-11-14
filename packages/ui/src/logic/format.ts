@@ -296,10 +296,10 @@ export function formatStatusTime(ms: number, today: string, timeZone: string, fo
 
 /**
  * [UI-63] When a task went to the Trash, in the clock's zone: "Today 14:05" or "Mon 28 Sep"; nothing for a row synced without
- * a time or with one that isn't (lesson 6), until the lifecycle repair gives it one (R-219).
+ * a time or with one that isn't (core reads it as null: lesson 6), until the lifecycle repair gives it one (R-219).
  */
 export function formatDeletedAt(iso: string | null, today: string, timeZone: string, format: TimeFormat): string {
-  if (iso === null || Number.isNaN(Date.parse(iso))) return '';
+  if (iso === null) return ''; // core's `listTrash` gives null for one that isn't an instant ([DATA-43], R-479)
   const date = localIsoDate(iso, timeZone);
   return date === today ? `Today ${formatInstantTime(iso, timeZone, format)}` : formatDayDate(date, today); // B-125: [UI-98]
 }

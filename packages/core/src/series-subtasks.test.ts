@@ -73,6 +73,15 @@ describe('a series’ subtasks when it moves forward', () => {
     expect(await childTitles(t, copy(s))).toEqual(['Inbox zero']);
   });
 
+  it('[DATA-56] [DATA-43] R-479: a done subtask whose completion time isn’t an instant is copied with the step’s time, not that text', async () => {
+    const s = await series('Weekly review');
+    const done = await sub('Inbox zero', s);
+    await complete([done]);
+    await writtenElsewhere(t, 'task', done, { completed_at: FIXTURE_TODAY }); // text, a date, not an instant
+    await complete([s]);
+    expect((await stored(copy(s, done)))?.completed_at).toEqual(expect.stringMatching(/^\d{4}-\d\d-\d\dT/));
+  });
+
   it('[DATA-56] [DATA-58] with all its subtasks: each is copied (outcome `copied`), in the outline’s order, with the step’s time, and stays open without a status write', async () => {
     const s = await series('Weekly review');
     const a = await sub('Inbox zero', s);

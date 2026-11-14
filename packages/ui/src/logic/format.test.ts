@@ -259,7 +259,7 @@ describe('formatDeletedAt', () => {
     expect(formatDeletedAt('2026-09-29T20:00:00.000Z', '2026-09-30', 'Asia/Kolkata', '24h')).toBe('Today 01:30');
     expect(formatDeletedAt('2026-09-30T08:35:00.000Z', '2026-09-30', 'Asia/Kolkata', '12h')).toBe('Today 2:05 pm'); // B-125: [UI-98]
     expect(formatDeletedAt('2026-09-29T20:00:00.000Z', '2026-09-30', 'America/Los_Angeles', '24h')).toBe('Tue 29 Sep');
-    for (const stored of [null, '', 'yesterday']) expect(formatDeletedAt(stored, '2026-09-30', 'Asia/Kolkata', '24h')).toBe(''); // R-219: synced without a time, or not one
+    expect(formatDeletedAt(null, '2026-09-30', 'Asia/Kolkata', '24h')).toBe(''); // R-219: synced without a time; one that isn't an instant core reads as null (R-479, `timestamps-read.test.ts`)
   });
 });
 

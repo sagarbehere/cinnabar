@@ -5,6 +5,7 @@
 import type { IsoDate } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import { inChunks } from './chunks';
+import { instantOrNull } from './clock';
 import { copyIdOf, type Occurrence } from './done-copy';
 import { taskIs } from './lifecycle';
 import { compareOrder } from './ordering';
@@ -48,7 +49,7 @@ export async function seriesTreesTx(tx: Tx, ctx: Pick<StepContext, 'storage'>, c
       if (candidates.has(id)) advance(id, row);
       else under.set(id, null);
     } else if (statusOf(row.status) === 'done' || completing.has(id)) {
-      const occurrence: Occurrence = { row, series: { id: above.id, date: above.date }, sub: { under: above.copy, completedAt: completing.has(id) ? null : textOrNull(row.completed_at) } };
+      const occurrence: Occurrence = { row, series: { id: above.id, date: above.date }, sub: { under: above.copy, completedAt: completing.has(id) ? null : instantOrNull(row.completed_at) } }; // [DATA-43] R-479: a time that isn't an instant: none, the step's
       resets.set(id, { row, series: above.id });
       copies.push(occurrence);
       under.set(id, { ...above, copy: copyIdOf(ctx, occurrence) });

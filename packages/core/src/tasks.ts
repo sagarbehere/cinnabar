@@ -14,7 +14,7 @@ import { flagColumn, rebasedFlagsOf, settledOver, writtenFlags, type SettledFlag
 import { blockDepthProblem, depthProblem, walkDown } from './tree';
 import { optionRowsOf, readPropertyRowsTx, writeOptionRows, type PropertyRows } from './task-options';
 import type { CompletionHint, Tx } from './tx';
-import type { Clock } from './clock';
+import { instantOrNull, type Clock } from './clock';
 import { statusOf } from './status';
 import { groupBy } from './group-by';
 
@@ -533,7 +533,7 @@ export async function listTrash(ctx: CoreContext): Promise<TrashItem[]> {
           ORDER BY t.deleted_at DESC, t.title, t.id`,
     params: [],
   });
-  return rows.map((r) => ({ id: r.id, title: storedTitle(r.title), deletedAt: textOrNull(r.deleted_at), subtasks: Number(r.subtasks) }));
+  return rows.map((r) => ({ id: r.id, title: storedTitle(r.title), deletedAt: instantOrNull(r.deleted_at), subtasks: Number(r.subtasks) }));
 }
 
 // ---------------------------------------------------------------------------

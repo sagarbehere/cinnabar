@@ -59,7 +59,7 @@ Read first:
 - **Spec or ADR:** none: [DATA-43] already says it.
 - **Guard:** cases in `packages/core/src/timestamps-read.test.ts` for a text non-instant `deleted_at` (the Trash lists it with no time) and a done subtask's (its copy takes the step's time); extend that file's column check from `tasks_v`'s projection to every `SELECT … completed_at|deleted_at` from `task` outside the writers (a signature, `raw-timestamp-read`).
 - **Lesson:** 1: the sweep searched the view's columns, not the idea's other readers.
-- **Status:** open
+- **Status:** done (this unit): `listTrash` gives a deletion time that isn't an instant as null, and a series' done subtask copy takes the step's time for a completion time that isn't one, both through core's `isInstant`; `formatDeletedAt` drops its own `Date.parse` check. Tests: `timestamps-read.test.ts` (the Trash) and `series-subtasks.test.ts` (the copy), each failing with its fix undone. The signature the finding suggests isn't added: the other raw reads (`lifecycle.ts`, `operations/trash.ts`, `repairs/orphans.ts`, `trashedBranch`, `tree.ts`) write the value back unchanged, keeping a branch's grouping (ADR 093), in forms a pattern can't tell from a reader's (lesson 8).
 
 #### R-480 The sweep's limit and [UI-36]'s budget changed; the process, the review prompt, a comment, the backlog and a Status line still give the old ones
 - **Severity:** minor

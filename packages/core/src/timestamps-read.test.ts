@@ -4,7 +4,8 @@ import { DATE_GROUPS, evaluateFilter, parseFilter } from '@cinnabar/filter';
 import { SCHEMA } from '@cinnabar/storage';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
-import { completeTasks } from './operations/tasks';
+import { completeTasks, deleteTasks } from './operations/tasks';
+import { listTrash } from './tasks';
 import { queryTasks } from './query';
 import { TASK_TIMESTAMPS } from './tasks-view';
 import { runOp, testCore, writtenElsewhere, type TestCore } from './testing';
@@ -35,6 +36,14 @@ describe('a timestamp stored as a number (R-459)', () => {
       expect(bySql, text).not.toContain('Watered');
     }
     expect((await queryTasks(t.ctx, s, {})).find((r) => r.id === kept)?.completed_at).toEqual(expect.any(String)); // a text one still reads
+  });
+
+  it('[UI-63] [DATA-43] R-479: the Trash lists a deletion time that isn’t an instant as none', async () => {
+    t = await testCore();
+    const id = await t.task({ title: 'Old draft' });
+    await runOp(t, deleteTasks, { ids: [id] });
+    await writtenElsewhere(t, 'task', id, { deleted_at: FIXTURE_TODAY });
+    expect((await listTrash(t.ctx)).find((i) => i.id === id)?.deletedAt).toBeNull();
   });
 
   it('[DATA-43] every timestamp column of a task is read as an instant, or is named here with why it isn’t (review F1 of ff41d4b)', () => {
