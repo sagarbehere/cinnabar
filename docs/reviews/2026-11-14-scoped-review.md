@@ -68,7 +68,7 @@ Read first:
 - **Steps:** reword `process.md:73` and `prompt.md:108` ("a command over the sweep's limit, ADR 186"); decision 4's "today" sentence marked as before the amendment; `timing.ts:65`'s reason; B-56's figure; R-476's Status; `OWN_LONGEST_TASK_MS` either removed with its two reads or kept with a line saying why (a limit of one's own stays possible, the owner's yes first).
 - **Spec or ADR:** ADR 186's text, as above.
 - **Guard:** a reviewer item: a commit that changes a budget or a limit greps its old figure across `docs/` and code comments (no check can tell a figure that names the budget from one that doesn't).
-- **Status:** open
+- **Status:** done (this unit): `process.md` and the review prompt name the sweep's limit by ADR 186, not a figure; decision 4's own limits marked as before the amendment; `BUSY_AFTER_MS`'s reason and B-56 name [UI-36]'s budget, not a figure; R-476's Status says OQ-27 closed; `OWN_LONGEST_TASK_MS` removed with its two reads (one limit for every command, as the owner set on 2026-11-14). The finding's guard (a reviewer item: a limit's change greps its old figure) is left to the reviewer's item 8 (claims), which asks what a change says elsewhere; no new item (rule 11).
 
 #### R-481 "At most one job of this kind waiting" is written twice by hand, and the second copy sits in a section module, not the runner
 - **Severity:** minor

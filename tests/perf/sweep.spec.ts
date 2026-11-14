@@ -23,7 +23,7 @@ import { createDefaultRegistry } from '../../packages/core/src/commands/defaults
  * grossly inefficient; it was 200, and three commands needed limits of their own for a few percent over). Work that grows
  * with the list still fails it by far: B-48's scans took seconds.
  */
-const LONGEST_TASK_MS = 500;
+const LONGEST_TASK_MS = 500; // one limit for every command since 2026-11-14 (R-480): Export, *Repeat…* and *Edit in the row* had their own before
 const SLOWDOWN = 4;
 const TASKS = 10_000;
 /** B-94 (the owner, 2026-11-02): the longest a step may keep the queue busy, from the pick to its idle, at 10,000 tasks. */
@@ -40,11 +40,6 @@ const WRITES_EVERY_TASK: ReadonlySet<BareCommandId> = new Set<BareCommandId>([
   'task.markProcessed', 'task.inboxYes', 'task.inboxNo', 'task.inboxFollow', 'task.somedayYes', 'task.somedayNo', 'task.somedayFollow',
 ]);
 
-/**
- * A command whose longest main-thread task may pass LONGEST_TASK_MS, by name, with its own limit and why. None since the
- * limit rose to 500 ms (2026-11-14): Export (187–233 ms), *Repeat…* (402–411) and *Edit in the row* (202–204) had limits here.
- */
-const OWN_LONGEST_TASK_MS: Partial<Record<BareCommandId, number>> = {};
 
 /** From the page's start, every main-thread task over 50 ms (Chromium's `longtask`), for `longTasks` to read. */
 async function watchLongTasks(page: Page): Promise<void> {
@@ -279,7 +274,7 @@ test('ADR 186: every palette command at 10,000 tasks, Chromium 4 times slower: n
       [running, runningExcused] = [c.id, writesEvery];
       const t = await sweepOne(page, c.id);
       const excused = writesEvery ? { excused: true as const } : {};
-      const limit = writesEvery ? Infinity : (OWN_LONGEST_TASK_MS[c.id] ?? LONGEST_TASK_MS);
+      const limit = writesEvery ? Infinity : LONGEST_TASK_MS;
       const kept = [keepProfile(t.command, limit, `${arrangement} ${context.on} ${c.id}`), t.undo && keepProfile(t.undo, writesEvery ? Infinity : LONGEST_TASK_MS, `${arrangement} ${context.on} ${c.id} undo`), t.redo && keepProfile(t.redo, writesEvery ? Infinity : LONGEST_TASK_MS, `${arrangement} ${context.on} ${c.id} redo`)];
       profiles.push(...kept.filter((f): f is string => !!f));
       const { profile: _c, ...command } = t.command;
@@ -305,6 +300,6 @@ test('ADR 186: every palette command at 10,000 tasks, Chromium 4 times slower: n
   if (profiles.length) console.log(`perf:sweep: the profiles of the steps over their limits (R-416; open in Chrome's Performance panel):\n  ${profiles.join('\n  ')}`);
   if (excusedCeilings.length) console.log(`perf:sweep: jobs over their ceilings, excused (B-101: writes every task):\n  ${excusedCeilings.join('\n  ')}`);
   expect.soft(overCeilings, 'jobs over their ceilings, by the command run (and undone) when they ran').toEqual([]);
-  for (const r of results.filter((x) => !x.excused)) expect.soft(r.longestMs, `${r.command}, on ${r.on}: its longest main-thread task`).toBeLessThanOrEqual(OWN_LONGEST_TASK_MS[r.id as BareCommandId] ?? LONGEST_TASK_MS);
+  for (const r of results.filter((x) => !x.excused)) expect.soft(r.longestMs, `${r.command}, on ${r.on}: its longest main-thread task`).toBeLessThanOrEqual(LONGEST_TASK_MS);
   for (const r of results.filter((x) => x.idleMs !== undefined && !x.excused)) expect.soft(r.idleMs, `${r.command}, on ${r.on}: from the pick to the queue's idle (B-94)`).toBeLessThanOrEqual(IDLE_MS);
 });

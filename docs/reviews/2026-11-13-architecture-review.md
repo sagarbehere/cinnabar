@@ -338,7 +338,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
   - B-134 duplicates B-115 (merge the measured case); B-102's "Left:" clause is stale (#777 was posted 2026-11-04); B-41 and B-137 are one class (merge); B-45's premise holds in 0.2% of fast runs (moot under Q122's (a)); B-20 has grown (`repeat_of`, `repeat_date`, `copy_of`, the timestamps: R-459).
   - ADR 200's spec list (line 180) names "[DATA-62] older builds", never created (its content is in [DATA-59] and `infra/web/README.md`): amend the list.
   - OQ-27 (`open-questions.md:221`), "the owner's check on the iPad is due" since 2026-10-31: confirm or close.
-- **Status:** done (this unit) but OQ-27 (the owner's check on the iPad, due since 2026-10-31: still the owner's to confirm): OQ-06, OQ-07 and `phases.md` say Xcode is installed; B-134 merged into B-115, B-137 into B-41; B-102's stale clause; ADR 200's spec list; B-20 left as it is (R-459 names its growth); B-139 already says `build.rs`.
+- **Status:** done (this unit) and OQ-27, closed 2026-11-14 (18f8648, the owner's check on the iPad): OQ-06, OQ-07 and `phases.md` say Xcode is installed; B-134 merged into B-115, B-137 into B-41; B-102's stale clause; ADR 200's spec list; B-20 left as it is (R-459 names its growth); B-139 already says `build.rs`.
 
 ## Readiness for Phase 7 (a native iOS and iPadOS build)
 
