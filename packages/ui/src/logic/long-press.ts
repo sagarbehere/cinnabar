@@ -81,11 +81,28 @@ export function sendRightClick(target: EventTarget, x: number, y: number): void 
 /**
  * [UI-50] [UI-83] B-149: a long-press's right-click, sent once `ready` has resolved (its caller's row selected and, on the
  * phone, painted so), so iOS's back-swipe picture under the menu marks the row it opened on; with no `ready`, at once.
- * `ready` never rejects (the store's queue reports a failed job and resolves).
+ * `ready` never rejects (the store's queue reports a failed job and resolves). A new press meanwhile (a tap on another
+ * row, a scroll) `drop`s it: the menu never opens late over what the person went on to do (review F2 of 0c83fd5).
  */
-export function sendRightClickWhenReady(ready: Promise<void> | undefined, target: EventTarget, x: number, y: number): void {
-  if (ready) void ready.then(() => sendRightClick(target, x, y));
-  else sendRightClick(target, x, y);
+export function rightClickWhenReady(send: (target: EventTarget, x: number, y: number) => void = sendRightClick) {
+  let pending = 0; // a counter: the press whose right-click may still be sent
+  return {
+    send(ready: Promise<void> | undefined, target: EventTarget, x: number, y: number) {
+      const mine = ++pending;
+      if (!ready) return send(target, x, y);
+      void ready.then(() => mine === pending && send(target, x, y));
+    },
+    drop,
+    /** Drops it on any new press in `win` (heard first, in the capture phase); returns how to stop. */
+    listen(win: Pick<Window, 'addEventListener' | 'removeEventListener'>) {
+      const capture = { capture: true }; // an object, not `true`: Node's EventTarget (the unit tests') removes only that form
+      win.addEventListener('pointerdown', drop, capture);
+      return () => win.removeEventListener('pointerdown', drop, capture);
+    },
+  };
+  function drop() {
+    pending++;
+  }
 }
 
 /**

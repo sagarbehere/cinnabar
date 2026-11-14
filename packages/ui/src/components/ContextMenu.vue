@@ -6,7 +6,7 @@ import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot
 import { defineComponent, onBeforeUnmount, watchEffect } from 'vue';
 import { useShownPadding } from '../logic/keyboard-inset';
 import { useMenuKeys } from '../logic/keymap';
-import { longPressAsRightClick, sendRightClickWhenReady, type Press } from '../logic/long-press';
+import { longPressAsRightClick, rightClickWhenReady, type Press } from '../logic/long-press';
 import { useDismissOnPressOutside } from '../logic/layer-dismiss';
 import { NEVER_MS, windowTimers } from '../logic/timing';
 import type { BareCommandId } from '@cinnabar/core';
@@ -52,8 +52,10 @@ onBeforeUnmount(() => {
 });
 
 /** [UI-50] R-206: a long-press is a right-click, sent before any menu opens, so the caller selects the row pressed first. */
-const press = longPressAsRightClick(windowTimers, (target, x, y) => sendRightClickWhenReady(props.beforeMenu?.(target), target, x, y), (e) => props.holdsOwn?.(e) ?? false);
-onBeforeUnmount(press.dispose);
+const menuLater = rightClickWhenReady(); // B-149: sent once what was pressed is selected; a new press drops it
+const press = longPressAsRightClick(windowTimers, (target, x, y) => menuLater.send(props.beforeMenu?.(target), target, x, y), (e) => props.holdsOwn?.(e) ?? false);
+const stopDropping = menuLater.listen(window);
+onBeforeUnmount(() => (press.dispose(), stopDropping()));
 
 /**
  * The root is open only while it has items, and while its owner holds it open (`open`): Reka's root can't be held

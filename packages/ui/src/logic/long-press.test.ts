@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { holdToLift, longPressAsRightClick, type Press } from './long-press';
+import { holdToLift, longPressAsRightClick, rightClickWhenReady, type Press } from './long-press';
 import { DRAG_START_PX, LONG_PRESS_MS } from './timing';
 
 /** Timers a test runs by hand. */
@@ -114,5 +114,42 @@ describe('a finger’s hold lifts a row (ADR 191)', () => {
       t.fire();
       expect([lifts, hold.isLifted(), hold.end()]).toEqual([[], false, false]);
     }
+  });
+});
+
+describe('a long-press’s right-click once its row is ready (B-149)', () => {
+  const settle = () => new Promise((r) => setTimeout(r, 0));
+
+  it('[UI-50] [UI-83] sent only once `ready` resolves; with none, at once', async () => {
+    const sent: unknown[] = [];
+    const later = rightClickWhenReady((...a) => void sent.push(a));
+    let paint = () => {};
+    later.send(new Promise<void>((r) => (paint = r)), row, 3, 4);
+    await settle();
+    expect(sent).toEqual([]); // the row still painting: no menu yet
+    paint();
+    await settle();
+    expect(sent).toEqual([[row, 3, 4]]);
+    later.send(undefined, row, 5, 6);
+    expect(sent).toHaveLength(2);
+  });
+
+  it('[UI-50] a new press before it is ready drops it (review F2 of 0c83fd5): a tap elsewhere, a scroll', async () => {
+    const sent: unknown[] = [];
+    const later = rightClickWhenReady((...a) => void sent.push(a));
+    const win = new EventTarget() as unknown as Window;
+    const stop = later.listen(win);
+    let paint = () => {};
+    later.send(new Promise<void>((r) => (paint = r)), row, 3, 4);
+    win.dispatchEvent(new Event('pointerdown'));
+    paint();
+    await settle();
+    expect(sent).toEqual([]);
+    stop();
+    later.send(new Promise<void>((r) => (paint = r)), row, 3, 4);
+    win.dispatchEvent(new Event('pointerdown')); // no longer heard
+    paint();
+    await settle();
+    expect(sent).toEqual([[row, 3, 4]]);
   });
 });

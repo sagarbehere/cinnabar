@@ -11,7 +11,7 @@ function host(o: { phone?: boolean; finger?: boolean; selecting?: boolean; menuO
   const timers = { set: (fn: () => void, ms: number) => ((next = { fn, ms }), next), clear: (h: unknown) => void (h === next && (next = null)) };
   const swiped: [string, string][] = [];
   const drags: string[] = [];
-  const menus: [EventTarget, { x: number; y: number }][] = [];
+  const menus: [string, EventTarget, { x: number; y: number }][] = [];
   const toggled: string[] = [];
   let pressed: string | null = null;
   const pressedAt: { id: string | null; x: number }[] = [];
@@ -19,7 +19,7 @@ function host(o: { phone?: boolean; finger?: boolean; selecting?: boolean; menuO
     win, timers, widthOf: () => WIDTH,
     phone: () => o.phone ?? true, finger: () => o.finger ?? false, selecting: () => o.selecting ?? false, menuOpen: () => o.menuOpen ?? false,
     swiped: (key, way) => void swiped.push([key, way]),
-    menu: (_key, target, at) => void menus.push([target, at]),
+    menu: (key, target, at) => void menus.push([key, target, at]),
     toggle: (key) => void toggled.push(key),
     intent: { press: (id, at) => (pressedAt.push({ id, x: at.x }), (pressed = id), id !== null), move: () => (pressed !== null && drags.push(pressed), pressed !== null), release: () => void (pressed = null) },
   });
@@ -126,7 +126,7 @@ describe('a finger lifts a row (ADR 191)', () => {
     h.fire();
     expect([h.press.lifted.value, h.press.underFinger.value, h.menus]).toEqual(['a', 'a', []]); // no menu while under a finger: it opens at the lift, never to go again
     h.win.dispatchEvent(h.pointer('pointerup', 101));
-    expect(h.menus).toEqual([[h.target, { x: 100, y: 100 }]]);
+    expect(h.menus).toEqual([['a', h.target, { x: 100, y: 100 }]]); // the lifted row's key: its selection waits for it (B-149)
     expect([h.press.lifted.value, h.press.underFinger.value, h.drags, h.swiped]).toEqual([null, null, [], []]);
     expect(h.clickSwallowed()).toBe(true);
   });

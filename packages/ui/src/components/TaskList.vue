@@ -136,7 +136,7 @@ const { intent, press } = useRowGestures({
   phone: () => !!props.phone, finger: () => !!props.finger, selecting: () => !!props.selecting, select: selectRow,
   rename: (key) => run('task.rename', { tasks: [key] }), openPane: () => run('detail.open', {}), open: (key) => emit('open', key),
   dragStart: (id, e) => emit('drag-start', id, e), swiped: (key, way) => run(SWIPE_COMMANDS[way], { row: key }),
-  beforeMenu: (key) => (pointer.mark(key), props.beforeMenu?.(key) ?? Promise.resolve()), // the row is under the finger: selecting it scrolls nothing (B-89)
+  beforeMenu: (key) => (pointer.mark(key), props.beforeMenu?.(key)), // the row is under the finger: selecting it scrolls nothing (B-89)
 });
 useFieldKeys('field', () => tree.value, everyKey(() => (intent.cancelEdit(), false))); // any key cancels the row editor's wait, and goes on (ADR 102)
 watch(() => props.selection.join('|'), intent.cancelEdit);
