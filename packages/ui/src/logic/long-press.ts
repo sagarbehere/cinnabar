@@ -90,6 +90,7 @@ export function rightClickWhenReady(send: (target: EventTarget, x: number, y: nu
     send(ready: Promise<void> | undefined, target: EventTarget, x: number, y: number) {
       const mine = ++pending;
       if (!ready) return send(target, x, y);
+      // eslint-disable-next-line @typescript-eslint/no-floating-promises -- `ready` is the store's queue's, which reports a failed job and resolves (`Runner.enqueue`): it never rejects; the caller is a pointer event's handler, with nothing to await it
       void ready.then(() => mine === pending && send(target, x, y));
     },
     drop,

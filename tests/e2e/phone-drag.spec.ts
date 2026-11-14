@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
+import { startSelecting } from './support/phone';
 import { dropHint, toast } from './support/landmarks';
 import { row } from './support/rows';
 import { liftRow } from './support/touch';
@@ -43,8 +44,7 @@ test('@phone [UI-19] off the list a finger’s drag offers no view: the hint say
 });
 
 test('@phone [UI-85] in the selection mode a row lifted and let go is selected as a tap does, with no menu', async ({ app: page }) => {
-  await page.getByRole('button', { name: 'View actions' }).tap();
-  await page.getByRole('menu', { name: 'View actions' }).getByRole('menuitem', { name: /^Select$/ }).tap();
+  await startSelecting(page);
   const press = await liftRow(row(page, 'Send invoice'));
   await press.letGo();
   await expect(page.getByRole('group', { name: 'Selected tasks' }).getByText(/selected$/)).toHaveText('1 task selected');

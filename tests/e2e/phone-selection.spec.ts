@@ -2,21 +2,17 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { palette } from './support/entry';
 import { screenTitle, toast } from './support/landmarks';
-import { smallTargets } from './support/phone';
+import { selectionBar, smallTargets, startSelecting } from './support/phone';
 import { row, taskPane as details } from './support/rows';
 
 // [UI-85] ADR 173 decision 4, D80: the phone's selection mode. Its rules are the store's and the tap's (`selection-mode.test.ts`,
 // `click-intent.test.ts`): this proves the wiring, and presses each of its controls (ADR 173 decision 8).
 
-const bar = (page: Page) => page.getByRole('group', { name: 'Selected tasks' });
+const bar = selectionBar;
 /** The bar's count of what is selected. */
 const count = (page: Page) => bar(page).getByText(/selected$/);
 
-async function select(page: Page) {
-  await page.getByRole('button', { name: 'View actions' }).tap();
-  await page.getByRole('menu', { name: 'View actions' }).getByRole('menuitem', { name: /^Select$/ }).tap();
-  await expect(bar(page)).toBeVisible();
-}
+const select = startSelecting;
 
 test('@phone [UI-85] Select: a tap and a tap on a checkbox select, nothing opens; Complete acts on both and ends the mode', async ({ app: page }) => {
   await expect(page.getByRole('button', { name: 'New task' })).toBeVisible();

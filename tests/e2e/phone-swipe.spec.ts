@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
+import { startSelecting } from './support/phone';
 import { pastCompleteLinger } from './support/timing';
 import { toast } from './support/landmarks';
 import { row, taskPane as details } from './support/rows';
@@ -39,8 +40,7 @@ test('@phone [UI-26] a swipe right completes the row’s task with its toast; le
 });
 
 test('@phone [UI-26] [UI-85] in the selection mode a swipe does nothing: no command, and the selection as it was', async ({ app: page }) => {
-  await page.getByRole('button', { name: 'View actions' }).tap();
-  await page.getByRole('menu', { name: 'View actions' }).getByRole('menuitem', { name: /^Select$/ }).tap();
+  await startSelecting(page);
   await row(page, 'Send invoice').tap();
   await swipe(page, row(page, 'Call electrician'), 0.45);
   await swipe(page, row(page, 'Send invoice'), -0.45);

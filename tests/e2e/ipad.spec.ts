@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { settings, sidebar, toast, viewEditor, editViewByMenu } from './support/landmarks';
-import { pastTheSides, smallTargets } from './support/phone';
+import { pastTheSides, selectionBar, smallTargets, startSelecting } from './support/phone';
 import { row, taskPane } from './support/rows';
 import { liftAndLetGo } from './support/touch';
 import { entryRow } from './support/entry';
@@ -181,10 +181,8 @@ test('[UI-85] [UI-26] [UI-50] R-316, D96, B-92: an iPad with no keys finds the r
   await expect(menu.getByRole('menuitem', { name: 'Indent' })).toBeVisible(); // a drag's results, as on the phone
   await expect(menu.getByRole('menuitem', { name: 'Outdent' })).toBeVisible();
   await page.keyboard.press('Escape'); // the menu: a test's shortcut, not the path under test
-  await page.getByRole('button', { name: 'View actions' }).tap();
-  await page.getByRole('menu', { name: 'View actions' }).getByRole('menuitem', { name: /^Select$/ }).tap();
-  const bar = page.getByRole('group', { name: 'Selected tasks' });
-  await expect(bar).toBeVisible();
+  await startSelecting(page);
+  const bar = selectionBar(page);
   await row(page, 'Relay on sync host').tap();
   await row(page, 'Call electrician').tap();
   await expect(bar.getByText(/selected$/)).toHaveText('2 tasks selected');
@@ -198,10 +196,8 @@ test('[UI-85] [UI-26] [UI-50] R-316, D96, B-92: an iPad with no keys finds the r
 });
 
 test('[UI-85] [UI-25] R-316, D96: on an iPad the selection mode’s Done is in the header; the entry row’s parts each have Keep as text, as the sheet’s (review F4, F7 of da621b1)', async ({ app: page }) => {
-  await page.getByRole('button', { name: 'View actions' }).tap();
-  await page.getByRole('menu', { name: 'View actions' }).getByRole('menuitem', { name: /^Select$/ }).tap();
-  const bar = page.getByRole('group', { name: 'Selected tasks' });
-  await expect(bar).toBeVisible();
+  await startSelecting(page);
+  const bar = selectionBar(page);
   await page.getByRole('button', { name: 'Done', exact: true }).tap(); // no keys: no Esc, no Back
   await expect(bar).toBeHidden();
   await page.locator('.float-add').tap(); // the floating +: the entry row in the list (ADR 187)

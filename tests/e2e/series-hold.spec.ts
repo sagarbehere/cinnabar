@@ -4,6 +4,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { expect, openApp, test } from './support/fixtures';
+import { startSelecting } from './support/phone';
 import { storedTask, syncedChange } from './support/device';
 import { mod } from './support/keys';
 import { doneCopies, repeatSelection } from './support/perf';
@@ -134,8 +135,7 @@ test.describe('a repeating task’s held row', () => {
     for (let step = 1; step <= 8; step++) await page.mouse.move(box.x + box.width / 2 + (box.width * 0.45 * step) / 8, box.y + box.height / 2);
     await page.mouse.up();
     await expect(checkbox(held)).toHaveAttribute('aria-checked', 'true'); // nothing ran
-    await page.getByRole('button', { name: 'View actions' }).tap();
-    await page.getByRole('menu', { name: 'View actions' }).getByRole('menuitem', { name: /^Select$/ }).tap();
+    await startSelecting(page);
     await checkbox(held).tap(); // held, it is still a control in the selection mode
     await expect(held.locator('.checkbox')).not.toHaveClass(/done/); // back as it was: in the selection mode only drawn (R-292)
     expect((await storedTask(page, ELECTRICIAN))?.do).toBe(FIXTURE_TODAY);

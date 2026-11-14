@@ -1,7 +1,20 @@
 // ADR 174: the phone project runs only the tests whose title carries `@phone`; the desktop projects skip them.
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 export const PHONE_TITLE = /@phone\b/;
+
+/** [UI-85] The selection mode's bar: its count and Done. */
+export const selectionBar = (page: Page) => page.getByRole('group', { name: 'Selected tasks' });
+
+/**
+ * [UI-85] D80: *Select* from the view's ⋯, by touch, and its bar shown: the mode comes once the list is painted with nothing
+ * marked ([UI-87] P2, `startSelecting`), so a tap before the bar shows is a tap outside the mode, as a person sees it.
+ */
+export async function startSelecting(page: Page) {
+  await page.getByRole('button', { name: 'View actions' }).tap();
+  await page.getByRole('menu', { name: 'View actions' }).getByRole('menuitem', { name: /^Select$/ }).tap();
+  await expect(selectionBar(page)).toBeVisible();
+}
 
 /** [UI-32] The ARIA roles a finger presses (the widget roles); `tests/integration/touch-target-roles.test.ts` checks every role the components use is here or in `CONTAINER_ROLES`. */
 export const PRESSED_ROLES = ['button', 'checkbox', 'combobox', 'link', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'radio', 'slider', 'spinbutton', 'switch', 'tab', 'textbox', 'treeitem'];
