@@ -130,9 +130,14 @@ export function createSelection(d: SelectionDeps) {
   /** [CMD-24] Every task the list shows. */
   const selectAll = () => void (state.selection = [...new Set(navigable.value.map(taskOfKey))]);
 
-  /** [UI-85] D80: the selection mode starts with nothing selected, and leaving it empties the selection. */
-  function startSelecting() {
+  /**
+   * [UI-85] D80: the selection mode starts with nothing selected, and leaving it empties the selection. [UI-87] P2 (review
+   * F1 of ae731b6): on the phone the list is painted with nothing marked before the mode and its history entry come, so
+   * iOS's back-swipe picture of the list marks nothing, as the list shows once the mode is left.
+   */
+  async function startSelecting() {
     selectNothing(state);
+    if (state.phone) await d.painted();
     state.selecting = true;
   }
   const stopSelecting = () => selectNothing(state);

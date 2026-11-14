@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultRegistry } from '@cinnabar/core';
 import { readTask } from '@cinnabar/core/testing';
-import { createTestStore, inboxWith, memoryHistory } from './testing';
+import { createTestStore, inboxWith, memoryHistory, selectedKeyOf } from './testing';
 
 /** A store in the phone's arrangement, and how to turn the phone (the window's size changing). */
 async function phoneStoreWithCore() {
@@ -90,6 +90,43 @@ describe('the phone’s stack (ADR 172)', () => {
     paint();
     await store.idle();
     expect(store.state.settings.phoneScreen).toBe('panel');
+  });
+
+  it('[UI-87] [PROP-03] P2 in Settings (review F3 of ae731b6): a property just made is marked and painted before its panel’s screen comes', async () => {
+    let paint = () => {};
+    let held = false;
+    const { store } = await createTestStore({
+      arrangement: { phone: () => true, follow: () => undefined },
+      painted: () => (held ? new Promise<void>((r) => (paint = r)) : Promise.resolve()),
+    });
+    await store.openSettings('properties');
+    await store.idle();
+    held = true;
+    const made = store.run('property.create', { key: 'area', name: 'Area', type: 'text' });
+    await new Promise((r) => setTimeout(r, 20));
+    expect([selectedKeyOf(store), store.state.settings.phoneScreen]).toEqual(['area', 'section']); // marked, still painting
+    paint();
+    await made;
+    await store.idle();
+    expect(store.state.settings.phoneScreen).toBe('panel');
+  });
+
+  it('[UI-85] [UI-87] P2 (review F1 of ae731b6): Select clears the mark and the list is painted before the selection mode and its entry come', async () => {
+    let paint = () => {};
+    let held = false;
+    const { store, ids } = await inboxWith(['Plan trip'], {
+      arrangement: { phone: () => true, follow: () => undefined },
+      painted: () => (held ? new Promise<void>((r) => (paint = r)) : Promise.resolve()),
+    });
+    store.select(ids[0]!, 'replace');
+    await store.idle();
+    held = true;
+    const started = store.run('selection.start');
+    await new Promise((r) => setTimeout(r, 20));
+    expect([store.state.selection, store.state.selecting]).toEqual([[], false]); // nothing marked, still painting
+    paint();
+    await started;
+    expect(store.state.selecting).toBe(true);
   });
 
   it('[UI-83] P2: a view picked in the palette from the views screen: back over the palette’s entry, the paint, then a fresh entry for its list (review F1 of 73107e2)', async () => {
