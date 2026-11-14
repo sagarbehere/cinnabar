@@ -35,6 +35,8 @@ export interface EntryDeps {
   post: Runner['post'];
   selectNow: (idOrKey: string, mode: 'replace') => void;
   timers: Timers;
+  /** Reads the open view's outline again: the entry row's parent then drawn, as context if need be (`loading.ts`). */
+  loadOutline: () => Promise<void>;
 }
 
 /**
@@ -133,8 +135,12 @@ function entryPlace(d: EntryDeps, group: () => string | undefined) {
 function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>, top: () => string | null) {
   const { state, listRows } = d;
   const { placeFor, parentOf, entryRow } = place;
-  /** Inside a job: the entry row is over. */
-  const endNow = () => void (state.entry = null);
+  /** Inside a job: the entry row is over; a parent drawn only for it (an empty pinned view, [CMD-29]) goes with it. */
+  async function endNow() {
+    const parent = state.entry?.parent ?? null;
+    state.entry = null;
+    if (parent !== null && onlyContext(state.outline, parent)) await d.loadOutline();
+  }
   const entry = {
     /**
      * Enter with a title: create it where the row is; the next row opens where the next one will go.
@@ -230,13 +236,33 @@ function entryRepeatPreview(d: EntryDeps, at: NewTaskAt, _shown: unknown): Repea
   };
 }
 
+/** [CMD-29] The entry row's parent drawn, as context if nothing below it matches (an empty pinned view; review F1 of 182e34d). */
+async function drawParent(d: Pick<EntryDeps, 'state' | 'listRows' | 'loadOutline'>) {
+  const parent = d.state.entry?.parent ?? null;
+  if (parent !== null && !taskShown(d.listRows.value, parent)) await d.loadOutline();
+}
+
+/** [CMD-29] Whether a task is drawn dimmed with nothing drawn below it: there only as the entry row's parent. */
+function onlyContext(outline: readonly { id: string; depth: number; dimmed: boolean }[], id: string): boolean {
+  const i = outline.findIndex((item) => item.id === id);
+  const item = outline[i];
+  return item !== undefined && item.dimmed && (outline[i + 1]?.depth ?? -1) <= item.depth;
+}
+
+/** Whether `id` is the view's level's parent (`top`) or one of its ancestors: a task the view draws only as context. */
+function aboveTheLevel(id: string, top: string | null, parentOf: (id: string) => string | null): boolean {
+  for (let at = top; at !== null; at = parentOf(at)) if (at === id) return true;
+  return false;
+}
+
 /**
  * [CMD-22] [CMD-19] [CMD-29] Where the entry row opens: as the first subtask of the one task selected (⇧N), below it (N),
  * or where a new top-level task goes in the view (⌘N: `top`, the parent its rules give); `open`, the parent to expand.
+ * N on the view's parent, or a task above it, drawn as context, opens as ⌘N: below it is outside the view (review F2 of 182e34d).
  */
 function whereEntryOpens(kind: 'task' | 'below' | 'subtask', one: string | null, top: string | null, parentOf: (id: string) => string | null) {
   if (kind === 'subtask' && one) return { parent: one, place: 'first' as EntryPlace, open: one }; // [CMD-19] directly below the parent
-  if (kind === 'below' && one) return { parent: parentOf(one), place: { after: one } as EntryPlace, open: null };
+  if (kind === 'below' && one && !aboveTheLevel(one, top, parentOf)) return { parent: parentOf(one), place: { after: one } as EntryPlace, open: null };
   return { parent: top, place: 'last' as EntryPlace, open: top };
 }
 
@@ -311,11 +337,12 @@ export function createEntry(d: EntryDeps) {
     const opened = at.open === null ? undefined : d.setExpanded(at.open, true);
     state.entry = { parent: at.parent, place: placeFor(at.parent, at.place), fallback: null };
     await Promise.all([opened, d.loadTags()]); // [CMD-43] the existing tags, for completing `#`
+    await drawParent(d);
   }
 
   /**
    * [UI-90] D85: reopens the entry where it was kept, under `parent` at `place` as the view places it, with the title
-   * typed (`text`), its parent open. Kept after a task that is drawn, under that task's parent as it is now (another
+   * typed (`text`), its parent open; kept under no task, at the view's level ([CMD-29]). Kept after a task that is drawn, under that task's parent as it is now (another
    * device may have moved it), as Enter below a task reads it ([CMD-22]).
    */
   async function reopenEntry(kept: string | null, place: EntryPlace, text: string) {
@@ -325,6 +352,7 @@ export function createEntry(d: EntryDeps) {
     const opened = parent ? d.setExpanded(parent, true) : undefined;
     state.entry = { parent, place: placeFor(parent, place), fallback: null, text };
     await Promise.all([opened, d.loadTags()]);
+    await drawParent(d);
   }
 
   /**

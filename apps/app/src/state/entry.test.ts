@@ -217,6 +217,35 @@ describe('the entry row (ADR 112)', () => {
     expect(await shownTitles(store)).toEqual(['Plan trip', '  Pack', '  Book train']); // where the row was drawn
   });
 
+  it('[CMD-29] [VIEW-05] an empty pinned view draws its task above the row; the last subtask leaving keeps it; N on that task does as ⌘N (review F1, F2 of 182e34d)', async () => {
+    const { store, core } = await inboxStore();
+    const trip = await core.task({ title: 'Plan trip', inbox: true });
+    await store.idle();
+    store.select(trip, 'replace');
+    await store.idle();
+    await store.run('task.pinAsView', { groupId: null }); // nothing under Plan trip yet: the view draws nothing
+    expect(await shownTitles(store)).toEqual([]);
+    await store.run('task.new');
+    expect(await shownTitles(store)).toEqual(['Plan trip']); // drawn as context while the row is open under it
+    expect(store.state.outline[0]?.dimmed).toBe(true);
+    const keyOf = (id: string) => store.listRows.value.find((r) => r.kind === 'task' && r.id === id)?.key;
+    expect(store.entryRow.value).toEqual({ anchorKey: keyOf(trip), depth: 1, placeholder: 'New subtask' });
+    await store.entry.submit('Pack'); // ⇧Enter
+    const pack = (await taskByTitle(core, 'Pack')).id;
+    expect(await shownTitles(store)).toEqual(['Plan trip', '  Pack']); // nothing moved
+    await writtenElsewhere(core, 'task', pack, { status: 'done' }); // another device completes the last subtask
+    await store.idle();
+    expect(await shownTitles(store)).toEqual(['Plan trip']);
+    expect([store.state.entry?.parent, store.entryRow.value?.depth]).toEqual([trip, 1]); // still under it
+    await store.entry.end('');
+    store.select(trip, 'replace'); // as a tap on its dimmed row does
+    await store.idle();
+    await store.run('task.newBelow'); // N on the dimmed task: below it is outside the view
+    expect(store.state.entry?.parent).toBe(trip);
+    await store.entry.end('');
+    expect(await shownTitles(store)).toEqual([]); // drawn only for the row: gone with it
+  });
+
   it('[CMD-29] [VIEW-18] in Upcoming, ⌘N opens the row in the group its rule gives the task (tomorrow), where Enter puts it; a group not drawn yet, where it will be', async () => {
     const { store, core } = await inboxStore();
     const tomorrow = addDays(store.state.today, 1);

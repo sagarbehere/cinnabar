@@ -81,6 +81,7 @@ function outlineLoader(d: LoadingDeps) {
       lingeringTimes: new Map([...state.lingering].flatMap(([id, l]) => (l.time !== undefined ? [[id, l.time] as const] : []))), // [VIEW-20]
       sort: sortingOf(v), // [VIEW-11] R-72
       ...(groupField ? { groupField } : {}),
+      ...(state.entry?.parent ? { context: new Set([state.entry.parent]) } : {}), // [CMD-29] the entry row's parent, drawn though nothing below it matches
     });
     const held = heldRowsOf(state.lingering); // [CMD-61] drawn where they were, their live rows left out
     showOutline(held.length ? { ...outline, items: withHeld(outline.items, held) } : outline, v.id);

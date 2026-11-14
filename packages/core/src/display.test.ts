@@ -23,6 +23,18 @@ async function setup() {
 }
 
 describe('hierarchy display', () => {
+  it('[CMD-29] a task drawn as context (the entry row’s parent): dimmed under its ancestors though nothing below it matches, not counted; not in a flat list', async () => {
+    const { t, schema } = await setup();
+    const ids = new Map((await queryTasks(t.ctx, schema, {})).map((r) => [r.title, r.id]));
+    const spike = ids.get('Evolu spike')!;
+    const r = parseFilter(`open & under:"Evolu spike" & do > today`, schema.filter); // nothing under it matches
+    if (!r.ok) throw new Error(r.error.message);
+    const o = await displayOutline(t.ctx, schema, r.filter, 'context', { context: new Set([spike]) });
+    expect(o.items.map((i) => [i.id, i.depth, i.dimmed])).toEqual([[ids.get('Todo app'), 0, true], [spike, 1, true]]);
+    expect(o.count).toBe(0);
+    expect((await displayOutline(t.ctx, schema, r.filter, 'flat', { context: new Set([spike]) })).items).toEqual([]);
+  });
+
   it('[TREE-08] B-51: a matching task in a parent loop (no ancestors) is still laid out, and nothing it points at is pulled in', async () => {
     const t = createTestCore();
     const at = (n: string) => t.storage.idFromString(`display ${n}`);

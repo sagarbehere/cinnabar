@@ -45,7 +45,7 @@ export function createTyping(d: TypingDeps) {
     if (!kept) return;
     await d.openView(kept.view);
     if (kept.kind === 'entry') {
-      // D85: where it was; the task it followed gone from the view, at the end of its parent's; its parent gone, at the end of the list
+      // D85: where it was; the task it followed gone from the view, at the end of its parent's; its parent gone, at the view's level ([CMD-29]: the end of the list, or of the parent the view's rules give)
       if (kept.parent !== null && !d.shown(kept.parent)) await d.reopenEntry(null, 'last', kept.text);
       else await d.reopenEntry(kept.parent, typeof kept.place === 'object' && !d.shown(kept.place.after) ? 'last' : kept.place, kept.text);
     } else if (d.shown(kept.task)) { // in its view's list: a task the view no longer shows has no row to edit ([UI-90])

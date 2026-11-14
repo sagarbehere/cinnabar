@@ -39,6 +39,12 @@ export interface LayoutOptions {
   groupField?: DateField;
   /** [VIEW-11] The view's sort, as read (`sortingOf`); `manual` (default) keeps sibling order. */
   sort?: ViewSort;
+  /**
+   * [CMD-29] Tasks drawn as context (dimmed, with their ancestors) though nothing below them matches: the entry row's parent,
+   * so a task's pinned view with no open subtask draws that task above the row, as it will once the new task is made.
+   * In context mode, not grouped by a date.
+   */
+  context?: ReadonlySet<string>;
 }
 
 type Sortable = OutlineRow & { sort_values?: SortValue[] };
@@ -87,7 +93,8 @@ function layoutOutline(
   const matched = new Set(matches.map((m) => m.id));
   const lingering = options.lingering ?? new Set<string>();
   const shown = new Map<string, OutlineRow>();
-  for (const m of matches) {
+  const context = mode === 'context' && !options.groupField ? [...(options.context ?? [])].flatMap((id) => rowsById.get(id) ?? []) : [];
+  for (const m of [...matches, ...context]) {
     shown.set(m.id, m);
     for (const a of m.ancestor_ids ?? []) {
       const row = rowsById.get(a);
@@ -125,7 +132,7 @@ export async function displayOutline(ctx: CoreContext, schema: Schema, filter: F
   const times = options.sort ? timesFirst(options.sort) : undefined;
   const sortFields = options.sort?.kind === 'fields' ? options.sort.fields.map((f) => f.field) : times ? [...TIME_SECTION_FIELDS] : [];
   const lingering = options.lingering ?? new Set<string>();
-  const all = await queryOutlineMarked(ctx, schema, filter, { groupField: options.groupField, sortFields, kept: [...lingering], owned: times ? TIME_SECTION_FIELDS : [] });
+  const all = await queryOutlineMarked(ctx, schema, filter, { groupField: options.groupField, sortFields, kept: [...lingering, ...(options.context ?? [])], owned: times ? TIME_SECTION_FIELDS : [] });
   const rowsById = new Map(all.map((r) => [r.id, r]));
   const matches = all.filter((r) => r.matched || lingering.has(r.id));
   const below = shownBelow(all.filter((r) => r.matched));
